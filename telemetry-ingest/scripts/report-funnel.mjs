@@ -39,13 +39,13 @@ export function funnelSql(fromValue, toValue) {
   if (from >= to) throw new Error("from must precede to");
   const where = `timestamp >= toDateTime('${sqlDate(from)}') AND timestamp < toDateTime('${sqlDate(to)}')`;
   return {
-    website: `SELECT toString(toDate(timestamp)) AS day, blob18 AS counters, SUM(_sample_interval) AS weight FROM codewhale_telemetry WHERE ${where} AND blob1 = 'funnel_usage' AND blob2 = 'website' AND blob19 = '5' GROUP BY day, counters LIMIT ${ROW_LIMIT} FORMAT JSON`,
-    native: `SELECT index1 AS install_id, blob1 AS event, blob2 AS surface, blob9 AS install_kind, blob11 AS session_source, toString(timestamp) AS received_at, blob19 AS schema_version, double1 AS turns_ok, _sample_interval AS weight FROM codewhale_telemetry WHERE ${where} AND blob1 IN ('install_or_upgrade','session_start','model_usage') AND blob2 IN ('tui','exec','cli','app-server','mcp-server','serve') LIMIT ${ROW_LIMIT} FORMAT JSON`,
+    website: `SELECT toString(toDate(timestamp)) AS day, blob18 AS counters, SUM(_sample_interval) AS weight FROM coding_assistant_telemetry WHERE ${where} AND blob1 = 'funnel_usage' AND blob2 = 'website' AND blob19 = '5' GROUP BY day, counters LIMIT ${ROW_LIMIT} FORMAT JSON`,
+    native: `SELECT index1 AS install_id, blob1 AS event, blob2 AS surface, blob9 AS install_kind, blob11 AS session_source, toString(timestamp) AS received_at, blob19 AS schema_version, double1 AS turns_ok, _sample_interval AS weight FROM coding_assistant_telemetry WHERE ${where} AND blob1 IN ('install_or_upgrade','session_start','model_usage') AND blob2 IN ('tui','exec','cli','app-server','mcp-server','serve') LIMIT ${ROW_LIMIT} FORMAT JSON`,
   };
 }
 
 export function buildFunnelReport(input, { now = new Date() } = {}) {
-  if (!input || input.format !== "codewhale-funnel-receipt-v1" || !["analytics-engine", "offline-receipt", "synthetic"].includes(input.source)) throw new Error("unsupported receipt format or source");
+  if (!input || input.format !== "coding-assistant-funnel-receipt-v1" || !["analytics-engine", "offline-receipt", "synthetic"].includes(input.source)) throw new Error("unsupported receipt format or source");
   const coverage = input.coverage;
   if (!coverage || coverage.accepted_only !== true) throw new Error("receipt must establish accepted-only source coverage");
   const from = instant(coverage.from, "coverage.from"); const to = instant(coverage.to, "coverage.to");
@@ -96,7 +96,7 @@ export function buildFunnelReport(input, { now = new Date() } = {}) {
   const completed = eligible.filter(([id, at]) => successes.has(id) && successes.get(id).some((observed) => observed >= at && observed.getTime() < at.getTime() + 7 * DAY_MS));
   const unavailable = coverage.complete !== true ? "coverage is incomplete" : sampled ? "native query was sampled; distinct cohort coverage is incomplete" : eligible.length === 0 ? "no fully observed seven-day native initialization cohort" : null;
   return {
-    report: "codewhale_observed_funnel", generated_at: now.toISOString(), source: input.source, synthetic: input.source === "synthetic", coverage,
+    report: "coding_assistant_observed_funnel", generated_at: now.toISOString(), source: input.source, synthetic: input.source === "synthetic", coverage,
     freshness: { newest_observed_received_at: newest?.toISOString() ?? null, age_hours: newest === null ? null : Math.max(0, (now - newest) / 3_600_000), website_time_resolution: "UTC day only" },
     website: { measure: "weighted interaction counts; no unique visitors or cross-surface conversion", totals, days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, counters]) => ({ day, counters })) },
     native: {
@@ -141,7 +141,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     querySql({ accountId, apiToken, sql: sql.native }),
   ]);
   const website = rows(websitePayload); const native = rows(nativePayload);
-  return buildFunnelReport({ format: "codewhale-funnel-receipt-v1", source: "analytics-engine", coverage: { from, to, complete: true, accepted_only: true }, website_rows: website, native_rows: native });
+  return buildFunnelReport({ format: "coding-assistant-funnel-receipt-v1", source: "analytics-engine", coverage: { from, to, complete: true, accepted_only: true }, website_rows: website, native_rows: native });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

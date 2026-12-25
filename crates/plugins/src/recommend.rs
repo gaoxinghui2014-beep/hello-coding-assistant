@@ -11,8 +11,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use codewhale_skill_install::install::{RegistryDocument, RegistryEntry};
-use codewhale_skill_install::recommend::recommend_remote_skills;
+use coding_assistant_skill_install::install::{RegistryDocument, RegistryEntry};
+use coding_assistant_skill_install::recommend::recommend_remote_skills;
 
 use super::marketplace::types::MarketplaceCandidate;
 use super::registry::PluginRegistry;
@@ -479,7 +479,7 @@ mod tests {
         CatalogProvenance, CatalogTier, MarketplaceCandidate, MarketplaceCandidateId,
         MarketplaceCatalogId, MarketplaceEntryKind, MarketplaceInstallPlan, MarketplaceSourceSpec,
     };
-    use codewhale_runtime::test_support::{EnvVarGuard, lock_test_env};
+    use coding_assistant_runtime::test_support::{EnvVarGuard, lock_test_env};
     use std::fs;
     use tempfile::TempDir;
 
@@ -489,7 +489,7 @@ mod tests {
         description: &str,
         keywords: &[&str],
     ) {
-        let bundle = root.join(".codewhale/plugins").join(name);
+        let bundle = root.join(".coding-assistant/plugins").join(name);
         fs::create_dir_all(&bundle).unwrap();
         let keyword_list = keywords
             .iter()
@@ -547,7 +547,7 @@ mod tests {
     fn keyword_match_ranks_installed_supabase_plugin() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(
             root.path(),
             "supabase",
@@ -574,7 +574,7 @@ mod tests {
     fn marketplace_fills_in_a_missing_plugin() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         let registry =
             crate::PluginDiscoveryContext::capture_pre_dotenv().registry_for_workspace(root.path());
         let catalog = [marketplace_candidate("official", "supabase", &["supabase"])];
@@ -603,7 +603,7 @@ mod tests {
     fn already_active_plugins_are_skipped_when_active_excluded() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(root.path(), "supabase", "Hosted Postgres", &["supabase"]);
         let mut registry = crate::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path())
@@ -675,11 +675,11 @@ mod tests {
     fn generic_words_do_not_suggest_an_installed_plugin() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(
             root.path(),
             "chromewhale",
-            "Codewhale in your own Chrome",
+            "Coding Assistant in your own Chrome",
             &["chrome", "browser", "extension", "side-panel", "web"],
         );
         let registry =
@@ -715,7 +715,7 @@ mod tests {
     fn plugins_for_another_os_are_not_suggested() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         let registry = crate::PluginRegistry::empty(root.path());
         let mut mac_only = marketplace_candidate("official", "mac-control", &["mac control"]);
         mac_only.when = Some(crate::manifest::PluginWhen {
@@ -732,7 +732,7 @@ mod tests {
         );
 
         // An installed bundle whose `when` gate fails here is not offered.
-        let bundle = root.path().join(".codewhale/plugins/elsewhere");
+        let bundle = root.path().join(".coding-assistant/plugins/elsewhere");
         fs::create_dir_all(&bundle).unwrap();
         let other_os = if cfg!(target_os = "windows") {
             "linux"
@@ -762,7 +762,7 @@ mod tests {
     fn skill_entries_never_enter_the_plugin_suggestion_pool() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         let registry = crate::PluginRegistry::empty(root.path());
         let mut skill = marketplace_candidate("cw2", "test", &["test"]);
         skill.kind = MarketplaceEntryKind::Skill;
@@ -791,7 +791,7 @@ mod tests {
     fn catalog_categories_never_fire_a_plugin_suggestion() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         let registry = crate::PluginRegistry::empty(root.path());
         let mut candidate = marketplace_candidate("anthropic", "receipts", &["expense"]);
         candidate.display_name = None;
@@ -827,7 +827,7 @@ mod tests {
     fn matcher_driven_cta_skips_already_active_plugins() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(root.path(), "supabase", "Hosted Postgres", &["supabase"]);
         let mut registry = crate::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path())

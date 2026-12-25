@@ -1,7 +1,7 @@
-use codewhale_command_contract::fleet_lane::ControlOperationHelp;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::fleet_lane::ControlOperationHelp;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "lane",
@@ -39,12 +39,12 @@ fn help_text(operations: &[ControlOperationHelp]) -> String {
     let mut out = String::from(
         "Usage: /lane [list|status <lane-id>|interrupt <lane-id>|restart <lane-id>|resume <lane-id>]\n\n\
          A Lane is one running Workflow; Runtime owns where/how it runs. These verbs act on the \
-         durable Lane registry under $CODEWHALE_HOME/lanes/, the same records `codewhale lane` \
+         durable Lane registry under $CODING_ASSISTANT_HOME/lanes/, the same records `coding-assistant lane` \
          reads. Append @<lifecycle-seq> to a lane id to fence a write to the exact generation you \
          observed.\n\n\
          Reads here do not reconcile: folding a finished Runtime exit into the record means \
          probing tmux and taking a lock, which would block the composer. Statuses are as last \
-         recorded — `codewhale lane list` reconciles. Interrupt is submitted to an off-loop \
+         recorded — `coding-assistant lane list` reconciles. Interrupt is submitted to an off-loop \
          worker and answered immediately with a queued receipt and a ticket; the terminal \
          result (transitioned, no_change, or conflict) arrives under that ticket.\n",
     );

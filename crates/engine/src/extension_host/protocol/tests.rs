@@ -4,7 +4,7 @@
 //! `default` fields, `deny_unknown_fields`, tags); [`render`] normalizes that
 //! into the small vocabulary the host's validator checks and renders
 //! `extension-host/src/protocol.generated.ts`. The committed file must equal
-//! the rendering: re-record it with `CODEWHALE_CONFORMANCE_UPDATE=1` (refused
+//! the rendering: re-record it with `CODING_ASSISTANT_CONFORMANCE_UPDATE=1` (refused
 //! under CI, like every conformance golden), then rebuild `dist/`.
 //!
 //! Known limit: a wire shape outside that vocabulary (floats, inline
@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use codewhale_app_server_protocol::schema::{
+use coding_assistant_app_server_protocol::schema::{
     Def, Field, SchemaMode, Ty, innermost, parse_def, quote, ref_name, typescript_defs,
 };
 use schemars::generate::SchemaSettings;
@@ -110,7 +110,7 @@ fn kinds(fields: &[Field], required: bool, defs: &BTreeMap<String, Def>) -> Stri
 const HEADER: &str = "\
 // @generated from the Rust protocol types in crates/engine/src/extension_host/protocol.rs
 // by `extension_host::protocol::tests`. Do not edit: change the Rust side, re-record with
-//   CODEWHALE_CONFORMANCE_UPDATE=1 cargo test -p codewhale-tui --lib extension_host::protocol
+//   CODING_ASSISTANT_CONFORMANCE_UPDATE=1 cargo test -p coding-assistant-tui --lib extension_host::protocol
 // and rebuild dist/ with `npm run build`.
 
 ";
@@ -210,7 +210,7 @@ fn render() -> String {
     let _ = writeln!(
         out,
         "  maxMessageImageBytes: {},",
-        codewhale_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_TOTAL_BYTES
+        coding_assistant_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_TOTAL_BYTES
     );
     let _ = writeln!(
         out,
@@ -299,7 +299,7 @@ fn the_generated_image_limits_match_the_engines_own_constants() {
         "export const IMAGE_LIMITS = {{\n  maxImageBytes: {},\n  maxImagesPerMessage: {},\n  maxMessageImageBytes: {},\n  maxImagePixels: {},\n  maxImageDimension: {},\n  mediaTypes: [{}] as const,\n}} as const",
         crate::image_attach::MAX_IMAGE_BYTES,
         crate::image_attach::MAX_TOOL_RESULT_IMAGES,
-        codewhale_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_TOTAL_BYTES,
+        coding_assistant_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_TOTAL_BYTES,
         crate::image_attach::MAX_IMAGE_PIXELS,
         crate::image_attach::MAX_IMAGE_DIMENSION,
         media_types.join(", ")

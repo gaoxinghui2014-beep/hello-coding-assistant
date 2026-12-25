@@ -5,7 +5,7 @@ DeepSeek Harness bundle *packages* are imported natively: `/plugin import dsh <d
 (crates/plugins/src/install/dsh.rs). This script no longer converts them.
 
 This is an offline authoring tool, not a foreign plugin runtime or installer.
-The existing Codewhale /plugin install and hash-bound review remain authoritative.
+The existing Coding Assistant /plugin install and hash-bound review remain authoritative.
 Requires Python 3.10+ and PyYAML 6+; never loads upstream code or configuration.
 """
 
@@ -273,7 +273,7 @@ def remote_server(config, dialect, defaults):
     if env_headers:
         extension["env_headers"] = env_headers
     return {"type": "streamable-http", "url": url,
-            "extensions": {"net.codewhale": extension}}, host
+            "extensions": {"net.coding-assistant": extension}}, host
 
 
 def stdio_server(config, dialect, defaults, name, root):
@@ -310,7 +310,7 @@ def stdio_server(config, dialect, defaults, name, root):
         require(reference is not None, "Local MCP environment values must be exact OpenCode {env:NAME} references; literals are not copied.")
         env[key] = "${" + reference[1] + "}"
     return {"type": "stdio", "command": "node", "args": [entry], "cwd": f"mcp/{name}",
-            "env": env, "extensions": {"net.codewhale": server_options(config, dialect, defaults)}}
+            "env": env, "extensions": {"net.coding-assistant": server_options(config, dialect, defaults)}}
 
 
 def stdio_files(root, name, max_files, max_bytes):
@@ -365,7 +365,7 @@ def mcp_config(path, dialect, stdio_roots=None):
         # per-agent overrides. A server-level enabled flag cannot preserve them.
         if servers:
             require(not document.keys() & {"tools", "permission", "permissions", "agent", "agents", "mode", "default_agent"},
-                    "OpenCode tool permissions and agent policies require a manual port; preserve their restrictions in Codewhale before supplying MCP-only input.")
+                    "OpenCode tool permissions and agent policies require a manual port; preserve their restrictions in Coding Assistant before supplying MCP-only input.")
         entries = [(key, value, False) for key, value in servers.items()]
     require(len(entries) <= 64, "At most 64 MCP servers can be converted at once.")
     result, hosts = {}, set()
@@ -382,7 +382,7 @@ def mcp_config(path, dialect, stdio_roots=None):
             converted, host = remote_server(config, dialect, defaults)
             hosts.add(host)
         if disabled:
-            converted["extensions"]["net.codewhale"]["disabled"] = True
+            converted["extensions"]["net.coding-assistant"]["disabled"] = True
         result[name] = converted
     require(set(stdio_roots) == local_names, "Every --stdio-root must name a selected local MCP server.")
     return result, sorted(hosts), ignored
@@ -393,7 +393,7 @@ def convert(args):
             "Choose a native plugin name: 1–64 lowercase letters/digits with single internal dots or hyphens.")
     require(getattr(args, "bundle", None) is None,
             "DeepSeek Harness bundle packages are imported natively: run `/plugin import dsh <package-dir>` "
-            "in Codewhale to review and install one. This script converts OpenCode and static DSH MCP data only.")
+            "in Coding Assistant to review and install one. This script converts OpenCode and static DSH MCP data only.")
     output = Path(os.path.abspath(args.output))
     plain_path(output.parent)
     require(not os.path.lexists(output), "Output already exists; choose a fresh directory. Nothing was overwritten.")
@@ -426,7 +426,7 @@ def convert(args):
     if roots:
         extension["when"] = {"binaries": ["node"]}
     if extension:
-        manifest["extensions"] = {"net.codewhale": extension}
+        manifest["extensions"] = {"net.coding-assistant": extension}
     files["plugin.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     if servers:
         files["mcp.json"] = (json.dumps({"mcpServers": servers}, indent=2) + "\n").encode()

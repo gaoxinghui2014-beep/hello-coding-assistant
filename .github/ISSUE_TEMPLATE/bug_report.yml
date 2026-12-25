@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for reporting. English or 中文 are both fine.
 
-        - Security problem? Do not post it here. Use a [private advisory](https://github.com/codewhale-hq/Codewhale/security/advisories/new).
+        - Security problem? Do not post it here. Use a [private advisory](https://github.com/coding-assistant-hq/CodingAssistant/security/advisories/new).
         - Already reported? Add a 👍 to that issue instead of opening a new one.
         - Remove API keys and tokens from anything you paste.
 
@@ -33,7 +33,7 @@ body:
       label: Steps to reproduce 复现步骤
       description: Exact commands, key presses, or prompts. Shorter is better.
       placeholder: |
-        1. Run `codewhale` in a git repository
+        1. Run `coding-assistant` in a git repository
         2. Type ...
         3. See ...
     validations:
@@ -42,9 +42,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Codewhale version 版本
-      description: Output of `codewhale --version`. Desktop app — the version in About.
-      placeholder: codewhale 0.10.1
+      label: Coding Assistant version 版本
+      description: Output of `coding-assistant --version`. Desktop app — the version in About.
+      placeholder: coding-assistant 0.10.1
     validations:
       required: true
 
@@ -55,9 +55,9 @@ body:
       multiple: true
       options:
         - TUI (terminal interface)
-        - CLI command (codewhale exec, codewhale doctor, ...)
+        - CLI command (coding-assistant exec, coding-assistant doctor, ...)
         - Desktop app
-        - Web (codewhale web or app.codewhale.net)
+        - Web (coding-assistant web or app.coding-assistant.net)
         - Plugins / plugin host
         - MCP
         - Other / not sure
@@ -82,9 +82,9 @@ body:
   - type: dropdown
     id: channel
     attributes:
-      label: How did you get Codewhale? 获取方式
+      label: How did you get CodingAssistant? 获取方式
       options:
-        - Official script (codewhale.net/install.sh)
+        - Official script (coding-assistant.net/install.sh)
         - GitHub Releases download
         - Desktop app download
         - npm
@@ -113,8 +113,8 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: codewhale doctor --full (optional)
-      description: Run `codewhale doctor --full` and paste the relevant lines. Check it for secrets first.
+      label: coding-assistant doctor --full (optional)
+      description: Run `coding-assistant doctor --full` and paste the relevant lines. Check it for secrets first.
       render: text
 
   - type: textarea

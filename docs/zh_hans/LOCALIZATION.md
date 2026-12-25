@@ -3,7 +3,7 @@
 > 英文原文：[LOCALIZATION.md](../LOCALIZATION.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-凡 Codewhale 已发布、正在构建、已排期或明确搁置的区域设置（locale），都以本文档为准。
+凡 Coding Assistant 已发布、正在构建、已排期或明确搁置的区域设置（locale），都以本文档为准。
 
 > **范围说明（2026-07-12）：** 本矩阵覆盖三个层面——TUI 语言包
 > （`crates/localization/locales/`）、已翻译的 README（`docs/i18n/`），以及网站（`web/`）。
@@ -14,7 +14,7 @@
 > 文档翻译**不属于**区域设置层面：它们放在 `docs/zh_hans/` 和 `docs/id/` 下，
 > 状态记在 `docs/zh_hans/README.md` 和 issue #5482 里，不在本矩阵中。
 
-面向客户的文案还要遵守 [Codewhale 语气与终端章程](./VOICE.md)；
+面向客户的文案还要遵守 [Coding Assistant 语气与终端章程](./VOICE.md)；
 命令、按键名和字形仍由代码决定，本地化只动周围的文字。
 中文译名以 [中文术语表](./GLOSSARY.md) 为准；同一英文术语在一篇文档内只用一个中文译法。
 
@@ -25,7 +25,7 @@
 
 | 状态 | 含义 |
 |--------|---------|
-| **shipped** | 已发布到 codewhale.net 和/或作为独立 README 发布，或 TUI 语言包与 `en.json` 完全对等 |
+| **shipped** | 已发布到 coding-assistant.net 和/或作为独立 README 发布，或 TUI 语言包与 `en.json` 完全对等 |
 | **partial** | 已发布但有意不完整；缺的范围回退到英文，且 partial 状态可见 |
 | **planned** | 明确排进下一波 |
 | **deferred** | 承认需要但尚未排期；需要布局 QA、桥接支持或社区推动者 |
@@ -189,7 +189,7 @@ partial 区域设置在网站上还差的范围（下一波）：首页之外的
    “不泄漏英文”的测试（例如 `status_picker.rs` 和 `tool_card.rs` 里的）显式列出了
    区域设置；语言包补齐后，记得把新 tag 加进去。
 4. 运行 `python3 scripts/check-tui-locale-parity.py` 和
-   `cargo test -p codewhale-tui localization`。
+   `cargo test -p coding-assistant-tui localization`。
 5. 如果语言包必须带着缺口发布，就声明它是 partial：不要放进 `shipped_complete()`，
    在 `is_partial_pack()` 里标出，并把 tag 连同跟踪 issue 加进
    `scripts/check-tui-locale-parity.py` 的 `PARTIAL_PACKS`。目前没有任何语言包是 partial——

@@ -12,7 +12,7 @@ use super::spec::{
 };
 use super::test_runner::RunTestsTool;
 use super::verifier::RunVerifiersTool;
-use codewhale_tools::required_action;
+use coding_assistant_tools::required_action;
 
 pub struct RunTool {
     name: &'static str,

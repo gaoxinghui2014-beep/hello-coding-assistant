@@ -1,8 +1,8 @@
 use super::*;
-use codewhale_engine::whale_soul::{self, Soul};
+use coding_assistant_engine::whale_soul::{self, Soul};
 
 pub(super) async fn get() -> Result<Json<Soul>, ApiError> {
-    codewhale_runtime::runtime_control::owner_work(whale_soul::load)
+    coding_assistant_runtime::runtime_control::owner_work(whale_soul::load)
         .await
         .map(Json)
         .map_err(|error| ApiError::conflict(error.to_string()))
@@ -33,7 +33,7 @@ pub(super) async fn save(
             "SOUL.md exceeds the local whale file limit",
         ));
     }
-    codewhale_runtime::runtime_control::owner_work(move || whale_soul::save(&expected, &edit.text))
+    coding_assistant_runtime::runtime_control::owner_work(move || whale_soul::save(&expected, &edit.text))
         .await
         .map_err(|error| ApiError::conflict(error.to_string()))?
         .map(Json)

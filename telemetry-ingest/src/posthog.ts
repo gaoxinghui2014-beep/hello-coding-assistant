@@ -35,12 +35,12 @@ export async function deliverPostHog(batch: Batch, config: PostHogConfig): Promi
   const body = JSON.stringify({
     api_key: config.POSTHOG_PROJECT_TOKEN,
     batch: events.map(({ event, ...properties }) => ({
-      event: `codewhale_${event}`,
+      event: `coding_assistant_${event}`,
       timestamp: sent_at,
       properties: {
         ...envelope,
         ...properties,
-        distinct_id: `codewhale:${install_id}`,
+        distinct_id: `coding-assistant:${install_id}`,
         $process_person_profile: false,
         $geoip_disable: true,
         $ip: null,

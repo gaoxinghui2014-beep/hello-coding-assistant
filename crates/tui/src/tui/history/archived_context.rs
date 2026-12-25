@@ -3,7 +3,7 @@
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 use super::{HistoryCell, TRANSCRIPT_RAIL};
 
@@ -13,7 +13,7 @@ use super::{HistoryCell, TRANSCRIPT_RAIL};
 /// well-formed `<archived_context>...</archived_context>` block, or `None`
 /// if the text is regular assistant content.
 pub(super) fn parse_archived_context(text: &str) -> Option<HistoryCell> {
-    let (tag, summary) = codewhale_engine::runtime_handoff::archived_context_parts(text)?;
+    let (tag, summary) = coding_assistant_engine::runtime_handoff::archived_context_parts(text)?;
 
     let raw_level = archived_context_attr(tag, "level");
     let Some(level) = raw_level.as_deref().and_then(|v| v.parse::<u8>().ok()) else {
@@ -126,7 +126,7 @@ pub(super) fn render_archived_context(
         )));
     }
 
-    let rendered = codewhale_tui_kit::markdown_render::render_markdown_tagged_with_palette(
+    let rendered = coding_assistant_tui_kit::markdown_render::render_markdown_tagged_with_palette(
         &body,
         content_width,
         body_style,

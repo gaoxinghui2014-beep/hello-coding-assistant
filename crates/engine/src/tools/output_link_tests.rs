@@ -3,7 +3,7 @@ use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 use serde_json::json;
 use tempfile::tempdir;
 use wiremock::MockServer;
@@ -12,7 +12,7 @@ use super::pandoc::PandocConvertTool;
 use super::spec::{ToolContext, ToolError, ToolSpec};
 use super::speech::SpeechTool;
 use super::speech::test_support::{config, provider};
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 use crate::test_support::{EnvVarGuard, SealedHome, lock_test_env};
 
 fn stub_pandoc_path(dir: &Path) -> OsString {
@@ -52,7 +52,7 @@ fn a_dangling_link_leaving_the_workspace_is_refused() {
     symlink(outside.path().join("hop.txt"), ws.path().join("hop2")).unwrap();
     symlink(ws.path().join("hop2"), ws.path().join("hop1")).unwrap();
     symlink(
-        Path::new("../codewhale-missing-target"),
+        Path::new("../coding-assistant-missing-target"),
         ws.path().join("climb"),
     )
     .unwrap();
@@ -181,7 +181,7 @@ async fn speech_output_is_published_without_writing_through_a_link() {
     let ws = tempdir().unwrap();
     let outside = tempdir().unwrap();
     let server = MockServer::start().await;
-    let client = CodewhaleClient::new(&config(&server.uri(), false)).unwrap();
+    let client = CodingAssistantClient::new(&config(&server.uri(), false)).unwrap();
     let tool = SpeechTool::new(Some(client), None);
     let ctx = ToolContext::new(ws.path().to_path_buf());
 

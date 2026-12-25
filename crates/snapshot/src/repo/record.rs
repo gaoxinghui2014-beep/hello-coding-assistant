@@ -45,7 +45,7 @@ impl SnapshotRepo {
 
     /// Repair a side repo whose HEAD names a commit that no longer exists
     /// (an interrupted gc or prune, a copied or partially deleted
-    /// `~/.codewhale/snapshots` directory). Left alone, every later snapshot
+    /// `~/.coding-assistant/snapshots` directory). Left alone, every later snapshot
     /// fails on `commit-tree -p <missing>` and /undo is dead without a word.
     ///
     /// The broken ref is deleted so the next snapshot starts a fresh history.

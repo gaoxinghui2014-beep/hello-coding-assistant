@@ -1,8 +1,8 @@
 //! Voice input commands — `/voice`, `/voice-send`, `/voice-control`.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::{
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::{
     CoreNavigationAction as Action, CoreNavigationCommandResult as CommandResult,
 };
 

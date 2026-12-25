@@ -1,14 +1,14 @@
-# Codewhale Architecture
+# Coding Assistant Architecture
 
 > 阅读简体中文版：[zh_hans/ARCHITECTURE.md](zh_hans/ARCHITECTURE.md)。
 
-Codewhale Engine is the existing Rust execution runtime. The
+Coding Assistant Engine is the existing Rust execution runtime. The
 [Runtime API](RUNTIME_API.md) is its client interface, and
 [TypeScript mods](EXTENSIONS.md) contribute reviewed plugins.
 
 Current boundary note (read the workspace version from `Cargo.toml`):
 - `crates/engine` owns the turn loop, tool execution and runtime thread state. `crates/app-server` exposes the Runtime API. `crates/tui` handles terminal input, rendering and terminal-specific integration.
-- Treat a local `codewhale-inference/` checkout as an independent repository. Keep it beside this workspace when setting up a new checkout.
+- Treat a local `coding-assistant-inference/` checkout as an independent repository. Keep it beside this workspace when setting up a new checkout.
 - `crates/net` owns network policy/auditing, destination and DNS guards, proxy resolution, and Claude import planning. Host tool context, transport grants, redirects and response limits stay with their callers. Pure plugin-host settings belong to `crates/config`.
 - `crates/notify` owns shared notification payload redaction, attention/category gates, sound policy, and local audio dispatch. TUI retains terminal sinks and native hosts retain banner submission.
 - `crates/util` owns shared string/path/atomic-write helpers, confined workspace file access, link and file-identity checks, bundle file readers, the `.git` name rule and the exclusive file lock.
@@ -16,7 +16,7 @@ Current boundary note (read the workspace version from `Cargo.toml`):
 - `crates/plugins` owns plugin manifests, discovery, trust review, install and marketplace parsing. Its test-only constructors and policy guards sit behind a dev-dependency-only `test-support` feature; the DSH composition reviewer is registered by the TUI at startup.
 - `crates/skill-install` owns the community-skill installer (GitHub and tarball sources, the curated registry, bounded extraction, install and trust markers), the package content digest and the shared `SKILL.md` frontmatter reader. Its SSRF DNS pin and shortened timeouts are relaxed only under its dev-dependency-only `test-support` feature.
 
-<img src="assets/architecture.webp" alt="Codewhale architecture: clients reach the one turn loop, Engine::run_turn, through the CLI or the Runtime API; the engine uses crates/core to build requests, runs tools under approval and sandbox policy, routes to any provider through crates/config, and logs everything model-visible to the session store." width="1000">
+<img src="assets/architecture.webp" alt="Coding Assistant architecture: clients reach the one turn loop, Engine::run_turn, through the CLI or the Runtime API; the engine uses crates/core to build requests, runs tools under approval and sandbox policy, routes to any provider through crates/config, and logs everything model-visible to the session store." width="1000">
 
 The diagram draws the Runtime API and the task manager as their own boxes; today
 both are hosted inside `crates/tui`, as the note above says. The desktop
@@ -93,7 +93,7 @@ rather than a traced write path.
 
 ### Entry Point
 
-- **`crates/cli/src/main.rs`** - The canonical executable entry point. `crates/cli/src/lib.rs` owns its command interface; terminal and headless runtime startup runs in process through the `codewhale_tui` library in `crates/tui/src/lib.rs`.
+- **`crates/cli/src/main.rs`** - The canonical executable entry point. `crates/cli/src/lib.rs` owns its command interface; terminal and headless runtime startup runs in process through the `coding_assistant_tui` library in `crates/tui/src/lib.rs`.
 
 ### Core Components
 
@@ -123,19 +123,19 @@ rather than a traced write path.
 The complete list, generated from the manifests, is in
 [Workspace crates](reference/crates.md). The notes below explain the main ones.
 
-- **`crates/cli`** - The canonical `codewhale` executable and command interface.
+- **`crates/cli`** - The canonical `coding-assistant` executable and command interface.
   It owns commands such as `auth`, `metrics` and `update`, and invokes terminal
   and headless modes (`run`, `exec`, `doctor`, `sessions`, ...) in process via
-  `codewhale_tui::run(RuntimeOptions, args)`. `crates/tui` is a library; the
-  `codew` and legacy release filename aliases contain the same executable.
+  `coding_assistant_tui::run(RuntimeOptions, args)`. `crates/tui` is a library; the
+  `ca` and legacy release filename aliases contain the same executable.
 - **`crates/tools`** - Shared tool invocation primitives, including tool result/error/capability types used by the TUI runtime.
 - **`crates/agent-contract`** - Fleet role, child authority (`ChildAuthority`, `ChildGrant`) and worker runtime profile types the agent tool resolves before it spawns a child.
 - **`crates/app-server`** - HTTP/SSE + JSON-RPC app server transport for
   headless agent workflows. The canonical executable dispatches
   `app-server --http`/`--mobile` in process to the runtime API hosted by the
-  `codewhale_tui` library.
+  `coding_assistant_tui` library.
 - **`crates/config`** - Config loading, profiles, environment variable precedence, CLI runtime overrides.
-- **`crates/cloud-facts`** - Fetches the signed Codewhale cloud facts channel
+- **`crates/cloud-facts`** - Fetches the signed Coding Assistant cloud facts channel
   (`facts/v1`), verifies its Ed25519 envelope, and keeps a verified disk cache;
   never a startup dependency.
 - **`crates/command-contract`** - Prototype command capability and dispatch
@@ -176,10 +176,10 @@ The complete list, generated from the manifests, is in
   terminal UI. Its `ratatui` feature (on by default) gates everything that
   renders; theme ids, setting normalizers and hex parsing compile without it,
   which is how the runtime links it.
-- **`crates/paths`** - User-scoped runtime path authority (`CODEWHALE_HOME`
+- **`crates/paths`** - User-scoped runtime path authority (`CODING_ASSISTANT_HOME`
   and platform home resolution).
 - **`crates/protocol`** - Request/response framing and protocol types.
-- **`crates/runtime`** - `codewhale-runtime`, the headless runtime being
+- **`crates/runtime`** - `coding-assistant-runtime`, the headless runtime being
   split out of `crates/tui` (`docs/design/TUI_DECONSTRUCTION.md`). Today it
   holds the leaf modules that moved first (retry status, safe labels, sleep
   guard, session tree, ...) and `host_terminal`, the one port through which
@@ -191,9 +191,9 @@ The complete list, generated from the manifests, is in
   config and terminal ports remain dependencies; this crate never owns a
   turn loop or depends on the TUI.
 - **`crates/secrets`** - Secret storage. API keys and MCP OAuth tokens live in
-  a private file store (`~/.codewhale/secrets/secrets.json`, mode `0600` on
+  a private file store (`~/.coding-assistant/secrets/secrets.json`, mode `0600` on
   Unix) by default; the OS keyring is used only when
-  `CODEWHALE_SECRET_BACKEND=system` opts in, and a keyring that fails its probe
+  `CODING_ASSISTANT_SECRET_BACKEND=system` opts in, and a keyring that fails its probe
   falls back to the file store. Account sessions always use the file store.
   The crate also re-exports the shared output sanitizer (`sanitize`) and
   redaction (`redact`) from `crates/sanitize`, which UI and runtime code both
@@ -204,7 +204,7 @@ The complete list, generated from the manifests, is in
   (`docs/TELEMETRY.md`).
 - **`crates/workflow`** / **`crates/workflow-py`** - Fleet role/router primitives and the pure-Rust Monty Python sandbox for Dynamic Workflows and `execute_tools` (Code Mode).
 - **`crates/lane`** - Lane runtime: durable, attachable running instances of
-  Fleet/Workflow work (`codewhale lane list/status/attach/logs/stop`).
+  Fleet/Workflow work (`coding-assistant lane list/status/attach/logs/stop`).
 - **`crates/release`** / **`crates/build-support`** - Release checks and build
   plumbing.
 
@@ -241,7 +241,7 @@ second turn loop.
 - **`llm_client/`** - LLM client trait, retry logic, and error classification
   (`LlmClient`, `RetryConfig`, `with_retry`) consumed by `client.rs`; `mock.rs`
   is test-only (`#[cfg(test)]`).
-- **`crates/models`** (`codewhale_models`) - Data structures for API
+- **`crates/models`** (`coding_assistant_models`) - Data structures for API
   requests/responses; the TUI crate has no local `models.rs`.
 
 #### DeepSeek API Endpoints
@@ -334,7 +334,7 @@ drives turns through Chat Completions.
 - **`purge.rs`** - Agent-driven context purging (surgical message removal/rewriting)
 - **`pricing.rs`** - Cost estimation
 - **`prompts.rs`** - System prompt templates
-- **`runtime_api.rs`** - HTTP/SSE runtime API (`codewhale app-server --http`)
+- **`runtime_api.rs`** - HTTP/SSE runtime API (`coding-assistant app-server --http`)
 - **`runtime_threads.rs`** - Durable thread/turn/item store + replayable event timeline
 - **`task_manager.rs`** - Durable queue, worker pool, task timelines and artifacts
 
@@ -353,12 +353,12 @@ drives turns through Chat Completions.
 
 ### Crash Recovery + Offline Queue
 
-1. Before sending user input, the TUI writes a checkpoint snapshot to `~/.codewhale/sessions/checkpoints/latest.json`
+1. Before sending user input, the TUI writes a checkpoint snapshot to `~/.coding-assistant/sessions/checkpoints/latest.json`
 2. Startup remains fresh by default; prior sessions are resumed explicitly via `--resume`/`--continue` (or `Ctrl+R` in TUI)
-3. While degraded/offline, new prompts are queued in-memory and mirrored to `~/.codewhale/sessions/checkpoints/offline_queue.json`
+3. While degraded/offline, new prompts are queued in-memory and mirrored to `~/.coding-assistant/sessions/checkpoints/offline_queue.json`
 4. Queue edits (`/queue ...`) are persisted continuously so drafts and queued prompts survive restarts. Messages restored from an earlier launch or another session are held: they are sent only by `/queue send <n>` and discarded by `/queue clear`
 5. Successful turn completion clears the active checkpoint and writes a durable session snapshot
-6. Action-capable turns also take pre/post-turn side-git workspace snapshots under `~/.codewhale/snapshots/<project_hash>/<worktree_hash>/.git`; `/restore N` and `revert_turn` restore file state without changing conversation history or the user's `.git`
+6. Action-capable turns also take pre/post-turn side-git workspace snapshots under `~/.coding-assistant/snapshots/<project_hash>/<worktree_hash>/.git`; `/restore N` and `revert_turn` restore file state without changing conversation history or the user's `.git`
 
 ### Tool Execution
 
@@ -376,7 +376,7 @@ drives turns through Chat Completions.
 ### Background Tasks
 
 1. Client enqueues task (`/task add ...` or `POST /v1/tasks`)
-2. `task_manager.rs` persists task + queue entry under `~/.codewhale/tasks`
+2. `task_manager.rs` persists task + queue entry under `~/.coding-assistant/tasks`
 3. Worker picks queued task (bounded pool), transitions to `running`
 4. Task creates/uses a runtime thread and starts a runtime turn
 5. `runtime_threads.rs` persists thread/turn/item records + monotonic event sequence
@@ -416,7 +416,7 @@ ordinary durable tasks.
 
 ### Adding an MCP Server
 
-1. Configure in `~/.codewhale/mcp.json`
+1. Configure in `~/.coding-assistant/mcp.json`
 2. Server auto-discovered at startup
 3. Tools exposed to LLM automatically
 
@@ -424,8 +424,8 @@ ordinary durable tasks.
 
 1. Create skill directory with `SKILL.md`
 2. Define skill prompt and optional scripts
-3. Place in a Codewhale-owned root (`~/.codewhale/skills/` or
-   `<workspace>/.codewhale/skills/`), or import from a compatible harness root
+3. Place in a CodingAssistant-owned root (`~/.coding-assistant/skills/` or
+   `<workspace>/.coding-assistant/skills/`), or import from a compatible harness root
    through `/skills`
 
 See [SKILLS.md](SKILLS.md) for the Skills Manager, audit inventory, and the
@@ -433,7 +433,7 @@ rule that compatible roots (`.claude`, `.agents`, …) are never mutated in plac
 
 ### Adding Hooks
 
-Configure in `~/.codewhale/config.toml`:
+Configure in `~/.coding-assistant/config.toml`:
 
 ```toml
 [[hooks]]
@@ -463,14 +463,14 @@ command = "echo 'Running tool: $TOOL_NAME'"
 
 ## Configuration Files
 
-- `~/.codewhale/config.toml` - Main configuration (`~/.deepseek/config.toml` is still read as a legacy fallback)
+- `~/.coding-assistant/config.toml` - Main configuration (`~/.deepseek/config.toml` is still read as a legacy fallback)
 - `/etc/deepseek/managed_config.toml` - Optional managed defaults layer (Unix)
 - `/etc/deepseek/requirements.toml` - Optional allowed-policy constraints (Unix)
-- `~/.codewhale/mcp.json` - MCP server configuration
-- `~/.codewhale/skills/` - User skills directory
-- `~/.codewhale/sessions/` - Session history
-- `~/.codewhale/sessions/checkpoints/` - Crash checkpoint + offline queue persistence
-- `~/.codewhale/snapshots/` - Side-git pre/post-turn workspace snapshots for `/restore` and `revert_turn`
-- `~/.codewhale/tasks/` - Background task records, queue, timelines, artifacts
-- `~/.codewhale/audit.log` - Append-only security events: credential saves and clears, hook environment key names, compaction passes, goal completions, the terminal's approval routing, Auto-Review verdicts, and outbound network decisions when `[network]` auditing is on. Not an action record: it holds no commands or file changes, and app or `serve` turns write no approvals there. See `docs/RECEIPTS.md` for what a session did
-- `~/.codewhale/sessions/<id>/approval_receipts.jsonl` - Every approval ask and decision for a session, including who decided
+- `~/.coding-assistant/mcp.json` - MCP server configuration
+- `~/.coding-assistant/skills/` - User skills directory
+- `~/.coding-assistant/sessions/` - Session history
+- `~/.coding-assistant/sessions/checkpoints/` - Crash checkpoint + offline queue persistence
+- `~/.coding-assistant/snapshots/` - Side-git pre/post-turn workspace snapshots for `/restore` and `revert_turn`
+- `~/.coding-assistant/tasks/` - Background task records, queue, timelines, artifacts
+- `~/.coding-assistant/audit.log` - Append-only security events: credential saves and clears, hook environment key names, compaction passes, goal completions, the terminal's approval routing, Auto-Review verdicts, and outbound network decisions when `[network]` auditing is on. Not an action record: it holds no commands or file changes, and app or `serve` turns write no approvals there. See `docs/RECEIPTS.md` for what a session did
+- `~/.coding-assistant/sessions/<id>/approval_receipts.jsonl` - Every approval ask and decision for a session, including who decided

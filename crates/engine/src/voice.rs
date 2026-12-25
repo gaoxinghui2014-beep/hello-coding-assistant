@@ -20,10 +20,10 @@ use std::time::Duration;
 
 use regex::Regex;
 
-use codewhale_config::ProviderKind;
-use codewhale_config::voice::{AsrBackend, TtsBackend};
-use codewhale_notify::audio::trusted_system_executable;
-use codewhale_runtime::config::{Config, explicit_cli_api_key_override};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::voice::{AsrBackend, TtsBackend};
+use coding_assistant_notify::audio::trusted_system_executable;
+use coding_assistant_runtime::config::{Config, explicit_cli_api_key_override};
 
 /// Transcription model requested from the provider's chat-completions API.
 const ASR_MODEL: &str = "mimo-v2.5-asr";
@@ -31,7 +31,7 @@ const MIMO_TTS_MODEL: &str = "mimo-v2.5-tts";
 const GROQ_ASR_MODEL: &str = "whisper-large-v3-turbo";
 pub const UPLOAD_AUDIO_MAX_BYTES: usize = crate::deepseek_media::DEEPSEEK_ASR_MAX_BYTES;
 const LOCAL_WHISPER_BINS: &[&str] = &["whisper-cli", "whisper.cpp", "whisper-cpp"];
-pub const LOCAL_ASR_DEPENDENCY: &str = "local whisper is missing: install whisper.cpp and place ggml-tiny.bin in the Codewhale models directory or set CODEWHALE_WHISPER_MODEL to an absolute model path";
+pub const LOCAL_ASR_DEPENDENCY: &str = "local whisper is missing: install whisper.cpp and place ggml-tiny.bin in the Coding Assistant models directory or set CODING_ASSISTANT_WHISPER_MODEL to an absolute model path";
 /// Model used for the AI-assisted voice-control pipeline.
 const VOICE_CONTROL_MODEL: &str = "mimo-v2.5";
 
@@ -47,7 +47,7 @@ struct Recorder {
 
 fn detect_recorder() -> Option<Recorder> {
     let probe = || {
-        if std::env::var_os("CODEWHALE_DISABLE_VOICE").is_some() {
+        if std::env::var_os("CODING_ASSISTANT_DISABLE_VOICE").is_some() {
             return None;
         }
         let candidates: &[Recorder] = if cfg!(target_os = "macos") {
@@ -289,7 +289,7 @@ async fn post_chat_completions(
     }
     crate::client::apply_openrouter_vendor(&mut body, openrouter_vendor);
     let _inference = crate::client::acquire_remote_control_inference_participant().await;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let request = client
         .post(chat_completions_url(base_url))
         .header("Content-Type", "application/json")
@@ -421,7 +421,7 @@ pub async fn process_voice_control(
 }
 
 fn local_whisper(config: &Config) -> Option<(PathBuf, PathBuf)> {
-    let model = std::env::var_os("CODEWHALE_WHISPER_MODEL")
+    let model = std::env::var_os("CODING_ASSISTANT_WHISPER_MODEL")
         .map(PathBuf::from)
         .or_else(|| {
             let voice = config.voice.as_ref()?;
@@ -439,7 +439,7 @@ fn local_whisper(config: &Config) -> Option<(PathBuf, PathBuf)> {
         })
         .or_else(|| {
             Some(
-                codewhale_paths::codewhale_home()
+                coding_assistant_paths::coding_assistant_home()
                     .ok()
                     .flatten()?
                     .join("models/ggml-tiny.bin"),
@@ -543,8 +543,8 @@ fn uses_deepseek(config: &Config) -> bool {
     config.active_provider_identity().is_ok_and(|identity| {
         matches!(
             identity.provider,
-            codewhale_config::ProviderKind::Deepseek
-                | codewhale_config::ProviderKind::DeepseekAnthropic
+            coding_assistant_config::ProviderKind::Deepseek
+                | coding_assistant_config::ProviderKind::DeepseekAnthropic
         )
     })
 }
@@ -596,7 +596,7 @@ fn allows_chat_audio(config: &Config) -> bool {
 
 pub fn resolve_asr_choice(config: &Config) -> (String, String) {
     let read = || {
-        let explicit = std::env::var("CODEWHALE_ASR_MODEL")
+        let explicit = std::env::var("CODING_ASSISTANT_ASR_MODEL")
             .ok()
             .filter(|value| !value.trim().is_empty());
         let (kind, model) = if let Some(value) = explicit {
@@ -610,7 +610,7 @@ pub fn resolve_asr_choice(config: &Config) -> (String, String) {
             match config
                 .voice
                 .as_ref()
-                .map(codewhale_config::voice::VoiceConfig::selected_asr)
+                .map(coding_assistant_config::voice::VoiceConfig::selected_asr)
                 .unwrap_or_default()
             {
                 AsrBackend::Deepseek => ("deepseek", crate::deepseek_media::DEEPSEEK_ASR_MODEL),
@@ -974,7 +974,7 @@ impl std::error::Error for VoiceTtsError {}
 fn active_mimo_tts_ready(config: &Config) -> bool {
     config
         .active_provider_identity()
-        .is_ok_and(|identity| identity.provider == codewhale_config::ProviderKind::XiaomiMimo)
+        .is_ok_and(|identity| identity.provider == coding_assistant_config::ProviderKind::XiaomiMimo)
         && config
             .active_route_api_key_read_only()
             .is_ok_and(|value| !value.trim().is_empty())
@@ -1111,7 +1111,7 @@ fn tts_backend(config: &Config) -> TtsBackend {
     match config
         .voice
         .as_ref()
-        .map(codewhale_config::voice::VoiceConfig::selected_tts)
+        .map(coding_assistant_config::voice::VoiceConfig::selected_tts)
         .unwrap_or_default()
     {
         TtsBackend::Auto if active_mimo_tts_ready(config) => TtsBackend::XiaomiMimo,
@@ -1554,7 +1554,7 @@ pub async fn synthesize_voice_tts_with_options(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .unwrap_or("mimo_default");
-        let client = crate::client::CodewhaleClient::new(&route)
+        let client = crate::client::CodingAssistantClient::new(&route)
             .map_err(|err| VoiceTtsError::SynthesisFailed(err.to_string()))?;
         let response = client
             .synthesize_speech(crate::client::SpeechSynthesisRequest {
@@ -1810,16 +1810,16 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let server = wiremock::MockServer::start().await;
         let _lock = lock_test_env();
-        let _base = EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _base = EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _ds_base = EnvVarGuard::remove("DEEPSEEK_BASE_URL");
         let _ds_key = EnvVarGuard::remove("DEEPSEEK_API_KEY");
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let config: Config = toml::from_str(&format!(
             "provider = \"deepseek\"\n[providers.deepseek]\napi_key = \"synthetic\"\nbase_url = \"{}/v1\"\n[providers.openai]\napi_key = \"other\"\nbase_url = \"{}/v1\"\n",
             server.uri(), server.uri()
         )).unwrap();
         for override_name in ["mimo", "unknown-deepseek", "unknown-whisper"] {
-            let _asr = EnvVarGuard::set("CODEWHALE_ASR_MODEL", override_name);
+            let _asr = EnvVarGuard::set("CODING_ASSISTANT_ASR_MODEL", override_name);
             assert_eq!(resolve_asr_choice(&config).0, "unsupported");
             assert!(!upload_available(&config));
         }
@@ -1830,7 +1830,7 @@ mod tests {
             assert_eq!(error.reason(), "invalid_input");
         }
         assert!(deepseek_endpoint("https://API.DEEPSEEK.COM./v1"));
-        let _asr = EnvVarGuard::set("CODEWHALE_ASR_MODEL", "deepseek");
+        let _asr = EnvVarGuard::set("CODING_ASSISTANT_ASR_MODEL", "deepseek");
         let error =
             transcribe_uploaded_audio(&config, b"RIFFfake", "audio/wav", DictateMode::Insert, None)
                 .await
@@ -1862,13 +1862,13 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _asr = EnvVarGuard::remove("CODEWHALE_ASR_MODEL");
-        let _local = EnvVarGuard::set("CODEWHALE_WHISPER_MODEL", temp.path().join("missing.bin"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _asr = EnvVarGuard::remove("CODING_ASSISTANT_ASR_MODEL");
+        let _local = EnvVarGuard::set("CODING_ASSISTANT_WHISPER_MODEL", temp.path().join("missing.bin"));
         let _groq = EnvVarGuard::remove("GROQ_API_KEY");
-        let _base = EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _base = EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _ds_base = EnvVarGuard::remove("DEEPSEEK_BASE_URL");
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let mut config = Config::from_saved_document(
             "provider = 'openai'\n[providers.deepseek]\napi_key = 'fixture-key'\n[voice]\ntts_voice = 'auto'\n",
             None,
@@ -1918,9 +1918,9 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _base = EnvVarGuard::remove("CODEWHALE_BASE_URL");
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _base = EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let mut config = Config::from_saved_document(
             "provider = 'xiaomi-mimo'\n[providers.xiaomi_mimo]\napi_key = 'fixture-key'\n[voice]\ntts = 'xiaomi-mimo'\n",
             None,
@@ -1964,15 +1964,15 @@ mod tests {
             .await;
 
         let _lock = lock_test_env();
-        let _asr_env = EnvVarGuard::remove("CODEWHALE_ASR_MODEL");
+        let _asr_env = EnvVarGuard::remove("CODING_ASSISTANT_ASR_MODEL");
         let _groq_env = EnvVarGuard::remove("GROQ_API_KEY");
-        let _cli_source = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_SOURCE_ENV);
+        let _cli_source = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_SOURCE_ENV);
         let _legacy_cli_source =
-            EnvVarGuard::remove(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+            EnvVarGuard::remove(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let _ds_key = EnvVarGuard::remove("DEEPSEEK_API_KEY");
         let _ds_base = EnvVarGuard::remove("DEEPSEEK_BASE_URL");
-        let _cw_base = EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _cw_base = EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _path = EnvVarGuard::set("PATH", "/nonexistent-voice-path");
 
         let config: Config = toml::from_str(&format!(

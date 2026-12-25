@@ -3,24 +3,24 @@
 //! In precedence order (see [`resolve_socket_path`]):
 //!
 //! 1. an explicit path (`--socket-path`);
-//! 2. `$CODEWHALE_HOME/run/daemon.sock` when `CODEWHALE_HOME` is set — an
+//! 2. `$CODING_ASSISTANT_HOME/run/daemon.sock` when `CODING_ASSISTANT_HOME` is set — an
 //!    explicit home is an isolation boundary, so its daemon must not collide
 //!    with the default one;
-//! 3. `$XDG_RUNTIME_DIR/codewhale/daemon.sock`;
-//! 4. macOS: `~/Library/Application Support/codewhale/daemon.sock`;
-//! 5. `~/.codewhale/run/daemon.sock`.
+//! 3. `$XDG_RUNTIME_DIR/coding-assistant/daemon.sock`;
+//! 4. macOS: `~/Library/Application Support/coding-assistant/daemon.sock`;
+//! 5. `~/.coding-assistant/run/daemon.sock`.
 //!
 
 #[cfg(unix)]
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Basename of the daemon socket inside the Codewhale runtime directory.
+/// Basename of the daemon socket inside the Coding Assistant runtime directory.
 pub const DAEMON_SOCKET_FILE_NAME: &str = "daemon.sock";
 
 /// Historical reserved endpoint used in unsupported-platform diagnostics.
 /// Actual Windows owner endpoints are scoped to the selected home/principal.
-pub const WINDOWS_NAMED_PIPE: &str = r"\\.\pipe\codewhale-daemon";
+pub const WINDOWS_NAMED_PIPE: &str = r"\\.\pipe\coding-assistant-daemon";
 
 /// Longest socket path the kernel accepts (`sun_path` minus the NUL).
 pub const MAX_SOCKET_PATH_BYTES: usize = if cfg!(any(target_os = "macos", target_os = "ios")) {
@@ -48,11 +48,11 @@ pub enum DaemonSocketError {
     },
     /// No home directory (or runtime directory) to derive a default path from.
     #[error(
-        "cannot resolve the Codewhale runtime directory for the daemon socket: no home directory"
+        "cannot resolve the Coding Assistant runtime directory for the daemon socket: no home directory"
     )]
     RuntimeDirUnavailable,
-    /// `CODEWHALE_HOME` is set but not a usable absolute path.
-    #[error("invalid CODEWHALE_HOME override: {0}")]
+    /// `CODING_ASSISTANT_HOME` is set but not a usable absolute path.
+    #[error("invalid CODING_ASSISTANT_HOME override: {0}")]
     InvalidHomeOverride(String),
     #[error("cannot use {variable} for the runtime endpoint: {reason}")]
     InvalidRuntimeRoot {
@@ -72,7 +72,7 @@ pub enum DaemonSocketError {
     NotASocket { path: PathBuf },
     /// A daemon answered on the socket: this one must not replace it.
     #[error(
-        "a live listener already answers on {}; refusing to replace it (another codewhale daemon, or something else bound to this path)",
+        "a live listener already answers on {}; refusing to replace it (another coding-assistant daemon, or something else bound to this path)",
         path.display()
     )]
     AlreadyRunning { path: PathBuf },
@@ -120,8 +120,8 @@ pub enum DaemonSocketError {
 pub struct SocketPathInputs {
     /// `--socket-path`.
     pub explicit: Option<PathBuf>,
-    /// A valid explicit `CODEWHALE_HOME`.
-    pub codewhale_home_override: Option<PathBuf>,
+    /// A valid explicit `CODING_ASSISTANT_HOME`.
+    pub coding_assistant_home_override: Option<PathBuf>,
     /// `$XDG_RUNTIME_DIR`, when set and non-empty.
     pub xdg_runtime_dir: Option<PathBuf>,
     /// The user's home directory.
@@ -133,7 +133,7 @@ pub struct SocketPathInputs {
 impl SocketPathInputs {
     /// Capture the live environment.
     pub fn from_environment(explicit: Option<PathBuf>) -> Result<Self, DaemonSocketError> {
-        let codewhale_home_override = crate::codewhale_home_override()
+        let coding_assistant_home_override = crate::coding_assistant_home_override()
             .map_err(|err| DaemonSocketError::InvalidHomeOverride(err.to_string()))?;
         let xdg_runtime_dir = std::env::var_os("XDG_RUNTIME_DIR")
             .filter(|value| !value.is_empty())
@@ -141,7 +141,7 @@ impl SocketPathInputs {
         let user_home = crate::user_home();
         Ok(Self {
             explicit,
-            codewhale_home_override,
+            coding_assistant_home_override,
             xdg_runtime_dir,
             user_home,
             macos: cfg!(target_os = "macos"),
@@ -197,13 +197,13 @@ fn implicit_endpoint_root(
 pub fn resolve_socket_path(inputs: &SocketPathInputs) -> Result<PathBuf, DaemonSocketError> {
     let path = if let Some(explicit) = inputs.explicit.clone() {
         explicit
-    } else if let Some(home) = inputs.codewhale_home_override.clone() {
-        implicit_endpoint_root("CODEWHALE_HOME", home)?
+    } else if let Some(home) = inputs.coding_assistant_home_override.clone() {
+        implicit_endpoint_root("CODING_ASSISTANT_HOME", home)?
             .join("run")
             .join(DAEMON_SOCKET_FILE_NAME)
     } else if let Some(runtime_dir) = inputs.xdg_runtime_dir.clone() {
         implicit_endpoint_root("XDG_RUNTIME_DIR", runtime_dir)?
-            .join("codewhale")
+            .join("coding-assistant")
             .join(DAEMON_SOCKET_FILE_NAME)
     } else {
         let user_home = inputs
@@ -215,11 +215,11 @@ pub fn resolve_socket_path(inputs: &SocketPathInputs) -> Result<PathBuf, DaemonS
             user_home
                 .join("Library")
                 .join("Application Support")
-                .join("codewhale")
+                .join("coding-assistant")
                 .join(DAEMON_SOCKET_FILE_NAME)
         } else {
             user_home
-                .join(crate::CODEWHALE_APP_DIR)
+                .join(crate::CODING_ASSISTANT_APP_DIR)
                 .join("run")
                 .join(DAEMON_SOCKET_FILE_NAME)
         }
@@ -247,7 +247,7 @@ fn short_socket_directory(scope: &Path) -> PathBuf {
     use sha2::Digest as _;
 
     let mut digest = sha2::Sha256::new();
-    digest.update(b"Codewhale/short-socket/v1\0");
+    digest.update(b"CodingAssistant/short-socket/v1\0");
     digest.update(scope.as_os_str().as_encoded_bytes());
     let suffix: String = digest.finalize()[..16]
         .iter()
@@ -258,7 +258,7 @@ fn short_socket_directory(scope: &Path) -> PathBuf {
     } else {
         "/tmp"
     };
-    PathBuf::from(root).join(format!("codewhale-{suffix}"))
+    PathBuf::from(root).join(format!("coding-assistant-{suffix}"))
 }
 
 /// The socket path this host would use with no explicit override.
@@ -280,7 +280,7 @@ const DERIVED_STORE_HASH_BYTES: usize = 6;
 /// derived from the store root otherwise.
 ///
 /// One control endpoint per runtime store, as a pure function of the store
-/// selection. A client that selects a non-default store (`CODEWHALE_RUNTIME_DIR`,
+/// selection. A client that selects a non-default store (`CODING_ASSISTANT_RUNTIME_DIR`,
 /// e.g. the VS Code extension's per-workspace store) elects its own owner
 /// instead of colliding with the default store's owner on the shared socket;
 /// the default store keeps the historical path, so discovery, `doctor` and
@@ -305,7 +305,7 @@ pub fn store_selected_socket_path(
     let mut digest = sha2::Sha256::new();
     // The tag keeps this name from colliding with any other use of the store
     // root's digest in the same directory.
-    digest.update(b"Codewhale/store-socket/v1\0");
+    digest.update(b"CodingAssistant/store-socket/v1\0");
     digest.update(store_root.as_os_str().as_encoded_bytes());
     let suffix: String = digest.finalize()[..DERIVED_STORE_HASH_BYTES]
         .iter()

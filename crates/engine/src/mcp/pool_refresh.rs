@@ -146,7 +146,7 @@ impl McpPool {
 
     pub(crate) fn bind_reviewed_plugin(
         &mut self,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
         name: &str,
     ) -> Result<Vec<String>> {
         let mut previous: HashMap<_, _> = self
@@ -275,8 +275,8 @@ impl McpPool {
 mod tests {
     use super::*;
 
-    fn plugins(workspace: &Path) -> Arc<codewhale_plugins::PluginRegistry> {
-        Arc::new(codewhale_plugins::PluginRegistry::empty(workspace))
+    fn plugins(workspace: &Path) -> Arc<coding_assistant_plugins::PluginRegistry> {
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(workspace))
     }
 
     #[test]

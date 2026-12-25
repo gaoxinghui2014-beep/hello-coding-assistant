@@ -12,7 +12,7 @@
 # .github/workflows/codeql.yml passes it to `github/codeql-action/init`.
 # Default setup ignores it, so the repository's code scanning setting must be
 # switched from Default to Advanced for either to apply.
-name: codewhale-codeql
+name: coding-assistant-codeql
 
 paths-ignore:
   # Rust integration tests and split-out unit test modules.

@@ -9,7 +9,7 @@ import {startHost,activate,owner,sha256File,FIXTURES} from './harness.mjs'
 const directory=join(FIXTURES,'raw-dsh-mcp')
 const entry=tag=>{const path=join(directory,'native',`${tag}.mjs`);return {path,sha256:sha256File(path)}}
 function plugin(t,body){const dir=mkdtempSync(join(tmpdir(),'cw-mcp-proposal-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const path=join(dir,'index.mjs');writeFileSync(path,`export const inject=['mcp'];export function apply(ctx){${body}}`);return path}
-function compositionPlugin(t,rows){const dir=mkdtempSync(join(tmpdir(),'cw-mcp-dsh-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));mkdirSync(join(dir,'source'));mkdirSync(join(dir,'native'));const source=JSON.stringify([{insert:rows}]);const sha256=createHash('sha256').update(source).digest('hex');writeFileSync(join(dir,'native','spec.json'),JSON.stringify({version:1,layers:[{path:'patch.json',sha256,source}],modules:[],files:{}}));const path=join(dir,'native','index.mjs');writeFileSync(path,`import {mountReviewedComposition} from '@codewhale/dsh-composition';import spec from './spec.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('../source/',import.meta.url).href,spec)}`);return path}
+function compositionPlugin(t,rows){const dir=mkdtempSync(join(tmpdir(),'cw-mcp-dsh-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));mkdirSync(join(dir,'source'));mkdirSync(join(dir,'native'));const source=JSON.stringify([{insert:rows}]);const sha256=createHash('sha256').update(source).digest('hex');writeFileSync(join(dir,'native','spec.json'),JSON.stringify({version:1,layers:[{path:'patch.json',sha256,source}],modules:[],files:{}}));const path=join(dir,'native','index.mjs');writeFileSync(path,`import {mountReviewedComposition} from '@coding-assistant/dsh-composition';import spec from './spec.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('../source/',import.meta.url).href,spec)}`);return path}
 
 test('raw MCP and skills mount with all authored registries under exact sibling scopes',async t=>{
  const host=await startHost();t.after(()=>host.stop());const ref=owner('raw-dsh-mcp')
@@ -19,7 +19,7 @@ test('raw MCP and skills mount with all authored registries under exact sibling 
  for(const tag of ['a','b']) {
   const scoped=registered.filter(r=>r.scope.path===entry(tag).path);assert.equal(scoped.length,6)
   const mcp=scoped.find(r=>r.kind==='mcp_server');assert.equal(mcp.spec.name,'scoped')
-  assert.deepEqual(JSON.parse(mcp.spec.description),{type:'stdio',command:'node',args:['peer.mjs',tag],env:{},cwd:'source',extensions:{'net.codewhale':{execute_timeout:5}}})
+  assert.deepEqual(JSON.parse(mcp.spec.description),{type:'stdio',command:'node',args:['peer.mjs',tag],env:{},cwd:'source',extensions:{'net.coding-assistant':{execute_timeout:5}}})
   assert.equal(scoped.find(r=>r.kind==='skill_root').spec.name,'source/skills')
  }
  await host.call('ext/deactivate',{owner:ref,entry:entry('a')})
@@ -55,14 +55,14 @@ test('a raw Native module cannot install a competing runtimeLoop service',async 
  assert.equal(host.coreCalls.length,0);assert.equal(host.registry.length,0)
 })
 
-test('raw DSH MCP failOnStartupError maps true to net.codewhale.required and refuses non-booleans',async t=>{
+test('raw DSH MCP failOnStartupError maps true to net.coding-assistant.required and refuses non-booleans',async t=>{
  const host=await startHost();t.after(()=>host.stop())
  const path=compositionPlugin(t,[{id:'req',name:'@deepseek-ai/dsh-mcp-client',config:{serverName:'req',transport:'streamable-http',url:'http://127.0.0.1:3000/mcp',failOnStartupError:true}}])
  const {result}=await activate(host,'raw-dsh-mcp-required',path)
  assert.equal(result.status,'ok',result.diagnostic)
  const mcp=host.registry.find(r=>r.op==='register'&&r.kind==='mcp_server'&&r.spec.name==='req')
  assert.ok(mcp,'expected registered mcp_server')
- assert.deepEqual(JSON.parse(mcp.spec.description),{type:'streamable-http',url:'http://127.0.0.1:3000/mcp',headers:{},extensions:{'net.codewhale':{required:true}}})
+ assert.deepEqual(JSON.parse(mcp.spec.description),{type:'streamable-http',url:'http://127.0.0.1:3000/mcp',headers:{},extensions:{'net.coding-assistant':{required:true}}})
 
  const offPath=compositionPlugin(t,[{id:'off',name:'@deepseek-ai/dsh-mcp-client',config:{serverName:'off',transport:'streamable-http',url:'http://127.0.0.1:3000/mcp',failOnStartupError:false}}])
  const offRes=await activate(host,'raw-dsh-mcp-off',offPath)

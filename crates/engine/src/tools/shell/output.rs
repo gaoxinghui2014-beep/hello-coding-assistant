@@ -32,7 +32,7 @@ pub(super) fn persist_shell_output_artifact(
     fallback_key: &str,
     raw_bytes: &[u8],
 ) -> io::Result<PersistedShellArtifact> {
-    if !codewhale_runtime::artifacts::is_valid_session_id(session_id) {
+    if !coding_assistant_runtime::artifacts::is_valid_session_id(session_id) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "session artifact storage is unavailable without a valid session id",
@@ -42,7 +42,7 @@ pub(super) fn persist_shell_output_artifact(
         .map(str::trim)
         .filter(|id| !id.is_empty())
         .unwrap_or(fallback_key);
-    let artifact_id = codewhale_runtime::artifacts::artifact_id_for_tool_call(raw_id);
+    let artifact_id = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(raw_id);
     persist_shell_bytes_with_spec(
         &SessionArtifactSpec {
             session_id: session_id.to_string(),
@@ -57,12 +57,12 @@ fn persist_shell_bytes_with_spec(
     raw_bytes: &[u8],
 ) -> io::Result<PersistedShellArtifact> {
     let (absolute_path, relative_path) =
-        codewhale_runtime::artifacts::write_session_artifact_immutable(
+        coding_assistant_runtime::artifacts::write_session_artifact_immutable(
             &spec.session_id,
             &spec.artifact_id,
             raw_bytes,
         )?;
-    let digest = codewhale_runtime::hashing::sha256_hex(raw_bytes);
+    let digest = coding_assistant_runtime::hashing::sha256_hex(raw_bytes);
     Ok(PersistedShellArtifact {
         artifact_id: spec.artifact_id.clone(),
         session_id: spec.session_id.clone(),
@@ -107,7 +107,7 @@ impl BoundedOutputAccumulator {
         session_artifact: Option<SessionArtifactSpec>,
     ) -> Self {
         let mut builder = tempfile::Builder::new();
-        builder.prefix("codewhale-bash-");
+        builder.prefix("coding-assistant-bash-");
         let temp = match spill_dir {
             Some(dir) => builder.tempfile_in(dir),
             None => builder.tempfile(),
@@ -315,7 +315,7 @@ impl BoundedOutputAccumulator {
         };
         temp.flush()?;
         temp.as_file_mut().seek(SeekFrom::Start(0))?;
-        let result = codewhale_runtime::artifacts::write_session_artifact_immutable_from_reader(
+        let result = coding_assistant_runtime::artifacts::write_session_artifact_immutable_from_reader(
             &spec.session_id,
             &spec.artifact_id,
             temp.as_file_mut(),
@@ -344,7 +344,7 @@ impl BoundedOutputAccumulator {
 
     pub(super) fn retained_raw_bytes(&self) -> Option<(Vec<u8>, usize)> {
         let mut file = if let Some(artifact) = self.persisted_artifact.as_ref() {
-            codewhale_runtime::artifacts::open_session_relative(
+            coding_assistant_runtime::artifacts::open_session_relative(
                 &artifact.session_id,
                 &artifact.relative_path,
                 false,
@@ -688,9 +688,9 @@ impl RawOutputBuffer {
             stderr.copy_complete(&mut file)?;
         }
         file.rewind()?;
-        let artifact_id = codewhale_runtime::artifacts::artifact_id_for_tool_call(key);
+        let artifact_id = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(key);
         let (absolute_path, relative_path, byte_size, digest) =
-            codewhale_runtime::artifacts::write_session_artifact_immutable_from_reader(
+            coding_assistant_runtime::artifacts::write_session_artifact_immutable_from_reader(
                 session,
                 &artifact_id,
                 &mut file,
@@ -1094,11 +1094,11 @@ mod tests {
 
     impl TestArtifactRootGuard {
         fn new() -> Self {
-            let lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+            let lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
             let dir = tempfile::tempdir().expect("tempdir");
-            let previous = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            let previous = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 dir.path().join("sessions"),
             ));
             Self {
@@ -1111,14 +1111,14 @@ mod tests {
 
     impl Drop for TestArtifactRootGuard {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.previous.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.previous.take());
         }
     }
 
     fn test_artifact_spec(name: &str) -> SessionArtifactSpec {
         SessionArtifactSpec {
             session_id: "session-test".to_string(),
-            artifact_id: codewhale_runtime::artifacts::artifact_id_for_tool_call(name),
+            artifact_id: coding_assistant_runtime::artifacts::artifact_id_for_tool_call(name),
         }
     }
 
@@ -1390,7 +1390,7 @@ mod tests {
         assert!(snapshot.content.starts_with("line-1\n"));
         assert!(snapshot.content.contains("Showing lines 2-401 of 401"));
         assert!(snapshot.content.contains("retrieve_tool_result"));
-        assert!(!snapshot.content.contains("codewhale-bash-"));
+        assert!(!snapshot.content.contains("coding-assistant-bash-"));
         let artifact = snapshot.persisted_artifact.expect("session artifact");
         assert_eq!(artifact.artifact_id, "art_lines-2001");
         assert_eq!(
@@ -1464,7 +1464,7 @@ mod tests {
         let notice = output.omitted_notice(42);
         assert!(notice.starts_with("[42 bytes"), "{notice}");
         assert!(notice.contains("session artifact"), "{notice}");
-        assert!(!notice.contains("codewhale-bash-"), "{notice}");
+        assert!(!notice.contains("coding-assistant-bash-"), "{notice}");
 
         output.append(b"payload").expect("append");
         output.finish().expect("finish");
@@ -1478,7 +1478,7 @@ mod tests {
             "{finished_notice}"
         );
         assert!(
-            !finished_notice.contains("codewhale-bash-"),
+            !finished_notice.contains("coding-assistant-bash-"),
             "{finished_notice}"
         );
 
@@ -1503,7 +1503,7 @@ mod tests {
         assert!(snapshot.content.contains("line is 0B"));
         assert!(snapshot.content.contains("art_huge-line"));
         assert!(snapshot.content.contains("retrieve_tool_result"));
-        assert!(!snapshot.content.contains("codewhale-bash-"));
+        assert!(!snapshot.content.contains("coding-assistant-bash-"));
         let artifact = snapshot.persisted_artifact.expect("session artifact");
         assert_eq!(
             std::fs::read(&artifact.absolute_path).expect("read artifact"),
@@ -1536,7 +1536,7 @@ mod tests {
     #[test]
     fn spill_failure_is_soft_and_names_the_reason() {
         let missing =
-            std::env::temp_dir().join(format!("codewhale-missing-spill-{}", std::process::id()));
+            std::env::temp_dir().join(format!("coding-assistant-missing-spill-{}", std::process::id()));
         let mut output =
             BoundedOutputAccumulator::new_in(Some(&missing), Some(test_artifact_spec("missing-1")));
         let reason = output.spill_unavailable().expect("spill unavailable");

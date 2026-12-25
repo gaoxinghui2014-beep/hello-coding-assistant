@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::test_support::{EnvVarGuard, TestEnvLock, lock_test_env};
-pub(super) use codewhale_engine::test_support::{UPDATE_ENV, check_golden};
-use codewhale_engine::tools::spec::ToolError;
+pub(super) use coding_assistant_engine::test_support::{UPDATE_ENV, check_golden};
+use coding_assistant_engine::tools::spec::ToolError;
 
 pub(super) fn fixture_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -241,7 +241,7 @@ impl Sandbox {
         let guards = vec![
             EnvVarGuard::set("HOME", &home),
             EnvVarGuard::set("USERPROFILE", &home),
-            EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale")),
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant")),
             // Model-visible host facts that would otherwise follow the
             // developer's shell and locale.
             EnvVarGuard::set("SHELL", "/bin/bash"),

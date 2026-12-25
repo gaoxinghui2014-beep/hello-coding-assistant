@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use codewhale_tools::patch_preflight::preflight_apply_patch;
+use coding_assistant_tools::patch_preflight::preflight_apply_patch;
 
 use super::*;
 
@@ -19,7 +19,7 @@ pub(super) fn edited_paths_for_tool(tool_name: &str, input: &serde_json::Value) 
     if super::turn_loop::is_file_dry_run(tool_name, input) {
         return Vec::new();
     }
-    let semantic = codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
+    let semantic = coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
     match semantic {
         "edit_file" | "write_file" => {
             if let Some(path) = input.get("path").and_then(|v| v.as_str()) {
@@ -104,7 +104,7 @@ impl Engine {
         let blocks = std::mem::take(&mut self.pending_lsp_blocks);
         let found: usize = blocks.iter().map(|b| b.items.len()).sum();
         let files = blocks.len();
-        let rendered = codewhale_lsp::render_blocks(&blocks);
+        let rendered = coding_assistant_lsp::render_blocks(&blocks);
         if rendered.is_empty() {
             return;
         }

@@ -18,7 +18,7 @@ pub(crate) struct WorkspaceDotenvReport {
 /// Load the narrow, data-plane subset of a workspace `.env` before Tokio.
 ///
 /// Repository content is not product authority. In particular, a committed
-/// `.env` must not be able to redirect `CODEWHALE_HOME`, config/profile files,
+/// `.env` must not be able to redirect `CODING_ASSISTANT_HOME`, config/profile files,
 /// MCP servers, plugin trust, executable lookup, sandbox/approval posture, or
 /// network destinations. Shell-exported values and config/CLI arguments remain
 /// the explicit surfaces for those controls.
@@ -32,7 +32,7 @@ pub(crate) fn load_at_startup(workspace: &Path) {
     match load_workspace_dotenv_credentials(workspace) {
         Ok(Some(report)) if !report.ignored.is_empty() => {
             eprintln!(
-                "Codewhale ignored non-credential settings in {}: {}. Use config.toml, CLI flags, or the launching shell for control settings.",
+                "Coding Assistant ignored non-credential settings in {}: {}. Use config.toml, CLI flags, or the launching shell for control settings.",
                 report.path.display(),
                 display_env_key_set(&report.ignored)
             );
@@ -42,7 +42,7 @@ pub(crate) fn load_at_startup(workspace: &Path) {
             // The error intentionally contains no file contents or parsed
             // values. A malformed or unsafe workspace file fails closed while
             // shell/config credentials remain available.
-            eprintln!("Codewhale did not load workspace .env: {error}");
+            eprintln!("Coding Assistant did not load workspace .env: {error}");
         }
     }
 }
@@ -50,7 +50,7 @@ pub(crate) fn load_at_startup(workspace: &Path) {
 /// Trust in the folder that holds the `.env` also covers work started in its
 /// subfolders, such as a Fleet task with its own root.
 fn dotenv_is_trusted(workspace: &Path) -> bool {
-    use codewhale_runtime::config::is_workspace_trusted;
+    use coding_assistant_runtime::config::is_workspace_trusted;
     is_workspace_trusted(workspace)
         || find_workspace_dotenv(workspace)
             .ok()
@@ -59,10 +59,10 @@ fn dotenv_is_trusted(workspace: &Path) -> bool {
             .unwrap_or(false)
 }
 
-const TRUST_STEPS: &str = "If you trust this folder, open Codewhale here, run /trust on --save, then start Codewhale again.";
+const TRUST_STEPS: &str = "If you trust this folder, open Coding Assistant here, run /trust on --save, then start Coding Assistant again.";
 
 pub(crate) fn untrusted_folder_notes(workspace: &Path, project_config: bool) -> Vec<String> {
-    if !project_config || codewhale_runtime::config::is_workspace_trusted(workspace) {
+    if !project_config || coding_assistant_runtime::config::is_workspace_trusted(workspace) {
         return Vec::new();
     }
     let mut notes = Vec::new();
@@ -71,22 +71,22 @@ pub(crate) fn untrusted_folder_notes(workspace: &Path, project_config: bool) -> 
         Ok(Some(path)) => match read_workspace_dotenv(&path) {
             Ok((_, credentials)) if credentials.is_empty() => {}
             Ok((_, credentials)) => notes.push(format!(
-                "Codewhale did not use the API keys in {} ({}) because this folder is not trusted. {TRUST_STEPS} You can also save a key with codewhale auth set.",
+                "Coding Assistant did not use the API keys in {} ({}) because this folder is not trusted. {TRUST_STEPS} You can also save a key with coding-assistant auth set.",
                 path.display(),
                 display_env_key_set(&credentials.into_iter().map(|(key, _)| key).collect())
             )),
             Err(_) => notes.push(format!(
-                "Codewhale did not use {} because this folder is not trusted. {TRUST_STEPS}",
+                "Coding Assistant did not use {} because this folder is not trusted. {TRUST_STEPS}",
                 path.display()
             )),
         },
         Ok(None) => {}
-        Err(error) => notes.push(format!("Codewhale did not load workspace .env: {error}")),
+        Err(error) => notes.push(format!("Coding Assistant did not load workspace .env: {error}")),
     }
-    if let Some(name) = codewhale_engine::fleet::store::ignored_workspace_selection(workspace) {
+    if let Some(name) = coding_assistant_engine::fleet::store::ignored_workspace_selection(workspace) {
         notes.push(format!(
-            "Codewhale did not use this folder's Fleet '{}' because this folder is not trusted. {TRUST_STEPS}",
-            codewhale_runtime::safe_label::SafeLabel::phrase(&name)
+            "Coding Assistant did not use this folder's Fleet '{}' because this folder is not trusted. {TRUST_STEPS}",
+            coding_assistant_runtime::safe_label::SafeLabel::phrase(&name)
         ));
     }
     notes
@@ -170,7 +170,7 @@ pub(crate) fn load_workspace_dotenv_credentials_from_path(
     for (key, value) in credentials {
         // SAFETY: this loader runs synchronously in `main` before the runtime
         // owner or Tokio workers are spawned. No concurrent environment reader
-        // exists inside Codewhale, and later startup code treats this process
+        // exists inside Coding Assistant, and later startup code treats this process
         // environment as immutable.
         unsafe { std::env::set_var(&key, value) };
         report.loaded.insert(key);
@@ -210,10 +210,10 @@ fn read_workspace_dotenv(path: &Path) -> Result<(WorkspaceDotenvReport, Vec<(Str
 }
 
 pub(crate) fn is_workspace_dotenv_credential_key(key: &str) -> bool {
-    codewhale_config::provider::providers_sorted_for_display()
+    coding_assistant_config::provider::providers_sorted_for_display()
         .into_iter()
         .any(|provider| provider.env_vars().contains(&key))
-        || codewhale_runtime::config::is_dedicated_search_key_env(key)
+        || coding_assistant_runtime::config::is_dedicated_search_key_env(key)
         || matches!(
             key,
             "DEEPSEEK_SEARCH_API_KEY" | "DEEPSEEK_SANDBOX_API_KEY" | "FIRECRAWL_API_KEY"

@@ -24,12 +24,12 @@
 
 pub mod rate_limit;
 
-pub use codewhale_error_taxonomy::RequestTransmission;
+pub use coding_assistant_error_taxonomy::RequestTransmission;
 
 use anyhow::Result;
-use codewhale_command_contract::metrics::format_duration;
-use codewhale_models::{MessageRequest, MessageResponse, StreamEvent};
-use codewhale_runtime::config::{RateLimitRetryPolicy, RetryPolicy};
+use coding_assistant_command_contract::metrics::format_duration;
+use coding_assistant_models::{MessageRequest, MessageResponse, StreamEvent};
+use coding_assistant_runtime::config::{RateLimitRetryPolicy, RetryPolicy};
 use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;
@@ -58,7 +58,7 @@ impl ToolWireMeasurement {
     #[must_use]
     pub fn bounded_for_receipt(mut self) -> Self {
         self.omitted_tool_names =
-            codewhale_models::tool_projection::bounded_tool_projection_warning_names(
+            coding_assistant_models::tool_projection::bounded_tool_projection_warning_names(
                 &self.omitted_tool_names,
             );
         self
@@ -131,7 +131,7 @@ pub trait LlmClient: Send + Sync {
     }
 
     /// Non-secret limits frozen with the resolved route, when available.
-    fn route_limits(&self) -> Option<codewhale_config::route::RouteLimits> {
+    fn route_limits(&self) -> Option<coding_assistant_config::route::RouteLimits> {
         None
     }
 
@@ -160,8 +160,8 @@ pub trait LlmClient: Send + Sync {
         requested_model: &str,
         dispatched_at: chrono::DateTime<chrono::Utc>,
     ) -> crate::cost_status::EffectiveRouteEnvelope {
-        let provider = codewhale_config::ProviderKind::parse(self.provider_name())
-            .unwrap_or(codewhale_config::ProviderKind::Custom);
+        let provider = coding_assistant_config::ProviderKind::parse(self.provider_name())
+            .unwrap_or(coding_assistant_config::ProviderKind::Custom);
         crate::cost_status::EffectiveRouteEnvelope::capture_observed(
             provider,
             self.provider_name(),
@@ -172,11 +172,11 @@ pub trait LlmClient: Send + Sync {
     }
 
     fn supports_catalog_reviewer_model(&self, _candidate: &str) -> bool {
-        let Some(provider) = codewhale_config::ProviderKind::parse(self.provider_name()) else {
+        let Some(provider) = coding_assistant_config::ProviderKind::parse(self.provider_name()) else {
             return false;
         };
         self.billing_base_url()
-            .is_some_and(|url| codewhale_config::provider_base_url_is_official(provider, url))
+            .is_some_and(|url| coding_assistant_config::provider_base_url_is_official(provider, url))
     }
 }
 
@@ -480,7 +480,7 @@ pub enum LlmError {
 
 fn opencode_go_hint(message: &str) -> &'static str {
     let lowered = message.to_lowercase();
-    if lowered.contains("codewhale auth set") {
+    if lowered.contains("coding-assistant auth set") {
         return "";
     }
     if (lowered.contains("free usage limit")
@@ -488,9 +488,9 @@ fn opencode_go_hint(message: &str) -> &'static str {
         || lowered.contains("free models work in opencode"))
         && lowered.contains("opencode")
     {
-        " OpenCode Zen's *-free models are restricted to OpenCode's own client and fail from third-party clients like Codewhale; use a paid OpenCode Zen model or another provider, or for OpenCode Go (a separate provider with its own key) run: codewhale auth set --provider opencode-go"
+        " OpenCode Zen's *-free models are restricted to OpenCode's own client and fail from third-party clients like Coding Assistant; use a paid OpenCode Zen model or another provider, or for OpenCode Go (a separate provider with its own key) run: coding-assistant auth set --provider opencode-go"
     } else if lowered.contains("opencode go") || lowered.contains("opencode.ai/go") {
-        " OpenCode Go is a separate provider with its own key; run: codewhale auth set --provider opencode-go"
+        " OpenCode Go is a separate provider with its own key; run: coding-assistant auth set --provider opencode-go"
     } else {
         ""
     }
@@ -555,7 +555,7 @@ impl std::error::Error for LlmError {}
 /// broken connection.
 const COLD_MODEL_HINT: &str = "The provider may still be prefilling a large or high-thinking \
      request or loading a cold model: wait a moment and send the message again, or allow a \
-     longer wait with `codewhale config set stream.open_timeout_secs 300` (up to 600).";
+     longer wait with `coding-assistant config set stream.open_timeout_secs 300` (up to 600).";
 
 impl LlmError {
     pub(crate) fn header_timeout_message(&self) -> String {
@@ -587,7 +587,7 @@ impl LlmError {
             retry_after: Some(minimum),
         } = self
         {
-            if minimum >= remaining || minimum > codewhale_runtime::retry_status::MAX_PROVIDER_PAUSE
+            if minimum >= remaining || minimum > coding_assistant_runtime::retry_status::MAX_PROVIDER_PAUSE
             {
                 return Self::QuotaWindow {
                     message,
@@ -2140,7 +2140,7 @@ where
                         .saturating_sub(started.elapsed());
                     stop |= attempts >= config.rate_limit.max_attempts
                         || delay >= remaining
-                        || delay > codewhale_runtime::retry_status::MAX_PROVIDER_PAUSE;
+                        || delay > coding_assistant_runtime::retry_status::MAX_PROVIDER_PAUSE;
                     err = err.for_recovery_budget(remaining);
                     delay
                 } else {
@@ -2903,7 +2903,7 @@ mod tests {
         assert!(rendered.contains("paid OpenCode Zen model"), "{rendered}");
         assert_eq!(
             rendered
-                .matches("codewhale auth set --provider opencode-go")
+                .matches("coding-assistant auth set --provider opencode-go")
                 .count(),
             1,
             "{rendered}"
@@ -2916,7 +2916,7 @@ mod tests {
         .to_string();
         assert_eq!(
             wrapped
-                .matches("codewhale auth set --provider opencode-go")
+                .matches("coding-assistant auth set --provider opencode-go")
                 .count(),
             1,
             "{wrapped}"

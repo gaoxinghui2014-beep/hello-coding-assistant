@@ -11,11 +11,11 @@ pub use lifecycle_outbox::{
 
 /// Expand a leading `~` in a configured sink path, reusing the one expansion
 /// rule global path overrides use. Documented examples write
-/// `~/.codewhale/...`; taken literally that created a directory named `~` in
+/// `~/.coding-assistant/...`; taken literally that created a directory named `~` in
 /// the working directory. A path without `~` (absolute or relative) is
 /// returned unchanged, as is `~` when no home resolves.
 pub(crate) fn expand_home(path: PathBuf) -> PathBuf {
-    codewhale_paths::validate_absolute_path("hook sink path", path.clone()).unwrap_or(path)
+    coding_assistant_paths::validate_absolute_path("hook sink path", path.clone()).unwrap_or(path)
 }
 
 /// Open a JSONL sink for append, creating it privately: on Unix new parent
@@ -130,12 +130,12 @@ impl WebhookHookSink {
         Self {
             url,
             bearer_token,
-            client: codewhale_release::platform_http_client_builder()
+            client: coding_assistant_release::platform_http_client_builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_secs(10))
                 .build()
                 .unwrap_or_else(|_| {
-                    codewhale_release::tls::reqwest_client_builder()
+                    coding_assistant_release::tls::reqwest_client_builder()
                         .redirect(reqwest::redirect::Policy::none())
                         .timeout(std::time::Duration::from_secs(10))
                         .build()
@@ -190,10 +190,10 @@ mod tests {
 
     #[test]
     fn expand_home_expands_tilde_and_leaves_other_paths() {
-        let home = codewhale_paths::user_home().expect("test home");
+        let home = coding_assistant_paths::user_home().expect("test home");
         assert_eq!(
-            expand_home(PathBuf::from("~/.codewhale/events.jsonl")),
-            home.join(".codewhale/events.jsonl")
+            expand_home(PathBuf::from("~/.coding-assistant/events.jsonl")),
+            home.join(".coding-assistant/events.jsonl")
         );
         assert_eq!(
             expand_home(PathBuf::from("relative/events.jsonl")),

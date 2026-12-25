@@ -84,7 +84,7 @@ function requireArgValue(argv, index, flag) {
 }
 
 async function appendFilesystemChecks(result, env, args) {
-  const workspace = cleanEnvValue(env.CODEWHALE_WORKSPACE ?? env.DEEPSEEK_WORKSPACE);
+  const workspace = cleanEnvValue(env.CODING_ASSISTANT_WORKSPACE ?? env.DEEPSEEK_WORKSPACE);
   if (workspace) {
     await checkReadableDirectory(result, workspace, "workspace");
   }

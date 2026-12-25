@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_execpolicy::ApprovalMode;
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
@@ -674,13 +674,13 @@ pub fn run_cli_turn_blocking(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     command.env_clear().envs(
-        codewhale_runtime::child_env::sanitized_runtime_env_from(std::env::vars_os())
+        coding_assistant_runtime::child_env::sanitized_runtime_env_from(std::env::vars_os())
             .into_iter()
             .filter(|(name, _)| {
                 !name
                     .to_string_lossy()
                     .to_ascii_uppercase()
-                    .starts_with("CODEWHALE_")
+                    .starts_with("CODING_ASSISTANT_")
             }),
     );
     command.envs(&req.env);
@@ -693,7 +693,7 @@ pub fn run_cli_turn_blocking(
     let mut child = command
         .spawn()
         .map_err(|error| format!("{} could not start: {error}", req.program.display()))?;
-    let tree = match codewhale_runtime::process_tree::ProcessTree::attach(&child) {
+    let tree = match coding_assistant_runtime::process_tree::ProcessTree::attach(&child) {
         Ok(tree) => Arc::new(tree),
         Err(error) => {
             let _ = child.kill();
@@ -1012,14 +1012,14 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn run_cli_turn_streams_events_strips_codewhale_env_and_kills_tree_on_cancel() {
+    fn run_cli_turn_streams_events_strips_coding_assistant_env_and_kills_tree_on_cancel() {
         use std::os::unix::fs::PermissionsExt;
         let root = tempfile::tempdir().unwrap();
         let script_path = root.path().join("mock-cli");
         std::fs::write(
             &script_path,
             r#"#!/bin/sh
-if [ -n "$CODEWHALE_SECRET_TEST" ]; then
+if [ -n "$CODING_ASSISTANT_SECRET_TEST" ]; then
   echo "leaked env" >&2
   exit 9
 fi
@@ -1032,7 +1032,7 @@ echo '{"type":"result","usage":{"input_tokens":7,"output_tokens":3}}'
         std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o755)).unwrap();
 
         let _env = crate::test_support::lock_test_env();
-        let _secret = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_TEST", "secret");
+        let _secret = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_TEST", "secret");
         let req = CliTurnRequest {
             kind: DirectCliKind::Claude,
             program: script_path,
@@ -1074,15 +1074,15 @@ echo '{"type":"result","usage":{"input_tokens":7,"output_tokens":3}}'
         let wait_pid = pid_file.clone();
         std::thread::spawn(move || {
             let _ =
-                codewhale_runtime::process_tree::read_pid_file(&wait_pid, Duration::from_secs(5));
+                coding_assistant_runtime::process_tree::read_pid_file(&wait_pid, Duration::from_secs(5));
             trigger.cancel();
         });
         let outcome2 =
             run_cli_turn_blocking(&slow_req, Duration::from_secs(10), &cancel2, |_| {}).unwrap();
         assert_eq!(outcome2.stop_reason, "cancelled");
         let grandchild =
-            codewhale_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+            coding_assistant_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             grandchild,
             Duration::from_secs(5)
         ));

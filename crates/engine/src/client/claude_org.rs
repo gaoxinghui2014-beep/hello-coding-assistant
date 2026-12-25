@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 
-use codewhale_account_cli::{AccountClient, ClaudeOrgError, ClaudeOrgErrorKind, ClaudeOrgToken};
-use codewhale_config::credentials::CLAUDE_ORG_LINK_COMMAND;
+use coding_assistant_account_cli::{AccountClient, ClaudeOrgError, ClaudeOrgErrorKind, ClaudeOrgToken};
+use coding_assistant_config::credentials::CLAUDE_ORG_LINK_COMMAND;
 use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderName, HeaderValue};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
@@ -149,7 +149,7 @@ impl ClaudeOrgAuth {
             .any(|base| base.origin() == destination);
         if !allowed {
             return Err(LlmError::Other(
-                "Refusing to send the Claude organization token: the request left the Anthropic endpoint the Codewhale service bound it to".into(),
+                "Refusing to send the Claude organization token: the request left the Anthropic endpoint the Coding Assistant service bound it to".into(),
             ));
         }
         let invalid = |what: &str| {
@@ -230,7 +230,7 @@ impl ClaudeOrgAuth {
             return text.to_string();
         };
         issued.iter().fold(text.to_string(), |text, token| {
-            text.replace(token.as_str(), codewhale_config::persistence::REDACTED)
+            text.replace(token.as_str(), coding_assistant_config::persistence::REDACTED)
         })
     }
 }
@@ -270,14 +270,14 @@ pub(super) fn relink_hint() -> String {
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use codewhale_models::{ContentBlock, Message, MessageRequest, Role};
-    use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+    use coding_assistant_models::{ContentBlock, Message, MessageRequest, Role};
+    use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
     use serde_json::json;
     use wiremock::matchers::{header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     use super::*;
-    use crate::client::CodewhaleClient;
+    use crate::client::CodingAssistantClient;
     use crate::llm_client::LlmClient;
 
     fn claude_org_config() -> Config {
@@ -294,7 +294,7 @@ mod tests {
         config
     }
 
-    fn claude_org_client(server: &MockServer) -> (CodewhaleClient, Arc<AtomicUsize>) {
+    fn claude_org_client(server: &MockServer) -> (CodingAssistantClient, Arc<AtomicUsize>) {
         claude_org_client_with(server, None, None)
     }
 
@@ -302,8 +302,8 @@ mod tests {
         server: &MockServer,
         user_profile_id: Option<&str>,
         default_beta: Option<&str>,
-    ) -> (CodewhaleClient, Arc<AtomicUsize>) {
-        let mut client = CodewhaleClient::new(&claude_org_config()).expect("claude-org client");
+    ) -> (CodingAssistantClient, Arc<AtomicUsize>) {
+        let mut client = CodingAssistantClient::new(&claude_org_config()).expect("claude-org client");
         assert!(client.claude_org.is_some());
         let fetches = Arc::new(AtomicUsize::new(0));
         let counter = Arc::clone(&fetches);
@@ -326,7 +326,7 @@ mod tests {
         (client, fetches)
     }
 
-    fn request(client: &CodewhaleClient) -> MessageRequest {
+    fn request(client: &CodingAssistantClient) -> MessageRequest {
         MessageRequest {
             model: client.default_model.clone(),
             messages: vec![Message {
@@ -561,12 +561,12 @@ mod tests {
         config.session_provider_keys.insert(
             identity,
             endpoint,
-            codewhale_runtime::credentials::Credential::ApiKey {
+            coding_assistant_runtime::credentials::Credential::ApiKey {
                 key: "sk-ant-session".to_string(),
             },
             None,
         );
-        let client = CodewhaleClient::new(&config).expect("session-key client");
+        let client = CodingAssistantClient::new(&config).expect("session-key client");
         assert!(client.claude_org.is_none());
         assert_eq!(client.api_key, "sk-ant-session");
     }

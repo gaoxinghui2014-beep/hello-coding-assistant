@@ -1,8 +1,8 @@
 //! Stable diagnostics translation keys mapped to the existing catalog.
 //! This bridge does not introduce new copy or infer provider prices.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 pub fn resolve(key: &str) -> Option<MessageId> {
     if let Some(reason) = key.strip_prefix("cost_reason_") {
@@ -88,7 +88,7 @@ pub fn apply_named_replacements(template: &str, replacements: &[(&str, &str)]) -
         .zip(replacements)
         .map(|(placeholder, (_, value))| (placeholder.as_str(), *value))
         .collect();
-    Some(codewhale_protocol::display::interpolate(
+    Some(coding_assistant_protocol::display::interpolate(
         template,
         &replacements,
     ))

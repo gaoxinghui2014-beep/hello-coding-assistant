@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Codewhale Mobile</title>
+  <title>Coding Assistant Mobile</title>
   <style>
     :root {
       color-scheme: dark;
@@ -237,7 +237,7 @@
 </head>
 <body>
   <header>
-    <h1>Codewhale Mobile</h1>
+    <h1>Coding Assistant Mobile</h1>
     <button id="refresh" title="Refresh threads">Refresh</button>
   </header>
 
@@ -299,13 +299,13 @@
   </main>
 
   <script>
-    const streamMessages = __CODEWHALE_STREAM_MESSAGES__;
+    const streamMessages = __CODING_ASSISTANT_STREAM_MESSAGES__;
     const $ = (id) => document.getElementById(id);
     const MAX_VISIBLE_EVENTS = 100;
-    const LEGACY_RUNTIME_TOKEN_STORAGE_KEY = "codewhale_runtime_token";
-    const LEGACY_RUNTIME_TOKEN_COOKIE = "codewhale_runtime_token";
-    const SESSION_STORAGE_KEY = "codewhale_mobile_session_proof";
-    const MOBILE_REQUEST_HEADER = "X-Codewhale-Mobile-Request";
+    const LEGACY_RUNTIME_TOKEN_STORAGE_KEY = "coding_assistant_runtime_token";
+    const LEGACY_RUNTIME_TOKEN_COOKIE = "coding_assistant_runtime_token";
+    const SESSION_STORAGE_KEY = "coding_assistant_mobile_session_proof";
+    const MOBILE_REQUEST_HEADER = "X-CodingAssistant-Mobile-Request";
     const MOBILE_STREAM_TICKET_QUERY = "mobile_stream_ticket";
     const state = {
       threadId: "",
@@ -450,7 +450,7 @@
       if (!runtimeToken) throw new Error("Enter a Runtime token to connect once");
       let res;
       try {
-        res = await fetch("/__codewhale/mobile/session", {
+        res = await fetch("/__coding-assistant/mobile/session", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Authorization": "Bearer " + runtimeToken }
@@ -470,7 +470,7 @@
     }
 
     async function refreshStreamTicket() {
-      const result = await api("/__codewhale/mobile/stream-ticket", {
+      const result = await api("/__coding-assistant/mobile/stream-ticket", {
         method: "POST",
         body: "{}"
       });
@@ -504,7 +504,7 @@
       return data && typeof data === "object" && "payload" in data ? data.payload : data;
     }
 
-    // The name every Codewhale surface shows for an agent (its workflow
+    // The name every Coding Assistant surface shows for an agent (its workflow
     // label or dispatch name), never its internal id. Hosts that predate the
     // name get an ordinal instead.
     function agentName(payload) {
@@ -518,7 +518,7 @@
     function resultHeadline(text) {
       const summary = String(text || "").replace(/^Sub-agent .*? (completed|failed|cancelled|interrupted|budget_exhausted|settled \(outcome unconfirmed\)): /, "");
       const line = summary.split("\n").map((part) => part.trim())
-        .find((part) => part && !part.startsWith("#") && !part.startsWith("<codewhale:"));
+        .find((part) => part && !part.startsWith("#") && !part.startsWith("<coding-assistant:"));
       return line || "";
     }
 

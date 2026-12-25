@@ -79,25 +79,25 @@ const SLASH_MENU_PAGE: usize = 10;
 pub(crate) fn move_slash_menu_selection(
     app: &mut App,
     entry_count: usize,
-    motion: codewhale_tui_kit::list_nav::Motion,
+    motion: coding_assistant_tui_kit::list_nav::Motion,
 ) {
     if entry_count == 0 {
         return;
     }
     let selected = app.slash_menu_selected.min(entry_count.saturating_sub(1));
     if let Some(next) =
-        codewhale_tui_kit::list_nav::apply(selected, entry_count, SLASH_MENU_PAGE, motion)
+        coding_assistant_tui_kit::list_nav::apply(selected, entry_count, SLASH_MENU_PAGE, motion)
     {
         app.slash_menu_selected = next;
     }
 }
 
 pub(crate) fn select_previous_slash_menu_entry(app: &mut App, entry_count: usize) {
-    move_slash_menu_selection(app, entry_count, codewhale_tui_kit::list_nav::Motion::Prev);
+    move_slash_menu_selection(app, entry_count, coding_assistant_tui_kit::list_nav::Motion::Prev);
 }
 
 pub(crate) fn select_next_slash_menu_entry(app: &mut App, entry_count: usize) {
-    move_slash_menu_selection(app, entry_count, codewhale_tui_kit::list_nav::Motion::Next);
+    move_slash_menu_selection(app, entry_count, coding_assistant_tui_kit::list_nav::Motion::Next);
 }
 
 pub(crate) fn handle_composer_history_arrow(
@@ -200,12 +200,12 @@ fn move_cursor_visual_row(app: &mut App, up: bool) -> bool {
     let width =
         crate::tui::widgets::composer_content_geometry(plane, app.is_history_search_active())
             .text_width();
-    let Some(cursor) = codewhale_ratatui::native_composer_step_row(
+    let Some(cursor) = coding_assistant_ratatui::native_composer_step_row(
         &app.input,
         app.cursor_position,
         width,
         if up { -1 } else { 1 },
-        codewhale_ratatui::NativeComposerRowColumn::DisplayCells,
+        coding_assistant_ratatui::NativeComposerRowColumn::DisplayCells,
     ) else {
         return false;
     };

@@ -25,9 +25,9 @@ pub mod voice;
 #[path = "workspace.rs"]
 pub mod workspace;
 
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CoreNavigationCommandResult;
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult;
 
 pub fn portable_handlers() -> [(
     &'static CommandInfo,

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codewhale_tools::ToolResultContentBlock;
+use coding_assistant_tools::ToolResultContentBlock;
 use serde_json::{Value, json};
 
 use crate::tools::large_output_router::{
@@ -79,11 +79,11 @@ fn publish_image(
     let identity = serde_json::to_vec(&(session_id, call_id, 0u8)).map_err(|_| invalid())?;
     let handle = format!(
         "art_image_{}",
-        codewhale_runtime::hashing::sha256_hex(&identity)
+        coding_assistant_runtime::hashing::sha256_hex(&identity)
     );
-    let storage_path = PathBuf::from(codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME)
+    let storage_path = PathBuf::from(coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME)
         .join(format!("{handle}.image"));
-    let digest = codewhale_runtime::hashing::sha256_hex(&bytes);
+    let digest = coding_assistant_runtime::hashing::sha256_hex(&bytes);
     let now = unix_millis_now();
     let proposed = EvidenceArtifact {
         handle: handle.clone(),
@@ -121,7 +121,7 @@ fn publish_image(
         Err(error) if error.kind() == io::ErrorKind::NotFound => proposed,
         Err(error) => return Err(error),
     };
-    codewhale_runtime::artifacts::write_session_relative_immutable(
+    coding_assistant_runtime::artifacts::write_session_relative_immutable(
         session_id,
         &storage_path,
         &bytes,
@@ -150,7 +150,7 @@ mod tests {
     struct ArtifactRoot(Option<PathBuf>);
     impl Drop for ArtifactRoot {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
 
@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn tool_media_publication_is_immutable_and_replay_preserves_manifest() {
         // Serialize the shared disk fixture before entering the async runtime.
-        let _guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap();
         tokio::runtime::Builder::new_current_thread()
@@ -190,7 +190,7 @@ mod tests {
     async fn check_tool_media_publication_is_immutable_and_replay_preserves_manifest() {
         let temp = tempfile::tempdir().unwrap();
         let _root = ArtifactRoot(
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 temp.path().to_owned(),
             )),
         );
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn tool_media_rejects_spoofed_mime_bytes_and_plugin_descriptors() {
         // Serialize the shared disk fixture before entering the async runtime.
-        let _guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap();
         tokio::runtime::Builder::new_current_thread()
@@ -313,7 +313,7 @@ mod tests {
     async fn check_tool_media_rejects_spoofed_mime_bytes_and_plugin_descriptors() {
         let temp = tempfile::tempdir().unwrap();
         let _root = ArtifactRoot(
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 temp.path().to_owned(),
             )),
         );

@@ -9,9 +9,9 @@ async fn sync_session_projects_persisted_subagent_handoff_for_headless_restore()
     let (engine, handle) = Engine::new(config, &Config::default());
     let payload = concat!(
         "Child result retained.\nCheckpoint: engine restore is covered.\n",
-        "<codewhale:subagent.done>{\"agent_id\":\"agent_headless\",",
+        "<coding-assistant:subagent.done>{\"agent_id\":\"agent_headless\",",
         "\"status\":\"completed\",\"summary_location\":\"previous_line\"}",
-        "</codewhale:subagent.done>",
+        "</coding-assistant:subagent.done>",
     );
     let messages = vec![
         Message {
@@ -58,7 +58,7 @@ async fn sync_session_projects_persisted_subagent_handoff_for_headless_restore()
     assert!(snapshot.messages[0].content.iter().any(
         |block| matches!(block, ContentBlock::Text { text, .. } if text == "Keep the original task")
     ));
-    let restored = codewhale_models::turn_classify::restored_subagent_checkpoint_display(
+    let restored = coding_assistant_models::turn_classify::restored_subagent_checkpoint_display(
         &snapshot.messages[1],
     )
     .expect("projected headless checkpoint");
@@ -73,7 +73,7 @@ async fn sync_session_projects_persisted_subagent_handoff_for_headless_restore()
 #[tokio::test]
 async fn session_snapshot_records_the_literal_custom_table_id() {
     let tmp = tempdir().expect("tempdir");
-    let api_config = codewhale_runtime::config::parse_config_base(
+    let api_config = coding_assistant_runtime::config::parse_config_base(
         r#"provider = "custom"
 [providers.custom]
 kind = "openai-compatible"
@@ -120,7 +120,7 @@ async fn edit_last_turn_preserves_current_mode() {
     // provider configuration or network state the parallel test process has.
     let _lock = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let tmp = tempdir().expect("tempdir");
@@ -263,7 +263,7 @@ async fn edit_last_turn_cuts_at_user_prompt_before_tool_results() {
     // previous turn.
     let _lock = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let tmp = tempdir().expect("tempdir");
@@ -427,7 +427,7 @@ async fn edit_last_turn_without_user_prompt_errors_and_sends_nothing() {
 
     let _lock = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let tmp = tempdir().expect("tempdir");
@@ -573,7 +573,7 @@ async fn edit_last_turn_without_user_prompt_errors_and_sends_nothing() {
         Message {
             role: Role::User,
             content: vec![ContentBlock::ImageUrl {
-                image_url: codewhale_models::ImageUrlContent {
+                image_url: coding_assistant_models::ImageUrlContent {
                     url: "data:image/png;base64,AAAA".to_string(),
                 },
             }],
@@ -684,7 +684,7 @@ async fn provider_runtime_status_reports_configured_zai_cap_without_client() {
     assert_eq!(status.provider, ProviderKind::Zai);
     assert_eq!(
         status.request_concurrency_limit,
-        Some(codewhale_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
+        Some(coding_assistant_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
     );
     assert_eq!(status.active_provider_requests, 0);
 
@@ -724,7 +724,7 @@ fn context_overflow_exhausted_message_names_levers_that_exist_in_the_mode() {
         "{headless}"
     );
     assert!(
-        headless.contains("CODEWHALE_MAX_OUTPUT_TOKENS"),
+        headless.contains("CODING_ASSISTANT_MAX_OUTPUT_TOKENS"),
         "{headless}"
     );
     let interactive = super::context::context_overflow_exhausted_message(true, 1, 98_739, 97_280);
@@ -773,7 +773,7 @@ fn context_budget_scenario() {
         let budget = context_input_budget_for_provider(ProviderKind::OpenaiCodex, "gpt-5.5")
             .expect("OpenAI Codex should use a conservative fallback without route metadata");
         let expected = usize::try_from(
-            codewhale_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS,
+            coding_assistant_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS,
         )
         .expect("context window fits usize")
             - crate::provider_lake::provider_capability(ProviderKind::OpenaiCodex, "gpt-5.5")
@@ -797,7 +797,7 @@ fn route_context_scenario() {
 
         assert_eq!(
             budget.window_tokens,
-            u64::from(codewhale_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS)
+            u64::from(coding_assistant_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS)
         );
         assert_eq!(
             budget.output_cap_tokens,
@@ -809,14 +809,14 @@ fn route_context_scenario() {
         );
         assert_eq!(
             budget.pressure,
-            codewhale_runtime::context_budget::PressureLevel::Critical
+            coding_assistant_runtime::context_budget::PressureLevel::Critical
         );
         assert!(!budget.fits_additional(1));
     }
     // from route_context_budget_prefers_resolved_route_limits
     {
         let _lock = lock_test_env();
-        let limits = codewhale_config::route::RouteLimits {
+        let limits = coding_assistant_config::route::RouteLimits {
             context_tokens: Some(128_000),
             input_tokens: None,
             output_tokens: Some(32_768),
@@ -839,7 +839,7 @@ fn route_context_scenario() {
 #[test]
 fn route_input_limit_blocks_oversized_preflight_before_transport() {
     let _lock = lock_test_env();
-    let limits = codewhale_config::route::RouteLimits {
+    let limits = coding_assistant_config::route::RouteLimits {
         context_tokens: Some(1_000_000),
         input_tokens: Some(128_000),
         output_tokens: Some(64_000),
@@ -874,7 +874,7 @@ async fn preflight_guard_measures_honest_input_against_the_input_ceiling() {
     let _lock = lock_test_env();
     let _output_env = ScopedDeepSeekMaxOutputTokens::unset();
     let workspace = tempdir().expect("workspace");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let mock = std::sync::Arc::new(crate::llm_client::mock::MockLlmClient::new(vec![
         crate::llm_client::mock::canned::simple_text_turn("continuing"),
     ]));
@@ -914,11 +914,11 @@ async fn preflight_guard_measures_honest_input_against_the_input_ceiling() {
     );
     let output_cap = 4_096u64;
     let target_ceiling = u64::try_from((honest + inflated) / 2).unwrap();
-    engine.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    engine.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(
             target_ceiling
                 + output_cap
-                + codewhale_runtime::context_budget::CONTEXT_HEADROOM_TOKENS,
+                + coding_assistant_runtime::context_budget::CONTEXT_HEADROOM_TOKENS,
         ),
         input_tokens: None,
         output_tokens: Some(output_cap),
@@ -944,7 +944,7 @@ async fn preflight_guard_measures_honest_input_against_the_input_ceiling() {
     let surface = crate::core::engine::tool_catalog::ToolSurfacePolicy::new(
         registry,
         Some(catalog),
-        codewhale_config::AppMode::Agent,
+        coding_assistant_config::AppMode::Agent,
         &engine.config.tools_always_load,
         false,
         None,
@@ -990,7 +990,7 @@ fn kimi_catalog_output_ceiling_does_not_collapse_input_budget() {
     // context window and provider output ceiling. That ceiling must not be
     // reserved as though every normal turn requested 262K of output; the
     // integrated Kimi route cap is 32K.
-    let limits = codewhale_config::route::RouteLimits {
+    let limits = coding_assistant_config::route::RouteLimits {
         context_tokens: Some(262_144),
         input_tokens: None,
         output_tokens: Some(262_144),
@@ -1012,7 +1012,7 @@ fn effective_max_scenario() {
     // from effective_max_output_tokens_for_route_caps_to_route_output_limit
     {
         let _lock = lock_test_env();
-        let limits = codewhale_config::route::RouteLimits {
+        let limits = coding_assistant_config::route::RouteLimits {
             context_tokens: Some(1_000_000),
             input_tokens: None,
             output_tokens: Some(8_192),
@@ -1031,7 +1031,7 @@ fn effective_max_scenario() {
     // from effective_max_output_tokens_for_route_caps_to_context_window
     {
         let _lock = lock_test_env();
-        let limits = codewhale_config::route::RouteLimits {
+        let limits = coding_assistant_config::route::RouteLimits {
             context_tokens: Some(32_000),
             input_tokens: None,
             output_tokens: None,
@@ -1053,7 +1053,7 @@ fn effective_max_scenario() {
     // from effective_max_output_tokens_for_route_keeps_tiny_window_positive
     {
         let _lock = lock_test_env();
-        let limits = codewhale_config::route::RouteLimits {
+        let limits = coding_assistant_config::route::RouteLimits {
             context_tokens: Some(2_048),
             input_tokens: None,
             output_tokens: None,
@@ -1114,7 +1114,7 @@ fn effective_max_scenario() {
 #[test]
 fn codex_route_without_output_metadata_uses_oauth_capability_floor() {
     let _lock = lock_test_env();
-    let limits = codewhale_config::route::RouteLimits {
+    let limits = coding_assistant_config::route::RouteLimits {
         context_tokens: Some(272_000),
         input_tokens: None,
         output_tokens: None,
@@ -1134,9 +1134,9 @@ fn codex_route_without_output_metadata_uses_oauth_capability_floor() {
 #[test]
 fn reasoning_max_does_not_add_a_second_deepseek_v4_output_reservation() {
     let _lock = lock_test_env();
-    let _codewhale = EnvVarGuard::remove("CODEWHALE_MAX_OUTPUT_TOKENS");
+    let _coding_assistant = EnvVarGuard::remove("CODING_ASSISTANT_MAX_OUTPUT_TOKENS");
     let _deepseek = EnvVarGuard::remove("DEEPSEEK_MAX_OUTPUT_TOKENS");
-    let limits = codewhale_config::route::RouteLimits {
+    let limits = coding_assistant_config::route::RouteLimits {
         context_tokens: Some(327_680),
         input_tokens: None,
         output_tokens: None,
@@ -1147,8 +1147,8 @@ fn reasoning_max_does_not_add_a_second_deepseek_v4_output_reservation() {
         "DeepSeek-V4-Flash",
         Some(limits),
     );
-    let request = codewhale_core::request::prepare_primary_turn_request(
-        codewhale_core::request::PrimaryTurnRequest {
+    let request = coding_assistant_core::request::prepare_primary_turn_request(
+        coding_assistant_core::request::PrimaryTurnRequest {
             model: "DeepSeek-V4-Flash".to_string(),
             messages: Vec::new(),
             max_tokens: cap,
@@ -1284,7 +1284,7 @@ fn with_artifact_home<R>(f: impl FnOnce(&Path) -> R) -> R {
 
 fn session_artifact_files(home: &Path) -> Vec<PathBuf> {
     let dir = home
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("sessions")
         .join(SESSION_6508)
         .join("artifacts");
@@ -1386,7 +1386,7 @@ fn oversized_tool_output_is_recoverable_before_serial_and_parallel_fanout() {
                         &Config::default(),
                         mock.clone(),
                     );
-                    engine.active_route_limits = Some(codewhale_config::route::RouteLimits {
+                    engine.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
                         context_tokens: Some(64_000),
                         input_tokens: None,
                         output_tokens: Some(4_096),
@@ -1633,7 +1633,7 @@ fn budgeted_read_result_is_not_truncated_a_second_time_by_the_context_compactor(
     // which is what proves the metadata (not the tool name) did the work.
     let unbudgeted = ToolResult::success(content.clone());
     let compacted = compact_tool_result_for_context("deepseek-v3.2-128k", "read", &unbudgeted);
-    assert!(compacted.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+    assert!(compacted.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
     assert!(compacted.len() < content.len());
 
     // A result that overran its own declared budget is not exempt.
@@ -1641,14 +1641,14 @@ fn budgeted_read_result_is_not_truncated_a_second_time_by_the_context_compactor(
         "read_budget_bytes": 1_000
     }));
     let compacted_overrun = compact_tool_result_for_context("deepseek-v3.2-128k", "read", &overrun);
-    assert!(compacted_overrun.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+    assert!(compacted_overrun.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
 }
 
 #[test]
 fn codex_tool_retention_uses_oauth_route_window_not_asmall_contract_model_window() {
     let content = "route-effective context\n".repeat(900);
     let output = ToolResult::success(content.clone());
-    let limits = codewhale_config::route::RouteLimits {
+    let limits = coding_assistant_config::route::RouteLimits {
         context_tokens: Some(272_000),
         input_tokens: None,
         output_tokens: None,

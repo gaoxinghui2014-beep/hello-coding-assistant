@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_engine::command_catalog::{BuiltinCommand, CommandCatalog, UserCommand};
+use coding_assistant_engine::command_catalog::{BuiltinCommand, CommandCatalog, UserCommand};
 
 struct Catalog(
     Arc<std::sync::Mutex<Option<String>>>,
@@ -32,7 +32,7 @@ impl CommandCatalog for Catalog {
     fn user_commands_with_plugins(
         &self,
         workspace: &Path,
-        plugins: &codewhale_plugins::PluginRegistry,
+        plugins: &coding_assistant_plugins::PluginRegistry,
     ) -> Vec<UserCommand> {
         *self.1.lock().expect("adopted") = plugins
             .list()
@@ -52,7 +52,7 @@ async fn the_index_lists_every_kind_once_and_a_plugin_carries_what_it_adds() -> 
     fs::create_dir_all(&workspace)?;
     let plugin_id = Arc::new(std::sync::Mutex::new(None));
     let adopted = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let _catalog = codewhale_engine::command_catalog::CatalogGuard::install(Arc::new(Catalog(
+    let _catalog = coding_assistant_engine::command_catalog::CatalogGuard::install(Arc::new(Catalog(
         plugin_id.clone(),
         adopted.clone(),
     )));
@@ -73,7 +73,7 @@ async fn the_index_lists_every_kind_once_and_a_plugin_carries_what_it_adds() -> 
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     plugin_ui::install_active(
         &client,
         &format!("http://{addr}/v1/apps/plugins"),
@@ -179,24 +179,24 @@ async fn the_index_keeps_same_name_hooks_distinct() -> Result<()> {
     let root = temp.path().join("hook-index-route");
     let workspace = root.join("workspace");
     let mut config = Config::default();
-    config.hooks = Some(codewhale_config::hooks::HooksConfig {
+    config.hooks = Some(coding_assistant_config::hooks::HooksConfig {
         hooks: vec![
-            codewhale_config::hooks::Hook::new(
-                codewhale_config::hooks::HookEvent::SessionStart,
+            coding_assistant_config::hooks::Hook::new(
+                coding_assistant_config::hooks::HookEvent::SessionStart,
                 "echo first",
             )
             .with_name("gate"),
-            codewhale_config::hooks::Hook::new(
-                codewhale_config::hooks::HookEvent::SessionStart,
+            coding_assistant_config::hooks::Hook::new(
+                coding_assistant_config::hooks::HookEvent::SessionStart,
                 "echo second",
             )
             .with_name("gate"),
-            codewhale_config::hooks::Hook::new(
-                codewhale_config::hooks::HookEvent::SessionStart,
+            coding_assistant_config::hooks::Hook::new(
+                coding_assistant_config::hooks::HookEvent::SessionStart,
                 "echo third",
             ),
-            codewhale_config::hooks::Hook::new(
-                codewhale_config::hooks::HookEvent::SessionStart,
+            coding_assistant_config::hooks::Hook::new(
+                coding_assistant_config::hooks::HookEvent::SessionStart,
                 "echo fourth",
             )
             .with_name("session_start 3"),
@@ -219,7 +219,7 @@ async fn the_index_keeps_same_name_hooks_distinct() -> Result<()> {
         )
         .await?
         .expect("hook index test server");
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let index: Value = client
         .get(format!("http://{addr}/v1/apps/plugin-index"))
         .send()

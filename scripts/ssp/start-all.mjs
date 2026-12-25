@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * start-all — Codewhale 开发态一键启动
+ * start-all — Coding Assistant 开发态一键启动
  *
  * 模式：
- *   --web         Runtime API + 内嵌浏览器客户端（codewhale web，默认）
- *   --server      仅 Runtime HTTP/SSE API（codewhale app-server --http）
- *   --mobile      Runtime API + 手机控制页（codewhale app-server --mobile）
+ *   --web         Runtime API + 内嵌浏览器客户端（coding-assistant web，默认）
+ *   --server      仅 Runtime HTTP/SSE API（coding-assistant app-server --http）
+ *   --mobile      Runtime API + 手机控制页（coding-assistant app-server --mobile）
  *   --all         web 模式 + 编译 VS Code 扩展 + 启动所有已配置的桥接服务
  *
  * 可选组件：
@@ -15,9 +15,9 @@
  *                 每个桥接从 integrations/<name>-bridge/.env 读取配置。
  *   --vscode      同时编译 VS Code 扩展（extensions/vscode）
  *   --no-build    跳过 cargo / npm 构建，直接使用已有产物
- *   --port N      Runtime 端口（默认 CODEWHALE_RUNTIME_PORT 或 7878）
+ *   --port N      Runtime 端口（默认 CODING_ASSISTANT_RUNTIME_PORT 或 7878）
  *   --workspace P Runtime 工作目录（默认仓库根目录）
- *   --token T     Runtime bearer token（默认 CODEWHALE_RUNTIME_TOKEN 或 codewhale-dev-token）
+ *   --token T     Runtime bearer token（默认 CODING_ASSISTANT_RUNTIME_TOKEN 或 coding-assistant-dev-token）
  *   -h, --help    显示帮助
  *
  * 运行态文件：
@@ -116,13 +116,13 @@ async function main() {
   const bridgeNames = resolveBridges(opts.bridges)
   const binary = resolveBinary()
   if (opts.build) {
-    if (!process.env.CODEWHALE_BIN) {
-      step('cargo build -p codewhale-cli', 'cargo', ['build', '--locked', '-p', 'codewhale-cli'])
+    if (!process.env.CODING_ASSISTANT_BIN) {
+      step('cargo build -p coding-assistant-cli', 'cargo', ['build', '--locked', '-p', 'coding-assistant-cli'])
     }
     if (opts.vscode) buildExtension()
   }
   if (!existsSync(binary)) {
-    fail(`missing ${binary}; run without --no-build or execute cargo build -p codewhale-cli`)
+    fail(`missing ${binary}; run without --no-build or execute cargo build -p coding-assistant-cli`)
   }
 
   const bridgePlans = bridgeNames.map((name) => prepareBridge(name))
@@ -159,8 +159,8 @@ async function main() {
 }
 
 function resolveBinary() {
-  if (process.env.CODEWHALE_BIN) return resolve(process.env.CODEWHALE_BIN)
-  return join(ROOT, 'target', 'debug', `codewhale${EXE}`)
+  if (process.env.CODING_ASSISTANT_BIN) return resolve(process.env.CODING_ASSISTANT_BIN)
+  return join(ROOT, 'target', 'debug', `coding-assistant${EXE}`)
 }
 
 function resolveBridges(value) {
@@ -196,10 +196,10 @@ function prepareBridge(name) {
   const env = {
     ...process.env,
     ...dotenv,
-    CODEWHALE_RUNTIME_URL: `http://127.0.0.1:${opts.port}`,
-    CODEWHALE_RUNTIME_TOKEN: DEV_TOKEN,
+    CODING_ASSISTANT_RUNTIME_URL: `http://127.0.0.1:${opts.port}`,
+    CODING_ASSISTANT_RUNTIME_TOKEN: DEV_TOKEN,
   }
-  if (!hasValue(env.CODEWHALE_WORKSPACE)) env.CODEWHALE_WORKSPACE = opts.workspace
+  if (!hasValue(env.CODING_ASSISTANT_WORKSPACE)) env.CODING_ASSISTANT_WORKSPACE = opts.workspace
   const missing = spec.required.filter((key) => !hasValue(env[key]))
   if (missing.length > 0) {
     fail(
@@ -288,7 +288,7 @@ function startServer(binary) {
     'server',
     binary,
     serverArgs(),
-    { CODEWHALE_RUNTIME_TOKEN: DEV_TOKEN },
+    { CODING_ASSISTANT_RUNTIME_TOKEN: DEV_TOKEN },
     log,
     opts.workspace,
   )
@@ -322,9 +322,9 @@ function writeRuntimeEnv() {
   writeFileSync(
     RUNTIME_ENV_FILE,
     [
-      `CODEWHALE_RUNTIME_URL=${serverUrl()}`,
-      `CODEWHALE_RUNTIME_TOKEN=${DEV_TOKEN}`,
-      `CODEWHALE_RUNTIME_PORT=${opts.port}`,
+      `CODING_ASSISTANT_RUNTIME_URL=${serverUrl()}`,
+      `CODING_ASSISTANT_RUNTIME_TOKEN=${DEV_TOKEN}`,
+      `CODING_ASSISTANT_RUNTIME_PORT=${opts.port}`,
       '',
     ].join('\n'),
   )
@@ -459,9 +459,9 @@ function parseArgs(argv) {
     build: true,
     vscode: false,
     bridges: '',
-    port: Number(process.env.CODEWHALE_RUNTIME_PORT || process.env.CODEWHALE_PORT || 7878),
+    port: Number(process.env.CODING_ASSISTANT_RUNTIME_PORT || process.env.CODING_ASSISTANT_PORT || 7878),
     workspace: ROOT,
-    token: process.env.CODEWHALE_RUNTIME_TOKEN || 'codewhale-dev-token',
+    token: process.env.CODING_ASSISTANT_RUNTIME_TOKEN || 'coding-assistant-dev-token',
     help: false,
   }
   for (let index = 0; index < argv.length; index += 1) {
@@ -526,13 +526,13 @@ function parseArgs(argv) {
 }
 
 function usage() {
-  console.log(`Codewhale start-all
+  console.log(`Coding Assistant start-all
 
 Usage: scripts/ssp/start-all [mode] [options]
 
 Modes:
   --web                 Runtime API + embedded browser client (default)
-  --server              Runtime HTTP/SSE API only (codewhale app-server --http)
+  --server              Runtime HTTP/SSE API only (coding-assistant app-server --http)
   --mobile              Runtime API + mobile control page
   --all                 web mode + compile VS Code extension + configured bridges
 
@@ -541,13 +541,13 @@ Options:
                         bridge config is read from integrations/<name>-bridge/.env
   --vscode              compile extensions/vscode (npm ci when node_modules missing)
   --no-build            skip cargo / npm builds; reuse existing artifacts
-  --port N              runtime port (default CODEWHALE_RUNTIME_PORT or 7878)
+  --port N              runtime port (default CODING_ASSISTANT_RUNTIME_PORT or 7878)
   --workspace PATH      runtime workspace directory (default repository root)
-  --token T             runtime bearer token (default CODEWHALE_RUNTIME_TOKEN or codewhale-dev-token)
+  --token T             runtime bearer token (default CODING_ASSISTANT_RUNTIME_TOKEN or coding-assistant-dev-token)
   -h, --help            show this help
 
 Environment:
-  CODEWHALE_BIN         use an existing codewhale executable instead of building
+  CODING_ASSISTANT_BIN         use an existing coding-assistant executable instead of building
 
 Logs : scripts/ssp/.run/logs
 State: scripts/ssp/.run/state.json

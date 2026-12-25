@@ -13,8 +13,8 @@ Related docs:
 
 ## How workflows run
 
-Workflows execute Python scripts inside Codewhale's embedded pure-Rust **Monty**
-VM (`codewhale-workflow-py`). Scripts have **no** filesystem, shell, network,
+Workflows execute Python scripts inside Coding Assistant's embedded pure-Rust **Monty**
+VM (`coding-assistant-workflow-py`). Scripts have **no** filesystem, shell, network,
 env, or FFI access on any platform; they only call `task()`, `parallel()`,
 `asyncio.gather()`, `pipeline()`, `phase()`, `log()`/`print()`, and
 `verify_candidate()`. All real file/shell/network work happens inside the
@@ -33,11 +33,11 @@ isolation, and parent approval policy.
 
 `/workflow status [run_id]`, `/workflow cancel [run_id]`, `/workflow settings`,
 and `/workflows` inspect and control live and completed runs directly from the
-run journal (`.codewhale/workflow-runs.jsonl`) without spending a model turn.
+run journal (`.coding-assistant/workflow-runs.jsonl`) without spending a model turn.
 
 ## Example scenarios
 
-Checked-in Python workflows live in `.codewhale/workflows/` and
+Checked-in Python workflows live in `.coding-assistant/workflows/` and
 `docs/examples/dogfood-automatic/`:
 
 1. `wf_a1_read_only_audit.workflow.py` — parallel read-only scouts + synthesizer

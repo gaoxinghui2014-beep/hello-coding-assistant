@@ -9,8 +9,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::tui::app::App;
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TrustChoice {
@@ -93,7 +93,7 @@ pub fn lines(app: &App, content_width: usize) -> Vec<Line<'static>> {
     let location = format!(
         "{}{}",
         app.tr(MessageId::OnboardTrustLocationPrefix),
-        codewhale_util::utils::display_path(&app.workspace)
+        coding_assistant_util::utils::display_path(&app.workspace)
     );
     for segment in wrap_on_path_separators(&location, content_width) {
         lines.push(Line::from(Span::styled(
@@ -130,7 +130,7 @@ mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
     use crate::tui::views::action_footer_lines;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     #[test]
@@ -184,7 +184,7 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("workspace-fixture"))
         };
         let mut app = App::new(options, &Config::default());
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         let body = lines(&app, 70)
             .into_iter()
             .flat_map(|line| line.spans.into_iter().map(|span| span.content.to_string()))
@@ -212,7 +212,7 @@ mod tests {
             },
             &Config::default(),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.onboarding = crate::tui::app::OnboardingState::TrustDirectory;
 
         let rail = super::super::action_hints(&app)
@@ -235,7 +235,7 @@ mod tests {
         }
         assert!(rail.contains("trust and continue"), "{rail}");
         assert!(rail.contains("continue without trusting"), "{rail}");
-        assert!(rail.contains("quit Codewhale"), "{rail}");
+        assert!(rail.contains("quit Coding Assistant"), "{rail}");
     }
 }
 
@@ -243,8 +243,8 @@ mod tests {
 mod narrow_terminal_tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::{Locale, MessageId, tr};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::{Locale, MessageId, tr};
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
     use unicode_width::UnicodeWidthStr;
 

@@ -1,6 +1,6 @@
 @echo off
-REM Codewhale start-all launcher (Windows CMD).
-REM Starts the Codewhale Runtime API / web client dev stack. See scripts\ssp\start-all.mjs.
+REM Coding Assistant start-all launcher (Windows CMD).
+REM Starts the Coding Assistant Runtime API / web client dev stack. See scripts\ssp\start-all.mjs.
 setlocal
 where node >nul 2>&1
 if errorlevel 1 (

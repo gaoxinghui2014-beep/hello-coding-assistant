@@ -1,15 +1,15 @@
 use super::*;
-use codewhale_engine::core::ops::Op;
-use codewhale_engine::session_roles::SessionRole;
+use coding_assistant_engine::core::ops::Op;
+use coding_assistant_engine::session_roles::SessionRole;
 
 fn reviewer() -> SessionRole {
-    codewhale_engine::session_roles::from_inline("reviewer", "# Code Reviewer\nRead diffs only.")
+    coding_assistant_engine::session_roles::from_inline("reviewer", "# Code Reviewer\nRead diffs only.")
         .expect("role")
 }
 
 fn role_workspace() -> TempDir {
     let workspace = TempDir::new().unwrap();
-    let roles = workspace.path().join(".codewhale/roles");
+    let roles = workspace.path().join(".coding-assistant/roles");
     std::fs::create_dir_all(&roles).unwrap();
     std::fs::write(
         roles.join("reviewer.md"),
@@ -24,7 +24,7 @@ async fn a_launch_role_is_resolved_first_and_never_combined_with_a_resume() {
     let workspace = role_workspace();
     let launch = |role, resuming, other_agent| {
         crate::tui::session_role::launch_session_role(
-            "codewhale",
+            "coding-assistant",
             role,
             resuming,
             other_agent,
@@ -119,11 +119,11 @@ async fn an_imported_conversation_does_not_take_the_open_conversations_role() {
     let mut app = create_test_app();
     app.install_session_role(Some(reviewer()));
     first_message(&mut app);
-    let journal = codewhale_runtime::session_tree::SessionJournal::from_messages(
+    let journal = coding_assistant_runtime::session_tree::SessionJournal::from_messages(
         vec![text_message("user", "from another agent")],
         0,
     );
-    let container = codewhale_runtime::session_tree::SessionImportContainer::new(
+    let container = coding_assistant_runtime::session_tree::SessionImportContainer::new(
         "other-agent".to_string(),
         &journal,
         None,

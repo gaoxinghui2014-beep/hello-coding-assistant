@@ -5,8 +5,8 @@ use crate::core::engine::compaction::{
     gate_next_compaction_audit,
 };
 use crate::llm_client::mock::MockLlmClient;
-use codewhale_models::{MessageRequest, MessageResponse};
-use codewhale_runtime::stall_report::set_test_stall_record_dir;
+use coding_assistant_models::{MessageRequest, MessageResponse};
+use coding_assistant_runtime::stall_report::set_test_stall_record_dir;
 use std::future::Future;
 use std::pin::{Pin, pin};
 use turn_heartbeat::{PREPARING_PHASE_BOUND, STALL_BOUND_GRACE, TurnPhase};
@@ -149,13 +149,13 @@ fn failure_receipt(events: &[Event], expected_auto: bool) -> (&str, &str) {
 async fn auto_compaction_deadline_stops_turn_waiting_for_provider_permit() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let server = MockServer::start().await;
     let base_url = format!("{}/v1", server.uri());
     let config = offline_route(&base_url);
     let (mut engine, handle) = Engine::new(deterministic_engine_config(workspace.path()), &config);
-    let provider = engine.codewhale_client.clone().expect("loopback client");
+    let provider = engine.coding_assistant_client.clone().expect("loopback client");
     assert_eq!(provider.base_url().trim_end_matches('/'), base_url);
     assert_eq!(provider.provider_request_concurrency_limit(), Some(1));
     let release_permit = provider.hold_provider_request_permit_for_test().await;
@@ -208,7 +208,7 @@ async fn auto_compaction_deadline_stops_turn_waiting_for_provider_permit() {
 async fn auto_compaction_deadline_releases_lifecycle_before_stalled_audit() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let (mut engine, handle) = Engine::new(
         deterministic_engine_config(workspace.path()),
@@ -285,7 +285,7 @@ async fn auto_compaction_deadline_releases_lifecycle_before_stalled_audit() {
 async fn auto_compaction_deadline_covers_topology_capture_after_the_summary() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let (mut engine, handle) = Engine::new(
         deterministic_engine_config(workspace.path()),
@@ -337,7 +337,7 @@ async fn auto_compaction_deadline_covers_topology_capture_after_the_summary() {
 async fn auto_compaction_deadline_restores_preparing_on_success_and_error() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     for successful in [true, false] {
         let (mut engine, handle) = Engine::new(
             deterministic_engine_config(workspace.path()),
@@ -391,7 +391,7 @@ async fn auto_compaction_deadline_restores_preparing_on_success_and_error() {
 async fn auto_compaction_cancellation_beats_simultaneous_deadline_without_stall() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let (mut engine, handle) = Engine::new(
         deterministic_engine_config(workspace.path()),
@@ -442,7 +442,7 @@ async fn auto_compaction_cancellation_beats_simultaneous_deadline_without_stall(
 async fn compaction_cancelled_while_delivering_timeout_usage_does_not_record_a_stall() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let (mut engine, handle) = Engine::new(
         deterministic_engine_config(workspace.path()),
@@ -511,7 +511,7 @@ async fn compaction_cancelled_while_delivering_timeout_usage_does_not_record_a_s
 async fn manual_compaction_settles_while_the_todo_list_is_locked() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let mut config = offline_route("http://127.0.0.1:1/v1");
     config.runtime_chat_isolated = false;
@@ -572,7 +572,7 @@ async fn manual_compaction_settles_while_the_todo_list_is_locked() {
 async fn manual_compaction_deadline_fails_the_operation_without_replacing_history() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let config = offline_route("http://127.0.0.1:1/v1");
     let route = resolve_runtime_route(
@@ -658,7 +658,7 @@ async fn auto_compaction_keeps_a_slow_retry_that_outlasts_one_limit() {
 
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let (mut engine, handle) = Engine::new(
         deterministic_engine_config(workspace.path()),
@@ -693,7 +693,7 @@ async fn auto_compaction_keeps_a_slow_retry_that_outlasts_one_limit() {
 async fn automatic_compaction_settles_while_the_todo_list_is_locked() {
     let _env = lock_test_env();
     let workspace = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", workspace.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", workspace.path());
     let records = StallRecords::in_workspace(workspace.path());
     let mut config = offline_route("http://127.0.0.1:1/v1");
     config.runtime_chat_isolated = false;

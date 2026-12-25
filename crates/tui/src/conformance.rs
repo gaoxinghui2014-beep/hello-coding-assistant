@@ -1,6 +1,6 @@
 //! Conformance harness for the Rust → TypeScript edge migration.
 //!
-//! `codewhale-ops/CURRENT_DECISIONS.md` §26 moves MCP, hook orchestration,
+//! `coding-assistant-ops/CURRENT_DECISIONS.md` §26 moves MCP, hook orchestration,
 //! script tools, tool adapters and slash commands to the TypeScript extension
 //! host one subsystem at a time, each behind a flag that defaults to Rust. A
 //! subsystem may flip only after it meets the same expectations the Rust
@@ -13,14 +13,14 @@
 //!
 //! | family | production path under test | proves |
 //! |---|---|---|
-//! | `sse` | `CodewhaleClient::create_message_stream` over a loopback HTTP server | wire bytes → normalized stream events |
+//! | `sse` | `CodingAssistantClient::create_message_stream` over a loopback HTTP server | wire bytes → normalized stream events |
 //! | `responses` | route resolver, `prepare_outbound_request`, and the same loopback stream | profile id, request body, and Responses termination |
 //! | `events` | `Engine::run` → `run_turn` with a scripted provider | one turn → protocol `EventMsg` sequence |
 //! | `mcp` | `Engine::execute_mcp_tool_with_pool` + `McpPool::to_api_tools` against a transcript server | catalog and call results for one dispatch |
 //! | `prompt` | the first model request of a real turn | model-visible prefix bytes (system prompt + tool catalog) |
 //! | `hooks` | `run_tool_call_before_hooks` / `HookExecutor::execute` | hook verdict fold, env contract and schema-1 stdin |
 //!
-//! Default is compare-only. `CODEWHALE_CONFORMANCE_UPDATE=1` rewrites goldens
+//! Default is compare-only. `CODING_ASSISTANT_CONFORMANCE_UPDATE=1` rewrites goldens
 //! from the current source for review in the diff; it refuses to run under CI.
 //! The fixture README states the normalized formats a second implementation
 //! must reproduce.

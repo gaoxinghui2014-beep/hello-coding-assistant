@@ -6,10 +6,10 @@ use std::time::Duration;
 
 use tokio::process::Command;
 
-pub const FIXTURE_AGENT_ENV: &str = "CODEWHALE_ACP_FIXTURE_AGENT";
+pub const FIXTURE_AGENT_ENV: &str = "CODING_ASSISTANT_ACP_FIXTURE_AGENT";
 pub const FIXTURE_AGENT_ID: &str = "fixture";
-pub const CUSTOM_AGENTS_ENV: &str = "CODEWHALE_CUSTOM_ACP_AGENTS";
-pub const EXTERNAL_AGENT_TRANSPORT_ENV: &str = "CODEWHALE_EXTERNAL_AGENT_TRANSPORT";
+pub const CUSTOM_AGENTS_ENV: &str = "CODING_ASSISTANT_CUSTOM_ACP_AGENTS";
+pub const EXTERNAL_AGENT_TRANSPORT_ENV: &str = "CODING_ASSISTANT_EXTERNAL_AGENT_TRANSPORT";
 const VERSION_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_VERSION_CHARS: usize = 80;
 const MAX_VERSION_BYTES: usize = 8192;
@@ -475,10 +475,10 @@ pub fn custom_agents() -> Vec<CustomExternalAgent> {
 }
 
 fn config_custom_agents() -> Vec<CustomExternalAgent> {
-    let Ok(config) = codewhale_runtime::config::Config::load_with(
+    let Ok(config) = coding_assistant_runtime::config::Config::load_with(
         None,
         None,
-        codewhale_runtime::config::ConfigEnvironmentPolicy::StructuralDiagnostic,
+        coding_assistant_runtime::config::ConfigEnvironmentPolicy::StructuralDiagnostic,
         &mut |_| Ok(()),
     ) else {
         return Vec::new();
@@ -544,7 +544,7 @@ fn filter_custom_agents(entries: Vec<CustomExternalAgent>) -> Vec<CustomExternal
                 && entry.env.iter().all(|(key, value)| {
                     !key.is_empty()
                         && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                        && !key.to_ascii_uppercase().starts_with("CODEWHALE_")
+                        && !key.to_ascii_uppercase().starts_with("CODING_ASSISTANT_")
                         && super::host::is_safe_env_key(key)
                         && !value.contains('\0')
                 })
@@ -732,13 +732,13 @@ pub fn foreign_command(path: &Path, args: &[&str]) -> Command {
         .stderr(Stdio::null())
         .kill_on_drop(true);
     command.env_clear().envs(
-        codewhale_runtime::child_env::sanitized_runtime_env_from(std::env::vars_os())
+        coding_assistant_runtime::child_env::sanitized_runtime_env_from(std::env::vars_os())
             .into_iter()
             .filter(|(name, _)| {
                 !name
                     .to_string_lossy()
                     .to_ascii_uppercase()
-                    .starts_with("CODEWHALE_")
+                    .starts_with("CODING_ASSISTANT_")
             }),
     );
     command
@@ -808,7 +808,7 @@ pub async fn cli_version(path: &Path) -> Option<String> {
 pub async fn cli_version_with_env(path: &Path, env: &BTreeMap<String, String>) -> Option<String> {
     let mut command = foreign_command(path, &["--version"]);
     command.envs(env);
-    let run = codewhale_runtime::process_tree::contained_output_with_input_bounded(
+    let run = coding_assistant_runtime::process_tree::contained_output_with_input_bounded(
         &mut command,
         Vec::new(),
         MAX_VERSION_BYTES,
@@ -970,7 +970,7 @@ pub async fn launch_with_transport(
             return Err(ExecutorUnavailable::new(
                 ExecutorUnavailable::BELOW_MIN_VERSION,
                 format!(
-                    "{} {} is installed; Codewhale needs {} or newer to drive it.{update}",
+                    "{} {} is installed; Coding Assistant needs {} or newer to drive it.{update}",
                     agent.name,
                     version.as_deref().unwrap_or("unknown"),
                     agent.min_version.unwrap_or("a newer one"),
@@ -1033,7 +1033,7 @@ pub async fn launch_with_transport(
                 Err(ExecutorUnavailable::new(
                     ExecutorUnavailable::ADAPTER_MISSING,
                     format!(
-                        "{} runs through the ACP adapter {}, which is not installed. Install it with `npm i -g {}`; Codewhale never downloads it for you.",
+                        "{} runs through the ACP adapter {}, which is not installed. Install it with `npm i -g {}`; Coding Assistant never downloads it for you.",
                         agent.name,
                         agent.adapter.unwrap_or(adapter_binary),
                         agent.adapter.unwrap_or(adapter_binary),
@@ -1056,7 +1056,7 @@ pub async fn launch_with_transport(
             }
             Err(ExecutorUnavailable::new(
                 ExecutorUnavailable::NO_ACP,
-                format!("{} has no ACP mode Codewhale can run.", agent.name),
+                format!("{} has no ACP mode Coding Assistant can run.", agent.name),
             ))
         }
     }
@@ -1360,8 +1360,8 @@ mod tests {
         assert_eq!(cli_version(&hung).await, None);
         assert!(started.elapsed() < VERSION_TIMEOUT + Duration::from_secs(4));
         let grandchild =
-            codewhale_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+            coding_assistant_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             grandchild,
             Duration::from_secs(5)
         ));
@@ -1375,7 +1375,7 @@ mod tests {
             {"id":" trim ","name":"Whitespace","binary":"agent"},
             {"id":"bad","name":"Bad link","binary":"agent","website":"file:///local"},
             {"id":"bad","name":"Secret override","binary":"agent","env":{"API_TOKEN":"fixture"}},
-            {"id":"bad","name":"Internal override","binary":"agent","env":{"codewhale_home":"local"}},
+            {"id":"bad","name":"Internal override","binary":"agent","env":{"coding_assistant_home":"local"}},
             {"id":"desk","name":"Desk","binary":"local-acp","args":["acp"],"env":{"AGENT_PROFILE":"desk"}},
             {"id":"desk","name":"Duplicate","binary":"other"}
         ]);
@@ -1508,7 +1508,7 @@ transport = "acp"
         )
         .unwrap();
         let _cfg = crate::test_support::EnvVarGuard::set(
-            "CODEWHALE_CONFIG_PATH",
+            "CODING_ASSISTANT_CONFIG_PATH",
             config_path.to_str().unwrap(),
         );
         let env_json = serde_json::json!([

@@ -2,13 +2,13 @@ use std::collections::BTreeMap;
 use std::io::{self, Write};
 
 use anyhow::Result;
-use codewhale_config::hooks::ALL_HOOK_EVENTS;
-use codewhale_config::route::ProvidersExport;
-use codewhale_config::settings_schema::{SETTINGS_SCHEMA, SettingKind, SettingRowKind};
-use codewhale_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES;
-use codewhale_runtime::config_keys::{ConfigKeyHome, config_key_home};
-use codewhale_runtime::features::FEATURES;
-use codewhale_telemetry::{
+use coding_assistant_config::hooks::ALL_HOOK_EVENTS;
+use coding_assistant_config::route::ProvidersExport;
+use coding_assistant_config::settings_schema::{SETTINGS_SCHEMA, SettingKind, SettingRowKind};
+use coding_assistant_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES;
+use coding_assistant_runtime::config_keys::{ConfigKeyHome, config_key_home};
+use coding_assistant_runtime::features::FEATURES;
+use coding_assistant_telemetry::{
     Batch, Counters, Errors, Event, ModelCounters, NOTICE_VERSION, ProductCounters,
     SCHEMA_VERSION as TELEMETRY_SCHEMA_VERSION, TurnWall, event::TOOL_NAMES,
 };
@@ -32,12 +32,12 @@ pub(crate) fn print() -> Result<()> {
 fn render() -> Value {
     sorted(json!({
         "schema_version": SCHEMA_VERSION,
-        "version": env!("CODEWHALE_BUILD_VERSION"),
+        "version": env!("CODING_ASSISTANT_BUILD_VERSION"),
         "msrv": env!("CARGO_PKG_RUST_VERSION"),
         "cli": command_tree(&super::command_with_open_gates()),
         "config": config(),
-        "slash_commands": codewhale_tui::docs_manifest::slash_commands(),
-        "keybindings": codewhale_tui::docs_manifest::keybindings(),
+        "slash_commands": coding_assistant_tui::docs_manifest::slash_commands(),
+        "keybindings": coding_assistant_tui::docs_manifest::keybindings(),
         "hooks": hooks(),
         "permissions": permissions(),
         "providers": providers(),
@@ -176,7 +176,7 @@ fn permissions() -> Value {
 }
 
 fn providers() -> Value {
-    ProvidersExport::from_registry(env!("CODEWHALE_BUILD_VERSION"))
+    ProvidersExport::from_registry(env!("CODING_ASSISTANT_BUILD_VERSION"))
         .routes
         .into_iter()
         .map(|route| {
@@ -282,11 +282,11 @@ mod tests {
         );
         assert!(keys_sorted(&manifest));
         assert_eq!(manifest["schema_version"], SCHEMA_VERSION);
-        assert_eq!(manifest["version"], env!("CODEWHALE_BUILD_VERSION"));
+        assert_eq!(manifest["version"], env!("CODING_ASSISTANT_BUILD_VERSION"));
         assert_eq!(manifest["msrv"], env!("CARGO_PKG_RUST_VERSION"));
 
         let cli = &manifest["cli"];
-        assert_eq!(cli["name"], "codewhale");
+        assert_eq!(cli["name"], "coding-assistant");
         assert_sorted(&cli["subcommands"], "name");
         assert_sorted(&cli["args"], "id");
         let commands = names(&cli["subcommands"], "name");
@@ -294,7 +294,7 @@ mod tests {
             assert!(commands.contains(&expected), "cli lacks {expected}");
         }
         assert!(!commands.contains(&"workflow-tool"), "hidden commands leak");
-        if !codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN {
+        if !coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN {
             assert!(!commands.contains(&"login"), "closed login leaks");
             let account = cli["subcommands"]
                 .as_array()
@@ -318,7 +318,7 @@ mod tests {
             .expect("theme setting");
         assert_eq!(
             theme["default"],
-            codewhale_config::settings_schema::DEFAULT_TUI_THEME
+            coding_assistant_config::settings_schema::DEFAULT_TUI_THEME
         );
         assert_eq!(theme["tab"], "appearance");
         assert_eq!(theme["group"], "display");

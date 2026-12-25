@@ -33,16 +33,16 @@ pub(super) struct ReqwestTransport {
 
 impl ReqwestTransport {
     pub(super) fn new(base: Url) -> Result<Self> {
-        let client = codewhale_release::platform_blocking_http_client_builder()
+        let client = coding_assistant_release::platform_blocking_http_client_builder()
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(30))
             // Never replay bearer tokens or provider-key request bodies to a
             // redirect target. The control-plane origin is an explicit trust
             // boundary, so redirects are treated as ordinary non-2xx replies.
             .redirect(reqwest::redirect::Policy::none())
-            .user_agent(concat!("codewhale/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("coding-assistant/", env!("CARGO_PKG_VERSION")))
             .build()
-            .context("failed to initialize the Codewhale account HTTP client")?;
+            .context("failed to initialize the Coding Assistant account HTTP client")?;
         Ok(Self { base, client })
     }
 
@@ -54,7 +54,7 @@ impl ReqwestTransport {
         let url = self
             .base
             .join(request.path.trim_start_matches('/'))
-            .context("failed to construct the Codewhale account request URL")?;
+            .context("failed to construct the Coding Assistant account request URL")?;
         let file_download = request.method == HttpMethod::Get
             && url
                 .path()
@@ -114,7 +114,7 @@ impl ReqwestTransport {
         }
         let request = builder
             .build()
-            .context("failed to build the Codewhale account request")?;
+            .context("failed to build the Coding Assistant account request")?;
         Ok((request, max_response_bytes))
     }
 }
@@ -127,7 +127,7 @@ impl CloudTransport for ReqwestTransport {
     fn execute_with_key(&self, request: CloudRequest, key: Option<&str>) -> Result<CloudResponse> {
         let (request, max_response_bytes) = self.prepare(request, key)?;
         let response = self.client.execute(request).map_err(|source| {
-            CloudTransportError::new("could not reach the Codewhale service", source)
+            CloudTransportError::new("could not reach the Coding Assistant service", source)
         })?;
         let status = response.status().as_u16();
         let retry_after = response
@@ -140,11 +140,11 @@ impl CloudTransport for ReqwestTransport {
             .take(max_response_bytes + 1)
             .read_to_end(&mut body)
             .map_err(|source| {
-                CloudTransportError::new("failed to read the Codewhale service response", source)
+                CloudTransportError::new("failed to read the Coding Assistant service response", source)
             })?;
         if body.len() as u64 > max_response_bytes {
             return Err(CloudTransportError::new(
-                "The Codewhale service returned an unexpectedly large response",
+                "The Coding Assistant service returned an unexpectedly large response",
                 std::io::Error::other("response exceeded the account API size limit"),
             )
             .into());

@@ -3,19 +3,19 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Result, anyhow, bail};
-use codewhale_app_server::runtime_api::{
+use coding_assistant_app_server::runtime_api::{
     ExternalAgentDiscoveryRow, discover_external_agent, discover_external_agents,
 };
-use codewhale_engine::fleet::agents::{AGENTS, custom_agents};
-use codewhale_engine::runtime_threads::manager::{
+use coding_assistant_engine::fleet::agents::{AGENTS, custom_agents};
+use coding_assistant_engine::runtime_threads::manager::{
     CreateThreadExecutor, CreateThreadExecutorConfig, CreateThreadRequest,
     ExternalApprovalDecision, RuntimeThreadManager, RuntimeThreadManagerConfig, StartTurnRequest,
 };
-use codewhale_engine::runtime_threads::{EXECUTOR_KIND_ACP, RuntimeEventRecord};
-use codewhale_engine::task_manager::TaskManagerConfig;
-use codewhale_localization::MessageId;
-use codewhale_runtime::config::Config;
-use codewhale_runtime::runtime_policy::approval_wire;
+use coding_assistant_engine::runtime_threads::{EXECUTOR_KIND_ACP, RuntimeEventRecord};
+use coding_assistant_engine::task_manager::TaskManagerConfig;
+use coding_assistant_localization::MessageId;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_runtime::runtime_policy::approval_wire;
 
 use crate::tui::app::{App, QueuedMessage, StatusToastLevel};
 use crate::tui::approval::{ApprovalRequest, ApprovalView, ReviewDecision};
@@ -54,7 +54,7 @@ pub fn validate_external_agent_transport(transport: Option<&str>) -> Result<Opti
 }
 
 pub fn resolve_external_agent_posture(
-    permission_mode: Option<codewhale_engine::runtime_options::PermissionMode>,
+    permission_mode: Option<coding_assistant_engine::runtime_options::PermissionMode>,
     yolo_or_auto: bool,
     config: &Config,
 ) -> (&'static str, &'static str) {
@@ -62,22 +62,22 @@ pub fn resolve_external_agent_posture(
         return ("full-access", "yolo");
     }
     match permission_mode {
-        Some(codewhale_engine::runtime_options::PermissionMode::Plan) => ("ask", "plan"),
-        Some(codewhale_engine::runtime_options::PermissionMode::Ask) => ("ask", "agent"),
-        Some(codewhale_engine::runtime_options::PermissionMode::AcceptEdits) => {
+        Some(coding_assistant_engine::runtime_options::PermissionMode::Plan) => ("ask", "plan"),
+        Some(coding_assistant_engine::runtime_options::PermissionMode::Ask) => ("ask", "agent"),
+        Some(coding_assistant_engine::runtime_options::PermissionMode::AcceptEdits) => {
             ("accept-edits", "agent")
         }
-        Some(codewhale_engine::runtime_options::PermissionMode::AutoReview) => ("auto", "agent"),
-        Some(codewhale_engine::runtime_options::PermissionMode::FullAccess) => {
+        Some(coding_assistant_engine::runtime_options::PermissionMode::AutoReview) => ("auto", "agent"),
+        Some(coding_assistant_engine::runtime_options::PermissionMode::FullAccess) => {
             ("full-access", "yolo")
         }
         None => {
             let approval = config
                 .approval_policy
                 .as_deref()
-                .and_then(codewhale_execpolicy::ApprovalMode::from_config_value)
-                .unwrap_or(codewhale_execpolicy::ApprovalMode::Suggest);
-            let mode = if approval == codewhale_execpolicy::ApprovalMode::Bypass {
+                .and_then(coding_assistant_execpolicy::ApprovalMode::from_config_value)
+                .unwrap_or(coding_assistant_execpolicy::ApprovalMode::Suggest);
+            let mode = if approval == coding_assistant_execpolicy::ApprovalMode::Bypass {
                 "yolo"
             } else {
                 "agent"
@@ -136,7 +136,7 @@ pub async fn create_external_agent_session(
     mode: &str,
     agent_id: String,
     agent_name: Option<String>,
-    plugin_registry: Arc<codewhale_plugins::PluginRegistry>,
+    plugin_registry: Arc<coding_assistant_plugins::PluginRegistry>,
 ) -> Result<ExternalAgentSession> {
     create_external_agent_session_with_options(
         config,
@@ -160,7 +160,7 @@ pub async fn create_external_agent_session_with_options(
     agent_id: String,
     agent_name: Option<String>,
     options: ExternalAgentLaunchOptions,
-    plugin_registry: Arc<codewhale_plugins::PluginRegistry>,
+    plugin_registry: Arc<coding_assistant_plugins::PluginRegistry>,
 ) -> Result<ExternalAgentSession> {
     let requested_transport = validate_external_agent_transport(options.transport.as_deref())?;
     let requested_model = options
@@ -407,7 +407,7 @@ pub(crate) fn handle_external_approval_decision(
 
 pub(crate) fn drain_external_agent_events(
     app: &mut App,
-    default_selection: codewhale_runtime::config::ApprovalDefaultSelection,
+    default_selection: coding_assistant_runtime::config::ApprovalDefaultSelection,
 ) -> bool {
     let Some(session) = app.external_agent.as_mut() else {
         return false;
@@ -509,7 +509,7 @@ fn apply_external_event(
     app: &mut App,
     agent_name: &str,
     record: RuntimeEventRecord,
-    default_selection: codewhale_runtime::config::ApprovalDefaultSelection,
+    default_selection: coding_assistant_runtime::config::ApprovalDefaultSelection,
 ) {
     match record.event.as_str() {
         "turn.started" => {
@@ -763,7 +763,7 @@ mod tests {
         let config = Config::default();
         assert_eq!(
             resolve_external_agent_posture(
-                Some(codewhale_engine::runtime_options::PermissionMode::Plan),
+                Some(coding_assistant_engine::runtime_options::PermissionMode::Plan),
                 true,
                 &config,
             ),
@@ -796,7 +796,7 @@ mod tests {
             custom: false,
             reason_code: Some("below_min_version".to_string()),
             reason: Some(
-                "Version 1.0.0 is installed; Codewhale needs 1.5.0 or newer to drive it."
+                "Version 1.0.0 is installed; Coding Assistant needs 1.5.0 or newer to drive it."
                     .to_string(),
             ),
         };
@@ -810,7 +810,7 @@ mod tests {
 
     #[test]
     fn resolve_external_agent_posture_preserves_permission_modes() {
-        use codewhale_engine::runtime_options::PermissionMode;
+        use coding_assistant_engine::runtime_options::PermissionMode;
         let config = Config::default();
         assert_eq!(
             resolve_external_agent_posture(Some(PermissionMode::Plan), false, &config),
@@ -937,13 +937,13 @@ mod tests {
             "args": []
         }])
         .to_string();
-        let _env_lock = codewhale_engine::test_support::lock_test_env();
-        let _runtime_dir_guard = codewhale_engine::test_support::EnvVarGuard::set(
-            "CODEWHALE_RUNTIME_DIR",
+        let _env_lock = coding_assistant_engine::test_support::lock_test_env();
+        let _runtime_dir_guard = coding_assistant_engine::test_support::EnvVarGuard::set(
+            "CODING_ASSISTANT_RUNTIME_DIR",
             temp.path().join("runtime"),
         );
-        let _env_guard = codewhale_engine::test_support::EnvVarGuard::set(
-            codewhale_engine::fleet::agents::CUSTOM_AGENTS_ENV,
+        let _env_guard = coding_assistant_engine::test_support::EnvVarGuard::set(
+            coding_assistant_engine::fleet::agents::CUSTOM_AGENTS_ENV,
             custom_json,
         );
         let config = Config::default();
@@ -954,7 +954,7 @@ mod tests {
             "agent",
             "test-acp-liveness".to_string(),
             Some("Test ACP Liveness".to_string()),
-            Arc::new(codewhale_plugins::PluginRegistry::default()),
+            Arc::new(coding_assistant_plugins::PluginRegistry::default()),
         )
         .await
         .expect("ACP thread created");
@@ -1027,13 +1027,13 @@ mod tests {
             "args": []
         }])
         .to_string();
-        let _env_lock = codewhale_engine::test_support::lock_test_env();
-        let _runtime_dir_guard = codewhale_engine::test_support::EnvVarGuard::set(
-            "CODEWHALE_RUNTIME_DIR",
+        let _env_lock = coding_assistant_engine::test_support::lock_test_env();
+        let _runtime_dir_guard = coding_assistant_engine::test_support::EnvVarGuard::set(
+            "CODING_ASSISTANT_RUNTIME_DIR",
             temp.path().join("runtime"),
         );
-        let _env_guard = codewhale_engine::test_support::EnvVarGuard::set(
-            codewhale_engine::fleet::agents::CUSTOM_AGENTS_ENV,
+        let _env_guard = coding_assistant_engine::test_support::EnvVarGuard::set(
+            coding_assistant_engine::fleet::agents::CUSTOM_AGENTS_ENV,
             custom_json,
         );
 
@@ -1045,7 +1045,7 @@ mod tests {
             "agent",
             "test-acp-agent".to_string(),
             Some("Test ACP Agent".to_string()),
-            Arc::new(codewhale_plugins::PluginRegistry::default()),
+            Arc::new(coding_assistant_plugins::PluginRegistry::default()),
         )
         .await
         .expect("ACP thread should be created");

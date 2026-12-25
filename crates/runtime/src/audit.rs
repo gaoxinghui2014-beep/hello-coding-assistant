@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 
 use crate::private_log::{flush_and_sync, open_append};
 
-/// Append an audit event to `$CODEWHALE_HOME/audit.log` (or the default
-/// `~/.codewhale/audit.log` when no explicit CodeWhale home is configured).
+/// Append an audit event to `$CODING_ASSISTANT_HOME/audit.log` (or the default
+/// `~/.coding-assistant/audit.log` when no explicit Coding Assistant home is configured).
 ///
 /// This helper is best-effort by design: callers should not fail critical flows
 /// if audit persistence fails.
@@ -20,19 +20,19 @@ pub fn log_sensitive_event(event: &str, details: Value) {
     }
 }
 
-/// Append an audit event to `<codewhale_home>/audit.log` for a caller that
-/// already owns an explicit Codewhale home (for example the DSH integration's
+/// Append an audit event to `<coding_assistant_home>/audit.log` for a caller that
+/// already owns an explicit Coding Assistant home (for example the DSH integration's
 /// `DshPaths`), so its audit record lands beside the rest of its state rather
 /// than in whatever home the process environment names (#6534).
-pub fn log_sensitive_event_in(codewhale_home: &Path, event: &str, details: Value) {
-    if let Err(err) = append_event(&codewhale_home.join("audit.log"), event, details) {
+pub fn log_sensitive_event_in(coding_assistant_home: &Path, event: &str, details: Value) {
+    if let Err(err) = append_event(&coding_assistant_home.join("audit.log"), event, details) {
         crate::logging::warn(format!("audit log write failed: {err}"));
     }
 }
 
 /// Size at which `audit.log` is rolled to `audit.log.1`.
 ///
-/// The log was append-only with no bound at all: a real `~/.codewhale/audit.log`
+/// The log was append-only with no bound at all: a real `~/.coding-assistant/audit.log`
 /// had reached 2.6 MB and was still growing, with nothing in the product that
 /// would ever shrink it. Unbounded growth in the user's config directory is not
 /// a viable end state, and neither is silently discarding the record — so one
@@ -60,7 +60,7 @@ fn rotate_if_oversized(path: &std::path::Path) {
 }
 
 fn append_event(path: &Path, event: &str, mut details: Value) -> anyhow::Result<()> {
-    codewhale_sanitize::sanitize::redact_log_json(&mut details);
+    coding_assistant_sanitize::sanitize::redact_log_json(&mut details);
     let path = path.to_path_buf();
     let parent = path.parent().map(|p| p.to_path_buf());
     if let Some(ref parent) = parent {
@@ -84,18 +84,18 @@ fn append_event(path: &Path, event: &str, mut details: Value) -> anyhow::Result<
 
 fn default_audit_path() -> anyhow::Result<PathBuf> {
     // A test that has not sealed its own home must never append to the
-    // developer's real ~/.codewhale/audit.log (#6534); it gets a per-process
-    // scratch log instead. An *ambient* CODEWHALE_HOME is not a seal: it names
-    // somebody's real profile just as `~/.codewhale` does.
+    // developer's real ~/.coding-assistant/audit.log (#6534); it gets a per-process
+    // scratch log instead. An *ambient* CODING_ASSISTANT_HOME is not a seal: it names
+    // somebody's real profile just as `~/.coding-assistant` does.
     #[cfg(any(test, feature = "test-support"))]
     if !crate::test_support::home_is_sealed() {
         return Ok(crate::test_support::isolated_test_state_root().join("audit.log"));
     }
-    Ok(codewhale_config::codewhale_home()?.join("audit.log"))
+    Ok(coding_assistant_config::coding_assistant_home()?.join("audit.log"))
 }
 
 /// Where audit events are written, for surfaces that point a person at the
-/// full record (for example `/permissions`). `None` when no Codewhale home
+/// full record (for example `/permissions`). `None` when no Coding Assistant home
 /// resolves; callers show a placeholder rather than guessing a path.
 #[must_use]
 pub fn audit_log_path() -> Option<PathBuf> {
@@ -106,16 +106,16 @@ pub fn audit_log_path() -> Option<PathBuf> {
 mod tests {
     use super::{AUDIT_LOG_ROTATE_BYTES, rotate_if_oversized};
 
-    /// #6534 guard: with no explicit CODEWHALE_HOME, a test process resolves
+    /// #6534 guard: with no explicit CODING_ASSISTANT_HOME, a test process resolves
     /// the audit log outside the real user home, so no test can append to it.
     #[test]
     fn test_process_never_resolves_the_real_home_audit_log() {
         let _lock = crate::test_support::lock_test_env();
-        let _home = crate::test_support::EnvVarGuard::remove("CODEWHALE_HOME");
+        let _home = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_HOME");
         let path = super::audit_log_path().expect("audit path");
-        let real = codewhale_paths::user_home()
+        let real = coding_assistant_paths::user_home()
             .expect("user home")
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("audit.log");
         assert_ne!(path, real);
         assert!(

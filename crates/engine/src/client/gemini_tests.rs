@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_models::{ImageUrlContent, Message, SystemBlock, Tool};
+use coding_assistant_models::{ImageUrlContent, Message, SystemBlock, Tool};
 
 fn request(messages: Vec<Message>) -> MessageRequest {
     MessageRequest {
@@ -230,7 +230,7 @@ fn gemini_body_declares_tools_with_rejected_schema_keys_stripped() {
 #[tokio::test]
 async fn gemini_preparation_reports_unrepresentable_tools_and_refuses_forced_omissions() {
     let config = google_test_config("http://127.0.0.1:1/v1beta", "gemini-4-argon");
-    let client = CodewhaleClient::new(&config).expect("google client");
+    let client = CodingAssistantClient::new(&config).expect("google client");
     let mut req = request(vec![text(Role::User, "show available tools")]);
     req.tools = Some(
         serde_json::from_value(json!([
@@ -557,13 +557,13 @@ fn gemini_stream_maps_each_finish_reason() {
         let stop = stop_reason(&events);
         assert_eq!(stop.as_deref(), Some(expected), "{reason}");
         if expected == "length" {
-            assert!(codewhale_models::is_output_limit_stop_reason(
+            assert!(coding_assistant_models::is_output_limit_stop_reason(
                 stop.as_deref()
             ));
         }
         if expected != "stop" {
             assert!(
-                codewhale_models::is_incomplete_stop_reason(stop.as_deref()),
+                coding_assistant_models::is_incomplete_stop_reason(stop.as_deref()),
                 "{reason}"
             );
         }
@@ -736,18 +736,18 @@ fn sse_body(chunks: &[Value]) -> String {
         .join("")
 }
 
-fn google_test_config(base_url: &str, model: &str) -> codewhale_runtime::config::Config {
-    let mut config = codewhale_runtime::config::Config::default();
+fn google_test_config(base_url: &str, model: &str) -> coding_assistant_runtime::config::Config {
+    let mut config = coding_assistant_runtime::config::Config::default();
     config.provider = Some("google".to_string());
     config.default_text_model = Some(model.to_string());
-    config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-        google: codewhale_runtime::config::ProviderConfig {
+    config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+        google: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("AIzaTestKey123".to_string()),
             base_url: Some(base_url.to_string()),
             model: Some(model.to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
-        ..codewhale_runtime::config::ProvidersConfig::default()
+        ..coding_assistant_runtime::config::ProvidersConfig::default()
     });
     config
 }
@@ -815,10 +815,10 @@ async fn wiremock_direct_google_streams_text_thinking_and_uses_x_goog_api_key() 
         &format!("{}/v1beta", server.uri()),
         "gemini-3.1-pro-preview",
     );
-    let client = CodewhaleClient::new(&config).expect("google client");
+    let client = CodingAssistantClient::new(&config).expect("google client");
     assert_eq!(
         client.wire_format,
-        codewhale_config::provider::WireFormat::GenerateContent
+        coding_assistant_config::provider::WireFormat::GenerateContent
     );
 
     let mut req = request(vec![text(Role::User, "say hi")]);
@@ -933,7 +933,7 @@ async fn wiremock_tool_round_trip_replays_thought_signature_and_function_name() 
         &format!("{}/v1beta", server.uri()),
         "gemini-3.1-pro-preview",
     );
-    let client = CodewhaleClient::new(&config).expect("google client");
+    let client = CodingAssistantClient::new(&config).expect("google client");
 
     let mut req1 = request(vec![text(Role::User, "read Cargo.toml")]);
     req1.model = "gemini-3.1-pro-preview".to_string();
@@ -1032,7 +1032,7 @@ async fn wiremock_maps_api_key_invalid_safety_refusal_and_truncated_stream() {
         &format!("{}/v1beta", server.uri()),
         "gemini-3.1-pro-preview",
     );
-    let client = CodewhaleClient::new(&config).expect("google client");
+    let client = CodingAssistantClient::new(&config).expect("google client");
     let mut req = request(vec![text(Role::User, "hello")]);
     req.model = "gemini-3.1-pro-preview".to_string();
 
@@ -1104,8 +1104,8 @@ async fn wiremock_maps_api_key_invalid_safety_refusal_and_truncated_stream() {
 #[tokio::test]
 async fn wiremock_opencode_go_catalog_generate_content_resolves_and_dispatches_with_bearer() {
     use crate::llm_client::LlmClient;
-    use codewhale_config::ProviderKind;
-    use codewhale_config::route::{LogicalModelRef, RequestProtocol, RouteRequest, RouteResolver};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_config::route::{LogicalModelRef, RequestProtocol, RouteRequest, RouteResolver};
     use wiremock::matchers::{header, header_exists, method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -1191,31 +1191,31 @@ async fn wiremock_opencode_go_catalog_generate_content_resolves_and_dispatches_w
         .mount(&server)
         .await;
 
-    let mut config = codewhale_runtime::config::Config::default();
+    let mut config = coding_assistant_runtime::config::Config::default();
     config.provider = Some("opencode-go".to_string());
     config.default_text_model = Some("gemini-4-argon".to_string());
-    config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-        opencode_go: codewhale_runtime::config::ProviderConfig {
+    config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+        opencode_go: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("go_test_token".to_string()),
             base_url: Some(base.clone()),
             model: Some("gemini-4-argon".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
-        ..codewhale_runtime::config::ProvidersConfig::default()
+        ..coding_assistant_runtime::config::ProvidersConfig::default()
     });
-    let admitted = CodewhaleClient::admit_client_route(&config, base.clone()).expect("admit");
-    let captured = CodewhaleClient::capture_route_preflight_inputs(
+    let admitted = CodingAssistantClient::admit_client_route(&config, base.clone()).expect("admit");
+    let captured = CodingAssistantClient::capture_route_preflight_inputs(
         &config,
         &admitted.identity,
         &admitted.base_url,
     )
     .expect("preflight");
-    let mut client = CodewhaleClient::from_admitted(
+    let mut client = CodingAssistantClient::from_admitted(
         &config,
         admitted,
         captured,
         "gemini-4-argon".to_string(),
-        codewhale_config::provider::WireFormat::GenerateContent,
+        coding_assistant_config::provider::WireFormat::GenerateContent,
         None,
         None,
         false,

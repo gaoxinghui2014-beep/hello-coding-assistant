@@ -269,7 +269,7 @@ fn parse_key_event_record(key_event: &KeyEventRecord) -> Option<WindowsKeyEvent>
                     get_char_for_key(key_event).map(KeyCode::Char)
                 }
                 surrogate @ 0xD800..=0xDFFF => {
-                    // Codewhale patch: Windows Terminal sends a key-down and a key-up record
+                    // Coding Assistant patch: Windows Terminal sends a key-down and a key-up record
                     // for each UTF-16 half of a pasted astral character. Pairing a half with
                     // its own key-up decodes to nothing and drops the character, so only the
                     // key-down halves take part in surrogate pairing.

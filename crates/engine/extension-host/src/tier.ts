@@ -4,7 +4,7 @@
  * The core starts one host process per tier from the same bundle and says
  * which with `--tier=plugin|builtin`. A plugin-tier host runs reviewed
  * third-party plugins, whose owner ids are the plugin ids the core's discovery
- * builds (`<scope>/<hex>/<name>`); a builtin-tier host runs Codewhale's own
+ * builds (`<scope>/<hex>/<name>`); a builtin-tier host runs Coding Assistant's own
  * host code, whose owner ids are `host:<module>`. The two id spaces cannot
  * meet, and each process refuses an owner of the other tier
  * (`HostRoot.activate`), so a core that mixed them up would be told so

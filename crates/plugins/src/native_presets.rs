@@ -2,13 +2,13 @@
 //! session, filesystem root or writable catalog authority.
 use super::{PluginRegistry, activation::PluginActivationCapability};
 use crate::composition_scope::NativePresetRef;
-use codewhale_config::EntryRef;
+use coding_assistant_config::EntryRef;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::Path;
 
-const MARKER: &str = "// codewhale-native-preset-v1 ";
+const MARKER: &str = "// coding-assistant-native-preset-v1 ";
 const MAX_ENTRY: u64 = 16 * 1024;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -69,14 +69,14 @@ pub fn metadata(
     }) {
         return None;
     }
-    let mut file = codewhale_util::bundle_file::open_bundle_file(path).ok()?;
+    let mut file = coding_assistant_util::bundle_file::open_bundle_file(path).ok()?;
     let mut bytes = Vec::new();
     file.by_ref()
         .take(MAX_ENTRY + 1)
         .read_to_end(&mut bytes)
         .ok()?;
     if bytes.len() > MAX_ENTRY as usize
-        || codewhale_runtime::hashing::sha256_hex(&bytes) != preset.entry.sha256
+        || coding_assistant_runtime::hashing::sha256_hex(&bytes) != preset.entry.sha256
     {
         return None;
     }
@@ -118,7 +118,7 @@ pub fn admitted_entries(
 ) -> Vec<(
     NativePresetRef,
     NativePresetMetadata,
-    codewhale_config::PluginAuthority,
+    coding_assistant_config::PluginAuthority,
 )> {
     let (sources, _) =
         super::runtime::active_component_sources(plugins, PluginActivationCapability::Native);
@@ -129,7 +129,7 @@ pub fn admitted_entries(
         // their whole bundles just to rediscover their existing roster view.
         // active_component_sources already validated the authority and used
         // the shared translator to prove this canonical entry is confined.
-        let Ok(mut file) = codewhale_util::bundle_file::open_bundle_file(&source.path) else {
+        let Ok(mut file) = coding_assistant_util::bundle_file::open_bundle_file(&source.path) else {
             continue;
         };
         let mut header = Vec::new();
@@ -201,7 +201,7 @@ mod tests {
     use super::*;
     #[test]
     fn native_preset_metadata_is_data_and_cannot_mint_trust_or_an_entry() {
-        let good = br#"// codewhale-native-preset-v1 {"id":"reviewer","trust":"user","name":"Repo reviewer","description":"bounded","is_default":true}
+        let good = br#"// coding-assistant-native-preset-v1 {"id":"reviewer","trust":"user","name":"Repo reviewer","description":"bounded","is_default":true}
 export function apply() {}"#;
         assert_eq!(metadata_from_bytes(good).unwrap().id, "reviewer");
         for source in [

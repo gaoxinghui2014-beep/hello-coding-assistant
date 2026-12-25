@@ -6,7 +6,7 @@ use crate::purge::{
 };
 
 const PURGE_CANCELLED: &str = "Purge cancelled; conversation unchanged.";
-const PURGE_CANNOT_ASK: &str = "Nothing was purged: this session cannot show the preview you confirm before /purge changes the conversation. Run /purge in the Codewhale terminal app, or switch this session to Full Access to apply a purge without a preview.";
+const PURGE_CANNOT_ASK: &str = "Nothing was purged: this session cannot show the preview you confirm before /purge changes the conversation. Run /purge in the Coding Assistant terminal app, or switch this session to Full Access to apply a purge without a preview.";
 
 impl Engine {
     pub(super) async fn handle_purge(&mut self) {
@@ -43,7 +43,7 @@ impl Engine {
         } else {
             let scope = crate::cost_status::scope_token();
             let session_id = self.session.id.clone();
-            match codewhale_runtime::runtime_control::owner_work(move || {
+            match coding_assistant_runtime::runtime_control::owner_work(move || {
                 let manager = crate::session_manager::SessionManager::default_location()?;
                 Ok(crate::cost_status::NativeUsageOrigin::session(
                     scope,

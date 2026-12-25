@@ -36,10 +36,10 @@
         let tmp = tempdir().expect("tempdir");
         let messages = vec![make_test_message(
             "user",
-            "<codewhale:runtime_event> example",
+            "<coding-assistant:runtime_event> example",
         )];
         let session = create_saved_session(&messages, "test-model", tmp.path(), 0, None);
-        assert_eq!(session.metadata.title, "<codewhale:runtime_event> example");
+        assert_eq!(session.metadata.title, "<coding-assistant:runtime_event> example");
     }
 
     /// The exact bytes `SessionManager::load_session_metadata` reads.
@@ -77,7 +77,7 @@
         let session = create_saved_session(&messages, "test-model", tmp.path(), 0, None);
         let stored = legacy_operate_title();
         assert!(
-            stored.starts_with("<codewhale:runtime_event kind="),
+            stored.starts_with("<coding-assistant:runtime_event kind="),
             "{stored:?}",
         );
         assert_eq!(
@@ -99,7 +99,7 @@
         for rename in [
             "Operate contract",
             "<my own angle-bracket title>",
-            "<codewhale:runtime_event kind=\"operate_contract\" but renamed by me",
+            "<coding-assistant:runtime_event kind=\"operate_contract\" but renamed by me",
         ] {
             assert_eq!(loaded_title(&session, rename), rename);
         }
@@ -112,7 +112,7 @@
         // not, and the existing classifier is what tells them apart — so this
         // title is theirs and survives.
         let tmp = tempdir().expect("tempdir");
-        let typed = "<codewhale:runtime_event kind=\"operate_contract\" visibility=\"internal\">";
+        let typed = "<coding-assistant:runtime_event kind=\"operate_contract\" visibility=\"internal\">";
         let messages = vec![make_test_message("user", typed)];
         let session = create_saved_session(&messages, "test-model", tmp.path(), 0, None);
         let stored = truncate_title(typed, 50);
@@ -207,7 +207,7 @@
             let mut first = Message {
                 role: Role::User,
                 content: vec![ContentBlock::ImageUrl {
-                    image_url: codewhale_models::ImageUrlContent {
+                    image_url: coding_assistant_models::ImageUrlContent {
                         url: "data:image/png;base64,AAAA".to_string(),
                     },
                 }],
@@ -354,7 +354,7 @@
 
         let cause = crate::llm_error_envelope::ProviderFailureCause {
             code: "llm_network_error".to_string(),
-            category: codewhale_error_taxonomy::ErrorCategory::Network,
+            category: coding_assistant_error_taxonomy::ErrorCategory::Network,
             transmission: Some(crate::llm_client::RequestTransmission::OutcomeUnknown),
             http_status: None,
             timeout_ms: Some(45_000),
@@ -1007,7 +1007,7 @@
     fn try_lock_elsewhere(manager: &SessionManager, id: &str) -> bool {
         let lease = open_private_read_file(&manager.live_lease_path(id, false).expect("path"))
             .expect("lease file");
-        codewhale_util::lock::try_lock_file_exclusive(&lease).expect("lock")
+        coding_assistant_util::lock::try_lock_file_exclusive(&lease).expect("lock")
     }
 
     #[test]
@@ -1045,8 +1045,8 @@
         let tmp = tempdir().expect("tempdir");
         let home = tmp.path().join("home");
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.join("codewhale"));
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join("coding-assistant"));
         let workspace = tmp.path().join("ws");
         fs::create_dir_all(&workspace).expect("workspace");
 
@@ -1154,7 +1154,7 @@
     #[test]
     fn offline_queues_are_keyed_per_session() {
         // Replaces the #487 single-slot test, which pinned the shared
-        // `checkpoints/offline_queue.json`: two concurrent Codewhale
+        // `checkpoints/offline_queue.json`: two concurrent Coding Assistant
         // instances raced on it and the loser's unsent text was destroyed.
         // Queues are keyed per session for the same reason checkpoints are.
         let tmp = tempdir().expect("tempdir");
@@ -1535,9 +1535,9 @@
             0,
             None,
         );
-        session.artifacts.push(codewhale_runtime::artifacts::ArtifactRecord {
+        session.artifacts.push(coding_assistant_runtime::artifacts::ArtifactRecord {
             id: "art_call_big".to_string(),
-            kind: codewhale_runtime::artifacts::ArtifactKind::ToolOutput,
+            kind: coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput,
             session_id: session.metadata.id.clone(),
             tool_call_id: "call-big".to_string(),
             tool_name: "exec_shell".to_string(),

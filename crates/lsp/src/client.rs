@@ -39,8 +39,8 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::timeout;
 
 use super::diagnostics::{Diagnostic, Severity};
-use codewhale_runtime::process_tree::{ProcessTree, spawn_contained_tokio};
-use codewhale_util::utils::spawn_supervised;
+use coding_assistant_runtime::process_tree::{ProcessTree, spawn_contained_tokio};
+use coding_assistant_util::utils::spawn_supervised;
 
 const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_LSP_HEADER_BYTES: usize = 8 * 1024;
@@ -236,7 +236,7 @@ impl StdioLspTransport {
         // Language servers execute workspace code (rust-analyzer runs build
         // scripts and proc-macros), so they start from the sanitized child
         // environment like `exec_shell`.
-        codewhale_runtime::child_env::apply_to_tokio_command(
+        coding_assistant_runtime::child_env::apply_to_tokio_command(
             &mut cmd,
             std::iter::empty::<(&str, &str)>(),
         );
@@ -382,7 +382,7 @@ impl StdioLspTransport {
         text: &str,
         want_diagnostics: bool,
     ) -> Result<i64> {
-        let text_hash = codewhale_runtime::hashing::sha256_hex(text.as_bytes());
+        let text_hash = coding_assistant_runtime::hashing::sha256_hex(text.as_bytes());
         let uri = uri_from_path(path);
         let Some(doc) = opened.get_mut(path) else {
             let language_id = if self.language_id == "typescript"
@@ -831,7 +831,7 @@ pub(super) mod tests {
 
     fn fixture_path(name: &str) -> PathBuf {
         std::env::temp_dir()
-            .join("codewhale-lsp-fixture")
+            .join("coding-assistant-lsp-fixture")
             .join(name)
     }
 
@@ -1496,15 +1496,15 @@ while True:
     #[cfg(unix)]
     #[tokio::test]
     async fn language_server_does_not_inherit_parent_secret_env() {
-        use codewhale_runtime::test_support::{EnvVarGuard, lock_test_env};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, lock_test_env};
         let _env_lock = lock_test_env();
-        let _secret = EnvVarGuard::set("CODEWHALE_TEST_LSP_SECRET", "lsp-secret-value");
+        let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_LSP_SECRET", "lsp-secret-value");
         let root = tempfile::tempdir().unwrap();
         let report = root.path().join("env");
         // A fake server that records what it can see and exits before
         // answering `initialize`.
         let script = format!(
-            "printf 'secret=%s\\n' \"${{CODEWHALE_TEST_LSP_SECRET-unset}}\" > '{}'; \
+            "printf 'secret=%s\\n' \"${{CODING_ASSISTANT_TEST_LSP_SECRET-unset}}\" > '{}'; \
              [ -n \"$PATH\" ] && printf 'path-ok\\n' >> '{}'",
             report.display(),
             report.display()
@@ -1767,10 +1767,10 @@ while True:
                 .await
                 .expect("spawn fixture lsp");
         let grandchild =
-            codewhale_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
+            coding_assistant_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
         transport.shutdown().await;
         assert!(
-            codewhale_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5),),
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5),),
             "grandchild pid {grandchild} must exit when LSP transport shuts down"
         );
     }

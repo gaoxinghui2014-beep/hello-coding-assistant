@@ -74,7 +74,7 @@ impl VerifiedCandidateEvaluator {
             &worktree,
             &["status", "--porcelain", "--untracked-files=normal"],
         )?;
-        if status.lines().any(|line| line != "?? .codewhale/") {
+        if status.lines().any(|line| line != "?? .coding-assistant/") {
             return Err("child worktree is not clean before its parent seed".to_string());
         }
         let artifact = self.load_seedable_parent(&parent.candidate_id)?;

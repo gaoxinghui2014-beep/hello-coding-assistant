@@ -28,7 +28,7 @@
 //! This module owns capability and state outside the renderer so
 //! `widgets/mod.rs` / `ui.rs` stay projection-only.
 
-use codewhale_dependencies::{ExternalTool, Git, run_bounded_git_with_timeout};
+use coding_assistant_dependencies::{ExternalTool, Git, run_bounded_git_with_timeout};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -1027,8 +1027,8 @@ fn repository_name_from_common_dir(worktree_root: &Path, common_dir: &Path) -> O
         .map(|name| name.to_string_lossy().into_owned())
 }
 
-/// Compact chrome label: `CodeWhale · main* ↑2` or
-/// `CodeWhale/feature · feature*` for a linked worktree.
+/// Compact chrome label: `Coding Assistant · main* ↑2` or
+/// `CodingAssistant/feature · feature*` for a linked worktree.
 ///
 /// Omits the segment when Git has not named a location or ref. A known
 /// location without a branch still renders — the header must not invent a
@@ -2007,7 +2007,7 @@ locked
         use std::os::unix::fs::PermissionsExt;
         let _lock = crate::test_support::lock_test_env();
         let _sentinel = crate::test_support::EnvVarGuard::set(
-            "CODEWHALE_TEST_GIT_POLL_SECRET",
+            "CODING_ASSISTANT_TEST_GIT_POLL_SECRET",
             "git-poll-sentinel",
         );
         let dir = tempfile::tempdir().expect("repo");
@@ -2028,7 +2028,7 @@ locked
             std::fs::write(
                 &script,
                 format!(
-                    "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODEWHALE_TEST_GIT_POLL_SECRET-unset}}\" >> '{}'\n{ending}\n",
+                    "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODING_ASSISTANT_TEST_GIT_POLL_SECRET-unset}}\" >> '{}'\n{ending}\n",
                     marker.display(),
                 ),
             )
@@ -2080,7 +2080,7 @@ locked
         use std::process::Stdio;
         let _lock = crate::test_support::lock_test_env();
         let _sentinel = crate::test_support::EnvVarGuard::set(
-            "CODEWHALE_TEST_GIT_POLL_SECRET",
+            "CODING_ASSISTANT_TEST_GIT_POLL_SECRET",
             "git-poll-sentinel",
         );
         let dir = tempfile::tempdir().expect("repo");
@@ -2118,7 +2118,7 @@ locked
         std::fs::write(
             &script,
             format!(
-                "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODEWHALE_TEST_GIT_POLL_SECRET-unset}}\" >> '{}'\nexit 1\n",
+                "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODING_ASSISTANT_TEST_GIT_POLL_SECRET-unset}}\" >> '{}'\nexit 1\n",
                 marker.display(),
             ),
         )

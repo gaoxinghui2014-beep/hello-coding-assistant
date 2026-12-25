@@ -29,8 +29,8 @@ pub const OPERATE_KEEPALIVE_ID: &str = "cw-operate";
 /// Follow-up lead runs recur hourly; the first lead-plan step is kicked to
 /// the next scheduler tick instead of waiting for the first recurrence.
 pub const OPERATE_KEEPALIVE_RRULE: &str = "FREQ=HOURLY;INTERVAL=1";
-pub const AUTO_MERGE_CHECKER_ENV: &str = "CODEWHALE_AUTO_MERGE_CHECKER";
-pub const DIRECTION_PATH_ENV: &str = "CODEWHALE_DIRECTION_PATH";
+pub const AUTO_MERGE_CHECKER_ENV: &str = "CODING_ASSISTANT_AUTO_MERGE_CHECKER";
+pub const DIRECTION_PATH_ENV: &str = "CODING_ASSISTANT_DIRECTION_PATH";
 pub const CHECK_AUTO_MERGE_SCRIPT: &str = "scripts/check-auto-merge.py";
 pub const AUTO_MERGE_SCRIPT: &str = "scripts/auto_merge.py";
 pub const AUTO_MERGE_PR_SCRIPT: &str = "scripts/auto-merge-pr.py";
@@ -467,15 +467,15 @@ fn direction_items(direction: &str) -> Vec<String> {
 
 #[must_use]
 pub fn render_plan_board(op: &Operation) -> String {
-    render_plan_board_locale(op, codewhale_localization::Locale::En)
+    render_plan_board_locale(op, coding_assistant_localization::Locale::En)
 }
 
 /// Plan board with locale-aware chrome. Contract tokens (status / pace enum
 /// values, slice ids, owner ids) stay verbatim; the surrounding prose comes
 /// from the TUI locale packs.
 #[must_use]
-pub fn render_plan_board_locale(op: &Operation, locale: codewhale_localization::Locale) -> String {
-    use codewhale_localization::{MessageId, tr};
+pub fn render_plan_board_locale(op: &Operation, locale: coding_assistant_localization::Locale) -> String {
+    use coding_assistant_localization::{MessageId, tr};
     let tr_line = |id: MessageId| tr(locale, id).into_owned();
 
     let mut out = String::new();
@@ -535,8 +535,8 @@ pub fn render_plan_board_locale(op: &Operation, locale: codewhale_localization::
     out
 }
 
-fn render_timeline(slices: &[OperatePlanSlice], locale: codewhale_localization::Locale) -> String {
-    use codewhale_localization::{MessageId, tr};
+fn render_timeline(slices: &[OperatePlanSlice], locale: coding_assistant_localization::Locale) -> String {
+    use coding_assistant_localization::{MessageId, tr};
     let max_end = slices
         .iter()
         .map(|slice| slice.start_offset_sec.saturating_add(slice.duration_sec))
@@ -661,10 +661,10 @@ pub fn read_direction(workspace: &Path) -> Result<String> {
 /// for a fresh/unpinned record. Auto stays a policy until Runtime admits a turn;
 /// resolving its inventory here could run a paid classifier.
 fn keepalive_route(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     current: Option<&AutomationRecord>,
-    selection: Option<(&codewhale_runtime::config::ProviderIdentity, &str)>,
-) -> Result<(codewhale_runtime::config::ProviderIdentity, String, bool)> {
+    selection: Option<(&coding_assistant_runtime::config::ProviderIdentity, &str)>,
+) -> Result<(coding_assistant_runtime::config::ProviderIdentity, String, bool)> {
     let (identity, model) = if let Some(record) = current
         .filter(|record| record.model_provider.is_some() || record.model_provider_id.is_some())
     {
@@ -716,8 +716,8 @@ fn keepalive_route(
 /// a local readiness observation, not proof of provider execution.
 pub fn keepalive_readiness(
     manager: &AutomationManager,
-    config: &codewhale_runtime::config::Config,
-    selection: Option<(&codewhale_runtime::config::ProviderIdentity, &str)>,
+    config: &coding_assistant_runtime::config::Config,
+    selection: Option<(&coding_assistant_runtime::config::ProviderIdentity, &str)>,
 ) -> Result<(String, bool)> {
     let mut readiness = (String::new(), false);
     manager.edit_automation(OPERATE_KEEPALIVE_ID, |current| {
@@ -839,12 +839,12 @@ pub fn evaluate_auto_merge(
             reason: "auto-merge checker missing; fail-closed".to_string(),
         };
     }
-    let Some(interpreter) = codewhale_dependencies::resolve_python_interpreter() else {
+    let Some(interpreter) = coding_assistant_dependencies::resolve_python_interpreter() else {
         return AutoMergeDecision::Deny {
             reason: "auto-merge checker failed to start: Python interpreter not found".to_string(),
         };
     };
-    let (program, args) = codewhale_dependencies::split_interpreter_spec(&interpreter);
+    let (program, args) = coding_assistant_dependencies::split_interpreter_spec(&interpreter);
     match Command::new(program)
         .args(args)
         .arg(checker)
@@ -884,7 +884,7 @@ pub fn discover_auto_merge_checker(_workspace: &Path) -> Option<PathBuf> {
 
 fn ops_git_candidates() -> Vec<PathBuf> {
     let mut out = Vec::new();
-    for key in ["CODEWHALE_OPS_GIT", "CODEWHALE_OPS_ROOT"] {
+    for key in ["CODING_ASSISTANT_OPS_GIT", "CODING_ASSISTANT_OPS_ROOT"] {
         if let Ok(path) = std::env::var(key)
             && let Some(path) = explicit_dir_path(&path)
         {
@@ -895,7 +895,7 @@ fn ops_git_candidates() -> Vec<PathBuf> {
 }
 
 fn git_origin_main_sha(repo: &Path) -> Option<String> {
-    let output = codewhale_dependencies::Git::review_base(repo)
+    let output = coding_assistant_dependencies::Git::review_base(repo)
         .ok()?
         .args(["rev-parse", "origin/main"])
         .output()
@@ -916,7 +916,7 @@ pub fn materialize_ops_origin_main() -> Result<PathBuf> {
     let repo = ops_git_candidates()
         .into_iter()
         .find(|path| git_origin_main_sha(path).is_some())
-        .context("no codewhale-ops git checkout with origin/main")?;
+        .context("no coding-assistant-ops git checkout with origin/main")?;
     let sha = git_origin_main_sha(&repo).context("origin/main sha")?;
     let dest = default_operate_dir()
         .parent()
@@ -931,7 +931,7 @@ pub fn materialize_ops_origin_main() -> Result<PathBuf> {
         return Ok(dest);
     }
     fs::create_dir_all(&dest).with_context(|| format!("Failed to create {}", dest.display()))?;
-    let archive = codewhale_dependencies::Git::workspace_command(&repo)?
+    let archive = coding_assistant_dependencies::Git::workspace_command(&repo)?
         .args([
             "archive",
             "origin/main",
@@ -974,7 +974,7 @@ pub fn materialize_ops_origin_main() -> Result<PathBuf> {
 }
 
 pub fn default_operate_dir() -> PathBuf {
-    if let Ok(path) = std::env::var("CODEWHALE_OPERATE_DIR") {
+    if let Ok(path) = std::env::var("CODING_ASSISTANT_OPERATE_DIR") {
         let trimmed = path.trim();
         if !trimmed.is_empty() {
             return PathBuf::from(trimmed);
@@ -1028,7 +1028,7 @@ impl OperationStore {
     }
 
     /// Save under the cross-process writer lock with an atomic temp+rename
-    /// write, so concurrent Codewhale processes never interleave partial
+    /// write, so concurrent Coding Assistant processes never interleave partial
     /// records.
     pub fn save(&self, op: &Operation) -> Result<()> {
         let file = self.open_lock_file()?;
@@ -1066,7 +1066,7 @@ impl OperationStore {
     }
 
     fn save_unlocked(&self, op: &Operation) -> Result<()> {
-        codewhale_config::persistence::atomic_write_json(&self.path, op)
+        coding_assistant_config::persistence::atomic_write_json(&self.path, op)
             .with_context(|| format!("Failed to write {}", self.path.display()))
     }
 }
@@ -1257,8 +1257,8 @@ pub fn upsert_keepalive(
     manager: &AutomationManager,
     workspace: &Path,
     kick_now: bool,
-    config: &codewhale_runtime::config::Config,
-    selection: Option<(&codewhale_runtime::config::ProviderIdentity, &str)>,
+    config: &coding_assistant_runtime::config::Config,
+    selection: Option<(&coding_assistant_runtime::config::ProviderIdentity, &str)>,
 ) -> Result<(String, bool)> {
     let now = Utc::now();
     let prompt = format!(
@@ -1396,7 +1396,7 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    fn route_fixture_config() -> codewhale_runtime::config::Config {
+    fn route_fixture_config() -> coding_assistant_runtime::config::Config {
         toml::from_str(
             r#"
 provider = "route-a"
@@ -1419,7 +1419,7 @@ api_key_env = "CW_OPERATE_MISSING_TEST_KEY"
     #[test]
     fn keepalive_saved_route_controls_readiness_refresh_and_auto_intent() -> Result<()> {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _missing = crate::test_support::EnvVarGuard::remove("CW_OPERATE_MISSING_TEST_KEY");
         let root = TempDir::new()?;
         let manager = AutomationManager::open_for_test(root.path().join("automations"))?;
@@ -1479,10 +1479,10 @@ api_key_env = "CW_OPERATE_MISSING_TEST_KEY"
     #[test]
     fn keepalive_legacy_custom_records_the_table_id() -> Result<()> {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let root = TempDir::new()?;
         let manager = AutomationManager::open_for_test(root.path().join("automations"))?;
-        let config = codewhale_runtime::config::parse_config_base(
+        let config = coding_assistant_runtime::config::parse_config_base(
             r#"provider = "custom"
 [providers.custom]
 kind = "openai-compatible"
@@ -2138,11 +2138,11 @@ auth_mode = "none"
     #[test]
     fn calls_landed_checker_flags() {
         assert_eq!(
-            check_auto_merge_args("codewhale-hq/Codewhale", "1234", "keel"),
+            check_auto_merge_args("coding-assistant-hq/CodingAssistant", "1234", "keel"),
             vec![
                 "scripts/check-auto-merge.py",
                 "--repo",
-                "codewhale-hq/Codewhale",
+                "coding-assistant-hq/CodingAssistant",
                 "--pr",
                 "1234",
                 "--agent",
@@ -2150,14 +2150,14 @@ auth_mode = "none"
             ]
         );
         assert_eq!(
-            auto_merge_pr_args("codewhale-hq/Codewhale", "1234", "keel")[0],
+            auto_merge_pr_args("coding-assistant-hq/CodingAssistant", "1234", "keel")[0],
             "scripts/auto-merge-pr.py"
         );
         let deny = evaluate_auto_merge(
             AutoMergeRequest {
                 pr: "12",
                 role: "keel",
-                repo: "codewhale-hq/Codewhale",
+                repo: "coding-assistant-hq/CodingAssistant",
             },
             None,
         );
@@ -2171,7 +2171,7 @@ auth_mode = "none"
         let ok = |repo, pr, role| {
             validate_auto_merge_request(&AutoMergeRequest { pr, role, repo }).is_ok()
         };
-        assert!(ok("codewhale-hq/Codewhale", "1234", "keel"));
+        assert!(ok("coding-assistant-hq/CodingAssistant", "1234", "keel"));
         assert!(ok("a-b/c.d_e-f", "1", "scout_2"));
         for (repo, pr, role) in [
             ("Hmbown", "1", "keel"),
@@ -2226,7 +2226,7 @@ auth_mode = "none"
                 AutoMergeRequest {
                     pr: "42",
                     role: "keel",
-                    repo: "codewhale-hq/Codewhale",
+                    repo: "coding-assistant-hq/CodingAssistant",
                 },
                 Some(&checker),
             ),
@@ -2238,10 +2238,10 @@ auth_mode = "none"
     fn plan_board_localizes_chrome_but_not_contract_tokens() {
         let mut op = with_credentials(Operation::new("Scout\nWrite", None));
         op.plan_from_direction();
-        let english = render_plan_board_locale(&op, codewhale_localization::Locale::En);
+        let english = render_plan_board_locale(&op, coding_assistant_localization::Locale::En);
         assert!(english.contains("gantt  time →"), "{english}");
         assert!(english.contains("burn  No cap"), "{english}");
-        let japanese = render_plan_board_locale(&op, codewhale_localization::Locale::Ja);
+        let japanese = render_plan_board_locale(&op, coding_assistant_localization::Locale::Ja);
         assert!(japanese.contains("ガント"), "{japanese}");
         // Contract tokens stay verbatim in every locale.
         assert!(japanese.contains("slice-1"), "{japanese}");

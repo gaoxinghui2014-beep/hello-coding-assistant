@@ -45,7 +45,7 @@ use crate::telemetry::{
 use crate::{cloud_facts, notifications, provider};
 use anyhow::Context as _;
 use anyhow::{Result, bail};
-use codewhale_secrets::{SecretSource, Secrets};
+use coding_assistant_secrets::{SecretSource, Secrets};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -665,7 +665,7 @@ impl ConfigToml {
             // The TUI reader (`ReasoningEffort::parse_strict`) owns this
             // vocabulary and accepts aliases the schema's option list does
             // not name (`none`, `mid`, `maximum`, ...), so the schema check
-            // below would refuse values that take effect. `codewhale config
+            // below would refuse values that take effect. `coding-assistant config
             // set` validates against that reader before calling here.
             "reasoning_effort" => {
                 self.extras
@@ -705,7 +705,7 @@ impl ConfigToml {
                 // value the schema cannot hold, and store booleans and numbers
                 // as TOML values so typed readers deserialize them. Whether an
                 // undeclared key is read by anything is the caller's question;
-                // `codewhale config set` refuses those before reaching here.
+                // `coding-assistant config set` refuses those before reaching here.
                 let stored = match setting(key) {
                     Some(def) => schema_toml_value(key, def, value)?,
                     None => toml::Value::String(value.to_string()),
@@ -884,14 +884,14 @@ impl ConfigToml {
     #[must_use]
     pub fn resolve_runtime_options(&self, cli: &CliRuntimeOverrides) -> ResolvedRuntimeOptions {
         let no_keyring = Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ));
         self.resolve_runtime_options_with_secrets(cli, &no_keyring)
     }
 
     pub fn validate_configured_model(&self) -> Result<()> {
         let no_keyring = Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ));
         self.resolve_runtime_options_inner(
             &CliRuntimeOverrides::default(),
@@ -927,7 +927,7 @@ impl ConfigToml {
         } else if let Some(provider) = env.provider {
             (
                 provider,
-                ProviderSource::Env(env.provider_source.unwrap_or("CODEWHALE_PROVIDER")),
+                ProviderSource::Env(env.provider_source.unwrap_or("CODING_ASSISTANT_PROVIDER")),
             )
         } else {
             (self.provider, ProviderSource::Config)

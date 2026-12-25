@@ -9,7 +9,7 @@ use ratatui::{
 use unicode_width::UnicodeWidthStr;
 
 use crate::tui::views::{ActionHint, action_footer_lines};
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 pub(crate) const ASCII_BORDER_SET: symbols::border::Set = symbols::border::Set {
     top_left: "+",
@@ -90,7 +90,7 @@ pub(crate) fn rounded_titled_block_with_colors(
         .add_modifier(Modifier::BOLD);
     let meta_style = Style::default().fg(meta_color).bg(bg);
     let title_budget = usize::from(max_width.saturating_sub(6));
-    let clipped_title = codewhale_tui_kit::ui_text::semantic_truncate(title, title_budget);
+    let clipped_title = coding_assistant_tui_kit::ui_text::semantic_truncate(title, title_budget);
     let mut block =
         rounded_block_with_colors(border_color, text_color, bg).title_top(Line::from(vec![
             Span::styled(rule, border_style),
@@ -146,7 +146,7 @@ pub(super) fn light_title_edge(
         return;
     }
     let shades = [0.92, 0.77, 0.57, 0.37, 0.20, 0.08].map(|strength| {
-        codewhale_ratatui::color::contrast_safe_oklab_mix(border, accent, ground, strength, 3.0)
+        coding_assistant_ratatui::color::contrast_safe_oklab_mix(border, accent, ground, strength, 3.0)
     });
     let x = area.left();
     let y = area.top();
@@ -247,7 +247,7 @@ pub(crate) fn render_rounded_surface_themed(
 
 pub(super) fn paint_room_shadow(area: Rect, popup_area: Rect, buf: &mut Buffer) {
     if let Some(caps) = super::ACTIVE_MODAL_THEME.with(std::cell::Cell::get).caps {
-        codewhale_ratatui::color::paint_translucent_shadow(
+        coding_assistant_ratatui::color::paint_translucent_shadow(
             popup_area, area, buf, caps.depth, caps.ascii,
         );
     }
@@ -381,10 +381,10 @@ mod tests {
         let ocean = Color::Rgb(0x10, 0x2a, 0x45);
         buf.set_style(area, Style::default().bg(ocean));
 
-        let caps = codewhale_ratatui::Caps {
-            depth: codewhale_ratatui::color::ColorDepth::TrueColor,
+        let caps = coding_assistant_ratatui::Caps {
+            depth: coding_assistant_ratatui::color::ColorDepth::TrueColor,
             ascii: false,
-            appearance: codewhale_ratatui::detect::Appearance::Dark,
+            appearance: coding_assistant_ratatui::detect::Appearance::Dark,
         };
         let _scope =
             super::super::ModalThemeScope::with_ocean(Some(palette::UI_THEME), None, Some(caps));
@@ -541,10 +541,10 @@ mod tests {
         let area = Rect::new(0, 0, 60, 18);
         let popup = Rect::new(10, 4, 36, 9);
         let mut buf = Buffer::empty(area);
-        let caps = codewhale_ratatui::Caps {
-            depth: codewhale_ratatui::color::ColorDepth::TrueColor,
+        let caps = coding_assistant_ratatui::Caps {
+            depth: coding_assistant_ratatui::color::ColorDepth::TrueColor,
             ascii: false,
-            appearance: codewhale_ratatui::detect::Appearance::Dark,
+            appearance: coding_assistant_ratatui::detect::Appearance::Dark,
         };
         let _scope =
             super::super::ModalThemeScope::with_ocean(Some(palette::UI_THEME), None, Some(caps));

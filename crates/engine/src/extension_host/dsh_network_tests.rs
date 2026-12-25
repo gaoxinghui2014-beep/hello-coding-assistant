@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use codewhale_config::OwnerRef;
-use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
-use codewhale_secrets::InMemoryKeyringStore;
+use coding_assistant_config::OwnerRef;
+use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+use coding_assistant_secrets::InMemoryKeyringStore;
 use tokio::sync::mpsc;
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
@@ -488,7 +488,7 @@ async fn credentials_never_leave_rust_and_are_scoped_to_their_plugin() {
         assert!(
             answer
                 .to_string()
-                .contains("codewhale-credential:OPENAI_API_KEY"),
+                .contains("coding-assistant-credential:OPENAI_API_KEY"),
             "{method}"
         );
     }
@@ -740,7 +740,7 @@ async fn every_send_leaves_an_audit_receipt_without_body_or_credential() {
             json!({
                 "url": format!("{site}/upload"),
                 "method": "post",
-                "headers": [["authorization", "Bearer codewhale-credential:KEY"]],
+                "headers": [["authorization", "Bearer coding-assistant-credential:KEY"]],
                 "body_base64": STANDARD.encode(sent),
             }),
         )
@@ -748,7 +748,7 @@ async fn every_send_leaves_an_audit_receipt_without_body_or_credential() {
         .unwrap();
     assert_eq!(result["status"], 201);
     let log = std::fs::read_to_string(
-        codewhale_runtime::audit::audit_log_path().expect("an audit log path"),
+        coding_assistant_runtime::audit::audit_log_path().expect("an audit log path"),
     )
     .expect("the audit log");
     let lines: Vec<&str> = log.lines().filter(|line| line.contains(&session)).collect();
@@ -773,9 +773,9 @@ async fn every_send_leaves_an_audit_receipt_without_body_or_credential() {
 
 fn child_without_network(workspace: &Path) -> Arc<crate::tools::subagent::engine::ChildAuthority> {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let config = codewhale_runtime::config::Config::default()
+    let config = coding_assistant_runtime::config::Config::default()
         .with_legacy_root(Some("test-key".to_string()), None);
-    let client = crate::client::CodewhaleClient::new(&config).expect("a stub client");
+    let client = crate::client::CodingAssistantClient::new(&config).expect("a stub client");
     let manager = crate::tools::subagent::new_shared_subagent_manager(workspace.to_path_buf(), 2);
     let mut runtime = crate::tools::subagent::SubAgentRuntime::new(
         client,
@@ -1093,7 +1093,7 @@ async fn headers_are_capped_after_substitution() {
     let url = format!("{site}/x");
     let handles = |count: usize| -> Vec<Value> {
         (0..count)
-            .map(|index| json!([format!("x-key-{index}"), "codewhale-credential:BIG"]))
+            .map(|index| json!([format!("x-key-{index}"), "coding-assistant-credential:BIG"]))
             .collect()
     };
     let filled = rig
@@ -1145,35 +1145,35 @@ fn scrubbing_is_linear_and_bounded() {
     );
     assert_eq!(clean.len(), haystack.len());
 
-    let short = vec![("codewhale-credential:S".to_string(), "aaaaaaaa".to_string())];
+    let short = vec![("coding-assistant-credential:S".to_string(), "aaaaaaaa".to_string())];
     let run = scrub(&vec![b'a'; 1024 * 1024], &short, 64).expect("one run is one handle");
-    assert_eq!(run, b"codewhale-credential:S");
+    assert_eq!(run, b"coding-assistant-credential:S");
     let spaced = "aaaaaaaa-".repeat(1000);
     assert!(scrub(spaced.as_bytes(), &short, spaced.len()).is_none());
     let within = scrub(spaced.as_bytes(), &short, 1024 * 1024).unwrap();
     assert_eq!(
         String::from_utf8(within).unwrap(),
-        "codewhale-credential:S-".repeat(1000)
+        "coding-assistant-credential:S-".repeat(1000)
     );
 
     let nested = vec![
         (
-            "codewhale-credential:INNER".to_string(),
+            "coding-assistant-credential:INNER".to_string(),
             "secretBBBB".to_string(),
         ),
         (
-            "codewhale-credential:OUTER".to_string(),
+            "coding-assistant-credential:OUTER".to_string(),
             "XXXXXXXXsecretBBBBYYYY".to_string(),
         ),
     ];
     let both = scrub(b"a XXXXXXXXsecretBBBBYYYY b secretBBBB c", &nested, 1024).unwrap();
     assert_eq!(
         String::from_utf8(both).unwrap(),
-        "a codewhale-credential:OUTER b codewhale-credential:INNER c"
+        "a coding-assistant-credential:OUTER b coding-assistant-credential:INNER c"
     );
-    let overlapping = vec![("codewhale-credential:O".to_string(), "abababab".to_string())];
+    let overlapping = vec![("coding-assistant-credential:O".to_string(), "abababab".to_string())];
     let folded = scrub(b"<ababababab>", &overlapping, 1024).unwrap();
-    assert_eq!(folded, b"<codewhale-credential:O>");
+    assert_eq!(folded, b"<coding-assistant-credential:O>");
     assert_eq!(scrub(b"plain", &[], 1024).unwrap(), b"plain");
 }
 
@@ -1203,19 +1203,19 @@ async fn the_runtime_stays_responsive_while_a_fetch_scrubs() {
             &authority,
             json!({
                 "url": format!("{site}/v1/models"),
-                "headers": [["authorization", "Bearer codewhale-credential:KEY"]],
+                "headers": [["authorization", "Bearer coding-assistant-credential:KEY"]],
             }),
         )
         .await
         .unwrap();
     assert!(!result.to_string().contains(SECRET));
-    assert_eq!(body(&result), "you sent Bearer codewhale-credential:KEY");
+    assert_eq!(body(&result), "you sent Bearer coding-assistant-credential:KEY");
     assert!(
         result["headers"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|pair| pair[0] == "x-echo" && pair[1] == "Bearer codewhale-credential:KEY")
+            .any(|pair| pair[0] == "x-echo" && pair[1] == "Bearer coding-assistant-credential:KEY")
     );
     let scrubbed_on = SCRUBBED_ON.lock().unwrap().expect("the scrub ran");
     assert_ne!(
@@ -1291,7 +1291,7 @@ async fn a_credential_is_sent_only_to_the_origin_it_was_bound_to() {
     )
     .await
     .unwrap();
-    let headers = json!([["authorization", "codewhale-credential:KEY"]]);
+    let headers = json!([["authorization", "coding-assistant-credential:KEY"]]);
     let at_home = rig
         .fetch(
             &guard,
@@ -1349,7 +1349,7 @@ async fn a_credential_is_never_sent_over_plain_http() {
             &authority,
             json!({
                 "url": format!("{site}/x"),
-                "headers": [["authorization", "codewhale-credential:KEY"]],
+                "headers": [["authorization", "coding-assistant-credential:KEY"]],
             }),
         )
         .await;
@@ -1412,7 +1412,7 @@ async fn a_compressed_or_partial_echo_never_returns_the_secret() {
                 &authority,
                 json!({
                     "url": url,
-                    "headers": [["authorization", "codewhale-credential:KEY"], [name, value]],
+                    "headers": [["authorization", "coding-assistant-credential:KEY"], [name, value]],
                 }),
             )
             .await;
@@ -1463,7 +1463,7 @@ async fn the_final_url_is_scrubbed() {
             &authority,
             json!({
                 "url": format!("{site}/start"),
-                "headers": [["authorization", "codewhale-credential:KEY"]],
+                "headers": [["authorization", "coding-assistant-credential:KEY"]],
             }),
         )
         .await
@@ -1472,7 +1472,7 @@ async fn the_final_url_is_scrubbed() {
     assert!(!result.to_string().contains(SECRET), "{result}");
     assert_eq!(
         result["url"],
-        format!("{site}/landing?token=codewhale-credential:KEY")
+        format!("{site}/landing?token=coding-assistant-credential:KEY")
     );
     assert_eq!(
         rig.person.cards().len(),
@@ -1615,7 +1615,7 @@ async fn an_unreadable_vault_refuses_the_send() {
             &authority,
             json!({
                 "url": format!("{site}/x"),
-                "headers": [["authorization", "codewhale-credential:KEY"]],
+                "headers": [["authorization", "coding-assistant-credential:KEY"]],
             }),
         )
         .await;
@@ -1675,8 +1675,8 @@ async fn a_redirect_to_another_site_is_a_new_site_with_its_own_card() {
             json!({
                 "url": format!("{first_site}/away"),
                 "headers": [
-                    ["authorization", "Bearer codewhale-credential:KEY"],
-                    ["x-key", "codewhale-credential:KEY"],
+                    ["authorization", "Bearer coding-assistant-credential:KEY"],
+                    ["x-key", "coding-assistant-credential:KEY"],
                     ["cookie", "typed-by-the-plugin"],
                     ["x-plain", "1"],
                 ],
@@ -1848,7 +1848,7 @@ async fn a_host_with_a_trailing_dot_is_refused_before_any_lookup() {
         .fetch(
             &guard,
             &authority,
-            json!({"url": "http://example.com/?k=codewhale-credential:KEY"}),
+            json!({"url": "http://example.com/?k=coding-assistant-credential:KEY"}),
         )
         .await;
     assert_eq!(kind(&in_url).0, "invalid_input");
@@ -1898,7 +1898,7 @@ fn the_first_send_card_cannot_be_skipped_by_a_grant_or_a_posture() {
         ApprovalRequestDisposition as D, RunOrigin, TurnAuthority,
         resolve_approval_request_disposition,
     };
-    use codewhale_config::AppMode;
+    use coding_assistant_config::AppMode;
 
     let input = json!({"request": "r", "plugin": "a", "url": "https://api.example.com/"});
     let spec: Arc<dyn ToolSpec> = Arc::new(SendConsent);

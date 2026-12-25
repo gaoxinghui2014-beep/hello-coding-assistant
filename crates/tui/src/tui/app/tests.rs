@@ -3,12 +3,12 @@ use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::tui::clipboard::{ClipboardContent, ClipboardHandler, PastedImage};
 use crate::tui::history::{GenericToolCell, HistoryCell, ToolCell, ToolStatus};
 use crate::tui::motion::MotionMode;
-use codewhale_config::ProviderKind;
-use codewhale_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
-use codewhale_engine::tools::todo::TodoStatus;
-use codewhale_models::Usage;
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
-use codewhale_runtime::settings::Settings;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
+use coding_assistant_engine::tools::todo::TodoStatus;
+use coding_assistant_models::Usage;
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+use coding_assistant_runtime::settings::Settings;
 
 fn test_options(yolo: bool) -> TuiOptions {
     TuiOptions {
@@ -27,8 +27,8 @@ fn test_options(yolo: bool) -> TuiOptions {
 fn shorter_api_snapshots_keep_preserved_stamps_in_place() {
     let mut app = App::new(test_options(false), &Config::default());
     let message = |text: &str| Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: text.to_string(),
             cache_control: None,
         }],
@@ -50,8 +50,8 @@ fn shorter_api_snapshots_keep_preserved_stamps_in_place() {
 fn set_api_messages_installs_the_shared_snapshot_without_copying() {
     let mut app = App::new(test_options(false), &Config::default());
     let snapshot = Arc::new(vec![Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "hello".to_string(),
             cache_control: None,
         }],
@@ -60,14 +60,14 @@ fn set_api_messages_installs_the_shared_snapshot_without_copying() {
     assert!(Arc::ptr_eq(&app.api_messages, &snapshot));
     // Mutating the mirror detaches; the engine snapshot is untouched.
     app.push_api_message(Message {
-        role: codewhale_models::Role::Assistant,
+        role: coding_assistant_models::Role::Assistant,
         content: vec![],
     });
     assert_eq!(snapshot.len(), 1);
     assert_eq!(app.api_messages.len(), 2);
     app.session_turn_outcomes = vec![
-        codewhale_engine::session_manager::SavedTurnOutcome::failed("shared failure", 1),
-        codewhale_engine::session_manager::SavedTurnOutcome::failed("replaced failure", 2),
+        coding_assistant_engine::session_manager::SavedTurnOutcome::failed("shared failure", 1),
+        coding_assistant_engine::session_manager::SavedTurnOutcome::failed("replaced failure", 2),
     ];
     let replacement = Arc::new(vec![snapshot[0].clone(), snapshot[0].clone()]);
     app.set_api_messages(Arc::clone(&replacement));
@@ -196,7 +196,7 @@ fn account_preferences_notice_shows_once_per_sign_in_and_can_be_dismissed() {
     let shown = |app: &App| {
         let notice = app
             .tr(MessageId::AccountPreferencesNotLoaded)
-            .replace("{command}", "codewhale login");
+            .replace("{command}", "coding-assistant login");
         app.status_toasts
             .iter()
             .filter(|toast| toast.text == notice && toast.kind == StatusToastKind::Standing)
@@ -435,9 +435,9 @@ fn fixed_auto_reasoning_label_preserves_untiered_effective_receipt() {
     let mut app = App::new(test_options(false), &Config::default());
     app.api_provider = ProviderKind::Zai;
     app.auto_model = false;
-    app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
     app.reasoning_effort = ReasoningEffort::Auto;
     app.last_effective_reasoning_effort =
         Some(EffectiveReasoningEffort::ThinkingEnabledGranularityUnavailable);
@@ -453,7 +453,7 @@ fn cache_replay_keeps_untiered_reasoning_enabled() {
     let mut app = App::new(test_options(false), &Config::default());
     app.api_provider = ProviderKind::Zai;
     app.auto_model = false;
-    app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
     app.reasoning_effort = ReasoningEffort::Auto;
     app.last_effective_reasoning_effort =
         Some(EffectiveReasoningEffort::ThinkingEnabledGranularityUnavailable);
@@ -462,20 +462,20 @@ fn cache_replay_keeps_untiered_reasoning_enabled() {
         app.reasoning_effort_api_value_for_replay(
             ProviderKind::Zai,
             ProviderKind::Zai.as_str(),
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
         ),
         Some("high")
     );
 
     app.api_provider = ProviderKind::Minimax;
-    app.model = codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
+    app.model = coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
     assert_eq!(
         app.reasoning_effort_api_value_for_replay(
             ProviderKind::Minimax,
             ProviderKind::Minimax.as_str(),
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
         ),
         Some("high")
     );
@@ -485,8 +485,8 @@ fn cache_replay_keeps_untiered_reasoning_enabled() {
         app.reasoning_effort_api_value_for_replay(
             ProviderKind::Zai,
             ProviderKind::Zai.as_str(),
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
         ),
         None
     );
@@ -504,8 +504,8 @@ fn cache_replay_normalizes_reasoning_against_the_concrete_auto_route() {
         app.reasoning_effort_api_value_for_replay(
             ProviderKind::OpenaiCodex,
             ProviderKind::OpenaiCodex.as_str(),
-            codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
         ),
         Some("low"),
         "Codex must apply its Off-to-Low floor even when DeepSeek is configured"
@@ -516,8 +516,8 @@ fn cache_replay_normalizes_reasoning_against_the_concrete_auto_route() {
         app.reasoning_effort_api_value_for_replay(
             ProviderKind::Moonshot,
             ProviderKind::Moonshot.as_str(),
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         ),
         Some("medium"),
         "Kimi Code K3 must retain its exact-route Medium tier"
@@ -532,14 +532,14 @@ fn cache_replay_target_uses_the_last_completed_auto_route() {
     app.last_effective_provider = Some(ProviderKind::OpenaiCodex);
     app.last_effective_provider_identity = Some(ProviderKind::OpenaiCodex.as_str().to_string());
     app.last_effective_model =
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
     app.session.last_base_url =
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string());
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string());
     app.push_turn_cache_record(TurnCacheRecord {
         provider: Some(ProviderKind::OpenaiCodex),
         provider_identity: Some(ProviderKind::OpenaiCodex.as_str().to_string()),
         model: Some(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
         ),
         auto_model: true,
         input_tokens: 1,
@@ -565,11 +565,11 @@ fn cache_replay_target_uses_the_last_completed_auto_route() {
     );
     assert_eq!(
         target.model,
-        codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
     );
     assert_eq!(
         target.base_url.as_deref(),
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL)
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL)
     );
 
     // A restored Auto session has no turn ring or raw endpoint. Once warmup
@@ -579,8 +579,8 @@ fn cache_replay_target_uses_the_last_completed_auto_route() {
     app.session.last_base_url = None;
     app.session.last_warmup_key = Some(CacheWarmupKey {
         provider: ProviderKind::OpenaiCodex.as_str().to_string(),
-        model: codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
-        base_url: codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+        base_url: coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL
             .to_string(),
         static_prefix_hash: "static".to_string(),
         tool_catalog_hash: "tools".to_string(),
@@ -591,7 +591,7 @@ fn cache_replay_target_uses_the_last_completed_auto_route() {
         app.cache_replay_target()
             .and_then(|target| target.base_url)
             .as_deref(),
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL)
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL)
     );
 }
 
@@ -606,17 +606,17 @@ fn auto_reasoning_change_invalidates_the_previous_route_and_receipt() {
     app.last_effective_provider = Some(ProviderKind::OpenaiCodex);
     app.last_effective_provider_identity = Some(ProviderKind::OpenaiCodex.as_str().to_string());
     app.last_effective_model =
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
-    app.last_auto_route_receipt = Some(codewhale_engine::model_routing::AutoRouteReceipt {
-        tier: codewhale_engine::model_routing::AutoRouteTier::Strong,
-        pair: codewhale_engine::model_routing::AutoRoutePair {
-            strong: codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
+    app.last_auto_route_receipt = Some(coding_assistant_engine::model_routing::AutoRouteReceipt {
+        tier: coding_assistant_engine::model_routing::AutoRouteTier::Strong,
+        pair: coding_assistant_engine::model_routing::AutoRoutePair {
+            strong: coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
             fast: None,
         },
-        scope: codewhale_engine::model_routing::AutoRouteScope::ResolvedProvider,
-        data_path: codewhale_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
-        reason: codewhale_engine::model_routing::AutoRouteReason::LocalFallback(
-            codewhale_engine::model_routing::AutoRouteHeuristicReason::DeclaredDefault,
+        scope: coding_assistant_engine::model_routing::AutoRouteScope::ResolvedProvider,
+        data_path: coding_assistant_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
+        reason: coding_assistant_engine::model_routing::AutoRouteReason::LocalFallback(
+            coding_assistant_engine::model_routing::AutoRouteHeuristicReason::DeclaredDefault,
         ),
         decision: None,
         router_failure: None,
@@ -651,7 +651,7 @@ fn auto_reasoning_change_invalidates_the_previous_route_and_receipt() {
         .work_state_snapshot()
         .expect("Work snapshot")
         .expect("effort activity creates graph state");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         effective, ..
     } = work
         .graph
@@ -662,7 +662,7 @@ fn auto_reasoning_change_invalidates_the_previous_route_and_receipt() {
         .expect("effort activity");
     assert_eq!(
         effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Medium,
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Medium,
         "the activity receipt must not reuse the previous turn's effective tier"
     );
 }
@@ -728,7 +728,7 @@ fn cycle_effort_updates_effort_status_and_compaction() {
     let graph = work.graph.expect("Work Graph");
     let activity = graph.activities.last().expect("effort activity");
     match activity {
-        codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+        coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
             requested,
             effective,
             provider_kind,
@@ -738,11 +738,11 @@ fn cycle_effort_updates_effort_status_and_compaction() {
         } => {
             assert_eq!(
                 *requested,
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Low
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Low
             );
             assert_eq!(
                 *effective,
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Low
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Low
             );
             assert_eq!(*provider_kind, Some(ProviderKind::Deepseek));
             assert_eq!(provider, "deepseek");
@@ -761,14 +761,14 @@ fn cycle_effort_updates_effort_status_and_compaction() {
 fn glm_5_turbo_records_enabled_with_granularity_unavailable() {
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Zai.as_str())
             .expect("captured fixture provider"),
     );
     app.auto_model = false;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
-    app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string();
     app.reasoning_effort = ReasoningEffort::High;
 
     app.cycle_effort();
@@ -793,7 +793,7 @@ fn glm_5_turbo_records_enabled_with_granularity_unavailable() {
         .last()
         .cloned()
         .expect("effort activity");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         requested,
         effective,
         provider,
@@ -801,11 +801,11 @@ fn glm_5_turbo_records_enabled_with_granularity_unavailable() {
     } = &activity;
     assert_eq!(
         *requested,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Max
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Max
     );
     assert_eq!(
         *effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
     );
     assert_eq!(provider, "zai");
     assert_eq!(
@@ -818,14 +818,14 @@ fn glm_5_turbo_records_enabled_with_granularity_unavailable() {
 fn glm_5_1_records_enabled_with_granularity_unavailable() {
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Zai.as_str())
             .expect("captured fixture provider"),
     );
     app.auto_model = false;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
-    app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL.to_string();
     app.reasoning_effort = ReasoningEffort::High;
 
     app.cycle_effort();
@@ -838,7 +838,7 @@ fn glm_5_1_records_enabled_with_granularity_unavailable() {
         .work_state_snapshot()
         .expect("Work snapshot")
         .expect("effort activity creates graph state");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         effective, ..
     } = work
         .graph
@@ -849,7 +849,7 @@ fn glm_5_1_records_enabled_with_granularity_unavailable() {
         .expect("effort activity");
     assert_eq!(
         effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
     );
 }
 
@@ -857,13 +857,13 @@ fn glm_5_1_records_enabled_with_granularity_unavailable() {
 fn unknown_model_on_exact_zai_endpoint_records_effective_unavailable() {
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Zai.as_str())
             .expect("captured fixture provider"),
     );
     app.auto_model = false;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
     app.model = "glm-future-unknown".to_string();
     app.reasoning_effort = ReasoningEffort::High;
 
@@ -877,7 +877,7 @@ fn unknown_model_on_exact_zai_endpoint_records_effective_unavailable() {
         .work_state_snapshot()
         .expect("Work snapshot")
         .expect("effort activity creates graph state");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         effective, ..
     } = work
         .graph
@@ -888,7 +888,7 @@ fn unknown_model_on_exact_zai_endpoint_records_effective_unavailable() {
         .expect("effort activity");
     assert_eq!(
         effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
     );
 }
 
@@ -896,13 +896,13 @@ fn unknown_model_on_exact_zai_endpoint_records_effective_unavailable() {
 fn compatible_zai_gateway_records_effective_unavailable() {
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Zai.as_str())
             .expect("captured fixture provider"),
     );
     app.auto_model = false;
     app.active_route_base_url = "https://gateway.example/v1".to_string();
-    app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
     app.reasoning_effort = ReasoningEffort::High;
 
     app.cycle_effort();
@@ -927,7 +927,7 @@ fn compatible_zai_gateway_records_effective_unavailable() {
         .last()
         .cloned()
         .expect("effort activity");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         requested,
         effective,
         provider,
@@ -935,11 +935,11 @@ fn compatible_zai_gateway_records_effective_unavailable() {
     } = &activity;
     assert_eq!(
         *requested,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Max
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Max
     );
     assert_eq!(
         *effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
     );
     assert_eq!(provider, "zai");
     assert_eq!(
@@ -956,14 +956,14 @@ fn minimax_m3_high_and_max_receipts_do_not_claim_tier_granularity() {
     ] {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Minimax.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL.to_string();
-        app.model = codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL.to_string();
+        app.model = coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
         app.reasoning_effort = previous;
 
         app.cycle_effort();
@@ -981,7 +981,7 @@ fn minimax_m3_high_and_max_receipts_do_not_claim_tier_granularity() {
             .last()
             .cloned()
             .expect("effort activity");
-        let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+        let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
             effective,
             endpoint_identity,
             model,
@@ -990,18 +990,18 @@ fn minimax_m3_high_and_max_receipts_do_not_claim_tier_granularity() {
         assert_eq!(
             effective,
             if requested == ReasoningEffort::Auto {
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Auto
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Auto
             } else {
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Off
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Off
             }
         );
         assert_eq!(
             endpoint_identity.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL)
         );
         assert_eq!(
             model.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL)
         );
     }
 }
@@ -1014,14 +1014,14 @@ fn minimax_anthropic_m3_high_and_max_receipts_match_adaptive_wire_truth() {
     ] {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::MinimaxAnthropic.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL.to_string();
-        app.model = codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL.to_string();
+        app.model = coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL.to_string();
         app.reasoning_effort = previous;
 
         app.cycle_effort();
@@ -1039,7 +1039,7 @@ fn minimax_anthropic_m3_high_and_max_receipts_match_adaptive_wire_truth() {
             .last()
             .cloned()
             .expect("effort activity");
-        let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+        let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
             effective,
             provider_kind,
             provider,
@@ -1050,20 +1050,20 @@ fn minimax_anthropic_m3_high_and_max_receipts_match_adaptive_wire_truth() {
         assert_eq!(
             effective,
             if requested == ReasoningEffort::Auto {
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Auto
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Auto
             } else {
-                codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Off
+                coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Off
             }
         );
         assert_eq!(provider_kind, Some(ProviderKind::MinimaxAnthropic));
         assert_eq!(provider, "minimax-anthropic");
         assert_eq!(
             endpoint_identity.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL)
         );
         assert_eq!(
             model.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL)
         );
     }
 }
@@ -1095,7 +1095,7 @@ fn named_custom_route_displays_and_persists_effective_unavailable() {
         .last()
         .cloned()
         .expect("effort activity");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         effective,
         provider_kind,
         provider,
@@ -1105,7 +1105,7 @@ fn named_custom_route_displays_and_persists_effective_unavailable() {
     } = activity;
     assert_eq!(
         effective,
-        codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+        coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
     );
     assert_eq!(provider_kind, Some(ProviderKind::Custom));
     assert_eq!(provider, "my-gateway");
@@ -1142,7 +1142,7 @@ fn custom_routes_named_with_builtin_slugs_retain_custom_kind_and_fail_closed() {
             .last()
             .cloned()
             .expect("effort activity");
-        let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+        let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
             effective,
             provider_kind,
             provider,
@@ -1150,7 +1150,7 @@ fn custom_routes_named_with_builtin_slugs_retain_custom_kind_and_fail_closed() {
         } = activity;
         assert_eq!(
             effective,
-            codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+            coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
         );
         assert_eq!(provider_kind, Some(ProviderKind::Custom));
         assert_eq!(provider, identity);
@@ -1165,13 +1165,13 @@ fn zai_gateway_off_and_high_receipts_remain_unavailable() {
     ] {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Zai.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url = "https://gateway.example/v1".to_string();
-        app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
+        app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
         app.reasoning_effort = previous;
 
         app.cycle_effort();
@@ -1192,14 +1192,14 @@ fn kimi_code_high_and_max_work_receipts_preserve_exact_tiers() {
     ] {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Moonshot.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
-        app.model = codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
+        app.model = coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL.to_string();
         app.reasoning_effort = previous;
 
         app.cycle_effort();
@@ -1215,7 +1215,7 @@ fn kimi_code_high_and_max_work_receipts_preserve_exact_tiers() {
             .last()
             .cloned()
             .unwrap();
-        let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+        let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
             effective,
             endpoint_identity,
             model,
@@ -1224,11 +1224,11 @@ fn kimi_code_high_and_max_work_receipts_preserve_exact_tiers() {
         assert_eq!(effective, requested.into());
         assert_eq!(
             endpoint_identity.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
         );
         assert_eq!(
             model.as_deref(),
-            Some(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL)
+            Some(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL)
         );
     }
 }
@@ -1238,34 +1238,34 @@ fn active_turn_zai_receipt_overrides_all_mutable_parallel_route_metadata() {
     let mut app = App::new(test_options(false), &Config::default());
     app.api_provider = ProviderKind::Deepseek;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL.to_string();
     app.model = "deepseek-chat".to_string();
     app.reasoning_effort = ReasoningEffort::High;
     app.active_turn = Some(ActiveTurnMetadata {
         turn_id: "turn-zai-receipt".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Zai,
             provider_identity: "openai".to_string(),
             model: "mutable-wrong-model".to_string(),
             auto_model: false,
-            receipt: Some(codewhale_engine::route_receipt::TurnRouteReceipt::new(
+            receipt: Some(coding_assistant_engine::route_receipt::TurnRouteReceipt::new(
                 ProviderKind::Zai,
                 "zai",
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
-                codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
                 "test-secret-never-persisted",
             )),
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: None,
                 endpoint_fingerprint: None,
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Unknown,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Unknown,
                 dispatched_at: chrono::Utc::now(),
             }),
-            base_url: codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            base_url: coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string(),
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
@@ -1288,7 +1288,7 @@ fn active_turn_zai_receipt_overrides_all_mutable_parallel_route_metadata() {
         .last()
         .cloned()
         .expect("effort activity");
-    let codewhale_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
+    let coding_assistant_engine::work_graph::WorkActivityEvent::ReasoningEffortChanged {
         provider_kind,
         provider,
         endpoint_identity,
@@ -1299,11 +1299,11 @@ fn active_turn_zai_receipt_overrides_all_mutable_parallel_route_metadata() {
     assert_eq!(provider, "zai");
     assert_eq!(
         endpoint_identity.as_deref(),
-        Some(codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL)
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL)
     );
     assert_eq!(
         model.as_deref(),
-        Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL)
+        Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL)
     );
 }
 
@@ -1315,7 +1315,7 @@ fn pending_zai_route_without_endpoint_receipt_is_effective_unavailable() {
     app.reasoning_effort = ReasoningEffort::Max;
     app.pending_turn_route = Some((
         ProviderKind::Zai,
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
         true,
     ));
 
@@ -1335,13 +1335,13 @@ fn reasoning_effort_scenario() {
         app.auto_model = false;
         app.reasoning_effort = ReasoningEffort::Low;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
         app.model = "kimi-k2.5".to_string();
 
         assert_eq!(app.reasoning_effort_display_label(), "low→high");
 
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
         app.model = "k3".to_string();
         assert_eq!(app.reasoning_effort_display_label(), "low");
 
@@ -1389,8 +1389,8 @@ fn reasoning_effort_scenario() {
 
 #[test]
 fn ollama_cloud_normal_turns_preserve_the_documented_reasoning_ladder() {
-    let base_url = codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_BASE_URL;
-    let model = codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL;
+    let base_url = coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_BASE_URL;
+    let model = coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL;
     for effort in [
         ReasoningEffort::Off,
         ReasoningEffort::Low,
@@ -1456,8 +1456,8 @@ fn reasoning_effort_uses_one_strict_alias_table_and_legacy_fallback() {
 
 #[test]
 fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
-    let kimi_base = codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL;
-    let moonshot_base = codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
+    let kimi_base = coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL;
+    let moonshot_base = coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
     assert_eq!(
         ReasoningEffort::Off.normalize_for_route(ProviderKind::Moonshot, kimi_base, "k3"),
         ReasoningEffort::Low,
@@ -1493,7 +1493,7 @@ fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
         ReasoningEffort::Off.normalize_for_route(
             ProviderKind::Moonshot,
             moonshot_base,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         ),
         ReasoningEffort::Low,
         "direct K3 is always-thinking, so off becomes its lowest supported tier"
@@ -1502,7 +1502,7 @@ fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
         ReasoningEffort::Low.normalize_for_route(
             ProviderKind::Moonshot,
             moonshot_base,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         ),
         ReasoningEffort::Low
     );
@@ -1510,7 +1510,7 @@ fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
         ReasoningEffort::Medium.normalize_for_route(
             ProviderKind::Moonshot,
             moonshot_base,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         ),
         ReasoningEffort::High
     );
@@ -1518,7 +1518,7 @@ fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
         ReasoningEffort::Off.normalize_for_route(
             ProviderKind::Moonshot,
             "https://proxy.example/v1",
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         ),
         ReasoningEffort::Off,
         "a neighboring gateway must not inherit direct-platform always-thinking semantics"
@@ -1533,7 +1533,7 @@ fn reasoning_effort_normalizes_each_exact_k3_route_without_neighbor_leakage() {
 #[test]
 fn reasoning_effort_normalizes_each_exact_k31_route_like_its_k3_siblings() {
     let kimi_bases = [
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
         "https://api.kimi.ai/coding/v1",
     ];
     for base in kimi_bases {
@@ -1561,7 +1561,7 @@ fn reasoning_effort_normalizes_each_exact_k31_route_like_its_k3_siblings() {
         }
     }
     let moonshot_bases = [
-        codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
         "https://api.moonshot.cn/v1",
     ];
     for base in moonshot_bases {
@@ -1603,7 +1603,7 @@ fn picker_uses_scenario() {
         let labels: Vec<&str> = crate::tui::model_picker::picker_efforts_for_route(
             ProviderKind::Xai,
             ProviderKind::Xai.provider().default_base_url(),
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
             false,
         )
         .iter()
@@ -1616,7 +1616,7 @@ fn picker_uses_scenario() {
         let labels: Vec<&str> = crate::tui::model_picker::picker_efforts_for_route(
             ProviderKind::Xai,
             ProviderKind::Xai.provider().default_base_url(),
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL,
             false,
         )
         .iter()
@@ -1628,8 +1628,8 @@ fn picker_uses_scenario() {
 
 #[test]
 fn reasoning_effort_preserves_grok_46_ladder_only_on_exact_xai_route() {
-    let xai = codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL;
-    let model = codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL;
+    let xai = coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL;
+    let model = coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL;
     for (requested, expected) in [
         (ReasoningEffort::Off, ReasoningEffort::High),
         (ReasoningEffort::Low, ReasoningEffort::Low),
@@ -1676,10 +1676,10 @@ fn xai_grok_46_startup_config() -> Config {
             xai: ProviderConfig {
                 api_key: Some("xai-startup-test-key".to_string()),
                 base_url: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string(),
+                    coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string(),
                 ),
                 model: Some(
-                    codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string(),
+                    coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string(),
                 ),
                 ..ProviderConfig::default()
             },
@@ -1694,7 +1694,7 @@ fn xai_grok_46_startup_config() -> Config {
 
 fn xai_grok_46_startup_app(config: &Config) -> App {
     let mut options = test_options(false);
-    options.model = codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string();
+    options.model = coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string();
     App::new(options, config)
 }
 
@@ -1713,11 +1713,11 @@ fn app_new_scenario() {
         assert_eq!(app.api_provider, ProviderKind::Xai);
         assert_eq!(
             app.model,
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL
         );
         assert_eq!(
             app.active_route_base_url,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL
         );
         assert_eq!(app.reasoning_effort, ReasoningEffort::High);
         assert_eq!(app.reasoning_effort_display_label(), "high");
@@ -1818,7 +1818,7 @@ fn app_new_scenario() {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let config_path = tmp.path().join("config.toml");
         let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-        let _provider_env = EnvVarGuard::remove("CODEWHALE_PROVIDER");
+        let _provider_env = EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
         let _legacy_provider_env = EnvVarGuard::remove("DEEPSEEK_PROVIDER");
 
         let config =
@@ -1846,14 +1846,14 @@ fn cycle_effort_scenario() {
     {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Xai.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string();
-        app.model = codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string();
+        app.model = coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL.to_string();
         app.reasoning_effort = ReasoningEffort::High;
 
         let expected = [
@@ -1872,14 +1872,14 @@ fn cycle_effort_scenario() {
     {
         let mut app = App::new(test_options(false), &Config::default());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Xai.as_str())
                 .expect("captured fixture provider"),
         );
         app.auto_model = false;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string();
-        app.model = codewhale_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL.to_string();
+        app.model = coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL.to_string();
         app.reasoning_effort = ReasoningEffort::High;
 
         app.cycle_effort();
@@ -1987,7 +1987,7 @@ fn app_new_normalizes_saved_codex_reasoning_effort() {
         let __cw_config_init_2_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 model: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
                 ),
                 ..ProviderConfig::default()
             },
@@ -2042,10 +2042,10 @@ fn app_new_exposes_direct_moonshot_k3_off_as_effective_low() {
             moonshot: ProviderConfig {
                 api_key: Some("moonshot-startup-test-key".to_string()),
                 base_url: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string(),
+                    coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string(),
                 ),
                 model: Some(
-                    codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL
                         .to_string(),
                 ),
                 ..ProviderConfig::default()
@@ -2060,17 +2060,17 @@ fn app_new_exposes_direct_moonshot_k3_off_as_effective_low() {
 
     let mut options = test_options(false);
     options.model =
-        codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL.to_string();
+        coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL.to_string();
     let app = App::new(options, &config);
 
     assert_eq!(app.api_provider, ProviderKind::Moonshot);
     assert_eq!(
         app.model,
-        codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL
+        coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL
     );
     assert_eq!(
         app.active_route_base_url,
-        codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL
+        coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL
     );
     assert_eq!(app.reasoning_effort, ReasoningEffort::Low);
     assert_eq!(app.reasoning_effort_display_label(), "low");
@@ -2086,13 +2086,13 @@ fn codex_startup_threads_fresh_roster_context_into_active_route_limits() {
         .expect("canonical private fixture home");
     let config_path = tmp.path().join("config.toml");
     let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", &canonical_home);
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &canonical_home);
     let mut config = {
         let __cw_config_init_4_0 = Some("openai-codex".to_string());
         let __cw_config_init_4_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 model: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
                 ),
                 ..ProviderConfig::default()
             },
@@ -2104,12 +2104,12 @@ fn codex_startup_threads_fresh_roster_context_into_active_route_limits() {
         __cw_config_init_4_value
     };
 
-    codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+    coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
         .expect("owned ChatGPT registration");
-    codewhale_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
+    coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
         &config,
-        vec![codewhale_runtime::codex_model_roster::CodexModelMetadata {
-            id: codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+        vec![coding_assistant_runtime::codex_model_roster::CodexModelMetadata {
+            id: coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
             display_name: None,
             context_window: Some(128_000),
             image_input: None,
@@ -2120,7 +2120,7 @@ fn codex_startup_threads_fresh_roster_context_into_active_route_limits() {
     .expect("account-scoped roster");
 
     let mut options = test_options(false);
-    options.model = codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string();
+    options.model = coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string();
     let app = App::new(options, &config);
 
     assert_eq!(app.api_provider, ProviderKind::OpenaiCodex);
@@ -2130,7 +2130,7 @@ fn codex_startup_threads_fresh_roster_context_into_active_route_limits() {
         Some(128_000)
     );
     assert_eq!(
-        codewhale_engine::route_budget::route_context_window_tokens(
+        coding_assistant_engine::route_budget::route_context_window_tokens(
             app.api_provider,
             &app.model,
             app.active_route_limits,
@@ -2289,7 +2289,7 @@ fn explicit_launch_provider_overrides_saved_startup_provider() {
     )
     .expect("settings");
     let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-    let _provider = EnvVarGuard::set("CODEWHALE_PROVIDER", "xiaomi-mimo");
+    let _provider = EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "xiaomi-mimo");
 
     let config = {
         let __cw_config_init_8_0 = Some("xiaomi-mimo".to_string());
@@ -2390,7 +2390,7 @@ fn context_pressure_toast_kind_is_not_inferred_from_display_text() {
 
     app.sticky_status = Some(StatusToast::context_pressure(
         "localized pressure warning",
-        codewhale_runtime::context_budget::PressureLevel::High,
+        coding_assistant_runtime::context_budget::PressureLevel::High,
     ));
     assert!(app.dismiss_context_pressure_warning());
     assert!(app.sticky_status.is_none());
@@ -2401,7 +2401,7 @@ fn critical_context_pressure_remains_visible_over_transient_info_toasts() {
     let mut app = App::new(test_options(false), &Config::default());
     app.sticky_status = Some(StatusToast::context_pressure(
         "Context critical: 95%",
-        codewhale_runtime::context_budget::PressureLevel::Critical,
+        coding_assistant_runtime::context_budget::PressureLevel::Critical,
     ));
     app.push_status_toast("Saved", StatusToastLevel::Info, None);
 
@@ -2466,17 +2466,17 @@ fn subscription_route_hides_stale_session_dollars_in_footer() {
     let mut app = App::new(test_options(false), &Config::default());
     app.accrue_session_cost_estimate(CostEstimate::usd_only(12.34));
     app.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
+        coding_assistant_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
     // Stale unaudited dollars must never render on a plan route; the usage
     // chip carries the plan-aware line instead of money or silence.
     let chip = app.cumulative_usage_chip();
     assert!(
-        !matches!(chip, codewhale_engine::route_billing::UsageChip::Money(_)),
+        !matches!(chip, coding_assistant_engine::route_billing::UsageChip::Money(_)),
         "{chip:?}"
     );
-    let rendered = codewhale_engine::route_billing::format_usage_chip(
+    let rendered = coding_assistant_engine::route_billing::format_usage_chip(
         &chip,
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     )
     .unwrap_or_default();
     assert!(!rendered.contains('$'), "{rendered}");
@@ -2485,27 +2485,27 @@ fn subscription_route_hides_stale_session_dollars_in_footer() {
 
 #[test]
 fn session_cost_label_renders_money_or_unknown_without_plan_names_or_local() {
-    let unknown = codewhale_localization::tr(
-        codewhale_localization::Locale::En,
-        codewhale_localization::MessageId::CmdCostUnknownValue,
+    let unknown = coding_assistant_localization::tr(
+        coding_assistant_localization::Locale::En,
+        coding_assistant_localization::MessageId::CmdCostUnknownValue,
     )
     .into_owned();
 
     let mut sub = App::new(test_options(false), &Config::default());
     sub.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
+        coding_assistant_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
     assert_eq!(sub.session_cost_label(), unknown);
     assert_eq!(sub.status_cost_label().as_deref(), Some(unknown.as_str()));
 
     let mut local = App::new(test_options(false), &Config::default());
-    local.billing_presentation = codewhale_engine::route_billing::BillingPresentation::Local;
+    local.billing_presentation = coding_assistant_engine::route_billing::BillingPresentation::Local;
     assert_eq!(local.session_cost_label(), unknown);
     assert_eq!(local.status_cost_label().as_deref(), Some(unknown.as_str()));
 
     let mut metered = App::new(test_options(false), &Config::default());
     metered.api_provider = ProviderKind::Deepseek;
     metered.model = "deepseek-v4-flash".to_string();
-    metered.billing_presentation = codewhale_engine::route_billing::BillingPresentation::Metered;
+    metered.billing_presentation = coding_assistant_engine::route_billing::BillingPresentation::Metered;
     assert_eq!(metered.session_cost_label(), "$0.00");
     assert_eq!(metered.status_cost_label(), None);
 
@@ -2522,7 +2522,7 @@ fn session_cost_label_renders_money_or_unknown_without_plan_names_or_local() {
 #[test]
 fn late_reported_usage_prunes_stale_request_outcome_unknown_reason() {
     let mut app = App::new(test_options(false), &Config::default());
-    let route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    let route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         None,
         ProviderKind::Deepseek,
         "deepseek",
@@ -2530,9 +2530,9 @@ fn late_reported_usage_prunes_stale_request_outcome_unknown_reason() {
         Some(ProviderKind::Deepseek.provider().default_base_url()),
         chrono::Utc::now(),
     );
-    let drop_pool = codewhale_engine::cost_status::background_cost_for_runtime_drop(
-        &codewhale_engine::cost_status::RuntimeUsageDropRecord {
-            reason: codewhale_engine::cost_status::RuntimeUsageMissingReason::RequestOutcomeUnknown,
+    let drop_pool = coding_assistant_engine::cost_status::background_cost_for_runtime_drop(
+        &coding_assistant_engine::cost_status::RuntimeUsageDropRecord {
+            reason: coding_assistant_engine::cost_status::RuntimeUsageMissingReason::RequestOutcomeUnknown,
             source_id: "cw-7882-late-source".to_string(),
             route: route.clone(),
         },
@@ -2545,19 +2545,19 @@ fn late_reported_usage_prunes_stale_request_outcome_unknown_reason() {
             .contains("request_outcome_unknown")
     );
 
-    let settled = codewhale_engine::cost_status::NativeUsageSource::capture(
+    let settled = coding_assistant_engine::cost_status::NativeUsageSource::capture(
         "cw-7882-late-source",
-        codewhale_engine::cost_status::UsageSpendOwner::Auxiliary,
+        coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary,
     )
     .reported(
         &route,
-        &codewhale_models::Usage {
+        &coding_assistant_models::Usage {
             input_tokens: 1_000,
             output_tokens: 200,
             ..Default::default()
         },
     );
-    let settled_pool = codewhale_engine::cost_status::background_cost_for_runtime_usage(&settled);
+    let settled_pool = coding_assistant_engine::cost_status::background_cost_for_runtime_usage(&settled);
     app.absorb_pending_background_cost(&settled_pool);
     assert_eq!(app.session.cost_priced_turns, 1);
     assert_eq!(app.session.cost_unpriced_turns, 0);
@@ -2576,12 +2576,12 @@ fn late_reported_usage_prunes_stale_request_outcome_unknown_reason() {
 #[test]
 fn provider_switch_keeps_audited_cumulative_spend_visible() {
     let mut app = App::new(test_options(false), &Config::default());
-    let usage = codewhale_models::Usage {
+    let usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
     };
-    let priced = codewhale_engine::pricing::audit_turn_cost_for_provider_at(
+    let priced = coding_assistant_engine::pricing::audit_turn_cost_for_provider_at(
         ProviderKind::Deepseek,
         "deepseek-v4-flash",
         &usage,
@@ -2593,30 +2593,30 @@ fn provider_switch_keeps_audited_cumulative_spend_visible() {
     app.api_provider = ProviderKind::OpenaiCodex;
     app.model = "gpt-5.5".to_string();
     app.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
+        coding_assistant_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
     assert!(matches!(
         app.cumulative_usage_chip(),
-        codewhale_engine::route_billing::UsageChip::Money(_)
+        coding_assistant_engine::route_billing::UsageChip::Money(_)
     ));
     assert!(
-        codewhale_engine::route_billing::format_usage_chip(
+        coding_assistant_engine::route_billing::format_usage_chip(
             &app.cumulative_usage_chip(),
             app.ui_locale
         )
         .is_some_and(|label| !label.is_empty())
     );
 
-    let unknown = codewhale_engine::pricing::audit_turn_cost_for_route_at(
+    let unknown = coding_assistant_engine::pricing::audit_turn_cost_for_route_at(
         ProviderKind::Openai,
         "gpt-5.5",
-        Some(codewhale_engine::pricing::UNCLASSIFIED_BILLING_SURFACE),
+        Some(coding_assistant_engine::pricing::UNCLASSIFIED_BILLING_SURFACE),
         &usage,
         chrono::Utc::now(),
     );
     app.record_turn_cost_audit(&unknown);
     assert!(matches!(
         app.cumulative_usage_chip(),
-        codewhale_engine::route_billing::UsageChip::PricedSubtotal { legacy: false, .. }
+        coding_assistant_engine::route_billing::UsageChip::PricedSubtotal { legacy: false, .. }
     ));
 }
 
@@ -2640,8 +2640,8 @@ fn bang_shell_scenario() {
         assert_eq!(shell_command_from_bang_input("!pwd"), Ok(Some("pwd")));
         assert_eq!(shell_command_from_bang_input("! pwd"), Ok(Some("pwd")));
         assert_eq!(
-            shell_command_from_bang_input("  !  cargo test -p codewhale-tui sidebar"),
-            Ok(Some("cargo test -p codewhale-tui sidebar"))
+            shell_command_from_bang_input("  !  cargo test -p coding-assistant-tui sidebar"),
+            Ok(Some("cargo test -p coding-assistant-tui sidebar"))
         );
         assert_eq!(shell_command_from_bang_input("normal message"), Ok(None));
     }
@@ -2688,7 +2688,7 @@ fn submit_input_recalls_slash_commands_and_persists_them_for_the_next_session() 
     let home = tempfile::tempdir().expect("isolated home");
     let _home = EnvVarGuard::set("HOME", home.path());
     let _profile = EnvVarGuard::set("USERPROFILE", home.path());
-    let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path().join(".codewhale"));
+    let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path().join(".coding-assistant"));
     let mut app = App::new(test_options(false), &Config::default());
     app.input_history.clear();
     for input in ["/theme", "/theme", "/theme", "/compact", "/compact"] {
@@ -3076,7 +3076,7 @@ fn app_new_detects_missing_api_key_with_default_config() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let config_path = tmp.path().join("config.toml");
     let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-    let _provider_env = EnvVarGuard::remove("CODEWHALE_PROVIDER");
+    let _provider_env = EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
     let _legacy_provider_env = EnvVarGuard::remove("DEEPSEEK_PROVIDER");
     let _api_key_envs: Vec<_> = [
         "DEEPSEEK_API_KEY",
@@ -3114,10 +3114,10 @@ fn app_new_detects_missing_api_key_with_default_config() {
 fn first_run_app_without_a_key_opens_provider_setup() {
     let _lock = lock_test_env();
     let home = tempfile::TempDir::new().expect("isolated first-run home");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path().to_string_lossy().as_ref());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path().to_string_lossy().as_ref());
     let config_path = home.path().join("config.toml");
     let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-    let _provider_env = EnvVarGuard::remove("CODEWHALE_PROVIDER");
+    let _provider_env = EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
     let _legacy_provider_env = EnvVarGuard::remove("DEEPSEEK_PROVIDER");
     let _api_key_envs: Vec<_> = [
         "DEEPSEEK_API_KEY",
@@ -3215,7 +3215,7 @@ fn cached_skills_merges_across_candidate_directories() {
 }
 
 #[test]
-fn cached_skills_respect_codewhale_only_scan_config() {
+fn cached_skills_respect_coding_assistant_only_scan_config() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     crate::test_support::trust_workspace(&workspace);
@@ -3231,23 +3231,23 @@ fn cached_skills_respect_codewhale_only_scan_config() {
     )
     .expect("write claude skill");
 
-    let codewhale_dir = workspace
-        .join(".codewhale")
+    let coding_assistant_dir = workspace
+        .join(".coding-assistant")
         .join("skills")
-        .join("codewhale-skill");
-    std::fs::create_dir_all(&codewhale_dir).expect("codewhale skill dir");
+        .join("coding-assistant-skill");
+    std::fs::create_dir_all(&coding_assistant_dir).expect("coding-assistant skill dir");
     std::fs::write(
-        codewhale_dir.join("SKILL.md"),
-        "---\nname: codewhale-skill\ndescription: CodeWhale skill\n---\nbody\n",
+        coding_assistant_dir.join("SKILL.md"),
+        "---\nname: coding-assistant-skill\ndescription: Coding Assistant skill\n---\nbody\n",
     )
-    .expect("write codewhale skill");
+    .expect("write coding-assistant skill");
 
     let mut options = test_options(false);
     options.workspace = workspace.clone();
     options.skills_dir = tmp.path().join("global-skills");
     let app = App::new(options, &{
-        let __cw_config_init_9_0 = Some(codewhale_runtime::config::SkillsConfig {
-            scan_codewhale_only: Some(true),
+        let __cw_config_init_9_0 = Some(coding_assistant_runtime::config::SkillsConfig {
+            scan_coding_assistant_only: Some(true),
             ..Default::default()
         });
         let mut __cw_config_init_9_value: Config = Default::default();
@@ -3255,12 +3255,12 @@ fn cached_skills_respect_codewhale_only_scan_config() {
         __cw_config_init_9_value
     });
 
-    assert_eq!(app.skills_dir, workspace.join(".codewhale").join("skills"));
+    assert_eq!(app.skills_dir, workspace.join(".coding-assistant").join("skills"));
     assert!(
         app.cached_skills
             .iter()
-            .any(|(name, _)| name == "codewhale-skill"),
-        "CodeWhale skill should be cached: {:?}",
+            .any(|(name, _)| name == "coding-assistant-skill"),
+        "Coding Assistant skill should be cached: {:?}",
         app.cached_skills
     );
     assert!(
@@ -3273,20 +3273,20 @@ fn cached_skills_respect_codewhale_only_scan_config() {
 }
 
 #[test]
-fn resolve_skills_dir_requires_codewhale_skills_to_be_directory() {
+fn resolve_skills_dir_requires_coding_assistant_skills_to_be_directory() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let workspace = tmp.path().join("workspace");
-    std::fs::create_dir_all(workspace.join(".codewhale")).expect("codewhale dir");
+    std::fs::create_dir_all(workspace.join(".coding-assistant")).expect("coding-assistant dir");
     std::fs::write(
-        workspace.join(".codewhale").join("skills"),
+        workspace.join(".coding-assistant").join("skills"),
         "not a directory",
     )
     .expect("skills file");
 
     let global_skills_dir = tmp.path().join("global-skills");
     let config = {
-        let __cw_config_init_10_0 = Some(codewhale_runtime::config::SkillsConfig {
-            scan_codewhale_only: Some(true),
+        let __cw_config_init_10_0 = Some(coding_assistant_runtime::config::SkillsConfig {
+            scan_coding_assistant_only: Some(true),
             ..Default::default()
         });
         let mut __cw_config_init_10_value: Config = Default::default();
@@ -3311,7 +3311,7 @@ fn resolve_skills_dir_ignores_untrusted_workspace_skills() {
         std::fs::create_dir_all(&local_skills).expect("skills dir");
         let config = {
             let __cw_config_init_11_0 = Some(global_skills_dir.to_string_lossy().into_owned());
-            let __cw_config_init_11_1 = Some(codewhale_runtime::config::SkillsConfig {
+            let __cw_config_init_11_1 = Some(coding_assistant_runtime::config::SkillsConfig {
                 flat_workspace_root: Some(true),
                 ..Default::default()
             });
@@ -3371,21 +3371,21 @@ fn cached_skills_include_configured_directory() {
 }
 
 #[test]
-fn cached_skills_preserve_configured_directory_in_codewhale_only_scan() {
+fn cached_skills_preserve_configured_directory_in_coding_assistant_only_scan() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     crate::test_support::trust_workspace(&workspace);
 
-    let codewhale_skill_dir = workspace
-        .join(".codewhale")
+    let coding_assistant_skill_dir = workspace
+        .join(".coding-assistant")
         .join("skills")
-        .join("workspace-codewhale");
-    std::fs::create_dir_all(&codewhale_skill_dir).expect("workspace codewhale skill dir");
+        .join("workspace-coding-assistant");
+    std::fs::create_dir_all(&coding_assistant_skill_dir).expect("workspace coding-assistant skill dir");
     std::fs::write(
-        codewhale_skill_dir.join("SKILL.md"),
-        "---\nname: workspace-codewhale\ndescription: Workspace CodeWhale skill\n---\nbody\n",
+        coding_assistant_skill_dir.join("SKILL.md"),
+        "---\nname: workspace-coding-assistant\ndescription: Workspace Coding Assistant skill\n---\nbody\n",
     )
-    .expect("write workspace codewhale skill");
+    .expect("write workspace coding-assistant skill");
 
     let configured_dir = tmp.path().join("configured-skills");
     let configured_skill_dir = configured_dir.join("configured-skill");
@@ -3401,8 +3401,8 @@ fn cached_skills_preserve_configured_directory_in_codewhale_only_scan() {
     options.skills_dir = configured_dir.clone();
     let config = {
         let __cw_config_init_13_0 = Some(configured_dir.to_string_lossy().into_owned());
-        let __cw_config_init_13_1 = Some(codewhale_runtime::config::SkillsConfig {
-            scan_codewhale_only: Some(true),
+        let __cw_config_init_13_1 = Some(coding_assistant_runtime::config::SkillsConfig {
+            scan_coding_assistant_only: Some(true),
             ..Default::default()
         });
         let mut __cw_config_init_13_value: Config = Default::default();
@@ -3416,8 +3416,8 @@ fn cached_skills_preserve_configured_directory_in_codewhale_only_scan() {
     assert!(
         app.cached_skills
             .iter()
-            .any(|(name, _)| name == "workspace-codewhale"),
-        "workspace CodeWhale skill should still be cached: {:?}",
+            .any(|(name, _)| name == "workspace-coding-assistant"),
+        "workspace Coding Assistant skill should still be cached: {:?}",
         app.cached_skills
     );
     assert!(
@@ -3430,12 +3430,12 @@ fn cached_skills_preserve_configured_directory_in_codewhale_only_scan() {
 }
 
 #[test]
-fn cached_skills_reject_codewhale_only_workspace_symlink_escape() {
+fn cached_skills_reject_coding_assistant_only_workspace_symlink_escape() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     let escape_target = tmp.path().join("escape-target");
     let escaped_skill_dir = escape_target.join("escaped-skill");
-    std::fs::create_dir_all(workspace.join(".codewhale")).expect("codewhale dir");
+    std::fs::create_dir_all(workspace.join(".coding-assistant")).expect("coding-assistant dir");
     std::fs::create_dir_all(&escaped_skill_dir).expect("escaped skill dir");
     std::fs::write(
         escaped_skill_dir.join("SKILL.md"),
@@ -3443,7 +3443,7 @@ fn cached_skills_reject_codewhale_only_workspace_symlink_escape() {
     )
     .expect("write escaped skill");
 
-    let link_path = workspace.join(".codewhale").join("skills");
+    let link_path = workspace.join(".coding-assistant").join("skills");
     if create_dir_symlink(&escape_target, &link_path).is_err() {
         return;
     }
@@ -3453,8 +3453,8 @@ fn cached_skills_reject_codewhale_only_workspace_symlink_escape() {
     options.workspace = workspace.clone();
     options.skills_dir = global_skills_dir.clone();
     let config = {
-        let __cw_config_init_14_0 = Some(codewhale_runtime::config::SkillsConfig {
-            scan_codewhale_only: Some(true),
+        let __cw_config_init_14_0 = Some(coding_assistant_runtime::config::SkillsConfig {
+            scan_coding_assistant_only: Some(true),
             ..Default::default()
         });
         let mut __cw_config_init_14_value: Config = Default::default();
@@ -3468,7 +3468,7 @@ fn cached_skills_reject_codewhale_only_workspace_symlink_escape() {
         !app.cached_skills
             .iter()
             .any(|(name, _)| name == "escaped-skill"),
-        "strict app cache must not follow escaped workspace CodeWhale symlinks: {:?}",
+        "strict app cache must not follow escaped workspace Coding Assistant symlinks: {:?}",
         app.cached_skills
     );
 }
@@ -3489,7 +3489,7 @@ fn paste_defers_oversized_text_consolidation_until_submit() {
 
     assert_eq!(app.input, full_content);
     assert_eq!(app.cursor_position, app.input.chars().count());
-    let pastes_dir = tmp.path().join(".codewhale/pastes");
+    let pastes_dir = tmp.path().join(".coding-assistant/pastes");
     assert!(
         !pastes_dir.exists() || std::fs::read_dir(&pastes_dir).unwrap().next().is_none(),
         "paste file should not be written before submit"
@@ -3511,7 +3511,7 @@ fn paste_defers_oversized_text_consolidation_until_submit() {
         &submitted[..submitted.len().min(80)]
     );
     assert!(
-        submitted.contains("\n@.codewhale/pastes/paste-"),
+        submitted.contains("\n@.coding-assistant/pastes/paste-"),
         "the @-mention must survive verbatim for file-mention resolution"
     );
     assert!(
@@ -3520,7 +3520,7 @@ fn paste_defers_oversized_text_consolidation_until_submit() {
     );
     let mention_line = submitted
         .lines()
-        .find(|line| line.starts_with("@.codewhale/pastes/"))
+        .find(|line| line.starts_with("@.coding-assistant/pastes/"))
         .expect("mention line");
     let mention = &mention_line[1..]; // strip leading '@'
     assert!(mention.ends_with(".md"), "expected .md extension");
@@ -3539,7 +3539,7 @@ fn paste_defers_oversized_text_consolidation_until_submit() {
 #[test]
 fn oversized_paste_submission_never_renders_as_a_bare_path() {
     // The reported incident: a large paste became a transcript row that
-    // showed only `@.codewhale/pastes/paste-….md` — a mysterious path where
+    // showed only `@.coding-assistant/pastes/paste-….md` — a mysterious path where
     // the user's message should be. The submission must carry a visible
     // size header and content preview around the mention so the user can
     // always see what they sent.
@@ -3585,9 +3585,9 @@ fn paste_under_threshold_does_not_consolidate() {
     app.insert_paste_text(&small);
 
     assert_eq!(app.input, small);
-    assert!(!app.input.starts_with("@.codewhale/pastes/"));
+    assert!(!app.input.starts_with("@.coding-assistant/pastes/"));
     // No paste file gets written for under-cap pastes.
-    let pastes_dir = tmp.path().join(".codewhale/pastes");
+    let pastes_dir = tmp.path().join(".coding-assistant/pastes");
     assert!(
         !pastes_dir.exists() || std::fs::read_dir(&pastes_dir).unwrap().next().is_none(),
         "no paste file should be written for under-cap content"
@@ -3597,7 +3597,7 @@ fn paste_under_threshold_does_not_consolidate() {
 #[test]
 fn large_multiline_paste_preserves_exact_bytes_through_submit() {
     // #4719: large multi-line pastes must not byte-corrupt before submission.
-    // Real dogfood saw paths like `codewhale-v091-exact-88a158-ci` arrive as
+    // Real dogfood saw paths like `coding-assistant-v091-exact-88a158-ci` arrive as
     // `work-88a158-ci` — assert exact fidelity for a representative payload.
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let mut opts = test_options(false);
@@ -3605,10 +3605,10 @@ fn large_multiline_paste_preserves_exact_bytes_through_submit() {
     let mut app = App::new(opts, &Config::default());
 
     let payload = format!(
-        "Mission path: /Volumes/WorkSSD/project/worktrees/codewhale-v091-exact-88a158-ci\n\
+        "Mission path: /Volumes/WorkSSD/project/worktrees/coding-assistant-v091-exact-88a158-ci\n\
          SHA: 0dfe9170a10e081fe48b23239f22d33260f4fa24\n\
          Branch: codex/v091-local-candidate-20260722\n\
-         Paths that must not truncate: codewhale-v091-exact-88a158-ci worktrees/codewhale-v091-exact-88a158-ci\n\
+         Paths that must not truncate: coding-assistant-v091-exact-88a158-ci worktrees/coding-assistant-v091-exact-88a158-ci\n\
          Mixed punctuation: a;b:c[m]<n> digits 0123456789 and hyphens-ok\n\
          Unicode: 你好世界 café — keep every codepoint.\n\
          {}",
@@ -3656,7 +3656,7 @@ fn submit_input_consolidates_oversized_input_into_paste_file() {
     );
     let mention_line = submitted
         .lines()
-        .find(|line| line.starts_with("@.codewhale/pastes/paste-"))
+        .find(|line| line.starts_with("@.coding-assistant/pastes/paste-"))
         .expect("mention line");
     assert!(
         mention_line.ends_with(".md"),
@@ -3689,8 +3689,8 @@ fn submit_input_consolidates_oversized_input_into_paste_file() {
 #[test]
 fn submit_input_holds_oversized_input_when_paste_file_cannot_be_written() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
-    // `.codewhale` is a file, so `.codewhale/pastes` cannot be created.
-    std::fs::write(tmp.path().join(".codewhale"), "not a dir").expect("seed file");
+    // `.coding-assistant` is a file, so `.coding-assistant/pastes` cannot be created.
+    std::fs::write(tmp.path().join(".coding-assistant"), "not a dir").expect("seed file");
     let mut opts = test_options(false);
     opts.workspace = tmp.path().to_path_buf();
     let mut app = App::new(opts, &Config::default());
@@ -3820,11 +3820,11 @@ fn work_state_snapshot_round_trips_todos_and_plan() {
 #[test]
 fn work_restore_reconciles_fleet_from_the_restored_workspace() {
     let restored_workspace = tempfile::tempdir().expect("restored workspace");
-    let ledger = codewhale_engine::fleet::ledger::FleetLedger::open(restored_workspace.path())
+    let ledger = coding_assistant_engine::fleet::ledger::FleetLedger::open(restored_workspace.path())
         .expect("open restored Fleet ledger");
     ledger
-        .enqueue(codewhale_protocol::fleet::FleetInboxEntry {
-            run_id: codewhale_protocol::fleet::FleetRunId::from("run-restore"),
+        .enqueue(coding_assistant_protocol::fleet::FleetInboxEntry {
+            run_id: coding_assistant_protocol::fleet::FleetRunId::from("run-restore"),
             task_id: "task-restore".to_string(),
             priority: 0,
             enqueued_at: "2026-07-18T00:00:00Z".to_string(),
@@ -3833,14 +3833,14 @@ fn work_restore_reconciles_fleet_from_the_restored_workspace() {
         })
         .expect("enqueue restored Fleet task");
 
-    let source = codewhale_engine::work_graph::new_shared_work_runtime(
-        codewhale_engine::tools::todo::new_shared_todo_list(),
-        codewhale_engine::tools::plan::new_shared_plan_state(),
+    let source = coding_assistant_engine::work_graph::new_shared_work_runtime(
+        coding_assistant_engine::tools::todo::new_shared_todo_list(),
+        coding_assistant_engine::tools::plan::new_shared_plan_state(),
     );
     source
         .register_operation(
             "restored-session",
-            codewhale_engine::work_graph::OperationIntent::new(
+            coding_assistant_engine::work_graph::OperationIntent::new(
                 "fleet:run-restore/task-restore",
                 "restored Fleet task",
                 true,
@@ -3853,7 +3853,7 @@ fn work_restore_reconciles_fleet_from_the_restored_workspace() {
         .capture(Some("restored-session"))
         .expect("capture source Work state")
         .expect("non-empty source Work state");
-    let state = codewhale_engine::session_manager::SessionWorkState {
+    let state = coding_assistant_engine::session_manager::SessionWorkState {
         graph: Some(captured.graph),
         todos: captured.todos,
         plan: captured.plan,
@@ -3883,7 +3883,7 @@ fn work_restore_reconciles_fleet_from_the_restored_workspace() {
         .expect("restored Fleet operation");
     assert_eq!(
         operation.state,
-        codewhale_engine::work_graph::NodeState::Initializing,
+        coding_assistant_engine::work_graph::NodeState::Initializing,
         "the target workspace ledger must outrank the app's previous workspace"
     );
 }
@@ -3891,11 +3891,11 @@ fn work_restore_reconciles_fleet_from_the_restored_workspace() {
 #[test]
 fn failed_workspace_owner_reconcile_leaves_previous_work_state_intact() {
     let restored_workspace = tempfile::tempdir().expect("restored workspace");
-    let ledger = codewhale_engine::fleet::ledger::FleetLedger::open(restored_workspace.path())
+    let ledger = coding_assistant_engine::fleet::ledger::FleetLedger::open(restored_workspace.path())
         .expect("open restored Fleet ledger");
     ledger
-        .enqueue(codewhale_protocol::fleet::FleetInboxEntry {
-            run_id: codewhale_protocol::fleet::FleetRunId::from("run-regress"),
+        .enqueue(coding_assistant_protocol::fleet::FleetInboxEntry {
+            run_id: coding_assistant_protocol::fleet::FleetRunId::from("run-regress"),
             task_id: "task-regress".to_string(),
             priority: 0,
             enqueued_at: "2026-07-18T00:00:00Z".to_string(),
@@ -3904,14 +3904,14 @@ fn failed_workspace_owner_reconcile_leaves_previous_work_state_intact() {
         })
         .expect("enqueue older Fleet owner state");
 
-    let incoming = codewhale_engine::work_graph::new_shared_work_runtime(
-        codewhale_engine::tools::todo::new_shared_todo_list(),
-        codewhale_engine::tools::plan::new_shared_plan_state(),
+    let incoming = coding_assistant_engine::work_graph::new_shared_work_runtime(
+        coding_assistant_engine::tools::todo::new_shared_todo_list(),
+        coding_assistant_engine::tools::plan::new_shared_plan_state(),
     );
     incoming
         .register_operation(
             "incoming-session",
-            codewhale_engine::work_graph::OperationIntent::new(
+            coding_assistant_engine::work_graph::OperationIntent::new(
                 "fleet:run-regress/task-regress",
                 "newer saved Fleet task",
                 true,
@@ -3923,9 +3923,9 @@ fn failed_workspace_owner_reconcile_leaves_previous_work_state_intact() {
     incoming
         .reconcile_operation(
             "incoming-session",
-            codewhale_engine::work_graph::OperationOwnerSnapshot::new(
+            coding_assistant_engine::work_graph::OperationOwnerSnapshot::new(
                 "fleet:run-regress/task-regress",
-                codewhale_engine::work_graph::OwnerState::Running,
+                coding_assistant_engine::work_graph::OwnerState::Running,
                 2,
                 2,
             ),
@@ -3935,7 +3935,7 @@ fn failed_workspace_owner_reconcile_leaves_previous_work_state_intact() {
         .capture(Some("incoming-session"))
         .expect("capture incoming state")
         .expect("incoming graph");
-    let incoming = codewhale_engine::session_manager::SessionWorkState {
+    let incoming = coding_assistant_engine::session_manager::SessionWorkState {
         graph: Some(incoming.graph),
         todos: incoming.todos,
         plan: incoming.plan,
@@ -3950,7 +3950,7 @@ fn failed_workspace_owner_reconcile_leaves_previous_work_state_intact() {
         .clone();
     work.register_operation(
         "previous-session",
-        codewhale_engine::work_graph::OperationIntent::new(
+        coding_assistant_engine::work_graph::OperationIntent::new(
             "shell:shell_previous",
             "previous operation",
             false,
@@ -4268,7 +4268,7 @@ fn cycle_approval_scenario() {
         options.start_in_agent_mode = true;
         options.config_path = Some(config_path);
         let mut config = Config::default();
-        config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+        config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
             disabled: true,
             ..Default::default()
         });
@@ -4328,18 +4328,18 @@ fn auto_review_posture_transition_emits_broad_allow_pause_note_when_suspended() 
     options.start_in_agent_mode = true;
     options.config_path = Some(config_path);
 
-    let mut broad_shell_allow = codewhale_runtime::config::AutoReviewRuleConfig::default();
+    let mut broad_shell_allow = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
     broad_shell_allow.id = Some("broad-shell".to_string());
     broad_shell_allow.action_kind = Some("shell".to_string());
     broad_shell_allow.reason = Some("allow shell".to_string());
 
     let mut cfg = Config::default();
-    cfg.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    cfg.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         allow: vec![broad_shell_allow],
         ..Default::default()
     });
     let mut app = App::new(options.clone(), &cfg);
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.set_agent_approval_posture(ApprovalMode::Suggest);
 
     let before = app.history.len();
@@ -4374,7 +4374,7 @@ fn auto_review_posture_transition_emits_broad_allow_pause_note_when_suspended() 
     assert_eq!(notes_second.len(), 1, "{notes_second:?}");
 
     let mut clean_app = App::new(options, &Config::default());
-    clean_app.ui_locale = codewhale_localization::Locale::En;
+    clean_app.ui_locale = coding_assistant_localization::Locale::En;
     clean_app.set_agent_approval_posture(ApprovalMode::Suggest);
     let clean_before = clean_app.history.len();
     assert!(clean_app.select_approval_posture(ApprovalMode::Auto));
@@ -4400,19 +4400,19 @@ fn startup_in_auto_review_emits_broad_allow_pause_note_once() {
     options.start_in_agent_mode = true;
     options.config_path = Some(config_path);
 
-    let mut broad_shell_allow = codewhale_runtime::config::AutoReviewRuleConfig::default();
+    let mut broad_shell_allow = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
     broad_shell_allow.id = Some("broad-shell".to_string());
     broad_shell_allow.action_kind = Some("shell".to_string());
     broad_shell_allow.reason = Some("allow shell".to_string());
 
     let mut cfg = Config::default();
     cfg.approval_policy = Some("auto-review".to_string());
-    cfg.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    cfg.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         allow: vec![broad_shell_allow],
         ..Default::default()
     });
     let mut app = App::new(options.clone(), &cfg);
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     let count_notes = |a: &App| {
         let expected = a.tr(MessageId::AutoReceiptBroadAllowsPaused);
         a.history
@@ -4423,7 +4423,7 @@ fn startup_in_auto_review_emits_broad_allow_pause_note_once() {
     assert_eq!(count_notes(&app), 1);
 
     app.apply_cli_permission_mode(Some(
-        codewhale_engine::runtime_options::PermissionMode::AutoReview,
+        coding_assistant_engine::runtime_options::PermissionMode::AutoReview,
     ));
     assert_eq!(count_notes(&app), 1);
 
@@ -4435,10 +4435,10 @@ fn startup_in_auto_review_emits_broad_allow_pause_note_once() {
     let mut cli_cfg = cfg;
     cli_cfg.approval_policy = None;
     let mut cli_app = App::new(options, &cli_cfg);
-    cli_app.ui_locale = codewhale_localization::Locale::En;
+    cli_app.ui_locale = coding_assistant_localization::Locale::En;
     assert_eq!(count_notes(&cli_app), 0);
     cli_app.apply_cli_permission_mode(Some(
-        codewhale_engine::runtime_options::PermissionMode::AutoReview,
+        coding_assistant_engine::runtime_options::PermissionMode::AutoReview,
     ));
     assert_eq!(cli_app.approval_mode, ApprovalMode::Auto);
     assert_eq!(count_notes(&cli_app), 1);
@@ -4559,7 +4559,7 @@ fn shift_tab_migrates_user_root_policy_to_durable_tui_posture() {
     std::fs::write(&settings_path, "permission_posture = \"full-access\"\n").expect("settings");
     let _config_env = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
     let _approval_env = EnvVarGuard::remove("DEEPSEEK_APPROVAL_POLICY");
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load config");
     let mut options = test_options(false);
     options.start_in_agent_mode = true;
@@ -4579,7 +4579,7 @@ fn shift_tab_migrates_user_root_policy_to_durable_tui_posture() {
     assert!(saved_settings.contains("permission_posture = \"accept-edits\""));
 
     let restarted_config =
-        codewhale_plugins::providers::load_config(Some(config_path), None).expect("reload config");
+        coding_assistant_plugins::providers::load_config(Some(config_path), None).expect("reload config");
     let restarted = App::new(options, &restarted_config);
     assert_eq!(restarted.approval_mode, ApprovalMode::AcceptEdits);
     assert!(!restarted.approval_policy_locked());
@@ -4598,7 +4598,7 @@ fn legacy_yolo_migrates_root_policy_to_agent_full_access() {
     std::fs::write(&settings_path, "default_mode = \"yolo\"\n").expect("legacy settings");
     let _config_env = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
     let _approval_env = EnvVarGuard::remove("DEEPSEEK_APPROVAL_POLICY");
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load config");
     let mut options = test_options(false);
     options.start_in_agent_mode = false;
@@ -4618,7 +4618,7 @@ fn legacy_yolo_migrates_root_policy_to_agent_full_access() {
     assert!(saved_settings.contains("permission_posture = \"full-access\""));
 
     let restarted_config =
-        codewhale_plugins::providers::load_config(Some(config_path), None).expect("reload config");
+        coding_assistant_plugins::providers::load_config(Some(config_path), None).expect("reload config");
     let restarted = App::new(options, &restarted_config);
     assert_eq!(restarted.mode, AppMode::Agent);
     assert_eq!(restarted.approval_mode, ApprovalMode::Bypass);
@@ -4630,7 +4630,7 @@ fn legacy_yolo_honors_a_missing_explicit_config_path_without_home_fallback() {
     let _env_lock = lock_test_env();
     let tmp = tempfile::tempdir().expect("tempdir");
     let home = tmp.path().join("home");
-    let home_config_dir = home.join(codewhale_config::CODEWHALE_APP_DIR);
+    let home_config_dir = home.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR);
     let override_dir = tmp.path().join("missing-override");
     let missing_override = override_dir.join("config.toml");
     let workspace = tmp.path().join("workspace");
@@ -4648,12 +4648,12 @@ fn legacy_yolo_honors_a_missing_explicit_config_path_without_home_fallback() {
 
     let _home = EnvVarGuard::set("HOME", &home);
     let _user_profile = EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = EnvVarGuard::remove("CODEWHALE_HOME");
-    let _codewhale_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+    let _coding_assistant_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _deepseek_config = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &missing_override);
     let _approval_env = EnvVarGuard::remove("DEEPSEEK_APPROVAL_POLICY");
 
-    let config = codewhale_plugins::providers::load_config(None, None)
+    let config = coding_assistant_plugins::providers::load_config(None, None)
         .expect("load explicit missing config");
     assert_eq!(config.approval_policy, None);
     let mut options = test_options(false);
@@ -4735,7 +4735,7 @@ fn sandbox_requirements_prevent_full_access_overrides() {
         "allowed_sandbox_modes = [\"workspace-write\"]\n",
     )
     .expect("requirements");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
     let _config_env = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
     let config = {
         let __cw_config_init_17_0 = Some(requirements_path.to_string_lossy().into_owned());
@@ -4760,14 +4760,14 @@ fn sandbox_requirements_prevent_full_access_overrides() {
         assert!(app.approval_policy_requirements_managed());
         assert!(!app.select_approval_posture(ApprovalMode::AcceptEdits));
         assert!(matches!(
-            codewhale_engine::core::authority::sandbox_policy_for_turn(
+            coding_assistant_engine::core::authority::sandbox_policy_for_turn(
                 app.mode,
                 app.approval_mode,
                 config.sandbox_mode.as_deref(),
                 &app.workspace,
-                codewhale_engine::core::authority::SandboxNetworkAccess::Restricted,
+                coding_assistant_engine::core::authority::SandboxNetworkAccess::Restricted,
             ),
-            codewhale_sandbox::SandboxPolicy::WorkspaceWrite { .. }
+            coding_assistant_sandbox::SandboxPolicy::WorkspaceWrite { .. }
         ));
     }
 }
@@ -5203,9 +5203,9 @@ fn test_compaction_config() {
         provider_identity: "deepseek".into(),
         model: "deepseek-v4-flash".into(),
         limits: None,
-        window: codewhale_engine::route_runtime::ContextWindowResolution {
+        window: coding_assistant_engine::route_runtime::ContextWindowResolution {
             tokens: 1_000_000,
-            source: codewhale_engine::route_runtime::ContextWindowSource::Catalog,
+            source: coding_assistant_engine::route_runtime::ContextWindowSource::Catalog,
         },
         restored: false,
     };
@@ -6090,7 +6090,7 @@ fn composer_submit_state_by_chord_matrix() {
 
 #[test]
 fn settle_queue_after_turn_holds_queue_on_interrupted_and_failed_turns() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
 
     let mut app = App::new(test_options(false), &Config::default());
     app.queue_message(QueuedMessage::new("first".to_string(), None));
@@ -6246,7 +6246,7 @@ fn cancel_queued_draft_edit_restores_original_message() {
 
 #[test]
 fn cancel_held_queued_draft_edit_stays_held_before_live_tail() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
 
     let mut app = App::new(test_options(false), &Config::default());
     app.queue_message(QueuedMessage::new("held-1".to_string(), None));
@@ -6280,7 +6280,7 @@ fn cancel_held_queued_draft_edit_stays_held_before_live_tail() {
 
 #[test]
 fn non_completed_turn_holds_open_live_draft_on_cancel() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
 
     let mut app = App::new(test_options(false), &Config::default());
     app.queue_message(QueuedMessage::new("live-draft".to_string(), None));
@@ -6787,16 +6787,16 @@ fn word_selection_extends_by_word_and_replaces_on_type() {
 /// test or a developer's real profile must not replace the chain primary.
 fn app_with_fallback_chain(
     active: ProviderKind,
-    fallbacks: &[codewhale_config::ProviderKind],
+    fallbacks: &[coding_assistant_config::ProviderKind],
     keyed: &[ProviderKind],
 ) -> App {
     let settings_home = tempfile::tempdir().expect("isolated fallback settings home");
     let _home = EnvVarGuard::set("HOME", settings_home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", settings_home.path());
-    let _codewhale_home =
-        EnvVarGuard::set("CODEWHALE_HOME", settings_home.path().join(".codewhale"));
+    let _coding_assistant_home =
+        EnvVarGuard::set("CODING_ASSISTANT_HOME", settings_home.path().join(".coding-assistant"));
     let _deepseek_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let mut providers = ProvidersConfig::default();
     for provider in keyed {
         let entry = ProviderConfig {
@@ -6841,8 +6841,8 @@ fn advance_fallback_skips_unauthed_middle_provider_and_lands_on_next_ready() {
     let mut app = app_with_fallback_chain(
         ProviderKind::Openai,
         &[
-            codewhale_config::ProviderKind::Openrouter,
-            codewhale_config::ProviderKind::Together,
+            coding_assistant_config::ProviderKind::Openrouter,
+            coding_assistant_config::ProviderKind::Together,
         ],
         &[ProviderKind::Openai, ProviderKind::Together],
     );
@@ -6876,7 +6876,7 @@ fn advance_fallback_scenario() {
         // Chain: Openai (active, keyed) -> Ollama (local, no key needed).
         let mut app = app_with_fallback_chain(
             ProviderKind::Openai,
-            &[codewhale_config::ProviderKind::Ollama],
+            &[coding_assistant_config::ProviderKind::Ollama],
             &[ProviderKind::Openai],
         );
 
@@ -6902,7 +6902,7 @@ fn advance_fallback_scenario() {
         // the local/private posture is preserved and the fallback is allowed.
         let mut app = app_with_fallback_chain(
             ProviderKind::Ollama,
-            &[codewhale_config::ProviderKind::Vllm],
+            &[coding_assistant_config::ProviderKind::Vllm],
             &[],
         );
 
@@ -6930,8 +6930,8 @@ fn advance_fallback_all_unready_exhausts_with_clear_reason() {
     let mut app = app_with_fallback_chain(
         ProviderKind::Openai,
         &[
-            codewhale_config::ProviderKind::Openrouter,
-            codewhale_config::ProviderKind::Together,
+            coding_assistant_config::ProviderKind::Openrouter,
+            coding_assistant_config::ProviderKind::Together,
         ],
         &[ProviderKind::Openai],
     );
@@ -6963,28 +6963,28 @@ fn startup_and_fallback_skip_inactive_external_only_routes_without_io() {
     let grok_raw = "inactive Grok bytes must not be read";
     std::fs::write(&codex_path, codex_raw).expect("write Codex trap");
     std::fs::write(&grok_path, grok_raw).expect("write Grok trap");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path().join("owned-home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path().join("owned-home"));
     let _codex_path = EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
     let _grok_path = EnvVarGuard::set("GROK_AUTH_PATH", &grok_path);
     let _codex_access = EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
     let _legacy_codex_access = EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
     let _xai_key = EnvVarGuard::remove("XAI_API_KEY");
-    let _cli_key = EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let _cli_source = EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
 
     let config = {
         let __cw_config_init_22_0 = Some(ProviderKind::Deepseek.as_str().to_string());
         let __cw_config_init_22_1 = vec![
-            codewhale_config::ProviderKind::OpenaiCodex,
-            codewhale_config::ProviderKind::Xai,
+            coding_assistant_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ProviderKind::Xai,
         ];
         let __cw_config_init_22_2 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::OpenaiCodex,
-                        codewhale_config::ExternalCredentialSource::CodexCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::OpenaiCodex,
+                        coding_assistant_config::ExternalCredentialSource::CodexCli,
                         codex_path.clone(),
                     ),
                 ),
@@ -6993,9 +6993,9 @@ fn startup_and_fallback_skip_inactive_external_only_routes_without_io() {
             xai: ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::Xai,
-                        codewhale_config::ExternalCredentialSource::GrokCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::Xai,
+                        coding_assistant_config::ExternalCredentialSource::GrokCli,
                         grok_path.clone(),
                     ),
                 ),
@@ -7013,16 +7013,16 @@ fn startup_and_fallback_skip_inactive_external_only_routes_without_io() {
     let mut options = test_options(false);
     options.skip_onboarding = true;
 
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
     let mut app = App::new(options, &config);
     assert_eq!(
-        codewhale_runtime::external_credentials::side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::side_effect_trap_counts(),
         (0, 0),
         "startup readiness must not inspect inactive external credentials"
     );
     assert_eq!(app.advance_fallback("active route unavailable"), None);
     assert_eq!(
-        codewhale_runtime::external_credentials::side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::side_effect_trap_counts(),
         (0, 0),
         "fallback selection must skip external-only inactive routes without inspection"
     );
@@ -7053,7 +7053,7 @@ fn advance_fallback_local_primary_does_not_fall_back_to_cloud() {
     // chain exhausts rather than leaking a local/private route out to cloud.
     let mut app = app_with_fallback_chain(
         ProviderKind::Ollama,
-        &[codewhale_config::ProviderKind::Deepseek],
+        &[coding_assistant_config::ProviderKind::Deepseek],
         &[ProviderKind::Deepseek],
     );
 
@@ -7085,8 +7085,8 @@ fn advance_fallback_cloud_primary_can_hop_cloud_to_local_to_cloud() {
     let mut app = app_with_fallback_chain(
         ProviderKind::Openai,
         &[
-            codewhale_config::ProviderKind::Ollama,
-            codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Ollama,
+            coding_assistant_config::ProviderKind::Deepseek,
         ],
         &[ProviderKind::Openai, ProviderKind::Deepseek],
     );
@@ -7134,7 +7134,7 @@ fn status_classifier_does_not_paint_negated_success_green() {
 
 #[test]
 fn onboarding_provider_copy_is_provider_neutral_in_en() {
-    use codewhale_localization::{Locale, MessageId, tr};
+    use coding_assistant_localization::{Locale, MessageId, tr};
 
     let title = tr(Locale::En, MessageId::OnboardProviderTitle);
     let blurb = tr(Locale::En, MessageId::OnboardProviderBlurb);
@@ -7191,15 +7191,15 @@ fn agent_current_activity_bounds_redacts_and_strips_control_sequences() {
 // persisted, but only through the model/effort picker, so Ctrl+T and the
 // hotbar `reasoning.cycle` action were equally lossy.
 
-/// Seal `HOME`/`CODEWHALE_HOME` onto a temp dir so these tests can assert the
+/// Seal `HOME`/`CODING_ASSISTANT_HOME` onto a temp dir so these tests can assert the
 /// real write/reload round trip without touching the developer's settings.
 fn sealed_settings_home(tmp: &std::path::Path) -> Vec<EnvVarGuard> {
     vec![
         EnvVarGuard::set("HOME", tmp),
         EnvVarGuard::set("USERPROFILE", tmp),
-        EnvVarGuard::set("CODEWHALE_HOME", tmp.join(".codewhale")),
+        EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.join(".coding-assistant")),
         EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH"),
-        EnvVarGuard::remove("CODEWHALE_CONFIG_PATH"),
+        EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH"),
     ]
 }
 
@@ -7358,13 +7358,13 @@ fn failed_startup_default_write_is_reported_not_swallowed() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     // A regular file where the home directory must be: every settings write
     // below it fails.
-    let blocked_home = tmp.path().join("codewhale-home-file");
+    let blocked_home = tmp.path().join("coding-assistant-home-file");
     std::fs::write(&blocked_home, "not a directory").expect("blocking file");
     let _home = EnvVarGuard::set("HOME", tmp.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", tmp.path());
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &blocked_home);
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &blocked_home);
     let _deepseek_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
 
     let mut app = App::new(test_options(false), &Config::default());
@@ -7387,7 +7387,7 @@ fn failed_startup_default_write_is_reported_not_swallowed() {
         toast.text
     );
     assert!(
-        !toast.text.contains(".codewhale"),
+        !toast.text.contains(".coding-assistant"),
         "a failure toast must not carry the settings path, got {:?}",
         toast.text
     );
@@ -7480,14 +7480,14 @@ async fn fixed_route_thinking_cycle_persists_raw_preference() {
 
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Moonshot.as_str())
             .expect("captured fixture provider"),
     );
     app.auto_model = false;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
-    app.model = codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
+    app.model = coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL.to_string();
     app.reasoning_effort = ReasoningEffort::Max;
 
     app.apply_reasoning_effort_cycle().unwrap();
@@ -7561,7 +7561,7 @@ fn sealed_settings_with_root_config(
     let config_path = tmp.join("config.toml");
     let guards = vec![
         EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path),
-        EnvVarGuard::remove("CODEWHALE_CONFIG_PATH"),
+        EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH"),
         EnvVarGuard::remove("DEEPSEEK_APPROVAL_POLICY"),
     ];
     (config_path, guards)
@@ -7743,7 +7743,7 @@ async fn rapid_mixed_writes_settle_on_the_last_value_for_every_field() {
 /// Almost every `App` test cycles modes without sealing `HOME`. Those calls have
 /// to be inert: not "usually inert because no other test happens to have opted
 /// in", but inert by construction, because the alternative is rewriting the
-/// developer's real `~/.codewhale/settings.toml` during `cargo test`.
+/// developer's real `~/.coding-assistant/settings.toml` during `cargo test`.
 #[test]
 fn mode_cycling_in_an_unsealed_test_writes_nothing() {
     let mut app = App::new(test_options(false), &Config::default());
@@ -7867,7 +7867,7 @@ fn slash_config_and_set_refuse_every_live_route_key_while_a_turn_runs() {
         "nothing may land after the queue is drained either"
     );
     assert!(
-        !codewhale_config::SetupState::path()
+        !coding_assistant_config::SetupState::path()
             .expect("setup state path")
             .exists(),
         "a refused route change must not record provider/model setup progress"
@@ -7944,13 +7944,13 @@ async fn a_late_startup_default_failure_is_returned_not_only_logged() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     // A regular file where the home directory must be: every settings write
     // below it fails.
-    let blocked_home = tmp.path().join("codewhale-home-file");
+    let blocked_home = tmp.path().join("coding-assistant-home-file");
     std::fs::write(&blocked_home, "not a directory").expect("blocking file");
     let _home = EnvVarGuard::set("HOME", tmp.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", tmp.path());
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &blocked_home);
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &blocked_home);
     let _deepseek_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
 
     let mut app = App::new(test_options(false), &Config::default());
@@ -7971,7 +7971,7 @@ async fn a_late_startup_default_failure_is_returned_not_only_logged() {
         "the shutdown notice must name what was lost, got {message:?}"
     );
     assert!(
-        !message.contains(".codewhale") && !message.contains(tmp.path().to_str().unwrap()),
+        !message.contains(".coding-assistant") && !message.contains(tmp.path().to_str().unwrap()),
         "the shutdown notice must not print the settings path, got {message:?}"
     );
 }
@@ -8090,14 +8090,14 @@ fn hotbar_mode_row_for_the_live_mode_still_shows_the_saved_receipt() {
 
 /// v0.9.1 kimi-k3 dogfood report: `settings.toml`'s `[provider_models]` is a memory of the last
 /// `/model` pick, so it must not override a model the user named for *this*
-/// launch. A dogfood user ran `codewhale --provider moonshot --model kimi-k3`
+/// launch. A dogfood user ran `coding-assistant --provider moonshot --model kimi-k3`
 /// and the session header kept showing the remembered `kimi-k2.7-code` while
 /// `doctor` reported `kimi-k3`; header and route have to agree.
 #[test]
 fn an_explicit_launch_model_outranks_the_remembered_provider_model() {
     let _lock = lock_test_env();
     let temp = tempfile::tempdir().expect("sealed state root");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
     let config_path = temp.path().join("config.toml");
     std::fs::write(
         &config_path,
@@ -8110,13 +8110,13 @@ fn an_explicit_launch_model_outranks_the_remembered_provider_model() {
     )
     .expect("seed settings");
     let _config_path_guard = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-    let _codewhale_config_path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_config_path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
 
     // Without an explicit request this launch, the remembered pick still wins:
     // that stickiness is what `/model` exists for.
-    let _no_flag = EnvVarGuard::remove("CODEWHALE_MODEL");
+    let _no_flag = EnvVarGuard::remove("CODING_ASSISTANT_MODEL");
     let _no_legacy_flag = EnvVarGuard::remove("DEEPSEEK_MODEL");
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load sealed config");
     let remembered = App::new(
         TuiOptions {
@@ -8130,9 +8130,9 @@ fn an_explicit_launch_model_outranks_the_remembered_provider_model() {
         "the remembered /model pick remains the default when nothing was named"
     );
 
-    // `--model` reaches this binary as CODEWHALE_MODEL. It must win.
-    let _model_flag = EnvVarGuard::set("CODEWHALE_MODEL", "kimi-k3");
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None)
+    // `--model` reaches this binary as CODING_ASSISTANT_MODEL. It must win.
+    let _model_flag = EnvVarGuard::set("CODING_ASSISTANT_MODEL", "kimi-k3");
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None)
         .expect("load explicit launch snapshot");
     let requested = App::new(
         TuiOptions {
@@ -8246,8 +8246,8 @@ fn launch_onboarding_scenario() {
 #[test]
 fn owned_restore_moves_the_journal_and_matches_the_borrowing_restore() {
     let message = |text: &str| Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: text.to_string(),
             cache_control: None,
         }],
@@ -8255,7 +8255,7 @@ fn owned_restore_moves_the_journal_and_matches_the_borrowing_restore() {
     let messages = vec![message("first"), message("second")];
     let t0 = DateTime::<Utc>::from_timestamp(1_700_000_000, 0).unwrap();
     let t1 = t0 + chrono::Duration::seconds(12);
-    let saved = codewhale_engine::session_manager::create_saved_session_with_id_mode_and_stamps(
+    let saved = coding_assistant_engine::session_manager::create_saved_session_with_id_mode_and_stamps(
         "owned-restore".to_string(),
         &messages,
         &[t0, t1],
@@ -8268,7 +8268,7 @@ fn owned_restore_moves_the_journal_and_matches_the_borrowing_restore() {
 
     let mut borrowed = App::new(test_options(false), &Config::default());
     borrowed.restore_api_messages(
-        codewhale_engine::runtime_handoff::project_owned_messages_for_restore(
+        coding_assistant_engine::runtime_handoff::project_owned_messages_for_restore(
             saved.messages.clone(),
         ),
         &saved,
@@ -8305,7 +8305,7 @@ fn owned_restore_moves_the_journal_and_matches_the_borrowing_restore() {
     legacy.journal = None;
     let mut legacy_borrowed = App::new(test_options(false), &Config::default());
     legacy_borrowed.restore_api_messages(
-        codewhale_engine::runtime_handoff::project_owned_messages_for_restore(
+        coding_assistant_engine::runtime_handoff::project_owned_messages_for_restore(
             legacy.messages.clone(),
         ),
         &legacy,
@@ -8330,7 +8330,7 @@ fn assert_every_ctrl_t_press_changes_the_effective_tier(
 ) -> Vec<ReasoningEffort> {
     let mut app = App::new(test_options(false), &Config::default());
     app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(provider.as_str())
             .expect("captured fixture provider"),
     );
@@ -8365,28 +8365,28 @@ fn assert_every_ctrl_t_press_changes_the_effective_tier(
 fn every_ctrl_t_press_changes_the_effective_thinking_tier() {
     // #6650: Ctrl+T walked rungs that resolved to the tier already in effect,
     // so presses looked dead.
-    let _catalog = codewhale_engine::provider_lake::lock_live_snapshot();
-    codewhale_engine::provider_lake::clear_live_snapshot();
+    let _catalog = coding_assistant_engine::provider_lake::lock_live_snapshot();
+    coding_assistant_engine::provider_lake::clear_live_snapshot();
     for (provider, base_url, model) in [
         (
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             "deepseek-v4.1-flash",
         ),
         (
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             "deepseek-v4.1",
         ),
         (
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         ),
         (
             ProviderKind::Xai,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
         ),
     ] {
         assert_every_ctrl_t_press_changes_the_effective_tier(provider, base_url, model);
@@ -8399,21 +8399,21 @@ fn ctrl_t_skips_catalog_rungs_that_resolve_to_an_offered_tier() {
     // sends `medium`/`xhigh` as `high`, and Z.ai GLM-5.2 sends `low`/`medium`
     // as `high`. Each Ctrl+T press must still reach a new effective tier.
     use ReasoningEffort::{Auto, High, Low, Max, Off};
-    let _catalog = codewhale_engine::provider_lake::lock_live_snapshot();
-    codewhale_engine::provider_lake::clear_live_snapshot();
+    let _catalog = coding_assistant_engine::provider_lake::lock_live_snapshot();
+    coding_assistant_engine::provider_lake::clear_live_snapshot();
     let fetched_at = u64::try_from(chrono::Utc::now().timestamp()).expect("timestamp");
     let offering = |provider: ProviderKind, model: &str, values: &[&str]| {
-        codewhale_config::catalog::CatalogOffering {
+        coding_assistant_config::catalog::CatalogOffering {
             provider: provider.as_str().to_string(),
             wire_model_id: model.to_string(),
             endpoint_key: "chat".to_string(),
             reasoning_options: vec![serde_json::json!({ "type": "effort", "values": values })],
-            source: codewhale_config::catalog::CatalogSource::ModelsDevLive { fetched_at },
+            source: coding_assistant_config::catalog::CatalogSource::ModelsDevLive { fetched_at },
             ..Default::default()
         }
     };
-    codewhale_engine::provider_lake::set_live_snapshot(
-        codewhale_config::catalog::CatalogSnapshot {
+    coding_assistant_engine::provider_lake::set_live_snapshot(
+        coding_assistant_config::catalog::CatalogSnapshot {
             offerings: vec![
                 offering(
                     ProviderKind::Deepseek,
@@ -8422,25 +8422,25 @@ fn ctrl_t_skips_catalog_rungs_that_resolve_to_an_offered_tier() {
                 ),
                 offering(
                     ProviderKind::Zai,
-                    codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                    coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
                     &["off", "low", "medium", "high", "max"],
                 ),
             ],
         },
-        codewhale_engine::provider_lake::LiveSource::ModelsDev,
+        coding_assistant_engine::provider_lake::LiveSource::ModelsDev,
     );
 
     let deepseek = assert_every_ctrl_t_press_changes_the_effective_tier(
         ProviderKind::Deepseek,
-        codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
         "deepseek-v4.1-flash",
     );
     let zai = assert_every_ctrl_t_press_changes_the_effective_tier(
         ProviderKind::Zai,
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
     );
-    codewhale_engine::provider_lake::clear_live_snapshot();
+    coding_assistant_engine::provider_lake::clear_live_snapshot();
 
     assert_eq!(deepseek, vec![Auto, Low, High, Max]);
     assert_eq!(zai, vec![Auto, Off, High, Max]);
@@ -8450,12 +8450,12 @@ fn ctrl_t_skips_catalog_rungs_that_resolve_to_an_offered_tier() {
 fn ctrl_t_moves_past_a_persisted_alias_the_ladder_dropped() {
     // DeepSeek has no `medium`; it resolves to `high`, so the next press must
     // reach `max` rather than re-select `high`.
-    let _catalog = codewhale_engine::provider_lake::lock_live_snapshot();
+    let _catalog = coding_assistant_engine::provider_lake::lock_live_snapshot();
     let mut app = App::new(test_options(false), &Config::default());
     app.api_provider = ProviderKind::Deepseek;
     app.auto_model = false;
     app.active_route_base_url =
-        codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL.to_string();
     app.model = "deepseek-v4.1-flash".to_string();
     app.reasoning_effort = ReasoningEffort::Medium;
 
@@ -8469,7 +8469,7 @@ fn skills_cache_hides_model_only_and_preserves_argument_hint() {
     let tmp = tempfile::tempdir().unwrap();
     let workspace = tmp.path().join("workspace");
     crate::test_support::trust_workspace(&workspace);
-    let root = workspace.join(".codewhale/skills");
+    let root = workspace.join(".coding-assistant/skills");
     for (name, policy) in [
         ("model", "user-invocable: false"),
         (
@@ -8510,7 +8510,7 @@ fn skills_cache_hides_model_only_and_preserves_argument_hint() {
 fn oversized_paste_is_not_written_through_a_linked_pastes_directory() {
     let tmp = tempfile::TempDir::new().expect("tempdir");
     let outside = tempfile::TempDir::new().expect("outside");
-    std::os::unix::fs::symlink(outside.path(), tmp.path().join(".codewhale")).expect("link");
+    std::os::unix::fs::symlink(outside.path(), tmp.path().join(".coding-assistant")).expect("link");
     let mut opts = test_options(false);
     opts.workspace = tmp.path().to_path_buf();
     let mut app = App::new(opts, &Config::default());
@@ -8529,7 +8529,7 @@ fn oversized_paste_is_not_written_through_a_linked_pastes_directory() {
 fn dropped_screenshot_path_becomes_an_image_attachment() {
     let dir = tempfile::tempdir().expect("tempdir");
     let shot = dir.path().join("Screenshot 2026-10-04 at 22.25.47.png");
-    std::fs::write(&shot, codewhale_engine::image_attach::test_support::PNG_1X1).expect("fixture");
+    std::fs::write(&shot, coding_assistant_engine::image_attach::test_support::PNG_1X1).expect("fixture");
     // Terminal.app / iTerm2 deliver a drop as a shell-escaped paste.
     let dropped = shot.display().to_string().replace(' ', "\\ ");
     let mut app = App::new(test_options(false), &Config::default());
@@ -8546,13 +8546,13 @@ fn dropped_screenshot_path_becomes_an_image_attachment() {
         app.status_toasts.back().map(|notice| notice.text.as_str()),
         Some(format!("Attached image: {}", shot.display()).as_str())
     );
-    let expanded = codewhale_engine::image_attach::expand_attachment_blocks(&app.input);
+    let expanded = coding_assistant_engine::image_attach::expand_attachment_blocks(&app.input);
     assert!(expanded.notices.is_empty(), "{expanded:?}");
     assert!(
         expanded
             .blocks
             .iter()
-            .any(|block| matches!(block, codewhale_models::ContentBlock::ImageUrl { .. }))
+            .any(|block| matches!(block, coding_assistant_models::ContentBlock::ImageUrl { .. }))
     );
 }
 
@@ -8560,7 +8560,7 @@ fn dropped_screenshot_path_becomes_an_image_attachment() {
 fn image_path_pasted_on_a_command_line_stays_literal() {
     let dir = tempfile::tempdir().expect("tempdir");
     let shot = dir.path().join("shot.png");
-    std::fs::write(&shot, codewhale_engine::image_attach::test_support::PNG_1X1).expect("fixture");
+    std::fs::write(&shot, coding_assistant_engine::image_attach::test_support::PNG_1X1).expect("fixture");
     let mut app = App::new(test_options(false), &Config::default());
     app.input = "/rename ".to_string();
     app.cursor_position = app.input.chars().count();
@@ -8576,7 +8576,7 @@ fn image_path_pasted_on_a_command_line_stays_literal() {
 fn a_typed_drop_with_the_question_on_its_line_still_sends_the_image() {
     let dir = tempfile::tempdir().expect("tempdir");
     let shot = dir.path().join("Screenshot 2026-10-04 at 22.25.47.png");
-    std::fs::write(&shot, codewhale_engine::image_attach::test_support::PNG_1X1).expect("fixture");
+    std::fs::write(&shot, coding_assistant_engine::image_attach::test_support::PNG_1X1).expect("fixture");
     let mut app = App::new(test_options(false), &Config::default());
     // Arrived as keystrokes, so the paste-time check never saw it.
     app.input = format!(
@@ -8595,13 +8595,13 @@ fn a_typed_drop_with_the_question_on_its_line_still_sends_the_image() {
         submitted.ends_with("why does it show jobs 2?"),
         "{submitted}"
     );
-    let expanded = codewhale_engine::image_attach::expand_attachment_blocks(&submitted);
+    let expanded = coding_assistant_engine::image_attach::expand_attachment_blocks(&submitted);
     assert!(expanded.notices.is_empty(), "{expanded:?}");
     assert!(
         expanded
             .blocks
             .iter()
-            .any(|block| matches!(block, codewhale_models::ContentBlock::ImageUrl { .. }))
+            .any(|block| matches!(block, coding_assistant_models::ContentBlock::ImageUrl { .. }))
     );
 }
 
@@ -8611,7 +8611,7 @@ async fn pet_view_choice_restores_without_launch_overlay_and_preserves_other_set
     let tmp = tempfile::TempDir::new().unwrap();
     let _env = sealed_settings_home(tmp.path());
     let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
-    let path = tmp.path().join(".codewhale/settings.toml");
+    let path = tmp.path().join(".coding-assistant/settings.toml");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(
         &path,
@@ -8698,7 +8698,7 @@ async fn whale_name_and_colour_survive_a_restart_and_follow_another_writer() {
     let tmp = tempfile::TempDir::new().unwrap();
     let _env = sealed_settings_home(tmp.path());
     let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
-    let path = tmp.path().join(".codewhale/settings.toml");
+    let path = tmp.path().join(".coding-assistant/settings.toml");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "# keep this comment\nlow_motion = true\n").unwrap();
     let mut app = App::new(test_options(false), &Config::default());
@@ -8747,13 +8747,13 @@ async fn pet_view_save_failure_keeps_the_live_view_and_reports_without_overwriti
     let tmp = tempfile::TempDir::new().unwrap();
     let _env = sealed_settings_home(tmp.path());
     let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
-    let path = tmp.path().join(".codewhale/settings.toml");
+    let path = tmp.path().join(".coding-assistant/settings.toml");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let bad = "# preserve for repair\npet_mode = [broken";
     std::fs::write(&path, bad).unwrap();
     let mut app = App::new(test_options(false), &Config::default());
     app.pet_watch.detach_for_test();
-    app.ui_locale = codewhale_localization::Locale::Fr;
+    app.ui_locale = coding_assistant_localization::Locale::Fr;
     assert!(
         !crate::commands::execute_with_config("/pet on", &mut app, &Config::default()).is_error
     );
@@ -8777,7 +8777,7 @@ async fn pet_view_save_failure_keeps_the_live_view_and_reports_without_overwriti
 
 #[test]
 fn a_session_start_notice_names_active_agent_approved_plugins() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
     };
 
@@ -8791,12 +8791,12 @@ fn a_session_start_notice_names_active_agent_approved_plugins() {
     }
     let _env = sealed_settings_home(&home);
 
-    let ctx = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+    let ctx = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
     for (dir_root, name) in [
-        (workspace.join(".codewhale/plugins"), "agent-one"),
-        (workspace.join(".codewhale/plugins"), "agent-two"),
-        (workspace.join(".codewhale/plugins"), "agent-off"),
-        (workspace.join(".codewhale/plugins"), "person-ok"),
+        (workspace.join(".coding-assistant/plugins"), "agent-one"),
+        (workspace.join(".coding-assistant/plugins"), "agent-two"),
+        (workspace.join(".coding-assistant/plugins"), "agent-off"),
+        (workspace.join(".coding-assistant/plugins"), "person-ok"),
         (ctx.user_plugins_dir().to_path_buf(), "agent-other"),
     ] {
         let skill = dir_root.join(name).join("skills/hello");

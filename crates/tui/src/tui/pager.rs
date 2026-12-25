@@ -36,10 +36,10 @@ use crate::tui::views::{
     ActionHint, ModalKind, ModalView, ViewAction, ViewEvent, action_footer_lines,
     render_panel_scroll_rail,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::diff_render::DiffSummaryLabels;
-use codewhale_tui_kit::ui_text::grapheme_display_width;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::diff_render::DiffSummaryLabels;
+use coding_assistant_tui_kit::ui_text::grapheme_display_width;
 
 #[derive(Debug, Clone)]
 struct PagerDestructiveAction {
@@ -100,7 +100,7 @@ impl OwnedEvidence {
             cancel.cancel();
         }
         let cancel = tokio_util::sync::CancellationToken::new();
-        let context = codewhale_engine::tools::ToolContext::new(self.workspace.clone())
+        let context = coding_assistant_engine::tools::ToolContext::new(self.workspace.clone())
             .with_state_namespace(self.session.clone())
             .with_cancel_token(cancel.clone());
         let mut input = serde_json::json!({
@@ -117,8 +117,8 @@ impl OwnedEvidence {
         self.ready = false;
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
             runtime.spawn(async move {
-                use codewhale_engine::tools::spec::ToolSpec as _;
-                let result = codewhale_engine::tools::tool_result_retrieval::RetrieveToolResultTool
+                use coding_assistant_engine::tools::spec::ToolSpec as _;
+                let result = coding_assistant_engine::tools::tool_result_retrieval::RetrieveToolResultTool
                     .execute(input, &context)
                     .await
                     .map_err(|error| error.to_string())
@@ -134,7 +134,7 @@ fn evidence_window(content: &str, requested: u64) -> Result<EvidenceWindow, Stri
     use base64::Engine as _;
     if content.len()
         > EVIDENCE_WINDOW_BYTES * 2
-            + codewhale_engine::tools::tool_result_retrieval::MAX_REFERENCE_BYTES * 6
+            + coding_assistant_engine::tools::tool_result_retrieval::MAX_REFERENCE_BYTES * 6
     {
         return Err("evidence window rejected".to_string());
     }
@@ -194,7 +194,7 @@ fn evidence_window(content: &str, requested: u64) -> Result<EvidenceWindow, Stri
     };
     let (text, copy, end, encoding, actual_offset, binary) = if let Some(text) = text_prefix {
         let mut sanitized = String::with_capacity(text.len());
-        codewhale_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
         let (copy, encoding) = if sanitized == text {
             (text.to_string(), "UTF8")
         } else {
@@ -433,7 +433,7 @@ impl PagerPage {
         // Pager bodies frequently carry tool output or worker transcripts.
         // Keep the same terminal-injection boundary as the single-page path.
         let mut sanitized = String::with_capacity(text.len());
-        codewhale_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
         Self::new(title, PagerSource::Text(sanitized), usize::from(width))
     }
 
@@ -468,7 +468,7 @@ impl PagerPage {
             PagerSource::Text(source) => PagerRows::wrap_text(source, width, start),
             PagerSource::Lines(lines) => PagerRows::wrap_lines_window(lines, width, start),
             PagerSource::Diff(diff, labels) => {
-                let rendered = codewhale_tui_kit::diff_render::render_diff_window(
+                let rendered = coding_assistant_tui_kit::diff_render::render_diff_window(
                     diff,
                     u16::try_from(width).unwrap_or(u16::MAX),
                     start,
@@ -511,7 +511,7 @@ impl PagerPage {
                 rows
             }
             PagerSource::Lines(lines) => PagerRows::line_range(lines, width, origin, origin).0,
-            PagerSource::Diff(diff, labels) => codewhale_tui_kit::diff_render::diff_row_for_origin(
+            PagerSource::Diff(diff, labels) => coding_assistant_tui_kit::diff_render::diff_row_for_origin(
                 diff,
                 u16::try_from(width).unwrap_or(u16::MAX),
                 origin,
@@ -539,7 +539,7 @@ impl PagerPage {
         }
         if let PagerSource::Diff(diff, labels) = &self.source {
             let found = if let Some(origin) = anchor {
-                codewhale_tui_kit::diff_render::search_diff_from_origin(
+                coding_assistant_tui_kit::diff_render::search_diff_from_origin(
                     diff,
                     u16::try_from(width).unwrap_or(u16::MAX),
                     &query,
@@ -547,7 +547,7 @@ impl PagerPage {
                     labels,
                 )
             } else {
-                codewhale_tui_kit::diff_render::search_diff(
+                coding_assistant_tui_kit::diff_render::search_diff(
                     diff,
                     u16::try_from(width).unwrap_or(u16::MAX),
                     &query,
@@ -823,7 +823,7 @@ impl PagerView {
             self.follow = true;
         }
         let mut sanitized = String::with_capacity(text.len());
-        codewhale_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(text, &mut sanitized);
         let page = self.current_page_mut();
         page.source = PagerSource::Text(sanitized);
         page.copy_text = Some(text.to_string());
@@ -903,11 +903,11 @@ impl PagerView {
         text: &str,
         width: u16,
         command: String,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
     ) -> Self {
-        let confirm = codewhale_localization::tr(
+        let confirm = coding_assistant_localization::tr(
             locale,
-            codewhale_localization::MessageId::PagerActionConfirm,
+            coding_assistant_localization::MessageId::PagerActionConfirm,
         )
         .into_owned();
         let mut view = Self::from_text(title, text, width)
@@ -1742,7 +1742,7 @@ impl ModalView for PagerView {
                 tr(self.locale, MessageId::PagerDiffCopySource).replace("{key}", "c")
             };
             visible_lines.push(Line::from(Span::styled(
-                codewhale_tui_kit::ui_text::truncate_line_to_width(
+                coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                     &status,
                     usize::from(body_width),
                 ),
@@ -1752,7 +1752,7 @@ impl ModalView for PagerView {
 
         if !diff_status && let Some(notice) = display_notice {
             visible_lines.push(Line::from(Span::styled(
-                codewhale_tui_kit::ui_text::truncate_line_to_width(
+                coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                     &notice,
                     usize::from(body_width),
                 ),
@@ -1786,7 +1786,7 @@ fn for_each_wrapped_range<'a>(
     let mut cells: Vec<(char, usize)> = Vec::new();
     let mut bytes = 0usize;
     let mut skip_space = false;
-    codewhale_tui_kit::ui_text::display_graphemes_exact(pieces, 0, |grapheme| {
+    coding_assistant_tui_kit::ui_text::display_graphemes_exact(pieces, 0, |grapheme| {
         escaped |= grapheme.escaped;
         if skip_space {
             if grapheme.text.chars().all(char::is_whitespace) {
@@ -2003,7 +2003,7 @@ mod tests {
                 "Exact reviewed capabilities",
                 width - 2,
                 command.clone(),
-                codewhale_localization::Locale::En,
+                coding_assistant_localization::Locale::En,
             );
             for modifiers in [
                 KeyModifiers::CONTROL,

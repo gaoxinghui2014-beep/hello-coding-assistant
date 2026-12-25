@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use codewhale_config::CustomLspDef;
-use codewhale_runtime::config as user_config;
+use coding_assistant_config::CustomLspDef;
+use coding_assistant_runtime::config as user_config;
 
 use crate::LspConfig;
 use crate::registry::Language;
@@ -46,11 +46,11 @@ impl ServerSpec {
 
     #[must_use]
     pub fn digest(&self) -> String {
-        let mut canonical = format!("codewhale-lsp-approval-v1;{}:{};", self.key.len(), self.key);
+        let mut canonical = format!("coding-assistant-lsp-approval-v1;{}:{};", self.key.len(), self.key);
         for part in std::iter::once(&self.command).chain(&self.args) {
             canonical.push_str(&format!("{}:{};", part.len(), part));
         }
-        codewhale_runtime::hashing::sha256_hex(canonical.as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(canonical.as_bytes())
     }
 
     #[must_use]
@@ -96,7 +96,7 @@ pub fn refusal_message(spec: &ServerSpec, gate: Gate) -> String {
         }
     };
     format!(
-        "{NOT_APPROVED_PREFIX}: `{}` ({}) cannot start because {reason}. Tell the user that they can allow it by running `/lsp approve {}` in the Codewhale terminal app; do not try to start it or approve it yourself.",
+        "{NOT_APPROVED_PREFIX}: `{}` ({}) cannot start because {reason}. Tell the user that they can allow it by running `/lsp approve {}` in the Coding Assistant terminal app; do not try to start it or approve it yourself.",
         spec.command_line(),
         spec.name,
         spec.name,
@@ -215,7 +215,7 @@ pub fn render_status(config: Option<&LspConfig>, workspace: &Path) -> String {
 #[must_use]
 pub fn approval_explanation(specs: &[ServerSpec]) -> String {
     let mut out = String::from(
-        "Approving a language server lets Codewhale start it in this folder whenever the model reads code or an edit finishes. It runs as you, outside the sandbox, with the folder as its root. To analyse the project it may run code the folder defines, such as build scripts, plugins, toolchain or package-manager configuration, and a later `git pull` can change what that code does. Approve only folders you trust.\n\n",
+        "Approving a language server lets Coding Assistant start it in this folder whenever the model reads code or an edit finishes. It runs as you, outside the sandbox, with the folder as its root. To analyse the project it may run code the folder defines, such as build scripts, plugins, toolchain or package-manager configuration, and a later `git pull` can change what that code does. Approve only folders you trust.\n\n",
     );
     for spec in specs {
         out.push_str(&format!("  {}: {}\n", spec.name, spec.command_line()));

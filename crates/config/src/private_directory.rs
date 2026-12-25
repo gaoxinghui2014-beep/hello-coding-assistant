@@ -6,7 +6,7 @@
 use crate::windows_identity::{CurrentWindowsUser, WindowsLocalAllocation};
 use anyhow::{Context, Result, bail};
 #[cfg(unix)]
-use codewhale_paths::resolve_root_owned_ancestors as resolve_ancestors;
+use coding_assistant_paths::resolve_root_owned_ancestors as resolve_ancestors;
 #[cfg(unix)]
 use std::ffi::CString;
 use std::fs::{self, File};
@@ -375,7 +375,7 @@ fn probe_footing_in(directory: &File) -> Result<PrivateFooting> {
     let mut reserved = None;
     for _ in 0..8 {
         let name = CString::new(format!(
-            ".codewhale-owner-probe-{}-{nanos}-{}",
+            ".coding-assistant-owner-probe-{}-{nanos}-{}",
             std::process::id(),
             PROBE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ))?;
@@ -637,7 +637,7 @@ fn open_owned_directory(
                 continue;
             }
             bail!(
-                "Codewhale credentials directory has an unsupported component: {}",
+                "Coding Assistant credentials directory has an unsupported component: {}",
                 crate::quote_os_path(directory)
             );
         };
@@ -673,7 +673,7 @@ fn open_owned_directory(
                 if error.kind() != std::io::ErrorKind::AlreadyExists {
                     return Err(error).with_context(|| {
                         format!(
-                            "creating a component of Codewhale credentials directory {}",
+                            "creating a component of Coding Assistant credentials directory {}",
                             crate::quote_os_path(directory)
                         )
                     });
@@ -699,7 +699,7 @@ fn open_owned_directory(
             };
             return Err(error).with_context(|| {
                 format!(
-                    "Codewhale credentials directory {}: {}",
+                    "Coding Assistant credentials directory {}: {}",
                     situation,
                     crate::quote_os_path(directory)
                 )
@@ -710,13 +710,13 @@ fn open_owned_directory(
     }
     let metadata = current.metadata().with_context(|| {
         format!(
-            "inspecting Codewhale credentials directory {}",
+            "inspecting Coding Assistant credentials directory {}",
             crate::quote_os_path(directory)
         )
     })?;
     anyhow::ensure!(
         metadata.is_dir(),
-        "Codewhale credentials path must be a directory"
+        "Coding Assistant credentials path must be a directory"
     );
     match guard {
         PrivateGuard::Required => {
@@ -793,7 +793,7 @@ impl PrivateDirectory {
             }
             return Err(error).with_context(|| {
                 format!(
-                    "opening Codewhale-owned xAI OAuth path {}",
+                    "opening CodingAssistant-owned xAI OAuth path {}",
                     crate::quote_os_path(&self.directory.join(name.to_string_lossy().as_ref()))
                 )
             });
@@ -927,7 +927,7 @@ impl PrivateDirectory {
             }
             self.directory_handle
                 .sync_all()
-                .context("syncing Codewhale credentials directory")?;
+                .context("syncing Coding Assistant credentials directory")?;
             Ok(())
         })();
         drop(temp);
@@ -953,7 +953,7 @@ impl PrivateDirectory {
             if error.kind() == std::io::ErrorKind::NotFound {
                 return Ok(false);
             }
-            return Err(error).context("removing Codewhale-owned xAI OAuth file");
+            return Err(error).context("removing CodingAssistant-owned xAI OAuth file");
         }
         Ok(true)
     }
@@ -999,7 +999,7 @@ pub(crate) fn validate_owned_file_handle(
     use std::os::unix::fs::MetadataExt as _;
     let metadata = file.metadata().with_context(|| {
         format!(
-            "inspecting Codewhale-owned xAI OAuth file {}",
+            "inspecting CodingAssistant-owned xAI OAuth file {}",
             crate::quote_os_path(path)
         )
     })?;
@@ -1031,7 +1031,7 @@ const WINDOWS_OPEN_DIRECTORY_RETRY_PAUSE: std::time::Duration = std::time::Durat
 #[cfg(windows)]
 fn not_owned_hint(directory: &Path) -> String {
     format!(
-        "Codewhale cannot make {} private: your account neither owns it nor has Full control \
+        "Coding Assistant cannot make {} private: your account neither owns it nor has Full control \
          of it. Take ownership of the folder, or grant your account Full control, and retry",
         crate::quote_os_path(directory)
     )
@@ -1050,7 +1050,7 @@ fn open_directory_for_owner_security(
     let access = FILE_GENERIC_READ | WRITE_DAC;
     let open_context = || {
         format!(
-            "opening Codewhale credentials directory for owner-only security: {}",
+            "opening Coding Assistant credentials directory for owner-only security: {}",
             crate::quote_os_path(directory)
         )
     };
@@ -1115,7 +1115,7 @@ fn open_owned_directory(
                         Err(error) => {
                             return Err(error).with_context(|| {
                                 format!(
-                                    "creating a component of Codewhale credentials directory {}",
+                                    "creating a component of Coding Assistant credentials directory {}",
                                     crate::quote_os_path(directory)
                                 )
                             });
@@ -1129,7 +1129,7 @@ fn open_owned_directory(
                     .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
                 let handle = options.open(&current).with_context(|| {
                     format!(
-                        "opening Codewhale credentials directory component {}",
+                        "opening Coding Assistant credentials directory component {}",
                         crate::quote_os_path(&current)
                     )
                 })?;
@@ -1137,14 +1137,14 @@ fn open_owned_directory(
                 handles.push(handle);
             }
             Component::CurDir | Component::ParentDir => bail!(
-                "Codewhale credentials directory must be lexically normalized: {}",
+                "Coding Assistant credentials directory must be lexically normalized: {}",
                 crate::quote_os_path(directory)
             ),
         }
     }
     anyhow::ensure!(
         !handles.is_empty(),
-        "Codewhale credentials directory cannot be a volume root"
+        "Coding Assistant credentials directory cannot be a volume root"
     );
     let open_final = |access: u32| {
         let mut secure_options = fs::OpenOptions::new();
@@ -1169,7 +1169,7 @@ fn open_owned_directory(
         secured.context("securing the current-user private directory")?;
     }
     verify_windows_owner_only_handle(&final_directory)
-        .context("verifying Codewhale credentials directory ownership")?;
+        .context("verifying Coding Assistant credentials directory ownership")?;
     handles.push(final_directory);
     Ok(PrivateDirectory {
         directory: directory.to_path_buf(),
@@ -1201,7 +1201,7 @@ impl PrivateDirectory {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error).with_context(|| {
                 format!(
-                    "opening Codewhale-owned xAI OAuth path {}",
+                    "opening CodingAssistant-owned xAI OAuth path {}",
                     crate::quote_os_path(&path)
                 )
             }),
@@ -1244,7 +1244,7 @@ impl PrivateDirectory {
                 Err(error) => {
                     return Err(error).with_context(|| {
                         format!(
-                            "creating Codewhale-owned xAI OAuth lifecycle lock {}",
+                            "creating CodingAssistant-owned xAI OAuth lifecycle lock {}",
                             crate::quote_os_path(&path)
                         )
                     });
@@ -1526,7 +1526,7 @@ pub(crate) fn validate_owned_file_handle(
 fn validate_windows_owned_file_handle(file: &File, path: &Path) -> Result<fs::Metadata> {
     let metadata = validate_windows_file_shape(file, path)?;
     verify_windows_owner_only_handle(file)
-        .context("Codewhale-owned xAI OAuth file is not current-user-only")?;
+        .context("CodingAssistant-owned xAI OAuth file is not current-user-only")?;
     Ok(metadata)
 }
 
@@ -1562,13 +1562,13 @@ fn validate_windows_handle_path(
 
     let metadata = file.metadata().with_context(|| {
         format!(
-            "inspecting Codewhale-owned path {}",
+            "inspecting CodingAssistant-owned path {}",
             crate::quote_os_path(expected)
         )
     })?;
     anyhow::ensure!(
         metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
-        "Codewhale-owned xAI OAuth path must not be a reparse point"
+        "CodingAssistant-owned xAI OAuth path must not be a reparse point"
     );
     anyhow::ensure!(
         if expect_directory {
@@ -1576,7 +1576,7 @@ fn validate_windows_handle_path(
         } else {
             metadata.is_file()
         },
-        "Codewhale-owned xAI OAuth path has the wrong filesystem type"
+        "CodingAssistant-owned xAI OAuth path has the wrong filesystem type"
     );
 
     // Compare the current selection to the captured object, not its lexical
@@ -1593,7 +1593,7 @@ fn validate_windows_handle_path(
         windows_file_identity(file)? == windows_file_identity(selected)?
             && normalize_windows_path_for_comparison(&windows_final_handle_path(file)?)?
                 == normalize_windows_path_for_comparison(&windows_final_handle_path(selected)?)?,
-        "Codewhale-owned xAI OAuth path was redirected while opening"
+        "CodingAssistant-owned xAI OAuth path was redirected while opening"
     );
     Ok(metadata)
 }
@@ -1633,7 +1633,7 @@ fn open_windows_selected_components(expected: &Path, expect_directory: bool) -> 
                 let metadata = handle.metadata()?;
                 anyhow::ensure!(
                     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
-                    "Codewhale-owned xAI OAuth path must not be a reparse point"
+                    "CodingAssistant-owned xAI OAuth path must not be a reparse point"
                 );
                 anyhow::ensure!(
                     if directory {
@@ -1641,7 +1641,7 @@ fn open_windows_selected_components(expected: &Path, expect_directory: bool) -> 
                     } else {
                         metadata.is_file()
                     },
-                    "Codewhale-owned xAI OAuth path has the wrong filesystem type"
+                    "CodingAssistant-owned xAI OAuth path has the wrong filesystem type"
                 );
                 handles.push(handle);
             }
@@ -1672,7 +1672,7 @@ fn windows_final_handle_path(file: &File) -> Result<PathBuf> {
     let needed = unsafe { GetFinalPathNameByHandleW(handle, std::ptr::null_mut(), 0, flags) };
     if needed == 0 {
         return Err(std::io::Error::last_os_error())
-            .context("resolving Codewhale-owned xAI OAuth handle path");
+            .context("resolving CodingAssistant-owned xAI OAuth handle path");
     }
     let mut buffer = vec![0u16; needed as usize + 1];
     // SAFETY: the buffer is writable and the handle remains valid.
@@ -1681,7 +1681,7 @@ fn windows_final_handle_path(file: &File) -> Result<PathBuf> {
     };
     if written == 0 || written as usize >= buffer.len() {
         return Err(std::io::Error::last_os_error())
-            .context("resolving Codewhale-owned xAI OAuth handle path");
+            .context("resolving CodingAssistant-owned xAI OAuth handle path");
     }
     Ok(PathBuf::from(OsString::from_wide(
         &buffer[..written as usize],
@@ -2083,13 +2083,13 @@ fn secure_windows_owner_only_handle(
         };
         if result != ERROR_SUCCESS {
             return Err(std::io::Error::from_raw_os_error(result as i32))
-                .context("reading the owner of Codewhale-owned private storage");
+                .context("reading the owner of CodingAssistant-owned private storage");
         }
         let _descriptor = WindowsLocalAllocation(descriptor.cast());
         // SAFETY: `owner` belongs to the live descriptor; the ACL owns its SID.
         anyhow::ensure!(
             !owner.is_null() && unsafe { EqualSid(owner, acl.user_sid()) } != 0,
-            "Codewhale-owned private storage is owned by another account"
+            "CodingAssistant-owned private storage is owned by another account"
         );
     }
     let (security_information, owner) = if set_owner {
@@ -2122,7 +2122,7 @@ fn secure_windows_owner_only_handle(
     };
     if result != ERROR_SUCCESS {
         return Err(std::io::Error::from_raw_os_error(result as i32))
-            .context("applying a current-user-only DACL to Codewhale-owned xAI OAuth storage");
+            .context("applying a current-user-only DACL to CodingAssistant-owned xAI OAuth storage");
     }
     Ok(())
 }
@@ -2176,7 +2176,7 @@ pub fn verify_windows_finalized_read_only_handle(file: &File) -> Result<()> {
     };
     if result != ERROR_SUCCESS {
         return Err(std::io::Error::from_raw_os_error(result as i32))
-            .context("reading Codewhale-owned read-only storage security descriptor");
+            .context("reading CodingAssistant-owned read-only storage security descriptor");
     }
     let _descriptor = WindowsLocalAllocation(descriptor.cast());
     let mut control = 0;
@@ -2184,20 +2184,20 @@ pub fn verify_windows_finalized_read_only_handle(file: &File) -> Result<()> {
     // SAFETY: `descriptor` is the live descriptor returned above.
     if unsafe { GetSecurityDescriptorControl(descriptor, &mut control, &mut revision) } == 0 {
         return Err(std::io::Error::last_os_error())
-            .context("reading Codewhale-owned storage DACL protection");
+            .context("reading CodingAssistant-owned storage DACL protection");
     }
     anyhow::ensure!(
         control & SE_DACL_PROTECTED != 0,
-        "Codewhale-owned storage DACL is not protected"
+        "CodingAssistant-owned storage DACL is not protected"
     );
     // SAFETY: `owner` is non-null; `user.sid()` is owned by `user`.
     anyhow::ensure!(
         !owner.is_null() && unsafe { EqualSid(owner, user.sid()) } != 0,
-        "Codewhale-owned read-only storage owner is not the current user"
+        "CodingAssistant-owned read-only storage owner is not the current user"
     );
     anyhow::ensure!(
         !dacl.is_null(),
-        "Codewhale-owned read-only storage must have a DACL"
+        "CodingAssistant-owned read-only storage must have a DACL"
     );
     let normalized_access = |access: u32| {
         let mut normalized =
@@ -2222,25 +2222,25 @@ pub fn verify_windows_finalized_read_only_handle(file: &File) -> Result<()> {
         // SAFETY: `index` is below the ACL's own ACE count.
         if unsafe { GetAce(dacl, index, &mut raw) } == 0 || raw.is_null() {
             return Err(std::io::Error::last_os_error())
-                .context("reading Codewhale-owned read-only storage DACL entry");
+                .context("reading CodingAssistant-owned read-only storage DACL entry");
         }
         // SAFETY: every ACE begins with ACE_HEADER, which ACCESS_ALLOWED_ACE
         // starts with; the type is checked before the SID is read.
         let ace = unsafe { &*raw.cast::<ACCESS_ALLOWED_ACE>() };
         anyhow::ensure!(
             ace.Header.AceType == ACCESS_ALLOWED_ACE_TYPE,
-            "Codewhale-owned read-only storage DACL holds an unexpected entry type"
+            "CodingAssistant-owned read-only storage DACL holds an unexpected entry type"
         );
         let sid: PSID = std::ptr::addr_of!(ace.SidStart).cast_mut().cast();
         // SAFETY: an access-allowed ACE stores its SID at `SidStart`.
         anyhow::ensure!(
             unsafe { IsValidSid(sid) } != 0,
-            "Codewhale-owned read-only storage DACL holds an invalid SID"
+            "CodingAssistant-owned read-only storage DACL holds an invalid SID"
         );
         let access = normalized_access(ace.Mask);
         anyhow::ensure!(
             access & !READ_EXECUTE == 0,
-            "Codewhale-owned read-only storage DACL grants more than read and execute"
+            "CodingAssistant-owned read-only storage DACL grants more than read and execute"
         );
         // SAFETY: `sid` was validated above; `user.sid()` is owned by `user`.
         if unsafe { EqualSid(sid, user.sid()) } != 0 {
@@ -2258,12 +2258,12 @@ pub fn verify_windows_finalized_read_only_handle(file: &File) -> Result<()> {
         };
         anyhow::ensure!(
             is_app_container,
-            "Codewhale-owned read-only storage DACL grants another user"
+            "CodingAssistant-owned read-only storage DACL grants another user"
         );
     }
     anyhow::ensure!(
         user_access == READ_EXECUTE,
-        "Codewhale-owned read-only storage DACL does not grant the current user read and execute"
+        "CodingAssistant-owned read-only storage DACL does not grant the current user read and execute"
     );
     Ok(())
 }
@@ -2305,17 +2305,17 @@ fn verify_windows_owner_only_handle_access(file: &File, expected_access: u32) ->
     };
     if result != ERROR_SUCCESS {
         return Err(std::io::Error::from_raw_os_error(result as i32))
-            .context("reading Codewhale-owned xAI OAuth security descriptor");
+            .context("reading CodingAssistant-owned xAI OAuth security descriptor");
     }
     let _descriptor = WindowsLocalAllocation(descriptor.cast());
     // SAFETY: `owner` is non-null; `user.sid()` is owned by `user`.
     anyhow::ensure!(
         !owner.is_null() && unsafe { EqualSid(owner, user.sid()) } != 0,
-        "Codewhale-owned xAI OAuth storage owner is not the current user"
+        "CodingAssistant-owned xAI OAuth storage owner is not the current user"
     );
     anyhow::ensure!(
         !dacl.is_null(),
-        "Codewhale-owned xAI OAuth storage must have an owner-only DACL"
+        "CodingAssistant-owned xAI OAuth storage must have an owner-only DACL"
     );
     let mut count = 0;
     let mut entries: *mut EXPLICIT_ACCESS_W = std::ptr::null_mut();
@@ -2324,12 +2324,12 @@ fn verify_windows_owner_only_handle_access(file: &File, expected_access: u32) ->
     let result = unsafe { GetExplicitEntriesFromAclW(dacl, &mut count, &mut entries) };
     if result != ERROR_SUCCESS {
         return Err(std::io::Error::from_raw_os_error(result as i32))
-            .context("reading Codewhale-owned xAI OAuth DACL entries");
+            .context("reading CodingAssistant-owned xAI OAuth DACL entries");
     }
     let _entries = WindowsLocalAllocation(entries.cast());
     anyhow::ensure!(
         count == 1 && !entries.is_null(),
-        "Codewhale-owned xAI OAuth DACL must grant only one user"
+        "CodingAssistant-owned xAI OAuth DACL must grant only one user"
     );
     // SAFETY: `count == 1` proves the first returned entry is initialized.
     let entry = unsafe { &*entries };
@@ -2356,7 +2356,7 @@ fn verify_windows_owner_only_handle_access(file: &File, expected_access: u32) ->
             && unsafe { EqualSid(trustee_sid, user.sid()) } != 0
             && matches!(entry.grfAccessMode, SET_ACCESS | GRANT_ACCESS)
             && normalized_access(entry.grfAccessPermissions) == normalized_access(expected_access),
-        "Codewhale-owned xAI OAuth DACL is not current-user-only"
+        "CodingAssistant-owned xAI OAuth DACL is not current-user-only"
     );
     Ok(())
 }
@@ -2378,7 +2378,7 @@ fn open_owned_directory(
     let metadata = fs::symlink_metadata(directory)?;
     anyhow::ensure!(
         metadata.is_dir(),
-        "Codewhale credentials path must be a directory"
+        "Coding Assistant credentials path must be a directory"
     );
     Ok(PrivateDirectory {
         directory: directory.to_path_buf(),
@@ -2988,7 +2988,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_process_generation_survives_nondumpable_hardening() {
-        const CHILD: &str = "CODEWHALE_PROCESS_IDENTITY_TEST_CHILD";
+        const CHILD: &str = "CODING_ASSISTANT_PROCESS_IDENTITY_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
             let pid = std::process::id();
             let before = unix_process_start(pid).unwrap();

@@ -2,7 +2,7 @@
  * Minimal text/event-stream parser for `GET /v1/threads/{id}/events`.
  *
  * Pure and dependency-free: callers feed raw network chunks in, parsed frames
- * come out. The Codewhale runtime encodes each event as a JSON object in the
+ * come out. The Coding Assistant runtime encodes each event as a JSON object in the
  * frame data, so a frame with parseable JSON yields one RuntimeEvent; frames
  * without JSON (heartbeats, comments) yield nothing.
  */

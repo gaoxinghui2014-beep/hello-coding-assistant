@@ -12,7 +12,7 @@ pub const PNG_1X1: &[u8] = &[
 
 pub fn runtime_image_fixture(
     color: u8,
-) -> codewhale_app_server_protocol::runtime::RuntimeImageInput {
+) -> coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
     let image = image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(
         2,
         2,
@@ -20,7 +20,7 @@ pub fn runtime_image_fixture(
     ));
     let mut bytes = std::io::Cursor::new(Vec::new());
     image.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
-    codewhale_app_server_protocol::runtime::RuntimeImageInput {
+    coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
         mime: "image/png".into(),
         data_base64: STANDARD.encode(bytes.into_inner()),
     }
@@ -28,7 +28,7 @@ pub fn runtime_image_fixture(
 
 pub fn runtime_image_fixture_bytes(
     size: usize,
-) -> codewhale_app_server_protocol::runtime::RuntimeImageInput {
+) -> coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
     let mut image = runtime_image_fixture(42);
     let mut bytes = STANDARD.decode(&image.data_base64).unwrap();
     bytes.resize(size, 0);

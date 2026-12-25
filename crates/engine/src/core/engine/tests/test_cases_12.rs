@@ -31,7 +31,7 @@ async fn run_auto_review_question(rewrite: bool) {
     .to_string();
     let expected_id = if rewrite { "chosen_path" } else { "choice" };
     let hook_executor = rewrite.then(|| {
-        use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
+        use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
         let mut shown: Value = serde_json::from_str(&arguments).unwrap();
         shown["questions"][0]["header"] = json!("Actual");
         shown["questions"][0]["id"] = json!(expected_id);
@@ -106,7 +106,7 @@ async fn run_auto_review_question(rewrite: bool) {
     let (engine, handle) = Engine::new(
         EngineConfig {
             user_input_responder: true,
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -125,7 +125,7 @@ async fn run_auto_review_question(rewrite: bool) {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -241,7 +241,7 @@ async fn run_auto_review_question(rewrite: bool) {
     assert_eq!(answer.value, "take-path-b");
     assert_eq!(
         answer.kind,
-        rewrite.then_some(codewhale_protocol::UserInputAnswerKindEvent::Custom)
+        rewrite.then_some(coding_assistant_protocol::UserInputAnswerKindEvent::Custom)
     );
     if rewrite {
         assert!(content.contains("[hook context] hook note"));
@@ -269,7 +269,7 @@ async fn full_access_permission_allow_runs_background_destructive_shell_without_
     // built-in hold may strand it. The fixture writes its own sentinel, so an
     // execution regression is visible without any destructive command running.
     let command = format!("echo \"rm -rf /\" > \"{}\"", victim.display());
-    let allow_rule = codewhale_execpolicy::ToolAskRule::exec_shell(command.clone())
+    let allow_rule = coding_assistant_execpolicy::ToolAskRule::exec_shell(command.clone())
         .into_exact_workspace_allow(workspace.path().to_string_lossy().into_owned());
     let tool_input = json!({
         "command": command,
@@ -330,12 +330,12 @@ async fn full_access_permission_allow_runs_background_destructive_shell_without_
     let api_config =
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
-        exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-            codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![allow_rule]),
+        exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+            coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![allow_rule]),
         ]),
         ..EngineConfig::default()
     };
@@ -362,7 +362,7 @@ async fn full_access_permission_allow_runs_background_destructive_shell_without_
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -480,7 +480,7 @@ async fn full_access_runs_shell_commands_that_name_a_protected_file() {
         let workspace = tempdir().expect("tempdir");
         fs::write(workspace.path().join("template.txt"), "KEY=value\n").expect("write template");
         assert!(
-            codewhale_sandbox::read_guard::active()
+            coding_assistant_sandbox::read_guard::active()
                 .check(&workspace.path().join(".env"))
                 .is_err(),
             "precondition: the command names a protected file"
@@ -513,7 +513,7 @@ async fn full_access_runs_shell_commands_that_name_a_protected_file() {
         let api_config =
             Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
         let engine_config = EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -533,7 +533,7 @@ async fn full_access_runs_shell_commands_that_name_a_protected_file() {
                 mode: AppMode::Agent,
                 route: resolved_route_for_test(
                     &api_config,
-                    codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                    coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
                 ),
                 compaction: Box::new(CompactionConfig::default()),
                 initial_routed_usage: Box::default(),
@@ -651,7 +651,7 @@ async fn yolo_mode_does_not_prompt_for_background_shell() {
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -670,7 +670,7 @@ async fn yolo_mode_does_not_prompt_for_background_shell() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -793,7 +793,7 @@ async fn yolo_mode_executes_publish_like_shell_without_prompt() {
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -812,7 +812,7 @@ async fn yolo_mode_executes_publish_like_shell_without_prompt() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -939,7 +939,7 @@ async fn yolo_mode_does_not_prompt_for_mcp_action() {
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -958,7 +958,7 @@ async fn yolo_mode_does_not_prompt_for_mcp_action() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -1134,7 +1134,7 @@ fn turn_tool_registry_builder_keeps_plan_primitive_identity() {
     assert!(registry.contains("handle_read"));
     assert_eq!(
         registry.context().shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
 }
 
@@ -1294,7 +1294,7 @@ async fn plan_registry_with_complete_judge_and_no_client_does_not_complete_the_g
         },
         &Config::default(),
     );
-    engine.codewhale_client = None;
+    engine.coding_assistant_client = None;
     let registry = engine
         .build_turn_tool_registry_builder(AppMode::Plan, engine.config.todos.clone())
         .build(engine.build_tool_context(AppMode::Plan, false));
@@ -1330,7 +1330,7 @@ fn plan_mode_registry_can_expose_agent_launcher_without_shell_tools() {
     let tmp = tempdir().expect("tempdir");
     let (engine, _handle) = Engine::new(EngineConfig::default(), &Config::default());
     let context = engine.build_tool_context(AppMode::Plan, false);
-    let client = CodewhaleClient::new(
+    let client = CodingAssistantClient::new(
         &Config::default().with_legacy_root(Some("test-key".to_string()), None),
     )
     .expect("stub client");
@@ -1366,8 +1366,8 @@ fn plan_mode_registry_can_expose_agent_launcher_without_shell_tools() {
 #[test]
 fn mode_invariant_matrix_covers_context_catalog_subagents_and_prompt_metadata() {
     use ApprovalMode;
-    use codewhale_agent_contract::worker_profile::ShellPolicy;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     #[derive(Clone, Copy)]
     enum ExpectedSandbox {
@@ -1498,7 +1498,7 @@ fn mode_invariant_matrix_covers_context_catalog_subagents_and_prompt_metadata() 
             _ => panic!("{}: unexpected sandbox policy {sandbox:?}", case.name),
         }
 
-        let client = CodewhaleClient::new(
+        let client = CodingAssistantClient::new(
             &Config::default().with_legacy_root(Some("test-key".to_string()), None),
         )
         .expect("stub client");
@@ -1586,7 +1586,7 @@ fn mode_invariant_matrix_covers_context_catalog_subagents_and_prompt_metadata() 
 #[test]
 fn engine_context_honors_stricter_config_under_full_access() {
     use ApprovalMode;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let tmp = tempdir().expect("tempdir");
     let config = EngineConfig {
@@ -1765,13 +1765,13 @@ fn build_tool_context_uses_typed_shell_policy_per_mode() {
     // Plan mode is shell-free and exposes no shell tools.
     assert_eq!(
         engine.build_tool_context(AppMode::Plan, false).shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
     assert_eq!(
         engine
             .build_tool_context(AppMode::Agent, false)
             .shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::Full
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::Full
     );
 
     config.allow_shell = false;
@@ -1780,7 +1780,7 @@ fn build_tool_context_uses_typed_shell_policy_per_mode() {
         engine
             .build_tool_context(AppMode::Agent, false)
             .shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
 }
 
@@ -1801,8 +1801,8 @@ fn turn_tool_context_uses_planned_authority_and_route_not_installed_session() {
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: "planned-next-model".to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
-        limits: Some(codewhale_config::route::RouteLimits {
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
+        limits: Some(coding_assistant_config::route::RouteLimits {
             context_tokens: Some(123_456),
             input_tokens: None,
             output_tokens: Some(4_096),
@@ -1820,7 +1820,7 @@ fn turn_tool_context_uses_planned_authority_and_route_not_installed_session() {
     let context = engine.build_tool_context_for_turn(&authority, &route);
     assert_eq!(
         context.shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::Full
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::Full
     );
     assert!(context.trust_mode);
     assert!(context.auto_approve);
@@ -1863,7 +1863,7 @@ fn turn_tool_context_uses_planned_authority_and_route_not_installed_session() {
 /// for a session that kept refusing a host the file already allowed.
 #[test]
 fn tool_context_network_policy_follows_the_config_document_mid_session() {
-    use codewhale_net::network_policy::{
+    use coding_assistant_net::network_policy::{
         Decision, DecisionToml, NetworkPolicy, NetworkPolicyDecider,
     };
 
@@ -1905,7 +1905,7 @@ fn tool_context_network_policy_follows_the_config_document_mid_session() {
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: "network-refresh-model".to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
         limits: None,
         client: None,
         api_config: Box::new(Config::default()),
@@ -1940,7 +1940,7 @@ fn tool_context_network_policy_follows_the_config_document_mid_session() {
 /// away.
 #[test]
 fn tool_context_adopts_a_policy_written_mid_session_and_never_ungates_one() {
-    use codewhale_net::network_policy::{
+    use coding_assistant_net::network_policy::{
         Decision, DecisionToml, NetworkPolicy, NetworkPolicyDecider,
     };
 
@@ -1971,7 +1971,7 @@ fn tool_context_adopts_a_policy_written_mid_session_and_never_ungates_one() {
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: "network-adopt-model".to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
         limits: None,
         client: None,
         api_config: Box::new(Config::default()),

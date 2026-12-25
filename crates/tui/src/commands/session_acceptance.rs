@@ -11,11 +11,11 @@ use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::tui::app::{App, AppAction, TuiOptions};
 use crate::tui::history::HistoryCell;
 use crate::tui::views::ModalKind;
-use codewhale_engine::session_manager::{
+use coding_assistant_engine::session_manager::{
     SavedSession, SessionManager, create_saved_session_with_id_and_mode,
 };
-use codewhale_models::{ContentBlock, Message, Role};
-use codewhale_runtime::config::Config;
+use coding_assistant_models::{ContentBlock, Message, Role};
+use coding_assistant_runtime::config::Config;
 
 const FEATURE_NAME: &str = "Session command workflows";
 const FEATURE_PATH: &str = concat!(
@@ -71,7 +71,7 @@ impl std::fmt::Debug for SessionCommandWorld {
     }
 }
 
-#[given("a CodeWhale session workspace with one user message")]
+#[given("a Coding Assistant session workspace with one user message")]
 fn workspace_with_one_user_message(world: &mut SessionCommandWorld) {
     let tmpdir = TempDir::new().expect("session workflow TempDir");
     let mut app = create_test_app_with_tmpdir(&tmpdir);
@@ -95,7 +95,7 @@ fn workspace_with_one_user_message(world: &mut SessionCommandWorld) {
     world.tmpdir = Some(tmpdir);
 }
 
-#[given("a CodeWhale persisted session workspace with one user message")]
+#[given("a Coding Assistant persisted session workspace with one user message")]
 fn persisted_workspace_with_one_user_message(world: &mut SessionCommandWorld) {
     workspace_with_one_user_message(world);
     let original_id = "original-session".to_string();
@@ -105,7 +105,7 @@ fn persisted_workspace_with_one_user_message(world: &mut SessionCommandWorld) {
     persist_active_session(world);
 }
 
-#[given("a CodeWhale session workspace with stale and fresh saved sessions")]
+#[given("a Coding Assistant session workspace with stale and fresh saved sessions")]
 fn workspace_with_stale_and_fresh_saved_sessions(world: &mut SessionCommandWorld) {
     workspace_with_one_user_message(world);
     persist_session_with_age(world, "fresh-session", "Fresh session", 1);
@@ -216,7 +216,7 @@ async fn user_starts_new_session(world: &mut SessionCommandWorld) {
         .clone();
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
     commands::acknowledge_new_session(world.app.as_deref_mut().expect("app should exist"), &result)
         .await;
     let new_id = world
@@ -335,13 +335,13 @@ fn exported_markdown_contains_active_transcript(world: &mut SessionCommandWorld)
     let content = std::fs::read_to_string(export_path)
         .unwrap_or_else(|err| panic!("read exported transcript {export_path:?}: {err}"));
 
-    assert!(content.contains("# Codewhale conversation export"));
+    assert!(content.contains("# Coding Assistant conversation export"));
     assert!(content.contains("## 1. user"));
     assert!(content.contains("Remember the whale migration"));
 }
 
-#[then("CodeWhale should defer the session-loaded receipt to the event loop")]
-fn codewhale_defers_session_loaded_receipt(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should defer the session-loaded receipt to the event loop")]
+fn coding_assistant_defers_session_loaded_receipt(world: &mut SessionCommandWorld) {
     assert_eq!(
         world.last_message, None,
         "the command layer must not report success before the event loop applies the load action"
@@ -390,8 +390,8 @@ fn active_session_is_forked_session(world: &mut SessionCommandWorld) {
     assert_app_contains_message(app, "Remember the whale migration");
 }
 
-#[then("CodeWhale should reject the fork because there are no messages")]
-fn codewhale_rejects_empty_fork(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should reject the fork because there are no messages")]
+fn coding_assistant_rejects_empty_fork(world: &mut SessionCommandWorld) {
     assert_eq!(
         world.last_result_is_error,
         Some(true),
@@ -533,8 +533,8 @@ fn session_picker_should_be_open(world: &mut SessionCommandWorld) {
     assert_eq!(app.view_stack.top_kind(), Some(ModalKind::SessionPicker));
 }
 
-#[then("CodeWhale should report that one session was pruned")]
-fn codewhale_reports_one_session_pruned(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should report that one session was pruned")]
+fn coding_assistant_reports_one_session_pruned(world: &mut SessionCommandWorld) {
     let message = world
         .last_message
         .as_deref()
@@ -570,8 +570,8 @@ fn stale_session_no_longer_loadable(world: &mut SessionCommandWorld) {
     );
 }
 
-#[then("CodeWhale should trigger context compaction")]
-fn codewhale_triggers_context_compaction(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should trigger context compaction")]
+fn coding_assistant_triggers_context_compaction(world: &mut SessionCommandWorld) {
     assert_eq!(
         world.last_result_is_error,
         Some(false),
@@ -584,8 +584,8 @@ fn codewhale_triggers_context_compaction(world: &mut SessionCommandWorld) {
     assert_eq!(world.last_message.as_deref(), Some("Making room…"));
 }
 
-#[then("CodeWhale should trigger context purge")]
-fn codewhale_triggers_context_purge(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should trigger context purge")]
+fn coding_assistant_triggers_context_purge(world: &mut SessionCommandWorld) {
     assert_eq!(
         world.last_result_is_error,
         Some(false),
@@ -601,8 +601,8 @@ fn codewhale_triggers_context_purge(world: &mut SessionCommandWorld) {
     );
 }
 
-#[then(regex = r#"^CodeWhale should send a session relay instruction focused on "([^"]+)"$"#)]
-fn codewhale_sends_session_relay_instruction_focused_on(
+#[then(regex = r#"^Coding Assistant should send a session relay instruction focused on "([^"]+)"$"#)]
+fn coding_assistant_sends_session_relay_instruction_focused_on(
     world: &mut SessionCommandWorld,
     focus: String,
 ) {
@@ -616,7 +616,7 @@ fn codewhale_sends_session_relay_instruction_focused_on(
         other => panic!("expected relay SendMessage action, got {other:?}"),
     };
 
-    assert!(message.contains("Write or update `.codewhale/handoff.md`."));
+    assert!(message.contains("Write or update `.coding-assistant/handoff.md`."));
     assert!(message.contains("# Session relay"));
     assert!(message.contains("## Verification"));
     assert!(
@@ -625,12 +625,12 @@ fn codewhale_sends_session_relay_instruction_focused_on(
     );
     assert_eq!(
         world.last_message.as_deref(),
-        Some("Preparing session relay at .codewhale/handoff.md...")
+        Some("Preparing session relay at .coding-assistant/handoff.md...")
     );
 }
 
-#[then("CodeWhale should reject the unknown session command")]
-fn codewhale_rejects_unknown_session_command(world: &mut SessionCommandWorld) {
+#[then("Coding Assistant should reject the unknown session command")]
+fn coding_assistant_rejects_unknown_session_command(world: &mut SessionCommandWorld) {
     assert_eq!(
         world.last_result_is_error,
         Some(true),
@@ -771,7 +771,7 @@ fn execute_isolated(world: &mut SessionCommandWorld, command: &str) -> CommandRe
 
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
 
     let app = world.app.as_deref_mut().expect("app should exist");
     commands::user_registry::reload(Some(&app.workspace));
@@ -809,7 +809,7 @@ fn persist_active_session(world: &mut SessionCommandWorld) {
 
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
     let manager = SessionManager::default_location().expect("open isolated session manager");
 
     manager
@@ -843,7 +843,7 @@ fn persist_session_with_age(world: &SessionCommandWorld, session_id: &str, title
 
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
     let manager = SessionManager::default_location().expect("open isolated session manager");
 
     manager.save_session(&session).expect("persist session");
@@ -867,7 +867,7 @@ fn try_load_saved_session(
 
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
     let manager = SessionManager::default_location().expect("open isolated session manager");
 
     manager.load_session(session_id)

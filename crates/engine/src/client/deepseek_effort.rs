@@ -82,8 +82,8 @@ impl DeepseekEffortTier {
     }
 }
 
-/// Every CodeWhale-side effort spelling that maps onto a documented DeepSeek
-/// tier. The empty string is CodeWhale's "unset" effort, which means the
+/// Every CodingAssistant-side effort spelling that maps onto a documented DeepSeek
+/// tier. The empty string is Coding Assistant's "unset" effort, which means the
 /// default tier.
 ///
 /// The Responses wire normalizes unknown spellings to the default tier, except
@@ -107,7 +107,7 @@ pub(super) const DEEPSEEK_EFFORT_ALIASES: &[(&str, DeepseekEffortTier)] = &[
     ("ultracode", DeepseekEffortTier::Max),
 ];
 
-/// The tier CodeWhale falls back to when a caller asks for something this
+/// The tier Coding Assistant falls back to when a caller asks for something this
 /// table does not name (a future provider label or a typo).
 pub(super) const DEEPSEEK_DEFAULT_EFFORT_TIER: DeepseekEffortTier = DeepseekEffortTier::High;
 

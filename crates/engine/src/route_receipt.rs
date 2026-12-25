@@ -11,7 +11,7 @@
 //! - the provider enum and the non-secret configured route key,
 //! - the canonical wire model id,
 //! - a **normalized, redacted** endpoint identity (URL userinfo and sensitive
-//!   query values masked by [`codewhale_sanitize::sanitize::redact_url_for_display`]),
+//!   query values masked by [`coding_assistant_sanitize::sanitize::redact_url_for_display`]),
 //! - a one-way credential *generation* digest that is never rendered.
 //!
 //! The credential generation is deliberately taken over the endpoint **and** the
@@ -21,9 +21,9 @@
 
 use std::fmt;
 
-use codewhale_config::ProviderKind;
-use codewhale_config::credentials::CredentialGeneration;
-use codewhale_runtime::config::ProviderIdentity;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::credentials::CredentialGeneration;
+use coding_assistant_runtime::config::ProviderIdentity;
 
 /// Endpoint identity for a string that is not a parseable URL.
 ///
@@ -50,7 +50,7 @@ impl ExecRouteBinding {
         use ring::hmac;
         let key = hmac::Key::new(hmac::HMAC_SHA256, key);
         let mut digest = hmac::Context::with_key(&key);
-        digest.update(b"codewhale/exec-resume-route/v1\0");
+        digest.update(b"coding-assistant/exec-resume-route/v1\0");
         digest.update(domain);
         digest.update(b"\0");
         for value in values {
@@ -84,7 +84,7 @@ pub fn endpoint_identity(base_url: &str) -> String {
     if reqwest::Url::parse(trimmed).is_err() {
         return OPAQUE_ENDPOINT.to_string();
     }
-    codewhale_sanitize::sanitize::redact_url_for_display(trimmed)
+    coding_assistant_sanitize::sanitize::redact_url_for_display(trimmed)
         .trim_end_matches('/')
         .to_string()
 }
@@ -139,7 +139,7 @@ impl TurnRouteReceipt {
     /// the production lookup still refuses to reuse that evidence.
     #[cfg(any(test, feature = "test-support"))]
     pub fn for_test_fixture(
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         kind: ProviderKind,
         model: &str,
     ) -> Self {

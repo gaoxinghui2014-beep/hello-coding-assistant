@@ -129,7 +129,7 @@ Full Access（完全访问）会改变常规审批行为，但不会绕过硬性
 受功能开关控制的原生工具，只有在实现与宿主依赖都可用时，
 才可以加入激活或延迟目录。
 
-MCP 工具是动态的。连接成功的服务器会从 `~/.codewhale/mcp.json` 注册
+MCP 工具是动态的。连接成功的服务器会从 `~/.coding-assistant/mcp.json` 注册
 诸如 `mcp_<server>_<tool>` 这样的名称；失败或已禁用的服务器不得被呈现为可用。
 除非用户在 `[tools].always_load` 中明确点名，MCP 与插件工具都是延迟的。
 
@@ -382,10 +382,10 @@ RLM 的子查询批处理属于另一种更便宜的成本类别。它的 `sub_q
 
 ```bash
 python3 scripts/measure-runtime-contract.py
-cargo test -p codewhale-tui --lib --locked core::engine::tests::default_active_contract_keeps_discovery_and_core_tools_eager -- --exact
-cargo test -p codewhale-tui --lib --locked tools::file_tool::tests::primitive_schemas_are_separate_and_small_contract_shaped -- --exact
-cargo test -p codewhale-tui --lib --locked tools::shell::tests::lowercase_bash_schema_is_small_contract -- --exact
-cargo test --locked -p codewhale-tui --lib core::engine::tests::print_mode_tool_catalog_metrics -- --ignored --exact --nocapture
+cargo test -p coding-assistant-tui --lib --locked core::engine::tests::default_active_contract_keeps_discovery_and_core_tools_eager -- --exact
+cargo test -p coding-assistant-tui --lib --locked tools::file_tool::tests::primitive_schemas_are_separate_and_small_contract_shaped -- --exact
+cargo test -p coding-assistant-tui --lib --locked tools::shell::tests::lowercase_bash_schema_is_small_contract -- --exact
+cargo test --locked -p coding-assistant-tui --lib core::engine::tests::print_mode_tool_catalog_metrics -- --ignored --exact --nocapture
 ```
 
 在相信一次绿色运行之前，先把测试名称与源代码核对：当一个过滤器没有匹配到

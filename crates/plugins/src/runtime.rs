@@ -11,7 +11,7 @@ use super::PluginRegistry;
 use super::activation::PluginActivationCapability;
 use super::registry::verify_plugin_component_authority;
 use super::types::{LoadedPlugin, PluginScope};
-use codewhale_config::PluginAuthority;
+use coding_assistant_config::PluginAuthority;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginComponentSource {

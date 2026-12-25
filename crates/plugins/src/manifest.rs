@@ -13,10 +13,10 @@ use super::activation::{
     CAPABILITY_HASH_DOMAIN_V1, PluginActivationCapability, PluginActivationPolicy,
 };
 use super::host_services::HostService;
-use codewhale_mcp::config::{McpServerConfig, is_relative_stdio_path_arg};
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_mcp::config::{McpServerConfig, is_relative_stdio_path_arg};
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 #[cfg(windows)]
-use codewhale_util::path_identity::windows_file_identity;
+use coding_assistant_util::path_identity::windows_file_identity;
 
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 pub const MAX_PLUGIN_NAME_CHARS: usize = 64;
@@ -34,7 +34,7 @@ const MAX_MCP_TIMEOUT_SECS: u64 = 3_600;
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PluginManifest {
-    /// Missing means the legacy, pre-versioned Codewhale manifest. Legacy
+    /// Missing means the legacy, pre-versioned Coding Assistant manifest. Legacy
     /// manifests remain readable, but `/plugin validate` reports the migration.
     #[serde(default)]
     pub schema_version: u32,
@@ -175,7 +175,7 @@ pub struct ResolvedPluginComponents {
 pub struct PluginInventory {
     pub skills: usize,
     pub mcp_servers: usize,
-    /// MCP servers that launch a child process under the Codewhale user's
+    /// MCP servers that launch a child process under the Coding Assistant user's
     /// host permissions. Kept separate from remote MCP so the review screen
     /// cannot imply that an empty declared filesystem/network list is a
     /// sandbox boundary.
@@ -199,7 +199,7 @@ pub struct PluginInventory {
 }
 
 /// Host compatibility of a reviewed bundle. This is independent of trust,
-/// enablement, and staging: it names whether Codewhale can activate the
+/// enablement, and staging: it names whether Coding Assistant can activate the
 /// declared surfaces, not whether the operator has turned the bundle on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -208,7 +208,7 @@ pub enum PluginCompatibility {
     Full,
     /// Supported adapters can activate; other declared surfaces stay inactive.
     Partial,
-    /// The bundle only declares surfaces Codewhale cannot activate yet.
+    /// The bundle only declares surfaces Coding Assistant cannot activate yet.
     Unsupported,
 }
 
@@ -372,7 +372,7 @@ pub struct ValidatedManifest {
 
 /// On-disk manifest encoding, detected from the file name. `plugin.json`
 /// (Agent Plugins v1.0.0) is the native format; `plugin.toml` stays readable
-/// as the legacy Codewhale format. Both parse into the same
+/// as the legacy Coding Assistant format. Both parse into the same
 /// [`PluginManifest`], so nothing downstream of discovery changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ManifestFormat {
@@ -412,8 +412,8 @@ impl ManifestFormat {
 
 /// Parse manifest text in either encoding. For `plugin.json` this also reads
 /// the sibling `mcp.json` (whose bytes are returned so callers can re-read and
-/// detect mid-validation drift); Codewhale-specific data arrives through
-/// `extensions["net.codewhale"]` and unknown namespaces are ignored.
+/// detect mid-validation drift); CodingAssistant-specific data arrives through
+/// `extensions["net.coding-assistant"]` and unknown namespaces are ignored.
 fn parse_manifest(
     format: ManifestFormat,
     text: &str,
@@ -464,7 +464,7 @@ fn read_sibling_mcp_json(root: &Path, name: &str) -> Result<Option<Vec<u8>>, Str
     if metadata_is_link_or_reparse(&metadata) || !metadata.is_file() {
         return Err("mcp.json must be a regular file, not a symbolic link".to_string());
     }
-    let file = codewhale_util::bundle_file::open_bundle_file(&path)
+    let file = coding_assistant_util::bundle_file::open_bundle_file(&path)
         .map_err(|e| format!("failed to open mcp.json without following links: {e}"))?;
     let mut bytes = Vec::new();
     file.take(MAX_MANIFEST_BYTES + 1)
@@ -1040,7 +1040,7 @@ fn safe_toml_parse_error(error: &toml::de::Error) -> String {
 }
 
 fn read_manifest_bytes(path: &Path, label: &str) -> Result<Vec<u8>, String> {
-    let file = codewhale_util::bundle_file::open_bundle_file(path)
+    let file = coding_assistant_util::bundle_file::open_bundle_file(path)
         .map_err(|e| format!("failed to open {label} without following links: {e}"))?;
     let mut bytes = Vec::new();
     file.take(MAX_MANIFEST_BYTES + 1)
@@ -1054,7 +1054,7 @@ fn read_manifest_bytes(path: &Path, label: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// The historical Codewhale `plugin.toml` name rule: lowercase ASCII letters,
+/// The historical Coding Assistant `plugin.toml` name rule: lowercase ASCII letters,
 /// digits, and internal hyphens (including `--` runs). Kept byte-for-byte for
 /// legacy manifests; `/plugin export` slugifies names that are invalid under
 /// the Agent Plugins standard. `plugin.json` manifests are held to the
@@ -1184,7 +1184,7 @@ fn validate_text(field: &str, value: &str, max_chars: usize) -> Result<(), Strin
     }
     if value
         .chars()
-        .any(codewhale_sanitize::sanitize::is_bidi_control)
+        .any(coding_assistant_sanitize::sanitize::is_bidi_control)
     {
         return Err(format!(
             "{field} may not contain bidirectional formatting characters"
@@ -1431,7 +1431,7 @@ fn hash_bundle(
     // The manifest file name is part of the domain: `plugin.toml` produces the
     // exact v2 byte stream existing receipts bind to, while `plugin.json`
     // starts a fresh receipt family.
-    hasher.update(b"codewhale-plugin-content-v2\0");
+    hasher.update(b"coding-assistant-plugin-content-v2\0");
     hasher.update(manifest_label.as_bytes());
     hasher.update(b"\0");
     hasher.update((manifest_bytes.len() as u64).to_le_bytes());
@@ -1485,12 +1485,12 @@ fn hash_path(
     hash_permissions(&metadata, hasher);
     if metadata.is_dir() {
         #[cfg(windows)]
-        let directory_guard = codewhale_util::bundle_file::open_bundle_directory(path)
+        let directory_guard = coding_assistant_util::bundle_file::open_bundle_directory(path)
             .map_err(|e| format!("failed to open component directory safely: {e}"))?;
         #[cfg(windows)]
         ensure_windows_path_still_opened(path, &directory_guard)?;
         hasher.update(b"D\0");
-        codewhale_util::path_identity::hash_os_path(hasher, b"bundle-relative-directory", relative);
+        coding_assistant_util::path_identity::hash_os_path(hasher, b"bundle-relative-directory", relative);
         let mut entries = fs::read_dir(path)
             .map_err(|e| format!("failed to read component directory {}: {e}", path.display()))?
             .collect::<Result<Vec<_>, _>>()
@@ -1510,8 +1510,8 @@ fn hash_path(
             ));
         }
         hasher.update(b"F\0");
-        codewhale_util::path_identity::hash_os_path(hasher, b"bundle-relative-file", relative);
-        let mut file = codewhale_util::bundle_file::open_bundle_file(path)
+        coding_assistant_util::path_identity::hash_os_path(hasher, b"bundle-relative-file", relative);
+        let mut file = coding_assistant_util::bundle_file::open_bundle_file(path)
             .map_err(|e| format!("failed to read component file {}: {e}", path.display()))?;
         #[cfg(windows)]
         ensure_windows_path_still_opened(path, &file)?;
@@ -1521,7 +1521,7 @@ fn hash_path(
             .len();
         hasher.update(expected_len.to_le_bytes());
         let mut file_hasher = Sha256::new();
-        file_hasher.update(b"codewhale-plugin-file-bytes-v1\0");
+        file_hasher.update(b"coding-assistant-plugin-file-bytes-v1\0");
         let mut native_entry_hasher = budget.native_paths.contains(relative).then(Sha256::new);
         // Keep the read buffer off the stack. `hash_path` is recursive and the
         // fixed-size array inflated every directory frame, which could exhaust
@@ -1609,7 +1609,7 @@ fn ensure_windows_path_still_opened(path: &Path, opened: &fs::File) -> Result<()
         return Err("plugin path changed into an unsupported object during validation".to_string());
     };
     let current =
-        codewhale_util::bundle_file::open_bundle_identity_probe(path, expect_directory)
+        coding_assistant_util::bundle_file::open_bundle_identity_probe(path, expect_directory)
             .map_err(|e| format!("failed to reopen plugin path for identity validation: {e}"))?;
     let opened = windows_file_identity(opened)
         .map_err(|e| format!("failed to identify retained plugin handle: {e}"))?;
@@ -1819,7 +1819,7 @@ mod tests {
         let relative = PathBuf::from("native/index.mjs");
         let plain = hex_digest(Sha256::digest(entry_bytes));
         let mut domain = Sha256::new();
-        domain.update(b"codewhale-plugin-file-bytes-v1\0");
+        domain.update(b"coding-assistant-plugin-file-bytes-v1\0");
         domain.update(entry_bytes);
         assert_eq!(first.native_entry_hashes.len(), 1);
         assert_eq!(first.native_entry_hashes[&relative], plain);
@@ -1945,7 +1945,7 @@ mod tests {
         fs::write(left.path().join("a.bin"), b"alpha").unwrap();
         fs::write(left.path().join("b.bin"), b"omega").unwrap();
 
-        let mut adversarial = b"alpha\0unix-executable\0\0F\0codewhale-os-path-v1\0".to_vec();
+        let mut adversarial = b"alpha\0unix-executable\0\0F\0coding-assistant-os-path-v1\0".to_vec();
         adversarial.extend_from_slice(&(b"bundle-relative-file".len() as u64).to_le_bytes());
         adversarial.extend_from_slice(b"bundle-relative-file");
         adversarial.extend_from_slice(b"unix-bytes\0");
@@ -2142,7 +2142,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("reviewed.bin");
         fs::write(&path, b"reviewed").unwrap();
-        let retained = codewhale_util::bundle_file::open_bundle_file(&path).unwrap();
+        let retained = coding_assistant_util::bundle_file::open_bundle_file(&path).unwrap();
 
         ensure_windows_path_still_opened(&path, &retained).unwrap();
         let denied = fs::OpenOptions::new()

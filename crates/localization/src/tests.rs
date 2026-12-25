@@ -921,11 +921,11 @@ fn zh_hans_constitution_copy_uses_charter_term() {
     }
 
     let setup_intro = tr(Locale::ZhHans, MessageId::SetupStepConstitutionWhy);
-    assert!(setup_intro.contains("Codewhale"));
+    assert!(setup_intro.contains("CodingAssistant"));
     assert!(setup_intro.contains("宪章"));
     assert!(!setup_intro.contains("代码"));
     // The romanized-brand guard lives on `setup_intro` above: the welcome
-    // lead names commands, not the product, so asserting "Codewhale" here
+    // lead names commands, not the product, so asserting "Coding Assistant" here
     // would only force a brand into copy that does not need one (#5442).
     let welcome = tr(Locale::ZhHans, MessageId::OnboardWelcomeLead);
     assert!(!welcome.contains("代码"));
@@ -1518,8 +1518,8 @@ fn provider_description_is_present_for_all_locales() {
             locale.tag()
         );
         assert!(
-            !description.contains("codewhale |"),
-            "{} provider description should not name codewhale as a backend: {description}",
+            !description.contains("coding-assistant |"),
+            "{} provider description should not name coding-assistant as a backend: {description}",
             locale.tag()
         );
     }
@@ -1733,7 +1733,7 @@ fn has_devanagari(value: &str) -> bool {
 /// string is mixed-language copy.
 fn latin_words_in_translated_copy(value: &str) -> Vec<String> {
     const ALLOWED: &[&str] = &[
-        "codewhale",
+        "coding-assistant",
         "deepseek",
         "fleet",
         "plan",
@@ -2097,8 +2097,8 @@ fn config_action_verbs_never_duplicate_enter_key_and_telemetry_avoids_repo_path(
             locale.tag()
         );
         assert!(
-            notice.contains("codewhale config telemetry"),
-            "{} missing codewhale config telemetry",
+            notice.contains("coding-assistant config telemetry"),
+            "{} missing coding-assistant config telemetry",
             locale.tag()
         );
         for id in new_keys {

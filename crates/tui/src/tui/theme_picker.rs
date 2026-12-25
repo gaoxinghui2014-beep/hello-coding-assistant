@@ -36,10 +36,10 @@ use crate::tui::views::{
     ActionHint, ModalKind, ModalThemeScope, ModalView, SurfaceFrame, ViewAction, ViewEvent,
     render_modal_footer, render_panel_scroll_rail, render_surface_frame, render_vertical_divider,
 };
-use codewhale_config::settings_schema::DEFAULT_TUI_THEME;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::{SELECTABLE_THEMES, ThemeId, UiTheme};
-use codewhale_tui_kit::menu_style;
+use coding_assistant_config::settings_schema::DEFAULT_TUI_THEME;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::{SELECTABLE_THEMES, ThemeId, UiTheme};
+use coding_assistant_tui_kit::menu_style;
 
 pub struct ThemePickerView {
     controller: SettingsPickerController,
@@ -60,7 +60,7 @@ pub struct ThemePickerView {
     /// UI locale captured from the app at construction (#4057 wave 2).
     locale: Locale,
     /// Valid user overlays loaded once when the picker opens.
-    custom_themes: Vec<codewhale_palette::UserThemeOption>,
+    custom_themes: Vec<coding_assistant_palette::UserThemeOption>,
 }
 
 impl ThemePickerView {
@@ -207,14 +207,14 @@ impl ThemePickerView {
 
 fn theme_options(
     current_name: &str,
-) -> (Vec<SettingOption>, Vec<codewhale_palette::UserThemeOption>) {
-    theme_options_with_custom(current_name, codewhale_palette::list_user_theme_options())
+) -> (Vec<SettingOption>, Vec<coding_assistant_palette::UserThemeOption>) {
+    theme_options_with_custom(current_name, coding_assistant_palette::list_user_theme_options())
 }
 
 fn theme_options_with_custom(
     current_name: &str,
-    custom_themes: Vec<codewhale_palette::UserThemeOption>,
-) -> (Vec<SettingOption>, Vec<codewhale_palette::UserThemeOption>) {
+    custom_themes: Vec<coding_assistant_palette::UserThemeOption>,
+) -> (Vec<SettingOption>, Vec<coding_assistant_palette::UserThemeOption>) {
     let current = current_name.trim().to_ascii_lowercase();
     let mut options = SELECTABLE_THEMES
         .iter()
@@ -240,7 +240,7 @@ fn theme_options_with_custom(
     for custom in &custom_themes {
         let label = custom
             .selector
-            .strip_prefix(codewhale_palette::USER_THEME_PREFIX)
+            .strip_prefix(coding_assistant_palette::USER_THEME_PREFIX)
             .map_or_else(|| custom.selector.clone(), |slug| format!("Custom: {slug}"));
         options.push(
             SettingOption::builder(custom.selector.clone(), label)
@@ -432,9 +432,9 @@ impl ModalView for ThemePickerView {
             } else {
                 Style::default()
             };
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             let saved_mark = if is_saved {
-                codewhale_tui_kit::glyphs::CURRENT
+                coding_assistant_tui_kit::glyphs::CURRENT
             } else {
                 " "
             };
@@ -460,13 +460,13 @@ impl ModalView for ThemePickerView {
                 .into_iter()
                 .map(|color| Span::styled("  ", Style::default().bg(color)));
 
-            let label_text = codewhale_tui_kit::ui_text::semantic_truncate(
+            let label_text = coding_assistant_tui_kit::ui_text::semantic_truncate(
                 option.label.as_ref(),
                 label_col_width,
             );
             let label_pad = " ".repeat(
                 label_col_width
-                    .saturating_sub(codewhale_tui_kit::ui_text::text_display_width(&label_text)),
+                    .saturating_sub(coding_assistant_tui_kit::ui_text::text_display_width(&label_text)),
             );
 
             let mut spans: Vec<Span> = Vec::with_capacity(11);
@@ -482,7 +482,7 @@ impl ModalView for ThemePickerView {
             if !show_detail {
                 spans.push(Span::styled("  ", spacer_style));
                 let prefix_width = Line::from(spans.clone()).width();
-                let tagline = codewhale_tui_kit::ui_text::semantic_truncate(
+                let tagline = coding_assistant_tui_kit::ui_text::semantic_truncate(
                     option.summary.as_ref(),
                     usize::from(list_area.width).saturating_sub(prefix_width),
                 );
@@ -525,7 +525,7 @@ impl ModalView for ThemePickerView {
                     header_spans.push(Span::styled(
                         format!(
                             "{} {}",
-                            codewhale_tui_kit::glyphs::CURRENT,
+                            coding_assistant_tui_kit::glyphs::CURRENT,
                             translate(MessageId::CtxInspActive)
                         ),
                         Style::default().fg(live.success),
@@ -568,7 +568,7 @@ impl ModalView for ThemePickerView {
                 ]));
                 preview_lines.push(Line::from(vec![
                     Span::styled(
-                        codewhale_tui_kit::glyphs::CURRENT,
+                        coding_assistant_tui_kit::glyphs::CURRENT,
                         Style::default().fg(live.accent_primary),
                     ),
                     Span::styled(
@@ -576,7 +576,7 @@ impl ModalView for ThemePickerView {
                         Style::default().fg(live.text_body),
                     ),
                     Span::styled(
-                        codewhale_tui_kit::glyphs::CURRENT,
+                        coding_assistant_tui_kit::glyphs::CURRENT,
                         Style::default().fg(live.success),
                     ),
                     Span::styled(
@@ -798,7 +798,7 @@ mod tests {
     fn custom_theme_rows_preview_and_commit_their_selector() {
         let mut custom_theme = ThemeId::Whale.ui_theme();
         custom_theme.accent_primary = Color::Rgb(0x12, 0x34, 0x56);
-        let custom = codewhale_palette::UserThemeOption {
+        let custom = coding_assistant_palette::UserThemeOption {
             selector: "custom:midnight".to_string(),
             base: ThemeId::Whale,
             theme: custom_theme,
@@ -971,7 +971,7 @@ mod tests {
         assert!(text.contains('…'), "{text}");
         for (idx, row) in rows.iter().enumerate() {
             assert!(
-                codewhale_tui_kit::ui_text::text_display_width(row) <= usize::from(area.width),
+                coding_assistant_tui_kit::ui_text::text_display_width(row) <= usize::from(area.width),
                 "line {idx} overflows: {row:?}"
             );
         }
@@ -1057,7 +1057,7 @@ mod tests {
     /// Slice C: cell-exact goldens for the picker surface with the default
     /// theme selected — 14 rows plus the preview footer. A visual change
     /// that cannot show as a golden diff did not happen. Re-bless with
-    /// `CODEWHALE_BLESS_GOLDENS=1`.
+    /// `CODING_ASSISTANT_BLESS_GOLDENS=1`.
     #[test]
     fn theme_picker_matches_goldens_at_blocker_sizes() {
         use crate::tui::golden_harness::{assert_matches_golden, render_golden_text};

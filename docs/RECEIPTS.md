@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/RECEIPTS.md](zh_hans/RECEIPTS.md)。
 
-A receipt answers "what did this session do?" from the records Codewhale
+A receipt answers "what did this session do?" from the records Coding Assistant
 already keeps. It lists, in order, the files changed, commands run, web and
 MCP calls, agents started, approvals (and who decided each one), and
 failures, with totals on top. It also counts what ran without asking, and
@@ -56,20 +56,20 @@ records and can report different coverage.
 | Surface | What it reads |
 | --- | --- |
 | `/receipts [json] [<turn>]` in the terminal | The current session's transcript, approval log, and retained terminal failures. `json` prints the object in a code block, so it copies out as valid JSON |
-| `codewhale receipts [ID\|--last] [--turn T] [--format md\|json]` | A saved session (id or unique prefix), including its retained terminal failures, or a Runtime thread (`thr_…`); with no id, the most recently updated one. `receipt` is an alias |
-| `GET /v1/threads/{id}/receipt`, `GET /v1/threads/{id}/turns/{turn_id}/receipt` | A Runtime thread (the app, `codewhale serve`), behind the normal `/v1` bearer boundary |
+| `coding-assistant receipts [ID\|--last] [--turn T] [--format md\|json]` | A saved session (id or unique prefix), including its retained terminal failures, or a Runtime thread (`thr_…`); with no id, the most recently updated one. `receipt` is an alias |
+| `GET /v1/threads/{id}/receipt`, `GET /v1/threads/{id}/turns/{turn_id}/receipt` | A Runtime thread (the app, `coding-assistant serve`), behind the normal `/v1` bearer boundary |
 
 All three only read. They never call a provider, run a tool, write a file,
 or change runtime state.
 
 Exec runs that offer tools, including `exec --auto`, save a session in every
-output format, so `codewhale receipts --last` can read their receipts after
+output format, so `coding-assistant receipts --last` can read their receipts after
 they finish. Resumed sessions and `--output-format stream-json` runs are also
 saved. Other answer-only text and `--json` runs are saved only if conversation
 compaction starts; use `--output-format stream-json` to always keep a session.
 
-`codewhale receipts` reads Runtime threads from the machine's default store
-(`tasks/runtime/`, or `$CODEWHALE_RUNTIME_DIR`). A thread kept in one
+`coding-assistant receipts` reads Runtime threads from the machine's default store
+(`tasks/runtime/`, or `$CODING_ASSISTANT_RUNTIME_DIR`). A thread kept in one
 terminal session's own store (`sessions/<id>/runtime/`) is not found by id;
 the API reads whatever store its server owns.
 
@@ -98,7 +98,7 @@ failure history from tool results alone.
 | … by session rule | A remembered "for this session" rule answered | `decided_by: "session_rule"`; Runtime event with `auto` and a `grant_id` |
 | … by posture | The mode or permission posture answered without a prompt | `decided_by: "posture"`; Runtime event with `auto` or `posture` |
 | approval timed out | The card expired unanswered | outcome `timeout` |
-| turn stopped while waiting / nobody could be asked | Codewhale could not ask anyone: the turn had ended or stopped, or the request never reached a person. Counted as not answered, never as a denial, even where the record says `denied` | `decided_by: "host"` |
+| turn stopped while waiting / nobody could be asked | Coding Assistant could not ask anyone: the turn had ended or stopped, or the request never reached a person. Counted as not answered, never as a denial, even where the record says `denied` | `decided_by: "host"` |
 | approved / denied, with no "by" | A record written before 0.10.1, or a sub-agent's request. The totals say "(decider not recorded)" | no `decided_by` |
 
 The totals line counts approvals and denials separately, by who gave them:
@@ -117,13 +117,13 @@ start (below).
 
 ### Blocked before it ran
 
-Codewhale answers a call it will not run with an error result, the same way
+Coding Assistant answers a call it will not run with an error result, the same way
 a tool reports a failure: an Auto-Review or guardian block, a tool-policy or
 allow-list denial, a sandbox escalation the posture cannot grant, input that
 did not parse, or a tool that is not available. None of these writes an
 approval, so a receipt reads the result itself:
 
-- **Blocked:** the result is Codewhale's own refusal text (`Tool 'x' was
+- **Blocked:** the result is Coding Assistant's own refusal text (`Tool 'x' was
   denied: …`, `Invalid input for tool …`, `BLOCKED: …`, a validation
   feedback line with `"side_effect_status":"not_started"`, or a Runtime
   thread's `Failed to authorize tool execution: …`). Listed as
@@ -133,10 +133,10 @@ approval, so a receipt reads the result itself:
   writes keeps the `Tool 'x' was denied:` lead, including ones that name
   their own fix (Plan mode, `allow_shell`); sessions saved before 0.10.1
   wrote some of those without it, and such a call reads as a failure.
-- **Only Codewhale's own words count.** An MCP server's or GitHub's reply,
+- **Only Coding Assistant's own words count.** An MCP server's or GitHub's reply,
   a fetched page, a program's output (code tools), and a sub-agent's words
   can say anything, so a failed call to one of those is judged by the
-  metadata Codewhale wrote for it, never its text: an MCP server that
+  metadata Coding Assistant wrote for it, never its text: an MCP server that
   answers `BLOCKED: …` or `{"side_effect_status":"not_started"}` is listed
   as a failed call that ran. `BLOCKED:` counts only from the shell tools,
   and the validation feedback line only as the result's last line.
@@ -201,7 +201,7 @@ In JSON, the same section is `usage`, with the cost as an object:
 - A Runtime thread's receipt carries token counts from its turn records and
   no cost; `GET /v1/threads/{id}/usage` reports a thread's cost and what it
   covers.
-- `codewhale metrics` counts the same usage from saved terminal sessions on
+- `coding-assistant metrics` counts the same usage from saved terminal sessions on
   its own line, apart from Runtime `turn.usage` events, because a
   session-scoped Runtime store can describe the same call from its side.
 
@@ -213,7 +213,7 @@ treat the field as optional.
 The receipt says so instead of guessing:
 
 - **Shell file changes in a Runtime thread.** A terminal session reads the
-  files a command changed from the workspace snapshots Codewhale takes
+  files a command changed from the workspace snapshots Coding Assistant takes
   before and after each turn (`git diff` between the two, inside the
   snapshot side repo; at most 50 paths a turn). A Runtime thread's snapshots
   are not tagged with the thread, so its receipt lists only file tools. A
@@ -270,7 +270,7 @@ totals always cover every action, and `omitted_actions` counts the rest.
 
 ```json
 {
-  "schema_id": "codewhale.receipt/v1",
+  "schema_id": "coding-assistant.receipt/v1",
   "source": {
     "kind": "thread",
     "id": "thr_19a0141a",
@@ -339,12 +339,12 @@ does not have is an error, not an empty receipt.
 
 ## `audit.log` is not the receipt
 
-`~/.codewhale/audit.log` is a security-event log: credential saves and
+`~/.coding-assistant/audit.log` is a security-event log: credential saves and
 clears, hook environment key names, compaction passes, goal completions, the
 terminal's own approval routing, Auto-Review verdicts (`tool.gate.decision`),
 and outbound network decisions when `[network]` auditing is
 on. It has never held commands or file changes, and
-turns run by the app or `codewhale serve` write no approvals there. Their
+turns run by the app or `coding-assistant serve` write no approvals there. Their
 approvals are in the session's `approval_receipts.jsonl` and the thread's
 event log, which is where receipts read them.
 
@@ -358,8 +358,8 @@ a receipt to see what ran.
 
 ## Review Receipts
 
-`codewhale review --write-receipt` writes a local JSON receipt for the reviewed
-diff under the Codewhale state directory (`review-receipts/`) unless
+`coding-assistant review --write-receipt` writes a local JSON receipt for the reviewed
+diff under the Coding Assistant state directory (`review-receipts/`) unless
 `--receipt-path <path>` is provided. This is a pre-push handoff artifact: it
 records what diff was reviewed and what the review reported, without pushing,
 tagging, opening a PR, or claiming to replace maintainer review.
@@ -382,10 +382,10 @@ The current receipt includes:
   use schema version 2 so older readers reject rather than misinterpret them.
 
 The receipt deliberately does not include the raw diff body. Re-run
-`codewhale review --write-receipt` after changing the diff; reviewers should
+`coding-assistant review --write-receipt` after changing the diff; reviewers should
 compare the `diff_fingerprint` before reusing a receipt in a PR handoff.
 
-`codewhale review --check-receipt` is the local pre-push gate. It does not call
+`coding-assistant review --check-receipt` is the local pre-push gate. It does not call
 a model; it compares the current diff fingerprint with a supplied receipt
 (`--receipt-path <path>`) or the latest matching local receipt. The check exits
 nonzero when the diff no longer matches, the receipt schema is unsupported, the
@@ -431,6 +431,6 @@ The builder is deterministic and conservative:
    diff) when saved, otherwise from the call's own input (an edit's
    replacement text, a patch's hunks). A failed call changed nothing and
    carries no counts.
-5. Nothing is derived from model prose. Two fixed kinds of text Codewhale
+5. Nothing is derived from model prose. Two fixed kinds of text Coding Assistant
    itself writes are read: the shell's status lines (for an exit code) and
    its refusal text (for a call it blocked); see "Blocked before it ran".

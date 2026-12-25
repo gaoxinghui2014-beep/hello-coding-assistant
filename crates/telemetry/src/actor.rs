@@ -97,7 +97,7 @@ impl Handle {
         // A detached thread: nothing joins it, and the process exiting while it
         // is mid-write is exactly the case the torn-line tolerance covers.
         let _ = std::thread::Builder::new()
-            .name("codewhale-telemetry".to_string())
+            .name("coding-assistant-telemetry".to_string())
             .spawn(move || run(&context, &rx, &worker_pending));
         Self {
             tx,
@@ -333,7 +333,7 @@ pub(crate) fn spawn_recovery(context: Context) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("codewhale-telemetry-recover".to_string())
+        .name("coding-assistant-telemetry-recover".to_string())
         .spawn(move || {
             let _ = catch_unwind(AssertUnwindSafe(|| recover(&context)));
         });

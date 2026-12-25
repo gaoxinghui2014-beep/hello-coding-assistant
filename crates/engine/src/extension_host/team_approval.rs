@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use codewhale_config::OwnerRef;
+use coding_assistant_config::OwnerRef;
 
 use super::HostAttachment;
 use crate::core::ops::TurnInputAuthorship;
@@ -114,7 +114,7 @@ impl HostAttachment {
             .into_iter()
             .filter(|tool| {
                 tool.name == "agent_teams_approve"
-                    && codewhale_plugins::builtin::is_bundled_agent_teams_id(
+                    && coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
                         &tool.owner.plugin_id,
                         &tool.plugin_name,
                     )

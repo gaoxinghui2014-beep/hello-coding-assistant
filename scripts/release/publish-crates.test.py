@@ -17,7 +17,7 @@ class WorkspacePackageTests(unittest.TestCase):
         files = subprocess.check_output(
             [
                 SCRIPTS.parent / "dev-cargo.sh",
-                "package", "--locked", "--list", "--allow-dirty", "-p", "codewhale-tui",
+                "package", "--locked", "--list", "--allow-dirty", "-p", "coding-assistant-tui",
             ],
             cwd=SCRIPTS.parents[1],
             text=True,
@@ -38,7 +38,7 @@ class PublishPreflightTests(unittest.TestCase):
             shutil.copy2(SCRIPTS / name, self.scripts / name)
         (self.scripts / "crates.sh").write_text(
             (SCRIPTS / "crates.sh").read_text()
-            + "release_crates=(codewhale-preflight-base codewhale-preflight-app)\n"
+            + "release_crates=(coding-assistant-preflight-base coding-assistant-preflight-app)\n"
         )
         # These independently tested guards require a real GitHub release. The
         # fixture tests the subsequent Cargo boundary without contacting GitHub.
@@ -54,20 +54,20 @@ class PublishPreflightTests(unittest.TestCase):
             source.parent.mkdir(parents=True, exist_ok=True)
             source.write_text(document)
             for name in ("base", "app"):
-                target = self.root / name / "codewhale-notices" / document
+                target = self.root / name / "coding-assistant-notices" / document
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
         for name in ("base", "app"):
             crate = self.root / name
             (crate / "src").mkdir(parents=True)
             manifest = (
-                f'[package]\nname = "codewhale-preflight-{name}"\n'
+                f'[package]\nname = "coding-assistant-preflight-{name}"\n'
                 'version = "0.0.0"\nedition = "2021"\nlicense = "MIT"\n'
                 'exclude = ["src/payload.txt"]\n'
             )
             if name == "app":
                 manifest += (
-                    '[dependencies]\ncodewhale-preflight-base = '
+                    '[dependencies]\ncoding-assistant-preflight-base = '
                     '{ path = "../base", version = "=0.0.0" }\n'
                 )
             (crate / "Cargo.toml").write_text(manifest)
@@ -164,26 +164,26 @@ class PublishPreflightTests(unittest.TestCase):
         manifest = self.root / "app/Cargo.toml"
         manifest.write_text(manifest.read_text().replace('exclude = ["src/payload.txt"]\n', ""))
         for name in ("base", "app"):
-            (self.index / f"codewhale-preflight-{name}").touch()
+            (self.index / f"coding-assistant-preflight-{name}").touch()
         output = self.run_command(
             ["bash", str(self.scripts / "publish-crates.sh"), "publish"], success=True
         )
-        self.assertIn("Skipping codewhale-preflight-base", output)
-        self.assertIn("Skipping codewhale-preflight-app", output)
-        self.assertTrue((self.root / "target/package/codewhale-preflight-app-0.0.0.crate").exists())
+        self.assertIn("Skipping coding-assistant-preflight-base", output)
+        self.assertIn("Skipping coding-assistant-preflight-app", output)
+        self.assertTrue((self.root / "target/package/coding-assistant-preflight-app-0.0.0.crate").exists())
         self.assertFalse(self.uploads.exists())
 
     def test_rate_limited_upload_waits_and_resumes(self):
         manifest = self.root / "app/Cargo.toml"
         manifest.write_text(manifest.read_text().replace('exclude = ["src/payload.txt"]\n', ""))
-        (self.index / "codewhale-preflight-base").touch()
+        (self.index / "coding-assistant-preflight-base").touch()
         self.env["TEST_RATE_LIMIT"] = "1"
         output = self.run_command(
             ["bash", str(self.scripts / "publish-crates.sh"), "publish"], success=True
         )
-        self.assertIn("Skipping codewhale-preflight-base 0.0.0; already published.", output)
-        self.assertIn("Rate limited publishing codewhale-preflight-app 0.0.0; waiting until", output)
-        self.assertIn("Published codewhale-preflight-app 0.0.0.", output)
+        self.assertIn("Skipping coding-assistant-preflight-base 0.0.0; already published.", output)
+        self.assertIn("Rate limited publishing coding-assistant-preflight-app 0.0.0; waiting until", output)
+        self.assertIn("Published coding-assistant-preflight-app 0.0.0.", output)
         self.assertEqual(self.uploads.read_text().split(), ["attempted", "attempted"])
         self.assertEqual(self.sleeps.read_text().split(), ["30"])
 
@@ -193,7 +193,7 @@ class PublishPreflightTests(unittest.TestCase):
         output = self.run_command(
             ["bash", str(self.scripts / "publish-crates.sh"), "publish"], success=False
         )
-        self.assertIn("Publishing codewhale-preflight-base 0.0.0 failed; stopping.", output)
+        self.assertIn("Publishing coding-assistant-preflight-base 0.0.0 failed; stopping.", output)
         self.assertEqual(self.uploads.read_text().split(), ["attempted"])
 
     def test_dry_run_builds_dependent_tarball(self):
@@ -213,8 +213,8 @@ class PublishPreflightTests(unittest.TestCase):
     def test_changed_and_missing_notices_refuse_upload(self):
         manifest = self.root / "app/Cargo.toml"
         manifest.write_text(manifest.read_text().replace('exclude = ["src/payload.txt"]\n', ""))
-        (self.root / "app/codewhale-notices/THIRD_PARTY_NOTICES.md").write_text("out of date")
-        (self.root / "base/codewhale-notices/docs/THIRD_PARTY_NOTICES.md").unlink()
+        (self.root / "app/coding-assistant-notices/THIRD_PARTY_NOTICES.md").write_text("out of date")
+        (self.root / "base/coding-assistant-notices/docs/THIRD_PARTY_NOTICES.md").unlink()
         output = self.run_command(
             ["bash", str(self.scripts / "publish-crates.sh"), "publish"], success=False
         )
@@ -223,7 +223,7 @@ class PublishPreflightTests(unittest.TestCase):
         self.assertIn("missing docs/THIRD_PARTY_NOTICES.md", output)
 
     def test_oversized_tarball_is_refused_before_any_upload(self):
-        # crates.io refused codewhale-tui's 11.93 MiB tarball with HTTP 413 in
+        # crates.io refused coding-assistant-tui's 11.93 MiB tarball with HTTP 413 in
         # v0.10.1, after 26 crates had already uploaded. An oversized tarball
         # must stop the release before the first upload; incompressible bytes
         # keep this fixture's packed tarball over the real 10 MiB limit.
@@ -234,7 +234,7 @@ class PublishPreflightTests(unittest.TestCase):
             ["bash", str(self.scripts / "publish-crates.sh"), "publish"], success=False
         )
         self.assertFalse(self.uploads.exists(), "upload reached before the size gate")
-        self.assertIn("codewhale-preflight-app", output)
+        self.assertIn("coding-assistant-preflight-app", output)
         self.assertIn("over the crates.io limit", output)
         self.assertIn("10485760", output)
 

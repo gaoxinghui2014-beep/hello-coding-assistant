@@ -1,14 +1,14 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use codewhale_workflow_py::testing::{FakeDriver, FakeReply};
-use codewhale_workflow_py::{
+use coding_assistant_workflow_py::testing::{FakeDriver, FakeReply};
+use coding_assistant_workflow_py::{
     DriverError, ProgressEvent, SpawnedTask, TaskRequest, WorkflowDriver, WorkflowVm,
 };
 use serde_json::{Value, json};
 
 const RECIPE: &str =
-    include_str!("../../../.codewhale/workflows/operate_evolution_search.workflow.py");
+    include_str!("../../../.coding-assistant/workflows/operate_evolution_search.workflow.py");
 
 #[derive(Clone, Copy)]
 struct Verdicts {

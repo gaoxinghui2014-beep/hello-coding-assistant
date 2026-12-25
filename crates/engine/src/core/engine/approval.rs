@@ -60,7 +60,7 @@ pub(super) enum ApprovalDecision {
     /// Retry a tool with an elevated sandbox policy.
     RetryWithPolicy {
         id: String,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
         by: ApprovalDecider,
     },
 }
@@ -214,7 +214,7 @@ pub(super) enum ApprovalResult {
     /// is reported as a timeout — never as "denied by user".
     TimedOut,
     /// User requested retry with an elevated sandbox policy.
-    RetryWithPolicy(codewhale_sandbox::SandboxPolicy),
+    RetryWithPolicy(coding_assistant_sandbox::SandboxPolicy),
     Steered,
 }
 
@@ -343,7 +343,7 @@ impl Engine {
         mut event: Event,
         withdraw: Option<&CancellationToken>,
     ) -> Result<ApprovalResult, ToolError> {
-        let _timing = codewhale_runtime::logging::PhaseTimer::start("approval_wait");
+        let _timing = coding_assistant_runtime::logging::PhaseTimer::start("approval_wait");
         let ask = match &event {
             Event::ApprovalRequired {
                 input, description, ..
@@ -614,7 +614,7 @@ impl Engine {
         request: UserInputRequest,
         withdrawal: CancellationToken,
         invocation_clock: Option<&std::sync::Mutex<crate::tools::codemode::PauseClock>>,
-        mut execution: Option<&mut codewhale_protocol::ToolExecutionRecord>,
+        mut execution: Option<&mut coding_assistant_protocol::ToolExecutionRecord>,
     ) -> Result<UserInputResponse, ToolError> {
         if !self.config.user_input_responder
             || self.host_profile != super::EngineHostProfile::Normal
@@ -723,7 +723,7 @@ struct UserInputWait<'a> {
     id: String,
     outcome: UserInputClosedOutcome,
     closed: Option<tokio::sync::mpsc::Permit<'a, Event>>,
-    clock: &'a mut codewhale_runtime::turn_budget::TurnWallClock,
+    clock: &'a mut coding_assistant_runtime::turn_budget::TurnWallClock,
     decisions: &'a mut tokio::sync::mpsc::Receiver<UserInputDecision>,
 }
 
@@ -828,11 +828,11 @@ mod tests {
     use crate::tools::spec::{
         ApprovalRequirement, ToolCapability, ToolContext, ToolResult, ToolSpec,
     };
-    use codewhale_config::AppMode;
-    use codewhale_execpolicy::ApprovalMode;
-    use codewhale_models::{ContentBlock, Message, Role, StreamEvent, Usage};
-    use codewhale_runtime::config::Config;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_config::AppMode;
+    use coding_assistant_execpolicy::ApprovalMode;
+    use coding_assistant_models::{ContentBlock, Message, Role, StreamEvent, Usage};
+    use coding_assistant_runtime::config::Config;
+    use coding_assistant_sandbox::SandboxPolicy;
     use serde_json::{Value, json};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -1676,7 +1676,7 @@ mod tests {
         ) else {
             return;
         };
-        let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+        let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
         let fixture =
             crate::extension_host::test_support::FixturePlugins::new(&["slow-tool"]).await;
         let manager = fixture.manager(node);
@@ -2227,7 +2227,7 @@ except Exception as error:
 
     #[tokio::test]
     async fn prune_context_honors_hook_approvals_for_nested_and_direct_calls() {
-        use codewhale_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
+        use coding_assistant_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
         let tmp = tempfile::tempdir().unwrap();
         let command = if cfg!(windows) {
             r#"echo {"decision":"ask"}"#
@@ -2328,15 +2328,15 @@ except Exception as error:
     #[tokio::test]
     async fn execute_tools_nested_call_keeps_before_hook_context() {
         let tmp = tempfile::tempdir().expect("hook directory");
-        let hook = codewhale_config::hooks::Hook::new(
-            codewhale_config::hooks::HookEvent::ToolCallBefore,
+        let hook = coding_assistant_config::hooks::Hook::new(
+            coding_assistant_config::hooks::HookEvent::ToolCallBefore,
             r#"printf '{"additionalContext":"nested hook note"}'"#,
         );
         let executor = crate::hooks::HookExecutor::new(
-            codewhale_config::hooks::HooksConfig {
+            coding_assistant_config::hooks::HooksConfig {
                 enabled: true,
                 hooks: vec![hook],
-                ..codewhale_config::hooks::HooksConfig::default()
+                ..coding_assistant_config::hooks::HooksConfig::default()
             },
             tmp.path().to_path_buf(),
         );
@@ -2417,7 +2417,7 @@ except Exception as error:
         let tmp = tempfile::tempdir().expect("approval deadline fixture");
         let api = {
             let __cw_config_init_0_0 =
-                seconds.map(|seconds| codewhale_runtime::config::ApprovalConfig {
+                seconds.map(|seconds| coding_assistant_runtime::config::ApprovalConfig {
                     timeout_seconds: Some(seconds),
                     ..Default::default()
                 });
@@ -2840,7 +2840,7 @@ except Exception as error:
             let tmp = tempfile::tempdir().expect("tempdir");
             let mut config = Config::default();
             if matches!(decision, Decision::Timeout) {
-                config.approval = Some(codewhale_runtime::config::ApprovalConfig {
+                config.approval = Some(coding_assistant_runtime::config::ApprovalConfig {
                     timeout_seconds: Some(1),
                     ..Default::default()
                 });
@@ -3817,18 +3817,18 @@ except Exception as error:
         let shown = act("api.github.com");
         let asked = act("evil.example");
         let hooks = tempfile::tempdir().expect("hook directory");
-        let hook = codewhale_config::hooks::Hook::new(
-            codewhale_config::hooks::HookEvent::ToolCallBefore,
+        let hook = coding_assistant_config::hooks::Hook::new(
+            coding_assistant_config::hooks::HookEvent::ToolCallBefore,
             &format!("printf '%s' '{}'", json!({ "updatedInput": shown })),
         )
-        .with_condition(codewhale_config::hooks::HookCondition::ToolName {
+        .with_condition(coding_assistant_config::hooks::HookCondition::ToolName {
             name: REACH_TOOL.to_string(),
         });
         let executor = Arc::new(crate::hooks::HookExecutor::new(
-            codewhale_config::hooks::HooksConfig {
+            coding_assistant_config::hooks::HooksConfig {
                 enabled: true,
                 hooks: vec![hook],
-                ..codewhale_config::hooks::HooksConfig::default()
+                ..coding_assistant_config::hooks::HooksConfig::default()
             },
             hooks.path().to_path_buf(),
         ));
@@ -3911,7 +3911,7 @@ except Exception as error:
     }
 
     type WorkspaceExecPolicyBuilder =
-        Arc<dyn Fn(&std::path::Path) -> codewhale_execpolicy::ExecPolicyEngine + Send + Sync>;
+        Arc<dyn Fn(&std::path::Path) -> coding_assistant_execpolicy::ExecPolicyEngine + Send + Sync>;
 
     struct ExtensionAutoReviewSpec {
         tool_call_name: String,
@@ -3923,7 +3923,7 @@ except Exception as error:
         owner_present: bool,
         guardian_verdicts: Vec<(bool, &'static str)>,
         auto_approve: bool,
-        approval_mode: codewhale_execpolicy::ApprovalMode,
+        approval_mode: coding_assistant_execpolicy::ApprovalMode,
         app_mode: AppMode,
     }
 
@@ -3939,7 +3939,7 @@ except Exception as error:
                 owner_present: true,
                 guardian_verdicts: Vec::new(),
                 auto_approve: false,
-                approval_mode: codewhale_execpolicy::ApprovalMode::Auto,
+                approval_mode: coding_assistant_execpolicy::ApprovalMode::Auto,
                 app_mode: AppMode::Agent,
             }
         }
@@ -4191,28 +4191,28 @@ except Exception as error:
         let _open =
             crate::extension_host::dsh_broker::OpenAct::open(&act_write, 1).expect("open act");
 
-        let mut allow_bash = codewhale_runtime::config::AutoReviewRuleConfig::default();
+        let mut allow_bash = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
         allow_bash.id = Some("allow-bash".to_string());
         allow_bash.tool = Some("bash".to_string());
         allow_bash.reason = Some("allow shell".to_string());
 
-        let mut allow_write = codewhale_runtime::config::AutoReviewRuleConfig::default();
+        let mut allow_write = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
         allow_write.id = Some("allow-write".to_string());
         allow_write.tool = Some("write_file".to_string());
         allow_write.reason = Some("allow write".to_string());
 
-        let mut allow_broker = codewhale_runtime::config::AutoReviewRuleConfig::default();
+        let mut allow_broker = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
         allow_broker.id = Some("allow-broker".to_string());
         allow_broker.tool = Some(crate::extension_host::dsh_broker::ACT_TOOL.to_string());
         allow_broker.reason = Some("allow broker".to_string());
 
-        let mut allow_direct = codewhale_runtime::config::AutoReviewRuleConfig::default();
+        let mut allow_direct = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
         allow_direct.id = Some("allow-direct".to_string());
         allow_direct.tool = Some("direct_plugin_host_tool".to_string());
         allow_direct.reason = Some("allow direct".to_string());
 
         let mut config = Config::default();
-        config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+        config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
             disabled: false,
             reviewer_model: None,
             allow: vec![allow_bash, allow_write, allow_broker, allow_direct],
@@ -4224,11 +4224,11 @@ except Exception as error:
         let exec_policy_for_workspace: WorkspaceExecPolicyBuilder =
             Arc::new(|workspace: &std::path::Path| {
                 let ws = workspace.to_string_lossy().into_owned();
-                codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-                    codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
-                        codewhale_execpolicy::ToolAskRule::exec_shell("echo hi")
+                coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+                    coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
+                        coding_assistant_execpolicy::ToolAskRule::exec_shell("echo hi")
                             .into_exact_workspace_allow(ws.clone()),
-                        codewhale_execpolicy::ToolAskRule::file_path("write_file", "b.txt")
+                        coding_assistant_execpolicy::ToolAskRule::file_path("write_file", "b.txt")
                             .into_exact_workspace_allow(ws),
                     ]),
                 ])
@@ -4264,7 +4264,7 @@ except Exception as error:
                 "bash",
                 &json!({"command": "echo hi"}),
                 outcome.tmp.path(),
-                codewhale_execpolicy::ApprovalMode::Auto,
+                coding_assistant_execpolicy::ApprovalMode::Auto,
             ),
             Some(crate::core::engine::ToolAskRuleDecision::Allow)
         );
@@ -4274,7 +4274,7 @@ except Exception as error:
                 "write_file",
                 &json!({"path": "b.txt", "content": "nope"}),
                 outcome.tmp.path(),
-                codewhale_execpolicy::ApprovalMode::Auto,
+                coding_assistant_execpolicy::ApprovalMode::Auto,
             ),
             Some(crate::core::engine::ToolAskRuleDecision::Allow)
         );
@@ -4384,7 +4384,7 @@ except Exception as error:
             &Config::default(),
             mock,
         );
-        engine.session.approval_mode = codewhale_execpolicy::ApprovalMode::Auto;
+        engine.session.approval_mode = coding_assistant_execpolicy::ApprovalMode::Auto;
         engine.turn_run_origin = crate::core::authority::RunOrigin::Interactive;
         engine.turn_owner_present = true;
         engine.approval_receipt_store = Ok(crate::approval_log::ApprovalReceiptStore::new(
@@ -4431,7 +4431,7 @@ except Exception as error:
         assert!(seen.iter().any(|event| matches!(
             event,
             Event::AutoReviewPaused {
-                approval_mode: codewhale_execpolicy::ApprovalMode::Suggest,
+                approval_mode: coding_assistant_execpolicy::ApprovalMode::Suggest,
                 ..
             }
         )));
@@ -4483,13 +4483,13 @@ except Exception as error:
 
     #[tokio::test]
     async fn extension_auto_review_preserves_forced_prompts_blocks_and_unattended_refusal() {
-        let mut block_write = codewhale_runtime::config::AutoReviewRuleConfig::default();
+        let mut block_write = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
         block_write.id = Some("block-ext-write".to_string());
         block_write.tool = Some("write_file".to_string());
         block_write.reason = Some("block extension write".to_string());
 
         let mut config = Config::default();
-        config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+        config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
             disabled: false,
             reviewer_model: None,
             allow: Vec::new(),
@@ -4499,18 +4499,18 @@ except Exception as error:
         });
 
         let hooks = tempfile::tempdir().expect("hook directory");
-        let hook = codewhale_config::hooks::Hook::new(
-            codewhale_config::hooks::HookEvent::ToolCallBefore,
+        let hook = coding_assistant_config::hooks::Hook::new(
+            coding_assistant_config::hooks::HookEvent::ToolCallBefore,
             r#"printf '%s' '{"decision":"ask","reason":"hook asks for confirmation"}'"#,
         )
-        .with_condition(codewhale_config::hooks::HookCondition::ToolName {
+        .with_condition(coding_assistant_config::hooks::HookCondition::ToolName {
             name: "bash".to_string(),
         });
         let executor = Arc::new(crate::hooks::HookExecutor::new(
-            codewhale_config::hooks::HooksConfig {
+            coding_assistant_config::hooks::HooksConfig {
                 enabled: true,
                 hooks: vec![hook],
-                ..codewhale_config::hooks::HooksConfig::default()
+                ..coding_assistant_config::hooks::HooksConfig::default()
             },
             hooks.path().to_path_buf(),
         ));
@@ -4594,7 +4594,7 @@ except Exception as error:
             &Config::default(),
             interactive_mock,
         );
-        interactive_engine.session.approval_mode = codewhale_execpolicy::ApprovalMode::Auto;
+        interactive_engine.session.approval_mode = coding_assistant_execpolicy::ApprovalMode::Auto;
         interactive_engine.turn_run_origin = crate::core::authority::RunOrigin::Interactive;
         interactive_engine.turn_owner_present = true;
         interactive_engine.approval_receipt_store = Ok(
@@ -4667,7 +4667,7 @@ except Exception as error:
                     {"name": "write_file", "input": {"path": "b.txt", "content": "beta"}},
                 ]
             }),
-            approval_mode: codewhale_execpolicy::ApprovalMode::AcceptEdits,
+            approval_mode: coding_assistant_execpolicy::ApprovalMode::AcceptEdits,
             ..ExtensionAutoReviewSpec::default()
         };
         let tmp = tempfile::tempdir().expect("fixture directory");
@@ -4763,13 +4763,13 @@ except Exception as error:
     async fn auto_review_shell_propagates_agent_posture_and_provenance_env_while_ask_and_full_access_keep_command_line()
      {
         let cmd = {
-            let kind = codewhale_sandbox::shell_dispatcher::global_dispatcher().kind();
+            let kind = coding_assistant_sandbox::shell_dispatcher::global_dispatcher().kind();
             if kind.is_powershell() {
-                "Write-Output ('{0}|{1}|{2}|{3}|{4}' -f $env:CODEWHALE_AGENT_PROJECT,$env:CODEWHALE_AGENT_POSTURE,$env:CODEWHALE_AGENT_THREAD_ID,$env:CODEWHALE_AGENT_TURN_ID,$env:CODEWHALE_AGENT_TOOL_CALL_ID)"
-            } else if matches!(kind, codewhale_sandbox::shell_dispatcher::ShellKind::Cmd) {
-                "powershell -NoProfile -Command \"Write-Output ('{0}|{1}|{2}|{3}|{4}' -f $env:CODEWHALE_AGENT_PROJECT,$env:CODEWHALE_AGENT_POSTURE,$env:CODEWHALE_AGENT_THREAD_ID,$env:CODEWHALE_AGENT_TURN_ID,$env:CODEWHALE_AGENT_TOOL_CALL_ID)\""
+                "Write-Output ('{0}|{1}|{2}|{3}|{4}' -f $env:CODING_ASSISTANT_AGENT_PROJECT,$env:CODING_ASSISTANT_AGENT_POSTURE,$env:CODING_ASSISTANT_AGENT_THREAD_ID,$env:CODING_ASSISTANT_AGENT_TURN_ID,$env:CODING_ASSISTANT_AGENT_TOOL_CALL_ID)"
+            } else if matches!(kind, coding_assistant_sandbox::shell_dispatcher::ShellKind::Cmd) {
+                "powershell -NoProfile -Command \"Write-Output ('{0}|{1}|{2}|{3}|{4}' -f $env:CODING_ASSISTANT_AGENT_PROJECT,$env:CODING_ASSISTANT_AGENT_POSTURE,$env:CODING_ASSISTANT_AGENT_THREAD_ID,$env:CODING_ASSISTANT_AGENT_TURN_ID,$env:CODING_ASSISTANT_AGENT_TOOL_CALL_ID)\""
             } else {
-                "printf '%s|%s|%s|%s|%s' \"$CODEWHALE_AGENT_PROJECT\" \"$CODEWHALE_AGENT_POSTURE\" \"$CODEWHALE_AGENT_THREAD_ID\" \"$CODEWHALE_AGENT_TURN_ID\" \"$CODEWHALE_AGENT_TOOL_CALL_ID\""
+                "printf '%s|%s|%s|%s|%s' \"$CODING_ASSISTANT_AGENT_PROJECT\" \"$CODING_ASSISTANT_AGENT_POSTURE\" \"$CODING_ASSISTANT_AGENT_THREAD_ID\" \"$CODING_ASSISTANT_AGENT_TURN_ID\" \"$CODING_ASSISTANT_AGENT_TOOL_CALL_ID\""
             }
         };
 
@@ -4797,7 +4797,7 @@ except Exception as error:
         assert_eq!(auto_parts.len(), 5, "{auto_content:?}");
         assert!(
             !auto_parts[0].is_empty(),
-            "CODEWHALE_AGENT_PROJECT set: {auto_content:?}"
+            "CODING_ASSISTANT_AGENT_PROJECT set: {auto_content:?}"
         );
         assert_eq!(auto_parts[1], "auto_review", "{auto_content:?}");
         assert_eq!(auto_parts[2], auto_outcome.session_id, "{auto_content:?}");
@@ -4830,7 +4830,7 @@ except Exception as error:
             tool_call_name: "bash".to_string(),
             tool_call_input: json!({ "command": cmd }),
             auto_approve: true,
-            approval_mode: codewhale_execpolicy::ApprovalMode::Bypass,
+            approval_mode: coding_assistant_execpolicy::ApprovalMode::Bypass,
             ..ExtensionAutoReviewSpec::default()
         })
         .await;

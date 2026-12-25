@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/PLUGINS.md](zh_hans/PLUGINS.md)。
 
-To create a bundle, start with [Write your first Codewhale plugin](PLUGIN_AUTHORING.md)
+To create a bundle, start with [Write your first Coding Assistant plugin](PLUGIN_AUTHORING.md)
 and its runnable Skills example.
 
 This is the walkthrough for the `/plugin install` on-ramp.
@@ -12,7 +12,7 @@ format (`plugin.json`, compatible `kimi.plugin.json` or
 the trust/enable lifecycle — this document covers how bits get onto disk in
 the first place.
 
-Everything you add to Codewhale is a plugin. A skill, an MCP connector and a hook
+Everything you add to Coding Assistant is a plugin. A skill, an MCP connector and a hook
 are each a plugin, or part of one, and each has a kind: Skill, Connector, Hook,
 Command. A skill you set up by hand is a plugin of the kind Skill, a server you
 configure is a plugin of the kind Connector, and a hook you configure is a plugin
@@ -28,7 +28,7 @@ provider or another agent; it is not a kind of plugin.
 | What you need | Use | Starting point |
 | --- | --- | --- |
 | Reusable instructions that work through your existing tools | A plugin that adds a skill | `/skills`, then `/skill <name>`; [Skills](SKILLS.md) |
-| A reviewed bundle of workflows, tools, commands or agent profiles | A plugin bundle | `/plugin marketplace list`; [first-party catalog](https://github.com/codewhale-hq/codewhale-plugin-marketplace) |
+| A reviewed bundle of workflows, tools, commands or agent profiles | A plugin bundle | `/plugin marketplace list`; [first-party catalog](https://github.com/coding-assistant-hq/coding-assistant-plugin-marketplace) |
 | Tools or context from a particular local process or remote service | A plugin that adds an MCP connector | `/mcp`; [MCP setup](MCP.md) |
 
 A plugin can combine skills, Markdown commands, Fleet agent profiles, hooks,
@@ -52,9 +52,9 @@ For example, configure [Cloudflare's public documentation server](https://develo
 directly, or install the `cloudflare-docs` plugin when you also want its skill:
 
 ```sh
-codewhale mcp add cloudflare-docs --url https://docs.mcp.cloudflare.com/mcp
-codewhale mcp connect cloudflare-docs
-codewhale mcp tools cloudflare-docs
+coding-assistant mcp add cloudflare-docs --url https://docs.mcp.cloudflare.com/mcp
+coding-assistant mcp connect cloudflare-docs
+coding-assistant mcp tools cloudflare-docs
 ```
 
 Choose one setup for that server. `connect` is a diagnostic connection; it does
@@ -86,14 +86,14 @@ step, but never installs, trusts, or enables a bundle on its own.
 ## Saved marketplace size
 
 The combined list of catalogs in `marketplaces.json` can use up to 1 MiB.
-Codewhale counts the file as it will be saved, including JSON formatting.
-If a catalog would exceed the limit, Codewhale keeps the previous list.
+Coding Assistant counts the file as it will be saved, including JSON formatting.
+If a catalog would exceed the limit, Coding Assistant keeps the previous list.
 Try a smaller catalog or remove one you no longer need before trying again.
 This check leaves files that already exceed the limit untouched.
 
-## How Codewhale offers plugins
+## How Coding Assistant offers plugins
 
-Codewhale is helpful about plugins, not pushy. The rules:
+Coding Assistant is helpful about plugins, not pushy. The rules:
 
 - **One proactive surface.** In the terminal, sending a task can show one quiet
   toast when the prompt matches an installed-but-idle plugin or a catalog
@@ -112,17 +112,17 @@ Codewhale is helpful about plugins, not pushy. The rules:
   get the tool.
 - **Desktop asks in the conversation.** A Desktop agent can ask one question to
   connect a service from the connector list or to review a plugin from
-  Codewhale's catalog, and Desktop shows it as a setup card. **Not now**
+  Coding Assistant's catalog, and Desktop shows it as a setup card. **Not now**
   settles that service or plugin for the session: a repeated offer is answered
   **Not now** without being shown. You can still set it up in Connectors or
-  Plugins. Codewhale forgets the answer when it restarts. Computer Use is not
+  Plugins. Coding Assistant forgets the answer when it restarts. Computer Use is not
   set up this way: the card sends you to Settings to turn it on.
 - **Built-ins are never advertised.** Inspect existing bundles in `/plugin list`
   and Plugins before installing another copy. Older CLI releases embedded
   Computer Use as a built-in; current releases install it from the catalog.
   See [Computer Use across versions](PLUGIN_MARKETPLACE.md#computer-use-across-versions).
 - **Specific terms only.** Generic words (accessibility, browser, chrome,
-  docs, screenshot, web, wiki, …) and Codewhale's own vocabulary (agent, code,
+  docs, screenshot, web, wiki, …) and Coding Assistant's own vocabulary (agent, code,
   data, MCP, model, session, tool) never trigger an offer, so asking why an
   MCP server is stuck does not suggest a vendor's plugin. Distinctive names,
   phrases and domains still do. The matcher and the marketplace's
@@ -141,7 +141,7 @@ Codewhale is helpful about plugins, not pushy. The rules:
 - **Discovery is passive.** Find new plugins in these docs,
   `/plugin marketplace list`, Plugins, and the browser guide below.
 
-Codewhale does not invent a remote plugin URL; missing plugins are suggested
+Coding Assistant does not invent a remote plugin URL; missing plugins are suggested
 only from available catalogs. On-disk bundle changes still toast
 `/plugin reload` on send and between turns.
 
@@ -155,21 +155,21 @@ what it can see.
 | `chrome-devtools` MCP (`/mcp recommendations`) | A Chrome it drives, which can include signed-in pages | DevTools-level inspection and performance work |
 | Playwright MCP (`/mcp recommendations`) | A fresh, isolated profile with `--isolated` | Scripted flows and testing without your identity |
 | Computer Use browser tools (off until reviewed) | One it launches, in a profile of its own | Browser steps inside a wider desktop task |
-| Chromewhale (developer preview, `codewhale-hq/codewhale-plugin-marketplace`) | Yours, already open, in your own Chrome profile; load unpacked | Reading or acting on the tab you are looking at, one granted site at a time |
+| Chromewhale (developer preview, `coding-assistant-hq/coding-assistant-plugin-marketplace`) | Yours, already open, in your own Chrome profile; load unpacked | Reading or acting on the tab you are looking at, one granted site at a time |
 
 None of these is offered to you proactively. Add the one that fits the job.
 
 ## Sources
 
-`codewhale install <spec>`, `codewhale plugins install <spec>`, and
+`coding-assistant install <spec>`, `coding-assistant plugins install <spec>`, and
 `/plugin install <spec>` use the same installer.
 The shell entry does not start a model or require model credentials. Both keep
 bundles disabled and untrusted until you explicitly review and enable them.
 
 ```sh
-codewhale install git:github.com/example/plugin@v1.0.0
-codewhale install npm:@example/plugin@1.0.0
-codewhale install ./local-plugin
+coding-assistant install git:github.com/example/plugin@v1.0.0
+coding-assistant install npm:@example/plugin@1.0.0
+coding-assistant install ./local-plugin
 ```
 
 Git shorthand supports GitHub archives only; refs must be a single safe segment.
@@ -200,10 +200,10 @@ name that resolves to one.
 
 The fetched tree must contain **exactly one** bundle root — a directory
 holding a `plugin.json`, compatible `kimi.plugin.json`,
-`.claude-plugin/plugin.json`, or legacy `plugin.toml` manifest. Kimi bundles are accepted when they use Codewhale-compatible Skills,
+`.claude-plugin/plugin.json`, or legacy `plugin.toml` manifest. Kimi bundles are accepted when they use CodingAssistant-compatible Skills,
 commands, agents, and MCP declarations; unsupported Kimi runtime fields fail
 closed instead of being silently ignored. Bundles land in
-the user plugins root at `~/.codewhale/plugins/<name>/`, where `<name>` is the
+the user plugins root at `~/.coding-assistant/plugins/<name>/`, where `<name>` is the
 manifest's plugin name.
 
 Claude bundles keep their metadata in `.claude-plugin/plugin.json` and their
@@ -232,7 +232,7 @@ you straight into the standard capability review:
 
 ```text
 /plugin install github:someone/neat-plugin
-→ Installed plugin 'neat-plugin' to ~/.codewhale/plugins/neat-plugin.
+→ Installed plugin 'neat-plugin' to ~/.coding-assistant/plugins/neat-plugin.
   It is disabled and untrusted. Review its requested authority below…
   <full inventory, permissions, MCP authority render>
   /plugin trust neat-plugin <content-hash>.<capability-hash>
@@ -273,19 +273,19 @@ matching and the plugin goes inactive until you review again.
 Run the full plugin lifecycle from a shell without starting a session:
 
 ```sh
-codewhale plugins install <spec> [--json]
-codewhale plugins show <name> [--json]
-codewhale plugins status [name] [--json]
-codewhale plugins trust <name> [--review-token TOKEN --yes] [--json]
-codewhale plugins enable <name> [--json]
-codewhale plugins disable <name> [--json]
-codewhale plugins update <name> [--json]
-codewhale plugins uninstall <name> [--yes] [--json]
-codewhale plugins revoke <name> [--json]
-codewhale plugins restage <name> [--json]
+coding-assistant plugins install <spec> [--json]
+coding-assistant plugins show <name> [--json]
+coding-assistant plugins status [name] [--json]
+coding-assistant plugins trust <name> [--review-token TOKEN --yes] [--json]
+coding-assistant plugins enable <name> [--json]
+coding-assistant plugins disable <name> [--json]
+coding-assistant plugins update <name> [--json]
+coding-assistant plugins uninstall <name> [--yes] [--json]
+coding-assistant plugins revoke <name> [--json]
+coding-assistant plugins restage <name> [--json]
 ```
 
-- `install` uses the same installer as `codewhale install <spec>` and leaves the
+- `install` uses the same installer as `coding-assistant install <spec>` and leaves the
   bundle disabled and untrusted.
 - `show` prints the same capability review as `trust` without prompting or
   changing trust state.
@@ -300,7 +300,7 @@ codewhale plugins restage <name> [--json]
 
 - Every install carries an `.installed-from` provenance marker. The installer
   **refuses to overwrite or delete** a bundle that lacks it — hand-placed
-  bundles under `~/.codewhale/plugins/` are never clobbered.
+  bundles under `~/.coding-assistant/plugins/` are never clobbered.
 - Tarballs are size-capped and extracted into a private staging directory
   first; path traversal (`..`, absolute paths) and symlinks/hard links inside
   the bundle are rejected, and the destination only appears via an atomic
@@ -310,4 +310,4 @@ codewhale plugins restage <name> [--json]
   install.
 - Newly installed bits are always **disabled and untrusted**; enablement only
   ever happens through the explicit trust review above.
-- Bundled first-party plugins (such as `agent-teams`) materialize a read-only staged snapshot with their verified `CONVERSION.json` closure and authorize `GET /v1/apps/plugins/{selector}/ui` on a fresh profile before `plugins/state.json` exists, while honoring managed-policy blocks, `CODEWHALE_DISABLE_BUNDLED_AGENT_TEAMS`, and immediate `412` revocation on disable.
+- Bundled first-party plugins (such as `agent-teams`) materialize a read-only staged snapshot with their verified `CONVERSION.json` closure and authorize `GET /v1/apps/plugins/{selector}/ui` on a fresh profile before `plugins/state.json` exists, while honoring managed-policy blocks, `CODING_ASSISTANT_DISABLE_BUNDLED_AGENT_TEAMS`, and immediate `412` revocation on disable.

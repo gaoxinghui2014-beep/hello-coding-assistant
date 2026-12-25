@@ -816,10 +816,10 @@ fn overlay_tickets_disable_expiry_and_source_changes_keep_channel_rollback_floor
 #[test]
 fn cloud_endpoint_contract_rejects_dynamic_origins_and_prefix_expansion() {
     assert!(base_url_allowed(
-        "codewhale",
-        crate::DEFAULT_CODEWHALE_BASE_URL
+        "coding-assistant",
+        crate::DEFAULT_CODING_ASSISTANT_BASE_URL
     ));
-    assert!(!base_url_allowed("codewhale", "https://private.example/v1"));
+    assert!(!base_url_allowed("coding-assistant", "https://private.example/v1"));
     assert!(base_url_allowed(
         "moonshot",
         "https://api.kimi.com/coding/v1"

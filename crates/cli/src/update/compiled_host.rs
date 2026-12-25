@@ -1,11 +1,11 @@
 //! Optional companion delivery through the existing updater's locked source.
 //! This is installation provenance, never a runtime or extension authority.
 use super::*;
-use codewhale_runtime::delivery_files::GuardedFile;
+use coding_assistant_runtime::delivery_files::GuardedFile;
 use std::collections::HashSet;
 
-const CATALOG: &str = "codewhale-extension-hosts.json";
-const RECEIPT: &str = "codewhale-extension-host.release.json";
+const CATALOG: &str = "coding-assistant-extension-hosts.json";
+const RECEIPT: &str = "coding-assistant-extension-host.release.json";
 
 #[derive(serde::Deserialize)]
 struct Catalog {
@@ -99,9 +99,9 @@ fn parse(bytes: &[u8], expected_version: &str) -> Result<Catalog> {
     let mut targets = HashSet::new();
     for host in &catalog.hosts {
         let (platform, arch) = native_target(&host.target)
-            .context("unsupported compiled host target; Android is not a qualified Codewhale delivery target")?;
+            .context("unsupported compiled host target; Android is not a qualified Coding Assistant delivery target")?;
         let minimum_native = if platform == "win32" { 8 } else { 1 };
-        let stem = format!("codewhale-extension-host-{}", host.target);
+        let stem = format!("coding-assistant-extension-host-{}", host.target);
         let binary = format!("{stem}{}", if platform == "win32" { ".exe" } else { "" });
         if !targets.insert(&host.target)
             || host.asset != binary
@@ -278,15 +278,15 @@ pub(super) fn owned_for_uninstall(directory: &Path, target: &str) -> Result<Vec<
         .find(|host| host.target == target)
         .context("installed compiled-host receipt has no matching target")?;
     let mut files = Vec::new();
-    let host_name = format!("codewhale-extension-host{}", std::env::consts::EXE_SUFFIX);
+    let host_name = format!("coding-assistant-extension-host{}", std::env::consts::EXE_SUFFIX);
     for (name, expected) in [
         (host_name.as_str(), host.sha256.as_str()),
         (
-            "codewhale-extension-host.LICENSES.txt",
+            "coding-assistant-extension-host.LICENSES.txt",
             host.notices_sha256.as_str(),
         ),
         (
-            "codewhale-extension-host.relink-source.tar.gz",
+            "coding-assistant-extension-host.relink-source.tar.gz",
             host.source_sha256.as_str(),
         ),
     ] {
@@ -309,7 +309,7 @@ pub(super) fn required_for(current_exe: &Path) -> Result<bool> {
         .parent()
         .context("updater executable has no parent")?;
     Ok(
-        std::env::var("CODEWHALE_INSTALL_COMPILED_HOST").as_deref() == Ok("1")
+        std::env::var("CODING_ASSISTANT_INSTALL_COMPILED_HOST").as_deref() == Ok("1")
             || GuardedFile::open_bounded(directory, RECEIPT, 64 * 1024)?.is_some(),
     )
 }
@@ -333,12 +333,12 @@ pub(super) fn prepare(
         .parent()
         .context("updater executable has no parent")?;
     let host_path = directory.join(format!(
-        "codewhale-extension-host{}",
+        "coding-assistant-extension-host{}",
         std::env::consts::EXE_SUFFIX
     ));
     let receipt_path = directory.join(RECEIPT);
     let mut receipt_file = GuardedFile::open_bounded(directory, RECEIPT, 64 * 1024)?;
-    let requested = std::env::var("CODEWHALE_INSTALL_COMPILED_HOST").as_deref() == Ok("1");
+    let requested = std::env::var("CODING_ASSISTANT_INSTALL_COMPILED_HOST").as_deref() == Ok("1");
     if receipt_file.is_none() && !requested {
         return Ok(None);
     }
@@ -359,11 +359,11 @@ pub(super) fn prepare(
                 entry.sha256.as_str(),
             ),
             (
-                "codewhale-extension-host.LICENSES.txt",
+                "coding-assistant-extension-host.LICENSES.txt",
                 entry.notices_sha256.as_str(),
             ),
             (
-                "codewhale-extension-host.relink-source.tar.gz",
+                "coding-assistant-extension-host.relink-source.tar.gz",
                 entry.source_sha256.as_str(),
             ),
         ] {
@@ -410,13 +410,13 @@ pub(super) fn prepare(
         (host.asset.as_str(), host_path, host.sha256.as_str(), true),
         (
             host.notices_asset.as_str(),
-            directory.join("codewhale-extension-host.LICENSES.txt"),
+            directory.join("coding-assistant-extension-host.LICENSES.txt"),
             host.notices_sha256.as_str(),
             false,
         ),
         (
             host.source_asset.as_str(),
-            directory.join("codewhale-extension-host.relink-source.tar.gz"),
+            directory.join("coding-assistant-extension-host.relink-source.tar.gz"),
             host.source_sha256.as_str(),
             false,
         ),
@@ -490,9 +490,9 @@ mod tests {
         serde_json::json!({
             "schema":1,"version":"0.10.1","source_sha":"b".repeat(40),"bundle_sha256":"a".repeat(64),
             "hosts":[{
-                "target":"linux-x64","asset":"codewhale-extension-host-linux-x64","sha256":"c".repeat(64),
-                "notices_asset":"codewhale-extension-host-linux-x64-LICENSES.txt","notices_sha256":"d".repeat(64),
-                "source_asset":"codewhale-extension-host-linux-x64-relink-source.tar.gz","source_sha256":"e".repeat(64),
+                "target":"linux-x64","asset":"coding-assistant-extension-host-linux-x64","sha256":"c".repeat(64),
+                "notices_asset":"coding-assistant-extension-host-linux-x64-LICENSES.txt","notices_sha256":"d".repeat(64),
+                "source_asset":"coding-assistant-extension-host-linux-x64-relink-source.tar.gz","source_sha256":"e".repeat(64),
                 "runtime_version":"1.4.0","runtime_revision":"f".repeat(40),"runtime_sha256":"1".repeat(64),"webkit_revision":"2".repeat(40),
                 "bundle_sha256":"a".repeat(64),"source_commit":"b".repeat(40),"native_platform":"linux","native_arch":"x64","libc":"glibc",
                 "passed":6,"failed":0,"skipped":0,"test_log_sha256":"3".repeat(64),"native_passed":1,"native_failed":0,"native_skipped":0,"native_log_sha256":"4".repeat(64),"license_closure":"complete","relink_source":"complete"
@@ -527,14 +527,14 @@ mod tests {
         let host = &mut value["hosts"][0];
         for (key, field) in [
             ("target", "windows-x64"),
-            ("asset", "codewhale-extension-host-windows-x64.exe"),
+            ("asset", "coding-assistant-extension-host-windows-x64.exe"),
             (
                 "notices_asset",
-                "codewhale-extension-host-windows-x64-LICENSES.txt",
+                "coding-assistant-extension-host-windows-x64-LICENSES.txt",
             ),
             (
                 "source_asset",
-                "codewhale-extension-host-windows-x64-relink-source.tar.gz",
+                "coding-assistant-extension-host-windows-x64-relink-source.tar.gz",
             ),
             ("native_platform", "win32"),
             ("libc", "none"),

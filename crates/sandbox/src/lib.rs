@@ -1,7 +1,7 @@
 //! Sandbox module for secure command execution.
 //!
 //! This module provides sandboxing capabilities for shell commands executed by
-//! CodeWhale. Sandboxing restricts what system resources a command can access,
+//! Coding Assistant. Sandboxing restricts what system resources a command can access,
 //! preventing accidental or malicious damage to the system.
 //!
 //! # Platform Support
@@ -25,7 +25,7 @@
 //! # Usage
 //!
 //! ```rust,ignore
-//! use codewhale_sandbox::{SandboxManager, CommandSpec, SandboxPolicy};
+//! use coding_assistant_sandbox::{SandboxManager, CommandSpec, SandboxPolicy};
 //!
 //! let manager = SandboxManager::new();
 //! let spec = CommandSpec::shell("ls -la", PathBuf::from("."), Duration::from_secs(30))
@@ -438,7 +438,7 @@ fn read_only_scratch(spec: &CommandSpec) -> Option<(ScratchDir, std::path::PathB
             continue;
         }
         match tempfile::Builder::new()
-            .prefix("codewhale-ro-")
+            .prefix("coding-assistant-ro-")
             .tempdir_in(&parent)
         {
             Ok(dir) => {
@@ -574,9 +574,9 @@ impl ExecEnv {
         #[cfg(not(all(target_os = "linux", not(target_env = "ohos"))))]
         command.args(self.args());
         command.cwd(cwd);
-        codewhale_runtime::child_env::apply_to_pty_command(
+        coding_assistant_runtime::child_env::apply_to_pty_command(
             &mut command,
-            codewhale_runtime::child_env::string_map_env(&self.env),
+            coding_assistant_runtime::child_env::string_map_env(&self.env),
         );
         let launch = move || slave.spawn_command(command);
         #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
@@ -805,13 +805,13 @@ fn bwrap_mask_args(path: &std::path::Path) -> Vec<String> {
 /// filesystem, when there are no exceptions (every caller but the extension
 /// host). Blocking (resolves paths).
 ///
-/// This is how the extension host denies a Codewhale home whole — including
+/// This is how the extension host denies a Coding Assistant home whole — including
 /// entries created after it started, which a per-entry mask cannot cover —
 /// while its bundle, data dir and plugin code stay reachable.
 ///
 /// Known limits: an exception or writable root that does not exist when the
 /// command starts stays hidden for its lifetime; a protected descendant
-/// (`.codewhale` inside a writable root) or an extra read-only root inside a
+/// (`.coding-assistant` inside a writable root) or an extra read-only root inside a
 /// masked directory is not re-applied. Only the extension host sets
 /// exceptions, and its data dir has neither.
 #[cfg(any(test, all(target_os = "linux", not(target_env = "ohos"))))]
@@ -981,7 +981,7 @@ impl SandboxManager {
 
     /// Set the paths inside a denied directory that stay visible under
     /// bubblewrap (`bwrap_exception_args`). The extension host uses it to
-    /// deny a Codewhale home whole while keeping its own files and plugin
+    /// deny a Coding Assistant home whole while keeping its own files and plugin
     /// code readable.
     pub fn set_denied_read_exceptions(&mut self, paths: Vec<PathBuf>) {
         #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
@@ -1213,8 +1213,8 @@ impl SandboxManager {
             command: vec![
                 "/bin/sh".to_string(),
                 "-c".to_string(),
-                "printf 'codewhale: %s\\n' \"$1\" >&2; exit 126".to_string(),
-                "codewhale-refusal".to_string(),
+                "printf 'coding-assistant: %s\\n' \"$1\" >&2; exit 126".to_string(),
+                "coding-assistant-refusal".to_string(),
                 reason.to_string(),
             ],
             cwd: spec.cwd.clone(),
@@ -1282,7 +1282,7 @@ impl SandboxManager {
 
         // Add sandbox indicator to environment
         let mut env = spec.env.clone();
-        env.insert("CODEWHALE_SANDBOX".to_string(), "seatbelt".to_string());
+        env.insert("CODING_ASSISTANT_SANDBOX".to_string(), "seatbelt".to_string());
         env.insert("DEEPSEEK_SANDBOX".to_string(), "seatbelt".to_string());
         if let Some(path) = &scratch_path {
             insert_private_tmp_env(&mut env, path);
@@ -1321,7 +1321,7 @@ impl SandboxManager {
             vec![policy::WritableRoot::new(spec.cwd.clone())]
         } else {
             if matches!(spec.sandbox_policy, SandboxPolicy::WorkspaceWrite { .. }) {
-                let _ = std::fs::create_dir(spec.cwd.join(".codewhale"));
+                let _ = std::fs::create_dir(spec.cwd.join(".coding-assistant"));
             }
             match (&spec.sandbox_policy, launch_identity) {
                 (
@@ -1360,7 +1360,7 @@ impl SandboxManager {
         );
 
         let mut env = spec.env.clone();
-        env.insert("CODEWHALE_SANDBOX".to_string(), "bwrap".to_string());
+        env.insert("CODING_ASSISTANT_SANDBOX".to_string(), "bwrap".to_string());
         env.insert("DEEPSEEK_SANDBOX".to_string(), "bwrap".to_string());
         if matches!(spec.sandbox_policy, SandboxPolicy::ReadOnly { .. }) {
             insert_private_tmp_env(&mut env, std::path::Path::new("/tmp"));
@@ -1390,11 +1390,11 @@ impl SandboxManager {
 
         let mut env = spec.env.clone();
         let kind = windows::select_best_kind(&spec.sandbox_policy, &spec.cwd);
-        env.insert("CODEWHALE_SANDBOX".to_string(), format!("windows:{kind}"));
+        env.insert("CODING_ASSISTANT_SANDBOX".to_string(), format!("windows:{kind}"));
         env.insert("DEEPSEEK_SANDBOX".to_string(), format!("windows:{kind}"));
         if !spec.sandbox_policy.has_network_access() {
             env.insert(
-                "CODEWHALE_SANDBOX_BLOCK_NETWORK".to_string(),
+                "CODING_ASSISTANT_SANDBOX_BLOCK_NETWORK".to_string(),
                 "1".to_string(),
             );
             env.insert(
@@ -1867,7 +1867,7 @@ mod tests {
 
     #[test]
     #[cfg(target_os = "macos")]
-    fn sandbox_child_env_exports_codewhale_marker_and_legacy_alias() {
+    fn sandbox_child_env_exports_coding_assistant_marker_and_legacy_alias() {
         let manager = SandboxManager {
             forced_sandbox: Some(SandboxType::MacosSeatbelt),
             ..SandboxManager::default()
@@ -1876,7 +1876,7 @@ mod tests {
         let env = manager.prepare(&spec);
 
         assert_eq!(
-            env.env.get("CODEWHALE_SANDBOX").map(String::as_str),
+            env.env.get("CODING_ASSISTANT_SANDBOX").map(String::as_str),
             Some("seatbelt")
         );
         assert_eq!(
@@ -1893,7 +1893,7 @@ mod tests {
         let env = manager.prepare(&spec);
         #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
         {
-            let primary_marker = env.env.get("CODEWHALE_SANDBOX");
+            let primary_marker = env.env.get("CODING_ASSISTANT_SANDBOX");
             let marker = env.env.get("DEEPSEEK_SANDBOX");
             assert!(primary_marker.is_none());
             assert!(marker.is_none());
@@ -1911,7 +1911,7 @@ mod tests {
         #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
         {
             if crate::bwrap::is_available() {
-                let primary_marker = env.env.get("CODEWHALE_SANDBOX");
+                let primary_marker = env.env.get("CODING_ASSISTANT_SANDBOX");
                 let marker = env.env.get("DEEPSEEK_SANDBOX");
                 assert_eq!(primary_marker.map(String::as_str), Some("bwrap"));
                 assert_eq!(marker.map(String::as_str), Some("bwrap"));
@@ -1919,7 +1919,7 @@ mod tests {
                 assert_eq!(env.program(), bwrap::BWRAP_PATH);
             } else {
                 assert_eq!(env.sandbox_type, SandboxType::None);
-                assert!(!env.env.contains_key("CODEWHALE_SANDBOX"));
+                assert!(!env.env.contains_key("CODING_ASSISTANT_SANDBOX"));
                 assert!(!env.env.contains_key("DEEPSEEK_SANDBOX"));
             }
         }
@@ -2187,7 +2187,7 @@ mod tests {
         let refusal = manager.prepare_with_probe_failure(&spec, PROBE_FAILURE);
         assert_eq!(refusal.sandbox_type, SandboxType::None);
         assert!(
-            refusal.command.iter().any(|arg| arg == "codewhale-refusal"),
+            refusal.command.iter().any(|arg| arg == "coding-assistant-refusal"),
             "{:?}",
             refusal.command
         );
@@ -2335,7 +2335,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let dir = tempfile::Builder::new()
-            .prefix("codewhale-ro-test-")
+            .prefix("coding-assistant-ro-test-")
             .tempdir()
             .expect("tempdir");
         let path = dir.path().to_path_buf();
@@ -2354,7 +2354,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn read_only_scratch_ignores_host_tmpdir_inside_workspace() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
         let workspace = tempfile::tempdir().expect("workspace");
         let workspace_tmp = workspace.path().join(".tmp");
         std::fs::create_dir_all(&workspace_tmp).expect("workspace tmp");

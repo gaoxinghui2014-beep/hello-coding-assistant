@@ -457,7 +457,7 @@ pub const SHELL_BINDINGS: &[ShellBinding] = &[
     },
     ShellBinding {
         id: ShellBindingId::ExternalEditor,
-        catalog_chord: codewhale_engine::keybinding_table::EXTERNAL_EDITOR_CHORD,
+        catalog_chord: coding_assistant_engine::keybinding_table::EXTERNAL_EDITOR_CHORD,
         footer_chord: "F4",
         focus: FocusScope::AnyShell,
     },
@@ -533,7 +533,7 @@ pub const HELP_CHROME_CHORD: &str = "/help";
 /// A slash command names itself, so it prints bare (`/help`); a key chord
 /// still needs the word (`Ctrl+/ help`).
 #[must_use]
-pub fn info_help_hint(locale: codewhale_localization::Locale) -> String {
+pub fn info_help_hint(locale: coding_assistant_localization::Locale) -> String {
     let chord = binding(ShellBindingId::Help).footer_chord;
     if chord.starts_with('/') {
         return chord.to_string();
@@ -541,7 +541,7 @@ pub fn info_help_hint(locale: codewhale_localization::Locale) -> String {
     format!(
         "{} {}",
         chord,
-        codewhale_localization::tr(locale, codewhale_localization::MessageId::InfoLineHelp)
+        coding_assistant_localization::tr(locale, coding_assistant_localization::MessageId::InfoLineHelp)
     )
 }
 
@@ -827,7 +827,7 @@ mod tests {
         // Ctrl+/ is still accepted, but chrome advertises the route that
         // works in every terminal.
         assert_eq!(binding(ShellBindingId::Help).footer_chord, "/help");
-        let hint = info_help_hint(codewhale_localization::Locale::En);
+        let hint = info_help_hint(coding_assistant_localization::Locale::En);
         assert_eq!(hint, "/help", "a slash command names itself");
         assert!(
             is_help_shortcut(&KeyEvent::new(KeyCode::Char('/'), KeyModifiers::CONTROL)),
@@ -938,7 +938,7 @@ mod tests {
         // The metrics line's help hint is built from this table, so it must
         // not be able to name a chord the same table refuses at any focus
         // the chrome is rendered in (the hint paints on every screen).
-        let hint = info_help_hint(codewhale_localization::Locale::En);
+        let hint = info_help_hint(coding_assistant_localization::Locale::En);
         let help = binding(ShellBindingId::Help);
         assert!(hint.starts_with(help.footer_chord), "{hint}");
         assert_eq!(help.focus, FocusScope::Everywhere);
@@ -1156,7 +1156,7 @@ mod tests {
         ] {
             let chord = binding(id).catalog_chord;
             assert!(
-                codewhale_engine::keybinding_table::KEYBINDINGS
+                coding_assistant_engine::keybinding_table::KEYBINDINGS
                     .iter()
                     .any(|entry| entry.chord == chord || entry.chord.contains(chord)),
                 "shell binding {id:?} chord missing from help catalog: {chord}"

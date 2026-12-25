@@ -1,5 +1,5 @@
 //! End-to-end shape lock for the per-model-call `turn_usage` event on the
-//! `codewhale exec --output-format stream-json` stream (#52 / FINISH-0.9.4).
+//! `coding-assistant exec --output-format stream-json` stream (#52 / FINISH-0.9.4).
 //!
 //! A `wiremock` OpenAI-compatible endpoint stands in for the provider. Two
 //! cases pin the contract:
@@ -161,17 +161,17 @@ fn run_exec_stream_json(server: &MockServer) -> Vec<Value> {
         .collect()
 }
 
-/// Run `codewhale exec <exec_args>` against `server` and return stdout.
+/// Run `coding-assistant exec <exec_args>` against `server` and return stdout.
 fn run_exec(server: &MockServer, exec_args: &[&str]) -> String {
     let (success, stdout, stderr) = run_exec_unchecked(server, exec_args);
     assert!(
         success,
-        "codewhale exec failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        "coding-assistant exec failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
     stdout
 }
 
-/// Run `codewhale exec <exec_args>` and return whether it exited
+/// Run `coding-assistant exec <exec_args>` and return whether it exited
 /// successfully, its stdout and its stderr.
 fn run_exec_unchecked(server: &MockServer, exec_args: &[&str]) -> (bool, String, String) {
     run_exec_in_home(server, exec_args, |_| {})
@@ -197,7 +197,7 @@ fn run_exec_with_stdin(
     let workspace = TempDir::new().expect("workspace tempdir");
     let home = TempDir::new().expect("home tempdir");
 
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     preserve_host_env(&mut command);
     command
         .current_dir(workspace.path())
@@ -212,8 +212,8 @@ fn run_exec_with_stdin(
         .env("XDG_DATA_HOME", home.path().join(".local").join("share"))
         .env("XDG_CACHE_HOME", home.path().join(".cache"))
         .env(
-            "CODEWHALE_CONFIG_PATH",
-            home.path().join(".codewhale").join("config.toml"),
+            "CODING_ASSISTANT_CONFIG_PATH",
+            home.path().join(".coding-assistant").join("config.toml"),
         )
         .env(
             "DEEPSEEK_CONFIG_PATH",
@@ -221,14 +221,14 @@ fn run_exec_with_stdin(
         )
         .env("DEEPSEEK_API_KEY", "ci-test-key-not-real")
         .env("DEEPSEEK_BASE_URL", server.uri())
-        .env("CODEWHALE_BASE_URL", server.uri())
+        .env("CODING_ASSISTANT_BASE_URL", server.uri())
         .env("DEEPSEEK_MODEL", TEST_MODEL)
-        .env("CODEWHALE_MODEL", TEST_MODEL)
+        .env("CODING_ASSISTANT_MODEL", TEST_MODEL)
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    std::fs::create_dir_all(home.path().join(".codewhale")).expect("create codewhale config dir");
+    std::fs::create_dir_all(home.path().join(".coding-assistant")).expect("create coding-assistant config dir");
     std::fs::create_dir_all(home.path().join(".deepseek")).expect("create deepseek config dir");
     prepare_home(home.path());
 
@@ -239,7 +239,7 @@ fn run_with_timeout(mut command: Command, stdin: Option<Vec<u8>>) -> (bool, Stri
     if stdin.is_some() {
         command.stdin(Stdio::piped());
     }
-    let mut child = command.spawn().expect("spawn codewhale exec");
+    let mut child = command.spawn().expect("spawn coding-assistant exec");
     let stdin_writer = stdin.map(|bytes| {
         let mut pipe = child.stdin.take().expect("stdin pipe");
         std::thread::spawn(move || {
@@ -251,7 +251,7 @@ fn run_with_timeout(mut command: Command, stdin: Option<Vec<u8>>) -> (bool, Stri
     let stdout_reader = read_pipe_in_background(child.stdout.take().expect("stdout pipe"));
     let stderr_reader = read_pipe_in_background(child.stderr.take().expect("stderr pipe"));
 
-    let status = match child.wait_timeout(RUN_TIMEOUT).expect("wait for codewhale") {
+    let status = match child.wait_timeout(RUN_TIMEOUT).expect("wait for coding-assistant") {
         Some(status) => status,
         None => {
             let _ = child.kill();
@@ -259,7 +259,7 @@ fn run_with_timeout(mut command: Command, stdin: Option<Vec<u8>>) -> (bool, Stri
             let stdout = join_pipe_reader(stdout_reader, "stdout");
             let stderr = join_pipe_reader(stderr_reader, "stderr");
             panic!(
-                "codewhale exec timed out after {RUN_TIMEOUT:?}\nstdout:\n{}\nstderr:\n{}",
+                "coding-assistant exec timed out after {RUN_TIMEOUT:?}\nstdout:\n{}\nstderr:\n{}",
                 String::from_utf8_lossy(&stdout),
                 String::from_utf8_lossy(&stderr)
             );
@@ -300,14 +300,14 @@ async fn go_exec_selects_and_resumes_its_exact_connection_across_processes() {
         .await;
     let home = TempDir::new().unwrap();
     let workspace = TempDir::new().unwrap();
-    let config_dir = home.path().join(".codewhale");
+    let config_dir = home.path().join(".coding-assistant");
     std::fs::create_dir(&config_dir).unwrap();
     let config_path = config_dir.join("config.toml");
     std::fs::write(&config_path, format!(
         "provider = \"opencode-go\"\n[providers.opencode_go]\napi_key_env = \"OPENCODE_GO_API_KEY\"\nbase_url = {base:?}\nmodel = \"deepseek-v4-pro\"\n[providers.duplicate]\nkind = \"openai-compatible\"\nbase_url = \"{}/v1\"\nmodel = \"step-5\"\nauth_mode = \"none\"\n", other.uri()
     )).unwrap();
     let run = |args: &[&str], key: &str| {
-        let mut command = Command::new(crate::binary::codewhale());
+        let mut command = Command::new(crate::binary::coding_assistant());
         preserve_host_env(&mut command);
         command
             .current_dir(workspace.path())
@@ -315,8 +315,8 @@ async fn go_exec_selects_and_resumes_its_exact_connection_across_processes() {
             .arg(workspace.path())
             .arg("--no-project-config")
             .args(args)
-            .env("CODEWHALE_HOME", &config_dir)
-            .env("CODEWHALE_CONFIG_PATH", &config_path)
+            .env("CODING_ASSISTANT_HOME", &config_dir)
+            .env("CODING_ASSISTANT_CONFIG_PATH", &config_path)
             .env("HOME", home.path())
             .env("USERPROFILE", home.path())
             .env("XDG_CONFIG_HOME", home.path().join(".config"))
@@ -441,7 +441,7 @@ async fn go_exec_selects_and_resumes_its_exact_connection_across_processes() {
     let after = go.received_requests().await.unwrap();
     assert_eq!(after.len(), before + 1);
     assert_eq!(after[before].method.as_str(), "GET");
-    assert!(!workspace.path().join(".codewhale/fleet.jsonl").exists());
+    assert!(!workspace.path().join(".coding-assistant/fleet.jsonl").exists());
     assert!(other.received_requests().await.unwrap().is_empty());
 }
 
@@ -479,7 +479,7 @@ async fn turn_usage_event_is_emitted_with_reported_fields_and_stream_contract_ho
 
     // Every event carries the stream schema envelope.
     for event in &events {
-        assert_eq!(event["schema"], "codewhale.exec-stream");
+        assert_eq!(event["schema"], "coding-assistant.exec-stream");
         assert_eq!(event["schema_version"], 1);
     }
 
@@ -599,7 +599,7 @@ async fn agent_exec_json_receipt_reports_success_and_usage() {
 #[tokio::test(flavor = "multi_thread")]
 async fn exec_writes_a_failed_receipt_when_it_fails_before_the_turn() {
     let server = start_mock_llm(answer_sse_with_usage("pong")).await;
-    let missing = "/codewhale-exec-receipt-missing-add-dir";
+    let missing = "/coding-assistant-exec-receipt-missing-add-dir";
 
     let (success, stdout, stderr) = run_exec_unchecked(
         &server,
@@ -635,7 +635,7 @@ async fn exec_writes_a_failed_receipt_when_it_fails_before_the_turn() {
     let event: Value = serde_json::from_str(stdout.trim())
         .unwrap_or_else(|err| panic!("one stream event should parse: {err}\n{stdout}"));
     assert_eq!(event["type"], "error", "{event}");
-    assert_eq!(event["schema"], "codewhale.exec-stream", "{event}");
+    assert_eq!(event["schema"], "coding-assistant.exec-stream", "{event}");
     assert!(chat_bodies(&server).await.is_empty(), "no model call");
 }
 
@@ -682,7 +682,7 @@ async fn plain_exec_runs_one_engine_turn_under_one_prompt_authority() {
     for body in &bodies {
         let messages = body["messages"].to_string();
         assert!(
-            messages.contains("You are Codewhale, an agent with real tools and a real workspace"),
+            messages.contains("You are Coding Assistant, an agent with real tools and a real workspace"),
             "both formats must carry the one base prompt: {messages}"
         );
         assert!(
@@ -1043,7 +1043,7 @@ async fn exec_auto_survives_an_mcp_server_that_closes_its_stdin() {
                     }
                 }
             });
-            let path = home.join(".codewhale").join("mcp.json");
+            let path = home.join(".coding-assistant").join("mcp.json");
             std::fs::write(&path, config.to_string()).expect("write mcp.json");
         },
     );
@@ -1103,7 +1103,7 @@ fn last_user_text(body: &Value) -> String {
             Value::String(text) => text.clone(),
             other => other.to_string(),
         })
-        .find(|text| !text.starts_with("<codewhale:runtime_event"))
+        .find(|text| !text.starts_with("<coding-assistant:runtime_event"))
         .expect("a user message");
     match text.split_once("\n<turn_meta>") {
         Some((prompt, _)) => prompt.to_string(),
@@ -1379,7 +1379,7 @@ async fn go_doctor_probe_reads_the_account_listing_before_its_live_check() {
         .await;
     let home = TempDir::new().unwrap();
     let workspace = TempDir::new().unwrap();
-    let config_dir = home.path().join(".codewhale");
+    let config_dir = home.path().join(".coding-assistant");
     std::fs::create_dir(&config_dir).unwrap();
     let config_path = config_dir.join("config.toml");
     std::fs::write(
@@ -1390,7 +1390,7 @@ async fn go_doctor_probe_reads_the_account_listing_before_its_live_check() {
     )
     .unwrap();
     let doctor = |key: &str| {
-        let mut command = Command::new(crate::binary::codewhale());
+        let mut command = Command::new(crate::binary::coding_assistant());
         preserve_host_env(&mut command);
         command
             .current_dir(workspace.path())
@@ -1398,8 +1398,8 @@ async fn go_doctor_probe_reads_the_account_listing_before_its_live_check() {
             .arg(workspace.path())
             .arg("--no-project-config")
             .args(["doctor", "--probe-local", "--probe-api"])
-            .env("CODEWHALE_HOME", &config_dir)
-            .env("CODEWHALE_CONFIG_PATH", &config_path)
+            .env("CODING_ASSISTANT_HOME", &config_dir)
+            .env("CODING_ASSISTANT_CONFIG_PATH", &config_path)
             .env("HOME", home.path())
             .env("USERPROFILE", home.path())
             .env("XDG_CONFIG_HOME", home.path().join(".config"))

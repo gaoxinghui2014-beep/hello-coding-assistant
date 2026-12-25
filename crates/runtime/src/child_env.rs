@@ -51,7 +51,7 @@ where
     }
     #[cfg(windows)]
     fill_windows_common_program_files(&mut env);
-    // OS sandboxes set CODEWHALE_SANDBOX (seatbelt / bwrap / windows). sccache
+    // OS sandboxes set CODING_ASSISTANT_SANDBOX (seatbelt / bwrap / windows). sccache
     // and other RUSTC_WRAPPER compilers need sockets or files those sandboxes
     // deny, so nested `cargo` fails with "Operation not permitted" before any
     // crate compiles (seen on macOS CI seatbelt). Drop the wrapper so rustc
@@ -60,7 +60,7 @@ where
     // same way when nested cargo creates that directory.
     if env
         .iter()
-        .any(|(key, _)| normalize_key(key) == "CODEWHALE_SANDBOX")
+        .any(|(key, _)| normalize_key(key) == "CODING_ASSISTANT_SANDBOX")
     {
         env.retain(|(key, _)| {
             let key = normalize_key(key);
@@ -70,12 +70,12 @@ where
     env
 }
 
-/// Environment for a Codewhale runtime child (a Fleet worker), built from a
+/// Environment for a Coding Assistant runtime child (a Fleet worker), built from a
 /// snapshot of the parent environment.
 ///
 /// It uses the same allowlist as [`sanitized_child_env`], so provider keys and
 /// other secret-shaped variables are dropped, with one deliberate difference:
-/// proxy URLs keep their `user:password@` part. The runtime child is Codewhale
+/// proxy URLs keep their `user:password@` part. The runtime child is Coding Assistant
 /// itself, not a model-chosen program, and must reach its provider through the
 /// same authenticated proxy as the parent. Every tool it starts builds its own
 /// environment through [`sanitized_child_env`], which strips that userinfo at
@@ -400,7 +400,7 @@ fn is_allowed_parent_env_key(key: &OsStr) -> bool {
             // failures. `CARGO_*` is handled below without its secret-shaped
             // and registry keys. Connection strings such as `DATABASE_URL`
             // stay out: they usually embed a password. `RUSTC_WRAPPER` is
-            // kept for unsandboxed children only; see the CODEWHALE_SANDBOX
+            // kept for unsandboxed children only; see the CODING_ASSISTANT_SANDBOX
             // scrub in `sanitized_child_env`.
             | "RUSTFLAGS"
             | "RUSTDOCFLAGS"
@@ -1089,7 +1089,7 @@ mod tests {
             HKEY_CURRENT_USER, REG_SZ, RegCreateKeyW, RegDeleteTreeW, RegSetValueExW,
         };
 
-        let subkey = format!(r"Software\CodeWhaleTest\child_env_{}", std::process::id());
+        let subkey = format!(r"Software\CodingAssistantTest\child_env_{}", std::process::id());
         let subkey_wide = windows_wide_null(OsStr::new(&subkey));
         let mut key = HKEY::default();
         let created =
@@ -1309,7 +1309,7 @@ mod tests {
             ("OPENAI_API_KEY", "provider-fixture"),
             ("XDG_PRIVATE_TOKEN", "xdg-fixture"),
             ("DBUS_PRIVATE_TOKEN", "dbus-fixture"),
-            ("CODEWHALE_CU_APP_BUNDLE", "/stale/helper.app"),
+            ("CODING_ASSISTANT_CU_APP_BUNDLE", "/stale/helper.app"),
         ];
         let child = sanitized_plugin_mcp_env_from(
             desktop.into_iter().chain(unexpected),
@@ -1661,12 +1661,12 @@ mod tests {
         );
 
         let sandboxed = sanitized_child_env([(
-            OsString::from("CODEWHALE_SANDBOX"),
+            OsString::from("CODING_ASSISTANT_SANDBOX"),
             OsString::from("seatbelt"),
         )]);
         assert!(
             sandboxed.iter().any(
-                |(key, value)| normalize_key(key) == "CODEWHALE_SANDBOX" && value == "seatbelt"
+                |(key, value)| normalize_key(key) == "CODING_ASSISTANT_SANDBOX" && value == "seatbelt"
             ),
             "sandbox marker must survive"
         );

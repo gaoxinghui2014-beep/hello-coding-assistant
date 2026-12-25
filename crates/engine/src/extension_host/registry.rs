@@ -18,8 +18,8 @@ use serde_json::Value;
 
 use super::protocol::{DshService, RegisterKind, RegisterParams};
 use super::tier::{HostCohort, HostTier, PluginCohort};
-use codewhale_config::PluginAuthority;
-use codewhale_config::{EntryRef, OwnerRef};
+use coding_assistant_config::PluginAuthority;
+use coding_assistant_config::{EntryRef, OwnerRef};
 
 /// Largest accepted tool input schema, serialized.
 pub const MAX_SCHEMA_BYTES: usize = 64 * 1024;
@@ -253,7 +253,7 @@ pub struct ShellHookRegistration {
     pub owner: OwnerRef,
     pub scope: Option<EntryRef>,
     pub content_hash: String,
-    pub hook: codewhale_config::hooks::Hook,
+    pub hook: coding_assistant_config::hooks::Hook,
 }
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -262,7 +262,7 @@ struct ShellSpec {
     point: String,
     #[serde(default)]
     matcher: Option<String>,
-    hook: codewhale_config::hooks::Hook,
+    hook: coding_assistant_config::hooks::Hook,
 }
 
 #[derive(Debug, Default)]
@@ -333,7 +333,7 @@ fn namespaced_command(plugin_name: &str, plugin_id: &str, name: &str) -> String 
     let slug = if slug.is_empty() { "extension" } else { slug };
     let mut alias = format!("plugin-{slug}-{name}");
     if alias.len() > 64 {
-        let digest = codewhale_runtime::hashing::sha256_hex(format!("{plugin_id}\0{name}"));
+        let digest = coding_assistant_runtime::hashing::sha256_hex(format!("{plugin_id}\0{name}"));
         alias.truncate(51);
         while alias.ends_with('-') {
             alias.pop();
@@ -370,7 +370,7 @@ fn core_special_case(name: &str) -> Option<&'static str> {
         {
             return Some("the approval cache keys it as a built-in tool family");
         }
-        if codewhale_execpolicy::canonical_action::canonical_action_alias(spelling, &empty)
+        if coding_assistant_execpolicy::canonical_action::canonical_action_alias(spelling, &empty)
             != spelling
         {
             return Some("it is an alias of a built-in tool");
@@ -397,7 +397,7 @@ impl OwnerRegistry {
             .chain(crate::core::engine::tool_catalog::DEFAULT_ACTIVE_NATIVE_TOOLS)
             .map(|name| name.to_ascii_lowercase())
             .collect();
-        for (family, _, alias) in codewhale_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES {
+        for (family, _, alias) in coding_assistant_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES {
             native_names.insert(family.to_ascii_lowercase());
             native_names.insert(alias.to_ascii_lowercase());
         }
@@ -876,7 +876,7 @@ impl OwnerRegistry {
     pub(super) fn register_mcp(
         &mut self,
         params: &RegisterParams,
-        config: codewhale_mcp::config::McpServerConfig,
+        config: coding_assistant_mcp::config::McpServerConfig,
         host_generation: u64,
     ) -> Result<u64, String> {
         self.check_scope(&params.owner, params.scope.as_ref(), false)?;
@@ -952,7 +952,7 @@ impl OwnerRegistry {
     pub fn register_avatar(
         &mut self,
         params: &RegisterParams,
-        pack: codewhale_protocol::avatar::Pack,
+        pack: coding_assistant_protocol::avatar::Pack,
         png: Vec<Vec<u8>>,
         host_generation: u64,
     ) -> Result<u64, String> {
@@ -1025,7 +1025,7 @@ impl OwnerRegistry {
     pub fn register_skill_root(
         &mut self,
         params: &RegisterParams,
-        snapshots: Vec<codewhale_plugins::types::PluginSkillSnapshot>,
+        snapshots: Vec<coding_assistant_plugins::types::PluginSkillSnapshot>,
         host_generation: u64,
     ) -> Result<u64, String> {
         self.check_scope(&params.owner, params.scope.as_ref(), false)?;
@@ -1247,13 +1247,13 @@ impl OwnerRegistry {
         let mut spec: ShellSpec = serde_json::from_str(&params.spec.description)
             .map_err(|_| "invalid shell hook definition")?;
         let expected = match spec.point.as_str() {
-            "SessionStart" => codewhale_config::hooks::HookEvent::SessionStart,
-            "UserPromptSubmit" => codewhale_config::hooks::HookEvent::MessageSubmit,
-            "PreToolUse" => codewhale_config::hooks::HookEvent::ToolCallBefore,
-            "PostToolUse" => codewhale_config::hooks::HookEvent::ToolCallAfter,
-            "Stop" => codewhale_config::hooks::HookEvent::TurnEnd,
-            "SubagentStart" => codewhale_config::hooks::HookEvent::SubagentSpawn,
-            "SubagentStop" => codewhale_config::hooks::HookEvent::SubagentComplete,
+            "SessionStart" => coding_assistant_config::hooks::HookEvent::SessionStart,
+            "UserPromptSubmit" => coding_assistant_config::hooks::HookEvent::MessageSubmit,
+            "PreToolUse" => coding_assistant_config::hooks::HookEvent::ToolCallBefore,
+            "PostToolUse" => coding_assistant_config::hooks::HookEvent::ToolCallAfter,
+            "Stop" => coding_assistant_config::hooks::HookEvent::TurnEnd,
+            "SubagentStart" => coding_assistant_config::hooks::HookEvent::SubagentSpawn,
+            "SubagentStop" => coding_assistant_config::hooks::HookEvent::SubagentComplete,
             _ => return Err("unsupported dialect hook point".into()),
         };
         if !matches!(spec.dialect.as_str(), "claude-code" | "codex")
@@ -1287,7 +1287,7 @@ impl OwnerRegistry {
             .ok_or("Native shell hook authority is absent")?;
         let content_hash = entry.content_hash.clone();
         let handle = self.next_handle + 1;
-        spec.hook.native_shell = Some(codewhale_config::hooks::NativeShellHook {
+        spec.hook.native_shell = Some(coding_assistant_config::hooks::NativeShellHook {
             owner: params.owner.clone(),
             scope: params.scope.clone(),
             handle,
@@ -1323,7 +1323,7 @@ impl OwnerRegistry {
     }
     pub fn check_shell_hook(
         &self,
-        native: &codewhale_config::hooks::NativeShellHook,
+        native: &coding_assistant_config::hooks::NativeShellHook,
     ) -> Result<(), String> {
         self.check_scope(&native.owner, native.scope.as_ref(), true)?;
         let owner = self
@@ -1351,7 +1351,7 @@ impl OwnerRegistry {
             && entry.authority.as_ref().is_some_and(|authority| {
                 authority.plugin_id.as_str() == entry.owner.plugin_id
                     && authority.plugin_name == entry.plugin_name
-                    && codewhale_plugins::builtin::is_bundled_agent_teams_id(
+                    && coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
                         authority.plugin_id.as_str(),
                         &entry.plugin_name,
                     )
@@ -1411,7 +1411,7 @@ impl OwnerRegistry {
         if !valid_command_name(name) {
             return Err(format!(
                 "command name `{}` is invalid: {COMMAND_HINT}",
-                codewhale_runtime::safe_label::SafeLabel::identifier(name)
+                coding_assistant_runtime::safe_label::SafeLabel::identifier(name)
             ));
         }
         // Fail closed: with no catalog installed there is nothing to check the
@@ -1470,7 +1470,7 @@ impl OwnerRegistry {
         let mut replaced = None;
         if let Some(existing) = self
             .commands_by_name
-            .get(&codewhale_plugins::composition_scope::name_key(
+            .get(&coding_assistant_plugins::composition_scope::name_key(
                 &params.owner.plugin_id,
                 published_name,
                 params.scope.as_ref(),
@@ -1528,7 +1528,7 @@ impl OwnerRegistry {
             },
         );
         self.commands_by_name.insert(
-            codewhale_plugins::composition_scope::name_key(
+            coding_assistant_plugins::composition_scope::name_key(
                 &params.owner.plugin_id,
                 published_name,
                 params.scope.as_ref(),
@@ -1553,11 +1553,11 @@ impl OwnerRegistry {
         if !valid_tool_name(name) {
             return Err(format!(
                 "tool name `{}` must match ^[A-Za-z][A-Za-z0-9_-]{{0,63}}$; {NAME_HINT}",
-                codewhale_runtime::safe_label::SafeLabel::identifier(name)
+                coding_assistant_runtime::safe_label::SafeLabel::identifier(name)
             ));
         }
         let plain_key = name.to_ascii_lowercase();
-        let key = codewhale_plugins::composition_scope::name_key(
+        let key = coding_assistant_plugins::composition_scope::name_key(
             &params.owner.plugin_id,
             &plain_key,
             params.scope.as_ref(),
@@ -1730,7 +1730,7 @@ impl OwnerRegistry {
         {
             if self
                 .commands_by_name
-                .get(&codewhale_plugins::composition_scope::name_key(
+                .get(&coding_assistant_plugins::composition_scope::name_key(
                     &command.owner.plugin_id,
                     &command.name,
                     command.scope.as_ref(),
@@ -1738,7 +1738,7 @@ impl OwnerRegistry {
                 == Some(&handle)
             {
                 self.commands_by_name
-                    .remove(&codewhale_plugins::composition_scope::name_key(
+                    .remove(&coding_assistant_plugins::composition_scope::name_key(
                         &command.owner.plugin_id,
                         &command.name,
                         command.scope.as_ref(),
@@ -1755,7 +1755,7 @@ impl OwnerRegistry {
             return;
         }
         if let Some(tool) = self.tools.remove(&handle) {
-            let key = codewhale_plugins::composition_scope::name_key(
+            let key = coding_assistant_plugins::composition_scope::name_key(
                 &tool.owner.plugin_id,
                 &tool.name.to_ascii_lowercase(),
                 tool.scope.as_ref(),
@@ -1779,7 +1779,7 @@ impl OwnerRegistry {
             if let Some(command) = self.commands.remove(&handle)
                 && self
                     .commands_by_name
-                    .get(&codewhale_plugins::composition_scope::name_key(
+                    .get(&coding_assistant_plugins::composition_scope::name_key(
                         &command.owner.plugin_id,
                         &command.name,
                         command.scope.as_ref(),
@@ -1787,7 +1787,7 @@ impl OwnerRegistry {
                     == Some(&handle)
             {
                 self.commands_by_name
-                    .remove(&codewhale_plugins::composition_scope::name_key(
+                    .remove(&coding_assistant_plugins::composition_scope::name_key(
                         &command.owner.plugin_id,
                         &command.name,
                         command.scope.as_ref(),
@@ -1830,7 +1830,7 @@ impl OwnerRegistry {
             .collect();
         for handle in &handles {
             if let Some(tool) = self.tools.remove(handle) {
-                let key = codewhale_plugins::composition_scope::name_key(
+                let key = coding_assistant_plugins::composition_scope::name_key(
                     &tool.owner.plugin_id,
                     &tool.name.to_ascii_lowercase(),
                     tool.scope.as_ref(),

@@ -8,9 +8,9 @@ use std::borrow::Cow;
 
 use serde_json::Value;
 
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_tools::patch_preflight::{NormalizedApplyPatchInput, normalize_apply_patch_input};
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_tools::patch_preflight::{NormalizedApplyPatchInput, normalize_apply_patch_input};
 
 pub(super) fn file_write_preview_lines(tool_name: &str, params: &Value) -> Option<Vec<String>> {
     match canonical_action_alias(tool_name, params) {
@@ -603,10 +603,10 @@ pub(super) fn docked_prompt_parts(
     let raw_path = param_text(params, &["path", "target", "destination"]);
     let rel_path = raw_path
         .as_deref()
-        .map(|raw| codewhale_util::utils::workspace_relative(raw, workspace));
+        .map(|raw| coding_assistant_util::utils::workspace_relative(raw, workspace));
     let outside_workspace = raw_path.as_deref().is_some_and(|raw| {
         !raw.trim().is_empty()
-            && codewhale_execpolicy::normalize_workspace_relative_path(raw, workspace_str.as_ref())
+            && coding_assistant_execpolicy::normalize_workspace_relative_path(raw, workspace_str.as_ref())
                 .is_none()
     });
 
@@ -636,9 +636,9 @@ pub(super) fn docked_prompt_parts(
         },
         "apply_patch" => {
             let patch_outside =
-                match codewhale_tools::patch_preflight::preflight_apply_patch(params) {
+                match coding_assistant_tools::patch_preflight::preflight_apply_patch(params) {
                     Ok(preflight) => preflight.touched_files.iter().any(|path| {
-                        codewhale_execpolicy::normalize_workspace_relative_path(
+                        coding_assistant_execpolicy::normalize_workspace_relative_path(
                             path,
                             workspace_str.as_ref(),
                         )
@@ -646,11 +646,11 @@ pub(super) fn docked_prompt_parts(
                     }),
                     Err(_) => false,
                 };
-            let subject = match codewhale_tools::patch_preflight::preflight_apply_patch(params) {
+            let subject = match coding_assistant_tools::patch_preflight::preflight_apply_patch(params) {
                 Ok(preflight) if !preflight.touched_files.is_empty() => preflight
                     .touched_files
                     .into_iter()
-                    .map(|p| codewhale_util::utils::workspace_relative(&p, workspace))
+                    .map(|p| coding_assistant_util::utils::workspace_relative(&p, workspace))
                     .collect::<Vec<_>>()
                     .join(", "),
                 _ => rel_path.unwrap_or_else(|| summary.to_string()),

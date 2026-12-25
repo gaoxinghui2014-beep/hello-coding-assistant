@@ -58,7 +58,7 @@ pub struct ConfigToml {
     pub telemetry_endpoint: Option<String>,
     pub approval_policy: Option<String>,
     pub sandbox_mode: Option<String>,
-    /// Native tool catalog controls shared with `codewhale-tui`.
+    /// Native tool catalog controls shared with `coding-assistant-tui`.
     #[serde(default)]
     pub tools: Option<ToolsToml>,
     #[serde(default, skip_serializing_if = "ProvidersToml::is_empty")]

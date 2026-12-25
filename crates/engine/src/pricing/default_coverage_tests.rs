@@ -4,15 +4,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::{DescriptorWire, bundled_provider_descriptors};
-use codewhale_config::provider::all_providers;
-use codewhale_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::{DescriptorWire, bundled_provider_descriptors};
+use coding_assistant_config::provider::all_providers;
+use coding_assistant_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
 
 use super::*;
 use crate::cost_status::EffectiveRouteEnvelope;
 use crate::test_support::EnvVarGuard;
-use codewhale_runtime::config::{Config, ProviderConfig};
+use coding_assistant_runtime::config::{Config, ProviderConfig};
 
 // Identity, exact wire ID, exact endpoint, protocol, captured billing mode.
 // Keep literal model/endpoint values in reviewed exemptions: referring to an
@@ -66,7 +66,7 @@ fn shipped_default_routes_have_reviewed_pricing_coverage() {
     .into_iter()
     .map(EnvVarGuard::remove)
     .collect();
-    let _cloud = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
+    let _cloud = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
     crate::provider_lake::clear_live_snapshot();
     crate::provider_catalog_live::reset_cache_for_test();
 

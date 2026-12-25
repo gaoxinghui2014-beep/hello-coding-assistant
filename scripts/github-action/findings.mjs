@@ -68,7 +68,7 @@ function review(value) {
 }
 
 export function validateArtifact(value) {
-  requireValue(value?.schema_version === 1 && value.kind === 'codewhale-review-findings');
+  requireValue(value?.schema_version === 1 && value.kind === 'coding-assistant-review-findings');
   requireValue(REPO.test(value.repository || '') && Number.isSafeInteger(value.pr_number) && value.pr_number > 0);
   requireValue(SHA.test(value.base_sha || '') && SHA.test(value.head_sha || ''));
   requireValue(/^[1-9][0-9]*$/.test(value.run_id || '') && /^[1-9][0-9]*$/.test(value.run_attempt || ''));
@@ -92,7 +92,7 @@ export function findingsArtifact(data, receipt, env) {
     ? secrets.reduce((result, secret) => result.split(secret).join('[REDACTED]'), value)
     : Array.isArray(value) ? value.map(clean)
       : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clean(item)])) : value;
-  return validateArtifact({ schema_version: 1, kind: 'codewhale-review-findings', repository: receipt.repository,
+  return validateArtifact({ schema_version: 1, kind: 'coding-assistant-review-findings', repository: receipt.repository,
     pr_number: receipt.pr_number, base_sha: receipt.base_sha, head_sha: receipt.head_sha,
     run_id: env.GITHUB_RUN_ID, run_attempt: env.GITHUB_RUN_ATTEMPT, complete: true,
     publication: 'not_requested', review_passes: data.review_passes, review: clean(review(data.review)) });
@@ -120,7 +120,7 @@ export function hasRecordedEvidence(issue) {
 }
 
 export function renderSummary(value, issues, duplicateCount, withheldCount = 0) {
-  const result = ['## Codewhale review', `Reviewed commit: ${value.head_sha}`,
+  const result = ['## Coding Assistant review', `Reviewed commit: ${value.head_sha}`,
     issues.length ? `${issues.length} finding(s) with recorded evidence.`
       : 'No new findings met the publication evidence requirement.'];
   for (const issue of issues.filter(item => item.authorship !== 'preexisting')) {

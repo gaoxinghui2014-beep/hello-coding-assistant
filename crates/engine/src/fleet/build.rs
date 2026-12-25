@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use codewhale_lane::control::sanitize_line;
-use codewhale_protocol::fleet::{
+use coding_assistant_lane::control::sanitize_line;
+use coding_assistant_protocol::fleet::{
     FleetHostSpec, FleetRunStatus, FleetRuntimeTarget, FleetTaskResult,
 };
-use codewhale_util::files::{
+use coding_assistant_util::files::{
     WorkspaceFile, path_is_confined, read_confined_dir, workspace_is_user_home,
 };
 use serde::Deserialize;
@@ -247,7 +247,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
     let mut unscored = Vec::new();
     let mut expected_files = BTreeMap::<String, ExpectedFile>::new();
     let mut hash = Sha256::new();
-    hash_part(&mut hash, b"codewhale/fleet/web/1");
+    hash_part(&mut hash, b"coding-assistant/fleet/web/1");
     hash_part(&mut hash, workspace.as_os_str().as_encoded_bytes());
     hash_part(&mut hash, run_id.as_bytes());
     hash_part(&mut hash, run.created_at.as_bytes());
@@ -263,7 +263,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
                 sanitize_line(id)
             )
         })?;
-        if receipt.verification() == codewhale_protocol::fleet::FleetVerification::Failed {
+        if receipt.verification() == coding_assistant_protocol::fleet::FleetVerification::Failed {
             bail!(
                 "{} failed its check. Review the result in Fleet checks before retrying this assignment",
                 sanitize_line(id)
@@ -276,7 +276,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
         );
         if let Some(outcome) = &receipt.outcome {
             ensure!(
-                outcome.completion == codewhale_protocol::fleet::FleetCompletion::Finished,
+                outcome.completion == coding_assistant_protocol::fleet::FleetCompletion::Finished,
                 "{} did not finish",
                 sanitize_line(id)
             );
@@ -336,7 +336,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
         match receipt.result {
             FleetTaskResult::Pass
                 if receipt.verification()
-                    == codewhale_protocol::fleet::FleetVerification::Passed => {}
+                    == coding_assistant_protocol::fleet::FleetVerification::Passed => {}
             FleetTaskResult::Partial if spec.scorer.is_none() => unscored.push(id.clone()),
             _ => bail!(
                 "{} has no verified pass. Resolve it before building",
@@ -361,7 +361,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
         };
         let current = read(workspace, Path::new(path), MAX_BYTES)?;
         ensure!(
-            current.is_some_and(|data| codewhale_runtime::hashing::sha256_hex(&data) == *expected),
+            current.is_some_and(|data| coding_assistant_runtime::hashing::sha256_hex(&data) == *expected),
             "{} changed since {} finished. Recheck this assignment before building",
             sanitize_line(path),
             sanitize_line(id)
@@ -391,8 +391,8 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
         "Wait for the mission to finish before building"
     );
     let stamp = PathBuf::from(format!(
-        ".codewhale/fleet/builds/{}.sha256",
-        codewhale_runtime::hashing::hex_bytes(hash.clone().finalize())
+        ".coding-assistant/fleet/builds/{}.sha256",
+        coding_assistant_runtime::hashing::hex_bytes(hash.clone().finalize())
     ));
     let plan = read(workspace, Path::new(PLAN), 64 * 1024)?;
     let mut bundle = Bundle::default();
@@ -440,7 +440,7 @@ fn snapshot(workspace: &Path, run_id: &str) -> Result<Build> {
         hash_part(&mut hash, path.as_bytes());
         hash_part(&mut hash, bytes);
     }
-    let id = codewhale_runtime::hashing::hex_bytes(hash.finalize());
+    let id = coding_assistant_runtime::hashing::hex_bytes(hash.finalize());
     let source = match read(workspace, &stamp, 64)? {
         Some(saved) if saved == id.as_bytes() => "completion",
         Some(_) => "edited",
@@ -495,7 +495,7 @@ pub(super) fn record_completion(workspace: &Path, run_id: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_protocol::fleet::{FleetRun, FleetRunId};
+    use coding_assistant_protocol::fleet::{FleetRun, FleetRunId};
     use serde_json::json;
     use std::fs;
     use tempfile::TempDir;
@@ -693,7 +693,7 @@ mod tests {
         let dir = project("fail", true, 1)?;
         let ledger = FleetLedger::open(dir.path())?;
         let mut receipt = ledger.rebuild_state()?.receipts["demo:page"].clone();
-        receipt.failure_kind = Some(codewhale_protocol::fleet::FleetTaskFailureKind::Verifier);
+        receipt.failure_kind = Some(coding_assistant_protocol::fleet::FleetTaskFailureKind::Verifier);
         ledger.record_receipt(receipt)?;
         let error = prepare(dir.path(), "demo").err().unwrap().to_string();
         assert!(error.contains("page failed its check"), "{error}");
@@ -727,7 +727,7 @@ mod tests {
             "/absolute",
             "html",
             "html/sub",
-            ".codewhale",
+            ".coding-assistant",
             "dist",
             "missing",
             "",
@@ -773,10 +773,10 @@ mod tests {
     fn prepare_and_record_completion_require_workspace_trust() -> Result<()> {
         let dir = project("pass", true, 1)?;
         let root = dir.path();
-        codewhale_runtime::config::set_workspace_trust(root, false)?;
+        coding_assistant_runtime::config::set_workspace_trust(root, false)?;
         assert!(prepare(root, "demo").is_err());
         assert!(record_completion(root, "demo").is_err());
-        assert!(!root.join(".codewhale/fleet/builds").exists());
+        assert!(!root.join(".coding-assistant/fleet/builds").exists());
         Ok(())
     }
 
@@ -794,8 +794,8 @@ mod tests {
             ]
         }))?;
         ledger.create_run(&run)?;
-        let sha1 = codewhale_runtime::hashing::sha256_hex(b"one");
-        let sha2 = codewhale_runtime::hashing::sha256_hex(b"two");
+        let sha1 = coding_assistant_runtime::hashing::sha256_hex(b"one");
+        let sha2 = coding_assistant_runtime::hashing::sha256_hex(b"two");
         for (id, at, seq, sha) in [
             ("first", "2026-12-13T08:01:00Z", 1u64, sha1),
             ("second", "2026-12-13T08:02:00Z", 2u64, sha2),

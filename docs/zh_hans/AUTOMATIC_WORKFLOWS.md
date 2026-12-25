@@ -14,7 +14,7 @@
 
 ## 工作流如何运行
 
-工作流在 Codewhale 内嵌的纯 Rust **Monty** 虚拟机（`codewhale-workflow-py`）中执行 Python 脚本。在所有平台上，脚本都**没有**
+工作流在 Coding Assistant 内嵌的纯 Rust **Monty** 虚拟机（`coding-assistant-workflow-py`）中执行 Python 脚本。在所有平台上，脚本都**没有**
 文件系统、shell、网络、环境变量或 FFI 访问权限；它们只能调用 `task()`、`parallel()`、`asyncio.gather()`、`pipeline()`、
 `phase()`、`log()`/`print()` 和 `verify_candidate()`。所有实际的文件、shell 和网络操作都在派发的子智能体中进行，
 并遵循常规的角色权限姿态、写入范围声明、工作树隔离和父级审批策略。
@@ -30,11 +30,11 @@
 | `max_children` / `max_concurrent` / `max_depth` | `0` / `64` / `0` | 设为 0 时，子任务总数和深度不设上限；默认最多同时运行 64 个子任务（上限 128） |
 
 `/workflow status [run_id]`、`/workflow cancel [run_id]`、`/workflow settings` 和 `/workflows` 直接根据运行日志
-（`.codewhale/workflow-runs.jsonl`）查看和控制正在运行及已完成的工作流，不消耗模型回合。
+（`.coding-assistant/workflow-runs.jsonl`）查看和控制正在运行及已完成的工作流，不消耗模型回合。
 
 ## 示例场景
 
-入库的 Python 工作流位于 `.codewhale/workflows/` 和 `docs/examples/dogfood-automatic/`：
+入库的 Python 工作流位于 `.coding-assistant/workflows/` 和 `docs/examples/dogfood-automatic/`：
 
 1. `wf_a1_read_only_audit.workflow.py` —— 并行的只读侦察与综合
 2. `wf_a2_staged_bugfix.workflow.py` —— 在工作树中实现，再由验证器检查

@@ -1,5 +1,5 @@
 @echo off
-REM Codewhale stop-all launcher (Windows CMD).
+REM Coding Assistant stop-all launcher (Windows CMD).
 REM Stops processes started by start-all. See scripts\ssp\stop-all.mjs.
 setlocal
 where node >nul 2>&1

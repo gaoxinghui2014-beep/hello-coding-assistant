@@ -2,7 +2,7 @@
 """check-links.py — report Markdown links that point at nothing.
 
 Reads every tracked Markdown file and checks each relative link, each
-`https://github.com/codewhale-hq/Codewhale/blob/main/...` link and each
+`https://github.com/coding-assistant-hq/CodingAssistant/blob/main/...` link and each
 `#anchor` against the tracked tree and the headings of the target page.
 External URLs are not fetched.
 
@@ -27,13 +27,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKIP_PREFIXES = ("node_modules/", "vendor/", "web/node_modules/", "crates/tui/CHANGELOG.md")
-SKIP_PARTS = ("/fixtures/", "/upstream/", "/codewhale-notices/")
+SKIP_PARTS = ("/fixtures/", "/upstream/", "/coding-assistant-notices/")
 LINK = re.compile(r'(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
 FENCE = re.compile(r"```.*?```", re.S)
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 EXPLICIT_ANCHOR = re.compile(r'<a\s+(?:id|name)="([^"]+)"')
-REPO_URL = re.compile(r"https://github\.com/codewhale-hq/[Cc]ode[Ww]hale/(?:blob|tree)/main/([^#?]+)")
+REPO_URL = re.compile(r"https://github\.com/coding-assistant-hq/[Cc]ode[Ww]hale/(?:blob|tree)/main/([^#?]+)")
 EXTERNAL = re.compile(r"^(https?:|mailto:|<|data:)")
 
 

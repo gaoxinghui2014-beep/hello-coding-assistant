@@ -189,8 +189,8 @@ pub enum CapabilityRefusalCode {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct CapabilityRefusalData {
-    #[serde(rename = "codewhaleRefusal")]
-    pub codewhale_refusal: CapabilityRefusal,
+    #[serde(rename = "CodingAssistantRefusal")]
+    pub coding_assistant_refusal: CapabilityRefusal,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

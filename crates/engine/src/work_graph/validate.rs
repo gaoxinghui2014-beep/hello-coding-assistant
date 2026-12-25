@@ -273,8 +273,8 @@ fn check_structural(snapshot: &WorkGraphSnapshot, out: &mut Vec<Violation>) {
             };
         if matches!(
             requested,
-            codewhale_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
-                | codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+            coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
+                | coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
         ) {
             out.push(Violation {
                 code: ValidationCode::Structural,
@@ -306,7 +306,7 @@ fn check_structural(snapshot: &WorkGraphSnapshot, out: &mut Vec<Violation>) {
             });
         if !provenance_is_bounded {
             if *effective
-                != codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
+                != coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable
             {
                 out.push(Violation {
                     code: ValidationCode::Structural,
@@ -317,7 +317,7 @@ fn check_structural(snapshot: &WorkGraphSnapshot, out: &mut Vec<Violation>) {
             }
         } else {
             let api_provider = provider_kind.expect("provenance bounded above");
-            if api_provider != codewhale_config::ProviderKind::Custom
+            if api_provider != coding_assistant_config::ProviderKind::Custom
                 && provider != api_provider.as_str()
             {
                 out.push(Violation {
@@ -328,8 +328,8 @@ fn check_structural(snapshot: &WorkGraphSnapshot, out: &mut Vec<Violation>) {
                 continue;
             }
             let constrained = match api_provider {
-                codewhale_config::ProviderKind::Custom => {
-                    Some(codewhale_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable)
+                coding_assistant_config::ProviderKind::Custom => {
+                    Some(coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::Unavailable)
                 }
                 api_provider => super::model::constrained_effective_reasoning_for_route(
                     *requested,
@@ -347,7 +347,7 @@ fn check_structural(snapshot: &WorkGraphSnapshot, out: &mut Vec<Violation>) {
             } else if constrained.is_none()
                 && matches!(
                     effective,
-                    codewhale_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
+                    coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::ThinkingEnabledGranularityUnavailable
                 )
             {
                 out.push(Violation {

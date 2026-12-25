@@ -3,11 +3,11 @@
 use std::fmt::Write as _;
 
 use super::CommandResult;
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSessionControlContext, PlanProjection, PlanStepStatus, RelayProjection,
 };
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -34,7 +34,7 @@ impl ContractRegisterCommand<CommandResult> for RelayCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
             handler: relay_contextual,
         }
     }
@@ -61,7 +61,7 @@ pub(in crate::commands) fn relay_portable(
     let message = build_relay_instruction(projection, focus);
     CommandResult::with_message_and_action(
         status,
-        codewhale_command_contract::outcome::SessionAction::SendMessage(message),
+        coding_assistant_command_contract::outcome::SessionAction::SendMessage(message),
     )
 }
 
@@ -74,7 +74,7 @@ fn build_relay_instruction(projection: RelayProjection, focus: Option<&str>) -> 
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "Create a compact session relay (接力) for a future Codewhale thread."
+        "Create a compact session relay (接力) for a future Coding Assistant thread."
     );
     let _ = writeln!(out);
     let _ = writeln!(out, "Write or update `{}`.", projection.handoff_path);
@@ -101,12 +101,12 @@ fn build_relay_instruction(projection: RelayProjection, focus: Option<&str>) -> 
         let _ = writeln!(out, "- Goal token budget: {budget}");
     }
     match projection.todos {
-        codewhale_command_contract::facets::TodoProjection::Body(body) => {
+        coding_assistant_command_contract::facets::TodoProjection::Body(body) => {
             let _ = writeln!(out, "\nCurrent To-do:");
             let _ = writeln!(out, "{body}");
         }
-        codewhale_command_contract::facets::TodoProjection::Absent => {}
-        codewhale_command_contract::facets::TodoProjection::Unavailable => {
+        coding_assistant_command_contract::facets::TodoProjection::Absent => {}
+        coding_assistant_command_contract::facets::TodoProjection::Unavailable => {
             let _ = writeln!(out, "\nTo-do: unavailable because the list is busy.");
         }
     }
@@ -199,7 +199,7 @@ fn write_plan_list(out: &mut String, label: &str, values: &[String]) {
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::{PlanSections, PlanStep, TodoProjection};
+    use coding_assistant_command_contract::facets::{PlanSections, PlanStep, TodoProjection};
 
     #[test]
     fn relay_composes_exact_instruction_and_action() {
@@ -210,14 +210,14 @@ mod tests {
         let result = relay_portable(&mut fake, Some("focus on the handoff"));
         assert!(!result.is_error);
         let message = match result.action {
-            Some(codewhale_command_contract::outcome::SessionAction::SendMessage(message)) => {
+            Some(coding_assistant_command_contract::outcome::SessionAction::SendMessage(message)) => {
                 message
             }
             other => panic!("expected SendMessage action, got {other:?}"),
         };
         assert!(
             message
-                .contains("Create a compact session relay (接力) for a future Codewhale thread.")
+                .contains("Create a compact session relay (接力) for a future Coding Assistant thread.")
         );
         assert!(message.contains("- Workspace: /work"));
         assert!(message.contains("- Mode: operate"));
@@ -225,7 +225,7 @@ mod tests {
         assert!(message.contains("- Requested relay focus: focus on the handoff"));
         assert!(message.contains("- Goal objective: objective-y"));
         assert!(message.contains("- Goal token budget: 900"));
-        assert!(message.contains("\n\nWrite or update `.codewhale/handoff.md`.\nWrite exactly this path so the next session loads it, and title the artifact `# Session relay`.\n"));
+        assert!(message.contains("\n\nWrite or update `.coding-assistant/handoff.md`.\nWrite exactly this path so the next session loads it, and title the artifact `# Session relay`.\n"));
         assert!(!message.contains(".deepseek"));
         assert!(message.contains("Before writing, inspect the current transcript context"));
         assert!(message.contains("Keep it under about 900 words"));
@@ -235,7 +235,7 @@ mod tests {
             result
                 .message
                 .as_deref()
-                .is_some_and(|m| m == "Preparing session relay at .codewhale/handoff.md...")
+                .is_some_and(|m| m == "Preparing session relay at .coding-assistant/handoff.md...")
         );
         assert_eq!(fake.calls.borrow().as_slice(), ["relay_projection"]);
     }
@@ -255,7 +255,7 @@ mod tests {
             "Preparing session relay at state/relay.md..."
         );
         let instruction = match result.action {
-            Some(codewhale_command_contract::outcome::SessionAction::SendMessage(message)) => {
+            Some(coding_assistant_command_contract::outcome::SessionAction::SendMessage(message)) => {
                 message
             }
             other => panic!("expected SendMessage, got {other:?}"),
@@ -269,20 +269,20 @@ mod tests {
         let mut fake = super::super::control_test_support::FakeControl {
             relay: Some(RelayProjection {
                 compact_template: "# Session relay".to_string(),
-                handoff_path: ".codewhale/handoff.md".to_string(),
+                handoff_path: ".coding-assistant/handoff.md".to_string(),
                 workspace: "/work".to_string(),
                 mode: "operate".to_string(),
                 model: "model-x".to_string(),
                 goal_objective: None,
                 goal_token_budget: None,
                 todos: TodoProjection::Unavailable,
-                plan: codewhale_command_contract::facets::PlanProjection::Busy,
+                plan: coding_assistant_command_contract::facets::PlanProjection::Busy,
             }),
             ..super::super::control_test_support::FakeControl::default()
         };
         let result = relay_portable(&mut fake, None);
         let message = match result.action {
-            Some(codewhale_command_contract::outcome::SessionAction::SendMessage(message)) => {
+            Some(coding_assistant_command_contract::outcome::SessionAction::SendMessage(message)) => {
                 message
             }
             other => panic!("expected SendMessage, got {other:?}"),
@@ -299,14 +299,14 @@ mod tests {
         let mut fake = super::super::control_test_support::FakeControl {
             relay: Some(RelayProjection {
                 compact_template: "template".to_string(),
-                handoff_path: ".codewhale/handoff.md".to_string(),
+                handoff_path: ".coding-assistant/handoff.md".to_string(),
                 workspace: "/w".to_string(),
                 mode: "m".to_string(),
                 model: "mo".to_string(),
                 goal_objective: None,
                 goal_token_budget: None,
                 todos: TodoProjection::Absent,
-                plan: codewhale_command_contract::facets::PlanProjection::Sections(PlanSections {
+                plan: coding_assistant_command_contract::facets::PlanProjection::Sections(PlanSections {
                     title: Some("Relay Plan".to_string()),
                     explanation: Some("  because  ".to_string()),
                     sources_used: vec!["repo-a".to_string(), "  ".to_string()],
@@ -322,7 +322,7 @@ mod tests {
         };
         let result = relay_portable(&mut fake, None);
         let message = match result.action {
-            Some(codewhale_command_contract::outcome::SessionAction::SendMessage(message)) => {
+            Some(coding_assistant_command_contract::outcome::SessionAction::SendMessage(message)) => {
                 message
             }
             other => panic!("expected SendMessage, got {other:?}"),
@@ -349,7 +349,7 @@ mod tests {
 
     #[test]
     fn relay_missing_control_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = relay_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(

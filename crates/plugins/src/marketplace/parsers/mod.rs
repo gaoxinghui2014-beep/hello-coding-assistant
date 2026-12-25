@@ -6,7 +6,7 @@
 //! plausible equivalent. There is no network access at this layer.
 
 pub mod claude;
-pub mod codewhale;
+pub mod coding_assistant;
 pub mod codex;
 pub mod dsh;
 pub mod kimi;
@@ -83,7 +83,7 @@ pub fn parse_catalog(document: MarketplaceDocument) -> MarketplaceCatalog {
         MarketplaceFormat::Kimi => kimi::parse_kimi_catalog(document),
         MarketplaceFormat::Claude => claude::parse_claude_catalog(document),
         MarketplaceFormat::Codex => codex::parse_codex_catalog(document),
-        MarketplaceFormat::Codewhale => codewhale::parse_codewhale_catalog(document),
+        MarketplaceFormat::CodingAssistant => coding_assistant::parse_coding_assistant_catalog(document),
         MarketplaceFormat::Dsh => dsh::parse_dsh_catalog(document),
         MarketplaceFormat::Auto => unreachable!("resolved above"),
     };
@@ -126,8 +126,8 @@ fn flag_duplicate_names(catalog: &mut super::types::MarketplaceCatalog) {
 /// - **Codex**: a `plugins[]` entry with a `policy` object, a `source`
 ///   object with the `local` discriminator, or a top-level `interface`
 ///   object.
-/// - **Codewhale**: `plugins[]` entries with `name` + a string `source`
-///   that is a Codewhale install spec (`github:`, `path:`, URL).
+/// - **Coding Assistant**: `plugins[]` entries with `name` + a string `source`
+///   that is a Coding Assistant install spec (`github:`, `path:`, URL).
 /// - **DSH**: a top-level numeric `format` (the DSH plugin market index
 ///   format; version `1` is the only one defined, and any other value is
 ///   reported by the parser rather than guessed).
@@ -147,7 +147,7 @@ fn detect_format(root: &Value) -> Result<MarketplaceFormat, MarketplaceDiagnosti
             "UNKNOWN_FORMAT",
             "catalog has no documented marker: expected Kimi `plugins` with `id` entries, \
              Claude `owner`/`plugins`, Codex `policy`/`interface`, DSH `format: 1` with \
-             `versions` entries, or Codewhale `plugins` with install-spec sources",
+             `versions` entries, or Coding Assistant `plugins` with install-spec sources",
             None,
             None,
         ));
@@ -220,7 +220,7 @@ fn detect_format(root: &Value) -> Result<MarketplaceFormat, MarketplaceDiagnosti
         return Ok(MarketplaceFormat::Kimi);
     }
 
-    // Codewhale: `name` entries with install-spec string sources.
+    // Coding Assistant: `name` entries with install-spec string sources.
     if entry_markers.iter().any(|m| {
         m.has_name
             && matches!(
@@ -228,7 +228,7 @@ fn detect_format(root: &Value) -> Result<MarketplaceFormat, MarketplaceDiagnosti
                 Some(SourceMarker::InstallSpec | SourceMarker::UrlString)
             )
     }) {
-        return Ok(MarketplaceFormat::Codewhale);
+        return Ok(MarketplaceFormat::CodingAssistant);
     }
 
     Err(MarketplaceDiagnostic::error(

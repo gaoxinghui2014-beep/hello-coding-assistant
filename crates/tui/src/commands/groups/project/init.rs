@@ -10,12 +10,12 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use codewhale_command_contract::facets::{BackgroundCancel, BackgroundRequest};
-use codewhale_command_contract::handler::CommandContexts;
-use codewhale_command_contract::outcome::{BackgroundAction, BackgroundCommandResult};
+use coding_assistant_command_contract::facets::{BackgroundCancel, BackgroundRequest};
+use coding_assistant_command_contract::handler::CommandContexts;
+use coding_assistant_command_contract::outcome::{BackgroundAction, BackgroundCommandResult};
 
 use crate::tui::app::AppAction;
-use codewhale_engine::project_context;
+use coding_assistant_engine::project_context;
 
 use crate::commands::CommandResult;
 
@@ -25,7 +25,7 @@ use crate::commands::CommandResult;
 /// FEAT-021 portable dispatch: consumes only the workspace path (supplied
 /// through the `WORKSPACE` facet) and the UI language name (through the
 /// `PRESENTATION` facet); the workspace scan and prompt composition stay
-/// handler-owned (D2). `codewhale_util::utils`/`codewhale_engine::project_context` are leaf,
+/// handler-owned (D2). `coding_assistant_util::utils`/`coding_assistant_engine::project_context` are leaf,
 /// path-parameterized helpers (no App/service state), consistent with D8.
 fn init(workspace: &Path, language: &str) -> CommandResult {
     let (msg, prompt) = prepare_init(workspace, language);
@@ -91,11 +91,11 @@ fn prepare_init_cancellable(
     Some((msg, prompt))
 }
 
-/// If `workspace` is inside a git repository, ensure workspace-local CodeWhale
+/// If `workspace` is inside a git repository, ensure workspace-local Coding Assistant
 /// state is listed in the nearest `.gitignore` so snapshots, auto-generated
 /// instructions, and other runtime state are not accidentally committed — while
-/// keeping the authored `.codewhale/constitution.json` repo authority policy
-/// committable (a directory exclude cannot be overridden, so `.codewhale/*` plus
+/// keeping the authored `.coding-assistant/constitution.json` repo authority policy
+/// committable (a directory exclude cannot be overridden, so `.coding-assistant/*` plus
 /// a negation is required).
 fn ensure_deepseek_gitignored(workspace: &Path) {
     let Some(git_root) = git_root(workspace) else {
@@ -104,8 +104,8 @@ fn ensure_deepseek_gitignored(workspace: &Path) {
 
     let gitignore = git_root.join(".gitignore");
     let entries = [
-        "**/.codewhale/*",
-        "!**/.codewhale/constitution.json",
+        "**/.coding-assistant/*",
+        "!**/.coding-assistant/constitution.json",
         ".deepseek/",
     ];
 
@@ -167,7 +167,7 @@ fn gather_project_context_cancellable(
     if is_cancelled(cancel) {
         return None;
     }
-    let summary = codewhale_util::utils::summarize_project(workspace);
+    let summary = coding_assistant_util::utils::summarize_project(workspace);
     ctx.push_str("## Project Summary\n\n");
     ctx.push_str(&summary);
     ctx.push_str("\n\n");
@@ -238,7 +238,7 @@ fn gather_project_context_cancellable(
     if is_cancelled(cancel) {
         return None;
     }
-    let tree = codewhale_util::utils::project_tree(workspace, 3, false);
+    let tree = coding_assistant_util::utils::project_tree(workspace, 3, false);
     ctx.push_str("## Directory Structure (depth 3)\n\n```\n");
     ctx.push_str(&tree);
     ctx.push_str("\n```\n\n");
@@ -466,7 +466,7 @@ fn strip_url_credentials(url: &str) -> String {
 /// worktrees where `.git` is a file instead of a directory.
 fn git_root(workspace: &Path) -> Option<PathBuf> {
     let direct_git_marker = workspace.join(".git");
-    let discovered = codewhale_dependencies::Git::review_base(workspace)
+    let discovered = coding_assistant_dependencies::Git::review_base(workspace)
         .ok()
         .and_then(|mut command| command.args(["rev-parse", "--show-toplevel"]).output().ok())
         .and_then(|out| {
@@ -504,7 +504,7 @@ fn gather_git_info_cancellable(
     }
 
     let run = |args: &[&str]| -> Option<String> {
-        codewhale_dependencies::Git::review_base(&git_root)
+        coding_assistant_dependencies::Git::review_base(&git_root)
             .ok()?
             .args(args)
             .output()
@@ -538,7 +538,7 @@ fn gather_git_info_cancellable(
         return None;
     }
 
-    let status_output = codewhale_dependencies::Git::workspace_command(&git_root)
+    let status_output = coding_assistant_dependencies::Git::workspace_command(&git_root)
         .ok()
         .and_then(|mut command| {
             command
@@ -884,8 +884,8 @@ fn build_init_prompt(
     prompt
 }
 
-pub(in crate::commands) const INIT_INFO: codewhale_command_contract::metadata::CommandInfo =
-    codewhale_command_contract::metadata::CommandInfo {
+pub(in crate::commands) const INIT_INFO: coding_assistant_command_contract::metadata::CommandInfo =
+    coding_assistant_command_contract::metadata::CommandInfo {
         name: "init",
         aliases: &[],
         usage: "/init [cancel]",
@@ -894,19 +894,19 @@ pub(in crate::commands) const INIT_INFO: codewhale_command_contract::metadata::C
 
 pub(in crate::commands) struct InitCmd;
 
-impl codewhale_command_contract::metadata::RegisterCommand<crate::commands::CommandResult>
+impl coding_assistant_command_contract::metadata::RegisterCommand<crate::commands::CommandResult>
     for InitCmd
 {
-    fn info() -> &'static codewhale_command_contract::metadata::CommandInfo {
+    fn info() -> &'static coding_assistant_command_contract::metadata::CommandInfo {
         &INIT_INFO
     }
 
     fn handler()
-    -> codewhale_command_contract::handler::CommandHandler<crate::commands::CommandResult> {
-        codewhale_command_contract::handler::CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::WORKSPACE
-                .union(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION)
-                .union(codewhale_command_contract::handler::CommandCapabilities::BACKGROUND),
+    -> coding_assistant_command_contract::handler::CommandHandler<crate::commands::CommandResult> {
+        coding_assistant_command_contract::handler::CommandHandler::Contextual {
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION)
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::BACKGROUND),
             handler: init_contextual,
         }
     }
@@ -1058,17 +1058,17 @@ mod tests {
 
     struct Background {
         started: Vec<(
-            codewhale_command_contract::facets::BackgroundJob,
+            coding_assistant_command_contract::facets::BackgroundJob,
             BackgroundRequest,
         )>,
         cancelled: usize,
     }
 
-    impl codewhale_command_contract::facets::CommandBackgroundContext for Background {
+    impl coding_assistant_command_contract::facets::CommandBackgroundContext for Background {
         fn start(
             &mut self,
             command: &'static str,
-            job: codewhale_command_contract::facets::BackgroundJob,
+            job: coding_assistant_command_contract::facets::BackgroundJob,
             request: BackgroundRequest,
         ) -> Result<String, String> {
             if !self.started.is_empty() {
@@ -1087,7 +1087,7 @@ mod tests {
 
     struct Workspace(PathBuf);
 
-    impl codewhale_command_contract::facets::CommandWorkspaceContext for Workspace {
+    impl coding_assistant_command_contract::facets::CommandWorkspaceContext for Workspace {
         fn workspace(&self) -> PathBuf {
             self.0.clone()
         }
@@ -1097,7 +1097,7 @@ mod tests {
         fn inspect_workspace_target(
             &self,
             _candidate: &Path,
-        ) -> codewhale_command_contract::navigation::WorkspaceTarget {
+        ) -> coding_assistant_command_contract::navigation::WorkspaceTarget {
             unreachable!("/init does not inspect workspace targets")
         }
         fn read_anchor_document(&self) -> Result<Option<String>, String> {
@@ -1106,7 +1106,7 @@ mod tests {
         fn append_anchor_bytes(
             &mut self,
             _parts: &[&[u8]],
-        ) -> Result<PathBuf, codewhale_command_contract::navigation::AnchorWriteError> {
+        ) -> Result<PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError> {
             unreachable!("/init does not write anchors")
         }
         fn replace_anchor_document(&mut self, _bytes: &[u8]) -> Result<(), String> {
@@ -1122,7 +1122,7 @@ mod tests {
 
     struct Presentation;
 
-    impl codewhale_command_contract::facets::CommandPresentationContext for Presentation {
+    impl coding_assistant_command_contract::facets::CommandPresentationContext for Presentation {
         fn translate(&self, _key: &str, _replacements: &[(&str, &str)]) -> Result<String, String> {
             Err("no catalog".to_string())
         }
@@ -1707,10 +1707,10 @@ mod tests {
         ensure_deepseek_gitignored(tmpdir.path());
         let content = std::fs::read_to_string(tmpdir.path().join(".gitignore")).unwrap();
         assert!(content.contains(".deepseek/"));
-        // .codewhale/ is ignored at any depth, but the committed
+        // .coding-assistant/ is ignored at any depth, but the committed
         // constitution.json is kept.
-        assert!(content.contains("**/.codewhale/*"));
-        assert!(content.contains("!**/.codewhale/constitution.json"));
+        assert!(content.contains("**/.coding-assistant/*"));
+        assert!(content.contains("!**/.coding-assistant/constitution.json"));
     }
 
     #[test]

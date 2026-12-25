@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-net"
+name = "coding-assistant-net"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Codewhale outbound network policy, guarded destinations and proxy resolution"
+description = "Coding Assistant outbound network policy, guarded destinations and proxy resolution"
 
 [lints]
 workspace = true
@@ -16,11 +16,11 @@ test-support = []
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
-codewhale-command-contract = { path = "../command-contract", version = "0.10.6" }
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-release = { path = "../release", version = "0.10.6" }
-codewhale-runtime = { path = "../runtime", version = "0.10.6" }
-codewhale-tools = { path = "../tools", version = "0.10.6" }
+coding-assistant-command-contract = { path = "../command-contract", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-release = { path = "../release", version = "0.10.6" }
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6" }
+coding-assistant-tools = { path = "../tools", version = "0.10.6" }
 http = "1"
 hyper-util = { version = "=0.1.21", features = ["client-proxy"] }
 reqwest.workspace = true

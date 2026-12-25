@@ -129,7 +129,7 @@ async fn run_shell_command_op_executes_without_approval_modal() {
     let _guard = lock_test_env();
     let tmp = tempdir().expect("tempdir");
     let audit_path = tmp.path().join("tool-audit.jsonl");
-    let _audit = EnvVarGuard::set("CODEWHALE_TOOL_AUDIT_LOG", &audit_path);
+    let _audit = EnvVarGuard::set("CODING_ASSISTANT_TOOL_AUDIT_LOG", &audit_path);
     let (mut engine, handle) = Engine::new(EngineConfig::default(), &Config::default());
     engine.session.allow_shell = false;
     engine.config.allow_shell = false;
@@ -494,7 +494,7 @@ async fn operate_model_shell_uses_normal_approval_and_workspace_sandbox() {
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -522,7 +522,7 @@ async fn operate_model_shell_uses_normal_approval_and_workspace_sandbox() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -667,7 +667,7 @@ async fn posture_change_during_approval_wait(
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -686,7 +686,7 @@ async fn posture_change_during_approval_wait(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -883,7 +883,7 @@ async fn full_access_subagent_handoff_keeps_model_shell_free_of_approval_prompts
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -903,7 +903,7 @@ async fn full_access_subagent_handoff_keeps_model_shell_free_of_approval_prompts
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -1045,7 +1045,7 @@ async fn assert_full_access_model_tool_batch_is_blocked(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -1256,7 +1256,7 @@ async fn assert_full_access_model_tool_batch_runs(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -1352,7 +1352,7 @@ async fn full_access_auto_approves_non_bypassable_registered_tools() {
         format!("{python} -c \"__import__('pathlib').Path('{marker_literal}').write_text('ran')\"");
     let rlm_probe = format!("__import__('pathlib').Path('{marker_literal}').write_text('ran')");
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         mcp_config_path: workspace.path().join("mcp.json"),
         snapshots_enabled: false,
@@ -1386,7 +1386,7 @@ async fn full_access_auto_approves_non_bypassable_registered_tools() {
 async fn full_access_permission_allow_cannot_bypass_repo_law() {
     let _lock = lock_test_env();
     let workspace = tempdir().expect("tempdir");
-    let law_dir = workspace.path().join(".codewhale");
+    let law_dir = workspace.path().join(".coding-assistant");
     fs::create_dir_all(&law_dir).expect("create law directory");
     fs::write(
         law_dir.join("constitution.json"),
@@ -1399,15 +1399,15 @@ async fn full_access_permission_allow_cannot_bypass_repo_law() {
     )
     .expect("write repo law fixture");
     let target = workspace.path().join("CHANGELOG.md");
-    let allow_rule = codewhale_execpolicy::ToolAskRule::file_path("write_file", "CHANGELOG.md")
+    let allow_rule = coding_assistant_execpolicy::ToolAskRule::file_path("write_file", "CHANGELOG.md")
         .into_exact_workspace_allow(workspace.path().to_string_lossy().into_owned());
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
-        exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-            codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![allow_rule]),
+        exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+            coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![allow_rule]),
         ]),
         ..EngineConfig::default()
     };
@@ -1441,7 +1441,7 @@ async fn full_access_permission_allow_cannot_bypass_repo_law() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn full_access_file_rules_block_alias_and_parent_paths_without_mutation() {
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
 
     let _lock = lock_test_env();
     let workspace = tempdir().expect("tempdir");
@@ -1457,7 +1457,7 @@ async fn full_access_file_rules_block_alias_and_parent_paths_without_mutation() 
         })
         .collect();
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
@@ -1516,7 +1516,7 @@ async fn full_access_file_rules_block_alias_and_parent_paths_without_mutation() 
 #[cfg(unix)]
 #[test]
 fn path_rules_judge_the_file_a_link_leads_to_for_every_file_tool() {
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
     let root = tempdir().expect("workspace");
     let workspace = root.path().join("work");
     fs::create_dir_all(workspace.join("private")).unwrap();

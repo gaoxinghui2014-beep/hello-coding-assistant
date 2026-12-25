@@ -19,7 +19,7 @@ const bun = value('--bun')
 if (!isAbsolute(bun)) throw new Error('--bun must name an absolute local Bun executable')
 const binary = realpathSync(bun)
 const output = resolve(value('--output'))
-const bundle = resolve(here, 'dist/codewhale-extension-host.mjs')
+const bundle = resolve(here, 'dist/coding-assistant-extension-host.mjs')
 const sourceSha = createHash('sha256').update(readFileSync(bundle)).digest('hex')
 const cleanEnv = { ...process.env, NODE_OPTIONS: '', BUN_OPTIONS: '', BUN_BE_BUN: '0', BUN_JSC_useShadowRealm: '0' }
 // Actual selected compiler process facts, including emulation. Never label a
@@ -43,14 +43,14 @@ run([
   `--compile-exec-argv=--no-install --no-env-file${process.platform === 'win32' ? '' : ' --config=/dev/null'} --no-addons`,
   '--no-compile-autoload-dotenv', '--no-compile-autoload-bunfig',
   '--no-compile-autoload-tsconfig', '--no-compile-autoload-package-json',
-  '--define=CODEWHALE_COMPILED_HOST=true',
-  `--define=CODEWHALE_COMPILED_BUNDLE_SHA256=${JSON.stringify(sourceSha)}`,
+  '--define=CODING_ASSISTANT_COMPILED_HOST=true',
+  `--define=CODING_ASSISTANT_COMPILED_BUNDLE_SHA256=${JSON.stringify(sourceSha)}`,
   resolve(here, 'src/compiled.mjs'), '--outfile', output,
 ])
-const probe = spawnSync(output, ['--codewhale-host-info'], { env: cleanEnv, encoding: 'utf8', timeout: 5000, maxBuffer: 16 * 1024 })
+const probe = spawnSync(output, ['--coding-assistant-host-info'], { env: cleanEnv, encoding: 'utf8', timeout: 5000, maxBuffer: 16 * 1024 })
 if (probe.error || probe.status !== 0) throw probe.error ?? new Error(`compiled host probe failed (${probe.status})`)
 const info = JSON.parse(probe.stdout)
-if (info.kind !== 'codewhale-extension-host' || info.runtime !== 'bun' || info.bundle_sha256 !== sourceSha || typeof info.version !== 'string' || info.platform !== runtimeInfo.platform || info.arch !== runtimeInfo.arch) {
+if (info.kind !== 'coding-assistant-extension-host' || info.runtime !== 'bun' || info.bundle_sha256 !== sourceSha || typeof info.version !== 'string' || info.platform !== runtimeInfo.platform || info.arch !== runtimeInfo.arch) {
   throw new Error('compiled host identity does not match the canonical bundle')
 }
 console.log(JSON.stringify({ output, ...info, compiler: runtimeInfo }))

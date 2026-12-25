@@ -863,7 +863,7 @@ fn eval_protected_instruction_shell_text(
         }
 
         if !handled_nested_shell {
-            use codewhale_execpolicy::command_safety::{
+            use coding_assistant_execpolicy::command_safety::{
                 command_invocations, destroyer_floor_invocations,
             };
             if let Some(invocations) = command_invocations(stmt.raw) {
@@ -914,7 +914,7 @@ pub(super) fn protected_instruction_write_for_call(
         tool_name,
         params,
         workspace,
-        codewhale_paths::user_home().as_deref(),
+        coding_assistant_paths::user_home().as_deref(),
         loaded_instruction_paths,
         cfg!(windows),
     )
@@ -953,7 +953,7 @@ pub(super) fn protected_instruction_write_with_home(
     }
 
     let canonical =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, params);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, params);
     if canonical == "apply_patch"
         && let Some(patch_text) = params.get("patch").and_then(Value::as_str)
     {

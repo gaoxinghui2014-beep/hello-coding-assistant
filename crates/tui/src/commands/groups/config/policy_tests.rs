@@ -1,10 +1,10 @@
 //! Real portable handlers exercised with deterministic semantic facets.
 use super::*;
-use codewhale_command_contract::config_policy::*;
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities as Caps, CommandContexts};
-use codewhale_command_contract::outcome::ConfigPolicyAction;
-use codewhale_command_contract::types::{CommandApprovalMode, CommandCurrency, CommandMode};
+use coding_assistant_command_contract::config_policy::*;
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities as Caps, CommandContexts};
+use coding_assistant_command_contract::outcome::ConfigPolicyAction;
+use coding_assistant_command_contract::types::{CommandApprovalMode, CommandCurrency, CommandMode};
 use std::cell::Cell;
 
 struct English {
@@ -155,7 +155,7 @@ fn status_view() -> ConfigStatusView {
             fetched_at: None,
             last_error: None,
         },
-        cloud_facts: codewhale_protocol::cloud_facts::CloudFactsState::Off,
+        cloud_facts: coding_assistant_protocol::cloud_facts::CloudFactsState::Off,
         observed_at: 3600,
         session_id: None,
         history_count: 3,
@@ -339,7 +339,7 @@ fn read_and_stale_removal_failures_do_not_emit_actions() {
 #[test]
 fn status_renders_typed_observations_once_and_keeps_runtime_braces() {
     let text = report(status_view());
-    assert!(text.starts_with("codewhale fixture\n\n"));
+    assert!(text.starts_with("coding-assistant fixture\n\n"));
     assert!(text.contains("provider-{model} · model-{provider} · reasoning max"));
     assert!(text.contains("25.0% used (25 / 100 tokens)"));
     assert!(text.contains("5 in · 6 out · 11 total · cache not reported"));

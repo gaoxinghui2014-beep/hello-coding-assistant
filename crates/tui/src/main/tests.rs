@@ -5,10 +5,10 @@ use tempfile::TempDir;
 
 #[test]
 fn doctor_api_key_rows_never_name_the_retired_antigravity_slot() {
-    let rows: Vec<codewhale_config::ProviderKind> = doctor_api_key_providers().collect();
-    assert!(!rows.contains(&codewhale_config::ProviderKind::Antigravity));
-    assert!(rows.contains(&codewhale_config::ProviderKind::Deepseek));
-    assert!(rows.contains(&codewhale_config::ProviderKind::Google));
+    let rows: Vec<coding_assistant_config::ProviderKind> = doctor_api_key_providers().collect();
+    assert!(!rows.contains(&coding_assistant_config::ProviderKind::Antigravity));
+    assert!(rows.contains(&coding_assistant_config::ProviderKind::Deepseek));
+    assert!(rows.contains(&coding_assistant_config::ProviderKind::Google));
     assert!(
         rows.iter()
             .all(|provider| provider.as_str() != "antigravity")
@@ -22,18 +22,18 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
     let config_path = temp.path().join("config.toml");
     fs::write(&config_path, "").expect("empty config");
     let _home = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
+        "CODING_ASSISTANT_HOME",
         temp.path().join("home").as_os_str(),
     );
-    let _profile = crate::test_support::EnvVarGuard::remove("CODEWHALE_PROFILE");
+    let _profile = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_PROFILE");
     let _legacy_profile = crate::test_support::EnvVarGuard::remove("DEEPSEEK_PROFILE");
-    let _managed = crate::test_support::EnvVarGuard::remove("CODEWHALE_MANAGED_CONFIG_PATH");
+    let _managed = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_MANAGED_CONFIG_PATH");
     let _legacy_managed = crate::test_support::EnvVarGuard::remove("DEEPSEEK_MANAGED_CONFIG_PATH");
-    let _requirements = crate::test_support::EnvVarGuard::remove("CODEWHALE_REQUIREMENTS_PATH");
+    let _requirements = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_REQUIREMENTS_PATH");
     let _legacy_requirements =
         crate::test_support::EnvVarGuard::remove("DEEPSEEK_REQUIREMENTS_PATH");
     let _headers = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_HTTP_HEADERS",
+        "CODING_ASSISTANT_HTTP_HEADERS",
         "Authorization=doctor-offline-header-sentinel",
     );
     let _legacy_headers = crate::test_support::EnvVarGuard::set(
@@ -41,7 +41,7 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
         "Authorization=doctor-offline-legacy-header-sentinel",
     );
     let _sandbox = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_SANDBOX_API_KEY",
+        "CODING_ASSISTANT_SANDBOX_API_KEY",
         "doctor-offline-sandbox-sentinel",
     );
     let _legacy_sandbox = crate::test_support::EnvVarGuard::set(
@@ -49,7 +49,7 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
         "doctor-offline-legacy-sandbox-sentinel",
     );
     let _search = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_SEARCH_API_KEY",
+        "CODING_ASSISTANT_SEARCH_API_KEY",
         "doctor-offline-search-sentinel",
     );
     let _legacy_search = crate::test_support::EnvVarGuard::set(
@@ -57,10 +57,10 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
         "doctor-offline-legacy-search-sentinel",
     );
     let _base_url = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_BASE_URL",
+        "CODING_ASSISTANT_BASE_URL",
         "https://safe-doctor.example:9443/v1",
     );
-    let _allow_shell = crate::test_support::EnvVarGuard::set("CODEWHALE_ALLOW_SHELL", "false");
+    let _allow_shell = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_ALLOW_SHELL", "false");
     let config_arg = config_path.to_string_lossy().into_owned();
 
     for suffix in [
@@ -71,7 +71,7 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
         vec!["--probe-mcp"],
     ] {
         let mut argv = vec![
-            "codewhale-tui".to_string(),
+            "coding-assistant-tui".to_string(),
             "--config".to_string(),
             config_arg.clone(),
             "doctor".to_string(),
@@ -113,7 +113,7 @@ fn offline_doctor_loads_never_materialize_secret_environment_overrides() {
     }
 
     for probe in ["--probe-api", "--probe-local"] {
-        let cli = Cli::try_parse_from(["codewhale-tui", "--config", &config_arg, "doctor", probe])
+        let cli = Cli::try_parse_from(["coding-assistant-tui", "--config", &config_arg, "doctor", probe])
             .expect("live doctor CLI");
         let Some(Commands::Doctor(args)) = cli.command.as_ref() else {
             panic!("expected doctor command");
@@ -171,11 +171,11 @@ fn make_server(command: Option<&str>, args: &[&str], url: Option<&str>) -> McpSe
 #[test]
 fn doctor_does_not_expand_mcp_environment_placeholders() {
     let _lock = crate::test_support::lock_test_env();
-    let _missing = crate::test_support::EnvVarGuard::remove("CODEWHALE_DOCTOR_MCP_MISSING_PATH");
-    let mut server = make_server(Some("codewhale-mcp-command"), &[], None);
+    let _missing = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_DOCTOR_MCP_MISSING_PATH");
+    let mut server = make_server(Some("coding-assistant-mcp-command"), &[], None);
     server.env.insert(
         "PATH".to_string(),
-        "do-not-leak-${CODEWHALE_DOCTOR_MCP_MISSING_PATH}-also-secret".to_string(),
+        "do-not-leak-${CODING_ASSISTANT_DOCTOR_MCP_MISSING_PATH}-also-secret".to_string(),
     );
 
     let status = doctor_check_mcp_server(&server);
@@ -185,7 +185,7 @@ fn doctor_does_not_expand_mcp_environment_placeholders() {
     let serialized = report.to_string();
     assert!(!serialized.contains("do-not-leak"));
     assert!(!serialized.contains("also-secret"));
-    assert!(!serialized.contains("CODEWHALE_DOCTOR_MCP_MISSING_PATH"));
+    assert!(!serialized.contains("CODING_ASSISTANT_DOCTOR_MCP_MISSING_PATH"));
 }
 #[test]
 fn doctor_does_not_resolve_or_echo_command_environment() {
@@ -286,8 +286,8 @@ fn doctor_mcp_reports_redact_url_argv_and_env_values() {
 }
 #[test]
 fn doctor_provider_json_redacts_every_credential_url_to_its_authority() {
-    for row in codewhale_config::descriptors::provider_compatibility() {
-        if row.kind == codewhale_config::ProviderKind::Antigravity {
+    for row in coding_assistant_config::descriptors::provider_compatibility() {
+        if row.kind == coding_assistant_config::ProviderKind::Antigravity {
             continue;
         }
         let provider = row.id;
@@ -304,7 +304,7 @@ fn doctor_provider_json_redacts_every_credential_url_to_its_authority() {
             };
             assert_eq!(
                 value,
-                codewhale_config::structural_url_authority(value),
+                coding_assistant_config::structural_url_authority(value),
                 "{provider:?} {field} must be authority-only"
             );
             assert!(
@@ -334,10 +334,10 @@ fn doctor_provider_url_reports_omit_secret_capable_components() {
     let target = doctor_api_target(&config);
     let human = format!(
         "base_url: {}",
-        codewhale_config::structural_url_authority(&target.base_url)
+        coding_assistant_config::structural_url_authority(&target.base_url)
     );
     let json = serde_json::json!({
-        "base_url": codewhale_config::structural_url_authority(&target.base_url),
+        "base_url": coding_assistant_config::structural_url_authority(&target.base_url),
         "route": doctor_route_report(&config),
     })
     .to_string();
@@ -353,11 +353,11 @@ fn doctor_startup_skips_workspace_dotenv_loading() {
     use std::cell::Cell;
 
     for args in [
-        vec!["codewhale", "doctor"],
-        vec!["codewhale", "doctor", "--json"],
-        vec!["codewhale", "doctor", "--context-json"],
-        vec!["codewhale", "doctor", "--probe-mcp"],
-        vec!["codewhale", "doctor", "--check-updates"],
+        vec!["coding-assistant", "doctor"],
+        vec!["coding-assistant", "doctor", "--json"],
+        vec!["coding-assistant", "doctor", "--context-json"],
+        vec!["coding-assistant", "doctor", "--probe-mcp"],
+        vec!["coding-assistant", "doctor", "--check-updates"],
     ] {
         let phase = Cell::new(0);
         let (_cli, command) = prepare_cli_startup(
@@ -378,8 +378,8 @@ fn explicit_doctor_api_probes_may_load_workspace_dotenv_credentials() {
     use std::cell::Cell;
 
     for args in [
-        ["codewhale", "doctor", "--probe-api"],
-        ["codewhale", "doctor", "--probe-local"],
+        ["coding-assistant", "doctor", "--probe-api"],
+        ["coding-assistant", "doctor", "--probe-local"],
     ] {
         let phase = Cell::new(0);
         let (_cli, command) = prepare_cli_startup(
@@ -401,7 +401,7 @@ fn explicit_doctor_api_probes_may_load_workspace_dotenv_credentials() {
 
     let phase = Cell::new(0);
     let (_cli, _command) = prepare_cli_startup(
-        parse_cli(&["codewhale", "--no-project-config", "exec", "hi"]),
+        parse_cli(&["coding-assistant", "--no-project-config", "exec", "hi"]),
         || phase.set(1),
         || phase.set(2),
     );
@@ -414,12 +414,12 @@ fn explicit_doctor_api_probes_may_load_workspace_dotenv_credentials() {
 #[test]
 fn hosted_provider_does_not_probe_without_explicit_opt_in() {
     assert!(!doctor_should_probe_api(
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "https://api.deepseek.com/beta",
         crate::doctor::DoctorProbeRequest::default(),
     ));
     assert!(doctor_should_probe_api(
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "https://api.deepseek.com/beta",
         crate::doctor::DoctorProbeRequest {
             probe_api: true,
@@ -493,13 +493,13 @@ fn resolve_api_key_source_does_not_inspect_provider_env_values() {
 fn resolve_api_key_source_does_not_open_standalone_secret_store() {
     let _lock = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("temp home");
-    let codewhale_home = temp.path().join("codewhale-home");
-    std::fs::create_dir_all(&codewhale_home).expect("create codewhale home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", codewhale_home.as_os_str());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let coding_assistant_home = temp.path().join("coding-assistant-home");
+    std::fs::create_dir_all(&coding_assistant_home).expect("create coding-assistant home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", coding_assistant_home.as_os_str());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _deepseek_key = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _deepseek_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-    let secret_path = codewhale_home.join("secrets").join("secrets.json");
+    let secret_path = coding_assistant_home.join("secrets").join("secrets.json");
     std::fs::create_dir_all(secret_path.parent().unwrap()).expect("secret fixture dir");
     let sentinel = "not-json:doctor-must-not-read-this-secret";
     std::fs::write(&secret_path, sentinel).expect("secret fixture");
@@ -518,10 +518,10 @@ fn resolve_api_key_source_does_not_probe_system_keyring() {
     let _lock = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("temp home");
     let _home = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
-        temp.path().join("codewhale-home").as_os_str(),
+        "CODING_ASSISTANT_HOME",
+        temp.path().join("coding-assistant-home").as_os_str(),
     );
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "system");
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "system");
     let _deepseek_key = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _deepseek_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
 
@@ -547,7 +547,7 @@ fn credential_diagnostic_distinguishes_literal_from_empty_config_keys() {
     );
     assert!(doctor_has_credentials_or_local_runtime(&literal));
 
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.openai.api_key = Some("  ".to_string());
     let empty = {
         let __cw_config_init_4_0 = Some("openai".to_string());
@@ -578,11 +578,11 @@ fn credential_diagnostic_distinguishes_literal_from_empty_config_keys() {
 fn credential_diagnostic_treats_sentinel_as_unprobed_store_not_config() {
     let _lock = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("temp home");
-    let codewhale_home = temp.path().join("codewhale-home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let coding_assistant_home = temp.path().join("coding-assistant-home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let config = Config::default().with_legacy_root(
-        Some(codewhale_config::API_KEYRING_SENTINEL.to_string()),
+        Some(coding_assistant_config::API_KEYRING_SENTINEL.to_string()),
         None,
     );
 
@@ -594,10 +594,10 @@ fn credential_diagnostic_treats_sentinel_as_unprobed_store_not_config() {
         )
     );
     assert!(!doctor_has_credentials_or_local_runtime(&config));
-    assert!(!codewhale_home.join("secrets/secrets.json").exists());
+    assert!(!coding_assistant_home.join("secrets/secrets.json").exists());
 
-    for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.openai.api_key = Some(sentinel.to_string());
         let official = {
             let __cw_config_init_7_0 = Some("openai".to_string());
@@ -624,13 +624,13 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
     let workspace = temp.path().join("workspace");
     std::fs::create_dir_all(&workspace).expect("workspace");
     let _home =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path().join("codewhale-home"));
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path().join("coding-assistant-home"));
 
-    for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+    for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "sentinel-route".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://gateway.example.test/v1".to_string()),
                 model: Some("test-model".to_string()),
@@ -640,7 +640,7 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
         );
         let named_custom = {
             let __cw_config_init_8_0 = Some("sentinel-route".to_string());
-            let __cw_config_init_8_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_8_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -676,9 +676,9 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
         );
     }
 
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.openrouter.base_url = Some("https://gateway.example.test/v1".to_string());
-    providers.openrouter.api_key = Some(codewhale_config::API_KEYRING_SENTINEL.to_string());
+    providers.openrouter.api_key = Some(coding_assistant_config::API_KEYRING_SENTINEL.to_string());
     let custom_endpoint = {
         let __cw_config_init_9_0 = Some("openrouter".to_string());
         let __cw_config_init_9_1 = Some(providers);
@@ -698,7 +698,7 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
     let mut custom = std::collections::HashMap::new();
     custom.insert(
         "empty-route".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("https://empty.example.test/v1".to_string()),
             model: Some("test-model".to_string()),
@@ -708,7 +708,7 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
     );
     let empty_custom = {
         let __cw_config_init_10_0 = Some("empty-route".to_string());
-        let __cw_config_init_10_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_10_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
             ..Default::default()
         });
@@ -727,11 +727,11 @@ fn unavailable_sentinel_routes_stay_distinct_from_unknown_and_unprobed() {
 fn sentinel_placeholders_never_become_attemptable_routes_or_metered_evidence() {
     let _lock = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("isolated credential home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _xai = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
     let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-    let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let _mimo_mode = crate::test_support::EnvVarGuard::remove("XIAOMI_MIMO_MODE");
     let _mimo_base = crate::test_support::EnvVarGuard::remove("XIAOMI_MIMO_BASE_URL");
     let _mimo_plan = crate::test_support::EnvVarGuard::remove("XIAOMI_MIMO_TOKEN_PLAN_API_KEY");
@@ -740,13 +740,13 @@ fn sentinel_placeholders_never_become_attemptable_routes_or_metered_evidence() {
     let _xiaomi_key = crate::test_support::EnvVarGuard::remove("XIAOMI_API_KEY");
     let _mimo_key_alias = crate::test_support::EnvVarGuard::remove("MIMO_API_KEY");
 
-    for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+    for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
         let named_custom = {
             let __cw_config_init_11_0 = Some("sentinel-route".to_string());
-            let __cw_config_init_11_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_11_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "sentinel-route".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("https://gateway.example.test/v1".to_string()),
                         model: Some("sentinel-model".to_string()),
@@ -762,35 +762,35 @@ fn sentinel_placeholders_never_become_attemptable_routes_or_metered_evidence() {
             __cw_config_init_11_value
         };
         assert_eq!(
-            codewhale_engine::provider_readiness::credential_state_for_provider(
+            coding_assistant_engine::provider_readiness::credential_state_for_provider(
                 &named_custom,
-                &(named_custom).test_identity_for_kind(codewhale_config::ProviderKind::Custom),
+                &(named_custom).test_identity_for_kind(coding_assistant_config::ProviderKind::Custom),
             ),
-            codewhale_engine::provider_readiness::CredentialState::MissingKey
+            coding_assistant_engine::provider_readiness::CredentialState::MissingKey
         );
-        let readiness = codewhale_engine::provider_readiness::resolve_for_model(
+        let readiness = coding_assistant_engine::provider_readiness::resolve_for_model(
             &named_custom,
-            &(named_custom).test_identity_for_kind(codewhale_config::ProviderKind::Custom),
+            &(named_custom).test_identity_for_kind(coding_assistant_config::ProviderKind::Custom),
             "sentinel-model",
-            &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+            &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
         );
         assert_eq!(
             readiness,
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::MissingKey
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::MissingKey
         );
         assert!(!readiness.can_attempt());
         assert!(
-            codewhale_engine::model_inventory::ModelInventory::from_config(&named_custom)
+            coding_assistant_engine::model_inventory::ModelInventory::from_config(&named_custom)
                 .unwrap()
                 .candidates
                 .iter()
-                .all(|candidate| candidate.provider != codewhale_config::ProviderKind::Custom)
+                .all(|candidate| candidate.provider != coding_assistant_config::ProviderKind::Custom)
         );
 
         let xai = {
             let __cw_config_init_12_0 = Some("xai".to_string());
-            let __cw_config_init_12_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_12_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some(sentinel.to_string()),
                     ..Default::default()
                 },
@@ -802,14 +802,14 @@ fn sentinel_placeholders_never_become_attemptable_routes_or_metered_evidence() {
             __cw_config_init_12_value
         };
         assert_eq!(
-            codewhale_engine::provider_readiness::credential_state_for_provider(
+            coding_assistant_engine::provider_readiness::credential_state_for_provider(
                 &xai,
-                &(xai).test_identity_for_kind(codewhale_config::ProviderKind::Xai),
+                &(xai).test_identity_for_kind(coding_assistant_config::ProviderKind::Xai),
             ),
-            codewhale_engine::provider_readiness::CredentialState::MissingKey
+            coding_assistant_engine::provider_readiness::CredentialState::MissingKey
         );
 
-        let mut xiaomi_providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut xiaomi_providers = coding_assistant_runtime::config::ProvidersConfig::default();
         xiaomi_providers.xiaomi_mimo.api_key = Some(sentinel.to_string());
         let xiaomi = {
             let __cw_config_init_13_0 = Some(xiaomi_providers);
@@ -818,19 +818,19 @@ fn sentinel_placeholders_never_become_attemptable_routes_or_metered_evidence() {
             __cw_config_init_13_value
         };
         assert_eq!(
-            codewhale_engine::route_billing::for_route(
+            coding_assistant_engine::route_billing::for_route(
                 &xiaomi,
-                &(xiaomi).test_identity_for_kind(codewhale_config::ProviderKind::XiaomiMimo)
+                &(xiaomi).test_identity_for_kind(coding_assistant_config::ProviderKind::XiaomiMimo)
             ),
-            codewhale_engine::route_billing::BillingPresentation::Subscription("MiMo token plan")
+            coding_assistant_engine::route_billing::BillingPresentation::Subscription("MiMo token plan")
         );
     }
 }
 
 #[test]
 fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
-    for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.openai.api_key = Some(sentinel.to_string());
         providers.openai.api_key_env = Some("OFFICIAL_SENTINEL_ROUTE_KEY".to_string());
         let official = {
@@ -849,7 +849,7 @@ fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "sentinel-route".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://gateway.example.test/v1".to_string()),
                 model: Some("test-model".to_string()),
@@ -860,7 +860,7 @@ fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
         );
         let named_custom = {
             let __cw_config_init_15_0 = Some("sentinel-route".to_string());
-            let __cw_config_init_15_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_15_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -877,13 +877,13 @@ fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
         let mut external = std::collections::HashMap::new();
         external.insert(
             "external-sentinel-route".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://external.example.test/v1".to_string()),
                 model: Some("test-model".to_string()),
                 api_key: Some(sentinel.to_string()),
-                auth: Some(codewhale_config::ProviderAuthSourceToml {
-                    source: codewhale_config::AuthSourceKind::Command,
+                auth: Some(coding_assistant_config::ProviderAuthSourceToml {
+                    source: coding_assistant_config::AuthSourceKind::Command,
                     command: vec!["MUST-NOT-RUN".to_string()],
                     timeout_ms: None,
                     secret_id: None,
@@ -893,7 +893,7 @@ fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
         );
         let named_external = {
             let __cw_config_init_16_0 = Some("external-sentinel-route".to_string());
-            let __cw_config_init_16_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_16_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: external,
                 ..Default::default()
             });
@@ -916,14 +916,14 @@ fn sentinel_diagnostic_yields_to_route_bound_env_or_auth_declaration() {
 fn credential_declarations_do_not_certify_setup_or_fleet_readiness() {
     let _lock = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("temp home");
-    let codewhale_home = temp.path().join("codewhale-home");
+    let coding_assistant_home = temp.path().join("coding-assistant-home");
     let workspace = temp.path().join("workspace");
     std::fs::create_dir_all(&workspace).expect("workspace");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let _declared_value =
         crate::test_support::EnvVarGuard::set("TEST_DECLARED_API_KEY", "MUST-NOT-BE-READ");
 
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.openai.api_key_env = Some("TEST_DECLARED_API_KEY".to_string());
     let env_config = {
         let __cw_config_init_17_0 = Some("openai".to_string());
@@ -948,9 +948,9 @@ fn credential_declarations_do_not_certify_setup_or_fleet_readiness() {
     assert_eq!(env_setup["operate_fleet"]["ready"], false);
     assert!(!env_setup.to_string().contains("MUST-NOT-BE-READ"));
 
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
-    providers.openai.auth = Some(codewhale_config::ProviderAuthSourceToml {
-        source: codewhale_config::AuthSourceKind::Command,
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
+    providers.openai.auth = Some(coding_assistant_config::ProviderAuthSourceToml {
+        source: coding_assistant_config::AuthSourceKind::Command,
         command: vec!["MUST-NOT-RUN".to_string()],
         timeout_ms: None,
         secret_id: None,
@@ -976,7 +976,7 @@ fn credential_declarations_do_not_certify_setup_or_fleet_readiness() {
 
 #[test]
 fn credential_diagnostic_certifies_only_no_auth_and_local_runtime_without_keys() {
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.openrouter.auth_mode = Some("none".to_string());
     let no_auth = {
         let __cw_config_init_19_0 = Some("openrouter".to_string());
@@ -1023,26 +1023,26 @@ fn test_bare_stdio_command_is_structurally_valid_without_resolution() {
 #[test]
 fn receipts_cli_parses_id_last_turn_and_format() {
     use clap::Parser as _;
-    let cli = crate::Cli::try_parse_from(["codewhale", "receipts", "--last", "--format", "json"])
+    let cli = crate::Cli::try_parse_from(["coding-assistant", "receipts", "--last", "--format", "json"])
         .expect("parse --last");
     assert!(matches!(
         cli.command,
         Some(crate::Commands::Receipts {
             last: true,
             id: None,
-            format: codewhale_engine::receipts::ReceiptFormat::Json,
+            format: coding_assistant_engine::receipts::ReceiptFormat::Json,
             ..
         })
     ));
-    let cli = crate::Cli::try_parse_from(["codewhale", "receipt", "thr_1", "--turn", "turn_2"])
+    let cli = crate::Cli::try_parse_from(["coding-assistant", "receipt", "thr_1", "--turn", "turn_2"])
         .expect("parse alias");
     assert!(matches!(
         cli.command,
-        Some(crate::Commands::Receipts { ref id, ref turn, format: codewhale_engine::receipts::ReceiptFormat::Md, .. })
+        Some(crate::Commands::Receipts { ref id, ref turn, format: coding_assistant_engine::receipts::ReceiptFormat::Md, .. })
             if id.as_deref() == Some("thr_1") && turn.as_deref() == Some("turn_2")
     ));
     assert!(
-        crate::Cli::try_parse_from(["codewhale", "receipts", "abc", "--last"]).is_err(),
+        crate::Cli::try_parse_from(["coding-assistant", "receipts", "abc", "--last"]).is_err(),
         "an id and --last conflict"
     );
 }

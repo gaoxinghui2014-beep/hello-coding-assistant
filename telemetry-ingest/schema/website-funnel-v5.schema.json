@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://codewhale.net/schemas/website-funnel-telemetry-v5.json",
-  "title": "Codewhale website aggregate telemetry v5, notice v7",
+  "$id": "https://coding-assistant.net/schemas/website-funnel-telemetry-v5.json",
+  "title": "Coding Assistant website aggregate telemetry v5, notice v7",
   "description": "Generated from telemetry-ingest/src/schema.ts; do not edit the JSON artifact. No content or identity fields.",
   "type": "object",
   "additionalProperties": false,

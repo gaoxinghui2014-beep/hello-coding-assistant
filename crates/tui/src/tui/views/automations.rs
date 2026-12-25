@@ -10,7 +10,7 @@
 //! Create/edit keep a local draft until Save calls the shared manager; Cancel
 //! discards that draft. The room then shows the persisted definition and receipt.
 //!
-//! Automations are user-global (`~/.codewhale/automations`): they follow the
+//! Automations are user-global (`~/.coding-assistant/automations`): they follow the
 //! person into every repository, which is why the room says where each one
 //! runs (`cwds`) rather than assuming this workspace.
 //!
@@ -38,14 +38,14 @@ use crate::tui::automation_panel::format_schedule_badge;
 use crate::tui::views::rounded::{
     pad_selected_line, render_hairline, render_rounded_footer, render_rounded_surface,
 };
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationExecutionOwnership, AutomationRecord, AutomationRunRecord, AutomationRunStatus,
     AutomationStatus, SharedAutomationManager,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::list_nav::wrap_index;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::list_nav::wrap_index;
+use coding_assistant_tui_kit::menu_style;
 use unicode_width::UnicodeWidthStr;
 
 mod editor;
@@ -95,7 +95,7 @@ pub struct AutomationsView {
     problem: Option<String>,
     /// Screen rect of the list body, recorded at render for mouse parity.
     list_body: Cell<Rect>,
-    config: codewhale_runtime::config::Config,
+    config: coding_assistant_runtime::config::Config,
     workspace: std::path::PathBuf,
     editor: Option<AutomationEditor>,
     notice: Option<String>,
@@ -106,7 +106,7 @@ pub struct AutomationsView {
 impl AutomationsView {
     /// Open the room, optionally focused on one automation id.
     #[must_use]
-    pub fn new(app: &App, config: &codewhale_runtime::config::Config, focus: Option<&str>) -> Self {
+    pub fn new(app: &App, config: &coding_assistant_runtime::config::Config, focus: Option<&str>) -> Self {
         let mut view = Self {
             rows: Vec::new(),
             row: 0,
@@ -148,7 +148,7 @@ impl AutomationsView {
             last_refresh_at: Instant::now(),
             problem: None,
             list_body: Cell::new(Rect::ZERO),
-            config: codewhale_runtime::config::Config::default(),
+            config: coding_assistant_runtime::config::Config::default(),
             workspace: std::env::temp_dir(),
             editor: None,
             notice: None,
@@ -509,7 +509,7 @@ impl AutomationsView {
             let schedule = format_schedule_badge(&row.record.rrule, self.locale);
             let next_label = tr(self.locale, MessageId::AutomationNextLabel);
             let next_run = self.next_run_text(row);
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(selected);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(selected);
             let unowned_active = row.record.status == AutomationStatus::Active
                 && row
                     .execution_ownership
@@ -526,7 +526,7 @@ impl AutomationsView {
                 } else {
                     format!("{pointer} {mark} {name}{sep}{state}{sep}{next_label}: {next_run}")
                 };
-                let clipped = codewhale_tui_kit::ui_text::truncate_line_to_width(&raw, width);
+                let clipped = coding_assistant_tui_kit::ui_text::truncate_line_to_width(&raw, width);
                 let sel_style = menu_style::selected_row_style();
                 pad_selected_line(
                     Line::from(Span::styled(clipped, sel_style)),
@@ -602,7 +602,7 @@ impl AutomationsView {
             Span::styled(
                 format!(
                     "{} ",
-                    codewhale_tui_kit::ui_text::pad_to_display_width(&tr(locale, id), 12)
+                    coding_assistant_tui_kit::ui_text::pad_to_display_width(&tr(locale, id), 12)
                 ),
                 Style::default().fg(palette::TEXT_MUTED).bold(),
             )
@@ -1037,7 +1037,7 @@ impl ModalView for AutomationsView {
                 continue;
             }
             let text = format!("[{key} {}]", tr(self.locale, label));
-            let width = u16::try_from(codewhale_tui_kit::ui_text::text_display_width(&text))
+            let width = u16::try_from(coding_assistant_tui_kit::ui_text::text_display_width(&text))
                 .unwrap_or(u16::MAX)
                 .min(chunks[0].right().saturating_sub(x));
             let rect = Rect::new(x, button_y, width, 1).intersection(chunks[0]);
@@ -1087,7 +1087,7 @@ mod tests {
         AutomationRecord {
             destination_thread_id: None,
             schema_version: 1,
-            execution_scope: Some(codewhale_engine::task_manager::test_execution_scope("test")),
+            execution_scope: Some(coding_assistant_engine::task_manager::test_execution_scope("test")),
             id: id.to_string(),
             name: format!("cwc daily {id}"),
             prompt: "patrol".to_string(),
@@ -1217,7 +1217,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
         let manager = std::sync::Arc::new(tokio::sync::Mutex::new(
-            codewhale_engine::automation_manager::AutomationManager::open_for_test(
+            coding_assistant_engine::automation_manager::AutomationManager::open_for_test(
                 root.path().join("store"),
             )
             .unwrap(),

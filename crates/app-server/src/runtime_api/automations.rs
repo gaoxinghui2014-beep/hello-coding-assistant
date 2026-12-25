@@ -5,7 +5,7 @@ use axum::response::Response;
 use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationMissedPolicy, AutomationMissedStatus, MissedRunDecision, resolve_missed_run_shared,
 };
 

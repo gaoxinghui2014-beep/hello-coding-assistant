@@ -7,16 +7,16 @@
 use crate::tui::app::{App, AutomationAction};
 use crate::tui::automation_panel::{SettledOutcome, SettledRun};
 use crate::tui::history::{AutomationCell, AutomationCellKind, HistoryCell};
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationExecutionOwnership, AutomationRecord, AutomationRecordView, AutomationRunRecord,
     AutomationRunStatus, AutomationStatus, SharedAutomationManager, run_now_shared,
 };
-use codewhale_engine::task_manager::SharedTaskManager;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_engine::task_manager::SharedTaskManager;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 pub(super) async fn handle_action(
     app: &mut App,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     action: AutomationAction,
 ) {
     let locale = app.ui_locale;
@@ -286,7 +286,7 @@ fn deletion_token(
 ) -> Result<String, serde_json::Error> {
     let mut canonical_runs = runs.iter().collect::<Vec<_>>();
     canonical_runs.sort_by(|left, right| left.id.cmp(&right.id));
-    serde_json::to_vec(&(record, canonical_runs)).map(codewhale_runtime::hashing::sha256_hex)
+    serde_json::to_vec(&(record, canonical_runs)).map(coding_assistant_runtime::hashing::sha256_hex)
 }
 
 fn action_failed(
@@ -395,7 +395,7 @@ fn format_detail(
         field(
             locale,
             MessageId::AutomationCwdLabel,
-            &display_text(&codewhale_util::utils::display_path(cwd)),
+            &display_text(&coding_assistant_util::utils::display_path(cwd)),
         )
     }));
     if let Some(mode) = record.mode.as_deref() {
@@ -472,8 +472,8 @@ fn field(locale: Locale, label: MessageId, value: &str) -> String {
 
 fn display_text(value: &str) -> String {
     let mut visible = String::with_capacity(value.len());
-    codewhale_sanitize::sanitize::strip_ansi_into(value, &mut visible);
-    codewhale_config::persistence::redact_secrets(&visible)
+    coding_assistant_sanitize::sanitize::strip_ansi_into(value, &mut visible);
+    coding_assistant_config::persistence::redact_secrets(&visible)
 }
 
 /// `run <id>`: enqueue immediately and acknowledge with a typed `Started`
@@ -567,7 +567,7 @@ pub(super) fn settled_run_receipt(locale: Locale, run: &SettledRun) -> HistoryCe
         parts.push(error);
     }
     if let Some(duration_ms) = run.duration_ms {
-        parts.push(codewhale_command_contract::elapsed::format_elapsed_ms(
+        parts.push(coding_assistant_command_contract::elapsed::format_elapsed_ms(
             duration_ms,
         ));
     }
@@ -632,7 +632,7 @@ mod tests {
 
     use super::*;
     use chrono::Utc;
-    use codewhale_engine::automation_manager::{
+    use coding_assistant_engine::automation_manager::{
         AutomationDeliveryMode, AutomationManager, CreateAutomationRequest,
     };
     use tempfile::TempDir;
@@ -643,7 +643,7 @@ mod tests {
         AutomationRecord {
             destination_thread_id: None,
             schema_version: 1,
-            execution_scope: Some(codewhale_engine::task_manager::test_execution_scope("test")),
+            execution_scope: Some(coding_assistant_engine::task_manager::test_execution_scope("test")),
             id: "auto_1".to_string(),
             name: "Nightly checks".to_string(),
             prompt: "Run checks".to_string(),
@@ -862,7 +862,7 @@ mod tests {
         assert_eq!(cell.kind, AutomationCellKind::Canceled);
         assert_eq!(
             cell.kind.chrome_ink(),
-            codewhale_palette::ChromeInk::Attention
+            coding_assistant_palette::ChromeInk::Attention
         );
         assert_eq!(cell.name, "Documentation");
         assert_eq!(cell.verb, "canceled");

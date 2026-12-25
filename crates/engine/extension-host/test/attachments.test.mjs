@@ -144,7 +144,7 @@ test('validateImage, saveImage, readImage, and readImageRequest match the broker
 
 test('AttachmentError preserves upstream codes and local validation rejects bad inputs before RPC', async () => {
   const { service, calls } = makeService({
-    save: () => { throw new RpcError(ErrorCode.Refused, '[TOO_MANY_IMAGES] this Codewhale keeps one image per tool result') },
+    save: () => { throw new RpcError(ErrorCode.Refused, '[TOO_MANY_IMAGES] this Coding Assistant keeps one image per tool result') },
     read: () => { throw new RpcError(ErrorCode.Refused, '[ATTACHMENT_NOT_FOUND] attachment not found') },
     validate: () => { throw new RpcError(ErrorCode.Denied, 'attachments access denied') },
   })

@@ -92,7 +92,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use crate::tools::codemode::PauseClock;
-use codewhale_dependencies::{HostRuntime, HostRuntimeKind};
+use coding_assistant_dependencies::{HostRuntime, HostRuntimeKind};
 
 use super::protocol::{
     self, CoreRequest, Direction, HelloParams, HostLimits, HostMessage, HostNotification,
@@ -151,7 +151,7 @@ pub struct HostLaunch {
     pub args: Vec<String>,
     pub cwd: PathBuf,
     pub sandbox: HostSandbox,
-    /// Environment the sandbox wrapper adds (`CODEWHALE_SANDBOX`, …).
+    /// Environment the sandbox wrapper adds (`CODING_ASSISTANT_SANDBOX`, …).
     pub sandbox_env: Vec<(String, String)>,
     /// The runtime inside the wrapper; `host/hello` must report the same one.
     pub runtime: HostRuntime,
@@ -210,7 +210,7 @@ impl std::fmt::Display for HostSandbox {
             ),
             Self::Wrapped(name) => write!(
                 f,
-                "{name} sandbox (no direct network; the Codewhale home except plugin code, the Codex and DSH credential homes and the default credential stores are unreadable; other files you can read, such as project .env files, are not protected)"
+                "{name} sandbox (no direct network; the Coding Assistant home except plugin code, the Codex and DSH credential homes and the default credential stores are unreadable; other files you can read, such as project .env files, are not protected)"
             ),
             Self::Unsandboxed(reason) => write!(
                 f,
@@ -222,7 +222,7 @@ impl std::fmt::Display for HostSandbox {
 
 /// Environment variable carrying the jetsam limit a macOS Bun host applies to
 /// itself, in MiB (`extension-host/src/runtime.ts`, `applyMemoryLimit`).
-pub const MEMORY_LIMIT_REQUEST_ENV: &str = "CODEWHALE_HOST_MEMORY_LIMIT_MIB";
+pub const MEMORY_LIMIT_REQUEST_ENV: &str = "CODING_ASSISTANT_HOST_MEMORY_LIMIT_MIB";
 
 /// How the host's memory cap is enforced (module docs).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -294,7 +294,7 @@ pub const HOST_MEMORY_CAP: u64 = 1 << 30;
 /// `extension-host/test/harness.mjs` (`HOST_ARGS`).
 ///
 /// - Node: a 256 MB old-space cap, `__proto__` throws, no native addons,
-///   and the [`codewhale_dependencies::NODE_NATIVE_CODE_FLAGS`] this Node
+///   and the [`coding_assistant_dependencies::NODE_NATIVE_CODE_FLAGS`] this Node
 ///   accepts (`node:sqlite`, and `node:ffi` where it exists). On Windows it
 ///   also keeps symlinked paths as given, so module resolution never lstats
 ///   the drive root the LPAC cannot read.
@@ -379,14 +379,14 @@ fn base_runtime_args(kind: HostRuntimeKind) -> &'static [&'static str] {
     }
 }
 
-/// Top-level entries of a Codewhale home the host may read: its own bundle
+/// Top-level entries of a Coding Assistant home the host may read: its own bundle
 /// and data (`extension-host`), and plugin code (the staged snapshots live
-/// under `plugins/.runtime`). Everything else in a Codewhale home — secrets,
+/// under `plugins/.runtime`). Everything else in a Coding Assistant home — secrets,
 /// tokens, config and its backups, sessions, state, tool outputs, history —
 /// is denied.
 const HOST_READABLE_HOME_ENTRIES: &[&str] = &["extension-host", "plugins", "builtin-plugins"];
 
-/// Codewhale-home entries denied by name even before they exist, so a store
+/// CodingAssistant-home entries denied by name even before they exist, so a store
 /// created after the host started is still covered. Existing entries are
 /// denied by enumeration (`host_denied_read_paths`).
 const HOST_DENIED_HOME_ENTRIES: &[&str] = &[
@@ -414,10 +414,10 @@ const HOST_DENIED_HOME_ENTRIES: &[&str] = &[
 
 /// Paths the host process must never read, even though the sandbox otherwise
 /// grants full-disk read, and the exceptions inside them: the curated
-/// credential-store defaults; Codewhale's homes (the runtime home, the ambient
-/// `~/.codewhale`, and the legacy `~/.deepseek`) except
+/// credential-store defaults; Coding Assistant's homes (the runtime home, the ambient
+/// `~/.coding-assistant`, and the legacy `~/.deepseek`) except
 /// [`HOST_READABLE_HOME_ENTRIES`]; and the Codex and DSH homes whose
-/// credential files Codewhale itself reads. Blocking.
+/// credential files Coding Assistant itself reads. Blocking.
 ///
 /// With `whole_homes` (bubblewrap, which can mask only what exists) each home
 /// is denied whole and its readable entries come back as exceptions to bind
@@ -434,18 +434,18 @@ pub fn host_denied_read_paths(
     whole_homes: bool,
 ) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut paths =
-        codewhale_sandbox::read_guard::ReadDenylist::build(true, &[], &[]).subtree_paths();
+        coding_assistant_sandbox::read_guard::ReadDenylist::build(true, &[], &[]).subtree_paths();
     let mut exceptions: Vec<PathBuf> = Vec::new();
     let mut push = |path: PathBuf| {
         if !paths.contains(&path) {
             paths.push(path);
         }
     };
-    let user_home = codewhale_paths::user_home();
+    let user_home = coding_assistant_paths::user_home();
     let mut roots = vec![home.to_path_buf()];
-    roots.extend(codewhale_config::codewhale_home().ok());
+    roots.extend(coding_assistant_config::coding_assistant_home().ok());
     if let Some(user) = &user_home {
-        roots.push(user.join(codewhale_config::CODEWHALE_APP_DIR));
+        roots.push(user.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR));
         roots.push(user.join(".deepseek"));
     }
     for root in roots {
@@ -489,7 +489,7 @@ pub fn host_denied_read_paths(
         }
         let mut names: Vec<std::ffi::OsString> = HOST_DENIED_HOME_ENTRIES
             .iter()
-            .chain(std::iter::once(&codewhale_config::CONFIG_FILE_NAME))
+            .chain(std::iter::once(&coding_assistant_config::CONFIG_FILE_NAME))
             .map(std::ffi::OsString::from)
             .collect();
         if let Ok(entries) = std::fs::read_dir(&root) {
@@ -533,14 +533,14 @@ pub fn host_denied_read_paths(
             }
         }
     }
-    if let Some(codex_home) = codewhale_runtime::oauth::auth_file_path().parent() {
+    if let Some(codex_home) = coding_assistant_runtime::oauth::auth_file_path().parent() {
         push(codex_home.to_path_buf());
     }
     if let Some(user) = &user_home {
         push(user.join(".codex"));
         push(user.join(".dsh"));
     }
-    if let Some(dsh_home) = codewhale_config::default_dsh_credentials_path().parent() {
+    if let Some(dsh_home) = coding_assistant_config::default_dsh_credentials_path().parent() {
         push(dsh_home.to_path_buf());
     }
     (paths, exceptions)
@@ -579,7 +579,7 @@ pub fn plan_launch(
             args,
             cwd: data,
             sandbox: HostSandbox::Wrapped("windows-lpac".into()),
-            sandbox_env: vec![("CODEWHALE_SANDBOX".into(), "windows-lpac".into())],
+            sandbox_env: vec![("CODING_ASSISTANT_SANDBOX".into(), "windows-lpac".into())],
             runtime: runtime.clone(),
             runtime_env: runtime_env(runtime.kind),
             memory_cap,
@@ -692,7 +692,7 @@ pub fn planned_sandbox(
 /// tier-0 state.
 pub fn agent_cohort_digest(workspace: &str) -> String {
     use sha2::{Digest, Sha256};
-    let normalized = codewhale_config::normalize_project_workspace(Path::new(workspace))
+    let normalized = coding_assistant_config::normalize_project_workspace(Path::new(workspace))
         .unwrap_or_else(|_| Path::new(workspace).components().collect());
     let bytes = normalized.to_string_lossy().into_owned();
     let digest = Sha256::digest(bytes.as_bytes());
@@ -794,7 +794,7 @@ struct Wrapped {
     name: String,
     /// The wrapper's argv, ending with the runtime's.
     command: Vec<String>,
-    /// Environment the wrapper adds (`CODEWHALE_SANDBOX`, …).
+    /// Environment the wrapper adds (`CODING_ASSISTANT_SANDBOX`, …).
     env: Vec<(String, String)>,
 }
 
@@ -809,7 +809,7 @@ fn native_snapshot_roots(state_paths: &[PathBuf]) -> Result<Vec<PathBuf>, String
         if !root.exists() {
             continue;
         }
-        codewhale_plugins::registry::ensure_private_plugin_state_directory(parent)?;
+        coding_assistant_plugins::registry::ensure_private_plugin_state_directory(parent)?;
         let mut path = parent.canonicalize().map_err(|error| error.to_string())?;
         for component in [".runtime", "v2"] {
             path.push(component);
@@ -841,7 +841,7 @@ fn native_readable_paths(
     while let Some(path) = check {
         let metadata = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
         if !metadata.is_dir()
-            || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+            || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
         {
             return Err("Native data directory must not traverse symbolic links".into());
         }
@@ -1067,7 +1067,7 @@ fn wrap_host(
     bundle: &Path,
     snapshot_roots: &[PathBuf],
 ) -> Result<Wrapped, String> {
-    use codewhale_sandbox::{CommandSpec, SandboxManager, SandboxPolicy, SandboxType};
+    use coding_assistant_sandbox::{CommandSpec, SandboxManager, SandboxPolicy, SandboxType};
     if cfg!(windows) {
         return Err(WINDOWS_UNSANDBOXED.to_string());
     }
@@ -1109,7 +1109,7 @@ fn wrap_host(
     let mut environment: Vec<_> = env.env.into_iter().collect();
     if tier == HostTier::Plugin {
         let scratch = data.join("tmp");
-        codewhale_plugins::registry::ensure_private_plugin_state_directory(&scratch)?;
+        coding_assistant_plugins::registry::ensure_private_plugin_state_directory(&scratch)?;
         for name in ["TMPDIR", "TMP", "TEMP"] {
             environment.push((name.into(), scratch.to_string_lossy().into_owned()));
         }
@@ -1206,7 +1206,7 @@ fn host_launch(
 fn no_wrapper_reason() -> String {
     format!(
         "bwrap unavailable: {} is not an executable file (install bubblewrap)",
-        codewhale_sandbox::bwrap::BWRAP_PATH
+        coding_assistant_sandbox::bwrap::BWRAP_PATH
     )
 }
 
@@ -1679,7 +1679,7 @@ pub struct HostProcess {
     pub sandbox: HostSandbox,
     #[cfg(not(windows))]
     native_snapshot_roots: Vec<PathBuf>,
-    tree: Arc<codewhale_runtime::process_tree::ProcessTree>,
+    tree: Arc<coding_assistant_runtime::process_tree::ProcessTree>,
     #[cfg(windows)]
     windows: Option<super::windows::NativeSandbox>,
     outbound: mpsc::Sender<Vec<u8>>,
@@ -1737,7 +1737,7 @@ impl HostChild {
 struct SpawnedHost {
     child: HostChild,
     pid: Option<u32>,
-    tree: Arc<codewhale_runtime::process_tree::ProcessTree>,
+    tree: Arc<coding_assistant_runtime::process_tree::ProcessTree>,
     stdin: tokio::process::ChildStdin,
     stdout: tokio::process::ChildStdout,
     stderr: tokio::process::ChildStderr,
@@ -1789,7 +1789,7 @@ fn spawn_host(
             }
         })?;
     let pid = child.id();
-    let tree = match codewhale_runtime::process_tree::ProcessTree::attach_tokio(&child) {
+    let tree = match coding_assistant_runtime::process_tree::ProcessTree::attach_tokio(&child) {
         Ok(tree) => Arc::new(tree),
         Err(error) => {
             let _ = child.start_kill();
@@ -1828,7 +1828,7 @@ impl HostProcess {
 
     pub async fn admit_native_root(
         &self,
-        authority: codewhale_config::PluginAuthority,
+        authority: coding_assistant_config::PluginAuthority,
     ) -> Result<(), String> {
         #[cfg(windows)]
         let sandbox = self
@@ -1837,7 +1837,7 @@ impl HostProcess {
             .ok_or("Native host has no verified LPAC plan")?;
         #[cfg(not(windows))]
         let snapshot_roots = self.native_snapshot_roots.clone();
-        let policy = codewhale_plugins::activation::extension_host_policy_enabled();
+        let policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
         if !policy {
             return Err("Native plugins are disabled".into());
         }
@@ -1846,11 +1846,11 @@ impl HostProcess {
         tokio::task::spawn_blocking(move || {
             #[cfg(any(test, feature = "test-support"))]
             let _env_scope = crate::test_support::join_env_scope(env_scope);
-            let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
-            let capability = codewhale_plugins::activation::PluginActivationCapability::Native;
-            codewhale_plugins::registry::verify_plugin_component_authority(&authority, capability)?;
+            let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
+            let capability = coding_assistant_plugins::activation::PluginActivationCapability::Native;
+            coding_assistant_plugins::registry::verify_plugin_component_authority(&authority, capability)?;
             let root =
-                codewhale_plugins::agent_plugin::plugin_root_for_manifest(&authority.staged_manifest)
+                coding_assistant_plugins::agent_plugin::plugin_root_for_manifest(&authority.staged_manifest)
                     .ok_or("reviewed runtime manifest has no bundle root")?;
             #[cfg(windows)]
             sandbox.admit_root(root)?;
@@ -1858,14 +1858,14 @@ impl HostProcess {
             {
                 let canonical = root.canonicalize().map_err(|error| error.to_string())?;
                 if !snapshot_roots.iter().any(|grant| canonical.starts_with(grant) && canonical != *grant) {
-                    return Err("Native snapshot store was not granted to this host; restart Codewhale to admit this store".into());
+                    return Err("Native snapshot store was not granted to this host; restart Coding Assistant to admit this store".into());
                 }
                 let current = native_snapshot_roots(std::slice::from_ref(&authority.state_path))?;
                 if !current.iter().any(|grant| snapshot_roots.contains(grant) && canonical.starts_with(grant)) {
                     return Err("Native snapshot store changed after host launch".into());
                 }
             }
-            codewhale_plugins::registry::verify_plugin_component_authority(&authority, capability)
+            coding_assistant_plugins::registry::verify_plugin_component_authority(&authority, capability)
         })
         .await
         .map_err(|error| format!("Native bundle admission worker failed: {error}"))?
@@ -1882,7 +1882,7 @@ impl HostProcess {
         events: Arc<dyn HostEvents>,
     ) -> Result<Arc<Self>, String> {
         let mut command = tokio::process::Command::new(&launch.program);
-        codewhale_util::utils::suppress_tokio_console_window(&mut command);
+        coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
         command
             .args(&launch.args)
             .current_dir(&launch.cwd)
@@ -1910,10 +1910,10 @@ impl HostProcess {
                     .map(|mib| (MEMORY_LIMIT_REQUEST_ENV, mib)),
             )
             .chain([
-                ("CODEWHALE_HOST_PARENT_PID", parent_pid.as_str()),
-                ("CODEWHALE_HOST_PROCESS_GROUP", own_group),
+                ("CODING_ASSISTANT_HOST_PARENT_PID", parent_pid.as_str()),
+                ("CODING_ASSISTANT_HOST_PROCESS_GROUP", own_group),
             ]);
-        let environment = codewhale_runtime::child_env::sanitized_plugin_mcp_env_from(
+        let environment = coding_assistant_runtime::child_env::sanitized_plugin_mcp_env_from(
             std::env::vars_os(),
             overrides,
         );
@@ -2118,7 +2118,7 @@ impl HostProcess {
             // the probed version; refuse rather than run an unprobed one.
             if !launch.runtime.reports_version(&hello.runtime.version) {
                 return Err(format!(
-                    "host reports {} {} but {} {} was probed at {}: the runtime binary changed mid-session; restart Codewhale to use the new version",
+                    "host reports {} {} but {} {} was probed at {}: the runtime binary changed mid-session; restart Coding Assistant to use the new version",
                     hello.runtime.name,
                     hello.runtime.version,
                     launch.runtime.kind.name(),
@@ -2664,7 +2664,7 @@ mod tests {
     fn compiled_host_has_direct_argv_and_cannot_become_a_bun_cli() {
         let runtime = HostRuntime {
             kind: HostRuntimeKind::Bun,
-            path: PathBuf::from("/opt/codewhale-extension-host"),
+            path: PathBuf::from("/opt/coding-assistant-extension-host"),
             version: (1, 4, 0),
             native_code_flags: Vec::new(),
             compiled: true,
@@ -2714,9 +2714,9 @@ mod tests {
     #[test]
     fn missing_verified_sandbox_refuses_native_but_reports_pinned_builtin_exception() {
         let runtime = node();
-        let data = PathBuf::from("/home/u/.codewhale/extension-host/data");
+        let data = PathBuf::from("/home/u/.coding-assistant/extension-host/data");
         let mut args = runtime_args(&runtime);
-        args.push("/home/u/.codewhale/extension-host/abc/host.mjs".to_string());
+        args.push("/home/u/.coding-assistant/extension-host/abc/host.mjs".to_string());
 
         let refused = bwrap_probe_verdict(
             false,
@@ -2797,7 +2797,7 @@ mod tests {
             Ok(Wrapped {
                 name: "linux-bwrap".to_string(),
                 command: command.clone(),
-                env: vec![("CODEWHALE_SANDBOX".to_string(), "bwrap".to_string())],
+                env: vec![("CODING_ASSISTANT_SANDBOX".to_string(), "bwrap".to_string())],
             }),
         )
         .unwrap();
@@ -2855,7 +2855,7 @@ mod tests {
     /// module's is under the builtin tier's directory.
     #[test]
     fn the_per_plugin_data_directory_keeps_its_path() {
-        let home = PathBuf::from("/home/u/.codewhale");
+        let home = PathBuf::from("/home/u/.coding-assistant");
         let id = "user/0123456789ab/demo";
         assert_eq!(
             plugin_data_dir(&home, id, "demo"),
@@ -2871,11 +2871,11 @@ mod tests {
         );
     }
 
-    /// bubblewrap can mask only what exists, so under it each Codewhale home
+    /// bubblewrap can mask only what exists, so under it each Coding Assistant home
     /// is denied whole (an entry created later is then denied too) and its
     /// readable entries come back as exceptions; Seatbelt's form is unchanged.
     #[test]
-    fn under_bubblewrap_a_codewhale_home_is_denied_whole_but_its_readable_entries() {
+    fn under_bubblewrap_a_coding_assistant_home_is_denied_whole_but_its_readable_entries() {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().join("home");
         std::fs::create_dir_all(home.join("extension-host")).unwrap();
@@ -3131,8 +3131,8 @@ mod tests {
         }
     }
 
-    fn owner(plugin: &str) -> codewhale_config::OwnerRef {
-        codewhale_config::OwnerRef {
+    fn owner(plugin: &str) -> coding_assistant_config::OwnerRef {
+        coding_assistant_config::OwnerRef {
             plugin_id: plugin.to_string(),
             generation: 1,
             owner_token: "t".repeat(32),

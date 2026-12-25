@@ -1,5 +1,5 @@
 //! Caller snapshots in AttachmentState. No second registry, store or owner token.
-use codewhale_config::EntryRef;
+use coding_assistant_config::EntryRef;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

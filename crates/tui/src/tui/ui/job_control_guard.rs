@@ -39,7 +39,7 @@
 //! itself is the atomic foreground test.
 //!
 //! Not recoverable: SIGKILL while stopped (no handler runs), exactly as with
-//! the fatal guard. Kill-switch: `CODEWHALE_DISABLE_JOB_CONTROL_GUARD=1`.
+//! the fatal guard. Kill-switch: `CODING_ASSISTANT_DISABLE_JOB_CONTROL_GUARD=1`.
 
 #[cfg(unix)]
 use std::sync::OnceLock;
@@ -96,10 +96,10 @@ pub(crate) fn original_termios() -> Option<&'static libc::termios> {
 pub(crate) fn install_job_control_guard() {
     #[cfg(unix)]
     {
-        if std::env::var("CODEWHALE_DISABLE_JOB_CONTROL_GUARD")
+        if std::env::var("CODING_ASSISTANT_DISABLE_JOB_CONTROL_GUARD")
             .is_ok_and(|value| value == "1" || value == "true")
         {
-            tracing::debug!("Job-control guard disabled by CODEWHALE_DISABLE_JOB_CONTROL_GUARD");
+            tracing::debug!("Job-control guard disabled by CODING_ASSISTANT_DISABLE_JOB_CONTROL_GUARD");
             return;
         }
         // Piped/embedded surfaces must never receive escape bytes, and have no

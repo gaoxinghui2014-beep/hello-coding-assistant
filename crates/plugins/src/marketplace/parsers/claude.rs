@@ -328,7 +328,7 @@ fn parse_claude_entry(
     if obj.get("strict") == Some(&Value::Bool(false)) {
         entry_diags.push(MarketplaceDiagnostic::warning(
             "NON_STRICT_ENTRY",
-            format!("Claude plugin `{name}` sets strict=false; Codewhale always reviews the installed manifest"),
+            format!("Claude plugin `{name}` sets strict=false; Coding Assistant always reviews the installed manifest"),
             Some(name.clone()),
             Some(index),
         ));
@@ -374,7 +374,7 @@ fn parse_claude_entry(
 
 /// Claude documents per-entry component config arrays (`skills`,
 /// `commands`, `agents`, `hooks`, `lspServers`) and an `mcpServers` map.
-/// These are catalog-side declarations; Codewhale counts them for
+/// These are catalog-side declarations; Coding Assistant counts them for
 /// display and compatibility only — the reviewed installed manifest
 /// remains the authority.
 fn count_declared_components(
@@ -522,7 +522,7 @@ fn normalize_claude_source(
             (
                 MarketplaceSourceSpec::Npm { package: package.to_string() },
                 MarketplaceInstallPlan::Unsupported {
-                    reason: "Codewhale does not execute npm; install the plugin from a GitHub repo, tarball, or local path".to_string(),
+                    reason: "Coding Assistant does not execute npm; install the plugin from a GitHub repo, tarball, or local path".to_string(),
                     raw: value.to_string(),
                 },
                 diags,
@@ -556,7 +556,7 @@ fn normalize_claude_source(
         }
         "command" => (
             MarketplaceSourceSpec::Refused {
-                reason: "Claude `command` sources execute arbitrary shell commands and are never run by Codewhale".to_string(),
+                reason: "Claude `command` sources execute arbitrary shell commands and are never run by Coding Assistant".to_string(),
             },
             MarketplaceInstallPlan::Unsupported {
                 reason: "command sources are never executed".to_string(),

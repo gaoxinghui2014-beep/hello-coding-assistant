@@ -1,8 +1,8 @@
 # Command Dispatch Architecture
 
 **Target branch:** `main`
-**Related EPIC:** [#2870](https://github.com/codewhale-hq/Codewhale/issues/2870)
-**Related issue:** [#2791](https://github.com/codewhale-hq/Codewhale/issues/2791)
+**Related EPIC:** [#2870](https://github.com/coding-assistant-hq/CodingAssistant/issues/2870)
+**Related issue:** [#2791](https://github.com/coding-assistant-hq/CodingAssistant/issues/2791)
 **EPIC-002 (Command Single Responsibility Extraction):** Layer 4.x (FEAT-006 through FEAT-008)
 
 This document records the command-dispatch ownership model after the
@@ -21,7 +21,7 @@ intentional:
 | Step | Source | Behavior |
 |------|--------|----------|
 | 0 | `$skill` compatibility | `$name` is resolved as `/skill name` before slash parsing. |
-| 1 | User commands | `user_registry::try_dispatch()` checks workspace and global markdown commands first, so user commands can shadow built-ins. Workspace commands (`.codewhale`, `.deepseek`, `.claude`, `.cursor`) load only in a trusted workspace and never under the name or alias of a protected built-in — the commands that grant or revoke authority, hold credentials, or undo work, such as `/trust`, `/undo`, `/permissions`, `/mode`, `/config` (`PROTECTED_BUILTINS` in `user_registry.rs`); such a definition is skipped with a load error. |
+| 1 | User commands | `user_registry::try_dispatch()` checks workspace and global markdown commands first, so user commands can shadow built-ins. Workspace commands (`.coding-assistant`, `.deepseek`, `.claude`, `.cursor`) load only in a trusted workspace and never under the name or alias of a protected built-in — the commands that grant or revoke authority, hold credentials, or undo work, such as `/trust`, `/undo`, `/permissions`, `/mode`, `/config` (`PROTECTED_BUILTINS` in `user_registry.rs`); such a definition is skipped with a load error. |
 | 2 | Permanent mode compatibility alias | `/jihua` routes through config mode dispatch so it selects Plan mode directly. It remains a registered alias for discovery, bypassing normal `/mode` execution. |
 | 3 | Built-in registry | `CommandRegistry` resolves group-owned built-in commands by canonical name or alias. |
 | 4 | Legacy migration hints | Retired commands such as `/set` and `/deepseek` return targeted replacement guidance. |
@@ -62,11 +62,11 @@ intentional:
 User commands are markdown files loaded from these locations in precedence
 order:
 
-1. `<workspace>/.codewhale/commands/`
+1. `<workspace>/.coding-assistant/commands/`
 2. `<workspace>/.deepseek/commands/`
 3. `<workspace>/.claude/commands/`
 4. `<workspace>/.cursor/commands/`
-5. `~/.codewhale/commands/`
+5. `~/.coding-assistant/commands/`
 6. `~/.deepseek/commands/`
 
 Supported frontmatter fields:

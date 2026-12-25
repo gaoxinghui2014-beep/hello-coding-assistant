@@ -4,7 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const hosts = require("../../npm/codewhale/scripts/compiled-hosts");
+const hosts = require("../../npm/coding-assistant/scripts/compiled-hosts");
 
 function fetchProof({ repo, runId, sourceSha, target, output }, exec = execFileSync) {
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) || !/^\d+$/.test(runId) || !/^[a-f0-9]{40}$/.test(sourceSha) || !hosts.TARGETS[target]) throw new Error("invalid exact-source CI proof request");

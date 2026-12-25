@@ -13,14 +13,14 @@
 
 use std::borrow::Cow;
 
-use codewhale_engine::core::events::{ToolGate, ToolGateVerdict, bounded_gate_reason};
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_engine::core::events::{ToolGate, ToolGateVerdict, bounded_gate_reason};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Longest tool name echoed into a receipt. Tool names are model-authored
 /// text on some wire dialects, so they are bounded like every other field.
 const MAX_TOOL_NAME_CHARS: usize = 64;
 
-/// One transcript line for a [`codewhale_engine::core::events::Event::ToolGateDecision`].
+/// One transcript line for a [`coding_assistant_engine::core::events::Event::ToolGateDecision`].
 #[must_use]
 pub fn tool_gate_receipt(
     locale: Locale,
@@ -122,7 +122,7 @@ pub fn tool_gate_audit_record(
         "decision": decision.as_str(),
         "risk": risk,
         "reviewer_model": reviewer_model,
-        "reason": codewhale_sanitize::redact::redact_secrets(reason),
+        "reason": coding_assistant_sanitize::redact::redact_secrets(reason),
     })
 }
 
@@ -163,7 +163,7 @@ pub fn tool_gate_audit_record_with_metadata(
     }
     if let Some(action_summary) = action_summary {
         record["action_summary"] =
-            serde_json::json!(codewhale_sanitize::redact::redact_secrets(action_summary));
+            serde_json::json!(coding_assistant_sanitize::redact::redact_secrets(action_summary));
     }
     record
 }
@@ -224,7 +224,7 @@ mod tests {
 
         // Written where every other audit event goes.
         let home = tempfile::tempdir().expect("tempdir");
-        codewhale_runtime::audit::log_sensitive_event_in(home.path(), "tool.gate.decision", record);
+        coding_assistant_runtime::audit::log_sensitive_event_in(home.path(), "tool.gate.decision", record);
         let log = std::fs::read_to_string(home.path().join("audit.log")).expect("audit.log");
         assert!(log.contains("\"event\":\"tool.gate.decision\""), "{log}");
         assert!(

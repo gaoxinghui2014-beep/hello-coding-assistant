@@ -3,11 +3,11 @@ use super::ManagerShared;
 use super::protocol::{RegisterKind, RegisterParams, RegisterResult};
 use super::supervisor::HostRequestContext;
 use super::tier::{HostCohort, HostTier};
-use codewhale_config::PluginAuthority;
-use codewhale_config::{EntryRef, OwnerRef};
-use codewhale_mcp::config::McpServerConfig;
-use codewhale_plugins::composition_scope::SelectionRevision;
-use codewhale_plugins::{PluginRegistry, activation::PluginActivationCapability};
+use coding_assistant_config::PluginAuthority;
+use coding_assistant_config::{EntryRef, OwnerRef};
+use coding_assistant_mcp::config::McpServerConfig;
+use coding_assistant_plugins::composition_scope::SelectionRevision;
+use coding_assistant_plugins::{PluginRegistry, activation::PluginActivationCapability};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 
@@ -56,7 +56,7 @@ impl NativeMcpAuthority for ManagerShared {
         selection: SelectionRevision,
         registration: &McpRegistration,
     ) -> Result<(), String> {
-        if !codewhale_plugins::activation::extension_host_policy_enabled() {
+        if !coding_assistant_plugins::activation::extension_host_policy_enabled() {
             return Err("Native MCP is disabled by current policy".into());
         }
         let cohort = self
@@ -184,7 +184,7 @@ fn validate_definition(
     authority: &PluginAuthority,
     params: &RegisterParams,
 ) -> Result<McpServerConfig, String> {
-    codewhale_plugins::registry::verify_plugin_component_authority(
+    coding_assistant_plugins::registry::verify_plugin_component_authority(
         authority,
         PluginActivationCapability::Native,
     )?;
@@ -194,7 +194,7 @@ fn validate_definition(
         &serde_json::json!({"mcpServers":{(params.spec.name.clone()):declaration}}),
     )
     .map_err(|_| "MCP definition encoding failed")?;
-    let mut servers = codewhale_plugins::agent_plugin::parse_mcp_json(&text)
+    let mut servers = coding_assistant_plugins::agent_plugin::parse_mcp_json(&text)
         .map_err(|_| "MCP proposal does not match the existing transport schema")?;
     let config = servers
         .remove(&params.spec.name)
@@ -204,7 +204,7 @@ fn validate_definition(
     if !config.env.is_empty() || !config.headers.is_empty() {
         return Err("MCP credential values must remain under Core authentication authority".into());
     }
-    let mut validated = codewhale_plugins::manifest::PluginManifest::validate_from_path(
+    let mut validated = coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
         &authority.staged_manifest,
     )?;
     let root = &validated.canonical_root;
@@ -216,7 +216,7 @@ fn validate_definition(
         .expect("set servers")
         .insert(params.spec.name.clone(), config.clone());
     validated.manifest.validate_mcp_servers(root)?;
-    codewhale_plugins::registry::verify_plugin_component_authority(
+    coding_assistant_plugins::registry::verify_plugin_component_authority(
         authority,
         PluginActivationCapability::Native,
     )?;
@@ -226,7 +226,7 @@ fn validate_definition(
 pub fn for_plugins(
     plugins: &PluginRegistry,
 ) -> Result<Vec<(String, McpServerConfig, PluginAuthority, NativeMcpRef)>, String> {
-    if !codewhale_plugins::activation::extension_host_policy_enabled() {
+    if !coding_assistant_plugins::activation::extension_host_policy_enabled() {
         return Ok(Vec::new());
     }
     let Some(selection) = plugins.caller_selection() else {
@@ -277,7 +277,7 @@ pub fn for_plugins(
             caller_cancel: caller_cancel.clone(),
         };
         if receipt.validate().is_err()
-            || codewhale_plugins::registry::verify_plugin_component_authority(
+            || coding_assistant_plugins::registry::verify_plugin_component_authority(
                 &authority,
                 PluginActivationCapability::Native,
             )

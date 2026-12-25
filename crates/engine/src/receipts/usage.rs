@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     DebugCostProjection, ReceiptCost, ReceiptCostState, ReceiptTokens, ReceiptUsage,
 };
-use codewhale_command_contract::types::CommandCurrency;
-use codewhale_commands::debug::tokens::{
+use coding_assistant_command_contract::types::CommandCurrency;
+use coding_assistant_commands::debug::tokens::{
     SUBSCRIPTION_ONLY_COST_NOTE, cost_is_subscription_only, cost_report,
 };
 

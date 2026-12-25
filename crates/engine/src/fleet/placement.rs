@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, ensure};
-use codewhale_protocol::fleet::{FleetHostSpec, FleetTaskSpec, FleetWorkerSpec};
-use codewhale_protocol::placement::{
+use coding_assistant_protocol::fleet::{FleetHostSpec, FleetTaskSpec, FleetWorkerSpec};
+use coding_assistant_protocol::placement::{
     EnvironmentKind, EnvironmentResources, ExecutionEnvironment, PlacementCandidate,
     PlacementDecision, PlacementRefusal, PlacementRefusalCode, PlacementRequirements,
 };
@@ -223,11 +223,11 @@ pub fn require_match(task: &FleetTaskSpec, worker: &FleetWorkerSpec) -> Result<P
 
 pub fn write_receipt(
     workspace: &std::path::Path,
-    run_id: &codewhale_protocol::fleet::FleetRunId,
+    run_id: &coding_assistant_protocol::fleet::FleetRunId,
     attempt: u32,
     decision: &PlacementDecision,
-) -> Result<codewhale_protocol::fleet::FleetArtifactRef> {
-    use codewhale_protocol::fleet::FleetArtifactKind;
+) -> Result<coding_assistant_protocol::fleet::FleetArtifactRef> {
+    use coding_assistant_protocol::fleet::FleetArtifactKind;
     let bytes = serde_json::to_vec_pretty(&serde_json::json!({
         "kind": "environment_placement",
         "run_id": run_id,
@@ -236,7 +236,7 @@ pub fn write_receipt(
         "execution_authority": "existing_runtime_policy",
         "decision": decision,
     }))?;
-    let checksum = codewhale_runtime::hashing::sha256_hex(&bytes);
+    let checksum = coding_assistant_runtime::hashing::sha256_hex(&bytes);
     super::task_spec::write_fleet_artifact_ref(
         workspace,
         run_id,

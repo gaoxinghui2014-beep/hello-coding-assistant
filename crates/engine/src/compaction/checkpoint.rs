@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use codewhale_config::persistence::redact_json_secrets;
-use codewhale_models::Message;
-use codewhale_runtime::artifacts::write_session_relative_immutable;
-use codewhale_runtime::runtime_control::owner_work;
+use coding_assistant_config::persistence::redact_json_secrets;
+use coding_assistant_models::Message;
+use coding_assistant_runtime::artifacts::write_session_relative_immutable;
+use coding_assistant_runtime::runtime_control::owner_work;
 
 pub(super) async fn write_history(
     session_id: String,

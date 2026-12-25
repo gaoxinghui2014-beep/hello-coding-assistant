@@ -1,13 +1,13 @@
-use codewhale_command_contract::core_policy::*;
-use codewhale_command_contract::handler::{
+use coding_assistant_command_contract::core_policy::*;
+use coding_assistant_command_contract::handler::{
     CommandCapabilities as Caps, CommandContexts, CommandHandler,
 };
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
 
-pub const SECURITY_POLICY_URL: &str = "https://github.com/codewhale-hq/Codewhale/security/policy";
+pub const SECURITY_POLICY_URL: &str = "https://github.com/coding-assistant-hq/CodingAssistant/security/policy";
 pub const FEATURE_URL: &str =
-    "https://github.com/codewhale-hq/Codewhale/issues/new?template=feature_request.yml";
+    "https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=feature_request.yml";
 
 pub struct ClearCmd;
 impl<A: From<ClearedConversation>> RegisterCommand<CommandResult<A>> for ClearCmd {

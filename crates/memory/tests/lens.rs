@@ -1,5 +1,5 @@
 //! Native acceptance suite for the new lens. Requires a Rust toolchain.
-use codewhale_memory::*;
+use coding_assistant_memory::*;
 use std::sync::{
     Arc,
     atomic::{AtomicI64, Ordering},
@@ -22,7 +22,7 @@ fn draft(scope: &Scope, body: &str) -> Draft {
         body,
         Evidence {
             kind: SourceKind::User,
-            uri: "codewhale:input".into(),
+            uri: "coding-assistant:input".into(),
             locator: "explicit".into(),
             sha256: None,
             observed_at: 900,

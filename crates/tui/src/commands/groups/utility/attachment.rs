@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use codewhale_command_contract::facets::CommandMediaContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::facets::CommandMediaContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 
@@ -93,14 +93,14 @@ mod tests {
         fn attach_media(
             &mut self,
             path: &Path,
-        ) -> Result<codewhale_command_contract::facets::MediaAttachmentReceipt, String> {
+        ) -> Result<coding_assistant_command_contract::facets::MediaAttachmentReceipt, String> {
             if path.extension().and_then(|ext| ext.to_str()) == Some("png") {
-                Ok(codewhale_command_contract::facets::MediaAttachmentReceipt {
+                Ok(coding_assistant_command_contract::facets::MediaAttachmentReceipt {
                     kind: "image".to_string(),
                     path: path.to_path_buf(),
                 })
             } else if path.extension().and_then(|ext| ext.to_str()) == Some("mp4") {
-                Ok(codewhale_command_contract::facets::MediaAttachmentReceipt {
+                Ok(coding_assistant_command_contract::facets::MediaAttachmentReceipt {
                     kind: "video".to_string(),
                     path: path.to_path_buf(),
                 })

@@ -4,7 +4,7 @@
 //! records a request. Lowering the model-bound masking boundary is a security
 //! decision, so the interactive TUI shows this full-screen gate on the next
 //! launch and only applies the opt-out after the user confirms it here (see
-//! [`codewhale_config::redaction`] for the effective-mode contract).
+//! [`coding_assistant_config::redaction`] for the effective-mode contract).
 //!
 //! The gate follows the onboarding visual grammar — one Underwater surface,
 //! one bottom action rail — but it is **not** an onboarding step: returning
@@ -24,8 +24,8 @@ use crate::tui::app::{App, RedactionGateNotice, StatusToastKind};
 use crate::tui::onboarding::wrap_words;
 use crate::tui::shell_key_routing::{ShellBindingId, binding};
 use crate::tui::views::{ActionHint, render_modal_footer, render_underwater_surface};
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
 
 /// Render the gate. Callers (the frame compositor) invoke this only while
 /// `app.redaction_gate` is set. The gate has two stages: the first stage
@@ -185,7 +185,7 @@ mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
     use crate::tui::views::action_footer_lines;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn app_fixture() -> App {
@@ -194,7 +194,7 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("workspace-fixture"))
         };
         let mut app = App::new(options, &Config::default());
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.redaction_gate = true;
         app
     }
@@ -239,8 +239,8 @@ mod tests {
         // question (see the trust screen's narrow-terminal discipline).
         for width in [40usize, 60, 80, 120] {
             for locale in [
-                codewhale_localization::Locale::En,
-                codewhale_localization::Locale::ZhHans,
+                coding_assistant_localization::Locale::En,
+                coding_assistant_localization::Locale::ZhHans,
             ] {
                 let mut app = app_fixture();
                 app.ui_locale = locale;
@@ -278,7 +278,7 @@ mod tests {
                 .collect::<String>()
         };
         for &(width, height) in &[(40, 12), (60, 16), (80, 24)] {
-            for &locale in codewhale_localization::Locale::shipped() {
+            for &locale in coding_assistant_localization::Locale::shipped() {
                 for confirming in [false, true] {
                     let mut app = app_fixture();
                     app.ui_locale = locale;
@@ -345,9 +345,9 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("selected.toml");
         std::fs::write(&path, "[redaction]\nmodel_bound = \"disabled\"\n").unwrap();
-        let config = codewhale_plugins::providers::load_config(Some(path.clone()), None).unwrap();
+        let config = coding_assistant_plugins::providers::load_config(Some(path.clone()), None).unwrap();
         // An existing directory makes the write fail on every supported OS.
-        std::fs::create_dir(codewhale_config::redaction::model_bound_state_path(&path)).unwrap();
+        std::fs::create_dir(coding_assistant_config::redaction::model_bound_state_path(&path)).unwrap();
         assert!(config.record_redaction_confirmation().is_err());
         assert!(config.redaction_confirmation_required());
         let mut app = app_fixture();
@@ -393,11 +393,11 @@ mod tests {
         );
         assert!(app.redaction_gate);
         assert_eq!(
-            codewhale_config::redaction::effective_masking(
+            coding_assistant_config::redaction::effective_masking(
                 config.model_bound_redaction(),
                 config.loaded_config_path.as_deref()
             ),
-            codewhale_config::redaction::ModelBoundMasking::Enabled
+            coding_assistant_config::redaction::ModelBoundMasking::Enabled
         );
         app.retire_redaction_gate_notice(RedactionGateNotice::EnterGuidance);
         assert!(screen_lines(&app, 100, 24)[0].to_string().contains(&notice));

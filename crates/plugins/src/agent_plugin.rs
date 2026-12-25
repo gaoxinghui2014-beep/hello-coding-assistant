@@ -5,16 +5,16 @@
 //! everything client-specific lives under `extensions`, keyed by reverse-domain
 //! namespace), a sibling `mcp.json` for MCP servers (the manifest root is
 //! closed, so servers cannot live in `plugin.json`), and a `skills/<name>/
-//! SKILL.md` tree that already matches Codewhale's skill layout.
+//! SKILL.md` tree that already matches Coding Assistant's skill layout.
 //!
-//! This module owns the mapping between that format and Codewhale's internal
+//! This module owns the mapping between that format and Coding Assistant's internal
 //! [`PluginManifest`]:
 //!
 //! * **Consume** — [`parse_plugin_json`] + [`standard_to_manifest`] and
 //!   [`parse_mcp_json`]. Unknown `extensions` namespaces are ignored, never
 //!   rejected: that is what lets a Cursor- or Copilot-authored plugin load
-//!   here. Codewhale-specific fields round-trip through
-//!   `extensions["net.codewhale"]`.
+//!   here. CodingAssistant-specific fields round-trip through
+//!   `extensions["net.coding-assistant"]`.
 //! * **Publish** — [`manifest_to_standard`], emitting a spec-valid
 //!   `plugin.json` (+ `mcp.json` when servers exist). [`validate_plugin_json`]
 //!   and [`validate_mcp_json`] re-check every emission against the standard's
@@ -38,14 +38,14 @@ use super::manifest::{
     CURRENT_SCHEMA_VERSION, MAX_PLUGIN_NAME_CHARS, PluginCapabilities, PluginManifest, PluginMeta,
     PluginPathSpec, PluginWhen,
 };
-use codewhale_mcp::config::{McpServerConfig, McpServerOAuthConfig};
+use coding_assistant_mcp::config::{McpServerConfig, McpServerOAuthConfig};
 
 /// Manifest file names, in discovery preference order. `plugin.json` is the
-/// native Agent Plugins format; `plugin.toml` is the legacy Codewhale format
+/// native Agent Plugins format; `plugin.toml` is the legacy Coding Assistant format
 /// and stays readable.
 pub const PLUGIN_JSON_NAME: &str = "plugin.json";
 pub const PLUGIN_TOML_NAME: &str = "plugin.toml";
-/// Kimi Code's native plugin manifest. Codewhale consumes the compatible
+/// Kimi Code's native plugin manifest. Coding Assistant consumes the compatible
 /// Skills and MCP subset directly so official Kimi bundles do not need to be
 /// rewritten or copied by hand before installation.
 pub const KIMI_PLUGIN_JSON_NAME: &str = "kimi.plugin.json";
@@ -56,8 +56,8 @@ pub const MCP_JSON_NAME: &str = "mcp.json";
 pub const PLUGIN_SCHEMA_URL: &str = "https://agent-plugins.org/schemas/plugin.json";
 pub const MCP_SCHEMA_URL: &str = "https://agent-plugins.org/schemas/mcp.json";
 
-/// Codewhale's reverse-domain extension namespace.
-pub const CODEWHALE_NAMESPACE: &str = "net.codewhale";
+/// Coding Assistant's reverse-domain extension namespace.
+pub const CODING_ASSISTANT_NAMESPACE: &str = "net.coding-assistant";
 
 /// `env` keys a plugin may never define: the host runtime owns these.
 const RESERVED_MCP_ENV_NAMES: [&str; 2] = ["PLUGIN_ROOT", "PLUGIN_DATA"];
@@ -461,7 +461,7 @@ impl KimiMcpServer {
 
 /// Parse the Skills/MCP-compatible subset of a Kimi Code plugin manifest.
 ///
-/// The input shape is deliberately closed. Kimi capabilities Codewhale does
+/// The input shape is deliberately closed. Kimi capabilities Coding Assistant does
 /// not yet implement (for example lifecycle hooks or prompt injection) fail
 /// validation instead of being silently dropped and then presented as fully
 /// working. In addition to the Skills-only official bundles, this accepts the
@@ -649,13 +649,13 @@ pub struct StandardAuthor {
     pub url: Option<String>,
 }
 
-/// Codewhale's own `extensions["net.codewhale"]` payload: every manifest
+/// Coding Assistant's own `extensions["net.coding-assistant"]` payload: every manifest
 /// concept the standard does not define. Unknown keys inside our own namespace
 /// are rejected (`deny_unknown_fields`) — the ignore-unknowns rule applies to
-/// *other* vendors' namespaces, not to a silently dropped Codewhale field.
+/// *other* vendors' namespaces, not to a silently dropped Coding Assistant field.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct CodewhalePluginExtension {
+pub struct CodingAssistantPluginExtension {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -680,7 +680,7 @@ pub struct CodewhalePluginExtension {
     pub when: Option<PluginWhen>,
 }
 
-impl CodewhalePluginExtension {
+impl CodingAssistantPluginExtension {
     #[must_use]
     fn is_empty(&self) -> bool {
         self.display_name.is_none()
@@ -710,8 +710,8 @@ pub struct StandardMcpFile {
 
 /// One `mcp.json` server entry. Transports: `stdio` (command/args/env/cwd),
 /// `streamable-http` (url/headers), and `sse` (url/headers). `type` may be
-/// omitted and is then inferred from `command` vs `url`. Codewhale-only
-/// server options ride in `extensions["net.codewhale"]`.
+/// omitted and is then inferred from `command` vs `url`. CodingAssistant-only
+/// server options ride in `extensions["net.coding-assistant"]`.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StandardMcpServer {
@@ -733,13 +733,13 @@ pub struct StandardMcpServer {
     pub extensions: BTreeMap<String, serde_json::Value>,
 }
 
-/// Codewhale-only MCP server options, carried per-server under
-/// `extensions["net.codewhale"]` in `mcp.json` so the standard fields round-
-/// trip losslessly with Codewhale's richer review model (timeouts, tool
+/// CodingAssistant-only MCP server options, carried per-server under
+/// `extensions["net.coding-assistant"]` in `mcp.json` so the standard fields round-
+/// trip losslessly with Coding Assistant's richer review model (timeouts, tool
 /// filters, env-backed credentials, enablement).
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct CodewhaleMcpExtension {
+pub struct CodingAssistantMcpExtension {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env_headers: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -768,7 +768,7 @@ pub struct CodewhaleMcpExtension {
     pub oauth_resource: Option<String>,
 }
 
-impl CodewhaleMcpExtension {
+impl CodingAssistantMcpExtension {
     #[must_use]
     fn is_empty(&self) -> bool {
         self.env_headers.is_empty()
@@ -825,7 +825,7 @@ fn standard_server_to_config(
     id: &str,
     server: StandardMcpServer,
 ) -> Result<McpServerConfig, String> {
-    let extension = codewhale_mcp_extension(&server.extensions)?;
+    let extension = coding_assistant_mcp_extension(&server.extensions)?;
     let transport = resolve_transport(id, &server)?;
     let (command, url, sse) = match transport {
         StandardTransport::Stdio => {
@@ -918,34 +918,34 @@ fn resolve_transport(id: &str, server: &StandardMcpServer) -> Result<StandardTra
     }
 }
 
-fn codewhale_mcp_extension(
+fn coding_assistant_mcp_extension(
     extensions: &BTreeMap<String, serde_json::Value>,
-) -> Result<CodewhaleMcpExtension, String> {
-    match extensions.get(CODEWHALE_NAMESPACE) {
+) -> Result<CodingAssistantMcpExtension, String> {
+    match extensions.get(CODING_ASSISTANT_NAMESPACE) {
         Some(value) => serde_json::from_value(value.clone()).map_err(|error| {
-            format!("mcp.json server extensions[\"{CODEWHALE_NAMESPACE}\"] is invalid: {error}")
+            format!("mcp.json server extensions[\"{CODING_ASSISTANT_NAMESPACE}\"] is invalid: {error}")
         }),
-        None => Ok(CodewhaleMcpExtension::default()),
+        None => Ok(CodingAssistantMcpExtension::default()),
     }
 }
 
 /// Convert a parsed `plugin.json` (+ its sibling `mcp.json` servers, when the
 /// file exists) into the internal manifest. `root` is the bundle directory:
 /// the standard fixes the skills layout at `skills/`, so a bundle with no
-/// Codewhale extension gets the default skills spec exactly when that
+/// Coding Assistant extension gets the default skills spec exactly when that
 /// directory exists.
 pub fn standard_to_manifest(
     standard: StandardPluginManifest,
     mcp_servers: Option<HashMap<String, McpServerConfig>>,
     root: &Path,
 ) -> Result<PluginManifest, String> {
-    let extension = match standard.extensions.get(CODEWHALE_NAMESPACE) {
+    let extension = match standard.extensions.get(CODING_ASSISTANT_NAMESPACE) {
         Some(value) => {
-            serde_json::from_value::<CodewhalePluginExtension>(value.clone()).map_err(|error| {
-                format!("plugin.json extensions[\"{CODEWHALE_NAMESPACE}\"] is invalid: {error}")
+            serde_json::from_value::<CodingAssistantPluginExtension>(value.clone()).map_err(|error| {
+                format!("plugin.json extensions[\"{CODING_ASSISTANT_NAMESPACE}\"] is invalid: {error}")
             })?
         }
-        None => CodewhalePluginExtension::default(),
+        None => CodingAssistantPluginExtension::default(),
     };
     let skills = extension.skills.or_else(|| {
         root.join("skills").is_dir().then(|| PluginPathSpec {
@@ -982,7 +982,7 @@ pub fn standard_to_manifest(
 
 /// `author: {name, email, url}` flattens onto the internal free-form author
 /// string (`name <email> (url)`). The inverse mapping keeps the whole string
-/// in `author.name`, so a Codewhale-origin author round-trips verbatim.
+/// in `author.name`, so a CodingAssistant-origin author round-trips verbatim.
 fn compose_author(author: StandardAuthor) -> Result<String, String> {
     let name = author.name.trim();
     if name.is_empty() {
@@ -1050,7 +1050,7 @@ pub fn manifest_to_standard(
         manifest.plugin.display_name.clone()
     };
 
-    let extension = CodewhalePluginExtension {
+    let extension = CodingAssistantPluginExtension {
         display_name: display_name.clone(),
         icon: manifest.plugin.icon.clone(),
         skills: manifest
@@ -1086,8 +1086,8 @@ pub fn manifest_to_standard(
             BTreeMap::new()
         } else {
             let value = serde_json::to_value(&extension)
-                .map_err(|error| format!("failed to encode Codewhale extension: {error}"))?;
-            BTreeMap::from([(CODEWHALE_NAMESPACE.to_string(), value)])
+                .map_err(|error| format!("failed to encode Coding Assistant extension: {error}"))?;
+            BTreeMap::from([(CODING_ASSISTANT_NAMESPACE.to_string(), value)])
         },
     };
 
@@ -1132,7 +1132,7 @@ fn config_to_standard_server(
     id: &str,
     config: &McpServerConfig,
 ) -> Result<StandardMcpServer, String> {
-    let extension = CodewhaleMcpExtension {
+    let extension = CodingAssistantMcpExtension {
         env_headers: config
             .env_headers
             .iter()
@@ -1155,8 +1155,8 @@ fn config_to_standard_server(
         BTreeMap::new()
     } else {
         let value = serde_json::to_value(&extension)
-            .map_err(|error| format!("failed to encode Codewhale MCP extension: {error}"))?;
-        BTreeMap::from([(CODEWHALE_NAMESPACE.to_string(), value)])
+            .map_err(|error| format!("failed to encode Coding Assistant MCP extension: {error}"))?;
+        BTreeMap::from([(CODING_ASSISTANT_NAMESPACE.to_string(), value)])
     };
     match (config.command.as_deref(), config.url.as_deref()) {
         (Some(command), None) => {
@@ -1215,7 +1215,7 @@ fn config_to_standard_server(
 // Emission conformance checks
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Every document Codewhale writes is re-validated against the standard's shape
+// Every document Coding Assistant writes is re-validated against the standard's shape
 // before it hits disk; the same functions back the schema-conformance tests.
 
 /// Validate a serialized `plugin.json` value against the standard's shape:
@@ -1464,7 +1464,7 @@ fn optional_string(
 mod tests {
     use super::*;
 
-    /// A full-featured legacy manifest: every Codewhale-specific field the
+    /// A full-featured legacy manifest: every CodingAssistant-specific field the
     /// standard does not define, plus both MCP transports.
     const ROUND_TRIP_TOML: &str = r#"schema_version = 1
 
@@ -1609,13 +1609,13 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
         let internal: PluginManifest = toml::from_str(ROUND_TRIP_TOML).unwrap();
         let emission = manifest_to_standard(&internal, &BTreeSet::new()).unwrap();
         let plugin_value = serde_json::to_value(&emission.plugin_json).unwrap();
-        // mcp_servers never leak into the closed plugin.json root; Codewhale
+        // mcp_servers never leak into the closed plugin.json root; Coding Assistant
         // data is namespaced.
         assert!(plugin_value.get("mcp_servers").is_none());
         assert!(plugin_value.get("mcpServers").is_none());
         assert!(
             plugin_value["extensions"]
-                .get(CODEWHALE_NAMESPACE)
+                .get(CODING_ASSISTANT_NAMESPACE)
                 .is_some()
         );
         let mcp_value = serde_json::to_value(emission.mcp_json.as_ref().unwrap()).unwrap();
@@ -1623,7 +1623,7 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
         assert_eq!(mcp_value["mcpServers"]["local"]["type"], "stdio");
         assert_eq!(mcp_value["mcpServers"]["remote"]["type"], "sse");
         assert_eq!(
-            mcp_value["mcpServers"]["remote"]["extensions"][CODEWHALE_NAMESPACE]["connect_timeout"],
+            mcp_value["mcpServers"]["remote"]["extensions"][CODING_ASSISTANT_NAMESPACE]["connect_timeout"],
             serde_json::json!(30)
         );
     }
@@ -1636,7 +1636,7 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
         let emission = manifest_to_standard(&internal, &BTreeSet::new()).unwrap();
         assert_eq!(emission.exported_name, "foo-bar");
         assert_eq!(emission.display_name.as_deref(), Some("Foo--Bar"));
-        let extension = emission.plugin_json.extensions[CODEWHALE_NAMESPACE].clone();
+        let extension = emission.plugin_json.extensions[CODING_ASSISTANT_NAMESPACE].clone();
         assert_eq!(extension["display_name"], serde_json::json!("Foo--Bar"));
         validate_plugin_json(&serde_json::to_value(&emission.plugin_json).unwrap()).unwrap();
 
@@ -1654,7 +1654,7 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
             "author": {"name": "Acme", "email": "plugins@acme.example", "url": "https://acme.example"},
             "extensions": {
                 "com.example.client": {"anything": [1, 2, 3], "nested": {"x": true}},
-                "net.codewhale": {"when": {"os": ["macos"]}}
+                "net.coding-assistant": {"when": {"os": ["macos"]}}
             }
         }"#;
         let standard = parse_plugin_json(text).unwrap();
@@ -1678,7 +1678,7 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
         let bad_extension = r#"{
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "acme.tools",
-            "extensions": {"net.codewhale": {"surprise": true}}
+            "extensions": {"net.coding-assistant": {"surprise": true}}
         }"#;
         let standard = parse_plugin_json(bad_extension).unwrap();
         assert!(standard_to_manifest(standard, None, tmp.path()).is_err());
@@ -1728,7 +1728,7 @@ env_headers = { Authorization = "ROUND_TRIP_REMOTE_TOKEN" }
         }
 
         let extended = r#"{"mcpServers": {"r": {"url": "https://example.com/mcp",
-            "extensions": {"net.codewhale": {"connect_timeout": 30, "required": true,
+            "extensions": {"net.coding-assistant": {"connect_timeout": 30, "required": true,
                 "env_headers": {"Authorization": "TOKEN_ENV"}}}}}}"#;
         let servers = parse_mcp_json(extended).unwrap();
         assert_eq!(servers["r"].connect_timeout, Some(30));

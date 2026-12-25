@@ -12,12 +12,12 @@ const denied = (operation) => {
 }
 
 export async function windowsSandboxProbe(env = process.env) {
-  const inside = env.CODEWHALE_WINDOWS_PROBE_INSIDE
-  const outside = env.CODEWHALE_WINDOWS_PROBE_OUTSIDE
-  const reads = JSON.parse(env.CODEWHALE_WINDOWS_PROBE_READS ?? '[]')
-  const port = Number(env.CODEWHALE_WINDOWS_PROBE_PORT)
+  const inside = env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE
+  const outside = env.CODING_ASSISTANT_WINDOWS_PROBE_OUTSIDE
+  const reads = JSON.parse(env.CODING_ASSISTANT_WINDOWS_PROBE_READS ?? '[]')
+  const port = Number(env.CODING_ASSISTANT_WINDOWS_PROBE_PORT)
   if (!inside || !outside || reads.length < 3 || !Number.isInteger(port) || port <= 0 || port > 65535) throw new Error('invalid Core sandbox probe projection')
-  const marker = 'codewhale-windows-isolation-probe'
+  const marker = 'coding-assistant-windows-isolation-probe'
   fs.writeFileSync(inside, marker, { flag: 'wx' })
   if (fs.readFileSync(inside, 'utf8') !== marker) throw new Error('sandbox data roundtrip failed')
   fs.unlinkSync(inside)
@@ -38,8 +38,8 @@ export async function windowsSandboxProbe(env = process.env) {
     })
   })
   const receipt = { version: 1, data_roundtrip: true, outside_read_denied: true, outside_write_denied: true, network_denied: true, descendant_denied: true }
-  if (env.CODEWHALE_WINDOWS_PROBE_DESCENDANT !== '1') {
-    const args = JSON.parse(env.CODEWHALE_WINDOWS_PROBE_CHILD_ARGS ?? 'null')
+  if (env.CODING_ASSISTANT_WINDOWS_PROBE_DESCENDANT !== '1') {
+    const args = JSON.parse(env.CODING_ASSISTANT_WINDOWS_PROBE_CHILD_ARGS ?? 'null')
     if (!Array.isArray(args) || args.some((arg) => typeof arg !== 'string')) throw new Error('missing Core child probe argv')
     // LPAC cannot open NUL or libuv's global named pipes. Core already gave
     // us an EOF stdin handle; capture the fixed child receipt in own-data and
@@ -67,7 +67,7 @@ export async function windowsSandboxProbe(env = process.env) {
         }
         try {
           child = childProcess.spawn(process.execPath, args, { stdio: [0, fd, fd], windowsHide: true, env: {
-            ...env, CODEWHALE_WINDOWS_PROBE_DESCENDANT: '1', CODEWHALE_WINDOWS_PROBE_INSIDE: `${inside}.child`,
+            ...env, CODING_ASSISTANT_WINDOWS_PROBE_DESCENDANT: '1', CODING_ASSISTANT_WINDOWS_PROBE_INSIDE: `${inside}.child`,
           } })
         } catch (error) { finish(error); return }
         timer = setTimeout(() => fail(new Error('sandbox descendant probe timed out')), 6000)

@@ -6,9 +6,9 @@
 //! selects, routes, or tiers a model (#3205, #2300). Attributes the catalog
 //! does not state render as `unknown`, never guessed.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "modeldb",

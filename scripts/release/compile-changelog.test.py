@@ -32,8 +32,8 @@ CHANGELOG = """# Changelog
 
 - Older feature.
 
-[Unreleased]: https://github.com/codewhale-hq/CodeWhale/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/codewhale-hq/CodeWhale/compare/v1.1.0...v1.2.0
+[Unreleased]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v1.1.0...v1.2.0
 """
 
 
@@ -146,19 +146,19 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(
             frag.render(),
             "- It works. Thanks [@a](https://github.com/a), [@b](https://github.com/b), and "
-            "[@c](https://github.com/c) ([#1](https://github.com/codewhale-hq/Codewhale/issues/1), "
-            "[#2](https://github.com/codewhale-hq/Codewhale/pull/2)).",
+            "[@c](https://github.com/c) ([#1](https://github.com/coding-assistant-hq/CodingAssistant/issues/1), "
+            "[#2](https://github.com/coding-assistant-hq/CodingAssistant/pull/2)).",
         )
 
     def test_render_refs_only_and_plain(self) -> None:
         self.assertEqual(
             mod.Fragment(Path("x.md"), "Fixed", "It works.", ["#9"]).render(),
-            "- It works ([#9](https://github.com/codewhale-hq/Codewhale/issues/9)).",
+            "- It works ([#9](https://github.com/coding-assistant-hq/CodingAssistant/issues/9)).",
         )
         self.assertEqual(mod.Fragment(Path("x.md"), "Fixed", "It works.").render(), "- It works.")
         self.assertEqual(
             mod.Fragment(Path("x.md"), "Fixed", "Wait...", ["#9"]).render(),
-            "- Wait... ([#9](https://github.com/codewhale-hq/Codewhale/issues/9)).",
+            "- Wait... ([#9](https://github.com/coding-assistant-hq/CodingAssistant/issues/9)).",
         )
 
     def test_wrapped_body_and_leading_bullet_join(self) -> None:
@@ -187,7 +187,7 @@ class CompileTests(unittest.TestCase):
             "## [Unreleased]\n\n"
             "## [1.3.0] - 2026-02-02\n\n"
             "### Added\n\n"
-            "- New thing ([#5](https://github.com/codewhale-hq/Codewhale/issues/5)).\n\n"
+            "- New thing ([#5](https://github.com/coding-assistant-hq/CodingAssistant/issues/5)).\n\n"
             "### Fixed\n\n"
             "- A legacy line written straight into Unreleased.\n"
             "- Second fix.\n\n"
@@ -196,8 +196,8 @@ class CompileTests(unittest.TestCase):
             "## [1.2.0] - 2026-01-01\n"
         )
         self.assertIn(expected, text)
-        self.assertIn("[Unreleased]: https://github.com/codewhale-hq/CodeWhale/compare/v1.3.0...HEAD\n", text)
-        self.assertIn("[1.3.0]: https://github.com/codewhale-hq/CodeWhale/compare/v1.2.0...v1.3.0\n", text)
+        self.assertIn("[Unreleased]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v1.3.0...HEAD\n", text)
+        self.assertIn("[1.3.0]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v1.2.0...v1.3.0\n", text)
         remaining = sorted(p.name for p in (self.repo.root / "changes").iterdir())
         self.assertEqual(remaining, ["README.md"])
 

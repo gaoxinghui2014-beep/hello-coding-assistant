@@ -82,14 +82,14 @@ fn report_schema() -> Value {
     let items = json!({"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 800}});
     let context = json!({"type": "string", "minLength": 1, "maxLength": 100});
     json!({"type": "object", "additionalProperties": false,
-        "description": "(report_draft) Bounded narrative about a likely Codewhale defect, written by the active agent from observed evidence. No logs, code blocks, attachments, paths or private URLs. Only a local draft; publication unavailable.",
+        "description": "(report_draft) Bounded narrative about a likely Coding Assistant defect, written by the active agent from observed evidence. No logs, code blocks, attachments, paths or private URLs. Only a local draft; publication unavailable.",
         "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 160},
             "expected": narrative, "actual": narrative, "impact": narrative,
             "steps": items, "observed": items,
             "inferred": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1, "maxLength": 800}},
             "reported_provider": context, "reported_tool": context, "reported_terminal": context,
-            "related_issues": {"type": "array", "maxItems": 5, "items": {"type": "integer", "minimum": 1, "maximum": u32::MAX}, "description": "Already-known Codewhale issue numbers; displayed as agent-supplied, unverified references. No search is performed."}
+            "related_issues": {"type": "array", "maxItems": 5, "items": {"type": "integer", "minimum": 1, "maximum": u32::MAX}, "description": "Already-known Coding Assistant issue numbers; displayed as agent-supplied, unverified references. No search is performed."}
         }, "required": ["title", "expected", "actual", "impact", "steps", "observed"]
     })
 }

@@ -10,8 +10,8 @@ async fn engine_cancel_stops_started_foreground_descendants_and_preserves_backgr
     let workspace = tempdir().expect("workspace");
     let pid_file = workspace.path().join("descendant.pid");
     let command = format!(
-        "printf 'foreground-started\\n'; CODEWHALE_SHELL_DESCENDANT_HELPER=1 \
-         CODEWHALE_SHELL_DESCENDANT_PID_FILE={} {} --exact \
+        "printf 'foreground-started\\n'; CODING_ASSISTANT_SHELL_DESCENDANT_HELPER=1 \
+         CODING_ASSISTANT_SHELL_DESCENDANT_PID_FILE={} {} --exact \
          tools::shell::tests::shell_descendant_helper_process --nocapture",
         shell_words::quote(&pid_file.display().to_string()),
         shell_words::quote(&std::env::current_exe().unwrap().display().to_string()),
@@ -844,14 +844,14 @@ impl crate::core::model_client::ModelClient for CompleteTwiceThenBlockModelClien
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         std::future::pending().await
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
 

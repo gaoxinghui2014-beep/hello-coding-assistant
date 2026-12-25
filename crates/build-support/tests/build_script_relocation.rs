@@ -13,7 +13,7 @@ impl Fixture {
             Command::new(rustc())
                 .args([
                     "--edition=2024",
-                    "--crate-name=codewhale_build_support",
+                    "--crate-name=coding_assistant_build_support",
                     "--crate-type=rlib",
                 ])
                 .arg(support)
@@ -24,7 +24,7 @@ impl Fixture {
     }
 
     fn library(&self) -> PathBuf {
-        self.0.path().join("libcodewhale_build_support.rlib")
+        self.0.path().join("libcoding_assistant_build_support.rlib")
     }
 
     fn compile(&self, name: &str, source: &str, manifest: &Path) -> PathBuf {
@@ -38,7 +38,7 @@ impl Fixture {
             Command::new(rustc())
                 .args(["--edition=2024", "--extern"])
                 .arg(format!(
-                    "codewhale_build_support={}",
+                    "coding_assistant_build_support={}",
                     self.library().display()
                 ))
                 .arg(source_path)
@@ -71,10 +71,10 @@ fn run_script(executable: &Path, manifest: &Path, cwd: &Path) -> Command {
         .current_dir(cwd)
         .env("CARGO_MANIFEST_DIR", manifest)
         .env("CARGO_CFG_TARGET_OS", "linux")
-        .env_remove("CODEWHALE_BUILD_SHA")
+        .env_remove("CODING_ASSISTANT_BUILD_SHA")
         .env_remove("DEEPSEEK_BUILD_SHA")
         .env_remove("GITHUB_SHA")
-        .env_remove("CODEWHALE_LOCAL_BUILD_SHA");
+        .env_remove("CODING_ASSISTANT_LOCAL_BUILD_SHA");
     command
 }
 
@@ -93,7 +93,7 @@ fn cached_build_scripts_classify_the_current_manifest_and_require_it() {
         let initial = checked(&mut run_script(&executable, &original, fixture.0.path()));
         assert!(
             String::from_utf8_lossy(&initial.stdout)
-                .contains("cargo:rustc-env=CODEWHALE_BUILD_VERSION=1.2.3 (dev)\n")
+                .contains("cargo:rustc-env=CODING_ASSISTANT_BUILD_VERSION=1.2.3 (dev)\n")
         );
 
         // Reuse the same executable after the path baked in at compilation is gone.
@@ -101,7 +101,7 @@ fn cached_build_scripts_classify_the_current_manifest_and_require_it() {
         std::fs::write(relocated.join("Cargo.toml.orig"), "packaged source").unwrap();
         let output = checked(&mut run_script(&executable, &relocated, fixture.0.path()));
         let directives = String::from_utf8_lossy(&output.stdout);
-        assert!(directives.contains("cargo:rustc-env=CODEWHALE_BUILD_VERSION=1.2.3\n"));
+        assert!(directives.contains("cargo:rustc-env=CODING_ASSISTANT_BUILD_VERSION=1.2.3\n"));
         assert!(directives.contains("cargo:rerun-if-env-changed=CARGO_MANIFEST_DIR\n"));
 
         // Do not guess the current directory or fall back to the removed checkout.
@@ -130,7 +130,7 @@ fn tui_build_does_not_compile_or_embed_computer_use() {
     assert_eq!(std::fs::read_dir(out).unwrap().count(), 0);
     let directives = String::from_utf8_lossy(&output.stdout);
     assert!(!directives.contains("computer-use"));
-    assert!(!directives.contains("CODEWHALE_CU_SIGN_IDENTITY"));
+    assert!(!directives.contains("CODING_ASSISTANT_CU_SIGN_IDENTITY"));
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn cli_links_for_flexible_page_sizes_only_on_android_arm64() {
         );
         let directives = String::from_utf8_lossy(&output.stdout);
         assert_eq!(
-            directives.contains("cargo:rustc-link-arg-bin=codewhale=-Wl,-z,max-page-size=16384"),
+            directives.contains("cargo:rustc-link-arg-bin=coding-assistant=-Wl,-z,max-page-size=16384"),
             enabled,
             "{os}/{arch}"
         );

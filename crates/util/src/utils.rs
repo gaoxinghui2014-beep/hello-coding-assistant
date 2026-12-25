@@ -6,7 +6,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_models::{ContentBlock, Message};
 use ignore::WalkBuilder;
 use std::io;
 
@@ -255,7 +255,7 @@ pub fn project_tree(root: &Path, max_depth: usize, follow_symlinks: bool) -> Str
 /// Permission policy for atomic writes.
 ///
 /// - [`AtomicWritePermissions::Private`]: keep tempfile's owner-only defaults
-///   (used for CodeWhale internal persistence such as session/history/trust).
+///   (used for Coding Assistant internal persistence such as session/history/trust).
 /// - [`AtomicWritePermissions::Workspace`]: match ordinary workspace file
 ///   semantics — new files request mode `0666` (kernel applies umask); existing
 ///   files retain ordinary `rwx` bits (not setuid/setgid/sticky).
@@ -570,7 +570,7 @@ fn write_atomic_scoped(
     // Reclaim our own strays before adding another, at most once per
     // directory per `STALE_AFTER` (see `sweep_stale_atomic_write_temps`).
     // Private permission policy is also used for user-chosen destinations
-    // such as `/save <path>`; only sweep Codewhale-owned state/config dirs.
+    // such as `/save <path>`; only sweep CodingAssistant-owned state/config dirs.
     if permission_policy == AtomicWritePermissions::Private && scope == AtomicWriteScope::Single {
         sweep_owned_dir_if_due(parent);
     }
@@ -609,7 +609,7 @@ fn write_atomic_scoped(
             // assigns modes itself (HarmonyOS hmdfs) returns EPERM for every
             // `chmod`; `tighten_mode` tolerates only that, so the write lands
             // and a real permission failure is still reported.
-            codewhale_config::private_directory::tighten_mode_of(tmp.as_file(), tmp.path(), mode)
+            coding_assistant_config::private_directory::tighten_mode_of(tmp.as_file(), tmp.path(), mode)
                 .map_err(|error| std::io::Error::other(error.to_string()))?;
         }
 
@@ -712,15 +712,15 @@ pub fn is_directory_sync_refusal(error: &io::Error) -> bool {
         .is_some_and(|code| refusals.contains(&code))
 }
 
-/// True when `dir` is under `$CODEWHALE_HOME` / `~/.codewhale`, or the ambient
+/// True when `dir` is under `$CODING_ASSISTANT_HOME` / `~/.coding-assistant`, or the ambient
 /// `~/.deepseek` legacy root when that root is still in play.
-fn is_codewhale_owned_state_dir(dir: &Path) -> bool {
+fn is_coding_assistant_owned_state_dir(dir: &Path) -> bool {
     if dir.as_os_str().is_empty() {
         return false;
     }
-    let primary = codewhale_paths::codewhale_home().ok().flatten();
-    let legacy = (!codewhale_paths::codewhale_home_is_explicit())
-        .then(codewhale_paths::legacy_deepseek_home)
+    let primary = coding_assistant_paths::coding_assistant_home().ok().flatten();
+    let legacy = (!coding_assistant_paths::coding_assistant_home_is_explicit())
+        .then(coding_assistant_paths::legacy_deepseek_home)
         .flatten();
     [primary, legacy].into_iter().flatten().any(|root| {
         if root.as_os_str().is_empty() {
@@ -759,7 +759,7 @@ fn sweep_owned_dir_if_due(dir: &Path) {
         last_swept.retain(|_, swept| now.saturating_duration_since(*swept) < STALE_AFTER);
         last_swept.insert(dir.to_path_buf(), now);
     }
-    if is_codewhale_owned_state_dir(dir) {
+    if is_coding_assistant_owned_state_dir(dir) {
         sweep_stale_atomic_write_temps(dir);
     }
 }
@@ -770,19 +770,19 @@ fn sweep_owned_dir_if_due(dir: &Path) {
 /// ordinary exit — leaves nothing behind. A `SIGKILL` between `tempfile_in`
 /// and `persist` cannot run a destructor, so the partial file survives, and
 /// nothing ever collected it: five such strays (46 KB each, mode 0600) were
-/// sitting in a real `~/.codewhale/` from a single day three weeks earlier.
+/// sitting in a real `~/.coding-assistant/` from a single day three weeks earlier.
 /// They accumulate silently in the user's config directory forever.
 ///
 /// Deliberately conservative, because this deletes files under `$HOME`:
 ///
-/// - **Product directories only** — parent must be under `$CODEWHALE_HOME`
-///   (or `~/.codewhale`) or the ambient `~/.deepseek` legacy root. User-chosen
+/// - **Product directories only** — parent must be under `$CODING_ASSISTANT_HOME`
+///   (or `~/.coding-assistant`) or the ambient `~/.deepseek` legacy root. User-chosen
 ///   destinations such as `/save <path>` keep the private permission policy
 ///   but are not swept (enforced at the call site).
 /// - **Exact shape only** — `tempfile`'s default naming is the literal prefix
 ///   `.tmp` followed by exactly six alphanumerics and nothing else. A user file
 ///   called `.tmp`, `.tmpfile`, or `.tmp-backup` does not match.
-/// - **Older than an hour** — so a concurrent write by another Codewhale
+/// - **Older than an hour** — so a concurrent write by another Coding Assistant
 ///   process is never raced. Same threshold and reasoning as
 ///   `shell_dispatcher::sweep_stale_temp_ps1`.
 /// - **Best effort** — every failure is ignored; this must never turn a
@@ -886,8 +886,8 @@ pub fn record_caught_panic(name: &'static str, message: &str) {
     // read: a slicing panic embeds the entire string being sliced. The exit
     // class is left alone — the caller recovered, so this process is not
     // ending here. A no-op unless this process was armed.
-    codewhale_telemetry::record_blocking(codewhale_telemetry::Event::Panic {
-        site: codewhale_telemetry::reduce_panic_site(
+    coding_assistant_telemetry::record_blocking(coding_assistant_telemetry::Event::Panic {
+        site: coding_assistant_telemetry::reduce_panic_site(
             location.file(),
             location.line(),
             location.column(),
@@ -905,7 +905,7 @@ fn write_panic_dump(
     location: &std::panic::Location<'_>,
     message: &str,
 ) -> std::io::Result<()> {
-    let crash_dir = codewhale_config::codewhale_home()
+    let crash_dir = coding_assistant_config::coding_assistant_home()
         .map_err(std::io::Error::other)?
         .join("crashes");
     write_panic_dump_to(&crash_dir, name, location, message)
@@ -922,7 +922,7 @@ fn write_panic_dump_to(
     let timestamp = Utc::now().format("%Y%m%dT%H%M%S%.3fZ");
     let filename = format!("{timestamp}-{name}.log");
     let path = crash_dir.join(&filename);
-    let message = codewhale_sanitize::sanitize::sanitize_text(message);
+    let message = coding_assistant_sanitize::sanitize::sanitize_text(message);
     let contents =
         format!("Task: {name}\nLocation: {location}\nTimestamp: {timestamp}\nPanic: {message}\n");
     std::fs::write(&path, contents)?;
@@ -1026,17 +1026,17 @@ pub fn workspace_relative(value: &str, workspace: &Path) -> String {
 /// resolve correctly across processes.
 #[must_use]
 pub fn display_path(path: &Path) -> String {
-    display_path_with_home(path, codewhale_paths::user_home().as_deref())
+    display_path_with_home(path, coding_assistant_paths::user_home().as_deref())
 }
 
 /// Like [`display_path`] but takes an explicit home directory instead of
-/// reading `$HOME` / `codewhale_paths::user_home()`.  Used in tests and anywhere the
+/// reading `$HOME` / `coding_assistant_paths::user_home()`.  Used in tests and anywhere the
 /// caller already has the home path available.
 ///
 /// The home-relative suffix is rejoined with the platform separator
 /// (`\` on Windows, `/` elsewhere) by walking the path's components, so
 /// inputs that carried foreign separators don't leak through.
-pub use codewhale_protocol::display::display_path_with_home;
+pub use coding_assistant_protocol::display::display_path_with_home;
 
 /// Estimate the total character count across message content blocks.
 #[must_use]
@@ -1280,7 +1280,7 @@ mod atomic_write_tests {
         let workspace = tempdir().expect("tempdir");
         let _pins = crate::files::WorkspaceFile::open(
             workspace.path(),
-            Path::new(".codewhale/fleet.jsonl"),
+            Path::new(".coding-assistant/fleet.jsonl"),
             true,
         )
         .expect("pin workspace ancestors");
@@ -1661,8 +1661,8 @@ mod atomic_write_tests {
         assert!(real_file.exists());
     }
 
-    /// Seal HOME / CODEWHALE_HOME to `tmp` so sweep policy is deterministic
-    /// and never inspects the developer's real `~/.codewhale`.
+    /// Seal HOME / CODING_ASSISTANT_HOME to `tmp` so sweep policy is deterministic
+    /// and never inspects the developer's real `~/.coding-assistant`.
     fn seal_product_home(
         tmp: &std::path::Path,
     ) -> (std::path::PathBuf, Vec<crate::test_env_lock::EnvVarGuard>) {
@@ -1673,8 +1673,8 @@ mod atomic_write_tests {
         let guards = vec![
             EnvVarGuard::set("HOME", tmp),
             EnvVarGuard::set("USERPROFILE", tmp),
-            EnvVarGuard::set("CODEWHALE_HOME", &product),
-            EnvVarGuard::remove("CODEWHALE_CONFIG_PATH"),
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", &product),
+            EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH"),
             EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH"),
             EnvVarGuard::remove("DEEPSEEK_HOME"),
         ];
@@ -1688,8 +1688,8 @@ mod atomic_write_tests {
         let (product, _guards) = seal_product_home(tmp.path());
 
         assert!(
-            super::is_codewhale_owned_state_dir(&product),
-            "sealed CODEWHALE_HOME must count as a product dir"
+            super::is_coding_assistant_owned_state_dir(&product),
+            "sealed CODING_ASSISTANT_HOME must count as a product dir"
         );
 
         let stray = product.join(".tmpCCCCCC");
@@ -1712,7 +1712,7 @@ mod atomic_write_tests {
         std::fs::create_dir_all(&user_dir).expect("create user dest");
 
         assert!(
-            !super::is_codewhale_owned_state_dir(&user_dir),
+            !super::is_coding_assistant_owned_state_dir(&user_dir),
             "user-chosen dest must not count as a product dir: {}",
             user_dir.display()
         );
@@ -1732,7 +1732,7 @@ mod atomic_write_tests {
     }
 
     #[test]
-    fn atomic_write_product_dir_detection_matches_codewhale_home_not_siblings() {
+    fn atomic_write_product_dir_detection_matches_coding_assistant_home_not_siblings() {
         let _lock = crate::test_env_lock::lock_test_env();
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let (product, explicit_guards) = seal_product_home(tmp.path());
@@ -1741,27 +1741,27 @@ mod atomic_write_tests {
         let sibling = tmp.path().join("product-home-extra");
         std::fs::create_dir_all(&sibling).expect("create sibling");
 
-        assert!(super::is_codewhale_owned_state_dir(&product));
-        assert!(super::is_codewhale_owned_state_dir(&sessions));
-        assert!(!super::is_codewhale_owned_state_dir(&sibling));
-        assert!(!super::is_codewhale_owned_state_dir(tmp.path()));
+        assert!(super::is_coding_assistant_owned_state_dir(&product));
+        assert!(super::is_coding_assistant_owned_state_dir(&sessions));
+        assert!(!super::is_coding_assistant_owned_state_dir(&sibling));
+        assert!(!super::is_coding_assistant_owned_state_dir(tmp.path()));
         drop(explicit_guards);
 
         use crate::test_env_lock::EnvVarGuard;
         let _home = EnvVarGuard::set("HOME", tmp.path());
         let _userprofile = EnvVarGuard::set("USERPROFILE", tmp.path());
-        let _no_explicit = EnvVarGuard::remove("CODEWHALE_HOME");
-        let _no_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _no_explicit = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+        let _no_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _no_legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
         let _no_legacy_home = EnvVarGuard::remove("DEEPSEEK_HOME");
-        let primary_sessions = tmp.path().join(".codewhale").join("sessions");
+        let primary_sessions = tmp.path().join(".coding-assistant").join("sessions");
         let legacy_home = tmp.path().join(".deepseek");
         std::fs::create_dir_all(&primary_sessions).expect("create primary sessions");
         std::fs::create_dir_all(&legacy_home).expect("create legacy home");
 
-        assert!(super::is_codewhale_owned_state_dir(&primary_sessions));
-        assert!(super::is_codewhale_owned_state_dir(&legacy_home));
-        assert!(!super::is_codewhale_owned_state_dir(
+        assert!(super::is_coding_assistant_owned_state_dir(&primary_sessions));
+        assert!(super::is_coding_assistant_owned_state_dir(&legacy_home));
+        assert!(!super::is_coding_assistant_owned_state_dir(
             &tmp.path().join("user-chosen")
         ));
     }
@@ -1784,7 +1784,7 @@ mod atomic_write_tests {
         age_past_the_threshold(&stray);
 
         assert!(
-            !super::is_codewhale_owned_state_dir(&linked),
+            !super::is_coding_assistant_owned_state_dir(&linked),
             "physical containment must reject a nested symlink escape"
         );
         super::write_atomic(&linked.join("state.json"), b"{\"ok\":true}")
@@ -1806,14 +1806,14 @@ mod spawn_supervised_tests {
     /// A spawned task that panics does not propagate the panic to the
     /// parent task — `spawn_supervised` catches it. Verified in isolation
     /// from the on-disk crash-dump path so the test is portable across
-    /// macOS / Linux / Windows (where `codewhale_paths::user_home()` reads
+    /// macOS / Linux / Windows (where `coding_assistant_paths::user_home()` reads
     /// `USERPROFILE`, not `HOME`, so env-mutation tricks don't redirect
     /// the dump on Windows).
     #[tokio::test]
     async fn panicking_task_does_not_propagate_to_parent() {
         let _lock = crate::test_env_lock::lock_test_env();
         let tmp = tempfile::tempdir().expect("tempdir");
-        let _profile = crate::test_env_lock::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _profile = crate::test_env_lock::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let parent_alive = Arc::new(AtomicBool::new(false));
         let parent_alive_clone = parent_alive.clone();
 
@@ -1841,7 +1841,7 @@ mod spawn_supervised_tests {
     async fn panicking_blocking_task_does_not_propagate_to_parent() {
         let _lock = crate::test_env_lock::lock_test_env();
         let tmp = tempfile::tempdir().expect("tempdir");
-        let _profile = crate::test_env_lock::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _profile = crate::test_env_lock::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let parent_alive = Arc::new(AtomicBool::new(false));
         let parent_alive_clone = parent_alive.clone();
 
@@ -1867,7 +1867,7 @@ mod spawn_supervised_tests {
     fn write_panic_dump_writes_named_log() {
         let _lock = crate::test_env_lock::lock_test_env();
         let tmp = tempfile::tempdir().expect("tempdir");
-        let _profile = crate::test_env_lock::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _profile = crate::test_env_lock::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let crash_dir = tmp.path().join("crashes");
         let location = std::panic::Location::caller();
 

@@ -128,7 +128,7 @@ async fn fixture(mode: &'static str, first_tokens: u64, max_steps: u32) -> Fixtu
         axum::serve(listener, app).await.unwrap();
     });
     let config = {
-        let __cw_config_init_0_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_0_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -139,7 +139,7 @@ async fn fixture(mode: &'static str, first_tokens: u64, max_steps: u32) -> Fixtu
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_0_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_0_value.retry = __cw_config_init_0_0;
         __cw_config_init_0_value
     }
@@ -149,7 +149,7 @@ async fn fixture(mode: &'static str, first_tokens: u64, max_steps: u32) -> Fixtu
     );
     let manager = Arc::new(RwLock::new(
         SubAgentManager::new(workspace.path().to_path_buf(), 4)
-            .with_state_path(workspace.path().join(".codewhale/subagents/state.json")),
+            .with_state_path(workspace.path().join(".coding-assistant/subagents/state.json")),
     ));
     let mut spec = make_worker_spec("report-worker", workspace.path().to_path_buf());
     spec.max_steps = max_steps;
@@ -173,7 +173,7 @@ async fn fixture(mode: &'static str, first_tokens: u64, max_steps: u32) -> Fixtu
         spec.launch_manifest.as_mut().unwrap().deliverables.clear();
     }
     let mut runtime = stub_runtime();
-    runtime.client = CodewhaleClient::new(&config).unwrap();
+    runtime.client = CodingAssistantClient::new(&config).unwrap();
     runtime.api_config = Some(Arc::new(config));
     runtime.context = ToolContext::new(workspace.path().to_path_buf());
     runtime.accounting_origin = SubAgentAccountingOrigin::capture(&runtime.context);
@@ -295,8 +295,8 @@ async fn scout_without_an_owner_limit_finishes_after_twenty_five_reads() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn owner_step_limit_preserves_tool_only_work_without_an_extra_request() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("tool-only", 15, 2).await;
     let result = fixture.finish().await;
     assert_eq!(result.status, SubAgentStatus::BudgetExhausted);
@@ -369,8 +369,8 @@ async fn owner_step_limit_preserves_tool_only_work_without_an_extra_request() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn owner_step_limit_handback_combines_report_with_tool_record() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("mixed", 15, 1).await;
     let result = fixture.finish().await;
     assert_eq!(result.status, SubAgentStatus::BudgetExhausted);
@@ -394,9 +394,9 @@ async fn owner_step_limit_handback_combines_report_with_tool_record() {
     let state_root = fixture.manager.read().await.state_root.clone();
     let artifact = checked_subagent_state_path(
         &state_root,
-        &Path::new(".codewhale/state/subagent-results").join(format!(
+        &Path::new(".coding-assistant/state/subagent-results").join(format!(
             "{}.md",
-            codewhale_runtime::hashing::sha256_hex(b"report-worker")
+            coding_assistant_runtime::hashing::sha256_hex(b"report-worker")
         )),
     )
     .unwrap();
@@ -410,8 +410,8 @@ async fn owner_step_limit_handback_combines_report_with_tool_record() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn owner_step_limit_keeps_the_digest_as_the_deliverable() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("truncated", 15, 1).await;
     let result = fixture.finish().await;
     assert_eq!(fixture.requests.lock().unwrap().len(), 1);
@@ -456,9 +456,9 @@ async fn owner_step_limit_keeps_the_digest_as_the_deliverable() {
     let state_root = fixture.manager.read().await.state_root.clone();
     let artifact = checked_subagent_state_path(
         &state_root,
-        &Path::new(".codewhale/state/subagent-results").join(format!(
+        &Path::new(".coding-assistant/state/subagent-results").join(format!(
             "{}.md",
-            codewhale_runtime::hashing::sha256_hex(b"report-worker")
+            coding_assistant_runtime::hashing::sha256_hex(b"report-worker")
         )),
     )
     .unwrap();
@@ -473,8 +473,8 @@ async fn owner_step_limit_keeps_the_digest_as_the_deliverable() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn budget_handback_inflight_wall_timeout_persists_unreported_usage() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("work-timeout", 15, 4).await;
     let result = fixture.finish().await;
     assert_eq!(result.status, SubAgentStatus::BudgetExhausted);
@@ -550,8 +550,8 @@ fn budget_handback_coverage_marker_is_sticky_without_reclassifying_legacy_or_mea
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn child_work_cancellation_wins_once() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("hold", 15, 2).await;
     tokio::time::timeout(Duration::from_secs(30), fixture.report_started.notified())
         .await
@@ -581,8 +581,8 @@ async fn child_work_cancellation_wins_once() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn child_work_cancellation_after_response_preserves_actual_usage() {
-    let _retry = codewhale_runtime::retry_status::test_guard();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    let _retry = coding_assistant_runtime::retry_status::test_guard();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let mut fixture = fixture("hold", 15, 2).await;
     tokio::time::timeout(Duration::from_secs(30), fixture.report_started.notified())
         .await
@@ -1104,7 +1104,7 @@ fn partial_handback_reads_only_worker_owned_history() {
             {"type":"tool_result","tool_use_id":"reused","execution_id":parent_call,"content":"PARENT_OUTPUT"},
             {"type":"tool_result","tool_use_id":"reused","execution_id":worker_call,"content":"WORKER_OUTPUT"}
         ]},
-        {"role":codewhale_models::INTERRUPTED_ASSISTANT_ROLE,"content":[
+        {"role":coding_assistant_models::INTERRUPTED_ASSISTANT_ROLE,"content":[
             {"type":"text","text":"LATEST_REPORT"},
             {"type":"text","text":"SECOND_BLOCK"}
         ]}
@@ -1226,7 +1226,7 @@ fn partial_handback_omits_raw_blocks_and_redacts_before_clipping() {
         {"role":"user","content":[
             {"type":"tool_result","tool_use_id":"sandbox","content":"OUTPUT_CANARY","is_error":true},
             {"type":"tool_result","tool_use_id":"search","content":"Tool not executed: request cancelled."},
-            {"type":"tool_result","tool_use_id":"abs","content":codewhale_runtime::tool_history_repair::CRASH_REPAIR_CONTENT}
+            {"type":"tool_result","tool_use_id":"abs","content":coding_assistant_runtime::tool_history_repair::CRASH_REPAIR_CONTENT}
         ]}
     ])).unwrap();
     let digest = budget_handback::partial_text(&messages, "worker", false, None, |text| {

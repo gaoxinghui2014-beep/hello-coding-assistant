@@ -1,6 +1,6 @@
 //! Cross-session composer input history (#366).
 //!
-//! Persists user-typed prompts to `~/.codewhale/composer_history.jsonl`
+//! Persists user-typed prompts to `~/.coding-assistant/composer_history.jsonl`
 //! (using the legacy `~/.deepseek` root only when one already exists,
 //! #3240) so pressing Up-arrow at the composer recalls
 //! submissions from previous sessions, not just the current one. One entry
@@ -42,32 +42,32 @@ const LEGACY_HISTORY_FILE_NAME: &str = "composer_history.txt";
 
 fn default_history_path() -> Option<PathBuf> {
     // Submitting a prompt in a UI test appends to the history; an unsealed test
-    // must not write the developer's real `~/.codewhale/composer_history.jsonl`.
+    // must not write the developer's real `~/.coding-assistant/composer_history.jsonl`.
     #[cfg(test)]
     if let Some(home) = crate::test_support::unsealed_state_dir(".") {
         return history_path_with_home(Some(home));
     }
-    if codewhale_paths::codewhale_home_is_explicit() {
-        return codewhale_paths::codewhale_home()
+    if coding_assistant_paths::coding_assistant_home_is_explicit() {
+        return coding_assistant_paths::coding_assistant_home()
             .ok()
             .flatten()
             .map(|home| home.join(HISTORY_FILE_NAME));
     }
-    history_path_with_home(codewhale_paths::user_home())
+    history_path_with_home(coding_assistant_paths::user_home())
 }
 
-/// Resolve the composer-history file under `home`, preferring the CodeWhale
+/// Resolve the composer-history file under `home`, preferring the Coding Assistant
 /// root and only falling back to the legacy `.deepseek` root when a legacy
 /// file already exists.
 ///
-/// On a fresh install (neither file present) this returns the `.codewhale`
+/// On a fresh install (neither file present) this returns the `.coding-assistant`
 /// path, so the writer never recreates `~/.deepseek/` at runtime (#3240),
 /// while users who haven't migrated keep their existing history in that
 /// root. Mirrors the primary/legacy resolution used by
 /// `snapshot::paths` and `artifacts`.
 fn history_path_with_home(home: Option<PathBuf>) -> Option<PathBuf> {
     let home = home?;
-    let primary = home.join(".codewhale").join(HISTORY_FILE_NAME);
+    let primary = home.join(".coding-assistant").join(HISTORY_FILE_NAME);
     if primary.exists() || primary.with_file_name(LEGACY_HISTORY_FILE_NAME).exists() {
         return Some(primary);
     }
@@ -348,7 +348,7 @@ fn write_history_atomic(path: &Path, payload: &[u8]) -> std::io::Result<()> {
         .chain(std::iter::once(None))
         .enumerate()
     {
-        match codewhale_util::utils::write_atomic(path, payload) {
+        match coding_assistant_util::utils::write_atomic(path, payload) {
             Ok(()) => return Ok(()),
             Err(err) if delay.is_some() => {
                 tracing::debug!(
@@ -383,7 +383,7 @@ mod tests {
 
     /// Tests use the path-injecting `*_from` / `*_to` helpers so they
     /// don't have to mutate `HOME` (which is not honored by
-    /// `codewhale_paths::user_home()` on Windows — it reads `USERPROFILE` /
+    /// `coding_assistant_paths::user_home()` on Windows — it reads `USERPROFILE` /
     /// `SHGetKnownFolderPath` instead). This makes the suite portable
     /// across all three CI runners without per-platform env juggling.
     fn temp_history_path() -> (tempfile::TempDir, PathBuf) {
@@ -392,14 +392,14 @@ mod tests {
         (tmp, path)
     }
 
-    // #3240: a fresh install must resolve the history file under `.codewhale`,
+    // #3240: a fresh install must resolve the history file under `.coding-assistant`,
     // never the legacy `.deepseek` dir, so normal use doesn't recreate it.
     #[test]
-    fn fresh_install_uses_codewhale_not_legacy() {
+    fn fresh_install_uses_coding_assistant_not_legacy() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = history_path_with_home(Some(tmp.path().to_path_buf()))
             .expect("path resolves with a home dir");
-        assert_eq!(path, tmp.path().join(".codewhale").join(HISTORY_FILE_NAME));
+        assert_eq!(path, tmp.path().join(".coding-assistant").join(HISTORY_FILE_NAME));
         assert!(
             !path.starts_with(tmp.path().join(".deepseek")),
             "fresh install must not target the legacy .deepseek dir: {path:?}"
@@ -422,11 +422,11 @@ mod tests {
         assert_eq!(fs::read_to_string(&legacy).unwrap(), "old entry\n");
     }
 
-    // Once a `.codewhale` history exists it wins over either legacy format.
+    // Once a `.coding-assistant` history exists it wins over either legacy format.
     #[test]
-    fn codewhale_history_preferred_over_legacy() {
+    fn coding_assistant_history_preferred_over_legacy() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let primary = tmp.path().join(".codewhale").join(LEGACY_HISTORY_FILE_NAME);
+        let primary = tmp.path().join(".coding-assistant").join(LEGACY_HISTORY_FILE_NAME);
         let legacy = tmp.path().join(".deepseek").join(HISTORY_FILE_NAME);
         for p in [&primary, &legacy] {
             fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");

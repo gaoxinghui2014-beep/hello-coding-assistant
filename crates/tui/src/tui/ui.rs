@@ -13,11 +13,11 @@ use std::sync::{
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use codewhale_config::AppMode;
-use codewhale_core::ContextReference;
-use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_release::InstallMethod;
+use coding_assistant_config::AppMode;
+use coding_assistant_core::ContextReference;
+use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_release::InstallMethod;
 // On Windows the push/pop helpers write the escapes directly; crossterm's
 // PushKeyboardEnhancementFlags / PopKeyboardEnhancementFlags commands are
 // never referenced, so the imports are gated to avoid -D warnings failures.
@@ -65,55 +65,55 @@ use crate::tui::notifications;
 use crate::tui::onboarding;
 use crate::tui::pager::PagerView;
 use crate::tui::persistence_actor::{self, PersistRequest};
-use codewhale_config::ProviderKind;
-use codewhale_config::hooks::HookEvent;
-use codewhale_engine::automation_manager::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::hooks::HookEvent;
+use coding_assistant_engine::automation_manager::{
     AutomationManager, AutomationSchedulerConfig, spawn_scheduler,
 };
-use codewhale_engine::client::{
-    CACHE_WARMUP_MAX_TOKENS, CacheWarmupKey, CodewhaleClient, PromptInspection,
+use coding_assistant_engine::client::{
+    CACHE_WARMUP_MAX_TOKENS, CacheWarmupKey, CodingAssistantClient, PromptInspection,
     build_cache_warmup_request, inspect_prompt_for_request,
 };
-use codewhale_engine::compaction::CompactionConfig;
-use codewhale_engine::compaction::{estimate_input_tokens_conservative, estimate_tokens};
-use codewhale_engine::core::engine::{EngineConfig, EngineHandle};
-use codewhale_engine::core::events::Event as EngineEvent;
-use codewhale_engine::core::ops::{Op, ProviderRuntimeStatus, UserInputProvenance};
-use codewhale_engine::hooks::{HookExecutor, TurnEndPayloadInput, TurnEndTotals};
-use codewhale_engine::llm_client::LlmClient;
-use codewhale_engine::prompts;
+use coding_assistant_engine::compaction::CompactionConfig;
+use coding_assistant_engine::compaction::{estimate_input_tokens_conservative, estimate_tokens};
+use coding_assistant_engine::core::engine::{EngineConfig, EngineHandle};
+use coding_assistant_engine::core::events::Event as EngineEvent;
+use coding_assistant_engine::core::ops::{Op, ProviderRuntimeStatus, UserInputProvenance};
+use coding_assistant_engine::hooks::{HookExecutor, TurnEndPayloadInput, TurnEndTotals};
+use coding_assistant_engine::llm_client::LlmClient;
+use coding_assistant_engine::prompts;
 #[cfg(test)]
-use codewhale_engine::route_runtime::resolve_runtime_route;
-use codewhale_engine::route_runtime::resolve_runtime_route_for_identity;
+use coding_assistant_engine::route_runtime::resolve_runtime_route;
+use coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity;
 #[cfg(test)]
-use codewhale_engine::session_manager::create_saved_session_with_id_and_mode;
-use codewhale_engine::session_manager::{
+use coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode;
+use coding_assistant_engine::session_manager::{
     OfflineQueueState, QueuedSessionMessage, SavedSession, SessionManager,
 };
-use codewhale_engine::task_manager::{
+use coding_assistant_engine::task_manager::{
     NewTaskRequest, SharedTaskManager, TaskManager, TaskManagerConfig, TaskStatus, TaskSummary,
 };
-use codewhale_engine::tools::goal::{GoalSnapshot, GoalStatus};
-use codewhale_engine::tools::shell::{ShellJobSnapshot, ShellStatus};
-use codewhale_engine::tools::spec::{RuntimeToolServices, ToolResult};
-use codewhale_engine::tools::subagent::{
+use coding_assistant_engine::tools::goal::{GoalSnapshot, GoalStatus};
+use coding_assistant_engine::tools::shell::{ShellJobSnapshot, ShellStatus};
+use coding_assistant_engine::tools::spec::{RuntimeToolServices, ToolResult};
+use coding_assistant_engine::tools::subagent::{
     MailboxMessage, SubAgentStatus, subagent_progress_tool_display_name,
 };
-use codewhale_engine::turn_route_plan::{PlannedTurnRoute, TurnRoutePlanRequest, plan_turn_route};
-use codewhale_engine::work_graph::task_owner_snapshot;
-use codewhale_localization::{MessageId, tr};
-use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Usage};
-use codewhale_palette as palette;
-use codewhale_runtime::audit::log_sensitive_event;
+use coding_assistant_engine::turn_route_plan::{PlannedTurnRoute, TurnRoutePlanRequest, plan_turn_route};
+use coding_assistant_engine::work_graph::task_owner_snapshot;
+use coding_assistant_localization::{MessageId, tr};
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Usage};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::audit::log_sensitive_event;
 #[cfg(test)]
-use codewhale_runtime::config::ProviderConfig;
-use codewhale_runtime::config::{
+use coding_assistant_runtime::config::ProviderConfig;
+use coding_assistant_runtime::config::{
     Config, ProviderIdentity, ProvidersConfig, StatusItem, UpdateConfig,
     persist_external_credential_consent_for_at, revoke_external_credential_consent_for_at,
 };
-use codewhale_runtime::settings::Settings;
-use codewhale_tui_kit::event_broker::EventBroker;
-use codewhale_tui_kit::scrolling::TranscriptScroll;
+use coding_assistant_runtime::settings::Settings;
+use coding_assistant_tui_kit::event_broker::EventBroker;
+use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 // SelectionAutoscroll unused
 use crate::tui::history::text::history_cell_to_text;
 use crate::tui::motion::{FrameRequester, MotionMode};
@@ -139,9 +139,9 @@ use crate::tui::user_input::UserInputView;
 use crate::tui::views::subagent_view_agents;
 use crate::tui::vim_mode;
 use crate::tui::workspace_context;
-use codewhale_tui_kit::streaming::StreamDisplayClock;
+use coding_assistant_tui_kit::streaming::StreamDisplayClock;
 
-use codewhale_engine::reasoning_preference::{EffectiveReasoningEffort, ReasoningEffort};
+use coding_assistant_engine::reasoning_preference::{EffectiveReasoningEffort, ReasoningEffort};
 
 use super::key_actions;
 
@@ -170,7 +170,7 @@ use super::slash_menu::{
 use super::views::{ConfigView, HelpView, ModalKind, ViewAction, ViewEvent};
 use super::widgets::pending_input_preview::{ContextPreviewItem, PendingInputPreview};
 use super::widgets::{ChatWidget, ComposerWidget, Renderable};
-use codewhale_app_server::exec_agent::summarize_tool_output;
+use coding_assistant_app_server::exec_agent::summarize_tool_output;
 
 // Activity Detail / raw-detail / pager-text helpers extracted into `activity_detail`
 // (issue #4103). Re-export the cross-module entry points so existing
@@ -200,7 +200,7 @@ use self::activity_detail::{
 const SLASH_MENU_LIMIT: usize = 128;
 const MIN_CHAT_HEIGHT: u16 = 3;
 const MIN_COMPOSER_HEIGHT: u16 = 2;
-use codewhale_runtime::context_budget::{
+use coding_assistant_runtime::context_budget::{
     CONTEXT_CRITICAL_THRESHOLD_PERCENT, CONTEXT_WARNING_THRESHOLD_PERCENT,
 };
 const CONTEXT_SUGGEST_COMPACT_THRESHOLD_PERCENT: f64 = 60.0;
@@ -221,10 +221,10 @@ const TOOL_HANG_WATCHDOG_TIMEOUT: Duration = Duration::from_secs(600);
 // sub-agents running). Drives the footer water-spout animation as well as
 // the per-tool spinner pulse — keep this fast enough that the whale-spout
 // braille pattern reads as continuous motion instead of teleport-frames.
-const UI_STATUS_ANIMATION_MS: u64 = codewhale_tui_kit::spinner::BRAILLE_SPINNER_FRAME_MS;
+const UI_STATUS_ANIMATION_MS: u64 = coding_assistant_tui_kit::spinner::BRAILLE_SPINNER_FRAME_MS;
 const UI_QUIET_STATUS_ANIMATION_MS: u64 = 1_000;
 const UI_ACTIVITY_ANIMATION_MS: u64 =
-    (1_000.0 / codewhale_ratatui::tokens::MOTION_LOOP_FPS_CAP) as u64;
+    (1_000.0 / coding_assistant_ratatui::tokens::MOTION_LOOP_FPS_CAP) as u64;
 /// Ambient fish, the idle-mark caustic, and the completion wake use a modest
 /// ~12.5fps clock by default. On measured high-Hz displays the adaptive probe
 /// may raise this (still bounded); low_motion always freezes the cadence.
@@ -247,33 +247,33 @@ const SESSION_TITLE_MAX_CHARS: usize = 32;
 const VERSION_HINT_TOAST_TTL_MS: u64 = 12_000;
 
 const REQUIRED_RELEASE_ASSETS: &[&str] = &[
-    "codewhale-linux-x64",
-    "codew-linux-x64",
-    "codewhale-linux-arm64",
-    "codew-linux-arm64",
-    "codewhale-android-arm64",
-    "codew-android-arm64",
-    "codewhale-macos-x64",
-    "codew-macos-x64",
-    "codewhale-macos-arm64",
-    "codew-macos-arm64",
-    "codewhale-windows-x64.exe",
-    "codew-windows-x64.exe",
-    "codewhale.bat",
-    "codewhale-windows-arm64.exe",
-    "codew-windows-arm64.exe",
-    "codewhale-linux-x64.tar.gz",
-    "codewhale-linux-arm64.tar.gz",
-    "codewhale-android-arm64.tar.gz",
-    "codewhale-macos-x64.tar.gz",
-    "codewhale-macos-arm64.tar.gz",
-    "codewhale-windows-x64.zip",
-    "codewhale-windows-x64-portable.zip",
-    "codewhale-windows-arm64.zip",
-    "codewhale-windows-arm64-portable.zip",
-    "CodeWhaleSetup.exe",
-    "codewhale-bundles-sha256.txt",
-    "codewhale-artifacts-sha256.txt",
+    "coding-assistant-linux-x64",
+    "ca-linux-x64",
+    "coding-assistant-linux-arm64",
+    "ca-linux-arm64",
+    "coding-assistant-android-arm64",
+    "ca-android-arm64",
+    "coding-assistant-macos-x64",
+    "ca-macos-x64",
+    "coding-assistant-macos-arm64",
+    "ca-macos-arm64",
+    "coding-assistant-windows-x64.exe",
+    "ca-windows-x64.exe",
+    "coding-assistant.bat",
+    "coding-assistant-windows-arm64.exe",
+    "ca-windows-arm64.exe",
+    "coding-assistant-linux-x64.tar.gz",
+    "coding-assistant-linux-arm64.tar.gz",
+    "coding-assistant-android-arm64.tar.gz",
+    "coding-assistant-macos-x64.tar.gz",
+    "coding-assistant-macos-arm64.tar.gz",
+    "coding-assistant-windows-x64.zip",
+    "coding-assistant-windows-x64-portable.zip",
+    "coding-assistant-windows-arm64.zip",
+    "coding-assistant-windows-arm64-portable.zip",
+    "CodingAssistantSetup.exe",
+    "coding-assistant-bundles-sha256.txt",
+    "coding-assistant-artifacts-sha256.txt",
 ];
 
 type AppTerminal = Terminal<ColorCompatBackend<Stdout>>;
@@ -288,7 +288,7 @@ enum TranslationEvent {
         history_index: Option<usize>,
         original_text: String,
         translated: anyhow::Result<String>,
-        usage: Option<codewhale_models::Usage>,
+        usage: Option<coding_assistant_models::Usage>,
         thinking: Option<String>,
         tool_uses: PendingToolUses,
     },
@@ -297,7 +297,7 @@ enum TranslationEvent {
         origin_turn_fingerprint: Option<String>,
         translation_id: u64,
         translated: anyhow::Result<String>,
-        usage: Option<codewhale_models::Usage>,
+        usage: Option<coding_assistant_models::Usage>,
     },
 }
 
@@ -365,7 +365,7 @@ fn tui_launch_preflight_explains_non_tty_failure() {
             .expect_err("a missing TTY must fail before raw mode");
         let message = err.to_string();
         assert!(message.contains("interactive terminal"), "{message}");
-        assert!(message.contains("codewhale exec"), "{message}");
+        assert!(message.contains("coding-assistant exec"), "{message}");
     }
 }
 
@@ -378,15 +378,15 @@ fn tui_launch_preflight_rejects_background_process_group() {
     let message = err.to_string();
     assert!(message.contains("background or suspended"), "{message}");
     assert!(message.contains("Run `fg`"), "{message}");
-    assert!(message.contains("codewhale exec"), "{message}");
+    assert!(message.contains("coding-assistant exec"), "{message}");
 }
 
 fn resume_hint_text(
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     session_id: Option<&str>,
     terminal_output: bool,
 ) -> Option<String> {
-    use codewhale_localization::{MessageId, tr};
+    use coding_assistant_localization::{MessageId, tr};
     if !terminal_output {
         return None;
     }
@@ -401,11 +401,11 @@ fn resume_hint_text(
     let (message, command) = match canonical {
         Some(id) => (
             MessageId::ResumeExactSessionHint,
-            format!("codewhale resume {id}"),
+            format!("coding-assistant resume {id}"),
         ),
         None => (
             MessageId::ResumeSavedSessionHint,
-            "codewhale resume".to_string(),
+            "coding-assistant resume".to_string(),
         ),
     };
     Some(tr(locale, message).replace("{command}", &command))
@@ -474,7 +474,7 @@ fn should_intercept_memory_quick_add(config: &Config, input: &str) -> bool {
 #[cfg(test)]
 mod memory_quick_add_tests {
     use super::should_intercept_memory_quick_add;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
 
     #[test]
     fn memory_quick_add_interception_requires_memory_opt_in() {
@@ -505,9 +505,9 @@ mod memory_quick_add_tests {
 async fn spawn_tui_engine(
     app: &mut App,
     api_config: &Config,
-    mcp_handoff: Option<codewhale_engine::mcp::McpHandoff>,
+    mcp_handoff: Option<coding_assistant_engine::mcp::McpHandoff>,
 ) -> EngineHandle {
-    let handle = codewhale_engine::core::engine::spawn_tui_engine(
+    let handle = coding_assistant_engine::core::engine::spawn_tui_engine(
         build_engine_config(app, api_config),
         api_config,
         mcp_handoff,
@@ -526,7 +526,7 @@ async fn spawn_tui_engine(
 async fn retire_tui_engine(
     app: &mut App,
     engine_handle: &EngineHandle,
-) -> Option<codewhale_engine::mcp::McpHandoff> {
+) -> Option<coding_assistant_engine::mcp::McpHandoff> {
     let mcp_handoff = engine_handle.retire_mcp_for_handoff();
     let active = app
         .active_compaction
@@ -568,7 +568,7 @@ async fn replace_tui_engine(app: &mut App, api_config: &Config, engine_handle: &
 async fn spawn_tui_engine_with_session(
     app: &mut App,
     config: &Config,
-    mcp_handoff: Option<codewhale_engine::mcp::McpHandoff>,
+    mcp_handoff: Option<coding_assistant_engine::mcp::McpHandoff>,
 ) -> Result<EngineHandle> {
     let handle = spawn_tui_engine(app, config, mcp_handoff).await;
     let restored = async {
@@ -603,13 +603,13 @@ fn configured_instruction_sources(config: &Config) -> Vec<prompts::InstructionSo
 /// not a reconstruction of them. Nothing is sent and no tool catalog is
 /// expanded; the preview is a pure read.
 fn preview_effective_base_prompt(app: &mut App, config: &Config) {
-    use codewhale_engine::prompts::base_preview;
+    use coding_assistant_engine::prompts::base_preview;
 
     let prompt = build_app_system_prompt_with_goal(app, config, app.goal.objective.as_deref());
-    let home = codewhale_config::codewhale_home().ok();
-    let constitution_path = codewhale_config::UserConstitution::path().ok();
+    let home = coding_assistant_config::coding_assistant_home().ok();
+    let constitution_path = coding_assistant_config::UserConstitution::path().ok();
     let sources = base_preview::PreviewSources {
-        base_prompt: Some(codewhale_engine::prompts::effective_base_prompt_source(
+        base_prompt: Some(coding_assistant_engine::prompts::effective_base_prompt_source(
             home.as_deref(),
         )),
         user_constitution_path: constitution_path.as_deref(),
@@ -623,7 +623,7 @@ fn preview_effective_base_prompt(app: &mut App, config: &Config) {
         .map(|area| area.width)
         .unwrap_or(80);
     app.view_stack.push(crate::tui::pager::PagerView::from_text(
-        codewhale_engine::prompts::base_preview::PREVIEW_TITLE,
+        coding_assistant_engine::prompts::base_preview::PREVIEW_TITLE,
         &report,
         width.saturating_sub(2),
     ));
@@ -635,7 +635,7 @@ const BALANCE_FETCH_COOLDOWN: Duration = Duration::from_secs(60);
 /// Shared `reqwest::Client` for balance fetches so connection pools are
 /// reused across successive background polls.
 static BALANCE_CLIENT: LazyLock<::reqwest::Client> = LazyLock::new(|| {
-    codewhale_net::proxy::install_loopback_proxy(codewhale_release::tls::reqwest_client_builder())
+    coding_assistant_net::proxy::install_loopback_proxy(coding_assistant_release::tls::reqwest_client_builder())
         .timeout(Duration::from_secs(10))
         .build()
         .unwrap_or_default()
@@ -644,7 +644,7 @@ static BALANCE_CLIENT: LazyLock<::reqwest::Client> = LazyLock::new(|| {
 #[derive(Debug)]
 pub(crate) struct CacheWarmupOutcome {
     usage: Usage,
-    tool_projection_warning: Option<codewhale_models::ToolProjectionWarning>,
+    tool_projection_warning: Option<coding_assistant_models::ToolProjectionWarning>,
     provider_identity: String,
     model: String,
     base_url: String,
@@ -658,8 +658,8 @@ pub(crate) struct CacheWarmupOutcome {
 fn deliver_constitution_draft_result(
     app: &mut App,
     model_label: String,
-    locale: codewhale_localization::Locale,
-    outcome: Result<Box<codewhale_config::UserConstitution>, String>,
+    locale: coding_assistant_localization::Locale,
+    outcome: Result<Box<coding_assistant_config::UserConstitution>, String>,
 ) {
     match outcome {
         Ok(constitution) => {
@@ -706,8 +706,8 @@ fn deliver_fleet_draft_result(
     model_label: String,
     picked_route: Option<(String, String)>,
     reasoning_effort: Option<String>,
-    outcome: Result<Box<codewhale_engine::fleet::profile::FleetProfileDraft>, String>,
-    locale: codewhale_localization::Locale,
+    outcome: Result<Box<coding_assistant_engine::fleet::profile::FleetProfileDraft>, String>,
+    locale: coding_assistant_localization::Locale,
 ) {
     match outcome {
         Ok(draft) => {
@@ -729,7 +729,7 @@ fn deliver_fleet_draft_result(
                 app.view_stack.push_boxed(boxed);
                 if installed {
                     app.show_command_result(match locale {
-                        codewhale_localization::Locale::ZhHans => {
+                        coding_assistant_localization::Locale::ZhHans => {
                             format!("{model_label} 已起草配置。请查看下方 TOML，然后按 g 保存。")
                         }
                         _ => format!(
@@ -741,7 +741,7 @@ fn deliver_fleet_draft_result(
         }
         Err(reason) => {
             app.show_command_result(match locale {
-                codewhale_localization::Locale::ZhHans => {
+                coding_assistant_localization::Locale::ZhHans => {
                     format!("{model_label} 未能起草配置（{reason}）。按 Enter 仍会插入编写提示。")
                 }
                 _ => format!(
@@ -810,7 +810,7 @@ fn active_turn_has_running_tool(app: &App) -> bool {
 /// back to the engine.
 fn tool_result_content_for_api_message(app: &App, name: &str, output: &ToolResult) -> String {
     let (provider, model, limits, window) = app.effective_budget_route();
-    codewhale_engine::core::engine::compact_tool_result_for_route_with_window(
+    coding_assistant_engine::core::engine::compact_tool_result_for_route_with_window(
         provider,
         model,
         limits,
@@ -832,9 +832,9 @@ pub(crate) struct UserDispatchOutcome {
     effective_provider_identity: String,
     effective_provider_label: String,
     effective_reasoning_effort: EffectiveReasoningEffort,
-    auto_selection: Option<codewhale_engine::model_routing::AutoRouteSelection>,
-    route_limits: codewhale_config::route::RouteLimits,
-    context_window: codewhale_engine::route_runtime::ContextWindowResolution,
+    auto_selection: Option<coding_assistant_engine::model_routing::AutoRouteSelection>,
+    route_limits: coding_assistant_config::route::RouteLimits,
+    context_window: coding_assistant_engine::route_runtime::ContextWindowResolution,
 }
 
 /// Tell the operator that an explicit "make this my default" request did not
@@ -888,7 +888,7 @@ async fn open_fleet_setup_target(app: &mut App, config: &Config, member_id: Opti
                 );
                 return;
             };
-            let fleet_name = codewhale_runtime::safe_label::SafeLabel::phrase(&name);
+            let fleet_name = coding_assistant_runtime::safe_label::SafeLabel::phrase(&name);
             let picker = if member_id.is_some() {
                 let (editor_id, target) = view.direct_assignment();
                 let (role, scope) = view.assignment_context();
@@ -955,7 +955,7 @@ async fn open_fleet_setup_target(app: &mut App, config: &Config, member_id: Opti
 
 pub(crate) struct ProviderFallbackRollback {
     identity: ProviderIdentity,
-    chain: Option<codewhale_config::ProviderChain>,
+    chain: Option<coding_assistant_config::ProviderChain>,
 }
 
 // File-picker relevance scoring moved to `tui/file_picker_relevance.rs`.
@@ -1089,7 +1089,7 @@ async fn execute_command_input(
         // configured.
         clear_active_provider_api_key_from_memory(app, config).map_err(anyhow::Error::msg)?;
         app.api_key_env_only =
-            codewhale_runtime::config::active_provider_uses_env_only_api_key(config);
+            coding_assistant_runtime::config::active_provider_uses_env_only_api_key(config);
     }
     apply_command_result(terminal, app, engine_handle, config, result).await
 }
@@ -1097,18 +1097,18 @@ async fn execute_command_input(
 fn use_bundled_constitution(app: &mut App, config: &Config) {
     let mut state = crate::tui::setup::load_setup_state_for_app(app, config);
     state.complete_constitution_checkpoint(
-        codewhale_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
-        codewhale_config::ConstitutionChoice::Bundled,
+        coding_assistant_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
+        coding_assistant_config::ConstitutionChoice::Bundled,
     );
-    state.constitution_source = codewhale_config::ConstitutionSource::Bundled;
-    state.constitution_validity = codewhale_config::ConstitutionValidity::Unknown;
+    state.constitution_source = coding_assistant_config::ConstitutionSource::Bundled;
+    state.constitution_validity = coding_assistant_config::ConstitutionValidity::Unknown;
     state.constitution_preview_hash = None;
     state.set_step(
-        codewhale_config::SetupStep::Constitution,
-        codewhale_config::StepEntry::new(
-            codewhale_config::StepStatus::Verified,
+        coding_assistant_config::SetupStep::Constitution,
+        coding_assistant_config::StepEntry::new(
+            coding_assistant_config::StepStatus::Verified,
             true,
-            codewhale_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
+            coding_assistant_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
         )
         .with_result("bundled/default constitution"),
     );
@@ -1154,7 +1154,7 @@ pub(crate) struct ApprovalDecisionEvent {
     timed_out: bool,
     approval_key: String,
     approval_grouping_key: String,
-    persistent_rules: Vec<codewhale_config::ToolAskRule>,
+    persistent_rules: Vec<coding_assistant_config::ToolAskRule>,
     subject: Option<String>,
 }
 
@@ -1179,7 +1179,7 @@ fn mark_active_turn_cancelled_locally(app: &mut App) {
     app.runtime_turn_id = None;
     app.runtime_turn_status = None;
     app.suppress_stream_events_until_turn_complete = true;
-    codewhale_runtime::retry_status::clear();
+    coding_assistant_runtime::retry_status::clear();
     crate::tui::notifications::clear_taskbar_progress();
     crate::tui::notifications::stop_title_animation_quietly();
 }
@@ -1286,10 +1286,10 @@ fn ignore_stale_stream_event_while_idle(event: &EngineEvent) -> bool {
 }
 
 /// `Ok` carries the `/models` roster the probe already downloaded, when it
-/// was one complete listing (see [`codewhale_engine::client::verify_provider_api_key`]).
+/// was one complete listing (see [`coding_assistant_engine::client::verify_provider_api_key`]).
 type ProviderKeyVerification<'a> = Pin<
     Box<
-        dyn Future<Output = Result<Option<codewhale_config::catalog::ProviderCatalogDelta>, String>>
+        dyn Future<Output = Result<Option<coding_assistant_config::catalog::ProviderCatalogDelta>, String>>
             + Send
             + 'a,
     >,
@@ -1332,7 +1332,7 @@ fn request_active_shell_wait_detach(app: &App) -> Result<Option<bool>> {
         Ok(mut manager) => Ok(Some(manager.request_shell_wait_detach(session_id))),
         Err(std::sync::TryLockError::WouldBlock) => Ok(None),
         Err(std::sync::TryLockError::Poisoned(_)) => {
-            anyhow::bail!("Shell tracking hit an internal error — restart Codewhale to recover.")
+            anyhow::bail!("Shell tracking hit an internal error — restart Coding Assistant to recover.")
         }
     }
 }
@@ -1402,7 +1402,7 @@ pub(crate) fn flush_background_finished(app: &mut App, config: &Config, parent_i
         return;
     }
     let batch = std::mem::take(&mut app.background_finished);
-    if mode == codewhale_config::notifications::SubagentCompletionNotification::Off {
+    if mode == coding_assistant_config::notifications::SubagentCompletionNotification::Off {
         return;
     }
     let Some((method, threshold, include_summary)) = notifications::settings(config) else {
@@ -1410,7 +1410,7 @@ pub(crate) fn flush_background_finished(app: &mut App, config: &Config, parent_i
     };
     let in_tmux = std::env::var("TMUX").is_ok_and(|v| !v.is_empty());
     let notices: Vec<&[crate::tui::background_finished::FinishedWork]> =
-        if mode == codewhale_config::notifications::SubagentCompletionNotification::Always {
+        if mode == coding_assistant_config::notifications::SubagentCompletionNotification::Always {
             batch.chunks(1).collect()
         } else {
             vec![batch.as_slice()]
@@ -1473,7 +1473,7 @@ impl UpdateNotice {
         match self.staged {
             Some(true) => {
                 return format!(
-                    "v{latest} is downloaded and verified; it starts the next time you open Codewhale",
+                    "v{latest} is downloaded and verified; it starts the next time you open Coding Assistant",
                     latest = self.latest
                 );
             }
@@ -1496,13 +1496,13 @@ impl UpdateNotice {
             return format!(
                 "v{latest} available - {answer}",
                 latest = self.latest,
-                answer = codewhale_release::installs::update_answer(install, exe)
+                answer = coding_assistant_release::installs::update_answer(install, exe)
             );
         }
         let command = if install.supports_self_update() {
             install.update_command().to_string()
         } else {
-            codewhale_release::installs::manager_update_command(install, exe)
+            coding_assistant_release::installs::manager_update_command(install, exe)
         };
         format!(
             "v{latest} available - run `{command}` and restart",
@@ -1526,33 +1526,33 @@ impl UpdateNotice {
     /// update command, and restart guidance.
     ///
     /// Package-managed installs get their manager's command instead of
-    /// `codewhale update`, plus an explicit warning: self-updating a binary
+    /// `coding-assistant update`, plus an explicit warning: self-updating a binary
     /// Homebrew or npm owns leaves the manager's metadata lying about what is
     /// on disk, and the next upgrade silently reverts the user.
     fn notice_block(&self, install: InstallMethod) -> String {
         let action = if self.staged == Some(true) {
-            "It is downloaded and verified, and starts the next time you open Codewhale. Turn this off with `codewhale config set update.mode notify`."
+            "It is downloaded and verified, and starts the next time you open Coding Assistant. Turn this off with `coding-assistant config set update.mode notify`."
                 .to_string()
         } else if self.staged == Some(false) {
-            "It is downloaded and its checksum verified. Releases are not signed yet, so it waits for your OK: run `/update install`, or say yes when Codewhale next starts."
+            "It is downloaded and its checksum verified. Releases are not signed yet, so it waits for your OK: run `/update install`, or say yes when Coding Assistant next starts."
                 .to_string()
         } else if install == InstallMethod::DesktopApp {
-            codewhale_release::install::DESKTOP_APP_UPDATE_HELP.to_string()
+            coding_assistant_release::install::DESKTOP_APP_UPDATE_HELP.to_string()
         } else if install.supports_self_update() {
-            "Run `/update install` here (preview it with a bare `/update`), or `codewhale update` in a shell, then restart Codewhale."
+            "Run `/update install` here (preview it with a bare `/update`), or `coding-assistant update` in a shell, then restart Coding Assistant."
                 .to_string()
         } else {
             let exe = std::env::current_exe().unwrap_or_default();
             format!(
-                "{} Then restart Codewhale.",
-                codewhale_release::installs::update_answer(install, &exe)
+                "{} Then restart Coding Assistant.",
+                coding_assistant_release::installs::update_answer(install, &exe)
             )
         };
-        let failure = codewhale_config::codewhale_home()
+        let failure = coding_assistant_config::coding_assistant_home()
             .ok()
-            .and_then(|home| codewhale_release::autoupdate::load_state(&home).last_failure)
+            .and_then(|home| coding_assistant_release::autoupdate::load_state(&home).last_failure)
             .map(|reason| {
-                format!("\nThe last automatic update failed: {reason}. Details: codewhale doctor")
+                format!("\nThe last automatic update failed: {reason}. Details: coding-assistant doctor")
             })
             .unwrap_or_default();
         format!(
@@ -1561,7 +1561,7 @@ impl UpdateNotice {
              {action}{failure}",
             current = self.current,
             latest = self.latest,
-            notes = codewhale_release::autoupdate::changelog_url(&self.latest),
+            notes = coding_assistant_release::autoupdate::changelog_url(&self.latest),
         )
     }
 }
@@ -1571,17 +1571,17 @@ mod activity_detail;
 #[cfg(test)]
 mod provider_key_validation_tests {
     use super::*;
-    use codewhale_engine::core::engine::mock_engine_handle;
+    use coding_assistant_engine::core::engine::mock_engine_handle;
     use ratatui::{buffer::Buffer, layout::Rect};
     use tempfile::TempDir;
 
     struct ConfigPathEnvGuard {
         _tmp: TempDir,
         // Onboarding completion runs the setup transaction (setup_state.json,
-        // settings.toml) against `CODEWHALE_HOME`; without this guard the
-        // fixture provider landed in the developer's real ~/.codewhale (#5932).
-        _codewhale_home: crate::test_support::EnvVarGuard,
-        _codewhale_config_path: crate::test_support::EnvVarGuard,
+        // settings.toml) against `CODING_ASSISTANT_HOME`; without this guard the
+        // fixture provider landed in the developer's real ~/.coding-assistant (#5932).
+        _coding_assistant_home: crate::test_support::EnvVarGuard,
+        _coding_assistant_config_path: crate::test_support::EnvVarGuard,
         _deepseek_config_path: crate::test_support::EnvVarGuard,
         _lock: crate::test_support::TestEnvLock,
     }
@@ -1590,15 +1590,15 @@ mod provider_key_validation_tests {
         fn new() -> Self {
             let lock = crate::test_support::lock_test_env();
             let tmp = TempDir::new().expect("config tempdir");
-            let home = tmp.path().join(".codewhale");
+            let home = tmp.path().join(".coding-assistant");
             let config_path = home.join("config.toml");
             std::fs::create_dir_all(config_path.parent().expect("config parent"))
                 .expect("config dir");
             Self {
                 _tmp: tmp,
-                _codewhale_home: crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home),
-                _codewhale_config_path: crate::test_support::EnvVarGuard::set(
-                    "CODEWHALE_CONFIG_PATH",
+                _coding_assistant_home: crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home),
+                _coding_assistant_config_path: crate::test_support::EnvVarGuard::set(
+                    "CODING_ASSISTANT_CONFIG_PATH",
                     &config_path,
                 ),
                 _deepseek_config_path: crate::test_support::EnvVarGuard::set(
@@ -1610,7 +1610,7 @@ mod provider_key_validation_tests {
         }
 
         fn config_path(&self) -> PathBuf {
-            std::env::var_os("CODEWHALE_CONFIG_PATH")
+            std::env::var_os("CODING_ASSISTANT_CONFIG_PATH")
                 .map(PathBuf::from)
                 .expect("config path set")
         }
@@ -1645,9 +1645,9 @@ mod provider_key_validation_tests {
                 xai: ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::Xai,
-                            codewhale_config::ExternalCredentialSource::GrokCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::Xai,
+                            coding_assistant_config::ExternalCredentialSource::GrokCli,
                             external_path,
                         ),
                     ),
@@ -1665,7 +1665,7 @@ mod provider_key_validation_tests {
             mirror_saved_api_key_in_config(
                 &mut config,
                 &captured_fixture_identity,
-                "codewhale-owned-api-key".to_string(),
+                "coding-assistant-owned-api-key".to_string(),
             )
             .expect("admitted API-key fixture")
         };
@@ -1674,13 +1674,13 @@ mod provider_key_validation_tests {
             .provider_config_for(&config.test_identity_for_kind(ProviderKind::Xai))
             .expect("xAI live config");
         assert_eq!(xai.auth_mode.as_deref(), Some("api_key"));
-        assert_eq!(xai.api_key.as_deref(), Some("codewhale-owned-api-key"));
+        assert_eq!(xai.api_key.as_deref(), Some("coding-assistant-owned-api-key"));
         assert!(xai.external_credentials.is_none());
     }
 
     struct MockProviderKeyVerifier {
         result: Result<(), String>,
-        roster: Option<codewhale_config::catalog::ProviderCatalogDelta>,
+        roster: Option<coding_assistant_config::catalog::ProviderCatalogDelta>,
         calls: std::sync::Mutex<Vec<(ProviderKind, String, String)>>,
     }
 
@@ -1693,7 +1693,7 @@ mod provider_key_validation_tests {
             }
         }
 
-        fn with_roster(mut self, roster: codewhale_config::catalog::ProviderCatalogDelta) -> Self {
+        fn with_roster(mut self, roster: coding_assistant_config::catalog::ProviderCatalogDelta) -> Self {
             self.roster = Some(roster);
             self
         }
@@ -1774,27 +1774,27 @@ mod provider_key_validation_tests {
     fn provider_key_check_classifies_transport_failures_truthfully() {
         assert_eq!(
             provider_verification_error_category("connection refused"),
-            codewhale_error_taxonomy::ErrorCategory::Network
+            coding_assistant_error_taxonomy::ErrorCategory::Network
         );
         assert_eq!(
             provider_verification_error_category("request timed out"),
-            codewhale_error_taxonomy::ErrorCategory::Timeout
+            coding_assistant_error_taxonomy::ErrorCategory::Timeout
         );
         assert_eq!(
             provider_verification_error_category("HTTP 429 rate limit"),
-            codewhale_error_taxonomy::ErrorCategory::RateLimit
+            coding_assistant_error_taxonomy::ErrorCategory::RateLimit
         );
         assert_eq!(
             provider_verification_error_category("HTTP 401 unauthorized"),
-            codewhale_error_taxonomy::ErrorCategory::Authentication
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication
         );
         assert_eq!(
             provider_verification_error_category("HTTP 403 forbidden"),
-            codewhale_error_taxonomy::ErrorCategory::Authorization
+            coding_assistant_error_taxonomy::ErrorCategory::Authorization
         );
         assert_eq!(
             provider_verification_error_category("HTTP 500 upstream failure"),
-            codewhale_error_taxonomy::ErrorCategory::Network
+            coding_assistant_error_taxonomy::ErrorCategory::Network
         );
     }
 
@@ -1803,20 +1803,20 @@ mod provider_key_validation_tests {
     /// roster the probe already downloaded must become the route's model list.
     #[tokio::test]
     async fn provider_key_probe_roster_becomes_the_model_pick_roster() {
-        use codewhale_config::catalog::{
+        use coding_assistant_config::catalog::{
             CatalogOffering, CatalogSource, ProviderCatalogDelta, base_url_fingerprint, now_unix,
         };
         struct Reset;
         impl Drop for Reset {
             fn drop(&mut self) {
-                codewhale_engine::provider_catalog_live::reset_cache_for_test();
-                codewhale_engine::provider_lake::clear_live_snapshot();
+                coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+                coding_assistant_engine::provider_lake::clear_live_snapshot();
             }
         }
         let _config_env = ConfigPathEnvGuard::new();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let _reset = Reset;
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
         let mut app = create_test_app();
         let mut engine = mock_engine_handle();
         let mut config = Config::default();
@@ -1852,7 +1852,7 @@ mod provider_key_validation_tests {
                 .collect(),
         };
         assert_ne!(
-            codewhale_engine::provider_lake::catalog_models_for_route(
+            coding_assistant_engine::provider_lake::catalog_models_for_route(
                 ProviderKind::Deepseek,
                 identity.key.as_str(),
                 &base_url,
@@ -1875,7 +1875,7 @@ mod provider_key_validation_tests {
 
         assert_eq!(app.view_stack.top_kind(), Some(ModalKind::ProviderPicker));
         assert_eq!(
-            codewhale_engine::provider_lake::catalog_models_for_route(
+            coding_assistant_engine::provider_lake::catalog_models_for_route(
                 ProviderKind::Deepseek,
                 identity.key.as_str(),
                 &base_url,
@@ -1907,18 +1907,18 @@ mod provider_key_validation_tests {
         };
         let mut native = make_roster(&["qwen3:4b"], &fingerprint);
         native.offerings[0].default_for_provider = true;
-        let ticket = codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+        let ticket = coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
             ProviderKind::Ollama,
             identity.key.as_str(),
             base_url,
         );
         assert_eq!(
-            codewhale_engine::provider_catalog_live::record_success_if_current(&ticket, native),
-            Some(codewhale_config::catalog::CatalogStatus::Fresh)
+            coding_assistant_engine::provider_catalog_live::record_success_if_current(&ticket, native),
+            Some(coding_assistant_config::catalog::CatalogStatus::Fresh)
         );
         let generic = make_roster(&["qwen3:4b", "nomic-embed-text:latest"], &fingerprint);
         publish_verified_roster(&config, &identity, base_url, Some(generic));
-        let cached = codewhale_engine::provider_catalog_live::cached_entry_for_route(
+        let cached = coding_assistant_engine::provider_catalog_live::cached_entry_for_route(
             ProviderKind::Ollama,
             identity.key.as_str(),
             base_url,
@@ -1935,7 +1935,7 @@ mod provider_key_validation_tests {
         );
         let empty_base_url = "http://127.0.0.1:11435/v1";
         assert!(
-            codewhale_engine::provider_catalog_live::cached_entry_for_route(
+            coding_assistant_engine::provider_catalog_live::cached_entry_for_route(
                 ProviderKind::Ollama,
                 identity.key.as_str(),
                 empty_base_url,
@@ -1949,7 +1949,7 @@ mod provider_key_validation_tests {
         );
         publish_verified_roster(&config, &identity, empty_base_url, Some(generic));
         assert!(
-            codewhale_engine::provider_catalog_live::cached_entry_for_route(
+            coding_assistant_engine::provider_catalog_live::cached_entry_for_route(
                 ProviderKind::Ollama,
                 identity.key.as_str(),
                 empty_base_url,
@@ -2020,19 +2020,19 @@ mod provider_key_validation_tests {
         probed_config
             .set_provider_api_key_override(&probed_identity, Some("sk-verified".to_string()))
             .expect("temporary probe key");
-        let verified_route = codewhale_engine::provider_readiness::route_identity_for_model(
+        let verified_route = coding_assistant_engine::provider_readiness::route_identity_for_model(
             &probed_config,
             &probed_identity,
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
         );
         assert_eq!(
-            codewhale_engine::provider_readiness::resolve_with_identity(
+            coding_assistant_engine::provider_readiness::resolve_with_identity(
                 &verified_route,
-                codewhale_engine::provider_readiness::CredentialState::Saved,
+                coding_assistant_engine::provider_readiness::CredentialState::Saved,
                 true,
                 &app.provider_health,
             ),
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked,
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked,
             "the live connection probe must not be reported as model ready",
         );
 
@@ -2097,28 +2097,28 @@ mod provider_key_validation_tests {
             "test connection names reachability only: {:?}",
             app.status_toasts
         );
-        let verified_route = codewhale_engine::provider_readiness::route_identity_for_model(
+        let verified_route = coding_assistant_engine::provider_readiness::route_identity_for_model(
             &config,
             &(config).test_identity_for_kind(ProviderKind::Openrouter),
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
         );
         assert_eq!(
-            codewhale_engine::provider_readiness::resolve_with_identity(
+            coding_assistant_engine::provider_readiness::resolve_with_identity(
                 &verified_route,
-                codewhale_engine::provider_readiness::CredentialState::Saved,
+                coding_assistant_engine::provider_readiness::CredentialState::Saved,
                 true,
                 &app.provider_health,
             ),
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked,
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked,
         );
         assert_ne!(
-            codewhale_engine::provider_readiness::resolve_with_identity(
+            coding_assistant_engine::provider_readiness::resolve_with_identity(
                 &verified_route,
-                codewhale_engine::provider_readiness::CredentialState::Saved,
+                coding_assistant_engine::provider_readiness::CredentialState::Saved,
                 true,
                 &app.provider_health,
             ),
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::Ready,
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::Ready,
         );
         assert_eq!(app.view_stack.top_kind(), Some(ModalKind::ProviderPicker));
     }
@@ -2152,19 +2152,19 @@ mod provider_key_validation_tests {
             "{:?}",
             app.status_toasts
         );
-        let verified_route = codewhale_engine::provider_readiness::route_identity_for_model(
+        let verified_route = coding_assistant_engine::provider_readiness::route_identity_for_model(
             &config,
             &(config).test_identity_for_kind(ProviderKind::Openrouter),
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
         );
         assert_eq!(
-            codewhale_engine::provider_readiness::resolve_with_identity(
+            coding_assistant_engine::provider_readiness::resolve_with_identity(
                 &verified_route,
-                codewhale_engine::provider_readiness::CredentialState::MissingKey,
+                coding_assistant_engine::provider_readiness::CredentialState::MissingKey,
                 true,
                 &app.provider_health,
             ),
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::MissingKey,
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::MissingKey,
         );
     }
 
@@ -2213,19 +2213,19 @@ mod provider_key_validation_tests {
                 .is_some_and(|memory| memory.catalog_view),
             "catalog browsing context must survive the probe"
         );
-        let verified_route = codewhale_engine::provider_readiness::route_identity_for_model(
+        let verified_route = coding_assistant_engine::provider_readiness::route_identity_for_model(
             &config,
             &(config).test_identity_for_kind(ProviderKind::Openrouter),
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL,
         );
         assert!(matches!(
-            codewhale_engine::provider_readiness::resolve_with_identity(
+            coding_assistant_engine::provider_readiness::resolve_with_identity(
                 &verified_route,
-                codewhale_engine::provider_readiness::CredentialState::Saved,
+                coding_assistant_engine::provider_readiness::CredentialState::Saved,
                 true,
                 &app.provider_health,
             ),
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::SavedLastCheckFailed { .. }
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::SavedLastCheckFailed { .. }
         ));
     }
 
@@ -2249,7 +2249,7 @@ mod provider_key_validation_tests {
             identity,
             "step-plan-key".to_string(),
             Some(
-                codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
+                coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
             ),
             &verifier,
         )
@@ -2260,7 +2260,7 @@ mod provider_key_validation_tests {
             vec![(
                 ProviderKind::Stepfun,
                 "step-plan-key".to_string(),
-                codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string()
+                coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string()
             )],
             "the chosen Step Plan endpoint must be the one live-validated"
         );
@@ -2297,10 +2297,10 @@ mod provider_key_validation_tests {
             &mut config,
             identity,
             "step-plan-key".to_string(),
-            codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL.to_string(),
+            coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL.to_string(),
             None,
             Some(
-                codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
+                coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
             ),
         )
         .await;
@@ -2316,7 +2316,7 @@ mod provider_key_validation_tests {
                 .get("stepfun")
                 .and_then(|entry| entry.get("base_url"))
                 .and_then(toml::Value::as_str),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
         );
         assert_eq!(
             providers.keys().collect::<Vec<_>>(),
@@ -2332,7 +2332,7 @@ mod provider_key_validation_tests {
                 .providers
                 .as_ref()
                 .and_then(|providers| providers.stepfun.base_url.as_deref()),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL),
             "the live config mirrors the persisted endpoint"
         );
     }
@@ -2382,7 +2382,7 @@ auth_mode = "kimi_oauth"
             vec![(
                 ProviderKind::Moonshot,
                 "sk-kimi-supported".to_string(),
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string(),
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string(),
             )],
             "replacement keys must be verified against Kimi Code, not the ordinary Moonshot API"
         );
@@ -2393,7 +2393,7 @@ auth_mode = "kimi_oauth"
             &mut config,
             identity,
             "sk-kimi-supported".to_string(),
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL.to_string(),
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL.to_string(),
             None,
             None,
         )
@@ -2407,7 +2407,7 @@ auth_mode = "kimi_oauth"
         assert_eq!(moonshot.auth_mode.as_deref(), Some("api_key"));
         assert_eq!(
             moonshot.base_url.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
         );
         assert_eq!(moonshot.api_key.as_deref(), Some("sk-kimi-supported"));
 
@@ -2416,7 +2416,7 @@ auth_mode = "kimi_oauth"
         assert!(saved.contains("auth_mode = \"api_key\""));
         assert!(saved.contains(&format!(
             "base_url = \"{}\"",
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
         )));
     }
 
@@ -2666,13 +2666,13 @@ default_text_model = "legacy-model"
             .resolve_provider_identity("custom")
             .expect("legacy identity");
 
-        codewhale_runtime::config::save_api_key_for_identity(
+        coding_assistant_runtime::config::save_api_key_for_identity(
             &identity,
             &config,
             "legacy-saved-key",
         )
         .expect("save legacy key");
-        codewhale_runtime::config::save_provider_model_for_identity(
+        coding_assistant_runtime::config::save_provider_model_for_identity(
             &identity,
             &config,
             "legacy-model-updated",
@@ -2685,7 +2685,7 @@ default_text_model = "legacy-model"
         let saved = std::fs::read_to_string(config_env.config_path()).expect("saved config");
         let table: toml::Table = toml::from_str(&saved).expect("saved config parses");
         assert!(
-            !codewhale_config::legacy_root::has_legacy_root_keys(&table),
+            !coding_assistant_config::legacy_root::has_legacy_root_keys(&table),
             "{saved}"
         );
         let custom = table["providers"]["custom"]
@@ -2698,7 +2698,7 @@ default_text_model = "legacy-model"
             Some("http://127.0.0.1:18180/v1")
         );
         let reloaded =
-            codewhale_plugins::providers::load_config(Some(config_env.config_path()), None)
+            coding_assistant_plugins::providers::load_config(Some(config_env.config_path()), None)
                 .expect("reload legacy");
         assert!(reloaded.selects_literal_custom_provider());
         assert_eq!(
@@ -2736,16 +2736,16 @@ model = "model-b"
         )
         .expect("seed coexistence config");
         let config =
-            codewhale_plugins::providers::load_config(Some(config_env.config_path()), None)
+            coding_assistant_plugins::providers::load_config(Some(config_env.config_path()), None)
                 .expect("load config");
         assert!(config.selects_literal_custom_provider());
         let identity = config
             .resolve_provider_identity("custom-b")
             .expect("named custom identity");
 
-        codewhale_runtime::config::save_api_key_for_identity(&identity, &config, "saved-b-key")
+        coding_assistant_runtime::config::save_api_key_for_identity(&identity, &config, "saved-b-key")
             .expect("save named custom key");
-        codewhale_runtime::config::save_provider_model_for_identity(
+        coding_assistant_runtime::config::save_provider_model_for_identity(
             &identity,
             &config,
             "model-b-updated",
@@ -2772,7 +2772,7 @@ model = "model-b"
 /// time `TurnComplete` is handled, so it is not accepted as an input here.
 fn completed_turn_cost_route_receipt(
     completed_turn: Option<&crate::tui::app::ActiveTurnMetadata>,
-    audit: &codewhale_engine::pricing::TurnCostAudit,
+    audit: &coding_assistant_engine::pricing::TurnCostAudit,
 ) -> Option<String> {
     let route = completed_turn?.route.as_ref()?;
     Some(route.cost_envelope()?.receipt(audit))
@@ -2817,7 +2817,7 @@ async fn fleet_role_entry_opens_shared_picker_and_cancel_restores_parked_roster(
     assert!(
         !workspace
             .path()
-            .join(".codewhale/agents/manager.toml")
+            .join(".coding-assistant/agents/manager.toml")
             .exists()
     );
 }

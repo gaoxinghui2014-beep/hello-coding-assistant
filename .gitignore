@@ -1,13 +1,13 @@
 # Build artifacts
 /target
 /target-*
-/vendor/codewhale-ratatui/target/
+/vendor/coding-assistant-ratatui/target/
 .entire/
 .cursor/
 .plans/
-.codewhale-worktrees/
+.coding-assistant-worktrees/
 docs/superpowers/
-codewhale-inference/
+coding-assistant-inference/
 /extensions/vscode/out/
 *.pdb
 *.exe
@@ -92,18 +92,18 @@ project_overhaul_prompt.md
 .wrangler/
 
 # Local runtime state
-# Ignore everything under any .codewhale/ (snapshots, auto-generated
+# Ignore everything under any .coding-assistant/ (snapshots, auto-generated
 # instructions.md, etc.) at any depth EXCEPT the committed repo authority policy,
 # project hooks, and checked-in Fleet/Workflow definitions.
-**/.codewhale/*
-!**/.codewhale/constitution.json
-!/.codewhale/hooks.toml
-!/.codewhale/fleets/
-/.codewhale/fleets/*
-!/.codewhale/fleets/*.toml
-!/.codewhale/workflows/
-/.codewhale/workflows/*
-!/.codewhale/workflows/*.workflow.py
+**/.coding-assistant/*
+!**/.coding-assistant/constitution.json
+!/.coding-assistant/hooks.toml
+!/.coding-assistant/fleets/
+/.coding-assistant/fleets/*
+!/.coding-assistant/fleets/*.toml
+!/.coding-assistant/workflows/
+/.coding-assistant/workflows/*
+!/.coding-assistant/workflows/*.workflow.py
 .deepseek/
 **/session_*.json
 *.db
@@ -173,7 +173,7 @@ scratchpad/
 operations9.md
 OPERATIONS_0_9_0.md
 operations_0_9_0.md
-CODEWHALE_0_9_0_CUTOVER.md
+CODING_ASSISTANT_0_9_0_CUTOVER.md
 
 # Hepha project metadata (local only, not upstream)
 .hepha/

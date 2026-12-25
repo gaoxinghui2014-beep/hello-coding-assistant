@@ -1,7 +1,7 @@
 use crate::config::CommandCompactionConfig;
 use crate::outcome::CommandResult;
 use crate::types::CommandProviderId;
-pub use codewhale_protocol::setup::SetupStep;
+pub use coding_assistant_protocol::setup::SetupStep;
 
 pub enum ModelSelection<'a> {
     Auto,

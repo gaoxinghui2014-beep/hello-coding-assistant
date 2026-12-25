@@ -26,7 +26,7 @@
 //!   POST /v1/git/branch    — `{ "name": "…", "create"?: bool }`
 //!   GET  /v1/worktrees     — the repository's worktrees
 //!   POST /v1/worktrees     — `{ "branch", "base"? }` new branch + worktree
-//!                            under `<repo>/.codewhale/worktrees/`
+//!                            under `<repo>/.coding-assistant/worktrees/`
 //!   POST /v1/worktrees/remove — `{ "path" }` archive a clean managed one
 //!
 //! Every route takes `?thread_id=` and then acts on that thread's workspace.
@@ -59,7 +59,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use codewhale_dependencies::{ExternalTool as _, Git};
+use coding_assistant_dependencies::{ExternalTool as _, Git};
 
 use super::workspace::{
     FILE_SERVE_MAX_BYTES, ThreadScopeQuery, canonical_workspace, collect_workspace_status,
@@ -144,7 +144,7 @@ async fn run_prepared_read(
     let mut command = tokio::process::Command::from(command);
     command.args(args);
     finish_git(
-        codewhale_runtime::process_tree::contained_output(&mut command),
+        coding_assistant_runtime::process_tree::contained_output(&mut command),
         GIT_READ_TIMEOUT,
     )
     .await
@@ -152,7 +152,7 @@ async fn run_prepared_read(
 
 /// Write path for operator-driven mutations. Non-interactive by contract:
 /// [`Git::tokio_command`] carries the shared no-prompt environment
-/// ([`codewhale_dependencies::apply_git_noninteractive_env`]) so a credential or
+/// ([`coding_assistant_dependencies::apply_git_noninteractive_env`]) so a credential or
 /// key prompt can never hang the request. Hooks and filters run exactly as they do for the user's own
 /// `git` — a Review-sheet commit is the user's commit.
 async fn git_write(workspace: &FsPath, args: Vec<String>) -> Result<GitRun, ApiError> {
@@ -162,7 +162,7 @@ async fn git_write(workspace: &FsPath, args: Vec<String>) -> Result<GitRun, ApiE
     // Contained: hooks and filters run here, and a timeout or a dropped
     // request must end them too, not only the `git` process itself.
     finish_git(
-        codewhale_runtime::process_tree::contained_output(&mut command),
+        coding_assistant_runtime::process_tree::contained_output(&mut command),
         GIT_WRITE_TIMEOUT,
     )
     .await
@@ -2484,7 +2484,7 @@ pub(super) async fn git_branch(
 // Worktrees
 // ---------------------------------------------------------------------------
 
-const WORKTREES_DIR: &str = ".codewhale/worktrees";
+const WORKTREES_DIR: &str = ".coding-assistant/worktrees";
 
 #[derive(Debug, Serialize)]
 pub(super) struct WorktreeRow {
@@ -2716,7 +2716,7 @@ pub(super) async fn worktree_create(
     .await?;
     let exclude = PathBuf::from(common.trim()).join("info").join("exclude");
     let path = main.join(WORKTREES_DIR).join(&slug);
-    let spec = codewhale_lane::WorktreeProvision {
+    let spec = coding_assistant_lane::WorktreeProvision {
         repo_root: main.clone(),
         branch: branch.clone(),
         path: path.clone(),
@@ -2745,8 +2745,8 @@ pub(super) async fn worktree_create(
             std::fs::write(&exclude, format!("{current}{separator}{line}\n"))
                 .map_err(|error| ApiError::internal(format!("update info/exclude: {error}")))?;
         }
-        codewhale_lane::set_git_command(Git::workspace_command);
-        codewhale_lane::provision_worktree(&spec)
+        coding_assistant_lane::set_git_command(Git::workspace_command);
+        coding_assistant_lane::provision_worktree(&spec)
             .map_err(|error| ApiError::bad_request(format!("{error:#}")))?;
         Ok(())
     })
@@ -2793,7 +2793,7 @@ pub(super) async fn worktree_remove(
     };
     if !row.managed {
         return Err(ApiError::forbidden(
-            "only worktrees Codewhale created under .codewhale/worktrees can be archived here",
+            "only worktrees Coding Assistant created under .coding-assistant/worktrees can be archived here",
         )
         .into());
     }
@@ -2819,7 +2819,7 @@ pub(super) async fn worktree_remove(
                 .lock()
                 .map_err(|_| ApiError::internal("job listing failed"))?;
             for job in manager.list_jobs() {
-                if job.stale || job.status != codewhale_engine::tools::shell::ShellStatus::Running {
+                if job.stale || job.status != coding_assistant_engine::tools::shell::ShellStatus::Running {
                     continue;
                 }
                 let cwd = job.cwd.canonicalize().ok();
@@ -2921,7 +2921,7 @@ pub(super) async fn worktree_remove(
                         .map_err(|_| ApiError::internal("job listing failed"))?;
                     for job in manager.list_jobs() {
                         if !job.stale
-                            && job.status == codewhale_engine::tools::shell::ShellStatus::Running
+                            && job.status == coding_assistant_engine::tools::shell::ShellStatus::Running
                         {
                             let cwd = job.cwd.canonicalize().ok().and_then(|cwd| {
                                 if cfg!(windows) {
@@ -2967,7 +2967,7 @@ mod git_push_tests;
 mod tests {
     use super::*;
     #[cfg(unix)]
-    use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
+    use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
     use std::fs;
 
     thread_local! {
@@ -3883,13 +3883,13 @@ mod tests {
             "alias.hang=!sleep 300 & echo $! > hang.pid; wait".to_string(),
             "hang".to_string(),
         ];
-        let grandchild = codewhale_runtime::process_tree::drop_once_pid_written(
+        let grandchild = coding_assistant_runtime::process_tree::drop_once_pid_written(
             git_write(tmp.path(), args),
             &pid_file,
         )
         .await;
         assert!(
-            codewhale_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5)),
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5)),
             "a process git started outlived the dropped request"
         );
     }
@@ -3952,11 +3952,11 @@ worktree C:/Users/Dev/repo
 HEAD 1111111111111111111111111111111111111111
 branch refs/heads/main
 
-worktree C:/Users/Dev/repo/.codewhale/worktrees/spare
+worktree C:/Users/Dev/repo/.coding-assistant/worktrees/spare
 HEAD 2222222222222222222222222222222222222222
 branch refs/heads/spare
 
-worktree C:/Users/Dev/repo/.codewhale/worktrees/nested/deep
+worktree C:/Users/Dev/repo/.coding-assistant/worktrees/nested/deep
 HEAD 3333333333333333333333333333333333333333
 branch refs/heads/deep
 
@@ -3964,7 +3964,7 @@ worktree C:/Users/Dev/sibling
 HEAD 4444444444444444444444444444444444444444
 branch refs/heads/feature
 ";
-        let managed_root = FsPath::new(r"\\?\C:\Users\Dev\repo\.codewhale\worktrees");
+        let managed_root = FsPath::new(r"\\?\C:\Users\Dev\repo\.coding-assistant\worktrees");
         let rows = parse_worktrees_with(porcelain, Some(managed_root), true);
         assert_eq!(rows.len(), 4);
         assert!(rows[0].main && !rows[0].managed);
@@ -3973,12 +3973,12 @@ branch refs/heads/feature
         assert!(!rows[3].main && !rows[3].managed);
         assert!(worktree_paths_match_with(
             &rows[1].path,
-            r"\\?\C:\Users\Dev\repo\.codewhale\worktrees\spare",
+            r"\\?\C:\Users\Dev\repo\.coding-assistant\worktrees\spare",
             true
         ));
         assert!(worktree_paths_match_with(
             &rows[1].path,
-            r#"c:\users\dev\repo\.codewhale\worktrees\spare\"#,
+            r#"c:\users\dev\repo\.coding-assistant\worktrees\spare\"#,
             true
         ));
         assert!(worktree_paths_match_with("C://", "c:/", true));

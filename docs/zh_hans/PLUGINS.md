@@ -5,14 +5,14 @@
 > 2026-11-07 定点更正：版本范围、目录与固定来源、信任确认、本地更新；未做全文重译。
 > 2026-11-12 定点更正：一律称“插件”；未做全文重译。
 
-你添加到 Codewhale 的一切都叫插件。skill、MCP connector（连接器）和 hook 各自是一个插件，
+你添加到 Coding Assistant 的一切都叫插件。skill、MCP connector（连接器）和 hook 各自是一个插件，
 或是插件的一部分，并各有一个种类：Skill、Connector、Hook、Command。你手动设置的 skill 是 Skill 类插件，
 你配置的服务器是 Connector 类插件，你配置的 hook 是 Hook 类插件。它们仍在原处管理：终端的
 Plugins → Skills、Connectors、Hooks，桌面端的 Customize › Skills、Connectors、Hooks；文件、
 信任规则和命令（`/skills`、`/mcp`、`/hooks`）都不变。把所有种类合并到单个插件列表属于后续规划，当前尚未提供；目前种类标签只出现在插件包详情里的各个部分上。“Connection”（连接）一词专指模型提供商或
 另一个 agent，不是插件的一种。
 
-想做一个插件包，先从[编写你的第一个 Codewhale 插件](./PLUGIN_AUTHORING.md)
+想做一个插件包，先从[编写你的第一个 Coding Assistant 插件](./PLUGIN_AUTHORING.md)
 和里面可运行的 Skills 示例入手。
 
 本文是 `/plugin install` 这条入口链路的分步说明（v0.9.4，#5182）。
@@ -31,9 +31,9 @@ Plugins → Skills、Connectors、Hooks，桌面端的 Customize › Skills、Co
 包括内置目录快照和你用 `/plugin marketplace add` 添加的目录。它还会说明匹配的原因，
 并给出下一步：审查、启用，或从目录安装。但它自己从不安装、信任或启用插件包。
 
-## Codewhale 如何推荐插件
+## Coding Assistant 如何推荐插件
 
-Codewhale 在插件上只帮忙，不推销。规则如下：
+Coding Assistant 在插件上只帮忙，不推销。规则如下：
 
 - **只有一处会主动提示。** 当你发送的任务匹配到某个已安装但闲置的插件，
   或某个你还没有的目录候选项时，可以弹出一条安静的 toast，
@@ -50,7 +50,7 @@ Codewhale 在插件上只帮忙，不推销。规则如下：
   在 v0.10.2 上，对 Computer Use 执行目录安装只会提示内置包已存在，不会升级它；
   应审查、信任并启用已有包。安装独立 Computer Use 包的方式适用于当前源码候选版的新布局。
 - **只认具体词。** 泛化词（accessibility、browser、chrome、docs、screenshot、
-  web、wiki 等）和 Codewhale 自己的词汇（agent、code、data、MCP、model、
+  web、wiki 等）和 Coding Assistant 自己的词汇（agent、code、data、MCP、model、
   session、tool）永远不触发推荐，所以问 MCP 服务器为什么卡住，不会冒出某个
   厂商的插件。有辨识度的名称、短语和域名照常匹配。匹配器和市场的
   `check-marketplace.mjs` 共用同一份停用词表。
@@ -64,7 +64,7 @@ Codewhale 在插件上只帮忙，不推销。规则如下：
 - **新插件要靠自己找。** 想找新插件，就看这些文档、`/plugin marketplace list`、
   Plugins，以及下面的浏览器指南。
 
-Codewhale 不会凭空编造远程插件 URL；缺失的插件只会从可用目录里推荐。
+Coding Assistant 不会凭空编造远程插件 URL；缺失的插件只会从可用目录里推荐。
 磁盘上的插件包有变化时，发送消息时和回合之间仍会弹出 `/plugin reload` 的 toast。
 
 ## 浏览器：选一个
@@ -76,7 +76,7 @@ Codewhale 不会凭空编造远程插件 URL；缺失的插件只会从可用目
 | `chrome-devtools` MCP（`/mcp recommendations`） | 它自己驱动的一个 Chrome，可以包含已登录的页面 | DevTools 级别的检查和性能分析 |
 | Playwright MCP（`/mcp recommendations`） | 带 `--isolated` 的全新隔离 profile | 不带你身份的脚本化流程和测试 |
 | Computer Use 的浏览器工具（审查前关闭） | 它自己启动的浏览器，用独立的 profile | 更宽泛的桌面任务里的浏览器步骤 |
-| Chromewhale（开发者预览版，`codewhale-hq/codewhale-plugin-marketplace`） | 你自己的、已经打开的 Chrome profile；以 unpacked 方式加载 | 读取或操作你当前正看的标签页，每次授权一个站点 |
+| Chromewhale（开发者预览版，`coding-assistant-hq/coding-assistant-plugin-marketplace`） | 你自己的、已经打开的 Chrome profile；以 unpacked 方式加载 | 读取或操作你当前正看的标签页，每次授权一个站点 |
 
 这些都不会主动推荐给你。按任务需要自己添加。
 
@@ -84,7 +84,7 @@ Codewhale 不会凭空编造远程插件 URL；缺失的插件只会从可用目
 
 `/plugin install <spec>` 的常用来源如下。完整来源和限制见
 [英文来源说明](../PLUGINS.md#sources)，包括指定版本的 GitHub 与 npm tarball；
-`codewhale install <spec>` 和 `codewhale plugins install <spec>` 是使用同一安装器的
+`coding-assistant install <spec>` 和 `coding-assistant plugins install <spec>` 是使用同一安装器的
 shell 入口，不需要模型凭据。
 
 ```text
@@ -100,9 +100,9 @@ v1 没有注册表索引，也不做 `git clone`，只拉 tarball。
 
 拉下来的目录树里必须**有且只有一个**插件包根目录。所谓根目录，
 就是放着 `plugin.json`、兼容的 `kimi.plugin.json`、`.claude-plugin/plugin.json`
-或旧版 `plugin.toml` 清单的那个目录。Kimi 插件包使用 Codewhale 兼容的 skills、commands、agents 和 MCP 声明时
+或旧版 `plugin.toml` 清单的那个目录。Kimi 插件包使用 Coding Assistant 兼容的 skills、commands、agents 和 MCP 声明时
 会被接受；不支持的 Kimi 运行时字段会失败关闭，而不是被静默忽略。
-插件包落到用户插件根目录 `~/.codewhale/plugins/<name>/`，
+插件包落到用户插件根目录 `~/.coding-assistant/plugins/<name>/`，
 其中的 `<name>` 来自清单里的插件名。
 
 Claude 插件包的元数据放在 `.claude-plugin/plugin.json`，组件放在插件包根目录。
@@ -128,7 +128,7 @@ Claude 的 `http` 传输映射为 Streamable HTTP。
 
 ```text
 /plugin install github:someone/neat-plugin
-→ Installed plugin 'neat-plugin' to ~/.codewhale/plugins/neat-plugin.
+→ Installed plugin 'neat-plugin' to ~/.coding-assistant/plugins/neat-plugin.
   It is disabled and untrusted. Review its requested authority below…
   <full inventory, permissions, MCP authority render>
   /plugin trust neat-plugin <content-hash>.<capability-hash>
@@ -169,19 +169,19 @@ Claude 的 `http` 传输映射为 Streamable HTTP。
 无需启动会话，也可在命令行完成插件的完整生命周期管理：
 
 ```sh
-codewhale plugins install <spec> [--json]
-codewhale plugins show <name> [--json]
-codewhale plugins status [name] [--json]
-codewhale plugins trust <name> [--review-token TOKEN --yes] [--json]
-codewhale plugins enable <name> [--json]
-codewhale plugins disable <name> [--json]
-codewhale plugins update <name> [--json]
-codewhale plugins uninstall <name> [--yes] [--json]
-codewhale plugins revoke <name> [--json]
-codewhale plugins restage <name> [--json]
+coding-assistant plugins install <spec> [--json]
+coding-assistant plugins show <name> [--json]
+coding-assistant plugins status [name] [--json]
+coding-assistant plugins trust <name> [--review-token TOKEN --yes] [--json]
+coding-assistant plugins enable <name> [--json]
+coding-assistant plugins disable <name> [--json]
+coding-assistant plugins update <name> [--json]
+coding-assistant plugins uninstall <name> [--yes] [--json]
+coding-assistant plugins revoke <name> [--json]
+coding-assistant plugins restage <name> [--json]
 ```
 
-- `install` 与 `codewhale install <spec>` 使用同一安装器，安装后保持停用且未受信任。
+- `install` 与 `coding-assistant install <spec>` 使用同一安装器，安装后保持停用且未受信任。
 - `show` 打印与 `trust` 相同的能力审查内容，从不询问确认，也不会授予信任。
 - `update` 会重读记录的来源，并报告 `updated to <version>` 或 `already current`（若主机需要审批，则按 `install` 同样的方式提示网络审批错误）。
 - `uninstall` 会先停用已启用的插件，再卸载它。在终端中未传 `--yes` 时会询问 `Remove <name> <version>? [y/N]`；非终端或使用 `--json` 时必须传入 `--yes`。
@@ -189,7 +189,7 @@ codewhale plugins restage <name> [--json]
 ## 安全规则
 
 - 每次安装都会带一个 `.installed-from` 来源标记。缺少这个标记的插件包，
-  安装器**拒绝覆盖或删除**——手工放到 `~/.codewhale/plugins/` 下的插件包，
+  安装器**拒绝覆盖或删除**——手工放到 `~/.coding-assistant/plugins/` 下的插件包，
   永远不会被覆盖。
 - tarball 有大小上限，而且会先解压到一个私有暂存目录。路径穿越（`..`、绝对路径）
   和插件包里的符号链接/硬链接都会被拒绝；等所有检查都通过，

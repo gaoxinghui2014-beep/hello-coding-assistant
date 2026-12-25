@@ -51,7 +51,7 @@ pub(super) fn command_result(
     }
     export_result.inspect_err(|error| {
         summary.record_turn_outcome(
-            codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+            coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
             Some(error.to_string()),
         );
     })
@@ -62,15 +62,15 @@ mod tests {
     use super::{command_result, finalize};
     use crate::atif::{AtifVersion, ExecExportContext, PendingExecExport};
     use crate::exec_agent::{ExecSummary, custom_exec_config};
-    use codewhale_engine::client::CodewhaleClient;
+    use coding_assistant_engine::client::CodingAssistantClient;
 
-    fn client() -> CodewhaleClient {
-        CodewhaleClient::new(&custom_exec_config("custom-b")).unwrap()
+    fn client() -> CodingAssistantClient {
+        CodingAssistantClient::new(&custom_exec_config("custom-b")).unwrap()
     }
 
     fn context<'a>(
         root: &'a std::path::Path,
-        client: &'a CodewhaleClient,
+        client: &'a CodingAssistantClient,
     ) -> ExecExportContext<'a> {
         ExecExportContext {
             session_id: "export-fixture",

@@ -12,14 +12,14 @@ use super::qa_harness::{
 fn work_bar_opens_from_launch_with_legacy_and_enhanced_keys() {
     for (rows, cols) in [(12, 40), (16, 60), (24, 80), (32, 100), (40, 140)] {
         let workspace = make_sealed_workspace().expect("sealed workspace");
-        std::fs::write(workspace.home().join(".codewhale/.onboarded"), "").unwrap();
+        std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "").unwrap();
         workspace.trust_workspace().unwrap();
-        let mut tui = Harness::builder(Harness::codewhale_binary())
+        let mut tui = Harness::builder(Harness::coding_assistant_binary())
             .cwd(workspace.workspace())
             .clear_env()
             .seal_home(workspace.home())
-            .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-            .env("CODEWHALE_NO_UPDATE_CHECK", "1")
+            .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+            .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
             .env("NO_ANIMATIONS", "1")
             .env("RUST_LOG", "warn")
             .args([

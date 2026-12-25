@@ -24,8 +24,8 @@ use ratatui::widgets::{Block, Widget};
 use unicode_width::UnicodeWidthStr;
 
 use crate::tui::app::{App, StatusToast, StatusToastKind, StatusToastLevel};
-use codewhale_localization::{MessageId, tr};
-use codewhale_plugins::recommend::{
+use coding_assistant_localization::{MessageId, tr};
+use coding_assistant_plugins::recommend::{
     PluginNextStep, load_marketplace_candidates, match_plugin_for_draft,
 };
 
@@ -86,7 +86,7 @@ impl Default for PluginCtaState {
 }
 
 impl PluginCtaState {
-    pub(crate) fn from_settings(settings: &codewhale_runtime::settings::Settings) -> Self {
+    pub(crate) fn from_settings(settings: &coding_assistant_runtime::settings::Settings) -> Self {
         Self {
             dismissed: settings
                 .dismissed_plugin_suggestions
@@ -152,7 +152,7 @@ impl App {
             return None;
         }
         self.last_plugin_catalog_poll = Some(now);
-        let digest = codewhale_plugins::discovery::file_content_digest(&self.mcp_config_path);
+        let digest = coding_assistant_plugins::discovery::file_content_digest(&self.mcp_config_path);
         let generation = self.mcp_snapshot_generation;
         let watch = self.mcp_config_watch.get_or_insert(McpConfigWatch {
             digest,
@@ -174,7 +174,7 @@ impl App {
         }
         if engine_busy || self.pending_fresh_session.is_some() {
             if plugins
-                && let Some(message) = codewhale_plugins::plugin_reload_nudge(
+                && let Some(message) = coding_assistant_plugins::plugin_reload_nudge(
                     self.plugin_registry.as_ref(),
                     &mut self.plugin_reload_nudge_stamp,
                 )
@@ -193,7 +193,7 @@ impl App {
 
     pub fn mark_external_catalog_applied(&mut self) {
         self.mcp_config_watch = Some(McpConfigWatch {
-            digest: codewhale_plugins::discovery::file_content_digest(&self.mcp_config_path),
+            digest: coding_assistant_plugins::discovery::file_content_digest(&self.mcp_config_path),
             generation: self.mcp_snapshot_generation,
             notified: false,
         });
@@ -231,7 +231,7 @@ impl App {
         self.plugin_cta.dismissed.insert(name.clone());
         self.plugin_cta.phase = PluginCtaPhase::Hidden;
         self.needs_redraw = true;
-        if let Err(error) = codewhale_runtime::settings::Settings::transact_opt(|settings| {
+        if let Err(error) = coding_assistant_runtime::settings::Settings::transact_opt(|settings| {
             Ok(settings
                 .dismissed_plugin_suggestions
                 .insert(name)
@@ -357,16 +357,16 @@ pub fn draw_plugin_cta(app: &mut App, area: Rect, buf: &mut Buffer) {
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::Locale;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::Locale;
+    use coding_assistant_runtime::config::Config;
     use std::fs;
     use tempfile::TempDir;
 
     fn app_with_supabase_plugin() -> (App, TempDir, crate::test_support::EnvVarGuard) {
         let root = TempDir::new().unwrap();
         let home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
-        let bundle = root.path().join(".codewhale/plugins/supabase");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
+        let bundle = root.path().join(".coding-assistant/plugins/supabase");
         fs::create_dir_all(&bundle).unwrap();
         fs::write(
             bundle.join("plugin.toml"),
@@ -382,7 +382,7 @@ mod tests {
             mcp_config_path: app_dir.join("mcp.json"),
             ..crate::tui::test_support::test_tui_options(root.path())
         };
-        let discovery = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+        let discovery = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
         let registry = discovery.registry_for_workspace(root.path());
         let mut app = App::new_with_plugin_registry(options, &Config::default(), registry);
         app.ui_locale = Locale::En;
@@ -584,7 +584,7 @@ mod tests {
     #[test]
     fn esc_clears_a_draft_first_then_dismisses_for_the_session_only() {
         use crate::tui::composer_ui::{EscapeAction, next_escape_action};
-        use codewhale_runtime::settings::Settings;
+        use coding_assistant_runtime::settings::Settings;
         let _lock = crate::test_support::lock_test_env();
         let (mut app, root, _home) = app_with_supabase_plugin();
         app.surface_plugin_review_request("supabase", "/plugin trust supabase");
@@ -614,7 +614,7 @@ mod tests {
 
     #[test]
     fn dismissal_survives_restart_and_all_proactive_paths_preserving_settings() {
-        use codewhale_runtime::settings::Settings;
+        use coding_assistant_runtime::settings::Settings;
         let _lock = crate::test_support::lock_test_env();
         let (mut app, root, _home) = app_with_supabase_plugin();
         Settings::transact(|settings| settings.set("max_history", "321")).unwrap();
@@ -633,7 +633,7 @@ mod tests {
         restarted.surface_plugin_review_request("supabase", "/plugin trust supabase");
         assert!(!restarted.plugin_cta.phase.is_visible());
         assert!(
-            codewhale_plugins::recommend::lookup_reviewable_plugin(
+            coding_assistant_plugins::recommend::lookup_reviewable_plugin(
                 "supabase",
                 restarted.plugin_registry.as_ref(),
                 &[],
@@ -648,7 +648,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let (mut app, root, _home) = app_with_supabase_plugin();
         app.surface_plugin_review_request("supabase", "/plugin trust supabase");
-        let path = codewhale_runtime::settings::Settings::path().unwrap();
+        let path = coding_assistant_runtime::settings::Settings::path().unwrap();
         assert!(path.starts_with(root.path()));
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         let malformed = "theme = [private_fixture_payload\n";

@@ -1,8 +1,8 @@
 //! `/translate` command.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "translate",

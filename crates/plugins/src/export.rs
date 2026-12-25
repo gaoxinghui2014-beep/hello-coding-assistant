@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use super::agent_plugin;
 use super::manifest::PluginPathSpec;
 use super::types::LoadedPlugin;
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 
 /// Mirrors the install staging budget: a validated bundle already fits the
 /// review limits, and export refuses to grow unbounded copies regardless.
@@ -43,7 +43,7 @@ const EXPORT_EXCLUDED_ROOT_FILES: [&str; 4] = [
     agent_plugin::PLUGIN_JSON_NAME,
     agent_plugin::PLUGIN_TOML_NAME,
     agent_plugin::MCP_JSON_NAME,
-    codewhale_skill_install::install::INSTALLED_FROM_MARKER,
+    coding_assistant_skill_install::install::INSTALLED_FROM_MARKER,
 ];
 
 /// What an export wrote, for the caller to render.
@@ -52,7 +52,7 @@ pub struct PluginExportReceipt {
     pub target: PathBuf,
     /// Name the bundle was published under (post-slugification).
     pub exported_name: String,
-    /// Display name preserved in `extensions["net.codewhale"]` when the
+    /// Display name preserved in `extensions["net.coding-assistant"]` when the
     /// published name differs from the source name.
     pub display_name: Option<String>,
     pub wrote_mcp_json: bool,

@@ -7,11 +7,11 @@
 //! server map for MCP tools. A call that neither resolves to a concrete
 //! operation nor to a registered tool reports nothing.
 
-use codewhale_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
+use coding_assistant_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
 use serde_json::Value;
 
 use super::spec::{RichToolResult, ToolError};
-use codewhale_execpolicy::canonical_action::{canonical_action_alias, is_action_family};
+use coding_assistant_execpolicy::canonical_action::{canonical_action_alias, is_action_family};
 
 /// Activity kind for a resolved (non-MCP) operation name.
 fn kind_for_operation(operation: &str) -> OwnerActivityKind {
@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn shipped_desktop_control_servers_are_computer_activity() {
-        for server in ["codewhale-cu", "computer-use", "local-computer_use"] {
+        for server in ["coding-assistant-cu", "computer-use", "local-computer_use"] {
             assert_eq!(mcp_activity_kind(server), Kind::Computer, "{server}");
         }
         assert_eq!(mcp_activity_kind("github"), Kind::Tool);

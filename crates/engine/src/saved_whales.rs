@@ -164,7 +164,7 @@ fn projection(path: &Path, raw: &str) -> Result<SavedWhale> {
         model_provider_id: profile.profile.provider,
         settings,
         scope: "personal",
-        revision: codewhale_runtime::hashing::sha256_hex(raw.as_bytes()),
+        revision: coding_assistant_runtime::hashing::sha256_hex(raw.as_bytes()),
         fleet_member_selector,
         fleet_role,
         fleet_unavailable_reason,
@@ -443,7 +443,7 @@ mod tests {
     fn listing_keeps_valid_profiles_and_skips_malformed_neighbors() {
         let _guard = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let fields = Map::from_iter([("name".into(), json!("Reader"))]);
         let whale = save("reader", fields, None).unwrap();
         let bad = path_for("invalid").unwrap();
@@ -482,7 +482,7 @@ mod tests {
     fn specialist_edits_share_the_native_profile_and_require_the_observed_revision() {
         let _guard = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let fields = json!({"name":"Review","purpose":"Inspect changes","soul":"Read the diff.","model":"my-model","model_provider_id":"local","permission_posture":"auto_review","child_posture":"ask"});
         let row = save("reviewer", fields.as_object().unwrap().clone(), None).unwrap();
         assert_eq!(list().unwrap().whales.len(), 1);

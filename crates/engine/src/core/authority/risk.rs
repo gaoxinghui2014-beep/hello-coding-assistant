@@ -3,9 +3,9 @@
 //! Classifies a call so the engine's gates and the approval views agree on
 //! how much the call can touch. Intentionally UI-free.
 
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_execpolicy::command_safety::is_parallel_readonly_command;
-use codewhale_sandbox::shell_dispatcher::global_dispatcher;
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_execpolicy::command_safety::is_parallel_readonly_command;
+use coding_assistant_sandbox::shell_dispatcher::global_dispatcher;
 use serde_json::Value;
 
 use super::ToolCategory;

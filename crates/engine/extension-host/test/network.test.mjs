@@ -35,14 +35,14 @@ function brokerHost(answers) {
 
 test('credentials resolve to an opaque handle and go only to the network broker', async () => {
   const { host, calls } = brokerHost({
-    'credentials.resolve': { ref: 'KEY', value: 'codewhale-credential:KEY' },
+    'credentials.resolve': { ref: 'KEY', value: 'coding-assistant-credential:KEY' },
     'credentials.describe': { ref: 'KEY', set: true, site: 'https://api.example.com' },
     'credentials.set': { ref: 'KEY', set: true },
   })
   const Credentials = credentialsAdapter.define(host)
   const service = Object.create(Credentials.prototype)
   service.ctx = {}
-  assert.deepEqual(await service.resolve('KEY'), { value: 'codewhale-credential:KEY' })
+  assert.deepEqual(await service.resolve('KEY'), { value: 'coding-assistant-credential:KEY' })
   assert.deepEqual(await service.describe('KEY'), { ref: 'KEY', set: true, site: 'https://api.example.com' })
   await service.set('KEY', 'sk-secret', 'https://API.example.com/')
   assert.deepEqual(calls[2].input, { ref: 'KEY', value: 'sk-secret', site: 'https://api.example.com' })
@@ -75,7 +75,7 @@ test('brokeredFetch sends a typed fetch and rebuilds a Response from the broker 
     },
   })
   const response = await brokeredFetch(host, {}, 'https://api.example.com/v1/x', {
-    method: 'POST', headers: { authorization: 'Bearer codewhale-credential:KEY' }, body: 'hi',
+    method: 'POST', headers: { authorization: 'Bearer coding-assistant-credential:KEY' }, body: 'hi',
   })
   assert.equal(response.status, 201)
   assert.equal(response.url, 'https://api.example.com/v1/x')
@@ -83,7 +83,7 @@ test('brokeredFetch sends a typed fetch and rebuilds a Response from the broker 
   assert.deepEqual(await response.json(), { ok: true })
   assert.equal(calls[0].service, 'network')
   assert.equal(calls[0].method, 'fetch')
-  assert.deepEqual(calls[0].input.headers, [['authorization', 'Bearer codewhale-credential:KEY']])
+  assert.deepEqual(calls[0].input.headers, [['authorization', 'Bearer coding-assistant-credential:KEY']])
   assert.equal(Buffer.from(calls[0].input.body_base64, 'base64').toString(), 'hi')
 })
 

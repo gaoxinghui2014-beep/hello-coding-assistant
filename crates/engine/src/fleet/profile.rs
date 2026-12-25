@@ -7,16 +7,16 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::reasoning_preference::ReasoningEffort;
-use codewhale_agent_contract::role::FleetRole as FleetRuntimeRole;
-use codewhale_agent_contract::worker_profile::{ShellPolicy, WorkerRuntimeProfile};
+use coding_assistant_agent_contract::role::FleetRole as FleetRuntimeRole;
+use coding_assistant_agent_contract::worker_profile::{ShellPolicy, WorkerRuntimeProfile};
 
-pub use codewhale_config::{
+pub use coding_assistant_config::{
     FleetDelegationHints, FleetLoadout, FleetProfile, FleetProfilePermissions, FleetRole, FleetSlot,
 };
 
 pub use super::roster::ProfileOrigin;
 
-pub const WORKSPACE_AGENT_PROFILE_DIR: &str = ".codewhale/agents";
+pub const WORKSPACE_AGENT_PROFILE_DIR: &str = ".coding-assistant/agents";
 pub const PERSONAL_AGENT_PROFILE_DIR: &str = "agents";
 /// Claude Code agent definitions, read from both the project and the home
 /// directory (`<workspace>/.claude/agents`, `~/.claude/agents`).
@@ -41,7 +41,7 @@ impl FleetProfileScope {
     pub fn display_dir(self) -> &'static str {
         match self {
             Self::Project => WORKSPACE_AGENT_PROFILE_DIR,
-            Self::Personal => "$CODEWHALE_HOME/agents",
+            Self::Personal => "$CODING_ASSISTANT_HOME/agents",
         }
     }
 
@@ -59,7 +59,7 @@ pub fn personal_agent_profile_dir() -> Result<PathBuf> {
     if !crate::test_support::guarded_environment_provides_state_paths() {
         return Ok(crate::test_support::unsealed_test_state_root().join(PERSONAL_AGENT_PROFILE_DIR));
     }
-    Ok(codewhale_config::codewhale_home()?.join(PERSONAL_AGENT_PROFILE_DIR))
+    Ok(coding_assistant_config::coding_assistant_home()?.join(PERSONAL_AGENT_PROFILE_DIR))
 }
 
 pub fn agent_profile_dir_for_scope(scope: FleetProfileScope, workspace: &Path) -> Result<PathBuf> {
@@ -111,14 +111,14 @@ fn profile_document_location(
     );
     let relative = path.strip_prefix(&root)?.to_path_buf();
     anyhow::ensure!(
-        codewhale_util::files::path_is_confined(&relative),
+        coding_assistant_util::files::path_is_confined(&relative),
         "Profile source is outside its selected directory"
     );
     Ok((root, relative))
 }
 
 fn read_profile_document_file(
-    file: &codewhale_util::files::WorkspaceFile,
+    file: &coding_assistant_util::files::WorkspaceFile,
 ) -> Result<Option<String>> {
     use std::io::Read as _;
     let handle = match file.open_file_shared() {
@@ -147,7 +147,7 @@ pub fn read_agent_profile_document(
 }
 
 fn read_profile_document_at(root: &Path, relative: &Path) -> Result<Option<String>> {
-    let file = match codewhale_util::files::WorkspaceFile::open(root, relative, false) {
+    let file = match coding_assistant_util::files::WorkspaceFile::open(root, relative, false) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
@@ -172,7 +172,7 @@ pub fn read_agent_profile_source_document(
             .to_path_buf(),
     };
     let fleet_directory = match scope {
-        FleetProfileScope::Project => root.join(".codewhale").join(super::store::FLEET_DIR),
+        FleetProfileScope::Project => root.join(".coding-assistant").join(super::store::FLEET_DIR),
         FleetProfileScope::Personal => root.join(super::store::FLEET_DIR),
     };
     anyhow::ensure!(
@@ -183,7 +183,7 @@ pub fn read_agent_profile_source_document(
     );
     let relative = path.strip_prefix(&root)?;
     anyhow::ensure!(
-        codewhale_util::files::path_is_confined(relative),
+        coding_assistant_util::files::path_is_confined(relative),
         "Profile source is outside its selected directory"
     );
     read_profile_document_at(&root, relative)
@@ -228,19 +228,19 @@ fn mutate_profile_document(
     let (root, relative) = profile_document_location(scope, workspace, path)?;
     let file = match scope {
         FleetProfileScope::Project => {
-            codewhale_util::files::WorkspaceFile::open_shared(&root, &relative, true)?
+            coding_assistant_util::files::WorkspaceFile::open_shared(&root, &relative, true)?
         }
         FleetProfileScope::Personal => {
-            codewhale_util::files::WorkspaceFile::open(&root, &relative, true)?
+            coding_assistant_util::files::WorkspaceFile::open(&root, &relative, true)?
         }
     };
     let lock_relative = relative
         .parent()
         .context("Profile source has no directory")?
-        .join(".codewhale-profile-write.lock");
-    let lock_entry = file.sibling(".codewhale-profile-write.lock")?;
+        .join(".coding-assistant-profile-write.lock");
+    let lock_entry = file.sibling(".coding-assistant-profile-write.lock")?;
     let lock_file = lock_entry.open_update(true, false)?;
-    codewhale_config::private_directory::tighten_mode_of(
+    coding_assistant_config::private_directory::tighten_mode_of(
         &lock_file,
         &root.join(&lock_relative),
         0o600,
@@ -248,9 +248,9 @@ fn mutate_profile_document(
     let mut lock = fd_lock::RwLock::new(lock_file);
     let guard = lock.write()?;
     anyhow::ensure!(
-        codewhale_util::files::same_file(
+        coding_assistant_util::files::same_file(
             &guard,
-            &codewhale_util::files::WorkspaceFile::open(&root, &lock_relative, false)?
+            &coding_assistant_util::files::WorkspaceFile::open(&root, &lock_relative, false)?
                 .open_file_shared()?,
         )?,
         "Profile write lock changed; reopen the source"
@@ -286,9 +286,9 @@ fn mutate_profile_document(
         }
     }
     anyhow::ensure!(
-        codewhale_util::files::same_file(
+        coding_assistant_util::files::same_file(
             &guard,
-            &codewhale_util::files::WorkspaceFile::open(&root, &lock_relative, false)?
+            &coding_assistant_util::files::WorkspaceFile::open(&root, &lock_relative, false)?
                 .open_file_shared()?,
         )?,
         "Profile write lock changed; reopen the source"
@@ -325,8 +325,8 @@ pub struct AgentProfile {
     pub origin: ProfileOrigin,
     /// Runtime authority for a profile loaded from an immutable plugin
     /// snapshot. Rechecked at Agent spawn so another process can revoke it.
-    pub plugin_authority: Option<codewhale_config::PluginAuthority>,
-    pub native_preset: Option<codewhale_plugins::composition_scope::NativePresetRef>,
+    pub plugin_authority: Option<coding_assistant_config::PluginAuthority>,
+    pub native_preset: Option<coding_assistant_plugins::composition_scope::NativePresetRef>,
 }
 
 /// The minimum profile information needed to prevent a save from clobbering
@@ -456,12 +456,12 @@ pub fn load_workspace_agent_profiles(workspace: impl AsRef<Path>) -> Result<Vec<
 
 /// Confinement root and profile directory for a workspace.
 ///
-/// A home workspace keeps its `.codewhale` state wherever the user put it, so
+/// A home workspace keeps its `.coding-assistant` state wherever the user put it, so
 /// the resolved state directory is the root; links below it are still refused.
-/// Any other workspace keeps the workspace as the root with `.codewhale`
+/// Any other workspace keeps the workspace as the root with `.coding-assistant`
 /// inside the walked path, so a repository-supplied link is still refused.
 fn workspace_agent_profile_dir(workspace: &Path) -> (PathBuf, PathBuf) {
-    codewhale_util::files::workspace_state_path(workspace, Path::new("agents"))
+    coding_assistant_util::files::workspace_state_path(workspace, Path::new("agents"))
 }
 
 /// Read one profile file. Under a workspace `root` a linked file or linked
@@ -470,7 +470,7 @@ fn workspace_agent_profile_dir(workspace: &Path) -> (PathBuf, PathBuf) {
 /// own directories and installed plugins, which are not workspace content.
 fn read_profile_text(root: Option<&Path>, path: &Path) -> std::io::Result<String> {
     match root {
-        Some(root) => codewhale_util::fs_confined::read_to_string(root, path),
+        Some(root) => coding_assistant_util::fs_confined::read_to_string(root, path),
         None => std::fs::read_to_string(path),
     }
 }
@@ -478,7 +478,7 @@ fn read_profile_text(root: Option<&Path>, path: &Path) -> std::io::Result<String
 /// Refuse a profile directory that reaches outside `root` through a link.
 fn check_profile_dir_confined(root: Option<&Path>, dir: &Path) -> Result<()> {
     match root {
-        Some(root) => codewhale_util::files::reject_linked_path(root, dir)
+        Some(root) => coding_assistant_util::files::reject_linked_path(root, dir)
             .with_context(|| format!("agent profile directory {}", dir.display())),
         None => Ok(()),
     }
@@ -589,7 +589,7 @@ fn load_agent_profiles_from_dir_tolerant_in(
 
 pub fn load_plugin_agent_profiles_from_component(
     component: &Path,
-    authority: &codewhale_config::PluginAuthority,
+    authority: &coding_assistant_config::PluginAuthority,
 ) -> Result<(Vec<AgentProfile>, Vec<AgentProfileLoadIssue>)> {
     let (mut profiles, issues) = if component.is_dir() {
         load_agent_profiles_from_dir_tolerant(component, ProfileOrigin::Plugin)?
@@ -660,10 +660,10 @@ const CLAUDE_WRITE_TOOLS: &[&str] = &["write", "edit", "multiedit", "notebookedi
 /// description, the Markdown body → role instructions, `tools` → the closest
 /// role posture, `model` → model hint (Claude's `inherit`/`sonnet`/`opus`/
 /// `haiku` aliases inherit the session route). `color` is cosmetic and
-/// ignored. Any other key would change behavior Codewhale cannot reproduce, so
+/// ignored. Any other key would change behavior Coding Assistant cannot reproduce, so
 /// that file becomes a load issue instead of silently loading as something
 /// else. Permissions stay at the floor: a Markdown agent can never grant shell
-/// or trust — only a `.codewhale/agents/*.toml` profile can.
+/// or trust — only a `.coding-assistant/agents/*.toml` profile can.
 pub fn load_claude_agent_profiles_from_dir(
     dir: impl AsRef<Path>,
 ) -> Result<(Vec<AgentProfile>, Vec<AgentProfileLoadIssue>)> {
@@ -932,7 +932,7 @@ pub fn set_markdown_profile_route(
 
 fn parse_markdown_agent(path: &Path, raw: &str, origin: ProfileOrigin) -> Result<AgentProfile> {
     let raw = lenient_claude_description(raw);
-    let (metadata, body) = codewhale_skill_install::frontmatter::parse_frontmatter(&raw)
+    let (metadata, body) = coding_assistant_skill_install::frontmatter::parse_frontmatter(&raw)
         .map_err(|err| anyhow!("parsing Claude agent {}: {err}", path.display()))?
         .ok_or_else(|| {
             anyhow!(
@@ -953,7 +953,7 @@ fn parse_markdown_agent(path: &Path, raw: &str, origin: ProfileOrigin) -> Result
     if !unmapped.is_empty() {
         unmapped.sort_unstable();
         bail!(
-            "Claude agent {} uses frontmatter Codewhale cannot honor ({}); remove it, or define this agent as a .codewhale/agents/*.toml profile",
+            "Claude agent {} uses frontmatter Coding Assistant cannot honor ({}); remove it, or define this agent as a .coding-assistant/agents/*.toml profile",
             path.display(),
             unmapped.join(", ")
         );
@@ -1012,7 +1012,7 @@ fn parse_markdown_agent(path: &Path, raw: &str, origin: ProfileOrigin) -> Result
     })
 }
 
-/// Closest Codewhale role posture for a Claude `tools:` allowlist. No list
+/// Closest Coding Assistant role posture for a Claude `tools:` allowlist. No list
 /// means Claude's "all tools", which is the documented `general` default.
 fn claude_tools_role(tools: Option<&str>) -> &'static str {
     let Some(tools) = tools.and_then(trimmed_non_empty) else {
@@ -1155,7 +1155,7 @@ fn load_agent_profile_identity_file(
     }
     if path.extension().is_some_and(|ext| ext == "md") {
         let raw = lenient_claude_description(&raw);
-        let (metadata, _) = codewhale_skill_install::frontmatter::parse_frontmatter(&raw)
+        let (metadata, _) = coding_assistant_skill_install::frontmatter::parse_frontmatter(&raw)
             .map_err(|error| anyhow!("parsing agent profile {}: {error}", path.display()))?
             .with_context(|| format!("missing frontmatter in {}", path.display()))?;
         let id = markdown_agent_id(path, metadata.get("name").map(String::as_str))?;
@@ -1295,7 +1295,7 @@ fn agent_profile_from_toml(path: &Path, parsed: AgentProfileToml) -> Result<Agen
 /// its saved id. Only the semantic role is migrated; every new receipt and UI
 /// label derived from it therefore uses the canonical public token.
 pub fn canonical_public_role_name(role: &str) -> String {
-    codewhale_agent_contract::role::public_role_label(role)
+    coding_assistant_agent_contract::role::public_role_label(role)
 }
 
 impl AgentProfile {
@@ -1335,7 +1335,7 @@ impl AgentProfile {
     ) -> Result<()> {
         if external_agent && let Some(restriction) = self.restriction_label() {
             bail!(
-                "agent profile '{}' sets {restriction}, which Codewhale cannot enforce on an external agent; use a native model or remove the restriction",
+                "agent profile '{}' sets {restriction}, which Coding Assistant cannot enforce on an external agent; use a native model or remove the restriction",
                 self.id
             );
         }
@@ -1726,7 +1726,7 @@ fn sanitize_profile_prose(text: &str, max_len: usize) -> String {
 
 /// Extract the first balanced `{...}` object from untrusted output, so fenced
 /// or prose-wrapped JSON still parses. Mirrors the constitution pipeline's
-/// extractor (which is private to codewhale-config).
+/// extractor (which is private to coding-assistant-config).
 fn extract_first_json_object(raw: &str) -> Option<&str> {
     let start = raw.find('{')?;
     let mut depth = 0usize;
@@ -2343,7 +2343,7 @@ models = ["glm-5.2", "deepseek-v4-pro"]
 
         // A linked profile directory is refused as a whole.
         let other = TempDir::new().unwrap();
-        std::fs::create_dir_all(other.path().join(".codewhale")).unwrap();
+        std::fs::create_dir_all(other.path().join(".coding-assistant")).unwrap();
         symlink(
             outside.path(),
             other.path().join(WORKSPACE_AGENT_PROFILE_DIR),
@@ -2575,12 +2575,12 @@ models = ["glm-5.2", "deepseek-v4-pro"]
             );
         }
         let profiles = load_workspace_agent_profiles(tmp.path()).unwrap();
-        let worker: codewhale_protocol::fleet::FleetWorkerSpec = serde_json::from_value(
+        let worker: coding_assistant_protocol::fleet::FleetWorkerSpec = serde_json::from_value(
             serde_json::json!({"id": "w", "name": "W", "host": {"kind": "local"}}),
         )
         .unwrap();
         let build = |id: &str, external: Option<&str>, frozen: bool| {
-            let mut tasks: Vec<codewhale_protocol::fleet::FleetTaskSpec> =
+            let mut tasks: Vec<coding_assistant_protocol::fleet::FleetTaskSpec> =
                 serde_json::from_value(serde_json::json!([{
                     "id": "t", "name": "T", "instructions": "Do it.",
                     "worker": {"agent_profile": id, "external_agent": external},

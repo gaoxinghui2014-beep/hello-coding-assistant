@@ -2,7 +2,7 @@
 //!
 //! The command renders `ConfigMessage::Keyed` through the presentation shape;
 //! this resolver maps each stable snake_case key to its `MessageId`.
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 
 pub(in crate::commands) fn resolve(key: &str) -> Option<MessageId> {
     Some(match key {

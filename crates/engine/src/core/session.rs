@@ -18,11 +18,11 @@ pub struct RecordedIntentMessage {
     pub text: String,
     pub message_index: Option<usize>,
 }
-use codewhale_core::prefix_cache::PrefixStabilityManager;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::{Message, SystemPrompt, Usage};
-use codewhale_runtime::prompt_zones::{AppendLog, FrozenPrefix};
-use codewhale_runtime::working_set::WorkingSet;
+use coding_assistant_core::prefix_cache::PrefixStabilityManager;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::{Message, SystemPrompt, Usage};
+use coding_assistant_runtime::prompt_zones::{AppendLog, FrozenPrefix};
+use coding_assistant_runtime::working_set::WorkingSet;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 
@@ -125,21 +125,21 @@ impl ToolActivationCache {
     }
 
     fn catalog_tool<'a>(
-        catalog: &'a [codewhale_models::Tool],
+        catalog: &'a [coding_assistant_models::Tool],
         name: &str,
-    ) -> Option<&'a codewhale_models::Tool> {
+    ) -> Option<&'a coding_assistant_models::Tool> {
         catalog
             .iter()
             .find(|tool| tool.name == name && tool.defer_loading.unwrap_or(false))
     }
 
     #[cfg(any(test, feature = "test-support"))]
-    fn serialized_bytes(tool: &codewhale_models::Tool) -> usize {
+    fn serialized_bytes(tool: &coding_assistant_models::Tool) -> usize {
         serde_json::to_vec(tool).map_or(usize::MAX, |bytes| bytes.len())
     }
 
     #[cfg(test)]
-    fn total_serialized_bytes(&self, catalog: &[codewhale_models::Tool]) -> usize {
+    fn total_serialized_bytes(&self, catalog: &[coding_assistant_models::Tool]) -> usize {
         self.names
             .iter()
             .filter_map(|name| Self::catalog_tool(catalog, name))
@@ -184,7 +184,7 @@ impl ToolActivationCache {
 
     pub fn revalidate_measured(
         &mut self,
-        catalog: &[codewhale_models::Tool],
+        catalog: &[coding_assistant_models::Tool],
         measure: &mut ToolActivationMeasurer<'_>,
     ) -> Result<Vec<String>, crate::tools::spec::ToolError> {
         let mut next = self.clone();
@@ -215,7 +215,7 @@ impl ToolActivationCache {
 
     #[cfg(any(test, feature = "test-support"))]
     pub fn test_measure(
-        catalog: &[codewhale_models::Tool],
+        catalog: &[coding_assistant_models::Tool],
         names: &[String],
     ) -> Result<ToolActivationMeasurement, crate::tools::spec::ToolError> {
         Ok(ToolActivationMeasurement {
@@ -235,7 +235,7 @@ impl ToolActivationCache {
     }
 
     #[cfg(any(test, feature = "test-support"))]
-    pub fn revalidate(&mut self, catalog: &[codewhale_models::Tool]) -> Vec<String> {
+    pub fn revalidate(&mut self, catalog: &[coding_assistant_models::Tool]) -> Vec<String> {
         self.revalidate_measured(catalog, &mut |names| Self::test_measure(catalog, names))
             .unwrap()
     }
@@ -243,7 +243,7 @@ impl ToolActivationCache {
     #[cfg(any(test, feature = "test-support"))]
     pub fn activate(
         &mut self,
-        catalog: &[codewhale_models::Tool],
+        catalog: &[coding_assistant_models::Tool],
         requested: &[String],
     ) -> ToolActivationDelta {
         self.activate_measured(catalog, requested, &mut |names| {
@@ -264,7 +264,7 @@ impl ToolActivationCache {
     /// the best match is always admitted. The batch is stored best-match-last.
     pub fn activate_measured(
         &mut self,
-        catalog: &[codewhale_models::Tool],
+        catalog: &[coding_assistant_models::Tool],
         requested: &[String],
         measure: &mut ToolActivationMeasurer<'_>,
     ) -> Result<ToolActivationDelta, crate::tools::spec::ToolError> {
@@ -276,7 +276,7 @@ impl ToolActivationCache {
 
     fn activate_inner(
         &mut self,
-        catalog: &[codewhale_models::Tool],
+        catalog: &[coding_assistant_models::Tool],
         requested: &[String],
         measure: &mut ToolActivationMeasurer<'_>,
     ) -> Result<ToolActivationDelta, crate::tools::spec::ToolError> {
@@ -480,7 +480,7 @@ pub struct Session {
     /// (#5577). Cleared when history is rewritten (compaction, restore).
     pub latest_parent_input_tokens: Option<u32>,
 
-    pub last_request_tools: Option<Vec<codewhale_models::Tool>>,
+    pub last_request_tools: Option<Vec<coding_assistant_models::Tool>>,
 
     pub agent_preset: Option<String>,
     pub session_role: Option<crate::session_roles::SessionRole>,
@@ -652,8 +652,8 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn deferred_tool(name: &str, description_bytes: usize) -> codewhale_models::Tool {
-        codewhale_models::Tool {
+    fn deferred_tool(name: &str, description_bytes: usize) -> coding_assistant_models::Tool {
+        coding_assistant_models::Tool {
             tool_type: None,
             name: name.to_string(),
             description: "x".repeat(description_bytes),

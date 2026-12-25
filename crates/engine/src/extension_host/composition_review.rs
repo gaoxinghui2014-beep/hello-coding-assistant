@@ -36,11 +36,11 @@ pub fn review(input: &Value) -> Result<Value, String> {
         Some((runtime, _)) => runtime,
         None => {
             let choice = if bun_failed {
-                codewhale_config::extension_host::ExtensionHostRuntime::Node
+                coding_assistant_config::extension_host::ExtensionHostRuntime::Node
             } else {
                 options.runtime
             };
-            codewhale_dependencies::resolve_extension_host_runtime(
+            coding_assistant_dependencies::resolve_extension_host_runtime(
                 choice,
                 options.node_override.as_deref(),
                 options.bun_override.as_deref(),
@@ -88,7 +88,7 @@ async fn bounded_read(pipe: impl AsyncRead + Unpin, limit: usize) -> Result<Vec<
 async fn run(launch: super::supervisor::HostLaunch, input: Vec<u8>) -> Result<Value, String> {
     use std::process::Stdio;
     let mut command = tokio::process::Command::new(&launch.program);
-    codewhale_util::utils::suppress_tokio_console_window(&mut command);
+    coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
     command
         .args(&launch.args)
         .current_dir(&launch.cwd)
@@ -103,7 +103,7 @@ async fn run(launch: super::supervisor::HostLaunch, input: Vec<u8>) -> Result<Va
         .chain(&launch.runtime_env)
         .map(|(key, value)| (key.as_str(), value.as_str()));
     for (key, value) in
-        codewhale_runtime::child_env::sanitized_plugin_mcp_env_from(std::env::vars_os(), overrides)
+        coding_assistant_runtime::child_env::sanitized_plugin_mcp_env_from(std::env::vars_os(), overrides)
     {
         command.env(key, value);
     }
@@ -114,7 +114,7 @@ async fn run(launch: super::supervisor::HostLaunch, input: Vec<u8>) -> Result<Va
         .spawn()
         .map_err(|_| "composition reviewer could not start")?;
     let tree = Arc::new(
-        codewhale_runtime::process_tree::ProcessTree::attach_tokio(&child)
+        coding_assistant_runtime::process_tree::ProcessTree::attach_tokio(&child)
             .map_err(|_| "composition reviewer containment failed")?,
     );
     #[cfg(windows)]

@@ -1,4 +1,4 @@
-//! User-authored theme overlays loaded from the Codewhale-owned themes directory.
+//! User-authored theme overlays loaded from the CodingAssistant-owned themes directory.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::Read;
@@ -278,9 +278,9 @@ pub fn list_user_theme_options() -> Vec<UserThemeOption> {
 }
 
 pub fn user_themes_dir() -> Result<PathBuf, String> {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
         .map(|home| home.join("themes"))
-        .map_err(|error| format!("failed to resolve Codewhale themes directory: {error}"))
+        .map_err(|error| format!("failed to resolve Coding Assistant themes directory: {error}"))
 }
 
 fn reject_symlink_directory(path: &Path) -> Result<(), String> {
@@ -344,7 +344,7 @@ pub(crate) mod tests {
     use std::ffi::{OsStr, OsString};
     use std::sync::{Mutex, MutexGuard, OnceLock};
 
-    /// Serialise env-mutating tests: these poke `CODEWHALE_HOME`, which is
+    /// Serialise env-mutating tests: these poke `CODING_ASSISTANT_HOME`, which is
     /// process-global. Same shape as `crates/secrets` and `crates/config`.
     pub(crate) fn lock_test_env() -> MutexGuard<'static, ()> {
         static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -397,7 +397,7 @@ pub(crate) mod tests {
     fn user_theme_loads_fixed_file_and_rejects_unknown_fields() {
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
         let themes = temp.path().join("themes");
         fs::create_dir(&themes).unwrap();
         fs::write(
@@ -423,7 +423,7 @@ pub(crate) mod tests {
         use std::os::unix::fs::symlink;
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
         let themes = temp.path().join("themes");
         fs::create_dir(&themes).unwrap();
         let outside = temp.path().join("outside.json");
@@ -436,7 +436,7 @@ pub(crate) mod tests {
     fn list_user_theme_options_keeps_only_valid_sorted_overlays() {
         let _lock = lock_test_env();
         let temp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
         let themes = temp.path().join("themes");
         fs::create_dir(&themes).unwrap();
         let valid = r##"{"schema_version":1,"base":"dark","colors":{}}"##;

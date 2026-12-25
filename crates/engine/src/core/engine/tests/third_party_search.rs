@@ -5,8 +5,8 @@ use crate::tools::web::consent::{
     self, CONSENT_APPROVAL_KEY_PREFIX, CONSENT_MARKER_KEY, DECLINED_MESSAGE, ThirdPartySearch,
     WITHHELD_MESSAGE,
 };
-use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
-use codewhale_runtime::config::{
+use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+use coding_assistant_runtime::config::{
     PersistedSearchChoice, SearchProvider, SearchThirdParty, read_persisted_search_choice,
 };
 
@@ -134,11 +134,11 @@ async fn run_search(scenario: Scenario<'_>) -> Run {
     let dir = tempdir().expect("tempdir");
     let home = dir.path().join("home");
     fs::create_dir_all(&home).expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let _home = EnvVarGuard::set("HOME", &home);
     let _user_profile = EnvVarGuard::set("USERPROFILE", &home);
-    let _search_provider = EnvVarGuard::remove("CODEWHALE_SEARCH_PROVIDER");
-    let _search_key = EnvVarGuard::remove("CODEWHALE_SEARCH_API_KEY");
+    let _search_provider = EnvVarGuard::remove("CODING_ASSISTANT_SEARCH_PROVIDER");
+    let _search_key = EnvVarGuard::remove("CODING_ASSISTANT_SEARCH_API_KEY");
     let _tavily = EnvVarGuard::remove("TAVILY_API_KEY");
     let _firecrawl = EnvVarGuard::remove("FIRECRAWL_API_KEY");
     let _specstream_key = match scenario.specstream {
@@ -236,7 +236,7 @@ async fn run_search(scenario: Scenario<'_>) -> Run {
                 };
                 cards.push(card);
                 if let Some(provider) = scenario.pin_before_answer {
-                    codewhale_runtime::config_persistence::persist_table_string_key(
+                    coding_assistant_runtime::config_persistence::persist_table_string_key(
                         Some(&config_path),
                         "search",
                         "provider",
@@ -246,7 +246,7 @@ async fn run_search(scenario: Scenario<'_>) -> Run {
                 }
                 if let Some(ConfigCommand { provider, saved }) = config_command.take() {
                     if saved {
-                        codewhale_runtime::config_persistence::persist_table_string_key(
+                        coding_assistant_runtime::config_persistence::persist_table_string_key(
                             Some(&config_path),
                             "search",
                             "provider",
@@ -727,7 +727,7 @@ async fn a_provider_saved_from_the_card_applies_with_the_permission_it_gives() {
     let agents = [("child", &child), ("grandchild", &grandchild)];
     assert_searches(&session, &agents, WITHHELD_MESSAGE, "before the answer").await;
 
-    let (_, undo) = codewhale_runtime::config_persistence::persist_table_string_key_undoable(
+    let (_, undo) = coding_assistant_runtime::config_persistence::persist_table_string_key_undoable(
         Some(&session.config_path),
         "search",
         "provider",
@@ -899,7 +899,7 @@ async fn a_hold_or_a_decline_reaches_a_grandchild_past_an_idle_parent() {
     assert_searches(&session, &grandchild, "firecrawl", "while search is on").await;
     assert_eq!(child.third_party_search.get(), ThirdPartySearch::Allowed);
 
-    codewhale_runtime::config_persistence::persist_unset_table_key(
+    coding_assistant_runtime::config_persistence::persist_unset_table_key(
         Some(&session.config_path),
         "search",
         "third_party",
@@ -930,7 +930,7 @@ async fn a_saved_provider_neither_replaces_nor_permits_past_a_higher_layer() {
     let base = SearchSession::with_config(dir.path(), "[search]\nprovider = \"bing\"\n").api;
     let layered = |provider| {
         let mut api = base.clone();
-        api.search = Some(codewhale_runtime::config::SearchConfig {
+        api.search = Some(coding_assistant_runtime::config::SearchConfig {
             provider,
             ..Default::default()
         });
@@ -949,7 +949,7 @@ async fn a_saved_provider_neither_replaces_nor_permits_past_a_higher_layer() {
     assert_eq!(context.third_party_search.get(), ThirdPartySearch::Withheld);
     assert!(context.third_party_search.chosen().is_none());
 
-    let _env = EnvVarGuard::set("CODEWHALE_SEARCH_PROVIDER", "sofya");
+    let _env = EnvVarGuard::set("CODING_ASSISTANT_SEARCH_PROVIDER", "sofya");
     let environment = SearchSession::open(dir.path(), base);
     let context = environment.context();
     assert_eq!(context.third_party_search.get(), ThirdPartySearch::Allowed);
@@ -968,7 +968,7 @@ async fn a_managed_off_reaches_every_agent_whatever_the_person_saved() {
         "[search]\nnative = false\nthird_party = \"off\"\n",
     )
     .expect("managed");
-    let _managed = EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", &managed);
+    let _managed = EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", &managed);
     for document in ["", "[search]\nthird_party = \"on\"\n"] {
         let path = dir.path().join("config.toml");
         fs::write(&path, document).expect("config");
@@ -1012,7 +1012,7 @@ async fn the_card_names_the_provider_the_search_would_use() {
 async fn a_provider_change_outside_the_card_reaches_running_agents() {
     let _lock = lock_test_env();
     let dir = tempdir().expect("tempdir");
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let (engine, handle) = Engine::new(
         EngineConfig {
             workspace: dir.path().to_path_buf(),
@@ -1046,7 +1046,7 @@ async fn accepting_search_keeps_a_higher_priority_provider() {
     let document = "[search]\nprovider = \"bing\"\nthird_party = \"ask\"\n";
     for source in ["profile", "environment", "session"] {
         let _env = (source == "environment")
-            .then(|| EnvVarGuard::set("CODEWHALE_SEARCH_PROVIDER", "firecrawl"));
+            .then(|| EnvVarGuard::set("CODING_ASSISTANT_SEARCH_PROVIDER", "firecrawl"));
         let mut api = SearchSession::with_config(dir.path(), document).api;
         if source == "profile" {
             api.search.as_mut().unwrap().provider = Some(SearchProvider::Firecrawl);

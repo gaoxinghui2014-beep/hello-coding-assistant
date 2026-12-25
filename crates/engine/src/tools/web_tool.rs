@@ -13,7 +13,7 @@ use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
 use super::web_search::WebSearchTool;
-use codewhale_tools::required_action;
+use coding_assistant_tools::required_action;
 
 pub struct WebTool {
     name: &'static str,

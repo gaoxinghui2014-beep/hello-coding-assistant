@@ -1,4 +1,4 @@
-// PetSim — the portable core of the Codewhale pet.
+// PetSim — the portable core of the Coding Assistant pet.
 //
 // This is a faithful, DOM-free port of the consort study's particle engine
 // (grammar.js). The same code — same constants, same order of operations — is

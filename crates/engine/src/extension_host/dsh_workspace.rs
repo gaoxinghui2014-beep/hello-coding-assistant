@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use codewhale_workflow_py::ToolCallResponse;
+use coding_assistant_workflow_py::ToolCallResponse;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -18,7 +18,7 @@ const MAX_WRITE_BYTES: usize = 1024 * 1024;
 const MAX_READ_LINES: u64 = 10_000;
 const MAX_ARGS: usize = 8;
 const MAX_ARG_BYTES: usize = 1024;
-const LOG: &str = "codewhale::dsh_workspace";
+const LOG: &str = "coding-assistant::dsh_workspace";
 
 static CONFINE_GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
@@ -467,7 +467,7 @@ fn exec_outcome(response: ToolCallResponse) -> Value {
 mod tests {
     use super::super::dsh_broker::BrokerContext;
     use super::*;
-    use codewhale_config::OwnerRef;
+    use coding_assistant_config::OwnerRef;
 
     fn call(owner: &OwnerRef, method: &str, input: Value) -> BrokerCall {
         BrokerCall {
@@ -696,7 +696,7 @@ mod tests {
             ".git/config",
             ".GIT/hooks/pre-commit",
             "src/.git",
-            ".codewhale/x",
+            ".coding-assistant/x",
         ] {
             assert!(write(raw).is_err(), "{raw}");
         }
@@ -737,19 +737,19 @@ mod tests {
             "sub/GIT~2/HEAD",
             "CODEWH~1",
             "CODEWH~1/config.json",
-            "codew~1/auth.json",
+            "ca~1/auth.json",
             "code~1/sessions",
             "SUBDIR~1/file.txt",
             ".git::$INDEX_ALLOCATION",
             ".GIT::$INDEX_ALLOCATION",
             "sub/.git:stream",
-            "sub/.codewhale:secret",
+            "sub/.coding-assistant:secret",
             "file.txt:Zone.Identifier",
             "C:rel.txt",
             ".git.",
             ".git /config",
-            ".codewhale.",
-            "sub/.codewhale /x",
+            ".coding-assistant.",
+            "sub/.coding-assistant /x",
         ] {
             assert!(
                 resolve_for(&tool, alias, Access::Read, true).is_err(),
@@ -765,14 +765,14 @@ mod tests {
             "GIT~1/hooks/pre-commit",
             "git~1",
             "CODEWH~1/config.json",
-            "codew~2",
+            "ca~2",
             ".git::$INDEX_ALLOCATION",
             "sub/.git:stream",
-            "sub/.codewhale:secret",
+            "sub/.coding-assistant:secret",
             ".git.",
             ".git ",
-            ".codewhale.",
-            ".codewhale ",
+            ".coding-assistant.",
+            ".coding-assistant ",
         ] {
             assert!(
                 protected_for(metadata, true),

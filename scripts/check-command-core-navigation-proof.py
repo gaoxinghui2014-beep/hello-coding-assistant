@@ -26,7 +26,7 @@ NAMES = {
 }
 REQUIRED = {ROOTS[0]} | {f"{GROUP}/{name}.rs" for name in NAMES}
 ALLOWED_NORMAL = {
-    "codewhale-portable-core-navigation", "codewhale-command-contract", "codewhale-protocol", "codewhale-app-server-protocol",
+    "coding-assistant-portable-core-navigation", "coding-assistant-command-contract", "coding-assistant-protocol", "coding-assistant-app-server-protocol",
     "chrono", "iana-time-zone", "android_system_properties", "libc", "core-foundation-sys",
     "iana-time-zone-haiku", "js-sys", "cfg-if", "futures-util", "futures-core", "futures-task",
     "pin-project-lite", "slab", "wasm-bindgen", "once_cell", "wasm-bindgen-macro", "quote",
@@ -37,7 +37,7 @@ ALLOWED_NORMAL = {
     "zmij", "uuid", "getrandom", "r-efi",
 }
 HOST_IMPORT = re.compile(
-    r"\b(?:App|AppAction|codewhale_(?:tui|core|runtime|config|execpolicy|secrets|state|localization))\b"
+    r"\b(?:App|AppAction|coding_assistant_(?:tui|core|runtime|config|execpolicy|secrets|state|localization))\b"
     r"|\bcrate::(?:tui|core|config|commands)\b|\bsuper::core\b|\bBox\s*<"
     r"|\bstd::(?:fs|net|process|env)\b|\binclude(?:_str|_bytes)?\s*!"
 )
@@ -57,7 +57,7 @@ def conditional_source(text):
 def graph_violations(graph):
     names = {line.split()[0] for line in graph.splitlines() if line.strip()}
     errors = [f"unapproved normal dependency: {name}" for name in sorted(names - ALLOWED_NORMAL)]
-    for required in ("codewhale-portable-core-navigation", "codewhale-command-contract", "codewhale-protocol"):
+    for required in ("coding-assistant-portable-core-navigation", "coding-assistant-command-contract", "coding-assistant-protocol"):
         if required not in names:
             errors.append(f"missing actual normal graph package: {required}")
     return errors
@@ -102,8 +102,8 @@ def violations(root):
     if manifest.get("package", {}).get("publish") is not False:
         errors.append("proof must remain unpublished")
     deps = manifest.get("dependencies", {})
-    contract = deps.get("codewhale-command-contract", {})
-    if set(deps) != {"codewhale-command-contract"} or not isinstance(contract, dict) or (root / MANIFEST).parent.joinpath(contract.get("path", "")).resolve() != (root / "crates/command-contract").resolve():
+    contract = deps.get("coding-assistant-command-contract", {})
+    if set(deps) != {"coding-assistant-command-contract"} or not isinstance(contract, dict) or (root / MANIFEST).parent.joinpath(contract.get("path", "")).resolve() != (root / "crates/command-contract").resolve():
         errors.append("actual shared contract must be the sole normal direct dependency")
     if manifest.get("dev-dependencies") or manifest.get("build-dependencies") or manifest.get("target"):
         errors.append("proof cannot hide a host or substitute behind test/build/target dependencies")

@@ -85,8 +85,8 @@ jobs:
             platform: windows-arm64
             arch: ARM64
     env:
-      CODEWHALE_DEV_CACHE: '0'
-      CODEWHALE_BUILD_SHA: ${{ github.sha }}
+      CODING_ASSISTANT_DEV_CACHE: '0'
+      CODING_ASSISTANT_BUILD_SHA: ${{ github.sha }}
       RUSTFLAGS: -Dwarnings
       RUST_MIN_STACK: '16777216'
       TARGET: ${{ matrix.target }}
@@ -115,19 +115,19 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          scripts/dev-cargo.sh build --profile dist --locked --target "$TARGET" -p codewhale-cli
+          scripts/dev-cargo.sh build --profile dist --locked --target "$TARGET" -p coding-assistant-cli
           bin_dir="target/$TARGET/dist"
-          cp "$bin_dir/codewhale.exe" "$bin_dir/codew.exe"
-          cmp "$bin_dir/codewhale.exe" "$bin_dir/codew.exe"
-          for binary in codewhale codew; do
+          cp "$bin_dir/coding-assistant.exe" "$bin_dir/ca.exe"
+          cmp "$bin_dir/coding-assistant.exe" "$bin_dir/ca.exe"
+          for binary in coding-assistant ca; do
             "$bin_dir/$binary.exe" --version
             cp "$bin_dir/$binary.exe" "$binary-$PLATFORM.exe"
           done
-          cp "codewhale-$PLATFORM.exe" "codewhale-tui-$PLATFORM.exe"
+          cp "coding-assistant-$PLATFORM.exe" "coding-assistant-tui-$PLATFORM.exe"
       - name: Check Windows static imports
         shell: pwsh
         run: |
-          $binaries = @("codewhale-$env:PLATFORM.exe", "codew-$env:PLATFORM.exe", "codewhale-tui-$env:PLATFORM.exe")
+          $binaries = @("coding-assistant-$env:PLATFORM.exe", "ca-$env:PLATFORM.exe", "coding-assistant-tui-$env:PLATFORM.exe")
           python scripts/release/check-windows-imports.py --expected-machine $env:PLATFORM --output "$env:RUNNER_TEMP/windows-imports-$env:PLATFORM" @binaries
           if ($LASTEXITCODE -ne 0) { throw 'Windows static import qualification failed' }
       - name: Retain Windows import receipts
@@ -142,7 +142,7 @@ jobs:
         if: ${{ !cancelled() && matrix.platform == 'windows-x64' && steps.dist.outcome == 'success' }}
         timeout-minutes: 5
         shell: pwsh
-        run: node scripts/release/windows-terminal-clipboard.mjs "target/$env:TARGET/dist/codewhale.exe" "$env:RUNNER_TEMP/windows-clipboard"
+        run: node scripts/release/windows-terminal-clipboard.mjs "target/$env:TARGET/dist/coding-assistant.exe" "$env:RUNNER_TEMP/windows-clipboard"
       - name: Retain clipboard evidence
         if: always() && matrix.platform == 'windows-x64'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

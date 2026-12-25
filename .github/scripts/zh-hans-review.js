@@ -3,8 +3,8 @@
 const REVIEWER = 'SparkofSpike';
 const BYPASS_LABEL = 'zh-review:bypass';
 const STATUS_CONTEXT = 'zh-hans-review';
-const PR_COMMENT_MARKER = '<!-- codewhale:zh-hans-review-request -->';
-const ISSUE_COMMENT_MARKER = '<!-- codewhale:zh-hans-issue-ping -->';
+const PR_COMMENT_MARKER = '<!-- coding-assistant:zh-hans-review-request -->';
+const ISSUE_COMMENT_MARKER = '<!-- coding-assistant:zh-hans-issue-ping -->';
 const REQUIRED_PR_LABELS = ['area:localization', 'lang:zh'];
 
 const ZH_HANS_PATH_PATTERNS = [
@@ -158,7 +158,7 @@ function evaluatePrGate({
   };
 }
 
-function glossaryUrl(owner = 'codewhale-hq', repo = 'Codewhale') {
+function glossaryUrl(owner = 'coding-assistant-hq', repo = 'CodingAssistant') {
   return `https://github.com/${owner}/${repo}/blob/main/docs/zh_hans/GLOSSARY.md`;
 }
 

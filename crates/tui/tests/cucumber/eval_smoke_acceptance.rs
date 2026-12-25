@@ -30,8 +30,8 @@ struct EvalSmokeWorld {
     exit_status: Option<ExitStatus>,
 }
 
-#[given("a clean CodeWhale evaluation workspace")]
-fn clean_codewhale_evaluation_workspace(world: &mut EvalSmokeWorld) {
+#[given("a clean Coding Assistant evaluation workspace")]
+fn clean_coding_assistant_evaluation_workspace(world: &mut EvalSmokeWorld) {
     world._record_dir = Some(TempDir::new().expect("evaluation TempDir"));
 }
 
@@ -42,7 +42,7 @@ fn eval_harness_runs_shell_command(world: &mut EvalSmokeWorld) {
         .as_ref()
         .expect("evaluation workspace should exist");
 
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .args([
             "eval",
             "--json",
@@ -52,7 +52,7 @@ fn eval_harness_runs_shell_command(world: &mut EvalSmokeWorld) {
         ])
         .arg(record_dir.path())
         .output()
-        .expect("codewhale eval should start");
+        .expect("coding-assistant eval should start");
 
     // Capture stdout/stderr for diagnostics
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -87,7 +87,7 @@ fn binary_exits_without_crashing(world: &mut EvalSmokeWorld) {
     assert_no_signal_crash(&status);
     assert!(
         exit_code == 0 || exit_code == 1,
-        "codewhale eval exited with unexpected code {exit_code} (expected 0 or 1)"
+        "coding-assistant eval exited with unexpected code {exit_code} (expected 0 or 1)"
     );
 
     let report = world.report.as_ref().expect("eval report should exist");
@@ -163,7 +163,7 @@ fn assert_no_signal_crash(status: &ExitStatus) {
     use std::os::unix::process::ExitStatusExt;
     assert!(
         status.signal().is_none(),
-        "codewhale eval was killed by signal {} (crash?)",
+        "coding-assistant eval was killed by signal {} (crash?)",
         status.signal().unwrap()
     );
 }

@@ -5,13 +5,13 @@ use axum::extract::{Query, State};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use codewhale_engine::project_context::{
+use coding_assistant_engine::project_context::{
     InstructionBudgets, InstructionSettings, assemble_instruction_block,
     capture_instruction_context, estimate_instruction_tokens,
 };
-use codewhale_engine::runtime_threads::ThreadRecord;
-use codewhale_runtime::config::Config;
-use codewhale_skills::{SkillListingConfig, SkillSource};
+use coding_assistant_engine::runtime_threads::ThreadRecord;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_skills::{SkillListingConfig, SkillSource};
 
 use super::context::{STANDING_MAX_ITEMS, inert_text, standing_display_path};
 use super::{ApiError, RuntimeApiState};
@@ -33,12 +33,12 @@ pub(super) async fn get(
     Query(query): Query<CustomizationsQuery>,
 ) -> Result<Json<Value>, ApiError> {
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         let same_recorded_root = |recorded: &Path, canonical: &Path| {
-            use codewhale_util::path_identity::metadata_is_link_or_reparse;
+            use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 
             recorded == canonical
                 || (recorded.is_absolute()
@@ -82,7 +82,7 @@ pub(super) async fn get(
                 return Err(denied());
             }
         } else if scope.is_none()
-            && !codewhale_runtime::config::is_workspace_trusted(&canonical)
+            && !coding_assistant_runtime::config::is_workspace_trusted(&canonical)
             && !state
                 .runtime_threads
                 .has_recorded_workspace(|recorded| same_recorded_root(recorded, &canonical))
@@ -91,11 +91,11 @@ pub(super) async fn get(
             return Err(denied());
         }
         let (workspace, directory) =
-            codewhale_util::workspace_dir::open_pinned_workspace_directory(&canonical)
+            coding_assistant_util::workspace_dir::open_pinned_workspace_directory(&canonical)
                 .map_err(|_| denied())?;
         if workspace != canonical
             || scope.as_ref().is_some_and(|scope| {
-                !codewhale_util::files::same_file(&scope.directory, &directory).unwrap_or(false)
+                !coding_assistant_util::files::same_file(&scope.directory, &directory).unwrap_or(false)
             })
         {
             return Err(denied());
@@ -147,10 +147,10 @@ pub(super) async fn get(
         }
 
         let (reopened, current) =
-            codewhale_util::workspace_dir::open_workspace_directory(&query.workspace)
+            coding_assistant_util::workspace_dir::open_workspace_directory(&query.workspace)
                 .map_err(|_| denied())?;
         if reopened != workspace
-            || !codewhale_util::files::same_file(&directory, &current).map_err(|_| denied())?
+            || !coding_assistant_util::files::same_file(&directory, &current).map_err(|_| denied())?
         {
             return Err(denied());
         }
@@ -193,7 +193,7 @@ fn route_budget(
         config.active_provider_identity()
     };
     let route = identity.ok().and_then(|identity| {
-        codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+        coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
             config,
             &identity,
             thread
@@ -205,8 +205,8 @@ fn route_budget(
     let Some(route) = route else {
         return (None, None, None);
     };
-    let limits = codewhale_engine::route_budget::known_route_limits(route.candidate.limits());
-    let output = codewhale_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
+    let limits = coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits());
+    let output = coding_assistant_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
         route.identity.provider,
         &route.model,
         limits,
@@ -271,27 +271,27 @@ fn measure_rules(
 fn measure_skills(
     workspace: &Path,
     config: &Config,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
     window_tokens: Option<u32>,
 ) -> Value {
     let skills_dir = config.skills_dir();
     let skills_config = config.skills_config();
-    let registry = codewhale_skills::discover_for_workspace(
+    let registry = coding_assistant_skills::discover_for_workspace(
         workspace,
         Some(&skills_dir),
         &skills_config,
         Some(plugins),
     )
     .into_enabled();
-    let settings = codewhale_runtime::settings::Settings::load_read_only().unwrap_or_default();
-    let locale = codewhale_localization::resolve_locale(&settings.locale).tag();
+    let settings = coding_assistant_runtime::settings::Settings::load_read_only().unwrap_or_default();
+    let locale = coding_assistant_localization::resolve_locale(&settings.locale).tag();
     let listing = SkillListingConfig::from_config(&skills_config);
-    let always = codewhale_skills::render_always_loaded_skills(
+    let always = coding_assistant_skills::render_always_loaded_skills(
         &registry,
         &skills_config.always_load_names(),
         &skills_config.bundled,
     );
-    let measurement = codewhale_skills::measure_available_skills_index(
+    let measurement = coding_assistant_skills::measure_available_skills_index(
         &registry,
         locale,
         workspace,
@@ -300,9 +300,9 @@ fn measure_skills(
         listing.budget_chars(window_tokens),
         &always.loaded_names,
     );
-    let owned_skills = codewhale_runtime::config::owned_skills_dir();
+    let owned_skills = coding_assistant_runtime::config::owned_skills_dir();
     let project_root =
-        (!codewhale_util::files::workspace_is_user_home(workspace)).then_some(workspace);
+        (!coding_assistant_util::files::workspace_is_user_home(workspace)).then_some(workspace);
     let items = measurement
         .items
         .iter()
@@ -313,7 +313,7 @@ fn measure_skills(
                 SkillSource::Plugin { plugin_id, .. } => ("plugin", Some(inert_text(plugin_id))),
                 SkillSource::Native
                     if owned_skills.as_deref().is_some_and(|dir| {
-                        codewhale_skills::is_bundled_copy(&skill.path, &skill.name, dir)
+                        coding_assistant_skills::is_bundled_copy(&skill.path, &skill.name, dir)
                     }) =>
                 {
                     ("built_in", None)
@@ -350,9 +350,9 @@ fn measure_skills(
 fn measure_agents(
     workspace: &Path,
     config: &Config,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> (Option<Value>, bool) {
-    let roster = codewhale_engine::fleet::identity::load_effective_roster(
+    let roster = coding_assistant_engine::fleet::identity::load_effective_roster(
         &config.fleet_config(),
         workspace,
         Some(plugins),
@@ -407,7 +407,7 @@ fn bounded_description(description: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::project_context::{InstructionBudgetConfig, InstructionBudgetPolicy};
+    use coding_assistant_engine::project_context::{InstructionBudgetConfig, InstructionBudgetPolicy};
 
     #[test]
     fn workspace_customizations_refuse_policy_reports_measured_rule_loss() -> anyhow::Result<()> {

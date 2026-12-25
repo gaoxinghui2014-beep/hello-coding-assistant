@@ -26,36 +26,36 @@ use tokio::sync::{Mutex as AsyncMutex, OwnedRwLockReadGuard, OwnedRwLockWriteGua
 mod concurrency;
 use concurrency::{ProviderConcurrencyLimiter, ProviderRequestPermit};
 
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogOffering, CatalogRefreshError, CatalogSource, ProviderCatalogDelta,
     base_url_fingerprint, now_unix,
 };
 #[cfg(any(test, feature = "test-support"))]
-use codewhale_config::catalog::{CatalogSnapshot, CatalogStatus, ProviderCatalogCache};
-use codewhale_config::provider::WireFormat;
-use codewhale_config::responses_dialect::{ResponsesPathPolicy, ResponsesProfileId};
-use codewhale_config::route::{
+use coding_assistant_config::catalog::{CatalogSnapshot, CatalogStatus, ProviderCatalogCache};
+use coding_assistant_config::provider::WireFormat;
+use coding_assistant_config::responses_dialect::{ResponsesPathPolicy, ResponsesProfileId};
+use coding_assistant_config::route::{
     LogicalModelRef, ReadyRouteCandidate, RouteLimits, RouteRequest, RouteResolver,
 };
-use codewhale_config::{auth_mode_disables_api_key, is_upstream_auth_header};
+use coding_assistant_config::{auth_mode_disables_api_key, is_upstream_auth_header};
 
 use crate::llm_client::{
     LlmClient, LlmError, OutboundWireObservation, RetryConfig as LlmRetryConfig,
     ToolWireMeasurement, extract_retry_after, observe_outbound_wire, retry_delay_from_error_body,
     sanitize_http_error_body, with_retry,
 };
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::{Config, ProviderIdentity, RetryPolicy, validate_route};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::{Config, ProviderIdentity, RetryPolicy, validate_route};
 #[cfg(test)]
 #[path = "client/catalog_tests.rs"]
 mod catalog_tests;
 
-use codewhale_models::Role;
-use codewhale_models::{
+use coding_assistant_models::Role;
+use coding_assistant_models::{
     ContentBlock, Message, MessageRequest, MessageResponse, SystemPrompt, Usage,
 };
-use codewhale_runtime::logging;
-use codewhale_sanitize::sanitize::redact_url_for_display;
+use coding_assistant_runtime::logging;
+use coding_assistant_sanitize::sanitize::redact_url_for_display;
 
 /// Every provider request that can feed the interactive TUI's attached CWC run
 /// takes a shared permit at this lowest common dispatch seam. Runtime Chat holds
@@ -150,7 +150,7 @@ pub fn try_acquire_runtime_chat_inference_ownership() -> Option<RuntimeChatInfer
 }
 
 /// Join the attached interactive CWC run as a provider-output participant.
-/// Standalone background adapters that bypass `CodewhaleClient::create_message`
+/// Standalone background adapters that bypass `CodingAssistantClient::create_message`
 /// use this guard and retain it through response decoding.
 pub async fn acquire_remote_control_inference_participant() -> RemoteControlInferencePermit {
     let gate = runtime_chat_inference_gate().read_owned().await;
@@ -163,7 +163,7 @@ tokio::task_local! {
 
 pub(crate) fn opencode_conversation_key(session: &str, child: Option<&str>) -> String {
     let key = serde_json::to_vec(&(session, child)).expect("strings serialize to JSON");
-    codewhale_runtime::hashing::sha256_hex(key)
+    coding_assistant_runtime::hashing::sha256_hex(key)
 }
 
 // === Types ===
@@ -229,10 +229,10 @@ pub struct TranslationProviderResponse {
 
 /// Universal client for the resolved provider route.
 #[must_use]
-pub struct CodewhaleClient {
+pub struct CodingAssistantClient {
     pub(super) http_client: reqwest::Client,
     catalog_connection_base: Option<String>,
-    go_route: Option<(codewhale_config::route::CatalogConnection, String)>,
+    go_route: Option<(coding_assistant_config::route::CatalogConnection, String)>,
     // Catalogs and probes must never forward frozen custom auth headers to a
     // provider-supplied redirect destination. Inference keeps its own policy.
     models_http_client: reqwest::Client,
@@ -244,7 +244,7 @@ pub struct CodewhaleClient {
     /// name, CLI, OAuth, …), named in authentication errors (#6528).
     api_key_source: String,
     pub(crate) session_key_admission:
-        Option<codewhale_runtime::config::SessionProviderKeyAdmission>,
+        Option<coding_assistant_runtime::config::SessionProviderKeyAdmission>,
     device_models: Option<device_models::DeviceModels>,
     /// For a subscription sign-in route (ChatGPT, xAI OAuth): which account
     /// is signed in and how to switch, appended to plan-quota errors. Holds
@@ -253,7 +253,7 @@ pub struct CodewhaleClient {
     resume_account_scope: Option<String>,
     exec_plugin_grant: Option<uuid::Uuid>,
     /// Reviewed runtime authority and OAuth descriptor travel with the frozen route.
-    plugin_provider: Option<Box<codewhale_runtime::config::ProviderConfig>>,
+    plugin_provider: Option<Box<coding_assistant_runtime::config::ProviderConfig>>,
     /// Read-only diagnostic probes must never migrate or refresh the grant.
     plugin_oauth_read_only: bool,
     claude_org: Option<Arc<claude_org::ClaudeOrgAuth>>,
@@ -280,7 +280,7 @@ pub struct CodewhaleClient {
     /// Whether credential-shaped tool output is masked before it is sent to an
     /// upstream model. The safe default is `true`; it is `false` only after the
     /// user disabled `[redaction] model_bound` and confirmed the opt-out on the
-    /// startup gate (see [`codewhale_config::redaction`]). Routing/classification
+    /// startup gate (see [`coding_assistant_config::redaction`]). Routing/classification
     /// summaries and durable goal-state text keep their own always-on redaction
     /// regardless of this flag.
     model_bound_masking: bool,
@@ -294,7 +294,7 @@ pub struct CodewhaleClient {
     openrouter_vendor: Option<String>,
     billing_surface: Option<String>,
     billing_mode: crate::cost_status::RouteBillingMode,
-    configured_models: Arc<Vec<codewhale_config::catalog::configured::ConfiguredModel>>,
+    configured_models: Arc<Vec<coding_assistant_config::catalog::configured::ConfiguredModel>>,
     context_window_override: Option<u32>,
     model_context_windows: Option<std::collections::BTreeMap<String, u32>>,
     literal_auto: bool,
@@ -304,8 +304,8 @@ pub struct CodewhaleClient {
     /// route's context window.
     route_limits: Option<RouteLimits>,
     context_window: Option<crate::route_runtime::ContextWindowResolution>,
-    route_facts: Option<Arc<codewhale_config::catalog::CatalogOffering>>,
-    /// Verified ChatGPT subject captured with Codewhale's own selected grant.
+    route_facts: Option<Arc<coding_assistant_config::catalog::CatalogOffering>>,
+    /// Verified ChatGPT subject captured with Coding Assistant's own selected grant.
     pub(super) codex_account_id: Option<String>,
     /// Opaque reasoning is bound to this verified grant identity, stable across
     /// token refresh and absent on custom API-key routes.
@@ -354,15 +354,15 @@ const RECOVERY_PROBE_COOLDOWN: Duration = Duration::from_secs(15);
 
 const DEFAULT_CLIENT_RATE_LIMIT_RPS: f64 = 8.0;
 const DEFAULT_CLIENT_RATE_LIMIT_BURST: f64 = 16.0;
-const ALLOW_INSECURE_HTTP_ENV: &str = "CODEWHALE_ALLOW_INSECURE_HTTP";
+const ALLOW_INSECURE_HTTP_ENV: &str = "CODING_ASSISTANT_ALLOW_INSECURE_HTTP";
 /// Legacy alias for [`ALLOW_INSECURE_HTTP_ENV`].
 const LEGACY_ALLOW_INSECURE_HTTP_ENV: &str = "DEEPSEEK_ALLOW_INSECURE_HTTP";
 
 fn client_user_agent(_api_provider: ProviderKind) -> &'static str {
     concat!(
-        "Mozilla/5.0 (compatible; codewhale/",
+        "Mozilla/5.0 (compatible; coding-assistant/",
         env!("CARGO_PKG_VERSION"),
-        "; +https://github.com/codewhale-hq/Codewhale)"
+        "; +https://github.com/coding-assistant-hq/CodingAssistant)"
     )
 }
 
@@ -442,13 +442,13 @@ struct TokenBucket {
 
 impl TokenBucket {
     fn from_env() -> Self {
-        let rps = std::env::var("CODEWHALE_RATE_LIMIT_RPS")
+        let rps = std::env::var("CODING_ASSISTANT_RATE_LIMIT_RPS")
             .or_else(|_| std::env::var("DEEPSEEK_RATE_LIMIT_RPS"))
             .ok()
             .and_then(|v| v.parse::<f64>().ok())
             .unwrap_or(DEFAULT_CLIENT_RATE_LIMIT_RPS)
             .max(0.0);
-        let burst = std::env::var("CODEWHALE_RATE_LIMIT_BURST")
+        let burst = std::env::var("CODING_ASSISTANT_RATE_LIMIT_BURST")
             .or_else(|_| std::env::var("DEEPSEEK_RATE_LIMIT_BURST"))
             .ok()
             .and_then(|v| v.parse::<f64>().ok())
@@ -535,7 +535,7 @@ fn mark_recovery_probe_if_due(health: &mut ConnectionHealth, now: Instant) -> bo
 
 /// The one command that replaces a rejected key, by where it came from.
 fn auth_fix_hint(route: &str, key_source: &str) -> String {
-    if key_source == codewhale_config::credentials::CLAUDE_ORG_KEY_SOURCE {
+    if key_source == coding_assistant_config::credentials::CLAUDE_ORG_KEY_SOURCE {
         claude_org::relink_hint()
     } else if key_source.starts_with("--api-key") {
         "pass a valid --api-key".to_string()
@@ -547,11 +547,11 @@ fn auth_fix_hint(route: &str, key_source: &str) -> String {
     } else if key_source.contains("OAuth") || key_source.contains("login") {
         format!("sign in again for {route}")
     } else {
-        format!("codewhale auth set --provider {route}")
+        format!("coding-assistant auth set --provider {route}")
     }
 }
 
-impl Clone for CodewhaleClient {
+impl Clone for CodingAssistantClient {
     fn clone(&self) -> Self {
         Self {
             http_client: self.http_client.clone(),
@@ -615,7 +615,7 @@ impl Clone for CodewhaleClient {
 
 const MIN_EXACT_SECRET_CHARS: usize = 8;
 
-pub use codewhale_config::apply_openrouter_vendor;
+pub use coding_assistant_config::apply_openrouter_vendor;
 
 fn push_model_bound_secret(values: &mut Vec<String>, value: Option<&str>) {
     let Some(value) = value
@@ -635,11 +635,11 @@ fn model_bound_secret_store_slot(provider: ProviderKind) -> Option<&'static str>
 
 fn push_file_backed_model_bound_secrets(values: &mut Vec<String>) {
     // Unit tests must never inspect the developer's real credential store.
-    // The isolated regression below opts in with a temporary CODEWHALE_HOME,
+    // The isolated regression below opts in with a temporary CODING_ASSISTANT_HOME,
     // matching Config's existing secret-store test discipline.
     #[cfg(any(test, feature = "test-support"))]
-    if !codewhale_paths::codewhale_home_is_explicit()
-        || std::env::var_os("CODEWHALE_SECRET_BACKEND").is_none()
+    if !coding_assistant_paths::coding_assistant_home_is_explicit()
+        || std::env::var_os("CODING_ASSISTANT_SECRET_BACKEND").is_none()
     {
         return;
     }
@@ -650,9 +650,9 @@ fn push_file_backed_model_bound_secrets(values: &mut Vec<String>) {
     // this file-only to avoid a burst of OS-keychain prompts for inactive
     // providers; the active credential is already supplied by the route
     // resolver.
-    let secrets = codewhale_secrets::Secrets::file_backed_read_only();
+    let secrets = coding_assistant_secrets::Secrets::file_backed_read_only();
     let mut slots = Vec::new();
-    for provider in codewhale_config::descriptors::provider_compatibility()
+    for provider in coding_assistant_config::descriptors::provider_compatibility()
         .iter()
         .map(|row| row.kind)
     {
@@ -726,7 +726,7 @@ fn configured_model_bound_secret_values_with(
         }
     }
 
-    for row in codewhale_config::descriptors::provider_compatibility()
+    for row in coding_assistant_config::descriptors::provider_compatibility()
         .iter()
         .filter(|row| row.kind != ProviderKind::Custom)
     {
@@ -738,7 +738,7 @@ fn configured_model_bound_secret_values_with(
         let Some(provider_config) = config
             .providers
             .as_ref()
-            .and_then(|tables| codewhale_config::provider_config_table!(@read tables, row.id))
+            .and_then(|tables| coding_assistant_config::provider_config_table!(@read tables, row.id))
         else {
             continue;
         };
@@ -846,12 +846,12 @@ fn request_query_secret_values(url: &reqwest::Url) -> Vec<String> {
 pub fn redact_model_bound_text(text: &str, exact_secret_values: &[String]) -> String {
     let mut redacted = text.to_string();
     for secret in exact_secret_values {
-        redacted = redacted.replace(secret, codewhale_config::persistence::REDACTED);
+        redacted = redacted.replace(secret, coding_assistant_config::persistence::REDACTED);
     }
     // Tool results feed exact-match edits, so only credential-shaped values
     // are masked here; key-only hits (`password: credentials?.password`) stay
     // byte-exact. Logs and previews keep the broad key-based scrubber.
-    codewhale_config::persistence::redact_model_bound_secrets(&redacted)
+    coding_assistant_config::persistence::redact_model_bound_secrets(&redacted)
 }
 
 pub fn redact_json_model_bound_text(
@@ -875,7 +875,7 @@ pub fn redact_json_model_bound_text(
         }
     }
     // Preserve sensitive-key masking and the existing recursion-depth bound.
-    let mut redacted = codewhale_config::persistence::redact_json_model_bound_secrets(value);
+    let mut redacted = coding_assistant_config::persistence::redact_json_model_bound_secrets(value);
     mask_exact_values(&mut redacted, secrets);
     redacted
 }
@@ -1364,7 +1364,7 @@ fn build_speech_synthesis_body(
     })
 }
 
-// === CodewhaleClient ===
+// === CodingAssistantClient ===
 
 struct CapturedRootCert {
     path: String,
@@ -1372,13 +1372,13 @@ struct CapturedRootCert {
 }
 
 enum CapturedRouteCredentials {
-    Codex(codewhale_runtime::oauth::OwnedOAuthCredentials),
-    Xai(codewhale_runtime::oauth::OwnedOAuthCredentials),
+    Codex(coding_assistant_runtime::oauth::OwnedOAuthCredentials),
+    Xai(coding_assistant_runtime::oauth::OwnedOAuthCredentials),
     ApiKey {
         api_key: String,
         api_key_source: String,
         account_owner: Option<String>,
-        session_key_admission: Option<codewhale_runtime::config::SessionProviderKeyAdmission>,
+        session_key_admission: Option<coding_assistant_runtime::config::SessionProviderKeyAdmission>,
     },
 }
 
@@ -1391,9 +1391,9 @@ pub(crate) struct CapturedClientPreflight {
 }
 
 struct AdmittedClientRoute {
-    go_route: Option<(codewhale_config::route::CatalogConnection, String)>,
+    go_route: Option<(coding_assistant_config::route::CatalogConnection, String)>,
     identity: ProviderIdentity,
-    plugin_provider: Option<Box<codewhale_runtime::config::ProviderConfig>>,
+    plugin_provider: Option<Box<coding_assistant_runtime::config::ProviderConfig>>,
     base_url: String,
     openrouter_vendor: Option<String>,
 }
@@ -1480,7 +1480,7 @@ pub fn validate_tool_call_ids_for_protocol<'a>(
     Ok(())
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub fn wire_format(&self) -> WireFormat {
         self.wire_format
     }
@@ -1497,7 +1497,7 @@ impl CodewhaleClient {
                 .key
                 .as_str()
                 .eq_ignore_ascii_case("ds4")
-            && codewhale_runtime::config::base_url_uses_local_host(&self.base_url)
+            && coding_assistant_runtime::config::base_url_uses_local_host(&self.base_url)
             && matches!(
                 model.trim().to_ascii_lowercase().as_str(),
                 "deepseek-v4-flash" | "deepseek-v4-pro"
@@ -1522,7 +1522,7 @@ impl CodewhaleClient {
             .map_err(anyhow::Error::msg)?;
         let api_provider = identity.provider;
         let model_aware = api_provider.provider().wire_policy()
-            == codewhale_config::provider::WirePolicy::ModelAware;
+            == coding_assistant_config::provider::WirePolicy::ModelAware;
         let default_model = config.default_model();
         let unresolved_local_model = api_provider == ProviderKind::Ollama
             && matches!(default_model.trim(), "" | "auto" | "unknown");
@@ -1601,7 +1601,7 @@ impl CodewhaleClient {
 
     pub(crate) fn public_catalog_for_route(
         config: &Config,
-        identity: &codewhale_runtime::config::ProviderIdentity,
+        identity: &coding_assistant_runtime::config::ProviderIdentity,
     ) -> bool {
         identity.provider == ProviderKind::Custom
             && !config.session_provider_keys_only
@@ -1660,7 +1660,7 @@ impl CodewhaleClient {
         candidate: &ReadyRouteCandidate,
     ) -> Result<(Box<Config>, CapturedClientPreflight)> {
         let admitted = Self::admit_candidate_route(&config, candidate)?;
-        codewhale_runtime::runtime_control::owner_work(move || {
+        coding_assistant_runtime::runtime_control::owner_work(move || {
             let mut captured = Self::capture_route_preflight_inputs(
                 &config,
                 &admitted.identity,
@@ -1751,7 +1751,7 @@ impl CodewhaleClient {
                 !reqwest::Url::parse(base_url)
                     .ok()
                     .is_some_and(|url| url.host_str() == Some("chatgpt.com")),
-                "The legacy ChatGPT backend route is retired. Use https://api.openai.com/v1 and run codewhale auth chatgpt."
+                "The legacy ChatGPT backend route is retired. Use https://api.openai.com/v1 and run coding-assistant auth chatgpt."
             );
         }
         if api_provider == ProviderKind::OpencodeGo && !authenticated_model {
@@ -1773,7 +1773,7 @@ impl CodewhaleClient {
         let api_provider = admitted_identity.provider;
         anyhow::ensure!(
             api_provider != ProviderKind::Antigravity,
-            codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE
+            coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE
         );
         config
             .verify_provider_identity(&admitted_identity)
@@ -1897,8 +1897,8 @@ impl CodewhaleClient {
             resume_account_scope,
         ) = match credentials {
             CapturedRouteCredentials::Codex(credentials) => {
-                let guidance = codewhale_runtime::oauth::usage_limit_guidance(
-                    codewhale_runtime::oauth::OAuthProvider::Chatgpt,
+                let guidance = coding_assistant_runtime::oauth::usage_limit_guidance(
+                    coding_assistant_runtime::oauth::OAuthProvider::Chatgpt,
                     credentials.account_label.as_deref(),
                 );
                 let identity = serde_json::to_vec(&(
@@ -1911,7 +1911,7 @@ impl CodewhaleClient {
                 ))?;
                 let reasoning_api = format!(
                     "openai-responses-siwc-v1:{}",
-                    codewhale_runtime::hashing::sha256_hex(&identity),
+                    coding_assistant_runtime::hashing::sha256_hex(&identity),
                 );
                 (
                     (credentials.access_token, "ChatGPT sign-in".to_string()),
@@ -1922,8 +1922,8 @@ impl CodewhaleClient {
                 )
             }
             CapturedRouteCredentials::Xai(credentials) => {
-                let guidance = codewhale_runtime::oauth::usage_limit_guidance(
-                    codewhale_runtime::oauth::OAuthProvider::Xai,
+                let guidance = coding_assistant_runtime::oauth::usage_limit_guidance(
+                    coding_assistant_runtime::oauth::OAuthProvider::Xai,
                     credentials.account_label.as_deref(),
                 );
                 let scope = credentials
@@ -1940,8 +1940,8 @@ impl CodewhaleClient {
                     .transpose()?;
                 (
                     (
-                        codewhale_secrets::normalize_api_key(&credentials.access_token),
-                        codewhale_runtime::config::XAI_OAUTH_KEY_SOURCE.to_string(),
+                        coding_assistant_secrets::normalize_api_key(&credentials.access_token),
+                        coding_assistant_runtime::config::XAI_OAUTH_KEY_SOURCE.to_string(),
                     ),
                     None,
                     Some(guidance),
@@ -1963,7 +1963,7 @@ impl CodewhaleClient {
         ));
         // The opt-out is effective only after an explicit startup confirmation;
         // every unconfirmed or absent request stays on the safe default.
-        let model_bound_masking = !codewhale_config::redaction::effective_masking(
+        let model_bound_masking = !coding_assistant_config::redaction::effective_masking(
             config.model_bound_redaction(),
             config.loaded_config_path.as_deref(),
         )
@@ -1996,7 +1996,7 @@ impl CodewhaleClient {
         }
         let auth_mode = config.auth_mode_for_provider(&admitted_identity);
         let claude_org = if api_provider == ProviderKind::Anthropic
-            && api_key_source == codewhale_config::credentials::CLAUDE_ORG_KEY_SOURCE
+            && api_key_source == coding_assistant_config::credentials::CLAUDE_ORG_KEY_SOURCE
         {
             anyhow::ensure!(
                 !config.session_provider_keys_only,
@@ -2235,7 +2235,7 @@ impl CodewhaleClient {
         let grant = self.exec_plugin_grant;
         let token = self
             .with_plugin_authority(move |name, base_url, descriptor| {
-                codewhale_runtime::oauth::plugin_oauth_access_token_for_grant(
+                coding_assistant_runtime::oauth::plugin_oauth_access_token_for_grant(
                     name, base_url, descriptor, read_only, grant,
                 )
             })
@@ -2245,7 +2245,7 @@ impl CodewhaleClient {
 
     async fn with_plugin_authority<T: Send + 'static>(
         &self,
-        authorize: impl FnOnce(&str, &str, &codewhale_runtime::oauth::PluginOAuthConfig) -> Result<T>
+        authorize: impl FnOnce(&str, &str, &coding_assistant_runtime::oauth::PluginOAuthConfig) -> Result<T>
         + Send
         + 'static,
     ) -> Result<T> {
@@ -2259,15 +2259,15 @@ impl CodewhaleClient {
             .context("plugin provider has no authority")?;
         let name = self.admitted_identity.key.to_string();
         let base_url = self.base_url.clone();
-        let policy = codewhale_plugins::activation::extension_host_policy_enabled();
+        let policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
         tokio::task::spawn_blocking(move || -> Result<T> {
-            let _scope = codewhale_plugins::activation::PolicyScope::propagate(policy);
+            let _scope = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
             let descriptor = provider
                 .oauth
                 .as_ref()
                 .context("plugin provider requires host-managed OAuth")?;
             let empty_headers = std::collections::HashMap::new();
-            codewhale_plugins::providers::verify_provider_binding(
+            coding_assistant_plugins::providers::verify_provider_binding(
                 &authority,
                 &name,
                 &base_url,
@@ -2278,9 +2278,9 @@ impl CodewhaleClient {
             let authorization = authorize(&name, &base_url, descriptor)?;
             // Refresh may wait on the issuer. Do not send a model request if
             // the review was revoked while that HTTP request was in flight.
-            codewhale_plugins::registry::verify_plugin_component_authority(
+            coding_assistant_plugins::registry::verify_plugin_component_authority(
                 &authority,
-                codewhale_plugins::activation::PluginActivationCapability::Providers,
+                coding_assistant_plugins::activation::PluginActivationCapability::Providers,
             )
             .map_err(anyhow::Error::msg)?;
             Ok(authorization)
@@ -2349,7 +2349,7 @@ impl CodewhaleClient {
         };
         match error {
             LlmError::ModelError(message) => LlmError::ModelError(format!(
-                "{message} (provider route: {route}, host: {}; run `codewhale model resolve` or /model to pick a model this route serves)",
+                "{message} (provider route: {route}, host: {}; run `coding-assistant model resolve` or /model to pick a model this route serves)",
                 crate::llm_client::base_url_authority(&self.base_url)
                     .unwrap_or_else(|| redact_url_for_display(&self.base_url))
             )),
@@ -2371,7 +2371,7 @@ impl CodewhaleClient {
     /// Anthropic Messages, and OpenAI Responses — streaming and non-streaming
     /// alike — receive the same sanitized payload.
     fn prepare_model_bound_request(&self, mut request: MessageRequest) -> MessageRequest {
-        let repair = codewhale_runtime::tool_history_repair::repair_tool_call_pairs_for_provider(
+        let repair = coding_assistant_runtime::tool_history_repair::repair_tool_call_pairs_for_provider(
             &mut request.messages,
         );
         if !repair.is_empty() {
@@ -2492,7 +2492,7 @@ impl CodewhaleClient {
         self.declared_wire_model(model)
             .map(str::to_string)
             .unwrap_or_else(|| {
-                codewhale_config::route::resolve_model_with_literal_auto(
+                coding_assistant_config::route::resolve_model_with_literal_auto(
                     self.api_provider,
                     model,
                     Some(self.catalog_base_url()),
@@ -2505,7 +2505,7 @@ impl CodewhaleClient {
     fn catalog_facts_for_model(
         &self,
         model: &str,
-    ) -> Option<Arc<codewhale_config::catalog::CatalogOffering>> {
+    ) -> Option<Arc<coding_assistant_config::catalog::CatalogOffering>> {
         let mut config = Config::default();
         let _ = config
             .custom_models
@@ -2630,7 +2630,7 @@ impl CodewhaleClient {
         mut request: MessageRequest,
     ) -> Result<(MessageRequest, Option<RouteLimits>)> {
         let model_aware = self.api_provider.provider().wire_policy()
-            == codewhale_config::provider::WirePolicy::ModelAware;
+            == coding_assistant_config::provider::WirePolicy::ModelAware;
         // Preserve the exact binding for model-aware providers too. Looking
         // up this same model in the offline catalog would discard protocol
         // and limit facts already admitted from an exact provider catalog.
@@ -2728,9 +2728,9 @@ impl CodewhaleClient {
             surface,
         )?;
         let transport = if api_provider == ProviderKind::Custom
-            && codewhale_config::descriptors::is_registry_admitted_base_url(base_url)
+            && coding_assistant_config::descriptors::is_registry_admitted_base_url(base_url)
         {
-            codewhale_net::guard::public_address_reqwest_client_builder()
+            coding_assistant_net::guard::public_address_reqwest_client_builder()
         } else {
             crate::platform_client_builder()
         };
@@ -2776,7 +2776,7 @@ impl CodewhaleClient {
             api_key,
             extra_headers,
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             WireFormat::ChatCompletions,
             false,
             AuthHeaderSurface::Inference,
@@ -2857,7 +2857,7 @@ fn build_default_headers(
         // OpenModel also supports Bearer auth for Messages, and its `/models`
         // endpoint requires it, so the header chooser below keeps OpenModel on
         // Bearer while still pinning the Anthropic wire contract here. The
-        // Codewhale API is the same shape: its Anthropic passthrough
+        // Coding Assistant API is the same shape: its Anthropic passthrough
         // authenticates the account key with `Authorization: Bearer` on every
         // protocol and does not accept `x-api-key`.
         headers.insert(
@@ -2878,7 +2878,7 @@ fn build_default_headers(
         && !listing_on_custom_host
         && !matches!(
             api_provider,
-            ProviderKind::Openmodel | ProviderKind::Codewhale
+            ProviderKind::Openmodel | ProviderKind::CodingAssistant
         )
     {
         Some(HeaderName::from_static("x-api-key"))
@@ -2887,7 +2887,7 @@ fn build_default_headers(
         && !listing_on_custom_host
         && !matches!(
             api_provider,
-            ProviderKind::OpencodeGo | ProviderKind::OpencodeZen | ProviderKind::Codewhale
+            ProviderKind::OpencodeGo | ProviderKind::OpencodeZen | ProviderKind::CodingAssistant
         )
     {
         Some(HeaderName::from_static("x-goog-api-key"))
@@ -2919,7 +2919,7 @@ fn build_default_headers(
         // identifier, and without it OpenRouter creates no app page at all.
         headers.insert(
             HeaderName::from_static("http-referer"),
-            HeaderValue::from_static("https://codewhale.net"),
+            HeaderValue::from_static("https://coding-assistant.net"),
         );
         // `X-OpenRouter-Title` is the current display-name header. `X-Title`
         // is only kept for backwards compatibility — OpenRouter still honours
@@ -2940,7 +2940,7 @@ fn build_default_headers(
         let title = HeaderValue::from_str(
             user_title("x-openrouter-title")
                 .or_else(|| user_title("x-title"))
-                .unwrap_or("Codewhale"),
+                .unwrap_or("CodingAssistant"),
         )?;
         headers.insert(HeaderName::from_static("x-openrouter-title"), title.clone());
         headers.insert(HeaderName::from_static("x-title"), title);
@@ -3014,7 +3014,7 @@ fn admit_responses_profile(
 
 #[cfg(test)]
 fn standard_responses_profile() -> ResponsesProfileId {
-    codewhale_config::responses_dialect::builtin_profiles()
+    coding_assistant_config::responses_dialect::builtin_profiles()
         .iter()
         .find(|profile| profile.id.as_str() == "standard")
         .expect("standard responses profile")
@@ -3044,7 +3044,7 @@ fn provider_default_wire_format(provider: ProviderKind) -> WireFormat {
 /// fixed policy (or Chat Completions).
 fn provider_wire_format_for_config(
     identity: &ProviderIdentity,
-    config: Option<&codewhale_runtime::config::Config>,
+    config: Option<&coding_assistant_runtime::config::Config>,
 ) -> WireFormat {
     let api_provider = identity.provider;
     let wire = config.and_then(|cfg| cfg.provider_wire_dialect(identity));
@@ -3086,7 +3086,7 @@ fn provider_wire_format_for_config(
         if wire_config_prefers_responses(wire) {
             return WireFormat::Responses;
         }
-        if codewhale_config::provider::wire_dialect_prefers_generate_content(wire) {
+        if coding_assistant_config::provider::wire_dialect_prefers_generate_content(wire) {
             return WireFormat::GenerateContent;
         }
     }
@@ -3095,16 +3095,16 @@ fn provider_wire_format_for_config(
 }
 
 fn wire_config_prefers_anthropic(wire: Option<&str>) -> bool {
-    codewhale_config::provider::wire_dialect_prefers_anthropic(wire)
+    coding_assistant_config::provider::wire_dialect_prefers_anthropic(wire)
 }
 
 fn wire_config_prefers_responses(wire: Option<&str>) -> bool {
-    codewhale_config::provider::wire_dialect_prefers_responses(wire)
+    coding_assistant_config::provider::wire_dialect_prefers_responses(wire)
 }
 
 fn model_listing_url(provider: ProviderKind, base_url: &str) -> String {
     let base = if provider == ProviderKind::OpencodeGo {
-        codewhale_config::opencode_go_listing_base_url(base_url)
+        coding_assistant_config::opencode_go_listing_base_url(base_url)
     } else {
         base_url
     };
@@ -3112,11 +3112,11 @@ fn model_listing_url(provider: ProviderKind, base_url: &str) -> String {
 }
 
 fn model_listing_is_public(base_url: &str) -> bool {
-    codewhale_config::descriptors::bundled_provider_descriptors()
+    coding_assistant_config::descriptors::bundled_provider_descriptors()
         .iter()
         .any(|row| {
             row.discovery
-                == codewhale_config::descriptors::DescriptorDiscovery::PublicModelsEndpoint
+                == coding_assistant_config::descriptors::DescriptorDiscovery::PublicModelsEndpoint
                 && row.base_url == base_url.trim_end_matches('/')
         })
 }
@@ -3135,9 +3135,9 @@ pub(crate) fn model_listing_unavailable(api_provider: ProviderKind, base_url: &s
     {
         return false;
     }
-    codewhale_config::descriptors::bundled_provider_descriptors()
+    coding_assistant_config::descriptors::bundled_provider_descriptors()
         .iter()
-        .filter(|row| row.discovery == codewhale_config::descriptors::DescriptorDiscovery::None)
+        .filter(|row| row.discovery == coding_assistant_config::descriptors::DescriptorDiscovery::None)
         .filter_map(|row| reqwest::Url::parse(&row.base_url).ok())
         .any(|known| {
             known.scheme() == url.scheme()
@@ -3212,9 +3212,9 @@ pub async fn verify_provider_api_key(
         .default_headers(headers)
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(concat!(
-            "Mozilla/5.0 (compatible; codewhale/",
+            "Mozilla/5.0 (compatible; coding-assistant/",
             env!("CARGO_PKG_VERSION"),
-            "; +https://github.com/codewhale-hq/Codewhale)"
+            "; +https://github.com/coding-assistant-hq/CodingAssistant)"
         ))
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(15))
@@ -3348,7 +3348,7 @@ fn xiaomi_mimo_api_key_uses_token_plan(api_key: &str) -> bool {
     api_key.trim_start().starts_with("tp-")
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     /// Returns the API base URL used by this client.
     pub fn base_url(&self) -> &str {
         &self.base_url
@@ -3390,12 +3390,12 @@ impl CodewhaleClient {
         if original_bytes <= prepared::REQUEST_BODY_BYTE_TRIGGER {
             return Ok(prepared);
         }
-        let total = codewhale_models::image_window::count_request_images(&request.messages);
+        let total = coding_assistant_models::image_window::count_request_images(&request.messages);
         if total == 0 {
             return Ok(prepared);
         }
         let mut candidate = request.clone();
-        codewhale_models::image_window::cap_request_images_with_notes(
+        coding_assistant_models::image_window::cap_request_images_with_notes(
             &mut candidate.messages,
             0,
             prepared::REQUEST_BODY_IMAGE_NOTE,
@@ -3409,7 +3409,7 @@ impl CodewhaleClient {
             while retained + 1 < rejected {
                 let keep = retained + (rejected - retained) / 2;
                 let mut candidate = request.clone();
-                codewhale_models::image_window::cap_request_images_with_notes(
+                coding_assistant_models::image_window::cap_request_images_with_notes(
                     &mut candidate.messages,
                     keep,
                     prepared::REQUEST_BODY_IMAGE_NOTE,
@@ -3427,10 +3427,10 @@ impl CodewhaleClient {
             }
         }
         let chunk_retained =
-            total - codewhale_models::image_window::images_to_elide(total, retained);
+            total - coding_assistant_models::image_window::images_to_elide(total, retained);
         if chunk_retained < retained {
             let mut candidate = request.clone();
-            codewhale_models::image_window::cap_request_images_with_notes(
+            coding_assistant_models::image_window::cap_request_images_with_notes(
                 &mut candidate.messages,
                 chunk_retained,
                 prepared::REQUEST_BODY_IMAGE_NOTE,
@@ -3522,8 +3522,8 @@ impl CodewhaleClient {
             {
                 anyhow::bail!("The selected provider offering does not support tool calls");
             }
-            if codewhale_config::models_dev::image_input_support(facts.modalities.as_ref())
-                == codewhale_config::route::CapabilityState::Unsupported
+            if coding_assistant_config::models_dev::image_input_support(facts.modalities.as_ref())
+                == coding_assistant_config::route::CapabilityState::Unsupported
                 && request
                     .messages
                     .iter()
@@ -3553,7 +3553,7 @@ impl CodewhaleClient {
                     let wire_effort = if matches!(self.wire_format, WireFormat::ChatCompletions) {
                         request.reasoning_effort.as_deref().and_then(|effort| {
                             let provider = self.chat_shape_provider(&request.model);
-                            let model = codewhale_config::route::resolve_model(
+                            let model = coding_assistant_config::route::resolve_model(
                                 provider,
                                 &request.model,
                                 Some(&self.base_url),
@@ -3677,6 +3677,7 @@ impl CodewhaleClient {
                     self.path_suffix.as_deref(),
                     &wire.body,
                 );
+                let upstream_url = self.chat_upstream_url(&wire.body);
                 let shape = prepared::chat_route_shape(
                     self.api_provider,
                     &self.base_url,
@@ -3692,7 +3693,7 @@ impl CodewhaleClient {
                     wire.replay_input_tokens,
                     entrypoint,
                 )
-                .with_omitted_tool_names(wire.omitted_tool_names))
+                .with_omitted_tool_names(wire.omitted_tool_names).with_upstream_url(upstream_url))
             }
             WireFormat::AnthropicMessages => {
                 let (mut body, omitted_tool_names) =
@@ -3732,7 +3733,7 @@ impl CodewhaleClient {
                     );
                 };
                 let Some(profile) =
-                    codewhale_config::responses_dialect::profile(profile_id.as_str())
+                    coding_assistant_config::responses_dialect::profile(profile_id.as_str())
                 else {
                     bail!(
                         "responses profile {} is not in the dialect table",
@@ -3783,7 +3784,7 @@ impl CodewhaleClient {
                     .clone()
                     .unwrap_or_else(|| request.model.clone());
                 let (body, omitted) = gemini::generate_content_wire_body(&request);
-                if let Some(name) = request.tool_choice.as_ref().and_then(codewhale_models::tool_projection::forced_tool_name)
+                if let Some(name) = request.tool_choice.as_ref().and_then(coding_assistant_models::tool_projection::forced_tool_name)
                     && omitted.contains(&wire::to_api_tool_name(name))
                 {
                     anyhow::bail!("cannot force an omitted tool because its type is incompatible with this route");
@@ -3942,7 +3943,7 @@ impl CodewhaleClient {
                 .transpose()?;
         } else if self.plugin_provider.is_some() {
             let grant = self
-                .with_plugin_authority(codewhale_runtime::oauth::pin_plugin_oauth_grant)
+                .with_plugin_authority(coding_assistant_runtime::oauth::pin_plugin_oauth_grant)
                 .await?;
             self.exec_plugin_grant = Some(grant);
             self.resume_account_scope = Some(grant.to_string());
@@ -4302,10 +4303,10 @@ impl CodewhaleClient {
             };
             let usage = (response.usage != Usage::default()).then_some(response.usage.clone());
             let translated =
-                if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+                if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
                     Err(anyhow::anyhow!(
                         "translate: provider response incomplete ({})",
-                        codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+                        coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
                     ))
                 } else {
                     translation_text_from_response(&response)
@@ -4377,20 +4378,20 @@ impl CodewhaleClient {
             });
         let usage = parse_usage(value.get("usage"));
         let stop_reason = value["choices"][0]["finish_reason"].as_str();
-        let stop_reason = if codewhale_models::stop_contradicts_output_ceiling(
+        let stop_reason = if coding_assistant_models::stop_contradicts_output_ceiling(
             stop_reason,
             usage_reported.then_some(usage.output_tokens),
             max_tokens,
         ) {
-            Some(codewhale_models::OUTPUT_CEILING_STOP_REASON)
+            Some(coding_assistant_models::OUTPUT_CEILING_STOP_REASON)
         } else {
             stop_reason
         };
         let usage = (usage_reported && usage != Usage::default()).then_some(usage);
-        let translated = if codewhale_models::is_incomplete_stop_reason(stop_reason) {
+        let translated = if coding_assistant_models::is_incomplete_stop_reason(stop_reason) {
             Err(anyhow::anyhow!(
                 "translate: provider response incomplete ({})",
-                codewhale_models::stop_reason_detail(stop_reason)
+                coding_assistant_models::stop_reason_detail(stop_reason)
             ))
         } else {
             value["choices"][0]["message"]["content"]
@@ -4887,7 +4888,7 @@ impl CodewhaleClient {
         all(feature = "test-thread-scoped-state", debug_assertions)
     ))]
     fn startup_probe_allowed_for_route(base_url: &str) -> bool {
-        std::env::var_os("CODEWHALE_TEST_LOOPBACK_CATALOG_PROBE").is_some()
+        std::env::var_os("CODING_ASSISTANT_TEST_LOOPBACK_CATALOG_PROBE").is_some()
             && Self::loopback_route_base_url(base_url)
     }
 
@@ -4919,8 +4920,8 @@ impl CodewhaleClient {
         }
         if matches!(
             self.api_provider,
-            codewhale_config::ProviderKind::Deepseek
-                | codewhale_config::ProviderKind::DeepseekAnthropic
+            coding_assistant_config::ProviderKind::Deepseek
+                | coding_assistant_config::ProviderKind::DeepseekAnthropic
         ) {
             return crate::deepseek_media::synthesize_deepseek_with_client(
                 &self.http_client,
@@ -4930,7 +4931,7 @@ impl CodewhaleClient {
             )
             .await;
         }
-        if self.api_provider != codewhale_config::ProviderKind::XiaomiMimo {
+        if self.api_provider != coding_assistant_config::ProviderKind::XiaomiMimo {
             anyhow::bail!(
                 "speech synthesis requires provider 'xiaomi-mimo', 'deepseek' or 'minimax' on its OpenAI-compatible /v1 route (current: {})",
                 self.api_provider.as_str()
@@ -5104,7 +5105,7 @@ impl CodewhaleClient {
     /// whole body is dropped, preserving the fallback from before #6173.
     ///
     /// Known limitation: this removes what the *client* knows is secret. A
-    /// credential the user configured outside Codewhale — in a proxy, say —
+    /// credential the user configured outside Coding Assistant — in a proxy, say —
     /// is not in that set and would pass through, the same limit
     /// `redact_model_bound_text` has.
     fn disclosed_http_error_body(
@@ -5116,7 +5117,7 @@ impl CodewhaleClient {
         // Rotated opaque bearer values are not part of this client's frozen
         // redaction list. Do not disclose a dynamic OAuth endpoint's body.
         if self.device_models.is_some() {
-            return "Codewhale account model request failed".into();
+            return "Coding Assistant account model request failed".into();
         }
         if self.plugin_provider.is_some() {
             return "plugin provider request failed".into();
@@ -5139,7 +5140,7 @@ impl CodewhaleClient {
             .iter()
             .chain(request_secrets.iter())
         {
-            redacted = redacted.replace(secret.as_str(), codewhale_config::persistence::REDACTED);
+            redacted = redacted.replace(secret.as_str(), coding_assistant_config::persistence::REDACTED);
         }
         let message = sanitize_http_error_body(provider, status, &redacted);
         let leaked = self
@@ -5393,7 +5394,7 @@ impl CodewhaleClient {
                     let admission_started = tokio::time::Instant::now();
                     loop {
                         while let Some(delay) =
-                            codewhale_runtime::retry_status::rate_limit_remaining(pause_scope)
+                            coding_assistant_runtime::retry_status::rate_limit_remaining(pause_scope)
                         {
                             let remaining =
                                 crate::llm_client::rate_limit::remaining_recovery_budget(
@@ -5419,7 +5420,7 @@ impl CodewhaleClient {
                             .await;
                         }
                         self.wait_for_rate_limit().await;
-                        if codewhale_runtime::retry_status::rate_limit_remaining(pause_scope)
+                        if coding_assistant_runtime::retry_status::rate_limit_remaining(pause_scope)
                             .is_some()
                         {
                             continue;
@@ -5510,9 +5511,9 @@ impl CodewhaleClient {
                     err,
                     LlmError::RateLimited { .. } | LlmError::QuotaWindow { .. }
                 ) {
-                    codewhale_runtime::retry_status::note_rate_limit(&callback_scope, delay);
+                    coding_assistant_runtime::retry_status::note_rate_limit(&callback_scope, delay);
                 }
-                codewhale_runtime::retry_status::start(attempt + 1, delay, human_reason);
+                coding_assistant_runtime::retry_status::start(attempt + 1, delay, human_reason);
             })),
         ));
         let request_result = if let Some(total) = attempt_total {
@@ -5530,7 +5531,7 @@ impl CodewhaleClient {
                     logging::warn(format!(
                         "non-streaming request envelope exceeded ({loop_envelope:?}); retry loop aborted"
                     ));
-                    codewhale_runtime::retry_status::failed(last.to_string());
+                    coding_assistant_runtime::retry_status::failed(last.to_string());
                     self.mark_request_failure("non-streaming request envelope exceeded")
                         .await;
                     self.spawn_recovery_probe().await;
@@ -5544,7 +5545,7 @@ impl CodewhaleClient {
         match request_result {
             Ok(response) => {
                 crate::compaction::progress::mark();
-                codewhale_runtime::retry_status::succeeded();
+                coding_assistant_runtime::retry_status::succeeded();
                 self.mark_request_success().await;
                 Ok(response)
             }
@@ -5552,7 +5553,7 @@ impl CodewhaleClient {
                 if let LlmError::RateLimited { retry_after, .. }
                 | LlmError::QuotaWindow { retry_after, .. } = &err.last_error
                 {
-                    codewhale_runtime::retry_status::note_rate_limit(
+                    coding_assistant_runtime::retry_status::note_rate_limit(
                         &pause_scope,
                         retry_after
                             .unwrap_or_else(|| retry_cfg.delay_for_attempt(retry_cfg.max_retries)),
@@ -5560,9 +5561,9 @@ impl CodewhaleClient {
                 }
                 let last = err.last_error.to_string();
                 if err.attempts > 1 {
-                    codewhale_runtime::retry_status::failed(last.clone());
+                    coding_assistant_runtime::retry_status::failed(last.clone());
                 } else {
-                    codewhale_runtime::retry_status::clear();
+                    coding_assistant_runtime::retry_status::clear();
                 }
                 self.mark_request_failure(&last).await;
                 if !matches!(
@@ -5718,10 +5719,10 @@ impl CodewhaleClient {
 /// customer's own `[providers.<name>]` table key when the route is custom.
 /// `ProviderKind::Custom` yields the literal `"custom"` and nothing else, and
 /// no model id is sent for any provider.
-pub fn record_provider_response(provider: codewhale_config::ProviderKind, status: u16) {
-    let counters = codewhale_telemetry::session_counters();
+pub fn record_provider_response(provider: coding_assistant_config::ProviderKind, status: u16) {
+    let counters = coding_assistant_telemetry::session_counters();
     counters.record_provider(provider);
-    if let Some(counter) = codewhale_telemetry::counters::http_status_counter(status) {
+    if let Some(counter) = coding_assistant_telemetry::counters::http_status_counter(status) {
         counters.bump_error(counter);
     }
 }
@@ -5738,8 +5739,8 @@ fn retry_reason_label_and_human(err: &LlmError) -> (&'static str, String) {
         err,
         LlmError::NetworkError(_) | LlmError::HeaderTimeout { .. } | LlmError::Timeout(_)
     ) {
-        codewhale_telemetry::session_counters()
-            .bump_error(codewhale_telemetry::ErrorCounter::NetworkError);
+        coding_assistant_telemetry::session_counters()
+            .bump_error(coding_assistant_telemetry::ErrorCounter::NetworkError);
     }
     match err {
         LlmError::RateLimited { retry_after, .. } | LlmError::QuotaWindow { retry_after, .. } => {
@@ -5764,7 +5765,7 @@ fn retry_reason_label_and_human(err: &LlmError) -> (&'static str, String) {
     }
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     /// Execute a non-streaming request without consulting or updating the
     /// process-global response cache.
     ///
@@ -5799,7 +5800,7 @@ impl CodewhaleClient {
         let _permit = self.acquire_provider_request_permit().await;
         let cacheable = allow_response_cache
             && self.device_models.is_none()
-            && codewhale_runtime::llm_response_cache::request_is_cacheable(&request);
+            && coding_assistant_runtime::llm_response_cache::request_is_cacheable(&request);
         let mut prepared = self.prepare_via_gateway(request.clone(), false).await?;
         let mut warning = prepared.tool_projection_warning();
         if let Some(warning) = &warning {
@@ -5849,7 +5850,7 @@ impl CodewhaleClient {
         {
             return Ok(None);
         }
-        let window = codewhale_models::image_window::cap_request_images_with_notes(
+        let window = coding_assistant_models::image_window::cap_request_images_with_notes(
             &mut request.messages,
             0,
             prepared::REQUEST_BODY_413_IMAGE_NOTE,
@@ -5926,7 +5927,7 @@ impl CodewhaleClient {
     }
 }
 
-impl LlmClient for CodewhaleClient {
+impl LlmClient for CodingAssistantClient {
     fn provider_name(&self) -> &'static str {
         self.api_provider.as_str()
     }
@@ -5948,7 +5949,7 @@ impl LlmClient for CodewhaleClient {
     }
 
     fn route_limits(&self) -> Option<RouteLimits> {
-        CodewhaleClient::route_limits(self)
+        CodingAssistantClient::route_limits(self)
     }
 
     fn effective_context_window(&self, model: &str) -> Option<u32> {
@@ -5956,7 +5957,7 @@ impl LlmClient for CodewhaleClient {
     }
 
     fn effective_max_output_tokens(&self, requested_model: &str) -> u32 {
-        CodewhaleClient::effective_max_output_tokens(self, requested_model)
+        CodingAssistantClient::effective_max_output_tokens(self, requested_model)
     }
 
     fn effective_route_envelope(
@@ -5964,11 +5965,11 @@ impl LlmClient for CodewhaleClient {
         requested_model: &str,
         dispatched_at: chrono::DateTime<chrono::Utc>,
     ) -> crate::cost_status::EffectiveRouteEnvelope {
-        CodewhaleClient::effective_route_envelope(self, requested_model, dispatched_at)
+        CodingAssistantClient::effective_route_envelope(self, requested_model, dispatched_at)
     }
 
     fn supports_catalog_reviewer_model(&self, candidate: &str) -> bool {
-        codewhale_config::provider_base_url_is_official(self.api_provider, &self.base_url)
+        coding_assistant_config::provider_base_url_is_official(self.api_provider, &self.base_url)
             && self
                 .resolve_model_route(candidate)
                 .is_ok_and(|resolved| resolved.protocol() == self.wire_format)
@@ -6045,7 +6046,7 @@ impl LlmClient for CodewhaleClient {
             Ok(stream) => stream,
         };
         let stream = if let Some(warning) = prepared.tool_projection_warning() {
-            let event = codewhale_models::StreamEvent::ToolProjectionWarning {
+            let event = coding_assistant_models::StreamEvent::ToolProjectionWarning {
                 provider: warning.provider,
                 omitted_tool_names: warning.omitted_tool_names,
                 omitted_tool_count: warning.omitted_tool_count,
@@ -6181,7 +6182,7 @@ fn listed_deepseek_efforts_by_model_id(
     for row in rows {
         let row: ListedDeepseekRow =
             serde_json::from_str(row.get()).map_err(|_| CatalogRefreshError::InvalidResponse)?;
-        if !codewhale_runtime::catalog_cache::valid_catalog_model_id(&row.id)
+        if !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&row.id)
             || result.contains_key(&row.id)
         {
             return Err(CatalogRefreshError::InvalidResponse);
@@ -6229,7 +6230,7 @@ fn listed_deepseek_efforts_by_model_id(
 }
 
 impl ListedRowLimits {
-    fn to_models_dev_limit(&self) -> Option<codewhale_config::models_dev::ModelsDevLimit> {
+    fn to_models_dev_limit(&self) -> Option<coding_assistant_config::models_dev::ModelsDevLimit> {
         let block = self.limit.as_ref();
         let limits = self.limits.as_ref();
         let top_provider = self.top_provider.as_ref();
@@ -6268,7 +6269,7 @@ impl ListedRowLimits {
         .into_iter()
         .find_map(stated_token_count);
         (context.is_some() || output.is_some()).then_some(
-            codewhale_config::models_dev::ModelsDevLimit {
+            coding_assistant_config::models_dev::ModelsDevLimit {
                 context,
                 input: None,
                 output,
@@ -6281,7 +6282,7 @@ impl ListedRowLimits {
 struct ListedRowCapabilities {
     model_type: Option<String>,
     status: Option<String>,
-    modalities: Option<codewhale_config::models_dev::ModelsDevModalities>,
+    modalities: Option<coding_assistant_config::models_dev::ModelsDevModalities>,
     reasoning: Option<bool>,
     tool_call: Option<bool>,
     structured_output: Option<bool>,
@@ -6529,7 +6530,7 @@ fn extract_row_capabilities(row: &ListedCapabilitiesFields) -> ListedRowCapabili
             .filter(|kind| !kind.eq_ignore_ascii_case("model")),
         status: bounded_text(row.status.as_ref()),
         modalities: (!input.is_empty() || !output.is_empty())
-            .then_some(codewhale_config::models_dev::ModelsDevModalities { input, output }),
+            .then_some(coding_assistant_config::models_dev::ModelsDevModalities { input, output }),
         reasoning,
         tool_call,
         structured_output,
@@ -6585,7 +6586,7 @@ fn stated_token_count(value: Option<&CatalogNumber>) -> Option<u64> {
 /// must not fail the refresh. A body with no `data` array yields no limits.
 fn listed_limits_by_model_id(
     body: &str,
-) -> std::collections::BTreeMap<String, codewhale_config::models_dev::ModelsDevLimit> {
+) -> std::collections::BTreeMap<String, coding_assistant_config::models_dev::ModelsDevLimit> {
     let Ok(page) = serde_json::from_str::<ModelsPage<'_>>(body) else {
         return std::collections::BTreeMap::new();
     };
@@ -6972,7 +6973,7 @@ pub fn parse_models_response_for_provider(
             continue;
         }
         anyhow::ensure!(
-            codewhale_runtime::catalog_cache::valid_catalog_model_id(&row.slug)
+            coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&row.slug)
                 && !row.display_name.trim().is_empty()
                 && row.display_name.len() <= 256
                 && !row.display_name.chars().any(char::is_control),
@@ -7086,7 +7087,7 @@ fn apply_provider_model_cutline(
     let mut models: Vec<_> = models
         .into_iter()
         .filter_map(|mut model| {
-            let canonical = codewhale_runtime::config::opencode_go_model_id(&model.id)?;
+            let canonical = coding_assistant_runtime::config::opencode_go_model_id(&model.id)?;
             model.id = canonical.to_string();
             Some(model)
         })
@@ -7096,10 +7097,10 @@ fn apply_provider_model_cutline(
     models
 }
 
-fn codewhale_row_pricing_to_cost(
+fn coding_assistant_row_pricing_to_cost(
     pricing: &serde_json::Value,
     fetched_at: u64,
-) -> Option<codewhale_config::models_dev::ModelsDevCost> {
+) -> Option<coding_assistant_config::models_dev::ModelsDevCost> {
     let obj = pricing.as_object()?;
     let currency = obj.get("currency")?.as_str()?.trim();
     if !currency.eq_ignore_ascii_case("USD") {
@@ -7107,7 +7108,7 @@ fn codewhale_row_pricing_to_cost(
     }
     if let Some(raw_expires) = obj.get("expiresAt").filter(|value| !value.is_null()) {
         let expires_str = raw_expires.as_str()?;
-        let expires_unix = codewhale_config::cloud_facts::verify::parse_rfc3339_utc(expires_str)?;
+        let expires_unix = coding_assistant_config::cloud_facts::verify::parse_rfc3339_utc(expires_str)?;
         let reference_unix = if fetched_at > 0 {
             fetched_at
         } else {
@@ -7138,36 +7139,36 @@ fn codewhale_row_pricing_to_cost(
         (None, b) => b,
     };
     let cache_write = parse_micros("cacheWrite")?;
-    let cost = codewhale_config::models_dev::ModelsDevCost {
+    let cost = coding_assistant_config::models_dev::ModelsDevCost {
         input: Some(input),
         output: Some(output),
         cache_read,
         cache_write,
         ..Default::default()
     };
-    codewhale_config::pricing::catalog_cost_is_valid(&cost).then_some(cost)
+    coding_assistant_config::pricing::catalog_cost_is_valid(&cost).then_some(cost)
 }
 
 /// Convert a named gateway's `/models` response into truthful provider-scoped
 /// catalog rows. Matching model ids on other providers prove no capabilities,
 /// limits, or prices; only an explicit same-provider bundled row may enrich a
 /// live offering.
-/// Parse the Codewhale API's authenticated `GET {base}/models` listing.
+/// Parse the Coding Assistant API's authenticated `GET {base}/models` listing.
 ///
 /// The account control plane returns the OpenAI list shape, but every row
-/// carries a `codewhale` block naming the wire protocol Codewhale will use for
+/// carries a `coding-assistant` block naming the wire protocol Coding Assistant will use for
 /// that model (`chat-completions` → `{base}/chat/completions`,
 /// `anthropic-messages` → `{base}/messages`, `responses` →
 /// `{base}/responses`). That block is the whole reason this route is
 /// model-aware, so the protocol is read from the response rather
 /// than inferred — the namespace inference in
-/// [`codewhale_config::route::codewhale_endpoint_key_for_model`] is only the
+/// [`coding_assistant_config::route::coding_assistant_endpoint_key_for_model`] is only the
 /// offline fallback for a row this listing did not describe.
 ///
 /// The listing is untrusted remote data: unusable rows are dropped rather than
 /// failing the refresh, and nothing here claims capabilities, limits, or
 /// pricing the account service did not state.
-fn codewhale_catalog_offerings_from_body(
+fn coding_assistant_catalog_offerings_from_body(
     body: &str,
     provider: &str,
     fingerprint: &str,
@@ -7182,7 +7183,7 @@ fn codewhale_catalog_offerings_from_body(
         #[serde(default)]
         id: String,
         #[serde(default)]
-        codewhale: Option<RowMeta>,
+        coding_assistant: Option<RowMeta>,
         #[serde(flatten)]
         capabilities: ListedCapabilitiesFields,
     }
@@ -7240,7 +7241,7 @@ fn codewhale_catalog_offerings_from_body(
         // model by listing it, and a protocol label this build predates must
         // not make the row unreachable.
         let endpoint_key = match row
-            .codewhale
+            .coding_assistant
             .as_ref()
             .and_then(|meta| meta.protocol.as_deref())
             .map(str::trim)
@@ -7248,25 +7249,25 @@ fn codewhale_catalog_offerings_from_body(
             Some("anthropic-messages") => "messages",
             Some("chat-completions") => "chat",
             Some("responses") => "responses",
-            _ => codewhale_config::route::codewhale_endpoint_key_for_model(&id),
+            _ => coding_assistant_config::route::coding_assistant_endpoint_key_for_model(&id),
         };
         let limit = row
-            .codewhale
+            .coding_assistant
             .as_ref()
             .and_then(|meta| meta.limits.as_ref())
-            .map(|limits| codewhale_config::models_dev::ModelsDevLimit {
+            .map(|limits| coding_assistant_config::models_dev::ModelsDevLimit {
                 context: limits.max_context_tokens.filter(|tokens| *tokens > 0),
                 input: limits.max_input_tokens.filter(|tokens| *tokens > 0),
                 output: limits.max_output_tokens.filter(|tokens| *tokens > 0),
             })
-            .filter(|limit| *limit != codewhale_config::models_dev::ModelsDevLimit::default());
+            .filter(|limit| *limit != coding_assistant_config::models_dev::ModelsDevLimit::default());
         let cost = row
-            .codewhale
+            .coding_assistant
             .as_ref()
             .and_then(|meta| meta.pricing.as_ref())
-            .and_then(|pricing| codewhale_row_pricing_to_cost(pricing, fetched_at));
+            .and_then(|pricing| coding_assistant_row_pricing_to_cost(pricing, fetched_at));
         let top_caps = extract_row_capabilities(&row.capabilities);
-        let meta = row.codewhale.as_ref();
+        let meta = row.coding_assistant.as_ref();
         let meta_options = meta.and_then(|meta| {
             if let Some(options) = meta.reasoning_options.as_ref() {
                 Some(options.clone())
@@ -7322,7 +7323,7 @@ fn codewhale_catalog_offerings_from_body(
             wire_model_id: id,
             canonical_model: None,
             endpoint_key: endpoint_key.to_string(),
-            default_for_provider: row.codewhale.is_some_and(|meta| meta.default),
+            default_for_provider: row.coding_assistant.is_some_and(|meta| meta.default),
             family: None,
             limit,
             cost,
@@ -7349,16 +7350,16 @@ fn codewhale_catalog_offerings_from_body(
 /// Whether a route speaks Baseten's `/models` dialect: recognized by
 /// endpoint, never by table name (#6289).
 fn catalog_endpoint_is_baseten(api_provider: ProviderKind, base_url: &str) -> bool {
-    api_provider == ProviderKind::Custom && codewhale_config::catalog::endpoint_is_baseten(base_url)
+    api_provider == ProviderKind::Custom && coding_assistant_config::catalog::endpoint_is_baseten(base_url)
 }
 
 fn catalog_endpoint_is_prime_intellect(api_provider: ProviderKind, base_url: &str) -> bool {
     api_provider == ProviderKind::Custom
-        && codewhale_config::catalog::endpoint_is_prime_intellect(base_url)
+        && coding_assistant_config::catalog::endpoint_is_prime_intellect(base_url)
 }
 
 /// Project one `/models` document onto a secret-free, endpoint-scoped roster
-/// delta (#3385). Shared by [`CodewhaleClient::fetch_catalog_delta`] and the
+/// delta (#3385). Shared by [`CodingAssistantClient::fetch_catalog_delta`] and the
 /// guided-setup key probe ([`verify_provider_api_key`]), so the listing a key
 /// check already downloaded is read by exactly the rules a refresh uses.
 fn catalog_delta_from_models_body(
@@ -7477,15 +7478,15 @@ fn catalog_delta_from_models_body(
             return Err(CatalogRefreshError::InvalidResponse);
         }
         offerings
-    } else if provider == "codewhale" {
-        // The Codewhale API's own listing states the wire protocol per
+    } else if provider == "coding-assistant" {
+        // The Coding Assistant API's own listing states the wire protocol per
         // model, so it is the catalog authority for this route.
-        codewhale_catalog_offerings_from_body(body, &provider, &fingerprint, fetched_at)?
+        coding_assistant_catalog_offerings_from_body(body, &provider, &fingerprint, fetched_at)?
     } else {
         let mut listed_limits = listed_limits_by_model_id(body);
         let mut listed_caps = listed_capabilities_by_model_id(body);
         let listed_efforts = if api_provider == ProviderKind::Deepseek
-            && codewhale_config::provider_base_url_is_official(api_provider, base_url)
+            && coding_assistant_config::provider_base_url_is_official(api_provider, base_url)
         {
             listed_deepseek_efforts_by_model_id(body)?
         } else {
@@ -7503,7 +7504,7 @@ fn catalog_delta_from_models_body(
             listed_limits = listed_limits
                 .into_iter()
                 .map(|(id, limit)| {
-                    let canonical = codewhale_runtime::config::opencode_go_model_id(&id)
+                    let canonical = coding_assistant_runtime::config::opencode_go_model_id(&id)
                         .map_or_else(|| id.clone(), str::to_string);
                     (canonical, limit)
                 })
@@ -7511,7 +7512,7 @@ fn catalog_delta_from_models_body(
             listed_caps = listed_caps
                 .into_iter()
                 .map(|(id, caps)| {
-                    let canonical = codewhale_runtime::config::opencode_go_model_id(&id)
+                    let canonical = coding_assistant_runtime::config::opencode_go_model_id(&id)
                         .map_or_else(|| id.clone(), str::to_string);
                     (canonical, caps)
                 })
@@ -7537,7 +7538,7 @@ fn catalog_delta_from_models_body(
                     modalities_source: None,
                     provider: provider.clone(),
                     endpoint_key: if api_provider == ProviderKind::OpencodeGo {
-                        codewhale_config::opencode_go_endpoint_key(&model.id)
+                        coding_assistant_config::opencode_go_endpoint_key(&model.id)
                             .expect("filtered Go roster")
                     } else {
                         "chat"
@@ -7572,7 +7573,7 @@ fn catalog_delta_from_models_body(
             .iter()
             .map(|row| row.wire_model_id.as_str())
             .collect();
-        let identified = codewhale_config::catalog::identify_listed_default(
+        let identified = coding_assistant_config::catalog::identify_listed_default(
             &provider,
             api_provider.provider().default_model(),
             &listed,
@@ -7644,7 +7645,7 @@ fn parse_openrouter_models_response(
         if item.id.starts_with('~') {
             continue;
         }
-        if !codewhale_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
+        if !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
             malformed += 1;
             continue;
         }
@@ -7716,7 +7717,7 @@ fn parse_orcarouter_models_response(
         if item.id.starts_with('~') {
             continue;
         }
-        if !codewhale_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
+        if !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
             malformed += 1;
             continue;
         }
@@ -7746,7 +7747,7 @@ fn parse_orcarouter_models_response(
 ///   OpenRouter projection's `reasoning`/`tool_call` would become a factual
 ///   "no reasoning, no tools". It strips them back to unclaimed instead: on
 ///   this gateway an absent parameter list is silence, not a refusal. That
-///   also keeps Codewhale's tools enabled for OrcaRouter chat models.
+///   also keeps Coding Assistant's tools enabled for OrcaRouter chat models.
 /// - A row whose `architecture` names an explicit input set keeps it verbatim,
 ///   so the multimodal gate downstream is reading a stated fact. Rows with no
 ///   `architecture` stay unclaimed rather than inheriting a "text" default.
@@ -7777,13 +7778,13 @@ fn orcarouter_to_catalog_offering(
         && let Some(base) = offering.cost.clone()
     {
         let tiered = orcarouter_context_tiers(tiers, &base).map(|tiers| {
-            codewhale_config::models_dev::ModelsDevCost {
+            coding_assistant_config::models_dev::ModelsDevCost {
                 tiers: (!tiers.is_empty()).then_some(tiers),
                 ..base
             }
         });
         match tiered {
-            Some(cost) if codewhale_config::pricing::catalog_cost_is_valid(&cost) => {
+            Some(cost) if coding_assistant_config::pricing::catalog_cost_is_valid(&cost) => {
                 offering.cost = Some(cost);
             }
             _ => offering.cost = None,
@@ -7794,9 +7795,9 @@ fn orcarouter_to_catalog_offering(
 
 fn orcarouter_context_tiers(
     tiers: &Value,
-    base: &codewhale_config::models_dev::ModelsDevCost,
-) -> Option<Vec<codewhale_config::models_dev::ModelsDevCostTier>> {
-    use codewhale_config::models_dev::{ModelsDevContextTier, ModelsDevCost, ModelsDevCostTier};
+    base: &coding_assistant_config::models_dev::ModelsDevCost,
+) -> Option<Vec<coding_assistant_config::models_dev::ModelsDevCostTier>> {
+    use coding_assistant_config::models_dev::{ModelsDevContextTier, ModelsDevCost, ModelsDevCostTier};
 
     let tiers: Vec<OrcaRouterPriceTier> = serde_json::from_value(tiers.clone()).ok()?;
     let rate = |value: &Option<String>| -> Option<Option<f64>> {
@@ -7897,7 +7898,7 @@ fn parse_prime_intellect_models_response(
             continue;
         };
         item.id = item.id.trim().to_string();
-        if !codewhale_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
+        if !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&item.id) {
             malformed += 1;
             continue;
         }
@@ -7923,7 +7924,7 @@ fn prime_intellect_rate(value: Option<&CatalogNumber>) -> Result<Option<f64>, Ca
         return Ok(None);
     };
     let rate = catalog_number_f64(Some(value))?.ok_or(CatalogRefreshError::InvalidResponse)?;
-    if (0.0..=codewhale_config::pricing::MAX_PLAUSIBLE_PRICE_PER_MILLION).contains(&rate) {
+    if (0.0..=coding_assistant_config::pricing::MAX_PLAUSIBLE_PRICE_PER_MILLION).contains(&rate) {
         Ok(Some(rate))
     } else {
         Err(CatalogRefreshError::InvalidResponse)
@@ -7936,7 +7937,7 @@ fn prime_intellect_to_catalog_offering(
     base_url_fingerprint: &str,
     fetched_at: u64,
 ) -> CatalogOffering {
-    use codewhale_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
+    use coding_assistant_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
 
     let context = [
         item.context_length.as_ref(),
@@ -7970,7 +7971,7 @@ fn prime_intellect_to_catalog_offering(
             cache_write: prime_intellect_rate(pricing.cache_write_usd_per_mtok.as_ref()).ok()?,
             ..Default::default()
         };
-        (codewhale_config::pricing::catalog_cost_is_valid(&cost)
+        (coding_assistant_config::pricing::catalog_cost_is_valid(&cost)
             && (cost.input.is_some()
                 || cost.output.is_some()
                 || cost.cache_read.is_some()
@@ -8051,7 +8052,7 @@ fn prime_intellect_to_catalog_offering(
         endpoint_key: "chat".to_string(),
         default_for_provider: item
             .id
-            .eq_ignore_ascii_case(codewhale_config::catalog::PRIME_INTELLECT_DEFAULT_MODEL),
+            .eq_ignore_ascii_case(coding_assistant_config::catalog::PRIME_INTELLECT_DEFAULT_MODEL),
         family: None,
         limit,
         cost,
@@ -8096,7 +8097,7 @@ fn catalog_number_u64(value: Option<&CatalogNumber>) -> Result<Option<u64>, Cata
 fn checked_per_token_to_per_million(value: f64) -> Result<f64, CatalogRefreshError> {
     let scaled = value * 1_000_000.0;
     (scaled.is_finite()
-        && (0.0..=codewhale_config::pricing::MAX_PLAUSIBLE_PRICE_PER_MILLION).contains(&scaled))
+        && (0.0..=coding_assistant_config::pricing::MAX_PLAUSIBLE_PRICE_PER_MILLION).contains(&scaled))
     .then_some(scaled)
     .ok_or(CatalogRefreshError::InvalidResponse)
 }
@@ -8140,7 +8141,7 @@ fn baseten_to_catalog_offering(
     base_url_fingerprint: &str,
     fetched_at: u64,
 ) -> Result<CatalogOffering, CatalogRefreshError> {
-    use codewhale_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
+    use coding_assistant_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
 
     let context = catalog_number_u64(
         item.top_provider
@@ -8180,7 +8181,7 @@ fn baseten_to_catalog_offering(
             cache_write: catalog_price_per_million(pricing.input_cache_write.as_ref())?,
             ..Default::default()
         };
-        if !codewhale_config::pricing::catalog_cost_is_valid(&cost) {
+        if !coding_assistant_config::pricing::catalog_cost_is_valid(&cost) {
             return Err(CatalogRefreshError::InvalidResponse);
         }
         (cost.input.is_some()
@@ -8271,7 +8272,7 @@ fn baseten_to_catalog_offering(
         endpoint_key: "chat".to_string(),
         default_for_provider: item
             .id
-            .eq_ignore_ascii_case(codewhale_config::catalog::BASETEN_DEFAULT_MODEL),
+            .eq_ignore_ascii_case(coding_assistant_config::catalog::BASETEN_DEFAULT_MODEL),
         family: None,
         limit,
         cost,
@@ -8311,7 +8312,7 @@ fn openrouter_to_catalog_offering(
     base_url_fingerprint: &str,
     fetched_at: u64,
 ) -> Result<CatalogOffering, CatalogRefreshError> {
-    use codewhale_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
+    use coding_assistant_config::models_dev::{ModelsDevCost, ModelsDevLimit, ModelsDevModalities};
 
     let context_length = item
         .top_provider
@@ -8371,7 +8372,7 @@ fn openrouter_to_catalog_offering(
                 cache_write: per_million(raw[3])?,
                 ..Default::default()
             };
-            if !codewhale_config::pricing::catalog_cost_is_valid(&cost) {
+            if !coding_assistant_config::pricing::catalog_cost_is_valid(&cost) {
                 return Err(CatalogRefreshError::InvalidResponse);
             }
             Some(cost)
@@ -8468,7 +8469,7 @@ fn openrouter_to_catalog_offering(
 /// turn dispatches to, so a declaration never leaks onto another endpoint. A
 /// declaration with no rates yields to the catalog price for that endpoint.
 pub fn main_turn_pricing_quote_at(
-    client: Option<&CodewhaleClient>,
+    client: Option<&CodingAssistantClient>,
     provider: ProviderKind,
     provider_identity: &str,
     model: &str,
@@ -8500,7 +8501,7 @@ pub fn main_turn_pricing_quote_at(
     })
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub fn can_request_fim_completion(&self) -> bool {
         self.api_provider != ProviderKind::OpencodeZen
             && self.wire_format == WireFormat::ChatCompletions
@@ -8633,7 +8634,7 @@ pub fn responses_tool_output_for_test(content: &str, content_blocks: Option<&[Va
 }
 
 #[cfg(any(test, feature = "test-support"))]
-pub fn chat_messages_for_test(messages: &[codewhale_models::Message]) -> Vec<Value> {
+pub fn chat_messages_for_test(messages: &[coding_assistant_models::Message]) -> Vec<Value> {
     chat::build_chat_messages(None, messages, "gpt-4o")
 }
 
@@ -8690,7 +8691,7 @@ mod tests {
 #[cfg(test)]
 mod configured_model_client_tests {
     use super::*;
-    use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+    use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
 
     fn config() -> Config {
         {
@@ -8732,7 +8733,7 @@ mod configured_model_client_tests {
         initial.tool_call = Some(true);
         config.custom_models.as_mut().unwrap()[0].tool_call = Some(false);
         config.custom_models.as_mut().unwrap().push(initial);
-        let client = CodewhaleClient::from_parts(
+        let client = CodingAssistantClient::from_parts(
             "https://api.deepseek.com".into(),
             "initial-model".into(),
             WireFormat::ChatCompletions,
@@ -8744,7 +8745,7 @@ mod configured_model_client_tests {
         .unwrap();
         let model = "deepseek-v4pro";
         config.providers.as_mut().unwrap().deepseek.model = Some(model.into());
-        codewhale_runtime::config::normalize_model_config_for_test(&mut config);
+        coding_assistant_runtime::config::normalize_model_config_for_test(&mut config);
         assert_eq!(config.default_model(), model);
         assert_eq!(
             config.providers.as_ref().unwrap().deepseek.model.as_deref(),
@@ -8773,7 +8774,7 @@ mod configured_model_client_tests {
         assert_eq!(prepared.body["model"], model);
         assert_eq!(prepared.body["max_tokens"], 32);
         let mut tool_request = translation_message_request("hello", model.into(), "English", 4096);
-        tool_request.tools = Some(vec![codewhale_models::Tool {
+        tool_request.tools = Some(vec![coding_assistant_models::Tool {
             tool_type: None,
             name: "fixture".into(),
             description: "read-only fixture".into(),
@@ -8835,7 +8836,7 @@ mod configured_model_client_tests {
         declaration.provider = "opencode-go".into();
         declaration.base_url = base_url.into();
         declaration.id = "claude-sonnet-unproven".into();
-        let client = CodewhaleClient::from_parts(
+        let client = CodingAssistantClient::from_parts(
             base_url.into(),
             config.default_model(),
             WireFormat::ChatCompletions,
@@ -8870,8 +8871,8 @@ mod configured_model_client_tests {
 #[cfg(test)]
 mod openrouter_vendor_tests {
     use super::*;
-    use codewhale_config::catalog::reviewed::constants::OPENROUTER_QWEN_3_6_FLASH_MODEL;
-    use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+    use coding_assistant_config::catalog::reviewed::constants::OPENROUTER_QWEN_3_6_FLASH_MODEL;
+    use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
     use futures_util::StreamExt;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
@@ -8922,7 +8923,7 @@ mod openrouter_vendor_tests {
                 .mount(&server)
                 .await;
             let client =
-                CodewhaleClient::new(&config(&server.uri(), Some("deepinfra/turbo"))).unwrap();
+                CodingAssistantClient::new(&config(&server.uri(), Some("deepinfra/turbo"))).unwrap();
             let mut input = request();
             input.stream = Some(streaming);
             let preview = client
@@ -8960,23 +8961,23 @@ mod openrouter_vendor_tests {
     fn openrouter_vendor_freezes_rebinds_and_partitions_cached_requests() {
         let _env = crate::test_support::lock_test_env();
         let initial = config("https://openrouter.ai/api/v1", Some("deepinfra/turbo"));
-        let client = CodewhaleClient::new(&initial).unwrap();
+        let client = CodingAssistantClient::new(&initial).unwrap();
         let mut updated = initial.clone();
         updated.providers.as_mut().unwrap().openrouter.vendor =
             Some("another-vendor/region".into());
-        let fresh = CodewhaleClient::new(&updated).unwrap();
+        let fresh = CodingAssistantClient::new(&updated).unwrap();
         let rebound = client
             .rebound_for_model_protocol(Some(&updated), OPENROUTER_QWEN_3_6_FLASH_MODEL)
             .unwrap()
             .unwrap();
         assert_eq!(rebound.openrouter_vendor(), Some("deepinfra/turbo"));
         assert_eq!(client.clone().openrouter_vendor(), Some("deepinfra/turbo"));
-        let key = |client: &CodewhaleClient| {
+        let key = |client: &CodingAssistantClient| {
             let body = client
                 .prepare_outbound_request(request(), false)
                 .unwrap()
                 .body;
-            codewhale_runtime::llm_response_cache::ResponseCache::make_key(
+            coding_assistant_runtime::llm_response_cache::ResponseCache::make_key(
                 "openrouter",
                 &client.base_url,
                 None,
@@ -8986,7 +8987,7 @@ mod openrouter_vendor_tests {
         };
         assert_ne!(key(&client), key(&fresh));
         updated.providers.as_mut().unwrap().openrouter.vendor = Some(String::new());
-        let cleared = CodewhaleClient::new(&updated).unwrap();
+        let cleared = CodingAssistantClient::new(&updated).unwrap();
         assert!(
             cleared
                 .prepare_outbound_request(request(), false)
@@ -9001,7 +9002,7 @@ mod openrouter_vendor_tests {
             Some("deepinfra/turbo")
         );
         assert!(
-            CodewhaleClient::new(&config("https://openrouter.ai/api/v1", Some("bad vendor")))
+            CodingAssistantClient::new(&config("https://openrouter.ai/api/v1", Some("bad vendor")))
                 .is_err()
         );
         updated.provider = Some("openai".into());
@@ -9011,7 +9012,7 @@ mod openrouter_vendor_tests {
             model: Some("deepseek/deepseek-v4-pro".into()),
             ..ProviderConfig::default()
         };
-        let other = CodewhaleClient::new(&updated).unwrap();
+        let other = CodingAssistantClient::new(&updated).unwrap();
         assert!(
             other
                 .prepare_outbound_request(request(), false)
@@ -9023,7 +9024,7 @@ mod openrouter_vendor_tests {
     }
 
     #[test]
-    fn codewhale_catalog_offerings_populates_valid_usd_managed_pricing_and_keeps_byok_unpriced() {
+    fn coding_assistant_catalog_offerings_populates_valid_usd_managed_pricing_and_keeps_byok_unpriced() {
         let fetched_at = chrono::DateTime::parse_from_rfc3339("2026-11-18T00:00:00Z")
             .unwrap()
             .timestamp() as u64;
@@ -9034,7 +9035,7 @@ mod openrouter_vendor_tests {
                     "id": "deepseek/deepseek-v4-flash",
                     "object": "model",
                     "owned_by": "deepseek",
-                    "codewhale": {
+                    "coding-assistant": {
                         "provider": "deepseek",
                         "model": "deepseek-v4-flash",
                         "protocol": "chat-completions",
@@ -9059,7 +9060,7 @@ mod openrouter_vendor_tests {
                     "id": "anthropic/claude-sonnet-5",
                     "object": "model",
                     "owned_by": "anthropic",
-                    "codewhale": {
+                    "coding-assistant": {
                         "provider": "anthropic",
                         "model": "claude-sonnet-5",
                         "protocol": "anthropic-messages",
@@ -9078,7 +9079,7 @@ mod openrouter_vendor_tests {
                     "id": "openai/gpt-5.6",
                     "object": "model",
                     "owned_by": "openai",
-                    "codewhale": {
+                    "coding-assistant": {
                         "provider": "openai",
                         "model": "gpt-5.6",
                         "protocol": "responses",
@@ -9093,7 +9094,7 @@ mod openrouter_vendor_tests {
         })
         .to_string();
 
-        let rows = codewhale_catalog_offerings_from_body(&payload, "codewhale", "fp", fetched_at)
+        let rows = coding_assistant_catalog_offerings_from_body(&payload, "coding-assistant", "fp", fetched_at)
             .expect("managed and BYOK listing should parse");
         assert_eq!(rows.len(), 4);
 
@@ -9131,7 +9132,7 @@ mod openrouter_vendor_tests {
             "data": [
                 {
                     "id": "expired/past",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": 200_000, "output": 600_000 },
@@ -9141,7 +9142,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "expired/exact-boundary",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": 200_000, "output": 600_000 },
@@ -9151,7 +9152,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "expired/malformed-ts",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": 200_000, "output": 600_000 },
@@ -9161,7 +9162,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "currency/non-usd",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "CNY",
                             "ratesMicrosPerMillion": { "input": 200_000, "output": 600_000 },
@@ -9171,7 +9172,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "rate/negative-input",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": -1, "output": 600_000 }
@@ -9180,7 +9181,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "rate/negative-cache",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": 200_000, "cachedInput": -5, "output": 600_000 }
@@ -9189,7 +9190,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "rate/missing-output",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": {
                             "currency": "USD",
                             "ratesMicrosPerMillion": { "input": 200_000 }
@@ -9198,7 +9199,7 @@ mod openrouter_vendor_tests {
                 },
                 {
                     "id": "rate/non-object",
-                    "codewhale": {
+                    "coding-assistant": {
                         "pricing": "not-an-object"
                     }
                 }
@@ -9207,7 +9208,7 @@ mod openrouter_vendor_tests {
         .to_string();
 
         let invalid_rows =
-            codewhale_catalog_offerings_from_body(&invalid_payload, "codewhale", "fp", fetched_at)
+            coding_assistant_catalog_offerings_from_body(&invalid_payload, "coding-assistant", "fp", fetched_at)
                 .expect("invalid pricing must not fail the catalog refresh");
         assert_eq!(invalid_rows.len(), 8);
         assert!(invalid_rows.iter().all(|row| row.cost.is_none()));
@@ -9215,8 +9216,8 @@ mod openrouter_vendor_tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _base_override = crate::test_support::EnvVarGuard::remove("CODEWHALE_API_BASE");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _base_override = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_API_BASE");
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 
@@ -9224,7 +9225,7 @@ mod openrouter_vendor_tests {
         let live_fetched_at = u64::try_from(now.timestamp()).unwrap();
         let expires_at =
             (now + chrono::Duration::hours(24)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-        let base = ProviderKind::Codewhale.provider().default_base_url();
+        let base = ProviderKind::CodingAssistant.provider().default_base_url();
         let fingerprint = base_url_fingerprint(base);
         let live_payload = serde_json::json!({
             "object": "list",
@@ -9232,7 +9233,7 @@ mod openrouter_vendor_tests {
                 {
                     "id": "deepseek/deepseek-v4-flash",
                     "object": "model",
-                    "codewhale": {
+                    "coding-assistant": {
                         "protocol": "chat-completions",
                         "default": true,
                         "pricing": {
@@ -9250,7 +9251,7 @@ mod openrouter_vendor_tests {
                 {
                     "id": "openai/gpt-5.6",
                     "object": "model",
-                    "codewhale": {
+                    "coding-assistant": {
                         "protocol": "responses",
                         "billingMode": "byok_external"
                     }
@@ -9259,23 +9260,23 @@ mod openrouter_vendor_tests {
         })
         .to_string();
 
-        let offerings = codewhale_catalog_offerings_from_body(
+        let offerings = coding_assistant_catalog_offerings_from_body(
             &live_payload,
-            "codewhale",
+            "coding-assistant",
             &fingerprint,
             live_fetched_at,
         )
         .unwrap();
         crate::provider_catalog_live::record_success(ProviderCatalogDelta {
-            provider: "codewhale".to_string(),
+            provider: "coding-assistant".to_string(),
             base_url_fingerprint: fingerprint.clone(),
             fetched_at: live_fetched_at,
             offerings,
         });
 
         let quote = crate::provider_catalog_live::fresh_dispatch_pricing_quote_at(
-            ProviderKind::Codewhale,
-            "codewhale",
+            ProviderKind::CodingAssistant,
+            "coding-assistant",
             "deepseek/deepseek-v4-flash",
             base,
             live_fetched_at,
@@ -9286,20 +9287,20 @@ mod openrouter_vendor_tests {
         assert_eq!(quote.output_per_million.as_deref(), Some("0.66"));
         assert_eq!(
             quote.provenance,
-            codewhale_config::pricing::PricingProvenance::ProviderLive
+            coding_assistant_config::pricing::PricingProvenance::ProviderLive
         );
 
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 2_000_000,
             prompt_cache_hit_tokens: Some(1_000_000),
             output_tokens: 1_000_000,
-            ..codewhale_models::Usage::default()
+            ..coding_assistant_models::Usage::default()
         };
         let surface =
-            crate::pricing::billing_surface_for_route(ProviderKind::Codewhale, Some(base));
+            crate::pricing::billing_surface_for_route(ProviderKind::CodingAssistant, Some(base));
         let priced_audit = crate::pricing::audit_turn_cost_for_route_on_endpoint_for_identity_at(
-            ProviderKind::Codewhale,
-            Some("codewhale"),
+            ProviderKind::CodingAssistant,
+            Some("coding-assistant"),
             "deepseek/deepseek-v4-flash",
             surface,
             Some(&fingerprint),
@@ -9314,8 +9315,8 @@ mod openrouter_vendor_tests {
 
         assert!(
             crate::provider_catalog_live::fresh_dispatch_pricing_quote_at(
-                ProviderKind::Codewhale,
-                "codewhale",
+                ProviderKind::CodingAssistant,
+                "coding-assistant",
                 "openai/gpt-5.6",
                 base,
                 live_fetched_at,
@@ -9323,8 +9324,8 @@ mod openrouter_vendor_tests {
             .is_none()
         );
         let byok_audit = crate::pricing::audit_turn_cost_for_route_on_endpoint_for_identity_at(
-            ProviderKind::Codewhale,
-            Some("codewhale"),
+            ProviderKind::CodingAssistant,
+            Some("coding-assistant"),
             "openai/gpt-5.6",
             surface,
             Some(&fingerprint),

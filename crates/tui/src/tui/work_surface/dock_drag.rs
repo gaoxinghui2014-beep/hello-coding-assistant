@@ -153,9 +153,9 @@ pub(super) fn render_grip(frame: &mut Frame, grip: Rect, app: &App, ascii: bool)
     let active = app.work_surface.dock_drag.active || app.work_surface.dock_drag.hovered;
     let bg = app.ui_theme.composer_bg;
     let fg = if active {
-        codewhale_palette::enforce_contrast(app.ui_theme.accent_primary, bg, 4.5)
+        coding_assistant_palette::enforce_contrast(app.ui_theme.accent_primary, bg, 4.5)
     } else {
-        codewhale_palette::chrome_style(&app.ui_theme, codewhale_palette::ChromeInk::MetadataHint)
+        coding_assistant_palette::chrome_style(&app.ui_theme, coding_assistant_palette::ChromeInk::MetadataHint)
             .fg
             .unwrap_or(app.ui_theme.text_muted)
     };
@@ -194,7 +194,7 @@ pub fn render_dock_preview(frame: &mut Frame, viewport: Rect, app: &mut App) {
         return;
     };
     let bg = app.ui_theme.composer_bg;
-    let fg = codewhale_palette::enforce_contrast(app.ui_theme.accent_primary, bg, 4.5);
+    let fg = coding_assistant_palette::enforce_contrast(app.ui_theme.accent_primary, bg, 4.5);
     let ascii = crate::tui::color_compat::ascii_safe_enabled();
     let label = match target {
         WorkSurfacePlacement::Top => " Dock Top ",
@@ -251,7 +251,7 @@ pub(super) fn commit_placement(app: &mut App, target: WorkSurfacePlacement) {
         .or_else(|| app.work_surface.last_area.map(|a| a.width))
         .unwrap_or(0);
     app.work_surface.effective_placement = effective_placement(target, host_width);
-    if let Err(error) = codewhale_runtime::settings::Settings::transact(|settings| {
+    if let Err(error) = coding_assistant_runtime::settings::Settings::transact(|settings| {
         settings.work_surface_placement = target.as_setting().to_string();
         Ok(())
     }) {
@@ -266,7 +266,7 @@ pub(super) fn commit_placement(app: &mut App, target: WorkSurfacePlacement) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use crossterm::event::{
         KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
     };
@@ -290,7 +290,7 @@ mod tests {
         for index in 0..count {
             todos.add(
                 format!("todo {index}"),
-                codewhale_engine::tools::todo::TodoStatus::Pending,
+                coding_assistant_engine::tools::todo::TodoStatus::Pending,
             );
         }
     }

@@ -139,7 +139,7 @@ pub enum SearchProviderSource {
     Config,
     EnvOverride,
     /// Autodetected from a Tavily key signal: `TAVILY_API_KEY`, or a generic
-    /// `[search] api_key` / `CODEWHALE_SEARCH_API_KEY` value in the `tvly-`
+    /// `[search] api_key` / `CODING_ASSISTANT_SEARCH_API_KEY` value in the `tvly-`
     /// family. Runtime-only — resolution never writes `[search] provider`.
     TavilyKey,
 }
@@ -181,14 +181,14 @@ pub fn tavily_env_key() -> Option<String> {
 }
 
 pub(super) fn search_env_provider() -> Option<SearchProvider> {
-    std::env::var("CODEWHALE_SEARCH_PROVIDER")
+    std::env::var("CODING_ASSISTANT_SEARCH_PROVIDER")
         .or_else(|_| std::env::var("DEEPSEEK_SEARCH_PROVIDER"))
         .ok()
         .and_then(|raw| SearchProvider::parse(&raw))
 }
 
 pub(super) fn search_env_key() -> Option<String> {
-    std::env::var("CODEWHALE_SEARCH_API_KEY")
+    std::env::var("CODING_ASSISTANT_SEARCH_API_KEY")
         .or_else(|_| std::env::var("DEEPSEEK_SEARCH_API_KEY"))
         .ok()
         .filter(|value| !value.trim().is_empty())
@@ -200,7 +200,7 @@ pub(super) fn search_env_key() -> Option<String> {
 /// the request agree on one key: `[search] api_key` is shared, and a
 /// Firecrawl `fc-` / sentinel generic value must never be POSTed to
 /// `api.tavily.com`. The generic fallback is prefix-gated, which is what
-/// stops `CODEWHALE_SEARCH_API_KEY=doctor-offline-search-sentinel` from
+/// stops `CODING_ASSISTANT_SEARCH_API_KEY=doctor-offline-search-sentinel` from
 /// autodetecting Tavily.
 #[must_use]
 pub fn tavily_key_from(search_api_key: Option<&str>) -> Option<String> {
@@ -611,16 +611,16 @@ mod tests {
                 )
             };
             let saved = Some(SearchProvider::Bing);
-            let unmanaged = EnvVarGuard::remove("CODEWHALE_MANAGED_CONFIG_PATH");
+            let unmanaged = EnvVarGuard::remove("CODING_ASSISTANT_MANAGED_CONFIG_PATH");
             assert_eq!(resolve(None), (SearchProvider::Bing, saved));
             assert_eq!(resolve(Some("plain")), (SearchProvider::Bing, saved));
             assert_eq!(resolve(Some("work")), (SearchProvider::Sofya, None));
             {
-                let _env = EnvVarGuard::set("CODEWHALE_SEARCH_PROVIDER", "serply");
+                let _env = EnvVarGuard::set("CODING_ASSISTANT_SEARCH_PROVIDER", "serply");
                 assert_eq!(resolve(None), (SearchProvider::Serply, None));
             }
             drop(unmanaged);
-            let _managed = EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", &managed);
+            let _managed = EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", &managed);
             assert_eq!(resolve(None), (SearchProvider::DuckDuckGo, None));
         });
     }
@@ -648,7 +648,7 @@ mod tests {
             let dir = tempfile::tempdir().expect("tempdir");
             let path = dir.path().join("config.toml");
             let managed = dir.path().join("managed.toml");
-            let _managed = EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", &managed);
+            let _managed = EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", &managed);
             let off = "third_party = \"off\"";
             let on = "third_party = \"on\"";
             let pin = "provider = \"bing\"";

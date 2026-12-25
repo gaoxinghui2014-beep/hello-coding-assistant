@@ -17,7 +17,7 @@
 use ratatui::style::{Color, Modifier, Style};
 
 use crate::glyphs;
-use codewhale_palette::{self as palette, UiTheme};
+use coding_assistant_palette::{self as palette, UiTheme};
 
 /// Canonical selected-row treatment: selection ink on the selection
 /// background, bolded so the active row reads even without color.

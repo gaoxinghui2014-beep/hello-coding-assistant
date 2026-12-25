@@ -22,8 +22,8 @@
 //! for future phases — not yet wired into the request path.
 
 #[cfg(test)]
-use codewhale_models::Role;
-use codewhale_models::{Message, SystemPrompt, Tool};
+use coding_assistant_models::Role;
+use coding_assistant_models::{Message, SystemPrompt, Tool};
 use std::sync::Arc;
 // ── helpers ────────────────────────────────────────────────────────────
 
@@ -368,16 +368,16 @@ impl<'a> ThreeZoneRequest<'a> {
             Some(SystemPrompt::Text(text)) => {
                 messages.push(Message {
                     role: Role::System,
-                    content: vec![codewhale_models::ContentBlock::Text {
+                    content: vec![coding_assistant_models::ContentBlock::Text {
                         text: text.clone(),
                         cache_control: None,
                     }],
                 });
             }
             Some(SystemPrompt::Blocks(blocks)) => {
-                let content: Vec<codewhale_models::ContentBlock> = blocks
+                let content: Vec<coding_assistant_models::ContentBlock> = blocks
                     .iter()
-                    .map(|block| codewhale_models::ContentBlock::Text {
+                    .map(|block| coding_assistant_models::ContentBlock::Text {
                         text: block.text.clone(),
                         cache_control: block.cache_control.clone(),
                     })
@@ -418,7 +418,7 @@ impl<'a> ThreeZoneRequest<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::ContentBlock;
+    use coding_assistant_models::ContentBlock;
 
     fn make_tool(name: &str) -> Tool {
         Tool {
@@ -687,7 +687,7 @@ mod tests {
 
     #[test]
     fn blocks_system_prompt_preserves_cache_control() {
-        use codewhale_models::{CacheControl, SystemBlock};
+        use coding_assistant_models::{CacheControl, SystemBlock};
         let cc = Some(CacheControl {
             cache_type: "ephemeral".to_string(),
         });

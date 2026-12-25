@@ -1,7 +1,7 @@
 //! Async local report review on the existing dispatch completion mailbox.
 use super::*;
-use codewhale_engine::hooks::HookCaller;
-use codewhale_engine::tools::github::report;
+use coding_assistant_engine::hooks::HookCaller;
+use coding_assistant_engine::tools::github::report;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -18,7 +18,7 @@ impl Scope {
                 .context("Feedback caller is unavailable")?,
             host: config
                 .features()
-                .enabled(codewhale_runtime::features::Feature::GithubHost),
+                .enabled(coding_assistant_runtime::features::Feature::GithubHost),
         })
     }
     fn current(&self, app: &App, config: &Config) -> bool {
@@ -29,7 +29,7 @@ impl Scope {
             && self.host
                 == config
                     .features()
-                    .enabled(codewhale_runtime::features::Feature::GithubHost)
+                    .enabled(coding_assistant_runtime::features::Feature::GithubHost)
             && self
                 .caller
                 .plugins
@@ -64,7 +64,7 @@ pub(super) fn start(
         .context("Feedback completion mailbox is unavailable")?
         .try_reserve_owned()
         .context("Feedback completion mailbox is full or closed")?;
-    let manager = codewhale_engine::extension_host::manager();
+    let manager = coding_assistant_engine::extension_host::manager();
     let handle = tokio::runtime::Handle::try_current()
         .context("Feedback Engine scheduler is unavailable")?;
     manager.bind_engine_handle(handle.clone());
@@ -185,7 +185,7 @@ mod tests {
         app.workspace = tmp.path().join("other");
         assert!(!scope.current(&app, &config));
         app.workspace = scope.caller.workspace.clone();
-        app.plugin_registry = Arc::new(codewhale_plugins::PluginRegistry::new());
+        app.plugin_registry = Arc::new(coding_assistant_plugins::PluginRegistry::new());
         assert!(!scope.current(&app, &config));
     }
     #[test]

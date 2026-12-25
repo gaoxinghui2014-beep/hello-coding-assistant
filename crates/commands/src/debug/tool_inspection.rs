@@ -1,8 +1,8 @@
 use super::CommandResult;
 use super::DebugAction as AppAction;
 use crate::diagnostics_reports::{render_tool_snapshot_json, render_tool_snapshot_text};
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 

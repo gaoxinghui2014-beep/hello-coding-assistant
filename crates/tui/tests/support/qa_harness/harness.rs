@@ -58,7 +58,7 @@ impl HarnessBuilder {
         // PTY scenarios must never emit product telemetry merely because they
         // launch a real binary in a fresh HOME. Tests that explicitly exercise
         // the first-run disclosure can override this value on their builder.
-        let env = HashMap::from([("CODEWHALE_TELEMETRY".to_string(), "0".to_string())]);
+        let env = HashMap::from([("CODING_ASSISTANT_TELEMETRY".to_string(), "0".to_string())]);
         Self {
             program: program.into(),
             args: Vec::new(),
@@ -120,7 +120,7 @@ impl HarnessBuilder {
         }
         if let Some(home) = self.seal_home.as_deref() {
             std::fs::create_dir_all(home).context("create sealed HOME")?;
-            let codewhale_config = home.join(".codewhale").join("config.toml");
+            let coding_assistant_config = home.join(".coding-assistant").join("config.toml");
             let deepseek_config = home.join(".deepseek").join("config.toml");
             builder = builder
                 .env("HOME", home.to_string_lossy())
@@ -128,13 +128,13 @@ impl HarnessBuilder {
                 .env("XDG_DATA_HOME", home.join(".local/share").to_string_lossy())
                 .env("XDG_CACHE_HOME", home.join(".cache").to_string_lossy())
                 .env("USERPROFILE", home.to_string_lossy())
-                .env("CODEWHALE_CONFIG_PATH", codewhale_config.to_string_lossy())
+                .env("CODING_ASSISTANT_CONFIG_PATH", coding_assistant_config.to_string_lossy())
                 .env("DEEPSEEK_CONFIG_PATH", deepseek_config.to_string_lossy())
                 // Sealing the filesystem is not enough on its own: the startup
                 // Ollama probe reaches the developer's machine over loopback,
                 // and adopting a live :11434 catalog rewrites the very launch
                 // screen these suites wait for.
-                .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1");
+                .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1");
         }
         for (k, v) in &self.env {
             builder = builder.env(k, v);
@@ -145,7 +145,7 @@ impl HarnessBuilder {
             .get("QA_PTY_DIAGNOSTICS_DIR")
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("QA_PTY_DIAGNOSTICS_DIR").map(PathBuf::from))
-            .unwrap_or_else(|| std::env::temp_dir().join("codewhale-pty-failures"));
+            .unwrap_or_else(|| std::env::temp_dir().join("coding-assistant-pty-failures"));
         // Report only terminal capabilities, never the inherited environment
         // (which may contain developer credentials on unsealed scenarios).
         let terminal_environment = ["TERM", "COLORTERM", "NO_COLOR"]
@@ -448,7 +448,7 @@ impl Harness {
                     // Copy only runtime logs under the explicitly sealed fixture;
                     // never walk a developer's HOME or copy configuration/credentials.
                     if let Some(home) = &sealed_home {
-                        for relative in [".codewhale/logs", ".deepseek/logs"] {
+                        for relative in [".coding-assistant/logs", ".deepseek/logs"] {
                             let directory = home.join(relative);
                             if let Ok(entries) = std::fs::read_dir(&directory) {
                                 for entry in entries.flatten() {
@@ -499,8 +499,8 @@ impl Harness {
     }
 
     /// Resolve the canonical executable, including an explicit QA_TUI_BIN selection.
-    pub fn codewhale_binary() -> PathBuf {
-        crate::binary::codewhale()
+    pub fn coding_assistant_binary() -> PathBuf {
+        crate::binary::coding_assistant()
     }
 
     /// Best-effort cooperative shutdown.
@@ -600,14 +600,14 @@ fn sealed_workspace_at(workspace: impl FnOnce(&Path, &Path) -> PathBuf) -> Resul
     let home = tmp.path().join("home");
     let workspace = workspace(tmp.path(), &home);
     std::fs::create_dir_all(&workspace).context("mkdir workspace")?;
-    std::fs::create_dir_all(home.join(".codewhale")).context("mkdir home/.codewhale")?;
+    std::fs::create_dir_all(home.join(".coding-assistant")).context("mkdir home/.coding-assistant")?;
     std::fs::create_dir_all(home.join(".deepseek")).context("mkdir home/.deepseek")?;
     let silent_notifications = "[notifications]\nmethod = \"off\"\ncompletion_sound = \"off\"\n";
     std::fs::write(
-        home.join(".codewhale").join("config.toml"),
+        home.join(".coding-assistant").join("config.toml"),
         silent_notifications,
     )
-    .context("write silent CodeWhale PTY config")?;
+    .context("write silent Coding Assistant PTY config")?;
     std::fs::write(
         home.join(".deepseek").join("config.toml"),
         silent_notifications,
@@ -639,7 +639,7 @@ impl SealedWorkspace {
     pub fn trust_workspace(&self) -> Result<()> {
         let key = toml::Value::String(self.workspace.to_string_lossy().into_owned()).to_string();
         let entry = format!("\n[projects.{key}]\ntrust_level = \"trusted\"\n");
-        for relative in [".codewhale/config.toml", ".deepseek/config.toml"] {
+        for relative in [".coding-assistant/config.toml", ".deepseek/config.toml"] {
             let path = self.home.join(relative);
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent)?;
@@ -661,7 +661,7 @@ mod tests {
     fn failed_wait_retains_raw_output_and_sealed_stderr_before_teardown() {
         let directory = tempfile::tempdir().unwrap();
         let home = directory.path().join("home");
-        let logs = home.join(".codewhale/logs");
+        let logs = home.join(".coding-assistant/logs");
         std::fs::create_dir_all(&logs).unwrap();
         std::fs::write(
             logs.join("tui-fixture.log"),
@@ -710,7 +710,7 @@ mod tests {
         let raw = std::fs::read(evidence.join("pty.raw")).unwrap();
         assert!(raw.windows(17).any(|part| part == b"drawn then erased"));
         assert_eq!(
-            std::fs::read_to_string(evidence.join(".codewhale/logs/tui-fixture.log")).unwrap(),
+            std::fs::read_to_string(evidence.join(".coding-assistant/logs/tui-fixture.log")).unwrap(),
             "startup stopped before first draw"
         );
         assert!(!evidence.join("secret.txt").exists());
@@ -723,7 +723,7 @@ mod tests {
         for path in [
             evidence.clone(),
             evidence.join("pty.raw"),
-            evidence.join(".codewhale/logs/tui-fixture.log"),
+            evidence.join(".coding-assistant/logs/tui-fixture.log"),
         ] {
             assert_eq!(
                 std::fs::metadata(path).unwrap().permissions().mode() & 0o077,

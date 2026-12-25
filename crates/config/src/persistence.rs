@@ -123,7 +123,7 @@ fn atomic_write_with_dir_sync(
     let dir = prepare_parent_dir(path)?;
     let mut tmp = stage_temp_file(dir, path, bytes)?;
 
-    // Two Codewhale instances share one home. The loser of a race can find the
+    // Two Coding Assistant instances share one home. The loser of a race can find the
     // destination held open for a read — Windows refuses the replacing rename
     // for as long as that handle lives, because the reader does not pass
     // `FILE_SHARE_DELETE`. That refusal is transient, so retry briefly instead
@@ -144,7 +144,7 @@ fn atomic_write_with_dir_sync(
             }
             Err(error) => {
                 // Some directories refuse every directory-entry rename for as
-                // long as they are held — Codewhale's own home is one of them
+                // long as they are held — Coding Assistant's own home is one of them
                 // here — and no amount of waiting changes that. Only that shape
                 // falls back: a full disk or a real permission refusal keeps its
                 // own error, because an in-place rewrite would fail there too and
@@ -394,10 +394,10 @@ fn rollback(snapshots: &[Snapshot]) {
 }
 
 // FEAT-025 D4: the pure secret-redaction primitives moved to
-// `codewhale-sanitize::redact` so portable command helpers can share one
+// `coding-assistant-sanitize::redact` so portable command helpers can share one
 // implementation without depending on this crate. Re-exported here to keep
-// the existing `codewhale_config::persistence::*` public API stable.
-pub use codewhale_sanitize::redact::{
+// the existing `coding_assistant_config::persistence::*` public API stable.
+pub use coding_assistant_sanitize::redact::{
     REDACTED, RedactionPolicy, redact_json_model_bound_secrets, redact_json_secrets,
     redact_model_bound_secrets, redact_secrets, redact_secrets_with,
 };
@@ -417,7 +417,7 @@ mod tests {
     /// The last-resort writer delivers the bytes by truncating the target.
     ///
     /// It is what runs when a directory refuses every replacing rename —
-    /// observed on Codewhale's own home, where a save otherwise never lands —
+    /// observed on Coding Assistant's own home, where a save otherwise never lands —
     /// so it must actually replace a longer document with a shorter one, and
     /// leave nothing of the old tail behind.
     #[test]

@@ -19,10 +19,10 @@ use super::types::{
     LoadedPlugin, PluginDiagnostic, PluginDiagnosticLevel, PluginReviewEntry, PluginScope,
     PluginTrustStatus,
 };
-use codewhale_config::{PluginAuthority, PluginId};
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_config::{PluginAuthority, PluginId};
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 #[cfg(windows)]
-use codewhale_util::path_identity::windows_file_identity;
+use coding_assistant_util::path_identity::windows_file_identity;
 
 pub mod gc;
 mod state_json;
@@ -214,8 +214,8 @@ fn check_approver(
         );
     }
     let normalized_agent =
-        codewhale_config::normalize_project_workspace(Path::new(&agent.workspace));
-    let normalized_target = codewhale_config::normalize_project_workspace(workspace);
+        coding_assistant_config::normalize_project_workspace(Path::new(&agent.workspace));
+    let normalized_target = coding_assistant_config::normalize_project_workspace(workspace);
     let workspaces_match = match (&normalized_agent, &normalized_target) {
         (Ok(a), Ok(b)) => a == b,
         _ => Path::new(&agent.workspace) == workspace,
@@ -228,7 +228,7 @@ fn check_approver(
     }
     if plugin.scope == PluginScope::Builtin {
         return Err(
-            "A built-in plugin ships with Codewhale, so the agent cannot approve it; ask the person"
+            "A built-in plugin ships with Coding Assistant, so the agent cannot approve it; ask the person"
                 .to_string(),
         );
     }
@@ -270,8 +270,8 @@ fn outside_reach(approver: Option<&PluginApprover>, workspace: &Path) -> bool {
             if recorded.is_empty() {
                 return true;
             }
-            let norm_recorded = codewhale_config::normalize_project_workspace(Path::new(recorded));
-            let norm_target = codewhale_config::normalize_project_workspace(workspace);
+            let norm_recorded = coding_assistant_config::normalize_project_workspace(Path::new(recorded));
+            let norm_target = coding_assistant_config::normalize_project_workspace(workspace);
             match (norm_recorded, norm_target) {
                 (Ok(a), Ok(b)) => a != b,
                 _ => Path::new(recorded) != workspace,
@@ -447,7 +447,7 @@ impl PluginRegistry {
         if let Some(problem) = super::runtime::native_entry_problem(&source.path, true) {
             return Err(problem.into());
         }
-        let file = codewhale_util::bundle_file::open_bundle_file(&source.path)
+        let file = coding_assistant_util::bundle_file::open_bundle_file(&source.path)
             .map_err(|_| "Native preset cannot be opened")?;
         let mut bytes = Vec::new();
         file.take(256 * 1024 * 1024 + 1)
@@ -456,7 +456,7 @@ impl PluginRegistry {
         if bytes.len() > 256 * 1024 * 1024 {
             return Err("Native preset entry exceeds the bundle limit".into());
         }
-        if codewhale_runtime::hashing::sha256_hex(&bytes) != selected.entry.sha256 {
+        if coding_assistant_runtime::hashing::sha256_hex(&bytes) != selected.entry.sha256 {
             return Err("Native preset bytes changed".into());
         }
         let mut view = self.clone();
@@ -1168,7 +1168,7 @@ impl PluginRegistry {
                 staged_bundle_rejection(&staged_path, &plugin.content_hash, &plugin.capability_hash)
         {
             return Err(format!(
-                "Plugin bundle `{}` has no verified Codewhale runtime snapshot ({reason}); review and trust it again before enablement",
+                "Plugin bundle `{}` has no verified Coding Assistant runtime snapshot ({reason}); review and trust it again before enablement",
                 plugin.name()
             ));
         }
@@ -1373,7 +1373,7 @@ impl PluginRegistry {
         };
         if let Some(reason) = snapshot_rejection {
             return Err(format!(
-                "Plugin bundle `{}` has no verified Codewhale runtime snapshot ({reason}); review and trust it again before enablement",
+                "Plugin bundle `{}` has no verified Coding Assistant runtime snapshot ({reason}); review and trust it again before enablement",
                 plugin.name()
             ));
         }
@@ -1433,7 +1433,7 @@ impl PluginRegistry {
         })
     }
 
-    /// Carry a built-in bundle's review across Codewhale upgrades (K4).
+    /// Carry a built-in bundle's review across Coding Assistant upgrades (K4).
     ///
     /// Each build materializes its built-ins under a digest-named snapshot
     /// root and a plugin id is bound to its root, so an upgrade presents the
@@ -1670,7 +1670,7 @@ fn load_state_from_file(path: &Path, file: fs::File) -> Result<PluginStateFile, 
 }
 
 /// Publish a hardened JSON document atomically. Generic over the schema so
-/// sibling Codewhale-owned stores (e.g. the marketplace catalog store) share
+/// sibling CodingAssistant-owned stores (e.g. the marketplace catalog store) share
 /// the exact durability and no-follow path this registry was audited for.
 pub use state_json::save_state_with_hardener;
 
@@ -1819,7 +1819,7 @@ fn persist_plugin_state(mut temporary: tempfile::TempPath, path: &Path) -> Resul
             });
         }
         let backoff = code.and_then(|code| {
-            codewhale_util::utils::windows_publish_retry_delay(
+            coding_assistant_util::utils::windows_publish_retry_delay(
                 &std::io::Error::from_raw_os_error(code.0 as i32),
                 attempt,
             )
@@ -2088,8 +2088,8 @@ fn validate_plugin_state_directory_for_read(path: &Path) -> Result<(), String> {
     let synthesised = is_directory
         && public
         && matches!(
-            codewhale_config::private_directory::mount_footing(path),
-            codewhale_config::private_directory::PrivateFooting::Synthesised { .. }
+            coding_assistant_config::private_directory::mount_footing(path),
+            coding_assistant_config::private_directory::PrivateFooting::Synthesised { .. }
         );
     validate_unix_plugin_state_directory_fields(
         is_directory,
@@ -2186,7 +2186,7 @@ pub fn harden_plugin_state_file(path: &Path) -> Result<(), String> {
     // tolerates one that assigns its own (HarmonyOS hmdfs), which is the same
     // rule the state directory is admitted under. Refusing here would make a
     // plugin state file unwritable after a successful write.
-    codewhale_config::private_directory::tighten_mode(path, 0o600).map_err(|error| {
+    coding_assistant_config::private_directory::tighten_mode(path, 0o600).map_err(|error| {
         format!(
             "failed to restrict plugin state file permissions for {}: {error}",
             path.display()
@@ -2239,7 +2239,7 @@ fn builtin_predecessor<'a>(
 /// Directory name of a plugin id's runtime snapshots under `.runtime/v2`.
 fn runtime_stage_key(id: &PluginId) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale-plugin-stage-v2\0");
+    hasher.update(b"coding-assistant-plugin-stage-v2\0");
     hasher.update(id.as_str().as_bytes());
     hasher
         .finalize()
@@ -2291,10 +2291,10 @@ pub(super) fn verify_finalized_stage_root(
     if !metadata.is_dir() || metadata_is_link_or_reparse(&metadata) {
         return Err("Plugin runtime root is not an ordinary directory".to_string());
     }
-    let (_, held) = codewhale_util::workspace_dir::open_workspace_directory(root)
+    let (_, held) = coding_assistant_util::workspace_dir::open_workspace_directory(root)
         .map_err(|error| format!("failed to retain plugin runtime root: {error}"))?;
     if let Some(expected) = expected
-        && !codewhale_util::files::same_file(expected, &held)
+        && !coding_assistant_util::files::same_file(expected, &held)
             .map_err(|error| format!("failed to identify plugin runtime root: {error}"))?
     {
         return Err("Plugin runtime root changed while it was read".to_string());
@@ -2310,7 +2310,7 @@ pub(super) fn verify_finalized_stage_root(
         }
     }
     #[cfg(windows)]
-    codewhale_config::private_directory::verify_windows_finalized_read_only_handle(&held).map_err(
+    coding_assistant_config::private_directory::verify_windows_finalized_read_only_handle(&held).map_err(
         |error| format!("Plugin runtime root has not been finalized read-only: {error:#}"),
     )?;
     #[cfg(not(any(unix, windows)))]
@@ -2382,7 +2382,7 @@ fn verify_recovery_path(state_path: &Path, destination: &Path) -> Result<(), Str
     let base = base
         .canonicalize()
         .map_err(|error| format!("Failed to resolve plugin state parent: {error}"))?;
-    codewhale_util::files::reject_linked_path(&base, destination)
+    coding_assistant_util::files::reject_linked_path(&base, destination)
         .map_err(|error| format!("Unsafe plugin runtime snapshot path: {error}"))
 }
 
@@ -2441,7 +2441,7 @@ fn stage_bundle(
                 )
             {
                 return Err(
-                "Existing Codewhale plugin runtime snapshot failed content validation; remove the exact .runtime entry and review again"
+                "Existing Coding Assistant plugin runtime snapshot failed content validation; remove the exact .runtime entry and review again"
                     .to_string(),
             );
             }
@@ -2483,7 +2483,7 @@ fn stage_bundle(
         if !staged_bundle_content_matches(&temporary, &plugin.content_hash, &plugin.capability_hash)
         {
             return Err(
-                "Plugin bundle changed while Codewhale was staging it; no runtime authority was granted"
+                "Plugin bundle changed while Coding Assistant was staging it; no runtime authority was granted"
                     .to_string(),
             );
         }
@@ -2538,7 +2538,7 @@ fn stage_bundle(
         if let Some(root) = recovery_root {
             use std::os::unix::fs::PermissionsExt as _;
             let published = open_recovery_directory(&destination)?;
-            if !codewhale_util::files::same_file(&root, &published)
+            if !coding_assistant_util::files::same_file(&root, &published)
                 .map_err(|error| format!("Failed to identify recovered snapshot: {error}"))?
             {
                 return Err("Recovered snapshot changed before finalization".to_string());
@@ -2688,7 +2688,7 @@ fn copy_bundle_tree_bounded(
             if budget.files > 16_384 {
                 return Err("Plugin content exceeded the staging file limit".to_string());
             }
-            let mut source_file = codewhale_util::bundle_file::open_bundle_file(&source_path)
+            let mut source_file = coding_assistant_util::bundle_file::open_bundle_file(&source_path)
                 .map_err(|e| format!("failed to open plugin file without following links: {e}"))?;
             #[cfg(windows)]
             ensure_windows_registry_path_still_opened(&source_path, &source_file)?;
@@ -2770,7 +2770,7 @@ fn ensure_windows_registry_path_still_opened(path: &Path, opened: &fs::File) -> 
     } else {
         return Err("Plugin path changed into an unsupported object during staging".to_string());
     };
-    let current = codewhale_util::bundle_file::open_bundle_identity_probe(path, expect_directory)
+    let current = coding_assistant_util::bundle_file::open_bundle_identity_probe(path, expect_directory)
         .map_err(|e| format!("failed to reopen staged source path safely: {e}"))?;
     let opened = windows_file_identity(opened)
         .map_err(|e| format!("failed to identify retained plugin handle: {e}"))?;
@@ -3103,7 +3103,7 @@ fn set_staged_read_only_file(path: &Path, source: &fs::Metadata) -> Result<(), S
 
 #[cfg(unix)]
 fn set_owner_only_directory(path: &Path) -> Result<(), String> {
-    codewhale_config::private_directory::tighten_mode(path, 0o700).map_err(|error| {
+    coding_assistant_config::private_directory::tighten_mode(path, 0o700).map_err(|error| {
         format!(
             "failed to restrict plugin runtime directory permissions for {}: {error}",
             path.display()
@@ -3500,7 +3500,7 @@ fn preserve_owner_only_file_mode(path: &Path, _source: &fs::Metadata) -> Result<
 }
 
 /// Recheck a persisted plugin receipt, the mutable reviewed source, and the
-/// Codewhale-owned immutable runtime copy, then require the named adapter to
+/// CodingAssistant-owned immutable runtime copy, then require the named adapter to
 /// be in this build's activation policy. Every adapter must call this with its
 /// specific capability rather than treating bundle-wide activity as authority
 /// to run every inventoried surface.
@@ -3511,7 +3511,7 @@ pub fn verify_plugin_component_authority(
     verify_plugin_authority(authority)?;
     if !PluginActivationPolicy::current().is_supported(capability) {
         return Err(format!(
-            "Plugin bundle `{}` capability `{}` is inactive in this Codewhale build",
+            "Plugin bundle `{}` capability `{}` is inactive in this Coding Assistant build",
             authority.plugin_name,
             capability.as_str()
         ));
@@ -3520,7 +3520,7 @@ pub fn verify_plugin_component_authority(
 }
 
 /// Recheck a persisted plugin receipt, the mutable reviewed source, and the
-/// Codewhale-owned immutable runtime copy. This function performs no writes.
+/// CodingAssistant-owned immutable runtime copy. This function performs no writes.
 ///
 /// Known limitation, deliberate: this is **not** memoized on `(path, mtime,
 /// len)`, even though re-walking both trees is the dominant cost of an MCP
@@ -3539,7 +3539,7 @@ pub fn verify_plugin_authority(authority: &PluginAuthority) -> Result<(), String
     let finalized = verify_finalized_stage_root(staged_root, None)?;
     for (label, manifest_path) in [
         ("reviewed source", &authority.source_manifest),
-        ("Codewhale runtime snapshot", &authority.staged_manifest),
+        ("Coding Assistant runtime snapshot", &authority.staged_manifest),
     ] {
         let current =
             super::manifest::PluginManifest::validate_from_path(manifest_path).map_err(|_| {
@@ -3692,7 +3692,7 @@ fn read_active_receipt(
         return Err("Plugin authority state is missing".to_string());
     };
     if let Some(expected) = expected
-        && !codewhale_util::files::same_file(expected, &state_file)
+        && !coding_assistant_util::files::same_file(expected, &state_file)
             .map_err(|_| "Plugin authority state identity could not be checked".to_string())?
     {
         return Err("Plugin authority state changed after UI authorization".to_string());
@@ -3792,7 +3792,7 @@ mod state_publication_tests {
         let mut published = open_existing_regular_file(&state_path, false)
             .unwrap()
             .unwrap();
-        assert!(!codewhale_util::files::same_file(&held, &published).unwrap());
+        assert!(!coding_assistant_util::files::same_file(&held, &published).unwrap());
         let mut superseded = String::new();
         held.read_to_string(&mut superseded).unwrap();
         assert_eq!(superseded, "old-authoritative-state");
@@ -4080,7 +4080,7 @@ mod windows_acl_tests {
         std::fs::create_dir(&target).unwrap();
         set_windows_owner_only_acl(&target).unwrap();
 
-        // Simulate an already-private Codewhale object whose owner is still
+        // Simulate an already-private Coding Assistant object whose owner is still
         // the current user, but whose DACL intentionally does not grant
         // WRITE_OWNER. Rehardening must restore the full owner-only ACL
         // rather than assuming it may take ownership again.

@@ -3,7 +3,7 @@
 //! One committed data file owns built-in/legacy defaults and compatible hosts.
 //! Model rosters are **not** compiled here. A descriptor names the wire, URL, env
 //! var, and whether `GET /v1/models` is the catalog authority
-//! for that host. Offerings come from the Codewhale catalog layers and live
+//! for that host. Offerings come from the Coding Assistant catalog layers and live
 //! provider `/models` refreshes.
 
 use std::sync::OnceLock;
@@ -374,7 +374,7 @@ mod tests {
         assert_eq!(aicraft.id, "aicraft");
         assert_eq!(
             aicraft.docs_url.as_deref(),
-            Some("https://aicraftapi.com/docs.html#codewhale")
+            Some("https://aicraftapi.com/docs.html#coding-assistant")
         );
         assert_eq!(
             aicraft.credential_url.as_deref(),
@@ -595,7 +595,7 @@ mod tests {
             WirePolicy::Fixed(WireFormat::AnthropicMessages)
         );
         assert_eq!(
-            ProviderKind::Codewhale.provider().wire_policy(),
+            ProviderKind::CodingAssistant.provider().wire_policy(),
             WirePolicy::ModelAware
         );
         // Preserve the existing public const metadata accessor as well as

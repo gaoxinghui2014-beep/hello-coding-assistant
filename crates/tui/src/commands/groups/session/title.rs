@@ -7,9 +7,9 @@
 //! and the redraw flag.
 
 use super::CommandResult;
-use codewhale_command_contract::facets::{CommandSessionControlContext, TitleSource};
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::{CommandSessionControlContext, TitleSource};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -28,7 +28,7 @@ impl ContractRegisterCommand<CommandResult> for TitleCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
             handler: title_contextual,
         }
     }
@@ -96,7 +96,7 @@ pub(in crate::commands) fn title_portable(
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::TitleReport;
+    use coding_assistant_command_contract::facets::TitleReport;
 
     fn control_fake() -> super::super::control_test_support::FakeControl {
         super::super::control_test_support::FakeControl::default()
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn title_missing_control_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = title_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(

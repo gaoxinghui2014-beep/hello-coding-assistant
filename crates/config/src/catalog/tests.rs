@@ -174,9 +174,9 @@ fn model_only_rows_use_namespaced_keys_and_preserve_unpriced_facts() {
         assert_eq!(row.source, source);
         assert!(rows.iter().all(|row| {
             row.cost.is_none()
-                // A MiMo row's price is withheld by a Codewhale correction.
+                // A MiMo row's price is withheld by a Coding Assistant correction.
                 && (row.cost_source.is_none()
-                    || matches!(row.cost_source, Some(CatalogSource::CodewhaleBundled { .. })))
+                    || matches!(row.cost_source, Some(CatalogSource::CodingAssistantBundled { .. })))
                 && !row.default_for_provider
                 && row.reasoning_options.is_empty()
         }));
@@ -1171,7 +1171,7 @@ fn bundled_asset_yields_real_chat_offerings_for_key_models() {
         .map(String::as_str)
         .collect::<Vec<_>>();
     assert_eq!(input_modalities, ["text", "image", "video"]);
-    // Codewhale's recorded controls, applied by a correction (#6396).
+    // Coding Assistant's recorded controls, applied by a correction (#6396).
     assert_eq!(
         minimax_m3.reasoning_options[0]
             .get("default")
@@ -1279,7 +1279,7 @@ fn bundled_asset_pricing_is_honest() {
     assert_eq!(cost.cache_read, Some(0.26));
 
     // The default Z.ai route is the GLM Coding Plan, which bills credit
-    // multipliers, so a Codewhale correction keeps GLM-5.3 unpriced there even
+    // multipliers, so a Coding Assistant correction keeps GLM-5.3 unpriced there even
     // though Models.dev lists a USD rate (#6396).
     let glm53 = find(&rows, "zai", "GLM-5.3");
     assert!(glm53.cost.is_none());
@@ -1363,7 +1363,7 @@ fn bundled_asset_pricing_is_honest() {
 
 #[test]
 fn live_offerings_normalize_models_dev_provider_aliases() {
-    // Live Models.dev ids that must map onto CodeWhale kinds (#4186/#4187).
+    // Live Models.dev ids that must map onto Coding Assistant kinds (#4186/#4187).
     let raw = r#"{
       "models": {},
       "providers": {
@@ -1551,7 +1551,7 @@ fn stepfun_bundled_coding_models_preserve_default_and_plan_pricing_boundary() {
     assert_eq!(march.limit.as_ref().unwrap().output, Some(256_000));
 }
 
-// ---- Codewhale corrections (#6396) -------------------------------------
+// ---- Coding Assistant corrections (#6396) -------------------------------------
 
 const LIVE_CORRECTION_FIXTURE: &str = r#"{
   "providers": {
@@ -1613,14 +1613,14 @@ fn live_corrected_rows() -> Vec<CatalogOffering> {
     live_offerings_from_models_dev(&catalog, 1_700_000_000)
 }
 
-fn codewhale_source() -> CatalogSource {
-    CatalogSource::CodewhaleBundled {
+fn coding_assistant_source() -> CatalogSource {
+    CatalogSource::CodingAssistantBundled {
         revision: corrections::bundled_corrections().revision.clone(),
     }
 }
 
 #[test]
-fn committed_corrections_parse_and_name_rows_codewhale_carries() {
+fn committed_corrections_parse_and_name_rows_coding_assistant_carries() {
     let parsed = corrections::CatalogCorrections::parse(corrections::CATALOG_CORRECTIONS_JSON)
         .expect("committed corrections are valid");
     let seed = bundled_offerings_from_models_dev(bundled_models_dev_catalog());
@@ -1652,7 +1652,7 @@ fn live_refresh_cannot_undo_a_withheld_price() {
             matches!(row.source, CatalogSource::ModelsDevLive { .. }),
             "a corrected row stays on its own layer"
         );
-        assert_eq!(row.pricing_source(), &codewhale_source());
+        assert_eq!(row.pricing_source(), &coding_assistant_source());
         assert_eq!(
             row.to_offering().pricing,
             crate::route::PricingSku::UnknownOrStale,
@@ -1719,7 +1719,7 @@ fn offline_seed_rows_carry_the_same_corrections() {
     let rows = bundled_catalog_offerings();
     let deepseek = find(&rows, "deepseek", "deepseek-v4-pro");
     assert_eq!(deepseek.source, CatalogSource::Bundled);
-    assert_eq!(deepseek.pricing_source(), &codewhale_source());
+    assert_eq!(deepseek.pricing_source(), &coding_assistant_source());
     assert_eq!(deepseek.cost, None);
     assert_eq!(
         deepseek.limit.as_ref().and_then(|l| l.output),
@@ -1833,7 +1833,7 @@ fn reasoning_controls_correction_holds_on_a_live_row() {
             .get("default")
             .and_then(serde_json::Value::as_str),
         Some("high"),
-        "Codewhale's documented default survives a live refresh"
+        "Coding Assistant's documented default survives a live refresh"
     );
     assert!(matches!(grok.source, CatalogSource::ModelsDevLive { .. }));
 

@@ -7,9 +7,9 @@
 
 use std::time::Duration;
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::UiTheme;
-use codewhale_ratatui::{
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::UiTheme;
+use coding_assistant_ratatui::{
     Caps, Role, Theme, TuiInk, TuiPalette, WorkflowProgress, WorkflowProgressWords, WorkflowRun,
     WorkflowRunState, color::ColorDepth, detect::Appearance,
 };
@@ -211,7 +211,7 @@ mod tests {
     /// The founder's run from 2026-09-28, as its status record came back: a
     /// read-only audit whose two agents both failed auth 355 ms in.
     fn founder_all_failed() -> WorkflowPanel {
-        let goal = "Read-only release-readiness audit for Codewhale v0.10.1. Determine \
+        let goal = "Read-only release-readiness audit for Coding Assistant v0.10.1. Determine \
                     actionable remaining blockers from live evidence, separating engine \
                     release from desktop and deferred backlog. No edits.";
         let reason = "[auth] Authorization failed: You have run out of credits or need a \
@@ -276,7 +276,7 @@ mod tests {
                     frame.buffer_mut(),
                     runs,
                     NOW,
-                    &codewhale_palette::UI_THEME,
+                    &coding_assistant_palette::UI_THEME,
                     Locale::En,
                 );
             })
@@ -305,10 +305,10 @@ mod tests {
     /// them. These strings are the PR's evidence; keep them exact.
     #[test]
     fn snapshot_running_all_failed_partial_and_narrow() {
-        let mut running = run("Compare Cline with Codewhale", NOW - 134_000, 10, 4);
+        let mut running = run("Compare Cline with Coding Assistant", NOW - 134_000, 10, 4);
         complete(
             &mut running,
-            "Compare Cline with Codewhale",
+            "Compare Cline with Coding Assistant",
             4,
             WorkflowRowStatus::Failed,
             Some("rate limited"),
@@ -323,7 +323,7 @@ mod tests {
             (
                 "running",
                 render(&one(&running), 110, 1),
-                " • Compare Cline with Codewhale  ████████××░░░░░░░░░░  4/10 done · 1 failed  2m 14s  ↓1.2M",
+                " • Compare Cline with Coding Assistant  ████████××░░░░░░░░░░  4/10 done · 1 failed  2m 14s  ↓1.2M",
             ),
             (
                 "all failed",
@@ -370,9 +370,9 @@ mod tests {
         assert!(row.contains("355ms") && !row.contains(" 0s"), "{row}");
         // The failed state mark carries error ink; the custom-theme regression
         // separately covers failure bar cells.
-        let theme = codewhale_palette::UI_THEME;
+        let theme = coding_assistant_palette::UI_THEME;
         let failed_cell = (0..140)
-            .find(|&x| band[(x, 0)].symbol() == codewhale_ratatui::glyphs::FAILED)
+            .find(|&x| band[(x, 0)].symbol() == coding_assistant_ratatui::glyphs::FAILED)
             .expect("failed state mark");
         assert_eq!(band[(failed_cell, 0)].fg, theme.error_fg);
         // The agents' own reason, not the run's aggregate, and not cut mid-word.
@@ -506,8 +506,8 @@ mod tests {
     #[test]
     fn states_read_on_no_color_sixteen_colour_and_ascii_terminals() {
         use crate::tui::color_compat::{adapt_cell_colors, adapt_cell_symbol_for_ascii};
-        use codewhale_palette::{ColorDepth, PaletteMode, ThemeId};
-        let theme = codewhale_palette::UI_THEME;
+        use coding_assistant_palette::{ColorDepth, PaletteMode, ThemeId};
+        let theme = coding_assistant_palette::UI_THEME;
         let running = run("running", NOW - 10_000, 4, 1);
         let ok = settled("ok", WorkflowPanelLifecycle::Succeeded, 2, 2);
         let gaps = settled("gaps", WorkflowPanelLifecycle::Degraded, 2, 1);
@@ -589,7 +589,7 @@ mod tests {
             .iter()
             .map(|panel| WorkbarRun { panel, queued: 0 })
             .collect();
-        let mut theme = codewhale_palette::UI_THEME;
+        let mut theme = coding_assistant_palette::UI_THEME;
         theme.error_fg = Color::Rgb(231, 12, 56);
         let folded = lines(&runs, 100, 1, NOW, &theme, Locale::Ja);
         let text = folded[0]
@@ -626,7 +626,7 @@ mod tests {
                 120,
                 MAX_RUN_ROWS + 1,
                 NOW,
-                &codewhale_palette::UI_THEME,
+                &coding_assistant_palette::UI_THEME,
                 Locale::En,
             );
         }

@@ -3,13 +3,13 @@
 > 英文原文：[VOICE_INPUT.md](../VOICE_INPUT.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-用口述代替打字输入到输入框（composer）。Codewhale 会调用命令行录音工具从麦克风录音，把音频发送给一个语音转文字后端，并将识别结果插入光标位置。在你运行语音命令之前，不会进行任何录音。
+用口述代替打字输入到输入框（composer）。Coding Assistant 会调用命令行录音工具从麦克风录音，把音频发送给一个语音转文字后端，并将识别结果插入光标位置。在你运行语音命令之前，不会进行任何录音。
 
-本文档介绍终端中的语音输入。关于 Codewhale 自身消息的写作规范，请参见[语气与终端章程](./VOICE.md)；语音合成与其他媒体路由见[语音、翻译与视频模型](./MEDIA_MODELS.md)。
+本文档介绍终端中的语音输入。关于 Coding Assistant 自身消息的写作规范，请参见[语气与终端章程](./VOICE.md)；语音合成与其他媒体路由见[语音、翻译与视频模型](./MEDIA_MODELS.md)。
 
 ## 开始之前
 
-请先安装一个录音工具。Codewhale 会按以下顺序使用找到的第一个工具：
+请先安装一个录音工具。Coding Assistant 会按以下顺序使用找到的第一个工具：
 
 | 系统 | 按顺序尝试的录音工具 |
 | --- | --- |
@@ -50,15 +50,15 @@
 
 ## 音频去向
 
-每次录音只由一个后端处理。Codewhale 按以下顺序选择后端，且不会更改你的聊天提供商：
+每次录音只由一个后端处理。Coding Assistant 按以下顺序选择后端，且不会更改你的聊天提供商：
 
-1. 已设置 `CODEWHALE_ASR_MODEL` 时，使用其中指定的后端。
+1. 已设置 `CODING_ASSISTANT_ASR_MODEL` 时，使用其中指定的后端。
 2. 当 `PATH` 中存在 `whisper`、`whisper.cpp`、`whisper-cpp` 或 `faster-whisper` 可执行文件时，使用本地 Whisper。音频留在你的本机。
 3. 已设置 `GROQ_API_KEY` 时，使用 Groq（`whisper-large-v3-turbo`）。
 4. 当当前激活提供商为 `deepseek` 或 `deepseek-anthropic` 时，使用 DeepSeek（`deepseek-asr`）。
 5. 使用当前激活提供商的端点与模型 `mimo-v2.5-asr`。
 
-`CODEWHALE_ASR_MODEL` 接受的值如下：
+`CODING_ASSISTANT_ASR_MODEL` 接受的值如下：
 
 | 值 | 后端 |
 | --- | --- |
@@ -69,18 +69,18 @@
 
 其他任何值都会被忽略，并按上述默认顺序选择。该环境变量只用于选择后端，不能指定任意模型 ID，也没有对应的配置文件选项。
 
-如果选定的后端失败，Codewhale 会直接报告失败，不会把音频上传给其他后端。
+如果选定的后端失败，Coding Assistant 会直接报告失败，不会把音频上传给其他后端。
 
 ## 关闭麦克风
 
-设置 `CODEWHALE_DISABLE_VOICE=1` 可在本机禁用麦克风采集。此时 `/voice` 的表现与未安装录音工具相同。客户端通过 Runtime API 上传的音频不受影响，参见 [Runtime API](./RUNTIME_API.md)。
+设置 `CODING_ASSISTANT_DISABLE_VOICE=1` 可在本机禁用麦克风采集。此时 `/voice` 的表现与未安装录音工具相同。客户端通过 Runtime API 上传的音频不受影响，参见 [Runtime API](./RUNTIME_API.md)。
 
 ## 常见提示信息
 
 | 提示信息 | 含义 |
 | --- | --- |
 | `Voice: no recording tool found. Install sox, arecord, or rec.` | `PATH` 中未找到录音工具，或麦克风已被禁用。 |
-| `Voice: no API key configured for the active provider` | 即将运行的后端需要尚未设置的密钥。请配置对应密钥，或通过 `CODEWHALE_ASR_MODEL` 选择其他后端。 |
+| `Voice: no API key configured for the active provider` | 即将运行的后端需要尚未设置的密钥。请配置对应密钥，或通过 `CODING_ASSISTANT_ASR_MODEL` 选择其他后端。 |
 | `Voice: no speech detected, recording too short` | 录音工具未检测到高于语音阈值的声音。 |
 | `Voice: transcription request failed` | 后端返回错误，具体原因附在消息之后。 |
 | `Voice: nothing to send` | 转写结果为空，或在输入框为空时说了“send it”。 |

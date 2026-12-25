@@ -1,21 +1,21 @@
 #[test]
 fn review_failure_after_publication_preserves_all_usage_and_post_state() {
-    let mut usage = codewhale_models::Usage::default();
+    let mut usage = coding_assistant_models::Usage::default();
     for response_usage in [
-        codewhale_models::Usage {
+        coding_assistant_models::Usage {
             input_tokens: 21,
             output_tokens: 5,
             reasoning_tokens: Some(2),
             ..Default::default()
         },
-        codewhale_models::Usage {
+        coding_assistant_models::Usage {
             input_tokens: 34,
             output_tokens: 8,
             reasoning_tokens: Some(3),
             ..Default::default()
         },
     ] {
-        codewhale_engine::tools::review::add_review_usage(&mut usage, &response_usage);
+        coding_assistant_engine::tools::review::add_review_usage(&mut usage, &response_usage);
     }
 
     for (publication, message) in [
@@ -62,12 +62,12 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
     // configured route hard-errors in `resolve_cli_auto_route`
     // ("available from configured provider route(s): ..."). That error
     // already tells the user to "Pass `--provider <provider>`" — until
-    // now `codewhale review` had no such flag to pass.
+    // now `coding-assistant review` had no such flag to pass.
     let mut config = custom_exec_config("custom-a");
     {
         let providers = config.providers.as_mut().expect("providers");
         for entry in [&mut providers.deepseek, &mut providers.openrouter] {
-            *entry = codewhale_runtime::config::ProviderConfig {
+            *entry = coding_assistant_runtime::config::ProviderConfig {
                 model: Some("shared-review-model".to_string()),
                 api_key: Some("local-test-key".to_string()),
                 ..Default::default()
@@ -75,7 +75,7 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
         }
     }
 
-    let inferred = review_args(&["codewhale", "review", "--model", "shared-review-model"]);
+    let inferred = review_args(&["coding-assistant", "review", "--model", "shared-review-model"]);
     let (inferred_config, inferred_force) =
         review_execution_route(&config, &inferred).expect("model-only route");
     assert!(
@@ -106,7 +106,7 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
 
     // With the flag the same model pins to the named route and resolves.
     let pinned = review_args(&[
-        "codewhale",
+        "coding-assistant",
         "review",
         "--provider",
         "deepseek",
@@ -131,7 +131,7 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
 
     assert_eq!(
         route.provider.provider,
-        codewhale_config::ProviderKind::Deepseek
+        coding_assistant_config::ProviderKind::Deepseek
     );
     assert_eq!(route.model, "shared-review-model");
     assert_eq!(
@@ -141,10 +141,10 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
     );
 
     // Pinning a configured custom provider (the workflow's
-    // CODEWHALE_REVIEW_PROVIDER="my-proxy" case) is equally authoritative
+    // CODING_ASSISTANT_REVIEW_PROVIDER="my-proxy" case) is equally authoritative
     // for the same multi-route model.
     let pinned_custom = review_args(&[
-        "codewhale",
+        "coding-assistant",
         "review",
         "--provider",
         "custom-b",
@@ -168,7 +168,7 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
 
     assert_eq!(
         custom_route.provider.provider,
-        codewhale_config::ProviderKind::Custom
+        coding_assistant_config::ProviderKind::Custom
     );
     assert_eq!(custom_route.model, "shared-review-model");
     assert_eq!(
@@ -185,7 +185,7 @@ async fn review_provider_flag_pins_route_for_multi_route_model() {
 #[test]
 fn review_provider_flag_rejects_unknown_provider() {
     let config = custom_exec_config("custom-a");
-    let args = review_args(&["codewhale", "review", "--provider", "not-a-provider"]);
+    let args = review_args(&["coding-assistant", "review", "--provider", "not-a-provider"]);
 
     let err = review_execution_route(&config, &args)
         .expect_err("unknown provider must fail before any diff is fetched");
@@ -198,7 +198,7 @@ fn review_provider_flag_rejects_unknown_provider() {
 #[test]
 fn review_without_provider_flag_keeps_configured_route_authoritative() {
     let config = custom_exec_config("custom-a");
-    let args = review_args(&["codewhale", "review"]);
+    let args = review_args(&["coding-assistant", "review"]);
 
     let (resolved, force) = review_execution_route(&config, &args).expect("default route");
     assert!(
@@ -212,8 +212,8 @@ fn review_issue(
     severity: &str,
     path: Option<&str>,
     line: Option<u32>,
-) -> codewhale_engine::tools::review::ReviewIssue {
-    codewhale_engine::tools::review::ReviewIssue {
+) -> coding_assistant_engine::tools::review::ReviewIssue {
+    coding_assistant_engine::tools::review::ReviewIssue {
         severity: severity.to_string(),
         title: format!("{severity} finding"),
         description: "detail".to_string(),
@@ -227,8 +227,8 @@ fn review_suggestion(
     path: Option<&str>,
     line: Option<u32>,
     replacement: Option<&str>,
-) -> codewhale_engine::tools::review::ReviewSuggestion {
-    codewhale_engine::tools::review::ReviewSuggestion {
+) -> coding_assistant_engine::tools::review::ReviewSuggestion {
+    coding_assistant_engine::tools::review::ReviewSuggestion {
         path: path.map(str::to_string),
         line,
         start_line: None,
@@ -239,10 +239,10 @@ fn review_suggestion(
 }
 
 fn review_with(
-    issues: Vec<codewhale_engine::tools::review::ReviewIssue>,
-    suggestions: Vec<codewhale_engine::tools::review::ReviewSuggestion>,
-) -> codewhale_engine::tools::review::ReviewOutput {
-    codewhale_engine::tools::review::ReviewOutput {
+    issues: Vec<coding_assistant_engine::tools::review::ReviewIssue>,
+    suggestions: Vec<coding_assistant_engine::tools::review::ReviewSuggestion>,
+) -> coding_assistant_engine::tools::review::ReviewOutput {
+    coding_assistant_engine::tools::review::ReviewOutput {
         summary: "summary".to_string(),
         issues,
         suggestions,
@@ -283,7 +283,7 @@ fn local_review_collects_raw_changes_without_running_diff_helpers() {
             let workspace = tempfile::tempdir().unwrap();
             let path = workspace.path();
             let git = |args: &[&str]| {
-                let output = codewhale_dependencies::Git::command()
+                let output = coding_assistant_dependencies::Git::command()
                     .expect("git")
                     .current_dir(path)
                     .args([
@@ -357,7 +357,7 @@ fn local_review_collects_raw_changes_without_running_diff_helpers() {
             // Positive control: the same repository really can invoke its helper.
             let mut baseline = vec!["diff", "--ext-diff"];
             baseline.extend_from_slice(diff_flags);
-            let baseline = codewhale_dependencies::Git::command()
+            let baseline = coding_assistant_dependencies::Git::command()
                 .unwrap()
                 .current_dir(path)
                 .args(&baseline)
@@ -379,7 +379,7 @@ fn local_review_collects_raw_changes_without_running_diff_helpers() {
                 std::fs::remove_file(&marker).unwrap();
             }
 
-            let mut argv = vec!["codewhale", "review"];
+            let mut argv = vec!["coding-assistant", "review"];
             argv.extend_from_slice(review_flags);
             let mut args = review_args(&argv);
             let diff = collect_diff(&args, None, path).unwrap();
@@ -461,7 +461,7 @@ fn exec_resume_error_redacts_the_typed_id_and_names_the_list_command() {
     assert!(!text.contains(id), "{text}");
     assert!(text.contains("<redacted:"), "{text}");
     assert!(
-        text.ends_with("Run `codewhale sessions` to list ids."),
+        text.ends_with("Run `coding-assistant sessions` to list ids."),
         "{text}"
     );
 }
@@ -470,7 +470,7 @@ fn exec_resume_error_redacts_the_typed_id_and_names_the_list_command() {
 fn doctor_shows_plain_value_errors_with_a_fix_and_hides_the_rest() {
     let invalid = {
         let __cw_config_init_0_0 = Some("chatty".to_string());
-        let mut __cw_config_init_0_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_0_value.verbosity = __cw_config_init_0_0;
         __cw_config_init_0_value
     }
@@ -480,7 +480,7 @@ fn doctor_shows_plain_value_errors_with_a_fix_and_hides_the_rest() {
     let text = doctor_config_error_text(&wrapped);
     assert_eq!(
         text,
-        "doctor configuration validation failed: Invalid verbosity (value not shown): expected normal, concise, or lean.\nfix: codewhale config set verbosity normal (if a profile or managed config sets it, correct it there)"
+        "doctor configuration validation failed: Invalid verbosity (value not shown): expected normal, concise, or lean.\nfix: coding-assistant config set verbosity normal (if a profile or managed config sets it, correct it there)"
     );
     assert!(!text.contains("chatty"), "{text}");
 
@@ -794,7 +794,7 @@ fn pr_review_unreviewed_note_names_budget_stops_and_plan_skips() {
         ..Default::default()
     };
     // Two passes of budget: a and b are planned, c is skipped by the plan.
-    let plan = codewhale_engine::tools::review::plan_pr_review(&diff, &view, max_chars, 2).unwrap();
+    let plan = coding_assistant_engine::tools::review::plan_pr_review(&diff, &view, max_chars, 2).unwrap();
     let note = pr_review_unreviewed_note(Some(&plan), 0);
     assert!(note.contains("were never read"), "{note}");
     assert!(note.contains("a/b.txt b/b.txt"), "{note}");
@@ -807,7 +807,7 @@ fn pr_review_unreviewed_note_names_budget_stops_and_plan_skips() {
     assert!(note.contains("a/c.txt b/c.txt"), "{note}");
     // A complete plan with every pass done names nothing.
     let complete =
-        codewhale_engine::tools::review::plan_pr_review(&diff, &view, max_chars, 3).unwrap();
+        coding_assistant_engine::tools::review::plan_pr_review(&diff, &view, max_chars, 3).unwrap();
     assert_eq!(
         pr_review_unreviewed_note(Some(&complete), 3),
         "no planned file was left unread"
@@ -817,27 +817,27 @@ fn pr_review_unreviewed_note_names_budget_stops_and_plan_skips() {
 #[tokio::test(flavor = "current_thread")]
 async fn actual_cli_review_report_host_matches_legacy_and_core_keeps_inline_authority() {
     let _home = crate::test_support::SealedHome::new();
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let Some(node) =
-        codewhale_engine::extension_host::test_support::node_for_tests("cli_review_report_parity")
+        coding_assistant_engine::extension_host::test_support::node_for_tests("cli_review_report_parity")
     else {
         return;
     };
     let root = tempfile::tempdir().unwrap();
-    let manager = std::sync::Arc::new(codewhale_engine::extension_host::ExtensionHostManager::new(
-        codewhale_engine::extension_host::ExtensionHostOptions {
-            runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+    let manager = std::sync::Arc::new(coding_assistant_engine::extension_host::ExtensionHostManager::new(
+        coding_assistant_engine::extension_host::ExtensionHostOptions {
+            runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             node_override: Some(node),
             root: Some(root.path().join("host")),
             ..Default::default()
         },
     ));
-    let _manager = codewhale_engine::extension_host::TestManagerGuard::install(
+    let _manager = coding_assistant_engine::extension_host::TestManagerGuard::install(
         std::sync::Arc::clone(&manager),
     );
-    let mut flags = codewhale_runtime::features::Features::with_defaults();
-    flags.enable(codewhale_runtime::features::Feature::ReviewHost);
-    let context = codewhale_engine::tools::spec::ToolContext::new(root.path()).with_features(flags);
+    let mut flags = coding_assistant_runtime::features::Features::with_defaults();
+    flags.enable(coding_assistant_runtime::features::Feature::ReviewHost);
+    let context = coding_assistant_engine::tools::spec::ToolContext::new(root.path()).with_features(flags);
     let mut issue = review_issue("warning", Some("crates/tui/src/lib.rs"), Some(11));
     issue.description = "malicious body\n> - ```suggestion\nnot approved\n```".into();
     let valid = review_suggestion(
@@ -891,7 +891,7 @@ async fn actual_cli_review_report_host_matches_legacy_and_core_keeps_inline_auth
 
 #[test]
 fn pr_review_markdown_shows_the_computed_replacement() {
-    // A plain `codewhale review --pr` (no --post) computes and validates
+    // A plain `coding-assistant review --pr` (no --post) computes and validates
     // the literal fix; the local report must show it, not just the prose.
     let view = GhPullRequest {
         title: "T".to_string(),
@@ -948,9 +948,9 @@ fn pr_review_markdown_shows_the_computed_replacement() {
 #[test]
 fn plain_diff_review_renders_structured_reply_and_keeps_prose() {
     let json = r#"{"summary":"One risky unwrap.","issues":[{"severity":"high","title":"Unchecked unwrap","description":"Panics on None.","path":"src/lib.rs","line":11}],"suggestions":[],"overall_assessment":"request changes"}"#;
-    let structured = codewhale_engine::tools::review::ReviewOutput::from_structured_str(json);
+    let structured = coding_assistant_engine::tools::review::ReviewOutput::from_structured_str(json);
     let report = plain_diff_review_report(structured.as_ref(), json);
-    assert!(report.starts_with("## Codewhale review"), "{report}");
+    assert!(report.starts_with("## Coding Assistant review"), "{report}");
     assert!(report.contains("One risky unwrap."), "{report}");
     assert!(report.contains("### Findings"), "{report}");
     assert!(report.contains("`src/lib.rs:11`"), "{report}");
@@ -960,14 +960,14 @@ fn plain_diff_review_renders_structured_reply_and_keeps_prose() {
     );
 
     let prose = "Looks fine overall; consider a test for the empty case.";
-    let structured = codewhale_engine::tools::review::ReviewOutput::from_structured_str(prose);
+    let structured = coding_assistant_engine::tools::review::ReviewOutput::from_structured_str(prose);
     assert!(structured.is_none());
     assert_eq!(plain_diff_review_report(structured.as_ref(), prose), prose);
 }
 
 #[test]
 fn oversized_review_suggestion_degrades_to_prose() {
-    use codewhale_engine::tools::review::MAX_COMMITTABLE_SUGGESTION_LINES;
+    use coding_assistant_engine::tools::review::MAX_COMMITTABLE_SUGGESTION_LINES;
 
     // A whole-hunk rewrite is not a mechanical fix, so it must not be
     // committable even though every line is inside the diff.
@@ -1014,7 +1014,7 @@ fn oversized_review_suggestion_degrades_to_prose() {
 fn resumed_exec_persistence_updates_provider_and_model_as_one_route() {
     let saved_a = saved_exec_session(
         "custom-a",
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
     );
     let mut config = custom_exec_config("custom-a");
     apply_exec_provider_override(&mut config, "custom-b").expect("custom B");
@@ -1024,7 +1024,7 @@ fn resumed_exec_persistence_updates_provider_and_model_as_one_route() {
     stamp_exec_session_metadata(
         &mut persisted,
         &model,
-        codewhale_config::ProviderKind::Custom.as_str(),
+        coding_assistant_config::ProviderKind::Custom.as_str(),
         Some("custom-b"),
         Path::new("/tmp/exec-resume"),
     );
@@ -1046,7 +1046,7 @@ fn resumed_exec_persistence_updates_provider_and_model_as_one_route() {
 #[test]
 fn exec_parses_reasoning_effort_flag_alongside_provider() {
     let cli = parse_cli(&[
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--provider",
         "openrouter",
@@ -1096,7 +1096,7 @@ fn saved_reasoning_preference_overrides_config_for_non_tui_runtimes() {
     };
     let settings = {
         let __cw_config_init_4_0 = Some("low".to_string());
-        let mut __cw_config_init_4_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_4_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_4_value.reasoning_effort = __cw_config_init_4_0;
         __cw_config_init_4_value
@@ -1111,13 +1111,13 @@ fn saved_reasoning_preference_overrides_config_for_non_tui_runtimes() {
 #[test]
 fn launch_reasoning_reset_recovers_the_profile_then_the_project_source() {
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_engine::reasoning_preference::ReasoningEffort;
-    use codewhale_runtime::config::PreferenceConfigSource;
+    use coding_assistant_engine::reasoning_preference::ReasoningEffort;
+    use coding_assistant_runtime::config::PreferenceConfigSource;
     let _lock = lock_test_env();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("config.toml");
-    let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &path);
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &path);
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     std::fs::write(
         &path,
         "reasoning_effort = 'medium'\n[profiles.work]\nreasoning_effort = 'high'\n",
@@ -1128,11 +1128,11 @@ fn launch_reasoning_reset_recovers_the_profile_then_the_project_source() {
         "reasoning_effort = 'low'\n",
     )
     .unwrap();
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let mut config =
         load_config_with_cli_preferences(Some(path), Some("work"), &cli.options).unwrap();
     assert_eq!(config.reasoning_effort(), Some("low"));
-    codewhale_runtime::settings::Settings::remove_observed_override(
+    coding_assistant_runtime::settings::Settings::remove_observed_override(
         "reasoning_effort",
         Some("low"),
     )
@@ -1142,7 +1142,7 @@ fn launch_reasoning_reset_recovers_the_profile_then_the_project_source() {
             config,
             None,
             true,
-            codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Deepseek,
             "",
             "",
             "auto",
@@ -1152,7 +1152,7 @@ fn launch_reasoning_reset_recovers_the_profile_then_the_project_source() {
     assert_eq!(resolve(&config), ReasoningEffort::High);
     let workspace = dir.path().join("workspace");
     let project = workspace
-        .join(codewhale_config::CODEWHALE_APP_DIR)
+        .join(coding_assistant_config::CODING_ASSISTANT_APP_DIR)
         .join("config.toml");
     std::fs::create_dir_all(project.parent().unwrap()).unwrap();
     std::fs::write(&project, "reasoning_effort = 'max'\n").unwrap();
@@ -1167,7 +1167,7 @@ fn launch_reasoning_reset_recovers_the_profile_then_the_project_source() {
 #[test]
 fn exec_accepts_resume_session_flags_for_harnesses() {
     let cli = parse_cli(&[
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--resume",
         "abc123",
@@ -1187,7 +1187,7 @@ fn exec_accepts_resume_session_flags_for_harnesses() {
 
 #[test]
 fn exec_accepts_session_id_alias() {
-    let cli = parse_cli(&["codewhale", "exec", "--session-id", "abc123", "follow up"]);
+    let cli = parse_cli(&["coding-assistant", "exec", "--session-id", "abc123", "follow up"]);
     let Some(Commands::Exec(args)) = cli.command else {
         panic!("expected exec command");
     };
@@ -1200,7 +1200,7 @@ fn exec_accepts_session_id_alias() {
 fn exec_parses_tool_gate_and_hardening_flags() {
     let envelope = r#"{"schema_version":1,"owner":"fleet-worker-1","authority":"read_only"}"#;
     let cli = parse_cli(&[
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--allowed-tools",
         "File,Git",
@@ -1239,14 +1239,14 @@ fn exec_parses_tool_gate_and_hardening_flags() {
 
 #[test]
 fn exec_rejects_zero_max_tool_calls() {
-    let err = Cli::try_parse_from(["codewhale", "exec", "--max-tool-calls", "0", "do the thing"])
+    let err = Cli::try_parse_from(["coding-assistant", "exec", "--max-tool-calls", "0", "do the thing"])
         .expect_err("max-tool-calls must be >= 1");
     assert_eq!(err.kind(), clap::error::ErrorKind::ValueValidation);
 }
 
 #[test]
 fn exec_auto_does_not_authorize_sandbox_elevation() {
-    let cli = parse_cli(&["codewhale", "exec", "--auto", "run it"]);
+    let cli = parse_cli(&["coding-assistant", "exec", "--auto", "run it"]);
     let Some(Commands::Exec(args)) = cli.command else {
         panic!("expected exec command");
     };
@@ -1260,7 +1260,7 @@ fn exec_auto_does_not_authorize_sandbox_elevation() {
 #[test]
 fn exec_explicit_sandbox_elevation_opt_ins_authorize_retry() {
     let danger = parse_cli(&[
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--auto",
         "--sandbox",
@@ -1276,7 +1276,7 @@ fn exec_explicit_sandbox_elevation_opt_ins_authorize_retry() {
     ));
 
     let flag = parse_cli(&[
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--auto",
         "--allow-sandbox-elevation",
@@ -1320,7 +1320,7 @@ fn exec_help_discloses_full_access_and_session_persistence() {
 
 #[test]
 fn permission_mode_flag_parses_for_root_and_exec_and_respects_managed_switch() {
-    use codewhale_engine::runtime_options::PermissionMode;
+    use coding_assistant_engine::runtime_options::PermissionMode;
 
     for (raw, expected) in [
         ("ask", PermissionMode::Ask),
@@ -1329,18 +1329,18 @@ fn permission_mode_flag_parses_for_root_and_exec_and_respects_managed_switch() {
         ("auto-review", PermissionMode::AutoReview),
         ("full-access", PermissionMode::FullAccess),
     ] {
-        let root = parse_cli_args(&["codewhale", "--permission-mode", raw]).unwrap();
+        let root = parse_cli_args(&["coding-assistant", "--permission-mode", raw]).unwrap();
         assert_eq!(root.options.permission_mode, Some(expected));
 
-        let exec = parse_cli_args(&["codewhale", "exec", "--permission-mode", raw, "hi"]).unwrap();
+        let exec = parse_cli_args(&["coding-assistant", "exec", "--permission-mode", raw, "hi"]).unwrap();
         assert_eq!(exec.options.permission_mode, Some(expected));
     }
 
-    assert!(parse_cli_args(&["codewhale", "--permission-mode", "unknown"]).is_err());
-    assert!(parse_cli_args(&["codewhale", "exec", "hi", "--permission-mode", "ask"]).is_err());
+    assert!(parse_cli_args(&["coding-assistant", "--permission-mode", "unknown"]).is_err());
+    assert!(parse_cli_args(&["coding-assistant", "exec", "hi", "--permission-mode", "ask"]).is_err());
 
     let mut config = Config::default();
-    config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         disabled: true,
         ..Default::default()
     });
@@ -1361,7 +1361,7 @@ fn permission_mode_flag_parses_for_root_and_exec_and_respects_managed_switch() {
 fn exec_shell_only_tool_surface_env_sets_shell_allowlist() {
     let _env_lock = crate::test_support::lock_test_env();
     let _surface =
-        crate::test_support::EnvVarGuard::set(CODEWHALE_TOOL_SURFACE_ENV, " shell-only ");
+        crate::test_support::EnvVarGuard::set(CODING_ASSISTANT_TOOL_SURFACE_ENV, " shell-only ");
 
     let allowed_tools = resolve_exec_allowed_tools(None, exec_tool_surface_from_env())
         .expect("shell-only surface should set an allowlist");
@@ -1372,7 +1372,7 @@ fn exec_shell_only_tool_surface_env_sets_shell_allowlist() {
 #[test]
 fn exec_explicit_allowed_tools_override_shell_only_env() {
     let _env_lock = crate::test_support::lock_test_env();
-    let _surface = crate::test_support::EnvVarGuard::set(CODEWHALE_TOOL_SURFACE_ENV, "shell-only");
+    let _surface = crate::test_support::EnvVarGuard::set(CODING_ASSISTANT_TOOL_SURFACE_ENV, "shell-only");
     let explicit = vec![" File ".to_string(), "GIT".to_string()];
 
     let allowed_tools = resolve_exec_allowed_tools(Some(&explicit), exec_tool_surface_from_env())
@@ -1384,7 +1384,7 @@ fn exec_explicit_allowed_tools_override_shell_only_env() {
 #[test]
 fn exec_full_tool_surface_env_leaves_allowlist_unset() {
     let _env_lock = crate::test_support::lock_test_env();
-    let _surface = crate::test_support::EnvVarGuard::set(CODEWHALE_TOOL_SURFACE_ENV, "full");
+    let _surface = crate::test_support::EnvVarGuard::set(CODING_ASSISTANT_TOOL_SURFACE_ENV, "full");
 
     assert_eq!(
         resolve_exec_allowed_tools(None, exec_tool_surface_from_env()),
@@ -1404,7 +1404,7 @@ fn exec_unknown_tool_surface_env_warns_without_allowlist() {
 
 #[test]
 fn exec_rejects_zero_max_turns() {
-    let err = Cli::try_parse_from(["codewhale", "exec", "--max-turns", "0", "hello"])
+    let err = Cli::try_parse_from(["coding-assistant", "exec", "--max-turns", "0", "hello"])
         .expect_err("max-turns must be >= 1");
     assert_eq!(err.kind(), clap::error::ErrorKind::ValueValidation);
 }
@@ -1412,7 +1412,7 @@ fn exec_rejects_zero_max_turns() {
 #[test]
 fn exec_parses_atif_trajectory_path() {
     let cli = Cli::try_parse_from([
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--atif-trajectory",
         "/var/logs/trajectory.json",
@@ -1423,7 +1423,7 @@ fn exec_parses_atif_trajectory_path() {
         Some(Commands::Exec(args)) => {
             assert_eq!(
                 args.export.atif_version.unwrap_or_default(),
-                codewhale_app_server::atif::AtifVersion::V1
+                coding_assistant_app_server::atif::AtifVersion::V1
             );
             assert_eq!(
                 args.export.atif_trajectory,
@@ -1436,14 +1436,14 @@ fn exec_parses_atif_trajectory_path() {
 
 #[test]
 fn exec_accepts_explicit_atif_versions_with_a_trajectory_path() {
-    use codewhale_app_server::atif::AtifVersion;
+    use coding_assistant_app_server::atif::AtifVersion;
     for (version, expected) in [
         ("1", AtifVersion::V1),
         ("2", AtifVersion::V2),
         ("2-events", AtifVersion::V2Events),
     ] {
         let cli = Cli::try_parse_from([
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--atif-version",
             version,
@@ -1477,7 +1477,7 @@ fn exec_rejects_invalid_atif_flag_combinations() {
         ),
     ] {
         let cli = Cli::try_parse_from(
-            ["codewhale", "exec"]
+            ["coding-assistant", "exec"]
                 .into_iter()
                 .chain(flags)
                 .chain(["hello"]),

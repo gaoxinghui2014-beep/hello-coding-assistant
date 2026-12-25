@@ -1,6 +1,6 @@
 # Delegated coordination contract
 
-Codewhale records the small amount of shared state that parallel work needs to
+Coding Assistant records the small amount of shared state that parallel work needs to
 remain attributable. This is coordination metadata, not an approval system and
 not a store for model reasoning or transcripts.
 
@@ -13,7 +13,7 @@ fail validation.
 
 A prompt-only general child starts read-only. Callers that want a writer must
 declare at least one `write_roots`, `exact_files`, or
-`coordination_contracts` value. Codewhale does not infer a repo-wide `.` claim.
+`coordination_contracts` value. Coding Assistant does not infer a repo-wide `.` claim.
 An active shared-workspace claim blocks another active owner when either tree
 contains the other, exact files collide, or a named contract matches. A real
 isolated worktree may proceed concurrently. Scope expansion uses
@@ -28,7 +28,7 @@ resolved values are persisted in their launch manifest.
 ### Embedding state boundary
 
 By default, delegated control-plane state remains workspace-scoped at
-`<workspace>/.codewhale/state`: the worker ledger, complete transcript
+`<workspace>/.coding-assistant/state`: the worker ledger, complete transcript
 artifacts, and store locks share that root. An embedding host may set
 `EngineConfig::subagent_state_root` to keep those files under a session-owned
 root without changing child cwd, tool path authority, or the execution
@@ -40,11 +40,11 @@ workspace is the same. A host choosing that layout must serialize conflicting
 writes itself or give writers isolated worktrees; the state-root override is a
 storage and lifecycle boundary, not cross-session write arbitration.
 
-This record is a cooperative Codewhale coordination boundary, not an operating
+This record is a cooperative Coding Assistant coordination boundary, not an operating
 system sandbox. Fleet carries a machine-readable outer cap into each worker,
 rechecks structured mutation targets, rejects symlink aliases, and denies
 unbounded shell, Git, code, plugin, and mutating MCP execution. Those checks
-prevent one Codewhale worker from silently exceeding its declared claim; they
+prevent one Coding Assistant worker from silently exceeding its declared claim; they
 do not promise containment against a separate hostile process racing filesystem
 paths. Use an OS sandbox or an isolated host when that adversarial boundary is
 required.
@@ -62,7 +62,7 @@ concise constraints, evidence handles, version, and sequence. Only the owner
 may change a decision's status. A second accepted decision for the same subject
 cannot silently replace the first.
 
-At child launch, Codewhale projects only accepted decisions whose scope matches
+At child launch, Coding Assistant projects only accepted decisions whose scope matches
 the child's declared paths, contracts, role, or tool capabilities. The
 projection is deduplicated, limited to eight decisions and 4096 UTF-8 bytes,
 and receipted by child id and decision ids. The task prompt may separately
@@ -109,7 +109,7 @@ that had no equivalent, write-scope expansion.
 
 ## Durable workspace transactions and writer ownership
 
-The current ledger is `.codewhale/state/subagents.v3.json`: one format3
+The current ledger is `.coding-assistant/state/subagents.v3.json`: one format3
 envelope around the existing agent, worker and coordination schemas. It records
 writer provenance, publication sequences and a durable revision. It is the sole
 current state authority. Transcripts remain their existing separate artifacts;
@@ -140,7 +140,7 @@ that workspace's claims in its own store. Before it admits a shared-workspace
 writer there, and each time it leases such a writer, it refuses while any
 session holds a live boot lease in the selected workspace's own store, and it
 refuses when that store's directory cannot be listed. Only sessions that hold
-a boot lease are seen: a Codewhale 0.10.2 or older session holds none. A
+a boot lease are seen: a Coding Assistant 0.10.2 or older session holds none. A
 session that opens in that workspace later does not see the Runtime's claims,
 and its lease refuses the Runtime's next shared-workspace writer there; give
 writers isolated worktrees when both are expected.

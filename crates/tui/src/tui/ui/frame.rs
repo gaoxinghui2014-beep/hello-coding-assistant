@@ -6,7 +6,7 @@
 use super::window_reroot::{consume_window_reroot_event, record_window_reroot};
 use super::*;
 use crate::tui::infoline::{InfoLine, InfoSegment, InfoSegmentId, infoline_hitboxes};
-use codewhale_tui_kit::osc8;
+use coding_assistant_tui_kit::osc8;
 use ratatui::buffer::{Buffer, CellDiffOption};
 
 /// Context window percentage for the metrics line's reading — the same
@@ -23,12 +23,12 @@ pub(crate) fn info_context_percent(app: &App) -> u8 {
 /// Incomplete cost includes its receipt's reason, including an unclassified
 /// billing route. A provider switch cannot erase earlier missing coverage.
 pub(crate) fn session_cost_label(app: &App) -> String {
-    use codewhale_engine::route_billing::UsageChip;
+    use coding_assistant_engine::route_billing::UsageChip;
     let usage_chip = app.cumulative_usage_chip();
     match &usage_chip {
         UsageChip::Money(amount) => Some(amount.clone()),
         UsageChip::PricedSubtotal { .. } | UsageChip::Unknown(_) => {
-            codewhale_engine::route_billing::format_usage_chip(&usage_chip, app.ui_locale)
+            coding_assistant_engine::route_billing::format_usage_chip(&usage_chip, app.ui_locale)
         }
         _ => None,
     }
@@ -40,12 +40,12 @@ pub(crate) fn session_cost_label(app: &App) -> String {
 /// for flat-priced routes, for other vendors, and while auto routing has not
 /// pinned a concrete model.
 pub(crate) fn billing_tier_label(app: &App, now: chrono::DateTime<chrono::Utc>) -> Option<String> {
-    use codewhale_config::ProviderKind;
-    use codewhale_localization::{MessageId, tr};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_localization::{MessageId, tr};
     if app.auto_model || !matches!(app.api_provider, ProviderKind::Deepseek) {
         return None;
     }
-    let peak = codewhale_engine::pricing::deepseek_time_tier(&app.model, now)?;
+    let peak = coding_assistant_engine::pricing::deepseek_time_tier(&app.model, now)?;
     let id = if peak {
         MessageId::InfoLinePeak
     } else {
@@ -79,12 +79,12 @@ fn output_tokens(app: &App) -> Option<u64> {
 /// which `/statusline` edits and `tui.status_items` persists. The active goal
 /// and available-update notice follow their own live state.
 pub(crate) fn info_segments(app: &App, width: u16) -> Vec<InfoSegment> {
-    use codewhale_localization::MessageId;
-    use codewhale_palette::ChromeInk;
-    use codewhale_runtime::config::StatusItem;
+    use coding_assistant_localization::MessageId;
+    use coding_assistant_palette::ChromeInk;
+    use coding_assistant_runtime::config::StatusItem;
     let mut segments = Vec::new();
     let tier = crate::tui::underwater::ShellTier::for_chrome_width(width);
-    let quiet = app.chrome_density == codewhale_runtime::settings::ChromeDensity::Quiet;
+    let quiet = app.chrome_density == coding_assistant_runtime::settings::ChromeDensity::Quiet;
     let shows = |item: StatusItem| {
         app.status_items.contains(&item)
             && (!quiet
@@ -213,7 +213,7 @@ pub(crate) fn info_segments(app: &App, width: u16) -> Vec<InfoSegment> {
     // reported progress with its bar. Painted only while a goal is actually
     // active — the percent is the model's own estimate, and the row never
     // invents one for a goal that has not reported.
-    if app.goal.status == codewhale_engine::tools::goal::GoalStatus::Active
+    if app.goal.status == coding_assistant_engine::tools::goal::GoalStatus::Active
         && app.goal.objective.is_some()
         && let Some(started) = app.goal.started_at
     {
@@ -227,7 +227,7 @@ pub(crate) fn info_segments(app: &App, width: u16) -> Vec<InfoSegment> {
             Some(progress) => format!(
                 "({elapsed}) {}% {}",
                 progress.percent,
-                codewhale_engine::tools::goal::goal_progress_bar(progress.percent)
+                coding_assistant_engine::tools::goal::goal_progress_bar(progress.percent)
             ),
             None => format!("({elapsed})"),
         };
@@ -272,7 +272,7 @@ pub(crate) fn info_segments(app: &App, width: u16) -> Vec<InfoSegment> {
         && let Some(balance) = app.balance_cell.lock().ok().and_then(|guard| {
             guard
                 .as_ref()
-                .and_then(codewhale_engine::pricing::BalanceInfo::chip_label)
+                .and_then(coding_assistant_engine::pricing::BalanceInfo::chip_label)
         })
     {
         segments.push(InfoSegment::new(
@@ -481,10 +481,10 @@ fn render_info_row(
         || app.is_history_search_active()
     {
         String::new()
-    } else if app.chrome_density == codewhale_runtime::settings::ChromeDensity::Quiet {
+    } else if app.chrome_density == coding_assistant_runtime::settings::ChromeDensity::Quiet {
         format!(
             "/ {}",
-            app.tr(codewhale_localization::MessageId::CommandPaletteTitle)
+            app.tr(coding_assistant_localization::MessageId::CommandPaletteTitle)
         )
     } else if crate::tui::footer_hints::retired(
         &app.footer_hint_uses,
@@ -497,7 +497,7 @@ fn render_info_row(
     let info = InfoLine::new(&app.ui_theme, &help_hint, &segments)
         .ascii_safe(crate::tui::color_compat::ascii_safe_enabled())
         .hovered(hovered)
-        .compact(app.metrics_line == codewhale_runtime::config::ChromeRowPreset::Compact);
+        .compact(app.metrics_line == coding_assistant_runtime::config::ChromeRowPreset::Compact);
     let hitboxes = infoline_hitboxes(&info, area);
     let route_area = hitboxes
         .iter()
@@ -531,7 +531,7 @@ fn render_info_row(
     ratatui::widgets::Widget::render(info, area, buf);
     if !identity_only
         && !app.viewport.working_glow_visible
-        && app.posture_bar == codewhale_runtime::config::ChromeRowPreset::Full
+        && app.posture_bar == coding_assistant_runtime::config::ChromeRowPreset::Full
         && !crate::tui::pet_watch::main_view(app)
         && !app.onboarding_needs_api_key
         && hovered != Some(InfoSegmentId::Model)
@@ -549,9 +549,9 @@ fn render_info_row(
                 | crate::tui::underwater::LiveActivityKind::Reasoning
         )
         && let Some((mut caps, started)) = app.viewport.ocean_caps.zip(app.turn_started_at)
-        && caps.depth == codewhale_ratatui::color::ColorDepth::TrueColor
+        && caps.depth == coding_assistant_ratatui::color::ColorDepth::TrueColor
         && let Some(appearance) =
-            codewhale_ratatui::detect::appearance_for_background(app.ui_theme.header_bg)
+            coding_assistant_ratatui::detect::appearance_for_background(app.ui_theme.header_bg)
         && app.ui_theme.header_bg != app.ui_theme.surface_bg
         && matches!(app.ui_theme.status_working, ratatui::style::Color::Rgb(..))
         && let Some(model_area) = model_area
@@ -570,10 +570,10 @@ fn render_info_row(
         let width = model.width().min(usize::from(model_area.width));
         if width > 0 {
             caps.appearance = appearance;
-            let theme = codewhale_ratatui::Theme::new(caps);
+            let theme = coding_assistant_ratatui::Theme::new(caps);
             let mode =
-                codewhale_ratatui::MotionMode::from_settings(app.low_motion, app.fancy_animations);
-            codewhale_ratatui::paint_working_glow(
+                coding_assistant_ratatui::MotionMode::from_settings(app.low_motion, app.fancy_animations);
+            coding_assistant_ratatui::paint_working_glow(
                 buf,
                 Rect {
                     width: width as u16,
@@ -581,7 +581,7 @@ fn render_info_row(
                 },
                 model,
                 started.elapsed(),
-                codewhale_ratatui::MotionPolicy::new(mode, &theme),
+                coding_assistant_ratatui::MotionPolicy::new(mode, &theme),
                 app.ui_theme.status_working,
                 app.ui_theme.header_bg,
             );
@@ -640,7 +640,7 @@ fn render_workbar(f: &mut Frame, app: &App, area: Rect) {
 /// resolved, so it stays one list rather than a `register_rect` scattered
 /// through every widget that happens to remember.
 fn register_clickable_chrome_for_hover(app: &App) {
-    use codewhale_localization::MessageId;
+    use coding_assistant_localization::MessageId;
     let targets: [(Option<Rect>, MessageId); 5] = [
         (
             app.viewport.jump_to_latest_button_area,
@@ -670,7 +670,7 @@ fn register_clickable_chrome_for_hover(app: &App) {
         crate::tui::hover_layer::register_rect(
             crate::tui::hover_hit::HoverTargetKind::Link,
             area,
-            codewhale_localization::tr(app.ui_locale, label).into_owned(),
+            coding_assistant_localization::tr(app.ui_locale, label).into_owned(),
             false,
         );
     }
@@ -687,9 +687,9 @@ fn register_clickable_chrome_for_hover(app: &App) {
         crate::tui::hover_layer::register_rect(
             crate::tui::hover_hit::HoverTargetKind::Link,
             submit,
-            codewhale_localization::tr(
+            coding_assistant_localization::tr(
                 app.ui_locale,
-                codewhale_localization::MessageId::KbSendDraft,
+                coding_assistant_localization::MessageId::KbSendDraft,
             )
             .into_owned(),
             false,
@@ -898,7 +898,7 @@ pub(crate) fn start_request_preview(
 ///   text or block the turn outright. Running them would give a *preview* the
 ///   side effects of a submit. So when any are configured, nothing downstream
 ///   of the text can be claimed exact and the whole manifest reports
-///   [`codewhale_engine::core::engine::preview::PreviewUnresolved::MessageSubmitHooksConfigured`] —
+///   [`coding_assistant_engine::core::engine::preview::PreviewUnresolved::MessageSubmitHooksConfigured`] —
 ///   including under a
 ///   fixed model, because the tool policy is derived from the content too.
 /// - **Consuming the active skill.** A real submit *takes* `app.active_skill`.
@@ -917,9 +917,9 @@ pub(crate) fn build_preview_request_inputs(
     hypothetical_prompt: Option<String>,
 ) -> futures_util::future::BoxFuture<
     'static,
-    codewhale_engine::core::engine::preview::PreviewRequestInputs,
+    coding_assistant_engine::core::engine::preview::PreviewRequestInputs,
 > {
-    use codewhale_engine::core::engine::preview::{
+    use coding_assistant_engine::core::engine::preview::{
         PreviewNextTurn, PreviewRequestInputs, PreviewUnresolved,
     };
 
@@ -949,7 +949,7 @@ pub(crate) fn build_preview_request_inputs(
         approval_mode: app.approval_mode,
         allowed_tools: app.active_allowed_tools.clone(),
         dynamic_tools: Vec::new(),
-        provenance: codewhale_engine::core::ops::UserInputProvenance::ExternalUser,
+        provenance: coding_assistant_engine::core::ops::UserInputProvenance::ExternalUser,
         requested_model,
         requested_reasoning: app.reasoning_effort.as_setting().to_string(),
         auto_model: auto_model_enabled,
@@ -970,7 +970,7 @@ pub(crate) fn build_preview_request_inputs(
     }
     if app
         .hooks
-        .has_hooks_for_event(codewhale_config::hooks::HookEvent::MessageSubmit)
+        .has_hooks_for_event(coding_assistant_config::hooks::HookEvent::MessageSubmit)
     {
         inputs.unresolved = PreviewUnresolved::MessageSubmitHooksConfigured;
         return Box::pin(std::future::ready(inputs));
@@ -1053,10 +1053,10 @@ pub(crate) fn build_preview_request_inputs(
         match planned {
             Ok(planned) => {
                 let prompt_context =
-                    codewhale_engine::core::engine::NextTurnPromptContext::for_planned_turn(
+                    coding_assistant_engine::core::engine::NextTurnPromptContext::for_planned_turn(
                         planned.route.identity.provider,
                         planned.route.model.clone(),
-                        codewhale_engine::route_budget::known_route_limits(
+                        coding_assistant_engine::route_budget::known_route_limits(
                             planned.route.candidate.limits(),
                         ),
                         inputs.mode,
@@ -1093,11 +1093,11 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         .filter(|identity| config.verify_provider_identity(identity).is_ok());
     let max_subagents = app
         .max_subagents
-        .clamp(1, codewhale_runtime::config::MAX_SUBAGENTS);
+        .clamp(1, coding_assistant_runtime::config::MAX_SUBAGENTS);
     EngineConfig {
         user_input_responder: true,
         session_checkpoint_backend: Some(
-            codewhale_engine::core::events::SessionCheckpointProjection::Exact,
+            coding_assistant_engine::core::events::SessionCheckpointProjection::Exact,
         ),
         model: app.model.clone(),
         active_route_limits: app.active_route_limits,
@@ -1141,20 +1141,20 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
             .is_some_and(|identity| config.subagents_enabled_for_provider(identity)),
         features: config.features(),
         auto_review_policy:
-            codewhale_engine::core::authority::auto_review::AutoReviewPolicy::from_config(config),
+            coding_assistant_engine::core::authority::auto_review::AutoReviewPolicy::from_config(config),
         compaction: app.compaction_config(),
         todos: app.todos.clone(),
         plan_state: app.plan_state.clone(),
         goal_state: app.last_known_goal_state.as_ref().map_or_else(
             || {
-                codewhale_engine::tools::goal::new_shared_goal_state_from_host_status(
+                coding_assistant_engine::tools::goal::new_shared_goal_state_from_host_status(
                     app.goal.objective.clone(),
                     app.goal.token_budget,
                     app.goal.status,
                 )
             },
             |goal| {
-                codewhale_engine::tools::goal::new_shared_goal_state_from_snapshot(
+                coding_assistant_engine::tools::goal::new_shared_goal_state_from_snapshot(
                     &goal.to_runtime_snapshot(),
                 )
             },
@@ -1170,8 +1170,8 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         max_tool_calls: None,
         hook_executor: app.runtime_services.hook_executor.clone(),
         network_policy: config.network.clone().map(|toml_cfg| {
-            codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(
-                codewhale_net::network_policy::NetworkPolicy::from(toml_cfg),
+            coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(
+                coding_assistant_net::network_policy::NetworkPolicy::from(toml_cfg),
             )
         }),
         snapshots_enabled: config.snapshots_config().enabled,
@@ -1180,11 +1180,11 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
             .max_workspace_gb
             .saturating_mul(1024 * 1024 * 1024),
         record_restore_points: true,
-        lsp_config: config.lsp.clone().map(codewhale_lsp::LspConfig::from),
+        lsp_config: config.lsp.clone().map(coding_assistant_lsp::LspConfig::from),
         runtime_services: app.runtime_services.clone(),
         subagent_model_overrides: config.subagent_model_overrides(),
         fleet_roster: std::sync::Arc::new(
-            codewhale_engine::fleet::identity::load_effective_roster(
+            coding_assistant_engine::fleet::identity::load_effective_roster(
                 &config.fleet_config(),
                 &app.workspace,
                 Some(app.extension_plugin_view().as_ref()),
@@ -1206,11 +1206,11 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         )),
         prefer_bwrap: config.prefers_bwrap(),
         tool_launcher: config.tool_launcher.clone(),
-        bwrap_extensions: codewhale_sandbox::BwrapMountExtensions {
+        bwrap_extensions: coding_assistant_sandbox::BwrapMountExtensions {
             read_only_roots: config.bwrap_ro_roots.clone(),
             device_roots: config.bwrap_dev_roots.clone(),
         },
-        read_denylist: codewhale_sandbox::read_guard::ReadDenylist::from_config(config),
+        read_denylist: coding_assistant_sandbox::read_guard::ReadDenylist::from_config(config),
         memory_enabled: config.memory_enabled(),
         memory_path: config.memory_path(),
         speech_output_dir: config.speech_output_dir(),
@@ -1227,7 +1227,7 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         reasoning_only_reprompt_message: Some(config.reasoning_only_reprompt_message().to_string()),
         locale_tag: app.ui_locale.tag().to_string(),
         workshop: {
-            codewhale_runtime::active_workshop::install_active_workshop(config.workshop.as_ref());
+            coding_assistant_runtime::active_workshop::install_active_workshop(config.workshop.as_ref());
             config.workshop.clone()
         },
         search_provider: config.search_provider(),
@@ -1237,7 +1237,7 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         search_third_party: config.search.as_ref().and_then(|search| search.third_party),
         search_consent_implied: config.search_consent_implied(),
         tools_always_load: config.tools_always_load(),
-        user_input_limits: codewhale_engine::tools::user_input::UserInputLimits::from_config(
+        user_input_limits: coding_assistant_engine::tools::user_input::UserInputLimits::from_config(
             config,
         ),
         user_input_timeout: config.user_input_timeout(),
@@ -1249,8 +1249,8 @@ pub(crate) fn build_engine_config(app: &App, config: &Config) -> EngineConfig {
         advisor_config: config
             .advisor
             .as_ref()
-            .map(codewhale_engine::tools::subagent::AdvisorConfig::from_toml)
-            .unwrap_or_else(codewhale_engine::tools::subagent::AdvisorConfig::disabled),
+            .map(coding_assistant_engine::tools::subagent::AdvisorConfig::from_toml)
+            .unwrap_or_else(coding_assistant_engine::tools::subagent::AdvisorConfig::disabled),
     }
 }
 
@@ -1265,7 +1265,7 @@ pub(crate) fn build_app_system_prompt_with_goal(
     goal_objective: Option<&str>,
 ) -> SystemPrompt {
     let instructions = configured_instruction_sources(config);
-    let user_memory_block = codewhale_runtime::native_memory::native_prompt_block(
+    let user_memory_block = coding_assistant_runtime::native_memory::native_prompt_block(
         config.memory_enabled(),
         &config.memory_path(),
         &app.workspace,
@@ -1273,32 +1273,32 @@ pub(crate) fn build_app_system_prompt_with_goal(
     // Keep the previewed/rebuilt prompt identical to the engine's: the
     // recovery hint is part of the prefix when a prior workspace session
     // ended mid-turn (#5715).
-    let recovery_hint = codewhale_engine::session_manager::session_recovery_hint(
+    let recovery_hint = coding_assistant_engine::session_manager::session_recovery_hint(
         &app.workspace,
         app.current_session_id.as_deref(),
     );
-    let settings = codewhale_engine::project_context::InstructionSettings::from_config(config);
-    let raw = codewhale_engine::project_context::capture_instruction_context(
+    let settings = coding_assistant_engine::project_context::InstructionSettings::from_config(config);
+    let raw = coding_assistant_engine::project_context::capture_instruction_context(
         &app.workspace,
         &instructions,
         &settings,
     );
-    let effort = codewhale_engine::core::engine::turn_loop::resolve_auto_effort(
+    let effort = coding_assistant_engine::core::engine::turn_loop::resolve_auto_effort(
         Some(app.reasoning_effort.as_setting()),
         app.api_provider,
         &config.active_route_base_url(),
         &app.model,
     );
-    let budgets = codewhale_engine::project_context::InstructionBudgets::resolve_or_default(
+    let budgets = coding_assistant_engine::project_context::InstructionBudgets::resolve_or_default(
         &settings.budget,
-        codewhale_engine::route_runtime::ContextWindowResolution {
+        coding_assistant_engine::route_runtime::ContextWindowResolution {
             tokens: app.effective_context_window(),
             source: app.effective_context_window_source(),
         }
         .instruction_budget_tokens(),
         Some({
             let (provider, model, limits, window) = app.effective_budget_route();
-            codewhale_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
+            coding_assistant_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
                 provider,
                 model,
                 limits,
@@ -1352,7 +1352,7 @@ pub(crate) fn build_session_snapshot(
     // Drop what a bounded save already archived (#6842) so the live journal
     // matches the document. No I/O: the ids come from the save path.
     if let Some(session_id) = app.current_session_id.as_deref() {
-        let archived = codewhale_engine::session_manager::take_archived_journal_ids(session_id);
+        let archived = coding_assistant_engine::session_manager::take_archived_journal_ids(session_id);
         if let Err(error) = app.session_journal.remove_entries(&archived) {
             tracing::warn!(%error, "kept archived journal entries in memory");
         }
@@ -1373,7 +1373,7 @@ pub(crate) fn build_session_snapshot(
             app.session_journal.entries.len(),
         );
     }
-    let mut session = codewhale_engine::session_manager::create_saved_session_journal_only(
+    let mut session = coding_assistant_engine::session_manager::create_saved_session_journal_only(
         app.current_session_id
             .clone()
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
@@ -1425,8 +1425,8 @@ pub(crate) fn build_session_snapshot(
         session.metadata.runtime_store = Some(binding);
     }
     if !session.metadata.title_is_custom
-        && session.metadata.title == codewhale_engine::session_manager::DEFAULT_SESSION_TITLE
-        && computed_title != codewhale_engine::session_manager::DEFAULT_SESSION_TITLE
+        && session.metadata.title == coding_assistant_engine::session_manager::DEFAULT_SESSION_TITLE
+        && computed_title != coding_assistant_engine::session_manager::DEFAULT_SESSION_TITLE
     {
         session.metadata.title = computed_title;
     }
@@ -1470,8 +1470,8 @@ pub(crate) fn build_session_snapshot(
 }
 
 /// The stream sanitizer lives with the other output sanitizers in
-/// `codewhale-sanitize`; the event loop reaches it through this module.
-pub(crate) use codewhale_sanitize::sanitize::sanitize_stream_chunk;
+/// `coding-assistant-sanitize`; the event loop reaches it through this module.
+pub(crate) use coding_assistant_sanitize::sanitize::sanitize_stream_chunk;
 
 /// Ensure an in-flight streaming Assistant cell exists in history and return
 /// its index. Thinking cells go through `streaming_thinking::ensure_active_entry`
@@ -1547,7 +1547,7 @@ pub(crate) fn accrue_streaming_token_estimate(app: &mut App, visible_text: &str)
 /// untouched (#7123). A text drain must never carry reasoning into the
 /// assistant cell, and must never take a block that is not its own: taking a
 /// reasoning tail here would append it to the prose and drop it from the card.
-pub(crate) fn drain_text_block(state: &mut codewhale_tui_kit::streaming::StreamingState) -> String {
+pub(crate) fn drain_text_block(state: &mut coding_assistant_tui_kit::streaming::StreamingState) -> String {
     if state.block_is_thinking(0) {
         String::new()
     } else {
@@ -1569,7 +1569,7 @@ pub(crate) fn commit_streaming_display_tick(
     let budget = if app.streaming_state.block_is_thinking(0) {
         pending
     } else {
-        codewhale_tui_kit::streaming::reveal_budget(stream_display_clock.interval(), pending)
+        coding_assistant_tui_kit::streaming::reveal_budget(stream_display_clock.interval(), pending)
     };
     let committed = app.streaming_state.commit_text(0, budget);
     if !committed.is_empty() {
@@ -1774,7 +1774,7 @@ pub(crate) fn render(f: &mut Frame, app: &mut App, _config: &Config) -> Option<(
     // session readings until a conversation exists.
     let info_height = if pet_main
         || (mini && !mini_cfg.keep_header)
-        || app.metrics_line == codewhale_runtime::config::ChromeRowPreset::Hidden
+        || app.metrics_line == coding_assistant_runtime::config::ChromeRowPreset::Hidden
     {
         0
     } else {
@@ -1788,7 +1788,7 @@ pub(crate) fn render(f: &mut Frame, app: &mut App, _config: &Config) -> Option<(
     let footer_height = if pet_main {
         crate::tui::phase_strip::height()
     } else if (mini && !mini_cfg.keep_footer)
-        || app.posture_bar == codewhale_runtime::config::ChromeRowPreset::Hidden
+        || app.posture_bar == coding_assistant_runtime::config::ChromeRowPreset::Hidden
     {
         0
     } else {
@@ -2200,7 +2200,7 @@ pub(crate) fn render(f: &mut Frame, app: &mut App, _config: &Config) -> Option<(
                     (
                         caps,
                         started.elapsed(),
-                        codewhale_ratatui::MotionMode::from_settings(
+                        coding_assistant_ratatui::MotionMode::from_settings(
                             app.low_motion,
                             app.fancy_animations,
                         ),
@@ -2214,11 +2214,11 @@ pub(crate) fn render(f: &mut Frame, app: &mut App, _config: &Config) -> Option<(
                 &app.ui_theme,
                 crate::tui::color_compat::ascii_safe_enabled(),
             )
-            .compact(app.posture_bar == codewhale_runtime::config::ChromeRowPreset::Compact)
+            .compact(app.posture_bar == coding_assistant_runtime::config::ChromeRowPreset::Compact)
             .working_glow(working_glow);
         app.viewport.working_glow_visible = footer.working_clock_visible(area)
             && working_glow.is_some_and(|(caps, _, mode)| {
-                caps.depth == codewhale_ratatui::color::ColorDepth::TrueColor && mode.animates()
+                caps.depth == coding_assistant_ratatui::color::ColorDepth::TrueColor && mode.animates()
             })
             && matches!(app.ui_theme.footer_bg, ratatui::style::Color::Rgb(..))
             && matches!(app.ui_theme.text_body, ratatui::style::Color::Rgb(..));
@@ -2747,7 +2747,7 @@ mod tests {
     /// split sentence this fix exists to prevent.
     #[test]
     fn issue_7123_drain_text_block_leaves_a_reasoning_block_alone() {
-        use codewhale_tui_kit::streaming::StreamingState;
+        use coding_assistant_tui_kit::streaming::StreamingState;
 
         let mut state = StreamingState::new();
         state.start_thinking(0);
@@ -2777,7 +2777,7 @@ mod tests {
 
     #[test]
     fn issue_7142_reroot_cause_survives_empty_snapshot_and_attributes_transitions() {
-        use codewhale_models::{ContentBlock, Message, Role};
+        use coding_assistant_models::{ContentBlock, Message, Role};
         use std::sync::Arc;
 
         let msg = |text: &str| Message {
@@ -2929,7 +2929,7 @@ mod tests {
         let area = ratatui::layout::Rect::new(0, 20, 80, 4);
         app.viewport.last_composer_area = Some(area);
         app.viewport.last_composer_content = Some(ratatui::layout::Rect::new(1, 21, 73, 2));
-        let submit = codewhale_ratatui::native_composer_geometry(area, true, false)
+        let submit = coding_assistant_ratatui::native_composer_geometry(area, true, false)
             .submit
             .expect("enclosed composer submit");
 
@@ -3028,7 +3028,7 @@ mod tests {
         let mut app = crate::tui::test_support::test_app_with_options(
             crate::tui::test_support::test_tui_options("."),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.onboarding_needs_api_key = true;
         let (_, model) = app.effective_route_identity_display();
         assert!(!model.is_empty(), "the fixture carries a default model id");
@@ -3103,14 +3103,14 @@ mod tests {
 
     use crate::tui::app::App;
     use crate::tui::infoline::{InfoLine, InfoSegmentId};
-    use codewhale_runtime::config::StatusItem;
+    use coding_assistant_runtime::config::StatusItem;
 
     /// A session whose context is `pct` full, by pinning the route's window
     /// to a multiple of what this conversation actually estimates. Nothing
     /// here fakes the reading itself — it goes through
     /// `context_usage_snapshot` like the live shell does.
     fn app_with_context_percent(pct: u8) -> App {
-        use codewhale_models::{ContentBlock, Message};
+        use coding_assistant_models::{ContentBlock, Message};
         let mut app = crate::tui::test_support::test_app_with_options(
             crate::tui::test_support::test_tui_options("."),
         );
@@ -3118,7 +3118,7 @@ mod tests {
         // readings are about a connected route.
         app.onboarding_needs_api_key = false;
         app.api_messages = std::sync::Arc::new(vec![Message {
-            role: codewhale_models::Role::User,
+            role: coding_assistant_models::Role::User,
             content: vec![ContentBlock::Text {
                 text: "context ".repeat(400),
                 cache_control: None,
@@ -3127,7 +3127,7 @@ mod tests {
         let (used, _, _) =
             super::context_usage_snapshot(&app).expect("a conversation has a context reading");
         let window = (used as f64 * 100.0 / f64::from(pct)).round().max(1.0);
-        app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+        app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
             context_tokens: Some(window as u64),
             ..Default::default()
         });
@@ -3163,14 +3163,14 @@ mod tests {
 
     #[test]
     fn footer_keeps_reasoning_label_for_every_effort_tier() {
-        use codewhale_engine::reasoning_preference::ReasoningEffort;
+        use coding_assistant_engine::reasoning_preference::ReasoningEffort;
 
         let mut app = app_with_context_percent(1);
-        app.api_provider = codewhale_config::ProviderKind::Openai;
+        app.api_provider = coding_assistant_config::ProviderKind::Openai;
         app.active_route_base_url = "https://api.openai.com/v1".to_string();
         app.model = "gpt-5.6".to_string();
         app.auto_model = false;
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
 
         let mut missing = Vec::new();
         for effort in [
@@ -3209,7 +3209,7 @@ mod tests {
             assert_eq!(segment.value, format!("{pct}%"));
             assert_eq!(
                 segment.ink,
-                codewhale_palette::ChromeInk::Info,
+                coding_assistant_palette::ChromeInk::Info,
                 "{pct}%: below the cap the reading is a status, not a failure"
             );
             // Narrow rows keep it too: the reading is the row's floor and
@@ -3228,7 +3228,7 @@ mod tests {
     fn oversized_custom_route_keeps_the_context_reading_and_model_picker_on_small_screens() {
         let mut app = app_with_context_percent(84);
         app.pending_turn_route = Some((
-            codewhale_config::ProviderKind::Custom,
+            coding_assistant_config::ProviderKind::Custom,
             "custom-model-with-a-long-tenant-specific-deployment-and-version".to_owned(),
             false,
         ));
@@ -3250,9 +3250,9 @@ mod tests {
     #[test]
     fn context_reading_keeps_its_warning_threshold() {
         for (pct, expected) in [
-            (10u8, codewhale_palette::ChromeInk::Info),
-            (79, codewhale_palette::ChromeInk::Info),
-            (80, codewhale_palette::ChromeInk::Attention),
+            (10u8, coding_assistant_palette::ChromeInk::Info),
+            (79, coding_assistant_palette::ChromeInk::Info),
+            (80, coding_assistant_palette::ChromeInk::Attention),
         ] {
             let app = app_with_context_percent(pct);
             let segment = super::info_segments(&app, 160)
@@ -3320,11 +3320,11 @@ mod tests {
         use crate::tui::underwater::ShellTier;
 
         let mut app = app_with_context_percent(10);
-        app.set_provider_identity(codewhale_config::ProviderKind::Custom, "my-gateway");
+        app.set_provider_identity(coding_assistant_config::ProviderKind::Custom, "my-gateway");
         app.auto_model = false;
         app.active_route_base_url = "https://gateway.example/v1".to_string();
         app.model = "vendor-model-x".to_string();
-        app.reasoning_effort = codewhale_engine::reasoning_preference::ReasoningEffort::High;
+        app.reasoning_effort = coding_assistant_engine::reasoning_preference::ReasoningEffort::High;
         assert_eq!(
             app.reasoning_effort_display_label(),
             "high→effective unavailable",
@@ -3367,7 +3367,7 @@ mod tests {
     #[test]
     fn deepseek_tiered_routes_paint_the_billing_tier_beside_the_cost() {
         use chrono::TimeZone as _;
-        use codewhale_config::ProviderKind;
+        use coding_assistant_config::ProviderKind;
         let mut app = app_with_context_percent(10);
         app.auto_model = false;
         app.api_provider = ProviderKind::Deepseek;
@@ -3416,14 +3416,14 @@ mod tests {
     /// confirmed dollars, so an unpriced session renders no cost at all.
     #[test]
     fn cost_shows_confirmed_dollars_only_across_route_changes() {
-        use codewhale_engine::route_billing::BillingPresentation;
+        use coding_assistant_engine::route_billing::BillingPresentation;
         let mut app = app_with_context_percent(10);
         app.session.cost_coverage_unknown_legacy = true;
 
         app.billing_presentation = BillingPresentation::Metered;
         assert!(matches!(
             app.cumulative_usage_chip(),
-            codewhale_engine::route_billing::UsageChip::Unknown(_)
+            coding_assistant_engine::route_billing::UsageChip::Unknown(_)
         ));
         assert_eq!(
             super::session_cost_label(&app),
@@ -3436,7 +3436,7 @@ mod tests {
         app.billing_presentation = BillingPresentation::Unknown;
         assert!(matches!(
             app.cumulative_usage_chip(),
-            codewhale_engine::route_billing::UsageChip::Unknown(_)
+            coding_assistant_engine::route_billing::UsageChip::Unknown(_)
         ));
         assert_eq!(super::session_cost_label(&app), "");
         let ids: Vec<InfoSegmentId> = super::info_segments(&app, 200)
@@ -3461,7 +3461,7 @@ mod tests {
         assert!(
             matches!(
                 app.cumulative_usage_chip(),
-                codewhale_engine::route_billing::UsageChip::Money(_)
+                coding_assistant_engine::route_billing::UsageChip::Money(_)
             ),
             "{:?}",
             app.cumulative_usage_chip()
@@ -3474,7 +3474,7 @@ mod tests {
         use crate::tui::session_metrics::{full_text, snapshot_from_app};
 
         let mut app = app_with_context_percent(60);
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.status_items = vec![StatusItem::SessionMetrics, StatusItem::Tokens];
         app.is_loading = true;
         app.turn_started_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(120));
@@ -3510,9 +3510,9 @@ mod tests {
     fn compact_footer_keeps_measured_performance_on_demand() {
         use ratatui::{Terminal, backend::TestBackend};
         let mut app = app_with_context_percent(60);
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.status_items = StatusItem::default_footer();
-        app.metrics_line = codewhale_runtime::config::ChromeRowPreset::Compact;
+        app.metrics_line = coding_assistant_runtime::config::ChromeRowPreset::Compact;
         app.session_metrics
             .record_model_call(120, 4_800, Some(1_000), Some(5_000));
         let summary = crate::tui::session_metrics::full_text(
@@ -3548,7 +3548,7 @@ mod tests {
     #[test]
     fn quiet_footer_keeps_route_and_context_at_forty_columns() {
         let mut app = app_with_context_percent(85);
-        app.chrome_density = codewhale_runtime::settings::ChromeDensity::Quiet;
+        app.chrome_density = coding_assistant_runtime::settings::ChromeDensity::Quiet;
         app.status_items = vec![
             StatusItem::Model,
             StatusItem::ContextPercent,
@@ -3570,7 +3570,7 @@ mod tests {
         assert!(!ids(&app, 120).contains(&InfoSegmentId::Ttft));
         app.turn_started_at = Some(std::time::Instant::now());
         assert!(ids(&app, 120).contains(&InfoSegmentId::Ttft));
-        app.chrome_density = codewhale_runtime::settings::ChromeDensity::Comfortable;
+        app.chrome_density = coding_assistant_runtime::settings::ChromeDensity::Comfortable;
         assert!(ids(&app, 120).contains(&InfoSegmentId::Workspace));
     }
 
@@ -3604,7 +3604,7 @@ mod tests {
         app.is_loading = true;
         app.turn_started_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(30));
         *app.balance_cell.lock().expect("balance cell") =
-            Some(codewhale_engine::pricing::BalanceInfo {
+            Some(coding_assistant_engine::pricing::BalanceInfo {
                 currency: "USD".to_string(),
                 total_balance: "4.32".to_string(),
                 topped_up_balance: String::new(),
@@ -3645,7 +3645,7 @@ mod tests {
         app.workspace_context = Some("feature-6112 | clean".to_string());
         app.status_items = vec![StatusItem::Workspace, StatusItem::GitBranch];
         app.update_available = Some("↑ v9.9.9".to_string());
-        app.metrics_line = codewhale_runtime::config::ChromeRowPreset::Compact;
+        app.metrics_line = coding_assistant_runtime::config::ChromeRowPreset::Compact;
         let backend = ratatui::backend::TestBackend::new(100, 1);
         let mut terminal = ratatui::Terminal::new(backend).unwrap();
         terminal
@@ -3784,7 +3784,7 @@ mod pet_main_tests {
         );
         app.onboarding = OnboardingState::None;
         app.redaction_gate = false;
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.pet_watch.detach_for_test();
         pet_watch::set_enabled(&mut app, true);
         app
@@ -3811,24 +3811,24 @@ mod pet_main_tests {
         for cell in &mut buf.content {
             crate::tui::color_compat::adapt_cell_colors(
                 cell,
-                codewhale_palette::ColorDepth::detect(),
+                coding_assistant_palette::ColorDepth::detect(),
                 app.ui_theme.mode,
                 app.theme_id,
                 &app.ui_theme,
                 Some(app.ui_theme.surface_bg),
             );
         }
-        if let Some(dir) = std::env::var_os("CODEWHALE_PET_CAPTURE_DIR") {
+        if let Some(dir) = std::env::var_os("CODING_ASSISTANT_PET_CAPTURE_DIR") {
             let dir = PathBuf::from(dir);
             std::fs::create_dir_all(&dir).unwrap();
             let profile = if light {
-                codewhale_ratatui::testing::Profile::LightTrue
+                coding_assistant_ratatui::testing::Profile::LightTrue
             } else {
-                codewhale_ratatui::testing::Profile::DarkTrue
+                coding_assistant_ratatui::testing::Profile::DarkTrue
             };
             std::fs::write(
                 dir.join(format!("{name}.svg")),
-                codewhale_ratatui::testing::svg(&buf, &profile.theme()),
+                coding_assistant_ratatui::testing::svg(&buf, &profile.theme()),
             )
             .unwrap();
         }
@@ -3950,7 +3950,7 @@ mod pet_main_tests {
     #[test]
     fn pet_main_light_render_keeps_the_same_live_composer() {
         let mut app = app();
-        app.theme_id = codewhale_palette::ThemeId::ShorelineLight;
+        app.theme_id = coding_assistant_palette::ThemeId::ShorelineLight;
         app.ui_theme = app.theme_id.ui_theme();
         app.input = "What should we work on?".into();
         app.cursor_position = app.input.chars().count();
@@ -3964,16 +3964,16 @@ mod pet_main_tests {
         let _env = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().unwrap();
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
-        let _state = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _state = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         for light in [false, true] {
             let mut app = app();
             if light {
-                app.theme_id = codewhale_palette::ThemeId::ShorelineLight;
+                app.theme_id = coding_assistant_palette::ThemeId::ShorelineLight;
                 app.ui_theme = app.theme_id.ui_theme();
             }
             app.clipboard = crate::tui::clipboard::ClipboardHandler::for_test(false, false);
             app.input = "My next message".into();
-            let reply = "Pet mode\n\nYour view is remembered when Codewhale starts.\n\n- F5 opens replies and agents.\n- Escape returns to your draft.\n- c copies the last finished reply.";
+            let reply = "Pet mode\n\nYour view is remembered when Coding Assistant starts.\n\n- F5 opens replies and agents.\n- Escape returns to your draft.\n- c copies the last finished reply.";
             let index = app.history.len();
             app.add_message(HistoryCell::Assistant {
                 content: reply.into(),

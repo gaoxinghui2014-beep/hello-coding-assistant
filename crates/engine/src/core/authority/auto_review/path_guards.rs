@@ -924,7 +924,7 @@ fn collect_apply_patch_fallback_paths(patch_text: &str) -> Vec<String> {
 
 fn file_call_protected_targets(tool_name: &str, params: &Value) -> Option<Vec<String>> {
     let canonical =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, params);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, params);
     let is_mutating_file = matches!(
         canonical,
         "write_file" | "edit_file" | "apply_patch" | "delete_file" | "move_file" | "rename_file"
@@ -937,7 +937,7 @@ fn file_call_protected_targets(tool_name: &str, params: &Value) -> Option<Vec<St
     }
 
     let mut targets = file_write_target_paths(tool_name, params).unwrap_or_default();
-    let aliased = codewhale_tools::param_alias::with_canonical_path_argument(params);
+    let aliased = coding_assistant_tools::param_alias::with_canonical_path_argument(params);
     for key in [
         "path",
         "file_path",
@@ -959,7 +959,7 @@ fn file_call_protected_targets(tool_name: &str, params: &Value) -> Option<Vec<St
     for array_key in ["changes", "replace", "edits"] {
         if let Some(items) = aliased.get(array_key).and_then(Value::as_array) {
             for item in items {
-                let aliased_item = codewhale_tools::param_alias::with_canonical_path_argument(item);
+                let aliased_item = coding_assistant_tools::param_alias::with_canonical_path_argument(item);
                 if let Some(s) = aliased_item
                     .get("path")
                     .and_then(Value::as_str)

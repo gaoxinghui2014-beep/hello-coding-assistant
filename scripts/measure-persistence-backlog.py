@@ -12,11 +12,11 @@ import tempfile
 from pathlib import Path
 
 
-RECEIPT_ENV = "CODEWHALE_TEST_PERSISTENCE_BACKLOG_RECEIPT_PATH"
-SOURCE_SHA_ENV = "CODEWHALE_TEST_PERSISTENCE_BACKLOG_SOURCE_SHA"
-SOURCE_DIRTY_ENV = "CODEWHALE_TEST_PERSISTENCE_BACKLOG_SOURCE_DIRTY"
-RUSTC_VERSION_ENV = "CODEWHALE_TEST_PERSISTENCE_BACKLOG_RUSTC_VERSION"
-CARGO_VERSION_ENV = "CODEWHALE_TEST_PERSISTENCE_BACKLOG_CARGO_VERSION"
+RECEIPT_ENV = "CODING_ASSISTANT_TEST_PERSISTENCE_BACKLOG_RECEIPT_PATH"
+SOURCE_SHA_ENV = "CODING_ASSISTANT_TEST_PERSISTENCE_BACKLOG_SOURCE_SHA"
+SOURCE_DIRTY_ENV = "CODING_ASSISTANT_TEST_PERSISTENCE_BACKLOG_SOURCE_DIRTY"
+RUSTC_VERSION_ENV = "CODING_ASSISTANT_TEST_PERSISTENCE_BACKLOG_RUSTC_VERSION"
+CARGO_VERSION_ENV = "CODING_ASSISTANT_TEST_PERSISTENCE_BACKLOG_CARGO_VERSION"
 ROOT = Path(__file__).resolve().parent.parent
 TEST_NAME = (
     "backlog_measurement_tests::"
@@ -38,7 +38,7 @@ def measurement_command() -> list[str]:
         # own, so the flag resolves to the same graph and costs nothing here.
         "--all-features",
         "-p",
-        "codewhale-tui-persistence",
+        "coding-assistant-tui-persistence",
         "--lib",
         TEST_NAME,
         "--",
@@ -99,7 +99,7 @@ def main() -> int:
     cargo_version = subprocess.run(
         ["cargo", "--version"], text=True, capture_output=True, check=True
     ).stdout.strip()
-    with tempfile.TemporaryDirectory(prefix="codewhale-persistence-backlog-") as root:
+    with tempfile.TemporaryDirectory(prefix="coding-assistant-persistence-backlog-") as root:
         receipt_path = Path(root) / "receipt.json"
         env = os.environ.copy()
         env["CARGO_NET_OFFLINE"] = "true"

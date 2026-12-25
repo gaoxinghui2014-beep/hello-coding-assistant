@@ -171,7 +171,7 @@ fn wrong_schema_downgrade_and_future_payloads_are_rejected() {
     let signer = Signer::new("cwf-reg-test");
     let keys = [signer.key(KeyRole::Founder)];
     let mut v2 = registry(5, json!([]));
-    v2["schema"] = json!("codewhale.registry.v2");
+    v2["schema"] = json!("coding-assistant.registry.v2");
     assert!(matches!(
         verify_registry_envelope(&signer.envelope(&v2), None, &keys, NOW),
         Err(FactsRejection::WrongSchema { .. })
@@ -782,7 +782,7 @@ fn founder_signed_registry_admits_new_provider_discovers_it_and_clears_on_disabl
                 "base_url": "https://api.tavily.example/v1"
             },
             {
-                "id": "codewhale-cli",
+                "id": "coding-assistant-cli",
                 "label": "CLI Collision",
                 "wire_policy": "openai-compatible",
                 "base_url": "https://api.cli.example/v1"
@@ -847,7 +847,7 @@ fn founder_signed_registry_admits_new_provider_discovers_it_and_clears_on_disabl
     assert_eq!(admitted.providers.len(), 1);
     assert_eq!(admitted.providers[0].id, "acme-cloud");
     let refused_ids: Vec<&str> = admitted.refused.iter().map(|r| r.id.as_str()).collect();
-    assert_eq!(refused_ids, vec!["tavily", "codewhale-cli"]);
+    assert_eq!(refused_ids, vec!["tavily", "coding-assistant-cli"]);
 
     let ticket = overlay::configure(true, "founder-reg-wire-test").expect("ticket");
     assert!(overlay::publish_registry(

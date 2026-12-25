@@ -68,7 +68,7 @@ pub(crate) fn is_header_line(line: &str) -> bool {
     serde_json::from_str::<SpoolContext>(line).is_ok()
 }
 
-/// `$CODEWHALE_HOME/telemetry/spool`.
+/// `$CODING_ASSISTANT_HOME/telemetry/spool`.
 #[must_use]
 pub fn dir(root: &Path) -> PathBuf {
     root.join("spool")

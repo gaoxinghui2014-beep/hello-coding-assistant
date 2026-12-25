@@ -23,7 +23,7 @@ export interface WhaleEvent {
 }
 export interface Trace {
   id: string; name: string; description?: string; events: WhaleEvent[];
-  duration: number; originTime?: string; source: 'demo' | 'jsonl' | 'otlp' | 'codewhale' | 'platform';
+  duration: number; originTime?: string; source: 'demo' | 'jsonl' | 'otlp' | 'coding-assistant' | 'platform';
   privacy: PrivacyMode; warnings: string[]; metadata: Record<string, unknown>;
 }
 export interface BinLevel {

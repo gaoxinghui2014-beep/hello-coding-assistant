@@ -91,7 +91,7 @@ pub(crate) fn paused_command_note(title: &str, resume: bool) -> String {
         "The user is not resuming that paused command. Answer only the new message and do not continue the paused command."
     };
     format!(
-        "\n\nCodewhale paused custom slash command context:\n\
+        "\n\nCodingAssistant paused custom slash command context:\n\
 Paused custom slash command: {title}\n\
 Paused command: {title}\n\
 {instruction}"
@@ -226,7 +226,7 @@ pub(crate) enum DispatchRecovery {
 /// dispatch can roll back the optimistic history/api_messages changes.
 #[derive(Debug, Clone)]
 pub(crate) struct UserDispatchSnapshot {
-    pub(crate) session_write_owner: Option<codewhale_engine::session_manager::SessionWriteOwner>,
+    pub(crate) session_write_owner: Option<coding_assistant_engine::session_manager::SessionWriteOwner>,
     pub(crate) is_loading: bool,
     pub(crate) suppress_stream_events_until_turn_complete: bool,
     pub(crate) runtime_turn_status: Option<String>,
@@ -268,15 +268,15 @@ pub(crate) struct UserDispatchPrepare {
     pub(super) hook_executor: Option<Arc<HookExecutor>>,
     pub(super) verbosity: Option<String>,
     pub(super) provenance: UserInputProvenance,
-    pub(super) input_authorship: codewhale_engine::core::ops::TurnInputAuthorship,
+    pub(super) input_authorship: coding_assistant_engine::core::ops::TurnInputAuthorship,
     pub(super) auto_router_context: String,
     pub(super) should_auto_resolve: bool,
     pub(super) auto_compact_user_configured: bool,
     pub(super) auto_compact: bool,
     pub(super) auto_compact_threshold_percent: f64,
     pub(super) snapshot: UserDispatchSnapshot,
-    pub(super) cost_scope: codewhale_engine::cost_status::CostScopeToken,
-    pub(super) accounting_origin: Option<codewhale_engine::cost_status::NativeUsageOrigin>,
+    pub(super) cost_scope: coding_assistant_engine::cost_status::CostScopeToken,
+    pub(super) accounting_origin: Option<coding_assistant_engine::cost_status::NativeUsageOrigin>,
     pub(super) mention_context: Option<super::dispatch::MentionContext>,
     pub(super) history_cell: usize,
 }

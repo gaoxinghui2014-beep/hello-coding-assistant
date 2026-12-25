@@ -1,20 +1,20 @@
-# Codewhale product telemetry
+# Coding Assistant product telemetry
 
 > 阅读简体中文版：[zh_hans/TELEMETRY.md](zh_hans/TELEMETRY.md)
 
 **Usage analytics are on by default in the current source.** The first
-interactive launch gives a localized, nonblocking disclosure naming **Codewhale**,
+interactive launch gives a localized, nonblocking disclosure naming **Coding Assistant**,
 with a direct route to turn counting off. Notice version `6`
 describes this policy; displaying it is not recorded as human acceptance.
 Missing an older acceptance record does not turn a fresh installation off.
 Existing explicit opt-outs remain off across upgrades, and unreadable privacy
 state fails closed. Environment and CLI kill switches still take precedence.
 
-Read the disclosure with `codewhale config telemetry`. Turn usage off in
-`/settings` or run `codewhale config set telemetry false`. Turning it back on
-in Settings or with `codewhale config set telemetry true` updates the existing
+Read the disclosure with `coding-assistant config telemetry`. Turn usage off in
+`/settings` or run `coding-assistant config set telemetry false`. Turning it back on
+in Settings or with `coding-assistant config set telemetry true` updates the existing
 durable preference and privacy records for new sessions. The compatibility
-command `codewhale config telemetry --accept-notice 5` remains available, but
+command `coding-assistant config telemetry --accept-notice 5` remains available, but
 is not required for a fresh installation. Collection never includes work content or credentials.
 
 The PostHog sink is optional and inert until the ingest operator explicitly
@@ -25,21 +25,21 @@ eligible for that optional sink; schema 4, 5, 6 and v1 remain first-party only.
 Source readiness does not establish a deployment, an activated processor,
 an egress receipt, or a retention setting.
 
-Codewhale does not collect conversations, code, prompts, files, file/repo/branch
+Coding Assistant does not collect conversations, code, prompts, files, file/repo/branch
 names, model content, or credentials. It sends no per-turn or per-tool timeline.
 It does send the closed, aggregate schema below: version and platform classes,
 session duration/outcome, feature/error counters, and a random install id that
 rotates every 90 days.
 
 **There is now a real endpoint.** An enabled session sends its batches to the
-first-party ingest service at `https://telemetry.codewhale.net/v1/telemetry`,
+first-party ingest service at `https://telemetry.coding-assistant.net/v1/telemetry`,
 which is the shipped default for `telemetry_endpoint`. What that service is,
 what it stores, and what it structurally cannot store is spelled out in "What
 the endpoint does" below.
 
 **To send nothing anywhere, turn telemetry off** (see "Turning it off"). To stay
 enabled but contact nobody, set `telemetry_endpoint = ""`: batches are then
-appended to `$CODEWHALE_HOME/telemetry/dryrun.jsonl` on your own machine, byte
+appended to `$CODING_ASSISTANT_HOME/telemetry/dryrun.jsonl` on your own machine, byte
 for byte what the server would have received, and no HTTP client is ever
 constructed. That file is how you audit this document against reality.
 
@@ -48,7 +48,7 @@ This document is the schema. It is not a summary of the schema: a test in
 equality against the structs the serializer actually uses, so a field that is
 here and not in the code — or in the code and not here — fails the build.
 
-Local saved sessions and `codewhale metrics` remain available with telemetry
+Local saved sessions and `coding-assistant metrics` remain available with telemetry
 disabled and require no account or hosted reporting service. Disabling telemetry
 does not disable local usage receipts.
 
@@ -58,14 +58,14 @@ There are two off switches and they do different things. Both stop collection
 completely; only one of them erases anything.
 
 ```sh
-codewhale config set telemetry false     # opt out: stops collection and erases state
-CODEWHALE_TELEMETRY=0 codewhale          # kill switch: stops collection, erases nothing
-DO_NOT_TRACK=1 codewhale                 # the same kill switch, by the common convention
-codewhale --telemetry false              # the same kill switch, for one command
+coding-assistant config set telemetry false     # opt out: stops collection and erases state
+CODING_ASSISTANT_TELEMETRY=0 coding-assistant          # kill switch: stops collection, erases nothing
+DO_NOT_TRACK=1 coding-assistant                 # the same kill switch, by the common convention
+coding-assistant --telemetry false              # the same kill switch, for one command
 ```
 
 **`telemetry = false` in the config file is the opt-out.** It is a floor:
-`--telemetry true` and `CODEWHALE_TELEMETRY=1` both lose to it, because a
+`--telemetry true` and `CODING_ASSISTANT_TELEMETRY=1` both lose to it, because a
 setting you can undo by accident from a wrapper script is not a setting. It
 deletes the random install id, deletes every spool, truncates every dry-run
 record, and writes a tombstone. Appends, identity/state writes, and delivery all
@@ -80,11 +80,11 @@ ever sent.
 **The environment variable and the flag are kill switches, not opt-outs.**
 Telemetry is off for the run, nothing is written, nothing is sent — and
 nothing on disk is touched or deleted. That is deliberate: a harness or agent
-that sets `CODEWHALE_TELEMETRY=0` for one command must not silently discard the
+that sets `CODING_ASSISTANT_TELEMETRY=0` for one command must not silently discard the
 install id and the dry-run records of the person who owns the machine. If you
 want the erasing kind, use the config file.
 
-`CODEWHALE_TELEMETRY` (and its `DEEPSEEK_TELEMETRY` alias) accepts
+`CODING_ASSISTANT_TELEMETRY` (and its `DEEPSEEK_TELEMETRY` alias) accepts
 `0`, `1`, `true`, `false`, `yes`, `no`, `on`, `off`, `enabled`, `disabled`.
 A value this list cannot read also resolves to off — a typo in a kill switch
 must never resolve to "on".
@@ -93,13 +93,13 @@ The first-run notice is not shown when telemetry is already persistently off or
 a run-scoped kill switch is active. The notice never rewrites a
 `telemetry = false` you put there yourself.
 
-A repo-local `.codewhale/config.toml` can set neither `telemetry` nor
+A repo-local `.coding-assistant/config.toml` can set neither `telemetry` nor
 `telemetry_endpoint`, and a workspace `.env` can set neither. Someone else's
 repository cannot turn your telemetry on or aim it at a host of their choosing.
 
 ## Where it lives, and how much of your disk it uses
 
-Everything is under `$CODEWHALE_HOME/telemetry/` (`0700`), every file `0600`:
+Everything is under `$CODING_ASSISTANT_HOME/telemetry/` (`0700`), every file `0600`:
 
 | file | role |
 |---|---|
@@ -123,10 +123,10 @@ The install id is a random v4 UUID. It is never derived from your hostname,
 MAC address, `machine-id`, home directory, username, or executable path — a
 derived id is a device fingerprint that survives reinstall and re-identifies
 you across your own opt-out. It is regenerated whenever
-`$CODEWHALE_HOME/telemetry/` is cleared, which opting out does automatically,
+`$CODING_ASSISTANT_HOME/telemetry/` is cleared, which opting out does automatically,
 and in any case every 90 days.
 
-There is no factory-reset command in Codewhale, so this document does not
+There is no factory-reset command in Coding Assistant, so this document does not
 claim one.
 
 ## When anything is sent, and where
@@ -166,14 +166,14 @@ Opting back in starts without any spool from before.
 
 There is no mid-session flush, per-turn flush, or per-tool-call
 flush. Every network flush re-resolves your setting from disk
-immediately beforehand, so `codewhale config set telemetry false` written from
+immediately beforehand, so `coding-assistant config set telemetry false` written from
 another terminal stops the flush of a session that is already running, including
 one that is being terminated.
 
 A flush is **one `POST`** to the resolved endpoint — by default
-`https://telemetry.codewhale.net/v1/telemetry`. The request carries a
+`https://telemetry.coding-assistant.net/v1/telemetry`. The request carries a
 `content-type: application/json` header, a
-`user-agent: codewhale-telemetry/<app_version>`, and the batch body. That is
+`user-agent: coding-assistant-telemetry/<app_version>`, and the batch body. That is
 all: no cookies (the HTTP client is built without a cookie jar to disable), no
 redirects (refused outright), no `Authorization` header, no custom headers, and
 no query string. The response body is discarded unread; only the status class is
@@ -237,7 +237,7 @@ fields, surfaces, and `product_usage` events.
 | `sent_at` | RFC3339 | `chrono::Utc::now()` | Second precision. Per-**batch** only — events carry no timestamps at all. |
 | `install_id` | uuid v4 | `crates/telemetry/src/envelope.rs` | Random, never derived, rotated every 90 days. See "Where it lives" above. |
 | `app_version` | string | `env!("CARGO_PKG_VERSION")`, as at `crates/telemetry/src/lib.rs:112` | Must match `^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$`. |
-| `git_sha` | string \| null | `option_env!("CODEWHALE_RELEASE_BUILD_SHA")` — a **new** rustc-env | First 12 hex chars. Emitted **only** when `codewhale_build_support::release_build_sha` saw a valid full SHA in `CODEWHALE_BUILD_SHA`, the legacy `DEEPSEEK_BUILD_SHA`, or `GITHUB_SHA`, in that precedence order. `null` for every unstamped build, with no runtime lookup of any kind. **Never** `CODEWHALE_BUILD_COMMIT` — that falls back to `git_commit` and is the builder's private HEAD. **Never** `Thread.git_sha` (`crates/state/src/lib.rs:93`) — that is the user's workspace commit and a red line, one identifier away by name. |
+| `git_sha` | string \| null | `option_env!("CODING_ASSISTANT_RELEASE_BUILD_SHA")` — a **new** rustc-env | First 12 hex chars. Emitted **only** when `coding_assistant_build_support::release_build_sha` saw a valid full SHA in `CODING_ASSISTANT_BUILD_SHA`, the legacy `DEEPSEEK_BUILD_SHA`, or `GITHUB_SHA`, in that precedence order. `null` for every unstamped build, with no runtime lookup of any kind. **Never** `CODING_ASSISTANT_BUILD_COMMIT` — that falls back to `git_commit` and is the builder's private HEAD. **Never** `Thread.git_sha` (`crates/state/src/lib.rs:93`) — that is the user's workspace commit and a red line, one identifier away by name. |
 | `surface` | enum | explicitly set by the emitting client | `tui \| exec \| cli \| app-server \| mcp-server \| serve \| website \| web-app \| desktop \| control-plane \| vscode-extension`. Runtime metrics keep their existing collector. Browser product counts use the same closed envelope. A declared surface is not proof its client is deployed. `vscode-extension` is an extension client of this schema, deliberately generic the way `web-app` and `desktop` are: the editor's own name and version are **not** collected. Widening this whitelist changes no field, so the schema version is unchanged. |
 | `os` | enum | `std::env::consts::OS`, as at `crates/cli/src/update.rs:41` | Whitelist: `linux \| macos \| windows \| freebsd \| android \| other`. |
 | `arch` | enum | `std::env::consts::ARCH` | `x86_64 \| aarch64 \| other`. |
@@ -257,17 +257,17 @@ are unchanged; adding PostHog does not add a second runtime collector.
 
 ### An embedder declares the server it started
 
-A client that starts `codewhale serve` may name itself, so its sessions are not
+A client that starts `coding-assistant serve` may name itself, so its sessions are not
 counted as anonymous `serve` traffic from nobody in particular. It sets
-`CODEWHALE_TELEMETRY_SURFACE` to a value in the `surface` whitelist before
+`CODING_ASSISTANT_TELEMETRY_SURFACE` to a value in the `surface` whitelist before
 spawning the server; the extension client uses `vscode-extension`.
 
 Three properties of that read are deliberate:
 
 - **`serve` only.** The variable is inherited by descendant processes, and an
-  agent's shell command runs `codewhale` descendants carrying this environment.
+  agent's shell command runs `coding-assistant` descendants carrying this environment.
   Only the branch that *is* the embedder's own server consults it, so a nested
-  `codewhale exec` cannot report itself as the embedder.
+  `coding-assistant exec` cannot report itself as the embedder.
 - **`tui` is refused**, and `serve --mcp` still reports `mcp-server`: nothing
   starts the interactive terminal UI on a user's behalf, and a server is not an
   MCP server because an embedder said so.
@@ -277,13 +277,13 @@ Three properties of that read are deliberate:
 
 This changes how an embedder's sessions are *labelled*. It does not change
 whether anything may be collected: the server resolves that itself, from the
-same durable config, the same setup state, and the same `CODEWHALE_TELEMETRY`
+same durable config, the same setup state, and the same `CODING_ASSISTANT_TELEMETRY`
 run-scoped kill switch. An embedder cannot enable collection where the user has
 turned it off, and a durable opt-out in one client is a durable opt-out for every
 client on the machine, because they share one home and one install identity.
 
 The extension client is the worked example: it holds a single on/off setting and
-passes `CODEWHALE_TELEMETRY=0` when the user turns reporting off. It contains no
+passes `CODING_ASSISTANT_TELEMETRY=0` when the user turns reporting off. It contains no
 payload builder, no buffer, and no transport of its own — so its sessions share
 the home's `install_id` rather than minting a second one, and one installation is
 one install in every count derived from that id.
@@ -293,7 +293,7 @@ stops the engine this extension starts and leaves the shared buffer and identity
 alone: those belong to every surface on the machine, not to one window, and
 clearing them would silently change what the user's terminal sessions do. A user
 who wants reporting stopped and cleared everywhere does that once, with
-`codewhale config set telemetry false`.
+`coding-assistant config set telemetry false`.
 
 Website and application clients use `product_usage`, with notice version `5`,
 a random browser-local v4 ID rotated after 90 days, `os = other`, `arch = other`,
@@ -316,7 +316,7 @@ Emitted once when `state.json`'s `last_version` differs from `app_version`.
 | Field | Type | Source | Rule |
 |---|---|---|---|
 | `kind` | enum | derived | `install` (no prior record) \| `upgrade` \| `downgrade`. |
-| `previous_version` | string \| null | `$CODEWHALE_HOME/telemetry/state.json` **only** | Same regex as `app_version`. Never derived from session history or config mtimes — those files have a different privacy contract. |
+| `previous_version` | string \| null | `$CODING_ASSISTANT_HOME/telemetry/state.json` **only** | Same regex as `app_version`. Never derived from session history or config mtimes — those files have a different privacy contract. |
 
 ### Event: `session_start`
 
@@ -326,7 +326,7 @@ Emitted once when `state.json`'s `last_version` differs from `app_version`.
 
 `source` is `SessionSource` (`crates/state/src/lib.rs:34-41`) stringified by `session_source_to_str` (`:1909-1917`): `interactive | resume | fork | api | unknown | ci`.
 `ci` replaces the others whenever `CI` or `GITHUB_ACTIONS` is set to a true
-value, including the Codewhale GitHub Action, so automated runs are never
+value, including the Coding Assistant GitHub Action, so automated runs are never
 counted as people. Only that boolean environment fact is read.
 
 ### Event: `session_end`
@@ -465,7 +465,7 @@ are aggregate latency values; `probes` and `probes_failed` count health probes.
 ### Event: `model_usage`
 
 One event per provider and model a session used, sent with `session_end`.
-It is how Codewhale decides which providers and models to support first, which
+It is how Coding Assistant decides which providers and models to support first, which
 to make defaults, and whether prompt caching is working.
 
 ```jsonc
@@ -488,7 +488,7 @@ to make defaults, and whether prompt caching is working.
 
 `provider` follows the `providers` rule of `session_end`. `model` is the
 lowercased model id **only when it appears in the public model catalog bundled
-with Codewhale**; any other name (custom, local, fine-tuned or private models,
+with Coding Assistant**; any other name (custom, local, fine-tuned or private models,
 and `[providers.<name>]` routes) is sent as `other`. Token counts are the
 provider's own usage numbers for the main conversation; `input_tokens` includes
 cache reads. Turn counts are by outcome, and `turn_wall` buckets each turn's
@@ -498,7 +498,7 @@ pairs; later pairs are counted under `other`. No per-turn timeline is sent.
 ### Event: `tool_usage`
 
 One event per tool a session called, sent with `session_end`. It is how
-Codewhale decides which built-in tools to invest in, fix or retire.
+Coding Assistant decides which built-in tools to invest in, fix or retire.
 
 ```jsonc
 { "event": "tool_usage", "tool": "read_file", "calls": 41, "errors": 2 }
@@ -537,7 +537,7 @@ arguments.
 
 This section was a gate on configuring any non-loopback endpoint. The endpoint is now configured by default, so this is a description of a service that exists rather than a promise about one that might.
 
-**What it is.** `https://telemetry.codewhale.net/v1/telemetry` — a Cloudflare Worker named `codewhale-telemetry-ingest`, whose complete source is in this repository at [`telemetry-ingest/`](../telemetry-ingest/). It is the single schema and storage authority; browser applications may use a same-origin proxy that forwards only the body. There is no telemetry queue or additional runtime collector. It is write-only: nothing in the Worker can read back what was stored, and querying happens out of band: the owner's token against Cloudflare's SQL API, or the separate private [`telemetry-stats/`](../telemetry-stats/) Worker, which reads the dataset in place through an account binding with no token. The hostname is deliberately self-describing, so anyone inspecting their own network traffic can tell what it is from the name alone.
+**What it is.** `https://telemetry.coding-assistant.net/v1/telemetry` — a Cloudflare Worker named `coding-assistant-telemetry-ingest`, whose complete source is in this repository at [`telemetry-ingest/`](../telemetry-ingest/). It is the single schema and storage authority; browser applications may use a same-origin proxy that forwards only the body. There is no telemetry queue or additional runtime collector. It is write-only: nothing in the Worker can read back what was stored, and querying happens out of band: the owner's token against Cloudflare's SQL API, or the separate private [`telemetry-stats/`](../telemetry-stats/) Worker, which reads the dataset in place through an account binding with no token. The hostname is deliberately self-describing, so anyone inspecting their own network traffic can tell what it is from the name alone.
 
 **What it stores.** Everything in this document and nothing else, in Workers Analytics Engine — one row per event. The validator in `telemetry-ingest/src/schema.ts` is a **closed** field set: an unknown key anywhere in a batch rejects the whole batch with `400`. A future client bug that starts attaching a path, a prompt, or a provider table name gets refused by the server rather than quietly stored. `telemetry-ingest/test/schema-doc.test.ts` parses the field names and enum spellings back out of *this file* and asserts set equality against the validator, and `telemetry-ingest/test/ingest.test.ts` posts the Rust client's own pinned golden batch and asserts it is accepted byte for byte — so this document, the client, and the endpoint cannot drift apart without a red test.
 
@@ -559,10 +559,10 @@ PostHog's [batch capture API](https://posthog.com/docs/api/capture). The only
 permitted origins are `https://us.i.posthog.com` and `https://eu.i.posthog.com`.
 Schema-v1, schema-v4, schema-v5, and schema-v6 batches cannot reach that path in this source. PostHog receives the same bounded
 envelope and event fields, the batch timestamp as its event timestamp, and
-`codewhale:<install_id>` as its anonymous `distinct_id`. Events are named
-`codewhale_install_or_upgrade`, `codewhale_session_start`,
-`codewhale_session_end`, `codewhale_panic`, `codewhale_product_usage`, or
-`codewhale_operations_summary`.
+`coding-assistant:<install_id>` as its anonymous `distinct_id`. Events are named
+`coding_assistant_install_or_upgrade`, `coding_assistant_session_start`,
+`coding_assistant_session_end`, `coding_assistant_panic`, `coding_assistant_product_usage`, or
+`coding_assistant_operations_summary`.
 `$process_person_profile = false`, `$geoip_disable = true`, and `$ip = null`
 are fixed transport controls. No request metadata, profile identification,
 SDK, autocapture, session replay, advertising, or work content is forwarded.
@@ -590,7 +590,7 @@ is established by this source change.
 
 `install_id` rotates client-side every 90 days (`rotated_at` in `install_id.json`), so no single identifier spans a long history. This costs longitudinal accuracy and the docs say so: **no count derived from `install_id` is a user count.** It is a lower bound on distinct machine-installs in a window, and it undercounts a returning user across a rotation.
 
-**Turning it off deletes what was kept locally, not what was already sent.** `codewhale config set telemetry false` erases the install id, every spool, and the dry-run records on your machine, and stops anything further. Rows already accepted by the endpoint are keyed only by a rotating random id that is now gone; first-party rows age out with the three-month window. If PostHog processing is activated, already-delivered processor records follow that project’s configured retention. The client has no remote deletion API and does not claim that local opt-out erases delivered records.
+**Turning it off deletes what was kept locally, not what was already sent.** `coding-assistant config set telemetry false` erases the install id, every spool, and the dry-run records on your machine, and stops anything further. Rows already accepted by the endpoint are keyed only by a rotating random id that is now gone; first-party rows age out with the three-month window. If PostHog processing is activated, already-delivered processor records follow that project’s configured retention. The client has no remote deletion API and does not claim that local opt-out erases delivered records.
 
 ### What the owner reads back — observed active installs
 
@@ -607,7 +607,7 @@ It prints the daily series, a 7-day trend over complete UTC days, the freshness 
 
 ### What is never collected — the public red-line list
 
-Prompts; completions; tool arguments; diffs; patches; file contents; filenames; absolute or relative paths; git remotes; repo names; branch names; workspace commit SHAs; memory entries; chat history; API keys, tokens, cookies, or `Authorization` headers (including any boolean asserting a key exists); model ids that are not in Codewhale's bundled public model catalog (custom, local, fine-tuned or private model names are sent only as `other`); custom provider table names; MCP server names, commands, URLs, or tool names; plugin and configured tool names; approval rule text; error message bodies; panic message text; per-event timestamps; keystrokes; clipboard; screenshots; microphone; camera; location; and any third-party ad or analytics SDK — there are none in the runtime binary and none may be added.
+Prompts; completions; tool arguments; diffs; patches; file contents; filenames; absolute or relative paths; git remotes; repo names; branch names; workspace commit SHAs; memory entries; chat history; API keys, tokens, cookies, or `Authorization` headers (including any boolean asserting a key exists); model ids that are not in Coding Assistant's bundled public model catalog (custom, local, fine-tuned or private model names are sent only as `other`); custom provider table names; MCP server names, commands, URLs, or tool names; plugin and configured tool names; approval rule text; error message bodies; panic message text; per-event timestamps; keystrokes; clipboard; screenshots; microphone; camera; location; and any third-party ad or analytics SDK — there are none in the runtime binary and none may be added.
 
 Two named traps for the implementer. `crates/state/src/lib.rs` persists `git_sha`, `git_branch`, `git_origin_url`, `cwd`, and `path` on the threads table (`:93, :399, :653`): a payload builder that accepts a `Thread` or `ThreadMeta` and derives `Serialize` breaches the contract in one line. **Never derive `Serialize` over an existing state type** — build every telemetry struct from scratch with explicit fields. And `crates/core/src/lib.rs:1389-1398` is the one place in the tree where the word `telemetry` sits inside a JSON object next to `prompt`, `base_url`, and `has_api_key`. It is the object someone will copy. Do not.
 
@@ -678,7 +678,7 @@ silently reinterpreted as the new funnel measures.
 
 ### What the installation and task measures establish
 
-The installer writes a local checksummed `.codewhale-install.sha256` receipt;
+The installer writes a local checksummed `.coding-assistant-install.sha256` receipt;
 it sends no installation-completion event. Runtime `install_or_upgrade` with
 `kind=install` records first initialization of enabled telemetry state, which
 can happen on an older installation after opting in or losing local state.
@@ -728,7 +728,7 @@ silently calling a truncated result complete. `--sql` prints a query plan only,
 without credentials or a network request. Local tests do not qualify those
 queries against the hosted SQL service.
 
-The offline format is `codewhale-funnel-receipt-v1`, with a labelled `source`,
+The offline format is `coding-assistant-funnel-receipt-v1`, with a labelled `source`,
 `coverage` containing `from`, `to`, `complete` and `accepted_only`, plus
 `website_rows` and `native_rows`. The synthetic fixture shows the normalized
 shape. Raw local buffers are not accepted as received-traffic evidence. The

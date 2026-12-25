@@ -1,10 +1,10 @@
 use super::*;
-use codewhale_account_cli::device_connector::runner::{RunnerAccount, RunnerDefinition};
-use codewhale_runtime::runtime_control::owner_work;
+use coding_assistant_account_cli::device_connector::runner::{RunnerAccount, RunnerDefinition};
+use coding_assistant_runtime::runtime_control::owner_work;
 use std::sync::Arc;
 
 pub(super) const STALE: &str = "The remote-control account, device or folder authorization changed. Check sign-in and run /rc again.";
-const STORE_ERROR: &str = "Codewhale could not verify the saved folder authorization.";
+const STORE_ERROR: &str = "Coding Assistant could not verify the saved folder authorization.";
 
 #[derive(Clone)]
 pub(super) struct Binding {
@@ -72,7 +72,7 @@ impl Binding {
     pub(super) fn capture(profile: Option<&str>, target: &str) -> Result<Self, String> {
         let account = RunnerAccount::capture(profile).map_err(|_| STALE.to_owned())?;
         let slot = account.runner_device_id().map(|device| {
-            let hash = fingerprint(&format!("codewhale-remote-parent-v2:{device}"));
+            let hash = fingerprint(&format!("coding-assistant-remote-parent-v2:{device}"));
             format!("cwc-remote-control-enrollment-v2-{}", bytes_to_hex(&hash))
         });
         let revision = slot
@@ -301,7 +301,7 @@ async fn begin(
             binding.validate().map_err(anyhow::Error::msg)?;
             let value = binding.account.start(RunnerDefinition {
                 device_id: &device_id,
-                device_label: "Codewhale terminal",
+                device_label: "Coding Assistant terminal",
                 target_ref: &start.target_ref,
                 target_label: &start.workspace_label,
                 runtime_version: &start.runtime_version,
@@ -321,7 +321,7 @@ async fn begin(
         control_plane_url(base, &["api", "runner", "device", "start"], &[])?,
         json!({
             "deviceId": device_id,
-            "deviceLabel": "Codewhale terminal",
+            "deviceLabel": "Coding Assistant terminal",
             "targetRef": start.target_ref,
             "targetLabel": start.workspace_label,
             "runtimeVersion": start.runtime_version,
@@ -413,13 +413,13 @@ pub(super) async fn enroll_device(
         .and_then(Value::as_u64)
         .filter(|value| (1..=30).contains(value))
         .ok_or_else(|| {
-            "Codewhale returned an invalid device authorization interval.".to_string()
+            "Coding Assistant returned an invalid device authorization interval.".to_string()
         })?;
     let expires_in = value
         .get("expiresIn")
         .and_then(Value::as_u64)
         .filter(|value| (60..=1800).contains(value))
-        .ok_or_else(|| "Codewhale returned an invalid device authorization expiry.".to_string())?;
+        .ok_or_else(|| "Coding Assistant returned an invalid device authorization expiry.".to_string())?;
     validate_authorization_url(&verification_uri, &user_code)?;
     let _ = event_tx.send(RemoteEvent::Notice(format!(
         "Authorize this terminal at {verification_uri} (code {user_code})."
@@ -447,7 +447,7 @@ pub(super) async fn enroll_device(
             .json(&json!({ "deviceCode": device_code }))
             .send()
             .await
-            .map_err(|_| "Remote-control authorization could not reach Codewhale.".to_string())?;
+            .map_err(|_| "Remote-control authorization could not reach Coding Assistant.".to_string())?;
         if response.status() == StatusCode::ACCEPTED {
             continue;
         }
@@ -466,8 +466,8 @@ pub(super) async fn enroll_device(
 mod tests {
     use super::*;
     use chrono::Utc;
-    use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_secrets::account::{
+    use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
+    use coding_assistant_secrets::account::{
         AccountAuthBundle, AccountDeviceAccess, AccountEnrollmentReceipt, AccountSession,
         AccountSessionStore, AccountUser, DEFAULT_ACCOUNT_API_BASE, secure_account_session_secrets,
     };
@@ -532,7 +532,7 @@ mod tests {
         json!({
             "status":"approved",
             "bootstrapSecret":"b".repeat(43),
-            "credential":{"accessToken":codewhale_engine::test_support::future_test_jwt(&"a".repeat(40))},
+            "credential":{"accessToken":coding_assistant_engine::test_support::future_test_jwt(&"a".repeat(40))},
             "enrollment":{
                 "id":"runner-fixture","userId":"owner",
                 "deviceId":binding.account.runner_device_id().unwrap(),
@@ -557,10 +557,10 @@ mod tests {
     fn fixture(test: impl FnOnce(Binding, AccountSessionStore)) {
         let _env = lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
-        let _enrollment = EnvVarGuard::remove("CODEWHALE_DEVICE_ENROLLMENT");
-        let _machine = EnvVarGuard::remove("CODEWHALE_API_BASE");
-        let _account = EnvVarGuard::set("CODEWHALE_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+        let _enrollment = EnvVarGuard::remove("CODING_ASSISTANT_DEVICE_ENROLLMENT");
+        let _machine = EnvVarGuard::remove("CODING_ASSISTANT_API_BASE");
+        let _account = EnvVarGuard::set("CODING_ASSISTANT_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
         let store = enroll("df953529-128a-4e2a-8fd8-cea6874b2010").unwrap();
         test(
             Binding::capture(Some("selected"), "folder-a").unwrap(),

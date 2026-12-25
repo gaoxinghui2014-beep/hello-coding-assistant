@@ -1,4 +1,4 @@
-# 编写你的第一个 Codewhale 插件
+# 编写你的第一个 Coding Assistant 插件
 
 > 英文原文：[PLUGIN_AUTHORING.md](../PLUGIN_AUTHORING.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
@@ -6,7 +6,7 @@
 > 2026-10-07 同步 DSH 经审查 Native 组合与 skill 根目录注册的说明。
 
 先从一个 skill 开始：把 Markdown 指令文件放进一个小型插件包。
-[hello-codewhale 示例](../examples/plugins/hello-codewhale/plugin.json)
+[hello-coding-assistant 示例](../examples/plugins/hello-coding-assistant/plugin.json)
 只有两个文件，不声明服务器或 hook，也不要求调用工具。
 本指南带你从源文件开始，完成审查、启用和调用。
 
@@ -15,7 +15,7 @@
 直接使用仓库中的示例，或在已安装插件目录之外创建以下目录：
 
 ```text
-hello-codewhale/
+hello-coding-assistant/
 ├── plugin.json
 └── skills/
     └── hello/
@@ -27,7 +27,7 @@ hello-codewhale/
 ```json
 {
   "$schema": "https://agent-plugins.org/schemas/plugin.json",
-  "name": "hello-codewhale",
+  "name": "hello-coding-assistant",
   "version": "0.1.0",
   "description": "A minimal, explicitly invoked greeting skill."
 }
@@ -38,20 +38,20 @@ hello-codewhale/
 ```markdown
 ---
 name: hello
-description: Greet the user when they explicitly try the hello-codewhale example.
+description: Greet the user when they explicitly try the hello-coding-assistant example.
 invocation: explicit-only
 ---
 
 Respond with one short greeting in the user's language. Include the exact text
-`hello-codewhale:hello` so they can identify the example they invoked.
+`hello-coding-assistant:hello` so they can identify the example they invoked.
 
 Use only the conversation. Do not call tools, run commands, read or write files,
 or contact external services.
 ```
 
 这里保留与仓库一致的英文示例；指令要求用用户的语言打招呼，并包含
-`hello-codewhale:hello`，同时不调用工具、不运行命令、不读写文件、不联系外部服务。
-Codewhale 会自动发现 `skills/`。`explicit-only` 表示此示例不进入模型的自动
+`hello-coding-assistant:hello`，同时不调用工具、不运行命令、不读写文件、不联系外部服务。
+Coding Assistant 会自动发现 `skills/`。`explicit-only` 表示此示例不进入模型的自动
 skill 目录，而是由你按名称加载。调用元数据见
 [Skills](./SKILLS.md#调用与别名元数据)，清单的权威格式以
 [插件包契约](./PLUGIN_BUNDLES.md#清单)为准。
@@ -59,55 +59,55 @@ skill 目录，而是由你按名称加载。调用元数据见
 
 ## 2. 安装、检查并信任
 
-在仓库根目录启动 Codewhale，然后在 **Codewhale 会话内**逐条输入：
+在仓库根目录启动 Coding Assistant，然后在 **Coding Assistant 会话内**逐条输入：
 
 ```text
-/plugin install ./docs/examples/plugins/hello-codewhale
-/plugin validate hello-codewhale
-/plugin show hello-codewhale
+/plugin install ./docs/examples/plugins/hello-coding-assistant
+/plugin validate hello-coding-assistant
+/plugin show hello-coding-assistant
 ```
 
 如果使用自己的插件包，把安装路径替换为对应目录。安装会将插件复制到
-`~/.codewhale/plugins/hello-codewhale/`，初始状态为未启用、未信任。
+`~/.coding-assistant/plugins/hello-coding-assistant/`，初始状态为未启用、未信任。
 审查已安装的源文件、skill 清单和权限。此示例应只声明 Skills，
 没有 MCP 服务器、hook 或申请访问的网络主机。
 
 安装审查会打印一条包含两个完整哈希的命令：
 
 ```text
-/plugin trust hello-codewhale <full-content-sha256>.<full-capability-sha256>
+/plugin trust hello-coding-assistant <full-content-sha256>.<full-capability-sha256>
 ```
 
 审查后执行实际打印的完整命令；上面的尖括号内容只是占位符。
-需要重新查看审查内容时，输入不带令牌的 `/plugin trust hello-codewhale`。
+需要重新查看审查内容时，输入不带令牌的 `/plugin trust hello-coding-assistant`。
 信任操作记录已审查的内容哈希和能力哈希，并创建运行时快照，尚不会启用插件。
 
 ```text
-/plugin enable hello-codewhale
-/skills hello-codewhale:
+/plugin enable hello-coding-assistant
+/skills hello-coding-assistant:
 /skills inspect
 ```
 
-skill 的名称是 `hello-codewhale:hello`，即插件名加 skill 名。
+skill 的名称是 `hello-coding-assistant:hello`，即插件名加 skill 名。
 `/skills inspect` 会标明它来自已审查的插件快照。
 
 ## 3. 调用并停用
 
 ```text
-/skill hello-codewhale:hello
+/skill hello-coding-assistant:hello
 ```
 
-Codewhale 确认激活后，再发送普通消息 `请打个招呼。`。
-回复应是一句简短问候，并包含 `hello-codewhale:hello`。
+Coding Assistant 确认激活后，再发送普通消息 `请打个招呼。`。
+回复应是一句简短问候，并包含 `hello-coding-assistant:hello`。
 示例只提供指令；回复仍使用你选择的模型及其正常的提供商连接。
 本地安装、审查和激活步骤本身不需要调用模型。
 
 ```text
-/plugin disable hello-codewhale
+/plugin disable hello-coding-assistant
 ```
 
 停用会移除插件提供的功能，但保留信任记录。之后执行
-`/skill hello-codewhale:hello` 不应再激活该 skill。
+`/skill hello-coding-assistant:hello` 不应再激活该 skill。
 只要已审查的哈希仍然匹配，就可以在需要时重新启用。
 
 ## 4. 修改并重新审查
@@ -116,10 +116,10 @@ Codewhale 确认激活后，再发送普通消息 `请打个招呼。`。
 要尝试修改后的本地源文件，先停用并卸载已安装的示例，再重新安装源目录：
 
 ```text
-/plugin disable hello-codewhale
-/plugin uninstall hello-codewhale
-/plugin install ./docs/examples/plugins/hello-codewhale
-/plugin validate hello-codewhale
+/plugin disable hello-coding-assistant
+/plugin uninstall hello-coding-assistant
+/plugin install ./docs/examples/plugins/hello-coding-assistant
+/plugin validate hello-coding-assistant
 ```
 
 卸载只删除已安装的副本，保留原始示例源文件。审查新的令牌，确认信任后再启用。
@@ -132,7 +132,7 @@ Codewhale 确认激活后，再发送普通消息 `请打个招呼。`。
 
 ## 只添加需要的组件
 
-所有组件都使用同一套插件审查流程和现有 Codewhale 运行时：
+所有组件都使用同一套插件审查流程和现有 Coding Assistant 运行时：
 
 | 组件 | 编写方式 |
 | --- | --- |
@@ -144,7 +144,7 @@ Codewhale 确认激活后，再发送普通消息 `请打个招呼。`。
 | Native mod（实验性） | 已审查的 ESM 入口，可注册工具、命令、执行前监听器、提示词片段及插件本地 JSON 状态；参见[插件契约](./EXTENSIONS.md)。 |
 
 Commands、Agents 和 Hooks 的路径声明放在 `plugin.json` 的
-`extensions["net.codewhale"]` 中，详见
+`extensions["net.coding-assistant"]` 中，详见
 [插件组件契约](./PLUGIN_BUNDLES.md#生效与未生效的组件面)。
 不要把 MCP 服务器字段或任意运行时入口放在清单根级。
 LSP 可以列入清单，但目前没有可执行的适配器。`native` 原生插件默认只列入清单；
@@ -230,7 +230,7 @@ MCP 使用[插件验证契约](./PLUGIN_BUNDLES.md#校验两种格式)规定的�
 }
 ```
 
-在 Codewhale 仓库根目录的 shell 中运行：
+在 Coding Assistant 仓库根目录的 shell 中运行：
 
 ```sh
 python3 scripts/dsh-plugin-acceptance/convert-plugin.py --format opencode-v1 \
@@ -246,7 +246,7 @@ python3 scripts/dsh-plugin-acceptance/convert-plugin.py --format opencode-v1 \
 
 选定 MCP 服务器时，配置中若包含 `tools`、`permission`/`permissions`、
 `agent`/`agents`、旧版 `mode` 或 `default_agent`，转换将被拒绝。
-这些设置可能在服务器开关之外进一步限制工具访问。请先在 Codewhale 中手工保留
+这些设置可能在服务器开关之外进一步限制工具访问。请先在 Coding Assistant 中手工保留
 这些限制，再提供只含 MCP 声明的输入；直接删除这些设置可能扩大访问权限。
 
 转换器不接受 JSONC 注释或末尾多余逗号；请提供只含待移植声明的纯 JSON 副本。
@@ -273,7 +273,7 @@ DSH 输入也可以使用 JSON，但必须是普通条目列表，不能是完�
 patch 组合。每个条目的 `name` 都必须为 `@deepseek-ai/dsh-mcp-client`。
 
 真正的 DeepSeek Harness 插件包（即 `package.json` 中声明了 `dsh.bundle.patch` 的
-npm 包）由 Codewhale 原生导入，而不是通过此脚本（`--bundle` 已停用）：
+npm 包）由 Coding Assistant 原生导入，而不是通过此脚本（`--bundle` 已停用）：
 
 ```text
 /plugin import dsh ./node_modules/@demo/tools-dsh
@@ -319,7 +319,7 @@ patch 操作也会出现在结构化的手工移植列表中，并附带其来�
 TypeScript 插件宿主运行（`[features] extension_host`，默认关闭），可以来自明确编写的 Native 入口，
 也可以来自导入器生成并经过审查的组合。生成的 Native 组合在显式启用 `extension_host`、且已安装的包
 经过审查、信任并启用之前保持不活动；宿主在加载前校验其源文件闭包，Rust 保留工具审批和会话权限。
-工具、命令、提示词片段、技能、钩子和 owner 本地存储沿用 Codewhale 现有的消费者与审批规则。
+工具、命令、提示词片段、技能、钩子和 owner 本地存储沿用 Coding Assistant 现有的消费者与审批规则。
 这是受支持的兼容子集：导入成功并不表示每个上游 DSH 服务都可用。参见[插件编写指南](./EXTENSIONS.md)与
 [宿主设计](../design/TS_EXTENSION_HOST.md)。
 
@@ -366,7 +366,7 @@ Shell 启动器、Node 标志、额外参数、其他解释器、环境变量字
 加载方式的环境变量名均不支持。写入工作目录、依赖实时工作区或导入包外文件的
 服务器需要手工移植。复制文件不等于静态验证 JavaScript 依赖闭包，也不提供
 代码沙箱。本地 MCP 以宿主用户权限运行；远程端点的主机声明不会限制本地进程
-的网络或文件访问。Codewhale 启动服务器前仍需完成原生安装、能力审查、哈希绑定
+的网络或文件访问。Coding Assistant 启动服务器前仍需完成原生安装、能力审查、哈希绑定
 信任和启用流程。此功能是已打包 Node MCP 子集，不执行 DSH/Cordis 插件模块。
 
 ### 审查转换结果
@@ -386,12 +386,12 @@ Shell 启动器、Node 标志、额外参数、其他解释器、环境变量字
 只有完全符合 `{env:MCP_TOKEN}` 形式的 OpenCode 请求头引用会转换为原生
 `env_headers`；转换器不会读取变量值。字面量请求头、DSH 请求头表达式以及
 URL 中的文件或环境变量替换都会被拒绝。配置的超时值必须是以毫秒表示的整秒数，
-范围为 `1000` 到 `3600000`。未指定的超时使用 Codewhale 的默认值。
+范围为 `1000` 到 `3600000`。未指定的超时使用 Coding Assistant 的默认值。
 
 外部运行时的可执行插件和 hooks、其他 stdio 启动方式、自动 OAuth、配置中的
 JavaScript、YAML 别名或标签、
 `__jsExpr`，以及不支持的 skill 运行时字段（包括 `user-invocable: false`）
-需要手工移植。转换不会复现其他客户端的运行时，也不会绕过 Codewhale 的凭据
+需要手工移植。转换不会复现其他客户端的运行时，也不会绕过 Coding Assistant 的凭据
 和沙箱规则。
 
 阅读生成的 `CONVERSION.md`、`CONVERSION.json`（针对插件包）、`plugin.json`、`mcp.json`（如有）以及
@@ -412,5 +412,5 @@ Bundle patch 的语义已对照 DSH
 ## 社区背景
 
 本指南回应了 [giancarlocp 在讨论 #5827 中提出的插件编写指南与 OpenCode
-转换需求](https://github.com/codewhale-hq/Codewhale/discussions/5827)。
-简体中文版本遵循 [SparkofSpike 在 issue #5482 中提出的中文文档工作方向](https://github.com/codewhale-hq/Codewhale/issues/5482)。
+转换需求](https://github.com/coding-assistant-hq/CodingAssistant/discussions/5827)。
+简体中文版本遵循 [SparkofSpike 在 issue #5482 中提出的中文文档工作方向](https://github.com/coding-assistant-hq/CodingAssistant/issues/5482)。

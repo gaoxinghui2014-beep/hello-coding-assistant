@@ -1,14 +1,14 @@
-# Reviewing a change to the Codewhale Engine
+# Reviewing a change to the Coding Assistant Engine
 
 This is the written procedure for reviewing an Engine change: which passes to
 run, how to rank what they find, and how to report it. A person, an agent and
-`codewhale review` all follow the same passes, so two reviews of one change
+`coding-assistant review` all follow the same passes, so two reviews of one change
 can be compared.
 
 ## When review runs
 
-- **By hand**, when a maintainer or agent asks for one: `codewhale review`,
-  `/review` in the terminal, or the `Codewhale PR Review` workflow, which only
+- **By hand**, when a maintainer or agent asks for one: `coding-assistant review`,
+  `/review` in the terminal, or the `Coding Assistant PR Review` workflow, which only
   runs when someone starts it.
 - **At the frozen release candidate**, over every commit since the last
   release, as part of `docs/RELEASE_CHECKLIST.md`.
@@ -81,7 +81,7 @@ can be compared.
   parity; READMEs keep their translations in step.
   [docs/LOCALIZATION.md](docs/LOCALIZATION.md) lists the drift checks.
 - **Vocabulary.** Copy uses the product's words. The public name is
-  Codewhale, and mode names follow [docs/MODES.md](docs/MODES.md).
+  Coding Assistant, and mode names follow [docs/MODES.md](docs/MODES.md).
 - **Existing checks.** Run the ones that match what the change touched, and
   report their real output:
 
@@ -95,7 +95,7 @@ can be compared.
 | READMEs | `python3 scripts/check-readme-translations.py`, `scripts/check-readme-locales.sh` |
 | The provider registry | `python3 scripts/check-provider-registry.py` |
 | `config.example.toml` | `python3 scripts/check-config-example.py` |
-| A feature flag or command | `cargo test -p codewhale-tui --test feature_registry` |
+| A feature flag or command | `cargo test -p coding-assistant-tui --test feature_registry` |
 | A changelog fragment or credit | `python3 scripts/release/compile-changelog.py --check`, `python3 scripts/check-contributor-credit.py` |
 | Versions | `bash scripts/release/check-versions.sh` |
 
@@ -105,7 +105,7 @@ explain.
 
 ## Severity
 
-Use the three levels `codewhale review` reports:
+Use the three levels `coding-assistant review` reports:
 
 - **blocker**: a demonstrated severe failure, such as lost data, a security
   hole, a broken build or install, a crash or wrong result on a common path,

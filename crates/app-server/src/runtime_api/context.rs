@@ -81,7 +81,7 @@ pub(super) async fn get_thread_context(
                 .ok()
         })
         .and_then(|identity| {
-            codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+            coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
                 &config,
                 &identity,
                 Some(&thread.model),
@@ -316,7 +316,7 @@ pub(super) async fn get_thread_standing_context(
         };
         (
             with_canonical(workspace),
-            codewhale_paths::user_home()
+            coding_assistant_paths::user_home()
                 .map(with_canonical)
                 .unwrap_or_default(),
         )
@@ -332,7 +332,7 @@ pub(super) async fn get_thread_standing_context(
         &workspace_roots,
         &home_roots,
     );
-    let delivery = codewhale_engine::runtime_handoff::project_instructions_delivery(
+    let delivery = coding_assistant_engine::runtime_handoff::project_instructions_delivery(
         &snapshot.messages,
     )
     .map(|delivery| {
@@ -355,7 +355,7 @@ pub(super) async fn get_thread_standing_context(
             "items": items,
             "items_omitted": items_omitted,
             "delivery": {
-                "cap_bytes": codewhale_engine::runtime_handoff::PROJECT_INSTRUCTIONS_MAX_BYTES,
+                "cap_bytes": coding_assistant_engine::runtime_handoff::PROJECT_INSTRUCTIONS_MAX_BYTES,
                 "delivered": delivery,
             },
         }),

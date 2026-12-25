@@ -12,7 +12,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let home = TempDir::new().expect("home");
-        std::fs::create_dir_all(home.path().join(".codewhale")).expect("config dir");
+        std::fs::create_dir_all(home.path().join(".coding-assistant")).expect("config dir");
         Self {
             home,
             workspace: TempDir::new().expect("workspace"),
@@ -21,7 +21,7 @@ impl Fixture {
 
     fn marked(&self) -> [(&'static str, &str); 1] {
         [(
-            "CODEWHALE_AGENT_PROJECT",
+            "CODING_ASSISTANT_AGENT_PROJECT",
             self.workspace.path().to_str().expect("utf-8 temp path"),
         )]
     }
@@ -39,7 +39,7 @@ impl Fixture {
     }
 
     fn run_in(&self, workspace: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
-        let mut command = Command::new(crate::binary::codewhale());
+        let mut command = Command::new(crate::binary::coding_assistant());
         command.env_clear();
         for key in [
             "PATH",
@@ -67,13 +67,13 @@ impl Fixture {
             .envs(env.iter().copied())
             .env("XDG_CONFIG_HOME", self.home.path().join(".config"))
             .env(
-                "CODEWHALE_CONFIG_PATH",
-                self.home.path().join(".codewhale").join("config.toml"),
+                "CODING_ASSISTANT_CONFIG_PATH",
+                self.home.path().join(".coding-assistant").join("config.toml"),
             )
             .env("RUST_LOG", "warn")
             .stdin(Stdio::null())
             .output()
-            .expect("run codewhale")
+            .expect("run coding-assistant")
     }
 
     fn ok(&self, args: &[&str]) -> Output {
@@ -148,11 +148,11 @@ fn review(fixture: &Fixture) -> String {
 #[test]
 fn headless_refusals_need_no_terminal_and_change_nothing() {
     let fixture = Fixture::new();
-    write_bundle(&fixture.home.path().join(".codewhale").join("plugins"));
+    write_bundle(&fixture.home.path().join(".coding-assistant").join("plugins"));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let state_dir = fixture.home.path().join(".codewhale").join("plugins");
+        let state_dir = fixture.home.path().join(".coding-assistant").join("plugins");
         let mode = |mode| {
             std::fs::set_permissions(&state_dir, std::fs::Permissions::from_mode(mode)).unwrap()
         };
@@ -236,7 +236,7 @@ fn headless_install_review_trust_enable_disable_revoke_journey() {
     let plugin = fixture.status();
     assert_eq!(plugin["enabled"], false);
     assert_ne!(plugin["trust"], "trusted");
-    fixture.refused(&["plugins", "enable", "demo"], "codewhale plugins trust");
+    fixture.refused(&["plugins", "enable", "demo"], "coding-assistant plugins trust");
 
     let token = review(&fixture);
     assert_ne!(
@@ -276,7 +276,7 @@ fn headless_install_review_trust_enable_disable_revoke_journey() {
     let skill = fixture
         .home
         .path()
-        .join(".codewhale/plugins/demo/skills/hello/SKILL.md");
+        .join(".coding-assistant/plugins/demo/skills/hello/SKILL.md");
     std::fs::write(&skill, "---\nname: hello\ndescription: hi\n---\nchanged\n").unwrap();
     fixture.refused(&trust, "content changed");
     assert_ne!(fixture.status()["trust"], "trusted");
@@ -358,7 +358,7 @@ fn a_prompt_answered_in_a_pseudo_terminal_is_the_agents_when_marked() {
     let quoted = |value: &str| format!("'{}'", value.replace('\'', "'\\''"));
     let answer_in_pty = |env: &[(&str, &str)]| {
         let line = [
-            quoted(crate::binary::codewhale().to_str().unwrap()),
+            quoted(crate::binary::coding_assistant().to_str().unwrap()),
             "--workspace".to_string(),
             quoted(fixture.workspace.path().to_str().unwrap()),
             "--no-project-config plugins trust demo".to_string(),
@@ -378,8 +378,8 @@ fn a_prompt_answered_in_a_pseudo_terminal_is_the_agents_when_marked() {
             .env("HOME", fixture.home.path())
             .env("XDG_CONFIG_HOME", fixture.home.path().join(".config"))
             .env(
-                "CODEWHALE_CONFIG_PATH",
-                fixture.home.path().join(".codewhale").join("config.toml"),
+                "CODING_ASSISTANT_CONFIG_PATH",
+                fixture.home.path().join(".coding-assistant").join("config.toml"),
             )
             .env("RUST_LOG", "warn")
             .envs(env.iter().copied())
@@ -407,8 +407,8 @@ fn a_prompt_answered_in_a_pseudo_terminal_is_the_agents_when_marked() {
 #[cfg(unix)]
 #[tokio::test]
 async fn a_prompt_answered_through_the_agents_terminal_tools_is_the_agents() {
-    use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
-    use codewhale_engine::tools::terminal_session::{
+    use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
+    use coding_assistant_engine::tools::terminal_session::{
         TerminalResetTool, TerminalRunTool, TerminalSendTool, TerminalWaitTool,
     };
 
@@ -418,16 +418,16 @@ async fn a_prompt_answered_through_the_agents_terminal_tools_is_the_agents() {
     let quoted = |value: &Path| format!("'{}'", value.display().to_string().replace('\'', "'\\''"));
     let home = fixture.home.path();
     let command = format!(
-        "HOME={} USERPROFILE={} XDG_CONFIG_HOME={} CODEWHALE_CONFIG_PATH={} RUST_LOG=warn {} --workspace {} --no-project-config plugins trust demo",
+        "HOME={} USERPROFILE={} XDG_CONFIG_HOME={} CODING_ASSISTANT_CONFIG_PATH={} RUST_LOG=warn {} --workspace {} --no-project-config plugins trust demo",
         quoted(home),
         quoted(home),
         quoted(&home.join(".config")),
-        quoted(&home.join(".codewhale").join("config.toml")),
-        quoted(&crate::binary::codewhale()),
+        quoted(&home.join(".coding-assistant").join("config.toml")),
+        quoted(&crate::binary::coding_assistant()),
         quoted(fixture.workspace.path()),
     );
     let mut context = ToolContext::new(fixture.workspace.path())
-        .with_elevated_sandbox_policy(codewhale_sandbox::SandboxPolicy::DangerFullAccess);
+        .with_elevated_sandbox_policy(coding_assistant_sandbox::SandboxPolicy::DangerFullAccess);
     context.auto_approve = true;
     let session = "plugin-trust-prompt";
 
@@ -476,9 +476,9 @@ fn auto_review_mark_records_auto_review_posture_with_provenance_and_refuses_bad_
     let project = fixture.workspace.path().to_str().expect("utf-8 path");
 
     let missing_ids = [
-        ("CODEWHALE_AGENT_PROJECT", project),
-        ("CODEWHALE_AGENT_POSTURE", "auto_review"),
-        ("CODEWHALE_AGENT_THREAD_ID", "thread-cli-1"),
+        ("CODING_ASSISTANT_AGENT_PROJECT", project),
+        ("CODING_ASSISTANT_AGENT_POSTURE", "auto_review"),
+        ("CODING_ASSISTANT_AGENT_THREAD_ID", "thread-cli-1"),
     ];
     fixture.refused_with(
         &trust_args(&token),
@@ -488,21 +488,21 @@ fn auto_review_mark_records_auto_review_posture_with_provenance_and_refuses_bad_
     assert_ne!(fixture.status()["trust"], "trusted");
 
     let bad_posture = [
-        ("CODEWHALE_AGENT_PROJECT", project),
-        ("CODEWHALE_AGENT_POSTURE", "bogus_mode"),
+        ("CODING_ASSISTANT_AGENT_PROJECT", project),
+        ("CODING_ASSISTANT_AGENT_POSTURE", "bogus_mode"),
     ];
     fixture.refused_with(
         &trust_args(&token),
         &bad_posture,
-        "Unsupported CODEWHALE_AGENT_POSTURE",
+        "Unsupported CODING_ASSISTANT_AGENT_POSTURE",
     );
 
     let auto_review_env = [
-        ("CODEWHALE_AGENT_PROJECT", project),
-        ("CODEWHALE_AGENT_POSTURE", "auto_review"),
-        ("CODEWHALE_AGENT_THREAD_ID", "thread-cli-1"),
-        ("CODEWHALE_AGENT_TURN_ID", "turn-cli-2"),
-        ("CODEWHALE_AGENT_TOOL_CALL_ID", "call-cli-3"),
+        ("CODING_ASSISTANT_AGENT_PROJECT", project),
+        ("CODING_ASSISTANT_AGENT_POSTURE", "auto_review"),
+        ("CODING_ASSISTANT_AGENT_THREAD_ID", "thread-cli-1"),
+        ("CODING_ASSISTANT_AGENT_TURN_ID", "turn-cli-2"),
+        ("CODING_ASSISTANT_AGENT_TOOL_CALL_ID", "call-cli-3"),
     ];
     fixture.ok_with(&trust_args(&token), &auto_review_env);
     fixture.ok_with(&["plugins", "enable", "demo"], &auto_review_env);

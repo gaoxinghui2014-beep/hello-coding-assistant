@@ -32,8 +32,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PINS_PATH = HERE.parents[1] / "crates/engine/tests/fixtures/dsh-plugin-acceptance/pins.json"
-RECEIPT_SCHEMA = "codewhale.dsh-acceptance-receipt/1"
-MATRIX_SCHEMA = "codewhale.dsh-acceptance-matrix/1"
+RECEIPT_SCHEMA = "coding-assistant.dsh-acceptance-receipt/1"
+MATRIX_SCHEMA = "coding-assistant.dsh-acceptance-matrix/1"
 OSES = ["macos", "linux", "windows"]
 STATUSES = {"PASS", "FAIL", "UNAVAILABLE", "SKIPPED"}
 UNAVAILABLE_KINDS = {"platform", "provider", "desktop", "artifact"}
@@ -72,7 +72,7 @@ def os_name() -> str:
 
 def load_pins(path: Path = PINS_PATH) -> dict:
     pins = json.loads(path.read_text())
-    if pins.get("schema") != "codewhale.dsh-acceptance-pins/1" or len(pins["rows"]) != 33:
+    if pins.get("schema") != "coding-assistant.dsh-acceptance-pins/1" or len(pins["rows"]) != 33:
         raise SystemExit("pins file is not the ratified 33-row table")
     return pins
 
@@ -202,8 +202,8 @@ class Engine:
 
     def env(self) -> dict:
         env = dict(os.environ)
-        env.update({"CODEWHALE_HOME": str(self.home), "HOME": str(self.home), "USERPROFILE": str(self.home),
-                    "CODEWHALE_RUNTIME_TOKEN": self.token})
+        env.update({"CODING_ASSISTANT_HOME": str(self.home), "HOME": str(self.home), "USERPROFILE": str(self.home),
+                    "CODING_ASSISTANT_RUNTIME_TOKEN": self.token})
         return env
 
     def start(self) -> None:
@@ -517,7 +517,7 @@ def selftest(pins: dict) -> int:
             item["evidence"]["message"] = "DSH import refused: hidden file `.gitignore` is not allowed"
     check("refusal for the wrong reason is not BLOCKED", "INVALID", reason)
     dev = copy.deepcopy(base)
-    dev["engine"]["version"] = "codewhale 0.10.3 (dev)"
+    dev["engine"]["version"] = "coding-assistant 0.10.3 (dev)"
     check("dev build cannot be accepted", "INVALID", dev)
     client = synthetic_receipt(pins, 2)
     client["steps"] = [s for s in client["steps"] if s["id"] != "client.seats_rendered"]
@@ -579,7 +579,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="drive one pinned row against an installed Engine")
     run.add_argument("--row", type=int, required=True)
-    run.add_argument("--engine", required=True, help="path to the installed codewhale binary")
+    run.add_argument("--engine", required=True, help="path to the installed coding-assistant binary")
     run.add_argument("--engine-kind", choices=["installed", "source-build"], required=True)
     run.add_argument("--tarballs", required=True, help="directory holding the pinned tarballs")
     run.add_argument("--enable", action="append", default=[], help="Engine feature to enable (repeatable), e.g. extension_host")

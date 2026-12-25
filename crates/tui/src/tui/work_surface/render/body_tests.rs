@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 use ratatui::{buffer::Buffer, style::Color};
 use std::path::PathBuf;
 
@@ -8,7 +8,7 @@ fn app() -> App {
         crate::tui::test_support::test_tui_options(PathBuf::from(".")),
         &Config::default(),
     );
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.ui_theme.text_body = Color::Rgb(29, 47, 83);
     app.ui_theme.panel_bg = Color::Rgb(13, 31, 59);
     app.ui_theme.border = Color::Rgb(71, 43, 101);
@@ -48,7 +48,7 @@ fn shared_native_scroll_rail_preserves_custom_ground_and_existing_modifiers() {
                         .set_bg(app.ui_theme.panel_bg);
                 }
             }
-            codewhale_ratatui::WorkbarScrollbar {
+            coding_assistant_ratatui::WorkbarScrollbar {
                 offset: 2,
                 visible: 3,
                 total,

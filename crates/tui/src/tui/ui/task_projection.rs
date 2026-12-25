@@ -5,7 +5,7 @@
 use super::*;
 use crate::tui::automation_panel::AutomationScan;
 use crate::tui::background_finished::{FinishedOutcome, FinishedWork, MAX_FINISHED_SHELLS};
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 pub(super) async fn refresh_active_task_panel(app: &mut App) -> LiveRefresh {
     let Some(task_manager) = app.task_manager() else {
@@ -29,9 +29,9 @@ pub(super) async fn refresh_active_task_panel(app: &mut App) -> LiveRefresh {
                 let changed = namespace_changed || !app.task_panel_unavailable;
                 if !app.task_panel_unavailable {
                     app.push_status_toast(
-                        codewhale_localization::tr(
+                        coding_assistant_localization::tr(
                             app.ui_locale,
-                            codewhale_localization::MessageId::TaskInventoryUnavailable,
+                            coding_assistant_localization::MessageId::TaskInventoryUnavailable,
                         )
                         .to_string(),
                         crate::tui::app::StatusToastLevel::Warning,
@@ -75,7 +75,7 @@ pub(super) async fn refresh_active_task_panel(app: &mut App) -> LiveRefresh {
             let summary = match task.duration_ms {
                 Some(ms) => format!(
                     "{word} · {}",
-                    codewhale_engine::agent_roster::format_duration(ms)
+                    coding_assistant_engine::agent_roster::format_duration(ms)
                 ),
                 None => word.to_string(),
             };
@@ -145,9 +145,9 @@ pub(super) async fn refresh_active_task_panel(app: &mut App) -> LiveRefresh {
                 if unverified {
                     entry.stale = true;
                     entry.role = Some(
-                        codewhale_localization::tr(
+                        coding_assistant_localization::tr(
                             app.ui_locale,
-                            codewhale_localization::MessageId::TaskOwnershipUnverified,
+                            coding_assistant_localization::MessageId::TaskOwnershipUnverified,
                         )
                         .to_string(),
                     );
@@ -214,12 +214,12 @@ pub(super) fn refresh_shell_previews(app: &mut App, jobs: &[ShellJobSnapshot]) -
                 .into_iter()
                 .find_map(|tail| {
                     let mut plain = String::new();
-                    codewhale_sanitize::sanitize::strip_ansi_into(tail, &mut plain);
+                    coding_assistant_sanitize::sanitize::strip_ansi_into(tail, &mut plain);
                     let line = plain
                         .rsplit(['\n', '\r'])
                         .map(str::trim)
                         .find(|line| !line.is_empty())?;
-                    let safe = codewhale_config::persistence::redact_secrets(line);
+                    let safe = coding_assistant_config::persistence::redact_secrets(line);
                     let text = crate::tui::footer_ui::one_line_summary(&safe, 96);
                     (!text.is_empty()).then_some(text)
                 })?;
@@ -265,7 +265,7 @@ fn task_rows_differ_only_in_elapsed(before: &[TaskPanelEntry], after: &[TaskPane
 pub(super) fn project_shell_jobs(
     app: &mut App,
     entries: &mut Vec<TaskPanelEntry>,
-    jobs: &[codewhale_engine::tools::shell::ShellJobSnapshot],
+    jobs: &[coding_assistant_engine::tools::shell::ShellJobSnapshot],
 ) -> bool {
     // #6565: every terminal status is a completion a person should hear
     // about (a failed, killed or timed-out shell used to vanish silently),
@@ -308,7 +308,7 @@ pub(super) fn project_shell_jobs(
         .flatten()
         .cloned()
         .collect::<Vec<_>>();
-    let shell_entry = |job: &codewhale_engine::tools::shell::ShellJobSnapshot| {
+    let shell_entry = |job: &coding_assistant_engine::tools::shell::ShellJobSnapshot| {
         let label = FinishedWork::shell_display_label(&job.command, job.description.as_deref());
         TaskPanelEntry {
             id: job.id.clone(),
@@ -337,7 +337,7 @@ pub(super) fn project_shell_jobs(
                 job.background
                     && matches!(
                         job.status,
-                        codewhale_engine::tools::shell::ShellStatus::Running
+                        coding_assistant_engine::tools::shell::ShellStatus::Running
                     )
             })
             .map(shell_entry),
@@ -352,7 +352,7 @@ pub(super) fn project_shell_jobs(
                 job.background
                     && !matches!(
                         job.status,
-                        codewhale_engine::tools::shell::ShellStatus::Running
+                        coding_assistant_engine::tools::shell::ShellStatus::Running
                     )
             })
             .map(shell_entry),
@@ -362,9 +362,9 @@ pub(super) fn project_shell_jobs(
 
 /// The wire token a shell status shows as in the task panel.
 pub(crate) fn shell_status_token(
-    status: &codewhale_engine::tools::shell::ShellStatus,
+    status: &coding_assistant_engine::tools::shell::ShellStatus,
 ) -> &'static str {
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     match status {
         ShellStatus::Running => "running",
         ShellStatus::Completed => "completed",
@@ -378,13 +378,13 @@ pub(crate) fn shell_status_token(
 /// `exit 0 · 12s`, `failed · exit 2`, `killed`, `timed out`.
 pub(crate) fn shell_outcome(
     locale: Locale,
-    job: &codewhale_engine::tools::shell::ShellJobSnapshot,
+    job: &coding_assistant_engine::tools::shell::ShellJobSnapshot,
 ) -> (FinishedOutcome, String) {
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let exit = job
         .exit_code
         .map(|code| tr(locale, MessageId::BackgroundExitCode).replace("{code}", &code.to_string()));
-    let took = codewhale_engine::agent_roster::format_duration(job.elapsed_ms);
+    let took = coding_assistant_engine::agent_roster::format_duration(job.elapsed_ms);
     match job.status {
         ShellStatus::Completed | ShellStatus::Running => (
             FinishedOutcome::Done,
@@ -421,15 +421,15 @@ pub(crate) fn shell_outcome(
 /// legacy snapshots without it are history, never new completion receipts.
 pub(super) fn newly_terminal<'a>(
     notified_ids: &mut HashSet<String>,
-    jobs: &'a [codewhale_engine::tools::shell::ShellJobSnapshot],
+    jobs: &'a [coding_assistant_engine::tools::shell::ShellJobSnapshot],
     session_started_at: chrono::DateTime<chrono::Utc>,
-) -> Vec<&'a codewhale_engine::tools::shell::ShellJobSnapshot> {
+) -> Vec<&'a coding_assistant_engine::tools::shell::ShellJobSnapshot> {
     jobs.iter()
         .filter(|job| job.background && job.finished_at.is_some_and(|at| at >= session_started_at))
         .filter(|job| {
             !matches!(
                 job.status,
-                codewhale_engine::tools::shell::ShellStatus::Running
+                coding_assistant_engine::tools::shell::ShellStatus::Running
             )
         })
         .filter(|job| notified_ids.insert(job.id.clone()))
@@ -704,7 +704,7 @@ pub(super) fn apply_shell_job_snapshots(
             exec.output_summary = exec
                 .output
                 .as_deref()
-                .map(codewhale_app_server::exec_agent::summarize_tool_output);
+                .map(coding_assistant_app_server::exec_agent::summarize_tool_output);
             exec.live_output = None;
             exec.stale_elapsed_since_output_ms = None;
         } else {
@@ -754,7 +754,7 @@ pub(super) fn shell_exec_live_update(
     let next_live = shell_job_live_output(job).or_else(|| exec.live_output.clone());
     let finalized = !matches!(job.status, ShellStatus::Running);
     let quiet_after_ms =
-        u64::try_from(codewhale_engine::tools::shell::QUIET_NO_OUTPUT_AFTER.as_millis())
+        u64::try_from(coding_assistant_engine::tools::shell::QUIET_NO_OUTPUT_AFTER.as_millis())
             .unwrap_or(u64::MAX);
     let stale_elapsed_since_output_ms = if matches!(job.status, ShellStatus::Running) {
         job.elapsed_since_output_ms

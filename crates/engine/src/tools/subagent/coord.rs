@@ -22,7 +22,7 @@ use crate::tools::spec::{
 
 /// Bounds for `agents/wait`. Short on purpose: a blocked wait makes the
 /// session deaf to typed input, and settled children already report back as
-/// `<codewhale:subagent.done>` sentinels that start a fresh turn (#4097).
+/// `<coding-assistant:subagent.done>` sentinels that start a fresh turn (#4097).
 /// `pub` so the description-pinning test can tie the advertised
 /// numbers to the runtime constants.
 pub const COORD_WAIT_DEFAULT_TIMEOUT_SECS: u64 = 30;
@@ -115,7 +115,7 @@ impl ToolSpec for AgentsListTool {
 
         let manager = self.manager.clone();
         let session = context.state_namespace.clone();
-        let summaries = codewhale_runtime::runtime_control::owner_work(move || {
+        let summaries = coding_assistant_runtime::runtime_control::owner_work(move || {
             let mut manager = manager.blocking_write();
             manager.cleanup_for_session(&session, COMPLETED_AGENT_RETENTION)?;
             let summaries = if let Some(agent_ref) = agent_ref {
@@ -324,7 +324,7 @@ impl AgentsFollowupTool {
         let runtime = self.runtime.clone();
         let agent_ref = agent_ref.to_owned();
         let message = message.to_owned();
-        codewhale_runtime::runtime_control::owner_work(move || {
+        coding_assistant_runtime::runtime_control::owner_work(move || {
             let mut manager = manager.blocking_write();
             let result = (|| {
                 let (source, target) = manager
@@ -608,7 +608,7 @@ impl ToolSpec for AgentsInterruptTool {
         let manager = self.manager.clone();
         let session = context.state_namespace.clone();
         let caller = self.caller_agent_id.clone();
-        let (prior, snapshot) = codewhale_runtime::runtime_control::owner_work(move || {
+        let (prior, snapshot) = coding_assistant_runtime::runtime_control::owner_work(move || {
             manager.blocking_write().interrupt_child_for_session(
                 &session,
                 &agent_ref,
@@ -900,11 +900,11 @@ fn wait_all_payload(
     let note = if !needs_person.is_empty() {
         NEEDS_PERSON_WAIT_NOTE
     } else if timed_out {
-        "The wait interval ended; the children are still running. You may answer the user or continue other work. Ordinary turn completion keeps them running; results arrive as <codewhale:subagent.done> sentinels. Use followup only when a child actually needs continuation."
+        "The wait interval ended; the children are still running. You may answer the user or continue other work. Ordinary turn completion keeps them running; results arrive as <coding-assistant:subagent.done> sentinels. Use followup only when a child actually needs continuation."
     } else if settled.is_empty() {
         "No sub-agents were running; nothing to join."
     } else {
-        "Every watched child has settled. Full results arrive as <codewhale:subagent.done> sentinels — synthesize from those."
+        "Every watched child has settled. Full results arrive as <coding-assistant:subagent.done> sentinels — synthesize from those."
     };
     let mut payload = json!({
         "action": "wait",
@@ -1071,7 +1071,7 @@ async fn wait_for_activity(
                 "running": outcome.2,
                 "elapsed_ms": started.elapsed().as_millis(),
                 "timed_out": true,
-                "note": "The wait interval ended without new child activity. Children keep running after ordinary turn completion and report through <codewhale:subagent.done> sentinels.",
+                "note": "The wait interval ended without new child activity. Children keep running after ordinary turn completion and report through <coding-assistant:subagent.done> sentinels.",
             });
             let mut tool_result = ToolResult::json(&payload)
                 .map_err(|err| ToolError::execution_failed(err.to_string()))?;
@@ -1407,7 +1407,7 @@ impl ToolSpec for AgentsCoordinateTool {
         let caller = self.caller.clone();
         let session = context.state_namespace.clone();
         let workspace = context.workspace.clone();
-        codewhale_runtime::runtime_control::owner_work(move || {
+        coding_assistant_runtime::runtime_control::owner_work(move || {
             let mut manager = manager.blocking_write();
             manager.with_store_transaction(|manager| {
                 Self::mutate_coordination(caller.as_deref(), &session, &workspace, manager, input)
@@ -1426,7 +1426,7 @@ impl ToolSpec for AgentsCoordinateTool {
 mod tests {
     use super::*;
     use crate::tools::spec::ToolContext;
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
     use std::collections::BTreeSet;
     use tempfile::tempdir;
 
@@ -2150,9 +2150,9 @@ mod tests {
             guard.insert_test_interrupted_continuable_agent(
                 "paused_child",
                 tmp.path(),
-                vec![codewhale_models::Message {
+                vec![coding_assistant_models::Message {
                     role: Role::User,
-                    content: vec![codewhale_models::ContentBlock::Text {
+                    content: vec![coding_assistant_models::ContentBlock::Text {
                         text: "prior work".to_string(),
                         cache_control: None,
                     }],
@@ -2472,9 +2472,9 @@ mod tests {
             let interrupted = guard.insert_test_interrupted_continuable_agent(
                 "paused_child",
                 tmp.path(),
-                vec![codewhale_models::Message {
+                vec![coding_assistant_models::Message {
                     role: Role::User,
-                    content: vec![codewhale_models::ContentBlock::Text {
+                    content: vec![coding_assistant_models::ContentBlock::Text {
                         text: "prior work".to_string(),
                         cache_control: None,
                     }],
@@ -2524,9 +2524,9 @@ mod tests {
             super::super::SubAgentManager::new(tmp.path().to_path_buf(), 4),
         ));
         let make_paused = |name: &str| {
-            let messages = vec![codewhale_models::Message {
+            let messages = vec![coding_assistant_models::Message {
                 role: Role::User,
-                content: vec![codewhale_models::ContentBlock::Text {
+                content: vec![coding_assistant_models::ContentBlock::Text {
                     text: "prior work".to_string(),
                     cache_control: None,
                 }],

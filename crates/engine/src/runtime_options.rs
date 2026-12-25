@@ -5,7 +5,7 @@
 
 use anyhow::{Result, bail};
 use clap::Args;
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_execpolicy::ApprovalMode;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -70,7 +70,7 @@ pub struct RuntimeOptions {
     /// Config profile to apply (a `[profiles.<name>]` table).
     #[arg(long)]
     pub profile: Option<String>,
-    /// Workspace directory for Codewhale file tools (`-w` is a legacy alias).
+    /// Workspace directory for Coding Assistant file tools (`-w` is a legacy alias).
     #[arg(
         short = 'C',
         short_alias = 'w',
@@ -100,7 +100,7 @@ pub struct RuntimeOptions {
     /// Disable a feature for this run (repeatable).
     #[arg(long = "disable", value_name = "FEATURE", action = clap::ArgAction::Append, global = true)]
     pub disable: Vec<String>,
-    /// Run with Full Access: no approval prompts and no Codewhale sandbox
+    /// Run with Full Access: no approval prompts and no Coding Assistant sandbox
     /// (the same as `yolo = true`; `--yolo` is an alias).
     #[arg(long = "full-access", alias = "yolo")]
     pub yolo: bool,
@@ -133,7 +133,7 @@ pub struct RuntimeOptions {
     #[arg(long, hide = true)]
     pub remote_control: bool,
     #[arg(skip)]
-    pub control_frontend: Option<codewhale_runtime::runtime_control::RuntimeControlFrontend>,
+    pub control_frontend: Option<coding_assistant_runtime::runtime_control::RuntimeControlFrontend>,
 }
 
 impl RuntimeOptions {
@@ -189,7 +189,7 @@ impl RuntimeOptions {
         Ok(self)
     }
 
-    pub fn apply_features(&self, config: &mut codewhale_runtime::config::Config) -> Result<()> {
+    pub fn apply_features(&self, config: &mut coding_assistant_runtime::config::Config) -> Result<()> {
         for feature in &self.enable {
             config.set_feature(feature, true)?;
         }
@@ -201,7 +201,7 @@ impl RuntimeOptions {
 
     pub fn apply_llm_route(
         &self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
     ) -> Result<Option<Arc<crate::llm_gateway::TransportGateway>>> {
         crate::llm_gateway::configure(
             self.llm_mode,
@@ -213,7 +213,7 @@ impl RuntimeOptions {
     #[must_use]
     pub fn llm_route_plan(
         &self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
     ) -> Result<crate::llm_gateway::RoutePlan> {
         crate::llm_gateway::plan(
             self.llm_mode,
@@ -275,12 +275,12 @@ mod tests {
         let merged = root.merge(command).unwrap();
         assert_eq!(merged.workspace, Some(PathBuf::from("command workspace")));
         assert!(merged.no_project_config);
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         merged.apply_features(&mut config).unwrap();
         assert!(
             !config
                 .features()
-                .enabled(codewhale_runtime::features::Feature::WebSearch)
+                .enabled(coding_assistant_runtime::features::Feature::WebSearch)
         );
     }
 
@@ -311,9 +311,9 @@ mod tests {
         assert!(parse_llm_mode("relay").is_err());
     }
 
-    fn llm_route_test_config() -> codewhale_runtime::config::Config {
-        let mut config = codewhale_runtime::config::Config::default();
-        config.hermes = Some(codewhale_config::HermesToml {
+    fn llm_route_test_config() -> coding_assistant_runtime::config::Config {
+        let mut config = coding_assistant_runtime::config::Config::default();
+        config.hermes = Some(coding_assistant_config::HermesToml {
             mode: Some("direct".into()),
             url: Some("http://127.0.0.1:9001".into()),
             ..Default::default()

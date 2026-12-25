@@ -2,9 +2,9 @@
 //! mini window (Windows). Keyboard-friendly twin of the right-click menu
 //! entry, for mouse-less users.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "pin",

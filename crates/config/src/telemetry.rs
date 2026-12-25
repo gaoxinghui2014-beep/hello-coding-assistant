@@ -7,45 +7,45 @@ use crate::display_redaction::parse_bool;
 /// `docs/TELEMETRY.md` for what a batch contains and `telemetry-ingest/` for the handler.
 ///
 /// This is a *default*, not a floor, and it changes nothing about permission:
-/// `CODEWHALE_TELEMETRY=0`, `telemetry = false`, and a recorded decline all
+/// `CODING_ASSISTANT_TELEMETRY=0`, `telemetry = false`, and a recorded decline all
 /// stop the session long before an endpoint is read.
 ///
-/// An explicit value — `CODEWHALE_TELEMETRY_ENDPOINT` or `telemetry_endpoint` in
+/// An explicit value — `CODING_ASSISTANT_TELEMETRY_ENDPOINT` or `telemetry_endpoint` in
 /// the config file — wins outright, and an explicit *empty* value resolves to no
 /// endpoint at all, which is the local dry-run sink: batches are serialized
 /// exactly as a server would see them and appended to
-/// `$CODEWHALE_HOME/telemetry/dryrun.jsonl`, and no HTTP client is constructed.
-pub const DEFAULT_TELEMETRY_ENDPOINT: &str = "https://telemetry.codewhale.net/v1/telemetry";
+/// `$CODING_ASSISTANT_HOME/telemetry/dryrun.jsonl`, and no HTTP client is constructed.
+pub const DEFAULT_TELEMETRY_ENDPOINT: &str = "https://telemetry.coding-assistant.net/v1/telemetry";
 
 /// Provider-neutral credential value forwarded from the CLI dispatcher to the
 /// in-process TUI when `--api-key` must survive profile-late route selection.
-pub const CLI_API_KEY_ENV: &str = "CODEWHALE_CLI_API_KEY";
+pub const CLI_API_KEY_ENV: &str = "CODING_ASSISTANT_CLI_API_KEY";
 
 /// Source marker paired with [`CLI_API_KEY_ENV`] on the CLI-to-TUI boundary.
-pub const CLI_API_KEY_SOURCE_ENV: &str = "CODEWHALE_CLI_API_KEY_SOURCE";
+pub const CLI_API_KEY_SOURCE_ENV: &str = "CODING_ASSISTANT_CLI_API_KEY_SOURCE";
 
 /// Read-only compatibility alias used by dispatchers before v0.9.12.
 pub const LEGACY_CLI_API_KEY_SOURCE_ENV: &str = "DEEPSEEK_API_KEY_SOURCE";
 
 /// The dispatcher's statement to the TUI child about *why* telemetry is off.
 ///
-/// Private to the `codewhale` → `codewhale-tui` hop, in the same spirit as
+/// Private to the `coding-assistant` → `coding-assistant-tui` hop, in the same spirit as
 /// [`CLI_API_KEY_SOURCE_ENV`]. Set to `1`/`0` on every delegated run.
-pub const TELEMETRY_FLOOR_ENV: &str = "CODEWHALE_TELEMETRY_FLOOR";
+pub const TELEMETRY_FLOOR_ENV: &str = "CODING_ASSISTANT_TELEMETRY_FLOOR";
 
-pub const TELEMETRY_SOURCE_ENV: &str = "CODEWHALE_TELEMETRY_SOURCE";
+pub const TELEMETRY_SOURCE_ENV: &str = "CODING_ASSISTANT_TELEMETRY_SOURCE";
 
 /// Whether an environment-level kill switch forces telemetry off here.
 ///
 /// A floor is *not* the same as "telemetry resolved to false": off is the
-/// default, and the dispatcher forwards a resolved `CODEWHALE_TELEMETRY=false`
+/// default, and the dispatcher forwards a resolved `CODING_ASSISTANT_TELEMETRY=false`
 /// on every ordinary run, so a child reading only that value cannot tell an
 /// operator's declared kill switch from the shipped default. That distinction
 /// matters exactly once — the first-run notice must not ask a question whose
 /// answer this environment overrides — so the dispatcher states it outright in
 /// [`TELEMETRY_FLOOR_ENV`] and the child believes the statement.
 ///
-/// With no statement (a directly launched `codewhale-tui`) the raw environment
+/// With no statement (a directly launched `coding-assistant-tui`) the raw environment
 /// is read instead, where an explicit "off" or an unreadable value is a floor.
 #[must_use]
 pub fn telemetry_floor_in_force() -> bool {
@@ -58,7 +58,7 @@ pub fn telemetry_floor_in_force() -> bool {
         return declared;
     }
     let Ok(raw) =
-        std::env::var("CODEWHALE_TELEMETRY").or_else(|_| std::env::var("DEEPSEEK_TELEMETRY"))
+        std::env::var("CODING_ASSISTANT_TELEMETRY").or_else(|_| std::env::var("DEEPSEEK_TELEMETRY"))
     else {
         return false;
     };
@@ -87,7 +87,7 @@ pub fn do_not_track() -> bool {
 pub enum TelemetrySource {
     /// `--telemetry` on this run's command line.
     Cli,
-    /// `CODEWHALE_TELEMETRY`/`DEEPSEEK_TELEMETRY`, including the dispatcher's
+    /// `CODING_ASSISTANT_TELEMETRY`/`DEEPSEEK_TELEMETRY`, including the dispatcher's
     /// floor statement and every environment kill switch.
     Env,
     /// `telemetry = …` written to the config file.
@@ -146,7 +146,7 @@ pub(crate) fn read_telemetry_env() -> (Option<bool>, bool) {
     if do_not_track() {
         return (Some(false), false);
     }
-    let Some(raw) = std::env::var("CODEWHALE_TELEMETRY")
+    let Some(raw) = std::env::var("CODING_ASSISTANT_TELEMETRY")
         .or_else(|_| std::env::var("DEEPSEEK_TELEMETRY"))
         .ok()
     else {
@@ -156,7 +156,7 @@ pub(crate) fn read_telemetry_env() -> (Option<bool>, bool) {
         Ok(value) => (Some(value), false),
         Err(_) => {
             tracing::warn!(
-                "Invalid CODEWHALE_TELEMETRY/DEEPSEEK_TELEMETRY value; expected one of \
+                "Invalid CODING_ASSISTANT_TELEMETRY/DEEPSEEK_TELEMETRY value; expected one of \
                  1/0, true/false, yes/no, on/off, enabled/disabled. Telemetry is forced off."
             );
             (None, true)

@@ -64,7 +64,7 @@ async fn grep_refuses_a_pattern_past_the_user_regex_length_cap() {
     let tmp = tempdir().expect("tempdir");
     fs::write(tmp.path().join("a.txt"), "needle\n").expect("write");
     let ctx = ToolContext::new(tmp.path());
-    let long = "a".repeat(codewhale_runtime::regex_cache::MAX_USER_REGEX_PATTERN_BYTES + 1);
+    let long = "a".repeat(coding_assistant_runtime::regex_cache::MAX_USER_REGEX_PATTERN_BYTES + 1);
     let err = GrepFilesTool
         .execute(json!({ "pattern": long }), &ctx)
         .await
@@ -899,7 +899,7 @@ async fn test_grep_files_clamps_oversized_max_results() {
 
 #[allow(clippy::await_holding_lock)]
 #[tokio::test]
-async fn grep_files_skips_codewhale_credential_files_and_refuses_hardlink_and_swapped_symlink() {
+async fn grep_files_skips_coding_assistant_credential_files_and_refuses_hardlink_and_swapped_symlink() {
     let _env_lock = crate::test_support::lock_test_env();
     let parent = tempdir().expect("parent");
     let workspace = parent.path().join("ws");
@@ -909,8 +909,8 @@ async fn grep_files_skips_codewhale_credential_files_and_refuses_hardlink_and_sw
     let ws_canon = workspace.canonicalize().expect("canon ws");
     let cw_home = ws_canon.join("cw-home");
     fs::create_dir_all(cw_home.join("secrets")).expect("mkdir cw-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
     fs::write(ws_canon.join("visible.txt"), "NEEDLE_VISIBLE\n").expect("write visible");
@@ -942,7 +942,7 @@ async fn grep_files_skips_codewhale_credential_files_and_refuses_hardlink_and_sw
             &trusted_ctx,
         )
         .await
-        .expect_err("direct grep on CODEWHALE_HOME/config.toml must fail");
+        .expect_err("direct grep on CODING_ASSISTANT_HOME/config.toml must fail");
     assert!(
         matches!(
             cred_err,

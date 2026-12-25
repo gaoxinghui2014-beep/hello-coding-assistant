@@ -3,7 +3,7 @@
 > 英文原文：[FLEET.md](../FLEET.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-Agent Fleet 是面向持久化多 worker 运行的本地优先名册（roster）与成员选择层。它**不会**执行或授权任何工作。Fleet 确定谁应当参与之后，由受委派的协调者（coordinator）启动一次无头的 `codewhale exec` 运行，再由 Runtime 持久地跟踪它。关于子智能体、`exec` 与 fleet 支撑的 worker 如何汇聚到同一个运行时，请参阅 [AGENT_RUNTIME.md](./AGENT_RUNTIME.md)。在产品语言里，用户仍然可以“打开一个子智能体”；在架构语言里，持久的嵌套工作使用的是带委派运行时执行的 fleet 成员身份。
+Agent Fleet 是面向持久化多 worker 运行的本地优先名册（roster）与成员选择层。它**不会**执行或授权任何工作。Fleet 确定谁应当参与之后，由受委派的协调者（coordinator）启动一次无头的 `coding-assistant exec` 运行，再由 Runtime 持久地跟踪它。关于子智能体、`exec` 与 fleet 支撑的 worker 如何汇聚到同一个运行时，请参阅 [AGENT_RUNTIME.md](./AGENT_RUNTIME.md)。在产品语言里，用户仍然可以“打开一个子智能体”；在架构语言里，持久的嵌套工作使用的是带委派运行时执行的 fleet 成员身份。
 
 ## 在当前对话中协调工作
 
@@ -17,15 +17,15 @@ Agent Fleet 是面向持久化多 worker 运行的本地优先名册（roster）
 
 | 表面 | 规范写法 |
 | --- | --- |
-| CLI | `codewhale fleet …` |
+| CLI | `coding-assistant fleet …` |
 | 斜杠命令 | `/fleet …` |
 
 凡是改名会破坏现有工作区、回执或脚本的地方，这些共用名称都是承重的，不能改：
 
-- 持久账本 `.codewhale/fleet.jsonl`，以及日志目录 `.codewhale/fleet/` 和 `.codewhale/fleet-host/`；
-- 已保存的名册 `fleets/<name>.toml` 及其 `schema = "fleet"` 头部，位于 `$CODEWHALE_HOME/` 或工作区的 `.codewhale/` 下（工作区根目录 `fleets/` 中已提交的名册仍会被读取）；
+- 持久账本 `.coding-assistant/fleet.jsonl`，以及日志目录 `.coding-assistant/fleet/` 和 `.coding-assistant/fleet-host/`；
+- 已保存的名册 `fleets/<name>.toml` 及其 `schema = "fleet"` 头部，位于 `$CODING_ASSISTANT_HOME/` 或工作区的 `.coding-assistant/` 下（工作区根目录 `fleets/` 中已提交的名册仍会被读取）；
 - `[fleet]` 配置表（内联的 `[fleets.*]` 表已在 0.9.14 移除；具名 fleet 存放在 `fleets/<name>.toml` 文件中）；
-- `codewhale workflow run --fleet <name>` 标志；
+- `coding-assistant workflow run --fleet <name>` 标志；
 - 线路（wire）、回执和控制平面的操作 id，例如 `fleet.status`。
 
 本文其余部分把 fleet 用作面向公众的产品名词，并保留这些字面上的路径、键、标志和 id。
@@ -35,29 +35,29 @@ Agent Fleet 是面向持久化多 worker 运行的本地优先名册（roster）
 关于结合 fleet 任务规范与 Workflow 编写的、从启动到监控的引导式演练，请参阅 [fleet + Workflow Tutorial](./FLEET_WORKFLOW_TUTORIAL.md)。
 
 ```sh
-codewhale fleet init
-codewhale fleet run tasks.json --check   # validate only; nothing is created or launched
-codewhale fleet run tasks.json --max-workers 4
-codewhale fleet status
-codewhale fleet inspect <worker-id>
-codewhale fleet logs <worker-id>
-codewhale fleet artifacts <worker-id>
-codewhale fleet interrupt <worker-id>
-codewhale fleet restart <worker-id>
-codewhale fleet resume <run-id>
-codewhale fleet stop --all
+coding-assistant fleet init
+coding-assistant fleet run tasks.json --check   # validate only; nothing is created or launched
+coding-assistant fleet run tasks.json --max-workers 4
+coding-assistant fleet status
+coding-assistant fleet inspect <worker-id>
+coding-assistant fleet logs <worker-id>
+coding-assistant fleet artifacts <worker-id>
+coding-assistant fleet interrupt <worker-id>
+coding-assistant fleet restart <worker-id>
+coding-assistant fleet resume <run-id>
+coding-assistant fleet stop --all
 ```
 
-`codewhale fleet resume <run-id>` 是重启恢复命令：它回放账本，对任何进行中的、其 worker 已停止心跳的租约（lease）进行对账（在任务预算内重试，否则按告警策略失败并升级），然后打印恢复后的状态。它不会启动任何新工作，并且是幂等的，因此在 manager 退出、笔记本休眠或运行时重启之后运行它都是安全的。
+`coding-assistant fleet resume <run-id>` 是重启恢复命令：它回放账本，对任何进行中的、其 worker 已停止心跳的租约（lease）进行对账（在任务预算内重试，否则按告警策略失败并升级），然后打印恢复后的状态。它不会启动任何新工作，并且是幂等的，因此在 manager 退出、笔记本休眠或运行时重启之后运行它都是安全的。
 
-fleet 支撑的运行的协调者状态存储在工作区下的 `.codewhale/fleet.jsonl`。worker 日志与 adapter 日志存储在 `.codewhale/fleet/` 与 `.codewhale/fleet-host/` 下。
+fleet 支撑的运行的协调者状态存储在工作区下的 `.coding-assistant/fleet.jsonl`。worker 日志与 adapter 日志存储在 `.coding-assistant/fleet/` 与 `.coding-assistant/fleet-host/` 下。
 
 ## 项目协调与共享上下文
 
-Fleet 在持久化的 `.codewhale/fleet.jsonl` 账本之外，还支持本地优先的多智能体项目协调，无需云端依赖，并在休眠或重启后完整保留本地恢复能力：
+Fleet 在持久化的 `.coding-assistant/fleet.jsonl` 账本之外，还支持本地优先的多智能体项目协调，无需云端依赖，并在休眠或重启后完整保留本地恢复能力：
 
-- **共享项目笔记（`.codewhale/context/*.md`）：** 严格限定在工作区内的 Markdown 笔记，强制防御符号链接与路径遍历逃逸，按单文件大小设限，并与个人机密或凭据隔离。
-- **共享任务板（`.codewhale/context/board.json`）：** 原子化 JSON 任务板，支持 `add`、`claim`、`done` 和 `list` 操作，且只读查看不会顺带创建文件。
+- **共享项目笔记（`.coding-assistant/context/*.md`）：** 严格限定在工作区内的 Markdown 笔记，强制防御符号链接与路径遍历逃逸，按单文件大小设限，并与个人机密或凭据隔离。
+- **共享任务板（`.coding-assistant/context/board.json`）：** 原子化 JSON 任务板，支持 `add`、`claim`、`done` 和 `list` 操作，且只读查看不会顺带创建文件。
 - **不受信任的同级/worker 消息封装：** 协调者与宿主的同级消息路由会将 worker 与同级输出包裹在 `<untrusted_agent_message sender="...">...</untrusted_agent_message>` 中，对 `sender` 属性进行净化并中和嵌入的标签序列，确保同级输出永远无法冒充所有者指令。
 - **斜杠命令：** `/fleet context [list|read <name>]` 查看共享项目笔记，`/fleet board [list|add <title>|claim <id> <owner>|done <id>]` 管理共享任务板。
 
@@ -82,7 +82,7 @@ Fleet 在持久化的 `.codewhale/fleet.jsonl` 账本之外，还支持本地优
 - 一个确切的固定 model id，例如 `deepseek-v4-flash`，或其离线显示名，例如 `DeepSeek V4 Flash`；或
 - 一个确切的 `route:<provider>/<model>`。
 
-不带限定的确切成员 id 优先。其他每种匹配只有在恰好指向一个不同的名册成员时才成功。多个匹配会产生歧义错误，列出候选并要求使用 `member:<id>`；Codewhale 绝不会挑选碰巧排在最前面的匹配。用户不需要知道 `explore` 这类内部角色标签：唯一的成员名称、显示 model 或确切的 model id 同样有效。已保存的 v2 fleet 把这个可选的人类可读名称存为 `display_name`（输入别名 `name` 也被接受）；它必须是一行经过修剪的可打印文本，最长 80 个字符。
+不带限定的确切成员 id 优先。其他每种匹配只有在恰好指向一个不同的名册成员时才成功。多个匹配会产生歧义错误，列出候选并要求使用 `member:<id>`；Coding Assistant 绝不会挑选碰巧排在最前面的匹配。用户不需要知道 `explore` 这类内部角色标签：唯一的成员名称、显示 model 或确切的 model id 同样有效。已保存的 v2 fleet 把这个可选的人类可读名称存为 `display_name`（输入别名 `name` 也被接受）；它必须是一行经过修剪的可打印文本，最长 80 个字符。
 
 ### 你的 fleet 就是模型
 
@@ -98,13 +98,13 @@ operator 模型在分配子智能体时读取这份列表（设计文档 `MODEL-
 
 在 `/fleet board` 中选择任务后，可以查看状态、回执和可用的会话标识。按 `r` 刷新任务列表，按 `b` 从本地 Runtime 读取该任务看板最近的 50 条事件。
 
-`/fleet status` 与 `codewhale fleet status` 是同一条命令在两个表面（surface）上的体现。两者都通过一份共享的控制平面契约读取工作区持久的 `.codewhale/fleet.jsonl` 账本，并报告相同的动词 id（`fleet.status`）、读/写权限、持久化范围与回执。当工作区没有账本时，它们会用带类型的理由（`no_fleet_ledger`）说明这一点，而不是渲染出看似“一切正常”的空状态——而且两者都不会因为读取而顺带创建账本。
+`/fleet status` 与 `coding-assistant fleet status` 是同一条命令在两个表面（surface）上的体现。两者都通过一份共享的控制平面契约读取工作区持久的 `.coding-assistant/fleet.jsonl` 账本，并报告相同的动词 id（`fleet.status`）、读/写权限、持久化范围与回执。当工作区没有账本时，它们会用带类型的理由（`no_fleet_ledger`）说明这一点，而不是渲染出看似“一切正常”的空状态——而且两者都不会因为读取而顺带创建账本。
 
 当前交互会话的子智能体是**另一组**对象，现在它们有自己的名字：
 
 - `/fleet workers`（或 `/subagents`，或在 `/fleet members` 名册中按 Tab / `w`）显示附着在当前 TUI 会话上的子智能体。它不读取持久账本。
-- `/fleet list|status|interrupt|resume` 与 `codewhale fleet list|status|interrupt|resume` 作用于持久账本。
-- `codewhale fleet restart <worker-id>` 仅限 CLI：它重新租用该任务，然后驱动 manager 循环直至完成。`/fleet restart` 不会默默做一个更小的动作——它会报告 `surface_not_supported` 并指出对应的 CLI 命令。
+- `/fleet list|status|interrupt|resume` 与 `coding-assistant fleet list|status|interrupt|resume` 作用于持久账本。
+- `coding-assistant fleet restart <worker-id>` 仅限 CLI：它重新租用该任务，然后驱动 manager 循环直至完成。`/fleet restart` 不会默默做一个更小的动作——它会报告 `surface_not_supported` 并指出对应的 CLI 命令。
 
 这背后的契约——描述符、可用性理由、精确身份目标、回执、带类型的未知项与边界——记录在 [`docs/COMMAND_CONTROL_PLANE.md`](../COMMAND_CONTROL_PLANE.md)。
 
@@ -112,7 +112,7 @@ operator 模型在分配子智能体时读取这份列表（设计文档 `MODEL-
 
 给智能体的说明：持久的产物是下文描述的配置 TOML；逐项键的演练是面向人的交互路径。
 
-`/fleet setup`（也可以是 `/fleet setup edit` / `new`）打开一个 TUI 内向导，用于编写可复用的智能体团队配置。`/fleet board` 打开任务看板，可以选择任务并查看状态、回执与保存的会话 ID。按 `r` 刷新。`/fleet members` 及 `roster`、`roles`、`profiles` 参数会打开成员名册。`/agents` 或 `/whales` 打开已保存的智能体档案。`/fleet saved` 打开具名的已保存 fleet 选择器。`/fleet workers` 打开当前会话的 worker 视图；`/subagents` 是该视图的兼容快捷方式。要查看持久的运行历史，请使用上文描述的 `/fleet status` 或 shell 命令 `codewhale fleet status`——它们是同一条命令。
+`/fleet setup`（也可以是 `/fleet setup edit` / `new`）打开一个 TUI 内向导，用于编写可复用的智能体团队配置。`/fleet board` 打开任务看板，可以选择任务并查看状态、回执与保存的会话 ID。按 `r` 刷新。`/fleet members` 及 `roster`、`roles`、`profiles` 参数会打开成员名册。`/agents` 或 `/whales` 打开已保存的智能体档案。`/fleet saved` 打开具名的已保存 fleet 选择器。`/fleet workers` 打开当前会话的 worker 视图；`/subagents` 是该视图的兼容快捷方式。要查看持久的运行历史，请使用上文描述的 `/fleet status` 或 shell 命令 `coding-assistant fleet status`——它们是同一条命令。
 
 使用 `/agents edit <id>`（或 `/whales edit <id>`）创建或编辑个人 ACP 智能体。选择已安装的 ACP 工具（例如 Antigravity 或 Devin），按 Enter 在已信任的工作区启动适配器并读取其提供的模型。可保存工具的默认模型，也可选择列表中的具体模型。适配器使用自己的身份验证。`/subagents` 显示当前会话的子智能体。
 
@@ -120,12 +120,12 @@ operator 模型在分配子智能体时读取这份列表（设计文档 `MODEL-
 
 **Destination** 步骤是一个聚焦的两选项列表：
 
-- **This project** 写入 `<workspace>/.codewhale/agents/<role>.toml`。它只作用于当前项目，并优先于 id 相同的 Personal 配置。当会话禁用了项目配置（`--no-project-config`）或工作区文件夹不可用时，该选项会连同理由一起显示为禁用；向导绝不会自行回退到 Personal。
-- **Personal** 写入 `$CODEWHALE_HOME/agents/<role>.toml`，在本机所有项目中可用，除非某个项目有 id 相同的自有配置。
+- **This project** 写入 `<workspace>/.coding-assistant/agents/<role>.toml`。它只作用于当前项目，并优先于 id 相同的 Personal 配置。当会话禁用了项目配置（`--no-project-config`）或工作区文件夹不可用时，该选项会连同理由一起显示为禁用；向导绝不会自行回退到 Personal。
+- **Personal** 写入 `$CODING_ASSISTANT_HOME/agents/<role>.toml`，在本机所有项目中可用，除非某个项目有 id 相同的自有配置。
 
 对于高亮选项，该步骤会显示确切文件、保存将新建文件还是**替换现有文件**，以及对名册的优先级影响。review 步骤会在“Saves to”下重复这些事实，并按效果命名最终动作——**Save to this project**、**Save as Personal profile** 或 **Replace …**。替换现有文件需要在保存控件上再确认一次。从 `/fleet` 重新打开已保存的成员时，会从磁盘上的内容开始：它的成员身份、route 和保存范围。Thinking（`inherit`、`off`、`low`、`medium`、`high`、`max` 或 `auto`）在 review 步骤调整，但它仍是 route 的执行设置，而不是成员 fleet 身份的一部分。
 
-配置范围（profile scope）控制角色定义在何处可复用；它不会扩大正在运行的操作的权限，也不是项目信任设置。要协调几个相邻的仓库，请从它们的共享父目录启动 Codewhale，使该父目录成为工作区。项目/工作区信任、外部路径、文件系统与网络可达范围、机密、approval、沙箱和工具授权，都来自委派协调与 Runtime 策略。对于嵌套委派，Runtime 会把请求的子级权限姿态（posture）与实时的父级取交集。对于独立的 `codewhale fleet` 执行，Runtime 则使用由任务显式写入范围生成的有界工具权限范围，并结合实时配置、沙箱和平台强制措施。两条路径都不会从配置的存储范围或身份选择器读取权限。范围授予只读 shell 访问的 worker，运行的是与会话内只读智能体相同的只读命令语法，包括管道、链式命令和开头的 `cd`（见 `docs/SUBAGENTS.md` 中的“Read-only shell commands”）；被准入的 `gh` 读取还需要范围的网络授权。`npm view` 仍在只读语法之外，因为 npm 配置可以选择可执行的辅助程序；网络授权并不授权这些辅助程序。
+配置范围（profile scope）控制角色定义在何处可复用；它不会扩大正在运行的操作的权限，也不是项目信任设置。要协调几个相邻的仓库，请从它们的共享父目录启动 Coding Assistant，使该父目录成为工作区。项目/工作区信任、外部路径、文件系统与网络可达范围、机密、approval、沙箱和工具授权，都来自委派协调与 Runtime 策略。对于嵌套委派，Runtime 会把请求的子级权限姿态（posture）与实时的父级取交集。对于独立的 `coding-assistant fleet` 执行，Runtime 则使用由任务显式写入范围生成的有界工具权限范围，并结合实时配置、沙箱和平台强制措施。两条路径都不会从配置的存储范围或身份选择器读取权限。范围授予只读 shell 访问的 worker，运行的是与会话内只读智能体相同的只读命令语法，包括管道、链式命令和开头的 `cd`（见 `docs/SUBAGENTS.md` 中的“Read-only shell commands”）；被准入的 `gh` 读取还需要范围的网络授权。`npm view` 仍在只读语法之外，因为 npm 配置可以选择可执行的辅助程序；网络授权并不授权这些辅助程序。
 
 选择具体模型会显式固定其 provider：保存的配置同时记录 `model` 与 `provider` 字段，因此它命名的 route 不依赖于配置稍后加载时碰巧处于活动状态的 provider。在 review 步骤按 **Enter**（“start”）会在同一屏内联预览确切的首个配置 TOML；在你保存之前什么都不会写入。`provider` 字段可以是内置 provider id（如 `openrouter`），也可以是配置在 `[providers.<name>]` 下的用户命名 OpenAI 兼容 provider（如 `lm-studio`）；启动路径保留该 id，并在 provider 未配置时 fail closed。
 
@@ -138,7 +138,7 @@ operator 模型在分配子智能体时读取这份列表（设计文档 `MODEL-
 
 ## 已保存的智能体配置
 
-使用 `/agents` 或 `/whales` 浏览可重用的配置，使用 `/subagents` 检查当前会话的子智能体。终端命令为 `codewhale agents` 和 `codewhale whales`。使用 `show <id>` 查看配置，或用 `route <id> <provider> <model>` 保存具体路由。编辑项目配置需要工作区信任，支持 Markdown 和 TOML。
+使用 `/agents` 或 `/whales` 浏览可重用的配置，使用 `/subagents` 检查当前会话的子智能体。终端命令为 `coding-assistant agents` 和 `coding-assistant whales`。使用 `show <id>` 查看配置，或用 `route <id> <provider> <model>` 保存具体路由。编辑项目配置需要工作区信任，支持 Markdown 和 TOML。
 
 在本地 Runtime 任务中，将 `GET /v1/whales` 返回的 `fleet_member_selector` 原样传入任务的 `worker.agent_profile`，并将返回的 `fleet_role` 填入 `worker.role`，同时在任务中声明该角色。请求需要 Runtime 主机令牌。任务入队时会保存配置快照。删除并重建配置后，新任务必须使用新的选择标识。若配置不可用，`fleet_unavailable_reason` 会说明原因。Fleet 通用配置列表包含常规成员，已保存的鲸鱼从专用端点读取。
 
@@ -164,7 +164,7 @@ UI 指引：保持主 transcript 平静。一次 Workflow 运行应显示为紧�
 
 ## 已保存的 fleet 与 Reasoning Router
 
-选中的 v2 fleet 会在 Workflow 启动前，把每个选中成员的 id、语义角色、provider 和 model 身份冻结进持久运行。把 fleet 保存为工作区 `.codewhale/` 下的 `fleets/<name>.toml`（fleet 编辑器保存文件夹 fleet 的位置），或 `$CODEWHALE_HOME` 下；工作区根目录中已提交的 `fleets/<name>.toml` 也会被读取。模型无法在运行时替换这些身份或 route 指派：
+选中的 v2 fleet 会在 Workflow 启动前，把每个选中成员的 id、语义角色、provider 和 model 身份冻结进持久运行。把 fleet 保存为工作区 `.coding-assistant/` 下的 `fleets/<name>.toml`（fleet 编辑器保存文件夹 fleet 的位置），或 `$CODING_ASSISTANT_HOME` 下；工作区根目录中已提交的 `fleets/<name>.toml` 也会被读取。模型无法在运行时替换这些身份或 route 指派：
 
 ```toml
 schema = "fleet"
@@ -204,11 +204,11 @@ model = "gpt-5.6-luna"
 call_reasoning = "low"
 ```
 
-在运行时，它只能为一条已经冻结的 worker route 选择思考档位。它不能改变成员、provider、model 或语义角色。Router 调用本身被限制在 `off` 或 `low`；更贵的值会被拒绝。手动选择的 worker 思考档位不会产生 Router 调用。Route 与思考回执会指出 worker 的 model，并在使用 Router 时给出 Router 的确切 provider/model，让操作者看到哪个 model 干了哪份活。如果相同的裸 Router 或 fleet 名字在多个根里都存在，请把它限定为 `codewhale_home/<name>`、`workspace/<name>`（工作区的 `.codewhale/`）或 `workspace_root/<name>`（工作区根目录），而不是依赖遮蔽（shadowing）。
+在运行时，它只能为一条已经冻结的 worker route 选择思考档位。它不能改变成员、provider、model 或语义角色。Router 调用本身被限制在 `off` 或 `low`；更贵的值会被拒绝。手动选择的 worker 思考档位不会产生 Router 调用。Route 与思考回执会指出 worker 的 model，并在使用 Router 时给出 Router 的确切 provider/model，让操作者看到哪个 model 干了哪份活。如果相同的裸 Router 或 fleet 名字在多个根里都存在，请把它限定为 `coding_assistant_home/<name>`、`workspace/<name>`（工作区的 `.coding-assistant/`）或 `workspace_root/<name>`（工作区根目录），而不是依赖遮蔽（shadowing）。
 
 兼容性 schema 可能会在成员旁序列化 `reasoning`、`permissions`、工具提示或其他执行设置。这些值不是 fleet 身份、成员选择器或生效的权限。一个有效的旧版 `schema = "exact"` 名册快照，只在验证和回放该快照记录的内容哈希时保留其旧的 `permissions` 字节；新的捕获会输出不含权限的成员形态。新运行的校验会拒绝旧版名册的 `security_policy` 与 worker 的 `trust_level` 字段；请通过 Runtime 策略配置执行权限。受委派的协调者先解析并持久地冻结成员，随后 Runtime 再应用委派父级生效的上限，或者对于独立的 fleet CLI 工作，应用 Runtime 执行配置加上实时的沙箱/平台强制措施。该边界可以缩小或拒绝选中 worker 的执行表面，但绝不能选择不同的成员或 route。强制执行契约见 [`docs/MODES.md`](../MODES.md)、[`docs/SUBAGENTS.md`](../SUBAGENTS.md) 与 [`docs/AGENT_RUNTIME.md`](../AGENT_RUNTIME.md)。
 
-思考回执记录被请求的档位*以及*实际向 provider 请求的档位。只要 route 无法表达被请求的档位，这两者就会不同——Codewhale 的 route 归一化器在大多数 route 上会把请求的 `low` 发送为 `high`，而 Z.AI 的 GLM route 只能表达 thinking 开/关——因此回执报告真实请求，而不是被选中的标签。调用实际携带的值由该 route 自己的归一化器拼写，而不是由档位标签决定：OpenAI Codex route 被请求 `xhigh` 而不是 `max`，并且根本无法被请求 `off`。
+思考回执记录被请求的档位*以及*实际向 provider 请求的档位。只要 route 无法表达被请求的档位，这两者就会不同——Coding Assistant 的 route 归一化器在大多数 route 上会把请求的 `low` 发送为 `high`，而 Z.AI 的 GLM route 只能表达 thinking 开/关——因此回执报告真实请求，而不是被选中的标签。调用实际携带的值由该 route 自己的归一化器拼写，而不是由档位标签决定：OpenAI Codex route 被请求 `xhigh` 而不是 `max`，并且根本无法被请求 `off`。
 
 持久的 fleet CLI 回执把选中的配置 id 保存在 `effective_permissions.profile_id`，把解析出的语义角色保存在 `resolved_route.role`，并把生效的 Runtime 表面记录在 permission、shell 和 tool-scope 字段中。精确的 Workflow 启动回执把 `member_role` 与可选的 Runtime `posture_role` 分开记录，并附上在 spawn 边界检查的生效权限范围的指纹。因此，名为 `auditor` 的成员可以保留这个身份，而 Runtime 报告 `custom` 权限姿态，并独立证明它所强制执行的更窄表面。
 
@@ -230,7 +230,7 @@ Workflow 启动时对任何可以在本地判定的事情 fail closed：无法�
 
 预期的高能力路径是由智能体编写的。当主智能体判定一项任务需要的持久协调超过逐回合的子智能体调用时，它会起草一份 Workflow 脚本/IR，按活动权限模式呈现运行计划，运行时再把它编译成带类型的 fleet 工作。
 
-fleet 仍然是子智能体名册与成员选择表面。它拥有成员身份、成员资格、语义角色、已保存的 provider/model 固定项或继承，以及名册状态。Workflow 拥有编排计划：branch、sequence、loop、expand、review 与 reduce 决策。受委派的协调者与 Runtime 拥有槽位准入、启动并发、执行账本，以及每一项权限决策。Workflow 脚本不会直接获得 shell、文件系统、网络、provider 机密、取消或 TUI 权限；worker 在生效的 Runtime 策略下，以 `codewhale exec` 进程的形式执行真实工作。
+fleet 仍然是子智能体名册与成员选择表面。它拥有成员身份、成员资格、语义角色、已保存的 provider/model 固定项或继承，以及名册状态。Workflow 拥有编排计划：branch、sequence、loop、expand、review 与 reduce 决策。受委派的协调者与 Runtime 拥有槽位准入、启动并发、执行账本，以及每一项权限决策。Workflow 脚本不会直接获得 shell、文件系统、网络、provider 机密、取消或 TUI 权限；worker 在生效的 Runtime 策略下，以 `coding-assistant exec` 进程的形式执行真实工作。
 
 默认的 Workflow 到 fleet 的校验刻意有界：
 
@@ -247,7 +247,7 @@ fleet 仍然是子智能体名册与成员选择表面。它拥有成员身份�
 
 ## Task Spec
 
-`codewhale fleet run` 接受 JSON 或 TOML。`codewhale fleet run <spec> --check` 会执行真实运行所做的每一项校验（规范结构、名册成员、智能体配置、模型 route），并打印相同的警告，然后停止：不创建账本、不写入运行、不启动 worker，也不产生任何花费。一个最小 JSON 规范：
+`coding-assistant fleet run` 接受 JSON 或 TOML。`coding-assistant fleet run <spec> --check` 会执行真实运行所做的每一项校验（规范结构、名册成员、智能体配置、模型 route），并打印相同的警告，然后停止：不创建账本、不写入运行、不启动 worker，也不产生任何花费。一个最小 JSON 规范：
 
 ```json
 {
@@ -263,7 +263,7 @@ fleet 仍然是子智能体名册与成员选择表面。它拥有成员身份�
 }
 ```
 
-worker 是可选的。如果省略，Codewhale 会创建本地 worker 槽位，最多 `--max-workers` 个。
+worker 是可选的。如果省略，Coding Assistant 会创建本地 worker 槽位，最多 `--max-workers` 个。
 
 规范文件有三种形态之一，在读取任何字段之前就由其结构决定：
 
@@ -281,9 +281,9 @@ worker 是可选的。如果省略，Codewhale 会创建本地 worker 槽位，�
 - `input_files`、额外的 `context`、`budget`、`timeout_seconds` 与 `retry_policy`
 - `expected_artifacts`、`scorer`、`tags` 与自由格式 `metadata`
 
-这些执行策略字段都不会成为 fleet 身份的一部分，也不是另一种成员选择器。省略或为零的 `max_steps` 表示没有模型步数上限；Codewhale 不得凭空合成默认的步数预算。（这是 fleet 文件任务规范的约定；面向模型的 `agent` 调用有所不同——工具解析器会拒绝显式的零。见 `docs/SUBAGENTS.md`。）显式的正数步数限制、超时、取消、provider 保护措施、心跳和准入控制，由受委派的协调者与 Runtime 各自独立地强制执行。
+这些执行策略字段都不会成为 fleet 身份的一部分，也不是另一种成员选择器。省略或为零的 `max_steps` 表示没有模型步数上限；Coding Assistant 不得凭空合成默认的步数预算。（这是 fleet 文件任务规范的约定；面向模型的 `agent` 调用有所不同——工具解析器会拒绝显式的零。见 `docs/SUBAGENTS.md`。）显式的正数步数限制、超时、取消、provider 保护措施、心跳和准入控制，由受委派的协调者与 Runtime 各自独立地强制执行。
 
-worker 在 `.codewhale/fleet/` 下写有界的 artifact 文件，账本只记录 artifact 引用：kind、path、checksum、MIME type 与 size。回执记录 `pass`、`fail`、`partial`、`skip` 或 `timeout`；失败回执还可能把来源标记为 `transport`、`task` 或 `verifier`。`codewhale fleet status` 会单独呈现这些失败来源的计数。
+worker 在 `.coding-assistant/fleet/` 下写有界的 artifact 文件，账本只记录 artifact 引用：kind、path、checksum、MIME type 与 size。回执记录 `pass`、`fail`、`partial`、`skip` 或 `timeout`；失败回执还可能把来源标记为 `transport`、`task` 或 `verifier`。`coding-assistant fleet status` 会单独呈现这些失败来源的计数。
 
 确定性的内置 scorer 是 `exit_code`、`file_exists`、`regex_match` 与 `json_path`。规范还可以声明 `command`、`code_whale_verifier_prompt` 或 `manual`；这些会记录部分（partial）回执，直到显式的 verifier 通过完成。
 
@@ -321,7 +321,7 @@ worker 在 `.codewhale/fleet/` 下写有界的 artifact 文件，账本只记录
   "input_files": ["crates/**/*.rs"],
   "budget": { "max_tokens": 32000 },
   "expected_artifacts": ["log", "report"],
-  "scorer": { "kind": "regex_match", "path": ".codewhale/fleet/report.md", "pattern": "finding|all clear" }
+  "scorer": { "kind": "regex_match", "path": ".coding-assistant/fleet/report.md", "pattern": "finding|all clear" }
 }
 ```
 
@@ -394,12 +394,12 @@ Adapter 配置存储环境变量名，而不是机密值。发送时代码从环
   "adapters": {
     "ops-slack": {
       "kind": "slack",
-      "webhook_env": "CODEWHALE_FLEET_SLACK_WEBHOOK",
-      "channel": "#codewhale-fleet"
+      "webhook_env": "CODING_ASSISTANT_FLEET_SLACK_WEBHOOK",
+      "channel": "#coding-assistant-fleet"
     },
     "pager": {
       "kind": "pager_duty",
-      "routing_key_env": "CODEWHALE_FLEET_PAGERDUTY_ROUTING_KEY",
+      "routing_key_env": "CODING_ASSISTANT_FLEET_PAGERDUTY_ROUTING_KEY",
       "severity": "critical"
     }
   }
@@ -409,7 +409,7 @@ Adapter 配置存储环境变量名，而不是机密值。发送时代码从环
 使用 dry-run 检查脱敏后的 adapter payload 而不发送：
 
 ```sh
-codewhale fleet alert-dry-run \
+coding-assistant fleet alert-dry-run \
   --event stale \
   --run-id fleet-demo \
   --worker-id fleet-demo-local-1 \
@@ -418,11 +418,11 @@ codewhale fleet alert-dry-run \
   --adapter slack
 ```
 
-payload 包含 run id、worker id、task id、status、简短 reason，以及诸如 `codewhale fleet status` 与 `codewhale fleet inspect <worker-id>` 的安全检查命令。端点、webhook 机密与 PagerDuty 路由键显示为 `<redacted:env:...>`。
+payload 包含 run id、worker id、task id、status、简短 reason，以及诸如 `coding-assistant fleet status` 与 `coding-assistant fleet inspect <worker-id>` 的安全检查命令。端点、webhook 机密与 PagerDuty 路由键显示为 `<redacted:env:...>`。
 
 ## 状态表面
 
-`codewhale fleet status` 显示 queued、running、completed、partial、failed、restarted、escalated、cancelled、stale 以及 verifier/transport 失败来源的紧凑计数。`inspect` 显示 worker 状态以及当前任务 objective、role、host、heartbeat、最新事件、artifact 引用、最新错误与告警状态。`logs` 打印有界日志 artifact 内容，`artifacts` 列出 artifact 引用而不内嵌大型 payload。
+`coding-assistant fleet status` 显示 queued、running、completed、partial、failed、restarted、escalated、cancelled、stale 以及 verifier/transport 失败来源的紧凑计数。`inspect` 显示 worker 状态以及当前任务 objective、role、host、heartbeat、最新事件、artifact 引用、最新错误与告警状态。`logs` 打印有界日志 artifact 内容，`artifacts` 列出 artifact 引用而不内嵌大型 payload。
 
 Runtime API 在现有运行时认证中间件背后暴露同样的由账本支撑的投影：
 
@@ -440,7 +440,7 @@ POST /v1/fleet/runs/{run_id}/stop
 
 ## Manager 智能体运行手册
 
-Manager 智能体应把 fleet 操作当作带类型的、有账本的控制平面工作。从 `codewhale fleet status` 开始，然后用 `codewhale fleet inspect <worker-id>`、`logs` 与 `artifacts` 检查一次运行或一个 worker。只有当带类型的 CLI/API 表面无法提供所需证据时，才直接读取 `.codewhale/fleet.jsonl`、宿主日志或远程文件。
+Manager 智能体应把 fleet 操作当作带类型的、有账本的控制平面工作。从 `coding-assistant fleet status` 开始，然后用 `coding-assistant fleet inspect <worker-id>`、`logs` 与 `artifacts` 检查一次运行或一个 worker。只有当带类型的 CLI/API 表面无法提供所需证据时，才直接读取 `.coding-assistant/fleet.jsonl`、宿主日志或远程文件。
 
 在采取行动前先对 worker 分类：
 
@@ -452,8 +452,8 @@ Manager 智能体应把 fleet 操作当作带类型的、有账本的控制平�
 
 选择一个带类型的动作：
 
-- 仅当失败是瞬时的、重试预算还有剩余、任务幂等或可安全重试、且不涉及权限或机密边界时，才重启 worker：`codewhale fleet restart <worker-id>`。
-- 仅当当前任务继续下去不安全或操作者明确要求取消时，才中断或停止：`codewhale fleet interrupt <worker-id>` 或 `codewhale fleet stop --all`。
+- 仅当失败是瞬时的、重试预算还有剩余、任务幂等或可安全重试、且不涉及权限或机密边界时，才重启 worker：`coding-assistant fleet restart <worker-id>`。
+- 仅当当前任务继续下去不安全或操作者明确要求取消时，才中断或停止：`coding-assistant fleet interrupt <worker-id>` 或 `coding-assistant fleet stop --all`。
 - 默认不要重启纯粹的任务失败；保留 artifact 并把回执交给任务 owner，除非任务规范说明重试可以产生新证据。
 - 对于 verifier 失败，先检查 scorer 输入与 artifact 引用。如果无法通过带类型的 fleet 动作修正 verifier，升级给人工审阅。
 - 对于 `needs-human`，起草升级内容而不是直接发送，除非告警配置明确授权发送。
@@ -461,13 +461,13 @@ Manager 智能体应把 fleet 操作当作带类型的、有账本的控制平�
 安全的 Slack 或 PagerDuty 草稿：
 
 ```text
-Codewhale fleet needs attention
+Coding Assistant fleet needs attention
 Run: <run-id>
 Worker: <worker-id>
 Task: <task-id or unknown>
 Classification: <transient failure | task failure | verifier failure | needs-human>
 Reason: <one sentence, no secrets>
-Latest typed evidence: codewhale fleet inspect <worker-id>; codewhale fleet artifacts <worker-id>
+Latest typed evidence: coding-assistant fleet inspect <worker-id>; coding-assistant fleet artifacts <worker-id>
 Safe log excerpt: <3 lines max or "see artifact <ref>">
 Requested decision: <restart approval | verifier review | task owner review | permission decision>
 ```
@@ -498,13 +498,13 @@ SSH worker 通过系统 `ssh` 客户端以 `BatchMode=yes` 与有界连接超时
   "host": {
     "kind": "ssh",
     "host": "builder.example.com",
-    "user": "codewhale",
+    "user": "coding-assistant",
     "port": 22,
-    "identity": "~/.ssh/codewhale_fleet",
-    "known_hosts": "~/.ssh/codewhale_fleet_known_hosts",
-    "working_directory": "/srv/codewhale/work",
-    "env_allowlist": ["CODEWHALE_PROFILE"],
-    "codewhale_binary": "/usr/local/bin/codewhale"
+    "identity": "~/.ssh/coding_assistant_fleet",
+    "known_hosts": "~/.ssh/coding_assistant_fleet_known_hosts",
+    "working_directory": "/srv/coding-assistant/work",
+    "env_allowlist": ["CODING_ASSISTANT_PROFILE"],
+    "coding_assistant_binary": "/usr/local/bin/coding-assistant"
   },
   "capabilities": ["local", "linux", "tests"],
   "max_concurrent_tasks": 1
@@ -514,9 +514,9 @@ SSH worker 通过系统 `ssh` 客户端以 `BatchMode=yes` 与有界连接超时
 默认值刻意保守：
 
 - 不启用托管控制平面或云供给；
-- SSH 要求显式的 host、working directory 与 Codewhale 二进制路径；
+- SSH 要求显式的 host、working directory 与 Coding Assistant 二进制路径；
 - 类似机密的环境名，如 `TOKEN`、`SECRET`、`PASSWORD`、`API_KEY` 与 `PRIVATE_KEY`，会被 adapter allowlist 拒绝；
-- 机密应留在 Codewhale 配置的 provider 或远程宿主配置中，而不是任务说明、argv 或 fleet 日志里。
+- 机密应留在 Coding Assistant 配置的 provider 或远程宿主配置中，而不是任务说明、argv 或 fleet 日志里。
 
 ## Runtime 策略与权限不属于 fleet 身份
 

@@ -1,5 +1,5 @@
 {
- "schema": "codewhale.dsh-acceptance-pins/1",
+ "schema": "coding-assistant.dsh-acceptance-pins/1",
  "issue": "CW-7051",
  "source": "DSH-PINNED-ACCEPTANCE.json (DSH-00) re-hashed against the survey tarballs",
  "membership": "THE-33 option A, ratified in CURRENT_DECISIONS section 125 item 1 (DSH-H01)",

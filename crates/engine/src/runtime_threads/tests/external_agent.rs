@@ -367,7 +367,7 @@ async fn a_fixture_agent_turn_runs_end_to_end_and_never_auto_approves() -> Resul
     let dumped = std::fs::read_to_string(workspace.join("fixture-env.json"))?;
     assert!(
         !dumped.contains(FIXTURE_AGENT_ENV),
-        "Codewhale variables stay home"
+        "Coding Assistant variables stay home"
     );
 
     std::fs::remove_file(workspace.join("fixture.txt"))?;
@@ -869,7 +869,7 @@ async fn an_options_probe_reports_the_agents_own_offer_and_leaves_no_process() -
     }
     let _env = crate::test_support::lock_test_env();
     let _fixture = crate::test_support::EnvVarGuard::set(FIXTURE_AGENT_ENV, options_fixture());
-    let _secret = crate::test_support::EnvVarGuard::set("CODEWHALE_TEST_SECRET", "must-not-travel");
+    let _secret = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_TEST_SECRET", "must-not-travel");
     let root = tempfile::tempdir()?;
     let workspace = root.path().join("work");
     std::fs::create_dir_all(&workspace)?;
@@ -921,7 +921,7 @@ async fn an_options_probe_reports_the_agents_own_offer_and_leaves_no_process() -
     assert!(!pid_alive(pid), "the probe's agent process was stopped");
     assert!(log.iter().all(|entry| entry["method"] != "session/prompt"));
     let dumped = std::fs::read_to_string(workspace.join("options-env.json"))?;
-    assert!(!dumped.contains("CODEWHALE_TEST_SECRET"));
+    assert!(!dumped.contains("CODING_ASSISTANT_TEST_SECRET"));
 
     let wrong = manager
         .external_agent_options(FIXTURE_AGENT_ID, &workspace.join("missing"))

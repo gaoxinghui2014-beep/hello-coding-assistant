@@ -4,12 +4,12 @@
 //! Every **primary agent turn** — `LlmClient::create_message` and
 //! `create_message_stream`, in Chat Completions, Anthropic Messages, and
 //! OpenAI Responses alike — reaches the wire through
-//! [`crate::client::CodewhaleClient::prepare_outbound_request`], which returns a
+//! [`crate::client::CodingAssistantClient::prepare_outbound_request`], which returns a
 //! [`PreparedOutboundRequest`]. The transports send it; the preview command
 //! describes it. Because there is exactly one builder, a preview cannot
 //! report a request different from the one a turn would send.
 //!
-//! Scope, stated plainly: this is *not* every outbound request Codewhale
+//! Scope, stated plainly: this is *not* every outbound request Coding Assistant
 //! makes. Chat-dialect translation builds its own small fixed body, and FIM,
 //! speech, provider-native search, model listing, and the auto-router
 //! classifier are separate calls with separate shapes. They are auxiliary and
@@ -26,15 +26,15 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use codewhale_config::provider::WireFormat;
-use codewhale_config::responses_dialect::ResponsesProfileId;
-use codewhale_runtime::hashing::canonical_json;
+use coding_assistant_config::provider::WireFormat;
+use coding_assistant_config::responses_dialect::ResponsesProfileId;
+use coding_assistant_runtime::hashing::canonical_json;
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 pub(super) const REQUEST_BODY_BYTE_TRIGGER: usize = 32 * 1024 * 1024;
 pub(super) const REQUEST_BODY_BYTE_TARGET: usize = 16 * 1024 * 1024;
-pub(super) const REQUEST_BODY_IMAGE_NOTE: &str = "[Image omitted from this request to fit Codewhale's local request-byte budget. The original remains in the session. Do not guess what it showed. Take a fresh observation if needed; do not repeat an action to recover its image.]";
+pub(super) const REQUEST_BODY_IMAGE_NOTE: &str = "[Image omitted from this request to fit Coding Assistant's local request-byte budget. The original remains in the session. Do not guess what it showed. Take a fresh observation if needed; do not repeat an action to recover its image.]";
 pub(super) const REQUEST_BODY_413_IMAGE_NOTE: &str = "[Image omitted from this retry because the provider rejected the request body as too large (HTTP 413). The original remains in the session. Do not guess what it showed. Take a fresh observation if needed; do not repeat an action to recover its image.]";
 
 /// The wire protocol a prepared request speaks.
@@ -118,7 +118,7 @@ impl RouteShape {
 /// Which endpoint this request would be POSTed to, as typed facts.
 ///
 /// `url` is the real, unredacted target: production needs it to send. Every
-/// display surface must go through [`codewhale_sanitize::sanitize::redact_url_for_display`] rather
+/// display surface must go through [`coding_assistant_sanitize::sanitize::redact_url_for_display`] rather
 /// than printing it, and the manifest only ever publishes the redacted
 /// scheme/host and a fingerprint — never the path, which can itself carry a
 /// deployment secret.
@@ -281,7 +281,7 @@ impl CallerStreamMode {
 
 /// One fully prepared, not-yet-sent outbound request.
 ///
-/// Both `CodewhaleClient::create_message*` and `/preview-request` consume this
+/// Both `CodingAssistantClient::create_message*` and `/preview-request` consume this
 /// value. Adding a field here is how a new wire fact becomes visible to the
 /// preview; there is no second builder to keep in sync.
 #[derive(Debug, Clone)]
@@ -308,6 +308,9 @@ pub struct PreparedOutboundRequest {
     pub omitted_tool_names: Vec<String>,
     pub image_omission_notice: Option<String>,
     pub image_projection: Option<crate::llm_client::ImageProjectionReceipt>,
+    /// The provider endpoint a gateway request was bound for before its
+    /// transport moved to the gateway; `None` on the direct route.
+    pub upstream_url: Option<String>,
 }
 
 impl PreparedOutboundRequest {
@@ -333,14 +336,21 @@ impl PreparedOutboundRequest {
             omitted_tool_names: Vec::new(),
             image_omission_notice: None,
             image_projection: None,
+            upstream_url: None,
         }
     }
 
-    pub fn tool_projection_warning(&self) -> Option<codewhale_models::ToolProjectionWarning> {
-        (!self.omitted_tool_names.is_empty()).then(|| codewhale_models::ToolProjectionWarning {
+    #[must_use]
+    pub fn with_upstream_url(mut self, upstream_url: Option<String>) -> Self {
+        self.upstream_url = upstream_url;
+        self
+    }
+
+    pub fn tool_projection_warning(&self) -> Option<coding_assistant_models::ToolProjectionWarning> {
+        (!self.omitted_tool_names.is_empty()).then(|| coding_assistant_models::ToolProjectionWarning {
             provider: self.endpoint.provider_display.clone(),
             omitted_tool_names:
-                codewhale_models::tool_projection::bounded_tool_projection_warning_names(
+                coding_assistant_models::tool_projection::bounded_tool_projection_warning_names(
                     &self.omitted_tool_names,
                 ),
             omitted_tool_count: self.omitted_tool_names.len(),
@@ -348,7 +358,7 @@ impl PreparedOutboundRequest {
     }
 
     pub fn serialized_body_bytes(&self) -> anyhow::Result<usize> {
-        let mut writer = codewhale_util::utils::CountingWriter::new();
+        let mut writer = coding_assistant_util::utils::CountingWriter::new();
         serde_json::to_writer(&mut writer, &self.body)?;
         Ok(writer.count())
     }
@@ -391,7 +401,7 @@ impl PreparedOutboundRequest {
 
     /// SHA-256 over [`Self::canonical_body`]. Whole-body, not a prefix.
     pub fn body_sha256(&self) -> String {
-        codewhale_runtime::hashing::sha256_hex(self.canonical_body().as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(self.canonical_body().as_bytes())
     }
 
     /// Dialect-aware view of the finished body, for counting and estimation.
@@ -421,7 +431,7 @@ impl PreparedOutboundRequest {
     /// SHA-256 of the full endpoint URL. Lets two previews be compared for
     /// "same endpoint?" without either of them printing the path.
     pub fn endpoint_fingerprint(&self) -> String {
-        codewhale_runtime::hashing::sha256_hex(self.endpoint.url.as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(self.endpoint.url.as_bytes())
     }
 
     /// A bounded endpoint class that never publishes a remote authority.
@@ -429,7 +439,7 @@ impl PreparedOutboundRequest {
     /// non-loopback authority is represented by a short digest.
     pub fn safe_endpoint_host_class(&self) -> String {
         let Ok(url) = reqwest::Url::parse(&self.endpoint.url) else {
-            let digest = codewhale_runtime::hashing::sha256_hex(self.endpoint.url.as_bytes());
+            let digest = coding_assistant_runtime::hashing::sha256_hex(self.endpoint.url.as_bytes());
             return format!("unparseable sha256:{}", &digest[..12]);
         };
         let scheme = match url.scheme() {
@@ -449,7 +459,7 @@ impl PreparedOutboundRequest {
             || host.to_ascii_lowercase(),
             |port| format!("{}:{port}", host.to_ascii_lowercase()),
         );
-        let digest = codewhale_runtime::hashing::sha256_hex(authority.as_bytes());
+        let digest = coding_assistant_runtime::hashing::sha256_hex(authority.as_bytes());
         format!("{scheme} remote sha256:{}", &digest[..12])
     }
 
@@ -563,7 +573,7 @@ impl<'a> WireBodyView<'a> {
             let canonical_tools = canonical_json(tools);
             view.tool_schema_bytes = canonical_tools.len();
             view.tool_schema_sha256 =
-                codewhale_runtime::hashing::sha256_hex(canonical_tools.as_bytes());
+                coding_assistant_runtime::hashing::sha256_hex(canonical_tools.as_bytes());
             view.tool_count = tools.as_array().map_or(0, |tools| {
                 tools
                     .iter()
@@ -617,7 +627,7 @@ impl<'a> WireBodyView<'a> {
 
         view.system_bytes = system_region.len();
         if !system_region.is_empty() {
-            view.system_sha256 = codewhale_runtime::hashing::sha256_hex(system_region.as_bytes());
+            view.system_sha256 = coding_assistant_runtime::hashing::sha256_hex(system_region.as_bytes());
         }
 
         // Framing is the algebraic remainder, never a separately serialized
@@ -719,13 +729,13 @@ pub fn chat_route_shape(
     if url.contains("/beta/chat/completions") {
         return RouteShape::DeepseekBetaStrictTools;
     }
-    if codewhale_runtime::config::is_exact_kimi_code_k3_route(provider, base_url, wire_model)
-        || codewhale_runtime::config::is_kimi_code_k31_route(provider, base_url, wire_model)
+    if coding_assistant_runtime::config::is_exact_kimi_code_k3_route(provider, base_url, wire_model)
+        || coding_assistant_runtime::config::is_kimi_code_k31_route(provider, base_url, wire_model)
     {
         return RouteShape::KimiCodeK3;
     }
-    if codewhale_runtime::config::is_exact_direct_moonshot_k3_route(provider, base_url, wire_model)
-        || codewhale_runtime::config::is_kimi_k31_on_direct_platform_route(
+    if coding_assistant_runtime::config::is_exact_direct_moonshot_k3_route(provider, base_url, wire_model)
+        || coding_assistant_runtime::config::is_kimi_k31_on_direct_platform_route(
             provider, base_url, wire_model,
         )
     {
@@ -769,7 +779,7 @@ mod tests {
     /// manifest honest about which builder branch ran.
     #[test]
     fn kimi_k31_routes_classify_into_the_k3_shapes() {
-        use codewhale_config::descriptors::defaults::{
+        use coding_assistant_config::descriptors::defaults::{
             DEFAULT_KIMI_CODE_BASE_URL, DEFAULT_MOONSHOT_BASE_URL,
         };
 
@@ -1324,7 +1334,7 @@ mod tests {
 /// the same bytes.
 ///
 /// Each case builds a real client for a production route, prepares a request
-/// through [`CodewhaleClient::prepare_outbound_request`] — the value the
+/// through [`CodingAssistantClient::prepare_outbound_request`] — the value the
 /// transports send and the preview describes — and compares its whole-body
 /// hash against the dialect's own builder run over the identically
 /// pre-processed request. A divergence here means a second body builder has
@@ -1332,12 +1342,12 @@ mod tests {
 #[cfg(test)]
 mod dialect_seam_tests {
     use super::*;
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Tool};
-    use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Tool};
+    use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
     use serde_json::json;
 
-    use super::super::CodewhaleClient;
+    use super::super::CodingAssistantClient;
 
     fn tool(name: &str) -> Tool {
         Tool {
@@ -1378,10 +1388,10 @@ mod dialect_seam_tests {
         }
     }
 
-    fn client(provider: &str, configure: impl FnOnce(&mut ProvidersConfig)) -> CodewhaleClient {
+    fn client(provider: &str, configure: impl FnOnce(&mut ProvidersConfig)) -> CodingAssistantClient {
         let mut providers = ProvidersConfig::default();
         configure(&mut providers);
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_0_0 = Some(provider.to_string());
             let __cw_config_init_0_1 = Some(providers);
             let mut __cw_config_init_0_value: Config = Config::default();
@@ -1402,13 +1412,13 @@ mod dialect_seam_tests {
     }
 
     fn sha256(value: &str) -> String {
-        codewhale_runtime::hashing::sha256_hex(value.as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(value.as_bytes())
     }
 
     /// The exact pre-processing `prepare_outbound_request` applies before the
     /// dialect builder runs. Reproduced here so the reference body is built
     /// from the same input, not from a differently-sanitized one.
-    fn preprocessed(client: &CodewhaleClient, request: MessageRequest) -> MessageRequest {
+    fn preprocessed(client: &CodingAssistantClient, request: MessageRequest) -> MessageRequest {
         client
             .bind_request_to_protocol(client.prepare_model_bound_request(request))
             .expect("protocol binding succeeds")
@@ -1440,7 +1450,7 @@ mod dialect_seam_tests {
                 __cw_config_init_1_value.providers = __cw_config_init_1_1;
                 __cw_config_init_1_value
             };
-            let client = CodewhaleClient::new(&config).unwrap();
+            let client = CodingAssistantClient::new(&config).unwrap();
             let mut request = request("fixture-model");
             request.max_tokens = 1500;
             let prepared = client.prepare_outbound_request(request, true).unwrap();
@@ -1493,13 +1503,13 @@ mod dialect_seam_tests {
         let client = client("moonshot", |providers| {
             providers.moonshot = configured(
                 "sk-test-kimi",
-                Some(codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL),
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL),
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             );
         });
         let prepared = client
             .prepare_outbound_request(
-                request(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+                request(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
                 true,
             )
             .expect("kimi code request prepares");
@@ -1522,7 +1532,7 @@ mod dialect_seam_tests {
         let reference = super::super::chat::build_chat_wire_body(
             &preprocessed(
                 &client,
-                request(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+                request(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
             ),
             client.api_provider(),
             client.base_url(),
@@ -1681,15 +1691,15 @@ mod dialect_seam_tests {
         }
     }
 
-    /// The official plan route requires Codewhale's own protected grant.
-    fn codex_client() -> CodewhaleClient {
+    /// The official plan route requires Coding Assistant's own protected grant.
+    fn codex_client() -> CodingAssistantClient {
         let _env_lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated ChatGPT credential home");
         let root = home
             .path()
             .canonicalize()
             .expect("canonical credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let mut config = {
             let __cw_config_init_2_0 = Some("openai-codex".to_string());
             let mut __cw_config_init_2_value: Config = Config::default();
@@ -1700,9 +1710,9 @@ mod dialect_seam_tests {
             .provider_config_for_mut(&config.test_identity_for_kind(ProviderKind::OpenaiCodex))
             .unwrap()
             .model = Some("gpt-5-codex".into());
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
             .expect("official test grant");
-        CodewhaleClient::new(&config).expect("official ChatGPT client")
+        CodingAssistantClient::new(&config).expect("official ChatGPT client")
     }
 
     #[test]
@@ -1716,7 +1726,7 @@ mod dialect_seam_tests {
         assert_eq!(prepared.endpoint.shape, RouteShape::CodexResponses);
         assert_eq!(prepared.endpoint.url, "https://api.openai.com/v1/responses");
         assert_eq!(prepared.body["tools"][0]["type"], "namespace");
-        assert_eq!(prepared.body["tools"][0]["name"], "codewhale");
+        assert_eq!(prepared.body["tools"][0]["name"], "coding-assistant");
         assert_eq!(
             prepared.body["tools"][0]["tools"].as_array().unwrap().len(),
             2
@@ -1742,12 +1752,12 @@ mod dialect_seam_tests {
         let scope = client.chatgpt_reasoning_api.as_ref().unwrap();
         let mut request = request("gpt-5-codex");
         for id in ["first", "second"] {
-            request.messages.push(codewhale_models::Message {
-                role: codewhale_models::Role::Assistant,
-                content: vec![codewhale_models::ContentBlock::Thinking {
+            request.messages.push(coding_assistant_models::Message {
+                role: coding_assistant_models::Role::Assistant,
+                content: vec![coding_assistant_models::ContentBlock::Thinking {
                     thinking: "readable-reasoning-must-stay-local".into(),
                     signature: None,
-                    state: Some(codewhale_models::OpaqueReasoningState {
+                    state: Some(coding_assistant_models::OpaqueReasoningState {
                         provider: "openai-codex".into(),
                         api: scope.clone(),
                         model: "gpt-5-codex".into(),

@@ -1,7 +1,7 @@
 use super::*;
 use crate::mcp::{McpPool, process_mcp_auth_context};
-use codewhale_mcp::config::{McpConfig, McpServerConfig};
-use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+use coding_assistant_mcp::config::{McpConfig, McpServerConfig};
+use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Mutex as StdMutex;
@@ -343,14 +343,14 @@ fn env_setup() -> (
 ) {
     let lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().unwrap();
-    let home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-    let backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+    let backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*");
     (lock, home, home_guard, backend, proxy)
 }
 
 fn http() -> reqwest::Client {
-    codewhale_release::tls::reqwest_client()
+    coding_assistant_release::tls::reqwest_client()
 }
 
 #[test]
@@ -456,7 +456,7 @@ fn oversized_jwt_claims_payload_is_rejected() {
 async fn begin_switch_refuses_reviewed_plugin_servers() {
     let (_lock, _home, _home_guard, _backend, _proxy) = env_setup();
     let mut server = server_config("https://auth.example/mcp");
-    server.reviewed_plugin = Some(codewhale_mcp::config::McpProvenance::new(()));
+    server.reviewed_plugin = Some(coding_assistant_mcp::config::McpProvenance::new(()));
     let error = match begin_oauth_switch_for_server_with_auth_context(
         "plugin",
         &server,
@@ -997,7 +997,7 @@ async fn new_account_tools_replace_the_old_account_catalog_after_pool_reconnect(
         .servers
         .insert("switching".to_string(), server.clone());
     let mut pool = McpPool::new(mcp_config)
-        .with_backend(codewhale_config::McpBackend::Rust)
+        .with_backend(coding_assistant_config::McpBackend::Rust)
         .with_network_policy(allow_policy());
     pool.get_or_connect("switching").await.unwrap();
     let first_tools: Vec<String> = pool
@@ -1093,7 +1093,7 @@ async fn cancelled_switch_after_clear_leaves_no_live_connection_or_tools() {
         .servers
         .insert("switching".to_string(), server.clone());
     let mut pool = McpPool::new(mcp_config)
-        .with_backend(codewhale_config::McpBackend::Rust)
+        .with_backend(coding_assistant_config::McpBackend::Rust)
         .with_network_policy(allow_policy());
     pool.get_or_connect("switching").await.unwrap();
     let first_tools: Vec<String> = pool

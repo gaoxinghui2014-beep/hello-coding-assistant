@@ -88,13 +88,13 @@ fn start_in(workspace: SealedWorkspace, launch: Launch<'_>) -> (SealedWorkspace,
         no_color,
         keep_composer,
     } = launch;
-    let sessions = workspace.home().join(".codewhale/sessions");
+    let sessions = workspace.home().join(".coding-assistant/sessions");
     std::fs::create_dir_all(&sessions).unwrap();
     workspace.trust_workspace().unwrap();
-    let mut fixtures = vec![(workspace.home().join(".codewhale/.onboarded"), Vec::new())];
+    let mut fixtures = vec![(workspace.home().join(".coding-assistant/.onboarded"), Vec::new())];
     if let Some(theme) = theme {
         fixtures.push((
-            workspace.home().join(".codewhale/settings.toml"),
+            workspace.home().join(".coding-assistant/settings.toml"),
             format!("theme = {theme:?}\n").into_bytes(),
         ));
     }
@@ -130,7 +130,7 @@ fn start_in(workspace: SealedWorkspace, launch: Launch<'_>) -> (SealedWorkspace,
             "command": "/usr/bin/false", "required": true
         }}});
         fixtures.push((
-            workspace.home().join(".codewhale/mcp.json"),
+            workspace.home().join(".coding-assistant/mcp.json"),
             serde_json::to_vec(&mcp).unwrap(),
         ));
     }
@@ -138,13 +138,13 @@ fn start_in(workspace: SealedWorkspace, launch: Launch<'_>) -> (SealedWorkspace,
         std::fs::write(path, contents).unwrap();
     }
 
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1")
         .env("NO_ANIMATIONS", if animated { "0" } else { "1" })
         .env("COLORTERM", "truecolor")
         .env("NO_COLOR", if no_color { "1" } else { "" })
@@ -511,7 +511,7 @@ fn launch_long_resume_title_preserves_warning_and_truthful_enter_hint() {
 #[ignore = "opt-in all-theme evidence; fixture sessions, no provider calls"]
 fn workbench_every_theme_visual_evidence() {
     assert!(std::env::var_os("QA_LAUNCH_CAPTURE_DIR").is_some());
-    for theme in codewhale_palette::SELECTABLE_THEMES {
+    for theme in coding_assistant_palette::SELECTABLE_THEMES {
         let (_workspace, mut tui) = start_with_theme(24, 80, true, &[TITLE], Some(theme.name()));
         capture(&mut tui, &format!("theme-{}-home", theme.name()));
         tui.paste("/statusline").unwrap();

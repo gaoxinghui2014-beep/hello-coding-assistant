@@ -14,11 +14,11 @@
 
 use std::time::Duration;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
-use codewhale_config::notifications::SubagentCompletionNotification;
-use codewhale_engine::tools::subagent::SubAgentStatus;
-use codewhale_notify::payload::{NotificationPayload, PREVIEW_MAX_CHARS, sanitize_field};
+use coding_assistant_config::notifications::SubagentCompletionNotification;
+use coding_assistant_engine::tools::subagent::SubAgentStatus;
+use coding_assistant_notify::payload::{NotificationPayload, PREVIEW_MAX_CHARS, sanitize_field};
 
 /// Finished background shells kept listed (muted) in the dock.
 pub const MAX_FINISHED_SHELLS: usize = 8;
@@ -156,12 +156,12 @@ impl FinishedWork {
             return None;
         }
         let result = self.result.as_deref()?;
-        let headline = codewhale_engine::agent_roster::result_headline(result)?;
+        let headline = coding_assistant_engine::agent_roster::result_headline(result)?;
         let bounded = crate::tui::notifications::text_summary(&headline)?;
         let whole = result
             .lines()
             .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with("<codewhale:"))
+            .filter(|line| !line.is_empty() && !line.starts_with("<coding-assistant:"))
             .collect::<Vec<_>>()
             .join(" ");
         let preview = sanitize_field(&if named {
@@ -311,7 +311,7 @@ pub fn background_finished_payload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::notifications::SubagentCompletionNotification as Mode;
+    use coding_assistant_config::notifications::SubagentCompletionNotification as Mode;
 
     fn agent(name: &str, status: SubAgentStatus, result: &str) -> FinishedWork {
         FinishedWork::agent(name, &status, result, Duration::from_secs(30))
@@ -394,7 +394,7 @@ mod tests {
         assert_eq!(payload.detail(), Some("audit docs"));
         assert_eq!(
             payload.preview(),
-            Some("Three links are stale. … open Codewhale for the full result")
+            Some("Three links are stale. … open Coding Assistant for the full result")
         );
         // A result that is only its headline is shown as it is.
         let whole = vec![agent("explore", SubAgentStatus::Completed, "Found it.")];
@@ -499,7 +499,7 @@ mod tests {
             let payload = background_finished_payload(Locale::En, &batch, false).unwrap();
             assert_eq!(
                 payload.kind(),
-                codewhale_notify::payload::NotificationKind::BackgroundTerminal
+                coding_assistant_notify::payload::NotificationKind::BackgroundTerminal
             );
             assert_eq!(
                 payload
@@ -539,13 +539,13 @@ mod tests {
         assert_eq!(described.name, "run workspace diagnostics");
 
         let fallback = FinishedWork::shell(
-            "  cargo   test\n -p codewhale-tui ",
+            "  cargo   test\n -p coding-assistant-tui ",
             Some("   \t\n "),
             FinishedOutcome::Done,
             "exit 0 · 2s".into(),
             Duration::from_secs(2),
         );
-        assert_eq!(fallback.name, "cargo test -p codewhale-tui");
+        assert_eq!(fallback.name, "cargo test -p coding-assistant-tui");
 
         let payload = background_finished_payload(Locale::En, &[described], false).unwrap();
         assert!(!payload.render_inline().contains("diagnostics"));

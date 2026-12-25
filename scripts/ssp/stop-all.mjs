@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * stop-all — 停止 start-all 启动的 Codewhale 开发进程。
+ * stop-all — 停止 start-all 启动的 Coding Assistant 开发进程。
  *
  * 优先读取 scripts/ssp/.run/state.json 中的 PID（taskkill /T /F 结束进程树）；
- * state 缺失时回退按默认端口 CODEWHALE_RUNTIME_PORT / 7878 查找监听进程，
- * 并且只结束镜像名为 codewhale.exe 的进程。
+ * state 缺失时回退按默认端口 CODING_ASSISTANT_RUNTIME_PORT / 7878 查找监听进程，
+ * 并且只结束镜像名为 coding-assistant.exe 的进程。
  */
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
@@ -16,15 +16,15 @@ const RUN_DIR = join(SCRIPT_DIR, '.run')
 const STATE_FILE = join(RUN_DIR, 'state.json')
 const RUNTIME_ENV_FILE = join(RUN_DIR, 'runtime.env')
 const IS_WIN = process.platform === 'win32'
-const PORT = Number(process.env.CODEWHALE_RUNTIME_PORT || process.env.CODEWHALE_PORT || 7878)
+const PORT = Number(process.env.CODING_ASSISTANT_RUNTIME_PORT || process.env.CODING_ASSISTANT_PORT || 7878)
 
 if (process.argv.includes('-h') || process.argv.includes('--help')) {
-  console.log(`Codewhale stop-all
+  console.log(`Coding Assistant stop-all
 
 Usage: scripts/ssp/stop-all
 
 Stops processes recorded by scripts/ssp/start-all (state.json).
-If state is missing, kills the codewhale.exe listener on port ${PORT}.`)
+If state is missing, kills the coding-assistant.exe listener on port ${PORT}.`)
   process.exit(0)
 }
 
@@ -43,7 +43,7 @@ if (state?.components?.length) {
   for (const pid of portOwners(PORT)) {
     if (killPid(pid)) {
       stopped += 1
-      console.log(`[stop-all] stopped codewhale.exe pid ${pid} on port ${PORT}`)
+      console.log(`[stop-all] stopped coding-assistant.exe pid ${pid} on port ${PORT}`)
     }
   }
 }
@@ -114,16 +114,16 @@ function portOwners(port) {
     const fields = line.trim().split(/\s+/)
     const pid = Number(fields[fields.length - 1])
     if (!Number.isInteger(pid) || pid <= 0) continue
-    if (!isCodewhaleProcess(pid)) continue
+    if (!isCodingAssistantProcess(pid)) continue
     owners.add(pid)
   }
   return [...owners]
 }
 
-function isCodewhaleProcess(pid) {
+function isCodingAssistantProcess(pid) {
   const result = spawnSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], {
     encoding: 'utf8',
   })
   if (result.status !== 0) return false
-  return /codewhale\.exe/i.test(result.stdout)
+  return /coding-assistant\.exe/i.test(result.stdout)
 }

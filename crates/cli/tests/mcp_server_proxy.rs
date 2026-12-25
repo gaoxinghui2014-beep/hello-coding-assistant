@@ -17,26 +17,26 @@ struct Fixture {
 
 impl Fixture {
     /// Seal HOME before anything writes config. The suite has written to the
-    /// real `~/.codewhale/config.toml` before (#4831); this test must never be
+    /// real `~/.coding-assistant/config.toml` before (#4831); this test must never be
     /// the one that does it again.
     fn new() -> Self {
         let root = TempDir::new().expect("fixture root");
         let home = root.path().join("sealed-home");
-        fs::create_dir_all(home.join(".codewhale")).expect("sealed config dir");
-        fs::write(home.join(".codewhale").join("config.toml"), "").expect("seed config");
+        fs::create_dir_all(home.join(".coding-assistant")).expect("sealed config dir");
+        fs::write(home.join(".coding-assistant").join("config.toml"), "").expect("seed config");
         Self { _root: root, home }
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(codewhale_binary());
+        let mut command = Command::new(coding_assistant_binary());
         command
             .current_dir(&self.home)
             .env_clear()
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("HOME", &self.home)
             .env("USERPROFILE", &self.home)
-            .env("CODEWHALE_HOME", self.home.join(".codewhale"))
-            .env("CODEWHALE_SECRET_BACKEND", "file");
+            .env("CODING_ASSISTANT_HOME", self.home.join(".coding-assistant"))
+            .env("CODING_ASSISTANT_SECRET_BACKEND", "file");
         command
     }
 
@@ -55,7 +55,7 @@ impl Fixture {
         );
     }
 
-    /// Drive `codewhale mcp-server` over stdio with `requests`, returning the
+    /// Drive `coding-assistant mcp-server` over stdio with `requests`, returning the
     /// parsed JSON-RPC responses plus stderr.
     fn run_mcp_server(&self, args: &[&str], requests: &[Value]) -> (Vec<Value>, String) {
         let mut child = self
@@ -65,7 +65,7 @@ impl Fixture {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn codewhale mcp-server");
+            .expect("spawn coding-assistant mcp-server");
 
         let mut stdin = child.stdin.take().expect("mcp-server stdin");
         let mut stdout = BufReader::new(child.stdout.take().expect("mcp-server stdout"));
@@ -100,11 +100,11 @@ impl Fixture {
     }
 }
 
-fn codewhale_binary() -> PathBuf {
-    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_codewhale").filter(|v| !v.is_empty()) {
+fn coding_assistant_binary() -> PathBuf {
+    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_coding-assistant").filter(|v| !v.is_empty()) {
         return PathBuf::from(path);
     }
-    if let Some(path) = option_env!("CARGO_BIN_EXE_codewhale") {
+    if let Some(path) = option_env!("CARGO_BIN_EXE_coding-assistant") {
         return PathBuf::from(path);
     }
     let mut path = std::env::current_exe().expect("current test executable path");
@@ -112,7 +112,7 @@ fn codewhale_binary() -> PathBuf {
     if path.ends_with("deps") {
         path.pop();
     }
-    path.join("codewhale")
+    path.join("coding-assistant")
 }
 
 fn initialize() -> Value {
@@ -142,7 +142,7 @@ fn both_cli_spellings_expose_the_same_native_read_only_tools() {
     assert_eq!(alias.len(), 4);
     assert_eq!(
         alias[0]["result"]["serverInfo"]["name"],
-        "codewhale-mcp-server"
+        "coding-assistant-mcp-server"
     );
     assert_eq!(alias[0]["result"]["protocolVersion"], "2024-11-05");
     let names: Vec<&str> = alias[1]["result"]["tools"]
@@ -167,7 +167,7 @@ fn alias_neither_launches_nor_rewrites_legacy_child_server_definitions() {
         "name": "retired-proxy", "command": marker,
         "env": {"PRIVATE_TOKEN": "test-only-sentinel"}
     }}]));
-    let config = fixture.home.join(".codewhale/config.toml");
+    let config = fixture.home.join(".coding-assistant/config.toml");
     let before = fs::read(&config).unwrap();
     let (responses, stderr) = fixture.run_mcp_server(
         &["mcp-server"],

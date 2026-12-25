@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use codewhale_execpolicy::ToolAskRule;
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_execpolicy::command_safety::{SafetyLevel, analyze_command};
-use codewhale_execpolicy::path_target::{PathTarget, resolve_path_target};
+use coding_assistant_execpolicy::ToolAskRule;
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_execpolicy::command_safety::{SafetyLevel, analyze_command};
+use coding_assistant_execpolicy::path_target::{PathTarget, resolve_path_target};
 use serde_json::Value;
 
 use super::auto_review::{ToolActionKind, credential_upload_texts};
@@ -49,7 +49,7 @@ pub fn classify_stakes(
 #[must_use]
 pub fn is_repo_law_prompt(description: &str) -> bool {
     description.starts_with("Repo law holds this write:")
-        && description.contains(".codewhale/constitution.json")
+        && description.contains(".coding-assistant/constitution.json")
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -125,7 +125,7 @@ fn exact_workspace_allow_rules(
         return Vec::new();
     }
     let workspace = workspace.to_string_lossy();
-    let Some(workspace) = codewhale_execpolicy::normalize_workspace_scope(workspace.as_ref())
+    let Some(workspace) = coding_assistant_execpolicy::normalize_workspace_scope(workspace.as_ref())
     else {
         return Vec::new();
     };
@@ -159,7 +159,7 @@ fn file_write_ask_rules(tool_name: &str, params: &Value, workspace: &Path) -> Ve
     };
     let workspace = workspace.to_string_lossy();
     let Some(relative) =
-        codewhale_execpolicy::normalize_workspace_relative_path(path, workspace.as_ref())
+        coding_assistant_execpolicy::normalize_workspace_relative_path(path, workspace.as_ref())
             .filter(|relative| !relative.is_empty())
     else {
         return Vec::new();
@@ -168,14 +168,14 @@ fn file_write_ask_rules(tool_name: &str, params: &Value, workspace: &Path) -> Ve
 }
 
 fn apply_patch_ask_rules(params: &Value, workspace: &Path) -> Vec<ToolAskRule> {
-    let Ok(preflight) = codewhale_tools::patch_preflight::preflight_apply_patch(params) else {
+    let Ok(preflight) = coding_assistant_tools::patch_preflight::preflight_apply_patch(params) else {
         return Vec::new();
     };
     let workspace = workspace.to_string_lossy();
     let mut rules = Vec::new();
     for path in preflight.touched_files {
         let Some(relative) =
-            codewhale_execpolicy::normalize_workspace_relative_path(&path, workspace.as_ref())
+            coding_assistant_execpolicy::normalize_workspace_relative_path(&path, workspace.as_ref())
                 .filter(|relative| !relative.is_empty())
         else {
             return Vec::new();

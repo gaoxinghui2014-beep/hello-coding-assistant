@@ -1,6 +1,6 @@
 //! Turning a local image file into a wire-ready image content block.
 //!
-//! CodeWhale's message model has been multimodal for a long time —
+//! Coding Assistant's message model has been multimodal for a long time —
 //! [`ContentBlock::ImageUrl`] round-trips
 //! through session persistence, compaction and all three wire builders. What it
 //! never had was a *faucet*: nothing outside `#[cfg(any(test, feature = "test-support"))]` ever constructed
@@ -43,7 +43,7 @@
 //! readable message beats letting one through to a provider-side 400.
 
 use anyhow::{Result, bail};
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::runtime::{
     MAX_RUNTIME_IMAGE_BYTES, MAX_RUNTIME_IMAGE_TOTAL_BYTES, MAX_RUNTIME_IMAGES, RuntimeImageInput,
 };
 use image::codecs::jpeg::JpegEncoder;
@@ -56,14 +56,14 @@ use std::path::{Path, PathBuf};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 use crate::model_profile::SupportState;
-use codewhale_models::image_window::{parse_data_url, tool_result_text_with_omission};
-use codewhale_models::{ContentBlock, ImageUrlContent};
+use coding_assistant_models::image_window::{parse_data_url, tool_result_text_with_omission};
+use coding_assistant_models::{ContentBlock, ImageUrlContent};
 
 /// Largest source image accepted, in bytes, before base64 expansion.
 ///
 /// Base64 inflates by 4/3, so this admits roughly 6.7 MB of request body per
 /// image. The number is Anthropic's documented per-image ceiling; keeping the
-/// tightest provider limit as the shared limit is what makes a "CodeWhale
+/// tightest provider limit as the shared limit is what makes a "Coding Assistant
 /// accepted it" verdict portable across routes.
 pub const MAX_IMAGE_BYTES: usize = 5 * 1024 * 1024;
 
@@ -76,7 +76,7 @@ pub const MAX_IMAGE_PIXELS: u64 = 33_554_432;
 /// Memory allocation limit for image decoding (64 MiB).
 pub const MAX_DECODE_ALLOC_BYTES: u64 = 64 * 1024 * 1024;
 pub const MAX_TOOL_RESULT_IMAGES: usize = 1;
-pub use codewhale_config::models_dev::ACCEPTED_IMAGE_MEDIA_TYPES;
+pub use coding_assistant_config::models_dev::ACCEPTED_IMAGE_MEDIA_TYPES;
 
 pub(crate) fn decode_limits() -> Limits {
     let mut limits = Limits::default();
@@ -288,11 +288,11 @@ pub struct AttachedImage {
 
 /// Validated image content returned by lowercase `read`.
 pub struct PreparedToolImage {
-    pub block: Option<codewhale_tools::ToolResultContentBlock>,
+    pub block: Option<coding_assistant_tools::ToolResultContentBlock>,
     pub note: String,
 }
 
-/// Prepare one provider-neutral tool-result image using Codewhale's existing
+/// Prepare one provider-neutral tool-result image using Coding Assistant's existing
 /// cross-provider format and size policy. Failure is a visible text receipt,
 /// not a failed file read.
 #[must_use]
@@ -316,7 +316,7 @@ pub fn prepare_tool_image_bytes(bytes: &[u8], mime_type: &str) -> PreparedToolIm
             )
         };
         return PreparedToolImage {
-            block: Some(codewhale_tools::ToolResultContentBlock::Image {
+            block: Some(coding_assistant_tools::ToolResultContentBlock::Image {
                 mime_type: fitted_mime.to_string(),
                 data: payload.to_string(),
             }),
@@ -351,7 +351,7 @@ pub fn bound_rich_tool_result(
     let mut kept = Vec::with_capacity(1);
     let mut omitted = 0usize;
     for block in rich.content_blocks.drain(..) {
-        let codewhale_tools::ToolResultContentBlock::Image { mime_type, data } = &block;
+        let coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data } = &block;
         if kept.len() < MAX_TOOL_RESULT_IMAGES && valid_tool_image(mime_type, data) {
             kept.push(block);
         } else {
@@ -419,8 +419,8 @@ pub fn safe_tool_result_content_blocks(
 
 #[must_use]
 pub fn safe_tool_result_message_projection(
-    messages: &[codewhale_models::Message],
-) -> Vec<codewhale_models::Message> {
+    messages: &[coding_assistant_models::Message],
+) -> Vec<coding_assistant_models::Message> {
     let mut projected = messages.to_vec();
     for message in &mut projected {
         for block in &mut message.content {
@@ -449,7 +449,7 @@ impl AttachedImage {
 /// Extension sniffing is not enough here: the extension is attacker- and
 /// typo-controlled, while what the provider validates is the payload. A
 /// `.png` holding JPEG bytes must be declared `image/jpeg` or the request is
-/// rejected with a media-type mismatch that reads like a CodeWhale bug.
+/// rejected with a media-type mismatch that reads like a Coding Assistant bug.
 ///
 /// Returns `None` for anything that is not one of the four accepted formats;
 /// [`detect_rejected_format`] names the near-misses so the error can be
@@ -778,16 +778,16 @@ fn sniff_image_file(path: &Path) -> Option<&'static str> {
 /// model text, so a tool result cannot widen what a read may open. Pure
 /// string work; [`resolve_user_attached_image`] does the filesystem half.
 #[must_use]
-pub fn user_attached_image_references(messages: &[codewhale_models::Message]) -> Vec<String> {
+pub fn user_attached_image_references(messages: &[coding_assistant_models::Message]) -> Vec<String> {
     messages
         .iter()
-        .filter(|message| message.role == codewhale_models::Role::User)
+        .filter(|message| message.role == coding_assistant_models::Role::User)
         .flat_map(|message| &message.content)
         .filter_map(|block| match block {
             ContentBlock::Text { text, .. } => Some(text.as_str()),
             _ => None,
         })
-        .flat_map(codewhale_core::media_attachment_references)
+        .flat_map(coding_assistant_core::media_attachment_references)
         .filter(|reference| reference.kind == "image")
         .map(|reference| reference.path)
         .collect()
@@ -819,9 +819,9 @@ pub fn resolve_user_attached_image(references: &[String], raw: &str) -> Option<P
 /// Image blocks sent from the latest user prompt onward: this turn's
 /// attachments and tool-result images, not ones replayed from history.
 #[must_use]
-pub fn images_since_last_user_prompt(messages: &[codewhale_models::Message]) -> usize {
-    let is_prompt = |message: &codewhale_models::Message| {
-        message.role == codewhale_models::Role::User
+pub fn images_since_last_user_prompt(messages: &[coding_assistant_models::Message]) -> usize {
+    let is_prompt = |message: &coding_assistant_models::Message| {
+        message.role == coding_assistant_models::Role::User
             && message.content.iter().any(|block| {
                 matches!(
                     block,
@@ -876,7 +876,7 @@ pub struct ExpandedAttachments {
 /// sent, with the failure stated in-band rather than swallowed.
 #[must_use]
 pub fn expand_attachment_blocks(text: &str) -> ExpandedAttachments {
-    let references = codewhale_core::media_attachment_references(text);
+    let references = coding_assistant_core::media_attachment_references(text);
     let mut out = ExpandedAttachments::default();
     for reference in references {
         if reference.kind != "image" {
@@ -923,12 +923,12 @@ pub fn is_attachment_tag_block(block: &ContentBlock) -> bool {
     text == "</image>" || (text.starts_with("<image path=\"") && text.ends_with("\">"))
 }
 
-const SCREEN_SCOPE: &str = "_codewhale_screen_route";
+const SCREEN_SCOPE: &str = "_coding_assistant_screen_route";
 
 fn screen_scope(provider: &str, url: &str, model: &str) -> String {
     use sha2::{Digest, Sha256};
     let route = [provider, url.trim_end_matches('/'), model].join("\0");
-    codewhale_runtime::hashing::hex_bytes(Sha256::digest(route.as_bytes()))
+    coding_assistant_runtime::hashing::hex_bytes(Sha256::digest(route.as_bytes()))
 }
 
 pub(crate) fn bind_screen_images(
@@ -946,7 +946,7 @@ pub(crate) fn bind_screen_images(
 }
 
 pub(crate) fn project_screen_images(
-    messages: &mut [codewhale_models::Message],
+    messages: &mut [coding_assistant_models::Message],
     provider: &str,
     url: &str,
     model: &str,
@@ -998,7 +998,7 @@ pub(crate) fn project_screen_images(
 /// The image is replaced in place rather than removed, so the model is told
 /// why it is looking at a gap instead of being left to invent one.
 pub fn strip_images_when_unsupported(
-    messages: &mut [codewhale_models::Message],
+    messages: &mut [coding_assistant_models::Message],
     vision: SupportState,
     model: &str,
 ) -> usize {
@@ -1098,14 +1098,14 @@ pub struct ShrunkInlineImages {
 /// still looking at a body-size rejection must climb to the next rung rather
 /// than resend the same bytes, and when images are present but nothing was
 /// rewritten, the next rung is the only one that can still change the payload.
-pub fn shrink_images_for_request(messages: &mut [codewhale_models::Message]) -> ShrunkInlineImages {
+pub fn shrink_images_for_request(messages: &mut [coding_assistant_models::Message]) -> ShrunkInlineImages {
     shrink_images_for_request_with_budget(messages, COMPACTION_IMAGE_TOTAL_BUDGET_BYTES)
 }
 
 /// Budget-parameterized core of [`shrink_images_for_request`], kept separate
 /// so tests can drive it with small budgets and small images.
 pub fn shrink_images_for_request_with_budget(
-    messages: &mut [codewhale_models::Message],
+    messages: &mut [coding_assistant_models::Message],
     budget: usize,
 ) -> ShrunkInlineImages {
     let sizes = inline_image_sizes(messages);
@@ -1169,7 +1169,7 @@ pub fn shrink_images_for_request_with_budget(
 ///
 /// Returns the number of images replaced.
 pub fn replace_images_with_placeholders(
-    messages: &mut [codewhale_models::Message],
+    messages: &mut [coding_assistant_models::Message],
     reason: &str,
 ) -> usize {
     let mut replaced = 0;
@@ -1241,7 +1241,7 @@ fn decoded_len_estimate(payload: &str) -> usize {
 }
 
 /// Decoded-size estimates for every inline image, in request order.
-fn inline_image_sizes(messages: &[codewhale_models::Message]) -> Vec<usize> {
+fn inline_image_sizes(messages: &[coding_assistant_models::Message]) -> Vec<usize> {
     let mut sizes = Vec::new();
     for message in messages {
         for block in &message.content {

@@ -1,6 +1,6 @@
 //! Shared, host-bound test support for the FEAT-029 `debug::diagnostics` slice.
 //!
-//! This module lives at the `commands` root — outside `codewhale-commands` — so the public-surface and
+//! This module lives at the `commands` root — outside `coding-assistant-commands` — so the public-surface and
 //! host-regression suites share one harness and one normalisation contract
 //! instead of drifting copies.
 //!
@@ -17,7 +17,7 @@ use regex::Regex;
 use tempfile::TempDir;
 
 use crate::tui::app::{App, TuiOptions};
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 /// The shared home seal, re-exported so the diagnostics suites keep one import
 /// path. Take it first in any test whose output depends on the user's state
@@ -106,7 +106,7 @@ pub(crate) fn assert_fixture(name: &str, actual: &str) {
         context_fixture_for_host(
             &expected,
             std::env::consts::OS,
-            codewhale_sandbox::shell_dispatcher::global_dispatcher()
+            coding_assistant_sandbox::shell_dispatcher::global_dispatcher()
                 .kind()
                 .binary(),
         )
@@ -205,8 +205,8 @@ pub(crate) fn normalize_harness_paths(
     for separator in ['/', '\\'] {
         normalized = replace_path(
             &normalized,
-            &format!("{workspace}{separator}.codewhale/handoff.md"),
-            "<workspace>/.codewhale/handoff.md",
+            &format!("{workspace}{separator}.coding-assistant/handoff.md"),
+            "<workspace>/.coding-assistant/handoff.md",
         );
     }
     for (path, placeholder) in [
@@ -323,7 +323,7 @@ fn windows_paths_normalize_in_text_and_json_without_changing_other_data() {
     let workspace = Path::new(r"C:\Users\runner\Temp\fixture\workspace");
     let skills = Path::new(r"C:\Users\runner\Temp\fixture\skills");
     let memory = Path::new(r"C:\Users\runner\Temp\fixture\memory.md");
-    let handoff = format!("{}\\.codewhale/handoff.md", workspace.display());
+    let handoff = format!("{}\\.coding-assistant/handoff.md", workspace.display());
     let raw = format!(
         "handoff [{handoff}]\n{{\"handoff\":{},\"skills\":{},\"memory\":{},\"tokens\":22,\"other\":\"C:\\\\unrelated\"}}",
         serde_json::to_string(&handoff).unwrap(),
@@ -332,6 +332,6 @@ fn windows_paths_normalize_in_text_and_json_without_changing_other_data() {
     );
     assert_eq!(
         normalize_harness_paths(&raw, workspace, skills, memory),
-        "handoff [<workspace>/.codewhale/handoff.md]\n{\"handoff\":\"<workspace>/.codewhale/handoff.md\",\"skills\":\"<skills>\",\"memory\":\"<memory>\",\"tokens\":22,\"other\":\"C:\\\\unrelated\"}"
+        "handoff [<workspace>/.coding-assistant/handoff.md]\n{\"handoff\":\"<workspace>/.coding-assistant/handoff.md\",\"skills\":\"<skills>\",\"memory\":\"<memory>\",\"tokens\":22,\"other\":\"C:\\\\unrelated\"}"
     );
 }

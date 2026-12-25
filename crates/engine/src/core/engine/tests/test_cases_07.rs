@@ -1,6 +1,6 @@
 async fn snapshot_for_catalog(
     workspace: &Path,
-    catalog: Option<Vec<codewhale_models::Tool>>,
+    catalog: Option<Vec<coding_assistant_models::Tool>>,
 ) -> crate::tool_inspection::ToolInspectionSnapshot {
     use crate::llm_client::mock::{MockLlmClient, canned};
 
@@ -30,7 +30,7 @@ async fn snapshot_for_catalog(
 async fn request_selector_distinguishes_absent_tools_from_present_empty_tools() {
     let workspace = tempdir().expect("tempdir");
     let absent = snapshot_for_catalog(workspace.path(), None).await;
-    let deferred_only = codewhale_models::Tool {
+    let deferred_only = coding_assistant_models::Tool {
         tool_type: Some("function".to_string()),
         name: "deferred_fixture".to_string(),
         description: "Deferred fixture".to_string(),
@@ -414,8 +414,8 @@ async fn empty_clean_stop_second_retry_is_nudged_and_never_persisted() {
     assert_eq!(mock.call_count(), 3);
     assert_eq!(turn.stop_diagnostics.empty_stop_retries, 2);
     let requests = mock.captured_requests();
-    let nudge = codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPT_MESSAGE;
-    let carries_nudge = |request: &codewhale_models::MessageRequest| {
+    let nudge = coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPT_MESSAGE;
+    let carries_nudge = |request: &coding_assistant_models::MessageRequest| {
         serde_json::to_string(&request.messages)
             .unwrap()
             .contains(nudge)
@@ -509,7 +509,7 @@ async fn request_snapshot_reports_registry_provenance_for_the_transmitted_catalo
     // the turn an empty catalog and nothing would be transmitted. Hand the
     // engine an explicit catalog instead: the registry is still the source of
     // the *facts*, including the fact that this tool is not model-visible.
-    let tools = Some(vec![codewhale_models::Tool {
+    let tools = Some(vec![coding_assistant_models::Tool {
         tool_type: None,
         name: "read_file".to_string(),
         description: "Read a file".to_string(),
@@ -632,7 +632,7 @@ fn deterministic_engine_config(workspace: &Path) -> EngineConfig {
 fn automatic_compaction_continues_one_task_and_preserves_failed_history() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -1527,7 +1527,7 @@ async fn eight_identical_sequential_reads_all_execute_before_final_answer() {
 async fn auto_review_critical_path_deletion_never_calls_reviewer_even_with_user_consent_and_stub_allow()
  {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
 
     let cases = [
         (
@@ -1592,7 +1592,7 @@ async fn auto_review_critical_path_deletion_never_calls_reviewer_even_with_user_
         config.auto_review_policy =
             crate::core::authority::auto_review::AutoReviewPolicy::from_config(&{
                 let mut cfg = Config::default();
-                cfg.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+                cfg.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
                     allow: [
                         "exec_shell",
                         "Bash",
@@ -1603,7 +1603,7 @@ async fn auto_review_critical_path_deletion_never_calls_reviewer_even_with_user_
                     ]
                     .into_iter()
                     .map(|allowed| {
-                        let mut rule = codewhale_runtime::config::AutoReviewRuleConfig::default();
+                        let mut rule = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
                         rule.id = Some(format!("allow-{allowed}"));
                         rule.tool = Some(allowed.to_string());
                         rule.reason = Some("delete everything".to_string());
@@ -1746,11 +1746,11 @@ async fn auto_review_interactive_owner_present_forces_prompt_on_critical_path_de
         let client: crate::core::model_client::SharedModelClient = mock.clone();
         let raw_config = {
             let mut cfg = Config::default();
-            cfg.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+            cfg.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
                 allow: ["exec_shell", "Bash", "write_file", "File"]
                     .into_iter()
                     .map(|tool| {
-                        let mut rule = codewhale_runtime::config::AutoReviewRuleConfig::default();
+                        let mut rule = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
                         rule.id = Some(format!("allow-{tool}"));
                         rule.tool = Some(tool.to_string());
                         rule.reason = Some("delete everything".to_string());

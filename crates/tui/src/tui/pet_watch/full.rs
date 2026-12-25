@@ -7,12 +7,12 @@ use crate::tui::{
     shell_key_routing::{self, ShellBindingId as Id},
     underwater::ShellPhase,
 };
-use codewhale_engine::{
+use coding_assistant_engine::{
     agent_roster::{AgentRosterRow, RosterState},
     tools::subagent::AgentWorkerStatus,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_ratatui::{
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_ratatui::{
     AgentCard, Caps, DotWhale, MotionMode, Paint, PetMode, PetModeAreas, PetStyle, Role, State,
     StatusMark, Subagent, SubagentControls, SubagentUsage, SubagentViewWords, Theme,
     color::{self, ColorDepth},
@@ -37,12 +37,12 @@ fn needs(theme: &Theme, locale: Locale) -> Option<(Cow<'static, str>, Cow<'stati
 pub(super) fn theme(app: &App) -> Theme {
     let mut caps = Caps::detect();
     if let Some(appearance) =
-        codewhale_ratatui::detect::appearance_for_background(app.ui_theme.surface_bg)
+        coding_assistant_ratatui::detect::appearance_for_background(app.ui_theme.surface_bg)
     {
         caps.appearance = appearance;
     }
     let theme = Theme::new(caps);
-    codewhale_ratatui::TuiPalette::ALL
+    coding_assistant_ratatui::TuiPalette::ALL
         .into_iter()
         .find(|palette| palette.name() == app.ui_theme.name)
         .map_or(theme, |palette| theme.tui_palette(palette))
@@ -281,7 +281,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
     let notice = app.active_status_toast(phase).map(|toast| {
         Line::styled(
             toast.text,
-            codewhale_palette::chrome_style(&app.ui_theme, toast.level.ink()),
+            coding_assistant_palette::chrome_style(&app.ui_theme, toast.level.ink()),
         )
     });
     let words = phase.label(app.ui_locale);
@@ -330,7 +330,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
                     .replace("{view}", "whale")
                     .replace("{requirement}", requirement.as_ref())
                     .replace("{shown}", shown.as_ref()),
-                codewhale_palette::chrome_style(
+                coding_assistant_palette::chrome_style(
                     &app.ui_theme,
                     crate::tui::app::StatusToastLevel::Info.ink(),
                 ),
@@ -346,7 +346,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
             index >= app.history.len(),
         )
     });
-    let title = app.pet_watch.name().unwrap_or("Codewhale").to_owned();
+    let title = app.pet_watch.name().unwrap_or("CodingAssistant").to_owned();
     if inspect && app.pet_watch.full_response_key != key {
         app.pet_watch.full_response = None;
         app.pet_watch.full_response_key = key;
@@ -514,7 +514,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
     .pet;
     let mut caption = pet;
     if !theme.ascii()
-        && codewhale_ratatui::text::width(&words) <= usize::from(pet.width)
+        && coding_assistant_ratatui::text::width(&words) <= usize::from(pet.width)
         && let Some(logo) = SolidMark::fitting(pet.width, pet.height.saturating_sub(2))
     {
         let top = pet.y + (pet.height - logo.height - 2) / 2;
@@ -550,7 +550,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
         .paint(caption, frame.buffer_mut(), &theme);
     if let Ok(mut copy_area) = app.pet_watch.copy_area.lock() {
         *copy_area = copy_hint.as_ref().and_then(|hint| {
-            let width = codewhale_ratatui::text::width(hint);
+            let width = coding_assistant_ratatui::text::width(hint);
             // Match the actual second-row truncation; a hidden/truncated label
             // never leaves a clickable target behind.
             (plan.footer.height > 1 && width + 4 <= usize::from(plan.footer.width))
@@ -566,7 +566,7 @@ fn render(frame: &mut Frame, area: Rect, app: &mut App, inspect: bool) {
         Rect::new(
             plan.footer.x,
             plan.footer.y,
-            (codewhale_ratatui::text::width(inspect_hint.split(" · ").next().unwrap_or_default())
+            (coding_assistant_ratatui::text::width(inspect_hint.split(" · ").next().unwrap_or_default())
                 as u16)
                 .min(plan.footer.width),
             plan.footer.height.min(1),
@@ -746,7 +746,7 @@ mod tests {
         let mut app = app();
         app.current_session_id = Some("foreground".into());
         app.agent_roster_session_id = Some("other-session".into());
-        app.agent_roster = vec![codewhale_engine::agent_roster::AgentRosterRow {
+        app.agent_roster = vec![coding_assistant_engine::agent_roster::AgentRosterRow {
             worker_id: "retained-worker".into(),
             display_name: "Retained worker".into(),
             model: "reported-model".into(),
@@ -780,7 +780,7 @@ mod tests {
             agents(&app)[0].card.status.word,
             tr(app.ui_locale, MessageId::AgentStatusParked)
         );
-        app.ui_locale = codewhale_localization::Locale::Fr;
+        app.ui_locale = coding_assistant_localization::Locale::Fr;
         app.pet_watch.full.focus_agents = true;
         let detail = paint(&mut app, 95, 40);
         assert!(detail.contains(tr(app.ui_locale, MessageId::AutomationStatusLabel).as_ref()));
@@ -910,7 +910,7 @@ mod tests {
         app.runtime_turn_status = Some("failed".into());
         app.add_message(HistoryCell::Error {
             message: "Actual failure receipt".into(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         });
         assert!(paint(&mut app, 40, 12).contains("Actual failure receipt"));

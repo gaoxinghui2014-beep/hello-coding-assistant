@@ -1,8 +1,8 @@
 use super::{ExtensionHostManager, ExtensionHostOptions, HostAttachment};
 use crate::command_catalog::{BuiltinCommand, CatalogGuard, CommandCatalog, UserCommand};
 use crate::tools::spec::{ToolContext, ToolSpec};
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -33,9 +33,9 @@ pub fn fixtures_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/extension_host")
 }
 
-pub fn fake_authority(plugin_id: &str) -> codewhale_config::PluginAuthority {
-    codewhale_config::PluginAuthority {
-        plugin_id: codewhale_config::PluginId(plugin_id.to_string()),
+pub fn fake_authority(plugin_id: &str) -> coding_assistant_config::PluginAuthority {
+    coding_assistant_config::PluginAuthority {
+        plugin_id: coding_assistant_config::PluginId(plugin_id.to_string()),
         plugin_name: plugin_id.to_string(),
         workspace: PathBuf::from("/w"),
         state_path: PathBuf::from("/s"),
@@ -52,16 +52,16 @@ pub fn fake_authority(plugin_id: &str) -> codewhale_config::PluginAuthority {
 /// A Node for the integration tests, or `None` (skip) when there is none and
 /// the tests were not explicitly required.
 pub fn node_for_tests(test: &str) -> Option<PathBuf> {
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
-        codewhale_config::extension_host::ExtensionHostRuntime::Node,
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
+        coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         None,
         None,
         crate::extension_host::bundle_sha256(),
     );
     match resolution.selected.as_ref() {
         Some(runtime) => Some(runtime.path.clone()),
-        None if std::env::var_os("CODEWHALE_EXT_HOST_TESTS").is_some() => panic!(
-            "{test}: CODEWHALE_EXT_HOST_TESTS is set but no Node ^22.19 || >=24 was found: {}",
+        None if std::env::var_os("CODING_ASSISTANT_EXT_HOST_TESTS").is_some() => panic!(
+            "{test}: CODING_ASSISTANT_EXT_HOST_TESTS is set but no Node ^22.19 || >=24 was found: {}",
             resolution.failure()
         ),
         None => {
@@ -79,7 +79,7 @@ pub fn node_for_tests(test: &str) -> Option<PathBuf> {
 /// (trusted) and enabled through the real registry. Callers must hold a
 /// `TestPolicyGuard::extension_host(true)` on this thread.
 pub struct FixturePlugins {
-    _temp: codewhale_plugins::test_fixture::PluginTempDir,
+    _temp: coding_assistant_plugins::test_fixture::PluginTempDir,
     pub config: DiscoveryConfig,
     pub root: PathBuf,
     /// The stub built-in command catalog, so a fixture plugin's commands can
@@ -89,10 +89,10 @@ pub struct FixturePlugins {
 
 impl FixturePlugins {
     pub async fn new(names: &[&str]) -> Self {
-        use codewhale_plugins::install::{
+        use coding_assistant_plugins::install::{
             DEFAULT_MAX_SIZE_BYTES, PluginInstallOutcome, PluginInstallSource, install,
         };
-        let temp = codewhale_plugins::test_fixture::PluginTempDir::new().unwrap();
+        let temp = coding_assistant_plugins::test_fixture::PluginTempDir::new().unwrap();
         let workspace = temp.path().join("project");
         let user = temp.path().join("user");
         std::fs::create_dir_all(&workspace).unwrap();
@@ -101,7 +101,7 @@ impl FixturePlugins {
                 PluginInstallSource::LocalPath(fixtures_dir().join(name)),
                 &user,
                 DEFAULT_MAX_SIZE_BYTES,
-                &codewhale_net::network_policy::NetworkPolicy::default(),
+                &coding_assistant_net::network_policy::NetworkPolicy::default(),
                 false,
                 &|_| None,
             )
@@ -115,7 +115,7 @@ impl FixturePlugins {
         let config = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: user,
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: temp.path().join("state/plugin-state.json"),
         };
@@ -169,7 +169,7 @@ impl FixturePlugins {
         supervision: super::SupervisionOptions,
     ) -> Arc<ExtensionHostManager> {
         Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-            runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+            runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             node_override: Some(node),
             root: Some(self.root.clone()),
             supervision,

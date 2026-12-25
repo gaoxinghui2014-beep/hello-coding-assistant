@@ -13,8 +13,8 @@ use super::store::{
     FleetFile, FleetMember, FleetScope, FleetStoreError, load_fleet_at, load_fleet_in_scope,
     member_pins, provider_ids_match, resolve_selected_fleet, save_fleet, set_selected, slugify,
 };
-use codewhale_agent_contract::role::public_role_label;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_agent_contract::role::public_role_label;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Default name for the personal fleet created by the first `/fleet add` or
 /// ⇧F on a row in `/model` when no fleet is selected yet.
@@ -566,7 +566,7 @@ mod tests {
         fleet
     }
 
-    /// An isolated `CODEWHALE_HOME` and workspace; the guard must outlive
+    /// An isolated `CODING_ASSISTANT_HOME` and workspace; the guard must outlive
     /// the test body.
     fn isolated_workspace() -> (
         tempfile::TempDir,
@@ -575,7 +575,7 @@ mod tests {
     ) {
         let temp = tempfile::tempdir().expect("tempdir");
         let home = temp.path().join("home");
-        let guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let workspace = temp.path().join("repo");
         std::fs::create_dir_all(&workspace).expect("workspace");
         (temp, guard, workspace)

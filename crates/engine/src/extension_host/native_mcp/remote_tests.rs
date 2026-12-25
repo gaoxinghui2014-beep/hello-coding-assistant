@@ -267,10 +267,10 @@ async fn native_remote_network_deny_and_credential_refusal_prevent_requests() {
     )
     .await;
     for backend in [McpBackend::Rust, McpBackend::Host] {
-        let policy: codewhale_net::network_policy::NetworkPolicy =
+        let policy: coding_assistant_net::network_policy::NetworkPolicy =
             serde_json::from_value(json!({"default":"deny","audit":false})).unwrap();
         let mut denied = pool(&fixture, &caller, backend).with_network_policy(
-            codewhale_net::network_policy::NetworkPolicyDecider::new(policy, None),
+            coding_assistant_net::network_policy::NetworkPolicyDecider::new(policy, None),
         );
         assert!(!denied.connect_all().await.is_empty());
         denied.shutdown_all().await;

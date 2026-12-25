@@ -1,9 +1,9 @@
 //! `/rc` command — account-owned web remote control (portable handler).
 
 use super::CommandResult;
-use codewhale_command_contract::facets::{CommandSessionControlContext, RemoteOpenOutcome};
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::{CommandSessionControlContext, RemoteOpenOutcome};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -35,7 +35,7 @@ impl ContractRegisterCommand<CommandResult> for RemoteControlCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
             handler: remote_control_contextual,
         }
     }
@@ -65,8 +65,8 @@ pub(in crate::commands) fn remote_control_portable(
                 } else {
                     "Starting account-owned web remote control…"
                 },
-                codewhale_command_contract::outcome::SessionAction::RemoteControl(
-                    codewhale_command_contract::outcome::SessionRemoteControlAction::Start,
+                coding_assistant_command_contract::outcome::SessionAction::RemoteControl(
+                    coding_assistant_command_contract::outcome::SessionRemoteControlAction::Start,
                 ),
             )
         }
@@ -100,8 +100,8 @@ pub(in crate::commands) fn remote_control_portable(
             }
             CommandResult::with_message_and_action(
                 "Stopping web remote control…",
-                codewhale_command_contract::outcome::SessionAction::RemoteControl(
-                    codewhale_command_contract::outcome::SessionRemoteControlAction::Stop,
+                coding_assistant_command_contract::outcome::SessionAction::RemoteControl(
+                    coding_assistant_command_contract::outcome::SessionRemoteControlAction::Stop,
                 ),
             )
         }
@@ -113,7 +113,7 @@ pub(in crate::commands) fn remote_control_portable(
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::{RemoteLink, RemoteOpenOutcome, RemoteStartInfo};
+    use coding_assistant_command_contract::facets::{RemoteLink, RemoteOpenOutcome, RemoteStartInfo};
 
     fn fake_with_defaults() -> super::super::control_test_support::FakeControl {
         super::super::control_test_support::FakeControl {
@@ -142,8 +142,8 @@ mod tests {
             assert!(matches!(
                 result.action,
                 Some(
-                    codewhale_command_contract::outcome::SessionAction::RemoteControl(
-                        codewhale_command_contract::outcome::SessionRemoteControlAction::Start
+                    coding_assistant_command_contract::outcome::SessionAction::RemoteControl(
+                        coding_assistant_command_contract::outcome::SessionRemoteControlAction::Start
                     )
                 )
             ));
@@ -263,8 +263,8 @@ mod tests {
         assert!(matches!(
             stopped.action,
             Some(
-                codewhale_command_contract::outcome::SessionAction::RemoteControl(
-                    codewhale_command_contract::outcome::SessionRemoteControlAction::Stop
+                coding_assistant_command_contract::outcome::SessionAction::RemoteControl(
+                    coding_assistant_command_contract::outcome::SessionRemoteControlAction::Stop
                 )
             )
         ));
@@ -280,7 +280,7 @@ mod tests {
 
     #[test]
     fn rc_missing_control_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = remote_control_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(

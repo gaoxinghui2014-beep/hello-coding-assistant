@@ -7,7 +7,7 @@ use super::review::{PrReviewPlan, ReviewOutput};
 use super::review_pr::GhPullRequest;
 use super::spec::{ToolContext, ToolError};
 use crate::extension_host::StockOperation;
-use codewhale_runtime::features::Feature;
+use coding_assistant_runtime::features::Feature;
 
 pub fn view_snapshot(view: &GhPullRequest) -> Value {
     json!({"title":view.title,"body":view.body,"base":view.base,"head":view.head,"url":view.url,"head_sha":view.head_sha,"base_sha":view.base_sha,"changed_files":view.changed_files})
@@ -125,7 +125,7 @@ pub async fn report(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_dependencies::ExternalTool;
+    use coding_assistant_dependencies::ExternalTool;
     #[tokio::test]
     async fn disabled_review_host_refuses_before_demand_or_provider() {
         let temp = tempfile::tempdir().unwrap();
@@ -152,7 +152,7 @@ mod tests {
     #[tokio::test(flavor = "current_thread")]
     async fn actual_review_pass_host_reuses_pinned_context_and_partial_plan_exactly() {
         let _home = crate::test_support::SealedHome::new();
-        let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+        let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
         let Some(node) =
             crate::extension_host::test_support::node_for_tests("review_pass_context_parity")
         else {
@@ -161,7 +161,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let manager = std::sync::Arc::new(crate::extension_host::ExtensionHostManager::new(
             crate::extension_host::ExtensionHostOptions {
-                runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+                runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
                 node_override: Some(node),
                 root: Some(root.path().join("host")),
                 ..Default::default()
@@ -170,7 +170,7 @@ mod tests {
         let _manager =
             crate::extension_host::TestManagerGuard::install(std::sync::Arc::clone(&manager));
         let git = |args: &[&str]| {
-            let output = codewhale_dependencies::Git::command()
+            let output = coding_assistant_dependencies::Git::command()
                 .unwrap()
                 .args(args)
                 .current_dir(root.path())
@@ -187,7 +187,7 @@ mod tests {
         let hooks = root.path().join("no-hooks");
         std::fs::create_dir(&hooks).unwrap();
         git(&["config", "core.hooksPath", hooks.to_str().unwrap()]);
-        git(&["config", "user.name", "Codewhale Test"]);
+        git(&["config", "user.name", "Coding Assistant Test"]);
         git(&["config", "user.email", "test@example.invalid"]);
         let original = format!(
             "fn existing() {{\n{}\n}}\n",
@@ -253,7 +253,7 @@ mod tests {
             &plan.passes[0],
             root.path(),
         );
-        let mut flags = codewhale_runtime::features::Features::with_defaults();
+        let mut flags = coding_assistant_runtime::features::Features::with_defaults();
         flags.enable(Feature::ReviewHost);
         let context = ToolContext::new(root.path()).with_features(flags);
         let prompts = pr_prompts(7, &view, &plan, &context).await.unwrap();

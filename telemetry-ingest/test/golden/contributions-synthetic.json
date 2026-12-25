@@ -1,6 +1,6 @@
 {
-  "format": "codewhale-public-contributions-v1",
-  "repository": "codewhale-hq/CodeWhale",
+  "format": "coding-assistant-public-contributions-v1",
+  "repository": "coding-assistant-hq/CodingAssistant",
   "source": "synthetic",
   "coverage": {
     "issues_complete": true,

@@ -32,7 +32,7 @@
 //! appends a line to `sessions/.reconcile/receipts.jsonl` (a dropped thread
 //! binding is recorded in its store's `session-unbind-receipts.jsonl`), and
 //! the run's summary is kept in `sessions/.reconcile/last.json` for
-//! `codewhale doctor`.
+//! `coding-assistant doctor`.
 
 use std::collections::HashSet;
 use std::fs;
@@ -132,7 +132,7 @@ impl ReconcileSummary {
     pub fn notice(&self) -> Option<String> {
         if !self.changed() {
             return (!self.errors.is_empty())
-                .then(|| "Session check incomplete · codewhale doctor --full".to_owned());
+                .then(|| "Session check incomplete · coding-assistant doctor --full".to_owned());
         }
         let mut parts = Vec::new();
         if self.sessions_recovered > 0 {
@@ -148,12 +148,12 @@ impl ReconcileSummary {
         }
         let mut line = format!("Sessions repaired: {}", parts.join(", "));
         if self.set_aside_path.is_some() || !self.errors.is_empty() {
-            line.push_str(" · codewhale doctor --full");
+            line.push_str(" · coding-assistant doctor --full");
         }
         Some(line)
     }
 
-    /// The `codewhale doctor` detail for this run.
+    /// The `coding-assistant doctor` detail for this run.
     #[must_use]
     pub fn doctor_detail(&self) -> String {
         let when = self
@@ -185,7 +185,7 @@ impl ReconcileSummary {
                 line.push_str(&format!(" (+{} more)", self.errors.len() - 1));
             }
             line.push_str(
-                ". Nothing was lost; `codewhale doctor --repair-sessions --dry-run` lists every item",
+                ". Nothing was lost; `coding-assistant doctor --repair-sessions --dry-run` lists every item",
             );
         }
         line
@@ -266,7 +266,7 @@ pub fn reconcile(
     };
     let lock_file =
         crate::session_manager::open_private_lock_file(&sessions_dir.join(RECONCILE_LOCK_FILE))?;
-    if !codewhale_util::lock::try_lock_file_exclusive(&lock_file)? {
+    if !coding_assistant_util::lock::try_lock_file_exclusive(&lock_file)? {
         summary.skipped_concurrent = true;
         return Ok(summary);
     }
@@ -286,7 +286,7 @@ pub fn reconcile(
         let dir = sessions.sessions_dir().join(RECONCILE_DIR);
         fs::create_dir_all(&dir)?;
         let bytes = serde_json::to_vec_pretty(&summary).map_err(io::Error::other)?;
-        codewhale_util::utils::write_atomic(&dir.join(LAST_RUN_FILE), &bytes)?;
+        coding_assistant_util::utils::write_atomic(&dir.join(LAST_RUN_FILE), &bytes)?;
     }
     drop(lock_file);
     Ok(summary)
@@ -540,7 +540,7 @@ fn document_id(path: &Path) -> Option<String> {
         return None;
     }
     let id = path.file_stem()?.to_str()?;
-    codewhale_runtime::artifacts::is_valid_session_id(id).then(|| id.to_string())
+    coding_assistant_runtime::artifacts::is_valid_session_id(id).then(|| id.to_string())
 }
 
 /// Store bindings and ids of every readable document and checkpoint. With
@@ -757,7 +757,7 @@ impl Run<'_> {
             let Some(owner_id) = owner.to_str() else {
                 continue;
             };
-            if !codewhale_runtime::artifacts::is_valid_session_id(owner_id)
+            if !coding_assistant_runtime::artifacts::is_valid_session_id(owner_id)
                 || !entry.path().is_dir()
             {
                 continue;
@@ -791,7 +791,7 @@ impl Run<'_> {
 
     /// Every thread in every store (read-only; no locks) names its bound
     /// document and the id its engine writes under. Plus the host stores
-    /// outside the sessions directory (`codewhale serve`, task runtimes).
+    /// outside the sessions directory (`coding-assistant serve`, task runtimes).
     fn collect_thread_references(&self, stores: &[StoreDir], references: &mut References) {
         let mut roots: Vec<PathBuf> = stores.iter().map(|store| store.path.clone()).collect();
         let tasks = crate::task_manager::default_tasks_dir().join("runtime");
@@ -1018,7 +1018,7 @@ impl Run<'_> {
             thread
                 .system_prompt
                 .clone()
-                .map(codewhale_models::SystemPrompt::Text)
+                .map(coding_assistant_models::SystemPrompt::Text)
                 .as_ref(),
             Some(thread.mode.as_str()),
         );
@@ -1053,7 +1053,7 @@ impl Run<'_> {
             .flatten()
             .filter_map(|entry| {
                 let name = entry.file_name().to_str()?.to_string();
-                (codewhale_runtime::artifacts::is_valid_session_id(&name) && entry.path().is_dir())
+                (coding_assistant_runtime::artifacts::is_valid_session_id(&name) && entry.path().is_dir())
                     .then(|| (name, entry.path()))
             })
             .collect();

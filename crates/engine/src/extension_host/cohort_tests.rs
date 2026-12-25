@@ -14,15 +14,15 @@ use super::tier::{HostCohort, HostTier, PluginCohort};
 use super::{ExtensionHostManager, ExtensionHostOptions, HostSlot};
 use crate::command_catalog::CatalogGuard;
 use crate::tools::spec::ToolContext;
-use codewhale_config::OwnerRef;
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_config::OwnerRef;
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
 };
-use codewhale_plugins::install::{
+use coding_assistant_plugins::install::{
     DEFAULT_MAX_SIZE_BYTES, PluginInstallOutcome, PluginInstallSource, install,
 };
 
@@ -95,7 +95,7 @@ impl CohortTestFixture {
                 PluginInstallSource::LocalPath(fixtures_dir().join(name)),
                 &user,
                 DEFAULT_MAX_SIZE_BYTES,
-                &codewhale_net::network_policy::NetworkPolicy::default(),
+                &coding_assistant_net::network_policy::NetworkPolicy::default(),
                 false,
                 &|_| None,
             )
@@ -110,7 +110,7 @@ impl CohortTestFixture {
         let config = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: user.clone(),
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: temp.path().join("state/plugin-state.json"),
         };
@@ -134,7 +134,7 @@ impl CohortTestFixture {
                 PluginInstallSource::LocalPath(fixtures_dir().join(plugin)),
                 &self.user,
                 DEFAULT_MAX_SIZE_BYTES,
-                &codewhale_net::network_policy::NetworkPolicy::default(),
+                &coding_assistant_net::network_policy::NetworkPolicy::default(),
                 false,
                 &|_| None,
             )
@@ -148,7 +148,7 @@ impl CohortTestFixture {
         let config = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: self.user.clone(),
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: self.config.state_path.clone(),
         };
@@ -249,7 +249,7 @@ impl CohortTestFixture {
     fn review_by_auto_review(&self, name: &str, workspace: &Path) {
         let mut config = self.config.clone();
         config.workspace = workspace.to_path_buf();
-        config.workspace_plugins_dir = workspace.join(".codewhale/plugins");
+        config.workspace_plugins_dir = workspace.join(".coding-assistant/plugins");
         let mut registry = discover_with_config(&config);
         let approver = PluginApprover::Agent(AgentApproval {
             posture: AgentPosture::AutoReview,

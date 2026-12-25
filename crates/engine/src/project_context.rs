@@ -1,4 +1,4 @@
-//! Project context loading for Codewhale.
+//! Project context loading for Coding Assistant.
 //!
 //! This module handles loading project-specific context files that provide
 //! instructions and context to the AI agent. These include:
@@ -6,11 +6,11 @@
 //! - `AGENTS.md` - Cross-agent project instructions (canonical, highest priority)
 //! - `.claude/instructions.md` - Claude-style hidden instructions (compat)
 //! - `CLAUDE.md` - Claude-style instructions (compat)
-//! - `.codewhale/instructions.md` - Hidden instructions file (compat)
+//! - `.coding-assistant/instructions.md` - Hidden instructions file (compat)
 //! - `.deepseek/instructions.md` - Hidden instructions file (legacy)
 //!
-//! Codewhale-specific repo authority/prioritization policy lives separately in
-//! `.codewhale/constitution.json` and is rendered as its own higher-authority
+//! CodingAssistant-specific repo authority/prioritization policy lives separately in
+//! `.coding-assistant/constitution.json` and is rendered as its own higher-authority
 //! block. The loaded content is injected into the system prompt to give the
 //! agent context about the project's conventions, structure, and requirements.
 
@@ -41,22 +41,22 @@ use self::types::ProjectContextError;
 pub use self::types::project_instructions_source_label;
 use self::types::repo_relative_source_label;
 pub use self::types::{PinnedProjectInstructions, ProjectContext};
-use codewhale_config::instruction_budget::DEFAULT_FILE_MAX_BYTES;
+use coding_assistant_config::instruction_budget::DEFAULT_FILE_MAX_BYTES;
 
 /// Names of project context files to look for, in priority order.
 ///
 /// `AGENTS.md` is the canonical cross-agent project-instructions file.
-/// `WHALE.md` is no longer an active context surface; when present, Codewhale
-/// reports a migration warning but ignores it. Codewhale-specific repo
-/// authority now lives in `.codewhale/constitution.json`, not a bespoke
+/// `WHALE.md` is no longer an active context surface; when present, Coding Assistant
+/// reports a migration warning but ignores it. CodingAssistant-specific repo
+/// authority now lives in `.coding-assistant/constitution.json`, not a bespoke
 /// markdown file. `CLAUDE.md` and the `*/instructions.md` variants are
-/// read-only compatibility fallbacks; Codewhale never creates or recommends
+/// read-only compatibility fallbacks; Coding Assistant never creates or recommends
 /// them.
 const PROJECT_CONTEXT_FILES: &[&str] = &[
     "AGENTS.md",
     ".claude/instructions.md",
     "CLAUDE.md",
-    ".codewhale/instructions.md",
+    ".coding-assistant/instructions.md",
     ".deepseek/instructions.md",
 ];
 
@@ -110,7 +110,7 @@ impl ForeignInstructionFormat {
         match self {
             Self::Claude => &[".claude/instructions.md", "CLAUDE.md"],
             // The remaining formats are imported through the bounded-fragment
-            // loader in `codewhale_core::fragments`, not through this chain.
+            // loader in `coding_assistant_core::fragments`, not through this chain.
             _ => &[],
         }
     }
@@ -124,7 +124,7 @@ impl ForeignInstructionFormat {
     }
 
     /// Candidates handled by the bounded-fragment loader in
-    /// `codewhale_core::fragments` rather than by the instruction chain.
+    /// `coding_assistant_core::fragments` rather than by the instruction chain.
     fn fragment_candidates(self) -> &'static [&'static str] {
         match self {
             Self::Cursor => &[".cursorrules", ".cursor/rules"],
@@ -144,7 +144,7 @@ impl ForeignInstructionFormat {
 ///
 /// Resolved from config once and read by the loader. Empty by default: a fresh
 /// checkout containing a `CLAUDE.md` written for another tool contributes
-/// nothing to Codewhale's standing instructions until someone says so.
+/// nothing to Coding Assistant's standing instructions until someone says so.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ForeignInstructionImports {
     enabled: std::collections::BTreeSet<&'static str>,
@@ -223,17 +223,17 @@ impl Default for InstructionSettings {
         Self {
             budget: InstructionBudgetConfig::default(),
             imports: ForeignInstructionImports::default(),
-            home: codewhale_paths::user_home(),
+            home: coding_assistant_paths::user_home(),
         }
     }
 }
 
 impl InstructionSettings {
-    pub fn from_config(config: &codewhale_runtime::config::Config) -> Self {
+    pub fn from_config(config: &coding_assistant_runtime::config::Config) -> Self {
         Self {
             budget: config.instruction_budget.clone().unwrap_or_default(),
             imports: ForeignInstructionImports::from_config(&config.project_instruction_imports).0,
-            home: codewhale_paths::user_home(),
+            home: coding_assistant_paths::user_home(),
         }
     }
 
@@ -251,14 +251,14 @@ impl InstructionSettings {
 /// Instruction file candidates in priority order for the active opt-in set.
 fn context_files_for(imports: &ForeignInstructionImports) -> Vec<&'static str> {
     // Order is priority: `load_dir_instructions` takes the first usable match
-    // in a directory. AGENTS.md leads, then Codewhale's own files, and only
+    // in a directory. AGENTS.md leads, then Coding Assistant's own files, and only
     // then anything imported from another tool — an imported CLAUDE.md must
-    // never outrank .codewhale/instructions.md the way the old flat list let
+    // never outrank .coding-assistant/instructions.md the way the old flat list let
     // it. Only an enabled import adds a foreign candidate here; the source
     // listing adds the opt-in `claude_fallback` candidates itself.
     let mut files: Vec<&'static str> = vec![
         "AGENTS.md",
-        ".codewhale/instructions.md",
+        ".coding-assistant/instructions.md",
         ".deepseek/instructions.md",
     ];
     for format in ForeignInstructionFormat::ALL {
@@ -271,7 +271,7 @@ fn context_files_for(imports: &ForeignInstructionImports) -> Vec<&'static str> {
 
 /// Rules directories for the active opt-in set.
 fn rules_dirs_for(imports: &ForeignInstructionImports) -> Vec<&'static str> {
-    let mut dirs: Vec<&'static str> = vec![".codewhale/rules"];
+    let mut dirs: Vec<&'static str> = vec![".coding-assistant/rules"];
     for format in ForeignInstructionFormat::ALL {
         if imports.is_enabled(*format) {
             dirs.extend(format.rules_dirs());
@@ -324,10 +324,10 @@ fn unimported_foreign_warnings(
             .iter()
             .any(|relative| rules_dir_has_loadable_content(workspace, relative));
         let fragment_present =
-            codewhale_core::fragments::load_selected_project_instruction_fragment_with_reader(
+            coding_assistant_core::fragments::load_selected_project_instruction_fragment_with_reader(
                 workspace,
                 format.fragment_candidates(),
-                |path| codewhale_util::fs_confined::open_read(workspace, path),
+                |path| coding_assistant_util::fs_confined::open_read(workspace, path),
             )
             .is_some();
         // Keep discovery aligned with the loaders. A path can exist without
@@ -345,7 +345,7 @@ fn unimported_foreign_warnings(
         return Vec::new();
     }
     vec![format!(
-        "Found instruction files for {} in this workspace; they are not loaded.          Codewhale reads AGENTS.md and its own instruction files by default.          To import them, set project_instruction_imports = [{}] in config.",
+        "Found instruction files for {} in this workspace; they are not loaded.          Coding Assistant reads AGENTS.md and its own instruction files by default.          To import them, set project_instruction_imports = [{}] in config.",
         seen.join(", "),
         seen.iter()
             .map(|key| format!("\"{key}\""))
@@ -355,33 +355,33 @@ fn unimported_foreign_warnings(
 }
 
 /// Rules directories auto-discovered at workspace level, in priority order.
-/// `.codewhale/rules/` is Codewhale-native; `.claude/rules/` is Claude compatibility.
+/// `.coding-assistant/rules/` is CodingAssistant-native; `.claude/rules/` is Claude compatibility.
 /// All `.md` files in these directories are loaded as project rules in filename order.
 /// Security model: same trust class as AGENTS.md — workspace-contained content only,
 /// no absolute-path escape. Does not require #417 project-config relaxation.
-const RULES_DIRS: &[&str] = &[".codewhale/rules", ".claude/rules"];
+const RULES_DIRS: &[&str] = &[".coding-assistant/rules", ".claude/rules"];
 
-/// File name of the deprecated Codewhale-native instructions file.
+/// File name of the deprecated CodingAssistant-native instructions file.
 const DEPRECATED_WHALE_FILENAME: &str = "WHALE.md";
 
 /// Warning surfaced when an ignored `WHALE.md` is present.
-const WHALE_IGNORED_WARNING: &str = "WHALE.md is ignored; move project instructions to AGENTS.md, or Codewhale-specific authority policy to .codewhale/constitution.json.";
+const WHALE_IGNORED_WARNING: &str = "WHALE.md is ignored; move project instructions to AGENTS.md, or CodingAssistant-specific authority policy to .coding-assistant/constitution.json.";
 
 /// User-level project instructions loaded as a fallback when the workspace and
 /// its parents do not define project context. Any global AGENTS.md takes
 /// priority over a global instructions.md (#3012). Within each file name,
-/// `.codewhale/` takes priority over vendor-neutral `.agents/`, which takes
+/// `.coding-assistant/` takes priority over vendor-neutral `.agents/`, which takes
 /// priority over legacy `.deepseek/`. Global `WHALE.md` files are ignored and
 /// reported as migration-only diagnostics.
-const GLOBAL_AGENTS_RELATIVE_PATH: &[&str] = &[".codewhale", "AGENTS.md"];
+const GLOBAL_AGENTS_RELATIVE_PATH: &[&str] = &[".coding-assistant", "AGENTS.md"];
 const GLOBAL_AGENTS_VENDOR_NEUTRAL_PATH: &[&str] = &[".agents", "AGENTS.md"];
 const GLOBAL_AGENTS_LEGACY_PATH: &[&str] = &[".deepseek", "AGENTS.md"];
-const GLOBAL_WHALE_RELATIVE_PATH: &[&str] = &[".codewhale", "WHALE.md"];
+const GLOBAL_WHALE_RELATIVE_PATH: &[&str] = &[".coding-assistant", "WHALE.md"];
 const GLOBAL_WHALE_VENDOR_NEUTRAL_PATH: &[&str] = &[".agents", "WHALE.md"];
 const GLOBAL_WHALE_LEGACY_PATH: &[&str] = &[".deepseek", "WHALE.md"];
 /// Global `instructions.md` (#3012): auto-loaded as a fallback context layer,
 /// ranked below AGENTS.md, mirroring the project-level precedence.
-const GLOBAL_INSTRUCTIONS_RELATIVE_PATH: &[&str] = &[".codewhale", "instructions.md"];
+const GLOBAL_INSTRUCTIONS_RELATIVE_PATH: &[&str] = &[".coding-assistant", "instructions.md"];
 const GLOBAL_INSTRUCTIONS_VENDOR_NEUTRAL_PATH: &[&str] = &[".agents", "instructions.md"];
 const GLOBAL_INSTRUCTIONS_LEGACY_PATH: &[&str] = &[".deepseek", "instructions.md"];
 
@@ -490,7 +490,7 @@ pub fn assemble_instruction_block(
         .instruction_segments
         .iter()
         .find(|item| item.origin == InstructionOrigin::WhaleSoul)
-        .map(|item| codewhale_runtime::hashing::sha256_hex(item.text.as_bytes()));
+        .map(|item| coding_assistant_runtime::hashing::sha256_hex(item.text.as_bytes()));
     let whale_soul_source_path = ctx
         .instruction_segments
         .iter()
@@ -620,7 +620,7 @@ pub fn startup_instruction_notice(
         let mut refused = loss.clone();
         refused.action = InstructionAction::Refused;
         let root = instruction_notice_root(&ctx.project_root, std::slice::from_ref(&refused));
-        let detail = refused.render_at_root(codewhale_localization::Locale::En, root.as_deref());
+        let detail = refused.render_at_root(coding_assistant_localization::Locale::En, root.as_deref());
         return Err(format!(
             "instruction budget refused this session (policy = \"refuse\"): {detail}"
         ));
@@ -640,7 +640,7 @@ pub fn startup_instruction_notice(
 fn read_instruction_file_bounded(path: &Path, cap: u64) -> std::io::Result<(String, bool)> {
     use std::io::Read as _;
 
-    let file = codewhale_util::fs_confined::open_user_read(path)?;
+    let file = coding_assistant_util::fs_confined::open_user_read(path)?;
     if !file.metadata()?.is_file() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -884,7 +884,7 @@ pub fn load_project_context_with_imports(
 struct DirLoadContext<'a> {
     imports: &'a ForeignInstructionImports,
     file_max_bytes: u64,
-    /// Read `CLAUDE.md` when no `AGENTS.md`/codewhale file is usable.
+    /// Read `CLAUDE.md` when no `AGENTS.md`/coding-assistant file is usable.
     claude_fallback: bool,
     /// Repository root for repo-relative segment labels.
     label_root: Option<&'a Path>,
@@ -895,8 +895,8 @@ struct DirLoadContext<'a> {
 
 /// Resolve one directory's instruction files.
 ///
-/// Selection follows OpenCode's model with codewhale's own sources preserved:
-/// `AGENTS.md` wins; codewhale's `.codewhale/instructions.md` (and the legacy
+/// Selection follows OpenCode's model with coding-assistant's own sources preserved:
+/// `AGENTS.md` wins; coding-assistant's `.coding-assistant/instructions.md` (and the legacy
 /// `.deepseek/` spelling) sit next; `CLAUDE.md` is co-read when the `claude`
 /// import is enabled and is read as a fallback only when `claude_fallback` is
 /// opted in. A candidate that
@@ -909,7 +909,7 @@ fn load_dir_instructions(dir: &Path, scope: &mut DirLoadContext<'_>) -> DirInstr
     let mut chain: Vec<(&'static str, InstructionOrigin)> = vec![
         ("AGENTS.md", InstructionOrigin::Agents),
         (
-            ".codewhale/instructions.md",
+            ".coding-assistant/instructions.md",
             InstructionOrigin::Instructions,
         ),
         (".deepseek/instructions.md", InstructionOrigin::Instructions),
@@ -1264,7 +1264,7 @@ fn load_project_context_with_settings_uncached(
 
     // Generate a bounded in-memory fallback when no context file exists
     // anywhere. This keeps prompt shape stable without creating project-local
-    // `.codewhale/` files merely because Codewhale was opened in a directory.
+    // `.coding-assistant/` files merely because Coding Assistant was opened in a directory.
     if !ctx.has_instructions()
         && let Some(generated) = generate_ephemeral_context(workspace)
     {
@@ -1278,8 +1278,8 @@ fn load_project_context_with_settings_uncached(
         ctx.rebuild_joined_instructions();
     }
 
-    // Load the Codewhale-specific repo authority policy
-    // (.codewhale/constitution.json) independently of the prose instructions —
+    // Load the CodingAssistant-specific repo authority policy
+    // (.coding-assistant/constitution.json) independently of the prose instructions —
     // it is a distinct, higher-authority artifact and may exist with or without
     // an AGENTS.md. Legacy WHALE.md files are ignored and reported as
     // migration-only diagnostics.
@@ -1418,7 +1418,7 @@ pub fn project_context_cache_candidate_paths(
     // and the superset keeps disabled-format discovery correct.
     for format in ForeignInstructionFormat::ALL {
         paths.extend(
-            codewhale_core::fragments::selected_project_instruction_candidate_files(
+            coding_assistant_core::fragments::selected_project_instruction_candidate_files(
                 &workspace,
                 format.fragment_candidates(),
             )
@@ -1581,10 +1581,10 @@ fn load_global_agents_context(
     let home = home_dir?;
 
     // Priority order (AGENTS.md preferred; instructions.md next, #3012):
-    // 1. ~/.codewhale/AGENTS.md       (canonical)
+    // 1. ~/.coding-assistant/AGENTS.md       (canonical)
     // 2. ~/.agents/AGENTS.md          (vendor-neutral fallback)
     // 3. ~/.deepseek/AGENTS.md        (legacy fallback)
-    // 4. ~/.codewhale/instructions.md (canonical)
+    // 4. ~/.coding-assistant/instructions.md (canonical)
     // 5. ~/.agents/instructions.md    (vendor-neutral fallback)
     // 6. ~/.deepseek/instructions.md  (legacy fallback)
     // 7. ~/.claude/CLAUDE.md          (last resort, `claude_fallback` only)
@@ -1635,7 +1635,7 @@ fn load_global_agents_context(
     }
 
     // `~/.claude/CLAUDE.md` is the last resort: foreign files never outrank
-    // codewhale's own, so it is read only when none of the six candidates
+    // coding-assistant's own, so it is read only when none of the six candidates
     // loaded.
     if chosen.is_none() && claude_fallback {
         let path = join_relative_components(home, &[".claude", "CLAUDE.md"]);
@@ -1713,8 +1713,8 @@ fn generate_ephemeral_context(workspace: &Path) -> Option<String> {
 
     Some(format!(
         "# Project Context (Auto-generated, ephemeral)\n\n\
-         > This context was generated in memory by Codewhale.\n\
-         > No .codewhale/instructions.md file was written.\n\n\
+         > This context was generated in memory by Coding Assistant.\n\
+         > No .coding-assistant/instructions.md file was written.\n\n\
          {overview}"
     ))
 }
@@ -1730,7 +1730,7 @@ fn load_context_file_limited(
     cap: u64,
 ) -> Result<String, ProjectContextError> {
     let file =
-        codewhale_util::fs_confined::open_read_linked_within(root, path).map_err(|source| {
+        coding_assistant_util::fs_confined::open_read_linked_within(root, path).map_err(|source| {
             ProjectContextError::Read {
                 path: path.to_path_buf(),
                 source,
@@ -1936,7 +1936,7 @@ fn load_global_context_file(path: &Path) -> Result<String, ProjectContextError> 
 }
 
 fn load_global_context_file_limited(path: &Path, cap: u64) -> Result<String, ProjectContextError> {
-    let file = codewhale_util::fs_confined::open_user_read(path).map_err(|source| {
+    let file = coding_assistant_util::fs_confined::open_user_read(path).map_err(|source| {
         ProjectContextError::Read {
             path: path.to_path_buf(),
             source,
@@ -1951,7 +1951,7 @@ pub fn create_default_agents_md(workspace: &Path) -> std::io::Result<PathBuf> {
 
     let default_content = r#"# Project Agent Instructions
 
-This file provides guidance to AI agents (Codewhale, Claude Code, etc.) when working with code in this repository.
+This file provides guidance to AI agents (Coding Assistant, Claude Code, etc.) when working with code in this repository.
 
 ## File Location
 
@@ -2011,20 +2011,20 @@ Use conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore
 /// Which layer of the instruction stack a source belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstructionSourceKind {
-    /// Chain candidate (`AGENTS.md`, `.codewhale/instructions.md`, opted-in
+    /// Chain candidate (`AGENTS.md`, `.coding-assistant/instructions.md`, opted-in
     /// foreign files) in a repository-root → workspace scope directory.
     Project,
-    /// `.md` file inside a rules directory (`.codewhale/rules`, opted-in
+    /// `.md` file inside a rules directory (`.coding-assistant/rules`, opted-in
     /// foreign rules dirs) at workspace scope.
     Rule,
-    /// User-level fallback (`~/.codewhale/AGENTS.md` and friends).
+    /// User-level fallback (`~/.coding-assistant/AGENTS.md` and friends).
     Global,
     /// File selected by the bounded foreign-fragment loader
-    /// (`codewhale_core::fragments`) for an opted-in format.
+    /// (`coding_assistant_core::fragments`) for an opted-in format.
     Fragment,
     /// Configured `instructions = [...]` file (#454).
     Configured,
-    /// `.codewhale/constitution.json` authority policy.
+    /// `.coding-assistant/constitution.json` authority policy.
     Constitution,
     /// Present but deliberately never loaded (deprecated `WHALE.md`).
     Ignored,
@@ -2320,13 +2320,13 @@ pub fn project_instruction_sources_with_settings(
     // mark the files the bounded loader's own selection walk picks.
     let fragment_candidates = fragment_candidates_for(imports);
     let fragment_loaded = |path: &Path| {
-        codewhale_util::fs_confined::open_read(&workspace, path)
+        coding_assistant_util::fs_confined::open_read(&workspace, path)
             .ok()
-            .and_then(codewhale_core::fragments::read_project_instruction_file)
+            .and_then(coding_assistant_core::fragments::read_project_instruction_file)
             .is_some()
     };
     let selected: std::collections::BTreeSet<PathBuf> =
-        codewhale_core::fragments::selected_project_instruction_candidate_files(
+        coding_assistant_core::fragments::selected_project_instruction_candidate_files(
             &workspace,
             &fragment_candidates,
         )
@@ -2468,7 +2468,7 @@ pub fn project_instruction_sources_with_settings(
         });
     }
 
-    // `.codewhale/constitution.json`, workspace → repository root. The loader
+    // `.coding-assistant/constitution.json`, workspace → repository root. The loader
     // stops at the first existing candidate whether it parses or not, so
     // later candidates — even ones that exist — are never evaluated.
     let (_block, constitution_source, _warnings) = load_repo_constitution_block(&workspace);
@@ -2520,7 +2520,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn confined_context_refuses_linked_parent_directories() {
-        for directory in [".codewhale", ".deepseek"] {
+        for directory in [".coding-assistant", ".deepseek"] {
             let workspace = tempdir().unwrap();
             let outside = tempdir().unwrap();
             fs::write(
@@ -2793,7 +2793,7 @@ mod tests {
         let repo = tmp.path().join("repo");
         fs::create_dir_all(repo.join(".git")).expect("mkdir .git");
         fs::write(repo.join(".git").join("HEAD"), "ref: refs/heads/main\n").expect("write HEAD");
-        let rules_dir = repo.join(".codewhale/rules");
+        let rules_dir = repo.join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(
             rules_dir.join("security.md"),
@@ -2805,7 +2805,7 @@ mod tests {
         let rules = ctx.rules_block.as_ref().expect("rules block");
 
         assert!(
-            rules.contains("<project_rule source=\".codewhale/rules/security.md\">"),
+            rules.contains("<project_rule source=\".coding-assistant/rules/security.md\">"),
             "the rule label must be repo-relative, got: {rules}"
         );
         assert!(
@@ -2836,7 +2836,7 @@ mod tests {
                 .expect("write nested");
             // Rules are discovered at workspace level, so the checkout tree
             // must carry them under the session's workspace too.
-            let rules_dir = workspace.join(".codewhale/rules");
+            let rules_dir = workspace.join(".coding-assistant/rules");
             fs::create_dir_all(&rules_dir).expect("mkdir rules");
             fs::write(rules_dir.join("security.md"), "No hardcoded secrets.").expect("write rule");
 
@@ -2845,7 +2845,7 @@ mod tests {
 
             assert!(block.contains("<!-- scoped instructions: nested/AGENTS.md"));
             assert!(
-                block.contains("<project_rule source=\"nested/.codewhale/rules/security.md\">"),
+                block.contains("<project_rule source=\"nested/.coding-assistant/rules/security.md\">"),
                 "rule label must be repo-relative, got: {block}"
             );
             assert!(
@@ -2870,7 +2870,7 @@ mod tests {
         // the label falls back to workspace-relative spelling, which stays
         // stable as long as the workspace tree itself is unchanged.
         let tmp = tempdir().expect("tempdir");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("security.md"), "No hardcoded secrets.").expect("write rule");
 
@@ -2878,7 +2878,7 @@ mod tests {
         let rules = ctx.rules_block.as_ref().expect("rules block");
 
         assert!(
-            rules.contains("<project_rule source=\".codewhale/rules/security.md\">"),
+            rules.contains("<project_rule source=\".coding-assistant/rules/security.md\">"),
             "the rule label must fall back to workspace-relative, got: {rules}"
         );
         assert!(
@@ -3112,9 +3112,9 @@ mod tests {
     fn constitution_json_renders_authority_block() {
         let tmp = tempdir().expect("tempdir");
         fs::create_dir(tmp.path().join(".git")).expect("mkdir .git");
-        fs::create_dir(tmp.path().join(".codewhale")).expect("mkdir .codewhale");
+        fs::create_dir(tmp.path().join(".coding-assistant")).expect("mkdir .coding-assistant");
         fs::write(
-            tmp.path().join(".codewhale").join("constitution.json"),
+            tmp.path().join(".coding-assistant").join("constitution.json"),
             r#"{
                 "schema_version": 1,
                 "authority": ["current user request", "live code and tests", "AGENTS.md"],
@@ -3131,7 +3131,7 @@ mod tests {
             .constitution_block
             .as_deref()
             .expect("constitution block rendered");
-        assert!(block.contains("<codewhale_repo_constitution"));
+        assert!(block.contains("<coding_assistant_repo_constitution"));
         // Same origin-label convention as project_instructions: file name
         // only, no absolute path in the provider-bound label (the locator
         // stays available via constitution_source_path and /constitution).
@@ -3149,7 +3149,7 @@ mod tests {
         assert!(
             ctx.constitution_source_path
                 .as_ref()
-                .is_some_and(|path| path.ends_with(".codewhale/constitution.json")),
+                .is_some_and(|path| path.ends_with(".coding-assistant/constitution.json")),
             "constitution source path should be visible: {:?}",
             ctx.constitution_source_path
         );
@@ -3157,7 +3157,7 @@ mod tests {
         assert!(
             ctx.as_system_block()
                 .expect("system block")
-                .contains("codewhale_repo_constitution")
+                .contains("coding_assistant_repo_constitution")
         );
     }
 
@@ -3165,9 +3165,9 @@ mod tests {
     fn stale_constitution_branch_policy_warns() {
         let tmp = tempdir().expect("tempdir");
         fs::create_dir(tmp.path().join(".git")).expect("mkdir .git");
-        fs::create_dir(tmp.path().join(".codewhale")).expect("mkdir .codewhale");
+        fs::create_dir(tmp.path().join(".coding-assistant")).expect("mkdir .coding-assistant");
         fs::write(
-            tmp.path().join(".codewhale").join("constitution.json"),
+            tmp.path().join(".coding-assistant").join("constitution.json"),
             r#"{
                 "schema_version": 1,
                 "authority": ["current user request"],
@@ -3194,9 +3194,9 @@ mod tests {
     fn malformed_constitution_warns_without_crashing() {
         let tmp = tempdir().expect("tempdir");
         fs::create_dir(tmp.path().join(".git")).expect("mkdir .git");
-        fs::create_dir(tmp.path().join(".codewhale")).expect("mkdir .codewhale");
+        fs::create_dir(tmp.path().join(".coding-assistant")).expect("mkdir .coding-assistant");
         fs::write(
-            tmp.path().join(".codewhale").join("constitution.json"),
+            tmp.path().join(".coding-assistant").join("constitution.json"),
             "{ not valid json",
         )
         .expect("write bad constitution");
@@ -3219,7 +3219,7 @@ mod tests {
         let workspace = tempdir().expect("workspace tempdir");
         let outside = tempdir().expect("outside tempdir");
         fs::create_dir(workspace.path().join(".git")).expect("mkdir .git");
-        fs::create_dir(workspace.path().join(".codewhale")).expect("mkdir .codewhale");
+        fs::create_dir(workspace.path().join(".coding-assistant")).expect("mkdir .coding-assistant");
         let outside_constitution = outside.path().join("constitution.json");
         fs::write(
             &outside_constitution,
@@ -3230,7 +3230,7 @@ mod tests {
             &outside_constitution,
             workspace
                 .path()
-                .join(".codewhale")
+                .join(".coding-assistant")
                 .join("constitution.json"),
         )
         .expect("symlink constitution");
@@ -3277,15 +3277,15 @@ mod tests {
         let ctx = load_project_context_with_parents_and_home(workspace.path(), Some(home.path()));
         assert!(ctx.has_instructions());
 
-        let generated_path = workspace.path().join(".codewhale").join("instructions.md");
+        let generated_path = workspace.path().join(".coding-assistant").join("instructions.md");
         assert_eq!(ctx.source_path, None);
         assert!(
             !generated_path.exists(),
             "generated project context should stay ephemeral"
         );
         assert!(
-            !workspace.path().join(".codewhale").exists(),
-            "loading context should not create a .codewhale directory"
+            !workspace.path().join(".coding-assistant").exists(),
+            "loading context should not create a .coding-assistant directory"
         );
         let generated = ctx.instructions.as_ref().expect("generated instructions");
         assert!(generated.contains("Project Context (Auto-generated, ephemeral)"));
@@ -3377,10 +3377,10 @@ mod tests {
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
         fs::create_dir(workspace.path().join(".git")).expect("mkdir git");
-        fs::create_dir(workspace.path().join(".codewhale")).expect("mkdir codewhale");
+        fs::create_dir(workspace.path().join(".coding-assistant")).expect("mkdir coding-assistant");
         let constitution = workspace
             .path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("constitution.json");
         fs::write(
             &constitution,
@@ -3426,7 +3426,7 @@ mod tests {
         let first =
             load_project_context_with_parents_cached_and_home(workspace.path(), Some(home.path()));
         assert!(first.has_instructions());
-        let generated_path = workspace.path().join(".codewhale").join("instructions.md");
+        let generated_path = workspace.path().join(".coding-assistant").join("instructions.md");
         assert!(
             !generated_path.exists(),
             "first load should not write generated instructions"
@@ -3541,15 +3541,15 @@ mod tests {
     }
 
     #[test]
-    fn test_codewhale_specific_path_wins_over_agents_path() {
+    fn test_coding_assistant_specific_path_wins_over_agents_path() {
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
 
-        let codewhale_dir = home.path().join(".codewhale");
-        fs::create_dir(&codewhale_dir).expect("mkdir .codewhale");
-        let codewhale_agents = codewhale_dir.join("AGENTS.md");
-        fs::write(&codewhale_agents, "Codewhale-specific instructions")
-            .expect("write codewhale agents");
+        let coding_assistant_dir = home.path().join(".coding-assistant");
+        fs::create_dir(&coding_assistant_dir).expect("mkdir .coding-assistant");
+        let coding_assistant_agents = coding_assistant_dir.join("AGENTS.md");
+        fs::write(&coding_assistant_agents, "CodingAssistant-specific instructions")
+            .expect("write coding-assistant agents");
 
         let agents_dir = home.path().join(".agents");
         fs::create_dir(&agents_dir).expect("mkdir .agents");
@@ -3561,14 +3561,14 @@ mod tests {
         assert!(ctx.has_instructions());
         let instructions = ctx.instructions.as_ref().unwrap();
         assert!(
-            instructions.contains("Codewhale-specific instructions"),
-            "Codewhale-specific global file should win:\n{instructions}"
+            instructions.contains("CodingAssistant-specific instructions"),
+            "CodingAssistant-specific global file should win:\n{instructions}"
         );
         assert!(
             !instructions.contains("Vendor-neutral instructions"),
             "lower-priority .agents file should be skipped:\n{instructions}"
         );
-        assert_eq!(ctx.source_path, Some(codewhale_agents));
+        assert_eq!(ctx.source_path, Some(coding_assistant_agents));
     }
 
     #[test]
@@ -3576,10 +3576,10 @@ mod tests {
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
 
-        let codewhale_dir = home.path().join(".codewhale");
-        fs::create_dir(&codewhale_dir).expect("mkdir .codewhale");
-        fs::write(codewhale_dir.join("WHALE.md"), "Global WHALE legacy")
-            .expect("write codewhale whale");
+        let coding_assistant_dir = home.path().join(".coding-assistant");
+        fs::create_dir(&coding_assistant_dir).expect("mkdir .coding-assistant");
+        fs::write(coding_assistant_dir.join("WHALE.md"), "Global WHALE legacy")
+            .expect("write coding-assistant whale");
 
         let agents_dir = home.path().join(".agents");
         fs::create_dir(&agents_dir).expect("mkdir .agents");
@@ -3613,10 +3613,10 @@ mod tests {
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
 
-        let codewhale_dir = home.path().join(".codewhale");
-        fs::create_dir(&codewhale_dir).expect("mkdir .codewhale");
-        let global_whale = codewhale_dir.join("WHALE.md");
-        fs::write(&global_whale, "Global WHALE legacy").expect("write codewhale whale");
+        let coding_assistant_dir = home.path().join(".coding-assistant");
+        fs::create_dir(&coding_assistant_dir).expect("mkdir .coding-assistant");
+        let global_whale = coding_assistant_dir.join("WHALE.md");
+        fs::write(&global_whale, "Global WHALE legacy").expect("write coding-assistant whale");
 
         let ctx = load_project_context_with_parents_and_home(workspace.path(), Some(home.path()));
 
@@ -3637,16 +3637,16 @@ mod tests {
 
     #[test]
     fn test_global_instructions_md_is_autoloaded_while_whale_is_ignored() {
-        // #3012: a global ~/.codewhale/instructions.md should be auto-loaded as
+        // #3012: a global ~/.coding-assistant/instructions.md should be auto-loaded as
         // a fallback context layer while legacy WHALE.md remains ignored.
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
 
-        let codewhale_dir = home.path().join(".codewhale");
-        fs::create_dir(&codewhale_dir).expect("mkdir .codewhale");
-        fs::write(codewhale_dir.join("WHALE.md"), "Global WHALE legacy")
-            .expect("write codewhale whale");
-        let global_instructions = codewhale_dir.join("instructions.md");
+        let coding_assistant_dir = home.path().join(".coding-assistant");
+        fs::create_dir(&coding_assistant_dir).expect("mkdir .coding-assistant");
+        fs::write(coding_assistant_dir.join("WHALE.md"), "Global WHALE legacy")
+            .expect("write coding-assistant whale");
+        let global_instructions = coding_assistant_dir.join("instructions.md");
         fs::write(&global_instructions, "Global instructions body")
             .expect("write global instructions");
 
@@ -3678,12 +3678,12 @@ mod tests {
         let workspace = tempdir().expect("workspace tempdir");
         let home = tempdir().expect("home tempdir");
 
-        let codewhale_dir = home.path().join(".codewhale");
-        fs::create_dir(&codewhale_dir).expect("mkdir .codewhale");
-        let global_agents = codewhale_dir.join("AGENTS.md");
+        let coding_assistant_dir = home.path().join(".coding-assistant");
+        fs::create_dir(&coding_assistant_dir).expect("mkdir .coding-assistant");
+        let global_agents = coding_assistant_dir.join("AGENTS.md");
         fs::write(&global_agents, "Global AGENTS canonical").expect("write global agents");
         fs::write(
-            codewhale_dir.join("instructions.md"),
+            coding_assistant_dir.join("instructions.md"),
             "Global instructions body",
         )
         .expect("write global instructions");
@@ -3804,9 +3804,9 @@ mod tests {
     // ── Rules directory auto-discovery tests ──
 
     #[test]
-    fn rules_from_codewhale_dir_are_loaded_as_project_context() {
+    fn rules_from_coding_assistant_dir_are_loaded_as_project_context() {
         let tmp = tempdir().expect("tempdir");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(
             rules_dir.join("security.md"),
@@ -3830,7 +3830,7 @@ mod tests {
     #[test]
     fn rules_are_loaded_in_filename_order() {
         let tmp = tempdir().expect("tempdir");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("zzz.md"), "last").expect("write");
         fs::write(rules_dir.join("aaa.md"), "first").expect("write");
@@ -3853,7 +3853,7 @@ mod tests {
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("style.md"), "Use tabs").expect("write");
 
-        // Default: another tool's rules directory is not Codewhale's law.
+        // Default: another tool's rules directory is not Coding Assistant's law.
         let ctx = load_project_context_with_imports(tmp.path(), &ForeignInstructionImports::none());
         assert!(
             ctx.rules_block.is_none(),
@@ -3868,7 +3868,7 @@ mod tests {
             ctx.warnings
         );
 
-        // Opted in by name: loaded, and ranked after Codewhale's own.
+        // Opted in by name: loaded, and ranked after Coding Assistant's own.
         let (imports, unknown) = ForeignInstructionImports::from_config(&["claude".to_string()]);
         assert!(unknown.is_empty());
         let ctx = load_project_context_with_imports(tmp.path(), &imports);
@@ -4002,38 +4002,38 @@ mod tests {
     }
 
     #[test]
-    fn codewhale_instructions_outrank_an_imported_claude_file() {
+    fn coding_assistant_instructions_outrank_an_imported_claude_file() {
         // On the previous default list CLAUDE.md sat at rank 3 and
-        // .codewhale/instructions.md at rank 4, so another tool's file won.
+        // .coding-assistant/instructions.md at rank 4, so another tool's file won.
         let tmp = tempdir().expect("tempdir");
-        fs::create_dir_all(tmp.path().join(".codewhale")).expect("mkdir codewhale");
+        fs::create_dir_all(tmp.path().join(".coding-assistant")).expect("mkdir coding-assistant");
         fs::write(
-            tmp.path().join(".codewhale/instructions.md"),
-            "CODEWHALE-OWN",
+            tmp.path().join(".coding-assistant/instructions.md"),
+            "CODING_ASSISTANT-OWN",
         )
-        .expect("write codewhale");
+        .expect("write coding-assistant");
         fs::write(tmp.path().join("CLAUDE.md"), "CLAUDE-FILE").expect("write claude");
 
         let (imports, _) = ForeignInstructionImports::from_config(&["claude".to_string()]);
         let files = context_files_for(&imports);
         let cw = files
             .iter()
-            .position(|f| *f == ".codewhale/instructions.md")
-            .expect("codewhale file in list");
+            .position(|f| *f == ".coding-assistant/instructions.md")
+            .expect("coding-assistant file in list");
         let cl = files
             .iter()
             .position(|f| *f == "CLAUDE.md")
             .expect("claude file in list");
         assert!(
             cl > cw,
-            "Codewhale's own instruction file must outrank an imported CLAUDE.md: {files:?}"
+            "Coding Assistant's own instruction file must outrank an imported CLAUDE.md: {files:?}"
         );
     }
 
     #[test]
     fn rules_directory_missing_does_not_crash() {
         let tmp = tempdir().expect("tempdir");
-        // No .codewhale/rules/ or .claude/rules/ directories exist
+        // No .coding-assistant/rules/ or .claude/rules/ directories exist
         let ctx = load_project_context(tmp.path());
         // Rules block should be None when no rules directories exist
         assert!(
@@ -4046,7 +4046,7 @@ mod tests {
     fn rules_coexist_with_agents_md() {
         let tmp = tempdir().expect("tempdir");
         fs::write(tmp.path().join("AGENTS.md"), "Main project instructions").expect("write");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("extra.md"), "Extra rule").expect("write");
 
@@ -4069,7 +4069,7 @@ mod tests {
     #[test]
     fn non_md_files_in_rules_dir_are_ignored() {
         let tmp = tempdir().expect("tempdir");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("notes.txt"), "should be ignored").expect("write");
         fs::write(rules_dir.join("valid.md"), "loaded").expect("write");
@@ -4087,7 +4087,7 @@ mod tests {
     #[test]
     fn rules_cap_truncates_excess_files() {
         let tmp = tempdir().expect("tempdir");
-        let rules_dir = tmp.path().join(".codewhale/rules");
+        let rules_dir = tmp.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
 
         // Create more files than the cap
@@ -4125,7 +4125,7 @@ mod tests {
     fn rules_rejects_symlinked_files() {
         let workspace = tempdir().expect("workspace tempdir");
         let outside = tempdir().expect("outside tempdir");
-        let rules_dir = workspace.path().join(".codewhale/rules");
+        let rules_dir = workspace.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
 
         let outside_rule = outside.path().join("outside.md");
@@ -4155,10 +4155,10 @@ mod tests {
         let outside_dir = outside.path().join("real_rules");
         fs::create_dir_all(&outside_dir).expect("mkdir outside dir");
         fs::write(outside_dir.join("secret.md"), "outside content").expect("write outside");
-        fs::create_dir_all(workspace.path().join(".codewhale")).expect("mkdir codewhale");
+        fs::create_dir_all(workspace.path().join(".coding-assistant")).expect("mkdir coding-assistant");
 
         // Symlink the directory itself, not individual files
-        std::os::unix::fs::symlink(&outside_dir, workspace.path().join(".codewhale/rules"))
+        std::os::unix::fs::symlink(&outside_dir, workspace.path().join(".coding-assistant/rules"))
             .expect("symlink rules dir");
 
         let ctx = load_project_context(workspace.path());
@@ -4178,11 +4178,11 @@ mod tests {
     #[test]
     fn rules_from_both_dirs_are_loaded_together() {
         let tmp = tempdir().expect("tempdir");
-        let codewhale_rules = tmp.path().join(".codewhale/rules");
+        let coding_assistant_rules = tmp.path().join(".coding-assistant/rules");
         let claude_rules = tmp.path().join(".claude/rules");
-        fs::create_dir_all(&codewhale_rules).expect("mkdir codewhale rules");
+        fs::create_dir_all(&coding_assistant_rules).expect("mkdir coding-assistant rules");
         fs::create_dir_all(&claude_rules).expect("mkdir claude rules");
-        fs::write(codewhale_rules.join("cw.md"), "codewhale-rule").expect("write");
+        fs::write(coding_assistant_rules.join("cw.md"), "coding-assistant-rule").expect("write");
         fs::write(claude_rules.join("claude.md"), "claude-rule").expect("write");
 
         let (imports, _) = ForeignInstructionImports::from_config(&["claude".to_string()]);
@@ -4190,19 +4190,19 @@ mod tests {
         let rules = ctx.rules_block.as_ref().unwrap();
 
         assert!(
-            rules.contains("codewhale-rule"),
-            ".codewhale/rules/ should be loaded"
+            rules.contains("coding-assistant-rule"),
+            ".coding-assistant/rules/ should be loaded"
         );
         assert!(
             rules.contains("claude-rule"),
             "an imported .claude/rules/ should be loaded"
         );
-        // .codewhale/rules/ content should precede an imported foreign dir
-        let pos_cw = rules.find("codewhale-rule").unwrap();
+        // .coding-assistant/rules/ content should precede an imported foreign dir
+        let pos_cw = rules.find("coding-assistant-rule").unwrap();
         let pos_claude = rules.find("claude-rule").unwrap();
         assert!(
             pos_cw < pos_claude,
-            ".codewhale/rules/ should precede .claude/rules/"
+            ".coding-assistant/rules/ should precede .claude/rules/"
         );
     }
 
@@ -4213,16 +4213,16 @@ mod tests {
         fs::create_dir_all(root.join(".git")).expect("mkdir git");
         fs::write(root.join(".git").join("HEAD"), "ref: refs/heads/main\n").expect("head");
         fs::write(root.join("AGENTS.md"), "primary\n").expect("agents");
-        fs::create_dir_all(root.join(".codewhale")).expect("mkdir codewhale");
+        fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir coding-assistant");
         fs::write(
-            root.join(".codewhale").join("instructions.md"),
+            root.join(".coding-assistant").join("instructions.md"),
             "secondary\n",
         )
         .expect("workspace instructions");
         fs::write(root.join("WHALE.md"), "deprecated\n").expect("whale");
-        fs::create_dir_all(root.join(".codewhale").join("rules")).expect("mkdir rules");
+        fs::create_dir_all(root.join(".coding-assistant").join("rules")).expect("mkdir rules");
         fs::write(
-            root.join(".codewhale").join("rules").join("style.md"),
+            root.join(".coding-assistant").join("rules").join("style.md"),
             "keep it small\n",
         )
         .expect("rule");
@@ -4248,7 +4248,7 @@ mod tests {
 
         // The lower-priority candidate in the same scope exists but is
         // shadowed, not loaded.
-        let secondary = find(".codewhale/instructions.md");
+        let secondary = find(".coding-assistant/instructions.md");
         assert_eq!(secondary.status, InstructionSourceStatus::Shadowed);
 
         let whale = find("WHALE.md");
@@ -4290,8 +4290,8 @@ mod tests {
         fs::write(root.join(".git").join("HEAD"), "ref: refs/heads/main\n").expect("head");
         // An empty AGENTS.md fails the load check, so the next candidate wins.
         fs::write(root.join("AGENTS.md"), "   \n").expect("empty agents");
-        fs::create_dir_all(root.join(".codewhale")).expect("mkdir codewhale");
-        fs::write(root.join(".codewhale").join("instructions.md"), "wins\n")
+        fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir coding-assistant");
+        fs::write(root.join(".coding-assistant").join("instructions.md"), "wins\n")
             .expect("workspace instructions");
 
         let sources = project_instruction_sources(root, None, &[]);
@@ -4304,7 +4304,7 @@ mod tests {
 
         let winner = sources
             .iter()
-            .find(|s| s.path.ends_with(".codewhale/instructions.md"))
+            .find(|s| s.path.ends_with(".coding-assistant/instructions.md"))
             .expect("instructions entry");
         assert_eq!(winner.status, InstructionSourceStatus::Loaded);
     }

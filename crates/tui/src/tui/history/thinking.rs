@@ -4,9 +4,9 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::tui::thinking_checkpoint::{Checkpoints, THINKING_STREAMING_PREVIEW_LINE_LIMIT};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::markdown_render;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::markdown_render;
 
 /// Reasoning header opener. Replaces the spinner glyph on thinking cells —
 /// reasoning is a slow exhale, not a tool spin.
@@ -153,7 +153,7 @@ pub(crate) fn render_thinking_with_preview_limit(
     } else if let Some(duration) = duration_secs.filter(|duration| *duration >= 1.0) {
         tr(locale, MessageId::TranscriptThoughtFor).replace(
             "{duration}",
-            &codewhale_command_contract::elapsed::format_elapsed_ms((duration * 1000.0) as u64),
+            &coding_assistant_command_contract::elapsed::format_elapsed_ms((duration * 1000.0) as u64),
         )
     } else {
         tr(locale, MessageId::TranscriptThought).into_owned()
@@ -179,7 +179,7 @@ pub(crate) fn render_thinking_with_preview_limit(
         for (index, excerpt) in checkpoints.excerpts.into_iter().enumerate() {
             if let Some(excerpt) = excerpt.and_then(|(from, to)| content.get(from..to)) {
                 let ink = if index == 1 && !low_motion && checkpoints.emphasis != 0 {
-                    codewhale_tui_kit::mark::lerp_color(
+                    coding_assistant_tui_kit::mark::lerp_color(
                         palette::TEXT_REASONING,
                         palette::ACCENT_REASONING_LIVE,
                         f32::from(checkpoints.emphasis) / 2.0,
@@ -193,7 +193,7 @@ pub(crate) fn render_thinking_with_preview_limit(
                         Style::default().fg(thinking_state_accent(ThinkingVisualState::Done)),
                     ),
                     Span::styled(
-                        codewhale_tui_kit::ui_text::semantic_truncate(
+                        coding_assistant_tui_kit::ui_text::semantic_truncate(
                             excerpt,
                             usize::from(content_width.saturating_sub(2)),
                         ),
@@ -316,7 +316,7 @@ fn collapsed_thinking_body(
         &body_text
     };
     // #4146/#4148 used to scrub snake_case here. That rule could not tell
-    // CodeWhale identifiers from user identifiers: paths, env vars, and
+    // Coding Assistant identifiers from user identifiers: paths, env vars, and
     // module names became bare ellipses while the full body remained one
     // keypress away. Keep the default view readable; do not revive the scrub.
     let mut lines = if render_source.trim().is_empty() {
@@ -426,7 +426,7 @@ pub(super) fn render_hidden_thinking_activity(
     if let Some(dur) = duration_secs {
         header_spans.push(Span::styled(" · ", Style::default().fg(palette::TEXT_DIM)));
         header_spans.push(Span::styled(
-            codewhale_command_contract::elapsed::format_elapsed_ms((dur * 1000.0) as u64),
+            coding_assistant_command_contract::elapsed::format_elapsed_ms((dur * 1000.0) as u64),
             thinking_meta_style(),
         ));
     }

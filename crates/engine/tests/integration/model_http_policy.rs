@@ -1,11 +1,11 @@
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, ensure};
-use codewhale_engine::client::CodewhaleClient;
-use codewhale_engine::llm_client::LlmClient;
-use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
-use codewhale_engine::vision::tools::ImageAnalyzeTool;
-use codewhale_runtime::config::{
+use coding_assistant_engine::client::CodingAssistantClient;
+use coding_assistant_engine::llm_client::LlmClient;
+use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
+use coding_assistant_engine::vision::tools::ImageAnalyzeTool;
+use coding_assistant_runtime::config::{
     Config, ModelHttpPolicy, ProviderConfig, ProvidersConfig, VisionModelConfig,
 };
 use serde_json::{Value, json};
@@ -54,7 +54,7 @@ fn config(base_url: &str, policy: Option<Arc<dyn ModelHttpPolicy>>) -> Config {
     config
 }
 
-fn request(text: &str) -> codewhale_models::MessageRequest {
+fn request(text: &str) -> coding_assistant_models::MessageRequest {
     serde_json::from_value(json!({
         "model": "deepseek-v4-pro",
         "messages": [{"role": "user", "content": [{"type": "text", "text": text}]}],
@@ -94,7 +94,7 @@ async fn model_http_policy_reaches_primary_and_vision_transports() -> Result<()>
         urls: Mutex::default(),
     });
     let rejected = config(&server.uri(), Some(rejecting.clone()));
-    let error = match CodewhaleClient::new(&rejected) {
+    let error = match CodingAssistantClient::new(&rejected) {
         Ok(_) => anyhow::bail!("primary accepted rejected host"),
         Err(error) => format!("{error:#}"),
     };
@@ -121,7 +121,7 @@ async fn model_http_policy_reaches_primary_and_vision_transports() -> Result<()>
         urls: Mutex::default(),
     });
     let configured = config(&server.uri(), Some(mutating.clone())).clone();
-    let client = CodewhaleClient::new(&configured)?;
+    let client = CodingAssistantClient::new(&configured)?;
     client.create_message(request("configured policy")).await?;
     let requests = server.received_requests().await.unwrap();
     ensure!(requests.len() == 1);
@@ -166,7 +166,7 @@ async fn model_http_policy_reaches_primary_and_vision_transports() -> Result<()>
     );
 
     let plain = config(&server.uri(), None);
-    CodewhaleClient::new(&plain)?
+    CodingAssistantClient::new(&plain)?
         .create_message(request("absent policy"))
         .await?;
     let tool = ImageAnalyzeTool::new_with_route_client(plain.vision_model_config().unwrap(), None);

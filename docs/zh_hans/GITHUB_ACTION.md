@@ -4,7 +4,7 @@
 > 最后与英文同步日期（last synced with English revision）：2026-11-10。
 
 根目录的 `action.yml` 使用一个精确指定、带校验和的发行版，运行现有的
-`codewhale review` 命令。它需要 Node.js 22+、`gh`、Git，以及 macOS 或 Linux
+`coding-assistant review` 命令。它需要 Node.js 22+、`gh`、Git，以及 macOS 或 Linux
 runner。它只获取 Git 对象，不检出、也不执行 PR 代码。审查覆盖范围、提示词、
 路由和发现项（finding）的生成都由引擎（Engine）负责。
 
@@ -14,7 +14,7 @@ runner。它只获取 Git 对象，不检出、也不执行 PR 代码。审查�
 以及当前的 base/head，然后才提交一条 `COMMENT` 审查。它从不批准、从不请求修改、
 从不提交代码，也从不运行模型。
 
-自动审查和 `@codewhale review` 评论走同一条审查路径。机器人会发布一份仅供参考的
+自动审查和 `@coding-assistant review` 评论走同一条审查路径。机器人会发布一份仅供参考的
 摘要和经过校验的行内发现项。它从不批准，也从不请求修改。推送分支或创建 PR 的
 编码任务仍属于托管智能体；本 Action 负责的是代码审查。
 
@@ -22,16 +22,16 @@ runner。它只获取 Git 对象，不检出、也不执行 PR 代码。审查�
 
 你需要一个启用了 Actions 的 GitHub 仓库和一个模型 API 密钥。不需要服务器，也不需要 GitHub App。
 
-### CLI 一键配置（`codewhale review init`）
+### CLI 一键配置（`coding-assistant review init`）
 
-在仓库根目录直接用 Codewhale CLI 生成 `.github/workflows/codewhale-review.yml`：
+在仓库根目录直接用 Coding Assistant CLI 生成 `.github/workflows/coding-assistant-review.yml`：
 
 ```sh
-codewhale review init --provider deepseek --model deepseek-chat --with-guidelines
+coding-assistant review init --provider deepseek --model deepseek-chat --with-guidelines
 ```
 
 - 保留双作业拆分：只读的 `review` 作业（`pull-requests: read`、`post: 'false'`）持有选定提供商密钥；无密钥的 `publish` 作业（`pull-requests: write`）仅发布仅供参考的 `COMMENT` 审查，从不自动批准或请求修改。
-- `--with-guidelines` 会同时创建 `.codewhale/REVIEW.md` 模板，用于编写仓库专属的审查关注点。
+- `--with-guidelines` 会同时创建 `.coding-assistant/REVIEW.md` 模板，用于编写仓库专属的审查关注点。
 - `--print` 将生成的 YAML（与 `--with-guidelines` 一起使用时还包括审查指南）输出到 stdout，而不写入文件。
 - 拒绝覆盖已存在的文件。
 
@@ -39,15 +39,15 @@ codewhale review init --provider deepseek --model deepseek-chat --with-guideline
 
 只有在从源码检出运行独立生成脚本时才需要 Node.js 22+ 和 Git；GitHub 的 Ubuntu runner 自带审查所需的工具。
 
-1. 在一份干净的 Codewhale 源码检出（checkout）中，为你的项目生成工作流：
+1. 在一份干净的 Coding Assistant 源码检出（checkout）中，为你的项目生成工作流：
 
    ```sh
-   node /path/to/Codewhale/scripts/github-action/setup.mjs \
+   node /path/to/CodingAssistant/scripts/github-action/setup.mjs \
      --directory /path/to/your-project \
      --provider deepseek --model deepseek-flash
    ```
 
-   选择你自己的提供商和精确的模型 ID。生成器会把两个 Codewhale action 都固定到
+   选择你自己的提供商和精确的模型 ID。生成器会把两个 Coding Assistant action 都固定到
    该源码检出的完整提交，把 CLI 固定到 `v0.10.2`，并为完成的审查设置 16384 token
    的输出额度。它拒绝覆盖已有的工作流。用 `--print` 查看生成的 YAML，用
    `--version vX.Y.Z` 选择另一个已发布的 CLI，或者配合单独下载的 `setup.mjs`
@@ -58,7 +58,7 @@ codewhale review init --provider deepseek --model deepseek-chat --with-guideline
    恢复引擎默认值；也可以使用其他显式的思考强度。Action 只会把这一项非机密设置
    写入它隔离的运行配置。提高 Action 的额度并不能突破已发布 CLI 更小的内部上限。
    发布之前仍然需要一次已完成的审查。生成的工作流文件是
-   `.github/workflows/codewhale-review.yml`。
+   `.github/workflows/coding-assistant-review.yml`。
 
 2. 只把所选提供商的 API 密钥存为仓库的 Actions 机密（secret）：
 
@@ -71,15 +71,15 @@ codewhale review init --provider deepseek --model deepseek-chat --with-guideline
 
 3. 把工作流提交到仓库的默认分支并推送。同一仓库内的 PR 在创建或更新时会被
    自动审查。对任何处于打开状态、非草稿的 PR，维护者可以发表一条内容恰好如下的
-   评论，或者选择 **Actions → Codewhale PR Review → Run workflow** 并输入 PR 编号：
+   评论，或者选择 **Actions → Coding Assistant PR Review → Run workflow** 并输入 PR 编号：
 
    ```text
-   @codewhale review
+   @coding-assistant review
    ```
 
 生成的工作流使用 `github-actions[bot]` 身份。若要使用你自己已有的 App，生成时
-加上 `--app-login 'YOUR-APP[bot]'`，设置 `CODEWHALE_APP_ID` 变量和
-`CODEWHALE_APP_PRIVATE_KEY` 机密，并在该仓库上安装这个 App。使用 App 的工作流
+加上 `--app-login 'YOUR-APP[bot]'`，设置 `CODING_ASSISTANT_APP_ID` 变量和
+`CODING_ASSISTANT_APP_PRIVATE_KEY` 机密，并在该仓库上安装这个 App。使用 App 的工作流
 会在发起模型请求之前，先在一个单独的作业里验证安装访问权限。发布作业只申请
 contents 读权限和 pull requests 写权限。缺少 App 配置时工作流会失败，不会切换
 身份。新建 App 的方法见 [GitHub App 设置](../GITHUB_APP.md)。
@@ -104,7 +104,7 @@ Action 引用（ref）和精确的 CLI 发行版是两个相互独立的固定�
 
 ## 账号配置
 
-Codewhale 托管的 GitHub 审查使用 Codewhale 账号中配置的提供商和模型；如有显式
+Coding Assistant 托管的 GitHub 审查使用 Coding Assistant 账号中配置的提供商和模型；如有显式
 保存的仓库级覆盖，则以覆盖为准。OrcaRouter 是一个可选的提供商连接，不是审查的
 默认值。缺少可用的账号配置时需要先完成设置，系统不会改选其他提供商。
 
@@ -124,7 +124,7 @@ key）路由在后文说明。
 | `orcarouter` | `ORCAROUTER_API_KEY` |
 | `zai` | `ZAI_API_KEY` |
 | `modelstudio-token-plan` | `MODELSTUDIO_API_KEY` |
-| `codewhale` | `CODEWHALE_API_KEY`，并需要一条另行验证过的账号机器密钥路由 |
+| `coding-assistant` | `CODING_ASSISTANT_API_KEY`，并需要一条另行验证过的账号机器密钥路由 |
 
 遇到认证、限流或付款失败后，Action 绝不切换凭据。OrcaRouter 是可选的；它宣传的
 免费路由仍然需要密钥，并受提供商限额约束。GitHub runner 的使用另有其费用和限额。
@@ -139,17 +139,17 @@ action 一起使用。
 
 ### 账号机器密钥
 
-`codewhale` 提供商使用 `CODEWHALE_API_KEY` 和一个精确的 `provider/model` 账号目录
+`coding-assistant` 提供商使用 `CODING_ASSISTANT_API_KEY` 和一个精确的 `provider/model` 账号目录
 条目。能注册账号，并不说明机器密钥中继访问已具备在 Actions 中使用的资格。除非你
 账号的机器密钥路由已经单独验证过，否则请使用显式的 BYOK（自带密钥）。Action 在
-使用该路由之前会运行 `codewhale account agent`。
+使用该路由之前会运行 `coding-assistant account agent`。
 
 ## 上限与证据
 
 | 分析输入 | 默认值 | 含义 |
 | --- | --- | --- |
 | `version` | 必填 | 精确的已发布 CLI 标签，绝不能是 `latest` |
-| `provider` | 必填 | 显式的 BYOK 提供商；或 `codewhale`，用于已验证的账号机器密钥 |
+| `provider` | 必填 | 显式的 BYOK 提供商；或 `coding-assistant`，用于已验证的账号机器密钥 |
 | `model` | 必填 | 精确的模型 ID；账号模式使用 `provider/model` |
 | `reasoning-effort` | 引擎自动 | 可选的显式思考强度；生成的 v0.10.2 工作流使用 `off` |
 | `max-chars` | 200000 | 每轮完整 diff 的字符数，最大 8388608 |
@@ -157,7 +157,7 @@ action 一起使用。
 | `max-output-tokens` | CLI 自动 | 可选的每轮上限，8192–1000000 |
 | `timeout-seconds` | 600 | 模型/发布的截止时间，30–1200 |
 | `post` | `true` | 旧版直接发布；生成的工作流使用 `false` |
-| `trigger-phrase` | `@codewhale` | 精确的提及名称，后接一条独立的 `review` 命令 |
+| `trigger-phrase` | `@coding-assistant` | 精确的提及名称，后接一条独立的 `review` 命令 |
 | `allow-forks` | `false` | 由维护者从默认分支触发、对 fork 的惰性分析；在发布作业上设置相同的值 |
 
 这些上限不保证具体的美元费用。模型价格和推理用量的计算方式各不相同。提高轮数

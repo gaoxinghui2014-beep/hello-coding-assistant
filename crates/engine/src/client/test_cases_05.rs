@@ -124,7 +124,7 @@
         let client = if custom {
             custom_mock_client_for_identity(&server, "aicraft")
         } else {
-            deepseek_request_boundary_client(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL, server.uri())
+            deepseek_request_boundary_client(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL, server.uri())
         };
         if stream {
             let mut events = client
@@ -205,10 +205,10 @@
     }
 
     #[test]
-    fn moonshot_uses_codewhale_user_agent_not_kimi_cli_identity() {
+    fn moonshot_uses_coding_assistant_user_agent_not_kimi_cli_identity() {
         let user_agent = client_user_agent(ProviderKind::Moonshot);
 
-        assert!(user_agent.contains("codewhale/"));
+        assert!(user_agent.contains("coding-assistant/"));
         assert!(!user_agent.to_ascii_lowercase().contains("kimi_cli"));
         assert!(!user_agent.to_ascii_lowercase().contains("kimi-code-cli"));
     }
@@ -398,8 +398,8 @@
         chat::apply_route_reasoning_controls(
             &mut body,
             ProviderKind::Minimax,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
             Some("high"),
         );
         assert_eq!(
@@ -416,8 +416,8 @@
         chat::apply_route_reasoning_controls(
             &mut body,
             ProviderKind::Minimax,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
             Some("max"),
         );
         assert_eq!(
@@ -430,8 +430,8 @@
         chat::apply_route_reasoning_controls(
             &mut body,
             ProviderKind::Minimax,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
             Some("off"),
         );
         assert_eq!(
@@ -447,8 +447,8 @@
         chat::apply_route_reasoning_controls(
             &mut body,
             ProviderKind::Minimax,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
             None,
         );
         assert_eq!(body, json!({ "reasoning_split": true }));
@@ -456,9 +456,9 @@
         for (base_url, model) in [
             (
                 "https://gateway.example/v1",
-                codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
             ),
-            (codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL, "MiniMax-M2"),
+            (coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL, "MiniMax-M2"),
         ] {
             for effort in ["off", "high", "max"] {
                 let mut body = json!({});
@@ -477,7 +477,7 @@
         chat::apply_route_reasoning_controls(
             &mut flash_body,
             ProviderKind::Minimax,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
             "MiniMax-M3.1-Flash",
             Some("high"),
         );
@@ -1129,38 +1129,38 @@
     }
 
     #[test]
-    fn codewhale_models_listing_carries_the_wire_protocol_per_model() {
+    fn coding_assistant_models_listing_carries_the_wire_protocol_per_model() {
         let payload = r#"{
                 "object": "list",
                 "data": [
                     {"id": "deepseek/deepseek-v4-pro", "object": "model", "owned_by": "deepseek",
-                     "codewhale": {"provider": "deepseek", "model": "deepseek-v4-pro",
+                     "coding-assistant": {"provider": "deepseek", "model": "deepseek-v4-pro",
                                    "protocol": "chat-completions",
                                    "endpoint": "/v1/chat/completions",
                                    "default": true, "usable": true}},
                     {"id": "anthropic/claude-sonnet-5", "object": "model", "owned_by": "anthropic",
-                     "codewhale": {"provider": "anthropic", "model": "claude-sonnet-5",
+                     "coding-assistant": {"provider": "anthropic", "model": "claude-sonnet-5",
                                    "protocol": "anthropic-messages",
                                    "endpoint": "/v1/messages", "usable": true}},
                     {"id": "openai/gpt-5.6", "object": "model", "owned_by": "openai",
-                     "codewhale": {"provider": "openai", "model": "gpt-5.6",
+                     "coding-assistant": {"provider": "openai", "model": "gpt-5.6",
                                    "protocol": "responses",
                                    "endpoint": "/v1/responses", "usable": true}},
                     {"id": "xai/grok-4.6", "object": "model", "owned_by": "xai",
-                     "codewhale": {"provider": "xai", "model": "grok-4.6",
+                     "coding-assistant": {"provider": "xai", "model": "grok-4.6",
                                    "protocol": "some-future-wire", "usable": true}},
                     {"id": "deepseek/deepseek-v4-pro", "object": "model"},
                     {"id": "   ", "object": "model"},
                     {"id": "anthropic/claude-opus-4-8", "object": "model"},
-                    {"id": "codewhale/Qwen3.8-27B", "object": "model", "owned_by": "codewhale",
-                     "codewhale": {"provider": "codewhale", "model": "Qwen3.8-27B",
+                    {"id": "coding-assistant/Qwen3.8-27B", "object": "model", "owned_by": "coding-assistant",
+                     "coding-assistant": {"provider": "coding-assistant", "model": "Qwen3.8-27B",
                                    "protocol": "chat-completions", "usable": true,
                                    "limits": {"maxInputTokens": 7168, "maxOutputTokens": 1024,
                                               "maxContextTokens": 16384}}}
                 ]
             }"#;
 
-        let rows = codewhale_catalog_offerings_from_body(payload, "codewhale", "fp", 7)
+        let rows = coding_assistant_catalog_offerings_from_body(payload, "coding-assistant", "fp", 7)
             .expect("the account listing should parse");
         let by_id: std::collections::BTreeMap<&str, &CatalogOffering> = rows
             .iter()
@@ -1177,11 +1177,11 @@
         // back to the namespace rule so a forward-compatible catalog stays
         // reachable.
         assert_eq!(by_id["xai/grok-4.6"].endpoint_key, "chat");
-        // A row with no `codewhale` block still resolves through the namespace
+        // A row with no `coding-assistant` block still resolves through the namespace
         // rule rather than being dropped: the account listed it.
         assert_eq!(by_id["anthropic/claude-opus-4-8"].endpoint_key, "messages");
         // Nothing is claimed that the account service did not state: only a
-        // row that advertises `codewhale.limits` carries limits, and they are
+        // row that advertises `coding-assistant.limits` carries limits, and they are
         // the advertised numbers.
         assert!(
             rows.iter()
@@ -1189,10 +1189,10 @@
         );
         assert!(
             rows.iter()
-                .filter(|row| row.wire_model_id != "codewhale/Qwen3.8-27B")
+                .filter(|row| row.wire_model_id != "coding-assistant/Qwen3.8-27B")
                 .all(|row| row.limit.is_none())
         );
-        let qwen = by_id["codewhale/Qwen3.8-27B"]
+        let qwen = by_id["coding-assistant/Qwen3.8-27B"]
             .limit
             .as_ref()
             .expect("advertised limits");
@@ -1202,19 +1202,19 @@
         );
 
         assert_eq!(
-            codewhale_catalog_offerings_from_body(
+            coding_assistant_catalog_offerings_from_body(
                 r#"{"object":"list","data":[]}"#,
-                "codewhale",
+                "coding-assistant",
                 "fp",
                 7
             ),
             Ok(Vec::new())
         );
         for body in [r#"{}"#, r#"{"error":"denied"}"#, r#"{"data":[{}]}"#] {
-            assert_eq!(codewhale_catalog_offerings_from_body(body, "codewhale", "fp", 7), Err(CatalogRefreshError::InvalidResponse));
+            assert_eq!(coding_assistant_catalog_offerings_from_body(body, "coding-assistant", "fp", 7), Err(CatalogRefreshError::InvalidResponse));
         }
         assert_eq!(
-            codewhale_catalog_offerings_from_body("not json", "codewhale", "fp", 7),
+            coding_assistant_catalog_offerings_from_body("not json", "coding-assistant", "fp", 7),
             Err(CatalogRefreshError::InvalidResponse)
         );
     }
@@ -1286,9 +1286,9 @@
     // issue's anti-hardcoding rule.
 
     /// Build a client whose OpenRouter base URL points at a mock server.
-    pub(super) fn openrouter_client_for(server: &MockServer) -> CodewhaleClient {
+    pub(super) fn openrouter_client_for(server: &MockServer) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_0_0 = Some("openrouter".to_string());
             let __cw_config_init_0_1 = Some(ProvidersConfig {
                 openrouter: ProviderConfig {
@@ -1309,7 +1309,7 @@
     pub(super) fn custom_mock_client_for_identity(
         server: &MockServer,
         identity: &str,
-    ) -> CodewhaleClient {
+    ) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let mut providers = ProvidersConfig::default();
         providers.custom.insert(
@@ -1322,7 +1322,7 @@
                 ..ProviderConfig::default()
             },
         );
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_1_0 = Some(identity.to_string());
             let __cw_config_init_1_1 = Some(providers);
             let mut __cw_config_init_1_value: Config = Config::default();
@@ -1333,9 +1333,9 @@
         .expect("Baseten client")
     }
 
-    pub(super) fn opencode_go_client_for(server: &MockServer) -> CodewhaleClient {
+    pub(super) fn opencode_go_client_for(server: &MockServer) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_2_0 = Some("opencode-go".to_string());
             let __cw_config_init_2_1 = Some(ProvidersConfig {
                 opencode_go: ProviderConfig {
@@ -1353,9 +1353,9 @@
         .expect("OpenCode Go client")
     }
 
-    fn telecomjs_client_for(server: &MockServer) -> CodewhaleClient {
+    fn telecomjs_client_for(server: &MockServer) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_3_0 = Some("telecomjs".to_string());
             let __cw_config_init_3_1 = Some(ProvidersConfig {
                 telecomjs: ProviderConfig {
@@ -1373,9 +1373,9 @@
         .expect("TelecomJS client")
     }
 
-    fn edenai_client_for(server: &MockServer) -> CodewhaleClient {
+    fn edenai_client_for(server: &MockServer) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        CodewhaleClient::new(&{
+        CodingAssistantClient::new(&{
             let __cw_config_init_4_0 = Some("edenai".to_string());
             let __cw_config_init_4_1 = Some(ProvidersConfig {
                 edenai: ProviderConfig {
@@ -1455,7 +1455,7 @@
                 __cw_config_init_5_value.providers = __cw_config_init_5_1;
                 __cw_config_init_5_value
             };
-            let err = CodewhaleClient::new(&config)
+            let err = CodingAssistantClient::new(&config)
                 .err()
                 .expect("unknown protocol must fail before client construction");
             assert!(err.to_string().contains(model), "{err:#}");
@@ -1465,7 +1465,7 @@
     #[tokio::test]
     async fn opencode_go_live_model_paths_keep_documented_protocol_rows() {
         let server = MockServer::start().await;
-        let mut rows: Vec<_> = codewhale_config::opencode_go_models()
+        let mut rows: Vec<_> = coding_assistant_config::opencode_go_models()
             .iter()
             .map(|id| json!({"id": id}))
             .collect();
@@ -1482,7 +1482,7 @@
 
         let listed = client.list_models().await.expect("filtered model list");
         let listed: std::collections::BTreeSet<_> = listed.into_iter().map(|model| model.id).collect();
-        let expected: std::collections::BTreeSet<_> = codewhale_config::opencode_go_models()
+        let expected: std::collections::BTreeSet<_> = coding_assistant_config::opencode_go_models()
             .iter()
             .map(|model| (*model).to_string())
             .collect();
@@ -1501,14 +1501,14 @@
                 .offerings
                 .iter()
                 .all(|offering| Some(offering.endpoint_key.as_str())
-                    == codewhale_config::opencode_go_endpoint_key(&offering.wire_model_id))
+                    == coding_assistant_config::opencode_go_endpoint_key(&offering.wire_model_id))
         );
     }
 
     #[tokio::test]
     async fn telecomjs_live_catalog_keeps_cross_provider_metadata_unknown() {
         let server = MockServer::start().await;
-        let ambiguous_id = codewhale_config::catalog::bundled_catalog_offerings()
+        let ambiguous_id = coding_assistant_config::catalog::bundled_catalog_offerings()
             .into_iter()
             .find(|offering| {
                 !offering.provider.eq_ignore_ascii_case("telecomjs")
@@ -1764,10 +1764,10 @@
     fn anthropic_body_omits_tool_choice_when_every_tool_is_over_the_name_limit() {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let config = {
-            let mut config: codewhale_runtime::config::Config = Default::default();
+            let mut config: coding_assistant_runtime::config::Config = Default::default();
             config.provider = Some("anthropic".to_string());
-            config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-                anthropic: codewhale_runtime::config::ProviderConfig {
+            config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+                anthropic: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("test-key".to_string()),
                     ..Default::default()
                 },
@@ -1775,7 +1775,7 @@
             });
             config
         };
-        let client = CodewhaleClient::new(&config).expect("anthropic client constructs");
+        let client = CodingAssistantClient::new(&config).expect("anthropic client constructs");
         let long = format!("mcp__tracker__{}.v2.issues.list", "a".repeat(140));
         let request = MessageRequest {
             model: "claude-sonnet-4-6".to_string(),

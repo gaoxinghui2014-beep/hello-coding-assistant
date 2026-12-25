@@ -5,10 +5,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use futures_util::StreamExt;
 
-use codewhale_models::Message;
-use codewhale_models::Role;
-use codewhale_models::SystemPrompt;
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig, RetryConfig};
+use coding_assistant_models::Message;
+use coding_assistant_models::Role;
+use coding_assistant_models::SystemPrompt;
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig, RetryConfig};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
@@ -118,12 +118,12 @@ async fn chatgpt_image_input_reaches_responses_provider_with_text_and_exact_png(
         .expect(1)
         .mount(&server)
         .await;
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut request = minimal_responses_request();
     request.model = "gpt-6.3-astra".to_owned();
     let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNomPkfK2IYWhIAPBSGAbCqeC0AAAAASUVORK5CYII=";
     request.messages[0].content.push(ContentBlock::ImageUrl {
-        image_url: codewhale_models::ImageUrlContent {
+        image_url: coding_assistant_models::ImageUrlContent {
             url: png.to_owned(),
         },
     });
@@ -168,7 +168,7 @@ async fn responses_stream_retries_rate_limited_request() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut request = minimal_responses_request();
     request.max_tokens = 384_000;
     let prepared = client
@@ -220,7 +220,7 @@ async fn responses_stream_does_not_replay_unknown_server_outcome() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let error = match client
         .handle_responses_stream(
             &client
@@ -255,7 +255,7 @@ async fn responses_stream_does_not_replay_unknown_upstream_499_outcome() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let error = match client
         .handle_responses_stream(
             &client
@@ -287,7 +287,7 @@ async fn collect_responses_stream(sse_body: &str) -> Vec<Result<StreamEvent>> {
         )
         .mount(&server)
         .await;
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let stream = client
         .handle_responses_stream(
             &client
@@ -354,7 +354,7 @@ async fn chatgpt_stream_requires_valid_successful_completion() {
 #[tokio::test]
 async fn chatgpt_stream_validates_returned_function_namespace() {
     let events = collect_responses_stream(concat!(
-        "data: {\"type\":\"response.output_item.added\",\"item\":{\"type\":\"function_call\",\"namespace\":\"codewhale\",\"call_id\":\"call_1\",\"id\":\"fc_1\",\"name\":\"read\"}}\n\n",
+        "data: {\"type\":\"response.output_item.added\",\"item\":{\"type\":\"function_call\",\"namespace\":\"coding-assistant\",\"call_id\":\"call_1\",\"id\":\"fc_1\",\"name\":\"read\"}}\n\n",
         "data: {\"type\":\"response.function_call_arguments.delta\",\"delta\":\"{}\"}\n\n",
         "data: {\"type\":\"response.output_item.done\"}\n\n",
         "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n",
@@ -471,7 +471,7 @@ async fn chatgpt_http_usage_limit_is_not_retried() {
             status: 429,
             body: r#"{"error":{"code":"subscription_sharing_usage_limit_exceeded","message":"opaque"}}"#,
         }).mount(&server).await;
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let request = client
         .prepare_outbound_request(minimal_responses_request(), true)
         .unwrap();
@@ -528,7 +528,7 @@ async fn responses_stream_finishes_on_semantic_terminal_event_without_done_marke
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut stream = client
         .handle_responses_stream(
             &client
@@ -576,7 +576,7 @@ async fn responses_stream_surfaces_notice_for_web_search_call_items() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut stream = client
         .handle_responses_stream(
             &client
@@ -593,13 +593,13 @@ async fn responses_stream_surfaces_notice_for_web_search_call_items() {
             match event {
                 Ok(StreamEvent::ContentBlockStart {
                     content_block:
-                        codewhale_models::ContentBlockStart::WebSearchCall { id, status, .. },
+                        coding_assistant_models::ContentBlockStart::WebSearchCall { id, status, .. },
                     ..
                 }) if id == "ws_1" && status == "in_progress" => {
                     saw_web_search_call = true;
                 }
                 Ok(StreamEvent::ContentBlockDelta {
-                    delta: codewhale_models::Delta::WebSearchCallDelta { .. },
+                    delta: coding_assistant_models::Delta::WebSearchCallDelta { .. },
                     ..
                 }) => {
                     saw_completed_status = true;
@@ -630,7 +630,7 @@ async fn responses_stream_fails_fast_on_non_retryable_provider_error() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
 
     let err = match client
         .handle_responses_stream(
@@ -679,10 +679,10 @@ fn responses_body_serializes_the_child_catalog_without_duplication() {
     assert_eq!(generic["parallel_tool_calls"], true);
     assert_eq!(body["tools"].as_array().unwrap().len(), 1);
     assert_eq!(body["tools"][0]["type"], "namespace");
-    assert_eq!(body["tools"][0]["name"], "codewhale");
+    assert_eq!(body["tools"][0]["name"], "coding-assistant");
     let serialized = body["tools"][0]["tools"]
         .as_array()
-        .expect("functions serialize inside the Codewhale namespace");
+        .expect("functions serialize inside the Coding Assistant namespace");
     let reads: Vec<_> = serialized
         .iter()
         .filter(|tool| tool["name"] == "read")
@@ -712,7 +712,7 @@ async fn responses_stream_open_preserves_wire_headers_through_shared_seam() {
     use wiremock::matchers::header;
 
     let server = MockServer::start().await;
-    // Public API requests retain bearer/SSE headers and Codewhale identity
+    // Public API requests retain bearer/SSE headers and Coding Assistant identity
     // through the shared stream-entry transport; no backend headers survive.
     Mock::given(method("POST"))
         .and(path("/v1/responses"))
@@ -727,7 +727,7 @@ async fn responses_stream_open_preserves_wire_headers_through_shared_seam() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut stream = client
         .handle_responses_stream(
             &client
@@ -756,7 +756,7 @@ async fn responses_stream_open_preserves_wire_headers_through_shared_seam() {
         .unwrap()
         .to_str()
         .unwrap();
-    assert!(user_agent.contains("codewhale/"), "{user_agent}");
+    assert!(user_agent.contains("coding-assistant/"), "{user_agent}");
     assert!(!user_agent.contains("codex_cli_rs"), "{user_agent}");
     for header in ["openai-beta", "originator", "chatgpt-account-id"] {
         assert!(
@@ -788,7 +788,7 @@ async fn responses_stream_inserts_boundary_between_reasoning_summary_parts() {
         .mount(&server)
         .await;
 
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let mut stream = client
         .handle_responses_stream(
             &client
@@ -885,7 +885,7 @@ async fn codex_selected_effort_reaches_preview_wire_and_restored_receipt_unchang
         .expect(6)
         .mount(&server)
         .await;
-    let client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+    let client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
     let receipts = tempfile::tempdir().unwrap();
     for effort in ["low", "medium", "high", "xhigh", "max", "ultra"] {
         let selected = ReasoningEffort::parse_strict(effort).unwrap();
@@ -895,7 +895,7 @@ async fn codex_selected_effort_reaches_preview_wire_and_restored_receipt_unchang
             provider_kind: Some(ProviderKind::OpenaiCodex),
             provider: "openai-codex".to_string(),
             endpoint_identity: Some(
-                codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string(),
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string(),
             ),
             model: Some("gpt-6.3-astra".to_string()),
             ts: 1,
@@ -969,7 +969,7 @@ fn concentrate_responses_body_sends_only_documented_fields() {
     let mut request = minimal_responses_request();
     request.model = "openai/gpt-5.6-sol".to_string();
     request.system = Some(SystemPrompt::Text(
-        "You are the Codewhale test system prompt.".to_string(),
+        "You are the Coding Assistant test system prompt.".to_string(),
     ));
     request.reasoning_effort = Some("high".to_string());
     request.tools = Some(vec![Tool {
@@ -1025,7 +1025,7 @@ fn concentrate_responses_body_sends_only_documented_fields() {
     assert_eq!(input[0]["content"][0]["type"], "input_text");
     assert_eq!(
         input[0]["content"][0]["text"],
-        "You are the Codewhale test system prompt."
+        "You are the Coding Assistant test system prompt."
     );
     assert_eq!(input[1]["role"], "user");
     assert_eq!(body["reasoning"], serde_json::json!({ "effort": "high" }));
@@ -1208,7 +1208,7 @@ async fn chatgpt_stream_captures_only_scoped_encrypted_reasoning() {
         .await;
 
     for scope in [Some("openai-responses-siwc-v1:verified-test-grant"), None] {
-        let mut client = CodewhaleClient::new(&test_codex_config(&server)).unwrap();
+        let mut client = CodingAssistantClient::new(&test_codex_config(&server)).unwrap();
         // The local HTTP fixture stands in for the official transport; production
         // obtains this frozen marker only from its selected verified grant.
         client.chatgpt_reasoning_api = scope.map(str::to_string);
@@ -1293,10 +1293,10 @@ async fn generic_responses_captures_and_replays_opaque_reasoning() {
         __cw_config_init_1_value.providers = __cw_config_init_1_1;
         __cw_config_init_1_value
     };
-    let client = CodewhaleClient::from_parts(
+    let client = CodingAssistantClient::from_parts(
         format!("{}/v1", server.uri()),
         "gpt-5.5".into(),
-        codewhale_config::provider::WireFormat::Responses,
+        coding_assistant_config::provider::WireFormat::Responses,
         None,
         Some(crate::client::standard_responses_profile()),
         false,
@@ -1580,7 +1580,7 @@ fn parse_responses_usage_keeps_old_shape_with_cache_write_fallback() {
 #[test]
 fn responses_usage_reaches_pricing_conversion_without_double_billing_reasoning() {
     use crate::pricing::{calculate_turn_cost_estimate_for_provider, token_usage_for_pricing};
-    use codewhale_config::ProviderKind;
+    use coding_assistant_config::ProviderKind;
 
     let usage = parse_responses_usage(&json!({
         "input_tokens": 10_000,
@@ -1660,7 +1660,7 @@ fn responses_input_includes_user_role_tool_results() {
     assert_eq!(input[0]["type"], "function_call");
     assert_eq!(input[0]["call_id"], "call_abc");
     assert_eq!(input[0]["name"], "checklist_write");
-    assert_eq!(input[0]["namespace"], "codewhale");
+    assert_eq!(input[0]["namespace"], "coding_assistant");
     assert_eq!(input[1]["type"], "function_call_output");
     assert_eq!(input[1]["call_id"], "call_abc");
     assert_eq!(input[1]["output"], "<6 items>");
@@ -1699,7 +1699,7 @@ fn responses_input_encodes_tool_call_names() {
 
     assert_eq!(input[0]["type"], "function_call");
     assert_eq!(input[0]["name"], to_api_tool_name("web.run"));
-    assert_eq!(input[0]["namespace"], "codewhale");
+    assert_eq!(input[0]["namespace"], "coding_assistant");
     let generic = responses_input_for_provider(&request, ProviderKind::Openai, None);
     assert!(generic[0].get("namespace").is_none());
 }
@@ -1820,7 +1820,7 @@ fn user_image_becomes_an_input_image_item() {
 
     let mut request = minimal_responses_request();
     request.messages[0].content.push(ContentBlock::ImageUrl {
-        image_url: codewhale_models::ImageUrlContent {
+        image_url: coding_assistant_models::ImageUrlContent {
             url: DATA_URL.to_string(),
         },
     });
@@ -1945,10 +1945,10 @@ fn responses_input_preserves_system_history_with_the_provider_role() {
 fn deepseek_responses_web_tools_guards_options_and_replay() {
     let mut request = minimal_responses_request();
     request.model = "deepseek-v4".to_string();
-    request.safety_check = Some(codewhale_models::SafetyCheckConfig {
+    request.safety_check = Some(coding_assistant_models::SafetyCheckConfig {
         level: "low".to_string(),
     });
-    request.title = Some(codewhale_models::ConversationTitleConfig { enabled: true });
+    request.title = Some(coding_assistant_models::ConversationTitleConfig { enabled: true });
     request.tools = Some(vec![
         Tool {
             tool_type: Some("deepseek_web_search".to_string()),
@@ -2088,7 +2088,7 @@ async fn deepseek_responses_stream_decodes_title_annotations_refusal_and_usage()
         .mount(&server)
         .await;
 
-    let mut client = CodewhaleClient::new(&test_codex_config(&server)).expect("client");
+    let mut client = CodingAssistantClient::new(&test_codex_config(&server)).expect("client");
     client.responses_profile_id = Some(profile_for_provider(ProviderKind::Deepseek).id);
     let mut stream = client
         .handle_responses_stream(
@@ -2107,14 +2107,14 @@ async fn deepseek_responses_stream_decodes_title_annotations_refusal_and_usage()
     assert!(events.iter().any(|ev| matches!(
         ev,
         StreamEvent::ContentBlockDelta {
-            delta: codewhale_models::Delta::CitationsDelta { .. },
+            delta: coding_assistant_models::Delta::CitationsDelta { .. },
             ..
         }
     )));
     assert!(events.iter().any(|ev| matches!(
         ev,
         StreamEvent::ContentBlockDelta {
-            delta: codewhale_models::Delta::RefusalDelta { refusal }, ..
+            delta: coding_assistant_models::Delta::RefusalDelta { refusal }, ..
         } if refusal == "Unsafe query"
     )));
     assert!(events.iter().any(|ev| matches!(
@@ -2155,11 +2155,11 @@ fn responses_stop_reason_fails_closed_on_missing_or_unrecognized_status() {
             let reason = responses_stop_reason(&response, saw_tool_call);
             assert_eq!(reason, expected, "{response}");
             assert!(
-                codewhale_models::is_incomplete_stop_reason(Some(&reason)),
+                coding_assistant_models::is_incomplete_stop_reason(Some(&reason)),
                 "{response}: {reason}"
             );
             assert!(
-                !codewhale_models::is_output_limit_stop_reason(Some(&reason)),
+                !coding_assistant_models::is_output_limit_stop_reason(Some(&reason)),
                 "{response}: {reason}"
             );
         }
@@ -2197,7 +2197,7 @@ async fn standard_responses_stream_fails_closed_when_completion_status_is_missin
             .mount(&server)
             .await;
 
-        let mut client = CodewhaleClient::new(&test_codex_config(&server)).expect("client");
+        let mut client = CodingAssistantClient::new(&test_codex_config(&server)).expect("client");
         client.responses_profile_id = Some(profile_for_provider(ProviderKind::Openai).id);
         let stream = client
             .handle_responses_stream(
@@ -2222,7 +2222,7 @@ async fn standard_responses_stream_fails_closed_when_completion_status_is_missin
             "{sse_body}: {events:?}"
         );
         assert!(
-            codewhale_models::is_incomplete_stop_reason(stop_reason.as_deref()),
+            coding_assistant_models::is_incomplete_stop_reason(stop_reason.as_deref()),
             "{sse_body}: {stop_reason:?}"
         );
     }

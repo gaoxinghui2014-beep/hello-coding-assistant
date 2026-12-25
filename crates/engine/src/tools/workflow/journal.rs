@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use tracing::warn;
 
-pub(super) const CODEWHALE_DIR: &str = ".codewhale";
+pub(super) const CODING_ASSISTANT_DIR: &str = ".coding-assistant";
 pub(super) const WORKFLOW_RUNS_FILE: &str = "workflow-runs.jsonl";
 
 /// Per-workspace workflow state shared across tool-registry rebuilds.
@@ -179,30 +179,30 @@ enum WorkflowJournalRecord {
 #[derive(Debug)]
 struct WorkflowRunJournal {
     /// State directory the ledger must stay inside; links below it are refused.
-    /// A home workspace makes this the resolved `~/.codewhale` target, while
-    /// every other workspace passes itself here with `.codewhale` still inside
+    /// A home workspace makes this the resolved `~/.coding-assistant` target, while
+    /// every other workspace passes itself here with `.coding-assistant` still inside
     /// the ledger path. See [`WorkflowRunJournal::open`].
     root: PathBuf,
     ledger_path: PathBuf,
 }
 
 impl WorkflowRunJournal {
-    /// Opening has no side effects: `.codewhale/` and the ledger appear with
+    /// Opening has no side effects: `.coding-assistant/` and the ledger appear with
     /// the first appended record, and only through the confined helpers, so a
-    /// linked `.codewhale` never receives an empty `state/` or ledger.
+    /// linked `.coding-assistant` never receives an empty `state/` or ledger.
     ///
-    /// A home workspace resolves `~/.codewhale` to its target, because that
+    /// A home workspace resolves `~/.coding-assistant` to its target, because that
     /// junction is where the user chose to keep application state. Any other
-    /// workspace keeps itself as the root with `.codewhale` inside the walked
+    /// workspace keeps itself as the root with `.coding-assistant` inside the walked
     /// path, so a repository-supplied link is refused as before.
     fn open(workspace: &Path) -> Self {
         let (root, ledger_path) =
-            codewhale_util::files::workspace_state_path(workspace, Path::new(WORKFLOW_RUNS_FILE));
+            coding_assistant_util::files::workspace_state_path(workspace, Path::new(WORKFLOW_RUNS_FILE));
         Self { root, ledger_path }
     }
 
     fn hydrate_runs(&self, recover_orphans: bool) -> HashMap<String, WorkflowRunRecord> {
-        let file = match codewhale_util::fs_confined::open_read(&self.root, &self.ledger_path) {
+        let file = match coding_assistant_util::fs_confined::open_read(&self.root, &self.ledger_path) {
             Ok(file) => file,
             Err(err) => {
                 if err.kind() != std::io::ErrorKind::NotFound {
@@ -307,13 +307,13 @@ impl WorkflowRunJournal {
         if snapshot && self.ends_with_torn_line() {
             line.insert(0, '\n');
         }
-        codewhale_util::fs_confined::append_durable(&self.root, &self.ledger_path, line.as_bytes())
+        coding_assistant_util::fs_confined::append_durable(&self.root, &self.ledger_path, line.as_bytes())
     }
 
     fn ends_with_torn_line(&self) -> bool {
         use std::io::{Read, Seek, SeekFrom};
         let Ok(mut file) =
-            codewhale_util::fs_confined::open_read_shared(&self.root, &self.ledger_path)
+            coding_assistant_util::fs_confined::open_read_shared(&self.root, &self.ledger_path)
         else {
             return false;
         };
@@ -397,33 +397,33 @@ mod tests {
     }
 
     /// Opening the journal creates nothing; the first record creates the
-    /// ledger under a private `.codewhale/`.
+    /// ledger under a private `.coding-assistant/`.
     #[test]
     fn opening_the_journal_creates_nothing_until_a_record_is_appended() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let state = WorkflowWorkspaceState::open(tmp.path());
-        assert!(!tmp.path().join(CODEWHALE_DIR).exists());
+        assert!(!tmp.path().join(CODING_ASSISTANT_DIR).exists());
         state.record_snapshot(&sample_record("workflow_lazy", WorkflowRunStatus::Running));
         assert!(state.journal_path().is_file());
     }
 
-    /// A linked `.codewhale` gets no empty `state/` or ledger, and appends and
+    /// A linked `.coding-assistant` gets no empty `state/` or ledger, and appends and
     /// reads are refused instead of writing through the link.
     #[cfg(unix)]
     #[test]
-    fn journal_never_writes_through_a_linked_codewhale_dir() {
+    fn journal_never_writes_through_a_linked_coding_assistant_dir() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         let outside = tmp.path().join("outside");
         std::fs::create_dir_all(&workspace).expect("mkdir workspace");
         std::fs::create_dir_all(&outside).expect("mkdir outside");
-        std::os::unix::fs::symlink(&outside, workspace.join(CODEWHALE_DIR)).expect("link");
+        std::os::unix::fs::symlink(&outside, workspace.join(CODING_ASSISTANT_DIR)).expect("link");
 
         let journal = WorkflowRunJournal::open(&workspace);
         assert!(journal.hydrate_runs(true).is_empty());
         let err = journal
             .append_snapshot(&sample_record("workflow_link", WorkflowRunStatus::Running))
-            .expect_err("append through a linked .codewhale must be refused");
+            .expect_err("append through a linked .coding-assistant must be refused");
         assert!(!err.to_string().is_empty());
 
         // The state-level entry points degrade to a warning, not a write.

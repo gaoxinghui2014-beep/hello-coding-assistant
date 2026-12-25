@@ -136,7 +136,7 @@ pub(crate) fn documented_deepseek_web_search_for_route(
 /// Return the provider Files API fact for exact DeepSeek direct offerings.
 ///
 /// DeepSeek stores one uploaded image per account (`purpose=user_data`) and
-/// both Codewhale DeepSeek wire dialects can reference the returned
+/// both Coding Assistant DeepSeek wire dialects can reference the returned
 /// `file-api-…` id, but only on the exact official hosts: a custom
 /// DeepSeek-compatible base URL, an aggregator row, or a neighboring model id
 /// stays [`CapabilityState::Unknown`].

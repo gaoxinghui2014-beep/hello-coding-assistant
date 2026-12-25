@@ -40,15 +40,15 @@ import {
 } from './dsh-shims.ts'
 import compatibility from './compatibility.json' with { type: 'json' }
 
-const SCHEME = 'codewhale-host:'
-const REGISTRY_KEY = Symbol.for('codewhale.extension-host.modules')
+const SCHEME = 'coding-assistant-host:'
+const REGISTRY_KEY = Symbol.for('coding-assistant.extension-host.modules')
 
 /** Specifier → singleton key. */
 const SINGLETONS: Readonly<Record<string, string>> = compatibility.module_singletons
 
 export class UnsupportedPeerError extends Error {
   constructor(readonly specifier: string) {
-    super(`requires \`${specifier}\`, which the Codewhale plugin host does not provide`)
+    super(`requires \`${specifier}\`, which the Coding Assistant plugin host does not provide`)
     this.name = 'UnsupportedPeerError'
   }
 }
@@ -130,7 +130,7 @@ function installBunResolver(modules: Record<string, Record<string, unknown>>) {
     return import(target,options as any)
   },writable:false,configurable:false})
   bun.plugin({
-    name: 'codewhale-host-modules',
+    name: 'coding-assistant-host-modules',
     setup(build: any) {
       for (const [specifier, key] of Object.entries(SINGLETONS)) {
         if (key in modules) build.module(specifier, () => ({ exports: modules[key], loader: 'object' }))

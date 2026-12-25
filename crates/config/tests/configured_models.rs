@@ -1,8 +1,8 @@
-use codewhale_config::catalog::configured::{ConfiguredModel, validate_configured_models};
-use codewhale_config::route::{
+use coding_assistant_config::catalog::configured::{ConfiguredModel, validate_configured_models};
+use coding_assistant_config::route::{
     CapabilityState, LogicalModelRef, OverrideSource, RouteRequest, RouteResolver,
 };
-use codewhale_config::{ConfigStore, ConfigToml, ProviderKind};
+use coding_assistant_config::{ConfigStore, ConfigToml, ProviderKind};
 
 const FIXTURE: &str = include_str!("fixtures/custom_models.toml");
 const ID: &str = "deepseek-v4.1-flash-expires-on-0910";
@@ -359,7 +359,7 @@ fn declared_wire_id_precedes_real_aggregator_canonical_aliases() {
             assert!(candidate.canonical_model().is_none());
             assert_eq!(
                 candidate.pricing(),
-                Some(&codewhale_config::route::PricingSku::Token {
+                Some(&coding_assistant_config::route::PricingSku::Token {
                     input_per_mtok: Some(0.4),
                     output_per_mtok: Some(1.6),
                 })
@@ -391,7 +391,7 @@ fn all_positive_declared_capabilities_stay_unverified() {
         model.structured_output = flag;
         model.modalities =
             flag.map(
-                |supported| codewhale_config::models_dev::ModelsDevModalities {
+                |supported| coding_assistant_config::models_dev::ModelsDevModalities {
                     input: if supported {
                         vec!["text".into(), "image".into()]
                     } else {

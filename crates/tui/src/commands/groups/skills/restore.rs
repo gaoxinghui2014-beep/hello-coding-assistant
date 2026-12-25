@@ -14,9 +14,9 @@
 
 use chrono::TimeZone;
 
-use codewhale_command_contract::facets::{CommandSkillGroupContext, SnapshotEntry};
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::facets::{CommandSkillGroupContext, SnapshotEntry};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 
@@ -40,7 +40,7 @@ impl RegisterCommand<CommandResult> for RestoreCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP,
             handler: restore_contextual,
         }
     }
@@ -206,7 +206,7 @@ fn short_sha(sha: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::{
+    use coding_assistant_command_contract::facets::{
         CommandApprovalState, RemoteRegistryOutcome, ReviewOutcome, SkillActivationError,
         SkillMutationReceipt, SkillRecommendation, SkillSyncOutcome, SkillTargetScope,
     };
@@ -231,13 +231,13 @@ mod tests {
     impl CommandSkillGroupContext for FakeSkillGroup {
         fn skill_registry_projection(
             &self,
-        ) -> codewhale_command_contract::facets::SkillRegistryProjection {
+        ) -> coding_assistant_command_contract::facets::SkillRegistryProjection {
             unimplemented!("not used by restore tests")
         }
         fn activate_skill(
             &mut self,
             _name: &str,
-        ) -> Result<codewhale_command_contract::facets::SkillActivationOutcome, SkillActivationError>
+        ) -> Result<coding_assistant_command_contract::facets::SkillActivationOutcome, SkillActivationError>
         {
             unimplemented!("not used by restore tests")
         }

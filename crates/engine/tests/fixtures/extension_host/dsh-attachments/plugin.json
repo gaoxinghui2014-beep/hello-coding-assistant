@@ -5,7 +5,7 @@
   "description": "Consumer-shaped DSH attachments fixture matching modlens and dsh-image-gen call shapes.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

@@ -1,6 +1,6 @@
 //! Host contracts around the shared native posture renderer.
 
-use codewhale_palette::{ChromeInk, UI_THEME, UiTheme};
+use coding_assistant_palette::{ChromeInk, UI_THEME, UiTheme};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -63,7 +63,7 @@ fn posture_retains_every_host_ink_including_the_pinned_right_fact() {
             buf.area,
             Style::default()
                 .fg(crate::tui::infoline::source_theme(false)
-                    .color(codewhale_ratatui::Role::Accent)
+                    .color(coding_assistant_ratatui::Role::Accent)
                     .unwrap())
                 .bg(Color::Rgb(30, 40, 50))
                 .add_modifier(Modifier::ITALIC),

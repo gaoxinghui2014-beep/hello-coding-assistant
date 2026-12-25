@@ -1,6 +1,6 @@
 //! Authenticated local daemon transport: Unix socket and Windows named pipe.
 //!
-//! The desktop shell attaches to a long-lived `codewhale app-server --socket`
+//! The desktop shell attaches to a long-lived `coding-assistant app-server --socket`
 //! daemon over a local socket instead of a TCP port: local multi-client,
 //! peer-credential auth, nothing to firewall (CORE-PROTOCOL spec §5). The
 //! wire carries RPC objects in WebSocket text messages; process stdio uses
@@ -23,15 +23,15 @@
 
 use std::path::PathBuf;
 
-use codewhale_protocol::RuntimeOwnerReceipt;
+use coding_assistant_protocol::RuntimeOwnerReceipt;
 use serde::{Deserialize, Serialize};
 
-pub use codewhale_paths::daemon_socket::{
+pub use coding_assistant_paths::daemon_socket::{
     DAEMON_SOCKET_FILE_NAME, DaemonSocketError, MAX_SOCKET_PATH_BYTES, SocketPathInputs,
     WINDOWS_NAMED_PIPE, resolve_socket_path,
 };
 #[cfg(unix)]
-pub use codewhale_paths::daemon_socket::{default_socket_path, store_selected_socket_path};
+pub use coding_assistant_paths::daemon_socket::{default_socket_path, store_selected_socket_path};
 
 /// JSON-RPC method a client must send first on a daemon-socket connection.
 pub const ATTACH_METHOD: &str = "daemon/attach";
@@ -54,7 +54,7 @@ pub fn default_socket_path() -> Result<PathBuf, DaemonSocketError> {
 /// Who is on the other end of a daemon-socket connection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientIdentity {
-    /// Product name of the client, e.g. `codewhale-desktop`.
+    /// Product name of the client, e.g. `coding-assistant-desktop`.
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
@@ -127,7 +127,7 @@ fn unsupported_platform() -> DaemonSocketError {
 }
 
 #[cfg(any(unix, windows))]
-use codewhale_runtime::runtime_control::owner_work;
+use coding_assistant_runtime::runtime_control::owner_work;
 
 // Blocking endpoint mutations retain the actual captured manager through
 // its existing frontend, even after cancellation of the async caller.
@@ -451,8 +451,8 @@ async fn attach(
         frontend
             .execute(crate::RuntimeOwnerRequest::Native {
                 workspace: native.workspace.clone(),
-                request: codewhale_app_server_protocol::runtime::NativeRuntimeRequest::Capabilities(
-                    codewhale_app_server_protocol::runtime::NativeEmpty {},
+                request: coding_assistant_app_server_protocol::runtime::NativeRuntimeRequest::Capabilities(
+                    coding_assistant_app_server_protocol::runtime::NativeEmpty {},
                 ),
             })
             .await
@@ -538,14 +538,14 @@ pub(crate) struct AuthorizedPeer {
     pub(crate) pid: u32,
     pub(crate) start: String,
     #[cfg(windows)]
-    pub(crate) process: codewhale_config::windows_identity::WindowsPeerProcess,
+    pub(crate) process: coding_assistant_config::windows_identity::WindowsPeerProcess,
 }
 
 impl AuthorizedPeer {
     pub(crate) fn check(&self) -> Result<()> {
         #[cfg(unix)]
         anyhow::ensure!(
-            codewhale_config::private_directory::unix_process_start(self.pid)? == self.start,
+            coding_assistant_config::private_directory::unix_process_start(self.pid)? == self.start,
             "local control peer generation changed"
         );
         #[cfg(windows)]
@@ -577,7 +577,7 @@ pub(crate) async fn connection_context(
             pid: std::process::id(),
             version: env!("CARGO_PKG_VERSION"),
             #[cfg(unix)]
-            uid: codewhale_config::private_directory::PrivateDirectory::current_user_id(),
+            uid: coding_assistant_config::private_directory::PrivateDirectory::current_user_id(),
             socket_path: path,
             started_at: Instant::now(),
         }),
@@ -705,8 +705,8 @@ mod platform {
     use std::time::Duration;
 
     use anyhow::Result;
-    use codewhale_config::private_directory::{PrivateDirectory, PrivateSocketIdentity};
-    use codewhale_paths::daemon_socket::{SocketPathInputs, resolve_socket_path};
+    use coding_assistant_config::private_directory::{PrivateDirectory, PrivateSocketIdentity};
+    use coding_assistant_paths::daemon_socket::{SocketPathInputs, resolve_socket_path};
     use tokio::net::{UnixListener, UnixStream};
     use tokio::sync::watch;
 
@@ -954,13 +954,13 @@ mod platform {
             match admitted {
                 Ok(directory) => Arc::new(directory),
                 Err(error) => {
-                    if let codewhale_config::private_directory::PrivateFooting::Synthesised {
+                    if let coding_assistant_config::private_directory::PrivateFooting::Synthesised {
                         observed_uid,
                         observed_mode,
                     } = socket_owner_work(owner_state.clone(), {
                         let parent_path = parent_path.clone();
                         move || {
-                            Ok(codewhale_config::private_directory::mount_footing(
+                            Ok(coding_assistant_config::private_directory::mount_footing(
                                 &parent_path,
                             ))
                         }
@@ -1228,7 +1228,7 @@ mod platform {
             return;
         };
         let start = match super::owner_work(move || {
-            codewhale_config::private_directory::unix_process_start(pid)
+            coding_assistant_config::private_directory::unix_process_start(pid)
         })
         .await
         {
@@ -1421,7 +1421,7 @@ mod platform {
                     .stderr(std::process::Stdio::null())
                     .spawn()?,
             );
-            let mut owner = codewhale_protocol::RuntimeOwnerReceipt {
+            let mut owner = coding_assistant_protocol::RuntimeOwnerReceipt {
                 version: 1,
                 data_dir: root.join("runtime"),
                 execution_scope: "ordering-store".into(),
@@ -1680,7 +1680,7 @@ pub(crate) use platform::bind_captured_owner;
 
 #[cfg(unix)]
 pub async fn capture_process_start(pid: u32) -> anyhow::Result<String> {
-    owner_work(move || codewhale_config::private_directory::unix_process_start(pid)).await
+    owner_work(move || coding_assistant_config::private_directory::unix_process_start(pid)).await
 }
 
 #[cfg(windows)]
@@ -1692,7 +1692,7 @@ pub fn default_socket_path() -> Result<PathBuf, DaemonSocketError> {
 pub async fn capture_process_start(pid: u32) -> anyhow::Result<String> {
     owner_work(move || {
         Ok(
-            codewhale_config::windows_identity::WindowsPeerProcess::open_current_user(pid)?
+            coding_assistant_config::windows_identity::WindowsPeerProcess::open_current_user(pid)?
                 .start()
                 .to_string(),
         )
@@ -1709,7 +1709,7 @@ mod tests {
     fn inputs() -> SocketPathInputs {
         SocketPathInputs {
             explicit: None,
-            codewhale_home_override: None,
+            coding_assistant_home_override: None,
             xdg_runtime_dir: None,
             user_home: Some(PathBuf::from("/cw-test-home/whale")),
             macos: false,
@@ -1720,7 +1720,7 @@ mod tests {
     fn explicit_path_wins() {
         let resolved = resolve_socket_path(&SocketPathInputs {
             explicit: Some(PathBuf::from("/tmp/x.sock")),
-            codewhale_home_override: Some(PathBuf::from("/iso")),
+            coding_assistant_home_override: Some(PathBuf::from("/iso")),
             xdg_runtime_dir: Some(PathBuf::from("/run/user/1000")),
             ..inputs()
         })
@@ -1729,9 +1729,9 @@ mod tests {
     }
 
     #[test]
-    fn explicit_codewhale_home_isolates_the_daemon() {
+    fn explicit_coding_assistant_home_isolates_the_daemon() {
         let resolved = resolve_socket_path(&SocketPathInputs {
-            codewhale_home_override: Some(PathBuf::from("/iso/home")),
+            coding_assistant_home_override: Some(PathBuf::from("/iso/home")),
             xdg_runtime_dir: Some(PathBuf::from("/run/user/1000")),
             ..inputs()
         })
@@ -1749,7 +1749,7 @@ mod tests {
         .expect("resolve");
         assert_eq!(
             resolved,
-            PathBuf::from("/run/user/1000/codewhale/daemon.sock")
+            PathBuf::from("/run/user/1000/coding-assistant/daemon.sock")
         );
     }
 
@@ -1763,16 +1763,16 @@ mod tests {
         .expect("resolve");
         assert_eq!(
             resolved,
-            PathBuf::from("/Users/whale/Library/Application Support/codewhale/daemon.sock")
+            PathBuf::from("/Users/whale/Library/Application Support/coding-assistant/daemon.sock")
         );
     }
 
     #[test]
-    fn linux_defaults_to_dot_codewhale_run() {
+    fn linux_defaults_to_dot_coding_assistant_run() {
         let resolved = resolve_socket_path(&inputs()).expect("resolve");
         assert_eq!(
             resolved,
-            PathBuf::from("/cw-test-home/whale/.codewhale/run/daemon.sock")
+            PathBuf::from("/cw-test-home/whale/.coding-assistant/run/daemon.sock")
         );
     }
 
@@ -1782,7 +1782,7 @@ mod tests {
         let resolved = store_selected_socket_path(None, &inputs()).expect("resolve");
         assert_eq!(
             resolved,
-            PathBuf::from("/cw-test-home/whale/.codewhale/run/daemon.sock")
+            PathBuf::from("/cw-test-home/whale/.coding-assistant/run/daemon.sock")
         );
     }
 
@@ -1801,7 +1801,7 @@ mod tests {
         .expect("resolve");
         assert_eq!(
             one.parent().unwrap(),
-            Path::new("/cw-test-home/whale/.codewhale/run")
+            Path::new("/cw-test-home/whale/.coding-assistant/run")
         );
         assert_eq!(one.parent().unwrap(), two.parent().unwrap());
         assert_ne!(one, two);

@@ -22,7 +22,7 @@ fn is_edit_call(name: &str, input: &Value) -> bool {
         "apply_patch",
         "fim_edit",
     ];
-    let canonical = codewhale_execpolicy::canonical_action::canonical_action_alias(name, input);
+    let canonical = coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input);
     EDIT_NAMES.contains(&name)
         || EDIT_NAMES.contains(&canonical)
         || (name == "pandoc_convert" && input.get("output_path").is_some())

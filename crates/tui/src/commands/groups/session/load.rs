@@ -2,9 +2,9 @@
 
 use super::{CommandResult, transition_blocked_message};
 
-use codewhale_command_contract::facets::CommandSessionLifecycleContext;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::CommandSessionLifecycleContext;
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -32,7 +32,7 @@ impl ContractRegisterCommand<CommandResult> for LoadCmd {
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
             capabilities:
-                codewhale_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
+                coding_assistant_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
             handler: load_contextual,
         }
     }
@@ -66,7 +66,7 @@ pub(in crate::commands) fn load_portable(
     };
     match lifecycle.load_session(path) {
         Ok(load_path) => CommandResult::action(
-            codewhale_command_contract::outcome::SessionAction::LoadSession(load_path),
+            coding_assistant_command_contract::outcome::SessionAction::LoadSession(load_path),
         ),
         Err(error) => CommandResult::error(error),
     }

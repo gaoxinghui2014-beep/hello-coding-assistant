@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Everyone whose work landed in or is credited by Codewhale, on one wall.
+"""Everyone whose work landed in or is credited by Coding Assistant, on one wall.
 
 GitHub's contributor count takes only commit authors and co-author trailers
 whose email is linked to an account. Harvested pull requests without a trailer,
 unlinked commit emails and credited bug reports never reach it, so it shows
-about half of the people who built Codewhale.
+about half of the people who built Coding Assistant.
 
   refresh  rebuild docs/contributors.json from git history, the CHANGELOG,
            docs/CONTRIBUTORS.md and GitHub (needs `gh`)
@@ -27,15 +27,15 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-REPO = "codewhale-hq/Codewhale"
-SIBLINGS = ["codewhale-cu-plugin", "codewhale-ratatui", "codewhale-plugin-marketplace", "CodeWhale-VSCode"]
+REPO = "coding-assistant-hq/CodingAssistant"
+SIBLINGS = ["coding-assistant-cu-plugin", "coding-assistant-ratatui", "coding-assistant-plugin-marketplace", "CodingAssistant-VSCode"]
 DATA = ROOT / "docs" / "contributors.json"
 WALL = ROOT / "docs" / "assets" / "contributors.png"
-CACHE = Path(os.environ.get("CODEWHALE_AVATAR_CACHE") or ROOT / "target" / "contributor-avatars")
+CACHE = Path(os.environ.get("CODING_ASSISTANT_AVATAR_CACHE") or ROOT / "target" / "contributor-avatars")
 NOREPLY = re.compile(r"^(?:(\d+)\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$", re.I)
 NOT_PEOPLE = re.compile(
     r"\[bot\]|^bot$|copilot|^gemini|dependabot|github-actions|^claude|anthropic|codex|cursor|devin|jules|grok|deepseek-v4|"
-    r"^codewhale|openclaw|autoghclaw|nanookclaw|agentmail\.to|happy\.engineering|codalume|g1 agent|^bot_|"
+    r"^coding-assistant|openclaw|autoghclaw|nanookclaw|agentmail\.to|happy\.engineering|codalume|g1 agent|^bot_|"
     r"^hmbown$|^hunter b(own)?$|^username$|^handle$|^host$", re.I)
 
 
@@ -118,7 +118,7 @@ def refresh() -> None:
     for handle in re.findall(r"(?<![A-Za-z0-9._%+/-])@([A-Za-z0-9][A-Za-z0-9-]{0,38})(?![A-Za-z0-9-]*\.[A-Za-z]{2,})(?![A-Za-z0-9-]*/)", changelog):
         if not handle.isdigit():
             credit(handle, "changelog credit")
-    for repo in [REPO] + [f"codewhale-hq/{r}" for r in SIBLINGS]:
+    for repo in [REPO] + [f"coding-assistant-hq/{r}" for r in SIBLINGS]:
         for row in gh_json("api", f"repos/{repo}/contributors?per_page=100", "--paginate", "--jq", ".[] | {login, type}"):
             if row["type"] == "User":
                 credit(row["login"], "commit")
@@ -197,7 +197,7 @@ def render() -> None:
         return ImageFont.load_default()
 
     font, small, small_cjk = face_font(30), face_font(15), face_font(15, cjk=True)
-    draw.text((pad, 22), f"{total} people built Codewhale", font=font, fill=(244, 247, 250))
+    draw.text((pad, 22), f"{total} people built Coding Assistant", font=font, fill=(244, 247, 250))
     for i, path in enumerate(paths):
         r, c = divmod(i, cols)
         face = Image.open(io.BytesIO(path.read_bytes())).convert("RGB").resize((44, 44), Image.LANCZOS)
@@ -213,8 +213,8 @@ def render() -> None:
     links = " · ".join(f"[{x}](https://github.com/{x})" for x in logins)
     section = (
         "<!-- contributor-wall:start -->\n## Everyone\n\n"
-        f"[![{total} people built Codewhale](assets/contributors.png)](#everyone)\n\n"
-        f"{total} people have code, co-authored commits, carried-forward pull requests or credited reports in Codewhale. "
+        f"[![{total} people built Coding Assistant](assets/contributors.png)](#everyone)\n\n"
+        f"{total} people have code, co-authored commits, carried-forward pull requests or credited reports in Coding Assistant. "
         "GitHub's contributor count includes only commit authors and co-authors whose email is linked to their "
         "account, so it misses many of them. If your commits are missing there, add your commit email to your "
         "GitHub account and they will link.\n\n"

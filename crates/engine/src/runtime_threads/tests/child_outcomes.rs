@@ -6,8 +6,8 @@ use crate::tools::subagent::{
     AgentWorkerSpec, AgentWorkerStatus, AgentWorkerToolProfile, SharedSubAgentManager,
     SubAgentManager,
 };
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_agent_contract::worker_profile::WorkerRuntimeProfile;
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile;
 
 fn child_spec(id: &str, workspace: &Path) -> AgentWorkerSpec {
     AgentWorkerSpec {
@@ -390,7 +390,7 @@ async fn ordinary_parent_keeps_its_receipt_and_gets_no_outcome() -> Result<()> {
         item["id"],
         format!(
             "item_{}",
-            codewhale_runtime::hashing::sha256_hex(format!(
+            coding_assistant_runtime::hashing::sha256_hex(format!(
                 "{turn_id}\0plain_child\0agent.completed"
             ))
         )

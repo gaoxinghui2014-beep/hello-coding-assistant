@@ -1,7 +1,7 @@
 {
-  "name": "@codewhale/extension-host",
+  "name": "@coding-assistant/extension-host",
   "version": "0.1.0",
-  "description": "Codewhale's TypeScript extension host: runs reviewed plugin code (Cordis/DSH model) behind the Rust core's approval gate.",
+  "description": "Coding Assistant's TypeScript extension host: runs reviewed plugin code (Cordis/DSH model) behind the Rust core's approval gate.",
   "license": "MIT",
   "private": true,
   "type": "module",

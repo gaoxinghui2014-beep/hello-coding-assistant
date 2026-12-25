@@ -66,7 +66,7 @@ impl GoalStatus {
     }
 }
 
-pub use codewhale_protocol::GoalPauseReason;
+pub use coding_assistant_protocol::GoalPauseReason;
 
 /// Whether a goal review is allowed to decide the judged contract.
 ///
@@ -354,7 +354,7 @@ impl GoalState {
             ))
             .or(Some(now));
         let stall_window_exhausted = state.status == Some(GoalStatus::Active)
-            && state.repeated_gap_count >= codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES;
+            && state.repeated_gap_count >= coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES;
         if let Err(error) = snapshot.validate_stall_state() {
             tracing::warn!("holding invalid restored goal paused: {error}");
             state.status = Some(GoalStatus::Paused);
@@ -494,10 +494,10 @@ impl GoalState {
         // non-limit pause into the durable `ThreadGoalStatus::Paused`, so this
         // needs no second gate in `decide_continuation` and survives a restart
         // until someone explicitly resumes.
-        if self.repeated_gap_count >= codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES {
+        if self.repeated_gap_count >= coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES {
             tracing::warn!(
                 repeated_gap_count = self.repeated_gap_count,
-                max_repeated_gap_passes = codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
+                max_repeated_gap_passes = coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
                 "goal stall pause: critical verifier reported an equivalent gap set on \
                  consecutive passes; pausing for inspection instead of spending further"
             );
@@ -712,7 +712,7 @@ fn gap_fingerprint(gaps: &[String]) -> Option<String> {
     }
 
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale-goal-gaps-v1\0");
+    hasher.update(b"coding-assistant-goal-gaps-v1\0");
     for gap in normalized {
         hasher.update(gap.as_bytes());
         hasher.update([0]);
@@ -733,7 +733,7 @@ impl GoalSnapshot {
     }
 
     pub fn validate_stall_state(&self) -> Result<(), &'static str> {
-        codewhale_protocol::validate_goal_stall_state(
+        coding_assistant_protocol::validate_goal_stall_state(
             self.last_gap_fingerprint.as_deref(),
             self.repeated_gap_count,
             self.last_gap_pass,
@@ -742,7 +742,7 @@ impl GoalSnapshot {
     }
 
     #[must_use]
-    pub fn from_thread_goal(goal: &codewhale_protocol::ThreadGoal) -> Self {
+    pub fn from_thread_goal(goal: &coding_assistant_protocol::ThreadGoal) -> Self {
         let (status, pause_reason) =
             thread_goal_status_projection(goal.status.clone(), goal.pause_reason);
         Self {
@@ -771,23 +771,23 @@ impl GoalSnapshot {
 
 #[must_use]
 pub fn thread_goal_status_projection(
-    status: codewhale_protocol::ThreadGoalStatus,
+    status: coding_assistant_protocol::ThreadGoalStatus,
     pause_reason: Option<GoalPauseReason>,
 ) -> (GoalStatus, Option<GoalPauseReason>) {
     match status {
-        codewhale_protocol::ThreadGoalStatus::Active => (GoalStatus::Active, None),
+        coding_assistant_protocol::ThreadGoalStatus::Active => (GoalStatus::Active, None),
         // The durable status alone cannot say why a goal is paused; the record's
         // own reason can, and dropping it turns a hand-back into a user pause.
-        codewhale_protocol::ThreadGoalStatus::Paused => (
+        coding_assistant_protocol::ThreadGoalStatus::Paused => (
             GoalStatus::Paused,
             pause_reason.or(Some(GoalPauseReason::User)),
         ),
-        codewhale_protocol::ThreadGoalStatus::Complete => (GoalStatus::Complete, None),
-        codewhale_protocol::ThreadGoalStatus::Blocked => (GoalStatus::Blocked, None),
-        codewhale_protocol::ThreadGoalStatus::UsageLimited => {
+        coding_assistant_protocol::ThreadGoalStatus::Complete => (GoalStatus::Complete, None),
+        coding_assistant_protocol::ThreadGoalStatus::Blocked => (GoalStatus::Blocked, None),
+        coding_assistant_protocol::ThreadGoalStatus::UsageLimited => {
             (GoalStatus::Paused, Some(GoalPauseReason::UsageLimit))
         }
-        codewhale_protocol::ThreadGoalStatus::BudgetLimited => {
+        coding_assistant_protocol::ThreadGoalStatus::BudgetLimited => {
             (GoalStatus::Paused, Some(GoalPauseReason::BudgetLimit))
         }
     }
@@ -825,13 +825,13 @@ pub fn render_continuation_prompt(snapshot: &GoalSnapshot, continuation_index: u
         "{}\n\nGoal objective {reference}\nActive goal state {state}\nContinuation pass #{}. The full goal and advisory history are available through `get_goal`.\nIf a critical verifier finds remaining work, call `update_goal` with `status: \"not_achieved\"` and its concrete `verification.gaps`; {} equivalent gap sets in a row pause this goal (`no progress`) for inspection instead of spending indefinitely, so report what actually still fails rather than restating the previous pass. If the goal is complete, first run or cite a concrete verifier/check when one applies, then call `update_goal` with `status: \"complete\"`, concrete evidence, and `verification: {{\"status\":\"passed\",\"check\":\"...\",\"summary\":\"...\"}}`. For non-verifiable work (docs, research, writing), use `verification: {{\"status\":\"not_applicable\",\"check\":\"...\",\"summary\":\"...\"}}` with a clear rationale instead of fabricating a verifier receipt. If it is blocked, call `update_goal` with `status: \"blocked\"` and the blocker. If the next pass cannot make useful progress without an answer or decision only the user can give, call `update_goal` with `status: \"yield\"`, ask for it, and stop; do not invent the answer and continue. Otherwise continue making progress toward the objective.",
         crate::prompts::GOAL_CONTINUATION_PROMPT.trim(),
         continuation_index,
-        codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
+        coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
     )
 }
 
 pub(crate) fn omit_repeated_goal_objective(
     prompt: &mut String,
-    messages: &[codewhale_models::Message],
+    messages: &[coding_assistant_models::Message],
 ) {
     const START: &str = "\n\nGoal objective ";
     let Some((instructions, reference_and_state)) = prompt.split_once(START) else {
@@ -841,14 +841,14 @@ pub(crate) fn omit_repeated_goal_objective(
         return;
     };
     let present = messages.iter().rev().take_while(|message| {
-        !codewhale_models::turn_classify::is_wire_compaction_checkpoint_message(message)
+        !coding_assistant_models::turn_classify::is_wire_compaction_checkpoint_message(message)
     }).any(|message| {
-        message.role == codewhale_models::Role::User
-            && codewhale_models::turn_classify::turn_metadata_text(message).is_some_and(|(_, meta)| {
+        message.role == coding_assistant_models::Role::User
+            && coding_assistant_models::turn_classify::turn_metadata_text(message).is_some_and(|(_, meta)| {
                 crate::runtime_handoff::is_handoff_turn_meta(meta, "goal_continuation")
             })
             && message.content.iter().any(|block| matches!(block,
-                codewhale_models::ContentBlock::Text { text, .. }
+                coding_assistant_models::ContentBlock::Text { text, .. }
                     if text.split_once(START).and_then(|(_, tail)| tail.lines().next()) == Some(reference)
             ))
     });
@@ -2015,7 +2015,7 @@ mod tests {
                     "evidence": "focused tests passed",
                     "verification": {
                         "status": "passed",
-                        "check": "cargo test -p codewhale-tui goal_loop",
+                        "check": "cargo test -p coding-assistant-tui goal_loop",
                         "summary": "focused tests passed"
                     }
                 }),
@@ -2508,7 +2508,7 @@ mod tests {
             .create("stall on purpose".to_string(), None)
             .expect("create goal");
 
-        for pass in 1..codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES {
+        for pass in 1..coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES {
             state
                 .record_not_achieved(not_achieved_review(
                     GoalReviewRole::Critical,
@@ -2539,7 +2539,7 @@ mod tests {
         let stalled = state.snapshot();
         assert_eq!(
             stalled.repeated_gap_count,
-            codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES
+            coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES
         );
         assert_eq!(stalled.status, "paused");
         assert_eq!(stalled.pause_reason, Some(GoalPauseReason::NoProgress));
@@ -2569,7 +2569,7 @@ mod tests {
             .create("one turn, several reports".to_string(), None)
             .expect("create goal");
 
-        for _ in 0..(codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES + 2) {
+        for _ in 0..(coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES + 2) {
             state
                 .record_not_achieved(not_achieved_review(
                     GoalReviewRole::Critical,
@@ -2684,11 +2684,11 @@ mod tests {
 
     #[test]
     fn protocol_thread_goal_converts_to_runtime_snapshot() {
-        let snapshot = GoalSnapshot::from_thread_goal(&codewhale_protocol::ThreadGoal {
+        let snapshot = GoalSnapshot::from_thread_goal(&coding_assistant_protocol::ThreadGoal {
             thread_id: "thread-1".to_string(),
             goal_id: "goal-1".to_string(),
             objective: "Bridge the goal models".to_string(),
-            status: codewhale_protocol::ThreadGoalStatus::Active,
+            status: coding_assistant_protocol::ThreadGoalStatus::Active,
             token_budget: Some(2_000),
             tokens_used: 750,
             time_used_seconds: 44,
@@ -2716,11 +2716,11 @@ mod tests {
     fn protocol_limit_statuses_keep_distinct_pause_reasons() {
         for (status, reason) in [
             (
-                codewhale_protocol::ThreadGoalStatus::UsageLimited,
+                coding_assistant_protocol::ThreadGoalStatus::UsageLimited,
                 GoalPauseReason::UsageLimit,
             ),
             (
-                codewhale_protocol::ThreadGoalStatus::BudgetLimited,
+                coding_assistant_protocol::ThreadGoalStatus::BudgetLimited,
                 GoalPauseReason::BudgetLimit,
             ),
         ] {
@@ -2757,7 +2757,7 @@ mod tests {
         assert!(
             prompt.contains(&format!(
                 "{} equivalent gap sets in a row",
-                codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES
+                coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES
             )),
             "{prompt}"
         );
@@ -2895,7 +2895,7 @@ mod tests {
             status: "active".to_string(),
             continuation_count: 3,
             last_gap_fingerprint: Some("b".repeat(64)),
-            repeated_gap_count: codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
+            repeated_gap_count: coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES,
             last_gap_pass: Some(3),
             ..Default::default()
         };
@@ -2907,7 +2907,7 @@ mod tests {
 
         // One below the ceiling restores as ordinary Active state.
         let below = GoalSnapshot {
-            repeated_gap_count: codewhale_runtime::goal_loop::MAX_REPEATED_GAP_PASSES - 1,
+            repeated_gap_count: coding_assistant_runtime::goal_loop::MAX_REPEATED_GAP_PASSES - 1,
             ..snapshot
         };
         let state = GoalState::from_snapshot(&below);

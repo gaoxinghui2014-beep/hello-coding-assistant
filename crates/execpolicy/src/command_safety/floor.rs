@@ -8,7 +8,7 @@
 //! Anything unrecognized is not on the floor.
 
 use super::{
-    contains_shell_composition, is_agent_readonly_find, is_codewhale_readonly_invocation,
+    contains_shell_composition, is_agent_readonly_find, is_coding_assistant_readonly_invocation,
     lex_readonly_command, safe_command_arguments_are_read_only,
     windows_words::{exact_windows_text, expands_a_variable, names_a_network_path},
 };
@@ -521,7 +521,7 @@ pub fn floor_command(command: &str) -> Option<FloorCommand> {
     };
     let tokens = shlex::split(&normalized)?;
     let refs = tokens.iter().map(String::as_str).collect::<Vec<_>>();
-    if is_codewhale_readonly_invocation(&refs) {
+    if is_coding_assistant_readonly_invocation(&refs) {
         return Some(FloorCommand::Read);
     }
     let (entry, rule, words) = FLOOR.iter().find_map(|(entry, rule)| {

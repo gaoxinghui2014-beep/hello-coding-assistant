@@ -1,10 +1,10 @@
 use super::*;
-use codewhale_runtime::delivery_files::GuardedFile;
+use coding_assistant_runtime::delivery_files::GuardedFile;
 use std::collections::BTreeMap;
 
-const RECEIPT: &str = codewhale_release::installs::RECEIPT_FILE;
+const RECEIPT: &str = coding_assistant_release::installs::RECEIPT_FILE;
 const MAX_RECEIPT: usize = 512;
-pub(super) const COMMANDS: &[&str] = codewhale_release::installs::RECEIPT_COMMANDS;
+pub(super) const COMMANDS: &[&str] = coding_assistant_release::installs::RECEIPT_COMMANDS;
 
 pub(super) struct CommandReceipt {
     directory: PathBuf,
@@ -59,7 +59,7 @@ impl CommandReceipt {
     }
 
     pub(super) fn renew(&mut self, verified: &[u8]) -> Result<()> {
-        self.renew_in(verified, codewhale_config::codewhale_home())
+        self.renew_in(verified, coding_assistant_config::coding_assistant_home())
     }
 
     pub(super) fn renew_in(&mut self, verified: &[u8], home: Result<PathBuf>) -> Result<()> {
@@ -148,7 +148,7 @@ pub(crate) fn run(yes: bool, purge_data: bool) -> Result<()> {
         }
     } else {
         println!(
-            "User data was not touched. To also delete Codewhale's own data directory, add --purge-data."
+            "User data was not touched. To also delete Coding Assistant's own data directory, add --purge-data."
         );
         Ok(())
     };
@@ -172,13 +172,13 @@ fn remove(yes: bool, package_managed: &mut bool) -> Result<bool> {
     let method = InstallMethod::detect(&identity.path);
     println!("Selected executable: {}", identity.path.display());
     println!(
-        "Program removal preserves user state, credentials, sessions, workspaces and services. For a receipted release copy it also removes this install's exact Codewhale PATH block from your shell profiles and Codewhale-generated completion files at the documented paths; nothing else in a profile is touched."
+        "Program removal preserves user state, credentials, sessions, workspaces and services. For a receipted release copy it also removes this install's exact Coding Assistant PATH block from your shell profiles and CodingAssistant-generated completion files at the documented paths; nothing else in a profile is touched."
     );
     if !method.supports_self_update() || method == InstallMethod::WindowsInstaller {
         println!(
             "This copy belongs to {}. Remove it with: {}",
             method.label(),
-            codewhale_release::installs::manager_command(method, &identity.path)
+            coding_assistant_release::installs::manager_command(method, &identity.path)
         );
         *package_managed = true;
         return Ok(false);
@@ -201,7 +201,7 @@ fn remove(yes: bool, package_managed: &mut bool) -> Result<bool> {
             let (directory, entries) = curl_install_entries(&identity)?.with_context(|| format!(
                 "No command ownership receipt beside {}. This legacy/manual copy is preserved. Inspect its exact path and provenance before removing it manually; reinstalling into a fresh directory creates a receipted install.", identity.path.display()))?;
             println!(
-                "No ownership receipt yet: {} is a curl-installer location and these commands are byte-identical to this Codewhale {}.",
+                "No ownership receipt yet: {} is a curl-installer location and these commands are byte-identical to this Coding Assistant {}.",
                 directory.display(),
                 env!("CARGO_PKG_VERSION")
             );
@@ -323,9 +323,9 @@ fn remove_receipted_ownership_with_options(
         }
     }
     let target =
-        release_asset_stem_for_prefix("codewhale", std::env::consts::OS, std::env::consts::ARCH);
+        release_asset_stem_for_prefix("coding-assistant", std::env::consts::OS, std::env::consts::ARCH);
     let companions =
-        compiled_host::owned_for_uninstall(&directory, target.trim_start_matches("codewhale-"))?;
+        compiled_host::owned_for_uninstall(&directory, target.trim_start_matches("coding-assistant-"))?;
     if companions.is_empty() {
         println!("Any unreceipted compiled-host files are preserved.");
     }
@@ -372,7 +372,7 @@ fn remove_receipted_ownership_with_options(
     #[cfg(unix)]
     {
         let preflight = tempfile::Builder::new()
-            .prefix(".codewhale-uninstall-preflight-")
+            .prefix(".coding-assistant-uninstall-preflight-")
             .tempdir_in(&directory)?
             .keep();
         std::fs::remove_dir(&preflight).with_context(|| {
@@ -460,7 +460,7 @@ fn remove_receipted_ownership_with_options(
     #[cfg(windows)]
     for entry in std::fs::read_dir(&directory)?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with("codewhale.old-") || name.starts_with("codew.old-") {
+        if name.starts_with("coding-assistant.old-") || name.starts_with("ca.old-") {
             println!(
                 "Preserved a copy left by an earlier self-update; delete it by hand: {}",
                 entry.path().display()
@@ -485,8 +485,8 @@ fn remove_receipted_ownership_with_options(
     Ok(true)
 }
 
-const PATH_BLOCK_START: &str = "# >>> codewhale PATH >>>";
-const PATH_BLOCK_END: &str = "# <<< codewhale PATH <<<";
+const PATH_BLOCK_START: &str = "# >>> coding-assistant PATH >>>";
+const PATH_BLOCK_END: &str = "# <<< coding-assistant PATH <<<";
 const MAX_PROFILE: usize = 1024 * 1024;
 const MAX_COMPLETION: usize = 1024 * 1024;
 
@@ -522,11 +522,11 @@ impl ShellIntegration {
             let profile = edit.profile.clone();
             match apply_profile_edit(edit) {
                 Ok(()) => println!(
-                    "Removed the Codewhale PATH block from {}",
+                    "Removed the Coding Assistant PATH block from {}",
                     profile.display()
                 ),
                 Err(error) => failures.push(format!(
-                    "{} was not changed ({error:#}); delete its Codewhale PATH block by hand",
+                    "{} was not changed ({error:#}); delete its Coding Assistant PATH block by hand",
                     profile.display()
                 )),
             }
@@ -561,7 +561,7 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
         home.join(".config")
             .join("fish")
             .join("conf.d")
-            .join("codewhale.fish"),
+            .join("coding-assistant.fish"),
     ))
     .collect();
     profiles.sort();
@@ -601,7 +601,7 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => {
                 println!(
-                    "Not read: {} ({error}). If it holds a Codewhale PATH block, remove that block by hand.",
+                    "Not read: {} ({error}). If it holds a Coding Assistant PATH block, remove that block by hand.",
                     profile.display()
                 );
                 continue;
@@ -611,7 +611,7 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
             Ok(bytes) => bytes,
             Err(error) => {
                 println!(
-                    "Not read: {} ({error}). If it holds a Codewhale PATH block, remove that block by hand.",
+                    "Not read: {} ({error}). If it holds a Coding Assistant PATH block, remove that block by hand.",
                     profile.display()
                 );
                 continue;
@@ -632,7 +632,7 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
             if lines[index] == PATH_BLOCK_START {
                 if lines.get(index + 2) == Some(&PATH_BLOCK_END) && ours(lines[index + 1]) {
                     println!(
-                        "{verb} the Codewhale PATH block for this install: {} lines {}-{}",
+                        "{verb} the Coding Assistant PATH block for this install: {} lines {}-{}",
                         profile.display(),
                         index + 1,
                         index + 3
@@ -642,13 +642,13 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
                     continue;
                 }
                 println!(
-                    "Codewhale PATH marker at {} line {} does not form a block for this install; left unchanged.",
+                    "Coding Assistant PATH marker at {} line {} does not form a block for this install; left unchanged.",
                     profile.display(),
                     index + 1
                 );
             } else if lines[index] == PATH_BLOCK_END {
                 println!(
-                    "Codewhale PATH end marker at {} line {} has no start marker; left unchanged.",
+                    "Coding Assistant PATH end marker at {} line {} has no start marker; left unchanged.",
                     profile.display(),
                     index + 1
                 );
@@ -665,7 +665,7 @@ fn plan_path_blocks(home: &Path, directory: &Path, verb: &str) -> Vec<ProfileEdi
                 Ok(metadata) => metadata.permissions().mode() & 0o7777,
                 Err(error) => {
                     println!(
-                        "Not changed: {} ({error}); delete its Codewhale PATH block by hand.",
+                        "Not changed: {} ({error}); delete its Coding Assistant PATH block by hand.",
                         profile.display()
                     );
                     continue;
@@ -784,13 +784,13 @@ fn plan_completions(
         (
             clap_complete::Shell::Bash,
             data.join("bash-completion").join("completions"),
-            "codewhale",
+            "coding-assistant",
         ),
-        (clap_complete::Shell::Zsh, home.join(".zfunc"), "_codewhale"),
+        (clap_complete::Shell::Zsh, home.join(".zfunc"), "_coding-assistant"),
         (
             clap_complete::Shell::Fish,
             config.join("fish").join("completions"),
-            "codewhale.fish",
+            "coding-assistant.fish",
         ),
     ];
     let present: Vec<_> = candidates
@@ -800,11 +800,11 @@ fn plan_completions(
     if present.is_empty() {
         return Vec::new();
     }
-    // The receipt's other commands (`codew`) and the selected executable are
+    // The receipt's other commands (`ca`) and the selected executable are
     // this installation, not a second one. Only a copy outside the directory
     // being removed keeps the completions.
     let install_directory = std::fs::canonicalize(directory).ok();
-    let others_remain = codewhale_release::installs::inventory(Some(selected))
+    let others_remain = coding_assistant_release::installs::inventory(Some(selected))
         .entries
         .iter()
         .any(|entry| {
@@ -820,7 +820,7 @@ fn plan_completions(
         let path = directory.join(name);
         if others_remain {
             println!(
-                "Kept completion file {}: another Codewhale copy remains on PATH.",
+                "Kept completion file {}: another Coding Assistant copy remains on PATH.",
                 path.display()
             );
             continue;
@@ -830,7 +830,7 @@ fn plan_completions(
             Ok(None) => continue,
             Err(error) => {
                 println!(
-                    "Not read: {} ({error}). If you generated it with codewhale completion, delete it by hand.",
+                    "Not read: {} ({error}). If you generated it with coding-assistant completion, delete it by hand.",
                     path.display()
                 );
                 continue;
@@ -846,7 +846,7 @@ fn plan_completions(
             files.push((path, file));
         } else {
             println!(
-                "Left {} unchanged: it is not a Codewhale-generated completion script.",
+                "Left {} unchanged: it is not a CodingAssistant-generated completion script.",
                 path.display()
             );
         }
@@ -883,13 +883,13 @@ fn curl_install_entries(identity: &UpdateExecutableIdentity) -> Result<Option<Cu
     };
     let local = home.join(".local");
     let known = directory == local.join("bin")
-        || directory == local.join("codewhale").join("bin")
+        || directory == local.join("coding-assistant").join("bin")
         || (cfg!(windows) && directory == home.join("bin"))
         || (directory.parent() == Some(local.as_path())
             && directory
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with("codewhale-release.")));
+                .is_some_and(|name| name.starts_with("coding-assistant-release.")));
     if !known {
         return Ok(None);
     }
@@ -921,10 +921,10 @@ fn delete_after_exit(path: &Path) -> Result<()> {
     std::process::Command::new(powershell)
         .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"])
         .arg(format!(
-            "Wait-Process -Id {} -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $env:CODEWHALE_UNINSTALL_RETIRED_PATH -Force",
+            "Wait-Process -Id {} -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $env:CODING_ASSISTANT_UNINSTALL_RETIRED_PATH -Force",
             std::process::id()
         ))
-        .env("CODEWHALE_UNINSTALL_RETIRED_PATH", path)
+        .env("CODING_ASSISTANT_UNINSTALL_RETIRED_PATH", path)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -935,11 +935,11 @@ fn delete_after_exit(path: &Path) -> Result<()> {
 }
 
 fn purge_targets(selected: Option<&Path>) -> Result<Vec<PathBuf>> {
-    let home = codewhale_config::codewhale_home()?;
-    let explicit = codewhale_config::codewhale_home_is_explicit();
+    let home = coding_assistant_config::coding_assistant_home()?;
+    let explicit = coding_assistant_config::coding_assistant_home_is_explicit();
     let mut targets = vec![home.clone()];
     if !explicit {
-        targets.push(codewhale_config::legacy_deepseek_home()?.join("snapshots"));
+        targets.push(coding_assistant_config::legacy_deepseek_home()?.join("snapshots"));
     }
     let user_home = dirs::home_dir()
         .context("failed to resolve home directory")?
@@ -969,10 +969,10 @@ fn purge_targets(selected: Option<&Path>) -> Result<Vec<PathBuf>> {
                 target.display()
             );
         }
-        if explicit && target == home && target.file_name().is_none_or(|name| name != ".codewhale")
+        if explicit && target == home && target.file_name().is_none_or(|name| name != ".coding-assistant")
         {
             bail!(
-                "Preserved explicit CODEWHALE_HOME {}: review it and delete it by hand; no data was deleted",
+                "Preserved explicit CODING_ASSISTANT_HOME {}: review it and delete it by hand; no data was deleted",
                 target.display()
             );
         }
@@ -980,7 +980,7 @@ fn purge_targets(selected: Option<&Path>) -> Result<Vec<PathBuf>> {
         {
             use std::os::unix::fs::MetadataExt;
             if metadata.uid()
-                != codewhale_config::private_directory::PrivateDirectory::current_user_id()
+                != coding_assistant_config::private_directory::PrivateDirectory::current_user_id()
             {
                 bail!(
                     "Preserved {}: it belongs to another user; no data was deleted",
@@ -1010,10 +1010,10 @@ fn purge_targets(selected: Option<&Path>) -> Result<Vec<PathBuf>> {
 fn purge(yes: bool, selected: Option<&Path>) -> Result<()> {
     let present = purge_targets(selected)?;
     println!(
-        "Data purge scope: Codewhale's config, plaintext secrets file, sessions, logs, skills, plugins, tasks, caches, recovery records and snapshots in the directories below. Nothing else is searched for. Data can be shared by other installations; purging it affects those copies too."
+        "Data purge scope: Coding Assistant's config, plaintext secrets file, sessions, logs, skills, plugins, tasks, caches, recovery records and snapshots in the directories below. Nothing else is searched for. Data can be shared by other installations; purging it affects those copies too."
     );
     if present.is_empty() {
-        println!("Codewhale data directories are already absent.");
+        println!("Coding Assistant data directories are already absent.");
     }
     for target in &present {
         println!(
@@ -1023,7 +1023,7 @@ fn purge(yes: bool, selected: Option<&Path>) -> Result<()> {
         );
     }
     println!(
-        "Not covered: OS keychain/keyring entries (run codewhale auth clear --provider <id> before removing the program) and per-workspace .codewhale directories."
+        "Not covered: OS keychain/keyring entries (run coding-assistant auth clear --provider <id> before removing the program) and per-workspace .coding-assistant directories."
     );
     if !yes {
         println!(
@@ -1044,17 +1044,17 @@ fn purge(yes: bool, selected: Option<&Path>) -> Result<()> {
 }
 
 fn report_path_copies(selected: Option<&Path>) {
-    let inventory = codewhale_release::installs::inventory(selected);
+    let inventory = coding_assistant_release::installs::inventory(selected);
     let lines = inventory.summary_lines(false, env!("CARGO_PKG_VERSION"));
     if inventory
         .entries
         .iter()
         .all(|entry| Some(entry.path.as_path()) == selected)
     {
-        println!("No other Codewhale command remains on PATH.");
+        println!("No other Coding Assistant command remains on PATH.");
         return;
     }
-    println!("Other Codewhale copies on this machine (not changed by uninstall):");
+    println!("Other Coding Assistant copies on this machine (not changed by uninstall):");
     for line in lines {
         println!("  {line}");
     }
@@ -1072,7 +1072,7 @@ mod tests {
 
     #[test]
     fn uninstall_removes_hard_linked_receipted_siblings_and_receipt() {
-        for invoked_name in ["codewhale", "codew"] {
+        for invoked_name in ["coding-assistant", "ca"] {
             let dir = tempfile::TempDir::new().unwrap();
             let bin_dir = dir.path().join("bin");
             std::fs::create_dir(&bin_dir).unwrap();
@@ -1080,12 +1080,12 @@ mod tests {
 
             let bytes = b"uninstall-binary";
             let hash = crate::hashing::sha256_hex(bytes);
-            let primary = bin_dir.join("codewhale");
-            let sibling = bin_dir.join("codew");
+            let primary = bin_dir.join("coding-assistant");
+            let sibling = bin_dir.join("ca");
             write_exec(&primary, bytes);
             std::fs::hard_link(&primary, &sibling).unwrap();
             let receipt_path = bin_dir.join(RECEIPT);
-            std::fs::write(&receipt_path, format!("{hash}  codewhale\n{hash}  codew\n")).unwrap();
+            std::fs::write(&receipt_path, format!("{hash}  coding-assistant\n{hash}  ca\n")).unwrap();
             std::fs::set_permissions(&receipt_path, std::fs::Permissions::from_mode(0o644))
                 .unwrap();
 
@@ -1121,20 +1121,20 @@ mod tests {
 
         let bytes = b"uninstall-binary";
         let hash = crate::hashing::sha256_hex(bytes);
-        let primary = bin_dir.join("codewhale");
-        let sibling = bin_dir.join("codew");
+        let primary = bin_dir.join("coding-assistant");
+        let sibling = bin_dir.join("ca");
         let foreign = dir.path().join("foreign-link");
         write_exec(&primary, bytes);
         std::fs::hard_link(&primary, &sibling).unwrap();
         std::fs::hard_link(&primary, &foreign).unwrap();
 
         let receipt_path = bin_dir.join(RECEIPT);
-        std::fs::write(&receipt_path, format!("{hash}  codewhale\n{hash}  codew\n")).unwrap();
+        std::fs::write(&receipt_path, format!("{hash}  coding-assistant\n{hash}  ca\n")).unwrap();
         std::fs::set_permissions(&receipt_path, std::fs::Permissions::from_mode(0o644)).unwrap();
         assert!(CommandReceipt::capture(&primary).is_err());
 
         std::fs::remove_file(&foreign).unwrap();
-        std::fs::write(&receipt_path, format!("{hash}  codewhale\n")).unwrap();
+        std::fs::write(&receipt_path, format!("{hash}  coding-assistant\n")).unwrap();
         assert!(CommandReceipt::capture(&primary).is_err());
         assert!(primary.exists());
         assert!(sibling.exists());

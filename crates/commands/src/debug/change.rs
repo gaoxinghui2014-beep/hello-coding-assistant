@@ -3,7 +3,7 @@
 //!
 //! Usage: `/change [version]`
 //!
-//! Uses the Codewhale changelog embedded at compile time. With no argument,
+//! Uses the Coding Assistant changelog embedded at compile time. With no argument,
 //! extracts the most recent section. With a version argument like `0.8.32`,
 //! extracts that specific version's section. When the UI locale is not
 //! English and the current session can reach a model, the command also fires a
@@ -11,11 +11,11 @@
 //! the user's language.
 
 use super::DebugAction;
-use codewhale_command_contract::facets::{CommandPresentationContext, DebugChangeProjection};
-use codewhale_command_contract::handler::{
+use coding_assistant_command_contract::facets::{CommandPresentationContext, DebugChangeProjection};
+use coding_assistant_command_contract::handler::{
     CommandCapabilities as Caps, CommandContexts, CommandHandler,
 };
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use super::CommandResult;
 
@@ -81,14 +81,14 @@ fn change_report(
             let msg = if let Some(ver) = version {
                 let ver = ver.trim();
                 if ver.is_empty() {
-                    "Could not find a version section in the bundled Codewhale changelog. \
+                    "Could not find a version section in the bundled Coding Assistant changelog. \
                      Expected a line starting with `## [`."
                         .to_string()
                 } else {
-                    format!("Could not find version \"{ver}\" in the bundled Codewhale changelog.")
+                    format!("Could not find version \"{ver}\" in the bundled Coding Assistant changelog.")
                 }
             } else {
-                "Could not find a version section in the bundled Codewhale changelog. \
+                "Could not find a version section in the bundled Coding Assistant changelog. \
                  Expected a line starting with `## [`."
                     .to_string()
             };
@@ -158,7 +158,7 @@ pub fn inline_changelog_section(section: &str) -> String {
     format!(
         "{truncated}\n\
 \n\
-[... {} characters omitted from the bundled Codewhale changelog]",
+[... {} characters omitted from the bundled Coding Assistant changelog]",
         total_chars - MAX_INLINE_CHANGELOG_CHARS
     )
 }
@@ -401,7 +401,7 @@ mod tests {
         let output = inline_changelog_section(&over_char_budget);
         assert!(output.starts_with(&"中".repeat(MAX_INLINE_CHANGELOG_CHARS)));
         assert!(
-            output.ends_with("[... 104 characters omitted from the bundled Codewhale changelog]"),
+            output.ends_with("[... 104 characters omitted from the bundled Coding Assistant changelog]"),
             "unexpected omission notice: {output}"
         );
     }

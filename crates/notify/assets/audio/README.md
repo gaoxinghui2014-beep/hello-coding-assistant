@@ -1,7 +1,7 @@
-# Codewhale call
+# Coding Assistant call
 
-`codewhale-whale-call.wav` is the shared original brand audio candidate from
-`codewhale-ops/design/brand/audio/codewhale-whale-call.wav`. It uses original
+`coding-assistant-whale-call.wav` is the shared original brand audio candidate from
+`coding-assistant-ops/design/brand/audio/coding-assistant-whale-call.wav`. It uses original
 additive sine synthesis with no third-party samples or recordings. It is a
 whale-inspired cue, not a biological recording. Listening approval is pending.
 

@@ -9,7 +9,7 @@ Control's tool-free permissions. It requires an already running captured owner.
 Launch the Desktop-selected executable with:
 
 ```
-codewhale app-server --stdio --attach-only --native-runtime
+coding-assistant app-server --stdio --attach-only --native-runtime
 ```
 
 The first JSONL frame is JSON-RPC 2.0 `runtime/attach`, with an ID and closed
@@ -25,7 +25,7 @@ Desktop may add `--describe-target` to the same invocation. Its single stdin
 request is `runtime/describe-target`, with params `contract_version:1`,
 `workspace`, `expected_pid`, `expected_data_dir`, and optional `config_path`.
 The process inherits the selected supervisor's captured environment; in
-particular CODEWHALE_HOME and CODEWHALE_RUNTIME_DIR select Engine's own endpoint
+particular CODING_ASSISTANT_HOME and CODING_ASSISTANT_RUNTIME_DIR select Engine's own endpoint
 resolver. `expected_data_dir` is the actual canonical Runtime store directory,
 not a hash. The probe authenticates without creating a store and returns
 `contract_version`, `workspace`, `expect_owner`, and `capabilities`. Desktop must

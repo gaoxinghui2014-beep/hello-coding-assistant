@@ -256,7 +256,7 @@ fn contributor_onboarding_is_repo_local_and_keeps_its_refusals() {
     assert!(body.contains("cargo clippy --workspace --all-targets --all-features --locked"));
     assert!(body.contains(".github/workflows/ci.yml"));
     assert!(body.contains("Do not call a model provider"));
-    assert!(body.contains("./target/release/codewhale exec --help"));
+    assert!(body.contains("./target/release/coding-assistant exec --help"));
     assert!(body.contains("Never select a provider for them"));
     assert!(body.contains("@JayBeest"));
 }

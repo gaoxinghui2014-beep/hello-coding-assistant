@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-error-taxonomy"
+name = "coding-assistant-error-taxonomy"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Shared error categories, severities, and envelopes for Codewhale"
+description = "Shared error categories, severities, and envelopes for Coding Assistant"
 
 [lints]
 workspace = true
@@ -14,5 +14,5 @@ workspace = true
 test-support = []
 
 [dependencies]
-codewhale-tools = { path = "../tools", version = "0.10.6" }
+coding-assistant-tools = { path = "../tools", version = "0.10.6" }
 serde.workspace = true

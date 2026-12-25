@@ -1,8 +1,8 @@
 //! `/profile` command.
 
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::{CommandResult, CoreAction};
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::{CommandResult, CoreAction};
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "profile",
@@ -20,7 +20,7 @@ impl<A: From<CoreAction>> RegisterCommand<CommandResult<A>> for ProfileCmd {
 
     fn handler() -> CommandHandler<CommandResult<A>> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::PRESENTATION,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION,
             handler: |contexts, args| {
                 let Some(presentation) = contexts.into_parts().presentation else {
                     return CommandResult::error("Command capability unavailable: presentation");

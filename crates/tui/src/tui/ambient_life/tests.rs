@@ -100,7 +100,7 @@ fn narrow_pod_members_are_withheld_instead_of_stacked() {
 #[test]
 fn pet_settle_clock_does_not_extend_the_ocean_light_pulse() {
     let area = Rect::new(0, 0, 80, 24);
-    let ramp = ocean::OceanRamp::for_theme(&codewhale_palette::UNDERWATER_UI_THEME).unwrap();
+    let ramp = ocean::OceanRamp::for_theme(&coding_assistant_palette::UNDERWATER_UI_THEME).unwrap();
     let column = |age| {
         OceanColumn::new(
             ramp,
@@ -171,16 +171,16 @@ fn occupied_text_bounds_skips_string_join() {
     assert!(end > start);
 }
 
-fn habitat_theme() -> codewhale_ratatui::Theme {
+fn habitat_theme() -> coding_assistant_ratatui::Theme {
     let caps = crate::tui::color_compat::ColorCompatBackend::new(
         std::io::sink(),
-        codewhale_palette::ColorDepth::TrueColor,
-        codewhale_palette::PaletteMode::Dark,
+        coding_assistant_palette::ColorDepth::TrueColor,
+        coding_assistant_palette::PaletteMode::Dark,
     )
     .native_ocean_caps();
-    codewhale_ratatui::Theme::new(caps)
-        .ground(codewhale_ratatui::Ground::Ocean)
-        .tui_palette(codewhale_ratatui::TuiPalette::Underwater)
+    coding_assistant_ratatui::Theme::new(caps)
+        .ground(coding_assistant_ratatui::Ground::Ocean)
+        .tui_palette(coding_assistant_ratatui::TuiPalette::Underwater)
 }
 
 fn ocean_frame(

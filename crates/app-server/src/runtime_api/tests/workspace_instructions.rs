@@ -17,14 +17,14 @@ async fn get_v1_workspace_instructions_lists_effective_sources() -> Result<()> {
     )?;
     fs::write(workspace.join("AGENTS.md"), "# Repo rules\n")?;
     // Exists but shadowed: AGENTS.md outranks it in the same directory.
-    fs::create_dir_all(workspace.join(".codewhale"))?;
+    fs::create_dir_all(workspace.join(".coding-assistant"))?;
     fs::write(
-        workspace.join(".codewhale").join("instructions.md"),
+        workspace.join(".coding-assistant").join("instructions.md"),
         "shadowed\n",
     )?;
-    fs::create_dir_all(workspace.join(".codewhale").join("rules"))?;
+    fs::create_dir_all(workspace.join(".coding-assistant").join("rules"))?;
     fs::write(
-        workspace.join(".codewhale").join("rules").join("style.md"),
+        workspace.join(".coding-assistant").join("rules").join("style.md"),
         "keep it small\n",
     )?;
 
@@ -40,7 +40,7 @@ async fn get_v1_workspace_instructions_lists_effective_sources() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
 
     let body: serde_json::Value = client
         .get(format!("http://{addr}/v1/workspace/instructions"))
@@ -73,7 +73,7 @@ async fn get_v1_workspace_instructions_lists_effective_sources() -> Result<()> {
                 // `path` is the native absolute path, so it is backslashed on
                 // Windows; compare separator-agnostically rather than against
                 // one platform's spelling.
-                .is_some_and(|p| p.replace('\\', "/").ends_with(".codewhale/instructions.md"))
+                .is_some_and(|p| p.replace('\\', "/").ends_with(".coding-assistant/instructions.md"))
         })
         .expect("shadowed workspace instructions row");
     assert_eq!(shadowed["status"], "shadowed");
@@ -83,7 +83,7 @@ async fn get_v1_workspace_instructions_lists_effective_sources() -> Result<()> {
         .find(|source| source["kind"] == "rule")
         .expect("rules file row");
     assert_eq!(rule["status"], "loaded");
-    assert_eq!(rule["relative_path"], ".codewhale/rules/style.md");
+    assert_eq!(rule["relative_path"], ".coding-assistant/rules/style.md");
 
     // Unchecked-but-real candidates are reported too, so clients can render
     // the full precedence map instead of a post-hoc file scan.

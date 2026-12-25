@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[1]
 if args.pixel_body:
     source = root / "assets/pixel-whale.svg"
     if hashlib.sha256(source.read_bytes()).hexdigest() != "9d3742fbf325aedc18435d7b15e89178b8684ccbb40cd55a32e60bed156de700":
-        raise ValueError("Expected the approved 192-cell Codewhale pixel whale")
+        raise ValueError("Expected the approved 192-cell Coding Assistant pixel whale")
     step = 512 / 192
     candidates = []
     for rect in ET.fromstring(source.read_text()):
@@ -43,7 +43,7 @@ if args.pixel_body:
 if args.whale_body:
     source = root / "public/whale.png"
     if hashlib.sha256(source.read_bytes()).hexdigest() != "dc180fe5bde033f55bed5c7c7c1ab81182f31dd5913df237fb23e2a2da5098df":
-        raise ValueError("Expected the reviewed filled Codewhale pet mark")
+        raise ValueError("Expected the reviewed filled Coding Assistant pet mark")
     mask = Image.open(source).getchannel("A")
     left, top, right, bottom = mask.getbbox()
     candidates = [(x, y) for row, y in enumerate(range(top + 4, bottom, 8))

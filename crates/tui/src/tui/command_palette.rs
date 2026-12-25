@@ -22,13 +22,13 @@ use crate::tui::views::{
     ActionHint, CommandPaletteAction, ModalKind, ModalView, ViewAction, ViewEvent,
     centered_modal_area, render_modal_footer, render_modal_surface,
 };
-use codewhale_engine::tools::spec::ApprovalRequirement;
-use codewhale_engine::tools::spec::ToolCapability;
-use codewhale_engine::tools::{ToolContext, ToolRegistryBuilder};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_skills as skills;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_engine::tools::spec::ApprovalRequirement;
+use coding_assistant_engine::tools::spec::ToolCapability;
+use coding_assistant_engine::tools::{ToolContext, ToolRegistryBuilder};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_skills as skills;
+use coding_assistant_tui_kit::menu_style;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PaletteSection {
@@ -93,10 +93,10 @@ pub struct CommandPaletteView {
 pub fn build_entries(
     locale: Locale,
     skills_dir: &Path,
-    skills_config: &codewhale_runtime::config::SkillsConfig,
+    skills_config: &coding_assistant_runtime::config::SkillsConfig,
     workspace: &Path,
     mcp_config_path: &Path,
-    mcp_snapshot: Option<&codewhale_engine::mcp::McpManagerSnapshot>,
+    mcp_snapshot: Option<&coding_assistant_engine::mcp::McpManagerSnapshot>,
 ) -> Vec<CommandPaletteEntry> {
     build_entries_with_plugins(
         locale,
@@ -105,18 +105,18 @@ pub fn build_entries(
         workspace,
         mcp_config_path,
         mcp_snapshot,
-        &codewhale_plugins::PluginRegistry::empty(workspace),
+        &coding_assistant_plugins::PluginRegistry::empty(workspace),
     )
 }
 
 pub fn build_entries_with_plugins(
     locale: Locale,
     skills_dir: &Path,
-    skills_config: &codewhale_runtime::config::SkillsConfig,
+    skills_config: &coding_assistant_runtime::config::SkillsConfig,
     workspace: &Path,
     mcp_config_path: &Path,
-    mcp_snapshot: Option<&codewhale_engine::mcp::McpManagerSnapshot>,
-    plugins: &codewhale_plugins::PluginRegistry,
+    mcp_snapshot: Option<&coding_assistant_engine::mcp::McpManagerSnapshot>,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Vec<CommandPaletteEntry> {
     let mut entries = Vec::new();
     commands::user_registry::with_registry_for_plugins(plugins, |user_registry| {
@@ -219,7 +219,7 @@ pub fn build_entries_with_plugins(
         .with_shell_tools()
         .with_web_tools()
         .with_git_tools()
-        .with_user_input_tool(codewhale_engine::tools::user_input::UserInputLimits::default())
+        .with_user_input_tool(coding_assistant_engine::tools::user_input::UserInputLimits::default())
         .with_patch_tools()
         .with_test_runner_tool()
         .build(context);
@@ -343,7 +343,7 @@ fn external_agent_entry(id: &str, name: &str, version: Option<&str>) -> CommandP
 
 #[cfg(test)]
 pub fn build_external_agent_entries(
-    rows: &[codewhale_app_server::runtime_api::ExternalAgentDiscoveryRow],
+    rows: &[coding_assistant_app_server::runtime_api::ExternalAgentDiscoveryRow],
 ) -> Vec<CommandPaletteEntry> {
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
@@ -401,7 +401,7 @@ fn spawn_installed_external_agent_discovery() -> Option<Arc<Mutex<Option<Vec<Com
     }
     let cell = Arc::new(Mutex::new(None));
     let slot = Arc::clone(&cell);
-    codewhale_util::utils::spawn_blocking_supervised("command-palette-agents", move || {
+    coding_assistant_util::utils::spawn_blocking_supervised("command-palette-agents", move || {
         let is_executable_file = |path: &Path| -> bool {
             let Ok(meta) = std::fs::metadata(path) else {
                 return false;
@@ -456,7 +456,7 @@ fn spawn_installed_external_agent_discovery() -> Option<Arc<Mutex<Option<Vec<Com
         };
         let mut seen = HashSet::new();
         let mut entries = Vec::new();
-        for agent in codewhale_engine::fleet::agents::AGENTS {
+        for agent in coding_assistant_engine::fleet::agents::AGENTS {
             let binary_ok = resolve_in_dirs(agent.binary);
             let runnable = binary_ok
                 && (agent.acp_args.is_some() || agent.adapter_binary.is_some_and(&resolve_in_dirs));
@@ -464,7 +464,7 @@ fn spawn_installed_external_agent_discovery() -> Option<Arc<Mutex<Option<Vec<Com
                 entries.push(external_agent_entry(agent.id, agent.name, None));
             }
         }
-        for custom in codewhale_engine::fleet::agents::custom_agents() {
+        for custom in coding_assistant_engine::fleet::agents::custom_agents() {
             let path = Path::new(&custom.binary);
             let runnable = if path.is_absolute() {
                 is_executable_file(path)
@@ -485,11 +485,11 @@ fn spawn_installed_external_agent_discovery() -> Option<Arc<Mutex<Option<Vec<Com
 fn build_mcp_entries(
     workspace: &Path,
     mcp_config_path: &Path,
-    mcp_snapshot: Option<&codewhale_engine::mcp::McpManagerSnapshot>,
-    plugins: &codewhale_plugins::PluginRegistry,
+    mcp_snapshot: Option<&coding_assistant_engine::mcp::McpManagerSnapshot>,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Vec<CommandPaletteEntry> {
     let owned_snapshot = if mcp_snapshot.is_none() {
-        codewhale_engine::mcp::manager_snapshot_from_config_with_workspace_and_plugins(
+        coding_assistant_engine::mcp::manager_snapshot_from_config_with_workspace_and_plugins(
             mcp_config_path,
             workspace,
             false,
@@ -577,7 +577,7 @@ fn build_mcp_entries(
             description: format!(
                 "{} {} [{}] tools={} resources={} prompts={}",
                 server.transport,
-                codewhale_engine::mcp::mcp_display_target(
+                coding_assistant_engine::mcp::mcp_display_target(
                     &server.transport,
                     &server.command_or_url
                 ),
@@ -698,8 +698,8 @@ fn build_mcp_entries(
 }
 
 fn format_mcp_server_details(
-    snapshot: &codewhale_engine::mcp::McpManagerSnapshot,
-    server: &codewhale_engine::mcp::McpServerSnapshot,
+    snapshot: &coding_assistant_engine::mcp::McpManagerSnapshot,
+    server: &coding_assistant_engine::mcp::McpServerSnapshot,
 ) -> String {
     let mut lines = vec![
         format!("Config: {}", snapshot.config_path.display()),
@@ -709,7 +709,7 @@ fn format_mcp_server_details(
         format!("Transport: {}", server.transport),
         format!(
             "Target: {}",
-            codewhale_engine::mcp::mcp_display_target(&server.transport, &server.command_or_url)
+            coding_assistant_engine::mcp::mcp_display_target(&server.transport, &server.command_or_url)
         ),
         format!(
             "Timeouts: connect={}s execute={}s read={}s",
@@ -1068,7 +1068,7 @@ impl CommandPaletteView {
 
     fn move_selection(&mut self, delta: isize) {
         self.selected =
-            codewhale_tui_kit::list_nav::wrap_index(self.selected, self.filtered.len(), delta);
+            coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.filtered.len(), delta);
         self.hovered.set(None);
     }
 
@@ -1319,23 +1319,23 @@ impl ModalView for CommandPaletteView {
                     Style::default().fg(palette::TEXT_PRIMARY)
                 };
 
-                let pointer = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+                let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
                 // `{:<width$}` pads but never truncates, so a long label — every
                 // `mcp:server:tool` row — ran past the column and pushed the
                 // description off the card entirely. Truncate first, then pad, so
                 // the description column stays on one axis.
                 let label =
-                    codewhale_tui_kit::ui_text::truncate_line_to_width(&entry.label, label_width);
+                    coding_assistant_tui_kit::ui_text::truncate_line_to_width(&entry.label, label_width);
                 let mut line = format!(
                     "{pointer} {}",
-                    codewhale_tui_kit::ui_text::pad_to_display_width(&label, label_width)
+                    coding_assistant_tui_kit::ui_text::pad_to_display_width(&label, label_width)
                 );
                 // The rows are drawn into `content`, which is the popup less its
                 // borders and padding — measuring against `popup_width` overstated
                 // the room by four columns.
                 let content_width = (popup_width as usize).saturating_sub(4);
                 let desc_capacity = content_width.saturating_sub(label_width + 4);
-                let desc = codewhale_tui_kit::ui_text::truncate_line_to_width(
+                let desc = coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                     &entry.description,
                     desc_capacity,
                 );
@@ -1719,7 +1719,7 @@ mod tests {
     }
 
     #[test]
-    fn command_palette_skills_respect_codewhale_only_scan() {
+    fn command_palette_skills_respect_coding_assistant_only_scan() {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
@@ -1733,22 +1733,22 @@ mod tests {
             "---\nname: claude-skill\ndescription: Claude skill\n---\nbody",
         )
         .expect("write claude skill");
-        let codewhale_skill_dir = workspace
-            .join(".codewhale")
+        let coding_assistant_skill_dir = workspace
+            .join(".coding-assistant")
             .join("skills")
-            .join("codewhale-skill");
-        std::fs::create_dir_all(&codewhale_skill_dir).expect("create codewhale skill dir");
+            .join("coding-assistant-skill");
+        std::fs::create_dir_all(&coding_assistant_skill_dir).expect("create coding-assistant skill dir");
         std::fs::write(
-            codewhale_skill_dir.join("SKILL.md"),
-            "---\nname: codewhale-skill\ndescription: CodeWhale skill\n---\nbody",
+            coding_assistant_skill_dir.join("SKILL.md"),
+            "---\nname: coding-assistant-skill\ndescription: Coding Assistant skill\n---\nbody",
         )
-        .expect("write codewhale skill");
+        .expect("write coding-assistant skill");
 
         let entries = build_entries(
             Locale::En,
-            workspace.join(".codewhale").join("skills").as_path(),
-            &codewhale_runtime::config::SkillsConfig {
-                scan_codewhale_only: Some(true),
+            workspace.join(".coding-assistant").join("skills").as_path(),
+            &coding_assistant_runtime::config::SkillsConfig {
+                scan_coding_assistant_only: Some(true),
                 ..Default::default()
             },
             workspace.as_path(),
@@ -1761,7 +1761,7 @@ mod tests {
             .map(|entry| entry.label.as_str())
             .collect();
 
-        assert!(skill_labels.contains(&"$codewhale-skill"));
+        assert!(skill_labels.contains(&"$coding-assistant-skill"));
         assert!(!skill_labels.contains(&"$claude-skill"));
     }
 
@@ -1770,7 +1770,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let tmp = TempDir::new().expect("tempdir");
         let _home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
         let workspace = tmp.path().join("workspace");
         let plugin_root = tmp.path().join("plugins/demo");
         std::fs::create_dir_all(plugin_root.join("skills/review")).expect("plugin Skill dir");
@@ -1784,14 +1784,14 @@ mod tests {
             "---\nname: review\ndescription: reviewed plugin Skill\n---\nbody\n",
         )
         .expect("plugin Skill");
-        let config = codewhale_plugins::discovery::DiscoveryConfig {
+        let config = coding_assistant_plugins::discovery::DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: tmp.path().join("plugins"),
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: tmp.path().join("plugin-state/state.json"),
         };
-        let mut plugins = codewhale_plugins::discovery::discover_with_config(&config);
+        let mut plugins = coding_assistant_plugins::discovery::discover_with_config(&config);
         let entries_before = build_entries_with_plugins(
             Locale::En,
             tmp.path().join("skills").as_path(),
@@ -1855,9 +1855,9 @@ mod tests {
     fn command_palette_includes_workspace_user_commands() {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
-        codewhale_runtime::config::save_workspace_trust(&workspace).expect("trust workspace");
+        coding_assistant_runtime::config::save_workspace_trust(&workspace).expect("trust workspace");
         std::fs::write(
             commands_dir.join("review.md"),
             "---\ndescription: Review with context\nargument-hint: <path>\n---\nReview $ARGUMENTS",
@@ -1890,7 +1890,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("workflow-file.md"),
@@ -1925,7 +1925,7 @@ mod tests {
     fn command_palette_excludes_hidden_user_commands() {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("secret.md"),
@@ -1954,7 +1954,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("private-help.md"),
@@ -1982,7 +1982,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("image-review.md"),
@@ -2027,7 +2027,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("my-help.md"),
@@ -2073,7 +2073,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("assistant.md"),
@@ -2112,7 +2112,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("private-help.md"),
@@ -2145,7 +2145,7 @@ mod tests {
         let tmp = TempDir::new().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         crate::test_support::trust_workspace(&workspace);
-        let commands_dir = workspace.join(".codewhale").join("commands");
+        let commands_dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).expect("create commands dir");
         std::fs::write(
             commands_dir.join("image-review.md"),
@@ -2434,12 +2434,12 @@ mod tests {
 
     #[test]
     fn command_palette_includes_mcp_discovery_and_failed_servers() {
-        let snapshot = codewhale_engine::mcp::McpManagerSnapshot {
+        let snapshot = coding_assistant_engine::mcp::McpManagerSnapshot {
             config_path: Path::new("mcp.json").to_path_buf(),
             config_exists: true,
             reload_required: false,
             servers: vec![
-                codewhale_engine::mcp::McpServerSnapshot {
+                coding_assistant_engine::mcp::McpServerSnapshot {
                     name: "fs".to_string(),
                     enabled: true,
                     required: false,
@@ -2452,8 +2452,8 @@ mod tests {
                     error: None,
                     auth_required: false,
                     capability_metadata:
-                        codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
-                    tools: vec![codewhale_engine::mcp::McpDiscoveredItem {
+                        coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
+                    tools: vec![coding_assistant_engine::mcp::McpDiscoveredItem {
                         name: "read".to_string(),
                         model_name: "mcp_fs_read".to_string(),
                         description: Some("Read files".to_string()),
@@ -2461,7 +2461,7 @@ mod tests {
                     resources: Vec::new(),
                     prompts: Vec::new(),
                 },
-                codewhale_engine::mcp::McpServerSnapshot {
+                coding_assistant_engine::mcp::McpServerSnapshot {
                     name: "broken".to_string(),
                     enabled: true,
                     required: false,
@@ -2474,7 +2474,7 @@ mod tests {
                     error: Some("connect failed".to_string()),
                     auth_required: false,
                     capability_metadata:
-                        codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+                        coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
                     tools: Vec::new(),
                     resources: Vec::new(),
                     prompts: Vec::new(),
@@ -2516,11 +2516,11 @@ mod tests {
         // remaining gap from #197's acceptance list. Disabled servers must
         // appear in the palette with a `[disabled]` state tag so users can
         // see them without opening the MCP manager.
-        let snapshot = codewhale_engine::mcp::McpManagerSnapshot {
+        let snapshot = coding_assistant_engine::mcp::McpManagerSnapshot {
             config_path: Path::new("mcp.json").to_path_buf(),
             config_exists: true,
             reload_required: false,
-            servers: vec![codewhale_engine::mcp::McpServerSnapshot {
+            servers: vec![coding_assistant_engine::mcp::McpServerSnapshot {
                 name: "muted".to_string(),
                 enabled: false,
                 required: false,
@@ -2533,7 +2533,7 @@ mod tests {
                 error: None,
                 auth_required: false,
                 capability_metadata:
-                    codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+                    coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
                 tools: Vec::new(),
                 resources: Vec::new(),
                 prompts: Vec::new(),
@@ -2702,7 +2702,7 @@ mod tests {
         view.render(area, &mut hovered_buf);
         assert_eq!(
             hovered_buf[(rect.x, rect.y)].bg,
-            codewhale_palette::SURFACE_ELEVATED,
+            coding_assistant_palette::SURFACE_ELEVATED,
             "hovered palette entry must show the shared hover band"
         );
     }
@@ -2775,7 +2775,7 @@ mod tests {
 
             // The selected row carries the charter pointer glyph.
             assert!(
-                text.contains(codewhale_tui_kit::glyphs::SELECTION),
+                text.contains(coding_assistant_tui_kit::glyphs::SELECTION),
                 "{w}x{h}: selected row missing charter pointer"
             );
 
@@ -2840,7 +2840,7 @@ mod tests {
 
     #[test]
     fn command_palette_external_agents_surface_for_queries_and_emit_external_agent_selected() {
-        use codewhale_app_server::runtime_api::ExternalAgentDiscoveryRow;
+        use coding_assistant_app_server::runtime_api::ExternalAgentDiscoveryRow;
         let row = |id: &str, name: &str, runnable: bool| ExternalAgentDiscoveryRow {
             id: id.to_string(),
             name: name.to_string(),
@@ -2930,11 +2930,11 @@ mod tests {
 
     #[test]
     fn command_palette_prioritizes_active_attention_and_recovery_entries() {
-        let snapshot = codewhale_engine::mcp::McpManagerSnapshot {
+        let snapshot = coding_assistant_engine::mcp::McpManagerSnapshot {
             config_path: Path::new("mcp.json").to_path_buf(),
             config_exists: true,
             reload_required: false,
-            servers: vec![codewhale_engine::mcp::McpServerSnapshot {
+            servers: vec![coding_assistant_engine::mcp::McpServerSnapshot {
                 name: "broken".to_string(),
                 enabled: true,
                 required: false,
@@ -2947,7 +2947,7 @@ mod tests {
                 error: Some("connect failed".to_string()),
                 auth_required: false,
                 capability_metadata:
-                    codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+                    coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
                 tools: Vec::new(),
                 resources: Vec::new(),
                 prompts: Vec::new(),

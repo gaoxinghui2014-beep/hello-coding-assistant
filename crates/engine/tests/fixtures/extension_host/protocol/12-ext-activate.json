@@ -13,7 +13,7 @@
       },
       "plugin_name": "dsh-workspace-deps",
       "entry": {
-        "path": "/home/u/.codewhale/plugins/.runtime/x/index.mjs",
+        "path": "/home/u/.coding-assistant/plugins/.runtime/x/index.mjs",
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
       "config": {}

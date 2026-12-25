@@ -1,5 +1,5 @@
 //! Typed, validated templates. Load before host observations or permission mutation.
-use codewhale_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::facets::CommandPresentationContext;
 use std::borrow::Cow;
 
 #[derive(Debug, Clone, Copy)]

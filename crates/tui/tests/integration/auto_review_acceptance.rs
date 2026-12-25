@@ -120,7 +120,7 @@ fn is_human_turn(msg: &Value) -> bool {
     }
     let text = strip_turn_meta(&text_of(&msg["content"]));
     let trimmed = text.trim_start();
-    !trimmed.starts_with("<codewhale:runtime_event")
+    !trimmed.starts_with("<coding-assistant:runtime_event")
         && !text.contains("\"current_deferred_toolbox\"")
         && !text.contains("\"proposed_tool_call\"")
 }
@@ -481,9 +481,9 @@ fn tui_auto_review_end_to_end_person_messages_block_and_retry() {
     let workspace = make_sealed_workspace().expect("sealed workspace");
     let provider = MockProvider::start();
     let outbox = workspace.home().join("turn-receipts.jsonl");
-    std::fs::write(workspace.home().join(".codewhale/.onboarded"), "").expect("onboarded");
+    std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "").expect("onboarded");
     std::fs::write(
-        workspace.home().join(".codewhale/settings.toml"),
+        workspace.home().join(".coding-assistant/settings.toml"),
         "permission_posture = \"auto_review\"\n",
     )
     .expect("settings");
@@ -516,10 +516,10 @@ path = {outbox}
         base_url = json!(provider.base_url()),
         outbox = json!(outbox),
     );
-    std::fs::write(workspace.home().join(".codewhale/config.toml"), config).expect("config");
+    std::fs::write(workspace.home().join(".coding-assistant/config.toml"), config).expect("config");
     workspace.trust_workspace().expect("trust workspace");
 
-    let mut tui = Harness::builder(crate::binary::codewhale())
+    let mut tui = Harness::builder(crate::binary::coding_assistant())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
@@ -527,9 +527,9 @@ path = {outbox}
             "PATH",
             std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin:/usr/sbin:/sbin".to_string()),
         )
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1")
         .env("NO_ANIMATIONS", "1")
         .env("NO_PROXY", "*,127.0.0.1")
         .args([

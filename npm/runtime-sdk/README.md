@@ -1,6 +1,6 @@
-# @codewhale/runtime-sdk
+# @coding-assistant/runtime-sdk
 
-Small JavaScript helpers and TypeScript declarations for Codewhale's local
+Small JavaScript helpers and TypeScript declarations for Coding Assistant's local
 Runtime API. The package is intentionally transport-only: it never bypasses the
 Rust runtime, sandbox, approvals, provider configuration, or Runtime execution
 ledger.
@@ -10,23 +10,23 @@ client-executed dynamic-tool result delivery.
 It does **not** provide thread creation/resume, turn start/steer/interrupt,
 approval, clarification or model discovery helpers. Those operations already
 exist on the full Engine HTTP API; use the recipe below. This package is
-distinct from the hosted model/Responses API SDK, `codewhale-sdk`.
+distinct from the hosted model/Responses API SDK, `coding-assistant-sdk`.
 
-Start the full API with `codewhale app-server --http`. Bare `app-server`,
+Start the full API with `coding-assistant app-server --http`. Bare `app-server`,
 `--stdio` and `--socket` are smaller compatibility interfaces. Their turns
 require explicit `allowed_tools: []` and cannot run interactive tools or start
 background goals.
 Require `tool_free_turns: true` in capabilities before relying on that restriction;
 older compatibility servers may ignore the allowlist field.
-The supervisor supplies `CODEWHALE_RUNTIME_TOKEN`; a generated Runtime token
+The supervisor supplies `CODING_ASSISTANT_RUNTIME_TOKEN`; a generated Runtime token
 is not printed for discovery. Send the supplied token as a bearer credential.
 
 ```js
-import { createRuntimeClient } from "@codewhale/runtime-sdk";
+import { createRuntimeClient } from "@coding-assistant/runtime-sdk";
 
 const client = createRuntimeClient({
   baseUrl: "http://127.0.0.1:7878",
-  token: process.env.CODEWHALE_RUNTIME_TOKEN,
+  token: process.env.CODING_ASSISTANT_RUNTIME_TOKEN,
 });
 
 const created = await client.createFleetRun({
@@ -60,7 +60,7 @@ The existing thread-event declaration consumes the Runtime envelope generated
 from `crates/app-server-protocol`. Image, capability and dynamic-tool types are
 exported from the same generated file; the SDK does not maintain another copy.
 Generate the JSON Schema and TypeScript package outputs with
-`cargo run -p codewhale-app-server-protocol --features schema --bin codewhale-app-server-schema -- --write`.
+`cargo run -p coding-assistant-app-server-protocol --features schema --bin coding-assistant-app-server-schema -- --write`.
 Use `--check` to verify the committed schema and both TypeScript destinations.
 The SDK result helper consumes these generated dynamic-tool contracts. This
 does not add Codex RPC methods or turn-start helpers.
@@ -138,8 +138,8 @@ it does not add a second session store, turn loop or approval authority.
 import { randomUUID } from "node:crypto";
 
 const baseUrl = "http://127.0.0.1:7878";
-const token = process.env.CODEWHALE_RUNTIME_TOKEN;
-if (!token) throw new Error("The supervisor must supply CODEWHALE_RUNTIME_TOKEN");
+const token = process.env.CODING_ASSISTANT_RUNTIME_TOKEN;
+if (!token) throw new Error("The supervisor must supply CODING_ASSISTANT_RUNTIME_TOKEN");
 
 async function runtime(path, { method = "GET", body, signal } = {}) {
   const url = new URL(path, baseUrl);
@@ -223,7 +223,7 @@ option and stays in the Authorization header.
 
 Consumers that present **current** activity can pass `includeProgress: true`.
 The same endpoint adds `progress=true` and advertises support with
-`x-codewhale-event-progress: 1`. A Runtime without that capability fails
+`x-coding-assistant-event-progress: 1`. A Runtime without that capability fails
 explicitly; a historical event is not a readiness signal.
 
 Opt-in streams include `{ event: "stream.progress", thread_id, seq, state }`,
@@ -243,7 +243,7 @@ Whenever the Runtime ends a thread stream on purpose, the last item is
 `{ event: "stream.end", thread_id, reason, last_seq, retryable }`. It is not a
 journal event and has no `seq`. When `retryable` is true, call `threadEvents`
 again with `sinceSeq: last_seq`; otherwise stop and reload the thread snapshot.
-Runtimes that send it advertise `x-codewhale-stream-end: 1`. If the iterator
+Runtimes that send it advertise `x-coding-assistant-stream-end: 1`. If the iterator
 ends without it, the connection was lost: resume from the last `seq` you
 accepted. The full client rule is in
 [`docs/RUNTIME_API.md`](../../docs/RUNTIME_API.md#ending-and-resuming-a-thread-stream).
@@ -253,7 +253,7 @@ names remain open-ended, so checking `event === "stream.end"` alone cannot
 narrow the union:
 
 ```ts
-import { isThreadStreamEnd } from "@codewhale/runtime-sdk";
+import { isThreadStreamEnd } from "@coding-assistant/runtime-sdk";
 
 for await (const item of client.threadEvents(threadId)) {
   if (isThreadStreamEnd(item)) {

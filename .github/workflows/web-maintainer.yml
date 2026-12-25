@@ -29,7 +29,7 @@ env:
 jobs:
   plan:
     name: Plan
-    if: github.repository == 'codewhale-hq/Codewhale' && github.ref == 'refs/heads/main' && vars.WEB_MAINTAINER_ENABLED == 'true'
+    if: github.repository == 'coding-assistant-hq/CodingAssistant' && github.ref == 'refs/heads/main' && vars.WEB_MAINTAINER_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -177,8 +177,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trusted" "$RUNNER_TEMP/home"
           cp web/maintainer/allowlist.txt web/maintainer/check-allowlist.mjs "$RUNNER_TEMP/trusted/"
           cp "web/maintainer/lanes/${LANE}.md" "$RUNNER_TEMP/trusted/prompt.md"
-          CODEWHALE_VERSION="$WEB_MAINTAINER_CLI_VERSION" CODEWHALE_INSTALL_DIR="$RUNNER_TEMP/bin" sh web/public/install.sh
-          "$RUNNER_TEMP/bin/codewhale" --version
+          CODING_ASSISTANT_VERSION="$WEB_MAINTAINER_CLI_VERSION" CODING_ASSISTANT_INSTALL_DIR="$RUNNER_TEMP/bin" sh web/public/install.sh
+          "$RUNNER_TEMP/bin/coding-assistant" --version
       - name: Probe outbound links
         if: matrix.lane == 'link-health'
         run: node web/maintainer/link-report.mjs "$GITHUB_WORKSPACE/.git/maintainer-input/link-report.json"
@@ -195,12 +195,12 @@ jobs:
           env -i \
             PATH="$PATH" \
             HOME="$RUNNER_TEMP/home" \
-            CODEWHALE_HOME="$RUNNER_TEMP/home/.codewhale" \
-            CODEWHALE_SECRET_BACKEND=file \
-            CODEWHALE_MEMORY=false \
-            CODEWHALE_TELEMETRY=false \
+            CODING_ASSISTANT_HOME="$RUNNER_TEMP/home/.coding-assistant" \
+            CODING_ASSISTANT_SECRET_BACKEND=file \
+            CODING_ASSISTANT_MEMORY=false \
+            CODING_ASSISTANT_TELEMETRY=false \
             DEEPSEEK_API_KEY="$WEB_MAINTAINER_DEEPSEEK_API_KEY" \
-            "$RUNNER_TEMP/bin/codewhale" \
+            "$RUNNER_TEMP/bin/coding-assistant" \
               --no-project-config \
               --skip-onboarding \
               --workspace "$GITHUB_WORKSPACE" \
@@ -325,8 +325,8 @@ jobs:
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         id: app-token
         with:
-          app-id: ${{ vars.CODEWHALE_APP_ID }}
-          private-key: ${{ secrets.CODEWHALE_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.CODING_ASSISTANT_APP_ID }}
+          private-key: ${{ secrets.CODING_ASSISTANT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
       - if: steps.patches.outputs.found == 'true'
@@ -340,7 +340,7 @@ jobs:
         if: steps.patches.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_ID: ${{ vars.CODEWHALE_APP_ID }}
+          APP_ID: ${{ vars.CODING_ASSISTANT_APP_ID }}
           ARTIFACTS_DIR: ${{ runner.temp }}/patches
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

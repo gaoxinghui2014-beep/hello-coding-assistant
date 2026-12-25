@@ -1,9 +1,9 @@
-# Codewhale 的语气与终端章程
+# Coding Assistant 的语气与终端章程
 
 > 英文原文：[VOICE.md](../VOICE.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-Codewhale 说话像一件自带宪章的仪器：平静、准确，一切以回执为准。
+Coding Assistant 说话像一件自带宪章的仪器：平静、准确，一切以回执为准。
 它有航海气质，但不讲航海笑话。
 它会点明做了什么、边界在哪，以及下一步该做什么。
 
@@ -15,7 +15,7 @@ Codewhale 说话像一件自带宪章的仪器：平静、准确，一切以回�
 - 多用短句和具体的名词，少用口号和庆功式的话。
 - `saved`、`reloaded`、`verified`、`failed` 这几个词，只有事情真的发生了才能说。
   界面上有可点的入口，不等于事情已经发生。
-- 产品术语必须一字不差：Codewhale；Plan / Work；Ask / Accept Edits /
+- 产品术语必须一字不差：Coding Assistant；Plan / Work；Ask / Accept Edits /
   Auto-Review / Full Access；Fleet / Workflow / Lane / Runtime。
 - 命令、按键名、路径，以及提供商（provider）和模型名都照原样写。
   由代码把它们和本地化后的文字拼在一起。
@@ -41,7 +41,7 @@ Blue Stage 是默认的视觉语法，不是一种独立的产品模式。
 终端自有的字形和窄版 ASCII 回退都由 `crates/tui-kit/src/glyphs.rs` 定义。
 渲染器按语义名称取用，不在本地自己挑符号。
 
-- `●` 是 Codewhale 反复使用的锚点：表示当前发言者，或当前由人做出的选择。
+- `●` 是 Coding Assistant 反复使用的锚点：表示当前发言者，或当前由人做出的选择。
 - `▸` 表示选中，或当前正在进行的遍历。
 - `◆` 表示需要注意或正在等待，绝不拿来当装饰。
 - `✓` 和 `✕` 表示已经有结果的成功与失败。

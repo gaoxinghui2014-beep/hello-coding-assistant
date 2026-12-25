@@ -1,11 +1,11 @@
 use super::*;
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationManager, AutomationStatus, CreateAutomationRequest, run_now_shared,
 };
-use codewhale_engine::runtime_threads::{
+use coding_assistant_engine::runtime_threads::{
     manager::RuntimeThreadManager, manager::RuntimeThreadManagerConfig,
 };
-use codewhale_engine::task_manager::{TaskManager, TaskManagerConfig};
+use coding_assistant_engine::task_manager::{TaskManager, TaskManagerConfig};
 
 fn fixture_config() -> Config {
     let mut config = Config::default().with_legacy_root(
@@ -31,16 +31,16 @@ async fn runtime_store_binding_persists_on_exit_without_a_model_turn() -> anyhow
 async fn runtime_store_binding_persists_on_exit_without_a_model_turn_body() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let explicit_store = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_RUNTIME_DIR",
+        "CODING_ASSISTANT_RUNTIME_DIR",
         root.path().join("original-runtime"),
     );
     let mut config = fixture_config();
     let sessions = SessionManager::default_location()?;
-    let original = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let original = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "legacy-conversation".into(),
         &[text_message("user", "retain this earlier conversation")],
         "deepseek-v4-pro",
@@ -108,7 +108,7 @@ async fn runtime_store_binding_persists_on_exit_without_a_model_turn_body() -> a
             TaskManager::start(
                 task_config,
                 config,
-                Arc::new(codewhale_plugins::PluginRegistry::empty(&plugin_root)),
+                Arc::new(coding_assistant_plugins::PluginRegistry::empty(&plugin_root)),
                 &saved_id,
                 saved_binding.as_ref(),
             )
@@ -125,7 +125,7 @@ async fn runtime_store_binding_persists_on_exit_without_a_model_turn_body() -> a
 async fn runtime_store_binding_exit_preserves_inflight_recovery() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let sessions = SessionManager::default_location()?;
     // U02-09: a locally cancelled turn still owes its terminal event.
     for (loading, dispatch, cancelled) in [
@@ -133,7 +133,7 @@ async fn runtime_store_binding_exit_preserves_inflight_recovery() -> anyhow::Res
         (false, true, false),
         (false, false, true),
     ] {
-        let original = codewhale_engine::session_manager::create_saved_session_with_mode(
+        let original = coding_assistant_engine::session_manager::create_saved_session_with_mode(
             &[],
             "deepseek-v4-pro",
             root.path(),
@@ -182,8 +182,8 @@ fn runtime_store_binding_survives_launch_snapshot_and_resume() -> anyhow::Result
     crate::test_support::block_on_default_test_stack(|| async {
         let _environment = crate::test_support::lock_test_env();
         let root = tempfile::tempdir()?;
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-        let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+        let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
         let config = boxed_phase(|| async { Box::new(fixture_config()) }).await;
         let sessions = SessionManager::default_location()?;
@@ -318,7 +318,7 @@ fn runtime_store_binding_survives_launch_snapshot_and_resume() -> anyhow::Result
             TaskManager::start(
                 task_config.clone(),
                 config.clone(),
-                Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+                Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
                 &loaded.metadata.id,
                 None,
             )
@@ -379,12 +379,12 @@ fn runtime_store_binding_survives_launch_snapshot_and_resume() -> anyhow::Result
                 .await
                 .expect_err("a foreign execution scope must refuse");
                 // The refusal must name the route that actually works. "Resume
-                // it in a new Codewhale process" was true but unactionable:
+                // it in a new Coding Assistant process" was true but unactionable:
                 // starting a new process and then picking the session from
                 // `/resume` returns here, because that is this same switch
                 // path (#6207, #6225).
                 assert!(
-                    error.contains("codewhale resume"),
+                    error.contains("coding-assistant resume"),
                     "the refusal must point at the direct-open path: {error}"
                 );
                 assert!(
@@ -408,9 +408,9 @@ fn runtime_store_binding_retention_does_not_follow_session_directory_symlinks() 
 {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let sessions = SessionManager::default_location()?;
-    let saved = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let saved = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "linked-session".into(),
         &[],
         "fixture",
@@ -438,8 +438,8 @@ fn runtime_store_binding_retention_does_not_follow_session_directory_symlinks() 
 fn runtime_store_binding_rejects_foreign_missing_or_overridden_store() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let config = fixture_config();
     let cfg = RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "original");
@@ -450,12 +450,12 @@ fn runtime_store_binding_rejects_foreign_missing_or_overridden_store() -> anyhow
     let before = std::fs::read(&state_path)?;
     let mut wrong = binding.clone();
     wrong.execution_scope = "0".repeat(64);
-    let open = |binding: &codewhale_engine::runtime_threads::RuntimeStoreBinding| {
+    let open = |binding: &coding_assistant_engine::runtime_threads::RuntimeStoreBinding| {
         RuntimeThreadManager::open_for_session(
             config.clone(),
             root.path().into(),
             cfg.clone(),
-            Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+            Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
             Some(binding),
         )
     };
@@ -474,7 +474,7 @@ fn runtime_store_binding_rejects_foreign_missing_or_overridden_store() -> anyhow
         "saved binding cannot create a replacement authority"
     );
     let _override = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_RUNTIME_DIR",
+        "CODING_ASSISTANT_RUNTIME_DIR",
         root.path().join("foreign-override"),
     );
     assert!(
@@ -492,11 +492,11 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
 -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
-    let mut saved = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut saved = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "interrupted".into(),
         &[text_message("user", "retain my work")],
         "deepseek-v4-pro",
@@ -505,7 +505,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
         None,
         None,
     );
-    let missing = codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    let missing = coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: root.path().join("sessions/previous/runtime"),
         execution_scope: "0".repeat(64),
     };
@@ -516,7 +516,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
         fixture_config(),
         root.path().into(),
         RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "interrupted"),
-        Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
         Some(&missing),
     )?;
     let recovered = manager.session_store_binding();
@@ -528,7 +528,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
             fixture_config(),
             root.path().into(),
             RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "interrupted"),
-            Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+            Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
             Some(&missing),
         )
         .is_err(),
@@ -541,7 +541,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
         fixture_config(),
         root.path().into(),
         RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "interrupted"),
-        Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
         Some(&missing),
     )?;
     assert_eq!(manager.session_store_binding(), recovered);
@@ -549,7 +549,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
         fixture_config(),
         root.path().into(),
         RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "other-interrupted"),
-        Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
         Some(&missing),
     )?;
     assert_ne!(
@@ -571,7 +571,7 @@ fn missing_runtime_store_recovers_without_reusing_authority_or_resurrecting_stal
         fixture_config(),
         root.path().into(),
         RuntimeThreadManagerConfig::for_session(root.path().join("tasks"), "competing"),
-        Arc::new(codewhale_plugins::PluginRegistry::empty(root.path())),
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(root.path())),
         None,
     )?;
     let mut competing_snapshot = stale.clone();
@@ -605,12 +605,12 @@ async fn picker_recovers_missing_store_into_the_idle_host_and_persists_before_re
 -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
     let mut config = fixture_config();
-    let mut saved = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut saved = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "picker-interrupted".into(),
         &[text_message("user", "retain my work")],
         "deepseek-v4-pro",
@@ -619,7 +619,7 @@ async fn picker_recovers_missing_store_into_the_idle_host_and_persists_before_re
         None,
         None,
     );
-    saved.metadata.runtime_store = Some(codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    saved.metadata.runtime_store = Some(coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: root.path().join("sessions/previous/runtime"),
         execution_scope: "0".repeat(64),
     });
@@ -699,18 +699,18 @@ async fn picker_recovers_missing_store_into_the_idle_host_and_persists_before_re
 fn adoptable_empty_store_reports_nothing_to_abandon() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
     let store_dir = root.path().join("sessions/interrupted/runtime");
     // Open a real store, so the layout under test is the product's rather than
     // the test's idea of it.
-    drop(codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+    drop(coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
         store_dir.clone(),
     )?);
 
-    let binding = codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    let binding = coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: store_dir.clone(),
         execution_scope: "0".repeat(64),
     };
@@ -752,7 +752,7 @@ fn adoptable_empty_store_reports_nothing_to_abandon() -> anyhow::Result<()> {
         std::fs::write(&marker, "{}")?;
         assert_eq!(
             binding.adoption_refusal()?,
-            Some(codewhale_engine::runtime_threads::StoreAdoptionRefusal::HasDurableWork { dir }),
+            Some(coding_assistant_engine::runtime_threads::StoreAdoptionRefusal::HasDurableWork { dir }),
             "{dir} holds work; the store must not be adopted"
         );
         assert!(
@@ -788,8 +788,8 @@ fn recorded_binding_is_confined_under_a_non_canonical_home() -> anyhow::Result<(
     // Windows needs no fixture: canonical paths there carry `\\?\`.
     #[cfg(not(unix))]
     let home = real_home.clone();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
     let runtime = RuntimeThreadManager::open(
@@ -815,7 +815,7 @@ fn recorded_binding_is_confined_under_a_non_canonical_home() -> anyhow::Result<(
     );
 
     // Confinement still refuses a store outside the sessions root.
-    let outside = codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    let outside = coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: root.path().join("elsewhere/previous/runtime"),
         execution_scope: binding.execution_scope.clone(),
     };
@@ -833,21 +833,21 @@ fn recorded_binding_is_confined_under_a_non_canonical_home() -> anyhow::Result<(
 fn adoptable_empty_store_refuses_a_live_holder() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
     let store_dir = root.path().join("sessions/held/runtime");
-    drop(codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+    drop(coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
         store_dir.clone(),
     )?);
-    let binding = codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    let binding = coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: store_dir.clone(),
         execution_scope: "0".repeat(64),
     };
     assert!(binding.is_adoptable_empty_store()?);
 
-    let _held = codewhale_engine::runtime_threads::RuntimeProcessOwnerLock::acquire(&store_dir)?;
+    let _held = coding_assistant_engine::runtime_threads::RuntimeProcessOwnerLock::acquire(&store_dir)?;
     assert!(
         binding.has_live_holder()?,
         "the held owner lock reads as held"
@@ -875,16 +875,16 @@ fn adoptable_empty_store_refuses_a_live_holder() -> anyhow::Result<()> {
 fn adoptable_empty_store_refuses_a_scope_pinned_automation() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
     let store_dir = root.path().join("sessions/pinned/runtime");
-    drop(codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+    drop(coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
         store_dir.clone(),
     )?);
     let scope = "ab".repeat(32);
-    let binding = codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    let binding = coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: store_dir.clone(),
         execution_scope: scope.clone(),
     };
@@ -942,17 +942,17 @@ fn picker_adopts_existing_empty_unheld_store() -> anyhow::Result<()> {
 async fn picker_adopts_existing_empty_unheld_store_body() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
     let mut config = fixture_config();
 
     let store_dir = root.path().join("sessions/previous/runtime");
-    drop(codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+    drop(coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
         store_dir.clone(),
     )?);
-    let mut saved = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut saved = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "picker-adoptable".into(),
         &[text_message("user", "retain my work")],
         "deepseek-v4-pro",
@@ -961,7 +961,7 @@ async fn picker_adopts_existing_empty_unheld_store_body() -> anyhow::Result<()> 
         None,
         None,
     );
-    saved.metadata.runtime_store = Some(codewhale_engine::runtime_threads::RuntimeStoreBinding {
+    saved.metadata.runtime_store = Some(coding_assistant_engine::runtime_threads::RuntimeStoreBinding {
         data_dir: store_dir,
         execution_scope: "0".repeat(64),
     });
@@ -1037,19 +1037,19 @@ fn picker_adoption_keeps_a_store_another_document_binds() -> anyhow::Result<()> 
 async fn picker_adoption_keeps_a_store_another_document_binds_body() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
     let mut config = fixture_config();
 
     let store_dir = root.path().join("sessions/previous/runtime");
-    drop(codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+    drop(coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
         store_dir.clone(),
     )?);
     let binding =
-        codewhale_engine::runtime_threads::RuntimeStoreBinding::for_store_dir(&store_dir)?;
-    let mut saved = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+        coding_assistant_engine::runtime_threads::RuntimeStoreBinding::for_store_dir(&store_dir)?;
+    let mut saved = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "picker-adoptable".into(),
         &[text_message("user", "retain my work")],
         "deepseek-v4-pro",
@@ -1061,7 +1061,7 @@ async fn picker_adoption_keeps_a_store_another_document_binds_body() -> anyhow::
     saved.metadata.runtime_store = Some(binding.clone());
     sessions.save_session(&saved)?;
     let saved = sessions.load_session_snapshot("picker-adoptable")?;
-    let mut sibling = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut sibling = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "same-host-sibling".into(),
         &[text_message("user", "saved in the same host")],
         "deepseek-v4-pro",
@@ -1124,8 +1124,8 @@ fn switch_adopts_a_store_holding_finished_history() -> anyhow::Result<()> {
 async fn switch_adopts_a_store_holding_finished_history_body() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
     let mut config = fixture_config();
@@ -1231,8 +1231,8 @@ fn refused_switch_keeps_the_live_session_and_its_manager() -> anyhow::Result<()>
 async fn refused_switch_keeps_the_live_session_and_its_manager_body() -> anyhow::Result<()> {
     let _environment = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let sessions = SessionManager::default_location()?;
     let mut config = fixture_config();
@@ -1322,9 +1322,9 @@ async fn refused_switch_keeps_the_live_session_and_its_manager_body() -> anyhow:
     assert_eq!(held_dir, expected_dir, "the host kept its own store");
     app.runtime_turn_status = None;
     let binding =
-        codewhale_engine::runtime_threads::RuntimeStoreBinding::for_store_dir(&target_store)?;
+        coding_assistant_engine::runtime_threads::RuntimeStoreBinding::for_store_dir(&target_store)?;
     let held_target =
-        codewhale_engine::runtime_threads::RuntimeProcessOwnerLock::acquire(&target_store)?;
+        coding_assistant_engine::runtime_threads::RuntimeProcessOwnerLock::acquire(&target_store)?;
     let config = fixture_config();
     let error = crate::tui::ui::apply::adopt_runtime_store(&mut app, &config, binding)
         .await

@@ -2,7 +2,7 @@ use super::*;
 // `scan_tarball` lives in the sibling stage-reader module and is not needed
 // by the verbs, so it is not in `super`'s namespace.
 use super::tarball::{scan_tarball, stage_tarball};
-use codewhale_skill_install::bounded_tar::test_archives;
+use coding_assistant_skill_install::bounded_tar::test_archives;
 
 #[path = "tests/place_recovery.rs"]
 mod place_recovery;
@@ -134,7 +134,7 @@ fn raw_tarball(entries: &[(&[u8], &[u8])]) -> Vec<u8> {
 
 fn allow_all() -> NetworkPolicy {
     NetworkPolicy {
-        default: codewhale_net::network_policy::DecisionToml::Allow,
+        default: coding_assistant_net::network_policy::DecisionToml::Allow,
         ..Default::default()
     }
 }
@@ -243,7 +243,7 @@ fn assert_name_too_long(err: &anyhow::Error) {
 
 #[test]
 fn entry_names_longer_than_the_bound_are_rejected_before_any_copy() {
-    use codewhale_skill_install::bounded_tar::MAX_ENTRY_NAME_BYTES;
+    use coding_assistant_skill_install::bounded_tar::MAX_ENTRY_NAME_BYTES;
     let archives = [
         test_archives::long_name_archive(("plugin.toml", MANIFEST), MAX_ENTRY_NAME_BYTES + 1),
         test_archives::long_name_archive(("plugin.toml", MANIFEST), 100 * 1024),
@@ -408,8 +408,8 @@ fn install_source_is_reported_without_credentials() {
     assert_eq!(installed_from(&bundle), None);
     for (spec, shown) in [
         (
-            "path:/Apps/Codewhale QA.app/marketplace/demo",
-            Some("path:/Apps/Codewhale QA.app/marketplace/demo"),
+            "path:/Apps/CodingAssistant QA.app/marketplace/demo",
+            Some("path:/Apps/CodingAssistant QA.app/marketplace/demo"),
         ),
         ("path://?/C:/WORK/plugin", Some("path://?/C:/WORK/plugin")),
         (
@@ -1266,7 +1266,7 @@ async fn dsh_update_with_unchanged_package_repairs_altered_install() {
             "name": "dsh-repair",
             "version": "1.0.0",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"path": "commands"}
                 }
             }
@@ -2027,7 +2027,7 @@ fn dsh_client_closure_is_retained_hashed_and_refuses_ambient_dependencies() {
     let installed = fs::read(tmp.path().join("out-good/source/lib/util.js")).unwrap();
     assert_eq!(
         closure.files["source/lib/util.js"],
-        codewhale_skill_install::install::sha256_hex(&installed)
+        coding_assistant_skill_install::install::sha256_hex(&installed)
     );
     assert!(
         converted
@@ -2212,7 +2212,7 @@ async fn local_install_of_folder_with_both_files_takes_dsh_and_merges_commands_a
             "name": "combo-widget",
             "version": "1.2.0",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"path": "commands"},
                     "agents": {"path": "agents"},
                     "hooks": {"path": "hooks"}
@@ -2261,7 +2261,7 @@ async fn local_install_of_folder_with_both_files_takes_dsh_and_merges_commands_a
     let config = crate::discovery::DiscoveryConfig {
         workspace: tmp.path().join("workspace"),
         user_plugins_dir: plugins.clone(),
-        workspace_plugins_dir: tmp.path().join("workspace/.codewhale/plugins"),
+        workspace_plugins_dir: tmp.path().join("workspace/.coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: tmp.path().join("state.json"),
     };
@@ -2309,7 +2309,7 @@ fn plugin_json_beside_dsh_package_keeps_dsh_name_and_version_and_refuses_mismatc
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "other-name",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         }),
     );
     let err = dsh::convert_package(&wrong_name, &tmp.path().join("out-wrong-name"))
@@ -2326,7 +2326,7 @@ fn plugin_json_beside_dsh_package_keeps_dsh_name_and_version_and_refuses_mismatc
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "my-tool",
             "version": "2.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         }),
     );
     let err = dsh::convert_package(&wrong_ver, &tmp.path().join("out-wrong-ver"))
@@ -2349,7 +2349,7 @@ fn plugin_json_beside_dsh_package_keeps_dsh_name_and_version_and_refuses_mismatc
             "license": "MIT",
             "keywords": ["alpha"],
             "extensions": {
-                "net.codewhale": {"commands": {"path": "commands"}},
+                "net.coding-assistant": {"commands": {"path": "commands"}},
                 "com.example.vendor": {"ignored": true}
             }
         }),
@@ -2382,7 +2382,7 @@ fn plugin_json_beside_dsh_package_keeps_dsh_name_and_version_and_refuses_mismatc
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "my-tool",
             "version": "9.9.9",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         }),
     );
     let out_no_ver = tmp.path().join("out-no-ver");
@@ -2414,7 +2414,7 @@ fn plugin_json_beside_dsh_package_may_not_declare_skills_or_connectors() {
                 "$schema": "https://agent-plugins.org/schemas/plugin.json",
                 "name": "tool-pkg",
                 "version": "1.0.0",
-                "extensions": {"net.codewhale": ext}
+                "extensions": {"net.coding-assistant": ext}
             })
             .to_string(),
         )
@@ -2496,7 +2496,7 @@ fn plugin_json_beside_dsh_package_may_not_declare_skills_or_connectors() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "tool-pkg",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -2541,7 +2541,7 @@ fn hooks_from_plugin_json_and_hook_bridge_patch_row_are_refused() {
                 "$schema": "https://agent-plugins.org/schemas/plugin.json",
                 "name": "hook-clash",
                 "version": "1.0.0",
-                "extensions": {"net.codewhale": {"hooks": {"path": "hooks"}}}
+                "extensions": {"net.coding-assistant": {"hooks": {"path": "hooks"}}}
             })
             .to_string(),
         )
@@ -2652,12 +2652,12 @@ fn plain_dsh_package_with_no_plugin_json_keeps_behavior_with_skills_dir_or_mcp_j
 
     let emitted_manifest: serde_json::Value =
         serde_json::from_slice(&fs::read(out.join("plugin.json")).unwrap()).unwrap();
-    let net_codewhale = emitted_manifest
+    let net_coding_assistant = emitted_manifest
         .get("extensions")
-        .and_then(|ext| ext.get("net.codewhale"));
+        .and_then(|ext| ext.get("net.coding-assistant"));
     for forbidden in ["commands", "agents", "hooks"] {
         assert!(
-            net_codewhale.and_then(|obj| obj.get(forbidden)).is_none(),
+            net_coding_assistant.and_then(|obj| obj.get(forbidden)).is_none(),
             "{forbidden} must be omitted from plugin.json"
         );
     }
@@ -2747,7 +2747,7 @@ fn component_paths_in_sibling_plugin_json_cannot_escape_or_follow_links() {
                 "$schema": "https://agent-plugins.org/schemas/plugin.json",
                 "name": "sec-pkg",
                 "version": "1.0.0",
-                "extensions": {"net.codewhale": {"commands": {"path": commands_path}}}
+                "extensions": {"net.coding-assistant": {"commands": {"path": commands_path}}}
             })
             .to_string(),
         )
@@ -2813,7 +2813,7 @@ fn component_paths_in_sibling_plugin_json_cannot_escape_or_follow_links() {
 }
 
 #[tokio::test]
-async fn existing_codewhale_install_keeps_update_semantics_when_dsh_added() {
+async fn existing_coding_assistant_install_keeps_update_semantics_when_dsh_added() {
     let tmp = tempfile::tempdir().unwrap();
     let plugins = tmp.path().join("plugins");
     let source = tmp.path().join("evolved-plugin");
@@ -2825,7 +2825,7 @@ async fn existing_codewhale_install_keeps_update_semantics_when_dsh_added() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "evolved",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -2915,7 +2915,7 @@ async fn merged_bundle_review_shows_commands_agents_hooks_and_fails_closed_on_ta
             "name": "review-pkg",
             "version": "1.0.0",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"path": "commands"},
                     "agents": {"path": "agents"},
                     "hooks": {"path": "hooks"}
@@ -3009,7 +3009,7 @@ fn package_with_native_code_and_plugin_json_commands_prevents_bytes_drift_and_co
             "name": "native-plus-cmd",
             "version": "1.0.0",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"paths": ["commands/built.md", "extra/run.md"]}
                 }
             }
@@ -3059,7 +3059,7 @@ fn case_variant_plugin_json_beside_dsh_package_is_handled_on_case_insensitive_fs
     fs::create_dir_all(pkg.join("commands")).unwrap();
     let crlf_cmd = "Line one\r\nLine two\r\n";
     fs::write(pkg.join("commands/hello.md"), crlf_cmd).unwrap();
-    let crlf_pj = "{\r\n  \"$schema\": \"https://agent-plugins.org/schemas/plugin.json\",\r\n  \"name\": \"wrong-case-pkg\",\r\n  \"extensions\": {\"net.codewhale\": {\"commands\": {\"path\": \"commands\"}}}\r\n}\r\n";
+    let crlf_pj = "{\r\n  \"$schema\": \"https://agent-plugins.org/schemas/plugin.json\",\r\n  \"name\": \"wrong-case-pkg\",\r\n  \"extensions\": {\"net.coding-assistant\": {\"commands\": {\"path\": \"commands\"}}}\r\n}\r\n";
     fs::write(pkg.join("Plugin.JSON"), crlf_pj).unwrap();
 
     if case_insensitive {
@@ -3073,7 +3073,7 @@ fn case_variant_plugin_json_beside_dsh_package_is_handled_on_case_insensitive_fs
         assert!(err.contains("plugin.json"), "{err}");
         assert!(err.contains("package.json"), "{err}");
 
-        let valid_crlf_pj = "{\r\n  \"$schema\": \"https://agent-plugins.org/schemas/plugin.json\",\r\n  \"name\": \"case-pkg\",\r\n  \"version\": \"1.0.0\",\r\n  \"extensions\": {\"net.codewhale\": {\"commands\": {\"path\": \"commands\"}}}\r\n}\r\n";
+        let valid_crlf_pj = "{\r\n  \"$schema\": \"https://agent-plugins.org/schemas/plugin.json\",\r\n  \"name\": \"case-pkg\",\r\n  \"version\": \"1.0.0\",\r\n  \"extensions\": {\"net.coding-assistant\": {\"commands\": {\"path\": \"commands\"}}}\r\n}\r\n";
         fs::write(pkg.join("Plugin.JSON"), valid_crlf_pj).unwrap();
         let out_ok = tmp.path().join("out-case-ok");
         let converted = dsh::convert_package(&pkg, &out_ok).unwrap();
@@ -3104,7 +3104,7 @@ fn tarball_with_dsh_package_and_plugin_json_merges_and_enforces_rules() {
         "$schema": "https://agent-plugins.org/schemas/plugin.json",
         "name": "tar-combo",
         "version": "1.0.0",
-        "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+        "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
     }))
     .unwrap();
 
@@ -3130,7 +3130,7 @@ fn tarball_with_dsh_package_and_plugin_json_merges_and_enforces_rules() {
         "$schema": "https://agent-plugins.org/schemas/plugin.json",
         "name": "tar-combo",
         "version": "1.0.0",
-        "extensions": {"net.codewhale": {"native": {"path": "index.mjs"}}}
+        "extensions": {"net.coding-assistant": {"native": {"path": "index.mjs"}}}
     }))
     .unwrap();
     let bad_tar = tarball(&[
@@ -3171,9 +3171,9 @@ fn native_root_with_nested_dsh_integration_installs_as_one_bundle() {
         "version": "0.16.3"
     }))
     .unwrap();
-    let root_package = br#"{"name":"codewhale-cu-plugin","version":"0.16.3","private":true}"#;
+    let root_package = br#"{"name":"coding-assistant-cu-plugin","version":"0.16.3","private":true}"#;
     let dsh_package = serde_json::to_vec(&serde_json::json!({
-        "name": "@codewhale/computer-use-dsh",
+        "name": "@coding-assistant/computer-use-dsh",
         "version": "0.6.0",
         "dsh": {"bundle": {"patch": "./cordis.patch.yml"}}
     }))
@@ -3266,7 +3266,7 @@ fn native_dsh_bundle_allows_root_skills_only_when_skill_filesystem_row_is_active
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "native-skills",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -3351,7 +3351,7 @@ async fn hardlinks_are_rejected_in_local_bundle_and_dsh_routing() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "local-hardlink",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -3419,7 +3419,7 @@ async fn plugin_json_only_folder_still_installs_by_its_plugin_json() {
             "name": "pure-plugin",
             "version": "1.0.0",
             "description": "Plain plugin.json",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -3476,7 +3476,7 @@ async fn plugin_json_only_folder_still_installs_by_its_plugin_json() {
             "name": "npm-helper-plugin",
             "version": "1.0.0",
             "description": "Plain plugin.json beside npm package.json",
-            "extensions": {"net.codewhale": {"commands": {"path": "commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "commands"}}}
         })
         .to_string(),
     )
@@ -3530,7 +3530,7 @@ async fn a_hook_from_plugin_json_is_in_the_review_and_the_capability_hash() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "hook-parity",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"hooks": {"path": "hooks/a.toml"}}}
+            "extensions": {"net.coding-assistant": {"hooks": {"path": "hooks/a.toml"}}}
         })
         .to_string(),
     )
@@ -3556,7 +3556,7 @@ async fn a_hook_from_plugin_json_is_in_the_review_and_the_capability_hash() {
         "name": "hook-parity",
         "version": "1.0.0",
         "extensions": {
-            "net.codewhale": {
+            "net.coding-assistant": {
                 "commands": {"path": "empty-commands"},
                 "hooks": {"path": "hooks/a.toml"}
             }
@@ -3649,7 +3649,7 @@ async fn a_hook_from_plugin_json_is_in_the_review_and_the_capability_hash() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "empty-only-cmd",
             "version": "1.0.0",
-            "extensions": {"net.codewhale": {"commands": {"path": "empty-commands"}}}
+            "extensions": {"net.coding-assistant": {"commands": {"path": "empty-commands"}}}
         })
         .to_string(),
     )
@@ -3736,7 +3736,7 @@ async fn dsh_connection_template_installs_as_written() {
         "http://127.0.0.1:3000/mcp"
     );
     assert_eq!(
-        mcp_json["mcpServers"]["demo"]["extensions"]["net.codewhale"]["required"],
+        mcp_json["mcpServers"]["demo"]["extensions"]["net.coding-assistant"]["required"],
         true
     );
 
@@ -3806,7 +3806,7 @@ fn dsh_fail_on_startup_error_false_or_absent_keeps_today_output() {
         serde_json::from_str(&fs::read_to_string(out_false.join("mcp.json")).unwrap()).unwrap();
     assert_eq!(absent_mcp, false_mcp);
     assert_eq!(
-        false_mcp["mcpServers"]["demo"]["extensions"]["net.codewhale"],
+        false_mcp["mcpServers"]["demo"]["extensions"]["net.coding-assistant"],
         serde_json::json!({})
     );
 
@@ -3861,7 +3861,7 @@ fn dsh_row_turned_off_with_the_flag_converts_and_is_not_enabled() {
     let mcp_json: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(out.join("mcp.json")).unwrap()).unwrap();
     assert_eq!(
-        mcp_json["mcpServers"]["demo"]["extensions"]["net.codewhale"],
+        mcp_json["mcpServers"]["demo"]["extensions"]["net.coding-assistant"],
         serde_json::json!({ "required": true, "disabled": true })
     );
 
@@ -3934,7 +3934,7 @@ fn dsh_npm_deps_scans_bundled_js_asset_above_two_mib_within_eight_mib_cap() {
     big.push('\n');
     fs::write(pkg.join("lib/index.js"), big).unwrap();
 
-    let policy = codewhale_net::network_policy::NetworkPolicy::default();
+    let policy = coding_assistant_net::network_policy::NetworkPolicy::default();
     let no_dependencies = dsh::Value::Map(Vec::new());
     let stage = npm_deps::maybe_stage_with_dependencies(&pkg, &no_dependencies, &[], &policy)
         .expect("2.4 MiB bundled JS asset should scan cleanly within 8 MiB limit");

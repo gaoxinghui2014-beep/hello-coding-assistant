@@ -3,8 +3,8 @@
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
 
 use super::constants::TOOL_FAILURE_PREVIEW_LINES;
 use super::tool_failure::render_status_output;

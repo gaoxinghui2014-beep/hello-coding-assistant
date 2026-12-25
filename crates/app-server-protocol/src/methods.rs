@@ -1,4 +1,4 @@
-pub const CONTRACT_NAME: &str = "codewhale-codex-app-server-v2";
+pub const CONTRACT_NAME: &str = "coding-assistant-codex-app-server-v2";
 pub const CONTRACT_VERSION: u32 = 1;
 pub const CODEX_PROTOCOL_TAG: &str = "rust-v0.166.0";
 pub const CODEX_PROTOCOL_COMMIT: &str = "6ff1e1ca3b30fc8b914720681fcf5fe62e95f856";

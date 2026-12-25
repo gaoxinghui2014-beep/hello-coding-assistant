@@ -1,16 +1,16 @@
 use crate::path_io::reject_path_symlink;
 use crate::persistence;
 use crate::provider_toml::CONFIG_FILE_NAME;
-use crate::state_dirs::{codewhale_home, codewhale_home_is_explicit, legacy_deepseek_home};
+use crate::state_dirs::{coding_assistant_home, coding_assistant_home_is_explicit, legacy_deepseek_home};
 use anyhow::Context as _;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub fn default_config_path() -> Result<PathBuf> {
-    // Prefer ~/.codewhale/config.toml when it exists (fresh install or
+    // Prefer ~/.coding-assistant/config.toml when it exists (fresh install or
     // migrated), otherwise fall back to ~/.deepseek/config.toml.
-    let primary = codewhale_home()?.join(CONFIG_FILE_NAME);
-    if codewhale_home_is_explicit() || primary.exists() {
+    let primary = coding_assistant_home()?.join(CONFIG_FILE_NAME);
+    if coding_assistant_home_is_explicit() || primary.exists() {
         return Ok(primary);
     }
     let legacy = legacy_deepseek_home()?.join(CONFIG_FILE_NAME);
@@ -30,7 +30,7 @@ pub struct ConfigMigration {
 impl ConfigMigration {
     pub fn user_notice(&self) -> String {
         format!(
-            "Migrated legacy config from {} to {}. Use the .codewhale path for future edits; the .deepseek file remains only as a compatibility fallback.",
+            "Migrated legacy config from {} to {}. Use the .coding-assistant path for future edits; the .deepseek file remains only as a compatibility fallback.",
             self.legacy_path.display(),
             self.primary_path.display()
         )
@@ -38,14 +38,14 @@ impl ConfigMigration {
 }
 
 /// v0.8.44: one-time migration from `~/.deepseek/config.toml` to
-/// `~/.codewhale/config.toml`. Called on first launch after the config
+/// `~/.coding-assistant/config.toml`. Called on first launch after the config
 /// is loaded; copies the legacy file if the primary doesn't exist yet.
 /// Never overwrites an existing primary config.
 pub fn migrate_config_if_needed() -> Result<Option<ConfigMigration>> {
-    if codewhale_home_is_explicit() {
+    if coding_assistant_home_is_explicit() {
         return Ok(None);
     }
-    let primary = codewhale_home()?.join(CONFIG_FILE_NAME);
+    let primary = coding_assistant_home()?.join(CONFIG_FILE_NAME);
     let legacy = legacy_deepseek_home()?.join(CONFIG_FILE_NAME);
     migrate_config_between(&legacy, &primary, || {})
 }
@@ -70,7 +70,7 @@ fn migrate_config_between(
     let contents = std::fs::read(legacy).context("failed to read legacy deepseek config")?;
     before_publish();
     if !persistence::atomic_write_if_absent(primary, &contents)
-        .context("failed to migrate config from deepseek to codewhale home")?
+        .context("failed to migrate config from deepseek to coding-assistant home")?
     {
         return Ok(None);
     }

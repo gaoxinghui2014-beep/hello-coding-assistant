@@ -104,7 +104,7 @@ impl Fixture {
             server: MockServer::start().await,
             managed: managed.is_some(),
         };
-        for directory in ["work", "home/.codewhale", "effects"] {
+        for directory in ["work", "home/.coding-assistant", "effects"] {
             std::fs::create_dir_all(fixture.root.path().join(directory)).unwrap();
         }
         Mock::given(method("POST"))
@@ -116,7 +116,7 @@ impl Fixture {
             .mount(&fixture.server)
             .await;
         std::fs::write(
-            fixture.home().join(".codewhale/config.toml"),
+            fixture.home().join(".coding-assistant/config.toml"),
             format!("allow_shell = true\ntelemetry = false\n{config}\n[retry]\nenabled = false\n"),
         )
         .unwrap();
@@ -126,7 +126,7 @@ impl Fixture {
         std::fs::write(fixture.workspace().join("README.md"), "fixture\n").unwrap();
         for args in [
             &["init", "-q"][..],
-            &["config", "user.name", "codewhale Tests"],
+            &["config", "user.name", "coding-assistant Tests"],
             &["config", "user.email", "tests@example.com"],
             &["config", "commit.gpgsign", "false"],
         ] {
@@ -167,7 +167,7 @@ impl Fixture {
 
     fn command(&self, args: &[&str]) -> Command {
         let home = self.home();
-        let mut command = Command::new(crate::binary::codewhale());
+        let mut command = Command::new(crate::binary::coding_assistant());
         command.env_clear();
         for key in ["PATH", "LANG", "TMPDIR"] {
             if let Some(value) = std::env::var_os(key) {
@@ -175,7 +175,7 @@ impl Fixture {
             }
         }
         if self.managed {
-            command.env("CODEWHALE_MANAGED_CONFIG_PATH", home.join("managed.toml"));
+            command.env("CODING_ASSISTANT_MANAGED_CONFIG_PATH", home.join("managed.toml"));
         }
         command
             .current_dir(self.workspace())
@@ -184,14 +184,14 @@ impl Fixture {
             .args(["--provider", "deepseek", "--model", MODEL])
             .args(args)
             .env("HOME", &home)
-            .env("CODEWHALE_HOME", home.join(".codewhale"))
-            .env("CODEWHALE_CONFIG_PATH", home.join(".codewhale/config.toml"))
+            .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
+            .env("CODING_ASSISTANT_CONFIG_PATH", home.join(".coding-assistant/config.toml"))
             .env("DEEPSEEK_API_KEY", "fixture-key-not-real")
             .env("DEEPSEEK_BASE_URL", self.server.uri())
-            .env("CODEWHALE_BASE_URL", self.server.uri())
+            .env("CODING_ASSISTANT_BASE_URL", self.server.uri())
             .env("DEEPSEEK_MODEL", MODEL)
-            .env("CODEWHALE_MODEL", MODEL)
-            .env("CODEWHALE_TELEMETRY", "0")
+            .env("CODING_ASSISTANT_MODEL", MODEL)
+            .env("CODING_ASSISTANT_TELEMETRY", "0")
             .env("RUST_LOG", "warn")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -438,7 +438,7 @@ async fn sub_agents_call_the_session_mcp_servers_they_name() {
         )
         .await;
         std::fs::write(
-            fixture.home().join(".codewhale/mcp.json"),
+            fixture.home().join(".coding-assistant/mcp.json"),
             fixture.mcp_servers("files", "session"),
         )
         .unwrap();
@@ -478,7 +478,7 @@ async fn a_denied_mcp_server_stays_off_in_a_sub_agent() {
     )
     .await;
     std::fs::write(
-        fixture.home().join(".codewhale/mcp.json"),
+        fixture.home().join(".coding-assistant/mcp.json"),
         fixture.mcp_servers("files", "session"),
     )
     .unwrap();
@@ -508,7 +508,7 @@ async fn blocking_hook_stops_mcp_tools_in_an_acp_session() {
         )
         .await;
         std::fs::write(
-            fixture.home().join(".codewhale/mcp.json"),
+            fixture.home().join(".coding-assistant/mcp.json"),
             fixture.mcp_servers("files", "session"),
         )
         .unwrap();

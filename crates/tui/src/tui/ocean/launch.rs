@@ -1,7 +1,7 @@
 use std::{cell::RefCell, sync::LazyLock, time::Duration};
 
-use codewhale_palette::{UiTheme, symbol_needs_text_contrast};
-use codewhale_ratatui::{
+use coding_assistant_palette::{UiTheme, symbol_needs_text_contrast};
+use coding_assistant_ratatui::{
     OceanRamp,
     color::{ColorDepth, contrast_ratio, mix_oklab, oklab_ramp, rgb},
     ocean::{OceanPaintFacts, ocean_volumetric_caustic},
@@ -264,7 +264,7 @@ mod tests {
 
     fn idle(area: Rect) -> super::super::OceanColumn {
         let ramp =
-            super::super::OceanRamp::for_theme(&codewhale_palette::UNDERWATER_UI_THEME).unwrap();
+            super::super::OceanRamp::for_theme(&coding_assistant_palette::UNDERWATER_UI_THEME).unwrap();
         super::super::OceanColumn::new(
             ramp,
             area,
@@ -294,7 +294,7 @@ mod tests {
         assert_eq!(indexed_water(0, 63), Color::Indexed(233));
         assert_eq!(indexed_water(255, 0), Color::Indexed(237));
         assert_ne!(indexed_water(100, 0), indexed_water(100, 63));
-        let ui = codewhale_palette::UNDERWATER_UI_THEME;
+        let ui = coding_assistant_palette::UNDERWATER_UI_THEME;
         let mut text = Cell::default();
         text.set_char('A');
         for ink in [ui.text_body, ui.text_hint, ui.text_dim] {
@@ -308,8 +308,8 @@ mod tests {
                     &ui,
                 );
                 assert!(
-                    codewhale_ratatui::color::relative_luminance(projected).unwrap()
-                        > codewhale_ratatui::color::relative_luminance(water).unwrap()
+                    coding_assistant_ratatui::color::relative_luminance(projected).unwrap()
+                        > coding_assistant_ratatui::color::relative_luminance(water).unwrap()
                 );
                 assert!(contrast_ratio(projected, water).unwrap() >= 3.0);
             }
@@ -320,12 +320,12 @@ mod tests {
     fn directional_painter_keeps_work_attention_failure_context_and_completion() {
         use super::super::ShellPhase::{Approval, Done, Failed, Idle, Working};
         let area = Rect::new(0, 0, 106, 39);
-        let ui = codewhale_palette::UNDERWATER_UI_THEME;
+        let ui = coding_assistant_palette::UNDERWATER_UI_THEME;
         for depth in [ColorDepth::TrueColor, ColorDepth::Ansi256] {
-            let caps = codewhale_ratatui::Caps {
+            let caps = coding_assistant_ratatui::Caps {
                 depth,
                 ascii: false,
-                appearance: codewhale_ratatui::detect::Appearance::Unknown,
+                appearance: coding_assistant_ratatui::detect::Appearance::Unknown,
             };
             let draw = |phase, clock, animate, context, completion| {
                 let mut column = idle(area)
@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn a_bright_shaft_preserves_prose_ink_across_the_whole_line() {
         let area = Rect::new(0, 0, 106, 39);
-        let ui = codewhale_palette::UNDERWATER_UI_THEME;
+        let ui = coding_assistant_palette::UNDERWATER_UI_THEME;
         let facts = OceanPaintFacts::new(ui.surface_bg);
         for depth in [ColorDepth::TrueColor, ColorDepth::Ansi256] {
             let mut text = Buffer::empty(area);
@@ -378,7 +378,7 @@ mod tests {
             for x in 0..area.width {
                 text[(x, 1)]
                     .set_char('A')
-                    .set_fg(codewhale_palette::TEXT_SOFT);
+                    .set_fg(coding_assistant_palette::TEXT_SOFT);
             }
             let project = |cell: &Cell| {
                 crate::tui::color_compat::project_ocean_ink(cell, cell.bg, depth, &ui)
@@ -396,7 +396,7 @@ mod tests {
     #[test]
     fn settled_conversation_water_stays_continuous_under_prose_and_tool_output() {
         let area = Rect::new(2, 3, 120, 35);
-        let ui = codewhale_palette::UNDERWATER_UI_THEME;
+        let ui = coding_assistant_palette::UNDERWATER_UI_THEME;
         let facts = OceanPaintFacts::new(ui.surface_bg);
         for depth in [ColorDepth::TrueColor, ColorDepth::Ansi256] {
             let mut column = idle(area).with_session_depth(1.0);
@@ -439,7 +439,7 @@ mod tests {
             let peak = |buf: &Buffer| {
                 buf.content
                     .iter()
-                    .filter_map(|cell| codewhale_ratatui::color::relative_luminance(cell.bg))
+                    .filter_map(|cell| coding_assistant_ratatui::color::relative_luminance(cell.bg))
                     .fold(0.0_f32, f32::max)
             };
             assert!(peak(&open) < peak(&surf));
@@ -450,7 +450,7 @@ mod tests {
     fn braille_uses_the_open_water_background_at_both_color_depths() {
         let area = Rect::new(0, 0, 110, 43);
         let at = (86, 1);
-        let ui = codewhale_palette::UNDERWATER_UI_THEME;
+        let ui = coding_assistant_palette::UNDERWATER_UI_THEME;
         let facts = OceanPaintFacts::new(ui.surface_bg);
         for depth in [ColorDepth::TrueColor, ColorDepth::Ansi256] {
             let mut blank = Buffer::empty(area);

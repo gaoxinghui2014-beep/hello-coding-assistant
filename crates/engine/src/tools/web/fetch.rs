@@ -14,9 +14,9 @@ use super::cache::{self, CachedFetch};
 use super::extract::is_js_shell_error;
 use super::guard::{validate_fetch_target, validate_network_policy};
 use crate::tools::spec::{ToolContext, ToolError};
-use codewhale_agent_contract::worker_profile::ShellPolicy;
-use codewhale_net::guard::{DnsPin, PrivateTargets, guarded_reqwest_client_builder};
-use codewhale_runtime::features::Feature;
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_net::guard::{DnsPin, PrivateTargets, guarded_reqwest_client_builder};
+use coding_assistant_runtime::features::Feature;
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(15);
 pub const HARD_MAX_TIMEOUT: Duration = Duration::from_secs(60);
@@ -24,9 +24,9 @@ pub const DEFAULT_MAX_BYTES: usize = 1_000_000;
 pub const HARD_MAX_BYTES: usize = 10 * 1024 * 1024;
 const MAX_REDIRECTS: usize = 5;
 const USER_AGENT: &str = concat!(
-    "Mozilla/5.0 (compatible; codewhale/",
+    "Mozilla/5.0 (compatible; coding-assistant/",
     env!("CARGO_PKG_VERSION"),
-    "; +https://github.com/codewhale-hq/Codewhale)"
+    "; +https://github.com/coding-assistant-hq/CodingAssistant)"
 );
 
 #[derive(Debug, Clone)]
@@ -51,7 +51,7 @@ impl FetchOptions {
         }
     }
 
-    /// Request with the shared browser user-agent instead of the Codewhale
+    /// Request with the shared browser user-agent instead of the Coding Assistant
     /// one. [`fetch_readable`] uses this only as the one-shot fallback after
     /// a site refused the default agent with 401/403.
     #[must_use]
@@ -405,7 +405,7 @@ fn js_shell_message(
 /// Both facts already exist: the web family is feature-gated, and a
 /// network-denied Fleet worker carries `network_access: Some(false)` on the
 /// authority envelope that also removes the web tools from its registry
-/// (`codewhale_agent_contract::role::NETWORK_TOOL_DENYLIST`). Nothing new is registered here.
+/// (`coding_assistant_agent_contract::role::NETWORK_TOOL_DENYLIST`). Nothing new is registered here.
 fn web_tool_available(context: &ToolContext) -> bool {
     context.features.enabled(Feature::WebSearch) && network_authorized(context)
 }
@@ -1145,7 +1145,7 @@ mod tests {
         assert!(
             message.contains("This HTTP fetch/extraction path does not execute JavaScript")
                 && message.contains("`mcp_playwright_browser_navigate`")
-                && !message.contains("no Codewhale web tool runs JavaScript"),
+                && !message.contains("no Coding Assistant web tool runs JavaScript"),
             "the recovery must distinguish the HTTP extractor from the available browser: {message}"
         );
         // The suggested call must be one the `Web` tool schema accepts.
@@ -1231,7 +1231,7 @@ mod tests {
                 .get("user-agent")
                 .and_then(|value| value.to_str().ok())
                 .unwrap_or_default();
-            if agent.contains("codewhale") {
+            if agent.contains("coding-assistant") {
                 ResponseTemplate::new(403).set_body_string("bots not welcome")
             } else {
                 ResponseTemplate::new(200)
@@ -1357,7 +1357,7 @@ mod tests {
     #[test]
     fn fetch_user_agent_tracks_the_crate_version() {
         assert!(
-            USER_AGENT.contains(concat!("codewhale/", env!("CARGO_PKG_VERSION"))),
+            USER_AGENT.contains(concat!("coding-assistant/", env!("CARGO_PKG_VERSION"))),
             "guarded-fetch UA must never pin a stale release: {USER_AGENT}"
         );
     }
@@ -1381,7 +1381,7 @@ mod tests {
 
     #[tokio::test]
     async fn tightened_network_policy_blocks_an_existing_cache_entry() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
         let url = reqwest::Url::parse("https://example.com/cached").unwrap();
         cache::insert(
@@ -1424,7 +1424,7 @@ mod tests {
 
     #[tokio::test]
     async fn tightened_network_policy_checks_cached_redirect_destination() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
         let initial_url = reqwest::Url::parse("https://8.8.8.8/cached").unwrap();
         cache::insert(

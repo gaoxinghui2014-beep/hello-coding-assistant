@@ -3,8 +3,8 @@
 use super::*;
 use crate::extension_host::test_support::node_for_tests;
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
@@ -30,7 +30,7 @@ fn context(path: &Path, host: bool) -> ToolContext {
 }
 fn new_manager(node: PathBuf, path: &Path) -> Arc<ExtensionHostManager> {
     Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(path.join("host")),
         ..ExtensionHostOptions::default()
@@ -53,7 +53,7 @@ fn ocr_host_is_independent_and_defaults_to_rust() {
     let mut flags = Features::with_defaults();
     assert!(!flags.enabled(Feature::OcrHost));
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("ocr_host"),
+        coding_assistant_runtime::features::feature_from_key("ocr_host"),
         Some(Feature::OcrHost)
     );
     flags.enable(Feature::OcrHost);
@@ -117,7 +117,7 @@ async fn real_host_ocr_and_read_file_preserve_native_first_and_tesseract_results
         }
     }
     assert_eq!(std::fs::read(&marker).unwrap(), b"xxxxxxxx");
-    assert!(!codewhale_plugins::activation::extension_host_policy_enabled());
+    assert!(!coding_assistant_plugins::activation::extension_host_policy_enabled());
     manager.shutdown().await;
 }
 #[tokio::test(flavor = "current_thread")]
@@ -351,8 +351,8 @@ async fn real_host_ocr_cancellation_bounds_parser_tree_and_never_replays() {
         .expect("OCR descendant never became ready");
         let pids = tokio::task::spawn_blocking(move || {
             (
-                codewhale_runtime::process_tree::read_pid_file(&parser_pid, Duration::from_secs(5)),
-                codewhale_runtime::process_tree::read_pid_file(
+                coding_assistant_runtime::process_tree::read_pid_file(&parser_pid, Duration::from_secs(5)),
+                coding_assistant_runtime::process_tree::read_pid_file(
                     &descendant_pid,
                     Duration::from_secs(5),
                 ),
@@ -374,9 +374,9 @@ async fn real_host_ocr_cancellation_bounds_parser_tree_and_never_replays() {
     // Observe that cleanup while allowing the current-thread runtime to run it.
     let stopped = tokio::task::spawn_blocking(move || {
         let descendant_stopped =
-            codewhale_runtime::process_tree::wait_for_pid_exit(descendant, Duration::from_secs(5));
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(descendant, Duration::from_secs(5));
         let parser_stopped =
-            codewhale_runtime::process_tree::wait_for_pid_exit(parser, Duration::from_secs(5));
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(parser, Duration::from_secs(5));
         descendant_stopped && parser_stopped
     })
     .await
@@ -456,7 +456,7 @@ async fn ocr_capture_reuses_bounded_anchored_reader_and_content_digest() {
     assert_ne!(first.path, second.path);
     assert_eq!(
         first.digest(),
-        codewhale_runtime::hashing::sha256_hex(b"GIF89a captured original image")
+        coding_assistant_runtime::hashing::sha256_hex(b"GIF89a captured original image")
     );
     assert_eq!(first.digest(), second.digest());
     let staged = first.path.clone();

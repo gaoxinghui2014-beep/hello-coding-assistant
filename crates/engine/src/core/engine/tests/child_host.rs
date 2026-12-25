@@ -31,7 +31,7 @@ fn fixture(
         model: DEFAULT_TEXT_MODEL.into(),
         capabilities: Default::default(),
         limits: None,
-        client: parent.codewhale_client.clone(),
+        client: parent.coding_assistant_client.clone(),
         api_config: Box::new(api.clone()),
         locale_tag: parent.config.locale_tag.clone(),
         role_models: HashMap::new(),
@@ -48,7 +48,7 @@ fn fixture(
     );
     let context = parent.build_tool_context_for_turn(&policy, &route);
     let runtime = SubAgentRuntime::new(
-        parent.codewhale_client.clone().unwrap(),
+        parent.coding_assistant_client.clone().unwrap(),
         DEFAULT_TEXT_MODEL.into(),
         context,
         true,
@@ -213,11 +213,11 @@ async fn child_shell_feature_flag_removes_shell_without_removing_write_tools() {
     );
     assert_eq!(
         authority.grant.files,
-        codewhale_agent_contract::worker_profile::FileGrant::Write
+        coding_assistant_agent_contract::worker_profile::FileGrant::Write
     );
     assert_eq!(
         authority.grant.shell,
-        codewhale_agent_contract::worker_profile::ShellGrant::None
+        coding_assistant_agent_contract::worker_profile::ShellGrant::None
     );
     let api = authority.runtime.api_config.as_deref().unwrap().clone();
     let (child, _child_handle) = Engine::new_child_admitted(
@@ -235,7 +235,7 @@ async fn child_shell_feature_flag_removes_shell_without_removing_write_tools() {
     let context = child.build_tool_context(AppMode::Agent, false);
     assert_eq!(
         context.shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
     assert!(!context.features.enabled(Feature::ShellTool));
     let registry = child
@@ -273,7 +273,7 @@ async fn child_receives_interactive_tools_only_when_its_tools_list_names_them() 
         .build_turn_tool_registry_builder(AppMode::Agent, child.config.todos.clone())
         .build(child.build_tool_context(AppMode::Agent, false));
     assert!(registry.contains("request_user_input"));
-    for name in codewhale_tools::names::INTERACTIVE_TOOL_NAMES {
+    for name in coding_assistant_tools::names::INTERACTIVE_TOOL_NAMES {
         assert!(inherited.grant_blocks_tool(&registry, name), "{name}");
         let error = inherited
             .validate(&registry, name, &json!({}))
@@ -300,7 +300,7 @@ async fn child_approval_wait_is_bounded_by_the_sixty_second_limit() {
     );
     for (configured, expected) in [(5, 5), (600, 60)] {
         let mut api = authority.runtime.api_config.as_deref().unwrap().clone();
-        api.approval = Some(codewhale_runtime::config::ApprovalConfig {
+        api.approval = Some(coding_assistant_runtime::config::ApprovalConfig {
             timeout_seconds: Some(configured),
             ..Default::default()
         });
@@ -402,7 +402,7 @@ async fn child_registry_rejects_context_override_identity_before_tool_effect() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn disabled_shell_tool_caps_agent_plan_and_worker_even_with_shell_allowed() {
-    use codewhale_agent_contract::worker_profile::ShellPolicy;
+    use coding_assistant_agent_contract::worker_profile::ShellPolicy;
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
     let api = Config::default().with_legacy_root(Some("shell-fixture".into()), None);
@@ -432,7 +432,7 @@ async fn disabled_shell_tool_caps_agent_plan_and_worker_even_with_shell_allowed(
                 assert!(!registry.contains("task_shell_wait"));
                 let overrides = HashMap::from([(
                     "bash".into(),
-                    codewhale_runtime::config::ToolOverride::Command {
+                    coding_assistant_runtime::config::ToolOverride::Command {
                         command: "fixture".into(),
                         args: None,
                     },
@@ -442,7 +442,7 @@ async fn disabled_shell_tool_caps_agent_plan_and_worker_even_with_shell_allowed(
             }
         }
         let runtime = SubAgentRuntime::new(
-            parent.codewhale_client.clone().unwrap(),
+            parent.coding_assistant_client.clone().unwrap(),
             DEFAULT_TEXT_MODEL.into(),
             parent.build_tool_context(AppMode::Agent, false),
             true,
@@ -468,18 +468,18 @@ async fn child_shell_ceiling_survives_every_context_policy_setter() {
     let ceiling = authority.grant.shell_policy();
     assert_ne!(
         ceiling,
-        codewhale_agent_contract::worker_profile::ShellPolicy::Full
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::Full
     );
     let mut context = authority
         .context()
-        .with_shell_policy(codewhale_agent_contract::worker_profile::ShellPolicy::Full);
+        .with_shell_policy(coding_assistant_agent_contract::worker_profile::ShellPolicy::Full);
     assert_eq!(context.shell_policy, ceiling);
-    context.set_shell_policy(codewhale_agent_contract::worker_profile::ShellPolicy::None);
+    context.set_shell_policy(coding_assistant_agent_contract::worker_profile::ShellPolicy::None);
     assert_eq!(
         context.shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
-    context.set_shell_policy(codewhale_agent_contract::worker_profile::ShellPolicy::Full);
+    context.set_shell_policy(coding_assistant_agent_contract::worker_profile::ShellPolicy::Full);
     assert_eq!(context.shell_policy, ceiling);
 }
 
@@ -830,7 +830,7 @@ async fn parent_message_to_running_child_reaches_its_next_model_request() {
     );
     let requests = mock.captured_requests();
     assert_eq!(requests.len(), 2);
-    let carries = |request: &codewhale_models::MessageRequest, needle: &str| {
+    let carries = |request: &coding_assistant_models::MessageRequest, needle: &str| {
         request.messages.iter().any(|message| {
             message.role == "user"
                 && message.content.iter().any(|block| {
@@ -975,7 +975,7 @@ async fn actual_child_transport_services_approval_and_cancel_with_saturated_stee
         let (_old, _old_handle, captured, _) = fixture(dir.path(), Some(vec!["write".into()]));
         let mut runtime = captured.runtime.clone();
         runtime.worker_profile =
-            codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
+            coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
                 FleetRole::Worker,
             );
         runtime.parent_can_prompt = true;
@@ -1209,13 +1209,13 @@ impl crate::llm_client::LlmClient for ChildTimeoutClient {
     }
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> Result<coding_assistant_models::MessageResponse> {
         Err(anyhow!("child must use the canonical streaming producer"))
     }
     async fn create_message_stream(
         &self,
-        request: codewhale_models::MessageRequest,
+        request: coding_assistant_models::MessageRequest,
     ) -> Result<crate::llm_client::StreamEventBox> {
         use futures_util::StreamExt;
         let attempt = self
@@ -1659,7 +1659,7 @@ async fn actual_child_tool_output_cap_reaches_core_fanout_with_full_artifact() {
         metadata["content_digest"],
         format!(
             "sha256:{}",
-            codewhale_runtime::hashing::sha256_hex(saved.as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex(saved.as_bytes())
         )
     );
     assert_eq!(metadata["truncated"], true);
@@ -1760,13 +1760,13 @@ async fn captured_child_output_caps_preserve_utf8_error_kinds_metadata_and_raw_b
             _ => panic!("output projection changed typed error classification: {error:?}"),
         };
         assert!(content.starts_with("好好\n[truncated: true]\n"));
-        let artifact = codewhale_runtime::artifacts::artifact_id_for_tool_call(id);
+        let artifact = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(id);
         assert!(content.ends_with(&format!(
             "omitted range recovery: retrieve_tool_result ref=\"{artifact}\""
         )));
         assert!(content.len() <= 6 + "\n[truncated: true]".len() + 80);
-        let relative = codewhale_runtime::artifacts::session_artifact_relative_path(&artifact);
-        let path = codewhale_runtime::artifacts::session_artifact_absolute_path(
+        let relative = coding_assistant_runtime::artifacts::session_artifact_relative_path(&artifact);
+        let path = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
             "origin-session",
             &relative,
         )
@@ -1791,8 +1791,8 @@ async fn captured_child_output_caps_preserve_utf8_error_kinds_metadata_and_raw_b
     // An immutable-ID conflict is a real save failure, even for a tiny cap.
     // The existing evidence must survive and no false retrieval receipt may
     // describe the different, unsaved bytes.
-    let artifact = codewhale_runtime::artifacts::artifact_id_for_tool_call("save-failed-cap");
-    let (path, _) = codewhale_runtime::artifacts::write_session_artifact_immutable(
+    let artifact = coding_assistant_runtime::artifacts::artifact_id_for_tool_call("save-failed-cap");
+    let (path, _) = coding_assistant_runtime::artifacts::write_session_artifact_immutable(
         "origin-session",
         &artifact,
         b"prior immutable bytes",
@@ -1857,7 +1857,7 @@ async fn detached_child_catastrophic_shell_floor_uses_captured_origin_in_every_p
         let (_old, _handle, captured, _) = fixture(dir.path(), Some(vec!["bash".into()]));
         let mut runtime = captured.runtime.clone();
         runtime.worker_profile =
-            codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
+            coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
                 FleetRole::Worker,
             );
         runtime.context.live_posture = None;
@@ -2040,7 +2040,7 @@ async fn child_authority_records_settled_writes_across_aliases_into_mailbox() {
     let mut runtime = base_authority.runtime.clone().with_mailbox(mailbox);
     runtime.context.workspace = root.clone();
     runtime.worker_profile =
-        codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
+        coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(
             FleetRole::Builder,
         );
     runtime.context.approval_mode = ApprovalMode::Bypass;
@@ -2183,7 +2183,7 @@ async fn child_subagent_inherits_parent_person_messages_never_child_brief() {
             true,
         );
     runtime.worker_profile =
-        codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
+        coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
     runtime.context.live_posture = None;
     runtime.context.approval_mode = ApprovalMode::Auto;
     runtime.context.auto_approve = false;
@@ -2251,7 +2251,7 @@ async fn child_subagent_inherits_parent_person_messages_never_child_brief() {
         assert!(request.tools.is_none());
         let parsed: serde_json::Value =
             serde_json::from_str(match &request.messages[0].content[0] {
-                codewhale_models::ContentBlock::Text { text, .. } => text,
+                coding_assistant_models::ContentBlock::Text { text, .. } => text,
                 _ => panic!("expected guardian text block"),
             })
             .expect("guardian json");
@@ -2322,7 +2322,7 @@ async fn detached_background_subagent_receives_no_parent_person_intent() {
             pinned,
         );
     fg_runtime.worker_profile =
-        codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
+        coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
     fg_runtime.context.live_posture = None;
     fg_runtime.context.approval_mode = ApprovalMode::Auto;
     fg_runtime.context.auto_approve = false;
@@ -2416,7 +2416,7 @@ async fn detached_background_subagent_receives_no_parent_person_intent() {
     mock.push_factory(|request| {
         let parsed: serde_json::Value =
             serde_json::from_str(match &request.messages[0].content[0] {
-                codewhale_models::ContentBlock::Text { text, .. } => text,
+                coding_assistant_models::ContentBlock::Text { text, .. } => text,
                 _ => panic!("expected guardian text block"),
             })
             .expect("guardian json");
@@ -2508,7 +2508,7 @@ async fn child_auto_review_blocks_propagate_to_parent_without_retry_grant_or_pau
         )
         .with_parent_auto_review_state(Arc::clone(&parent.auto_review_state));
     runtime.worker_profile =
-        codewhale_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
+        coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile::for_role(FleetRole::Worker);
     runtime.context.live_posture = None;
     runtime.context.approval_mode = ApprovalMode::Auto;
     runtime.context.auto_approve = false;
@@ -2709,7 +2709,7 @@ async fn dropped_child_approval_decision_logs_warning_before_denying_unavailable
         model: DEFAULT_TEXT_MODEL.into(),
         capabilities: Default::default(),
         limits: None,
-        client: parent.codewhale_client.clone(),
+        client: parent.coding_assistant_client.clone(),
         api_config: Box::new(api.clone()),
         locale_tag: parent.config.locale_tag.clone(),
         role_models: HashMap::new(),
@@ -2727,7 +2727,7 @@ async fn dropped_child_approval_decision_logs_warning_before_denying_unavailable
     let context = parent.build_tool_context_for_turn(&policy, &route);
     let (event_tx, mut event_rx) = tokio::sync::mpsc::channel(32);
     let runtime = SubAgentRuntime::new(
-        parent.codewhale_client.clone().unwrap(),
+        parent.coding_assistant_client.clone().unwrap(),
         DEFAULT_TEXT_MODEL.into(),
         context,
         true,
@@ -2835,8 +2835,8 @@ async fn child_engine_inherits_parent_tools_overrides_and_excludes_disabled_tool
     std::fs::create_dir_all(&plugin_dir).unwrap();
 
     let build_child =
-        |tools: Option<codewhale_runtime::config::ToolsConfig>,
-         child_tools: Option<codewhale_runtime::config::ToolsConfig>| {
+        |tools: Option<coding_assistant_runtime::config::ToolsConfig>,
+         child_tools: Option<coding_assistant_runtime::config::ToolsConfig>| {
             let mut api =
                 Config::default().with_legacy_root(Some("child-local-fixture".into()), None);
             api.allow_shell = Some(true);
@@ -2859,7 +2859,7 @@ async fn child_engine_inherits_parent_tools_overrides_and_excludes_disabled_tool
                 model: DEFAULT_TEXT_MODEL.into(),
                 capabilities: Default::default(),
                 limits: None,
-                client: parent.codewhale_client.clone(),
+                client: parent.coding_assistant_client.clone(),
                 api_config: Box::new(api.clone()),
                 locale_tag: parent.config.locale_tag.clone(),
                 role_models: HashMap::new(),
@@ -2876,7 +2876,7 @@ async fn child_engine_inherits_parent_tools_overrides_and_excludes_disabled_tool
             );
             let context = parent.build_tool_context_for_turn(&policy, &route);
             let runtime = SubAgentRuntime::new(
-                parent.codewhale_client.clone().unwrap(),
+                parent.coding_assistant_client.clone().unwrap(),
                 DEFAULT_TEXT_MODEL.into(),
                 context,
                 true,
@@ -2929,36 +2929,36 @@ async fn child_engine_inherits_parent_tools_overrides_and_excludes_disabled_tool
     let mut overrides = std::collections::HashMap::new();
     overrides.insert(
         "write".to_string(),
-        codewhale_runtime::config::ToolOverride::Disabled,
+        coding_assistant_runtime::config::ToolOverride::Disabled,
     );
     overrides.insert(
         "write_file".to_string(),
-        codewhale_runtime::config::ToolOverride::Disabled,
+        coding_assistant_runtime::config::ToolOverride::Disabled,
     );
     overrides.insert(
         "tui_help".to_string(),
-        codewhale_runtime::config::ToolOverride::Disabled,
+        coding_assistant_runtime::config::ToolOverride::Disabled,
     );
     overrides.insert(
         "tasks".to_string(),
-        codewhale_runtime::config::ToolOverride::Disabled,
+        coding_assistant_runtime::config::ToolOverride::Disabled,
     );
     assert!(baseline.surface.registry.names().contains(&"write"));
     for name in ["write", "write_file"] {
         overrides.insert(
             name.into(),
-            codewhale_runtime::config::ToolOverride::Disabled,
+            coding_assistant_runtime::config::ToolOverride::Disabled,
         );
     }
     let plugin_dir_str = plugin_dir.to_string_lossy().into_owned();
-    let tools_cfg = codewhale_runtime::config::ToolsConfig {
+    let tools_cfg = coding_assistant_runtime::config::ToolsConfig {
         plugin_dir: Some(plugin_dir_str.clone()),
         overrides: Some(overrides),
         ..Default::default()
     };
     for child_tools in [
         None,
-        Some(codewhale_runtime::config::ToolsConfig::default()),
+        Some(coding_assistant_runtime::config::ToolsConfig::default()),
     ] {
         let (mut restricted_child, restricted_policy, restricted_route) =
             build_child(Some(tools_cfg.clone()), child_tools);
@@ -3025,7 +3025,7 @@ async fn child_engine_inherits_parent_tools_overrides_and_excludes_disabled_tool
             .authority
             .grant
             .files,
-        codewhale_agent_contract::worker_profile::FileGrant::Write
+        coding_assistant_agent_contract::worker_profile::FileGrant::Write
     );
     let allowed = allowed_child
         .build_turn_tool_registry_and_catalog(
@@ -3087,7 +3087,7 @@ fn saved_child_posture_caps_live_switches_without_changing_the_parent() {
 #[tokio::test(flavor = "current_thread")]
 async fn child_engines_never_raise_the_search_card_and_honor_off() {
     use crate::tools::web::consent::ThirdPartySearch;
-    use codewhale_runtime::config::SearchThirdParty;
+    use coding_assistant_runtime::config::SearchThirdParty;
 
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
@@ -3126,15 +3126,15 @@ async fn children_of_an_interactive_session_wait_for_the_persons_search_choice()
     use crate::tools::web::consent::{
         DECLINED_MESSAGE, ThirdPartySearch, WITHHELD_MESSAGE, search_refusal,
     };
-    use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
-    use codewhale_runtime::config::SearchThirdParty;
+    use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_runtime::config::SearchThirdParty;
 
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
     let (mut engine, _handle, authority, route) = fixture(dir.path(), None);
     engine.config.search_consent_implied = false;
     engine.config.search_native = Some(false);
-    engine.config.search_provider = codewhale_runtime::config::SearchProvider::Firecrawl;
+    engine.config.search_provider = coding_assistant_runtime::config::SearchProvider::Firecrawl;
     let policy = TurnAuthority::from_effective_fields(
         AppMode::Agent,
         true,
@@ -3211,7 +3211,7 @@ async fn a_withheld_child_search_is_refused_before_its_own_card() {
     let (mut engine, _handle, authority, route) = fixture(dir.path(), None);
     engine.config.search_consent_implied = false;
     engine.config.search_native = Some(false);
-    engine.config.search_provider = codewhale_runtime::config::SearchProvider::Firecrawl;
+    engine.config.search_provider = coding_assistant_runtime::config::SearchProvider::Firecrawl;
     authority
         .runtime
         .context
@@ -3270,7 +3270,7 @@ async fn a_withheld_child_search_is_refused_before_its_own_card() {
     }
 
     let mut self_hosted = context.clone();
-    self_hosted.search_provider = codewhale_runtime::config::SearchProvider::Searxng;
+    self_hosted.search_provider = coding_assistant_runtime::config::SearchProvider::Searxng;
     self_hosted.search_base_url = Some("https://searx.local".into());
     let web_run = crate::tools::web_run::WebRunTool;
     assert!(
@@ -3290,7 +3290,7 @@ async fn a_withheld_child_search_is_refused_before_its_own_card() {
 #[tokio::test(flavor = "current_thread")]
 async fn a_background_parent_turn_does_not_lift_the_hold_on_its_children() {
     use crate::tools::web::consent::ThirdPartySearch;
-    use codewhale_runtime::config::SearchThirdParty;
+    use coding_assistant_runtime::config::SearchThirdParty;
 
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
@@ -3371,7 +3371,7 @@ async fn child_engine_inherits_the_native_search_setting() {
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
     let (_engine, _handle, authority, mut route) = fixture(dir.path(), None);
-    route.capabilities.server_side_web_search = codewhale_config::route::CapabilityState::Supported;
+    route.capabilities.server_side_web_search = coding_assistant_config::route::CapabilityState::Supported;
     let policy = TurnAuthority::from_effective_fields(
         AppMode::Agent,
         true,
@@ -3381,7 +3381,7 @@ async fn child_engine_inherits_the_native_search_setting() {
     );
     let native_search_available = |native: Option<bool>| {
         let mut api = route.api_config.as_ref().clone();
-        api.search = Some(codewhale_runtime::config::SearchConfig {
+        api.search = Some(coding_assistant_runtime::config::SearchConfig {
             native,
             ..Default::default()
         });
@@ -3395,7 +3395,7 @@ async fn child_engine_inherits_the_native_search_setting() {
 
     authority.runtime.context.third_party_search.pin(
         crate::tools::web::consent::ChosenSearch {
-            provider: codewhale_runtime::config::SearchProvider::DuckDuckGo,
+            provider: coding_assistant_runtime::config::SearchProvider::DuckDuckGo,
             native_off: true,
         },
         true,
@@ -3407,9 +3407,9 @@ async fn child_engine_inherits_the_native_search_setting() {
 }
 
 pub(super) const SEARCH_ENV: [&str; 5] = [
-    "CODEWHALE_SEARCH_PROVIDER",
+    "CODING_ASSISTANT_SEARCH_PROVIDER",
     "DEEPSEEK_SEARCH_PROVIDER",
-    "CODEWHALE_SEARCH_API_KEY",
+    "CODING_ASSISTANT_SEARCH_API_KEY",
     "TAVILY_API_KEY",
     "FIRECRAWL_API_KEY",
 ];
@@ -3425,7 +3425,7 @@ pub(super) struct SearchSession {
 
 impl SearchSession {
     pub(super) fn open(dir: &Path, api: Config) -> Self {
-        use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
 
         let (mut engine, handle) = Engine::new(
             EngineConfig {
@@ -3454,12 +3454,12 @@ impl SearchSession {
         let route = TurnRouteContext {
             provider: ProviderKind::Deepseek,
             model: DEFAULT_TEXT_MODEL.into(),
-            capabilities: codewhale_config::route::RouteCapabilities {
-                server_side_web_search: codewhale_config::route::CapabilityState::Supported,
+            capabilities: coding_assistant_config::route::RouteCapabilities {
+                server_side_web_search: coding_assistant_config::route::CapabilityState::Supported,
                 ..Default::default()
             },
             limits: None,
-            client: engine.codewhale_client.clone(),
+            client: engine.coding_assistant_client.clone(),
             api_config: Box::new(api.clone()),
             locale_tag: engine.config.locale_tag.clone(),
             role_models: HashMap::new(),
@@ -3495,7 +3495,7 @@ impl SearchSession {
     }
 
     pub(super) fn save(&self, key: &str, value: &str) {
-        codewhale_runtime::config_persistence::persist_table_string_key(
+        coding_assistant_runtime::config_persistence::persist_table_string_key(
             Some(&self.config_path),
             "search",
             key,
@@ -3521,7 +3521,7 @@ impl SearchSession {
             ChildAuthority::capture(runtime, FleetRole::Worker, id.into(), id.into(), None)
         };
         let runtime = SubAgentRuntime::new(
-            self.engine.codewhale_client.clone().unwrap(),
+            self.engine.coding_assistant_client.clone().unwrap(),
             DEFAULT_TEXT_MODEL.into(),
             started_with,
             true,
@@ -3550,7 +3550,7 @@ impl SearchSession {
 async fn a_search_choice_reaches_children_and_grandchildren() {
     use crate::tools::spec::ToolSpec as _;
     use crate::tools::web::consent::{ChosenSearch, with_chosen_search};
-    use codewhale_runtime::config::{SearchProvider, SearchThirdParty};
+    use coding_assistant_runtime::config::{SearchProvider, SearchThirdParty};
 
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
@@ -3639,7 +3639,7 @@ async fn sub_agents_use_the_session_mcp_configuration() {
     let child_workspace = dir.path().join("child-workspace");
     fs::create_dir(&child_workspace).unwrap();
     runtime.context.workspace.clone_from(&child_workspace);
-    runtime.context.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    runtime.context.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &child_workspace,
     )));
     let authority = ChildAuthority::capture(

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Export the Codewhale palettes to the other Codewhale clients.
+"""Export the Coding Assistant palettes to the other Coding Assistant clients.
 
-The versioned `vendor/codewhale-design/tokens.json` snapshot owns the
+The versioned `vendor/coding-assistant-design/tokens.json` snapshot owns the
 website's colors, type roles, spacing, radii, motion, easing, elevation,
 breakpoints and focus geometry; `web/app/styles/tokens-roles.css` names the
 site's roles over them (web/docs/BRAND_COLOR_MAPPING.md). The portable artifact's
@@ -32,8 +32,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 TOKENS_RS = REPO / "crates/palette/src/rgb.rs"
-SOURCE_LABEL = "crates/palette/src/rgb.rs + vendor/codewhale-design/tokens.json"
-GPUI_DIR = REPO / "vendor/codewhale-design"
+SOURCE_LABEL = "crates/palette/src/rgb.rs + vendor/coding-assistant-design/tokens.json"
+GPUI_DIR = REPO / "vendor/coding-assistant-design"
 
 CONST_RE = re.compile(
     r"^pub const ((?:SHORELINE_LIGHT|SHORELINE|WHALE|LIGHT)_[A-Z0-9_]+)_RGB: \(u8, u8, u8\) = "
@@ -81,7 +81,7 @@ def css_name(name: str) -> str:
 def render_css(tokens) -> str:
     lines = [
         f"/* generated from {SOURCE_LABEL} — do not edit */",
-        "/* regenerate: scripts/export-design-tokens.py (in the codewhale repo) */",
+        "/* regenerate: scripts/export-design-tokens.py (in the coding-assistant repo) */",
         ":root {",
     ]
     for name, value in tokens:

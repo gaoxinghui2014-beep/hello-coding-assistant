@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 
-INDEPENDENT_VERSION_CRATES = {"codewhale-ratatui"}
+INDEPENDENT_VERSION_CRATES = {"coding-assistant-ratatui"}
 
 
 class ValidationError(Exception):
@@ -125,7 +125,7 @@ def validate_order(
     release_names = sorted(
         name
         for name, package in workspace_by_name.items()
-        if name.startswith("codewhale-") and package.get("publish") != []
+        if name.startswith("coding-assistant-") and package.get("publish") != []
     )
     ordered_set = set(ordered_crates)
     missing = sorted(set(release_names) - ordered_set)
@@ -162,7 +162,7 @@ def validate_order(
             if dependency_name not in positions:
                 raise ValidationError(
                     f"{dependent} depends on workspace crate {dependency_name} "
-                    f"[{kind}], which is not in the codewhale-* release inventory"
+                    f"[{kind}], which is not in the coding-assistant-* release inventory"
                 )
             publish_edges.add((dependency_name, dependent, str(kind)))
 

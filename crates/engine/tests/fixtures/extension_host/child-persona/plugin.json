@@ -3,7 +3,7 @@
   "name": "child-persona",
   "version": "1.0.0",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "paths": [
           "a.mjs",

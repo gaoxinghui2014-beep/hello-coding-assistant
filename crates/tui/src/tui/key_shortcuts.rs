@@ -25,7 +25,7 @@ pub(super) fn has_control_like_modifier_for_platform(
 
 /// Compatibility path for enhanced terminal clients that forward `Cmd+C` or
 /// `Ctrl+Shift+C` as key events. Most terminals consume these locally, so the
-/// user-visible Codewhale binding remains `Ctrl+C` with an active selection.
+/// user-visible Coding Assistant binding remains `Ctrl+C` with an active selection.
 pub(super) fn is_copy_shortcut(key: &KeyEvent) -> bool {
     let is_c = matches!(key.code, KeyCode::Char('c') | KeyCode::Char('C'));
     if !is_c {
@@ -454,8 +454,8 @@ mod tests {
         use crate::tui::shell_key_routing::{
             ShellBindingId, binding, is_tool_details_shortcut, tool_details_chord,
         };
-        use codewhale_engine::keybinding_table::KEYBINDINGS;
-        use codewhale_localization::MessageId;
+        use coding_assistant_engine::keybinding_table::KEYBINDINGS;
+        use coding_assistant_localization::MessageId;
         use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
         let catalog_chords: Vec<&str> = KEYBINDINGS

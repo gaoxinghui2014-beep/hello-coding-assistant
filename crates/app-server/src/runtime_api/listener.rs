@@ -11,7 +11,7 @@ static INHERITED_LISTENER: OnceLock<CapturedListener> = OnceLock::new();
 
 fn captured() -> Result<Option<&'static Mutex<Option<StdTcpListener>>>> {
     match INHERITED_LISTENER.get_or_init(|| capture().map_err(|error| format!("{error:#}"))) {
-        Ok(None) if std::env::var_os("CODEWHALE_RUNTIME_LISTEN_FD").is_some() => Err(anyhow!(
+        Ok(None) if std::env::var_os("CODING_ASSISTANT_RUNTIME_LISTEN_FD").is_some() => Err(anyhow!(
             "Inherited Runtime listener must be supplied at process startup"
         )),
         Ok(listener) => Ok(listener.as_ref()),
@@ -20,12 +20,12 @@ fn captured() -> Result<Option<&'static Mutex<Option<StdTcpListener>>>> {
 }
 
 fn capture() -> Result<Option<Mutex<Option<StdTcpListener>>>> {
-    let Some(marker) = std::env::var_os("CODEWHALE_RUNTIME_LISTEN_FD") else {
+    let Some(marker) = std::env::var_os("CODING_ASSISTANT_RUNTIME_LISTEN_FD") else {
         return Ok(None);
     };
     ensure!(
         marker == "3",
-        "CODEWHALE_RUNTIME_LISTEN_FD must be exactly 3"
+        "CODING_ASSISTANT_RUNTIME_LISTEN_FD must be exactly 3"
     );
     #[cfg(unix)]
     {

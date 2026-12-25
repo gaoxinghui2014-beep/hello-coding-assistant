@@ -1,12 +1,12 @@
 use super::*;
-use codewhale_engine::command_catalog::{BuiltinCommand, CommandCatalog, UserCommand};
+use coding_assistant_engine::command_catalog::{BuiltinCommand, CommandCatalog, UserCommand};
 
 fn builtin(name: &str, aliases: Vec<String>) -> BuiltinCommand {
     BuiltinCommand {
         name: name.to_string(),
         aliases,
         usage: format!("/{name} [value]"),
-        description_id: codewhale_localization::MessageId::CmdModelDescription,
+        description_id: coding_assistant_localization::MessageId::CmdModelDescription,
         subcommands: Vec::new(),
         takes_arguments: true,
         requires_argument: true,
@@ -14,7 +14,7 @@ fn builtin(name: &str, aliases: Vec<String>) -> BuiltinCommand {
         composer_wants_trailing_space: true,
         palette_runs_directly: false,
         show_in_empty_discovery: true,
-        discovery: codewhale_command_contract::CommandDiscovery::Primary,
+        discovery: coding_assistant_command_contract::CommandDiscovery::Primary,
         unlisted: false,
     }
 }
@@ -100,7 +100,7 @@ async fn get_v1_commands_serves_the_catalog_over_http() -> Result<()> {
     let sessions_dir = root.join("sessions");
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
-    let _catalog = codewhale_engine::command_catalog::CatalogGuard::install(Arc::new(Catalog(
+    let _catalog = coding_assistant_engine::command_catalog::CatalogGuard::install(Arc::new(Catalog(
         workspace.clone(),
     )));
 
@@ -115,7 +115,7 @@ async fn get_v1_commands_serves_the_catalog_over_http() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
 
     let body: serde_json::Value = client
         .get(format!("http://{addr}/v1/commands"))
@@ -216,17 +216,17 @@ async fn get_v1_commands_serves_the_catalog_over_http() -> Result<()> {
 
     handle.abort();
     let Some(node) =
-        codewhale_engine::extension_host::test_support::node_for_tests("runtime_command_catalog")
+        coding_assistant_engine::extension_host::test_support::node_for_tests("runtime_command_catalog")
     else {
         return Ok(());
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
-    let fixture = codewhale_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
+    let fixture = coding_assistant_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
     let source = temp.path().join("native-command-plugin");
     fs::create_dir_all(&source)?;
     fs::write(
         source.join("plugin.json"),
-        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"native-command-fixture","version":"0.1.0","description":"Runtime command fixture","license":"MIT","extensions":{"net.codewhale":{"native":{"path":"index.mjs"}}}}"#,
+        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"native-command-fixture","version":"0.1.0","description":"Runtime command fixture","license":"MIT","extensions":{"net.coding-assistant":{"native":{"path":"index.mjs"}}}}"#,
     )?;
     fs::write(
         source.join("index.mjs"),
@@ -242,16 +242,16 @@ export function apply(ctx) {
 }
 "#,
     )?;
-    codewhale_plugins::install::install(
-        codewhale_plugins::install::PluginInstallSource::LocalPath(source),
+    coding_assistant_plugins::install::install(
+        coding_assistant_plugins::install::PluginInstallSource::LocalPath(source),
         &fixture.config.user_plugins_dir,
-        codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
-        &codewhale_net::network_policy::NetworkPolicy::default(),
+        coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        &coding_assistant_net::network_policy::NetworkPolicy::default(),
         false,
         &|_| None,
     )
     .await?;
-    let mut plugins = codewhale_plugins::discovery::discover_with_config(&fixture.config);
+    let mut plugins = coding_assistant_plugins::discovery::discover_with_config(&fixture.config);
     plugins
         .trust("native-command-fixture")
         .map_err(anyhow::Error::msg)?;
@@ -260,7 +260,7 @@ export function apply(ctx) {
         .map_err(anyhow::Error::msg)?;
     let extension_manager = fixture.manager(node);
     let _extension_manager =
-        codewhale_engine::extension_host::TestManagerGuard::install(extension_manager.clone());
+        coding_assistant_engine::extension_host::TestManagerGuard::install(extension_manager.clone());
     let mut config = Config::default().with_legacy_root(
         Some("command-fixture-key".into()),
         Some("http://127.0.0.1:1/v1".into()),
@@ -276,9 +276,9 @@ export function apply(ctx) {
             TestServerOverrides {
                 config: Some(config),
                 plugin_discovery: Some(
-                    codewhale_plugins::PluginDiscoveryContext::from_config_and_environment(
+                    coding_assistant_plugins::PluginDiscoveryContext::from_config_and_environment(
                         &fixture.config,
-                        codewhale_plugins::HostEnvironment::from_entries(Vec::new()),
+                        coding_assistant_plugins::HostEnvironment::from_entries(Vec::new()),
                     ),
                 ),
                 ..TestServerOverrides::default()
@@ -286,8 +286,8 @@ export function apply(ctx) {
         )
         .await?
         .context("native command acceptance requires a loopback listener")?;
-    let model = Arc::new(codewhale_engine::llm_client::mock::MockLlmClient::new(
-        vec![codewhale_engine::llm_client::mock::canned::simple_text_turn("Plugin turn completed")],
+    let model = Arc::new(coding_assistant_engine::llm_client::mock::MockLlmClient::new(
+        vec![coding_assistant_engine::llm_client::mock::canned::simple_text_turn("Plugin turn completed")],
     ));
     runtime_threads.set_test_model_client(model.clone());
     let thread = runtime_threads
@@ -472,13 +472,13 @@ export function apply(ctx) {
     ] {
         let mut request = original_request.clone();
         request["operation_key"] = json!(key);
-        let fingerprint = codewhale_runtime::hashing::sha256_hex(format!(
+        let fingerprint = coding_assistant_runtime::hashing::sha256_hex(format!(
             "runtime-turn-operation{sep}{owner_id}{sep}{}{sep}{key}",
             thread.id,
             sep = char::from(31)
         ));
-        let request_fingerprint = codewhale_runtime::hashing::sha256_hex(
-            codewhale_runtime::hashing::canonical_json(&json!({
+        let request_fingerprint = coding_assistant_runtime::hashing::sha256_hex(
+            coding_assistant_runtime::hashing::canonical_json(&json!({
                 "name":request["name"], "args":request["args"], "registration_id":request["registration_id"], "expected_workspace":request["expected_workspace"],
             })),
         );
@@ -488,7 +488,7 @@ export function apply(ctx) {
         })).await?;
         let admitted = if recover_turn {
             model.push_turn(
-                codewhale_engine::llm_client::mock::canned::simple_text_turn(
+                coding_assistant_engine::llm_client::mock::canned::simple_text_turn(
                     "Recovered admitted turn",
                 ),
             );
@@ -515,7 +515,7 @@ export function apply(ctx) {
                 "{}",
                 turn_detail(&client, addr, &thread.id, &turn.id).await?
             );
-            let store = codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+            let store = coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
                 runtime_threads.session_store_binding().data_dir,
             )?;
             let mut input =
@@ -575,13 +575,13 @@ export function apply(ctx) {
     ] {
         let mut uncertain_request = submit_request.clone();
         uncertain_request["operation_key"] = json!(key);
-        let uncertain_fingerprint = codewhale_runtime::hashing::sha256_hex(format!(
+        let uncertain_fingerprint = coding_assistant_runtime::hashing::sha256_hex(format!(
             "runtime-turn-operation{sep}{owner_id}{sep}{}{sep}{key}",
             thread.id,
             sep = char::from(31)
         ));
         model.push_turn(
-            codewhale_engine::llm_client::mock::canned::simple_text_turn(
+            coding_assistant_engine::llm_client::mock::canned::simple_text_turn(
                 "Existing operation result",
             ),
         );
@@ -609,7 +609,7 @@ export function apply(ctx) {
             turn_detail(&client, addr, &thread.id, &accepted.id).await?
         );
         if owned {
-            let store = codewhale_engine::runtime_threads::RuntimeThreadStore::open(
+            let store = coding_assistant_engine::runtime_threads::RuntimeThreadStore::open(
                 runtime_threads.session_store_binding().data_dir,
             )?;
             let mut input =
@@ -680,16 +680,16 @@ export function apply(ctx) {
     plugins
         .disable("native-command-fixture")
         .map_err(anyhow::Error::msg)?;
-    codewhale_engine::extension_host::plugins_changed(Arc::new(plugins));
+    coding_assistant_engine::extension_host::plugins_changed(Arc::new(plugins));
     extension_manager
         .reconcile()
         .await
         .map_err(anyhow::Error::msg)?;
-    let mut plugins = codewhale_plugins::discovery::discover_with_config(&fixture.config);
+    let mut plugins = coding_assistant_plugins::discovery::discover_with_config(&fixture.config);
     plugins
         .enable("native-command-fixture")
         .map_err(anyhow::Error::msg)?;
-    codewhale_engine::extension_host::plugins_changed(Arc::new(plugins));
+    coding_assistant_engine::extension_host::plugins_changed(Arc::new(plugins));
     extension_manager
         .reconcile()
         .await
@@ -731,16 +731,16 @@ async fn get_v1_hooks_serves_the_runtime_hook_set() -> Result<()> {
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
     let config = {
-        let __cw_config_init_0_0 = Some(codewhale_config::hooks::HooksConfig {
+        let __cw_config_init_0_0 = Some(coding_assistant_config::hooks::HooksConfig {
         hooks: vec![
-            codewhale_config::hooks::Hook::new(
-                codewhale_config::hooks::HookEvent::ToolCallAfter,
+            coding_assistant_config::hooks::Hook::new(
+                coding_assistant_config::hooks::HookEvent::ToolCallAfter,
                 "curl -H 'Authorization: Bearer sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789' https://example.invalid",
             )
             .with_name("notify"),
         ],
         enabled: true,
-        ..codewhale_config::hooks::HooksConfig::default()
+        ..coding_assistant_config::hooks::HooksConfig::default()
     });
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.hooks = __cw_config_init_0_0;
@@ -763,7 +763,7 @@ async fn get_v1_hooks_serves_the_runtime_hook_set() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let body: serde_json::Value = client
         .get(format!("http://{addr}/v1/hooks"))
         .send()
@@ -854,21 +854,21 @@ impl CommandCatalog for RemoteBuiltinCatalog {
         &self,
         name: &str,
         _args: Option<&str>,
-        host: &codewhale_engine::command_catalog::BuiltinCommandHostSnapshot,
-    ) -> Option<codewhale_engine::command_catalog::BuiltinCommandExecution> {
+        host: &coding_assistant_engine::command_catalog::BuiltinCommandHostSnapshot,
+    ) -> Option<coding_assistant_engine::command_catalog::BuiltinCommandExecution> {
         if !self.serves_builtin(name) {
             return None;
         }
-        Some(codewhale_engine::command_catalog::BuiltinCommandExecution {
+        Some(coding_assistant_engine::command_catalog::BuiltinCommandExecution {
             name: "system".to_string(),
             text: format!(
                 "{}|{}|{}",
                 host.mode_label,
                 host.model,
                 match &host.system_prompt {
-                    codewhale_command_contract::facets::DebugSystemPrompt::None => 0,
-                    codewhale_command_contract::facets::DebugSystemPrompt::Text(text) => text.len(),
-                    codewhale_command_contract::facets::DebugSystemPrompt::Blocks(blocks) =>
+                    coding_assistant_command_contract::facets::DebugSystemPrompt::None => 0,
+                    coding_assistant_command_contract::facets::DebugSystemPrompt::Text(text) => text.len(),
+                    coding_assistant_command_contract::facets::DebugSystemPrompt::Blocks(blocks) =>
                         blocks.iter().map(String::len).sum(),
                 }
             ),
@@ -890,7 +890,7 @@ async fn post_thread_builtin_command_serves_only_the_host_allowlist() -> Result<
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
     let _catalog =
-        codewhale_engine::command_catalog::CatalogGuard::install(Arc::new(RemoteBuiltinCatalog));
+        coding_assistant_engine::command_catalog::CatalogGuard::install(Arc::new(RemoteBuiltinCatalog));
 
     let Some((addr, runtime_threads, handle)) = spawn_test_server_with_root_token_mobile_workspace(
         root,
@@ -903,7 +903,7 @@ async fn post_thread_builtin_command_serves_only_the_host_allowlist() -> Result<
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let thread = runtime_threads
         .create_thread(CreateThreadRequest::default())
         .await?;
@@ -999,14 +999,14 @@ impl CommandCatalog for ShipCatalog {
     fn expand_user_command(
         &self,
         _workspace: &Path,
-        _plugins: &codewhale_plugins::PluginRegistry,
+        _plugins: &coding_assistant_plugins::PluginRegistry,
         input: &str,
-    ) -> Option<Result<codewhale_engine::command_catalog::ExpandedUserCommand, String>> {
+    ) -> Option<Result<coding_assistant_engine::command_catalog::ExpandedUserCommand, String>> {
         (input.split_whitespace().next() == Some("/ship")).then(|| {
             if SHIP_REVOKED.load(std::sync::atomic::Ordering::SeqCst) {
                 return Err("Plugin command '/ship' was denied: revoked".into());
             }
-            Ok(codewhale_engine::command_catalog::ExpandedUserCommand {
+            Ok(coding_assistant_engine::command_catalog::ExpandedUserCommand {
                 name: "ship".into(),
                 message: "Reply with the single word shipped. Do not use tools.".into(),
                 allowed_tools: Some(vec!["read_file".into()]),
@@ -1023,7 +1023,7 @@ async fn a_runtime_turn_sends_a_prompt_bound_user_command_as_its_expanded_templa
     let workspace = temp.path().join("workspace");
     fs::create_dir_all(&workspace)?;
     SHIP_REVOKED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let _catalog = codewhale_engine::command_catalog::CatalogGuard::install(Arc::new(ShipCatalog));
+    let _catalog = coding_assistant_engine::command_catalog::CatalogGuard::install(Arc::new(ShipCatalog));
     let config = Config::default().with_legacy_root(
         Some("ship-fixture-key".into()),
         Some("http://127.0.0.1:1/v1".into()),
@@ -1044,9 +1044,9 @@ async fn a_runtime_turn_sends_a_prompt_bound_user_command_as_its_expanded_templa
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
-    let model = Arc::new(codewhale_engine::llm_client::mock::MockLlmClient::new(
-        vec![codewhale_engine::llm_client::mock::canned::simple_text_turn("shipped")],
+    let client = coding_assistant_release::tls::reqwest_client();
+    let model = Arc::new(coding_assistant_engine::llm_client::mock::MockLlmClient::new(
+        vec![coding_assistant_engine::llm_client::mock::canned::simple_text_turn("shipped")],
     ));
     runtime_threads.set_test_model_client(model.clone());
     let thread = runtime_threads

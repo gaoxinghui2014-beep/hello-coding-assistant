@@ -7,7 +7,7 @@
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use codewhale_ratatui::{MotionMode, VerificationSpinner, spin};
+use coding_assistant_ratatui::{MotionMode, VerificationSpinner, spin};
 
 #[cfg(any(test, feature = "test-support"))]
 pub const BRAILLE_SPINNER_FRAMES: [&str; 8] = spin::FRAMES;

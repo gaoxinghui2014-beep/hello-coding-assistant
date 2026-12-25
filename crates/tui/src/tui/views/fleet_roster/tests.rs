@@ -51,7 +51,7 @@ fn view_with_overrides() -> FleetRosterView {
     // an instruction overlay.
     if let Some(reviewer) = members.iter_mut().find(|m| m.id == "reviewer") {
         reviewer.origin = ProfileOrigin::Workspace;
-        reviewer.source = PathBuf::from(".codewhale/agents/reviewer.toml");
+        reviewer.source = PathBuf::from(".coding-assistant/agents/reviewer.toml");
         reviewer.profile.model = Some("glm-5.2".to_string());
         reviewer.profile.role.instructions = Some("Review hard.".to_string());
         reviewer.profile.delegation.max_spawn_depth = Some(1);
@@ -78,7 +78,7 @@ fn selected_fleet_view() -> FleetRosterView {
     let mut view = view_with_overrides();
     view.selected_fleet = Some(SelectedFleetSummary {
         name: "Default".to_string(),
-        scope: codewhale_engine::fleet::store::FleetScope::Personal,
+        scope: coding_assistant_engine::fleet::store::FleetScope::Personal,
     });
     view
 }
@@ -310,7 +310,7 @@ fn hover_tints_roster_row_without_moving_selection() {
     view.render(area, &mut hovered_buf);
     assert_eq!(
         hovered_buf[(manager_row.x, manager_row.y)].bg,
-        codewhale_palette::SURFACE_ELEVATED,
+        coding_assistant_palette::SURFACE_ELEVATED,
         "hovered roster row must show the shared hover band"
     );
 
@@ -598,7 +598,7 @@ fn detail_lines_carry_overlay_source_for_project_members() {
         .join("\n");
     assert!(text.contains("project"), "{text}");
     assert!(
-        text.contains("custom overlay (.codewhale/agents/reviewer.toml)"),
+        text.contains("custom overlay (.coding-assistant/agents/reviewer.toml)"),
         "{text}"
     );
     assert!(text.contains("model glm-5.2"), "{text}");
@@ -611,26 +611,26 @@ fn roster_loads_config_members_through_the_shared_merge() {
     let mut profiles = BTreeMap::new();
     profiles.insert(
         "docs-writer".to_string(),
-        codewhale_config::FleetProfile {
-            slot: codewhale_config::FleetSlot::from_name("scout"),
-            role: codewhale_config::FleetRole {
+        coding_assistant_config::FleetProfile {
+            slot: coding_assistant_config::FleetSlot::from_name("scout"),
+            role: coding_assistant_config::FleetRole {
                 name: "scout".to_string(),
                 description: Some("Writes docs.".to_string()),
                 instructions: None,
             },
-            loadout: codewhale_config::FleetLoadout::Fast,
+            loadout: coding_assistant_config::FleetLoadout::Fast,
             model: None,
             provider: None,
             reasoning_effort: None,
             external_agent: None,
             external_agent_transport: None,
-            permissions: codewhale_config::FleetProfilePermissions::default(),
-            delegation: codewhale_config::FleetDelegationHints::default(),
+            permissions: coding_assistant_config::FleetProfilePermissions::default(),
+            delegation: coding_assistant_config::FleetDelegationHints::default(),
         },
     );
-    let config = codewhale_config::FleetConfigToml {
+    let config = coding_assistant_config::FleetConfigToml {
         profiles,
-        ..codewhale_config::FleetConfigToml::default()
+        ..coding_assistant_config::FleetConfigToml::default()
     };
     let view =
         FleetRosterView::from_parts(operator(), FleetRoster::load(&config, tmp.path()), None);
@@ -649,12 +649,12 @@ fn detail_pane_reports_shadowed_lower_layers() {
     // from every surface.
     let mut view = view_with_overrides();
     view.shadowed
-        .push(codewhale_engine::fleet::roster::ShadowedProfile {
+        .push(coding_assistant_engine::fleet::roster::ShadowedProfile {
             id: "reviewer".to_string(),
             shadowed_origin: ProfileOrigin::Personal,
-            shadowed_source: PathBuf::from("/home/op/.codewhale/agents/reviewer.toml"),
+            shadowed_source: PathBuf::from("/home/op/.coding-assistant/agents/reviewer.toml"),
             winner_origin: ProfileOrigin::Workspace,
-            winner_source: PathBuf::from(".codewhale/agents/reviewer.toml"),
+            winner_source: PathBuf::from(".coding-assistant/agents/reviewer.toml"),
         });
     let reviewer = view.members.iter().find(|m| m.id == "reviewer").unwrap();
     let text = member_detail_lines_with_session(reviewer, None, &view.shadowed, view.locale)
@@ -672,11 +672,11 @@ fn detail_pane_reports_shadowed_lower_layers() {
         "detail lists every layer for the id: {text}"
     );
     assert!(
-        text.contains("project · .codewhale/agents/reviewer.toml (active)"),
+        text.contains("project · .coding-assistant/agents/reviewer.toml (active)"),
         "detail names the winning layer: {text}"
     );
     assert!(
-        text.contains("personal · /home/op/.codewhale/agents/reviewer.toml (ignored copy)"),
+        text.contains("personal · /home/op/.coding-assistant/agents/reviewer.toml (ignored copy)"),
         "detail names the ignored file: {text}"
     );
 }
@@ -689,12 +689,12 @@ fn roster_row_badges_personal_copy_ignored() {
         || {
             let mut view = view_with_overrides();
             view.shadowed
-                .push(codewhale_engine::fleet::roster::ShadowedProfile {
+                .push(coding_assistant_engine::fleet::roster::ShadowedProfile {
                     id: "reviewer".to_string(),
                     shadowed_origin: ProfileOrigin::Personal,
-                    shadowed_source: PathBuf::from("/home/op/.codewhale/agents/reviewer.toml"),
+                    shadowed_source: PathBuf::from("/home/op/.coding-assistant/agents/reviewer.toml"),
                     winner_origin: ProfileOrigin::Workspace,
-                    winner_source: PathBuf::from(".codewhale/agents/reviewer.toml"),
+                    winner_source: PathBuf::from(".coding-assistant/agents/reviewer.toml"),
                 });
             view
         },

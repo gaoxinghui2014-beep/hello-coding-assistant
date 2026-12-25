@@ -276,7 +276,7 @@ test('list_version_exemptions answers the target version with no broker call', a
   assert.deepEqual(JSON.parse(exRes.content[0].text), {
     runtimeVersion: '0.2.2-rc.1',
     exemptions: [],
-    warnings: ['Codewhale does not exempt plugins from the host compatibility contract.'],
+    warnings: ['Coding Assistant does not exempt plugins from the host compatibility contract.'],
   })
   assert.deepEqual(host.brokerCalls.map((c) => c.method), ['posture'])
 
@@ -298,7 +298,7 @@ export function apply(ctx) {
   const res = await root.callTool(handle, {}, 'c-ex', new AbortController().signal, '/tmp/ws', undefined, { session_id: 's1', broker_tickets: [] })
   assert.deepEqual(res.structured, {
     exemptions: [],
-    warnings: ['Codewhale does not exempt plugins from the host compatibility contract.'],
+    warnings: ['Coding Assistant does not exempt plugins from the host compatibility contract.'],
   })
   assert.equal(brokerCalls, 0)
 })
@@ -488,7 +488,7 @@ test('a plugin-tier host refuses a plugin that injects pluginManager, sandboxPol
     const file = makeTempPlugin(t, `export const inject = ['${service}']; export function apply() {}`)
     const res = await pluginRoot.activate({ owner: makeOwner(`bad-inject-${service}`), plugin_name: `bad-${service}`, entry: file, config: {} })
     assert.equal(res.status, 'failed', service)
-    assert.match(res.diagnostic, new RegExp(`${service}.*belongs to the Codewhale core`))
+    assert.match(res.diagnostic, new RegExp(`${service}.*belongs to the Coding Assistant core`))
   }
 
   for (const service of ['sandboxPolicy', 'approval', 'pluginManager']) {
@@ -523,7 +523,7 @@ test('a built-in module other than creator that injects pluginManager, sandboxPo
     const file = makeTempPlugin(t, `export const inject = ['${service}']; export function apply() {}`)
     const res = await builtinRoot.activate({ owner: makeOwner(`host:other-${service}`), plugin_name: `other-${service}`, entry: file, config: {} })
     assert.equal(res.status, 'failed', service)
-    assert.match(res.diagnostic, new RegExp(`${service}.*belongs to the Codewhale core`))
+    assert.match(res.diagnostic, new RegExp(`${service}.*belongs to the Coding Assistant core`))
   }
 })
 

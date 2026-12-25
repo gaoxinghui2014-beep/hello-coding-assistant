@@ -52,7 +52,7 @@ pub(super) fn request_fingerprint(
     if thread.session_role.is_some() {
         fingerprint_body["session_role"] = json!({ "role": role, "role_text": role_text });
     }
-    Ok(codewhale_runtime::hashing::sha256_hex(serde_json::to_vec(
+    Ok(coding_assistant_runtime::hashing::sha256_hex(serde_json::to_vec(
         &fingerprint_body,
     )?))
 }

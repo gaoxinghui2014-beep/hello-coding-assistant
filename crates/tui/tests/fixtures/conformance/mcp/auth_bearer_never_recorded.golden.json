@@ -95,7 +95,7 @@
       "op": "call",
       "outcome": {
         "ok": {
-          "content": "MCP tool failed: MCP server 'conformance' requires authentication (◆ auth required); MCP server 'conformance' authenticates with the environment variable CODEWHALE_CONFORMANCE_MCP_TOKEN; the server rejected that credential. Correct it, then run `/mcp reload`.",
+          "content": "MCP tool failed: MCP server 'conformance' requires authentication (◆ auth required); MCP server 'conformance' authenticates with the environment variable CODING_ASSISTANT_CONFORMANCE_MCP_TOKEN; the server rejected that credential. Correct it, then run `/mcp reload`.",
           "content_blocks": [],
           "metadata": {
             "mcp_catalog_changed": true

@@ -1,5 +1,5 @@
 use super::{CatalogOffering, CatalogRefreshError, CatalogSource};
-use codewhale_config::models_dev::ModelsDevLimit;
+use coding_assistant_config::models_dev::ModelsDevLimit;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -10,7 +10,7 @@ struct Inventory {
 }
 
 pub(crate) fn official_listing(base: &str) -> bool {
-    codewhale_config::opencode_go_listing_base_url(base) == "https://opencode.ai/inference/go/v1"
+    coding_assistant_config::opencode_go_listing_base_url(base) == "https://opencode.ai/inference/go/v1"
 }
 
 fn supported(capability: &Value) -> Option<bool> {
@@ -43,7 +43,7 @@ fn chat_api(connection: &str, api: &Value) -> Option<(&'static str, String)> {
         "generate-content" => "generate-content",
         _ => return None,
     };
-    let url = codewhale_config::opencode_go_dispatch_base_url(
+    let url = coding_assistant_config::opencode_go_dispatch_base_url(
         connection,
         endpoint["base_url"].as_str()?,
     )?;
@@ -76,7 +76,7 @@ pub(super) fn parse(
     for row in listing.data {
         let Some(id) = row["id"]
             .as_str()
-            .filter(|id| codewhale_runtime::catalog_cache::valid_catalog_model_id(id))
+            .filter(|id| coding_assistant_runtime::catalog_cache::valid_catalog_model_id(id))
         else {
             continue;
         };

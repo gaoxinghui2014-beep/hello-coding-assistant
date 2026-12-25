@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use codewhale_workflow_py::ToolCallResponse;
+use coding_assistant_workflow_py::ToolCallResponse;
 use serde_json::{Value, json};
 use tokio::sync::{Notify, mpsc};
 
@@ -32,8 +32,8 @@ use crate::tools::codemode::{
 use crate::tools::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
-use codewhale_config::OwnerRef;
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_config::OwnerRef;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 
 // ---------------------------------------------------------------------------
 // A stand-in for the turn loop's gate
@@ -257,7 +257,7 @@ async fn started_with(
 ) -> (FixturePlugins, Arc<ExtensionHostManager>, HostAttachment) {
     let fixture = FixturePlugins::new(plugins).await;
     let manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(fixture.root.clone()),
         supervision: SupervisionOptions {
@@ -559,7 +559,7 @@ async fn cancel_revoke_and_host_exit_withdraw_a_pending_core_call() {
     assert_eq!(manager.shared.core_calls.live_tickets(), 0);
 
     // The host exits while a card is open (the plugin is enabled again first).
-    codewhale_plugins::discovery::discover_with_config(&fixture.config)
+    coding_assistant_plugins::discovery::discover_with_config(&fixture.config)
         .enable("core-call")
         .unwrap();
     engine.set_plugins(fixture.registry());
@@ -677,7 +677,7 @@ fn fixture(uses_server: bool) -> Fixture {
     let owner = begin(&mut registry, "a");
     let other = begin(&mut registry, "b");
     drop(registry);
-    let workspace = crate::test_support::test_scratch_dir("codewhale-core-call-tests");
+    let workspace = crate::test_support::test_scratch_dir("coding-assistant-core-call-tests");
     std::fs::create_dir_all(&workspace).unwrap();
     std::fs::write(workspace.join("x"), "x").unwrap();
     let mut registry = crate::tools::registry::ToolRegistryBuilder::new()
@@ -1731,8 +1731,8 @@ fn extension_calls_resolve_against_every_posture_as_documented() {
     use crate::core::authority::{
         ApprovalRequestDisposition as D, TurnAuthority, resolve_approval_request_disposition,
     };
-    use codewhale_config::AppMode;
-    use codewhale_execpolicy::ApprovalMode;
+    use coding_assistant_config::AppMode;
+    use coding_assistant_execpolicy::ApprovalMode;
 
     let authority = |auto_approve: bool, mode: ApprovalMode| {
         TurnAuthority::from_effective_fields(AppMode::Agent, true, false, auto_approve, mode)
@@ -2434,7 +2434,7 @@ async fn a_broker_arm_acts_with_its_invocations_context_whatever_the_plugin_send
     let table = every_service(context_arm);
     let mut f = fixture(true);
     f.in_session("context-a");
-    f.context.approval_mode = codewhale_execpolicy::ApprovalMode::Never;
+    f.context.approval_mode = coding_assistant_execpolicy::ApprovalMode::Never;
     f.context.trust_mode = false;
     f.context.disallowed_tools = vec!["exec_shell".into()];
     let workspace_a = f.context.workspace.display().to_string();
@@ -2444,7 +2444,7 @@ async fn a_broker_arm_acts_with_its_invocations_context_whatever_the_plugin_send
     let other_dir = tempfile::tempdir().unwrap();
     let mut other = f.context.clone();
     other.workspace = other_dir.path().to_path_buf();
-    other.approval_mode = codewhale_execpolicy::ApprovalMode::Bypass;
+    other.approval_mode = coding_assistant_execpolicy::ApprovalMode::Bypass;
     other.trust_mode = true;
     other.disallowed_tools = Vec::new();
     let saved = std::mem::replace(&mut f.context, other);
@@ -3045,8 +3045,8 @@ async fn dsh_terminal_arm_runs_through_the_gate_in_the_plugins_own_thread_owned_
     use super::dsh_terminal::MAX_TERMINALS;
     use super::protocol::DshService;
     use crate::tools::terminal_session;
-    use codewhale_agent_contract::worker_profile::ShellPolicy;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let _grants = TestGrants::only(&[DshService::Workspace, DshService::Terminal]);
     let mut f = fixture(true);
@@ -3319,7 +3319,7 @@ async fn dsh_terminal_enforces_limit_across_concurrent_runs_while_cards_are_open
     use super::dsh_terminal::MAX_TERMINALS;
     use super::protocol::DshService;
     use crate::tools::terminal_session;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     const ASKED: usize = MAX_TERMINALS + 4;
 
@@ -3454,7 +3454,7 @@ async fn dsh_terminal_ends_plugin_shells_when_disabled_or_revoked_while_keeping_
     use super::dsh_broker::{TABLE, TestGrants};
     use super::protocol::DshService;
     use crate::tools::terminal_session;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let _policy = TestPolicyGuard::extension_host(true);
     let _grants = TestGrants::only(&[DshService::Terminal]);
@@ -4641,8 +4641,8 @@ fn the_broker_act_gate_follows_the_permission_mode_and_needs_an_open_act() {
         resolve_approval_request_disposition, resolve_tool_permission,
     };
     use crate::tools::execution_envelope::{CallClass, classify_call};
-    use codewhale_config::AppMode;
-    use codewhale_execpolicy::ApprovalMode;
+    use coding_assistant_config::AppMode;
+    use coding_assistant_execpolicy::ApprovalMode;
 
     let act = |effect: &str| json!({"plugin": "p", "service": "network", "method": "fetch", "effect": effect, "target": "example.com"});
     let (gate, reach) = (BrokerActTool::ACT, BrokerActTool::REACH);
@@ -5265,11 +5265,11 @@ fn catalog_with_a_balance(call: super::dsh_broker::BrokerCall) -> super::dsh_bro
 async fn dsh_catalog_arm_plans_reviewed_installs_approved_routes_and_a_keyless_balance() {
     use super::dsh_broker::{Arm, TABLE, TestGrants};
     use super::protocol::DshService;
-    use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+    use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
 
     let _grants = TestGrants::only(&[DshService::Workspace, DshService::Catalog]);
     let mut f = fixture(true);
-    let temp = codewhale_plugins::test_fixture::PluginTempDir::new().unwrap();
+    let temp = coding_assistant_plugins::test_fixture::PluginTempDir::new().unwrap();
     let workspace = temp.path().join("workspace");
     let user_plugins = temp.path().join("plugins");
     std::fs::create_dir_all(&workspace).unwrap();
@@ -5277,10 +5277,10 @@ async fn dsh_catalog_arm_plans_reviewed_installs_approved_routes_and_a_keyless_b
         let dir = user_plugins.join(name);
         std::fs::create_dir_all(&dir).unwrap();
         let manifest = json!({
-            "$schema": codewhale_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
+            "$schema": coding_assistant_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
             "name": name,
             "version": "1.0.0",
-            "extensions": { "net.codewhale": extension },
+            "extensions": { "net.coding-assistant": extension },
         });
         std::fs::write(dir.join("plugin.json"), manifest.to_string()).unwrap();
     };
@@ -5303,7 +5303,7 @@ async fn dsh_catalog_arm_plans_reviewed_installs_approved_routes_and_a_keyless_b
     let discovery = DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: user_plugins.clone(),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugins.json"),
     };
@@ -5587,12 +5587,12 @@ async fn dsh_llm_arm_dispatches_through_the_engine_and_refuses_foreign_tickets_a
 
     let _grants = super::dsh_broker::TestGrants::only(&[DshService::Workspace, DshService::Llm]);
     let mock = Arc::new(crate::llm_client::mock::MockLlmClient::new(Vec::new()));
-    mock.push_message_response(codewhale_models::MessageResponse {
+    mock.push_message_response(coding_assistant_models::MessageResponse {
         tool_projection_warning: None,
         id: "mock_msg".to_string(),
         r#type: "message".to_string(),
         role: "assistant".to_string(),
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "from the one engine".to_string(),
             cache_control: None,
         }],
@@ -5603,10 +5603,10 @@ async fn dsh_llm_arm_dispatches_through_the_engine_and_refuses_foreign_tickets_a
         title: None,
         stop_details: None,
         refusal: None,
-        usage: codewhale_models::Usage {
+        usage: coding_assistant_models::Usage {
             input_tokens: 5,
             output_tokens: 3,
-            ..codewhale_models::Usage::default()
+            ..coding_assistant_models::Usage::default()
         },
     });
     let mut f = fixture(true);
@@ -5788,12 +5788,12 @@ async fn a_completion_is_recorded_on_the_tool_result_without_its_text() {
 
     let _grants = super::dsh_broker::TestGrants::only(&[DshService::Workspace, DshService::Llm]);
     let mock = Arc::new(crate::llm_client::mock::MockLlmClient::new(Vec::new()));
-    mock.push_message_response(codewhale_models::MessageResponse {
+    mock.push_message_response(coding_assistant_models::MessageResponse {
         tool_projection_warning: None,
         id: "mock_msg".to_string(),
         r#type: "message".to_string(),
         role: "assistant".to_string(),
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "SECRET_ANSWER_BODY".to_string(),
             cache_control: None,
         }],
@@ -5804,10 +5804,10 @@ async fn a_completion_is_recorded_on_the_tool_result_without_its_text() {
         title: None,
         stop_details: None,
         refusal: None,
-        usage: codewhale_models::Usage {
+        usage: coding_assistant_models::Usage {
             input_tokens: 7,
             output_tokens: 11,
-            ..codewhale_models::Usage::default()
+            ..coding_assistant_models::Usage::default()
         },
     });
     let mut f = fixture(true);
@@ -5867,12 +5867,12 @@ async fn a_completion_is_recorded_on_the_tool_result_without_its_text() {
     assert_eq!(acts["acts"][1]["prompt_bytes"], prompt.len());
     assert_eq!(
         acts["acts"][1]["prompt_sha256"],
-        codewhale_runtime::hashing::sha256_hex(prompt)
+        coding_assistant_runtime::hashing::sha256_hex(prompt)
     );
     assert_eq!(acts["acts"][1]["system_bytes"], system.len());
     assert_eq!(
         acts["acts"][1]["system_sha256"],
-        codewhale_runtime::hashing::sha256_hex(system)
+        coding_assistant_runtime::hashing::sha256_hex(system)
     );
 }
 
@@ -5892,7 +5892,7 @@ async fn a_withdrawn_completion_is_recorded_as_unknown() {
             at: chrono::DateTime<chrono::Utc>,
         ) -> crate::cost_status::EffectiveRouteEnvelope {
             crate::cost_status::EffectiveRouteEnvelope::capture_observed(
-                codewhale_config::ProviderKind::Custom,
+                coding_assistant_config::ProviderKind::Custom,
                 "rlm-fixture",
                 model,
                 Some("http://127.0.0.1:9/v1"),
@@ -5904,9 +5904,9 @@ async fn a_withdrawn_completion_is_recorded_as_unknown() {
         }
         fn create_message_boxed(
             &self,
-            _: codewhale_models::MessageRequest,
+            _: coding_assistant_models::MessageRequest,
         ) -> Pin<
-            Box<dyn Future<Output = anyhow::Result<codewhale_models::MessageResponse>> + Send + '_>,
+            Box<dyn Future<Output = anyhow::Result<coding_assistant_models::MessageResponse>> + Send + '_>,
         > {
             let notify = Arc::clone(&self.0);
             Box::pin(async move {
@@ -5963,6 +5963,6 @@ async fn a_withdrawn_completion_is_recorded_as_unknown() {
     assert_eq!(acts["acts"][1]["prompt_bytes"], prompt.len());
     assert_eq!(
         acts["acts"][1]["prompt_sha256"],
-        codewhale_runtime::hashing::sha256_hex(prompt)
+        coding_assistant_runtime::hashing::sha256_hex(prompt)
     );
 }

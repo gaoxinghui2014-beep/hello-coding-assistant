@@ -1,6 +1,6 @@
 //! Pure RLM result and feedback facts. The canonical Engine owns every model
 //! request, code round, cancellation, session message and permission settlement.
-use codewhale_models::{ContentBlock, Message, Role, Usage};
+use coding_assistant_models::{ContentBlock, Message, Role, Usage};
 use std::time::Duration;
 
 pub const STDOUT_METADATA_PREVIEW_LEN: usize = 800;
@@ -326,7 +326,7 @@ mod tests {
     use crate::core::events::Event;
     use crate::llm_client::mock::MockLlmClient;
     use crate::rlm::bridge::RlmUsageAccumulator;
-    use codewhale_models::{MessageRequest, MessageResponse};
+    use coding_assistant_models::{MessageRequest, MessageResponse};
     use std::sync::Arc;
     use tokio::sync::mpsc;
 
@@ -668,8 +668,8 @@ mod tests {
     #[tokio::test]
     async fn wall_clock_deadline_interrupts_pending_work_and_keeps_partial_result() {
         let _home = crate::test_support::SealedHome::new();
-        use codewhale_dependencies::ExternalTool as _;
-        assert!(codewhale_dependencies::Python::resolve().is_some());
+        use coding_assistant_dependencies::ExternalTool as _;
+        assert!(coding_assistant_dependencies::Python::resolve().is_some());
         let warm = MockLlmClient::new(Vec::new());
         warm.push_message_response(text_response("FINAL('warm')"));
         let (warm_tx, _warm_rx) = mpsc::channel(32);

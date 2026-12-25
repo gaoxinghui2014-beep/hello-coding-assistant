@@ -1,10 +1,10 @@
-# Codewhale feature registry: the one hand-edited list of user features.
+# Coding Assistant feature registry: the one hand-edited list of user features.
 #
 # A new command, `[features]` flag, provider or user-visible feature lands
 # with its row here in the same change. `crates/tui/tests/feature_registry.rs`
 # checks this file against the code and fails on drift:
 #
-#   cargo test -p codewhale-tui --test feature_registry
+#   cargo test -p coding-assistant-tui --test feature_registry
 #
 # Fields
 #   id        stable kebab-case id; never reused
@@ -163,7 +163,7 @@ owner = "crates/mcp"
 [[feature]]
 id = "mcp-security-hardening"
 name = "MCP security hardening"
-summary = "Project servers need approval. OAuth requires HTTPS or loopback. Codewhale filters unsafe names and metadata."
+summary = "Project servers need approval. OAuth requires HTTPS or loopback. Coding Assistant filters unsafe names and metadata."
 status = "stable"
 surfaces = { tui = "stable", api = "stable" }
 docs = "docs/MCP.md#safety-notes"
@@ -431,7 +431,7 @@ owner = "crates/engine/src/core/engine/turn_loop/continuation.rs"
 [[feature]]
 id = "slash-command-discovery"
 name = "Slash command discovery"
-summary = "Slash completion, /help and codewhale docs-manifest expose registered commands, aliases and supported command forms."
+summary = "Slash completion, /help and coding-assistant docs-manifest expose registered commands, aliases and supported command forms."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/GUIDE.md#6-slash-commands"
@@ -607,7 +607,7 @@ owner = "crates/tui/src/tui/image_preview.rs"
 [[feature]]
 id = "clipboard-image-prune"
 name = "Pasted image cleanup"
-summary = "codewhale sessions prune-images reports pasted clipboard images no saved session still names; --apply deletes them."
+summary = "coding-assistant sessions prune-images reports pasted clipboard images no saved session still names; --apply deletes them."
 status = "experimental"
 surfaces = { tui = "preview" }
 since = "0.10.3"
@@ -617,7 +617,7 @@ owner = "crates/engine/src/session_image_prune.rs"
 [[feature]]
 id = "sessions-migrate"
 name = "Workspace session migration"
-summary = "codewhale sessions migrate updates saved sessions, checkpoints, and Runtime thread bindings after a workspace rename."
+summary = "coding-assistant sessions migrate updates saved sessions, checkpoints, and Runtime thread bindings after a workspace rename."
 status = "stable"
 surfaces = { tui = "stable" }
 since = "0.10.3"
@@ -633,7 +633,7 @@ surfaces = { tui = "stable", api = "stable" }
 docs = "docs/MEMORY.md"
 owner = "crates/memory"
 
-# --- Extending Codewhale ---
+# --- Extending Coding Assistant ---
 
 [[feature]]
 id = "skills"
@@ -665,7 +665,7 @@ owner = "crates/plugins/src/marketplace"
 [[feature]]
 id = "script-tools"
 name = "Script tools"
-summary = "Scripts in ~/.codewhale/tools become approval-gated tools; [tools.overrides] disables built-ins, never replaces them."
+summary = "Scripts in ~/.coding-assistant/tools become approval-gated tools; [tools.overrides] disables built-ins, never replaces them."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/CONFIGURATION.md#script-tools-and-overrides"
@@ -748,7 +748,7 @@ owner = "crates/app-server/src/runtime_api/secrets.rs"
 [[feature]]
 id = "headless-exec"
 name = "Headless exec"
-summary = "codewhale exec reports usage in JSON. ATIF exports default to v1.7 and support v2.0 NDJSON trajectories or live events."
+summary = "coding-assistant exec reports usage in JSON. ATIF exports default to v1.7 and support v2.0 NDJSON trajectories or live events."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/RUNTIME_API.md"
@@ -767,7 +767,7 @@ owner = "crates/engine/src/session_visibility.rs"
 [[feature]]
 id = "github-review"
 name = "GitHub PR review"
-summary = "codewhale review --pr N writes an advisory review; posting to GitHub is opt-in."
+summary = "coding-assistant review --pr N writes an advisory review; posting to GitHub is opt-in."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/GITHUB_APP.md"
@@ -778,7 +778,7 @@ owner = "crates/engine/src/tools/github"
 [[feature]]
 id = "web-client"
 name = "Local browser client"
-summary = "codewhale web opens the embedded browser client on 127.0.0.1 over the Runtime API."
+summary = "coding-assistant web opens the embedded browser client on 127.0.0.1 over the Runtime API."
 status = "stable"
 surfaces = { web = "stable" }
 docs = "docs/WEB.md"
@@ -851,7 +851,7 @@ owner = "crates/engine/src/voice.rs"
 [[feature]]
 id = "voice-setup-read-aloud"
 name = "Voice setup and read aloud"
-summary = "Set up speech and transcription with codewhale voice setup, and right-click completed assistant replies to read aloud."
+summary = "Set up speech and transcription with coding-assistant voice setup, and right-click completed assistant replies to read aloud."
 status = "stable"
 surfaces = { tui = "stable", api = "stable" }
 owner = "crates/engine/src/voice.rs"
@@ -908,7 +908,7 @@ owner = "crates/tui/src/tui/ui/human_requests.rs"
 [[feature]]
 id = "account-login"
 name = "Account login"
-summary = "Sign in with codewhale login or /login. Opt in to device approval for short-lived access to account models."
+summary = "Sign in with coding-assistant login or /login. Opt in to device approval for short-lived access to account models."
 status = "stable"
 surfaces = { tui = "stable" }
 owner = "crates/tui/src/commands/groups/config/config.rs"
@@ -1023,7 +1023,7 @@ owner = "crates/telemetry"
 [[feature]]
 id = "docker"
 name = "Docker image"
-summary = "Runs Codewhale in a container, with an opt-in toolbox image."
+summary = "Runs Coding Assistant in a container, with an opt-in toolbox image."
 status = "stable"
 surfaces = { tui = "stable" }
 docs = "docs/DOCKER.md"
@@ -1111,7 +1111,7 @@ owner = "crates/engine/src/profile_constitution.rs"
 [[feature]]
 id = "plugin-shell-install"
 name = "Plugin shell installation"
-summary = "codewhale install uses the reviewed bundle installer with local, GitHub and version-pinned npm sources."
+summary = "coding-assistant install uses the reviewed bundle installer with local, GitHub and version-pinned npm sources."
 status = "experimental"
 surfaces = { tui = "preview" }
 since = "0.10.2"

@@ -1,6 +1,6 @@
 //! Observer-hook projection: subagent and turn-end hook payload construction,
 //! preview bounding, and completion classification (docs/architecture/TUI_MODULARIZATION.md
-//! slice 4). The executor lives in `codewhale_engine::hooks`; this module builds the
+//! slice 4). The executor lives in `coding_assistant_engine::hooks`; this module builds the
 //! payloads the UI submits and classifies completion results for display.
 
 use super::*;
@@ -20,7 +20,7 @@ pub(super) fn execute_subagent_observer_hook(
     // preview text, never the raw prompt/result. No-op when disabled.
     match &event {
         HookEvent::SubagentSpawn => {
-            app.lifecycle_outbox.emit(codewhale_hooks::LifecycleEvent {
+            app.lifecycle_outbox.emit(coding_assistant_hooks::LifecycleEvent {
                 event: "subagent_spawn".to_string(),
                 kind: "subagent.spawned".to_string(),
                 thread_id: app.hooks.session_id().to_string(),
@@ -30,9 +30,9 @@ pub(super) fn execute_subagent_observer_hook(
                     "agent_id": agent_id,
                     "subagent": agent_id,
                     "workspace": app.workspace.display().to_string(),
-                    "prompt_preview": codewhale_hooks::bounded_text(
+                    "prompt_preview": coding_assistant_hooks::bounded_text(
                         &preview,
-                        codewhale_hooks::OUTBOX_PREVIEW_MAX_CHARS,
+                        coding_assistant_hooks::OUTBOX_PREVIEW_MAX_CHARS,
                     ),
                     "prompt_truncated": truncated,
                 }),
@@ -40,7 +40,7 @@ pub(super) fn execute_subagent_observer_hook(
         }
         HookEvent::SubagentComplete => {
             let status = subagent_completion_status(text).unwrap_or_else(|| "unknown".to_string());
-            app.lifecycle_outbox.emit(codewhale_hooks::LifecycleEvent {
+            app.lifecycle_outbox.emit(coding_assistant_hooks::LifecycleEvent {
                 event: "subagent_complete".to_string(),
                 kind: "subagent.completed".to_string(),
                 thread_id: app.hooks.session_id().to_string(),
@@ -51,9 +51,9 @@ pub(super) fn execute_subagent_observer_hook(
                     "subagent": agent_id,
                     "workspace": app.workspace.display().to_string(),
                     "status": status,
-                    "result_preview": codewhale_hooks::bounded_text(
+                    "result_preview": coding_assistant_hooks::bounded_text(
                         &preview,
-                        codewhale_hooks::OUTBOX_PREVIEW_MAX_CHARS,
+                        coding_assistant_hooks::OUTBOX_PREVIEW_MAX_CHARS,
                     ),
                     "result_truncated": truncated,
                 }),
@@ -110,7 +110,7 @@ pub(super) fn execute_turn_end_observer_hook(
 
     let metadata = turn_end_observer_metadata(turn);
     let context = app.base_hook_context();
-    let payload = codewhale_engine::hooks::turn_end_payload(TurnEndPayloadInput {
+    let payload = coding_assistant_engine::hooks::turn_end_payload(TurnEndPayloadInput {
         context: &context,
         created_at: metadata.created_at,
         model_backed: metadata.route.is_some(),
@@ -294,7 +294,7 @@ pub(super) fn execute_pre_compact_observer_hook(
 pub(super) struct TurnEndObserverMetadata<'a> {
     pub(super) turn_id: std::borrow::Cow<'a, str>,
     pub(super) created_at: chrono::DateTime<chrono::Utc>,
-    pub(super) route: Option<&'a codewhale_engine::core::events::TurnRoute>,
+    pub(super) route: Option<&'a coding_assistant_engine::core::events::TurnRoute>,
 }
 
 pub(super) fn turn_end_observer_metadata(
@@ -332,8 +332,8 @@ pub(super) fn bounded_subagent_hook_preview(text: &str) -> (String, bool) {
 }
 
 pub(super) fn subagent_completion_status(result: &str) -> Option<String> {
-    const START: &str = "<codewhale:subagent.done>";
-    const END: &str = "</codewhale:subagent.done>";
+    const START: &str = "<coding-assistant:subagent.done>";
+    const END: &str = "</coding-assistant:subagent.done>";
 
     if let Some(start) = result.find(START).map(|idx| idx + START.len())
         && let Some(end) = result[start..].find(END).map(|idx| idx + start)
@@ -363,8 +363,8 @@ pub(super) fn subagent_completion_status(result: &str) -> Option<String> {
 }
 
 pub(super) fn subagent_failure_notice(result: &str) -> Option<String> {
-    const START: &str = "<codewhale:subagent.done>";
-    const END: &str = "</codewhale:subagent.done>";
+    const START: &str = "<coding-assistant:subagent.done>";
+    const END: &str = "</coding-assistant:subagent.done>";
     let start = result.find(START)? + START.len();
     let end = result[start..].find(END)? + start;
     let value = serde_json::from_str::<serde_json::Value>(&result[start..end]).ok()?;
@@ -430,8 +430,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn session_state_transitions_dispatch_real_ordered_payloads_without_duplicates() {
-        use codewhale_config::hooks::{Hook, HooksConfig};
-        use codewhale_engine::hooks::HookExecutor;
+        use coding_assistant_config::hooks::{Hook, HooksConfig};
+        use coding_assistant_engine::hooks::HookExecutor;
         use std::path::{Path, PathBuf};
         use std::time::{Duration, Instant};
 
@@ -500,7 +500,7 @@ mod tests {
 
         let _env_lock = crate::test_support::lock_test_env();
         let dir = tempfile::tempdir().expect("isolated workspace");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
         let mut release = ReleaseBarriers {
             workspace: dir.path().to_path_buf(),
             submitted: 0,
@@ -523,7 +523,7 @@ mv "$receipt" "$receipt.done"
         .expect("receipt command");
         let mut app = App::new(
             crate::tui::test_support::test_tui_options(dir.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         app.hooks = HookExecutor::new(
             HooksConfig {
@@ -577,7 +577,7 @@ mv "$receipt" "$receipt.done"
             app.pending_user_input_prompt = (state == TurnState::Waiting).then(|| {
                 (
                     "hook-fixture-question".to_string(),
-                    codewhale_engine::tools::user_input::UserInputRequest {
+                    coding_assistant_engine::tools::user_input::UserInputRequest {
                         require_typed_answers: false,
                         questions: Vec::new(),
                     },
@@ -658,7 +658,7 @@ mv "$receipt" "$receipt.done"
     }
 
     fn test_app() -> App {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         App::new(
             crate::tui::test_support::test_tui_options(std::env::current_dir().unwrap()),
             &config,
@@ -676,7 +676,7 @@ mv "$receipt" "$receipt.done"
 
         app.pending_user_input_prompt = Some((
             "q1".to_string(),
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
                 questions: Vec::new(),
             },
@@ -688,7 +688,7 @@ mv "$receipt" "$receipt.done"
         );
         assert_eq!(
             session_state_transition_event(TurnState::InProgress, turn_state_from_app(&app)),
-            Some(codewhale_config::hooks::HookEvent::WaitingForUser)
+            Some(coding_assistant_config::hooks::HookEvent::WaitingForUser)
         );
         app.pending_user_input_prompt = None;
         assert_eq!(turn_state_from_app(&app), TurnState::InProgress);
@@ -712,8 +712,8 @@ mv "$receipt" "$receipt.done"
                     None,
                     &app.workspace,
                 ),
-                codewhale_localization::Locale::En,
-                codewhale_runtime::config::ApprovalDefaultSelection::default(),
+                coding_assistant_localization::Locale::En,
+                coding_assistant_runtime::config::ApprovalDefaultSelection::default(),
             ),
         );
         assert_eq!(turn_state_from_app(&app), TurnState::Waiting);

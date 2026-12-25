@@ -22,7 +22,7 @@ fn disallowed_tools(
 ) -> Option<Vec<String>> {
     let mut denied = disallowed_tools.to_vec();
     if is_delegated(origin) {
-        for name in codewhale_tools::names::ungranted_interactive_tools(allowed_tools) {
+        for name in coding_assistant_tools::names::ungranted_interactive_tools(allowed_tools) {
             if !denied.iter().any(|rule| rule.eq_ignore_ascii_case(&name)) {
                 denied.push(name);
             }

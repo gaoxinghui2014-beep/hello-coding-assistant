@@ -17,7 +17,7 @@ pub(crate) fn complete_trust_directory_onboarding(
     // reported a `DEEPSEEK_SESSION_ID`, and it has to keep meaning the same
     // session afterwards.
     app.hooks = app.hooks.rebind(
-        codewhale_engine::hooks::config::load_with_project_and_plugins(
+        coding_assistant_engine::hooks::config::load_with_project_and_plugins(
             config.hooks_config(),
             &app.workspace,
             Some(app.plugin_registry.as_ref()),
@@ -220,7 +220,7 @@ pub(crate) async fn fetch_provider_balance(
     provider: ProviderKind,
     api_key: &str,
     base_url: &str,
-) -> Result<codewhale_engine::pricing::BalanceInfo, String> {
+) -> Result<coding_assistant_engine::pricing::BalanceInfo, String> {
     let api_key = api_key.trim();
     if api_key.is_empty() {
         return Err("no API key".to_string());
@@ -237,14 +237,14 @@ pub(crate) async fn fetch_provider_balance(
 async fn fetch_deepseek_user_balance(
     api_key: &str,
     base_url: &str,
-) -> Result<codewhale_engine::pricing::BalanceInfo, String> {
+) -> Result<coding_assistant_engine::pricing::BalanceInfo, String> {
     let origin = base_url.trim_end_matches('/');
     let origin = origin
         .strip_suffix("/beta")
         .or_else(|| origin.strip_suffix("/v1"))
         .unwrap_or(origin);
     let url = format!("{origin}/user/balance");
-    let body: codewhale_engine::pricing::BalanceResponse = balance_get_json(api_key, &url).await?;
+    let body: coding_assistant_engine::pricing::BalanceResponse = balance_get_json(api_key, &url).await?;
     body.balance_infos
         .into_iter()
         .next()
@@ -269,11 +269,11 @@ fn openrouter_remaining_credits(total_credits: f64, total_usage: f64) -> f64 {
 async fn fetch_openrouter_credits(
     api_key: &str,
     base_url: &str,
-) -> Result<codewhale_engine::pricing::BalanceInfo, String> {
+) -> Result<coding_assistant_engine::pricing::BalanceInfo, String> {
     let url = format!("{}/credits", base_url.trim_end_matches('/'));
     let body: OpenRouterCreditsResponse = balance_get_json(api_key, &url).await?;
     let remaining = openrouter_remaining_credits(body.data.total_credits, body.data.total_usage);
-    Ok(codewhale_engine::pricing::BalanceInfo {
+    Ok(coding_assistant_engine::pricing::BalanceInfo {
         currency: "USD".to_string(),
         total_balance: format!("{remaining:.2}"),
         topped_up_balance: format!("{:.2}", body.data.total_credits),
@@ -300,7 +300,7 @@ async fn fetch_siliconflow_user_info(
     api_key: &str,
     base_url: &str,
     provider: ProviderKind,
-) -> Result<codewhale_engine::pricing::BalanceInfo, String> {
+) -> Result<coding_assistant_engine::pricing::BalanceInfo, String> {
     let url = format!("{}/user/info", base_url.trim_end_matches('/'));
     let body: SiliconFlowUserInfo = balance_get_json(api_key, &url).await?;
     let data = body
@@ -318,7 +318,7 @@ async fn fetch_siliconflow_user_info(
     } else {
         "USD"
     };
-    Ok(codewhale_engine::pricing::BalanceInfo {
+    Ok(coding_assistant_engine::pricing::BalanceInfo {
         currency: currency.to_string(),
         total_balance: total.to_string(),
         topped_up_balance: data.charge_balance.unwrap_or_default(),
@@ -364,7 +364,7 @@ async fn balance_get_json<T: serde::de::DeserializeOwned>(
 
 pub(crate) fn should_fetch_provider_balance(app: &App) -> bool {
     app.status_items.contains(&StatusItem::Balance)
-        && codewhale_runtime::config::provider_has_balance_api(app.api_provider)
+        && coding_assistant_runtime::config::provider_has_balance_api(app.api_provider)
 }
 
 /// The balance cell for this route. A reading belongs to the route that
@@ -377,7 +377,7 @@ pub(crate) fn balance_cell_for_route(
     provider: ProviderKind,
     api_key: &str,
     base_url: &str,
-) -> std::sync::Arc<std::sync::Mutex<Option<codewhale_engine::pricing::BalanceInfo>>> {
+) -> std::sync::Arc<std::sync::Mutex<Option<coding_assistant_engine::pricing::BalanceInfo>>> {
     use std::hash::{Hash, Hasher};
     let mut key_fingerprint = std::collections::hash_map::DefaultHasher::new();
     api_key.hash(&mut key_fingerprint);
@@ -399,7 +399,7 @@ pub(crate) fn balance_cell_for_route(
 /// `force` skips the status-item gate (used by `/balance`). Providers without
 /// a known endpoint clear the parked chip so a previous route cannot linger.
 pub(crate) fn schedule_balance_fetch(app: &mut App, api_key: &str, base_url: &str, force: bool) {
-    if !codewhale_runtime::config::provider_has_balance_api(app.api_provider) {
+    if !coding_assistant_runtime::config::provider_has_balance_api(app.api_provider) {
         // A fresh cell, not a cleared one: a fetch still in flight for the
         // previous route holds the old cell and cannot repaint the chip.
         app.balance_cell = std::sync::Arc::new(std::sync::Mutex::new(None));
@@ -436,10 +436,10 @@ pub(crate) fn schedule_balance_fetch(app: &mut App, api_key: &str, base_url: &st
 #[cfg(test)]
 pub(crate) fn openrouter_credits_from_json(
     json: &str,
-) -> Option<codewhale_engine::pricing::BalanceInfo> {
+) -> Option<coding_assistant_engine::pricing::BalanceInfo> {
     let body: OpenRouterCreditsResponse = serde_json::from_str(json).ok()?;
     let remaining = openrouter_remaining_credits(body.data.total_credits, body.data.total_usage);
-    Some(codewhale_engine::pricing::BalanceInfo {
+    Some(coding_assistant_engine::pricing::BalanceInfo {
         currency: "USD".to_string(),
         total_balance: format!("{remaining:.2}"),
         topped_up_balance: format!("{:.2}", body.data.total_credits),
@@ -459,7 +459,7 @@ pub(crate) async fn fetch_available_models(config: &Config) -> Result<Vec<String
 pub(crate) fn resolve_cache_replay_route(
     app: &App,
     config: &Config,
-) -> Result<codewhale_engine::route_runtime::ResolvedRuntimeRoute> {
+) -> Result<coding_assistant_engine::route_runtime::ResolvedRuntimeRoute> {
     let target = app.cache_replay_target().ok_or_else(|| {
         anyhow::anyhow!("Auto has no concrete route yet; send a turn before warming its cache")
     })?;
@@ -483,8 +483,8 @@ pub(crate) fn resolve_cache_replay_route(
         .map_err(anyhow::Error::msg)?;
     if let Some(previous_base_url) = target.base_url.as_deref() {
         let previous_endpoint =
-            codewhale_engine::route_receipt::endpoint_identity(previous_base_url);
-        let current_endpoint = codewhale_engine::route_receipt::endpoint_identity(
+            coding_assistant_engine::route_receipt::endpoint_identity(previous_base_url);
+        let current_endpoint = coding_assistant_engine::route_receipt::endpoint_identity(
             &route.candidate.endpoint().base_url,
         );
         if previous_endpoint != current_endpoint {
@@ -531,8 +531,8 @@ pub(crate) fn rollback_provider_after_auth_failure(
         .filter(|identity| identity.provider == previous_provider);
     app.api_provider = previous_provider;
     app.billing_presentation = app.provider_identity.as_ref().map_or(
-        codewhale_engine::route_billing::BillingPresentation::Unknown,
-        |identity| codewhale_engine::route_billing::for_route(config, identity),
+        coding_assistant_engine::route_billing::BillingPresentation::Unknown,
+        |identity| coding_assistant_engine::route_billing::for_route(config, identity),
     );
 
     app.set_model_selection(previous_model.clone());
@@ -590,19 +590,19 @@ pub(crate) fn rollback_provider_after_auth_failure(
 pub(crate) fn validated_app_runtime_route(
     app: &App,
     config: &Config,
-) -> Result<codewhale_engine::route_runtime::ValidatedRuntimeRoute, String> {
+) -> Result<coding_assistant_engine::route_runtime::ValidatedRuntimeRoute, String> {
     let (identity, scoped) = app_scoped_runtime_config(app, config)?;
     resolve_runtime_route_for_identity(&scoped, &identity, Some(&app.model))?.validate()
 }
 
 pub(crate) fn compaction_for_validated_route(
     app: &App,
-    route: &codewhale_engine::route_runtime::ValidatedRuntimeRoute,
-) -> codewhale_engine::compaction::CompactionConfig {
+    route: &coding_assistant_engine::route_runtime::ValidatedRuntimeRoute,
+) -> coding_assistant_engine::compaction::CompactionConfig {
     let mut config = app.compaction_config_for_route(
         route.identity.provider,
         &route.model,
-        codewhale_engine::route_budget::known_route_limits(route.candidate.limits()),
+        coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits()),
         Some(route.context_window),
     );
     config.image_input = route.candidate.capabilities().image_input;
@@ -611,13 +611,13 @@ pub(crate) fn compaction_for_validated_route(
 
 pub(crate) fn validated_profile_default_route(
     config: &Config,
-) -> Result<codewhale_engine::route_runtime::ValidatedRuntimeRoute> {
+) -> Result<coding_assistant_engine::route_runtime::ValidatedRuntimeRoute> {
     let identity = config
         .active_provider_identity()
         .map_err(anyhow::Error::msg)?;
     let model = config.default_model();
     resolve_runtime_route_for_identity(config, &identity, Some(&model))
-        .and_then(codewhale_engine::route_runtime::ResolvedRuntimeRoute::validate)
+        .and_then(coding_assistant_engine::route_runtime::ResolvedRuntimeRoute::validate)
         .map_err(anyhow::Error::msg)
 }
 
@@ -627,7 +627,7 @@ pub(crate) fn reasoning_effort_receipt_for_route(
     endpoint_identity: &str,
     model: &str,
 ) -> EffectiveReasoningEffort {
-    codewhale_engine::work_graph::constrained_effective_reasoning_for_route(
+    coding_assistant_engine::work_graph::constrained_effective_reasoning_for_route(
         tier.into(),
         provider,
         endpoint_identity,
@@ -673,7 +673,7 @@ pub(crate) async fn switch_provider(
     app: &mut App,
     engine_handle: &mut EngineHandle,
     config: &mut Config,
-    identity: codewhale_runtime::config::ProviderIdentity,
+    identity: coding_assistant_runtime::config::ProviderIdentity,
     model_override: Option<String>,
 ) -> bool {
     switch_provider_inner(app, engine_handle, config, identity, model_override, None).await
@@ -683,10 +683,10 @@ pub(super) async fn switch_provider_with_ollama_probe(
     app: &mut App,
     engine_handle: &mut EngineHandle,
     config: &mut Config,
-    identity: codewhale_runtime::config::ProviderIdentity,
+    identity: coding_assistant_runtime::config::ProviderIdentity,
     model: String,
     endpoint: &str,
-    ticket: &codewhale_engine::provider_catalog_live::ProviderCatalogRefreshTicket,
+    ticket: &coding_assistant_engine::provider_catalog_live::ProviderCatalogRefreshTicket,
 ) -> bool {
     switch_provider_inner(
         app,
@@ -703,11 +703,11 @@ async fn switch_provider_inner(
     app: &mut App,
     engine_handle: &mut EngineHandle,
     config: &mut Config,
-    identity: codewhale_runtime::config::ProviderIdentity,
+    identity: coding_assistant_runtime::config::ProviderIdentity,
     model_override: Option<String>,
     probe: Option<(
         &str,
-        &codewhale_engine::provider_catalog_live::ProviderCatalogRefreshTicket,
+        &coding_assistant_engine::provider_catalog_live::ProviderCatalogRefreshTicket,
     )>,
 ) -> bool {
     app.clear_setup_notice();
@@ -768,7 +768,7 @@ async fn switch_provider_inner(
             resolve_runtime_route_for_identity(config, &identity, model_override.as_deref())
         }
     } else {
-        codewhale_engine::provider_lake::refresh_local_ollama_catalog(config, &identity).await;
+        coding_assistant_engine::provider_lake::refresh_local_ollama_catalog(config, &identity).await;
         resolve_runtime_route_for_identity(config, &identity, model_override.as_deref())
     };
     let resolved_route = match resolution {
@@ -779,7 +779,7 @@ async fn switch_provider_inner(
             // no key or local runtime, hand off to /provider already focused
             // on that provider's key prompt instead of dead-ending with an
             // error the user has to translate into an action.
-            if !codewhale_engine::provider_readiness::has_api_key_for(config, &identity)
+            if !coding_assistant_engine::provider_readiness::has_api_key_for(config, &identity)
                 && app.view_stack.top_kind() != Some(ModalKind::ProviderPicker)
             {
                 let runtime_status = query_provider_runtime_status(engine_handle).await;
@@ -861,7 +861,7 @@ async fn switch_provider_inner(
         app.set_active_route_resolution(new_base_url.clone(), route_limits, context_window);
     };
     let applied = if let Some((endpoint, ticket)) = probe {
-        codewhale_engine::provider_catalog_live::with_current_route_ticket(
+        coding_assistant_engine::provider_catalog_live::with_current_route_ticket(
             ticket,
             ProviderKind::Ollama,
             "ollama",
@@ -888,18 +888,18 @@ async fn switch_provider_inner(
     // picker with Esc first; otherwise the stale flag keeps the info line on
     // "model not connected" and keeps local-Ollama adoption armed against the
     // provider the user just chose. An auth-failure rollback restores it.
-    app.onboarding_needs_api_key = !codewhale_engine::provider_readiness::has_api_key(config);
+    app.onboarding_needs_api_key = !coding_assistant_engine::provider_readiness::has_api_key(config);
     if !app.onboarding_needs_api_key {
         app.onboarding_missing_key_recovery = false;
     }
     app.billing_presentation =
-        codewhale_engine::route_billing::for_route(config, &target_identity_record);
+        coding_assistant_engine::route_billing::for_route(config, &target_identity_record);
     app.max_subagents = config
         .max_subagents_for_provider(&target_identity_record)
-        .clamp(1, codewhale_runtime::config::MAX_SUBAGENTS);
+        .clamp(1, coding_assistant_runtime::config::MAX_SUBAGENTS);
     app.provider_chain = (target_identity_record.key.as_str() == target.as_str()
         && target != ProviderKind::Antigravity)
-        .then(|| codewhale_config::ProviderChain::new(target, &config.fallback_providers))
+        .then(|| coding_assistant_config::ProviderChain::new(target, &config.fallback_providers))
         .filter(|chain| chain.providers().len() > 1);
     app.last_fallback_reason = None;
     app.model_ids_passthrough = config.model_ids_pass_through();
@@ -927,7 +927,7 @@ async fn switch_provider_inner(
     // A successful in-session switch must refresh the same key-scoped live
     // catalog as startup. TelecomJS is currently the only provider using this
     // seam; failures preserve the existing/static rows.
-    codewhale_engine::client::CodewhaleClient::spawn_active_provider_catalog_refresh(config);
+    coding_assistant_engine::client::CodingAssistantClient::spawn_active_provider_catalog_refresh(config);
 
     let _ = engine_handle
         .send(Op::SetCompaction {
@@ -1006,7 +1006,7 @@ pub(crate) fn sync_config_provider_from_app(config: &mut Config, app: &App) {
 pub(crate) fn provider_picker_model_override(
     app: &App,
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> Option<String> {
     config.verify_provider_identity(identity).ok()?;
     (app.admitted_provider_identity().ok() == Some(identity)).then(|| app.model.clone())
@@ -1024,7 +1024,7 @@ pub(crate) async fn query_provider_runtime_status(
     .and_then(|result| result.ok())
 }
 
-pub(crate) fn mcp_reload_summary(snapshot: &codewhale_engine::mcp::McpManagerSnapshot) -> String {
+pub(crate) fn mcp_reload_summary(snapshot: &coding_assistant_engine::mcp::McpManagerSnapshot) -> String {
     let connected = snapshot
         .servers
         .iter()
@@ -1085,10 +1085,10 @@ pub(crate) fn mcp_server_diagnosis(app: &App, name: &str) -> String {
         receipt.push(' ');
         receipt.push_str(&app.tr(MessageId::McpDiagnosisLastError).replace(
             "{error}",
-            &codewhale_config::persistence::redact_secrets(error),
+            &coding_assistant_config::persistence::redact_secrets(error),
         ));
     }
-    if codewhale_engine::mcp::mcp_name_is_command_safe(name) {
+    if coding_assistant_engine::mcp::mcp_name_is_command_safe(name) {
         let command = if !server.enabled {
             format!("/mcp enable {name}")
         } else if server.auth_required {
@@ -1123,9 +1123,9 @@ pub(crate) fn mcp_ui_action_refreshes_discovery(action: &crate::tui::app::McpUiA
 pub(crate) fn mcp_external_import_status_text(
     workspace: &std::path::Path,
     mcp_path: &std::path::Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> String {
-    use codewhale_engine::mcp::external_import::{ImportContext, preview_imports};
+    use coding_assistant_engine::mcp::external_import::{ImportContext, preview_imports};
     let result = ImportContext::new(workspace, mcp_path, plugins)
         .and_then(|context| preview_imports(&context));
     match result {
@@ -1174,11 +1174,11 @@ pub(crate) fn mcp_external_import_status_text(
 pub(crate) fn mcp_import_apply(
     workspace: &std::path::Path,
     mcp_path: &std::path::Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
     token: &str,
     approve: bool,
 ) -> anyhow::Result<String> {
-    use codewhale_engine::mcp::external_import::{
+    use coding_assistant_engine::mcp::external_import::{
         ImportContext, ImportDecision, apply_reviewed_import, parse_review_token,
     };
     let (id, hash, revision) = parse_review_token(token)?;
@@ -1222,7 +1222,7 @@ pub(crate) fn clear_active_provider_api_key_from_memory(
         .set_provider_api_key_override(identity, None)
         .map_err(|error| error.to_string())?;
     // Region presentation shares the intrinsic secret owner through D6.
-    if identity.key.as_str() == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id {
+    if identity.key.as_str() == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id {
         let primary = config.builtin_provider_identity(ProviderKind::Deepseek)?;
         config
             .set_provider_api_key_override(&primary, None)
@@ -1256,7 +1256,7 @@ pub(crate) fn picker_provider_identity(
     config: &Config,
     provider: ProviderKind,
     provider_id: Option<&str>,
-) -> Result<codewhale_runtime::config::ProviderIdentity, String> {
+) -> Result<coding_assistant_runtime::config::ProviderIdentity, String> {
     let identity = match provider_id {
         Some(provider_id) => config
             .resolve_persisted_provider_identity(Some(provider.as_str()), Some(provider_id))?,
@@ -1279,18 +1279,18 @@ pub(crate) fn picker_provider_identity(
 
 pub(crate) fn provider_verification_error_category(
     reason: &str,
-) -> codewhale_error_taxonomy::ErrorCategory {
+) -> coding_assistant_error_taxonomy::ErrorCategory {
     let lower = reason.to_ascii_lowercase();
     if lower.contains("http 401") || lower.contains("status 401") {
-        codewhale_error_taxonomy::ErrorCategory::Authentication
+        coding_assistant_error_taxonomy::ErrorCategory::Authentication
     } else if lower.contains("http 403") || lower.contains("status 403") {
-        codewhale_error_taxonomy::ErrorCategory::Authorization
+        coding_assistant_error_taxonomy::ErrorCategory::Authorization
     } else if ["500", "502", "503", "504"]
         .iter()
         .any(|status| lower.contains(&format!("http {status}")))
     {
-        codewhale_error_taxonomy::ErrorCategory::Network
+        coding_assistant_error_taxonomy::ErrorCategory::Network
     } else {
-        codewhale_error_taxonomy::classify_error_message(reason)
+        coding_assistant_error_taxonomy::classify_error_message(reason)
     }
 }

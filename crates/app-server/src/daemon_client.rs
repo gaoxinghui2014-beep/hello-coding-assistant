@@ -16,15 +16,15 @@ mod platform {
         write_control_line, write_stdio_line,
     };
     use anyhow::{Context as _, bail};
-    use codewhale_app_server_protocol::lifecycle::InitializeResponse;
-    use codewhale_app_server_protocol::rpc::{
+    use coding_assistant_app_server_protocol::lifecycle::InitializeResponse;
+    use coding_assistant_app_server_protocol::rpc::{
         RequestId, RpcCall, RpcErrorResponse, RpcNotification, RpcResponse,
     };
-    use codewhale_config::private_directory::PrivateDirectory;
+    use coding_assistant_config::private_directory::PrivateDirectory;
     #[cfg(unix)]
-    use codewhale_paths::daemon_socket::default_socket_path;
-    use codewhale_protocol::RuntimeOwnerReceipt;
-    use codewhale_runtime::runtime_control::owner_work;
+    use coding_assistant_paths::daemon_socket::default_socket_path;
+    use coding_assistant_protocol::RuntimeOwnerReceipt;
+    use coding_assistant_runtime::runtime_control::owner_work;
     use serde_json::{Value, json};
     use std::sync::Arc;
     use std::time::Duration;
@@ -42,7 +42,7 @@ mod platform {
     >;
 
     fn resolved_store_form(path: PathBuf) -> Option<PathBuf> {
-        let checked = codewhale_engine::runtime_threads::checked_runtime_store_root(path).ok()?;
+        let checked = coding_assistant_engine::runtime_threads::checked_runtime_store_root(path).ok()?;
         let mut tail = Vec::new();
         let mut probe = checked.as_path();
         loop {
@@ -80,10 +80,10 @@ mod platform {
             }
             match (
                 left.parent()
-                    .map(codewhale_paths::resolve_root_owned_ancestors),
+                    .map(coding_assistant_paths::resolve_root_owned_ancestors),
                 right
                     .parent()
-                    .map(codewhale_paths::resolve_root_owned_ancestors),
+                    .map(coding_assistant_paths::resolve_root_owned_ancestors),
             ) {
                 (Some(left), Some(right)) => left == right,
                 _ => false,
@@ -126,7 +126,7 @@ mod platform {
 
     fn owner_receipt_error(error: anyhow::Error) -> anyhow::Error {
         #[cfg(unix)]
-        if error.is::<codewhale_config::private_directory::UnlinkedPrivateFile>() {
+        if error.is::<coding_assistant_config::private_directory::UnlinkedPrivateFile>() {
             return PublicationChangedBeforeAttach.into();
         }
         error
@@ -142,7 +142,7 @@ mod platform {
         pub(crate) file: std::fs::File,
         #[cfg(unix)]
         pub(crate) socket_identity:
-            Option<codewhale_config::private_directory::PrivateSocketIdentity>,
+            Option<coding_assistant_config::private_directory::PrivateSocketIdentity>,
     }
     impl OwnerPublication {
         pub(crate) fn receipt_is_current(&self) -> Result<bool> {
@@ -204,17 +204,17 @@ mod platform {
             let principal = PrivateDirectory::current_user_id().to_string();
             #[cfg(windows)]
             let principal =
-                codewhale_config::windows_identity::CurrentWindowsUser::open()?.sid_string()?;
+                coding_assistant_config::windows_identity::CurrentWindowsUser::open()?.sid_string()?;
             anyhow::ensure!(
                 receipt.principal == principal && !receipt.process_start.is_empty(),
                 "selected owner process identity is invalid"
             );
             #[cfg(unix)]
             let (running, start) = {
-                use codewhale_config::private_directory::{UnixProcessStatus, unix_process_status};
+                use coding_assistant_config::private_directory::{UnixProcessStatus, unix_process_status};
                 #[cfg(target_os = "linux")]
                 {
-                    use codewhale_config::private_directory::linux_process_start_predates_boot;
+                    use coding_assistant_config::private_directory::linux_process_start_predates_boot;
                     if linux_process_start_predates_boot(&receipt.process_start)? {
                         return Ok(());
                     }
@@ -226,7 +226,7 @@ mod platform {
             };
             #[cfg(windows)]
             let (running, start) = {
-                use codewhale_config::windows_identity::{
+                use coding_assistant_config::windows_identity::{
                     WindowsProcessStatus, windows_process_status,
                 };
                 match windows_process_status(receipt.pid)? {
@@ -459,7 +459,7 @@ mod platform {
         workspace: PathBuf,
     ) -> Result<OwnerClient> {
         let native = crate::native_runtime::NativeSelection {
-            capability: codewhale_app_server_protocol::runtime::NATIVE_RUNTIME_CAPABILITY
+            capability: coding_assistant_app_server_protocol::runtime::NATIVE_RUNTIME_CAPABILITY
                 .to_owned(),
             workspace,
         };
@@ -711,7 +711,7 @@ mod platform {
             .as_ref()
             .and_then(|selection| selection.desktop_browser_owner.clone());
         let mut attach_params = json!({
-            "client":{"name":"codewhale-stdio","version":env!("CARGO_PKG_VERSION"),"pid":std::process::id()},
+            "client":{"name":"coding-assistant-stdio","version":env!("CARGO_PKG_VERSION"),"pid":std::process::id()},
             "mode":"attach","frontend":frontend,"native_runtime":native,"listener":listener,"scope":scope,"acp_model":acp_model,"expect_daemon_version":env!("CARGO_PKG_VERSION"),"expect_owner":receipt
         });
         if let Some(owner) = desktop_browser_owner {
@@ -804,10 +804,10 @@ mod platform {
                 && method != "initialize"
             {
                 let initialize_id = RequestId::String(format!(
-                    "codewhale-native-initialize-{}",
+                    "coding-assistant-native-initialize-{}",
                     uuid::Uuid::new_v4()
                 ));
-                self.send_call(RpcCall { id: Some(initialize_id.clone()), method: "initialize".into(), params: json!({"clientInfo":{"name":"codewhale-native-control","version":env!("CARGO_PKG_VERSION")}}), trace: None }).await?;
+                self.send_call(RpcCall { id: Some(initialize_id.clone()), method: "initialize".into(), params: json!({"clientInfo":{"name":"coding-assistant-native-control","version":env!("CARGO_PKG_VERSION")}}), trace: None }).await?;
                 self.pending_initialize = Some(initialize_id.clone());
                 let acknowledged: Result<()> = async {
                     let response = tokio::time::timeout(Duration::from_secs(5), self.recv()).await.context("owner initialize response deadline expired; connection outcome uncertain")??.context("owner input closed before initialize acknowledgement")?;
@@ -919,7 +919,7 @@ mod platform {
                     && (self.native.is_none()
                         || value["result"]["capabilities"]
                             == json!([
-                                codewhale_app_server_protocol::runtime::NATIVE_RUNTIME_CAPABILITY
+                                coding_assistant_app_server_protocol::runtime::NATIVE_RUNTIME_CAPABILITY
                             ]));
                 let rejected = serde_json::from_value::<RpcErrorResponse>(value.clone()).is_ok();
                 if !accepted && !rejected {
@@ -1038,7 +1038,7 @@ mod platform {
                     },
                     line = self.read.next_line() => match line? {
                         None if !input_open => return Ok(()),
-                        None if self.frontend==crate::daemon_socket::AttachFrontend::Acp => bail!("The Codewhale Runtime this ACP session attached to (pid {}) has exited, so the session has ended. Restart the agent to continue; pending operation outcomes may be uncertain.", self.receipt.pid),
+                        None if self.frontend==crate::daemon_socket::AttachFrontend::Acp => bail!("The Coding Assistant Runtime this ACP session attached to (pid {}) has exited, so the session has ended. Restart the agent to continue; pending operation outcomes may be uncertain.", self.receipt.pid),
                         None => bail!("selected owner connection closed; pending operation outcomes may be uncertain"),
                         Some(line) => {
                             let _: Value = serde_json::from_str(&line).context("invalid owner response")?;
@@ -1058,7 +1058,7 @@ mod platform {
         #[test]
         fn owner_receipt_reobserves_only_typed_unlinked_file_refusals() {
             let retired =
-                anyhow::Error::new(codewhale_config::private_directory::UnlinkedPrivateFile)
+                anyhow::Error::new(coding_assistant_config::private_directory::UnlinkedPrivateFile)
                     .context("bounded owner receipt read");
             assert!(owner_receipt_error(retired).is::<PublicationChangedBeforeAttach>());
             for refused in [

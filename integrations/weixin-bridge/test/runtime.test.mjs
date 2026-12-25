@@ -84,7 +84,7 @@ async function fixture(t, options = {}) {
   await fs.writeFile(path.join(dir, "account.json"), JSON.stringify(account));
   const children = [];
   state.start = (extra = {}) => {
-    const child = spawn(process.execPath, [entry], { env: { ...process.env, CODEWHALE_RUNTIME_URL: baseUrl, CODEWHALE_RUNTIME_TOKEN: "fixture-runtime-token", CODEWHALE_WORKSPACE: dir, WEIXIN_STATE_DIR: dir, WEIXIN_CHAT_ALLOWLIST: "alice,bob", CODEWHALE_TURN_TIMEOUT_MS: "1500", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [entry], { env: { ...process.env, CODING_ASSISTANT_RUNTIME_URL: baseUrl, CODING_ASSISTANT_RUNTIME_TOKEN: "fixture-runtime-token", CODING_ASSISTANT_WORKSPACE: dir, WEIXIN_STATE_DIR: dir, WEIXIN_CHAT_ALLOWLIST: "alice,bob", CODING_ASSISTANT_TURN_TIMEOUT_MS: "1500", ...extra }, stdio: ["ignore", "pipe", "pipe"] });
     children.push(child);
     child.stdout.on("data", (data) => { state.logs += data; });
     child.stderr.on("data", (data) => { state.logs += data; });
@@ -279,7 +279,7 @@ test("pending new-thread and turn descriptors stay frozen across restart configu
   const request = { prompt: "frozen prompt", input_summary: "frozen prompt", model: "frozen-model", mode: "agent", allow_shell: false, trust_mode: false, auto_approve: false, operation_key: "frozen-operation" };
   const threadRequest = { model: "frozen-model", workspace: "/frozen/workspace", mode: "agent", allow_shell: false, trust_mode: false, auto_approve: false, archived: false, system_prompt: "frozen system prompt" };
   await fs.writeFile(path.join(f.dir, "thread-map.json"), JSON.stringify({ chats: { alice: { pendingAdmission: { accountId: "bot-A", actorId: "weixin-account:bot-A:user:alice", messageKey: key, request, threadRequest, operationKey: request.operation_key, threadId: null, submitted: false, sinceSeq: null } } }, messages: [], inflight: {} }));
-  f.start({ CODEWHALE_WORKSPACE: "/changed/workspace", CODEWHALE_MODEL: "changed-model", CODEWHALE_ALLOW_SHELL: "true" });
+  f.start({ CODING_ASSISTANT_WORKSPACE: "/changed/workspace", CODING_ASSISTANT_MODEL: "changed-model", CODING_ASSISTANT_ALLOW_SHELL: "true" });
   await until(() => f.streams.size, "pending request did not recover");
   assert.deepEqual(f.threadRequest, threadRequest); assert.deepEqual(f.posts[0], request); assert.equal(f.posts.length, 1);
 });

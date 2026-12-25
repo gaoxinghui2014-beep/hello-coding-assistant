@@ -13,7 +13,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, PluginDetail, PluginDiagnostic, PluginDiagnosticLevel,
     PluginMcpServerDetail,
 };
@@ -41,7 +41,7 @@ pub(super) fn render_bundle_detail(
     } else {
         "none".to_string()
     };
-    let extension_host = codewhale_plugins::activation::extension_host_policy_enabled();
+    let extension_host = coding_assistant_plugins::activation::extension_host_policy_enabled();
     let (content_hash, capability_hash) = if include_hashes {
         (
             detail.content_hash.as_str(),
@@ -224,7 +224,7 @@ pub(super) fn render_bundle_detail(
 /// The hashed label itself (`PluginActivationCapability::as_str`) never
 /// changes.
 fn display_component_labels(labels: &[String]) -> String {
-    let extension_host = codewhale_plugins::activation::extension_host_policy_enabled();
+    let extension_host = coding_assistant_plugins::activation::extension_host_policy_enabled();
     labels
         .iter()
         .map(|label| match label.as_str() {
@@ -265,7 +265,7 @@ fn render_permissions(detail: &PluginDetail, context: ReviewTextContext) -> Stri
         )
     };
     format!(
-        "filesystem_roots=[{filesystem}] network_hosts=[{network}] (exact allowlist for Codewhale-managed remote requests; redirects stay same-origin) lifecycle_mutation={} stdio_runtime=[{stdio_authority}]",
+        "filesystem_roots=[{filesystem}] network_hosts=[{network}] (exact allowlist for CodingAssistant-managed remote requests; redirects stay same-origin) lifecycle_mutation={} stdio_runtime=[{stdio_authority}]",
         detail.lifecycle_mutation
     )
 }
@@ -371,12 +371,12 @@ fn render_mcp_server(server: &PluginMcpServerDetail, context: ReviewTextContext)
 }
 
 fn transport_label(
-    transport: &codewhale_command_contract::facets::PluginMcpTransport,
+    transport: &coding_assistant_command_contract::facets::PluginMcpTransport,
 ) -> &'static str {
     match transport {
-        codewhale_command_contract::facets::PluginMcpTransport::Stdio => "stdio",
-        codewhale_command_contract::facets::PluginMcpTransport::Http => "http",
-        codewhale_command_contract::facets::PluginMcpTransport::Invalid => "invalid",
+        coding_assistant_command_contract::facets::PluginMcpTransport::Stdio => "stdio",
+        coding_assistant_command_contract::facets::PluginMcpTransport::Http => "http",
+        coding_assistant_command_contract::facets::PluginMcpTransport::Invalid => "invalid",
     }
 }
 
@@ -417,7 +417,7 @@ fn render_review_argv_value(value: &str, context: ReviewTextContext) -> String {
                 None => escaped.push(ch),
             }
         } else if "&`*_[](){}#+-.!|~<>:".contains(ch)
-            || codewhale_sanitize::sanitize::is_bidi_control(ch)
+            || coding_assistant_sanitize::sanitize::is_bidi_control(ch)
         {
             let _ = write!(escaped, "\\u{:04x}", ch as u32);
         } else {
@@ -468,7 +468,7 @@ pub(crate) fn escape_review_text(value: &str, context: ReviewTextContext) -> Str
     let mut escaped = String::with_capacity(value.len());
     for ch in value.chars() {
         if ch.is_control()
-            || codewhale_sanitize::sanitize::is_bidi_control(ch)
+            || coding_assistant_sanitize::sanitize::is_bidi_control(ch)
             || (context == ReviewTextContext::InlineCode && ch == '`')
         {
             let _ = write!(escaped, "\\u{{{:x}}}", ch as u32);
@@ -523,10 +523,10 @@ fn _diagnostic_path(diagnostic: &PluginDiagnostic) -> Option<String> {
 /// the state-file effect. Every dynamic string is escaped; paths and ids come
 /// from the filesystem and from plugin state, which a bundle can influence.
 pub(super) fn render_gc_report(
-    report: &codewhale_plugins::registry::gc::GcReport,
+    report: &coding_assistant_plugins::registry::gc::GcReport,
     fixed: bool,
 ) -> String {
-    use codewhale_plugins::registry::gc::format_bytes;
+    use coding_assistant_plugins::registry::gc::format_bytes;
 
     const SHOWN: usize = 40;
     let mut out = String::new();
@@ -548,7 +548,7 @@ pub(super) fn render_gc_report(
         let records = report
             .items
             .iter()
-            .filter(|item| item.kind == codewhale_plugins::registry::gc::GcKind::Record)
+            .filter(|item| item.kind == coding_assistant_plugins::registry::gc::GcKind::Record)
             .count();
         let _ = writeln!(
             out,

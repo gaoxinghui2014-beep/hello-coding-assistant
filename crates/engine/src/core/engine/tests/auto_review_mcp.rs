@@ -4,12 +4,12 @@ use crate::mcp::{McpToolApprovalHint, set_mcp_tool_approval_hint_for_test};
 
 fn ask_rule_engine_for_tool(
     tool: &str,
-    action: codewhale_execpolicy::PermissionAction,
-) -> codewhale_execpolicy::ExecPolicyEngine {
-    let mut rule = codewhale_execpolicy::ToolAskRule::new(tool);
+    action: coding_assistant_execpolicy::PermissionAction,
+) -> coding_assistant_execpolicy::ExecPolicyEngine {
+    let mut rule = coding_assistant_execpolicy::ToolAskRule::new(tool);
     rule.action = action;
-    codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-        codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![rule]),
+    coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+        coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![rule]),
     ])
 }
 
@@ -34,7 +34,7 @@ async fn auto_review_declared_read_only_mcp_tool_still_honors_explicit_ask_and_d
             memory_enabled: false,
             exec_policy_engine: ask_rule_engine_for_tool(
                 tool_name,
-                codewhale_execpolicy::PermissionAction::Ask,
+                coding_assistant_execpolicy::PermissionAction::Ask,
             ),
             ..EngineConfig::default()
         },
@@ -90,7 +90,7 @@ async fn auto_review_declared_read_only_mcp_tool_still_honors_explicit_ask_and_d
             memory_enabled: false,
             exec_policy_engine: ask_rule_engine_for_tool(
                 tool_name,
-                codewhale_execpolicy::PermissionAction::Deny,
+                coding_assistant_execpolicy::PermissionAction::Deny,
             ),
             ..EngineConfig::default()
         },

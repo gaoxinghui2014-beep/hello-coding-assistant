@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codewhale_models::image_window::parse_data_url;
-use codewhale_models::{ContentBlock, Message};
-use codewhale_runtime::hashing::sha256_hex;
+use coding_assistant_models::image_window::parse_data_url;
+use coding_assistant_models::{ContentBlock, Message};
+use coding_assistant_runtime::hashing::sha256_hex;
 use image::{DynamicImage, GenericImageView, ImageError, ImageReader};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -285,7 +285,7 @@ fn prepare_for_save(
 ) -> Result<(Vec<u8>, &'static str, u32, u32, String), CodedError> {
     let validated = validate_raw_image(data_base64, declared_media_type)?;
     let prepared = prepare_tool_image_bytes(&validated.bytes, validated.media_type);
-    let Some(codewhale_tools::ToolResultContentBlock::Image { mime_type, data }) = prepared.block
+    let Some(coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data }) = prepared.block
     else {
         return Err(CodedError {
             code: "IMAGE_TOO_LARGE",
@@ -566,7 +566,7 @@ async fn handle_save(call: &BrokerCall, input: ImageBytesInput) -> Result<Value,
             call,
             "save",
             "TOO_MANY_IMAGES",
-            "this Codewhale keeps one image per tool result",
+            "this Coding Assistant keeps one image per tool result",
         ));
     }
     let prepared = tokio::task::spawn_blocking(move || {
@@ -608,7 +608,7 @@ async fn handle_save(call: &BrokerCall, input: ImageBytesInput) -> Result<Value,
             call,
             "save",
             "TOO_MANY_IMAGES",
-            "this Codewhale keeps one image per tool result",
+            "this Coding Assistant keeps one image per tool result",
         ));
     }
     let _ = call.context.record(json!({

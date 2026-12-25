@@ -3,7 +3,7 @@
 > 英文原文：[CREATOR_MODE.md](../CREATOR_MODE.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-创作者模式（Creator mode）是一种用于构建和测试插件的对话模式。创作者模式对话在启动时即已加载插件工具和插件编写技能，因此你可以直接描述想要的插件，让 Codewhale 编写它、安装到当前项目中并立即试用。
+创作者模式（Creator mode）是一种用于构建和测试插件的对话模式。创作者模式对话在启动时即已加载插件工具和插件编写技能，因此你可以直接描述想要的插件，让 Coding Assistant 编写它、安装到当前项目中并立即试用。
 
 日常模式称为标准模式（Standard）。每段对话只能二选一，且发送第一条消息后该选择即固定。
 
@@ -21,7 +21,7 @@
 | --- | --- |
 | 新对话 | `/new creator`（仍可配合 `--force` 使用） |
 | 空白对话 | `/mode creator`，或在 `/mode` 选择器的第一组中选择创作者模式 |
-| 命令行（shell） | `codewhale --conversation-mode creator`，同样适用于 `codewhale exec` |
+| 命令行（shell） | `coding-assistant --conversation-mode creator`，同样适用于 `coding-assistant exec` |
 
 发送第一条消息后，模式即锁定：选择器会将该组显示为已锁定，`/mode creator` 会被拒绝并提示开启新对话。单独执行 `/new` 会开启标准模式对话。
 

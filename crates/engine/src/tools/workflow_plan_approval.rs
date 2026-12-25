@@ -1,4 +1,4 @@
-use codewhale_config::WorkflowConfigToml;
+use coding_assistant_config::WorkflowConfigToml;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -334,7 +334,7 @@ mod tests {
     fn verify_flag_marks_shell_and_verify_gates_reason() {
         let input = json!({
             "action": "run",
-            "source_path": ".codewhale/workflows/operate_read_audit.workflow.py",
+            "source_path": ".coding-assistant/workflows/operate_read_audit.workflow.py",
             "verify": true
         });
         let summary = analyze_workflow_plan_approval(&input);

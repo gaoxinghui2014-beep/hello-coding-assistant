@@ -18,9 +18,9 @@
 
 use std::collections::BTreeMap;
 
-use codewhale_protocol::event_msg as wire;
-use codewhale_protocol::ids::{SessionId, ThreadId};
-use codewhale_protocol::op as wire_op;
+use coding_assistant_protocol::event_msg as wire;
+use coding_assistant_protocol::ids::{SessionId, ThreadId};
+use coding_assistant_protocol::op as wire_op;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -38,11 +38,11 @@ use crate::route_billing::RouteProduct;
 use crate::tools::spec::ToolError;
 use crate::tools::subagent::AgentWorkerStatus;
 use crate::tools::user_input::UserInputRequest;
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::Usage;
-use codewhale_protocol::ResponseChannel;
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::Usage;
+use coding_assistant_protocol::ResponseChannel;
 
 /// Routing ids the engine does not carry on each event; the emitter supplies
 /// them once per session.
@@ -171,7 +171,7 @@ fn billing_to_wire(billing: &RouteBillingEnvelope) -> wire::RouteBillingEnvelope
         openrouter_vendor: billing
             .openrouter_vendor
             .as_deref()
-            .map(codewhale_runtime::safe_label::sanitize_persisted_route_label),
+            .map(coding_assistant_runtime::safe_label::sanitize_persisted_route_label),
         billing_surface: billing.billing_surface.clone(),
         endpoint_fingerprint: billing.endpoint_fingerprint.clone(),
         provider_live_pricing: billing
@@ -298,7 +298,7 @@ fn mcp_snapshot_to_wire(snapshot: &McpManagerSnapshot) -> wire::McpManagerSnapsh
 /// `EventMsg::McpSessionBoot`, which every SSE and stream-JSON consumer
 /// receives and any frame-retaining log keeps.
 ///
-/// URLs reuse the existing masking in `codewhale_sanitize::sanitize::redact_url_for_display`. Stdio
+/// URLs reuse the existing masking in `coding_assistant_sanitize::sanitize::redact_url_for_display`. Stdio
 /// keeps the program name and elides the arguments, because a secret there can
 /// be positional and is not reliably recognizable by key.
 fn redacted_command_or_url(raw: &str) -> String {
@@ -312,7 +312,7 @@ fn redacted_command_or_url(raw: &str) -> String {
     // mentions a URL — `docker run -e TOKEN=… img --url https://…` — would
     // reach the wire with its positional secret intact.
     if !trimmed.is_empty() && !trimmed.contains(char::is_whitespace) && trimmed.contains("://") {
-        return codewhale_sanitize::sanitize::redact_url_for_display(trimmed);
+        return coding_assistant_sanitize::sanitize::redact_url_for_display(trimmed);
     }
     if let Some((program, rest)) = trimmed.split_once(char::is_whitespace)
         && !rest.trim().is_empty()
@@ -346,14 +346,14 @@ pub(crate) fn user_input_to_wire(request: &UserInputRequest) -> wire::UserInputR
         questions: request
             .questions
             .iter()
-            .map(|question| codewhale_protocol::UserInputQuestionEvent {
+            .map(|question| coding_assistant_protocol::UserInputQuestionEvent {
                 header: question.header.clone(),
                 id: question.id.clone(),
                 question: question.question.clone(),
                 detail: question.detail.clone(),
                 intent: question.intent.as_ref().and_then(|intent| match intent {
                     crate::tools::user_input::UserInputIntent::PlanReview { approve, call_id } => {
-                        Some(codewhale_protocol::UserInputIntentEvent::PlanReview {
+                        Some(coding_assistant_protocol::UserInputIntentEvent::PlanReview {
                             approve: approve.clone(),
                             call_id: call_id.clone(),
                         })
@@ -363,7 +363,7 @@ pub(crate) fn user_input_to_wire(request: &UserInputRequest) -> wire::UserInputR
                 options: question
                     .options
                     .iter()
-                    .map(|option| codewhale_protocol::UserInputOptionEvent {
+                    .map(|option| coding_assistant_protocol::UserInputOptionEvent {
                         label: option.label.clone(),
                         description: option.description.clone(),
                     })
@@ -1448,7 +1448,7 @@ mod tests {
     use super::*;
     use crate::tools::goal::GoalStatus;
     use crate::tools::spec::ToolResult;
-    use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+    use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
     use serde_json::json;
 
     const SOURCE: &str = include_str!("protocol_parity.rs");
@@ -1739,8 +1739,8 @@ mod tests {
                 base_url: Some("https://example.invalid".into()),
             },
             Event::WorkspaceSnapshotTaken {
-                snapshot: codewhale_snapshot::WorkspaceSnapshotRef {
-                    kind: codewhale_snapshot::WorkspaceSnapshotKind::Tool,
+                snapshot: coding_assistant_snapshot::WorkspaceSnapshotRef {
+                    kind: coding_assistant_snapshot::WorkspaceSnapshotKind::Tool,
                     snapshot_id: "a".repeat(40),
                     tree_id: "b".repeat(40),
                     session_id: "thr_1".into(),
@@ -2079,7 +2079,7 @@ mod tests {
             },
             Event::ToolResultContent {
                 id: "core-call".into(),
-                blocks: vec![codewhale_tools::ToolResultContentBlock::Image {
+                blocks: vec![coding_assistant_tools::ToolResultContentBlock::Image {
                     mime_type: "image/png".into(),
                     data: "QUJD".into(),
                 }],

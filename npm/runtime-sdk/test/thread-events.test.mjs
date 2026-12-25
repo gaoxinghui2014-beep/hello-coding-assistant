@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CodeWhaleRuntimeClient, isThreadStreamEnd } from '../index.js';
+import { CodingAssistantRuntimeClient, isThreadStreamEnd } from '../index.js';
 
 function clientFor(chunks, inspect = () => {}, headers = {}) {
-  return new CodeWhaleRuntimeClient({ token: 'fixture-token', fetch: async (url, init) => {
+  return new CodingAssistantRuntimeClient({ token: 'fixture-token', fetch: async (url, init) => {
     inspect(url, init);
     return new Response(new ReadableStream({ start(controller) {
       for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
@@ -64,7 +64,7 @@ test('thread stream refuses incomplete, oversized and invalid frames without emi
 test('thread stream rejects invalid cursor arguments and a JSON response', async () => {
   for (const sinceSeq of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1])
     await assert.rejects(collect(clientFor([]).threadEvents('t', { sinceSeq })), /safe integer/);
-  const client = new CodeWhaleRuntimeClient({ fetch: async () => new Response('{}', { headers: { 'content-type': 'application/json' } }) });
+  const client = new CodingAssistantRuntimeClient({ fetch: async () => new Response('{}', { headers: { 'content-type': 'application/json' } }) });
   await assert.rejects(collect(client.threadEvents('t')), /not an event stream/);
 });
 
@@ -73,14 +73,14 @@ test('thread progress is explicitly requested and remains separate from journal 
   const progress = { event: 'stream.progress', state: 'live', thread_id: 't', seq: 9 };
   const client = clientFor([`data: ${JSON.stringify(progress)}\n\n`], (url) => {
     assert.equal(url.searchParams.get('progress'), 'true');
-  }, { 'x-codewhale-event-progress': '1' });
+  }, { 'x-coding-assistant-event-progress': '1' });
   assert.deepEqual(await collect(client.threadEvents('t', { sinceSeq: 9, includeProgress: true })), [progress]);
   await assert.rejects(collect(client.threadEvents('t', { includeProgress: 'yes' })), /boolean/);
 });
 
 test('thread progress fails explicitly and closes the stream when an older Runtime does not advertise it', async () => {
   let canceled = false;
-  const client = new CodeWhaleRuntimeClient({ fetch: async () => new Response(new ReadableStream({ cancel() { canceled = true; } }), { headers: { 'content-type': 'text/event-stream' } }) });
+  const client = new CodingAssistantRuntimeClient({ fetch: async () => new Response(new ReadableStream({ cancel() { canceled = true; } }), { headers: { 'content-type': 'text/event-stream' } }) });
   await assert.rejects(collect(client.threadEvents('t', { includeProgress: true })), error => error.capability === 'thread_event_progress' && error.status === 501);
   assert.equal(canceled, true);
 });
@@ -89,7 +89,7 @@ test('a server-ended thread stream yields its typed stream.end frame last', asyn
   const record = { seq: 17, previous_seq: 9, event: 'item.completed', thread_id: 't', timestamp: '2026-09-12T00:00:00Z', payload: {} };
   const end = { schema_version: 1, event: 'stream.end', kind: 'stream.end', thread_id: 't', reason: 'replay_failed', last_seq: 17, retryable: true };
   const raw = `event: item.completed\nid: 17\ndata: ${JSON.stringify(record)}\n\nevent: stream.end\ndata: ${JSON.stringify(end)}\n\n`;
-  const client = clientFor([raw], () => {}, { 'x-codewhale-stream-end': '1' });
+  const client = clientFor([raw], () => {}, { 'x-coding-assistant-stream-end': '1' });
   // The journal frame's SSE id becomes its cursor; stream.end carries none.
   assert.deepEqual(await collect(client.threadEvents('t', { sinceSeq: 9 })), [{ ...record, cursor: '17' }, end]);
 });
@@ -99,7 +99,7 @@ test('isThreadStreamEnd distinguishes end frames from journal and progress event
   const progress = { event: 'stream.progress', thread_id: 't', seq: 17, state: 'live' };
   const end = { schema_version: 1, event: 'stream.end', kind: 'stream.end', thread_id: 't', reason: 'runtime_shutdown', last_seq: 17, retryable: true };
   const raw = [record, progress, end].map(value => `data: ${JSON.stringify(value)}\n\n`).join('');
-  const client = clientFor([raw], () => {}, { 'x-codewhale-event-progress': '1' });
+  const client = clientFor([raw], () => {}, { 'x-coding-assistant-event-progress': '1' });
   const events = await collect(client.threadEvents('t', { includeProgress: true }));
   assert.deepEqual(events.map(isThreadStreamEnd), [false, false, true]);
   assert.deepEqual(events.filter(isThreadStreamEnd), [end]);

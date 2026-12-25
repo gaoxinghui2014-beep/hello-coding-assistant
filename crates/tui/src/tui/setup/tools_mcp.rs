@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 
 use crate::tui::app::App;
 use crate::tui::hotbar::actions::HotbarActionCategory;
-use codewhale_engine::mcp::{
+use coding_assistant_engine::mcp::{
     McpCommandAvailability, McpManagerSnapshot, McpServerSnapshot, static_mcp_command_availability,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_mcp::config::{McpConfig, McpServerConfig};
-use codewhale_runtime::config::Config;
-use codewhale_util::utils::display_path;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_mcp::config::{McpConfig, McpServerConfig};
+use coding_assistant_runtime::config::Config;
+use coding_assistant_util::utils::display_path;
 
 /// Per-surface readiness vocabulary shared with setup summaries and doctor-like
 /// copy. These never block first-run; they only describe optional power tools.
@@ -124,18 +124,18 @@ pub(super) struct ToolsMcpProbeInput {
     pub(super) workspace: PathBuf,
     mcp_config_path: PathBuf,
     mcp_snapshot: Option<McpManagerSnapshot>,
-    pub(super) plugin_registry: std::sync::Arc<codewhale_plugins::PluginRegistry>,
+    pub(super) plugin_registry: std::sync::Arc<coding_assistant_plugins::PluginRegistry>,
     skills_dir: PathBuf,
     discovered_skills: usize,
     hotbar: InventoryRow,
     pub(super) config: Config,
-    pub(super) codewhale_home: PathBuf,
+    pub(super) coding_assistant_home: PathBuf,
 }
 
 impl ToolsMcpProbeInput {
     /// Snapshot in-memory `App`/`Config` fields with no filesystem IO so the
     /// directory scans can run on Tokio's blocking pool.
-    pub(super) fn from_app_config(app: &App, config: &Config, codewhale_home: PathBuf) -> Self {
+    pub(super) fn from_app_config(app: &App, config: &Config, coding_assistant_home: PathBuf) -> Self {
         Self {
             workspace: app.workspace.clone(),
             mcp_config_path: app.mcp_config_path.clone(),
@@ -145,23 +145,23 @@ impl ToolsMcpProbeInput {
             discovered_skills: app.cached_skills.len(),
             hotbar: hotbar_source_inventory(app),
             config: config.clone(),
-            codewhale_home,
+            coding_assistant_home,
         }
     }
 }
 
 impl SetupToolsMcpFacts {
     #[cfg(test)]
-    pub(super) fn from_app_config(app: &App, config: &Config, codewhale_home: &Path) -> Self {
-        let input = ToolsMcpProbeInput::from_app_config(app, config, codewhale_home.to_path_buf());
+    pub(super) fn from_app_config(app: &App, config: &Config, coding_assistant_home: &Path) -> Self {
+        let input = ToolsMcpProbeInput::from_app_config(app, config, coding_assistant_home.to_path_buf());
         Self::from_probe_input(&input)
     }
 
     pub(super) fn from_probe_input(input: &ToolsMcpProbeInput) -> Self {
-        let project_mcp_path = codewhale_engine::mcp::workspace_mcp_config_path(&input.workspace);
+        let project_mcp_path = coding_assistant_engine::mcp::workspace_mcp_config_path(&input.workspace);
         let mcp = mcp_inventory(input, &project_mcp_path);
         let skills = skills_inventory(&input.skills_dir, input.discovered_skills);
-        let tools_dir = input.codewhale_home.join("tools");
+        let tools_dir = input.coding_assistant_home.join("tools");
         let tools = tools_dir_inventory(&tools_dir);
         let plugins = plugins_inventory(input);
         let hotbar = &input.hotbar;
@@ -179,7 +179,7 @@ impl SetupToolsMcpFacts {
 
         let mcp_path_display = display_path(&input.mcp_config_path);
         let skills_path_display = display_path(&input.skills_dir);
-        let plugins_path_display = display_path(&plugins_dir_for(&input.codewhale_home));
+        let plugins_path_display = display_path(&plugins_dir_for(&input.coding_assistant_home));
 
         let servers_result = format!("{} — {}", mcp.status_label(), mcp.detail);
         let skills_result = format!("{} — {}", skills.status.as_str(), skills.detail);
@@ -225,7 +225,7 @@ fn dsh_integration_result(config: &Config, workspace: &Path) -> String {
         Err(error) => return format!("unavailable — {error}"),
     };
     let detection = dsh::detect::detect(&dsh::DetectEnv::from_process(), &dsh::ProcessRunner);
-    let identity = dsh::codewhale_route_identity(config, workspace);
+    let identity = dsh::coding_assistant_route_identity(config, workspace);
     match dsh::compute_status(
         &paths,
         detection,
@@ -258,7 +258,7 @@ fn mcp_inventory(input: &ToolsMcpProbeInput, project_mcp_path: &Path) -> McpInve
         return mcp_snapshot_inventory(snapshot, &input.mcp_config_path, project_mcp_path);
     }
 
-    match codewhale_engine::mcp::load_config_with_workspace_and_plugins(
+    match coding_assistant_engine::mcp::load_config_with_workspace_and_plugins(
         &input.mcp_config_path,
         &input.workspace,
         input.plugin_registry.as_ref(),
@@ -267,7 +267,7 @@ fn mcp_inventory(input: &ToolsMcpProbeInput, project_mcp_path: &Path) -> McpInve
         Err(_) => McpInventoryRow {
             status: InventoryStatus::NeedsConfig,
             detail: format!(
-                "config unreadable at {} (and project {}); open /mcp or run `codewhale doctor` — secrets not shown",
+                "config unreadable at {} (and project {}); open /mcp or run `coding-assistant doctor` — secrets not shown",
                 display_path(&input.mcp_config_path),
                 display_path(project_mcp_path)
             ),
@@ -305,7 +305,7 @@ fn mcp_snapshot_inventory(
         return McpInventoryRow {
             status: InventoryStatus::Off,
             detail: format!(
-                "nothing configured yet ({paths}); optional — use /mcp or `codewhale mcp init` later"
+                "nothing configured yet ({paths}); optional — use /mcp or `coding-assistant mcp init` later"
             ),
             scope: McpInventoryScope::Protocol,
         };
@@ -393,7 +393,7 @@ fn mcp_config_inventory(global: &Path, project: &Path, cfg: &McpConfig) -> McpIn
         return McpInventoryRow {
             status: InventoryStatus::Off,
             detail: format!(
-                "nothing configured yet ({paths}); optional — use /mcp or `codewhale mcp init` later"
+                "nothing configured yet ({paths}); optional — use /mcp or `coding-assistant mcp init` later"
             ),
             scope: McpInventoryScope::Configuration,
         };
@@ -449,7 +449,7 @@ fn mcp_config_inventory(global: &Path, project: &Path, cfg: &McpConfig) -> McpIn
     if !names_off.is_empty() {
         detail.push_str(&format!("; off: {}", names_off.join(", ")));
     }
-    detail.push_str("; /mcp or `codewhale doctor` for full checks");
+    detail.push_str("; /mcp or `coding-assistant doctor` for full checks");
     McpInventoryRow {
         status,
         detail,
@@ -475,10 +475,10 @@ fn classify_config_server(server: &McpServerConfig) -> InventoryStatus {
     if server.url.is_some()
         && let Some(env_var) = server.bearer_token_env_var.as_deref()
         && !env_var.is_empty()
-        && !codewhale_engine::mcp::mcp_secret_available(
+        && !coding_assistant_engine::mcp::mcp_secret_available(
             server,
             env_var,
-            &codewhale_runtime::credentials::context::ProcessAuthContext,
+            &coding_assistant_runtime::credentials::context::ProcessAuthContext,
         )
     {
         return InventoryStatus::NeedsConfig;
@@ -495,7 +495,7 @@ fn skills_inventory(skills_dir: &Path, discovered: usize) -> InventoryRow {
         return InventoryRow {
             status: InventoryStatus::Off,
             detail: format!(
-                "nothing configured yet (missing at {path}); optional — /skills or `codewhale setup --skills`"
+                "nothing configured yet (missing at {path}); optional — /skills or `coding-assistant setup --skills`"
             ),
         };
     }
@@ -531,7 +531,7 @@ fn tools_dir_inventory(tools_dir: &Path) -> InventoryRow {
         return InventoryRow {
             status: InventoryStatus::Off,
             detail: format!(
-                "nothing configured yet (missing at {path}); optional — `codewhale setup --tools`"
+                "nothing configured yet (missing at {path}); optional — `coding-assistant setup --tools`"
             ),
         };
     }
@@ -541,7 +541,7 @@ fn tools_dir_inventory(tools_dir: &Path) -> InventoryRow {
             detail: format!("tools path exists but is not a directory at {path}"),
         };
     }
-    let script_plugins = codewhale_engine::tools::plugin::scan_plugin_dir(tools_dir).len();
+    let script_plugins = coding_assistant_engine::tools::plugin::scan_plugin_dir(tools_dir).len();
     let entries = count_dir_entries(tools_dir);
     if entries == 0 {
         return InventoryRow {
@@ -558,7 +558,7 @@ fn tools_dir_inventory(tools_dir: &Path) -> InventoryRow {
 }
 
 fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
-    let plugins_dir = plugins_dir_for(&input.codewhale_home);
+    let plugins_dir = plugins_dir_for(&input.coding_assistant_home);
     let path = display_path(&plugins_dir);
 
     // Manifest-based plugins (plugin.toml) are owned by this App's immutable,
@@ -571,7 +571,7 @@ fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
         .iter()
         .filter(|plugin| {
             plugin.component_active(
-                codewhale_plugins::activation::PluginActivationCapability::Commands,
+                coding_assistant_plugins::activation::PluginActivationCapability::Commands,
             )
         })
         .map(|plugin| plugin.inventory.commands)
@@ -580,7 +580,7 @@ fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
         .iter()
         .filter(|plugin| {
             plugin
-                .component_active(codewhale_plugins::activation::PluginActivationCapability::Agents)
+                .component_active(coding_assistant_plugins::activation::PluginActivationCapability::Agents)
         })
         .map(|plugin| plugin.inventory.agents)
         .sum::<usize>();
@@ -588,7 +588,7 @@ fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
         .iter()
         .filter(|plugin| {
             plugin
-                .component_active(codewhale_plugins::activation::PluginActivationCapability::Hooks)
+                .component_active(coding_assistant_plugins::activation::PluginActivationCapability::Hooks)
         })
         .map(|plugin| plugin.inventory.hooks)
         .sum::<usize>();
@@ -605,7 +605,7 @@ fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
     let script_count = script_dir
         .as_ref()
         .filter(|p| p.is_dir())
-        .map(|p| codewhale_engine::tools::plugin::scan_plugin_dir(p).len())
+        .map(|p| coding_assistant_engine::tools::plugin::scan_plugin_dir(p).len())
         .unwrap_or(0);
 
     if !plugins_dir.exists() && manifest_total == 0 && script_count == 0 {
@@ -640,8 +640,8 @@ fn plugins_inventory(input: &ToolsMcpProbeInput) -> InventoryRow {
     }
 }
 
-fn plugins_dir_for(codewhale_home: &Path) -> PathBuf {
-    codewhale_home.join("plugins")
+fn plugins_dir_for(coding_assistant_home: &Path) -> PathBuf {
+    coding_assistant_home.join("plugins")
 }
 
 fn hotbar_source_inventory(app: &App) -> InventoryRow {
@@ -702,9 +702,9 @@ mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
     use crate::tui::hotbar::actions::HotbarActionRegistry;
-    use codewhale_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
-    use codewhale_localization::Locale;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
+    use coding_assistant_localization::Locale;
+    use coding_assistant_runtime::config::Config;
     use tempfile::TempDir;
 
     fn test_app(
@@ -732,7 +732,7 @@ mod tests {
     }
 
     fn write_path_only_command(dir: &Path) -> String {
-        let command = "codewhale-setup-mcp-path-only-test";
+        let command = "coding-assistant-setup-mcp-path-only-test";
         #[cfg(windows)]
         let file_name = format!("{command}.exe");
         #[cfg(not(windows))]
@@ -839,16 +839,16 @@ mod tests {
         .expect("manifest");
 
         let mut app = test_app(tmp.path(), None, mcp_path, skills_dir);
-        let discovery_config = codewhale_plugins::discovery::DiscoveryConfig {
+        let discovery_config = coding_assistant_plugins::discovery::DiscoveryConfig {
             workspace: tmp.path().to_path_buf(),
             user_plugins_dir: plugins_dir,
             workspace_plugins_dir: tmp.path().join("workspace-plugins-unused"),
             builtin_plugin_dirs: Vec::new(),
             state_path: home.join("plugins/state.json"),
         };
-        let discovery = codewhale_plugins::PluginDiscoveryContext::from_config_and_environment(
+        let discovery = coding_assistant_plugins::PluginDiscoveryContext::from_config_and_environment(
             &discovery_config,
-            codewhale_plugins::HostEnvironment::default(),
+            coding_assistant_plugins::HostEnvironment::default(),
         );
         app.plugin_registry = discovery.registry_for_workspace(tmp.path());
         // Simulate the same skill registration Hotbar uses at startup.
@@ -913,7 +913,7 @@ mod tests {
             crate::McpCommandAvailability::NotChecked
         );
 
-        server.command = Some("codewhale-setup-mcp-command-that-does-not-exist".to_string());
+        server.command = Some("coding-assistant-setup-mcp-command-that-does-not-exist".to_string());
         assert_eq!(
             classify_config_server(&server),
             InventoryStatus::NeedsConfig
@@ -1000,7 +1000,7 @@ mod tests {
                     error: None,
                     auth_required: false,
                     capability_metadata:
-                        codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
+                        coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
                     tools: vec![McpDiscoveredItem {
                         name: "tool_a".into(),
                         model_name: "mcp_ok_tool_a".into(),
@@ -1022,7 +1022,7 @@ mod tests {
                     error: Some("spawn failed: connection refused".into()),
                     auth_required: false,
                     capability_metadata:
-                        codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+                        coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
                     tools: Vec::new(),
                     resources: Vec::new(),
                     prompts: Vec::new(),
@@ -1111,15 +1111,15 @@ mod tests {
             result: "overall=off".into(),
             overall_status: InventoryStatus::Off,
             needs_action: false,
-            mcp_path_display: "~/.codewhale/mcp.json".into(),
-            skills_path_display: "~/.codewhale/skills".into(),
-            plugins_path_display: "~/.codewhale/plugins".into(),
+            mcp_path_display: "~/.coding-assistant/mcp.json".into(),
+            skills_path_display: "~/.coding-assistant/skills".into(),
+            plugins_path_display: "~/.coding-assistant/plugins".into(),
         };
         let text = on_ramp_text(Locale::En, &facts);
-        assert!(text.contains("codewhale mcp init") || text.contains("/mcp"));
+        assert!(text.contains("coding-assistant mcp init") || text.contains("/mcp"));
         assert!(text.contains("/skills") || text.contains("setup --skills"));
         assert!(text.contains("does not") || text.contains("never") || text.contains("not run"));
-        assert!(text.contains("~/.codewhale/mcp.json"));
+        assert!(text.contains("~/.coding-assistant/mcp.json"));
         assert!(!text.contains("sk-"));
     }
 

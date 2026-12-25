@@ -6,13 +6,13 @@ use super::protocol::{RegisterParams, RegisterResult};
 use super::supervisor::HostRequestContext;
 use super::tier::{HostCohort, HostTier};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use codewhale_config::PluginAuthority;
-use codewhale_config::{EntryRef, OwnerRef};
-use codewhale_plugins::{
+use coding_assistant_config::PluginAuthority;
+use coding_assistant_config::{EntryRef, OwnerRef};
+use coding_assistant_plugins::{
     activation::PluginActivationCapability,
     manifest::{PluginManifest, ValidatedManifest},
 };
-use codewhale_protocol::avatar::{MAX_PACK_BYTES, MAX_PNG_BYTES, Pack, RegisteredPack};
+use coding_assistant_protocol::avatar::{MAX_PACK_BYTES, MAX_PNG_BYTES, Pack, RegisteredPack};
 use sha2::{Digest, Sha256};
 use std::{
     io::Read,
@@ -41,9 +41,9 @@ fn reviewed_bytes(
         .get(relative)
         .ok_or("avatar file is outside reviewed inventory")?;
     let path = review.canonical_root.join(relative);
-    codewhale_util::files::reject_linked_path(&review.canonical_root, &path)
+    coding_assistant_util::files::reject_linked_path(&review.canonical_root, &path)
         .map_err(|e| e.to_string())?;
-    let file = codewhale_util::fs_confined::open_read(&review.canonical_root, &path)
+    let file = coding_assistant_util::fs_confined::open_read(&review.canonical_root, &path)
         .map_err(|e| e.to_string())?;
     if !file.metadata().map_err(|e| e.to_string())?.is_file() {
         return Err("avatar asset is not a regular file".into());
@@ -56,7 +56,7 @@ fn reviewed_bytes(
         return Err("avatar file exceeds its byte budget".into());
     }
     let mut digest = Sha256::new();
-    digest.update(b"codewhale-plugin-file-bytes-v1\0");
+    digest.update(b"coding-assistant-plugin-file-bytes-v1\0");
     digest.update(&bytes);
     if digest
         .finalize()
@@ -71,7 +71,7 @@ fn reviewed_bytes(
 }
 
 fn snapshot(authority: &PluginAuthority, relative: &Path) -> Result<(Pack, Vec<Vec<u8>>), String> {
-    codewhale_plugins::registry::verify_plugin_component_authority(
+    coding_assistant_plugins::registry::verify_plugin_component_authority(
         authority,
         PluginActivationCapability::Native,
     )?;
@@ -96,7 +96,7 @@ fn snapshot(authority: &PluginAuthority, relative: &Path) -> Result<(Pack, Vec<V
             .map_err(|_| "avatar PNG cannot be decoded")?;
         images.push(png);
     }
-    codewhale_plugins::registry::verify_plugin_component_authority(
+    coding_assistant_plugins::registry::verify_plugin_component_authority(
         authority,
         PluginActivationCapability::Native,
     )?;
@@ -115,7 +115,7 @@ pub(super) async fn admit(
         if cohort.tier() != HostTier::Plugin || !params.spec.description.is_empty() {
             return Err("avatar packs require a reviewed Native bundle and a manifest path".into());
         }
-        if !codewhale_protocol::avatar::relative_asset(&params.spec.name)
+        if !coding_assistant_protocol::avatar::relative_asset(&params.spec.name)
             || !params.spec.name.ends_with(".json")
         {
             return Err("avatar manifest must be a bounded bundle-relative JSON path".into());
@@ -193,7 +193,7 @@ async fn live(workspace: std::path::PathBuf) -> Vec<AvatarRegistration> {
                 let Some(authority) = authority else { continue };
                 if authority.workspace != workspace
                     || authority.content_hash != entry.content_hash
-                    || codewhale_plugins::registry::verify_plugin_component_authority(
+                    || coding_assistant_plugins::registry::verify_plugin_component_authority(
                         &authority,
                         PluginActivationCapability::Native,
                     )
@@ -365,7 +365,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
         // Reuse a real validated Native bundle; admission also checks its receipt.
-        std::fs::write(root.join("plugin.json"),r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"avatar-fixture","version":"1.0.0","extensions":{"net.codewhale":{"native":{"path":"index.mjs"}}}}"#).unwrap();
+        std::fs::write(root.join("plugin.json"),r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"avatar-fixture","version":"1.0.0","extensions":{"net.coding-assistant":{"native":{"path":"index.mjs"}}}}"#).unwrap();
         std::fs::write(root.join("index.mjs"), "export default () => {};").unwrap();
         std::fs::write(root.join("avatar.json"), "{}").unwrap();
         let review = PluginManifest::validate_from_path(&root.join("plugin.json")).unwrap();

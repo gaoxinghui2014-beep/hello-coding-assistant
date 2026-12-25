@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/SANDBOX.md](zh_hans/SANDBOX.md)。
 
-Codewhale can launch shell commands proposed by a model. Approval policy,
+Coding Assistant can launch shell commands proposed by a model. Approval policy,
 workspace-aware tools, and an operating-system command wrapper are separate
 controls: an approval is not a sandbox, and selecting `workspace-write` does
 not prove that the current platform has an OS wrapper available.
@@ -13,7 +13,7 @@ run before execution reaches this boundary.
 
 ## Platform overview
 
-| Mechanism | Platform | Selection | What Codewhale reports |
+| Mechanism | Platform | Selection | What Coding Assistant reports |
 |---|---|---|---|
 | Seatbelt (`sandbox-exec`) | macOS | Automatic when the runtime probe succeeds | `macos-seatbelt` |
 | Bubblewrap (`/usr/bin/bwrap`) | Linux | Default when installed and a wrapped probe run succeeds; `prefer_bwrap = false` opts out | `linux-bwrap` |
@@ -22,13 +22,13 @@ run before execution reaches this boundary.
 | OpenSandbox-compatible service | Any supported host | `sandbox_backend = "opensandbox"` | External execution path |
 
 The repository also contains a future Windows helper contract. It is not
-wired into child-command launch, so Codewhale does not advertise it as an
+wired into child-command launch, so Coding Assistant does not advertise it as an
 active sandbox. Source-only sandbox code is not evidence that a command was
 restricted.
 
 ## macOS: Seatbelt
 
-Codewhale probes `/usr/bin/sandbox-exec` by running a minimal profile. When the
+Coding Assistant probes `/usr/bin/sandbox-exec` by running a minimal profile. When the
 probe succeeds and the selected `SandboxPolicy` requests a sandbox, the child
 command is wrapped with a generated Seatbelt profile.
 
@@ -61,7 +61,7 @@ the run has network. Seatbelt never starts a setuid program in any sandbox, so
 `ps` and `top` fail with `Operation not permitted`; `pgrep -lf` and `lsof` list
 processes instead. Signals reach only processes in the same sandbox.
 
-If the probe fails or `sandbox-exec` is unavailable, Codewhale reports no OS
+If the probe fails or `sandbox-exec` is unavailable, Coding Assistant reports no OS
 sandbox and launches the command without a Seatbelt wrapper. It does not set a
 Seatbelt marker on that fallback.
 
@@ -74,7 +74,7 @@ top-level configuration key to opt out:
 prefer_bwrap = false
 ```
 
-Codewhale selects bubblewrap only when `/usr/bin/bwrap` is a regular
+Coding Assistant selects bubblewrap only when `/usr/bin/bwrap` is a regular
 executable file AND a wrapped probe run proves it can create its namespaces
 on this host — the exec bit alone lies where user namespaces are restricted
 (e.g. Ubuntu 24.04 with `kernel.apparmor_restrict_unprivileged_userns`),
@@ -111,7 +111,7 @@ directories are never honored). Missing paths are skipped silently.
 That gives the child a read-only root view. For `workspace-write`, every safe,
 existing policy root is mounted read-write: the working directory, configured
 additional roots, `/tmp` and `TMPDIR` unless excluded, and verified Git
-worktree metadata roots. Existing `.codewhale` and `.deepseek` descendants are
+worktree metadata roots. Existing `.coding-assistant` and `.deepseek` descendants are
 remounted read-only after their writable parent. Missing paths, non-directory
 paths, and `/` are not promoted to writable mounts.
 
@@ -119,7 +119,7 @@ For `read-only`, there are no writable binds, so the working directory remains
 inside the read-only root view; `TMPDIR` (with `TMP`, `TEMP` and `TMPPREFIX`)
 points at the private tmpfs `/tmp`, which disappears with the sandbox. The PID
 namespace is private too, so `ps` lists only the command's own processes. `--unshare-all` isolates the network namespace
-by default. Codewhale adds `--share-net` only when the policy's
+by default. Coding Assistant adds `--share-net` only when the policy's
 `network_access` is true. The agent `read_only: true` shell mode turns it on
 only in Full Access (see [Subagents](SUBAGENTS.md)); it then shares the host
 network namespace, including loopback and abstract unix sockets, like a
@@ -127,7 +127,7 @@ networked `workspace-write` shell. Bubblewrap does not filter either.
 `danger-full-access` and `external-sandbox` bypass the local wrapper entirely.
 
 If the user opts out, or `/usr/bin/bwrap` is missing, non-executable, or
-cannot actually confine a child, Codewhale reports `none` and launches the
+cannot actually confine a child, Coding Assistant reports `none` and launches the
 command without a Linux OS wrapper. There is no marker-only fallback to a
 different Linux sandbox.
 
@@ -137,7 +137,7 @@ Install bubblewrap separately to get enforcement on Linux:
 - Fedora: `dnf install bubblewrap`
 - Arch: `pacman -S bubblewrap`
 
-Codewhale does not vendor bubblewrap.
+Coding Assistant does not vendor bubblewrap.
 
 ### Running tools as another user
 
@@ -160,7 +160,7 @@ namespace a local command gets. `--die-with-parent` stays, so a cancel or
 timeout that kills the launcher ends the whole sandbox.
 
 The key is read only from the managed configuration file named by
-`CODEWHALE_MANAGED_CONFIG_PATH`, or from the default managed path, only on
+`CODING_ASSISTANT_MANAGED_CONFIG_PATH`, or from the default managed path, only on
 Linux, and only when neither that file nor any directory above it can be
 changed by the Engine's own user. A managed file at any other path (for
 example one a user config points at through `managed_config_path`) is refused.
@@ -169,12 +169,12 @@ file must also set `sandbox_mode` itself; a sandboxed mode from a user config
 does not count. Without the key, nothing on this page changes.
 
 A host that relies on the launcher puts the managed file in a root-owned
-place and sets `CODEWHALE_MANAGED_CONFIG_PATH` to it for the Engine's service.
+place and sets `CODING_ASSISTANT_MANAGED_CONFIG_PATH` to it for the Engine's service.
 The variable outranks a user config's `managed_config_path`, and a Fleet local
-worker (a child `codewhale exec`) gets the parent's variable even though its
+worker (a child `coding-assistant exec`) gets the parent's variable even though its
 environment is otherwise cleaned; a worker request cannot replace it. Any
-other `codewhale` process sees a file named only by the variable when it is
-started with the variable. An MCP server entry that runs `codewhale serve
+other `coding-assistant` process sees a file named only by the variable when it is
+started with the variable. An MCP server entry that runs `coding-assistant serve
 --mcp` is started with a cleaned environment and does not get it. A host that
 relies on the launcher therefore also keeps the file at the default managed
 path, or sets the variable in every such entry. A file named by the variable
@@ -227,7 +227,7 @@ permanently and approved for that server (`/lsp approve <name>`); once
 approved it can run the project's build scripts, plugins and toolchain files.
 A Fleet local worker is its own Engine, so its shell commands
 go through the launcher only because it loads the same managed file.
-`codewhale serve --mcp` does not run commands through the launcher. When the
+`coding-assistant serve --mcp` does not run commands through the launcher. When the
 managed file it loads sets a launcher, it does not expose `shell` or
 `exec_shell`, whatever its own `expose_tools` lists; its file tools use the
 built-in read deny list only. With `sandbox_backend = "opensandbox"` a shell command goes to
@@ -252,22 +252,22 @@ wired into selection and must not be described as any of the following:
 - restricted-token or AppContainer isolation.
 
 Windows host permissions and approval policy still apply, but they are not a
-Codewhale OS command sandbox.
+Coding Assistant OS command sandbox.
 
 ## Linux process hardening is not a command sandbox
 
-At startup on Linux, Codewhale best-effort applies `PR_SET_DUMPABLE=0`,
+At startup on Linux, Coding Assistant best-effort applies `PR_SET_DUMPABLE=0`,
 `PR_SET_NO_NEW_PRIVS=1`, and `RLIMIT_CORE=0` to its own process. Each failure is
 logged and startup continues. These controls reduce process-inspection,
 privilege-escalation, and core-dump risk; they do not create filesystem or
 network isolation for a child command and are not listed as a sandbox backend.
 
 The one exception is the startup posture itself: when the startup sandbox mode
-resolves to `danger-full-access` (via `CODEWHALE_SANDBOX_MODE` or the config
+resolves to `danger-full-access` (via `CODING_ASSISTANT_SANDBOX_MODE` or the config
 file's `sandbox_mode` key), `PR_SET_NO_NEW_PRIVS` is skipped so that
 `sudo`/`su`/setuid helpers keep working from the agent shell (#5723) — "full
 access" means it. Every narrower posture keeps the flag as defense-in-depth,
-and `CODEWHALE_NO_NEW_PRIVS` overrides the posture in both directions
+and `CODING_ASSISTANT_NO_NEW_PRIVS` overrides the posture in both directions
 (#5413): a falsey value always skips the flag, a truthy value always sets it.
 The flag is irreversible for the process tree, so the decision can only be
 made at launch; per-call sandbox escalation inside a session cannot lift it.
@@ -276,7 +276,7 @@ made at launch; per-call sandbox escalation inside a session cannot lift it.
 
 When `sandbox_backend = "opensandbox"` is configured, shell execution is sent
 to the configured OpenSandbox-compatible HTTP endpoint instead of starting a
-local child. Codewhale validates the request/response contract, but isolation
+local child. Coding Assistant validates the request/response contract, but isolation
 guarantees belong to the configured service and its operator.
 
 ```toml
@@ -293,7 +293,7 @@ local execution. Choose a supported backend or explicitly select `none`.
 
 ### Named sandbox profiles
 
-Codewhale defines four named sandbox profiles (`SandboxProfile`):
+Coding Assistant defines four named sandbox profiles (`SandboxProfile`):
 
 | Profile | Policy | Default | Notes |
 |---|---|---|---|
@@ -302,9 +302,9 @@ Codewhale defines four named sandbox profiles (`SandboxProfile`):
 | `strict` | `workspace-write` (no network, excludes `/tmp` and `TMPDIR`) | | Tightest writable posture; no shared host temp dirs and no network |
 | `off` | `danger-full-access` | | Bypasses the local OS wrapper entirely |
 
-### Project overlay (`.codewhale/sandbox.toml`)
+### Project overlay (`.coding-assistant/sandbox.toml`)
 
-A workspace may ship an optional `.codewhale/sandbox.toml` overlay to customize
+A workspace may ship an optional `.coding-assistant/sandbox.toml` overlay to customize
 the active sandbox profile and kernel-enforced rules:
 
 ```toml
@@ -315,11 +315,11 @@ read_write = ["target"]      # additional writable directories
 deny = ["secrets/*.key", "**/*.pem"]
 ```
 
-- **Monotonic tightening:** A repository `.codewhale/sandbox.toml` can only
+- **Monotonic tightening:** A repository `.coding-assistant/sandbox.toml` can only
   narrow the active caller policy — it can never widen `workspace` or
   `read-only` to `off`, cannot enable network when the caller disabled it, and
   confines `read_write` strictly inside the workspace (ignoring `read_write` in
-  `read-only` mode). Symlinked `.codewhale` directories or `sandbox.toml` files
+  `read-only` mode). Symlinked `.coding-assistant` directories or `sandbox.toml` files
   and control characters are rejected.
 - **Default deny globs:** `~/.ssh`, `~/.aws`, `.env`, and `.env.*` remain
   blocked by default for every sandboxed profile (with or without an overlay).
@@ -330,7 +330,7 @@ deny = ["secrets/*.key", "**/*.pem"]
   writable binds, `deny` globs are expanded to matching paths and masked with
   `--tmpfs` (directories) or `--ro-bind /dev/null` (files), and network
   namespace isolation (`--unshare-all` without `--share-net`) is Linux-only.
-- **Windows:** No local OS sandbox wrapper is advertised; `.codewhale/sandbox.toml`
+- **Windows:** No local OS sandbox wrapper is advertised; `.coding-assistant/sandbox.toml`
   does not create OS-level filesystem or network isolation on Windows.
 
 The local `sandbox_mode` values are:
@@ -352,7 +352,7 @@ sandbox_mode = "workspace-write" # read-only | workspace-write | danger-full-acc
   section above.
 - `external-sandbox` declares that execution is already externally isolated
   and bypasses a second local wrapper.
-- When no wrapper is selected, the shell command runs without Codewhale OS
+- When no wrapper is selected, the shell command runs without Coding Assistant OS
   isolation. Approval rules and workspace-aware native file tools remain
   separate controls.
 - The persistent Python kernels (`rlm` sessions, inline `repl` fences) obey the
@@ -368,18 +368,18 @@ sandbox_mode = "workspace-write" # read-only | workspace-write | danger-full-acc
 Canonical environment overrides exist for `sandbox_mode` and the external
 backend:
 
-- `CODEWHALE_SANDBOX_MODE`
-- `CODEWHALE_SANDBOX_BACKEND`
-- `CODEWHALE_SANDBOX_URL`
-- `CODEWHALE_SANDBOX_API_KEY`
+- `CODING_ASSISTANT_SANDBOX_MODE`
+- `CODING_ASSISTANT_SANDBOX_BACKEND`
+- `CODING_ASSISTANT_SANDBOX_URL`
+- `CODING_ASSISTANT_SANDBOX_API_KEY`
 
-`CODEWHALE_PREFER_BWRAP` (legacy alias `DEEPSEEK_PREFER_BWRAP`) overrides the
+`CODING_ASSISTANT_PREFER_BWRAP` (legacy alias `DEEPSEEK_PREFER_BWRAP`) overrides the
 preference explicitly; the top-level `prefer_bwrap` config key is the durable
 setting.
 
 ## Diagnostics and failure attribution
 
-`codewhale setup --status`, `codewhale doctor`, `codewhale doctor --json`, and
+`coding-assistant setup --status`, `coding-assistant doctor`, `coding-assistant doctor --json`, and
 the `diagnostics` tool report the locally available wrapper after applying the
 resolved bubblewrap preference. An individual command can still bypass that
 wrapper when its policy does not request sandboxing. On Linux, merely finding
@@ -392,13 +392,13 @@ Denial attribution is intentionally conservative:
 - Bubblewrap setup errors must be prefixed by `bwrap:`; a read-only-filesystem
   error from the bwrap filesystem view can also identify the boundary.
 - A child command's generic `Permission denied` or `Operation not permitted`
-  is not, by itself, proof that Codewhale's sandbox blocked it.
+  is not, by itself, proof that Coding Assistant's sandbox blocked it.
 - Unsandboxed command failures are never labeled sandbox denials.
 
 ## Limitations
 
 - Local stdio MCP servers are started as ordinary child processes with a
-  scrubbed environment and no OS sandbox wrapper, and Codewhale does not check
+  scrubbed environment and no OS sandbox wrapper, and Coding Assistant does not check
   MCP tool arguments against the workspace boundary, the read deny-list
   (`sandbox_denied_read_paths`), or repository law. Approval, exact-name
   permission rules (with no `path`), and `enabled_tools` / `disabled_tools` on

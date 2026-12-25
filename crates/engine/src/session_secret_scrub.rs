@@ -5,7 +5,7 @@
 //! can: the redaction used to run only when a request was built, while the
 //! transcript on disk kept the raw tool output (a `cat ~/.codex/auth.json`
 //! result, a printed bearer token). Nothing rewrites those files on its own —
-//! `codewhale doctor` reports them and `codewhale sessions scrub-secrets`
+//! `coding-assistant doctor` reports them and `coding-assistant sessions scrub-secrets`
 //! rewrites them on request.
 //!
 //! Only transcript tool results, transcript tool-call arguments and Runtime
@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// The documented command that rewrites affected sessions.
-pub const SCRUB_COMMAND: &str = "codewhale sessions scrub-secrets";
+pub const SCRUB_COMMAND: &str = "coding-assistant sessions scrub-secrets";
 
 /// What a scan found (and, when applied, rewrote).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -203,7 +203,7 @@ pub fn configured_secrets(
     config_path: Option<PathBuf>,
     profile: Option<&str>,
 ) -> anyhow::Result<Vec<String>> {
-    let config = codewhale_plugins::providers::load_config(config_path, profile)?;
+    let config = coding_assistant_plugins::providers::load_config(config_path, profile)?;
     Ok(crate::client::active_model_bound_secret_values(&config))
 }
 
@@ -363,7 +363,7 @@ fn scrub_file(path: &Path, apply: bool, secrets: &[String]) -> io::Result<FileSc
                 serde_json::to_writer_pretty(&mut bytes, &value).map_err(io::Error::other)?;
             }
         }
-        codewhale_config::persistence::atomic_write(path, &bytes).map_err(io::Error::other)?;
+        coding_assistant_config::persistence::atomic_write(path, &bytes).map_err(io::Error::other)?;
     }
     Ok(FileScan::Dirty(redacted))
 }
@@ -745,11 +745,11 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let tmp = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let _user_home = EnvVarGuard::set("HOME", tmp.path());
         let _profile = EnvVarGuard::set("USERPROFILE", tmp.path());
         let config = tmp.path().join("config.toml");
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config);
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config);
         let secret = "abcdefghijklmnopqrst";
         std::fs::write(&config, format!("sandbox_api_key = \"{secret}\"\n")).unwrap();
         let secrets = configured_secrets(Some(config), None).unwrap();
@@ -780,7 +780,7 @@ mod tests {
         for path in files {
             let raw = std::fs::read_to_string(path).unwrap();
             assert!(!raw.contains(secret));
-            assert!(raw.contains(codewhale_config::persistence::REDACTED));
+            assert!(raw.contains(coding_assistant_config::persistence::REDACTED));
         }
     }
 

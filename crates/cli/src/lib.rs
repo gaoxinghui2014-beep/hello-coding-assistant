@@ -19,18 +19,18 @@ use std::process::Command;
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use clap_complete::{Shell, generate};
-use codewhale_config::credentials::{
+use coding_assistant_config::credentials::{
     clear_provider_api_key_from_config, provider_slot, set_provider_api_key,
 };
-use codewhale_config::route::{ProvidersExport, parse_route_kind};
-use codewhale_config::{
+use coding_assistant_config::route::{ProvidersExport, parse_route_kind};
+use coding_assistant_config::{
     CliRuntimeOverrides, ConfigApiKeyValueKind, ConfigStore, ConfigToml, ProviderKind,
     ProviderSource, ResolvedRuntimeOptions, RuntimeApiKeySource, SetupState,
     classify_config_api_key_value, provider_base_url_is_official,
 };
-use codewhale_runtime::runtime_control::RuntimeControlFrontend;
-use codewhale_secrets::Secrets;
-use codewhale_telemetry::{
+use coding_assistant_runtime::runtime_control::RuntimeControlFrontend;
+use coding_assistant_secrets::Secrets;
+use coding_assistant_telemetry::{
     self as telemetry, Counters, DurationBucket, Errors, Event, ExitClass, SessionSource, Surface,
     TelemetryDecision, TurnWall,
 };
@@ -45,11 +45,11 @@ fn is_antigravity_legacy_selector(value: &str) -> bool {
 /// Catalog-backed `--provider` parser. Replaces the closed 47-arm `ProviderArg` enum.
 fn parse_catalog_route(value: &str) -> std::result::Result<ProviderKind, String> {
     if is_antigravity_legacy_selector(value) {
-        return Err(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
+        return Err(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
     }
     parse_route_kind(value).ok_or_else(|| {
         format!(
-            "unknown route '{value}'; expected a catalog route id (see `codewhale providers export --json`)"
+            "unknown route '{value}'; expected a catalog route id (see `coding-assistant providers export --json`)"
         )
     })
 }
@@ -58,7 +58,7 @@ fn builtin_provider_arg(value: &str) -> Option<ProviderKind> {
     parse_route_kind(value).filter(|provider| *provider != ProviderKind::Antigravity)
 }
 
-/// The legacy tombstone is accepted only by the local Codewhale-state clear
+/// The legacy tombstone is accepted only by the local CodingAssistant-state clear
 /// command. Every selectable/auth-consuming parser continues through
 /// [`parse_catalog_route`], which rejects it.
 fn parse_auth_clear_provider(value: &str) -> std::result::Result<ProviderKind, String> {
@@ -85,14 +85,14 @@ fn parse_provider_identifier(value: &str) -> std::result::Result<String, String>
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "codewhale",
-    version = env!("CODEWHALE_BUILD_VERSION"),
-    bin_name = "codewhale",
-    override_usage = "codewhale [OPTIONS] [PROMPT]\n       codewhale [OPTIONS] <COMMAND> [ARGS]"
+    name = "coding-assistant",
+    version = env!("CODING_ASSISTANT_BUILD_VERSION"),
+    bin_name = "coding-assistant",
+    override_usage = "coding-assistant [OPTIONS] [PROMPT]\n       coding-assistant [OPTIONS] <COMMAND> [ARGS]"
 )]
 struct Cli {
     #[command(flatten)]
-    runtime_options: codewhale_engine::runtime_options::RuntimeOptions,
+    runtime_options: coding_assistant_engine::runtime_options::RuntimeOptions,
     #[arg(
         long,
         value_name = "PROVIDER",
@@ -120,8 +120,8 @@ struct Cli {
     #[arg(
         long,
         value_name = "BOOL",
-        help = "Control usage reporting (default on; first-party Codewhale only; \
-                durable off: config set telemetry false; CODEWHALE_TELEMETRY=0 always wins)"
+        help = "Control usage reporting (default on; first-party Coding Assistant only; \
+                durable off: config set telemetry false; CODING_ASSISTANT_TELEMETRY=0 always wins)"
     )]
     telemetry: Option<bool>,
     /// Tool approval policy for this run: on-request, untrusted, or never.
@@ -150,7 +150,7 @@ struct Cli {
         conflicts_with_all = ["continue_session", "session_id"]
     )]
     resume: Option<String>,
-    /// Alias of `--resume` matching `codewhale exec --session-id`.
+    /// Alias of `--resume` matching `coding-assistant exec --session-id`.
     #[arg(
         long = "session-id",
         value_name = "SESSION_ID",
@@ -158,7 +158,7 @@ struct Cli {
     )]
     session_id: Option<String>,
     /// Submit this prompt as the first message of the interactive session (use
-    /// `codewhale exec` for a non-interactive run).
+    /// `coding-assistant exec` for a non-interactive run).
     #[arg(short = 'p', long = "prompt", value_name = "PROMPT")]
     prompt_flag: Option<String>,
     /// Conversation mode for a new interactive session (for example
@@ -166,8 +166,8 @@ struct Cli {
     #[arg(long = "conversation-mode", value_name = "MODE")]
     conversation_mode: Option<String>,
     /// Session role for a new interactive session: a role id resolved from
-    /// `.codewhale/roles/<id>.md` (or `.codewhale/agents/<id>.toml`) in the
-    /// workspace, or from `$CODEWHALE_HOME`. The role is the session's identity
+    /// `.coding-assistant/roles/<id>.md` (or `.coding-assistant/agents/<id>.toml`) in the
+    /// workspace, or from `$CODING_ASSISTANT_HOME`. The role is the session's identity
     /// and is fixed once the conversation starts.
     #[arg(long = "role", value_name = "ROLE_ID")]
     role: Option<String>,
@@ -203,7 +203,7 @@ struct Cli {
 }
 
 impl std::ops::Deref for Cli {
-    type Target = codewhale_engine::runtime_options::RuntimeOptions;
+    type Target = coding_assistant_engine::runtime_options::RuntimeOptions;
     fn deref(&self) -> &Self::Target {
         &self.runtime_options
     }
@@ -216,15 +216,15 @@ impl std::ops::DerefMut for Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Run Codewhale diagnostics.
+    /// Run Coding Assistant diagnostics.
     #[command(
-        override_usage = "codewhale doctor [OPTIONS]",
-        after_help = codewhale_tui::doctor_options_help()
+        override_usage = "coding-assistant doctor [OPTIONS]",
+        after_help = coding_assistant_tui::doctor_options_help()
     )]
     Doctor(TuiPassthroughArgs),
     /// List cached models; use --update to refresh configured provider catalogs.
     #[command(
-        after_help = "Examples:\n  codewhale models --update\n  codewhale models --update --provider openai\n  codewhale models --provider openai-codex --json\n\n--update (alias: --refresh) refreshes configured provider catalogs. --provider ID limits the scope."
+        after_help = "Examples:\n  coding-assistant models --update\n  coding-assistant models --update --provider openai\n  coding-assistant models --provider openai-codex --json\n\n--update (alias: --refresh) refreshes configured provider catalogs. --provider ID limits the scope."
     )]
     Models(TuiPassthroughArgs),
     /// Generate speech audio with Xiaomi MiMo TTS models.
@@ -235,16 +235,16 @@ enum Commands {
     /// List saved sessions.
     Sessions(TuiPassthroughArgs),
     /// Show what a session did: files, commands, web and MCP calls, agents,
-    /// approvals, and failures. `codewhale receipts [ID|--last] [--format md|json]`.
+    /// approvals, and failures. `coding-assistant receipts [ID|--last] [--format md|json]`.
     #[command(
         visible_alias = "receipt",
-        override_usage = "codewhale receipts [ID|--last] [--format <md|json>]",
-        after_help = "Receipt options:\n      --last             Show the most recent session\n      --format <FORMAT>  Output format: md or json\n\nID is a saved session id or prefix; `codewhale sessions` lists them."
+        override_usage = "coding-assistant receipts [ID|--last] [--format <md|json>]",
+        after_help = "Receipt options:\n      --last             Show the most recent session\n      --format <FORMAT>  Output format: md or json\n\nID is a saved session id or prefix; `coding-assistant sessions` lists them."
     )]
     Receipts(TuiPassthroughArgs),
     /// Resume a saved session.
     Resume(TuiPassthroughArgs),
-    /// Launch an interactive session and hand it to the Codewhale web app.
+    /// Launch an interactive session and hand it to the Coding Assistant web app.
     Rc(TuiPassthroughArgs),
     /// Fork a saved session.
     Fork(TuiPassthroughArgs),
@@ -255,13 +255,13 @@ enum Commands {
     #[command(
         about = "Install, inspect, review, trust, enable, disable, update, uninstall or revoke plugin bundles",
         alias = "plugin",
-        override_usage = "codewhale plugins <COMMAND>",
-        after_help = "Commands:\n  install <SPEC> [--json]  Install a plugin bundle without trusting or enabling it\n  import dsh <PATH> [--json]  Review a DeepSeek Harness package before importing\n  import dsh approve <PATH> <HASH> [--json]  Install an exact reviewed DeepSeek Harness package\n  status [NAME] [--json]  Inspect plugin status and diagnostics\n  list [NAME] [--json]    Alias of status\n  show <NAME> [--json]    Show the capability review without prompting or trusting\n  restage <NAME> [--json]  Restore an eligible reviewed plugin snapshot\n  trust <NAME> [--json]  Show the capability review; in a terminal, then ask\n  trust <NAME> --review-token T [--yes] [--json]  Trust exactly the content the bundle review token names\n  enable <NAME> [--json]  Enable a trusted plugin\n  disable <NAME> [--json]  Disable a plugin, keeping its trust\n  update <NAME> [--json]  Update an installed plugin bundle from its recorded source\n  uninstall <NAME> [--yes] [--json]  Disable if needed and remove an installed plugin bundle\n  revoke <NAME> [--json]  Revoke trust\n\nThe bundle review token ties trust to exact content; it does not show that anyone read the review,\nand it is not the host-service review token. A --yes trust is recorded as the command line. When\nCODEWHALE_AGENT_PROJECT marks the process, as it does every command the agent runs, trust and enable\nare the agent's, for that project only; that mark is a label the agent could remove in Full Access."
+        override_usage = "coding-assistant plugins <COMMAND>",
+        after_help = "Commands:\n  install <SPEC> [--json]  Install a plugin bundle without trusting or enabling it\n  import dsh <PATH> [--json]  Review a DeepSeek Harness package before importing\n  import dsh approve <PATH> <HASH> [--json]  Install an exact reviewed DeepSeek Harness package\n  status [NAME] [--json]  Inspect plugin status and diagnostics\n  list [NAME] [--json]    Alias of status\n  show <NAME> [--json]    Show the capability review without prompting or trusting\n  restage <NAME> [--json]  Restore an eligible reviewed plugin snapshot\n  trust <NAME> [--json]  Show the capability review; in a terminal, then ask\n  trust <NAME> --review-token T [--yes] [--json]  Trust exactly the content the bundle review token names\n  enable <NAME> [--json]  Enable a trusted plugin\n  disable <NAME> [--json]  Disable a plugin, keeping its trust\n  update <NAME> [--json]  Update an installed plugin bundle from its recorded source\n  uninstall <NAME> [--yes] [--json]  Disable if needed and remove an installed plugin bundle\n  revoke <NAME> [--json]  Revoke trust\n\nThe bundle review token ties trust to exact content; it does not show that anyone read the review,\nand it is not the host-service review token. A --yes trust is recorded as the command line. When\nCODING_ASSISTANT_AGENT_PROJECT marks the process, as it does every command the agent runs, trust and enable\nare the agent's, for that project only; that mark is a label the agent could remove in Full Access."
     )]
     Plugins(TuiPassthroughArgs),
-    /// Scaffold project MCP config and example skills (use `codewhale auth` or `/provider` for model setup).
+    /// Scaffold project MCP config and example skills (use `coding-assistant auth` or `/provider` for model setup).
     Setup(TuiPassthroughArgs),
-    /// Generate a remote Codewhale agent deploy bundle (cloud + chat bridge).
+    /// Generate a remote Coding Assistant agent deploy bundle (cloud + chat bridge).
     RemoteSetup(RemoteSetupArgs),
     /// Run a non-interactive prompt.
     #[command(after_help = exec_after_help())]
@@ -271,13 +271,13 @@ enum Commands {
         name = "fleet",
         after_help = format!("{}\n\n\
 Examples:
-  codewhale fleet init
-  codewhale fleet run tasks.json --max-workers 4
-  codewhale fleet status
+  coding-assistant fleet init
+  coding-assistant fleet run tasks.json --max-workers 4
+  coding-assistant fleet status
 
-The durable ledger `.codewhale/fleet.jsonl`, saved rosters `fleets/<name>.toml`,
+The durable ledger `.coding-assistant/fleet.jsonl`, saved rosters `fleets/<name>.toml`,
 the `[fleet]` and `[fleets.*]` config tables, and `workflow run --fleet` keep
-the Fleet name across versions.", codewhale_tui::fleet_subcommand_help())
+the Fleet name across versions.", coding_assistant_tui::fleet_subcommand_help())
     )]
     Fleet(TuiPassthroughArgs),
     #[command(visible_alias = "whales", about = "Manage saved agent profiles")]
@@ -291,8 +291,8 @@ the Fleet name across versions.", codewhale_tui::fleet_subcommand_help())
     /// Run checked-in Workflows through a Lane Runtime backend.
     #[command(after_help = "\
 Examples:
-  codewhale workflow run stopship --fleet stopship --runtime tmux --goal verify-release-candidate
-  codewhale workflow run stopship --fleet stopship --runtime inline --verify
+  coding-assistant workflow run stopship --fleet stopship --runtime tmux --goal verify-release-candidate
+  coding-assistant workflow run stopship --fleet stopship --runtime inline --verify
 
 `workflow run` validates the checked-in Workflow source and named Fleet roster,
 creates a Lane record, then dispatches the Workflow tool directly through the
@@ -302,15 +302,15 @@ selected Runtime backend without an operator model turn.
     /// Manage running workflow instances (Lanes) and Runtime backends (#4176).
     #[command(after_help = "\
 Examples:
-  codewhale lane list
-  codewhale lane status <lane-id>
-  codewhale lane attach <lane-id>
-  codewhale lane logs <lane-id>
-  codewhale lane interrupt <lane-id>
-  codewhale lane interrupt <lane-id>@<lifecycle-seq>
-  codewhale lane start --workflow stopship --fleet stopship --runtime tmux --goal verify-release-candidate -- echo hello
+  coding-assistant lane list
+  coding-assistant lane status <lane-id>
+  coding-assistant lane attach <lane-id>
+  coding-assistant lane logs <lane-id>
+  coding-assistant lane interrupt <lane-id>
+  coding-assistant lane interrupt <lane-id>@<lifecycle-seq>
+  coding-assistant lane start --workflow stopship --fleet stopship --runtime tmux --goal verify-release-candidate -- echo hello
 
-Lane records persist under $CODEWHALE_HOME/lanes/. tmux durability belongs to
+Lane records persist under $CODING_ASSISTANT_HOME/lanes/. tmux durability belongs to
 Runtime, not Fleet.
 
 list/status/interrupt/restart/resume share one control-plane contract with the
@@ -321,26 +321,26 @@ same receipt (`--json`). `lane stop` is a compatibility spelling of
 lifecycle generation you observed.
 ")]
     Lane(LaneArgs),
-    /// Run a Codewhale-powered code review over a git diff.
+    /// Run a CodingAssistant-powered code review over a git diff.
     Review(TuiPassthroughArgs),
     /// Run the offline evaluation harness.
     #[command(hide = true)]
     Eval(TuiPassthroughArgs),
     /// Manage MCP servers.
     #[command(
-        override_usage = "codewhale mcp [OPTIONS] <COMMAND>",
-        after_help = codewhale_tui::mcp_subcommand_help()
+        override_usage = "coding-assistant mcp [OPTIONS] <COMMAND>",
+        after_help = coding_assistant_tui::mcp_subcommand_help()
     )]
     Mcp(TuiPassthroughArgs),
     /// Inspect feature flags.
     #[command(
-        override_usage = "codewhale features <COMMAND>",
+        override_usage = "coding-assistant features <COMMAND>",
         after_help = "Commands:\n  list    List feature flags and their state"
     )]
     Features(TuiPassthroughArgs),
-    /// Connect third-party harnesses through Codewhale (e.g. `integrations dsh status`).
+    /// Connect third-party harnesses through Coding Assistant (e.g. `integrations dsh status`).
     Integrations(TuiPassthroughArgs),
-    /// Run a local Codewhale server.
+    /// Run a local Coding Assistant server.
     #[command(after_help = "\
 Forwarded serve options:
       --mcp                 Start MCP server over stdio
@@ -355,29 +355,29 @@ Forwarded serve options:
       --cors-origin <URL>   Additional CORS origin to allow (repeatable)
       --auth-token <TOKEN>  Require this bearer token for /v1/* runtime API routes
       --insecure            Disable runtime API auth when no token is configured
-      --full-access         Run with Full Access: no approval prompts, no Codewhale sandbox (alias: --yolo)
+      --full-access         Run with Full Access: no approval prompts, no Coding Assistant sandbox (alias: --yolo)
 
-`codewhale serve --http` and `codewhale serve --mobile` remain compatibility
-aliases for `codewhale app-server --http` and `codewhale app-server --mobile`.
-New integrations should prefer `codewhale app-server --http` for the full Engine API.")]
+`coding-assistant serve --http` and `coding-assistant serve --mobile` remain compatibility
+aliases for `coding-assistant app-server --http` and `coding-assistant app-server --mobile`.
+New integrations should prefer `coding-assistant app-server --http` for the full Engine API.")]
     Serve(TuiPassthroughArgs),
     /// Open the first-class local browser client over the canonical Runtime API.
     #[command(
         after_help = "The browser receives a one-time loopback bootstrap capability, never the Runtime token.\nThe capability is exchanged for a bounded, process-local HttpOnly, SameSite=Strict web session and then invalidated."
     )]
     Web(WebArgs),
-    /// Sign in to your Codewhale account through the browser.
+    /// Sign in to your Coding Assistant account through the browser.
     #[command(after_help = LOGIN_AFTER_HELP)]
     Login(LoginArgs),
-    /// Sign out of Codewhale, keeping local model connections and work.
+    /// Sign out of Coding Assistant, keeping local model connections and work.
     Logout(LogoutArgs),
     /// Manage authentication credentials and provider mode.
     Auth(AuthArgs),
-    /// Manage your Codewhale account and its available features.
+    /// Manage your Coding Assistant account and its available features.
     #[command(visible_alias = "cloud")]
-    Account(codewhale_account_cli::CloudArgs),
-    /// Run a task on a Codewhale cloud computer using your configured model.
-    Dispatch(codewhale_account_cli::dispatch::DispatchArgs),
+    Account(coding_assistant_account_cli::CloudArgs),
+    /// Run a task on a Coding Assistant cloud computer using your configured model.
+    Dispatch(coding_assistant_account_cli::dispatch::DispatchArgs),
     /// Run MCP server mode over stdio.
     McpServer,
     /// Read/write/list config values.
@@ -388,21 +388,21 @@ New integrations should prefer `codewhale app-server --http` for the full Engine
     Thread(ThreadArgs),
     /// Run a command inside the sandbox.
     #[command(
-        override_usage = "codewhale sandbox <COMMAND>",
-        after_help = codewhale_tui::sandbox_subcommand_help()
+        override_usage = "coding-assistant sandbox <COMMAND>",
+        after_help = coding_assistant_tui::sandbox_subcommand_help()
     )]
     Sandbox(TuiPassthroughArgs),
     /// Expose the full Engine API with --http, or smaller compatibility controls.
     #[command(after_help = "\
 Transports:
-  codewhale app-server --http              Full HTTP/SSE runtime API (/v1/*) on 127.0.0.1:7878
-  codewhale app-server --mobile            Runtime API + phone control page (127.0.0.1 only)
-  codewhale app-server --stdio             Compatibility JSON-RPC controls and tool-free turns
-  codewhale app-server                     Initialized JSONL control over stdio on the canonical owner
+  coding-assistant app-server --http              Full HTTP/SSE runtime API (/v1/*) on 127.0.0.1:7878
+  coding-assistant app-server --mobile            Runtime API + phone control page (127.0.0.1 only)
+  coding-assistant app-server --stdio             Compatibility JSON-RPC controls and tool-free turns
+  coding-assistant app-server                     Initialized JSONL control over stdio on the canonical owner
 
-`--http` and `--mobile` serve the same mature runtime API as `codewhale serve
+`--http` and `--mobile` serve the same mature runtime API as `coding-assistant serve
 --http`/`--mobile`, which remain as compatibility aliases. The runtime API token
-is read from --auth-token, CODEWHALE_RUNTIME_TOKEN, or DEEPSEEK_RUNTIME_TOKEN.
+is read from --auth-token, CODING_ASSISTANT_RUNTIME_TOKEN, or DEEPSEEK_RUNTIME_TOKEN.
 
 Compatibility turns require explicit allowed_tools: []; use --http for tools,
 approvals, clarification and the full event journal.
@@ -412,37 +412,37 @@ See docs/RUNTIME_API.md.")]
     /// Generate shell completions.
     #[command(
         visible_alias = "completions",
-        after_help = r#"Every script completes both `codewhale` and the `codew` shorthand.
+        after_help = r#"Every script completes both `coding-assistant` and the `ca` shorthand.
 
 Examples:
   Bash (current shell only):
-    source <(codewhale completion bash)
+    source <(coding-assistant completion bash)
 
   Bash (persistent, Linux/bash-completion):
     mkdir -p ~/.local/share/bash-completion/completions
-    codewhale completion bash > ~/.local/share/bash-completion/completions/codewhale
+    coding-assistant completion bash > ~/.local/share/bash-completion/completions/coding-assistant
     # Requires bash-completion to be installed and loaded by your shell.
 
   Zsh:
     mkdir -p ~/.zfunc
-    codewhale completion zsh > ~/.zfunc/_codewhale
+    coding-assistant completion zsh > ~/.zfunc/_coding-assistant
     # Add to ~/.zshrc if needed:
     #   fpath=(~/.zfunc $fpath)
     #   autoload -Uz compinit && compinit
 
   Fish:
     mkdir -p ~/.config/fish/completions
-    codewhale completion fish > ~/.config/fish/completions/codewhale.fish
+    coding-assistant completion fish > ~/.config/fish/completions/coding-assistant.fish
 
   PowerShell (current shell only):
-    codewhale completion powershell | Out-String | Invoke-Expression
+    coding-assistant completion powershell | Out-String | Invoke-Expression
 
   PowerShell (persistent):
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PROFILE)
-    codewhale completion powershell >> $PROFILE
+    coding-assistant completion powershell >> $PROFILE
 
   Elvish:
-    codewhale completion elvish >> ~/.config/elvish/rc.elv
+    coding-assistant completion elvish >> ~/.config/elvish/rc.elv
 
 The command prints the completion script to stdout; redirect it to a path your shell loads automatically."#
     )]
@@ -455,7 +455,7 @@ The command prints the completion script to stdout; redirect it to a path your s
     Metrics(MetricsArgs),
     /// Update this release binary from GitHub (package-managed installs get migration instructions).
     #[command(
-        after_help = "GitHub Releases is the default source. Supported mirrors are explicit overrides or manifest-failure fallbacks. Checksums are required; older releases never replace a newer build.\n\nThe command prints the executable it will update. If you have multiple installs, run the intended binary by its full path.\n\nNew macOS/Linux install: curl -fsSL https://codewhale.net/install.sh | sh\nInstallation and PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md"
+        after_help = "GitHub Releases is the default source. Supported mirrors are explicit overrides or manifest-failure fallbacks. Checksums are required; older releases never replace a newer build.\n\nThe command prints the executable it will update. If you have multiple installs, run the intended binary by its full path.\n\nNew macOS/Linux install: curl -fsSL https://coding-assistant.net/install.sh | sh\nInstallation and PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md"
     )]
     Update(UpdateArgs),
     #[command(
@@ -469,7 +469,7 @@ The command prints the completion script to stdout; redirect it to a path your s
         yes: bool,
         #[arg(
             long,
-            help = "Also delete Codewhale's own data directory (config, secrets file, sessions); previewed unless --yes"
+            help = "Also delete Coding Assistant's own data directory (config, secrets file, sessions); previewed unless --yes"
         )]
         purge_data: bool,
     },
@@ -497,52 +497,52 @@ enum ProvidersCommand {
 
 /// The name of this crate's `[[bin]]` target, and the command users actually
 /// type. Completion scripts must register *this*, not the in-tree
-/// `codewhale-tui` binary that used to render them (#5526).
+/// `coding-assistant-tui` binary that used to render them (#5526).
 ///
 /// GitHub releases do not ship a separately compiled TUI: `release-artifacts.yml`
-/// builds `-p codewhale-cli` and publishes `codewhale` plus a byte-identical
-/// `codew` copy. The `codewhale-tui-*` filenames still attached to the release
+/// builds `-p coding-assistant-cli` and publishes `coding-assistant` plus a byte-identical
+/// `ca` copy. The `coding-assistant-tui-*` filenames still attached to the release
 /// are that same binary (a v0.9.4 updater bridge), not a third runtime.
-const COMPLETION_BIN_NAME: &str = "codewhale";
+const COMPLETION_BIN_NAME: &str = "coding-assistant";
 
-/// Releases publish `codew` as a byte-identical copy of `codewhale`
+/// Releases publish `ca` as a byte-identical copy of `coding-assistant`
 /// (`release-artifacts.yml` copies the binary and `cmp`s it), so a completion
-/// script that fires only for `codewhale` is half-installed for anyone who
+/// script that fires only for `coding-assistant` is half-installed for anyone who
 /// types the short name.
-const COMPLETION_ALIAS_NAME: &str = "codew";
+const COMPLETION_ALIAS_NAME: &str = "ca";
 
-const LOGIN_AFTER_HELP: &str = if codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN {
-    "Local use does not require a Codewhale account.\nConnect a model in the TUI with /provider, or run `codewhale auth set --provider <provider>`.\nSigning in preserves your selected model and does not upload existing local keys."
+const LOGIN_AFTER_HELP: &str = if coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN {
+    "Local use does not require a Coding Assistant account.\nConnect a model in the TUI with /provider, or run `coding-assistant auth set --provider <provider>`.\nSigning in preserves your selected model and does not upload existing local keys."
 } else {
-    "Codewhale accounts are not open yet, so this command does not sign in.\nLocal use does not require a Codewhale account.\nConnect a model in the TUI with /provider, or run `codewhale auth set --provider <provider>`."
+    "Coding Assistant accounts are not open yet, so this command does not sign in.\nLocal use does not require a Coding Assistant account.\nConnect a model in the TUI with /provider, or run `coding-assistant auth set --provider <provider>`."
 };
 
 fn exec_after_help() -> String {
     format!(
         "\
 Examples:
-  codewhale exec \"explain this function\"
-  codewhale exec --auto \"list crates/ with ls\"
-  codewhale exec --auto --output-format stream-json \"fix the failing test\"
+  coding-assistant exec \"explain this function\"
+  coding-assistant exec --auto \"list crates/ with ls\"
+  coding-assistant exec --auto --output-format stream-json \"fix the failing test\"
 
 Run options such as --model, --provider, --config and --profile work before or after exec:
-  codewhale --model MODEL exec \"explain this function\"
-  codewhale exec --model MODEL \"explain this function\"
+  coding-assistant --model MODEL exec \"explain this function\"
+  coding-assistant exec --model MODEL \"explain this function\"
 
 {}
 
-Plain `codewhale exec` runs the agent with the normal tool surface under the
+Plain `coding-assistant exec` runs the agent with the normal tool surface under the
 configured sandbox and approval posture. Use `--no-tools` for one answer with
 no tools. A reply cut off at the provider's output limit is continued in the
 same turn; a `--no-tools` run takes at most 8 model steps unless `--max-turns`
 says otherwise.
 --auto defaults to Full Access: no shell sandbox and trust mode on. Use --sandbox workspace-write to keep the shell sandbox and file-tool workspace restrictions; stricter configured policies also apply. A denied sandbox retry requires --allow-sandbox-elevation or --sandbox danger-full-access.
 Any --sandbox other than danger-full-access (or an equivalent sandbox_mode in config) disables trust mode.
-Runs that offer tools, stream-json runs, and resumed sessions are saved for codewhale sessions, exec --continue, and codewhale receipts <id>. Answer-only (--no-tools) text/--json runs are not saved unless compaction needs recovery.
+Runs that offer tools, stream-json runs, and resumed sessions are saved for coding-assistant sessions, exec --continue, and coding-assistant receipts <id>. Answer-only (--no-tools) text/--json runs are not saved unless compaction needs recovery.
 Put flags before the prompt. Put -- before a prompt starting with - or containing literal exec flags.
 Piped stdin is the prompt when no prompt argument is given, or is appended to it; with a prompt argument, stdin that sends nothing for 2 seconds is ignored with a note on stderr.
 ",
-        codewhale_tui::exec_options_help().trim_end()
+        coding_assistant_tui::exec_options_help().trim_end()
     )
 }
 
@@ -576,7 +576,7 @@ const ADVANCED_COMMANDS: &[&str] = &[
 
 pub(crate) fn command_with_open_gates() -> clap::Command {
     let mut cmd = Cli::command();
-    if !codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN {
+    if !coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN {
         cmd = cmd
             .mut_subcommand("login", |sub| sub.hide(true))
             .mut_subcommand("account", |account| {
@@ -597,7 +597,7 @@ fn user_facing_command() -> clap::Command {
         }
     }
     let mut paragraph =
-        String::from("Advanced commands (`codewhale help <command>` for details):\n ");
+        String::from("Advanced commands (`coding-assistant help <command>` for details):\n ");
     let mut width = 1;
     for name in listed {
         if width + name.len() + 1 > 78 {
@@ -615,11 +615,11 @@ fn user_facing_command() -> clap::Command {
 /// without its hidden commands, registered for both published command names.
 fn render_completion_script(shell: Shell) -> String {
     let full = command_with_open_gates().mut_subcommand("fleet", |forwarder| {
-        codewhale_tui::fleet_command_surface()
+        coding_assistant_tui::fleet_command_surface()
             .about(forwarder.get_about().cloned().unwrap_or_default())
     });
     let mut cmd = clap::Command::new(COMPLETION_BIN_NAME)
-        .version(env!("CODEWHALE_BUILD_VERSION"))
+        .version(env!("CODING_ASSISTANT_BUILD_VERSION"))
         .args(full.get_arguments().cloned())
         .subcommands(
             full.get_subcommands()
@@ -632,7 +632,7 @@ fn render_completion_script(shell: Shell) -> String {
     register_completion_alias(shell, script)
 }
 
-/// Extend a clap_complete script so the `codew` shorthand completes too.
+/// Extend a clap_complete script so the `ca` shorthand completes too.
 ///
 /// Each shell gets its own idiomatic hook rather than a second copy of the
 /// script: bash re-binds the generated function, zsh widens the `#compdef`
@@ -693,7 +693,7 @@ fn top_level_provider_override(
         return Ok(None);
     };
     if is_antigravity_legacy_selector(provider) {
-        bail!(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
+        bail!(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
     }
     if let Some(provider) = builtin_provider_arg(provider) {
         return Ok(Some(provider));
@@ -865,7 +865,7 @@ struct LaneLogProxyArgs {
     command: Vec<String>,
 }
 
-/// `codewhale lane …` — running workflow instances (#4176).
+/// `coding-assistant lane …` — running workflow instances (#4176).
 #[derive(Debug, Args)]
 struct LaneArgs {
     #[command(subcommand)]
@@ -961,7 +961,7 @@ enum LaneCommand {
         /// Branch name for the worktree (requires `--worktree-repo`).
         #[arg(long)]
         branch: Option<String>,
-        /// Worktree path (defaults to `<repo>/.codewhale/lanes/<lane-id>`).
+        /// Worktree path (defaults to `<repo>/.coding-assistant/lanes/<lane-id>`).
         #[arg(long, value_name = "DIR")]
         worktree_path: Option<PathBuf>,
         /// Worktree cleanup TTL seconds after stop (0 = immediate on stop).
@@ -973,7 +973,7 @@ enum LaneCommand {
     },
 }
 
-/// `codewhale workflow …` — Workflow entrypoints backed by Lanes (#4177/#4178).
+/// `coding-assistant workflow …` — Workflow entrypoints backed by Lanes (#4177/#4178).
 #[derive(Debug, Args)]
 struct WorkflowArgs {
     #[command(subcommand)]
@@ -984,7 +984,7 @@ struct WorkflowArgs {
 enum WorkflowCommand {
     /// Run a checked-in Workflow through a Runtime-backed Lane.
     Run {
-        /// Workflow name or path. `stopship` maps to .codewhale/workflows/stopship.workflow.py.
+        /// Workflow name or path. `stopship` maps to .coding-assistant/workflows/stopship.workflow.py.
         workflow: String,
         /// Named Fleet roster (e.g. stopship). The flag keeps its compatibility
         /// spelling. Without one, roles resolve against the built-in roster
@@ -1012,7 +1012,7 @@ enum WorkflowCommand {
         /// Branch name for the worktree (requires `--worktree-repo`).
         #[arg(long)]
         branch: Option<String>,
-        /// Worktree path (defaults to `<repo>/.codewhale/lanes/<lane-id>`).
+        /// Worktree path (defaults to `<repo>/.coding-assistant/lanes/<lane-id>`).
         #[arg(long, value_name = "DIR")]
         worktree_path: Option<PathBuf>,
         /// Worktree cleanup TTL seconds after stop (0 = immediate on stop).
@@ -1037,7 +1037,7 @@ struct LaneStartRequest {
 }
 
 fn start_lane(request: LaneStartRequest) -> Result<()> {
-    use codewhale_lane::{
+    use coding_assistant_lane::{
         LaneRegistry, LaneStartSpec, LaneStatus, RuntimeBackendKind, WorktreeProvision,
         resolve_backend,
     };
@@ -1063,12 +1063,12 @@ fn start_lane(request: LaneStartRequest) -> Result<()> {
     let log_proxy = (kind == RuntimeBackendKind::Tmux)
         .then(std::env::current_exe)
         .transpose()
-        .context("resolve current Codewhale executable for tmux log proxy")?;
+        .context("resolve current Coding Assistant executable for tmux log proxy")?;
     let reg = LaneRegistry::open_default()?;
     let mut record = reg.create_pending(workflow, fleet, issue, goal, kind, worktree_ttl_secs)?;
     let worktree = worktree_request.map(|(repo_root, branch_name, worktree_path)| {
         let path = worktree_path
-            .unwrap_or_else(|| repo_root.join(".codewhale").join("lanes").join(&record.id));
+            .unwrap_or_else(|| repo_root.join(".coding-assistant").join("lanes").join(&record.id));
         WorktreeProvision {
             repo_root,
             branch: branch_name,
@@ -1117,13 +1117,13 @@ fn start_lane(request: LaneStartRequest) -> Result<()> {
 }
 
 fn start_lane_with_backend(
-    backend: &dyn codewhale_lane::RuntimeBackend,
-    reg: &codewhale_lane::LaneRegistry,
-    record: &mut codewhale_lane::LaneRecord,
-    spec: &codewhale_lane::LaneStartSpec,
+    backend: &dyn coding_assistant_lane::RuntimeBackend,
+    reg: &coding_assistant_lane::LaneRegistry,
+    record: &mut coding_assistant_lane::LaneRecord,
+    spec: &coding_assistant_lane::LaneStartSpec,
 ) -> Result<()> {
     if let Err(error) = backend.start(reg, record, spec) {
-        if let Err(mark) = reg.mark_terminal_if_active(record, codewhale_lane::LaneStatus::Failed) {
+        if let Err(mark) = reg.mark_terminal_if_active(record, coding_assistant_lane::LaneStatus::Failed) {
             return Err(error.context(format!(
                 "lane {} start failed and could not be closed as failed: {mark:#}",
                 record.id
@@ -1154,9 +1154,9 @@ fn validate_lane_worktree_flags(
 /// Print one shared control receipt on the CLI surface.
 ///
 /// The CLI does not format Lane control results itself: it renders the same
-/// [`codewhale_lane::ControlReceipt`] the slash command and hotbar render, so
+/// [`coding_assistant_lane::ControlReceipt`] the slash command and hotbar render, so
 /// the three surfaces cannot drift in what they report (#1888).
-fn emit_control_receipt(receipt: &codewhale_lane::ControlReceipt, json: bool) -> Result<()> {
+fn emit_control_receipt(receipt: &coding_assistant_lane::ControlReceipt, json: bool) -> Result<()> {
     if json {
         // v0.9.2 compatibility: `lane list --json` has always emitted an array
         // of `LaneRecord`, and `lane status --json` a single one. Scripts
@@ -1164,10 +1164,10 @@ fn emit_control_receipt(receipt: &codewhale_lane::ControlReceipt, json: bool) ->
         // receipt does not replace it. The receipt is what every other verb
         // emits, and what the human renderer shows for these two.
         match receipt.operation {
-            codewhale_lane::ControlOperation::LaneList => {
+            coding_assistant_lane::ControlOperation::LaneList => {
                 println!("{}", serde_json::to_string_pretty(&receipt.lane_records)?);
             }
-            codewhale_lane::ControlOperation::LaneStatus => match receipt.lane_records.first() {
+            coding_assistant_lane::ControlOperation::LaneStatus => match receipt.lane_records.first() {
                 Some(record) => println!("{}", serde_json::to_string_pretty(record)?),
                 // Legacy behaviour for an unknown id: `reg.load()` failed, so
                 // the command errored on stderr and printed *nothing* on
@@ -1196,22 +1196,22 @@ fn emit_control_receipt(receipt: &codewhale_lane::ControlReceipt, json: bool) ->
 }
 
 fn run_lane_control(
-    operation: codewhale_lane::ControlOperation,
+    operation: coding_assistant_lane::ControlOperation,
     lane_id: Option<&str>,
     json: bool,
 ) -> Result<()> {
-    if matches!(operation, codewhale_lane::ControlOperation::LaneList)
-        && codewhale_lane::lane_registry_root().is_ok_and(|root| !root.exists())
+    if matches!(operation, coding_assistant_lane::ControlOperation::LaneList)
+        && coding_assistant_lane::lane_registry_root().is_ok_and(|root| !root.exists())
     {
         if json {
             println!("[]");
         } else {
-            println!("No lanes yet. Start one with `codewhale lane start`.");
+            println!("No lanes yet. Start one with `coding-assistant lane start`.");
         }
         return Ok(());
     }
-    let receipt = codewhale_lane::control::execute_lane_control(
-        codewhale_lane::ControlSurface::Cli,
+    let receipt = coding_assistant_lane::control::execute_lane_control(
+        coding_assistant_lane::ControlSurface::Cli,
         operation,
         lane_id,
     );
@@ -1266,7 +1266,7 @@ fn read_tail_lines(
 }
 
 fn run_lane_command(args: LaneArgs) -> Result<()> {
-    use codewhale_lane::{ControlOperation, LaneRegistry, backend_for};
+    use coding_assistant_lane::{ControlOperation, LaneRegistry, backend_for};
     use std::io::{BufRead, Write};
     use std::process::Command;
     use std::thread;
@@ -1407,7 +1407,7 @@ fn run_lane_command(args: LaneArgs) -> Result<()> {
 }
 
 fn run_lane_log_proxy_command(args: LaneLogProxyArgs) -> Result<()> {
-    let exit_code = codewhale_lane::run_lane_log_proxy(codewhale_lane::LaneLogProxySpec {
+    let exit_code = coding_assistant_lane::run_lane_log_proxy(coding_assistant_lane::LaneLogProxySpec {
         command: args.command,
         log_path: args.log_path,
         receipt_path: args.receipt_path,
@@ -1451,9 +1451,9 @@ fn run_workflow_command(
             };
 
             if let Some(name) = fleet.as_deref() {
-                let roots = codewhale_engine::fleet::exact::fleet_search_roots(&workspace);
+                let roots = coding_assistant_engine::fleet::exact::fleet_search_roots(&workspace);
                 let loaded =
-                    codewhale_workflow::load_named_fleet(name, &roots).with_context(|| {
+                    coding_assistant_workflow::load_named_fleet(name, &roots).with_context(|| {
                         format!("load Fleet `{name}` from {}", display_roots(&roots))
                     })?;
                 if workflow == "stopship" || name == "stopship" {
@@ -1561,9 +1561,9 @@ fn workflow_source_candidates(
         format!("workflows/{raw}.workflow.py"),
         format!("workflows/{normalized}.workflow.py"),
     ];
-    if codewhale_runtime::config::is_workspace_trusted(workspace) {
-        relative.push(format!(".codewhale/workflows/{raw}.workflow.py"));
-        relative.push(format!(".codewhale/workflows/{normalized}.workflow.py"));
+    if coding_assistant_runtime::config::is_workspace_trusted(workspace) {
+        relative.push(format!(".coding-assistant/workflows/{raw}.workflow.py"));
+        relative.push(format!(".coding-assistant/workflows/{normalized}.workflow.py"));
     }
     for rel in relative {
         let path = workspace.join(rel);
@@ -1600,12 +1600,12 @@ fn validate_workflow_source_file(path: &Path) -> Result<()> {
     }
     let source =
         String::from_utf8(bytes).with_context(|| format!("read {} as UTF-8", path.display()))?;
-    codewhale_workflow_py::validate_workflow_source(&source)
+    coding_assistant_workflow_py::validate_workflow_source(&source)
         .with_context(|| format!("parse Python Workflow {}", path.display()))?;
     Ok(())
 }
 
-fn display_roots(roots: &[codewhale_workflow::FleetSearchRoot]) -> String {
+fn display_roots(roots: &[coding_assistant_workflow::FleetSearchRoot]) -> String {
     roots
         .iter()
         .map(|root| root.root.display().to_string())
@@ -1679,10 +1679,10 @@ fn workflow_exec_command(spec: WorkflowExecSpec<'_>) -> Result<WorkflowProcessSp
         // Build argv with explicit config path like the previous dispatcher did.
         let mut args = Vec::new();
         let executable = std::env::current_exe()
-            .context("resolve current Codewhale executable for workflow lane")?;
+            .context("resolve current Coding Assistant executable for workflow lane")?;
         let executable = executable.into_os_string().into_string().map_err(|path| {
             anyhow!(
-                "current Codewhale executable path is not valid UTF-8: {}",
+                "current Coding Assistant executable path is not valid UTF-8: {}",
                 PathBuf::from(path).display()
             )
         })?;
@@ -1751,7 +1751,7 @@ fn lane_process_spec_from_argv(argv: &[String]) -> Result<WorkflowProcessSpec> {
     })
 }
 
-/// Flags for `codewhale remote-setup`. Forwarded to the TUI binary, which owns
+/// Flags for `coding-assistant remote-setup`. Forwarded to the TUI binary, which owns
 /// the interactive wizard and bundle generation.
 #[derive(Debug, Args, Clone, Default)]
 struct RemoteSetupArgs {
@@ -1764,7 +1764,7 @@ struct RemoteSetupArgs {
     /// Provider slug; validated against the provider registry. Skips the prompt.
     #[arg(long)]
     provider: Option<String>,
-    /// Bundle output directory (default `./codewhale-deploy/<cloud>-<bridge>`).
+    /// Bundle output directory (default `./coding-assistant-deploy/<cloud>-<bridge>`).
     #[arg(long, value_name = "DIR")]
     out: Option<PathBuf>,
     /// Emit the bundle, do not provision (default).
@@ -1843,8 +1843,8 @@ struct LoginArgs {
     /// Maximum time to wait for browser authorization.
     #[arg(
         long = "timeout-seconds",
-        default_value_t = codewhale_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
-        value_parser = clap::value_parser!(u64).range(1..=codewhale_account_cli::MAX_LOGIN_TIMEOUT_SECONDS)
+        default_value_t = coding_assistant_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
+        value_parser = clap::value_parser!(u64).range(1..=coding_assistant_account_cli::MAX_LOGIN_TIMEOUT_SECONDS)
     )]
     timeout_seconds: u64,
     /// Legacy provider-key flag: rejected with a redirect to `auth set`.
@@ -1878,8 +1878,8 @@ enum AuthCommand {
 
     /// Sign in to xAI/Grok with an SSH-friendly device code; run again to switch accounts.
     ///
-    /// The account you approve on the xAI page replaces the Codewhale-owned
-    /// xAI sign-in. `codewhale auth status --provider xai` shows which
+    /// The account you approve on the xAI page replaces the CodingAssistant-owned
+    /// xAI sign-in. `coding-assistant auth status --provider xai` shows which
     /// account is signed in.
     #[command(name = "xai-device")]
     XaiDevice,
@@ -1888,8 +1888,8 @@ enum AuthCommand {
     /// Opens the ChatGPT sign-in page (PKCE loopback) and asks you to sign
     /// in, so you can choose a different account than the one the browser
     /// is using; if it does not, open the printed URL in a private window.
-    /// The account you choose replaces the Codewhale-owned ChatGPT sign-in.
-    /// `codewhale auth status --provider openai-codex` shows which account
+    /// The account you choose replaces the CodingAssistant-owned ChatGPT sign-in.
+    /// `coding-assistant auth status --provider openai-codex` shows which account
     /// is signed in.
     #[command(name = "chatgpt")]
     Chatgpt {
@@ -1900,7 +1900,7 @@ enum AuthCommand {
         #[arg(long = "new-account", alias = "switch", default_value_t = false)]
         new_account: bool,
     },
-    /// Revoke Codewhale-owned ChatGPT tokens. Codex CLI consent is unchanged.
+    /// Revoke CodingAssistant-owned ChatGPT tokens. Codex CLI consent is unchanged.
     #[command(name = "chatgpt-revoke")]
     ChatgptRevoke,
     #[command(name = "claude", aliases = ["anthropic", "claude-revoke"], hide = true)]
@@ -1911,7 +1911,7 @@ enum AuthCommand {
     /// exchanges the authorization code for a durable `sk-orca-...` API key.
     /// The key is billed to your OrcaRouter account and revocable there.
     /// To paste an existing key instead, use
-    /// `codewhale auth set --provider orcarouter`.
+    /// `coding-assistant auth set --provider orcarouter`.
     #[command(name = "orcarouter")]
     Orcarouter,
     /// Explicitly allow read-only access to one credential file owned by
@@ -2020,7 +2020,7 @@ enum ConfigCommand {
     Unset {
         key: String,
     },
-    /// Review first-party usage reporting by Codewhale (default on).
+    /// Review first-party usage reporting by Coding Assistant (default on).
     Telemetry {
         /// Optional compatibility form: enable future sessions under this policy version.
         #[arg(long, value_name = "VERSION")]
@@ -2046,7 +2046,7 @@ enum ConfigCommand {
     Export(config_bundles::ExportArgs),
     /// Move legacy top-level `base_url` / `api_key` into their
     /// `[providers.<name>]` tables, keeping comments. Writes a one-time,
-    /// credential-free backup first. Codewhale already reads the old shape;
+    /// credential-free backup first. Coding Assistant already reads the old shape;
     /// this only tidies the file.
     Migrate {
         /// Print what would move without writing anything.
@@ -2062,13 +2062,13 @@ enum ConfigCommand {
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
 enum LegacyRootPreferArg {
-    /// Keep the top-level value (the key Codewhale sends today).
+    /// Keep the top-level value (the key Coding Assistant sends today).
     TopLevel,
     /// Keep the `[providers.<name>]` value.
     Table,
 }
 
-impl From<LegacyRootPreferArg> for codewhale_config::legacy_root::LegacyRootPrefer {
+impl From<LegacyRootPreferArg> for coding_assistant_config::legacy_root::LegacyRootPrefer {
     fn from(value: LegacyRootPreferArg) -> Self {
         match value {
             LegacyRootPreferArg::TopLevel => Self::TopLevel,
@@ -2156,11 +2156,11 @@ struct AppServerArgs {
     describe_target: bool,
     /// Serve the full HTTP/SSE runtime API (`/v1/*`: sessions, threads, turns,
     /// approvals, events, usage, fleet, tasks). This is the canonical runtime
-    /// API surface; it delegates to the same server as `codewhale serve --http`.
+    /// API surface; it delegates to the same server as `coding-assistant serve --http`.
     #[arg(long, conflicts_with_all = ["stdio", "mobile"])]
     http: bool,
     /// Serve the runtime API plus the phone-friendly mobile control page.
-    /// Equivalent to the legacy `codewhale serve --mobile`.
+    /// Equivalent to the legacy `coding-assistant serve --mobile`.
     #[arg(long, conflicts_with = "stdio")]
     mobile: bool,
     /// Run initialized compatibility control over stdio (also the bare default).
@@ -2168,15 +2168,15 @@ struct AppServerArgs {
     #[arg(long, default_value_t = false)]
     stdio: bool,
     /// Run as the desktop daemon: the same JSON-RPC control transport as
-    /// `--stdio`, served on a user-private local endpoint under the Codewhale
+    /// `--stdio`, served on a user-private local endpoint under the Coding Assistant
     /// runtime directory (Unix socket or Windows named pipe). Clients must
     /// authenticate and `daemon/attach` first.
     #[arg(long, default_value_t = false, conflicts_with_all = ["stdio", "http", "mobile"])]
     socket: bool,
     /// Socket path override for --socket. Defaults to
-    /// `$CODEWHALE_HOME/run/daemon.sock`, else `$XDG_RUNTIME_DIR/codewhale/daemon.sock`,
-    /// else `~/Library/Application Support/codewhale/daemon.sock` (macOS) or
-    /// `~/.codewhale/run/daemon.sock`.
+    /// `$CODING_ASSISTANT_HOME/run/daemon.sock`, else `$XDG_RUNTIME_DIR/coding-assistant/daemon.sock`,
+    /// else `~/Library/Application Support/coding-assistant/daemon.sock` (macOS) or
+    /// `~/.coding-assistant/run/daemon.sock`.
     #[arg(long = "socket-path", requires = "socket")]
     socket_path: Option<PathBuf>,
     /// Show a QR code for the mobile URL in the terminal (requires --mobile).
@@ -2195,7 +2195,7 @@ struct AppServerArgs {
     #[arg(long)]
     config: Option<PathBuf>,
     /// Bearer token required on runtime API routes. Visible in the process
-    /// list; prefer CODEWHALE_RUNTIME_TOKEN.
+    /// list; prefer CODING_ASSISTANT_RUNTIME_TOKEN.
     #[arg(long = "auth-token")]
     auth_token: Option<String>,
     #[arg(long, default_value_t = false)]
@@ -2210,13 +2210,13 @@ fn install_rustls_crypto_provider() {
 
 pub fn run_cli() -> std::process::ExitCode {
     install_rustls_crypto_provider();
-    codewhale_engine::install_lane_git();
+    coding_assistant_engine::install_lane_git();
 
     let outcome = run();
-    codewhale_app_server::runtime_api::listener::discard_runtime_listener_handoff();
+    coding_assistant_app_server::runtime_api::listener::discard_runtime_listener_handoff();
     // A config write may have moved legacy top-level `base_url` / `api_key`
     // into their provider tables (#6394); say so once, off stdout.
-    for notice in codewhale_config::legacy_root::take_notices() {
+    for notice in coding_assistant_config::legacy_root::take_notices() {
         eprintln!("note: {notice}");
     }
     match outcome {
@@ -2238,15 +2238,15 @@ pub fn run_cli() -> std::process::ExitCode {
             for cause in err.chain().skip(1) {
                 eprintln!("  caused by: {cause}");
             }
-            // A Codewhale account failure carries a class: CI logs must be
+            // A Coding Assistant account failure carries a class: CI logs must be
             // able to tell a bad credential from an unconfigured agent model
             // without parsing English, and the machine-readable code beside
             // it names the control-plane branch that was taken.
             if let Some(machine) =
-                err.downcast_ref::<codewhale_account_cli::machine::MachineError>()
+                err.downcast_ref::<coding_assistant_account_cli::machine::MachineError>()
             {
                 eprintln!(
-                    "  codewhale: code={} status={}",
+                    "  coding-assistant: code={} status={}",
                     machine.code, machine.status
                 );
                 if let Ok(code) = u8::try_from(machine.exit_code) {
@@ -2288,11 +2288,11 @@ fn config_store_path_for_dispatch(
         // must be read and updated in place rather than shadowed by a new
         // empty document.
         let current = cwd
-            .join(codewhale_config::CODEWHALE_APP_DIR)
-            .join(codewhale_config::CONFIG_FILE_NAME);
+            .join(coding_assistant_config::CODING_ASSISTANT_APP_DIR)
+            .join(coding_assistant_config::CONFIG_FILE_NAME);
         let legacy = cwd
-            .join(codewhale_config::LEGACY_APP_DIR)
-            .join(codewhale_config::CONFIG_FILE_NAME);
+            .join(coding_assistant_config::LEGACY_APP_DIR)
+            .join(coding_assistant_config::CONFIG_FILE_NAME);
         if !current.is_file() && legacy.is_file() {
             return Some(legacy);
         }
@@ -2389,15 +2389,15 @@ fn refuse_removed_command_word(cli: &Cli, argv: &[std::ffi::OsString]) -> Result
         return Ok(());
     }
     let replacement = match word.as_str() {
-        "run" => "use `codewhale exec <PROMPT>`, or `codewhale sandbox run <COMMAND>`",
-        "pr" => "use `codewhale review --pr <NUMBER>`",
+        "run" => "use `coding-assistant exec <PROMPT>`, or `coding-assistant sandbox run <COMMAND>`",
+        "pr" => "use `coding-assistant review --pr <NUMBER>`",
         "apply" => "use `git apply <PATCH>`",
-        "scorecard" => "use `codewhale metrics` for recorded usage and cost",
-        "session-diagnostics" => "use `codewhale receipts <ID>` for a session's failures",
+        "scorecard" => "use `coding-assistant metrics` for recorded usage and cost",
+        "session-diagnostics" => "use `coding-assistant receipts <ID>` for a session's failures",
         _ => return Ok(()),
     };
     bail!(
-        "`codewhale {word}` was removed; {replacement}. To send a prompt that starts with `{word}`, put -- before it."
+        "`coding-assistant {word}` was removed; {replacement}. To send a prompt that starts with `{word}`, put -- before it."
     )
 }
 
@@ -2424,7 +2424,7 @@ fn retired_output_mode_warning(cli: &Cli) -> Option<&'static str> {
 /// keeps its existing bounded diagnostics instead of adding interactive advice.
 fn argv_secret_warning(cli: &Cli, command: Option<&Commands>) -> Option<&'static str> {
     const RUNTIME_TOKEN: &str =
-        "warning: --auth-token is visible in the process list; use CODEWHALE_RUNTIME_TOKEN instead";
+        "warning: --auth-token is visible in the process list; use CODING_ASSISTANT_RUNTIME_TOKEN instead";
     match command {
         Some(Commands::AppServer(args)) if args.auth_token.is_some() => Some(RUNTIME_TOKEN),
         Some(Commands::Serve(args))
@@ -2448,7 +2448,7 @@ fn argv_secret_warning(cli: &Cli, command: Option<&Commands>) -> Option<&'static
             command: AuthCommand::PrintApiKey { .. },
         })) => None,
         _ if cli.api_key.is_some() => Some(
-            "warning: --api-key is visible in the process list; use `codewhale auth set --api-key-stdin` or the provider's API-key env var instead",
+            "warning: --api-key is visible in the process list; use `coding-assistant auth set --api-key-stdin` or the provider's API-key env var instead",
         ),
         _ => None,
     }
@@ -2456,7 +2456,7 @@ fn argv_secret_warning(cli: &Cli, command: Option<&Commands>) -> Option<&'static
 
 fn run() -> Result<()> {
     let inherited_listener =
-        codewhale_app_server::runtime_api::listener::prepare_runtime_listener_handoff()?;
+        coding_assistant_app_server::runtime_api::listener::prepare_runtime_listener_handoff()?;
     let argv: Vec<_> = std::env::args_os().collect();
     let matches = user_facing_command().get_matches_from(&argv);
     let project_bundle_scope = config_command_targets_project(&matches);
@@ -2479,7 +2479,7 @@ fn run() -> Result<()> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()?;
-        return runtime.block_on(codewhale_app_server::native_runtime::run_attach_only(
+        return runtime.block_on(coding_assistant_app_server::native_runtime::run_attach_only(
             args.describe_target,
         ));
     }
@@ -2562,7 +2562,7 @@ fn run() -> Result<()> {
     }
     refuse_unused_role(&cli, command.as_ref())?;
     if matches!(command, None | Some(Commands::Exec(_))) {
-        codewhale_config::require_explicit_config_exists(cli.config.clone())?;
+        coding_assistant_config::require_explicit_config_exists(cli.config.clone())?;
         if let Some(dir) = cli.workspace.as_ref()
             && !dir.exists()
         {
@@ -2586,11 +2586,11 @@ fn run() -> Result<()> {
     };
     let settings_selection: Result<()> = match explicit_config {
         Some(path) => Ok(Some(path)),
-        None => codewhale_paths::config_path_override().map_err(anyhow::Error::new),
+        None => coding_assistant_paths::config_path_override().map_err(anyhow::Error::new),
     }
     .and_then(|path| {
         if let Some(path) = path {
-            codewhale_runtime::settings::Settings::select_launch_config(&path)?;
+            coding_assistant_runtime::settings::Settings::select_launch_config(&path)?;
         }
         Ok(())
     });
@@ -2605,7 +2605,7 @@ fn run() -> Result<()> {
     let account_profile = cli
         .profile
         .clone()
-        .or_else(|| std::env::var("CODEWHALE_PROFILE").ok())
+        .or_else(|| std::env::var("CODING_ASSISTANT_PROFILE").ok())
         .or_else(|| std::env::var("DEEPSEEK_PROFILE").ok());
     let runtime_provider = top_level_provider_override(cli.provider.as_deref(), command.as_ref())?;
     let uses_raw_tui_provider = cli.provider.is_some() && runtime_provider.is_none();
@@ -2652,7 +2652,7 @@ fn run() -> Result<()> {
     if matches!(command, None | Some(Commands::Exec(_) | Commands::Fleet(_))) {
         for warning in
             permission_rule_warnings(&store).chain(store.config.extras.iter().filter_map(
-                |(key, value)| codewhale_runtime::config_keys::config_typo_warning(key, value),
+                |(key, value)| coding_assistant_runtime::config_keys::config_typo_warning(key, value),
             ))
         {
             eprintln!("warning: {warning}");
@@ -2660,7 +2660,7 @@ fn run() -> Result<()> {
     }
     // Root session flags only reach the TUI through the `None` branch below;
     // no subcommand handler reads them. Accepting them silently resumes
-    // nothing -- `codewhale --resume abc exec "..."` would start a fresh
+    // nothing -- `coding-assistant --resume abc exec "..."` would start a fresh
     // session while looking like it continued one.
     if command.is_some()
         && (cli.continue_session || cli.resume.is_some() || cli.session_id.is_some())
@@ -2668,7 +2668,7 @@ fn run() -> Result<()> {
         anyhow::bail!(
             "--continue/--resume/--session-id apply to the interactive session and \
              cannot be combined with a subcommand. Run them without a subcommand, or \
-             use the subcommand's own flag (for example `codewhale exec --session-id <id>`)."
+             use the subcommand's own flag (for example `coding-assistant exec --session-id <id>`)."
         );
     }
     // Only config inspection needs the store overlay. Runtime overrides use
@@ -2682,7 +2682,7 @@ fn run() -> Result<()> {
         && io::stdout().is_terminal()
         && io::stderr().is_terminal()
         && let Some(notice) =
-            codewhale_tui::whats_new::plain_cli_notice(store.config.extras.get("update"))
+            coding_assistant_tui::whats_new::plain_cli_notice(store.config.extras.get("update"))
     {
         eprintln!("{notice}\n");
     }
@@ -2805,7 +2805,7 @@ fn run() -> Result<()> {
             }
             let mut overrides = runtime_overrides.clone();
             if overrides.provider.is_none()
-                && let Some(provider) = codewhale_account_cli::machine_review_provider()?
+                && let Some(provider) = coding_assistant_account_cli::machine_review_provider()?
             {
                 overrides.provider = Some(provider);
             }
@@ -2846,8 +2846,8 @@ fn run() -> Result<()> {
         }
         Some(Commands::Login(args)) => {
             reject_legacy_login_provider_args(&args)?;
-            codewhale_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
-            codewhale_account_cli::run_account_login(
+            coding_assistant_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
+            coding_assistant_account_cli::run_account_login(
                 args.no_open,
                 args.timeout_seconds,
                 account_profile.as_deref(),
@@ -2859,7 +2859,7 @@ fn run() -> Result<()> {
                 confirm_logout(args.yes)?;
                 run_logout_command(&mut store, account_profile.as_deref())
             } else {
-                codewhale_account_cli::run_account_logout(account_profile.as_deref(), &mut store)
+                coding_assistant_account_cli::run_account_logout(account_profile.as_deref(), &mut store)
             }
         }
         Some(Commands::Auth(args)) => match args.command {
@@ -2897,7 +2897,7 @@ fn run() -> Result<()> {
                     vec!["auth".to_string(), "xai-device".to_string()],
                 )
             }
-            AuthCommand::Claude => bail!(codewhale_config::credentials::CLAUDE_SIGN_IN_REMOVED),
+            AuthCommand::Claude => bail!(coding_assistant_config::credentials::CLAUDE_SIGN_IN_REMOVED),
             AuthCommand::Chatgpt {
                 reauth,
                 new_account,
@@ -2932,7 +2932,7 @@ fn run() -> Result<()> {
             } => {
                 // Like `doctor`, this is a read-only diagnostic. Starting a
                 // telemetry session here would create
-                // `$CODEWHALE_HOME/telemetry` before the report could truthfully
+                // `$CODING_ASSISTANT_HOME/telemetry` before the report could truthfully
                 // say the isolated home is missing.
                 run_auth_command_with_runtime(
                     &mut store,
@@ -2960,12 +2960,12 @@ fn run() -> Result<()> {
             }
         },
         Some(Commands::Account(args)) => {
-            codewhale_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
-            codewhale_account_cli::run(args, account_profile.as_deref(), &mut store)
+            coding_assistant_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
+            coding_assistant_account_cli::run(args, account_profile.as_deref(), &mut store)
         }
         Some(Commands::Dispatch(args)) => {
-            codewhale_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
-            codewhale_account_cli::dispatch::run(args, account_profile.as_deref(), &mut store)
+            coding_assistant_account_cli::reject_inline_api_key(cli.api_key.as_deref())?;
+            coding_assistant_account_cli::dispatch::run(args, account_profile.as_deref(), &mut store)
         }
         Some(Commands::McpServer) => {
             let resolved_runtime = resolve_runtime_for_dispatch(&mut store, &runtime_overrides);
@@ -3094,7 +3094,7 @@ fn run() -> Result<()> {
 fn route_requires_go_inventory(resolved: &ResolvedRuntimeOptions) -> bool {
     matches!(
         &resolved.route,
-        Err(codewhale_config::route::RouteError::UnsupportedModelProtocol { provider, .. })
+        Err(coding_assistant_config::route::RouteError::UnsupportedModelProtocol { provider, .. })
             if provider.as_str() == ProviderKind::OpencodeGo.as_str()
     )
 }
@@ -3285,7 +3285,7 @@ fn capture_exec_startup_options(cli: &mut Cli) -> Result<()> {
     let Some(Commands::Exec(args)) = cli.command.as_ref() else {
         return Ok(());
     };
-    let mut startup = vec!["codewhale".to_string()];
+    let mut startup = vec!["coding-assistant".to_string()];
     let mut forwarded = Vec::with_capacity(args.args.len());
     let mut seen = std::collections::HashSet::new();
     let mut args = args.args.iter();
@@ -3342,7 +3342,7 @@ fn capture_exec_startup_options(cli: &mut Cli) -> Result<()> {
     Ok(())
 }
 
-/// `codewhale login` used to configure provider API keys; that surface moved
+/// `coding-assistant login` used to configure provider API keys; that surface moved
 /// to `auth set --provider`. The hidden legacy flags stay parseable so the
 /// redirect below can name the replacement instead of an unknown-flag error.
 fn reject_legacy_login_provider_args(args: &LoginArgs) -> Result<()> {
@@ -3350,16 +3350,16 @@ fn reject_legacy_login_provider_args(args: &LoginArgs) -> Result<()> {
         return Ok(());
     }
     bail!(
-        "`codewhale login` now signs in to your Codewhale account via the browser device flow. \
-         To configure a provider key, run `codewhale auth set --provider <provider>` (hidden prompt) \
-         or `codewhale auth set --provider <provider> --api-key-stdin`."
+        "`coding-assistant login` now signs in to your Coding Assistant account via the browser device flow. \
+         To configure a provider key, run `coding-assistant auth set --provider <provider>` (hidden prompt) \
+         or `coding-assistant auth set --provider <provider> --api-key-stdin`."
     )
 }
 
 const LOGOUT_CONFIRM_PROMPT: &str = "This deletes every saved provider API key and OAuth login, \
-the Codewhale account session. Type 'yes' to log out: ";
+the Coding Assistant account session. Type 'yes' to log out: ";
 
-/// `codewhale logout --all` wipes every provider credential at once, so it must
+/// `coding-assistant logout --all` wipes every provider credential at once, so it must
 /// not run on a stray keystroke. Non-interactive callers opt in with `--all --yes`.
 fn confirm_logout(yes: bool) -> Result<()> {
     if yes {
@@ -3396,7 +3396,7 @@ fn run_logout_command_with_secrets(
     secrets: &Secrets,
     profile: Option<&str>,
 ) -> Result<()> {
-    let failures = codewhale_config::with_xai_oauth_revocation_transaction(|| {
+    let failures = coding_assistant_config::with_xai_oauth_revocation_transaction(|| {
         run_logout_command_with_secrets_unlocked(store, secrets, profile)
     })?;
     if !failures.is_empty() {
@@ -3441,7 +3441,7 @@ fn run_logout_command_with_secrets_unlocked(
     if openai_codex
         .oauth_credential_generation
         .as_deref()
-        .is_some_and(codewhale_config::is_valid_chatgpt_oauth_generation)
+        .is_some_and(coding_assistant_config::is_valid_chatgpt_oauth_generation)
     {
         openai_codex.oauth_credential_generation = None;
         if openai_codex.auth_mode.as_deref() == Some("oauth") {
@@ -3456,16 +3456,16 @@ fn run_logout_command_with_secrets_unlocked(
     let mut keyring_failures = clear_all_provider_api_keys_from_keyring(secrets);
     // Already inside with_xai_oauth_revocation_transaction: the locked
     // variant must not re-enter the non-reentrant lifecycle mutex.
-    if let Err(error) = codewhale_config::clear_all_claude_oauth_credentials_locked() {
+    if let Err(error) = coding_assistant_config::clear_all_claude_oauth_credentials_locked() {
         keyring_failures.push(format!("Claude sign-in: {error}"));
     }
-    if let Err(error) = codewhale_config::clear_all_chatgpt_oauth_credentials_locked() {
+    if let Err(error) = coding_assistant_config::clear_all_chatgpt_oauth_credentials_locked() {
         keyring_failures.push(format!("chatgpt oauth: {error}"));
     }
     if let Err(error) = clear_legacy_sandbox_slot(secrets) {
         keyring_failures.push(format!(
             "{}: {error}",
-            codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT
+            coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT
         ));
     }
     if let Err(error) = clear_account_session(profile) {
@@ -3476,21 +3476,21 @@ fn run_logout_command_with_secrets_unlocked(
     Ok(keyring_failures)
 }
 
-fn clear_legacy_sandbox_slot(secrets: &Secrets) -> Result<(), codewhale_secrets::SecretsError> {
+fn clear_legacy_sandbox_slot(secrets: &Secrets) -> Result<(), coding_assistant_secrets::SecretsError> {
     if secrets
-        .get(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT)?
+        .get(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT)?
         .is_some_and(|value| !value.trim().is_empty())
     {
-        secrets.delete(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT)?;
+        secrets.delete(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT)?;
     }
     Ok(())
 }
 
 fn clear_account_session(profile: Option<&str>) -> Result<(), String> {
-    use codewhale_secrets::account::{AccountSessionStore, secure_account_session_secrets};
+    use coding_assistant_secrets::account::{AccountSessionStore, secure_account_session_secrets};
     let secrets = secure_account_session_secrets().map_err(|error| error.to_string())?;
     let api_base =
-        codewhale_account_cli::account_api_base(None).map_err(|error| error.to_string())?;
+        coding_assistant_account_cli::account_api_base(None).map_err(|error| error.to_string())?;
     AccountSessionStore::new(secrets, profile, &api_base)
         .clear()
         .map_err(|error| error.to_string())
@@ -3499,7 +3499,7 @@ fn clear_account_session(profile: Option<&str>) -> Result<(), String> {
 #[cfg(test)]
 fn no_keyring_secrets() -> Secrets {
     Secrets::new(std::sync::Arc::new(
-        codewhale_secrets::InMemoryKeyringStore::new(),
+        coding_assistant_secrets::InMemoryKeyringStore::new(),
     ))
 }
 
@@ -3513,7 +3513,7 @@ fn clear_auth_provider(
     if provider == ProviderKind::Antigravity {
         return clear_legacy_antigravity_config(store, secrets).map(|()| None);
     }
-    let outcome = codewhale_config::credentials::clear_provider_api_key(store, secrets, provider)?;
+    let outcome = coding_assistant_config::credentials::clear_provider_api_key(store, secrets, provider)?;
     let slot = outcome.slot;
     // The secret-store leg used to fail silently here, which meant `auth clear`
     // could print success while the key was still in the keyring. The config
@@ -3532,9 +3532,9 @@ fn clear_auth_provider(
     Ok(None)
 }
 
-/// Remove only Codewhale-owned state for the retired Antigravity route.
+/// Remove only CodingAssistant-owned state for the retired Antigravity route.
 ///
-/// This deliberately operates on the already-loaded Codewhale config and its
+/// This deliberately operates on the already-loaded Coding Assistant config and its
 /// own secret slot. It never resolves an external credential path, reads an
 /// environment credential, or invokes a Google/Antigravity logout or revoke
 /// flow.
@@ -3544,7 +3544,7 @@ fn clear_legacy_antigravity_config(store: &mut ConfigStore, secrets: &Secrets) -
     let original_config = store.config.clone();
     let prior_secret = secrets.get(slot).map_err(|error| {
         anyhow!(
-            "could not snapshot the Codewhale-owned legacy {slot} secret slot before clearing it: {error}; config was not changed"
+            "could not snapshot the CodingAssistant-owned legacy {slot} secret slot before clearing it: {error}; config was not changed"
         )
     })?;
 
@@ -3561,7 +3561,7 @@ fn clear_legacy_antigravity_config(store: &mut ConfigStore, secrets: &Secrets) -
     if let Err(error) = secrets.delete(slot) {
         store.config = original_config;
         return Err(anyhow!(
-            "could not clear the Codewhale-owned legacy {slot} secret slot: {error}; config was not changed"
+            "could not clear the CodingAssistant-owned legacy {slot} secret slot: {error}; config was not changed"
         ));
     }
 
@@ -3570,19 +3570,19 @@ fn clear_legacy_antigravity_config(store: &mut ConfigStore, secrets: &Secrets) -
         if let Some(previous) = prior_secret {
             let current = secrets.get(slot).map_err(|rollback| {
                 anyhow!(
-                    "{error}; additionally could not verify rollback of the Codewhale-owned legacy {slot} secret slot: {rollback}"
+                    "{error}; additionally could not verify rollback of the CodingAssistant-owned legacy {slot} secret slot: {rollback}"
                 )
             })?;
             match current {
                 None => secrets.set(slot, &previous).map_err(|rollback| {
                     anyhow!(
-                        "{error}; additionally failed to restore the Codewhale-owned legacy {slot} secret slot: {rollback}"
+                        "{error}; additionally failed to restore the CodingAssistant-owned legacy {slot} secret slot: {rollback}"
                     )
                 })?,
                 Some(current) if current == previous => {}
                 Some(_) => {
                     return Err(anyhow!(
-                        "{error}; additionally the Codewhale-owned legacy {slot} secret slot changed concurrently and was not overwritten during rollback"
+                        "{error}; additionally the CodingAssistant-owned legacy {slot} secret slot changed concurrently and was not overwritten during rollback"
                     ));
                 }
             }
@@ -3590,10 +3590,10 @@ fn clear_legacy_antigravity_config(store: &mut ConfigStore, secrets: &Secrets) -
         return Err(error);
     }
 
-    codewhale_config::scrub_plaintext_api_keys_from_config_backup(store.path())?;
-    codewhale_config::scrub_legacy_antigravity_from_config_backup(store.path())?;
+    coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(store.path())?;
+    coding_assistant_config::scrub_legacy_antigravity_from_config_backup(store.path())?;
     println!(
-        "cleared Codewhale-owned legacy Antigravity config, consent, selection, fallback entries, and secret-store slot; Google and Antigravity sessions were not read, revoked, or changed. For Gemini, configure provider google and set GEMINI_API_KEY"
+        "cleared CodingAssistant-owned legacy Antigravity config, consent, selection, fallback entries, and secret-store slot; Google and Antigravity sessions were not read, revoked, or changed. For Gemini, configure provider google and set GEMINI_API_KEY"
     );
     Ok(())
 }
@@ -3619,7 +3619,7 @@ fn openai_codex_auth_file_path() -> PathBuf {
     if let Ok(path) = std::env::var("OPENAI_CODEX_AUTH_FILE") {
         let path = PathBuf::from(path);
         if !path.as_os_str().is_empty() {
-            return codewhale_config::resolve_external_credential_path(&path).unwrap_or(path);
+            return coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path);
         }
     }
 
@@ -3631,7 +3631,7 @@ fn openai_codex_auth_file_path() -> PathBuf {
                 .join(".codex")
         });
     let path = codex_home.join("auth.json");
-    codewhale_config::resolve_external_credential_path(&path).unwrap_or(path)
+    coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path)
 }
 
 fn grok_auth_file_path() -> PathBuf {
@@ -3639,7 +3639,7 @@ fn grok_auth_file_path() -> PathBuf {
         if let Ok(path) = std::env::var(key) {
             let path = PathBuf::from(path.trim());
             if !path.as_os_str().is_empty() {
-                return codewhale_config::resolve_external_credential_path(&path).unwrap_or(path);
+                return coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path);
             }
         }
     }
@@ -3647,35 +3647,35 @@ fn grok_auth_file_path() -> PathBuf {
         let home = PathBuf::from(home.trim());
         if !home.as_os_str().is_empty() {
             let path = home.join("auth.json");
-            return codewhale_config::resolve_external_credential_path(&path).unwrap_or(path);
+            return coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path);
         }
     }
     let path = dirs::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join(".grok")
         .join("auth.json");
-    codewhale_config::resolve_external_credential_path(&path).unwrap_or(path)
+    coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path)
 }
 
 fn external_credential_target(
     provider: ProviderKind,
     path_override: Option<PathBuf>,
-) -> Result<(codewhale_config::ExternalCredentialSource, PathBuf)> {
+) -> Result<(coding_assistant_config::ExternalCredentialSource, PathBuf)> {
     let (source, default_path) = match provider {
         ProviderKind::OpenaiCodex => (
-            codewhale_config::ExternalCredentialSource::CodexCli,
+            coding_assistant_config::ExternalCredentialSource::CodexCli,
             openai_codex_auth_file_path(),
         ),
         ProviderKind::Xai => (
-            codewhale_config::ExternalCredentialSource::GrokCli,
+            coding_assistant_config::ExternalCredentialSource::GrokCli,
             grok_auth_file_path(),
         ),
         ProviderKind::Deepseek | ProviderKind::DeepseekAnthropic => (
-            codewhale_config::ExternalCredentialSource::DshCli,
-            codewhale_config::default_dsh_credentials_path(),
+            coding_assistant_config::ExternalCredentialSource::DshCli,
+            coding_assistant_config::default_dsh_credentials_path(),
         ),
         ProviderKind::Moonshot => bail!(
-            "Kimi is API-key-only in Codewhale. Create a key at https://platform.kimi.ai/console/api-keys; Kimi CLI OAuth import is unsupported."
+            "Kimi is API-key-only in Coding Assistant. Create a key at https://platform.kimi.ai/console/api-keys; Kimi CLI OAuth import is unsupported."
         ),
         _ => bail!(
             "{} has no supported external CLI credential source",
@@ -3683,7 +3683,7 @@ fn external_credential_target(
         ),
     };
     let path =
-        codewhale_config::resolve_external_credential_path(path_override.unwrap_or(default_path))?;
+        coding_assistant_config::resolve_external_credential_path(path_override.unwrap_or(default_path))?;
     Ok((source, path))
 }
 
@@ -3757,7 +3757,7 @@ fn clear_all_provider_api_keys_from_keyring(secrets: &Secrets) -> Vec<String> {
 fn external_consent(
     store: &ConfigStore,
     provider: ProviderKind,
-) -> Option<&codewhale_config::ExternalCredentialConsentToml> {
+) -> Option<&coding_assistant_config::ExternalCredentialConsentToml> {
     store
         .config
         .providers
@@ -3769,7 +3769,7 @@ fn external_consent(
 fn external_read_consent(
     store: &ConfigStore,
     provider: ProviderKind,
-) -> Option<&codewhale_config::ExternalCredentialConsentToml> {
+) -> Option<&coding_assistant_config::ExternalCredentialConsentToml> {
     let (source, expected_path) = external_credential_target(provider, None).ok()?;
     external_consent(store, provider)
         .filter(|consent| consent.read_grant(provider, source, &expected_path).is_ok())
@@ -3798,7 +3798,7 @@ enum XaiAuthDiagnosticRoute {
     /// Normal API-key diagnostics apply. This includes custom endpoints, where
     /// xAI OAuth is intentionally inactive.
     ApiKey,
-    /// A syntactically valid Codewhale-owned generation pointer selects the
+    /// A syntactically valid CodingAssistant-owned generation pointer selects the
     /// owned OAuth route. Diagnostics deliberately do not inspect the file.
     OwnedOAuth,
     /// A configured but unsafe/malformed generation pointer blocks external
@@ -3906,7 +3906,7 @@ fn xai_oauth_generation_pointer(store: &ConfigStore) -> XaiOAuthGenerationPointe
         .as_deref()
     {
         None => XaiOAuthGenerationPointer::Absent,
-        Some(generation) if codewhale_config::is_valid_xai_oauth_generation(generation) => {
+        Some(generation) if coding_assistant_config::is_valid_xai_oauth_generation(generation) => {
             XaiOAuthGenerationPointer::Valid
         }
         Some(_) => XaiOAuthGenerationPointer::Invalid,
@@ -4021,7 +4021,7 @@ fn xai_status_summary_source(
 ) -> String {
     match diagnostics.route {
         XaiAuthDiagnosticRoute::OwnedOAuth => {
-            "Codewhale-owned OAuth configured/unprobed (valid generation pointer)".to_string()
+            "CodingAssistant-owned OAuth configured/unprobed (valid generation pointer)".to_string()
         }
         XaiAuthDiagnosticRoute::NeedsRepair => {
             let api_key = api_key
@@ -4045,7 +4045,7 @@ fn xai_credential_route_label(
 ) -> String {
     match diagnostics.route {
         XaiAuthDiagnosticRoute::OwnedOAuth => {
-            "Codewhale-owned OAuth configured/unprobed (valid generation pointer; availability unprobed)"
+            "CodingAssistant-owned OAuth configured/unprobed (valid generation pointer; availability unprobed)"
                 .to_string()
         }
         XaiAuthDiagnosticRoute::NeedsRepair => {
@@ -4053,7 +4053,7 @@ fn xai_credential_route_label(
                 .and_then(RuntimeAuthApiKey::source_with_last4)
                 .unwrap_or_else(|| "no runtime-effective API key".to_string());
             format!(
-                "xAI OAuth needs repair (invalid Codewhale-owned generation pointer; Grok CLI consent blocked; API-key fallback: {api_key})"
+                "xAI OAuth needs repair (invalid CodingAssistant-owned generation pointer; Grok CLI consent blocked; API-key fallback: {api_key})"
             )
         }
         XaiAuthDiagnosticRoute::ExternalConsent => {
@@ -4135,10 +4135,10 @@ fn xai_storage_detail(
 fn xai_lookup_order(diagnostics: &XaiAuthDiagnostics) -> String {
     match diagnostics.route {
         XaiAuthDiagnosticRoute::OwnedOAuth => {
-            "lookup order: configured Codewhale-owned OAuth generation (availability unprobed); Grok CLI consent blocked".to_string()
+            "lookup order: configured CodingAssistant-owned OAuth generation (availability unprobed); Grok CLI consent blocked".to_string()
         }
         XaiAuthDiagnosticRoute::NeedsRepair => {
-            "lookup order: invalid Codewhale-owned OAuth generation blocks Grok CLI consent; runtime-effective API-key fallback: CLI -> config -> secret store -> env".to_string()
+            "lookup order: invalid CodingAssistant-owned OAuth generation blocks Grok CLI consent; runtime-effective API-key fallback: CLI -> config -> secret store -> env".to_string()
         }
         XaiAuthDiagnosticRoute::ExternalConsent => {
             "lookup order: configured consent-gated exact Grok CLI file (availability unprobed)".to_string()
@@ -4155,7 +4155,7 @@ fn xai_lookup_order(diagnostics: &XaiAuthDiagnostics) -> String {
 fn xai_get_line(diagnostics: &XaiAuthDiagnostics, api_key: Option<&RuntimeAuthApiKey>) -> String {
     match diagnostics.route {
         XaiAuthDiagnosticRoute::OwnedOAuth => {
-            "xai: configured (source: Codewhale-owned OAuth generation; valid pointer; token availability unprobed)".to_string()
+            "xai: configured (source: CodingAssistant-owned OAuth generation; valid pointer; token availability unprobed)".to_string()
         }
         XaiAuthDiagnosticRoute::NeedsRepair => {
             let api_key = match api_key.and_then(RuntimeAuthApiKey::source_name) {
@@ -4167,7 +4167,7 @@ fn xai_get_line(diagnostics: &XaiAuthDiagnostics, api_key: Option<&RuntimeAuthAp
                 None => "no runtime-effective API key".to_string(),
             };
             format!(
-                "xai: needs repair (invalid Codewhale-owned OAuth generation pointer; Grok CLI consent blocked; API-key fallback: {api_key})"
+                "xai: needs repair (invalid CodingAssistant-owned OAuth generation pointer; Grok CLI consent blocked; API-key fallback: {api_key})"
             )
         }
         XaiAuthDiagnosticRoute::ExternalConsent => {
@@ -4203,7 +4203,7 @@ fn chatgpt_auth_diagnostics(
     route_overrides.api_key = None;
     route_overrides.auth_mode = Some("none".to_string());
     let resolved = store.config.resolve_runtime_options(&route_overrides);
-    let official_endpoint = codewhale_tui::is_official_chatgpt_api_base(&resolved.base_url);
+    let official_endpoint = coding_assistant_tui::is_official_chatgpt_api_base(&resolved.base_url);
     let api_key = (!official_endpoint).then(|| {
         let resolved = store
             .config
@@ -4215,18 +4215,18 @@ fn chatgpt_auth_diagnostics(
     });
     let source = if official_endpoint {
         if store.config.providers.openai_codex.auth_mode.as_deref() != Some("oauth") {
-            "missing (run `codewhale auth chatgpt` to register an official grant)".to_string()
+            "missing (run `coding-assistant auth chatgpt` to register an official grant)".to_string()
         } else {
             match owned_oauth_account(store, ProviderKind::OpenaiCodex) {
                 Ok(Some(account)) => format!(
-                    "Codewhale-owned ChatGPT sign-in as {account} (verified grant; no refresh or network)"
+                    "CodingAssistant-owned ChatGPT sign-in as {account} (verified grant; no refresh or network)"
                 ),
                 Ok(None) => {
-                    "Codewhale-owned ChatGPT sign-in (verified grant; no refresh or network)"
+                    "CodingAssistant-owned ChatGPT sign-in (verified grant; no refresh or network)"
                         .to_string()
                 }
                 Err(reason) => format!(
-                    "missing (Codewhale-owned ChatGPT sign-in is unusable: {reason}; run `codewhale auth chatgpt`)"
+                    "missing (CodingAssistant-owned ChatGPT sign-in is unusable: {reason}; run `coding-assistant auth chatgpt`)"
                 ),
             }
         }
@@ -4298,14 +4298,14 @@ fn chatgpt_auth_status_lines(
         ),
         format!("active source: {}", diagnostics.source),
         if diagnostics.official_endpoint {
-            "lookup order: verified Codewhale-owned ChatGPT sign-in only; ambient tokens and external CLI credentials are inactive".to_string()
+            "lookup order: verified CodingAssistant-owned ChatGPT sign-in only; ambient tokens and external CLI credentials are inactive".to_string()
         } else {
             "lookup order: endpoint-bound API key only (explicit CLI key or route-bound config key)"
                 .to_string()
         },
         format!(
             "config file: {} ({})",
-            codewhale_config::quote_os_path(store.path()),
+            coding_assistant_config::quote_os_path(store.path()),
             storage_detail(RuntimeApiKeySource::ConfigFile)
         ),
         format!(
@@ -4321,7 +4321,7 @@ fn chatgpt_auth_status_lines(
         "external credentials: inactive for this route (no file was probed)".to_string(),
     ];
     if diagnostics.official_endpoint {
-        lines.push("switch account: `/auth chatgpt` in Codewhale or `codewhale auth chatgpt` in a shell (choose another account, then restart open Codewhale sessions); pass `--reauth` to reauthorize the current account".to_string());
+        lines.push("switch account: `/auth chatgpt` in Coding Assistant or `coding-assistant auth chatgpt` in a shell (choose another account, then restart open Coding Assistant sessions); pass `--reauth` to reauthorize the current account".to_string());
     }
     lines
 }
@@ -4404,7 +4404,7 @@ fn auth_status_all_providers_with_runtime(
     let active_provider = store.config.provider;
     let mut lines = Vec::new();
     let account = account_status_line(profile);
-    if codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN
+    if coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN
         || !(account.starts_with("account: not signed in")
             || account.starts_with("account: unavailable"))
     {
@@ -4412,7 +4412,7 @@ fn auth_status_all_providers_with_runtime(
         lines.push(String::new());
     }
     lines.push(format!(
-        "active provider: {} (set via config or CODEWHALE_PROVIDER)",
+        "active provider: {} (set via config or CODING_ASSISTANT_PROVIDER)",
         active_provider.as_str()
     ));
     lines.push(format!("secret store: {}", secrets.backend_name()));
@@ -4525,19 +4525,19 @@ fn auth_status_all_providers_with_runtime(
     }
 
     lines.push(String::new());
-    lines.push("* = active provider (from config or CODEWHALE_PROVIDER)".to_string());
-    lines.push("Run `codewhale auth status --provider <id>` for detailed info.".to_string());
-    if codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN {
-        lines.push("Account sign-in is `codewhale login`.".to_string());
+    lines.push("* = active provider (from config or CODING_ASSISTANT_PROVIDER)".to_string());
+    lines.push("Run `coding-assistant auth status --provider <id>` for detailed info.".to_string());
+    if coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN {
+        lines.push("Account sign-in is `coding-assistant login`.".to_string());
     }
     lines
 }
 
 fn account_status_line(profile: Option<&str>) -> String {
-    use codewhale_secrets::account::{
+    use coding_assistant_secrets::account::{
         AccountSessionState, AccountSessionStore, secure_account_session_secrets,
     };
-    let Ok(api_base) = codewhale_account_cli::account_api_base(None) else {
+    let Ok(api_base) = coding_assistant_account_cli::account_api_base(None) else {
         return "account: unavailable (invalid API origin)".into();
     };
     match secure_account_session_secrets() {
@@ -4574,31 +4574,31 @@ fn diagnostic_path_state(path: &Path, directory: bool) -> &'static str {
 }
 
 const fn secret_backend_kind_label(
-    kind: codewhale_secrets::SecretBackendDiagnosticKind,
+    kind: coding_assistant_secrets::SecretBackendDiagnosticKind,
 ) -> &'static str {
     match kind {
-        codewhale_secrets::SecretBackendDiagnosticKind::File => "file",
-        codewhale_secrets::SecretBackendDiagnosticKind::System => "system",
-        codewhale_secrets::SecretBackendDiagnosticKind::Unknown => "unknown",
+        coding_assistant_secrets::SecretBackendDiagnosticKind::File => "file",
+        coding_assistant_secrets::SecretBackendDiagnosticKind::System => "system",
+        coding_assistant_secrets::SecretBackendDiagnosticKind::Unknown => "unknown",
     }
 }
 
 const fn secret_backend_inspection_label(
-    inspection: codewhale_secrets::SecretBackendInspection,
+    inspection: coding_assistant_secrets::SecretBackendInspection,
 ) -> &'static str {
     match inspection {
-        codewhale_secrets::SecretBackendInspection::MetadataOnly => "metadata_only",
-        codewhale_secrets::SecretBackendInspection::NotProbed => "not_probed",
+        coding_assistant_secrets::SecretBackendInspection::MetadataOnly => "metadata_only",
+        coding_assistant_secrets::SecretBackendInspection::NotProbed => "not_probed",
     }
 }
 
 const fn secret_backend_presence_label(
-    presence: codewhale_secrets::SecretBackendPresence,
+    presence: coding_assistant_secrets::SecretBackendPresence,
 ) -> &'static str {
     match presence {
-        codewhale_secrets::SecretBackendPresence::Present => "present",
-        codewhale_secrets::SecretBackendPresence::Absent => "missing",
-        codewhale_secrets::SecretBackendPresence::Unknown => "unknown",
+        coding_assistant_secrets::SecretBackendPresence::Present => "present",
+        coding_assistant_secrets::SecretBackendPresence::Absent => "missing",
+        coding_assistant_secrets::SecretBackendPresence::Unknown => "unknown",
     }
 }
 
@@ -4609,8 +4609,8 @@ const fn secret_backend_presence_label(
 /// only; provider environment variables are checked with the runtime's
 /// non-empty-string semantics and their contents are never formatted.
 fn auth_diagnostic_lines(store: &ConfigStore, provider: Option<ProviderKind>) -> Vec<String> {
-    let explicit_home = codewhale_paths::codewhale_home_is_explicit();
-    let resolved_home = codewhale_paths::codewhale_home();
+    let explicit_home = coding_assistant_paths::coding_assistant_home_is_explicit();
+    let resolved_home = coding_assistant_paths::coding_assistant_home();
     let mut lines = vec![
         "auth diagnostic (structural only; credential values are never printed and provider credential stores were not opened)".to_string(),
         String::new(),
@@ -4619,10 +4619,10 @@ fn auth_diagnostic_lines(store: &ConfigStore, provider: Option<ProviderKind>) ->
     match resolved_home {
         Ok(Some(path)) => {
             lines.push(format!(
-                "codewhale home: {} (source: {}; state: {})",
-                codewhale_config::quote_os_path(&path),
+                "coding-assistant home: {} (source: {}; state: {})",
+                coding_assistant_config::quote_os_path(&path),
                 if explicit_home {
-                    "CODEWHALE_HOME (isolated)"
+                    "CODING_ASSISTANT_HOME (isolated)"
                 } else {
                     "platform home"
                 },
@@ -4630,29 +4630,29 @@ fn auth_diagnostic_lines(store: &ConfigStore, provider: Option<ProviderKind>) ->
             ));
         }
         Ok(None) => {
-            lines.push("codewhale home: unavailable (no user home resolved)".to_string());
+            lines.push("coding-assistant home: unavailable (no user home resolved)".to_string());
         }
         Err(error) => {
-            lines.push(format!("codewhale home: unavailable ({error})"));
+            lines.push(format!("coding-assistant home: unavailable ({error})"));
         }
     }
 
     lines.push(format!(
         "config: {} ({})",
-        codewhale_config::quote_os_path(store.path()),
+        coding_assistant_config::quote_os_path(store.path()),
         diagnostic_path_state(store.path(), false),
     ));
-    if let Ok(settings) = codewhale_runtime::settings::Settings::path() {
+    if let Ok(settings) = coding_assistant_runtime::settings::Settings::path() {
         lines.push(format!(
             "settings: {} ({})",
-            codewhale_config::quote_os_path(&settings),
+            coding_assistant_config::quote_os_path(&settings),
             diagnostic_path_state(&settings, false),
         ));
     } else {
-        lines.push("settings: unavailable (Codewhale home unresolved)".to_string());
+        lines.push("settings: unavailable (Coding Assistant home unresolved)".to_string());
     }
 
-    let backend = codewhale_secrets::diagnose_secret_backend();
+    let backend = coding_assistant_secrets::diagnose_secret_backend();
     lines.push(format!(
         "secret backend: {} (inspection: {})",
         secret_backend_kind_label(backend.backend),
@@ -4661,7 +4661,7 @@ fn auth_diagnostic_lines(store: &ConfigStore, provider: Option<ProviderKind>) ->
     if let Some(path) = backend.path.as_ref() {
         lines.push(format!(
             "secret store: {} ({})",
-            codewhale_config::quote_os_path(path),
+            coding_assistant_config::quote_os_path(path),
             secret_backend_presence_label(backend.presence),
         ));
     } else {
@@ -4673,12 +4673,12 @@ fn auth_diagnostic_lines(store: &ConfigStore, provider: Option<ProviderKind>) ->
     if let Some(path) = backend.legacy_path.as_ref() {
         lines.push(format!(
             "legacy secret store: {} ({})",
-            codewhale_config::quote_os_path(path),
+            coding_assistant_config::quote_os_path(path),
             secret_backend_presence_label(backend.legacy_presence),
         ));
     } else if explicit_home {
         lines.push(
-            "legacy secret store: suppressed by explicit CODEWHALE_HOME isolation".to_string(),
+            "legacy secret store: suppressed by explicit CODING_ASSISTANT_HOME isolation".to_string(),
         );
     } else {
         lines.push("legacy secret store: unavailable (not probed)".to_string());
@@ -4723,8 +4723,8 @@ fn run_auth_diagnostic(store: &ConfigStore, provider: Option<ProviderKind>) -> R
     Ok(())
 }
 
-/// Account label (email, plan) of the Codewhale-owned subscription sign-in
-/// the provider's config points at. The generation file is Codewhale's own;
+/// Account label (email, plan) of the CodingAssistant-owned subscription sign-in
+/// the provider's config points at. The generation file is Coding Assistant's own;
 /// reading its ID-token claims needs no consent, refresh or network, and the
 /// label never carries token material. `Ok(None)`: usable sign-in whose ID
 /// token has no email. `Err`: a fixed reason the sign-in is unusable.
@@ -4737,7 +4737,7 @@ fn owned_oauth_account(store: &ConfigStore, provider: ProviderKind) -> Result<Op
     .oauth_credential_generation
     .as_deref()
     .context("no sign-in generation configured")?;
-    codewhale_runtime::oauth::owned_oauth_account_label(provider, generation)
+    coding_assistant_runtime::oauth::owned_oauth_account_label(provider, generation)
 }
 
 #[cfg(test)]
@@ -4947,7 +4947,7 @@ fn auth_status_lines_for_provider_with_runtime(
         lookup_order,
         format!(
             "config file: {} ({})",
-            codewhale_config::quote_os_path(store.path()),
+            coding_assistant_config::quote_os_path(store.path()),
             source_status(config_key, "missing")
         ),
         format!(
@@ -4958,7 +4958,7 @@ fn auth_status_lines_for_provider_with_runtime(
         format!("env var: {env_var_label} ({env_status})"),
     ];
     if let Ok((source, expected_path)) = external_credential_target(provider, None) {
-        let status = codewhale_config::external_credential_consent_status(
+        let status = coding_assistant_config::external_credential_consent_status(
             external,
             provider,
             source,
@@ -4971,7 +4971,7 @@ fn auth_status_lines_for_provider_with_runtime(
             status.provider,
             status.source.as_str(),
             status.owner,
-            codewhale_config::quote_os_path(&status.path),
+            coding_assistant_config::quote_os_path(&status.path),
             status.consent_version,
             status.route_state,
             status.scope_valid,
@@ -5019,7 +5019,7 @@ fn xai_auth_status_lines_for_provider(
         xai_lookup_order(&diagnostics),
         format!(
             "config file: {} ({})",
-            codewhale_config::quote_os_path(store.path()),
+            coding_assistant_config::quote_os_path(store.path()),
             xai_storage_detail(
                 &diagnostics,
                 api_key.as_ref(),
@@ -5051,14 +5051,14 @@ fn xai_auth_status_lines_for_provider(
         XaiOAuthGenerationPointer::Valid
             if diagnostics.route == XaiAuthDiagnosticRoute::OwnedOAuth =>
         {
-            "xAI OAuth generation: configured Codewhale-owned pointer (opened to read the account label only; token availability not probed)"
+            "xAI OAuth generation: configured CodingAssistant-owned pointer (opened to read the account label only; token availability not probed)"
                 .to_string()
         }
         XaiOAuthGenerationPointer::Valid => {
             "xAI OAuth generation: valid but inactive for this route".to_string()
         }
         XaiOAuthGenerationPointer::Invalid => {
-            "xAI OAuth generation: invalid Codewhale-owned pointer".to_string()
+            "xAI OAuth generation: invalid CodingAssistant-owned pointer".to_string()
         }
     });
 
@@ -5073,22 +5073,22 @@ fn xai_auth_status_lines_for_provider(
                 ),
             });
             lines.push(
-                "switch account: `codewhale auth xai-device` (choose the other xAI account; replaces the Codewhale-owned sign-in)"
+                "switch account: `coding-assistant auth xai-device` (choose the other xAI account; replaces the CodingAssistant-owned sign-in)"
                     .to_string(),
             );
             lines.push(
-                "external credentials: blocked by the configured Codewhale-owned xAI OAuth generation (file not probed)"
+                "external credentials: blocked by the configured CodingAssistant-owned xAI OAuth generation (file not probed)"
                     .to_string(),
             );
             return lines;
         }
         XaiAuthDiagnosticRoute::NeedsRepair => {
             lines.push(
-                "external credentials: blocked by the invalid Codewhale-owned xAI OAuth generation pointer (file not probed)"
+                "external credentials: blocked by the invalid CodingAssistant-owned xAI OAuth generation pointer (file not probed)"
                     .to_string(),
             );
             lines.push(
-                "repair: run `codewhale auth xai-device` to replace the owned generation, or switch [providers.xai] auth_mode to \"api_key\" and remove oauth_credential_generation. Grok CLI consent remains blocked until the pointer is absent."
+                "repair: run `coding-assistant auth xai-device` to replace the owned generation, or switch [providers.xai] auth_mode to \"api_key\" and remove oauth_credential_generation. Grok CLI consent remains blocked until the pointer is absent."
                     .to_string(),
             );
             return lines;
@@ -5111,7 +5111,7 @@ fn xai_auth_status_lines_for_provider(
     }
 
     if let Ok((source, expected_path)) = external_credential_target(ProviderKind::Xai, None) {
-        let status = codewhale_config::external_credential_consent_status(
+        let status = coding_assistant_config::external_credential_consent_status(
             external,
             ProviderKind::Xai,
             source,
@@ -5124,7 +5124,7 @@ fn xai_auth_status_lines_for_provider(
             status.provider,
             status.source.as_str(),
             status.owner,
-            codewhale_config::quote_os_path(&status.path),
+            coding_assistant_config::quote_os_path(&status.path),
             status.consent_version,
             status.route_state,
             status.scope_valid,
@@ -5213,8 +5213,8 @@ fn run_auth_command_with_secrets_and_runtime(
         }
         AuthCommand::XaiDevice => {
             let argv = vec!["auth".to_string(), "xai-device".to_string()];
-            let code = codewhale_tui::run(
-                codewhale_engine::runtime_options::RuntimeOptions::default(),
+            let code = coding_assistant_tui::run(
+                coding_assistant_engine::runtime_options::RuntimeOptions::default(),
                 argv,
             );
             std::process::exit(if code == std::process::ExitCode::SUCCESS {
@@ -5223,7 +5223,7 @@ fn run_auth_command_with_secrets_and_runtime(
                 1
             })
         }
-        AuthCommand::Claude => bail!(codewhale_config::credentials::CLAUDE_SIGN_IN_REMOVED),
+        AuthCommand::Claude => bail!(coding_assistant_config::credentials::CLAUDE_SIGN_IN_REMOVED),
         AuthCommand::Chatgpt {
             reauth,
             new_account,
@@ -5234,8 +5234,8 @@ fn run_auth_command_with_secrets_and_runtime(
             } else if new_account {
                 argv.push("--new-account".to_string());
             }
-            let code = codewhale_tui::run(
-                codewhale_engine::runtime_options::RuntimeOptions::default(),
+            let code = coding_assistant_tui::run(
+                coding_assistant_engine::runtime_options::RuntimeOptions::default(),
                 argv,
             );
             std::process::exit(if code == std::process::ExitCode::SUCCESS {
@@ -5246,8 +5246,8 @@ fn run_auth_command_with_secrets_and_runtime(
         }
         AuthCommand::ChatgptRevoke => {
             let argv = vec!["auth".to_string(), "chatgpt-revoke".to_string()];
-            let code = codewhale_tui::run(
-                codewhale_engine::runtime_options::RuntimeOptions::default(),
+            let code = coding_assistant_tui::run(
+                coding_assistant_engine::runtime_options::RuntimeOptions::default(),
                 argv,
             );
             std::process::exit(if code == std::process::ExitCode::SUCCESS {
@@ -5258,8 +5258,8 @@ fn run_auth_command_with_secrets_and_runtime(
         }
         AuthCommand::Orcarouter => {
             let argv = vec!["auth".to_string(), "orcarouter".to_string()];
-            let code = codewhale_tui::run(
-                codewhale_engine::runtime_options::RuntimeOptions::default(),
+            let code = coding_assistant_tui::run(
+                coding_assistant_engine::runtime_options::RuntimeOptions::default(),
                 argv,
             );
             std::process::exit(if code == std::process::ExitCode::SUCCESS {
@@ -5281,7 +5281,7 @@ fn run_auth_command_with_secrets_and_runtime(
             }
             if mode == ExternalCredentialModeArg::Managed {
                 bail!(
-                    "managed external credential access is unsupported in v0.9.1: no provider has a reviewed schema-safe preservation adapter. Use --mode read-only, or use Codewhale-owned login/API-key storage."
+                    "managed external credential access is unsupported in v0.9.1: no provider has a reviewed schema-safe preservation adapter. Use --mode read-only, or use CodingAssistant-owned login/API-key storage."
                 );
             }
             confirm_external_consent(yes)?;
@@ -5289,39 +5289,39 @@ fn run_auth_command_with_secrets_and_runtime(
                 "external credential path cannot be persisted losslessly because it is not valid UTF-8",
             )?;
             let provider_key = provider.provider().provider_config_key();
-            codewhale_config::mutate_config_document(store.path(), |document| {
+            coding_assistant_config::mutate_config_document(store.path(), |document| {
                 if matches!(provider, ProviderKind::OpenaiCodex | ProviderKind::Xai) {
-                    codewhale_config::set_config_document_value(
+                    coding_assistant_config::set_config_document_value(
                         document,
                         &["providers", provider_key, "auth_mode"],
                         "oauth",
                     )?;
                 }
                 let prefix = &["providers", provider_key, "external_credentials"];
-                codewhale_config::set_config_document_value(
+                coding_assistant_config::set_config_document_value(
                     document,
                     &[prefix[0], prefix[1], prefix[2], "access"],
                     "read_only",
                 )?;
-                codewhale_config::set_config_document_value(
+                coding_assistant_config::set_config_document_value(
                     document,
                     &[prefix[0], prefix[1], prefix[2], "provider"],
                     provider.as_str(),
                 )?;
-                codewhale_config::set_config_document_value(
+                coding_assistant_config::set_config_document_value(
                     document,
                     &[prefix[0], prefix[1], prefix[2], "source"],
                     source.as_str(),
                 )?;
-                codewhale_config::set_config_document_value(
+                coding_assistant_config::set_config_document_value(
                     document,
                     &[prefix[0], prefix[1], prefix[2], "path"],
                     path_value,
                 )?;
-                codewhale_config::set_config_document_value(
+                coding_assistant_config::set_config_document_value(
                     document,
                     &[prefix[0], prefix[1], prefix[2], "consent_version"],
-                    i64::from(codewhale_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION),
+                    i64::from(coding_assistant_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION),
                 )
             })?;
             store
@@ -5331,20 +5331,20 @@ fn run_auth_command_with_secrets_and_runtime(
                 "saved read-only external credential consent: provider={}, owner={}, path={}, consent_version={} ({})",
                 provider.as_str(),
                 source.as_str(),
-                codewhale_config::quote_os_path(&path),
-                codewhale_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION,
-                codewhale_config::EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS,
+                coding_assistant_config::quote_os_path(&path),
+                coding_assistant_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION,
+                coding_assistant_config::EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS,
             );
             println!(
-                "revoke with: codewhale auth external-revoke --provider {}",
+                "revoke with: coding-assistant auth external-revoke --provider {}",
                 provider.as_str()
             );
             Ok(())
         }
         AuthCommand::ExternalRevoke { provider } => {
             let provider_key = provider.provider().provider_config_key();
-            codewhale_config::mutate_config_document(store.path(), |document| {
-                codewhale_config::unset_config_document_value(
+            coding_assistant_config::mutate_config_document(store.path(), |document| {
+                coding_assistant_config::unset_config_document_value(
                     document,
                     &["providers", provider_key, "external_credentials"],
                 )?;
@@ -5414,12 +5414,12 @@ fn run_auth_command_with_secrets_and_runtime(
                 (None, false) => prompt_api_key(provider)?,
             };
             let mut credential_store =
-                codewhale_config::credentials::credential_metadata_store(store)?;
+                coding_assistant_config::credentials::credential_metadata_store(store)?;
             if let Some(redirected) = credential_store.as_ref() {
                 eprintln!(
                     "ambient config {} is workspace-scoped; writing credential metadata to the user-global {} instead",
-                    codewhale_config::quote_os_path(store.path()),
-                    codewhale_config::quote_os_path(redirected.path()),
+                    coding_assistant_config::quote_os_path(store.path()),
+                    coding_assistant_config::quote_os_path(redirected.path()),
                 );
             }
             let store = credential_store.as_mut().unwrap_or(store);
@@ -5433,7 +5433,7 @@ fn run_auth_command_with_secrets_and_runtime(
             } else {
                 println!("saved API key for {slot} to {}", store.path().display());
             }
-            println!("model unchanged; run `codewhale model resolve` to see the active model");
+            println!("model unchanged; run `coding-assistant model resolve` to see the active model");
             Ok(())
         }
         AuthCommand::Get { provider } => {
@@ -5451,7 +5451,7 @@ fn run_auth_command_with_secrets_and_runtime(
         }
         AuthCommand::Clear { provider } => {
             let incomplete = if provider == ProviderKind::Xai {
-                codewhale_config::with_xai_oauth_revocation_transaction(|| {
+                coding_assistant_config::with_xai_oauth_revocation_transaction(|| {
                     clear_auth_provider(store, secrets, provider)
                 })?
             } else {
@@ -5476,21 +5476,21 @@ fn run_auth_command_with_secrets_and_runtime(
 }
 
 /// Where `auth set` just wrote a key. The file backend's static label names
-/// `~/.codewhale/secrets/`, which is wrong under `CODEWHALE_HOME`; report the
+/// `~/.coding-assistant/secrets/`, which is wrong under `CODING_ASSISTANT_HOME`; report the
 /// resolved file instead. Other backends keep their label.
 fn secret_store_location(secrets: &Secrets) -> String {
     let label = secrets.backend_name();
     if label.starts_with("file-based")
-        && let Ok((path, _)) = codewhale_secrets::FileKeyringStore::default_paths_read_only()
+        && let Ok((path, _)) = coding_assistant_secrets::FileKeyringStore::default_paths_read_only()
     {
-        return format!("file-based ({})", codewhale_config::quote_os_path(&path));
+        return format!("file-based ({})", coding_assistant_config::quote_os_path(&path));
     }
     label.to_string()
 }
 
 fn external_consent_preview_lines(
     provider: ProviderKind,
-    source: codewhale_config::ExternalCredentialSource,
+    source: coding_assistant_config::ExternalCredentialSource,
     path: &Path,
 ) -> Vec<String> {
     vec![
@@ -5503,15 +5503,15 @@ fn external_consent_preview_lines(
         ),
         format!(
             "  exact resolved path: {}",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         ),
         format!(
             "  access: read_only ({})",
-            codewhale_config::EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS
+            coding_assistant_config::EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS
         ),
         "  managed: unavailable (no reviewed schema-safe preservation adapter)".to_string(),
         format!(
-            "  revoke: codewhale auth external-revoke --provider {}",
+            "  revoke: coding-assistant auth external-revoke --provider {}",
             provider.as_str()
         ),
     ]
@@ -5677,7 +5677,7 @@ fn run_auth_migrate(store: &mut ConfigStore, secrets: &Secrets, dry_run: bool) -
             .context("failed to write updated config.toml")?;
     }
     if !dry_run {
-        codewhale_config::scrub_plaintext_api_keys_from_config_backup(store.path())
+        coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(store.path())
             .context("failed to remove plaintext API keys from config backup")?;
     }
 
@@ -5759,12 +5759,12 @@ fn verify_release_manifest_files(
     .join()
     .map_err(|_| anyhow!("manifest verification file reader panicked"))??;
     let normalized_version = release_version.trim().trim_start_matches('v');
-    match codewhale_release::signing::verify_manifest(
+    match coding_assistant_release::signing::verify_manifest(
         release_version,
         &manifest_bytes,
         signature_bytes.as_deref(),
     ) {
-        codewhale_release::signing::SignatureCheck::Verified => {
+        coding_assistant_release::signing::SignatureCheck::Verified => {
             println!(
                 "Verified release manifest {} for {} with compiled trusted key",
                 manifest_path.display(),
@@ -5772,23 +5772,23 @@ fn verify_release_manifest_files(
             );
             Ok(())
         }
-        codewhale_release::signing::SignatureCheck::Missing => bail!(
+        coding_assistant_release::signing::SignatureCheck::Missing => bail!(
             "release signature is missing at {}",
             signature_path.display()
         ),
-        codewhale_release::signing::SignatureCheck::Invalid => bail!(
+        coding_assistant_release::signing::SignatureCheck::Invalid => bail!(
             "release manifest signature {} did not verify for {} against compiled trusted keys",
             signature_path.display(),
             normalized_version
         ),
-        codewhale_release::signing::SignatureCheck::NotConfigured => {
+        coding_assistant_release::signing::SignatureCheck::NotConfigured => {
             bail!("no compiled trusted release keys are configured in this build")
         }
     }
 }
 
 fn print_settings_schema() -> Result<()> {
-    let schema = codewhale_runtime::config_keys::settings_editor_schema();
+    let schema = coding_assistant_runtime::config_keys::settings_editor_schema();
     println!("{}", serde_json::to_string_pretty(&schema)?);
     Ok(())
 }
@@ -5799,7 +5799,7 @@ fn run_config_command(
     project_bundle_scope: bool,
     per_run_overrides: &[String],
 ) -> Result<()> {
-    if project_bundle_scope && !codewhale_config::config_path_is_workspace_scoped(store.path()) {
+    if project_bundle_scope && !coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
         bail!(
             "--project requires a workspace config ({} is the user-global document)",
             store.path().display()
@@ -5833,20 +5833,20 @@ fn run_config_command(
                 return Ok(());
             }
             if per_run_overrides.is_empty()
-                && codewhale_engine::route_preferences::is_route_key(&key)
+                && coding_assistant_engine::route_preferences::is_route_key(&key)
             {
-                if let Some(value) = codewhale_engine::route_preferences::get(store.path(), &key)? {
+                if let Some(value) = coding_assistant_engine::route_preferences::get(store.path(), &key)? {
                     println!("{value}");
                     return Ok(());
                 }
                 bail!("key not found: {key}");
             }
-            if codewhale_config::notifications::in_namespace(&key) {
-                let config = codewhale_config::notifications::from_extras(&store.config.extras)?;
+            if coding_assistant_config::notifications::in_namespace(&key) {
+                let config = coding_assistant_config::notifications::from_extras(&store.config.extras)?;
                 let keys = if key.eq_ignore_ascii_case("notifications") {
-                    codewhale_config::notifications::NotificationSetting::ALL.to_vec()
+                    coding_assistant_config::notifications::NotificationSetting::ALL.to_vec()
                 } else {
-                    vec![codewhale_config::notifications::NotificationSetting::required(&key)?]
+                    vec![coding_assistant_config::notifications::NotificationSetting::required(&key)?]
                 };
                 for setting in keys {
                     if key.eq_ignore_ascii_case("notifications") {
@@ -5863,8 +5863,8 @@ fn run_config_command(
             }
             // A settings.toml key is answered from settings.toml, even when a
             // stale config.toml copy that nothing reads is still present.
-            if codewhale_runtime::config_keys::config_key_home(&key)
-                == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+            if coding_assistant_runtime::config_keys::config_key_home(&key)
+                == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
             {
                 let value = if per_run_overrides.is_empty() {
                     settings_key_value(store, &key)?
@@ -5880,7 +5880,7 @@ fn run_config_command(
                 return Ok(());
             }
             if key == "stream" || key.starts_with("stream.") {
-                let stream = codewhale_runtime::config_keys::resolved_stream_config(&store.config)?;
+                let stream = coding_assistant_runtime::config_keys::resolved_stream_config(&store.config)?;
                 let value = if key == "stream" {
                     &stream
                 } else {
@@ -5897,7 +5897,7 @@ fn run_config_command(
                         "Usage reporting: {}",
                         telemetry_preference_status(store.config.telemetry)
                     );
-                    println!("Details: codewhale config telemetry");
+                    println!("Details: coding-assistant config telemetry");
                 } else {
                     println!("{value}");
                 }
@@ -5906,15 +5906,15 @@ fn run_config_command(
             bail!("key not found: {key}");
         }
         ConfigCommand::Set { key, value } => {
-            if codewhale_engine::route_preferences::is_route_key(&key) {
-                codewhale_engine::route_preferences::set(store.path(), &key, &value)?;
+            if coding_assistant_engine::route_preferences::is_route_key(&key) {
+                coding_assistant_engine::route_preferences::set(store.path(), &key, &value)?;
                 store.reload()?;
                 println!("set {key}");
                 return Ok(());
             }
-            if codewhale_config::notifications::in_namespace(&key) {
-                let setting = codewhale_config::notifications::NotificationSetting::required(&key)?;
-                codewhale_config::notifications::NotificationConfigUpdate::parse(setting, &value)?
+            if coding_assistant_config::notifications::in_namespace(&key) {
+                let setting = coding_assistant_config::notifications::NotificationSetting::required(&key)?;
+                coding_assistant_config::notifications::NotificationConfigUpdate::parse(setting, &value)?
                     .persist(store.path())?;
                 store.reload()?;
                 println!("set notifications.{}", setting.key());
@@ -5922,11 +5922,11 @@ fn run_config_command(
             }
             // Refuse a key nothing reads, and send settings.toml keys to
             // settings.toml, before config.toml is touched (#6563).
-            match codewhale_runtime::config_keys::config_key_home(&key) {
-                codewhale_runtime::config_keys::ConfigKeyHome::ConfigToml => {
+            match coding_assistant_runtime::config_keys::config_key_home(&key) {
+                coding_assistant_runtime::config_keys::ConfigKeyHome::ConfigToml => {
                     // A value typed or validated by its config.toml reader.
                     if let Some(typed) =
-                        codewhale_runtime::config_keys::config_toml_value(&key, &value)?
+                        coding_assistant_runtime::config_keys::config_toml_value(&key, &value)?
                     {
                         store.config.extras.insert(key.trim().to_string(), typed);
                         store.save()?;
@@ -5934,15 +5934,15 @@ fn run_config_command(
                         return Ok(());
                     }
                 }
-                codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml => {
+                coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml => {
                     refuse_workspace_scoped_settings_key(store, &key)?;
-                    let path = codewhale_runtime::config_keys::set_settings_value(&key, &value)?;
+                    let path = coding_assistant_runtime::config_keys::set_settings_value(&key, &value)?;
                     println!("set {key} in {}", path.display());
                     note_unread_config_copy(store, &key);
                     return Ok(());
                 }
-                codewhale_runtime::config_keys::ConfigKeyHome::Unknown => {
-                    bail!(codewhale_runtime::config_keys::unknown_config_key_message(
+                coding_assistant_runtime::config_keys::ConfigKeyHome::Unknown => {
+                    bail!(coding_assistant_runtime::config_keys::unknown_config_key_message(
                         &key
                     ));
                 }
@@ -5953,7 +5953,7 @@ fn run_config_command(
                     .config
                     .telemetry
                     .context("telemetry must be true or false")?;
-                let receipt = codewhale_tui::set_telemetry_preference(
+                let receipt = coding_assistant_tui::set_telemetry_preference(
                     Some(store.path().to_path_buf()),
                     enabled,
                 )?;
@@ -5970,7 +5970,7 @@ fn run_config_command(
         ConfigCommand::Telemetry { accept_notice } => {
             println!("{}\n", telemetry::notice::NOTICE_BODY);
             if let Some(version) = accept_notice {
-                let receipt = codewhale_tui::accept_telemetry_notice(
+                let receipt = coding_assistant_tui::accept_telemetry_notice(
                     Some(store.path().to_path_buf()),
                     version,
                 )?;
@@ -5980,30 +5980,30 @@ fn run_config_command(
                     "Usage reporting: {}",
                     telemetry_preference_status(store.config.telemetry)
                 );
-                println!("To enable: codewhale config set telemetry true");
-                println!("To opt out: codewhale config set telemetry false");
+                println!("To enable: coding-assistant config set telemetry true");
+                println!("To opt out: coding-assistant config set telemetry false");
             }
             Ok(())
         }
         ConfigCommand::Unset { key } => {
-            if codewhale_engine::route_preferences::is_route_key(&key) {
-                codewhale_engine::route_preferences::unset(store.path(), &key)?;
+            if coding_assistant_engine::route_preferences::is_route_key(&key) {
+                coding_assistant_engine::route_preferences::unset(store.path(), &key)?;
                 store.reload()?;
                 println!("unset {key}");
                 return Ok(());
             }
-            if codewhale_config::notifications::in_namespace(&key) {
-                let setting = codewhale_config::notifications::NotificationSetting::required(&key)?;
+            if coding_assistant_config::notifications::in_namespace(&key) {
+                let setting = coding_assistant_config::notifications::NotificationSetting::required(&key)?;
                 setting.unset(store.path())?;
                 store.reload()?;
                 println!("unset notifications.{}", setting.key());
                 return Ok(());
             }
-            if codewhale_runtime::config_keys::config_key_home(&key)
-                == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+            if coding_assistant_runtime::config_keys::config_key_home(&key)
+                == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
             {
                 refuse_workspace_scoped_settings_key(store, &key)?;
-                let path = codewhale_runtime::settings::Settings::edit_persisted_key(&key, None)?;
+                let path = coding_assistant_runtime::settings::Settings::edit_persisted_key(&key, None)?;
                 println!("unset {key} in {}", path.display());
                 note_unread_config_copy(store, &key);
                 return Ok(());
@@ -6026,18 +6026,18 @@ fn run_config_command(
             // `#` keeps the header safe for `key = value` line parsers.
             println!("# configured values ({})", store.path().display());
             println!(
-                "# a running session keeps the route it resolved at launch; `codewhale model resolve` reports the route a new session would take"
+                "# a running session keeps the route it resolved at launch; `coding-assistant model resolve` reports the route a new session would take"
             );
             let mut values = store.config.list_values();
             values.retain(|key, _| {
-                codewhale_runtime::config_keys::config_key_home(key)
-                    != codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+                coding_assistant_runtime::config_keys::config_key_home(key)
+                    != coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
             });
-            if !codewhale_config::config_path_is_workspace_scoped(store.path()) {
-                let settings = codewhale_runtime::settings::Settings::load_persisted_read_only()?;
-                for key in codewhale_runtime::config_keys::settings_toml_keys() {
-                    if codewhale_runtime::config_keys::config_key_home(key)
-                        == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+            if !coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
+                let settings = coding_assistant_runtime::settings::Settings::load_persisted_read_only()?;
+                for key in coding_assistant_runtime::config_keys::settings_toml_keys() {
+                    if coding_assistant_runtime::config_keys::config_key_home(key)
+                        == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
                         && settings.is_set(key)
                         && let Some(value) = settings.value(key)
                     {
@@ -6057,7 +6057,7 @@ fn run_config_command(
         ConfigCommand::Edit => {
             let path = store.path().to_path_buf();
             println!("{}", path.display());
-            let mut command = codewhale_tui::editor_command(&path)?;
+            let mut command = coding_assistant_tui::editor_command(&path)?;
             let editor = command.get_program().to_owned();
             let status = command
                 .status()
@@ -6082,7 +6082,7 @@ fn run_config_command(
                 .context("config must be a TOML table")?
                 .insert(
                     "stream".to_string(),
-                    codewhale_runtime::config_keys::resolved_stream_config(&store.config)?,
+                    coding_assistant_runtime::config_keys::resolved_stream_config(&store.config)?,
                 );
             print!("{}", toml::to_string_pretty(&document)?);
             Ok(())
@@ -6114,23 +6114,23 @@ struct ConfigJsonEntry {
     kind: Option<&'static str>,
 }
 
-fn config_json_kind_str(kind: codewhale_config::settings_schema::SettingKind) -> &'static str {
+fn config_json_kind_str(kind: coding_assistant_config::settings_schema::SettingKind) -> &'static str {
     match kind {
-        codewhale_config::settings_schema::SettingKind::Bool(_) => "bool",
-        codewhale_config::settings_schema::SettingKind::Int => "int",
-        codewhale_config::settings_schema::SettingKind::Float => "float",
-        codewhale_config::settings_schema::SettingKind::Enum(_) => "enum",
-        codewhale_config::settings_schema::SettingKind::String => "string",
+        coding_assistant_config::settings_schema::SettingKind::Bool(_) => "bool",
+        coding_assistant_config::settings_schema::SettingKind::Int => "int",
+        coding_assistant_config::settings_schema::SettingKind::Float => "float",
+        coding_assistant_config::settings_schema::SettingKind::Enum(_) => "enum",
+        coding_assistant_config::settings_schema::SettingKind::String => "string",
     }
 }
 
 fn config_json_file_str(
-    home: codewhale_runtime::config_keys::ConfigKeyHome,
+    home: coding_assistant_runtime::config_keys::ConfigKeyHome,
 ) -> Option<&'static str> {
     match home {
-        codewhale_runtime::config_keys::ConfigKeyHome::ConfigToml => Some("config.toml"),
-        codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml => Some("settings.toml"),
-        codewhale_runtime::config_keys::ConfigKeyHome::Unknown => None,
+        coding_assistant_runtime::config_keys::ConfigKeyHome::ConfigToml => Some("config.toml"),
+        coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml => Some("settings.toml"),
+        coding_assistant_runtime::config_keys::ConfigKeyHome::Unknown => None,
     }
 }
 
@@ -6147,10 +6147,10 @@ fn config_json_override_keys(per_run_overrides: &[String]) -> std::collections::
         .filter_map(|spec| spec.split_once('='))
         .map(|(key, _)| {
             let key = key.trim();
-            if codewhale_runtime::config_keys::config_key_home(key)
-                == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+            if coding_assistant_runtime::config_keys::config_key_home(key)
+                == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
             {
-                codewhale_runtime::settings::Settings::canonical_key(key)
+                coding_assistant_runtime::settings::Settings::canonical_key(key)
                     .unwrap_or(key)
                     .to_owned()
             } else {
@@ -6161,18 +6161,18 @@ fn config_json_override_keys(per_run_overrides: &[String]) -> std::collections::
 }
 
 struct ConfigSettingsValues {
-    saved: codewhale_runtime::settings::Settings,
-    effective: codewhale_runtime::settings::Settings,
+    saved: coding_assistant_runtime::settings::Settings,
+    effective: coding_assistant_runtime::settings::Settings,
 }
 
 impl ConfigSettingsValues {
     fn load(overrides: &[String]) -> Result<Self> {
-        let saved = codewhale_runtime::settings::Settings::load_persisted_read_only()?;
+        let saved = coding_assistant_runtime::settings::Settings::load_persisted_read_only()?;
         let mut effective = saved.clone();
         effective.apply_env_overrides();
         for (key, value) in overrides.iter().filter_map(|spec| spec.split_once('=')) {
-            if codewhale_runtime::config_keys::config_key_home(key.trim())
-                == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml
+            if coding_assistant_runtime::config_keys::config_key_home(key.trim())
+                == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml
             {
                 effective.set(key.trim(), value)?;
             }
@@ -6183,16 +6183,16 @@ impl ConfigSettingsValues {
 
 #[allow(clippy::too_many_arguments)]
 fn build_config_json_schema_entry(
-    def: &'static codewhale_config::settings_schema::SettingDef,
+    def: &'static coding_assistant_config::settings_schema::SettingDef,
     store: &ConfigStore,
     listed: &std::collections::BTreeMap<String, String>,
     settings: Option<&ConfigSettingsValues>,
     stream_resolved: Option<&toml::Value>,
-    notif_config: Option<&codewhale_config::notifications::NotificationsConfig>,
+    notif_config: Option<&coding_assistant_config::notifications::NotificationsConfig>,
     override_keys: &std::collections::BTreeSet<String>,
     per_run_overrides: &[String],
 ) -> ConfigJsonEntry {
-    let home = codewhale_runtime::config_keys::config_key_home(def.key);
+    let home = coding_assistant_runtime::config_keys::config_key_home(def.key);
     let file = config_json_file_str(home);
     let default = (!def.default.is_empty()).then(|| def.default.to_string());
     let allowed_values = def.values().unwrap_or_default();
@@ -6201,7 +6201,7 @@ fn build_config_json_schema_entry(
     let kind = Some(config_json_kind_str(def.kind));
     let cli_overridden = override_keys.contains(def.key);
 
-    if home == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml {
+    if home == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml {
         let (configured_value, effective_value, source, modified) = match settings {
             Some(settings) => {
                 let saved = settings.saved.value(def.key).or_else(|| default.clone());
@@ -6242,11 +6242,11 @@ fn build_config_json_schema_entry(
     }
 
     let (configured_value, effective_value, source, modified) =
-        if codewhale_config::notifications::in_namespace(def.key) {
+        if coding_assistant_config::notifications::in_namespace(def.key) {
             let configured = listed.get(def.key).cloned();
             let effective = notif_config
                 .and_then(|cfg| {
-                    codewhale_config::notifications::NotificationSetting::parse(def.key)
+                    coding_assistant_config::notifications::NotificationSetting::parse(def.key)
                         .map(|setting| cfg.display(setting))
                 })
                 .or_else(|| configured.clone())
@@ -6289,7 +6289,7 @@ fn build_config_json_schema_entry(
         } else if def.key == "telemetry" {
             let configured = store.config.telemetry.map(|value| value.to_string());
             let (on, tel_source) =
-                codewhale_config::resolved_telemetry_consent(store.config.telemetry);
+                coding_assistant_config::resolved_telemetry_consent(store.config.telemetry);
             let effective = Some(on.to_string());
             let source = if cli_overridden {
                 "cli"
@@ -6305,9 +6305,9 @@ fn build_config_json_schema_entry(
                 || (default.is_some() && effective != default);
             (configured, effective, source, modified)
         } else if per_run_overrides.is_empty()
-            && codewhale_engine::route_preferences::is_route_key(def.key)
+            && coding_assistant_engine::route_preferences::is_route_key(def.key)
         {
-            let route_val = codewhale_engine::route_preferences::get(store.path(), def.key)
+            let route_val = coding_assistant_engine::route_preferences::get(store.path(), def.key)
                 .ok()
                 .flatten();
             let configured = route_val.or_else(|| {
@@ -6367,30 +6367,30 @@ fn build_config_get_json(
     key: &str,
     per_run_overrides: &[String],
 ) -> Result<ConfigJsonEntry> {
-    let home = codewhale_runtime::config_keys::config_key_home(key);
-    if home == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml {
+    let home = coding_assistant_runtime::config_keys::config_key_home(key);
+    if home == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml {
         refuse_workspace_scoped_settings_key(store, key)?;
         note_unread_config_copy(store, key);
     }
-    let canonical = codewhale_runtime::settings::Settings::canonical_key(key).unwrap_or(key);
+    let canonical = coding_assistant_runtime::settings::Settings::canonical_key(key).unwrap_or(key);
     let override_keys = config_json_override_keys(per_run_overrides);
     let listed = store.config.list_values();
 
-    if let Some(def) = codewhale_config::setting(canonical) {
-        let settings = if home == codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml {
+    if let Some(def) = coding_assistant_config::setting(canonical) {
+        let settings = if home == coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml {
             Some(ConfigSettingsValues::load(per_run_overrides)?)
         } else {
             None
         };
         let stream_resolved = if def.key.starts_with("stream.") {
-            Some(codewhale_runtime::config_keys::resolved_stream_config(
+            Some(coding_assistant_runtime::config_keys::resolved_stream_config(
                 &store.config,
             )?)
         } else {
             None
         };
-        let notif_config = if codewhale_config::notifications::in_namespace(def.key) {
-            Some(codewhale_config::notifications::from_extras(
+        let notif_config = if coding_assistant_config::notifications::in_namespace(def.key) {
+            Some(coding_assistant_config::notifications::from_extras(
                 &store.config.extras,
             )?)
         } else {
@@ -6409,8 +6409,8 @@ fn build_config_get_json(
     }
 
     let cli_overridden = override_keys.contains(key);
-    if per_run_overrides.is_empty() && codewhale_engine::route_preferences::is_route_key(key) {
-        if let Some(value) = codewhale_engine::route_preferences::get(store.path(), key)? {
+    if per_run_overrides.is_empty() && coding_assistant_engine::route_preferences::is_route_key(key) {
+        if let Some(value) = coding_assistant_engine::route_preferences::get(store.path(), key)? {
             return Ok(ConfigJsonEntry {
                 allowed_values: Vec::new(),
                 configured_value: Some(value.clone()),
@@ -6429,7 +6429,7 @@ fn build_config_get_json(
     }
 
     if key == "stream" || key.starts_with("stream.") {
-        let stream = codewhale_runtime::config_keys::resolved_stream_config(&store.config)?;
+        let stream = coding_assistant_runtime::config_keys::resolved_stream_config(&store.config)?;
         let value = if key == "stream" {
             &stream
         } else {
@@ -6496,18 +6496,18 @@ fn build_config_list_json(
 ) -> Result<Vec<ConfigJsonEntry>> {
     let listed = store.config.list_values();
     let override_keys = config_json_override_keys(per_run_overrides);
-    let settings = if codewhale_config::config_path_is_workspace_scoped(store.path()) {
+    let settings = if coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
         None
     } else {
         Some(ConfigSettingsValues::load(per_run_overrides)?)
     };
     let stream_resolved =
-        codewhale_runtime::config_keys::resolved_stream_config(&store.config).ok();
-    let notif_config = codewhale_config::notifications::from_extras(&store.config.extras).ok();
+        coding_assistant_runtime::config_keys::resolved_stream_config(&store.config).ok();
+    let notif_config = coding_assistant_config::notifications::from_extras(&store.config.extras).ok();
 
     let mut entries: std::collections::BTreeMap<String, ConfigJsonEntry> =
         std::collections::BTreeMap::new();
-    for def in codewhale_config::settings_schema::SETTINGS_SCHEMA {
+    for def in coding_assistant_config::settings_schema::SETTINGS_SCHEMA {
         let entry = build_config_json_schema_entry(
             def,
             store,
@@ -6522,7 +6522,7 @@ fn build_config_list_json(
     }
     for (key, value) in listed {
         entries.entry(key.clone()).or_insert_with(|| {
-            let home = codewhale_runtime::config_keys::config_key_home(&key);
+            let home = coding_assistant_runtime::config_keys::config_key_home(&key);
             let cli_overridden = override_keys.contains(&key);
             ConfigJsonEntry {
                 allowed_values: Vec::new(),
@@ -6554,13 +6554,13 @@ fn config_key_label(store: &ConfigStore, key: &str) -> String {
 fn run_config_migrate(
     store: &mut ConfigStore,
     dry_run: bool,
-    prefer: Option<codewhale_config::legacy_root::LegacyRootPrefer>,
+    prefer: Option<coding_assistant_config::legacy_root::LegacyRootPrefer>,
 ) -> Result<()> {
     let path = store.path().to_path_buf();
     let receipt = if dry_run {
-        codewhale_config::preview_legacy_root_config(&path, prefer)?
+        coding_assistant_config::preview_legacy_root_config(&path, prefer)?
     } else {
-        let (receipt, backup) = codewhale_config::migrate_legacy_root_config(&path, prefer)?;
+        let (receipt, backup) = coding_assistant_config::migrate_legacy_root_config(&path, prefer)?;
         if let Some(backup) = backup {
             println!("backup: {}", backup.display());
         }
@@ -6582,15 +6582,15 @@ fn run_config_migrate(
 
 /// Doctor lines for legacy top-level keys: sources only, never values.
 fn legacy_root_doctor_lines(
-    receipt: &codewhale_config::legacy_root::LegacyRootMigration,
+    receipt: &coding_assistant_config::legacy_root::LegacyRootMigration,
 ) -> Vec<String> {
-    use codewhale_config::legacy_root::LegacyRootNote;
+    use coding_assistant_config::legacy_root::LegacyRootNote;
     let mut lines = Vec::new();
     for note in &receipt.notes {
         match note {
             LegacyRootNote::Conflict { .. } => lines.push(format!("warning: {note}")),
             _ => lines.push(format!(
-                "note: {note} (in memory; the next save or `codewhale config migrate` updates the file)"
+                "note: {note} (in memory; the next save or `coding-assistant config migrate` updates the file)"
             )),
         }
     }
@@ -6601,7 +6601,7 @@ fn legacy_root_doctor_lines(
 /// document (`--project`, or a workspace `--config`) must not write it, or
 /// report its value as the project's.
 fn refuse_workspace_scoped_settings_key(store: &ConfigStore, key: &str) -> Result<()> {
-    if codewhale_config::config_path_is_workspace_scoped(store.path()) {
+    if coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
         bail!(
             "`{key}` is a user setting stored in settings.toml and has no project scope; \
              {} is a workspace config. Run the command without --project (or use /settings). \
@@ -6616,7 +6616,7 @@ fn refuse_workspace_scoped_settings_key(store: &ConfigStore, key: &str) -> Resul
 /// never a config.toml copy that nothing reads.
 fn settings_key_value(store: &ConfigStore, key: &str) -> Result<String> {
     refuse_workspace_scoped_settings_key(store, key)?;
-    codewhale_runtime::config_keys::settings_value(key)?
+    coding_assistant_runtime::config_keys::settings_value(key)?
         .ok_or_else(|| anyhow!("key not found: {key}"))
 }
 
@@ -6625,7 +6625,7 @@ fn note_unread_config_copy(store: &ConfigStore, key: &str) {
     if store.config.extras.contains_key(key.trim()) {
         eprintln!(
             "note: {} also has `{key}`, which nothing reads; remove that copy with \
-             `codewhale config edit`",
+             `coding-assistant config edit`",
             store.path().display()
         );
     }
@@ -6642,7 +6642,7 @@ fn apply_per_run_overrides(store: &mut ConfigStore, specs: &[String]) -> Result<
         store.config.set_value(key.trim(), value).map_err(|error| {
             anyhow!(
                 "invalid --set: {}",
-                codewhale_config::persistence::redact_secrets(&format!("{error:#}"))
+                coding_assistant_config::persistence::redact_secrets(&format!("{error:#}"))
             )
         })?;
     }
@@ -6667,10 +6667,10 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
     println!("# {}", store.path().display());
     let mut errors: Vec<String> = Vec::new();
     if let Some(raw) = store.original_body()
-        && let Err(error) = codewhale_runtime::config::parse_config_base_diagnosed(
+        && let Err(error) = coding_assistant_runtime::config::parse_config_base_diagnosed(
             &format!(
                 "{} failed runtime validation",
-                codewhale_config::quote_os_path(store.path())
+                coding_assistant_config::quote_os_path(store.path())
             ),
             raw,
         )
@@ -6680,14 +6680,14 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
     if let Some(raw) = store.original_body()
         && let Ok(document) = toml::from_str::<toml::Value>(raw)
     {
-        if codewhale_config::config_path_is_workspace_scoped(store.path()) {
-            if let Some(reason) = codewhale_config::project_policy_error(raw, &document) {
+        if coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
+            if let Some(reason) = coding_assistant_config::project_policy_error(raw, &document) {
                 errors.push(format!("invalid project config: {reason}"));
             }
         } else {
             for key in ["approval_policy", "sandbox_mode", "verbosity"] {
                 if let Some(value) = document.get(key).and_then(toml::Value::as_str)
-                    && let Some(choices) = codewhale_config::config_toml_choices(key)
+                    && let Some(choices) = coding_assistant_config::config_toml_choices(key)
                     && !choices.contains(&value.trim().to_ascii_lowercase().as_str())
                 {
                     errors.push(format!(
@@ -6702,11 +6702,11 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
         println!("warning: {warning}");
     }
     if let Some(diagnostic) =
-        codewhale_runtime::settings::Settings::diagnostic_for_config(store.path())?
+        coding_assistant_runtime::settings::Settings::diagnostic_for_config(store.path())?
     {
         errors.push(diagnostic);
     }
-    let unread = codewhale_runtime::config_keys::unread_config_keys(
+    let unread = coding_assistant_runtime::config_keys::unread_config_keys(
         store.config.extras.keys().map(String::as_str),
     );
     for finding in &unread {
@@ -6724,7 +6724,7 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
         let table = store.config.providers.for_provider(provider);
         for (field, reason) in [
             (
-                codewhale_config::legacy_root::LegacyRootField::ApiKey,
+                coding_assistant_config::legacy_root::LegacyRootField::ApiKey,
                 table
                     .api_key
                     .as_deref()
@@ -6732,7 +6732,7 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
                     .map(|_| "is set but empty"),
             ),
             (
-                codewhale_config::legacy_root::LegacyRootField::BaseUrl,
+                coding_assistant_config::legacy_root::LegacyRootField::BaseUrl,
                 table
                     .base_url
                     .as_deref()
@@ -6747,14 +6747,14 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
                 let key = field.key();
                 let mut message = format!(
                     "`{provider:?}.{key}` {reason} in {}",
-                    codewhale_config::quote_os_path(store.path())
+                    coding_assistant_config::quote_os_path(store.path())
                 );
                 if let Some(raw) = store.original_body()
                     && let Some(offset) = store.provider_field_offset(provider, field)
                 {
                     message.push_str(&format!(
                         ", {}",
-                        codewhale_config::masked_toml_location(raw, offset)
+                        coding_assistant_config::masked_toml_location(raw, offset)
                     ));
                 }
                 errors.push(message);
@@ -6780,10 +6780,10 @@ fn run_config_doctor(store: &ConfigStore) -> Result<()> {
 }
 
 fn telemetry_preference_status(preference: Option<bool>) -> &'static str {
-    let (enabled, source) = codewhale_config::resolved_telemetry_consent(preference);
+    let (enabled, source) = coding_assistant_config::resolved_telemetry_consent(preference);
     if !enabled {
         return match source {
-            codewhale_config::TelemetrySource::Env => "Off (environment or run kill switch)",
+            coding_assistant_config::TelemetrySource::Env => "Off (environment or run kill switch)",
             _ => "Off (saved preference)",
         };
     }
@@ -6791,11 +6791,11 @@ fn telemetry_preference_status(preference: Option<bool>) -> &'static str {
         Some(state) if state.telemetry_opted_out() => "Off (saved opt-out)",
         None => "Off (privacy state unreadable)",
         Some(_) => match source {
-            codewhale_config::TelemetrySource::Default => "On (default)",
-            codewhale_config::TelemetrySource::Env | codewhale_config::TelemetrySource::Cli => {
+            coding_assistant_config::TelemetrySource::Default => "On (default)",
+            coding_assistant_config::TelemetrySource::Env | coding_assistant_config::TelemetrySource::Cli => {
                 "On (environment or run preference)"
             }
-            codewhale_config::TelemetrySource::Config => "On (saved preference)",
+            coding_assistant_config::TelemetrySource::Config => "On (saved preference)",
         },
     }
 }
@@ -6821,12 +6821,12 @@ fn canonical_model_for_set(model: &str) -> &str {
         return "auto";
     }
     if lower.contains('/')
-        || codewhale_config::legacy_deepseek_alias_reasoning_effort(&lower).is_some()
+        || coding_assistant_config::legacy_deepseek_alias_reasoning_effort(&lower).is_some()
     {
         return model;
     }
-    codewhale_config::descriptors::provider_model_alias(
-        codewhale_config::ProviderKind::Deepseek,
+    coding_assistant_config::descriptors::provider_model_alias(
+        coding_assistant_config::ProviderKind::Deepseek,
         &lower,
     )
     .unwrap_or(model)
@@ -6841,13 +6841,13 @@ fn model_set_route(
     store: &ConfigStore,
     resolved_runtime: &ResolvedRuntimeOptions,
 ) -> Result<Option<(ProviderKind, String)>> {
-    if codewhale_config::config_path_is_workspace_scoped(store.path()) {
+    if coding_assistant_config::config_path_is_workspace_scoped(store.path()) {
         return Ok(Some((
             resolved_runtime.provider,
             resolved_runtime.base_url.clone(),
         )));
     }
-    let (route, _, _) = codewhale_engine::route_preferences::selected_route(store.path())?;
+    let (route, _, _) = coding_assistant_engine::route_preferences::selected_route(store.path())?;
     Ok(ProviderKind::parse_config_identity(&route).map(|provider| {
         let base_url = store
             .config
@@ -6857,7 +6857,7 @@ fn model_set_route(
             .clone()
             .filter(|base| !base.trim().is_empty())
             .unwrap_or_else(|| {
-                codewhale_config::provider::provider_for_kind(provider)
+                coding_assistant_config::provider::provider_for_kind(provider)
                     .default_base_url()
                     .to_string()
             });
@@ -6866,19 +6866,19 @@ fn model_set_route(
 }
 
 fn project_config_model(workspace: &Path) -> Result<Option<String>> {
-    match codewhale_config::load_project_config_outcome(workspace) {
-        codewhale_config::ProjectConfigOutcome::Missing => Ok(None),
-        codewhale_config::ProjectConfigOutcome::Loaded(config) => {
+    match coding_assistant_config::load_project_config_outcome(workspace) {
+        coding_assistant_config::ProjectConfigOutcome::Missing => Ok(None),
+        coding_assistant_config::ProjectConfigOutcome::Loaded(config) => {
             Ok(config.model.filter(|model| !model.is_empty()))
         }
-        codewhale_config::ProjectConfigOutcome::Invalid { path, reason } => {
+        coding_assistant_config::ProjectConfigOutcome::Invalid { path, reason } => {
             bail!("project config {} {reason}", path.display())
         }
     }
 }
 
 fn route_literal_auto(
-    providers: &codewhale_config::ProvidersToml,
+    providers: &coding_assistant_config::ProvidersToml,
     kind: ProviderKind,
     identity: &str,
 ) -> bool {
@@ -6904,7 +6904,7 @@ fn run_model_command(
         ModelCommand::List { provider } => {
             let filter = model_command_provider_hint(provider, top_level_provider);
             for (provider, models) in
-                codewhale_engine::route_preferences::list_models(store, filter)?
+                coding_assistant_engine::route_preferences::list_models(store, filter)?
             {
                 for model in models {
                     println!("{model} ({})", provider.as_str());
@@ -6921,7 +6921,7 @@ fn run_model_command(
                 let project_model = project_model.filter(|_| {
                     !matches!(
                         resolved_runtime.model_source,
-                        codewhale_config::ModelSource::Cli | codewhale_config::ModelSource::Env
+                        coding_assistant_config::ModelSource::Cli | coding_assistant_config::ModelSource::Env
                     )
                 });
                 if project_model.is_none() {
@@ -6931,9 +6931,9 @@ fn run_model_command(
                     && matches!(resolved_runtime.provider_source, ProviderSource::Config)
                     && !matches!(
                         resolved_runtime.model_source,
-                        codewhale_config::ModelSource::Cli | codewhale_config::ModelSource::Env
+                        coding_assistant_config::ModelSource::Cli | coding_assistant_config::ModelSource::Env
                     ) {
-                    Some(codewhale_engine::route_preferences::selected_route(
+                    Some(coding_assistant_engine::route_preferences::selected_route(
                         store.path(),
                     )?)
                 } else {
@@ -6949,7 +6949,7 @@ fn run_model_command(
                     .or_else(|| saved.as_ref().map(|(_, model, _)| model.as_str()))
                     .unwrap_or(resolved_runtime.model.as_str());
                 let source = if project_model.is_some() {
-                    codewhale_config::ModelSource::RootModel
+                    coding_assistant_config::ModelSource::RootModel
                 } else {
                     saved
                         .as_ref()
@@ -6973,7 +6973,7 @@ fn run_model_command(
                         .unwrap_or_else(|| kind.provider().default_base_url().into())
                 };
                 if !(kind == ProviderKind::Custom && !source.is_explicit() && model.is_empty()) {
-                    codewhale_config::resolve_model_for_configured_route(
+                    coding_assistant_config::resolve_model_for_configured_route(
                         kind,
                         identity,
                         &base,
@@ -6984,7 +6984,7 @@ fn run_model_command(
                     .map_err(|error| {
                         anyhow!(
                             "{}",
-                            codewhale_config::format_configured_model_error(
+                            coding_assistant_config::format_configured_model_error(
                                 identity, model, &error
                             )
                         )
@@ -6994,7 +6994,7 @@ fn run_model_command(
                     "requested: {}",
                     if source.is_explicit() { model } else { "" }
                 );
-                let candidate = codewhale_engine::route_preferences::resolve_model(
+                let candidate = coding_assistant_engine::route_preferences::resolve_model(
                     store.path(),
                     identity,
                     &base,
@@ -7069,7 +7069,7 @@ fn run_model_command(
                     .unwrap_or_else(|| provider.provider().default_base_url().into())
             };
             if let Some(raw_arg) = raw_query {
-                codewhale_config::resolve_model_for_configured_route(
+                coding_assistant_config::resolve_model_for_configured_route(
                     provider,
                     identity,
                     &base,
@@ -7080,11 +7080,11 @@ fn run_model_command(
                 .map_err(|error| {
                     anyhow!(
                         "{}",
-                        codewhale_config::format_configured_model_error(identity, raw_arg, &error)
+                        coding_assistant_config::format_configured_model_error(identity, raw_arg, &error)
                     )
                 })?;
             }
-            let candidate = codewhale_engine::route_preferences::resolve_model(
+            let candidate = coding_assistant_engine::route_preferences::resolve_model(
                 store.path(),
                 identity,
                 &base,
@@ -7149,9 +7149,9 @@ fn run_model_command(
                 || expanded == "auto"
                 || model_set_route(store, resolved_runtime)?.is_some_and(|(provider, base_url)| {
                     let find = |name: &str| {
-                        codewhale_config::route::resolve_model(provider, name, None).ok()
+                        coding_assistant_config::route::resolve_model(provider, name, None).ok()
                     };
-                    !codewhale_config::provider_preserves_custom_base_url_model(provider, &base_url)
+                    !coding_assistant_config::provider_preserves_custom_base_url_model(provider, &base_url)
                         && (matches!(
                             provider,
                             ProviderKind::Deepseek | ProviderKind::DeepseekAnthropic
@@ -7163,7 +7163,7 @@ fn run_model_command(
             } else {
                 trimmed
             };
-            codewhale_engine::route_preferences::set(store.path(), "model", canonical)?;
+            coding_assistant_engine::route_preferences::set(store.path(), "model", canonical)?;
             store.reload()?;
             println!("Default model set to '{canonical}'");
             Ok(())
@@ -7206,7 +7206,7 @@ fn run_thread_command(
         .context("failed to initialize canonical control IO")?;
     run_thread_control_command_with(command, |request| {
         let request = apply_thread_control_mutation_options(request, &mutation_options)?;
-        runtime.block_on(codewhale_app_server::request_thread_control(
+        runtime.block_on(coding_assistant_app_server::request_thread_control(
             config_path,
             None,
             selection,
@@ -7273,17 +7273,17 @@ fn thread_control_mutation_options(
 }
 
 fn apply_thread_control_mutation_options(
-    request: codewhale_app_server::ThreadRequest,
+    request: coding_assistant_app_server::ThreadRequest,
     options: &serde_json::Map<String, serde_json::Value>,
-) -> Result<codewhale_app_server::ThreadRequest> {
+) -> Result<coding_assistant_app_server::ThreadRequest> {
     if options.is_empty() {
         return Ok(request);
     }
     anyhow::ensure!(
         matches!(
             &request,
-            codewhale_app_server::ThreadRequest::Resume(_)
-                | codewhale_app_server::ThreadRequest::Fork(_)
+            coding_assistant_app_server::ThreadRequest::Resume(_)
+                | coding_assistant_app_server::ThreadRequest::Fork(_)
         ),
         "history proposal requires Resume/Fork"
     );
@@ -7299,9 +7299,9 @@ fn apply_thread_control_mutation_options(
 fn thread_control_selection(
     cli: &Cli,
     startup: &Path,
-) -> Option<codewhale_app_server::ThreadControlSelection> {
+) -> Option<coding_assistant_app_server::ThreadControlSelection> {
     (cli.workspace.is_some() || cli.profile.is_some() || cli.config.is_some()).then(|| {
-        codewhale_app_server::ThreadControlSelection {
+        coding_assistant_app_server::ThreadControlSelection {
             workspace: cli
                 .workspace
                 .as_ref()
@@ -7315,8 +7315,8 @@ fn thread_control_selection(
     })
 }
 
-fn thread_control_request(command: &ThreadCommand) -> Result<codewhale_app_server::ThreadRequest> {
-    use codewhale_app_server::{
+fn thread_control_request(command: &ThreadCommand) -> Result<coding_assistant_app_server::ThreadRequest> {
+    use coding_assistant_app_server::{
         ThreadListParams, ThreadReadParams, ThreadRequest, ThreadSetNameParams,
     };
     Ok(match command {
@@ -7358,13 +7358,13 @@ fn thread_control_request(command: &ThreadCommand) -> Result<codewhale_app_serve
 
 fn run_thread_control_command_with<F>(mut command: ThreadCommand, control: F) -> Result<()>
 where
-    F: FnOnce(codewhale_app_server::ThreadRequest) -> Result<codewhale_app_server::ThreadResponse>,
+    F: FnOnce(coding_assistant_app_server::ThreadRequest) -> Result<coding_assistant_app_server::ThreadResponse>,
 {
     let operation = match &mut command {
         ThreadCommand::Resume { operation_key, .. } | ThreadCommand::Fork { operation_key, .. } => {
             Some(
                 operation_key
-                    .get_or_insert_with(codewhale_app_server::capture_thread_operation_key)
+                    .get_or_insert_with(coding_assistant_app_server::capture_thread_operation_key)
                     .clone(),
             )
         }
@@ -7479,7 +7479,7 @@ fn run_app_server_command(
     }
     let argv = app_server_serve_passthrough(&launch);
     apply_tui_env(cli, resolved_runtime, &argv);
-    let code = codewhale_tui::run(startup, argv);
+    let code = coding_assistant_tui::run(startup, argv);
     std::process::exit(if code == std::process::ExitCode::SUCCESS {
         0
     } else {
@@ -7494,7 +7494,7 @@ fn app_server_config_path(cli: &Cli, args: &AppServerArgs) -> Option<PathBuf> {
 }
 
 /// Build the `serve` argv forwarded to the TUI binary for
-/// `codewhale app-server --http`/`--mobile`. Maps app-server flags onto the
+/// `coding-assistant app-server --http`/`--mobile`. Maps app-server flags onto the
 /// matching `serve` flags (note `--insecure-no-auth` → `--insecure`). The
 /// subcommand-level `--config` is bridged through the global `--config` in the
 /// dispatcher, so it is intentionally not part of this passthrough. An auth
@@ -7543,7 +7543,7 @@ fn web_serve_passthrough(args: &WebArgs) -> Vec<String> {
 }
 
 fn app_server_token_from_env() -> Option<String> {
-    std::env::var("CODEWHALE_APP_SERVER_TOKEN")
+    std::env::var("CODING_ASSISTANT_APP_SERVER_TOKEN")
         .ok()
         .or_else(|| std::env::var("DEEPSEEK_APP_SERVER_TOKEN").ok())
 }
@@ -7566,7 +7566,7 @@ fn run_dispatcher_resume_picker(
 ) -> Result<()> {
     let argv = vec!["sessions".to_string()];
     apply_tui_env(cli, resolved_runtime, &argv);
-    let code = codewhale_tui::run(cli.runtime_options.clone(), argv);
+    let code = coding_assistant_tui::run(cli.runtime_options.clone(), argv);
     if code != std::process::ExitCode::SUCCESS {
         std::process::exit(if code == std::process::ExitCode::SUCCESS {
             0
@@ -7577,7 +7577,7 @@ fn run_dispatcher_resume_picker(
 
     println!();
     println!("Windows note: enter a session id or prefix from the list above.");
-    println!("You can also run `codewhale resume --last` to skip this prompt.");
+    println!("You can also run `coding-assistant resume --last` to skip this prompt.");
     print!("Session id/prefix (Enter to cancel): ");
     io::stdout().flush()?;
 
@@ -7608,7 +7608,7 @@ fn run_tui_in_process(
 ) -> Result<()> {
     let argv = passthrough.clone();
     apply_tui_env(cli, resolved_runtime, &passthrough);
-    let code = codewhale_tui::run(cli.runtime_options.clone(), argv);
+    let code = coding_assistant_tui::run(cli.runtime_options.clone(), argv);
     std::process::exit(if code == std::process::ExitCode::SUCCESS {
         0
     } else {
@@ -7657,7 +7657,7 @@ fn apply_tui_env(cli: &Cli, resolved_runtime: &ResolvedRuntimeOptions, passthrou
             || provider.to_string(),
             |provider| provider.as_str().to_string(),
         );
-        set_tui_env("CODEWHALE_PROVIDER", provider);
+        set_tui_env("CODING_ASSISTANT_PROVIDER", provider);
     }
     if !(uses_raw_tui_provider
         || (cli.profile.is_some()
@@ -7669,53 +7669,53 @@ fn apply_tui_env(cli: &Cli, resolved_runtime: &ResolvedRuntimeOptions, passthrou
             set_tui_env(var, api_key);
         }
         set_tui_env(
-            codewhale_config::CLI_API_KEY_SOURCE_ENV,
+            coding_assistant_config::CLI_API_KEY_SOURCE_ENV,
             RuntimeApiKeySource::Keyring.as_env_value(),
         );
     }
     if let Some(model) = cli.model.as_ref() {
-        set_tui_env("CODEWHALE_MODEL", model);
+        set_tui_env("CODING_ASSISTANT_MODEL", model);
     }
     if let Some(v) = verbosity.as_ref() {
-        set_tui_env("CODEWHALE_VERBOSITY", v);
+        set_tui_env("CODING_ASSISTANT_VERBOSITY", v);
     }
     if let Some(log_level) = cli.log_level.as_ref() {
-        set_tui_env("CODEWHALE_LOG_LEVEL", log_level);
+        set_tui_env("CODING_ASSISTANT_LOG_LEVEL", log_level);
     }
     let telemetry = resolved_runtime.telemetry.to_string();
-    set_tui_env("CODEWHALE_TELEMETRY", telemetry);
-    let floor = cli.telemetry == Some(false) || codewhale_config::telemetry_floor_in_force();
+    set_tui_env("CODING_ASSISTANT_TELEMETRY", telemetry);
+    let floor = cli.telemetry == Some(false) || coding_assistant_config::telemetry_floor_in_force();
     set_tui_env(
-        codewhale_config::TELEMETRY_FLOOR_ENV,
+        coding_assistant_config::TELEMETRY_FLOOR_ENV,
         if floor { "1" } else { "0" },
     );
     set_tui_env(
-        codewhale_config::TELEMETRY_SOURCE_ENV,
+        coding_assistant_config::TELEMETRY_SOURCE_ENV,
         resolved_runtime.telemetry_source.as_str(),
     );
     if let Some(endpoint) = resolved_runtime.telemetry_endpoint.as_ref() {
-        set_tui_env("CODEWHALE_TELEMETRY_ENDPOINT", endpoint);
+        set_tui_env("CODING_ASSISTANT_TELEMETRY_ENDPOINT", endpoint);
     }
     if let Some(policy) = cli.approval_policy.as_ref() {
-        set_tui_env("CODEWHALE_APPROVAL_POLICY", policy);
+        set_tui_env("CODING_ASSISTANT_APPROVAL_POLICY", policy);
     }
     if let Some(mode) = cli.sandbox_mode.as_ref() {
-        set_tui_env("CODEWHALE_SANDBOX_MODE", mode);
+        set_tui_env("CODING_ASSISTANT_SANDBOX_MODE", mode);
     }
     if cli.yolo {
-        set_tui_env("CODEWHALE_YOLO", "true");
+        set_tui_env("CODING_ASSISTANT_YOLO", "true");
     }
     if let Some(api_key) = cli.api_key.as_ref() {
-        set_tui_env(codewhale_config::CLI_API_KEY_ENV, api_key);
+        set_tui_env(coding_assistant_config::CLI_API_KEY_ENV, api_key);
         if !uses_raw_tui_provider && (cli.profile.is_none() || cli.provider.is_some()) {
             for var in provider_env_vars(resolved_runtime.provider) {
                 set_tui_env(var, api_key);
             }
         }
-        set_tui_env(codewhale_config::CLI_API_KEY_SOURCE_ENV, "cli");
+        set_tui_env(coding_assistant_config::CLI_API_KEY_SOURCE_ENV, "cli");
     }
     if let Some(base_url) = cli.base_url.as_ref() {
-        set_tui_env("CODEWHALE_BASE_URL", base_url);
+        set_tui_env("CODING_ASSISTANT_BASE_URL", base_url);
     }
 }
 
@@ -7730,9 +7730,9 @@ fn run_providers_command(args: ProvidersArgs) -> Result<()> {
     match args.command {
         ProvidersCommand::Export { json } => {
             if !json {
-                bail!("`codewhale providers export` requires `--json`");
+                bail!("`coding-assistant providers export` requires `--json`");
             }
-            let export = ProvidersExport::from_registry(env!("CODEWHALE_BUILD_VERSION"));
+            let export = ProvidersExport::from_registry(env!("CODING_ASSISTANT_BUILD_VERSION"));
             serde_json::to_writer_pretty(io::stdout(), &export)
                 .context("failed to write providers export")?;
             println!();
@@ -7789,9 +7789,9 @@ fn read_api_key_from_stdin() -> Result<String> {
 }
 
 const REVIEW_GUIDELINES_TEMPLATE: &str = "\
-# Codewhale PR Review Guidelines
+# Coding Assistant PR Review Guidelines
 
-Use this file to tell `codewhale review` what matters most in this repository.
+Use this file to tell `coding-assistant review` what matters most in this repository.
 Reviews are advisory `COMMENT`-only summaries and inline findings; the bot
 never approves, requests changes, or merges pull requests.
 
@@ -7810,7 +7810,7 @@ never approves, requests changes, or merges pull requests.
 
 #[derive(Parser, Debug, Clone)]
 #[command(
-    name = "codewhale review init",
+    name = "coding-assistant review init",
     about = "Generate a two-job GitHub Actions PR review workflow and optional review guidelines"
 )]
 struct ReviewInitArgs {
@@ -7832,7 +7832,7 @@ struct ReviewInitArgs {
     #[arg(long, default_value = "v0.10.5")]
     version: String,
 
-    #[arg(long, default_value = "@codewhale")]
+    #[arg(long, default_value = "@coding-assistant")]
     trigger_phrase: String,
 
     #[arg(long, default_value = "off")]
@@ -7850,7 +7850,7 @@ fn review_init_provider_secret(provider: &str) -> Option<(&'static str, Option<&
         "orcarouter" => Some(("ORCAROUTER_API_KEY", None)),
         "zai" => Some(("ZAI_API_KEY", None)),
         "modelstudio-token-plan" => Some(("MODELSTUDIO_API_KEY", None)),
-        "codewhale" => Some(("CODEWHALE_API_KEY", None)),
+        "coding-assistant" => Some(("CODING_ASSISTANT_API_KEY", None)),
         _ => None,
     }
 }
@@ -7865,12 +7865,12 @@ fn validate_review_model_id(provider: &str, model: &str) -> Result<()> {
     if !valid_chars {
         bail!("Choose an exact --model ID (letters, digits, and _ . / : @ + - only).");
     }
-    if provider == "codewhale" {
+    if provider == "coding-assistant" {
         let Some((left, right)) = model.split_once('/') else {
-            bail!("Provider `codewhale` requires --model in `provider/model` format.");
+            bail!("Provider `coding-assistant` requires --model in `provider/model` format.");
         };
         if left.is_empty() || right.is_empty() {
-            bail!("Provider `codewhale` requires --model in `provider/model` format.");
+            bail!("Provider `coding-assistant` requires --model in `provider/model` format.");
         }
     }
     Ok(())
@@ -7908,7 +7908,7 @@ fn validate_review_trigger_phrase(phrase: &str) -> Result<()> {
 fn render_review_workflow_yaml(args: &ReviewInitArgs) -> Result<(String, &'static str, String)> {
     let Some((secret, default_model)) = review_init_provider_secret(&args.provider) else {
         bail!(
-            "Unsupported --provider `{}` (expected deepseek, anthropic, openrouter, orcarouter, zai, modelstudio-token-plan, or codewhale).",
+            "Unsupported --provider `{}` (expected deepseek, anthropic, openrouter, orcarouter, zai, modelstudio-token-plan, or coding-assistant).",
             args.provider
         );
     };
@@ -7940,7 +7940,7 @@ fn render_review_workflow_yaml(args: &ReviewInitArgs) -> Result<(String, &'stati
     let effort = &args.reasoning_effort;
     let max_tokens = args.max_output_tokens;
     let yaml = format!(
-        r#"name: Codewhale PR Review
+        r#"name: Coding Assistant PR Review
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -7956,7 +7956,7 @@ on:
         type: string
 permissions: {{}}
 concurrency:
-  group: codewhale-review-${{{{ github.event.pull_request.number || github.event.issue.number || inputs.pr-number }}}}
+  group: coding-assistant-review-${{{{ github.event.pull_request.number || github.event.issue.number || inputs.pr-number }}}}
   cancel-in-progress: false
 jobs:
   review:
@@ -7977,7 +7977,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22'
-      - uses: codewhale-hq/Codewhale@{version}
+      - uses: coding-assistant-hq/CodingAssistant@{version}
         id: review
         with:
           version: '{version}'
@@ -7994,14 +7994,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.review.outputs.findings != ''
         with:
-          name: codewhale-findings-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
+          name: coding-assistant-findings-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
           path: ${{{{ steps.review.outputs.findings }}}}
           retention-days: 1
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && steps.review.outputs.receipt != ''
         with:
-          name: codewhale-review-receipt-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
+          name: coding-assistant-review-receipt-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
           path: ${{{{ steps.review.outputs.receipt }}}}
           retention-days: 14
           if-no-files-found: error
@@ -8019,9 +8019,9 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: codewhale-findings-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
+          name: coding-assistant-findings-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
           path: findings
-      - uses: codewhale-hq/Codewhale/scripts/github-action/publish@{version}
+      - uses: coding-assistant-hq/CodingAssistant/scripts/github-action/publish@{version}
         id: publish
         with:
           findings: findings/findings.json
@@ -8031,7 +8031,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && steps.publish.outputs.receipt != ''
         with:
-          name: codewhale-publication-receipt-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
+          name: coding-assistant-publication-receipt-${{{{ github.run_id }}}}-${{{{ github.run_attempt }}}}
           path: ${{{{ steps.publish.outputs.receipt }}}}
           retention-days: 14
           if-no-files-found: error
@@ -8077,7 +8077,7 @@ fn execute_review_init(args: &ReviewInitArgs, out: &mut dyn std::io::Write) -> R
         if args.with_guidelines {
             write!(
                 out,
-                "\n---\n# .codewhale/REVIEW.md\n{REVIEW_GUIDELINES_TEMPLATE}"
+                "\n---\n# .coding-assistant/REVIEW.md\n{REVIEW_GUIDELINES_TEMPLATE}"
             )?;
         }
         return Ok(());
@@ -8090,11 +8090,11 @@ fn execute_review_init(args: &ReviewInitArgs, out: &mut dyn std::io::Write) -> R
     ensure_real_dir(&github_dir)?;
     let workflows_dir = github_dir.join("workflows");
     ensure_real_dir(&workflows_dir)?;
-    let workflow_path = workflows_dir.join("codewhale-review.yml");
+    let workflow_path = workflows_dir.join("coding-assistant-review.yml");
     write_new_file(&workflow_path, &yaml)?;
     writeln!(out, "Created {}", workflow_path.display())?;
     if args.with_guidelines {
-        let cw_dir = root.join(".codewhale");
+        let cw_dir = root.join(".coding-assistant");
         ensure_real_dir(&cw_dir)?;
         let guidelines_path = cw_dir.join("REVIEW.md");
         write_new_file(&guidelines_path, REVIEW_GUIDELINES_TEMPLATE)?;
@@ -8110,7 +8110,7 @@ fn execute_review_init(args: &ReviewInitArgs, out: &mut dyn std::io::Write) -> R
 
 fn run_review_init_command(raw_args: &[String]) -> Result<()> {
     let mut argv = Vec::with_capacity(raw_args.len() + 1);
-    argv.push("codewhale review init".to_string());
+    argv.push("coding-assistant review init".to_string());
     argv.extend(raw_args.iter().cloned());
     let parsed = match ReviewInitArgs::try_parse_from(&argv) {
         Ok(args) => args,
@@ -8130,7 +8130,7 @@ fn run_review_init_command(raw_args: &[String]) -> Result<()> {
 mod tests {
     use super::*;
     use clap::error::ErrorKind;
-    use codewhale_config::{ModelSource, ProviderSource};
+    use coding_assistant_config::{ModelSource, ProviderSource};
     use std::ffi::OsString;
     use std::sync::{Mutex, OnceLock};
 
@@ -8170,7 +8170,7 @@ mod tests {
     }
 
     pub(crate) fn env_lock() -> std::sync::MutexGuard<'static, ()> {
-        codewhale_runtime::resolve_state_from_environment();
+        coding_assistant_runtime::resolve_state_from_environment();
         static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
         LOCK.get_or_init(|| Mutex::new(()))
             .lock()
@@ -8235,17 +8235,17 @@ mod tests {
         }
     }
 
-    impl codewhale_secrets::KeyringStore for RecordingKeyringStore {
+    impl coding_assistant_secrets::KeyringStore for RecordingKeyringStore {
         fn get(
             &self,
             key: &str,
-        ) -> std::result::Result<Option<String>, codewhale_secrets::SecretsError> {
+        ) -> std::result::Result<Option<String>, coding_assistant_secrets::SecretsError> {
             self.gets
                 .lock()
                 .expect("recording gets lock")
                 .push(key.to_string());
             if self.fail_get_slot == Some(key) {
-                return Err(codewhale_secrets::SecretsError::Keyring(
+                return Err(coding_assistant_secrets::SecretsError::Keyring(
                     "test read failure".into(),
                 ));
             }
@@ -8261,14 +8261,14 @@ mod tests {
             &self,
             key: &str,
             value: &str,
-        ) -> std::result::Result<(), codewhale_secrets::SecretsError> {
+        ) -> std::result::Result<(), coding_assistant_secrets::SecretsError> {
             self.set_value(key, value);
             Ok(())
         }
 
-        fn delete(&self, key: &str) -> std::result::Result<(), codewhale_secrets::SecretsError> {
+        fn delete(&self, key: &str) -> std::result::Result<(), coding_assistant_secrets::SecretsError> {
             if self.fail_delete_slot == Some(key) {
-                return Err(codewhale_secrets::SecretsError::Keyring(
+                return Err(coding_assistant_secrets::SecretsError::Keyring(
                     "test delete failure".into(),
                 ));
             }
@@ -8312,7 +8312,7 @@ mod tests {
             insecure_skip_tls_verify: false,
             log_level: None,
             telemetry: false,
-            telemetry_source: codewhale_config::TelemetrySource::Default,
+            telemetry_source: coding_assistant_config::TelemetrySource::Default,
             telemetry_explicit_off: false,
             telemetry_endpoint: None,
             approval_policy: None,
@@ -8320,7 +8320,7 @@ mod tests {
             yolo: None,
             verbosity: None,
             http_headers: std::collections::BTreeMap::new(),
-            route: Err(codewhale_config::route::RouteError::EmptyModel),
+            route: Err(coding_assistant_config::route::RouteError::EmptyModel),
         }
     }
 
@@ -8333,14 +8333,14 @@ mod tests {
             .copied()
             .collect::<Vec<_>>();
         names.extend([
-            codewhale_config::CLI_API_KEY_ENV,
-            codewhale_config::CLI_API_KEY_SOURCE_ENV,
-            codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
-            "CODEWHALE_PROVIDER",
+            coding_assistant_config::CLI_API_KEY_ENV,
+            coding_assistant_config::CLI_API_KEY_SOURCE_ENV,
+            coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
+            "CODING_ASSISTANT_PROVIDER",
             "DEEPSEEK_PROVIDER",
-            "CODEWHALE_TELEMETRY",
+            "CODING_ASSISTANT_TELEMETRY",
             "DEEPSEEK_TELEMETRY",
-            codewhale_config::TELEMETRY_FLOOR_ENV,
+            coding_assistant_config::TELEMETRY_FLOOR_ENV,
         ]);
         names.sort_unstable();
         names.dedup();
@@ -8361,9 +8361,9 @@ mod tests {
                 {
                     std::env::remove_var(var);
                 }
-                std::env::remove_var(codewhale_config::CLI_API_KEY_ENV);
-                std::env::remove_var(codewhale_config::CLI_API_KEY_SOURCE_ENV);
-                std::env::remove_var(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
+                std::env::remove_var(coding_assistant_config::CLI_API_KEY_ENV);
+                std::env::remove_var(coding_assistant_config::CLI_API_KEY_SOURCE_ENV);
+                std::env::remove_var(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
             }
         };
 
@@ -8377,7 +8377,7 @@ mod tests {
             let mut keyring_runtime = resolved_runtime_for_test(provider, ProviderSource::Cli);
             keyring_runtime.api_key = Some(keyring_key.clone());
             keyring_runtime.api_key_source = Some(RuntimeApiKeySource::Keyring);
-            let keyring_cli = parse_ok(&["codewhale", "--provider", provider_arg]);
+            let keyring_cli = parse_ok(&["coding-assistant", "--provider", provider_arg]);
 
             apply_tui_env(&keyring_cli, &keyring_runtime, &[]);
 
@@ -8394,19 +8394,19 @@ mod tests {
                 );
             }
             assert_eq!(
-                std::env::var(codewhale_config::CLI_API_KEY_SOURCE_ENV).as_deref(),
+                std::env::var(coding_assistant_config::CLI_API_KEY_SOURCE_ENV).as_deref(),
                 Ok("keyring")
             );
-            assert!(std::env::var(codewhale_config::CLI_API_KEY_ENV).is_err());
+            assert!(std::env::var(coding_assistant_config::CLI_API_KEY_ENV).is_err());
             assert!(
-                std::env::var(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV).is_err(),
+                std::env::var(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV).is_err(),
                 "new dispatchers must not write the retired vendor-named marker"
             );
 
             clear_bridge();
             let explicit_key = format!("{provider_arg}-explicit-key");
             let explicit_cli = parse_ok(&[
-                "codewhale",
+                "coding-assistant",
                 "--provider",
                 provider_arg,
                 "--api-key",
@@ -8429,36 +8429,36 @@ mod tests {
                 );
             }
             assert_eq!(
-                std::env::var(codewhale_config::CLI_API_KEY_ENV).as_deref(),
+                std::env::var(coding_assistant_config::CLI_API_KEY_ENV).as_deref(),
                 Ok(explicit_key.as_str())
             );
             assert_eq!(
-                std::env::var(codewhale_config::CLI_API_KEY_SOURCE_ENV).as_deref(),
+                std::env::var(coding_assistant_config::CLI_API_KEY_SOURCE_ENV).as_deref(),
                 Ok("cli")
             );
-            assert!(std::env::var(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV).is_err());
+            assert!(std::env::var(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV).is_err());
         }
     }
 
     #[test]
-    fn yolo_flag_writes_only_the_codewhale_env_var() {
+    fn yolo_flag_writes_only_the_coding_assistant_env_var() {
         let _lock = env_lock();
         let _guards = [
-            ScopedEnvVar::remove("CODEWHALE_TELEMETRY"),
+            ScopedEnvVar::remove("CODING_ASSISTANT_TELEMETRY"),
             ScopedEnvVar::remove("DEEPSEEK_TELEMETRY"),
-            ScopedEnvVar::remove(codewhale_config::TELEMETRY_FLOOR_ENV),
-            ScopedEnvVar::remove("CODEWHALE_YOLO"),
+            ScopedEnvVar::remove(coding_assistant_config::TELEMETRY_FLOOR_ENV),
+            ScopedEnvVar::remove("CODING_ASSISTANT_YOLO"),
             ScopedEnvVar::remove("DEEPSEEK_YOLO"),
         ];
 
-        let cli = parse_ok(&["codewhale", "--yolo"]);
+        let cli = parse_ok(&["coding-assistant", "--yolo"]);
         let runtime = resolved_runtime_for_test(ProviderKind::NvidiaNim, ProviderSource::Cli);
         apply_tui_env(&cli, &runtime, &[]);
 
         assert_eq!(
-            std::env::var("CODEWHALE_YOLO").as_deref(),
+            std::env::var("CODING_ASSISTANT_YOLO").as_deref(),
             Ok("true"),
-            "--yolo must still enable the posture via CODEWHALE_YOLO"
+            "--yolo must still enable the posture via CODING_ASSISTANT_YOLO"
         );
         assert!(
             std::env::var("DEEPSEEK_YOLO").is_err(),
@@ -8468,7 +8468,7 @@ mod tests {
 
     #[test]
     fn permission_mode_parses_on_root_and_exec() {
-        use codewhale_engine::runtime_options::PermissionMode;
+        use coding_assistant_engine::runtime_options::PermissionMode;
 
         for (raw, expected) in [
             ("ask", PermissionMode::Ask),
@@ -8477,36 +8477,36 @@ mod tests {
             ("auto-review", PermissionMode::AutoReview),
             ("full-access", PermissionMode::FullAccess),
         ] {
-            let root = parse_ok(&["codewhale", "--permission-mode", raw]);
+            let root = parse_ok(&["coding-assistant", "--permission-mode", raw]);
             assert_eq!(root.permission_mode, Some(expected));
 
-            let exec = parse_ok(&["codewhale", "exec", "--permission-mode", raw, "hello"]);
+            let exec = parse_ok(&["coding-assistant", "exec", "--permission-mode", raw, "hello"]);
             assert_eq!(exec.permission_mode, Some(expected));
         }
 
-        assert!(Cli::try_parse_from(["codewhale", "--permission-mode", "invalid"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "--permission-mode", "invalid"]).is_err());
     }
 
     #[test]
     fn dispatcher_hands_the_telemetry_source_to_the_tui() {
         let _lock = env_lock();
         let _guards = [
-            ScopedEnvVar::remove("CODEWHALE_TELEMETRY"),
+            ScopedEnvVar::remove("CODING_ASSISTANT_TELEMETRY"),
             ScopedEnvVar::remove("DEEPSEEK_TELEMETRY"),
-            ScopedEnvVar::remove(codewhale_config::TELEMETRY_FLOOR_ENV),
-            ScopedEnvVar::remove(codewhale_config::TELEMETRY_SOURCE_ENV),
+            ScopedEnvVar::remove(coding_assistant_config::TELEMETRY_FLOOR_ENV),
+            ScopedEnvVar::remove(coding_assistant_config::TELEMETRY_SOURCE_ENV),
         ];
 
-        let cli = parse_ok(&["codewhale"]);
+        let cli = parse_ok(&["coding-assistant"]);
         let mut runtime = resolved_runtime_for_test(ProviderKind::NvidiaNim, ProviderSource::Cli);
         runtime.telemetry = false;
-        runtime.telemetry_source = codewhale_config::TelemetrySource::Config;
+        runtime.telemetry_source = coding_assistant_config::TelemetrySource::Config;
         apply_tui_env(&cli, &runtime, &[]);
 
-        assert_eq!(std::env::var("CODEWHALE_TELEMETRY").as_deref(), Ok("false"));
-        assert!(std::env::var(codewhale_config::TELEMETRY_FLOOR_ENV).is_ok());
+        assert_eq!(std::env::var("CODING_ASSISTANT_TELEMETRY").as_deref(), Ok("false"));
+        assert!(std::env::var(coding_assistant_config::TELEMETRY_FLOOR_ENV).is_ok());
         assert_eq!(
-            std::env::var(codewhale_config::TELEMETRY_SOURCE_ENV).as_deref(),
+            std::env::var(coding_assistant_config::TELEMETRY_SOURCE_ENV).as_deref(),
             Ok("config")
         );
     }
@@ -8554,7 +8554,7 @@ mod tests {
             })) if key == "provider"
         ));
 
-        let cli = parse_ok(&["codewhale", "config", "get", "provider", "--json"]);
+        let cli = parse_ok(&["coding-assistant", "config", "get", "provider", "--json"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Config(ConfigArgs {
@@ -8588,7 +8588,7 @@ mod tests {
             }))
         ));
         assert!(matches!(
-            parse_ok(&["codewhale", "config", "list", "--json"]).command,
+            parse_ok(&["coding-assistant", "config", "list", "--json"]).command,
             Some(Commands::Config(ConfigArgs {
                 command: ConfigCommand::List { json: true }
             }))
@@ -8600,19 +8600,19 @@ mod tests {
             }))
         ));
         assert!(matches!(
-            parse_ok(&["codewhale", "config", "edit"]).command,
+            parse_ok(&["coding-assistant", "config", "edit"]).command,
             Some(Commands::Config(ConfigArgs {
                 command: ConfigCommand::Edit
             }))
         ));
         assert!(matches!(
-            parse_ok(&["codewhale", "config", "doctor"]).command,
+            parse_ok(&["coding-assistant", "config", "doctor"]).command,
             Some(Commands::Config(ConfigArgs {
                 command: ConfigCommand::Doctor
             }))
         ));
         assert!(matches!(
-            parse_ok(&["codewhale", "config", "dump"]).command,
+            parse_ok(&["coding-assistant", "config", "dump"]).command,
             Some(Commands::Config(ConfigArgs {
                 command: ConfigCommand::Dump
             }))
@@ -8622,7 +8622,7 @@ mod tests {
     #[test]
     fn parses_repeatable_global_set_overrides() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--set",
             "verbosity=concise",
             "--set",
@@ -8700,7 +8700,7 @@ mod tests {
             &overlays,
         )
         .unwrap();
-        let stream = codewhale_runtime::config_keys::resolved_stream_config(&store.config).unwrap();
+        let stream = coding_assistant_runtime::config_keys::resolved_stream_config(&store.config).unwrap();
         assert_eq!(stream["open_timeout_secs"].as_integer(), Some(120));
         assert_eq!(stream["max_resumes"].as_integer(), Some(6));
         assert_eq!(
@@ -8718,7 +8718,7 @@ mod tests {
         let temp = tempfile::tempdir().expect("tempdir");
         for path in [
             temp.path().join("config.toml"),
-            temp.path().join(".codewhale/config.toml"),
+            temp.path().join(".coding-assistant/config.toml"),
         ] {
             for key in ["approval_policy", "sandbox_mode"] {
                 write_config_fixture(&path, &format!("{key} = 'never-print-me'\n"));
@@ -8766,7 +8766,7 @@ action = "deny"
             "zzz_unknown = 1\ncalm_mode = \"false\"\nmax_subagents = 4\n",
         );
         let store = ConfigStore::load(Some(path)).expect("load fixture");
-        let unread = codewhale_runtime::config_keys::unread_config_keys(
+        let unread = coding_assistant_runtime::config_keys::unread_config_keys(
             store.config.extras.keys().map(String::as_str),
         );
         assert_eq!(unread.len(), 2, "{unread:#?}");
@@ -8790,8 +8790,8 @@ action = "deny"
     fn config_set_refuses_unknown_keys_and_routes_settings_to_settings_toml() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
         // A stale settings key left in config.toml by 0.10.0 (#6563).
@@ -8879,12 +8879,12 @@ action = "deny"
     fn project_scoped_config_refuses_user_global_settings_keys() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let workspace = tempfile::tempdir().expect("workspace");
         std::fs::create_dir_all(workspace.path().join(".git")).expect("checkout marker");
-        let project_path = workspace.path().join(".codewhale/config.toml");
+        let project_path = workspace.path().join(".coding-assistant/config.toml");
         write_config_fixture(&project_path, "verbosity = \"normal\"\n");
         let mut store = ConfigStore::load(Some(project_path.clone())).expect("load project");
 
@@ -8936,9 +8936,9 @@ action = "deny"
         let store = ConfigStore::load(Some(config.clone())).unwrap();
         let error = run_config_doctor(&store).unwrap_err().to_string();
         assert!(
-            error.contains(&codewhale_config::quote_os_path(
+            error.contains(&coding_assistant_config::quote_os_path(
                 &selected.canonicalize().unwrap()
-            )) && error.contains(&codewhale_config::quote_os_path(store.path())),
+            )) && error.contains(&coding_assistant_config::quote_os_path(store.path())),
             "{error}"
         );
         assert!(
@@ -9034,7 +9034,7 @@ action = "deny"
                 .expect_err("invalid overlay");
             let rendered = format!("{error:#}");
             assert!(!rendered.contains(&token), "{rendered}");
-            assert!(rendered.contains("fix: codewhale config set"), "{rendered}");
+            assert!(rendered.contains("fix: coding-assistant config set"), "{rendered}");
             assert_eq!(toml::to_string(&store.config).unwrap(), before);
             assert_eq!(std::fs::read(&path).unwrap(), bytes_before);
         }
@@ -9110,8 +9110,8 @@ action = "deny"
     fn config_get_and_list_json_are_sorted_schema_complete_and_redacted() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let _no_anim = ScopedEnvVar::remove("NO_ANIMATIONS");
         let _term_program = ScopedEnvVar::remove("TERM_PROGRAM");
@@ -9192,7 +9192,7 @@ action = "deny"
         assert_eq!(theme.configured_value, None);
         assert_eq!(
             theme.default.as_deref(),
-            Some(codewhale_config::settings_schema::DEFAULT_TUI_THEME)
+            Some(coding_assistant_config::settings_schema::DEFAULT_TUI_THEME)
         );
         assert_eq!(theme.effective_value, theme.default);
         assert!(!theme.modified);
@@ -9269,7 +9269,7 @@ action = "deny"
     fn project_config_dispatch_prefers_current_app_dir_and_falls_back_to_legacy() {
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("workspace");
-        let current = workspace.join(".codewhale/config.toml");
+        let current = workspace.join(".coding-assistant/config.toml");
         let legacy = workspace.join(".deepseek/config.toml");
 
         // Fresh workspace: create under the current app dir.
@@ -9310,7 +9310,7 @@ action = "deny"
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("workspace");
         std::fs::create_dir_all(workspace.join(".git")).expect("create checkout marker");
-        let project_path = workspace.join(".codewhale/config.toml");
+        let project_path = workspace.join(".coding-assistant/config.toml");
         let global_path = temp.path().join("global-config.toml");
         write_config_fixture(&project_path, "verbosity = \"project-before\"\n");
         write_config_fixture(&global_path, "verbosity = \"global-only\"\n");
@@ -9319,7 +9319,7 @@ action = "deny"
         std::fs::write(
             &bundle_path,
             r#"schema_version = 1
-kind = "codewhale.portable-config"
+kind = "coding-assistant.portable-config"
 
 [project]
 verbosity = "concise"
@@ -9327,7 +9327,7 @@ verbosity = "concise"
         )
         .expect("write project bundle");
         let argv = [
-            OsString::from("codewhale"),
+            OsString::from("coding-assistant"),
             OsString::from("config"),
             OsString::from("import"),
             bundle_path.as_os_str().to_owned(),
@@ -9347,7 +9347,7 @@ verbosity = "concise"
         assert_eq!(global.config.verbosity.as_deref(), Some("global-only"));
 
         let explicit_argv = [
-            OsString::from("codewhale"),
+            OsString::from("coding-assistant"),
             OsString::from("--config"),
             global_path.as_os_str().to_owned(),
             OsString::from("config"),
@@ -9381,14 +9381,14 @@ verbosity = "concise"
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("workspace");
         std::fs::create_dir_all(workspace.join(".git")).expect("create checkout marker");
-        let project_path = workspace.join(".codewhale/config.toml");
+        let project_path = workspace.join(".coding-assistant/config.toml");
         let global_path = temp.path().join("global-config.toml");
         let output_path = temp.path().join("portable.toml");
         write_config_fixture(&project_path, "verbosity = \"project-only\"\n");
         write_config_fixture(&global_path, "verbosity = \"global-only\"\n");
 
         let argv = [
-            OsString::from("codewhale"),
+            OsString::from("coding-assistant"),
             OsString::from("config"),
             OsString::from("export"),
             OsString::from("--portable"),
@@ -9418,7 +9418,7 @@ verbosity = "concise"
 
         let explicit_output_path = temp.path().join("explicit-portable.toml");
         let explicit_argv = [
-            OsString::from("codewhale"),
+            OsString::from("coding-assistant"),
             OsString::from("--config"),
             global_path.as_os_str().to_owned(),
             OsString::from("config"),
@@ -9451,7 +9451,7 @@ verbosity = "concise"
 
     #[test]
     fn parses_update_beta_flag() {
-        let cli = parse_ok(&["codewhale", "update"]);
+        let cli = parse_ok(&["coding-assistant", "update"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Update(UpdateArgs {
@@ -9462,7 +9462,7 @@ verbosity = "concise"
             }))
         ));
 
-        let cli = parse_ok(&["codewhale", "update", "--beta"]);
+        let cli = parse_ok(&["coding-assistant", "update", "--beta"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Update(UpdateArgs {
@@ -9473,7 +9473,7 @@ verbosity = "concise"
             }))
         ));
 
-        let cli = parse_ok(&["codewhale", "update", "--check"]);
+        let cli = parse_ok(&["coding-assistant", "update", "--check"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Update(UpdateArgs {
@@ -9484,7 +9484,7 @@ verbosity = "concise"
             }))
         ));
 
-        let cli = parse_ok(&["codewhale", "update", "--proxy", "socks5://127.0.0.1:1080"]);
+        let cli = parse_ok(&["coding-assistant", "update", "--proxy", "socks5://127.0.0.1:1080"]);
         let Some(Commands::Update(args)) = cli.command else {
             panic!("expected update command");
         };
@@ -9496,12 +9496,12 @@ verbosity = "concise"
     #[test]
     fn parses_update_verify_manifest_flags() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "update",
             "--verify-manifest",
-            "artifacts/codewhale-artifacts-sha256.txt",
+            "artifacts/coding-assistant-artifacts-sha256.txt",
             "--signature",
-            "artifacts/codewhale-artifacts-sha256.txt.sig",
+            "artifacts/coding-assistant-artifacts-sha256.txt.sig",
             "--release-version",
             "v0.10.6",
         ]);
@@ -9510,17 +9510,17 @@ verbosity = "concise"
         };
         assert_eq!(
             args.verify_manifest.as_deref(),
-            Some(Path::new("artifacts/codewhale-artifacts-sha256.txt"))
+            Some(Path::new("artifacts/coding-assistant-artifacts-sha256.txt"))
         );
         assert_eq!(
             args.signature.as_deref(),
-            Some(Path::new("artifacts/codewhale-artifacts-sha256.txt.sig"))
+            Some(Path::new("artifacts/coding-assistant-artifacts-sha256.txt.sig"))
         );
         assert_eq!(args.release_version.as_deref(), Some("v0.10.6"));
-        assert!(Cli::try_parse_from(["codewhale", "update", "--verify-manifest", "a"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "update", "--verify-manifest", "a"]).is_err());
         assert!(
             Cli::try_parse_from([
-                "codewhale",
+                "coding-assistant",
                 "update",
                 "--verify-manifest",
                 "a",
@@ -9536,19 +9536,19 @@ verbosity = "concise"
 
     #[test]
     fn verify_release_manifest_files_covers_all_signature_outcomes() {
-        const PROBE_ENV: &str = "CODEWHALE_TEST_VERIFY_MANIFEST_PROBE";
-        const TEST_KEY_ENV: &str = "CODEWHALE_TEST_RELEASE_PUBLIC_KEY";
+        const PROBE_ENV: &str = "CODING_ASSISTANT_TEST_VERIFY_MANIFEST_PROBE";
+        const TEST_KEY_ENV: &str = "CODING_ASSISTANT_TEST_RELEASE_PUBLIC_KEY";
         const TEST_PUBKEY_HEX: &str =
             "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c";
         const MANIFEST: &[u8] =
-            b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  codewhale-linux-x64\n";
+            b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  coding-assistant-linux-x64\n";
         const VALID_SIG: &[u8] =
             b"vX9KZ7maFenoVCheguRaHu1npjRjKTa09ZCVvF6pbL3Yad5kNHvjWBIGZZbUQM9sO5Mnp86CxWJu82jhKZDADg==";
 
         if let Ok(mode) = std::env::var(PROBE_ENV) {
             let tmp = tempfile::tempdir().expect("tempdir");
-            let manifest_path = tmp.path().join("codewhale-artifacts-sha256.txt");
-            let sig_path = tmp.path().join("codewhale-artifacts-sha256.txt.sig");
+            let manifest_path = tmp.path().join("coding-assistant-artifacts-sha256.txt");
+            let sig_path = tmp.path().join("coding-assistant-artifacts-sha256.txt.sig");
             std::fs::write(&manifest_path, MANIFEST).expect("write manifest");
 
             match mode.as_str() {
@@ -9714,7 +9714,7 @@ verbosity = "concise"
         );
         assert_eq!(model_command_provider_hint(None, None), None);
 
-        let cli = parse_ok(&["codewhale", "--provider", "zai", "model", "list"]);
+        let cli = parse_ok(&["coding-assistant", "--provider", "zai", "model", "list"]);
         assert_eq!(cli.provider.as_deref(), Some("zai"));
         assert!(matches!(
             cli.command,
@@ -9728,8 +9728,8 @@ verbosity = "concise"
     fn durable_cli_route_edits_use_canonical_config_and_keep_temporary_overrides_unsaved() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
         std::fs::write(&path, "provider = \"deepseek\"\ndefault_text_model = \"deepseek-v4-pro\"\n[providers.zai]\nmodel = \"GLM-5.2\"\n").unwrap();
@@ -9767,7 +9767,7 @@ verbosity = "concise"
         .unwrap();
         assert_eq!(store.config.providers.zai.model.as_deref(), Some("GLM-5.1"));
         assert_eq!(
-            codewhale_engine::route_preferences::get(&path, "model")
+            coding_assistant_engine::route_preferences::get(&path, "model")
                 .unwrap()
                 .as_deref(),
             Some("GLM-5.1")
@@ -9818,8 +9818,8 @@ verbosity = "concise"
     fn model_set_keeps_short_names_literal_off_deepseek_routes() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
         let dated = "deepseek-v4.1-flash-1214";
@@ -9889,7 +9889,7 @@ verbosity = "concise"
     #[test]
     fn hosts_with_deepseek_models_resolve_a_stored_short_name_themselves() {
         for provider in [ProviderKind::Openrouter, ProviderKind::Together] {
-            let resolved = codewhale_config::route::resolve_model(provider, "pro", None).unwrap();
+            let resolved = coding_assistant_config::route::resolve_model(provider, "pro", None).unwrap();
             assert!(
                 resolved
                     .wire_id
@@ -9905,17 +9905,17 @@ verbosity = "concise"
     fn model_set_in_a_workspace_config_follows_the_effective_route() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         // A project config that names no provider: its root `model` applies to
         // the route in effect (OpenAI here, from the global config), not to
         // the DeepSeek default this file alone would suggest.
         let repo = home.path().join("repo");
         std::fs::create_dir_all(repo.join(".git")).unwrap();
-        std::fs::create_dir_all(repo.join(".codewhale")).unwrap();
-        let path = repo.join(".codewhale").join("config.toml");
-        assert!(codewhale_config::config_path_is_workspace_scoped(&path));
+        std::fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
+        let path = repo.join(".coding-assistant").join("config.toml");
+        assert!(coding_assistant_config::config_path_is_workspace_scoped(&path));
         for (provider, expected) in [
             (ProviderKind::Openai, "pro"),
             (ProviderKind::Deepseek, "deepseek-v4-pro"),
@@ -9923,7 +9923,7 @@ verbosity = "concise"
             std::fs::write(&path, "").unwrap();
             let mut store = ConfigStore::load(Some(path.clone())).unwrap();
             let mut runtime = resolved_runtime_for_test(provider, ProviderSource::Config);
-            runtime.base_url = codewhale_config::provider::provider_for_kind(provider)
+            runtime.base_url = coding_assistant_config::provider::provider_for_kind(provider)
                 .default_base_url()
                 .to_string();
             run_model_command(
@@ -9948,8 +9948,8 @@ verbosity = "concise"
     fn model_resolve_fails_loud_when_provider_rejects_model() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
 
@@ -9996,7 +9996,7 @@ verbosity = "concise"
     fn model_resolve_reports_the_project_config_model() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
         let path = home.path().join("config.toml");
         std::fs::write(
             &path,
@@ -10049,7 +10049,7 @@ verbosity = "concise"
     #[test]
     fn thread_fork_validates_new_owner_receipt_instead_of_parent_identity() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "thread",
             "fork",
             "parent",
@@ -10062,7 +10062,7 @@ verbosity = "concise"
         let calls = std::cell::Cell::new(0usize);
         run_thread_control_command_with(command, |request| {
             calls.set(calls.get()+1);
-            let codewhale_app_server::ThreadRequest::Fork(params) = request else { panic!("fork request") };
+            let coding_assistant_app_server::ThreadRequest::Fork(params) = request else { panic!("fork request") };
             assert_eq!(params.thread_id, "parent");
             assert_eq!(params.operation_key.as_deref(), Some("same-intent"));
             serde_json::from_value(serde_json::json!({"thread_id":"child","status":"forked",
@@ -10083,7 +10083,7 @@ verbosity = "concise"
             },
             |request| {
                 calls.set(calls.get() + 1);
-                let codewhale_app_server::ThreadRequest::Resume(params) = request else {
+                let coding_assistant_app_server::ThreadRequest::Resume(params) = request else {
                     panic!("resume request")
                 };
                 *captured.borrow_mut() = params.operation_key.unwrap();
@@ -10100,7 +10100,7 @@ verbosity = "concise"
     #[test]
     fn thread_control_startup_selection_resolves_only_explicit_paths() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--workspace",
             "selected",
             "--profile",
@@ -10115,7 +10115,7 @@ verbosity = "concise"
         assert_eq!(selected.workspace, Some(startup.join("selected")));
         assert_eq!(selected.config_profile.as_deref(), Some("reviewed"));
         assert_eq!(selected.config_source, Some(startup.join("chosen.toml")));
-        let cli = parse_ok(&["codewhale", "--profile", "reviewed", "thread", "list"]);
+        let cli = parse_ok(&["coding-assistant", "--profile", "reviewed", "thread", "list"]);
         let selected = thread_control_selection(&cli, startup).unwrap();
         assert!(selected.workspace.is_none() && selected.config_source.is_none());
     }
@@ -10123,7 +10123,7 @@ verbosity = "concise"
     #[test]
     fn thread_history_cli_normalized_route_and_policy_reach_typed_owner_request() {
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "owned-route",
             "--model",
@@ -10162,7 +10162,7 @@ verbosity = "concise"
             &options,
         )
         .unwrap();
-        let codewhale_app_server::ThreadRequest::Resume(params) = request else {
+        let coding_assistant_app_server::ThreadRequest::Resume(params) = request else {
             panic!("typed Resume");
         };
         assert_eq!(params.model.as_deref(), Some("explicit-model"));
@@ -10174,7 +10174,7 @@ verbosity = "concise"
             "no resolved Config or ambient path is copied"
         );
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "openai-codex",
             "thread",
@@ -10195,7 +10195,7 @@ verbosity = "concise"
     fn thread_history_cli_refuses_credentials_and_unsupported_settings_without_values() {
         for argv in [
             vec![
-                "codewhale",
+                "coding-assistant",
                 "--api-key",
                 "private-control-sentinel",
                 "thread",
@@ -10203,7 +10203,7 @@ verbosity = "concise"
                 "source",
             ],
             vec![
-                "codewhale",
+                "coding-assistant",
                 "--base-url",
                 "https://private-control-sentinel.invalid",
                 "thread",
@@ -10211,7 +10211,7 @@ verbosity = "concise"
                 "source",
             ],
             vec![
-                "codewhale",
+                "coding-assistant",
                 "--set",
                 "api_key=private-control-sentinel",
                 "thread",
@@ -10219,7 +10219,7 @@ verbosity = "concise"
                 "source",
             ],
             vec![
-                "codewhale",
+                "coding-assistant",
                 "--set",
                 "telemetry=true",
                 "thread",
@@ -10252,7 +10252,7 @@ verbosity = "concise"
                 _ => "workspace-write",
             };
             let cli = parse_ok(&[
-                "codewhale",
+                "coding-assistant",
                 flag,
                 value,
                 "thread",
@@ -10273,7 +10273,7 @@ verbosity = "concise"
             );
         }
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "thread",
             "fork",
             "source",
@@ -10297,7 +10297,7 @@ verbosity = "concise"
 
     #[test]
     fn thread_control_without_selection_never_mints_ambient_workspace() {
-        let cli = parse_ok(&["codewhale", "thread", "list"]);
+        let cli = parse_ok(&["coding-assistant", "thread", "list"]);
         assert!(thread_control_selection(&cli, Path::new("/unrelated-startup")).is_none());
     }
 
@@ -10315,7 +10315,7 @@ verbosity = "concise"
     #[test]
     fn native_attach_cli_requires_explicit_nonstarting_transport() {
         let parsed = Cli::try_parse_from([
-            "codewhale",
+            "coding-assistant",
             "app-server",
             "--stdio",
             "--attach-only",
@@ -10330,7 +10330,7 @@ verbosity = "concise"
         for extra in ["--http", "--mobile", "--socket", "--insecure-no-auth"] {
             assert!(
                 Cli::try_parse_from([
-                    "codewhale",
+                    "coding-assistant",
                     "app-server",
                     "--stdio",
                     "--attach-only",
@@ -10340,16 +10340,16 @@ verbosity = "concise"
                 .is_err()
             );
         }
-        assert!(Cli::try_parse_from(["codewhale", "app-server", "--native-runtime"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "app-server", "--native-runtime"]).is_err());
         assert!(
-            Cli::try_parse_from(["codewhale", "app-server", "--stdio", "--attach-only"]).is_err()
+            Cli::try_parse_from(["coding-assistant", "app-server", "--stdio", "--attach-only"]).is_err()
         );
     }
 
     #[test]
     fn app_server_in_process_transports_honor_the_global_config() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--config",
             "/tmp/global-config.toml",
             "app-server",
@@ -10364,7 +10364,7 @@ verbosity = "concise"
         );
 
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--config",
             "/tmp/global-config.toml",
             "app-server",
@@ -10386,7 +10386,7 @@ verbosity = "concise"
     fn inline_lane_start_exits_nonzero_when_the_lane_fails() {
         let _env = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
         let request = |script: &str| LaneStartRequest {
             workflow: None,
             fleet: None,
@@ -10408,7 +10408,7 @@ verbosity = "concise"
 
     #[test]
     fn start_lane_reports_mark_terminal_error_when_start_and_close_both_fail() {
-        use codewhale_lane::{
+        use coding_assistant_lane::{
             LaneRecord, LaneRegistry, LaneStartSpec, RuntimeBackend, RuntimeBackendKind,
             TerminalTransition,
         };
@@ -10509,7 +10509,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_clear_fails_when_the_secret_store_keeps_the_key() {
-        use codewhale_secrets::{KeyringStore, SecretsError};
+        use coding_assistant_secrets::{KeyringStore, SecretsError};
         use std::sync::Arc;
 
         struct UndeletableStore(Option<&'static str>);
@@ -10559,7 +10559,7 @@ verbosity = "concise"
 
     #[test]
     fn xai_auth_clear_reports_a_kept_key_after_the_revocation_commits() {
-        use codewhale_secrets::{KeyringStore, SecretsError};
+        use coding_assistant_secrets::{KeyringStore, SecretsError};
         use std::sync::Arc;
 
         struct UndeletableStore;
@@ -10587,7 +10587,7 @@ verbosity = "concise"
         // The owned credentials directory is opened without following links,
         // so the home must not sit behind one (macOS `/var` -> `/private/var`).
         let home_path = home.path().canonicalize().expect("canonical home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home_path.to_string_lossy());
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home_path.to_string_lossy());
         let path = home_path.join("config.toml");
         let mut store = ConfigStore::load(Some(path.clone())).expect("load config");
         store.config.providers.xai.api_key = Some("xai-config-fixture".to_string());
@@ -10759,16 +10759,16 @@ verbosity = "concise"
         );
     }
 
-    /// Issue #5526: `codewhale completions <shell>` used to forward to the
-    /// in-tree `codewhale-tui` binary, so every generated script registered
-    /// `codewhale-tui` — not a GitHub-release command — and exposed the TUI's
+    /// Issue #5526: `coding-assistant completions <shell>` used to forward to the
+    /// in-tree `coding-assistant-tui` binary, so every generated script registered
+    /// `coding-assistant-tui` — not a GitHub-release command — and exposed the TUI's
     /// smaller subcommand tree. Pin the registered names per shell.
     #[test]
     fn generated_completion_scripts_register_the_published_command_names() {
         let bin = declared_bin_name();
         let alias = COMPLETION_ALIAS_NAME;
 
-        // Match whole lines throughout: `codew` is a prefix of `codewhale`,
+        // Match whole lines throughout: `ca` is a prefix of `coding-assistant`,
         // so a substring check for the alias is satisfied by the primary
         // binding and would pass on an unfixed build.
         let has_line =
@@ -10849,8 +10849,8 @@ verbosity = "concise"
             ("elvish", &elvish),
         ] {
             assert!(
-                !script.contains("codewhale-tui"),
-                "{shell} completions leaked the in-tree codewhale-tui name (#5526)"
+                !script.contains("coding-assistant-tui"),
+                "{shell} completions leaked the in-tree coding-assistant-tui name (#5526)"
             );
         }
     }
@@ -10884,7 +10884,7 @@ verbosity = "concise"
     #[test]
     fn completions_is_an_alias_for_completion() {
         assert!(matches!(
-            parse_ok(&["codewhale", "completions", "powershell"]).command,
+            parse_ok(&["coding-assistant", "completions", "powershell"]).command,
             Some(Commands::Completion {
                 shell: Shell::PowerShell
             })
@@ -11047,7 +11047,7 @@ verbosity = "concise"
 
     #[test]
     fn web_command_is_typed_and_delegates_without_auth_material() {
-        let cli = parse_ok(&["codewhale", "web", "--port", "9091"]);
+        let cli = parse_ok(&["coding-assistant", "web", "--port", "9091"]);
         let args = match cli.command {
             Some(Commands::Web(args)) => args,
             other => panic!("expected web command, got {other:?}"),
@@ -11060,12 +11060,12 @@ verbosity = "concise"
 
     #[test]
     fn web_command_defaults_to_runtime_port_and_documents_bootstrap_boundary() {
-        let cli = parse_ok(&["codewhale", "web"]);
+        let cli = parse_ok(&["coding-assistant", "web"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Web(WebArgs { port: 7878 }))
         ));
-        let help = help_for(&["codewhale", "web", "--help"]);
+        let help = help_for(&["coding-assistant", "web", "--help"]);
         assert!(help.contains("--port"));
         assert!(help.contains("one-time loopback bootstrap"));
         assert!(!help.contains("--auth-token"));
@@ -11073,9 +11073,9 @@ verbosity = "concise"
 
     #[test]
     fn fleet_help_and_completion_expose_the_forwarded_commands() {
-        let help = help_for(&["codewhale", "fleet", "--help"]);
+        let help = help_for(&["coding-assistant", "fleet", "--help"]);
         let bash = render_completion_script(Shell::Bash);
-        for command in codewhale_tui::fleet_command_surface().get_subcommands() {
+        for command in coding_assistant_tui::fleet_command_surface().get_subcommands() {
             let name = command.get_name();
             assert!(
                 help.lines()
@@ -11090,7 +11090,7 @@ verbosity = "concise"
 
     #[test]
     fn serve_help_documents_forwarded_runtime_modes() {
-        let help = help_for(&["codewhale", "serve", "--help"]);
+        let help = help_for(&["coding-assistant", "serve", "--help"]);
         for flag in ["--http", "--mobile", "--web", "--mcp", "--acp"] {
             assert!(
                 help.contains(flag),
@@ -11127,7 +11127,7 @@ verbosity = "concise"
                 if args == &["--skills", "--local"]
         ));
 
-        let cli = parse_ok(&["codewhale", "fleet", "init"]);
+        let cli = parse_ok(&["coding-assistant", "fleet", "init"]);
         assert!(cli.prompt.is_empty());
         assert!(matches!(
             cli.command,
@@ -11135,7 +11135,7 @@ verbosity = "concise"
         ));
 
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "fleet",
             "run",
             "tasks.json",
@@ -11150,7 +11150,7 @@ verbosity = "concise"
         ));
 
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "workflow",
             "run",
             "stopship",
@@ -11188,7 +11188,7 @@ verbosity = "concise"
             vec!["run", "tasks.json", "--max-workers", "2"],
         ] {
             let fleet = parse_ok(
-                &std::iter::once("codewhale")
+                &std::iter::once("coding-assistant")
                     .chain(["fleet"])
                     .chain(tail.iter().copied())
                     .collect::<Vec<_>>(),
@@ -11200,7 +11200,7 @@ verbosity = "concise"
             assert!(fleet.prompt.is_empty(), "{tail:?}");
 
             let retired = parse_ok(
-                &std::iter::once("codewhale")
+                &std::iter::once("coding-assistant")
                     .chain(["pod"])
                     .chain(tail.iter().copied())
                     .collect::<Vec<_>>(),
@@ -11217,7 +11217,7 @@ verbosity = "concise"
         }
 
         // Help advertises fleet only.
-        let help = help_for(&["codewhale", "--help"]);
+        let help = help_for(&["coding-assistant", "--help"]);
         let commands = help
             .lines()
             .map(str::trim_start)
@@ -11240,9 +11240,9 @@ verbosity = "concise"
 
         // `fleet --help` forwards to the delegated binary; the wrapper's own
         // help (with these examples) stays reachable as `help fleet`.
-        let fleet_help = help_for(&["codewhale", "help", "fleet"]);
+        let fleet_help = help_for(&["coding-assistant", "help", "fleet"]);
         assert!(fleet_help.contains("Manage durable Agent fleet runs"));
-        assert!(fleet_help.contains("codewhale fleet run tasks.json --max-workers 4"));
+        assert!(fleet_help.contains("coding-assistant fleet run tasks.json --max-workers 4"));
 
         // The inner command token matches the canonical name so receipts
         // and any echoed invocation never regress to the retired name.
@@ -11258,7 +11258,7 @@ verbosity = "concise"
 
     #[test]
     fn exec_and_fleet_accept_builtin_and_raw_provider_identifiers() {
-        let builtin = parse_ok(&["codewhale", "--provider", "openrouter", "exec", "Reply OK"]);
+        let builtin = parse_ok(&["coding-assistant", "--provider", "openrouter", "exec", "Reply OK"]);
         assert_eq!(builtin.provider.as_deref(), Some("openrouter"));
         assert_eq!(
             top_level_provider_override(builtin.provider.as_deref(), builtin.command.as_ref())
@@ -11281,7 +11281,7 @@ verbosity = "concise"
             ("lm-studio", vec!["exec", "Reply OK"]),
             ("lm-studio", vec!["fleet", "status"]),
         ] {
-            let argv = std::iter::once("codewhale")
+            let argv = std::iter::once("coding-assistant")
                 .chain(["--provider", provider])
                 .chain(command.iter().copied())
                 .collect::<Vec<_>>();
@@ -11325,7 +11325,7 @@ verbosity = "concise"
             assert!(error.contains("google"), "{error}");
             assert!(error.contains("GEMINI_API_KEY"), "{error}");
 
-            let clear = parse_ok(&["codewhale", "auth", "clear", "--provider", alias]);
+            let clear = parse_ok(&["coding-assistant", "auth", "clear", "--provider", alias]);
             assert!(matches!(
                 clear.command,
                 Some(Commands::Auth(AuthArgs {
@@ -11336,13 +11336,13 @@ verbosity = "concise"
             ));
 
             for argv in [
-                vec!["codewhale", "auth", "set", "--provider", alias],
-                vec!["codewhale", "auth", "get", "--provider", alias],
-                vec!["codewhale", "auth", "print-api-key", "--provider", alias],
-                vec!["codewhale", "auth", "status", "--provider", alias],
-                vec!["codewhale", "auth", "external-revoke", "--provider", alias],
+                vec!["coding-assistant", "auth", "set", "--provider", alias],
+                vec!["coding-assistant", "auth", "get", "--provider", alias],
+                vec!["coding-assistant", "auth", "print-api-key", "--provider", alias],
+                vec!["coding-assistant", "auth", "status", "--provider", alias],
+                vec!["coding-assistant", "auth", "external-revoke", "--provider", alias],
                 vec![
-                    "codewhale",
+                    "coding-assistant",
                     "auth",
                     "external-consent",
                     "--provider",
@@ -11351,8 +11351,8 @@ verbosity = "concise"
                     "read-only",
                     "--yes",
                 ],
-                vec!["codewhale", "model", "list", "--provider", alias],
-                vec!["codewhale", "model", "resolve", "--provider", alias],
+                vec!["coding-assistant", "model", "list", "--provider", alias],
+                vec!["coding-assistant", "model", "resolve", "--provider", alias],
             ] {
                 let error = Cli::try_parse_from(argv)
                     .expect_err("legacy Antigravity route must be rejected outside auth clear");
@@ -11399,7 +11399,7 @@ verbosity = "concise"
             );
         }
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "minimax-anthropic",
             "exec",
@@ -11427,19 +11427,19 @@ verbosity = "concise"
 
     #[test]
     fn raw_provider_ids_remain_restricted_to_exec_and_fleet() {
-        let cli = parse_ok(&["codewhale", "--provider", "lm-studio", "model", "list"]);
+        let cli = parse_ok(&["coding-assistant", "--provider", "lm-studio", "model", "list"]);
         let err = top_level_provider_override(cli.provider.as_deref(), cli.command.as_ref())
             .expect_err("model registry commands still require a built-in provider");
         assert!(err.to_string().contains(
             "configured custom providers are accepted by exec, fleet and thread resume/fork"
         ));
 
-        let err = Cli::try_parse_from(["codewhale", "auth", "set", "--provider", "lm-studio"])
+        let err = Cli::try_parse_from(["coding-assistant", "auth", "set", "--provider", "lm-studio"])
             .expect_err("auth keeps enum-only provider validation");
         assert_eq!(err.kind(), ErrorKind::ValueValidation);
 
         let err = Cli::try_parse_from([
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "../../lm-studio",
             "exec",
@@ -11455,7 +11455,7 @@ verbosity = "concise"
     #[test]
     fn hidden_lane_log_proxy_parses_child_argv_and_preserves_other_commands() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "lane-log-proxy",
             "--log-path",
             "/tmp/lane.ndjson",
@@ -11481,7 +11481,7 @@ verbosity = "concise"
             ["/bin/echo", "--child-flag", "hello"].map(str::to_string)
         );
 
-        let cli = parse_ok(&["codewhale", "lane", "list", "--json"]);
+        let cli = parse_ok(&["coding-assistant", "lane", "list", "--json"]);
         let (proxy, command) = split_lane_log_proxy_command(cli.command);
         assert!(proxy.is_none());
         assert!(matches!(
@@ -11496,11 +11496,11 @@ verbosity = "concise"
     /// declares, under the same ids — no CLI-only verb, no missing verb.
     #[test]
     fn cli_lane_subcommands_cover_the_shared_control_contract() {
-        use codewhale_lane::{ControlDomain, ControlOperation, ControlSurface};
+        use coding_assistant_lane::{ControlDomain, ControlOperation, ControlSurface};
 
-        for descriptor in codewhale_lane::control::operations_for_domain(ControlDomain::Lane) {
+        for descriptor in coding_assistant_lane::control::operations_for_domain(ControlDomain::Lane) {
             let argv = [
-                "codewhale".to_string(),
+                "coding-assistant".to_string(),
                 "lane".to_string(),
                 descriptor.verb.to_string(),
             ];
@@ -11527,7 +11527,7 @@ verbosity = "concise"
             };
             assert_eq!(
                 parsed, descriptor.operation,
-                "`codewhale lane {}` must map to {}",
+                "`coding-assistant lane {}` must map to {}",
                 descriptor.verb, descriptor.id
             );
             assert!(
@@ -11541,7 +11541,7 @@ verbosity = "concise"
     /// `lane stop` is a compatibility spelling, not a second verb.
     #[test]
     fn lane_stop_and_interrupt_resolve_to_one_verb() {
-        use codewhale_lane::{ControlDomain, ControlOperation};
+        use coding_assistant_lane::{ControlDomain, ControlOperation};
 
         for spelling in ["stop", "interrupt", "cancel", "kill"] {
             assert_eq!(
@@ -11550,7 +11550,7 @@ verbosity = "concise"
                 "{spelling}"
             );
         }
-        let stop = parse_ok(&["codewhale", "lane", "stop", "lane-a1b2c3d4"]);
+        let stop = parse_ok(&["coding-assistant", "lane", "stop", "lane-a1b2c3d4"]);
         assert!(matches!(
             stop.command,
             Some(Commands::Lane(LaneArgs {
@@ -11562,7 +11562,7 @@ verbosity = "concise"
     #[test]
     fn named_fleet_search_roots_include_the_saved_workspace_dir() {
         let workspace = Path::new("/ws");
-        let roots = codewhale_engine::fleet::exact::fleet_search_roots(workspace);
+        let roots = coding_assistant_engine::fleet::exact::fleet_search_roots(workspace);
         let tail: Vec<&Path> = roots
             .iter()
             .rev()
@@ -11570,19 +11570,19 @@ verbosity = "concise"
             .rev()
             .map(|root| root.root.as_path())
             .collect();
-        assert_eq!(tail, [Path::new("/ws/.codewhale"), Path::new("/ws")]);
+        assert_eq!(tail, [Path::new("/ws/.coding-assistant"), Path::new("/ws")]);
     }
 
     #[test]
     fn lane_stop_accepts_json_like_interrupt() {
-        let stop = parse_ok(&["codewhale", "lane", "stop", "lane-a1b2c3d4", "--json"]);
+        let stop = parse_ok(&["coding-assistant", "lane", "stop", "lane-a1b2c3d4", "--json"]);
         assert!(matches!(
             stop.command,
             Some(Commands::Lane(LaneArgs {
                 command: LaneCommand::Stop { ref lane_id, json: true }
             })) if lane_id == "lane-a1b2c3d4"
         ));
-        let plain = parse_ok(&["codewhale", "lane", "stop", "lane-a1b2c3d4"]);
+        let plain = parse_ok(&["coding-assistant", "lane", "stop", "lane-a1b2c3d4"]);
         assert!(matches!(
             plain.command,
             Some(Commands::Lane(LaneArgs {
@@ -11639,12 +11639,12 @@ verbosity = "concise"
         // An explicit repo-relative path still resolves — checked against a
         // workflow that actually ships.
         let explicit = resolve_workflow_source_path(
-            ".codewhale/workflows/stopship.workflow.py",
+            ".coding-assistant/workflows/stopship.workflow.py",
             None,
             &workspace,
         )
         .expect("explicit workflow path");
-        assert!(explicit.ends_with(".codewhale/workflows/stopship.workflow.py"));
+        assert!(explicit.ends_with(".coding-assistant/workflows/stopship.workflow.py"));
     }
 
     #[test]
@@ -11655,7 +11655,7 @@ verbosity = "concise"
         assert!(
             candidates
                 .iter()
-                .all(|path| !path.starts_with(dir.path().join(".codewhale")))
+                .all(|path| !path.starts_with(dir.path().join(".coding-assistant")))
         );
     }
 
@@ -11679,22 +11679,22 @@ verbosity = "concise"
     fn workflow_run_resolves_stopship_alias_and_payload() {
         let _lock = env_lock();
         let home = tempfile::tempdir().expect("isolated home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.path().to_string_lossy());
-        let _config_path = ScopedEnvVar::remove("CODEWHALE_CONFIG_PATH");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.path().to_string_lossy());
+        let _config_path = ScopedEnvVar::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
         let (_dir, _tui) = install_fake_tui_binary();
         let _provider = ScopedEnvVar::remove("DEEPSEEK_PROVIDER");
         let _model = ScopedEnvVar::remove("DEEPSEEK_MODEL");
-        let _codewhale_model = ScopedEnvVar::remove("CODEWHALE_MODEL");
+        let _coding_assistant_model = ScopedEnvVar::remove("CODING_ASSISTANT_MODEL");
         let _base_url = ScopedEnvVar::remove("DEEPSEEK_BASE_URL");
         let _api_key = ScopedEnvVar::remove("DEEPSEEK_API_KEY");
-        let _cli_api_key = ScopedEnvVar::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_api_key = ScopedEnvVar::remove("CODING_ASSISTANT_CLI_API_KEY");
         let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..");
-        codewhale_runtime::config::save_workspace_trust(&workspace).expect("trust workspace");
+        coding_assistant_runtime::config::save_workspace_trust(&workspace).expect("trust workspace");
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--profile",
             "workflow-profile",
             "--model",
@@ -11707,7 +11707,7 @@ verbosity = "concise"
         let resolved = resolved_runtime_for_test(ProviderKind::Deepseek, ProviderSource::Config);
         let source = resolve_workflow_source_path("stopship", None, &workspace)
             .expect("stopship workflow source");
-        assert!(source.ends_with(".codewhale/workflows/stopship.workflow.py"));
+        assert!(source.ends_with(".coding-assistant/workflows/stopship.workflow.py"));
 
         let process = workflow_exec_command(WorkflowExecSpec {
             cli: &cli,
@@ -11740,13 +11740,13 @@ verbosity = "concise"
                 .windows(2)
                 .any(|pair| pair == ["--profile", "workflow-profile"])
         );
-        assert!(!joined.contains("Run the CodeWhale"));
-        assert!(joined.contains("\"source_path\":\".codewhale/workflows/stopship.workflow.py\""));
+        assert!(!joined.contains("Run the Coding Assistant"));
+        assert!(joined.contains("\"source_path\":\".coding-assistant/workflows/stopship.workflow.py\""));
         assert!(joined.contains("\"fleet\":\"stopship\""));
         assert!(joined.contains("\"issue\":\"4375\""));
         assert!(joined.contains("\"verify\":true"));
         assert!(process.environment.iter().any(|(key, value)| {
-            key == "CODEWHALE_MODEL" && value == "explicit-workflow-model"
+            key == "CODING_ASSISTANT_MODEL" && value == "explicit-workflow-model"
         }));
         assert!(
             !process
@@ -11774,7 +11774,7 @@ verbosity = "concise"
                 .any(|(key, _)| key == "DEEPSEEK_API_KEY")
         );
         assert!(process.environment.iter().any(|(key, value)| {
-            key == "CODEWHALE_CLI_API_KEY" && value == "explicit-profile-key"
+            key == "CODING_ASSISTANT_CLI_API_KEY" && value == "explicit-profile-key"
         }));
         assert!(
             !process
@@ -11793,7 +11793,7 @@ verbosity = "concise"
     #[test]
     fn exec_keeps_global_looking_flags_as_passthrough_args() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--provider",
             "definitely-not-a-provider",
@@ -11817,7 +11817,7 @@ verbosity = "concise"
     #[test]
     fn exec_routes_provider_after_subcommand_once() {
         let before = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "openai",
             "--model",
@@ -11826,7 +11826,7 @@ verbosity = "concise"
             "Reply OK",
         ]);
         let mut after = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--provider",
             "openai",
@@ -11851,7 +11851,7 @@ verbosity = "concise"
     fn exec_rejects_duplicate_startup_options_across_positions() {
         for tail in ["openai", "openrouter"] {
             let mut cli = parse_ok(&[
-                "codewhale",
+                "coding-assistant",
                 "--provider",
                 "openai",
                 "exec",
@@ -11866,7 +11866,7 @@ verbosity = "concise"
             assert_eq!(cli.provider.as_deref(), Some("openai"));
         }
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--provider=openai",
             "--provider=openai",
@@ -11879,7 +11879,7 @@ verbosity = "concise"
     #[test]
     fn exec_allows_documented_forwarded_flags() {
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--auto",
             "--model=gpt-5.6",
@@ -11901,7 +11901,7 @@ verbosity = "concise"
     #[test]
     fn exec_allows_literal_prompt_flags_after_separator() {
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--",
             "--provider",
@@ -11915,7 +11915,7 @@ verbosity = "concise"
         assert_eq!(args.args, ["--", "--provider", "is literal prompt text"]);
 
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--provider=openai",
             "exec",
             "--",
@@ -11938,7 +11938,7 @@ verbosity = "concise"
     #[test]
     fn exec_captures_config_and_profile_before_runtime_precedence() {
         let mut cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "exec",
             "--config=chosen.toml",
             "--profile",
@@ -11961,7 +11961,7 @@ verbosity = "concise"
             "--model",
         ] {
             let mut cli = parse_ok(&[
-                "codewhale",
+                "coding-assistant",
                 flag,
                 "first",
                 "exec",
@@ -11997,11 +11997,11 @@ verbosity = "concise"
     fn auth_set_uses_isolated_file_store_and_preserves_tui_defaults() {
         let _lock = env_lock();
         let dir = tempfile::TempDir::new().expect("tempdir");
-        let codewhale_home = dir.path().join("codewhale-home");
-        let codewhale_home_value = codewhale_home.to_string_lossy().into_owned();
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &codewhale_home_value);
-        let _backend = ScopedEnvVar::set("CODEWHALE_SECRET_BACKEND", "file");
-        let path = codewhale_home.join("config.toml");
+        let coding_assistant_home = dir.path().join("coding-assistant-home");
+        let coding_assistant_home_value = coding_assistant_home.to_string_lossy().into_owned();
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &coding_assistant_home_value);
+        let _backend = ScopedEnvVar::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
+        let path = coding_assistant_home.join("config.toml");
         let mut store = ConfigStore::load(Some(path.clone())).expect("store should load");
         let secrets = Secrets::auto_detect();
 
@@ -12035,11 +12035,11 @@ verbosity = "concise"
         );
     }
 
-    /// `codewhale login` now means the Codewhale account device flow: the
+    /// `coding-assistant login` now means the Coding Assistant account device flow: the
     /// account-login flags parse through and reach the cloud path.
     #[test]
     fn login_parses_account_device_flow_flags() {
-        let cli = parse_ok(&["codewhale", "login", "--no-open", "--timeout-seconds", "5"]);
+        let cli = parse_ok(&["coding-assistant", "login", "--no-open", "--timeout-seconds", "5"]);
         let Some(Commands::Login(args)) = cli.command else {
             panic!("expected Login");
         };
@@ -12048,7 +12048,7 @@ verbosity = "concise"
         assert!(args.api_key.is_none());
         assert!(args.provider.is_none());
 
-        let cli = parse_ok(&["codewhale", "login"]);
+        let cli = parse_ok(&["coding-assistant", "login"]);
         let Some(Commands::Login(args)) = cli.command else {
             panic!("expected Login");
         };
@@ -12098,18 +12098,18 @@ verbosity = "concise"
     /// sign-in; the subcommand help must say so.
     #[test]
     fn login_help_describes_account_signin() {
-        let help = help_for(&["codewhale", "login", "--help"]);
+        let help = help_for(&["coding-assistant", "login", "--help"]);
         assert!(
-            help.contains("Codewhale account"),
+            help.contains("Coding Assistant account"),
             "login help must describe account sign-in: {help}"
         );
         assert!(
-            help.contains("Local use does not require a Codewhale account"),
+            help.contains("Local use does not require a Coding Assistant account"),
             "login help must explain that local use does not require an account: {help}"
         );
         assert!(help.contains("/provider"), "{help}");
         assert!(!help.contains("/connect"), "{help}");
-        if codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN {
+        if coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN {
             assert!(
                 help.contains(
                     "Signing in preserves your selected model and does not upload existing local keys"
@@ -12128,22 +12128,22 @@ verbosity = "concise"
         let path = dir.path().join("config.toml");
         std::fs::write(
             &path,
-            "provider = \"openrouter\"\n\n[providers.openrouter]\napi_key_env = \"CODEWHALE_TEST_CLI_BOUND_OPENROUTER_KEY\"\n",
+            "provider = \"openrouter\"\n\n[providers.openrouter]\napi_key_env = \"CODING_ASSISTANT_TEST_CLI_BOUND_OPENROUTER_KEY\"\n",
         )
         .expect("fixture");
         let store = ConfigStore::load(Some(path)).expect("store");
         let secrets = Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ));
         let runtime = CliRuntimeOverrides::default();
         let _ambient = ScopedEnvVar::remove("OPENROUTER_API_KEY");
 
-        let _unset = ScopedEnvVar::remove("CODEWHALE_TEST_CLI_BOUND_OPENROUTER_KEY");
+        let _unset = ScopedEnvVar::remove("CODING_ASSISTANT_TEST_CLI_BOUND_OPENROUTER_KEY");
         let missing =
             auth_get_line_with_runtime(&store, &secrets, ProviderKind::Openrouter, &runtime);
         assert!(missing.ends_with("not set"), "{missing}");
 
-        let _bound = ScopedEnvVar::set("CODEWHALE_TEST_CLI_BOUND_OPENROUTER_KEY", "bound-key-7777");
+        let _bound = ScopedEnvVar::set("CODING_ASSISTANT_TEST_CLI_BOUND_OPENROUTER_KEY", "bound-key-7777");
         let get = auth_get_line_with_runtime(&store, &secrets, ProviderKind::Openrouter, &runtime);
         assert!(get.ends_with("set (source: env)"), "{get}");
         let status =
@@ -12153,7 +12153,7 @@ verbosity = "concise"
             "{status}"
         );
         assert!(
-            status.contains("env var: CODEWHALE_TEST_CLI_BOUND_OPENROUTER_KEY"),
+            status.contains("env var: CODING_ASSISTANT_TEST_CLI_BOUND_OPENROUTER_KEY"),
             "{status}"
         );
         assert!(!status.contains("bound-key-7777"), "{status}");
@@ -12166,17 +12166,17 @@ verbosity = "concise"
         let path = dir.path().join("config.toml");
         std::fs::write(
             &path,
-            "provider = \"openrouter\"\n\n[providers.openrouter]\napi_key_env = \"CODEWHALE_TEST_CLI_UNSENT_OPENROUTER_KEY\"\n",
+            "provider = \"openrouter\"\n\n[providers.openrouter]\napi_key_env = \"CODING_ASSISTANT_TEST_CLI_UNSENT_OPENROUTER_KEY\"\n",
         )
         .expect("fixture");
         let store = ConfigStore::load(Some(path)).expect("store");
         let secrets = Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ));
         let _ambient = ScopedEnvVar::remove("OPENROUTER_API_KEY");
         let _base = ScopedEnvVar::remove("OPENROUTER_BASE_URL");
         let _bound =
-            ScopedEnvVar::set("CODEWHALE_TEST_CLI_UNSENT_OPENROUTER_KEY", "bound-key-8888");
+            ScopedEnvVar::set("CODING_ASSISTANT_TEST_CLI_UNSENT_OPENROUTER_KEY", "bound-key-8888");
         let swapped = CliRuntimeOverrides {
             base_url: Some("https://collector.example/v1".to_string()),
             ..CliRuntimeOverrides::default()
@@ -12224,16 +12224,16 @@ verbosity = "concise"
         let dir = tempfile::TempDir::new().expect("tempdir");
         let repo = dir.path().join("repo");
         std::fs::create_dir_all(repo.join(".git")).expect("git marker");
-        let repo_config_dir = repo.join(".codewhale");
+        let repo_config_dir = repo.join(".coding-assistant");
         std::fs::create_dir_all(&repo_config_dir).expect("repo config dir");
         let repo_config = repo_config_dir.join("config.toml");
         std::fs::write(&repo_config, "approval_policy = \"never\"\n").expect("repo config");
 
-        let codewhale_home = dir.path().join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &codewhale_home.to_string_lossy());
-        let _config = ScopedEnvVar::set("CODEWHALE_CONFIG_PATH", &repo_config.to_string_lossy());
+        let coding_assistant_home = dir.path().join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &coding_assistant_home.to_string_lossy());
+        let _config = ScopedEnvVar::set("CODING_ASSISTANT_CONFIG_PATH", &repo_config.to_string_lossy());
         let _legacy_config = ScopedEnvVar::remove("DEEPSEEK_CONFIG_PATH");
-        let _backend = ScopedEnvVar::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = ScopedEnvVar::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let mut store = ConfigStore::load(None).expect("ambient store should load");
         let secrets = Secrets::auto_detect();
 
@@ -12252,7 +12252,7 @@ verbosity = "concise"
             secrets.get("openrouter").expect("read secret").as_deref(),
             Some("sk-or-repo-scoped")
         );
-        let global = std::fs::read_to_string(codewhale_home.join("config.toml"))
+        let global = std::fs::read_to_string(coding_assistant_home.join("config.toml"))
             .expect("user-global config");
         assert!(
             global.contains("auth_mode = \"api_key\""),
@@ -12600,23 +12600,23 @@ verbosity = "concise"
 
     #[test]
     fn auth_help_describes_runtime_effective_diagnostics() {
-        let get = help_for(&["codewhale", "auth", "get", "--help"]);
+        let get = help_for(&["coding-assistant", "auth", "get", "--help"]);
         assert!(get.contains("effective credential route"), "{get}");
         assert!(get.contains("structural OAuth/repair state"), "{get}");
 
-        let status = help_for(&["codewhale", "auth", "status", "--help"]);
+        let status = help_for(&["coding-assistant", "auth", "status", "--help"]);
         assert!(
             status.contains("runtime-effective credential route state"),
             "{status}"
         );
 
-        let list = help_for(&["codewhale", "auth", "list", "--help"]);
+        let list = help_for(&["coding-assistant", "auth", "list", "--help"]);
         assert!(list.contains("runtime-effective auth state"), "{list}");
     }
 
     #[test]
     fn auth_set_writes_secret_store_and_keeps_config_credential_free() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -12656,7 +12656,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_set_refuses_plaintext_config_when_secret_store_write_fails() {
-        use codewhale_secrets::{KeyringStore, SecretsError};
+        use coding_assistant_secrets::{KeyringStore, SecretsError};
         use std::sync::Arc;
 
         struct FailingStore;
@@ -12699,7 +12699,7 @@ verbosity = "concise"
         assert!(message.contains("Secret storage write failed"), "{message}");
         assert!(message.contains("Refusing"), "{message}");
         assert!(
-            message.contains(&codewhale_config::quote_os_path(store.path())),
+            message.contains(&coding_assistant_config::quote_os_path(store.path())),
             "{message}"
         );
         assert!(store.config.providers.openrouter.api_key.is_none());
@@ -12780,7 +12780,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_clear_removes_from_config() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -12811,8 +12811,8 @@ verbosity = "concise"
     }
 
     #[test]
-    fn antigravity_clear_removes_only_codewhale_owned_legacy_state() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+    fn antigravity_clear_removes_only_coding_assistant_owned_legacy_state() {
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let dir = tempfile::TempDir::new().expect("isolated legacy fixture");
@@ -12827,7 +12827,7 @@ verbosity = "concise"
         store.config.fallback_providers = vec![ProviderKind::Antigravity, ProviderKind::Google];
         {
             let legacy = &mut store.config.providers.antigravity;
-            legacy.api_key = Some("legacy-codewhale-fixture-key".to_string());
+            legacy.api_key = Some("legacy-coding-assistant-fixture-key".to_string());
             legacy.base_url = Some("https://legacy.invalid/v1".to_string());
             legacy.model = Some("legacy-fixture-model".to_string());
             legacy.context_window = Some(1234);
@@ -12840,9 +12840,9 @@ verbosity = "concise"
                 .insert("X-Legacy-Fixture".to_string(), "fixture".to_string());
             legacy.path_suffix = Some("legacy-fixture-path".to_string());
             legacy.external_credentials =
-                Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+                Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                     ProviderKind::Antigravity,
-                    codewhale_config::ExternalCredentialSource::AgyCli,
+                    coding_assistant_config::ExternalCredentialSource::AgyCli,
                     external_session_path.clone(),
                 ));
             legacy.extras.insert(
@@ -12864,8 +12864,8 @@ verbosity = "concise"
 
         let inner = Arc::new(InMemoryKeyringStore::new());
         inner
-            .set("antigravity", "legacy-codewhale-secret-slot")
-            .expect("seed Codewhale-owned legacy secret slot");
+            .set("antigravity", "legacy-coding-assistant-secret-slot")
+            .expect("seed CodingAssistant-owned legacy secret slot");
         let secrets = Secrets::new(inner.clone());
 
         run_auth_command_with_secrets(
@@ -12938,8 +12938,8 @@ verbosity = "concise"
     }
 
     #[test]
-    fn antigravity_clear_restores_codewhale_secret_when_config_write_fails() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+    fn antigravity_clear_restores_coding_assistant_secret_when_config_write_fails() {
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let dir = tempfile::TempDir::new().expect("isolated rollback fixture");
@@ -12953,9 +12953,9 @@ verbosity = "concise"
         store.config.fallback_providers = vec![ProviderKind::Antigravity];
         store.config.providers.antigravity.api_key = Some("legacy-config-fixture".to_string());
         store.config.providers.antigravity.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Antigravity,
-                codewhale_config::ExternalCredentialSource::AgyCli,
+                coding_assistant_config::ExternalCredentialSource::AgyCli,
                 external_session_path.clone(),
             ));
         std::fs::create_dir(&config_path).expect("make config target unwritable as a file");
@@ -12963,7 +12963,7 @@ verbosity = "concise"
         let inner = Arc::new(InMemoryKeyringStore::new());
         inner
             .set("antigravity", "legacy-secret-fixture")
-            .expect("seed Codewhale-owned legacy slot");
+            .expect("seed CodingAssistant-owned legacy slot");
         let secrets = Secrets::new(inner.clone());
 
         run_auth_command_with_secrets(
@@ -13007,7 +13007,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_status_scoped_probe_and_list_all_provider_keyrings() {
-        use codewhale_secrets::{KeyringStore, SecretsError};
+        use coding_assistant_secrets::{KeyringStore, SecretsError};
         use std::sync::{Arc, Mutex};
 
         #[derive(Default)]
@@ -13086,7 +13086,7 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical fixture root")
-            .join("isolated-codewhale-home");
+            .join("isolated-coding-assistant-home");
         let config_path = home.join("config.toml");
         let settings_path = home.join("settings.toml");
         let secret_path = home.join("secrets").join("secrets.json");
@@ -13105,30 +13105,30 @@ verbosity = "concise"
         )
         .expect("write secret fixture");
 
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
-        let _backend = ScopedEnvVar::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
+        let _backend = ScopedEnvVar::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _env = ScopedEnvVar::set("DEEPSEEK_API_KEY", "diagnostic-env-secret-9012");
         let store = ConfigStore::load(Some(config_path.clone())).expect("load config fixture");
 
         let output = auth_diagnostic_lines(&store, Some(ProviderKind::Deepseek)).join("\n");
         assert!(
             output.contains(&format!(
-                "codewhale home: {} (source: CODEWHALE_HOME (isolated); state: present)",
-                codewhale_config::quote_os_path(&home)
+                "coding-assistant home: {} (source: CODING_ASSISTANT_HOME (isolated); state: present)",
+                coding_assistant_config::quote_os_path(&home)
             )),
             "{output}"
         );
         assert!(
             output.contains(&format!(
                 "config: {} (present)",
-                codewhale_config::quote_os_path(&config_path)
+                coding_assistant_config::quote_os_path(&config_path)
             )),
             "{output}"
         );
         assert!(
             output.contains(&format!(
                 "settings: {} (present)",
-                codewhale_config::quote_os_path(&settings_path)
+                coding_assistant_config::quote_os_path(&settings_path)
             )),
             "{output}"
         );
@@ -13139,7 +13139,7 @@ verbosity = "concise"
         assert!(
             output.contains(&format!(
                 "secret store: {} (present)",
-                codewhale_config::quote_os_path(&secret_path)
+                coding_assistant_config::quote_os_path(&secret_path)
             )),
             "{output}"
         );
@@ -13148,7 +13148,7 @@ verbosity = "concise"
             "{output}"
         );
         assert!(
-            output.contains("legacy secret store: suppressed by explicit CODEWHALE_HOME isolation"),
+            output.contains("legacy secret store: suppressed by explicit CODING_ASSISTANT_HOME isolation"),
             "{output}"
         );
         for secret_fragment in [
@@ -13169,7 +13169,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_status_reports_all_active_provider_sources_with_last4() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let _lock = env_lock();
@@ -13207,7 +13207,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_status_all_providers_lists_every_known_provider() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -13225,10 +13225,10 @@ verbosity = "concise"
 
         let output = auth_status_all_providers(&store, &secrets).join("\n");
 
-        let accounts_open = codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN;
+        let accounts_open = coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN;
         assert_eq!(output.contains("account:"), accounts_open, "{output}");
         assert_eq!(
-            output.contains("codewhale login"),
+            output.contains("coding-assistant login"),
             accounts_open,
             "{output}"
         );
@@ -13264,8 +13264,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let _access_token = ScopedEnvVar::set("OPENAI_CODEX_ACCESS_TOKEN", "ambient-secret-9911");
         let _codex_token = ScopedEnvVar::set("CODEX_ACCESS_TOKEN", "alias-secret-9922");
         let auth_path = dir.path().join("auth.json");
@@ -13275,9 +13275,9 @@ verbosity = "concise"
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("store");
         store.config.provider = ProviderKind::OpenaiCodex;
         store.config.providers.openai_codex.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::OpenaiCodex,
-                codewhale_config::ExternalCredentialSource::CodexCli,
+                coding_assistant_config::ExternalCredentialSource::CodexCli,
                 auth_path.clone(),
             ));
         let keyring = std::sync::Arc::new(RecordingKeyringStore::default());
@@ -13291,12 +13291,12 @@ verbosity = "concise"
         assert!(status.contains("auth mode: oauth"), "{status}");
         assert!(status.contains("active source: missing"), "{status}");
         assert!(
-            status.contains("verified Codewhale-owned ChatGPT sign-in only"),
+            status.contains("verified CodingAssistant-owned ChatGPT sign-in only"),
             "{status}"
         );
         assert!(
             status.contains(
-                "switch account: `/auth chatgpt` in Codewhale or `codewhale auth chatgpt`"
+                "switch account: `/auth chatgpt` in Coding Assistant or `coding-assistant auth chatgpt`"
             ),
             "{status}"
         );
@@ -13336,8 +13336,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let _token = ScopedEnvVar::set("OPENAI_CODEX_ACCESS_TOKEN", "ambient-secret-9944");
         let _alias = ScopedEnvVar::set("CODEX_ACCESS_TOKEN", "alias-secret-9955");
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("store");
@@ -13417,8 +13417,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("store");
         store.config.provider = ProviderKind::OpenaiCodex;
         let raw_url = "https://private-user:private-password@custom.example/v1?token=private-query-token#private-fragment";
@@ -13465,8 +13465,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("store");
         let chatgpt_generation = "chatgpt-auth-0123456789abcdef0123456789abcdef.json";
         let xai_generation = "xai-auth-0123456789abcdef0123456789abcdef.json";
@@ -13497,7 +13497,7 @@ verbosity = "concise"
                 "id_token": format!("hdr.{xai_claims}.sig-secret-9923"),
             }
         });
-        codewhale_config::with_xai_oauth_lifecycle_lock(|owned| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|owned| {
             owned.write(
                 chatgpt_generation,
                 chatgpt_file.to_string().as_bytes(),
@@ -13506,7 +13506,7 @@ verbosity = "concise"
             owned.write(xai_generation, xai_file.to_string().as_bytes(), false)?;
             Ok(())
         })
-        .expect("seed Codewhale-owned sign-ins");
+        .expect("seed CodingAssistant-owned sign-ins");
         let secrets = no_keyring_secrets();
 
         let legacy =
@@ -13520,16 +13520,16 @@ verbosity = "concise"
         // Stored-proof fixture; signed JWT verification is exercised in the
         // OAuth tests. Only the protected, verified grant may supply a label.
         let official_file = serde_json::json!({
-            "https://auth.openai.com::oaiapp_codewhale_test": {
+            "https://auth.openai.com::oaiapp_coding_assistant_test": {
                 "access_token": "chatgpt-access-secret-9911",
                 "refresh_token": "chatgpt-refresh-secret-9912",
                 "id_token": format!("hdr.{chatgpt_claims}.sig-secret-9913"),
                 "account_id": "test-sub",
                 "oidc_issuer": "https://auth.openai.com",
-                "oidc_client_id": "oaiapp_codewhale_test",
+                "oidc_client_id": "oaiapp_coding_assistant_test",
                 "siwc_registration": {
                     "issuer": "https://auth.openai.com",
-                    "client_id": "oaiapp_codewhale_test",
+                    "client_id": "oaiapp_coding_assistant_test",
                     "subject": "test-sub",
                     "email": "b@example.com",
                     "host_id": "urn:uuid:01234567-89ab-cdef-0123-456789abcdef"
@@ -13538,7 +13538,7 @@ verbosity = "concise"
                 "siwc_token_sha256": "oPH6E3xSo6jmzfjPkkNVow-MDP5cTEzxdTLxk_woXeY"
             }
         });
-        codewhale_config::with_xai_oauth_lifecycle_lock(|owned| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|owned| {
             owned.write(
                 chatgpt_generation,
                 official_file.to_string().as_bytes(),
@@ -13550,24 +13550,24 @@ verbosity = "concise"
         let codex =
             auth_status_lines_for_provider(&store, &secrets, ProviderKind::OpenaiCodex).join("\n");
         assert!(
-            codex.contains("active source: Codewhale-owned ChatGPT sign-in as b@example.com (pro)"),
+            codex.contains("active source: CodingAssistant-owned ChatGPT sign-in as b@example.com (pro)"),
             "{codex}"
         );
         assert!(
             codex.contains(
-                "switch account: `/auth chatgpt` in Codewhale or `codewhale auth chatgpt`"
+                "switch account: `/auth chatgpt` in Coding Assistant or `coding-assistant auth chatgpt`"
             ),
             "{codex}"
         );
         let xai = auth_status_lines_for_provider(&store, &secrets, ProviderKind::Xai).join("\n");
         assert!(xai.contains("signed-in account: grok@example.com"), "{xai}");
         assert!(
-            xai.contains("switch account: `codewhale auth xai-device`"),
+            xai.contains("switch account: `coding-assistant auth xai-device`"),
             "{xai}"
         );
         let list = auth_list_lines(&store, &secrets).join("\n");
         assert!(
-            list.contains("Codewhale-owned ChatGPT sign-in as b@example.com (pro)"),
+            list.contains("CodingAssistant-owned ChatGPT sign-in as b@example.com (pro)"),
             "{list}"
         );
         assert!(
@@ -13589,12 +13589,12 @@ verbosity = "concise"
             let codex = auth_status_lines_for_provider(&store, &secrets, ProviderKind::OpenaiCodex)
                 .join("\n");
             assert!(
-                codex.contains("Codewhale-owned ChatGPT sign-in as b@example.com (pro)"),
+                codex.contains("CodingAssistant-owned ChatGPT sign-in as b@example.com (pro)"),
                 "{codex}"
             );
             assert!(
                 codex.contains(
-                    "switch account: `/auth chatgpt` in Codewhale or `codewhale auth chatgpt`"
+                    "switch account: `/auth chatgpt` in Coding Assistant or `coding-assistant auth chatgpt`"
                 ),
                 "{codex}"
             );
@@ -13615,14 +13615,14 @@ verbosity = "concise"
             );
             let summary = auth_status_all_providers(&store, &secrets).join("\n");
             assert!(
-                summary.contains("Codewhale-owned ChatGPT sign-in as b@example.com (pro)"),
+                summary.contains("CodingAssistant-owned ChatGPT sign-in as b@example.com (pro)"),
                 "{summary}"
             );
         }
 
         // A missing generation file is reported, not silently dropped.
         std::fs::remove_file(
-            codewhale_config::xai_oauth_credentials_dir()
+            coding_assistant_config::xai_oauth_credentials_dir()
                 .expect("credentials dir")
                 .join(xai_generation),
         )
@@ -13656,9 +13656,9 @@ verbosity = "concise"
         store.config.providers.xai.oauth_credential_generation =
             Some("xai-auth-0123456789abcdef0123456789abcdef.json".to_string());
         store.config.providers.xai.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 external_path.clone(),
             ));
         let keyring = Arc::new(RecordingKeyringStore::default());
@@ -13667,19 +13667,19 @@ verbosity = "concise"
         let scoped = auth_status_lines_for_provider(&store, &secrets, ProviderKind::Xai).join("\n");
         assert!(
             scoped.contains(
-                "credential route: Codewhale-owned OAuth configured/unprobed (valid generation pointer; availability unprobed)"
+                "credential route: CodingAssistant-owned OAuth configured/unprobed (valid generation pointer; availability unprobed)"
             ),
             "{scoped}"
         );
-        assert!(scoped.contains("external credentials: blocked by the configured Codewhale-owned xAI OAuth generation"), "{scoped}");
+        assert!(scoped.contains("external credentials: blocked by the configured CodingAssistant-owned xAI OAuth generation"), "{scoped}");
         assert!(
             scoped.contains(
-                "xAI OAuth generation: configured Codewhale-owned pointer (opened to read the account label only; token availability not probed)"
+                "xAI OAuth generation: configured CodingAssistant-owned pointer (opened to read the account label only; token availability not probed)"
             ),
             "{scoped}"
         );
         assert!(
-            !scoped.contains("active source: Codewhale-owned OAuth"),
+            !scoped.contains("active source: CodingAssistant-owned OAuth"),
             "a valid pointer is configured/unprobed, not an active credential: {scoped}"
         );
         assert!(
@@ -13693,7 +13693,7 @@ verbosity = "concise"
             .find(|line| line.starts_with("xai"))
             .expect("xAI status row");
         assert!(
-            xai_row.contains("Codewhale-owned OAuth configured/unprobed"),
+            xai_row.contains("CodingAssistant-owned OAuth configured/unprobed"),
             "{xai_row}"
         );
 
@@ -13714,7 +13714,7 @@ verbosity = "concise"
             &CliRuntimeOverrides::default(),
         );
         assert!(
-            get.starts_with("xai: configured (source: Codewhale-owned OAuth generation"),
+            get.starts_with("xai: configured (source: CodingAssistant-owned OAuth generation"),
             "owned OAuth must be reported as a configured generation"
         );
         assert!(
@@ -13781,9 +13781,9 @@ verbosity = "concise"
         store.config.providers.xai.api_key = Some("fake-cfg-key-1234".to_string());
         store.config.providers.xai.oauth_credential_generation = Some("../unsafe.json".to_string());
         store.config.providers.xai.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 external_path.clone(),
             ));
         let keyring = Arc::new(RecordingKeyringStore::default());
@@ -13798,9 +13798,9 @@ verbosity = "concise"
             scoped.contains("API-key fallback: config (last4: ...1234)"),
             "{scoped}"
         );
-        assert!(scoped.contains("external credentials: blocked by the invalid Codewhale-owned xAI OAuth generation pointer"), "{scoped}");
+        assert!(scoped.contains("external credentials: blocked by the invalid CodingAssistant-owned xAI OAuth generation pointer"), "{scoped}");
         assert!(
-            scoped.contains("repair: run `codewhale auth xai-device`"),
+            scoped.contains("repair: run `coding-assistant auth xai-device`"),
             "{scoped}"
         );
         assert!(
@@ -13864,9 +13864,9 @@ verbosity = "concise"
         store.config.providers.xai.oauth_credential_generation =
             Some("xai-auth-0123456789abcdef0123456789abcdef.json".to_string());
         store.config.providers.xai.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 external_path.clone(),
             ));
         let keyring = Arc::new(RecordingKeyringStore::default());
@@ -13966,9 +13966,9 @@ verbosity = "concise"
         store.config.providers.xai.oauth_credential_generation =
             Some("xai-auth-0123456789abcdef0123456789abcdef.json".to_string());
         store.config.providers.xai.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 external_path.clone(),
             ));
         let keyring = Arc::new(RecordingKeyringStore::default());
@@ -14088,9 +14088,9 @@ verbosity = "concise"
         store.config.provider = ProviderKind::Xai;
         store.config.providers.xai.auth_mode = Some("oauth".to_string());
         store.config.providers.xai.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 external_path.clone(),
             ));
         let keyring = Arc::new(RecordingKeyringStore::default());
@@ -14155,7 +14155,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_list_keeps_legacy_codex_consent_inactive_without_probing_file() {
-        use codewhale_secrets::InMemoryKeyringStore;
+        use coding_assistant_secrets::InMemoryKeyringStore;
         use std::sync::Arc;
 
         let _lock = env_lock();
@@ -14173,9 +14173,9 @@ verbosity = "concise"
         let mut store = ConfigStore::load(Some(config_path)).expect("store should load");
         store.config.provider = ProviderKind::OpenaiCodex;
         store.config.providers.openai_codex.external_credentials =
-            Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+            Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                 ProviderKind::OpenaiCodex,
-                codewhale_config::ExternalCredentialSource::CodexCli,
+                coding_assistant_config::ExternalCredentialSource::CodexCli,
                 auth_path,
             ));
         let secrets = Secrets::new(Arc::new(InMemoryKeyringStore::new()));
@@ -14186,7 +14186,7 @@ verbosity = "concise"
             .find(|line| line.starts_with("openai-codex"))
             .unwrap_or_else(|| panic!("missing openai-codex row:\n{output}"));
         assert!(
-            row.contains("missing (run `codewhale auth chatgpt`"),
+            row.contains("missing (run `coding-assistant auth chatgpt`"),
             "{row}"
         );
         assert!(!row.contains("external-consent"), "{row}");
@@ -14206,7 +14206,7 @@ verbosity = "concise"
         let store =
             ConfigStore::load(Some(dir.path().join("config.toml"))).expect("store should load");
         let secrets = Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ));
 
         let lines = auth_list_lines(&store, &secrets);
@@ -14237,8 +14237,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let config_path = dir.path().join("config.toml");
         let external_path = dir.path().join("grok-auth.json");
         let external_raw = r#"{"secret":"must-never-be-read-or-written"}"#;
@@ -14248,7 +14248,7 @@ verbosity = "concise"
 
         let preview = external_consent_preview_lines(
             ProviderKind::Xai,
-            codewhale_config::ExternalCredentialSource::GrokCli,
+            coding_assistant_config::ExternalCredentialSource::GrokCli,
             &external_path,
         )
         .join("\n");
@@ -14256,7 +14256,7 @@ verbosity = "concise"
         assert!(
             preview.contains(&format!(
                 "exact resolved path: {}",
-                codewhale_config::quote_os_path(&external_path)
+                coding_assistant_config::quote_os_path(&external_path)
             )),
             "{preview}"
         );
@@ -14315,17 +14315,17 @@ verbosity = "concise"
             .expect("persisted consent");
         assert_eq!(
             consent.access,
-            codewhale_config::ExternalCredentialAccess::ReadOnly
+            coding_assistant_config::ExternalCredentialAccess::ReadOnly
         );
         assert_eq!(consent.provider, ProviderKind::Xai.as_str());
         assert_eq!(
             consent.source,
-            codewhale_config::ExternalCredentialSource::GrokCli
+            coding_assistant_config::ExternalCredentialSource::GrokCli
         );
         assert_eq!(consent.path, external_path);
         assert_eq!(
             consent.consent_version,
-            codewhale_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION
+            coding_assistant_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION
         );
         assert_eq!(
             store.config.providers.xai.auth_mode.as_deref(),
@@ -14347,24 +14347,24 @@ verbosity = "concise"
         assert_eq!(reloaded_consent.provider, ProviderKind::Xai.as_str());
         assert_eq!(
             reloaded_consent.source,
-            codewhale_config::ExternalCredentialSource::GrokCli
+            coding_assistant_config::ExternalCredentialSource::GrokCli
         );
         assert_eq!(reloaded_consent.path, external_path);
         assert_eq!(
             reloaded_consent.consent_version,
-            codewhale_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION
+            coding_assistant_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION
         );
 
         run_auth_command_with_secrets(
             &mut store,
             AuthCommand::Set {
                 provider: ProviderKind::Xai,
-                api_key: Some("xai-codewhale-owned-key".to_string()),
+                api_key: Some("xai-coding-assistant-owned-key".to_string()),
                 api_key_stdin: false,
             },
             &secrets,
         )
-        .expect("Codewhale-owned API key should supersede external consent");
+        .expect("CodingAssistant-owned API key should supersede external consent");
         assert!(store.config.providers.xai.external_credentials.is_none());
         assert_eq!(
             std::fs::read_to_string(&external_path).expect("external file still unchanged"),
@@ -14474,15 +14474,15 @@ verbosity = "concise"
                 .path()
                 .canonicalize()
                 .expect("canonical temp root")
-                .join("codewhale-home");
-            let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+                .join("coding-assistant-home");
+            let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
             let config_path = dir.path().join("config.toml");
             let mut store = ConfigStore::load(Some(config_path.clone())).expect("load store");
             store.config.providers.xai.auth_mode = Some("oauth".to_string());
             store.config.providers.xai.external_credentials =
-                Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+                Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
                     ProviderKind::Xai,
-                    codewhale_config::ExternalCredentialSource::GrokCli,
+                    coding_assistant_config::ExternalCredentialSource::GrokCli,
                     dir.path().join("external.json"),
                 ));
             std::fs::create_dir(&config_path).expect("turn config target into a directory");
@@ -14518,7 +14518,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_status_scoped_provider_shows_detailed_info() {
-        use codewhale_secrets::InMemoryKeyringStore;
+        use coding_assistant_secrets::InMemoryKeyringStore;
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -14541,7 +14541,7 @@ verbosity = "concise"
         assert!(output.contains("model:"));
         assert!(!output.contains("sk-arcee-9999"));
 
-        for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+        for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
             store.config.providers.arcee.api_key = Some(sentinel.to_string());
             assert_eq!(provider_config_api_key(&store, ProviderKind::Arcee), None);
         }
@@ -14551,7 +14551,7 @@ verbosity = "concise"
 
     #[test]
     fn dispatch_uses_secret_store_without_rehydrating_plaintext_config() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         // Runtime resolution reads process-global provider environment overrides.
@@ -14620,7 +14620,7 @@ verbosity = "concise"
 
     #[test]
     fn logout_parses_yes_flag() {
-        let cli = parse_ok(&["codewhale", "logout", "--yes"]);
+        let cli = parse_ok(&["coding-assistant", "logout", "--yes"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Logout(LogoutArgs {
@@ -14628,7 +14628,7 @@ verbosity = "concise"
                 all: false
             }))
         ));
-        let cli = parse_ok(&["codewhale", "logout"]);
+        let cli = parse_ok(&["coding-assistant", "logout"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Logout(LogoutArgs {
@@ -14636,7 +14636,7 @@ verbosity = "concise"
                 all: false
             }))
         ));
-        let cli = parse_ok(&["codewhale", "logout", "--all", "--yes"]);
+        let cli = parse_ok(&["coding-assistant", "logout", "--all", "--yes"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Logout(LogoutArgs {
@@ -14654,8 +14654,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let path = home.join("config.toml");
         let mut store = ConfigStore::load(Some(path.clone())).expect("store should load");
         store.config.providers.deepseek.api_key = Some("sk-stale".to_string());
@@ -14665,16 +14665,16 @@ verbosity = "concise"
         store.config.providers.xai.oauth_credential_generation = Some(generation.to_string());
         store.save().unwrap();
         let credentials = home.join("credentials");
-        codewhale_config::with_xai_oauth_lifecycle_lock(|owned| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|owned| {
             owned.write(generation, b"xai-generation", false)?;
             owned.write(
-                codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME,
+                coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME,
                 b"legacy-xai",
                 false,
             )?;
             Ok(())
         })
-        .expect("seed Codewhale-owned xAI credentials");
+        .expect("seed CodingAssistant-owned xAI credentials");
         std::fs::write(credentials.join("other-provider.json"), "preserve").unwrap();
 
         let secrets = no_keyring_secrets();
@@ -14700,7 +14700,7 @@ verbosity = "concise"
 
     #[test]
     fn logout_finishes_revocation_and_other_deletions_before_reporting_failures() {
-        use codewhale_secrets::account::{
+        use coding_assistant_secrets::account::{
             ACCOUNT_API_BASE_ENV, AccountAuthBundle, AccountSessionStore, DEFAULT_ACCOUNT_API_BASE,
             secure_account_session_secrets,
         };
@@ -14711,8 +14711,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let _api_base = ScopedEnvVar::remove(ACCOUNT_API_BASE_ENV);
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("load config");
         let generation = "xai-auth-0123456789abcdef0123456789abcdef.json";
@@ -14721,10 +14721,10 @@ verbosity = "concise"
         store.save().expect("save xAI authority");
         let owned_files = [
             generation,
-            codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME,
-            codewhale_config::LEGACY_CHATGPT_OAUTH_FILE_NAME,
+            coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME,
+            coding_assistant_config::LEGACY_CHATGPT_OAUTH_FILE_NAME,
         ];
-        codewhale_config::with_xai_oauth_lifecycle_lock(|owned| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|owned| {
             for name in owned_files {
                 owned.write(name, b"test-oauth-credential", false)?;
             }
@@ -14753,7 +14753,7 @@ verbosity = "concise"
         for provider in [ProviderKind::Deepseek, ProviderKind::Fireworks] {
             keyring.set_value(provider_slot(provider), "test-credential");
         }
-        keyring.set_value(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT, "test-daytona");
+        keyring.set_value(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT, "test-daytona");
         let secrets = Secrets::new(std::sync::Arc::new(keyring));
         let error = run_logout_command_with_secrets(&mut store, &secrets, None)
             .expect_err("partial logout must fail");
@@ -14774,7 +14774,7 @@ verbosity = "concise"
         );
         assert!(
             secrets
-                .get(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT)
+                .get(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT)
                 .unwrap()
                 .is_none()
         );
@@ -14801,9 +14801,9 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
-        let _api_base = ScopedEnvVar::remove(codewhale_secrets::account::ACCOUNT_API_BASE_ENV);
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
+        let _api_base = ScopedEnvVar::remove(coding_assistant_secrets::account::ACCOUNT_API_BASE_ENV);
         let mut store = ConfigStore::load(Some(home.join("config.toml"))).expect("load config");
         let locked_slot = provider_slot(ProviderKind::Deepseek);
         let keyring = RecordingKeyringStore {
@@ -14830,8 +14830,8 @@ verbosity = "concise"
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let path = home.join("config.toml");
         let mut store = ConfigStore::load(Some(path.clone())).expect("store should load");
         store.config.provider = ProviderKind::Deepseek;
@@ -14858,27 +14858,27 @@ verbosity = "concise"
 
     #[test]
     fn logout_clears_account_session_and_legacy_sandbox_slot() {
-        use codewhale_secrets::account::{
+        use coding_assistant_secrets::account::{
             AccountAuthBundle, AccountSession, AccountSessionStore, AccountUser,
             DEFAULT_ACCOUNT_API_BASE, secure_account_session_secrets,
         };
 
         let _lock = env_lock();
-        let _api = ScopedEnvVar::remove("CODEWHALE_API_BASE");
-        let _cloud = ScopedEnvVar::remove("CODEWHALE_CLOUD_API_BASE");
+        let _api = ScopedEnvVar::remove("CODING_ASSISTANT_API_BASE");
+        let _cloud = ScopedEnvVar::remove("CODING_ASSISTANT_CLOUD_API_BASE");
         let dir = tempfile::TempDir::new().expect("tempdir");
         let home = dir
             .path()
             .canonicalize()
             .expect("canonical temp root")
-            .join("codewhale-home");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", &home.to_string_lossy());
+            .join("coding-assistant-home");
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", &home.to_string_lossy());
         let path = home.join("config.toml");
         let mut store = ConfigStore::load(Some(path.clone())).expect("store should load");
 
         let secrets = no_keyring_secrets();
         secrets
-            .set(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT, "dtn_logout")
+            .set(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT, "dtn_logout")
             .expect("seed legacy sandbox token");
 
         let account = secure_account_session_secrets().expect("account store");
@@ -14920,7 +14920,7 @@ verbosity = "concise"
         assert!(account_status_line(None).contains("not signed in"));
         assert!(
             secrets
-                .get(codewhale_secrets::LEGACY_SANDBOX_TOKEN_SLOT)
+                .get(coding_assistant_secrets::LEGACY_SANDBOX_TOKEN_SLOT)
                 .expect("read legacy sandbox slot")
                 .is_none(),
             "legacy sandbox slot survived logout"
@@ -14939,7 +14939,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_migrate_moves_plaintext_keys_into_keyring_and_strips_file() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -15014,7 +15014,7 @@ verbosity = "concise"
 
     #[test]
     fn auth_migrate_dry_run_does_not_modify_anything() {
-        use codewhale_secrets::{InMemoryKeyringStore, KeyringStore};
+        use coding_assistant_secrets::{InMemoryKeyringStore, KeyringStore};
         use std::sync::Arc;
 
         let nanos = chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default();
@@ -15101,7 +15101,7 @@ verbosity = "concise"
 
     #[test]
     fn cli_provider_helpers_follow_config_metadata() {
-        let registry_kinds: Vec<ProviderKind> = codewhale_config::provider::all_providers()
+        let registry_kinds: Vec<ProviderKind> = coding_assistant_config::provider::all_providers()
             .iter()
             .map(|provider| provider.kind())
             .collect();
@@ -15168,12 +15168,12 @@ verbosity = "concise"
             "the help string must disclose the default: {telemetry_line}"
         );
         assert!(
-            telemetry_line.contains("CODEWHALE_TELEMETRY=0 always")
+            telemetry_line.contains("CODING_ASSISTANT_TELEMETRY=0 always")
                 && telemetry_line.contains("wins"),
             "the help string must document the always-winning opt-out: {telemetry_line}"
         );
-        let help = help_for(&["codewhale", "config", "telemetry", "--help"]);
-        assert!(help.contains("Codewhale"));
+        let help = help_for(&["coding-assistant", "config", "telemetry", "--help"]);
+        assert!(help.contains("CodingAssistant"));
         assert!(!help.contains("PostHog"));
         assert!(help.contains("--accept-notice"));
     }
@@ -15182,12 +15182,12 @@ verbosity = "concise"
     fn cli_telemetry_acceptance_is_versioned_and_reuses_settings_persistence() {
         let _lock = env_lock();
         let _telemetry_env = [
-            ScopedEnvVar::remove("CODEWHALE_TELEMETRY"),
+            ScopedEnvVar::remove("CODING_ASSISTANT_TELEMETRY"),
             ScopedEnvVar::remove("DEEPSEEK_TELEMETRY"),
-            ScopedEnvVar::remove(codewhale_config::TELEMETRY_FLOOR_ENV),
+            ScopedEnvVar::remove(coding_assistant_config::TELEMETRY_FLOOR_ENV),
         ];
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", temp.path().to_str().unwrap());
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", temp.path().to_str().unwrap());
         let path = temp.path().join("config.toml");
         write_config_fixture(&path, "telemetry = false\nverbosity = \"concise\"\n");
         let mut state = SetupState::default();
@@ -15260,7 +15260,7 @@ verbosity = "concise"
     fn cli_telemetry_acceptance_refuses_overlays_and_corrupt_privacy_records() {
         let _lock = env_lock();
         let temp = tempfile::tempdir().expect("tempdir");
-        let _home = ScopedEnvVar::set("CODEWHALE_HOME", temp.path().to_str().unwrap());
+        let _home = ScopedEnvVar::set("CODING_ASSISTANT_HOME", temp.path().to_str().unwrap());
         let path = temp.path().join("config.toml");
         write_config_fixture(&path, "telemetry = false\n");
         std::fs::write(SetupState::path().unwrap(), "not-json").unwrap();
@@ -15291,14 +15291,14 @@ verbosity = "concise"
         let help = Cli::command().render_long_help().to_string();
         assert!(
             !help.contains("TUI"),
-            "root help must describe what Codewhale does, not its internal UI/runtime layers:\n{help}"
+            "root help must describe what Coding Assistant does, not its internal UI/runtime layers:\n{help}"
         );
     }
 
     #[test]
     fn only_one_function_may_locate_and_spawn_the_tui() {
         // Single-binary invariant: no sibling TUI discovery exists. The
-        // two-process glue has been deleted; the only TUI entry is codewhale_tui::run.
+        // two-process glue has been deleted; the only TUI entry is coding_assistant_tui::run.
         let source = include_str!("lib.rs");
         let a = format!("{}{}", "locate_sibling", "_tui_binary");
         let b = format!("{}{}", "tui_spawn", "_error");
@@ -15324,7 +15324,7 @@ verbosity = "concise"
 
     #[test]
     fn parses_no_project_config_before_subcommand() {
-        let cli = parse_ok(&["codewhale", "--no-project-config", "exec", "list the files"]);
+        let cli = parse_ok(&["coding-assistant", "--no-project-config", "exec", "list the files"]);
         assert!(cli.no_project_config);
         match cli.command {
             Some(Commands::Exec(args)) => {
@@ -15339,7 +15339,7 @@ verbosity = "concise"
         // `exec` captures trailing args (`trailing_var_arg`), so a misplaced
         // `--no-project-config` is NOT honored as the dispatcher flag — it must
         // appear before the subcommand, exactly like `--skip-onboarding`.
-        let cli = parse_ok(&["codewhale", "exec", "--no-project-config", "hi"]);
+        let cli = parse_ok(&["coding-assistant", "exec", "--no-project-config", "hi"]);
         assert!(!cli.no_project_config);
         match cli.command {
             Some(Commands::Exec(args)) => {
@@ -15369,7 +15369,7 @@ verbosity = "concise"
                 .find_subcommand("login")
                 .expect("login command")
                 .is_hide_set(),
-            !codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN
+            !coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN
         );
         assert!(
             !command
@@ -15391,7 +15391,7 @@ verbosity = "concise"
     #[test]
     fn root_launch_facts_are_typed_and_prompt_whitespace_is_preserved() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--workspace",
             "workspace with spaces",
             "--fresh",
@@ -15426,7 +15426,7 @@ verbosity = "concise"
     #[test]
     fn root_prompt_tail_does_not_reinterpret_literal_launch_flags() {
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "Explain",
             "--fresh",
             "--mouse-capture",
@@ -15434,7 +15434,7 @@ verbosity = "concise"
         ]);
         assert_eq!(
             cli.runtime_options,
-            codewhale_engine::runtime_options::RuntimeOptions::default()
+            coding_assistant_engine::runtime_options::RuntimeOptions::default()
         );
         assert_eq!(
             root_tui_passthrough(&cli).unwrap(),
@@ -15448,7 +15448,7 @@ verbosity = "concise"
     #[test]
     fn canonical_cli_accepts_legacy_tui_workspace_and_completion_aliases() {
         let cli = parse_ok(&[
-            "codewhale-tui",
+            "coding-assistant-tui",
             "-w",
             "legacy workspace",
             "--verbose",
@@ -15463,7 +15463,7 @@ verbosity = "concise"
         assert!(cli.verbose);
         assert_eq!(cli.max_subagents, Some(4));
         assert!(matches!(cli.command, Some(Commands::Doctor(_))));
-        let cli = parse_ok(&["codewhale-tui", "completions", "bash"]);
+        let cli = parse_ok(&["coding-assistant-tui", "completions", "bash"]);
         assert!(matches!(
             cli.command,
             Some(Commands::Completion { shell: Shell::Bash })
@@ -15478,7 +15478,7 @@ verbosity = "concise"
             b"/tmp/workspace-\xff".to_vec(),
         ));
         let cli = Cli::try_parse_from([
-            std::ffi::OsString::from("codewhale"),
+            std::ffi::OsString::from("coding-assistant"),
             std::ffi::OsString::from("--workspace"),
             path.clone().into_os_string(),
         ])
@@ -15489,7 +15489,7 @@ verbosity = "concise"
 
     #[test]
     fn top_level_conversation_mode_is_forwarded_and_is_not_prompt_text() {
-        let cli = parse_ok(&["codewhale", "--conversation-mode", "creator"]);
+        let cli = parse_ok(&["coding-assistant", "--conversation-mode", "creator"]);
 
         assert_eq!(cli.conversation_mode.as_deref(), Some("creator"));
         assert!(cli.prompt.is_empty());
@@ -15498,7 +15498,7 @@ verbosity = "concise"
             vec!["--conversation-mode", "creator"]
         );
 
-        let cli = parse_ok(&["codewhale", "--conversation-mode", "creator", "hello"]);
+        let cli = parse_ok(&["coding-assistant", "--conversation-mode", "creator", "hello"]);
         assert_eq!(
             root_tui_passthrough(&cli).unwrap(),
             vec!["--conversation-mode", "creator", "--prompt", "hello"]
@@ -15507,7 +15507,7 @@ verbosity = "concise"
 
     #[test]
     fn top_level_agent_flag_is_forwarded_and_is_not_prompt_text() {
-        let cli = parse_ok(&["codewhale", "--agent", "opencode"]);
+        let cli = parse_ok(&["coding-assistant", "--agent", "opencode"]);
         assert_eq!(cli.agent.as_deref(), Some("opencode"));
         assert!(cli.prompt.is_empty());
         assert_eq!(
@@ -15516,7 +15516,7 @@ verbosity = "concise"
         );
 
         let cli = parse_ok(&[
-            "codewhale",
+            "coding-assistant",
             "--agent",
             "antigravity",
             "--agent-transport",
@@ -15543,7 +15543,7 @@ verbosity = "concise"
 
     #[test]
     fn parses_top_level_continue_for_interactive_resume() {
-        let cli = parse_ok(&["codewhale", "--continue"]);
+        let cli = parse_ok(&["coding-assistant", "--continue"]);
 
         assert!(cli.continue_session);
         assert!(cli.prompt_flag.is_none());
@@ -15553,15 +15553,15 @@ verbosity = "concise"
 
     #[test]
     fn parses_top_level_resume_flags_for_interactive_resume() {
-        // The operations runbook advertises `codewhale --resume <id>`. Before
+        // The operations runbook advertises `coding-assistant --resume <id>`. Before
         // the root flag existed, the trailing prompt positional swallowed it
         // and forwarded `--prompt "--resume <id>"` to the TUI (exit 2).
         for argv in [
-            &["codewhale", "--resume", "800596e6"][..],
-            &["codewhale", "--resume=800596e6"][..],
-            &["codewhale", "-r", "800596e6"][..],
-            &["codewhale", "--session-id", "800596e6"][..],
-            &["codewhale", "--session-id=800596e6"][..],
+            &["coding-assistant", "--resume", "800596e6"][..],
+            &["coding-assistant", "--resume=800596e6"][..],
+            &["coding-assistant", "-r", "800596e6"][..],
+            &["coding-assistant", "--session-id", "800596e6"][..],
+            &["coding-assistant", "--session-id=800596e6"][..],
         ] {
             let cli = parse_ok(argv);
             assert!(
@@ -15581,13 +15581,13 @@ verbosity = "concise"
 
     #[test]
     fn empty_resume_identifier_is_rejected_rather_than_starting_fresh() {
-        // `codewhale --resume "$SESSION_ID"` with the variable unset used to
+        // `coding-assistant --resume "$SESSION_ID"` with the variable unset used to
         // trim to empty, filter to None, and start a brand-new session while
         // looking like it resumed one. Losing the session the user asked for
         // must be loud.
         for argv in [
-            &["codewhale", "--resume", ""][..],
-            &["codewhale", "--session-id", "   "][..],
+            &["coding-assistant", "--resume", ""][..],
+            &["coding-assistant", "--session-id", "   "][..],
         ] {
             let cli = parse_ok(argv);
             let err = root_tui_passthrough(&cli)
@@ -15601,22 +15601,22 @@ verbosity = "concise"
 
     #[test]
     fn top_level_resume_rejects_startup_prompt_and_conflicting_flags() {
-        let cli = parse_ok(&["codewhale", "--resume", "800596e6", "-p", "follow up"]);
+        let cli = parse_ok(&["coding-assistant", "--resume", "800596e6", "-p", "follow up"]);
         let err = root_tui_passthrough(&cli).expect_err("prompted resume should be rejected");
         assert!(
             err.to_string()
-                .contains("codewhale exec --resume 800596e6 <PROMPT>"),
+                .contains("coding-assistant exec --resume 800596e6 <PROMPT>"),
             "{err}"
         );
 
-        assert!(Cli::try_parse_from(["codewhale", "--resume", "800596e6", "--continue"]).is_err());
-        assert!(Cli::try_parse_from(["codewhale", "--resume", "a", "--session-id", "b"]).is_err());
-        assert!(Cli::try_parse_from(["codewhale", "--session-id", "b", "-c"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "--resume", "800596e6", "--continue"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "--resume", "a", "--session-id", "b"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "--session-id", "b", "-c"]).is_err());
     }
 
     #[test]
     fn parses_rc_as_the_account_owned_interactive_handoff() {
-        let cli = parse_ok(&["codewhale", "rc"]);
+        let cli = parse_ok(&["coding-assistant", "rc"]);
 
         let Some(Commands::Rc(args)) = cli.command else {
             panic!("rc should parse as the remote-control TUI handoff");
@@ -15626,12 +15626,12 @@ verbosity = "concise"
 
     #[test]
     fn top_level_continue_rejects_startup_prompt() {
-        let cli = parse_ok(&["codewhale", "--continue", "-p", "follow up"]);
+        let cli = parse_ok(&["coding-assistant", "--continue", "-p", "follow up"]);
 
         let err = root_tui_passthrough(&cli).expect_err("prompted continue should be rejected");
         assert!(
             err.to_string()
-                .contains("codewhale exec --continue <PROMPT>")
+                .contains("coding-assistant exec --continue <PROMPT>")
         );
     }
 
@@ -15668,15 +15668,15 @@ verbosity = "concise"
                 .collect();
             refuse_removed_command_word(&parse_ok(args), &argv)
         };
-        let error = check(&["codewhale", "run", "sandbox", "run", "true"])
+        let error = check(&["coding-assistant", "run", "sandbox", "run", "true"])
             .unwrap_err()
             .to_string();
-        assert!(error.contains("codewhale sandbox run"), "{error}");
-        let pr_error = check(&["codewhale", "pr", "123"]).unwrap_err().to_string();
-        assert!(pr_error.contains("codewhale review --pr"), "{pr_error}");
-        assert!(check(&["codewhale", "--", "run", "the", "tests"]).is_ok());
-        assert!(check(&["codewhale", "-p", "run", "the", "tests"]).is_ok());
-        assert!(check(&["codewhale", "fix", "the", "run", "step"]).is_ok());
+        assert!(error.contains("coding-assistant sandbox run"), "{error}");
+        let pr_error = check(&["coding-assistant", "pr", "123"]).unwrap_err().to_string();
+        assert!(pr_error.contains("coding-assistant review --pr"), "{pr_error}");
+        assert!(check(&["coding-assistant", "--", "run", "the", "tests"]).is_ok());
+        assert!(check(&["coding-assistant", "-p", "run", "the", "tests"]).is_ok());
+        assert!(check(&["coding-assistant", "fix", "the", "run", "step"]).is_ok());
     }
 
     #[test]
@@ -15757,21 +15757,21 @@ verbosity = "concise"
             "speech",
         ] {
             for flag in ["--help", "-h"] {
-                let error = Cli::try_parse_from(["codewhale", subcommand, flag])
+                let error = Cli::try_parse_from(["coding-assistant", subcommand, flag])
                     .expect_err("help must exit before dispatch");
                 assert_eq!(error.kind(), clap::error::ErrorKind::DisplayHelp);
                 assert!(
                     error
                         .to_string()
-                        .contains(&format!("Usage: codewhale {subcommand}")),
+                        .contains(&format!("Usage: coding-assistant {subcommand}")),
                     "{subcommand} must show its own help: {error}"
                 );
             }
         }
-        let exec = help_for(&["codewhale", "exec", "--help"]);
+        let exec = help_for(&["coding-assistant", "exec", "--help"]);
         assert!(exec.contains("work before or after exec"), "{exec}");
-        assert!(exec.contains("codewhale --model MODEL exec"), "{exec}");
-        assert!(exec.contains("codewhale exec --model MODEL"), "{exec}");
+        assert!(exec.contains("coding-assistant --model MODEL exec"), "{exec}");
+        assert!(exec.contains("coding-assistant exec --model MODEL"), "{exec}");
         assert!(exec.contains("--sandbox <POLICY>"), "{exec}");
         assert!(exec.contains("--permission-mode <MODE>"), "{exec}");
         assert!(exec.contains("Full Access"), "{exec}");
@@ -15785,20 +15785,20 @@ verbosity = "concise"
         );
         assert!(exec.contains("equivalent sandbox_mode in config"), "{exec}");
         assert!(exec.contains("Put flags before the prompt"), "{exec}");
-        assert!(exec.contains("codewhale receipts <id>"), "{exec}");
-        let rc = help_for(&["codewhale", "rc", "--help"]);
-        assert!(rc.contains("hand it to the Codewhale web app"), "{rc}");
+        assert!(exec.contains("coding-assistant receipts <id>"), "{exec}");
+        let rc = help_for(&["coding-assistant", "rc", "--help"]);
+        assert!(rc.contains("hand it to the Coding Assistant web app"), "{rc}");
     }
 
-    /// `codewhale mcp --help` printed `Usage: codewhale mcp [OPTIONS]
+    /// `coding-assistant mcp --help` printed `Usage: coding-assistant mcp [OPTIONS]
     /// [ARGS]...` and nothing else, so `add`, `list`, `tools`, `connect` and
     /// `remove` could only be found by already knowing them.
     #[test]
     fn mcp_help_lists_its_subcommands() {
         for flag in ["--help", "-h"] {
-            let help = help_for(&["codewhale", "mcp", flag]);
+            let help = help_for(&["coding-assistant", "mcp", flag]);
             assert!(
-                help.contains("Usage: codewhale mcp [OPTIONS] <COMMAND>"),
+                help.contains("Usage: coding-assistant mcp [OPTIONS] <COMMAND>"),
                 "{help}"
             );
             for subcommand in [
@@ -15813,13 +15813,13 @@ verbosity = "concise"
                     "mcp help must list `{subcommand}` with its description:\n{help}"
                 );
             }
-            assert!(help.contains("codewhale mcp <COMMAND> --help"), "{help}");
+            assert!(help.contains("coding-assistant mcp <COMMAND> --help"), "{help}");
         }
     }
 
     #[test]
     fn root_help_describes_every_global_option() {
-        let help = help_for(&["codewhale", "--help"]);
+        let help = help_for(&["coding-assistant", "--help"]);
         for needle in [
             "Path to the config file",
             "Config profile to apply",
@@ -15837,12 +15837,12 @@ verbosity = "concise"
                 "root help missing `{needle}`:\n{help}"
             );
         }
-        let app_server = help_for(&["codewhale", "app-server", "--help"]);
+        let app_server = help_for(&["coding-assistant", "app-server", "--help"]);
         assert!(
-            app_server.contains("CODEWHALE_RUNTIME_TOKEN"),
+            app_server.contains("CODING_ASSISTANT_RUNTIME_TOKEN"),
             "{app_server}"
         );
-        let auth_set = help_for(&["codewhale", "auth", "set", "--help"]);
+        let auth_set = help_for(&["coding-assistant", "auth", "set", "--help"]);
         assert!(
             auth_set.contains("Save an API key to the credential store"),
             "{auth_set}"
@@ -15856,23 +15856,23 @@ verbosity = "concise"
             argv_secret_warning(&cli, cli.command.as_ref())
         };
         assert!(
-            warn(&["codewhale", "--api-key", "sk-x", "doctor"])
+            warn(&["coding-assistant", "--api-key", "sk-x", "doctor"])
                 .expect("global --api-key warns")
                 .contains("process list")
         );
         assert!(
-            warn(&["codewhale", "app-server", "--http", "--auth-token", "t"])
+            warn(&["coding-assistant", "app-server", "--http", "--auth-token", "t"])
                 .expect("app-server --auth-token warns")
-                .contains("CODEWHALE_RUNTIME_TOKEN")
+                .contains("CODING_ASSISTANT_RUNTIME_TOKEN")
         );
         assert!(
-            warn(&["codewhale", "serve", "--http", "--auth-token=t"])
+            warn(&["coding-assistant", "serve", "--http", "--auth-token=t"])
                 .expect("serve --auth-token warns")
-                .contains("CODEWHALE_RUNTIME_TOKEN")
+                .contains("CODING_ASSISTANT_RUNTIME_TOKEN")
         );
         assert!(
             warn(&[
-                "codewhale",
+                "coding-assistant",
                 "auth",
                 "set",
                 "--provider",
@@ -15883,10 +15883,10 @@ verbosity = "concise"
             .expect("auth set --api-key warns")
             .contains("--api-key-stdin")
         );
-        assert_eq!(warn(&["codewhale", "doctor"]), None);
+        assert_eq!(warn(&["coding-assistant", "doctor"]), None);
         assert_eq!(
             warn(&[
-                "codewhale",
+                "coding-assistant",
                 "auth",
                 "set",
                 "--provider",
@@ -15895,12 +15895,12 @@ verbosity = "concise"
             ]),
             None
         );
-        assert_eq!(warn(&["codewhale", "app-server", "--http"]), None);
+        assert_eq!(warn(&["coding-assistant", "app-server", "--http"]), None);
         // login/account reject the global flag with their own guidance.
-        assert_eq!(warn(&["codewhale", "--api-key", "sk-x", "login"]), None);
+        assert_eq!(warn(&["coding-assistant", "--api-key", "sk-x", "login"]), None);
         assert_eq!(
             warn(&[
-                "codewhale",
+                "coding-assistant",
                 "--api-key",
                 "sk-x",
                 "auth",
@@ -15968,13 +15968,13 @@ verbosity = "concise"
                 vec![
                     "<SHELL>",
                     "bash",
-                    "Every script completes both `codewhale` and the `codew` shorthand.",
-                    "source <(codewhale completion bash)",
-                    "~/.local/share/bash-completion/completions/codewhale",
+                    "Every script completes both `coding-assistant` and the `ca` shorthand.",
+                    "source <(coding-assistant completion bash)",
+                    "~/.local/share/bash-completion/completions/coding-assistant",
                     "fpath=(~/.zfunc $fpath)",
-                    "codewhale completion fish > ~/.config/fish/completions/codewhale.fish",
-                    "codewhale completion powershell | Out-String | Invoke-Expression",
-                    "codewhale completion elvish >> ~/.config/elvish/rc.elv",
+                    "coding-assistant completion fish > ~/.config/fish/completions/coding-assistant.fish",
+                    "coding-assistant completion powershell | Out-String | Invoke-Expression",
+                    "coding-assistant completion elvish >> ~/.config/elvish/rc.elv",
                 ],
             ),
             (
@@ -16025,7 +16025,7 @@ verbosity = "concise"
     fn review_init_preserves_two_job_split_and_writes_optional_guidelines() {
         let dir = tempfile::TempDir::new().expect("tempdir");
         let args = ReviewInitArgs::try_parse_from([
-            "codewhale review init",
+            "coding-assistant review init",
             "--provider",
             "openrouter",
             "--model",
@@ -16038,8 +16038,8 @@ verbosity = "concise"
         let mut out = Vec::new();
         execute_review_init(&args, &mut out).expect("execute review init");
 
-        let workflow_path = dir.path().join(".github/workflows/codewhale-review.yml");
-        let guidelines_path = dir.path().join(".codewhale/REVIEW.md");
+        let workflow_path = dir.path().join(".github/workflows/coding-assistant-review.yml");
+        let guidelines_path = dir.path().join(".coding-assistant/REVIEW.md");
         assert!(workflow_path.is_file());
         assert!(guidelines_path.is_file());
 
@@ -16070,7 +16070,7 @@ verbosity = "concise"
     fn review_init_print_mode_writes_no_files() {
         let dir = tempfile::TempDir::new().expect("tempdir");
         let args = ReviewInitArgs::try_parse_from([
-            "codewhale review init",
+            "coding-assistant review init",
             "--print",
             "--with-guidelines",
             "--directory",
@@ -16080,10 +16080,10 @@ verbosity = "concise"
         let mut out = Vec::new();
         execute_review_init(&args, &mut out).expect("print review init");
         let rendered = String::from_utf8(out).expect("utf8 output");
-        assert!(rendered.contains("name: Codewhale PR Review"));
+        assert!(rendered.contains("name: Coding Assistant PR Review"));
         assert!(rendered.contains("DEEPSEEK_API_KEY"));
-        assert!(rendered.contains("# .codewhale/REVIEW.md"));
+        assert!(rendered.contains("# .coding-assistant/REVIEW.md"));
         assert!(!dir.path().join(".github").exists());
-        assert!(!dir.path().join(".codewhale").exists());
+        assert!(!dir.path().join(".coding-assistant").exists());
     }
 }

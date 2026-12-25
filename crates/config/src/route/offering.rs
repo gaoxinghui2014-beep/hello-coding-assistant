@@ -110,26 +110,26 @@ pub fn opencode_zen_picker_models() -> Vec<&'static str> {
     crate::catalog::reviewed::constants::completion_names("opencode-zen").to_vec()
 }
 
-/// Codewhale API bootstrap rows used only when the account's live
+/// Coding Assistant API bootstrap rows used only when the account's live
 /// `GET {base}/models` cannot be fetched.
 ///
 /// The account catalog is authoritative: it lists exactly the providers the
 /// customer connected, and each row states its own protocol. These three rows
 /// exist so a route can still be selected offline; every consumer that shows
 /// models must say the list is a fallback, not the account's catalog.
-pub use crate::catalog::reviewed::constants::CODEWHALE_FALLBACK_MODELS;
+pub use crate::catalog::reviewed::constants::CODING_ASSISTANT_FALLBACK_MODELS;
 
-/// Endpoint key for one Codewhale API model id.
+/// Endpoint key for one Coding Assistant API model id.
 ///
-/// The live catalog states the protocol per model in `codewhale.protocol`;
+/// The live catalog states the protocol per model in `coding-assistant.protocol`;
 /// this is the offline inference used for the bootstrap rows and for a model
 /// id the local catalog has never seen. Only the `anthropic/` namespace routes
 /// to `{base}/messages`; everything else is OpenAI Chat Completions at
 /// `{base}/chat/completions`. The id alone carries no signal for the
 /// Responses surface — a `responses` row only ever comes from the catalog's
-/// stated `codewhale.protocol`, never from a model name.
+/// stated `coding-assistant.protocol`, never from a model name.
 #[must_use]
-pub fn codewhale_endpoint_key_for_model(model: &str) -> &'static str {
+pub fn coding_assistant_endpoint_key_for_model(model: &str) -> &'static str {
     if model.trim().to_ascii_lowercase().starts_with("anthropic/") {
         "messages"
     } else {

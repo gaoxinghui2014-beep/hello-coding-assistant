@@ -33,7 +33,7 @@ use uuid::Uuid;
 /// to keeps the strict check rather than being reclassified as a mount limit.
 ///
 /// The same rule, with the same reasoning, lives in
-/// `codewhale_config::private_directory::private_footing`; this crate has no
+/// `coding_assistant_config::private_directory::private_footing`; this crate has no
 /// dependency on it and the probe is a dozen lines, so it is repeated here
 /// rather than widening this crate's dependency graph.
 #[cfg(unix)]
@@ -47,7 +47,7 @@ fn mount_ignores_unix_modes(path: &Path) -> bool {
         return false;
     };
     let probe = parent.join(format!(
-        ".codewhale-mode-probe-{}-{}",
+        ".coding-assistant-mode-probe-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -638,7 +638,7 @@ impl Store {
             for memory in &batch {
                 serde_json::to_writer(
                     &mut output,
-                    &serde_json::json!({"schema":"codewhale.memory.export.v1","memory":memory}),
+                    &serde_json::json!({"schema":"coding-assistant.memory.export.v1","memory":memory}),
                 )?;
                 output.write_all(b"\n")?;
                 count += 1;

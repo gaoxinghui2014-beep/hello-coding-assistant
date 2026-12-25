@@ -636,7 +636,7 @@ fn main() {
         ("OPENCODE_ZEN_CHAT_MODELS", "opencode-zen", Some("chat")),
         ("OPENCODE_GO_MODELS", "opencode-go", None),
         ("MODELSTUDIO_TEXT_MODELS", "modelstudio-token-plan", None),
-        ("CODEWHALE_FALLBACK_MODELS", "codewhale", None),
+        ("CODING_ASSISTANT_FALLBACK_MODELS", "coding-assistant", None),
     ] {
         let values = reviewed["transports"]
             .as_array()
@@ -720,7 +720,7 @@ fn main() {
         ("OPENCODE_ZEN_CHAT_MODELS", "opencode-zen", Some("chat")),
         ("OPENCODE_GO_MODELS", "opencode-go", None),
         ("MODELSTUDIO_TEXT_MODELS", "modelstudio-token-plan", None),
-        ("CODEWHALE_FALLBACK_MODELS", "codewhale", None),
+        ("CODING_ASSISTANT_FALLBACK_MODELS", "coding-assistant", None),
     ] {
         groups.insert(
             name.into(),

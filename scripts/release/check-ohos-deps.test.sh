@@ -58,20 +58,20 @@ fi
 case "${mode}" in
   ok)
     if [[ "${edges}" == "features" ]]; then
-      printf 'codewhale-tui v0.10.3\nrquickjs feature "bindgen"\nrquickjs-sys feature "bindgen"\n'
+      printf 'coding-assistant-tui v0.10.3\nrquickjs feature "bindgen"\nrquickjs-sys feature "bindgen"\n'
     else
-      printf 'codewhale-tui v0.10.3\ntokio v1.40.0\n'
+      printf 'coding-assistant-tui v0.10.3\ntokio v1.40.0\n'
     fi
     ;;
   disallowed)
     if [[ "${edges}" == "features" ]]; then
-      printf 'codewhale-tui v0.10.3\nrquickjs feature "bindgen"\nrquickjs-sys feature "bindgen"\n'
+      printf 'coding-assistant-tui v0.10.3\nrquickjs feature "bindgen"\nrquickjs-sys feature "bindgen"\n'
     else
-      printf 'codewhale-tui v0.10.3\nportable-pty v0.8.1\n'
+      printf 'coding-assistant-tui v0.10.3\nportable-pty v0.8.1\n'
     fi
     ;;
   repeated_disallowed)
-    printf 'codewhale-tui v0.10.3\nnix v0.29.0 (*)\n'
+    printf 'coding-assistant-tui v0.10.3\nnix v0.29.0 (*)\n'
     ;;
   empty)
     exit 0
@@ -81,9 +81,9 @@ case "${mode}" in
     ;;
   missing_bindgen)
     if [[ "${edges}" == "features" ]]; then
-      printf 'codewhale-tui v0.10.3\nrquickjs feature "bindgen"\n'
+      printf 'coding-assistant-tui v0.10.3\nrquickjs feature "bindgen"\n'
     else
-      printf 'codewhale-tui v0.10.3\ntokio v1.40.0\n'
+      printf 'coding-assistant-tui v0.10.3\ntokio v1.40.0\n'
     fi
     ;;
   *)
@@ -130,43 +130,43 @@ run_case() {
 }
 
 run_case pass clean \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=ok "${checker}"
-grep -Fq 'OHOS dependency graph OK for codewhale-tui' "${fixture}/clean.out"
-grep -Fq 'OHOS rquickjs-sys bindgen feature edge OK for codewhale-tui' "${fixture}/clean.out"
+grep -Fq 'OHOS dependency graph OK for coding-assistant-tui' "${fixture}/clean.out"
+grep -Fq 'OHOS rquickjs-sys bindgen feature edge OK for coding-assistant-tui' "${fixture}/clean.out"
 
 run_case fail disallowed \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=disallowed "${checker}"
 grep -Fq 'portable-pty v0.8.1' "${fixture}/disallowed.out"
 
 run_case fail repeated_disallowed \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=repeated_disallowed "${checker}"
 grep -Fq 'nix v0.29.0 (*)' "${fixture}/repeated_disallowed.out"
 
 run_case fail empty \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=empty "${checker}"
 grep -Fq 'returned empty output' "${fixture}/empty.out"
 
 run_case fail missing_root \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=missing_root "${checker}"
-grep -Fq 'did not contain root package codewhale-tui' "${fixture}/missing_root.out"
+grep -Fq 'did not contain root package coding-assistant-tui' "${fixture}/missing_root.out"
 
 run_case fail unwritable_tmpdir \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${unwritable_dir}" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${unwritable_dir}" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=ok "${checker}"
 grep -Fq 'Failed to create temporary file' "${fixture}/unwritable_tmpdir.out"
 
 run_case fail grep_internal_error \
-  env PATH="${fixture}/grep-fail-bin:${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/grep-fail-bin:${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=ok "${checker}"
 grep -Fq 'Failed to inspect OHOS dependency graph' "${fixture}/grep_internal_error.out"
 
 run_case fail missing_bindgen \
-  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODEWHALE_OHOS_DEP_RETRIES=1 \
+  env PATH="${fixture}/bin:${PATH}" TMPDIR="${fixture}/tmp" CODING_ASSISTANT_OHOS_DEP_RETRIES=1 \
   FAKE_CARGO_MODE=missing_bindgen "${checker}"
 grep -Fq 'lost the rquickjs bindgen feature edges' "${fixture}/missing_bindgen.out"
 

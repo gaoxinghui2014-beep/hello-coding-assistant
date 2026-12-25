@@ -47,19 +47,19 @@ use crate::tools::subagent::{
     SharedSubAgentManager, SubAgentStatus, new_shared_runtime_subagent_manager,
 };
 use crate::tools::todo::new_shared_todo_list;
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::runtime::{
     DynamicToolCallContent, DynamicToolCallParams, DynamicToolCallResult, DynamicToolSpec,
     TurnEnvironmentParams,
 };
 #[cfg(test)]
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
 #[cfg(test)]
-use codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, SystemPrompt, ToolCallKey, ToolCaller, Usage};
-use codewhale_protocol::agent_mail::{
+use coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, SystemPrompt, ToolCallKey, ToolCaller, Usage};
+use coding_assistant_protocol::agent_mail::{
     AGENT_MAIL_EVENT_CANCELED, AGENT_MAIL_EVENT_DELIVERED, AGENT_MAIL_EVENT_DELIVERING,
     AGENT_MAIL_EVENT_DELIVERY_FAILED, AGENT_MAIL_EVENT_QUEUED, AGENT_MAIL_EVENT_READ,
     AGENT_MAIL_SCHEMA_VERSION, AgentMailAddress, AgentMailDeliveryMode, AgentMailEnvelope,
@@ -67,8 +67,8 @@ use codewhale_protocol::agent_mail::{
     AgentMailSendRequest, AgentMailSendResponse, AgentMailStatus, MAX_AGENT_MAIL_DELIVERY_ATTEMPTS,
     MAX_AGENT_MAIL_SUMMARY_BYTES,
 };
-use codewhale_runtime::config::{Config, MAX_SUBAGENTS, ProviderIdentity};
-use codewhale_runtime::runtime_policy::RuntimePolicyProjection;
+use coding_assistant_runtime::config::{Config, MAX_SUBAGENTS, ProviderIdentity};
+use coding_assistant_runtime::runtime_policy::RuntimePolicyProjection;
 pub const RUNTIME_EVENT_REPLAY_BATCH_SIZE: usize = 256;
 pub const MAX_RUNTIME_EVENT_REPLAY_TAIL: usize = 4096;
 pub const MAX_RUNTIME_TURN_OPERATION_KEY_BYTES: usize = 128;
@@ -76,7 +76,7 @@ const EVENT_TRANSACTION_LOCK_TIMEOUT: Duration = Duration::from_secs(25);
 const EVENT_TRANSACTION_LOCK_POLL: Duration = Duration::from_millis(5);
 const EVENT_TRANSACTION_LOCK_FILE: &str = "events.lock";
 pub(crate) const RUNTIME_PROCESS_OWNER_LOCK_FILE: &str = "runtime-process.owner.lock";
-const RUNTIME_PROCESS_OWNER_LOCK_HELD: &str = "This runtime is already active in another process. Close the other Codewhale session and try again, or set CODEWHALE_RUNTIME_DIR to a different directory.";
+const RUNTIME_PROCESS_OWNER_LOCK_HELD: &str = "This runtime is already active in another process. Close the other Coding Assistant session and try again, or set CODING_ASSISTANT_RUNTIME_DIR to a different directory.";
 const AGENT_MAIL_OWNER_FILE: &str = "owner.json";
 /// Every directory `RuntimeThreadStore::open` creates to hold work. Emptiness
 /// across all of them is what lets a switch adopt an existing store (#6207);
@@ -255,7 +255,7 @@ where
 {
     value
         .as_deref()
-        .map(codewhale_runtime::safe_label::sanitize_persisted_route_label)
+        .map(coding_assistant_runtime::safe_label::sanitize_persisted_route_label)
         .serialize(serializer)
 }
 
@@ -493,7 +493,7 @@ impl ThreadEnvironment {
     pub fn refusal(&self) -> crate::fleet::agents::ExecutorUnavailable {
         crate::fleet::agents::ExecutorUnavailable::new(
             crate::fleet::agents::ExecutorUnavailable::ENVIRONMENT_NOT_SUPPORTED,
-            "This session runs in another environment, which this build of Codewhale cannot serve.",
+            "This session runs in another environment, which this build of Coding Assistant cannot serve.",
         )
     }
 }
@@ -544,7 +544,7 @@ impl ExecutorRecord {
             return Err(ExecutorUnavailable::new(
                 ExecutorUnavailable::EXECUTOR_NOT_SUPPORTED,
                 format!(
-                    "This session's executor record (version {}) is newer than this build of Codewhale.",
+                    "This session's executor record (version {}) is newer than this build of Coding Assistant.",
                     self.version
                 ),
             )
@@ -554,7 +554,7 @@ impl ExecutorRecord {
             let kind: String = self.kind.chars().take(32).collect();
             return Err(ExecutorUnavailable::new(
                 ExecutorUnavailable::EXECUTOR_NOT_SUPPORTED,
-                format!("Sessions run by `{kind}` are not supported in this build of Codewhale."),
+                format!("Sessions run by `{kind}` are not supported in this build of Coding Assistant."),
             )
             .into());
         }
@@ -565,7 +565,7 @@ impl ExecutorRecord {
             return Err(ExecutorUnavailable::new(
                 ExecutorUnavailable::EXECUTOR_NOT_SUPPORTED,
                 format!(
-                    "External agent transport `{transport}` is not supported in this build of Codewhale."
+                    "External agent transport `{transport}` is not supported in this build of Coding Assistant."
                 ),
             )
             .into());
@@ -851,7 +851,7 @@ fn unanswered_call_result(
             Some(item.detail.clone().unwrap_or_else(|| item.summary.clone()))
         }
         TurnItemLifecycleStatus::Interrupted | TurnItemLifecycleStatus::Canceled => {
-            Some(codewhale_runtime::tool_history_repair::CRASH_REPAIR_CONTENT.to_string())
+            Some(coding_assistant_runtime::tool_history_repair::CRASH_REPAIR_CONTENT.to_string())
         }
         TurnItemLifecycleStatus::Queued
         | TurnItemLifecycleStatus::InProgress
@@ -868,7 +868,7 @@ pub struct WorkspaceMcpToolEstimate {
 impl WorkspaceMcpToolEstimate {
     pub fn workspace_identity(canonical: &Path, directory: &File) -> io::Result<String> {
         let mut digest = Sha256::new();
-        codewhale_util::path_identity::hash_os_path(&mut digest, b"prepared-mcp-tools", canonical);
+        coding_assistant_util::path_identity::hash_os_path(&mut digest, b"prepared-mcp-tools", canonical);
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt;
@@ -878,7 +878,7 @@ impl WorkspaceMcpToolEstimate {
         }
         #[cfg(windows)]
         {
-            let id = codewhale_util::path_identity::windows_file_identity(directory)?;
+            let id = coding_assistant_util::path_identity::windows_file_identity(directory)?;
             digest.update(id.volume.to_le_bytes());
             digest.update(id.index.to_le_bytes());
         }
@@ -971,7 +971,7 @@ impl From<&crate::tool_inspection::TurnStopDiagnostics> for RuntimeTurnRequestDi
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RuntimeOperationSpan {
     pub span_id: String,
-    pub activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind,
+    pub activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action_id: Option<String>,
     pub started_at: DateTime<Utc>,
@@ -980,11 +980,11 @@ pub struct RuntimeOperationSpan {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RuntimeOperationCompletion {
     pub span_id: String,
-    pub activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind,
+    pub activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action_id: Option<String>,
     pub completed_at: DateTime<Utc>,
-    pub outcome: codewhale_protocol::engine_owner::OwnerOperationOutcome,
+    pub outcome: coding_assistant_protocol::engine_owner::OwnerOperationOutcome,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1146,7 +1146,7 @@ pub struct TurnRecord {
         serialize_with = "serialize_endpoint_fingerprint_option"
     )]
     pub effective_endpoint_fingerprint: Option<String>,
-    /// Immutable provider-live rate receipt frozen at CodeWhale's pre-permit
+    /// Immutable provider-live rate receipt frozen at Coding Assistant's pre-permit
     /// application-dispatch boundary. Missing on legacy records; Baseten then
     /// stays unpriced while OpenRouter may use only its immutable bundled row.
     #[serde(
@@ -1257,7 +1257,7 @@ pub struct TurnRecord {
     /// imported from a saved session, and turns that ran with snapshots off
     /// carry none, and so have no restore point.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub workspace_snapshots: Vec<codewhale_snapshot::WorkspaceSnapshotRef>,
+    pub workspace_snapshots: Vec<coding_assistant_snapshot::WorkspaceSnapshotRef>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub delegated_writes: Vec<String>,
 }
@@ -1884,7 +1884,7 @@ struct ItemIndex {
 /// is built by reading every item record because an item's filename carries
 /// only its own id. That read is the cost of the first thread a process opens
 /// (see [`RuntimeThreadStore::ensure_item_index`]), and it is paid again by
-/// every new process — a restarted engine, a `codewhale receipts` run — because
+/// every new process — a restarted engine, a `coding-assistant receipts` run — because
 /// until now the answer lived only in memory.
 ///
 /// This file is that answer on disk. It is a cache and nothing more: an id
@@ -1988,15 +1988,15 @@ impl RuntimeThreadStore {
 
     /// Open an existing store only to read it: no directories, owner file,
     /// torn-tail repair, or recovery. `None` when `root` holds no store.
-    /// Offline readers (`codewhale receipts`) use this so reading a thread
-    /// never mutates a store a live `codewhale serve` may own. Event reads
+    /// Offline readers (`coding-assistant receipts`) use this so reading a thread
+    /// never mutates a store a live `coding-assistant serve` may own. Event reads
     /// still take the shared event lock, so they see only committed records.
     ///
     /// The item index this store builds (see [`Self::ensure_item_index`]) is
     /// a snapshot of one open: a store another process owns keeps writing
     /// items, and those are invisible here until the next open reads the
     /// directory again. That is the contract every caller already lives
-    /// under — `codewhale receipts` opens the store once per invocation and
+    /// under — `coding-assistant receipts` opens the store once per invocation and
     /// exits — so holding an instance across foreign writes serves no
     /// caller today. If one ever does, invalidate or reopen rather than
     /// serving a stale map silently.
@@ -2039,7 +2039,7 @@ impl RuntimeThreadStore {
         workspace: &Path,
         run_id: &str,
         limit: usize,
-    ) -> Result<Vec<codewhale_protocol::agent_mail::MissionMailEvent>> {
+    ) -> Result<Vec<coding_assistant_protocol::agent_mail::MissionMailEvent>> {
         anyhow::ensure!((1..=100).contains(&limit), "Invalid mission mail limit");
         let root = self
             .threads_dir
@@ -2062,7 +2062,7 @@ impl RuntimeThreadStore {
         let relative = path
             .strip_prefix(root)
             .context("Runtime diagnostic file escaped its store")?;
-        let file = codewhale_util::files::WorkspaceFile::open_resolved_root(root, relative, false)?
+        let file = coding_assistant_util::files::WorkspaceFile::open_resolved_root(root, relative, false)?
             .open_file()?;
         runtime_store_file_identity(&file)?;
         Ok(file)
@@ -2611,12 +2611,12 @@ impl RuntimeThreadStore {
     /// in the `goals/` subdirectory; it is independent of the TUI state store
     /// and requires only that the runtime thread exists.
     #[cfg(any(test, feature = "test-support"))]
-    pub fn save_goal(&self, goal: &codewhale_protocol::ThreadGoal) -> Result<()> {
+    pub fn save_goal(&self, goal: &coding_assistant_protocol::ThreadGoal) -> Result<()> {
         let _guard = self.goal_mutation.lock();
         self.save_goal_under_lock(goal)
     }
 
-    fn save_goal_under_lock(&self, goal: &codewhale_protocol::ThreadGoal) -> Result<()> {
+    fn save_goal_under_lock(&self, goal: &coding_assistant_protocol::ThreadGoal) -> Result<()> {
         goal.validate_stall_state().map_err(anyhow::Error::msg)?;
         write_json_atomic(&self.goal_path(&goal.thread_id)?, goal)
     }
@@ -2626,14 +2626,14 @@ impl RuntimeThreadStore {
     /// is restored paused: the engine pauses NoProgress in the same locked
     /// mutation that fills the window, so Active-at-ceiling can only come
     /// from an interrupted write.
-    pub fn load_goal(&self, thread_id: &str) -> Result<Option<codewhale_protocol::ThreadGoal>> {
+    pub fn load_goal(&self, thread_id: &str) -> Result<Option<coding_assistant_protocol::ThreadGoal>> {
         let path = self.goal_path(thread_id)?;
         if !path.exists() {
             return Ok(None);
         }
         let raw = read_store_file(&path)
             .with_context(|| format!("Failed to read goal {}", path.display()))?;
-        let mut goal: codewhale_protocol::ThreadGoal = serde_json::from_str(&raw)
+        let mut goal: coding_assistant_protocol::ThreadGoal = serde_json::from_str(&raw)
             .with_context(|| format!("Failed to parse goal {}", path.display()))?;
         goal.validate_stall_state().map_err(anyhow::Error::msg)?;
         goal.normalize_restored_stall_state();
@@ -2673,9 +2673,9 @@ impl RuntimeThreadStore {
         &self,
         thread_id: &str,
         goal_id: &str,
-        expected_status: Option<codewhale_protocol::ThreadGoalStatus>,
-        update: impl FnOnce(&mut codewhale_protocol::ThreadGoal),
-    ) -> Result<Option<codewhale_protocol::ThreadGoal>> {
+        expected_status: Option<coding_assistant_protocol::ThreadGoalStatus>,
+        update: impl FnOnce(&mut coding_assistant_protocol::ThreadGoal),
+    ) -> Result<Option<coding_assistant_protocol::ThreadGoal>> {
         let _guard = self.goal_mutation.lock();
         self.update_goal_if_revision_under_lock(thread_id, goal_id, expected_status, update)
     }
@@ -2684,9 +2684,9 @@ impl RuntimeThreadStore {
         &self,
         thread_id: &str,
         goal_id: &str,
-        expected_status: Option<codewhale_protocol::ThreadGoalStatus>,
-        update: impl FnOnce(&mut codewhale_protocol::ThreadGoal),
-    ) -> Result<Option<codewhale_protocol::ThreadGoal>> {
+        expected_status: Option<coding_assistant_protocol::ThreadGoalStatus>,
+        update: impl FnOnce(&mut coding_assistant_protocol::ThreadGoal),
+    ) -> Result<Option<coding_assistant_protocol::ThreadGoal>> {
         let Some(mut goal) = self.load_goal(thread_id)? else {
             return Ok(None);
         };
@@ -2727,11 +2727,11 @@ impl RuntimeThreadStore {
             .goal_id
             .clone()
             .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-        let goal = codewhale_protocol::ThreadGoal {
+        let goal = coding_assistant_protocol::ThreadGoal {
             thread_id: thread_id.to_string(),
             goal_id: goal_id.clone(),
             objective: objective.to_string(),
-            status: codewhale_protocol::ThreadGoalStatus::Active,
+            status: coding_assistant_protocol::ThreadGoalStatus::Active,
             token_budget: snapshot.token_budget.map(i64::from),
             tokens_used: 0,
             time_used_seconds: 0,
@@ -2834,7 +2834,7 @@ impl RuntimeThreadStore {
             .turns_dir
             .file_name()
             .context("Runtime turn directory is missing")?;
-        let batch = codewhale_util::files::WorkspaceFile::open_resolved_root(
+        let batch = coding_assistant_util::files::WorkspaceFile::open_resolved_root(
             root,
             &Path::new(turns_dir).join(first),
             false,
@@ -2843,7 +2843,7 @@ impl RuntimeThreadStore {
             .replace_siblings(&files)
             .context("Failed to publish saved-session turns")?;
         #[cfg(unix)]
-        codewhale_util::files::WorkspaceFile::open_resolved_root(
+        coding_assistant_util::files::WorkspaceFile::open_resolved_root(
             root,
             Path::new(turns_dir),
             false,
@@ -2877,7 +2877,7 @@ impl RuntimeThreadStore {
     /// throttled per directory inside `write_atomic`; unthrottled it cost 22 ms
     /// of directory scan per item, 34 s for one fork's 771. The per-record
     /// checks and the atomic replace are unchanged; see
-    /// [`codewhale_util::utils::write_atomic_batch`].
+    /// [`coding_assistant_util::utils::write_atomic_batch`].
     ///
     /// Ordering stays the caller's: items, then their turns, then the thread
     /// record that makes them reachable.
@@ -2891,7 +2891,7 @@ impl RuntimeThreadStore {
             let payload = serde_json::to_string_pretty(item)?;
             files.push((path, payload.into_bytes()));
         }
-        codewhale_util::utils::write_atomic_batch(&files)
+        coding_assistant_util::utils::write_atomic_batch(&files)
             .with_context(|| format!("Failed to write {} store items", files.len()))?;
         for item in items {
             self.note_item_in_index(&item.turn_id, &item.id);
@@ -2911,7 +2911,7 @@ impl RuntimeThreadStore {
         let digest = hex_digest(Sha256::digest(&bytes));
         let path = self.settled_history_path(&digest)?;
         reject_symlinked_store_file(&path)?;
-        codewhale_util::utils::write_atomic(&path, &bytes)
+        coding_assistant_util::utils::write_atomic(&path, &bytes)
             .with_context(|| format!("Failed to write settled history {}", path.display()))?;
         Ok(json!({ "sha256": digest, "messages": messages.len() }))
     }
@@ -3261,7 +3261,7 @@ impl RuntimeThreadStore {
                     status: TurnItemLifecycleStatus::Interrupted,
                     summary: String::new(),
                     detail: Some(
-                        codewhale_runtime::tool_history_repair::CRASH_REPAIR_CONTENT.to_string(),
+                        coding_assistant_runtime::tool_history_repair::CRASH_REPAIR_CONTENT.to_string(),
                     ),
                     metadata: Some(match &key.0 {
                         Some(execution) => {
@@ -4281,7 +4281,7 @@ impl RuntimeThreadStore {
             schema_version: ITEM_INDEX_SCHEMA_VERSION,
             by_item: by_item.clone(),
         })?;
-        codewhale_util::utils::write_atomic(&path, &payload)
+        coding_assistant_util::utils::write_atomic(&path, &payload)
             .with_context(|| format!("Failed to publish {}", path.display()))
     }
 
@@ -5305,7 +5305,7 @@ impl std::fmt::Display for StoreAdoptionRefusal {
             Self::Unconfined => f.write_str("the saved store is outside the session directory"),
             Self::NotADirectory => f.write_str("the saved store path is not an existing directory"),
             Self::HeldByLiveProcess => {
-                f.write_str("another running Codewhale process holds the saved store")
+                f.write_str("another running Coding Assistant process holds the saved store")
             }
             Self::HasDurableWork { dir } => {
                 write!(f, "the saved store still holds work in `{dir}`")
@@ -5353,7 +5353,7 @@ fn resolve_canonical_sessions_root(sessions: &Path) -> Option<PathBuf> {
 /// thread so the store-confinement checks that follow on the UI runtime are
 /// pure comparisons.
 pub async fn prepare_canonical_sessions_root() {
-    let Ok(sessions) = codewhale_config::resolve_state_dir("sessions") else {
+    let Ok(sessions) = coding_assistant_config::resolve_state_dir("sessions") else {
         return;
     };
     if cached_canonical_sessions_root(&sessions).is_some() {
@@ -5406,7 +5406,7 @@ impl RuntimeStoreBinding {
             || !session_dir
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(codewhale_runtime::artifacts::is_valid_session_id)
+                .is_some_and(coding_assistant_runtime::artifacts::is_valid_session_id)
         {
             return Ok(false);
         }
@@ -5417,7 +5417,7 @@ impl RuntimeStoreBinding {
     }
 
     fn is_confined_session_store(&self) -> Result<bool> {
-        let sessions = codewhale_config::resolve_state_dir("sessions")?;
+        let sessions = coding_assistant_config::resolve_state_dir("sessions")?;
         self.is_confined_to_sessions_root(&sessions)
     }
 
@@ -5523,9 +5523,9 @@ impl RuntimeStoreBinding {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
             Err(err) => return Err(err.into()),
         };
-        match codewhale_util::lock::try_lock_exclusive(&file) {
+        match coding_assistant_util::lock::try_lock_exclusive(&file) {
             Ok(()) => Ok(false),
-            Err(error) if codewhale_util::lock::is_contention(&error) => Ok(true),
+            Err(error) if coding_assistant_util::lock::is_contention(&error) => Ok(true),
             Err(error) => Err(error.into()),
         }
     }
@@ -5620,7 +5620,7 @@ fn runtime_execution_scope(owner_id: &str, event_lock_path: &Path) -> String {
 }
 
 fn runtime_dir_override() -> Option<PathBuf> {
-    std::env::var("CODEWHALE_RUNTIME_DIR")
+    std::env::var("CODING_ASSISTANT_RUNTIME_DIR")
         .or_else(|_| std::env::var("DEEPSEEK_RUNTIME_DIR"))
         .ok()
         .filter(|override_dir| !override_dir.trim().is_empty())
@@ -5841,10 +5841,10 @@ impl RuntimeStoreBinding {
             options.read(true);
         }) {
             Ok(file) => {
-                let unlocked = codewhale_util::lock::try_lock_file_exclusive(&file)
+                let unlocked = coding_assistant_util::lock::try_lock_file_exclusive(&file)
                     .context("Failed to probe execution owner lease")?;
                 if unlocked {
-                    codewhale_util::lock::unlock(&file);
+                    coding_assistant_util::lock::unlock(&file);
                 } else {
                     return Ok(None);
                 }
@@ -6315,9 +6315,9 @@ impl RuntimeProcessOwnerLock {
                     .read(true)
                     .write(true);
             })?;
-            match codewhale_util::lock::try_lock_exclusive(&file) {
+            match coding_assistant_util::lock::try_lock_exclusive(&file) {
                 Ok(()) => {}
-                Err(error) if codewhale_util::lock::is_contention(&error) => return Ok(None),
+                Err(error) if coding_assistant_util::lock::is_contention(&error) => return Ok(None),
                 Err(error) => {
                     return Err(error).context("Failed to acquire execution owner lease");
                 }
@@ -6375,9 +6375,9 @@ impl RuntimeProcessOwnerLock {
             #[cfg(any(test, feature = "test-support"))]
             run_owner_lock_test_hook(OwnerLockTestPoint::LockFileOpened);
             loop {
-                match codewhale_util::lock::try_lock_exclusive(&file) {
+                match coding_assistant_util::lock::try_lock_exclusive(&file) {
                     Ok(()) => break,
-                    Err(error) if codewhale_util::lock::is_contention(&error) => {
+                    Err(error) if coding_assistant_util::lock::is_contention(&error) => {
                         if Instant::now() >= deadline {
                             return Err(Self::held_error());
                         }
@@ -6432,7 +6432,7 @@ impl RuntimeProcessOwnerLock {
         })
         .ok()?;
         let mut text = String::new();
-        file.take(codewhale_util::lock::OWNER_LOCK_HOLDER_MAX_BYTES)
+        file.take(coding_assistant_util::lock::OWNER_LOCK_HOLDER_MAX_BYTES)
             .read_to_string(&mut text)
             .ok()?;
         let mut pid = None;
@@ -6470,7 +6470,7 @@ impl Drop for RuntimeProcessOwnerLock {
         }
         // close() also releases, but unlocking first lets a same-process
         // reopen proceed without racing the previous fd's teardown (#5735).
-        codewhale_util::lock::unlock(&self._file);
+        coding_assistant_util::lock::unlock(&self._file);
     }
 }
 
@@ -6496,11 +6496,11 @@ pub struct RuntimeHistoryOperation {
     key_fingerprint: String,
     pub committed: bool,
     pub created_at: chrono::DateTime<Utc>,
-    pub receipt: codewhale_protocol::CanonicalThreadReceipt,
+    pub receipt: coding_assistant_protocol::CanonicalThreadReceipt,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_witness: Option<RuntimeHistoryWitness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub association: Option<codewhale_protocol::CanonicalThreadOperationAssociation>,
+    pub association: Option<coding_assistant_protocol::CanonicalThreadOperationAssociation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_document_digest: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6530,8 +6530,8 @@ pub struct RuntimeHistoryWitness {
 impl RuntimeHistoryOperation {
     pub fn session_publication_id(&self) -> Result<String> {
         self.validate()?;
-        Ok(codewhale_runtime::hashing::sha256_hex(
-            codewhale_runtime::hashing::canonical_json(&serde_json::json!({
+        Ok(coding_assistant_runtime::hashing::sha256_hex(
+            coding_assistant_runtime::hashing::canonical_json(&serde_json::json!({
                 "session_publication": 1,
                 "key_fingerprint": self.key_fingerprint,
                 "receipt": self.receipt,
@@ -6553,9 +6553,9 @@ impl RuntimeHistoryOperation {
         validate_runtime_turn_operation_key(&self.receipt.operation_key)?;
         anyhow::ensure!(
             self.key_fingerprint
-                == codewhale_runtime::hashing::sha256_hex(
+                == coding_assistant_runtime::hashing::sha256_hex(
                     format!(
-                        "codewhale:history-operation:v1\0{}",
+                        "coding-assistant:history-operation:v1\0{}",
                         self.receipt.operation_key
                     )
                     .as_bytes()
@@ -6570,7 +6570,7 @@ impl RuntimeHistoryOperation {
         );
         if let Some(witness) = self.journal_witness.as_ref() {
             anyhow::ensure!(
-                witness.entries_len <= codewhale_protocol::MAX_CANONICAL_HISTORY_ENTRIES
+                witness.entries_len <= coding_assistant_protocol::MAX_CANONICAL_HISTORY_ENTRIES
                     && witness.seed_from_message_index <= witness.entries_len
                     && witness.workspace.is_absolute()
                     && witness.schema_version == 1
@@ -6611,7 +6611,7 @@ impl RuntimeHistoryOperation {
             validate_sha256_fingerprint(digest, "imported goal witness")?;
         }
         if let Some(association) = self.association.as_ref() {
-            use codewhale_protocol::CanonicalThreadOperationKind;
+            use coding_assistant_protocol::CanonicalThreadOperationKind;
             anyhow::ensure!(
                 match association.kind {
                     CanonicalThreadOperationKind::Create =>
@@ -7082,12 +7082,12 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     let name = path
         .file_name()
         .ok_or_else(|| anyhow!("Runtime record has no basename"))?;
-    codewhale_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)
+    coding_assistant_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)
         .and_then(|file| file.replace(payload.as_bytes()))
         .with_context(|| format!("Failed to write {}", path.display()))?;
     #[cfg(unix)]
     if let (Some(ancestor), Some(name)) = (parent.parent(), parent.file_name()) {
-        codewhale_util::files::WorkspaceFile::open_resolved_root(ancestor, Path::new(name), false)?
+        coding_assistant_util::files::WorkspaceFile::open_resolved_root(ancestor, Path::new(name), false)?
             .sync_parent()?;
     }
     Ok(())

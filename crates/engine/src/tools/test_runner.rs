@@ -20,7 +20,7 @@ use super::spec::{
     optional_bool, optional_str,
 };
 
-use codewhale_dependencies::ExternalTool;
+use coding_assistant_dependencies::ExternalTool;
 
 pub(super) const DEFAULT_AUTO_BACKGROUND_TIMEOUT_MS: u64 = 30_000;
 const MAX_RUN_TESTS_TIMEOUT_MS: u64 = 30 * 60 * 1_000;
@@ -350,7 +350,7 @@ fn spawn_cargo_in_shell_manager(
     args: &[String],
     context: &ToolContext,
 ) -> Result<String, ToolError> {
-    let Some(cargo) = codewhale_dependencies::Cargo::resolve() else {
+    let Some(cargo) = coding_assistant_dependencies::Cargo::resolve() else {
         return Err(ToolError::not_available(
             "cargo is not installed or not in PATH",
         ));
@@ -823,8 +823,8 @@ pub(crate) fn detect_zero_tests_matched(
 ) -> ZeroTestDetection {
     let mut clean_stdout = String::with_capacity(stdout.len());
     let mut clean_stderr = String::with_capacity(stderr.len());
-    codewhale_sanitize::sanitize::strip_ansi_into(stdout, &mut clean_stdout);
-    codewhale_sanitize::sanitize::strip_ansi_into(stderr, &mut clean_stderr);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(stdout, &mut clean_stdout);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(stderr, &mut clean_stderr);
 
     let all_lines: Vec<&str> = clean_stdout.lines().chain(clean_stderr.lines()).collect();
 
@@ -1015,8 +1015,8 @@ async fn run_cargo(
     args: &[String],
     context: &ToolContext,
     timeout: Duration,
-) -> Result<codewhale_runtime::process_tree::ContainedOutput, ToolError> {
-    let Some(cargo) = codewhale_dependencies::Cargo::resolve() else {
+) -> Result<coding_assistant_runtime::process_tree::ContainedOutput, ToolError> {
+    let Some(cargo) = coding_assistant_dependencies::Cargo::resolve() else {
         return Err(ToolError::not_available(
             "cargo is not installed or not in PATH",
         ));
@@ -1031,7 +1031,7 @@ async fn run_cargo(
         workspace,
         timeout,
     )?;
-    let run = codewhale_runtime::process_tree::contained_output_until(
+    let run = coding_assistant_runtime::process_tree::contained_output_until(
         &mut cmd,
         tokio::time::sleep(timeout),
     );
@@ -1092,7 +1092,7 @@ mod tests {
             NEXT_CARGO_PROJECT.fetch_add(1, Ordering::Relaxed)
         );
         fs::create_dir_all(&project_dir).expect("create project dir");
-        let status = codewhale_dependencies::Cargo::command()
+        let status = coding_assistant_dependencies::Cargo::command()
             .expect("cargo not found")
             .args(["init", "--lib", "--vcs", "none", "-q"])
             .arg("--name")
@@ -1168,7 +1168,7 @@ mod tests {
         use crate::tools::tool_result_retrieval::RetrieveToolResultTool;
 
         assert!(cargo_available(), "this regression requires Cargo");
-        let _artifact_lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _artifact_lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         tokio::runtime::Builder::new_current_thread()
@@ -1179,14 +1179,14 @@ mod tests {
                 struct ArtifactRootReset(Option<std::path::PathBuf>);
                 impl Drop for ArtifactRootReset {
                     fn drop(&mut self) {
-                        codewhale_runtime::artifacts::set_test_artifact_sessions_root(
+                        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(
                             self.0.take(),
                         );
                     }
                 }
                 let tmp = tempdir().unwrap();
                 let _artifact_root = ArtifactRootReset(
-                    codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+                    coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                         tmp.path().join("sessions"),
                     )),
                 );
@@ -1518,7 +1518,7 @@ mod tests {
         let probe = bin.path().join("cargo-envprobe");
         fs::write(
             &probe,
-            "#!/bin/sh\nprintf 'secret=%s target=%s' \"${CODEWHALE_TEST_CARGO_SECRET-unset}\" \"${CARGO_TARGET_DIR-unset}\"\n",
+            "#!/bin/sh\nprintf 'secret=%s target=%s' \"${CODING_ASSISTANT_TEST_CARGO_SECRET-unset}\" \"${CARGO_TARGET_DIR-unset}\"\n",
         )
         .expect("write probe");
         fs::set_permissions(&probe, fs::Permissions::from_mode(0o755)).expect("chmod probe");
@@ -1526,9 +1526,9 @@ mod tests {
         let mut paths = vec![bin.path().to_path_buf()];
         paths.extend(std::env::split_paths(&path));
         let _path = EnvVarGuard::set("PATH", std::env::join_paths(paths).expect("join PATH"));
-        let _secret = EnvVarGuard::set("CODEWHALE_TEST_CARGO_SECRET", "cargo-secret-value");
+        let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_CARGO_SECRET", "cargo-secret-value");
         // Non-secret build configuration still reaches cargo.
-        let _target = EnvVarGuard::set("CARGO_TARGET_DIR", "/tmp/codewhale-fixture-target");
+        let _target = EnvVarGuard::set("CARGO_TARGET_DIR", "/tmp/coding-assistant-fixture-target");
         let workspace = tempdir().expect("workspace");
 
         let ctx = ToolContext::new(workspace.path());
@@ -1550,7 +1550,7 @@ mod tests {
         );
         assert_eq!(
             stdout.trim(),
-            "secret=unset target=/tmp/codewhale-fixture-target"
+            "secret=unset target=/tmp/coding-assistant-fixture-target"
         );
     }
 
@@ -1596,9 +1596,9 @@ mod tests {
             run.output
         );
         let hung =
-            codewhale_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
+            coding_assistant_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
         assert!(
-            codewhale_runtime::process_tree::wait_for_pid_exit(hung, Duration::from_secs(5)),
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(hung, Duration::from_secs(5)),
             "the timed-out run's process is still running"
         );
     }

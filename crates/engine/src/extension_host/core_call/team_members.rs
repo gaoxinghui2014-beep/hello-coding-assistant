@@ -2,7 +2,7 @@ use super::{CoreCalls, HostCohort, Invocation, InvocationGuard, ManagerShared, O
 use crate::tools::subagent::{
     ChildActivationContext, ChildActivationRequest, SharedSubAgentManager, dispose_child_activation,
 };
-use codewhale_agent_contract::worker_profile::ChildActivationIdentity;
+use coding_assistant_agent_contract::worker_profile::ChildActivationIdentity;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -13,7 +13,7 @@ pub(super) struct MemberKey {
     owner: OwnerRef,
     cohort: HostCohort,
     generation: u64,
-    scope: Option<codewhale_config::EntryRef>,
+    scope: Option<coding_assistant_config::EntryRef>,
     hash: String,
     workspace: PathBuf,
     captain: String,
@@ -31,7 +31,7 @@ impl MemberKey {
         let entry = registry.owner(&invocation.owner.plugin_id)?;
         if entry.owner != invocation.owner
             || !entry.live()
-            || !codewhale_plugins::builtin::is_bundled_agent_teams_id(
+            || !coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
                 &entry.owner.plugin_id,
                 &entry.plugin_name,
             )
@@ -60,7 +60,7 @@ impl MemberKey {
     pub(super) fn owner(&self) -> &str {
         &self.owner.plugin_id
     }
-    pub(super) fn scope(&self) -> Option<&codewhale_config::EntryRef> {
+    pub(super) fn scope(&self) -> Option<&coding_assistant_config::EntryRef> {
         self.scope.as_ref()
     }
     pub(super) fn hosted_by(&self, cohort: &HostCohort, generation: u64) -> bool {

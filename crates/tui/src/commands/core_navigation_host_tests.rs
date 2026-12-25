@@ -1,9 +1,9 @@
 use crate::commands::CommandResult;
 use crate::tui::app::{App, AppAction, TuiOptions};
 use crate::tui::views::ModalKind;
-use codewhale_config::AppMode;
-use codewhale_localization::Locale;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::AppMode;
+use coding_assistant_localization::Locale;
+use coding_assistant_runtime::config::Config;
 use std::path::PathBuf;
 use tempfile::tempdir;
 
@@ -14,7 +14,7 @@ fn help(app: &mut App, topic: Option<&str>) -> CommandResult {
     crate::commands::execute(&input, app)
 }
 
-fn codewhale_links(app: &mut App) -> CommandResult {
+fn coding_assistant_links(app: &mut App) -> CommandResult {
     crate::commands::execute("/links", app)
 }
 
@@ -28,8 +28,8 @@ fn create_test_app() -> App {
         ..crate::tui::test_support::test_tui_options(PathBuf::from("/tmp/test-workspace"))
     };
     let mut app = App::new(options, &Config::default());
-    app.ui_locale = codewhale_localization::Locale::En;
-    app.api_provider = codewhale_config::ProviderKind::Deepseek;
+    app.ui_locale = coding_assistant_localization::Locale::En;
+    app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     app.model = "deepseek-v4-pro".to_string();
     app.auto_model = false;
     app.model_ids_passthrough = false;
@@ -120,13 +120,13 @@ fn test_help_links_topic_shows_aliases() {
     let result = help(&mut app, Some("links"));
     let msg = result.message.expect("help topic should return message");
     assert!(msg.contains("links"));
-    assert!(msg.contains("Show Codewhale, community, and provider links"));
+    assert!(msg.contains("Show Coding Assistant, community, and provider links"));
     assert!(msg.contains("Usage: /links"));
     assert!(msg.contains("Aliases: api, lianjie"));
 
     let root = tempdir().unwrap();
     crate::test_support::trust_workspace(root.path());
-    let directory = root.path().join(".codewhale/commands");
+    let directory = root.path().join(".coding-assistant/commands");
     std::fs::create_dir_all(&directory).unwrap();
     std::fs::write(directory.join("custom-links.md"), "---\ndescription: User link helper\nusage: /custom-links <target>\naliases: api\n---\nuser link $ARGUMENTS").unwrap();
     let mut app = crate::tui::test_support::test_app_with_options(
@@ -208,16 +208,16 @@ fn test_help_does_not_duplicate_overlay() {
 }
 
 #[test]
-fn test_codewhale_links() {
+fn test_coding_assistant_links() {
     let mut app = create_test_app();
-    let result = codewhale_links(&mut app);
+    let result = coding_assistant_links(&mut app);
     assert!(result.message.is_some());
     let msg = result.message.unwrap();
-    assert!(msg.contains("Codewhale & community"));
-    assert!(msg.contains("https://codewhale.net/en/docs"));
-    assert!(msg.contains("https://codewhale.net/en/community"));
-    assert!(msg.contains("https://github.com/codewhale-hq/Codewhale"));
-    assert!(msg.contains("https://app.codewhale.net"));
+    assert!(msg.contains("Coding Assistant & community"));
+    assert!(msg.contains("https://coding-assistant.net/en/docs"));
+    assert!(msg.contains("https://coding-assistant.net/en/community"));
+    assert!(msg.contains("https://github.com/coding-assistant-hq/CodingAssistant"));
+    assert!(msg.contains("https://app.coding-assistant.net"));
     assert!(msg.contains("separate sign-in"));
     assert!(msg.contains("not connected to the current local session"));
     assert!(msg.contains("Provider Links"));
@@ -238,7 +238,7 @@ fn test_codewhale_links() {
     assert!(msg.contains("Baidu Qianfan (qianfan)"));
     assert!(msg.contains("https://cloud.baidu.com/doc/qianfan/index.html"));
     assert!(msg.contains("Local Ollama is keyless by default"));
-    assert!(msg.contains("codewhale auth chatgpt"));
+    assert!(msg.contains("coding-assistant auth chatgpt"));
     assert!(
         !msg.contains("codex login"),
         "official sign-in must not direct users to external CLI credentials"
@@ -246,14 +246,14 @@ fn test_codewhale_links() {
     assert!(msg.contains("no canonical vendor credential page exists"));
     assert!(msg.contains("OPENAI_API_KEY"));
     assert!(msg.contains("XIAOMI_MIMO_TOKEN_PLAN_API_KEY"));
-    assert!(!msg.contains("https://codewhale.dev/docs/providers"));
+    assert!(!msg.contains("https://coding-assistant.dev/docs/providers"));
     assert!(result.action.is_none());
 }
 
 #[test]
 fn provider_links_emit_urls_as_inline_code_for_narrow_transcripts() {
     let mut app = create_test_app();
-    let result = codewhale_links(&mut app);
+    let result = coding_assistant_links(&mut app);
     let msg = result.message.expect("links should return a message");
 
     assert!(msg.contains("`https://platform.openai.com/api-keys`"));
@@ -277,13 +277,13 @@ fn project_links_follow_the_available_public_site_locale() {
     let mut app = create_test_app();
     app.ui_locale = Locale::ZhHans;
 
-    let msg = codewhale_links(&mut app)
+    let msg = coding_assistant_links(&mut app)
         .message
         .expect("links should return a message");
 
-    assert!(msg.contains("`https://codewhale.net/zh/docs`"));
-    assert!(msg.contains("`https://codewhale.net/zh/community`"));
-    assert!(msg.contains("`https://app.codewhale.net`"));
+    assert!(msg.contains("`https://coding-assistant.net/zh/docs`"));
+    assert!(msg.contains("`https://coding-assistant.net/zh/community`"));
+    assert!(msg.contains("`https://app.coding-assistant.net`"));
 }
 
 #[test]
@@ -293,8 +293,8 @@ fn test_home_dashboard_includes_all_sections() {
     let result = home_dashboard(&mut app);
     assert!(result.message.is_some());
     let msg = result.message.unwrap();
-    assert!(msg.contains("codewhale"));
-    assert!(!msg.contains("codewhale Home Dashboard"));
+    assert!(msg.contains("coding-assistant"));
+    assert!(!msg.contains("coding-assistant Home Dashboard"));
     assert!(msg.contains("Model:"));
     assert!(msg.contains("Mode:"));
     assert!(msg.contains("Workspace:"));
@@ -340,18 +340,18 @@ fn test_home_dashboard_quick_actions_reflect_links_and_config_and_hide_removed_c
     assert!(msg.contains("/workspace   - Switch folders or worktrees"));
     assert!(msg.contains("/restore     - Roll files back to a turn snapshot"));
     assert!(msg.contains("/tokens      - Show session spend and context"));
-    assert!(msg.contains("/links       - Codewhale, community & provider links"));
+    assert!(msg.contains("/links       - Coding Assistant, community & provider links"));
     assert!(msg.contains("/config      - Inspect and change settings"));
     assert!(
         !msg.lines()
             .any(|line| line.trim_start().starts_with("/set "))
     );
-    assert!(!msg.contains("/codewhale"));
+    assert!(!msg.contains("/coding-assistant"));
 }
 
 #[test]
 fn home_dashboard_localizes_in_zh_hans() {
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
     let mut app = create_test_app();
     app.ui_locale = Locale::ZhHans;
     let result = home_dashboard(&mut app);
@@ -359,7 +359,7 @@ fn home_dashboard_localizes_in_zh_hans() {
         .message
         .expect("home dashboard should return message");
     assert!(
-        msg.contains("codewhale"),
+        msg.contains("coding-assistant"),
         "missing canonical product title:\n{msg}"
     );
     assert!(msg.contains("模型"), "missing zh-Hans model label:\n{msg}");
@@ -423,9 +423,9 @@ mod home {
         );
         app.launch.dismiss();
         app.current_session_id = Some("retained-session".into());
-        app.api_messages_mut().push(codewhale_models::Message {
-            role: codewhale_models::Role::User,
-            content: vec![codewhale_models::ContentBlock::Text {
+        app.api_messages_mut().push(coding_assistant_models::Message {
+            role: coding_assistant_models::Role::User,
+            content: vec![coding_assistant_models::ContentBlock::Text {
                 text: "Retain this conversation".into(),
                 cache_control: None,
             }],
@@ -514,9 +514,9 @@ mod home {
         app.is_loading = true;
         app.pending_user_input_prompt = Some((
             "tool-call-home".to_string(),
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
-                questions: vec![codewhale_engine::tools::user_input::UserInputQuestion {
+                questions: vec![coding_assistant_engine::tools::user_input::UserInputQuestion {
                     id: "pick".into(),
                     header: "Which provider".into(),
                     question: "Pick one".into(),
@@ -579,7 +579,7 @@ fn workspace_without_arg_shows_current_workspace() {
     assert!(msg.contains("Current workspace:"));
     assert!(msg.contains("/tmp/test-workspace"));
     assert!(result.action.is_none());
-    let home = codewhale_paths::user_home().expect("hermetic home");
+    let home = coding_assistant_paths::user_home().expect("hermetic home");
     let result = workspace_switch(&mut app, Some("~"));
     assert!(
         matches!(result.action, Some(AppAction::SwitchWorkspace { workspace }) if workspace == home.canonicalize().unwrap_or(home.clone()))
@@ -642,7 +642,7 @@ fn workspace_rejects_file_path() {
 mod anchor {
     use crate::commands::CommandResult;
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use tempfile::TempDir;
 
     fn anchor(app: &mut App, arg: Option<&str>) -> CommandResult {
@@ -659,7 +659,7 @@ mod anchor {
         Replace,
     }
 
-    impl codewhale_command_contract::facets::CommandWorkspaceContext for AnchorFault {
+    impl coding_assistant_command_contract::facets::CommandWorkspaceContext for AnchorFault {
         fn workspace(&self) -> std::path::PathBuf {
             unreachable!("unexpected workspace observation")
         }
@@ -675,7 +675,7 @@ mod anchor {
         fn inspect_workspace_target(
             &self,
             _: &std::path::Path,
-        ) -> codewhale_command_contract::navigation::WorkspaceTarget {
+        ) -> coding_assistant_command_contract::navigation::WorkspaceTarget {
             unreachable!("unexpected path inspection")
         }
         fn read_anchor_document(&self) -> Result<Option<String>, String> {
@@ -688,9 +688,9 @@ mod anchor {
         fn append_anchor_bytes(
             &mut self,
             parts: &[&[u8]],
-        ) -> Result<std::path::PathBuf, codewhale_command_contract::navigation::AnchorWriteError>
+        ) -> Result<std::path::PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError>
         {
-            use codewhale_command_contract::navigation::AnchorWriteError;
+            use coding_assistant_command_contract::navigation::AnchorWriteError;
             let expected: &[&[u8]] = &[b"\n---\n", b"entry", b"\n"];
             assert_eq!(parts, expected);
             match self {
@@ -707,7 +707,7 @@ mod anchor {
     }
 
     fn fault_result(fault: &mut AnchorFault, arg: &str) -> CommandResult {
-        use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
         let CommandHandler::Contextual { handler, .. } = crate::commands::registry()
             .get("anchor")
             .unwrap()
@@ -734,7 +734,7 @@ mod anchor {
     fn confined_anchors_refuse_linked_files_and_directories() {
         use std::os::unix::fs::symlink;
 
-        for directory in [".codewhale", ".deepseek"] {
+        for directory in [".coding-assistant", ".deepseek"] {
             for linked_directory in [false, true] {
                 let workspace = TempDir::new().unwrap();
                 let outside = TempDir::new().unwrap();
@@ -758,7 +758,7 @@ mod anchor {
                     let mut bundle = app.command_contexts();
                     let parts = bundle
                         .contexts(
-                            codewhale_command_contract::handler::CommandCapabilities::WORKSPACE,
+                            coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE,
                         )
                         .into_parts();
                     assert!(
@@ -777,7 +777,7 @@ mod anchor {
     #[cfg(unix)]
     #[test]
     fn confined_anchors_refuse_dangling_links() {
-        for directory in [".codewhale", ".deepseek"] {
+        for directory in [".coding-assistant", ".deepseek"] {
             let workspace = TempDir::new().unwrap();
             let outside = TempDir::new().unwrap();
             let mut app = create_test_app_with_tmpdir(&workspace);
@@ -790,7 +790,7 @@ mod anchor {
             {
                 let mut bundle = app.command_contexts();
                 let parts = bundle
-                    .contexts(codewhale_command_contract::handler::CommandCapabilities::WORKSPACE)
+                    .contexts(coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE)
                     .into_parts();
                 assert!(
                     parts

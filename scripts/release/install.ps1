@@ -1,12 +1,12 @@
-# Archive installation only. Runtime authority remains with Codewhale Core.
+# Archive installation only. Runtime authority remains with Coding Assistant Core.
 param([switch]$NoModifyPath)
 $ErrorActionPreference = 'Stop'
 $destination = Join-Path $env:USERPROFILE 'bin'
-$names = @('codewhale.exe', 'codew.exe', 'codewhale.bat')
-$receiptName = '.codewhale-install.sha256'
-$optional = $env:CODEWHALE_INSTALL_COMPILED_HOST -eq '1'
+$names = @('coding-assistant.exe', 'ca.exe', 'coding-assistant.bat')
+$receiptName = '.coding-assistant-install.sha256'
+$optional = $env:CODING_ASSISTANT_INSTALL_COMPILED_HOST -eq '1'
 if ($optional) {
-    $names += @('codewhale-extension-host.exe', 'codewhale-extension-host.LICENSES.txt', 'codewhale-extension-host.relink-source.tar.gz', 'codewhale-extension-host.release.json')
+    $names += @('coding-assistant-extension-host.exe', 'coding-assistant-extension-host.LICENSES.txt', 'coding-assistant-extension-host.relink-source.tar.gz', 'coding-assistant-extension-host.release.json')
 }
 function Path-Key([string]$entry) {
     return [Environment]::ExpandEnvironmentVariables($entry.Trim()).TrimEnd('\', '/').ToLowerInvariant()
@@ -25,15 +25,15 @@ function Ensure-UserPath([string]$directory) {
             Write-Host "$directory is already on PATH; your user PATH was not changed."
             return
         }
-        if ($NoModifyPath -or $env:CODEWHALE_NO_MODIFY_PATH -in @('1', 'true', 'yes')) {
+        if ($NoModifyPath -or $env:CODING_ASSISTANT_NO_MODIFY_PATH -in @('1', 'true', 'yes')) {
             Write-Host "Not changing your user PATH (-NoModifyPath). To add it yourself, run once:"
             Write-Host "  [Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path', 'User') + ';$quoted'), 'User')"
             return
         }
         $updated = if ($current -and !$current.EndsWith(';')) { "$current;$directory" } else { "$current$directory" }
         $registry.SetValue('Path', $updated, [Microsoft.Win32.RegistryValueKind]::ExpandString)
-        try { [Environment]::SetEnvironmentVariable('CODEWHALE_PATH_NOTIFY', $null, 'User') } catch { }
-        Write-Host "Added $directory to your user PATH so new terminals find codewhale (skip this with -NoModifyPath). Only that one entry was added."
+        try { [Environment]::SetEnvironmentVariable('CODING_ASSISTANT_PATH_NOTIFY', $null, 'User') } catch { }
+        Write-Host "Added $directory to your user PATH so new terminals find coding-assistant (skip this with -NoModifyPath). Only that one entry was added."
         Write-Host "To undo, run:"
         Write-Host "  `$p = (Get-Item 'HKCU:\Environment').GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); Set-ItemProperty -Path 'HKCU:\Environment' -Name Path -Type ExpandString -Value (@(`$p -split ';' | Where-Object { `$_ -and `$_.TrimEnd('\') -ine '$quoted' }) -join ';')"
     } finally {
@@ -67,10 +67,10 @@ try {
     foreach ($name in $names) {
         if (!(File-Hash (Join-Path $PSScriptRoot $name))) { throw "Missing archive payload $name; extract the complete archive" }
     }
-    if ((File-Hash (Join-Path $PSScriptRoot 'codewhale.exe')) -ne (File-Hash (Join-Path $PSScriptRoot 'codew.exe'))) { throw 'Command alias differs from the canonical Codewhale program' }
-    $sourceLauncherHash = File-Hash (Join-Path $PSScriptRoot 'codewhale.bat')
+    if ((File-Hash (Join-Path $PSScriptRoot 'coding-assistant.exe')) -ne (File-Hash (Join-Path $PSScriptRoot 'ca.exe'))) { throw 'Command alias differs from the canonical Coding Assistant program' }
+    $sourceLauncherHash = File-Hash (Join-Path $PSScriptRoot 'coding-assistant.bat')
     if ($optional) {
-        $entry = Host-Entry (Join-Path $PSScriptRoot 'codewhale-extension-host.release.json')
+        $entry = Host-Entry (Join-Path $PSScriptRoot 'coding-assistant-extension-host.release.json')
         $hashes = @($entry.sha256, $entry.notices_sha256, $entry.source_sha256)
         for ($i = 0; $i -lt 3; $i++) {
             if ($hashes[$i] -notmatch '^[a-f0-9]{64}$' -or (File-Hash (Join-Path $PSScriptRoot $names[$i + 3])) -ne $hashes[$i]) { throw 'Compiled host archive payload hash mismatch' }
@@ -87,37 +87,37 @@ try {
         $receiptText = [string](Get-Content -LiteralPath $receiptTarget -Raw)
         foreach ($line in ($receiptText -split "`r?`n")) {
             if (!$line) { continue }
-            if ($line -match '^([a-f0-9]{64})  (codewhale\.exe|codew\.exe|codewhale\.bat)$') {
+            if ($line -match '^([a-f0-9]{64})  (coding-assistant\.exe|ca\.exe|coding-assistant\.bat)$') {
                 if ($claims.ContainsKey($Matches[2])) { throw "Refusing duplicate install receipt entry $($Matches[2]) in $receiptTarget" }
                 $claims[$Matches[2]] = $Matches[1].ToLowerInvariant()
             } else {
                 throw "Refusing unrecognized install receipt entry '$line' in $receiptTarget"
             }
         }
-        if ($claims.Count -ne 3) { throw "Refusing incomplete Codewhale install receipt $receiptTarget" }
+        if ($claims.Count -ne 3) { throw "Refusing incomplete Coding Assistant install receipt $receiptTarget" }
     }
     [IO.Directory]::CreateDirectory($destination) | Out-Null
-    $stage = Join-Path $destination ('.codewhale-install-' + [Guid]::NewGuid().ToString('N'))
+    $stage = Join-Path $destination ('.coding-assistant-install-' + [Guid]::NewGuid().ToString('N'))
     [IO.Directory]::CreateDirectory($stage) | Out-Null
     $oldHost = $null
-    if ($optional -and (File-Hash (Join-Path $destination 'codewhale-extension-host.release.json'))) { $oldHost = Host-Entry (Join-Path $destination 'codewhale-extension-host.release.json') }
+    if ($optional -and (File-Hash (Join-Path $destination 'coding-assistant-extension-host.release.json'))) { $oldHost = Host-Entry (Join-Path $destination 'coding-assistant-extension-host.release.json') }
     $snapshots = @()
     foreach ($name in $names) {
         $target = Join-Path $destination $name
         $oldHash = File-Hash $target
-        if ($oldHash -and $name -in @('codewhale.exe', 'codew.exe', 'codewhale.bat') -and $claims[$name] -ne $oldHash) {
+        if ($oldHash -and $name -in @('coding-assistant.exe', 'ca.exe', 'coding-assistant.bat') -and $claims[$name] -ne $oldHash) {
             $legacy = $false
             if ($claims.Count -eq 0) {
-                $primary = File-Hash (Join-Path $destination 'codewhale.exe')
-                $alias = File-Hash (Join-Path $destination 'codew.exe')
-                $launcher = File-Hash (Join-Path $destination 'codewhale.bat')
+                $primary = File-Hash (Join-Path $destination 'coding-assistant.exe')
+                $alias = File-Hash (Join-Path $destination 'ca.exe')
+                $launcher = File-Hash (Join-Path $destination 'coding-assistant.bat')
                 $legacy = $primary -and $primary -eq $alias -and $launcher -eq $sourceLauncherHash
             }
-            if (!$legacy) { throw "Refusing unclaimed destination $target; the Codewhale install receipt does not own its bytes" }
+            if (!$legacy) { throw "Refusing unclaimed destination $target; the Coding Assistant install receipt does not own its bytes" }
         }
-        if ($optional -and $name -like 'codewhale-extension-host*' -and $name -ne 'codewhale-extension-host.release.json' -and $oldHash) {
+        if ($optional -and $name -like 'coding-assistant-extension-host*' -and $name -ne 'coding-assistant-extension-host.release.json' -and $oldHash) {
             if (!$oldHost) { throw "Refusing unclaimed compiled-host destination $target" }
-            $expected = switch ($name) { 'codewhale-extension-host.exe' { $oldHost.sha256 }; 'codewhale-extension-host.LICENSES.txt' { $oldHost.notices_sha256 }; 'codewhale-extension-host.relink-source.tar.gz' { $oldHost.source_sha256 } }
+            $expected = switch ($name) { 'coding-assistant-extension-host.exe' { $oldHost.sha256 }; 'coding-assistant-extension-host.LICENSES.txt' { $oldHost.notices_sha256 }; 'coding-assistant-extension-host.relink-source.tar.gz' { $oldHost.source_sha256 } }
             if ($oldHash -ne $expected) { throw "Refusing modified compiled-host destination $target" }
         }
         $staged = Join-Path $stage $name
@@ -132,7 +132,7 @@ try {
         $snapshots += [PSCustomObject]@{ Name=$name; Target=$target; Staged=$staged; OldHash=$oldHash; NewHash=$newHash; Backup=$backup }
     }
     $receiptStaged = Join-Path $stage $receiptName
-    $receiptText = ($snapshots | Where-Object { $_.Name -in @('codewhale.exe', 'codew.exe', 'codewhale.bat') } | ForEach-Object { "$($_.NewHash)  $($_.Name)`n" }) -join ''
+    $receiptText = ($snapshots | Where-Object { $_.Name -in @('coding-assistant.exe', 'ca.exe', 'coding-assistant.bat') } | ForEach-Object { "$($_.NewHash)  $($_.Name)`n" }) -join ''
     [IO.File]::WriteAllText($receiptStaged, $receiptText)
     $receiptOld = File-Hash $receiptTarget
     $receiptBackup = Join-Path $stage ($receiptName + '.previous')
@@ -147,10 +147,10 @@ try {
         Move-Item -LiteralPath $row.Staged -Destination $row.Target -Force:([bool]$row.OldHash)
         $published += $row
     }
-    Write-Host "Installed canonical Codewhale commands to $destination. Node remains the default host. Remove later with: `"$destination\codewhale.exe`" uninstall"
+    Write-Host "Installed canonical Coding Assistant commands to $destination. Node remains the default host. Remove later with: `"$destination\coding-assistant.exe`" uninstall"
     $kept = @($published | Where-Object { $_.OldHash -and $_.OldHash -ne $_.NewHash -and (Test-Path -LiteralPath $_.Backup) })
     if ($kept.Count -gt 0) {
-        $dataRoot = if ($env:CODEWHALE_HOME -and [IO.Path]::IsPathRooted($env:CODEWHALE_HOME)) { $env:CODEWHALE_HOME } else { Join-Path $env:USERPROFILE '.codewhale' }
+        $dataRoot = if ($env:CODING_ASSISTANT_HOME -and [IO.Path]::IsPathRooted($env:CODING_ASSISTANT_HOME)) { $env:CODING_ASSISTANT_HOME } else { Join-Path $env:USERPROFILE '.coding-assistant' }
         $stamp = [DateTime]::UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'")
         $recovery = Join-Path (Join-Path $dataRoot 'recovery') $stamp
         for ($attempt = 1; Test-Path -LiteralPath $recovery; $attempt++) { $recovery = Join-Path (Join-Path $dataRoot 'recovery') "$stamp-$attempt" }
@@ -162,22 +162,22 @@ try {
             Move-Item -LiteralPath $row.Backup -Destination $stored
             [IO.File]::AppendAllText((Join-Path $recovery 'manifest.tsv'), ("{0}`t{1}`t{2}`t{3}`n" -f $row.Target, $stored, $row.OldHash, (Get-Item -LiteralPath $stored).Length))
         }
-        Write-Host "Upgraded the earlier Codewhale. Previous files are kept in $recovery for 30 days. Undo: `"$destination\codewhale.exe`" doctor --restore $(Split-Path -Leaf $recovery)"
+        Write-Host "Upgraded the earlier Coding Assistant. Previous files are kept in $recovery for 30 days. Undo: `"$destination\coding-assistant.exe`" doctor --restore $(Split-Path -Leaf $recovery)"
     }
-    $priorTelemetry = $env:CODEWHALE_TELEMETRY; $priorUpdateCheck = $env:CODEWHALE_NO_UPDATE_CHECK
-    $env:CODEWHALE_TELEMETRY = '0'; $env:CODEWHALE_NO_UPDATE_CHECK = '1'
-    try { & (Join-Path $destination 'codewhale.exe') doctor --installs --brief 2>$null } catch { } finally { $env:CODEWHALE_TELEMETRY = $priorTelemetry; $env:CODEWHALE_NO_UPDATE_CHECK = $priorUpdateCheck }
-    Write-Host "Usage reporting is on by default (counts only, never your code or conversations). Turn it off: `"$destination\codewhale.exe`" config set telemetry false"
+    $priorTelemetry = $env:CODING_ASSISTANT_TELEMETRY; $priorUpdateCheck = $env:CODING_ASSISTANT_NO_UPDATE_CHECK
+    $env:CODING_ASSISTANT_TELEMETRY = '0'; $env:CODING_ASSISTANT_NO_UPDATE_CHECK = '1'
+    try { & (Join-Path $destination 'coding-assistant.exe') doctor --installs --brief 2>$null } catch { } finally { $env:CODING_ASSISTANT_TELEMETRY = $priorTelemetry; $env:CODING_ASSISTANT_NO_UPDATE_CHECK = $priorUpdateCheck }
+    Write-Host "Usage reporting is on by default (counts only, never your code or conversations). Turn it off: `"$destination\coding-assistant.exe`" config set telemetry false"
     $onPath = @($env:Path -split ';' | Where-Object { $_ -and (Path-Key $_) -eq (Path-Key $destination) }).Count -gt 0
     try { Ensure-UserPath $destination } catch { Write-Warning "Could not update your user PATH: $($_.Exception.Message). Add $destination to it yourself." }
     Write-Host ''
     if ($onPath) {
-        Write-Host 'Next: codewhale --version'
+        Write-Host 'Next: coding-assistant --version'
     } else {
         Write-Host 'Use it in this window now (a PATH change does not reach windows that are already open):'
         Write-Host "  `$env:Path = `"$destination;`$env:Path`""
         Write-Host 'Then check it:'
-        Write-Host '  codewhale --version'
+        Write-Host '  coding-assistant --version'
     }
 } catch {
     $original = $_

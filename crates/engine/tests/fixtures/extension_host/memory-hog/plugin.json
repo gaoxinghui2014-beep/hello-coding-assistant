@@ -5,7 +5,7 @@
   "description": "Memory-cap test fixture.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

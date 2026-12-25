@@ -5,7 +5,7 @@
   "description": "Test fixture: tools that ask the core to run core tools (`exec.core.call`) and report what they got.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

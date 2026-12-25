@@ -1,6 +1,6 @@
 //! WorkflowPanel — one workflow run's state, reduced from its event stream.
 //!
-//! Issue #4121 (CODEWHALE_0_8_68 §2.4). Progress lives off the transcript: the
+//! Issue #4121 (CODING_ASSISTANT_0_8_68 §2.4). Progress lives off the transcript: the
 //! workbar under the composer (`workbar.rs`) paints one row per run from this
 //! state, and `/workflows` holds the detail. Events are applied through
 //! [`WorkflowPanelEvent`].
@@ -21,9 +21,9 @@ use ratatui::text::{Line, Span};
 use serde_json::{Value, json};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
 
 /// Maximum phase summary chips shown in the expanded body.
 const MAX_PHASE_SUMMARY: usize = 6;
@@ -252,7 +252,7 @@ impl WorkflowTokenSource {
 /// Immutable route captured by the task-started event (#4039, #5305).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WorkflowRowRoute {
-    pub child_route: Option<codewhale_engine::tools::subagent::ChildRouteReceipt>,
+    pub child_route: Option<coding_assistant_engine::tools::subagent::ChildRouteReceipt>,
     pub role: Option<String>,
     pub provider: Option<String>,
     pub model: Option<String>,
@@ -263,7 +263,7 @@ pub struct WorkflowRowRoute {
 
 impl WorkflowRowRoute {
     fn from_json(value: &Value) -> Self {
-        let child_route: Option<codewhale_engine::tools::subagent::ChildRouteReceipt> = value
+        let child_route: Option<coding_assistant_engine::tools::subagent::ChildRouteReceipt> = value
             .get("child_route")
             .cloned()
             .and_then(|value| serde_json::from_value(value).ok());
@@ -1069,12 +1069,12 @@ impl WorkflowPanel {
         // timestamps) which would otherwise render multi-year elapsed times.
         if self.started_at_ms == 0 {
             if let Some(completed) = self.completed_at_ms {
-                return codewhale_command_contract::elapsed::format_elapsed_ms(completed);
+                return coding_assistant_command_contract::elapsed::format_elapsed_ms(completed);
             }
             return "0s".to_string();
         }
         let end = self.completed_at_ms.unwrap_or_else(now_ms);
-        codewhale_command_contract::elapsed::format_elapsed_ms(
+        coding_assistant_command_contract::elapsed::format_elapsed_ms(
             end.saturating_sub(self.started_at_ms),
         )
     }
@@ -1105,7 +1105,7 @@ impl WorkflowPanel {
             let mut chips = Vec::new();
             for (idx, phase) in self.phases.iter().take(MAX_PHASE_SUMMARY).enumerate() {
                 let marker =
-                    codewhale_tui_kit::glyphs::selection_marker(idx == self.selected_phase);
+                    coding_assistant_tui_kit::glyphs::selection_marker(idx == self.selected_phase);
                 chips.push(format!(
                     "{marker}{title} ({counts})",
                     title = short_label(&phase.title, 24),
@@ -1176,7 +1176,7 @@ impl WorkflowPanel {
                         elapsed = if row.status == WorkflowRowStatus::Unknown {
                             tr(self.locale, MessageId::WorkflowReceiptUnknown).into_owned()
                         } else {
-                            codewhale_command_contract::elapsed::format_elapsed_ms(row_elapsed_ms(
+                            coding_assistant_command_contract::elapsed::format_elapsed_ms(row_elapsed_ms(
                                 row,
                                 now_ms(),
                             ))
@@ -1746,7 +1746,7 @@ impl WorkflowPanel {
             .saturating_sub(rest.width() + 3)
             .max(MIN_FINISH_TITLE_COLS);
         let facts = [
-            codewhale_tui_kit::ui_text::semantic_truncate(&self.short_title(), title_cols),
+            coding_assistant_tui_kit::ui_text::semantic_truncate(&self.short_title(), title_cols),
             rest,
         ];
         let detail = match self.lifecycle {
@@ -2185,7 +2185,7 @@ fn receipt_parts(row: &WorkflowPanelRow, locale: Locale) -> Vec<String> {
             .map_or_else(|| unknown.clone(), |calls| calls.to_string());
         let duration = usage.duration_ms.map_or_else(
             || unknown.clone(),
-            codewhale_command_contract::elapsed::format_elapsed_ms,
+            coding_assistant_command_contract::elapsed::format_elapsed_ms,
         );
         parts.extend([
             localized_field(locale, MessageId::WorkflowReceiptTokens, &tokens),
@@ -2384,7 +2384,7 @@ fn now_ms() -> u64 {
 /// on `run_completed.result_preview`, so the transcript and the parent receipt
 /// never describe one result two ways.
 fn summarize_result_value(value: &Value) -> Option<String> {
-    codewhale_engine::tools::workflow::workflow_result_preview(value)
+    coding_assistant_engine::tools::workflow::workflow_result_preview(value)
 }
 
 #[cfg(test)]
@@ -2491,7 +2491,7 @@ mod tests {
                 .expect("lane row renders");
             let end = line.find(label).expect("label") + label.len();
             let gap = line[end..].len() - line[end..].trim_start().len();
-            codewhale_tui_kit::ui_text::text_display_width(&line[..end]) + gap
+            coding_assistant_tui_kit::ui_text::text_display_width(&line[..end]) + gap
         };
         assert_eq!(track_column("plain"), track_column("审查代码"));
     }

@@ -83,10 +83,10 @@ pub(crate) fn scrub_credentials_from_backup_file(backup: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Remove only retired Antigravity state from Codewhale's one-time config
+/// Remove only retired Antigravity state from Coding Assistant's one-time config
 /// backup. This never resolves, reads, writes, or revokes any external Google
 /// or Antigravity session; it edits only the checked sibling `.bak` file owned
-/// by Codewhale.
+/// by Coding Assistant.
 pub fn scrub_legacy_antigravity_from_config_backup(path: &Path) -> Result<()> {
     let backup = checked_config_backup_path(path)?;
     if !backup.exists() {
@@ -300,7 +300,7 @@ pub(crate) fn remove_plaintext_api_keys_in_array(array: &mut toml_edit::Array) {
 pub(crate) fn backup_value_carries_secret(value: &toml_edit::Value) -> bool {
     value
         .as_str()
-        .is_some_and(codewhale_sanitize::sanitize::contains_secret)
+        .is_some_and(coding_assistant_sanitize::sanitize::contains_secret)
 }
 
 pub(crate) fn scrub_backup_decor(decor: &mut toml_edit::Decor) {
@@ -331,7 +331,7 @@ pub(crate) fn scrub_backup_comments(text: &str) -> String {
                     comment
                         .split_once('=')
                         .is_some_and(|(key, _)| is_sensitive_config_key(key))
-                        || codewhale_sanitize::sanitize::contains_secret(comment)
+                        || coding_assistant_sanitize::sanitize::contains_secret(comment)
                 })
         })
         .collect()

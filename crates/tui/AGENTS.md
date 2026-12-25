@@ -11,7 +11,7 @@ Read the repository guidance first.
   (`infoline.rs`, row 2); the roster and to-do in the work surface; receipts,
   the active row and the phase in the transcript. Key hints come from the
   `shell_key_routing` binding table, never from a string literal.
-- Status-bar ink goes through `codewhale_palette::grammar` (`docs/design/STATUS_BAR_COLOR_GRAMMAR.md`).
+- Status-bar ink goes through `coding_assistant_palette::grammar` (`docs/design/STATUS_BAR_COLOR_GRAMMAR.md`).
   Do not invent an eighth semantic or spend Failure red on non-failure chrome.
 - Derive state from typed enums such as `ShellPhase` and `OceanTreatment`.
   Renderers must not infer state from English strings or invent lifecycle state.
@@ -28,7 +28,7 @@ Read the repository guidance first.
 ## Runtime API has a consumer outside this repo
 
 `runtime_api.rs` is the only API of the community VS Code extension
-(`HengQuWorld/CodeWhale-VSCode`): it spawns `codewhale serve --http` and drives
+(`HengQuWorld/CodingAssistant-VSCode`): it spawns `coding-assistant serve --http` and drives
 every feature through `/v1/*` (`src/api/api-client.ts`). No test here exercises
 that client, so an incompatible change lands silently. Additive routes and
 optional fields are safe; renaming, removing, or changing a shipped route
@@ -57,8 +57,8 @@ and do not require both full suites or workspace Clippy for an unrelated leaf
 change. These are available release/cross-cutting gates, not per-edit ritual:
 
 ```sh
-cargo test -p codewhale-tui --lib --locked
-cargo test -p codewhale-tui --tests --locked
+cargo test -p coding-assistant-tui --lib --locked
+cargo test -p coding-assistant-tui --tests --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
@@ -67,7 +67,7 @@ Use both or the workspace gate only when the risk genuinely spans both.
 `scripts/dev-test.sh <area|path> [filter]` prints and runs the fastest
 targeted invocation for a source path (for example
 `scripts/dev-test.sh crates/command-contract/src/elapsed.rs`). It uses `cargo nextest
-run` when nextest is installed (`CODEWHALE_DEV_NEXTEST=0` forces libtest)
+run` when nextest is installed (`CODING_ASSISTANT_DEV_NEXTEST=0` forces libtest)
 and applies `scripts/dev-cache.sh` in the current worktree,
 respecting existing cache settings. Follow the [root worktree rules](../../AGENTS.md)
 and build in the worktree that owns the change. For PTY

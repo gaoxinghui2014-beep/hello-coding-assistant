@@ -76,7 +76,7 @@ pub struct ProjectContext {
     /// Every instruction source that was trimmed, skipped, or refused while
     /// loading or budgeting, for the startup notice and `/context report`.
     pub notices: Vec<InstructionNotice>,
-    /// Auto-discovered rules from `.codewhale/rules/` / `.claude/rules/`.
+    /// Auto-discovered rules from `.coding-assistant/rules/` / `.claude/rules/`.
     /// Kept separate from `instructions` so rules alone don't block
     /// parent-directory AGENTS.md discovery via `has_instructions()`.
     pub rules_block: Option<String>,
@@ -84,8 +84,8 @@ pub struct ProjectContext {
     pub source_path: Option<PathBuf>,
     /// Any warnings during loading
     pub warnings: Vec<String>,
-    /// Rendered `.codewhale/constitution.json` authority block, if present.
-    /// Codewhale-specific repo authority/prioritization policy — distinct from
+    /// Rendered `.coding-assistant/constitution.json` authority block, if present.
+    /// CodingAssistant-specific repo authority/prioritization policy — distinct from
     /// the cross-agent prose in `instructions`.
     pub constitution_block: Option<String>,
     /// Path to the repo constitution file that produced `constitution_block`.
@@ -128,7 +128,7 @@ impl ProjectContext {
 
     /// Get the instructions as a formatted block for system prompt.
     ///
-    /// The Codewhale repo constitution (`.codewhale/constitution.json`), when
+    /// The Coding Assistant repo constitution (`.coding-assistant/constitution.json`), when
     /// present, is emitted first as a higher-authority block, followed by the
     /// cross-agent `<project_instructions>` prose. Either may be absent.
     pub fn as_system_block(&self) -> Option<String> {
@@ -257,10 +257,10 @@ impl PinnedProjectInstructions {
 
         let user_sha256 = user_level
             .as_deref()
-            .map(|text| codewhale_runtime::hashing::sha256_hex(text.as_bytes()));
+            .map(|text| coding_assistant_runtime::hashing::sha256_hex(text.as_bytes()));
         let repository_sha256 = repository_level
             .as_deref()
-            .map(|text| codewhale_runtime::hashing::sha256_hex(text.as_bytes()));
+            .map(|text| coding_assistant_runtime::hashing::sha256_hex(text.as_bytes()));
 
         let mut loaded_paths = Vec::new();
         let mut push_unique = |path: &PathBuf| {

@@ -1,8 +1,8 @@
 use std::fmt::Write;
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_models::{ContentBlock, Message};
-use codewhale_runtime::fast_hash::FastHashSet;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_models::{ContentBlock, Message};
+use coding_assistant_runtime::fast_hash::FastHashSet;
 use regex::Regex;
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ use crate::tools::user_input::{
 const REPLACE_SNIPPET_CHARS: usize = 80;
 
 pub const PREVIEW_QUESTION_ID: &str = "purge_preview";
-pub const PREVIEW_REQUEST_ID_PREFIX: &str = "codewhale:purge-preview:";
+pub const PREVIEW_REQUEST_ID_PREFIX: &str = "coding-assistant:purge-preview:";
 pub const PREVIEW_APPLY_LABEL: &str = "Apply purge";
 pub const PREVIEW_CANCEL_LABEL: &str = "Cancel";
 

@@ -175,7 +175,7 @@ pub(crate) async fn record_shadow_response(
     let receipt = RuntimeDecisionReceipt {
         source_id: source.source_id(),
         route: request_route.sanitized_for_persistence(),
-        usage: response.usage.as_ref().map(|u| codewhale_models::Usage {
+        usage: response.usage.as_ref().map(|u| coding_assistant_models::Usage {
             input_tokens: u.input_tokens,
             output_tokens: u.output_tokens,
             ..Default::default()
@@ -186,7 +186,7 @@ pub(crate) async fn record_shadow_response(
             .is_some_and(|u| u.complete && (u.input_tokens > 0 || u.output_tokens > 0)),
         shadow: true,
         valid_answers: response.answers_validated != Some(false),
-        evidence: codewhale_models::auto_route_evidence::AutoRouteDecisionEvidence {
+        evidence: coding_assistant_models::auto_route_evidence::AutoRouteDecisionEvidence {
             choice: intent
                 .as_ref()
                 .map_or_else(|| "invalid".to_string(), |v| v.choice.clone()),
@@ -230,7 +230,7 @@ async fn report_receipt(source: &NativeUsageSource, receipt: RuntimeDecisionRece
     );
     #[cfg(any(test, feature = "test-support"))]
     let test_origin = crate::cost_status::test_cost_scope_id();
-    let settled = codewhale_runtime::runtime_control::owner_work(move || {
+    let settled = coding_assistant_runtime::runtime_control::owner_work(move || {
         #[cfg(any(test, feature = "test-support"))]
         let _origin = crate::cost_status::bind_test_cost_scope(test_origin);
         crate::cost_status::record_runtime_usage_batch(

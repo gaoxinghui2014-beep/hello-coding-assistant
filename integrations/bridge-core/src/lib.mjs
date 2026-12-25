@@ -981,7 +981,7 @@ export function compactRuntimeError(status, body) {
 
 export function questionText(request) {
   const questions = Array.isArray(request?.questions) ? request.questions : [];
-  const lines = ["需要你回答 / Codewhale is asking"];
+  const lines = ["需要你回答 / Coding Assistant is asking"];
   for (const [index, question] of questions.entries()) {
     const prefix = questions.length > 1 ? `${index + 1}. ` : "";
     lines.push(`${prefix}${question.header ? `${question.header}: ` : ""}${question.question || ""}`);

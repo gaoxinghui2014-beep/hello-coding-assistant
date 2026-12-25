@@ -77,15 +77,15 @@ fn enforced_readonly_refuses_an_unenforced_or_writable_prepared_environment() {
 
 struct RefusingExternalBackend;
 #[async_trait]
-impl codewhale_sandbox::backend::SandboxBackend for RefusingExternalBackend {
-    fn kind(&self) -> codewhale_sandbox::backend::SandboxKind {
-        codewhale_sandbox::backend::SandboxKind::Unsupported
+impl coding_assistant_sandbox::backend::SandboxBackend for RefusingExternalBackend {
+    fn kind(&self) -> coding_assistant_sandbox::backend::SandboxKind {
+        coding_assistant_sandbox::backend::SandboxKind::Unsupported
     }
     async fn exec(
         &self,
         _command: &str,
         _env: &HashMap<String, String>,
-    ) -> Result<codewhale_sandbox::backend::SandboxOutput> {
+    ) -> Result<coding_assistant_sandbox::backend::SandboxOutput> {
         panic!("enforced read-only must never reach an unattested external executor")
     }
 }

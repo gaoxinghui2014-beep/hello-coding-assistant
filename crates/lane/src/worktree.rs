@@ -55,7 +55,7 @@ const MAX_SETUP_OUTPUT_SNIPPET_CHARS: usize = 240;
 pub fn worktree_setup_commands(raw: &str) -> Result<Vec<String>> {
     if raw.len() as u64 > MAX_WORKTREE_MANIFEST_BYTES {
         bail!(
-            ".codewhale/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
+            ".coding-assistant/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
         );
     }
     Ok(parse_worktree_manifest(raw)?.commands_for_platform(cfg!(windows)))
@@ -168,7 +168,7 @@ fn run_worktree_setup(
     approved_manifest_check: impl FnOnce(&[u8]) -> bool,
     mut run_command: impl FnMut(&Path, &Path, &str) -> Result<String>,
 ) -> Result<Option<String>> {
-    let manifest_path = repo_root.join(".codewhale").join("worktrees.toml");
+    let manifest_path = repo_root.join(".coding-assistant").join("worktrees.toml");
     reject_linked_below(repo_root, &manifest_path)?;
     let metadata = match fs::symlink_metadata(&manifest_path) {
         Ok(meta) => meta,
@@ -191,12 +191,12 @@ fn run_worktree_setup(
     }
     if metadata.len() > MAX_WORKTREE_MANIFEST_BYTES {
         bail!(
-            ".codewhale/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
+            ".coding-assistant/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
         );
     }
     if !trusted {
         return Ok(Some(
-            "Skipped .codewhale/worktrees.toml setup: this repository is untrusted. To trust it, open Codewhale there and run /trust on --save."
+            "Skipped .coding-assistant/worktrees.toml setup: this repository is untrusted. To trust it, open Coding Assistant there and run /trust on --save."
                 .to_string(),
         ));
     }
@@ -208,16 +208,16 @@ fn run_worktree_setup(
         .with_context(|| format!("read {}", manifest_path.display()))?;
     if bytes.len() as u64 > MAX_WORKTREE_MANIFEST_BYTES {
         bail!(
-            ".codewhale/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
+            ".coding-assistant/worktrees.toml exceeds maximum size of {MAX_WORKTREE_MANIFEST_BYTES} bytes"
         );
     }
     if !approved_manifest_check(&bytes) {
         return Ok(Some(
-            "Skipped .codewhale/worktrees.toml setup: its commands are unapproved or changed since you approved them. To review them, open /worktree, select the checkout and press s."
+            "Skipped .coding-assistant/worktrees.toml setup: its commands are unapproved or changed since you approved them. To review them, open /worktree, select the checkout and press s."
                 .to_string(),
         ));
     }
-    let raw = String::from_utf8(bytes).context("parse .codewhale/worktrees.toml as UTF-8")?;
+    let raw = String::from_utf8(bytes).context("parse .coding-assistant/worktrees.toml as UTF-8")?;
     let manifest = parse_worktree_manifest(&raw)?;
     let commands = manifest.commands_for_platform(cfg!(windows));
     if commands.is_empty() {
@@ -232,12 +232,12 @@ fn run_worktree_setup(
     }
     if last_output.is_empty() {
         Ok(Some(format!(
-            "Ran {} setup command(s) from .codewhale/worktrees.toml",
+            "Ran {} setup command(s) from .coding-assistant/worktrees.toml",
             commands.len()
         )))
     } else {
         Ok(Some(format!(
-            "Ran {} setup command(s) from .codewhale/worktrees.toml ({last_output})",
+            "Ran {} setup command(s) from .coding-assistant/worktrees.toml ({last_output})",
             commands.len()
         )))
     }
@@ -265,12 +265,12 @@ fn parse_worktree_manifest(raw: &str) -> Result<WorktreeSetupManifest> {
             pos += 1;
         }
         if pos == key_start {
-            bail!("invalid syntax in .codewhale/worktrees.toml near byte {pos}");
+            bail!("invalid syntax in .coding-assistant/worktrees.toml near byte {pos}");
         }
         let key = &input[key_start..pos];
         skip_inline_ws(bytes, &mut pos);
         if pos >= bytes.len() || bytes[pos] != b'=' {
-            bail!("expected '=' after key '{key}' in .codewhale/worktrees.toml");
+            bail!("expected '=' after key '{key}' in .coding-assistant/worktrees.toml");
         }
         pos += 1;
         skip_inline_ws(bytes, &mut pos);
@@ -278,33 +278,33 @@ fn parse_worktree_manifest(raw: &str) -> Result<WorktreeSetupManifest> {
         total_commands = total_commands.saturating_add(list.len());
         if total_commands > MAX_WORKTREE_SETUP_COMMANDS {
             bail!(
-                ".codewhale/worktrees.toml exceeds maximum of {MAX_WORKTREE_SETUP_COMMANDS} commands"
+                ".coding-assistant/worktrees.toml exceeds maximum of {MAX_WORKTREE_SETUP_COMMANDS} commands"
             );
         }
         match key {
             "setup" => {
                 if seen_setup {
-                    bail!("duplicate key 'setup' in .codewhale/worktrees.toml");
+                    bail!("duplicate key 'setup' in .coding-assistant/worktrees.toml");
                 }
                 seen_setup = true;
                 manifest.setup = list;
             }
             "setup_unix" => {
                 if seen_unix {
-                    bail!("duplicate key 'setup_unix' in .codewhale/worktrees.toml");
+                    bail!("duplicate key 'setup_unix' in .coding-assistant/worktrees.toml");
                 }
                 seen_unix = true;
                 manifest.setup_unix = list;
             }
             "setup_windows" => {
                 if seen_windows {
-                    bail!("duplicate key 'setup_windows' in .codewhale/worktrees.toml");
+                    bail!("duplicate key 'setup_windows' in .coding-assistant/worktrees.toml");
                 }
                 seen_windows = true;
                 manifest.setup_windows = list;
             }
             other => {
-                bail!("unknown key '{other}' in .codewhale/worktrees.toml");
+                bail!("unknown key '{other}' in .coding-assistant/worktrees.toml");
             }
         }
         skip_inline_ws(bytes, &mut pos);
@@ -320,7 +320,7 @@ fn parse_worktree_manifest(raw: &str) -> Result<WorktreeSetupManifest> {
             if pos < bytes.len() && bytes[pos] == b'\n' {
                 pos += 1;
             } else if pos < bytes.len() {
-                bail!("unexpected trailing token after '{key}' in .codewhale/worktrees.toml");
+                bail!("unexpected trailing token after '{key}' in .coding-assistant/worktrees.toml");
             }
         }
     }
@@ -352,14 +352,14 @@ fn skip_ws_and_comments(bytes: &[u8], pos: &mut usize) {
 fn parse_toml_string_array(input: &str, pos: &mut usize, key: &str) -> Result<Vec<String>> {
     let bytes = input.as_bytes();
     if *pos >= bytes.len() || bytes[*pos] != b'[' {
-        bail!("expected array for '{key}' in .codewhale/worktrees.toml");
+        bail!("expected array for '{key}' in .coding-assistant/worktrees.toml");
     }
     *pos += 1;
     let mut items = Vec::new();
     loop {
         skip_ws_and_comments(bytes, pos);
         if *pos >= bytes.len() {
-            bail!("unterminated array for '{key}' in .codewhale/worktrees.toml");
+            bail!("unterminated array for '{key}' in .coding-assistant/worktrees.toml");
         }
         if bytes[*pos] == b']' {
             *pos += 1;
@@ -368,20 +368,20 @@ fn parse_toml_string_array(input: &str, pos: &mut usize, key: &str) -> Result<Ve
         let item = match bytes[*pos] {
             b'"' => parse_toml_basic_string(input, pos, key)?,
             b'\'' => parse_toml_literal_string(input, pos, key)?,
-            _ => bail!("expected string element in '{key}' array in .codewhale/worktrees.toml"),
+            _ => bail!("expected string element in '{key}' array in .coding-assistant/worktrees.toml"),
         };
         if item.trim().is_empty() || item.contains('\0') {
-            bail!("invalid empty or NUL command in '{key}' in .codewhale/worktrees.toml");
+            bail!("invalid empty or NUL command in '{key}' in .coding-assistant/worktrees.toml");
         }
         items.push(item);
         if items.len() > MAX_WORKTREE_SETUP_COMMANDS {
             bail!(
-                ".codewhale/worktrees.toml exceeds maximum of {MAX_WORKTREE_SETUP_COMMANDS} commands"
+                ".coding-assistant/worktrees.toml exceeds maximum of {MAX_WORKTREE_SETUP_COMMANDS} commands"
             );
         }
         skip_ws_and_comments(bytes, pos);
         if *pos >= bytes.len() {
-            bail!("unterminated array for '{key}' in .codewhale/worktrees.toml");
+            bail!("unterminated array for '{key}' in .coding-assistant/worktrees.toml");
         }
         if bytes[*pos] == b',' {
             *pos += 1;
@@ -389,7 +389,7 @@ fn parse_toml_string_array(input: &str, pos: &mut usize, key: &str) -> Result<Ve
             *pos += 1;
             break;
         } else {
-            bail!("expected ',' or ']' in '{key}' array in .codewhale/worktrees.toml");
+            bail!("expected ',' or ']' in '{key}' array in .coding-assistant/worktrees.toml");
         }
     }
     Ok(items)
@@ -405,7 +405,7 @@ fn parse_toml_basic_string(input: &str, pos: &mut usize, key: &str) -> Result<St
         match ch {
             '"' => return Ok(out),
             '\n' | '\r' => {
-                bail!("unterminated string in '{key}' in .codewhale/worktrees.toml");
+                bail!("unterminated string in '{key}' in .coding-assistant/worktrees.toml");
             }
             '\\' => {
                 let esc = input[*pos..]
@@ -421,18 +421,18 @@ fn parse_toml_basic_string(input: &str, pos: &mut usize, key: &str) -> Result<St
                     't' => out.push('\t'),
                     other => {
                         bail!(
-                            "unsupported escape '\\{other}' in '{key}' in .codewhale/worktrees.toml"
+                            "unsupported escape '\\{other}' in '{key}' in .coding-assistant/worktrees.toml"
                         )
                     }
                 }
             }
             c if c.is_control() && c != '\t' => {
-                bail!("invalid control character in '{key}' in .codewhale/worktrees.toml");
+                bail!("invalid control character in '{key}' in .coding-assistant/worktrees.toml");
             }
             c => out.push(c),
         }
     }
-    bail!("unterminated string in '{key}' in .codewhale/worktrees.toml")
+    bail!("unterminated string in '{key}' in .coding-assistant/worktrees.toml")
 }
 
 fn parse_toml_literal_string(input: &str, pos: &mut usize, key: &str) -> Result<String> {
@@ -447,11 +447,11 @@ fn parse_toml_literal_string(input: &str, pos: &mut usize, key: &str) -> Result<
             return Ok(value);
         }
         if ch == '\n' || ch == '\r' || (ch.is_control() && ch != '\t') {
-            bail!("invalid character in literal string in '{key}' in .codewhale/worktrees.toml");
+            bail!("invalid character in literal string in '{key}' in .coding-assistant/worktrees.toml");
         }
         *pos += ch.len_utf8();
     }
-    bail!("unterminated literal string in '{key}' in .codewhale/worktrees.toml")
+    bail!("unterminated literal string in '{key}' in .coding-assistant/worktrees.toml")
 }
 
 /// Refuse `path` when an existing component between `root` and `path` is a
@@ -495,7 +495,7 @@ pub fn provision_worktree(spec: &WorktreeProvision) -> Result<ProvisionedWorktre
         bail!("worktree branch and base ref must not start with '-'");
     }
     if let Some(parent) = spec.path.parent() {
-        // The default location is `<repo>/.codewhale/lanes/<id>`: a link on
+        // The default location is `<repo>/.coding-assistant/lanes/<id>`: a link on
         // the way down from the repository would send the checkout elsewhere.
         reject_linked_below(&spec.repo_root, parent)?;
         fs::create_dir_all(parent)
@@ -822,16 +822,16 @@ pub(crate) mod tests {
     fn provision_refuses_a_linked_lanes_directory_under_the_repo() {
         let dir = tempdir().unwrap();
         let repo = dir.path().join("repo");
-        fs::create_dir_all(repo.join(".codewhale")).unwrap();
+        fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
         init_repo(&repo);
         let outside = dir.path().join("outside");
         fs::create_dir_all(&outside).unwrap();
-        std::os::unix::fs::symlink(&outside, repo.join(".codewhale").join("lanes")).unwrap();
+        std::os::unix::fs::symlink(&outside, repo.join(".coding-assistant").join("lanes")).unwrap();
 
         let error = provision_worktree(&WorktreeProvision {
             repo_root: repo.clone(),
             branch: "codex/lane-linked".into(),
-            path: repo.join(".codewhale").join("lanes").join("lane-1"),
+            path: repo.join(".coding-assistant").join("lanes").join("lane-1"),
             base_ref: Some("main".into()),
         })
         .expect_err("a linked lanes directory must be refused");
@@ -1126,10 +1126,10 @@ pub(crate) mod tests {
     fn setup_skips_untrusted_repo_and_runs_only_when_trusted() {
         let dir = tempdir().unwrap();
         let repo = dir.path().join("repo");
-        fs::create_dir_all(repo.join(".codewhale")).unwrap();
+        fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
         init_repo(&repo);
         fs::write(
-            repo.join(".codewhale").join("worktrees.toml"),
+            repo.join(".coding-assistant").join("worktrees.toml"),
             "setup = [\"echo setup-ok > setup_marker.txt && echo ready\"]\n",
         )
         .unwrap();
@@ -1194,13 +1194,13 @@ pub(crate) mod tests {
     fn setup_rejects_oversized_manifest() {
         let dir = tempdir().unwrap();
         let repo = dir.path().join("repo");
-        fs::create_dir_all(repo.join(".codewhale")).unwrap();
+        fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
         init_repo(&repo);
         let oversized = format!(
             "setup = [\"{}\"]\n",
             "a".repeat((MAX_WORKTREE_MANIFEST_BYTES as usize) + 64)
         );
-        fs::write(repo.join(".codewhale").join("worktrees.toml"), oversized).unwrap();
+        fs::write(repo.join(".coding-assistant").join("worktrees.toml"), oversized).unwrap();
 
         let err = WorktreeProvision::run_setup(&repo, &repo, true)
             .expect_err("oversized manifest must be rejected");
@@ -1212,11 +1212,11 @@ pub(crate) mod tests {
     fn setup_rejects_symlinked_manifest() {
         let dir = tempdir().unwrap();
         let repo = dir.path().join("repo");
-        fs::create_dir_all(repo.join(".codewhale")).unwrap();
+        fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
         init_repo(&repo);
         let outside = dir.path().join("outside.toml");
         fs::write(&outside, "setup = [\"echo nope\"]\n").unwrap();
-        std::os::unix::fs::symlink(&outside, repo.join(".codewhale").join("worktrees.toml"))
+        std::os::unix::fs::symlink(&outside, repo.join(".coding-assistant").join("worktrees.toml"))
             .unwrap();
 
         let err = WorktreeProvision::run_setup(&repo, &repo, true)

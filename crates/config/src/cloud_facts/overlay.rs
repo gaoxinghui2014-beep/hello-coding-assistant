@@ -43,7 +43,7 @@ pub enum DefaultSource {
 
 #[must_use]
 pub fn hard_disabled() -> bool {
-    std::env::var("CODEWHALE_DISABLE_CLOUD_FACTS").is_ok_and(|value| {
+    std::env::var("CODING_ASSISTANT_DISABLE_CLOUD_FACTS").is_ok_and(|value| {
         matches!(
             value.trim().to_ascii_lowercase().as_str(),
             "1" | "true" | "yes" | "on"

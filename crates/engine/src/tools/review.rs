@@ -9,11 +9,11 @@ use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 #[cfg(test)]
-use codewhale_dependencies::ExternalTool;
-use codewhale_models::Usage;
-use codewhale_util::utils::truncate_with_ellipsis;
+use coding_assistant_dependencies::ExternalTool;
+use coding_assistant_models::Usage;
+use coding_assistant_util::utils::truncate_with_ellipsis;
 
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
@@ -98,7 +98,7 @@ pub fn bounded_review_reasoning_effort(
 /// mechanical fix is small; anything larger is judgement wearing a
 /// suggestion fence, so it must degrade to prose.
 pub const MAX_COMMITTABLE_SUGGESTION_LINES: u32 = 25;
-const REVIEW_CLIENT_UNAVAILABLE: &str = "Review tool requires an active Codewhale model client";
+const REVIEW_CLIENT_UNAVAILABLE: &str = "Review tool requires an active Coding Assistant model client";
 
 /// What kind of claim this is. `defect` is a wrong behaviour in the changed
 /// code; `intent` is a mismatch between what the change says it does and what
@@ -1246,7 +1246,7 @@ pub fn write_review_receipt(
         }
         path.to_path_buf()
     } else {
-        let dir = codewhale_config::ensure_state_dir("review-receipts")?;
+        let dir = coding_assistant_config::ensure_state_dir("review-receipts")?;
         let digest = receipt
             .diff_fingerprint
             .strip_prefix("sha256:")
@@ -1283,7 +1283,7 @@ pub fn read_review_receipt(path: &Path) -> anyhow::Result<ReviewReceipt> {
 pub fn latest_review_receipt_for_diff(
     diff: &str,
 ) -> anyhow::Result<Option<(PathBuf, ReviewReceipt)>> {
-    let dir = codewhale_config::resolve_state_dir("review-receipts")?;
+    let dir = coding_assistant_config::resolve_state_dir("review-receipts")?;
     if !dir.is_dir() {
         return Ok(None);
     }
@@ -1389,7 +1389,7 @@ pub fn validate_review_receipt_for_diff(
         return validation;
     }
     if !receipt.review_readable && receipt.coverage.is_none() {
-        validation.reason = "review receipt does not record that the review reply was readable; run `codewhale review --write-receipt` again".to_string();
+        validation.reason = "review receipt does not record that the review reply was readable; run `coding-assistant review --write-receipt` again".to_string();
         return validation;
     }
     if let Some(check) = receipt
@@ -1463,7 +1463,7 @@ fn review_receipt_check_status_passes(status: &str) -> bool {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    codewhale_runtime::hashing::sha256_hex(bytes)
+    coding_assistant_runtime::hashing::sha256_hex(bytes)
 }
 
 fn valid_sha256_fingerprint(value: &str) -> bool {
@@ -1473,13 +1473,13 @@ fn valid_sha256_fingerprint(value: &str) -> bool {
 }
 
 pub struct ReviewTool {
-    client: Option<CodewhaleClient>,
+    client: Option<CodingAssistantClient>,
     model: String,
 }
 
 impl ReviewTool {
     #[must_use]
-    pub fn new(client: Option<CodewhaleClient>, model: String) -> Self {
+    pub fn new(client: Option<CodingAssistantClient>, model: String) -> Self {
         Self { client, model }
     }
 }
@@ -1607,7 +1607,7 @@ impl ToolSpec for ReviewTool {
             validate_review_source_size(&source, max_chars)?;
             vec![if context
                 .features
-                .enabled(codewhale_runtime::features::Feature::ReviewHost)
+                .enabled(coding_assistant_runtime::features::Feature::ReviewHost)
             {
                 super::review_host::source_prompt(review_source_snapshot(&source), context).await?
             } else {
@@ -1640,7 +1640,7 @@ impl ToolSpec for ReviewTool {
         );
         let allowance = budget.max_output_tokens;
         let reasoning_effort =
-            (codewhale_models::model_reasoning_capability(&route.model) == Some(true)).then(|| {
+            (coding_assistant_models::model_reasoning_capability(&route.model) == Some(true)).then(|| {
                 bounded_review_reasoning_effort(
                     crate::reasoning_preference::ReasoningEffort::Max,
                     reserve_percent,
@@ -1716,7 +1716,7 @@ impl ToolSpec for ReviewTool {
             outcome = result.outcome;
             stop = result.stop.clone().or(stop);
             spend_usd = result.spend_usd.or(spend_usd);
-            if codewhale_models::is_incomplete_stop_reason(result.stop_reason.as_deref()) {
+            if coding_assistant_models::is_incomplete_stop_reason(result.stop_reason.as_deref()) {
                 return Ok(review_error_with_usage(
                     &route,
                     &usage,
@@ -1725,7 +1725,7 @@ impl ToolSpec for ReviewTool {
                         "Review pass {}/{} response incomplete: provider stop reason `{}`; the pass {}. The partial review was not accepted.",
                         index + 1,
                         plan.as_ref().map_or(1, |plan| plan.passes.len()),
-                        codewhale_models::stop_reason_detail(result.stop_reason.as_deref()),
+                        coding_assistant_models::stop_reason_detail(result.stop_reason.as_deref()),
                         exhausted_pass_clause(&result.usage)
                     ),
                 ));
@@ -1932,7 +1932,7 @@ fn review_usage_metadata(
 /// so the class the `LlmError` names (quota, auth, rate limit, upstream 5xx,
 /// network, timeout) and its sanitized provider body reach the log and the
 /// review workflow's non-run classifier. Both the agent-callable `ReviewTool`
-/// and the `codewhale review` CLI path go through here.
+/// and the `coding-assistant review` CLI path go through here.
 pub fn request_failure_message(pass: usize, planned: usize, error: &anyhow::Error) -> String {
     format!("Review pass {pass}/{planned} request failed: {error:#}")
 }
@@ -2104,7 +2104,7 @@ async fn resolve_diff_target(
     };
 
     let mut args = vec!["diff".to_string()];
-    args.extend(codewhale_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
+    args.extend(coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
     if staged {
         args.push("--cached".to_string());
         if let Some(base_commit) = base_commit {
@@ -2472,10 +2472,10 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let base = format!("http://{}/v1", listener.local_addr().unwrap());
-        let client = CodewhaleClient::new(&{
+        let client = CodingAssistantClient::new(&{
             let __cw_config_init_0_0 = Some("moonshot".into());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("local-fixture-key".into()),
                     base_url: Some(base),
                     model: Some("kimi-k2.5".into()),
@@ -2483,7 +2483,7 @@ mod tests {
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_0_value.provider = __cw_config_init_0_0;
             __cw_config_init_0_value.providers = __cw_config_init_0_1;
@@ -2492,9 +2492,9 @@ mod tests {
         .unwrap();
         let tool = ReviewTool::new(Some(client), "kimi-k2.5".into());
         for host in [false, true] {
-            let mut features = codewhale_runtime::features::Features::with_defaults();
+            let mut features = coding_assistant_runtime::features::Features::with_defaults();
             if host {
-                features.enable(codewhale_runtime::features::Feature::ReviewHost);
+                features.enable(coding_assistant_runtime::features::Feature::ReviewHost);
             }
             let context = ToolContext::new(root.path()).with_features(features);
             let error = tokio::time::timeout(
@@ -3113,7 +3113,7 @@ mod tests {
             output_audio_tokens: Some(1),
             ..Default::default()
         };
-        first.server_tool_use = Some(codewhale_models::ServerToolUsage {
+        first.server_tool_use = Some(coding_assistant_models::ServerToolUsage {
             code_execution_requests: Some(1),
             tool_search_requests: None,
             ..Default::default()
@@ -3125,7 +3125,7 @@ mod tests {
             reasoning_tokens: Some(6),
             input_audio_tokens: Some(4),
             output_audio_tokens: Some(1),
-            server_tool_use: Some(codewhale_models::ServerToolUsage {
+            server_tool_use: Some(coding_assistant_models::ServerToolUsage {
                 code_execution_requests: Some(2),
                 tool_search_requests: Some(3),
                 ..Default::default()
@@ -3180,7 +3180,7 @@ mod tests {
         .unwrap();
         let route = crate::cost_status::EffectiveRouteEnvelope::capture(
             None,
-            codewhale_config::ProviderKind::Custom,
+            coding_assistant_config::ProviderKind::Custom,
             "test",
             "test-model",
             None,
@@ -3225,7 +3225,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn missing_review_client_uses_codewhale_provider_neutral_language() {
+    async fn missing_review_client_uses_coding_assistant_provider_neutral_language() {
         let tool = ReviewTool::new(None, "unused".to_string());
         let context = ToolContext::new(PathBuf::from("."));
 
@@ -3237,13 +3237,13 @@ mod tests {
 
         assert_eq!(
             error,
-            "Failed to locate tool: Review tool requires an active Codewhale model client"
+            "Failed to locate tool: Review tool requires an active Coding Assistant model client"
         );
         assert!(!error.contains("DeepSeek"));
     }
 
     fn fixture_git(workspace: &Path, args: &[&str]) -> std::process::Output {
-        let mut command = codewhale_dependencies::Git::command().expect("git test dependency");
+        let mut command = coding_assistant_dependencies::Git::command().expect("git test dependency");
         let output = command
             .args(args)
             .current_dir(workspace)
@@ -3262,10 +3262,10 @@ mod tests {
     async fn staged_diff_with_base_compares_merge_base_to_index() {
         let repo = tempfile::TempDir::new().expect("temp git repository");
         fixture_git(repo.path(), &["init"]);
-        fixture_git(repo.path(), &["config", "user.name", "Codewhale Test"]);
+        fixture_git(repo.path(), &["config", "user.name", "Coding Assistant Test"]);
         fixture_git(
             repo.path(),
-            &["config", "user.email", "codewhale-test@example.invalid"],
+            &["config", "user.email", "coding-assistant-test@example.invalid"],
         );
 
         let tracked = repo.path().join("tracked.txt");
@@ -3497,7 +3497,7 @@ mod tests {
     fn review_usage_metadata_reports_child_tokens_for_cost_accrual() {
         let route = crate::cost_status::EffectiveRouteEnvelope::capture(
             None,
-            codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Deepseek,
             "deepseek",
             "deepseek-v4-flash",
             Some("https://api.deepseek.com/v1"),
@@ -3558,7 +3558,7 @@ mod tests {
             Some(&output),
             "review body",
             vec![ReviewReceiptCheck {
-                name: "cargo test -p codewhale-tui".to_string(),
+                name: "cargo test -p coding-assistant-tui".to_string(),
                 status: "passed".to_string(),
             }],
         );

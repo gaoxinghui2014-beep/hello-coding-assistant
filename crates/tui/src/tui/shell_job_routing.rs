@@ -12,8 +12,8 @@ use crate::tui::app::App;
 use crate::tui::history::{HistoryCell, ToolCell};
 use crate::tui::pager::PagerView;
 use crate::tui::views::{CommandPaletteAction, ViewEvent};
-use codewhale_engine::tools::shell::{ShellJobDetail, ShellJobSnapshot, ShellResult, ShellStatus};
-use codewhale_localization::MessageId;
+use coding_assistant_engine::tools::shell::{ShellJobDetail, ShellJobSnapshot, ShellResult, ShellStatus};
+use coding_assistant_localization::MessageId;
 
 fn status_label(status: &ShellStatus, stale: bool) -> &'static str {
     if stale {
@@ -47,13 +47,13 @@ pub(super) fn format_shell_job_list(jobs: &[ShellJobSnapshot]) -> String {
             "{}  {:8}  {}  {}{}",
             job.id,
             status_label(&job.status, job.stale),
-            codewhale_command_contract::elapsed::format_elapsed_ms(job.elapsed_ms),
+            coding_assistant_command_contract::elapsed::format_elapsed_ms(job.elapsed_ms),
             exit_label(job.exit_code, &job.status),
             task
         ));
         lines.push(format!(
             "  cwd: {}",
-            codewhale_util::utils::display_path(&job.cwd)
+            coding_assistant_util::utils::display_path(&job.cwd)
         ));
         lines.push(format!("  cmd: {}", job.command));
         let tail = if !job.stderr_tail.trim().is_empty() {
@@ -90,13 +90,13 @@ pub(super) fn format_shell_poll(result: &ShellResult) -> String {
             result.task_id.as_deref().unwrap_or("(unknown)"),
             status_label(&result.status, false),
             exit_label(result.exit_code, &result.status),
-            codewhale_command_contract::elapsed::format_elapsed_ms(result.duration_ms)
+            coding_assistant_command_contract::elapsed::format_elapsed_ms(result.duration_ms)
         ),
         String::new(),
     ];
     if result.status == ShellStatus::Killed {
         lines.push(
-            codewhale_engine::tools::shell_output::kill_outcome_note(&format!(
+            coding_assistant_engine::tools::shell_output::kill_outcome_note(&format!(
                 "{}{}",
                 result.stdout, result.stderr
             ))
@@ -226,11 +226,11 @@ pub(crate) fn refresh_live_shell_job_pager(app: &mut App) -> bool {
 }
 
 fn detail_status_label(job: &ShellJobSnapshot) -> String {
-    let quiet = u64::try_from(codewhale_engine::tools::shell::QUIET_NO_OUTPUT_AFTER.as_millis())
+    let quiet = u64::try_from(coding_assistant_engine::tools::shell::QUIET_NO_OUTPUT_AFTER.as_millis())
         .unwrap_or(u64::MAX);
     match job.elapsed_since_output_ms {
         Some(ms) if job.status == ShellStatus::Running && !job.stale && ms >= quiet => {
-            crate::tui::history::stale_shell_status_label(ms, codewhale_localization::Locale::En)
+            crate::tui::history::stale_shell_status_label(ms, coding_assistant_localization::Locale::En)
         }
         _ => status_label(&job.status, job.stale).to_string(),
     }
@@ -242,7 +242,7 @@ pub(crate) fn format_shell_job_detail(detail: &ShellJobDetail) -> String {
         format!("Job: {}", job.id),
         format!("Status: {}", detail_status_label(job)),
         format!("Command: {}", job.command),
-        format!("Cwd: {}", codewhale_util::utils::display_path(&job.cwd)),
+        format!("Cwd: {}", coding_assistant_util::utils::display_path(&job.cwd)),
     ];
     if let Some(owner) = job
         .owner_agent_name
@@ -253,7 +253,7 @@ pub(crate) fn format_shell_job_detail(detail: &ShellJobDetail) -> String {
     }
     lines.push(format!(
         "Elapsed: {}",
-        codewhale_command_contract::elapsed::format_elapsed_ms(job.elapsed_ms)
+        coding_assistant_command_contract::elapsed::format_elapsed_ms(job.elapsed_ms)
     ));
     lines.push(format!(
         "Exit Code: {}",
@@ -304,7 +304,7 @@ pub(super) fn add_shell_job_message(app: &mut App, content: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::shell::ShellTerminationCause;
+    use coding_assistant_engine::tools::shell::ShellTerminationCause;
     use std::path::PathBuf;
 
     fn snapshot(status: ShellStatus, stale: bool) -> ShellJobSnapshot {

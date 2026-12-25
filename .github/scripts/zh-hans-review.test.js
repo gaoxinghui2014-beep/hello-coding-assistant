@@ -207,14 +207,14 @@ test('processPullRequest handles drafts, avoids duplicate comments and same-comm
     },
   };
   const context = {
-    repo: { owner: 'codewhale-hq', repo: 'Codewhale' },
+    repo: { owner: 'coding-assistant-hq', repo: 'CodingAssistant' },
     payload: {},
   };
   const pr = {
     number: 8001,
     state: 'open',
     draft: true,
-    html_url: 'https://github.com/codewhale-hq/Codewhale/pull/8001',
+    html_url: 'https://github.com/coding-assistant-hq/CodingAssistant/pull/8001',
     user: { login: 'external-contributor' },
     head: { sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
     labels: [],
@@ -236,7 +236,7 @@ test('processPullRequest handles drafts, avoids duplicate comments and same-comm
   assert.equal(calls.requestedReviewers.length, 1);
   assert.equal(calls.infos.length, 1);
   assert.equal(calls.comments.length, 1);
-  assert.match(calls.comments[0].body, /https:\/\/github\.com\/codewhale-hq\/Codewhale\/blob\/main\/docs\/zh_hans\/GLOSSARY\.md/);
+  assert.match(calls.comments[0].body, /https:\/\/github\.com\/coding-assistant-hq\/CodingAssistant\/blob\/main\/docs\/zh_hans\/GLOSSARY\.md/);
 
   currentReviews = [
     {
@@ -277,7 +277,7 @@ test('resolveTargetPrs refreshes live PR state and ignores non-succeeded signal 
       },
     },
     context: {
-      repo: { owner: 'codewhale-hq', repo: 'Codewhale' },
+      repo: { owner: 'coding-assistant-hq', repo: 'CodingAssistant' },
       payload: {
         pull_request: {
           number: 8010,
@@ -311,7 +311,7 @@ test('resolveTargetPrs refreshes live PR state and ignores non-succeeded signal 
     const result = await gate.resolveTargetPrs({
       github: skippedGithub,
       context: {
-        repo: { owner: 'codewhale-hq', repo: 'Codewhale' },
+        repo: { owner: 'coding-assistant-hq', repo: 'CodingAssistant' },
         payload: { workflow_run: { id: 99, pull_requests: [], head_sha: 'deadbeef' } },
       },
     });
@@ -344,7 +344,7 @@ test('resolveTargetPrs refreshes live PR state and ignores non-succeeded signal 
   const bySha = await gate.resolveTargetPrs({
     github: activeGithub,
     context: {
-      repo: { owner: 'codewhale-hq', repo: 'Codewhale' },
+      repo: { owner: 'coding-assistant-hq', repo: 'CodingAssistant' },
       payload: {
         workflow_run: {
           id: 100,
@@ -362,7 +362,7 @@ test('resolveTargetPrs refreshes live PR state and ignores non-succeeded signal 
   const byLabelFallback = await gate.resolveTargetPrs({
     github: activeGithub,
     context: {
-      repo: { owner: 'codewhale-hq', repo: 'Codewhale' },
+      repo: { owner: 'coding-assistant-hq', repo: 'CodingAssistant' },
       payload: {
         workflow_run: {
           id: 101,

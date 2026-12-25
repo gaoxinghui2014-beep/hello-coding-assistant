@@ -1,7 +1,7 @@
 //! Clipboard handling for paste support in TUI
 //!
 //! Supports text and image paste operations. Images on the clipboard are
-//! encoded as PNG and persisted under `~/.codewhale/clipboard-images/` so the
+//! encoded as PNG and persisted under `~/.coding-assistant/clipboard-images/` so the
 //! model can reach them via the existing `@`-mention / file tools (DeepSeek
 //! V4 does not currently accept inline image input on its Chat Completions
 //! endpoint, so we materialize the bytes to disk instead of base64-embedding
@@ -168,7 +168,7 @@ fn resolve_native_clipboard_read<'a, B>(
             Ok(text) => NativeClipboardOutcome::Content(ClipboardContent::Text(text)),
             Err(error) => {
                 tracing::warn!(
-                    target: "codewhale_tui::clipboard",
+                    target: "coding_assistant_tui::clipboard",
                     "read: {error}"
                 );
                 NativeClipboardOutcome::Rejected
@@ -180,7 +180,7 @@ fn resolve_native_clipboard_read<'a, B>(
             Ok(pasted) => NativeClipboardOutcome::Content(ClipboardContent::Image(pasted)),
             Err(error) => {
                 tracing::warn!(
-                    target: "codewhale_tui::clipboard",
+                    target: "coding_assistant_tui::clipboard",
                     "read: saving the clipboard image failed: {error:#}"
                 );
                 NativeClipboardOutcome::Rejected
@@ -188,7 +188,7 @@ fn resolve_native_clipboard_read<'a, B>(
         },
         Err(error) => {
             tracing::warn!(
-                target: "codewhale_tui::clipboard",
+                target: "coding_assistant_tui::clipboard",
                 "read: clipboard has no readable image: {error}"
             );
             NativeClipboardOutcome::NoImage
@@ -232,7 +232,7 @@ impl TerminalClipboardContext {
         let ssh_tty = std::env::var_os("SSH_TTY");
         let display = std::env::var_os("DISPLAY");
         let wayland_display = std::env::var_os("WAYLAND_DISPLAY");
-        let ssh_clipboard = std::env::var_os("CODEWHALE_SSH_CLIPBOARD");
+        let ssh_clipboard = std::env::var_os("CODING_ASSISTANT_SSH_CLIPBOARD");
         let tmux = std::env::var_os("TMUX");
         Self::from_env_values(
             ssh_client.as_deref(),
@@ -729,7 +729,7 @@ impl ClipboardHandler {
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 self.clipboard_init_pending = Some(rx);
                 tracing::warn!(
-                    target: "codewhale_tui::clipboard",
+                    target: "coding_assistant_tui::clipboard",
                     "clipboard open timed out; will retry on the next paste"
                 );
             }
@@ -747,7 +747,7 @@ impl ClipboardHandler {
     /// `prefer_markdown` turns rich HTML into Markdown for the composer;
     /// credentials and configuration fields read literal text.
     ///
-    /// `workspace` is used as a fallback location when `~/.codewhale/` cannot
+    /// `workspace` is used as a fallback location when `~/.coding-assistant/` cannot
     /// be resolved (e.g. running with a stripped HOME in CI sandboxes).
     pub(crate) fn read(&mut self, workspace: &Path, prefer_markdown: bool) -> ClipboardRead {
         // Tests never touch the host clipboard.
@@ -773,8 +773,8 @@ impl ClipboardHandler {
                 .name("clipboard-read".to_string())
                 .spawn(move || {
                     // The image writer creates `clipboard-images` but not a
-                    // missing state root (e.g. CODEWHALE_HOME points elsewhere).
-                    let images = codewhale_runtime::config::clipboard_images_dir(&workspace);
+                    // missing state root (e.g. CODING_ASSISTANT_HOME points elsewhere).
+                    let images = coding_assistant_runtime::config::clipboard_images_dir(&workspace);
                     if let Some(root) = images.parent() {
                         let _ = std::fs::create_dir_all(root);
                     }
@@ -784,7 +784,7 @@ impl ClipboardHandler {
                 Ok(_) => ClipboardRead::Pending(rx),
                 Err(error) => {
                     tracing::warn!(
-                        target: "codewhale_tui::clipboard",
+                        target: "coding_assistant_tui::clipboard",
                         "read: could not start the clipboard reader: {error}"
                     );
                     ClipboardRead::Ready(None)
@@ -920,7 +920,7 @@ fn read_native_clipboard(workspace: &Path, prefer_markdown: bool) -> Option<Clip
                 let message = error.to_string();
                 if message.contains("returned more than") {
                     tracing::warn!(
-                        target: "codewhale_tui::clipboard",
+                        target: "coding_assistant_tui::clipboard",
                         "read: {message}"
                     );
                     return None;
@@ -1287,7 +1287,7 @@ fn osc52_sequence(text: &str) -> Result<String> {
 }
 
 /// Pinned, no-follow writer for `dir`, which is `<root>/<name>`: `root` may be a
-/// user-selected link (a relocated `~/.codewhale`), but nothing below it may be.
+/// user-selected link (a relocated `~/.coding-assistant`), but nothing below it may be.
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
@@ -1296,7 +1296,7 @@ fn osc52_sequence(text: &str) -> Result<String> {
 fn clipboard_image_target(
     dir: &Path,
     file_name: &str,
-) -> Result<codewhale_util::files::WorkspaceFile> {
+) -> Result<coding_assistant_util::files::WorkspaceFile> {
     let root = dir.parent().context("clipboard-images dir has no parent")?;
     let name = dir
         .file_name()
@@ -1304,14 +1304,14 @@ fn clipboard_image_target(
     let relative = Path::new(name).join(file_name);
     // `dir` sits under the user's own state root unless no home was available
     // and it fell back to the workspace (`clipboard_images_dir_for_home`). Only
-    // the state root may be a link the user made to relocate `~/.codewhale`; a
+    // the state root may be a link the user made to relocate `~/.coding-assistant`; a
     // caller-supplied workspace root keeps the strict rule.
-    let state_root = codewhale_paths::user_home()
-        .is_some_and(|home| root == home.join(codewhale_paths::CODEWHALE_APP_DIR));
+    let state_root = coding_assistant_paths::user_home()
+        .is_some_and(|home| root == home.join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR));
     let open = if state_root {
-        codewhale_util::files::WorkspaceFile::open_resolved_root
+        coding_assistant_util::files::WorkspaceFile::open_resolved_root
     } else {
-        codewhale_util::files::WorkspaceFile::open
+        coding_assistant_util::files::WorkspaceFile::open
     };
     open(root, &relative, true)
         .context("open clipboard-images destination (links are not followed)")
@@ -1329,7 +1329,7 @@ fn clipboard_image_target(
 ))]
 fn save_image_as_png(workspace: &Path, image: &ImageData) -> Result<PastedImage> {
     save_image_as_png_in(
-        &codewhale_runtime::config::clipboard_images_dir(workspace),
+        &coding_assistant_runtime::config::clipboard_images_dir(workspace),
         image,
     )
 }
@@ -1339,7 +1339,7 @@ fn save_image_as_png(workspace: &Path, image: &ImageData) -> Result<PastedImage>
     target_os = "windows",
     all(target_os = "linux", not(target_env = "ohos"))
 ))]
-const MAX_CLIPBOARD_PIXELS: u64 = codewhale_engine::image_attach::MAX_IMAGE_PIXELS;
+const MAX_CLIPBOARD_PIXELS: u64 = coding_assistant_engine::image_attach::MAX_IMAGE_PIXELS;
 
 #[cfg(any(
     target_os = "macos",
@@ -1402,11 +1402,11 @@ fn save_image_as_png_in(dir: &Path, image: &ImageData) -> Result<PastedImage> {
             image::ImageFormat::Png,
         )
         .context("encode clipboard PNG")?;
-    if encoded.len() > codewhale_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES {
+    if encoded.len() > coding_assistant_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES {
         bail!(
             "encoded clipboard PNG is {} bytes, over the {}-byte limit",
             encoded.len(),
-            codewhale_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES
+            coding_assistant_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES
         );
     }
     let file_name = format!("clipboard-{timestamp}.png");
@@ -1526,11 +1526,11 @@ fn read_image_via_powershell(workspace: &Path) -> Option<PastedImage> {
     if width == 0
         || height == 0
         || u64::from(width) * u64::from(height) > MAX_CLIPBOARD_PIXELS
-        || bytes.len() > codewhale_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES
+        || bytes.len() > coding_assistant_engine::tools::read_media::MAX_SOURCE_IMAGE_BYTES
     {
         return None;
     }
-    let dir = codewhale_runtime::config::clipboard_images_dir(workspace);
+    let dir = coding_assistant_runtime::config::clipboard_images_dir(workspace);
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -1868,16 +1868,16 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_images_dir_uses_codewhale_home_directory() {
+    fn clipboard_images_dir_uses_coding_assistant_home_directory() {
         let home = tempfile::tempdir().unwrap();
         let workspace = tempfile::tempdir().unwrap();
 
         assert_eq!(
-            codewhale_runtime::config::clipboard_images_dir_for_home(
+            coding_assistant_runtime::config::clipboard_images_dir_for_home(
                 workspace.path(),
                 Some(home.path())
             ),
-            home.path().join(".codewhale").join("clipboard-images")
+            home.path().join(".coding-assistant").join("clipboard-images")
         );
     }
 
@@ -1886,7 +1886,7 @@ mod tests {
         let workspace = tempfile::tempdir().unwrap();
 
         assert_eq!(
-            codewhale_runtime::config::clipboard_images_dir_for_home(workspace.path(), None),
+            coding_assistant_runtime::config::clipboard_images_dir_for_home(workspace.path(), None),
             workspace.path().join("clipboard-images")
         );
     }
@@ -2231,7 +2231,7 @@ exit 0
             .duration_since(std::time::UNIX_EPOCH)
             .expect("clock after epoch")
             .as_nanos();
-        let socket = format!("codewhale-clipboard-{}-{nonce}", std::process::id());
+        let socket = format!("coding-assistant-clipboard-{}-{nonce}", std::process::id());
 
         struct TmuxServer(String);
         impl Drop for TmuxServer {

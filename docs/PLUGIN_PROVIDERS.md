@@ -3,7 +3,7 @@
 > 阅读简体中文版：[zh_hans/PLUGIN_PROVIDERS.md](zh_hans/PLUGIN_PROVIDERS.md)。
 
 A reviewed plugin can declare named AI providers in
-`extensions.net.codewhale.providers` in `plugin.json` (or `[providers.<name>]`
+`extensions.net.coding-assistant.providers` in `plugin.json` (or `[providers.<name>]`
 in a legacy `plugin.toml`). These declarations extend the existing named
 OpenAI-compatible routes; they do not replace the inference engine or create a
 second turn loop. See [the complete example](examples/plugins/oauth-provider/plugin.json).
@@ -11,7 +11,7 @@ second turn loop. See [the complete example](examples/plugins/oauth-provider/plu
 The host owns authorization, callback handling, token storage and refresh.
 Provider declarations contain public configuration only. Plugin JavaScript,
 tools, the model transcript and frontends never receive OAuth token material.
-No Codewhale release number is embedded in a declaration: compatibility follows
+No Coding Assistant release number is embedded in a declaration: compatibility follows
 the manifest schema and the provider capability supported by the host.
 
 ## Declare and review a provider
@@ -39,7 +39,7 @@ refused; never put credentials in a plugin manifest. Plugin requests use only
 their reviewed public routing headers and do not inherit global headers from
 other provider connections.
 
-Install, validate, trust and enable the bundle through Codewhale's existing
+Install, validate, trust and enable the bundle through Coding Assistant's existing
 plugin commands. The review receipt covers the full manifest, the provider
 capability, the API destination and OAuth endpoint origins. Installing a bundle
 alone does not authorize it, contact an endpoint or start a login. A changed
@@ -52,7 +52,7 @@ that collide with built-in names and Engine-brokered read-only Git review scopes
 explicit review again, including bundles without provider declarations. An
 old review is never silently upgraded.
 
-## Connect inside Codewhale
+## Connect inside Coding Assistant
 
 After installation, review and enable the bundle, then start a new session.
 Run `/connect` to open the provider picker, or `/connect <provider-id>` to authorize
@@ -62,8 +62,8 @@ login never chooses the first model, changes billing groups, or copies another
 application’s credentials. A provider selected from `/provider` uses the same
 flow instead of asking for an API key.
 
-`/login` stays Codewhale-account sign-in. `/disconnect <provider-id>` removes only that
-plugin’s local grant. `/logout` stays Codewhale account logout.
+`/login` stays CodingAssistant-account sign-in. `/disconnect <provider-id>` removes only that
+plugin’s local grant. `/logout` stays Coding Assistant account logout.
 Plugin rosters are account-scoped and not reused from the disk cache.
 The terminal is temporarily suspended during browser authorization, like the
 built-in PKCE flows; device-code and remote revocation are not added here.
@@ -73,13 +73,13 @@ retry catalog refresh rather than copying a token or running a companion login.
 ## Terminal and noninteractive clients
 
 ```sh
-codewhale auth plugin-login --provider example-oauth
-codewhale --provider example-oauth --model example-chat exec 'Say hello.'
-codewhale auth plugin-logout --provider example-oauth
+coding-assistant auth plugin-login --provider example-oauth
+coding-assistant --provider example-oauth --model example-chat exec 'Say hello.'
+coding-assistant auth plugin-logout --provider example-oauth
 ```
 
 `plugin-login` opens the system browser and waits on an ephemeral IPv4 loopback
-listener. Set `CODEWHALE_PLUGIN_OAUTH_NO_BROWSER=1` to open the printed URL
+listener. Set `CODING_ASSISTANT_PLUGIN_OAUTH_NO_BROWSER=1` to open the printed URL
 manually on the same machine. This is not a device-code or remote SSH flow.
 Denial, malformed callbacks, mismatched state and a conflicting callback issuer
 fail without storing new credentials. An issuer may supply the RFC 9207 `iss`

@@ -6,13 +6,13 @@
 use super::*;
 
 pub(crate) fn startup_version_check_source(config: &UpdateConfig) -> StartupVersionCheckSource {
-    if codewhale_release::autoupdate::resolve_mode(config.mode.as_deref(), config.check_for_updates)
+    if coding_assistant_release::autoupdate::resolve_mode(config.mode.as_deref(), config.check_for_updates)
         .mode
-        == codewhale_release::autoupdate::UpdateMode::Off
+        == coding_assistant_release::autoupdate::UpdateMode::Off
     {
         return StartupVersionCheckSource::Disabled;
     }
-    resolve_version_check_source(config, codewhale_release::suppression_reason())
+    resolve_version_check_source(config, coding_assistant_release::suppression_reason())
 }
 
 /// Pure form of [`startup_version_check_source`]: the environment is read once
@@ -21,7 +21,7 @@ pub(crate) fn startup_version_check_source(config: &UpdateConfig) -> StartupVers
 /// change the answer).
 pub(crate) fn resolve_version_check_source(
     config: &UpdateConfig,
-    suppression: Option<codewhale_release::SuppressionReason>,
+    suppression: Option<coding_assistant_release::SuppressionReason>,
 ) -> StartupVersionCheckSource {
     if !config.check_for_updates {
         return StartupVersionCheckSource::Disabled;
@@ -44,13 +44,13 @@ pub(crate) fn resolve_version_check_source(
 
 /// Where the throttling cache for the startup check lives.
 ///
-/// `None` when the CodeWhale home cannot be resolved — the check still runs,
+/// `None` when the Coding Assistant home cannot be resolved — the check still runs,
 /// it just cannot be throttled, which is the right tradeoff for a homeless
 /// install (rare, and better than never checking).
 pub(crate) fn update_check_cache_path() -> Option<PathBuf> {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
         .ok()
-        .map(|home| codewhale_release::check::cache_path_in(&home))
+        .map(|home| coding_assistant_release::check::cache_path_in(&home))
 }
 
 pub(crate) fn spawn_startup_version_check(
@@ -64,12 +64,12 @@ pub(crate) fn spawn_startup_version_check(
     let current = env!("CARGO_PKG_VERSION").to_string();
     let cache_path = update_check_cache_path();
     let interval_hours = config.check_interval_hours;
-    let auto = codewhale_release::autoupdate::resolve_mode(
+    let auto = coding_assistant_release::autoupdate::resolve_mode(
         config.mode.as_deref(),
         config.check_for_updates,
     )
     .mode
-        == codewhale_release::autoupdate::UpdateMode::Auto;
+        == coding_assistant_release::autoupdate::UpdateMode::Auto;
     Some(tokio::spawn(async move {
         let mut notice =
             cached_version_hint(source, &current, cache_path.as_deref(), interval_hours).await?;
@@ -87,18 +87,18 @@ pub(crate) fn spawn_startup_version_check(
 }
 
 fn staged_or_start_staging(latest: &str, interval_hours: u64) -> Option<bool> {
-    use codewhale_release::autoupdate;
-    let home = codewhale_config::codewhale_home().ok()?;
+    use coding_assistant_release::autoupdate;
+    let home = coding_assistant_config::coding_assistant_home().ok()?;
     if let Some(staged) = autoupdate::load_staged(&home)
         && staged.version == latest
     {
         return Some(staged.signed);
     }
     let exe = std::env::current_exe().ok()?;
-    if !codewhale_release::InstallMethod::detect(&exe).supports_self_update()
+    if !coding_assistant_release::InstallMethod::detect(&exe).supports_self_update()
         || !matches!(
             exe.file_stem().and_then(|stem| stem.to_str()),
-            Some("codewhale" | "codew")
+            Some("coding-assistant" | "ca")
         )
     {
         return None;
@@ -107,7 +107,7 @@ fn staged_or_start_staging(latest: &str, interval_hours: u64) -> Option<bool> {
     let retry_after = interval_hours.clamp(1, 24) * 3600;
     if state.skip_version.as_deref() == Some(latest)
         || (state.last_stage_version.as_deref() == Some(latest)
-            && codewhale_release::check::now_unix().saturating_sub(state.last_stage_attempt_unix)
+            && coding_assistant_release::check::now_unix().saturating_sub(state.last_stage_attempt_unix)
                 < retry_after)
     {
         return None;
@@ -159,9 +159,9 @@ pub(crate) async fn cached_version_hint(
     cache_path: Option<&Path>,
     interval_hours: u64,
 ) -> Option<UpdateNotice> {
-    let now = codewhale_release::check::now_unix();
+    let now = coding_assistant_release::check::now_unix();
     if let Some(path) = cache_path
-        && let Some(entry) = codewhale_release::UpdateCheckCache::load(path)
+        && let Some(entry) = coding_assistant_release::UpdateCheckCache::load(path)
         && entry.is_fresh(now, interval_hours)
     {
         return entry
@@ -174,16 +174,16 @@ pub(crate) async fn cached_version_hint(
 
     if let Some(path) = cache_path
         && latest_tag.is_some()
-        && let Err(err) = codewhale_release::UpdateCheckCache::now(latest_tag.clone()).store(path)
+        && let Err(err) = coding_assistant_release::UpdateCheckCache::now(latest_tag.clone()).store(path)
     {
         tracing::debug!(error = %err, "failed to persist update-check cache");
     }
     if latest_tag.is_none()
         && interval_hours > 1
         && let Some(path) = cache_path
-        && let Some(previous) = codewhale_release::UpdateCheckCache::load(path)
+        && let Some(previous) = coding_assistant_release::UpdateCheckCache::load(path)
     {
-        let retry = codewhale_release::UpdateCheckCache {
+        let retry = coding_assistant_release::UpdateCheckCache {
             checked_at_unix: now.saturating_sub(interval_hours.saturating_sub(1) * 3600),
             latest_tag: previous.latest_tag.clone(),
         };
@@ -217,8 +217,8 @@ pub(crate) async fn latest_tag_from_startup_source(
                 return latest_tag_from_release_mirror_env().await;
             }
 
-            let body = codewhale_release::fetch_release_json_async(
-                codewhale_release::LATEST_RELEASE_URL,
+            let body = coding_assistant_release::fetch_release_json_async(
+                coding_assistant_release::LATEST_RELEASE_URL,
                 "latest release",
             )
             .await
@@ -233,21 +233,21 @@ pub(crate) async fn latest_tag_from_release_mirror_env() -> Option<String> {
     if !release_mirror_env_configured() {
         return None;
     }
-    codewhale_release::latest_release_tag_async(codewhale_release::ReleaseChannel::Stable)
+    coding_assistant_release::latest_release_tag_async(coding_assistant_release::ReleaseChannel::Stable)
         .await
         .ok()
 }
 
 pub(crate) fn release_mirror_env_configured() -> bool {
-    let version = codewhale_release::update_version_from_env()
+    let version = coding_assistant_release::update_version_from_env()
         .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
-    codewhale_release::release_base_url_from_env(&version).is_some()
+    coding_assistant_release::release_base_url_from_env(&version).is_some()
 }
 
 pub(crate) async fn latest_tag_from_configured_update_uri(
     update_uri: &str,
 ) -> Result<Option<String>> {
-    let body = codewhale_release::fetch_release_json_async(update_uri, "configured latest release")
+    let body = coding_assistant_release::fetch_release_json_async(update_uri, "configured latest release")
         .await?;
     let json: serde_json::Value = serde_json::from_str(&body).with_context(|| {
         format!("failed to parse release JSON from configured URI {update_uri}")
@@ -298,7 +298,7 @@ pub(crate) fn version_hint_from_custom_release_json(
 
 pub(crate) fn version_hint_from_latest_tag(tag: &str, current: &str) -> Option<UpdateNotice> {
     let latest = tag.trim_start_matches('v');
-    if !codewhale_release::compare_release_versions(current, tag).is_ok_and(|order| order.is_lt()) {
+    if !coding_assistant_release::compare_release_versions(current, tag).is_ok_and(|order| order.is_lt()) {
         return None;
     }
 

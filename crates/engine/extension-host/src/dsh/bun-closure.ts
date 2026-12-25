@@ -2,7 +2,7 @@
 import { parse } from 'acorn'
 import { pathToFileURL } from 'node:url'
 
-export const REVIEWED_IMPORT = Symbol.for('codewhale.extension-host.reviewed-import')
+export const REVIEWED_IMPORT = Symbol.for('coding-assistant.extension-host.reviewed-import')
 
 /** Keep module identity and import.meta source paths; guard every syntactic edge. */
 export function prepareBunSource(source: string, path: string, checked: (specifier: string, require: boolean) => string): string {

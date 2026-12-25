@@ -1,11 +1,11 @@
-# Working on the Codewhale Engine
+# Working on the Coding Assistant Engine
 
 The Engine owns agent turns, model requests and sessions. Start with the
 [architecture](docs/ARCHITECTURE.md) and the nearest scoped `AGENTS.md` for
 the files you are changing. [CONTRIBUTING.md](CONTRIBUTING.md) covers local
 setup, issue and patch submission, and maintainer responsibilities.
 
-[Project invariants](.codewhale/constitution.json) cover the tool catalog,
+[Project invariants](.coding-assistant/constitution.json) cover the tool catalog,
 replay and verification. Scoped guides supplement these rules within their
 directories. Where a directory has no guide, follow its nearest ancestor.
 
@@ -27,7 +27,7 @@ directories. Where a directory has no guide, follow its nearest ancestor.
 - Keep hand-written source files under 4000 lines; oversized files listed in
   `scripts/check-file-size-budget.json` may shrink but never grow. Split along a
   real seam instead of raising a budget (`scripts/check-file-size-budget.py`).
-- Public naming is **Codewhale**. Migrate compatibility identifiers, storage keys
+- Public naming is **Coding Assistant**. Migrate compatibility identifiers, storage keys
   and protocols explicitly. Providers and models remain first-class choices.
 
 ## Current contracts

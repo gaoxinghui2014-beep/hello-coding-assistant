@@ -9,7 +9,7 @@
 
 use super::*;
 
-use codewhale_config::AppMode;
+use coding_assistant_config::AppMode;
 
 /// What an interactive setting selection actually did.
 ///
@@ -61,7 +61,7 @@ impl SettingSelection {
 }
 
 /// Localized, TUI-only presentation of [`AppMode`]. Kept out of
-/// codewhale-config so the mode type does not depend on the locale packs.
+/// coding-assistant-config so the mode type does not depend on the locale packs.
 pub trait AppModeUi {
     /// Localized short name for the mode picker (user-facing surface only).
     fn display_name_localized(self, locale: Locale) -> Cow<'static, str>;
@@ -264,9 +264,9 @@ pub struct QueuedMessage {
     pub display: String,
     pub skill_instruction: Option<String>,
     pub fleet_coordination: bool,
-    pub skill_provenance: Option<codewhale_skills::SkillProvenance>,
+    pub skill_provenance: Option<coding_assistant_skills::SkillProvenance>,
     pub extension_command: Option<(
-        codewhale_engine::extension_host::command::ExtensionCommandRef,
+        coding_assistant_engine::extension_host::command::ExtensionCommandRef,
         String,
     )>,
     pub approved_plan: Option<String>,
@@ -326,7 +326,7 @@ pub struct InflightSteer {
     /// acceptance search, so an identical earlier message cannot claim it.
     pub sent_after_index: usize,
     /// Held until acceptance knows the message index to anchor them to.
-    pub references: Vec<codewhale_core::ContextReference>,
+    pub references: Vec<coding_assistant_core::ContextReference>,
 }
 
 /// How a freshly-typed user input should be sent.
@@ -456,7 +456,7 @@ impl QueuedMessage {
     #[must_use]
     pub fn with_skill_provenance(
         mut self,
-        provenance: Option<codewhale_skills::SkillProvenance>,
+        provenance: Option<coding_assistant_skills::SkillProvenance>,
     ) -> Self {
         self.skill_provenance = provenance;
         self
@@ -468,7 +468,7 @@ impl QueuedMessage {
             .as_deref()
             .is_some_and(|instruction| {
                 instruction.starts_with(
-                    codewhale_command_contract::workflow::WORKFLOW_DRAFT_INSTRUCTION_PREFIX,
+                    coding_assistant_command_contract::workflow::WORKFLOW_DRAFT_INSTRUCTION_PREFIX,
                 )
             })
     }
@@ -494,7 +494,7 @@ impl QueuedMessage {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum GoalControlIntent {
     SetStatus {
-        status: codewhale_engine::tools::goal::GoalStatus,
+        status: coding_assistant_engine::tools::goal::GoalStatus,
         clear: bool,
     },
     SetObjective {
@@ -526,9 +526,9 @@ pub enum AppAction {
     },
     Quit,
     LoadSession(PathBuf),
-    RemoteControl(codewhale_app_server::remote_control::RemoteControlAction),
+    RemoteControl(coding_assistant_app_server::remote_control::RemoteControlAction),
     NewSession {
-        sync: codewhale_command_contract::facets::SessionSyncPayload,
+        sync: coding_assistant_command_contract::facets::SessionSyncPayload,
         force: bool,
         draft: Option<String>,
         role_id: Option<String>,
@@ -551,7 +551,7 @@ pub enum AppAction {
         role_id: Option<String>,
     },
     OpenConfigView,
-    /// Open this workspace's `.codewhale/hooks.toml` in `$EDITOR`, creating
+    /// Open this workspace's `.coding-assistant/hooks.toml` in `$EDITOR`, creating
     /// it from a commented template first when it does not exist yet.
     EditProjectHooks,
     /// Open the native git worktree manager.
@@ -569,7 +569,7 @@ pub enum AppAction {
     /// Open the `/provider` picker in setup/catalog mode, optionally focused on
     /// a built-in provider that needs credentials before first use.
     OpenProviderSetup {
-        provider: Option<codewhale_config::ProviderId>,
+        provider: Option<coding_assistant_config::ProviderId>,
     },
     /// Open the named, keyless DS4 local-runtime preset for review and save.
     OpenDs4Setup,
@@ -635,8 +635,8 @@ pub enum AppAction {
     CoordinateFleet(Option<String>),
     EndFleetCoordination,
     BuildFleetPreview(String),
-    ReviewFleetMission(codewhale_command_contract::fleet_lane::FleetReview),
-    FleetHistory(codewhale_command_contract::fleet_lane::FleetHistory),
+    ReviewFleetMission(coding_assistant_command_contract::fleet_lane::FleetReview),
+    FleetHistory(coding_assistant_command_contract::fleet_lane::FleetHistory),
     ReopenFleetPreview,
     OpenFleetMissions,
     OpenFleetList,
@@ -664,7 +664,7 @@ pub enum AppAction {
     OpenSetupWizard,
     /// Open the constitution-first `/setup` wizard at a specific step.
     OpenSetupWizardAt {
-        step: codewhale_config::SetupStep,
+        step: coding_assistant_config::SetupStep,
     },
     /// Record that the bundled/default constitution should be used.
     UseBundledConstitution,
@@ -691,7 +691,7 @@ pub enum AppAction {
     /// event loop awaits it, then shows its text and/or submits its prompt
     /// as the user's next message.
     RunExtensionCommand {
-        command: codewhale_engine::extension_host::command::ExtensionCommandRef,
+        command: coding_assistant_engine::extension_host::command::ExtensionCommandRef,
         name: String,
         input: String,
     },
@@ -700,7 +700,7 @@ pub enum AppAction {
     /// Same-session rollback. A retry is admitted only after the Engine
     /// acknowledges this history and its persisted snapshot is durable.
     ConversationUndo {
-        sync: codewhale_command_contract::facets::SessionSyncPayload,
+        sync: coding_assistant_command_contract::facets::SessionSyncPayload,
         restored_files: usize,
         retry_input: Option<String>,
         /// `retry_input` is the text of a pending `/edit`, already taken from
@@ -723,7 +723,7 @@ pub enum AppAction {
     /// dispatching a model turn. The UI layer translates this into
     /// `Op::SetGoalStatus`.
     SetGoalStatus {
-        status: codewhale_engine::tools::goal::GoalStatus,
+        status: coding_assistant_engine::tools::goal::GoalStatus,
         clear: bool,
     },
     /// Set or replace the goal objective (`/goal <objective>`). The engine
@@ -783,13 +783,13 @@ pub enum AppAction {
     /// the updated config. `model` overrides the post-switch model
     /// (already normalized but not yet provider-prefixed).
     SwitchProvider {
-        provider: codewhale_config::ProviderId,
+        provider: coding_assistant_config::ProviderId,
         model: Option<String>,
     },
     /// Switch provider+model through the same apply path as a `/model` route
     /// row. Used by Hotbar route slots so dispatch does not hand-mutate config.
     SwitchModelRoute {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
         model: String,
     },
     UpdateCompaction(CompactionConfig),
@@ -804,7 +804,7 @@ pub enum AppAction {
     },
     /// Apply `/config search.provider` to the live Config and engine.
     UpdateSearchProvider {
-        provider: codewhale_runtime::config::SearchProvider,
+        provider: coding_assistant_runtime::config::SearchProvider,
     },
     /// Apply `/config prompt_suggestion` to the live Config.
     UpdatePromptSuggestion {
@@ -815,7 +815,7 @@ pub enum AppAction {
     },
     /// Apply one `/config notifications` scalar to the live Config.
     UpdateNotification {
-        update: codewhale_config::notifications::NotificationConfigUpdate,
+        update: coding_assistant_config::notifications::NotificationConfigUpdate,
     },
     /// Enable or disable the background advisor watcher for this session (#3982).
     SetAdvisorEnabled {

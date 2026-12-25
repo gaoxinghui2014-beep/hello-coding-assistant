@@ -1,10 +1,10 @@
 //! The one place provider credential precedence is decided.
 //!
 //! Ported from pi-mono `packages/ai/src/auth/resolve.ts` (MIT, Copyright (c)
-//! 2025 Mario Zechner; full notice in `codewhale_runtime::credentials`). The idea taken is
+//! 2025 Mario Zechner; full notice in `coding_assistant_runtime::credentials`). The idea taken is
 //! pi's: a single resolver, one precedence rule stated in a doc comment beside
 //! it, and a result that names the place it resolved from. The walk itself is
-//! CodeWhale's — it is the former body of `has_api_key_for`, moved here
+//! Coding Assistant's — it is the former body of `has_api_key_for`, moved here
 //! unchanged in order so no existing decision changes, with a
 //! [`CredentialSource`] attached to each outcome.
 //!
@@ -14,10 +14,10 @@
 //! outranks durable and ambient sources. Required account ownership forbids
 //! every fallback.**
 //!
-//! CodeWhale's order below is that rule instantiated over the stores it
+//! Coding Assistant's order below is that rule instantiated over the stores it
 //! actually has. Reading top to bottom:
 //!
-//! 1. Required Codewhale account model ownership, with no fallback.
+//! 1. Required Coding Assistant account model ownership, with no fallback.
 //! 2. A process-only session key for the exact provider identity and endpoint,
 //!    subject to the durable secret store's route eligibility rules.
 //! 3. `auth_mode = "none"` — the route sends no credential at all.
@@ -25,19 +25,19 @@
 //! 5. `[providers.<name>] api_key_env` — a credential the route *names*.
 //! 6. An ambient provider environment variable (official endpoints only).
 //! 7. Provider-owned login state: an explicitly consented supported external
-//!    CLI credential file (Codex or DeepSeek Harness) or CodeWhale's own xAI
+//!    CLI credential file (Codex or DeepSeek Harness) or Coding Assistant's own xAI
 //!    OAuth storage.
 //! 8. A keyless self-hosted / loopback route.
 //! 9. `[providers.<name>] api_key` in the config file.
-//! 10. CodeWhale's durable secret store.
+//! 10. Coding Assistant's durable secret store.
 //! 11. The root `api_key` compatibility slot.
-//! 12. The user-global `~/.codewhale/config.toml`.
-//! 13. Codewhale account model access when no owner is required.
+//! 12. The user-global `~/.coding-assistant/config.toml`.
+//! 13. Coding Assistant account model access when no owner is required.
 //!
 //! Two departures from pi are deliberate and load-bearing here:
 //!
 //! * Ambient env outranks the secret store for a *named* binding (step 5) and
-//!   for official-endpoint provider variables (step 6). That is CodeWhale's
+//!   for official-endpoint provider variables (step 6). That is Coding Assistant's
 //!   existing, documented behavior and users depend on it; changing it is not
 //!   in this lane's scope. It is stated here so it is at least *visible*.
 //! * External CLI credential files are only ever consulted through
@@ -101,8 +101,8 @@ pub(crate) fn resolve_credential_source_with(
             CredentialResolution::found(CredentialSource::AccountSession)
         } else {
             CredentialResolution::missing(vec![CredentialProbe::with_fix(
-                "required Codewhale account model access",
-                "reconnect model access for the signed-in Codewhale account",
+                "required Coding Assistant account model access",
+                "reconnect model access for the signed-in Coding Assistant account",
             )])
         };
     }
@@ -120,7 +120,7 @@ pub(crate) fn resolve_credential_source_with(
         return CredentialResolution::found(CredentialSource::AuthModeNone);
     }
 
-    if codewhale_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref()) {
+    if coding_assistant_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref()) {
         return if provider == ProviderKind::Anthropic
             && !config.provider_uses_custom_endpoint(identity)
         {
@@ -136,12 +136,12 @@ pub(crate) fn resolve_credential_source_with(
         };
     }
 
-    // The public ChatGPT API accepts only Codewhale's own issued registration.
+    // The public ChatGPT API accepts only Coding Assistant's own issued registration.
     // Environment tokens and consented Codex files belong to different clients.
     if provider == ProviderKind::Anthropic && auth_mode.as_deref() == Some("oauth") {
         return CredentialResolution::missing(vec![CredentialProbe::with_fix(
             "Claude subscription sign-in (removed in 0.10.3)",
-            "codewhale auth set --provider anthropic",
+            "coding-assistant auth set --provider anthropic",
         )]);
     }
     if provider == ProviderKind::OpenaiCodex && !config.provider_uses_custom_endpoint(identity) {
@@ -154,8 +154,8 @@ pub(crate) fn resolve_credential_source_with(
             });
         }
         probed.push(CredentialProbe::with_fix(
-            "Codewhale-owned ChatGPT sign-in",
-            "codewhale auth chatgpt",
+            "CodingAssistant-owned ChatGPT sign-in",
+            "coding-assistant auth chatgpt",
         ));
         return CredentialResolution::missing(probed);
     }
@@ -203,7 +203,7 @@ pub(crate) fn resolve_credential_source_with(
         // Kimi CLI credentials are never imported; the route needs its own key.
         probed.push(CredentialProbe::with_fix(
             "Kimi CLI credentials (never imported)",
-            "codewhale auth set --provider moonshot",
+            "coding-assistant auth set --provider moonshot",
         ));
         return CredentialResolution::missing(probed);
     }
@@ -223,15 +223,15 @@ pub(crate) fn resolve_credential_source_with(
     if matches!(
         provider,
         ProviderKind::Deepseek | ProviderKind::DeepseekAnthropic
-    ) && identity.key.as_str() != codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id
+    ) && identity.key.as_str() != coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id
         && !config.provider_uses_custom_endpoint(identity)
     {
         match resolve_external_grant(
             config,
             identity,
-            codewhale_config::ExternalCredentialSource::DshCli,
+            coding_assistant_config::ExternalCredentialSource::DshCli,
             "DeepSeek Harness",
-            "codewhale auth external-consent --provider deepseek --mode read-only",
+            "coding-assistant auth external-consent --provider deepseek --mode read-only",
             |grant| {
                 crate::dsh_credentials::deepseek_api_key_from_grant(grant)
                     .ok()
@@ -271,7 +271,7 @@ pub(crate) fn resolve_credential_source_with(
         if let Ok(table) = provider_config_table_name(identity) {
             probed.push(CredentialProbe::with_fix(
                 format!("[{table}] api_key"),
-                format!("add api_key to [{table}] in ~/.codewhale/config.toml"),
+                format!("add api_key to [{table}] in ~/.coding-assistant/config.toml"),
             ));
         }
     }
@@ -313,7 +313,7 @@ pub(crate) fn resolve_credential_source_with(
                     "secret store \"{slot}\" (not read: inactive provider, no api-key marker)"
                 ),
                 format!(
-                    "codewhale auth set --provider {} writes the marker that makes this slot readable while inactive",
+                    "coding-assistant auth set --provider {} writes the marker that makes this slot readable while inactive",
                     identity.key.as_str()
                 ),
             ));
@@ -326,8 +326,8 @@ pub(crate) fn resolve_credential_source_with(
         return CredentialResolution::found(CredentialSource::UserGlobalConfig);
     }
     probed.push(CredentialProbe::with_fix(
-        "~/.codewhale/config.toml",
-        format!("codewhale auth set --provider {}", identity.key.as_str()),
+        "~/.coding-assistant/config.toml",
+        format!("coding-assistant auth set --provider {}", identity.key.as_str()),
     ));
 
     if config.account_model_api_key(identity).is_some() {
@@ -340,7 +340,7 @@ pub(crate) fn resolve_credential_source_with(
 fn secret_store_probe(slot: &str, identity: &ProviderIdentity) -> CredentialProbe {
     CredentialProbe::with_fix(
         format!("secret store \"{slot}\""),
-        format!("codewhale auth set --provider {}", identity.key.as_str()),
+        format!("coding-assistant auth set --provider {}", identity.key.as_str()),
     )
 }
 
@@ -362,10 +362,10 @@ fn secret_store_probe(slot: &str, identity: &ProviderIdentity) -> CredentialProb
 fn resolve_external_grant(
     config: &Config,
     identity: &ProviderIdentity,
-    source: codewhale_config::ExternalCredentialSource,
+    source: coding_assistant_config::ExternalCredentialSource,
     cli: &str,
     consent_command: &str,
-    validate: impl FnOnce(&codewhale_config::ExternalCredentialReadGrant) -> bool,
+    validate: impl FnOnce(&coding_assistant_config::ExternalCredentialReadGrant) -> bool,
 ) -> Result<CredentialSource, CredentialProbe> {
     let Some(consent) = config
         .provider_config_for(identity)
@@ -381,7 +381,7 @@ fn resolve_external_grant(
     let Ok(grant) = config.external_credential_read_grant(identity, source, &consent.path) else {
         return Err(CredentialProbe::with_fix(
             format!("{cli} credentials (consent dormant until this provider is selected)"),
-            format!("codewhale config set provider {}", identity.key.as_str()),
+            format!("coding-assistant config set provider {}", identity.key.as_str()),
         ));
     };
     if validate(&grant) {
@@ -396,7 +396,7 @@ fn resolve_external_grant(
     Err(CredentialProbe::with_fix(
         format!("{cli} credentials (consented, but no usable credential in that file)"),
         format!(
-            "log in again with {cli}, or run codewhale auth set --provider {}",
+            "log in again with {cli}, or run coding-assistant auth set --provider {}",
             identity.key.as_str()
         ),
     ))
@@ -492,7 +492,7 @@ mod tests {
             "the durable slot must be named: {checked}"
         );
         assert!(
-            checked.contains("~/.codewhale/config.toml"),
+            checked.contains("~/.coding-assistant/config.toml"),
             "the user-global config must be named: {checked}"
         );
         assert_eq!(

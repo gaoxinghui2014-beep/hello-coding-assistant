@@ -935,7 +935,7 @@ fn a_project_plugin_folder_that_resolves_outside_the_project_is_not_the_agents()
         let workspace = tmp.path().join(name);
         fs::create_dir_all(&workspace).unwrap();
         DiscoveryConfig {
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             workspace,
             ..config(tmp.path())
         }
@@ -943,7 +943,7 @@ fn a_project_plugin_folder_that_resolves_outside_the_project_is_not_the_agents()
     let linked = project("linked");
     let outside = tmp.path().join("outside");
     fs::create_dir_all(outside.join("plugins")).unwrap();
-    std::os::unix::fs::symlink(&outside, linked.workspace.join(".codewhale")).unwrap();
+    std::os::unix::fs::symlink(&outside, linked.workspace.join(".coding-assistant")).unwrap();
     write_plugin_in(
         &linked.workspace_plugins_dir,
         "alpha",
@@ -1285,7 +1285,7 @@ fn an_identical_reinstall_cannot_match_a_registry_read_before_the_removal() {
         .enable_all()
         .build()
         .unwrap();
-    let network = codewhale_net::network_policy::NetworkPolicy::default();
+    let network = coding_assistant_net::network_policy::NetworkPolicy::default();
     let mut reg = discover_with_config(&install_config);
     let installed_first = runtime
         .block_on(super::mutation::execute(

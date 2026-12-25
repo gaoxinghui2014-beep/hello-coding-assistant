@@ -35,10 +35,10 @@ Treat these as investigation starting points, not proven failure classes:
 ## Isolation rules these snippets follow
 
 1. `env -i` clears the inherited environment, so your ambient `HOME`,
-   `CODEWHALE_HOME`, and `*_API_KEY` values are not forwarded. Only variables
+   `CODING_ASSISTANT_HOME`, and `*_API_KEY` values are not forwarded. Only variables
    listed explicitly on the `env` line survive.
-2. Only `CODEWHALE_HOME` points at the task-specific throwaway directory, so
-   Codewhale config, sessions, and the bundled skill install land in scratch
+2. Only `CODING_ASSISTANT_HOME` points at the task-specific throwaway directory, so
+   Coding Assistant config, sessions, and the bundled skill install land in scratch
    state. `HOME` is intentionally left unset; the smoke run never repurposes it.
 3. You name the credential variable yourself (`CW_SMOKE_CRED_VAR`). Nothing is
    guessed from the provider.
@@ -54,14 +54,14 @@ niceties and both exist on macOS and mainstream Linux.
 ## Step 1 — create the throwaway state (both runs)
 
 ```sh
-CW_SMOKE_CODEWHALE_HOME="$(mktemp -d)" || exit 1
-mkdir -p "$CW_SMOKE_CODEWHALE_HOME/tmp"
-echo "scratch Codewhale state: $CW_SMOKE_CODEWHALE_HOME"
+CW_SMOKE_CODING_ASSISTANT_HOME="$(mktemp -d)" || exit 1
+mkdir -p "$CW_SMOKE_CODING_ASSISTANT_HOME/tmp"
+echo "scratch Coding Assistant state: $CW_SMOKE_CODING_ASSISTANT_HOME"
 ```
 
 ## Step 2 — name the credential variable
 
-`CW_SMOKE_CRED_VAR` must be the variable name the provider expects. Codewhale
+`CW_SMOKE_CRED_VAR` must be the variable name the provider expects. Coding Assistant
 reads `MOONSHOT_API_KEY` (or `KIMI_API_KEY`) for the Moonshot/Kimi route and
 `DEEPSEEK_API_KEY` for the DeepSeek route.
 
@@ -91,8 +91,8 @@ CW_SMOKE_PROMPT="Reply with exactly: SMOKE OK"
 
 env -i \
   PATH="$PATH" \
-  TMPDIR="$CW_SMOKE_CODEWHALE_HOME/tmp" \
-  CODEWHALE_HOME="$CW_SMOKE_CODEWHALE_HOME" \
+  TMPDIR="$CW_SMOKE_CODING_ASSISTANT_HOME/tmp" \
+  CODING_ASSISTANT_HOME="$CW_SMOKE_CODING_ASSISTANT_HOME" \
   CW_SMOKE_CRED_VAR="$CW_SMOKE_CRED_VAR" \
   sh -c '
     CW_SMOKE_STTY_STATE="$(stty -g)" || exit 1
@@ -117,7 +117,7 @@ env -i \
 
     export "$CW_SMOKE_CRED_VAR=$CW_SMOKE_CRED"
     unset CW_SMOKE_CRED
-    exec codewhale exec \
+    exec coding-assistant exec \
       --provider "$1" --model "$2" --reasoning-effort "$3" --no-tools --json "$4"
   ' sh "$CW_SMOKE_PROVIDER" "$CW_SMOKE_MODEL" "$CW_SMOKE_EFFORT" "$CW_SMOKE_PROMPT"
 ```
@@ -146,7 +146,7 @@ tool-catalog and reasoning receipts, use the streaming form (still inside the
 same `env -i` wrapper, substituting the `exec` line):
 
 ```sh
-    exec codewhale exec --auto --max-turns 3 \
+    exec coding-assistant exec --auto --max-turns 3 \
       --output-format stream-json \
       --provider "$1" --model "$2" --reasoning-effort "$3" "$4"
 ```
@@ -172,7 +172,7 @@ From the `stream-json` metadata receipt:
 | `reasoning_tokens` | present when the receipt reports reasoning; absence can reflect model/provider behavior, configuration, or a harness omission and needs corroboration |
 | `tool_catalog_sha256` | present when a tool surface was offered |
 | `approval_posture` | `auto_tools` for the `--auto` command above |
-| `sandbox_posture` | the policy and its enforcement: Full Access by default with `--auto`; restrictive policies say `local OS sandbox applied` or `policy only; no execution sandbox available`; external execution backends identify filesystem/network isolation as unverified by Codewhale |
+| `sandbox_posture` | the policy and its enforcement: Full Access by default with `--auto`; restrictive policies say `local OS sandbox applied` or `policy only; no execution sandbox available`; external execution backends identify filesystem/network isolation as unverified by Coding Assistant |
 | `duration_ms`, `input_tokens`, `output_tokens` | present for a completed run |
 
 Report the receipt fields. Do **not** paste the credential, the key file, or
@@ -181,8 +181,8 @@ raw provider error bodies (they can echo request headers).
 ## Step 6 — clean up
 
 ```sh
-rm -rf "$CW_SMOKE_CODEWHALE_HOME"
-unset CW_SMOKE_CODEWHALE_HOME CW_SMOKE_CRED_VAR \
+rm -rf "$CW_SMOKE_CODING_ASSISTANT_HOME"
+unset CW_SMOKE_CODING_ASSISTANT_HOME CW_SMOKE_CRED_VAR \
       CW_SMOKE_PROVIDER CW_SMOKE_MODEL CW_SMOKE_EFFORT CW_SMOKE_PROMPT
 ```
 

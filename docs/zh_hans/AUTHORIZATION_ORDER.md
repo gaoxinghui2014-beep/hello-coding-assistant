@@ -3,7 +3,7 @@
 > 英文原文：[AUTHORIZATION_ORDER.md](../AUTHORIZATION_ORDER.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-11-15。
 
-Codewhale 把工具（tool）可用性、钩子（hook）、带类型的权限规则、审批姿态（posture）、
+Coding Assistant 把工具（tool）可用性、钩子（hook）、带类型的权限规则、审批姿态（posture）、
 仓库保护规则与沙箱（sandbox）组合在一起。某一层给出的审批（approval）并不是通用的
 绕过手段：后面的安全层仍然可以要求复审或阻断这次调用，而一次审批也不等于
 操作系统层面的沙箱授权。
@@ -109,7 +109,7 @@ Codewhale 把工具（tool）可用性、钩子（hook）、带类型的权限�
 
 ## 项目覆盖层
 
-`<workspace>/.codewhale/config.toml` 处的项目配置覆盖层不是权限规则层。
+`<workspace>/.coding-assistant/config.toml` 处的项目配置覆盖层不是权限规则层。
 它只能把审批和沙箱姿态往更严格的方向移动：
 
 - 审批：`auto` → `on-request`/`untrusted` → `never`；
@@ -136,9 +136,9 @@ Codewhale 把工具（tool）可用性、钩子（hook）、带类型的权限�
 聚焦命令：
 
 ```bash
-cargo test -p codewhale-execpolicy --test authorization_order --locked
-cargo test -p codewhale-tui --lib --locked full_access_permission_allow_cannot_bypass
-cargo test -p codewhale-config --locked project_merge_only_tightens_approval_and_sandbox_policy
+cargo test -p coding-assistant-execpolicy --test authorization_order --locked
+cargo test -p coding-assistant-tui --lib --locked full_access_permission_allow_cannot_bypass
+cargo test -p coding-assistant-config --locked project_merge_only_tightens_approval_and_sandbox_policy
 ```
 
 ## 相关参考

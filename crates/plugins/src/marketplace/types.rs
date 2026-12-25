@@ -1,6 +1,6 @@
 //! Normalized marketplace catalog model.
 //!
-//! Every parser (`kimi`, `claude`, `codex`, `codewhale`) funnels foreign
+//! Every parser (`kimi`, `claude`, `codex`, `coding-assistant`) funnels foreign
 //! catalog entries into [`MarketplaceCandidate`]. Parsers are pure: no
 //! network, no filesystem, no process execution. Sources are normalized
 //! and mapped onto an install plan, but nothing is fetched here.
@@ -10,10 +10,10 @@
 //! - Catalog labels (`official`, `curated`, `verified`, `partner`) are
 //!   display provenance only. They never grant trust, enablement,
 //!   installation, or any runtime permission. Every installed plugin still
-//!   enters Codewhale disabled and untrusted and goes through the existing
+//!   enters Coding Assistant disabled and untrusted and goes through the existing
 //!   content/capability hash review.
 //! - Foreign `policy` blocks (Codex `INSTALLED_BY_DEFAULT`) never trigger
-//!   auto-install; Codewhale only installs on an explicit operator action.
+//!   auto-install; Coding Assistant only installs on an explicit operator action.
 //! - A malformed entry degrades that entry alone; it never hides the rest
 //!   of the catalog.
 
@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use super::super::manifest::{PluginCompatibility, PluginInventory, PluginWhen};
 use super::super::types::PluginDiagnosticLevel;
-use codewhale_config::PluginId;
+use coding_assistant_config::PluginId;
 
 /// Which real catalog format a document follows.
 ///
@@ -37,9 +37,9 @@ pub enum MarketplaceFormat {
     /// Detect from documented structural markers; ambiguous documents fail.
     #[default]
     Auto,
-    /// Codewhale native catalog: `plugins[]` with `name` + install-spec
+    /// Coding Assistant native catalog: `plugins[]` with `name` + install-spec
     /// `source` strings.
-    Codewhale,
+    CodingAssistant,
     /// Kimi / Moonshot `marketplace.json`: `version` + `plugins[]` with
     /// `id`, `displayName`, `tier`, `source` (path / GitHub URL / zip URL).
     Kimi,
@@ -61,7 +61,7 @@ impl MarketplaceFormat {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Auto => "auto",
-            Self::Codewhale => "codewhale",
+            Self::CodingAssistant => "coding-assistant",
             Self::Kimi => "kimi",
             Self::Claude => "claude",
             Self::Codex => "codex",
@@ -218,11 +218,11 @@ pub enum MarketplaceSourceSpec {
     /// Non-GitHub git URL. The installer cannot fetch these yet; the plan
     /// stays [`MarketplaceInstallPlan::Unsupported`].
     GitUrl { url: String },
-    /// npm package declaration. Codewhale never executes npm: a DSH market
+    /// npm package declaration. Coding Assistant never executes npm: a DSH market
     /// entry plans a fetch of its exact version's registry tarball, and the
     /// unversioned Claude and Codex declarations stay unsupported.
     Npm { package: String },
-    /// A source form the catalog format defines but Codewhale refuses to
+    /// A source form the catalog format defines but Coding Assistant refuses to
     /// execute (e.g. Claude `command` sources), with the reason.
     Refused { reason: String },
     /// Required source field present but not a documented shape for the
@@ -230,7 +230,7 @@ pub enum MarketplaceSourceSpec {
     Invalid { reason: String },
 }
 
-/// Whether and how Codewhale's existing installer could fetch a source.
+/// Whether and how Coding Assistant's existing installer could fetch a source.
 /// Unsupported plans are visible, with an honest reason — a listed plugin
 /// is never implied to be installable.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -238,7 +238,7 @@ pub enum MarketplaceSourceSpec {
 pub enum MarketplaceInstallPlan {
     /// Maps onto a real [`PluginInstallSource`](crate::install::PluginInstallSource) spec.
     Supported { spec: String, source_kind: String },
-    /// Cannot be installed by Codewhale today, and why.
+    /// Cannot be installed by Coding Assistant today, and why.
     Unsupported { reason: String, raw: String },
 }
 
@@ -259,7 +259,7 @@ impl MarketplaceInstallPlan {
 
 /// What a catalog entry is.
 ///
-/// A marketplace carries more than plugins: the Codewhale marketplace lists
+/// A marketplace carries more than plugins: the Coding Assistant marketplace lists
 /// standalone skills as their own entries, and imported third-party catalogs
 /// carry whatever their format allows. The kind is how a surface knows which
 /// pool an entry belongs to — in particular, only `Plugin` entries are plugin

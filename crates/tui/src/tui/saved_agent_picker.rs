@@ -4,14 +4,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
-use codewhale_app_server::runtime_api::{ExternalAgentDiscoveryRow, discover_external_agents};
-use codewhale_engine::runtime_threads::manager::{
+use coding_assistant_app_server::runtime_api::{ExternalAgentDiscoveryRow, discover_external_agents};
+use coding_assistant_engine::runtime_threads::manager::{
     RuntimeThreadManager, RuntimeThreadManagerConfig,
 };
-use codewhale_engine::{external_agents::acp::Control, saved_whales};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_plugins::PluginRegistry;
-use codewhale_runtime::{config::Config, runtime_control::owner_work};
+use coding_assistant_engine::{external_agents::acp::Control, saved_whales};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_runtime::{config::Config, runtime_control::owner_work};
 use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 use futures_util::FutureExt;
 use ratatui::{
@@ -191,12 +191,12 @@ impl SavedAgentPicker {
                     let cwd = workspace.clone();
                     let (_store, runtime) = owner_work(move || {
                         ensure!(
-                            codewhale_runtime::config::is_workspace_trusted(&workspace),
+                            coding_assistant_runtime::config::is_workspace_trusted(&workspace),
                             "{}",
                             tr(locale, MessageId::SavedAgentTrustNeeded)
                         );
                         let store = tempfile::Builder::new()
-                            .prefix("codewhale-acp-options-")
+                            .prefix("coding-assistant-acp-options-")
                             .tempdir()?;
                         let mut manager = RuntimeThreadManagerConfig::from_task_data_dir(
                             store.path().join("tasks"),
@@ -364,7 +364,7 @@ impl ModalView for SavedAgentPicker {
             Ok(Loaded::Saved { agent, model }) => self.page = Page::Saved { agent, model },
             Err(e) => {
                 self.error = Some(crate::agent_profiles::display(
-                    &codewhale_sanitize::sanitize::sanitize_text(&e.to_string()),
+                    &coding_assistant_sanitize::sanitize::sanitize_text(&e.to_string()),
                 ))
             }
         }
@@ -440,7 +440,7 @@ impl ModalView for SavedAgentPicker {
                 Line::styled(
                     format!("{} {text}", if selected { "▸" } else { " " }),
                     if selected {
-                        codewhale_tui_kit::menu_style::selected_row_style()
+                        coding_assistant_tui_kit::menu_style::selected_row_style()
                     } else {
                         Default::default()
                     },
@@ -454,7 +454,7 @@ impl ModalView for SavedAgentPicker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::external_agents::acp::SessionOffer;
+    use coding_assistant_engine::external_agents::acp::SessionOffer;
 
     #[test]
     fn offers_only_writable_models_that_can_be_saved_as_exact_ids() {

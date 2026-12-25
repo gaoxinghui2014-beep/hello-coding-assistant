@@ -35,7 +35,7 @@ pub fn format_tool_output_status(status: &ToolOutputStatus, labels: &ToolOutputL
                 .replace("{count}", &status.artifact_count.to_string())
                 .replace(
                     "{bytes}",
-                    &codewhale_protocol::display::format_byte_size(status.artifact_bytes),
+                    &coding_assistant_protocol::display::format_byte_size(status.artifact_bytes),
                 ),
         );
     }

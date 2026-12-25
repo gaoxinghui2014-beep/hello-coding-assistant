@@ -12,8 +12,8 @@ use super::types::{
     LoadedPlugin, PluginDiagnostic, PluginOrigin, PluginScope, PluginSkillSnapshot,
     PluginTrustStatus,
 };
-use codewhale_config::PluginId;
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_config::PluginId;
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 
 pub const MAX_SKILLS_PER_OWNER: usize = 128;
 pub const MAX_BYTES_PER_OWNER: usize = 4 * 1024 * 1024;
@@ -90,7 +90,7 @@ impl PluginCatalogStamp {
 
 #[must_use]
 pub fn default_user_plugins_dir() -> PathBuf {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
         .map(|path| path.join("plugins"))
         .unwrap_or_else(|error| {
             // Never fall back to a shared, predictable temporary directory:
@@ -100,11 +100,11 @@ pub fn default_user_plugins_dir() -> PathBuf {
             tracing::warn!(
                 target: "plugins",
                 %error,
-                "Codewhale home could not be resolved; user plugin discovery is disabled"
+                "Coding Assistant home could not be resolved; user plugin discovery is disabled"
             );
             std::env::temp_dir()
                 .join(format!(
-                    ".codewhale-home-unavailable-{}",
+                    ".coding-assistant-home-unavailable-{}",
                     uuid::Uuid::new_v4().simple()
                 ))
                 .join("plugins")
@@ -113,7 +113,7 @@ pub fn default_user_plugins_dir() -> PathBuf {
 
 #[must_use]
 pub fn default_workspace_plugins_dir(workspace: &Path) -> PathBuf {
-    workspace.join(".codewhale").join("plugins")
+    workspace.join(".coding-assistant").join("plugins")
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -146,7 +146,7 @@ pub fn discover_with_context(
     scan_root(
         &config.user_plugins_dir,
         PluginScope::User,
-        PluginOrigin::CodeWhaleHome,
+        PluginOrigin::CodingAssistantHome,
         &mut candidates,
         &mut diagnostics,
     );
@@ -338,7 +338,7 @@ fn load_plugin(
     let validated = PluginManifest::validate_from_path(manifest_path)?;
     if validated.canonical_root.parent() != Some(canonical_discovery_root) {
         return Err(format!(
-            "plugin bundle resolved outside its Codewhale-owned discovery root: {}",
+            "plugin bundle resolved outside its CodingAssistant-owned discovery root: {}",
             validated.canonical_root.display()
         ));
     }
@@ -398,7 +398,7 @@ fn load_plugin(
     // Skill parsing happens after hashing. Revalidate once so a concurrent
     // bundle edit cannot pair a reviewed hash with different in-memory Skill
     // instructions or MCP configuration. Active Skill bodies are replaced by
-    // snapshots parsed from the Codewhale-owned staged tree in `apply_state`.
+    // snapshots parsed from the CodingAssistant-owned staged tree in `apply_state`.
     let refreshed = PluginManifest::validate_from_path(manifest_path)?;
     if refreshed.content_hash != validated.content_hash
         || refreshed.capability_hash != validated.capability_hash
@@ -419,7 +419,7 @@ fn load_plugin(
                 Some(
                     validated
                         .canonical_root
-                        .join(codewhale_skill_install::install::INSTALLED_FROM_MARKER),
+                        .join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER),
                 ),
             ));
             None
@@ -457,7 +457,7 @@ fn load_plugin(
 pub(crate) fn read_install_nonce(root: &Path) -> Result<Option<String>, String> {
     use std::io::Read as _;
 
-    let path = root.join(codewhale_skill_install::install::INSTALLED_FROM_MARKER);
+    let path = root.join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER);
     let metadata = match fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -471,7 +471,7 @@ pub(crate) fn read_install_nonce(root: &Path) -> Result<Option<String>, String> 
             path.display()
         ));
     }
-    let file = codewhale_util::bundle_file::open_bundle_file(&path)
+    let file = coding_assistant_util::bundle_file::open_bundle_file(&path)
         .map_err(|error| format!("failed to open {}: {error}", path.display()))?;
     let mut raw = String::new();
     file.take(64 * 1024 + 1)
@@ -481,7 +481,7 @@ pub(crate) fn read_install_nonce(root: &Path) -> Result<Option<String>, String> 
         return Err(format!("{} exceeds maximum marker size", path.display()));
     }
     Ok(
-        serde_json::from_str::<codewhale_skill_install::install::InstalledFromMarker>(&raw)
+        serde_json::from_str::<coding_assistant_skill_install::install::InstalledFromMarker>(&raw)
             .ok()
             .and_then(|marker| marker.install_nonce().map(str::to_string)),
     )
@@ -520,7 +520,7 @@ fn parse_skill_snapshots_for_roots(
                 path.file_name().is_some_and(|name| name == "SKILL.md")
                     && components.len() >= 2
                     && components.len() - 2
-                        <= codewhale_skill_install::skill_parse::MAX_DISCOVERY_DEPTH
+                        <= coding_assistant_skill_install::skill_parse::MAX_DISCOVERY_DEPTH
                     && components[..components.len() - 1].iter().all(|component| {
                         !component
                             .as_os_str()
@@ -561,7 +561,7 @@ fn parse_skill_snapshots_for_roots(
             let content = std::str::from_utf8(&bytes)
                 .map_err(|_| "plugin Skill must be valid UTF-8".to_string())?;
             let (skill, warnings) =
-                match codewhale_skill_install::skill_parse::parse_verified_content(&path, content) {
+                match coding_assistant_skill_install::skill_parse::parse_verified_content(&path, content) {
                     Ok(parsed) => parsed,
                     Err(reason) => {
                         diagnostics.push(PluginDiagnostic::warning(
@@ -594,7 +594,7 @@ fn parse_skill_snapshots_for_roots(
                         }
                         let text =
                             std::str::from_utf8(&bytes).map_err(|error| error.to_string())?;
-                        codewhale_skill_install::frontmatter::codex_skill_metadata(text)
+                        coding_assistant_skill_install::frontmatter::codex_skill_metadata(text)
                     });
                 match policy {
                     Ok(metadata) => {
@@ -647,7 +647,7 @@ fn parse_skill_snapshots_for_roots(
 
 fn read_skill_bytes(root: &Path, path: &Path) -> Result<Vec<u8>, String> {
     use std::io::Read as _;
-    let file = codewhale_util::fs_confined::open_read(root, path)
+    let file = coding_assistant_util::fs_confined::open_read(root, path)
         .map_err(|e| format!("failed to open plugin Skill without following links: {e}"))?;
     let mut bytes = Vec::new();
     file.take(1024 * 1024 + 1)
@@ -661,7 +661,7 @@ fn read_skill_bytes(root: &Path, path: &Path) -> Result<Vec<u8>, String> {
 
 fn hash_skill_bytes(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale-plugin-file-bytes-v1\0");
+    hasher.update(b"coding-assistant-plugin-file-bytes-v1\0");
     hasher.update(bytes);
     hasher
         .finalize()
@@ -684,13 +684,13 @@ pub fn load_staged_skill_snapshots(
 }
 
 pub fn load_staged_skill_root_snapshots(
-    authority: &codewhale_config::PluginAuthority,
+    authority: &coding_assistant_config::PluginAuthority,
     relative: &Path,
 ) -> Result<Vec<PluginSkillSnapshot>, String> {
     let staged_root = super::agent_plugin::plugin_root_for_manifest(&authority.staged_manifest)
         .ok_or_else(|| "reviewed plugin has no staged root".to_string())?;
     let root = staged_root.join(relative);
-    codewhale_util::files::reject_linked_path(staged_root, &root).map_err(|e| e.to_string())?;
+    coding_assistant_util::files::reject_linked_path(staged_root, &root).map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err("skill root must be a directory inside the reviewed bundle".to_string());
     }
@@ -761,10 +761,10 @@ pub(super) fn plugin_root_hash(scope: PluginScope, canonical_root: &Path) -> Str
     let mut hasher = Sha256::new();
     // v2 intentionally invalidates receipts produced by the former lossy
     // Unicode path identity.
-    hasher.update(b"codewhale-plugin-id-v2\0");
+    hasher.update(b"coding-assistant-plugin-id-v2\0");
     hasher.update(scope.as_str().as_bytes());
     hasher.update(b"\0");
-    codewhale_util::path_identity::hash_os_path(
+    coding_assistant_util::path_identity::hash_os_path(
         &mut hasher,
         b"canonical-plugin-root",
         canonical_root,
@@ -953,11 +953,11 @@ mod tests {
 
     #[test]
     fn discovery_ignores_ambient_compatibility_roots() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path().join("home");
         let workspace = tmp.path().join("workspace");
-        let _home = codewhale_runtime::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         write_plugin(
             &workspace.join(".claude/plugins"),
             "ambient",
@@ -973,7 +973,7 @@ mod tests {
         let registry = discovery.registry_for_workspace(&workspace);
         assert!(registry.get("ambient-plugin").is_none());
         assert!(registry.get("cursor-plugin").is_none());
-        // Only what Codewhale itself ships is present: no ambient root loaded.
+        // Only what Coding Assistant itself ships is present: no ambient root loaded.
         assert_eq!(
             registry
                 .list()

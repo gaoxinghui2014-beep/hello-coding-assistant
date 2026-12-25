@@ -6,9 +6,9 @@ use super::CommandResult;
 use super::groups::session::*;
 use super::traits::{Command, CommandGroup, ContextualCommand};
 use crate::tui::app::AppAction;
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::{SessionAction, SessionCommandResult};
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::{SessionAction, SessionCommandResult};
 use std::marker::PhantomData;
 
 pub(super) struct SessionCommands;
@@ -84,11 +84,11 @@ pub(in crate::commands) fn host_result(result: SessionCommandResult) -> CommandR
         SessionAction::SendMessage(message) => AppAction::SendMessage(message),
         SessionAction::OpenExternalUrl { url, label } => AppAction::OpenExternalUrl { url, label },
         SessionAction::RemoteControl(action) => AppAction::RemoteControl(match action {
-            codewhale_command_contract::outcome::SessionRemoteControlAction::Start => {
-                codewhale_app_server::remote_control::RemoteControlAction::Start
+            coding_assistant_command_contract::outcome::SessionRemoteControlAction::Start => {
+                coding_assistant_app_server::remote_control::RemoteControlAction::Start
             }
-            codewhale_command_contract::outcome::SessionRemoteControlAction::Stop => {
-                codewhale_app_server::remote_control::RemoteControlAction::Stop
+            coding_assistant_command_contract::outcome::SessionRemoteControlAction::Stop => {
+                coding_assistant_app_server::remote_control::RemoteControlAction::Stop
             }
         }),
         SessionAction::NewSession {

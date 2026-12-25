@@ -11,12 +11,12 @@
 //! the regression suite. The metadata fixture was captured from the
 //! untouched implementation and compared byte-for-byte.
 
-use codewhale_localization::{Locale, MessageId};
+use coding_assistant_localization::{Locale, MessageId};
 
 use crate::commands::debug_diagnostics_test_support::{DiagnosticsHarness, assert_fixture};
 use crate::commands::{CommandResult, execute};
 use crate::tui::app::AppAction;
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 /// The eight declared diagnostics commands in registry order, with their exact
 /// aliases and catalog description ids.
@@ -144,7 +144,7 @@ fn diagnostics_runtime_translation_uses_original_catalog_and_placeholder_contrac
     harness.app.ui_locale = Locale::Ja;
     let mut bundle = harness.app.command_contexts();
     let mut parts = bundle
-        .contexts(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION)
+        .contexts(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION)
         .into_parts();
     let presentation = parts.presentation.as_deref_mut().unwrap();
     assert_eq!(
@@ -184,7 +184,7 @@ fn diagnostics_runtime_translation_uses_original_catalog_and_placeholder_contrac
 /// each alias. Preview stays a pure function, not a contextual empty envelope.
 #[test]
 fn diagnostics_registrations_expose_exact_facets_and_preview_is_pure() {
-    use codewhale_command_contract::handler::{
+    use coding_assistant_command_contract::handler::{
         CommandCapabilities as Caps, CommandContexts, CommandHandler,
     };
 
@@ -227,7 +227,7 @@ fn diagnostics_registrations_expose_exact_facets_and_preview_is_pure() {
 
                     let mut bundle = harness.app.command_contexts();
                     let parts = bundle.contexts(capabilities).into_parts();
-                    let codewhale_command_contract::handler::ContextParts {
+                    let coding_assistant_command_contract::handler::ContextParts {
                         session,
                         model,
                         cost,
@@ -416,12 +416,12 @@ fn public_dispatch_canonical_and_alias_are_byte_equivalent() {
     let canonical = {
         let mut canonical_harness = DiagnosticsHarness::new();
         canonical_harness.app.system_prompt =
-            Some(codewhale_models::SystemPrompt::Text("aliased".to_string()));
+            Some(coding_assistant_models::SystemPrompt::Text("aliased".to_string()));
         execute("/system", &mut canonical_harness.app)
     };
     let mut alias_harness = DiagnosticsHarness::new();
     alias_harness.app.system_prompt =
-        Some(codewhale_models::SystemPrompt::Text("aliased".to_string()));
+        Some(coding_assistant_models::SystemPrompt::Text("aliased".to_string()));
     let aliased = execute("/xitong", &mut alias_harness.app);
     assert_eq!(render(&canonical), render(&aliased));
 
@@ -455,16 +455,16 @@ fn preview_request_remains_the_pure_registration() {
     ));
 }
 
-fn snapshot() -> codewhale_engine::tool_inspection::ToolInspectionSnapshot {
-    codewhale_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
+fn snapshot() -> coding_assistant_engine::tool_inspection::ToolInspectionSnapshot {
+    coding_assistant_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
         "turn-1",
         2,
         Some(&[tool("read_file"), tool("write_file")]),
     )
 }
 
-fn tool(name: &str) -> codewhale_models::Tool {
-    codewhale_models::Tool {
+fn tool(name: &str) -> coding_assistant_models::Tool {
+    coding_assistant_models::Tool {
         tool_type: Some("function".to_string()),
         name: name.to_string(),
         description: format!("{name} test tool"),

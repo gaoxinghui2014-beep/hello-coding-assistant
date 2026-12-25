@@ -1,19 +1,19 @@
 # Configuration
 
-codewhale reads configuration from a TOML file plus environment variables.
+coding-assistant reads configuration from a TOML file plus environment variables.
 At process startup it may also load literal built-in-provider credentials from
 a workspace-local `.env` file. Use the tracked `.env.example` as the template;
 copy it to `.env`, then add only credential values.
 
-Codewhale reads a folder's `.env`, and uses the Fleet that folder selects, only
+Coding Assistant reads a folder's `.env`, and uses the Fleet that folder selects, only
 when you trust the folder. In a folder you have not trusted, it names what it
-ignored at startup. To trust the folder, open Codewhale there, run
-`/trust on --save`, then start Codewhale again. Trusting the folder that holds
+ignored at startup. To trust the folder, open Coding Assistant there, run
+`/trust on --save`, then start Coding Assistant again. Trusting the folder that holds
 the `.env` also covers work started in its subfolders. Your own Fleet selection, saved
 keys, and exported variables work in every folder. `--no-project-config` ignores
 the folder's `.env` and Fleet selection, including for sub-agents.
 
-A workspace is not configuration authority. Codewhale therefore ignores
+A workspace is not configuration authority. Coding Assistant therefore ignores
 config/profile/home paths, provider/model/base-URL routing, MCP/plugin state,
 approval/sandbox/shell posture, executable paths, runtime settings, and every
 other non-credential `.env` entry. Variable expansion is rejected so a
@@ -25,12 +25,12 @@ linked files are rejected.
 
 ### Worktree setup commands
 
-`.codewhale/worktrees.toml` can list commands that prepare each new Git
+`.coding-assistant/worktrees.toml` can list commands that prepare each new Git
 worktree. They run only when the repository is trusted and you have approved the
 exact file. Open `/worktree`, select the checkout, press **s**, read the file,
 then press **a** to approve or **r** to revoke. Any change to the file needs a
-new approval. Until then Codewhale creates the worktree, skips the commands and
-says so, including for sub-agents and `codewhale exec`.
+new approval. Until then Coding Assistant creates the worktree, skips the commands and
+says so, including for sub-agents and `coding-assistant exec`.
 
 The commands run with `sh -c`, or `cmd /C` on Windows, in the OS sandbox. They
 can write to the new worktree, its Git metadata, and temporary folders. The
@@ -47,7 +47,7 @@ In terminal `/settings`, select a row and press **F2** to read its effective and
 
 ## Reading and checking configuration from the CLI
 
-`codewhale config get <key>` reads scalar keys, whole tables such as `tools`,
+`coding-assistant config get <key>` reads scalar keys, whole tables such as `tools`,
 and nested paths such as `tools.user_input_timeout_seconds`. Displayed tables
 and nested values apply the same recursive credential redaction as `config dump`.
 
@@ -72,7 +72,7 @@ user_input_timeout_seconds = 0
 
 The doctor also checks the settings file selected for this config scope. Invalid TOML and typed settings show the selected file, line, column and a caret in a masked excerpt. Each asterisk represents one source character. Diagnostics omit file values and invalid endpoint URLs.
 
-`codewhale config doctor` checks credential presence and endpoint shape, and
+`coding-assistant config doctor` checks credential presence and endpoint shape, and
 warns about each config.toml root key that nothing reads: a settings.toml key
 left in config.toml is named as misplaced, and any other unread key gets a
 did-you-mean. Keys read by any runtime reader are not reported. The warnings do
@@ -81,20 +81,20 @@ value (#6083, #6563).
 
 ### Terminal footer density
 
-In Settings → Work, choose **Footer density**. The default, Comfortable, uses your selected status items. Quiet keeps the model and context controls available, hides idle workspace and performance readings, and shows selected cost and live timing readings when space permits. The activity row, composer spacing and transcript spacing keep their own controls. To save this preference from the command line, use `codewhale config set chrome_density quiet`.
+In Settings → Work, choose **Footer density**. The default, Comfortable, uses your selected status items. Quiet keeps the model and context controls available, hides idle workspace and performance readings, and shows selected cost and live timing readings when space permits. The activity row, composer spacing and transcript spacing keep their own controls. To save this preference from the command line, use `coding-assistant config set chrome_density quiet`.
 
 ### Editor completion for settings.toml
 
-Generate an editor schema with `codewhale config schema > settings.schema.json`. In a Taplo-enabled editor, put `#:schema ./settings.schema.json` at the top of the adjacent `settings.toml`. The schema describes editable preferences using their on-disk spellings, types, defaults and declared choices. Regenerate it after upgrading Codewhale. Generating the schema works even when a configuration file contains a syntax error.
+Generate an editor schema with `coding-assistant config schema > settings.schema.json`. In a Taplo-enabled editor, put `#:schema ./settings.schema.json` at the top of the adjacent `settings.toml`. The schema describes editable preferences using their on-disk spellings, types, defaults and declared choices. Regenerate it after upgrading Coding Assistant. Generating the schema works even when a configuration file contains a syntax error.
 
 ## Usage and execution statistics
 
-`codewhale stats` is an alias of `codewhale metrics`; both use the same local,
+`coding-assistant stats` is an alias of `coding-assistant metrics`; both use the same local,
 read-only backend. Use `--json` for the structured `stats` report. For example:
 
 ```sh
-codewhale stats --days 7 --models 10 --tools 20 --roles 10
-codewhale metrics --project /path/to/workspace --json
+coding-assistant stats --days 7 --models 10 --tools 20 --roles 10
+coding-assistant metrics --project /path/to/workspace --json
 ```
 
 `--days N` accepts a positive number of days and conflicts with `--since`.
@@ -174,32 +174,32 @@ cost remains unknown even after updating the binary.
 
 ## Constitution, project instructions, and repo authority
 
-Codewhale has several instruction surfaces. They are deliberately separate so a
+Coding Assistant has several instruction surfaces. They are deliberately separate so a
 personal constitution, repo policy, project instructions, and runtime security
 controls do not blur together.
 
 - **Bundled global Constitution** — the compiled base law in the binary. It is
   the default floor for every session.
 - **User-global constitution** — the normal guided setup output. Manage it with
-  `/constitution` or `/setup`; Codewhale stores structured data at
-  `$CODEWHALE_HOME/constitution.json` (default `~/.codewhale/constitution.json`)
-  and renders it into a separate `<codewhale_user_constitution>` prose block.
+  `/constitution` or `/setup`; Coding Assistant stores structured data at
+  `$CODING_ASSISTANT_HOME/constitution.json` (default `~/.coding-assistant/constitution.json`)
+  and renders it into a separate `<coding_assistant_user_constitution>` prose block.
   This can express preferences and stop conditions, but it does not change
   runtime approval policy, sandbox, shell, network, trust, or MCP permissions.
 - **Repo-local constitution** — optional project policy in
-  `.codewhale/constitution.json`, described below.
+  `.coding-assistant/constitution.json`, described below.
 - **`AGENTS.md`** — cross-agent **project instructions** (prose). This is the
   canonical file for "how should an agent work in this repo." Run `/init` to
   scaffold one. Instruction files written for other tools (`CLAUDE.md`,
   `.claude/instructions.md`, `.cursorrules`, `.github/copilot-instructions.md`
   and similar) are read only when you opt in with the top-level
   `project_instruction_imports` key, for example `["claude"]`, `["cursor"]` or
-  `["all"]` (see `config.example.toml`); Codewhale warns when it finds one it
+  `["all"]` (see `config.example.toml`); Coding Assistant warns when it finds one it
   did not load.
 
-  Codewhale reads one instruction file per directory, from the repository
+  Coding Assistant reads one instruction file per directory, from the repository
   root down to the workspace, and puts your global instruction file (such as
-  `~/.codewhale/AGENTS.md`) in front of them. The nearest scope reads last
+  `~/.coding-assistant/AGENTS.md`) in front of them. The nearest scope reads last
   and wins: the workspace file overrides its parents, and project files
   override the global file. Global and project instructions are budgeted
   separately in estimated tokens (see [Instruction budget](#instruction-budget-instruction_budget-6526)
@@ -242,9 +242,9 @@ posture/config.
 Each repo can carry two distinct, complementary files:
 
 - **`AGENTS.md`** — ordinary project working instructions.
-- **`.codewhale/constitution.json`** — Codewhale-specific **repo authority /
-  prioritization policy**: when local sources conflict, which should Codewhale
-  trust first, and what to verify before claiming a task is done. `.codewhale/`
+- **`.coding-assistant/constitution.json`** — CodingAssistant-specific **repo authority /
+  prioritization policy**: when local sources conflict, which should Coding Assistant
+  trust first, and what to verify before claiming a task is done. `.coding-assistant/`
   lives inside the repo (like `.github/`). Example:
 
   ```json
@@ -291,12 +291,12 @@ Each repo can carry two distinct, complementary files:
   does not grant permissions.
 
 > **`WHALE.md` is deprecated.** It overlapped confusingly with `AGENTS.md`.
-> Codewhale no longer reads `WHALE.md` as project or global context. If one is
+> Coding Assistant no longer reads `WHALE.md` as project or global context. If one is
 > present, setup/context diagnostics report it as ignored so you can migrate it.
-> Move ordinary instructions to `AGENTS.md` and Codewhale-specific authority
-> policy to `.codewhale/constitution.json`. Personal standing guidance belongs
-> in `/constitution` / `$CODEWHALE_HOME/constitution.json`. (The global
-> Codewhale Constitution shipped in the model prompt is a separate thing and is
+> Move ordinary instructions to `AGENTS.md` and CodingAssistant-specific authority
+> policy to `.coding-assistant/constitution.json`. Personal standing guidance belongs
+> in `/constitution` / `$CODING_ASSISTANT_HOME/constitution.json`. (The global
+> Coding Assistant Constitution shipped in the model prompt is a separate thing and is
 > unaffected.)
 
 ### Enforced repo-law invariants
@@ -346,7 +346,7 @@ Semantics:
   force-prompts in Ask and Auto-Review. Full Access never opens approval
   modals, so the same hold fails closed as a hard block; `block` always denies.
   Mode cannot turn a hold off.
-- **Repo-local only.** Only the repo's `.codewhale/constitution.json`
+- **Repo-local only.** Only the repo's `.coding-assistant/constitution.json`
   participates. The user-global constitution stays advisory prose and never
   reaches this mechanism.
 - **Fails safe.** A missing file, parse error, or invalid glob degrades to
@@ -386,9 +386,9 @@ an expert escape hatch, not the normal `/constitution` guided setup output.
 Because this is a prompt trust boundary, it takes **two deliberate steps** — a
 file alone is not enough:
 
-1. Drop the replacement at `~/.codewhale/prompts/constitution.md` (under
-   `$CODEWHALE_HOME` when set).
-2. Set the explicit opt-in flag `CODEWHALE_ALLOW_BASE_PROMPT_OVERRIDE=1`
+1. Drop the replacement at `~/.coding-assistant/prompts/constitution.md` (under
+   `$CODING_ASSISTANT_HOME` when set).
+2. Set the explicit opt-in flag `CODING_ASSISTANT_ALLOW_BASE_PROMPT_OVERRIDE=1`
    (`true`/`on`/`yes` also accepted).
 
 If the file exists but the flag is unset, the override is **ignored** (with a
@@ -400,23 +400,23 @@ is a no-op**, so existing installs keep the bundled prompt.
 
 Scope is deliberately narrow: only the byte-stable **base prompt segment** is
 overridable. Mode deltas, the approval policy, the tool taxonomy, Context
-Management, and the Compaction Relay are still owned by Codewhale's runtime
+Management, and the Compaction Relay are still owned by Coding Assistant's runtime
 assembly, so an override **cannot remove safety-relevant guidance** (sandbox,
 approvals) — it only swaps the task/voice framing. To customize ordinary
 personal behavior, prefer `/constitution`; to customize per-repo behavior,
-prefer `AGENTS.md` + `.codewhale/constitution.json` above.
+prefer `AGENTS.md` + `.coding-assistant/constitution.json` above.
 
 ## Where It Looks
 
 Default config path:
 
-- `~/.codewhale/config.toml`
+- `~/.coding-assistant/config.toml`
 - Legacy fallback: `~/.deepseek/config.toml`
 
 Overrides:
 
-- CLI: `codewhale --config /path/to/config.toml`
-- Env: `CODEWHALE_CONFIG_PATH=/path/to/config.toml`
+- CLI: `coding-assistant --config /path/to/config.toml`
+- Env: `CODING_ASSISTANT_CONFIG_PATH=/path/to/config.toml`
 - Legacy env alias: `DEEPSEEK_CONFIG_PATH=/path/to/config.toml`
 
 If both are set, `--config` wins. Environment variable overrides are applied after the file is loaded.
@@ -425,11 +425,11 @@ The selected config also selects the saved terminal preferences used by the CLI
 and the interactive TUI. A file named `config.toml` uses `settings.toml` in the
 same directory. A custom filename gets its own companion, for example
 `demo.toml` uses `demo.toml.settings.toml`. Home and legacy home config paths
-retain the usual home settings fallback. A workspace `.codewhale/config.toml`
+retain the usual home settings fallback. A workspace `.coding-assistant/config.toml`
 remains project-scoped. Terminal preferences edited in a project use the
 user profile. Credentials and session history keep their usual locations.
 
-`codewhale --config demo.toml config unset calm_mode` removes the saved
+`coding-assistant --config demo.toml config unset calm_mode` removes the saved
 preference. `config get calm_mode --json` shows its configured and effective
 values, including environment overrides.
 
@@ -464,26 +464,26 @@ The legacy `[projects."/absolute/path/to/project"]` table is also accepted for
 this user-owned override.
 
 In interactive mode, the per-project overlay
-`<workspace>/.codewhale/config.toml` is applied after this user entry. A
+`<workspace>/.coding-assistant/config.toml` is applied after this user entry. A
 project-level `allow_shell = false` can still tighten the session; project-level
 `allow_shell = true` is ignored.
 
 ### Per-project overlay (#485)
 
 When the TUI starts in a workspace that contains a regular-file
-`<workspace>/.codewhale/config.toml`, the safe values declared in that file are
+`<workspace>/.coding-assistant/config.toml`, the safe values declared in that file are
 merged on top of the global config. Legacy
-`<workspace>/.deepseek/config.toml` files are still read when the Codewhale path
+`<workspace>/.deepseek/config.toml` files are still read when the Coding Assistant path
 is absent. Symlinked project config files are rejected. This lets a repo suggest
 a model or tighten local safety posture without touching the user's
-`~/.codewhale/config.toml`. Pass `--no-project-config` to skip the overlay for
+`~/.coding-assistant/config.toml`. Pass `--no-project-config` to skip the overlay for
 one launch.
 
 Supported keys in the project overlay (top-level fields only):
 
 | Key | Effect |
 |---|---|
-| `model` | override `default_text_model`; `codewhale model resolve` reports it as `project config model` |
+| `model` | override `default_text_model`; `coding-assistant model resolve` reports it as `project config model` |
 | `reasoning_effort` | force `"high"` / `"max"` for a complex repo |
 | `approval_policy` | only values that tighten the user's current permission posture |
 | `sandbox_mode` | only values that tighten the user's current sandbox posture |
@@ -496,7 +496,7 @@ personal pin. **Enter** uses the selected model and thinking level for the
 current session. Click **Set startup** or press **Shift+D** to apply the route
 and save it for future sessions. While filtering, use **Ctrl+P** to toggle
 the pin and **Alt+D** to set startup. The startup selection is stored in
-`~/.codewhale/config.toml` and `settings.toml`. Shift+D on the model this
+`~/.coding-assistant/config.toml` and `settings.toml`. Shift+D on the model this
 project pins saves nothing, so one repo's choice never becomes the default in
 every other workspace; saving a different model notes that the project still
 pins its own model here.
@@ -507,50 +507,50 @@ Credential, endpoint, provider-selection, MCP config, hooks, skills,
 retry, hotbar bindings, and `instructions = [...]` settings stay user-global.
 If a repo-local config declares `api_key`, `base_url`, `providers`, `provider`,
 `mcp_config_path`, `hotbar`, `allow_shell = true`, or `instructions`,
-Codewhale ignores that key and keeps the user's global setting.
+Coding Assistant ignores that key and keeps the user's global setting.
 
-The consolidated `codewhale` runtime uses `~/.codewhale/config.toml` for
-provider and model settings. `codewhale auth set --provider deepseek` saves
-the key in the local secret store (a private file under `~/.codewhale/secrets/`
+The consolidated `coding-assistant` runtime uses `~/.coding-assistant/config.toml` for
+provider and model settings. `coding-assistant auth set --provider deepseek` saves
+the key in the local secret store (a private file under `~/.coding-assistant/secrets/`
 by default; the OS keychain is an explicit option), rather than writing it
 into that config file. Legacy `~/.deepseek/config.toml` is migrated on first
-launch when needed. `codewhale --model deepseek-v4-flash` is forwarded to the
-TUI as `CODEWHALE_MODEL`. The dispatcher no longer writes `DEEPSEEK_*` twins;
-a value you set yourself remains a legacy alias when its `CODEWHALE_*`
+launch when needed. `coding-assistant --model deepseek-v4-flash` is forwarded to the
+TUI as `CODING_ASSISTANT_MODEL`. The dispatcher no longer writes `DEEPSEEK_*` twins;
+a value you set yourself remains a legacy alias when its `CODING_ASSISTANT_*`
 equivalent is unset.
 
 ### Account provider keys
 
-`/connect` offers Connect on this computer, and Continue with Codewhale
+`/connect` offers Connect on this computer, and Continue with Coding Assistant
 in 0.10.6 (see [Account](ACCOUNT.md)). The
 account path signs in and lists usable model connections reported by the
 account service. When none are ready, it offers retry or on-computer setup.
 Sign-in alone does not supply model access or change the selected model.
 Local provider keys and local models never need an account; use `/provider`
-or `codewhale auth set --provider <provider>` to manage them.
+or `coding-assistant auth set --provider <provider>` to manage them.
 
 For an account that supports saved provider keys, these commands manage them:
 
 ```bash
-codewhale account keys list              # configured status, never secret values
-codewhale account keys remove deepseek   # remove the account's saved key
+coding-assistant account keys list              # configured status, never secret values
+coding-assistant account keys remove deepseek   # remove the account's saved key
 ```
 
 Login never uploads local keys, and removing an account key does not change
 local copies or revoke the key at the provider.
 
 The account session is separate from provider keys. In 0.10.6, `/login` signs in inside
-the TUI and `codewhale login` does so from the shell. `codewhale account status`
-inspects it. `/logout`, `codewhale logout` and `codewhale account logout` remove
+the TUI and `coding-assistant login` does so from the shell. `coding-assistant account status`
+inspects it. `/logout`, `coding-assistant logout` and `coding-assistant account logout` remove
 only the account session for the selected `--profile`. The explicit
-`codewhale logout --all` action also clears saved model credentials.
+`coding-assistant logout --all` action also clears saved model credentials.
 Account sessions use the private `0600`
-Codewhale secrets file, scoped to the profile and account API origin; they do
-not use the OS keychain. The older `codewhale cloud ...` spelling remains an
+Coding Assistant secrets file, scoped to the profile and account API origin; they do
+not use the OS keychain. The older `coding-assistant cloud ...` spelling remains an
 alias for account commands.
 
-With a compatible account server, set `CODEWHALE_DEVICE_ENROLLMENT=1`
-and run `codewhale login` or `/login` to try device approval. Confirm the
+With a compatible account server, set `CODING_ASSISTANT_DEVICE_ENROLLMENT=1`
+and run `coding-assistant login` or `/login` to try device approval. Confirm the
 code and listed capabilities in your browser. Remote control still requires
 separate approval for each folder. Provider keys stay in the account vault.
 
@@ -566,8 +566,8 @@ Browser sign-out only ends the browser session. Approve the device again
 after 30 idle days or 90 days from approval, whichever comes first.
 
 To use account connectors in the device preview, review a trusted project's
-`.codewhale/mcp.json`. The reserved server name is `codewhale-account` and its
-only supported URL is `https://api.codewhale.net/api/plugins/mcp`. Leave
+`.coding-assistant/mcp.json`. The reserved server name is `coding-assistant-account` and its
+only supported URL is `https://api.coding-assistant.net/api/plugins/mcp`. Leave
 authentication and headers unset. Use `/mcp review`, check the complete file,
 then run `/mcp approve` with that exact digest and `/mcp reload`. An account,
 profile or device change requires fresh approval. The project never receives
@@ -575,7 +575,7 @@ the account credential.
 
 ### Portable config bundles
 
-`codewhale config export --portable [--project] [--out FILE]` writes a
+`coding-assistant config export --portable [--project] [--out FILE]` writes a
 portable, secret-free bundle of your configuration: sorted TOML with
 credential and machine-specific keys (API keys, base URLs, socket paths)
 dropped, never a redacted placeholder in their place. Without `--out` the
@@ -590,9 +590,9 @@ paths) and local endpoints or executables (`[lifecycle_outbox]`,
 userinfo, a token-named query parameter, or a Slack/Discord/Teams webhook
 path — are treated as credentials.
 
-`codewhale config import <FILE|HTTPS_URL|-> [--dry-run] [--yes] [--project]`
+`coding-assistant config import <FILE|HTTPS_URL|-> [--dry-run] [--yes] [--project]`
 applies a bundle. The envelope is strict (`schema_version = 1`, kind
-`codewhale.portable-config`; unknown fields fail). Import prints a
+`coding-assistant.portable-config`; unknown fields fail). Import prints a
 deterministic plan — added / changed / skipped / conflicting / rejected —
 then asks for consent unless `--yes` is given; headless use requires it.
 Credential-shaped entries are rejected by key name and by value shape;
@@ -631,7 +631,7 @@ user-global or process-scoped, so a key saved in one repo resolves identically
 in every other repo. Repo-local config never carries credential material — the
 project overlay above reads only its allowlisted keys and ignores `api_key`,
 and a credential write aimed at a workspace-scoped config is rescoped to the
-user-global `~/.codewhale/config.toml` (#5045, #5193).
+user-global `~/.coding-assistant/config.toml` (#5045, #5193).
 
 For the active provider, the runtime resolves the API key in this exact order
 (first match wins):
@@ -639,10 +639,10 @@ For the active provider, the runtime resolves the API key in this exact order
 1. **Route-specific auth contract.** Routes whose `auth_mode` disables API
    keys stop here with no credential. OAuth routes use their explicitly
    granted token: the official `openai-codex` plan route accepts only
-   Codewhale-owned credentials from `codewhale auth chatgpt`, bound to its
+   CodingAssistant-owned credentials from `coding-assistant auth chatgpt`, bound to its
    issued registration and verified account. Imported Codex CLI and process
    tokens cannot authorize this route;
-   `[providers.xai] auth_mode = "oauth"` reads Codewhale's own xAI
+   `[providers.xai] auth_mode = "oauth"` reads Coding Assistant's own xAI
    device-login store (or a consent-granted Grok CLI file).
 2. **Explicit CLI key.** `--api-key` forwarded with its source marker wins
    over every saved slot.
@@ -657,7 +657,7 @@ For the active provider, the runtime resolves the API key in this exact order
    the named environment variable. For custom providers an unset or empty
    binding is a loud error, not a silent fallback (#5104).
 5. **Secret store.** The durable per-provider slot written by
-   `codewhale auth set` (file-backed under `~/.codewhale/secrets/` by
+   `coding-assistant auth set` (file-backed under `~/.coding-assistant/secrets/` by
    default; the OS keyring only when explicitly selected). Skipped for named
    custom routes, self-hosted providers, custom endpoints other than an
    explicitly authenticated loopback, and routes whose `auth_mode` needs no
@@ -671,18 +671,18 @@ For the active provider, the runtime resolves the API key in this exact order
    guidance.
 
 Legacy compatibility: `~/.deepseek/config.toml` is migrated into
-`~/.codewhale/config.toml` on first launch, `DEEPSEEK_*` environment
-variables remain accepted aliases for the `CODEWHALE_*` forms, and
-`DEEPSEEK_SECRET_BACKEND` is the legacy alias for `CODEWHALE_SECRET_BACKEND`.
+`~/.coding-assistant/config.toml` on first launch, `DEEPSEEK_*` environment
+variables remain accepted aliases for the `CODING_ASSISTANT_*` forms, and
+`DEEPSEEK_SECRET_BACKEND` is the legacy alias for `CODING_ASSISTANT_SECRET_BACKEND`.
 
-Run `codewhale auth status` to inspect the active provider's config
+Run `coding-assistant auth status` to inspect the active provider's config
 file, OS keyring backend, environment variable, winning source, and last-four
 label without printing the key itself. The command only probes the active
 provider's keyring entry.
 
 For hosted, generic OpenAI-compatible, self-hosted, OpenAI Responses, or native
 Anthropic providers, set `provider = "<id>"` or pass
-`codewhale --provider <id>`. The canonical provider IDs are `deepseek`,
+`coding-assistant --provider <id>`. The canonical provider IDs are `deepseek`,
 `nvidia-nim`, `openai`, `atlascloud`, `wanjie-ark`, `volcengine`,
 `openrouter`, `orcarouter`, `xiaomi-mimo`, `novita`, `fireworks`,
 `siliconflow`, `arcee`, `siliconflow-CN`, `moonshot`, `sglang`, `vllm`,
@@ -690,21 +690,21 @@ Anthropic providers, set `provider = "<id>"` or pass
 `anthropic`, `openmodel`, `zai`, `stepfun`, `minimax`, `deepinfra`,
 `sakana`, `longcat`, `opencode-go`, `opencode-zen`, `meta`, `xai`,
 `mistral`, `telecomjs`, `modelstudio-token-plan`, `google`,
-`edenai`, `concentrate`, `codewhale`, and `custom` (a user-defined OpenAI-compatible endpoint via
+`edenai`, `concentrate`, `coding-assistant`, and `custom` (a user-defined OpenAI-compatible endpoint via
 `[providers.<name>]`).
 For the provider-by-provider registry, including wire protocol, auth variables,
 default base URLs, model IDs, and capability metadata, see
 [PROVIDERS.md](PROVIDERS.md).
 The facade saves provider credentials in the local secret store and forwards
 the resolved key, base URL, provider, and model to the TUI process. Use
-`codewhale auth set --provider nvidia-nim --api-key "YOUR_NVIDIA_API_KEY"` or
-`codewhale auth set --provider openai --api-key "YOUR_OPENAI_COMPATIBLE_API_KEY"` or
-`codewhale auth set --provider atlascloud --api-key "YOUR_ATLASCLOUD_API_KEY"` or
-`codewhale auth set --provider wanjie-ark --api-key "YOUR_WANJIE_API_KEY"` or
-`codewhale auth set --provider xiaomi-mimo --api-key "YOUR_XIAOMI_KEY"` or
-`codewhale auth set --provider fireworks --api-key "YOUR_FIREWORKS_API_KEY"` or
-`codewhale auth set --provider siliconflow --api-key "YOUR_SILICONFLOW_API_KEY"` or
-`codewhale auth set --provider arcee --api-key "YOUR_ARCEE_API_KEY"` or the
+`coding-assistant auth set --provider nvidia-nim --api-key "YOUR_NVIDIA_API_KEY"` or
+`coding-assistant auth set --provider openai --api-key "YOUR_OPENAI_COMPATIBLE_API_KEY"` or
+`coding-assistant auth set --provider atlascloud --api-key "YOUR_ATLASCLOUD_API_KEY"` or
+`coding-assistant auth set --provider wanjie-ark --api-key "YOUR_WANJIE_API_KEY"` or
+`coding-assistant auth set --provider xiaomi-mimo --api-key "YOUR_XIAOMI_KEY"` or
+`coding-assistant auth set --provider fireworks --api-key "YOUR_FIREWORKS_API_KEY"` or
+`coding-assistant auth set --provider siliconflow --api-key "YOUR_SILICONFLOW_API_KEY"` or
+`coding-assistant auth set --provider arcee --api-key "YOUR_ARCEE_API_KEY"` or the
 matching provider ID from [PROVIDERS.md](PROVIDERS.md) to save provider keys
 through the facade. The generic `openai` provider defaults
 to `https://api.openai.com/v1`, accepts `OPENAI_BASE_URL`, and defaults to
@@ -717,14 +717,14 @@ Wanjie Ark's OpenAI-compatible endpoint at
 and passes model IDs through unchanged because Wanjie model access is
 account-scoped. SGLang, vLLM, and Ollama are
 self-hosted and can run without an API key by default. Ollama defaults to
-`http://localhost:11434/v1` and sends model tags such as `codewhale-coder:1.3b`
+`http://localhost:11434/v1` and sends model tags such as `coding-assistant-coder:1.3b`
 or `qwen2.5-coder:7b` unchanged. Self-hosted providers and loopback custom
 URLs (`localhost`, `127.0.0.1`, `[::1]`, `0.0.0.0`) do not read the secret store
 unless API-key auth is explicitly requested; use an env var or config-file key
 when a local server does require bearer auth.
 Ollama Cloud is the separate hosted `ollama-cloud` provider. It defaults to
 `https://ollama.com/v1` and `gpt-oss:120b`; save its key with
-`codewhale auth set --provider ollama-cloud`. Ambient auth reads
+`coding-assistant auth set --provider ollama-cloud`. Ambient auth reads
 `OLLAMA_CLOUD_API_KEY` first, then Ollama's official `OLLAMA_API_KEY`.
 SiliconFlow defaults to `https://api.siliconflow.com/v1`, accepts
 `SILICONFLOW_BASE_URL`, and uses `deepseek-ai/DeepSeek-V4-Pro` by default.
@@ -732,7 +732,7 @@ SiliconFlow defaults to `https://api.siliconflow.com/v1`, accepts
 `https://api.siliconflow.cn/v1` with the `[providers.siliconflow_cn]` table and
 `SILICONFLOW_API_KEY` credential slot.
 Arcee AI defaults to `https://api.arcee.ai/api/v1`, accepts `ARCEE_BASE_URL`,
-and uses `trinity-large-thinking` by default for Codewhale agent work.
+and uses `trinity-large-thinking` by default for Coding Assistant agent work.
 `trinity-large-preview` is also listed as a direct Arcee API model; OpenRouter's
 `arcee-ai/trinity-large-thinking` remains the OpenRouter namespaced form, while
 the direct Arcee provider uses the bare `trinity-large-thinking` ID. Direct
@@ -741,7 +741,7 @@ is reasoning-capable, while Preview is not marked as a thinking model.
 
 ### OpenRouter vendor pinning
 
-OpenRouter serves each model through several upstream vendors, and Codewhale
+OpenRouter serves each model through several upstream vendors, and Coding Assistant
 can pin requests to a vendor with `[providers.openrouter] vendor` (#6007):
 
 ```toml
@@ -754,7 +754,7 @@ vendor = "deepinfra" # copy the vendor slug from the model's OpenRouter page
 This sends `"provider": {"order": ["deepinfra"], "allow_fallbacks": false}`
 on OpenRouter requests. A base slug can match multiple endpoint variants;
 copy a full slug such as `deepinfra/turbo` to select one variant. An unavailable
-pin fails at OpenRouter. Codewhale's separate `fallback_providers` setting can
+pin fails at OpenRouter. Coding Assistant's separate `fallback_providers` setting can
 still switch the whole route after a recoverable error.
 
 The pin applies across OpenRouter models, including auxiliary requests on that
@@ -766,7 +766,7 @@ Model strings still pass through verbatim: `:floor` sorts by price, `:nitro`
 sorts by throughput, and `@preset/my-team-preset` references an account preset.
 See OpenRouter's [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
 and [presets](https://openrouter.ai/docs/guides/features/presets) documentation.
-Codewhale does not fetch per-vendor endpoint prices or availability; pinned
+Coding Assistant does not fetch per-vendor endpoint prices or availability; pinned
 usage reports a routing-dependent unknown cost instead of a catalog estimate.
 
 ### Custom OpenAI-Compatible Gateways
@@ -839,7 +839,7 @@ pay-as-you-go (`https://api.stepfun.ai/v1`) or a Step Plan subscription
 (`https://api.stepfun.ai/step_plan/v1`) — and validates the key against the
 endpoint you pick before saving it. The answer is written to
 `[providers.stepfun].base_url` and nowhere else. If that key already holds a
-base URL Codewhale does not recognize as one of those two routes, the question
+base URL Coding Assistant does not recognize as one of those two routes, the question
 is skipped and your value is left untouched.
 
 Alibaba Bailian / Model Studio DashScope Qwen routes use the same OpenAI
@@ -856,13 +856,13 @@ context_window = 1000000
 ```
 
 Use the regional DashScope `compatible-mode/v1` base URL that matches the
-region of your API key. Codewhale keeps `qwen-plus` scoped to the `openai`
+region of your API key. Coding Assistant keeps `qwen-plus` scoped to the `openai`
 provider route and does not infer a different provider from the model prefix.
 The same rule applies to all provider-prefixed model strings: a prefix such as
 `deepseek-ai/...` or `deepseek/...` is a provider-owned wire ID under the
 selected provider, not an automatic switch to the DeepSeek provider.
 Set `context_window` to the gateway/model's real total context window when it
-differs from Codewhale's static model metadata. See
+differs from Coding Assistant's static model metadata. See
 [Context length (context window)](#context-length-context-window) for the full
 resolution order and for how to check which value is in effect.
 
@@ -881,7 +881,7 @@ does not accidentally rewrite `/models` or `/beta/completions`.
 
 For private gateways with broken or intercepted certificates, use
 `SSL_CERT_FILE` with a trusted CA bundle. The legacy provider-table key
-`insecure_skip_tls_verify = true` is still parsed so `codewhale doctor --full` can
+`insecure_skip_tls_verify = true` is still parsed so `coding-assistant doctor --full` can
 report stale configs, but provider clients reject it instead of disabling TLS
 certificate verification.
 
@@ -890,13 +890,13 @@ when they use localhost or loopback addresses. For a non-local `http://`
 gateway, launch with `DEEPSEEK_ALLOW_INSECURE_HTTP=1` only on a trusted network:
 
 ```bash
-DEEPSEEK_ALLOW_INSECURE_HTTP=1 codewhale
+DEEPSEEK_ALLOW_INSECURE_HTTP=1 coding-assistant
 ```
 
 Third-party OpenAI-compatible gateways that need extra request headers can set
 `http_headers = { "X-Model-Provider-Id" = "your-model-provider" }` at the top
 level or under a provider table such as `[providers.deepseek]`. When configured,
-codewhale sends those custom headers on model API requests. The equivalent
+coding-assistant sends those custom headers on model API requests. The equivalent
 environment override is `DEEPSEEK_HTTP_HEADERS`, using comma-separated
 `name=value` pairs such as
 `X-Model-Provider-Id=your-model-provider,X-Gateway-Route=dev`. `Authorization`
@@ -905,7 +905,7 @@ setting.
 
 ### Vision Model
 
-Codewhale's chat provider and `image_analyze` tool are configured separately.
+Coding Assistant's chat provider and `image_analyze` tool are configured separately.
 The main chat path remains the selected text/tool provider; image analysis runs
 through `[vision_model]` when the `vision_model` feature is enabled.
 
@@ -1088,19 +1088,19 @@ cross_provider = false  # default false
   toggle for `cross_provider`; it has to be set in config. A decision router
   always chooses within the active provider.
 
-To bootstrap MCP and skills directories at their resolved paths, run `codewhale setup`.
-To only scaffold MCP, run `codewhale mcp init`.
+To bootstrap MCP and skills directories at their resolved paths, run `coding-assistant setup`.
+To only scaffold MCP, run `coding-assistant mcp init`.
 
 Note: `setup`, `doctor`, `mcp`, `features`, `sessions`, `resume`/`fork`, `exec`,
-`review`, and `eval` are all available from the installed `codewhale` command.
+`review`, and `eval` are all available from the installed `coding-assistant` command.
 The consolidated dispatcher also provides `auth`, `config`, `model`, `thread`, `sandbox`,
 `app-server`, `mcp-server`, `completions`, `login`/`logout`, `account`,
 `metrics`, `update`, `lane`, `workflow`, and `web`. Plain prompts enter the
-in-process TUI runtime. Release installers expose the same bytes as `codew`.
+in-process TUI runtime. Release installers expose the same bytes as `ca`.
 
 ### Startup Update Checks
 
-By default, the TUI starts a background check for the latest stable Codewhale
+By default, the TUI starts a background check for the latest stable Coding Assistant
 release and shows a short toast only when a newer release is available and the
 official release assets are complete. The check never blocks startup, never
 blocks a turn, and fails silently when offline.
@@ -1124,14 +1124,14 @@ mode = "auto"    # auto (default): download in the background, apply at next sta
                  # notify: tell me only;  off: no checks
 ```
 
-`codewhale config set update.mode notify` writes it. `CODEWHALE_UPDATE_MODE`
+`coding-assistant config set update.mode notify` writes it. `CODING_ASSISTANT_UPDATE_MODE`
 overrides it, and an organization policy file overrides both; see
 [INSTALL.md](INSTALL.md#automatic-updates) for the full flow, signing, the
-policy file and `codewhale update --rollback`.
+policy file and `coding-assistant update --rollback`.
 
 #### Throttling
 
-The answer is cached in `~/.codewhale/update-check.json` and reused for
+The answer is cached in `~/.coding-assistant/update-check.json` and reused for
 `check_interval_hours` (default `6`). Only the *network request* is throttled —
 the notice still appears on every launch while an update is outstanding. Set `0`
 to check on every launch.
@@ -1152,7 +1152,7 @@ a non-falsey value:
 
 | Variable | Why |
 | --- | --- |
-| `CODEWHALE_NO_UPDATE_CHECK` | Explicit opt-out. |
+| `CODING_ASSISTANT_NO_UPDATE_CHECK` | Explicit opt-out. |
 | `NO_UPDATE_NOTIFIER` | The cross-CLI convention, honored for compatibility. |
 | `CI`, `CONTINUOUS_INTEGRATION`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `CIRCLECI`, `JENKINS_URL`, `TEAMCITY_VERSION`, `TF_BUILD` | Automated build; nobody is at the terminal. |
 
@@ -1161,49 +1161,49 @@ Values of `""`, `0`, `false`, `no`, and `off` do not count as set, so a
 
 #### Which update command is offered
 
-Codewhale never installs anything on its own — it only tells you an update
+Coding Assistant never installs anything on its own — it only tells you an update
 exists. The command it names depends on how the running binary was installed,
 detected from its path:
 
 | Install | Command offered |
 | --- | --- |
-| GitHub release binary (including Termux) | `codewhale update` |
-| npm (`node_modules` on the path) | `npm install -g codewhale@latest` |
-| Homebrew (`Cellar` / `linuxbrew` prefix) | `brew upgrade codewhale` |
-| `cargo install` (`~/.cargo/bin`) | `cargo install codewhale-cli --locked --force` |
+| GitHub release binary (including Termux) | `coding-assistant update` |
+| npm (`node_modules` on the path) | `npm install -g coding-assistant@latest` |
+| Homebrew (`Cellar` / `linuxbrew` prefix) | `brew upgrade coding-assistant` |
+| `cargo install` (`~/.cargo/bin`) | `cargo install coding-assistant-cli --locked --force` |
 
-For package-managed installs the notice also warns against `codewhale update`:
+For package-managed installs the notice also warns against `coding-assistant update`:
 replacing a binary Homebrew or npm owns leaves the manager describing a version
 that is no longer on disk, and the next upgrade silently reverts you.
 
-Override the detection with `CODEWHALE_INSTALL_METHOD=npm|homebrew|cargo|binary`
+Override the detection with `CODING_ASSISTANT_INSTALL_METHOD=npm|homebrew|cargo|binary`
 if you relocated the binary somewhere the path heuristics cannot read.
 
 To redirect the startup check, set `update_uri` to an internal endpoint that
 returns GitHub-compatible latest-release JSON. Minimal mirror metadata with a
-`tag_name` field is accepted; if `assets` are present, Codewhale requires the
+`tag_name` field is accepted; if `assets` are present, Coding Assistant requires the
 same uploaded asset set as the official release before showing the toast.
 
 ```toml
 [update]
 check_for_updates = true
-update_uri = "https://internal.mirror.example/codewhale/releases/latest"
+update_uri = "https://internal.mirror.example/coding-assistant/releases/latest"
 ```
 
 When `update_uri` is not set, startup checks honor release mirror environment
-variables such as `CODEWHALE_RELEASE_BASE_URL` before falling back to the
+variables such as `CODING_ASSISTANT_RELEASE_BASE_URL` before falling back to the
 official GitHub API endpoint. If a configured `update_uri` cannot be fetched or
 parsed and a release mirror env var is set, the TUI falls back to that mirror
 instead of failing startup.
 
 #### What's new after an update
 
-The first time Codewhale starts after its version goes up, it says so once and
-links that version's release notes on codewhale.net:
+The first time Coding Assistant starts after its version goes up, it says so once and
+links that version's release notes on coding-assistant.net:
 
 ```text
 Updated to 0.10.2. Got 12 features, 31 fixes and 8 other changes.
-Release notes: https://codewhale.net/en/changelog/0.10.2
+Release notes: https://coding-assistant.net/en/changelog/0.10.2
 ```
 
 The counts come from the changelog compiled into the binary. Entries under
@@ -1224,7 +1224,7 @@ servers, JSON output and non-terminal runs never show it; the next start that
 can show it does.
 
 Nothing is shown on a fresh install or after a downgrade. The version that
-last started is recorded in `~/.codewhale/last-launch.json`. The notice reads
+last started is recorded in `~/.coding-assistant/last-launch.json`. The notice reads
 only local files, so it is independent of `check_for_updates`. To turn it off:
 
 ```toml
@@ -1242,7 +1242,7 @@ synthesis sub-agent and no per-call `raw = true` escape.
 `[workshop] large_output_threshold_tokens` and
 `[workshop.per_tool_thresholds]` (exact model-visible tool names such as
 `bash`) only take effect when the process opts in to adaptive evidence
-routing with `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING=1`; they set where a result
+routing with `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING=1`; they set where a result
 stops being inline and becomes handle-only evidence.
 
 Two optional byte ceilings (#5367) apply either way:
@@ -1261,9 +1261,9 @@ Two optional byte ceilings (#5367) apply either way:
 ## Context length (context window)
 
 Also called context size, context limit, max context, or window. This is the
-total token window Codewhale budgets against, and it drives the header/footer
+total token window Coding Assistant budgets against, and it drives the header/footer
 context percent, the auto-compaction trigger, context-pressure checks, and the
-request output cap. If Codewhale compacts at 128K on a model you know serves a
+request output cap. If Coding Assistant compacts at 128K on a model you know serves a
 1M window, this is the setting to change (#5134).
 
 **See what is in effect, and where the value came from.** Every one of these
@@ -1289,8 +1289,8 @@ context_window = 1048576
 or from the CLI:
 
 ```bash
-codewhale config set providers.moonshot.context_window 1048576
-codewhale config unset providers.moonshot.context_window   # back to automatic
+coding-assistant config set providers.moonshot.context_window 1048576
+coding-assistant config unset providers.moonshot.context_window   # back to automatic
 ```
 
 Use the table for the provider you are actually on (`providers.openai`,
@@ -1316,8 +1316,8 @@ that model only — every other model on the provider still resolves against
 `context_window` and the rungs below. From the CLI:
 
 ```bash
-codewhale config set 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"' 204800
-codewhale config unset 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"'
+coding-assistant config set 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"' 204800
+coding-assistant config unset 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"'
 ```
 
 For an older configuration with `provider = "custom"` and a top-level `base_url`, the editor saves limits in a top-level `[model_context_windows]` table. This preserves the route used by existing sessions. A profile that inherits this older route must select a named provider to save its own limit.
@@ -1342,7 +1342,7 @@ rung:
 5. `catalog` — the bundled route catalog (hand-curated offerings first, then
    the bundled Models.dev rows). The official `openai-codex` roster supplies
    account-specific model choices, not context-window metadata. Refresh it
-   with `codewhale models --update --provider openai-codex`; Codewhale does
+   with `coding-assistant models --update --provider openai-codex`; Coding Assistant does
    not read `$CODEX_HOME` for this route.
 6. `model-name hint` — an `_Nk` suffix parsed from the model name itself
    (`qwen3-32b-256k` → 256,000), vendor-agnostic. A naming convention the
@@ -1353,8 +1353,8 @@ rung:
    [`MODELS_AND_PROVIDERS.md`](MODELS_AND_PROVIDERS.md)): 200,000 for
    Anthropic-wire routes, 272,000 for `gpt-6.3-astra` on `openai-codex`,
    128,000 for other `openai-codex` models, 8,192 for Ollama,
-   otherwise Codewhale's reviewed per-model limits
-   (`codewhale_models::context_window_for_model`), and finally 128,000 when the
+   otherwise Coding Assistant's reviewed per-model limits
+   (`coding_assistant_models::context_window_for_model`), and finally 128,000 when the
    model is unknown.
 
 ### What "(unverified)" means
@@ -1373,15 +1373,15 @@ window is a hard override and renders as `configured` (or
 Output ceilings follow the same rule (#5440): an Anthropic-family model the
 catalog does not describe keeps the 64K Messages floor as its clamp, labeled
 `unverified` (or an "assumed floor") instead of `documented`. The official
-ChatGPT plan preview does not accept `max_output_tokens`; Codewhale sends no
+ChatGPT plan preview does not accept `max_output_tokens`; Coding Assistant sends no
 output-token cap on that route. A local request budget is not an upstream
 limit or a guarantee about the completed response length.
 
 There is no environment variable for the context window; the provider-table
 `context_window` and per-model `model_context_windows` keys are the user
 knobs. They are the right ones to set when a gateway or self-hosted runtime
-serves a window Codewhale's catalog does not model — per-model when only some
-of a provider's routes differ, provider-wide when they all do. Codewhale will
+serves a window Coding Assistant's catalog does not model — per-model when only some
+of a provider's routes differ, provider-wide when they all do. Coding Assistant will
 not invent a window it cannot justify — it falls back to a conservative value,
 labels it `fallback`, and marks it `(unverified)` at every surface that shows
 it.
@@ -1400,9 +1400,9 @@ it.
   `[compaction] retained_user_message_tokens` (config.toml): standing
   summarizer instructions and the verbatim user-message retention budget. See
   the `compaction.*` entry in the config-key reference below.
-- `CODEWHALE_MAX_OUTPUT_TOKENS` (environment variable; legacy alias
+- `CODING_ASSISTANT_MAX_OUTPUT_TOKENS` (environment variable; legacy alias
   `DEEPSEEK_MAX_OUTPUT_TOKENS`): overrides the requested output cap. Without an
-  override, Codewhale starts at the safe `65536` request cap and intersects it
+  override, Coding Assistant starts at the safe `65536` request cap and intersects it
   with any smaller documented model or route ceiling; a catalog `max_output`
   such as DeepSeek V4's 384K remains a capability ceiling, not the amount every
   response requests. Explicit overrides are preserved within the resolved
@@ -1415,7 +1415,7 @@ it.
   default instead of activating a stale legacy setting. There is no
   `max_output_tokens` key in `config.toml`.
 
-Before compaction replaces conversation history, Codewhale durably saves the
+Before compaction replaces conversation history, Coding Assistant durably saves the
 original messages to the session's `artifacts/context-transfer-<id>.json` and,
 when a model summary is produced, its handoff to the matching `.md` file.
 These use the existing session artifact store and persistence redaction.
@@ -1428,8 +1428,8 @@ model knows the archive exists. Pressure metadata
 shows estimated input tokens and the configured trigger; it is an estimate, not
 an exact promise about a provider's remaining context.
 
-Compaction history is available through `codewhale metrics` (or `--json`) and
-`audit.log` in the Codewhale home. Completed passes record their trigger,
+Compaction history is available through `coding-assistant metrics` (or `--json`) and
+`audit.log` in the Coding Assistant home. Completed passes record their trigger,
 summary/pruning path, message and estimated-token counts, effective threshold,
 and summarizer token usage. Automatic refusals are recorded once per turn with
 their reason. These are local diagnostics, not provider invoice totals; earlier
@@ -1521,10 +1521,10 @@ model = "gpt-oss:120b"
 
 Select a profile with:
 
-- CLI: `codewhale --profile work`
+- CLI: `coding-assistant --profile work`
 - Env: `DEEPSEEK_PROFILE=work`
 
-If a profile is selected but missing, codewhale exits with an error listing available profiles.
+If a profile is selected but missing, coding-assistant exits with an error listing available profiles.
 
 For local Ollama, omit `providers.ollama.model` to select a tag whose native
 catalog confirms completion support. `/provider ollama`, exec, and Runtime API
@@ -1564,22 +1564,22 @@ A profile's top-level `base_url` now overrides the base file's
 When a top-level value and its table disagree, the table's `base_url` and the
 top-level `api_key` are used, which is what the runtime sent before.
 
-Loading never rewrites the file. The next save Codewhale makes (for example
-`codewhale config set`, `/config ... --save`, or `auth set`) moves the keys,
+Loading never rewrites the file. The next save Coding Assistant makes (for example
+`coding-assistant config set`, `/config ... --save`, or `auth set`) moves the keys,
 keeps comments, writes a one-time credential-free copy of the old file to
 `config.toml.pre-migrate.bak`, and prints one line saying what moved. A
 disagreeing pair is never resolved in the file on its own; both values stay
-until you choose, and `codewhale config doctor` / `codewhale doctor --full` report
-it (sources only, never values). `codewhale config get|set|unset base_url`
+until you choose, and `coding-assistant config doctor` / `coding-assistant doctor --full` report
+it (sources only, never values). `coding-assistant config get|set|unset base_url`
 (and `api_key`) address the active provider's table.
 
 To tidy the file yourself:
 
 ```bash
-codewhale config migrate --dry-run            # show what would move
-codewhale config migrate                      # move it (backup first)
-codewhale config migrate --prefer top-level   # resolve a conflict: keep the top-level value
-codewhale config migrate --prefer table       # resolve a conflict: keep the table value
+coding-assistant config migrate --dry-run            # show what would move
+coding-assistant config migrate                      # move it (backup first)
+coding-assistant config migrate --prefer top-level   # resolve a conflict: keep the top-level value
+coding-assistant config migrate --prefer table       # resolve a conflict: keep the table value
 ```
 
 ## Environment Variables
@@ -1587,16 +1587,16 @@ codewhale config migrate --prefer table       # resolve a conflict: keep the tab
 Most runtime environment variables override config values. API-key variables are
 fallbacks after saved config and keyring credentials.
 
-The three user-facing slots — provider, model, base URL — expose `CODEWHALE_*`
-aliases. When both forms are set the `CODEWHALE_*` value wins; the
+The three user-facing slots — provider, model, base URL — expose `CODING_ASSISTANT_*`
+aliases. When both forms are set the `CODING_ASSISTANT_*` value wins; the
 `DEEPSEEK_*` form is kept for older shells:
 
-- `CODEWHALE_PROVIDER` (preferred) / `DEEPSEEK_PROVIDER` (legacy alias) —
+- `CODING_ASSISTANT_PROVIDER` (preferred) / `DEEPSEEK_PROVIDER` (legacy alias) —
   `deepseek|deepseek-anthropic|nvidia-nim|openai|atlascloud|wanjie-ark|volcengine|openrouter|xiaomi-mimo|novita|fireworks|siliconflow|arcee|siliconflow-CN|moonshot|sglang|vllm|ollama|ollama-cloud|huggingface|modelscope|together|qianfan|openai-codex|anthropic|openmodel|zai|stepfun|minimax|deepinfra|mistral`
-- `CODEWHALE_MODEL` (preferred) / `DEEPSEEK_MODEL` (legacy alias) — default model for the active provider
-- `CODEWHALE_BASE_URL` (preferred) / `DEEPSEEK_BASE_URL` (legacy alias) — base URL for the active provider
+- `CODING_ASSISTANT_MODEL` (preferred) / `DEEPSEEK_MODEL` (legacy alias) — default model for the active provider
+- `CODING_ASSISTANT_BASE_URL` (preferred) / `DEEPSEEK_BASE_URL` (legacy alias) — base URL for the active provider
 
-`CODEWHALE_BASE_URL` applies to the **active** route only. A request pinned to
+`CODING_ASSISTANT_BASE_URL` applies to the **active** route only. A request pinned to
 another provider — a subagent or fleet child, a routed tool, the per-turn
 auto-router, a picker preview — resolves its endpoint from that provider's own
 `[providers.<table>]`, then its provider-scoped variable (`MOONSHOT_BASE_URL`,
@@ -1611,14 +1611,14 @@ route's endpoint takes the generic override away from every route.
 
 Remaining variables:
 
-- `CODEWHALE_LOCAL_PROXY_FALLBACK` (`0`) — keeps reqwest's build-time proxy snapshot; the loopback fallback is on by default. Read once when the first client is built.
+- `CODING_ASSISTANT_LOCAL_PROXY_FALLBACK` (`0`) — keeps reqwest's build-time proxy snapshot; the loopback fallback is on by default. Read once when the first client is built.
 - `DEEPSEEK_API_KEY`
 - `DEEPSEEK_ANTHROPIC_BASE_URL`
 - `DEEPSEEK_HTTP_HEADERS` (custom model request headers, comma-separated `name=value` pairs)
 - `DEEPSEEK_DEFAULT_TEXT_MODEL` (extra legacy alias of `DEEPSEEK_MODEL`)
 - `DEEPSEEK_STREAM_IDLE_TIMEOUT_SECS` (stream idle timeout in seconds; default `900`, clamped to `1..=3600`)
 - `DEEPSEEK_STREAM_OPEN_TIMEOUT_SECS` (connection setup + response-header wait in seconds; default `180`, clamped to `5..=600`; distinct from the per-chunk idle timeout; `stream.open_timeout_secs` (legacy `tui.stream_open_timeout_secs` fallback) wins when positive)
-- `CODEWHALE_CACHE_MAXIMAL` (`1`/`true`/`on`/`yes`) — cache-maximal context mode (#528). When on, the Repo Working Set block materializes the **full current contents** of the top active files into the system prompt each turn (deterministic order, byte-bounded), instead of only listing their paths. The block stays byte-stable while those files are unchanged so DeepSeek's KV prefix cache keeps hitting; editing a file cache-misses from its block onward. Off by default (path list only). Byte caps default to 24 KB per file / 96 KB total.
+- `CODING_ASSISTANT_CACHE_MAXIMAL` (`1`/`true`/`on`/`yes`) — cache-maximal context mode (#528). When on, the Repo Working Set block materializes the **full current contents** of the top active files into the system prompt each turn (deterministic order, byte-bounded), instead of only listing their paths. The block stays byte-stable while those files are unchanged so DeepSeek's KV prefix cache keeps hitting; editing a file cache-misses from its block onward. Off by default (path list only). Byte caps default to 24 KB per file / 96 KB total.
 - `NVIDIA_API_KEY` or `NVIDIA_NIM_API_KEY` (when provider is `nvidia-nim`)
 - `NVIDIA_NIM_BASE_URL`, `NIM_BASE_URL`, or `NVIDIA_BASE_URL`
 - `NVIDIA_NIM_MODEL`
@@ -1668,7 +1668,7 @@ Remaining variables:
 - `OPENAI_CODEX_BASE_URL` or `CODEX_BASE_URL`
 - `OPENAI_CODEX_MODEL` or `CODEX_MODEL`
 - `OPENAI_CODEX_ACCOUNT_ID` or `CODEX_ACCOUNT_ID` (legacy identity hints; ignored by the official ChatGPT plan route)
-- `CODEWHALE_CHATGPT_NEW_ACCOUNT=1` explicitly replaces the single selected ChatGPT registration after a validated browser sign-in
+- `CODING_ASSISTANT_CHATGPT_NEW_ACCOUNT=1` explicitly replaces the single selected ChatGPT registration after a validated browser sign-in
 - `ANTHROPIC_API_KEY`
 - `ANTHROPIC_BASE_URL`
 - `ANTHROPIC_MODEL`
@@ -1702,67 +1702,67 @@ Remaining variables:
 - `OLLAMA_CLOUD_BASE_URL`
 - `OLLAMA_CLOUD_MODEL`
 - `OLLAMA_CLOUD_API_KEY` (preferred Cloud key; `OLLAMA_API_KEY` is the official fallback)
-For every product-level `CODEWHALE_*` variable below, the matching legacy
+For every product-level `CODING_ASSISTANT_*` variable below, the matching legacy
 `DEEPSEEK_*` name is still read as a compatibility fallback; when both are set,
-the `CODEWHALE_*` value wins.
+the `CODING_ASSISTANT_*` value wins.
 
-- `CODEWHALE_TIMING=1` emits local JSON phase durations on stderr for startup, model preparation, tool planning, approval waits and postprocessing. Nested intervals overlap. The records contain only phase, process ID, end time and elapsed microseconds; stream-json stdout is unchanged.
-- `CODEWHALE_LOG_LEVEL` or `RUST_LOG` (`info`/`debug`/`trace` enables lightweight verbose logs)
-- `CODEWHALE_SKILLS_DIR`
-- `CODEWHALE_MCP_CONFIG`
-- `CODEWHALE_MEMORY` (`1|on|true|yes|y|enabled` turns user memory on)
-- `CODEWHALE_MEMORY_PATH`
-- `CODEWHALE_TELEMETRY` / `DEEPSEEK_TELEMETRY` (legacy alias) — anonymous usage
+- `CODING_ASSISTANT_TIMING=1` emits local JSON phase durations on stderr for startup, model preparation, tool planning, approval waits and postprocessing. Nested intervals overlap. The records contain only phase, process ID, end time and elapsed microseconds; stream-json stdout is unchanged.
+- `CODING_ASSISTANT_LOG_LEVEL` or `RUST_LOG` (`info`/`debug`/`trace` enables lightweight verbose logs)
+- `CODING_ASSISTANT_SKILLS_DIR`
+- `CODING_ASSISTANT_MCP_CONFIG`
+- `CODING_ASSISTANT_MEMORY` (`1|on|true|yes|y|enabled` turns user memory on)
+- `CODING_ASSISTANT_MEMORY_PATH`
+- `CODING_ASSISTANT_TELEMETRY` / `DEEPSEEK_TELEMETRY` (legacy alias) — anonymous usage
   counting is on by default in the current source, with a disclosure
-  naming Codewhale, with an easy durable opt-out. Prior explicit
+  naming Coding Assistant, with an easy durable opt-out. Prior explicit
   declines remain off. Accepts `0|1|true|false|yes|no|on|off|enabled|
   disabled`. An explicit "off" is a **floor**: it beats `--telemetry true` and
   `telemetry = true` in config, and a value this list cannot read also resolves
   to off, because a typo in a kill switch must never resolve to "on". See
   [`TELEMETRY.md`](TELEMETRY.md).
-- `CODEWHALE_TELEMETRY_ENDPOINT` / `DEEPSEEK_TELEMETRY_ENDPOINT` (legacy alias)
+- `CODING_ASSISTANT_TELEMETRY_ENDPOINT` / `DEEPSEEK_TELEMETRY_ENDPOINT` (legacy alias)
   — `https://`, or plain `http://` only for literal loopback IPs. Overrides the config file.
   Unset selects the shipped default,
-  `https://telemetry.codewhale.net/v1/telemetry`; setting it to the **empty
+  `https://telemetry.coding-assistant.net/v1/telemetry`; setting it to the **empty
   string** routes batches to a local dry-run file and contacts nobody. Either
   way it only decides where a session sends — it cannot override an opt-out.
-- `CODEWHALE_ALLOW_SHELL` (`1`/`true` enables)
-- `CODEWHALE_APPROVAL_POLICY` (`on-request|untrusted|never`)
-- `CODEWHALE_SANDBOX_MODE` (`read-only|workspace-write|danger-full-access|external-sandbox`)
-- `CODEWHALE_NO_NEW_PRIVS` (`0`/`false`/`no`/`off`/`disabled` opts out) — Linux only. The
+- `CODING_ASSISTANT_ALLOW_SHELL` (`1`/`true` enables)
+- `CODING_ASSISTANT_APPROVAL_POLICY` (`on-request|untrusted|never`)
+- `CODING_ASSISTANT_SANDBOX_MODE` (`read-only|workspace-write|danger-full-access|external-sandbox`)
+- `CODING_ASSISTANT_NO_NEW_PRIVS` (`0`/`false`/`no`/`off`/`disabled` opts out) — Linux only. The
   TUI process sets the kernel's irreversible no-new-privileges flag at startup
-  as defense-in-depth, which blocks `sudo`/`su`/setuid helpers for Codewhale's
+  as defense-in-depth, which blocks `sudo`/`su`/setuid helpers for Coding Assistant's
   whole process tree. The flag is already skipped when the startup sandbox
   mode resolves to `danger-full-access` (#5723), so this variable is the
   explicit override in the remaining cases: set it to a falsey value before
-  launching if you administer through Codewhale as a wheel-group user under a
+  launching if you administer through Coding Assistant as a wheel-group user under a
   narrower posture and need escalation to work (#5413), or set a truthy value
   to force the flag on even under `danger-full-access`. Unset, the posture
   decides; the other startup hardening (no ptrace, no core dumps) always
   stays on.
-- `CODEWHALE_MANAGED_CONFIG_PATH`
-- `CODEWHALE_REQUIREMENTS_PATH`
-- `CODEWHALE_MAX_SUBAGENTS` (clamped to `1..=128`)
-- `CODEWHALE_TASKS_DIR` (runtime task queue/artifact storage, default
-  `~/.codewhale/tasks`, with legacy `~/.deepseek/tasks` fallback when only the
+- `CODING_ASSISTANT_MANAGED_CONFIG_PATH`
+- `CODING_ASSISTANT_REQUIREMENTS_PATH`
+- `CODING_ASSISTANT_MAX_SUBAGENTS` (clamped to `1..=128`)
+- `CODING_ASSISTANT_TASKS_DIR` (runtime task queue/artifact storage, default
+  `~/.coding-assistant/tasks`, with legacy `~/.deepseek/tasks` fallback when only the
   legacy directory exists)
-- `CODEWHALE_RUNTIME_DIR` (override the runtime thread store root). Interactive
-  sessions default to `$CODEWHALE_HOME/sessions/<session-id>/runtime` so each
-  Codewhale process owns its own store (#5630). The store is single-owner: a
+- `CODING_ASSISTANT_RUNTIME_DIR` (override the runtime thread store root). Interactive
+  sessions default to `$CODING_ASSISTANT_HOME/sessions/<session-id>/runtime` so each
+  Coding Assistant process owns its own store (#5630). The store is single-owner: a
   second process on the **same** root fails at startup. Set this variable to
   share one store across processes, or when the runtime API server should use a
   stable non-session path. Unset, the API/server path remains
-  `$CODEWHALE_HOME/tasks/runtime`. Legacy alias: `DEEPSEEK_RUNTIME_DIR`.
-- `CODEWHALE_ALLOW_INSECURE_HTTP` (`1`/`true` allows non-local `http://` base URLs; default is reject)
-- `CODEWHALE_FORCE_HTTP1` (`1|true|yes|on` pins the HTTP client to HTTP/1.1, disabling HTTP/2; useful on Windows or behind proxies that mishandle long-lived H2 streams)
-- `CODEWHALE_HOME` (override the base data directory; defaults to `~/.codewhale`).
-  If you previously exported `DEEPSEEK_HOME`, rename it to `CODEWHALE_HOME`;
-  the old env var is not used for new Codewhale state paths.
-- `CODEWHALE_RELEASE_BASE_URL` (release asset mirror used by `codewhale update`
+  `$CODING_ASSISTANT_HOME/tasks/runtime`. Legacy alias: `DEEPSEEK_RUNTIME_DIR`.
+- `CODING_ASSISTANT_ALLOW_INSECURE_HTTP` (`1`/`true` allows non-local `http://` base URLs; default is reject)
+- `CODING_ASSISTANT_FORCE_HTTP1` (`1|true|yes|on` pins the HTTP client to HTTP/1.1, disabling HTTP/2; useful on Windows or behind proxies that mishandle long-lived H2 streams)
+- `CODING_ASSISTANT_HOME` (override the base data directory; defaults to `~/.coding-assistant`).
+  If you previously exported `DEEPSEEK_HOME`, rename it to `CODING_ASSISTANT_HOME`;
+  the old env var is not used for new Coding Assistant state paths.
+- `CODING_ASSISTANT_RELEASE_BASE_URL` (release asset mirror used by `coding-assistant update`
   and by TUI startup update checks when `[update].update_uri` is not set, or as
   a fallback when that configured URI cannot be fetched)
-- `CODEWHALE_AUTOMATIONS_DIR` (override the automations storage directory; uses
-  `~/.codewhale/automations` by default, with legacy `~/.deepseek/automations`
+- `CODING_ASSISTANT_AUTOMATIONS_DIR` (override the automations storage directory; uses
+  `~/.coding-assistant/automations` by default, with legacy `~/.deepseek/automations`
   fallback when only the legacy directory exists)
 - `NO_ANIMATIONS` (`1|true|yes|on` forces `low_motion = true` and
   `fancy_animations = false` at startup, regardless of the saved
@@ -1782,7 +1782,7 @@ concatenated, in declared order, alongside the auto-loaded
 ```toml
 instructions = [
     "./AGENTS.md",
-    "~/.codewhale/global.md",
+    "~/.coding-assistant/global.md",
     "~/team/agents-shared.md",
 ]
 ```
@@ -1798,7 +1798,7 @@ Rules:
   notice. Missing and empty files are skipped with a notice so a stale entry
   doesn't fail the launch.
 - Only user-owned config, profiles, and managed config may set this array.
-  Project config (`<workspace>/.codewhale/config.toml`, or legacy
+  Project config (`<workspace>/.coding-assistant/config.toml`, or legacy
   `<workspace>/.deepseek/config.toml`) ignores `instructions` so a cloned repo
   cannot choose arbitrary local files to place into the prompt.
 
@@ -1808,12 +1808,12 @@ Standing instruction files are assembled into two independent scopes and
 budgeted in **estimated tokens** — the same conservative estimator `/context`
 uses, never a `bytes/4` shortcut, which underestimates Cyrillic by 30–50%.
 
-- **global** — `~/.codewhale/AGENTS.md` (or the `.agents`/`.deepseek`
+- **global** — `~/.coding-assistant/AGENTS.md` (or the `.agents`/`.deepseek`
   fallbacks), the global `instructions.md` fallbacks, `~/.claude/CLAUDE.md`
   as a last resort when `claude_fallback` is on, and the
   `instructions = [...]` array.
 - **project** — the repository-root → workspace `AGENTS.md` chain, co-read
-  foreign files, and the `.codewhale/rules`/`.claude/rules` block.
+  foreign files, and the `.coding-assistant/rules`/`.claude/rules` block.
 
 Each scope is capped at `min(absolute_tokens, percent × usable_window)`. The
 usable window is the route window minus the output reservation the request
@@ -1870,14 +1870,14 @@ Behaviour:
   above the two scope percents. Prompts owned by a host (child agents,
   isolated chat, RLM) are measured and can be refused, but are never trimmed.
 - `claude_fallback = true` (opt in; default `false`): a directory with no
-  `AGENTS.md` (or codewhale `instructions.md`) uses its `CLAUDE.md`. A skipped
+  `AGENTS.md` (or coding-assistant `instructions.md`) uses its `CLAUDE.md`. A skipped
   `AGENTS.md` counts as absent; a file already loaded from a wider scope (a
   symlink) is a reported duplicate, not a fallback trigger. Other tools'
   instruction files are never imported unless you opt in here or through
   `project_instruction_imports`.
 - Every loss — trimmed, skipped, refused — reaches the model as one
   runtime-provenance message whenever the list changes, and appears per source
-  in `/context report`. `codewhale doctor`'s report is a preview built from the
+  in `/context report`. `coding-assistant doctor`'s report is a preview built from the
   current files and config; it does not claim a request passed the tool-schema
   guard.
 - The table is **user config only**, like `instructions`: project config is
@@ -1889,12 +1889,12 @@ Behaviour:
 ### Hooks
 
 Hooks are a **TUI runtime feature**. They fire from the interactive TUI and
-the engine turn loop it drives; `codewhale exec`, the CLI subcommands, the
+the engine turn loop it drives; `coding-assistant exec`, the CLI subcommands, the
 app-server / ACP surfaces, and the `workflow` tool do not fire them.
 
 [`docs/HOOKS.md`](HOOKS.md) is the authoritative reference for all eleven hook
 events — their firing points, environment variables, stdin payloads, timeout
-and background semantics, and which three of them can steer Codewhale. The
+and background semantics, and which three of them can steer Coding Assistant. The
 sections below cover the configuration surface and the steering contracts in
 more depth.
 
@@ -1939,7 +1939,7 @@ submitted text.
 ```toml
 [[hooks.hooks]]
 event = "message_submit"
-command = "~/.codewhale/hooks/inject-context.sh"
+command = "~/.coding-assistant/hooks/inject-context.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -1961,7 +1961,7 @@ The hook receives JSON on stdin:
 }
 ```
 
-The entire serialized document is capped at 32 KiB. Codewhale retains the
+The entire serialized document is capped at 32 KiB. Coding Assistant retains the
 largest UTF-8-safe `text` prefix that fits after JSON escaping and bounded
 metadata, and the three `text_*` fields make truncation explicit. Immediate
 messages, restored queue entries, merged steers, and prior-hook replacements
@@ -2069,7 +2069,7 @@ Example input rewrite:
 ```toml
 [[hooks.hooks]]
 event = "tool_call_before"
-command = "~/.codewhale/hooks/clamp-shell-timeout.sh"
+command = "~/.coding-assistant/hooks/clamp-shell-timeout.sh"
 condition = { type = "tool_name", name = "exec_shell" }
 ```
 
@@ -2083,10 +2083,10 @@ metacharacters in the pattern are matched literally.
 
 ### Project-local hooks
 
-Repositories can ship policy in `<workspace>/.codewhale/hooks.toml`,
+Repositories can ship policy in `<workspace>/.coding-assistant/hooks.toml`,
 using the same shape as the `[hooks]` table (top-level fields plus
 `[[hooks]]` entries). Project hooks are executable shell
-configuration, so Codewhale only loads them after the workspace has
+configuration, so Coding Assistant only loads them after the workspace has
 been trusted in user-owned config through the trust prompt or a
 `[projects."<workspace>"] trust_level = "trusted"` entry. Session
 `/trust on` mode does not enable repo-supplied hooks by itself.
@@ -2096,7 +2096,7 @@ win ties. A malformed trusted project file logs a warning and startup
 falls back to global hooks only.
 
 ```toml
-# .codewhale/hooks.toml
+# .coding-assistant/hooks.toml
 [[hooks]]
 event = "tool_call_before"
 command = '''echo '{"decision":"deny","reason":"no shell in this repo"}' '''
@@ -2121,7 +2121,7 @@ status text.
 ```toml
 [[hooks.hooks]]
 event = "turn_end"
-command = "~/.codewhale/hooks/turn-audit.sh"
+command = "~/.coding-assistant/hooks/turn-audit.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -2194,7 +2194,7 @@ earlier hook exits non-zero.
 ```toml
 [[hooks.hooks]]
 event = "subagent_complete"
-command = "~/.codewhale/hooks/subagent-audit.sh"
+command = "~/.coding-assistant/hooks/subagent-audit.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -2257,7 +2257,7 @@ Composer shortcuts keep the same role throughout a session:
 ### Composer stash (`/stash`, Ctrl+G / Ctrl+S)
 
 Press **Ctrl+G** in the composer to park the current draft to
-`~/.codewhale/composer_stash.jsonl`. `/stash list` shows parked
+`~/.coding-assistant/composer_stash.jsonl`. `/stash list` shows parked
 drafts with one-line previews and timestamps; `/stash pop`
 restores the most recently parked draft (LIFO); `/stash clear`
 wipes the file. Capped at 200 entries; multiline drafts round-trip intact.
@@ -2266,9 +2266,9 @@ reserve Ctrl+S for Save, so Ctrl+G is the portable default.
 
 ## Settings File (Persistent UI Preferences)
 
-codewhale also stores user preferences in:
+coding-assistant also stores user preferences in:
 
-- `~/.codewhale/settings.toml` on new installs
+- `~/.coding-assistant/settings.toml` on new installs
 - `~/.deepseek/settings.toml` or the legacy platform config-dir
   `deepseek/settings.toml` when an existing settings file is present
 
@@ -2290,7 +2290,7 @@ Common settings keys:
   `matrix`, `solarized-light`, `uwu`; default `underwater`): `underwater` is
   the dark navy fresh-install default, `shoreline` is its warm charcoal
   alternative and `shoreline-light` the light variant, `system` follows terminal
-  background detection, `dark`/`light` use the Codewhale Whale pair,
+  background detection, `dark`/`light` use the Coding Assistant Whale pair,
   `terminal` inherits the host terminal, `grayscale` is the low-opinion
   black/white theme, and the named community presets apply across the TUI.
   Aliases such as `whale`, `mono`, `black-white`, `tokyonight`, and `gruvbox`
@@ -2299,8 +2299,8 @@ Common settings keys:
   rose owns danger, and green remains completed/verified.
   Text labels, markers, and motion policy carry the same states when color is
   unavailable; color is never the only cue.
-  User-authored overlays live only at `~/.codewhale/themes/<name>.json` (or
-  `$CODEWHALE_HOME/themes/<name>.json`) and are selected with
+  User-authored overlays live only at `~/.coding-assistant/themes/<name>.json` (or
+  `$CODING_ASSISTANT_HOME/themes/<name>.json`) and are selected with
   `/theme custom:<name>`. The filename is a bounded slug, symlinks and files
   over 64 KiB are refused, colors must be `#RRGGBB`, and unknown fields fail
   validation. `/theme schema` prints the embedded JSON Schema and `/theme path`
@@ -2312,13 +2312,13 @@ Common settings keys:
   scheme into such an overlay and switches to it: Base16 and Base24 YAML,
   Ghostty theme files, Windows Terminal schemes (a single scheme or a
   `settings.json` whose first `schemes` entry is used), iTerm2 `.itermcolors`,
-  and Codewhale's own JSON. Relative paths resolve against the workspace and
+  and Coding Assistant's own JSON. Relative paths resolve against the workspace and
   `~/` against your home directory; sources over 1 MiB are refused. The
   import checks text, hint, status, diff, error and selection pairs against
   WCAG AA (4.5:1 for body text, 3:1 for secondary chrome), lifts any color that
   falls short by the smallest amount that clears the floor, and lists each
   adjusted color. An existing overlay is kept unless you pass `--replace`.
-  While a `custom:<name>` theme is active, Codewhale watches its file in the
+  While a `custom:<name>` theme is active, Coding Assistant watches its file in the
   background and repaints within about a second of a save. A file that no
   longer parses leaves the current colors in place with a warning, and an
   edit that drops a pair below the contrast floor is named in a warning.
@@ -2327,7 +2327,7 @@ Common settings keys:
 - `auto_compact_threshold_percent` (10-100, default `80`): pre-send
   auto-compaction threshold used only when `auto_compact` is enabled.
 - `bracketed_paste` asks the terminal to mark the start and end of pasted
-  input. It accepts `true` (default) and `false`. Codewhale automatically
+  input. It accepts `true` (default) and `false`. Coding Assistant automatically
   disables this mode on the legacy Windows Console Host.
 - `paste_burst_detection` (on/off, default on): fallback rapid-key paste
   detection for terminals that do not emit bracketed-paste events. This is
@@ -2454,13 +2454,13 @@ Common settings keys:
   session metadata — the list never reads a transcript per frame, and never
   contacts a provider.
 - `session_auto_resume` (`on`/`off`; default `off`): reattach to this
-  workspace's most recent session when Codewhale starts. Off by default so
-  plain `codewhale` keeps starting fresh. `--resume`, `--continue`, and
+  workspace's most recent session when Coding Assistant starts. Off by default so
+  plain `coding-assistant` keeps starting fresh. `--resume`, `--continue`, and
   `--fresh` always take precedence. When it is on, startup still refuses to
   resume a session that is archived, fails to load, or is recorded against a
   different workspace; each of those falls back to a fresh transcript and says
   which session was skipped and why. It applies to the interactive launch only
-  — `codewhale "<prompt>"` and `codewhale exec` are never silently prefixed
+  — `coding-assistant "<prompt>"` and `coding-assistant exec` are never silently prefixed
   with a prior conversation.
 - `agent_view_on_start` (`on`/`off`; default `off`; alias `agent_view`):
   open Agent View when the terminal app starts, instead of a single
@@ -2523,7 +2523,7 @@ ids remain opt-in.
 
 If you are upgrading from older releases:
 
-- Old: `/codewhale`
+- Old: `/coding-assistant`
   New: `/links` (aliases: `/dashboard`, `/api`)
 - Old: `/set model deepseek-reasoner`
   New: `/config` and edit the `model` row to `deepseek-v4-pro` or `deepseek-flash`
@@ -2557,64 +2557,64 @@ deferred follow-up.
 
 ### Core keys (used by the TUI/engine)
 
-- `provider` (string, optional): `deepseek` (default), `deepseek-anthropic`, `nvidia-nim`, `openai`, `atlascloud`, `wanjie-ark`, `volcengine`, `openrouter`, `xiaomi-mimo`, `novita`, `fireworks`, `siliconflow`, `arcee`, `siliconflow-CN`, `moonshot`, `sglang`, `vllm`, `ollama`, `ollama-cloud`, `huggingface`, `modelscope`, `together`, `qianfan`, `openai-codex`, `anthropic`, `openmodel`, `zai`, `stepfun`, `minimax`, `deepinfra`, `sakana`, `longcat`, `opencode-go`, `meta`, `mistral`, `telecomjs`, `xai`, `orcarouter`, `modelstudio-token-plan`, `google`, `edenai`, or `custom`. Legacy `deepseek-cn` configs are still accepted as an alias for `deepseek`; DeepSeek uses the same official host [`https://api.deepseek.com`](https://api-docs.deepseek.com/) worldwide. `deepseek-anthropic` targets DeepSeek's Anthropic Messages-compatible endpoint at `https://api.deepseek.com/anthropic` using `DEEPSEEK_API_KEY`; `nvidia-nim` targets NVIDIA's NIM-hosted DeepSeek endpoints through `https://integrate.api.nvidia.com/v1`; `openai` targets a generic OpenAI-compatible endpoint, defaulting to `https://api.openai.com/v1`; `atlascloud` targets AtlasCloud's OpenAI-compatible endpoint at `https://api.atlascloud.ai/v1`; `wanjie-ark` targets Wanjie Ark's OpenAI-compatible endpoint at `https://maas-openapi.wanjiedata.com/api/v1`; `volcengine` targets Volcengine Ark's OpenAI-compatible coding endpoint at `https://ark.cn-beijing.volces.com/api/coding/v3`; `openrouter` targets `https://openrouter.ai/api/v1`; `xiaomi-mimo` targets Xiaomi MiMo's OpenAI-compatible endpoint, using `https://token-plan-sgp.xiaomimimo.com/v1` by default for Token Plan keys (`tp-...`) and `https://api.xiaomimimo.com/v1` for pay-as-you-go keys. For Token Plan accounts outside the Singapore default, set `base_url` explicitly or use `mode = "token-plan-cn"` for China and `mode = "token-plan-ams"` for Europe/Amsterdam; `novita` targets `https://api.novita.ai/openai/v1`; `fireworks` targets `https://api.fireworks.ai/inference/v1`; `siliconflow` targets SiliconFlow, defaulting to `https://api.siliconflow.com/v1`; `arcee` targets Arcee AI's OpenAI-compatible endpoint at `https://api.arcee.ai/api/v1`; `siliconflow-CN` targets the SiliconFlow China regional endpoint through `[providers.siliconflow_cn]`; `moonshot` targets Moonshot/Kimi, defaulting to `https://api.moonshot.ai/v1`; `sglang` targets a self-hosted OpenAI-compatible endpoint, defaulting to `http://localhost:30000/v1`; `vllm` targets a self-hosted vLLM OpenAI-compatible endpoint, defaulting to `http://localhost:8000/v1`; `ollama` targets Ollama's OpenAI-compatible endpoint, defaulting to `http://localhost:11434/v1`; `huggingface` targets Hugging Face Inference Providers at `https://router.huggingface.co/v1`; `modelscope` targets ModelScope's OpenAI-compatible inference API at `https://api-inference.modelscope.cn/v1`; `together` targets Together AI at `https://api.together.xyz/v1`; `qianfan` targets Baidu Qianfan at `https://api.baiduqianfan.ai/v1`; `openai-codex` targets official ChatGPT plan inference with Codewhale-owned OAuth at `https://api.openai.com/v1`; `anthropic` targets Claude's native Messages API; `openmodel` targets OpenModel's Anthropic-compatible Messages API at `https://api.openmodel.ai`; `zai` targets Z.ai at `https://api.z.ai/api/coding/paas/v4`; `stepfun` targets StepFun at `https://api.stepfun.ai/v1`; `minimax` targets MiniMax at `https://api.minimax.io/v1`; `deepinfra` targets DeepInfra at `https://api.deepinfra.com/v1/openai`; `sakana` targets Sakana AI Fugu at `https://api.sakana.ai/v1`; `longcat` targets Meituan LongCat at `https://api.longcat.chat/openai/v1`; `opencode-go` targets the subscription-backed OpenCode Go model-aware route (Chat Completions, Responses, or Messages according to the documented model) at `https://opencode.ai/zen/go/v1`; `meta` targets Meta Model API; `mistral` targets Mistral AI's OpenAI-compatible endpoint at `https://api.mistral.ai/v1`; `telecomjs` targets TelecomJS TokenHub at `https://aigw.telecomjs.com/v1`; and `xai` targets xAI's API-key or OAuth route.
-- `opencode-zen` (string provider value): selects the model-aware OpenCode Zen gateway through `[providers.opencode_zen]`. The default base URL is `https://opencode.ai/zen/v1`, the default model is `gpt-5.6`, and credentials come from `api_key`, `OPENCODE_ZEN_API_KEY`, or fallback `OPENCODE_API_KEY`—never ChatGPT/Codex OAuth. `OPENCODE_ZEN_BASE_URL` and `OPENCODE_ZEN_MODEL` are accepted. The selected model's wire comes from the curated Zen snapshot, then from the AI SDK package its Models.dev `opencode` row names (refresh with `codewhale models --update`): GPT, Grok, and Muse Spark use Responses; Claude and most Qwen rows use Anthropic Messages; DeepSeek, MiniMax, GLM, Kimi, `qwen3.8-max`, and the free rows use Chat Completions. Gemini, Models.dev rows marked `deprecated`, and models no loaded catalog lists fail closed because Codewhale has no proven supported wire contract for them. See the exact current model groups in [`PROVIDERS.md`](PROVIDERS.md#opencode-zen-protocol-catalog).
-- `minimax-anthropic` (string provider value): selects MiniMax's Anthropic-compatible Messages route through `[providers.minimax_anthropic]`. The default Base URL is `https://api.minimax.io/anthropic`; set `https://api.minimaxi.com/anthropic` for China. Keep the `/anthropic` suffix because Codewhale appends `/v1/messages`. The route uses `MINIMAX_API_KEY` and defaults to `MiniMax-M3`; `MiniMax-M2.7` is also registered. Official M3 input modalities are text, image, and video, with adaptive or disabled thinking. M2.7 is text-only and always keeps thinking enabled.
+- `provider` (string, optional): `deepseek` (default), `deepseek-anthropic`, `nvidia-nim`, `openai`, `atlascloud`, `wanjie-ark`, `volcengine`, `openrouter`, `xiaomi-mimo`, `novita`, `fireworks`, `siliconflow`, `arcee`, `siliconflow-CN`, `moonshot`, `sglang`, `vllm`, `ollama`, `ollama-cloud`, `huggingface`, `modelscope`, `together`, `qianfan`, `openai-codex`, `anthropic`, `openmodel`, `zai`, `stepfun`, `minimax`, `deepinfra`, `sakana`, `longcat`, `opencode-go`, `meta`, `mistral`, `telecomjs`, `xai`, `orcarouter`, `modelstudio-token-plan`, `google`, `edenai`, or `custom`. Legacy `deepseek-cn` configs are still accepted as an alias for `deepseek`; DeepSeek uses the same official host [`https://api.deepseek.com`](https://api-docs.deepseek.com/) worldwide. `deepseek-anthropic` targets DeepSeek's Anthropic Messages-compatible endpoint at `https://api.deepseek.com/anthropic` using `DEEPSEEK_API_KEY`; `nvidia-nim` targets NVIDIA's NIM-hosted DeepSeek endpoints through `https://integrate.api.nvidia.com/v1`; `openai` targets a generic OpenAI-compatible endpoint, defaulting to `https://api.openai.com/v1`; `atlascloud` targets AtlasCloud's OpenAI-compatible endpoint at `https://api.atlascloud.ai/v1`; `wanjie-ark` targets Wanjie Ark's OpenAI-compatible endpoint at `https://maas-openapi.wanjiedata.com/api/v1`; `volcengine` targets Volcengine Ark's OpenAI-compatible coding endpoint at `https://ark.cn-beijing.volces.com/api/coding/v3`; `openrouter` targets `https://openrouter.ai/api/v1`; `xiaomi-mimo` targets Xiaomi MiMo's OpenAI-compatible endpoint, using `https://token-plan-sgp.xiaomimimo.com/v1` by default for Token Plan keys (`tp-...`) and `https://api.xiaomimimo.com/v1` for pay-as-you-go keys. For Token Plan accounts outside the Singapore default, set `base_url` explicitly or use `mode = "token-plan-cn"` for China and `mode = "token-plan-ams"` for Europe/Amsterdam; `novita` targets `https://api.novita.ai/openai/v1`; `fireworks` targets `https://api.fireworks.ai/inference/v1`; `siliconflow` targets SiliconFlow, defaulting to `https://api.siliconflow.com/v1`; `arcee` targets Arcee AI's OpenAI-compatible endpoint at `https://api.arcee.ai/api/v1`; `siliconflow-CN` targets the SiliconFlow China regional endpoint through `[providers.siliconflow_cn]`; `moonshot` targets Moonshot/Kimi, defaulting to `https://api.moonshot.ai/v1`; `sglang` targets a self-hosted OpenAI-compatible endpoint, defaulting to `http://localhost:30000/v1`; `vllm` targets a self-hosted vLLM OpenAI-compatible endpoint, defaulting to `http://localhost:8000/v1`; `ollama` targets Ollama's OpenAI-compatible endpoint, defaulting to `http://localhost:11434/v1`; `huggingface` targets Hugging Face Inference Providers at `https://router.huggingface.co/v1`; `modelscope` targets ModelScope's OpenAI-compatible inference API at `https://api-inference.modelscope.cn/v1`; `together` targets Together AI at `https://api.together.xyz/v1`; `qianfan` targets Baidu Qianfan at `https://api.baiduqianfan.ai/v1`; `openai-codex` targets official ChatGPT plan inference with CodingAssistant-owned OAuth at `https://api.openai.com/v1`; `anthropic` targets Claude's native Messages API; `openmodel` targets OpenModel's Anthropic-compatible Messages API at `https://api.openmodel.ai`; `zai` targets Z.ai at `https://api.z.ai/api/coding/paas/v4`; `stepfun` targets StepFun at `https://api.stepfun.ai/v1`; `minimax` targets MiniMax at `https://api.minimax.io/v1`; `deepinfra` targets DeepInfra at `https://api.deepinfra.com/v1/openai`; `sakana` targets Sakana AI Fugu at `https://api.sakana.ai/v1`; `longcat` targets Meituan LongCat at `https://api.longcat.chat/openai/v1`; `opencode-go` targets the subscription-backed OpenCode Go model-aware route (Chat Completions, Responses, or Messages according to the documented model) at `https://opencode.ai/zen/go/v1`; `meta` targets Meta Model API; `mistral` targets Mistral AI's OpenAI-compatible endpoint at `https://api.mistral.ai/v1`; `telecomjs` targets TelecomJS TokenHub at `https://aigw.telecomjs.com/v1`; and `xai` targets xAI's API-key or OAuth route.
+- `opencode-zen` (string provider value): selects the model-aware OpenCode Zen gateway through `[providers.opencode_zen]`. The default base URL is `https://opencode.ai/zen/v1`, the default model is `gpt-5.6`, and credentials come from `api_key`, `OPENCODE_ZEN_API_KEY`, or fallback `OPENCODE_API_KEY`—never ChatGPT/Codex OAuth. `OPENCODE_ZEN_BASE_URL` and `OPENCODE_ZEN_MODEL` are accepted. The selected model's wire comes from the curated Zen snapshot, then from the AI SDK package its Models.dev `opencode` row names (refresh with `coding-assistant models --update`): GPT, Grok, and Muse Spark use Responses; Claude and most Qwen rows use Anthropic Messages; DeepSeek, MiniMax, GLM, Kimi, `qwen3.8-max`, and the free rows use Chat Completions. Gemini, Models.dev rows marked `deprecated`, and models no loaded catalog lists fail closed because Coding Assistant has no proven supported wire contract for them. See the exact current model groups in [`PROVIDERS.md`](PROVIDERS.md#opencode-zen-protocol-catalog).
+- `minimax-anthropic` (string provider value): selects MiniMax's Anthropic-compatible Messages route through `[providers.minimax_anthropic]`. The default Base URL is `https://api.minimax.io/anthropic`; set `https://api.minimaxi.com/anthropic` for China. Keep the `/anthropic` suffix because Coding Assistant appends `/v1/messages`. The route uses `MINIMAX_API_KEY` and defaults to `MiniMax-M3`; `MiniMax-M2.7` is also registered. Official M3 input modalities are text, image, and video, with adaptive or disabled thinking. M2.7 is text-only and always keeps thinking enabled.
 - `api_key` (string, required for hosted providers): must be non-empty for DeepSeek/hosted providers (or set the provider API key env var). Self-hosted SGLang, vLLM, and local `ollama` can omit it. `ollama-cloud` requires a key saved for that provider or supplied by `OLLAMA_CLOUD_API_KEY`, then `OLLAMA_API_KEY`.
-- `auth_mode` (string, optional provider-table key): selects a provider-specific authentication contract. Kimi Code membership uses `auth_mode = "api_key"` (or omit the field), a key created in the [Kimi Code console](https://www.kimi.com/code/console), `base_url = "https://api.kimi.com/coding/v1"`, and bare `model = "k3"` for K3. Codewhale gives that route a safe 262,144-token baseline; set `context_window = 1048576` only when the Kimi Code plan includes 1M access (Allegretto and above). `k3[1m]` is a Claude Code-only convention, not an API model ID, and Codewhale rejects it instead of silently changing the wire model or assuming an entitlement. `model = "kimi-for-coding"` remains the valid K2.7 compatibility route available to all Kimi Code members. The membership endpoint is also served at the exact overseas alias `https://api.kimi.ai/coding/v1`, recognized identically for saved keys and route validation. Legacy `auth_mode = "kimi_oauth"` fails closed with API-key guidance and never probes, reads, refreshes, or rewrites `kimi_cli`/`kimi_code_cli` credential files. First-class OAuth requires Codewhale's own vendor-registered client identity and remains tracked in #4417.
+- `auth_mode` (string, optional provider-table key): selects a provider-specific authentication contract. Kimi Code membership uses `auth_mode = "api_key"` (or omit the field), a key created in the [Kimi Code console](https://www.kimi.com/code/console), `base_url = "https://api.kimi.com/coding/v1"`, and bare `model = "k3"` for K3. Coding Assistant gives that route a safe 262,144-token baseline; set `context_window = 1048576` only when the Kimi Code plan includes 1M access (Allegretto and above). `k3[1m]` is a Claude Code-only convention, not an API model ID, and Coding Assistant rejects it instead of silently changing the wire model or assuming an entitlement. `model = "kimi-for-coding"` remains the valid K2.7 compatibility route available to all Kimi Code members. The membership endpoint is also served at the exact overseas alias `https://api.kimi.ai/coding/v1`, recognized identically for saved keys and route validation. Legacy `auth_mode = "kimi_oauth"` fails closed with API-key guidance and never probes, reads, refreshes, or rewrites `kimi_cli`/`kimi_code_cli` credential files. First-class OAuth requires Coding Assistant's own vendor-registered client identity and remains tracked in #4417.
 - `base_url` (string, optional, `[providers.<name>]` key; see [Legacy top-level `base_url` and `api_key`](#legacy-top-level-base_url-and-api_key) for the older top-level spelling): defaults to `https://api.deepseek.com/beta` for DeepSeek's OpenAI-compatible Chat Completions API, including legacy `provider = "deepseek-cn"` configs. Other defaults are `https://api.deepseek.com/anthropic` for `deepseek-anthropic`, `https://integrate.api.nvidia.com/v1` for `nvidia-nim`, `https://api.openai.com/v1` for `openai`, `https://api.atlascloud.ai/v1` for `atlascloud`, `https://maas-openapi.wanjiedata.com/api/v1` for `wanjie-ark`, `https://ark.cn-beijing.volces.com/api/coding/v3` for `volcengine`, `https://openrouter.ai/api/v1` for `openrouter`, `https://token-plan-sgp.xiaomimimo.com/v1` for `xiaomi-mimo` when the API key starts with `tp-...` and `https://api.xiaomimimo.com/v1` otherwise, `https://api.novita.ai/openai/v1` for `novita`, `https://api.fireworks.ai/inference/v1` for `fireworks`, `https://api.siliconflow.com/v1` for `siliconflow`, `https://api.siliconflow.cn/v1` for `siliconflow-CN`, `https://api.arcee.ai/api/v1` for `arcee`, `https://api.moonshot.ai/v1` for `moonshot`, `https://api.minimax.io/v1` for `minimax`, `https://api.openmodel.ai` for `openmodel`, `https://api.z.ai/api/coding/paas/v4` for `zai`, `https://api.stepfun.ai/v1` for `stepfun`, `https://api.deepinfra.com/v1/openai` for `deepinfra`, `https://api.sakana.ai/v1` for `sakana`, `https://router.huggingface.co/v1` for `huggingface`, `https://api-inference.modelscope.cn/v1` for `modelscope`, `https://api.together.xyz/v1` for `together`, `https://api.baiduqianfan.ai/v1` for `qianfan`, `https://api.openai.com/v1` for `openai-codex`, `https://api.anthropic.com` for `anthropic`, `https://api.mistral.ai/v1` for `mistral`, `http://localhost:30000/v1` for `sglang`, `http://localhost:8000/v1` for `vllm`, `http://localhost:11434/v1` for `ollama`, and `https://ollama.com/v1` for `ollama-cloud`. Set `base_url = "https://token-plan-cn.xiaomimimo.com/v1"` for China-region Xiaomi MiMo Token Plan accounts or `base_url = "https://token-plan-ams.xiaomimimo.com/v1"` for Europe/Amsterdam accounts. Mistral-specific reasoning fields and polymorphic replay are enabled only on the documented first-party HTTPS `/v1` hosts; a custom Mistral base URL keeps generic Chat semantics. Set `https://api.deepseek.com` or `https://api.deepseek.com/v1` explicitly to opt out of DeepSeek beta features.
-- `ollama-cloud` route: select `provider = "ollama-cloud"`, configure `[providers.ollama_cloud]` when overriding the default `https://ollama.com/v1` / `gpt-oss:120b` tuple, and save a key from [Ollama account settings](https://ollama.com/settings/keys) with `codewhale auth set --provider ollama-cloud`. Ambient precedence is `OLLAMA_CLOUD_API_KEY`, then `OLLAMA_API_KEY`; arbitrary Ollama model IDs pass through unchanged.
+- `ollama-cloud` route: select `provider = "ollama-cloud"`, configure `[providers.ollama_cloud]` when overriding the default `https://ollama.com/v1` / `gpt-oss:120b` tuple, and save a key from [Ollama account settings](https://ollama.com/settings/keys) with `coding-assistant auth set --provider ollama-cloud`. Ambient precedence is `OLLAMA_CLOUD_API_KEY`, then `OLLAMA_API_KEY`; arbitrary Ollama model IDs pass through unchanged.
 - Legacy Ollama Cloud migration: a released `provider = "ollama"` config whose normalized `[providers.ollama].base_url` is exactly `https://ollama.com/v1` is upgraded to the `ollama-cloud` runtime identity in memory. Only that exact tuple may read its old `ollama` provider table and secret slot. The config and secrets are never rewritten, and neighboring paths, HTTP downgrades, lookalike hosts, or an explicit `ollama-cloud` selection never consume the fallback.
 - `telecomjs` base URL and catalog: `[providers.telecomjs]` defaults to `https://aigw.telecomjs.com/v1`; `TELECOMJS_BASE_URL` overrides it. With `TELECOMJS_API_KEY`, `/models` refreshes a key-scoped catalog without mixing rows into another provider.
 - `edenai` gateway: select `provider = "edenai"`; `[providers.edenai]` defaults to `https://api.edenai.run/v3` and `deepseek/deepseek-v4-pro`. `EDENAI_API_KEY`, `EDENAI_BASE_URL`, and `EDENAI_MODEL` are accepted. Use `EDENAI_BASE_URL = "https://api.eu.edenai.run/v3"` for Eden AI's documented EU endpoint; the default `deepseek/deepseek-v4-pro` is only listed on the global catalog, so pair the EU endpoint with an EU-listed model such as `qwen/deepseek-v4-pro` via `EDENAI_MODEL` or `model`. The provider refreshes Eden AI's `/models` catalog, but leaves model-specific reasoning controls untouched because the gateway spans multiple model families.
-- `codewhale` (Codewhale API): select `provider = "codewhale"`; `[providers.codewhale]` defaults to `https://api.codewhale.net/v1` and `deepseek/deepseek-v4-pro`. The credential is a Codewhale account API key (`cwc_key_…`) with the `models:infer` scope, read from `CODEWHALE_API_KEY` or the `codewhale` secret-store slot; `codewhale account api-keys create --name <name> --use` mints one and saves it locally. `CODEWHALE_API_BASE` overrides the origin and must be HTTPS except on loopback. The model catalog is the account's own authenticated `GET /v1/models`: ids are `provider/model` and each row states its wire (`chat-completions` → `/v1/chat/completions`, `anthropic-messages` → `/v1/messages`, `responses` → `/v1/responses`). Connect the underlying provider keys with `codewhale account keys set <provider>`.
+- `coding-assistant` (Coding Assistant API): select `provider = "coding-assistant"`; `[providers.coding-assistant]` defaults to `https://api.coding-assistant.net/v1` and `deepseek/deepseek-v4-pro`. The credential is a Coding Assistant account API key (`cwc_key_…`) with the `models:infer` scope, read from `CODING_ASSISTANT_API_KEY` or the `coding-assistant` secret-store slot; `coding-assistant account api-keys create --name <name> --use` mints one and saves it locally. `CODING_ASSISTANT_API_BASE` overrides the origin and must be HTTPS except on loopback. The model catalog is the account's own authenticated `GET /v1/models`: ids are `provider/model` and each row states its wire (`chat-completions` → `/v1/chat/completions`, `anthropic-messages` → `/v1/messages`, `responses` → `/v1/responses`). Connect the underlying provider keys with `coding-assistant account keys set <provider>`.
 - `concentrate` gateway: select `provider = "concentrate"`; `[providers.concentrate]` defaults to `https://api.concentrate.ai/v1` and `deepseek-v4-pro` over the OpenAI Responses wire. `CONCENTRATE_API_KEY`, `CONCENTRATE_BASE_URL`, and `CONCENTRATE_MODEL` are accepted. Model ids pass through verbatim (`gpt-5.6-sol`, `openai/gpt-5.6-sol`, or `concentrate/auto` for the gateway router). BYOK only; see [PROVIDERS.md](PROVIDERS.md#concentrate-notes).
-- `mistral` model and reasoning contract: `[providers.mistral]` defaults to `mistral-code-latest`; `MISTRAL_MODEL` overrides it and the generic `CODEWHALE_MODEL` override wins when both are set. The current picker also lists `mistral-medium-latest`, `mistral-small-latest`, and `mistral-large-latest`. On exact first-party HTTPS `/v1` routes, Medium and Small accept only `reasoning_effort = "none" | "high"` and replay polymorphic thinking blocks. Deprecated native Magistral IDs may still be configured explicitly, remain always-reasoning, and never receive the adjustable effort field.
-- `context_window` (integer, optional provider-table key): override the total context window for the active `[providers.<name>]` route when an OpenAI-compatible gateway, hosted model alias, or self-hosted runtime has a different limit than Codewhale's static model table. For example, `[providers.openai] context_window = 1000000` lets an OpenAI-compatible DashScope/Qwen route budget against a 1M-token window instead of the conservative fallback. For Kimi Code K3, keep `model = "k3"` and set `[providers.moonshot] context_window = 1048576` only when the membership plan includes 1M access; otherwise omit it to retain the 262,144-token safe baseline. The value must be greater than 0 and affects prompt context notes, compaction thresholds, context-pressure checks, and request output caps. Full resolution order, and how to see which rung produced the current window: [Context length (context window)](#context-length-context-window).
+- `mistral` model and reasoning contract: `[providers.mistral]` defaults to `mistral-code-latest`; `MISTRAL_MODEL` overrides it and the generic `CODING_ASSISTANT_MODEL` override wins when both are set. The current picker also lists `mistral-medium-latest`, `mistral-small-latest`, and `mistral-large-latest`. On exact first-party HTTPS `/v1` routes, Medium and Small accept only `reasoning_effort = "none" | "high"` and replay polymorphic thinking blocks. Deprecated native Magistral IDs may still be configured explicitly, remain always-reasoning, and never receive the adjustable effort field.
+- `context_window` (integer, optional provider-table key): override the total context window for the active `[providers.<name>]` route when an OpenAI-compatible gateway, hosted model alias, or self-hosted runtime has a different limit than Coding Assistant's static model table. For example, `[providers.openai] context_window = 1000000` lets an OpenAI-compatible DashScope/Qwen route budget against a 1M-token window instead of the conservative fallback. For Kimi Code K3, keep `model = "k3"` and set `[providers.moonshot] context_window = 1048576` only when the membership plan includes 1M access; otherwise omit it to retain the 262,144-token safe baseline. The value must be greater than 0 and affects prompt context notes, compaction thresholds, context-pressure checks, and request output caps. Full resolution order, and how to see which rung produced the current window: [Context length (context window)](#context-length-context-window).
 - `path_suffix` (string, optional provider-table key): override the chat-completions path for OpenAI-compatible gateways that do not serve `/v1/chat/completions`. For example, `[providers.openai] path_suffix = "/chat/completions"` sends chat requests to the unversioned base URL plus `/chat/completions`; `models` and `beta/*` requests keep their normal routing.
 - `reasoning_stream_style` (string, optional provider-table key): override how streaming reasoning is separated from answer text for the active provider route. Use `separate_field` for `reasoning_content` / `reasoning` deltas, `inline_tags` for gateways that stream `<think>...</think>` inside `delta.content`, or `none` to render incoming content exactly as answer text. When unset, every Chat Completions route uses `separate_field` (Mistral's first-party route uses its typed thinking blocks); set `none` only for a gateway that streams its answer inside `reasoning_content`.
 - `[providers.<name>.auth]` (table, optional): provider-scoped auth source metadata. `source = "command"` stores a command argv plus optional `timeout_ms`; `source = "secret"` stores a `secret_id`. This slice lets provider readiness, `/provider`, and doctor JSON report the auth source class without exposing command argv output or secret values; executing commands and resolving external secret material is handled by the follow-up resolver work.
-- `insecure_skip_tls_verify` (bool, optional provider-table key): legacy compatibility key, disabled by default. When true on the active provider table, provider clients reject the configuration instead of skipping TLS certificate verification. Use `SSL_CERT_FILE` for corporate or private CA bundles; `codewhale doctor` reports stale uses of this setting.
-- `default_text_model` (string, optional): defaults to `deepseek-flash` for DeepSeek and `deepseek-anthropic`, `gpt-5.6` for OpenAI, `grok-4.7` for xAI, `deepseek-ai/deepseek-v4-pro` for NVIDIA NIM, `deepseek-ai/deepseek-v4-flash` for AtlasCloud, `deepseek-reasoner` for Wanjie Ark, `DeepSeek-V4-Pro` for Volcengine Ark, `deepseek/deepseek-v4-pro` for OpenRouter and Novita, `mimo-v2.6-pro` for Xiaomi MiMo, `accounts/fireworks/models/deepseek-v4-pro` for Fireworks, `deepseek-ai/DeepSeek-V4-Pro` for SiliconFlow and DeepInfra, `trinity-large-thinking` for Arcee AI, `kimi-k2.7-code` for Moonshot, `MiniMax-M3` for MiniMax, `GLM-5.3` for Z.ai, `step-3.7-flash` for StepFun, `ernie-4.0-turbo-8k` for Qianfan, `fugu` for Sakana AI, `deepseek-ai/DeepSeek-V4-Pro` for SGLang/vLLM, no fixed id for local Ollama (Codewhale adopts a chat-capable tag from the live local catalog — coder or tool-capable tags first, then the largest context — and never an embedding or reranker model), and `gpt-oss:120b` for Ollama Cloud. Hugging Face and Together AI both default to `deepseek-ai/DeepSeek-V4-Pro`; `openai-codex` defaults to `gpt-6.1-sol`; `anthropic` defaults to `claude-sonnet-5-5`; `openmodel` defaults to `deepseek-v4-flash`. Current public DeepSeek IDs include `deepseek-v4-pro` and `deepseek-flash` (V4.1 Flash, shipped as the unversioned id), both with 1M context windows, 384K max output, and thinking mode enabled by default. DeepSeek's live pricing/model page now labels the Pro backend `DeepSeek-V4-Pro-0813`; the callable API ID remains `deepseek-v4-pro`, so Codewhale does not send the backend label or the Claude Code-specific `deepseek-v4-pro[1m]` selector. DeepSeek retired `deepseek-chat` and `deepseek-reasoner` on July 24, 2026; direct first-party routes migrate both to `deepseek-flash`, with omitted reasoning settings preserving their former non-thinking (`off`) and thinking (`high`) intent. DeepSeek has also retired the `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` models: it still accepts both names, serves them with V4.1 Flash, and bills them at the `deepseek-flash` price, which Codewhale applies to turns from 2026-09-10 04:00 UTC. The `flash`, `deepseek-v4flash`, `flash-vision`, and `deepseek-v4flashvisionexp` shorthands select `deepseek-flash`. Explicit `reasoning_effort` wins, and provider-owned ids on Wanjie Ark, aggregators, self-hosted runtimes, and custom endpoints are not globally rewritten. SiliconFlow retains its own mapping: `deepseek-reasoner` and `deepseek-r1` select its Pro model while `deepseek-chat` and `deepseek-v3` select Flash. Provider-specific mappings translate `deepseek-v4-pro` / `deepseek-v4-flash` to each provider's model ID where supported. OpenRouter also recognizes recent large IDs such as `arcee-ai/trinity-large-thinking`, `minimax/minimax-m3`, `minimax/minimax-m2.7`, `xiaomi/mimo-v2.5-pro`, `qwen/qwen3.6-flash`, `qwen/qwen3.6-35b-a3b`, `qwen/qwen3.6-max-preview`, `qwen/qwen3.6-27b`, `qwen/qwen3.6-plus`, `qwen/qwen3.7-max`, `google/gemma-4-31b-it`, `moonshotai/kimi-k2.7-code`, `moonshotai/kimi-k2.6`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`, and `nvidia/nemotron-3-ultra-550b-a55b`; direct Arcee uses bare IDs such as `trinity-large-thinking` and `trinity-large-preview`; direct Moonshot recognizes `kimi-k3`, `kimi-k2.7-code`, and `kimi-k2.6`, plus the K3.1 spellings `kimi-k3.1-pro` and `kimi-k3.1-pro-highspeed`. The exact Kimi Code endpoint recognizes bare `k3` for K3 and `kimi-for-coding` for K2.7, plus the K3.1 membership spellings `k3.1-pro` and `k3.1-pro-highspeed`; those membership IDs are distinct from the direct Moonshot IDs and are never rewritten across routes. Direct MiniMax recognizes `MiniMax-M3` and the documented M2.x chat model IDs; direct Z.ai recognizes `GLM-5.3` (the default), `GLM-5.2`, `GLM-5.1`, and `GLM-5-Turbo`, and OpenRouter recognizes the matching `z-ai/glm-5.1`, `z-ai/glm-5.2`, `z-ai/glm-5.3`, and `z-ai/glm-5-turbo` IDs — `GLM-5.3` has been live on the Z.ai Coding Plan since 2026-08-13; it inherits its catalog metadata from `GLM-5.2` until Z.ai publishes distinct 5.3 numbers and carries no price, and an explicit `GLM-5.2` selection keeps its own id; direct Sakana recognizes `fugu` and `fugu-ultra-20260615`; direct Xiaomi MiMo recognizes chat IDs `mimo-v2.6-pro`, `mimo-v2.6-flash`, and `mimo-v2.5-pro-ultraspeed` (the retired `mimo-v2.5-pro` and `mimo-v2.5` are sent as `mimo-v2.6-pro` and `mimo-v2.6-flash`), while TTS IDs are selected through `codewhale speech` / `tts`. Per-provider model ID policies (`catalog`, `strict`, `roster`, `verbatim`), stripped prefixes, aliases, vendor `wire_slugs`, and the rule that any non-`roster` provider with a custom `base_url` preserves explicit model IDs verbatim are owned by `resolve_model` and documented in [`MODELS_AND_PROVIDERS.md`](MODELS_AND_PROVIDERS.md). Use `/models` or `codewhale models` to discover live IDs from your configured endpoint. `CODEWHALE_MODEL` overrides this for a single process; `DEEPSEEK_MODEL` is the legacy alias.
-- TelecomJS uses `deepseek-v4-pro` only as a conservative pre-refresh fallback. Once its key-scoped `/models` catalog is available, the picker uses those live rows; Codewhale omits unsupported reasoning request fields on this route.
-- `reasoning_effort` (string, optional): `auto`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `ultra` (`ultracode` is an alias of `ultra`), or `max`; defaults to the configured UI tier. DeepSeek Platform receives top-level `thinking` / `reasoning_effort` fields. Ollama Cloud's OpenAI-compatible Chat Completions route preserves its documented `none` / `low` / `medium` / `high` / `max` ladder (`off` is sent as `none`; `xhigh` and `ultracode` normalize to `max`). Direct xAI `grok-4.7` and `grok-4.6` on exact `https://api.x.ai/v1` receive top-level `reasoning_effort = "low" | "medium" | "high" | "xhigh"` (the ladder comes from the bundled catalog row; `grok-4.5` maps `xhigh` to `high`, and rows without a documented effort such as `grok-4.3` get no field); Grok reasoning cannot be disabled, so `off` normalizes to `high`, `max`/`ultracode` to `xhigh`, and `auto` leaves the field omitted so xAI's documented default `high` applies. A custom xAI-compatible `base_url` does not inherit that dialect. Direct Moonshot `kimi-k3` on exact `https://api.moonshot.ai/v1` is always-thinking and receives only top-level `reasoning_effort = "low" | "high" | "max"`; `off` normalizes to `low`, and `medium` to `high`. Kimi Code membership `k3` on exact `https://api.kimi.com/coding/v1` instead receives nested `thinking.effort`, and its `off` setting also normalizes to enabled `low`. The K3.1 family inherits both dialects verbatim — direct `kimi-k3.1-pro[-highspeed]` takes the top-level ladder and membership `k3.1-pro[-highspeed]` the nested one, on either membership host — with the K3.1 `off` normalization documented by the vendor (disabled-thinking requests are refused for the family). Normal dispatched `auto` uses Codewhale's auto-reasoning selector and sends a concrete route-normalized tier; only an omitted reasoning setting leaves the provider default in control. Neighboring gateways and model/endpoint combinations retain the generic Moonshot contract. OpenAI Codex normalizes stale `off` to `low` and sends `max` / `ultracode` as Responses `xhigh`. Z.ai receives documented `thinking` controls and treats enabled thinking as the GLM coding high/max lane. NVIDIA NIM receives equivalent settings through `chat_template_kwargs`.
+- `insecure_skip_tls_verify` (bool, optional provider-table key): legacy compatibility key, disabled by default. When true on the active provider table, provider clients reject the configuration instead of skipping TLS certificate verification. Use `SSL_CERT_FILE` for corporate or private CA bundles; `coding-assistant doctor` reports stale uses of this setting.
+- `default_text_model` (string, optional): defaults to `deepseek-flash` for DeepSeek and `deepseek-anthropic`, `gpt-5.6` for OpenAI, `grok-4.7` for xAI, `deepseek-ai/deepseek-v4-pro` for NVIDIA NIM, `deepseek-ai/deepseek-v4-flash` for AtlasCloud, `deepseek-reasoner` for Wanjie Ark, `DeepSeek-V4-Pro` for Volcengine Ark, `deepseek/deepseek-v4-pro` for OpenRouter and Novita, `mimo-v2.6-pro` for Xiaomi MiMo, `accounts/fireworks/models/deepseek-v4-pro` for Fireworks, `deepseek-ai/DeepSeek-V4-Pro` for SiliconFlow and DeepInfra, `trinity-large-thinking` for Arcee AI, `kimi-k2.7-code` for Moonshot, `MiniMax-M3` for MiniMax, `GLM-5.3` for Z.ai, `step-3.7-flash` for StepFun, `ernie-4.0-turbo-8k` for Qianfan, `fugu` for Sakana AI, `deepseek-ai/DeepSeek-V4-Pro` for SGLang/vLLM, no fixed id for local Ollama (Coding Assistant adopts a chat-capable tag from the live local catalog — coder or tool-capable tags first, then the largest context — and never an embedding or reranker model), and `gpt-oss:120b` for Ollama Cloud. Hugging Face and Together AI both default to `deepseek-ai/DeepSeek-V4-Pro`; `openai-codex` defaults to `gpt-6.1-sol`; `anthropic` defaults to `claude-sonnet-5-5`; `openmodel` defaults to `deepseek-v4-flash`. Current public DeepSeek IDs include `deepseek-v4-pro` and `deepseek-flash` (V4.1 Flash, shipped as the unversioned id), both with 1M context windows, 384K max output, and thinking mode enabled by default. DeepSeek's live pricing/model page now labels the Pro backend `DeepSeek-V4-Pro-0813`; the callable API ID remains `deepseek-v4-pro`, so Coding Assistant does not send the backend label or the Claude Code-specific `deepseek-v4-pro[1m]` selector. DeepSeek retired `deepseek-chat` and `deepseek-reasoner` on July 24, 2026; direct first-party routes migrate both to `deepseek-flash`, with omitted reasoning settings preserving their former non-thinking (`off`) and thinking (`high`) intent. DeepSeek has also retired the `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` models: it still accepts both names, serves them with V4.1 Flash, and bills them at the `deepseek-flash` price, which Coding Assistant applies to turns from 2026-09-10 04:00 UTC. The `flash`, `deepseek-v4flash`, `flash-vision`, and `deepseek-v4flashvisionexp` shorthands select `deepseek-flash`. Explicit `reasoning_effort` wins, and provider-owned ids on Wanjie Ark, aggregators, self-hosted runtimes, and custom endpoints are not globally rewritten. SiliconFlow retains its own mapping: `deepseek-reasoner` and `deepseek-r1` select its Pro model while `deepseek-chat` and `deepseek-v3` select Flash. Provider-specific mappings translate `deepseek-v4-pro` / `deepseek-v4-flash` to each provider's model ID where supported. OpenRouter also recognizes recent large IDs such as `arcee-ai/trinity-large-thinking`, `minimax/minimax-m3`, `minimax/minimax-m2.7`, `xiaomi/mimo-v2.5-pro`, `qwen/qwen3.6-flash`, `qwen/qwen3.6-35b-a3b`, `qwen/qwen3.6-max-preview`, `qwen/qwen3.6-27b`, `qwen/qwen3.6-plus`, `qwen/qwen3.7-max`, `google/gemma-4-31b-it`, `moonshotai/kimi-k2.7-code`, `moonshotai/kimi-k2.6`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`, and `nvidia/nemotron-3-ultra-550b-a55b`; direct Arcee uses bare IDs such as `trinity-large-thinking` and `trinity-large-preview`; direct Moonshot recognizes `kimi-k3`, `kimi-k2.7-code`, and `kimi-k2.6`, plus the K3.1 spellings `kimi-k3.1-pro` and `kimi-k3.1-pro-highspeed`. The exact Kimi Code endpoint recognizes bare `k3` for K3 and `kimi-for-coding` for K2.7, plus the K3.1 membership spellings `k3.1-pro` and `k3.1-pro-highspeed`; those membership IDs are distinct from the direct Moonshot IDs and are never rewritten across routes. Direct MiniMax recognizes `MiniMax-M3` and the documented M2.x chat model IDs; direct Z.ai recognizes `GLM-5.3` (the default), `GLM-5.2`, `GLM-5.1`, and `GLM-5-Turbo`, and OpenRouter recognizes the matching `z-ai/glm-5.1`, `z-ai/glm-5.2`, `z-ai/glm-5.3`, and `z-ai/glm-5-turbo` IDs — `GLM-5.3` has been live on the Z.ai Coding Plan since 2026-08-13; it inherits its catalog metadata from `GLM-5.2` until Z.ai publishes distinct 5.3 numbers and carries no price, and an explicit `GLM-5.2` selection keeps its own id; direct Sakana recognizes `fugu` and `fugu-ultra-20260615`; direct Xiaomi MiMo recognizes chat IDs `mimo-v2.6-pro`, `mimo-v2.6-flash`, and `mimo-v2.5-pro-ultraspeed` (the retired `mimo-v2.5-pro` and `mimo-v2.5` are sent as `mimo-v2.6-pro` and `mimo-v2.6-flash`), while TTS IDs are selected through `coding-assistant speech` / `tts`. Per-provider model ID policies (`catalog`, `strict`, `roster`, `verbatim`), stripped prefixes, aliases, vendor `wire_slugs`, and the rule that any non-`roster` provider with a custom `base_url` preserves explicit model IDs verbatim are owned by `resolve_model` and documented in [`MODELS_AND_PROVIDERS.md`](MODELS_AND_PROVIDERS.md). Use `/models` or `coding-assistant models` to discover live IDs from your configured endpoint. `CODING_ASSISTANT_MODEL` overrides this for a single process; `DEEPSEEK_MODEL` is the legacy alias.
+- TelecomJS uses `deepseek-v4-pro` only as a conservative pre-refresh fallback. Once its key-scoped `/models` catalog is available, the picker uses those live rows; Coding Assistant omits unsupported reasoning request fields on this route.
+- `reasoning_effort` (string, optional): `auto`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `ultra` (`ultracode` is an alias of `ultra`), or `max`; defaults to the configured UI tier. DeepSeek Platform receives top-level `thinking` / `reasoning_effort` fields. Ollama Cloud's OpenAI-compatible Chat Completions route preserves its documented `none` / `low` / `medium` / `high` / `max` ladder (`off` is sent as `none`; `xhigh` and `ultracode` normalize to `max`). Direct xAI `grok-4.7` and `grok-4.6` on exact `https://api.x.ai/v1` receive top-level `reasoning_effort = "low" | "medium" | "high" | "xhigh"` (the ladder comes from the bundled catalog row; `grok-4.5` maps `xhigh` to `high`, and rows without a documented effort such as `grok-4.3` get no field); Grok reasoning cannot be disabled, so `off` normalizes to `high`, `max`/`ultracode` to `xhigh`, and `auto` leaves the field omitted so xAI's documented default `high` applies. A custom xAI-compatible `base_url` does not inherit that dialect. Direct Moonshot `kimi-k3` on exact `https://api.moonshot.ai/v1` is always-thinking and receives only top-level `reasoning_effort = "low" | "high" | "max"`; `off` normalizes to `low`, and `medium` to `high`. Kimi Code membership `k3` on exact `https://api.kimi.com/coding/v1` instead receives nested `thinking.effort`, and its `off` setting also normalizes to enabled `low`. The K3.1 family inherits both dialects verbatim — direct `kimi-k3.1-pro[-highspeed]` takes the top-level ladder and membership `k3.1-pro[-highspeed]` the nested one, on either membership host — with the K3.1 `off` normalization documented by the vendor (disabled-thinking requests are refused for the family). Normal dispatched `auto` uses Coding Assistant's auto-reasoning selector and sends a concrete route-normalized tier; only an omitted reasoning setting leaves the provider default in control. Neighboring gateways and model/endpoint combinations retain the generic Moonshot contract. OpenAI Codex normalizes stale `off` to `low` and sends `max` / `ultracode` as Responses `xhigh`. Z.ai receives documented `thinking` controls and treats enabled thinking as the GLM coding high/max lane. NVIDIA NIM receives equivalent settings through `chat_template_kwargs`.
 - `verbosity` (string, optional): `normal` or `concise`. `normal` keeps the
   default conversational prompt. `concise` appends a prompt discipline block
   for direct, low-chatter output; CLI noninteractive commands (`exec` and
   `eval`) default to `concise` unless config/env/CLI overrides it.
-  Override per process with `CODEWHALE_VERBOSITY` or the legacy
+  Override per process with `CODING_ASSISTANT_VERBOSITY` or the legacy
   `DEEPSEEK_VERBOSITY` alias.
 - `telemetry` (bool, optional): anonymous usage counting, **`true` by default**.
-  Notice version `6` names Codewhale
+  Notice version `6` names Coding Assistant
   and describes the opt-out policy; no acceptance is invented for a default
   user. Existing explicit declines remain off. An explicit `false` here is the
   durable *opt-out*: it deletes the random install id, truncates buffered and
   dry-run events, and leaves a tombstone reasserted while the setting is false.
-  It is a floor: `--telemetry true` and `CODEWHALE_TELEMETRY=1` lose to it.
-  Use `/settings` or `codewhale config set telemetry true` to turn counting
-  back on explicitly for new sessions through the existing privacy transition. `CODEWHALE_TELEMETRY`
+  It is a floor: `--telemetry true` and `CODING_ASSISTANT_TELEMETRY=1` lose to it.
+  Use `/settings` or `coding-assistant config set telemetry true` to turn counting
+  back on explicitly for new sessions through the existing privacy transition. `CODING_ASSISTANT_TELEMETRY`
   (legacy alias `DEEPSEEK_TELEMETRY`) and `--telemetry false` provide a run-scoped
   kill switch that stops collection and delivery without erasing the owner's
-  state. A repo-local `.codewhale/config.toml` cannot set this preference.
-  `codewhale config telemetry` shows the disclosure; `codewhale config get
+  state. A repo-local `.coding-assistant/config.toml` cannot set this preference.
+  `coding-assistant config telemetry` shows the disclosure; `coding-assistant config get
   telemetry` reports preference and privacy status. Full schema and opt-out
   behavior: [`TELEMETRY.md`](TELEMETRY.md).
 - `telemetry_endpoint` (string, optional): where batches are POSTed. Leaving it
   unset selects the shipped default,
-  **`https://telemetry.codewhale.net/v1/telemetry`** — the first-party ingest
+  **`https://telemetry.coding-assistant.net/v1/telemetry`** — the first-party ingest
   service described in [`TELEMETRY.md`](TELEMETRY.md), whose source is in
   `telemetry-ingest/`. This key decides only *where* a permitted session sends;
   it cannot override an opt-out. Setting it
   to the **empty string** is how you stay enabled and contact nobody: each batch
-  is then written to `$CODEWHALE_HOME/telemetry/dryrun.jsonl` and no HTTP client
+  is then written to `$CODING_ASSISTANT_HOME/telemetry/dryrun.jsonl` and no HTTP client
   is constructed at all, so you can read exactly what would have been sent. Any
   other value replaces the default outright. `https://` is required; plain
   `http://` is accepted only for literal loopback IPs, and there is no environment
   variable that overrides that refusal. A rejected endpoint turns telemetry off
   for the run rather than falling back to plaintext or to the default. Override
-  per process with `CODEWHALE_TELEMETRY_ENDPOINT` (legacy alias
+  per process with `CODING_ASSISTANT_TELEMETRY_ENDPOINT` (legacy alias
   `DEEPSEEK_TELEMETRY_ENDPOINT`), where an empty value means the same "contact
-  nobody". A repo-local `.codewhale/config.toml` cannot set it.
+  nobody". A repo-local `.coding-assistant/config.toml` cannot set it.
 - `allow_shell` (bool, optional): in interactive TUI Agent sessions, omitting
   this keeps shell tools available with approval prompts; setting it to `false`
   hides shell tools. Headless, durable-task, and other noninteractive profiles
@@ -2676,14 +2676,14 @@ deferred follow-up.
 - **Read deny-list.** Every sandbox posture (`read-only` included) grants
   read access to the whole filesystem; the postures differ in what they may
   *write* and whether they may reach the network. The read deny-list narrows
-  that, in two scopes. Codewhale's own read-side tools (`read_file`, `list_dir`,
+  that, in two scopes. Coding Assistant's own read-side tools (`read_file`, `list_dir`,
   `file_search`, `grep_files`, `read_media`, `image_ocr`, `pandoc`,
   `validate_data`, `verify`, `review`, `rlm_open` and the read in `fim_edit`)
   refuse every listed path; `write_file`, `edit_file` and `apply_patch` do not
   check it. A sandboxed shell
   command refuses only the *key material and other-principal* entries: SSH and
   GPG keys, `/etc/shadow`, `/etc/sudoers`, system and login keychains, browser
-  profiles, other agents' credential stores, Codewhale's own secret stores,
+  profiles, other agents' credential stores, Coding Assistant's own secret stores,
   runtime daemon sockets, and anything in `sandbox_denied_read_paths`. Full
   Access with its default `danger-full-access` sandbox (not a narrower configured
   `sandbox_mode`), `external-sandbox` and a missing wrapper run
@@ -2697,7 +2697,7 @@ deferred follow-up.
     (`~/.aws`, `~/.config/gcloud`, `~/.azure`, `~/.kube`, …), `~/.netrc`,
     `~/.npmrc`, `~/.git-credentials`, `~/.claude/.credentials.json`,
     `~/.grok/auth.json`, `~/.dsh/.credentials.yaml`, macOS keychains, browser
-    profiles, Codewhale's own secret stores, and `.env` files (but not
+    profiles, Coding Assistant's own secret stores, and `.env` files (but not
     `.env.example` and friends). Files named in a configured
     `[providers.<name>.external_credentials]` grant are always denied to agent
     tools and cannot be exempted. Ordinary source, `Cargo.toml`, `~/.gitconfig`,
@@ -2723,7 +2723,7 @@ deferred follow-up.
     every `.env` and `.env.<name>` on disk rather than one project's.
     (`.env.example` and friends are never denied, so they need no exemption.)
 
-  Enforced at two points, with different reach. Codewhale's own in-process
+  Enforced at two points, with different reach. Coding Assistant's own in-process
   tools, which the OS sandbox never wraps, refuse every rule — `read_file` /
   `read` / `read_media` for contents, `list_dir` / `file_search` for
   *enumeration* (listing a denied directory, or searching one, is refused just
@@ -2747,7 +2747,7 @@ deferred follow-up.
   child processes, or exfiltration of anything that *was* read. Keep
   least-privilege credentials and short-lived tokens doing the real work.
 - `permissions.toml` (sibling file, optional): typed permission rule records
-  loaded next to `config.toml`, for example `~/.codewhale/permissions.toml`.
+  loaded next to `config.toml`, for example `~/.coding-assistant/permissions.toml`.
   This active user file is the only permission-rule source today; project
   config overlays do not load a project-local `permissions.toml`. A rule's
   optional `workspace` field is its repository scope, not a second source.
@@ -2864,7 +2864,7 @@ deferred follow-up.
   a disabled/unknown cell instead of silently deleting user config. Trusted
   user config, profiles, and managed config replace the whole list; project
   overlays cannot change hotbar bindings. Setup or wizard flows that persist
-  hotbar bindings write this same schema to the resolved `~/.codewhale/config.toml`
+  hotbar bindings write this same schema to the resolved `~/.coding-assistant/config.toml`
   path, preserving legacy `~/.deepseek/config.toml` only when that fallback file
   is already the active config.
 
@@ -2884,13 +2884,13 @@ deferred follow-up.
   `auto_review.reviewer_model` (string, optional; also settable live or saved
   with `/config auto_review.reviewer_model <model|default> [--save]`) selects the
   model for guardian reviews on your active provider route; when unset,
-  Codewhale selects a capable catalog model on that provider route (or falls
+  Coding Assistant selects a capable catalog model on that provider route (or falls
   back to the active session model) without crossing providers or accounts.
   `auto_review.environment` (array of strings, optional; user and managed config
   only) lists trusted environment context lines (such as trusted remotes,
   accounts, hosts, or buckets) passed in the guardian's `environment` field to
   judge pushes and outbound network requests in context. Entries cannot be
-  blank or contain control characters, and project `.codewhale/config.toml`
+  blank or contain control characters, and project `.coding-assistant/config.toml`
   files cannot set or alter `[auto_review]` or `auto_review.environment` (a
   project-scope `[auto_review]` table is ignored with a warning).
   Block rules are checked first, then the built-in safety floor, then named
@@ -2941,7 +2941,7 @@ deferred follow-up.
   matches `exec_shell`, `bash`, `agent`, or `*` are omitted with a warning while
   specific non-shell/non-agent tool allow rules remain active. Set
   `auto_review.review_all_shell = true` (user and managed config only; ignored
-  in `.codewhale/config.toml`) to send every shell command — including benign
+  in `.coding-assistant/config.toml`) to send every shell command — including benign
   reads and narrow-allowed shell commands — to the Auto-Review reviewer after
   deterministic safety-floor, block, soft-rule, and plugin checks. In block
   rules, the old names remain conservative compatibility
@@ -2980,7 +2980,7 @@ deferred follow-up.
   Auto-Review off: `Shift+Tab` skips Auto-Review, and `--permission-mode auto-review`,
   `/auto`, and `approval_policy = "auto"` are refused. A managed `[auto_review]`
   table replaces the user's whole `[auto_review]` table rather than merging keys.
-- `managed_config_path` (string, optional): managed config file loaded after user/env config. `CODEWHALE_MANAGED_CONFIG_PATH` outranks it. A named file that is missing or unreadable is a load error, and it cannot replace an existing file at the default managed path.
+- `managed_config_path` (string, optional): managed config file loaded after user/env config. `CODING_ASSISTANT_MANAGED_CONFIG_PATH` outranks it. A named file that is missing or unreadable is a load error, and it cannot replace an existing file at the default managed path.
 - `requirements_path` (string, optional): requirements file used to enforce allowed approval/sandbox values.
 - `max_subagents` (int, optional): defaults to `64` and is clamped to `1..=128`.
 - `subagents.*` (optional compatibility table): manual per-role model pins
@@ -3062,38 +3062,38 @@ deferred follow-up.
   parent session, save a Fleet/AgentProfile with explicit `provider` and
   `model` fields (including user-named custom providers such as `lm-studio`)
   and call `agent(profile: "...")`; see [SUBAGENTS.md](SUBAGENTS.md).
-- `skills_dir` (string, optional): defaults to `~/.codewhale/skills` (each skill is
+- `skills_dir` (string, optional): defaults to `~/.coding-assistant/skills` (each skill is
   a directory containing `SKILL.md`). After workspace trust, project skills
-  take precedence, with `.codewhale/skills` ahead of compatible roots such as
+  take precedence, with `.coding-assistant/skills` ahead of compatible roots such as
   `.agents/skills`. Flat `./skills` requires explicit opt-in below. The runtime
   also discovers global agentskills.io-compatible `~/.agents/skills` and the
   broader Claude-ecosystem
   `~/.claude/skills`. With the default bundle policy and no `skills_dir`
   override, first launch installs six starter skills in `skills/.system/`.
   Optional workflow and document packs are available from the marketplace. Only
-  Codewhale-owned roots (`<workspace>/.codewhale/skills` and
-  `~/.codewhale/skills`) are writable install/import targets; compatible harness
+  CodingAssistant-owned roots (`<workspace>/.coding-assistant/skills` and
+  `~/.coding-assistant/skills`) are writable install/import targets; compatible harness
   roots stay read-only. Bare `/skills` opens Plugins → Skills (owned-only,
   zero network); `/skills manage` opens the manager. See [SKILLS.md](SKILLS.md)
   for the manager, audit statuses, provenance markers, and mutation rules, and
   [CLAUDE_PLUGIN_COMPAT.md](CLAUDE_PLUGIN_COMPAT.md) for the supported boundary
   between portable `SKILL.md` bundles and Claude Code plugin runtimes.
-- `[skills.bundled].install` (`"auto"` default, `"all"`, `"none"`): controls bundle writes independently of discovery. `auto` keeps deletion-as-opt-out and disables installation when `skills_dir` is set. `all` repairs enabled missing skills into `$CODEWHALE_HOME/skills/.system` (normally `~/.codewhale/skills/.system`) even with a discovery override. `none` writes nothing and leaves the marker untouched. Modified and managed bodies are preserved in every mode. The six starters share one content fingerprint.
+- `[skills.bundled].install` (`"auto"` default, `"all"`, `"none"`): controls bundle writes independently of discovery. `auto` keeps deletion-as-opt-out and disables installation when `skills_dir` is set. `all` repairs enabled missing skills into `$CODING_ASSISTANT_HOME/skills/.system` (normally `~/.coding-assistant/skills/.system`) even with a discovery override. `none` writes nothing and leaves the marker untouched. Modified and managed bodies are preserved in every mode. The six starters share one content fingerprint.
 - `[skills.bundled].selected` / `disabled` / `explicit_only` (arrays of names, default `[]`): selection limits installation and discovery; empty selects the whole bundle. Disabled wins and reveals lower-root copies. Explicit-only retains user invocation while removing the shipped copy from the model index and model loading. Aliases share canonical policy. These settings affect recognized global bundle copies only and never delete files. Profile fields merge separately; `[]` clears an inherited list. `doctor` warns about unknown/ignored entries and `/skills inspect` reports per-path reasons. See [bundled skills](SKILLS.md#bundled-skills).
-- `[skills].listing_max_description_chars` (integer, default `120`, range `1..=40000`): description cap for the once-per-session `<codewhale:runtime_event kind="skills_context">` catalog (and `/context` / `doctor --context-json` preview), the description warning in `/skills inspect`, and the descriptions in the `load_skill` list. Unknown `[skills]` keys are rejected.
-- `[skills].listing_budget_fraction` (finite number, default `0.002`, greater than `0` and at most `1`): share of the route window for the bounded 3-tier `<codewhale:runtime_event kind="skills_context">` listing, estimated at four characters per token and clamped to `2400..=40000` characters. When the key is unset, the listing grows past that share, up to 40,000 characters, until every skill keeps at least 40 characters of its description (or all of a shorter one); a value you set, including `0.002`, is applied exactly. Installed skills (trusted project roots, `~/.codewhale/skills`, enabled plugins with descriptions, and compatible roots excluding Cursor/Claude vendor defaults under `/.cursor/` and `/.claude/`) are surfaced once per parent session in that history message — keeping the static system prompt cache-stable and re-injecting automatically after `/compact` — while sub-agents continue loading skills on demand through [`load_skill`](SKILLS.md#config-knobs). Explicit profile fields override inherited values independently.
+- `[skills].listing_max_description_chars` (integer, default `120`, range `1..=40000`): description cap for the once-per-session `<coding-assistant:runtime_event kind="skills_context">` catalog (and `/context` / `doctor --context-json` preview), the description warning in `/skills inspect`, and the descriptions in the `load_skill` list. Unknown `[skills]` keys are rejected.
+- `[skills].listing_budget_fraction` (finite number, default `0.002`, greater than `0` and at most `1`): share of the route window for the bounded 3-tier `<coding-assistant:runtime_event kind="skills_context">` listing, estimated at four characters per token and clamped to `2400..=40000` characters. When the key is unset, the listing grows past that share, up to 40,000 characters, until every skill keeps at least 40 characters of its description (or all of a shorter one); a value you set, including `0.002`, is applied exactly. Installed skills (trusted project roots, `~/.coding-assistant/skills`, enabled plugins with descriptions, and compatible roots excluding Cursor/Claude vendor defaults under `/.cursor/` and `/.claude/`) are surfaced once per parent session in that history message — keeping the static system prompt cache-stable and re-injecting automatically after `/compact` — while sub-agents continue loading skills on demand through [`load_skill`](SKILLS.md#config-knobs). Explicit profile fields override inherited values independently.
 - `[skills].always_load` (array of skill names, default `[]`): preloads the full body of each named skill into the session's `skills_context` message at session start (mirroring `[tools] always_load`). An unavailable or model-ineligible skill produces a status warning and the turn continues. A user-owned override keeps its own invocation policy. Preloaded bodies are capped at 64 KiB per skill and 128 KiB total, with a warning on truncation.
 - Skill manifests may declare named tool and MCP dependencies in `agents/openai.yaml`. Explicit user mentions can activate enabled lazy servers already approved in MCP configuration, subject to the turn’s tool restrictions.
-- `[skills].scan_codewhale_only` (bool, default `false`): when `true`, session
+- `[skills].scan_coding_assistant_only` (bool, default `false`): when `true`, session
   skill discovery ignores cross-tool roots such as `.claude/skills`,
-  `.opencode/skills`, `.cursor/skills`, and `~/.agents/skills`. Codewhale still
-  scans `<workspace>/.codewhale/skills`, `~/.codewhale/skills`, and any explicit
+  `.opencode/skills`, `.cursor/skills`, and `~/.agents/skills`. Coding Assistant still
+  scans `<workspace>/.coding-assistant/skills`, `~/.coding-assistant/skills`, and any explicit
   `skills_dir` override. The Skills Manager can still toggle a local compatible
   audit scan independently of this runtime knob — see [SKILLS.md](SKILLS.md).
 - `[skills].flat_workspace_root` (bool, default `false`): opt in to the flat
   `<workspace>/skills` compatibility root after workspace trust. Without this
   opt-in it is an audit candidate only; an explicit `skills_dir` remains an
-  alternative. `scan_codewhale_only = true` excludes the flat compatibility
+  alternative. `scan_coding_assistant_only = true` excludes the flat compatibility
   root regardless of this flag, unless it is the explicit `skills_dir`.
 - `[skills].registry_url` / `[skills].max_install_size_bytes` (optional): used by
   `/skills --remote`, `/skills suggest <task>`, `/skills sync`, and `/skill
@@ -3101,8 +3101,8 @@ deferred follow-up.
 - `[verifier].enabled` (bool, default `false`): enables automatic
   claim-of-done verifier preview once that runtime trigger is active. The
   manual `run_verifiers` tool is still available when this is false.
-- `mcp_config_path` (string, optional): defaults to `~/.codewhale/mcp.json`, with
-  legacy `~/.deepseek/mcp.json` fallback when the Codewhale path is absent.
+- `mcp_config_path` (string, optional): defaults to `~/.coding-assistant/mcp.json`, with
+  legacy `~/.deepseek/mcp.json` fallback when the Coding Assistant path is absent.
   Custom paths must be absolute; a relative value falls back to the user-global
   path so changing the launch directory cannot silently change the MCP pool.
   It is visible in `/config` and can be changed from the TUI. The new path is
@@ -3118,7 +3118,7 @@ deferred follow-up.
   configured filename is **not** the file that is written. Under the Native
   backend (the only backend) the store is re-rooted to
   `<parent-of-memory_path>/memory/global/MEMORY.md` — so the default
-  `~/.codewhale/memory.md` yields `~/.codewhale/memory/global/MEMORY.md`
+  `~/.coding-assistant/memory.md` yields `~/.coding-assistant/memory/global/MEMORY.md`
   (plus workspace-scoped files and a rebuildable SQLite FTS5 index). See
   [`MEMORY.md`](MEMORY.md) for the full feature surface (`# foo` composer
   prefix, `/memory` slash command, `remember` tool, opt-in toggle).
@@ -3126,7 +3126,7 @@ deferred follow-up.
   - `[snapshots].enabled` (bool, default `true`)
   - `[snapshots].max_age_days` (int, default `7`)
   - snapshots live under
-    `~/.codewhale/snapshots/<project_hash>/<worktree_hash>/.git`, with legacy
+    `~/.coding-assistant/snapshots/<project_hash>/<worktree_hash>/.git`, with legacy
     `~/.deepseek/snapshots/...` fallback when only the legacy state exists, and
     never use the workspace's own `.git` directory
 - `context.*` (optional):
@@ -3216,7 +3216,7 @@ deferred follow-up.
   keys remain configuration fallbacks.
 - `[notifications]`: notification delivery, attention, categories and audio share one
   policy. `quiet = true`, `method = "off"`, `condition = "never"` and disabled
-  categories suppress both the banner and Codewhale's selected sound.
+  categories suppress both the banner and Coding Assistant's selected sound.
 - `notifications.method`: `auto` (default), `osc9`, `kitty`, `ghostty`, `bel`, `off`.
 - `notifications.condition`: `unfocused` (default), `always`, `never`. When absent,
   the legacy `tui.notification_condition` remains the fallback. `always` also
@@ -3266,9 +3266,9 @@ deferred follow-up.
 - `tui.stream_max_resumes` (int, optional, default `3`): turn-level recovery after a proven transient connection failure before request dispatch. `0` disables this additional recovery; values clamp to `0..=10`. Empty or partial streams, sleep and network drops never authorize inference replay; a response-header timeout has its own retry count, `stream.open_retries`.
 - `tui.stream_max_transparent_retries` (int, optional, default `2`): retained for configuration compatibility, clamped to `0..=10`. Interrupted streams no longer trigger transparent inference reissues, including before visible content.
 - `tui.stream_max_errors` (int, optional, default `5`): retained for configuration compatibility; `0` selects the default and positive values clamp to `1..=50`. Core ends an uncertain stream on its first read error or error frame regardless of this value.
-- `tui.stream_open_timeout_secs` (int, optional, default `180`): wait for a streaming request's response headers (connection setup included). A header stall is sent again `stream.open_retries` times (default once, never switching to HTTP/1.1) and then ends with an unknown outcome. Omitted or `0` falls back to `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`, then the default; values clamp to `5..=600`.
+- `tui.stream_open_timeout_secs` (int, optional, default `180`): wait for a streaming request's response headers (connection setup included). A header stall is sent again `stream.open_retries` times (default once, never switching to HTTP/1.1) and then ends with an unknown outcome. Omitted or `0` falls back to `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`, then the default; values clamp to `5..=600`.
 - `tui.connect_timeout_secs` (int, optional, default `30`): TCP/TLS connect timeout for the model HTTP client. Omitted or `0` uses the default; values clamp to `1..=300`.
-- `tui.force_http1` (bool, optional, default `false`): pin the model HTTP client to HTTP/1.1, for provider edges or proxies that mishandle long-lived HTTP/2 streams. `CODEWHALE_FORCE_HTTP1=1` does the same; either one pins.
+- `tui.force_http1` (bool, optional, default `false`): pin the model HTTP client to HTTP/1.1, for provider edges or proxies that mishandle long-lived HTTP/2 streams. `CODING_ASSISTANT_FORCE_HTTP1=1` does the same; either one pins.
 - `tui.stream_max_content_mb` (int, optional, default `10`) and `tui.stream_max_duration_secs` (int, optional, default `1800`): per-step caps on one stream's accumulated content and wall-clock duration. `0` selects the default; values clamp to `1..=512` MB and `10..=86400` seconds.
 - `transcript.prose_measure` (positive integer, optional, default absent = full width): wrap cap, in columns, for prose cells — user messages, assistant answers, and reasoning/thinking blocks — in the live transcript (#5436). Absent (or `0`) spends the full content width, consistent with tool/status cells and the #5322 wide-frame decision; the former 105-column prose rail is gone. Set a positive whole number (e.g. `prose_measure = 120` under `[transcript]`) to restore a bounded reading measure on ultrawide terminals. Narrow terminals always keep their content width — the cap clamps from above only. Tool, diff, and status cells never inherit this cap. Invalid values (negative or non-integer) are rejected at startup with a `transcript.prose_measure` config error. Resolved once per render pass, so the main transcript cache and the full-screen overlay always agree on the effective width.
 - `hooks` (optional): lifecycle hooks configuration (see `config.example.toml`).
@@ -3277,17 +3277,17 @@ deferred follow-up.
 ### Stream and transport settings
 
 `[stream]` is the canonical table for model-stream policy and its HTTP clients.
-`codewhale config dump` and `codewhale config get stream` show effective values
+`coding-assistant config dump` and `coding-assistant config get stream` show effective values
 from the runtime resolver, including environment fallbacks and clamps; this does
 not persist defaults. Set or unset individual fields with, for example,
-`codewhale config set stream.open_timeout_secs 120` and
-`codewhale config unset stream.open_timeout_secs`. Read-only `codewhale config`
+`coding-assistant config set stream.open_timeout_secs 120` and
+`coding-assistant config unset stream.open_timeout_secs`. Read-only `coding-assistant config`
 inspection commands (`config get`, `config dump`, `config list`) also accept
 `--set stream.open_timeout_secs=120` using the same validation; runtime
-commands (`codewhale`, `exec`, `doctor`) only accept runtime `--set` keys
+commands (`coding-assistant`, `exec`, `doctor`) only accept runtime `--set` keys
 (`provider`, `model`, `default_text_model`, `verbosity`, `approval_policy`,
 `sandbox_mode`, `telemetry`), so single-run stream overrides on a turn use
-`CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`, `--profile`, or `codewhale config set`.
+`CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`, `--profile`, or `coding-assistant config set`.
 
 | `[stream]` key | Default | Accepted behavior | Legacy `[tui]` fallback |
 | --- | --- | --- | --- |
@@ -3309,10 +3309,10 @@ commands (`codewhale`, `exec`, `doctor`) only accept runtime `--set` keys
 For each field, an explicit canonical value wins over the legacy `[tui]` field,
 including zero or false; an absent canonical field preserves the legacy value.
 The existing environment precedence is unchanged: a positive configured header
-wait wins over `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS` (then its `DEEPSEEK_` alias);
+wait wins over `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS` (then its `DEEPSEEK_` alias);
 zero falls through to those variables. An omitted chunk timeout uses
-`CODEWHALE_STREAM_IDLE_TIMEOUT_SECS` (then its `DEEPSEEK_` alias), whereas an
-explicit zero uses 900. `CODEWHALE_FORCE_HTTP1` (legacy `DEEPSEEK_FORCE_HTTP1`)
+`CODING_ASSISTANT_STREAM_IDLE_TIMEOUT_SECS` (then its `DEEPSEEK_` alias), whereas an
+explicit zero uses 900. `CODING_ASSISTANT_FORCE_HTTP1` (legacy `DEEPSEEK_FORCE_HTTP1`)
 is ORed with the selected config flag, so a false config flag cannot defeat a
 truthy environment pin. Profile overlays merge canonical fields independently.
 
@@ -3326,8 +3326,8 @@ HTTP-request backoff schedule independently of stream-level budgets.
 ### Workspace notes
 
 `/note` manages a simple notes file in the current workspace at
-`.codewhale/notes.md` (legacy `.deepseek/notes.md` is the fallback path when
-no `.codewhale/notes.md` exists yet).
+`.coding-assistant/notes.md` (legacy `.deepseek/notes.md` is the fallback path when
+no `.coding-assistant/notes.md` exists yet).
 Existing `/note <text>` usage still appends a note.
 The management forms are:
 
@@ -3353,8 +3353,8 @@ toggle table:
 
 ```toml
 # Anchors the store only — actual writes go to
-# ~/.codewhale/memory/global/MEMORY.md (see MEMORY.md).
-memory_path = "~/.codewhale/memory.md"
+# ~/.coding-assistant/memory/global/MEMORY.md (see MEMORY.md).
+memory_path = "~/.coding-assistant/memory.md"
 
 [memory]
 enabled = true
@@ -3454,7 +3454,7 @@ is persisted for the loop.
 
 ### Reasoning-only recovery (`[reasoning_only]`)
 
-When a model finishes with only reasoning and no answer or tool call, Codewhale
+When a model finishes with only reasoning and no answer or tool call, Coding Assistant
 can request an answer again. A clean stop permits two retries by default:
 the first keeps the request unchanged, and later retries carry a request-scoped
 nudge. The default nudge is `Continue: give your answer, or make the next tool call.`
@@ -3510,11 +3510,11 @@ keys. Terminal changes apply immediately; add `--save` to keep them. CLI writes
 apply when the next process loads its configuration.
 
 ```sh
-codewhale config set notifications.sound whale
-codewhale config set notifications.events.approval-needed false
-codewhale config set notifications.quiet true
-codewhale config get notifications
-codewhale config unset notifications.quiet
+coding-assistant config set notifications.sound whale
+coding-assistant config set notifications.events.approval-needed false
+coding-assistant config set notifications.quiet true
+coding-assistant config get notifications
+coding-assistant config unset notifications.quiet
 ```
 
 ```text
@@ -3615,7 +3615,7 @@ because Desktop reads the saved setting.
 
 A desktop notification is a glance surface: on macOS it can appear on the
 lock screen, and on every platform it is visible to anyone near the machine.
-Codewhale therefore builds notifications from a typed payload with a fixed
+Coding Assistant therefore builds notifications from a typed payload with a fixed
 per-event disclosure policy rather than from whatever text was on hand:
 
 | Event | Shown | Never shown |
@@ -3646,8 +3646,8 @@ the banner to `com.apple.ScriptEditor2`. That attribution supplies the
 Script Editor icon and owns the System Settings → Notifications entry
 (alert style, previews, Do Not Disturb). `display notification` has no
 icon parameter, so this cannot be fixed from the notification code; it
-needs Codewhale to ship a real `.app` bundle. Tracked in
-[#4834](https://github.com/codewhale-hq/Codewhale/issues/4834). In the meantime,
+needs Coding Assistant to ship a real `.app` bundle. Tracked in
+[#4834](https://github.com/coding-assistant-hq/CodingAssistant/issues/4834). In the meantime,
 iTerm2, WezTerm, Ghostty, and kitty are matched first and use their own
 notification protocols, and `method = "osc9"` / `"bel"` / `"off"` opt out
 of the `osascript` path explicitly.
@@ -3673,7 +3673,7 @@ an automation that has them.
 
 Schedules are evaluated in the machine's local time zone against the wall
 clock. A wall time that does not exist on a spring-forward day is skipped and
-an ambiguous fall-back time fires once. Occurrences missed while Codewhale was
+an ambiguous fall-back time fires once. Occurrences missed while Coding Assistant was
 closed, asleep, or still running the previous occurrence are coalesced: the
 next start runs one catch-up occurrence and then continues from the next
 future slot, never replaying every missed slot. An occurrence never starts
@@ -3691,9 +3691,9 @@ runtimes reject records whose provider pins they cannot preserve.
 ## Lifecycle Outbox (`[lifecycle_outbox]`)
 
 The lifecycle outbox is an opt-in, machine-readable stream of session,
-turn, and sub-agent lifecycle events. With a path configured, Codewhale
+turn, and sub-agent lifecycle events. With a path configured, Coding Assistant
 appends one JSON line per event to that file — for interactive TUI
-sessions *and* headless `codewhale exec` runs — so a supervisor
+sessions *and* headless `coding-assistant exec` runs — so a supervisor
 (terminal multiplexer wrapper, automation harness, alerting setup) can
 react to what happened without scraping the screen or installing per-hook
 shell commands. Unset or empty `path` = the feature is **off** and
@@ -3701,7 +3701,7 @@ behavior is unchanged.
 
 ```toml
 [lifecycle_outbox]
-path = "~/.codewhale/notifications/outbox.jsonl" # unset/empty = OFF
+path = "~/.coding-assistant/notifications/outbox.jsonl" # unset/empty = OFF
 webhook_url = ""     # optional; POSTs events as JSON when set
 webhook_token = ""   # optional bearer token for webhook_url
 ```
@@ -3759,7 +3759,7 @@ Per-session control surface for supervised operation: with the feature
 enabled, the interactive TUI binds one unix domain socket per *running*
 session at `<sessions-dir>/<session-id>/control.sock` (mode `0600`;
 `<sessions-dir>` is the same directory the session store uses, typically
-`~/.codewhale/sessions`). The socket is removed with the session's
+`~/.coding-assistant/sessions`). The socket is removed with the session's
 artifact directory, and a stale socket left by a crashed process is taken
 over by the next launch. Unset or `enabled = false` = the feature is
 **off** (the default) and behavior is unchanged. Unix-only; on other
@@ -3795,7 +3795,7 @@ and a handler that does not answer within 5 s is reported as `timeout`.
 
 ## Tool Catalog
 
-Codewhale loads a small core native tool catalog by default and leaves less
+Coding Assistant loads a small core native tool catalog by default and leaves less
 common native tools discoverable on demand. Exact (non-wildcard) tool names in
 `allowed_tools` or a child's explicit tool scope are also loaded eagerly. To
 keep specific deferred tools loaded on every request, add them to
@@ -3808,7 +3808,7 @@ always_load = ["Git", "notify"]
 
 ### Script tools and overrides
 
-Scripts in `~/.codewhale/tools/` (or `[tools].plugin_dir`) that start with a
+Scripts in `~/.coding-assistant/tools/` (or `[tools].plugin_dir`) that start with a
 `# name:` header become model-visible tools, and `/plugin tools` lists them.
 The script reads the tool's JSON input on stdin and writes a JSON
 `ToolResult` (`{"content": "...", "success": true}`) on stdout.
@@ -3824,7 +3824,7 @@ The script reads the tool's JSON input on stdin and writes a JSON
 `# approval:` takes `suggest` (the default) or `required`; either way the
 tool follows the session's approval setting. A script cannot approve itself:
 `approval: auto` is no longer supported, so such a script gets the default,
-and the runtime log (`~/.codewhale/logs/`) and `/plugin tools` name it.
+and the runtime log (`~/.coding-assistant/logs/`) and `/plugin tools` name it.
 
 A script cannot replace a built-in tool either. A script whose `# name:` is
 already registered is not loaded. `[tools.overrides]` may disable a built-in,
@@ -3968,10 +3968,10 @@ registry; a test fails when a flag and its row disagree.
 
 You can also override features for a single run:
 
-- `codewhale --enable web_search`
-- `codewhale --disable subagents`
+- `coding-assistant --enable web_search`
+- `coding-assistant --disable subagents`
 
-Use `codewhale features list` to inspect known flags and their effective state.
+Use `coding-assistant features list` to inspect known flags and their effective state.
 The native `/config` view also includes a read-only **Experimental** section
 for experimental feature flags. It shows each flag's effective enabled/disabled
 state and whether that state comes from the default or a configured override.
@@ -3986,7 +3986,7 @@ graduate behind real gated flags.
 keyless quota degrades visibly through DuckDuckGo and Bing. Baidu HTML scraping
 is never called by default; China deployments can opt in to keyless Baidu HTML
 with `[search] provider = "baidu_html"` (or select keyed Baidu, Metaso,
-Volcengine, or a trusted SearXNG endpoint). Codewhale does not guess geography
+Volcengine, or a trusted SearXNG endpoint). Coding Assistant does not guess geography
 from locale or model provider.
 
 Configured API providers are attempted first. Runtime failure or an empty
@@ -4021,9 +4021,9 @@ services are third-party.
   and a self-hosted `base_url` still work.
 
 When the key is unset and search is already set up — a pinned `provider`,
-`CODEWHALE_SEARCH_PROVIDER`, a Tavily key, `[search] api_key` /
-`CODEWHALE_SEARCH_API_KEY`, or `FIRECRAWL_API_KEY` — it behaves as `"on"`.
-Unattended runs (`codewhale exec`, automations and other turns with nobody to
+`CODING_ASSISTANT_SEARCH_PROVIDER`, a Tavily key, `[search] api_key` /
+`CODING_ASSISTANT_SEARCH_API_KEY`, or `FIRECRAWL_API_KEY` — it behaves as `"on"`.
+Unattended runs (`coding-assistant exec`, automations and other turns with nobody to
 answer) never raise the card, and for them `"ask"` behaves as `"on"`.
 Sub-agents and Fleet workers never raise it either; a sub-agent of an
 interactive session follows the person's answer and, until there is one, does
@@ -4033,7 +4033,7 @@ choice, and a person's own `"off"` holds under a managed `"on"`. Change it with
 `/config search.third_party ask|on|off`; `ask` removes the key. Running
 sessions read it and the saved `provider` together before each web search, so
 a provider saved in one session applies to the others from their next search.
-`CODEWHALE_SEARCH_PROVIDER`, a profile or managed `[search]` table, and a
+`CODING_ASSISTANT_SEARCH_PROVIDER`, a profile or managed `[search]` table, and a
 provider set for one session with `/config search.provider` (without `--save`)
 still take precedence over the saved one.
 
@@ -4044,7 +4044,7 @@ route. `[search] native` decides the order:
 
 - unset (default): native search leads only when no search provider is
   configured; a provider chosen in `[search] provider`,
-  `CODEWHALE_SEARCH_PROVIDER`, or a Tavily key wins;
+  `CODING_ASSISTANT_SEARCH_PROVIDER`, or a Tavily key wins;
 - `native = true`: native search leads even when a provider is pinned;
 - `native = false`: native search is never used.
 
@@ -4088,48 +4088,48 @@ year), so `recency = 10` searches the last month. Other backends ignore both
 knobs and say so in the receipt.
 
 For a private/internal search service that serves DuckDuckGo-compatible HTML,
-keep `provider = "duckduckgo"` and set `base_url`; Codewhale appends the `q`
+keep `provider = "duckduckgo"` and set `base_url`; Coding Assistant appends the `q`
 query parameter to that endpoint and applies network policy to its host.
-Custom endpoints do not fall back to public Bing. `CODEWHALE_SEARCH_BASE_URL`
+Custom endpoints do not fall back to public Bing. `CODING_ASSISTANT_SEARCH_BASE_URL`
 can override this per process; `DEEPSEEK_SEARCH_BASE_URL` remains accepted as
 the legacy alias.
 
 **SearXNG** ([docs](https://docs.searxng.org/dev/search_api.html)) uses the
 configured instance's JSON API. Set `provider = "searxng"` and
-`base_url = "https://your-searxng.example"`; Codewhale calls
-`/search?q=...&format=json`. Codewhale does not use a public SearXNG instance
+`base_url = "https://your-searxng.example"`; Coding Assistant calls
+`/search?q=...&format=json`. Coding Assistant does not use a public SearXNG instance
 by default because public instances often disable JSON output or rate-limit API
 traffic.
 
-Self-host it as a separate process (Docker is fine); Codewhale never bundles or
+Self-host it as a separate process (Docker is fine); Coding Assistant never bundles or
 manages the search engine itself:
 
 - Enable JSON on the instance (`settings.yml`, `search.formats` must include
   `json`) and restart it. An HTML-only instance answers the API with HTTP 403;
-  Codewhale reports that as a JSON/API-access problem on the SearXNG hop rather
+  Coding Assistant reports that as a JSON/API-access problem on the SearXNG hop rather
   than silently returning no results.
 - Bind it to loopback, or to a host and port your network policy allows. The
   instance keeps its own engine list, limiter, and limits.
-- Point Codewhale at it with `[search] provider = "searxng"` and `base_url`
+- Point Coding Assistant at it with `[search] provider = "searxng"` and `base_url`
   (required; either the root URL or the `/search` endpoint). No instance ships
   as a default, and none is discovered automatically.
-- `codewhale doctor --probe-search` sends a transport-only `HEAD` to that
+- `coding-assistant doctor --probe-search` sends a transport-only `HEAD` to that
   origin — no `q=`, no credentials, no redirects, no audit receipt — so a green
   probe proves reachability and network-policy admission, not that JSON is on.
 
-Confirm the JSON API itself before assuming a Codewhale bug:
+Confirm the JSON API itself before assuming a Coding Assistant bug:
 
 ```sh
-curl -sS "$BASE/search?q=codewhale&format=json" | jq '.results[0] | {title,url,score}'
+curl -sS "$BASE/search?q=coding-assistant&format=json" | jq '.results[0] | {title,url,score}'
 ```
 
-Codewhale ranks the returned rows by `score`, highest first, and applies
+Coding Assistant ranks the returned rows by `score`, highest first, and applies
 `max_results` to that ranking; rows an instance reports without a usable score
 keep their original relative order.
 
 **Searching Chinese, Japanese and Korean sources.** If a keyless search
 misses a Chinese page, try separate searches for `安装教程`, `安装 教程` and
-`安裝教學`. The search backend decides how to split words. Codewhale keeps
+`安裝教學`. The search backend decides how to split words. Coding Assistant keeps
 the original query and does not send extra requests for spelling variants.
 To try a different index, set `[search] provider` to `"baidu"`, `"bocha"` or
 `"metaso"` with a key for that service. The selected service receives the query.
@@ -4141,11 +4141,11 @@ an explicit locale defaults to `zh-CN`. For Taiwan or Hong Kong use `zh-TW`
 or `zh-HK`.
 
 **Metaso** ([metaso.cn](https://metaso.cn)) requires a user-supplied key. Set
-`METASO_API_KEY` or `[search] api_key`; Codewhale does not ship a shared key.
+`METASO_API_KEY` or `[search] api_key`; Coding Assistant does not ship a shared key.
 
 **Firecrawl** ([docs](https://docs.firecrawl.dev/sdks/cli)) searches Firecrawl
 Cloud without a key using its bounded per-IP daily quota. Set
-`FIRECRAWL_API_KEY` or `[search] api_key` for authenticated limits. Codewhale
+`FIRECRAWL_API_KEY` or `[search] api_key` for authenticated limits. Coding Assistant
 sends no `Authorization` header in keyless mode.
 
 **Baidu** uses Baidu AI Search at
@@ -4168,7 +4168,7 @@ results with title, URL, and snippet from
 `GET https://www.searchapi.io/api/v1/search?engine=google`. Set `[search] api_key`
 to your SearchApi key, or the `SEARCHAPI_API_KEY` env var. The API honors `num`
 up to 10 and clamps larger values. A query Google answers with nothing comes
-back as HTTP 200 without `organic_results`; Codewhale treats that as zero
+back as HTTP 200 without `organic_results`; Coding Assistant treats that as zero
 results (so the usual DuckDuckGo degradation applies), not as an error. Some
 lower-ranked rows carry a `google.com/goto?url=...` redirect as their link; they
 are passed through unchanged. This is a search-tool backend only; it does not
@@ -4186,7 +4186,7 @@ SpecStream was unavailable. This is a search-tool backend only; it does not add
 a SpecStream model provider.
 
 SpecStream is off until you choose it, and setting `SPECSTREAM_API_KEY` alone
-does not select it. Codewhale sends the search text (`q`), the result count
+does not select it. Coding Assistant sends the search text (`q`), the result count
 (`num`), `speed=fast` and, when a locale is given, `language` and `country`.
 SpecStream keeps every charged call in your SpecStream account's history, and
 [its API documentation](https://specstream.ai/docs/search-api.md) states no
@@ -4206,11 +4206,11 @@ back to summary when a snippet is empty.
 
 **Tavily** ([tavily.com](https://tavily.com)) is selected automatically when a
 Tavily key is present and no provider is pinned: `TAVILY_API_KEY` set, or
-`[search] api_key` / `CODEWHALE_SEARCH_API_KEY` in the `tvly-` family. Doctor
-reports that as `source: tavily key`. Autodetect is runtime-only — Codewhale
+`[search] api_key` / `CODING_ASSISTANT_SEARCH_API_KEY` in the `tvly-` family. Doctor
+reports that as `source: tavily key`. Autodetect is runtime-only — Coding Assistant
 never writes `[search] provider` for it, and `TAVILY_API_KEY` is never merged
 into `[search] api_key`. An explicit `[search] provider` or
-`CODEWHALE_SEARCH_PROVIDER` always wins, so `provider = "firecrawl"` keeps
+`CODING_ASSISTANT_SEARCH_PROVIDER` always wins, so `provider = "firecrawl"` keeps
 Firecrawl even with a Tavily key in the environment. Pinned `tavily` accepts
 any non-empty `[search] api_key` and is configured by that key or
 `TAVILY_API_KEY`; with both empty it fails closed.
@@ -4234,7 +4234,7 @@ is text-only; use the local terminal's paste command (`Cmd+V` on macOS or
 `Ctrl+Shift+V` on Linux/Windows), and use `/attach <path>` for remote image
 files. OpenSSH loopback X11 displays are detected automatically. For an
 explicitly forwarded Wayland or non-loopback X11 display, set
-`CODEWHALE_SSH_CLIPBOARD=graphical`; set it to `terminal` to force terminal
+`CODING_ASSISTANT_SSH_CLIPBOARD=graphical`; set it to `terminal` to force terminal
 transfer instead of an ambient remote display. DeepSeek's public Chat
 Completions API currently accepts text message
 content, so media attachments are sent as explicit local path references instead
@@ -4245,7 +4245,7 @@ the composer, press `↑` to select an attachment row, then press `Backspace` or
 
 ## Managed Configuration and Requirements
 
-codewhale supports a policy layering model:
+coding-assistant supports a policy layering model:
 
 1. user config + profile + env overrides
 2. managed config (if present)
@@ -4265,26 +4265,26 @@ allowed_sandbox_modes = ["read-only", "workspace-write"]
 If configured values violate requirements, startup fails with a descriptive error.
 
 Any `sandbox_denied_read_paths` set in managed (or user) configuration apply to
-Codewhale's built-in read-side tools (listed under the read deny-list above) and
+Coding Assistant's built-in read-side tools (listed under the read deny-list above) and
 to sandboxed shell commands only. Full
 Access with its default `danger-full-access` sandbox (not a narrower configured
 `sandbox_mode`), `external-sandbox` and a missing wrapper run shell
 commands without the local sandbox wrapper, so the read deny-list does not stop
 shell reads there, and it does not apply to MCP servers.
 
-## Notes On `codewhale doctor`
+## Notes On `coding-assistant doctor`
 
-`codewhale doctor` follows the same config resolution rules as the rest of the
-TUI. That means `--config`, `CODEWHALE_CONFIG_PATH`, and the legacy
+`coding-assistant doctor` follows the same config resolution rules as the rest of the
+TUI. That means `--config`, `CODING_ASSISTANT_CONFIG_PATH`, and the legacy
 `DEEPSEEK_CONFIG_PATH` are respected, and MCP/skills
 checks use the resolved `mcp_config_path` / `skills_dir` (including env overrides).
 
-To bootstrap missing MCP/skills paths, run `codewhale setup --all`. You can
-also run `codewhale setup --skills --local` to create the owned project
-`.codewhale/skills` directory. Project skills load after workspace trust.
+To bootstrap missing MCP/skills paths, run `coding-assistant setup --all`. You can
+also run `coding-assistant setup --skills --local` to create the owned project
+`.coding-assistant/skills` directory. Project skills load after workspace trust.
 
-Plain `codewhale doctor` prints a short verdict: whether Codewhale is ready,
-what works, what needs attention and the next step. `codewhale doctor --full`
+Plain `coding-assistant doctor` prints a short verdict: whether Coding Assistant is ready,
+what works, what needs attention and the next step. `coding-assistant doctor --full`
 prints every check (versions, installations, paths, sessions, setup state, API
 keys, MCP servers, skills, tools, plugins, storage, tool dependencies and
 platform); `--all` adds every resolved path and secret-backend detail. The
@@ -4294,8 +4294,8 @@ short verdict explicitly, keeps it with `--fix` (the repair plan follows), and
 is rejected with `--full`, `--all`, `--check-updates`, `--probe-mcp` and
 `--probe-search`. With `--installs` it prints only what needs attention.
 
-Plain `codewhale doctor`, `codewhale doctor --full` and
-`codewhale doctor --json` are structural and offline by default. They do not check the release service, hosted provider
+Plain `coding-assistant doctor`, `coding-assistant doctor --full` and
+`coding-assistant doctor --json` are structural and offline by default. They do not check the release service, hosted provider
 APIs, local provider endpoints, or MCP processes, and they do not load a
 workspace credential `.env`. Use `--check-updates`,
 `--probe-api`, `--probe-local`, or `--probe-mcp` to opt into the corresponding
@@ -4338,7 +4338,7 @@ run. `mcp.probe_scope` is `configuration`, `mcp.live_health_checked` is false,
 and each server separates `checks.configuration` / `checks.command` from
 `checks.process_reachable`, `checks.protocol_initialized`, and
 `checks.backend_tool_health`. The latter three remain `not_checked` in doctor
-output. Run `codewhale mcp validate` to explicitly start enabled servers and
+output. Run `coding-assistant mcp validate` to explicitly start enabled servers and
 verify protocol initialization/discovery; backend health still requires an
 appropriate explicit tool call. Doctor reports only safe structural MCP fields:
 URL userinfo/path/query/fragment and raw command arguments, environment values,
@@ -4358,29 +4358,29 @@ configure reasoning effort.
 
 ## Setup status, clean, and extension dirs
 
-`codewhale setup` accepts a few flags beyond the existing `--mcp`,
+`coding-assistant setup` accepts a few flags beyond the existing `--mcp`,
 `--skills`, `--local`, `--all`, and `--force`:
 
 - `--status` — print a compact one-screen status (api key, base URL, model,
   MCP/skills/tools/plugins counts, sandbox, `.env` presence). Read-only and
   network-free; safe to run in CI. If `.env` is missing and `.env.example` is
   present in the workspace, the status output points at `cp .env.example .env`.
-- `--tools` — scaffold `~/.codewhale/tools/` with a `README.md` describing the
+- `--tools` — scaffold `~/.coding-assistant/tools/` with a `README.md` describing the
   self-describing frontmatter convention (`# name:` / `# description:` /
   `# usage:`) and an `example.sh` that follows it. The directory is
   intentionally not auto-loaded; wire individual scripts into the agent via
   MCP, hooks, or skills.
-- `--plugins` — scaffold `~/.codewhale/plugins/` with a `README.md` and an
+- `--plugins` — scaffold `~/.coding-assistant/plugins/` with a `README.md` and an
   `example/plugin.toml` plus a namespaced example Skill. Bundles are discovered
   read-only, untrusted, and disabled; review them through `/plugin` before
   enabling. Bundles activate declared Skills, MCP servers, commands, agent
   profiles, and hooks after review. See
   [PLUGIN_BUNDLES.md](PLUGIN_BUNDLES.md).
 - `--all` now scaffolds MCP + skills + tools + plugins together.
-- `--clean` — list `~/.codewhale/sessions/checkpoints/latest.json` and
+- `--clean` — list `~/.coding-assistant/sessions/checkpoints/latest.json` and
   `offline_queue.json` if they exist. Legacy
   `~/.deepseek/sessions/checkpoints/` files are not scanned automatically; set
-  `CODEWHALE_HOME=~/.deepseek` for a one-off legacy cleanup. Pass `--force` to
+  `CODING_ASSISTANT_HOME=~/.deepseek` for a one-off legacy cleanup. Pass `--force` to
   actually remove matched files. This never touches real session history or the
   task queue.
 
@@ -4388,10 +4388,10 @@ configure reasoning effort.
 
 ## Why the engine strips XML/`[TOOL_CALL]` text
 
-codewhale sends and receives tool calls only over the API tool channel
+coding-assistant sends and receives tool calls only over the API tool channel
 (structured `tool_use` / `tool_call` items). The streaming loop in
 `crates/engine/src/core/engine.rs` recognizes a fixed set of fake-wrapper start
-markers — `[TOOL_CALL]`, `<codewhale:tool_call`, `<tool_call`, `<invoke `,
+markers — `[TOOL_CALL]`, `<coding-assistant:tool_call`, `<tool_call`, `<invoke `,
 `<function_calls>` — and scrubs them from visible assistant text without ever
 turning them into structured tool calls. When a wrapper is stripped, the loop
 emits one compact `status` notice per turn so the user can see why their
@@ -4401,7 +4401,7 @@ execution as a regression; the protocol-recovery tests in
 
 ## Model-bound redaction (`[redaction] model_bound`)
 
-Codewhale masks credential-looking values in tool output **before it is sent
+Coding Assistant masks credential-looking values in tool output **before it is sent
 to an upstream model** — the "model boundary". A file read by a tool can
 contain a configured API key, a bare provider token, or a credential-shaped
 opaque string, and the model must not see those bytes. This backstop is
@@ -4430,7 +4430,7 @@ of these are true:
    same explicit-key discipline as workspace trust - `Enter` never confirms by
    reflex, and `2`/`U` on the second stage steps back.
 4. Only that second confirmation persists a receipt to
-   `~/.codewhale/redaction-state.json` (next to `config.toml`) and rebuilds
+   `~/.coding-assistant/redaction-state.json` (next to `config.toml`) and rebuilds
    the engine with masking off for the rest of this launch and future ones.
 
 The receipt is bound to the config it was made against and is valid only
@@ -4447,7 +4447,7 @@ Until a confirmation exists, the effective mode is always `"enabled"`:
 - Choosing `2`/`U` ("keep masking on") leaves the config field untouched, so
   the next launch asks again. Edit the field back to `"enabled"` to stop being
   asked.
-- Non-interactive entry points (`codewhale exec`, hooks, automations, headless
+- Non-interactive entry points (`coding-assistant exec`, hooks, automations, headless
   agents) never confirm anything and never apply an unconfirmed request.
 - Routing/classification summaries and durable goal-state text keep their own
   always-on redaction regardless of this switch; the opt-out exists so the
@@ -4464,24 +4464,24 @@ that contain real credentials.
 ### Stored sessions
 
 The masking runs once, when tool output enters the transcript, so saved
-session files (`~/.codewhale/sessions/*.json` and their checkpoints) and
+session files (`~/.coding-assistant/sessions/*.json` and their checkpoints) and
 Runtime API thread items (their text and tool metadata) do not store a
 credential-shaped value from tool output. With the confirmed opt-out above,
 tool output is stored as the model saw it.
 
-Not yet masked: large outputs spilled to `~/.codewhale/tool_outputs`, shell
+Not yet masked: large outputs spilled to `~/.coding-assistant/tool_outputs`, shell
 completion evidence artifacts, and tool-call *inputs* (for example a
 `curl -H "Authorization: Bearer …"` command line). `doctor` and
 `scrub-secrets` do not check those either.
 
 Sessions saved by builds before this change may still hold credentials in
-their tool output; nothing rewrites them automatically. `codewhale doctor --full`
+their tool output; nothing rewrites them automatically. `coding-assistant doctor --full`
 reports them under **Stored Sessions** (it checks the newest 50 files), and
 this command finds and masks them across every saved session:
 
 ```sh
-codewhale sessions scrub-secrets          # report only
-codewhale sessions scrub-secrets --apply  # rewrite the affected files
+coding-assistant sessions scrub-secrets          # report only
+coding-assistant sessions scrub-secrets --apply  # rewrite the affected files
 ```
 
 `--apply` rewrites each file under the same per-session lock a save takes,

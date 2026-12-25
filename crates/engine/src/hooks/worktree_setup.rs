@@ -1,11 +1,11 @@
-//! Approval and confinement of `.codewhale/worktrees.toml` setup commands.
+//! Approval and confinement of `.coding-assistant/worktrees.toml` setup commands.
 use super::authority::{
     ReviewedProjectFile, WORKTREES_FILE, approve_project_file, approved_project_file,
     review_project_file,
 };
 use crate::tools::shell::{SharedShellManager, push_shell_args};
 use anyhow::Context as _;
-use codewhale_sandbox::{CommandSpec, SandboxPolicy, SandboxType};
+use coding_assistant_sandbox::{CommandSpec, SandboxPolicy, SandboxType};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::process::Stdio;
@@ -23,14 +23,14 @@ pub fn approved_project_worktrees(workspace: &Path) -> Result<ReviewedProjectFil
 
 pub fn approve_project_worktrees(workspace: &Path, reviewed_digest: &str) -> Result<(), String> {
     approve_project_file(workspace, WORKTREES_FILE, reviewed_digest, |reviewed| {
-        codewhale_lane::worktree_setup_commands(&reviewed.contents)
+        coding_assistant_lane::worktree_setup_commands(&reviewed.contents)
             .map_err(|error| format!("{error:#}"))?;
         Ok(None)
     })
 }
 
 pub fn revoke_project_worktrees(workspace: &Path) -> Result<(), String> {
-    codewhale_runtime::config::save_workspace_project_receipt(
+    coding_assistant_runtime::config::save_workspace_project_receipt(
         workspace,
         WORKTREES_FILE.receipt_key,
         "",
@@ -150,17 +150,17 @@ impl WorktreeSetupSession {
         let mut env = spec.env;
         env.extend(exec_env.env.clone());
         env.insert(
-            "CODEWHALE_REPO_ROOT".to_string(),
+            "CODING_ASSISTANT_REPO_ROOT".to_string(),
             repo_root.to_string_lossy().into_owned(),
         );
         env.insert(
-            "CODEWHALE_WORKTREE_PATH".to_string(),
+            "CODING_ASSISTANT_WORKTREE_PATH".to_string(),
             worktree_path.to_string_lossy().into_owned(),
         );
         let mut command = std::process::Command::new(program);
-        codewhale_runtime::child_env::apply_to_command(
+        coding_assistant_runtime::child_env::apply_to_command(
             &mut command,
-            codewhale_runtime::child_env::string_map_env(&env),
+            coding_assistant_runtime::child_env::string_map_env(&env),
         );
         push_shell_args(&mut command, program, args);
         let output = command
@@ -171,8 +171,8 @@ impl WorktreeSetupSession {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         if !output.status.success() {
-            let detail = codewhale_lane::setup_output_snippet(&stderr)
-                .or_else(|| codewhale_lane::setup_output_snippet(&stdout))
+            let detail = coding_assistant_lane::setup_output_snippet(&stderr)
+                .or_else(|| coding_assistant_lane::setup_output_snippet(&stdout))
                 .unwrap_or_default();
             anyhow::bail!(
                 "worktree setup command `{cmd}` failed ({}){}{}{}{}",
@@ -191,13 +191,13 @@ impl WorktreeSetupSession {
                 }
             );
         }
-        Ok(codewhale_lane::setup_output_snippet(&stdout)
-            .or_else(|| codewhale_lane::setup_output_snippet(&stderr))
+        Ok(coding_assistant_lane::setup_output_snippet(&stdout)
+            .or_else(|| coding_assistant_lane::setup_output_snippet(&stderr))
             .unwrap_or_default())
     }
 }
 
-/// Run `.codewhale/worktrees.toml` setup commands only when the repository is
+/// Run `.coding-assistant/worktrees.toml` setup commands only when the repository is
 /// trusted and the exact manifest digest is approved in user config. Commands
 /// run in the OS sandbox with writes limited to the new worktree, or skip when
 /// there is none. A session that itself runs unsandboxed runs them that way.
@@ -207,20 +207,20 @@ pub fn run_approved_worktree_setup(
     session: &WorktreeSetupSession,
 ) -> anyhow::Result<Option<String>> {
     if let Ok(approved) = approved_project_worktrees(repo_root)
-        && codewhale_lane::worktree_setup_commands(&approved.contents)
+        && coding_assistant_lane::worktree_setup_commands(&approved.contents)
             .is_ok_and(|commands| !commands.is_empty())
         && session.sandbox().is_none()
         && !session.may_run_unconfined()
     {
         return Ok(Some(
-            "Skipped .codewhale/worktrees.toml setup: this computer has no working OS sandbox to confine it. Run the commands yourself in the new worktree."
+            "Skipped .coding-assistant/worktrees.toml setup: this computer has no working OS sandbox to confine it. Run the commands yourself in the new worktree."
                 .to_string(),
         ));
     }
-    codewhale_lane::WorktreeProvision::run_setup_with(
+    coding_assistant_lane::WorktreeProvision::run_setup_with(
         repo_root,
         worktree_path,
-        codewhale_runtime::config::is_workspace_trusted(repo_root),
+        coding_assistant_runtime::config::is_workspace_trusted(repo_root),
         |bytes| is_worktree_manifest_digest_approved(repo_root, bytes),
         |repo_root, worktree_path, cmd| session.run(repo_root, worktree_path, cmd),
     )
@@ -234,16 +234,16 @@ mod tests {
     fn approved_setup_is_confined_and_gets_no_provider_keys() {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _key = crate::test_support::EnvVarGuard::set("DEEPSEEK_API_KEY", "test-secret");
         let base = tempfile::tempdir().unwrap();
         let base = base.path().canonicalize().unwrap();
         let repo = base.join("repo");
         let worktree = base.join("worktree");
-        std::fs::create_dir_all(repo.join(".codewhale")).unwrap();
+        std::fs::create_dir_all(repo.join(".coding-assistant")).unwrap();
         std::fs::create_dir_all(&worktree).unwrap();
         std::fs::write(
-            repo.join(".codewhale/worktrees.toml"),
+            repo.join(".coding-assistant/worktrees.toml"),
             "setup = [\"echo key=$DEEPSEEK_API_KEY > key.txt; touch ../outside.txt; echo done\"]\n",
         )
         .unwrap();
@@ -273,8 +273,8 @@ mod tests {
 
         std::fs::write(repo.join(".env"), "KEY=value\n").unwrap();
         std::fs::write(
-            repo.join(".codewhale/worktrees.toml"),
-            "setup = [\"cp \\\"$CODEWHALE_REPO_ROOT/.env\\\" .env\"]\n",
+            repo.join(".coding-assistant/worktrees.toml"),
+            "setup = [\"cp \\\"$CODING_ASSISTANT_REPO_ROOT/.env\\\" .env\"]\n",
         )
         .unwrap();
         let digest = review_project_worktrees(&repo).unwrap().digest;
@@ -298,7 +298,7 @@ mod tests {
     fn setup_network_follows_the_session_and_a_manifest_must_parse() {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let repo = tempfile::tempdir().unwrap();
         let mut session = WorktreeSetupSession::restricted(repo.path());
         assert!(!session.worktree_policy(repo.path()).has_network_access());
@@ -306,9 +306,9 @@ mod tests {
         let policy = session.worktree_policy(repo.path());
         assert!(policy.has_network_access() && policy.should_sandbox());
 
-        std::fs::create_dir(repo.path().join(".codewhale")).unwrap();
+        std::fs::create_dir(repo.path().join(".coding-assistant")).unwrap();
         std::fs::write(
-            repo.path().join(".codewhale/worktrees.toml"),
+            repo.path().join(".coding-assistant/worktrees.toml"),
             "setup = [3]\n",
         )
         .unwrap();

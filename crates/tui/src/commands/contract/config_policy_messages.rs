@@ -1,5 +1,5 @@
 //! Host localization keys for the portable policy slice.
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 
 pub(super) fn resolve(key: &str) -> Option<MessageId> {
     Some(match key {

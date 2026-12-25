@@ -30,7 +30,7 @@ permissions:
 jobs:
   sync:
     if: >-
-      github.repository_owner == 'codewhale-hq' &&
+      github.repository_owner == 'coding-assistant-hq' &&
       !(github.event_name == 'release' && github.event.release.prerelease) &&
       (!contains(fromJSON('["push","schedule","release"]'), github.event_name) || vars.GITCODE_MIRROR == 'enabled')
     runs-on: ubuntu-24.04
@@ -45,7 +45,7 @@ jobs:
         env:
           GITCODE_TOKEN: ${{ secrets.GITCODE_TOKEN }}
           GITCODE_USER: ${{ vars.GITCODE_USERNAME || 'HunterBown' }}
-          GITCODE_REPO: ${{ vars.GITCODE_REPOSITORY || 'HunterBown/Codewhale' }}
+          GITCODE_REPO: ${{ vars.GITCODE_REPOSITORY || 'HunterBown/CodingAssistant' }}
           RELEASE_TAG: ${{ inputs.release_tag || github.event.release.tag_name }}
           SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
         shell: bash

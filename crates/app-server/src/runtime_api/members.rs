@@ -5,12 +5,12 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
-use codewhale_engine::runtime_threads::job_operations::{
+use coding_assistant_engine::runtime_threads::job_operations::{
     JobOperationTransaction, MEMBER_ABANDONED, MEMBER_ACCEPTED, MEMBER_RESERVED, MEMBER_UNKNOWN,
     MemberOperation, MemberOperationRecord, member_request_fingerprint, new_member_agent_id,
     valid_member_key,
 };
-use codewhale_engine::tools::subagent::AgentWorkerRecord;
+use coding_assistant_engine::tools::subagent::AgentWorkerRecord;
 
 use super::jobs::operation_error;
 use super::{ApiError, RuntimeApiState, map_thread_err};
@@ -26,7 +26,7 @@ pub(super) struct StartMemberRequest {
     member_id: String,
     display_name: String,
     prompt: String,
-    fleet: codewhale_engine::fleet::store::FleetFile,
+    fleet: coding_assistant_engine::fleet::store::FleetFile,
     #[serde(default)]
     expected_store_id: Option<String>,
     #[serde(default)]
@@ -321,8 +321,8 @@ pub(super) async fn start_thread_member(
     };
     let (tx, mut rx) = tokio::sync::oneshot::channel();
     if let Err(error) = engine
-        .send(codewhale_engine::core::ops::Op::StartFleetMember {
-            start: Box::new(codewhale_engine::tools::subagent::FleetMemberStart {
+        .send(coding_assistant_engine::core::ops::Op::StartFleetMember {
+            start: Box::new(coding_assistant_engine::tools::subagent::FleetMemberStart {
                 operation_key: request.operation_key.clone(),
                 fleet: request.fleet,
                 member_id: request.member_id.clone(),

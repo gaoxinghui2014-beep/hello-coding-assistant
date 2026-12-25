@@ -3,9 +3,9 @@
 > 英文原文：[PLUGIN_PROVIDERS.md](../PLUGIN_PROVIDERS.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-经过审查的插件可以在 `plugin.json` 的 `extensions.net.codewhale.providers`（或旧版 `plugin.toml` 的 `[providers.<name>]`）中声明具名 AI 提供商。这些声明扩展了现有的具名 OpenAI 兼容路由，不会替换推理引擎，也不会创建第二套回合循环。完整示例见 [oauth-provider/plugin.json](../examples/plugins/oauth-provider/plugin.json)。
+经过审查的插件可以在 `plugin.json` 的 `extensions.net.coding-assistant.providers`（或旧版 `plugin.toml` 的 `[providers.<name>]`）中声明具名 AI 提供商。这些声明扩展了现有的具名 OpenAI 兼容路由，不会替换推理引擎，也不会创建第二套回合循环。完整示例见 [oauth-provider/plugin.json](../examples/plugins/oauth-provider/plugin.json)。
 
-宿主负责授权、回调处理、令牌存储与刷新。提供商声明只包含公开配置。插件 JavaScript、工具、模型对话记录和前端永远不会收到 OAuth 令牌材料。声明中不嵌入 Codewhale 发布版本号：兼容性遵循清单 schema 以及宿主支持的提供商能力。
+宿主负责授权、回调处理、令牌存储与刷新。提供商声明只包含公开配置。插件 JavaScript、工具、模型对话记录和前端永远不会收到 OAuth 令牌材料。声明中不嵌入 Coding Assistant 发布版本号：兼容性遵循清单 schema 以及宿主支持的提供商能力。
 
 ## 声明并审查提供商
 
@@ -13,25 +13,25 @@
 
 提供商 ID 必须是自定义的小写插件风格标识符，不能遮蔽内置提供商、已配置的自定义提供商或其他插件的提供商。现有选择器可能会持久化仅包含模型的 `[providers.<plugin-provider-id>]` 偏好设置；该偏好只会更改所选模型，绝不会更改经审查的端点、认证方式或请求头。包含任何其他提供商设置的表仍视为冲突。模型 ID 是精确的在线传输 ID（wire ID），而非重命名后的内置模型配置档。服务器未提供的元数据保持未知。可选的 `http_headers` 可以向现有 HTTP 客户端提供公开的项目/分组路由元数据。授权头、Cookie、Host 覆盖以及传输控制头一律拒绝；切勿在插件清单中放入凭据。插件请求仅使用其经审查的公开路由请求头，不会继承其他提供商连接的全局请求头。
 
-通过 Codewhale 现有的插件命令来安装、校验、信任并启用插件包。审查回执覆盖完整清单、提供商能力、API 目标地址以及 OAuth 端点源站。仅安装插件包不会授予其权限、连接任何端点或启动登录。修改清单或能力后必须重新审查；更改声明后请启动新的运行时。
+通过 Coding Assistant 现有的插件命令来安装、校验、信任并启用插件包。审查回执覆盖完整清单、提供商能力、API 目标地址以及 OAuth 端点源站。仅安装插件包不会授予其权限、连接任何端点或启动登录。修改清单或能力后必须重新审查；更改声明后请启动新的运行时。
 
 添加提供商权限会将激活策略升级至 v5。在启用插件宿主的情况下，策略 v8 允许为与内置名称冲突的命令使用带命名空间的别名，并允许由引擎代理的只读 Git 审查作用域。基于旧版策略生成的回执必须重新显式审查，包括不含提供商声明的插件包。旧审查记录绝不会静默升级。
 
-## 在 Codewhale 内连接
+## 在 Coding Assistant 内连接
 
 安装、审查并启用插件包后，启动一个新会话。运行 `/connect` 打开提供商选择器，或运行 `/connect <provider-id>` 直接授权已启用的插件。宿主会运行现有的 PKCE 流程，然后刷新该提供商的标准 `/models` 目录。请显式选择模型；登录绝不会自动选择第一个模型、更改计费分组或复制其他应用的凭据。通过 `/provider` 选择该提供商时会走相同流程，而不是要求输入 API 密钥。
 
-`/login` 仍用于 Codewhale 账号登录。`/disconnect <provider-id>` 仅移除该插件的本地授权。`/logout` 仍用于 Codewhale 账号登出。插件模型列表按账号隔离，不会复用磁盘缓存。浏览器授权期间终端会暂时挂起，与内置 PKCE 流程一致；此处未新增设备码（device-code）流程和远程吊销。若授权成功但目录刷新失败，本地授权会保留；请重试目录刷新，而不是复制令牌或运行配套登录命令。
+`/login` 仍用于 Coding Assistant 账号登录。`/disconnect <provider-id>` 仅移除该插件的本地授权。`/logout` 仍用于 Coding Assistant 账号登出。插件模型列表按账号隔离，不会复用磁盘缓存。浏览器授权期间终端会暂时挂起，与内置 PKCE 流程一致；此处未新增设备码（device-code）流程和远程吊销。若授权成功但目录刷新失败，本地授权会保留；请重试目录刷新，而不是复制令牌或运行配套登录命令。
 
 ## 终端与非交互式客户端
 
 ```sh
-codewhale auth plugin-login --provider example-oauth
-codewhale --provider example-oauth --model example-chat exec 'Say hello.'
-codewhale auth plugin-logout --provider example-oauth
+coding-assistant auth plugin-login --provider example-oauth
+coding-assistant --provider example-oauth --model example-chat exec 'Say hello.'
+coding-assistant auth plugin-logout --provider example-oauth
 ```
 
-`plugin-login` 会打开系统浏览器，并在一个临时 IPv4 回环监听器上等待回调。设置 `CODEWHALE_PLUGIN_OAUTH_NO_BROWSER=1` 可在同一台机器上手动打开打印出的 URL。这不是设备码流程，也不适用于远程 SSH 流程。拒绝授权、格式错误的回调、状态不匹配或回调签发方冲突都会失败，且不会存储新凭据。签发方可以提供 RFC 9207 的 `iss` 参数；当该参数存在时，必须与经审查的签发方一致。
+`plugin-login` 会打开系统浏览器，并在一个临时 IPv4 回环监听器上等待回调。设置 `CODING_ASSISTANT_PLUGIN_OAUTH_NO_BROWSER=1` 可在同一台机器上手动打开打印出的 URL。这不是设备码流程，也不适用于远程 SSH 流程。拒绝授权、格式错误的回调、状态不匹配或回调签发方冲突都会失败，且不会存储新凭据。签发方可以提供 RFC 9207 的 `iss` 参数；当该参数存在时，必须与经审查的签发方一致。
 
 凭据槽位绑定精确的提供商 ID、API 基础 URL 以及完整的 OAuth 描述符。其他插件端点、客户端、签发方、作用域或 resource 无法复用该授权。即将过期的令牌会在现有的安全存储条目事务下刷新（包含令牌轮换）。客户端构造和通用配置键读取永远不会解析或暴露 Bearer 令牌；只有请求工作线程能访问它。只读诊断（包括实时诊断探测）不会刷新令牌，也不会迁移凭据存储。因此，使用已过期令牌的探测会直接失败，而不会联系签发方。每次实际请求都会检查当前插件权限，将其端点、OAuth 配置与公开请求头绑定到经审查的声明，然后再解析当前由宿主托管的凭据。候选路由或内存中的配置修改无法借用属于其他端点或认证配置的回执。禁用或吊销插件会在下一次请求前中止先前已构造的客户端。请求和令牌交换都会拒绝可能将凭据转发到其他目标的重定向。
 

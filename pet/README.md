@@ -1,6 +1,6 @@
 # The dot whale's core
 
-This package holds the source the Codewhale terminal draws its whale from, and
+This package holds the source the Coding Assistant terminal draws its whale from, and
 the conformance check for the Rust particle simulation used by the ambient
 cameo. There is no companion process: each terminal draws the whale locally
 from its own session (founder decision 290).
@@ -52,10 +52,10 @@ a failed build.
 
 ## What was removed
 
-The shared companion (`codewhale pet serve`), its HTTP protocol, sound, replay
+The shared companion (`coding-assistant pet serve`), its HTTP protocol, sound, replay
 recording and export, the browser appearance studio, source selection, the
 session importer and the live recorder are gone. Files an older version left
-under `~/.codewhale/pet-shared` are not read and are not deleted.
+under `~/.coding-assistant/pet-shared` are not read and are not deleted.
 
 ## Licence
 

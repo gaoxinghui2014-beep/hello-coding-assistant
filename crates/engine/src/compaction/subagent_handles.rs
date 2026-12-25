@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::sync::OnceLock;
 
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_models::{ContentBlock, Message};
 use regex::Regex;
 use serde_json::Value;
 
@@ -187,7 +187,7 @@ fn clean_status(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
 
     fn call(id: &str, input: Value) -> Message {
         Message {

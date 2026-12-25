@@ -110,8 +110,8 @@ async fn reviewer_tool_with(
         backup.base_url()
     };
     write_replacement_config(&config_path, &pin_url, parent_url, pin).await;
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
-    let client = CodewhaleClient::new(&config).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let client = CodingAssistantClient::new(&config).unwrap();
     let manager = new_shared_subagent_manager(root.to_path_buf(), 2);
     let context = ToolContext::new(root).with_state_namespace("route-replacement");
     let runtime = SubAgentRuntime::new(
@@ -134,9 +134,9 @@ async fn reviewer_tool_with(
 
 async fn run_reviewer(pin: &str) -> (Value, SubAgentResult, usize, usize) {
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     let (tool, context, manager, pin_calls, backup_calls) = reviewer_tool(root.path(), pin).await;
     let started = tool
         .execute(
@@ -260,7 +260,7 @@ fn replacement_reasons_are_typed_never_message_matched() {
 
 #[test]
 fn replacements_must_name_their_provider() {
-    let config: codewhale_runtime::config::Config = toml::from_str(
+    let config: coding_assistant_runtime::config::Config = toml::from_str(
         r#"
 [subagents.roles.reviewer]
 model = "deepseek-v4-pro"
@@ -279,7 +279,7 @@ replacements = ["deepseek/deepseek-v4-flash", "bare-model"]
 async fn a_replacement_without_an_explicit_provider_fails_at_spawn() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let (tool, context, manager, pin_calls, backup_calls) = reviewer_tool(
         root.path(),
         r#"
@@ -305,7 +305,7 @@ replacements = ["fixture-backup-model"]
 /// reviewer role to a provider whose account refuses authorization, while
 /// the parent route works.
 async fn write_refusing_reviewer_profile(root: &std::path::Path) {
-    let dir = root.join(".codewhale/agents");
+    let dir = root.join(".coding-assistant/agents");
     tokio::fs::create_dir_all(&dir).await.unwrap();
     tokio::fs::write(
         dir.join("reviewer.toml"),
@@ -348,9 +348,9 @@ async fn refused_saved_profile_pin_runs_on_the_parent_route_visibly_and_once() {
     let _env = crate::test_support::lock_test_env();
     let _profiles = ProjectProfiles::enabled();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     write_refusing_reviewer_profile(root.path()).await;
     let (tool, context, manager, pin_calls, backup_calls) = reviewer_tool(root.path(), "").await;
 
@@ -424,7 +424,7 @@ async fn strict_saved_profile_pin_stays_exact_and_names_its_source() {
     let _env = crate::test_support::lock_test_env();
     let _profiles = ProjectProfiles::enabled();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     write_refusing_reviewer_profile(root.path()).await;
     let (tool, _context, _manager, _pin, _backup) = reviewer_tool(root.path(), "").await;
     let runtime = tool.runtime.clone();
@@ -508,9 +508,9 @@ async fn a_failure_after_the_fallback_names_the_route_that_failed() {
     let _env = crate::test_support::lock_test_env();
     let _profiles = ProjectProfiles::enabled();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     write_refusing_reviewer_profile(root.path()).await;
     let (tool, context, manager, calls, _backup) =
         reviewer_tool_with(root.path(), "", /* parent_refuses */ true).await;
@@ -569,7 +569,7 @@ fn a_resumed_child_names_its_saved_route_source() {
     let message = annotate_child_model_error_with_origin(
         &subagent_failure_message(&refusal),
         "fixture-pin-model",
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         &ModelRoute::Fixed("fixture-pin-model".into()),
         Some(&origin),
     );
@@ -586,7 +586,7 @@ fn a_resumed_child_names_its_saved_route_source() {
     let message = annotate_child_model_error(
         &subagent_failure_message(&refusal),
         "fixture-pin-model",
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         &ModelRoute::Fixed("fixture-pin-model".into()),
     );
     assert!(
@@ -601,9 +601,9 @@ fn a_resumed_child_names_its_saved_route_source() {
 async fn responses_replacement_rejects_pairing_collisions_using_its_actual_route() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     let (pin_url, pin_calls) = refusing_chat_server().await;
     let backup = wiremock::MockServer::start().await;
     let mut frames = vec![
@@ -651,11 +651,11 @@ replacements = ["BackupRoute/fixture-backup-model"]
 "#,
     )
     .await;
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
-    let client = CodewhaleClient::new(&config).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let client = CodingAssistantClient::new(&config).unwrap();
     assert_eq!(
         client.wire_format(),
-        codewhale_config::provider::WireFormat::ChatCompletions
+        coding_assistant_config::provider::WireFormat::ChatCompletions
     );
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 2);
     let context = ToolContext::new(root.path()).with_state_namespace("route-identity");

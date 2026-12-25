@@ -148,13 +148,13 @@ fn working_clock_has_glow(app: &App) -> bool {
     app.motion_policy().should_request_animation_frames()
         && app.viewport.transcript_scroll.is_at_tail()
         && app.viewport.working_glow_visible
-        && app.posture_bar == codewhale_runtime::config::ChromeRowPreset::Full
+        && app.posture_bar == coding_assistant_runtime::config::ChromeRowPreset::Full
         && !crate::tui::pet_watch::main_view(app)
         && app.turn_started_at.is_some()
         && app
             .viewport
             .ocean_caps
-            .is_some_and(|caps| caps.depth == codewhale_ratatui::color::ColorDepth::TrueColor)
+            .is_some_and(|caps| caps.depth == coding_assistant_ratatui::color::ColorDepth::TrueColor)
         && matches!(
             crate::tui::underwater::ShellPhase::from_app(app),
             crate::tui::underwater::ShellPhase::Working
@@ -168,7 +168,7 @@ pub(crate) fn activity_sweep_allowed(app: &App) -> bool {
         && app
             .viewport
             .ocean_caps
-            .is_some_and(|caps| caps.depth == codewhale_ratatui::color::ColorDepth::TrueColor)
+            .is_some_and(|caps| caps.depth == coding_assistant_ratatui::color::ColorDepth::TrueColor)
         && matches!(app.ui_theme.text_body, ratatui::style::Color::Rgb(..))
 }
 
@@ -189,7 +189,7 @@ pub(crate) fn composer_border_breathes(app: &App) -> bool {
 }
 
 pub(crate) fn composer_live_border(app: &App) -> Option<ratatui::style::Color> {
-    use codewhale_ratatui::tokens::{MOTION_DURATION_PANEL_MS, MOTION_LOOP_BREATHE_MS};
+    use coding_assistant_ratatui::tokens::{MOTION_DURATION_PANEL_MS, MOTION_LOOP_BREATHE_MS};
     let started = app.turn_started_at.filter(|_| composer_border_lit(app))?;
     if decision_prompt_waiting(app) {
         return Some(app.ui_theme.accent_action);
@@ -208,7 +208,7 @@ pub(crate) fn composer_live_border(app: &App) -> Option<ratatui::style::Color> {
     let mut level = 0.5;
     if composer_border_breathes(app) {
         let since = elapsed.saturating_sub(std::time::Duration::from_millis(
-            codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS,
+            coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS,
         ));
         let phase =
             (since.as_millis() % MOTION_LOOP_BREATHE_MS as u128) as f32 / MOTION_LOOP_BREATHE_MS;
@@ -217,9 +217,9 @@ pub(crate) fn composer_live_border(app: &App) -> Option<ratatui::style::Color> {
     }
     if activity_sweep_allowed(app) {
         let arrive = (elapsed.as_millis() as f32 / MOTION_DURATION_PANEL_MS).min(1.0);
-        level *= codewhale_ratatui::MotionEasing::EaseOut.apply(arrive);
+        level *= coding_assistant_ratatui::MotionEasing::EaseOut.apply(arrive);
     }
-    Some(codewhale_ratatui::color::mix_oklab(border, lit, level))
+    Some(coding_assistant_ratatui::color::mix_oklab(border, lit, level))
 }
 
 fn activity_motion_visible(app: &App) -> bool {

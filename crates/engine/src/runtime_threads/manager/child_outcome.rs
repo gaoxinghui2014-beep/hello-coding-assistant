@@ -8,7 +8,7 @@ const CHILD_OUTCOME_VERSION: u32 = 1;
 pub fn child_outcome_item_id(parent_thread_id: &str, agent_id: &str, terminal_seq: u64) -> String {
     format!(
         "item_{}",
-        codewhale_runtime::hashing::sha256_hex(format!(
+        coding_assistant_runtime::hashing::sha256_hex(format!(
             "child_outcome\0{parent_thread_id}\0{agent_id}\0{terminal_seq}"
         ))
     )

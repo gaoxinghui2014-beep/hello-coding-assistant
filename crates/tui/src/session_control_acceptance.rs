@@ -15,14 +15,14 @@
 
 use std::path::{Path, PathBuf};
 
-use codewhale_engine::session_manager::{
+use coding_assistant_engine::session_manager::{
     SavedSession, SessionListFilter, SessionManager, SessionMutator,
     create_saved_session_with_id_and_mode,
 };
-use codewhale_engine::session_projection::{SessionQuery, SessionSortMode, project_sessions};
-use codewhale_engine::session_resume::{AutoResumeDecision, ResumeRequest, decide_auto_resume};
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_engine::session_projection::{SessionQuery, SessionSortMode, project_sessions};
+use coding_assistant_engine::session_resume::{AutoResumeDecision, ResumeRequest, decide_auto_resume};
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message};
 
 /// Which issue's acceptance list a row comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,7 +231,7 @@ mod tests {
         id: &str,
         title: &str,
         workspace: &str,
-    ) -> codewhale_engine::session_manager::SessionMetadata {
+    ) -> coding_assistant_engine::session_manager::SessionMetadata {
         let mut session = saved(id, title, Path::new(workspace));
         session.metadata.workspace = PathBuf::from(workspace);
         session.metadata
@@ -529,9 +529,9 @@ mod tests {
         // test-only listing helper that would prove nothing about them.
         let listed = reopened.list_sessions().expect("list");
         let ids_for = |filter| {
-            codewhale_engine::session_projection::select_sessions(
+            coding_assistant_engine::session_projection::select_sessions(
                 &listed,
-                &codewhale_engine::session_projection::SessionQuery::default().with_filter(filter),
+                &coding_assistant_engine::session_projection::SessionQuery::default().with_filter(filter),
             )
             .into_iter()
             .map(|s| s.id.clone())
@@ -555,9 +555,9 @@ mod tests {
         assert!(!restored.archived);
         let relisted = reopened.list_sessions().expect("list");
         assert_eq!(
-            codewhale_engine::session_projection::select_sessions(
+            coding_assistant_engine::session_projection::select_sessions(
                 &relisted,
-                &codewhale_engine::session_projection::SessionQuery::default()
+                &coding_assistant_engine::session_projection::SessionQuery::default()
                     .with_filter(SessionListFilter::ActiveOnly),
             )
             .len(),
@@ -597,7 +597,7 @@ mod tests {
         );
 
         assert!(
-            codewhale_engine::promote_interactive_session(&fx.manager, "exec-run")
+            coding_assistant_engine::promote_interactive_session(&fx.manager, "exec-run")
                 .expect("promote hidden session")
                 .is_some()
         );
@@ -644,7 +644,7 @@ mod tests {
         // scope — and compares against the API's projection of the same store.
         //
         // The store is a private directory, not `default_location()` behind a
-        // redirected `CODEWHALE_HOME`: that redirect is process-global, and a
+        // redirected `CODING_ASSISTANT_HOME`: that redirect is process-global, and a
         // concurrent test resolving the store without the env barrier could
         // observe it mid-test and write sessions into this fixture between the
         // two listings (#5929). The picker is fed the same list through
@@ -666,7 +666,7 @@ mod tests {
 
         let mut picker = crate::tui::session_picker::SessionPickerView::new_with_sessions(
             &workspace,
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             all.clone(),
         );
 
@@ -715,7 +715,7 @@ mod tests {
 
     /// The API's answer for a query, as ids.
     fn api_ids(
-        sessions: &[codewhale_engine::session_manager::SessionMetadata],
+        sessions: &[coding_assistant_engine::session_manager::SessionMetadata],
         query: &SessionQuery,
     ) -> Vec<String> {
         project_sessions(sessions, query, None)
@@ -771,7 +771,7 @@ mod tests {
                 cache_control: None,
             }],
         });
-        stale = codewhale_engine::session_manager::update_session(stale, &messages, 99, None);
+        stale = coding_assistant_engine::session_manager::update_session(stale, &messages, 99, None);
         fx.manager.save_session_bounded(stale).expect("autosave");
         let autosaved = fx.manager.load_session_snapshot("live").expect("session");
         assert!(
@@ -806,7 +806,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let fx = Fixture::new();
         fx.save("owned", "Open in the TUI", &fx.workspace);
-        codewhale_engine::session_manager::set_live_session(Some("owned"));
+        coding_assistant_engine::session_manager::set_live_session(Some("owned"));
 
         let refused = fx
             .manager
@@ -836,7 +836,7 @@ mod tests {
         );
 
         // Releasing the claim re-opens external writes.
-        codewhale_engine::session_manager::set_live_session(None);
+        coding_assistant_engine::session_manager::set_live_session(None);
         assert!(
             fx.manager
                 .rename_session("owned", "Now allowed", SessionMutator::External)
@@ -911,7 +911,7 @@ mod tests {
     fn auto_resume_candidate_walk_is_bounded() {
         const {
             assert!(
-                codewhale_engine::session_resume::MAX_AUTO_RESUME_CANDIDATES <= 16,
+                coding_assistant_engine::session_resume::MAX_AUTO_RESUME_CANDIDATES <= 16,
                 "a damaged sessions directory must not turn startup into a long scan"
             );
         }
@@ -919,7 +919,7 @@ mod tests {
 
     #[test]
     fn session_and_thread_archive_filters_share_one_resolution() {
-        use codewhale_engine::runtime_threads::manager::ThreadListFilter;
+        use coding_assistant_engine::runtime_threads::manager::ThreadListFilter;
 
         for (include, only, expected_session, expected_thread) in [
             (
@@ -1019,7 +1019,7 @@ mod tests {
                 .with_limit(usize::MAX),
             None,
         );
-        assert!(unbounded.len() <= codewhale_engine::session_projection::MAX_PROJECTED_SESSIONS);
+        assert!(unbounded.len() <= coding_assistant_engine::session_projection::MAX_PROJECTED_SESSIONS);
 
         // Row text is bounded too, so one pathological title cannot blow up a
         // row or a response.

@@ -7,7 +7,7 @@
 //! `estimate_input_tokens_conservative` is request-overflow protection only
 //! and is deliberately not cached here.
 //!
-//! The token estimator walks the full [`codewhale_models::Message`] history and the
+//! The token estimator walks the full [`coding_assistant_models::Message`] history and the
 //! active system prompt, which is by far the most expensive per-turn CPU cost
 //! in the engine hot path. The same input data is queried from at least five
 //! sites per turn: capacity pre/post tool checkpoints, error escalation,
@@ -28,7 +28,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 use crate::compaction::estimate_input_tokens_for_pressure;
-use codewhale_models::{Message, SystemPrompt};
+use coding_assistant_models::{Message, SystemPrompt};
 
 /// Process-local memoization for `estimate_input_tokens_for_pressure`.
 ///
@@ -144,8 +144,8 @@ fn fingerprint_system_prompt(system: Option<&SystemPrompt>) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, SystemBlock};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, SystemBlock};
 
     fn user_text(s: &str) -> Message {
         Message {

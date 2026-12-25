@@ -42,7 +42,7 @@ function requestMethod(value: string): RequestMethod {
   }
 }
 const EXTENSION_METHODS = new Set(['skills/list', 'skills/get'])
-const brokerValidated = { '~standard': { version: 1, vendor: 'codewhale', validate: (value: unknown) => ({ value }) } } as const
+const brokerValidated = { '~standard': { version: 1, vendor: 'coding-assistant', validate: (value: unknown) => ({ value }) } } as const
 const SUPPORTED = ['2026-07-28', '2025-06-18', '2025-11-25', '2025-03-26', '2024-11-05']
 function identity(owner: OwnerRef): string {
   return JSON.stringify([owner.plugin_id, owner.generation, owner.owner_token])
@@ -298,7 +298,7 @@ export class McpModule {
     const transport: GrantedTransport = params.transport === undefined || params.transport === 'stdio'
       ? new BrokerTransport(this.rpc, this.owner, params.session_id, params.launch_ticket)
       : new HttpBrokerTransport(this.rpc, this.owner, params.session_id, params.launch_ticket, params.transport === 'sse')
-    const client = new Client({ name: 'codewhale-tui', version: params.client_version }, { capabilities: {}, supportedProtocolVersions: SUPPORTED, versionNegotiation: { mode: params.discover_grant === undefined ? 'legacy' : 'auto', probe: { timeoutMs: timeout, maxRetries: 0 } }, inputRequired: { autoFulfill: false }, listMaxPages: 64 })
+    const client = new Client({ name: 'coding-assistant-tui', version: params.client_version }, { capabilities: {}, supportedProtocolVersions: SUPPORTED, versionNegotiation: { mode: params.discover_grant === undefined ? 'legacy' : 'auto', probe: { timeoutMs: timeout, maxRetries: 0 } }, inputRequired: { autoFulfill: false }, listMaxPages: 64 })
     const session: Session = { client, transport, tail: Promise.resolve() }
     this.sessions.set(params.session_id, session)
     if (params.discover_grant !== undefined) transport.grant(params.discover_grant)

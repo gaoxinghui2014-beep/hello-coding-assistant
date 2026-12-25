@@ -1,6 +1,6 @@
 //! Diagnostic prompt source map for context pressure reports.
 //!
-//! The report is approximate and describes the runtime sources CodeWhale
+//! The report is approximate and describes the runtime sources Coding Assistant
 //! already tracks, without claiming provider-tokenizer parity. Its headline
 //! (`active_context_estimated_tokens`) is the pressure estimate the context
 //! meter and the auto-compaction gate read
@@ -19,16 +19,16 @@ use chrono::{SecondsFormat, Utc};
 use serde::Serialize;
 
 use crate::tui::app::App;
-use codewhale_config::AppMode;
-use codewhale_engine::compaction::{
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::compaction::{
     estimate_input_tokens_conservative, estimate_input_tokens_for_pressure,
     estimate_text_tokens_conservative,
 };
-use codewhale_engine::prompts::CORE_EXECUTION_PROFILE_PROMPT;
-use codewhale_models::{CacheControl, ContentBlock, Message, SystemPrompt, Tool};
-use codewhale_runtime::config::Config;
+use coding_assistant_engine::prompts::CORE_EXECUTION_PROFILE_PROMPT;
+use coding_assistant_models::{CacheControl, ContentBlock, Message, SystemPrompt, Tool};
+use coding_assistant_runtime::config::Config;
 #[cfg(test)]
-use codewhale_runtime::context_budget::PressureLevel;
+use coding_assistant_runtime::context_budget::PressureLevel;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PromptSourceMap {
@@ -233,7 +233,7 @@ impl ReportBuilder {
     /// tokens to another rung.
     fn finish(
         self,
-        context_window: codewhale_engine::route_runtime::ContextWindowResolution,
+        context_window: coding_assistant_engine::route_runtime::ContextWindowResolution,
         active_context_estimated_tokens: usize,
         overflow_guard_estimated_tokens: Option<usize>,
         note: impl Into<String>,
@@ -261,7 +261,7 @@ impl ReportBuilder {
 }
 
 pub fn build_context_report(app: &App) -> PromptSourceMap {
-    let context_window = codewhale_engine::route_runtime::ContextWindowResolution {
+    let context_window = coding_assistant_engine::route_runtime::ContextWindowResolution {
         tokens: app.effective_context_window(),
         source: app.effective_context_window_source(),
     };
@@ -348,7 +348,7 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
     let identity = config.active_provider_identity().ok();
     let provider = identity
         .as_ref()
-        .map_or(codewhale_config::ProviderKind::Custom, |identity| {
+        .map_or(coding_assistant_config::ProviderKind::Custom, |identity| {
             identity.provider
         });
     let provider_identity = identity
@@ -356,7 +356,7 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
         .map(|identity| identity.key.to_string())
         .unwrap_or_else(|| "unavailable".to_string());
     let route = identity.as_ref().and_then(|identity| {
-        codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+        coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
             config,
             identity,
             Some(&model),
@@ -367,7 +367,7 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
     // window: doctor must report the same number the session would use.
     let context_window = route.as_ref().map_or_else(
         || {
-            codewhale_engine::route_runtime::resolve_context_window(
+            coding_assistant_engine::route_runtime::resolve_context_window(
                 provider,
                 &model,
                 None,
@@ -384,31 +384,31 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
     let global_skills_dir = config.skills_dir();
     let selected_skills_dir =
         crate::tui::app::resolve_skills_dir(workspace, &global_skills_dir, config);
-    let settings = codewhale_engine::project_context::InstructionSettings::from_config(config);
+    let settings = coding_assistant_engine::project_context::InstructionSettings::from_config(config);
     let configured: Vec<_> = config
         .instructions_paths()
         .into_iter()
         .map(Into::into)
         .collect();
-    let mut raw = codewhale_engine::project_context::capture_instruction_context(
+    let mut raw = coding_assistant_engine::project_context::capture_instruction_context(
         workspace,
         &configured,
         &settings,
     );
     let limits = route.as_ref().and_then(|route| {
-        codewhale_engine::route_budget::known_route_limits(route.candidate.limits())
+        coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits())
     });
-    let budgets = codewhale_engine::project_context::InstructionBudgets::resolve_or_default(
+    let budgets = coding_assistant_engine::project_context::InstructionBudgets::resolve_or_default(
         &settings.budget,
         context_window.instruction_budget_tokens(),
         Some(
-            codewhale_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
+            coding_assistant_engine::route_budget::effective_max_output_tokens_for_turn_with_window(
                 provider,
                 &model,
                 limits,
                 Some(context_window.tokens),
                 None,
-                codewhale_engine::core::engine::turn_loop::resolve_auto_effort(
+                coding_assistant_engine::core::engine::turn_loop::resolve_auto_effort(
                     config.reasoning_effort(),
                     provider,
                     &config.active_route_base_url(),
@@ -419,7 +419,7 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
         ),
     );
     let assembly =
-        codewhale_engine::project_context::assemble_instruction_block(&mut raw, &[], &budgets);
+        coding_assistant_engine::project_context::assemble_instruction_block(&mut raw, &[], &budgets);
     let mut builder = base_source_entries(
         &model,
         workspace,
@@ -443,7 +443,7 @@ pub fn build_headless_context_report(config: &Config, workspace: &Path) -> Promp
         "doctor has no live session history; no active parent skills_context contribution was inspected",
     ));
 
-    if let Some(memory_block) = codewhale_runtime::native_memory::native_prompt_block(
+    if let Some(memory_block) = coding_assistant_runtime::native_memory::native_prompt_block(
         memory_enabled,
         &memory_path,
         workspace,
@@ -509,22 +509,22 @@ fn base_source_entries(
     workspace: &Path,
     skills_dir: Option<&Path>,
     project_pack_enabled: bool,
-    skills_config: &codewhale_runtime::config::SkillsConfig,
+    skills_config: &coding_assistant_runtime::config::SkillsConfig,
     locale_tag: &str,
     mode: AppMode,
-    plugin_registry: Option<&codewhale_plugins::PluginRegistry>,
+    plugin_registry: Option<&coding_assistant_plugins::PluginRegistry>,
     context_window_tokens: Option<u32>,
-    instruction_assembly: Option<&codewhale_engine::project_context::InstructionAssembly>,
+    instruction_assembly: Option<&coding_assistant_engine::project_context::InstructionAssembly>,
     instruction_preview: bool,
 ) -> ReportBuilder {
     let mut builder = ReportBuilder::new();
 
-    let constitution = codewhale_engine::prompts::compose_default_static_layers(model);
+    let constitution = coding_assistant_engine::prompts::compose_default_static_layers(model);
     builder.push(SourceEntry::text(
         SourceKind::Constitution,
         "Bundled constitution, language policy, and output policy",
         Some(
-            codewhale_engine::prompts::base_prompt_origin()
+            coding_assistant_engine::prompts::base_prompt_origin()
                 .label()
                 .to_string(),
         ),
@@ -534,11 +534,11 @@ fn base_source_entries(
         Some(1),
     ));
 
-    if let Some(block) = codewhale_engine::prompts::load_user_constitution_block() {
+    if let Some(block) = coding_assistant_engine::prompts::load_user_constitution_block() {
         builder.push(SourceEntry::text(
             SourceKind::UserConstitution,
             "User-global constitution",
-            codewhale_config::UserConstitution::path()
+            coding_assistant_config::UserConstitution::path()
                 .ok()
                 .map(|path| path.display().to_string()),
             ActivationReason::FilePresent,
@@ -621,8 +621,8 @@ fn base_source_entries(
                 0,
                 Some(5),
             ));
-            let locale = codewhale_localization::resolve_locale(locale_tag);
-            let root = codewhale_engine::project_context::instruction_notice_root(
+            let locale = coding_assistant_localization::resolve_locale(locale_tag);
+            let root = coding_assistant_engine::project_context::instruction_notice_root(
                 workspace,
                 &assembly.notices,
             );
@@ -663,7 +663,7 @@ fn base_source_entries(
 
     if project_pack_enabled {
         if let Some(pack) =
-            codewhale_engine::project_context::generate_project_context_pack(workspace)
+            coding_assistant_engine::project_context::generate_project_context_pack(workspace)
         {
             builder.push(SourceEntry::text(
                 SourceKind::ProjectContextPack,
@@ -685,7 +685,7 @@ fn base_source_entries(
         ));
     }
 
-    let skills_block = codewhale_skills::render_index(
+    let skills_block = coding_assistant_skills::render_index(
         workspace,
         skills_dir,
         skills_config,
@@ -698,7 +698,7 @@ fn base_source_entries(
         |block| {
             let tokens = known_tokens(Some(estimate_text_tokens_conservative(&block)));
             let mut detail = format!("Preview: ≈ {tokens}");
-            if let Some(note) = codewhale_skills::shortened_skills_note(&block) {
+            if let Some(note) = coding_assistant_skills::shortened_skills_note(&block) {
                 detail.push_str(". ");
                 detail.push_str(&note);
             }
@@ -724,7 +724,7 @@ fn base_source_entries(
     builder.push(SourceEntry::omitted(
         SourceKind::CompactionRelayTemplate,
         "Session relay template",
-        Some("bundled in this codewhale-engine build (COMPACT_TEMPLATE, compiled in)".to_string()),
+        Some("bundled in this coding-assistant-engine build (COMPACT_TEMPLATE, compiled in)".to_string()),
         Some(3),
         "loaded only when /relay is requested; automatic compaction owns its successor brief",
     ));
@@ -737,7 +737,7 @@ fn base_source_entries(
         CountingConfidence::High,
         Some(3),
     ));
-    if let Some(recap) = codewhale_engine::prompts::authority_recap_trailer() {
+    if let Some(recap) = coding_assistant_engine::prompts::authority_recap_trailer() {
         builder.push(SourceEntry::text(
             SourceKind::AuthorityRecap,
             "Authority recap",
@@ -761,7 +761,7 @@ fn base_source_entries(
         "Runtime environment",
         Some(workspace.display().to_string()),
         ActivationReason::AlwaysOn,
-        &codewhale_engine::prompts::render_environment_block(workspace, locale_tag),
+        &coding_assistant_engine::prompts::render_environment_block(workspace, locale_tag),
         CountingConfidence::High,
         Some(4),
     ));
@@ -771,7 +771,7 @@ fn base_source_entries(
 }
 
 fn add_app_runtime_entries(builder: &mut ReportBuilder, app: &App) {
-    if let Some(memory_block) = codewhale_runtime::native_memory::native_prompt_block(
+    if let Some(memory_block) = coding_assistant_runtime::native_memory::native_prompt_block(
         app.use_memory,
         &app.memory_path,
         &app.workspace,
@@ -845,7 +845,7 @@ fn add_app_runtime_entries(builder: &mut ReportBuilder, app: &App) {
 }
 
 fn add_handoff_entry(builder: &mut ReportBuilder, workspace: &Path) {
-    let (path, _) = codewhale_engine::prompts::resolve_handoff_path(workspace);
+    let (path, _) = coding_assistant_engine::prompts::resolve_handoff_path(workspace);
     let Some(raw) = std::fs::read_to_string(&path)
         .ok()
         .filter(|raw| !raw.trim().is_empty())
@@ -855,7 +855,7 @@ fn add_handoff_entry(builder: &mut ReportBuilder, workspace: &Path) {
             "Previous session relay",
             Some(
                 workspace
-                    .join(codewhale_engine::prompts::HANDOFF_RELATIVE_PATH)
+                    .join(coding_assistant_engine::prompts::HANDOFF_RELATIVE_PATH)
                     .display()
                     .to_string(),
             ),
@@ -880,7 +880,7 @@ fn add_message_entries(builder: &mut ReportBuilder, messages: &[Message]) {
     let active_skills_context = messages
         .iter()
         .rposition(|message| {
-            codewhale_engine::runtime_handoff::skills_context_display(message).is_some()
+            coding_assistant_engine::runtime_handoff::skills_context_display(message).is_some()
         })
         .map(|index| (index, &messages[index]));
     let Some((active_skills_context_index, active_skills_context)) = active_skills_context else {
@@ -895,7 +895,7 @@ fn add_message_entries(builder: &mut ReportBuilder, messages: &[Message]) {
         return;
     };
     let tokens = estimate_text_tokens_conservative(
-        codewhale_engine::runtime_handoff::skills_context_display(active_skills_context)
+        coding_assistant_engine::runtime_handoff::skills_context_display(active_skills_context)
             .expect("active skills history"),
     );
     let detail = if active_skills_context_index == messages.len().saturating_sub(1)
@@ -1043,20 +1043,20 @@ fn pressure_label(percent: Option<f64>) -> &'static str {
 
 #[cfg(test)]
 pub fn format_context_report(report: &PromptSourceMap) -> String {
-    codewhale_commands::diagnostics_reports::format_context_report(&project_source_map(
+    coding_assistant_commands::diagnostics_reports::format_context_report(&project_source_map(
         report.clone(),
     ))
 }
 
 #[cfg(test)]
 pub fn format_context_summary(report: &PromptSourceMap) -> String {
-    codewhale_commands::diagnostics_reports::format_context_summary(&project_source_map(
+    coding_assistant_commands::diagnostics_reports::format_context_summary(&project_source_map(
         report.clone(),
     ))
 }
 
 pub fn context_report_json(report: &PromptSourceMap) -> String {
-    codewhale_commands::diagnostics_reports::context_report_json(&project_source_map(
+    coding_assistant_commands::diagnostics_reports::context_report_json(&project_source_map(
         report.clone(),
     ))
 }
@@ -1067,12 +1067,12 @@ mod pressure_fixture_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::ProviderKind;
-    use codewhale_config::route::RouteLimits;
-    use codewhale_engine::route_runtime::{ContextWindowResolution, ContextWindowSource};
-    use codewhale_models::Role;
-    use codewhale_models::Tool;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_config::route::RouteLimits;
+    use coding_assistant_engine::route_runtime::{ContextWindowResolution, ContextWindowSource};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::Tool;
+    use coding_assistant_runtime::config::Config;
     use std::fs;
     use tempfile::tempdir;
 
@@ -1139,10 +1139,10 @@ mod tests {
 
     #[test]
     fn app_context_report_identifies_active_parent_skills_history_without_double_counting() {
-        let first = codewhale_engine::runtime_handoff::skills_context_runtime_message(Some(
+        let first = coding_assistant_engine::runtime_handoff::skills_context_runtime_message(Some(
             "old skills snapshot",
         ));
-        let active = codewhale_engine::runtime_handoff::skills_context_runtime_message(Some(
+        let active = coding_assistant_engine::runtime_handoff::skills_context_runtime_message(Some(
             "current skills snapshot with preloaded instructions",
         ));
         let user_request = Message {
@@ -1154,7 +1154,7 @@ mod tests {
         };
         let mut messages = vec![first, active, user_request];
         let active_history_tokens = estimate_text_tokens_conservative(
-            codewhale_engine::runtime_handoff::skills_context_display(&messages[1])
+            coding_assistant_engine::runtime_handoff::skills_context_display(&messages[1])
                 .expect("active skills history"),
         );
         let expected_old_history_tokens = messages[0]
@@ -1203,7 +1203,7 @@ mod tests {
                 .saturating_add(expected_user_tokens)
         );
 
-        let withdrawal = codewhale_engine::runtime_handoff::skills_context_runtime_message(None);
+        let withdrawal = coding_assistant_engine::runtime_handoff::skills_context_runtime_message(None);
         messages.truncate(2);
         messages[1] = withdrawal;
         let mut builder = ReportBuilder::new();
@@ -1328,9 +1328,9 @@ mod tests {
     fn context_report_surfaces_repo_constitution_source_and_warnings() {
         let tmp = tempdir().expect("tempdir");
         fs::create_dir(tmp.path().join(".git")).expect("mkdir .git");
-        fs::create_dir(tmp.path().join(".codewhale")).expect("mkdir .codewhale");
+        fs::create_dir(tmp.path().join(".coding-assistant")).expect("mkdir .coding-assistant");
         fs::write(
-            tmp.path().join(".codewhale").join("constitution.json"),
+            tmp.path().join(".coding-assistant").join("constitution.json"),
             r#"{
                 "schema_version": 1,
                 "authority": ["current user request"],
@@ -1345,7 +1345,7 @@ mod tests {
                 entry.source_kind == SourceKind::RepoConstitution
                     && entry.source_path.as_deref().is_some_and(|path| {
                         path.replace('\\', "/")
-                            .ends_with(".codewhale/constitution.json")
+                            .ends_with(".coding-assistant/constitution.json")
                     })
             }),
             "repo constitution source should be an explicit source-map entry: {:?}",
@@ -1380,7 +1380,7 @@ mod tests {
         std::fs::write(tmp.path().join("AGENTS.md"), "T".repeat(20_000)).expect("write agents");
         let config = {
             let __cw_config_init_0_0 =
-                Some(codewhale_engine::project_context::InstructionBudgetConfig {
+                Some(coding_assistant_engine::project_context::InstructionBudgetConfig {
                     project_budget_tokens: Some(50),
                     ..Default::default()
                 });
@@ -1409,15 +1409,15 @@ mod tests {
         let tmp = tempdir().expect("workspace");
         let config = {
             let __cw_config_init_1_0 = Some("moonshot".to_string());
-            let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("test-kimi-key".to_string()),
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -1445,15 +1445,15 @@ mod tests {
         let tmp = tempdir().expect("workspace");
         let config = {
             let __cw_config_init_2_0 = Some("moonshot".to_string());
-            let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("test-kimi-key".to_string()),
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     context_window: Some(1_048_576),
@@ -1476,10 +1476,10 @@ mod tests {
     fn private_deployment_config(context_window: Option<u32>) -> Config {
         {
             let __cw_config_init_3_0 = Some("custom".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "custom".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         api_key: Some("test-private-key".to_string()),
                         base_url: Some("https://private.test/v1".to_string()),
@@ -1753,7 +1753,7 @@ mod tests {
         // deepseek-v4-pro defaults to a 1M window; a resolved route advertising a
         // smaller window must win in the report's context_window_tokens.
         let route_window = 128_000u64;
-        let model_default = codewhale_models::context_window_for_model("deepseek-v4-pro")
+        let model_default = coding_assistant_models::context_window_for_model("deepseek-v4-pro")
             .expect("model has a default window");
         assert_ne!(
             u64::from(model_default),
@@ -1767,7 +1767,7 @@ mod tests {
             output_tokens: None,
             output_declared: false,
         };
-        let resolved = codewhale_engine::route_runtime::resolve_context_window(
+        let resolved = coding_assistant_engine::route_runtime::resolve_context_window(
             ProviderKind::Deepseek,
             "deepseek-v4-pro",
             Some(limits),
@@ -1824,7 +1824,7 @@ mod tests {
 
     #[test]
     fn context_report_omits_authority_recap_for_override_without_whose_word_wins() {
-        const PROBE_ENV: &str = "CODEWHALE_TEST_CONTEXT_REPORT_OVERRIDE_PROBE";
+        const PROBE_ENV: &str = "CODING_ASSISTANT_TEST_CONTEXT_REPORT_OVERRIDE_PROBE";
         if std::env::var_os(PROBE_ENV).is_some() {
             let tmp = tempdir().expect("tempdir");
             let config_dir = tmp.path().join("config");
@@ -1835,7 +1835,7 @@ mod tests {
                 "# Custom Companion\n\nFollow the user carefully.\n",
             )
             .expect("write constitution override");
-            let applied = codewhale_engine::prompts::load_config_dir_prompt_overrides(&config_dir);
+            let applied = coding_assistant_engine::prompts::load_config_dir_prompt_overrides(&config_dir);
             assert_eq!(applied, vec!["constitution"]);
 
             let config = Config::default();
@@ -1863,7 +1863,7 @@ mod tests {
             .arg("context_report::tests::context_report_omits_authority_recap_for_override_without_whose_word_wins")
             .arg("--test-threads=1")
             .env(PROBE_ENV, "1")
-            .env(codewhale_engine::prompts::BASE_PROMPT_OVERRIDE_OPT_IN_ENV, "1")
+            .env(coding_assistant_engine::prompts::BASE_PROMPT_OVERRIDE_OPT_IN_ENV, "1")
             .output()
             .expect("run context_report override probe");
         let stdout = String::from_utf8_lossy(&output.stdout);

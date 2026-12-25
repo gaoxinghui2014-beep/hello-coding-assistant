@@ -3,7 +3,7 @@
 //! Row 0 is the Coordinator's own model; below it one row per member.
 //! Editing a Fleet edits that Fleet's file — never the live session route and
 //! never a global collection of role profiles. Every write goes through
-//! [`codewhale_engine::fleet::store`] with an atomic save and a receipt naming the exact
+//! [`coding_assistant_engine::fleet::store`] with an atomic save and a receipt naming the exact
 //! file and scope.
 
 use std::cell::RefCell;
@@ -40,16 +40,16 @@ use crate::tui::app::App;
 use crate::tui::views::{
     ActionHint, ModalKind, ModalView, ViewAction, ViewEvent, render_modal_footer,
 };
-use codewhale_agent_contract::role::{FleetRole, public_role_label};
-use codewhale_engine::fleet::store::{
+use coding_assistant_agent_contract::role::{FleetRole, public_role_label};
+use coding_assistant_engine::fleet::store::{
     FleetFile, FleetMember, FleetOperator, FleetScope, MemberCapability, load_fleet_in_scope,
     save_fleet, set_selected,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_protocol::display::interpolate;
-use codewhale_runtime::config::Config;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_protocol::display::interpolate;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_tui_kit::menu_style;
 
 /// The built-in role vocabulary offered when adding a member, in a useful
 /// order. A Fleet member is a role; the user can name anything, these are the
@@ -88,7 +88,7 @@ pub enum FleetRouteTarget {
 pub struct FleetRouteSelection {
     pub provider: Option<String>,
     pub model: Option<String>,
-    pub reasoning: Option<codewhale_engine::reasoning_preference::ReasoningEffort>,
+    pub reasoning: Option<coding_assistant_engine::reasoning_preference::ReasoningEffort>,
     pub allow_inherit: bool,
 }
 
@@ -280,8 +280,8 @@ impl FleetDetailView {
     /// session route. Called at open and after every route edit.
     fn refresh_scout_receipt(&mut self) {
         self.scout_receipt = self.fleet.has_scout().then(|| {
-            use codewhale_engine::fleet::scout::ScoutSource;
-            let resolved = codewhale_engine::fleet::scout::resolve_scout_route(
+            use coding_assistant_engine::fleet::scout::ScoutSource;
+            let resolved = coding_assistant_engine::fleet::scout::resolve_scout_route(
                 self.fleet.member("scout"),
                 &self.session_provider,
                 &self.session_model,
@@ -569,7 +569,7 @@ impl FleetDetailView {
             provider,
             model,
             reasoning: reasoning.and_then(|value| {
-                codewhale_engine::reasoning_preference::ReasoningEffort::parse_strict(value).ok()
+                coding_assistant_engine::reasoning_preference::ReasoningEffort::parse_strict(value).ok()
             }),
             allow_inherit,
         })
@@ -585,7 +585,7 @@ impl FleetDetailView {
         target: FleetRouteTarget,
         provider: Option<String>,
         model: Option<String>,
-        reasoning: Option<codewhale_engine::reasoning_preference::ReasoningEffort>,
+        reasoning: Option<coding_assistant_engine::reasoning_preference::ReasoningEffort>,
     ) -> Result<String, String> {
         // A picker belongs to one editor instance and the exact saved file
         // it opened. Never recreate a removed file or overwrite newer edits.
@@ -727,7 +727,7 @@ impl FleetDetailView {
         }) else {
             return;
         };
-        let id = codewhale_engine::fleet::members::unique_member_id(&self.fleet, role, "role");
+        let id = coding_assistant_engine::fleet::members::unique_member_id(&self.fleet, role, "role");
         self.fleet.members.push(FleetMember {
             id,
             display_name: None,
@@ -914,9 +914,9 @@ impl ModalView for FleetDetailView {
                 }
                 // Typing-safe set only: this step feeds `Char(c)` into
                 // `pick_query`, so a letter alias would eat the query (#6290).
-                _ if codewhale_tui_kit::list_nav::motion_while_typing(&key)
+                _ if coding_assistant_tui_kit::list_nav::motion_while_typing(&key)
                     .and_then(|m| {
-                        codewhale_tui_kit::list_nav::apply(
+                        coding_assistant_tui_kit::list_nav::apply(
                             self.pick_row,
                             self.filtered_routes().len(),
                             ROUTE_PICK_PAGE,
@@ -979,9 +979,9 @@ impl ModalView for FleetDetailView {
                 }
                 match key.code {
                     KeyCode::Esc | KeyCode::Char('q') => ViewAction::Close,
-                    _ if codewhale_tui_kit::list_nav::motion(&key)
+                    _ if coding_assistant_tui_kit::list_nav::motion(&key)
                         .and_then(|m| {
-                            codewhale_tui_kit::list_nav::apply(
+                            coding_assistant_tui_kit::list_nav::apply(
                                 self.selected,
                                 self.row_count(),
                                 DETAIL_PAGE,
@@ -1461,12 +1461,12 @@ fn build_route_rows(locale: Locale, config: &Config) -> Vec<RouteRow> {
         model: None,
         roster_missing: false,
     }];
-    let health = codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default();
+    let health = coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default();
     let active = config.active_provider_identity().ok();
     let routes = super::fleet_setup::cross_provider_model_routes(config, active.as_ref(), &health);
     for (provider, model, readiness) in routes {
         let provider_label = crate::tui::views::fleet_setup::provider_display_label(&provider);
-        let roster_missing = codewhale_engine::provider_catalog_live::pin_missing_from_fresh_roster(
+        let roster_missing = coding_assistant_engine::provider_catalog_live::pin_missing_from_fresh_roster(
             config, &provider, &model,
         ) == Some(true);
         rows.push(RouteRow {
@@ -1482,9 +1482,9 @@ fn build_route_rows(locale: Locale, config: &Config) -> Vec<RouteRow> {
 
 fn route_readiness_label(
     locale: Locale,
-    state: codewhale_engine::provider_readiness::ResolvedProviderReadiness,
+    state: coding_assistant_engine::provider_readiness::ResolvedProviderReadiness,
 ) -> String {
-    use codewhale_engine::provider_readiness::ResolvedProviderReadiness as Readiness;
+    use coding_assistant_engine::provider_readiness::ResolvedProviderReadiness as Readiness;
     let id = match state {
         Readiness::MissingKey => MessageId::FleetEditorMissingKey,
         Readiness::MissingLogin => MessageId::FleetEditorMissingLogin,
@@ -1527,8 +1527,8 @@ fn reasoning_tiers_for_provider(provider: &str) -> &'static [&'static str] {
 mod tests {
     use super::*;
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_engine::fleet::store::FleetFile;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_engine::fleet::store::FleetFile;
+    use coding_assistant_runtime::config::Config;
 
     fn app_in(workspace: PathBuf) -> App {
         let options = TuiOptions {
@@ -1792,7 +1792,7 @@ mod tests {
                 FleetRouteTarget::Member(0),
                 Some("openai".to_string()),
                 Some("gpt-5.6".to_string()),
-                Some(codewhale_engine::reasoning_preference::ReasoningEffort::High),
+                Some(coding_assistant_engine::reasoning_preference::ReasoningEffort::High),
             )
             .expect("saved");
         assert!(receipt.contains("openai/gpt-5.6"), "{receipt}");
@@ -1956,7 +1956,7 @@ mod tests {
             "{message}"
         );
         // The on-disk file now carries the new name.
-        let (loaded, _) = codewhale_engine::fleet::store::load_fleet_in_scope(
+        let (loaded, _) = coding_assistant_engine::fleet::store::load_fleet_in_scope(
             "New Name",
             FleetScope::Workspace,
             ws.path(),
@@ -2150,7 +2150,7 @@ mod tests {
     fn shortlist_editor_preserves_exact_route_and_cannot_select_inherit() {
         let _lock = crate::test_support::lock_test_env();
         let ws = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", ws.path().join("home"));
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", ws.path().join("home"));
         let mut fleet = FleetFile::new("Shortlist editor".into(), None).unwrap();
         fleet.members.push(
             serde_json::from_value(serde_json::json!({
@@ -2385,14 +2385,14 @@ mod tests {
         // The receipt names the path as this platform writes it, so build the
         // expected tail the same way instead of hard-coding `/` — on Windows
         // `Path::display` renders the separators as `\`.
-        let expected_tail = std::path::Path::new(".codewhale")
+        let expected_tail = std::path::Path::new(".coding-assistant")
             .join("fleets")
             .join("fleet-c.toml")
             .display()
             .to_string();
         assert!(message.contains(&expected_tail), "{message}");
 
-        let (loaded, _) = codewhale_engine::fleet::store::load_fleet_in_scope(
+        let (loaded, _) = coding_assistant_engine::fleet::store::load_fleet_in_scope(
             "Fleet C",
             FleetScope::Workspace,
             ws.path(),
@@ -2406,7 +2406,7 @@ mod tests {
             let _env = crate::test_support::lock_test_env();
             let root = tempfile::tempdir().unwrap();
             let _home =
-                crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+                crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
             let config: Config = toml::from_str(
                 r#"
 provider = "ReviewerRoute"
@@ -2507,7 +2507,7 @@ model = "fixture-review-model"
         let (reloaded, _) =
             load_fleet_in_scope("Fleet D", FleetScope::Workspace, ws.path()).unwrap();
         assert_eq!(reloaded.members[..2], fleet.members);
-        let roster = codewhale_engine::fleet::identity::roster_from_fleet(
+        let roster = coding_assistant_engine::fleet::identity::roster_from_fleet(
             &reloaded,
             FleetScope::Workspace,
             PathBuf::from("fleet-d.toml").as_path(),

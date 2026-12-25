@@ -8,9 +8,9 @@ use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
 const BEST_OF_N: &str =
-    include_str!("../../../../../../.codewhale/workflows/operate_best_of_n.workflow.py");
+    include_str!("../../../../../../.coding-assistant/workflows/operate_best_of_n.workflow.py");
 const EVOLUTION: &str =
-    include_str!("../../../../../../.codewhale/workflows/operate_evolution_search.workflow.py");
+    include_str!("../../../../../../.coding-assistant/workflows/operate_evolution_search.workflow.py");
 
 fn git(cwd: &Path, args: &[&str]) -> String {
     let output = Command::new("git")

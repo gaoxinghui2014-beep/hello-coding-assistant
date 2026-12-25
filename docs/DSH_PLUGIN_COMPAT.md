@@ -1,6 +1,6 @@
 # DeepSeek Harness Plugin Compatibility
 
-Codewhale runs reviewed DeepSeek Harness (DSH) plugins in its experimental
+Coding Assistant runs reviewed DeepSeek Harness (DSH) plugins in its experimental
 Native plugin host ([EXTENSIONS.md](EXTENSIONS.md)). The pinned target is DSH
 **0.2.2-rc.1** (accepting Cordis 4.1.0-compatible **0.2.1-rc.5** and **0.2.2-rc.1..rc.5**
 bundles) with Cordis **4.1.0**, pinned in `crates/engine/extension-host/src/dsh/compatibility.json`.
@@ -20,7 +20,7 @@ activate in this version.
 
 ## Packages, review and trust
 
-| DSH behavior | In Codewhale | Status |
+| DSH behavior | In Coding Assistant | Status |
 | --- | --- | --- |
 | Install a bundle package (`dsh.bundle.patch`, Cordis patch YAML) | `/plugin import dsh`, `POST /v1/apps/plugins/import/dsh/preview`, then install with the previewed content hash | Verified on macOS over the Runtime API |
 | A new plugin does nothing until reviewed | installed disabled and untrusted; trust needs the review token; enable is separate | Verified on macOS over the Runtime API |
@@ -35,10 +35,10 @@ Compatibility table version 3 separates injectable services by their source
 and keeps the authority refusal list separate:
 
 - `provided_services` groups what a plugin may **inject** under `dsh`,
-  `cordis` and `codewhale`. `HostRoot` in
+  `cordis` and `coding-assistant`. `HostRoot` in
   `crates/engine/extension-host/src/root.ts` admits the union of those groups
   and fails activation for any other injected name.
-- `refused_services` is what a plugin may **not provide** — the Codewhale core
+- `refused_services` is what a plugin may **not provide** — the Coding Assistant core
   owns that authority. The root reflection wrapper refuses a plugin that
   calls `provide` for one of those names. The single exception is the host's own
   shim of that name, provided once by the root itself.
@@ -46,9 +46,9 @@ and keeps the authority refusal list separate:
 So `tools` is injectable and unprovidable: a plugin uses the Engine's tool
 registry through the host shim and can never install a second one. `events`,
 `logger`, `reflect` and `registry` are Cordis framework built-ins supplied by
-the host root rather than Codewhale shims. `loader` maps to the reviewed loader
+the host root rather than Coding Assistant shims. `loader` maps to the reviewed loader
 and is injectable inside reviewed compositions without being advertised as
-a root service. `prompt`, `avatars`, `mcp` and `shellHooks` are Codewhale
+a root service. `prompt`, `avatars`, `mcp` and `shellHooks` are Coding Assistant
 compatibility services, not services declared by DSH. This reclassification
 keeps the same injectable names. Its changed table digest requires fresh
 Native review and trust for previously reviewed plugins.
@@ -60,7 +60,7 @@ bare specifiers keep the native import fallback instead of upstream's
 writable `.cordis/resolve.mjs` helper. The `dsh-tools` definition excerpt is
 taken from rc.1's split build with unchanged definition semantics. In
 `compatibility.json` v3, grant-gated brokered host services add `remote` and
-`workspace` under `codewhale` and `llm`, `credentials`, `settings`,
+`workspace` under `coding-assistant` and `llm`, `credentials`, `settings`,
 `pluginManager`, `deepseekAccount`, and `terminal` under `dsh`; `row_bridges`
 include the 9 `"host-spine"` bridges (`@deepseek-ai/dsh-storage`,
 `@deepseek-ai/dsh-storage-json`, `@deepseek-ai/dsh-storage-domain`,
@@ -84,7 +84,7 @@ walkthroughs below.
 
 ## Headless services
 
-| DSH service | In Codewhale | Status |
+| DSH service | In Coding Assistant | Status |
 | --- | --- | --- |
 | `tools.register` | Engine tool registry; input and output checked against the declared schema; every call goes through an approval card | Verified on macOS over the Runtime API |
 | Plugin tools on the **first** turn | the first tool build waits up to 10 s for the plugin host to finish loading | Verified on macOS over the Runtime API (`25225ef051`); before the fix, `tool_search` could not find the tool on turn one |
@@ -92,7 +92,7 @@ walkthroughs below.
 | `sessions.flush(exec.agent.session)` | Engine captures the conversation so far and waits for the Runtime, terminal or `exec` store to confirm the save | Verified on macOS over the Runtime API, including reload after an Engine restart (`17ebeb5f61`); other `sessions` methods refused |
 | `userQuestions.ask` | the Engine's own question flow; answers are typed (choice, your own text, or skipped) | Verified on macOS over the Runtime API (`fff5a476f9`); `wait` and timed asks refused |
 | `storage`, `skills` | DSH-shaped adapters to Engine-owned services | Supported subset; full API inventory not qualified |
-| `prompt`, `avatars`, `mcp`, `shellHooks` | Codewhale compatibility services | Not upstream DSH service declarations |
+| `prompt`, `avatars`, `mcp`, `shellHooks` | Coding Assistant compatibility services | Not upstream DSH service declarations |
 | `logger`, `events`, `reflect`, `registry` | Cordis framework built-ins | Supplied by the shared root |
 | Tool definition `deferLoading` | boolean presentation hint accepted without changing Engine loading policy | `when` and execution/authority fields remain refused |
 | `subagents.getProvider('spawn')`, `subagents.startActivation`, caller delivery, `result`, `dispose` | the existing sub-agent manager, through the same approval planning as the model's `agent` tool | Verified on Linux over the Runtime API: the child start raised its own approval card, the child's request carried the persona and lacked the denied tools, and the result came back to the plugin; see the mapping below |
@@ -116,21 +116,21 @@ walkthroughs below.
 
 The same DSH-format probe plugin (a tool that saves the session and asks one
 question, plus two commands), run against a local fake model provider on
-macOS with no account or spend, plus the `0.10.5` loopback `codewhale web`
+macOS with no account or spend, plus the `0.10.5` loopback `coding-assistant web`
 dist check (`6f093967ae3`):
 
 | Surface | What was seen | Status |
 | --- | --- | --- |
 | Runtime API | preview → exact-hash install → review → trust → enable; first-turn tool; approval; question answered through `POST /v1/user-input`; command result; plus `0.10.5` pinned 33-row lifecycle (`13` full local lifecycle pass, `3` pinned `BLOCKED`, `17` npm-approval gated) | Verified |
-| `codewhale web` (`CODEWHALE_WEB_DIST`) | `GET /` HTTP 200 (byte-for-byte match with `codewhale-app/apps/web/dist/index.html`) and `GET /v1/apps/plugins` HTTP 200 on loopback (`6f093967ae3`) | Verified |
-| `codewhale exec --auto` | first-turn tool runs and saves the session; the plugin's question is refused with `NO_PROVIDER` because no person is present to answer | Verified |
+| `coding-assistant web` (`CODING_ASSISTANT_WEB_DIST`) | `GET /` HTTP 200 (byte-for-byte match with `coding-assistant-app/apps/web/dist/index.html`) and `GET /v1/apps/plugins` HTTP 200 on loopback (`6f093967ae3`) | Verified |
+| `coding-assistant exec --auto` | first-turn tool runs and saves the session; the plugin's question is refused with `NO_PROVIDER` because no person is present to answer | Verified |
 | Desktop app | the tool's approval card; the plugin's question rendered as a native card (option descriptions, your own answer, Skip, Send answers); the answer reaches the plugin; `/probe-count` in the command palette with plugin attribution | Verified (plugin installed through the Runtime API, not the app's own settings flow) |
 | Terminal UI (interactive) | — | Not walked through; its question and approval code is covered by focused tests only |
 
 ## Child agents: mapping
 
 DSH child agents are not a second agent system. Each DSH call below is a thin
-adapter onto Codewhale's existing sub-agent manager and the one turn loop,
+adapter onto Coding Assistant's existing sub-agent manager and the one turn loop,
 inside the parent's permission and budget envelope. The host `subagents` shim
 calls three Engine methods (`subagent/start`, `subagent/result`,
 `subagent/dispose`), each bound to the live tool invocation's ticket. The
@@ -138,7 +138,7 @@ start goes through the turn loop's nested-call gate as a typed `agent` start,
 so it gets the same planning, hooks and approval as the model's own `agent`
 call.
 
-| DSH call | Codewhale owner | Boundary |
+| DSH call | Coding Assistant owner | Boundary |
 | --- | --- | --- |
 | `subagents.getProvider('spawn')` | fixed descriptor for the manager's fresh-context spawn | reports `inheritsParentContext: false`; no other providers |
 | `subagents.startActivation({ provider: 'spawn', childId, request: { parent, prompt, agentOptions }, signal, delivery })` | the sub-agent manager's prepare step, then commit, with the existing origin, depth, write-scope and route admission | `parent` must be the exact live invocation agent; a requested model must be a route the parent may already use |
@@ -218,7 +218,7 @@ them. See [Host services](EXTENSIONS.md#host-services).
 
 `@michengai/dsh-code-review` 1.0.3 injects `commands`, `subagents`, `agents`,
 `tools`, `systemPrompt`, `sessions` and `userQuestions`. Its `review` command
-collides with Codewhale's built-in command; the plugin command is registered
+collides with Coding Assistant's built-in command; the plugin command is registered
 under a plugin-specific name shown in the command catalog. Base-branch and commit selection use a bounded `execFile('git', ...)` adapter.
 It translates known metadata queries to `Git` action `review_scope` through a
 live `core/call` ticket and the existing approval path. The Engine selects the

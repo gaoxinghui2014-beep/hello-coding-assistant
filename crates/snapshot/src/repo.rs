@@ -19,7 +19,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Output;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use codewhale_dependencies::{ExternalTool, run_bounded_git_with_timeout};
+use coding_assistant_dependencies::{ExternalTool, run_bounded_git_with_timeout};
 
 use super::nested::{add_work_tree, git_command};
 use super::paths::{ensure_snapshot_dir, snapshot_git_dir};
@@ -180,7 +180,7 @@ const STALE_TMP_PACK_AGE: Duration = Duration::from_secs(60 * 60);
 /// and gc run one at a time: a gc in one session otherwise deleted another
 /// session's new, not yet referenced commit and left HEAD on a missing
 /// object.
-const SNAPSHOT_LOCK_FILE: &str = "codewhale-snapshot.lock";
+const SNAPSHOT_LOCK_FILE: &str = "coding-assistant-snapshot.lock";
 
 /// Longest a snapshot, restore or prune waits for another writer's lock
 /// before failing (the turn then shows the snapshot-failure notice).
@@ -312,7 +312,7 @@ const SIZE_WALK_SKIP_DIRS: &[&str] = &[
 ];
 
 const BUILTIN_EXCLUDES: &str = "\
-# CodeWhale built-in snapshot exclusions
+# Coding Assistant built-in snapshot exclusions
 node_modules/
 target/
 dist/
@@ -407,7 +407,7 @@ impl SnapshotRepo {
     pub fn open_or_init(workspace: &Path) -> io::Result<Self> {
         Self::open_or_init_with_cap(
             workspace,
-            codewhale_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT,
+            coding_assistant_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT,
         )
     }
 
@@ -424,7 +424,7 @@ impl SnapshotRepo {
             .canonicalize()
             .unwrap_or_else(|_| workspace.to_path_buf());
         if let Some(reason) =
-            unsafe_workspace_snapshot_reason(&work_tree, codewhale_paths::user_home().as_deref())
+            unsafe_workspace_snapshot_reason(&work_tree, coding_assistant_paths::user_home().as_deref())
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -494,7 +494,7 @@ impl SnapshotRepo {
         // and stores metadata in `.git`. We then continue to use
         // explicit `--git-dir` / `--work-tree` flags for every other
         // command so behaviour is invariant of cwd.
-        let mut git = codewhale_dependencies::Git::command()
+        let mut git = coding_assistant_dependencies::Git::command()
             .ok_or_else(|| io_other("git not found on PATH"))?;
         let init = git.arg("init").arg("--quiet").arg(parent);
         let init = run_bounded_git(init, "init")
@@ -508,7 +508,7 @@ impl SnapshotRepo {
 
         for (key, value) in [
             ("user.name", "deepseek-snapshots"),
-            ("user.email", "snapshots@codewhale.local"),
+            ("user.email", "snapshots@coding-assistant.local"),
             ("gc.auto", "0"),
             ("core.autocrlf", "false"),
         ] {
@@ -897,7 +897,7 @@ impl SnapshotRepo {
         if !is_safe_relative_path(rel)
             || rel
                 .components()
-                .any(|part| codewhale_util::git_metadata::is_git_metadata_name(part.as_os_str()))
+                .any(|part| coding_assistant_util::git_metadata::is_git_metadata_name(part.as_os_str()))
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -2016,7 +2016,7 @@ impl SnapshotRepo {
     /// age instead of stamping "now".
     fn commit_tree_preserving_date(&self, args: &[&str], timestamp: i64) -> io::Result<String> {
         let date = format!("{timestamp} +0000");
-        let mut command = codewhale_dependencies::Git::command()
+        let mut command = coding_assistant_dependencies::Git::command()
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "git not found on PATH"))?;
         command
             .arg("--git-dir")
@@ -2243,7 +2243,7 @@ fn hash_regular_file_nofollow(path: &Path) -> io::Result<String> {
         }
         hasher.update(&buffer[..read]);
     }
-    Ok(codewhale_runtime::hashing::hex_bytes(hasher.finalize()))
+    Ok(coding_assistant_runtime::hashing::hex_bytes(hasher.finalize()))
 }
 
 /// Keep the side repo's `info/exclude` at [`BUILTIN_EXCLUDES`]. Every open
@@ -2259,7 +2259,7 @@ fn write_builtin_excludes(git_dir: &Path) -> io::Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&info_dir)?;
-    codewhale_util::utils::write_atomic(&exclude, BUILTIN_EXCLUDES.as_bytes())
+    coding_assistant_util::utils::write_atomic(&exclude, BUILTIN_EXCLUDES.as_bytes())
 }
 
 /// Recursively compute the total size of a directory in bytes.
@@ -2644,7 +2644,7 @@ fn ancestor_is_not_a_directory(root: &Path, rel: &Path) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use codewhale_runtime::test_support::lock_test_env;
+    use coding_assistant_runtime::test_support::lock_test_env;
     use std::fs::{File, FileTimes};
     use tempfile::tempdir;
 
@@ -2653,7 +2653,7 @@ pub(crate) mod tests {
         for windows in [false, true] {
             for name in [".git", ".GIT", ".Git", ".gIt"] {
                 assert!(
-                    codewhale_util::git_metadata::git_metadata_name(name, windows),
+                    coding_assistant_util::git_metadata::git_metadata_name(name, windows),
                     "{name} windows={windows}"
                 );
             }
@@ -2667,7 +2667,7 @@ pub(crate) mod tests {
                 "GIT~1a",
             ] {
                 assert!(
-                    !codewhale_util::git_metadata::git_metadata_name(name, windows),
+                    !coding_assistant_util::git_metadata::git_metadata_name(name, windows),
                     "{name} windows={windows}"
                 );
             }
@@ -2685,11 +2685,11 @@ pub(crate) mod tests {
             "git~12",
         ] {
             assert!(
-                codewhale_util::git_metadata::git_metadata_name(name, true),
+                coding_assistant_util::git_metadata::git_metadata_name(name, true),
                 "{name}"
             );
             assert!(
-                !codewhale_util::git_metadata::git_metadata_name(name, false),
+                !coding_assistant_util::git_metadata::git_metadata_name(name, false),
                 "{name}"
             );
         }
@@ -2720,11 +2720,11 @@ pub(crate) mod tests {
     /// owns the process-wide env-var mutex so tests across modules
     /// don't trample each other's home env vars.
     pub(crate) struct ScopedHome {
-        _vars: Vec<codewhale_runtime::test_support::EnvVarGuard>,
-        _guard: codewhale_runtime::test_support::TestEnvLock,
+        _vars: Vec<coding_assistant_runtime::test_support::EnvVarGuard>,
+        _guard: coding_assistant_runtime::test_support::TestEnvLock,
     }
     pub(crate) fn scoped_home(home: &Path) -> ScopedHome {
-        use codewhale_runtime::test_support::EnvVarGuard;
+        use coding_assistant_runtime::test_support::EnvVarGuard;
         let guard = lock_test_env();
         ScopedHome {
             _vars: vec![
@@ -2732,7 +2732,7 @@ pub(crate) mod tests {
                 EnvVarGuard::set("USERPROFILE", home),
                 EnvVarGuard::remove("HOMEDRIVE"),
                 EnvVarGuard::remove("HOMEPATH"),
-                EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale")),
+                EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant")),
             ],
             _guard: guard,
         }
@@ -3267,9 +3267,9 @@ pub(crate) mod tests {
         let held = peer.write().expect("peer holds the write lock");
 
         let (done_tx, done_rx) = std::sync::mpsc::channel();
-        let env_ticket = codewhale_runtime::test_support::env_scope_ticket();
+        let env_ticket = coding_assistant_runtime::test_support::env_scope_ticket();
         let opener = std::thread::spawn(move || {
-            let _membership = codewhale_runtime::test_support::join_env_scope(env_ticket);
+            let _membership = coding_assistant_runtime::test_support::join_env_scope(env_ticket);
             let opened = SnapshotRepo::open_or_init(&workspace);
             let _ = done_tx.send(());
             opened
@@ -3731,7 +3731,7 @@ pub(crate) mod tests {
     fn sha256_hash(path: &Path) -> String {
         format!(
             "sha256:{}",
-            codewhale_runtime::hashing::sha256_hex(std::fs::read(path).unwrap())
+            coding_assistant_runtime::hashing::sha256_hex(std::fs::read(path).unwrap())
         )
     }
 
@@ -3991,7 +3991,7 @@ pub(crate) mod tests {
         let tmp = tempdir().unwrap();
         let workspace = tmp.path().join("workspace");
         std::fs::create_dir_all(&workspace).unwrap();
-        codewhale_dependencies::Git::command()
+        coding_assistant_dependencies::Git::command()
             .expect("git not found")
             .arg("-C")
             .arg(&workspace)
@@ -4000,7 +4000,7 @@ pub(crate) mod tests {
             .status()
             .unwrap();
         std::fs::write(workspace.join("tracked.txt"), b"committed").unwrap();
-        codewhale_dependencies::Git::command()
+        coding_assistant_dependencies::Git::command()
             .expect("git not found")
             .arg("-C")
             .arg(&workspace)
@@ -4008,7 +4008,7 @@ pub(crate) mod tests {
             .arg("tracked.txt")
             .status()
             .unwrap();
-        codewhale_dependencies::Git::command()
+        coding_assistant_dependencies::Git::command()
             .expect("git not found")
             .arg("-C")
             .arg(&workspace)
@@ -4022,7 +4022,7 @@ pub(crate) mod tests {
             .arg("init")
             .status()
             .unwrap();
-        let user_head_before = codewhale_dependencies::Git::command()
+        let user_head_before = coding_assistant_dependencies::Git::command()
             .expect("git not found")
             .arg("-C")
             .arg(&workspace)
@@ -4039,7 +4039,7 @@ pub(crate) mod tests {
         repo.snapshot("post-turn:1").unwrap();
         repo.restore(&id).unwrap();
 
-        let user_head_after = codewhale_dependencies::Git::command()
+        let user_head_after = coding_assistant_dependencies::Git::command()
             .expect("git not found")
             .arg("-C")
             .arg(&workspace)
@@ -5221,7 +5221,7 @@ mod bounded_git_tests {
         std::fs::write(&file, &payload).unwrap();
         assert_eq!(
             hash_regular_file_nofollow(&file).unwrap(),
-            codewhale_runtime::hashing::sha256_hex(&payload)
+            coding_assistant_runtime::hashing::sha256_hex(&payload)
         );
         #[cfg(unix)]
         {

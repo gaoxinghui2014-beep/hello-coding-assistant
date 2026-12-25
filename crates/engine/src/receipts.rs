@@ -1,21 +1,21 @@
 //! Session receipts: what a session or turn actually did, read back from the
-//! records Codewhale already persists.
+//! records Coding Assistant already persists.
 //!
 //! There is one builder. It reads two persisted shapes and nothing else:
 //!
 //! - a terminal session: the saved transcript (`sessions/<id>.json`, whose
 //!   `tool_use`/`tool_result` blocks are the calls) plus the session's
 //!   approval log (`sessions/<id>/approval_receipts.jsonl`) and saved turn outcomes;
-//! - a Runtime thread (the app, `codewhale serve`): the thread's turn and item
+//! - a Runtime thread (the app, `coding-assistant serve`): the thread's turn and item
 //!   records plus the `approval.*` events in its append-only event log.
 //!
 //! A terminal session also reads the workspace snapshots the engine already
-//! takes before and after each turn (`codewhale_snapshot`, when snapshots are
+//! takes before and after each turn (`coding_assistant_snapshot`, when snapshots are
 //! on): their difference is every file the turn changed, including files a
 //! shell command changed, which no tool record names.
 //!
 //! Both are normalized into [`ToolStep`]s and [`ApprovalStep`]s and then
-//! classified by the same code for `/receipts`, `codewhale receipts`, and
+//! classified by the same code for `/receipts`, `coding-assistant receipts`, and
 //! `GET /v1/threads/{id}/receipt`. Live and saved terminal sessions supply
 //! their recorded turn outcomes so both surfaces report the same failures.
 //!
@@ -30,14 +30,14 @@
 //! the thread, so a thread receipt cannot read them and says that shell file
 //! changes are not itemized. A snapshot difference covers everything that
 //! wrote to the workspace during the turn, not only this agent. Snapshots are
-//! pruned to the newest [`codewhale_snapshot::DEFAULT_MAX_SNAPSHOTS`], so older
+//! pruned to the newest [`coding_assistant_snapshot::DEFAULT_MAX_SNAPSHOTS`], so older
 //! turns have none.
 
 use std::collections::{BTreeSet, HashMap};
 
 use chrono::{DateTime, Utc};
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::{ContentBlock, Message};
 use serde_json::Value;
 
 use crate::approval_log::{ApprovalOutcome, ApprovalReceipt, ApprovalReplay};
@@ -69,7 +69,7 @@ const CLAIM_CEILING: [&str; 3] = [
 // Output shape
 // ---------------------------------------------------------------------------
 
-pub use codewhale_command_contract::facets::debug_receipts::*;
+pub use coding_assistant_command_contract::facets::debug_receipts::*;
 
 mod usage;
 pub use usage::{
@@ -157,8 +157,8 @@ pub fn session_receipt(
                 .iter()
                 .take(outcome.after_message_count)
                 .filter(|message| {
-                    codewhale_models::turn_classify::classify_user_turn_prompt(message)
-                        != codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+                    coding_assistant_models::turn_classify::classify_user_turn_prompt(message)
+                        != coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
                 })
                 .count();
             (
@@ -202,7 +202,7 @@ pub fn session_receipt(
     };
     if !approvals_recorded {
         notes.insert(
-            "Approvals: this session started before Codewhale kept an approval log (0.9.10, 2026-08-20), so it cannot show which calls asked first.".to_string(),
+            "Approvals: this session started before Coding Assistant kept an approval log (0.9.10, 2026-08-20), so it cannot show which calls asked first.".to_string(),
         );
     }
     let snapshot_changes = match source.workspace.as_deref() {
@@ -217,13 +217,13 @@ pub fn session_receipt(
     let workspace_changes = match snapshot_changes {
         Ok(Some((changes, unmatched))) => {
             notes.insert(
-                "Files changed outside file tools come from the workspace snapshots taken before and after each turn, so they include anything that wrote to the workspace during the turn, not only Codewhale. They leave out what snapshots do not track: ignored and skipped paths (.gitignore entries, .env, node_modules, target, and the like) and anything outside the workspace.".to_string(),
+                "Files changed outside file tools come from the workspace snapshots taken before and after each turn, so they include anything that wrote to the workspace during the turn, not only Coding Assistant. They leave out what snapshots do not track: ignored and skipped paths (.gitignore entries, .env, node_modules, target, and the like) and anything outside the workspace.".to_string(),
             );
             if unmatched > 0 {
                 notes.insert(format!(
                     "Shell file changes: {} without a before/after snapshot (snapshots off, or pruned: the newest {} are kept; or a repeated prompt whose snapshots could not be told apart), so files a command changed there are not itemized.",
                     plural(unmatched, "turn", "turns"),
-                    codewhale_snapshot::DEFAULT_MAX_SNAPSHOTS
+                    coding_assistant_snapshot::DEFAULT_MAX_SNAPSHOTS
                 ));
             }
             changes
@@ -363,7 +363,7 @@ pub fn thread_receipt(
 }
 
 // ---------------------------------------------------------------------------
-// Loading from disk (`codewhale receipts`)
+// Loading from disk (`coding-assistant receipts`)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum, serde::Deserialize)]
@@ -407,7 +407,7 @@ pub fn session_source(metadata: &crate::session_manager::SessionMetadata) -> Rec
     }
 }
 
-/// `codewhale receipts [ID|--last] [--turn T] [--format md|json]`.
+/// `coding-assistant receipts [ID|--last] [--turn T] [--format md|json]`.
 ///
 /// `ID` is a saved session id (or unique prefix) or a Runtime thread id
 /// (`thr_…`). With neither an id nor `--last`, the most recently updated
@@ -493,14 +493,14 @@ pub fn run_receipts_command(
 
 /// Tool calls in transcript order, plus each turn's posture. A turn starts at
 /// a real user prompt, by the same rule edit-last-turn and titles use
-/// ([`codewhale_models::turn_classify::classify_user_turn_prompt`]); runtime-injected
+/// ([`coding_assistant_models::turn_classify::classify_user_turn_prompt`]); runtime-injected
 /// messages and tool results do not start one.
 /// Each turn's prompt text (the user's words, without the `<turn_meta>`
 /// block) comes back too: it labels the turn's workspace snapshots.
 fn steps_from_messages(messages: &[Message]) -> (Vec<ToolStep>, Vec<TurnPosture>, Vec<TurnPrompt>) {
     let mut steps: Vec<ToolStep> = Vec::new();
     let mut by_id = HashMap::new();
-    let mut call_counts = HashMap::<codewhale_models::ToolCallKey<'_>, usize>::new();
+    let mut call_counts = HashMap::<coding_assistant_models::ToolCallKey<'_>, usize>::new();
     let mut raw_counts = HashMap::<&str, usize>::new();
     let mut results = HashMap::new();
     for block in messages.iter().flat_map(|message| &message.content) {
@@ -525,8 +525,8 @@ fn steps_from_messages(messages: &[Message]) -> (Vec<ToolStep>, Vec<TurnPosture>
     let mut turn_prompts: Vec<TurnPrompt> = Vec::new();
     let mut turn = 0usize;
     for message in messages {
-        if codewhale_models::turn_classify::classify_user_turn_prompt(message)
-            != codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+        if coding_assistant_models::turn_classify::classify_user_turn_prompt(message)
+            != coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
         {
             turn += 1;
             turn_postures.push((turn.to_string(), turn_meta_posture(message)));
@@ -592,7 +592,7 @@ fn steps_from_messages(messages: &[Message]) -> (Vec<ToolStep>, Vec<TurnPosture>
 /// `<turn_meta>` block the engine appends.
 pub fn prompt_text(message: &Message) -> Option<String> {
     let meta_index =
-        codewhale_models::turn_classify::turn_metadata_text(message).map(|(index, _)| index);
+        coding_assistant_models::turn_classify::turn_metadata_text(message).map(|(index, _)| index);
     message
         .content
         .iter()
@@ -620,7 +620,7 @@ fn snapshot_turn_changes(
     wanted: Option<&str>,
 ) -> Result<Option<TurnChanges>, String> {
     use crate::core::turn::{parse_snapshot_label, snapshot_label_prompt_snippet};
-    let Some(repo) = codewhale_snapshot::SnapshotRepo::open_existing(workspace)
+    let Some(repo) = coding_assistant_snapshot::SnapshotRepo::open_existing(workspace)
         .map_err(|error| error.to_string())?
     else {
         return Ok(None);
@@ -630,7 +630,7 @@ fn snapshot_turn_changes(
     // Pair each post-turn:N with the open pre-turn:N of this session, oldest
     // first. The sequence restarts when the session is resumed, so a pair
     // closes on the first matching post-turn.
-    let mut open: HashMap<u64, (codewhale_snapshot::SnapshotId, Option<String>)> = HashMap::new();
+    let mut open: HashMap<u64, (coding_assistant_snapshot::SnapshotId, Option<String>)> = HashMap::new();
     let mut pairs = Vec::new();
     for snapshot in snapshots
         .into_iter()
@@ -744,7 +744,7 @@ fn workspace_relative(path: &str, workspace: Option<&str>) -> String {
 /// The posture line the engine writes into a prompt's `<turn_meta>` block
 /// ([`crate::core::engine::PERMISSION_POSTURE_LINE`]).
 fn turn_meta_posture(message: &Message) -> Option<&'static str> {
-    let (_, meta) = codewhale_models::turn_classify::turn_metadata_text(message)?;
+    let (_, meta) = coding_assistant_models::turn_classify::turn_metadata_text(message)?;
     meta.lines().find_map(|line| {
         line.trim()
             .strip_prefix(crate::core::engine::PERMISSION_POSTURE_LINE)
@@ -997,7 +997,7 @@ fn classify(step: &ToolStep, notes: &mut BTreeSet<String>) -> Classified {
         return Classified::Listed(ActionKind::FileChange { files });
     }
     let semantic =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
     match semantic {
         "write_file" | "edit_file" | "apply_patch" | "fim_edit" => {
             let files = files_from_input(semantic, &step.input, step.outcome);
@@ -1508,7 +1508,7 @@ enum FailureEvidence {
     /// An exit code, or a status line the shell writes only after a process
     /// ran.
     Ran,
-    /// Codewhale refused the call before it started.
+    /// Coding Assistant refused the call before it started.
     Refused,
     /// Stopped at an approval prompt. The text says `denied by user` for any
     /// decider (a host with nobody to ask writes it too), so without an
@@ -1541,10 +1541,10 @@ const SHELL_TOOLS: [&str; 5] = [
 
 /// Tools whose result text is someone else's words: an MCP server's or
 /// GitHub's reply, or a fetched page. Nothing in it is read as a fact about
-/// the call, not even JSON; only metadata Codewhale wrote is.
+/// the call, not even JSON; only metadata Coding Assistant wrote is.
 fn result_is_outside_text(step: &ToolStep) -> bool {
     let semantic =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
     step.name.starts_with("mcp_")
         || semantic.starts_with("mcp_")
         || semantic.starts_with("github_")
@@ -1554,12 +1554,12 @@ fn result_is_outside_text(step: &ToolStep) -> bool {
         )
 }
 
-/// Tools whose failed result can open with text nobody at Codewhale framed:
+/// Tools whose failed result can open with text nobody at Coding Assistant framed:
 /// [`result_is_outside_text`], plus a program's own output (code tools) and a
 /// sub-agent's words. Their failure text never proves a refusal.
 fn failure_text_is_outside(step: &ToolStep) -> bool {
     let semantic =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
     result_is_outside_text(step)
         || matches!(
             semantic,
@@ -1568,7 +1568,7 @@ fn failure_text_is_outside(step: &ToolStep) -> bool {
 }
 
 /// Whether a failed call's result shows it started. The record keeps no
-/// "blocked" flag, so only shapes Codewhale itself writes are read, never
+/// "blocked" flag, so only shapes Coding Assistant itself writes are read, never
 /// model prose or another program's text:
 ///
 /// - `side_effect_status: not_started` in the call's metadata (the engine
@@ -1581,7 +1581,7 @@ fn failure_text_is_outside(step: &ToolStep) -> bool {
 ///   and safety blocks start with `BLOCKED:`.
 /// - a process that ran leaves an exit code or one of [`SHELL_RAN_LINES`].
 ///
-/// A tool whose failure text can come from outside Codewhale
+/// A tool whose failure text can come from outside Coding Assistant
 /// ([`failure_text_is_outside`]) is judged by metadata alone: an MCP server
 /// that answers `BLOCKED:` or `{"side_effect_status":"not_started"}` must not
 /// hide a call that ran. Such a call reads as failed, which over-counts what
@@ -1628,7 +1628,7 @@ fn failure_evidence(step: &ToolStep) -> FailureEvidence {
     let first = first.strip_prefix("Error: ").unwrap_or(first);
     if first.starts_with("BLOCKED:") {
         let semantic =
-            codewhale_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
+            coding_assistant_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
         return if SHELL_TOOLS.contains(&semantic) {
             FailureEvidence::Refused
         } else {
@@ -1709,10 +1709,10 @@ fn number(value: Option<&Value>, keys: &[&str]) -> Option<i64> {
 }
 
 fn redact(text: &str) -> String {
-    codewhale_sanitize::redact::redact_secrets(text)
+    coding_assistant_sanitize::redact::redact_secrets(text)
 }
 
-use codewhale_commands::diagnostics_reports::receipts::{bounded, plural};
+use coding_assistant_commands::diagnostics_reports::receipts::{bounded, plural};
 
 fn first_error_line(output: Option<&str>) -> Option<String> {
     let line = output?
@@ -1747,7 +1747,7 @@ fn plugin_changes_from_step(
     notes: &mut BTreeSet<String>,
 ) -> Vec<ActionKind> {
     let semantic =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(&step.name, &step.input);
     if step.name != "plugin_manager" && semantic != "plugin_manager" {
         return Vec::new();
     }
@@ -1801,7 +1801,7 @@ fn plugin_changes_from_step(
         let hash = non_empty_act_str(act, "hash")
             .or_else(|| non_empty_act_str(act, "content_hash"))
             .map(|value| bounded(&redact(value), MAX_QUERY_CHARS));
-        let approver = codewhale_plugins::host_services::recorded_approver_label(
+        let approver = coding_assistant_plugins::host_services::recorded_approver_label(
             non_empty_act_str(act, "approver"),
             non_empty_act_str(act, "posture"),
         )
@@ -1933,7 +1933,7 @@ fn assemble(
         let status = match step.outcome {
             _ if held_at_approval => ActionStatus::NotRun,
             StepOutcome::Ok => ActionStatus::Ok,
-            // A failed result is not proof the call ran: Codewhale answers a
+            // A failed result is not proof the call ran: Coding Assistant answers a
             // call it blocks before running with an error result too.
             StepOutcome::Failed => match failure_evidence(step) {
                 FailureEvidence::Ran => ActionStatus::Failed,
@@ -2129,7 +2129,7 @@ fn assemble(
         totals.approvals.approved_by.not_recorded + totals.approvals.denied_by.not_recorded;
     if decider_not_recorded > 0 {
         notes.insert(format!(
-            "Who decided: {} decision(s) predate Codewhale recording the decider, or came from a sub-agent, so they show the decision without who made it.",
+            "Who decided: {} decision(s) predate Coding Assistant recording the decider, or came from a sub-agent, so they show the decision without who made it.",
             decider_not_recorded
         ));
     }
@@ -2251,7 +2251,7 @@ fn tally(actions: &[ReceiptAction], totals: &mut ReceiptTotals) {
                 Some(ApprovalDecider::User) => by.you += 1,
                 Some(ApprovalDecider::SessionRule) => by.session_rule += 1,
                 Some(ApprovalDecider::Posture) => by.posture += 1,
-                // Codewhale never approves, and its denials are read as not
+                // Coding Assistant never approves, and its denials are read as not
                 // answered (`approvals_from_replay`), so this is only a
                 // record that says neither.
                 Some(ApprovalDecider::Host) | None => by.not_recorded += 1,
@@ -2269,10 +2269,10 @@ fn tally(actions: &[ReceiptAction], totals: &mut ReceiptTotals) {
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
-use codewhale_commands::diagnostics_reports::receipts::code_span;
+use coding_assistant_commands::diagnostics_reports::receipts::code_span;
 #[cfg(test)]
-use codewhale_commands::diagnostics_reports::receipts::{action_line, totals_line};
-pub use codewhale_commands::diagnostics_reports::receipts::{render_json, render_markdown};
+use coding_assistant_commands::diagnostics_reports::receipts::{action_line, totals_line};
+pub use coding_assistant_commands::diagnostics_reports::receipts::{render_json, render_markdown};
 
 #[cfg(test)]
 #[path = "receipts/tests.rs"]

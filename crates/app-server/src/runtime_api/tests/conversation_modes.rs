@@ -1,14 +1,14 @@
 use super::*;
-use codewhale_engine::conversation_modes::CreatorAvailabilityGuard;
+use coding_assistant_engine::conversation_modes::CreatorAvailabilityGuard;
 
 #[tokio::test]
 async fn modes_route_lists_the_table_and_threads_carry_and_refuse_modes() -> Result<()> {
     let mut guard = CreatorAvailabilityGuard::set(None);
-    codewhale_engine::conversation_modes::clear_probe_cache_for_tests();
+    coding_assistant_engine::conversation_modes::clear_probe_cache_for_tests();
     let Some((addr, _threads, handle)) = spawn_test_server().await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}");
 
     let table: Value = client
@@ -119,13 +119,13 @@ async fn modes_route_lists_the_table_and_threads_carry_and_refuse_modes() -> Res
     assert_eq!(patched.status(), reqwest::StatusCode::FAILED_DEPENDENCY);
     drop(guard);
 
-    if codewhale_engine::extension_host::test_support::node_for_tests(
+    if coding_assistant_engine::extension_host::test_support::node_for_tests(
         "modes_route_lists_the_table_and_threads_carry_and_refuse_modes",
     )
     .is_some()
     {
         let _unforced = CreatorAvailabilityGuard::unforced();
-        codewhale_engine::conversation_modes::clear_probe_cache_for_tests();
+        coding_assistant_engine::conversation_modes::clear_probe_cache_for_tests();
         let live_table: Value = client
             .get(format!("{base}/v1/modes"))
             .send()
@@ -156,7 +156,7 @@ async fn modes_route_lists_the_table_and_threads_carry_and_refuse_modes() -> Res
 #[tokio::test]
 async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes() -> Result<()> {
     let guard = CreatorAvailabilityGuard::set(None);
-    codewhale_engine::conversation_modes::clear_probe_cache_for_tests();
+    coding_assistant_engine::conversation_modes::clear_probe_cache_for_tests();
     let dir = tempfile::TempDir::new()?;
     let config_path = dir.path().join("config.toml");
     std::fs::write(&config_path, "# initial\n")?;
@@ -165,7 +165,7 @@ async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes()
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}");
 
     let catalog: Value = client
@@ -209,7 +209,7 @@ async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes()
     assert_eq!(disabled["row"]["available"], false);
     assert_eq!(
         disabled["row"]["unavailable_reason"],
-        codewhale_engine::conversation_modes::CREATOR_KEY_OFF_REASON
+        coding_assistant_engine::conversation_modes::CREATOR_KEY_OFF_REASON
     );
     let saved = std::fs::read_to_string(&config_path)?;
     assert!(saved.contains("plugin_creator = false"), "{saved}");
@@ -225,7 +225,7 @@ async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes()
     assert_eq!(modes_after["modes"][1]["available"], false);
     assert_eq!(
         modes_after["modes"][1]["reason"],
-        codewhale_engine::conversation_modes::CREATOR_KEY_OFF_REASON
+        coding_assistant_engine::conversation_modes::CREATOR_KEY_OFF_REASON
     );
 
     let enabled: Value = client
@@ -252,13 +252,13 @@ async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes()
     assert!(modes_restored["modes"][1].get("reason").is_none());
     drop(guard);
 
-    if codewhale_engine::extension_host::test_support::node_for_tests(
+    if coding_assistant_engine::extension_host::test_support::node_for_tests(
         "catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes",
     )
     .is_some()
     {
         let _unforced = CreatorAvailabilityGuard::unforced();
-        codewhale_engine::conversation_modes::clear_probe_cache_for_tests();
+        coding_assistant_engine::conversation_modes::clear_probe_cache_for_tests();
         let live_catalog: Value = client
             .get(format!("{base}/v1/apps/plugins/catalog"))
             .send()
@@ -291,7 +291,7 @@ async fn catalog_lists_plugin_creator_matching_modes_and_disable_updates_modes()
 #[tokio::test]
 async fn warmed_thread_sees_plugin_creator_disable_and_rejects_switch_to_creator() -> Result<()> {
     let _guard = CreatorAvailabilityGuard::set(None);
-    codewhale_engine::conversation_modes::clear_probe_cache_for_tests();
+    coding_assistant_engine::conversation_modes::clear_probe_cache_for_tests();
     let dir = tempfile::TempDir::new()?;
     let config_path = dir.path().join("config.toml");
     std::fs::write(
@@ -302,7 +302,7 @@ async fn warmed_thread_sees_plugin_creator_disable_and_rejects_switch_to_creator
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}");
 
     let std_created: Value = client

@@ -26,11 +26,11 @@ crates/tui/src/tui/pet_watch/pet-native.js text eol=lf
 # CRLF checkout failed all eight Windows golden tests with a pure \r\n diff.
 crates/tui/src/tui/goldens/*.txt text eol=lf
 crates/tui/src/tui/goldens/config_panel_*.txt whitespace=-blank-at-eol
-vendor/codewhale-ratatui/tests/**/*.txt text eol=lf
-vendor/codewhale-ratatui/tests/**/*.json text eol=lf
-vendor/codewhale-ratatui/assets/**/*.json text eol=lf
-vendor/codewhale-ratatui/assets/**/*.js text eol=lf
-vendor/codewhale-ratatui/assets/*.scenes text eol=lf
+vendor/coding-assistant-ratatui/tests/**/*.txt text eol=lf
+vendor/coding-assistant-ratatui/tests/**/*.json text eol=lf
+vendor/coding-assistant-ratatui/assets/**/*.json text eol=lf
+vendor/coding-assistant-ratatui/assets/**/*.js text eol=lf
+vendor/coding-assistant-ratatui/assets/*.scenes text eol=lf
 # FEAT-025 baseline export goldens (crates/tui/src/commands/fixtures/*.md) are
 # include_str!()'d and compared byte for byte against a document the exporter
 # builds with LF, so a CRLF checkout failed the four Windows golden tests with a
@@ -48,8 +48,8 @@ crates/*/assets/**/*.json text eol=lf
 crates/*/assets/**/*.md text eol=lf
 crates/skills/tests/fixtures/legacy-documents.md text eol=lf
 crates/*/locales/*.json text eol=lf
-.codewhale/workflows/*.js text eol=lf
-.codewhale/workflows/*.py text eol=lf
+.coding-assistant/workflows/*.js text eol=lf
+.coding-assistant/workflows/*.py text eol=lf
 # Executable documentation: the Fleet tutorial's JSON fence is parsed by the
 # task-spec contract test, so its bytes must agree on Windows and Unix.
 docs/FLEET_WORKFLOW_TUTORIAL.md text eol=lf
@@ -101,7 +101,7 @@ npm/runtime-sdk/generated/** text eol=lf
 /LICENSE text eol=lf
 /THIRD_PARTY_NOTICES.md text eol=lf
 /docs/THIRD_PARTY_NOTICES.md text eol=lf
-**/codewhale-notices/** text eol=lf
+**/coding-assistant-notices/** text eol=lf
 crates/plugins/assets/agent-teams/**/*.js text eol=lf
 crates/plugins/assets/agent-teams/**/*.json text eol=lf
 crates/plugins/assets/agent-teams/**/*.yml text eol=lf

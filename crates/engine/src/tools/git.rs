@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
-use codewhale_dependencies::ExternalTool;
+use coding_assistant_dependencies::ExternalTool;
 
 use crate::git_status::{ChangeCounts, parse_porcelain_v1};
 
@@ -469,7 +469,7 @@ async fn git_diff(input: Value, context: ToolContext) -> Result<ToolResult, Tool
         "diff".to_string(),
         "--no-color".to_string(),
     ];
-    args.extend(codewhale_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
+    args.extend(coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
     args.push(format!("--unified={unified}"));
     if cached {
         args.push("--cached".to_string());
@@ -589,7 +589,7 @@ async fn git_commit_plan(input: Value, context: ToolContext) -> Result<ToolResul
         "--no-color".to_string(),
         "-U3".to_string(),
     ];
-    diff_args.extend(codewhale_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
+    diff_args.extend(coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
     if let Some(pathspec) = &git_ctx.pathspec {
         diff_args.push("--".to_string());
         diff_args.push(pathspec.display().to_string());
@@ -642,7 +642,7 @@ async fn git_commit_plan(input: Value, context: ToolContext) -> Result<ToolResul
         "--cached".to_string(),
         "--quiet".to_string(),
     ];
-    staged_args.extend(codewhale_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
+    staged_args.extend(coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS.map(String::from));
     let index_has_staged_changes = run_git_command_async(working_dir.clone(), staged_args)
         .await?
         .status
@@ -772,18 +772,18 @@ fn pathspec_from(working_dir: &Path, resolved: &Path) -> PathBuf {
 
 /// Build the git command for the read-only workspace tools (`git_diff`,
 /// `git_log`, `git_show`, `git_blame`, `verify`; `git_status` goes through
-/// [`codewhale_dependencies::Git::status_command`]). It goes through
-/// [`codewhale_dependencies::Git::review_command`], so fsmonitor, hooks and
+/// [`coding_assistant_dependencies::Git::status_command`]). It goes through
+/// [`coding_assistant_dependencies::Git::review_command`], so fsmonitor, hooks and
 /// clean/process filters from the workspace's own config do not run.
 pub(super) fn read_only_git_command(
     working_dir: &Path,
 ) -> Result<std::process::Command, ToolError> {
-    if !codewhale_dependencies::Git::available() {
+    if !coding_assistant_dependencies::Git::available() {
         return Err(ToolError::not_available(
             "git is not installed or not in PATH",
         ));
     }
-    codewhale_dependencies::Git::review_command(working_dir)
+    coding_assistant_dependencies::Git::review_command(working_dir)
         .map_err(|e| ToolError::execution_failed(format!("Failed to prepare git: {e:#}")))
 }
 
@@ -801,12 +801,12 @@ async fn on_blocking_pool<T: Send + 'static>(
 /// Run a read-only git command for the workspace tools. The command is
 /// prepared on the blocking pool, because filter discovery reads repository
 /// config through git, then runs contained
-/// ([`codewhale_runtime::process_tree::contained_output`]): dropping the
+/// ([`coding_assistant_runtime::process_tree::contained_output`]): dropping the
 /// future — a cancelled or timed-out tool call — kills git and everything it
 /// started (D03-m3).
 ///
 /// Known limitation: the short config probe inside
-/// [`codewhale_dependencies::Git::review_command`] is not contained; a call
+/// [`coding_assistant_dependencies::Git::review_command`] is not contained; a call
 /// dropped during preparation lets that probe finish on the blocking pool.
 pub(super) async fn run_git_command_async(
     working_dir: PathBuf,
@@ -820,12 +820,12 @@ pub(super) async fn run_git_status_async(
     args: Vec<String>,
 ) -> Result<std::process::Output, ToolError> {
     run_prepared_git_async(working_dir, args, |dir| {
-        if !codewhale_dependencies::Git::available() {
+        if !coding_assistant_dependencies::Git::available() {
             return Err(ToolError::not_available(
                 "git is not installed or not in PATH",
             ));
         }
-        codewhale_dependencies::Git::status_command(dir)
+        coding_assistant_dependencies::Git::status_command(dir)
             .map_err(|e| ToolError::execution_failed(format!("Failed to prepare git: {e:#}")))
     })
     .await
@@ -840,7 +840,7 @@ async fn run_prepared_git_async(
     let command = on_blocking_pool(move || prepare(&prepare_dir)).await?;
     let mut command = tokio::process::Command::from(command);
     command.args(&args).current_dir(&working_dir);
-    codewhale_runtime::process_tree::contained_output(&mut command)
+    coding_assistant_runtime::process_tree::contained_output(&mut command)
         .await
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
@@ -1024,7 +1024,7 @@ fn parse_diff(diff_output: &str) -> Vec<ChangedFile> {
 fn untracked_hunk(repo_root: &Path, path: &str) -> Option<Hunk> {
     use std::io::Read as _;
     let full = repo_root.join(path);
-    let file = codewhale_util::fs_confined::open_read(repo_root, &full).ok()?;
+    let file = coding_assistant_util::fs_confined::open_read(repo_root, &full).ok()?;
     if file.metadata().ok()?.len() > MAX_UNTRACKED_BYTES {
         return None;
     }
@@ -1526,12 +1526,12 @@ mod tests {
     use tempfile::tempdir;
 
     fn git_available() -> bool {
-        codewhale_dependencies::Git::available()
+        coding_assistant_dependencies::Git::available()
     }
 
     fn init_git_repo(root: &Path) {
         let run = |args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, root).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, root).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
 
@@ -1543,7 +1543,7 @@ mod tests {
 
     fn commit_all(root: &Path, message: &str) {
         let run = |args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, root).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, root).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
         run(&["add", "."]);
@@ -1568,7 +1568,7 @@ mod tests {
         .expect("write script");
         fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("chmod");
         let run = |dir: &Path, args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, dir).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, dir).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
         let repo = tmp.path().join("repo");
@@ -1596,7 +1596,7 @@ mod tests {
             .and_then(|file| file.set_modified(std::time::UNIX_EPOCH))
             .expect("age the file so git re-reads it");
 
-        let control = codewhale_dependencies::Git::output(&["status", "--porcelain"], &repo)
+        let control = coding_assistant_dependencies::Git::output(&["status", "--porcelain"], &repo)
             .expect("control status");
         assert!(control.status.success());
         assert!(marker.exists(), "positive control: nested filter");
@@ -1639,7 +1639,7 @@ mod tests {
         )
         .expect("write hook");
         fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).expect("chmod");
-        let status = codewhale_dependencies::Git::status(
+        let status = coding_assistant_dependencies::Git::status(
             &["config", "core.fsmonitor", &hook.to_string_lossy()],
             tmp.path(),
         )
@@ -1756,7 +1756,7 @@ mod tests {
         }
         let tmp = tempdir().expect("tempdir");
         let run = |args: &[&str]| {
-            codewhale_dependencies::Git::status(args, tmp.path()).expect("git should spawn")
+            coding_assistant_dependencies::Git::status(args, tmp.path()).expect("git should spawn")
         };
         init_git_repo(tmp.path());
         let file = tmp.path().join("file.txt");
@@ -1866,7 +1866,7 @@ mod tests {
         assert!(uncached.content.contains("diff --git"));
         assert!(uncached.content.contains("lib.rs"));
 
-        let _ = codewhale_dependencies::Git::status(&["add", "src/lib.rs"], tmp.path())
+        let _ = coding_assistant_dependencies::Git::status(&["add", "src/lib.rs"], tmp.path())
             .expect("git add");
 
         let cached = tool
@@ -2124,8 +2124,8 @@ Binary files a/image.png and b/image.png differ
         ];
         let run = run_git_command_async(tmp.path().to_path_buf(), args);
         let grandchild =
-            codewhale_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
-        let grandchild_exited = codewhale_runtime::process_tree::wait_for_pid_exit(
+            coding_assistant_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
+        let grandchild_exited = coding_assistant_runtime::process_tree::wait_for_pid_exit(
             grandchild,
             std::time::Duration::from_secs(5),
         );
@@ -2143,7 +2143,7 @@ Binary files a/image.png and b/image.png differ
     }
 
     fn git_out(root: &Path, args: &[&str]) -> String {
-        let output = codewhale_dependencies::Git::output(args, root).expect("git");
+        let output = coding_assistant_dependencies::Git::output(args, root).expect("git");
         assert!(output.status.success(), "git {args:?} failed");
         String::from_utf8_lossy(&output.stdout).to_string()
     }
@@ -2369,7 +2369,7 @@ Binary files a/image.png and b/image.png differ
         let external = script("external.sh", "");
         let textconv = script("textconv.sh", "cat \"$1\"\n");
         let git = |dir: &Path, args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, dir).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, dir).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
         let identity = ["-c", "user.email=test@example.com", "-c", "user.name=Test"];
@@ -2505,7 +2505,7 @@ Binary files a/image.png and b/image.png differ
         .expect("write script");
         fs::set_permissions(&clean, fs::Permissions::from_mode(0o755)).expect("chmod");
         let git = |dir: &Path, args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, dir).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, dir).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
 
@@ -2531,7 +2531,7 @@ Binary files a/image.png and b/image.png differ
             .expect("age the file so git re-reads it");
 
         let control =
-            codewhale_dependencies::Git::output(&["status", "--porcelain"], &repo).expect("status");
+            coding_assistant_dependencies::Git::output(&["status", "--porcelain"], &repo).expect("status");
         assert!(control.status.success());
         assert!(marker.exists(), "positive control: nested filter");
         fs::remove_file(&marker).expect("reset");

@@ -1,18 +1,18 @@
 [package]
-name = "codewhale-cloud-facts"
+name = "coding-assistant-cloud-facts"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Fetch + verified disk cache for the Codewhale cloud facts channel (facts/v1)"
+description = "Fetch + verified disk cache for the Coding Assistant cloud facts channel (facts/v1)"
 
 [lints]
 workspace = true
 
 [dependencies]
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-release = { path = "../release", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-release = { path = "../release", version = "0.10.6" }
 reqwest.workspace = true
 libc.workspace = true
 serde.workspace = true

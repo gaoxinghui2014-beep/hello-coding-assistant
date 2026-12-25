@@ -1,7 +1,7 @@
 //! Policy/status observations only. Hosts own persistence, runtime services and I/O.
 //! These values do not grant authority to edit configuration or operate a session.
 use crate::types::{CommandApprovalMode, CommandCurrency, CommandMode};
-use codewhale_protocol::cloud_facts::CloudFactsState;
+use coding_assistant_protocol::cloud_facts::CloudFactsState;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -217,7 +217,7 @@ pub trait CommandConfigStatusContext {
 pub const SNAPSHOTS_CAP_CONFIG_KEY: &str = "[snapshots] max_workspace_gb";
 impl StatusSnapshotNotice {
     pub fn render(&self, template: &str) -> String {
-        codewhale_protocol::display::interpolate(
+        coding_assistant_protocol::display::interpolate(
             template,
             &[
                 ("{workspace}", &self.workspace),

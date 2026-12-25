@@ -1,18 +1,18 @@
 //! Read-only DeepSeek Harness credential import.
 //!
 //! Official `dsh` stores API keys as a YAML mapping in
-//! `$DSH_HOME/.credentials.yaml`. Codewhale may read `DEEPSEEK_API_KEY` from
-//! that exact file only after `codewhale auth external-consent`. The file is
+//! `$DSH_HOME/.credentials.yaml`. Coding Assistant may read `DEEPSEEK_API_KEY` from
+//! that exact file only after `coding-assistant auth external-consent`. The file is
 //! never written, refreshed, or loaded into the process environment.
 
 use anyhow::{Result, bail};
-use codewhale_config::ExternalCredentialReadGrant;
+use coding_assistant_config::ExternalCredentialReadGrant;
 
 const DEEPSEEK_API_KEY_REF: &str = "DEEPSEEK_API_KEY";
 
 /// Extract the DeepSeek API key from a granted dsh credentials document.
 pub fn deepseek_api_key_from_grant(grant: &ExternalCredentialReadGrant) -> Result<Option<String>> {
-    if grant.source() != codewhale_config::ExternalCredentialSource::DshCli {
+    if grant.source() != coding_assistant_config::ExternalCredentialSource::DshCli {
         bail!(
             "DeepSeek Harness import requires a dsh_cli grant, not {}",
             grant.source().as_str()

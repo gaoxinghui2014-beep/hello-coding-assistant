@@ -33,7 +33,7 @@ pub enum Currency {
     #[default]
     Usd,
     Cny,
-    /// An ISO-4217-style code CodeWhale does not special-case.
+    /// An ISO-4217-style code Coding Assistant does not special-case.
     Other(String),
 }
 
@@ -57,8 +57,8 @@ pub enum PricingProvenance {
     /// No sourced price.
     #[default]
     Unknown,
-    /// From the Codewhale-owned signed/bundled catalog.
-    CodewhaleCatalog,
+    /// From the CodingAssistant-owned signed/bundled catalog.
+    CodingAssistantCatalog,
     /// Verified signed cloud-facts price block; expiry is checked at projection.
     CloudFacts,
 }
@@ -74,7 +74,7 @@ impl PricingProvenance {
             Self::ProviderDocs => "provider_docs",
             Self::UserOverride => "user_override",
             Self::Unknown => "unknown",
-            Self::CodewhaleCatalog => "codewhale_catalog",
+            Self::CodingAssistantCatalog => "coding_assistant_catalog",
             Self::CloudFacts => "cloud_facts",
         }
     }
@@ -93,7 +93,7 @@ impl PricingProvenance {
             Self::ModelsDevBundled
                 | Self::ProviderDocs
                 | Self::UserOverride
-                | Self::CodewhaleCatalog
+                | Self::CodingAssistantCatalog
         )
     }
 }
@@ -101,7 +101,7 @@ impl PricingProvenance {
 /// Default freshness window for a `ProviderLive` pricing row, in seconds.
 ///
 /// A provider `/models` refresh is a snapshot of a mutable price list. Past
-/// this age CodeWhale stops calling the row authoritative rather than billing
+/// this age Coding Assistant stops calling the row authoritative rather than billing
 /// against a rate the provider may have already changed.
 pub const LIVE_PRICING_MAX_AGE_SECS: u64 = 24 * 60 * 60;
 
@@ -451,7 +451,7 @@ impl OfferingPricing {
         }
         match self.provenance {
             PricingProvenance::Unknown => "unverified",
-            PricingProvenance::ModelsDevBundled | PricingProvenance::CodewhaleCatalog => {
+            PricingProvenance::ModelsDevBundled | PricingProvenance::CodingAssistantCatalog => {
                 "bundled_estimate"
             }
             PricingProvenance::ModelsDevLive | PricingProvenance::ProviderLive => "live_estimate",
@@ -776,7 +776,7 @@ pub(crate) fn route_pricing_sku_from_cost(cost: Option<&ModelsDevCost>) -> Prici
     }
 }
 
-/// Upper bound, per million tokens, on a price CodeWhale will treat as real.
+/// Upper bound, per million tokens, on a price Coding Assistant will treat as real.
 ///
 /// Published frontier rates are in the single-to-triple digits per million.
 /// A value four orders of magnitude above that is not an expensive model, it is
@@ -856,7 +856,7 @@ fn provenance_from_source(source: &CatalogSource) -> PricingProvenance {
         CatalogSource::ConfigOverride | CatalogSource::UserOverride => {
             PricingProvenance::UserOverride
         }
-        CatalogSource::CodewhaleBundled { .. } => PricingProvenance::CodewhaleCatalog,
+        CatalogSource::CodingAssistantBundled { .. } => PricingProvenance::CodingAssistantCatalog,
     }
 }
 
@@ -868,7 +868,7 @@ fn fetched_at_from_source(source: &CatalogSource) -> Option<u64> {
         CatalogSource::Bundled
         | CatalogSource::ConfigOverride
         | CatalogSource::UserOverride
-        | CatalogSource::CodewhaleBundled { .. } => None,
+        | CatalogSource::CodingAssistantBundled { .. } => None,
     }
 }
 
@@ -882,7 +882,7 @@ fn endpoint_fingerprint_from_source(source: &CatalogSource) -> Option<String> {
         | CatalogSource::ModelsDevLive { .. }
         | CatalogSource::ConfigOverride
         | CatalogSource::UserOverride
-        | CatalogSource::CodewhaleBundled { .. }
+        | CatalogSource::CodingAssistantBundled { .. }
         | CatalogSource::CloudFacts { .. } => None,
     }
 }

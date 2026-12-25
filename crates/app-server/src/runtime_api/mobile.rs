@@ -6,7 +6,7 @@
 //! proofs held in origin-scoped session storage. The cookie is host scoped by
 //! HTTP semantics and therefore can reach sibling ports; the proofs cannot.
 
-use codewhale_core::secret_eq::constant_time_eq;
+use coding_assistant_core::secret_eq::constant_time_eq;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-pub(super) const MOBILE_SESSION_COOKIE_NAME: &str = "codewhale_mobile_session";
-pub(super) const MOBILE_REQUEST_HEADER: &str = "x-codewhale-mobile-request";
+pub(super) const MOBILE_SESSION_COOKIE_NAME: &str = "coding_assistant_mobile_session";
+pub(super) const MOBILE_REQUEST_HEADER: &str = "x-coding-assistant-mobile-request";
 pub(super) const MOBILE_STREAM_TICKET_QUERY: &str = "mobile_stream_ticket";
 pub(super) const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
 pub(super) const SESSION_TTL: Duration = Duration::from_secs(30 * 60);
@@ -45,7 +45,7 @@ struct BootstrapCapability {
 pub(super) struct RemoteGrantBinding {
     pub(super) grant: String,
     pub(super) session_id: String,
-    pub(super) token: codewhale_engine::extension_host::RemoteSecret,
+    pub(super) token: coding_assistant_engine::extension_host::RemoteSecret,
     pub(super) cancel: CancellationToken,
     pub(super) expires_at: Instant,
 }
@@ -190,7 +190,7 @@ impl RuntimeMobileState {
         &self,
         grant: String,
         session_id: String,
-        token: codewhale_engine::extension_host::RemoteSecret,
+        token: coding_assistant_engine::extension_host::RemoteSecret,
         client_expires_in_seconds: u64,
     ) -> MobileSessionBootstrap {
         self.issue_session_with(
@@ -204,7 +204,7 @@ impl RuntimeMobileState {
         remote_grant: Option<(
             String,
             String,
-            codewhale_engine::extension_host::RemoteSecret,
+            coding_assistant_engine::extension_host::RemoteSecret,
         )>,
         max_ttl: Option<Duration>,
     ) -> MobileSessionBootstrap {
@@ -421,7 +421,7 @@ impl RuntimeMobileState {
 }
 
 pub(super) fn bootstrap_url(addr: SocketAddr, nonce: &str) -> String {
-    format!("http://{addr}/__codewhale/mobile/bootstrap/{nonce}")
+    format!("http://{addr}/__coding-assistant/mobile/bootstrap/{nonce}")
 }
 
 pub(super) fn mobile_session_cookie_with_max_age(

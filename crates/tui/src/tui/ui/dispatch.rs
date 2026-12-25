@@ -4,8 +4,8 @@
 //! Moved verbatim out of `ui.rs`.
 
 use super::*;
-use codewhale_engine::core::ops::TurnSpec;
-use codewhale_models::Role;
+use coding_assistant_engine::core::ops::TurnSpec;
+use coding_assistant_models::Role;
 
 pub(crate) fn dispatch_hotbar_slot(
     app: &mut App,
@@ -133,7 +133,7 @@ pub(crate) fn frame_submit_rewrite(message: &QueuedMessage, content: String) -> 
     }
     format!(
         "{content}\n\n{}",
-        codewhale_models::turn_classify::SUBMIT_REWRITE_NOTE
+        coding_assistant_models::turn_classify::SUBMIT_REWRITE_NOTE
     )
 }
 
@@ -206,7 +206,7 @@ pub(crate) fn replace_matching_assistant_text(
 ) -> bool {
     for message in app.api_messages_mut().iter_mut().rev() {
         if message.role != "assistant"
-            && message.role != codewhale_models::INTERRUPTED_ASSISTANT_ROLE
+            && message.role != coding_assistant_models::INTERRUPTED_ASSISTANT_ROLE
         {
             continue;
         }
@@ -413,10 +413,10 @@ pub(crate) fn parse_fleet_worker_mention(
     if body.is_empty() {
         return None;
     }
-    let handle_key = codewhale_engine::tools::subagent::board::normalize_member_key(handle);
+    let handle_key = coding_assistant_engine::tools::subagent::board::normalize_member_key(handle);
     let (agent_id, display_name) = known_workers.iter().find(|(id, name)| {
-        codewhale_engine::tools::subagent::board::normalize_member_key(name) == handle_key
-            || codewhale_engine::tools::subagent::board::normalize_member_key(id) == handle_key
+        coding_assistant_engine::tools::subagent::board::normalize_member_key(name) == handle_key
+            || coding_assistant_engine::tools::subagent::board::normalize_member_key(id) == handle_key
     })?;
     Some((agent_id.clone(), display_name.clone(), body.to_string()))
 }
@@ -622,7 +622,7 @@ pub(crate) fn validate_extension_command_context(app: &App, message: &QueuedMess
             && !app.remote_control.runtime_chat_blocks_local_dispatch(),
         "Plugin command prompts require the active root session online and unpaused"
     );
-    codewhale_engine::extension_host::command::validate_selected_registration(command, session_id)
+    coding_assistant_engine::extension_host::command::validate_selected_registration(command, session_id)
         .map_err(anyhow::Error::msg)
 }
 
@@ -645,7 +645,7 @@ pub(super) struct MentionContext {
     workspace: PathBuf,
     cwd: Option<PathBuf>,
     completion_index: Option<std::sync::Arc<[String]>>,
-    plugins: Option<std::sync::Arc<codewhale_plugins::PluginRegistry>>,
+    plugins: Option<std::sync::Arc<coding_assistant_plugins::PluginRegistry>>,
 }
 
 impl MentionContext {
@@ -814,11 +814,11 @@ pub(crate) async fn dispatch_user_message_with_recovery(
     // Fast-path skip when no hooks configured.
     if app
         .hooks
-        .has_hooks_for_event(codewhale_config::hooks::HookEvent::MessageSubmit)
+        .has_hooks_for_event(coding_assistant_config::hooks::HookEvent::MessageSubmit)
     {
         let context = app.base_hook_context().with_message(&message.display);
         let strict_gates = app.hooks.matched_strict_gate_labels(
-            codewhale_config::hooks::HookEvent::MessageSubmit,
+            coding_assistant_config::hooks::HookEvent::MessageSubmit,
             &context,
         );
         let hooks = app.hooks.clone();
@@ -906,16 +906,16 @@ pub(crate) async fn dispatch_user_message_with_recovery(
 
 pub(crate) fn lost_message_submit_outcome(
     strict_gates: &[String],
-) -> codewhale_engine::hooks::MessageSubmitOutcome {
+) -> coding_assistant_engine::hooks::MessageSubmitOutcome {
     if strict_gates.is_empty() {
-        codewhale_engine::hooks::MessageSubmitOutcome::Unchanged {
+        coding_assistant_engine::hooks::MessageSubmitOutcome::Unchanged {
             warning: Some(
                 "message_submit hook executor did not run; submission continued because no strict gate matched"
                     .to_string(),
             ),
         }
     } else {
-        codewhale_engine::hooks::MessageSubmitOutcome::Blocked {
+        coding_assistant_engine::hooks::MessageSubmitOutcome::Blocked {
             reason: "message_submit hook executor did not run; a strict gate blocked submission"
                 .to_string(),
         }
@@ -1001,7 +1001,7 @@ pub(crate) fn prepare_user_dispatch(
     let allowed_tools = allowed_tools_for_message(app.active_allowed_tools.clone(), &message);
 
     let accounting_origin = app.session_write_receipt.as_ref().and_then(|source| {
-        match source.usage_origin(codewhale_engine::cost_status::scope_token()) {
+        match source.usage_origin(coding_assistant_engine::cost_status::scope_token()) {
             Ok(origin) => Some(origin),
             Err(error) => {
                 tracing::warn!(%error, "auto routing session accounting origin unavailable; continuing with unknown cost");
@@ -1010,13 +1010,13 @@ pub(crate) fn prepare_user_dispatch(
         }
     });
     let input_authorship = if extension_command {
-        codewhale_engine::core::ops::TurnInputAuthorship::NotPerson
+        coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson
     } else if let Some(plan) = message.approved_plan.as_ref() {
-        codewhale_engine::core::ops::TurnInputAuthorship::ApprovedPlan(plan.clone())
+        coding_assistant_engine::core::ops::TurnInputAuthorship::ApprovedPlan(plan.clone())
     } else if message.owner_input {
-        codewhale_engine::core::ops::TurnInputAuthorship::Person(message.display.clone())
+        coding_assistant_engine::core::ops::TurnInputAuthorship::Person(message.display.clone())
     } else {
-        codewhale_engine::core::ops::TurnInputAuthorship::NotPerson
+        coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson
     };
     Ok(UserDispatchPrepare {
         submission_id: uuid::Uuid::new_v4().to_string(),
@@ -1055,7 +1055,7 @@ pub(crate) fn prepare_user_dispatch(
         auto_compact: app.auto_compact,
         auto_compact_threshold_percent: app.auto_compact_threshold_percent,
         snapshot,
-        cost_scope: codewhale_engine::cost_status::scope_token(),
+        cost_scope: coding_assistant_engine::cost_status::scope_token(),
         accounting_origin,
         history_cell,
     })
@@ -1180,8 +1180,8 @@ where
     match outcome {
         Ok(Ok(apply)) => apply,
         Ok(Err(panic)) => {
-            let detail = codewhale_util::utils::panic_message(&*panic);
-            codewhale_util::utils::record_caught_panic("user-dispatch", &detail);
+            let detail = coding_assistant_util::utils::panic_message(&*panic);
+            coding_assistant_util::utils::record_caught_panic("user-dispatch", &detail);
             build_dispatch_error_closure(
                 fallback,
                 recovery,
@@ -1189,8 +1189,8 @@ where
             )
         }
         Err(_elapsed) => {
-            codewhale_runtime::stall_report::report_stall(
-                &codewhale_runtime::stall_report::StallReport {
+            coding_assistant_runtime::stall_report::report_stall(
+                &coding_assistant_runtime::stall_report::StallReport {
                     source: "ui",
                     phase: "while dispatching the message (route planning / engine admission)"
                         .to_string(),
@@ -1224,14 +1224,14 @@ where
 /// Dropping a reserved dispatch (including a closed completion mailbox) must
 /// settle its already-incurred usage in the original session scope.
 pub(super) struct UnacceptedDispatchUsage {
-    pub(super) scope: codewhale_engine::cost_status::CostScopeToken,
-    pub(super) batch: Option<codewhale_engine::cost_status::RuntimeUsageBatch>,
+    pub(super) scope: coding_assistant_engine::cost_status::CostScopeToken,
+    pub(super) batch: Option<coding_assistant_engine::cost_status::RuntimeUsageBatch>,
 }
 
 impl Drop for UnacceptedDispatchUsage {
     fn drop(&mut self) {
         if let Some(batch) = self.batch.as_ref() {
-            codewhale_engine::cost_status::record_runtime_usage_batch(self.scope, None, batch);
+            coding_assistant_engine::cost_status::record_runtime_usage_batch(self.scope, None, batch);
         }
     }
 }
@@ -1246,12 +1246,12 @@ pub(crate) async fn spawned_dispatch_inner(
     }
     if let Some((command, session_id)) = prepare.message.extension_command.as_ref()
         && let Err(error) =
-            codewhale_engine::extension_host::command::validate_reference(command, session_id).await
+            coding_assistant_engine::extension_host::command::validate_reference(command, session_id).await
     {
         return build_dispatch_error_closure(prepare, recovery, error);
     }
     if !prepare.auto_model {
-        codewhale_engine::provider_lake::refresh_unverified_local_context(
+        coding_assistant_engine::provider_lake::refresh_unverified_local_context(
             &prepare.route_config,
             &prepare.app_route_identity,
             &prepare.app_model,
@@ -1376,7 +1376,7 @@ pub(crate) async fn spawned_dispatch_inner(
             app.suppress_stream_events_until_turn_complete = false;
         }
         if !engine_handle.tx_op.same_channel(&current_engine.tx_op)
-            || prepare.cost_scope != codewhale_engine::cost_status::scope_token()
+            || prepare.cost_scope != coding_assistant_engine::cost_status::scope_token()
         {
             anyhow::bail!("Message dispatch belongs to a previous engine or session");
         }
@@ -1419,7 +1419,7 @@ pub(crate) fn build_dispatch_success_closure(
             app.dispatch_in_flight = false;
             prepare.paused_dispatch.apply(app, engine_handle);
             app.session_write_owner = Some(
-                codewhale_engine::session_manager::SessionWriteOwner::Submission(
+                coding_assistant_engine::session_manager::SessionWriteOwner::Submission(
                     prepare.submission_id.clone(),
                 ),
             );
@@ -1451,7 +1451,7 @@ pub(crate) fn build_dispatch_success_closure(
                     provider: outcome.effective_provider,
                     provider_identity: outcome.effective_provider_identity.clone(),
                     model: outcome.effective_model.clone(),
-                    limits: codewhale_engine::route_budget::known_route_limits(
+                    limits: coding_assistant_engine::route_budget::known_route_limits(
                         outcome.route_limits,
                     ),
                     window: outcome.context_window,
@@ -1516,7 +1516,7 @@ pub(crate) fn build_dispatch_success_closure(
             app.session.last_prompt_cache_miss_tokens = None;
             app.session.last_reasoning_replay_tokens = None;
             maybe_warn_context_pressure_for_config(app, &outcome.turn_compaction);
-            if let Some(message) = codewhale_plugins::plugin_reload_nudge(
+            if let Some(message) = coding_assistant_plugins::plugin_reload_nudge(
                 app.plugin_registry.as_ref(),
                 &mut app.plugin_reload_nudge_stamp,
             ) {
@@ -1596,7 +1596,7 @@ pub(crate) fn build_dispatch_error_closure(
             if !prepare.snapshot.suppress_stream_events_until_turn_complete {
                 app.suppress_stream_events_until_turn_complete = false;
             }
-            if prepare.cost_scope != codewhale_engine::cost_status::scope_token() {
+            if prepare.cost_scope != coding_assistant_engine::cost_status::scope_token() {
                 anyhow::bail!("Message dispatch belongs to a previous session");
             }
             app.remote_control.fail_active_dispatch(&error);
@@ -1708,9 +1708,9 @@ pub(crate) fn strip_queue_command_prefix(input: &str) -> Option<&str> {
     None
 }
 
-type SteerPermit = codewhale_engine::core::engine::handle::SteerPermit;
+type SteerPermit = coding_assistant_engine::core::engine::handle::SteerPermit;
 type SteerPreparation = (
-    codewhale_engine::hooks::MessageSubmitOutcome,
+    coding_assistant_engine::hooks::MessageSubmitOutcome,
     Option<(String, Vec<ContextReference>, SteerPermit)>,
 );
 
@@ -1915,7 +1915,7 @@ pub(crate) fn attempt_steer_with_queue_fallback(
     let mentions = MentionContext::capture(app, &message, std::env::current_dir().ok());
     let hook = app
         .hooks
-        .has_hooks_for_event(codewhale_config::hooks::HookEvent::MessageSubmit)
+        .has_hooks_for_event(coding_assistant_config::hooks::HookEvent::MessageSubmit)
         .then(|| {
             (
                 app.hooks.clone(),
@@ -1925,7 +1925,7 @@ pub(crate) fn attempt_steer_with_queue_fallback(
     let reserve = engine_handle.reserve_current_steer();
     let mut input = message.clone();
     let work = Box::pin(async move {
-        use codewhale_engine::hooks::MessageSubmitOutcome;
+        use coding_assistant_engine::hooks::MessageSubmitOutcome;
         let (outcome, resolved) = tokio::task::spawn_blocking(move || {
             let outcome = match hook {
                 Some((hooks, context)) => {
@@ -1935,7 +1935,7 @@ pub(crate) fn attempt_steer_with_queue_fallback(
                     }))
                     .unwrap_or_else(|_| {
                         let gates = hooks.matched_strict_gate_labels(
-                            codewhale_config::hooks::HookEvent::MessageSubmit,
+                            coding_assistant_config::hooks::HookEvent::MessageSubmit,
                             &context,
                         );
                         lost_message_submit_outcome(&gates)
@@ -2179,19 +2179,19 @@ pub(crate) async fn dispatch_composer_message(
         let text = message.display.clone();
         crate::tui::agent_focus::echo_user_follow_up(app, &text);
         let receipt = app
-            .tr(codewhale_localization::MessageId::AgentFocusFollowUpQueued)
+            .tr(coding_assistant_localization::MessageId::AgentFocusFollowUpQueued)
             .replace("{agent}", &label);
         app.push_history_cell(crate::tui::history::HistoryCell::System { content: receipt });
         // #6150: the input path never awaits a full op channel. The follow-up
         // is retryable; a rejected send surfaces immediately.
         if let Err(err) =
-            engine_handle.try_send(codewhale_engine::core::ops::Op::FollowUpSubAgent {
+            engine_handle.try_send(coding_assistant_engine::core::ops::Op::FollowUpSubAgent {
                 agent_id: agent_id.clone(),
                 text,
             })
         {
             let reason = if err
-                .downcast_ref::<tokio::sync::mpsc::error::TrySendError<codewhale_engine::core::ops::Op>>()
+                .downcast_ref::<tokio::sync::mpsc::error::TrySendError<coding_assistant_engine::core::ops::Op>>()
                 .is_some_and(|e| matches!(e, tokio::sync::mpsc::error::TrySendError::Full(_)))
             {
                 "engine busy"
@@ -2199,7 +2199,7 @@ pub(crate) async fn dispatch_composer_message(
                 "engine unavailable"
             };
             let failed = app
-                .tr(codewhale_localization::MessageId::AgentFocusFollowUpFailed)
+                .tr(coding_assistant_localization::MessageId::AgentFocusFollowUpFailed)
                 .replace("{agent}", &label)
                 .replace("{reason}", reason);
             app.push_status_toast(failed, StatusToastLevel::Warning, Some(5_000));
@@ -2229,13 +2229,13 @@ pub(crate) async fn dispatch_composer_message(
                 content: format!("Sent to @{label}: {body}"),
             });
             if let Err(err) =
-                engine_handle.try_send(codewhale_engine::core::ops::Op::FollowUpSubAgent {
+                engine_handle.try_send(coding_assistant_engine::core::ops::Op::FollowUpSubAgent {
                     agent_id,
                     text: body,
                 })
             {
                 let reason = if err
-                    .downcast_ref::<tokio::sync::mpsc::error::TrySendError<codewhale_engine::core::ops::Op>>()
+                    .downcast_ref::<tokio::sync::mpsc::error::TrySendError<coding_assistant_engine::core::ops::Op>>()
                     .is_some_and(|e| matches!(e, tokio::sync::mpsc::error::TrySendError::Full(_)))
                 {
                     "engine busy"
@@ -2243,7 +2243,7 @@ pub(crate) async fn dispatch_composer_message(
                     "engine unavailable"
                 };
                 let failed = app
-                    .tr(codewhale_localization::MessageId::AgentFocusFollowUpFailed)
+                    .tr(coding_assistant_localization::MessageId::AgentFocusFollowUpFailed)
                     .replace("{agent}", &label)
                     .replace("{reason}", reason);
                 app.push_status_toast(failed, StatusToastLevel::Warning, Some(5_000));

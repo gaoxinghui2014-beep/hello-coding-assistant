@@ -1,12 +1,12 @@
 # Whale Teams in the TUI
 
-Codewhale Cloud's **Whale Teams / Signal Cut** identity (CWC, 2026-08-15)
+Coding Assistant Cloud's **Whale Teams / Signal Cut** identity (CWC, 2026-08-15)
 gives every agent role a species-led whale and every whale one of six runtime
 states. This document is the contract for how that identity appears in the
-Codewhale terminal UI. The implementation is `crates/tui/src/tui/whales.rs`.
+Coding Assistant terminal UI. The implementation is `crates/tui/src/tui/whales.rs`.
 
 > **Status — runtime badges current; portrait reference retired.** The
-> canonical Codewhale product mark is a raster asset outside this terminal-art
+> canonical Coding Assistant product mark is a raster asset outside this terminal-art
 > vocabulary. Neither the old hand-drawn crown/fluke treatment nor an
 > approximate block-glyph silhouette is a current product mark, and neither
 > renders in `underwater.rs`.
@@ -18,7 +18,7 @@ art, using the same state grammar and the same palette tokens.
 
 ## Role → species (single table)
 
-| Codewhale role id / `FleetRole` | Whale | Species | Job |
+| Coding Assistant role id / `FleetRole` | Whale | Species | Job |
 | --- | --- | --- | --- |
 | `scout` | Scout | beaked whale | research |
 | `builder` | Patch | harbor porpoise | coding |
@@ -26,10 +26,10 @@ art, using the same state grammar and the same palette tokens.
 | `consultant`, `synthesizer` | Echo | pilot whale | communications |
 | `verifier` | Keel | sperm whale | operations |
 | `reviewer` | Lantern | orca | review |
-| `worker`, `general`, `custom`, unknown | *(plain Codewhale whale)* | whale | general work |
+| `worker`, `general`, `custom`, unknown | *(plain Coding Assistant whale)* | whale | general work |
 
 `WhaleSpecies::for_role_id` is the only place this mapping exists. Roles the
-table does not name render the plain Codewhale whale — the mapping never
+table does not name render the plain Coding Assistant whale — the mapping never
 guesses from keywords.
 
 The roster resolves species from the profile id first (built-in ids are role
@@ -104,7 +104,7 @@ text preview, and generator have been removed and must not be reintroduced as a
 product-mark source.
 
 The live runtime uses two-cell badges: a species feature glyph in the role
-accent plus a body cell. With `CODEWHALE_ASCII_SAFE=1` the seven badges stay
+accent plus a body cell. With `CODING_ASSISTANT_ASCII_SAFE=1` the seven badges stay
 distinct: `<#` `#]` `#\` `:#` `#-` `*#` `.#`.
 
 ## Surfaces

@@ -1,16 +1,16 @@
 use super::SharedCommandHost;
 use crate::tui::app::App;
-use codewhale_command_contract::fleet_lane::{
+use coding_assistant_command_contract::fleet_lane::{
     CommandFleetContext, CommandLaneContext, ControlOperationHelp, ControlReceiptOutcome,
     FleetControlVerb, FleetRouteSaveKind, FleetUsageKind, LaneControlVerb,
 };
-use codewhale_command_contract::navigation::{CommandNavigationContext, SubagentRosterDisplay};
-use codewhale_engine::fleet::control::{
+use coding_assistant_command_contract::navigation::{CommandNavigationContext, SubagentRosterDisplay};
+use coding_assistant_engine::fleet::control::{
     execute_fleet_control, execute_project_board_command, execute_project_context_command,
 };
-use codewhale_lane::control::{execute_lane_control, operations_for_domain};
-use codewhale_lane::{ControlDomain, ControlOperation, ControlSurface};
-use codewhale_localization::{MessageId, tr};
+use coding_assistant_lane::control::{execute_lane_control, operations_for_domain};
+use coding_assistant_lane::{ControlDomain, ControlOperation, ControlSurface};
+use coding_assistant_localization::{MessageId, tr};
 
 pub(super) struct FleetAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -53,7 +53,7 @@ fn fleet_operation(verb: FleetControlVerb) -> ControlOperation {
 }
 
 fn fleet_models_text(app: &App) -> String {
-    use codewhale_engine::fleet::members::fleet_models;
+    use coding_assistant_engine::fleet::members::fleet_models;
     let locale = app.ui_locale;
     let models = match fleet_models(&app.workspace) {
         Ok(models) if models.is_empty() => {
@@ -70,10 +70,10 @@ fn fleet_models_text(app: &App) -> String {
             .replace("{count}", &models.len().to_string()),
     ];
     for member in &models {
-        let provider = codewhale_config::ProviderKind::parse(&member.provider);
+        let provider = coding_assistant_config::ProviderKind::parse(&member.provider);
         let facts = provider
             .and_then(|p| {
-                codewhale_engine::provider_lake::catalog_offering_for_model(p, &member.model)
+                coding_assistant_engine::provider_lake::catalog_offering_for_model(p, &member.model)
             })
             .map(|row| {
                 let mut parts = Vec::new();

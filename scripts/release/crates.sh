@@ -1,65 +1,65 @@
 #!/usr/bin/env bash
 
-# Crates published for each codewhale release, in dependency order.
+# Crates published for each coding-assistant release, in dependency order.
 release_crates=(
-  codewhale-build-support
-  codewhale-mcp
-  codewhale-paths
-  codewhale-app-server-protocol
-  codewhale-protocol
-  codewhale-ratatui
-  codewhale-sanitize
-  codewhale-release
-  codewhale-secrets
-  codewhale-state
-  codewhale-workflow
-  codewhale-workflow-py
-  codewhale-execpolicy
-  codewhale-tools
-  codewhale-error-taxonomy
-  codewhale-config
-  codewhale-agent-contract
-  codewhale-cloud-facts
+  coding-assistant-build-support
+  coding-assistant-mcp
+  coding-assistant-paths
+  coding-assistant-app-server-protocol
+  coding-assistant-protocol
+  coding-assistant-ratatui
+  coding-assistant-sanitize
+  coding-assistant-release
+  coding-assistant-secrets
+  coding-assistant-state
+  coding-assistant-workflow
+  coding-assistant-workflow-py
+  coding-assistant-execpolicy
+  coding-assistant-tools
+  coding-assistant-error-taxonomy
+  coding-assistant-config
+  coding-assistant-agent-contract
+  coding-assistant-cloud-facts
   # Path+version dependency of cli/tui — must publish before those crates.
-  codewhale-telemetry
-  codewhale-lane
-  codewhale-core
+  coding-assistant-telemetry
+  coding-assistant-lane
+  coding-assistant-core
   # Shared command shapes depend on protocol, never on core/runtime services.
-  codewhale-command-contract
-  codewhale-commands
+  coding-assistant-command-contract
+  coding-assistant-commands
   # TUI support crates added in 0.9.13: localization (i18n), models (catalog
   # facade), palette (design tokens). Their Engine, host and TUI consumers
   # publish after core/config/build-support and these prerequisites.
-  codewhale-localization
-  codewhale-models
-  codewhale-palette
+  coding-assistant-localization
+  coding-assistant-models
+  coding-assistant-palette
   # Scoped memory store; tui's native memory backend. No workspace deps.
-  codewhale-memory
+  coding-assistant-memory
   # Shared helpers used by runtime, snapshot, plugins, skills, lsp, tui and
   # dependencies, so it must publish before all of them.
-  codewhale-util
-  codewhale-hooks
+  coding-assistant-util
+  coding-assistant-hooks
   # Headless runtime split out of the TUI (docs/design/TUI_DECONSTRUCTION.md).
   # Depends on config, core, memory, models and util; the published tui depends
   # on it, so it publishes after those and before tui.
-  codewhale-runtime
-  codewhale-net
-  codewhale-notify
-  codewhale-dependencies
-  codewhale-account-cli
-  codewhale-sandbox
-  codewhale-snapshot
-  codewhale-lsp
-  codewhale-repl
-  codewhale-skill-install
-  codewhale-plugins
-  codewhale-skills
-  codewhale-tui-kit
-  codewhale-engine
-  codewhale-tui-persistence
-  codewhale-app-server
-  codewhale-tui
-  codewhale-cli
+  coding-assistant-runtime
+  coding-assistant-net
+  coding-assistant-notify
+  coding-assistant-dependencies
+  coding-assistant-account-cli
+  coding-assistant-sandbox
+  coding-assistant-snapshot
+  coding-assistant-lsp
+  coding-assistant-repl
+  coding-assistant-skill-install
+  coding-assistant-plugins
+  coding-assistant-skills
+  coding-assistant-tui-kit
+  coding-assistant-engine
+  coding-assistant-tui-persistence
+  coding-assistant-app-server
+  coding-assistant-tui
+  coding-assistant-cli
 )
 
 crate_index_path() {
@@ -74,7 +74,7 @@ crate_index_path() {
 
 crate_index_has() {
   local body
-  body="$(curl -fsSL -A "CodeWhale release (https://github.com/codewhale-hq/Codewhale)" \
+  body="$(curl -fsSL -A "CodingAssistant release (https://github.com/coding-assistant-hq/CodingAssistant)" \
     "https://index.crates.io/$(crate_index_path "$1")" 2>/dev/null)" || return 1
   grep -qF "\"vers\":\"$2\"" <<<"${body}"
 }

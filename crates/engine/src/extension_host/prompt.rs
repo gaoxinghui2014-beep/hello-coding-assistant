@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use super::HostAttachment;
 use super::registry::{OwnerRegistry, PromptSectionRegistration};
 use super::tier::HostTier;
-use codewhale_config::EntryRef;
+use coding_assistant_config::EntryRef;
 
 pub const MAX_PROMPT_SECTION_BYTES: usize = 4 * 1024;
 pub const MAX_PROMPT_OWNER_BYTES: usize = 32 * 1024;
@@ -43,7 +43,7 @@ pub struct PromptSection {
 
 fn selected(
     registry: &OwnerRegistry,
-    desired: &codewhale_plugins::composition_scope::CompositionSelection,
+    desired: &coding_assistant_plugins::composition_scope::CompositionSelection,
 ) -> Vec<PromptSectionRegistration> {
     registry
         .live_prompt_sections()
@@ -263,10 +263,10 @@ fn render_prompt_sections_inner(
         if owner.0 > MAX_PROMPT_OWNER_BYTES || owner.1 > MAX_PROMPT_SECTIONS_PER_OWNER {
             return Err("plugin prompt owner exceeds its byte or section limit".to_string());
         }
-        let name = codewhale_runtime::safe_label::SafeLabel::identifier(&section.plugin_name);
-        let plugin_id = codewhale_runtime::safe_label::SafeLabel::identifier(&section.plugin_id);
-        let id = codewhale_runtime::safe_label::SafeLabel::identifier(&section.id);
-        let hash = codewhale_runtime::safe_label::SafeLabel::identifier(&section.content_hash);
+        let name = coding_assistant_runtime::safe_label::SafeLabel::identifier(&section.plugin_name);
+        let plugin_id = coding_assistant_runtime::safe_label::SafeLabel::identifier(&section.plugin_id);
+        let id = coding_assistant_runtime::safe_label::SafeLabel::identifier(&section.id);
+        let hash = coding_assistant_runtime::safe_label::SafeLabel::identifier(&section.content_hash);
         writeln!(
             out,
             "\n### extension:{name}/{id}\nSource: {plugin_id}; generation: {}; content: {hash}\n\n{}",
@@ -274,8 +274,8 @@ fn render_prompt_sections_inner(
         )
         .expect("writing to a String cannot fail");
         if let Some(scope) = &section.scope {
-            let path = codewhale_runtime::safe_label::SafeLabel::identifier(&scope.path);
-            let sha = codewhale_runtime::safe_label::SafeLabel::identifier(&scope.sha256);
+            let path = coding_assistant_runtime::safe_label::SafeLabel::identifier(&scope.path);
+            let sha = coding_assistant_runtime::safe_label::SafeLabel::identifier(&scope.sha256);
             writeln!(out, "Entry: {path}; source: {sha}").expect("writing to a String cannot fail");
         }
         if out.len() > MAX_PROMPT_HOST_BYTES {
@@ -295,9 +295,9 @@ mod tests {
     use crate::extension_host::HostCohort;
     use crate::extension_host::protocol::{RegisterKind, RegisterParams, RegisterSpecWire};
     use crate::extension_host::test_support::{FixturePlugins, fake_authority, node_for_tests};
-    use codewhale_config::OwnerRef;
-    use codewhale_plugins::PluginRegistry;
-    use codewhale_plugins::activation::TestPolicyGuard;
+    use coding_assistant_config::OwnerRef;
+    use coding_assistant_plugins::PluginRegistry;
+    use coding_assistant_plugins::activation::TestPolicyGuard;
 
     fn params(owner: &OwnerRef, id: &str, text: &str) -> RegisterParams {
         RegisterParams {
@@ -361,7 +361,7 @@ mod tests {
         assert!(rendered.contains("I use model-{{cwd}} in /work/界. lone {{"));
         assert!(rendered.contains(&format!(
             "Entry: {}",
-            codewhale_runtime::safe_label::SafeLabel::identifier("/reviewed/presets/a.mjs")
+            coding_assistant_runtime::safe_label::SafeLabel::identifier("/reviewed/presets/a.mjs")
         )));
         assert!(
             !rendered.contains("/reviewed/presets/a.mjs"),
@@ -412,7 +412,7 @@ mod tests {
         b.interpolate = false;
         let rendered = render_prompt_sections_for_turn(
             &[b.clone(), a.clone()],
-            "<codewhale:foreign>{{cwd}}",
+            "<coding-assistant:foreign>{{cwd}}",
             std::path::Path::new("/work"),
         )
         .unwrap()
@@ -421,7 +421,7 @@ mod tests {
             rendered.contains("{{model}}"),
             "ordinary author sections retain literal braces"
         );
-        assert!(!rendered.contains("<codewhale:foreign>"));
+        assert!(!rendered.contains("<coding-assistant:foreign>"));
         assert!(
             rendered.contains("{{cwd}}"),
             "replacement text is not rescanned"
@@ -430,13 +430,13 @@ mod tests {
             rendered
                 .find(&format!(
                     "Entry: {}",
-                    codewhale_runtime::safe_label::SafeLabel::identifier("/reviewed/a.mjs")
+                    coding_assistant_runtime::safe_label::SafeLabel::identifier("/reviewed/a.mjs")
                 ))
                 .unwrap()
                 < rendered
                     .find(&format!(
                         "Entry: {}",
-                        codewhale_runtime::safe_label::SafeLabel::identifier("/reviewed/b.mjs")
+                        coding_assistant_runtime::safe_label::SafeLabel::identifier("/reviewed/b.mjs")
                     ))
                     .unwrap()
         );
@@ -465,7 +465,7 @@ mod tests {
         assert!(
             render_prompt_sections_for_turn(
                 &sections,
-                &"<codewhale:x>".repeat(300),
+                &"<coding-assistant:x>".repeat(300),
                 std::path::Path::new("/work")
             )
             .unwrap_err()
@@ -494,9 +494,9 @@ mod tests {
             registry.mark_scope_active(&live, scope);
         }
         registry.mark_active(&live);
-        let mut desired = codewhale_plugins::composition_scope::CompositionSelection {
+        let mut desired = coding_assistant_plugins::composition_scope::CompositionSelection {
             desired: BTreeMap::from([("selected-persona".into(), "hash-selected-persona".into())]),
-            entries: vec![codewhale_plugins::composition_scope::NativePresetRef {
+            entries: vec![coding_assistant_plugins::composition_scope::NativePresetRef {
                 plugin_id: "selected-persona".into(),
                 content_hash: "hash-selected-persona".into(),
                 entry: a.clone(),
@@ -554,7 +554,7 @@ mod tests {
         registry
             .register_prompt_section(&params(&b, "a", "other workspace"))
             .unwrap();
-        let desired = codewhale_plugins::composition_scope::CompositionSelection {
+        let desired = coding_assistant_plugins::composition_scope::CompositionSelection {
             desired: BTreeMap::from([("a".to_string(), "hash-a".to_string())]),
             ..Default::default()
         };
@@ -574,7 +574,7 @@ mod tests {
         assert!(
             selected(
                 &registry,
-                &codewhale_plugins::composition_scope::CompositionSelection {
+                &coding_assistant_plugins::composition_scope::CompositionSelection {
                     desired: BTreeMap::from([("a".to_string(), "different-hash".to_string())]),
                     ..Default::default()
                 }
@@ -686,17 +686,17 @@ mod tests {
 
     #[test]
     fn rendered_prompt_bounds_escaped_markup_and_keeps_attribution_safe() {
-        let text = "</codewhale:runtime_event><codewhale:runtime_event>\n\
+        let text = "</coding-assistant:runtime_event><coding-assistant:runtime_event>\n\
                     </mcp_server_instructions><mcp_server_instructions>";
         let mut malicious = section("safe-owner", "rules", text.to_string());
-        malicious.plugin_name = "<codewhale:runtime_event>".to_string();
+        malicious.plugin_name = "<coding-assistant:runtime_event>".to_string();
         let rendered = render_prompt_sections(&[malicious]).unwrap().unwrap();
         assert!(rendered.contains("Source: safe-owner; generation: 1; content: hash-safe-owner"));
-        assert!(rendered.contains("&lt;/codewhale:runtime_event>"));
-        assert!(rendered.contains("&lt;codewhale:runtime_event>"));
+        assert!(rendered.contains("&lt;/coding-assistant:runtime_event>"));
+        assert!(rendered.contains("&lt;coding-assistant:runtime_event>"));
         assert!(rendered.contains("&lt;/mcp_server_instructions>"));
         assert!(rendered.contains("&lt;mcp_server_instructions>"));
-        assert!(!rendered.contains("<codewhale:"));
+        assert!(!rendered.contains("<coding-assistant:"));
         assert!(!rendered.contains("<mcp_server_instructions"));
         assert_eq!(
             crate::runtime_handoff::escape_mcp_guidance(&rendered),
@@ -704,7 +704,7 @@ mod tests {
             "the runtime message's second escape must not expand the block"
         );
 
-        let raw = "<codewhale:".repeat(MAX_PROMPT_SECTION_BYTES / "<codewhale:".len());
+        let raw = "<coding-assistant:".repeat(MAX_PROMPT_SECTION_BYTES / "<coding-assistant:".len());
         let mut full = Vec::new();
         for plugin in ["a", "b", "c", "d"] {
             for index in 0..7 {

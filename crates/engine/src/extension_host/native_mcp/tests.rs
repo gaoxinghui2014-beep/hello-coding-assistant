@@ -6,16 +6,16 @@ use crate::extension_host::registry::OwnerRegistry;
 use crate::extension_host::test_support::{FixturePlugins, fake_authority, node_for_tests};
 use crate::extension_host::{ExtensionHostManager, HostAttachment, TestManagerGuard};
 use crate::mcp::McpPool;
-use codewhale_config::McpBackend;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::composition_scope::NativePresetRef;
+use coding_assistant_config::McpBackend;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::composition_scope::NativePresetRef;
 use serde_json::json;
 use std::path::Path;
 use std::time::Duration;
 
 fn selected(fixture: &FixturePlugins, tag: &str) -> Arc<PluginRegistry> {
     let plugins = fixture.registry();
-    let (sources, problems) = codewhale_plugins::runtime::active_component_sources(
+    let (sources, problems) = coding_assistant_plugins::runtime::active_component_sources(
         &plugins,
         PluginActivationCapability::Native,
     );
@@ -32,7 +32,7 @@ fn selected(fixture: &FixturePlugins, tag: &str) -> Arc<PluginRegistry> {
                 content_hash: source.authority.content_hash,
                 entry: EntryRef {
                     path: source.path.to_string_lossy().into(),
-                    sha256: codewhale_runtime::hashing::sha256_hex(&bytes),
+                    sha256: coding_assistant_runtime::hashing::sha256_hex(&bytes),
                 },
             })
             .unwrap(),
@@ -148,10 +148,10 @@ async fn mixed_native_graphs_use_one_core_catalog_and_selected_child_pool_on_bot
         crate::tools::ToolContext::new(fixture.workspace()).with_plugin_registry(a.plugin_view()),
     );
     assert_eq!(a.install_tools(&mut tools), vec!["mixed_echo"]);
-    let catalog = codewhale_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
+    let catalog = coding_assistant_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
         fixture.workspace(),
         &fixture.workspace().join("empty-skills"),
-        codewhale_skills::SkillDiscoveryMode::CodeWhaleOnly,
+        coding_assistant_skills::SkillDiscoveryMode::CodingAssistantOnly,
         Some(&a.plugin_view()),
     );
     assert!(catalog.get("raw-dsh-mcp:mixed-check").is_some());

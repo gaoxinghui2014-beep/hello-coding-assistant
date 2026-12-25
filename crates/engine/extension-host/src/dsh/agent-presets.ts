@@ -100,7 +100,7 @@ export async function reviewAgentPresets(input: PresetReviewInput): Promise<Pres
   const { composition } = input
   const files = composition.files
   if (!files || Object.keys(files).length > 16384 || !Array.isArray(input.directories) || input.directories.length > 16384) fail('invalid source inventory')
-  const base = resolve('codewhale-reviewed-agent-presets')
+  const base = resolve('coding-assistant-reviewed-agent-presets')
   const baseUrl = pathToFileURL(`${base}${sep}`).href
   function key(path: string): string {
     const inside = relative(base, path).split(sep).join('/')
@@ -246,19 +246,19 @@ export function revokePresetReceipt(receipt: string): void {
   activePresetReceipts.delete(receipt)
 }
 
-export const REVIEWED_AGENT_PRESETS_BRAND = Symbol('codewhale.reviewedAgentPresets')
+export const REVIEWED_AGENT_PRESETS_BRAND = Symbol('coding-assistant.reviewedAgentPresets')
 
 export function defineReviewedAgentPresets(mount: (ctx: any, base: string, spec: ReviewedComposition) => Promise<CompositionMount>) {
   class ReviewedAgentPresets extends Service {
     static inject = ['loader']
     private readonly snapshot?: PresetMountConfig
     private readonly selfCtx: any
-    constructor(ctx: any, config?: { codewhale_reviewed?: PresetMountConfig; codewhale_receipt?: unknown }) {
+    constructor(ctx: any, config?: { coding_assistant_reviewed?: PresetMountConfig; coding_assistant_receipt?: unknown }) {
       super(ctx, 'agentPresets')
       this.selfCtx = ctx
-      if (config?.codewhale_reviewed !== undefined || config?.codewhale_receipt !== undefined) {
-        const snapshot = config.codewhale_reviewed
-        const receipt = typeof config.codewhale_receipt === 'string' ? config.codewhale_receipt : ''
+      if (config?.coding_assistant_reviewed !== undefined || config?.coding_assistant_receipt !== undefined) {
+        const snapshot = config.coding_assistant_reviewed
+        const receipt = typeof config.coding_assistant_receipt === 'string' ? config.coding_assistant_receipt : ''
         const expected = receipt ? activePresetReceipts.get(receipt) : undefined
         activePresetReceipts.delete(receipt)
         if (!snapshot || !expected || expected !== JSON.stringify(snapshot) || snapshot.catalog?.version !== 1 || !snapshot.catalog.presets.some(p => p.id === snapshot.selected?.metadata.id && !p.broken)) fail('raw roster needs an installer-minted preset receipt')

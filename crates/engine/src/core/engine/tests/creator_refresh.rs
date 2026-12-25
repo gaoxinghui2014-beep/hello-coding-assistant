@@ -8,11 +8,11 @@ use crate::extension_host::{
 };
 use crate::llm_client::mock::{MockLlmClient, canned};
 use crate::tools::spec::{ToolError, ToolResult};
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_models::MessageRequest;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_models::MessageRequest;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
 
 struct RefreshFixture {
     _home: crate::test_support::SealedHome,
@@ -36,7 +36,7 @@ impl RefreshFixture {
         let temp = tempdir().expect("tempdir");
         let workspace = temp.path().join("ws");
         let user_plugins_dir = temp.path().join("user-plugins");
-        let workspace_plugins_dir = workspace.join(".codewhale/plugins");
+        let workspace_plugins_dir = workspace.join(".coding-assistant/plugins");
         let state_path = temp.path().join("state/plugin-state.json");
         fs::create_dir_all(&workspace).expect("workspace");
         fs::create_dir_all(&user_plugins_dir).expect("user plugins");
@@ -264,7 +264,7 @@ async fn shutdown_refresh_engine(handle: EngineHandle, task: tokio::task::JoinHa
 fn find_request_tool<'a>(
     request: &'a MessageRequest,
     name: &str,
-) -> Option<&'a codewhale_models::Tool> {
+) -> Option<&'a coding_assistant_models::Tool> {
     request
         .tools
         .iter()
@@ -1175,7 +1175,7 @@ async fn another_project_does_not_get_an_agent_approved_plugins_tool() {
     };
     let ws_a = f.workspace.clone();
     let ws_b = f.temp.path().join("ws-b");
-    fs::create_dir_all(ws_b.join(".codewhale/plugins")).expect("ws-b plugins dir");
+    fs::create_dir_all(ws_b.join(".coding-assistant/plugins")).expect("ws-b plugins dir");
 
     let src_dir = ws_a.join("plugins/scoped-agent");
     write_native_plugin(
@@ -1208,7 +1208,7 @@ async fn another_project_does_not_get_an_agent_approved_plugins_tool() {
     let cfg_b_disc = DiscoveryConfig {
         workspace: ws_b.clone(),
         user_plugins_dir: f.user_plugins_dir.clone(),
-        workspace_plugins_dir: ws_b.join(".codewhale/plugins"),
+        workspace_plugins_dir: ws_b.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: f.state_path.clone(),
     };
@@ -1703,7 +1703,7 @@ async fn required_connector_installed_mid_turn_is_discoverable_and_callable_next
             .rev()
             .flat_map(|msg| msg.content.iter().rev())
             .find_map(|block| match block {
-                codewhale_models::ContentBlock::ToolResult { content, .. } => Some(content.clone()),
+                coding_assistant_models::ContentBlock::ToolResult { content, .. } => Some(content.clone()),
                 _ => None,
             })
             .unwrap_or_default();

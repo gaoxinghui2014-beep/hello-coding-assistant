@@ -12,7 +12,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use codewhale_protocol::fleet::FleetHostSpec;
+use coding_assistant_protocol::fleet::FleetHostSpec;
 use thiserror::Error;
 
 #[cfg(unix)]
@@ -140,7 +140,7 @@ impl FleetWorkerStartRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FleetWorkerHandle {
-    pub transport_receipt: Option<codewhale_protocol::fleet::FleetArtifactRef>,
+    pub transport_receipt: Option<coding_assistant_protocol::fleet::FleetArtifactRef>,
     pub worker_id: String,
     pub host_kind: FleetHostKind,
     pub pid: Option<u32>,
@@ -324,7 +324,7 @@ impl LocalProcessFleetHostAdapter {
         }
 
         // Fleet owns the complete worker tree, not only the dispatcher PID.
-        // `codewhale` spawns `codewhale-tui`, which can in turn spawn tool
+        // `coding-assistant` spawns `coding-assistant-tui`, which can in turn spawn tool
         // processes; isolating the root prevents a stop from signalling the
         // operator's own process group.
         #[cfg(unix)]
@@ -412,7 +412,7 @@ impl LocalProcessFleetHostAdapter {
             FleetHostKind::Ssh => "ssh",
         };
         self.workspace
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("fleet-host")
             .join(host_dir)
             .join(format!("{}.log", safe_path_segment(worker_id)))
@@ -595,7 +595,7 @@ pub struct SshFleetHostConfig {
     pub host_key_fingerprint: Option<String>,
     pub working_directory: PathBuf,
     pub env_allowlist: BTreeSet<String>,
-    pub codewhale_binary: String,
+    pub coding_assistant_binary: String,
     pub ssh_binary: String,
     pub connect_timeout_seconds: u64,
 }
@@ -612,7 +612,7 @@ impl SshFleetHostConfig {
             host_key_fingerprint: None,
             working_directory: working_directory.into(),
             env_allowlist: BTreeSet::new(),
-            codewhale_binary: "codewhale".to_string(),
+            coding_assistant_binary: "coding-assistant".to_string(),
             ssh_binary: "ssh".to_string(),
             connect_timeout_seconds: DEFAULT_CONNECT_TIMEOUT_SECONDS,
         }
@@ -623,7 +623,7 @@ impl SshFleetHostConfig {
             node_id,
             user,
             working_directory,
-            codewhale_binary,
+            coding_assistant_binary,
         } = spec
         {
             validate_ssh_destination_part("node id", node_id)?;
@@ -636,7 +636,7 @@ impl SshFleetHostConfig {
             let mut config = Self::new(node_id.clone(), working_directory.clone());
             config.tailscale_node_id = Some(node_id.clone());
             config.user = Some(user.clone());
-            config.codewhale_binary = codewhale_binary.clone();
+            config.coding_assistant_binary = coding_assistant_binary.clone();
             config.validate()?;
             return Ok(config);
         }
@@ -649,7 +649,7 @@ impl SshFleetHostConfig {
             host_key_fingerprint,
             working_directory,
             env_allowlist,
-            codewhale_binary,
+            coding_assistant_binary,
         } = spec
         else {
             return Err(FleetHostError::configuration(
@@ -659,8 +659,8 @@ impl SshFleetHostConfig {
         let working_directory = working_directory.clone().ok_or_else(|| {
             FleetHostError::configuration("SSH Fleet host spec requires working_directory")
         })?;
-        let codewhale_binary = codewhale_binary.clone().ok_or_else(|| {
-            FleetHostError::configuration("SSH Fleet host spec requires codewhale_binary")
+        let coding_assistant_binary = coding_assistant_binary.clone().ok_or_else(|| {
+            FleetHostError::configuration("SSH Fleet host spec requires coding_assistant_binary")
         })?;
         let mut config = Self::new(host.clone(), working_directory);
         config.port = *port;
@@ -669,7 +669,7 @@ impl SshFleetHostConfig {
         config.known_hosts = known_hosts.clone();
         config.host_key_fingerprint = host_key_fingerprint.clone();
         config.env_allowlist = env_allowlist.iter().cloned().collect();
-        config.codewhale_binary = codewhale_binary;
+        config.coding_assistant_binary = coding_assistant_binary;
         config.validate()?;
         Ok(config)
     }
@@ -687,9 +687,9 @@ impl SshFleetHostConfig {
         if let Some(user) = self.user.as_ref().filter(|user| !user.trim().is_empty()) {
             validate_ssh_destination_part("user", user)?;
         }
-        if self.codewhale_binary.trim().is_empty() {
+        if self.coding_assistant_binary.trim().is_empty() {
             return Err(FleetHostError::configuration(
-                "SSH Fleet host requires an explicit codewhale binary path",
+                "SSH Fleet host requires an explicit coding-assistant binary path",
             ));
         }
         if self.working_directory.as_os_str().is_empty() {
@@ -858,7 +858,7 @@ impl SshFleetHostAdapter {
             shell_quote(&self.config.working_directory.display().to_string()),
             "&&".to_string(),
             "exec".to_string(),
-            shell_quote(&self.config.codewhale_binary),
+            shell_quote(&self.config.coding_assistant_binary),
         ];
         parts.extend(request.command.args.iter().map(|arg| shell_quote(arg)));
         parts.join(" ")
@@ -900,14 +900,14 @@ impl FleetHostAdapter for SshFleetHostAdapter {
                 "authentication_confirmed": false,
             }))
             .map_err(|error| FleetHostError::configuration(error.to_string()))?;
-            let hash = codewhale_runtime::hashing::sha256_hex(&bytes);
+            let hash = coding_assistant_runtime::hashing::sha256_hex(&bytes);
             transport_receipt = Some(
                 super::task_spec::write_fleet_artifact_ref(
                     &self.local.workspace,
                     &attempt.run_id,
                     &attempt.task_id,
                     &request.worker_id,
-                    codewhale_protocol::fleet::FleetArtifactKind::Receipt,
+                    coding_assistant_protocol::fleet::FleetArtifactKind::Receipt,
                     &format!("{hash}.json"),
                     &bytes,
                     Some("application/json"),
@@ -972,7 +972,7 @@ impl FleetHostAdapter for SshFleetHostAdapter {
 ///
 /// Known limitations:
 /// - For [`SshFleetHostAdapter`], "confirmed stopped" proves only that the
-///   local `ssh` client's process tree is gone. The remote `codewhale`
+///   local `ssh` client's process tree is gone. The remote `coding-assistant`
 ///   process is not observed: if the remote side does not tear the command
 ///   down when the connection drops, a restart can start a second remote
 ///   worker beside it.
@@ -1009,7 +1009,7 @@ fn restart_after_confirmed_stop<A: FleetHostAdapter>(
 }
 
 fn open_worker_log(workspace: &Path, path: &Path) -> FleetHostResult<File> {
-    // Pinned, no-follow open under the workspace: a link in `.codewhale` or at
+    // Pinned, no-follow open under the workspace: a link in `.coding-assistant` or at
     // the log's name is refused instead of redirecting the worker's output.
     let relative = path.strip_prefix(workspace).map_err(|_| {
         FleetHostError::retryable(format!(
@@ -1017,7 +1017,7 @@ fn open_worker_log(workspace: &Path, path: &Path) -> FleetHostResult<File> {
             path.display()
         ))
     })?;
-    let file = codewhale_util::files::WorkspaceFile::open(workspace, relative, true)
+    let file = coding_assistant_util::files::WorkspaceFile::open(workspace, relative, true)
         .and_then(|target| target.open_write(false))
         .map_err(|err| FleetHostError::retryable(format!("opening worker log: {err}")))?;
     // Validated handle first, truncation second.
@@ -1029,7 +1029,7 @@ fn open_worker_log(workspace: &Path, path: &Path) -> FleetHostResult<File> {
 fn read_bounded_log(workspace: &Path, path: &Path, max_bytes: usize) -> FleetHostResult<String> {
     // The worker may still hold its log open for writing.
     let mut file =
-        codewhale_util::fs_confined::open_read_shared(workspace, path).map_err(|err| {
+        coding_assistant_util::fs_confined::open_read_shared(workspace, path).map_err(|err| {
             FleetHostError::retryable(format!("opening worker log {}: {err}", path.display()))
         })?;
     let len = file
@@ -1843,7 +1843,7 @@ fn ssh_client_env() -> BTreeMap<String, String> {
 }
 
 const MANAGED_CONFIG_ENV: [&str; 2] = [
-    "CODEWHALE_MANAGED_CONFIG_PATH",
+    "CODING_ASSISTANT_MANAGED_CONFIG_PATH",
     "DEEPSEEK_MANAGED_CONFIG_PATH",
 ];
 
@@ -1852,7 +1852,7 @@ const MANAGED_CONFIG_ENV: [&str; 2] = [
 /// Windows system/profile roots, locale and toolchain paths survive
 /// `env_clear()` while provider keys and other secret-shaped names do not.
 /// Proxy URLs keep their credentials for the worker process itself; see
-/// [`codewhale_runtime::child_env::sanitized_runtime_env_from`] for that policy.
+/// [`coding_assistant_runtime::child_env::sanitized_runtime_env_from`] for that policy.
 fn base_env_from<K, V>(parent: impl IntoIterator<Item = (K, V)>) -> BTreeMap<String, String>
 where
     K: AsRef<std::ffi::OsStr>,
@@ -1863,7 +1863,7 @@ where
         .map(|(key, value)| (key.as_ref().to_os_string(), value.as_ref().to_os_string()))
         .collect();
     let mut env: BTreeMap<String, String> =
-        codewhale_runtime::child_env::sanitized_runtime_env_from(parent.iter().cloned())
+        coding_assistant_runtime::child_env::sanitized_runtime_env_from(parent.iter().cloned())
             .into_iter()
             .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
             .collect();
@@ -1886,7 +1886,7 @@ where
 /// here means a worker can never emit, can never inherit an ambient "on", and
 /// can never write telemetry state into the operator's home.
 fn force_worker_telemetry_off(env: &mut BTreeMap<String, String>) {
-    env.insert("CODEWHALE_TELEMETRY".to_string(), "false".to_string());
+    env.insert("CODING_ASSISTANT_TELEMETRY".to_string(), "false".to_string());
     env.insert("DEEPSEEK_TELEMETRY".to_string(), "false".to_string());
 }
 
@@ -1894,7 +1894,7 @@ fn force_worker_telemetry_off(env: &mut BTreeMap<String, String>) {
 ///
 /// The caller's allowlisted entries are merged over the process base, then
 /// telemetry is forced off again: an allowlist that happens to name
-/// `CODEWHALE_TELEMETRY` must not be able to switch a worker back on.
+/// `CODING_ASSISTANT_TELEMETRY` must not be able to switch a worker back on.
 fn worker_env(
     request_env: &BTreeMap<String, String>,
     allowlist: &BTreeSet<String>,
@@ -2003,7 +2003,7 @@ mod tests {
     }
 
     /// Worker output is opened through the pinned no-follow writer: a link in
-    /// `.codewhale` or at the log's name is refused, and a plain log is
+    /// `.coding-assistant` or at the log's name is refused, and a plain log is
     /// truncated and readable back through the same confinement.
     #[cfg(unix)]
     #[test]
@@ -2014,7 +2014,7 @@ mod tests {
         let outside = tempfile::tempdir().unwrap();
         let log = workspace
             .path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("fleet-host")
             .join("local")
             .join("w1.log");
@@ -2031,15 +2031,15 @@ mod tests {
 
         // A linked directory and a linked file are both refused.
         let linked_root = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(linked_root.path().join(".codewhale")).unwrap();
+        std::fs::create_dir_all(linked_root.path().join(".coding-assistant")).unwrap();
         symlink(
             outside.path(),
-            linked_root.path().join(".codewhale").join("fleet-host"),
+            linked_root.path().join(".coding-assistant").join("fleet-host"),
         )
         .unwrap();
         let linked_dir_log = linked_root
             .path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("fleet-host")
             .join("local")
             .join("w1.log");
@@ -2703,16 +2703,16 @@ mod tests {
     #[test]
     fn fleet_host_ssh_command_uses_sendenv_without_argv_secret_values() {
         let tmp = TempDir::new().unwrap();
-        let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/codewhale");
+        let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/coding-assistant");
         config.user = Some("fleet".to_string());
         config.port = Some(2222);
         config.identity = Some(PathBuf::from("/tmp/fleet_id"));
-        config.codewhale_binary = "/usr/local/bin/codewhale".to_string();
+        config.coding_assistant_binary = "/usr/local/bin/coding-assistant".to_string();
         config.env_allowlist = BTreeSet::from(["FLEET_PROFILE".to_string()]);
         let adapter = SshFleetHostAdapter::new(tmp.path(), config).unwrap();
         let mut request = FleetWorkerStartRequest::new(
             "ssh-1",
-            FleetWorkerCommand::new("codewhale", ["fleet-worker", "noop"]),
+            FleetWorkerCommand::new("coding-assistant", ["fleet-worker", "noop"]),
         );
         request.env.insert(
             "FLEET_PROFILE".to_string(),
@@ -2726,7 +2726,7 @@ mod tests {
         assert!(argv.contains("BatchMode=yes"));
         assert!(argv.contains("SendEnv=FLEET_PROFILE"));
         assert!(argv.contains("fleet@builder.example.test"));
-        assert!(argv.contains("/usr/local/bin/codewhale"));
+        assert!(argv.contains("/usr/local/bin/coding-assistant"));
         assert!(argv.contains("fleet-worker"));
         assert!(!argv.contains("super-secret-profile-value"));
         // Option parsing ends right before the destination.
@@ -2752,7 +2752,7 @@ mod tests {
             "fleet@builder.example.test",
             "builder\u{202e}.example.test",
         ] {
-            let config = SshFleetHostConfig::new(host, "/srv/codewhale");
+            let config = SshFleetHostConfig::new(host, "/srv/coding-assistant");
             let err = SshFleetHostAdapter::new(tmp.path(), config)
                 .expect_err("malformed SSH host must be refused");
             assert_eq!(err.kind, FleetHostErrorKind::Configuration, "{host:?}");
@@ -2768,7 +2768,7 @@ mod tests {
             "fleet|true",
             "fl\u{e9}et",
         ] {
-            let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/codewhale");
+            let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/coding-assistant");
             config.user = Some(user.to_string());
             let err = SshFleetHostAdapter::new(tmp.path(), config)
                 .expect_err("malformed SSH user must be refused");
@@ -2782,9 +2782,9 @@ mod tests {
             identity: None,
             known_hosts: None,
             host_key_fingerprint: None,
-            working_directory: Some(PathBuf::from("/srv/codewhale")),
+            working_directory: Some(PathBuf::from("/srv/coding-assistant")),
             env_allowlist: Vec::new(),
-            codewhale_binary: Some("codewhale".to_string()),
+            coding_assistant_binary: Some("coding-assistant".to_string()),
         };
         assert!(SshFleetHostConfig::from_host_spec(&spec).is_err());
 
@@ -2796,7 +2796,7 @@ mod tests {
             (None, "fe80::1%en0"),
             (Some("ci_bot-2"), "build_box-01"),
         ] {
-            let mut config = SshFleetHostConfig::new(host, "/srv/codewhale");
+            let mut config = SshFleetHostConfig::new(host, "/srv/coding-assistant");
             config.user = user.map(str::to_string);
             SshFleetHostAdapter::new(tmp.path(), config)
                 .unwrap_or_else(|err| panic!("{user:?}@{host} must be accepted: {err:?}"));
@@ -2826,7 +2826,7 @@ mod tests {
             ("AWS_SECRET_ACCESS_KEY", "secret"),
             ("CARGO_REGISTRY_TOKEN", "secret"),
             ("DATABASE_URL", "postgres://u:secret@db/app"),
-            ("CODEWHALE_TELEMETRY", "true"),
+            ("CODING_ASSISTANT_TELEMETRY", "true"),
         ];
         let env = base_env_from(parent);
         for (key, value) in &parent[..15] {
@@ -2846,7 +2846,7 @@ mod tests {
             assert!(!env.contains_key(key), "{key} must not reach the worker");
         }
         assert_eq!(
-            env.get("CODEWHALE_TELEMETRY").map(String::as_str),
+            env.get("CODING_ASSISTANT_TELEMETRY").map(String::as_str),
             Some("false")
         );
     }
@@ -2856,10 +2856,10 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let request = FleetWorkerStartRequest::new(
             "ssh-1",
-            FleetWorkerCommand::new("codewhale", ["fleet-worker"]),
+            FleetWorkerCommand::new("coding-assistant", ["fleet-worker"]),
         );
         for known_hosts in [None, Some(PathBuf::from("/tmp/fleet keys/known_hosts"))] {
-            let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/codewhale");
+            let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/coding-assistant");
             config.known_hosts = known_hosts.clone();
             let adapter = SshFleetHostAdapter::new(tmp.path(), config).unwrap();
             let command = adapter.build_ssh_command(&request).unwrap();
@@ -2896,7 +2896,7 @@ mod tests {
                 assert!(command.args.contains(&"VerifyHostKeyDNS=no".to_string()));
             }
         }
-        let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/codewhale");
+        let mut config = SshFleetHostConfig::new("builder.example.test", "/srv/coding-assistant");
         config.host_key_fingerprint = Some("SHA256:configured-pin".to_string());
         let err = SshFleetHostAdapter::new(tmp.path(), config).unwrap_err();
         assert_eq!(err.kind, FleetHostErrorKind::Configuration);
@@ -2911,13 +2911,13 @@ mod tests {
             "host": {
                 "kind": "ssh",
                 "host": "builder.example.com",
-                "user": "codewhale",
+                "user": "coding-assistant",
                 "port": 22,
-                "identity": "~/.ssh/codewhale_fleet",
-                "known_hosts": "~/.ssh/codewhale_fleet_known_hosts",
-                "working_directory": "/srv/codewhale/work",
-                "env_allowlist": ["CODEWHALE_PROFILE"],
-                "codewhale_binary": "/usr/local/bin/codewhale"
+                "identity": "~/.ssh/coding_assistant_fleet",
+                "known_hosts": "~/.ssh/coding_assistant_fleet_known_hosts",
+                "working_directory": "/srv/coding-assistant/work",
+                "env_allowlist": ["CODING_ASSISTANT_PROFILE"],
+                "coding_assistant_binary": "/usr/local/bin/coding-assistant"
             },
             "capabilities": ["local", "linux", "tests"],
             "max_concurrent_tasks": 1
@@ -2931,7 +2931,7 @@ mod tests {
     #[test]
     fn fleet_host_ssh_config_requires_explicit_safe_fields() {
         let tmp = TempDir::new().unwrap();
-        let mut config = SshFleetHostConfig::new("", "/srv/codewhale");
+        let mut config = SshFleetHostConfig::new("", "/srv/coding-assistant");
         config.env_allowlist = BTreeSet::from(["SAFE_FLAG".to_string()]);
 
         let err = SshFleetHostAdapter::new(tmp.path(), config).unwrap_err();
@@ -2949,9 +2949,9 @@ mod tests {
             identity: Some(PathBuf::from("/tmp/fleet_id")),
             known_hosts: None,
             host_key_fingerprint: None,
-            working_directory: Some(PathBuf::from("/srv/codewhale")),
+            working_directory: Some(PathBuf::from("/srv/coding-assistant")),
             env_allowlist: vec!["FLEET_PROFILE".to_string()],
-            codewhale_binary: Some("/usr/local/bin/codewhale".to_string()),
+            coding_assistant_binary: Some("/usr/local/bin/coding-assistant".to_string()),
         };
 
         let config = SshFleetHostConfig::from_host_spec(&spec).unwrap();
@@ -2959,15 +2959,15 @@ mod tests {
         assert_eq!(config.host, "builder.example.test");
         assert_eq!(config.port, Some(2222));
         assert_eq!(config.user.as_deref(), Some("fleet"));
-        assert_eq!(config.working_directory, PathBuf::from("/srv/codewhale"));
+        assert_eq!(config.working_directory, PathBuf::from("/srv/coding-assistant"));
         assert!(config.env_allowlist.contains("FLEET_PROFILE"));
-        assert_eq!(config.codewhale_binary, "/usr/local/bin/codewhale");
+        assert_eq!(config.coding_assistant_binary, "/usr/local/bin/coding-assistant");
     }
 
     #[test]
     fn worker_env_keeps_the_parent_managed_config_path_and_a_request_cannot_replace_it() {
         let parent = [
-            ("CODEWHALE_MANAGED_CONFIG_PATH", "/etc/example/managed.toml"),
+            ("CODING_ASSISTANT_MANAGED_CONFIG_PATH", "/etc/example/managed.toml"),
             (
                 "DEEPSEEK_MANAGED_CONFIG_PATH",
                 "/etc/deepseek/managed_config.toml",
@@ -2976,7 +2976,7 @@ mod tests {
         ];
         let request_env = BTreeMap::from([
             (
-                "CODEWHALE_MANAGED_CONFIG_PATH".to_string(),
+                "CODING_ASSISTANT_MANAGED_CONFIG_PATH".to_string(),
                 "/nonexistent/managed.toml".to_string(),
             ),
             (
@@ -3006,7 +3006,7 @@ mod tests {
         // absent here simply does not exist inside the worker.
         let base = base_env_from(std::env::vars_os());
         assert_eq!(
-            base.get("CODEWHALE_TELEMETRY").map(String::as_str),
+            base.get("CODING_ASSISTANT_TELEMETRY").map(String::as_str),
             Some("false")
         );
         assert_eq!(
@@ -3016,19 +3016,19 @@ mod tests {
 
         // A caller that allowlists the switch cannot switch it back on.
         let request_env = BTreeMap::from([
-            ("CODEWHALE_TELEMETRY".to_string(), "true".to_string()),
+            ("CODING_ASSISTANT_TELEMETRY".to_string(), "true".to_string()),
             ("DEEPSEEK_TELEMETRY".to_string(), "1".to_string()),
             ("FLEET_PROFILE".to_string(), "builder".to_string()),
         ]);
         let allowlist = BTreeSet::from([
-            "CODEWHALE_TELEMETRY".to_string(),
+            "CODING_ASSISTANT_TELEMETRY".to_string(),
             "DEEPSEEK_TELEMETRY".to_string(),
             "FLEET_PROFILE".to_string(),
         ]);
 
         let env = worker_env(&request_env, &allowlist).expect("worker env");
         assert_eq!(
-            env.get("CODEWHALE_TELEMETRY").map(String::as_str),
+            env.get("CODING_ASSISTANT_TELEMETRY").map(String::as_str),
             Some("false")
         );
         assert_eq!(
@@ -3044,19 +3044,19 @@ mod tests {
 
     /// The env map above is only a claim about a function. This dispatches a
     /// real worker through the real spawn path and reads what the worker
-    /// process actually received, because that is the environment a Codewhale
+    /// process actually received, because that is the environment a Coding Assistant
     /// worker would resolve telemetry from.
     ///
     /// Also asserts the operator's own home stays clean: a worker is an
     /// implementation detail of the parent session, and the parent already
     /// accounts for the dispatch, so a worker that wrote telemetry state into
-    /// `$CODEWHALE_HOME` would double-count every fleet run.
+    /// `$CODING_ASSISTANT_HOME` would double-count every fleet run.
     #[cfg(unix)]
     #[test]
     fn fleet_worker_env_carries_telemetry_off() {
         let fixture = TempDir::new().expect("fixture root");
         let workspace = fixture.path().join("workspace");
-        let operator_home = fixture.path().join("operator-codewhale-home");
+        let operator_home = fixture.path().join("operator-coding-assistant-home");
         std::fs::create_dir_all(&workspace).expect("workspace");
         std::fs::create_dir_all(&operator_home).expect("operator home");
         let receipt = fixture.path().join("worker-env.txt");
@@ -3073,22 +3073,22 @@ mod tests {
         // a worker on.
         request
             .env
-            .insert("CODEWHALE_TELEMETRY".to_string(), "true".to_string());
+            .insert("CODING_ASSISTANT_TELEMETRY".to_string(), "true".to_string());
         request.env.insert(
-            "CODEWHALE_HOME".to_string(),
+            "CODING_ASSISTANT_HOME".to_string(),
             operator_home.display().to_string(),
         );
         request
             .env_allowlist
-            .insert("CODEWHALE_TELEMETRY".to_string());
-        request.env_allowlist.insert("CODEWHALE_HOME".to_string());
+            .insert("CODING_ASSISTANT_TELEMETRY".to_string());
+        request.env_allowlist.insert("CODING_ASSISTANT_HOME".to_string());
 
         adapter.start_worker(request).expect("start worker");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         let mut dumped = None;
         while std::time::Instant::now() < deadline {
             if let Ok(contents) = std::fs::read_to_string(&receipt)
-                && contents.contains("CODEWHALE_TELEMETRY=")
+                && contents.contains("CODING_ASSISTANT_TELEMETRY=")
                 && contents.contains("DEEPSEEK_TELEMETRY=")
             {
                 dumped = Some(contents);
@@ -3107,7 +3107,7 @@ mod tests {
                 .map(str::to_string)
         };
         assert_eq!(
-            value("CODEWHALE_TELEMETRY").as_deref(),
+            value("CODING_ASSISTANT_TELEMETRY").as_deref(),
             Some("false"),
             "worker environment:\n{dumped}"
         );

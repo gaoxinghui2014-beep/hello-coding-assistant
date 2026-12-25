@@ -1,6 +1,6 @@
 use crate::tui::app::App;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::Config;
 
 fn provider_id_is_configured(app: &App, config: &Config, provider_id: &str) -> bool {
     let Some(active) = app
@@ -13,7 +13,7 @@ fn provider_id_is_configured(app: &App, config: &Config, provider_id: &str) -> b
     let Ok(identity) = config.resolve_provider_selection_identity(provider_id) else {
         return false;
     };
-    codewhale_engine::provider_readiness::provider_is_configured_for_active(
+    coding_assistant_engine::provider_readiness::provider_is_configured_for_active(
         config, &identity, active,
     )
 }
@@ -35,8 +35,8 @@ pub(crate) fn fleet_catalog_rejection(
     provider: &str,
     model: &str,
 ) -> Option<String> {
-    let known = codewhale_config::ProviderKind::parse(provider)?;
-    let served = codewhale_engine::provider_lake::all_catalog_models_for_provider(known);
+    let known = coding_assistant_config::ProviderKind::parse(provider)?;
+    let served = coding_assistant_engine::provider_lake::all_catalog_models_for_provider(known);
     (!served.is_empty() && !served.iter().any(|id| id.eq_ignore_ascii_case(model))).then(|| {
         tr(locale, MessageId::FleetAddModelNotServed)
             .replace("{provider}", provider)

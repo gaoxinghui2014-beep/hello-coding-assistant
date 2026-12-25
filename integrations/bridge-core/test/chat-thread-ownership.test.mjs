@@ -42,9 +42,9 @@ async function withBridge(name, env, run, { seedMap = null, seedThreads = [], pr
       env: {
         PATH: process.env.PATH,
         FAKE_CHAT_URL: stub.url,
-        CODEWHALE_RUNTIME_URL: stub.url,
-        CODEWHALE_RUNTIME_TOKEN: "fixture-runtime-token",
-        CODEWHALE_WORKSPACE: BRIDGE_WORKSPACE,
+        CODING_ASSISTANT_RUNTIME_URL: stub.url,
+        CODING_ASSISTANT_RUNTIME_TOKEN: "fixture-runtime-token",
+        CODING_ASSISTANT_WORKSPACE: BRIDGE_WORKSPACE,
         ...env(stub, mapPath)
       },
       stdio: ["ignore", "pipe", "pipe"]
@@ -92,7 +92,7 @@ const bridges = {
     chatKey: (who) => who,
     env: (stub, mapPath) => ({
       FEISHU_APP_ID: "fixture-app", FEISHU_APP_SECRET: "fixture-not-a-secret",
-      CODEWHALE_CHAT_ALLOWLIST: "oc_alice,oc_bob", FEISHU_THREAD_MAP_PATH: mapPath
+      CODING_ASSISTANT_CHAT_ALLOWLIST: "oc_alice,oc_bob", FEISHU_THREAD_MAP_PATH: mapPath
     }),
     push: (stub) => (who, text) => stub.pushFeishu(`ou_${who}`, who, text)
   },

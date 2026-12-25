@@ -1,0 +1,62 @@
+{
+  "name": "coding-assistant",
+  "version": "0.10.6",
+  "CodingAssistantBinaryVersion": "0.10.6",
+  "description": "Terminal coding agent for supported hosted and local models. One runtime on your machine. Rust, MIT.",
+  "author": "Hmbown",
+  "license": "MIT",
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/Hmbown"
+    },
+    {
+      "type": "buymeacoffee",
+      "url": "https://www.buymeacoffee.com/hmbown"
+    }
+  ],
+  "homepage": "https://github.com/coding-assistant-hq/CodingAssistant",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coding-assistant-hq/CodingAssistant.git"
+  },
+  "bugs": {
+    "url": "https://github.com/coding-assistant-hq/CodingAssistant/issues"
+  },
+  "keywords": [
+    "coding-assistant",
+    "deepseek",
+    "cli",
+    "tui",
+    "rust",
+    "binary",
+    "terminal"
+  ],
+  "type": "commonjs",
+  "bin": {
+    "coding-assistant": "bin/coding-assistant.js",
+    "ca": "bin/ca.js"
+  },
+  "scripts": {
+    "release:check": "node scripts/verify-release-assets.js",
+    "postinstall": "node scripts/install.js --optional",
+    "prepublishOnly": "bash ../../scripts/release/require-release-tag-checkout.sh && bash ../../scripts/release/verify-release-assets.sh",
+    "prepack": "node scripts/install.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "preferGlobal": true,
+  "files": [
+    "coding-assistant-notices",
+    "bin/*.js",
+    "scripts/*.js",
+    "test/*.js",
+    "README.md",
+    "package.json"
+  ]
+}

@@ -8,7 +8,7 @@ use similar::{ChangeTag, TextDiff};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 const LINE_NUMBER_WIDTH: usize = 4;
 const MAX_RETAINED_ROWS: usize = 512;
@@ -1160,7 +1160,7 @@ fn needs_normalization(text: &str) -> bool {
     }
     text.len() > crate::ui_text::MAX_DISPLAY_GRAPHEME_BYTES
         || text.chars().any(|ch| {
-            codewhale_sanitize::sanitize::is_bidi_control(ch)
+            coding_assistant_sanitize::sanitize::is_bidi_control(ch)
                 || ch.is_control()
                 || matches!(ch, '\u{2028}' | '\u{2029}')
         })

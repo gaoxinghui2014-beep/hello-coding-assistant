@@ -1,6 +1,6 @@
 #[cfg(test)]
-use codewhale_config::hooks::{ALL_HOOK_EVENTS, Hook, HookCondition, HookEvent, HookSteering};
-use codewhale_config::hooks::{HookConfigProblem, HooksConfig};
+use coding_assistant_config::hooks::{ALL_HOOK_EVENTS, Hook, HookCondition, HookEvent, HookSteering};
+use coding_assistant_config::hooks::{HookConfigProblem, HooksConfig};
 use std::io::Read as _;
 use std::path::Path;
 
@@ -45,19 +45,19 @@ pub fn problem_summary(problem: &HookConfigProblem) -> String {
     )
 }
 
-/// Seed for a workspace's `.codewhale/hooks.toml` when it does not exist yet.
+/// Seed for a workspace's `.coding-assistant/hooks.toml` when it does not exist yet.
 ///
 /// Entirely commented out: creating the file must never change behaviour, and
 /// an empty file that teaches the schema beats an empty file that does not.
 /// The event list here is the one `/hooks events` prints.
-pub const PROJECT_HOOKS_TEMPLATE: &str = r#"# Codewhale project hooks.
+pub const PROJECT_HOOKS_TEMPLATE: &str = r#"# Coding Assistant project hooks.
 #
 # Hooks are executable repository configuration: they run only after this
 # workspace is trusted and these exact bytes approved (`/hooks review`, then
 # `/hooks approve <digest>`). Global hooks live in the `[hooks]`
 # table of your own config.toml; the entries here are appended after those.
 #
-# Run `/hooks events` in Codewhale for the full event list with descriptions.
+# Run `/hooks events` in Coding Assistant for the full event list with descriptions.
 #
 # Uncomment to try one:
 #
@@ -70,7 +70,7 @@ pub const PROJECT_HOOKS_TEMPLATE: &str = r#"# Codewhale project hooks.
 # continue_on_error = true
 "#;
 
-/// Load global hooks merged with project-local `.codewhale/hooks.toml` (#3026).
+/// Load global hooks merged with project-local `.coding-assistant/hooks.toml` (#3026).
 ///
 /// Project hooks are executable repository configuration, so they are only
 /// honored after workspace trust and exact-byte hook approval in user config.
@@ -85,18 +85,18 @@ pub fn load_with_project(global: HooksConfig, workspace: &Path) -> HooksConfig {
 ///
 /// Project hooks intentionally remain last because that is the existing
 /// tie-breaking contract for mutable `message_submit` transformations.
-/// Plugin files are read only from Codewhale's immutable staged snapshot;
+/// Plugin files are read only from Coding Assistant's immutable staged snapshot;
 /// their attached authority is rechecked at every process-spawn boundary.
 pub fn load_with_project_and_plugins(
     global: HooksConfig,
     workspace: &Path,
-    plugins: Option<&codewhale_plugins::PluginRegistry>,
+    plugins: Option<&coding_assistant_plugins::PluginRegistry>,
 ) -> HooksConfig {
     let mut merged = global;
     if let Some(plugins) = plugins {
-        let (sources, adapter_errors) = codewhale_plugins::runtime::active_component_sources(
+        let (sources, adapter_errors) = coding_assistant_plugins::runtime::active_component_sources(
             plugins,
-            codewhale_plugins::activation::PluginActivationCapability::Hooks,
+            coding_assistant_plugins::activation::PluginActivationCapability::Hooks,
         );
         for error in adapter_errors {
             merged.problems.push(HookConfigProblem {
@@ -121,7 +121,7 @@ pub fn load_with_project_and_plugins(
             }
         }
     }
-    let project_path = workspace.join(".codewhale").join("hooks.toml");
+    let project_path = workspace.join(".coding-assistant").join("hooks.toml");
     if project_path.symlink_metadata().is_ok() {
         match super::authority::approved_project_hooks(workspace) {
             Ok((authority, contents)) => match toml::from_str::<HooksConfig>(&contents) {
@@ -195,7 +195,7 @@ fn apply_validation(config: &mut HooksConfig) {
 
 fn load_plugin_hook_component(
     component: &Path,
-    authority: &codewhale_config::PluginAuthority,
+    authority: &coding_assistant_config::PluginAuthority,
 ) -> Result<HooksConfig, String> {
     let mut paths = if component.is_file() {
         vec![component.to_path_buf()]
@@ -380,7 +380,7 @@ command = "echo hi"
         assert_eq!(legacy.hooks.len(), 1);
     }
 
-    /// The steering allowlist. Exactly three events can change what Codewhale
+    /// The steering allowlist. Exactly three events can change what Coding Assistant
     /// does; every other event defaults to observer.
     #[test]
     fn steering_allowlist_is_exactly_three_events() {
@@ -419,7 +419,7 @@ command = "echo hi"
         }
     }
 
-    /// Observer-only is a claim about Codewhale's control flow, not about the
+    /// Observer-only is a claim about Coding Assistant's control flow, not about the
     /// command. This test exists so the distinction is written down somewhere
     /// executable: an observer hook is still an arbitrary shell command and
     /// its external side effects are entirely real.
@@ -448,7 +448,7 @@ command = "echo hi"
             &crate::hooks::HookContext::new().with_session_id("sess_test"),
         );
 
-        // Codewhale ignored the result...
+        // Coding Assistant ignored the result...
         assert_eq!(results.len(), 1);
         assert_eq!(HookEvent::SessionEnd.steering(), HookSteering::Observer);
         // ...and the command still changed the filesystem.

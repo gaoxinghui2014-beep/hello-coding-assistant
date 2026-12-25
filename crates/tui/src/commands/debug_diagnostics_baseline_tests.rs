@@ -9,7 +9,7 @@
 //! paths are normalised only at the documented comparison boundary.
 //!
 //! The module deliberately lives at the `commands` root, outside
-//! `codewhale-commands`, which owns the portable implementations.
+//! `coding-assistant-commands`, which owns the portable implementations.
 
 use std::time::Instant;
 
@@ -18,8 +18,8 @@ use crate::commands::debug_diagnostics_test_support::{
 };
 use crate::commands::{CommandResult, execute};
 use crate::tui::app::{AppAction, TurnCacheRecord};
-use codewhale_config::ProviderKind;
-use codewhale_models::{ContentBlock, Message, Role, SystemPrompt};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::{ContentBlock, Message, Role, SystemPrompt};
 
 fn render(result: &CommandResult) -> String {
     let mut out = String::new();
@@ -43,7 +43,7 @@ fn render(result: &CommandResult) -> String {
 fn balance_branch_pair_matches_baseline() {
     let mut harness = DiagnosticsHarness::new();
     harness.app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Deepseek.as_str())
             .expect("captured fixture provider"),
     );
@@ -54,7 +54,7 @@ fn balance_branch_pair_matches_baseline() {
 
     let mut harness = DiagnosticsHarness::new();
     harness.app.set_provider_identity_record(
-        codewhale_runtime::config::Config::default()
+        coding_assistant_runtime::config::Config::default()
             .resolve_provider_identity(ProviderKind::Ollama.as_str())
             .expect("captured fixture provider"),
     );
@@ -175,7 +175,7 @@ fn tools_snapshot_branches_match_baseline() {
 #[test]
 fn system_prompt_branches_match_baseline() {
     let mut harness = DiagnosticsHarness::new();
-    harness.app.system_prompt = Some(codewhale_models::SystemPrompt::Text(
+    harness.app.system_prompt = Some(coding_assistant_models::SystemPrompt::Text(
         "You are a helpful assistant.".to_string(),
     ));
     assert_fixture(
@@ -184,13 +184,13 @@ fn system_prompt_branches_match_baseline() {
     );
 
     let mut harness = DiagnosticsHarness::new();
-    harness.app.system_prompt = Some(codewhale_models::SystemPrompt::Blocks(vec![
-        codewhale_models::SystemBlock {
+    harness.app.system_prompt = Some(coding_assistant_models::SystemPrompt::Blocks(vec![
+        coding_assistant_models::SystemBlock {
             block_type: "text".to_string(),
             text: "First block".to_string(),
             cache_control: None,
         },
-        codewhale_models::SystemBlock {
+        coding_assistant_models::SystemBlock {
             block_type: "text".to_string(),
             text: "Second block".to_string(),
             cache_control: None,
@@ -209,7 +209,7 @@ fn system_prompt_branches_match_baseline() {
     );
 
     let mut harness = DiagnosticsHarness::new();
-    harness.app.system_prompt = Some(codewhale_models::SystemPrompt::Text(format!(
+    harness.app.system_prompt = Some(coding_assistant_models::SystemPrompt::Text(format!(
         "{}\u{e9}\u{4e2d}",
         "x".repeat(520)
     )));
@@ -224,7 +224,7 @@ fn system_prompt_branches_match_baseline() {
 #[test]
 fn system_alias_and_truncation_boundary_are_preserved() {
     let mut harness = DiagnosticsHarness::new();
-    harness.app.system_prompt = Some(codewhale_models::SystemPrompt::Text(format!(
+    harness.app.system_prompt = Some(coding_assistant_models::SystemPrompt::Text(format!(
         "{}\u{e9}\u{4e2d}",
         "x".repeat(520)
     )));
@@ -428,8 +428,8 @@ fn diagnostics_slice_inventory_is_exactly_the_declared_eight() {
     }
 }
 
-fn snapshot() -> codewhale_engine::tool_inspection::ToolInspectionSnapshot {
-    codewhale_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
+fn snapshot() -> coding_assistant_engine::tool_inspection::ToolInspectionSnapshot {
+    coding_assistant_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
         "turn-1",
         2,
         Some(&[tool("read_file"), tool("write_file")]),
@@ -473,8 +473,8 @@ fn turn_record(
     }
 }
 
-fn tool(name: &str) -> codewhale_models::Tool {
-    codewhale_models::Tool {
+fn tool(name: &str) -> coding_assistant_models::Tool {
+    coding_assistant_models::Tool {
         tool_type: Some("function".to_string()),
         name: name.to_string(),
         description: format!("{name} test tool"),

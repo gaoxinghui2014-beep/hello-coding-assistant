@@ -1,6 +1,6 @@
 //! Embedded, loopback-only browser client for the Runtime API.
 
-use codewhale_core::secret_eq::constant_time_eq;
+use coding_assistant_core::secret_eq::constant_time_eq;
 use std::fs;
 use std::io::Read as _;
 use std::net::{IpAddr, SocketAddr};
@@ -23,8 +23,8 @@ use super::RuntimeApiState;
 const WEB_HTML: &str = include_str!("../runtime_web/index.html");
 const WEB_CSS: &str = include_str!("../runtime_web/styles.css");
 const WEB_JS: &str = include_str!("../runtime_web/app.mjs");
-const WEB_ICON: &[u8] = include_bytes!("../runtime_web/codewhale-192.png");
-pub(super) const WEB_DIST_ENV: &str = "CODEWHALE_WEB_DIST";
+const WEB_ICON: &[u8] = include_bytes!("../runtime_web/coding-assistant-192.png");
+pub(super) const WEB_DIST_ENV: &str = "CODING_ASSISTANT_WEB_DIST";
 const MAX_WEB_DIST_ASSET_BYTES: usize = 16 * 1024 * 1024;
 // The nonce remains single-use and loopback-only, but it is handed to a
 // person through the browser launcher or terminal. Two minutes proved too
@@ -33,9 +33,9 @@ pub(super) const BOOTSTRAP_TTL: Duration = Duration::from_secs(10 * 60);
 const WEB_SESSION_TTL: Duration = Duration::from_secs(12 * 60 * 60);
 const BOOTSTRAP_PREFIX: &str = "cwwb_";
 const WEB_SESSION_PREFIX: &str = "cwws_";
-pub(super) const WEB_REQUEST_HEADER: &str = "x-codewhale-web-request";
+pub(super) const WEB_REQUEST_HEADER: &str = "x-coding-assistant-web-request";
 pub(super) const WEB_STREAM_TICKET_QUERY: &str = "web_stream_ticket";
-pub(super) const WEB_SESSION_COOKIE_NAME: &str = "codewhale_web_session";
+pub(super) const WEB_SESSION_COOKIE_NAME: &str = "coding_assistant_web_session";
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 const APP_WEB_CONTENT_SECURITY_POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; frame-ancestors 'none'";
 const PLUGIN_HOST_CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'self'; sandbox allow-scripts";
@@ -223,7 +223,7 @@ impl RuntimeWebState {
 }
 
 pub(super) fn bootstrap_url(addr: SocketAddr, nonce: &str) -> String {
-    format!("http://{addr}/__codewhale/bootstrap/{nonce}")
+    format!("http://{addr}/__coding-assistant/bootstrap/{nonce}")
 }
 
 pub(super) async fn exchange_bootstrap(
@@ -402,7 +402,7 @@ pub(super) fn attached_web_dist_mismatch(
         None => "the embedded client".to_string(),
     };
     Some(format!(
-        "{WEB_DIST_ENV}={} was not applied: a Codewhale that is already running serves the web client, and it is serving {serving}. Quit the running Codewhale and start `codewhale web` again, or unset {WEB_DIST_ENV} to use what it serves.",
+        "{WEB_DIST_ENV}={} was not applied: a Coding Assistant that is already running serves the web client, and it is serving {serving}. Quit the running Coding Assistant and start `coding-assistant web` again, or unset {WEB_DIST_ENV} to use what it serves.",
         requested.display()
     ))
 }
@@ -446,8 +446,8 @@ fn is_reserved_runtime_path(path: &str) -> bool {
         || path.starts_with("/v1/")
         || path == "/api"
         || path.starts_with("/api/")
-        || path == "/__codewhale"
-        || path.starts_with("/__codewhale/")
+        || path == "/__coding-assistant"
+        || path.starts_with("/__coding-assistant/")
         || path == "/health"
         || path == "/mobile"
         || path.starts_with("/mobile/")
@@ -685,7 +685,7 @@ mod tests {
         assert_eq!(attached_web_dist_mismatch(None, Some(other)), None);
         assert_eq!(attached_web_dist_mismatch(Some(asked), Some(asked)), None);
         let embedded = attached_web_dist_mismatch(Some(asked), None).expect("refused");
-        assert!(embedded.contains("CODEWHALE_WEB_DIST=/srv/app/dist was not applied"));
+        assert!(embedded.contains("CODING_ASSISTANT_WEB_DIST=/srv/app/dist was not applied"));
         assert!(embedded.contains("the embedded client"));
         let different = attached_web_dist_mismatch(Some(asked), Some(other)).expect("refused");
         assert!(different.contains("the app build at /srv/other/dist"));
@@ -734,7 +734,7 @@ mod tests {
         let html = std::str::from_utf8(&body).unwrap();
         assert!(!html.contains(&proof));
         assert!(!html.contains(&token));
-        assert!(!html.contains("codewhale-web-request"));
+        assert!(!html.contains("coding-assistant-web-request"));
         assert_eq!(
             web.consume(&nonce, "127.0.0.1".parse().unwrap()),
             Err(BootstrapError::Invalid)
@@ -809,7 +809,7 @@ mod tests {
             "the same process-local session remains valid across a page reload"
         );
         assert!(!state.matches_session_cookie(Some(
-            "codewhale_web_session=cwws_0000000000000000000000000000000000000000000000000000000000000000"
+            "coding_assistant_web_session=cwws_0000000000000000000000000000000000000000000000000000000000000000"
         )));
 
         let (expired, _nonce) =
@@ -855,7 +855,7 @@ mod tests {
         let cookie = web_session_cookie(&session_token);
         assert_eq!(
             cookie,
-            format!("codewhale_web_session={session_token}; HttpOnly; SameSite=Strict; Path=/")
+            format!("coding_assistant_web_session={session_token}; HttpOnly; SameSite=Strict; Path=/")
         );
         assert!(!cookie.contains(runtime_bearer));
         assert!(!cookie.contains("Domain="));
@@ -876,7 +876,7 @@ mod tests {
     fn embedded_client_keeps_runtime_bearer_private_and_has_no_unsafe_html_sink() {
         for asset in [WEB_HTML, WEB_JS] {
             assert!(!asset.contains("localStorage"));
-            assert!(!asset.contains("codewhale_runtime_token"));
+            assert!(!asset.contains("coding_assistant_runtime_token"));
             assert!(!asset.contains("innerHTML"));
             assert!(!asset.contains("http://"));
             assert!(!asset.contains("https://"));
@@ -1104,7 +1104,7 @@ mod tests {
             (Method::GET, "/other.html"),
             (Method::GET, "/v1/nope"),
             (Method::GET, "/api/x"),
-            (Method::GET, "/__codewhale/bootstrap/x"),
+            (Method::GET, "/__coding-assistant/bootstrap/x"),
             (Method::GET, "/missing.js"),
             (Method::GET, "/static/missing.js"),
             (Method::POST, "/settings"),
@@ -1191,7 +1191,7 @@ mod tests {
         assert!(is_reserved_runtime_path("/v1/sessions"));
         assert!(is_reserved_runtime_path("/api/web/session"));
         assert!(is_reserved_runtime_path("/api"));
-        assert!(is_reserved_runtime_path("/__codewhale/bootstrap/abc"));
+        assert!(is_reserved_runtime_path("/__coding-assistant/bootstrap/abc"));
         assert!(is_reserved_runtime_path("/health"));
         assert!(!is_reserved_runtime_path("/settings/plugins"));
         assert!(!is_reserved_runtime_path("/plugin-host.html"));
@@ -1199,7 +1199,7 @@ mod tests {
 
         fs::write(
             dist.join("mcp-app-host.html"),
-            "<!doctype html><script>window.parent.postMessage({type:'codewhale:mcp-app-host-ready'},'*')</script>",
+            "<!doctype html><script>window.parent.postMessage({type:'coding-assistant:mcp-app-host-ready'},'*')</script>",
         )
         .unwrap();
         let mcp_app_resp = serve_web_dist_request(

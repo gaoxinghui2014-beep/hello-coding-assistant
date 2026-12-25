@@ -70,31 +70,31 @@ pub fn visible_slash_menu_entries(app: &App, limit: usize) -> Vec<SlashMenuEntry
                 effort_entries.push(SlashMenuEntry {
                     name: format!("/effort {}", label),
                     description: match eff {
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Auto => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Auto => {
                             "choose per turn".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Off => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Off => {
                             "no extra reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Minimal => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Minimal => {
                             "minimal reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Low => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Low => {
                             "lighter reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Medium => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Medium => {
                             "balanced reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::High => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::High => {
                             "deeper reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::XHigh => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::XHigh => {
                             "extra-high reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Ultra => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Ultra => {
                             "ultra reasoning".into()
                         }
-                        codewhale_engine::reasoning_preference::ReasoningEffort::Max => {
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::Max => {
                             "maximum reasoning".into()
                         }
                     },
@@ -238,7 +238,7 @@ fn is_inline_skill_mention_start(chars: &[char], idx: usize) -> bool {
     chars.get(idx.saturating_sub(1)).is_some_and(|ch| {
         ch.is_whitespace()
             || matches!(ch, '(' | '[' | '{' | '<' | '"' | '\'')
-            || codewhale_tui_kit::translation::is_cjk(*ch)
+            || coding_assistant_tui_kit::translation::is_cjk(*ch)
     })
 }
 

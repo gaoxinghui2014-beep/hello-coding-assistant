@@ -1,12 +1,12 @@
 #[path = "../src/codegen/mod.rs"]
 mod codegen;
 
-use codewhale_app_server_protocol::methods::{
+use coding_assistant_app_server_protocol::methods::{
     self, ClientNotificationMethod, ClientRequestMethod, Disposition, ServerNotificationMethod,
     ServerRequestMethod, Tier, error_code,
 };
-use codewhale_app_server_protocol::rpc::RpcCall;
-use codewhale_app_server_protocol::v2;
+use coding_assistant_app_server_protocol::rpc::RpcCall;
+use coding_assistant_app_server_protocol::v2;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -46,7 +46,7 @@ fn generated_outputs_have_not_drifted_from_the_manifest_and_pinned_export() {
     for (path, text) in outputs.files {
         assert!(
             committed[path] == text,
-            "{path} drifted; run cargo run -p codewhale-app-server-protocol --bin codewhale-codex-contract -- --write"
+            "{path} drifted; run cargo run -p coding-assistant-app-server-protocol --bin coding-assistant-codex-contract -- --write"
         );
     }
 }
@@ -267,7 +267,7 @@ const DEPTH: usize = 5;
 impl Instances {
     fn new() -> Self {
         let mut definitions = pinned()["definitions"].clone();
-        definitions["codewhale"] = manifest()["extensions"]["definitions"].clone();
+        definitions["coding-assistant"] = manifest()["extensions"]["definitions"].clone();
         Instances { definitions }
     }
 
@@ -281,7 +281,7 @@ impl Instances {
     }
 
     fn lookup(&self, name: &str) -> Option<(String, &Value)> {
-        for namespace in ["v2/", "", "codewhale/"] {
+        for namespace in ["v2/", "", "coding-assistant/"] {
             let reference = format!("#/definitions/{namespace}{name}");
             let mut node = &self.definitions;
             for part in reference.trim_start_matches("#/definitions/").split('/') {
@@ -597,7 +597,7 @@ fn tier_c_and_undecided_methods_are_method_not_found_and_never_typed() {
 }
 
 #[test]
-fn codewhale_extensions_stay_optional_and_valid_upstream() {
+fn coding_assistant_extensions_stay_optional_and_valid_upstream() {
     let instances = Instances::new();
     let thread = instances.validator("#/definitions/v2/Thread");
     let (_, schema) = instances.lookup("Thread").unwrap();
@@ -611,9 +611,9 @@ fn codewhale_extensions_stay_optional_and_valid_upstream() {
     let placed: v2::Thread = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(placed.executor.as_ref().unwrap().agent_id, "claude");
     assert_eq!(serde_json::to_value(&placed).unwrap(), value);
-    let refusal = instances.validator("#/definitions/codewhale/CapabilityRefusalData");
+    let refusal = instances.validator("#/definitions/coding-assistant/CapabilityRefusalData");
     let data = serde_json::to_value(v2::CapabilityRefusalData {
-        codewhale_refusal: v2::CapabilityRefusal {
+        coding_assistant_refusal: v2::CapabilityRefusal {
             code: v2::CapabilityRefusalCode::EnvironmentNotSupported,
             method: Some("turn/start".into()),
             thread_id: Some("thread-1".into()),
@@ -622,7 +622,7 @@ fn codewhale_extensions_stay_optional_and_valid_upstream() {
     .unwrap();
     assert!(refusal.is_valid(&data));
     assert_eq!(
-        data["codewhaleRefusal"]["code"],
+        data["CodingAssistantRefusal"]["code"],
         "environment_not_supported"
     );
     assert_eq!(error_code::CAPABILITY_UNSUPPORTED, -32020);

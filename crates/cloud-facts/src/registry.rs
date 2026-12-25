@@ -1,13 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use codewhale_config::catalog::now_unix;
-use codewhale_config::cloud_facts::registry::{
+use coding_assistant_config::catalog::now_unix;
+use coding_assistant_config::cloud_facts::registry::{
     AdmittedRegistry, BuiltinNames, MAX_REGISTRY_ENVELOPE_BYTES, REGISTRY_CHANNEL, REGISTRY_SCHEMA,
     admit_registry, verify_registry_envelope,
 };
-use codewhale_config::cloud_facts::{FactsRejection, TrustedKey, overlay};
-use codewhale_config::persistence::atomic_write;
+use coding_assistant_config::cloud_facts::{FactsRejection, TrustedKey, overlay};
+use coding_assistant_config::persistence::atomic_write;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -15,8 +15,8 @@ use super::{
     fetch_suppressed, off_runtime, publish_off_runtime, read_bounded_regular,
 };
 
-pub const ENV_REGISTRY_URL: &str = "CODEWHALE_REGISTRY_URL";
-pub const ENV_REGISTRY_PATH: &str = "CODEWHALE_REGISTRY_PATH";
+pub const ENV_REGISTRY_URL: &str = "CODING_ASSISTANT_REGISTRY_URL";
+pub const ENV_REGISTRY_PATH: &str = "CODING_ASSISTANT_REGISTRY_PATH";
 pub const REGISTRY_CACHE_FILE: &str = "registry-cache.json";
 const REGISTRY_CACHE_SCHEMA: u32 = 1;
 const MAX_REGISTRY_CACHE_BYTES: usize = MAX_REGISTRY_ENVELOPE_BYTES + 64 * 1024;
@@ -86,7 +86,7 @@ impl RegistrySettings {
 
     fn cache_file(&self) -> Option<PathBuf> {
         self.cache_path.clone().or_else(|| {
-            codewhale_config::resolve_state_dir(STATE_SUBDIR)
+            coding_assistant_config::resolve_state_dir(STATE_SUBDIR)
                 .ok()
                 .map(|dir| dir.join(REGISTRY_CACHE_FILE))
         })
@@ -256,7 +256,7 @@ pub(crate) fn spawn_registry_refresh(
         let outcome = refresh_registry_using(
             &settings,
             &ticket,
-            codewhale_config::cloud_facts::TRUSTED_KEYS,
+            coding_assistant_config::cloud_facts::TRUSTED_KEYS,
             fetch_suppressed(),
             fetch_limited,
         )

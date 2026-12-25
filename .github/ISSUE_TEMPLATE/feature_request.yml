@@ -7,10 +7,10 @@ body:
       value: |
         Thanks for the idea. English or 中文 are both fine. Short is good.
 
-        This is the best place to start a feature, even if you plan to build it yourself: agree on the shape first, then share a branch here. Already have a working branch or patch? Use the [Contribution form](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml). The [roadmap](https://github.com/codewhale-hq/Codewhale/blob/main/docs/ROADMAP.md) shows what is already planned.
+        This is the best place to start a feature, even if you plan to build it yourself: agree on the shape first, then share a branch here. Already have a working branch or patch? Use the [Contribution form](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml). The [roadmap](https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/ROADMAP.md) shows what is already planned.
 
         If someone already asked for this, add a 👍 to their issue instead.
-        Want to talk it through first? Use [Discussions](https://github.com/codewhale-hq/Codewhale/discussions) or [Discord](https://discord.gg/37gfS3ksug).
+        Want to talk it through first? Use [Discussions](https://github.com/coding-assistant-hq/CodingAssistant/discussions) or [Discord](https://discord.gg/37gfS3ksug).
 
   - type: checkboxes
     id: searched
@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: What should Codewhale do? 希望 Codewhale 怎么做？
+      label: What should Coding Assistant do? 希望 Coding Assistant 怎么做？
       description: The behavior you want. Commands, key presses, or config are welcome.
     validations:
       required: true
@@ -43,9 +43,9 @@ body:
       multiple: true
       options:
         - TUI (terminal interface)
-        - CLI command (codewhale exec, ...)
+        - CLI command (coding-assistant exec, ...)
         - Desktop app
-        - Web (codewhale web or app.codewhale.net)
+        - Web (coding-assistant web or app.coding-assistant.net)
         - Plugins / plugin host
         - MCP
         - Providers and models

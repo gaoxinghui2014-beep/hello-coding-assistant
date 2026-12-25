@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
+use coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
 use zeroize::Zeroizing;
 
 mod prompt;
@@ -188,7 +188,7 @@ pub(super) fn offer<T: CloudTransport>(
     {
         bail!("Invalid account");
     }
-    let global = codewhale_config::credentials::credential_metadata_store(config)?;
+    let global = coding_assistant_config::credentials::credential_metadata_store(config)?;
     let config = global.as_ref().unwrap_or(config);
     let mut choices = ProviderKind::all()
         .iter()
@@ -276,7 +276,7 @@ pub(super) fn offer<T: CloudTransport>(
                 )?;
                 writeln!(
                     out,
-                    "codewhale dispatch --thread CONVERSATION_ID --clear-key {provider}"
+                    "coding-assistant dispatch --thread CONVERSATION_ID --clear-key {provider}"
                 )?;
                 return Ok(());
             }

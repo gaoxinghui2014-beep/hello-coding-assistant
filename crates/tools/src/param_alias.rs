@@ -10,7 +10,7 @@ use crate::ToolError;
 /// Every mainstream harness names the same three file-edit arguments
 /// differently — `old_string`/`new_string`, `old_str`/`new_str`,
 /// `oldText`/`newText` — and models carry whichever spelling their training
-/// saw most. CodeWhale's canonical `search`/`replace` is the odd one out, so a
+/// saw most. Coding Assistant's canonical `search`/`replace` is the odd one out, so a
 /// model reaching for its prior used to burn a full turn on a rejection
 /// (#5209) and then guess again. Translating an unambiguous synonym is
 /// strictly better than refusing it: the edit the model asked for is the edit
@@ -33,7 +33,7 @@ pub const fn alias(alias: &'static str, canonical: &'static str) -> ParamAlias {
     ParamAlias { alias, canonical }
 }
 
-/// Path spellings shared by every file action. `path` is CodeWhale's
+/// Path spellings shared by every file action. `path` is Coding Assistant's
 /// canonical name and the most common one in the field, but `file_path` is
 /// widespread enough in training data to be worth accepting everywhere.
 pub const PATH_ALIASES: &[ParamAlias] = &[alias("file_path", "path"), alias("filePath", "path")];

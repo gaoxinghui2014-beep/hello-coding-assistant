@@ -4,7 +4,7 @@ const REPRESENTATIVE_HANDOFF_RELAY: &str = "REPRESENTATIVE_HANDOFF_RELAY";
 fn ordinary_engine_default_does_not_install_a_step_budget() {
     assert_eq!(
         DEFAULT_MODEL_STEPS,
-        codewhale_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS
+        coding_assistant_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS
     );
     assert_eq!(EngineConfig::default().max_steps, DEFAULT_MODEL_STEPS);
     let mut turn = TurnContext::new(EngineConfig::default().max_steps);
@@ -52,7 +52,7 @@ fn agent_tool_contexts_follow_the_published_posture() {
     assert!(!before.auto_approve);
     assert_ne!(
         before.elevated_sandbox_policy,
-        Some(codewhale_sandbox::SandboxPolicy::DangerFullAccess)
+        Some(coding_assistant_sandbox::SandboxPolicy::DangerFullAccess)
     );
     handle.publish_turn_authority(
         AppMode::Agent,
@@ -68,7 +68,7 @@ fn agent_tool_contexts_follow_the_published_posture() {
     assert_eq!(after.approval_mode, ApprovalMode::Bypass);
     assert_eq!(
         after.elevated_sandbox_policy,
-        Some(codewhale_sandbox::SandboxPolicy::DangerFullAccess)
+        Some(coding_assistant_sandbox::SandboxPolicy::DangerFullAccess)
     );
     // Narrowing reaches it too: Plan drops shell and makes the sandbox read-only.
     handle.publish_turn_authority(
@@ -83,11 +83,11 @@ fn agent_tool_contexts_follow_the_published_posture() {
     assert!(!after.auto_approve);
     assert_eq!(
         after.shell_policy,
-        codewhale_agent_contract::worker_profile::ShellPolicy::None
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None
     );
     assert_eq!(
         after.elevated_sandbox_policy,
-        Some(codewhale_sandbox::SandboxPolicy::read_only())
+        Some(coding_assistant_sandbox::SandboxPolicy::read_only())
     );
 }
 
@@ -172,19 +172,19 @@ fn custom_route_endpoint_change_forgets_the_previous_bill() {
     let mut custom = HashMap::new();
     custom.insert(
         "lm-studio".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_0_0 = Some("lm-studio".to_string());
-        let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
@@ -235,7 +235,7 @@ fn custom_route_endpoint_change_forgets_the_previous_bill() {
 /// not measure the first request on the other (post-merge finding on #6381).
 #[test]
 fn route_protocol_change_forgets_the_previous_bill() {
-    use codewhale_config::route::{RequestProtocol, ResolvedEndpoint};
+    use coding_assistant_config::route::{RequestProtocol, ResolvedEndpoint};
     let (mut engine, _handle) = Engine::new(EngineConfig::default(), &Config::default());
     let chat = ResolvedEndpoint {
         catalog_connection: None,
@@ -289,20 +289,20 @@ fn route_switch_forgets_the_previous_routes_input_bill() {
     ] {
         custom.insert(
             name.to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some(base_url.to_string()),
                 model: Some(model.to_string()),
                 api_key: Some("local-test-key".to_string()),
-                ..codewhale_runtime::config::ProviderConfig::default()
+                ..coding_assistant_runtime::config::ProviderConfig::default()
             },
         );
     }
     let config = {
         let __cw_config_init_1_0 = Some("custom-a".to_string());
-        let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_1_value: Config = Config::default();
         __cw_config_init_1_value.provider = __cw_config_init_1_0;
@@ -348,20 +348,20 @@ fn custom_route_identity_change_rebuilds_client_for_new_named_endpoint() {
     ] {
         custom.insert(
             name.to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some(base_url.to_string()),
                 model: Some(model.to_string()),
                 api_key: Some("local-test-key".to_string()),
-                ..codewhale_runtime::config::ProviderConfig::default()
+                ..coding_assistant_runtime::config::ProviderConfig::default()
             },
         );
     }
     let config = {
         let __cw_config_init_2_0 = Some("custom-a".to_string());
-        let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_2_value: Config = Config::default();
         __cw_config_init_2_value.provider = __cw_config_init_2_0;
@@ -375,7 +375,7 @@ fn custom_route_identity_change_rebuilds_client_for_new_named_endpoint() {
     );
     assert_eq!(
         engine
-            .codewhale_client
+            .coding_assistant_client
             .as_ref()
             .expect("custom A client")
             .base_url(),
@@ -396,7 +396,7 @@ fn custom_route_identity_change_rebuilds_client_for_new_named_endpoint() {
     );
     assert_eq!(
         engine
-            .codewhale_client
+            .coding_assistant_client
             .as_ref()
             .expect("custom B client")
             .base_url(),
@@ -409,19 +409,19 @@ fn custom_route_config_reload_rebuilds_client_when_identity_is_unchanged() {
     let mut custom = HashMap::new();
     custom.insert(
         "lm-studio".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("old-local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_3_0 = Some("lm-studio".to_string());
-        let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_3_value: Config = Config::default();
         __cw_config_init_3_value.provider = __cw_config_init_3_0;
@@ -451,7 +451,7 @@ fn custom_route_config_reload_rebuilds_client_when_identity_is_unchanged() {
     );
     assert_eq!(
         engine
-            .codewhale_client
+            .coding_assistant_client
             .as_ref()
             .expect("reloaded custom client")
             .base_url(),
@@ -468,19 +468,19 @@ fn failed_same_identity_route_preflight_leaves_old_client_untouched() {
     let mut custom = HashMap::new();
     custom.insert(
         "lm-studio".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("old-local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_4_0 = Some("lm-studio".to_string());
-        let __cw_config_init_4_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_4_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_4_value: Config = Config::default();
         __cw_config_init_4_value.provider = __cw_config_init_4_0;
@@ -488,7 +488,7 @@ fn failed_same_identity_route_preflight_leaves_old_client_untouched() {
         __cw_config_init_4_value
     };
     let (engine, _handle) = Engine::new(EngineConfig::default(), &config);
-    assert!(engine.codewhale_client.is_some());
+    assert!(engine.coding_assistant_client.is_some());
 
     let mut invalid = config;
     invalid
@@ -512,9 +512,9 @@ fn failed_same_identity_route_preflight_leaves_old_client_untouched() {
         engine.api_provider_identity.as_ref().unwrap().key.as_str(),
         "lm-studio"
     );
-    assert!(engine.codewhale_client.is_some());
+    assert!(engine.coding_assistant_client.is_some());
     assert!(engine.model_client.is_some());
-    assert!(engine.codewhale_client_error.is_none());
+    assert!(engine.coding_assistant_client_error.is_none());
 }
 
 #[tokio::test]
@@ -545,25 +545,25 @@ async fn exact_turn_snapshot_restores_custom_endpoint_and_turn_receipt_after_bui
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some(custom_base_url.clone()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_5_0 = Some("custom-a".to_string());
-        let __cw_config_init_5_1 = Some(codewhale_runtime::config::ProvidersConfig {
-            openai: codewhale_runtime::config::ProviderConfig {
+        let __cw_config_init_5_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+            openai: coding_assistant_runtime::config::ProviderConfig {
                 base_url: Some("http://127.0.0.1:18182/v1".to_string()),
                 model: Some("gpt-5.5".to_string()),
                 api_key: Some("builtin-test-key".to_string()),
-                ..codewhale_runtime::config::ProviderConfig::default()
+                ..coding_assistant_runtime::config::ProviderConfig::default()
             },
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_5_value: Config = Config::default();
         __cw_config_init_5_value.provider = __cw_config_init_5_0;
@@ -588,7 +588,7 @@ async fn exact_turn_snapshot_restores_custom_endpoint_and_turn_receipt_after_bui
     assert_eq!(engine.api_provider, ProviderKind::Openai);
     assert_eq!(
         engine
-            .codewhale_client
+            .coding_assistant_client
             .as_ref()
             .expect("builtin client")
             .base_url(),
@@ -745,15 +745,15 @@ async fn main_turn_dispatch_freezes_declared_custom_model_rate() {
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some(custom_base_url.clone()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
-    let declared: codewhale_config::catalog::configured::ConfiguredModel =
+    let declared: coding_assistant_config::catalog::configured::ConfiguredModel =
         toml::from_str(&format!(
             "provider = \"custom-a\"\nbase_url = \"{custom_base_url}\"\n\
              id = \"local-model\"\ncost = {{ input = 1.0, output = 2.0 }}\n"
@@ -761,9 +761,9 @@ async fn main_turn_dispatch_freezes_declared_custom_model_rate() {
         .expect("declared model row");
     let config = {
         let __cw_config_init_6_0 = Some("custom-a".to_string());
-        let __cw_config_init_6_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_6_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let __cw_config_init_6_2 = Some(vec![declared]);
         let mut __cw_config_init_6_value: Config = Config::default();
@@ -831,7 +831,7 @@ async fn main_turn_dispatch_freezes_declared_custom_model_rate() {
     drop(rx);
     assert_eq!(
         quote.provenance,
-        codewhale_config::pricing::PricingProvenance::UserOverride
+        coding_assistant_config::pricing::PricingProvenance::UserOverride
     );
     assert_eq!(quote.input_per_million.as_deref(), Some("1"));
     assert_eq!(quote.output_per_million.as_deref(), Some("2"));
@@ -842,7 +842,7 @@ async fn main_turn_dispatch_freezes_declared_custom_model_rate() {
 
 struct GatedGoalModelClient {
     calls: std::sync::atomic::AtomicUsize,
-    requests: std::sync::Mutex<Vec<codewhale_models::MessageRequest>>,
+    requests: std::sync::Mutex<Vec<coding_assistant_models::MessageRequest>>,
     second_request_entered: std::sync::Arc<tokio::sync::Notify>,
     release_second_request: std::sync::Arc<tokio::sync::Notify>,
     first_usage: Option<Usage>,
@@ -878,14 +878,14 @@ impl crate::core::model_client::ModelClient for IndexedGatedGoalModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("indexed gate regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         let call = self
             .calls
@@ -922,14 +922,14 @@ impl crate::core::model_client::ModelClient for FirstRequestGatedGoalModelClient
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("mailbox regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         let call = self
             .calls
@@ -969,14 +969,14 @@ impl crate::core::model_client::ModelClient for FailingGoalModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("failure regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         anyhow::bail!(self.message.clone())
@@ -988,7 +988,7 @@ impl crate::core::model_client::ModelClient for FailingGoalModelClient {
 }
 
 impl GatedGoalModelClient {
-    fn captured_requests(&self) -> Vec<codewhale_models::MessageRequest> {
+    fn captured_requests(&self) -> Vec<coding_assistant_models::MessageRequest> {
         self.requests
             .lock()
             .expect("goal model request lock")
@@ -1008,14 +1008,14 @@ impl crate::core::model_client::ModelClient for GatedGoalModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("goal regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        request: codewhale_models::MessageRequest,
+        request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         let call = self
             .calls
@@ -1035,9 +1035,9 @@ impl crate::core::model_client::ModelClient for GatedGoalModelClient {
         let mut events = crate::llm_client::mock::canned::simple_text_turn("still working");
         if call == 1
             && let Some(usage) = self.first_usage.clone()
-            && let Some(codewhale_models::StreamEvent::MessageDelta { usage: slot, .. }) = events
+            && let Some(coding_assistant_models::StreamEvent::MessageDelta { usage: slot, .. }) = events
                 .iter_mut()
-                .find(|event| matches!(event, codewhale_models::StreamEvent::MessageDelta { .. }))
+                .find(|event| matches!(event, coding_assistant_models::StreamEvent::MessageDelta { .. }))
         {
             *slot = Some(usage);
         }
@@ -1070,19 +1070,19 @@ async fn goal_continuation_preserves_goal_and_resolves_updated_authoritative_rou
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some(first_base_url.clone()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_7_0 = Some("custom-a".to_string());
-        let __cw_config_init_7_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_7_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_7_value: Config = Config::default();
         __cw_config_init_7_value.provider = __cw_config_init_7_0;
@@ -1233,7 +1233,7 @@ async fn goal_continuation_preserves_goal_and_resolves_updated_authoritative_rou
                 let mut after_compaction = crate::tools::goal::render_continuation_prompt(&snapshot, 3);
                 let mut restored_history = messages.to_vec();
                 restored_history.push(crate::compaction::compaction_checkpoint_message(&SystemPrompt::Text(
-                    codewhale_models::turn_classify::COMPACTION_SUMMARY_MARKER.to_owned(),
+                    coding_assistant_models::turn_classify::COMPACTION_SUMMARY_MARKER.to_owned(),
                 )));
                 crate::tools::goal::omit_repeated_goal_objective(&mut after_compaction, &restored_history);
                 assert!(after_compaction.contains(&objective));

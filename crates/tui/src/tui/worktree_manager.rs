@@ -1,6 +1,6 @@
 //! Native worktree manager UI (list / create / switch / compare).
 //!
-//! Data lives in [`codewhale_engine::git_status`]; this module is pure presentation +
+//! Data lives in [`coding_assistant_engine::git_status`]; this module is pure presentation +
 //! key handling. Never blocks the render path on git subprocesses — refresh
 //! is scheduled via `git_status::refresh_if_stale` / `force_refresh` from
 //! background-friendly call sites.
@@ -11,13 +11,13 @@ use std::sync::{Arc, Mutex};
 
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent};
 use crate::tui::worktree_setup_review::WorktreeSetupReview;
-use codewhale_dependencies::{ExternalTool, Git};
-use codewhale_engine::git_status::{self, GitStatusSnapshot, WorktreeEntry};
-use codewhale_engine::hooks::worktree_setup::{WorktreeSetupSession, run_approved_worktree_setup};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_dependencies::{ExternalTool, Git};
+use coding_assistant_engine::git_status::{self, GitStatusSnapshot, WorktreeEntry};
+use coding_assistant_engine::hooks::worktree_setup::{WorktreeSetupSession, run_approved_worktree_setup};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{
     buffer::Buffer,
@@ -112,12 +112,12 @@ pub(crate) fn open_from_app(app: &mut crate::tui::app::App) {
             .shell_manager
             .clone()
             .unwrap_or_else(|| view.setup_session.shell.clone()),
-        policy: codewhale_engine::core::authority::sandbox_policy_for_turn(
+        policy: coding_assistant_engine::core::authority::sandbox_policy_for_turn(
             app.mode,
             app.approval_mode,
             app.configured_sandbox_mode.as_deref(),
             &app.workspace,
-            codewhale_engine::core::authority::SandboxNetworkAccess::from_config(
+            coding_assistant_engine::core::authority::SandboxNetworkAccess::from_config(
                 app.configured_sandbox_network,
             ),
         ),
@@ -179,7 +179,7 @@ impl WorktreeManagerView {
         let entries = self.last_snapshot.worktrees.clone();
         let cell = Arc::new(Mutex::new(None));
         let slot = Arc::clone(&cell);
-        codewhale_util::utils::spawn_blocking_supervised("worktree-probe", move || {
+        coding_assistant_util::utils::spawn_blocking_supervised("worktree-probe", move || {
             let statuses = probe_all_worktrees(&entries);
             if let Ok(mut guard) = slot.lock() {
                 *guard = Some(statuses);
@@ -234,7 +234,7 @@ impl WorktreeManagerView {
     {
         let cell = Arc::new(Mutex::new(None));
         let slot = Arc::clone(&cell);
-        codewhale_util::utils::spawn_blocking_supervised(name, move || {
+        coding_assistant_util::utils::spawn_blocking_supervised(name, move || {
             let outcome = work();
             if let Ok(mut guard) = slot.lock() {
                 *guard = Some(outcome);

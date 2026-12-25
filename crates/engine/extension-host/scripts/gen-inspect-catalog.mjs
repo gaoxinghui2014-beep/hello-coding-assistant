@@ -184,12 +184,12 @@ const SERVICES = {
     methods: [
       { name: 'resolve', signature: 'resolve(key: string, options?: Record<string, unknown>): Promise<CredentialValue>', summary: 'Resolve an approved credential key.' },
       { name: 'describe', signature: 'describe(key: string): Promise<CredentialMeta>', summary: 'Inspect metadata for a credential key.' },
-      { name: 'set', signature: 'set(key: string, secret: string, options?: Record<string, unknown>): Promise<void>', summary: 'Store a secret in Codewhale credential storage.' },
+      { name: 'set', signature: 'set(key: string, secret: string, options?: Record<string, unknown>): Promise<void>', summary: 'Store a secret in Coding Assistant credential storage.' },
       { name: 'fetch', signature: 'fetch(input: string, init?: FetchInit): Promise<FetchResponse>', summary: 'Perform a policy-checked outbound HTTP request.' },
     ],
   },
   settings: {
-    summary: 'Reviewed read/write access to declared Codewhale plugin settings.',
+    summary: 'Reviewed read/write access to declared Coding Assistant plugin settings.',
     availability: 'review-grant',
     methods: [
       { name: 'describe', signature: 'describe(keys?: string[]): Promise<Record<string, unknown>>', summary: 'Read reviewed setting values and schemas.' },
@@ -230,7 +230,7 @@ const SERVICES = {
     summary: 'Conversation image validation, storage, and bounded read/resize through the Engine.',
     availability: 'review-grant',
     methods: [
-      { name: 'validateImage', signature: 'validateImage(input: ImageBytesInput, signal?: AbortSignal): Promise<ValidateImageResult>', summary: 'Validate an image payload against Codewhale image limits.' },
+      { name: 'validateImage', signature: 'validateImage(input: ImageBytesInput, signal?: AbortSignal): Promise<ValidateImageResult>', summary: 'Validate an image payload against Coding Assistant image limits.' },
       { name: 'saveImage', signature: 'saveImage(input: ImageBytesInput, signal?: AbortSignal): Promise<StoredImageAttachmentRef>', summary: 'Store a validated conversation image attachment for the active tool result.' },
       { name: 'readImage', signature: 'readImage(ref: ImageAttachmentRef, signal?: AbortSignal): Promise<ReadImageResult>', summary: 'Read a stored conversation image by attachment reference.' },
       { name: 'readImageRequest', signature: 'readImageRequest(ref: ImageAttachmentRef, target?: ReadImageRequestTarget, signal?: AbortSignal): Promise<ReadImageRequestResult>', summary: 'Read a resized/fitted variant of a stored conversation image.' },
@@ -348,12 +348,12 @@ const SERVICES = {
     ],
   },
   permissionPresets: {
-    summary: 'Read-only catalog of Codewhale permission posture names; Core owns approval authority.',
+    summary: 'Read-only catalog of Coding Assistant permission posture names; Core owns approval authority.',
     availability: 'always',
     methods: [
       { name: 'availability', signature: 'get availability(): \'readonly\'', summary: 'Report that permission presets are read-only.' },
       { name: 'defaultPreset', signature: 'get defaultPreset(): string', summary: 'Return the default posture name (\'ask\').' },
-      { name: 'names', signature: 'get names(): readonly string[]', summary: 'List Codewhale permission posture names.' },
+      { name: 'names', signature: 'get names(): readonly string[]', summary: 'List Coding Assistant permission posture names.' },
       { name: 'list', signature: 'list(): readonly { name: string, readonly: boolean }[]', summary: 'List read-only permission preset descriptors.' },
       { name: 'get', signature: 'get(name: string): { name: string, readonly: boolean } | undefined', summary: 'Look up one permission preset descriptor by name.' },
     ],
@@ -494,55 +494,55 @@ const ROW_PACKAGES = {
   '@deepseek-ai/dsh-storage': {
     summary: 'Storage row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-storage-json': {
     summary: 'JSON storage row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-storage-domain': {
     summary: 'Domain storage row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-workspace': {
     summary: 'Workspace row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-code-runtime-worker-thread': {
     summary: 'Worker-thread runtime row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-tool-subagent/model-selection-settings': {
     summary: 'Subagent model-selection settings row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-agent-preset-registry': {
     summary: 'Agent-preset registry row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-cordis-host-runner': {
     summary: 'Host-runner row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
   '@deepseek-ai/dsh-host-webserver': {
     summary: 'Host webserver row bridge satisfied natively by the Engine spine.',
     schema: { type: 'object', additionalProperties: true },
-    limits: ['Served natively by the Codewhale Engine spine; row configuration is inert.'],
+    limits: ['Served natively by the Coding Assistant Engine spine; row configuration is inert.'],
     example: {},
   },
 }

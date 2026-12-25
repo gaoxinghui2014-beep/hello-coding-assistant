@@ -1,6 +1,6 @@
 //! Calm first-run onboarding: one decision per screen.
 //!
-//! The flow asks only for what Codewhale genuinely needs before the user can
+//! The flow asks only for what Coding Assistant genuinely needs before the user can
 //! begin: language (only when it cannot be confidently inferred from settings
 //! or the environment), a provider/model route (only when no usable route is
 //! configured), and workspace trust (only when a decision is required).
@@ -27,8 +27,8 @@ use crate::tui::views::ActionHint;
 use crate::tui::views::rounded::{
     render_rounded_footer_themed, render_rounded_surface_themed, resolved_surface_bg,
 };
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
 
 const ONBOARDED_MARKER_FILE: &str = ".onboarded";
 
@@ -125,7 +125,7 @@ fn required_progress(app: &App) -> Option<(usize, usize)> {
 }
 
 fn trust_decision_required(app: &App) -> bool {
-    !app.trust_mode && codewhale_runtime::config::needs_trust(&app.workspace)
+    !app.trust_mode && coding_assistant_runtime::config::needs_trust(&app.workspace)
 }
 
 fn action_hints(app: &App) -> Vec<ActionHint> {
@@ -398,11 +398,11 @@ pub(crate) fn wrap_words(text: &str, width: usize) -> Vec<String> {
 }
 
 pub fn default_marker_path() -> Option<PathBuf> {
-    let primary_home = codewhale_config::codewhale_home().ok()?;
-    let legacy_home = if codewhale_config::codewhale_home_is_explicit() {
+    let primary_home = coding_assistant_config::coding_assistant_home().ok()?;
+    let legacy_home = if coding_assistant_config::coding_assistant_home_is_explicit() {
         None
     } else {
-        codewhale_config::legacy_deepseek_home().ok()
+        coding_assistant_config::legacy_deepseek_home().ok()
     };
     Some(marker_path_with_roots(
         &primary_home,
@@ -413,7 +413,7 @@ pub fn default_marker_path() -> Option<PathBuf> {
 #[cfg(test)]
 fn marker_path_with_home(home: &Path) -> PathBuf {
     marker_path_with_roots(
-        &home.join(".codewhale"),
+        &home.join(".coding-assistant"),
         Some(home.join(".deepseek").as_path()),
     )
 }
@@ -440,7 +440,7 @@ pub fn mark_onboarded() -> std::io::Result<PathBuf> {
     let path = default_marker_path().ok_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "Codewhale home directory not found",
+            "Coding Assistant home directory not found",
         )
     })?;
     mark_onboarded_at_path(path)
@@ -456,12 +456,12 @@ fn mark_onboarded_at_path(path: PathBuf) -> std::io::Result<PathBuf> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    codewhale_util::utils::write_atomic(&path, b"")?;
+    coding_assistant_util::utils::write_atomic(&path, b"")?;
     Ok(path)
 }
 
 pub fn mark_trusted(workspace: &Path) -> anyhow::Result<PathBuf> {
-    codewhale_runtime::config::save_workspace_trust(workspace)
+    coding_assistant_runtime::config::save_workspace_trust(workspace)
 }
 
 /// Whether the UI locale can be trusted without asking. An explicit settings
@@ -469,7 +469,7 @@ pub fn mark_trusted(workspace: &Path) -> anyhow::Result<PathBuf> {
 /// confident; anything else defaults to English silently, so first run asks
 /// once. Returning users never see the language screen.
 pub fn locale_confidently_inferred(setting: &str) -> bool {
-    let normalized = codewhale_localization::normalize_configured_locale(setting);
+    let normalized = coding_assistant_localization::normalize_configured_locale(setting);
     if normalized.is_some_and(|tag| tag != "auto") {
         return true;
     }
@@ -477,7 +477,7 @@ pub fn locale_confidently_inferred(setting: &str) -> bool {
         std::env::var(key)
             .ok()
             .filter(|value| locale_var_names_a_language(value))
-            .and_then(|value| codewhale_localization::normalize_configured_locale(&value))
+            .and_then(|value| coding_assistant_localization::normalize_configured_locale(&value))
             .is_some_and(|tag| tag != "auto")
     })
 }
@@ -493,7 +493,7 @@ fn locale_var_names_a_language(value: &str) -> bool {
 
 /// The example task the ready screen seeds into the composer, chosen from
 /// what is cheaply visible in the workspace.
-pub fn first_task_seed(workspace: &Path, locale: codewhale_localization::Locale) -> String {
+pub fn first_task_seed(workspace: &Path, locale: coding_assistant_localization::Locale) -> String {
     let id = if CODE_PROJECT_MARKERS
         .iter()
         .any(|marker| workspace.join(marker).is_file())
@@ -502,7 +502,7 @@ pub fn first_task_seed(workspace: &Path, locale: codewhale_localization::Locale)
     } else {
         MessageId::OnboardSeedFolder
     };
-    codewhale_localization::tr(locale, id).into_owned()
+    coding_assistant_localization::tr(locale, id).into_owned()
 }
 
 /// Welcome → the first decision this run actually needs.
@@ -608,8 +608,8 @@ pub fn finish_ready_and_open_composer(app: &mut App) {
 mod tests {
     use super::*;
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_localization::{Locale, MessageId, tr};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::{Locale, MessageId, tr};
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     /// A first-run app with the onboarding decision reset to "nothing asked
@@ -908,7 +908,7 @@ mod tests {
         let home = tempfile::tempdir().expect("home");
         let _home = crate::test_support::EnvVarGuard::set("HOME", home.path());
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", home.path());
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
 
         let workspace = tempfile::tempdir().expect("workspace");
         std::fs::write(workspace.path().join("package.json"), "{}\n").expect("marker");
@@ -937,7 +937,7 @@ mod tests {
         let home = tempfile::tempdir().expect("home");
         let _home = crate::test_support::EnvVarGuard::set("HOME", home.path());
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", home.path());
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
 
         let mut app = test_app_with_locale(Locale::En);
         app.onboarding = OnboardingState::Ready;
@@ -957,10 +957,10 @@ mod tests {
     // ── Onboarded-state persistence contract ─────────────────────────────
 
     #[test]
-    fn fresh_install_marker_path_uses_codewhale_not_legacy() {
+    fn fresh_install_marker_path_uses_coding_assistant_not_legacy() {
         let tmp = tempfile::tempdir().expect("tempdir");
 
-        let expected = tmp.path().join(".codewhale").join(ONBOARDED_MARKER_FILE);
+        let expected = tmp.path().join(".coding-assistant").join(ONBOARDED_MARKER_FILE);
         assert_eq!(marker_path_with_home(tmp.path()), expected);
 
         let written = mark_onboarded_at_home(tmp.path()).expect("mark onboarded");
@@ -987,9 +987,9 @@ mod tests {
     }
 
     #[test]
-    fn codewhale_marker_wins_over_legacy_marker() {
+    fn coding_assistant_marker_wins_over_legacy_marker() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let primary = tmp.path().join(".codewhale").join(ONBOARDED_MARKER_FILE);
+        let primary = tmp.path().join(".coding-assistant").join(ONBOARDED_MARKER_FILE);
         let legacy = tmp.path().join(".deepseek").join(ONBOARDED_MARKER_FILE);
         for marker in [&primary, &legacy] {
             std::fs::create_dir_all(marker.parent().expect("marker parent")).expect("mkdir");
@@ -1000,18 +1000,18 @@ mod tests {
     }
 
     #[test]
-    fn explicit_codewhale_home_marker_survives_restart_resolution() {
+    fn explicit_coding_assistant_home_marker_survives_restart_resolution() {
         let _env_lock = crate::test_support::lock_test_env();
         let tmp = tempfile::tempdir().expect("tempdir");
         let ambient_home = tmp.path().join("ambient profile");
-        let isolated_home = tmp.path().join("isolated Codewhale state");
+        let isolated_home = tmp.path().join("isolated Coding Assistant state");
         let ambient_legacy = ambient_home.join(".deepseek").join(ONBOARDED_MARKER_FILE);
         std::fs::create_dir_all(ambient_legacy.parent().expect("legacy parent")).expect("mkdir");
         std::fs::write(&ambient_legacy, "").expect("seed ambient legacy marker");
         let _home = crate::test_support::EnvVarGuard::set("HOME", &ambient_home);
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &ambient_home);
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &isolated_home);
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &isolated_home);
 
         let expected = isolated_home.join(ONBOARDED_MARKER_FILE);
         assert_eq!(default_marker_path().as_deref(), Some(expected.as_path()));
@@ -1024,7 +1024,7 @@ mod tests {
         assert_eq!(default_marker_path().as_deref(), Some(expected.as_path()));
         assert!(ambient_legacy.exists(), "legacy marker remains untouched");
         assert!(
-            !ambient_home.join(".codewhale").exists(),
+            !ambient_home.join(".coding-assistant").exists(),
             "an explicit state root must not write into the ambient profile"
         );
     }
@@ -1166,7 +1166,7 @@ mod tests {
 
     #[test]
     fn wrap_words_handles_mixed_latin_and_cjk() {
-        let text = "Codewhale はこのフォルダーで一緒に作業します。";
+        let text = "Coding Assistant はこのフォルダーで一緒に作業します。";
         let lines = wrap_words(text, 20);
         assert_eq!(
             lines.join("").replace(' ', ""),

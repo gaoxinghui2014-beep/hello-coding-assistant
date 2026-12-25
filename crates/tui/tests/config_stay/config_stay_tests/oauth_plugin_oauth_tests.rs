@@ -1,22 +1,22 @@
 use std::time::Duration;
 
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
-use codewhale_runtime::oauth::test_support::*;
-use codewhale_runtime::oauth::*;
+use coding_assistant_runtime::oauth::test_support::*;
+use coding_assistant_runtime::oauth::*;
 
 #[test]
 fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocation() {
-    use codewhale_engine::client::CodewhaleClient;
-    use codewhale_engine::llm_client::LlmClient;
-    use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+    use coding_assistant_engine::client::CodingAssistantClient;
+    use coding_assistant_engine::llm_client::LlmClient;
+    use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
     use futures_util::StreamExt;
     use wiremock::matchers::{body_string_contains, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path().join("owned"));
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path().join("owned"));
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let root = temp.path().to_owned();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -58,14 +58,14 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
                 config.token_endpoint = format!("{issuer}/token");
                 let declared_base_url = format!("{issuer}/v1/");
                 let manifest = serde_json::json!({
-                    "$schema": codewhale_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
+                    "$schema": coding_assistant_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
                     "name":"provider-fixture", "version":"1.0.0",
-                    "extensions":{"net.codewhale":{"providers":{"fixture-gateway":{
+                    "extensions":{"net.coding-assistant":{"providers":{"fixture-gateway":{
                         "base_url":declared_base_url, "model":"fixture-model", "models":["fixture-model"], "http_headers":{"X-Fixture-Route":"main"}, "oauth":config
                     }}}}
                 });
                 std::fs::write(plugin.join("plugin.json"), serde_json::to_vec(&manifest).unwrap()).unwrap();
-                let discovery = DiscoveryConfig { workspace:workspace.clone(), user_plugins_dir:root.join("plugins"), workspace_plugins_dir:workspace.join(".codewhale/plugins"), builtin_plugin_dirs:vec![], state_path:root.join("state/plugins.json") };
+                let discovery = DiscoveryConfig { workspace:workspace.clone(), user_plugins_dir:root.join("plugins"), workspace_plugins_dir:workspace.join(".coding-assistant/plugins"), builtin_plugin_dirs:vec![], state_path:root.join("state/plugins.json") };
                 let mut registry = discover_with_config(&discovery);
                 registry.trust("provider-fixture").unwrap();
                 registry.enable("provider-fixture").unwrap();
@@ -83,8 +83,8 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
                     __cw_config_init_0_value.http_headers = __cw_config_init_0_1;
                     __cw_config_init_0_value
                 };
-                codewhale_plugins::providers::apply_providers(&mut live, &registry).unwrap();
-                let auth_entry = codewhale_plugins::providers::plugin_auth_entry(
+                coding_assistant_plugins::providers::apply_providers(&mut live, &registry).unwrap();
+                let auth_entry = coding_assistant_plugins::providers::plugin_auth_entry(
                     &live,
                     "fixture-gateway",
                 )
@@ -93,11 +93,11 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
                 assert_eq!(base_url, format!("{issuer}/v1"));
                 assert_eq!(base_url, live.base_url_for_route(&live.resolve_provider_pin_identity("fixture-gateway").unwrap()));
                 let slot = plugin_oauth_slot("fixture-gateway", &base_url, &config).unwrap();
-                let secrets = codewhale_secrets::Secrets::auto_detect();
+                let secrets = coding_assistant_secrets::Secrets::auto_detect();
                 let expired = serde_json::json!({"access_token":"private-expired-token", "refresh_token":"old-refresh", "expires_at":1});
                 secrets.set(&slot, &serde_json::to_string(&expired).unwrap()).unwrap();
-                assert!(codewhale_engine::provider_readiness::has_api_key(&live));
-                assert!(codewhale_engine::provider_readiness::has_api_key_for(&live, &live.active_provider_identity().unwrap()));
+                assert!(coding_assistant_engine::provider_readiness::has_api_key(&live));
+                assert!(coding_assistant_engine::provider_readiness::has_api_key_for(&live, &live.active_provider_identity().unwrap()));
                 (live, discovery, slot)
             }).await.unwrap();
             // Exercise the real async constructor with an already-expired
@@ -109,7 +109,7 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
             let diagnostic = live.with_read_only_api_key_for_diagnostic().unwrap();
             assert!(diagnostic.plugin_oauth_read_only);
             assert!(!live.plugin_oauth_read_only);
-            let diagnostic_client = CodewhaleClient::new(&diagnostic).unwrap();
+            let diagnostic_client = CodingAssistantClient::new(&diagnostic).unwrap();
             assert!(diagnostic_client.list_models().await.is_err());
             assert!(server.received_requests().await.unwrap().is_empty());
             // Even a valid stored credential for an in-memory endpoint edit
@@ -122,17 +122,17 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
             tokio::task::spawn_blocking(move || {
                 let altered_slot = plugin_oauth_slot("fixture-gateway", &altered_base, &altered_descriptor).unwrap();
                 let credential = serde_json::json!({"access_token":"review-bypass-token", "refresh_token":null, "expires_at":(chrono::Utc::now().timestamp() as u64).saturating_add(3600)});
-                codewhale_secrets::Secrets::auto_detect().set(&altered_slot, &serde_json::to_string(&credential).unwrap()).unwrap();
+                coding_assistant_secrets::Secrets::auto_detect().set(&altered_slot, &serde_json::to_string(&credential).unwrap()).unwrap();
             }).await.unwrap();
-            let altered_client = CodewhaleClient::new(&altered).unwrap();
+            let altered_client = CodingAssistantClient::new(&altered).unwrap();
             assert!(altered_client.list_models().await.is_err());
             assert!(server.received_requests().await.unwrap().is_empty());
-            let client = CodewhaleClient::new(&live).unwrap();
+            let client = CodingAssistantClient::new(&live).unwrap();
             assert!(server.received_requests().await.unwrap().is_empty());
             let models = client.list_models().await.unwrap();
             assert!(models.iter().any(|model| model.id == "fixture-model"));
-            let input = codewhale_models::MessageRequest {
-                model:"fixture-model".into(), messages:vec![codewhale_models::Message { role:codewhale_models::Role::User, content:vec![codewhale_models::ContentBlock::Text { text:"hello".into(), cache_control:None }] }], max_tokens:8,
+            let input = coding_assistant_models::MessageRequest {
+                model:"fixture-model".into(), messages:vec![coding_assistant_models::Message { role:coding_assistant_models::Role::User, content:vec![coding_assistant_models::ContentBlock::Text { text:"hello".into(), cache_control:None }] }], max_tokens:8,
                 system:None, tools:None, tool_choice:None, metadata:None, thinking:None, reasoning_effort:None, stream:Some(false), temperature:None, top_p:None,
                 safety_check: None,
                 title: None,
@@ -158,7 +158,7 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
             let seed_slot = slot.clone();
             tokio::task::spawn_blocking(move || {
                 let expired = serde_json::json!({"access_token":"rotated-access", "refresh_token":"rotated-refresh", "expires_at":1});
-                codewhale_secrets::Secrets::auto_detect().set(&seed_slot, &serde_json::to_string(&expired).unwrap()).unwrap();
+                coding_assistant_secrets::Secrets::auto_detect().set(&seed_slot, &serde_json::to_string(&expired).unwrap()).unwrap();
             }).await.unwrap();
             let before_refresh = server.received_requests().await.unwrap().len();
             let revoked_config = live.clone();
@@ -167,10 +167,10 @@ fn plugin_oauth_reviewed_provider_real_client_refresh_chat_catalog_and_revocatio
                 tokio::task::spawn_blocking(move || {
                 let mut registry = discover_with_config(&discovery);
                 registry.disable("provider-fixture").unwrap();
-                assert!(!codewhale_engine::provider_readiness::has_api_key_for(&revoked_config, &revoked_config.active_provider_identity().unwrap()));
+                assert!(!coding_assistant_engine::provider_readiness::has_api_key_for(&revoked_config, &revoked_config.active_provider_identity().unwrap()));
                 // Private material can remain in secure storage; receipt revocation
                 // must still prevent reuse by an already constructed client.
-                assert!(codewhale_secrets::Secrets::auto_detect().get(&slot).unwrap().is_some());
+                assert!(coding_assistant_secrets::Secrets::auto_detect().get(&slot).unwrap().is_some());
                 }).await.unwrap();
             };
             let (during_refresh, ()) = tokio::join!(client.list_models(), revoke);

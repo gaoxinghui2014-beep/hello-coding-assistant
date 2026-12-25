@@ -4,8 +4,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use codewhale_runtime::config::{BundledSkillsConfig, BundledSkillsInstall, SkillsConfig};
-use codewhale_skill_install::skill_parse::{self, normalize_skill_name_for_lookup};
+use coding_assistant_runtime::config::{BundledSkillsConfig, BundledSkillsInstall, SkillsConfig};
+use coding_assistant_skill_install::skill_parse::{self, normalize_skill_name_for_lookup};
 use sha2::{Digest, Sha256};
 
 #[cfg(test)]
@@ -37,7 +37,7 @@ fn hash_is_listed(table: &str, name: &str, body: &str) -> bool {
         .any(|(skill, listed)| skill == name && listed == digest)
 }
 
-/// Whether `existing` is a body CodeWhale previously shipped for `name` (and
+/// Whether `existing` is a body Coding Assistant previously shipped for `name` (and
 /// therefore safe to replace on upgrade) by listed SHA-256 hash.
 fn is_superseded_shipped_body(name: &str, existing: &str) -> bool {
     hash_is_listed(SHIPPED_BODY_HASHES, name, existing)
@@ -64,7 +64,7 @@ pub fn unrecognized_system_skills(
             .is_err()
         })
         .filter(|skill| {
-            codewhale_util::fs_confined::read_to_string(
+            coding_assistant_util::fs_confined::read_to_string(
                 skills_dir,
                 &skills_dir.join(".system").join(skill.name).join("SKILL.md"),
             )
@@ -275,7 +275,7 @@ fn retired_bundled_copy_matches_shipped(owned: &Path, copy: &Path, retired: &str
     {
         return false;
     }
-    let Ok(body) = codewhale_util::fs_confined::read_to_string(owned, copy) else {
+    let Ok(body) = coding_assistant_util::fs_confined::read_to_string(owned, copy) else {
         return false;
     };
     if !retired_bundled_body_matches(retired, &body) {
@@ -405,7 +405,7 @@ fn read_bundled_copy_body(path: &Path, name: &str, owned: &Path) -> Option<Strin
     {
         return None;
     }
-    let body = codewhale_util::fs_confined::read_to_string(owned, &expected).ok()?;
+    let body = coding_assistant_util::fs_confined::read_to_string(owned, &expected).ok()?;
     (is_exact_bundled_skill(name, &body) || is_superseded_shipped_body(name, &body)).then_some(body)
 }
 
@@ -491,7 +491,7 @@ pub fn bundled_skills_status(
     config: &SkillsConfig,
     registry: &super::SkillRegistry,
 ) -> Option<BundledSkillsStatus> {
-    let owned = codewhale_runtime::config::owned_skills_dir()?;
+    let owned = coding_assistant_runtime::config::owned_skills_dir()?;
     let policy = &config.bundled;
     let marker_generation = starter::installed_fingerprint(&owned).ok().flatten();
     let mut status = BundledSkillsStatus {
@@ -556,7 +556,7 @@ pub fn bundled_skills_status(
     }
     for skill in BUNDLED_SKILLS {
         let path = owned.join(".system").join(skill.name).join("SKILL.md");
-        let installed = codewhale_util::fs_confined::read_to_string(&owned, &path).is_ok();
+        let installed = coding_assistant_util::fs_confined::read_to_string(&owned, &path).is_ok();
         status.installed += usize::from(installed);
         let selected = registry
             .skills

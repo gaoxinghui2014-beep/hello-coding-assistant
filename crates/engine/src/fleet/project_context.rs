@@ -2,12 +2,12 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
-use codewhale_util::files::{WorkspaceFile, read_confined_dir};
+use coding_assistant_util::files::{WorkspaceFile, read_confined_dir};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-pub const PROJECT_CONTEXT_DIR: &str = ".codewhale/context";
-pub const PROJECT_BOARD_RELATIVE_PATH: &str = ".codewhale/context/board.json";
+pub const PROJECT_CONTEXT_DIR: &str = ".coding-assistant/context";
+pub const PROJECT_BOARD_RELATIVE_PATH: &str = ".coding-assistant/context/board.json";
 pub const MAX_NOTE_BYTES: usize = 64 * 1024;
 pub const MAX_CONTEXT_NOTES: usize = 128;
 pub const MAX_BOARD_BYTES: usize = 256 * 1024;
@@ -109,7 +109,7 @@ impl ProjectContextStore {
 
     #[must_use]
     pub fn context_dir(&self) -> PathBuf {
-        self.workspace.join(".codewhale").join("context")
+        self.workspace.join(".coding-assistant").join("context")
     }
 
     #[must_use]
@@ -517,7 +517,7 @@ mod tests {
         let secret_file = outside.path().join("secret.md");
         std::fs::write(&secret_file, "top secret").expect("write outside");
 
-        let ctx_dir = dir.path().join(".codewhale").join("context");
+        let ctx_dir = dir.path().join(".coding-assistant").join("context");
         std::fs::create_dir_all(&ctx_dir).expect("mkdir");
         symlink(&secret_file, ctx_dir.join("linked.md")).expect("symlink note");
         symlink(&secret_file, ctx_dir.join("board.json")).expect("symlink board");

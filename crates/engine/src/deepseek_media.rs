@@ -7,9 +7,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL;
+use coding_assistant_runtime::config::Config;
 
 pub const DEEPSEEK_ASR_MODEL: &str = "deepseek-asr";
 pub const DEEPSEEK_TTS_MODEL: &str = "deepseek-tts";
@@ -199,7 +199,7 @@ pub fn resolve_deepseek_config_auth(config: &Config) -> Option<(String, String)>
 
 pub fn deepseek_ocr_explicitly_enabled() -> bool {
     let read = || {
-        std::env::var("CODEWHALE_DEEPSEEK_OCR")
+        std::env::var("CODING_ASSISTANT_DEEPSEEK_OCR")
             .ok()
             .is_some_and(|value| {
                 matches!(
@@ -225,7 +225,7 @@ pub fn resolve_deepseek_ocr_auth() -> Option<(String, String)> {
         }
         let api_key = std::env::var("DEEPSEEK_API_KEY")
             .ok()
-            .map(|value| codewhale_secrets::normalize_api_key(&value))
+            .map(|value| coding_assistant_secrets::normalize_api_key(&value))
             .filter(|value| !value.trim().is_empty())?;
         let base_url = std::env::var("DEEPSEEK_BASE_URL")
             .ok()
@@ -268,7 +268,7 @@ pub(crate) fn build_multipart_body(
     file_mime: &str,
     file_bytes: &[u8],
 ) -> (String, Vec<u8>) {
-    let boundary = format!("----codewhale-boundary-{}", uuid::Uuid::new_v4().simple());
+    let boundary = format!("----coding-assistant-boundary-{}", uuid::Uuid::new_v4().simple());
     let safe_name = sanitize_multipart_header_value(file_name, "upload.bin");
     let mut body = Vec::with_capacity(file_bytes.len() + fields.len() * 128 + 256);
 
@@ -1124,12 +1124,12 @@ mod tests {
     #[test]
     fn ocr_opt_in_requires_flag_and_api_key() {
         let _lock = lock_test_env();
-        let _flag_off = EnvVarGuard::remove("CODEWHALE_DEEPSEEK_OCR");
+        let _flag_off = EnvVarGuard::remove("CODING_ASSISTANT_DEEPSEEK_OCR");
         let _key = EnvVarGuard::set("DEEPSEEK_API_KEY", "ds-ocr-key");
         let _base = EnvVarGuard::set("DEEPSEEK_BASE_URL", "https://ds.example/v1");
         assert!(resolve_deepseek_ocr_auth().is_none());
 
-        let _flag_on = EnvVarGuard::set("CODEWHALE_DEEPSEEK_OCR", "1");
+        let _flag_on = EnvVarGuard::set("CODING_ASSISTANT_DEEPSEEK_OCR", "1");
         assert_eq!(
             resolve_deepseek_ocr_auth(),
             Some(("https://ds.example".to_string(), "ds-ocr-key".to_string()))
@@ -1152,24 +1152,24 @@ mod tests {
         let _lock = lock_test_env();
         let _ds_key = EnvVarGuard::remove("DEEPSEEK_API_KEY");
         let _ds_base = EnvVarGuard::remove("DEEPSEEK_BASE_URL");
-        let _cw_base = EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _cw_base = EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
 
         let openai_with_ds: Config = toml::from_str(
             "provider = \"openai\"\n\n[providers.deepseek]\napi_key = \"ds-config-key\"\nbase_url = \"https://api.deepseek.com/v1\"\n",
         )
         .expect("openai+deepseek config parses");
         {
-            let _cli_source = EnvVarGuard::set(codewhale_config::CLI_API_KEY_SOURCE_ENV, "cli");
+            let _cli_source = EnvVarGuard::set(coding_assistant_config::CLI_API_KEY_SOURCE_ENV, "cli");
             let _legacy_cli_source =
-                EnvVarGuard::remove(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
-            let _cli_key = EnvVarGuard::set(codewhale_config::CLI_API_KEY_ENV, "sk-foreign-cli");
+                EnvVarGuard::remove(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
+            let _cli_key = EnvVarGuard::set(coding_assistant_config::CLI_API_KEY_ENV, "sk-foreign-cli");
             assert_eq!(resolve_deepseek_config_auth(&openai_with_ds), None);
         }
 
-        let _cli_source = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_SOURCE_ENV);
+        let _cli_source = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_SOURCE_ENV);
         let _legacy_cli_source =
-            EnvVarGuard::remove(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+            EnvVarGuard::remove(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         assert_eq!(resolve_deepseek_config_auth(&openai_with_ds), None);
         let anthropic_only: Config = toml::from_str(
             "provider = \"deepseek-anthropic\"\n\n[providers.deepseek-anthropic]\napi_key = \"ds-ant\"\nbase_url = \"https://api.deepseek.com/anthropic/v1\"\n",

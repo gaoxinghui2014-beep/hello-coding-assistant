@@ -646,7 +646,7 @@ async fn user_input_expired_deadline_or_cancellation_rejects_ready_reply() {
 #[tokio::test]
 async fn a_declined_setup_offer_is_answered_without_asking_again() {
     let _home = crate::test_support::SealedHome::new();
-    let _desktop = crate::test_support::EnvVarGuard::set("CODEWHALE_DESKTOP_CONNECTORS", "1");
+    let _desktop = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_DESKTOP_CONNECTORS", "1");
     let workspace = tempdir().unwrap();
     let (mut engine, handle) = quiet_engine(EngineConfig {
         user_input_responder: true,
@@ -971,9 +971,9 @@ async fn approved_project_mcp_servers_load_without_a_home_directory() {
     let dir = tempdir().unwrap();
     let _home = crate::test_support::SealedHome::at(dir.path());
     let workspace = dir.path().canonicalize().unwrap().join("workspace");
-    fs::create_dir_all(workspace.join(".codewhale")).unwrap();
+    fs::create_dir_all(workspace.join(".coding-assistant")).unwrap();
     fs::write(
-        workspace.join(".codewhale/mcp.json"),
+        workspace.join(".coding-assistant/mcp.json"),
         json!({"servers": {"project": {"command": "project-fixture"}}}).to_string(),
     )
     .unwrap();
@@ -984,11 +984,11 @@ async fn approved_project_mcp_servers_load_without_a_home_directory() {
         format!("[projects.{key}]\ntrust_level = \"trusted\"\n"),
     )
     .unwrap();
-    let _settings = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &settings);
+    let _settings = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &settings);
     let reviewed = review_project_mcp(&workspace).unwrap();
     approve_project_mcp(&workspace, &reviewed.digest).unwrap();
 
-    let _unresolved = EnvVarGuard::set("CODEWHALE_HOME", "relative-home");
+    let _unresolved = EnvVarGuard::set("CODING_ASSISTANT_HOME", "relative-home");
     let mcp_config_path = Config::default().mcp_config_path();
     assert!(mcp_config_path.as_os_str().is_empty());
     let (mut engine, handle) = Engine::new(
@@ -1015,7 +1015,7 @@ async fn approved_project_mcp_servers_load_without_a_home_directory() {
     }
     assert!(
         statuses.iter().any(|message| {
-            message.contains("CODEWHALE_HOME") && message.contains("absolute mcp_config_path")
+            message.contains("CODING_ASSISTANT_HOME") && message.contains("absolute mcp_config_path")
         }),
         "{statuses:?}"
     );

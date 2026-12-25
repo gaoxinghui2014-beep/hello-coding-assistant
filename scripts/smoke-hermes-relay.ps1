@@ -9,8 +9,8 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $mockScript = Join-Path $PSScriptRoot 'hermes-mock-gateway.py'
 $sealedVariables = @(
-    'CODEWHALE_LLM_MODE', 'CODING_ASSISTANT_LLM_MODE', 'CODEWHALE_HERMES_URL', 'CODING_ASSISTANT_HERMES_URL',
-    'CODEWHALE_BASE_URL', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_API_KEY'
+    'CODING_ASSISTANT_LLM_MODE', 'CODING_ASSISTANT_HERMES_URL',
+    'CODING_ASSISTANT_BASE_URL', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_API_KEY'
 )
 $onWindows = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
 
@@ -111,7 +111,7 @@ args = [$rendered]
     return $path
 }
 
-function Invoke-Exec([string]$Label, [string]$Mode, [string[]]$Prefix, [string]$ConfigPath, [string]$ModeVariable = 'CODEWHALE_LLM_MODE') {
+function Invoke-Exec([string]$Label, [string]$Mode, [string[]]$Prefix, [string]$ConfigPath) {
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $script:Binary
     $startInfo.WorkingDirectory = $script:Workspace
@@ -124,11 +124,11 @@ function Invoke-Exec([string]$Label, [string]$Mode, [string[]]$Prefix, [string]$
     $arguments = $Prefix + @('exec', '--config', $ConfigPath, '--model', $Model, '--max-turns', '2', "smoke $Label")
     $startInfo.Arguments = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
     $variables = $startInfo.EnvironmentVariables
-    $variables['CODEWHALE_HOME'] = $script:SealedHome
+    $variables['CODING_ASSISTANT_HOME'] = $script:SealedHome
     foreach ($name in $sealedVariables) { $variables.Remove($name) }
     if ($Mode) {
-        $variables[$ModeVariable] = $Mode
-        if ($GatewayPort -ne 8001) { $variables['CODEWHALE_HERMES_URL'] = "http://127.0.0.1:$GatewayPort" }
+        $variables['CODING_ASSISTANT_LLM_MODE'] = $Mode
+        if ($GatewayPort -ne 8001) { $variables['CODING_ASSISTANT_HERMES_URL'] = "http://127.0.0.1:$GatewayPort" }
     }
     $process = New-Object System.Diagnostics.Process
     $process.StartInfo = $startInfo
@@ -152,10 +152,10 @@ function Invoke-Exec([string]$Label, [string]$Mode, [string[]]$Prefix, [string]$
     return @{ Code = $code; Text = $text }
 }
 
-function Invoke-Phase([string]$Label, [string]$Mode, [int]$UpstreamBefore, [int]$GatewayBefore, [bool]$Relayed, [string[]]$Prefix = @(), [string]$ConfigPath = $script:ConfigPath, [string]$ModeVariable = 'CODEWHALE_LLM_MODE') {
+function Invoke-Phase([string]$Label, [string]$Mode, [int]$UpstreamBefore, [int]$GatewayBefore, [bool]$Relayed, [string[]]$Prefix = @(), [string]$ConfigPath = $script:ConfigPath) {
     $route = if ($Mode) { $Mode } else { 'direct' }
     Write-Host "Phase $Label (mode $route)"
-    $result = Invoke-Exec $Label $Mode $Prefix $ConfigPath $ModeVariable
+    $result = Invoke-Exec $Label $Mode $Prefix $ConfigPath
     $upstream = @(Read-Requests $script:UpstreamLog)
     $gateway = @(Read-Requests $script:GatewayLog)
     $labelLog = Join-Path $script:TempRoot "$Label.log"
@@ -177,7 +177,7 @@ function Invoke-Phase([string]$Label, [string]$Mode, [int]$UpstreamBefore, [int]
 
 if (-not $Binary) {
     foreach ($buildProfile in @('debug', 'release')) {
-        $candidate = Join-Path $repoRoot "target\$buildProfile\codewhale.exe"
+        $candidate = Join-Path $repoRoot "target\$buildProfile\coding-assistant.exe"
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             $Binary = $candidate
             break
@@ -185,13 +185,13 @@ if (-not $Binary) {
     }
 }
 if (-not $Binary -or -not (Test-Path -LiteralPath $Binary -PathType Leaf)) {
-    Stop-Smoke 'codewhale binary not found; build it or pass -Binary'
+    Stop-Smoke 'coding-assistant binary not found; build it or pass -Binary'
 }
 $Binary = (Resolve-Path -LiteralPath $Binary).Path
 if (Test-PortOpen $GatewayPort) {
     Stop-Smoke "port $GatewayPort is already in use; free it or pass -GatewayPort"
 }
-$script:TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('codewhale-hermes-smoke-' + [guid]::NewGuid().ToString('N'))
+$script:TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('coding-assistant-hermes-smoke-' + [guid]::NewGuid().ToString('N'))
 $script:SealedHome = Join-Path $script:TempRoot 'home'
 $script:Workspace = Join-Path $script:TempRoot 'ws'
 $script:ConfigPath = Join-Path $script:TempRoot 'config.toml'
@@ -227,17 +227,16 @@ base_url = "http://127.0.0.1:$upstreamPort"
     Wait-Mock $gateway $GatewayPort 'mock gateway' $true
     Invoke-Phase 'hermes-recovered' 'hermes' 3 1 $true
     Invoke-Phase 'direct-bypass' '' 4 2 $false
-    Invoke-Phase 'hermes-legacy-env' 'hermes' 5 2 $true -ModeVariable 'CODING_ASSISTANT_LLM_MODE'
     $flag = @('--llm-mode', 'hermes')
     if ($GatewayPort -ne 8001) { $flag += @('--hermes-url', "http://127.0.0.1:$GatewayPort") }
-    Invoke-Phase 'hermes-flag' '' 6 3 $true -Prefix $flag
+    Invoke-Phase 'hermes-flag' '' 5 2 $true -Prefix $flag
     Stop-Mock $gateway
     $gateway = $null
     Wait-Mock $null $GatewayPort 'mock gateway' $false
-    Invoke-Phase 'hermes-supervised' '' 7 4 $true -ConfigPath (Write-SupervisedConfig $upstreamPort)
+    Invoke-Phase 'hermes-supervised' '' 6 3 $true -ConfigPath (Write-SupervisedConfig $upstreamPort)
     if ($onWindows) {
         Wait-Mock $null $GatewayPort 'supervised gateway' $false
-        Write-Host '  the supervised gateway stopped with its Codewhale process'
+        Write-Host '  the supervised gateway stopped with its Coding Assistant process'
     }
 } finally {
     Stop-Mock $gateway
@@ -248,5 +247,5 @@ base_url = "http://127.0.0.1:$upstreamPort"
         Remove-Tree $script:TempRoot
     }
 }
-Write-Host 'Smoke passed (8 phases).'
+Write-Host 'Smoke passed (7 phases).'
 exit 0

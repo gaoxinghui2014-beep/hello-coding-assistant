@@ -1,6 +1,6 @@
 //! Golden-buffer contract for the Tideline notifications inbox (spec §5a/
 //! §5c). Goldens: `notifications_{w}x{h}` at the four blocker sizes.
-//! Re-bless with `CODEWHALE_BLESS_GOLDENS=1`.
+//! Re-bless with `CODING_ASSISTANT_BLESS_GOLDENS=1`.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -11,7 +11,7 @@ use super::{
     tideline_inbox_hitboxes,
 };
 use crate::tui::golden_harness::{BLOCKER_SIZES, assert_matches_golden, render_golden_text};
-use codewhale_palette::UI_THEME;
+use coding_assistant_palette::UI_THEME;
 
 fn record(kind: NotificationKind, title: &str, at: &str, read: bool) -> TidelineInboxRecord {
     TidelineInboxRecord {

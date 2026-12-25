@@ -25,7 +25,7 @@
 //! When the root and the table disagree, memory resolves it (the table's
 //! `base_url` wins; the root `api_key` wins, because that is the key the TUI
 //! sent) but disk never does: both keys stay where they are until the user
-//! runs `codewhale config migrate --prefer ...` or writes that value.
+//! runs `coding-assistant config migrate --prefer ...` or writes that value.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -82,7 +82,7 @@ impl LegacyRootField {
     }
 }
 
-/// How a conflicting pair is resolved on disk by `codewhale config migrate`.
+/// How a conflicting pair is resolved on disk by `coding-assistant config migrate`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LegacyRootPrefer {
     /// Keep the top-level value; it replaces the table value.
@@ -284,7 +284,7 @@ impl fmt::Display for LegacyRootNote {
                     write!(
                         f,
                         "top-level {}{} differs from [{table}] {}; {in_use} is in use \
-                         (run `codewhale config migrate --prefer top-level|table`)",
+                         (run `coding-assistant config migrate --prefer top-level|table`)",
                         scope_prefix(scope),
                         field.key(),
                         field.key()
@@ -328,7 +328,7 @@ enum Mode {
 }
 
 /// The vendor whose official host a root `base_url` names, if it is not
-/// DeepSeek's. Loopback hosts and Codewhale's own env-dependent endpoint never
+/// DeepSeek's. Loopback hosts and Coding Assistant's own env-dependent endpoint never
 /// count: a local server is not another vendor.
 #[must_use]
 pub fn legacy_root_owner(base_url: &str) -> Option<ProviderKind> {
@@ -351,7 +351,7 @@ pub fn legacy_root_owner(base_url: &str) -> Option<ProviderKind> {
         .filter(|kind| {
             !matches!(
                 kind,
-                ProviderKind::Deepseek | ProviderKind::Custom | ProviderKind::Codewhale
+                ProviderKind::Deepseek | ProviderKind::Custom | ProviderKind::CodingAssistant
             )
         })
         .find(|kind| crate::provider_base_url_is_official(*kind, trimmed))

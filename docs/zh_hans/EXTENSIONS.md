@@ -18,8 +18,8 @@
 提示词片段、保存计数、结构化结果和清理。后者是普通 ESM，不需要编译器或安装依赖。
 
 1. 在配置中显式设置 `[features] extension_host = true`，或使用
-   `codewhale --enable extension_host` 启动。功能开关放在子命令前。
-2. 在 Codewhale 会话中运行 `/plugin install ./docs/examples/plugins/mod-extension`。
+   `coding-assistant --enable extension_host` 启动。功能开关放在子命令前。
+2. 在 Coding Assistant 会话中运行 `/plugin install ./docs/examples/plugins/mod-extension`。
 3. 运行 `/plugin validate mod-extension` 和 `/plugin show mod-extension`，审查 Native
    能力、源代码和权限。
 4. `/plugin enable mod-extension` 会在缺少信任时显示审查流程。由本人执行审查给出的
@@ -30,18 +30,18 @@
    命令、监听器和提示词片段，保留计数。
 
 协助编写插件的 agent 应在安装和验证后把审查交给本人，不应自动信任或启用插件。
-运行 `codewhale plugins trust` 或 `codewhale plugins enable` 的 shell 命令和其他
+运行 `coding-assistant plugins trust` 或 `coding-assistant plugins enable` 的 shell 命令和其他
 shell 命令一样经过会话审批：Ask 询问本人，Auto-Review 由审查模型判断，Full Access
 直接运行，因此 Full Access 下的 agent 可以信任并启用它自己编写的插件。每次信任都记录
 批准者。agent 运行的每条命令（shell 命令、持久终端、验证与测试运行、Python 内核里运行的代码、它用
-`start_mcp_server` 启动的 MCP 服务器）都带有 agent 标记 `CODEWHALE_AGENT_PROJECT`，值为会话
+`start_mcp_server` 启动的 MCP 服务器）都带有 agent 标记 `CODING_ASSISTANT_AGENT_PROJECT`，值为会话
 所在项目，与沙箱和权限模式无关；在 Auto-Review 下，shell 与验证器运行还会附带
-`CODEWHALE_AGENT_POSTURE=auto_review` 以及 `CODEWHALE_AGENT_THREAD_ID`、
-`CODEWHALE_AGENT_TURN_ID` 和 `CODEWHALE_AGENT_TOOL_CALL_ID`，使 `plugins trust` 与
+`CODING_ASSISTANT_AGENT_POSTURE=auto_review` 以及 `CODING_ASSISTANT_AGENT_THREAD_ID`、
+`CODING_ASSISTANT_AGENT_TURN_ID` 和 `CODING_ASSISTANT_AGENT_TOOL_CALL_ID`，使 `plugins trust` 与
 `plugins enable` 记录为 Auto-Review 下的 agent（而不是命令行）；钩子、配置文件中的 MCP 服务器和终端应用里的 `/plugin trust`
 不带标记。带有标记时，信任和启用都记为该 agent，仅限该项目，即使
 提示是通过终端回答的也一样，绝不记为本人；而且只能信任从该项目内的文件夹用
-`codewhale install` 安装的插件（依据插件包的 `.installed-from` 记录），否则拒绝并交给本人。
+`coding-assistant install` 安装的插件（依据插件包的 `.installed-from` 记录），否则拒绝并交给本人。
 没有标记时，`--yes` 记为命令行，不授予任何宿主服务；在本人终端里回答提示记为本人。这个
 标记只是标签而不是锁：在 Full Access 下 agent 可以把它去掉，此时记录显示为命令行。`--review-token` 是插件包审查令牌
 （`<content-hash>.<capability-hash>`），不是宿主服务审查令牌。
@@ -50,10 +50,10 @@ agent 批准的插件仅在其记录命名的项目内活跃，并在该项目�
 ## 入口、审查与生命周期
 
 新插件包使用 Agent Plugins v1.0.0 的 `plugin.json`。在
-`extensions["net.codewhale"].native.path` 指定包内的普通 `.mjs`、`.js` 或 `.mts`
+`extensions["net.coding-assistant"].native.path` 指定包内的普通 `.mjs`、`.js` 或 `.mts`
 ES 模块文件；功能开启时目录及其他后缀会被拒绝。功能关闭时，Native 入口只列入
-清单，不执行。用户目录是 `~/.codewhale/plugins/`，工作区目录是
-`<workspace>/.codewhale/plugins/`。
+清单，不执行。用户目录是 `~/.coding-assistant/plugins/`，工作区目录是
+`<workspace>/.coding-assistant/plugins/`。
 
 `native.paths` 可声明多个入口，最多 64 个。它们按声明顺序激活，共用一个所有者；
 某个入口激活失败时，只撤销该入口：已激活的入口保持注册，后续入口仍会激活；只有
@@ -199,7 +199,7 @@ exec.agent, prompt, agentOptions: { model } }, signal, delivery })` 先运行该
 `agent/created` 监听器：其中子智能体的 `ctx.systemPrompt.section({ name:
 PERSONA_PREFIX_SECTION, ... })` 设置最多 32 KiB 的角色设定，追加到该子智能体自己的系统提示并记入其启动清单；
 `ctx.tools.restrict({ deny })` 只会增加禁用工具。随后 Engine 通过本轮的审批流程以普通 `agent` 启动该子智能体：
-插件的调用需要单独审批，不会复用模型的授权。子智能体运行在 Codewhale 现有的子智能体管理器中，
+插件的调用需要单独审批，不会复用模型的授权。子智能体运行在 Coding Assistant 现有的子智能体管理器中，
 受父级权限和预算限制。返回的对象在子智能体接收首条消息后才完成；`result` 等待子智能体结束并返回文本输出与停止原因；
 `dispose()` 停止该子智能体及其后代。`delivery: 'caller'` 只把结果交给插件，不交给父模型。
 插件未释放的子智能体会在调用结束时停止。`ctx.tools.get(name, exec.agent)` 报告调用方是否拥有某个工具。
@@ -257,12 +257,12 @@ DSH 的 `allow` 被视为不干预，每个所有者提示一次；不能预先�
 和审批检查。理由及上下文沿用现有清理与大小限制。
 
 该桥接作用于 Engine 会话的模型工具、受 gate 管理的 code-mode 调用及 `exec.core`
-调用。编辑器通过 ACP（`codewhale serve --acp`）驱动的会话获得同一个插件宿主，并受相同的
+调用。编辑器通过 ACP（`coding-assistant serve --acp`）驱动的会话获得同一个插件宿主，并受相同的
 `[features]` 开关（`extension_host`、`mcp`）约束：已审查的插件工具（TypeScript 与 DSH）和
-Codewhale 中配置的 MCP 服务器会作为 ACP 工具调用出现，并通过会话的权限设置询问；Plan 保持只读。
+Coding Assistant 中配置的 MCP 服务器会作为 ACP 工具调用出现，并通过会话的权限设置询问；Plan 保持只读。
 插件工具通过 `exec.core` 请求核心执行需要审批的工具时，审批请求显示在该插件
 工具的调用上，并写明嵌套工具及其输入。
-ACP 服务器的能力声明会说明这一点（`agentCapabilities._meta.codewhale`）。ACP 客户端在
+ACP 服务器的能力声明会说明这一点（`agentCapabilities._meta.coding-assistant`）。ACP 客户端在
 `mcpServers` 中传入的服务器和已配置的 shell hooks 不会挂载。`prepend`/`global` 顺序
 覆盖、包裹实际执行的中间件、DSH 运行时句柄和执行后结果改写均不支持。Native
 `tool_call_after` 仍是只观察的契约。
@@ -286,7 +286,7 @@ Rust 只选择当前 Engine 所需、仍有效并具有已审查 Native 权限�
 会被明确拒绝。
 
 已审查的 DSH 组合可以通过 `shellHooks` 注册兼容的命令钩子。启用宿主特性后，
-Codewhale 的十六个触发点使用同一个固定 Builtin 运行器和 Rust 管理的进程驱动器。
+Coding Assistant 的十六个触发点使用同一个固定 Builtin 运行器和 Rust 管理的进程驱动器。
 Rust 保留钩子审批、进程环境和最终判定；`ShellEnv` 值留在 Rust 中。强制延续、
 observer 引导、非命令钩子和异步方言命令不受支持，且会明确报告。Native 钩子的
 `allow` 不能批准工具。
@@ -294,7 +294,7 @@ observer 引导、非命令钩子和异步方言命令不受支持，且会明�
 ## 插件本地状态
 
 `ctx.storage.get(key)`、`set(key, json)`、`delete(key)` 操作 Rust 已指定的 `dataDir`
-（本人审查的插件位于 `~/.codewhale/extension-host/data/plugins/<name>-<id>`，agent 批准的插件位于 `~/.codewhale/extension-host/data-agent/<digest>/plugins/<name>-<id>`，其中 `<digest>` 为归一化项目路径的 128 位十六进制摘要）
+（本人审查的插件位于 `~/.coding-assistant/extension-host/data/plugins/<name>-<id>`，agent 批准的插件位于 `~/.coding-assistant/extension-host/data-agent/<digest>/plugins/<name>-<id>`，其中 `<digest>` 为归一化项目路径的 128 位十六进制摘要）
 内的普通 JSON。状态跨重启和代际保留；停用和卸载不会删除该目录。该服务不暴露
 会话历史或凭据。所有者开始清理后拒绝访问，也拒绝链接文件、损坏记录和超限写入。
 
@@ -386,7 +386,7 @@ Plan 下拒绝。在子智能体中，这类操作不会随子智能体的文件
 操作，无论是否获准，都记录在结果的 `core_calls` 元数据的 `broker_acts` 中（前 50 条及总数）。
 工具在发起操作后失败时，返回的失败结果带有错误文本和这份记录。操作计入每次工具调用的 50 次
 嵌套调用上限，与其 `core/call` 共用；同时最多四个在门禁上等待，更多的操作排队等待空位。
-`plugins` 服务从不经审查授予：只有 Codewhale 自带的内置 creator 模块持有它，而且仅限会话
+`plugins` 服务从不经审查授予：只有 Coding Assistant 自带的内置 creator 模块持有它，而且仅限会话
 自身的 agent，不含子智能体。
 
 ## 兼容边界

@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use codewhale_workflow_py::testing::{FakeDriver, FakeReply};
-use codewhale_workflow_py::{
+use coding_assistant_workflow_py::testing::{FakeDriver, FakeReply};
+use coding_assistant_workflow_py::{
     DriverError, ProgressEvent, SpawnedTask, TaskCompletion, TaskRequest, WorkflowDriver,
     WorkflowPyError, WorkflowRunCancel, WorkflowVm, normalize_task_cwd, normalize_task_cwd_in,
     validate_workflow_source,
@@ -406,13 +406,13 @@ async fn parallel_accepts_direct_task_coroutines_and_type_kwarg() {
 #[test]
 fn checked_in_python_workflows_parse_cleanly() {
     for source in [
-        include_str!("../../../.codewhale/workflows/issue_audit.workflow.py"),
-        include_str!("../../../.codewhale/workflows/operate_best_of_n.workflow.py"),
-        include_str!("../../../.codewhale/workflows/operate_evolution_search.workflow.py"),
-        include_str!("../../../.codewhale/workflows/operate_parallel_scout.workflow.py"),
-        include_str!("../../../.codewhale/workflows/operate_read_audit.workflow.py"),
-        include_str!("../../../.codewhale/workflows/operate_staged_fix.workflow.py"),
-        include_str!("../../../.codewhale/workflows/stopship.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/issue_audit.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/operate_best_of_n.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/operate_evolution_search.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/operate_parallel_scout.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/operate_read_audit.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/operate_staged_fix.workflow.py"),
+        include_str!("../../../.coding-assistant/workflows/stopship.workflow.py"),
     ] {
         validate_workflow_source(source).expect("checked-in workflow should parse");
     }
@@ -421,17 +421,17 @@ fn checked_in_python_workflows_parse_cleanly() {
 struct MockTools;
 
 #[async_trait::async_trait]
-impl codewhale_workflow_py::ToolInvoker for MockTools {
+impl coding_assistant_workflow_py::ToolInvoker for MockTools {
     async fn invoke(
         &self,
-        request: codewhale_workflow_py::ToolCallRequest,
-    ) -> Result<codewhale_workflow_py::ToolCallResponse, DriverError> {
+        request: coding_assistant_workflow_py::ToolCallRequest,
+    ) -> Result<coding_assistant_workflow_py::ToolCallResponse, DriverError> {
         match request.tool.as_str() {
-            "echo" => Ok(codewhale_workflow_py::ToolCallResponse {
+            "echo" => Ok(coding_assistant_workflow_py::ToolCallResponse {
                 ok: true,
                 result: json!({"content": request.input, "metadata": null, "truncated": null}),
             }),
-            "fail_tool" => Ok(codewhale_workflow_py::ToolCallResponse {
+            "fail_tool" => Ok(coding_assistant_workflow_py::ToolCallResponse {
                 ok: false,
                 result: json!({"content": "tool boom"}),
             }),
@@ -443,7 +443,7 @@ impl codewhale_workflow_py::ToolInvoker for MockTools {
                     .and_then(Value::as_str)
                     .unwrap_or("");
                 match mode {
-                    "list" | "search" | "describe" => Ok(codewhale_workflow_py::ToolCallResponse {
+                    "list" | "search" | "describe" => Ok(coding_assistant_workflow_py::ToolCallResponse {
                         ok: true,
                         result: json!({
                             "content": {
@@ -454,7 +454,7 @@ impl codewhale_workflow_py::ToolInvoker for MockTools {
                             "truncated": null
                         }),
                     }),
-                    "load" => Ok(codewhale_workflow_py::ToolCallResponse {
+                    "load" => Ok(coding_assistant_workflow_py::ToolCallResponse {
                         ok: true,
                         result: json!({
                             "content": {"loaded": request.input.get("names").cloned().unwrap_or(json!([]))},
@@ -468,12 +468,12 @@ impl codewhale_workflow_py::ToolInvoker for MockTools {
                             .and_then(Value::as_str)
                             .unwrap_or("");
                         if op == "files" {
-                            Ok(codewhale_workflow_py::ToolCallResponse {
+                            Ok(coding_assistant_workflow_py::ToolCallResponse {
                                 ok: true,
                                 result: json!({"content": {"name": "grep_files"}, "truncated": null}),
                             })
                         } else {
-                            Ok(codewhale_workflow_py::ToolCallResponse {
+                            Ok(coding_assistant_workflow_py::ToolCallResponse {
                                 ok: false,
                                 result: json!({"content": format!("unknown op {op}")}),
                             })
@@ -482,7 +482,7 @@ impl codewhale_workflow_py::ToolInvoker for MockTools {
                     _ => Err(DriverError::Rejected("unknown mode".into())),
                 }
             }
-            "grep_files" => Ok(codewhale_workflow_py::ToolCallResponse {
+            "grep_files" => Ok(coding_assistant_workflow_py::ToolCallResponse {
                 ok: true,
                 result: json!({"content": ["match.rs"], "truncated": null}),
             }),

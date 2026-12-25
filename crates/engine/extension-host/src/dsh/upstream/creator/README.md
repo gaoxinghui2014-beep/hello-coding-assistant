@@ -1,7 +1,7 @@
 # DeepSeek Harness creator files, pinned
 
 Byte-for-byte copies of the files DeepSeek Harness 0.2.2-rc.1 uses for its
-Creator mode, kept so Codewhale hosts the same tool and skill text rather than
+Creator mode, kept so Coding Assistant hosts the same tool and skill text rather than
 a rewrite. `UPSTREAM.json` records the package, version, upstream path and
 SHA-256 of every file; `test/creator-pin.test.mjs` fails when a file drifts.
 

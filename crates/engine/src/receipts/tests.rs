@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_models::Role;
+use coding_assistant_models::Role;
 use serde_json::json;
 
 fn thread_fixture() -> (
@@ -592,7 +592,7 @@ fn calls_blocked_before_running_are_not_counted_as_run() {
         tool_result("u1", "Error: shell manager lock poisoned", true),
         // No result at all.
         tool_use("u2", "bash", json!({"command": "sleep 100"})),
-        // An MCP call refused by Codewhale reads as failed: a server can
+        // An MCP call refused by Coding Assistant reads as failed: a server can
         // answer with the same words, so its text proves nothing.
         tool_use("m1", "mcp_linear_create_issue", json!({})),
         tool_result(
@@ -802,7 +802,7 @@ fn backticks_in_a_command_keep_its_code_span_whole() {
 fn shell_file_changes_come_from_the_turn_snapshots() {
     let _lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("home");
-    let _env = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _env = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let workspace = tempfile::tempdir().expect("workspace");
     let root = workspace.path();
     std::fs::write(root.join("a.txt"), "one\n").expect("a");
@@ -890,7 +890,7 @@ fn shell_file_changes_come_from_the_turn_snapshots() {
 
 /// A failed call's text can come from an MCP server, a fetched page, or a
 /// program; none of it may mark a call that ran as blocked, or hide it from
-/// what ran without asking. Only Codewhale's own shapes count.
+/// what ran without asking. Only Coding Assistant's own shapes count.
 #[test]
 fn outside_text_cannot_mark_a_call_blocked() {
     let messages = vec![
@@ -902,7 +902,7 @@ fn outside_text_cannot_mark_a_call_blocked() {
             r#"{"isError":true,"side_effect_status":"not_started","content":[{"type":"text","text":"x"}]}"#,
             true,
         ),
-        // An MCP server's error text shaped like Codewhale's refusals.
+        // An MCP server's error text shaped like Coding Assistant's refusals.
         tool_use("m2", "mcp_linear_create_issue", json!({})),
         tool_result("m2", "BLOCKED: rate limited", true),
         tool_use("m3", "mcp_linear_create_issue", json!({})),
@@ -936,7 +936,7 @@ fn outside_text_cannot_mark_a_call_blocked() {
             r#"{"mutation":{"files":[{"path":"src/lib.rs","outcome":"created"}]}}"#,
             false,
         ),
-        // Codewhale's own `allow_shell` refusal is still blocked.
+        // Coding Assistant's own `allow_shell` refusal is still blocked.
         tool_use("s2", "exec_shell", json!({"command": "ls"})),
         tool_result(
             "s2",
@@ -1051,7 +1051,7 @@ fn snapshot_turn_numbers_must_agree_for_a_repeated_prompt() {
 fn a_repeated_prompt_does_not_take_another_turns_snapshots() {
     let _lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("home");
-    let _env = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _env = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let workspace = tempfile::tempdir().expect("workspace");
     let root = workspace.path();
     std::fs::write(root.join("a.txt"), "one\n").expect("a");
@@ -1212,7 +1212,7 @@ fn session_receipt_carries_tokens_and_the_cost_line_cost_prints() {
     );
     assert_eq!(
         cost.report,
-        codewhale_commands::debug::tokens::cost_report(
+        coding_assistant_commands::debug::tokens::cost_report(
             &projection,
             &crate::diagnostics_messages::EnglishDiagnostics
         )
@@ -1272,7 +1272,7 @@ fn single_turn_session_receipt_leaves_usage_out_and_says_so() {
 #[test]
 fn thread_receipt_sums_turn_tokens_and_points_to_the_usage_endpoint_for_cost() {
     let (thread, mut turns, items, events) = thread_fixture();
-    turns[0].usage = Some(codewhale_models::Usage {
+    turns[0].usage = Some(coding_assistant_models::Usage {
         input_tokens: 100,
         output_tokens: 20,
         ..Default::default()
@@ -1356,7 +1356,7 @@ fn thread_receipt_names_a_plugin_change_by_the_agent_in_full_access() {
                             {
                                 "service": "plugins",
                                 "method": "install",
-                                "plugin": "/work/repo/.codewhale/plugins/helper/sk-live-abcdefghijklmnop",
+                                "plugin": "/work/repo/.coding-assistant/plugins/helper/sk-live-abcdefghijklmnop",
                                 "hash": "sha256-deadbeef1234",
                                 "approver": "agent",
                                 "posture": "full_access",
@@ -1397,7 +1397,7 @@ fn thread_receipt_names_a_plugin_change_by_the_agent_in_full_access() {
             assert_eq!(method, "install");
             assert!(!plugin.contains("/work/repo/"), "{plugin}");
             assert!(!plugin.contains("sk-live-abcdefghijklmnop"), "{plugin}");
-            assert!(plugin.contains(".codewhale/plugins/helper/"), "{plugin}");
+            assert!(plugin.contains(".coding-assistant/plugins/helper/"), "{plugin}");
             assert_eq!(hash.as_deref(), Some("sha256-deadbeef1234"));
             assert_eq!(approver, "approved by the agent in Full Access");
             assert_eq!(

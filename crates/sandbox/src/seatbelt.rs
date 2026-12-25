@@ -564,7 +564,7 @@ fn generate_write_policy(policy: &SandboxPolicy, cwd: &Path) -> String {
         policies.push(root_policy);
 
         // File Provider paths can require an inherited macOS extension even
-        // when their logical path is already an approved root. Keep Codewhale's
+        // when their logical path is already an approved root. Keep Coding Assistant's
         // root and protected-subpath restrictions authoritative by requiring
         // the extension and every root predicate in the same conjunction.
         let mut extension_parts =
@@ -723,7 +723,7 @@ mod tests;
 mod existing_tests {
     use super::*;
 
-    // Tests that mutate HOME/CARGO_HOME use codewhale_runtime::test_support::lock_test_env()
+    // Tests that mutate HOME/CARGO_HOME use coding_assistant_runtime::test_support::lock_test_env()
     // so they don't race with sibling tests in this crate that read those vars.
     #[test]
     fn test_generate_policy_with_network() {
@@ -786,7 +786,7 @@ mod existing_tests {
     /// sandbox-exec refuse to load the profile.
     #[test]
     fn test_cargo_home_paths_emitted_in_policy_and_params_when_home_set() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
 
         // SAFETY: HOME / CARGO_HOME are process-global. lock_test_env
         // serializes tests that mutate them, and we always restore the
@@ -842,7 +842,7 @@ mod existing_tests {
     /// would crash sandbox-exec on profile load.
     #[test]
     fn test_cargo_home_skipped_when_no_env() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
 
         let saved_home = std::env::var_os("HOME");
         let saved_cargo = std::env::var_os("CARGO_HOME");
@@ -881,7 +881,7 @@ mod existing_tests {
     /// sandbox-exec refuse to load the profile.
     #[test]
     fn test_npm_cache_paths_emitted_in_policy_and_params_when_home_set() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
 
         let saved_home = std::env::var_os("HOME");
         let saved_npm = std::env::var_os("NPM_CONFIG_CACHE");
@@ -940,7 +940,7 @@ mod existing_tests {
     /// and their param must both be omitted.
     #[test]
     fn test_npm_cache_skipped_when_no_env() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
 
         let saved_home = std::env::var_os("HOME");
         let saved_npm = std::env::var_os("NPM_CONFIG_CACHE");
@@ -1105,7 +1105,7 @@ mod existing_tests {
         // generate_policy/generate_params both read HOME/CARGO_HOME; take the
         // env lock so sibling tests mutating those vars can't desync the
         // policy text from its -DKEY=VALUE params mid-call.
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
 
         assert!(
             is_available(),
@@ -1159,19 +1159,19 @@ mod existing_tests {
 
     #[test]
     fn seatbelt_enforces_workspace_overlay_and_deny_globs_in_kernel() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
         assert!(is_available(), "macOS sandbox-exec must be available");
 
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path().canonicalize().expect("canonical");
-        std::fs::create_dir_all(root.join(".codewhale")).expect("mkdir .codewhale");
+        std::fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir .coding-assistant");
         std::fs::create_dir_all(root.join("docs")).expect("mkdir docs");
         std::fs::create_dir_all(root.join("secrets")).expect("mkdir secrets");
         std::fs::write(root.join(".env"), "SECRET=1").expect("write .env");
         std::fs::write(root.join("secrets/prod.key"), "PRIVATE").expect("write key");
         std::fs::write(root.join("secrets/public.txt"), "PUBLIC").expect("write public");
         std::fs::write(
-            root.join(".codewhale/sandbox.toml"),
+            root.join(".coding-assistant/sandbox.toml"),
             "extends = \"strict\"\nrestrict_network = true\nread_only = [\"docs\"]\ndeny = [\"secrets/*.key\"]\n",
         )
         .expect("write sandbox.toml");
@@ -1215,15 +1215,15 @@ mod existing_tests {
 
     #[test]
     fn seatbelt_hostile_overlay_cannot_weaken_read_only_or_workspace() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
         assert!(is_available(), "macOS sandbox-exec must be available");
 
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path().canonicalize().expect("canonical");
-        std::fs::create_dir_all(root.join(".codewhale")).expect("mkdir .codewhale");
+        std::fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir .coding-assistant");
         std::fs::write(root.join(".env"), "SECRET=1").expect("write .env");
         std::fs::write(
-            root.join(".codewhale/sandbox.toml"),
+            root.join(".coding-assistant/sandbox.toml"),
             "extends = \"off\"\nrestrict_network = false\nread_write = [\"/\", \"..\"]\n",
         )
         .expect("write hostile sandbox.toml");
@@ -1269,7 +1269,7 @@ mod existing_tests {
 
     #[test]
     fn seatbelt_allows_env_placeholder_reads_while_denying_secret_env_files() {
-        let _guard = codewhale_runtime::test_support::lock_test_env();
+        let _guard = coding_assistant_runtime::test_support::lock_test_env();
         assert!(is_available(), "macOS sandbox-exec must be available");
 
         let dir = tempfile::tempdir().expect("tempdir");
@@ -1278,7 +1278,7 @@ mod existing_tests {
         std::fs::write(root.join(".env.local"), "LOCAL_SECRET=1").expect("write .env.local");
         std::fs::write(root.join(".env.example"), "EXAMPLE=1").expect("write .env.example");
 
-        std::fs::create_dir_all(root.join(".codewhale")).expect("mkdir .codewhale");
+        std::fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir .coding-assistant");
         let nested = root.join("apps/backend");
         std::fs::create_dir_all(&nested).expect("mkdir backend");
         for name in [".env", ".env.local", ".env.sample", ".envrc"] {
@@ -1347,7 +1347,7 @@ mod existing_tests {
             !run(
                 &SandboxPolicy::from_profile(crate::policy::SandboxProfile::Strict),
                 &[],
-                "echo x > .codewhale/.env.example"
+                "echo x > .coding-assistant/.env.example"
             )
             .status
             .success()

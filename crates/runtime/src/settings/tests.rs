@@ -58,8 +58,8 @@ fn low_motion_override_detector_agrees_with_env_overlay() {
 // Cross-process settings integrity
 // -----------------------------------------------------------------------
 //
-// The in-process mutex says nothing about a *second* Codewhale process on
-// the same home directory — a second TUI, `codewhale exec`, the runtime HTTP
+// The in-process mutex says nothing about a *second* Coding Assistant process on
+// the same home directory — a second TUI, `coding-assistant exec`, the runtime HTTP
 // surface in another instance. Two of those doing load/modify/save at once
 // is the same last-save-wins bug the in-process lock was added to prevent,
 // and no amount of thread-based testing can observe it: threads share the
@@ -67,18 +67,18 @@ fn low_motion_override_detector_agrees_with_env_overlay() {
 // real child process.
 //
 // The child is this same test binary, re-invoked with `--ignored --exact`
-// on the helper below. It inherits the sealed `HOME`/`CODEWHALE_HOME`
+// on the helper below. It inherits the sealed `HOME`/`CODING_ASSISTANT_HOME`
 // through its environment, so both processes resolve the same
 // `settings.toml`.
 
 /// Selects which child behavior [`settings_cross_process_child_helper`] runs.
-const CHILD_ROLE_ENV: &str = "CODEWHALE_TEST_SETTINGS_CHILD_ROLE";
+const CHILD_ROLE_ENV: &str = "CODING_ASSISTANT_TEST_SETTINGS_CHILD_ROLE";
 /// Path of the parent↔child handshake file. Its meaning is per-role: the
 /// slow writer *creates* it once its transaction is open; the reader *waits*
 /// for it as a stop signal.
-const CHILD_SIGNAL_ENV: &str = "CODEWHALE_TEST_SETTINGS_CHILD_SIGNAL";
+const CHILD_SIGNAL_ENV: &str = "CODING_ASSISTANT_TEST_SETTINGS_CHILD_SIGNAL";
 /// Where the child writes what it observed, for the parent to assert on.
-const CHILD_RESULT_ENV: &str = "CODEWHALE_TEST_SETTINGS_CHILD_RESULT";
+const CHILD_RESULT_ENV: &str = "CODING_ASSISTANT_TEST_SETTINGS_CHILD_RESULT";
 
 /// The other process in the cross-process regressions.
 ///
@@ -98,9 +98,9 @@ fn settings_cross_process_child_helper() {
     // the isolated per-process test root and never touch the parent's file.
     // The child is a fresh process, so the acquisition is uncontended.
     let _env_lock = crate::test_support::lock_test_env();
-    let inherited_home = std::env::var_os("CODEWHALE_HOME")
-        .expect("settings child needs an inherited Codewhale home");
-    let _state_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", inherited_home);
+    let inherited_home = std::env::var_os("CODING_ASSISTANT_HOME")
+        .expect("settings child needs an inherited Coding Assistant home");
+    let _state_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", inherited_home);
     let signal =
         PathBuf::from(std::env::var(CHILD_SIGNAL_ENV).expect("child helper needs a signal path"));
 
@@ -189,9 +189,9 @@ fn spawn_settings_child(
         .env(CHILD_SIGNAL_ENV, signal)
         .env("HOME", home)
         .env("USERPROFILE", home)
-        .env("CODEWHALE_HOME", home.join(".codewhale"))
+        .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
         .env_remove("DEEPSEEK_CONFIG_PATH")
-        .env_remove("CODEWHALE_CONFIG_PATH")
+        .env_remove("CODING_ASSISTANT_CONFIG_PATH")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     if let Some(result) = result {
@@ -205,9 +205,9 @@ fn seal_settings_home_for_test(home: &Path) -> Vec<crate::test_support::EnvVarGu
     vec![
         EnvVarGuard::set("HOME", home),
         EnvVarGuard::set("USERPROFILE", home),
-        EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale")),
+        EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant")),
         EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH"),
-        EnvVarGuard::remove("CODEWHALE_CONFIG_PATH"),
+        EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH"),
     ]
 }
 
@@ -792,10 +792,10 @@ fn default_settings_use_spacious_transcript_spacing() {
 
 #[test]
 fn density_hints_match_selectable_values() {
-    use codewhale_localization::{Locale, tr_key};
+    use coding_assistant_localization::{Locale, tr_key};
 
     for key in ["transcript_spacing", "composer_density"] {
-        let setting = codewhale_config::setting(key).expect("density setting");
+        let setting = coding_assistant_config::setting(key).expect("density setting");
         let expected = setting.values().expect("density choices").join(" | ");
         let hint = setting.ui.expect("density setting row").description;
         for &locale in Locale::shipped() {
@@ -1409,14 +1409,14 @@ fn tool_collapse_threshold_is_not_a_settings_key() {
 #[test]
 fn display_localizes_header_and_config_file_label() {
     let settings = Settings::default();
-    let en = settings.display(codewhale_localization::Locale::En);
+    let en = settings.display(coding_assistant_localization::Locale::En);
     assert!(en.contains("Settings:"), "english header missing:\n{en}");
     assert!(
         en.contains("Config file:"),
         "english config label missing:\n{en}"
     );
 
-    let zh = settings.display(codewhale_localization::Locale::ZhHans);
+    let zh = settings.display(coding_assistant_localization::Locale::ZhHans);
     assert!(zh.contains("设置"), "chinese header missing:\n{zh}");
     assert!(
         zh.contains("配置文件"),
@@ -1436,7 +1436,7 @@ fn display_does_not_present_archived_route_preferences_as_current_defaults() {
         ..Settings::default()
     };
 
-    let display = settings.display(codewhale_localization::Locale::En);
+    let display = settings.display(coding_assistant_localization::Locale::En);
 
     assert!(display.contains("model defaults:     config.toml (use /config)"));
     for archived in [
@@ -1485,8 +1485,8 @@ fn legacy_default_model_keeps_its_spelling_for_custom_deepseek_endpoints() {
     .unwrap();
     config.apply_saved_selection(&settings);
     let model = config.default_model();
-    let wire = codewhale_config::route::resolve_model(
-        codewhale_config::ProviderKind::Deepseek,
+    let wire = coding_assistant_config::route::resolve_model(
+        coding_assistant_config::ProviderKind::Deepseek,
         &model,
         Some(&config.active_route_base_url()),
     )
@@ -1907,7 +1907,7 @@ fn tilix_and_terminator_cap_redraws_without_disabling_motion() {
             // test isolates the VTE signal instead, so keep that separate
             // platform heuristic from changing its motion assertions.
             #[cfg(windows)]
-            std::env::set_var("WT_SESSION", "codewhale-test");
+            std::env::set_var("WT_SESSION", "coding-assistant-test");
         }
         let mut settings = animated_settings();
         assert!(!settings.low_motion, "default is animated");
@@ -2150,7 +2150,7 @@ fn terminal_multiplexer_caps_redraws_without_disabling_motion() {
             }
             std::env::set_var(var, val);
             #[cfg(windows)]
-            std::env::set_var("WT_SESSION", "codewhale-test");
+            std::env::set_var("WT_SESSION", "coding-assistant-test");
         }
         let mut settings = animated_settings();
         assert!(!settings.low_motion, "default is animated");
@@ -2476,15 +2476,15 @@ fn startup_mode_writes_accept_act_plan_operate() {
 fn legacy_startup_modes_migrate_without_losing_permission_intent() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let codewhale_home = tmp.path().join(".codewhale");
-    std::fs::create_dir_all(&codewhale_home).expect("codewhale home");
+    let coding_assistant_home = tmp.path().join(".coding-assistant");
+    std::fs::create_dir_all(&coding_assistant_home).expect("coding-assistant home");
     std::fs::write(
-        codewhale_home.join("settings.toml"),
+        coding_assistant_home.join("settings.toml"),
         "default_mode = \"yolo\"\n",
     )
     .expect("legacy settings");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::set("CODEWHALE_HOME", &codewhale_home);
+    let _coding_assistant_home = EnvVarRestore::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let _home = EnvVarRestore::set("HOME", tmp.path());
 
     let loaded = Settings::load_persisted().expect("load legacy settings");
@@ -2493,7 +2493,7 @@ fn legacy_startup_modes_migrate_without_losing_permission_intent() {
     assert_eq!(loaded.permission_posture.as_deref(), Some("full-access"));
 
     std::fs::write(
-        codewhale_home.join("settings.toml"),
+        coding_assistant_home.join("settings.toml"),
         "default_mode = \"operate\"\n",
     )
     .expect("operate startup settings");
@@ -2507,8 +2507,8 @@ fn legacy_startup_modes_migrate_without_losing_permission_intent() {
 fn unrelated_settings_save_preserves_inherited_default_mode() -> Result<()> {
     let _lock = config_path_test_guard();
     let root = tempfile::tempdir()?;
-    let _home = EnvVarRestore::set("CODEWHALE_HOME", root.path());
-    let _config = EnvVarRestore::set("CODEWHALE_CONFIG_PATH", root.path().join("config.toml"));
+    let _home = EnvVarRestore::set("CODING_ASSISTANT_HOME", root.path());
+    let _config = EnvVarRestore::set("CODING_ASSISTANT_CONFIG_PATH", root.path().join("config.toml"));
     let path = root.path().join("settings.toml");
     std::fs::write(&path, "default_mode = 'plan'\ncalm_mode = false\n")?;
 
@@ -2550,8 +2550,8 @@ fn unrelated_settings_save_preserves_inherited_default_mode() -> Result<()> {
 fn named_config_edits_only_its_companion_and_unsets_persisted_aliases() {
     let _lock = config_path_test_guard();
     let tmp = tempfile::tempdir().unwrap();
-    let _home = EnvVarRestore::set("CODEWHALE_HOME", tmp.path());
-    let _config = EnvVarRestore::set("CODEWHALE_CONFIG_PATH", tmp.path().join("demo.toml"));
+    let _home = EnvVarRestore::set("CODING_ASSISTANT_HOME", tmp.path());
+    let _config = EnvVarRestore::set("CODING_ASSISTANT_CONFIG_PATH", tmp.path().join("demo.toml"));
     let primary = tmp.path().join("settings.toml");
     let named = tmp.path().join("demo.toml.settings.toml");
     let old_tui = tmp.path().join("tui.toml");
@@ -2600,7 +2600,7 @@ fn named_config_edits_only_its_companion_and_unsets_persisted_aliases() {
 
 #[test]
 fn explicit_launch_settings_scope_reaches_interactive_writer_threads() {
-    const CHILD: &str = "CODEWHALE_TEST_LAUNCH_SETTINGS";
+    const CHILD: &str = "CODING_ASSISTANT_TEST_LAUNCH_SETTINGS";
     if let Some(root) = std::env::var_os(CHILD) {
         crate::test_support::resolve_state_from_environment();
         Settings::select_launch_config(Path::new("example.toml")).unwrap();
@@ -2638,8 +2638,8 @@ fn explicit_launch_settings_scope_reaches_interactive_writer_threads() {
         .env(CHILD, root)
         .env("HOME", root)
         .env("USERPROFILE", root)
-        .env("CODEWHALE_HOME", &profile)
-        .env("CODEWHALE_CONFIG_PATH", root.join("config.toml"))
+        .env("CODING_ASSISTANT_HOME", &profile)
+        .env("CODING_ASSISTANT_CONFIG_PATH", root.join("config.toml"))
         .output()
         .unwrap();
     assert!(
@@ -2657,20 +2657,20 @@ fn explicit_launch_settings_scope_reaches_interactive_writer_threads() {
 }
 
 #[test]
-fn settings_path_defaults_to_codewhale_home_for_new_writes() {
+fn settings_path_defaults_to_coding_assistant_home_for_new_writes() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::set("CODEWHALE_HOME", tmp.path().join(".codewhale"));
+    let _coding_assistant_home = EnvVarRestore::set("CODING_ASSISTANT_HOME", tmp.path().join(".coding-assistant"));
     let _home = EnvVarRestore::set("HOME", tmp.path());
 
     let got = Settings::path().expect("settings path");
 
-    assert_eq!(got, tmp.path().join(".codewhale").join("settings.toml"));
+    assert_eq!(got, tmp.path().join(".coding-assistant").join("settings.toml"));
 }
 
 #[test]
-fn settings_path_prefers_codewhale_home_even_when_legacy_exists() {
+fn settings_path_prefers_coding_assistant_home_even_when_legacy_exists() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
     let legacy_dir = tmp.path().join(".deepseek");
@@ -2678,25 +2678,25 @@ fn settings_path_prefers_codewhale_home_even_when_legacy_exists() {
     std::fs::write(legacy_dir.join("settings.toml"), "low_motion = true\n")
         .expect("legacy settings");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::set("CODEWHALE_HOME", tmp.path().join(".codewhale"));
+    let _coding_assistant_home = EnvVarRestore::set("CODING_ASSISTANT_HOME", tmp.path().join(".coding-assistant"));
     let _home = EnvVarRestore::set("HOME", tmp.path());
 
     let got = Settings::path().expect("settings path");
 
-    assert_eq!(got, tmp.path().join(".codewhale").join("settings.toml"));
+    assert_eq!(got, tmp.path().join(".coding-assistant").join("settings.toml"));
 }
 
 #[test]
-fn settings_load_migrates_legacy_deepseek_home_into_codewhale_home_without_explicit_home() {
+fn settings_load_migrates_legacy_deepseek_home_into_coding_assistant_home_without_explicit_home() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let primary = tmp.path().join(".codewhale").join("settings.toml");
+    let primary = tmp.path().join(".coding-assistant").join("settings.toml");
     let legacy_dir = tmp.path().join(".deepseek");
     let legacy_home = legacy_dir.join("settings.toml");
     std::fs::create_dir_all(&legacy_dir).expect("legacy dir");
     std::fs::write(&legacy_home, "low_motion = true\n").expect("legacy settings");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::remove("CODEWHALE_HOME");
+    let _coding_assistant_home = EnvVarRestore::remove("CODING_ASSISTANT_HOME");
     let _home = EnvVarRestore::set("HOME", tmp.path());
 
     let loaded = Settings::load_persisted().expect("load persisted settings");
@@ -2706,10 +2706,10 @@ fn settings_load_migrates_legacy_deepseek_home_into_codewhale_home_without_expli
         primary.exists(),
         "settings load should migrate to primary path"
     );
-    let display = loaded.display(codewhale_localization::Locale::En);
+    let display = loaded.display(coding_assistant_localization::Locale::En);
     assert!(
         display.contains(&format!("Config file: {}", primary.display())),
-        "settings display should surface the canonical codewhale path:\n{display}"
+        "settings display should surface the canonical coding-assistant path:\n{display}"
     );
 }
 
@@ -2717,13 +2717,13 @@ fn settings_load_migrates_legacy_deepseek_home_into_codewhale_home_without_expli
 fn settings_load_read_only_reads_legacy_home_without_creating_primary() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let primary = tmp.path().join(".codewhale").join("settings.toml");
+    let primary = tmp.path().join(".coding-assistant").join("settings.toml");
     let legacy = tmp.path().join(".deepseek").join("settings.toml");
     let legacy_bytes = b"default_mode = \"plan\"\nlow_motion = false\nfancy_animations = true\n";
     std::fs::create_dir_all(legacy.parent().expect("legacy parent")).expect("legacy directory");
     std::fs::write(&legacy, legacy_bytes).expect("legacy settings");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::remove("CODEWHALE_HOME");
+    let _coding_assistant_home = EnvVarRestore::remove("CODING_ASSISTANT_HOME");
     let _home = EnvVarRestore::set("HOME", tmp.path());
     let _no_animations = EnvVarRestore::set("NO_ANIMATIONS", "1");
 
@@ -2761,8 +2761,8 @@ fn legacy_route_preferences_ignore_project_settings_and_runtime_overlays() {
     let project_settings = project.join(SETTINGS_FILE_NAME);
     std::fs::write(&global_settings, global_bytes).expect("global settings");
     std::fs::write(&project_settings, project_bytes).expect("project settings");
-    let _global_home = EnvVarRestore::set("CODEWHALE_HOME", &global);
-    let _config_override = EnvVarRestore::set("CODEWHALE_CONFIG_PATH", project.join("config.toml"));
+    let _global_home = EnvVarRestore::set("CODING_ASSISTANT_HOME", &global);
+    let _config_override = EnvVarRestore::set("CODING_ASSISTANT_CONFIG_PATH", project.join("config.toml"));
     let _legacy_override = EnvVarRestore::set("DEEPSEEK_CONFIG_PATH", project.join("config.toml"));
     let _no_animations = EnvVarRestore::set("NO_ANIMATIONS", "1");
 
@@ -2814,8 +2814,8 @@ fn project_path_guard_does_not_authorize_global_legacy_settings_reads() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
     let _config_override =
-        EnvVarRestore::set("CODEWHALE_CONFIG_PATH", tmp.path().join("config.toml"));
-    let _global_home = EnvVarRestore::remove("CODEWHALE_HOME");
+        EnvVarRestore::set("CODING_ASSISTANT_CONFIG_PATH", tmp.path().join("config.toml"));
+    let _global_home = EnvVarRestore::remove("CODING_ASSISTANT_HOME");
     let _home = EnvVarRestore::remove("HOME");
     let _userprofile = EnvVarRestore::remove("USERPROFILE");
 
@@ -2831,13 +2831,13 @@ fn project_path_guard_does_not_authorize_global_legacy_settings_reads() {
 }
 
 #[test]
-fn settings_load_migrates_platform_legacy_fallback_into_codewhale_home_without_explicit_home() {
+fn settings_load_migrates_platform_legacy_fallback_into_coding_assistant_home_without_explicit_home() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let primary = tmp.path().join(".codewhale").join("settings.toml");
+    let primary = tmp.path().join(".coding-assistant").join("settings.toml");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home =
-        EnvVarRestore::set("CODEWHALE_HOME", primary.parent().expect("primary parent"));
+    let _coding_assistant_home =
+        EnvVarRestore::set("CODING_ASSISTANT_HOME", primary.parent().expect("primary parent"));
     let legacy_config_dir = tmp
         .path()
         .join("platform-config")
@@ -2863,18 +2863,18 @@ fn settings_load_migrates_platform_legacy_fallback_into_codewhale_home_without_e
         primary.exists(),
         "legacy fallback should be copied into primary"
     );
-    let display = loaded.display(codewhale_localization::Locale::En);
+    let display = loaded.display(coding_assistant_localization::Locale::En);
     assert!(
         display.contains(&format!("Config file: {}", primary.display())),
-        "settings display should surface the canonical codewhale path:\n{display}"
+        "settings display should surface the canonical coding-assistant path:\n{display}"
     );
 }
 
 #[test]
-fn settings_load_ignores_legacy_files_when_codewhale_home_is_explicit() {
+fn settings_load_ignores_legacy_files_when_coding_assistant_home_is_explicit() {
     let _g = config_path_test_guard();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let explicit_home = tmp.path().join("isolated-codewhale");
+    let explicit_home = tmp.path().join("isolated-coding-assistant");
     let legacy_dir = tmp.path().join(".deepseek");
     std::fs::create_dir_all(&legacy_dir).expect("legacy dir");
     std::fs::write(
@@ -2883,26 +2883,26 @@ fn settings_load_ignores_legacy_files_when_codewhale_home_is_explicit() {
     )
     .expect("legacy settings");
     let _config_override = EnvVarRestore::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_home = EnvVarRestore::set("CODEWHALE_HOME", &explicit_home);
+    let _coding_assistant_home = EnvVarRestore::set("CODING_ASSISTANT_HOME", &explicit_home);
     let _home = EnvVarRestore::set("HOME", tmp.path());
 
     let loaded = Settings::load().expect("load settings");
 
     assert_eq!(
         loaded.theme, "underwater",
-        "explicit CODEWHALE_HOME must not inherit ambient legacy settings"
+        "explicit CODING_ASSISTANT_HOME must not inherit ambient legacy settings"
     );
     assert_eq!(
         loaded.composer_density, "comfortable",
-        "explicit CODEWHALE_HOME must not inherit ambient legacy settings"
+        "explicit CODING_ASSISTANT_HOME must not inherit ambient legacy settings"
     );
     assert_eq!(
         loaded.sidebar_width_percent, 28,
-        "explicit CODEWHALE_HOME must not inherit ambient legacy settings"
+        "explicit CODING_ASSISTANT_HOME must not inherit ambient legacy settings"
     );
     assert!(
         !explicit_home.join("settings.toml").exists(),
-        "ambient legacy settings must not be migrated into explicit CODEWHALE_HOME"
+        "ambient legacy settings must not be migrated into explicit CODING_ASSISTANT_HOME"
     );
 }
 
@@ -3013,7 +3013,7 @@ fn explicit_settings_theme_wins_over_tui_toml_and_the_receipt_says_so() {
         vec![("theme".to_string(), "light".to_string(), "dark".to_string())]
     );
     assert!(
-        !receipt.lines(codewhale_localization::Locale::En).is_empty(),
+        !receipt.lines(coding_assistant_localization::Locale::En).is_empty(),
         "a disagreement must be sayable"
     );
 }
@@ -3040,7 +3040,7 @@ fn tui_toml_keys_without_a_setting_are_quarantined_never_dropped() {
     assert!(preserved.contains("font_size = 14"), "{preserved}");
     assert!(preserved.contains("ctrl+enter"), "{preserved}");
     let line = receipt
-        .lines(codewhale_localization::Locale::En)
+        .lines(coding_assistant_localization::Locale::En)
         .join(" ")
         .to_lowercase();
     assert!(line.contains("font_size"), "{line}");
@@ -3183,7 +3183,7 @@ fn set_marks_session_provenance_for_every_spelling() {
         // from the schema by this canonical key; a `/set` spelling with
         // no declaration would be settable but unplaceable.
         assert!(
-            codewhale_config::setting(canonical).is_some(),
+            coding_assistant_config::setting(canonical).is_some(),
             "`/set {canonical}` is accepted but undeclared in SETTINGS_SCHEMA"
         );
         for spelling in *spellings {
@@ -3212,7 +3212,7 @@ fn set_marks_session_provenance_for_every_spelling() {
     // `default_model` has no provenance case above; check its spellings too.
     for spelling in ["default_model", "model"] {
         let canonical = Settings::canonical_key(spelling).expect("model spelling");
-        assert!(codewhale_config::setting(canonical).is_some(), "{spelling}");
+        assert!(coding_assistant_config::setting(canonical).is_some(), "{spelling}");
     }
 }
 
@@ -3250,13 +3250,13 @@ fn display_names_user_configured_keys() {
         EnvVarRestore::set("DEEPSEEK_CONFIG_PATH", tmp.path().join("config.toml"));
 
     let loaded = Settings::load().expect("load settings");
-    let text = loaded.display(codewhale_localization::Locale::En);
+    let text = loaded.display(coding_assistant_localization::Locale::En);
     assert!(text.contains("from settings.toml: theme"), "{text}");
     assert!(!text.contains("session override"), "{text}");
 
     let mut session = Settings::default();
     session.set("locale", "en").expect("set locale");
-    let text = session.display(codewhale_localization::Locale::En);
+    let text = session.display(coding_assistant_localization::Locale::En);
     assert!(text.contains("session override: locale"), "{text}");
 }
 

@@ -312,7 +312,7 @@ async fn ask_posture_asks_before_read_only_shell_commands() {
 
 #[test]
 fn sandbox_escalation_requires_a_pair_and_a_strictly_wider_mode() {
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     for tool in ["bash", CODE_EXECUTION_TOOL_NAME] {
         let read_only = SandboxPolicy::read_only();
@@ -378,7 +378,7 @@ fn sandbox_escalation_requires_a_pair_and_a_strictly_wider_mode() {
 
 #[test]
 fn sandbox_escalation_denial_names_no_new_privs_remediation_only_when_flag_active() {
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let full = SandboxPolicy::DangerFullAccess;
 
@@ -392,7 +392,7 @@ fn sandbox_escalation_denial_names_no_new_privs_remediation_only_when_flag_activ
         message.contains("sandbox_mode = \"danger-full-access\""),
         "{message}"
     );
-    assert!(message.contains("CODEWHALE_NO_NEW_PRIVS=0"), "{message}");
+    assert!(message.contains("CODING_ASSISTANT_NO_NEW_PRIVS=0"), "{message}");
 
     // Flag relaxed (the startup posture disabled it) or absent (non-Linux):
     // no remediation clause — sudo works in this tree, or the flag never
@@ -400,7 +400,7 @@ fn sandbox_escalation_denial_names_no_new_privs_remediation_only_when_flag_activ
     for flag in [Some(false), None] {
         let message = sandbox_escalation_denial("danger-full-access", &full, flag).to_string();
         assert!(message.contains("not strictly wider"), "{message}");
-        assert!(!message.contains("CODEWHALE_NO_NEW_PRIVS"), "{message}");
+        assert!(!message.contains("CODING_ASSISTANT_NO_NEW_PRIVS"), "{message}");
         assert!(!message.contains("sandbox_mode"), "{message}");
     }
 
@@ -408,7 +408,7 @@ fn sandbox_escalation_denial_names_no_new_privs_remediation_only_when_flag_activ
     // denial is about write scope, not privilege transitions.
     let message = sandbox_escalation_denial("workspace-write", &full, Some(true)).to_string();
     assert!(message.contains("not strictly wider"), "{message}");
-    assert!(!message.contains("CODEWHALE_NO_NEW_PRIVS"), "{message}");
+    assert!(!message.contains("CODING_ASSISTANT_NO_NEW_PRIVS"), "{message}");
 }
 
 #[test]
@@ -729,7 +729,7 @@ fn exec_shell_scenario() {
             ))
         );
 
-        let deny_engine = codewhale_execpolicy::ExecPolicyEngine::new(
+        let deny_engine = coding_assistant_execpolicy::ExecPolicyEngine::new(
             vec![],
             vec!["pytest".to_string(), "cargo test".to_string()],
         );
@@ -752,7 +752,7 @@ fn exec_shell_scenario() {
 #[test]
 fn task_shell_tools_answer_to_shell_deny_rules() {
     let engine =
-        codewhale_execpolicy::ExecPolicyEngine::new(vec!["ls".to_string()], vec!["rm".to_string()]);
+        coding_assistant_execpolicy::ExecPolicyEngine::new(vec!["ls".to_string()], vec!["rm".to_string()]);
     for (tool, input) in [
         ("task_shell_start", json!({"command": "rm -rf ~/x"})),
         (
@@ -812,11 +812,11 @@ fn canonical_bash_run_honors_legacy_typed_ask_rules() {
 
 #[test]
 fn exec_shell_allow_rule_decision_allows_only_exact_command_in_scoped_repo() {
-    let rule = codewhale_execpolicy::ToolAskRule::exec_shell("cargo test")
+    let rule = coding_assistant_execpolicy::ToolAskRule::exec_shell("cargo test")
         .into_exact_workspace_allow("/repo");
     let config = EngineConfig {
-        exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-            codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![rule]),
+        exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+            coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![rule]),
         ]),
         ..EngineConfig::default()
     };
@@ -1006,7 +1006,7 @@ fn path_alias_spellings_meet_the_same_typed_file_rules() {
 
 #[test]
 fn file_path_aliases_preserve_deny_allow_and_patch_targets() {
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
 
     for policy_tool in [
         "read_file",
@@ -1054,7 +1054,7 @@ fn file_path_aliases_preserve_deny_allow_and_patch_targets() {
 
 #[test]
 fn file_write_without_resolvable_target_is_blocked_before_execution() {
-    let policy = codewhale_execpolicy::ExecPolicyEngine::new(vec![], vec![]);
+    let policy = coding_assistant_execpolicy::ExecPolicyEngine::new(vec![], vec![]);
     for mode in [
         ApprovalMode::Suggest,
         ApprovalMode::Auto,
@@ -1097,13 +1097,13 @@ fn apply_patch_allow_requires_every_touched_path_to_match() {
     let rules = ["src/a.rs", "src/b.rs"]
         .into_iter()
         .map(|path| {
-            codewhale_execpolicy::ToolAskRule::file_path("apply_patch", path)
+            coding_assistant_execpolicy::ToolAskRule::file_path("apply_patch", path)
                 .into_exact_workspace_allow("/repo")
         })
         .collect();
     let config = EngineConfig {
-        exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-            codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(rules),
+        exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+            coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(rules),
         ]),
         ..EngineConfig::default()
     };
@@ -1282,7 +1282,7 @@ async fn runtime_goal_updates_emit_ui_snapshot() {
             "verified with focused tests".to_string(),
             crate::tools::goal::GoalCompletionVerification {
                 status: "passed".to_string(),
-                check: "cargo test -p codewhale-tui runtime_goal_updates_emit_ui_snapshot"
+                check: "cargo test -p coding-assistant-tui runtime_goal_updates_emit_ui_snapshot"
                     .to_string(),
                 summary: "focused runtime goal snapshot test passed".to_string(),
                 ..Default::default()
@@ -1871,7 +1871,7 @@ async fn run_origin_table_assigns_expected_origin_and_owner_presence() {
         Some("http://127.0.0.1:1/v1".to_string()),
     );
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
@@ -2055,7 +2055,7 @@ async fn run_origin_table_assigns_expected_origin_and_owner_presence() {
     );
 
     let tool_ctx = crate::tools::ToolContext::new(workspace.path());
-    let client = CodewhaleClient::new(&engine.api_config).expect("stub client");
+    let client = CodingAssistantClient::new(&engine.api_config).expect("stub client");
     let fg_subagent = crate::tools::subagent::SubAgentRuntime::new(
         client,
         engine_config.model.clone(),
@@ -2093,7 +2093,7 @@ async fn run_origin_table_assigns_expected_origin_and_owner_presence() {
 async fn auto_review_forced_prompts_reach_interactive_owner_and_hard_blocks_stay_blocked() {
     use crate::hooks::HookExecutor;
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
+    use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
 
     let _lock = lock_test_env();
     let config = Config::default();
@@ -2428,8 +2428,8 @@ async fn auto_review_forced_prompts_reach_interactive_owner_and_hard_blocks_stay
         .expect("engine task");
 
     let law_workspace = tempdir().expect("tempdir");
-    let law_dir = law_workspace.path().join(".codewhale");
-    fs::create_dir_all(&law_dir).expect("create .codewhale");
+    let law_dir = law_workspace.path().join(".coding-assistant");
+    fs::create_dir_all(&law_dir).expect("create .coding-assistant");
     fs::write(
         law_dir.join("constitution.json"),
         r#"{
@@ -2505,12 +2505,12 @@ async fn auto_review_forced_prompts_reach_interactive_owner_and_hard_blocks_stay
         .expect("engine task");
 
     let unattended_law_workspace = tempdir().expect("tempdir");
-    fs::create_dir_all(unattended_law_workspace.path().join(".codewhale"))
-        .expect("create .codewhale");
+    fs::create_dir_all(unattended_law_workspace.path().join(".coding-assistant"))
+        .expect("create .coding-assistant");
     fs::write(
         unattended_law_workspace
             .path()
-            .join(".codewhale/constitution.json"),
+            .join(".coding-assistant/constitution.json"),
         r#"{
             "protected_invariants": [{
                 "text": "Release notes need human review",
@@ -2655,7 +2655,7 @@ async fn headless_exec_and_detached_runs_meet_auto_review_unattended_floor_witho
     let api_config =
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
@@ -2672,7 +2672,7 @@ async fn headless_exec_and_detached_runs_meet_auto_review_unattended_floor_witho
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -2750,7 +2750,7 @@ async fn headless_exec_and_detached_runs_meet_auto_review_unattended_floor_witho
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &Config::default(),
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -2820,7 +2820,7 @@ async fn interactive_tui_turn_preserves_ask_and_auto_review_interactive_behavior
         resolve_tool_permission,
     };
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, MessageResponse, Usage};
+    use coding_assistant_models::{ContentBlock, MessageResponse, Usage};
     use wiremock::matchers::{body_string_contains, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -2886,7 +2886,7 @@ async fn interactive_tui_turn_preserves_ask_and_auto_review_interactive_behavior
     let api_config =
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let engine_config = EngineConfig {
-        model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+        model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
         workspace: workspace.path().to_path_buf(),
         snapshots_enabled: false,
         subagents_enabled: false,
@@ -2903,7 +2903,7 @@ async fn interactive_tui_turn_preserves_ask_and_auto_review_interactive_behavior
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -3009,7 +3009,7 @@ async fn interactive_tui_turn_preserves_ask_and_auto_review_interactive_behavior
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &Config::default(),
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -3177,7 +3177,7 @@ async fn auto_review_s2_block_text_invites_other_route_or_approval_without_bypas
 }
 
 fn auto_review_remove_dir_command() -> &'static str {
-    use codewhale_sandbox::shell_dispatcher::{ShellKind, global_dispatcher};
+    use coding_assistant_sandbox::shell_dispatcher::{ShellKind, global_dispatcher};
 
     match global_dispatcher().kind() {
         ShellKind::Pwsh | ShellKind::WindowsPowerShell => {
@@ -3192,8 +3192,8 @@ fn auto_review_remove_dir_command() -> &'static str {
 async fn auto_review_s2_owner_approve_retry_one_use_exact_call_and_gate_preservation() {
     use crate::core::engine::AutoReviewRetryApprovalError;
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
-    use codewhale_models::{ContentBlock, MessageResponse, Usage};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_models::{ContentBlock, MessageResponse, Usage};
 
     let _lock = lock_test_env();
     let config = Config::default();
@@ -3749,7 +3749,7 @@ async fn auto_review_s2_boundary_revocation_and_child_extension_isolation() {
 #[tokio::test]
 async fn auto_review_s2_interactive_fallback_to_ask_trips_and_resumes() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, MessageResponse, Usage};
+    use coding_assistant_models::{ContentBlock, MessageResponse, Usage};
 
     let _lock = lock_test_env();
     let config = Config::default();
@@ -4072,7 +4072,7 @@ async fn auto_review_s2_interactive_fallback_to_ask_trips_and_resumes() {
 #[tokio::test]
 async fn auto_review_s2_unattended_continues_past_blocks_and_stops_at_bounds() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, MessageResponse, Usage};
+    use coding_assistant_models::{ContentBlock, MessageResponse, Usage};
 
     let _lock = lock_test_env();
     let config = Config::default();
@@ -4257,7 +4257,7 @@ async fn auto_review_s7_routes_interactive_push_with_environment_and_rule_name_a
     let _lock = lock_test_env();
     let workspace = tempdir().expect("tempdir");
     let mut config = Config::default();
-    config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         reviewer_model: Some("s7-guardian".to_string()),
         environment: vec![
             "trusted remote: github.com/acme/repo".to_string(),
@@ -4412,7 +4412,7 @@ async fn auto_review_s7_routes_interactive_push_with_environment_and_rule_name_a
 async fn auto_review_narrow_allows_skip_reviewer_while_soft_rules_broad_suspend_and_review_all_shell_hold()
  {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
 
     let _lock = lock_test_env();
     let workspace = tempdir().expect("tempdir");
@@ -4468,18 +4468,18 @@ async fn auto_review_narrow_allows_skip_reviewer_while_soft_rules_broad_suspend_
     ]);
     let policy_engine = ExecPolicyEngine::with_rulesets(vec![ruleset]);
 
-    let mut broad_shell_allow = codewhale_runtime::config::AutoReviewRuleConfig::default();
+    let mut broad_shell_allow = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
     broad_shell_allow.id = Some("broad-shell".to_string());
     broad_shell_allow.action_kind = Some("shell".to_string());
     broad_shell_allow.reason = Some("allow all shell".to_string());
 
-    let mut broad_agent_allow = codewhale_runtime::config::AutoReviewRuleConfig::default();
+    let mut broad_agent_allow = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
     broad_agent_allow.id = Some("broad-agent".to_string());
     broad_agent_allow.tool = Some("agent".to_string());
     broad_agent_allow.reason = Some("allow agent".to_string());
 
     let mut config = Config::default();
-    config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         reviewer_model: Some("narrow-guardian".to_string()),
         allow: vec![broad_shell_allow, broad_agent_allow],
         ..Default::default()

@@ -1,4 +1,4 @@
-//! Local, immutable Codewhale issue drafts in the existing session artifact owner.
+//! Local, immutable Coding Assistant issue drafts in the existing session artifact owner.
 //! No network, provider client, log reader or publication authority lives here.
 
 use std::collections::BTreeSet;
@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use crate::tools::spec::{ToolContext, ToolError, ToolResult};
 
 const MAX_BYTES: usize = 32 * 1024;
-const REPOSITORY: &str = "codewhale-hq/Codewhale";
+const REPOSITORY: &str = "coding-assistant-hq/CodingAssistant";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -67,7 +67,7 @@ pub fn safe_text(raw: &str, max: usize, kinds: &mut BTreeSet<String>) -> Result<
         || raw.contains('`')
         || raw.contains("](")
         || raw.contains("\\/")
-        || !codewhale_sanitize::sanitize::hidden_chars(raw).is_empty()
+        || !coding_assistant_sanitize::sanitize::hidden_chars(raw).is_empty()
     {
         return Err(invalid());
     }
@@ -92,7 +92,7 @@ pub fn safe_text(raw: &str, max: usize, kinds: &mut BTreeSet<String>) -> Result<
                 kinds.insert("secret".into());
                 return "<redacted>".to_string();
             }
-            let probe = codewhale_workflow::redaction::redact_for_disclosure(unwrapped);
+            let probe = coding_assistant_workflow::redaction::redact_for_disclosure(unwrapped);
             if probe.text() != unwrapped {
                 kinds.extend(probe.kinds());
                 probe.into_text()
@@ -102,7 +102,7 @@ pub fn safe_text(raw: &str, max: usize, kinds: &mut BTreeSet<String>) -> Result<
         })
         .collect::<Vec<_>>()
         .join(" ");
-    let redacted = codewhale_workflow::redaction::redact_for_disclosure(&normalized);
+    let redacted = coding_assistant_workflow::redaction::redact_for_disclosure(&normalized);
     kinds.extend(redacted.kinds());
     let text = redacted.into_text();
     if text.is_empty() || text.len() > max {
@@ -203,7 +203,7 @@ impl Report {
             }
         }
         out.push_str(&format!(
-            "\n## Runtime context\n\n- Codewhale: {}\n- Platform: {}\n- Active model: {}\n",
+            "\n## Runtime context\n\n- Coding Assistant: {}\n- Platform: {}\n- Active model: {}\n",
             self.version, self.platform, self.model
         ));
         for (label, value) in [
@@ -438,7 +438,7 @@ fn load_from(dir: &AnchoredDirectory, session: &str, id: &str) -> Result<Report,
 }
 
 fn directory_path(session: &str, create: bool) -> Result<PathBuf, ToolError> {
-    let path = codewhale_runtime::artifacts::session_artifact_absolute_path(
+    let path = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
         session,
         Path::new("artifacts/issue-reports"),
     )
@@ -534,8 +534,8 @@ impl AnchoredDirectory {
         // the answer is cached per directory.
         let synthesised = (foreign_owner || wide)
             && matches!(
-                codewhale_config::private_directory::mount_footing_of(&current),
-                codewhale_config::private_directory::PrivateFooting::Synthesised { .. }
+                coding_assistant_config::private_directory::mount_footing_of(&current),
+                coding_assistant_config::private_directory::PrivateFooting::Synthesised { .. }
             );
         if foreign_owner && !synthesised {
             return Err(io::ErrorKind::PermissionDenied.into());
@@ -545,7 +545,7 @@ impl AnchoredDirectory {
             // directory that a backup restore or `cp -r` left wider than 0700 is
             // narrowed and then used. Refusing here instead would make every
             // save fail until someone ran `chmod` by hand.
-            codewhale_config::private_directory::tighten_mode_of(&current, path, 0o700)
+            coding_assistant_config::private_directory::tighten_mode_of(&current, path, 0o700)
                 .map_err(|error| io::Error::other(error.to_string()))?;
         } else if wide && !synthesised {
             // Reading cannot repair: a wide mode means these reports may already
@@ -585,8 +585,8 @@ impl AnchoredDirectory {
         let public = metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o077 != 0;
         let ownership_unproven = public
             && !matches!(
-                codewhale_config::private_directory::mount_footing_of(&self.0),
-                codewhale_config::private_directory::PrivateFooting::Synthesised { .. }
+                coding_assistant_config::private_directory::mount_footing_of(&self.0),
+                coding_assistant_config::private_directory::PrivateFooting::Synthesised { .. }
             );
         if ownership_unproven || metadata.nlink() != 1 {
             return Err(io::ErrorKind::PermissionDenied.into());
@@ -630,7 +630,7 @@ impl AnchoredDirectory {
 /// The existing Core instruction; formatting does not grant publication or provider authority.
 pub fn draft_instruction(focus: &str, previous: Option<(&str, &str)>) -> String {
     let mut instruction = String::from(
-        "Draft a LOCAL Codewhale issue report from evidence you observed in this existing conversation. Use the existing github tool action report_draft. Keep the current session/model/provider and continue the original task where possible. First distinguish Codewhale/runtime/tool defects from ordinary user-code errors. If there is insufficient evidence, explain that and do not invent or save a bug. Do not collect logs, prompts, transcripts, private source, credentials or paths. Supply title, expected, actual, impact, steps and observed; put hypotheses in inferred. Unknown context stays unknown; provider/tool/terminal fields are agent-reported. The tool saves a bounded disclosure-redacted draft; successful tool output is required before saying it exists. Publication and duplicate search are unavailable. Do not post or use another tool to submit this draft. Present the returned draft ID and /feedback review command for the user; do not call it approved.\n",
+        "Draft a LOCAL Coding Assistant issue report from evidence you observed in this existing conversation. Use the existing github tool action report_draft. Keep the current session/model/provider and continue the original task where possible. First distinguish CodingAssistant/runtime/tool defects from ordinary user-code errors. If there is insufficient evidence, explain that and do not invent or save a bug. Do not collect logs, prompts, transcripts, private source, credentials or paths. Supply title, expected, actual, impact, steps and observed; put hypotheses in inferred. Unknown context stays unknown; provider/tool/terminal fields are agent-reported. The tool saves a bounded disclosure-redacted draft; successful tool output is required before saying it exists. Publication and duplicate search are unavailable. Do not post or use another tool to submit this draft. Present the returned draft ID and /feedback review command for the user; do not call it approved.\n",
     );
     if !focus.is_empty() {
         instruction.push_str(&format!(
@@ -656,11 +656,11 @@ mod tests {
     }
     impl Fixture {
         fn new() -> Self {
-            let guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+            let guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             let tmp = tempfile::tempdir().unwrap();
-            let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 tmp.path().join("sessions"),
             ));
             Self {
@@ -683,7 +683,7 @@ mod tests {
     }
     impl Drop for Fixture {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
         }
     }
 
@@ -807,16 +807,16 @@ mod tests {
 
     #[tokio::test(flavor = "current_thread")]
     async fn actual_github_host_draft_read_and_operator_use_one_owned_artifact() {
-        let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
-        let runtime = codewhale_dependencies::resolve_extension_host_runtime(
-            codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
+        let runtime = coding_assistant_dependencies::resolve_extension_host_runtime(
+            coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             None,
             None,
             crate::extension_host::bundle_sha256(),
         );
         let Some(runtime) = runtime.selected else {
             assert_ne!(
-                std::env::var("CODEWHALE_EXT_HOST_TESTS").ok().as_deref(),
+                std::env::var("CODING_ASSISTANT_EXT_HOST_TESTS").ok().as_deref(),
                 Some("1"),
                 "required real GitHub Host runtime is missing"
             );
@@ -825,7 +825,7 @@ mod tests {
         let fixture = Fixture::new();
         let manager = std::sync::Arc::new(crate::extension_host::ExtensionHostManager::new(
             crate::extension_host::ExtensionHostOptions {
-                runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+                runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
                 node_override: Some(runtime.path),
                 root: Some(fixture.tmp.path().join("host")),
                 ..Default::default()
@@ -834,14 +834,14 @@ mod tests {
         let _manager =
             crate::extension_host::TestManagerGuard::install(std::sync::Arc::clone(&manager));
         let attachment = manager.attach(std::sync::Arc::new(
-            codewhale_plugins::PluginRegistry::empty(fixture.tmp.path()),
+            coding_assistant_plugins::PluginRegistry::empty(fixture.tmp.path()),
         ));
         attachment.set_identity(Some("session-a".into()), None);
         let mut context = fixture.context("session-a");
         context.plugin_registry = Some(attachment.plugin_view());
         context
             .features
-            .enable(codewhale_runtime::features::Feature::GithubHost);
+            .enable(coding_assistant_runtime::features::Feature::GithubHost);
         let tool = GithubTool::new("github");
         let input = json!({"action":"report_draft","report":fields()});
         let first = tool.execute(input.clone(), &context).await.unwrap();
@@ -882,7 +882,7 @@ mod tests {
         let mut context = fixture.context("session-a");
         context
             .features
-            .enable(codewhale_runtime::features::Feature::GithubHost);
+            .enable(coding_assistant_runtime::features::Feature::GithubHost);
         let manager = std::sync::Arc::new(crate::extension_host::ExtensionHostManager::new(
             crate::extension_host::ExtensionHostOptions {
                 node_override: Some(fixture.tmp.path().join("absent-node")),
@@ -1242,7 +1242,7 @@ mod windows_acl {
         let result = unsafe { SetEntriesInAclW(1, &raw const entry, std::ptr::null(), &mut acl) };
         if result != ERROR_SUCCESS {
             return Err(std::io::Error::from_raw_os_error(result as i32))
-                .context("building a current-user-only DACL for Codewhale issue-report storage");
+                .context("building a current-user-only DACL for Coding Assistant issue-report storage");
         }
         let _acl = WindowsLocalAllocation(acl.cast());
         // SAFETY: the file handle remains owned by `file`, and the ACL remains
@@ -1263,7 +1263,7 @@ mod windows_acl {
         };
         if result != ERROR_SUCCESS {
             return Err(std::io::Error::from_raw_os_error(result as i32))
-                .context("applying a current-user-only DACL to Codewhale issue-report storage");
+                .context("applying a current-user-only DACL to Coding Assistant issue-report storage");
         }
         Ok(())
     }
@@ -1301,16 +1301,16 @@ mod windows_acl {
         };
         if result != ERROR_SUCCESS {
             return Err(std::io::Error::from_raw_os_error(result as i32))
-                .context("reading Codewhale issue-report security descriptor");
+                .context("reading Coding Assistant issue-report security descriptor");
         }
         let _descriptor = WindowsLocalAllocation(descriptor.cast());
         anyhow::ensure!(
             !owner.is_null() && unsafe { EqualSid(owner, user.sid()) } != 0,
-            "Codewhale issue-report storage owner is not the current user"
+            "Coding Assistant issue-report storage owner is not the current user"
         );
         anyhow::ensure!(
             !dacl.is_null(),
-            "Codewhale issue-report storage must have an owner-only DACL"
+            "Coding Assistant issue-report storage must have an owner-only DACL"
         );
         let mut count = 0;
         let mut entries: *mut EXPLICIT_ACCESS_W = std::ptr::null_mut();
@@ -1319,12 +1319,12 @@ mod windows_acl {
         let result = unsafe { GetExplicitEntriesFromAclW(dacl, &mut count, &mut entries) };
         if result != ERROR_SUCCESS {
             return Err(std::io::Error::from_raw_os_error(result as i32))
-                .context("reading Codewhale issue-report DACL entries");
+                .context("reading Coding Assistant issue-report DACL entries");
         }
         let _entries = WindowsLocalAllocation(entries.cast());
         anyhow::ensure!(
             count == 1 && !entries.is_null(),
-            "Codewhale issue-report DACL must grant only one user"
+            "Coding Assistant issue-report DACL must grant only one user"
         );
         // SAFETY: `count == 1` proves the first returned entry is initialized.
         let entry = unsafe { &*entries };
@@ -1335,7 +1335,7 @@ mod windows_acl {
                 && unsafe { EqualSid(trustee_sid, user.sid()) } != 0
                 && matches!(entry.grfAccessMode, SET_ACCESS | GRANT_ACCESS)
                 && entry.grfAccessPermissions == FILE_ALL_ACCESS,
-            "Codewhale issue-report DACL is not current-user-only"
+            "Coding Assistant issue-report DACL is not current-user-only"
         );
         Ok(())
     }

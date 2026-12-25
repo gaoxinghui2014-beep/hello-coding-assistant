@@ -1,4 +1,4 @@
-# The Codewhale Agent Runtime — one durable substrate, familiar launchers
+# The Coding Assistant Agent Runtime — one durable substrate, familiar launchers
 
 > 阅读简体中文版：[zh_hans/AGENT_RUNTIME.md](zh_hans/AGENT_RUNTIME.md)
 
@@ -31,7 +31,7 @@ observe that one Runtime.
                  └───────┬───────────────┬──────────────┘
                          │ launches      │ launches
           ┌──────────────┴──────┐  ┌─────┴────────────────┐  ┌──────────────────────┐
-          │       TUI turn       │  │   `codewhale exec`  │  │      Agent fleet        │
+          │       TUI turn       │  │   `coding-assistant exec`  │  │      Agent fleet        │
           │ interactive, in-proc │  │    headless CLI     │  │ identity · membership │
           │                      │  │ full tools · stream │  │     · selection       │
           └─────────────────────┘  └──────────────────────┘  └──────────┬───────────┘
@@ -44,11 +44,11 @@ observe that one Runtime.
   `docs/SUBAGENTS.md`). It should be backed by
   the same Runtime worker lifecycle used for a fleet-selected Agent. `agent` is
   the model-facing launcher, not a second runtime.
-- **`codewhale exec`** is the headless front door: usable by anyone at any time
+- **`coding-assistant exec`** is the headless front door: usable by anyone at any time
   (CI, scripts, another agent), full tools, emits a `stream-json` event stream,
   and can spawn sub-agents. It is *the* runtime with a CLI on it.
 - A **fleet-selected Agent** executes in-process on its own Runtime thread for
-  local native (`this_computer`) workers, or as a Runtime `codewhale exec` run
+  local native (`this_computer`) workers, or as a Runtime `coding-assistant exec` run
   for SSH, Tailscale, and external ACP/CLI workers. fleet supplies identity,
   membership, and selection; it does not re-implement execution. Runtime owns
   the durable ledger, scheduling/leasing/retry, authority, local or SSH
@@ -113,7 +113,7 @@ spawn sub-agents.
 
 When the work also needs to be **durable** (survive the TUI closing, a laptop
 sleeping) or **remote** (SSH), Runtime runs the worker out-of-process as
-`codewhale exec`. fleet may supply the selected Agent identity, but Runtime
+`coding-assistant exec`. fleet may supply the selected Agent identity, but Runtime
 retains execution authority and lifecycle ownership. The heavy construction
 then lives in another process entirely, so the orchestrator stays smooth
 regardless of fanout, and the run survives restarts — the day-scale autonomy
@@ -124,7 +124,7 @@ goal of #3154.
 A worker runs at `spawn_depth = 0` and may spawn children while
 `spawn_depth + 1 ≤ max_spawn_depth`, so a budget of `N` affords `N` nested
 delegation levels. Sub-agents and fleet-selected Runtime workers share **one**
-axis, sourced from `codewhale_config`:
+axis, sourced from `coding_assistant_config`:
 
 Runtime delegation defaults to a maximum spawn depth of 3 (`DEFAULT_SPAWN_DEPTH`). Explicit owner depth
 settings may raise or lower that ceiling and cannot be widened by a child. Zero
@@ -144,7 +144,7 @@ VM stack/memory boundaries still validate documents before execution.
 
 The Runtime execution ledger persists the worker's own event stream rather than
 a separate, simulated taxonomy. Compatibility APIs and types still expose this
-through the `Fleet...` prefix. `codewhale exec --output-format stream-json`
+through the `Fleet...` prefix. `coding-assistant exec --output-format stream-json`
 emits
 `{"type": "content" | "tool_use" | "tool_result" | "agent_spawned" |
 "sandbox_denied" | "workflow_event" | "session_capture" | "service_released" |
@@ -160,7 +160,7 @@ worker still owns the terminal `done` or `error`. One vocabulary, two surfaces.
 as a saved session, and carries the recoverable id in exactly one place:
 
 ```json
-{"type": "session_capture", "schema": "codewhale.exec-stream", "schema_version": 1,
+{"type": "session_capture", "schema": "coding-assistant.exec-stream", "schema_version": 1,
  "content": "<redacted:…>", "saved_session_id": "01J…"}
 ```
 
@@ -175,7 +175,7 @@ as a saved session, and carries the recoverable id in exactly one place:
 - `content` is the same redacted fingerprint the terminal `metadata.session_id`
   carries, so a captured `metadata` receipt stays safe to log on its own and
   the two events can still be correlated. `metadata.resume_command` therefore
-  names this field (`codewhale exec --resume <session_capture.saved_session_id>`)
+  names this field (`coding-assistant exec --resume <session_capture.saved_session_id>`)
   rather than carrying the id itself.
 
 The terminal `metadata` receipt also carries the worker's visible final answer:
@@ -195,7 +195,7 @@ short excerpt; the event `payload` and the receipt keep the full excerpt.
 request (turn-step) when the provider reported usage for that call:
 
 ```json
-{"type": "turn_usage", "schema": "codewhale.exec-stream", "schema_version": 1,
+{"type": "turn_usage", "schema": "coding-assistant.exec-stream", "schema_version": 1,
  "turn": 1, "input_tokens": 1200, "output_tokens": 180,
  "reasoning_tokens": 90, "prompt_cache_hit_tokens": 900,
  "prompt_cache_miss_tokens": 300, "prompt_cache_write_tokens": 0,
@@ -225,13 +225,13 @@ request (turn-step) when the provider reported usage for that call:
 
 ## Convergence with Claude Code (#2972)
 
-Codewhale should converge with Claude Code on **shape**, not on branding:
+Coding Assistant should converge with Claude Code on **shape**, not on branding:
 
 - **Adopt**: a headless runtime with a real CLI/SDK front door; sub-agents as
   isolated runs that return summaries (not transcripts); a compact, event-driven
   fanout projection; capability/role tool profiles; the skills ecosystem
   (#2743); structured run receipts.
-- **Keep distinct**: Codewhale branding and first-class DeepSeek/GLM/MiniMax/
+- **Keep distinct**: Coding Assistant branding and first-class DeepSeek/GLM/MiniMax/
   multi-provider support; the local-first **Agent fleet** as the identity,
   membership, and selection layer; durable local/SSH execution and authority in
   Runtime; Workflow as the ordering overlay.
@@ -256,7 +256,7 @@ remaining work belongs to later releases:
 
 1. **Rebrand completion** — the `deepseek`/`deepseek-tui` binary shims and
    shim release assets have been removed; the remaining obligation is the
-   Homebrew `codewhale` formula rollout (`docs/REBRAND.md`).
+   Homebrew `coding-assistant` formula rollout (`docs/REBRAND.md`).
 2. **Operate as a value stream** — a control-board surface over the underwater
    shell (WIP, queue age, bottleneck); phase history (#4039); Workrooms Phase 2
    (#3209/#3210) as the inbox substrate;
@@ -267,7 +267,7 @@ remaining work belongs to later releases:
    tmux/verifier-gate dogfood closing #4175/#4177/#4178/#4179; fleet consuming
    canonical AgentProfiles and selecting members while Runtime owns execution;
    Conductor/topology (#4010, #4012) as stretch.
-5. **TTC design implementation** (design doc in `codewhale-ops`) — approved and now unblocked after v0.9.0.
+5. **TTC design implementation** (design doc in `coding-assistant-ops`) — approved and now unblocked after v0.9.0.
 6. **HarnessProfile completion** — the status/UX display lane
    (`docs/rfcs/HARNESS_PROFILE_CUTLINE.md`).
 7. **File decomposition, landed** — the v0.9.0-era offenders were split out:
@@ -285,11 +285,11 @@ probing (needs a product decision).
 ## Public launch contract for an external harness (#4641)
 
 An external evaluation harness (for example a future Verifiers v1 built-in
-harness) embeds Codewhale by launching the public `codewhale exec` front door
-against an interception endpoint it owns. Codewhale owns only its **launch
+harness) embeds Coding Assistant by launching the public `coding-assistant exec` front door
+against an interception endpoint it owns. Coding Assistant owns only its **launch
 contract**; the harness owns interception, traces, model-call timing, token
 accounting, retries, rollout limits, and runtime orchestration. Do not add a
-harness runtime, trace parser, or receipt schema to Codewhale.
+harness runtime, trace parser, or receipt schema to Coding Assistant.
 
 A reproducible headless launch uses only existing generic surfaces:
 
@@ -302,26 +302,26 @@ A reproducible headless launch uses only existing generic surfaces:
   [providers.openai]
   base_url = ""            # the harness fills in its interception endpoint
   model = ""               # the harness fills in the target model
-  api_key_env = "VF_CODEWHALE_API_KEY"
+  api_key_env = "VF_CODING_ASSISTANT_API_KEY"
   ```
 
-- `CODEWHALE_HOME` set to a fresh per-run directory;
-- `CODEWHALE_SECRET_BACKEND=file`;
-- `CODEWHALE_MCP_CONFIG` pointing to a generated per-run MCP JSON file that
+- `CODING_ASSISTANT_HOME` set to a fresh per-run directory;
+- `CODING_ASSISTANT_SECRET_BACKEND=file`;
+- `CODING_ASSISTANT_MCP_CONFIG` pointing to a generated per-run MCP JSON file that
   contains only the task servers the harness supplies
   (`{"mcpServers":{"task-tools":{"url":""}}}`; the `mcpServers` alias and
   URL-based Streamable HTTP / SSE transports already exist);
-- `CODEWHALE_MEMORY=false` and `CODEWHALE_TELEMETRY=false`. Codewhale defaults
+- `CODING_ASSISTANT_MEMORY=false` and `CODING_ASSISTANT_TELEMETRY=false`. Coding Assistant defaults
   usage counting on with an opt-out. Every sealed harness explicitly
   sets the run-scoped kill switch so a test cannot collect or send from a
   fresh or reused home. Ordinary enabled sessions send aggregate counts to an endpoint
-  (`https://telemetry.codewhale.net/v1/telemetry`, the shipped default) rather
+  (`https://telemetry.coding-assistant.net/v1/telemetry`, the shipped default) rather
   than to a local file. It is a hard floor — an explicit "off" in the
   environment beats `--telemetry true` and `telemetry = true` in config. Set
-  `CODEWHALE_TELEMETRY_ENDPOINT=` (empty) instead if a harness wants an enabled
+  `CODING_ASSISTANT_TELEMETRY_ENDPOINT=` (empty) instead if a harness wants an enabled
   home to keep buffering locally without contacting anything. See
   [`docs/TELEMETRY.md`](TELEMETRY.md);
-- `CODEWHALE_ALLOW_INSECURE_HTTP=1` **only** when the harness supplies a
+- `CODING_ASSISTANT_ALLOW_INSECURE_HTTP=1` **only** when the harness supplies a
   trusted `http://` interception endpoint (container/tunnel endpoints are not
   always loopback);
 - `--append-system-prompt` and `--disallowed-tools` when the caller supplies
@@ -334,8 +334,8 @@ the `stream-json` stream, or any generated file.
 The exact argument order is:
 
 ```sh
-codewhale \
-  --config .vf-codewhale/config.toml \
+coding-assistant \
+  --config .vf-coding-assistant/config.toml \
   --workspace . \
   --no-project-config \
   --skip-onboarding \
@@ -355,17 +355,17 @@ is the provider-free acceptance lock for this contract.
 
 ### Future upstream checklist (out of scope here — do not run)
 
-Actually adding Codewhale as a built-in harness lives in the external Verifiers
-repository; the public, immutable Codewhale GitHub Releases with checksum
+Actually adding Coding Assistant as a built-in harness lives in the external Verifiers
+repository; the public, immutable Coding Assistant GitHub Releases with checksum
 manifests are published on GitHub Releases.
 That upstream change is expected to be limited to a new
-`verifiers/v1/harnesses/codewhale/` package plus its test-matrix and docs
-registration, with `CodewhaleHarnessConfig` pinning the target release,
+`verifiers/v1/harnesses/coding-assistant/` package plus its test-matrix and docs
+registration, with `CodingAssistantHarnessConfig` pinning the target release,
 `setup()` downloading and verifying the released archive, and `launch()`
 writing the temporary route/MCP files above and calling `runtime.run_program(...)`.
 
 Holdouts, explicitly **not** performed by this contract work: tagging,
-publishing, or creating a Codewhale release; opening or submitting the upstream
+publishing, or creating a Coding Assistant release; opening or submitting the upstream
 Verifiers PR; running its credentialed E2E matrix; or claiming
 runtime/architecture support before the exact released archive has run in that
 upstream runtime.

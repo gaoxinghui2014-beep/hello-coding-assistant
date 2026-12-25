@@ -11,17 +11,17 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::sync::{Mutex, OnceLock};
 
-use codewhale_util::files::{WorkspaceFile, same_file};
+use coding_assistant_util::files::{WorkspaceFile, same_file};
 use std::io::{BufRead, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use codewhale_protocol::fleet::*;
+use coding_assistant_protocol::fleet::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 
-const FLEET_DIR: &str = ".codewhale";
+const FLEET_DIR: &str = ".coding-assistant";
 const FLEET_LEDGER_FILE: &str = "fleet.jsonl";
 const FLEET_LEDGER_LOCK_FILE: &str = "fleet.lock";
 
@@ -262,7 +262,7 @@ impl FleetLedgerState {
             task.status,
             FleetTaskLedgerStatus::Completed | FleetTaskLedgerStatus::Failed
         ) || (task.status == FleetTaskLedgerStatus::Cancelled
-            && receipt.completion() == codewhale_protocol::fleet::FleetCompletion::Interrupted))
+            && receipt.completion() == coding_assistant_protocol::fleet::FleetCompletion::Interrupted))
             && &task.entry.run_id == run_id
             && task.entry.task_id == task_id
             && &receipt.run_id == run_id
@@ -398,7 +398,7 @@ pub struct FleetLedger {
 }
 
 impl FleetLedger {
-    /// Open (or create) the ledger under `workspace/.codewhale/fleet.jsonl`.
+    /// Open (or create) the ledger under `workspace/.coding-assistant/fleet.jsonl`.
     pub fn open(workspace: &Path) -> Result<Self> {
         let relative = Path::new(FLEET_DIR).join(FLEET_LEDGER_FILE);
         let ledger_path = workspace.join(&relative);
@@ -1241,7 +1241,7 @@ impl FleetLedger {
         let tail_digest = (!tail_payloads.is_empty())
             .then(|| serde_json::to_vec(&tail_payloads))
             .transpose()?
-            .map(|bytes| codewhale_runtime::hashing::sha256_hex(&bytes));
+            .map(|bytes| coding_assistant_runtime::hashing::sha256_hex(&bytes));
         let appended = self.with_write_lock(|| {
             let state = self.rebuild_state_unlocked()?;
             let key = task_key(&run_id.0, task_id);
@@ -2499,10 +2499,10 @@ fn redact_fleet_event_text(value: &str) -> String {
     let redacted = inline_secret_assignment_pattern()
         .replace_all(&redacted, "$1$2[redacted]")
         .into_owned();
-    let redacted = codewhale_config::persistence::redact_secrets(&redacted);
+    let redacted = coding_assistant_config::persistence::redact_secrets(&redacted);
     let redacted = redacted
         .split_whitespace()
-        .map(codewhale_config::persistence::redact_secrets)
+        .map(coding_assistant_config::persistence::redact_secrets)
         .collect::<Vec<_>>()
         .join(" ");
     let mut chars = redacted.chars();
@@ -2528,7 +2528,7 @@ fn fleet_runtime_cursor(
         "fleet-event-v1\0{replay_epoch}\0{}\0{ledger_ordinal}\0{kind}",
         run_id.0
     );
-    let digest = codewhale_runtime::hashing::sha256_hex(material.as_bytes());
+    let digest = coding_assistant_runtime::hashing::sha256_hex(material.as_bytes());
     match kind.strip_prefix("tail-") {
         Some(index) => format!("fev1_{digest}_tail_{index}"),
         None => format!("fev1_{digest}_{kind}"),
@@ -3047,7 +3047,7 @@ mod tests {
         let workspace = TempDir::new().unwrap();
         let state = FleetLedger::inspect_existing_state(workspace.path()).unwrap();
         assert!(state.runs.is_empty());
-        assert!(!workspace.path().join(".codewhale").exists());
+        assert!(!workspace.path().join(".coding-assistant").exists());
     }
 
     #[cfg(unix)]
@@ -3076,10 +3076,10 @@ mod tests {
         for name in ["fleet.jsonl", "fleet.lock"] {
             let workspace = TempDir::new().unwrap();
             let outside = TempDir::new().unwrap();
-            std::fs::create_dir(workspace.path().join(".codewhale")).unwrap();
+            std::fs::create_dir(workspace.path().join(".coding-assistant")).unwrap();
             let canary = outside.path().join("canary.txt");
             std::fs::write(&canary, b"OUTSIDE_SYNTHETIC_HARD_LINK_CANARY").unwrap();
-            std::fs::hard_link(&canary, workspace.path().join(".codewhale").join(name)).unwrap();
+            std::fs::hard_link(&canary, workspace.path().join(".coding-assistant").join(name)).unwrap();
             assert!(FleetLedger::open(workspace.path()).is_err());
             assert_eq!(
                 std::fs::read(canary).unwrap(),
@@ -3094,18 +3094,18 @@ mod tests {
         use std::os::unix::fs::symlink;
         let workspace = TempDir::new().unwrap();
         let outside = TempDir::new().unwrap();
-        symlink(outside.path(), workspace.path().join(".codewhale")).unwrap();
+        symlink(outside.path(), workspace.path().join(".coding-assistant")).unwrap();
         assert!(FleetLedger::open(workspace.path()).is_err());
         assert!(!outside.path().join("fleet.jsonl").exists());
         assert!(!outside.path().join("fleet.lock").exists());
         for name in ["fleet.jsonl", "fleet.lock"] {
             for hard_link in [false, true] {
                 let workspace = TempDir::new().unwrap();
-                std::fs::create_dir(workspace.path().join(".codewhale")).unwrap();
+                std::fs::create_dir(workspace.path().join(".coding-assistant")).unwrap();
                 let outside = TempDir::new().unwrap();
                 let canary = outside.path().join("canary.txt");
                 std::fs::write(&canary, b"OUTSIDE_SYNTHETIC_LEDGER_CANARY").unwrap();
-                let linked = workspace.path().join(".codewhale").join(name);
+                let linked = workspace.path().join(".coding-assistant").join(name);
                 if hard_link {
                     std::fs::hard_link(&canary, linked).unwrap();
                 } else {
@@ -3180,11 +3180,11 @@ mod tests {
         let outside = TempDir::new().unwrap();
         let ledger = FleetLedger::open(workspace.path()).unwrap();
         std::fs::rename(
-            workspace.path().join(".codewhale"),
+            workspace.path().join(".coding-assistant"),
             workspace.path().join("retained"),
         )
         .unwrap();
-        symlink(outside.path(), workspace.path().join(".codewhale")).unwrap();
+        symlink(outside.path(), workspace.path().join(".coding-assistant")).unwrap();
         ledger.compact().unwrap();
         assert!(
             std::fs::read(workspace.path().join("retained/fleet.jsonl"))
@@ -3232,7 +3232,7 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let ledger = FleetLedger::open(tmp.path()).unwrap();
         let mut run = sample_run("budget-run");
-        run.usage_ceiling = Some(codewhale_protocol::fleet::FleetUsageCeiling {
+        run.usage_ceiling = Some(coding_assistant_protocol::fleet::FleetUsageCeiling {
             max_total_tokens: 1_000,
         });
         ledger.create_run(&run).unwrap();
@@ -3375,7 +3375,7 @@ mod tests {
                 timestamp: "2026-06-12T17:01:00Z".to_string(),
                 payload: FleetWorkerEventPayload::Artifact(FleetArtifactRef {
                     kind: FleetArtifactKind::Report,
-                    path: PathBuf::from(".codewhale/private/full-report.md"),
+                    path: PathBuf::from(".coding-assistant/private/full-report.md"),
                     checksum: Some("sha256:private-checksum".to_string()),
                     mime_type: Some("text/markdown".to_string()),
                     size_bytes: Some(42),
@@ -3396,7 +3396,7 @@ mod tests {
                 failure_kind: Some(FleetTaskFailureKind::Task),
                 artifacts: vec![FleetArtifactRef {
                     kind: FleetArtifactKind::Report,
-                    path: PathBuf::from(".codewhale/private/full-report.md"),
+                    path: PathBuf::from(".coding-assistant/private/full-report.md"),
                     checksum: Some("sha256:private-checksum".to_string()),
                     mime_type: Some("text/markdown".to_string()),
                     size_bytes: Some(42),
@@ -3753,7 +3753,7 @@ mod tests {
                         FleetWorkerEventPayload::Starting,
                         FleetWorkerEventPayload::Artifact(FleetArtifactRef {
                             kind: FleetArtifactKind::Log,
-                            path: PathBuf::from(".codewhale/fleet/run-1/task-a/worker-1.log"),
+                            path: PathBuf::from(".coding-assistant/fleet/run-1/task-a/worker-1.log"),
                             checksum: None,
                             mime_type: Some("text/plain".to_string()),
                             size_bytes: Some(0),

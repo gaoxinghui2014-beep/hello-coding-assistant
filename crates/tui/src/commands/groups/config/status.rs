@@ -1,11 +1,11 @@
 //! Runtime status command.
 
 use super::policy_messages::{StatusMessages as Messages, StatusText as MessageId};
-use codewhale_command_contract::config_policy::*;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::ConfigStatusCommandResult as CommandResult;
-use codewhale_command_contract::types::{CommandApprovalMode, CommandMode};
+use coding_assistant_command_contract::config_policy::*;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::ConfigStatusCommandResult as CommandResult;
+use coding_assistant_command_contract::types::{CommandApprovalMode, CommandMode};
 use std::borrow::Cow;
 use std::fmt::Write as _;
 use unicode_width::UnicodeWidthStr;
@@ -109,7 +109,7 @@ fn age_label(then: u64, now: u64, locale: &Messages) -> String {
 /// Cloud facts provenance: channel, version, key, age, origin — or why the
 /// bundled facts are in use. Off by default.
 fn cloud_facts_summary(view: &ConfigStatusView, locale: &Messages) -> String {
-    if view.cloud_facts == codewhale_protocol::cloud_facts::CloudFactsState::Off {
+    if view.cloud_facts == coding_assistant_protocol::cloud_facts::CloudFactsState::Off {
         tr(locale, MessageId::StatusCloudFactsOff).into_owned()
     } else {
         view.cloud_facts.label(view.observed_at)
@@ -129,7 +129,7 @@ fn format_status(view: &ConfigStatusView, locale: &Messages) -> String {
     // available is a blank row. It is spent on the two group boundaries and
     // nowhere else: standing facts about the route and the machine first,
     // then everything that accumulates as the session runs.
-    let _ = writeln!(out, "codewhale {}", view.version);
+    let _ = writeln!(out, "coding-assistant {}", view.version);
     let _ = writeln!(out);
 
     push_row(
@@ -142,7 +142,7 @@ fn format_status(view: &ConfigStatusView, locale: &Messages) -> String {
         &mut out,
         locale,
         MessageId::StatusLabelDirectory,
-        &codewhale_protocol::display::display_path_with_home(&view.workspace, view.home.as_deref()),
+        &coding_assistant_protocol::display::display_path_with_home(&view.workspace, view.home.as_deref()),
     );
     push_row(
         &mut out,
@@ -260,12 +260,12 @@ fn format_status(view: &ConfigStatusView, locale: &Messages) -> String {
     // template because the label and metrics form one localized sentence.
     let snapshot = view.metrics;
     if !snapshot.is_empty() {
-        let metrics = codewhale_command_contract::metrics::RenderedStrip {
-            groups: codewhale_command_contract::metrics::build_groups(
+        let metrics = coding_assistant_command_contract::metrics::RenderedStrip {
+            groups: coding_assistant_command_contract::metrics::build_groups(
                 snapshot,
                 &metric_labels(locale),
             ),
-            separators: codewhale_command_contract::metrics::Separators::for_ascii(view.ascii_safe),
+            separators: coding_assistant_command_contract::metrics::Separators::for_ascii(view.ascii_safe),
         }
         .text();
         let _ = writeln!(
@@ -279,7 +279,7 @@ fn format_status(view: &ConfigStatusView, locale: &Messages) -> String {
         &mut out,
         locale,
         MessageId::StatusLabelToolOutputs,
-        &codewhale_command_contract::tool_outputs::format_tool_output_status(
+        &coding_assistant_command_contract::tool_outputs::format_tool_output_status(
             tool_output_status,
             &tool_output_labels(locale),
         ),
@@ -532,8 +532,8 @@ fn snapshot_notice(notice: &StatusSnapshotNotice, locale: &Messages) -> String {
     notice.render(&tr(locale, id))
 }
 
-fn metric_labels(locale: &Messages) -> codewhale_command_contract::metrics::MetricLabels {
-    codewhale_command_contract::metrics::MetricLabels {
+fn metric_labels(locale: &Messages) -> coding_assistant_command_contract::metrics::MetricLabels {
+    coding_assistant_command_contract::metrics::MetricLabels {
         turn: tr(locale, MessageId::SessionMetricsTurn).into_owned(),
         turns: tr(locale, MessageId::SessionMetricsTurns).into_owned(),
         step: tr(locale, MessageId::SessionMetricsStep).into_owned(),
@@ -548,8 +548,8 @@ fn metric_labels(locale: &Messages) -> codewhale_command_contract::metrics::Metr
 }
 fn tool_output_labels(
     locale: &Messages,
-) -> codewhale_command_contract::tool_outputs::ToolOutputLabels {
-    codewhale_command_contract::tool_outputs::ToolOutputLabels {
+) -> coding_assistant_command_contract::tool_outputs::ToolOutputLabels {
+    coding_assistant_command_contract::tool_outputs::ToolOutputLabels {
         raw_pressure: tr(locale, MessageId::StatusToolRawPressure).into_owned(),
         compact_receipts: tr(locale, MessageId::StatusToolCompactReceipts).into_owned(),
         artifacts: tr(locale, MessageId::StatusToolArtifacts).into_owned(),

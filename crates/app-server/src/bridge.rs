@@ -11,7 +11,7 @@ use crate::{
 use anyhow::Context as _;
 use anyhow::{Result, anyhow, bail};
 #[cfg(test)]
-use codewhale_protocol::{EventFrame, ResponseChannel};
+use coding_assistant_protocol::{EventFrame, ResponseChannel};
 use serde_json::{Value, json};
 #[cfg(test)]
 use std::collections::HashMap;
@@ -133,11 +133,11 @@ impl RuntimeBridge {
         let mut command = if let Some(path) = current_exe {
             Command::new(path)
         } else {
-            Command::new("codewhale")
+            Command::new("coding-assistant")
         };
         // Pass the runtime auth token out-of-band via env (not argv) so local
         // `ps` cannot read credential material from the child command line.
-        // The TUI/runtime server already accepts CODEWHALE_RUNTIME_TOKEN /
+        // The TUI/runtime server already accepts CODING_ASSISTANT_RUNTIME_TOKEN /
         // DEEPSEEK_RUNTIME_TOKEN when --auth-token is absent.
         command
             .arg("app-server")
@@ -146,7 +146,7 @@ impl RuntimeBridge {
             .arg("127.0.0.1")
             .arg("--port")
             .arg("0")
-            .env("CODEWHALE_RUNTIME_TOKEN", auth_token)
+            .env("CODING_ASSISTANT_RUNTIME_TOKEN", auth_token)
             .env("DEEPSEEK_RUNTIME_TOKEN", auth_token)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -470,7 +470,7 @@ impl RuntimeBridge {
                 match event_name.as_str() {
                     "approval.required" | "user_input.required" => {
                         bail!(
-                            "interactive_execution_unsupported: Runtime requested interaction during a tool-free compatibility turn; use codewhale app-server --http and /v1/*"
+                            "interactive_execution_unsupported: Runtime requested interaction during a tool-free compatibility turn; use coding-assistant app-server --http and /v1/*"
                         );
                     }
                     "item.delta" => {
@@ -522,7 +522,7 @@ impl RuntimeBridge {
         install_rustls_crypto_provider();
         Self {
             base_url,
-            client: codewhale_release::platform_http_client_builder()
+            client: coding_assistant_release::platform_http_client_builder()
                 .timeout(Duration::from_secs(5))
                 .build()
                 .expect("build reqwest test client"),

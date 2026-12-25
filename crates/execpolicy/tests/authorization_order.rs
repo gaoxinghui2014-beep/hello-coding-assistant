@@ -1,4 +1,4 @@
-use codewhale_execpolicy::{
+use coding_assistant_execpolicy::{
     AskForApproval, ExecPolicyContext, ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule,
 };
 
@@ -264,14 +264,14 @@ fn a_deny_rule_holds_when_its_subcommand_is_only_known_at_run_time() {
             command_rule("git push", PermissionAction::Deny),
             command_rule("npm run deploy", PermissionAction::Deny),
         ])]);
-    let file = codewhale_execpolicy::toml_rules::ExecPolicyConfig::parse(
+    let file = coding_assistant_execpolicy::toml_rules::ExecPolicyConfig::parse(
         "[rules.a]\ndeny = [\"git push\", \"npm run deploy\"]\n",
     )
     .expect("rules");
     let denied = |command: &str| {
         matches!(
             file.evaluate(command),
-            codewhale_execpolicy::toml_rules::RuleDecision::Deny(_)
+            coding_assistant_execpolicy::toml_rules::RuleDecision::Deny(_)
         )
     };
     for command in [

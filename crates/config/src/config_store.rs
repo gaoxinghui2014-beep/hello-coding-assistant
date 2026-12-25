@@ -12,7 +12,7 @@ use crate::state_dirs::resolve_config_path;
 use crate::{catalog, config_document, legacy_root};
 use anyhow::Context as _;
 use anyhow::{Result, bail};
-use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, ToolAskRule};
+use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, ToolAskRule};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
@@ -99,7 +99,7 @@ pub fn toml_error_location(source: Option<&str>, err: &toml::de::Error) -> Strin
         .and_then(|rest| rest.strip_prefix("\nin `"))
         .and_then(|rest| rest.strip_suffix("`\n"))
         .filter(|keys| !keys.is_empty())
-        .map(|keys| format!("in `{}`", codewhale_sanitize::redact::redact_secrets(keys)));
+        .map(|keys| format!("in `{}`", coding_assistant_sanitize::redact::redact_secrets(keys)));
     match (position, key_path) {
         (Some(position), Some(keys)) => format!("{position}, {keys}"),
         (Some(position), None) => position,
@@ -200,7 +200,7 @@ pub fn tool_launcher_in_profiles(document: &toml::Value) -> bool {
 pub fn reject_unmanaged_tool_launcher(document: &toml::Value, path: &Path) -> Result<()> {
     if document.get("tool_launcher").is_some() || tool_launcher_in_profiles(document) {
         bail!(
-            "`tool_launcher` in {} is not accepted: it is read only from the managed configuration (CODEWHALE_MANAGED_CONFIG_PATH, or the default managed path), in a file the Engine cannot write",
+            "`tool_launcher` in {} is not accepted: it is read only from the managed configuration (CODING_ASSISTANT_MANAGED_CONFIG_PATH, or the default managed path), in a file the Engine cannot write",
             quote_os_path(path)
         );
     }
@@ -466,7 +466,7 @@ impl ConfigStore {
             let Some(workspace) = rule
                 .workspace
                 .as_deref()
-                .and_then(codewhale_execpolicy::normalize_workspace_scope)
+                .and_then(coding_assistant_execpolicy::normalize_workspace_scope)
             else {
                 bail!("persistent allow rules must be scoped to a workspace");
             };
@@ -482,7 +482,7 @@ impl ConfigStore {
                 bail!("persistent command allow rules must not be empty");
             }
             if let Some(path) = rule.path.as_deref()
-                && codewhale_execpolicy::normalize_workspace_relative_path(path, &workspace)
+                && coding_assistant_execpolicy::normalize_workspace_relative_path(path, &workspace)
                     .is_none_or(|path| path.is_empty())
             {
                 bail!("persistent path allow rules must stay within the workspace");

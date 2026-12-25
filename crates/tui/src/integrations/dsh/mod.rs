@@ -1,18 +1,18 @@
-//! DeepSeek Harness (`dsh`) connected through Codewhale.
+//! DeepSeek Harness (`dsh`) connected through Coding Assistant.
 //!
 //! A thin, reversible adapter around DSH's *documented* seams:
 //!
 //! - detection reads `dsh --version` / `--help`, `$DSH_HOME` inventory;
-//! - connection writes only under `$CODEWHALE_HOME/integrations/dsh/`: a
-//!   `--patch` overlay pinning the exact Codewhale route identity and an
-//!   append-only receipt; the Codewhale palette rides the bundle profile
+//! - connection writes only under `$CODING_ASSISTANT_HOME/integrations/dsh/`: a
+//!   `--patch` overlay pinning the exact Coding Assistant route identity and an
+//!   append-only receipt; the Coding Assistant palette rides the bundle profile
 //!   via `overrideTokens`, never the overlay;
 //! - launch runs `dsh --profile <web|headless> --patch <overlay>` with the
 //!   permission posture exported as `DSH_PERMISSION_MODE`, keeping the
 //!   user's own `$DSH_HOME` (credentials, sessions, profiles) untouched;
-//! - removal deletes only Codewhale-owned files.
+//! - removal deletes only CodingAssistant-owned files.
 //!
-//! Codewhale never copies, prints, or embeds API keys, OAuth documents, or
+//! Coding Assistant never copies, prints, or embeds API keys, OAuth documents, or
 //! filesystem contents; never silently switches the model; never broadens
 //! permissions. DSH is an integrated harness surface, not a second Fleet
 //! scheduler.
@@ -36,7 +36,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) use bundle::{BundleAvailability, DshAppBundle, DshBundleRecord};
 pub(crate) use detect::{DetectEnv, DshCompatibility, DshDetection, DshRunner, ProcessRunner};
 pub(crate) use identity::{
-    CodewhaleRouteIdentity, DshAdapter, MappedIdentity, WireProtocol, map_identity, render_overlay,
+    CodingAssistantRouteIdentity, DshAdapter, MappedIdentity, WireProtocol, map_identity, render_overlay,
     sha256_hex,
 };
 pub(crate) use receipt::{
@@ -45,31 +45,31 @@ pub(crate) use receipt::{
 };
 
 pub(crate) const INTEGRATION_DIR: &str = "integrations/dsh";
-pub(crate) const OVERLAY_FILE: &str = "codewhale.patch.yml";
+pub(crate) const OVERLAY_FILE: &str = "coding-assistant.patch.yml";
 pub(crate) const RECEIPT_FILE: &str = "receipt.json";
-pub(crate) const SKIN_FILE: &str = "codewhale-dsh-skin.css";
-pub(crate) const SKIN_PREVIEW_FILE: &str = "codewhale-dsh-skin-preview.html";
-pub(crate) const RELATIONSHIP_LABEL: &str = "DeepSeek Harness connected through Codewhale";
-pub(crate) const CLI_COMMAND: &str = "codewhale integrations dsh";
+pub(crate) const SKIN_FILE: &str = "coding-assistant-dsh-skin.css";
+pub(crate) const SKIN_PREVIEW_FILE: &str = "coding-assistant-dsh-skin-preview.html";
+pub(crate) const RELATIONSHIP_LABEL: &str = "DeepSeek Harness connected through Coding Assistant";
+pub(crate) const CLI_COMMAND: &str = "coding-assistant integrations dsh";
 
-/// Codewhale-owned files for this integration.
+/// CodingAssistant-owned files for this integration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DshPaths {
-    /// The Codewhale home these paths live under; the integration's audit
+    /// The Coding Assistant home these paths live under; the integration's audit
     /// events are written to its `audit.log` (#6534).
-    pub(crate) codewhale_home: PathBuf,
+    pub(crate) coding_assistant_home: PathBuf,
     pub(crate) root: PathBuf,
     pub(crate) overlay: PathBuf,
     pub(crate) receipt: PathBuf,
     pub(crate) skin: PathBuf,
     pub(crate) skin_preview: PathBuf,
-    /// Codewhale-owned bundle package directory (documented DSH plugin path).
+    /// CodingAssistant-owned bundle package directory (documented DSH plugin path).
     pub(crate) bundle_dir: PathBuf,
 }
 
 impl DshPaths {
-    pub(crate) fn under(codewhale_home: &Path) -> Self {
-        let root = codewhale_home.join(INTEGRATION_DIR);
+    pub(crate) fn under(coding_assistant_home: &Path) -> Self {
+        let root = coding_assistant_home.join(INTEGRATION_DIR);
         Self {
             overlay: root.join(OVERLAY_FILE),
             receipt: root.join(RECEIPT_FILE),
@@ -77,12 +77,12 @@ impl DshPaths {
             skin_preview: root.join(SKIN_PREVIEW_FILE),
             bundle_dir: root.join(bundle::BUNDLE_DIR),
             root,
-            codewhale_home: codewhale_home.to_path_buf(),
+            coding_assistant_home: coding_assistant_home.to_path_buf(),
         }
     }
 
     pub(crate) fn from_process() -> Result<Self> {
-        Ok(Self::under(&codewhale_config::codewhale_home()?))
+        Ok(Self::under(&coding_assistant_config::coding_assistant_home()?))
     }
 }
 
@@ -99,11 +99,11 @@ pub(crate) enum DshIntegrationState {
         version: Option<String>,
         reason: String,
     },
-    /// Installed and usable, but no Codewhale overlay exists.
+    /// Installed and usable, but no Coding Assistant overlay exists.
     Detected { version: String },
-    /// Overlay present and matches the current Codewhale route.
+    /// Overlay present and matches the current Coding Assistant route.
     Connected { version: String },
-    /// Overlay present but the current Codewhale route (or its file) drifted.
+    /// Overlay present but the current Coding Assistant route (or its file) drifted.
     StaleConfig { version: String, reason: String },
     /// Connected, but `dsh` is newer than the verified release.
     StaleVersion { version: String, verified: String },
@@ -138,7 +138,7 @@ pub(crate) struct DshStatusReport {
     pub(crate) record: Option<DshConnectionRecord>,
     pub(crate) overlay_present: bool,
     pub(crate) overlay_sha256_on_disk: Option<String>,
-    /// The identity Codewhale would write *now* (may be `None` when the route
+    /// The identity Coding Assistant would write *now* (may be `None` when the route
     /// could not be resolved).
     pub(crate) current_identity: Option<MappedIdentity>,
     pub(crate) current_identity_error: Option<String>,
@@ -189,7 +189,7 @@ fn client_or_patch_stale(
         .map(|text| sha256_hex(text.as_bytes()));
     if disk_patch_sha256 != expected_sha.as_deref() {
         return Some(
-            "bundle cordis.patch.yml was modified outside Codewhale; run `update`".to_string(),
+            "bundle cordis.patch.yml was modified outside Coding Assistant; run `update`".to_string(),
         );
     }
     None
@@ -198,7 +198,7 @@ fn client_or_patch_stale(
 pub(crate) fn compute_status(
     paths: &DshPaths,
     detection: DshDetection,
-    current_identity: Result<CodewhaleRouteIdentity, String>,
+    current_identity: Result<CodingAssistantRouteIdentity, String>,
     allow_full_access: bool,
     bundle_availability: BundleAvailability,
 ) -> Result<DshStatusReport> {
@@ -270,7 +270,7 @@ pub(crate) fn compute_status(
                             != Some(record.overlay_sha256.as_str())
                         {
                             Some(
-                                "overlay file was modified outside Codewhale; run `update`"
+                                "overlay file was modified outside Coding Assistant; run `update`"
                                     .to_string(),
                             )
                         } else if let Some(reason) = bundle_stale {
@@ -278,7 +278,7 @@ pub(crate) fn compute_status(
                         } else {
                             match current_identity.as_ref() {
                                 Some(now) if !now.mappable() => Some(
-                                    "current Codewhale route cannot be carried by DSH; overlay is stale"
+                                    "current Coding Assistant route cannot be carried by DSH; overlay is stale"
                                         .to_string(),
                                 ),
                                 Some(now) => {
@@ -286,14 +286,14 @@ pub(crate) fn compute_status(
                                     match expected {
                                         Some(expected) if expected == record.overlay_sha256 => None,
                                         Some(_) => Some(format!(
-                                            "Codewhale route is now {}/{}; overlay pins {}/{}; run `update`",
+                                            "Coding Assistant route is now {}/{}; overlay pins {}/{}; run `update`",
                                             now.source.provider_id,
                                             now.source.model,
                                             record.identity.source.provider_id,
                                             record.identity.source.model
                                         )),
                                         None => Some(
-                                            "current Codewhale route cannot be carried by DSH; overlay is stale"
+                                            "current Coding Assistant route cannot be carried by DSH; overlay is stale"
                                                 .to_string(),
                                         ),
                                     }
@@ -362,7 +362,7 @@ pub(crate) struct DshPlan {
 pub(crate) fn plan(
     paths: &DshPaths,
     detection: &DshDetection,
-    identity: &CodewhaleRouteIdentity,
+    identity: &CodingAssistantRouteIdentity,
     profile: &str,
     allow_full_access: bool,
     skin: bool,
@@ -371,7 +371,7 @@ pub(crate) fn plan(
     let mapped = map_identity(identity, allow_full_access);
     let overlay_text = render_overlay(&mapped).ok_or_else(|| match &mapped.adapter {
         DshAdapter::Unsupported { reason } => anyhow::anyhow!(
-            "current Codewhale route {}/{} cannot be carried by DSH: {reason}",
+            "current Coding Assistant route {}/{} cannot be carried by DSH: {reason}",
             identity.provider_id,
             identity.model
         ),
@@ -393,7 +393,7 @@ pub(crate) fn plan(
     }
     if skin {
         disclosures.push(
-            "Skin: Codewhale palette is applied through the bundle profile via overrideTokens (on by default for install-bundle). The --patch overlay path is unchanged; launch --profile web|headless stays overlay-only."
+            "Skin: Coding Assistant palette is applied through the bundle profile via overrideTokens (on by default for install-bundle). The --patch overlay path is unchanged; launch --profile web|headless stays overlay-only."
                 .to_string(),
         );
         if ocean {
@@ -430,7 +430,7 @@ pub(crate) fn plan(
     })
 }
 
-fn codewhale_version() -> String {
+fn coding_assistant_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
@@ -480,13 +480,13 @@ pub(crate) fn apply_plan(
         Some(mut b) if event == DshReceiptEvent::Update => {
             let sha = bundle::write_bundle(
                 &paths.bundle_dir,
-                &codewhale_version(),
+                &coding_assistant_version(),
                 &plan.overlay_text,
                 plan.skin,
                 plan.ocean,
             )?;
             b.patch_sha256 = sha.clone();
-            b.package_version = bundle::bundle_version(&codewhale_version(), &sha);
+            b.package_version = bundle::bundle_version(&coding_assistant_version(), &sha);
             b.updated_at = now.clone();
             Some(b)
         }
@@ -512,7 +512,7 @@ pub(crate) fn apply_plan(
     doc.push(DshReceiptEntry {
         event: event.clone(),
         at: now,
-        codewhale_version: codewhale_version(),
+        coding_assistant_version: coding_assistant_version(),
         dsh_version: detection.version.clone(),
         dsh_home: detection.dsh_home.clone(),
         overlay_sha256: Some(plan.overlay_sha256.clone()),
@@ -523,8 +523,8 @@ pub(crate) fn apply_plan(
     });
     doc.current = Some(record.clone());
     doc.save(&paths.receipt)?;
-    codewhale_runtime::audit::log_sensitive_event_in(
-        &paths.codewhale_home,
+    coding_assistant_runtime::audit::log_sensitive_event_in(
+        &paths.coding_assistant_home,
         &format!("integration.dsh.{}", event.as_str()),
         serde_json::json!({
             "overlay_path": paths.overlay.display().to_string(),
@@ -556,7 +556,7 @@ pub(crate) fn set_disabled(paths: &DshPaths, disabled: bool) -> Result<DshConnec
     doc.push(DshReceiptEntry {
         event: event.clone(),
         at: record.updated_at.clone(),
-        codewhale_version: codewhale_version(),
+        coding_assistant_version: coding_assistant_version(),
         dsh_version: record.dsh_version.clone(),
         dsh_home: record.dsh_home.clone(),
         overlay_sha256: Some(record.overlay_sha256.clone()),
@@ -567,21 +567,21 @@ pub(crate) fn set_disabled(paths: &DshPaths, disabled: bool) -> Result<DshConnec
     });
     doc.current = Some(record.clone());
     doc.save(&paths.receipt)?;
-    codewhale_runtime::audit::log_sensitive_event_in(
-        &paths.codewhale_home,
+    coding_assistant_runtime::audit::log_sensitive_event_in(
+        &paths.coding_assistant_home,
         &format!("integration.dsh.{}", event.as_str()),
         serde_json::json!({ "overlay_path": paths.overlay.display().to_string() }),
     );
     Ok(record)
 }
 
-/// Delete only Codewhale-owned files; keep the receipt history with a
+/// Delete only CodingAssistant-owned files; keep the receipt history with a
 /// terminal `remove` entry. Never touches `$DSH_HOME`.
 pub(crate) fn remove(paths: &DshPaths) -> Result<Vec<PathBuf>> {
     let mut doc = DshReceiptDocument::load(&paths.receipt)?;
     if doc.current.as_ref().is_some_and(|r| r.bundle.is_some()) {
         anyhow::bail!(
-            "the Codewhale bundle is still installed in DSH profile `{}`; run `{CLI_COMMAND} remove-bundle` first",
+            "the Coding Assistant bundle is still installed in DSH profile `{}`; run `{CLI_COMMAND} remove-bundle` first",
             bundle::BUNDLE_PROFILE
         );
     }
@@ -598,7 +598,7 @@ pub(crate) fn remove(paths: &DshPaths) -> Result<Vec<PathBuf>> {
     doc.push(DshReceiptEntry {
         event: DshReceiptEvent::Remove,
         at: now,
-        codewhale_version: codewhale_version(),
+        coding_assistant_version: coding_assistant_version(),
         dsh_version: previous.as_ref().and_then(|r| r.dsh_version.clone()),
         dsh_home: previous
             .as_ref()
@@ -611,13 +611,13 @@ pub(crate) fn remove(paths: &DshPaths) -> Result<Vec<PathBuf>> {
             .as_ref()
             .map(|r| r.identity.permission_mode.as_str().to_string()),
         note: Some(format!(
-            "removed {} Codewhale-owned file(s); $DSH_HOME untouched",
+            "removed {} CodingAssistant-owned file(s); $DSH_HOME untouched",
             removed.len()
         )),
     });
     doc.save(&paths.receipt)?;
-    codewhale_runtime::audit::log_sensitive_event_in(
-        &paths.codewhale_home,
+    coding_assistant_runtime::audit::log_sensitive_event_in(
+        &paths.coding_assistant_home,
         "integration.dsh.remove",
         serde_json::json!({ "removed": removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>() }),
     );
@@ -631,24 +631,24 @@ pub(crate) struct LaunchSpec {
     pub(crate) binary: PathBuf,
     pub(crate) args: Vec<String>,
     pub(crate) env: Vec<(String, String)>,
-    /// Variables Codewhale itself injected into this process (a `--api-key`
+    /// Variables Coding Assistant itself injected into this process (a `--api-key`
     /// or keyring-bridged credential) that must not leak into the child.
     pub(crate) strip_env: Vec<String>,
     pub(crate) cwd: PathBuf,
 }
 
-/// Names to strip from the child environment when Codewhale's own dispatcher
+/// Names to strip from the child environment when Coding Assistant's own dispatcher
 /// materialized a credential into this process. A key the user exported in
-/// their shell is theirs and is left alone; a key Codewhale bridged from
-/// `--api-key` or the keyring is Codewhale's and is not handed over.
+/// their shell is theirs and is left alone; a key Coding Assistant bridged from
+/// `--api-key` or the keyring is Coding Assistant's and is not handed over.
 pub(crate) fn launch_env_strip_list(
     api_key_source: Option<&str>,
     provider_env_vars: &[String],
 ) -> Vec<String> {
     let mut out = vec![
-        codewhale_config::CLI_API_KEY_ENV.to_string(),
-        codewhale_config::CLI_API_KEY_SOURCE_ENV.to_string(),
-        codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV.to_string(),
+        coding_assistant_config::CLI_API_KEY_ENV.to_string(),
+        coding_assistant_config::CLI_API_KEY_SOURCE_ENV.to_string(),
+        coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV.to_string(),
     ];
     if matches!(api_key_source, Some("cli" | "keyring")) {
         for var in provider_env_vars {
@@ -741,7 +741,7 @@ pub(crate) fn launch_spec(
     let provider_env_vars: Vec<String> =
         record.identity.source.api_key_env.iter().cloned().collect();
     let strip_env = launch_env_strip_list(
-        codewhale_runtime::config::cli_api_key_source().as_deref(),
+        coding_assistant_runtime::config::cli_api_key_source().as_deref(),
         &provider_env_vars,
     );
     Ok(LaunchSpec {
@@ -771,8 +771,8 @@ pub(crate) fn spawn_launch(spec: &LaunchSpec) -> Result<i32> {
     Ok(status.code().unwrap_or(1))
 }
 
-/// Install the Codewhale bundle into the dedicated `codewhale` DSH profile via
-/// the documented `dsh plugin --profile codewhale add <path>` (pnpm).
+/// Install the Coding Assistant bundle into the dedicated `coding-assistant` DSH profile via
+/// the documented `dsh plugin --profile coding-assistant add <path>` (pnpm).
 pub(crate) fn install_bundle(
     paths: &DshPaths,
     detection: &DshDetection,
@@ -805,7 +805,7 @@ pub(crate) fn install_bundle(
     let ocean = record.ocean_enabled;
     let patch_sha = bundle::write_bundle(
         &paths.bundle_dir,
-        &codewhale_version(),
+        &coding_assistant_version(),
         &overlay_text,
         skin,
         ocean,
@@ -835,7 +835,7 @@ pub(crate) fn install_bundle(
             .join(bundle::BUNDLE_PROFILE),
         bundle_dir: paths.bundle_dir.clone(),
         package_name: bundle::BUNDLE_PACKAGE_NAME.to_string(),
-        package_version: bundle::bundle_version(&codewhale_version(), &patch_sha),
+        package_version: bundle::bundle_version(&coding_assistant_version(), &patch_sha),
         patch_sha256: patch_sha.clone(),
         app_bundle: app,
         app_bundle_source: app_source,
@@ -851,7 +851,7 @@ pub(crate) fn install_bundle(
     doc.push(DshReceiptEntry {
         event: DshReceiptEvent::InstallBundle,
         at: now,
-        codewhale_version: codewhale_version(),
+        coding_assistant_version: coding_assistant_version(),
         dsh_version: detection.version.clone(),
         dsh_home: detection.dsh_home.clone(),
         overlay_sha256: Some(record.overlay_sha256.clone()),
@@ -869,8 +869,8 @@ pub(crate) fn install_bundle(
     });
     doc.current = Some(record);
     doc.save(&paths.receipt)?;
-    codewhale_runtime::audit::log_sensitive_event_in(
-        &paths.codewhale_home,
+    coding_assistant_runtime::audit::log_sensitive_event_in(
+        &paths.coding_assistant_home,
         "integration.dsh.install_bundle",
         serde_json::json!({
             "profile_dir": bundle_record.profile_dir.display().to_string(),
@@ -882,8 +882,8 @@ pub(crate) fn install_bundle(
     Ok(bundle_record)
 }
 
-/// `dsh plugin --profile codewhale remove codewhale-dsh-bundle`, then delete
-/// only the Codewhale-owned bundle files. The DSH profile directory (and the
+/// `dsh plugin --profile coding-assistant remove coding-assistant-dsh-bundle`, then delete
+/// only the CodingAssistant-owned bundle files. The DSH profile directory (and the
 /// app bundle link dsh recorded there) is DSH-owned and is left in place.
 pub(crate) fn remove_bundle(
     paths: &DshPaths,
@@ -904,7 +904,7 @@ pub(crate) fn remove_bundle(
     doc.push(DshReceiptEntry {
         event: DshReceiptEvent::RemoveBundle,
         at: now,
-        codewhale_version: codewhale_version(),
+        coding_assistant_version: coding_assistant_version(),
         dsh_version: detection.version.clone(),
         dsh_home: detection.dsh_home.clone(),
         overlay_sha256: Some(record.overlay_sha256.clone()),
@@ -922,8 +922,8 @@ pub(crate) fn remove_bundle(
     });
     doc.current = Some(record);
     doc.save(&paths.receipt)?;
-    codewhale_runtime::audit::log_sensitive_event_in(
-        &paths.codewhale_home,
+    coding_assistant_runtime::audit::log_sensitive_event_in(
+        &paths.coding_assistant_home,
         "integration.dsh.remove_bundle",
         serde_json::json!({ "removed": removed.iter().map(|p| p.display().to_string()).collect::<Vec<_>>() }),
     );
@@ -934,15 +934,15 @@ pub(crate) fn bundle_availability_now() -> BundleAvailability {
     bundle::bundle_availability(std::env::var_os("PATH").as_ref(), &ProcessRunner)
 }
 
-/// Derive the non-secret route identity from a loaded Codewhale config.
-pub(crate) fn codewhale_route_identity(
-    config: &codewhale_runtime::config::Config,
+/// Derive the non-secret route identity from a loaded Coding Assistant config.
+pub(crate) fn coding_assistant_route_identity(
+    config: &coding_assistant_runtime::config::Config,
     workspace: &Path,
-) -> Result<CodewhaleRouteIdentity, String> {
+) -> Result<CodingAssistantRouteIdentity, String> {
     let identity = config.active_provider_identity()?;
     let provider = identity.provider;
     let configured_model = config.default_model();
-    let route = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+    let route = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
         config,
         &identity,
         Some(&configured_model),
@@ -950,21 +950,21 @@ pub(crate) fn codewhale_route_identity(
     let candidate = &route.candidate;
     let base_url = candidate.endpoint().base_url.clone();
     let protocol = match candidate.protocol() {
-        codewhale_config::provider::WireFormat::ChatCompletions => WireProtocol::ChatCompletions,
-        codewhale_config::provider::WireFormat::Responses => WireProtocol::Responses,
-        codewhale_config::provider::WireFormat::AnthropicMessages => {
+        coding_assistant_config::provider::WireFormat::ChatCompletions => WireProtocol::ChatCompletions,
+        coding_assistant_config::provider::WireFormat::Responses => WireProtocol::Responses,
+        coding_assistant_config::provider::WireFormat::AnthropicMessages => {
             WireProtocol::AnthropicMessages
         }
-        codewhale_config::provider::WireFormat::GenerateContent => WireProtocol::GenerateContent,
+        coding_assistant_config::provider::WireFormat::GenerateContent => WireProtocol::GenerateContent,
     };
     let keyless_local =
-        codewhale_runtime::config::provider_route_is_keyless_self_hosted(provider, &base_url);
+        coding_assistant_runtime::config::provider_route_is_keyless_self_hosted(provider, &base_url);
     let api_key_env = provider
         .provider()
         .env_vars()
         .first()
         .map(|s| (*s).to_string());
-    Ok(CodewhaleRouteIdentity {
+    Ok(CodingAssistantRouteIdentity {
         provider_id: candidate.provider_id().as_str().to_string(),
         provider_label: route
             .identity

@@ -1,7 +1,7 @@
 use super::test_support::*;
 use super::*;
-use codewhale_models::Role;
-use codewhale_models::image_window::is_remote_image_url;
+use coding_assistant_models::Role;
+use coding_assistant_models::image_window::is_remote_image_url;
 
 #[test]
 fn sniffs_every_accepted_format_from_magic_bytes() {
@@ -45,10 +45,10 @@ fn noise_payload(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-fn image_blocks_fixture() -> Vec<codewhale_models::Message> {
+fn image_blocks_fixture() -> Vec<coding_assistant_models::Message> {
     let payload = STANDARD.encode(noise_payload(320, 320));
     vec![
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::User,
             content: vec![
                 ContentBlock::Text {
@@ -62,7 +62,7 @@ fn image_blocks_fixture() -> Vec<codewhale_models::Message> {
                 },
             ],
         },
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::User,
             content: vec![ContentBlock::ToolResult {
                 execution: None,
@@ -167,7 +167,7 @@ fn sniffing_ignores_the_extension_and_believes_the_bytes() {
 #[test]
 fn rich_tool_images_reject_corruption_mime_spoofing_and_decode_bombs() {
     use crate::tools::spec::{RichToolResult, ToolResult};
-    use codewhale_tools::ToolResultContentBlock;
+    use coding_assistant_tools::ToolResultContentBlock;
     let mut oversized_header = PNG_1X1.to_vec();
     oversized_header[16..20].copy_from_slice(&(MAX_IMAGE_DIMENSION + 1).to_be_bytes());
     for (mime, bytes) in [
@@ -207,7 +207,7 @@ fn rich_tool_images_reject_corruption_mime_spoofing_and_decode_bombs() {
 fn lowercase_read_image_preparation_is_typed_and_bounded() {
     let prepared = prepare_tool_image_bytes(PNG_1X1, "image/png");
     assert_eq!(prepared.note, "Read image file [image/png]");
-    let codewhale_tools::ToolResultContentBlock::Image { mime_type, data } =
+    let coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data } =
         prepared.block.expect("typed image");
     assert_eq!(mime_type, "image/png");
     assert_eq!(STANDARD.decode(data).expect("base64"), PNG_1X1);
@@ -219,7 +219,7 @@ fn lowercase_read_image_preparation_is_typed_and_bounded() {
 
 #[test]
 fn blind_route_removes_nested_tool_result_image() {
-    let mut messages = vec![codewhale_models::Message {
+    let mut messages = vec![coding_assistant_models::Message {
         role: Role::User,
         content: vec![ContentBlock::ToolResult {
             execution: None,
@@ -369,8 +369,8 @@ fn classifies_remote_urls() {
     assert!(!is_remote_image_url("file:///tmp/a.png"));
 }
 
-fn message_with_image(url: &str) -> codewhale_models::Message {
-    codewhale_models::Message {
+fn message_with_image(url: &str) -> coding_assistant_models::Message {
+    coding_assistant_models::Message {
         role: Role::User,
         content: vec![
             ContentBlock::ImageUrl {
@@ -490,7 +490,7 @@ fn ingest_does_not_consult_model_capability() {
 fn a_blind_route_gets_text_in_place_of_every_image() {
     let mut messages = vec![
         message_with_image("data:image/png;base64,QUJD"),
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::Assistant,
             content: vec![ContentBlock::Text {
                 text: "sure".to_string(),
@@ -545,10 +545,10 @@ fn a_supported_or_unknown_route_keeps_its_images() {
 fn offline_seed_route_for_a_vision_model_keeps_the_image() {
     // #6396: the bundled seed lists Claude as text-only. An offline cold
     // start resolves the route from that seed alone; the image must still go.
-    let route = codewhale_config::route::RouteResolver::new()
-        .resolve(&codewhale_config::route::RouteRequest {
-            explicit_provider: Some(codewhale_config::ProviderKind::Anthropic),
-            model_selector: Some(codewhale_config::route::LogicalModelRef::from(
+    let route = coding_assistant_config::route::RouteResolver::new()
+        .resolve(&coding_assistant_config::route::RouteRequest {
+            explicit_provider: Some(coding_assistant_config::ProviderKind::Anthropic),
+            model_selector: Some(coding_assistant_config::route::LogicalModelRef::from(
                 "claude-opus-5",
             )),
             saved_provider_model: None,
@@ -664,20 +664,20 @@ fn runtime_image_validation_preserves_exact_bytes_and_rejects_corruption() {
         std::slice::from_ref(&input)
     );
     for bad in [
-        codewhale_app_server_protocol::runtime::RuntimeImageInput {
+        coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
             mime: "image/jpeg".into(),
             ..input.clone()
         },
-        codewhale_app_server_protocol::runtime::RuntimeImageInput {
+        coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
             data_base64: "not base64".into(),
             ..input.clone()
         },
-        codewhale_app_server_protocol::runtime::RuntimeImageInput {
+        coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
             data_base64: String::new(),
             ..input.clone()
         },
         // Existing signature sniffing alone accepted this truncated PNG.
-        codewhale_app_server_protocol::runtime::RuntimeImageInput {
+        coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
             data_base64: STANDARD.encode(b"\x89PNG\r\n\x1a\n"),
             ..input.clone()
         },
@@ -692,7 +692,7 @@ fn runtime_image_validation_bounds_count_encoded_size_and_decode_dimensions() {
     assert!(prepare_runtime_images(&vec![input.clone(); 11]).is_err());
     assert!(
         prepare_runtime_images(
-            &[codewhale_app_server_protocol::runtime::RuntimeImageInput {
+            &[coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
                 data_base64: "A".repeat(MAX_IMAGE_BYTES.div_ceil(3) * 4 + 1),
                 ..input
             }]
@@ -702,7 +702,7 @@ fn runtime_image_validation_bounds_count_encoded_size_and_decode_dimensions() {
     let wide = image::DynamicImage::ImageRgba8(image::RgbaImage::new(MAX_IMAGE_DIMENSION + 1, 1));
     let mut bytes = std::io::Cursor::new(Vec::new());
     wide.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
-    let input = codewhale_app_server_protocol::runtime::RuntimeImageInput {
+    let input = coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
         mime: "image/png".into(),
         data_base64: STANDARD.encode(bytes.into_inner()),
     };
@@ -821,19 +821,19 @@ fn only_images_since_the_latest_prompt_count_as_this_turns() {
         text: text.to_string(),
         cache_control: None,
     };
-    let old_turn = codewhale_models::Message {
+    let old_turn = coding_assistant_models::Message {
         role: Role::User,
         content: vec![text("earlier screenshot"), image()],
     };
-    let reply = codewhale_models::Message {
+    let reply = coding_assistant_models::Message {
         role: Role::Assistant,
         content: vec![text("seen")],
     };
-    let prompt = |content| codewhale_models::Message {
+    let prompt = |content| coding_assistant_models::Message {
         role: Role::User,
         content,
     };
-    let tool_image = codewhale_models::Message {
+    let tool_image = coding_assistant_models::Message {
         role: Role::User,
         content: vec![ContentBlock::ToolResult {
             execution: None,
@@ -939,7 +939,7 @@ fn a_dropped_screenshot_becomes_an_image_part_or_a_text_only_notice() {
 
     let expanded = expand_attachment_blocks(&text);
     assert!(expanded.notices.is_empty(), "{expanded:?}");
-    let mut messages = vec![codewhale_models::Message {
+    let mut messages = vec![coding_assistant_models::Message {
         role: Role::User,
         content: expanded.blocks,
     }];
@@ -970,11 +970,11 @@ fn only_an_image_the_user_attached_is_admitted_outside_the_workspace() {
         cache_control: None,
     };
     let messages = vec![
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::User,
             content: vec![text(format!("see\n[Attached image: {}]", shot.display()))],
         },
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::Assistant,
             content: vec![text(format!("[Attached image: {}]", other.display()))],
         },
@@ -1011,7 +1011,7 @@ fn read_downscales_an_oversized_screenshot_instead_of_omitting_it() {
     assert!(png.len() > MAX_IMAGE_BYTES, "fixture must exceed the limit");
 
     let prepared = prepare_tool_image_bytes(&png, "image/png");
-    let codewhale_tools::ToolResultContentBlock::Image { mime_type, data } = prepared
+    let coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data } = prepared
         .block
         .expect("oversized screenshot is still delivered");
     let bytes = STANDARD.decode(data).expect("base64");
@@ -1067,11 +1067,11 @@ fn computer_screenshots_are_withheld_only_from_routes_known_to_refuse_images() {
     let mut messages = image_blocks_fixture();
     messages.insert(
         1,
-        codewhale_models::Message {
+        coding_assistant_models::Message {
             role: Role::Assistant,
             content: vec![ContentBlock::ToolUse {
                 id: "call_1".into(),
-                name: "mcp_codewhale-cu_screenshot".into(),
+                name: "mcp_coding-assistant-cu_screenshot".into(),
                 input: serde_json::json!({}),
                 execution_id: None,
                 caller: None,

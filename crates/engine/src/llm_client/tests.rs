@@ -180,7 +180,7 @@ fn quota_window_display_prints_reset_time_as_plain_text() {
     .to_string();
     assert_eq!(
         hinted
-            .matches("codewhale auth set --provider opencode-go")
+            .matches("coding-assistant auth set --provider opencode-go")
             .count(),
         1,
         "{hinted}"
@@ -193,7 +193,7 @@ fn quota_window_display_prints_reset_time_as_plain_text() {
     .to_string();
     assert_eq!(
         rate_limited
-            .matches("codewhale auth set --provider opencode-go")
+            .matches("coding-assistant auth set --provider opencode-go")
             .count(),
         1,
         "{rate_limited}"
@@ -207,7 +207,7 @@ fn quota_window_display_prints_reset_time_as_plain_text() {
     .to_string();
     assert_eq!(
         already_hinted
-            .matches("codewhale auth set --provider opencode-go")
+            .matches("coding-assistant auth set --provider opencode-go")
             .count(),
         1,
         "{already_hinted}"
@@ -384,7 +384,7 @@ fn chatgpt_usage_limit_is_quota_and_carries_account_guidance() {
         panic!("usage_limit_reached must be typed quota, got {error:?}");
     };
     let rendered = LlmError::QuotaExhausted(evidence.with_guidance(
-        "This limit belongs to the ChatGPT account a@example.com (plus). Run `codewhale auth chatgpt`.",
+        "This limit belongs to the ChatGPT account a@example.com (plus). Run `coding-assistant auth chatgpt`.",
     ))
     .to_string();
     assert!(
@@ -392,7 +392,7 @@ fn chatgpt_usage_limit_is_quota_and_carries_account_guidance() {
         "{rendered}"
     );
     assert!(rendered.contains("a@example.com (plus)"), "{rendered}");
-    assert!(rendered.contains("`codewhale auth chatgpt`"), "{rendered}");
+    assert!(rendered.contains("`coding-assistant auth chatgpt`"), "{rendered}");
 
     // Same backend branch: the signed-in plan does not include Codex.
     // Retrying cannot help, so it must not be a retryable rate limit.

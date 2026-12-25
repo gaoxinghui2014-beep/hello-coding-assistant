@@ -24,7 +24,7 @@ bad() {
   fi
 }
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/codewhale-dev-cache.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/coding-assistant-dev-cache.XXXXXX")
 cleanup() { rm -rf "$work"; }
 trap cleanup EXIT INT HUP TERM
 
@@ -44,14 +44,14 @@ run_apply() {
   env -i \
     PATH="$BASE_PATH" \
     HOME="$HOME_DIR" \
-    CODEWHALE_DEV_CACHE_QUIET=1 \
+    CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
     DEV_CACHE="$DEV_CACHE" \
     "$@" \
     /bin/sh -c '
       set -eu
       . "$DEV_CACHE"
-      codewhale_dev_cache_apply
-      codewhale_dev_cache_status
+      coding_assistant_dev_cache_apply
+      coding_assistant_dev_cache_status
     '
 }
 
@@ -59,12 +59,12 @@ contains() {
   printf '%s' "$1" | grep -qF -- "$2"
 }
 
-# 1. Portable default root is $HOME/.cache/codewhale, never a desk path.
-out=$(run_apply CODEWHALE_DEV_CACHE=0 CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT")
-if contains "$out" "cache_root=$HOME_DIR/.cache/codewhale"; then
-  ok "default cache root is HOME/.cache/codewhale"
+# 1. Portable default root is $HOME/.cache/coding-assistant, never a desk path.
+out=$(run_apply CODING_ASSISTANT_DEV_CACHE=0 CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT")
+if contains "$out" "cache_root=$HOME_DIR/.cache/coding-assistant"; then
+  ok "default cache root is HOME/.cache/coding-assistant"
 else
-  bad "default cache root is HOME/.cache/codewhale" "$out"
+  bad "default cache root is HOME/.cache/coding-assistant" "$out"
 fi
 if printf '%s\n' "$out" | awk -v home="$HOME_DIR/" '
   /^repo_root=/ { next }
@@ -84,36 +84,36 @@ else
   ok "helper source has no desk-local absolute paths"
 fi
 
-# 2. XDG_CACHE_HOME and CODEWHALE_CACHE_ROOT win in that documented order.
-out=$(run_apply CODEWHALE_DEV_CACHE=0 XDG_CACHE_HOME="$work/xdg")
-if contains "$out" "cache_root=$work/xdg/codewhale"; then
-  ok "XDG_CACHE_HOME/codewhale is the default when set"
+# 2. XDG_CACHE_HOME and CODING_ASSISTANT_CACHE_ROOT win in that documented order.
+out=$(run_apply CODING_ASSISTANT_DEV_CACHE=0 XDG_CACHE_HOME="$work/xdg")
+if contains "$out" "cache_root=$work/xdg/coding-assistant"; then
+  ok "XDG_CACHE_HOME/coding-assistant is the default when set"
 else
-  bad "XDG_CACHE_HOME/codewhale is the default when set" "$out"
+  bad "XDG_CACHE_HOME/coding-assistant is the default when set" "$out"
 fi
-out=$(run_apply CODEWHALE_DEV_CACHE=0 \
+out=$(run_apply CODING_ASSISTANT_DEV_CACHE=0 \
   XDG_CACHE_HOME="$work/xdg" \
-  CODEWHALE_CACHE_ROOT="$work/explicit-root")
+  CODING_ASSISTANT_CACHE_ROOT="$work/explicit-root")
 if contains "$out" "cache_root=$work/explicit-root"; then
-  ok "CODEWHALE_CACHE_ROOT overrides XDG and HOME"
+  ok "CODING_ASSISTANT_CACHE_ROOT overrides XDG and HOME"
 else
-  bad "CODEWHALE_CACHE_ROOT overrides XDG and HOME" "$out"
+  bad "CODING_ASSISTANT_CACHE_ROOT overrides XDG and HOME" "$out"
 fi
 
 # 3. Disabled mode leaves Cargo/sccache vars alone.
-out=$(run_apply CODEWHALE_DEV_CACHE=0)
+out=$(run_apply CODING_ASSISTANT_DEV_CACHE=0)
 if contains "$out" "mode=disabled" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=<unset>" \
   && contains "$out" "RUSTC_WRAPPER=<unset>"; then
-  ok "CODEWHALE_DEV_CACHE=0 does not set cargo or sccache vars"
+  ok "CODING_ASSISTANT_DEV_CACHE=0 does not set cargo or sccache vars"
 else
-  bad "CODEWHALE_DEV_CACHE=0 does not set cargo or sccache vars" "$out"
+  bad "CODING_ASSISTANT_DEV_CACHE=0 does not set cargo or sccache vars" "$out"
 fi
 
 # 4. New worktree (no ./target) gets isolated build-dir with the cargo template.
 out=$(run_apply \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "mode=isolated-build-dir" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=$work/cache/build/{workspace-path-hash}"; then
   ok "new worktree uses isolated build-dir template"
@@ -134,8 +134,8 @@ fi
 # 5. A stub or leftover ./target does not abandon isolation (Cargo still
 # writes CACHEDIR.TAG under ./target when build-dir is split).
 out=$(run_apply \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$OLD_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$OLD_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "mode=isolated-build-dir" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=$work/cache/build/{workspace-path-hash}"; then
   ok "existing ./target does not abandon isolated build-dir"
@@ -143,23 +143,23 @@ else
   bad "existing ./target does not abandon isolated build-dir" "$out"
 fi
 
-# 6. CODEWHALE_DEV_CACHE=local keeps ./target.
+# 6. CODING_ASSISTANT_DEV_CACHE=local keeps ./target.
 out=$(run_apply \
-  CODEWHALE_DEV_CACHE=local \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$OLD_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_DEV_CACHE=local \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$OLD_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "mode=existing-target" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=<unset>"; then
-  ok "CODEWHALE_DEV_CACHE=local keeps ./target"
+  ok "CODING_ASSISTANT_DEV_CACHE=local keeps ./target"
 else
-  bad "CODEWHALE_DEV_CACHE=local keeps ./target" "$out"
+  bad "CODING_ASSISTANT_DEV_CACHE=local keeps ./target" "$out"
 fi
 
 # 7. Already-set CARGO_TARGET_DIR / CARGO_BUILD_BUILD_DIR are respected.
 out=$(run_apply \
-  CODEWHALE_DEV_CACHE=1 \
+  CODING_ASSISTANT_DEV_CACHE=1 \
   CARGO_TARGET_DIR="$work/user-target" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT")
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT")
 if contains "$out" "mode=inherited-target-dir" \
   && contains "$out" "CARGO_TARGET_DIR=$work/user-target" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=<unset>"; then
@@ -169,7 +169,7 @@ else
 fi
 out=$(run_apply \
   CARGO_BUILD_BUILD_DIR="$work/user-build" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT")
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT")
 if contains "$out" "mode=inherited-build-dir" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=$work/user-build"; then
   ok "existing CARGO_BUILD_BUILD_DIR is not overwritten"
@@ -179,9 +179,9 @@ fi
 
 # 8. Missing sccache is a fallback, not a failure, even when requested.
 out=$(run_apply \
-  CODEWHALE_SCCACHE=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_SCCACHE=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "sccache=not-found" \
   && contains "$out" "RUSTC_WRAPPER=<unset>" \
   && contains "$out" "CARGO_INCREMENTAL=0"; then
@@ -196,9 +196,9 @@ chmod +x "$FAKEBIN/sccache"
 
 out=$(run_apply \
   CARGO_INCREMENTAL=0 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_RUSTC_COMMIT=abc123deadbeef)
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_RUSTC_COMMIT=abc123deadbeef)
 if contains "$out" "sccache=enabled" \
   && contains "$out" "RUSTC_WRAPPER=$FAKEBIN/sccache" \
   && contains "$out" "SCCACHE_DIR=$work/cache/sccache/abc123deadbeef"; then
@@ -209,33 +209,33 @@ fi
 
 out=$(run_apply \
   CARGO_INCREMENTAL=1 \
-  CODEWHALE_SCCACHE=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_SCCACHE=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "sccache=skipped-incremental" \
   && contains "$out" "RUSTC_WRAPPER=<unset>" \
   && contains "$out" "CARGO_INCREMENTAL=1"; then
-  ok "explicit incremental=1 wins over CODEWHALE_SCCACHE=1"
+  ok "explicit incremental=1 wins over CODING_ASSISTANT_SCCACHE=1"
 else
-  bad "explicit incremental=1 wins over CODEWHALE_SCCACHE=1" "$out"
+  bad "explicit incremental=1 wins over CODING_ASSISTANT_SCCACHE=1" "$out"
 fi
 
 out=$(run_apply \
-  CODEWHALE_SCCACHE=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_RUSTC_COMMIT=abc123deadbeef)
+  CODING_ASSISTANT_SCCACHE=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_RUSTC_COMMIT=abc123deadbeef)
 if contains "$out" "sccache=enabled" \
   && contains "$out" "CARGO_INCREMENTAL=0"; then
-  ok "CODEWHALE_SCCACHE=1 requests incremental=0 and wraps"
+  ok "CODING_ASSISTANT_SCCACHE=1 requests incremental=0 and wraps"
 else
-  bad "CODEWHALE_SCCACHE=1 requests incremental=0 and wraps" "$out"
+  bad "CODING_ASSISTANT_SCCACHE=1 requests incremental=0 and wraps" "$out"
 fi
 
 out=$(run_apply \
   RUSTC_WRAPPER=/usr/bin/true \
   CARGO_INCREMENTAL=0 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT")
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT")
 if contains "$out" "sccache=external-wrapper" \
   && contains "$out" "RUSTC_WRAPPER=/usr/bin/true"; then
   ok "existing RUSTC_WRAPPER is left alone"
@@ -247,9 +247,9 @@ fi
 printf '%s\n' '#!/bin/sh' 'echo "cargo 1.88.0 (test)"' >"$FAKEBIN/cargo"
 chmod +x "$FAKEBIN/cargo"
 out=$(run_apply \
-  CODEWHALE_DEV_CACHE=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-  CODEWHALE_CACHE_ROOT="$work/cache")
+  CODING_ASSISTANT_DEV_CACHE=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache")
 if contains "$out" "legacy-target-dir" \
   && contains "$out" "CARGO_BUILD_BUILD_DIR=<unset>" \
   && contains "$out" "CARGO_TARGET_DIR=$work/cache/target/"; then
@@ -265,9 +265,9 @@ cli_out=$(
     PATH="$BASE_PATH" \
     HOME="$HOME_DIR" \
     PWD="$NEW_WT" \
-    CODEWHALE_DEV_CACHE_QUIET=1 \
-    CODEWHALE_DEV_CACHE_REPO_ROOT="$NEW_WT" \
-    CODEWHALE_CACHE_ROOT="$work/cache" \
+    CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
+    CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$NEW_WT" \
+    CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
     /bin/sh "$DEV_CACHE" --self-check
 ) || cli_rc=$?
 cli_rc=${cli_rc:-0}
@@ -280,8 +280,8 @@ fi
 # 12. Two worktree paths produce different legacy fingerprints.
 # shellcheck source=scripts/dev-cache.sh
 . "$DEV_CACHE"
-fp_a=$(codewhale_dev_cache_path_fingerprint "$NEW_WT")
-fp_b=$(codewhale_dev_cache_path_fingerprint "$OLD_WT")
+fp_a=$(coding_assistant_dev_cache_path_fingerprint "$NEW_WT")
+fp_b=$(coding_assistant_dev_cache_path_fingerprint "$OLD_WT")
 if [ -n "$fp_a" ] && [ -n "$fp_b" ] && [ "$fp_a" != "$fp_b" ]; then
   ok "path fingerprints differ across worktrees"
 else
@@ -299,7 +299,7 @@ fi
 cache_target="$work/developer's target"
 shared_cache="$work/shared cache"
 exports=$(env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
-  CODEWHALE_DEV_CACHE_QUIET=1 CODEWHALE_SCCACHE=0 \
+  CODING_ASSISTANT_DEV_CACHE_QUIET=1 CODING_ASSISTANT_SCCACHE=0 \
   CARGO_TARGET_DIR="$cache_target" SCCACHE_DIR="$shared_cache" \
   "$DEV_CACHE" --print-exports)
 if out=$(env -i PATH="$BASE_PATH" HOME="$HOME_DIR" /bin/sh -euc '
@@ -317,7 +317,7 @@ cargo_log=$work/cargo-calls.log
 cargo_fail=$work/cargo-fail-no-run
 cat >"$FAKEBIN/cargo" <<'EOF'
 #!/bin/sh
-printf 'held=%s args=%s\n' "${CODEWHALE_BUILD_LOCK_HELD:-0}" "$*" >>"$CARGO_LOG"
+printf 'held=%s args=%s\n' "${CODING_ASSISTANT_BUILD_LOCK_HELD:-0}" "$*" >>"$CARGO_LOG"
 case " $* " in *" --no-run "*) [ ! -e "$CARGO_FAIL" ] || exit 101 ;; esac
 EOF
 chmod +x "$FAKEBIN/cargo"
@@ -325,9 +325,9 @@ run_exec() {
   rm -f "$cargo_log"
   env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
     CARGO_LOG="$cargo_log" CARGO_FAIL="$cargo_fail" \
-    CODEWHALE_BUILD_LOCK_FILE="$work/lock/build.lock" \
+    CODING_ASSISTANT_BUILD_LOCK_FILE="$work/lock/build.lock" \
     repo_root="$repo_root" DEV_CACHE="$DEV_CACHE" \
-    /bin/sh -c ". \"\$DEV_CACHE\"; codewhale_dev_cache_exec_cargo \"\$@\"" sh "$@"
+    /bin/sh -c ". \"\$DEV_CACHE\"; coding_assistant_dev_cache_exec_cargo \"\$@\"" sh "$@"
 }
 expect_calls() {
   if [ "$(cat "$cargo_log" 2>/dev/null)" = "$2" ]; then
@@ -336,31 +336,31 @@ expect_calls() {
     bad "$1" "$(cat "$cargo_log" 2>/dev/null)"
   fi
 }
-run_exec test -p codewhale-x --lib -- --nocapture
+run_exec test -p coding-assistant-x --lib -- --nocapture
 expect_calls "cargo test compiles locked, then runs unlocked" "$(printf '%s\n' \
-  'held=1 args=test -p codewhale-x --lib --no-run -- --nocapture' \
-  'held=0 args=test -p codewhale-x --lib -- --nocapture')"
-run_exec nextest run -p codewhale-x -E 'test(a)'
+  'held=1 args=test -p coding-assistant-x --lib --no-run -- --nocapture' \
+  'held=0 args=test -p coding-assistant-x --lib -- --nocapture')"
+run_exec nextest run -p coding-assistant-x -E 'test(a)'
 norm_log=$(sed -E 's|[^ ]+/cw-nextest-[^/]+/|<TMP>/|g' "$cargo_log" 2>/dev/null || true)
 expected_nx=$(printf '%s\n' \
   'held=1 args=metadata --format-version 1' \
-  'held=1 args=nextest list --list-type binaries-only --message-format json --cargo-metadata <TMP>/cargo-metadata.json -p codewhale-x' \
+  'held=1 args=nextest list --list-type binaries-only --message-format json --cargo-metadata <TMP>/cargo-metadata.json -p coding-assistant-x' \
   'held=0 args=nextest run --cargo-metadata <TMP>/cargo-metadata.json --binaries-metadata <TMP>/binaries-metadata.json -E test(a)')
 if [ "$norm_log" = "$expected_nx" ]; then
   ok "nextest run compiles locked via binaries-metadata, then runs unlocked without cargo build"
 else
   bad "nextest run compiles locked via binaries-metadata, then runs unlocked without cargo build" "$norm_log"
 fi
-run_exec check -p codewhale-x
-expect_calls "cargo check stays one locked call" 'held=1 args=check -p codewhale-x'
-run_exec test --doc -p codewhale-x
-expect_calls "doctests stay one locked call" 'held=1 args=test --doc -p codewhale-x'
+run_exec check -p coding-assistant-x
+expect_calls "cargo check stays one locked call" 'held=1 args=check -p coding-assistant-x'
+run_exec test --doc -p coding-assistant-x
+expect_calls "doctests stay one locked call" 'held=1 args=test --doc -p coding-assistant-x'
 touch "$cargo_fail"
 status=0
-run_exec test -p codewhale-x || status=$?
+run_exec test -p coding-assistant-x || status=$?
 rm -f "$cargo_fail"
 if [ "$status" -eq 101 ]; then
-  expect_calls "a failed test compile stops before the unlocked run" 'held=1 args=test -p codewhale-x --no-run'
+  expect_calls "a failed test compile stops before the unlocked run" 'held=1 args=test -p coding-assistant-x --no-run'
 else
   bad "a failed test compile stops before the unlocked run" "exit $status"
 fi
@@ -383,10 +383,10 @@ owner_canon=$(CDPATH='' cd -- "$owner_wt" && pwd -P)
 
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$resolved_dir" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
   CARGO_BUILD_BUILD_DIR="$work/cache/build/{workspace-path-hash}" \
   DEV_CACHE="$DEV_CACHE" \
-  /bin/sh -c '. "$DEV_CACHE"; codewhale_dev_cache_write_owner'
+  /bin/sh -c '. "$DEV_CACHE"; coding_assistant_dev_cache_write_owner'
 
 if [ -f "$resolved_dir/.cw-owner" ] \
   && [ "$(sed -n '1p' "$resolved_dir/.cw-owner")" = "$owner_canon" ] \
@@ -399,10 +399,10 @@ fi
 printf '%s\nkeep-stamp\n' "$owner_canon" >"$resolved_dir/.cw-owner"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$resolved_dir" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
   CARGO_BUILD_BUILD_DIR="$work/cache/build/{workspace-path-hash}" \
   DEV_CACHE="$DEV_CACHE" \
-  /bin/sh -c '. "$DEV_CACHE"; codewhale_dev_cache_write_owner'
+  /bin/sh -c '. "$DEV_CACHE"; coding_assistant_dev_cache_write_owner'
 if [ "$(sed -n '2p' "$resolved_dir/.cw-owner")" = "keep-stamp" ]; then
   ok ".cw-owner is not rewritten when already matching"
 else
@@ -412,10 +412,10 @@ fi
 printf '/stale/old/worktree\nold-stamp\n' >"$resolved_dir/.cw-owner"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$resolved_dir" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
   CARGO_BUILD_BUILD_DIR="$work/cache/build/{workspace-path-hash}" \
   DEV_CACHE="$DEV_CACHE" \
-  /bin/sh -c '. "$DEV_CACHE"; codewhale_dev_cache_write_owner'
+  /bin/sh -c '. "$DEV_CACHE"; coding_assistant_dev_cache_write_owner'
 if [ "$(sed -n '1p' "$resolved_dir/.cw-owner")" = "$owner_canon" ] \
   && [ "$(sed -n '2p' "$resolved_dir/.cw-owner")" != "old-stamp" ]; then
   ok "stale .cw-owner is atomically updated"
@@ -430,10 +430,10 @@ printf 'keep-me\n' >"$sym_target"
 ln -s "$sym_target" "$sym_dir/.cw-owner"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$sym_dir" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
   CARGO_BUILD_BUILD_DIR="$work/cache/build/{workspace-path-hash}" \
   DEV_CACHE="$DEV_CACHE" \
-  /bin/sh -c '. "$DEV_CACHE"; codewhale_dev_cache_write_owner'
+  /bin/sh -c '. "$DEV_CACHE"; coding_assistant_dev_cache_write_owner'
 if [ -L "$sym_dir/.cw-owner" ] && [ "$(cat "$sym_target")" = "keep-me" ]; then
   ok "symlink .cw-owner is never overwritten"
 else
@@ -443,10 +443,10 @@ fi
 unexpanded_dir="$work/cache/build/{workspace-path-hash}"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$unexpanded_dir" \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
   CARGO_BUILD_BUILD_DIR="$unexpanded_dir" \
   DEV_CACHE="$DEV_CACHE" \
-  /bin/sh -c '. "$DEV_CACHE"; codewhale_dev_cache_write_owner'
+  /bin/sh -c '. "$DEV_CACHE"; coding_assistant_dev_cache_write_owner'
 if [ ! -e "$unexpanded_dir/.cw-owner" ]; then
   ok "unexpanded {workspace-path-hash} does not write .cw-owner"
 else
@@ -458,17 +458,17 @@ exec_dir="$work/cache/build/ef/fedcba0987654321"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   MOCK_BUILD_DIR="$exec_dir" \
   CARGO_LOG="$cargo_log" \
-  CODEWHALE_DEV_CACHE_QUIET=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_BUILD_LOCK=0 \
+  CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_BUILD_LOCK=0 \
   repo_root="$repo_root" \
   DEV_CACHE="$DEV_CACHE" \
   /bin/sh -c '
     set -eu
     . "$DEV_CACHE"
-    codewhale_dev_cache_apply
-    codewhale_dev_cache_exec_cargo check -p codewhale-x
+    coding_assistant_dev_cache_apply
+    coding_assistant_dev_cache_exec_cargo check -p coding-assistant-x
   '
 if [ -f "$exec_dir/.cw-owner" ] \
   && [ "$(sed -n '1p' "$exec_dir/.cw-owner")" = "$owner_canon" ] \
@@ -487,27 +487,27 @@ fi
 if [ "${1:-}" = metadata ] && [ "${2:-}" = --no-deps ]; then
   exit 0
 fi
-printf 'cw=%s held=%s args=%s\n' "${CARGOWHALE:-unset}" "${CODEWHALE_BUILD_LOCK_HELD:-0}" "$*" >>"$CARGO_LOG"
+printf 'cw=%s held=%s args=%s\n' "${CARGOWHALE:-unset}" "${CODING_ASSISTANT_BUILD_LOCK_HELD:-0}" "$*" >>"$CARGO_LOG"
 EOF
 chmod +x "$FAKEBIN/cargo"
 
 rm -f "$cargo_log"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   CARGO_LOG="$cargo_log" \
-  CODEWHALE_DEV_CACHE_QUIET=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_BUILD_LOCK=0 \
+  CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_BUILD_LOCK=0 \
   repo_root="$repo_root" \
   DEV_CACHE="$DEV_CACHE" \
   /bin/sh -c '
     set -eu
     . "$DEV_CACHE"
-    codewhale_dev_cache_apply
-    codewhale_dev_cache_exec_cargo nextest run -p codewhale-x --lib -E "test(a)"
+    coding_assistant_dev_cache_apply
+    coding_assistant_dev_cache_exec_cargo nextest run -p coding-assistant-x --lib -E "test(a)"
   '
 unlocked_nx=$(cat "$cargo_log" 2>/dev/null || true)
-expected_unlocked="cw=off held=0 args=nextest run --config build.build-dir = \"$work/cache/build/{workspace-path-hash}\" -p codewhale-x --lib -E test(a)"
+expected_unlocked="cw=off held=0 args=nextest run --config build.build-dir = \"$work/cache/build/{workspace-path-hash}\" -p coding-assistant-x --lib -E test(a)"
 if [ "$unlocked_nx" = "$expected_unlocked" ]; then
   ok "unlocked fallback exports CARGOWHALE=off and puts --config after nextest run"
 else
@@ -517,23 +517,23 @@ fi
 rm -f "$cargo_log"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   CARGO_LOG="$cargo_log" \
-  CODEWHALE_DEV_CACHE_QUIET=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_BUILD_LOCK_FILE="$work/lock/build.lock" \
+  CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_BUILD_LOCK_FILE="$work/lock/build.lock" \
   repo_root="$repo_root" \
   DEV_CACHE="$DEV_CACHE" \
   /bin/sh -c '
     set -eu
     . "$DEV_CACHE"
-    codewhale_dev_cache_apply
-    codewhale_dev_cache_exec_cargo nextest run -p codewhale-x --lib --locked --retries 2 -E "test(a)" -- --nocapture
+    coding_assistant_dev_cache_apply
+    coding_assistant_dev_cache_exec_cargo nextest run -p coding-assistant-x --lib --locked --retries 2 -E "test(a)" -- --nocapture
   '
 split_nx=$(sed -E 's|[^ ]+/cw-nextest-[^/]+/|<TMP>/|g' "$cargo_log" 2>/dev/null || true)
 cfg_arg="build.build-dir = \"$work/cache/build/{workspace-path-hash}\""
 expected_split=$(printf '%s\n' \
   "cw=off held=1 args=metadata --format-version 1 --config $cfg_arg --locked" \
-  "cw=off held=1 args=nextest list --list-type binaries-only --message-format json --cargo-metadata <TMP>/cargo-metadata.json --config $cfg_arg -p codewhale-x --lib --locked" \
+  "cw=off held=1 args=nextest list --list-type binaries-only --message-format json --cargo-metadata <TMP>/cargo-metadata.json --config $cfg_arg -p coding-assistant-x --lib --locked" \
   "cw=off held=0 args=nextest run --cargo-metadata <TMP>/cargo-metadata.json --binaries-metadata <TMP>/binaries-metadata.json --config $cfg_arg --retries 2 -E test(a) -- --nocapture")
 if [ "$split_nx" = "$expected_split" ]; then
   ok "isolated nextest split passes --config and strips build flags from stage 2"
@@ -544,22 +544,22 @@ fi
 rm -f "$cargo_log"
 env -i PATH="$BASE_PATH" HOME="$HOME_DIR" \
   CARGO_LOG="$cargo_log" \
-  CODEWHALE_DEV_CACHE_QUIET=1 \
-  CODEWHALE_DEV_CACHE_REPO_ROOT="$owner_wt" \
-  CODEWHALE_CACHE_ROOT="$work/cache" \
-  CODEWHALE_BUILD_LOCK_FILE="$work/lock/build.lock" \
+  CODING_ASSISTANT_DEV_CACHE_QUIET=1 \
+  CODING_ASSISTANT_DEV_CACHE_REPO_ROOT="$owner_wt" \
+  CODING_ASSISTANT_CACHE_ROOT="$work/cache" \
+  CODING_ASSISTANT_BUILD_LOCK_FILE="$work/lock/build.lock" \
   repo_root="$repo_root" \
   DEV_CACHE="$DEV_CACHE" \
   /bin/sh -c '
     set -eu
     . "$DEV_CACHE"
-    codewhale_dev_cache_apply
-    codewhale_dev_cache_exec_cargo nextest run -p codewhale-x --unknown-future-flag
+    coding_assistant_dev_cache_apply
+    coding_assistant_dev_cache_exec_cargo nextest run -p coding-assistant-x --unknown-future-flag
   '
 fallback_nx=$(cat "$cargo_log" 2>/dev/null || true)
 expected_fallback=$(printf '%s\n' \
-  "cw=off held=1 args=nextest run --config $cfg_arg -p codewhale-x --unknown-future-flag --no-run" \
-  "cw=off held=0 args=nextest run --config $cfg_arg -p codewhale-x --unknown-future-flag")
+  "cw=off held=1 args=nextest run --config $cfg_arg -p coding-assistant-x --unknown-future-flag --no-run" \
+  "cw=off held=0 args=nextest run --config $cfg_arg -p coding-assistant-x --unknown-future-flag")
 if [ "$fallback_nx" = "$expected_fallback" ]; then
   ok "unrecognized nextest flag falls back cleanly with --config after nextest run"
 else
@@ -571,7 +571,7 @@ import fcntl, os, runpy, sys
 from unittest.mock import patch
 
 acquire = runpy.run_path(sys.argv[1])["acquire_lock"]
-os.environ["CODEWHALE_BUILD_SLOTS"] = "1"
+os.environ["CODING_ASSISTANT_BUILD_SLOTS"] = "1"
 with patch("fcntl.flock", side_effect=[BlockingIOError(), None]) as lock, patch("time.sleep") as sleep:
     fd = acquire(sys.argv[2], ["test"])
     try:

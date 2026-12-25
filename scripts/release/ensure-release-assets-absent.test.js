@@ -21,13 +21,13 @@ test("release immutability guard refuses any existing public asset", () => {
       assertReleaseAssetsAbsent(
         {
           assets: [
-            { name: "codewhale-linux-x64" },
-            { name: "codewhale-artifacts-sha256.txt" },
+            { name: "coding-assistant-linux-x64" },
+            { name: "coding-assistant-artifacts-sha256.txt" },
           ],
         },
         "v0.9.1",
       ),
-    /Refusing to replace existing assets for v0\.9\.1: codewhale-linux-x64, codewhale-artifacts-sha256\.txt/,
+    /Refusing to replace existing assets for v0\.9\.1: coding-assistant-linux-x64, coding-assistant-artifacts-sha256\.txt/,
   );
 });
 
@@ -45,7 +45,7 @@ test("release lookup treats only an explicit GitHub 404 as absent", () => {
   });
   assert.equal(isNotFoundError(notFound), true);
   assert.equal(
-    fetchRelease("codewhale-hq/Codewhale", "v0.9.1", "gh", () => {
+    fetchRelease("coding-assistant-hq/CodingAssistant", "v0.9.1", "gh", () => {
       throw notFound;
     }),
     null,
@@ -57,7 +57,7 @@ test("release lookup treats only an explicit GitHub 404 as absent", () => {
   });
   assert.throws(
     () =>
-      fetchRelease("codewhale-hq/Codewhale", "v0.9.1", "gh", () => {
+      fetchRelease("coding-assistant-hq/CodingAssistant", "v0.9.1", "gh", () => {
         throw forbidden;
       }),
     /Could not inspect GitHub Release v0\.9\.1.*HTTP 403/,
@@ -66,21 +66,21 @@ test("release lookup treats only an explicit GitHub 404 as absent", () => {
 
 test("release lookup parses the exact tag endpoint and validates targets", () => {
   let invocation;
-  const release = fetchRelease("codewhale-hq/Codewhale", "v0.9.1", "/fake/gh", (...args) => {
+  const release = fetchRelease("coding-assistant-hq/CodingAssistant", "v0.9.1", "/fake/gh", (...args) => {
     invocation = args;
     return JSON.stringify({ assets: [] });
   });
   assert.deepEqual(release, { assets: [] });
   assert.equal(invocation[0], "/fake/gh");
-  assert.deepEqual(invocation[1], ["api", "repos/codewhale-hq/Codewhale/releases/tags/v0.9.1"]);
-  assert.doesNotThrow(() => validateTarget("codewhale-hq/Codewhale", "v0.9.1"));
+  assert.deepEqual(invocation[1], ["api", "repos/coding-assistant-hq/CodingAssistant/releases/tags/v0.9.1"]);
+  assert.doesNotThrow(() => validateTarget("coding-assistant-hq/CodingAssistant", "v0.9.1"));
   assert.throws(() => validateTarget("bad repo", "v0.9.1"), /Invalid GitHub repository/);
-  assert.throws(() => validateTarget("codewhale-hq/Codewhale", "main"), /Invalid release tag/);
+  assert.throws(() => validateTarget("coding-assistant-hq/CodingAssistant", "main"), /Invalid release tag/);
 });
 
 test("release lookup rejects malformed successful API output", () => {
   assert.throws(
-    () => fetchRelease("codewhale-hq/Codewhale", "v0.9.1", "gh", () => "not-json"),
+    () => fetchRelease("coding-assistant-hq/CodingAssistant", "v0.9.1", "gh", () => "not-json"),
     /returned invalid JSON/,
   );
 });

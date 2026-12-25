@@ -110,8 +110,8 @@ pub fn artifact_sessions_root() -> Option<PathBuf> {
     }
 
     // Use the same state-root authority as saved sessions, including an explicit
-    // CODEWHALE_HOME and legacy read fallback.
-    codewhale_config::resolve_state_dir("sessions").ok()
+    // CODING_ASSISTANT_HOME and legacy read fallback.
+    coding_assistant_config::resolve_state_dir("sessions").ok()
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -203,7 +203,7 @@ pub fn open_session_relative(
     session_id: &str,
     relative_path: &Path,
     create: bool,
-) -> io::Result<codewhale_util::files::WorkspaceFile> {
+) -> io::Result<coding_assistant_util::files::WorkspaceFile> {
     session_artifact_absolute_path(session_id, relative_path).ok_or_else(|| {
         io::Error::new(io::ErrorKind::InvalidInput, "invalid session artifact path")
     })?;
@@ -215,7 +215,7 @@ pub fn open_session_relative(
     // The sessions root is the application's own state, which a user may have
     // relocated behind a link (on Windows, a junction to another volume).
     // Resolve the root once; everything below it stays link-refusing.
-    codewhale_util::files::WorkspaceFile::open_resolved_root(
+    coding_assistant_util::files::WorkspaceFile::open_resolved_root(
         &root,
         &PathBuf::from(session_id).join(relative_path),
         create,
@@ -380,7 +380,7 @@ pub fn format_artifact_relative_path(path: &Path) -> String {
     path.display().to_string().replace('\\', "/")
 }
 
-pub use codewhale_protocol::display::format_byte_size;
+pub use coding_assistant_protocol::display::format_byte_size;
 
 #[cfg(test)]
 mod tests {

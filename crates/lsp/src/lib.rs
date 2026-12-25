@@ -53,7 +53,7 @@ pub use client::{LspTransport, StdioLspTransport};
 pub use diagnostics::{Diagnostic, DiagnosticBlock, Severity, render_blocks};
 pub use registry::Language;
 
-use codewhale_config::CustomLspDef;
+use coding_assistant_config::CustomLspDef;
 
 /// `[lsp]` config schema. Mirrors the TOML keys documented in
 /// `config.example.toml`. Unknown keys are ignored.
@@ -81,8 +81,8 @@ pub struct LspConfig {
     pub custom: HashMap<String, CustomLspDef>,
 }
 
-impl From<codewhale_config::LspConfigToml> for LspConfig {
-    fn from(toml: codewhale_config::LspConfigToml) -> Self {
+impl From<coding_assistant_config::LspConfigToml> for LspConfig {
+    fn from(toml: coding_assistant_config::LspConfigToml) -> Self {
         let defaults = Self::default();
         Self {
             enabled: toml.enabled.unwrap_or(defaults.enabled),
@@ -298,7 +298,7 @@ impl LspManager {
             // bounded UTF-8 bytes from the same no-follow workspace opener.
             const MAX_DOCUMENT_BYTES: u64 = 16 * 1024 * 1024;
             let file =
-                codewhale_util::files::WorkspaceFile::open(&canonical_root, relative, false)?;
+                coding_assistant_util::files::WorkspaceFile::open(&canonical_root, relative, false)?;
             let mut bytes = Vec::new();
             file.open_file()?
                 .take(MAX_DOCUMENT_BYTES + 1)
@@ -414,7 +414,7 @@ impl LspManager {
         };
 
         let freshness = DiagnosticFreshness {
-            source_revision: Some(codewhale_runtime::hashing::sha256_hex(text.as_bytes())),
+            source_revision: Some(coding_assistant_runtime::hashing::sha256_hex(text.as_bytes())),
             document_version: raw.document_version,
             diagnostic_version: raw.diagnostic_version,
             freshness: Some(raw.freshness()),
@@ -636,7 +636,7 @@ impl LspManager {
                     .read_workspace_text(file)
                     .await
                     .map_err(|err| format!("read {}: {err}", file.display()))?;
-                let source_revision = codewhale_runtime::hashing::sha256_hex(text.as_bytes());
+                let source_revision = coding_assistant_runtime::hashing::sha256_hex(text.as_bytes());
                 if expected_revision.is_some_and(|expected| expected != source_revision) {
                     return Err("stale_document".into());
                 }
@@ -708,7 +708,7 @@ impl LspManager {
                     .read_workspace_text(file)
                     .await
                     .map_err(|_| "stale_document")?;
-                if codewhale_runtime::hashing::sha256_hex(current.as_bytes()) != source_revision {
+                if coding_assistant_runtime::hashing::sha256_hex(current.as_bytes()) != source_revision {
                     return Err("stale_document".into());
                 }
                 Ok(serde_json::json!({
@@ -965,7 +965,7 @@ impl LspManager {
             };
             let relative = match target.strip_prefix(&self.workspace).or_else(|_| target.strip_prefix(&root)) {
                 Ok(relative) if !relative.as_os_str().is_empty()
-                    && relative.components().all(|component| matches!(component, std::path::Component::Normal(part) if !codewhale_util::git_metadata::is_git_metadata_name(part))) => relative,
+                    && relative.components().all(|component| matches!(component, std::path::Component::Normal(part) if !coding_assistant_util::git_metadata::is_git_metadata_name(part))) => relative,
                 _ => { omitted += 1; continue; }
             };
             let Some(path) = semantic_relative_path(relative) else {
@@ -996,7 +996,7 @@ impl LspManager {
             locations.push(SemanticLocation {
                 path,
                 range,
-                target_revision: codewhale_runtime::hashing::sha256_hex(text.as_bytes()),
+                target_revision: coding_assistant_runtime::hashing::sha256_hex(text.as_bytes()),
                 target_freshness: "unverified",
                 name: value
                     .get("name")
@@ -1170,7 +1170,7 @@ fn semantic_relative_path(path: &Path) -> Option<String> {
         .components()
         .map(|component| match component {
             std::path::Component::Normal(part)
-                if !codewhale_util::git_metadata::is_git_metadata_name(part) =>
+                if !coding_assistant_util::git_metadata::is_git_metadata_name(part) =>
             {
                 part.to_str().filter(|part| !part.contains('\\'))
             }
@@ -1339,7 +1339,7 @@ pub mod tests {
     use super::*;
 
     fn trust_and_approve(workspace: &Path, config: &LspConfig) {
-        codewhale_runtime::test_support::trust_workspace(workspace);
+        coding_assistant_runtime::test_support::trust_workspace(workspace);
         for spec in approval::configured_servers(config) {
             approval::approve(workspace, &spec).unwrap();
         }
@@ -1566,7 +1566,7 @@ pub mod tests {
                 }),
             )
             .await;
-        let revision = codewhale_runtime::hashing::sha256_hex(b"fn main() {}\n");
+        let revision = coding_assistant_runtime::hashing::sha256_hex(b"fn main() {}\n");
         assert_eq!(
             manager
                 .intelligence_at_revision(
@@ -1612,7 +1612,7 @@ pub mod tests {
         assert_eq!(result["locations"][0]["path"], "a b.rs");
         assert_eq!(
             result["locations"][0]["target_revision"],
-            codewhale_runtime::hashing::sha256_hex("🐋foo\n".as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex("🐋foo\n".as_bytes())
         );
         assert_eq!(result["locations"][0]["target_freshness"], "unverified");
         assert_eq!(result["omitted"], 0);
@@ -2030,7 +2030,7 @@ pub mod tests {
         assert_eq!(result["items"], serde_json::json!([]));
         assert_eq!(
             result["source_revision"],
-            codewhale_runtime::hashing::sha256_hex(text.as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex(text.as_bytes())
         );
         assert_eq!(result["freshness"], "unverified");
         assert!(result["diagnostic_version"].is_null());
@@ -2198,7 +2198,7 @@ pub mod tests {
         assert!(untrusted.starts_with(NOT_APPROVED_PREFIX), "{untrusted}");
         assert!(untrusted.contains("not permanently trusted"), "{untrusted}");
 
-        codewhale_runtime::test_support::trust_workspace(root.path());
+        coding_assistant_runtime::test_support::trust_workspace(root.path());
         let unapproved = manager
             .intelligence("symbols", &file, None, None, None)
             .await
@@ -2292,12 +2292,12 @@ pub mod tests {
         let go = ServerSpec::built_in(&config, Language::Go).unwrap();
         assert!(approval::approve(root.path(), &rust).is_err());
         assert_eq!(approval::gate(root.path(), &rust), Gate::FolderNotTrusted);
-        codewhale_runtime::test_support::trust_workspace(root.path());
+        coding_assistant_runtime::test_support::trust_workspace(root.path());
         approval::approve(root.path(), &rust).unwrap();
         assert_eq!(approval::gate(root.path(), &rust), Gate::Approved);
         assert_eq!(approval::gate(root.path(), &go), Gate::NotApproved);
         let other = tempfile::tempdir().unwrap();
-        codewhale_runtime::test_support::trust_workspace(other.path());
+        coding_assistant_runtime::test_support::trust_workspace(other.path());
         assert_eq!(approval::gate(other.path(), &rust), Gate::NotApproved);
     }
 
@@ -2313,7 +2313,7 @@ pub mod tests {
                 language_id: "ruby".into(),
             },
         );
-        codewhale_runtime::test_support::trust_workspace(root.path());
+        coding_assistant_runtime::test_support::trust_workspace(root.path());
         let rust = ServerSpec::built_in(&config, Language::Rust).unwrap();
         approval::approve(root.path(), &rust).unwrap();
         let report = approval::render_status(Some(&config), root.path());

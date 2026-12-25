@@ -405,7 +405,7 @@ pub(super) fn generated_whale_name_base<'a>(agent_id: &str, name: &'a str) -> Op
     // A user-authored label that happens to be a whale word for some other id
     // remains explicit. An exact deterministic match is inherently ambiguous
     // and stays classified as generated for backward compatibility.
-    codewhale_localization::Locale::shipped()
+    coding_assistant_localization::Locale::shipped()
         .iter()
         .any(|locale| whale_name_for_id_in_locale(agent_id, locale.tag()) == base)
         .then_some(base)
@@ -507,7 +507,7 @@ pub fn subagent_role_label(
         .or_else(|| non_empty(agent_type.as_str()))
         .map_or_else(
             || "agent".to_string(),
-            |role| codewhale_agent_contract::role::public_role_label(&role),
+            |role| coding_assistant_agent_contract::role::public_role_label(&role),
         )
 }
 
@@ -554,7 +554,7 @@ pub fn subagent_result_display_name(result: &super::SubAgentResult) -> String {
 #[cfg(test)]
 mod display_name_tests {
     use super::*;
-    use codewhale_agent_contract::role::FleetRole;
+    use coding_assistant_agent_contract::role::FleetRole;
 
     #[test]
     fn one_name_precedence_never_falls_to_the_agent_id() {

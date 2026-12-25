@@ -1,9 +1,9 @@
 use crate::acp_support::{Client, fixture_config, text_of, updates};
 use anyhow::{Result, anyhow};
-use codewhale_app_server::acp_server::capture_frontend;
-use codewhale_engine::llm_client::mock::{CannedTurn, MockLlmClient, canned};
-use codewhale_engine::runtime_threads::RuntimeTurnStatus;
-use codewhale_engine::runtime_threads::manager::{
+use coding_assistant_app_server::acp_server::capture_frontend;
+use coding_assistant_engine::llm_client::mock::{CannedTurn, MockLlmClient, canned};
+use coding_assistant_engine::runtime_threads::RuntimeTurnStatus;
+use coding_assistant_engine::runtime_threads::manager::{
     RuntimeThreadManager, RuntimeThreadManagerConfig,
 };
 use serde_json::{Value, json};
@@ -32,12 +32,12 @@ fn editor_drives_a_session_through_permission_cancel_and_load() -> Result<()> {
 
 async fn journey() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let _home = codewhale_engine::test_support::SealedHome::at(dir.path());
+    let _home = coding_assistant_engine::test_support::SealedHome::at(dir.path());
     let workspace = dir.path().join("workspace");
     std::fs::create_dir(&workspace)?;
     let runtime_dir = dir.path().join("runtime");
     let config = fixture_config();
-    let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+    let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
     let manager = Arc::new(RuntimeThreadManager::open_host(
         config.clone(),
         workspace.clone(),
@@ -49,7 +49,7 @@ async fn journey() -> Result<()> {
             max_active_threads: 4,
         },
         plugins,
-        codewhale_engine::core::engine::EngineHostProfile::Acp,
+        coding_assistant_engine::core::engine::EngineHostProfile::Acp,
         None,
         None,
     )?);
@@ -68,7 +68,7 @@ async fn journey() -> Result<()> {
         canned::simple_text_turn("resumed in the real session"),
     ]));
     manager.set_test_model_client(provider.clone());
-    let sessions_dir = codewhale_engine::session_manager::default_sessions_dir()?;
+    let sessions_dir = coding_assistant_engine::session_manager::default_sessions_dir()?;
     let frontend = capture_frontend(
         config,
         "fixture-model".into(),
@@ -309,7 +309,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
 
 const EXTENSION_STEP: Duration = Duration::from_secs(90);
 
-fn host_report(host: &codewhale_engine::extension_host::ExtensionHostManager) -> String {
+fn host_report(host: &coding_assistant_engine::extension_host::ExtensionHostManager) -> String {
     format!(
         "host status: {:?}; spawn attempts: {}; diagnostics: {:#?}",
         host.status(),
@@ -337,16 +337,16 @@ fn plugin_and_mcp_tools_run_as_acp_tool_calls_through_the_permission_dial() -> R
 }
 
 async fn extension_journey() -> Result<()> {
-    use codewhale_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
+    use coding_assistant_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
     let Some(node) = node_for_tests("plugin_and_mcp_tools_run_as_acp_tool_calls") else {
         return Ok(());
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&["plugin-context"]).await;
     let host = fixture.manager(node.clone());
-    let _host = codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&host));
+    let _host = coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&host));
     let dir = tempfile::tempdir()?;
-    let _home = codewhale_engine::test_support::SealedHome::at(dir.path());
+    let _home = coding_assistant_engine::test_support::SealedHome::at(dir.path());
     let workspace = fixture.workspace().to_path_buf();
     let server = dir.path().join("fixture-mcp.mjs");
     std::fs::write(&server, MCP_FIXTURE)?;
@@ -371,7 +371,7 @@ async fn extension_journey() -> Result<()> {
             max_active_threads: 4,
         },
         fixture.registry(),
-        codewhale_engine::core::engine::EngineHostProfile::Acp,
+        coding_assistant_engine::core::engine::EngineHostProfile::Acp,
         None,
         None,
     )?);
@@ -386,7 +386,7 @@ async fn extension_journey() -> Result<()> {
         "fixture-model".into(),
         workspace.clone(),
         Arc::clone(&manager),
-        codewhale_engine::session_manager::default_sessions_dir()?,
+        coding_assistant_engine::session_manager::default_sessions_dir()?,
         None,
         None,
     )?;
@@ -401,7 +401,7 @@ async fn extension_journey() -> Result<()> {
                     json!({"protocolVersion":1,"clientCapabilities":{}}),
                 )
                 .await?;
-            let meta = &initialized["result"]["agentCapabilities"]["_meta"]["codewhale"];
+            let meta = &initialized["result"]["agentCapabilities"]["_meta"]["coding-assistant"];
             assert_eq!(meta["plugins"], true);
             assert_eq!(meta["configuredMcpServers"], true);
             assert_eq!(meta["clientMcpServers"], false);
@@ -644,16 +644,16 @@ fn extension_tools_keep_the_permission_boundary_in_an_acp_session() -> Result<()
 }
 
 async fn gates() -> Result<()> {
-    use codewhale_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
+    use coding_assistant_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
     let Some(node) = node_for_tests("extension_tools_keep_the_permission_boundary") else {
         return Ok(());
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&["plugin-context", "core-call"]).await;
     let host = fixture.manager(node.clone());
-    let _host = codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&host));
+    let _host = coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&host));
     let dir = tempfile::tempdir()?;
-    let _home = codewhale_engine::test_support::SealedHome::at(dir.path());
+    let _home = coding_assistant_engine::test_support::SealedHome::at(dir.path());
     let workspace = fixture.workspace().to_path_buf();
     std::fs::write(workspace.join("seed.txt"), "seed-content-xyz")?;
     let server = dir.path().join("fixture-mcp.mjs");
@@ -682,7 +682,7 @@ async fn gates() -> Result<()> {
             max_active_threads: 16,
         },
         fixture.registry(),
-        codewhale_engine::core::engine::EngineHostProfile::Acp,
+        coding_assistant_engine::core::engine::EngineHostProfile::Acp,
         None,
         None,
     )?);
@@ -691,7 +691,7 @@ async fn gates() -> Result<()> {
         "fixture-model".into(),
         workspace.clone(),
         Arc::clone(&manager),
-        codewhale_engine::session_manager::default_sessions_dir()?,
+        coding_assistant_engine::session_manager::default_sessions_dir()?,
         None,
         None,
     )?;

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use codewhale_models::SystemBlock;
+use coding_assistant_models::SystemBlock;
 
 use super::fragment::{FragmentId, FragmentRender, FragmentRole, ModelContextFragment};
 
@@ -41,7 +41,7 @@ impl WorldState {
         render
     }
 
-    // Exported from codewhale-runtime, so clippy now asks for `is_empty`;
+    // Exported from coding-assistant-runtime, so clippy now asks for `is_empty`;
     // the move adds no API (runtime split, behavior-free).
     #[allow(clippy::len_without_is_empty)]
     #[must_use]

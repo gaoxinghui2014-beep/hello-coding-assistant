@@ -125,11 +125,11 @@ pub(crate) async fn runtime_app_models(state: &AppState) -> Result<Vec<Value>> {
             .get("id")
             .and_then(Value::as_str)
             .context("Runtime provider omitted its identity")?;
-        let parsed: codewhale_config::ProviderKind =
+        let parsed: coding_assistant_config::ProviderKind =
             serde_json::from_value(json!(kind)).context("Runtime provider kind is unsupported")?;
         anyhow::ensure!(
             kind == parsed.as_str()
-                || codewhale_config::descriptors::compatibility_for_id(kind)
+                || coding_assistant_config::descriptors::compatibility_for_id(kind)
                     .is_some_and(|compatibility| compatibility.kind == parsed),
             "Runtime provider kind is not a recognized wire identity"
         );
@@ -146,14 +146,14 @@ pub(crate) async fn runtime_app_models(state: &AppState) -> Result<Vec<Value>> {
                 .get("id")
                 .and_then(Value::as_str)
                 .context("Runtime model identity is invalid")?;
-            let compatibility_aliases = if parsed != codewhale_config::ProviderKind::Custom
+            let compatibility_aliases = if parsed != coding_assistant_config::ProviderKind::Custom
                 && provider_id.is_none_or(|identity| identity == kind)
             {
-                codewhale_config::route::aliases_for_wire_model(parsed, id)
+                coding_assistant_config::route::aliases_for_wire_model(parsed, id)
             } else {
                 Vec::new()
             };
-            let capabilities: codewhale_config::route::RouteCapabilities =
+            let capabilities: coding_assistant_config::route::RouteCapabilities =
                 match model.pointer("/facts/capabilities") {
                     None | Some(Value::Null) => Default::default(),
                     Some(value) => serde_json::from_value(value.clone())
@@ -169,13 +169,13 @@ pub(crate) async fn runtime_app_models(state: &AppState) -> Result<Vec<Value>> {
                 "supports_tools".into(),
                 json!(
                     capabilities.native_tool_calls
-                        == codewhale_config::route::CapabilityState::Supported
+                        == coding_assistant_config::route::CapabilityState::Supported
                 ),
             );
             row.insert(
                 "supports_reasoning".into(),
                 json!(
-                    capabilities.reasoning == codewhale_config::route::CapabilityState::Supported
+                    capabilities.reasoning == coding_assistant_config::route::CapabilityState::Supported
                 ),
             );
             row.insert("capabilities".into(), serde_json::to_value(capabilities)?);

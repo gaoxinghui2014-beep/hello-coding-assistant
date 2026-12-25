@@ -1,7 +1,7 @@
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
-use codewhale_ratatui::{Role, StatusMark, Theme};
-use codewhale_tui_kit::ui_text::{text_display_width, truncate_line_to_width};
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
+use coding_assistant_ratatui::{Role, StatusMark, Theme};
+use coding_assistant_tui_kit::ui_text::{text_display_width, truncate_line_to_width};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,

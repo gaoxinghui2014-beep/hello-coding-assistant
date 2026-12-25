@@ -1,4 +1,4 @@
-//! `codewhale doctor --fix` repair planning and application (#5552, v1).
+//! `coding-assistant doctor --fix` repair planning and application (#5552, v1).
 //!
 //! The doctor is a read-only diagnostic by default. `--fix` computes a
 //! concrete repair plan first — pure detection, no mutation — shows it, and
@@ -6,7 +6,7 @@
 //! narrowly scoped and reversible:
 //!
 //! - delete stale `.tmp*` files left behind by interrupted atomic writes in
-//!   the Codewhale home, only when last modified more than an hour ago;
+//!   the Coding Assistant home, only when last modified more than an hour ago;
 //! - tighten secret-store file permissions to `0600` on Unix when group or
 //!   world bits are set (the secret store writes private files, but a file
 //!   restored from backup or moved from another machine may have drifted);
@@ -21,13 +21,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use crate::McpServerDoctorStatus;
-use codewhale_engine::mcp;
+use coding_assistant_engine::mcp;
 
 /// One concrete, reversible repair the doctor can apply.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DoctorFixAction {
     /// Delete an interrupted-atomic-write leftover. Only ever a regular file
-    /// whose name starts with `.tmp` directly inside the Codewhale home and
+    /// whose name starts with `.tmp` directly inside the Coding Assistant home and
     /// whose last modification was more than an hour ago.
     DeleteStaleTempFile {
         path: PathBuf,
@@ -66,7 +66,7 @@ pub(crate) enum DoctorFixAction {
     },
     MigrateConfigApiKey {
         config_path: PathBuf,
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         table: String,
     },
 }
@@ -94,13 +94,13 @@ impl DoctorFixPlan {
                 DoctorFixAction::DeleteStaleTempFile { path } => {
                     format!(
                         "delete stale temp file {}",
-                        codewhale_util::utils::display_path(path)
+                        coding_assistant_util::utils::display_path(path)
                     )
                 }
                 #[cfg(unix)]
                 DoctorFixAction::TightenSecretPermissions { path, from_mode } => format!(
                     "restrict {} to 0600 (currently {:o})",
-                    codewhale_util::utils::display_path(path),
+                    coding_assistant_util::utils::display_path(path),
                     from_mode & 0o7777
                 ),
                 DoctorFixAction::DisableMcpServer {
@@ -108,35 +108,35 @@ impl DoctorFixPlan {
                     server,
                 } => format!(
                     "disable broken MCP server entry '{server}' in {}",
-                    codewhale_util::utils::display_path(config_path)
+                    coding_assistant_util::utils::display_path(config_path)
                 ),
                 DoctorFixAction::ScaffoldDirectory { path } => {
                     format!(
                         "create missing directory {}",
-                        codewhale_util::utils::display_path(path)
+                        coding_assistant_util::utils::display_path(path)
                     )
                 }
                 DoctorFixAction::MoveInstallLeftover { path, bytes } => format!(
-                    "move old Codewhale backup {} ({}) to the recovery folder (kept {} days)",
-                    codewhale_util::utils::display_path(path),
-                    codewhale_release::installs::human_bytes(*bytes),
-                    codewhale_release::installs::RECOVERY_RETENTION_DAYS
+                    "move old Coding Assistant backup {} ({}) to the recovery folder (kept {} days)",
+                    coding_assistant_util::utils::display_path(path),
+                    coding_assistant_release::installs::human_bytes(*bytes),
+                    coding_assistant_release::installs::RECOVERY_RETENTION_DAYS
                 ),
                 DoctorFixAction::AlignAlias { alias, primary, .. } => format!(
                     "make {} match {} (v{}); the old copy goes to the recovery folder",
-                    codewhale_util::utils::display_path(alias),
-                    codewhale_util::utils::display_path(primary),
+                    coding_assistant_util::utils::display_path(alias),
+                    coding_assistant_util::utils::display_path(primary),
                     env!("CARGO_PKG_VERSION")
                 ),
                 DoctorFixAction::AdoptInstall { dir, .. } => format!(
-                    "record an install receipt in {} so `codewhale update` and `codewhale uninstall` own it",
-                    codewhale_util::utils::display_path(dir)
+                    "record an install receipt in {} so `coding-assistant update` and `coding-assistant uninstall` own it",
+                    coding_assistant_util::utils::display_path(dir)
                 ),
                 DoctorFixAction::PruneRecovery { stamps, bytes } => format!(
                     "delete {} recovery folder(s) older than {} days ({}): {}",
                     stamps.len(),
-                    codewhale_release::installs::RECOVERY_RETENTION_DAYS,
-                    codewhale_release::installs::human_bytes(*bytes),
+                    coding_assistant_release::installs::RECOVERY_RETENTION_DAYS,
+                    coding_assistant_release::installs::human_bytes(*bytes),
                     stamps.join(", ")
                 ),
                 DoctorFixAction::MigrateConfigApiKey {
@@ -145,12 +145,12 @@ impl DoctorFixPlan {
                     if table.is_empty() {
                         format!(
                             "move the plaintext `api_key` from {} into the secret store and remove it from the file",
-                            codewhale_util::utils::display_path(config_path)
+                            coding_assistant_util::utils::display_path(config_path)
                         )
                     } else {
                         format!(
                             "move the plaintext `[providers.{table}].api_key` from {} into the secret store and remove it from the file",
-                            codewhale_util::utils::display_path(config_path)
+                            coding_assistant_util::utils::display_path(config_path)
                         )
                     }
                 }
@@ -173,10 +173,10 @@ fn is_stale_temp_file(path: &Path) -> bool {
         })
 }
 
-/// Stale `.tmp*` regular files directly inside the Codewhale home.
+/// Stale `.tmp*` regular files directly inside the Coding Assistant home.
 /// Recent files and files with unknown or future modification times are kept.
 fn stale_temp_files() -> Vec<PathBuf> {
-    let Ok(home) = codewhale_config::codewhale_home() else {
+    let Ok(home) = coding_assistant_config::coding_assistant_home() else {
         return Vec::new();
     };
     let Ok(entries) = std::fs::read_dir(&home) else {
@@ -196,7 +196,7 @@ fn stale_temp_files() -> Vec<PathBuf> {
 fn secret_files_needing_tightening() -> Vec<(PathBuf, u32)> {
     use std::os::unix::fs::PermissionsExt;
 
-    let Ok(paths) = codewhale_secrets::FileKeyringStore::default_paths_read_only() else {
+    let Ok(paths) = coding_assistant_secrets::FileKeyringStore::default_paths_read_only() else {
         return Vec::new();
     };
     let candidates = std::iter::once(paths.0).chain(paths.1);
@@ -214,9 +214,9 @@ fn secret_files_needing_tightening() -> Vec<(PathBuf, u32)> {
 
 /// MCP entries whose structural check reports `Error`, by config file.
 fn broken_mcp_entries(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     workspace: &Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Vec<(PathBuf, Vec<String>)> {
     let global_path = config.mcp_config_path();
     let project_path = mcp::workspace_mcp_config_path(workspace);
@@ -245,7 +245,7 @@ fn broken_mcp_entries(
 }
 
 /// User-global discovery directories the product expects to exist.
-fn missing_user_directories(config: &codewhale_runtime::config::Config) -> Vec<PathBuf> {
+fn missing_user_directories(config: &coding_assistant_runtime::config::Config) -> Vec<PathBuf> {
     let candidates = [
         config.skills_dir(),
         crate::default_tools_dir(),
@@ -262,18 +262,18 @@ fn missing_user_directories(config: &codewhale_runtime::config::Config) -> Vec<P
 /// Compute the repair plan. Pure: reads state, mutates nothing.
 #[cfg(test)]
 pub(crate) fn plan_fixes(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     workspace: &Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> DoctorFixPlan {
     plan_fixes_for_config(config, workspace, None, plugins)
 }
 
 pub(crate) fn plan_fixes_for_config(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     workspace: &Path,
     config_path_override: Option<&Path>,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> DoctorFixPlan {
     let mut actions = Vec::new();
     actions.extend(
@@ -311,8 +311,8 @@ fn literal_api_key_value(value: Option<&toml::Value>) -> Option<String> {
     value
         .and_then(toml::Value::as_str)
         .filter(|key| {
-            codewhale_config::classify_config_api_key_value(key)
-                == codewhale_config::ConfigApiKeyValueKind::Literal
+            coding_assistant_config::classify_config_api_key_value(key)
+                == coding_assistant_config::ConfigApiKeyValueKind::Literal
         })
         .map(str::to_string)
 }
@@ -336,8 +336,8 @@ fn file_api_key(config_path: &Path, table: &str) -> Option<String> {
 
 fn entry_disallows_api_key_migration(
     entry: Option<&toml::Value>,
-    disk_config: &codewhale_runtime::config::Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    disk_config: &coding_assistant_runtime::config::Config,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> bool {
     if disk_config.should_skip_secret_store_for_provider(identity) {
         return true;
@@ -377,14 +377,14 @@ fn entry_disallows_api_key_migration(
 }
 
 fn config_api_key_migrations(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     config_path_override: Option<&Path>,
 ) -> Vec<DoctorFixAction> {
     let config_path = match config_path_override {
         Some(path) => path.to_path_buf(),
         None => match config.loaded_config_path.as_ref() {
             Some(path) => path.clone(),
-            None => match codewhale_runtime::config::credential_config_path() {
+            None => match coding_assistant_runtime::config::credential_config_path() {
                 Ok(path) => path,
                 Err(_) => return Vec::new(),
             },
@@ -393,10 +393,10 @@ fn config_api_key_migrations(
     let Some(doc) = read_toml_doc(&config_path) else {
         return Vec::new();
     };
-    let Ok(disk_config) = codewhale_runtime::config::Config::load_with(
+    let Ok(disk_config) = coding_assistant_runtime::config::Config::load_with(
         Some(config_path.clone()),
         None,
-        codewhale_runtime::config::ConfigEnvironmentPolicy::Runtime,
+        coding_assistant_runtime::config::ConfigEnvironmentPolicy::Runtime,
         &mut |_| Ok(()),
     ) else {
         return Vec::new();
@@ -407,9 +407,9 @@ fn config_api_key_migrations(
         .notes
         .iter()
         .filter_map(|note| match note {
-            codewhale_config::legacy_root::LegacyRootNote::Conflict {
+            coding_assistant_config::legacy_root::LegacyRootNote::Conflict {
                 scope: None,
-                field: codewhale_config::legacy_root::LegacyRootField::ApiKey,
+                field: coding_assistant_config::legacy_root::LegacyRootField::ApiKey,
                 table,
                 ..
             } => Some(table.strip_prefix("providers.").unwrap_or(table.as_str())),
@@ -419,7 +419,7 @@ fn config_api_key_migrations(
 
     struct Candidate {
         slot: &'static str,
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         table: String,
         key: String,
     }
@@ -434,14 +434,14 @@ fn config_api_key_migrations(
             .notes
             .iter()
             .find_map(|note| match note {
-                codewhale_config::legacy_root::LegacyRootNote::Moved {
+                coding_assistant_config::legacy_root::LegacyRootNote::Moved {
                     scope: None,
-                    field: codewhale_config::legacy_root::LegacyRootField::ApiKey,
+                    field: coding_assistant_config::legacy_root::LegacyRootField::ApiKey,
                     to,
                 }
-                | codewhale_config::legacy_root::LegacyRootNote::Merged {
+                | coding_assistant_config::legacy_root::LegacyRootNote::Merged {
                     scope: None,
-                    field: codewhale_config::legacy_root::LegacyRootField::ApiKey,
+                    field: coding_assistant_config::legacy_root::LegacyRootField::ApiKey,
                     to,
                 } => Some(to.strip_prefix("providers.").unwrap_or(to.as_str())),
                 _ => None,
@@ -450,14 +450,14 @@ fn config_api_key_migrations(
         if let Ok(identity) = disk_config.resolve_provider_identity(root_owner)
             && !matches!(
                 identity.provider,
-                codewhale_config::ProviderKind::Custom
-                    | codewhale_config::ProviderKind::OpenaiCodex
-                    | codewhale_config::ProviderKind::Antigravity
+                coding_assistant_config::ProviderKind::Custom
+                    | coding_assistant_config::ProviderKind::OpenaiCodex
+                    | coding_assistant_config::ProviderKind::Antigravity
             )
             && !entry_disallows_api_key_migration(None, &disk_config, &identity)
         {
             candidates.push(Candidate {
-                slot: codewhale_runtime::config::provider_secret_store_slot(identity.provider),
+                slot: coding_assistant_runtime::config::provider_secret_store_slot(identity.provider),
                 provider: identity.provider,
                 table: String::new(),
                 key: root_key,
@@ -475,9 +475,9 @@ fn config_api_key_migrations(
             };
             if matches!(
                 identity.provider,
-                codewhale_config::ProviderKind::Custom
-                    | codewhale_config::ProviderKind::OpenaiCodex
-                    | codewhale_config::ProviderKind::Antigravity
+                coding_assistant_config::ProviderKind::Custom
+                    | coding_assistant_config::ProviderKind::OpenaiCodex
+                    | coding_assistant_config::ProviderKind::Antigravity
             ) {
                 continue;
             }
@@ -494,7 +494,7 @@ fn config_api_key_migrations(
                 continue;
             }
             candidates.push(Candidate {
-                slot: codewhale_runtime::config::provider_secret_store_slot(identity.provider),
+                slot: coding_assistant_runtime::config::provider_secret_store_slot(identity.provider),
                 provider: identity.provider,
                 table: raw_table.clone(),
                 key: literal,
@@ -527,28 +527,28 @@ fn config_api_key_migrations(
 }
 
 fn migrate_config_api_key(
-    _config: &codewhale_runtime::config::Config,
+    _config: &coding_assistant_runtime::config::Config,
     config_path: &Path,
-    provider: codewhale_config::ProviderKind,
+    provider: coding_assistant_config::ProviderKind,
     table: &str,
 ) -> Result<()> {
     let Some(api_key) = file_api_key(config_path, table) else {
         return Ok(());
     };
-    let Some(secrets) = codewhale_runtime::config::credential_secret_store() else {
+    let Some(secrets) = coding_assistant_runtime::config::credential_secret_store() else {
         anyhow::bail!(
-            "no durable secret store is available, so the key stays in {}; check `codewhale doctor --all` under Secret Backend",
-            codewhale_util::utils::display_path(config_path)
+            "no durable secret store is available, so the key stays in {}; check `coding-assistant doctor --all` under Secret Backend",
+            coding_assistant_util::utils::display_path(config_path)
         );
     };
-    let normalized = codewhale_secrets::normalize_api_key(&api_key);
+    let normalized = coding_assistant_secrets::normalize_api_key(&api_key);
     let api_key = normalized.as_str();
     anyhow::ensure!(!api_key.is_empty(), "refusing to migrate an empty API key");
-    let slot = codewhale_runtime::config::provider_secret_store_slot(provider);
-    let disk_config = codewhale_runtime::config::Config::load_with(
+    let slot = coding_assistant_runtime::config::provider_secret_store_slot(provider);
+    let disk_config = coding_assistant_runtime::config::Config::load_with(
         Some(config_path.to_path_buf()),
         None,
-        codewhale_runtime::config::ConfigEnvironmentPolicy::Runtime,
+        coding_assistant_runtime::config::ConfigEnvironmentPolicy::Runtime,
         &mut |_| Ok(()),
     )?;
     let identity = disk_config
@@ -562,7 +562,7 @@ fn migrate_config_api_key(
         anyhow::bail!(
             "secret-store migration is skipped for {}; keeping plaintext in {}",
             identity.key,
-            codewhale_util::utils::display_path(config_path)
+            coding_assistant_util::utils::display_path(config_path)
         );
     }
     let active_provider = disk_config
@@ -570,7 +570,7 @@ fn migrate_config_api_key(
         .ok()
         .map(|id| id.provider);
 
-    codewhale_runtime::credentials::store::with_provider_write_lock(slot, || {
+    coding_assistant_runtime::credentials::store::with_provider_write_lock(slot, || {
         let prior = secrets
             .get(slot)
             .map_err(|err| anyhow::anyhow!("failed to read secret-store slot `{slot}`: {err}"))?;
@@ -579,7 +579,7 @@ fn migrate_config_api_key(
         {
             anyhow::bail!(
                 "secret-store slot `{slot}` already holds a different key for a sibling route; keeping plaintext in {}",
-                codewhale_util::utils::display_path(config_path)
+                coding_assistant_util::utils::display_path(config_path)
             );
         }
         let wrote_secret = prior.as_deref() != Some(api_key);
@@ -593,16 +593,16 @@ fn migrate_config_api_key(
             .unwrap_or(provider.as_str())
             .to_string();
         let doc_result =
-            codewhale_runtime::config_persistence::mutate_config_document(config_path, |doc| {
+            coding_assistant_runtime::config_persistence::mutate_config_document(config_path, |doc| {
                 if table.is_empty() {
                     if active_provider == Some(provider) {
-                        codewhale_runtime::config_persistence::set_document_value(
+                        coding_assistant_runtime::config_persistence::set_document_value(
                             doc,
                             &["auth_mode"],
                             "api_key",
                         )?;
                     }
-                    codewhale_runtime::config_persistence::unset_document_value(doc, &["api_key"])?;
+                    coding_assistant_runtime::config_persistence::unset_document_value(doc, &["api_key"])?;
                     if doc
                         .get("providers")
                         .and_then(|item| item.as_table())
@@ -610,20 +610,20 @@ fn migrate_config_api_key(
                         .and_then(|entry| entry.as_table())
                         .and_then(|entry| entry.get("api_key"))
                         .and_then(|item| item.as_str())
-                        .is_some_and(|val| codewhale_secrets::normalize_api_key(val) == api_key)
+                        .is_some_and(|val| coding_assistant_secrets::normalize_api_key(val) == api_key)
                     {
-                        codewhale_runtime::config_persistence::unset_document_value(
+                        coding_assistant_runtime::config_persistence::unset_document_value(
                             doc,
                             &["providers", &dest_table, "api_key"],
                         )?;
                     }
                 } else {
-                    codewhale_runtime::config_persistence::set_document_value(
+                    coding_assistant_runtime::config_persistence::set_document_value(
                         doc,
                         &["providers", table, "auth_mode"],
                         "api_key",
                     )?;
-                    codewhale_runtime::config_persistence::unset_document_value(
+                    coding_assistant_runtime::config_persistence::unset_document_value(
                         doc,
                         &["providers", table, "api_key"],
                     )?;
@@ -639,13 +639,13 @@ fn migrate_config_api_key(
             }
             return Err(error);
         }
-        codewhale_config::scrub_plaintext_api_keys_from_config_backup(config_path)?;
+        coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(config_path)?;
         Ok(())
     })
 }
 
 fn install_actions() -> Vec<DoctorFixAction> {
-    use codewhale_release::installs::{self, InstallClass};
+    use coding_assistant_release::installs::{self, InstallClass};
     let running = std::env::current_exe().ok();
     let inventory = installs::inventory(running.as_deref());
     let mut actions: Vec<DoctorFixAction> = inventory
@@ -658,7 +658,7 @@ fn install_actions() -> Vec<DoctorFixAction> {
     let canonical =
         |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     if let Some(exe) = &running
-        && codewhale_release::InstallMethod::detect(exe).supports_self_update()
+        && coding_assistant_release::InstallMethod::detect(exe).supports_self_update()
         && let Some(dir) = exe.parent().map(canonical)
         && std::fs::symlink_metadata(dir.join(installs::RECEIPT_FILE)).is_err()
         && let Some(entry) = inventory
@@ -686,8 +686,8 @@ fn install_actions() -> Vec<DoctorFixAction> {
             actions.push(DoctorFixAction::AdoptInstall { dir, sha256 });
         }
     }
-    if let Ok(home) = codewhale_config::codewhale_home() {
-        let now = codewhale_release::check::now_unix();
+    if let Ok(home) = coding_assistant_config::coding_assistant_home() {
+        let now = coding_assistant_release::check::now_unix();
         let expired: Vec<_> = installs::recovery_folders(&home)
             .into_iter()
             .filter(|folder| folder.expires_in_days(now) == Some(0))
@@ -713,7 +713,7 @@ pub(crate) enum DoctorFixOutcome {
 /// blocks the rest. Actions are idempotent, so a re-run converges.
 pub(crate) fn apply_fixes(
     plan: &DoctorFixPlan,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
 ) -> Vec<(DoctorFixAction, DoctorFixOutcome)> {
     let mut batch = None;
     let results = plan
@@ -740,15 +740,15 @@ pub(crate) fn apply_fixes(
         })
         .collect();
     if let Some(batch) = batch {
-        let batch: codewhale_release::installs::RecoveryBatch = batch;
+        let batch: coding_assistant_release::installs::RecoveryBatch = batch;
         let stamp = batch.stamp.clone();
         let dir = batch.dir.clone();
         let moves = batch.finish();
         if !moves.is_empty() {
             println!(
-                "Moved {} item(s) ({}) to {}. Undo all: codewhale doctor --restore {stamp}",
+                "Moved {} item(s) ({}) to {}. Undo all: coding-assistant doctor --restore {stamp}",
                 moves.len(),
-                codewhale_release::installs::human_bytes(moves.iter().map(|m| m.bytes).sum()),
+                coding_assistant_release::installs::human_bytes(moves.iter().map(|m| m.bytes).sum()),
                 dir.display()
             );
         }
@@ -757,20 +757,20 @@ pub(crate) fn apply_fixes(
 }
 
 fn recovery_batch(
-    batch: &mut Option<codewhale_release::installs::RecoveryBatch>,
-) -> Result<&mut codewhale_release::installs::RecoveryBatch> {
+    batch: &mut Option<coding_assistant_release::installs::RecoveryBatch>,
+) -> Result<&mut coding_assistant_release::installs::RecoveryBatch> {
     if batch.is_none() {
-        let home = codewhale_config::codewhale_home()?;
-        *batch = Some(codewhale_release::installs::RecoveryBatch::open(&home)?);
+        let home = coding_assistant_config::coding_assistant_home()?;
+        *batch = Some(coding_assistant_release::installs::RecoveryBatch::open(&home)?);
     }
     Ok(batch.as_mut().expect("recovery batch was just opened"))
 }
 
 fn apply_install_action(
     action: &DoctorFixAction,
-    batch: &mut Option<codewhale_release::installs::RecoveryBatch>,
+    batch: &mut Option<coding_assistant_release::installs::RecoveryBatch>,
 ) -> Option<Result<()>> {
-    use codewhale_release::installs;
+    use coding_assistant_release::installs;
     Some(match action {
         DoctorFixAction::MoveInstallLeftover { path, .. } => (|| {
             let meta = std::fs::symlink_metadata(path)?;
@@ -802,7 +802,7 @@ fn apply_install_action(
                 .context("alias name is not UTF-8")?;
             let moved = recovery_batch(batch)?.move_in(alias)?;
             if let Err(error) =
-                codewhale_release::installs::write_file_atomically(dir, name, &bytes, true)
+                coding_assistant_release::installs::write_file_atomically(dir, name, &bytes, true)
             {
                 let _ = std::fs::rename(&moved.to, alias);
                 return Err(error);
@@ -835,7 +835,7 @@ fn apply_install_action(
             Ok(())
         })(),
         DoctorFixAction::PruneRecovery { .. } => (|| {
-            let home = codewhale_config::codewhale_home()?;
+            let home = coding_assistant_config::coding_assistant_home()?;
             for (stamp, bytes) in installs::prune_expired(&home) {
                 println!(
                     "  deleted expired recovery folder {stamp} ({})",
@@ -906,7 +906,7 @@ fn disable_mcp_server(config_path: &Path, server_name: &str) -> Result<()> {
 pub(crate) fn print_fix_plan(plan: &DoctorFixPlan) {
     use colored::Colorize;
 
-    let (sky_r, sky_g, sky_b) = codewhale_palette::WHALE_ACTION_RGB;
+    let (sky_r, sky_g, sky_b) = coding_assistant_palette::WHALE_ACTION_RGB;
     println!("{}", "Repair plan (--fix):".bold());
     if plan.is_empty() {
         println!("  {} nothing to repair", "✓".truecolor(sky_r, sky_g, sky_b));
@@ -942,8 +942,8 @@ pub(crate) fn confirm_fix(plan: &DoctorFixPlan) -> bool {
 pub(crate) fn print_apply_results(results: &[(DoctorFixAction, DoctorFixOutcome)]) -> bool {
     use colored::Colorize;
 
-    let (aqua_r, aqua_g, aqua_b) = codewhale_palette::WHALE_ACTION_RGB;
-    let (red_r, red_g, red_b) = codewhale_palette::WHALE_ERROR_RGB;
+    let (aqua_r, aqua_g, aqua_b) = coding_assistant_palette::WHALE_ACTION_RGB;
+    let (red_r, red_g, red_b) = coding_assistant_palette::WHALE_ERROR_RGB;
     println!("{}", "Repair results:".bold());
     let mut all_applied = true;
     for (action, outcome) in results {
@@ -979,7 +979,7 @@ fn plan_action_line(action: &DoctorFixAction) -> String {
 mod tests {
     use super::*;
 
-    /// Scoped `CODEWHALE_HOME` override under the process-wide env barrier.
+    /// Scoped `CODING_ASSISTANT_HOME` override under the process-wide env barrier.
     /// `EnvVarGuard` restores the prior value even on panic.
     struct ScratchHome {
         dir: tempfile::TempDir,
@@ -988,17 +988,17 @@ mod tests {
     }
 
     impl ScratchHome {
-        fn new() -> (Self, codewhale_runtime::config::Config) {
+        fn new() -> (Self, coding_assistant_runtime::config::Config) {
             let lock = crate::test_support::lock_test_env();
             let dir = tempfile::tempdir().expect("home tempdir");
-            let env = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+            let env = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
             (
                 Self {
                     dir,
                     _env: env,
                     _lock: lock,
                 },
-                codewhale_runtime::config::Config::default(),
+                coding_assistant_runtime::config::Config::default(),
             )
         }
 
@@ -1017,10 +1017,10 @@ mod tests {
     ) {
         let config_path = home.path().join("config.toml");
         std::fs::write(&config_path, body).expect("write config");
-        let config = codewhale_runtime::config::Config::load(Some(config_path.clone()), None)
+        let config = coding_assistant_runtime::config::Config::load(Some(config_path.clone()), None)
             .expect("load config");
         let workspace = tempfile::tempdir().expect("workspace");
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = DoctorFixPlan {
             actions: plan_fixes(&config, workspace.path(), &registry)
                 .actions
@@ -1037,7 +1037,7 @@ mod tests {
     #[test]
     fn adv_xai_oauth_route_is_not_flipped_to_api_key() {
         let (home, _) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let body = "provider = \"xai\"\n[providers.xai]\nauth_mode = \"oauth\"\napi_key = \"xai-advreviewleftover0123456789\"\n";
         let (plan, _results, raw) = adv_plan_and_apply(&home, body);
         assert!(
@@ -1053,7 +1053,7 @@ mod tests {
     #[test]
     fn adv_anthropic_oauth_route_is_not_flipped_to_api_key() {
         let (home, _) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let body = "provider = \"anthropic\"\n[providers.anthropic]\nauth_mode = \"oauth\"\noauth_credential_generation = \"gen-1\"\napi_key = \"sk-ant-advreviewleftover0123456789\"\n";
         let (plan, _results, raw) = adv_plan_and_apply(&home, body);
         assert!(
@@ -1069,14 +1069,14 @@ mod tests {
     #[test]
     fn adv_shared_slot_keys_are_not_lost() {
         let (home, _) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let global = "sk-advglobalsiliconflow0123456789";
         let china = "sk-advchinasiliconflow0123456789";
         let body = format!(
             "provider = \"siliconflow\"\n[providers.siliconflow]\napi_key = \"{global}\"\n[providers.siliconflow_cn]\napi_key = \"{china}\"\n"
         );
         let (plan, _results, raw) = adv_plan_and_apply(&home, &body);
-        let stored = codewhale_runtime::config::credential_secret_store()
+        let stored = coding_assistant_runtime::config::credential_secret_store()
             .and_then(|store| store.get("siliconflow").ok().flatten());
         let survives = |key: &str| raw.contains(key) || stored.as_deref() == Some(key);
         assert!(
@@ -1092,7 +1092,7 @@ mod tests {
     #[test]
     fn adv_deepseek_root_key_side_effects() {
         let (home, _) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let body = "provider = \"zai\"\napi_key = \"sk-advdeepseekroot0123456789abcd\"\n[providers.zai]\nmodel = \"glm-5\"\n";
         let (plan, results, raw) = adv_plan_and_apply(&home, body);
         assert_eq!(plan.len(), 1, "{plan:?}");
@@ -1105,7 +1105,7 @@ mod tests {
     #[test]
     fn fix_honors_explicit_config_path_and_skips_legacy_root_conflict() {
         let (home, _) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let default_path = home.path().join("config.toml");
         std::fs::write(
             &default_path,
@@ -1121,10 +1121,10 @@ mod tests {
         )
         .expect("write custom");
 
-        let config = codewhale_runtime::config::Config::load(Some(custom_path.clone()), None)
+        let config = coding_assistant_runtime::config::Config::load(Some(custom_path.clone()), None)
             .expect("load custom");
         let workspace = tempfile::tempdir().expect("workspace");
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = DoctorFixPlan {
             actions: plan_fixes_for_config(
                 &config,
@@ -1161,7 +1161,7 @@ mod tests {
     #[test]
     fn fix_moves_a_plaintext_provider_key_into_the_secret_store() {
         let (home, config) = ScratchHome::new();
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let config_path = home.path().join("config.toml");
         let key = "sk-doctorfixmigration0123456789";
         std::fs::write(
@@ -1170,7 +1170,7 @@ mod tests {
         )
         .expect("write config");
         let workspace = tempfile::tempdir().expect("workspace");
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = DoctorFixPlan {
             actions: plan_fixes(&config, workspace.path(), &registry)
                 .actions
@@ -1224,7 +1224,7 @@ mod tests {
         let plan = plan_fixes(
             &config,
             workspace.path(),
-            &codewhale_plugins::PluginRegistry::default(),
+            &coding_assistant_plugins::PluginRegistry::default(),
         );
         let temp_deletions = plan
             .actions
@@ -1269,7 +1269,7 @@ mod tests {
     fn missing_user_directories_are_planned_and_scaffolding_is_idempotent() {
         let (home, config) = ScratchHome::new();
         let workspace = tempfile::tempdir().expect("workspace");
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = plan_fixes(&config, workspace.path(), &registry);
         assert!(
             plan.actions
@@ -1310,7 +1310,7 @@ mod tests {
             .expect("loosen");
 
         let workspace = tempfile::tempdir().expect("workspace");
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = plan_fixes(&config, workspace.path(), &registry);
         let tighten = plan
             .actions
@@ -1335,7 +1335,7 @@ mod tests {
     fn fix_flags_parse_and_conflict_with_json_modes() {
         use clap::Parser;
 
-        let cli = crate::Cli::try_parse_from(["codewhale", "doctor", "--fix", "--yes"])
+        let cli = crate::Cli::try_parse_from(["coding-assistant", "doctor", "--fix", "--yes"])
             .expect("--fix --yes parses");
         let Some(crate::Commands::Doctor(args)) = cli.command else {
             panic!("expected doctor command");
@@ -1343,11 +1343,11 @@ mod tests {
         assert!(args.fix);
         assert!(args.yes);
 
-        crate::Cli::try_parse_from(["codewhale", "doctor", "--fix", "--json"])
+        crate::Cli::try_parse_from(["coding-assistant", "doctor", "--fix", "--json"])
             .expect_err("--fix conflicts with --json");
-        crate::Cli::try_parse_from(["codewhale", "doctor", "--fix", "--context-json"])
+        crate::Cli::try_parse_from(["coding-assistant", "doctor", "--fix", "--context-json"])
             .expect_err("--fix conflicts with --context-json");
-        crate::Cli::try_parse_from(["codewhale", "doctor", "--yes"])
+        crate::Cli::try_parse_from(["coding-assistant", "doctor", "--yes"])
             .expect_err("--yes requires --fix");
     }
 
@@ -1371,7 +1371,7 @@ mod tests {
         let mut config = config;
         config.mcp_config_path = Some(mcp_path.display().to_string());
 
-        let registry = codewhale_plugins::PluginRegistry::default();
+        let registry = coding_assistant_plugins::PluginRegistry::default();
         let plan = plan_fixes(&config, workspace.path(), &registry);
         let disable = plan
             .actions

@@ -4,7 +4,7 @@ use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
 use async_trait::async_trait;
-use codewhale_runtime::native_memory::{MemoryScope, NativeMemoryStore};
+use coding_assistant_runtime::native_memory::{MemoryScope, NativeMemoryStore};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -116,7 +116,7 @@ impl ToolSpec for RememberTool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_memory::{Access, Status};
+    use coding_assistant_memory::{Access, Status};
     #[tokio::test]
     async fn disabled_capture_does_not_create_store() {
         let temp = tempfile::tempdir().unwrap();
@@ -180,7 +180,7 @@ mod tests {
     }
     #[tokio::test]
     async fn list_limits_eligible_notes_and_reports_when_more_remain() {
-        use codewhale_memory::{MemoryBackend, Snapshot};
+        use coding_assistant_memory::{MemoryBackend, Snapshot};
 
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("memory");
@@ -221,7 +221,7 @@ mod tests {
     }
     #[tokio::test]
     async fn listing_checks_workspace_dependency_freshness() {
-        use codewhale_memory::{MemoryBackend, policy, workspace};
+        use coding_assistant_memory::{MemoryBackend, policy, workspace};
 
         let temp = tempfile::tempdir().unwrap();
         let mut context = ToolContext::new(temp.path());

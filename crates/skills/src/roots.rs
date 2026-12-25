@@ -3,7 +3,7 @@
 //!
 //! Runtime discovery and (later) audit/mutation share this catalog so
 //! precedence cannot drift between modules. Discovery directories are not
-//! write targets: only explicitly owned CodeWhale roots are writable.
+//! write targets: only explicitly owned Coding Assistant roots are writable.
 
 use std::collections::HashSet;
 use std::fs;
@@ -19,7 +19,7 @@ impl std::fmt::Display for SkillRootId {
     }
 }
 
-/// External harness layouts that CodeWhale can discover/audit but never owns.
+/// External harness layouts that Coding Assistant can discover/audit but never owns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CompatibleHarness {
     Agents,
@@ -50,8 +50,8 @@ impl CompatibleHarness {
 /// Kind of skill root on disk (or logical source).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SkillRootKind {
-    CodeWhaleProject,
-    CodeWhaleGlobal,
+    CodingAssistantProject,
+    CodingAssistantGlobal,
     CompatibleProject(CompatibleHarness),
     CompatibleGlobal(CompatibleHarness),
     /// Explicitly configured `skills_dir` that is not one of the owned roots.
@@ -61,10 +61,10 @@ pub enum SkillRootKind {
     RegistryCache,
 }
 
-/// Whether CodeWhale may mutate files under this root.
+/// Whether Coding Assistant may mutate files under this root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SkillRootAccess {
-    /// CodeWhale-owned project/global install targets.
+    /// CodingAssistant-owned project/global install targets.
     WritableOwned,
     /// Compatible harness roots and unclassified configured dirs — read only.
     ReadOnlyExternal,
@@ -131,18 +131,18 @@ impl SkillRootCatalog {
         let mut roots = Vec::new();
         let mut precedence = 0usize;
 
-        // Codewhale-owned roots win within each scope: installing or
+        // CodingAssistant-owned roots win within each scope: installing or
         // updating a skill must change the copy runtime discovery selects.
         push_descriptor(
             &mut roots,
             &mut precedence,
-            SkillRootKind::CodeWhaleProject,
+            SkillRootKind::CodingAssistantProject,
             SkillRootAccess::WritableOwned,
             SkillScope::Project,
-            workspace.join(".codewhale/skills"),
+            workspace.join(".coding-assistant/skills"),
             true,
             true,
-            "project-codewhale",
+            "project-coding-assistant",
             true,
         );
         for (harness, directory, id) in [
@@ -194,13 +194,13 @@ impl SkillRootCatalog {
             push_descriptor(
                 &mut roots,
                 &mut precedence,
-                SkillRootKind::CodeWhaleGlobal,
+                SkillRootKind::CodingAssistantGlobal,
                 SkillRootAccess::WritableOwned,
                 SkillScope::Global,
                 global_owned,
                 true,
                 true,
-                "global-codewhale",
+                "global-coding-assistant",
                 true,
             );
         }
@@ -241,7 +241,7 @@ impl SkillRootCatalog {
             );
 
             // Registry cache is never an active skill root.
-            let cache = home.join(".codewhale").join("cache").join("skills");
+            let cache = home.join(".coding-assistant").join("cache").join("skills");
             push_descriptor(
                 &mut roots,
                 &mut precedence,
@@ -262,7 +262,7 @@ impl SkillRootCatalog {
 
         if let Some(global) = owned_global_skills_dir(home_dir) {
             let system = global.join(".system");
-            if codewhale_util::files::reject_linked_path(&global, &system).is_ok() {
+            if coding_assistant_util::files::reject_linked_path(&global, &system).is_ok() {
                 push_existing(
                     &mut roots,
                     &mut precedence,
@@ -290,7 +290,7 @@ impl SkillRootCatalog {
     }
 
     /// Paths used by runtime discovery for the given mode (existing dirs only,
-    /// first-wins order preserved). CodeWhale-only applies the workspace
+    /// first-wins order preserved). CodingAssistant-only applies the workspace
     /// containment check for the project owned root.
     #[must_use]
     pub fn runtime_directories(
@@ -312,7 +312,7 @@ impl SkillRootCatalog {
             if root.scope == SkillScope::Project
                 && path_is_existing_dir(&root.path)
                 && !*workspace_trusted.get_or_insert_with(|| {
-                    codewhale_runtime::config::is_workspace_trusted(workspace)
+                    coding_assistant_runtime::config::is_workspace_trusted(workspace)
                 })
             {
                 continue;
@@ -320,18 +320,18 @@ impl SkillRootCatalog {
             match mode {
                 super::SkillDiscoveryMode::Compatible
                 | super::SkillDiscoveryMode::CompatibleWithFlatWorkspace => {}
-                super::SkillDiscoveryMode::CodeWhaleOnly => {
+                super::SkillDiscoveryMode::CodingAssistantOnly => {
                     if !matches!(
                         root.kind,
-                        SkillRootKind::CodeWhaleProject
-                            | SkillRootKind::CodeWhaleGlobal
+                        SkillRootKind::CodingAssistantProject
+                            | SkillRootKind::CodingAssistantGlobal
                             | SkillRootKind::Configured
                             | SkillRootKind::BuiltIn
                     ) {
                         continue;
                     }
-                    if root.kind == SkillRootKind::CodeWhaleProject
-                        && !codewhale_project_root_is_inside_workspace(workspace, &root.path)
+                    if root.kind == SkillRootKind::CodingAssistantProject
+                        && !coding_assistant_project_root_is_inside_workspace(workspace, &root.path)
                     {
                         continue;
                     }
@@ -352,7 +352,7 @@ impl SkillRootCatalog {
         out
     }
 
-    /// Owned CodeWhale project + global roots (may not exist yet).
+    /// Owned Coding Assistant project + global roots (may not exist yet).
     #[must_use]
     pub fn owned_writable_roots(&self) -> Vec<&SkillRootDescriptor> {
         self.roots
@@ -466,14 +466,14 @@ pub fn untrusted_project_skill_dirs(
                 .is_some_and(|configured| paths_refer_to_same_dir(configured, &root.path));
             root.scope == SkillScope::Project
                 && (root.active_for_runtime || explicit)
-                && (mode != super::SkillDiscoveryMode::CodeWhaleOnly
+                && (mode != super::SkillDiscoveryMode::CodingAssistantOnly
                     || root.is_writable_owned()
                     || explicit)
                 && path_is_existing_dir(&root.path)
         })
         .map(|root| root.path.clone())
         .collect();
-    if present.is_empty() || codewhale_runtime::config::is_workspace_trusted(workspace) {
+    if present.is_empty() || coding_assistant_runtime::config::is_workspace_trusted(workspace) {
         return Vec::new();
     }
     present
@@ -493,7 +493,7 @@ pub fn skills_dir_allowed_by_workspace_trust(
 ) -> bool {
     classify_configured_skills_dir(workspace, home_dir, skills_dir).2 != SkillScope::Project
         || home_dir.is_some_and(|home| paths_refer_to_same_dir(home, workspace))
-        || codewhale_runtime::config::is_workspace_trusted(workspace)
+        || coding_assistant_runtime::config::is_workspace_trusted(workspace)
 }
 
 /// Resolve candidate skill directories for runtime discovery (existing paths
@@ -509,11 +509,11 @@ pub fn skills_directories_with_home_and_mode(
         .runtime_directories(workspace, mode)
 }
 
-/// CodeWhale project skills dir when it exists and stays inside the workspace.
+/// Coding Assistant project skills dir when it exists and stays inside the workspace.
 #[must_use]
-pub fn codewhale_workspace_skills_dir(workspace: &Path) -> Option<PathBuf> {
-    let skills_dir = workspace.join(".codewhale").join("skills");
-    codewhale_project_root_is_inside_workspace(workspace, &skills_dir).then_some(skills_dir)
+pub fn coding_assistant_workspace_skills_dir(workspace: &Path) -> Option<PathBuf> {
+    let skills_dir = workspace.join(".coding-assistant").join("skills");
+    coding_assistant_project_root_is_inside_workspace(workspace, &skills_dir).then_some(skills_dir)
 }
 
 /// Filter candidate paths to existing directories, preserving order and
@@ -535,17 +535,17 @@ pub fn existing_skill_dirs(candidates: impl IntoIterator<Item = PathBuf>) -> Vec
 }
 
 /// Classify a configured `skills_dir`: owned only when it is exactly a
-/// CodeWhale project/global root; compatible harness paths stay read-only.
+/// Coding Assistant project/global root; compatible harness paths stay read-only.
 #[must_use]
 pub fn classify_configured_skills_dir(
     workspace: &Path,
     home_dir: Option<&Path>,
     skills_dir: &Path,
 ) -> (SkillRootKind, SkillRootAccess, SkillScope) {
-    let project_owned = workspace.join(".codewhale").join("skills");
+    let project_owned = workspace.join(".coding-assistant").join("skills");
     if paths_refer_to_same_dir(&project_owned, skills_dir) {
         return (
-            SkillRootKind::CodeWhaleProject,
+            SkillRootKind::CodingAssistantProject,
             SkillRootAccess::WritableOwned,
             SkillScope::Project,
         );
@@ -554,7 +554,7 @@ pub fn classify_configured_skills_dir(
         && paths_refer_to_same_dir(&global_owned, skills_dir)
     {
         return (
-            SkillRootKind::CodeWhaleGlobal,
+            SkillRootKind::CodingAssistantGlobal,
             SkillRootAccess::WritableOwned,
             SkillScope::Global,
         );
@@ -625,7 +625,7 @@ pub fn paths_refer_to_same_dir(left: &Path, right: &Path) -> bool {
     }
 }
 
-fn codewhale_project_root_is_inside_workspace(workspace: &Path, skills_dir: &Path) -> bool {
+fn coding_assistant_project_root_is_inside_workspace(workspace: &Path, skills_dir: &Path) -> bool {
     let Ok(canonical_workspace) = fs::canonicalize(workspace) else {
         return false;
     };
@@ -814,10 +814,10 @@ fn insert_configured_root(
 }
 
 fn owned_global_skills_dir(home: Option<&Path>) -> Option<PathBuf> {
-    if home == codewhale_paths::user_home().as_deref() {
-        codewhale_runtime::config::owned_skills_dir()
+    if home == coding_assistant_paths::user_home().as_deref() {
+        coding_assistant_runtime::config::owned_skills_dir()
     } else {
-        home.map(|home| home.join(".codewhale/skills"))
+        home.map(|home| home.join(".coding-assistant/skills"))
     }
 }
 
@@ -843,8 +843,8 @@ mod tests {
         );
         let owned = catalog.owned_writable_roots();
         assert_eq!(owned.len(), 1);
-        assert_eq!(owned[0].kind, SkillRootKind::CodeWhaleProject);
-        assert_eq!(owned[0].path, tmp.path().join(".codewhale/skills"));
+        assert_eq!(owned[0].kind, SkillRootKind::CodingAssistantProject);
+        assert_eq!(owned[0].path, tmp.path().join(".coding-assistant/skills"));
     }
 
     #[test]
@@ -852,14 +852,14 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let workspace = tmp.path().join("ws");
         let home = tmp.path().join("home");
-        codewhale_runtime::test_support::trust_workspace(&workspace);
+        coding_assistant_runtime::test_support::trust_workspace(&workspace);
         write_dir(&workspace.join(".agents").join("skills"));
         write_dir(&workspace.join("skills"));
         write_dir(&workspace.join(".claude").join("skills"));
         write_dir(&workspace.join(".cursor").join("skills"));
-        write_dir(&workspace.join(".codewhale").join("skills"));
+        write_dir(&workspace.join(".coding-assistant").join("skills"));
         write_dir(&workspace.join(".codex").join("skills"));
-        write_dir(&home.join(".codewhale").join("skills"));
+        write_dir(&home.join(".coding-assistant").join("skills"));
 
         let catalog = SkillRootCatalog::build(&workspace, Some(&home), None);
         let dirs = catalog.runtime_directories(&workspace, SkillDiscoveryMode::Compatible);
@@ -867,11 +867,11 @@ mod tests {
         assert_eq!(
             dirs,
             vec![
-                workspace.join(".codewhale").join("skills"),
+                workspace.join(".coding-assistant").join("skills"),
                 workspace.join(".agents").join("skills"),
                 workspace.join(".claude").join("skills"),
                 workspace.join(".cursor").join("skills"),
-                home.join(".codewhale").join("skills"),
+                home.join(".coding-assistant").join("skills"),
             ]
         );
         assert!(
@@ -887,9 +887,9 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let workspace = tmp.path().join("ws");
         let home = tmp.path().join("home");
-        write_dir(&workspace.join(".codewhale").join("skills"));
+        write_dir(&workspace.join(".coding-assistant").join("skills"));
         write_dir(&workspace.join(".codex").join("skills"));
-        write_dir(&home.join(".codewhale").join("skills"));
+        write_dir(&home.join(".coding-assistant").join("skills"));
         write_dir(&home.join(".codex").join("skills"));
 
         let catalog = SkillRootCatalog::build(&workspace, Some(&home), None);
@@ -907,14 +907,14 @@ mod tests {
     }
 
     #[test]
-    fn owned_roots_are_writable_and_codewhale_only() {
+    fn owned_roots_are_writable_and_coding_assistant_only() {
         let tmp = TempDir::new().unwrap();
         let workspace = tmp.path().join("ws");
         let home = tmp.path().join("home");
-        codewhale_runtime::test_support::trust_workspace(&workspace);
+        coding_assistant_runtime::test_support::trust_workspace(&workspace);
         write_dir(&workspace.join(".agents").join("skills"));
-        write_dir(&workspace.join(".codewhale").join("skills"));
-        write_dir(&home.join(".codewhale").join("skills"));
+        write_dir(&workspace.join(".coding-assistant").join("skills"));
+        write_dir(&home.join(".coding-assistant").join("skills"));
         write_dir(&home.join(".agents").join("skills"));
 
         let catalog = SkillRootCatalog::build(&workspace, Some(&home), None);
@@ -922,12 +922,12 @@ mod tests {
         assert_eq!(owned.len(), 2);
         assert!(owned.iter().all(|r| r.is_writable_owned()));
 
-        let runtime = catalog.runtime_directories(&workspace, SkillDiscoveryMode::CodeWhaleOnly);
+        let runtime = catalog.runtime_directories(&workspace, SkillDiscoveryMode::CodingAssistantOnly);
         assert_eq!(
             runtime,
             vec![
-                workspace.join(".codewhale").join("skills"),
-                home.join(".codewhale").join("skills"),
+                workspace.join(".coding-assistant").join("skills"),
+                home.join(".coding-assistant").join("skills"),
             ]
         );
     }
@@ -955,22 +955,22 @@ mod tests {
     fn safe_display_path_prefers_home_then_workspace() {
         let home = PathBuf::from("/home/user");
         let workspace = home.join("proj");
-        let path = home.join(".codewhale").join("skills");
+        let path = home.join(".coding-assistant").join("skills");
         assert_eq!(
             safe_display_path(&path, Some(&workspace), Some(&home)),
-            "~/.codewhale/skills"
+            "~/.coding-assistant/skills"
         );
-        let project = workspace.join(".codewhale").join("skills");
+        let project = workspace.join(".coding-assistant").join("skills");
         assert_eq!(
             safe_display_path(&project, Some(&workspace), Some(&home)),
-            "<workspace>/.codewhale/skills"
+            "<workspace>/.coding-assistant/skills"
         );
     }
     #[test]
     fn flat_workspace_root_remains_audit_only_until_opted_in() {
         let tmp = TempDir::new().unwrap();
         let workspace = tmp.path().join("ws");
-        codewhale_runtime::test_support::trust_workspace(&workspace);
+        coding_assistant_runtime::test_support::trust_workspace(&workspace);
         let flat = workspace.join("skills");
         write_dir(&flat);
         let catalog = SkillRootCatalog::build(&workspace, None, None);
@@ -993,7 +993,7 @@ mod tests {
         );
         assert!(
             !enabled
-                .runtime_directories(&workspace, SkillDiscoveryMode::CodeWhaleOnly)
+                .runtime_directories(&workspace, SkillDiscoveryMode::CodingAssistantOnly)
                 .contains(&flat)
         );
     }

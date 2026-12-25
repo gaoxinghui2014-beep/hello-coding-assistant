@@ -9,7 +9,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::voice::{ASR_MODEL, DictateError, VOICE_CONTROL_MODEL, transcribe_selected};
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 const FIXTURE_KEY: &str = "fixture-provider-key";
 
@@ -47,18 +47,18 @@ struct IsolatedEnv {
 
 fn isolated_env() -> IsolatedEnv {
     let lock = lock_test_env();
-    let home = tempfile::tempdir().expect("isolated codewhale home");
+    let home = tempfile::tempdir().expect("isolated coding-assistant home");
     let guards = vec![
-        EnvVarGuard::set("CODEWHALE_HOME", home.path()),
-        EnvVarGuard::set("CODEWHALE_WHISPER_MODEL", home.path().join("missing.bin")),
+        EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path()),
+        EnvVarGuard::set("CODING_ASSISTANT_WHISPER_MODEL", home.path().join("missing.bin")),
         EnvVarGuard::remove("GROQ_API_KEY"),
-        EnvVarGuard::remove("CODEWHALE_BASE_URL"),
+        EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL"),
         EnvVarGuard::remove("DEEPSEEK_BASE_URL"),
         EnvVarGuard::remove("OPENAI_BASE_URL"),
         EnvVarGuard::remove("OPENAI_API_KEY"),
-        EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV),
-        EnvVarGuard::remove(codewhale_config::CLI_API_KEY_SOURCE_ENV),
-        EnvVarGuard::remove(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV),
+        EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV),
+        EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_SOURCE_ENV),
+        EnvVarGuard::remove(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV),
     ];
     IsolatedEnv {
         _guards: guards,
@@ -130,7 +130,7 @@ async fn keyless_provider_asr_omits_authorization() {
 #[tokio::test]
 async fn selected_provider_asr_preserves_absolute_model_id() {
     let _env = isolated_env();
-    let _selector = EnvVarGuard::set("CODEWHALE_ASR_MODEL", "mimo");
+    let _selector = EnvVarGuard::set("CODING_ASSISTANT_ASR_MODEL", "mimo");
     let server = provider_fixture("transcript").await;
     let mut config = fixture_config(&server);
     let model = if cfg!(windows) {

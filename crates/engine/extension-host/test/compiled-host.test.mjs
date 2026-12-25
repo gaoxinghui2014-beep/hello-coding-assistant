@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { activate, BUNDLE, sha256File, startHost } from './harness.mjs'
 import { ErrorCode } from '../dist/protocol.mjs'
 
-const binary = process.env.CODEWHALE_COMPILED_HOST_TEST_BINARY
+const binary = process.env.CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY
 if (binary && !existsSync(binary)) throw new Error(`compiled image does not exist: ${binary}`)
 const compiledTest = (name, run) => test(name, { skip: !binary && 'compiled image not requested' }, run)
 const plugin = (source) => {
@@ -22,8 +22,8 @@ const plugin = (source) => {
 const start = (options = {}) => startHost({ ...options, compiledHost: binary })
 
 compiledTest('compiled identity and both trust tiers match canonical source', async (t) => {
-  const info = JSON.parse(execFileSync(binary, ['--codewhale-host-info'], { encoding: 'utf8', env: { ...process.env, BUN_OPTIONS: '', BUN_BE_BUN: '0' } }))
-  assert.equal(info.kind, 'codewhale-extension-host')
+  const info = JSON.parse(execFileSync(binary, ['--coding-assistant-host-info'], { encoding: 'utf8', env: { ...process.env, BUN_OPTIONS: '', BUN_BE_BUN: '0' } }))
+  assert.equal(info.kind, 'coding-assistant-extension-host')
   assert.equal(info.bundle_sha256, sha256File(BUNDLE))
   for (const tier of ['plugin', 'builtin']) {
     const host = await start({ tier })
@@ -103,14 +103,14 @@ compiledTest('compiled host refuses missing npm imports without registry traffic
   const server = createServer((request, response) => { requests.push(request.url); response.statusCode = 404; response.end('{}') })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${server.address().port}/`
-  const fixture = plugin("import 'codewhale-compiled-missing-package-0101'; export function apply() {}")
+  const fixture = plugin("import 'coding-assistant-compiled-missing-package-0101'; export function apply() {}")
   const host = await start({ env: { BUN_CONFIG_REGISTRY: url, NPM_CONFIG_REGISTRY: url, BUN_INSTALL_CACHE_DIR: join(fixture.dir, 'cache') } })
   t.after(async () => { await host.stop(); fixture.cleanup(); await new Promise((resolve) => server.close(resolve)) })
   const { result } = await activate(host, 'missing', fixture.entry)
   assert.equal(result.status, 'failed')
-  assert.match(result.diagnostic, /Cannot find package.*codewhale-compiled-missing-package/)
+  assert.match(result.diagnostic, /Cannot find package.*coding-assistant-compiled-missing-package/)
   assert.deepEqual(requests, [])
-  const bun = process.env.CODEWHALE_BUN_TEST_BINARY
+  const bun = process.env.CODING_ASSISTANT_BUN_TEST_BINARY
   assert.ok(bun, 'compiled qualification must name its local Bun control binary')
   const control = spawn(bun, [fixture.entry], { env: { ...process.env, BUN_OPTIONS: '', BUN_BE_BUN: '0', BUN_CONFIG_REGISTRY: url, NPM_CONFIG_REGISTRY: url, BUN_INSTALL_CACHE_DIR: join(fixture.dir, 'cache') }, stdio: 'ignore' })
   await new Promise((resolve, reject) => {
@@ -130,7 +130,7 @@ export function apply(ctx) {
   ctx.tools.register({ name: 'pid', description: '', parameters: { type: 'object', properties: {} }, execute: () => String(process.pid) })
   ctx.tools.register({ name: 'hog', description: '', parameters: { type: 'object', properties: {} }, async execute() { const chunks = []; for (let i = 0; i < 32; i++) { chunks.push(Buffer.alloc(64 * 1024 * 1024, 1)); await new Promise((resolve) => setTimeout(resolve, 5)) }; return String(chunks.length) } })
 }`)
-  const host = await start({ env: { CODEWHALE_HOST_MEMORY_LIMIT_MIB: '300' } })
+  const host = await start({ env: { CODING_ASSISTANT_HOST_MEMORY_LIMIT_MIB: '300' } })
   t.after(async () => { await host.stop(); fixture.cleanup() })
   assert.equal(host.hello.memory_limit_mib, 300)
   const { result } = await activate(host, 'memory', fixture.entry)

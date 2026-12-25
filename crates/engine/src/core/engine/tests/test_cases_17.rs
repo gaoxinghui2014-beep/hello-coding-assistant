@@ -25,8 +25,8 @@ fn stream_read_scenario() {
         assert!(message.contains("risking duplicated output"));
         assert!(message.contains("Stream read error: error decoding response body"));
         assert_eq!(
-            codewhale_error_taxonomy::classify_error_message(&message),
-            codewhale_error_taxonomy::ErrorCategory::Network
+            coding_assistant_error_taxonomy::classify_error_message(&message),
+            coding_assistant_error_taxonomy::ErrorCategory::Network
         );
     }
 }
@@ -119,14 +119,14 @@ impl crate::core::model_client::ModelClient for FlakyNetworkDropModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("flaky-network regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
         let call = self
@@ -150,7 +150,7 @@ impl crate::core::model_client::ModelClient for FlakyNetworkDropModelClient {
                 if let StreamEvent::MessageStart { message } = &mut message_start {
                     message.usage = start_usage;
                 }
-                let events: Vec<anyhow::Result<codewhale_models::StreamEvent>> = vec![
+                let events: Vec<anyhow::Result<coding_assistant_models::StreamEvent>> = vec![
                     Ok(message_start),
                     Ok(canned::text_block_start(0)),
                     Ok(canned::text_delta(0, "billed truncated fragment")),
@@ -173,7 +173,7 @@ impl crate::core::model_client::ModelClient for FlakyNetworkDropModelClient {
             // Partial content first — this flips `any_content_received` so
             // the #103 transparent retry cannot fire — then the transport
             // dies the way the 0.9.4 Terminal-Bench crashes did.
-            let events: Vec<anyhow::Result<codewhale_models::StreamEvent>> = vec![
+            let events: Vec<anyhow::Result<coding_assistant_models::StreamEvent>> = vec![
                 Ok(canned::message_start("flaky_msg")),
                 Ok(canned::text_block_start(0)),
                 Ok(canned::text_delta(
@@ -231,7 +231,7 @@ async fn run_headless_turn_with_flaky_network(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -637,7 +637,7 @@ async fn terminal_output_limit_followed_by_stream_error_is_charged_and_not_retri
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -735,7 +735,7 @@ async fn error_frame_turn_events(turns: Vec<Vec<StreamEvent>>) -> (Vec<Event>, u
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -866,7 +866,7 @@ async fn exhausted_transient_error_frame_posts_one_error_envelope() {
     assert_eq!(cards.len(), 1, "one card, after the budget: {cards:?}");
     assert_eq!(
         cards[0].severity,
-        codewhale_error_taxonomy::ErrorSeverity::Error
+        coding_assistant_error_taxonomy::ErrorSeverity::Error
     );
     assert!(!cards[0].recoverable);
     assert!(
@@ -895,8 +895,8 @@ async fn placeholder_error_frame_is_reported_as_unreadable_and_not_retried() {
     assert_eq!(requests, 1, "an unreadable error is not retryable");
     assert!(events.iter().any(|event| matches!(event,
         Event::Error { envelope, .. }
-            if envelope.category == codewhale_error_taxonomy::ErrorCategory::Parse
-                && envelope.severity == codewhale_error_taxonomy::ErrorSeverity::Error
+            if envelope.category == coding_assistant_error_taxonomy::ErrorCategory::Parse
+                && envelope.severity == coding_assistant_error_taxonomy::ErrorSeverity::Error
                 && envelope.message.contains("unreadable error")
     )));
     assert!(events.iter().any(|event| matches!(event,
@@ -944,7 +944,7 @@ async fn midstream_error_frame_stops_the_stream_and_drops_trailing_deltas() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -990,8 +990,8 @@ async fn midstream_error_frame_stops_the_stream_and_drops_trailing_deltas() {
         event,
         Event::Error { envelope, .. }
             if envelope.message.contains("Model not exist.")
-                && envelope.category == codewhale_error_taxonomy::ErrorCategory::InvalidInput
-                && envelope.severity == codewhale_error_taxonomy::ErrorSeverity::Error
+                && envelope.category == coding_assistant_error_taxonomy::ErrorCategory::InvalidInput
+                && envelope.severity == coding_assistant_error_taxonomy::ErrorSeverity::Error
     )));
     // Deltas after the failure frame never reach the UI.
     assert!(
@@ -1046,14 +1046,14 @@ impl crate::core::model_client::ModelClient for CancelAfterTerminalUsageModelCli
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("unused")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
 
@@ -1177,14 +1177,14 @@ async fn run_interactive_turn_with_flaky_network(
 ) -> (std::sync::Arc<FlakyNetworkDropModelClient>, Vec<Event>) {
     let _environment = lock_test_env();
     let workspace = tempdir().expect("owned stream recovery workspace");
-    let fixture_state = workspace.path().join(".codewhale");
+    let fixture_state = workspace.path().join(".coding-assistant");
     fs::create_dir_all(&fixture_state).unwrap();
     fs::write(
         fixture_state.join("AGENTS.md"),
         "Preserve the exact operator input.\n",
     )
     .unwrap();
-    let _state_home = EnvVarGuard::set("CODEWHALE_HOME", &fixture_state);
+    let _state_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &fixture_state);
     let model = std::sync::Arc::new(FlakyNetworkDropModelClient {
         calls: std::sync::atomic::AtomicUsize::new(0),
         failures,
@@ -1215,7 +1215,7 @@ async fn run_interactive_turn_with_flaky_network(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -1378,14 +1378,14 @@ impl crate::core::model_client::ModelClient for ThinkingOnlyDropModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("thinking-only drop regression uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
         let call = self
@@ -1397,11 +1397,11 @@ impl crate::core::model_client::ModelClient for ThinkingOnlyDropModelClient {
             // visible streams before the transport dies. This still flips
             // `any_content_received`, which is what routes the drop to the
             // interactive resume path instead of the transparent retry.
-            let events: Vec<anyhow::Result<codewhale_models::StreamEvent>> = vec![
+            let events: Vec<anyhow::Result<coding_assistant_models::StreamEvent>> = vec![
                 Ok(canned::message_start("thinking_only_msg")),
                 Ok(StreamEvent::ContentBlockStart {
                     index: 0,
-                    content_block: codewhale_models::ContentBlockStart::Thinking {
+                    content_block: coding_assistant_models::ContentBlockStart::Thinking {
                         thinking: String::new(),
                     },
                 }),
@@ -1437,24 +1437,24 @@ impl crate::core::model_client::ModelClient for TransportRetryModelClient {
         "custom"
     }
     fn model(&self) -> &str {
-        codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL
     }
     async fn create_message(
         &self,
-        _: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("streaming fixture only")
     }
     async fn create_message_stream(
         &self,
-        _: codewhale_models::MessageRequest,
+        _: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         crate::llm_client::with_retry(
             &crate::llm_client::RetryConfig {
                 max_retries: 2,
                 initial_delay: 0.0,
                 jitter: false,
-                rate_limit: codewhale_runtime::config::RateLimitRetryPolicy {
+                rate_limit: coding_assistant_runtime::config::RateLimitRetryPolicy {
                     max_attempts: 3,
                     initial_delay_secs: 1,
                     max_delay_secs: 1,
@@ -1499,7 +1499,7 @@ async fn engine_transport_retry_receipts_and_counts_match_actual_scripted_attemp
             failures,
         });
         let config = {
-            let __cw_config_init_0_0 = Some(codewhale_config::notifications::NotificationsConfig {
+            let __cw_config_init_0_0 = Some(coding_assistant_config::notifications::NotificationsConfig {
                 quiet,
                 ..Default::default()
             });
@@ -1669,14 +1669,14 @@ impl crate::core::model_client::ModelClient for UnknownOutcomeScriptedClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("streaming fixture only")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
         let call = self

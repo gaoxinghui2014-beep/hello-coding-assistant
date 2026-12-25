@@ -6,7 +6,7 @@ struct ArtifactRootRestore(Option<PathBuf>);
 
 impl Drop for ArtifactRootRestore {
     fn drop(&mut self) {
-        codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
     }
 }
 
@@ -19,11 +19,11 @@ fn runtime() -> tokio::runtime::Runtime {
 
 #[test]
 fn raw_pdf_production_path_preserves_exact_bytes_without_extractor() {
-    let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let temporary = tempfile::tempdir().expect("artifact root");
-    let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+    let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
         temporary.path().join("sessions"),
     ));
     let _restore = ArtifactRootRestore(prior);
@@ -57,13 +57,13 @@ fn raw_pdf_production_path_preserves_exact_bytes_without_extractor() {
 
 #[test]
 fn raw_pdf_spoofs_and_contradictory_media_mime_create_no_artifact() {
-    let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let temporary = tempfile::tempdir().expect("artifact root");
     let sessions = temporary.path().join("sessions");
     let prior =
-        codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(sessions.clone()));
+        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(sessions.clone()));
     let _restore = ArtifactRootRestore(prior);
     let missing = temporary.path().join("definitely-not-pdftotext");
     let request = PdfTextCommand::test(missing.as_os_str(), Duration::from_millis(50), None);
@@ -142,11 +142,11 @@ async fn fetched_pdf_missing_helper_is_a_failed_typed_outcome() {
 #[tokio::test(flavor = "current_thread")]
 async fn fetched_pdf_host_text_matches_default_and_raw_bypasses_host() {
     use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
-    use codewhale_runtime::features::{Feature, Features};
+    use coding_assistant_runtime::features::{Feature, Features};
     use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
     let _home = crate::test_support::SealedHome::new();
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let Some(node) = crate::extension_host::test_support::node_for_tests("fetched_pdf_host") else {
         return;
     };
@@ -155,7 +155,7 @@ async fn fetched_pdf_host_text_matches_default_and_raw_bypasses_host() {
     std::fs::write(&binary, "#!/bin/sh\nprintf 'page one\\fpage two\\n'\n").unwrap();
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
     let manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(root.path().join("host")),
         ..ExtensionHostOptions::default()
@@ -202,7 +202,7 @@ async fn fetched_pdf_host_text_matches_default_and_raw_bypasses_host() {
     // A signed raw response deliberately has no extraction consumer, even with
     // the Host flag selected and an unusable runtime/parser.
     let unavailable = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(root.path().join("missing-node")),
         root: Some(root.path().join("absent-host")),
         ..ExtensionHostOptions::default()
@@ -232,15 +232,15 @@ async fn raw_and_non_success_catches_do_not_hide_a_selected_host_failure() {
     let root = tempfile::tempdir().unwrap();
     let manager = std::sync::Arc::new(crate::extension_host::ExtensionHostManager::new(
         crate::extension_host::ExtensionHostOptions {
-            runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+            runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             node_override: Some(root.path().join("missing-node")),
             root: Some(root.path().join("host")),
             ..crate::extension_host::ExtensionHostOptions::default()
         },
     ));
     let _manager = crate::extension_host::TestManagerGuard::install(manager);
-    let mut flags = codewhale_runtime::features::Features::with_defaults();
-    flags.enable(codewhale_runtime::features::Feature::WebExtractHost);
+    let mut flags = coding_assistant_runtime::features::Features::with_defaults();
+    flags.enable(coding_assistant_runtime::features::Feature::WebExtractHost);
     let context = ToolContext::new(root.path()).with_features(flags);
     for (format, success) in [(Format::Raw, true), (Format::Text, false)] {
         let error=extract_fetched_document(format,"https://example.com/private", "text/html",b"<body><main>Five meaningful words survive this valid complete document content.</main></body>",false,success,None,PdfTextCommand::system(Some(&context))).await.unwrap_err();

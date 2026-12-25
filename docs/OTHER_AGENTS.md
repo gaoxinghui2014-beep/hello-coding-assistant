@@ -1,33 +1,33 @@
-# Run other agents in Codewhale
+# Run other agents in Coding Assistant
 
 > [简体中文](zh_hans/OTHER_AGENTS.md)
 
 An external-agent session runs on an agent CLI installed on the computer
-hosting Codewhale. Codewhale keeps the thread, transcript and approval
+hosting Coding Assistant. Coding Assistant keeps the thread, transcript and approval
 history; the other agent runs the turn and uses its own account, model and
-tools. Codewhale connects over [Agent Client Protocol (ACP)](https://agentclientprotocol.com/)
+tools. Coding Assistant connects over [Agent Client Protocol (ACP)](https://agentclientprotocol.com/)
 when available and can fall back to direct non-interactive CLI mode (`cli`) for
 `antigravity` (`agy`), `claude`, `codex`, and `grok` (or custom CLI entries)
 when no ACP adapter is installed.
-This is not a Codewhale provider or sub-agent. To connect an editor **to**
-Codewhale instead, see [Codewhale as an ACP agent](RUNTIME_API.md#acp-stdio-adapter-codewhale-serve---acp).
+This is not a Coding Assistant provider or sub-agent. To connect an editor **to**
+Coding Assistant instead, see [Coding Assistant as an ACP agent](RUNTIME_API.md#acp-stdio-adapter-coding-assistant-serve---acp).
 
-An interactive saved whale can set `whale.external_agent_id` and `whale.external_agent_transport = "acp"` in its personal profile. Omit the top-level `model` for the agent default, or save an offered model ID. Codewhale rechecks the model before the first prompt when opening or resuming the session. Fleet workers require enforceable delegated tool permissions, so use a native worker for those tasks.
+An interactive saved whale can set `whale.external_agent_id` and `whale.external_agent_transport = "acp"` in its personal profile. Omit the top-level `model` for the agent default, or save an offered model ID. Coding Assistant rechecks the model before the first prompt when opening or resuming the session. Fleet workers require enforceable delegated tool permissions, so use a native worker for those tasks.
 
 ## Install and sign in
 
-1. Install an agent on the computer that runs Codewhale, not just on the
+1. Install an agent on the computer that runs Coding Assistant, not just on the
    device you connect from. See the
    [agent registry](../crates/engine/src/fleet/agents.rs) for recognized agents,
    minimum versions and upstream install links.
 2. Sign in or configure a model in the agent's own CLI. For example, run
-   `opencode auth login` for OpenCode. A provider key saved in Codewhale is
+   `opencode auth login` for OpenCode. A provider key saved in Coding Assistant is
    not passed to the other agent.
 3. Make sure the agent executable is on the server's `PATH`. For Claude Code,
    Codex or Muse Code, install the corresponding ACP adapter on `PATH` for full
    ACP transport. When an ACP adapter is not installed, `antigravity` (`agy`),
    `claude`, `codex`, and `grok` still run via direct CLI transport without
-   downloading an adapter. Codewhale does not download either executable.
+   downloading an adapter. Coding Assistant does not download either executable.
 
 For Google personal accounts, use Antigravity CLI. The Gemini CLI entry can
 discover an existing installation with supported access. [Google account migration](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)
@@ -42,23 +42,23 @@ discover an existing installation with supported access. [Google account migrati
 
 ### From the terminal
 
-Open `/model` in the TUI to choose either a Codewhale model or an installed agent under **Agents**. Type `agents`, `Antigravity`, or `Devin` to find one. The route column shows ACP or direct CLI when discovery reports a transport. Sign in through the chosen agent’s own CLI. Agents that are installed but not ready show why (for example, a missing adapter or older version) alongside their sign-in command.
+Open `/model` in the TUI to choose either a Coding Assistant model or an installed agent under **Agents**. Type `agents`, `Antigravity`, or `Devin` to find one. The route column shows ACP or direct CLI when discovery reports a transport. Sign in through the chosen agent’s own CLI. Agents that are installed but not ready show why (for example, a missing adapter or older version) alongside their sign-in command.
 
 For scripts or direct launch, pass `--agent <id>` (and optionally
 `--agent-transport <acp|cli>` to pin the transport):
 
 ```bash
-codewhale --agent antigravity --agent-transport acp
-codewhale --agent devin --agent-transport acp
-codewhale --agent opencode
-codewhale --agent claude --agent-transport cli
-codewhale exec --agent opencode "Summarize this project without changing files."
-codewhale exec --agent claude --agent-transport cli --output-format stream-json "Summarize this project."
+coding-assistant --agent antigravity --agent-transport acp
+coding-assistant --agent devin --agent-transport acp
+coding-assistant --agent opencode
+coding-assistant --agent claude --agent-transport cli
+coding-assistant exec --agent opencode "Summarize this project without changing files."
+coding-assistant exec --agent claude --agent-transport cli --output-format stream-json "Summarize this project."
 ```
 
 ## Configure custom external agents
 
-In addition to `CODEWHALE_CUSTOM_ACP_AGENTS`, you can declare custom external
+In addition to `CODING_ASSISTANT_CUSTOM_ACP_AGENTS`, you can declare custom external
 agents in `config.toml` using `[[external_agents]]`:
 
 ```toml
@@ -72,7 +72,7 @@ website = "https://example.com/local-agent"
 ```
 
 Set `transport = "cli"` for a direct non-interactive CLI wrapper. Entries in
-`CODEWHALE_CUSTOM_ACP_AGENTS` override `[[external_agents]]` entries with the
+`CODING_ASSISTANT_CUSTOM_ACP_AGENTS` override `[[external_agents]]` entries with the
 same `id`.
 
 ## Use external agents in Fleet workers
@@ -89,7 +89,7 @@ external_agent_transport = "cli"
 ```
 
 Task-level `worker.external_agent` and `worker.external_agent_transport`
-override profile-level values. External-agent workers bypass Codewhale's native
+override profile-level values. External-agent workers bypass Coding Assistant's native
 provider-model catalog check (the external agent owns its own models), honor
 read-only authority via `--permission-mode plan`, and stream structured
 `stream-json` progress and terminal receipts back into the Fleet ledger.
@@ -100,12 +100,12 @@ You can also start the session directly through the Runtime API. In a Bash shell
 inside the project folder, start the local server. Keep the token private.
 
 ```bash
-export CODEWHALE_RUNTIME_TOKEN="$(openssl rand -hex 32)"
-codewhale app-server --http --host 127.0.0.1 --port 7878 &
+export CODING_ASSISTANT_RUNTIME_TOKEN="$(openssl rand -hex 32)"
+coding-assistant app-server --http --host 127.0.0.1 --port 7878 &
 server_pid=$!
 
 base=http://127.0.0.1:7878
-api() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s\n' "$CODEWHALE_RUNTIME_TOKEN") "$@"; }
+api() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s\n' "$CODING_ASSISTANT_RUNTIME_TOKEN") "$@"; }
 # Run after the server has started.
 api "$base/v1/agents/external"
 ```
@@ -114,8 +114,8 @@ The helper hands curl the header through a file descriptor, so the token never
 appears in a command line that other users could read in the process list. It
 needs bash or zsh and curl 7.55 or newer.
 
-To list another installed ACP agent, export `CODEWHALE_CUSTOM_ACP_AGENTS`
-in the shell that starts Codewhale. Give it a JSON array of commands. Each
+To list another installed ACP agent, export `CODING_ASSISTANT_CUSTOM_ACP_AGENTS`
+in the shell that starts Coding Assistant. Give it a JSON array of commands. Each
 entry needs a unique `id`, a display `name` and a `binary` on PATH or at an
 absolute path. Put command arguments in `args` as separate strings.
 For example, `[{"id":"local-agent","name":"Local agent","binary":"local-agent","args":["acp"]}]`
@@ -142,27 +142,27 @@ not cancel the turn. Inspect the turn and any pending approvals at
 or `{"decision":"deny"}` to `POST /v1/approvals/{approval_id}`. To cancel a
 running turn, use `POST /v1/threads/{id}/turns/{turn_id}/interrupt`.
 Stop the server when done with `kill "$server_pid"`. To reopen a session,
-restart the server with the same Codewhale and agent state and call
+restart the server with the same Coding Assistant and agent state and call
 `POST /v1/threads/{id}/resume` with the saved thread ID.
 
 Leave the model unset to use the agent's default. To pick a model when an
 agent offers that choice, query `GET /v1/agents/external/{id}/options?cwd=...`
 with the URL-encoded absolute project path and set `executor.config.model`
-to the agent's offered value when creating the thread. It is not a Codewhale
+to the agent's offered value when creating the thread. It is not a Coding Assistant
 model ID.
 
-## What Codewhale controls
+## What Coding Assistant controls
 
 - **Approvals:** Ask displays requests the agent sends through ACP. If an
   agent has its own allow rules, it may act without sending a request.
-  Codewhale does not sandbox the agent's tools. Configure permissions in the
+  Coding Assistant does not sandbox the agent's tools. Configure permissions in the
   agent itself and only run agents you trust.
-- **Resume:** Codewhale reopens the same agent session when the agent supports
+- **Resume:** Coding Assistant reopens the same agent session when the agent supports
   ACP resume or load. Otherwise it reports that it cannot reopen the session;
   it does not start a replacement.
 - **Limits:** External sessions do not support steering, compaction, forks,
-  image input or per-turn model changes through Codewhale. Usage is shown only
-  when the agent reports it; Codewhale does not know the cost.
+  image input or per-turn model changes through Coding Assistant. Usage is shown only
+  when the agent reports it; Coding Assistant does not know the cost.
 
 ## If the agent won't start
 

@@ -44,8 +44,8 @@ interface ChangeResult {
   error: { code: string, diagnostic: string, message: string }
 }
 
-const EXACT_VERSION_ONLY = 'Codewhale plans a plugin install only for one exact npm version, written name@1.2.3'
-const REMOVE_IN_CODEWHALE = 'Codewhale removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall'
+const EXACT_VERSION_ONLY = 'Coding Assistant plans a plugin install only for one exact npm version, written name@1.2.3'
+const REMOVE_IN_CODING_ASSISTANT = 'Coding Assistant removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall'
 const WITHHELD_ACCOUNT_METHODS = [
   'getState', 'getProfile', 'getUnnotifiedBonuses', 'ackBonusNotified', 'startSignIn', 'cancelSignIn', 'signOut', 'watch',
   'resolveToken', 'rejectToken', 'getPlatformSession', 'getDeviceIdentity',
@@ -155,7 +155,7 @@ export const pluginManagerAdapter: DshAdapter = {
       }
 
       async removeBundle(target: unknown): Promise<ChangeResult> {
-        return notChanged('remove', target, 'management-required', REMOVE_IN_CODEWHALE)
+        return notChanged('remove', target, 'management-required', REMOVE_IN_CODING_ASSISTANT)
       }
 
       async cancelInstall(): Promise<{ status: 'not-running' }> {
@@ -185,7 +185,7 @@ export const deepseekAccountAdapter: DshAdapter = {
     for (const method of WITHHELD_ACCOUNT_METHODS) {
       Object.defineProperty(DeepSeekAccountService.prototype, method, {
         value() {
-          throw new RpcError(ErrorCode.NotAvailable, `deepseekAccount.${method} is not provided: Codewhale answers a read-only balance and never gives a plugin an account credential or a sign-in`)
+          throw new RpcError(ErrorCode.NotAvailable, `deepseekAccount.${method} is not provided: Coding Assistant answers a read-only balance and never gives a plugin an account credential or a sign-in`)
         },
       })
     }

@@ -1,17 +1,17 @@
 //! Exercise command dispatch, the actual UI apply path, Engine requests and disk.
 use super::*;
-use codewhale_engine::core::engine::{Engine, EngineConfig};
-use codewhale_engine::core::events::TurnOutcomeStatus;
-use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_engine::core::engine::{Engine, EngineConfig};
+use coding_assistant_engine::core::events::TurnOutcomeStatus;
+use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+use coding_assistant_models::{ContentBlock, Message};
 
 fn prompts(messages: &[Message]) -> Vec<String> {
     messages
         .iter()
         .filter(|message| {
             matches!(
-                codewhale_models::turn_classify::classify_user_turn_prompt(message),
-                codewhale_models::turn_classify::UserTurnPromptKind::Editable
+                coding_assistant_models::turn_classify::classify_user_turn_prompt(message),
+                coding_assistant_models::turn_classify::UserTurnPromptKind::Editable
             )
         })
         .flat_map(|message| &message.content)
@@ -44,7 +44,7 @@ async fn settled(app: &mut App, handle: &EngineHandle, answer: &str) {
     app.session_write_owner = snapshot
         .source
         .clone()
-        .map(codewhale_engine::session_manager::SessionWriteOwner::Engine);
+        .map(coding_assistant_engine::session_manager::SessionWriteOwner::Engine);
     app.current_session_id = Some(snapshot.session_id);
     app.set_api_messages(Arc::new(snapshot.messages));
     app.system_prompt = snapshot.system_prompt;
@@ -57,8 +57,8 @@ async fn settled(app: &mut App, handle: &EngineHandle, answer: &str) {
 }
 
 fn sync_snapshot(
-    snapshot: &codewhale_engine::core::ops::SessionSnapshot,
-    control: codewhale_engine::core::ops::SessionControlId,
+    snapshot: &coding_assistant_engine::core::ops::SessionSnapshot,
+    control: coding_assistant_engine::core::ops::SessionControlId,
 ) -> Op {
     Op::SyncSession {
         expected: None,
@@ -83,7 +83,7 @@ async fn flush_persistence(actor: &persistence_actor::PersistActorHandle) {
 
 #[test]
 fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() {
-    const PROBE: &str = "CODEWHALE_UNDO_RETRY_APPLY_PROBE";
+    const PROBE: &str = "CODING_ASSISTANT_UNDO_RETRY_APPLY_PROBE";
     if std::env::var_os(PROBE).is_none() {
         // The production actor is process-global. Never replace another
         // test's actor or leave this fixture's closed sender in its process.
@@ -109,7 +109,7 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
     let _environment = crate::test_support::lock_test_env();
     let home = TempDir::new().unwrap();
     let workspace = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -167,8 +167,8 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
         app.runtime_services.task_manager = Some(tasks.clone());
         let mut backend = ColorCompatBackend::new(
             std::io::stdout(),
-            codewhale_palette::ColorDepth::Monochrome,
-            codewhale_palette::PaletteMode::Dark,
+            coding_assistant_palette::ColorDepth::Monochrome,
+            coding_assistant_palette::PaletteMode::Dark,
         );
         backend.set_terminal_size(Size::new(80, 24));
         let mut terminal = Terminal::new(backend).unwrap();
@@ -195,13 +195,13 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
         // Seed the Engine's typed compaction format, then consume the real
         // SessionUpdated projection. Current projections strip the legacy
         // system-prompt carrier; history must retain the checkpoint on undo.
-        let checkpoint_text = format!("{}\nRetained earlier facts", codewhale_engine::compaction::SUMMARY_HEADER);
-        let checkpoint = codewhale_engine::compaction::compaction_checkpoint_message(
+        let checkpoint_text = format!("{}\nRetained earlier facts", coding_assistant_engine::compaction::SUMMARY_HEADER);
+        let checkpoint = coding_assistant_engine::compaction::compaction_checkpoint_message(
             &SystemPrompt::Text(checkpoint_text.clone()),
         );
         let mut compacted = handle.get_session_snapshot().await.unwrap();
         let stable_prompt = compacted.system_prompt.as_ref()
-            .map(codewhale_engine::compaction::summary_prompt_text).unwrap_or_default();
+            .map(coding_assistant_engine::compaction::summary_prompt_text).unwrap_or_default();
         compacted.messages.insert(0, checkpoint.clone());
         compacted.system_prompt = Some(SystemPrompt::Text(format!(
             "{stable_prompt}\n\n<!-- compaction-summary:begin -->\n{checkpoint_text}\n<!-- compaction-summary:end -->"
@@ -214,7 +214,7 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
                 break;
             }
         }
-        assert!(codewhale_engine::compaction::extract_compaction_summary(app.system_prompt.as_ref()).is_none());
+        assert!(coding_assistant_engine::compaction::extract_compaction_summary(app.system_prompt.as_ref()).is_none());
         assert!(app.api_messages.contains(&checkpoint));
         let id = app.current_session_id.clone().unwrap();
         flush_persistence(&actor).await;
@@ -312,8 +312,8 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
                 "mode" => newer.mode = AppMode::Plan.as_setting().into(),
                 _ => unreachable!(),
             }
-            let replacement_control = codewhale_engine::core::ops::SessionControlId::new();
-            newer.source = Some(codewhale_engine::core::ops::SessionSnapshotSource::control(replacement_control.clone()));
+            let replacement_control = coding_assistant_engine::core::ops::SessionControlId::new();
+            newer.source = Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(replacement_control.clone()));
             let replacement = sync_snapshot(&newer, replacement_control);
             let real_handle = handle.clone();
             let queued = real_handle.clone();
@@ -356,7 +356,7 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
             handle = real_handle;
             interleaving.await.unwrap();
             let current = handle.get_session_snapshot().await.unwrap();
-            let installed = codewhale_engine::core::ops::SessionSnapshot {
+            let installed = coding_assistant_engine::core::ops::SessionSnapshot {
                 instruction_assembly: None,
                 ..newer.clone()
             };
@@ -379,8 +379,8 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
             handle.send(sync_snapshot(&original, restore_control.clone())).await.unwrap();
             assert!(
                 handle.get_session_snapshot().await.unwrap()
-                    == codewhale_engine::core::ops::SessionSnapshot {
-                        source: Some(codewhale_engine::core::ops::SessionSnapshotSource::control(restore_control)),
+                    == coding_assistant_engine::core::ops::SessionSnapshot {
+                        source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(restore_control)),
                         instruction_assembly: None,
                         ..original
                     }
@@ -689,16 +689,16 @@ fn undo_retry_apply_path_keeps_engine_request_and_reopened_session_consistent() 
 /// composer. It must come back, with edit mode re-armed, not be lost.
 #[tokio::test]
 async fn refused_edit_rollback_returns_the_revision_to_the_composer() {
-    use codewhale_engine::task_manager::{
+    use coding_assistant_engine::task_manager::{
         TaskExecutionResult, TaskManagerConfig, TaskStatus, TaskTerminalReason,
     };
     struct Idle;
     #[async_trait::async_trait]
-    impl codewhale_engine::task_manager::TaskExecutor for Idle {
+    impl coding_assistant_engine::task_manager::TaskExecutor for Idle {
         async fn execute(
             &self,
-            _: codewhale_engine::task_manager::ExecutionTask,
-            _: tokio::sync::mpsc::Sender<codewhale_engine::task_manager::TaskExecutionEvent>,
+            _: coding_assistant_engine::task_manager::ExecutionTask,
+            _: tokio::sync::mpsc::Sender<coding_assistant_engine::task_manager::TaskExecutionEvent>,
             _: tokio_util::sync::CancellationToken,
         ) -> TaskExecutionResult {
             TaskExecutionResult {
@@ -719,7 +719,7 @@ async fn refused_edit_rollback_returns_the_revision_to_the_composer() {
             default_mode: "plan".into(),
             allow_shell: false,
             trust_mode: false,
-            execution_limits: codewhale_engine::task_manager::TaskExecutionLimits::default(),
+            execution_limits: coding_assistant_engine::task_manager::TaskExecutionLimits::default(),
             human_waits_answerable: false,
         },
         Arc::new(Idle),
@@ -728,8 +728,8 @@ async fn refused_edit_rollback_returns_the_revision_to_the_composer() {
     .unwrap();
     let mut backend = ColorCompatBackend::new(
         std::io::stdout(),
-        codewhale_palette::ColorDepth::Monochrome,
-        codewhale_palette::PaletteMode::Dark,
+        coding_assistant_palette::ColorDepth::Monochrome,
+        coding_assistant_palette::PaletteMode::Dark,
     );
     backend.set_terminal_size(Size::new(80, 24));
     let mut terminal = Terminal::new(backend).unwrap();
@@ -789,7 +789,7 @@ async fn refused_edit_rollback_returns_the_revision_to_the_composer() {
 
 #[test]
 fn range_undo_refuses_in_flight_child_and_restores_settled_delegated_writes_across_resume() {
-    const PROBE: &str = "CODEWHALE_DELEGATED_UNDO_PROBE";
+    const PROBE: &str = "CODING_ASSISTANT_DELEGATED_UNDO_PROBE";
     if std::env::var_os(PROBE).is_none() {
         let output = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -814,7 +814,7 @@ fn range_undo_refuses_in_flight_child_and_restores_settled_delegated_writes_acro
     let _environment = crate::test_support::lock_test_env();
     let home = TempDir::new().unwrap();
     let workspace = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let child_files = [
         "agent_a_1.txt",
         "agent_a_2.txt",
@@ -892,8 +892,8 @@ fn range_undo_refuses_in_flight_child_and_restores_settled_delegated_writes_acro
         app.runtime_services.task_manager = Some(tasks.clone());
         let mut backend = ColorCompatBackend::new(
             std::io::stdout(),
-            codewhale_palette::ColorDepth::Monochrome,
-            codewhale_palette::PaletteMode::Dark,
+            coding_assistant_palette::ColorDepth::Monochrome,
+            coding_assistant_palette::PaletteMode::Dark,
         );
         backend.set_terminal_size(Size::new(80, 24));
         let mut terminal = Terminal::new(backend).unwrap();
@@ -918,7 +918,7 @@ fn range_undo_refuses_in_flight_child_and_restores_settled_delegated_writes_acro
             (2u64, "agent-b", ["agent_b_1.txt", "agent_b_2.txt"]),
             (3u64, "agent-c", ["agent_c_1.txt", "agent_c_2.txt"]),
         ] {
-            let msg = codewhale_engine::tools::subagent::MailboxMessage::FileWrites {
+            let msg = coding_assistant_engine::tools::subagent::MailboxMessage::FileWrites {
                 agent_id: agent_id.into(),
                 turn_seq: 1,
                 paths: pair.into_iter().map(str::to_string).collect(),

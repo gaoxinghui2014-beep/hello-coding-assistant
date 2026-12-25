@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use codewhale_util::files::WorkspaceFile;
+use coding_assistant_util::files::WorkspaceFile;
 use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};

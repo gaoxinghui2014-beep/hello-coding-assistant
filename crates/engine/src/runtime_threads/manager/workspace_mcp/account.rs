@@ -4,12 +4,12 @@ use crate::mcp::{
     SharedRuntimeMcpServers, account_connector::validate_definition, load_config,
     project_authority::approved_project_mcp,
 };
-use codewhale_account_cli::{
+use coding_assistant_account_cli::{
     AccountClient,
     device_connector::{ACCOUNT_CONNECTOR_URL, ConnectorAccess, ConnectorOwner},
 };
-use codewhale_mcp::config::McpConfig;
-use codewhale_runtime::config::project_receipt_for_workspace;
+use coding_assistant_mcp::config::McpConfig;
+use coding_assistant_runtime::config::project_receipt_for_workspace;
 use parking_lot::RwLock;
 use reqwest::header::HeaderValue;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -128,7 +128,7 @@ impl WorkspaceConnector {
                 let proof = match client.connector_access(&binding.owner, ACCOUNT_CONNECTOR_URL) {
                     Ok(proof) => Arc::new(proof),
                     Err(error) => {
-                        if error.is::<codewhale_account_cli::device_connector::ConnectorDenied>() {
+                        if error.is::<coding_assistant_account_cli::device_connector::ConnectorDenied>() {
                             self.revoke(generation);
                         }
                         return None;
@@ -246,7 +246,7 @@ mod tests {
         approve_project_mcp_for_profile, review_project_mcp, revoke_project_mcp,
     };
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_secrets::account::{
+    use coding_assistant_secrets::account::{
         AccountAuthBundle, AccountDeviceAccess, AccountEnrollmentReceipt, AccountSession,
         AccountSessionStore, AccountUser, DEFAULT_ACCOUNT_API_BASE, secure_account_session_secrets,
     };
@@ -298,19 +298,19 @@ mod tests {
     #[test]
     fn account_connector_requires_approval_for_this_workspace_profile_and_enrollment_after_restart()
     -> Result<()> {
-        codewhale_release::tls::ensure_rustls_crypto_provider();
+        coding_assistant_release::tls::ensure_rustls_crypto_provider();
         let _env = lock_test_env();
         let temp = tempfile::tempdir()?;
         let root = temp.path().canonicalize()?;
         let workspace = root.join("project");
-        let project_file = workspace.join(".codewhale/mcp.json");
+        let project_file = workspace.join(".coding-assistant/mcp.json");
         let config_file = root.join("config.toml");
         let global = root.join("global-mcp.json");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", &root);
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config_file);
-        let _api = EnvVarGuard::remove("CODEWHALE_API_BASE");
-        let _cloud = EnvVarGuard::set("CODEWHALE_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
-        let _disabled = EnvVarGuard::remove("CODEWHALE_DEVICE_ENROLLMENT");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config_file);
+        let _api = EnvVarGuard::remove("CODING_ASSISTANT_API_BASE");
+        let _cloud = EnvVarGuard::set("CODING_ASSISTANT_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
+        let _disabled = EnvVarGuard::remove("CODING_ASSISTANT_DEVICE_ENROLLMENT");
         fs::create_dir_all(project_file.parent().unwrap())?;
         let bytes =
             serde_json::to_vec(&json!({"servers":{(SERVER):{"url":ACCOUNT_CONNECTOR_URL}}}))?;
@@ -341,9 +341,9 @@ mod tests {
                 Some("selected"),
             ))
         };
-        codewhale_runtime::config::save_workspace_trust(&workspace)?;
+        coding_assistant_runtime::config::save_workspace_trust(&workspace)?;
         assert!(approve().is_err());
-        let _enabled = EnvVarGuard::set("CODEWHALE_DEVICE_ENROLLMENT", "1");
+        let _enabled = EnvVarGuard::set("CODING_ASSISTANT_DEVICE_ENROLLMENT", "1");
         let workspace_auth = start();
         assert!(workspace_auth.bind(&definition).is_none());
         approve().map_err(anyhow::Error::msg)?;

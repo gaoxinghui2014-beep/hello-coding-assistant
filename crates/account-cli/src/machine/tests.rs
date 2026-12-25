@@ -129,7 +129,7 @@ fn a_malformed_token_fails_locally_and_the_message_never_echoes_it() {
     for raw in cases {
         let err = MachineKey::parse(&raw).expect_err("malformed values must not be sent");
         let text = err.to_string();
-        assert!(text.contains("CODEWHALE_API_KEY"), "{text}");
+        assert!(text.contains("CODING_ASSISTANT_API_KEY"), "{text}");
         // Naming the likely cause is the point: a 401 cannot distinguish a
         // half-pasted key from a deleted one, but a local check can.
         assert!(text.contains("truncated or shell-mangled"), "{text}");
@@ -144,7 +144,7 @@ fn an_exported_but_empty_secret_reads_as_unset_not_as_invalid() {
         assert!(!env.is_present(), "{raw:?}");
         assert!(env.resolve().unwrap().is_none(), "{raw:?}");
         let err = env.require().expect_err("require must fail when unset");
-        assert!(err.to_string().contains("CODEWHALE_API_KEY"), "{err}");
+        assert!(err.to_string().contains("CODING_ASSISTANT_API_KEY"), "{err}");
     }
 }
 
@@ -156,7 +156,7 @@ fn presence_is_independent_of_validity_so_management_can_refuse_a_bad_key() {
     // A key that is present but unparseable must still trigger the "keys
     // cannot manage keys" refusal rather than a format complaint.
     let err = reject_machine_key_for_management(&env, false).expect_err("must refuse");
-    assert!(err.to_string().contains("codewhale login"), "{err}");
+    assert!(err.to_string().contains("coding-assistant login"), "{err}");
 }
 
 // -- base URL -------------------------------------------------------------
@@ -196,17 +196,17 @@ fn base_url_precedence_is_flag_then_machine_env_then_device_env_then_default() {
     );
 }
 
-const DEFAULT_BASE_FOR_TEST: &str = "https://api.codewhale.net";
+const DEFAULT_BASE_FOR_TEST: &str = "https://api.coding-assistant.net";
 
 #[test]
 fn plaintext_to_a_remote_host_is_a_hard_error_and_loopback_is_allowed() {
     // A warning in CI is a line nobody reads, so this must fail closed.
-    let err = require_secure_base("http://api.codewhale.net")
+    let err = require_secure_base("http://api.coding-assistant.net")
         .expect_err("cleartext to a remote host must be refused");
     let text = format!("{err:#}");
-    assert!(text.contains("CODEWHALE_API_KEY"), "{text}");
+    assert!(text.contains("CODING_ASSISTANT_API_KEY"), "{text}");
 
-    require_secure_base("https://api.codewhale.net").expect("https is fine");
+    require_secure_base("https://api.coding-assistant.net").expect("https is fine");
     for loopback in [
         "http://localhost:8787",
         "http://127.0.0.1:8787",
@@ -252,14 +252,14 @@ fn every_documented_error_code_maps_to_its_own_actionable_message() {
         Case {
             status: 401,
             code: "api_key_required",
-            expect: "Codewhale CLI bug",
+            expect: "Coding Assistant CLI bug",
             exit: EXIT_AUTH,
             retryable: false,
         },
         Case {
             status: 401,
             code: "auth_required",
-            expect: "codewhale login",
+            expect: "coding-assistant login",
             exit: EXIT_AUTH,
             retryable: false,
         },
@@ -322,7 +322,7 @@ fn every_documented_error_code_maps_to_its_own_actionable_message() {
         Case {
             status: 404,
             code: "api_key_not_found",
-            expect: "No such Codewhale API key",
+            expect: "No such Coding Assistant API key",
             exit: EXIT_INPUT,
             retryable: false,
         },
@@ -587,7 +587,7 @@ fn whoami_prints_the_account_and_only_the_key_head() {
     write_whoami(
         &mut out,
         &whoami_fixture(true),
-        "https://api.codewhale.net",
+        "https://api.coding-assistant.net",
         key.head(),
     )
     .unwrap();
@@ -609,7 +609,7 @@ fn an_unconfigured_agent_is_a_distinct_line_on_a_successful_whoami() {
     write_whoami(
         &mut out,
         &whoami_fixture(false),
-        "https://api.codewhale.net",
+        "https://api.coding-assistant.net",
         "cwc_key_x",
     )
     .unwrap();
@@ -619,7 +619,7 @@ fn an_unconfigured_agent_is_a_distinct_line_on_a_successful_whoami() {
         "the account must still print: {text}"
     );
     assert!(text.contains("not configured"), "{text}");
-    assert!(text.contains("codewhale account keys set"), "{text}");
+    assert!(text.contains("coding-assistant account keys set"), "{text}");
 }
 
 // -- local input validation -----------------------------------------------
@@ -702,7 +702,7 @@ fn a_machine_key_alone_cannot_manage_keys_and_is_refused_before_the_wire() {
         text.contains("Managing API keys needs an interactive login."),
         "{text}"
     );
-    assert!(text.contains("codewhale login"), "{text}");
+    assert!(text.contains("coding-assistant login"), "{text}");
     // The refusal must explain *why*, not just refuse.
     assert!(text.contains("minting a replacement"), "{text}");
     assert!(!text.contains(VALID), "the refusal echoed the key: {text}");
@@ -746,7 +746,7 @@ fn a_created_secret_is_printed_once_with_an_unmissable_notice() {
         text.contains("ONLY TIME YOU WILL SEE THIS SECRET"),
         "{text}"
     );
-    assert!(text.contains("CODEWHALE_API_KEY"), "{text}");
+    assert!(text.contains("CODING_ASSISTANT_API_KEY"), "{text}");
     assert!(text.contains("cannot show it again"), "{text}");
 }
 
@@ -804,7 +804,7 @@ fn an_empty_listing_names_the_command_that_fixes_it() {
     let mut out = Vec::new();
     write_key_listing(&mut out, &[]).unwrap();
     let text = String::from_utf8(out).unwrap();
-    assert!(text.contains("codewhale account api-keys create"), "{text}");
+    assert!(text.contains("coding-assistant account api-keys create"), "{text}");
 }
 
 // -- review wiring --------------------------------------------------------
@@ -831,7 +831,7 @@ fn review_refuses_with_the_configuration_exit_code_when_no_model_is_set() {
     assert_eq!(machine_error.exit_code, EXIT_AGENT_UNCONFIGURED);
     assert_ne!(machine_error.exit_code, EXIT_AUTH);
     assert!(
-        machine_error.message.contains("codewhale account keys set"),
+        machine_error.message.contains("coding-assistant account keys set"),
         "{machine_error}"
     );
 }
@@ -844,5 +844,5 @@ fn an_unknown_provider_identifier_asks_for_an_upgrade_rather_than_guessing() {
         account_id: None,
     };
     let err = review_provider_from_agent(&agent).expect_err("unknown routes must not be guessed");
-    assert!(err.to_string().contains("Upgrade `codewhale`"), "{err}");
+    assert!(err.to_string().contains("Upgrade `coding-assistant`"), "{err}");
 }

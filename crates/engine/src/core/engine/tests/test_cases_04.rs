@@ -107,19 +107,19 @@ fn goal_custom_route_config() -> Config {
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     {
         let __cw_config_init_0_0 = Some("custom-a".to_string());
-        let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
@@ -1081,7 +1081,7 @@ async fn started_nonretryable_continuation_failure_blocks_goal_with_bounded_reas
     assert!(blocker.contains("resume the goal"), "{blocker}");
     assert!(!blocker.contains(leaked_secret), "{blocker}");
     assert!(
-        blocker.contains(codewhale_config::persistence::REDACTED),
+        blocker.contains(coding_assistant_config::persistence::REDACTED),
         "{blocker}"
     );
     assert!(
@@ -1244,19 +1244,19 @@ async fn host_managed_engine_does_not_self_dispatch_goal_continuation() {
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_1_0 = Some("custom-a".to_string());
-        let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_1_value: Config = Config::default();
         __cw_config_init_1_value.provider = __cw_config_init_1_0;

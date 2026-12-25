@@ -977,18 +977,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-account-cli"
+name = "coding-assistant-account-cli"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
  "clap",
- "codewhale-config",
- "codewhale-dependencies",
- "codewhale-localization",
- "codewhale-release",
- "codewhale-runtime",
- "codewhale-secrets",
+ "coding-assistant-config",
+ "coding-assistant-dependencies",
+ "coding-assistant-localization",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
+ "coding-assistant-secrets",
  "console",
  "reqwest",
  "serde",
@@ -1000,16 +1000,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-agent-contract"
+name = "coding-assistant-agent-contract"
 version = "0.10.6"
 dependencies = [
- "codewhale-execpolicy",
- "codewhale-protocol",
+ "coding-assistant-execpolicy",
+ "coding-assistant-protocol",
  "serde",
 ]
 
 [[package]]
-name = "codewhale-app-server"
+name = "coding-assistant-app-server"
 version = "0.10.6"
 dependencies = [
  "agent-client-protocol",
@@ -1021,42 +1021,42 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "clap",
- "codewhale-account-cli",
- "codewhale-agent-contract",
- "codewhale-app-server-protocol",
- "codewhale-build-support",
- "codewhale-command-contract",
- "codewhale-config",
- "codewhale-core",
- "codewhale-dependencies",
- "codewhale-engine",
- "codewhale-error-taxonomy",
- "codewhale-execpolicy",
- "codewhale-hooks",
- "codewhale-lane",
- "codewhale-localization",
- "codewhale-lsp",
- "codewhale-mcp",
- "codewhale-memory",
- "codewhale-models",
- "codewhale-net",
- "codewhale-notify",
- "codewhale-palette",
- "codewhale-paths",
- "codewhale-plugins",
- "codewhale-protocol",
- "codewhale-release",
- "codewhale-runtime",
- "codewhale-sandbox",
- "codewhale-secrets",
- "codewhale-skill-install",
- "codewhale-skills",
- "codewhale-snapshot",
- "codewhale-state",
- "codewhale-telemetry",
- "codewhale-tools",
- "codewhale-tui-kit",
- "codewhale-util",
+ "coding-assistant-account-cli",
+ "coding-assistant-agent-contract",
+ "coding-assistant-app-server-protocol",
+ "coding-assistant-build-support",
+ "coding-assistant-command-contract",
+ "coding-assistant-config",
+ "coding-assistant-core",
+ "coding-assistant-dependencies",
+ "coding-assistant-engine",
+ "coding-assistant-error-taxonomy",
+ "coding-assistant-execpolicy",
+ "coding-assistant-hooks",
+ "coding-assistant-lane",
+ "coding-assistant-localization",
+ "coding-assistant-lsp",
+ "coding-assistant-mcp",
+ "coding-assistant-memory",
+ "coding-assistant-models",
+ "coding-assistant-net",
+ "coding-assistant-notify",
+ "coding-assistant-palette",
+ "coding-assistant-paths",
+ "coding-assistant-plugins",
+ "coding-assistant-protocol",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
+ "coding-assistant-sandbox",
+ "coding-assistant-secrets",
+ "coding-assistant-skill-install",
+ "coding-assistant-skills",
+ "coding-assistant-snapshot",
+ "coding-assistant-state",
+ "coding-assistant-telemetry",
+ "coding-assistant-tools",
+ "coding-assistant-tui-kit",
+ "coding-assistant-util",
  "colored",
  "futures-util",
  "ignore",
@@ -1092,7 +1092,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-app-server-protocol"
+name = "coding-assistant-app-server-protocol"
 version = "0.10.6"
 dependencies = [
  "chrono",
@@ -1103,39 +1103,39 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-build-support"
+name = "coding-assistant-build-support"
 version = "0.10.6"
 dependencies = [
  "tempfile",
 ]
 
 [[package]]
-name = "codewhale-cli"
+name = "coding-assistant-cli"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
  "clap",
  "clap_complete",
- "codewhale-account-cli",
- "codewhale-app-server",
- "codewhale-build-support",
- "codewhale-config",
- "codewhale-engine",
- "codewhale-execpolicy",
- "codewhale-lane",
- "codewhale-net",
- "codewhale-paths",
- "codewhale-release",
- "codewhale-runtime",
- "codewhale-sanitize",
- "codewhale-secrets",
- "codewhale-state",
- "codewhale-telemetry",
- "codewhale-tui",
- "codewhale-util",
- "codewhale-workflow",
- "codewhale-workflow-py",
+ "coding-assistant-account-cli",
+ "coding-assistant-app-server",
+ "coding-assistant-build-support",
+ "coding-assistant-config",
+ "coding-assistant-engine",
+ "coding-assistant-execpolicy",
+ "coding-assistant-lane",
+ "coding-assistant-net",
+ "coding-assistant-paths",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
+ "coding-assistant-state",
+ "coding-assistant-telemetry",
+ "coding-assistant-tui",
+ "coding-assistant-util",
+ "coding-assistant-workflow",
+ "coding-assistant-workflow-py",
  "console",
  "dirs 7.0.0",
  "libc",
@@ -1156,12 +1156,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-cloud-facts"
+name = "coding-assistant-cloud-facts"
 version = "0.10.6"
 dependencies = [
  "base64 0.23.1",
- "codewhale-config",
- "codewhale-release",
+ "coding-assistant-config",
+ "coding-assistant-release",
  "libc",
  "reqwest",
  "ring",
@@ -1175,36 +1175,36 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-command-contract"
+name = "coding-assistant-command-contract"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-protocol",
+ "coding-assistant-protocol",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "codewhale-commands"
+name = "coding-assistant-commands"
 version = "0.10.6"
 dependencies = [
- "codewhale-command-contract",
+ "coding-assistant-command-contract",
  "serde_json",
  "uuid",
 ]
 
 [[package]]
-name = "codewhale-config"
+name = "coding-assistant-config"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
  "chrono",
- "codewhale-execpolicy",
- "codewhale-paths",
- "codewhale-protocol",
- "codewhale-sanitize",
- "codewhale-secrets",
+ "coding-assistant-execpolicy",
+ "coding-assistant-paths",
+ "coding-assistant-protocol",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
  "fd-lock",
  "libc",
  "ring",
@@ -1223,12 +1223,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-core"
+name = "coding-assistant-core"
 version = "0.10.6"
 dependencies = [
- "codewhale-config",
- "codewhale-protocol",
- "codewhale-state",
+ "coding-assistant-config",
+ "coding-assistant-protocol",
+ "coding-assistant-state",
  "regex",
  "serde",
  "serde_json",
@@ -1239,14 +1239,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-dependencies"
+name = "coding-assistant-dependencies"
 version = "0.10.6"
 dependencies = [
  "anyhow",
- "codewhale-config",
- "codewhale-paths",
- "codewhale-runtime",
- "codewhale-util",
+ "coding-assistant-config",
+ "coding-assistant-paths",
+ "coding-assistant-runtime",
+ "coding-assistant-util",
  "serde",
  "serde_json",
  "tempfile",
@@ -1258,7 +1258,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-engine"
+name = "coding-assistant-engine"
 version = "0.10.6"
 dependencies = [
  "agent-client-protocol",
@@ -1270,43 +1270,43 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "clap",
- "codewhale-account-cli",
- "codewhale-agent-contract",
- "codewhale-app-server-protocol",
- "codewhale-build-support",
- "codewhale-command-contract",
- "codewhale-commands",
- "codewhale-config",
- "codewhale-core",
- "codewhale-dependencies",
- "codewhale-error-taxonomy",
- "codewhale-execpolicy",
- "codewhale-lane",
- "codewhale-localization",
- "codewhale-lsp",
- "codewhale-mcp",
- "codewhale-memory",
- "codewhale-models",
- "codewhale-net",
- "codewhale-notify",
- "codewhale-paths",
- "codewhale-plugins",
- "codewhale-protocol",
- "codewhale-ratatui",
- "codewhale-release",
- "codewhale-repl",
- "codewhale-runtime",
- "codewhale-sandbox",
- "codewhale-sanitize",
- "codewhale-secrets",
- "codewhale-skill-install",
- "codewhale-skills",
- "codewhale-snapshot",
- "codewhale-telemetry",
- "codewhale-tools",
- "codewhale-util",
- "codewhale-workflow",
- "codewhale-workflow-py",
+ "coding-assistant-account-cli",
+ "coding-assistant-agent-contract",
+ "coding-assistant-app-server-protocol",
+ "coding-assistant-build-support",
+ "coding-assistant-command-contract",
+ "coding-assistant-commands",
+ "coding-assistant-config",
+ "coding-assistant-core",
+ "coding-assistant-dependencies",
+ "coding-assistant-error-taxonomy",
+ "coding-assistant-execpolicy",
+ "coding-assistant-lane",
+ "coding-assistant-localization",
+ "coding-assistant-lsp",
+ "coding-assistant-mcp",
+ "coding-assistant-memory",
+ "coding-assistant-models",
+ "coding-assistant-net",
+ "coding-assistant-notify",
+ "coding-assistant-paths",
+ "coding-assistant-plugins",
+ "coding-assistant-protocol",
+ "coding-assistant-ratatui",
+ "coding-assistant-release",
+ "coding-assistant-repl",
+ "coding-assistant-runtime",
+ "coding-assistant-sandbox",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
+ "coding-assistant-skill-install",
+ "coding-assistant-skills",
+ "coding-assistant-snapshot",
+ "coding-assistant-telemetry",
+ "coding-assistant-tools",
+ "coding-assistant-util",
+ "coding-assistant-workflow",
+ "coding-assistant-workflow-py",
  "dirs 7.0.0",
  "encoding_rs",
  "fd-lock",
@@ -1364,20 +1364,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-error-taxonomy"
+name = "coding-assistant-error-taxonomy"
 version = "0.10.6"
 dependencies = [
- "codewhale-tools",
+ "coding-assistant-tools",
  "serde",
 ]
 
 [[package]]
-name = "codewhale-execpolicy"
+name = "coding-assistant-execpolicy"
 version = "0.10.6"
 dependencies = [
  "anyhow",
- "codewhale-paths",
- "codewhale-protocol",
+ "coding-assistant-paths",
+ "coding-assistant-protocol",
  "regex",
  "serde",
  "serde_json",
@@ -1387,15 +1387,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-hooks"
+name = "coding-assistant-hooks"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-app-server-protocol",
- "codewhale-paths",
- "codewhale-release",
- "codewhale-util",
+ "coding-assistant-app-server-protocol",
+ "coding-assistant-paths",
+ "coding-assistant-release",
+ "coding-assistant-util",
  "reqwest",
  "serde_json",
  "tempfile",
@@ -1406,12 +1406,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-lane"
+name = "coding-assistant-lane"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-config",
+ "coding-assistant-config",
  "fd-lock",
  "serde",
  "serde_json",
@@ -1421,10 +1421,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-localization"
+name = "coding-assistant-localization"
 version = "0.10.6"
 dependencies = [
- "codewhale-build-support",
+ "coding-assistant-build-support",
  "ratatui",
  "rust-i18n",
  "rust-i18n-support",
@@ -1434,14 +1434,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-lsp"
+name = "coding-assistant-lsp"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "async-trait",
- "codewhale-config",
- "codewhale-runtime",
- "codewhale-util",
+ "coding-assistant-config",
+ "coding-assistant-runtime",
+ "coding-assistant-util",
  "libc",
  "reqwest",
  "serde",
@@ -1452,7 +1452,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-mcp"
+name = "coding-assistant-mcp"
 version = "0.10.6"
 dependencies = [
  "serde",
@@ -1461,7 +1461,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-memory"
+name = "coding-assistant-memory"
 version = "0.10.6"
 dependencies = [
  "clap",
@@ -1476,29 +1476,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-models"
+name = "coding-assistant-models"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-config",
- "codewhale-core",
- "codewhale-sanitize",
+ "coding-assistant-config",
+ "coding-assistant-core",
+ "coding-assistant-sanitize",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "codewhale-net"
+name = "coding-assistant-net"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-command-contract",
- "codewhale-config",
- "codewhale-release",
- "codewhale-runtime",
- "codewhale-tools",
+ "coding-assistant-command-contract",
+ "coding-assistant-config",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
+ "coding-assistant-tools",
  "http",
  "hyper-util",
  "reqwest",
@@ -1512,12 +1512,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-notify"
+name = "coding-assistant-notify"
 version = "0.10.6"
 dependencies = [
- "codewhale-config",
- "codewhale-runtime",
- "codewhale-sanitize",
+ "coding-assistant-config",
+ "coding-assistant-runtime",
+ "coding-assistant-sanitize",
  "dirs 7.0.0",
  "regex",
  "tempfile",
@@ -1526,10 +1526,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-palette"
+name = "coding-assistant-palette"
 version = "0.10.6"
 dependencies = [
- "codewhale-config",
+ "coding-assistant-config",
  "libc",
  "ratatui",
  "serde",
@@ -1539,7 +1539,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-paths"
+name = "coding-assistant-paths"
 version = "0.10.6"
 dependencies = [
  "anyhow",
@@ -1549,20 +1549,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-plugins"
+name = "coding-assistant-plugins"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
  "chrono",
- "codewhale-config",
- "codewhale-mcp",
- "codewhale-net",
- "codewhale-runtime",
- "codewhale-sanitize",
- "codewhale-secrets",
- "codewhale-skill-install",
- "codewhale-util",
+ "coding-assistant-config",
+ "coding-assistant-mcp",
+ "coding-assistant-net",
+ "coding-assistant-runtime",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
+ "coding-assistant-skill-install",
+ "coding-assistant-util",
  "fd-lock",
  "flate2",
  "libc",
@@ -1586,51 +1586,51 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-portable-config"
+name = "coding-assistant-portable-config"
 version = "0.10.6"
 dependencies = [
- "codewhale-command-contract",
- "codewhale-protocol",
- "codewhale-sanitize",
+ "coding-assistant-command-contract",
+ "coding-assistant-protocol",
+ "coding-assistant-sanitize",
  "serde_json",
  "unicode-width",
 ]
 
 [[package]]
-name = "codewhale-portable-core-navigation"
+name = "coding-assistant-portable-core-navigation"
 version = "0.10.6"
 dependencies = [
- "codewhale-command-contract",
+ "coding-assistant-command-contract",
 ]
 
 [[package]]
-name = "codewhale-portable-session"
+name = "coding-assistant-portable-session"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-command-contract",
- "codewhale-sanitize",
+ "coding-assistant-command-contract",
+ "coding-assistant-sanitize",
  "serde_json",
  "unicode-segmentation",
  "url",
 ]
 
 [[package]]
-name = "codewhale-protocol"
+name = "coding-assistant-protocol"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-app-server-protocol",
+ "coding-assistant-app-server-protocol",
  "serde",
  "serde_json",
  "uuid",
 ]
 
 [[package]]
-name = "codewhale-ratatui"
+name = "coding-assistant-ratatui"
 version = "0.2.2"
 dependencies = [
- "codewhale-protocol",
+ "coding-assistant-protocol",
  "crossterm",
  "insta",
  "libc",
@@ -1644,12 +1644,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-release"
+name = "coding-assistant-release"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "codewhale-sanitize",
+ "coding-assistant-sanitize",
  "reqwest",
  "ring",
  "rustls",
@@ -1664,11 +1664,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-repl"
+name = "coding-assistant-repl"
 version = "0.10.6"
 dependencies = [
- "codewhale-dependencies",
- "codewhale-runtime",
+ "coding-assistant-dependencies",
+ "coding-assistant-runtime",
  "serde",
  "serde_json",
  "tokio",
@@ -1676,7 +1676,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-runtime"
+name = "coding-assistant-runtime"
 version = "0.10.6"
 dependencies = [
  "ahash",
@@ -1684,23 +1684,23 @@ dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
  "chrono",
- "codewhale-cloud-facts",
- "codewhale-command-contract",
- "codewhale-config",
- "codewhale-core",
- "codewhale-error-taxonomy",
- "codewhale-execpolicy",
- "codewhale-lane",
- "codewhale-localization",
- "codewhale-memory",
- "codewhale-models",
- "codewhale-palette",
- "codewhale-paths",
- "codewhale-protocol",
- "codewhale-release",
- "codewhale-sanitize",
- "codewhale-secrets",
- "codewhale-util",
+ "coding-assistant-cloud-facts",
+ "coding-assistant-command-contract",
+ "coding-assistant-config",
+ "coding-assistant-core",
+ "coding-assistant-error-taxonomy",
+ "coding-assistant-execpolicy",
+ "coding-assistant-lane",
+ "coding-assistant-localization",
+ "coding-assistant-memory",
+ "coding-assistant-models",
+ "coding-assistant-palette",
+ "coding-assistant-paths",
+ "coding-assistant-protocol",
+ "coding-assistant-release",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
+ "coding-assistant-util",
  "colored",
  "dirs 7.0.0",
  "fd-lock",
@@ -1733,16 +1733,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-sandbox"
+name = "coding-assistant-sandbox"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "async-trait",
  "chrono",
- "codewhale-execpolicy",
- "codewhale-paths",
- "codewhale-release",
- "codewhale-runtime",
+ "coding-assistant-execpolicy",
+ "coding-assistant-paths",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
  "dirs 7.0.0",
  "libc",
  "portable-pty",
@@ -1758,7 +1758,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-sanitize"
+name = "coding-assistant-sanitize"
 version = "0.10.6"
 dependencies = [
  "icu_properties",
@@ -1768,12 +1768,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-secrets"
+name = "coding-assistant-secrets"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-paths",
- "codewhale-sanitize",
+ "coding-assistant-paths",
+ "coding-assistant-sanitize",
  "fd-lock",
  "hmac",
  "keyring",
@@ -1789,13 +1789,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-skill-install"
+name = "coding-assistant-skill-install"
 version = "0.10.6"
 dependencies = [
  "anyhow",
- "codewhale-net",
- "codewhale-paths",
- "codewhale-util",
+ "coding-assistant-net",
+ "coding-assistant-paths",
+ "coding-assistant-util",
  "flate2",
  "futures-util",
  "regex",
@@ -1811,18 +1811,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-skills"
+name = "coding-assistant-skills"
 version = "0.10.6"
 dependencies = [
  "anyhow",
- "codewhale-config",
- "codewhale-localization",
- "codewhale-net",
- "codewhale-paths",
- "codewhale-plugins",
- "codewhale-runtime",
- "codewhale-skill-install",
- "codewhale-util",
+ "coding-assistant-config",
+ "coding-assistant-localization",
+ "coding-assistant-net",
+ "coding-assistant-paths",
+ "coding-assistant-plugins",
+ "coding-assistant-runtime",
+ "coding-assistant-skill-install",
+ "coding-assistant-util",
  "flate2",
  "serde",
  "serde_json",
@@ -1835,14 +1835,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-snapshot"
+name = "coding-assistant-snapshot"
 version = "0.10.6"
 dependencies = [
- "codewhale-config",
- "codewhale-dependencies",
- "codewhale-paths",
- "codewhale-runtime",
- "codewhale-util",
+ "coding-assistant-config",
+ "coding-assistant-dependencies",
+ "coding-assistant-paths",
+ "coding-assistant-runtime",
+ "coding-assistant-util",
  "fd-lock",
  "ignore",
  "libc",
@@ -1853,13 +1853,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-state"
+name = "coding-assistant-state"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-paths",
- "codewhale-protocol",
+ "coding-assistant-paths",
+ "coding-assistant-protocol",
  "fd-lock",
  "rusqlite",
  "serde",
@@ -1868,16 +1868,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-telemetry"
+name = "coding-assistant-telemetry"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-build-support",
- "codewhale-config",
- "codewhale-paths",
- "codewhale-release",
- "codewhale-workflow",
+ "coding-assistant-build-support",
+ "coding-assistant-config",
+ "coding-assistant-paths",
+ "coding-assistant-release",
+ "coding-assistant-workflow",
  "fd-lock",
  "reqwest",
  "serde",
@@ -1888,12 +1888,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-tools"
+name = "coding-assistant-tools"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "async-trait",
- "codewhale-protocol",
+ "coding-assistant-protocol",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -1902,7 +1902,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-tui"
+name = "coding-assistant-tui"
 version = "0.10.6"
 dependencies = [
  "ansi-to-tui",
@@ -1914,46 +1914,46 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "clap",
- "codewhale-account-cli",
- "codewhale-agent-contract",
- "codewhale-app-server",
- "codewhale-build-support",
- "codewhale-cloud-facts",
- "codewhale-command-contract",
- "codewhale-commands",
- "codewhale-config",
- "codewhale-core",
- "codewhale-dependencies",
- "codewhale-engine",
- "codewhale-error-taxonomy",
- "codewhale-execpolicy",
- "codewhale-hooks",
- "codewhale-lane",
- "codewhale-localization",
- "codewhale-lsp",
- "codewhale-mcp",
- "codewhale-models",
- "codewhale-net",
- "codewhale-notify",
- "codewhale-palette",
- "codewhale-paths",
- "codewhale-plugins",
- "codewhale-protocol",
- "codewhale-ratatui",
- "codewhale-release",
- "codewhale-runtime",
- "codewhale-sandbox",
- "codewhale-sanitize",
- "codewhale-secrets",
- "codewhale-skill-install",
- "codewhale-skills",
- "codewhale-snapshot",
- "codewhale-telemetry",
- "codewhale-tools",
- "codewhale-tui-kit",
- "codewhale-tui-persistence",
- "codewhale-util",
- "codewhale-workflow",
+ "coding-assistant-account-cli",
+ "coding-assistant-agent-contract",
+ "coding-assistant-app-server",
+ "coding-assistant-build-support",
+ "coding-assistant-cloud-facts",
+ "coding-assistant-command-contract",
+ "coding-assistant-commands",
+ "coding-assistant-config",
+ "coding-assistant-core",
+ "coding-assistant-dependencies",
+ "coding-assistant-engine",
+ "coding-assistant-error-taxonomy",
+ "coding-assistant-execpolicy",
+ "coding-assistant-hooks",
+ "coding-assistant-lane",
+ "coding-assistant-localization",
+ "coding-assistant-lsp",
+ "coding-assistant-mcp",
+ "coding-assistant-models",
+ "coding-assistant-net",
+ "coding-assistant-notify",
+ "coding-assistant-palette",
+ "coding-assistant-paths",
+ "coding-assistant-plugins",
+ "coding-assistant-protocol",
+ "coding-assistant-ratatui",
+ "coding-assistant-release",
+ "coding-assistant-runtime",
+ "coding-assistant-sandbox",
+ "coding-assistant-sanitize",
+ "coding-assistant-secrets",
+ "coding-assistant-skill-install",
+ "coding-assistant-skills",
+ "coding-assistant-snapshot",
+ "coding-assistant-telemetry",
+ "coding-assistant-tools",
+ "coding-assistant-tui-kit",
+ "coding-assistant-tui-persistence",
+ "coding-assistant-util",
+ "coding-assistant-workflow",
  "colored",
  "crossterm",
  "cucumber",
@@ -2004,12 +2004,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-tui-kit"
+name = "coding-assistant-tui-kit"
 version = "0.10.6"
 dependencies = [
- "codewhale-palette",
- "codewhale-ratatui",
- "codewhale-sanitize",
+ "coding-assistant-palette",
+ "coding-assistant-ratatui",
+ "coding-assistant-sanitize",
  "crossterm",
  "ratatui",
  "similar 3.2.1",
@@ -2019,13 +2019,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-tui-persistence"
+name = "coding-assistant-tui-persistence"
 version = "0.10.6"
 dependencies = [
- "codewhale-engine",
- "codewhale-models",
- "codewhale-runtime",
- "codewhale-util",
+ "coding-assistant-engine",
+ "coding-assistant-models",
+ "coding-assistant-runtime",
+ "coding-assistant-util",
  "serde_json",
  "tempfile",
  "tokio",
@@ -2034,17 +2034,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-util"
+name = "coding-assistant-util"
 version = "0.10.6"
 dependencies = [
  "anyhow",
  "chrono",
- "codewhale-config",
- "codewhale-models",
- "codewhale-paths",
- "codewhale-protocol",
- "codewhale-sanitize",
- "codewhale-telemetry",
+ "coding-assistant-config",
+ "coding-assistant-models",
+ "coding-assistant-paths",
+ "coding-assistant-protocol",
+ "coding-assistant-sanitize",
+ "coding-assistant-telemetry",
  "futures-util",
  "gix",
  "ignore",
@@ -2062,11 +2062,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-workflow"
+name = "coding-assistant-workflow"
 version = "0.10.6"
 dependencies = [
- "codewhale-protocol",
- "codewhale-sanitize",
+ "coding-assistant-protocol",
+ "coding-assistant-sanitize",
  "serde",
  "serde_json",
  "sha2 0.11.1",
@@ -2076,7 +2076,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-workflow-py"
+name = "coding-assistant-workflow-py"
 version = "0.10.6"
 dependencies = [
  "async-trait",

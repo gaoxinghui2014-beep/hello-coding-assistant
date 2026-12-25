@@ -69,7 +69,7 @@ impl ToolSpec for ImageOcrTool {
 }
 
 fn local_ocr_disabled() -> bool {
-    let read = || std::env::var_os("CODEWHALE_LOCAL_OCR_UNAVAILABLE").is_some();
+    let read = || std::env::var_os("CODING_ASSISTANT_LOCAL_OCR_UNAVAILABLE").is_some();
     #[cfg(any(test, feature = "test-support"))]
     {
         crate::test_support::with_test_env_lock(read)
@@ -82,7 +82,7 @@ fn local_ocr_disabled() -> bool {
 
 pub fn ocr_available() -> bool {
     (!local_ocr_disabled()
-        && (codewhale_dependencies::resolve_tesseract().is_some() || native_ocr_available()))
+        && (coding_assistant_dependencies::resolve_tesseract().is_some() || native_ocr_available()))
         || crate::deepseek_media::resolve_deepseek_ocr_auth().is_some()
 }
 
@@ -91,7 +91,7 @@ const MAX_OCR_TEXT: usize = 16 * 1024 * 1024;
 const MAX_OCR_DIAGNOSTIC: usize = 32 * 1024;
 const MIN_IMAGE_BYTES: usize = 12;
 const NOT_AN_IMAGE: &str = "image_ocr: the file is not a PNG, JPEG, TIFF, BMP, GIF or WebP image";
-const NO_BACKEND: &str = "image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart codewhale.";
+const NO_BACKEND: &str = "image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart coding-assistant.";
 
 /// Private bounded image snapshot staged before Host startup. Paths, image bytes,
 /// full text and process diagnostics stay in Core. Native probing/resolution
@@ -140,7 +140,7 @@ impl CapturedOcr {
         }
         if tokio::fs::symlink_metadata(path)
             .await
-            .is_ok_and(|meta| codewhale_util::path_identity::metadata_is_link_or_reparse(&meta))
+            .is_ok_and(|meta| coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta))
         {
             return Err(ToolError::permission_denied(format!(
                 "image_ocr refused symlink for {}",
@@ -214,12 +214,12 @@ impl CapturedOcr {
             if !is_ocr_image(&bytes) {
                 return Err(ToolError::invalid_input(NOT_AN_IMAGE));
             }
-            let captured_sha256 = codewhale_runtime::hashing::sha256_hex(&bytes);
+            let captured_sha256 = coding_assistant_runtime::hashing::sha256_hex(&bytes);
             let stage_error = |error: std::io::Error| {
                 ToolError::execution_failed(format!("Failed to stage image OCR input: {error}"))
             };
             let root = tempfile::Builder::new()
-                .prefix("codewhale-ocr-")
+                .prefix("coding-assistant-ocr-")
                 .tempdir()
                 .map_err(stage_error)?;
             let work_dir = root.path().join("work");
@@ -256,7 +256,7 @@ impl CapturedOcr {
                 .file_name()
                 .and_then(|name| name.to_str())
                 .map(str::to_string),
-            captured_sha256: codewhale_runtime::hashing::sha256_hex(
+            captured_sha256: coding_assistant_runtime::hashing::sha256_hex(
                 path.as_os_str().as_encoded_bytes(),
             ),
             _staged: None, // private broker test port; production always stages bytes
@@ -291,7 +291,7 @@ impl CapturedOcr {
         } else {
             let resolve = || {
                 (!local_ocr_disabled())
-                    .then(codewhale_dependencies::resolve_tesseract)
+                    .then(coding_assistant_dependencies::resolve_tesseract)
                     .flatten()
                     .map(OsString::from)
             };
@@ -329,7 +329,7 @@ impl OcrNativeStep {
         if let Some(binary) = &self.fallback {
             value.extend_from_slice(binary.as_encoded_bytes());
         }
-        codewhale_runtime::hashing::sha256_hex(&value)
+        coding_assistant_runtime::hashing::sha256_hex(&value)
     }
     pub fn projection(&self) -> Value {
         let status = match &self.outcome {
@@ -355,14 +355,14 @@ impl OcrNativeStep {
             if tokio::time::Instant::now()>=deadline {return Err(ToolError::Timeout {seconds:OCR_TIMEOUT.as_secs()});}
             let binary=self.fallback.as_ref().ok_or_else(||ToolError::execution_failed("OCR fallback was not admitted"))?;
             let mut command=tokio::process::Command::new(binary);
-            codewhale_util::utils::suppress_tokio_console_window(&mut command);
+            coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
             command.arg(&self.input.path).arg("-");
             if let Some(staged) = &self.input._staged {
                 command.current_dir(&staged.work_dir);
             }
-            codewhale_runtime::child_env::apply_to_tokio_command(&mut command,std::iter::empty::<(&str,&str)>());
+            coding_assistant_runtime::child_env::apply_to_tokio_command(&mut command,std::iter::empty::<(&str,&str)>());
             let stop=async { tokio::select! {biased;()=wait_cancel(cancel)=>{},()=tokio::time::sleep_until(deadline)=>{},} };
-            let run=codewhale_runtime::process_tree::contained_output_with_input_bounded(&mut command,Vec::new(),MAX_OCR_TEXT,MAX_OCR_DIAGNOSTIC,stop).await
+            let run=coding_assistant_runtime::process_tree::contained_output_with_input_bounded(&mut command,Vec::new(),MAX_OCR_TEXT,MAX_OCR_DIAGNOSTIC,stop).await
                 .map_err(|error|ToolError::execution_failed(format!("failed to launch tesseract: {error}")))?;
             if cancel.is_some_and(CancellationToken::is_cancelled) {return Err(ToolError::cancelled("Image OCR was cancelled"));}
             if run.stopped || tokio::time::Instant::now()>=deadline {return Err(ToolError::Timeout {seconds:OCR_TIMEOUT.as_secs()});}
@@ -511,7 +511,7 @@ async fn ocr_captured(
 ) -> Result<String, ToolError> {
     if context
         .features
-        .enabled(codewhale_runtime::features::Feature::OcrHost)
+        .enabled(coding_assistant_runtime::features::Feature::OcrHost)
     {
         let mut captured_context = context.clone();
         captured_context.turn_deadline = Some(deadline);
@@ -575,17 +575,17 @@ fn check_ocr_network_policy(context: &ToolContext, base_url: &str) -> Result<(),
     let Some(decider) = context.network_policy.as_ref() else {
         return Ok(());
     };
-    let Some(host) = codewhale_net::network_policy::host_from_url(base_url) else {
+    let Some(host) = coding_assistant_net::network_policy::host_from_url(base_url) else {
         return Err(ToolError::invalid_input(format!(
             "invalid DeepSeek OCR base URL '{base_url}'"
         )));
     };
     match decider.evaluate(&host, "image_ocr") {
-        codewhale_net::network_policy::Decision::Allow => Ok(()),
-        codewhale_net::network_policy::Decision::Deny => Err(ToolError::permission_denied(
+        coding_assistant_net::network_policy::Decision::Allow => Ok(()),
+        coding_assistant_net::network_policy::Decision::Deny => Err(ToolError::permission_denied(
             format!("image_ocr network call to '{host}' blocked by network policy"),
         )),
-        codewhale_net::network_policy::Decision::Prompt => {
+        coding_assistant_net::network_policy::Decision::Prompt => {
             Err(ToolError::permission_denied(format!(
                 "image_ocr network call to '{host}' requires approval; re-run after `/network allow {host}` or set network.default = \"allow\" in config"
             )))
@@ -1009,7 +1009,7 @@ mod tests {
     #[tokio::test]
     async fn deepseek_ocr_fallback_runs_when_opted_in_and_respects_network_policy() {
         use crate::test_support::{EnvVarGuard, lock_test_env};
-        use codewhale_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
         use wiremock::matchers::{method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -1030,8 +1030,8 @@ mod tests {
         fs::write(&spoof_path, b"plaintext workspace file with png extension").unwrap();
 
         let _lock = lock_test_env();
-        let _local_off = EnvVarGuard::set("CODEWHALE_LOCAL_OCR_UNAVAILABLE", "1");
-        let _opt_in = EnvVarGuard::set("CODEWHALE_DEEPSEEK_OCR", "1");
+        let _local_off = EnvVarGuard::set("CODING_ASSISTANT_LOCAL_OCR_UNAVAILABLE", "1");
+        let _opt_in = EnvVarGuard::set("CODING_ASSISTANT_DEEPSEEK_OCR", "1");
         let _key = EnvVarGuard::set("DEEPSEEK_API_KEY", "ds-ocr-test-key");
         let _base = EnvVarGuard::set("DEEPSEEK_BASE_URL", server.uri());
 
@@ -1085,8 +1085,8 @@ mod tests {
         let ws_canon = workspace.path().canonicalize().expect("canon ws");
         let cw_home = ws_canon.join("cw-home");
         fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-        let _cw_home_guard = EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _cfg_guard = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _cw_home_guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _cfg_guard = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_cfg_guard = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         let config_file = cw_home.join("config.toml");

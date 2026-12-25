@@ -3,7 +3,7 @@ use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
 use crate::tui::color_compat::ascii_safe_enabled;
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ApprovalReceiptOutcome {
@@ -51,7 +51,7 @@ impl ApprovalReceiptCell {
 
     #[must_use]
     pub fn plain_summary(&self) -> String {
-        let subject = codewhale_ratatui::visible_text(&self.subject, false);
+        let subject = coding_assistant_ratatui::visible_text(&self.subject, false);
         format!("{} · {subject}", self.outcome.label())
     }
 
@@ -67,15 +67,15 @@ impl ApprovalReceiptCell {
         let prefix_width = UnicodeWidthStr::width(prefix.as_str());
         let budget = usize::from(width);
         if budget <= prefix_width {
-            let truncated = codewhale_localization::truncate_to_width(&prefix, budget);
+            let truncated = coding_assistant_localization::truncate_to_width(&prefix, budget);
             return vec![Line::from(Span::styled(
                 truncated,
                 Style::default().fg(palette::TEXT_MUTED),
             ))];
         }
         let subject_budget = budget.saturating_sub(prefix_width);
-        let visible_subject = codewhale_ratatui::visible_text(&self.subject, ascii);
-        let subject = codewhale_localization::truncate_to_width(&visible_subject, subject_budget);
+        let visible_subject = coding_assistant_ratatui::visible_text(&self.subject, ascii);
+        let subject = coding_assistant_localization::truncate_to_width(&visible_subject, subject_budget);
         vec![Line::from(vec![
             Span::styled(prefix, Style::default().fg(palette::TEXT_MUTED)),
             Span::styled(subject, Style::default().fg(palette::TEXT_PRIMARY)),

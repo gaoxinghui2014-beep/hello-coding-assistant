@@ -4,7 +4,7 @@
 //! This module formats the already-bounded, contract-owned semantic snapshot;
 //! no registry, App, engine or client is reachable from it.
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     DebugBoundedString as BoundedString, DebugEvidence as Evidence,
     DebugProviderAvailability as ProviderAvailability, DebugToolProvenance, DebugToolSnapshot,
     DebugToolVisibility,

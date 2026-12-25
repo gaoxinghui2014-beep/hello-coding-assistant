@@ -5,7 +5,7 @@
   "description": "Test fixture: a tool that tries to read a file and write one, to prove the host sandbox.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

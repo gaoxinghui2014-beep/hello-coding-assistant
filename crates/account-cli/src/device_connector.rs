@@ -1,14 +1,14 @@
 use std::time::Instant;
 
 use chrono::Utc;
-use codewhale_secrets::account::AccountEnrollmentReceipt;
+use coding_assistant_secrets::account::AccountEnrollmentReceipt;
 use zeroize::Zeroizing;
 
 use super::*;
 
 pub mod runner;
 
-pub const ACCOUNT_CONNECTOR_URL: &str = "https://api.codewhale.net/api/plugins/mcp";
+pub const ACCOUNT_CONNECTOR_URL: &str = "https://api.coding-assistant.net/api/plugins/mcp";
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct ConnectorOwner {
@@ -24,7 +24,7 @@ pub struct ConnectorOwner {
 impl ConnectorOwner {
     pub fn approval_id(&self) -> String {
         let binding = serde_json::to_vec(&(
-            "codewhale-connector-owner-v1",
+            "coding-assistant-connector-owner-v1",
             &self.profile,
             &self.account_id,
             &self.session_id,
@@ -34,7 +34,7 @@ impl ConnectorOwner {
             &self.receipt,
         ))
         .expect("connector identity contains only strings and integers");
-        codewhale_runtime::hashing::sha256_hex(binding)
+        coding_assistant_runtime::hashing::sha256_hex(binding)
     }
 }
 
@@ -50,7 +50,7 @@ pub struct ConnectorDenied;
 
 impl std::fmt::Display for ConnectorDenied {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("The Codewhale account connector needs approval.")
+        f.write_str("The Coding Assistant account connector needs approval.")
     }
 }
 
@@ -68,7 +68,7 @@ fn proof_error(error: anyhow::Error) -> anyhow::Error {
 }
 
 fn unavailable() -> anyhow::Error {
-    anyhow!("The Codewhale account connector is unavailable. Check the signed-in device.")
+    anyhow!("The Coding Assistant account connector is unavailable. Check the signed-in device.")
 }
 
 impl ConnectorAccess {
@@ -208,8 +208,8 @@ mod tests {
     use std::cell::RefCell;
     use std::sync::Arc;
 
-    use codewhale_secrets::InMemoryKeyringStore;
-    use codewhale_secrets::account::{AccountDeviceAccess, AccountSession};
+    use coding_assistant_secrets::InMemoryKeyringStore;
+    use coding_assistant_secrets::account::{AccountDeviceAccess, AccountSession};
     use serde_json::{Value, json};
 
     use super::*;
@@ -311,11 +311,11 @@ mod tests {
             })
             .unwrap();
         let reply = json!({
-            "secret": proof(2, expires.timestamp()), "audience":"codewhale.device.v1",
+            "secret": proof(2, expires.timestamp()), "audience":"coding-assistant.device.v1",
             "sessionBound":true, "capability":"connectors",
             "apiKey":{"id":KEY,"expiresAt":expires.to_rfc3339(),"scopes":["agent:run"], "revokedAt":null,
                 "context":{"kind":"device","deviceId":device_id,"sessionId":"session"}},
-            "enrollment":{"id":ENROLLMENT,"deviceId":device_id,"deviceName":"Codewhale",
+            "enrollment":{"id":ENROLLMENT,"deviceId":device_id,"deviceName":"CodingAssistant",
                 "approvedAt":(now - chrono::Duration::seconds(60)).to_rfc3339(),
                 "lastUsedAt":now.to_rfc3339(), "expiresAt":deadline, "revokedAt":null},
             "replacedKeyIds":[], "replacedEnrollmentIds":[]
@@ -405,7 +405,7 @@ mod tests {
         assert_eq!(
             serde_json::from_slice::<Value>(requests[0].body.as_ref().unwrap()).unwrap(),
             json!({"action":"access","enrollmentVersion":1,"capability":"connectors",
-                "expectedAccountId":"owner","deviceId":owner.device_id,"deviceName":"Codewhale"})
+                "expectedAccountId":"owner","deviceId":owner.device_id,"deviceName":"CodingAssistant"})
         );
         assert!(
             access
@@ -456,7 +456,7 @@ mod tests {
             (
                 "profile",
                 DEFAULT_API_BASE,
-                "https://api.codewhale.net/api/plugins/mcp?next=abc",
+                "https://api.coding-assistant.net/api/plugins/mcp?next=abc",
             ),
         ] {
             assert!(

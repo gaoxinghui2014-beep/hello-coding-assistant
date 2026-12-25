@@ -16,7 +16,7 @@ use super::git_history::{GitBlameTool, GitFetchTool, GitLogTool, GitMergeTreeToo
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
-use codewhale_tools::required_action;
+use coding_assistant_tools::required_action;
 
 pub struct GitTool {
     name: &'static str,
@@ -379,7 +379,7 @@ async fn review_scope(input: Value, context: &ToolContext) -> Result<ToolResult,
             () = tokio::time::sleep(std::time::Duration::from_secs(10)) => {},
         }
     };
-    let run = codewhale_runtime::process_tree::contained_output_with_input_bounded(
+    let run = coding_assistant_runtime::process_tree::contained_output_with_input_bounded(
         &mut command,
         Vec::new(),
         1024 * 1024,
@@ -447,7 +447,7 @@ mod tests {
 
     #[tokio::test]
     async fn review_scope_resolve_runs_against_system_git() {
-        if !<codewhale_dependencies::Git as codewhale_dependencies::ExternalTool>::available() {
+        if !<coding_assistant_dependencies::Git as coding_assistant_dependencies::ExternalTool>::available() {
             return;
         }
         let tmp = tempdir().expect("tempdir");
@@ -590,7 +590,7 @@ mod tests {
 
     #[tokio::test]
     async fn diff_supports_rev_base_target_and_rejects_flag_injection() {
-        if !<codewhale_dependencies::Git as codewhale_dependencies::ExternalTool>::available() {
+        if !<coding_assistant_dependencies::Git as coding_assistant_dependencies::ExternalTool>::available() {
             return;
         }
         let tmp = tempdir().expect("tempdir");

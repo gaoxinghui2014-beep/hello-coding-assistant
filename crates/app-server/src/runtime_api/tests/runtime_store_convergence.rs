@@ -1,8 +1,8 @@
 //! Real Engine/store through the actual authenticated owner dispatcher. Only
 //! the model is scripted; this is not a fake HTTP bridge or an independent lease.
 use super::*;
-use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-use codewhale_engine::session_manager::SessionManager;
+use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+use coding_assistant_engine::session_manager::SessionManager;
 
 struct AbortOnDrop(tokio::task::AbortHandle);
 impl Drop for AbortOnDrop {
@@ -29,7 +29,7 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let config_path = root.join("config.toml");
     fs::write(&config_path, "model = 'deepseek-v4-pro'\n")?;
     let config = Config::default().with_legacy_root(
@@ -39,7 +39,7 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     #[cfg(unix)]
     let socket_path = root.join("private-run").join("owner.sock");
     #[cfg(windows)]
-    let socket_path = PathBuf::from(format!(r"\\.\pipe\codewhale-test-{}", Uuid::new_v4()));
+    let socket_path = PathBuf::from(format!(r"\\.\pipe\coding-assistant-test-{}", Uuid::new_v4()));
     let shutdown = RuntimeServerShutdown::default();
     let token = format!("owner-fixture-{}", Uuid::new_v4());
     let (addr, threads, http) = spawn_test_server_with_root_token_mobile_workspace_and_overrides(
@@ -63,7 +63,7 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     threads.set_test_model_client(model.clone());
     let manager = threads.clone();
     let (binding, generation) =
-        codewhale_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
+        coding_assistant_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
             .await?;
     let owner_client =
         crate::daemon_client::connect(Some(config_path.clone()), Some(socket_path.clone())).await?;
@@ -81,13 +81,13 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     #[cfg(unix)]
     assert_eq!(
         captured.principal,
-        codewhale_config::private_directory::PrivateDirectory::current_user_id().to_string()
+        coding_assistant_config::private_directory::PrivateDirectory::current_user_id().to_string()
     );
     #[cfg(windows)]
     assert_eq!(
         captured.principal,
-        codewhale_runtime::runtime_control::owner_work(|| {
-            codewhale_config::windows_identity::CurrentWindowsUser::open()?.sid_string()
+        coding_assistant_runtime::runtime_control::owner_work(|| {
+            coding_assistant_config::windows_identity::CurrentWindowsUser::open()?.sid_string()
         })
         .await?
     );
@@ -106,12 +106,12 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     .await??;
     let manager = threads.clone();
     let (after_acp_eof, after_generation) =
-        codewhale_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
+        coding_assistant_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
             .await?;
     assert_eq!(after_acp_eof.data_dir, captured.data_dir);
     assert_eq!(after_generation, captured.lease_generation);
     assert!(!threads.is_acp_host());
-    let unauthenticated = codewhale_release::tls::reqwest_client()
+    let unauthenticated = coding_assistant_release::tls::reqwest_client()
         .get(format!("http://{addr}/v1/threads"))
         .send()
         .await?;
@@ -165,7 +165,7 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
         )
         .await??;
     }
-    let catalog: Value = codewhale_release::tls::reqwest_client()
+    let catalog: Value = coding_assistant_release::tls::reqwest_client()
         .get(format!("http://{addr}/v1/threads"))
         .bearer_auth(&token)
         .send()
@@ -189,7 +189,7 @@ async fn authenticated_owner_guest_runs_real_engine_and_reuses_held_store() -> R
     assert!(detail.latest_seq > 0);
     let manager = threads.clone();
     let (after, generation) =
-        codewhale_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
+        coding_assistant_runtime::runtime_control::owner_work(move || manager.capture_control_owner())
             .await?;
     assert_eq!(after.data_dir, captured.data_dir);
     assert_eq!(generation, captured.lease_generation);
@@ -220,7 +220,7 @@ struct GatedOwnerModel {
     entered: tokio::sync::Notify,
     release: tokio::sync::Semaphore,
 }
-impl codewhale_engine::llm_client::LlmClient for GatedOwnerModel {
+impl coding_assistant_engine::llm_client::LlmClient for GatedOwnerModel {
     fn provider_name(&self) -> &'static str {
         "deepseek"
     }
@@ -229,19 +229,19 @@ impl codewhale_engine::llm_client::LlmClient for GatedOwnerModel {
     }
     async fn create_message(
         &self,
-        request: codewhale_models::MessageRequest,
-    ) -> Result<codewhale_models::MessageResponse> {
-        codewhale_engine::llm_client::LlmClient::create_message(&self.scripted, request).await
+        request: coding_assistant_models::MessageRequest,
+    ) -> Result<coding_assistant_models::MessageResponse> {
+        coding_assistant_engine::llm_client::LlmClient::create_message(&self.scripted, request).await
     }
     async fn create_message_stream(
         &self,
-        request: codewhale_models::MessageRequest,
-    ) -> Result<codewhale_engine::llm_client::StreamEventBox> {
+        request: coding_assistant_models::MessageRequest,
+    ) -> Result<coding_assistant_engine::llm_client::StreamEventBox> {
         if self.first.swap(false, std::sync::atomic::Ordering::SeqCst) {
             self.entered.notify_one();
             self.release.acquire().await?.forget();
         }
-        codewhale_engine::llm_client::LlmClient::create_message_stream(&self.scripted, request)
+        coding_assistant_engine::llm_client::LlmClient::create_message_stream(&self.scripted, request)
             .await
     }
 }
@@ -271,7 +271,7 @@ fn authenticated_http(token: &str) -> Result<reqwest::Client> {
         header::AUTHORIZATION,
         HeaderValue::from_str(&format!("Bearer {token}"))?,
     );
-    Ok(codewhale_release::platform_http_client_builder()
+    Ok(coding_assistant_release::platform_http_client_builder()
         .default_headers(headers)
         .redirect(reqwest::redirect::Policy::none())
         .build()?)
@@ -295,7 +295,7 @@ async fn real_normal_owner_distinct_listener_detach_keeps_turn_compat_acp_and_su
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     #[cfg(unix)]
     let socket = root.join("private-run").join("normal-owner.sock");
@@ -550,7 +550,7 @@ async fn real_normal_owner_distinct_listener_detach_keeps_turn_compat_acp_and_su
 
     let captured = manager.clone();
     let (binding, generation) =
-        codewhale_runtime::runtime_control::owner_work(move || captured.capture_control_owner())
+        coding_assistant_runtime::runtime_control::owner_work(move || captured.capture_control_owner())
             .await?;
     assert_eq!(generation, receipt.lease_generation);
     assert_eq!(binding.data_dir, receipt.data_dir);
@@ -568,7 +568,7 @@ async fn real_owner_exact_listener_reuse_scope_refusal_and_fresh_browser_project
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     #[cfg(unix)]
     let socket = root.join("private-run").join("browser-owner.sock");
@@ -698,7 +698,7 @@ async fn real_owner_exact_listener_reuse_scope_refusal_and_fresh_browser_project
     );
     // Cookies/proofs are admitted only at this selected origin and cannot
     // replace the original listener's bearer gate.
-    let unauth = codewhale_release::tls::reqwest_client();
+    let unauth = coding_assistant_release::tls::reqwest_client();
     let selected_origin = format!("http://{}", selected.endpoint);
     let created: Value = unauth
         .post(format!("{selected_origin}/v1/threads"))
@@ -753,7 +753,7 @@ async fn real_owner_two_workspace_services_share_scope_caches_and_settle_global_
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let original_workspace = root.join("original-workspace");
     let selected_workspace = root.join("selected-workspace");
     fs::create_dir_all(&original_workspace)?;
@@ -912,12 +912,12 @@ async fn real_owner_two_workspace_services_share_scope_caches_and_settle_global_
         "completed"
     );
     assert_eq!(model.call_count(), 1);
-    codewhale_engine::test_support::trust_workspace(&selected_workspace);
+    coding_assistant_engine::test_support::trust_workspace(&selected_workspace);
     let selected_fleet = FleetManager::open(&selected_workspace)?
         .with_sub_agent_manager(workers.clone())
         .with_session_model(DEFAULT_TEXT_MODEL)
         .with_route_config(test_fleet_route_config());
-    let task: codewhale_protocol::fleet::FleetTaskSpec = serde_json::from_value(json!({
+    let task: coding_assistant_protocol::fleet::FleetTaskSpec = serde_json::from_value(json!({
         "id":"scope-lease", "name":"scope lease", "description":null,
         "objective":"hold a reviewed local Fleet admission", "instructions":"no process launched",
         "worker":{"agent_profile":null,"role":"reviewer","loadout":null,"model_class":null,
@@ -927,7 +927,7 @@ async fn real_owner_two_workspace_services_share_scope_caches_and_settle_global_
         "timeout_seconds":null,"metadata":{}
     }))?;
     let report = selected_fleet.create_run(
-        codewhale_engine::fleet::task_spec::FleetTaskSpecDocument {
+        coding_assistant_engine::fleet::task_spec::FleetTaskSpecDocument {
             name: Some("selected lease".into()),
             labels: Default::default(),
             security_policy: None,
@@ -994,7 +994,7 @@ async fn real_owner_two_workspace_services_share_scope_caches_and_settle_global_
     fs::create_dir(&execution_workspace)?;
     let mut actor = workers.clone().write_owned().await;
     let selected_root = selected_workspace.clone();
-    let direct_id = codewhale_runtime::runtime_control::owner_work(move || {
+    let direct_id = coding_assistant_runtime::runtime_control::owner_work(move || {
         actor
             .insert_test_running_direct_child_in_origin(
                 "scope-direct",
@@ -1274,12 +1274,12 @@ async fn real_owner_rejects_different_operator_source_before_attach_and_accepts_
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
     let config_path = root.join("operator.toml");
     fs::write(&config_path, "")?;
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)?;
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)?;
     let other_config = root.join("other-operator.toml");
     fs::write(&other_config, "")?;
     let alias_directory = root.join("alias");
@@ -1383,13 +1383,13 @@ fn captured_operator_source_preserves_uncreated_nested_selection_without_reminti
 #[tokio::test]
 async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refuses_lost_commit()
 -> Result<()> {
-    use codewhale_protocol::{
+    use coding_assistant_protocol::{
         CanonicalHistoryImportRequest, CanonicalThreadReceipt, LegacyThreadHistory, MessageRecord,
     };
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
     let sessions_dir = root.join("sessions");
@@ -1455,7 +1455,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         reqwest::header::AUTHORIZATION,
         format!("Bearer {token}").parse()?,
     );
-    let client = codewhale_release::tls::reqwest_client_builder()
+    let client = coding_assistant_release::tls::reqwest_client_builder()
         .default_headers(headers)
         .build()?;
     let endpoint = format!("http://{addr}/v1/thread-history/import");
@@ -1484,13 +1484,13 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
     // journal retains System while the Runtime item projection omits it.
     let operation_path = binding.data_dir.join("turn-operations").join(format!(
         "history_{}.json",
-        codewhale_runtime::hashing::sha256_hex(
-            format!("codewhale:history-operation:v1\0{}", request.operation_key).as_bytes()
+        coding_assistant_runtime::hashing::sha256_hex(
+            format!("coding-assistant:history-operation:v1\0{}", request.operation_key).as_bytes()
         )
     ));
     let mut operation: Value = serde_json::from_slice(&fs::read(&operation_path)?)?;
     operation["committed"] = json!(false);
-    codewhale_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&operation)?)?;
+    coding_assistant_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&operation)?)?;
     let post_seed_retry: CanonicalThreadReceipt = client
         .post(&endpoint)
         .json(&request)
@@ -1505,9 +1505,9 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
     );
     let directory = sessions_dir.clone();
     let session_id = receipt.session_id.clone();
-    let ticket = codewhale_engine::test_support::env_scope_ticket();
-    let saved = codewhale_runtime::runtime_control::owner_work(move || {
-        let _scope = codewhale_engine::test_support::join_env_scope(ticket);
+    let ticket = coding_assistant_engine::test_support::env_scope_ticket();
+    let saved = coding_assistant_runtime::runtime_control::owner_work(move || {
+        let _scope = coding_assistant_engine::test_support::join_env_scope(ticket);
         Ok(SessionManager::new(directory)?.load_session_snapshot(&session_id)?)
     })
     .await?;
@@ -1522,7 +1522,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
     );
     assert_eq!(saved.messages.len(), 3);
     assert_eq!(saved.metadata.runtime_store.as_ref(), Some(&binding));
-    let full: codewhale_protocol::CanonicalThreadSnapshot = client
+    let full: coding_assistant_protocol::CanonicalThreadSnapshot = client
         .get(format!(
             "http://{addr}/v1/threads/{}/history",
             receipt.runtime_thread_id
@@ -1537,7 +1537,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         Some(receipt.session_id.as_str())
     );
     assert_eq!(full.data_dir, binding.data_dir);
-    let full: codewhale_engine::session_manager::SavedSession =
+    let full: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(full.session)?;
     assert_eq!(
         full.journal
@@ -1596,7 +1596,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         receipt, repeated,
         "a legitimate successor does not remint the import"
     );
-    let full: codewhale_protocol::CanonicalThreadSnapshot = client
+    let full: coding_assistant_protocol::CanonicalThreadSnapshot = client
         .get(format!(
             "http://{addr}/v1/threads/{}/history",
             receipt.runtime_thread_id
@@ -1606,7 +1606,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         .error_for_status()?
         .json()
         .await?;
-    let full: codewhale_engine::session_manager::SavedSession =
+    let full: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(full.session)?;
     assert!(serde_json::to_string(&full)?.contains("retained inactive branch"));
     assert!(serde_json::to_string(&full.messages)?.contains("canonical successor"));
@@ -1636,7 +1636,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         .json()
         .await?;
     assert_eq!(adopted, repeated);
-    let full: codewhale_protocol::CanonicalThreadSnapshot = client
+    let full: coding_assistant_protocol::CanonicalThreadSnapshot = client
         .get(format!(
             "http://{addr}/v1/threads/{}/history",
             receipt.runtime_thread_id
@@ -1646,16 +1646,16 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
         .error_for_status()?
         .json()
         .await?;
-    let full: codewhale_engine::session_manager::SavedSession =
+    let full: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(full.session)?;
     assert!(serde_json::to_string(&full.journal)?.contains("legacy linked branch evidence"));
     assert!(!serde_json::to_string(&full.messages)?.contains("legacy linked branch evidence"));
     assert!(serde_json::to_string(&full.messages)?.contains("canonical successor"));
     let directory = sessions_dir;
     let session_id = receipt.session_id.clone();
-    let ticket = codewhale_engine::test_support::env_scope_ticket();
-    codewhale_runtime::runtime_control::owner_work(move || {
-        let _scope = codewhale_engine::test_support::join_env_scope(ticket);
+    let ticket = coding_assistant_engine::test_support::env_scope_ticket();
+    coding_assistant_runtime::runtime_control::owner_work(move || {
+        let _scope = coding_assistant_engine::test_support::join_env_scope(ticket);
         let manager = SessionManager::new(directory.clone())?;
         let _lease = manager.reserve_session_for_external_write(&session_id)?;
         fs::remove_file(directory.join(format!("{session_id}.json")))?;
@@ -1682,7 +1682,7 @@ async fn canonical_history_import_runs_real_engine_retains_all_branches_and_refu
     assert_eq!(
         runtime
             .list_threads(
-                codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                 None
             )
             .await?
@@ -1739,7 +1739,7 @@ impl HistoryOperationFixture {
         Ok(Self {
             addr,
             runtime,
-            client: codewhale_release::tls::reqwest_client_builder()
+            client: coding_assistant_release::tls::reqwest_client_builder()
                 .default_headers(headers)
                 .build()?,
             sessions_dir,
@@ -1754,10 +1754,10 @@ impl HistoryOperationFixture {
     fn mutation(
         &self,
         key: &str,
-        mutation: codewhale_protocol::CanonicalThreadMutation,
-    ) -> codewhale_protocol::CanonicalThreadMutationRequest {
+        mutation: coding_assistant_protocol::CanonicalThreadMutation,
+    ) -> coding_assistant_protocol::CanonicalThreadMutationRequest {
         let binding = self.runtime.session_store_binding();
-        codewhale_protocol::CanonicalThreadMutationRequest {
+        coding_assistant_protocol::CanonicalThreadMutationRequest {
             version: 1,
             operation_key: key.into(),
             expected_data_dir: binding.data_dir,
@@ -1768,8 +1768,8 @@ impl HistoryOperationFixture {
     }
     async fn submit(
         &self,
-        request: &codewhale_protocol::CanonicalThreadMutationRequest,
-    ) -> Result<codewhale_protocol::CanonicalThreadReceipt> {
+        request: &coding_assistant_protocol::CanonicalThreadMutationRequest,
+    ) -> Result<coding_assistant_protocol::CanonicalThreadReceipt> {
         Ok(self
             .client
             .post(self.url("/v1/thread-history/mutate"))
@@ -1780,7 +1780,7 @@ impl HistoryOperationFixture {
             .json()
             .await?)
     }
-    async fn snapshot(&self, id: &str) -> Result<codewhale_protocol::CanonicalThreadSnapshot> {
+    async fn snapshot(&self, id: &str) -> Result<coding_assistant_protocol::CanonicalThreadSnapshot> {
         Ok(self
             .client
             .get(self.url(&format!("/v1/threads/{id}/history")))
@@ -1792,12 +1792,12 @@ impl HistoryOperationFixture {
     }
     async fn lookup(
         &self,
-        request: &codewhale_protocol::CanonicalThreadMutationRequest,
-    ) -> Result<codewhale_protocol::CanonicalThreadOperationStatus> {
+        request: &coding_assistant_protocol::CanonicalThreadMutationRequest,
+    ) -> Result<coding_assistant_protocol::CanonicalThreadOperationStatus> {
         Ok(self
             .client
             .post(self.url("/v1/thread-history/operations/lookup"))
-            .json(&codewhale_protocol::CanonicalThreadOperationLookup {
+            .json(&coding_assistant_protocol::CanonicalThreadOperationLookup {
                 version: request.version,
                 operation_key: request.operation_key.clone(),
                 expected_data_dir: request.expected_data_dir.clone(),
@@ -1810,15 +1810,15 @@ impl HistoryOperationFixture {
             .json()
             .await?)
     }
-    async fn import_branched_source(&self) -> Result<codewhale_protocol::CanonicalThreadReceipt> {
+    async fn import_branched_source(&self) -> Result<coding_assistant_protocol::CanonicalThreadReceipt> {
         self.import_branched_source_with_goal(None).await
     }
     async fn import_branched_source_with_goal(
         &self,
-        goal: Option<codewhale_protocol::ThreadGoal>,
-    ) -> Result<codewhale_protocol::CanonicalThreadReceipt> {
+        goal: Option<coding_assistant_protocol::ThreadGoal>,
+    ) -> Result<coding_assistant_protocol::CanonicalThreadReceipt> {
         let binding = self.runtime.session_store_binding();
-        let request = codewhale_protocol::CanonicalHistoryImportRequest {
+        let request = coding_assistant_protocol::CanonicalHistoryImportRequest {
             version: 1,
             operation_key: "operation-source-full-branches".into(),
             expected_data_dir: binding.data_dir,
@@ -1826,7 +1826,7 @@ impl HistoryOperationFixture {
             target_runtime_thread_id: None,
             workspace: self.workspace.clone(),
             model: Some("deepseek-v4-pro".into()),
-            history: codewhale_protocol::LegacyThreadHistory {
+            history: coding_assistant_protocol::LegacyThreadHistory {
                 goal,
                 version: 1,
                 state_store_id: "f".repeat(64),
@@ -1840,7 +1840,7 @@ impl HistoryOperationFixture {
                 ]
                 .into_iter()
                 .map(
-                    |(id, parent_entry_id, role, content)| codewhale_protocol::MessageRecord {
+                    |(id, parent_entry_id, role, content)| coding_assistant_protocol::MessageRecord {
                         id,
                         thread_id: "original-operation-source".into(),
                         role: role.into(),
@@ -1868,11 +1868,11 @@ impl HistoryOperationFixture {
 #[tokio::test]
 async fn canonical_create_commits_one_identity_and_read_only_lookup_has_no_turn_effect()
 -> Result<()> {
-    use codewhale_protocol::{CanonicalThreadMutation, CanonicalThreadOperationStatus};
+    use coding_assistant_protocol::{CanonicalThreadMutation, CanonicalThreadOperationStatus};
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let request = fixture.mutation(
         "actual-create-intent",
@@ -1894,7 +1894,7 @@ async fn canonical_create_commits_one_identity_and_read_only_lookup_has_no_turn_
             assert_eq!(receipt, recovered);
             assert_eq!(
                 association.kind,
-                codewhale_protocol::CanonicalThreadOperationKind::Create
+                coding_assistant_protocol::CanonicalThreadOperationKind::Create
             );
             assert!(association.source_runtime_thread_id.is_none());
         }
@@ -1911,7 +1911,7 @@ async fn canonical_create_commits_one_identity_and_read_only_lookup_has_no_turn_
         fixture
             .runtime
             .list_threads(
-                codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                 None
             )
             .await?
@@ -1941,7 +1941,7 @@ async fn canonical_create_commits_one_identity_and_read_only_lookup_has_no_turn_
             .status(),
         StatusCode::CONFLICT
     );
-    let mut wrong_scope = codewhale_protocol::CanonicalThreadOperationLookup {
+    let mut wrong_scope = coding_assistant_protocol::CanonicalThreadOperationLookup {
         version: 1,
         operation_key: request.operation_key,
         expected_data_dir: request.expected_data_dir,
@@ -1976,18 +1976,18 @@ async fn canonical_create_commits_one_identity_and_read_only_lookup_has_no_turn_
 #[tokio::test]
 async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after_successor()
 -> Result<()> {
-    use codewhale_protocol::{
+    use coding_assistant_protocol::{
         CanonicalHistoryOptions, CanonicalHistorySource, CanonicalThreadMutation,
         CanonicalThreadOperationStatus,
     };
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let original = fixture.import_branched_source().await?;
     let snapshot = fixture.snapshot(&original.runtime_thread_id).await?;
-    let source: codewhale_engine::session_manager::SavedSession =
+    let source: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(snapshot.session.clone())?;
     let selected = source.journal.as_ref().context("source graph")?.entries[3]
         .id
@@ -2011,7 +2011,7 @@ async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after
     assert_ne!(original.runtime_thread_id, receipt.runtime_thread_id);
     // The selected branch has two messages, unlike the three-message source.
     // Inspect raw publication before the protected loader can restore its count.
-    let raw: codewhale_engine::session_manager::SavedSession = serde_json::from_slice(&fs::read(
+    let raw: coding_assistant_engine::session_manager::SavedSession = serde_json::from_slice(&fs::read(
         fixture
             .sessions_dir
             .join(format!("{}.json", receipt.session_id)),
@@ -2032,25 +2032,25 @@ async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after
         .join("turn-operations")
         .join(format!(
             "history_{}.json",
-            codewhale_runtime::hashing::sha256_hex(
-                format!("codewhale:history-operation:v1\0{}", request.operation_key).as_bytes()
+            coding_assistant_runtime::hashing::sha256_hex(
+                format!("coding-assistant:history-operation:v1\0{}", request.operation_key).as_bytes()
             )
         ));
     let mut prepared: Value = serde_json::from_slice(&fs::read(&operation_path)?)?;
     assert_eq!(
         prepared["target_document_digest"],
-        json!(codewhale_engine::runtime_threads::manager::history::saved_document_digest(&raw)?),
+        json!(coding_assistant_engine::runtime_threads::manager::history::saved_document_digest(&raw)?),
         "Fork recovery binds the exact shorter branch count published to disk"
     );
     // Model interruption after complete publication but before the intent commit.
     prepared["committed"] = json!(false);
-    codewhale_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&prepared)?)?;
+    coding_assistant_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&prepared)?)?;
     let association = match fixture.lookup(&request).await? {
         CanonicalThreadOperationStatus::Pending { association, .. } => association,
         other => anyhow::bail!("expected prepared Fork intent: {other:?}"),
     };
-    let recovery = codewhale_protocol::CanonicalThreadOperationRecovery {
-        operation: codewhale_protocol::CanonicalThreadOperationLookup {
+    let recovery = coding_assistant_protocol::CanonicalThreadOperationRecovery {
+        operation: coding_assistant_protocol::CanonicalThreadOperationLookup {
             version: request.version,
             operation_key: request.operation_key.clone(),
             expected_data_dir: request.expected_data_dir.clone(),
@@ -2092,7 +2092,7 @@ async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after
     assert_eq!(prepared_detail.items.len(), recovered_detail.items.len());
     assert!(fixture.model.captured_requests().is_empty());
     let fork = fixture.snapshot(&receipt.runtime_thread_id).await?;
-    let fork: codewhale_engine::session_manager::SavedSession =
+    let fork: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(fork.session)?;
     assert_eq!(
         fork.journal.as_ref().context("fork graph")?.entries,
@@ -2142,7 +2142,7 @@ async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after
             assert_eq!(known, receipt);
             assert_eq!(
                 association.kind,
-                codewhale_protocol::CanonicalThreadOperationKind::Fork
+                coding_assistant_protocol::CanonicalThreadOperationKind::Fork
             );
             assert_eq!(
                 association.source_session_id.as_deref(),
@@ -2186,27 +2186,27 @@ async fn canonical_fork_keeps_all_branches_selects_exact_leaf_and_recovers_after
 #[tokio::test]
 async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_refuses_tamper()
 -> Result<()> {
-    use codewhale_protocol::{
+    use coding_assistant_protocol::{
         CanonicalHistoryOptions, CanonicalHistorySource, CanonicalThreadMutation,
         CanonicalThreadOperationStatus,
     };
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let original = fixture.import_branched_source().await?;
     let snapshot = fixture.snapshot(&original.runtime_thread_id).await?;
-    let source: codewhale_engine::session_manager::SavedSession =
+    let source: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(snapshot.session)?;
     let mut offered = source
         .messages
         .iter()
         .map(serde_json::to_value)
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    offered.push(serde_json::to_value(codewhale_models::Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+    offered.push(serde_json::to_value(coding_assistant_models::Message {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "genuine new offered suffix".into(),
             cache_control: None,
         }],
@@ -2234,7 +2234,7 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
     assert_eq!(receipt.runtime_thread_id, original.runtime_thread_id);
     assert_eq!(receipt.session_id, original.session_id);
     // Inspect the exact publication before a protected loader can normalize it.
-    let raw: codewhale_engine::session_manager::SavedSession = serde_json::from_slice(&fs::read(
+    let raw: coding_assistant_engine::session_manager::SavedSession = serde_json::from_slice(&fs::read(
         fixture
             .sessions_dir
             .join(format!("{}.json", receipt.session_id)),
@@ -2244,7 +2244,7 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
     let published_journal = raw.journal.as_ref().context("published full journal")?;
     let offered_leaf = format!(
         "offered:{}:3",
-        codewhale_runtime::hashing::sha256_hex(request.operation_key.as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(request.operation_key.as_bytes())
     );
     assert_eq!(
         published_journal.leaf_id.as_deref(),
@@ -2262,7 +2262,7 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
         "only the non-overlapping offered user suffix is seeded"
     );
     let full = fixture.snapshot(&receipt.runtime_thread_id).await?;
-    let full: codewhale_engine::session_manager::SavedSession =
+    let full: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_value(full.session)?;
     assert_eq!(full.journal.as_ref().unwrap().entries.len(), 5);
     assert_eq!(full.messages.len(), 4);
@@ -2277,24 +2277,24 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
         .join("turn-operations")
         .join(format!(
             "history_{}.json",
-            codewhale_runtime::hashing::sha256_hex(
-                format!("codewhale:history-operation:v1\0{}", request.operation_key).as_bytes()
+            coding_assistant_runtime::hashing::sha256_hex(
+                format!("coding-assistant:history-operation:v1\0{}", request.operation_key).as_bytes()
             )
         ));
     let mut operation: Value = serde_json::from_slice(&fs::read(&operation_path)?)?;
     assert_eq!(
         operation["target_document_digest"],
-        json!(codewhale_engine::runtime_threads::manager::history::saved_document_digest(&raw)?),
+        json!(coding_assistant_engine::runtime_threads::manager::history::saved_document_digest(&raw)?),
         "the retained recovery witness must bind the exact count and offered leaf published to disk"
     );
     operation["committed"] = json!(false);
-    codewhale_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&operation)?)?;
+    coding_assistant_util::utils::write_atomic(&operation_path, &serde_json::to_vec(&operation)?)?;
     let association = match fixture.lookup(&request).await? {
         CanonicalThreadOperationStatus::Pending { association, .. } => association,
         other => anyhow::bail!("expected published pending intent: {other:?}"),
     };
-    let recovery = codewhale_protocol::CanonicalThreadOperationRecovery {
-        operation: codewhale_protocol::CanonicalThreadOperationLookup {
+    let recovery = coding_assistant_protocol::CanonicalThreadOperationRecovery {
+        operation: coding_assistant_protocol::CanonicalThreadOperationLookup {
             version: request.version,
             operation_key: request.operation_key.clone(),
             expected_data_dir: request.expected_data_dir.clone(),
@@ -2331,7 +2331,7 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
         StatusCode::CONFLICT
     );
     let mut wrong = recovery.clone();
-    wrong.association.kind = codewhale_protocol::CanonicalThreadOperationKind::Fork;
+    wrong.association.kind = coding_assistant_protocol::CanonicalThreadOperationKind::Fork;
     assert_eq!(
         fixture
             .client
@@ -2389,24 +2389,24 @@ async fn canonical_resume_offered_suffix_settles_once_and_full_graph_witness_ref
     let file = fixture
         .sessions_dir
         .join(format!("{}.json", receipt.session_id));
-    let mut tampered: codewhale_engine::session_manager::SavedSession =
+    let mut tampered: coding_assistant_engine::session_manager::SavedSession =
         serde_json::from_slice(&fs::read(&file)?)?;
     let entry = &mut tampered
         .journal
         .as_mut()
         .context("tampered full graph")?
         .entries[3];
-    let codewhale_runtime::session_tree::SessionEntryKind::Message { message } =
+    let coding_assistant_runtime::session_tree::SessionEntryKind::Message { message } =
         std::sync::Arc::make_mut(&mut entry.kind)
     else {
         anyhow::bail!("inactive fixture entry lost its message");
     };
-    let codewhale_models::ContentBlock::Text { text, .. } = &mut message.content[0] else {
+    let coding_assistant_models::ContentBlock::Text { text, .. } = &mut message.content[0] else {
         anyhow::bail!("inactive fixture text missing");
     };
     *text = "tampered inactive branch".into();
-    codewhale_util::utils::write_atomic(&file, &serde_json::to_vec(&tampered)?)?;
-    let lookup = codewhale_protocol::CanonicalThreadOperationLookup {
+    coding_assistant_util::utils::write_atomic(&file, &serde_json::to_vec(&tampered)?)?;
+    let lookup = coding_assistant_protocol::CanonicalThreadOperationLookup {
         version: 1,
         operation_key: request.operation_key,
         expected_data_dir: request.expected_data_dir,
@@ -2444,13 +2444,13 @@ async fn canonical_import_preserves_paused_goal_and_retry_never_overwrites_later
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
-    let source = codewhale_protocol::ThreadGoal {
+    let source = coding_assistant_protocol::ThreadGoal {
         thread_id: "original-operation-source".into(),
         goal_id: Uuid::new_v4().to_string(),
         objective: "preserve the actual prior goal".into(),
-        status: codewhale_protocol::ThreadGoalStatus::Active,
+        status: coding_assistant_protocol::ThreadGoalStatus::Active,
         token_budget: Some(1000),
         tokens_used: 41,
         time_used_seconds: 9,
@@ -2472,14 +2472,14 @@ async fn canonical_import_preserves_paused_goal_and_retry_never_overwrites_later
         .context("imported actual owner goal")?;
     let mut expected = source.clone();
     expected.thread_id = receipt.runtime_thread_id.clone();
-    expected.status = codewhale_protocol::ThreadGoalStatus::Paused;
+    expected.status = coding_assistant_protocol::ThreadGoalStatus::Paused;
     assert_eq!(
         goal, expected,
         "source counters/timestamps persist without authorizing provider work"
     );
     assert!(fixture.model.captured_requests().is_empty());
     let mut later = goal;
-    later.status = codewhale_protocol::ThreadGoalStatus::Complete;
+    later.status = coding_assistant_protocol::ThreadGoalStatus::Complete;
     later.updated_at += 7;
     later.tokens_used += 4;
     fixture.runtime.save_goal(later.clone()).await?;
@@ -2508,12 +2508,12 @@ async fn canonical_import_preserves_paused_goal_and_retry_never_overwrites_later
 #[tokio::test]
 async fn canonical_fork_copies_local_goal_under_source_witness_and_never_replays_evolution()
 -> Result<()> {
-    use codewhale_engine::session_manager::{SessionGoalState, SessionGoalStatus, SessionManager};
-    use codewhale_protocol::{CanonicalHistorySource, CanonicalThreadMutation};
+    use coding_assistant_engine::session_manager::{SessionGoalState, SessionGoalStatus, SessionManager};
+    use coding_assistant_protocol::{CanonicalHistorySource, CanonicalThreadMutation};
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let original = fixture.import_branched_source().await?;
     let manager = SessionManager::new(fixture.sessions_dir.clone())?;
@@ -2587,7 +2587,7 @@ async fn canonical_fork_copies_local_goal_under_source_witness_and_never_replays
         .sessions_dir
         .join(".goals")
         .join(format!("{}.json", original.session_id));
-    codewhale_util::utils::write_atomic(&goal_path, b"{corrupt-local-goal")?;
+    coding_assistant_util::utils::write_atomic(&goal_path, b"{corrupt-local-goal")?;
     assert_eq!(
         fixture
             .client
@@ -2607,26 +2607,26 @@ async fn canonical_fork_copies_local_goal_under_source_witness_and_never_replays
 #[tokio::test]
 async fn native_fork_routes_keep_full_graph_local_goal_and_captured_session_directory() -> Result<()>
 {
-    use codewhale_engine::session_manager::{
+    use coding_assistant_engine::session_manager::{
         SavedSession, SessionGoalState, SessionGoalStatus, SessionManager,
     };
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     assert_ne!(
         fixture.sessions_dir,
-        codewhale_engine::session_manager::default_sessions_dir()?
+        coding_assistant_engine::session_manager::default_sessions_dir()?
     );
     let original = fixture.import_branched_source().await?;
     let manager = SessionManager::new(fixture.sessions_dir.clone())?;
     let mut source = manager.load_session_snapshot_bounded(
         &original.session_id,
-        codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES,
+        coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES,
     )?;
     source.window_title = Some("captured native source window".into());
-    source.work_state = Some(codewhale_engine::session_manager::SessionWorkState::default());
+    source.work_state = Some(coding_assistant_engine::session_manager::SessionWorkState::default());
     source.metadata.cost.session_cost_usd = 1.25;
     manager.save_session(&source)?;
     let source_bytes = fs::read(
@@ -2672,7 +2672,7 @@ async fn native_fork_routes_keep_full_graph_local_goal_and_captured_session_dire
             request
         };
         let response: Value = request.send().await?.error_for_status()?.json().await?;
-        let fork: codewhale_engine::runtime_threads::ThreadRecord =
+        let fork: coding_assistant_engine::runtime_threads::ThreadRecord =
             serde_json::from_value(if suffix == "fork" {
                 response
             } else {
@@ -2684,7 +2684,7 @@ async fn native_fork_routes_keep_full_graph_local_goal_and_captured_session_dire
             .as_ref()
             .context("native fork owns a session")?;
         let saved: SavedSession = manager
-            .load_session_snapshot_bounded(id, codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES)?;
+            .load_session_snapshot_bounded(id, coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES)?;
         let graph = saved.journal.as_ref().context("full native fork journal")?;
         assert!(
             source_entries
@@ -2734,13 +2734,13 @@ async fn native_fork_copy_refusal_never_publishes_a_shared_session_thread() -> R
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let original = fixture.import_branched_source().await?;
     let before = fixture
         .runtime
         .list_threads(
-            codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+            coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
             None,
         )
         .await?;
@@ -2748,7 +2748,7 @@ async fn native_fork_copy_refusal_never_publishes_a_shared_session_thread() -> R
         .sessions_dir
         .join(format!("{}.json", original.session_id));
     let original_bytes = fs::read(&path)?;
-    codewhale_util::utils::write_atomic(&path, b"{invalid-complete-source")?;
+    coding_assistant_util::utils::write_atomic(&path, b"{invalid-complete-source")?;
     let refused = fixture
         .client
         .post(fixture.url(&format!("/v1/threads/{}/fork", original.runtime_thread_id)))
@@ -2758,7 +2758,7 @@ async fn native_fork_copy_refusal_never_publishes_a_shared_session_thread() -> R
     let after = fixture
         .runtime
         .list_threads(
-            codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+            coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
             None,
         )
         .await?;
@@ -2772,7 +2772,7 @@ async fn native_fork_copy_refusal_never_publishes_a_shared_session_thread() -> R
         Some(original.session_id.clone())
     );
     assert_eq!(fs::read(&path)?, b"{invalid-complete-source");
-    codewhale_util::utils::write_atomic(&path, &original_bytes)?;
+    coding_assistant_util::utils::write_atomic(&path, &original_bytes)?;
     assert!(fixture.model.captured_requests().is_empty());
     Ok(())
 }
@@ -2783,14 +2783,14 @@ async fn attached_listener_forwards_isolated_desktop_browser_owner_and_preserves
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
 
-    let host_pkcs8 = codewhale_engine::mcp::generate_desktop_browser_owner_keypair_for_test();
-    let host_pubkey = codewhale_engine::mcp::desktop_browser_owner_public_key_for_test(&host_pkcs8);
-    let guest_pkcs8 = codewhale_engine::mcp::generate_desktop_browser_owner_keypair_for_test();
+    let host_pkcs8 = coding_assistant_engine::mcp::generate_desktop_browser_owner_keypair_for_test();
+    let host_pubkey = coding_assistant_engine::mcp::desktop_browser_owner_public_key_for_test(&host_pkcs8);
+    let guest_pkcs8 = coding_assistant_engine::mcp::generate_desktop_browser_owner_keypair_for_test();
     let guest_pubkey =
-        codewhale_engine::mcp::desktop_browser_owner_public_key_for_test(&guest_pkcs8);
-    let _host_owner_env = EnvVarGuard::set("CODEWHALE_BROWSER_OWNER_PUBLIC_KEY", &host_pubkey);
+        coding_assistant_engine::mcp::desktop_browser_owner_public_key_for_test(&guest_pkcs8);
+    let _host_owner_env = EnvVarGuard::set("CODING_ASSISTANT_BROWSER_OWNER_PUBLIC_KEY", &host_pubkey);
 
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -2927,7 +2927,7 @@ async fn attached_listener_forwards_isolated_desktop_browser_owner_and_preserves
     let browser_url = format!("http://127.0.0.1:45123/mcp/{tag}");
 
     let desktop_http = authenticated_http(desktop_token)?;
-    let wrong_sig = codewhale_engine::mcp::sign_desktop_browser_registration_for_test(
+    let wrong_sig = coding_assistant_engine::mcp::sign_desktop_browser_registration_for_test(
         &host_pkcs8,
         &desktop_ws,
         &browser_url,
@@ -2947,7 +2947,7 @@ async fn attached_listener_forwards_isolated_desktop_browser_owner_and_preserves
         .await?;
     assert_eq!(wrong_resp.status(), StatusCode::BAD_REQUEST);
 
-    let valid_sig = codewhale_engine::mcp::sign_desktop_browser_registration_for_test(
+    let valid_sig = coding_assistant_engine::mcp::sign_desktop_browser_registration_for_test(
         &guest_pkcs8,
         &desktop_ws,
         &browser_url,
@@ -2968,7 +2968,7 @@ async fn attached_listener_forwards_isolated_desktop_browser_owner_and_preserves
     assert_eq!(ok_resp.status(), StatusCode::CREATED);
 
     let cli_http = authenticated_http(cli_token)?;
-    let cli_sig_with_host = codewhale_engine::mcp::sign_desktop_browser_registration_for_test(
+    let cli_sig_with_host = coding_assistant_engine::mcp::sign_desktop_browser_registration_for_test(
         &host_pkcs8,
         &cli_ws,
         &browser_url,
@@ -2996,10 +2996,10 @@ impl HistoryOperationFixture {
     async fn create_with_role(
         &self,
         key: &str,
-    ) -> Result<codewhale_protocol::CanonicalThreadReceipt> {
+    ) -> Result<coding_assistant_protocol::CanonicalThreadReceipt> {
         self.submit(&self.mutation(
             key,
-            codewhale_protocol::CanonicalThreadMutation::Create {
+            coding_assistant_protocol::CanonicalThreadMutation::Create {
                 config: json!({
                     "model": "deepseek-v4-pro",
                     "role": "reviewer",
@@ -3009,15 +3009,15 @@ impl HistoryOperationFixture {
         ))
         .await
     }
-    fn saved(&self, id: &str) -> Result<codewhale_engine::session_manager::SavedSession> {
+    fn saved(&self, id: &str) -> Result<coding_assistant_engine::session_manager::SavedSession> {
         let manager =
-            codewhale_engine::session_manager::SessionManager::new(self.sessions_dir.clone())?;
+            coding_assistant_engine::session_manager::SessionManager::new(self.sessions_dir.clone())?;
         Ok(manager
-            .load_session_snapshot_bounded(id, codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES)?)
+            .load_session_snapshot_bounded(id, coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES)?)
     }
     async fn roles(
         &self,
-        receipt: &codewhale_protocol::CanonicalThreadReceipt,
+        receipt: &coding_assistant_protocol::CanonicalThreadReceipt,
     ) -> Result<(Option<String>, Option<String>)> {
         let thread = self.runtime.get_thread(&receipt.runtime_thread_id).await?;
         let saved = self.saved(&receipt.session_id)?;
@@ -3070,7 +3070,7 @@ async fn a_cleared_role_stays_cleared_when_its_document_is_saved_again() -> Resu
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let receipt = fixture.create_with_role("create-then-clear").await?;
     assert_eq!(fixture.roles(&receipt).await?, reviewer());
@@ -3100,12 +3100,12 @@ async fn saving_over_another_document_never_moves_its_role_into_the_thread() -> 
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
     let plain = fixture
         .runtime
         .create_thread(
-            codewhale_engine::runtime_threads::manager::CreateThreadRequest {
+            coding_assistant_engine::runtime_threads::manager::CreateThreadRequest {
                 workspace: Some(fixture.workspace.clone()),
                 ..Default::default()
             },
@@ -3113,8 +3113,8 @@ async fn saving_over_another_document_never_moves_its_role_into_the_thread() -> 
         .await?;
     fixture.run_turn(&plain.id).await?;
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture.sessions_dir.clone())?;
-    let mut other = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+        coding_assistant_engine::session_manager::SessionManager::new(fixture.sessions_dir.clone())?;
+    let mut other = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "other-conversation".into(),
         &[],
         "deepseek-v4-pro",
@@ -3123,7 +3123,7 @@ async fn saving_over_another_document_never_moves_its_role_into_the_thread() -> 
         None,
         Some("agent"),
     );
-    other.session_role = Some(codewhale_engine::session_roles::from_inline(
+    other.session_role = Some(coding_assistant_engine::session_roles::from_inline(
         "reviewer",
         REVIEWER_TEXT,
     )?);
@@ -3142,19 +3142,19 @@ async fn saving_over_another_document_never_moves_its_role_into_the_thread() -> 
 
 #[tokio::test]
 async fn a_role_reaches_saves_acp_documents_and_both_history_sources() -> Result<()> {
-    use codewhale_protocol::{
+    use coding_assistant_protocol::{
         CanonicalHistoryOptions, CanonicalHistorySource, CanonicalThreadMutation,
     };
     let _env = lock_test_env();
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let fixture = HistoryOperationFixture::new(&root).await?;
 
     let acp = fixture
         .runtime
         .create_thread(
-            codewhale_engine::runtime_threads::manager::CreateThreadRequest {
+            coding_assistant_engine::runtime_threads::manager::CreateThreadRequest {
                 workspace: Some(fixture.workspace.clone()),
                 role_text: Some(REVIEWER_TEXT.into()),
                 ..Default::default()
@@ -3202,11 +3202,11 @@ async fn a_role_reaches_saves_acp_documents_and_both_history_sources() -> Result
     document.metadata.runtime_store = None;
     document.metadata.publication_id = None;
     document.write_receipt = None;
-    codewhale_engine::session_manager::SessionManager::new(fixture.sessions_dir.clone())?
+    coding_assistant_engine::session_manager::SessionManager::new(fixture.sessions_dir.clone())?
         .save_session(&document)?;
     let document = fixture.saved("saved-source")?;
     let digest =
-        codewhale_engine::runtime_threads::manager::history::saved_document_digest(&document)?;
+        coding_assistant_engine::runtime_threads::manager::history::saved_document_digest(&document)?;
     let from_document = fixture
         .submit(&fixture.mutation(
             "fork-from-document",

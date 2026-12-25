@@ -9,7 +9,7 @@
 //! changelog as ..." workflows that previously required the user
 //! to drop into a terminal between turns.
 //!
-//! Registration is gated by [`codewhale_dependencies::resolve_pandoc`]
+//! Registration is gated by [`coding_assistant_dependencies::resolve_pandoc`]
 //! (see [`crate::tools::registry::ToolRegistryBuilder::with_pandoc_tools`]).
 //! When pandoc isn't installed the tool simply doesn't appear in the
 //! catalog, so the model never sees a binary it can't actually use.
@@ -176,13 +176,13 @@ impl ToolSpec for PandocConvertTool {
         // catalog build and the model's call should produce a clear
         // error rather than the cryptic "program not found" from raw
         // Command::spawn.
-        let pandoc = codewhale_dependencies::resolve_pandoc().ok_or_else(|| {
+        let pandoc = coding_assistant_dependencies::resolve_pandoc().ok_or_else(|| {
             ToolError::execution_failed(
                 "pandoc_convert: pandoc binary not found on PATH. \
                  Install pandoc 2.15 or newer (macOS: `brew install pandoc`; \
                  Linux: the release package from https://pandoc.org/installing.html, \
                  since older distro packages predate 2.15; \
-                 Windows: `winget install JohnMacFarlane.Pandoc`) and restart codewhale.",
+                 Windows: `winget install JohnMacFarlane.Pandoc`) and restart coding-assistant.",
             )
         })?;
         require_sandbox_support(&pandoc).await?;
@@ -190,7 +190,7 @@ impl ToolSpec for PandocConvertTool {
         let staging = if resolved_output_path.is_some() {
             Some(
                 tempfile::Builder::new()
-                    .prefix("codewhale-pandoc-")
+                    .prefix("coding-assistant-pandoc-")
                     .tempdir()
                     .map_err(|e| {
                         ToolError::execution_failed(format!(
@@ -321,7 +321,7 @@ async fn require_sandbox_support(pandoc: &str) -> Result<(), ToolError> {
     match version {
         Some(found) if found < MIN_SANDBOX_VERSION => Err(ToolError::execution_failed(format!(
             "pandoc_convert: pandoc {}.{} or newer is required (found {}.{}). \
-             Upgrade from https://pandoc.org/installing.html and restart codewhale.",
+             Upgrade from https://pandoc.org/installing.html and restart coding-assistant.",
             MIN_SANDBOX_VERSION.0, MIN_SANDBOX_VERSION.1, found.0, found.1
         ))),
         _ => Ok(()),
@@ -356,7 +356,7 @@ fn stage_pandoc_input_sync(
         .map(|ext| format!(".{ext}"))
         .unwrap_or_default();
     let mut staged = tempfile::Builder::new()
-        .prefix("codewhale-pandoc-in-")
+        .prefix("coding-assistant-pandoc-in-")
         .suffix(&ext_suffix)
         .tempfile()
         .map_err(|e| {
@@ -378,7 +378,7 @@ mod tests {
     use tempfile::tempdir;
 
     fn pandoc_present() -> bool {
-        codewhale_dependencies::resolve_pandoc().is_some()
+        coding_assistant_dependencies::resolve_pandoc().is_some()
     }
 
     fn pandoc_environment_unavailable(err: &ToolError) -> bool {

@@ -223,7 +223,7 @@ fn global_claude_is_last_resort_after_instructions_md() {
     let ws = tempdir().unwrap();
     let home = tempdir().unwrap();
     write(
-        &home.path().join(".codewhale/instructions.md"),
+        &home.path().join(".coding-assistant/instructions.md"),
         "GLOBAL_INSTRUCTIONS_WIN",
     );
     write(&home.path().join(".claude/CLAUDE.md"), "GLOBAL_CLAUDE_LAST");
@@ -233,7 +233,7 @@ fn global_claude_is_last_resort_after_instructions_md() {
     assert!(text.contains("GLOBAL_INSTRUCTIONS_WIN"), "{text}");
     assert!(
         !text.contains("GLOBAL_CLAUDE_LAST"),
-        "a foreign file never outranks codewhale's own:\n{text}"
+        "a foreign file never outranks coding-assistant's own:\n{text}"
     );
 }
 
@@ -268,7 +268,7 @@ fn global_claude_is_read_when_nothing_else_exists() {
 fn symlinked_duplicate_is_loaded_once() {
     let ws = tempdir().unwrap();
     let home = tempdir().unwrap();
-    let global = home.path().join(".codewhale/AGENTS.md");
+    let global = home.path().join(".coding-assistant/AGENTS.md");
     write(&global, "SHARED_SYMLINK_BODY");
     std::os::unix::fs::symlink(&global, ws.path().join("AGENTS.md")).expect("symlink");
 
@@ -322,7 +322,7 @@ fn per_scope_budgets_are_independent() {
     let ws = tempdir().unwrap();
     let home = tempdir().unwrap();
     write(
-        &home.path().join(".codewhale/AGENTS.md"),
+        &home.path().join(".coding-assistant/AGENTS.md"),
         format!("GLOBAL {}", "g".repeat(4_000)).as_str(),
     );
     write(&ws.path().join("AGENTS.md"), "PROJECT INTACT");
@@ -478,7 +478,7 @@ fn rules_share_the_project_scope_budget() {
     let ws = tempdir().unwrap();
     let home = tempdir().unwrap();
     write(&ws.path().join("AGENTS.md"), &"I".repeat(1_000));
-    write(&ws.path().join(".codewhale/rules/a.md"), &"R".repeat(4_000));
+    write(&ws.path().join(".coding-assistant/rules/a.md"), &"R".repeat(4_000));
 
     let tokens_for_instructions = estimate_instruction_tokens(&"I".repeat(1_000));
     let (_ctx, assembly) = assemble(
@@ -500,7 +500,7 @@ fn rules_block_is_head_trimmed_with_numbers() {
     let ws = tempdir().unwrap();
     let home = tempdir().unwrap();
     write(&ws.path().join("AGENTS.md"), "SHORT");
-    write(&ws.path().join(".codewhale/rules/a.md"), &"R".repeat(8_000));
+    write(&ws.path().join(".coding-assistant/rules/a.md"), &"R".repeat(8_000));
 
     let (_ctx, assembly) = assemble(ws.path(), home.path(), &[], &budgets(10_000, 400));
     let block = assembly.block.unwrap_or_default();
@@ -585,7 +585,7 @@ fn rules_cap_is_reported() {
     for index in 0..MAX_RULES_FILES + 5 {
         write(
             &ws.path()
-                .join(format!(".codewhale/rules/rule_{index:03}.md")),
+                .join(format!(".coding-assistant/rules/rule_{index:03}.md")),
             "rule body",
         );
     }

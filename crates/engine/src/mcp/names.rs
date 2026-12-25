@@ -41,8 +41,8 @@ pub(crate) fn validate_config_server_names(config: &McpConfig) -> Result<()> {
 ///
 /// The length prefix written by [`qualified_plugin_server_name`] exists so
 /// this split is unambiguous even when a plugin or server name contains `-`.
-/// Display surfaces use it to show `codewhale-account-plugins/codewhale-plugins`
-/// instead of the wire key `plugin-25-codewhale-account-plugins-codewhale-plugins`,
+/// Display surfaces use it to show `coding-assistant-account-plugins/coding-assistant-plugins`
+/// instead of the wire key `plugin-25-coding-assistant-account-plugins-coding-assistant-plugins`,
 /// which reads as noise in a list and tells a person nothing.
 #[must_use]
 pub fn split_qualified_plugin_server_name(qualified: &str) -> Option<(&str, &str)> {
@@ -70,7 +70,7 @@ mod tests {
     #[test]
     fn a_qualified_plugin_server_name_round_trips_through_its_split() {
         for (plugin, server) in [
-            ("codewhale-account-plugins", "codewhale-plugins"),
+            ("coding-assistant-account-plugins", "coding-assistant-plugins"),
             ("kimi-datasource", "data"),
             ("a", "b"),
             ("dash-heavy-name-here", "server-with-dashes"),

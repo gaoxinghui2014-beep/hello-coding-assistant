@@ -32,7 +32,7 @@ fn assert_terminal_stream_error(output: Output, expected_fragment: &str) {
 
 #[test]
 fn invalid_workflow_input_is_terminal_ndjson() {
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .args([
             "workflow-tool",
             "--approval-source",
@@ -50,7 +50,7 @@ fn missing_profile_is_terminal_ndjson() {
     let dir = tempfile::tempdir().expect("tempdir");
     let config = dir.path().join("config.toml");
     std::fs::write(&config, "provider = \"vllm\"\n").expect("write config");
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .arg("--config")
         .arg(&config)
         .args([
@@ -62,7 +62,7 @@ fn missing_profile_is_terminal_ndjson() {
             "--input-json",
             r#"{"action":"run"}"#,
         ])
-        .env("CODEWHALE_HOME", dir.path().join("codewhale-home"))
+        .env("CODING_ASSISTANT_HOME", dir.path().join("coding-assistant-home"))
         .output()
         .expect("run workflow-tool with missing profile");
     assert_terminal_stream_error(output, "Profile 'missing-profile' not found");
@@ -85,7 +85,7 @@ provider = "anthropic"
 "#,
     )
     .expect("write profile config");
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .arg("--config")
         .arg(&config)
         .args([
@@ -97,9 +97,9 @@ provider = "anthropic"
             "--input-json",
             r#"{"action":"run","script":"phase('offline')\nreturn {'ok': True}"}"#,
         ])
-        .env("CODEWHALE_HOME", dir.path().join("codewhale-home"))
+        .env("CODING_ASSISTANT_HOME", dir.path().join("coding-assistant-home"))
         .env("DEEPSEEK_API_KEY_SOURCE", "cli")
-        .env("CODEWHALE_CLI_API_KEY", "profile-switch-secret")
+        .env("CODING_ASSISTANT_CLI_API_KEY", "profile-switch-secret")
         .output()
         .expect("run profile-switched workflow-tool");
 

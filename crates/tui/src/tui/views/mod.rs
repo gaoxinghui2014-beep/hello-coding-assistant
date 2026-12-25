@@ -20,20 +20,20 @@ use crate::tui::history::SubAgentCell;
 use crate::tui::ocean::OceanColumn;
 use crate::tui::tideline::{SettingApplySemantics, SettingAuthority, SettingFact, UiSnapshot};
 use crate::tui::widgets::agent_card::AgentLifecycle;
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_app_server::exec_agent::summarize_tool_output;
-use codewhale_config::ProviderKind;
-use codewhale_engine::tools::UserInputResponse;
-use codewhale_engine::tools::subagent::{
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_app_server::exec_agent::summarize_tool_output;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::tools::UserInputResponse;
+use coding_assistant_engine::tools::subagent::{
     SubAgentAssignment, SubAgentResult, SubAgentStatus, localized_whale_display_names,
 };
-use codewhale_localization::{
+use coding_assistant_localization::{
     Locale, MessageId, configured_locale_is_partial_pack, normalize_configured_locale, tr, tr_key,
 };
-use codewhale_palette as palette;
-use codewhale_runtime::config::{ApprovalPolicyControl, Config};
-use codewhale_runtime::settings::Settings;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::{ApprovalPolicyControl, Config};
+use coding_assistant_runtime::settings::Settings;
+use coding_assistant_tui_kit::menu_style;
 
 mod agent_view_stack;
 pub mod automations;
@@ -117,7 +117,7 @@ struct ModalPaint {
     settings_water: Option<OceanColumn>,
     theme: Option<palette::UiTheme>,
     ocean: Option<OceanColumn>,
-    caps: Option<codewhale_ratatui::Caps>,
+    caps: Option<coding_assistant_ratatui::Caps>,
 }
 
 thread_local! {
@@ -172,7 +172,7 @@ impl ModalThemeScope {
     pub(crate) fn with_ocean(
         theme: Option<palette::UiTheme>,
         ocean: Option<OceanColumn>,
-        caps: Option<codewhale_ratatui::Caps>,
+        caps: Option<coding_assistant_ratatui::Caps>,
     ) -> Self {
         let previous = ACTIVE_MODAL_THEME.with(|slot| {
             slot.replace(ModalPaint {
@@ -334,7 +334,7 @@ fn render_framed_block(
             return None;
         }
         let max_pill = (inner_border_span / 2).max(4);
-        let fitted = codewhale_tui_kit::ui_text::semantic_truncate(trimmed, max_pill);
+        let fitted = coding_assistant_tui_kit::ui_text::semantic_truncate(trimmed, max_pill);
         let pill_w = UnicodeWidthStr::width(fitted.as_str());
         if pill_w == 0 || pill_w + 6 > inner_border_span {
             return None;
@@ -350,7 +350,7 @@ fn render_framed_block(
         .map_or(0, |(text, _)| UnicodeWidthStr::width(text.as_str()) + 2);
     let title_budget = inner_border_span.saturating_sub(reserved_right + 2);
     let trimmed_title = frame.title.trim();
-    let title_text = codewhale_tui_kit::ui_text::semantic_truncate(trimmed_title, title_budget);
+    let title_text = coding_assistant_tui_kit::ui_text::semantic_truncate(trimmed_title, title_budget);
     let title_end = 3 + title_text.width();
     let mut block = Block::default()
         .borders(Borders::ALL)
@@ -370,7 +370,7 @@ fn render_framed_block(
     if let Some((bottom, style)) = frame.bottom_right {
         let trimmed = bottom.trim();
         if !trimmed.is_empty() && inner_border_span >= 8 {
-            let fitted = codewhale_tui_kit::ui_text::semantic_truncate(
+            let fitted = coding_assistant_tui_kit::ui_text::semantic_truncate(
                 trimmed,
                 inner_border_span.saturating_sub(2),
             );
@@ -1079,7 +1079,7 @@ pub enum PreferenceOverride {
 #[derive(Debug, Clone)]
 pub enum ViewEvent {
     AccountModelSelected {
-        access: codewhale_runtime::config::AccountModelAccess,
+        access: coding_assistant_runtime::config::AccountModelAccess,
         api_base: String,
         account_id: String,
         expected_revision: String,
@@ -1110,7 +1110,7 @@ pub enum ViewEvent {
         /// Lossy / arity-aware fingerprint, used to scope *approvals*.
         approval_grouping_key: String,
         /// Permission rules to append when the decision approves.
-        persistent_rules: Vec<codewhale_config::ToolAskRule>,
+        persistent_rules: Vec<coding_assistant_config::ToolAskRule>,
         subject: Option<String>,
     },
     SearchConsentEnabled {
@@ -1171,7 +1171,7 @@ pub enum ViewEvent {
         workspace: std::path::PathBuf,
     },
     SessionRenamed {
-        metadata: Box<codewhale_engine::session_manager::SessionMetadata>,
+        metadata: Box<coding_assistant_engine::session_manager::SessionMetadata>,
     },
     /// A session's archive flag was flipped (#2934 / #4397).
     ///
@@ -1180,7 +1180,7 @@ pub enum ViewEvent {
     /// archive, which is exactly the kind of small lie that erodes trust in
     /// every other receipt.
     SessionArchived {
-        metadata: Box<codewhale_engine::session_manager::SessionMetadata>,
+        metadata: Box<coding_assistant_engine::session_manager::SessionMetadata>,
     },
     SessionDeleted {
         session_id: String,
@@ -1194,12 +1194,12 @@ pub enum ViewEvent {
     /// fields let the handler skip work when nothing changed and craft a clear
     /// status message.
     ModelPickerApplied {
-        route_selection: Option<codewhale_engine::model_inventory::RouteSelection>,
+        route_selection: Option<coding_assistant_engine::model_inventory::RouteSelection>,
         model: String,
-        identity: Option<codewhale_runtime::config::ProviderIdentity>,
-        effort: codewhale_engine::reasoning_preference::ReasoningEffort,
+        identity: Option<coding_assistant_runtime::config::ProviderIdentity>,
+        effort: coding_assistant_engine::reasoning_preference::ReasoningEffort,
         previous_model: String,
-        previous_effort: codewhale_engine::reasoning_preference::ReasoningEffort,
+        previous_effort: coding_assistant_engine::reasoning_preference::ReasoningEffort,
         context_window_override: Option<Option<u32>>,
         save_as_startup_default: bool,
     },
@@ -1223,13 +1223,13 @@ pub enum ViewEvent {
     /// Re-resolve readiness + rebuild catalog rows for the open model picker.
     ModelPickerRefresh,
     ModelPickerTogglePin {
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         /// Exact named route for `Custom`; built-in providers leave this unset.
         provider_id: Option<String>,
         model: String,
     },
     ModelPickerMovePin {
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         /// Exact named route for `Custom`; built-in providers leave this unset.
         provider_id: Option<String>,
         model: String,
@@ -1238,7 +1238,7 @@ pub enum ViewEvent {
     /// `⇧F` in the picker: add the row's exact route to the team (the
     /// selected saved team), or remove it when it is already there (design §10 F1).
     ModelPickerToggleFleet {
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         /// Exact named route for `Custom`; built-in providers leave this unset.
         provider_id: Option<String>,
         model: String,
@@ -1251,10 +1251,10 @@ pub enum ViewEvent {
     },
     FleetProfileRoutePicked {
         editor_id: uuid::Uuid,
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         provider_id: Option<String>,
         model: String,
-        reasoning: Option<codewhale_engine::reasoning_preference::ReasoningEffort>,
+        reasoning: Option<coding_assistant_engine::reasoning_preference::ReasoningEffort>,
     },
     FleetProfileRouteCommitRequested {
         editor_id: uuid::Uuid,
@@ -1274,14 +1274,14 @@ pub enum ViewEvent {
     FleetRoutePicked {
         target: crate::tui::views::fleet_detail::FleetRouteTarget,
         editor_id: uuid::Uuid,
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         /// Exact named route for `Custom`; built-in providers leave this unset.
         provider_id: Option<String>,
         model: String,
-        reasoning: Option<codewhale_engine::reasoning_preference::ReasoningEffort>,
+        reasoning: Option<coding_assistant_engine::reasoning_preference::ReasoningEffort>,
     },
     ModelPickerNeedsAuth {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
         model: String,
         reason: String,
     },
@@ -1307,14 +1307,14 @@ pub enum ViewEvent {
     /// that already has credentials — the handler should perform the same
     /// switch as `AppAction::SwitchProvider`.
     ProviderPickerApplied {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
     },
     /// Emitted by the `/provider` picker after the user types an API key
     /// inline for a provider that lacked one. The handler validates the key
     /// live; on success it reopens the guided flow at the model-pick stage
     /// without persisting yet (#3875).
     ProviderPickerApiKeySubmitted {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
         api_key: String,
         /// Endpoint chosen in the wizard's billing-route stage, applied to the
         /// verification config only — nothing is written until confirm (#4526).
@@ -1324,7 +1324,7 @@ pub enum ViewEvent {
     /// accepted provider + model. The handler persists the key (and model)
     /// via the comment-preserving config path, then performs the switch.
     ProviderPickerSetupConfirmed {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
         api_key: String,
         model: String,
         context_window: Option<u32>,
@@ -1355,31 +1355,31 @@ pub enum ViewEvent {
     /// Emitted only after the picker showed owner, exact path, and the full
     /// read-only side-effect contract and the user explicitly confirmed it.
     ProviderPickerExternalConsentConfirmed {
-        provider: codewhale_config::ProviderKind,
-        consent_provider: codewhale_config::ProviderKind,
-        source: codewhale_config::ExternalCredentialSource,
+        provider: coding_assistant_config::ProviderKind,
+        consent_provider: coding_assistant_config::ProviderKind,
+        source: coding_assistant_config::ExternalCredentialSource,
         path: std::path::PathBuf,
     },
     /// One-step revocation from a provider row that currently has consent.
     ProviderPickerExternalConsentRevoked {
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
     },
     /// Emitted by the `/provider` picker (the `M` action) to jump straight to
     /// the `/model` picker pre-filtered to the highlighted provider (#3083).
     ProviderPickerOpenModels {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
     },
     /// Emitted by `/provider` `T`: probe `/models` and refresh readiness
     /// without treating a 2xx as model-ready (#5350).
     ProviderPickerTestConnection {
-        identity: codewhale_runtime::config::ProviderIdentity,
+        identity: coding_assistant_runtime::config::ProviderIdentity,
         /// Restore Catalog vs Configured after the probe. Must not force
         /// the all-providers catalog if the user was on configured-only.
         catalog_view: bool,
     },
     /// Emitted by the `/mode` picker when the user chooses a mode.
     ModeSelected {
-        mode: codewhale_config::AppMode,
+        mode: coding_assistant_config::AppMode,
     },
     ConversationModeSelected {
         id: String,
@@ -1389,27 +1389,27 @@ pub enum ViewEvent {
     /// updates `app.status_items` immediately and persists on `final_save`
     /// so the footer animates without a write per keystroke.
     StatusItemsUpdated {
-        items: Vec<codewhale_runtime::config::StatusItem>,
+        items: Vec<coding_assistant_runtime::config::StatusItem>,
         final_save: bool,
     },
     /// Emitted by the `/hotbar` setup wizard when the user saves the draft
     /// bindings. The host updates live config state; disk persistence is
     /// handled by the follow-up persistence slice.
     HotbarSetupSaved {
-        bindings: Vec<codewhale_config::HotbarBindingToml>,
+        bindings: Vec<coding_assistant_config::HotbarBindingToml>,
     },
     /// Emitted by the constitution-first setup shell when a staged setup-state
-    /// record should be committed atomically to `$CODEWHALE_HOME/setup_state.json`.
+    /// record should be committed atomically to `$CODING_ASSISTANT_HOME/setup_state.json`.
     SetupStateCommitRequested {
-        state: codewhale_config::SetupState,
+        state: coding_assistant_config::SetupState,
         message: String,
     },
     /// Emitted by the constitution-first setup shell when accepting a guided
     /// structured user-global constitution. The host commits the constitution
     /// and matching setup-state record together.
     SetupConstitutionCommitRequested {
-        constitution: codewhale_config::UserConstitution,
-        state: codewhale_config::SetupState,
+        constitution: coding_assistant_config::UserConstitution,
+        state: coding_assistant_config::SetupState,
         message: String,
     },
     /// Emitted by the setup Constitution card (`A`, provider route ready) to
@@ -1423,7 +1423,7 @@ pub enum ViewEvent {
     SetupConstitutionModelDraftRequested {
         draft: crate::tui::setup::GuidedConstitutionDraft,
         freeform_note: Option<String>,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
     },
     /// Emitted by the fleet setup Review step (`m`) to ask the configured
     /// model to draft the agent profile the wizard describes. The host
@@ -1445,7 +1445,7 @@ pub enum ViewEvent {
         /// as `provider`: the ratified profile must preserve the operator's
         /// explicit choice, not whatever the model echoed.
         reasoning_effort: Option<String>,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
     },
     /// Emitted by the `/fleet` roster view (`s` / Enter) to edit a member.
     /// The host routes a selected v2 Fleet to its exact editor and uses the
@@ -1474,8 +1474,8 @@ pub enum ViewEvent {
     /// atomically in the explicitly selected project or personal scope.
     FleetProfileDraftCommitRequested {
         editor_id: uuid::Uuid,
-        draft: Box<codewhale_engine::fleet::profile::FleetProfileDraft>,
-        scope: codewhale_engine::fleet::profile::FleetProfileScope,
+        draft: Box<coding_assistant_engine::fleet::profile::FleetProfileDraft>,
+        scope: coding_assistant_engine::fleet::profile::FleetProfileScope,
         expected: Option<String>,
     },
     /// Emitted by the Fleet setup Model step when the user selects a route that
@@ -1493,7 +1493,7 @@ pub enum ViewEvent {
     /// and confirmed an explicit preset/config diff.
     SetupRuntimePresetApplyRequested {
         preset: crate::tui::setup::SetupRuntimePreset,
-        state: codewhale_config::SetupState,
+        state: coding_assistant_config::SetupState,
         message: String,
     },
     /// Emitted by the setup Provider/Model readiness card to hand off to the
@@ -1560,7 +1560,7 @@ pub enum ViewEvent {
     /// import / update / remove / trust action. The host runs the mutation
     /// controller and rebuilds the open manager view.
     SkillMutationRequested {
-        request: codewhale_skills::mutation::SkillMutationRequest,
+        request: coding_assistant_skills::mutation::SkillMutationRequest,
     },
     /// Toggle owned-only vs compatible audit scan inside the skills manager.
     SkillsManagerToggleCompatible,
@@ -1680,7 +1680,7 @@ pub struct ViewStack {
     focus_texture: FocusTextureMode,
     /// Theme snapshot for the texture pass, set alongside the mode each
     /// frame. `None` (e.g. tests that never opt in) disables the texture.
-    focus_texture_theme: Option<codewhale_palette::UiTheme>,
+    focus_texture_theme: Option<coding_assistant_palette::UiTheme>,
     /// When the input context on top became visible — pushed, advanced, or
     /// revealed by closing or removing the views above it. A key observed before
     /// this instant was typed at something else and must never answer an
@@ -1714,7 +1714,7 @@ pub struct ViewTick {
 fn view_is_approval_for_gate(view: &dyn ModalView, gate: &str) -> bool {
     view.kind() == ModalKind::Approval
         && view.approval_request_id().is_some_and(|tool_id| {
-            codewhale_app_server::remote_control::projected_approval_id(tool_id) == gate
+            coding_assistant_app_server::remote_control::projected_approval_id(tool_id) == gate
         })
 }
 
@@ -1756,7 +1756,7 @@ impl ViewStack {
     /// Set the focus-context texture mode and theme for subsequent renders
     /// (#4823 prototype). Called once per frame from the UI render path with
     /// the parsed setting; a plain enum/theme copy, no allocation.
-    pub fn set_focus_texture(&mut self, mode: FocusTextureMode, theme: codewhale_palette::UiTheme) {
+    pub fn set_focus_texture(&mut self, mode: FocusTextureMode, theme: coding_assistant_palette::UiTheme) {
         self.focus_texture = mode;
         self.focus_texture_theme = Some(theme);
     }
@@ -1960,7 +1960,7 @@ impl ViewStack {
         let top = self.top_identity();
         self.views.push(Box::new(view));
         self.note_top_change(top);
-        tracing::debug!(target: "codewhale_tui::view_stack", action = "push", kind = ?kind, depth = self.views.len(), "view pushed");
+        tracing::debug!(target: "coding_assistant_tui::view_stack", action = "push", kind = ?kind, depth = self.views.len(), "view pushed");
     }
 
     /// Push an already-boxed view back onto the stack. Used by call sites
@@ -1974,7 +1974,7 @@ impl ViewStack {
         let top = self.top_identity();
         self.views.push(view);
         self.note_top_change(top);
-        tracing::debug!(target: "codewhale_tui::view_stack", action = "push_boxed", kind = ?kind, depth = self.views.len(), "view pushed");
+        tracing::debug!(target: "coding_assistant_tui::view_stack", action = "push_boxed", kind = ?kind, depth = self.views.len(), "view pushed");
     }
 
     /// Bring an existing view to the top of the stack without rebuilding it.
@@ -2014,7 +2014,7 @@ impl ViewStack {
         let popped = self.views.pop();
         self.note_top_change(top);
         if let Some(view) = popped.as_ref() {
-            tracing::debug!(target: "codewhale_tui::view_stack", action = "pop", kind = ?view.kind(), depth = self.views.len(), "view popped");
+            tracing::debug!(target: "coding_assistant_tui::view_stack", action = "pop", kind = ?view.kind(), depth = self.views.len(), "view popped");
         }
         popped
     }
@@ -2048,7 +2048,7 @@ impl ViewStack {
         for view in &self.views {
             let view_area = self.effective_area_for(view.as_ref(), area);
             let region = view.occupied_region(view_area);
-            codewhale_tui_kit::osc8::overlay_frame_links(region, Vec::new());
+            coding_assistant_tui_kit::osc8::overlay_frame_links(region, Vec::new());
             prepare_room(
                 region,
                 Rect::default(),
@@ -2124,7 +2124,7 @@ impl ViewStack {
             ViewAction::None | ViewAction::Redraw => {}
             ViewAction::Close => {
                 if let Some(view) = self.views.pop() {
-                    tracing::debug!(target: "codewhale_tui::view_stack", action = "close", kind = ?view.kind(), depth = self.views.len(), "view closed via action");
+                    tracing::debug!(target: "coding_assistant_tui::view_stack", action = "close", kind = ?view.kind(), depth = self.views.len(), "view closed via action");
                 }
             }
             ViewAction::Emit(event) => {
@@ -2133,7 +2133,7 @@ impl ViewStack {
             ViewAction::EmitAndClose(event) => {
                 events.push(event);
                 if let Some(view) = self.views.pop() {
-                    tracing::debug!(target: "codewhale_tui::view_stack", action = "emit_and_close", kind = ?view.kind(), depth = self.views.len(), "view closed via action");
+                    tracing::debug!(target: "coding_assistant_tui::view_stack", action = "emit_and_close", kind = ?view.kind(), depth = self.views.len(), "view closed via action");
                 }
             }
         }
@@ -2258,12 +2258,12 @@ impl ConfigRow {
 
     /// The schema declaration behind this row. `None` means the key is not
     /// declared, and the row is dropped before the view is built.
-    fn schema(&self) -> Option<&'static codewhale_config::SettingDef> {
-        codewhale_config::setting(&self.key)
+    fn schema(&self) -> Option<&'static coding_assistant_config::SettingDef> {
+        coding_assistant_config::setting(&self.key)
     }
 
     /// The row's `ui` block. `None` means "declared, but not shown".
-    fn ui(&self) -> Option<&'static codewhale_config::SettingUi> {
+    fn ui(&self) -> Option<&'static coding_assistant_config::SettingUi> {
         self.schema().and_then(|def| def.ui.as_ref())
     }
 
@@ -2341,7 +2341,7 @@ struct ConfigRowFacts {
     /// and startup lanes are then unavailable, never a default in disguise.
     store_error: Option<String>,
     explicit_preference: bool,
-    config_source: Option<codewhale_runtime::config::PreferenceConfigSource>,
+    config_source: Option<coding_assistant_runtime::config::PreferenceConfigSource>,
     reset: Option<PreferenceOverride>,
 }
 
@@ -2608,12 +2608,12 @@ impl ConfigCategory {
     /// The schema tab id this category renders.
     fn id(self) -> &'static str {
         match self {
-            ConfigCategory::Appearance => codewhale_config::settings_schema::TAB_APPEARANCE,
-            ConfigCategory::ModelsProviders => codewhale_config::settings_schema::TAB_MODELS,
-            ConfigCategory::Work => codewhale_config::settings_schema::TAB_WORK,
-            ConfigCategory::ToolsMcp => codewhale_config::settings_schema::TAB_TOOLS,
-            ConfigCategory::Trust => codewhale_config::settings_schema::TAB_TRUST,
-            ConfigCategory::Advanced => codewhale_config::settings_schema::TAB_ADVANCED,
+            ConfigCategory::Appearance => coding_assistant_config::settings_schema::TAB_APPEARANCE,
+            ConfigCategory::ModelsProviders => coding_assistant_config::settings_schema::TAB_MODELS,
+            ConfigCategory::Work => coding_assistant_config::settings_schema::TAB_WORK,
+            ConfigCategory::ToolsMcp => coding_assistant_config::settings_schema::TAB_TOOLS,
+            ConfigCategory::Trust => coding_assistant_config::settings_schema::TAB_TRUST,
+            ConfigCategory::Advanced => coding_assistant_config::settings_schema::TAB_ADVANCED,
         }
     }
 
@@ -2847,14 +2847,14 @@ impl ConfigView {
             }
             Err(error) => (Settings::default(), Some(error.to_string())),
         };
-        let (config, config_error) = match codewhale_plugins::providers::load_config(
+        let (config, config_error) = match coding_assistant_plugins::providers::load_config(
             app.config_path.clone(),
             app.config_profile.as_deref(),
         ) {
             Ok(config) => (config, None),
             Err(error) => (Config::default(), Some(error.to_string())),
         };
-        let motion_override = codewhale_runtime::settings::detect_low_motion_override();
+        let motion_override = coding_assistant_runtime::settings::detect_low_motion_override();
         let motion_facts = |facts: ConfigRowFacts| match motion_override {
             Some(source) => facts.overridden(source.is_environment(), source.label()),
             None => facts,
@@ -3016,7 +3016,7 @@ impl ConfigView {
                 value: settings.reasoning_effort.as_deref().map_or_else(
                     || tr(app.ui_locale, MessageId::ConfigDefaultReasoning).to_string(),
                     |value| {
-                        codewhale_engine::reasoning_preference::ReasoningEffort::from_setting_for_provider(
+                        coding_assistant_engine::reasoning_preference::ReasoningEffort::from_setting_for_provider(
                             value,
                             app.api_provider,
                         )
@@ -3052,7 +3052,7 @@ impl ConfigView {
             shell_row,
             ConfigRow {
                 key: "telemetry".to_string(),
-                value: codewhale_engine::telemetry_notice::saved_preference_enabled(&config).to_string(),
+                value: coding_assistant_engine::telemetry_notice::saved_preference_enabled(&config).to_string(),
                 editable: true,
                 scope: ConfigScope::Saved,
                 // Telemetry is a trust decision, not a network knob.
@@ -3449,7 +3449,7 @@ impl ConfigView {
                     .fleet
                     .as_ref()
                     .map(|fleet| fleet.exec.max_spawn_depth)
-                    .unwrap_or_else(|| codewhale_config::FleetExecConfig::default().max_spawn_depth)
+                    .unwrap_or_else(|| coding_assistant_config::FleetExecConfig::default().max_spawn_depth)
                     .to_string(),
                 editable: false,
                 scope: ConfigScope::Saved,
@@ -3481,20 +3481,20 @@ impl ConfigView {
                             .replace("{state}", &state);
                         let owner_path = tr(app.ui_locale, MessageId::ProviderExternalOwnerPath)
                             .replace("{owner}", status.owner)
-                            .replace("{path}", &codewhale_config::quote_os_path(&status.path));
+                            .replace("{path}", &coding_assistant_config::quote_os_path(&status.path));
                         let pinned_warning = status.ambient_path_changed.then(|| {
                             tr(app.ui_locale, MessageId::ProviderExternalPinnedPathWarning)
                                 .replace("{owner}", status.owner)
-                                .replace("{path}", &codewhale_config::quote_os_path(&status.path))
+                                .replace("{path}", &coding_assistant_config::quote_os_path(&status.path))
                         });
                         let semantics = match status.access {
-                            codewhale_config::ExternalCredentialAccess::Disabled => {
+                            coding_assistant_config::ExternalCredentialAccess::Disabled => {
                                 tr(app.ui_locale, MessageId::ProviderExternalDisabledDetail)
                             }
-                            codewhale_config::ExternalCredentialAccess::ReadOnly => {
+                            coding_assistant_config::ExternalCredentialAccess::ReadOnly => {
                                 tr(app.ui_locale, MessageId::ProviderExternalReadOnlySemantics)
                             }
-                            codewhale_config::ExternalCredentialAccess::Managed => {
+                            coding_assistant_config::ExternalCredentialAccess::Managed => {
                                 tr(app.ui_locale, MessageId::ProviderExternalManagedDetail)
                             }
                         };
@@ -3530,7 +3530,7 @@ impl ConfigView {
         });
         rows.extend(experimental_rows::experimental_config_rows(&config));
         rows.extend(
-            codewhale_config::notifications::NotificationSetting::ALL
+            coding_assistant_config::notifications::NotificationSetting::ALL
                 .into_iter()
                 .map(|setting| ConfigRow {
                     key: format!("notifications.{}", setting.key()),
@@ -3548,7 +3548,7 @@ impl ConfigView {
         // settable through `/set`); a row the schema does not declare at all
         // cannot be placed, labelled, or edited, so it is not painted either.
         rows.retain(|row| row.ui().is_some());
-        rows.sort_by_key(|row| codewhale_config::setting_index(&row.key).unwrap_or(usize::MAX));
+        rows.sort_by_key(|row| coding_assistant_config::setting_index(&row.key).unwrap_or(usize::MAX));
 
         // A row whose store failed to load carries the error instead of a
         // default: its value reads unavailable, it is not editable (writing
@@ -3593,7 +3593,7 @@ impl ConfigView {
                 }
             }
             if row.facts.store == SettingStore::WorkspaceConfig {
-                use codewhale_runtime::config::PreferenceConfigSource;
+                use coding_assistant_runtime::config::PreferenceConfigSource;
                 let source_key = if row.key.starts_with("notifications.") {
                     "notifications"
                 } else {
@@ -4099,7 +4099,7 @@ impl ConfigView {
             .iter()
             .position(|idx| *idx == self.selected)
             .unwrap_or(0);
-        let next = codewhale_tui_kit::list_nav::wrap_index(current, matches.len(), delta);
+        let next = coding_assistant_tui_kit::list_nav::wrap_index(current, matches.len(), delta);
 
         self.selected = matches[next];
         self.clear_hover();
@@ -4149,11 +4149,11 @@ impl ConfigView {
     }
 
     #[cfg(test)]
-    fn settings_sections(&self) -> Vec<codewhale_ratatui::SettingsSection<'static>> {
+    fn settings_sections(&self) -> Vec<coding_assistant_ratatui::SettingsSection<'static>> {
         self.category_match_counts()
             .into_iter()
             .map(|(category, count)| {
-                codewhale_ratatui::SettingsSection::new(
+                coding_assistant_ratatui::SettingsSection::new(
                     category.label(self.locale).into_owned(),
                     count,
                 )
@@ -4209,7 +4209,7 @@ impl ConfigView {
         if row.facts.kind != ConfigRowKind::Setting {
             return false;
         }
-        let Some(def) = codewhale_config::setting(&row.key) else {
+        let Some(def) = coding_assistant_config::setting(&row.key) else {
             return false;
         };
         if def.default.is_empty() {
@@ -4271,7 +4271,7 @@ impl ConfigView {
     }
 
     fn winning_source(&self, row: &ConfigRow) -> Cow<'static, str> {
-        use codewhale_runtime::config::PreferenceConfigSource;
+        use coding_assistant_runtime::config::PreferenceConfigSource;
         if row.facts.authority_detail == Some("Fleet [operator].reasoning") {
             return Cow::Borrowed("Fleet [operator].reasoning");
         }
@@ -4294,7 +4294,7 @@ impl ConfigView {
                 PreferenceConfigSource::Managed(_) => self.tr(MessageId::ConfigSourceManaged),
                 PreferenceConfigSource::Fleet(_) => Cow::Borrowed("Fleet [operator].reasoning"),
                 PreferenceConfigSource::Project(path) => {
-                    Cow::Owned(codewhale_config::quote_os_path(path))
+                    Cow::Owned(coding_assistant_config::quote_os_path(path))
                 }
             };
         }
@@ -4701,9 +4701,9 @@ impl ConfigView {
             && let Some(effective_currency) = effective
         {
             let saved_cost_currency =
-                codewhale_config::pricing::CostCurrency::from_setting(&row.value);
+                coding_assistant_config::pricing::CostCurrency::from_setting(&row.value);
             let effective_cost_currency =
-                codewhale_config::pricing::CostCurrency::from_setting(effective_currency);
+                coding_assistant_config::pricing::CostCurrency::from_setting(effective_currency);
             if saved_cost_currency != effective_cost_currency {
                 return format!(
                     "{}{}",
@@ -4766,8 +4766,8 @@ fn config_base_url_row_value(app: &App) -> String {
 
 fn cost_currency_config_value(app: &App) -> String {
     match app.cost_currency {
-        codewhale_config::pricing::CostCurrency::Usd => "usd",
-        codewhale_config::pricing::CostCurrency::Cny => "cny",
+        coding_assistant_config::pricing::CostCurrency::Usd => "usd",
+        coding_assistant_config::pricing::CostCurrency::Cny => "cny",
     }
     .to_string()
 }
@@ -4778,7 +4778,7 @@ fn cost_currency_config_value(app: &App) -> String {
 /// declared without a label message humanizes its key, and a `features.*` key
 /// wears the localized feature prefix.
 fn config_label_for_key_for_locale(locale: Locale, key: &str) -> String {
-    let declared = codewhale_config::setting(key)
+    let declared = coding_assistant_config::setting(key)
         .and_then(|def| def.ui.as_ref())
         .map(|ui| ui.label)
         .unwrap_or("");
@@ -4816,7 +4816,7 @@ fn humanize_config_key(key: &str) -> String {
 
 /// Localized description for a setting key.
 fn config_hint_for_key(locale: Locale, key: &str) -> Cow<'static, str> {
-    let declared = codewhale_config::setting(key)
+    let declared = coding_assistant_config::setting(key)
         .and_then(|def| def.ui.as_ref())
         .map(|ui| ui.description)
         .unwrap_or("");
@@ -4835,11 +4835,11 @@ fn config_default_placeholder_message(key: &str) -> Option<MessageId> {
 }
 
 fn config_boolean_key(key: &str) -> bool {
-    codewhale_config::setting(key).is_some_and(|def| def.is_bool())
+    coding_assistant_config::setting(key).is_some_and(|def| def.is_bool())
 }
 
 fn config_integer_key(key: &str) -> bool {
-    codewhale_config::setting(key).is_some_and(|def| def.is_int())
+    coding_assistant_config::setting(key).is_some_and(|def| def.is_int())
 }
 
 /// Selectable values for a key.
@@ -4853,7 +4853,7 @@ fn config_choice_values(key: &str) -> Option<Vec<String>> {
     match key {
         "theme" => {
             return Some(
-                codewhale_palette::SELECTABLE_THEMES
+                coding_assistant_palette::SELECTABLE_THEMES
                     .iter()
                     .map(|id| id.name().to_string())
                     .collect(),
@@ -4885,7 +4885,7 @@ fn config_choice_values(key: &str) -> Option<Vec<String>> {
         }
         _ => {}
     }
-    codewhale_config::setting(key)
+    coding_assistant_config::setting(key)
         .and_then(|def| def.values())
         .map(|values| values.into_iter().map(str::to_string).collect())
 }
@@ -4946,7 +4946,7 @@ fn config_choice_label(locale: Locale, key: &str, value: &str) -> String {
     if key == "reasoning_effort" && value == "default" {
         return tr(locale, MessageId::ConfigDefaultReasoning).into_owned();
     }
-    let declared = codewhale_config::setting(key);
+    let declared = coding_assistant_config::setting(key);
     let message = declared
         .and_then(|def| def.option(value))
         .map(|option| option.label)
@@ -4976,7 +4976,7 @@ fn config_choice_detail(locale: Locale, key: &str, value: &str) -> Cow<'static, 
     if key == "locale" && configured_locale_is_partial_pack(value) {
         return tr(locale, MessageId::ConfigLocalePartialDetail);
     }
-    let declared = codewhale_config::setting(key)
+    let declared = coding_assistant_config::setting(key)
         .and_then(|def| def.option(value))
         .map(|option| option.description)
         .filter(|description| !description.is_empty());
@@ -5135,16 +5135,16 @@ impl ModalView for ConfigView {
                     SettingStore::UserSettings if row.facts.config_source.is_some() => {
                         match row.facts.config_source.as_ref() {
                             Some(
-                                codewhale_runtime::config::PreferenceConfigSource::Managed(path)
-                                | codewhale_runtime::config::PreferenceConfigSource::Fleet(path)
-                                | codewhale_runtime::config::PreferenceConfigSource::Project(path),
+                                coding_assistant_runtime::config::PreferenceConfigSource::Managed(path)
+                                | coding_assistant_runtime::config::PreferenceConfigSource::Fleet(path)
+                                | coding_assistant_runtime::config::PreferenceConfigSource::Project(path),
                             ) => Some(path.as_path()),
                             _ => self.config_path.as_deref(),
                         }
                     }
                     SettingStore::UserSettings => self.settings_path.as_deref(),
                     SettingStore::WorkspaceConfig => match &row.facts.config_source {
-                        Some(codewhale_runtime::config::PreferenceConfigSource::Managed(path)) => {
+                        Some(coding_assistant_runtime::config::PreferenceConfigSource::Managed(path)) => {
                             Some(path.as_path())
                         }
                         _ => self.config_path.as_deref(),
@@ -5158,12 +5158,12 @@ impl ModalView for ConfigView {
                     .collect::<Vec<_>>()
                     .join("\n");
                 if row.key == "telemetry"
-                    && let Ok(path) = codewhale_config::SetupState::path()
+                    && let Ok(path) = coding_assistant_config::SetupState::path()
                 {
-                    content.push_str(&format!("\n\n{}", codewhale_config::quote_os_path(&path)));
+                    content.push_str(&format!("\n\n{}", coding_assistant_config::quote_os_path(&path)));
                 }
                 if let Some(path) = path {
-                    content.push_str(&format!("\n\n{}", codewhale_config::quote_os_path(path)));
+                    content.push_str(&format!("\n\n{}", coding_assistant_config::quote_os_path(path)));
                 }
                 ViewAction::Emit(ViewEvent::OpenTextPager {
                     title: config_label_for_key_for_locale(self.locale, &row.key),
@@ -5516,7 +5516,7 @@ impl ModalView for ConfigView {
 
                 for (choice_idx, choice) in choices.iter().enumerate().take(end).skip(start) {
                     let selected = choice_idx == edit.selected_choice;
-                    let marker = codewhale_tui_kit::glyphs::selection_marker(selected);
+                    let marker = coding_assistant_tui_kit::glyphs::selection_marker(selected);
                     let label = config_choice_label(self.locale, &edit.key, choice);
                     let line_y = inner.y.saturating_add(lines.len() as u16);
                     hitboxes.push((
@@ -5549,7 +5549,7 @@ impl ModalView for ConfigView {
                         < usize::from(inner.height)
                 {
                     lines.push(Line::from(Span::styled(
-                        codewhale_tui_kit::ui_text::semantic_truncate(
+                        coding_assistant_tui_kit::ui_text::semantic_truncate(
                             selected_detail.as_ref(),
                             usize::from(inner.width),
                         ),
@@ -5597,7 +5597,7 @@ impl ModalView for ConfigView {
             && row < body.height
             && body.width > 0
         {
-            use codewhale_tui_kit::ui_text::text_display_width;
+            use coding_assistant_tui_kit::ui_text::text_display_width;
             let caret = if edit.select_all {
                 edit.buffer.len()
             } else {
@@ -5635,7 +5635,7 @@ impl ConfigView {
         let ink = active_modal_theme().unwrap_or(palette::UI_THEME);
         let selected_style = active_modal_selection_style();
         let hover_style = menu_style::hovered_row_style().bg(ink.elevated_bg);
-        use codewhale_tui_kit::ui_text::text_display_width;
+        use coding_assistant_tui_kit::ui_text::text_display_width;
 
         let mut controls = Vec::new();
         let mut x = row.x;
@@ -5814,9 +5814,9 @@ fn setting_affordance(kind: SettingKind, on: Option<bool>) -> &'static str {
     match kind {
         SettingKind::Boolean => {
             if on == Some(true) {
-                codewhale_tui_kit::glyphs::CURRENT
+                coding_assistant_tui_kit::glyphs::CURRENT
             } else {
-                codewhale_tui_kit::glyphs::AVAILABLE
+                coding_assistant_tui_kit::glyphs::AVAILABLE
             }
         }
         SettingKind::Choice => "‹ ›",
@@ -5892,7 +5892,7 @@ pub(crate) fn render_settings_category_strip(
 ) -> CategoryStripHitboxes {
     let ink = active_modal_theme().unwrap_or(palette::UI_THEME);
     let hover_style = menu_style::hovered_row_style().bg(ink.elevated_bg);
-    use codewhale_tui_kit::ui_text::{text_display_width, truncate_line_to_width};
+    use coding_assistant_tui_kit::ui_text::{text_display_width, truncate_line_to_width};
 
     let mut hitboxes = CategoryStripHitboxes::default();
     if area.width < 4 || area.height == 0 || categories.is_empty() {
@@ -6125,10 +6125,10 @@ fn setting_operational_scope(row: &ConfigRow, apply: SettingApplySemantics) -> &
         SettingApplySemantics::UiNowEngineRestart => return "needs restart for engine",
         _ => {}
     }
-    match codewhale_runtime::config_keys::config_key_home(key) {
-        codewhale_runtime::config_keys::ConfigKeyHome::SettingsToml => "UI only · no model impact",
-        codewhale_runtime::config_keys::ConfigKeyHome::ConfigToml => "workspace runtime config",
-        codewhale_runtime::config_keys::ConfigKeyHome::Unknown => {
+    match coding_assistant_runtime::config_keys::config_key_home(key) {
+        coding_assistant_runtime::config_keys::ConfigKeyHome::SettingsToml => "UI only · no model impact",
+        coding_assistant_runtime::config_keys::ConfigKeyHome::ConfigToml => "workspace runtime config",
+        coding_assistant_runtime::config_keys::ConfigKeyHome::Unknown => {
             if matches!(
                 section,
                 ConfigSection::Display
@@ -6272,7 +6272,7 @@ impl ConfigView {
 
     fn setting_detail_lines(&self, row: &ConfigRow, width: usize) -> Vec<Line<'static>> {
         let ink = active_modal_theme().unwrap_or(palette::UI_THEME);
-        use codewhale_tui_kit::ui_text::semantic_truncate;
+        use coding_assistant_tui_kit::ui_text::semantic_truncate;
 
         let label = config_label_for_key_for_locale(self.locale, &row.key);
         let kind = self.editor_kind(row);
@@ -6338,7 +6338,7 @@ impl ConfigView {
                     }
                 }
                 if self.row_is_modified(row)
-                    && let Some(def) = codewhale_config::setting(&row.key)
+                    && let Some(def) = coding_assistant_config::setting(&row.key)
                     && !def.default.is_empty()
                 {
                     let default_label = config_choice_label(
@@ -6361,7 +6361,7 @@ impl ConfigView {
                 }
                 if kind == SettingKind::Choice {
                     let options = if row.key == "locale" {
-                        Some(codewhale_localization::configured_locale_values(" · "))
+                        Some(coding_assistant_localization::configured_locale_values(" · "))
                     } else {
                         SettingsRegistry::new(self)
                             .meta(row)
@@ -6500,7 +6500,7 @@ impl ConfigView {
             };
             lines.push(Line::from(vec![
                 Span::styled(
-                    format!("{} ", codewhale_tui_kit::glyphs::selection_marker(selected)),
+                    format!("{} ", coding_assistant_tui_kit::glyphs::selection_marker(selected)),
                     Style::default().fg(active_modal_accent_color()),
                 ),
                 Span::styled(
@@ -6562,13 +6562,13 @@ impl ConfigView {
         let context_percent = self.snapshot.context_budget.as_ref().map_or(0, |budget| {
             u8::try_from(budget.percent_basis_points / 100).unwrap_or(100)
         });
-        let mode = value_of("default_mode").map_or(codewhale_config::AppMode::Agent, |value| {
-            codewhale_config::AppMode::from_setting(&value)
+        let mode = value_of("default_mode").map_or(coding_assistant_config::AppMode::Agent, |value| {
+            coding_assistant_config::AppMode::from_setting(&value)
         });
         let approval = value_of("approval_mode")
             .or_else(|| value_of("permission_posture"))
-            .and_then(|value| codewhale_execpolicy::ApprovalMode::from_config_value(&value))
-            .unwrap_or(codewhale_execpolicy::ApprovalMode::AcceptEdits);
+            .and_then(|value| coding_assistant_execpolicy::ApprovalMode::from_config_value(&value))
+            .unwrap_or(coding_assistant_execpolicy::ApprovalMode::AcceptEdits);
         let (dial, dial_ink) = crate::tui::underwater::dial_chip_for(self.locale, mode, approval);
         let footer =
             crate::tui::phase_strip::TidelineFooter::new(&theme, (dial.as_ref(), dial_ink))
@@ -6792,7 +6792,7 @@ impl ConfigView {
                 buf,
             );
             if header.width > 0 {
-                use codewhale_tui_kit::ui_text::text_display_width;
+                use coding_assistant_tui_kit::ui_text::text_display_width;
                 let offset = text_display_width(&self.tr(MessageId::ConfigSearchLabel))
                     .saturating_add(text_display_width(&self.filter));
                 let x = header
@@ -6904,7 +6904,7 @@ impl ConfigView {
                     } else {
                         ""
                     };
-                    let rail = codewhale_tui_kit::glyphs::selection_marker(selected);
+                    let rail = coding_assistant_tui_kit::glyphs::selection_marker(selected);
                     let rail_style = if selected {
                         selected_style.fg(accent)
                     } else if hovered {
@@ -7071,7 +7071,7 @@ impl ConfigView {
                 String::new()
             };
             let band = vec![Line::from(Span::styled(
-                codewhale_tui_kit::ui_text::semantic_truncate(
+                coding_assistant_tui_kit::ui_text::semantic_truncate(
                     &bottom_text,
                     usize::from(inner.width),
                 ),
@@ -7095,7 +7095,7 @@ impl ConfigView {
                     ..bottom
                 };
                 Paragraph::new(Line::from(Span::styled(
-                    codewhale_tui_kit::ui_text::semantic_truncate(
+                    coding_assistant_tui_kit::ui_text::semantic_truncate(
                         &self.setting_detail_summary(row),
                         usize::from(inner.width).saturating_mul(usize::from(folded.height)),
                     ),
@@ -7308,9 +7308,9 @@ fn lifecycle_to_subagent_status(status: AgentLifecycle, reason: Option<&str>) ->
 /// row label and whale state show instead of the coarse `Running`.
 fn lifecycle_worker_status(
     status: AgentLifecycle,
-) -> Option<codewhale_engine::tools::subagent::AgentWorkerStatus> {
+) -> Option<coding_assistant_engine::tools::subagent::AgentWorkerStatus> {
     (status == AgentLifecycle::Pending)
-        .then_some(codewhale_engine::tools::subagent::AgentWorkerStatus::Queued)
+        .then_some(coding_assistant_engine::tools::subagent::AgentWorkerStatus::Queued)
 }
 
 fn live_subagent_result(
@@ -7994,7 +7994,7 @@ fn append_subagent_group(
     for agent in agents {
         let block_start = lines.len();
         let is_selected = agent.agent_id == selected_id;
-        let pad = codewhale_tui_kit::ui_text::pad_to_display_width;
+        let pad = coding_assistant_tui_kit::ui_text::pad_to_display_width;
         let id = truncate_view_text(&agent.agent_id, 11);
         let display_name = agent
             .nickname
@@ -8210,7 +8210,7 @@ fn format_agent_type(locale: Locale, agent_type: &FleetRole) -> Cow<'static, str
 fn format_agent_status(
     locale: Locale,
     status: &SubAgentStatus,
-    worker_status: Option<codewhale_engine::tools::subagent::AgentWorkerStatus>,
+    worker_status: Option<coding_assistant_engine::tools::subagent::AgentWorkerStatus>,
 ) -> (Cow<'static, str>, ratatui::style::Style, Option<&str>) {
     use ratatui::style::Style;
 
@@ -8218,7 +8218,7 @@ fn format_agent_status(
         // A worker that has not started yet waits; it is not running.
         SubAgentStatus::Running
             if worker_status
-                == Some(codewhale_engine::tools::subagent::AgentWorkerStatus::Queued) =>
+                == Some(coding_assistant_engine::tools::subagent::AgentWorkerStatus::Queued) =>
         {
             (
                 tr(locale, MessageId::AutomationRunStatusQueued),
@@ -8281,8 +8281,8 @@ fn truncate_view_text(text: &str, max_chars: usize) -> String {
 }
 
 fn fit_config_column(text: &str, width: usize) -> String {
-    codewhale_tui_kit::ui_text::pad_to_display_width(
-        &codewhale_tui_kit::ui_text::truncate_line_to_width(text, width),
+    coding_assistant_tui_kit::ui_text::pad_to_display_width(
+        &coding_assistant_tui_kit::ui_text::truncate_line_to_width(text, width),
         width,
     )
 }
@@ -8302,12 +8302,12 @@ mod tests {
     use crate::tui::history::{HistoryCell, SubAgentCell};
     use crate::tui::views::{CommandPaletteAction, SubAgentsView};
     use crate::tui::widgets::agent_card::{AgentLifecycle, FanoutCard};
-    use codewhale_agent_contract::role::FleetRole;
-    use codewhale_engine::tools::subagent::{SubAgentAssignment, SubAgentResult, SubAgentStatus};
-    use codewhale_localization::{Locale, MessageId, tr, tr_key};
-    use codewhale_palette as palette;
-    use codewhale_runtime::config::Config;
-    use codewhale_runtime::settings::Settings;
+    use coding_assistant_agent_contract::role::FleetRole;
+    use coding_assistant_engine::tools::subagent::{SubAgentAssignment, SubAgentResult, SubAgentStatus};
+    use coding_assistant_localization::{Locale, MessageId, tr, tr_key};
+    use coding_assistant_palette as palette;
+    use coding_assistant_runtime::config::Config;
+    use coding_assistant_runtime::settings::Settings;
     use crossterm::event::{
         KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
     };
@@ -8542,7 +8542,7 @@ mod tests {
         agent.agent_type = FleetRole::Builder;
         agent.assignment.role = Some("release".to_string());
         agent.assignment.objective = "verify localized row".to_string();
-        agent.runtime_permissions = Some(codewhale_protocol::fleet::FleetEffectivePermissions {
+        agent.runtime_permissions = Some(coding_assistant_protocol::fleet::FleetEffectivePermissions {
             write: true,
             network: true,
             shell: "read_only".to_string(),
@@ -8717,7 +8717,7 @@ mod tests {
     #[test]
     fn focus_texture_modes_keep_fullscreen_modal_usable_and_opaque() {
         let _lock = crate::test_support::lock_test_env();
-        let theme = codewhale_palette::ThemeId::Whale.ui_theme();
+        let theme = coding_assistant_palette::ThemeId::Whale.ui_theme();
         for mode in [FocusTextureMode::Scrim, FocusTextureMode::Grain] {
             for (w, h) in BLOCKER_SIZES {
                 let area = Rect::new(0, 0, w, h);
@@ -8775,7 +8775,7 @@ mod tests {
     /// survive at every blocker size.
     #[test]
     fn focus_texture_modes_keep_inline_modal_usable() {
-        let theme = codewhale_palette::ThemeId::Whale.ui_theme();
+        let theme = coding_assistant_palette::ThemeId::Whale.ui_theme();
         for mode in [FocusTextureMode::Scrim, FocusTextureMode::Grain] {
             for (w, h) in BLOCKER_SIZES {
                 let area = Rect::new(0, 0, w, h);
@@ -8997,7 +8997,7 @@ mod tests {
 
     fn create_test_app() -> App {
         let isolated_config_path =
-            crate::test_support::test_scratch_dir("codewhale-config-view-test").join("config.toml");
+            crate::test_support::test_scratch_dir("coding-assistant-config-view-test").join("config.toml");
         let options = TuiOptions {
             // ConfigView consults the app's persisted config. Point generic
             // tests at a unique absent file so developer or concurrent test
@@ -9006,7 +9006,7 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("."))
         };
         let mut app = App::new(options, &Config::default());
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app
     }
 
@@ -9015,7 +9015,7 @@ mod tests {
     ) -> (
         String,
         String,
-        codewhale_config::pricing::CostCurrency,
+        coding_assistant_config::pricing::CostCurrency,
         Locale,
     ) {
         let _guard = ConfigSettingsEnvGuard::new(settings_toml);
@@ -9079,7 +9079,7 @@ mod tests {
 
     fn writer_agent(id: &str) -> SubAgentResult {
         let mut agent = manager_agent(id, SubAgentStatus::Running);
-        agent.runtime_permissions = Some(codewhale_protocol::fleet::FleetEffectivePermissions {
+        agent.runtime_permissions = Some(coding_assistant_protocol::fleet::FleetEffectivePermissions {
             write: true,
             network: false,
             shell: "read_only".to_string(),
@@ -9216,13 +9216,13 @@ mod tests {
 
         let mut manager = manager_agent("agent_live", SubAgentStatus::Running);
         manager.nickname = Some(
-            codewhale_engine::tools::subagent::whale_name_for_id_in_locale("agent_live", "ja"),
+            coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale("agent_live", "ja"),
         );
         let manager_backed = subagent_view_agents(&app, &[manager]);
         assert_eq!(
             manager_backed[0].nickname.as_deref(),
             Some(
-                codewhale_engine::tools::subagent::whale_name_for_id_in_locale("agent_live", "en")
+                coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale("agent_live", "en")
                     .as_str()
             )
         );
@@ -9243,7 +9243,7 @@ mod tests {
         assert_eq!(
             agents[1].nickname.as_deref(),
             Some(
-                codewhale_engine::tools::subagent::whale_name_for_id_in_locale(
+                coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(
                     "agent_plain_lane",
                     "en"
                 )
@@ -9642,7 +9642,7 @@ consent_version = 1
         let _path = crate::test_support::EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &ambient_path);
         let mut app = create_test_app();
         app.config_path = Some(config_path);
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         let view = ConfigView::new_for_app(&app);
         let row = view
             .rows
@@ -9656,7 +9656,7 @@ consent_version = 1
         assert!(row.value.contains("remains pinned"), "{}", row.value);
         assert!(
             row.value
-                .contains(&codewhale_config::quote_os_path(&auth_path)),
+                .contains(&coding_assistant_config::quote_os_path(&auth_path)),
             "{}",
             row.value
         );
@@ -9670,7 +9670,7 @@ consent_version = 1
                 .contains("external-revoke --provider openai-codex")
         );
         assert_eq!(
-            codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
             (0, 0, 0, 0, 0)
         );
     }
@@ -9834,7 +9834,7 @@ api_key_env = "ACME_API_KEY"
         .expect("custom provider config");
         let mut app = create_test_app();
         app.config_path = Some(config_path);
-        app.set_provider_identity(codewhale_config::ProviderKind::Custom, "acme_ai");
+        app.set_provider_identity(coding_assistant_config::ProviderKind::Custom, "acme_ai");
         let mut view = ConfigView::new_for_app(&app);
         view.focus_key("provider");
 
@@ -9888,8 +9888,8 @@ api_key_env = "ACME_API_KEY"
     fn config_view_zai_model_row_has_no_derived_rows() {
         let _guard = ConfigSettingsEnvGuard::new("");
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Zai;
-        app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
+        app.api_provider = coding_assistant_config::ProviderKind::Zai;
+        app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
 
         let view = ConfigView::new_for_app(&app);
         let active = view
@@ -9917,7 +9917,7 @@ api_key_env = "ACME_API_KEY"
         // provider". Route rows must show the live route identity; saved
         // config is a startup/default fact, never the active receipt.
         let temp_root = std::env::temp_dir().join(format!(
-            "codewhale-stale-saved-provider-view-test-{}",
+            "coding-assistant-stale-saved-provider-view-test-{}",
             std::process::id()
         ));
         fs::create_dir_all(&temp_root).unwrap();
@@ -9931,10 +9931,10 @@ api_key_env = "ACME_API_KEY"
         let mut app = create_test_app();
         app.config_path = Some(config_path.clone());
         // Live session route, exactly as a /provider switch would leave it.
-        app.api_provider = codewhale_config::ProviderKind::Zai;
+        app.api_provider = coding_assistant_config::ProviderKind::Zai;
         app.model = "GLM-5.3".to_string();
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL.to_string();
 
         let view = ConfigView::new_for_app(&app);
 
@@ -9969,7 +9969,7 @@ api_key_env = "ACME_API_KEY"
             .expect("endpoint row for the live Z.ai route");
         assert_eq!(
             url_row.value,
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL
         );
         assert!(!view.rows.iter().any(|row| row.key == "base_url"));
     }
@@ -9979,11 +9979,11 @@ api_key_env = "ACME_API_KEY"
         let _guard = ConfigSettingsEnvGuard::new("");
         let mut app = create_test_app();
         for provider in [
-            codewhale_config::ProviderKind::Zai,
-            codewhale_config::ProviderKind::Xai,
-            codewhale_config::ProviderKind::Openrouter,
-            codewhale_config::ProviderKind::Ollama,
-            codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Zai,
+            coding_assistant_config::ProviderKind::Xai,
+            coding_assistant_config::ProviderKind::Openrouter,
+            coding_assistant_config::ProviderKind::Ollama,
+            coding_assistant_config::ProviderKind::Deepseek,
         ] {
             app.api_provider = provider;
             let view = ConfigView::new_for_app(&app);
@@ -10001,7 +10001,7 @@ api_key_env = "ACME_API_KEY"
         // the canonical config selection writer.
         let _guard = ConfigSettingsEnvGuard::new("default_model = \"deepseek-v4-pro\"\n");
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Zai;
+        app.api_provider = coding_assistant_config::ProviderKind::Zai;
 
         let view = ConfigView::new_for_app(&app);
         assert!(
@@ -10024,7 +10024,7 @@ api_key_env = "ACME_API_KEY"
     fn config_view_settings_rows_land_in_truthful_sections() {
         let _guard = ConfigSettingsEnvGuard::new("default_model = \"deepseek-v4-pro\"\n");
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Zai;
+        app.api_provider = coding_assistant_config::ProviderKind::Zai;
         let view = ConfigView::new_for_app(&app);
 
         let section_of = |key: &str| {
@@ -10094,7 +10094,7 @@ api_key_env = "ACME_API_KEY"
         // table row. The flag itself stays live in the feature backend,
         // diagnosed where vision runs instead of in Advanced.
         let temp_root = std::env::temp_dir().join(format!(
-            "codewhale-experimental-config-view-test-{}",
+            "coding-assistant-experimental-config-view-test-{}",
             std::process::id()
         ));
         fs::create_dir_all(&temp_root).unwrap();
@@ -10128,7 +10128,7 @@ vision_model = true
     #[test]
     fn config_view_shows_fleet_max_spawn_depth_from_config() {
         let temp_root = std::env::temp_dir().join(format!(
-            "codewhale-fleet-config-view-test-{}",
+            "coding-assistant-fleet-config-view-test-{}",
             std::process::id()
         ));
         fs::create_dir_all(&temp_root).unwrap();
@@ -10183,16 +10183,16 @@ max_spawn_depth = 2
         let workflow_keys = visible_row_keys(&view);
         assert_eq!(workflow_keys.first(), Some(&"workflow"));
         let expected_visible_notifications =
-            codewhale_config::notifications::NotificationSetting::ALL
+            coding_assistant_config::notifications::NotificationSetting::ALL
                 .iter()
                 .filter(|setting| {
                     let full_key = format!("notifications.{}", setting.key());
-                    codewhale_config::setting(&full_key).is_some_and(|def| def.ui.is_some())
+                    coding_assistant_config::setting(&full_key).is_some_and(|def| def.ui.is_some())
                 })
                 .count();
         assert_eq!(workflow_keys.len(), 1 + expected_visible_notifications);
         assert!(workflow_keys[1..].iter().all(|key| {
-            codewhale_config::notifications::NotificationSetting::parse(key).is_some()
+            coding_assistant_config::notifications::NotificationSetting::parse(key).is_some()
         }));
 
         view.clear_filter();
@@ -10226,7 +10226,7 @@ max_spawn_depth = 2
     #[test]
     fn config_view_uses_provider_url_for_non_deepseek_provider() {
         let temp_root = std::env::temp_dir().join(format!(
-            "codewhale-provider-url-view-test-{}",
+            "coding-assistant-provider-url-view-test-{}",
             std::process::id()
         ));
         fs::create_dir_all(&temp_root).unwrap();
@@ -10244,9 +10244,9 @@ base_url = "https://api.xiaomimimo.com/v1"
         .unwrap();
 
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::XiaomiMimo;
+        app.api_provider = coding_assistant_config::ProviderKind::XiaomiMimo;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL.to_string();
         app.ui_locale = Locale::Es419;
         app.config_path = Some(config_path.clone());
         let mut view = ConfigView::new_for_app(&app);
@@ -10260,7 +10260,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         // nothing overrides it), not a config-file re-read, and is a receipt.
         assert_eq!(
             row.value,
-            codewhale_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL
         );
         assert!(!row.editable);
         assert!(!view.rows.iter().any(|row| row.key == "base_url"));
@@ -10288,7 +10288,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         assert_eq!(app.ui_locale, Locale::ZhHans);
         assert_eq!(
             app.cost_currency,
-            codewhale_config::pricing::CostCurrency::Cny
+            coding_assistant_config::pricing::CostCurrency::Cny
         );
 
         let view = ConfigView::new_for_app(&app);
@@ -10314,7 +10314,7 @@ base_url = "https://api.xiaomimimo.com/v1"
             assert_eq!(locale, Locale::ZhHans);
             assert_eq!(
                 effective_currency,
-                codewhale_config::pricing::CostCurrency::Cny
+                coding_assistant_config::pricing::CostCurrency::Cny
             );
             assert_eq!(saved_value, alias);
             assert_eq!(display_value, alias);
@@ -10329,7 +10329,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         assert_eq!(locale, Locale::ZhHans);
         assert_eq!(
             effective_currency,
-            codewhale_config::pricing::CostCurrency::Cny
+            coding_assistant_config::pricing::CostCurrency::Cny
         );
         assert_eq!(saved_value, "cny");
         assert_eq!(display_value, "cny");
@@ -10343,7 +10343,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         assert_eq!(locale, Locale::En);
         assert_eq!(
             effective_currency,
-            codewhale_config::pricing::CostCurrency::Cny
+            coding_assistant_config::pricing::CostCurrency::Cny
         );
         assert_eq!(saved_value, "cny");
         assert_eq!(display_value, "cny");
@@ -10508,7 +10508,7 @@ base_url = "https://api.xiaomimimo.com/v1"
     /// default open — title, scope/current lanes, the 14 theme rows, and
     /// the Apply/Cancel controls. Empty settings mean the editor opens on
     /// the default theme, so these goldens pin the default end to end.
-    /// Re-bless with `CODEWHALE_BLESS_GOLDENS=1`.
+    /// Re-bless with `CODING_ASSISTANT_BLESS_GOLDENS=1`.
     #[test]
     fn edit_theme_matches_goldens_at_blocker_sizes() {
         let _guard = ConfigSettingsEnvGuard::new("");
@@ -10554,18 +10554,18 @@ base_url = "https://api.xiaomimimo.com/v1"
         std::fs::write(&path, "[notifications]\nquiet = false\nsound = \"off\"\n").unwrap();
         let mut app = create_test_app();
         app.config_path = Some(path.clone());
-        let mut config = codewhale_plugins::providers::load_config(Some(path), None).unwrap();
+        let mut config = coding_assistant_plugins::providers::load_config(Some(path), None).unwrap();
         crate::tui::ui::apply_notification_update(
             &mut app,
             &mut config,
-            codewhale_config::notifications::NotificationConfigUpdate::Quiet(true),
+            coding_assistant_config::notifications::NotificationConfigUpdate::Quiet(true),
         )
         .unwrap();
         crate::tui::ui::apply_notification_update(
             &mut app,
             &mut config,
-            codewhale_config::notifications::NotificationConfigUpdate::Sound(Some(
-                codewhale_config::notifications::CompletionSound::Whale,
+            coding_assistant_config::notifications::NotificationConfigUpdate::Sound(Some(
+                coding_assistant_config::notifications::CompletionSound::Whale,
             )),
         )
         .unwrap();
@@ -10605,7 +10605,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         let built: std::collections::HashSet<&str> =
             view.rows.iter().map(|row| row.key.as_str()).collect();
         let schema_keys: std::collections::HashSet<&str> =
-            codewhale_config::schema_rows().map(|def| def.key).collect();
+            coding_assistant_config::schema_rows().map(|def| def.key).collect();
 
         // Every schema row must appear in the view; `ui: None` settings stay
         // declared but off-screen, and anything the schema says is visible must
@@ -10620,7 +10620,7 @@ base_url = "https://api.xiaomimimo.com/v1"
             &["allow_shell", "managed_allow_shell"],
             &["base_url", "provider_url"],
         ];
-        for def in codewhale_config::schema_rows() {
+        for def in coding_assistant_config::schema_rows() {
             let present_in_pair = conditional_pairs
                 .iter()
                 .any(|pair| pair.contains(&def.key) && pair.iter().any(|key| built.contains(key)));
@@ -10643,7 +10643,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         }
 
         assert_eq!(
-            codewhale_config::schema_tabs(),
+            coding_assistant_config::schema_tabs(),
             ConfigCategory::ALL
                 .iter()
                 .map(|category| category.id())
@@ -10652,9 +10652,9 @@ base_url = "https://api.xiaomimimo.com/v1"
         );
 
         let mut expected: Vec<String> = Vec::new();
-        for tab in codewhale_config::schema_tabs() {
+        for tab in coding_assistant_config::schema_tabs() {
             let mut group: Option<&str> = None;
-            for def in codewhale_config::schema_rows() {
+            for def in coding_assistant_config::schema_rows() {
                 let ui = def.ui.as_ref().expect("schema_rows filters on ui");
                 if ui.tab != tab || !built.contains(def.key) {
                     continue;
@@ -10733,20 +10733,20 @@ base_url = "https://api.xiaomimimo.com/v1"
             "external_credentials.xai",
         ];
 
-        for def in codewhale_config::schema_rows() {
+        for def in coding_assistant_config::schema_rows() {
             if def.ui.is_some_and(|ui| {
-                ui.row == codewhale_config::settings_schema::SettingRowKind::Action
+                ui.row == coding_assistant_config::settings_schema::SettingRowKind::Action
             }) {
                 continue;
             }
             if let Some(setting) =
-                codewhale_config::notifications::NotificationSetting::parse(def.key)
+                coding_assistant_config::notifications::NotificationSetting::parse(def.key)
             {
                 let samples = match setting {
-                    codewhale_config::notifications::NotificationSetting::SoundFile => {
+                    coding_assistant_config::notifications::NotificationSetting::SoundFile => {
                         vec!["call with spaces.wav".to_string()]
                     }
-                    codewhale_config::notifications::NotificationSetting::EventSoundEvents => {
+                    coding_assistant_config::notifications::NotificationSetting::EventSoundEvents => {
                         vec![r#"["input-needed", "model-notify"]"#.to_string()]
                     }
                     _ => def
@@ -10757,13 +10757,13 @@ base_url = "https://api.xiaomimimo.com/v1"
                 let temp = tempfile::tempdir().unwrap();
                 let path = temp.path().join("config.toml");
                 for sample in samples {
-                    let edit = codewhale_config::notifications::NotificationConfigUpdate::parse(
+                    let edit = coding_assistant_config::notifications::NotificationConfigUpdate::parse(
                         setting, &sample,
                     )
                     .unwrap();
                     edit.persist(&path).unwrap();
                     let loaded =
-                        codewhale_plugins::providers::load_config(Some(path.clone()), None)
+                        coding_assistant_plugins::providers::load_config(Some(path.clone()), None)
                             .unwrap()
                             .notifications_config();
                     assert_eq!(
@@ -10840,7 +10840,7 @@ base_url = "https://api.xiaomimimo.com/v1"
     /// no kind, no provenance layer, and no resolver home.
     #[test]
     fn every_persisted_settings_field_is_declared_in_the_schema() {
-        use codewhale_runtime::settings::PinnedModel;
+        use coding_assistant_runtime::settings::PinnedModel;
 
         // Options serialize as absent when None; force them present so the
         // table below names every key settings.toml can hold.
@@ -10911,7 +10911,7 @@ base_url = "https://api.xiaomimimo.com/v1"
         }
         for key in table.keys() {
             assert!(
-                codewhale_config::setting(key).is_some(),
+                coding_assistant_config::setting(key).is_some(),
                 "settings.toml persists `{key}` with no SETTINGS_SCHEMA declaration"
             );
         }
@@ -10953,7 +10953,7 @@ base_url = "https://api.xiaomimimo.com/v1"
     #[test]
     fn settings_schema_message_keys_are_localized() {
         let mut keys: Vec<&'static str> = Vec::new();
-        for def in codewhale_config::SETTINGS_SCHEMA {
+        for def in coding_assistant_config::SETTINGS_SCHEMA {
             if let Some(ui) = def.ui {
                 if !ui.label.is_empty() {
                     keys.push(ui.label);
@@ -10963,11 +10963,11 @@ base_url = "https://api.xiaomimimo.com/v1"
                 }
             }
             let options = match def.kind {
-                codewhale_config::SettingKind::Bool(options) => options,
-                codewhale_config::SettingKind::Enum(options) => options,
-                codewhale_config::SettingKind::Int
-                | codewhale_config::SettingKind::String
-                | codewhale_config::SettingKind::Float => &[],
+                coding_assistant_config::SettingKind::Bool(options) => options,
+                coding_assistant_config::SettingKind::Enum(options) => options,
+                coding_assistant_config::SettingKind::Int
+                | coding_assistant_config::SettingKind::String
+                | coding_assistant_config::SettingKind::Float => &[],
             };
             for option in options {
                 if !option.label.is_empty() {
@@ -11008,7 +11008,7 @@ context_window = 262144
         .expect("config");
         let _config_path =
             crate::test_support::EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
-        let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+        let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
             .expect("captured fixture config");
         let options = TuiOptions {
             config_path: Some(config_path),
@@ -11024,12 +11024,12 @@ context_window = 262144
         );
         app.set_provider_identity_record(identity);
         app.model = "kimi-k3".to_string();
-        app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+        app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
             context_tokens: Some(262_144),
             ..Default::default()
         });
         app.active_context_window_source =
-            codewhale_engine::route_runtime::ContextWindowSource::Configured;
+            coding_assistant_engine::route_runtime::ContextWindowSource::Configured;
 
         let view = ConfigView::new_for_app(&app);
         let configured = view
@@ -11084,14 +11084,14 @@ context_window = 131072
 "#,
         )
         .expect("saved custom provider");
-        let saved = codewhale_plugins::providers::load_config(Some(saved_path.clone()), None)
+        let saved = coding_assistant_plugins::providers::load_config(Some(saved_path.clone()), None)
             .expect("saved custom config");
         let saved_identity = saved
             .active_provider_identity()
             .expect("saved admitted custom identity");
         assert_eq!(
             saved_identity.provider,
-            codewhale_config::ProviderKind::Custom
+            coding_assistant_config::ProviderKind::Custom
         );
         assert_eq!(saved_identity.key.as_str(), "custom-current");
         assert_eq!(
@@ -11127,7 +11127,7 @@ context_window = 131072
             .expect("foreign admitted provider identity");
         assert_eq!(
             foreign_identity.provider,
-            codewhale_config::ProviderKind::Custom
+            coding_assistant_config::ProviderKind::Custom
         );
         assert_eq!(foreign_identity.provider, app.api_provider);
         assert_eq!(foreign_identity.key.as_str(), "custom-other");
@@ -11146,7 +11146,7 @@ context_window = 131072
     fn config_view_displays_saved_codex_reasoning_effort_label() {
         let _guard = ConfigSettingsEnvGuard::new("reasoning_effort = \"max\"\n");
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::OpenaiCodex;
+        app.api_provider = coding_assistant_config::ProviderKind::OpenaiCodex;
 
         let view = ConfigView::new_for_app(&app);
         let row = view
@@ -11162,10 +11162,10 @@ context_window = 131072
     fn reasoning_row_observes_live_auto_and_fixed_route_tiers_separately_from_saved() {
         let _guard = ConfigSettingsEnvGuard::new("reasoning_effort = 'high'\n");
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Moonshot;
+        app.api_provider = coding_assistant_config::ProviderKind::Moonshot;
         app.active_route_base_url = "https://api.moonshot.ai/v1".into();
         app.model = "kimi-k3".into();
-        app.reasoning_effort = codewhale_engine::reasoning_preference::ReasoningEffort::Off;
+        app.reasoning_effort = coding_assistant_engine::reasoning_preference::ReasoningEffort::Off;
         for (auto_model, expected) in [(true, "off"), (false, "low")] {
             app.auto_model = auto_model;
             let view = ConfigView::new_for_app(&app);
@@ -11713,8 +11713,8 @@ context_window = 131072
         else {
             panic!("preference detail pager");
         };
-        assert!(content.contains(&codewhale_config::quote_os_path(
-            &codewhale_runtime::settings::Settings::path().unwrap()
+        assert!(content.contains(&coding_assistant_config::quote_os_path(
+            &coding_assistant_runtime::settings::Settings::path().unwrap()
         )));
         app.session_setting_overrides
             .insert("theme".into(), "underwater".into());
@@ -11990,7 +11990,7 @@ context_window = 131072
 
     #[test]
     fn a_pending_worker_row_reads_queued_not_running() {
-        use codewhale_engine::tools::subagent::AgentWorkerStatus;
+        use coding_assistant_engine::tools::subagent::AgentWorkerStatus;
         assert_eq!(
             super::lifecycle_worker_status(AgentLifecycle::Pending),
             Some(AgentWorkerStatus::Queued)
@@ -13998,7 +13998,7 @@ context_window = 131072
         // No rendered row may overflow the available columns.
         for (idx, row) in rows.iter().enumerate() {
             assert!(
-                codewhale_tui_kit::ui_text::text_display_width(row) <= usize::from(area.width),
+                coding_assistant_tui_kit::ui_text::text_display_width(row) <= usize::from(area.width),
                 "line {idx} overflows: {row:?}"
             );
         }
@@ -14128,7 +14128,7 @@ context_window = 131072
     #[test]
     fn view_stack_masks_links_behind_opaque_modals() {
         let area = Rect::new(0, 0, 24, 8);
-        codewhale_tui_kit::osc8::set_frame_links(vec![codewhale_tui_kit::osc8::LinkRegion {
+        coding_assistant_tui_kit::osc8::set_frame_links(vec![coding_assistant_tui_kit::osc8::LinkRegion {
             row: 3,
             col_start: 2,
             col_end: 18,
@@ -14137,7 +14137,7 @@ context_window = 131072
         let mut stack = ViewStack::new();
         stack.push(BareModal);
         stack.render(area, &mut Buffer::empty(area));
-        assert!(codewhale_tui_kit::osc8::take_frame_links().is_empty());
+        assert!(coding_assistant_tui_kit::osc8::take_frame_links().is_empty());
     }
 
     fn buffer_text(buf: &Buffer, area: Rect) -> String {
@@ -14485,8 +14485,8 @@ context_window = 131072
             "approval_key_A",
         );
         let card = ApprovalView::new(request);
-        let gate_a = codewhale_app_server::remote_control::projected_approval_id("tool_A");
-        let gate_b = codewhale_app_server::remote_control::projected_approval_id("tool_B");
+        let gate_a = coding_assistant_app_server::remote_control::projected_approval_id("tool_A");
+        let gate_b = coding_assistant_app_server::remote_control::projected_approval_id("tool_B");
 
         let mut stack = ViewStack::new();
         stack.push(card);
@@ -14508,7 +14508,7 @@ context_window = 131072
         use crate::tui::approval::{ApprovalRequest, ApprovalView};
         use crate::tui::views::{HelpView, ModalKind, ViewStack};
 
-        let help = || HelpView::new_for_locale(codewhale_localization::Locale::En);
+        let help = || HelpView::new_for_locale(coding_assistant_localization::Locale::En);
         let input = serde_json::json!({ "file": "a" });
         let card = ApprovalRequest::new("tool_A", "edit", "Edit A", &input, "key_A");
         let mut stack = ViewStack::new();

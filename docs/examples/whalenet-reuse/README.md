@@ -1,6 +1,6 @@
 # A capability that survives its first task
 
-Two real Codewhale tasks use DeepSeek, a TypeScript MCP server and Python. The
+Two real Coding Assistant tasks use DeepSeek, a TypeScript MCP server and Python. The
 first task inspects build-duration fixtures, chooses a detector's sensitivity
 and publishes an immutable analysis rule. Its processes exit. A fresh task
 discovers the admitted rule by content hash and uses it on a later batch.
@@ -8,7 +8,7 @@ discovers the admitted rule by content hash and uses it on a later batch.
 Python retains the training profile between calls in the first task. The later
 task starts a new Python process and restores the saved rule, not Python memory
 or conversation history. TypeScript handles the MCP contract, validation,
-publication and expiry. Codewhale's existing Rust Engine owns model turns,
+publication and expiry. Coding Assistant's existing Rust Engine owns model turns,
 provider routing, tool admission, session capture and usage receipts.
 
 This is the smallest runnable example of a useful result becoming a capability
@@ -19,7 +19,7 @@ behavior. The data is synthetic; the API calls and computations are real.
 
 ## Run
 
-Use macOS or Linux, Python 3.11+, Node.js 22.18+ and a current Codewhale binary
+Use macOS or Linux, Python 3.11+, Node.js 22.18+ and a current Coding Assistant binary
 with `exec --allowed-tools`, `--max-turns` and stream JSON support. Install the
 pinned demo dependencies:
 
@@ -27,17 +27,17 @@ pinned demo dependencies:
 cd docs/examples/whalenet-reuse
 npm ci --ignore-scripts
 npm run check
-python3 run.py --binary /absolute/path/to/codewhale --output /absolute/path/to/new-receipt-directory
+python3 run.py --binary /absolute/path/to/coding-assistant --output /absolute/path/to/new-receipt-directory
 ```
 
 This makes paid DeepSeek API calls. Supply `DEEPSEEK_API_KEY` in the launching
-environment, or explicitly add `--codewhale-secret-store` with the path to an
-existing private Codewhale secret store. The runner reads that key into memory
-and passes it only to Codewhale. It never writes the key to demo files. The
+environment, or explicitly add `--coding-assistant-secret-store` with the path to an
+existing private Coding Assistant secret store. The runner reads that key into memory
+and passes it only to Coding Assistant. It never writes the key to demo files. The
 Engine sanitizes the MCP child environment; the server refuses to start if the
 DeepSeek key reaches it. No existing account configuration is modified.
 
-Each task has a fresh workspace and Codewhale state directory. It permits only
+Each task has a fresh workspace and Coding Assistant state directory. It permits only
 its two MCP tools; exact names in an allowlist are loaded eagerly. The creator uses the
 workspace-write posture and the consumer read-only. No shell, file, subagent or
 general network tool is admitted to either model.

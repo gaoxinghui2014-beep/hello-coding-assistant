@@ -1,9 +1,9 @@
 use super::CommandResult;
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, CommandSessionControlContext,
 };
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -26,8 +26,8 @@ impl ContractRegisterCommand<CommandResult> for ColorCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL
-                .union(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION),
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION),
             handler: color_contextual,
         }
     }

@@ -1,16 +1,16 @@
-//! Codewhale runtime: the headless half of the runtime/TUI split.
+//! Coding Assistant runtime: the headless half of the runtime/TUI split.
 //!
 //! Modules move here from `crates/tui/src` by explicit path, in the order
 //! `docs/design/TUI_DECONSTRUCTION.md` records. The TUI calls them by their
-//! `codewhale_runtime::<module>` paths; there is no alias block.
+//! `coding_assistant_runtime::<module>` paths; there is no alias block.
 //!
-//! This crate never depends on the terminal UI: no `codewhale-tui`, ratatui
+//! This crate never depends on the terminal UI: no `coding-assistant-tui`, ratatui
 //! or crossterm (`scripts/check-command-crate-boundaries.py`).
 
 // Copied verbatim from the TUI crate root: moved code relies on it.
 #![allow(clippy::uninlined_format_args)]
 
-pub use codewhale_command_contract::elapsed;
+pub use coding_assistant_command_contract::elapsed;
 
 pub mod active_workshop;
 pub mod artifacts;
@@ -56,7 +56,7 @@ pub mod turn_budget;
 pub mod working_set;
 pub mod workspace_discovery;
 
-pub const CODEWHALE_MAIN_STACK_BYTES: usize = 32 * 1024 * 1024;
+pub const CODING_ASSISTANT_MAIN_STACK_BYTES: usize = 32 * 1024 * 1024;
 
 pub fn resolve_state_from_environment() {
     #[cfg(any(test, feature = "test-support"))]

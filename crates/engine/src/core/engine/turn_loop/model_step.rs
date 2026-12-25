@@ -11,7 +11,7 @@ impl Engine {
         client: &SharedModelClient,
         prepared: PreparedModelStep,
     ) -> PhaseResult<AcceptedModelStep> {
-        let _timing = codewhale_runtime::logging::PhaseTimer::start("model_step");
+        let _timing = coding_assistant_runtime::logging::PhaseTimer::start("model_step");
         let PreparedModelStep {
             request_nudge,
             prefix_check,
@@ -328,7 +328,7 @@ impl Engine {
                                 turn.latch_terminal_error_source(TurnErrorSource::Model);
                                 return PhaseResult::Return((
                                     TurnOutcomeStatus::Failed,
-                                    Some(codewhale_config::persistence::redact_secrets(&format!(
+                                    Some(coding_assistant_config::persistence::redact_secrets(&format!(
                                         "{e:#}; approved captured replacement queued"
                                     ))),
                                 ));
@@ -340,7 +340,7 @@ impl Engine {
                                 turn.latch_terminal_error_source(TurnErrorSource::Model);
                                 return PhaseResult::Return((
                                     TurnOutcomeStatus::Failed,
-                                    Some(codewhale_config::persistence::redact_secrets(&format!(
+                                    Some(coding_assistant_config::persistence::redact_secrets(&format!(
                                         "{e:#}; unsent child checkpoint failed: {error:#}"
                                     ))),
                                 ));
@@ -350,7 +350,7 @@ impl Engine {
                             turn.latch_terminal_error_source(TurnErrorSource::Model);
                             return PhaseResult::Return((
                                 TurnOutcomeStatus::Failed,
-                                Some(codewhale_config::persistence::redact_secrets(&format!(
+                                Some(coding_assistant_config::persistence::redact_secrets(&format!(
                                     "{e:#}; {error:#}"
                                 ))),
                             ));
@@ -392,7 +392,7 @@ impl Engine {
                                 "Retry attempt: stream-open-timeout {attempt}/{limit}; provider sent no response headers in {waited}s; sending the request again"
                             ))
                             .await;
-                        codewhale_runtime::logging::warn(format!(
+                        coding_assistant_runtime::logging::warn(format!(
                             "No response headers after {waited}s (retry {attempt}/{limit}); sending the request again"
                         ));
                         return PhaseResult::Retry;
@@ -448,7 +448,7 @@ impl Engine {
                     && is_image_input_rejection_message(&message)
                     && self.active_route_capabilities.image_input != CapabilityState::Unsupported
                     && !progress.image_rejection_recovered
-                    && codewhale_models::image_window::count_request_images(
+                    && coding_assistant_models::image_window::count_request_images(
                         &stream_request.messages,
                     ) > 0
                 {
@@ -487,7 +487,7 @@ impl Engine {
                         "Retry attempt: stream-open {attempt}/{}; connection failed before request dispatch",
                         progress.stream_retry_budget.limit()
                     )).await;
-                    codewhale_runtime::logging::warn(format!(
+                    coding_assistant_runtime::logging::warn(format!(
                         "Stream failed to open (attempt {attempt}/{}); retrying request: {message}",
                         progress.stream_retry_budget.limit()
                     ));
@@ -514,7 +514,7 @@ impl Engine {
                                 "Retry attempt: stream-unknown-outcome {attempt}/{limit}; {reason}; sending the request again"
                             ))
                             .await;
-                        codewhale_runtime::logging::warn(format!(
+                        coding_assistant_runtime::logging::warn(format!(
                             "Stream request failed with unknown outcome (attempt {attempt}/{limit}); {reason}; retrying request: {message}"
                         ));
                         return PhaseResult::Retry;
@@ -556,7 +556,7 @@ impl Engine {
                     match self.retract_child_unsent_message(mark).await {
                         Ok(true) => {
                             envelope.code =
-                                codewhale_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE
+                                coding_assistant_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE
                                     .to_string();
                             self.emit_session_updated().await;
                         }
@@ -576,8 +576,8 @@ impl Engine {
                 // spent: the provider/model transport is the producer.
                 progress.turn_error = Some(display_message);
                 turn.latch_terminal_error_source(TurnErrorSource::Model);
-                if envelope.severity == codewhale_error_taxonomy::ErrorSeverity::Warning {
-                    envelope.severity = codewhale_error_taxonomy::ErrorSeverity::Error;
+                if envelope.severity == coding_assistant_error_taxonomy::ErrorSeverity::Warning {
+                    envelope.severity = coding_assistant_error_taxonomy::ErrorSeverity::Error;
                 }
                 let _ = self.send_event(Event::error(envelope)).await;
                 return PhaseResult::Return((
@@ -646,7 +646,7 @@ impl Engine {
                         "Retry attempt: stream-unknown-outcome {attempt}/{limit}; {reason}; sending the request again"
                     ))
                     .await;
-                codewhale_runtime::logging::warn(format!(
+                coding_assistant_runtime::logging::warn(format!(
                     "Provider stream failed before any output (attempt {attempt}/{limit}); {reason}; retrying request"
                 ));
                 return PhaseResult::Retry;
@@ -699,7 +699,7 @@ impl Engine {
             usage_reported.then_some(usage.output_tokens),
             stream_request.max_tokens,
         ) {
-            codewhale_runtime::logging::warn(format!(
+            coding_assistant_runtime::logging::warn(format!(
                 "Provider reported stop reason `stop`, but its usage shows the whole requested output allowance was used ({} tokens, reasoning tokens: {:?}); treating the response as cut at the output limit.",
                 usage.output_tokens, usage.reasoning_tokens
             ));
@@ -819,7 +819,7 @@ impl Engine {
                     .as_ref()
                     .map(|endpoint| endpoint.protocol)
             })
-            .unwrap_or(codewhale_config::provider::WireFormat::ChatCompletions);
+            .unwrap_or(coding_assistant_config::provider::WireFormat::ChatCompletions);
         // No tool observation or replayable tool history is published before
         // this whole-response admission. Usage and visible text remain real.
         if let Err(error) = crate::client::validate_tool_call_ids_for_protocol(
@@ -871,7 +871,7 @@ impl Engine {
                 // is committed (and, for a tool-call response, after the
                 // tool result is appended) so the transcript stays
                 // well-formed.
-                codewhale_runtime::logging::warn(format!(
+                coding_assistant_runtime::logging::warn(format!(
                     "Model output truncated: provider stop reason `{reason}`; accepting partial response and continuing the turn."
                 ));
                 output_limit_truncated = Some(reason.to_string());
@@ -879,7 +879,7 @@ impl Engine {
             } else {
                 self.settle_unadmitted_tool_calls(&tool_uses, &incomplete_tool_result(reason))
                     .await;
-                if codewhale_models::is_refusal_stop_reason(stop_reason.as_deref()) {
+                if coding_assistant_models::is_refusal_stop_reason(stop_reason.as_deref()) {
                     let _ = self
                         .send_event(Event::ContentFilterRefusal {
                             reason: reason.to_string(),
@@ -899,7 +899,7 @@ impl Engine {
                         "Model response incomplete: provider stop reason `{reason}`; no complete response or tool call was accepted."
                     )
                 };
-                codewhale_runtime::logging::warn(&error);
+                coding_assistant_runtime::logging::warn(&error);
                 // The provider stopped without a complete response or accepted
                 // tool call.
                 turn.latch_terminal_error_source(TurnErrorSource::Model);
@@ -1049,9 +1049,9 @@ impl Engine {
             return PhaseResult::Return((
                 TurnOutcomeStatus::Failed,
                 Some(
-                    codewhale_localization::tr(
-                        codewhale_localization::resolve_locale(&self.config.locale_tag),
-                        codewhale_localization::MessageId::ProviderToolCallMissing,
+                    coding_assistant_localization::tr(
+                        coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+                        coding_assistant_localization::MessageId::ProviderToolCallMissing,
                     )
                     .replace("{reason}", reason),
                 ),
@@ -1065,7 +1065,7 @@ impl Engine {
         // whose encoded name collides with a catalog sibling — so without
         // this recovery the owner's schema-directed repair would silently
         // not run while the same call under its registry name would.
-        let moonshot_wire = matches!(self.api_provider, codewhale_config::ProviderKind::Moonshot);
+        let moonshot_wire = matches!(self.api_provider, coding_assistant_config::ProviderKind::Moonshot);
         for tool in &mut tool_uses {
             let mut repair_name = tool.name.as_str();
             if moonshot_wire
@@ -1254,13 +1254,13 @@ impl Engine {
         // not announce the same omission a second time.
         progress.image_omission_notified = true;
         self.active_route_capabilities.image_input = CapabilityState::Unsupported;
-        codewhale_runtime::logging::warn(format!(
+        coding_assistant_runtime::logging::warn(format!(
             "model {} rejected image content; resending with images replaced by text",
             self.session.model
         ));
-        let status = codewhale_localization::tr(
-            codewhale_localization::resolve_locale(&self.config.locale_tag),
-            codewhale_localization::MessageId::ImageInputRejectedResent,
+        let status = coding_assistant_localization::tr(
+            coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+            coding_assistant_localization::MessageId::ImageInputRejectedResent,
         )
         .replace("{model}", &self.session.model);
         let _ = self.send_event(Event::status(status)).await;
@@ -1270,11 +1270,11 @@ impl Engine {
     async fn recover_image_count_rejection(
         &mut self,
         progress: &mut TurnLoopProgress,
-        request: &codewhale_models::MessageRequest,
+        request: &coding_assistant_models::MessageRequest,
         rejection: crate::llm_client::ImageCountRejection,
         error: &anyhow::Error,
     ) -> Option<PhaseResult<AcceptedModelStep>> {
-        let sent = codewhale_models::image_window::count_request_images(&request.messages);
+        let sent = coding_assistant_models::image_window::count_request_images(&request.messages);
         let model = self.session.model.clone();
         let cap = self.learn_image_cap(&model, sent, rejection)?;
         if cap == 0 {
@@ -1287,9 +1287,9 @@ impl Engine {
             progress.image_count_recoveries = progress.image_count_recoveries.saturating_add(1);
             return Some(PhaseResult::Retry);
         }
-        let hint = codewhale_localization::tr(
-            codewhale_localization::resolve_locale(&self.config.locale_tag),
-            codewhale_localization::MessageId::ImageCountRejected,
+        let hint = coding_assistant_localization::tr(
+            coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+            coding_assistant_localization::MessageId::ImageCountRejected,
         )
         .replace("{model}", &model)
         .replace("{count}", &sent.to_string());
@@ -1303,7 +1303,7 @@ impl Engine {
         progress.turn_error_source = Some(TurnErrorSource::Model);
         let _ = self
             .send_event(Event::error(
-                codewhale_error_taxonomy::ErrorEnvelope::image_count_exceeded(display_message),
+                coding_assistant_error_taxonomy::ErrorEnvelope::image_count_exceeded(display_message),
             ))
             .await;
         Some(PhaseResult::Return((

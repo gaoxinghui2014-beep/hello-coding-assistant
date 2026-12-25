@@ -13,15 +13,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libdbus-1-3 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN groupadd --gid 1000 codewhale \
-    && useradd --create-home --shell /bin/bash --uid 1000 --gid 1000 codewhale \
-    && install -d -m 0700 -o codewhale -g codewhale /home/codewhale/.codewhale \
-    && install -d -m 0700 -o codewhale -g codewhale /home/codewhale/.deepseek
+RUN groupadd --gid 1000 coding-assistant \
+    && useradd --create-home --shell /bin/bash --uid 1000 --gid 1000 coding-assistant \
+    && install -d -m 0700 -o coding-assistant -g coding-assistant /home/coding-assistant/.coding-assistant \
+    && install -d -m 0700 -o coding-assistant -g coding-assistant /home/coding-assistant/.deepseek
 
-COPY --chmod=0755 --chown=codewhale:codewhale bin/codewhale /usr/local/bin/codewhale
-COPY --chmod=0755 --chown=codewhale:codewhale bin/codew /usr/local/bin/codew
+COPY --chmod=0755 --chown=coding-assistant:coding-assistant bin/coding-assistant /usr/local/bin/coding-assistant
+COPY --chmod=0755 --chown=coding-assistant:coding-assistant bin/ca /usr/local/bin/ca
 
-USER codewhale
-WORKDIR /home/codewhale
-ENTRYPOINT ["codewhale"]
+USER coding-assistant
+WORKDIR /home/coding-assistant
+ENTRYPOINT ["coding-assistant"]
 CMD []

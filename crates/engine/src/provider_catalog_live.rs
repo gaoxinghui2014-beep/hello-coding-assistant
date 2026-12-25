@@ -1,12 +1,12 @@
 //! Durable, secret-free per-provider `/models` catalog cache.
 //!
-//! This is the persistence owner for [`codewhale_config::catalog::ProviderCatalogCache`].
+//! This is the persistence owner for [`coding_assistant_config::catalog::ProviderCatalogCache`].
 //! It replaces the process-only client refresh and provider_lake CLI cache writers: successful
 //! refreshes replace one exact `(provider kind, identity, base URL fingerprint)`
 //! partition, failures retain that partition's prior rows, and startup loads
 //! only the active route's exact partition. Credentials authorize the fetch in
 //! `client`; they never enter this module or its disk envelope. Baseten and
-//! Codewhale account rosters are memory-only and cleared when their binding changes;
+//! Coding Assistant account rosters are memory-only and cleared when their binding changes;
 //! a named custom route at either official endpoint follows the same rule.
 //!
 //! The former unscoped OpenRouter cache reader is retired; installed old files
@@ -24,18 +24,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
 
 use anyhow::{Context, Result};
-use codewhale_config::catalog::now_unix;
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::now_unix;
+use coding_assistant_config::catalog::{
     CatalogRefreshError, CatalogSnapshot, CatalogStatus, ProviderCatalogCache,
     ProviderCatalogDelta, base_url_fingerprint,
 };
-use codewhale_config::credentials::CredentialGeneration;
-use codewhale_config::persistence::atomic_write_json;
-use codewhale_config::pricing::{Currency, OfferingPricing, PricingProvenance};
+use coding_assistant_config::credentials::CredentialGeneration;
+use coding_assistant_config::persistence::atomic_write_json;
+use coding_assistant_config::pricing::{Currency, OfferingPricing, PricingProvenance};
 use serde::{Deserialize, Serialize};
 
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::Config;
 
 const CACHE_SCHEMA_VERSION: u32 = 3;
 const CACHE_FILE: &str = "provider-catalogs.json";
@@ -84,7 +84,7 @@ struct InventoryFence {
 
 pub fn inventory_scope(
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> Result<(String, u64), String> {
     config.verify_provider_identity(identity)?;
     ensure_cache_loaded().map_err(|error| error.to_string())?;
@@ -106,7 +106,7 @@ pub fn inventory_scope(
             .map_err(|error| error.to_string())?,
     );
     let durable_catalog = !is_account_scoped_scope(&scope, &endpoint_fingerprint)
-        && (crate::client::CodewhaleClient::public_catalog_for_route(config, identity)
+        && (crate::client::CodingAssistantClient::public_catalog_for_route(config, identity)
             || (matches!(
                 auth_class,
                 crate::provider_readiness::ProviderAuthClass::NoAuth
@@ -121,9 +121,9 @@ pub fn inventory_scope(
                         && url.fragment().is_none()
                 })));
     let account = if identity.provider == ProviderKind::OpenaiCodex {
-        codewhale_runtime::codex_model_roster::snapshot_path(config)
+        coding_assistant_runtime::codex_model_roster::snapshot_path(config)
             .map(|path| path.to_string_lossy().into_owned())
-    } else if identity.provider == ProviderKind::Codewhale {
+    } else if identity.provider == ProviderKind::CodingAssistant {
         config
             .account_model_access
             .read()
@@ -133,7 +133,7 @@ pub fn inventory_scope(
     } else {
         None
     };
-    let binding = codewhale_runtime::hashing::sha256_hex(
+    let binding = coding_assistant_runtime::hashing::sha256_hex(
         serde_json::to_vec(&(
             identity.persisted_kind(),
             identity.persisted_id(),
@@ -198,7 +198,7 @@ pub(crate) fn go_has_typed_catalog(identity: &str, base: &str) -> bool {
 }
 
 pub(crate) fn go_route_is_current(
-    connection: &codewhale_config::route::CatalogConnection,
+    connection: &coding_assistant_config::route::CatalogConnection,
     model: &str,
     endpoint_key: &str,
     endpoint_url: &str,
@@ -219,7 +219,7 @@ pub(crate) fn go_route_is_current(
     }
     CACHE.read().ok().is_some_and(|cache| {
         cache.get(&owner, &fingerprint).is_some_and(|entry| {
-            entry.is_fresh(codewhale_config::catalog::now_unix())
+            entry.is_fresh(coding_assistant_config::catalog::now_unix())
                 && entry.offerings.iter().any(|row| {
                     row.wire_model_id == model
                         && row.model_type.as_deref() == Some("chat")
@@ -246,7 +246,7 @@ pub fn record_inventory_error(
 }
 
 pub fn inventory_error(
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     generation: u64,
 ) -> Option<CatalogRefreshError> {
     REFRESH_GENERATIONS
@@ -259,7 +259,7 @@ pub fn inventory_error(
 
 pub fn begin_scoped_refresh(
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     base_url: &str,
 ) -> Result<ProviderCatalogRefreshTicket, String> {
     let (_, generation) = inventory_scope(config, identity)?;
@@ -268,7 +268,7 @@ pub fn begin_scoped_refresh(
 }
 
 pub fn inventory_observation_revision(
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     generation: u64,
 ) -> Option<u64> {
     let fences = REFRESH_GENERATIONS.read().ok()?;
@@ -278,7 +278,7 @@ pub fn inventory_observation_revision(
 }
 
 pub fn begin_inventory_refresh(
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     base_url: &str,
     expected_generation: u64,
 ) -> Option<ProviderCatalogRefreshTicket> {
@@ -299,7 +299,7 @@ pub fn begin_inventory_refresh(
 }
 
 pub fn try_inventory_refresh(
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> Option<tokio::sync::OwnedMutexGuard<()>> {
     REFRESH_GENERATIONS
         .read()
@@ -382,7 +382,7 @@ struct ProviderLivePricingQuoteWire {
 impl TryFrom<&ProviderLivePricingQuote> for ProviderLivePricingQuoteWire {
     type Error = &'static str;
     fn try_from(quote: &ProviderLivePricingQuote) -> Result<Self, Self::Error> {
-        let provider = codewhale_config::descriptors::tui_wire_tag_for_route(
+        let provider = coding_assistant_config::descriptors::tui_wire_tag_for_route(
             quote.provider,
             &quote.provider_identity,
         )
@@ -426,7 +426,7 @@ impl<'de> Deserialize<'de> for ProviderLivePricingQuote {
         D: serde::Deserializer<'de>,
     {
         let wire = ProviderLivePricingQuoteWire::deserialize(deserializer)?;
-        let provider = codewhale_config::descriptors::kind_from_tui_wire_tag(
+        let provider = coding_assistant_config::descriptors::kind_from_tui_wire_tag(
             &wire.provider,
             &wire.provider_identity,
         )
@@ -546,8 +546,8 @@ impl ProviderLivePricingQuote {
         pricing_schedule: Option<&str>,
     ) -> Option<String> {
         let payload = serde_json::to_vec(&(
-            "codewhale-provider-live-pricing-quote-v1",
-            codewhale_config::descriptors::tui_wire_tag_for_route(provider, provider_identity)?,
+            "coding-assistant-provider-live-pricing-quote-v1",
+            coding_assistant_config::descriptors::tui_wire_tag_for_route(provider, provider_identity)?,
             provider_identity,
             wire_model,
             endpoint_fingerprint,
@@ -565,20 +565,20 @@ impl ProviderLivePricingQuote {
         // original binding as well as the signed version/key/expiry.
         let payload = match cloud_facts {
             Some(source) => {
-                serde_json::to_vec(&("codewhale-cloud-facts-pricing-quote-v1", payload, source))
+                serde_json::to_vec(&("coding-assistant-cloud-facts-pricing-quote-v1", payload, source))
                     .ok()?
             }
             None => payload,
         };
         let payload = match pricing_schedule {
             Some(schedule) => {
-                serde_json::to_vec(&("codewhale-pricing-schedule-v2", payload, schedule)).ok()?
+                serde_json::to_vec(&("coding-assistant-pricing-schedule-v2", payload, schedule)).ok()?
             }
             None => payload,
         };
         Some(format!(
             "sha256:{}",
-            codewhale_runtime::hashing::sha256_hex(payload)
+            coding_assistant_runtime::hashing::sha256_hex(payload)
         ))
     }
 
@@ -592,9 +592,9 @@ impl ProviderLivePricingQuote {
     ) -> Option<Self> {
         let provider_identity = provider_identity.trim();
         let wire_model = wire_model.trim();
-        if codewhale_runtime::safe_label::sanitize_persisted_route_label(provider_identity)
+        if coding_assistant_runtime::safe_label::sanitize_persisted_route_label(provider_identity)
             != provider_identity
-            || codewhale_runtime::safe_label::sanitize_persisted_route_label(wire_model)
+            || coding_assistant_runtime::safe_label::sanitize_persisted_route_label(wire_model)
                 != wire_model
         {
             return None;
@@ -663,10 +663,10 @@ impl ProviderLivePricingQuote {
         let provider_identity = provider_identity.trim();
         let wire_model = wire_model.trim();
         if self.provider != provider
-            || codewhale_runtime::safe_label::sanitize_persisted_route_label(
+            || coding_assistant_runtime::safe_label::sanitize_persisted_route_label(
                 &self.provider_identity,
             ) != self.provider_identity
-            || codewhale_runtime::safe_label::sanitize_persisted_route_label(&self.wire_model)
+            || coding_assistant_runtime::safe_label::sanitize_persisted_route_label(&self.wire_model)
                 != self.wire_model
             || self.endpoint_fingerprint.len() != 64
             || !self
@@ -688,7 +688,7 @@ impl ProviderLivePricingQuote {
             (
                 PricingProvenance::ModelsDevBundled
                 | PricingProvenance::ProviderDocs
-                | PricingProvenance::CodewhaleCatalog,
+                | PricingProvenance::CodingAssistantCatalog,
                 None,
             ) if published_pricing_scope(provider, provider_identity, endpoint_fingerprint) => {}
             (PricingProvenance::ModelsDevLive, None)
@@ -730,14 +730,14 @@ impl ProviderLivePricingQuote {
         let output_per_million = Self::parse_rate(&self.output_per_million)?;
         let cache_read_per_million = Self::parse_rate(&self.cache_read_per_million)?;
         let cache_write_per_million = Self::parse_rate(&self.cache_write_per_million)?;
-        let cost = codewhale_config::models_dev::ModelsDevCost {
+        let cost = coding_assistant_config::models_dev::ModelsDevCost {
             input: input_per_million,
             output: output_per_million,
             cache_read: cache_read_per_million,
             cache_write: cache_write_per_million,
             ..Default::default()
         };
-        if !codewhale_config::pricing::catalog_cost_is_valid(&cost) {
+        if !coding_assistant_config::pricing::catalog_cost_is_valid(&cost) {
             return None;
         }
         // A reviewed per-token route needs both ordinary request classes. Cache
@@ -789,7 +789,7 @@ impl ProviderLivePricingQuote {
                 || pricing.output_per_million != cost.output
                 || pricing.cache_read_per_million != cost.cache_read
                 || pricing.cache_write_per_million != cost.cache_write
-                || !codewhale_config::pricing::catalog_cost_is_valid(&pricing.cost_structure())
+                || !coding_assistant_config::pricing::catalog_cost_is_valid(&pricing.cost_structure())
                 || (matches!(
                     self.provenance,
                     PricingProvenance::ModelsDevLive | PricingProvenance::ProviderLive
@@ -809,7 +809,7 @@ impl ProviderLivePricingQuote {
                         || row.currency != Currency::Cny
                         || row.provenance != self.provenance
                         || self.provenance != PricingProvenance::ProviderDocs
-                        || !codewhale_config::pricing::catalog_cost_is_valid(&row.cost_structure())
+                        || !coding_assistant_config::pricing::catalog_cost_is_valid(&row.cost_structure())
                 })
             {
                 return None;
@@ -846,7 +846,7 @@ struct PersistedProviderCatalogsRef<'a> {
     cache: &'a ProviderCatalogCache,
 }
 
-/// Resolve the cache under Codewhale's catalog state directory.
+/// Resolve the cache under Coding Assistant's catalog state directory.
 ///
 /// Unguarded tests are confined to the TUI test root, matching the Models.dev
 /// cache contract, so they never inspect a developer's real provider catalog.
@@ -862,7 +862,7 @@ pub fn cache_path() -> Option<PathBuf> {
             );
         }
     }
-    codewhale_config::resolve_state_dir("catalog")
+    coding_assistant_config::resolve_state_dir("catalog")
         .ok()
         .map(|dir| dir.join(CACHE_FILE))
 }
@@ -933,12 +933,12 @@ pub fn provider_owns_live_catalog(provider: ProviderKind, base_url: &str) -> boo
             | ProviderKind::Edenai
             | ProviderKind::Zenmux
             | ProviderKind::Concentrate
-            | ProviderKind::Codewhale
+            | ProviderKind::CodingAssistant
             | ProviderKind::Ollama
             | ProviderKind::Vllm
             | ProviderKind::Sglang
     ) || provider == ProviderKind::Custom
-        || codewhale_config::provider_preserves_custom_base_url_model(provider, base_url)
+        || coding_assistant_config::provider_preserves_custom_base_url_model(provider, base_url)
 }
 
 /// Whether a persisted `/models` partition is current evidence for its route.
@@ -951,30 +951,30 @@ pub fn provider_owns_live_catalog(provider: ProviderKind, base_url: &str) -> boo
 pub fn cached_roster_is_authoritative(
     kind: ProviderKind,
     base_url: &str,
-    entry: &codewhale_config::catalog::CachedProviderCatalog,
+    entry: &coding_assistant_config::catalog::CachedProviderCatalog,
 ) -> bool {
     (kind != ProviderKind::OpencodeGo && provider_owns_live_catalog(kind, base_url))
-        || entry.is_fresh(codewhale_config::catalog::now_unix())
+        || entry.is_fresh(coding_assistant_config::catalog::now_unix())
 }
 
 /// Whether a catalog scope holds an account-scoped roster that must never be
 /// shared across credentials (#6289).
 ///
 /// Baseten's `/models` answers per workspace, so its rows are fenced by
-/// endpoint fingerprint — never by table name. The Codewhale API's own rows
+/// endpoint fingerprint — never by table name. The Coding Assistant API's own rows
 /// are fenced the same way.
 fn is_account_scoped_scope(provider: &str, fingerprint: &str) -> bool {
-    codewhale_plugins::providers::is_account_catalog_scope(provider, fingerprint)
-        || provider.starts_with("codewhale:")
+    coding_assistant_plugins::providers::is_account_catalog_scope(provider, fingerprint)
+        || provider.starts_with("coding-assistant:")
         || provider.starts_with("opencode-go:")
-        || fingerprint == base_url_fingerprint(codewhale_config::catalog::BASETEN_BASE_URL)
+        || fingerprint == base_url_fingerprint(coding_assistant_config::catalog::BASETEN_BASE_URL)
         || fingerprint
-            == base_url_fingerprint(ProviderKind::Codewhale.provider().default_base_url())
+            == base_url_fingerprint(ProviderKind::CodingAssistant.provider().default_base_url())
 }
 
 pub fn route_is_account_scoped(
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> bool {
     is_account_scoped_scope(
         &storage_provider(
@@ -1132,9 +1132,9 @@ fn load_from_disk_unlocked_with_limit(path: &Path, max_bytes: u64) -> Option<Pro
         let rows_before = entry.offerings.len();
         entry.offerings.retain(|row| {
             row.provider == identity
-                && codewhale_runtime::catalog_cache::valid_catalog_model_id(&row.wire_model_id)
+                && coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&row.wire_model_id)
                 && provider_cost_source_allowed(row)
-                && matches!(&row.source, codewhale_config::catalog::CatalogSource::Live {
+                && matches!(&row.source, coding_assistant_config::catalog::CatalogSource::Live {
                     base_url_fingerprint, fetched_at
                 } if base_url_fingerprint == &entry_fingerprint && *fetched_at == entry_fetched_at)
         });
@@ -1181,7 +1181,7 @@ fn normalize_google_wire_model_id(wire_model_id: &str) -> Option<&str> {
         && trimmed.as_bytes()[..PREFIX.len()].eq_ignore_ascii_case(PREFIX.as_bytes())
     {
         let bare = trimmed[PREFIX.len()..].trim();
-        if codewhale_runtime::catalog_cache::valid_catalog_model_id(bare) {
+        if coding_assistant_runtime::catalog_cache::valid_catalog_model_id(bare) {
             return Some(bare);
         }
     }
@@ -1191,12 +1191,12 @@ fn normalize_google_wire_model_id(wire_model_id: &str) -> Option<&str> {
 fn normalize_provider_catalog_offerings(
     kind: ProviderKind,
     fingerprint: &str,
-    offerings: &mut Vec<codewhale_config::catalog::CatalogOffering>,
+    offerings: &mut Vec<coding_assistant_config::catalog::CatalogOffering>,
 ) {
     if kind == ProviderKind::Openrouter
         && fingerprint
             == base_url_fingerprint(
-                codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
             )
     {
         for row in offerings {
@@ -1210,7 +1210,7 @@ fn normalize_provider_catalog_offerings(
         return;
     }
     if kind != ProviderKind::Google
-        || !codewhale_config::provider_published_pricing_base_urls(kind)
+        || !coding_assistant_config::provider_published_pricing_base_urls(kind)
             .iter()
             .any(|url| base_url_fingerprint(url) == fingerprint)
     {
@@ -1225,13 +1225,13 @@ fn normalize_provider_catalog_offerings(
     });
 }
 
-fn provider_cost_source_allowed(row: &codewhale_config::catalog::CatalogOffering) -> bool {
-    use codewhale_config::catalog::CatalogSource;
+fn provider_cost_source_allowed(row: &coding_assistant_config::catalog::CatalogOffering) -> bool {
+    use coding_assistant_config::catalog::CatalogSource;
     matches!(
         row.cost_source,
         None | Some(
             CatalogSource::Bundled
-                | CatalogSource::CodewhaleBundled { .. }
+                | CatalogSource::CodingAssistantBundled { .. }
                 | CatalogSource::ModelsDevLive { .. }
         )
     )
@@ -1289,7 +1289,7 @@ pub fn cached_entry_for_route(
     kind: ProviderKind,
     identity: &str,
     base_url: &str,
-) -> Result<Option<codewhale_config::catalog::CachedProviderCatalog>> {
+) -> Result<Option<coding_assistant_config::catalog::CachedProviderCatalog>> {
     ensure_cache_loaded()?;
     let cache = CACHE
         .read()
@@ -1312,7 +1312,7 @@ pub fn with_cached_entry_for_route<R>(
     kind: ProviderKind,
     identity: &str,
     base_url: &str,
-    read: impl FnOnce(&codewhale_config::catalog::CachedProviderCatalog) -> R,
+    read: impl FnOnce(&coding_assistant_config::catalog::CachedProviderCatalog) -> R,
 ) -> Result<Option<R>> {
     ensure_cache_loaded()?;
     let cache = CACHE
@@ -1564,7 +1564,7 @@ fn persist_scope(
 }
 
 /// Persist a failure without letting a stale process replace newer rows from
-/// another Codewhale process for the same exact scope.
+/// another Coding Assistant process for the same exact scope.
 ///
 /// The ordinary scoped merge is sufficient for successes because the response
 /// being committed is the new roster. A failure is different: its process may
@@ -1915,7 +1915,7 @@ fn status_for_route_fingerprint(
         .unwrap_or(CatalogStatus::Unknown)
 }
 
-/// Freeze the exact reviewed provider-live rate row fresh at CodeWhale's
+/// Freeze the exact reviewed provider-live rate row fresh at Coding Assistant's
 /// pre-permit application-dispatch boundary.
 ///
 /// Status, scope, model, source, and rates are all read beneath one `CACHE`
@@ -1931,12 +1931,12 @@ fn reviewed_provider_live_scope(
             provider_identity == ProviderKind::Openrouter.as_str()
                 && endpoint_fingerprint
                     == base_url_fingerprint(
-                        codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                        coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
                     )
         }
         ProviderKind::Custom => {
             endpoint_fingerprint
-                == base_url_fingerprint(codewhale_config::catalog::BASETEN_BASE_URL)
+                == base_url_fingerprint(coding_assistant_config::catalog::BASETEN_BASE_URL)
         }
         _ => false,
     }
@@ -1947,7 +1947,7 @@ fn published_pricing_scope(provider: ProviderKind, identity: &str, fingerprint: 
         provider,
         ProviderKind::Custom | ProviderKind::OpenaiCodex | ProviderKind::OpencodeGo
     ) && identity == provider.as_str()
-        && codewhale_config::provider_published_pricing_base_urls(provider)
+        && coding_assistant_config::provider_published_pricing_base_urls(provider)
             .iter()
             .any(|base_url| fingerprint == base_url_fingerprint(base_url))
 }
@@ -2031,7 +2031,7 @@ fn cloud_pricing_scope(provider: ProviderKind, identity: &str, base_url: &str) -
 /// prices retain priority; signed cloud prices are admitted only on the exact
 /// canonical official route. The historical wire field name remains stable.
 pub fn configured_dispatch_pricing_quote_at(
-    models: &[codewhale_config::catalog::configured::ConfiguredModel],
+    models: &[coding_assistant_config::catalog::configured::ConfiguredModel],
     provider: ProviderKind,
     identity: &str,
     model: &str,
@@ -2041,7 +2041,7 @@ pub fn configured_dispatch_pricing_quote_at(
     if provider == ProviderKind::OpenaiCodex {
         return None;
     }
-    codewhale_config::catalog::configured::validate_configured_models(models).ok()?;
+    coding_assistant_config::catalog::configured::validate_configured_models(models).ok()?;
     let declared = models
         .iter()
         .find(|row| row.id == model && row.matches_route(identity, base_url))?;
@@ -2125,13 +2125,13 @@ fn resolve_catalog_pricing_for_dispatch(
     endpoint_fingerprint: &str,
     dispatched_at_unix: u64,
 ) -> Option<OfferingPricing> {
-    let offering_pricing = |mut offering: codewhale_config::catalog::CatalogOffering| {
+    let offering_pricing = |mut offering: coding_assistant_config::catalog::CatalogOffering| {
         if crate::provider_lake::live_catalog_origin(provider, &offering.wire_model_id)
             == Some(crate::provider_lake::LiveSource::ModelsDev)
-            && let codewhale_config::catalog::CatalogSource::Live { fetched_at, .. } =
+            && let coding_assistant_config::catalog::CatalogSource::Live { fetched_at, .. } =
                 offering.pricing_source()
         {
-            offering.cost_source = Some(codewhale_config::catalog::CatalogSource::ModelsDevLive {
+            offering.cost_source = Some(coding_assistant_config::catalog::CatalogSource::ModelsDevLive {
                 fetched_at: *fetched_at,
             });
         }
@@ -2183,7 +2183,7 @@ fn resolve_catalog_pricing_for_dispatch(
     if let Some(offering) = route_offering {
         if matches!(
             offering.pricing_source(),
-            codewhale_config::catalog::CatalogSource::CloudFacts { .. }
+            coding_assistant_config::catalog::CatalogSource::CloudFacts { .. }
         ) {
             return None;
         }
@@ -2214,7 +2214,7 @@ fn resolve_catalog_pricing_for_dispatch(
     ) {
         if matches!(
             offering.pricing_source(),
-            codewhale_config::catalog::CatalogSource::CloudFacts { .. }
+            coding_assistant_config::catalog::CatalogSource::CloudFacts { .. }
         ) {
             return None;
         }
@@ -2267,7 +2267,7 @@ pub fn fresh_dispatch_pricing_quote_at(
         return None;
     }
     let at = chrono::DateTime::from_timestamp(i64::try_from(dispatched_at_unix).ok()?, 0)?;
-    let resolved_model = codewhale_config::route::resolve_model(provider, trimmed_model, None)
+    let resolved_model = coding_assistant_config::route::resolve_model(provider, trimmed_model, None)
         .ok()
         .filter(|resolved| !resolved.is_auto)
         .map(|resolved| resolved.logical);
@@ -2357,10 +2357,10 @@ fn fresh_cloud_dispatch_pricing_quote_at(
     if !cloud_pricing_scope(provider, provider_identity, base_url) {
         return None;
     }
-    let snapshot = codewhale_config::cloud_facts::overlay::snapshot();
+    let snapshot = coding_assistant_config::cloud_facts::overlay::snapshot();
     let facts = snapshot.facts.as_ref()?;
     let trimmed_model = wire_model.trim();
-    let lookup_model = codewhale_config::route::resolve_model(provider, trimmed_model, None)
+    let lookup_model = coding_assistant_config::route::resolve_model(provider, trimmed_model, None)
         .ok()
         .filter(|resolved| !resolved.is_auto)
         .map(|resolved| resolved.logical);
@@ -2381,7 +2381,7 @@ fn fresh_cloud_dispatch_pricing_quote_at(
             )
         })?
     })?;
-    let codewhale_config::catalog::CatalogSource::CloudFacts {
+    let coding_assistant_config::catalog::CatalogSource::CloudFacts {
         facts_version,
         key_id,
         fetched_at,
@@ -2396,7 +2396,7 @@ fn fresh_cloud_dispatch_pricing_quote_at(
     if (offering.wire_model_id != trimmed_model && offering.wire_model_id != lookup)
         || !matches!(
             offering.source,
-            codewhale_config::catalog::CatalogSource::CloudFacts { .. }
+            coding_assistant_config::catalog::CatalogSource::CloudFacts { .. }
         )
         || *facts_version != facts.facts_version
         || key_id != &facts.key_id
@@ -2441,7 +2441,7 @@ fn fresh_cloud_dispatch_pricing_quote_at(
         &endpoint_fingerprint,
         dispatched_at_unix,
     )?;
-    (snapshot.generation == codewhale_config::cloud_facts::overlay::snapshot().generation)
+    (snapshot.generation == coding_assistant_config::cloud_facts::overlay::snapshot().generation)
         .then_some(quote)
 }
 
@@ -2464,7 +2464,7 @@ fn record_success_for_identity(
     let submitted = delta.offerings.len();
     delta.offerings.retain(|row| {
         row.provider == provider
-            && codewhale_runtime::catalog_cache::valid_catalog_model_id(&row.wire_model_id)
+            && coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&row.wire_model_id)
             && provider_cost_source_allowed(row)
     });
     normalize_provider_catalog_offerings(kind, &delta.base_url_fingerprint, &mut delta.offerings);
@@ -2559,7 +2559,7 @@ mod tests {
     #[test]
     fn openrouter_legacy_flash_price_is_withheld_only_on_the_official_route() {
         let fp = base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         );
         let mut rows = delta(
             "openrouter",
@@ -2571,7 +2571,7 @@ mod tests {
         )
         .offerings;
         for row in &mut rows {
-            row.cost = Some(codewhale_config::models_dev::ModelsDevCost {
+            row.cost = Some(coding_assistant_config::models_dev::ModelsDevCost {
                 input: Some(0.15),
                 output: Some(0.60),
                 ..Default::default()
@@ -2600,7 +2600,7 @@ mod tests {
     #[test]
     fn google_models_prefix_is_stripped_only_on_the_official_endpoint() {
         let rows = || {
-            vec![codewhale_config::catalog::CatalogOffering {
+            vec![coding_assistant_config::catalog::CatalogOffering {
                 provider: "google".into(),
                 wire_model_id: "models/acme-chat".into(),
                 ..Default::default()
@@ -2622,9 +2622,9 @@ mod tests {
         assert_eq!(official[0].wire_model_id, "acme-chat");
     }
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_config::ProviderKind;
-    use codewhale_config::catalog::{CatalogOffering, CatalogSource};
-    use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_config::catalog::{CatalogOffering, CatalogSource};
+    use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
 
     fn delta(provider: &str, fingerprint: &str, ids: &[&str]) -> ProviderCatalogDelta {
         delta_at(provider, fingerprint, ids, now_unix())
@@ -2680,8 +2680,8 @@ mod tests {
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _cli = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _cli = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         reset_cache_for_test();
         let mut config: Config = toml::from_str(
             r#"
@@ -2707,7 +2707,7 @@ api_key = "fixture-public-listing-key"
         let public = config
             .resolve_provider_pin_identity("public-fence")
             .unwrap();
-        let publish = |config: &Config, identity: &codewhale_runtime::config::ProviderIdentity| {
+        let publish = |config: &Config, identity: &coding_assistant_runtime::config::ProviderIdentity| {
             let base = config.base_url_for_route(identity);
             let ticket = begin_scoped_refresh(config, identity, &base).unwrap();
             assert_eq!(
@@ -2729,7 +2729,7 @@ api_key = "fixture-public-listing-key"
         publish(&config, &keyless);
         publish(&config, &public);
         let first_ticket = publish(&config, &private);
-        let read = |identity: &codewhale_runtime::config::ProviderIdentity, base: &str| {
+        let read = |identity: &coding_assistant_runtime::config::ProviderIdentity, base: &str| {
             cached_entry_for_route(identity.provider, identity.key.as_str(), base).unwrap()
         };
         assert!(read(&private, &private_url).is_some());
@@ -2785,7 +2785,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         if let Ok(mut cache) = CACHE.write() {
             *cache = ProviderCatalogCache::new();
         }
@@ -2819,12 +2819,12 @@ api_key = "fixture-public-listing-key"
         // Authenticated refreshes are kept out of the durable merge, and a
         // legacy v2 file loads as an empty cache ("unproven v2 observations").
         // Writing that empty merge back would erase every scope in the file,
-        // which is how `codewhale models --update` used to wipe a user's
+        // which is how `coding-assistant models --update` used to wipe a user's
         // cached rosters.
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
 
         let base_url = "https://open.bigmodel.cn/api/coding/paas/v4";
@@ -2868,10 +2868,10 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
 
-        let baseten_fp = base_url_fingerprint(codewhale_config::catalog::BASETEN_BASE_URL);
+        let baseten_fp = base_url_fingerprint(coding_assistant_config::catalog::BASETEN_BASE_URL);
         let mut current = ProviderCatalogCache::new();
         let mut baseten_delta = delta("baseten", &baseten_fp, &["private-workspace-model"]);
         baseten_delta.provider = storage_provider(ProviderKind::Custom, "baseten");
@@ -2911,28 +2911,28 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 
-        let base_url = codewhale_config::catalog::BASETEN_BASE_URL;
+        let base_url = coding_assistant_config::catalog::BASETEN_BASE_URL;
         let fingerprint = base_url_fingerprint(base_url);
         record_success(delta(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             &fingerprint,
             &["workspace-a-only-model"],
         ));
         assert!(
             crate::provider_lake::all_catalog_models_for_provider_identity(
                 ProviderKind::Custom,
-                Some(codewhale_config::catalog::BASETEN_PROVIDER_ID),
+                Some(coding_assistant_config::catalog::BASETEN_PROVIDER_ID),
             )
             .contains(&"workspace-a-only-model".to_string())
         );
         assert!(
             load_from_disk().is_none_or(|cache| cache
                 .get(
-                    &scope(codewhale_config::catalog::BASETEN_PROVIDER_ID),
+                    &scope(coding_assistant_config::catalog::BASETEN_PROVIDER_ID),
                     &fingerprint
                 )
                 .is_none()),
@@ -2941,17 +2941,17 @@ api_key = "fixture-public-listing-key"
 
         let mut custom = std::collections::HashMap::new();
         custom.insert(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID.to_string(),
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID.to_string(),
             ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some(base_url.to_string()),
-                model: Some(codewhale_config::catalog::BASETEN_DEFAULT_MODEL.to_string()),
+                model: Some(coding_assistant_config::catalog::BASETEN_DEFAULT_MODEL.to_string()),
                 ..ProviderConfig::default()
             },
         );
         let config = {
             let __cw_config_init_0_0 =
-                Some(codewhale_config::catalog::BASETEN_PROVIDER_ID.to_string());
+                Some(coding_assistant_config::catalog::BASETEN_PROVIDER_ID.to_string());
             let __cw_config_init_0_1 = Some(ProvidersConfig {
                 custom,
                 ..ProvidersConfig::default()
@@ -2963,13 +2963,13 @@ api_key = "fixture-public-listing-key"
         };
         assert_eq!(maybe_load_persisted_cache_for_config(&config), 0);
         assert!(matches!(
-            status_for_scope(codewhale_config::catalog::BASETEN_PROVIDER_ID, base_url),
+            status_for_scope(coding_assistant_config::catalog::BASETEN_PROVIDER_ID, base_url),
             CatalogStatus::Unknown
         ));
         assert!(
             !crate::provider_lake::all_catalog_models_for_provider_identity(
                 ProviderKind::Custom,
-                Some(codewhale_config::catalog::BASETEN_PROVIDER_ID),
+                Some(coding_assistant_config::catalog::BASETEN_PROVIDER_ID),
             )
             .contains(&"workspace-a-only-model".to_string()),
             "a new credential attempt must not see the previous workspace roster"
@@ -2984,7 +2984,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 
@@ -3057,7 +3057,7 @@ api_key = "fixture-public-listing-key"
     fn stale_process_snapshots_merge_exact_scopes_under_file_lock() {
         let _env = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
 
         let mut process_a = ProviderCatalogCache::new();
         process_a.record_success(stored_delta("CustomA", "fp-a", &["upper-model"]), 60);
@@ -3094,7 +3094,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 
@@ -3140,7 +3140,7 @@ api_key = "fixture-public-listing-key"
     fn oversized_cache_file_is_rejected_before_allocation() {
         let _env = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let path = cache_path().expect("cache path");
         fs::create_dir_all(path.parent().expect("catalog directory")).expect("catalog directory");
         fs::File::create(&path)
@@ -3266,12 +3266,12 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 
         let alias = "base-ten";
-        let fingerprint = base_url_fingerprint(codewhale_config::catalog::BASETEN_BASE_URL);
+        let fingerprint = base_url_fingerprint(coding_assistant_config::catalog::BASETEN_BASE_URL);
         record_success(delta(alias, &fingerprint, &["alias-workspace-model"]));
 
         assert!(
@@ -3284,7 +3284,7 @@ api_key = "fixture-public-listing-key"
         assert!(
             !crate::provider_lake::all_catalog_models_for_provider_identity(
                 ProviderKind::Custom,
-                Some(codewhale_config::catalog::BASETEN_PROVIDER_ID),
+                Some(coding_assistant_config::catalog::BASETEN_PROVIDER_ID),
             )
             .contains(&"alias-workspace-model".to_string()),
             "a reviewed schema alias must not collapse distinct exact table ownership"
@@ -3329,7 +3329,7 @@ api_key = "fixture-public-listing-key"
         );
         assert_eq!(
             crate::provider_lake::all_catalog_models_for_provider_identity(
-                codewhale_config::ProviderKind::Custom,
+                coding_assistant_config::ProviderKind::Custom,
                 Some("baseten"),
             ),
             vec!["old-endpoint-model".to_string()]
@@ -3340,7 +3340,7 @@ api_key = "fixture-public-listing-key"
             0
         );
         let after_switch = crate::provider_lake::all_catalog_models_for_provider_identity(
-            codewhale_config::ProviderKind::Custom,
+            coding_assistant_config::ProviderKind::Custom,
             Some("baseten"),
         );
         assert!(
@@ -3355,7 +3355,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_lake::clear_live_snapshot();
         if let Ok(mut cache) = CACHE.write() {
             *cache = ProviderCatalogCache::new();
@@ -3441,7 +3441,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let endpoint = "https://api.openai.com/v1";
@@ -3484,7 +3484,7 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let first_url = "https://first.invalid/v1";
@@ -3555,10 +3555,10 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
-        let endpoint = codewhale_config::catalog::BASETEN_BASE_URL;
+        let endpoint = coding_assistant_config::catalog::BASETEN_BASE_URL;
         let ticket = begin_refresh_for_identity(ProviderKind::Custom, "TeamServing", endpoint);
         assert_eq!(
             record_success_if_current(
@@ -3604,28 +3604,28 @@ api_key = "fixture-public-listing-key"
     }
 
     #[test]
-    fn codewhale_account_rosters_are_memory_only_and_replaced_after_credential_refresh() {
+    fn coding_assistant_account_rosters_are_memory_only_and_replaced_after_credential_refresh() {
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         for (kind, identity, endpoint) in [
             (
-                ProviderKind::Codewhale,
-                "codewhale",
-                ProviderKind::Codewhale.provider().default_base_url(),
+                ProviderKind::CodingAssistant,
+                "coding-assistant",
+                ProviderKind::CodingAssistant.provider().default_base_url(),
             ),
             (
-                ProviderKind::Codewhale,
-                "codewhale",
-                "https://codewhale.account.invalid/v1",
+                ProviderKind::CodingAssistant,
+                "coding-assistant",
+                "https://coding-assistant.account.invalid/v1",
             ),
             (
                 ProviderKind::Custom,
                 "PrivateAccount",
-                ProviderKind::Codewhale.provider().default_base_url(),
+                ProviderKind::CodingAssistant.provider().default_base_url(),
             ),
         ] {
             let fingerprint = base_url_fingerprint(endpoint);
@@ -3721,7 +3721,7 @@ api_key = "fixture-public-listing-key"
     struct CloudQuoteReset;
     impl Drop for CloudQuoteReset {
         fn drop(&mut self) {
-            codewhale_config::cloud_facts::overlay::clear();
+            coding_assistant_config::cloud_facts::overlay::clear();
             crate::provider_lake::clear_live_snapshot();
             reset_cache_for_test();
         }
@@ -3734,7 +3734,7 @@ api_key = "fixture-public-listing-key"
         input: f64,
         now: u64,
     ) {
-        use codewhale_config::cloud_facts::{
+        use coding_assistant_config::cloud_facts::{
             CloudFactsState, CloudFactsStatus, FactsOrigin, ModelFact, PricingFact, ScopedFacts,
             overlay,
         };
@@ -3781,14 +3781,14 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         let _reset = CloudQuoteReset;
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let now = chrono::Utc::now();
         let at = now.timestamp() as u64;
-        let base = codewhale_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
+        let base = coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
         install_cloud_quote_fixture("quote-frozen", ProviderKind::Openai, 91, 1.0, at);
         let route = crate::cost_status::EffectiveRouteEnvelope::capture(
             None,
@@ -3818,7 +3818,7 @@ api_key = "fixture-public-listing-key"
         .unwrap();
         assert_eq!(newer.input_per_million.as_deref(), Some("9"));
         assert_ne!(newer.catalog_revision, quote.catalog_revision);
-        codewhale_config::cloud_facts::overlay::clear();
+        coding_assistant_config::cloud_facts::overlay::clear();
         assert!(
             fresh_dispatch_pricing_quote_at(
                 ProviderKind::Openai,
@@ -3864,13 +3864,13 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         let _reset = CloudQuoteReset;
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let at = now_unix();
-        let base = codewhale_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
+        let base = coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
         install_cloud_quote_fixture("quote-binding", ProviderKind::Openai, 93, 1.0, at);
         let quote = fresh_dispatch_pricing_quote_at(
             ProviderKind::Openai,
@@ -3936,26 +3936,26 @@ api_key = "fixture-public-listing-key"
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         let _reset = CloudQuoteReset;
         reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let at = now_unix();
-        let base = ProviderKind::Codewhale.provider().default_base_url();
+        let base = ProviderKind::CodingAssistant.provider().default_base_url();
         let private = "https://private.example/v1?api_key=public-test-marker";
-        let declared = EnvVarGuard::set("CODEWHALE_API_BASE", private);
+        let declared = EnvVarGuard::set("CODING_ASSISTANT_API_BASE", private);
         // The ordinary runtime credential contract intentionally accepts this
         // explicit operator route. It is not a public signed-facts authority.
-        assert!(codewhale_config::provider_base_url_is_official(
-            codewhale_config::ProviderKind::Codewhale,
+        assert!(coding_assistant_config::provider_base_url_is_official(
+            coding_assistant_config::ProviderKind::CodingAssistant,
             private,
         ));
-        install_cloud_quote_fixture("quote-static", ProviderKind::Codewhale, 94, 1.0, at);
+        install_cloud_quote_fixture("quote-static", ProviderKind::CodingAssistant, 94, 1.0, at);
         assert!(
             fresh_dispatch_pricing_quote_at(
-                ProviderKind::Codewhale,
-                "codewhale",
+                ProviderKind::CodingAssistant,
+                "coding-assistant",
                 "cloud-quote-fixture",
                 private,
                 at,
@@ -3963,8 +3963,8 @@ api_key = "fixture-public-listing-key"
             .is_none()
         );
         let quote = fresh_dispatch_pricing_quote_at(
-            ProviderKind::Codewhale,
-            "codewhale",
+            ProviderKind::CodingAssistant,
+            "coding-assistant",
             "cloud-quote-fixture",
             base,
             at,
@@ -3974,11 +3974,11 @@ api_key = "fixture-public-listing-key"
         assert!(!encoded.contains("private.example"));
         assert!(!encoded.contains("public-test-marker"));
         drop(declared);
-        let removed = EnvVarGuard::remove("CODEWHALE_API_BASE");
+        let removed = EnvVarGuard::remove("CODING_ASSISTANT_API_BASE");
         let reloaded: ProviderLivePricingQuote = serde_json::from_str(&encoded).unwrap();
         assert_eq!(reloaded, quote);
         drop(removed);
-        let _changed = EnvVarGuard::set("CODEWHALE_API_BASE", "https://another-private.example/v1");
+        let _changed = EnvVarGuard::set("CODING_ASSISTANT_API_BASE", "https://another-private.example/v1");
         assert_eq!(
             serde_json::from_str::<ProviderLivePricingQuote>(&encoded).unwrap(),
             quote
@@ -3986,8 +3986,8 @@ api_key = "fixture-public-listing-key"
         assert!(
             quote
                 .pricing_for_route(
-                    ProviderKind::Codewhale,
-                    "codewhale",
+                    ProviderKind::CodingAssistant,
+                    "coding-assistant",
                     "cloud-quote-fixture",
                     &base_url_fingerprint(base),
                     at,
@@ -4036,12 +4036,12 @@ api_key = "fixture-public-listing-key"
 
     #[test]
     fn pin_drift_reads_a_fresh_roster_persisted_by_an_earlier_process() {
-        // #6035: `codewhale doctor` and a just-started TUI have not touched
+        // #6035: `coding-assistant doctor` and a just-started TUI have not touched
         // the in-process cache yet; the durable fresh roster must still count.
         let _env = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         reset_cache_for_test();
         let config = Config::default();
         let base_url = config.base_url_for_route(
@@ -4073,14 +4073,14 @@ api_key = "fixture-public-listing-key"
         let fingerprint = base_url_fingerprint(base_url);
         let at = now_unix();
         let recorded_at = chrono::DateTime::from_timestamp(at as i64, 0).expect("timestamp");
-        let models = vec![codewhale_config::catalog::configured::ConfiguredModel {
+        let models = vec![coding_assistant_config::catalog::configured::ConfiguredModel {
             provider: "openai".to_string(),
             base_url: base_url.to_string(),
             id: "deepseek-flash".to_string(),
             model_type: None,
             display_name: None,
             limit: None,
-            cost: Some(codewhale_config::models_dev::ModelsDevCost {
+            cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                 input: Some(2.0),
                 output: Some(8.0),
                 cache_read: Some(0.04),
@@ -4110,7 +4110,7 @@ api_key = "fixture-public-listing-key"
             serde_json::from_str(&encoded).expect("deserialize CNY quote");
         assert_eq!(decoded, quote);
 
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 1_000_000,
             output_tokens: 500_000,
             prompt_cache_hit_tokens: Some(500_000),

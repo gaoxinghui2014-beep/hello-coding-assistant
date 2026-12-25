@@ -2,7 +2,7 @@
 //!
 //! Scope, stated precisely so these assertions are not over-read:
 //!
-//! * They validate **deterministic Codewhale behavior** — which skills install,
+//! * They validate **deterministic Coding Assistant behavior** — which skills install,
 //!   which parse, which become ambient catalogue entries, which stay explicitly
 //!   loadable, how aliases resolve, and how much prompt budget the catalogue
 //!   costs.
@@ -255,7 +255,7 @@ fn unrelated_and_unshipped_names_do_not_activate_a_bundled_skill() {
         "check-work",
         "verify",
         "gh-file-issue",
-        "codew-release-qa-sweep",
+        "ca-release-qa-sweep",
         "totally-unknown-skill",
     ] {
         assert!(
@@ -309,7 +309,7 @@ fn aliases_resolve_to_their_canonical_skill_and_add_no_catalogue_entries() {
 }
 
 #[test]
-fn grok_compatibility_aliases_map_to_shipped_codewhale_workflows() {
+fn grok_compatibility_aliases_map_to_shipped_coding_assistant_workflows() {
     let (_tmp, registry) = installed_registry();
     for (alias, canonical) in [("code-review", "review"), ("create-skill", "skill-creator")] {
         let resolved = registry
@@ -400,7 +400,7 @@ fn every_shipped_locale_falls_back_to_canonical_english_routing_descriptions() {
              to this test instead of relying on the English-fallback contract",
             skill.name
         );
-        for locale in codewhale_localization::Locale::shipped() {
+        for locale in coding_assistant_localization::Locale::shipped() {
             assert_eq!(
                 skill.description_for_locale(locale.tag()),
                 skill.description,
@@ -416,7 +416,7 @@ fn every_shipped_locale_falls_back_to_canonical_english_routing_descriptions() {
 fn rendered_catalogue_is_identical_across_every_shipped_locale() {
     let (tmp, registry) = installed_registry();
     let english = rendered_catalogue(&registry, "en", tmp.path());
-    for locale in codewhale_localization::Locale::shipped() {
+    for locale in coding_assistant_localization::Locale::shipped() {
         let localized = rendered_catalogue(&registry, locale.tag(), tmp.path());
         assert_eq!(
             localized,
@@ -462,7 +462,7 @@ description_zh-hant: 繁體路由說明\n\
     }
 
     // Every shipped locale tag must resolve to *some* non-empty description.
-    for locale in codewhale_localization::Locale::shipped() {
+    for locale in coding_assistant_localization::Locale::shipped() {
         assert!(
             !skill.description_for_locale(locale.tag()).is_empty(),
             "{} must resolve to a non-empty routing description",
@@ -483,7 +483,7 @@ fn repository_maintenance_helpers_stay_out_of_the_end_user_starter_pack() {
         "gh-treasure-hunt",
         "gh-close-issues",
         "gh-credit-harvest",
-        "codew-release-qa-sweep",
+        "ca-release-qa-sweep",
     ] {
         assert!(
             !bundled_skill_names().contains(&name),

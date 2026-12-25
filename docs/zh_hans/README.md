@@ -1,8 +1,8 @@
-# Codewhale 简体中文文档阅读指南
+# Coding Assistant 简体中文文档阅读指南
 
-> 这里是简体中文用户阅读 Codewhale 文档的入口。英文原版文档在文档根目录 [`docs/`](../)下，英文入口见 [docs/README.md](../README.md)。
+> 这里是简体中文用户阅读 Coding Assistant 文档的入口。英文原版文档在文档根目录 [`docs/`](../)下，英文入口见 [docs/README.md](../README.md)。
 > 本文档按经验水平组织阅读路径，并跟踪各文档的翻译状态。
-> 下文的阅读顺序建议仅代表文档维护者的个人看法，与 Codewhale 官方立场无关。
+> 下文的阅读顺序建议仅代表文档维护者的个人看法，与 Coding Assistant 官方立场无关。
 > 若某篇文档尚无中文译文，请直接阅读英文原版；中文译文若与英文原版不一致，以英文原版为准。
 
 ---
@@ -19,22 +19,22 @@
 
 ## 二、入门用户（已经装好程序、但仍然对 harness 不够了解）
 
-阅读以下文档，可以帮助你快速入门，掌握 Codewhale 的使用方法
+阅读以下文档，可以帮助你快速入门，掌握 Coding Assistant 的使用方法
 
 1. [PROVIDER_QUICKSTART.md](./PROVIDER_QUICKSTART.md) —— 装好以后先读这页：怎么配提供商、API 密钥和模型，拿到第一个回答（中文新手页）
 2. [GUIDE.md](./GUIDE.md) —— 最基础的入门教程：首次运行、会话、命令与日常工作流，适用于所有平台
-3. [KEYBINDINGS.md](./KEYBINDINGS.md) —— TUI 页面的快捷键列表，在这里可以了解 Codewhale 的日常操作方式
-4. [MODES.md](./MODES.md) —— 各个模式（Plan / Work）与权限姿态的说明（强烈建议每个 Codewhale 用户都阅读此项）
-5. [PROVIDERS.md](./PROVIDERS.md) —— 查看你所用模型的提供商是否在 Codewhale 官方支持的列表中，以及各提供商的配置方法
-6. [DOCKER.md](./DOCKER.md) —— 用容器运行 Codewhale，含挂载、权限与常见坑
+3. [KEYBINDINGS.md](./KEYBINDINGS.md) —— TUI 页面的快捷键列表，在这里可以了解 Coding Assistant 的日常操作方式
+4. [MODES.md](./MODES.md) —— 各个模式（Plan / Work）与权限姿态的说明（强烈建议每个 Coding Assistant 用户都阅读此项）
+5. [PROVIDERS.md](./PROVIDERS.md) —— 查看你所用模型的提供商是否在 Coding Assistant 官方支持的列表中，以及各提供商的配置方法
+6. [DOCKER.md](./DOCKER.md) —— 用容器运行 Coding Assistant，含挂载、权限与常见坑
 7. [ACCESSIBILITY.md](./ACCESSIBILITY.md) —— 无障碍与低动态模式、对比度与屏幕阅读器
 8. [PET_MODE.md](./PET_MODE.md) —— 鲸鱼视图：`/whale` 让每个终端显示一头鲸鱼，一眼看清工作中、等你、完成或失败，按需查看回复与智能体
 9. [RECEIPTS.md](./RECEIPTS.md) —— 回执：查看一个会话改了哪些文件、运行了哪些命令、谁批准了什么，以及哪些操作未经询问就运行
-10. [AUTO_REVIEW.md](./AUTO_REVIEW.md) —— Auto-Review：让 Codewhale 自己审查工具调用，安全的直接运行、危险的带理由阻断、拿不准的交给第二个模型
+10. [AUTO_REVIEW.md](./AUTO_REVIEW.md) —— Auto-Review：让 Coding Assistant 自己审查工具调用，安全的直接运行、危险的带理由阻断、拿不准的交给第二个模型
 
 ## 三、进阶用户（已经有充足了解，追求效率、安全与定制）
 
-把 Codewhale 配置成最顺手的样子。
+把 Coding Assistant 配置成最顺手的样子。
 
 1. [CONFIGURATION.md](./CONFIGURATION.md) —— 完整配置参考（最大的文档，可分章节阅读）
 2. [LLM_GATEWAY.md](./LLM_GATEWAY.md) —— Hermes LLM 网关：模型请求经本地网关转发，网关不可用时自动回退直连
@@ -56,16 +56,16 @@
 18. [WEB.md](./WEB.md) —— 本地浏览器客户端：启动方式、会话验证边界与故障排查
 19. [VOICE.md](./VOICE.md) —— 语气与终端视觉章程（产品文案与界面的一致性原则）
 20. [CLAUDE_PLUGIN_COMPAT.md](./CLAUDE_PLUGIN_COMPAT.md) —— Claude Code 技能与插件包的兼容范围：支持哪些、拒绝哪些
-21. [OTHER_AGENTS.md](./OTHER_AGENTS.md) —— 在 Codewhale 中安装、登录并运行外部智能体
-22. [ACP.md](./ACP.md) —— 在编辑器中使用 Codewhale：通过 ACP（`codewhale serve --acp`）接入 Zed 等编辑器、权限与限制说明
-23. [ACCOUNT.md](./ACCOUNT.md) —— 登录 Codewhale 账号：本地与云端边界、账号内保存提供商密钥与 CI 机器令牌
+21. [OTHER_AGENTS.md](./OTHER_AGENTS.md) —— 在 Coding Assistant 中安装、登录并运行外部智能体
+22. [ACP.md](./ACP.md) —— 在编辑器中使用 Coding Assistant：通过 ACP（`coding-assistant serve --acp`）接入 Zed 等编辑器、权限与限制说明
+23. [ACCOUNT.md](./ACCOUNT.md) —— 登录 Coding Assistant 账号：本地与云端边界、账号内保存提供商密钥与 CI 机器令牌
 24. [MEDIA_MODELS.md](./MEDIA_MODELS.md) —— 语音、翻译与视频模型：当前支持与候选能力、限制与验证要求
 25. [PLUGIN_PROVIDERS.md](./PLUGIN_PROVIDERS.md) —— 插件定义的 AI 提供商与 OAuth：声明、授权与令牌托管
 26. [SESSION_ROLES.md](./SESSION_ROLES.md) —— 会话角色：告诉对话它负责什么工作，可在终端和 Runtime API 中设置
 
-## 四、开发者（阅读源码或为 Codewhale 贡献）
+## 四、开发者（阅读源码或为 Coding Assistant 贡献）
 
-为 Codewhale 贡献代码或做集成开发。
+为 Coding Assistant 贡献代码或做集成开发。
 
 1. [ARCHITECTURE.md](./ARCHITECTURE.md) —— 架构总览
 2. [CONTRIBUTING.md](../../CONTRIBUTING.md) —— 贡献指南：如何提交 Issue 与贡献、代码约定与验证门禁
@@ -74,8 +74,8 @@
 5. [PLUGIN_AUTHORING.md](./PLUGIN_AUTHORING.md) —— 从最小的 Skills 示例开始编写、审查并启用插件
 6. [BUILD_PERFORMANCE.md](./BUILD_PERFORMANCE.md) —— 构建性能：本仓库的编译缓存与目录拓扑
 7. [LOCALIZATION.md](./LOCALIZATION.md) —— 本地化：网站、界面与文档三层表面的现状
-8. [REBRAND.md](./REBRAND.md) —— 从 DeepSeek TUI 到 Codewhale 的更名历史与兼容路径
-9. [AGENT_ETHOS.md](./AGENT_ETHOS.md) —— 智能体准则：Codewhale 希望智能体成为什么样的工作伙伴
+8. [REBRAND.md](./REBRAND.md) —— 从 DeepSeek TUI 到 Coding Assistant 的更名历史与兼容路径
+9. [AGENT_ETHOS.md](./AGENT_ETHOS.md) —— 智能体准则：Coding Assistant 希望智能体成为什么样的工作伙伴
 10. [AUTHORIZATION_ORDER.md](./AUTHORIZATION_ORDER.md) —— 授权顺序：工具可用性、钩子、权限规则与审批姿态的判定次序
 11. [AUTOMATIC_WORKFLOWS.md](./AUTOMATIC_WORKFLOWS.md) —— 自动工作流：用 Python 工作流编排多个智能体的时机与控制方式
 12. [COMMAND_CONTROL_PLANE.md](./COMMAND_CONTROL_PLANE.md) —— 共享的命令与控制平面契约
@@ -90,13 +90,13 @@
 21. [TOOL_LIFECYCLE.md](./TOOL_LIFECYCLE.md) —— 工具面生命周期策略（v0.8.53，历史设计记录，非当前运行时文档）
 22. [GITHUB_ACTION.md](./GITHUB_ACTION.md) —— GitHub PR 审查机器人：用 Action 在自己的仓库里搭建代码审查工作流
 
-> 我们强烈建议，成为 Codewhale 贡献者之前，您需要具备一定的英语阅读能力。如果您在英语方面较为薄弱，当然可以使用 LLM 来翻译。但是在 LLM 翻译完原文之后，建议您强忍着看不懂外文的不适，即使皱着眉头，也要审查一遍 LLM 翻译后的语义是否与你的原文语义相同。LLM 幻觉是会把事情搞砸的。
+> 我们强烈建议，成为 Coding Assistant 贡献者之前，您需要具备一定的英语阅读能力。如果您在英语方面较为薄弱，当然可以使用 LLM 来翻译。但是在 LLM 翻译完原文之后，建议您强忍着看不懂外文的不适，即使皱着眉头，也要审查一遍 LLM 翻译后的语义是否与你的原文语义相同。LLM 幻觉是会把事情搞砸的。
 
 ---
 
 ## 翻译状态
 
-若想问询文档的翻译排期与逐篇状态，可在 [issue #5482](https://github.com/codewhale-hq/Codewhale/issues/5482) 跟踪。
+若想问询文档的翻译排期与逐篇状态，可在 [issue #5482](https://github.com/coding-assistant-hq/CodingAssistant/issues/5482) 跟踪。
 
 截至 2026-09-29，本目录已收录上文列出的全部中文译文。译文可能落后于英文原版：请以各篇顶部的 `last synced with English revision` 日期为准，并对照英文原版核对命令、参数与配置项。
 

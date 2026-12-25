@@ -18,9 +18,9 @@ use crate::tools::goal::GoalSnapshot;
 use crate::tools::spec::{ToolError, ToolResult};
 use crate::tools::subagent::{AgentWorkerStatus, CoordinationDetailProjection, SubAgentResult};
 use crate::tools::user_input::UserInputRequest;
-use codewhale_config::ProviderKind;
-use codewhale_error_taxonomy::ErrorEnvelope;
-use codewhale_models::{Message, SystemPrompt, Tool, Usage};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_error_taxonomy::ErrorEnvelope;
+use coding_assistant_models::{Message, SystemPrompt, Tool, Usage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -41,7 +41,7 @@ pub const REQUEST_NUDGE_RECEIPT_PREFIX: &str =
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelToolCall {
     pub provider_id: String,
-    pub caller: Option<codewhale_models::ToolCaller>,
+    pub caller: Option<coding_assistant_models::ToolCaller>,
     pub thought_signature: Option<String>,
 }
 
@@ -64,7 +64,7 @@ pub enum TurnOutcomeStatus {
 /// error events, and it is not part of the wire protocol.
 ///
 /// Relationship to the existing taxonomy: advisory error envelopes already
-/// carry a [`codewhale_error_taxonomy::ErrorCategory`], and run receipts
+/// carry a [`coding_assistant_error_taxonomy::ErrorCategory`], and run receipts
 /// project that category through
 /// [`crate::core::termination::classify_turn_termination`] into
 /// `RunTerminationReason`. `TurnErrorSource` is the terminal-EVENT
@@ -90,8 +90,8 @@ impl TurnErrorSource {
     /// terminate the turn loop itself — those sources are classified by the
     /// producing code path, not by the category.
     #[must_use]
-    pub fn for_error_category(category: codewhale_error_taxonomy::ErrorCategory) -> Option<Self> {
-        use codewhale_error_taxonomy::ErrorCategory;
+    pub fn for_error_category(category: coding_assistant_error_taxonomy::ErrorCategory) -> Option<Self> {
+        use coding_assistant_error_taxonomy::ErrorCategory;
         match category {
             ErrorCategory::Network
             | ErrorCategory::Authentication
@@ -176,7 +176,7 @@ pub struct TurnRoute {
 ///   readable from `TurnStarted` onward so a child turn arriving mid-flight
 ///   can be billed against the parent's frozen route.
 /// - This envelope is stamped at the **pre-permit application-dispatch**
-///   boundary and answers *what CodeWhale admitted for provider execution,
+///   boundary and answers *what Coding Assistant admitted for provider execution,
 ///   when*. It does not claim network delivery or provider invoice-time
 ///   pricing. A merely planned route has no metering surface or dispatch
 ///   instant, so it must be structurally absent rather than defaulted.
@@ -518,7 +518,7 @@ pub enum Event {
     /// Canonical rich result after existing output/media preservation.
     ToolResultContent {
         id: String,
-        blocks: Vec<codewhale_tools::ToolResultContentBlock>,
+        blocks: Vec<coding_assistant_tools::ToolResultContentBlock>,
     },
 
     /// Tool call completed
@@ -534,13 +534,13 @@ pub enum Event {
     /// excludes arguments, commands, and results.
     OperationActivityStarted {
         span_id: String,
-        activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind,
+        activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind,
         action_id: Option<String>,
     },
     OperationActivityCompleted {
         span_id: String,
-        activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind,
-        outcome: codewhale_protocol::engine_owner::OwnerOperationOutcome,
+        activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind,
+        outcome: coding_assistant_protocol::engine_owner::OwnerOperationOutcome,
         action_id: Option<String>,
     },
 
@@ -575,14 +575,14 @@ pub enum Event {
     /// (`pre_turn`), before one file-modifying tool call (`tool`), after that
     /// call (`post_tool`, recording hosts only), or after the turn
     /// (`post_turn`). A host that records these on its turn records owns
-    /// exactly those restore points (see `codewhale_snapshot::WorkspaceSnapshotRef`).
+    /// exactly those restore points (see `coding_assistant_snapshot::WorkspaceSnapshotRef`).
     /// With `EngineConfig::record_restore_points` every receipt of a turn
     /// arrives before its `TurnComplete`.
     WorkspaceSnapshotTaken {
-        snapshot: codewhale_snapshot::WorkspaceSnapshotRef,
+        snapshot: coding_assistant_snapshot::WorkspaceSnapshotRef,
     },
 
-    /// Immutable billing route captured at CodeWhale's pre-permit application
+    /// Immutable billing route captured at Coding Assistant's pre-permit application
     /// dispatch boundary, after request preparation. This is admission-time
     /// evidence, not proof of network delivery or provider invoice-time rates.
     RouteDispatched {
@@ -808,7 +808,7 @@ pub enum Event {
         result: String,
         /// Producer-owned outcome. None is a legacy receipt, never success.
         outcome: Option<crate::tools::subagent::SubAgentStatus>,
-        limit_kind: Option<codewhale_protocol::agent_run::AgentLimitKind>,
+        limit_kind: Option<coding_assistant_protocol::agent_run::AgentLimitKind>,
         parent_run_id: Option<String>,
         spawn_depth: Option<u32>,
         continuable: Option<bool>,
@@ -1042,7 +1042,7 @@ pub enum Event {
 
     AutoReviewPaused {
         reason: String,
-        approval_mode: codewhale_execpolicy::ApprovalMode,
+        approval_mode: coding_assistant_execpolicy::ApprovalMode,
     },
 
     /// Fired fire-and-forget after `TurnComplete` when the advisor is enabled
@@ -1142,8 +1142,8 @@ pub fn tool_projection_warning_message(
     )
 }
 
-impl From<codewhale_models::ToolProjectionWarning> for Event {
-    fn from(warning: codewhale_models::ToolProjectionWarning) -> Self {
+impl From<coding_assistant_models::ToolProjectionWarning> for Event {
+    fn from(warning: coding_assistant_models::ToolProjectionWarning) -> Self {
         Self::ToolProjectionWarning {
             provider: warning.provider,
             omitted_tool_names: warning.omitted_tool_names,
@@ -1152,7 +1152,7 @@ impl From<codewhale_models::ToolProjectionWarning> for Event {
     }
 }
 
-pub fn render_tool_projection_warning(warning: &codewhale_models::ToolProjectionWarning) -> String {
+pub fn render_tool_projection_warning(warning: &coding_assistant_models::ToolProjectionWarning) -> String {
     tool_projection_warning_message(
         &warning.provider,
         &warning.omitted_tool_names,
@@ -1343,7 +1343,7 @@ pub fn bounded_gate_reason(reason: &str) -> String {
     const MAX_CHARS: usize = 220;
     let cleaned: String = reason
         .chars()
-        .filter(|c| !c.is_control() && !codewhale_sanitize::sanitize::is_bidi_control(*c))
+        .filter(|c| !c.is_control() && !coding_assistant_sanitize::sanitize::is_bidi_control(*c))
         .collect();
     let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.chars().count() <= MAX_CHARS {
@@ -1357,7 +1357,7 @@ pub fn bounded_gate_reason(reason: &str) -> String {
 #[cfg(test)]
 mod tool_projection_warning_tests {
     use super::*;
-    use codewhale_models::tool_projection::{
+    use coding_assistant_models::tool_projection::{
         TOOL_PROJECTION_WARNING_MAX_NAME_CHARS, TOOL_PROJECTION_WARNING_MAX_NAMES,
         bounded_tool_projection_warning_names,
     };
@@ -1493,7 +1493,7 @@ mod status_visibility_tests {
 mod turn_error_source_tests {
     use super::{TurnErrorSource, TurnOutcomeStatus};
     use crate::core::termination::{RunTerminationReason, classify_turn_termination};
-    use codewhale_error_taxonomy::ErrorCategory;
+    use coding_assistant_error_taxonomy::ErrorCategory;
 
     #[test]
     fn error_source_projection_agrees_with_termination_receipts() {

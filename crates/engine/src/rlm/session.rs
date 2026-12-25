@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use codewhale_models::{ContentBlock, Message, SystemPrompt};
-use codewhale_repl::PythonRuntime;
+use coding_assistant_models::{ContentBlock, Message, SystemPrompt};
+use coding_assistant_repl::PythonRuntime;
 
 pub type SharedRlmSessionStore = Arc<Mutex<HashMap<String, Arc<Mutex<RlmSession>>>>>;
 
@@ -33,7 +33,7 @@ pub struct RlmSession {
     pub final_count: usize,
     pub created_at: Instant,
     pub last_used_at: Instant,
-    pub sandbox_policy: Option<codewhale_sandbox::SandboxPolicy>,
+    pub sandbox_policy: Option<coding_assistant_sandbox::SandboxPolicy>,
 }
 
 impl RlmSession {
@@ -42,7 +42,7 @@ impl RlmSession {
         name: String,
         kernel: PythonRuntime,
         context_meta: ContextMeta,
-        sandbox_policy: Option<codewhale_sandbox::SandboxPolicy>,
+        sandbox_policy: Option<coding_assistant_sandbox::SandboxPolicy>,
     ) -> Self {
         let now = Instant::now();
         Self {
@@ -480,13 +480,13 @@ pub fn derive_session_name(source_hint: Option<&str>) -> String {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    codewhale_runtime::hashing::sha256_hex(bytes)
+    coding_assistant_runtime::hashing::sha256_hex(bytes)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
 
     #[test]
     fn derive_session_name_slugifies_path() {

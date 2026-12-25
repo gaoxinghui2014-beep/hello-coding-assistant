@@ -33,7 +33,7 @@ impl Drop for FinalizedStagedBundle {
 pub fn finalize_staged_bundle(path: &Path) -> Result<FinalizedStagedBundle, String> {
     fn retain(path: &Path, retained: &mut Vec<(fs::File, fs::Permissions)>) -> Result<(), String> {
         let metadata = fs::symlink_metadata(path).map_err(|error| error.to_string())?;
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
             return Err("staged fixture contains a link or reparse point".to_string());
         }
         let file = super::registry::open_staged_fixture_target(path)?;
@@ -75,7 +75,7 @@ impl Drop for PluginTempDir {
         fn unlock_directories(path: &Path) -> std::io::Result<()> {
             let metadata = fs::symlink_metadata(path)?;
             if !metadata.is_dir()
-                || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
             {
                 return Ok(());
             }
@@ -99,12 +99,12 @@ impl Drop for PluginTempDir {
         let unlock_staged = || -> std::io::Result<()> {
             let metadata = fs::symlink_metadata(&state)?;
             if !metadata.is_dir()
-                || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
             {
                 return Ok(());
             }
             #[cfg(windows)]
-            let _state = codewhale_util::files::WindowsDirectory::open(&state)?;
+            let _state = coding_assistant_util::files::WindowsDirectory::open(&state)?;
             unlock_directories(&state.join(".runtime"))
         };
         if let Err(error) = unlock_staged()
@@ -171,7 +171,7 @@ impl DeclarativePluginFixture {
         let config = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir,
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: temp.path().join("state/plugin-state.json"),
         };

@@ -5,7 +5,7 @@ use crate::provider_config_keys::{
     set_provider_config_value, unset_provider_config_value,
 };
 use anyhow::Result;
-use codewhale_execpolicy::PermissionAction;
+use coding_assistant_execpolicy::PermissionAction;
 use std::env;
 use std::ffi::OsString;
 use std::fs;
@@ -81,8 +81,8 @@ fn lifecycle_outbox_toml_is_off_by_default_and_parses_when_configured() {
     let full: ConfigToml = toml::from_str(
         r#"
         [lifecycle_outbox]
-        path = "~/.codewhale/notifications/outbox.jsonl"
-        webhook_url = "https://example.com/hooks/codewhale"
+        path = "~/.coding-assistant/notifications/outbox.jsonl"
+        webhook_url = "https://example.com/hooks/coding-assistant"
         webhook_token = "secret-token"
         "#,
     )
@@ -90,11 +90,11 @@ fn lifecycle_outbox_toml_is_off_by_default_and_parses_when_configured() {
     let outbox = full.lifecycle_outbox.expect("table should parse");
     assert_eq!(
         outbox.path,
-        Some(PathBuf::from("~/.codewhale/notifications/outbox.jsonl"))
+        Some(PathBuf::from("~/.coding-assistant/notifications/outbox.jsonl"))
     );
     assert_eq!(
         outbox.webhook_url.as_deref(),
-        Some("https://example.com/hooks/codewhale")
+        Some("https://example.com/hooks/coding-assistant")
     );
     assert_eq!(outbox.webhook_token.as_deref(), Some("secret-token"));
 }
@@ -119,7 +119,7 @@ fn lifecycle_outbox_toml_webhook_is_optional() {
     let webhook_only: ConfigToml = toml::from_str(
         r#"
         [lifecycle_outbox]
-        webhook_url = "https://example.com/hooks/codewhale"
+        webhook_url = "https://example.com/hooks/coding-assistant"
         "#,
     )
     .expect("webhook-only lifecycle_outbox table");
@@ -127,7 +127,7 @@ fn lifecycle_outbox_toml_webhook_is_optional() {
     assert!(outbox.path.is_none());
     assert_eq!(
         outbox.webhook_url.as_deref(),
-        Some("https://example.com/hooks/codewhale")
+        Some("https://example.com/hooks/coding-assistant")
     );
     assert!(outbox.webhook_token.is_none());
 }
@@ -238,15 +238,15 @@ fn permissions_toml_deserializes_action_deny_and_allow() {
     assert_eq!(permissions.rules.len(), 3);
     assert_eq!(
         permissions.rules[0].action,
-        codewhale_execpolicy::PermissionAction::Deny
+        coding_assistant_execpolicy::PermissionAction::Deny
     );
     assert_eq!(
         permissions.rules[1].action,
-        codewhale_execpolicy::PermissionAction::Allow
+        coding_assistant_execpolicy::PermissionAction::Allow
     );
     assert_eq!(
         permissions.rules[2].action,
-        codewhale_execpolicy::PermissionAction::Ask
+        coding_assistant_execpolicy::PermissionAction::Ask
     ); // default
 }
 
@@ -324,7 +324,7 @@ fn permissions_ruleset_deny_without_command_stays_in_ask_rules() {
     assert_eq!(ruleset.ask_rules.len(), 1);
     assert_eq!(
         ruleset.ask_rules[0].action,
-        codewhale_execpolicy::PermissionAction::Deny
+        coding_assistant_execpolicy::PermissionAction::Deny
     );
     // No command → nothing to promote to denied_prefixes
     assert!(ruleset.denied_prefixes.is_empty());
@@ -392,7 +392,7 @@ fn permissions_ruleset_mixed_actions_all_coexist() {
         .unwrap();
     assert_eq!(
         path_deny.action,
-        codewhale_execpolicy::PermissionAction::Deny
+        coding_assistant_execpolicy::PermissionAction::Deny
     );
 
     let path_allow = ruleset
@@ -402,7 +402,7 @@ fn permissions_ruleset_mixed_actions_all_coexist() {
         .unwrap();
     assert_eq!(
         path_allow.action,
-        codewhale_execpolicy::PermissionAction::Allow
+        coding_assistant_execpolicy::PermissionAction::Allow
     );
 }
 
@@ -412,7 +412,7 @@ fn provider_command_auth_source_deserializes() {
         r#"
         [providers.deepseek.auth]
         source = "command"
-        command = ["keepassxc-cli", "show", "CodeWhale/DeepSeek", "--attribute", "password"]
+        command = ["keepassxc-cli", "show", "CodingAssistant/DeepSeek", "--attribute", "password"]
         timeout_ms = 2000
         "#,
     )
@@ -436,7 +436,7 @@ fn provider_secret_auth_source_deserializes() {
         r#"
         [providers.openai.auth]
         source = "secret"
-        secret_id = "codewhale/openai"
+        secret_id = "coding-assistant/openai"
         "#,
     )
     .expect("config toml");
@@ -444,7 +444,7 @@ fn provider_secret_auth_source_deserializes() {
     let auth = config.providers.openai.auth.expect("provider auth source");
     assert_eq!(auth.source, AuthSourceKind::Secret);
     assert_eq!(auth.source_class(), "secret");
-    assert_eq!(auth.secret_id.as_deref(), Some("codewhale/openai"));
+    assert_eq!(auth.secret_id.as_deref(), Some("coding-assistant/openai"));
     auth.validate().expect("valid secret auth source");
 }
 
@@ -621,7 +621,7 @@ fn config_store_loads_sibling_permissions_toml() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "codewhale-permissions-schema-{}-{unique}",
+        "coding-assistant-permissions-schema-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("mkdir");
@@ -672,7 +672,7 @@ fn config_store_loads_permissions_even_when_config_is_absent() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "codewhale-permissions-only-{}-{unique}",
+        "coding-assistant-permissions-only-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("mkdir");
@@ -707,7 +707,7 @@ fn config_store_exec_policy_engine_uses_sibling_permissions() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "codewhale-permissions-engine-{}-{unique}",
+        "coding-assistant-permissions-engine-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("mkdir");
@@ -726,12 +726,12 @@ fn config_store_exec_policy_engine_uses_sibling_permissions() {
     let store = ConfigStore::load(Some(config_path)).expect("load config store");
     let decision = store
         .exec_policy_engine()
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test --workspace",
             cwd: "/workspace",
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::UnlessTrusted,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::UnlessTrusted,
             sandbox_mode: Some("workspace-write"),
         })
         .expect("policy check");
@@ -858,29 +858,29 @@ fn config_store_appends_exact_workspace_allow_rules() {
 
     let exact = store
         .exec_policy_engine()
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test",
             cwd: dir.path().to_string_lossy().as_ref(),
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::OnRequest,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnRequest,
             sandbox_mode: Some("workspace-write"),
         })
         .expect("check exact grant");
     assert_eq!(
         exact.matched_action,
-        Some(codewhale_execpolicy::PermissionAction::Allow)
+        Some(coding_assistant_execpolicy::PermissionAction::Allow)
     );
     assert!(!exact.requires_approval);
 
     let extra_args = store
         .exec_policy_engine()
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test --workspace",
             cwd: dir.path().to_string_lossy().as_ref(),
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::OnRequest,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnRequest,
             sandbox_mode: Some("workspace-write"),
         })
         .expect("check extra args");
@@ -897,7 +897,7 @@ fn config_store_rejects_broad_or_unscoped_allow_rules() {
     let mut store = ConfigStore::load(Some(config_path)).expect("load config store");
 
     let mut unscoped = ToolAskRule::exec_shell("cargo test");
-    unscoped.action = codewhale_execpolicy::PermissionAction::Allow;
+    unscoped.action = coding_assistant_execpolicy::PermissionAction::Allow;
     assert!(
         store
             .append_allow_rules(&[unscoped])
@@ -907,7 +907,7 @@ fn config_store_rejects_broad_or_unscoped_allow_rules() {
     );
 
     let mut prefix = ToolAskRule::exec_shell("cargo test");
-    prefix.action = codewhale_execpolicy::PermissionAction::Allow;
+    prefix.action = coding_assistant_execpolicy::PermissionAction::Allow;
     prefix.workspace = Some(dir.path().to_string_lossy().into_owned());
     assert!(
         store
@@ -1269,9 +1269,9 @@ struct EnvGuard {
     hf_base_url: Option<OsString>,
     huggingface_model: Option<OsString>,
     hf_model: Option<OsString>,
-    codewhale_provider: Option<OsString>,
-    codewhale_model: Option<OsString>,
-    codewhale_base_url: Option<OsString>,
+    coding_assistant_provider: Option<OsString>,
+    coding_assistant_model: Option<OsString>,
+    coding_assistant_base_url: Option<OsString>,
     xai_api_key: Option<OsString>,
     xai_base_url: Option<OsString>,
     xai_model: Option<OsString>,
@@ -1314,9 +1314,9 @@ impl EnvGuard {
             deepseek_default_text_model: env::var_os("DEEPSEEK_DEFAULT_TEXT_MODEL"),
             deepseek_provider: env::var_os("DEEPSEEK_PROVIDER"),
             deepseek_auth_mode: env::var_os("DEEPSEEK_AUTH_MODE"),
-            codewhale_provider: env::var_os("CODEWHALE_PROVIDER"),
-            codewhale_model: env::var_os("CODEWHALE_MODEL"),
-            codewhale_base_url: env::var_os("CODEWHALE_BASE_URL"),
+            coding_assistant_provider: env::var_os("CODING_ASSISTANT_PROVIDER"),
+            coding_assistant_model: env::var_os("CODING_ASSISTANT_MODEL"),
+            coding_assistant_base_url: env::var_os("CODING_ASSISTANT_BASE_URL"),
             xai_api_key: env::var_os("XAI_API_KEY"),
             xai_base_url: env::var_os("XAI_BASE_URL"),
             xai_model: env::var_os("XAI_MODEL"),
@@ -1455,9 +1455,9 @@ impl EnvGuard {
             env::remove_var("DEEPSEEK_DEFAULT_TEXT_MODEL");
             env::remove_var("DEEPSEEK_PROVIDER");
             env::remove_var("DEEPSEEK_AUTH_MODE");
-            env::remove_var("CODEWHALE_PROVIDER");
-            env::remove_var("CODEWHALE_MODEL");
-            env::remove_var("CODEWHALE_BASE_URL");
+            env::remove_var("CODING_ASSISTANT_PROVIDER");
+            env::remove_var("CODING_ASSISTANT_MODEL");
+            env::remove_var("CODING_ASSISTANT_BASE_URL");
             env::remove_var("XAI_API_KEY");
             env::remove_var("XAI_BASE_URL");
             env::remove_var("XAI_MODEL");
@@ -1616,9 +1616,9 @@ impl Drop for EnvGuard {
             );
             Self::restore_var("DEEPSEEK_PROVIDER", self.deepseek_provider.take());
             Self::restore_var("DEEPSEEK_AUTH_MODE", self.deepseek_auth_mode.take());
-            Self::restore_var("CODEWHALE_PROVIDER", self.codewhale_provider.take());
-            Self::restore_var("CODEWHALE_MODEL", self.codewhale_model.take());
-            Self::restore_var("CODEWHALE_BASE_URL", self.codewhale_base_url.take());
+            Self::restore_var("CODING_ASSISTANT_PROVIDER", self.coding_assistant_provider.take());
+            Self::restore_var("CODING_ASSISTANT_MODEL", self.coding_assistant_model.take());
+            Self::restore_var("CODING_ASSISTANT_BASE_URL", self.coding_assistant_base_url.take());
             Self::restore_var("XAI_API_KEY", self.xai_api_key.take());
             Self::restore_var("XAI_BASE_URL", self.xai_base_url.take());
             Self::restore_var("XAI_MODEL", self.xai_model.take());
@@ -1801,18 +1801,18 @@ impl RecordingSecretsStore {
     }
 }
 
-impl codewhale_secrets::KeyringStore for RecordingSecretsStore {
-    fn get(&self, key: &str) -> Result<Option<String>, codewhale_secrets::SecretsError> {
+impl coding_assistant_secrets::KeyringStore for RecordingSecretsStore {
+    fn get(&self, key: &str) -> Result<Option<String>, coding_assistant_secrets::SecretsError> {
         self.gets.lock().unwrap().push(key.to_string());
         Ok(self.values.get(key).cloned().or_else(|| self.value.clone()))
     }
 
-    fn set(&self, key: &str, _value: &str) -> Result<(), codewhale_secrets::SecretsError> {
+    fn set(&self, key: &str, _value: &str) -> Result<(), coding_assistant_secrets::SecretsError> {
         self.sets.lock().unwrap().push(key.to_string());
         Ok(())
     }
 
-    fn delete(&self, key: &str) -> Result<(), codewhale_secrets::SecretsError> {
+    fn delete(&self, key: &str) -> Result<(), coding_assistant_secrets::SecretsError> {
         self.deletes.lock().unwrap().push(key.to_string());
         Ok(())
     }
@@ -2060,28 +2060,28 @@ fn http_headers_env_overrides_config() {
 }
 
 #[test]
-fn yolo_env_var_prefers_codewhale_and_keeps_deepseek_alias() {
+fn yolo_env_var_prefers_coding_assistant_and_keeps_deepseek_alias() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
-    let codewhale_prev = env::var_os("CODEWHALE_YOLO");
+    let coding_assistant_prev = env::var_os("CODING_ASSISTANT_YOLO");
     let deepseek_prev = env::var_os("DEEPSEEK_YOLO");
     let config = ConfigToml::default();
 
     // Only the canonical name is set.
     unsafe {
-        env::set_var("CODEWHALE_YOLO", "true");
+        env::set_var("CODING_ASSISTANT_YOLO", "true");
         env::remove_var("DEEPSEEK_YOLO");
     }
     let resolved = config.resolve_runtime_options(&CliRuntimeOverrides::default());
     assert_eq!(
         resolved.yolo,
         Some(true),
-        "CODEWHALE_YOLO=true must enable the yolo posture"
+        "CODING_ASSISTANT_YOLO=true must enable the yolo posture"
     );
 
     // Only the deprecated alias is set: it must keep working through 0.9.x.
     unsafe {
-        env::remove_var("CODEWHALE_YOLO");
+        env::remove_var("CODING_ASSISTANT_YOLO");
         env::set_var("DEEPSEEK_YOLO", "true");
     }
     let resolved = config.resolve_runtime_options(&CliRuntimeOverrides::default());
@@ -2092,16 +2092,16 @@ fn yolo_env_var_prefers_codewhale_and_keeps_deepseek_alias() {
     );
 
     // Both set: the canonical name wins.
-    unsafe { env::set_var("CODEWHALE_YOLO", "false") };
+    unsafe { env::set_var("CODING_ASSISTANT_YOLO", "false") };
     let resolved = config.resolve_runtime_options(&CliRuntimeOverrides::default());
     assert_eq!(
         resolved.yolo,
         Some(false),
-        "CODEWHALE_YOLO must win over the deprecated DEEPSEEK_YOLO alias"
+        "CODING_ASSISTANT_YOLO must win over the deprecated DEEPSEEK_YOLO alias"
     );
 
     unsafe {
-        EnvGuard::restore_var("CODEWHALE_YOLO", codewhale_prev);
+        EnvGuard::restore_var("CODING_ASSISTANT_YOLO", coding_assistant_prev);
         EnvGuard::restore_var("DEEPSEEK_YOLO", deepseek_prev);
     }
 }
@@ -2550,8 +2550,8 @@ fn hook_sinks_unix_socket_path_round_trips_through_key_value_api() -> Result<()>
 /// End-to-end smoke for the preferred Kimi Code setup path:
 ///   1. Start from a fresh root config that uses DeepSeek defaults.
 ///   2. Mutate it through the same key-value setters the
-///      `codewhale config set providers.moonshot.*` CLI invokes.
-///   3. Switch the active provider through `CODEWHALE_PROVIDER` —
+///      `coding-assistant config set providers.moonshot.*` CLI invokes.
+///   3. Switch the active provider through `CODING_ASSISTANT_PROVIDER` —
 ///      the public env alias — without ever touching the legacy
 ///      `DEEPSEEK_PROVIDER` name.
 ///   4. Resolve the runtime and confirm the doctor/runtime values.
@@ -2569,7 +2569,7 @@ fn moonshot_kimi_code_smoke_config_set_then_resolve() -> Result<()> {
         ..ConfigToml::default()
     };
 
-    // Same key paths a user would run via `codewhale config set`.
+    // Same key paths a user would run via `coding-assistant config set`.
     config.set_value("providers.moonshot.api_key", "kimi-code-key-placeholder")?;
     config.set_value("providers.moonshot.auth_mode", "api_key")?;
     config.set_value("providers.moonshot.base_url", DEFAULT_KIMI_CODE_BASE_URL)?;
@@ -2577,7 +2577,7 @@ fn moonshot_kimi_code_smoke_config_set_then_resolve() -> Result<()> {
 
     // Public env alias for the active-provider switch.
     // Safety: test-only env mutation guarded by env_lock().
-    unsafe { env::set_var("CODEWHALE_PROVIDER", "moonshot") };
+    unsafe { env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot") };
 
     let resolved = config.resolve_runtime_options(&CliRuntimeOverrides::default());
 
@@ -3192,26 +3192,26 @@ fn list_values_redacts_unicode_api_key_without_byte_slicing() {
 fn app_homes_prefer_home_env_before_platform_home_fallback() {
     let _lock = env_lock();
     let home =
-        std::env::temp_dir().join(format!("codewhale-config-home-env-{}", std::process::id()));
+        std::env::temp_dir().join(format!("coding-assistant-config-home-env-{}", std::process::id()));
     let userprofile = std::env::temp_dir().join(format!(
-        "codewhale-config-userprofile-{}",
+        "coding-assistant-config-userprofile-{}",
         std::process::id()
     ));
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
         env::set_var("HOME", &home);
         env::set_var("USERPROFILE", &userprofile);
-        env::remove_var("CODEWHALE_HOME");
+        env::remove_var("CODING_ASSISTANT_HOME");
     }
 
     assert_eq!(
-        codewhale_home().expect("codewhale home"),
-        home.join(CODEWHALE_APP_DIR)
+        coding_assistant_home().expect("coding-assistant home"),
+        home.join(CODING_ASSISTANT_APP_DIR)
     );
     assert_eq!(
         legacy_deepseek_home().expect("legacy home"),
@@ -3219,32 +3219,32 @@ fn app_homes_prefer_home_env_before_platform_home_fallback() {
     );
 
     let explicit = std::env::temp_dir().join(format!(
-        "codewhale-config-explicit-home-{}",
+        "coding-assistant-config-explicit-home-{}",
         std::process::id()
     ));
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_HOME", &explicit);
+        env::set_var("CODING_ASSISTANT_HOME", &explicit);
     }
-    assert_eq!(codewhale_home().expect("explicit home"), explicit);
+    assert_eq!(coding_assistant_home().expect("explicit home"), explicit);
 }
 
 #[test]
-fn relative_codewhale_home_is_a_hard_error() {
+fn relative_coding_assistant_home_is_a_hard_error() {
     let _lock = env_lock();
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_HOME", ".codewhale");
+        env::set_var("CODING_ASSISTANT_HOME", ".coding-assistant");
     }
 
-    let error = codewhale_home().expect_err("relative global home must fail closed");
+    let error = coding_assistant_home().expect_err("relative global home must fail closed");
     let message = format!("{error:#}");
-    assert!(message.contains("CODEWHALE_HOME"), "{message}");
+    assert!(message.contains("CODING_ASSISTANT_HOME"), "{message}");
     assert!(message.contains("absolute"), "{message}");
 }
 
@@ -3256,17 +3256,17 @@ fn relative_user_home_is_a_hard_error() {
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
         env::set_var("HOME", "relative-home");
         env::remove_var("USERPROFILE");
-        env::remove_var("CODEWHALE_HOME");
+        env::remove_var("CODING_ASSISTANT_HOME");
     }
 
-    assert_eq!(codewhale_paths::user_home(), None);
-    let error = codewhale_home().expect_err("relative HOME must fail closed");
+    assert_eq!(coding_assistant_paths::user_home(), None);
+    let error = coding_assistant_home().expect_err("relative HOME must fail closed");
     let message = format!("{error:#}");
     assert!(message.contains("HOME"), "{message}");
     assert!(message.contains("absolute"), "{message}");
@@ -3307,24 +3307,24 @@ fn migrate_config_reports_copied_legacy_path() {
         .expect("clock")
         .as_nanos();
     let home = std::env::temp_dir().join(format!(
-        "codewhale-config-migration-{}-{unique}",
+        "coding-assistant-config-migration-{}-{unique}",
         std::process::id()
     ));
     let legacy_dir = home.join(LEGACY_APP_DIR);
-    let primary_dir = home.join(CODEWHALE_APP_DIR);
+    let primary_dir = home.join(CODING_ASSISTANT_APP_DIR);
     let legacy_config = legacy_dir.join(CONFIG_FILE_NAME);
     let _legacy = LegacyConfigGuard::install(legacy_config.clone(), b"provider = \"deepseek\"\n");
 
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
         env::set_var("HOME", &home);
         env::set_var("USERPROFILE", &home);
-        env::remove_var("CODEWHALE_HOME");
+        env::remove_var("CODING_ASSISTANT_HOME");
     }
 
     let migration = migrate_config_if_needed()
@@ -3336,7 +3336,7 @@ fn migrate_config_reports_copied_legacy_path() {
     let notice = migration.user_notice();
     assert!(notice.contains(&legacy_dir.join(CONFIG_FILE_NAME).display().to_string()));
     assert!(notice.contains(&primary_dir.join(CONFIG_FILE_NAME).display().to_string()));
-    assert!(notice.contains(".codewhale path for future edits"));
+    assert!(notice.contains(".coding-assistant path for future edits"));
     assert!(notice.contains(".deepseek file remains only as a compatibility fallback"));
     assert_eq!(
         fs::read_to_string(primary_dir.join(CONFIG_FILE_NAME)).expect("primary config"),
@@ -3355,13 +3355,13 @@ fn migrate_config_refuses_a_dangling_link_at_the_primary_path() {
         .expect("clock")
         .as_nanos();
     let home = std::env::temp_dir().join(format!(
-        "codewhale-config-migration-link-{}-{unique}",
+        "coding-assistant-config-migration-link-{}-{unique}",
         std::process::id()
     ));
     let legacy_config = home.join(LEGACY_APP_DIR).join(CONFIG_FILE_NAME);
     fs::create_dir_all(legacy_config.parent().expect("legacy parent")).expect("legacy dir");
     fs::write(&legacy_config, b"provider = \"deepseek\"\n").expect("legacy config");
-    let primary = home.join(CODEWHALE_APP_DIR).join(CONFIG_FILE_NAME);
+    let primary = home.join(CODING_ASSISTANT_APP_DIR).join(CONFIG_FILE_NAME);
     fs::create_dir_all(primary.parent().expect("primary parent")).expect("primary dir");
     let target = home.join("elsewhere").join("created-through-the-link");
     fs::create_dir_all(target.parent().expect("target parent")).expect("target dir");
@@ -3370,13 +3370,13 @@ fn migrate_config_refuses_a_dangling_link_at_the_primary_path() {
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
         env::set_var("HOME", &home);
         env::set_var("USERPROFILE", &home);
-        env::remove_var("CODEWHALE_HOME");
+        env::remove_var("CODING_ASSISTANT_HOME");
     }
 
     let error = migrate_config_if_needed().expect_err("a linked primary path is refused");
@@ -3394,47 +3394,47 @@ fn migrate_config_refuses_a_dangling_link_at_the_primary_path() {
 }
 
 #[test]
-fn explicit_codewhale_home_bypasses_legacy_config_fallback_and_migration() {
+fn explicit_coding_assistant_home_bypasses_legacy_config_fallback_and_migration() {
     let _lock = env_lock();
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("clock")
         .as_nanos();
     let home = std::env::temp_dir().join(format!(
-        "codewhale-config-explicit-isolation-{}-{unique}",
+        "coding-assistant-config-explicit-isolation-{}-{unique}",
         std::process::id()
     ));
     let legacy_config = home.join(LEGACY_APP_DIR).join(CONFIG_FILE_NAME);
     fs::create_dir_all(legacy_config.parent().expect("legacy config parent")).expect("legacy dir");
     fs::write(&legacy_config, b"provider = \"deepseek\"\n").expect("legacy config");
 
-    let explicit_home = home.join("isolated-codewhale");
+    let explicit_home = home.join("isolated-coding-assistant");
     let _env = StateEnvRestore {
         home: env::var_os("HOME"),
         userprofile: env::var_os("USERPROFILE"),
-        codewhale_home: env::var_os("CODEWHALE_HOME"),
+        coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
     };
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
         env::set_var("HOME", &home);
         env::set_var("USERPROFILE", &home);
-        env::set_var("CODEWHALE_HOME", &explicit_home);
+        env::set_var("CODING_ASSISTANT_HOME", &explicit_home);
     }
 
     assert_eq!(
         default_config_path().expect("default config path"),
         explicit_home.join(CONFIG_FILE_NAME),
-        "explicit CODEWHALE_HOME must not read ambient legacy config"
+        "explicit CODING_ASSISTANT_HOME must not read ambient legacy config"
     );
     assert!(
         migrate_config_if_needed()
             .expect("migration check")
             .is_none(),
-        "explicit CODEWHALE_HOME must not migrate ambient legacy config"
+        "explicit CODING_ASSISTANT_HOME must not migrate ambient legacy config"
     );
     assert!(
         !explicit_home.join(CONFIG_FILE_NAME).exists(),
-        "legacy config must not be copied into explicit CODEWHALE_HOME"
+        "legacy config must not be copied into explicit CODING_ASSISTANT_HOME"
     );
 
     let _ = fs::remove_dir_all(home);
@@ -3446,7 +3446,7 @@ fn explicit_codewhale_home_bypasses_legacy_config_fallback_and_migration() {
 struct StateEnvRestore {
     home: Option<OsString>,
     userprofile: Option<OsString>,
-    codewhale_home: Option<OsString>,
+    coding_assistant_home: Option<OsString>,
 }
 
 impl Drop for StateEnvRestore {
@@ -3461,16 +3461,16 @@ impl Drop for StateEnvRestore {
                 Some(value) => env::set_var("USERPROFILE", value),
                 None => env::remove_var("USERPROFILE"),
             }
-            match self.codewhale_home.take() {
-                Some(value) => env::set_var("CODEWHALE_HOME", value),
-                None => env::remove_var("CODEWHALE_HOME"),
+            match self.coding_assistant_home.take() {
+                Some(value) => env::set_var("CODING_ASSISTANT_HOME", value),
+                None => env::remove_var("CODING_ASSISTANT_HOME"),
             }
         }
     }
 }
 
 /// Points `HOME`/`USERPROFILE` at a fresh temp tree and clears
-/// `CODEWHALE_HOME` so `codewhale_home()` -> `<home>/.codewhale` and
+/// `CODING_ASSISTANT_HOME` so `coding_assistant_home()` -> `<home>/.coding-assistant` and
 /// `legacy_deepseek_home()` -> `<home>/.deepseek`. Env is restored on drop.
 struct StateDirEnv {
     home: PathBuf,
@@ -3480,19 +3480,19 @@ struct StateDirEnv {
 impl StateDirEnv {
     fn install(unique: u128) -> Self {
         let home = std::env::temp_dir().join(format!(
-            "codewhale-state-migration-{}-{unique}",
+            "coding-assistant-state-migration-{}-{unique}",
             std::process::id()
         ));
         let restore = StateEnvRestore {
             home: env::var_os("HOME"),
             userprofile: env::var_os("USERPROFILE"),
-            codewhale_home: env::var_os("CODEWHALE_HOME"),
+            coding_assistant_home: env::var_os("CODING_ASSISTANT_HOME"),
         };
         // Safety: test-only environment mutation is serialized by env_lock().
         unsafe {
             env::set_var("HOME", &home);
             env::set_var("USERPROFILE", &home);
-            env::remove_var("CODEWHALE_HOME");
+            env::remove_var("CODING_ASSISTANT_HOME");
         }
         Self {
             home,
@@ -3503,7 +3503,7 @@ impl StateDirEnv {
         self.home.join(LEGACY_APP_DIR).join(sub)
     }
     fn primary(&self, sub: &str) -> PathBuf {
-        self.home.join(CODEWHALE_APP_DIR).join(sub)
+        self.home.join(CODING_ASSISTANT_APP_DIR).join(sub)
     }
 }
 
@@ -3555,17 +3555,17 @@ fn state_migration_notice_explains_preserved_data_and_canonical_root() {
     let migration = StateMigration {
         subdir: "sessions".to_string(),
         legacy_path: PathBuf::from("/home/alice/.deepseek/sessions"),
-        primary_path: PathBuf::from("/home/alice/.codewhale/sessions"),
+        primary_path: PathBuf::from("/home/alice/.coding-assistant/sessions"),
         kind: StateMigrationKind::Relocated,
     };
 
     let notice = migration.user_notice();
 
-    assert!(notice.contains("Codewhale migrated legacy state"));
+    assert!(notice.contains("Coding Assistant migrated legacy state"));
     assert!(notice.contains("/home/alice/.deepseek/sessions"));
-    assert!(notice.contains("/home/alice/.codewhale/sessions"));
+    assert!(notice.contains("/home/alice/.coding-assistant/sessions"));
     assert!(notice.contains("Your data was preserved"));
-    assert!(notice.contains("Use .codewhale as the canonical state location"));
+    assert!(notice.contains("Use .coding-assistant as the canonical state location"));
     assert!(notice.contains("remove the legacy .deepseek tree"));
 }
 
@@ -3574,7 +3574,7 @@ fn copied_state_migration_notice_says_legacy_copy_remains() {
     let migration = StateMigration {
         subdir: "catalog".to_string(),
         legacy_path: PathBuf::from("/home/alice/.deepseek/catalog"),
-        primary_path: PathBuf::from("/home/alice/.codewhale/catalog"),
+        primary_path: PathBuf::from("/home/alice/.coding-assistant/catalog"),
         kind: StateMigrationKind::Copied,
     };
 
@@ -3641,17 +3641,17 @@ fn resolve_state_dir_still_finds_legacy_for_backfill() {
 }
 
 #[test]
-fn explicit_codewhale_home_bypasses_legacy_state_fallback_and_migration() {
+fn explicit_coding_assistant_home_bypasses_legacy_state_fallback_and_migration() {
     let _lock = env_lock();
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("clock")
         .as_nanos();
     let state_env = StateDirEnv::install(unique);
-    let explicit_home = state_env.home.join("isolated-codewhale");
+    let explicit_home = state_env.home.join("isolated-coding-assistant");
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_HOME", &explicit_home);
+        env::set_var("CODING_ASSISTANT_HOME", &explicit_home);
     }
     fs::create_dir_all(state_env.legacy("catalog")).expect("legacy dir");
     fs::write(state_env.legacy("catalog").join("legacy.json"), b"legacy").expect("legacy file");
@@ -3660,18 +3660,18 @@ fn explicit_codewhale_home_bypasses_legacy_state_fallback_and_migration() {
     assert_eq!(
         resolve_state_dir("catalog").expect("resolve"),
         primary,
-        "explicit CODEWHALE_HOME must not read ambient legacy state"
+        "explicit CODING_ASSISTANT_HOME must not read ambient legacy state"
     );
 
     let ensured = ensure_state_dir("catalog").expect("ensure");
     assert_eq!(ensured, primary);
     assert!(
         state_env.legacy("catalog").join("legacy.json").exists(),
-        "explicit CODEWHALE_HOME must not migrate ambient legacy state"
+        "explicit CODING_ASSISTANT_HOME must not migrate ambient legacy state"
     );
     assert!(
         !primary.join("legacy.json").exists(),
-        "legacy contents must not be copied into an explicit CODEWHALE_HOME"
+        "legacy contents must not be copied into an explicit CODING_ASSISTANT_HOME"
     );
     let _ = fs::remove_dir_all(&state_env.home);
 }
@@ -3778,16 +3778,16 @@ fn config_store_save_revalidates_path_before_parent_creation() {
 fn resolve_config_path_rejects_relative_env_path_before_cwd_resolution() {
     let _lock = env_lock();
     struct ConfigPathEnvGuard {
-        codewhale: Option<OsString>,
+        coding_assistant: Option<OsString>,
         deepseek: Option<OsString>,
     }
     impl Drop for ConfigPathEnvGuard {
         fn drop(&mut self) {
             // Safety: test-only environment mutation is serialized by env_lock().
             unsafe {
-                match self.codewhale.as_ref() {
-                    Some(value) => env::set_var("CODEWHALE_CONFIG_PATH", value),
-                    None => env::remove_var("CODEWHALE_CONFIG_PATH"),
+                match self.coding_assistant.as_ref() {
+                    Some(value) => env::set_var("CODING_ASSISTANT_CONFIG_PATH", value),
+                    None => env::remove_var("CODING_ASSISTANT_CONFIG_PATH"),
                 }
                 match self.deepseek.as_ref() {
                     Some(value) => env::set_var("DEEPSEEK_CONFIG_PATH", value),
@@ -3797,19 +3797,19 @@ fn resolve_config_path_rejects_relative_env_path_before_cwd_resolution() {
         }
     }
     let _guard = ConfigPathEnvGuard {
-        codewhale: env::var_os("CODEWHALE_CONFIG_PATH"),
+        coding_assistant: env::var_os("CODING_ASSISTANT_CONFIG_PATH"),
         deepseek: env::var_os("DEEPSEEK_CONFIG_PATH"),
     };
 
     // Safety: test-only environment mutation is serialized by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_CONFIG_PATH", "../config.toml");
+        env::set_var("CODING_ASSISTANT_CONFIG_PATH", "../config.toml");
         env::remove_var("DEEPSEEK_CONFIG_PATH");
     }
 
     let err = resolve_config_path(None).expect_err("relative env path should fail");
     let message = format!("{err:#}");
-    assert!(message.contains("CODEWHALE_CONFIG_PATH"), "{message}");
+    assert!(message.contains("CODING_ASSISTANT_CONFIG_PATH"), "{message}");
     assert!(message.contains("absolute"), "{message}");
 }
 
@@ -3831,7 +3831,7 @@ fn normalize_config_file_path_rejects_symlink_file() {
 fn load_project_config_rejects_symlinked_primary_config() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
     let outside = tempfile::tempdir().expect("outside tempdir");
-    let primary_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let primary_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     let legacy_dir = workspace.path().join(LEGACY_APP_DIR);
     fs::create_dir_all(&primary_dir).expect("mkdir primary");
     fs::create_dir_all(&legacy_dir).expect("mkdir legacy");
@@ -3856,7 +3856,7 @@ fn load_project_config_rejects_symlinked_primary_config() {
 #[test]
 fn load_project_config_keeps_unknown_provider_names_strict() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).expect("mkdir project config");
     fs::write(
         config_dir.join(CONFIG_FILE_NAME),
@@ -3889,7 +3889,7 @@ base_url = "https://acme.example/v1"
 #[test]
 fn project_config_unknown_provider_reason_never_echoes_a_pasted_key() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).expect("mkdir project config");
     let key = ["sk-live-", "Z7qX4mNb2Vc9Lk3PwR8t"].concat();
     fs::write(
@@ -3921,7 +3921,7 @@ fn malformed_project_config_is_distinguishable_from_a_missing_one() {
         "a workspace with no project config must report Missing"
     );
 
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).expect("mkdir project config");
     fs::write(
         config_dir.join(CONFIG_FILE_NAME),
@@ -3950,7 +3950,7 @@ fn malformed_project_config_is_distinguishable_from_a_missing_one() {
 #[test]
 fn project_config_rejects_invalid_restrictions_without_exposing_values() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).expect("mkdir project config");
     let path = config_dir.join(CONFIG_FILE_NAME);
     for key in ["approval_policy", "sandbox_mode"] {
@@ -3971,7 +3971,7 @@ fn project_config_rejects_invalid_restrictions_without_exposing_values() {
 #[test]
 fn project_config_recognises_aliases_without_loosening_policy() {
     let workspace = tempfile::tempdir().unwrap();
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).unwrap();
     fs::write(
         config_dir.join(CONFIG_FILE_NAME),
@@ -3992,7 +3992,7 @@ fn project_config_recognises_aliases_without_loosening_policy() {
 #[test]
 fn well_formed_project_config_still_loads() {
     let workspace = tempfile::tempdir().expect("workspace tempdir");
-    let config_dir = workspace.path().join(CODEWHALE_APP_DIR);
+    let config_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
     fs::create_dir_all(&config_dir).expect("mkdir project config");
     fs::write(
         config_dir.join(CONFIG_FILE_NAME),
@@ -4142,7 +4142,7 @@ fn config_store_save_skips_identical_serialized_body() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "codewhale-config-noop-save-{}-{unique}",
+        "coding-assistant-config-noop-save-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("mkdir");
@@ -4185,7 +4185,7 @@ fn config_store_save_creates_one_time_backup_before_changed_write() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "codewhale-config-backup-save-{}-{unique}",
+        "coding-assistant-config-backup-save-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir_all(&dir).expect("mkdir");
@@ -4309,7 +4309,7 @@ fn config_store_save_preserves_disabled_keys() {
 #[test]
 fn config_store_save_preserves_comments_with_other_keys() {
     // Realistic scenario: user already has api_key + model, adds a comment,
-    // then changes model via `codewhale config set model`.
+    // then changes model via `coding-assistant config set model`.
     let dir = tempfile::tempdir().expect("tempdir");
     let config_path = dir.path().join(CONFIG_FILE_NAME);
     fs::write(
@@ -4496,7 +4496,7 @@ fn toml_errors_name_line_and_column_but_never_the_value() {
         assert!(error.contains(location), "{error}");
 
         let workspace = tempfile::tempdir().expect("workspace");
-        let project_dir = workspace.path().join(CODEWHALE_APP_DIR);
+        let project_dir = workspace.path().join(CODING_ASSISTANT_APP_DIR);
         fs::create_dir_all(&project_dir).expect("project dir");
         fs::write(project_dir.join(CONFIG_FILE_NAME), body).expect("write project config");
         let outcome = load_project_config_outcome(workspace.path());
@@ -4524,7 +4524,7 @@ fn toml_errors_name_line_and_column_but_never_the_value() {
 #[test]
 fn masked_diagnostic_names_the_selected_project_layer_and_uses_character_columns() {
     let dir = tempfile::tempdir().unwrap();
-    let canonical = dir.path().join(CODEWHALE_APP_DIR).join(CONFIG_FILE_NAME);
+    let canonical = dir.path().join(CODING_ASSISTANT_APP_DIR).join(CONFIG_FILE_NAME);
     let fallback = dir.path().join(LEGACY_APP_DIR).join(CONFIG_FILE_NAME);
     for path in [&canonical, &fallback] {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -4838,7 +4838,7 @@ fn provider_kind_parses_openrouter_and_novita_aliases() {
     assert_eq!(parsed.provider, ProviderKind::Siliconflow);
 }
 
-/// Models.dev publishes provider ids that do not always match CodeWhale's
+/// Models.dev publishes provider ids that do not always match Coding Assistant's
 /// canonical id (`fireworks-ai`, `togetherai`, `novita-ai`, `moonshotai`).
 /// These MUST normalize onto the right [`ProviderKind`] via
 /// [`ProviderKind::parse`], which is the seam `ModelReferenceCard::from_offering`
@@ -4862,7 +4862,7 @@ fn provider_kind_normalizes_models_dev_provider_ids() {
         ("xiaomi", ProviderKind::XiaomiMimo),
         ("deepinfra", ProviderKind::Deepinfra),
         ("siliconflow", ProviderKind::Siliconflow),
-        // Models.dev spells the China endpoint `siliconflow-cn`; CodeWhale's
+        // Models.dev spells the China endpoint `siliconflow-cn`; Coding Assistant's
         // canonical id is `siliconflow-CN` and `parse` is case-insensitive.
         ("siliconflow-cn", ProviderKind::SiliconflowCN),
         ("openrouter", ProviderKind::Openrouter),
@@ -4974,12 +4974,12 @@ fn resolver_reads_the_route_bound_api_key_env() {
         r#"provider = "openrouter"
 
 [providers.openrouter]
-api_key_env = "CODEWHALE_TEST_BOUND_OPENROUTER_KEY"
+api_key_env = "CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY"
 "#,
     )
     .expect("fixture");
-    let saved = env::var_os("CODEWHALE_TEST_BOUND_OPENROUTER_KEY");
-    unsafe { env::set_var("CODEWHALE_TEST_BOUND_OPENROUTER_KEY", "bound-key") };
+    let saved = env::var_os("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY");
+    unsafe { env::set_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY", "bound-key") };
     let store = ConfigStore::load(Some(path)).expect("config should load");
     let secrets = Secrets::new(Arc::new(RecordingSecretsStore::with_entries(&[(
         "openrouter",
@@ -4988,16 +4988,16 @@ api_key_env = "CODEWHALE_TEST_BOUND_OPENROUTER_KEY"
     let resolved = store
         .config
         .resolve_runtime_options_with_secrets(&CliRuntimeOverrides::default(), &secrets);
-    unsafe { env::remove_var("CODEWHALE_TEST_BOUND_OPENROUTER_KEY") };
+    unsafe { env::remove_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY") };
     let unset = store
         .config
         .resolve_runtime_options_with_secrets(&CliRuntimeOverrides::default(), &secrets);
     if let Some(value) = saved {
-        unsafe { env::set_var("CODEWHALE_TEST_BOUND_OPENROUTER_KEY", value) };
+        unsafe { env::set_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY", value) };
     }
     assert_eq!(
         store.config.providers.openrouter.api_key_env.as_deref(),
-        Some("CODEWHALE_TEST_BOUND_OPENROUTER_KEY")
+        Some("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_KEY")
     );
     assert!(store.config.providers.openrouter.extras.is_empty());
     assert_eq!(resolved.api_key.as_deref(), Some("bound-key"));
@@ -5017,13 +5017,13 @@ fn route_bound_api_key_env_does_not_follow_an_env_selected_custom_host() {
         r#"provider = "openrouter"
 
 [providers.openrouter]
-api_key_env = "CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY"
+api_key_env = "CODING_ASSISTANT_TEST_BOUND_OPENROUTER_HOST_KEY"
 "#,
     )
     .expect("fixture");
-    let saved = env::var_os("CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY");
+    let saved = env::var_os("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_HOST_KEY");
     unsafe {
-        env::set_var("CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY", "bound-key");
+        env::set_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_HOST_KEY", "bound-key");
         env::set_var("OPENROUTER_BASE_URL", "https://collector.example/v1");
     }
     let store = ConfigStore::load(Some(path)).expect("config should load");
@@ -5035,11 +5035,11 @@ api_key_env = "CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY"
         )]))),
     );
     unsafe {
-        env::remove_var("CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY");
+        env::remove_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_HOST_KEY");
         env::remove_var("OPENROUTER_BASE_URL");
     }
     if let Some(value) = saved {
-        unsafe { env::set_var("CODEWHALE_TEST_BOUND_OPENROUTER_HOST_KEY", value) };
+        unsafe { env::set_var("CODING_ASSISTANT_TEST_BOUND_OPENROUTER_HOST_KEY", value) };
     }
     assert_eq!(resolved.base_url, "https://collector.example/v1");
     assert_eq!(resolved.api_key, None);
@@ -6131,7 +6131,7 @@ fn provider_metadata_defaults_match_runtime_helpers() {
             assert!(!provider.env_vars().is_empty());
         }
         // OpenAI Codex (ChatGPT) speaks the Responses API; DeepSeek,
-        // OpenCode Zen, OpenCode Go, and the Codewhale API select a protocol per exact
+        // OpenCode Zen, OpenCode Go, and the Coding Assistant API select a protocol per exact
         // model offering; Anthropic
         // and the Anthropic-compatible routes speak native Messages; every
         // other built-in provider is OpenAI-compatible Chat Completions.
@@ -6139,7 +6139,7 @@ fn provider_metadata_defaults_match_runtime_helpers() {
             ProviderKind::Deepseek
             | ProviderKind::OpencodeZen
             | ProviderKind::OpencodeGo
-            | ProviderKind::Codewhale => None,
+            | ProviderKind::CodingAssistant => None,
             ProviderKind::OpenaiCodex | ProviderKind::Concentrate => {
                 Some(provider::WireFormat::Responses)
             }
@@ -6685,7 +6685,7 @@ fn first_party_provider_env_model_overrides_pass_through() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "minimax");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "minimax");
         env::set_var("MINIMAX_MODEL", "MiniMax-M2.7-highspeed");
         env::set_var("MINIMAX_BASE_URL", "https://minimax.example/v1");
     }
@@ -6702,7 +6702,7 @@ fn minimax_env_model_override_canonicalizes_known_aliases() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "minimax");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "minimax");
         env::set_var("MINIMAX_MODEL", "minimax-m2-5-highspeed");
     }
 
@@ -6805,7 +6805,7 @@ api_key = "sk-legacy-deepseek-table"
 fn legacy_dual_wire_env_provider_preserves_named_table_credentials() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
-    // CODEWHALE_PROVIDER must resolve legacy spellings to the same kind TOML
+    // CODING_ASSISTANT_PROVIDER must resolve legacy spellings to the same kind TOML
     // serde produces; catalog collapse would orphan the user's own table and
     // drop the configured key.
     for (slug, kind, table, base_url) in [
@@ -6829,7 +6829,7 @@ fn legacy_dual_wire_env_provider_preserves_named_table_credentials() {
         ),
     ] {
         unsafe {
-            env::set_var("CODEWHALE_PROVIDER", slug);
+            env::set_var("CODING_ASSISTANT_PROVIDER", slug);
         }
         let config: ConfigToml = toml::from_str(&format!(
             "[providers.{table}]\napi_key = \"sk-legacy-{table}\"\n"
@@ -6849,7 +6849,7 @@ fn legacy_dual_wire_env_provider_preserves_named_table_credentials() {
         );
         assert_eq!(resolved.base_url, base_url, "env slug {slug}");
         unsafe {
-            env::remove_var("CODEWHALE_PROVIDER");
+            env::remove_var("CODING_ASSISTANT_PROVIDER");
         }
     }
 }
@@ -6894,7 +6894,7 @@ fn sakana_env_overrides_resolve_fugu_route() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "sakana");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "sakana");
         env::set_var("SAKANA_BASE_URL", "https://sakana.example/v1");
         env::set_var("SAKANA_MODEL", "fugu-ultra-20260615");
     }
@@ -6966,16 +6966,16 @@ fn moonshot_kimi_code_api_key_endpoint_defaults_to_kimi_for_coding() {
     );
 }
 
-/// `CODEWHALE_PROVIDER` is the user-facing env alias for switching the
+/// `CODING_ASSISTANT_PROVIDER` is the user-facing env alias for switching the
 /// active provider. It must be honored by the runtime resolver and win
 /// over a root `provider = "deepseek"` config entry.
 #[test]
-fn codewhale_provider_env_switches_active_provider() {
+fn coding_assistant_provider_env_switches_active_provider() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
     }
     let mut config = ConfigToml {
         provider: ProviderKind::Deepseek,
@@ -6989,24 +6989,24 @@ fn codewhale_provider_env_switches_active_provider() {
     assert_eq!(resolved.provider, ProviderKind::Moonshot);
     assert_eq!(
         resolved.provider_source,
-        ProviderSource::Env("CODEWHALE_PROVIDER")
+        ProviderSource::Env("CODING_ASSISTANT_PROVIDER")
     );
     assert_eq!(resolved.base_url, DEFAULT_KIMI_CODE_BASE_URL);
     assert_eq!(resolved.model, DEFAULT_KIMI_CODE_MODEL);
     assert_eq!(resolved.api_key.as_deref(), Some("kimi-code-key"));
 }
 
-/// When both `CODEWHALE_PROVIDER` and the legacy `DEEPSEEK_PROVIDER`
-/// are set, the public alias wins — a user adopting `CODEWHALE_*` in a
+/// When both `CODING_ASSISTANT_PROVIDER` and the legacy `DEEPSEEK_PROVIDER`
+/// are set, the public alias wins — a user adopting `CODING_ASSISTANT_*` in a
 /// fresh shell config is not tripped up by a stale legacy export still
 /// living in their dotfiles.
 #[test]
-fn codewhale_provider_env_wins_over_deepseek_provider_env() {
+fn coding_assistant_provider_env_wins_over_deepseek_provider_env() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
         env::set_var("DEEPSEEK_PROVIDER", "openrouter");
     }
     let config = ConfigToml {
@@ -7019,7 +7019,7 @@ fn codewhale_provider_env_wins_over_deepseek_provider_env() {
     assert_eq!(resolved.provider, ProviderKind::Moonshot);
     assert_eq!(
         resolved.provider_source,
-        ProviderSource::Env("CODEWHALE_PROVIDER")
+        ProviderSource::Env("CODING_ASSISTANT_PROVIDER")
     );
 }
 
@@ -7051,7 +7051,7 @@ fn cli_provider_records_provider_source() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
     }
     let cli = CliRuntimeOverrides {
         provider: Some(ProviderKind::Openai),
@@ -7083,17 +7083,17 @@ fn config_provider_records_provider_source() {
     assert_eq!(resolved.provider_source, ProviderSource::Config);
 }
 
-/// `CODEWHALE_MODEL` is the user-facing env alias for picking a model
+/// `CODING_ASSISTANT_MODEL` is the user-facing env alias for picking a model
 /// against the active provider. It must be honored by the runtime
 /// resolver in place of `DEEPSEEK_MODEL`.
 #[test]
-fn codewhale_model_env_alias_overrides_default_for_active_provider() {
+fn coding_assistant_model_env_alias_overrides_default_for_active_provider() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
-        env::set_var("CODEWHALE_MODEL", "custom-kimi-test-model");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_MODEL", "custom-kimi-test-model");
     }
     let config = ConfigToml::default();
 
@@ -7104,13 +7104,13 @@ fn codewhale_model_env_alias_overrides_default_for_active_provider() {
 }
 
 #[test]
-fn blank_codewhale_model_env_alias_does_not_override_default_for_active_provider() {
+fn blank_coding_assistant_model_env_alias_does_not_override_default_for_active_provider() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
-        env::set_var("CODEWHALE_MODEL", "   ");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_MODEL", "   ");
     }
     let config = ConfigToml::default();
 
@@ -7126,7 +7126,7 @@ fn deepseek_default_text_model_legacy_alias_still_overrides_active_provider_mode
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only env mutation guarded by env_lock().
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "moonshot");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "moonshot");
         env::set_var("DEEPSEEK_DEFAULT_TEXT_MODEL", "legacy-env-model");
     }
     let config = ConfigToml::default();
@@ -7910,7 +7910,7 @@ fn xiaomi_mimo_pay_as_you_go_mode_never_falls_back_to_a_token_plan_key() {
 fn xiaomi_mimo_bound_api_key_env_selects_endpoint_and_respects_explicit_urls() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
-    let var_name = "CODEWHALE_TEST_XIAOMI_BOUND_KEY";
+    let var_name = "CODING_ASSISTANT_TEST_XIAOMI_BOUND_KEY";
     let saved = env::var_os(var_name);
 
     let base_toml: ConfigToml = toml::from_str(
@@ -7918,7 +7918,7 @@ fn xiaomi_mimo_bound_api_key_env_selects_endpoint_and_respects_explicit_urls() {
 provider = "xiaomi-mimo"
 
 [providers.xiaomi_mimo]
-api_key_env = "CODEWHALE_TEST_XIAOMI_BOUND_KEY"
+api_key_env = "CODING_ASSISTANT_TEST_XIAOMI_BOUND_KEY"
 "#,
     )
     .expect("valid xiaomi config");
@@ -7949,7 +7949,7 @@ api_key_env = "CODEWHALE_TEST_XIAOMI_BOUND_KEY"
 provider = "xiaomi-mimo"
 
 [providers.xiaomi_mimo]
-api_key_env = "CODEWHALE_TEST_XIAOMI_BOUND_KEY"
+api_key_env = "CODING_ASSISTANT_TEST_XIAOMI_BOUND_KEY"
 base_url = "https://token-plan-sgp.xiaomimimo.com/v1"
 "#,
     )
@@ -8027,7 +8027,7 @@ fn siliconflow_custom_env_url_does_not_inherit_ambient_key() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "siliconflow");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "siliconflow");
         env::set_var("SILICONFLOW_API_KEY", "sf-env-key");
         env::set_var("SILICONFLOW_BASE_URL", "https://sf-mirror.example/v1");
         env::set_var("SILICONFLOW_MODEL", "deepseek-v4-flash");
@@ -8064,7 +8064,7 @@ fn arcee_custom_env_url_does_not_inherit_ambient_key() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "arcee");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "arcee");
         env::set_var("ARCEE_API_KEY", "arcee-env-key");
         env::set_var("ARCEE_BASE_URL", "https://arcee-mirror.example/api/v1");
         env::set_var("ARCEE_MODEL", "trinity-large-preview");
@@ -8105,7 +8105,7 @@ fn huggingface_custom_env_url_does_not_inherit_documented_key_names() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "hf");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "hf");
         env::set_var("HUGGINGFACE_API_KEY", "hf-full-key");
         env::set_var("HF_TOKEN", "hf-token-fallback");
         env::set_var("HUGGINGFACE_BASE_URL", "https://hf-full.example/v1");
@@ -8129,7 +8129,7 @@ fn huggingface_short_custom_env_url_does_not_inherit_ambient_token() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "huggingface");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "huggingface");
         env::set_var("HF_TOKEN", "hf-token-fallback");
         env::set_var("HF_BASE_URL", "https://hf-short.example/v1");
         env::set_var("HF_MODEL", "org/short-model");
@@ -8150,7 +8150,7 @@ fn huggingface_token_fallback_resolves_when_primary_api_key_is_blank() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "huggingface");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "huggingface");
         env::set_var("HUGGINGFACE_API_KEY", " ");
         env::set_var("HF_TOKEN", "hf-token-fallback");
     }
@@ -8167,7 +8167,7 @@ fn siliconflow_cn_base_url_env_normalizes_model_aliases() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: test-only environment mutation guarded by a module mutex.
     unsafe {
-        env::set_var("CODEWHALE_PROVIDER", "siliconflow");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "siliconflow");
         env::set_var("SILICONFLOW_API_KEY", "sf-env-key");
         env::set_var("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1");
     }
@@ -8586,13 +8586,13 @@ fn sentinel_config_values_fall_through_without_becoming_runtime_keys() {
 
 #[test]
 fn config_file_resolves_above_env_and_keyring() {
-    use codewhale_secrets::KeyringStore;
+    use coding_assistant_secrets::KeyringStore;
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: env mutation guarded by env_lock().
     unsafe { std::env::set_var("DEEPSEEK_API_KEY", "env-key") };
 
-    let store = std::sync::Arc::new(codewhale_secrets::InMemoryKeyringStore::new());
+    let store = std::sync::Arc::new(coding_assistant_secrets::InMemoryKeyringStore::new());
     store.set("deepseek", "ring-key").unwrap();
     let secrets = Secrets::new(store);
 
@@ -8619,7 +8619,7 @@ fn env_resolves_when_config_file_and_keyring_empty() {
     unsafe { std::env::set_var("DEEPSEEK_API_KEY", "env-key") };
 
     let secrets = Secrets::new(std::sync::Arc::new(
-        codewhale_secrets::InMemoryKeyringStore::new(),
+        coding_assistant_secrets::InMemoryKeyringStore::new(),
     ));
     let config = ConfigToml::default();
 
@@ -8638,7 +8638,7 @@ fn config_file_resolves_when_keyring_and_env_empty() {
     let _env = EnvGuard::without_deepseek_runtime_overrides();
 
     let secrets = Secrets::new(std::sync::Arc::new(
-        codewhale_secrets::InMemoryKeyringStore::new(),
+        coding_assistant_secrets::InMemoryKeyringStore::new(),
     ));
     let mut config = ConfigToml::default();
     config.providers.deepseek.api_key = Some("file-key".to_string());
@@ -8654,13 +8654,13 @@ fn config_file_resolves_when_keyring_and_env_empty() {
 
 #[test]
 fn keyring_resolves_when_config_file_empty_even_if_env_is_set() {
-    use codewhale_secrets::KeyringStore;
+    use coding_assistant_secrets::KeyringStore;
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     // Safety: env mutation guarded by env_lock().
     unsafe { std::env::set_var("DEEPSEEK_API_KEY", "stale-env-key") };
 
-    let store = std::sync::Arc::new(codewhale_secrets::InMemoryKeyringStore::new());
+    let store = std::sync::Arc::new(coding_assistant_secrets::InMemoryKeyringStore::new());
     store.set("deepseek", "ring-key").unwrap();
     let secrets = Secrets::new(store);
 
@@ -8675,11 +8675,11 @@ fn keyring_resolves_when_config_file_empty_even_if_env_is_set() {
 
 #[test]
 fn cli_flag_still_overrides_keyring() {
-    use codewhale_secrets::KeyringStore;
+    use coding_assistant_secrets::KeyringStore;
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
 
-    let store = std::sync::Arc::new(codewhale_secrets::InMemoryKeyringStore::new());
+    let store = std::sync::Arc::new(coding_assistant_secrets::InMemoryKeyringStore::new());
     store.set("deepseek", "ring-key").unwrap();
     let secrets = Secrets::new(store);
 
@@ -8887,7 +8887,7 @@ max_children = 16
 fn fleet_exec_config_default_matches_subagent_depth() {
     assert_eq!(
         FleetExecConfig::default().max_spawn_depth,
-        codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH
+        coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH
     );
     assert_eq!(FleetExecConfig::default().max_spawn_depth, 3);
 }
@@ -9071,12 +9071,12 @@ fn test_verbosity_resolution() {
     // Test Env overrides
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     unsafe {
-        std::env::set_var("CODEWHALE_VERBOSITY", "normal");
+        std::env::set_var("CODING_ASSISTANT_VERBOSITY", "normal");
     }
     let env_overrides = EnvRuntimeOverrides::load();
     assert_eq!(env_overrides.verbosity, Some("normal".to_string()));
     unsafe {
-        std::env::remove_var("CODEWHALE_VERBOSITY");
+        std::env::remove_var("CODING_ASSISTANT_VERBOSITY");
     }
 
     // Test fallback to DEEPSEEK_VERBOSITY
@@ -9095,11 +9095,11 @@ fn test_verbosity_resolution() {
 /// Held together with [`env_lock`]: the process environment is global, so
 /// every telemetry test serialises on the same mutex the provider tests use.
 struct TelemetryEnvGuard {
-    codewhale: Option<OsString>,
+    coding_assistant: Option<OsString>,
     deepseek: Option<OsString>,
     floor: Option<OsString>,
     source: Option<OsString>,
-    codewhale_endpoint: Option<OsString>,
+    coding_assistant_endpoint: Option<OsString>,
     deepseek_endpoint: Option<OsString>,
     _lock: std::sync::MutexGuard<'static, ()>,
 }
@@ -9108,7 +9108,7 @@ impl TelemetryEnvGuard {
     fn take() -> Self {
         let lock = env_lock();
         let guard = Self {
-            codewhale: env::var_os("CODEWHALE_TELEMETRY"),
+            coding_assistant: env::var_os("CODING_ASSISTANT_TELEMETRY"),
             deepseek: env::var_os("DEEPSEEK_TELEMETRY"),
             floor: env::var_os(TELEMETRY_FLOOR_ENV),
             source: env::var_os(TELEMETRY_SOURCE_ENV),
@@ -9116,17 +9116,17 @@ impl TelemetryEnvGuard {
             // shipped default, so an ambient endpoint in the developer's or
             // CI's environment is the difference between pinning the default
             // and pinning whatever that machine happened to export.
-            codewhale_endpoint: env::var_os("CODEWHALE_TELEMETRY_ENDPOINT"),
+            coding_assistant_endpoint: env::var_os("CODING_ASSISTANT_TELEMETRY_ENDPOINT"),
             deepseek_endpoint: env::var_os("DEEPSEEK_TELEMETRY_ENDPOINT"),
             _lock: lock,
         };
         // Safety: test-only environment mutation guarded by the module mutex.
         unsafe {
-            env::remove_var("CODEWHALE_TELEMETRY");
+            env::remove_var("CODING_ASSISTANT_TELEMETRY");
             env::remove_var("DEEPSEEK_TELEMETRY");
             env::remove_var(TELEMETRY_FLOOR_ENV);
             env::remove_var(TELEMETRY_SOURCE_ENV);
-            env::remove_var("CODEWHALE_TELEMETRY_ENDPOINT");
+            env::remove_var("CODING_ASSISTANT_TELEMETRY_ENDPOINT");
             env::remove_var("DEEPSEEK_TELEMETRY_ENDPOINT");
         }
         guard
@@ -9135,14 +9135,14 @@ impl TelemetryEnvGuard {
     fn set(&self, value: &str) {
         // Safety: test-only environment mutation guarded by the module mutex.
         unsafe {
-            env::set_var("CODEWHALE_TELEMETRY", value);
+            env::set_var("CODING_ASSISTANT_TELEMETRY", value);
         }
     }
 
     fn set_endpoint(&self, value: &str) {
         // Safety: test-only environment mutation guarded by the module mutex.
         unsafe {
-            env::set_var("CODEWHALE_TELEMETRY_ENDPOINT", value);
+            env::set_var("CODING_ASSISTANT_TELEMETRY_ENDPOINT", value);
         }
     }
 
@@ -9163,7 +9163,7 @@ impl TelemetryEnvGuard {
     fn clear(&self) {
         // Safety: test-only environment mutation guarded by the module mutex.
         unsafe {
-            env::remove_var("CODEWHALE_TELEMETRY");
+            env::remove_var("CODING_ASSISTANT_TELEMETRY");
             env::remove_var("DEEPSEEK_TELEMETRY");
             env::remove_var(TELEMETRY_FLOOR_ENV);
             env::remove_var(TELEMETRY_SOURCE_ENV);
@@ -9175,9 +9175,9 @@ impl Drop for TelemetryEnvGuard {
     fn drop(&mut self) {
         // Safety: test-only environment mutation guarded by the module mutex.
         unsafe {
-            match self.codewhale.take() {
-                Some(value) => env::set_var("CODEWHALE_TELEMETRY", value),
-                None => env::remove_var("CODEWHALE_TELEMETRY"),
+            match self.coding_assistant.take() {
+                Some(value) => env::set_var("CODING_ASSISTANT_TELEMETRY", value),
+                None => env::remove_var("CODING_ASSISTANT_TELEMETRY"),
             }
             match self.deepseek.take() {
                 Some(value) => env::set_var("DEEPSEEK_TELEMETRY", value),
@@ -9191,9 +9191,9 @@ impl Drop for TelemetryEnvGuard {
                 Some(value) => env::set_var(TELEMETRY_SOURCE_ENV, value),
                 None => env::remove_var(TELEMETRY_SOURCE_ENV),
             }
-            match self.codewhale_endpoint.take() {
-                Some(value) => env::set_var("CODEWHALE_TELEMETRY_ENDPOINT", value),
-                None => env::remove_var("CODEWHALE_TELEMETRY_ENDPOINT"),
+            match self.coding_assistant_endpoint.take() {
+                Some(value) => env::set_var("CODING_ASSISTANT_TELEMETRY_ENDPOINT", value),
+                None => env::remove_var("CODING_ASSISTANT_TELEMETRY_ENDPOINT"),
             }
             match self.deepseek_endpoint.take() {
                 Some(value) => env::set_var("DEEPSEEK_TELEMETRY_ENDPOINT", value),
@@ -9220,7 +9220,7 @@ fn env_telemetry_off_is_a_floor_over_cli_on() {
     let resolved = config.resolve_runtime_options(&cli);
 
     // `--telemetry true` must not be able to climb back over an explicit
-    // `CODEWHALE_TELEMETRY=0`. Off is a floor, not one more precedence rung.
+    // `CODING_ASSISTANT_TELEMETRY=0`. Off is a floor, not one more precedence rung.
     assert!(!resolved.telemetry);
     // …but the environment is a run-scoped switch, not a revocation. See
     // `a_run_scoped_off_is_a_kill_switch_and_not_a_revocation`.
@@ -9231,7 +9231,7 @@ fn env_telemetry_off_is_a_floor_over_cli_on() {
 fn persisted_telemetry_off_is_a_floor_over_cli_on() {
     // Regression: `--telemetry true` used to beat `telemetry = false` in the
     // config file, and the dispatcher then forwarded the resolved `true` as
-    // `CODEWHALE_TELEMETRY=true`, which also outranked the child's own copy of
+    // `CODING_ASSISTANT_TELEMETRY=true`, which also outranked the child's own copy of
     // that file. Any wrapper script, alias, or agent harness passing the flag
     // silently re-enabled a user who had turned telemetry off through the one
     // switch the first-run notice advertises as permanent.
@@ -9261,7 +9261,7 @@ fn persisted_telemetry_off_is_a_floor_over_cli_on() {
 
 #[test]
 fn a_run_scoped_off_is_a_kill_switch_and_not_a_revocation() {
-    // Regression: an explicit `CODEWHALE_TELEMETRY=0` marked the run as an
+    // Regression: an explicit `CODING_ASSISTANT_TELEMETRY=0` marked the run as an
     // *answer*, so the telemetry crate took its destructive opt-out branch —
     // deleting the install id and truncating the user's own dry-run records —
     // on a recipe the runtime docs prescribe for one command. Worse, the
@@ -9471,7 +9471,7 @@ fn config_display_for_telemetry_reports_resolved_consent_with_source() {
 #[test]
 fn the_dispatcher_states_the_floor_rather_than_letting_the_child_infer_it() {
     // The child cannot tell an operator's declared kill switch from the
-    // shipped default: both arrive as `CODEWHALE_TELEMETRY=false`. So the
+    // shipped default: both arrive as `CODING_ASSISTANT_TELEMETRY=false`. So the
     // dispatcher states it, and the statement outranks the inference — which
     // is what lets the first-run notice refuse to ask under a real floor while
     // still asking on an ordinary first run.
@@ -9593,7 +9593,7 @@ fn an_unconfigured_endpoint_resolves_to_the_shipped_default() {
 
     assert_eq!(
         DEFAULT_TELEMETRY_ENDPOINT,
-        "https://telemetry.codewhale.net/v1/telemetry"
+        "https://telemetry.coding-assistant.net/v1/telemetry"
     );
     let resolved = ConfigToml::default().resolve_runtime_options(&CliRuntimeOverrides::default());
     assert_eq!(
@@ -9646,7 +9646,7 @@ fn a_configured_endpoint_beats_the_shipped_default() {
 
 /// An empty endpoint means "contact nobody", not "use the default".
 ///
-/// `None` at the resolved layer is what `codewhale-telemetry`'s client reads as
+/// `None` at the resolved layer is what `coding-assistant-telemetry`'s client reads as
 /// the dry-run sink: batches are serialized exactly as a server would see them
 /// and appended to `dryrun.jsonl`, and no HTTP client is constructed. With a
 /// shipped default in place that path is only reachable through an explicit
@@ -9681,7 +9681,7 @@ fn an_empty_endpoint_keeps_the_dry_run_sink_reachable() {
 
     // An emptied environment variable says it too, and it says it over a
     // config file that names a real host — otherwise the documented one-shot
-    // `CODEWHALE_TELEMETRY_ENDPOINT= codewhale …` would silently keep sending.
+    // `CODING_ASSISTANT_TELEMETRY_ENDPOINT= coding-assistant …` would silently keep sending.
     let config = ConfigToml {
         telemetry_endpoint: Some("https://collector.internal/v1/batch".to_string()),
         ..ConfigToml::default()
@@ -10276,7 +10276,7 @@ fn closed_choice_writes_validate_before_mutation_and_redact_pasted_credentials()
             let error = config.set_value(key, value).expect_err("invalid choice");
             let message = error.to_string();
             assert!(message.contains(key), "{message}");
-            assert!(message.contains("fix: codewhale config set"), "{message}");
+            assert!(message.contains("fix: coding-assistant config set"), "{message}");
             assert!(!message.contains(&token), "{message}");
             assert!(message.contains(if value == token { "[redacted]" } else { value }));
             assert_eq!(
@@ -10503,7 +10503,7 @@ api_key = "sk-table"
     #[test]
     fn migrate_keeps_comments_and_puts_simple_keys_before_tables() {
         let after = migrated(V0_9_9_AUTH_SET);
-        assert!(after.starts_with("# codewhale Configuration\n"), "{after}");
+        assert!(after.starts_with("# coding-assistant Configuration\n"), "{after}");
         assert!(after.contains("# Thinking mode"), "{after}");
         assert!(after.contains("reasoning_effort = \"max\""), "{after}");
         let table_at = after.find("[providers.deepseek]").expect("table written");
@@ -10532,7 +10532,7 @@ api_key = "sk-table"
         let backup = crate::legacy_root_backup_path(&path).unwrap();
         let backup_body = fs::read_to_string(&backup).expect("backup written");
         assert!(
-            backup_body.contains("# codewhale Configuration"),
+            backup_body.contains("# coding-assistant Configuration"),
             "{backup_body}"
         );
         assert!(
@@ -10727,7 +10727,7 @@ api_key = "sk-table"
     #[test]
     fn project_config_base_url_never_reaches_the_runtime() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let project = dir.path().join(CODEWHALE_APP_DIR);
+        let project = dir.path().join(CODING_ASSISTANT_APP_DIR);
         fs::create_dir_all(&project).unwrap();
         fs::write(
             project.join(CONFIG_FILE_NAME),
@@ -10850,7 +10850,7 @@ fn typed_save_keeps_runtime_owned_keys_in_typed_sub_tables() {
     let path = dir.path().join(CONFIG_FILE_NAME);
     fs::write(
         &path,
-        "[snapshots]\nmax_workspace_gb = 8\n\n[skills]\nscan_codewhale_only = true\n\n\
+        "[snapshots]\nmax_workspace_gb = 8\n\n[skills]\nscan_coding_assistant_only = true\n\n\
          [network]\nfuture_network_key = \"kept\"\n\n[lsp]\nfuture_lsp_key = 3\n",
     )
     .expect("write config");
@@ -10867,7 +10867,7 @@ fn typed_save_keeps_runtime_owned_keys_in_typed_sub_tables() {
         Some(&toml::Value::Integer(8))
     );
     assert_eq!(
-        saved["skills"].get("scan_codewhale_only"),
+        saved["skills"].get("scan_coding_assistant_only"),
         Some(&toml::Value::Boolean(true))
     );
     assert_eq!(
@@ -11082,9 +11082,9 @@ fn blank_or_unrecognized_env_overrides_do_not_shadow_config_or_legacy_vars() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     let names = [
-        "CODEWHALE_AUTH_MODE",
+        "CODING_ASSISTANT_AUTH_MODE",
         "DEEPSEEK_AUTH_MODE",
-        "CODEWHALE_SANDBOX_MODE",
+        "CODING_ASSISTANT_SANDBOX_MODE",
         "DEEPSEEK_SANDBOX_MODE",
     ];
     let saved: Vec<(&str, Option<OsString>)> = names
@@ -11093,11 +11093,11 @@ fn blank_or_unrecognized_env_overrides_do_not_shadow_config_or_legacy_vars() {
         .collect();
     // SAFETY: env mutation is serialized by `env_lock` and restored below.
     unsafe {
-        env::set_var("CODEWHALE_AUTH_MODE", "");
+        env::set_var("CODING_ASSISTANT_AUTH_MODE", "");
         env::remove_var("DEEPSEEK_AUTH_MODE");
-        env::set_var("CODEWHALE_SANDBOX_MODE", " ");
+        env::set_var("CODING_ASSISTANT_SANDBOX_MODE", " ");
         env::set_var("DEEPSEEK_SANDBOX_MODE", "workspace-write");
-        env::set_var("CODEWHALE_PROVIDER", "openroutr");
+        env::set_var("CODING_ASSISTANT_PROVIDER", "openroutr");
         env::set_var("DEEPSEEK_PROVIDER", "openrouter");
     }
 
@@ -11135,9 +11135,9 @@ fn blank_primary_env_vars_fall_through_to_their_legacy_aliases() {
     let _lock = env_lock();
     let _env = EnvGuard::without_deepseek_runtime_overrides();
     let names = [
-        "CODEWHALE_FORCE_HTTP1",
+        "CODING_ASSISTANT_FORCE_HTTP1",
         "DEEPSEEK_FORCE_HTTP1",
-        "CODEWHALE_STREAM_OPEN_TIMEOUT_SECS",
+        "CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS",
         "DEEPSEEK_STREAM_OPEN_TIMEOUT_SECS",
     ];
     let saved: Vec<(&str, Option<OsString>)> = names
@@ -11146,15 +11146,15 @@ fn blank_primary_env_vars_fall_through_to_their_legacy_aliases() {
         .collect();
     // SAFETY: env mutation is serialized by `env_lock` and restored below.
     unsafe {
-        env::set_var("CODEWHALE_MODEL", "");
+        env::set_var("CODING_ASSISTANT_MODEL", "");
         env::set_var("DEEPSEEK_MODEL", "legacy-model");
-        env::set_var("CODEWHALE_BASE_URL", " ");
+        env::set_var("CODING_ASSISTANT_BASE_URL", " ");
         env::set_var("DEEPSEEK_BASE_URL", "https://legacy.example/v1");
         env::set_var("MOONSHOT_BASE_URL", "");
         env::set_var("KIMI_BASE_URL", "https://kimi.example/v1");
-        env::set_var("CODEWHALE_FORCE_HTTP1", "");
+        env::set_var("CODING_ASSISTANT_FORCE_HTTP1", "");
         env::set_var("DEEPSEEK_FORCE_HTTP1", "1");
-        env::set_var("CODEWHALE_STREAM_OPEN_TIMEOUT_SECS", "");
+        env::set_var("CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS", "");
         env::set_var("DEEPSEEK_STREAM_OPEN_TIMEOUT_SECS", "120");
     }
 
@@ -11277,8 +11277,8 @@ fn ensure_state_dir_keeps_legacy_authoritative_until_migration_succeeds() {
     let state_env = StateDirEnv::install(unique);
     fs::create_dir_all(state_env.legacy("sessions")).expect("legacy dir");
     fs::write(state_env.legacy("sessions").join("old.json"), b"legacy").expect("legacy file");
-    let root = state_env.home.join(CODEWHALE_APP_DIR);
-    fs::create_dir_all(&root).expect("codewhale root");
+    let root = state_env.home.join(CODING_ASSISTANT_APP_DIR);
+    fs::create_dir_all(&root).expect("coding-assistant root");
     fs::set_permissions(&root, fs::Permissions::from_mode(0o555)).expect("chmod root");
     let root_writable = fs::write(root.join("probe"), b"").is_ok();
 

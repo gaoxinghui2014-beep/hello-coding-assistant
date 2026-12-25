@@ -153,7 +153,7 @@ struct PluginE2EWorld {
 // Given steps
 // ---------------------------------------------------------------------------
 
-#[given("an offline CodeWhale workspace with a configured plugin directory")]
+#[given("an offline Coding Assistant workspace with a configured plugin directory")]
 fn offline_workspace_with_plugin_dir(world: &mut PluginE2EWorld) {
     let workspace = TempDir::new().expect("workspace tempdir");
     let plugin_dir = TempDir::new().expect("plugin tempdir");
@@ -364,21 +364,21 @@ fn scanner_should_report_missing_path(world: &mut PluginE2EWorld) {
 /// Prove the binary still loads after the plugin module extraction.
 #[tokio::test(flavor = "current_thread")]
 async fn plugin_module_does_not_break_binary_load() {
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .arg("--version")
         .output()
-        .expect("codewhale --version should start");
+        .expect("coding-assistant --version should start");
 
     assert!(
         output.status.success(),
-        "codewhale --version failed\nstderr:\n{}",
+        "coding-assistant --version failed\nstderr:\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
 
     let version = String::from_utf8_lossy(&output.stdout);
     assert!(
-        version.contains("codewhale"),
-        "version output should mention codewhale, got: {version}"
+        version.contains("coding-assistant"),
+        "version output should mention coding-assistant, got: {version}"
     );
 }
 
@@ -393,7 +393,7 @@ const BINARY_ACCEPTANCE_TIMEOUT: std::time::Duration = std::time::Duration::from
 fn write_reviewed_bundle_fixture(workspace: &std::path::Path) -> PathBuf {
     use std::os::unix::fs::PermissionsExt as _;
 
-    let bundle = workspace.join(".codewhale/plugins/demo");
+    let bundle = workspace.join(".coding-assistant/plugins/demo");
     std::fs::create_dir_all(bundle.join("skills/review")).expect("plugin fixture directories");
     std::fs::write(
         bundle.join("plugin.toml"),
@@ -860,9 +860,9 @@ async fn plugin_toml_binary_lifecycle_skill_and_stdio_mcp_acceptance() {
         .unwrap_or_else(|lock| lock.into_inner());
     let workspace = make_sealed_workspace().expect("sealed workspace");
     let bundle = write_reviewed_bundle_fixture(workspace.workspace());
-    let mcp_log = workspace.home().join(".codewhale/plugin-acceptance.log");
-    let outbox = workspace.home().join(".codewhale/lifecycle-outbox.jsonl");
-    let config_path = workspace.home().join(".codewhale/config.toml");
+    let mcp_log = workspace.home().join(".coding-assistant/plugin-acceptance.log");
+    let outbox = workspace.home().join(".coding-assistant/lifecycle-outbox.jsonl");
+    let config_path = workspace.home().join(".coding-assistant/config.toml");
     let mut config = std::fs::read_to_string(&config_path).expect("sealed config");
     config.push_str(&format!(
         "\n[lifecycle_outbox]\npath = {}\n",
@@ -870,7 +870,7 @@ async fn plugin_toml_binary_lifecycle_skill_and_stdio_mcp_acceptance() {
     ));
     std::fs::write(config_path, config).expect("configure sealed lifecycle receipt");
     let (base_url, shutdown_tx, model_thread) = spawn_hermetic_model_server();
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
@@ -878,7 +878,7 @@ async fn plugin_toml_binary_lifecycle_skill_and_stdio_mcp_acceptance() {
         .env("DEEPSEEK_BASE_URL", &base_url)
         .env("DEEPSEEK_MODEL", "deepseek-v4-pro")
         .env("PLUGIN_ACCEPTANCE_LOG", mcp_log.to_string_lossy())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
         .args([
@@ -907,7 +907,7 @@ async fn plugin_toml_binary_lifecycle_skill_and_stdio_mcp_acceptance() {
     assert!(
         !workspace
             .home()
-            .join(".codewhale/plugins/state.json")
+            .join(".coding-assistant/plugins/state.json")
             .exists(),
         "show must remain read-only"
     );
@@ -958,7 +958,7 @@ async fn plugin_toml_binary_lifecycle_skill_and_stdio_mcp_acceptance() {
     );
     wait_for_log(&mut tui, &mcp_log, "signal:");
 
-    let state = std::fs::read_to_string(workspace.home().join(".codewhale/plugins/state.json"))
+    let state = std::fs::read_to_string(workspace.home().join(".coding-assistant/plugins/state.json"))
         .expect("durable plugin state");
     assert!(state.contains("\"enabled\": true"));
     assert!(state.contains("\"trust\": null"));
@@ -1113,8 +1113,8 @@ async fn run_scenario(name: &'static str, expected_steps: usize) {
 #[test]
 fn a_continued_session_resumes_again_after_each_turn() {
     let workspace = make_sealed_workspace().expect("sealed workspace");
-    let outbox = workspace.home().join(".codewhale/lifecycle-outbox.jsonl");
-    let config_path = workspace.home().join(".codewhale/config.toml");
+    let outbox = workspace.home().join(".coding-assistant/lifecycle-outbox.jsonl");
+    let config_path = workspace.home().join(".coding-assistant/config.toml");
     let mut config = std::fs::read_to_string(&config_path).expect("sealed config");
     config.push_str(&format!(
         "\n[lifecycle_outbox]\npath = {}\n",
@@ -1123,15 +1123,15 @@ fn a_continued_session_resumes_again_after_each_turn() {
     std::fs::write(config_path, config).expect("configure sealed lifecycle receipt");
     let (base_url, shutdown_tx, model_thread) = spawn_hermetic_model_server();
     let launch = |args: &[&str]| {
-        Harness::builder(Harness::codewhale_binary())
+        Harness::builder(Harness::coding_assistant_binary())
             .cwd(workspace.workspace())
             .clear_env()
             .seal_home(workspace.home())
             .env("DEEPSEEK_API_KEY", "sealed-resume-acceptance-key")
             .env("DEEPSEEK_BASE_URL", &base_url)
             .env("DEEPSEEK_MODEL", "deepseek-v4-pro")
-            .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-            .env("CODEWHALE_NO_UPDATE_CHECK", "1")
+            .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+            .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
             .env("NO_ANIMATIONS", "1")
             .env("RUST_LOG", "warn")
             .args(args.iter().copied())

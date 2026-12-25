@@ -16,8 +16,8 @@ use crate::tui::views::{
     ActionHint, CommandPaletteAction, ModalKind, ModalView, ViewAction, ViewEvent,
     centered_modal_area,
 };
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 use unicode_width::UnicodeWidthStr;
 
 #[derive(Debug, Clone, Copy)]
@@ -67,11 +67,11 @@ impl FeedbackPickerView {
     }
 
     fn move_up(&mut self) {
-        self.selected = codewhale_tui_kit::list_nav::wrap_index(self.selected, OPTIONS.len(), -1);
+        self.selected = coding_assistant_tui_kit::list_nav::wrap_index(self.selected, OPTIONS.len(), -1);
     }
 
     fn move_down(&mut self) {
-        self.selected = codewhale_tui_kit::list_nav::wrap_index(self.selected, OPTIONS.len(), 1);
+        self.selected = coding_assistant_tui_kit::list_nav::wrap_index(self.selected, OPTIONS.len(), 1);
     }
 
     fn select_number(&mut self, number: char) -> Option<ViewAction> {
@@ -171,7 +171,7 @@ impl ModalView for FeedbackPickerView {
                 hitboxes.push(Rect::new(content.x, row, content.width, 1));
             }
             let is_selected = idx == self.selected;
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             let lead = format!("{pointer} {}. ", option.number);
             let label_pad = label_col
                 .saturating_sub(UnicodeWidthStr::width(option.label))
@@ -180,7 +180,7 @@ impl ModalView for FeedbackPickerView {
                 + UnicodeWidthStr::width(option.label)
                 + label_pad;
             let description_width = row_width.saturating_sub(prefix_width);
-            let description = codewhale_ratatui::text::truncate_words(
+            let description = coding_assistant_ratatui::text::truncate_words(
                 option.description,
                 description_width,
                 crate::tui::color_compat::ascii_safe_enabled(),
@@ -398,7 +398,7 @@ mod tests {
                 assert!(text.contains(label), "{w}x{h}: missing footer '{label}'");
             }
             assert!(
-                text.contains(codewhale_tui_kit::glyphs::SELECTION),
+                text.contains(coding_assistant_tui_kit::glyphs::SELECTION),
                 "{w}x{h}: missing charter selection pointer"
             );
             assert!(

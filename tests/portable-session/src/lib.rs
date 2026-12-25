@@ -4,8 +4,8 @@ pub mod commands;
 #[cfg(test)]
 mod tests {
     use super::commands::groups::session::portable_handlers;
-    use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-    use codewhale_command_contract::outcome::SessionAction;
+    use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+    use coding_assistant_command_contract::outcome::SessionAction;
 
     #[test]
     fn whole_inventory_keeps_order_and_rejects_missing_authority() {

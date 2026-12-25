@@ -79,7 +79,7 @@ known limitations and publication approval. These proofs are separate.
       CHANGELOG entry. Leave `unreleased` only for rows the release does not
       ship (for example website-only or Desktop-only surfaces). Then run
       `node web/scripts/derive-facts.mjs` and
-      `cargo test -p codewhale-tui --test feature_registry`. The website labels
+      `cargo test -p coding-assistant-tui --test feature_registry`. The website labels
       every `unreleased` row "In source, not yet released" even after the tag
       is published; the tagged baseline does not override it.
       `prepare-release.sh` lists the rows still unstamped.
@@ -95,7 +95,7 @@ known limitations and publication approval. These proofs are separate.
       generated sources need preparation. Reuse a valid preparation receipt
       when those sources are already current. The helper bumps the
       workspace version, every per-crate dependency pin, the npm wrapper
-      (`version` + `codewhaleBinaryVersion`), Runtime SDK, VS Code extension
+      (`version` + `CodingAssistantBinaryVersion`), Runtime SDK, VS Code extension
       and lock, public source-candidate facts, and README
       install-tag examples; it refreshes the Cargo/npm locks, regenerates
       `crates/tui/CHANGELOG.md` and `web/lib/facts.generated.ts`, and ends
@@ -135,9 +135,9 @@ known limitations and publication approval. These proofs are separate.
 - [ ] The live milestone, Contribution issues and PR queue no longer contain work intended for this
       version:
       ```
-      gh issue list --repo codewhale-hq/Codewhale --milestone "vX.Y.Z" --state open
-      gh issue list --repo codewhale-hq/Codewhale --label contribution --state open
-      gh pr list --repo codewhale-hq/Codewhale --state open --limit 100
+      gh issue list --repo coding-assistant-hq/CodingAssistant --milestone "vX.Y.Z" --state open
+      gh issue list --repo coding-assistant-hq/CodingAssistant --label contribution --state open
+      gh pr list --repo coding-assistant-hq/CodingAssistant --state open --limit 100
       ```
 - [ ] Any remaining same-theme work is explicitly retargeted to a later
       version or called out as a known issue. Do not freeze/tag while still
@@ -146,7 +146,7 @@ known limitations and publication approval. These proofs are separate.
       maintainer has deliberately chosen to publish exactly that older SHA:
       ```
       git ls-remote origin refs/heads/main refs/tags/vX.Y.Z
-      gh release view vX.Y.Z --repo codewhale-hq/Codewhale
+      gh release view vX.Y.Z --repo coding-assistant-hq/CodingAssistant
       ./scripts/release/check-published.sh X.Y.Z
       ```
 - [ ] If `vX.Y.Z` exists with no GitHub Release/packages and `main` has moved
@@ -183,9 +183,9 @@ known limitations and publication approval. These proofs are separate.
       refused outside `--pr`). A release does not require a review receipt.
       ```bash
       last_release="$(git describe --tags --abbrev=0)"
-      codewhale review --base "${last_release}" --path crates/skills --write-receipt
-      codewhale review --base "${last_release}" --path crates/engine --write-receipt
-      codewhale review --check-receipt --receipt-path <receipt>
+      coding-assistant review --base "${last_release}" --path crates/skills --write-receipt
+      coding-assistant review --base "${last_release}" --path crates/engine --write-receipt
+      coding-assistant review --check-receipt --receipt-path <receipt>
       ```
       One receipt per crate or path. The pass answers one question: *which
       documented behaviours did this slice change, and which of those changes
@@ -207,7 +207,7 @@ known limitations and publication approval. These proofs are separate.
       gh workflow run ci.yml --ref main -f expected_sha="${candidate_sha}"
       gh workflow run release-candidate.yml --ref main -f expected_sha="${candidate_sha}"
       ```
-- [ ] The two macOS shipping builds run on the self-hosted `codewhale-mac`
+- [ ] The two macOS shipping builds run on the self-hosted `coding-assistant-mac`
       runner only for a `v*` tag push or a dispatch in this repository, and
       only with `-f macos_runner=self-hosted` (release candidate) or the
       `CW_SELF_HOSTED_MAC` repository variable set to `true`; anything else
@@ -226,9 +226,9 @@ known limitations and publication approval. These proofs are separate.
       replace release-candidate acceptance.
 - [ ] The candidate's Parity job succeeds, and its artifact jobs report all eight
       targets and the complete 38-file asset inventory, including Android
-      arm64, Windows arm64, native HarmonyOS arm64, `codew`, the NSIS installer,
+      arm64, Windows arm64, native HarmonyOS arm64, `ca`, the NSIS installer,
       archives, checksum manifests, and eight compatibility-only
-      `codewhale-tui-*` release filenames that are not installed commands. The
+      `coding-assistant-tui-*` release filenames that are not installed commands. The
       packed npm wrapper installs against those assets and runs its delegated
       entrypoints. Keep run URLs and
       required evidence before the Actions artifacts expire; these are not a
@@ -253,7 +253,7 @@ known limitations and publication approval. These proofs are separate.
       ran it: Ctrl+V pastes text once each into the composer and the `/provider`
       API key field, Ctrl+V pastes an image as one attachment, and Chinese
       input works.
-- [ ] `codewhale update` upgrades the previous release installed in the
+- [ ] `coding-assistant update` upgrades the previous release installed in the
       installer's default directory.
 - [ ] Count the release crate names new to crates.io (the sparse index answers
       404); each one beyond the first five costs about ten minutes of rate limit.
@@ -269,7 +269,7 @@ known limitations and publication approval. These proofs are separate.
 ## 5. Publication approval
 
 - [ ] Hunter explicitly approves the exact version/SHA and publication targets:
-      tag, GitHub Release, npm, website (`codewhale.net`), GHCR, CNB release
+      tag, GitHub Release, npm, website (`coding-assistant.net`), GHCR, CNB release
       tag and legacy Homebrew automation, plus Cargo or other downstream
       publication where intended. Source readiness and build-only CI/RC do not
       authorize a tag, registry write, deployment or public launch.
@@ -289,7 +289,7 @@ authority.
       what the checkpoint ships into the prerelease section by hand.
 - [ ] Write the CHANGELOG section as `## [X.Y.Z-prerelease] - YYYY-MM-DD` with a
       compare link from the last published tag, for example
-      `[0.11.0-beta.1]: https://github.com/codewhale-hq/Codewhale/compare/v0.10.3...v0.11.0-beta.1`.
+      `[0.11.0-beta.1]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.10.3...v0.11.0-beta.1`.
 - [ ] Prepare the workspace with
       `./scripts/release/prepare-release.sh X.Y.Z-prerelease`, commit the bump
       on `main`, and check `./scripts/release/check-versions.sh --require-dated-release`
@@ -302,8 +302,8 @@ authority.
       GHCR, CNB, GitCode, Homebrew, the web release record, the website deploy
       and Cargo. It does not publish crates: publish crates only for the stable
       `X.Y.Z`.
-- [ ] Verify `npm view codewhale@X.Y.Z-prerelease version codewhaleBinaryVersion`
-      and `npm view codewhale dist-tags.next`; `latest` must still name the last
+- [ ] Verify `npm view coding-assistant@X.Y.Z-prerelease version CodingAssistantBinaryVersion`
+      and `npm view coding-assistant dist-tags.next`; `latest` must still name the last
       stable release.
 - [ ] Restore the workspace with `./scripts/release/prepare-release.sh X.Y.Z`,
       drop the prerelease CHANGELOG entry once it should no longer be current,
@@ -361,25 +361,25 @@ authority.
 - [ ] The live GitHub Release body has its own `## Contributors` or
       `## Credits` section; do not rely on "see CHANGELOG" alone. Verify with:
       ```
-      gh release view vX.Y.Z --repo codewhale-hq/Codewhale --json body \
+      gh release view vX.Y.Z --repo coding-assistant-hq/CodingAssistant --json body \
         --jq '.body | test("## (Contributors|Credits)")'
       ```
 - [ ] Verify that the signed release assets include
-      `codewhale-artifacts-sha256.txt.sig`. The tag release fails when the
+      `coding-assistant-artifacts-sha256.txt.sig`. The tag release fails when the
       signing key secret is absent; a candidate run may still be unsigned. A
       missing `.sig` on a published release is a release blocker.
-- [ ] `npm view codewhale@X.Y.Z version codewhaleBinaryVersion --json`
+- [ ] `npm view coding-assistant@X.Y.Z version CodingAssistantBinaryVersion --json`
       reports the new version on the npm registry.
 - [ ] `npm view deepseek-tui deprecated` is non-empty. The legacy npm package
       is deprecated and must not receive an `X.Y.Z` publish.
 - [ ] Distribution channels are canonical-first: the website install page
-      (codewhale.net/install) shows Codewhale-native commands first (`npm install -g
-      codewhale`, `curl .../install.sh | sh`); Homebrew is labeled as legacy
-      compatibility; the shell installer uses codewhale-native names as documented
+      (coding-assistant.net/install) shows CodingAssistant-native commands first (`npm install -g
+      coding-assistant`, `curl .../install.sh | sh`); Homebrew is labeled as legacy
+      compatibility; the shell installer uses coding-assistant-native names as documented
       in `docs/REBRAND.md#homebrew`.
-- [ ] Every release crate has the new version on crates.io (`codewhale-ratatui`
+- [ ] Every release crate has the new version on crates.io (`coding-assistant-ratatui`
       has its own version); the `crates` job's final step checks this. Partial publication is incomplete.
-- [ ] `ghcr.io/codewhale-hq/codewhale:vX.Y.Z` and `:latest` are updated.
+- [ ] `ghcr.io/coding-assistant-hq/coding-assistant:vX.Y.Z` and `:latest` are updated.
 - [ ] The CNB release tag and approved downstream results are verified
       separately; a successful GitHub Release does not prove them.
 - [ ] The final registry verification passes:
@@ -389,10 +389,10 @@ authority.
 - [ ] Record every registry's verified result in the release packet: npm,
       crates.io, GHCR, CNB and Homebrew, including any still missing.
 - [ ] Confirm `release.yml`'s `Deploy website` (`web_deploy`) job succeeded and
-      `https://codewhale.net/en` names the released version (`curl -fsSL https://codewhale.net/en | grep -F "Version X.Y.Z is released"`).
+      `https://coding-assistant.net/en` names the released version (`curl -fsSL https://coding-assistant.net/en | grep -F "Version X.Y.Z is released"`).
       Manual fallback if `web_deploy` did not run or needs recovery after a fix
-      on `main`: `gh workflow run web.yml --repo codewhale-hq/Codewhale --ref main -f expected_sha="$(git rev-parse origin/main)"`,
-      then re-verify `https://codewhale.net/en`.
+      on `main`: `gh workflow run web.yml --repo coding-assistant-hq/CodingAssistant --ref main -f expected_sha="$(git rev-parse origin/main)"`,
+      then re-verify `https://coding-assistant.net/en`.
 - [ ] Re-record the site's terminal captures (`web/lib/terminal-captures/released`)
       from the published binary; the live provider key step is Hunter's.
 - [ ] Published install/upgrade smoke has its own receipt; candidate installs

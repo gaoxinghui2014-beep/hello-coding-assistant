@@ -20,7 +20,7 @@ function Assert-Equal {
     }
 }
 
-$entry = 'C:\CodeWhalePathTest\bin'
+$entry = 'C:\CodingAssistantPathTest\bin'
 $longPath = ((1..80) | ForEach-Object { 'C:\CWCanary\DevelopmentTool{0:D4}\bin' -f $_ }) -join ';'
 if ($longPath.Length -le 1800) {
     throw "The long-PATH fixture is too short: $($longPath.Length)."
@@ -52,7 +52,7 @@ $unchanged = Get-UpdatedUserPath `
     -RequestedEntry $entry
 Assert-Equal $alreadyPresent $unchanged 'Adding must be idempotent across case and a trailing slash.'
 
-$substringPath = 'C:\CodeWhalePathTest\bin-tools;C:\Other'
+$substringPath = 'C:\CodingAssistantPathTest\bin-tools;C:\Other'
 $substringAdded = Get-UpdatedUserPath `
     -Current $substringPath `
     -RequestedOperation Add `
@@ -71,7 +71,7 @@ $removed = Get-UpdatedUserPath `
     -Current $removalSource `
     -RequestedOperation Remove `
     -RequestedEntry $entry
-Assert-Equal 'C:\Before;C:\After' $removed 'Removing must delete only the exact CodeWhale entry.'
+Assert-Equal 'C:\Before;C:\After' $removed 'Removing must delete only the exact Coding Assistant entry.'
 
 $duplicateSource = "$entry;C:\Keep;$($entry.ToUpperInvariant())\"
 $duplicatesRemoved = Get-UpdatedUserPath `
@@ -80,7 +80,7 @@ $duplicatesRemoved = Get-UpdatedUserPath `
     -RequestedEntry $entry
 Assert-Equal $duplicateSource $duplicatesRemoved 'Ambiguous duplicates must remain unchanged.'
 
-$unrelated = 'C:\One;C:\CodeWhalePathTest\bin-tools;C:\Two'
+$unrelated = 'C:\One;C:\CodingAssistantPathTest\bin-tools;C:\Two'
 $unrelatedResult = Get-UpdatedUserPath `
     -Current $unrelated `
     -RequestedOperation Remove `
@@ -88,7 +88,7 @@ $unrelatedResult = Get-UpdatedUserPath `
 Assert-Equal $unrelated $unrelatedResult 'Removing an absent entry must leave the PATH byte-for-byte unchanged.'
 
 if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
-    $testKeyPath = "Software\CodeWhale-PathTest-$PID-$([guid]::NewGuid().ToString('N'))"
+    $testKeyPath = "Software\CodingAssistant-PathTest-$PID-$([guid]::NewGuid().ToString('N'))"
     if (Test-Path -LiteralPath "HKCU:\$testKeyPath") { throw 'The disposable test key already exists.' }
     $testKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testKeyPath)
     if ($null -eq $testKey) {
@@ -158,7 +158,7 @@ if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
         $expandKind = [Microsoft.Win32.RegistryValueKind]::ExpandString
         $rawRead = [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames
         $receipt = 'UserPathReceiptV1'
-        $quoted = 'C:\Before; "C:\CODEWHALEPATHTEST\BIN\" ;C:\After'
+        $quoted = 'C:\Before; "C:\CODING_ASSISTANTPATHTEST\BIN\" ;C:\After'
         $settings = @{ RegistryKey = $testKey; OwnerKey = $testKey; RequestedEntry = $entry }
         foreach ($kind in @($rawKind, $expandKind)) {
             foreach ($before in @('', $quoted, $duplicateSource, $trailingDelimiter, $entry, $expanded, $substringPath)) {
@@ -221,7 +221,7 @@ if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
             [Environment]::SetEnvironmentVariable($variable, 'C:\Elsewhere', 'Process')
             $testKey.SetValue('Path', $initial, $expandKind)
             Assert-Equal $true (Set-RegistryPathEntry @settings -RequestedOperation Add) 'Missing entry was not installed.'
-            [Environment]::SetEnvironmentVariable($variable, 'C:\CodeWhalePathTest', 'Process')
+            [Environment]::SetEnvironmentVariable($variable, 'C:\CodingAssistantPathTest', 'Process')
             Assert-Equal $false (Set-RegistryPathEntry @settings -RequestedOperation Remove) 'Newly ambiguous expansion changed PATH.'
             Assert-Equal "$initial;$entry" ($testKey.GetValue('Path', $null, $rawRead)) 'Expanded entries must retain raw spelling.'
             Assert-Equal $null ($testKey.GetValue($receipt)) 'Ambiguous removal left stale ownership.'
@@ -245,7 +245,7 @@ if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
 
         $folder = Join-Path ([IO.Path]::GetTempPath()) ('cw-host-test-' + [guid]::NewGuid().ToString('N'))
         $bin = Join-Path $folder 'bin'
-        $link = Join-Path $folder 'CodeWhale.lnk'
+        $link = Join-Path $folder 'CodingAssistant.lnk'
         [void] (New-Item -ItemType Directory -Path $folder)
         try {
             [void] (New-Item -ItemType Directory -Path $bin)
@@ -253,13 +253,13 @@ if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
             Assert-InstallOwner $testKey $null $bin $link $true
             $testKey.DeleteValue('PendingInstallDir')
             Assert-HostOwner $testKey $bin
-            $payload = Join-Path $bin 'codewhale-extension-host.exe'
+            $payload = Join-Path $bin 'coding-assistant-extension-host.exe'
             [IO.File]::WriteAllText($payload, 'unrelated')
             Assert-Refused { Assert-HostOwner $testKey $bin } 'Unregistered host collision accepted.'
             $testKey.SetValue('PendingCompiledHostDir', $bin)
             $package = Join-Path $folder 'package'
             [void] (New-Item -ItemType Directory -Path $package)
-            $expected = Join-Path $package 'codewhale-extension-host.exe'
+            $expected = Join-Path $package 'coding-assistant-extension-host.exe'
             [IO.File]::WriteAllText($expected, 'unrelated')
             Assert-Refused { Assert-HostOwner $testKey $bin $package } 'Unregistered folder accepted for recovery.'
             $testKey.SetValue('InstallDir', $folder)
@@ -285,12 +285,12 @@ if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
             Assert-HostOwner $testKey $bin
             Assert-Refused { Assert-InstallOwner $testKey $null $bin $link $true } 'Same-root host residue was claimed.'
             $testKey.SetValue('InstallDir', $folder)
-            $testKey.SetValue('DisplayName', 'CodeWhale')
+            $testKey.SetValue('DisplayName', 'CodingAssistant')
             $testKey.SetValue('UninstallString', ('"{0}\Uninstall.exe"' -f $folder))
             $testKey.SetValue('QuietUninstallString', ('"{0}\Uninstall.exe" /S' -f $folder))
             Assert-Refused { Assert-InstallOwner $testKey $testKey $bin $link $true } 'Unmarked legacy installation accepted.'
-            [IO.File]::WriteAllText((Join-Path $folder '.codewhale-install'), 'CodeWhale')
-            $testKey.SetValue('NoticesDir', (Join-Path $folder 'codewhale-notices'))
+            [IO.File]::WriteAllText((Join-Path $folder '.coding-assistant-install'), 'CodingAssistant')
+            $testKey.SetValue('NoticesDir', (Join-Path $folder 'coding-assistant-notices'))
             Assert-InstallOwner $testKey $testKey $bin $link $false
             $testKey.SetValue('PendingInstallDir', $folder)
             $testKey.DeleteValue('InstallDir')

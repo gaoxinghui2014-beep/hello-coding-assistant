@@ -4,15 +4,15 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use unicode_width::UnicodeWidthStr;
 
-use codewhale_palette as palette;
-use codewhale_tui_kit::markdown_render;
-use codewhale_tui_kit::ui_text::CopyLineSeparator;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::markdown_render;
+use coding_assistant_tui_kit::ui_text::CopyLineSeparator;
 
 use super::{ASSISTANT_GLYPH, USER_GLYPH};
 
 pub(crate) struct RenderedTranscriptLine {
     pub line: Line<'static>,
-    pub links: Vec<codewhale_tui_kit::osc8::LineLink>,
+    pub links: Vec<coding_assistant_tui_kit::osc8::LineLink>,
     pub copy_prefix_width: usize,
     pub copy_separator_after: CopyLineSeparator,
 }
@@ -127,7 +127,7 @@ pub(crate) fn update_streaming_message_render(
     palette_mode: palette::PaletteMode,
     verified_append: bool,
     lines: &mut Vec<Line<'static>>,
-    links: &mut Vec<Vec<codewhale_tui_kit::osc8::LineLink>>,
+    links: &mut Vec<Vec<coding_assistant_tui_kit::osc8::LineLink>>,
     copy_separators: &mut Vec<CopyLineSeparator>,
     copy_prefix_widths: &mut Vec<usize>,
 ) -> usize {
@@ -373,8 +373,8 @@ pub(super) fn system_body_style() -> Style {
 ///
 /// A note names paths, and a Windows path is littered with `\`. The markdown
 /// renderer honours CommonMark §2.4, where a backslash before ASCII punctuation
-/// is an escape: `\.` yields `.`, so `C:\Users\asus\.codewhale` rendered as
-/// `C:\Users\asus.codewhale` and the note pointed at a directory that does not
+/// is an escape: `\.` yields `.`, so `C:\Users\asus\.coding-assistant` rendered as
+/// `C:\Users\asus.coding-assistant` and the note pointed at a directory that does not
 /// exist. The renderer is right — a producer that wants a literal backslash
 /// escapes it — so plain note prose is escaped here, at the one place every note
 /// passes through.

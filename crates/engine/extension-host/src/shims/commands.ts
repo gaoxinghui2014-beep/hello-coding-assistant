@@ -3,7 +3,7 @@
  *
  * Two audiences share one `register`:
  *
- * - **Codewhale plugins** write
+ * - **Coding Assistant plugins** write
  *   `ctx.commands.register({ name, description, argumentHint?, handler })`.
  * - **DSH plugins** (`@deepseek-ai/dsh-commands`) write
  *   `ctx.commands.register({ name, description, input?: { hint }, handler })`
@@ -21,7 +21,7 @@
  *
  * - a string, or `{ kind: 'success', text? }`: shown to the user;
  * - `{ kind: 'error', text }`: shown as a failure (a thrown error is too);
- * - `{ kind: 'submit', prompt, text? }` (Codewhale only): `prompt` becomes the
+ * - `{ kind: 'submit', prompt, text? }` (Coding Assistant only): `prompt` becomes the
  *   user's next message and runs through the normal turn, tool approval
  *   included; `text` is shown beside it.
  *
@@ -99,7 +99,7 @@ export function normalizeCommand(definition: any): NormalizedCommand {
       throw new TypeError(`command "${name}" input hint must be a string`)
     }
     if ((input as any).attachments === true) {
-      throw new TypeError(`command "${name}": attachments are not supported by the Codewhale plugin host`)
+      throw new TypeError(`command "${name}": attachments are not supported by the Coding Assistant plugin host`)
     }
     hint ??= (input as any).hint
   }

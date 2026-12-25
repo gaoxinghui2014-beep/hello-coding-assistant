@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/AUTHORIZATION_ORDER.md](zh_hans/AUTHORIZATION_ORDER.md)。
 
-Codewhale combines tool availability, hooks, typed permission rules, approval
+Coding Assistant combines tool availability, hooks, typed permission rules, approval
 posture, repository policy, and sandboxing. An approval from one layer is not a
 universal bypass: a later safety layer can still require review or block the
 call, and an approval is not an operating-system sandbox grant.
@@ -47,7 +47,7 @@ a hold that the layer actually produced.
 | Blocking hooks (`tool_call_before`) | applies to the root agent's calls (read from code) | applies to the root agent's calls (read from code) | applies to the root agent's calls (read from code) | operator hooks in `config.toml` do not apply; plugin hooks not determined (read from code) |
 | Approval posture | applies (read from code) | applies (read from code) | applies (read from code) | applies, but a child's delegated calls (grant, role, accept-edits or workspace-write carve-out) skip ordinary approval, and whether a child can prompt depends on the parent (read from code) |
 
-Foreground `tool_call_before` checks run in the interactive TUI, `codewhale exec --hooks`, Runtime API threads and ACP editor sessions. They remain off in app-server. See the scope table in [Hooks](HOOKS.md).
+Foreground `tool_call_before` checks run in the interactive TUI, `coding-assistant exec --hooks`, Runtime API threads and ACP editor sessions. They remain off in app-server. See the scope table in [Hooks](HOOKS.md).
 
 ## Typed permission-rule selection
 
@@ -161,7 +161,7 @@ from this ordering contract; see [Runtime API](RUNTIME_API.md).
 
 ## Project overlays
 
-The project config overlay at `<workspace>/.codewhale/config.toml` is not a
+The project config overlay at `<workspace>/.coding-assistant/config.toml` is not a
 permission-rule layer. It can only move approval and sandbox posture toward
 more restrictive values:
 
@@ -193,9 +193,9 @@ The contract is exercised by tests at the layers that own each decision:
 Focused commands:
 
 ```bash
-cargo test -p codewhale-execpolicy --test authorization_order --locked
-cargo test -p codewhale-tui --lib --locked full_access_permission_allow_cannot_bypass
-cargo test -p codewhale-config --locked project_merge_only_tightens_approval_and_sandbox_policy
+cargo test -p coding-assistant-execpolicy --test authorization_order --locked
+cargo test -p coding-assistant-tui --lib --locked full_access_permission_allow_cannot_bypass
+cargo test -p coding-assistant-config --locked project_merge_only_tightens_approval_and_sandbox_policy
 ```
 
 ## Related references

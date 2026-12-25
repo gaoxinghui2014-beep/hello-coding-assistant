@@ -27,8 +27,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .parent()
         .and_then(Path::parent)
         .ok_or("package repository root")?;
-    let schema = codewhale_app_server_protocol::export::runtime_schema();
-    let typescript = codewhale_app_server_protocol::export::runtime_typescript(&schema);
+    let schema = coding_assistant_app_server_protocol::export::runtime_schema();
+    let typescript = coding_assistant_app_server_protocol::export::runtime_typescript(&schema);
     let json = serde_json::to_string_pretty(&schema)? + "\n";
     retain(
         &package.join("schema/json/runtime.schema.json"),

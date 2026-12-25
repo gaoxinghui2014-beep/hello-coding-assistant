@@ -14,18 +14,18 @@
 use std::io::Write;
 use std::path::Path;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSessionExportContext, ConversationExportProjection, ExportBlock, RestorePointProjection,
     TranscriptProjection,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 use crate::commands::groups::session::export::count_redactions;
 use crate::commands::groups::session::export_html;
 use crate::tui::app::AppAction;
-use codewhale_dependencies::ExternalTool;
+use coding_assistant_dependencies::ExternalTool;
 
 const VISIBILITY_NOTE: &str =
     "a secret GitHub gist (unlisted, not private: anyone with the link can read it)";
@@ -177,7 +177,7 @@ fn upload_via_temp_file(
 /// Write HTML to a secure temp file and keep it alive for upload.
 fn write_temp_html(html: &str) -> Result<tempfile::NamedTempFile, String> {
     let mut tmp = tempfile::Builder::new()
-        .prefix("codewhale-share-")
+        .prefix("coding-assistant-share-")
         .suffix(".html")
         .tempfile()
         .map_err(|e| format!("{e}"))?;
@@ -188,7 +188,7 @@ fn write_temp_html(html: &str) -> Result<tempfile::NamedTempFile, String> {
 /// Upload a file as a secret GitHub gist using the `gh` CLI. `gh gist
 /// create` makes secret gists unless `--public` is passed; it never is here.
 fn upload_gist(path: &Path) -> Result<String, String> {
-    let mut cmd = codewhale_dependencies::Gh::command()
+    let mut cmd = coding_assistant_dependencies::Gh::command()
         .ok_or_else(|| "the `gh` CLI was not found".to_string())?;
     let output = cmd
         .args(gist_create_args(path))
@@ -216,7 +216,7 @@ fn gist_create_args(path: &Path) -> Vec<String> {
         "--filename".to_string(),
         "session-export.html".to_string(),
         "--desc".to_string(),
-        "codewhale Session Export".to_string(),
+        "coding-assistant Session Export".to_string(),
     ]
 }
 
@@ -255,7 +255,7 @@ fn share_contextual(contexts: CommandContexts<'_>, arg: Option<&str>) -> Command
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::{
+    use coding_assistant_command_contract::facets::{
         ExportMessage, ExportMetadata, TurnHandoffProjection,
     };
     use std::cell::Cell;

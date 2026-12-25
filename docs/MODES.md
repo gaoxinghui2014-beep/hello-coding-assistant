@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/MODES.md](zh_hans/MODES.md)
 
-Codewhale has three related concepts:
+Coding Assistant has three related concepts:
 
 - **TUI mode**: what kind of visible interaction you're in (Plan/Work).
 - **Permission posture**: how aggressively the UI asks before executing tools.
@@ -26,7 +26,7 @@ Plan omits command execution tools from interactive request definitions, availab
 
 ## TUI Modes
 
-One dial says how much Codewhale may do without asking. Press `Shift+Tab` to
+One dial says how much Coding Assistant may do without asking. Press `Shift+Tab` to
 step it: **Ask → Accept Edits → Plan → Auto-Review → Full Access → Ask**. Plan
 is the Plan mode; every other stop is Work with that permission posture. The
 footer shows the current stop and `Shift+Tab to change`; after you have pressed
@@ -160,7 +160,7 @@ clients that need thread resume semantics.
 Choosing a mode interactively also sets the mode a fresh session starts in.
 The `Shift+Tab` dial, the `Alt+A` / `Alt+P` shortcuts, the hotbar's
 Plan/Work actions, and `/mode` all write `default_mode` to
-`~/.codewhale/settings.toml`, so switching to Plan survives a restart. The
+`~/.coding-assistant/settings.toml`, so switching to Plan survives a restart. The
 write happens off the event loop; if it fails, the TUI says so in a warning
 toast rather than reverting silently on the next launch.
 
@@ -176,7 +176,7 @@ alias, never a startup mode.
 
 Re-selecting the mode you are already in is not a no-op. After a restored
 session the live mode and `default_mode` routinely disagree, so choosing the
-live mode again is how you make it durable; Codewhale confirms with a
+live mode again is how you make it durable; Coding Assistant confirms with a
 "saved as startup default" receipt rather than reporting "already in that mode".
 
 Mode and permissions can change while a turn is running, from any surface
@@ -196,8 +196,8 @@ every surface (`/model`, `/provider`, `/config <key> <value>`,
 `/config preset`): they change the route the running request is on. Press Esc
 to interrupt first.
 
-Codewhale writes `settings.toml` under a lock that spans processes, and replaces
-the file atomically, so a second Codewhale instance on the same home directory
+Coding Assistant writes `settings.toml` under a lock that spans processes, and replaces
+the file atomically, so a second Coding Assistant instance on the same home directory
 cannot lose your selection or read a half-written file. At exit, queued writes
 are flushed before the terminal is restored; anything that failed is printed on
 the way out instead of disappearing with the alternate screen.
@@ -232,12 +232,12 @@ repository law, or [sandbox](SANDBOX.md) enforcement. Step it with the
 Legacy note: `/set approval_mode ...` was retired in favor of `/config`.
 
 - `ask` (**Ask**; internally `suggest`): tool approvals may interrupt,
-  and Codewhale asks when an unresolved user choice materially changes
+  and Coding Assistant asks when an unresolved user choice materially changes
   authority, cost, scope, or outcome. Every file edit and every command asks,
   including edits inside the workspace.
 - `accept-edits` (**Accept Edits**, default; wire `accept_edits`): Ask, except that a
   file edit whose every target stays inside the workspace's git work tree runs
-  without a card. Edits to `.git` internals, `.codewhale`, `.env*`, credential
+  without a card. Edits to `.git` internals, `.coding-assistant`, `.env*`, credential
   and key files always ask, and so does every edit in a folder without git
   (the card says the folder has no repository). Commands, network, MCP actions
   and anything outside the folder ask exactly as in Ask; ask rules, hooks
@@ -246,7 +246,7 @@ Legacy note: `/set approval_mode ...` was retired in favor of `/config`.
   still force a card. This is Claude
   Code's `acceptEdits`. ACP sessions run it as Ask, because ACP turns never
   apply the in-folder edit rule.
-- `auto` (**Auto-Review**): Codewhale reviews each tool call instead of
+- `auto` (**Auto-Review**): Coding Assistant reviews each tool call instead of
   asking. A deterministic floor allows proven-safe calls and blocks publishing
   and destructive unattended work; anything it cannot prove safe goes to a
   one-shot model reviewer that fails closed. Every block names its rule and
@@ -339,7 +339,7 @@ When terminal height is constrained, the status area compacts first so header/ch
 
 ## Workspace Boundary and Trust Mode
 
-By default, Codewhale's file tools (`read_file`, `write_file`, `edit_file`, `apply_patch`, and
+By default, Coding Assistant's file tools (`read_file`, `write_file`, `edit_file`, `apply_patch`, and
 file-search tools) are restricted to the `--workspace` directory. This boundary
 does not confine shell reads or MCP servers: the OS shell sandbox mounts the
 filesystem read-only (minus the read deny-list), so a shell command that is
@@ -368,7 +368,7 @@ in Full Access, except Computer Use consent, registration and script cards), exa
 `enabled_tools` / `disabled_tools` on the server. Read-only MCP helpers may
 auto-run in Ask and Auto-Review when policy permits; MCP tools with possible
 side effects require approval. Local stdio MCP servers run as ordinary child
-processes with a scrubbed environment and no OS sandbox wrapper, and Codewhale
+processes with a scrubbed environment and no OS sandbox wrapper, and Coding Assistant
 does not check MCP tool arguments against the workspace boundary, the read
 deny-list, or repository law. In Full Access, explicit `deny` rules and
 `disabled_tools` still block an MCP tool, while repository law does not apply
@@ -390,15 +390,15 @@ See `MCP.md`.
 
 ## Related CLI Flags
 
-Run `codewhale --help` for the canonical list. Common flags:
+Run `coding-assistant --help` for the canonical list. Common flags:
 
-- `-p, --prompt <TEXT>`: open the interactive session and submit this prompt as its first message; use `codewhale exec` for a non-interactive run
-- `codewhale exec --auto --output-format stream-json <PROMPT>`: run the tool-backed non-interactive agent and emit one JSON object per line for harnesses and backend wrappers. Pass `--json-schema <JSON|@file>` (not with `--agent`) to validate the final reply fail-closed: text mode prints the validated JSON only, `--json` and `stream-json` `metadata` carry `structured_output`, and invalid JSON or schema violations exit `1` with `termination_reason: "unresolved"`. `--auto` enables Full Access by default (no Codewhale shell sandbox, trust mode on); add `--sandbox workspace-write` to keep the shell sandbox and file-tool workspace restrictions, with trust mode off. Any `--sandbox` other than `danger-full-access` (or the equivalent `sandbox_mode` in config) keeps trust mode off; `external-sandbox` relies on your own isolation. Exec runs that offer tools are saved in every output format. Exit codes: `0` on success and `1` on failure. With `--json`, every run prints one summary object, including a run that fails before the model is called: `success`, `status`, `termination_reason`, `stop_reason` (the engine's stop, `null` when none was observed), `usage` (`null` when the provider reported none), `usage_status` (`complete`, `partial` or `unreported`; `partial` when a request, a dropped settlement or a sub-agent has no usage receipt) and `agents` (each sub-agent's `id`, `model` and `usage`). The terminal stream `metadata` event carries `usage_status`, carries `stop_reason` when one was observed, and omits token counts the provider did not report; a run that fails before its turn starts emits an `error` event instead. Network and timeout errors do not authorize a supervisor to repeat the command: its request may already have run or its user message may already be saved. The terminal stream `metadata` event retains `error_category` for diagnosis; it is not an idempotency receipt.
-- Put exec flags before the prompt. A prompt starting with `-` needs `--` first, for example `codewhale exec -- "- explain this option"`. A lone `-` is literal text. Known exec long flags (including `--flag=value`) after the prompt are rejected unless they follow an explicit `--`, which marks them as literal prompt text.
-- `codewhale exec --prompt-file <PATH>` / `cat prompt.txt | codewhale exec --prompt-file -`: read the prompt from a file or stdin instead of argv, for prompts past the OS per-argument limit (~128 KiB on Linux). Conflicts with a positional prompt, and a positional `-` is literal prompt text; `--prompt-file -` is refused with `--parent-death-watch`, which owns stdin
-- `codewhale exec --atif-trajectory <PATH>`: write an atomic ATIF-v1.7 JSON trajectory (including full untruncated reasoning, tool outputs recovered from spillover artifacts, per-step token metrics, compaction markers, and linked sub-agent trajectories) as steps complete and on run exit, error, cancel, or EOF. Cannot be combined with `--agent`.
-- `codewhale exec --atif-trajectory <PATH> --atif-version 2`: write an atomic ATIF-v2.0 NDJSON document (`trajectories`) on exit. The root and recorded subagents share a session ID and have separate trajectory IDs and step records.
-- `codewhale exec --atif-trajectory <PATH> --atif-version 2-events`: stream ATIF-v2.0 NDJSON (`events`) to a **new** file while the run is active. Tool results and compaction outcomes are synced as they settle; subagent transcripts are exported from their recorded artifacts. After a crash, the final line may be incomplete and the run may lack a terminal record. Both v2 modes require an output path without symlinked parent directories. Omit `--atif-version` (or set it to `1`) for the existing v1.7 export.
+- `-p, --prompt <TEXT>`: open the interactive session and submit this prompt as its first message; use `coding-assistant exec` for a non-interactive run
+- `coding-assistant exec --auto --output-format stream-json <PROMPT>`: run the tool-backed non-interactive agent and emit one JSON object per line for harnesses and backend wrappers. Pass `--json-schema <JSON|@file>` (not with `--agent`) to validate the final reply fail-closed: text mode prints the validated JSON only, `--json` and `stream-json` `metadata` carry `structured_output`, and invalid JSON or schema violations exit `1` with `termination_reason: "unresolved"`. `--auto` enables Full Access by default (no Coding Assistant shell sandbox, trust mode on); add `--sandbox workspace-write` to keep the shell sandbox and file-tool workspace restrictions, with trust mode off. Any `--sandbox` other than `danger-full-access` (or the equivalent `sandbox_mode` in config) keeps trust mode off; `external-sandbox` relies on your own isolation. Exec runs that offer tools are saved in every output format. Exit codes: `0` on success and `1` on failure. With `--json`, every run prints one summary object, including a run that fails before the model is called: `success`, `status`, `termination_reason`, `stop_reason` (the engine's stop, `null` when none was observed), `usage` (`null` when the provider reported none), `usage_status` (`complete`, `partial` or `unreported`; `partial` when a request, a dropped settlement or a sub-agent has no usage receipt) and `agents` (each sub-agent's `id`, `model` and `usage`). The terminal stream `metadata` event carries `usage_status`, carries `stop_reason` when one was observed, and omits token counts the provider did not report; a run that fails before its turn starts emits an `error` event instead. Network and timeout errors do not authorize a supervisor to repeat the command: its request may already have run or its user message may already be saved. The terminal stream `metadata` event retains `error_category` for diagnosis; it is not an idempotency receipt.
+- Put exec flags before the prompt. A prompt starting with `-` needs `--` first, for example `coding-assistant exec -- "- explain this option"`. A lone `-` is literal text. Known exec long flags (including `--flag=value`) after the prompt are rejected unless they follow an explicit `--`, which marks them as literal prompt text.
+- `coding-assistant exec --prompt-file <PATH>` / `cat prompt.txt | coding-assistant exec --prompt-file -`: read the prompt from a file or stdin instead of argv, for prompts past the OS per-argument limit (~128 KiB on Linux). Conflicts with a positional prompt, and a positional `-` is literal prompt text; `--prompt-file -` is refused with `--parent-death-watch`, which owns stdin
+- `coding-assistant exec --atif-trajectory <PATH>`: write an atomic ATIF-v1.7 JSON trajectory (including full untruncated reasoning, tool outputs recovered from spillover artifacts, per-step token metrics, compaction markers, and linked sub-agent trajectories) as steps complete and on run exit, error, cancel, or EOF. Cannot be combined with `--agent`.
+- `coding-assistant exec --atif-trajectory <PATH> --atif-version 2`: write an atomic ATIF-v2.0 NDJSON document (`trajectories`) on exit. The root and recorded subagents share a session ID and have separate trajectory IDs and step records.
+- `coding-assistant exec --atif-trajectory <PATH> --atif-version 2-events`: stream ATIF-v2.0 NDJSON (`events`) to a **new** file while the run is active. Tool results and compaction outcomes are synced as they settle; subagent transcripts are exported from their recorded artifacts. After a crash, the final line may be incomplete and the run may lack a terminal record. Both v2 modes require an output path without symlinked parent directories. Omit `--atif-version` (or set it to `1`) for the existing v1.7 export.
 
 An explicit v2 export failure makes `exec` fail without replacing an earlier
 turn error. Batch v2 exports include inherited subagent history when it is
@@ -407,16 +407,16 @@ the inherited prefix can be matched, and mark the export partial when it
 cannot be reconstructed. Child transcripts include request nudges but do not
 persist per-checkpoint LLM usage. The export marks those compaction steps as
 unmeasured and reports measured child-run usage separately from step totals.
-- `codewhale exec --resume <ID|PREFIX> <PROMPT>` / `--session-id <ID|PREFIX>`: continue a saved session non-interactively
-- `codewhale exec --continue <PROMPT>`: continue the most recent saved session for this workspace non-interactively
-- `codewhale fork <ID|PREFIX>` / `codewhale fork --last`: copy a saved session into a new sibling session; forked sessions retain additive parent-session metadata and show that lineage in session listings
-- `--model <MODEL>`: when using the `codewhale` facade, forward a DeepSeek model override to the TUI
+- `coding-assistant exec --resume <ID|PREFIX> <PROMPT>` / `--session-id <ID|PREFIX>`: continue a saved session non-interactively
+- `coding-assistant exec --continue <PROMPT>`: continue the most recent saved session for this workspace non-interactively
+- `coding-assistant fork <ID|PREFIX>` / `coding-assistant fork --last`: copy a saved session into a new sibling session; forked sessions retain additive parent-session metadata and show that lineage in session listings
+- `--model <MODEL>`: when using the `coding-assistant` facade, forward a DeepSeek model override to the TUI
 - `--workspace <DIR>`: workspace root for file tools
 - `-r, --resume <ID|PREFIX|latest>`: resume a saved session
 - `-c, --continue`: resume the most recent session in this workspace
 - `--max-subagents <N>`: clamp to `1..=128`
-- `--permission-mode <ask|accept-edits|plan|auto-review|full-access>`: start in the named permission mode (works on `codewhale` and `codewhale exec`). `codewhale exec --auto` keeps meaning Full Access. When managed config sets `auto_review.disabled = true`, `Shift+Tab` skips Auto-Review, and `--permission-mode auto-review`, `/auto`, and `approval_policy = "auto"` are refused.
-- `--full-access`: start with Full Access, no approval prompts and no Codewhale sandbox; the same as `yolo = true`. `serve --acp --full-access` and `--full-access serve --acp` are equivalent.
+- `--permission-mode <ask|accept-edits|plan|auto-review|full-access>`: start in the named permission mode (works on `coding-assistant` and `coding-assistant exec`). `coding-assistant exec --auto` keeps meaning Full Access. When managed config sets `auto_review.disabled = true`, `Shift+Tab` skips Auto-Review, and `--permission-mode auto-review`, `/auto`, and `approval_policy = "auto"` are refused.
+- `--full-access`: start with Full Access, no approval prompts and no Coding Assistant sandbox; the same as `yolo = true`. `serve --acp --full-access` and `--full-access serve --acp` are equivalent.
 - `--mouse-capture` / `--no-mouse-capture`: opt in or out of internal mouse scrolling, transcript selection, right-click context actions, and transcript scrollbar dragging. Mouse capture is enabled by default on non-Windows terminals and on Windows Terminal/ConEmu/Cmder so drag selection copies only transcript text, removes visual wrap-column line breaks from paragraphs, and stays scoped to the transcript pane; hold Shift while dragging or use `--no-mouse-capture` for raw terminal selection. It defaults off on legacy Windows console (CMD without `WT_SESSION` / `ConEmuPID`) and inside JetBrains JediTerm — PyCharm/IDEA/CLion/etc. — where the terminal advertises mouse support but forwards SGR mouse events as raw text (#878, #898). Use `--mouse-capture` to opt in anywhere it's defaulted off. Raw terminal selection may cross the right workbar and include visual wraps because the terminal, not the TUI, owns the selection.
 - `--profile <NAME>`: select config profile
 - `--config <PATH>`: config file path
@@ -424,9 +424,9 @@ unmeasured and reports measured child-run usage separately from step totals.
 
 ## Branching and Rollback
 
-Codewhale has three related but intentionally separate recovery paths:
+Coding Assistant has three related but intentionally separate recovery paths:
 
-- `codewhale fork <ID>` creates a new saved session from an existing saved
+- `coding-assistant fork <ID>` creates a new saved session from an existing saved
   conversation and records the source session id. This is the safe way to
   explore a different answer path without overwriting the original session.
 - Esc-Esc backtrack rewinds the live transcript to a previous user prompt and
@@ -437,5 +437,5 @@ Codewhale has three related but intentionally separate recovery paths:
   snapshots. `/restore list [N]` lists more snapshot options before choosing a
   rollback point. They do not rewrite conversation history.
 
-A Pi-style in-file tree browser is a larger UI/data-model project. Codewhale
+A Pi-style in-file tree browser is a larger UI/data-model project. Coding Assistant
 ships the bounded fork/backtrack primitives and explicit lineage metadata.

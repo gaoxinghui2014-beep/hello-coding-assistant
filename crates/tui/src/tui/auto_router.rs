@@ -6,8 +6,8 @@
 //! helpers here build the compact recent-context summary the router sees.
 
 use crate::tui::app::App;
-use codewhale_models::{ContentBlock, Message};
-use codewhale_runtime::config::{Config, ProviderIdentity};
+use coding_assistant_models::{ContentBlock, Message};
+use coding_assistant_runtime::config::{Config, ProviderIdentity};
 
 /// Whether the next turn may treat `auto` as auto-routing.
 ///
@@ -98,8 +98,8 @@ fn truncate_for_auto_router(text: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::ContentBlock;
-    use codewhale_models::Role;
+    use coding_assistant_models::ContentBlock;
+    use coding_assistant_models::Role;
 
     fn make_msg(role: &str, text: &str) -> Message {
         Message {

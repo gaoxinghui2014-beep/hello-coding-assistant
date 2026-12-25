@@ -5,7 +5,7 @@
   "description": "Test fixture: a tool that makes a broker act and then ends its call in a way a plugin can choose.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

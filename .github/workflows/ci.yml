@@ -15,7 +15,7 @@ on:
           - nextest
           - shared-process-twice
       crate:
-        description: Scoped run, in a few minutes. One workspace package (for example codewhale-tui); with crate or filter set only the scoped test runs, not the full suite
+        description: Scoped run, in a few minutes. One workspace package (for example coding-assistant-tui); with crate or filter set only the scoped test runs, not the full suite
         required: false
         default: ''
         type: string
@@ -30,7 +30,7 @@ on:
         default: ubuntu-latest
         type: string
       macos_runner:
-        description: macOS suite runner for a full run (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the codewhale-mac runner)
+        description: macOS suite runner for a full run (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the coding-assistant-mac runner)
         type: choice
         default: default
         options:
@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           # Only a dispatch in this repository (write access required) may use the self-hosted Mac.
           self_hosted=false
-          if [ "${EVENT_NAME}" = workflow_dispatch ] && [ "${THIS_REPO}" = codewhale-hq/Codewhale ]; then
+          if [ "${EVENT_NAME}" = workflow_dispatch ] && [ "${THIS_REPO}" = coding-assistant-hq/CodingAssistant ]; then
             case "${REQUESTED:-default}" in
               self-hosted) self_hosted=true ;;
               hosted) ;;
@@ -273,8 +273,8 @@ jobs:
         run: node --test scripts/github-action/*.test.mjs
       - name: Run Runtime SDK runtime and type tests
         run: |
-          npm ci --ignore-scripts --workspace @codewhale/runtime-sdk
-          npm test --workspace @codewhale/runtime-sdk
+          npm ci --ignore-scripts --workspace @coding-assistant/runtime-sdk
+          npm test --workspace @coding-assistant/runtime-sdk
       - name: Run chat-bridge suites
         # These node --test suites run without npm ci.
         run: |
@@ -340,9 +340,9 @@ jobs:
       - name: Compile the same entry with the installed runtime and test it
         run: |
           bun_binary="$(bun -p 'process.execPath')"
-          host_binary="$(node -p "require('path').join(process.env.RUNNER_TEMP, 'codewhale-extension-host' + (process.platform === 'win32' ? '.exe' : ''))")"
+          host_binary="$(node -p "require('path').join(process.env.RUNNER_TEMP, 'coding-assistant-extension-host' + (process.platform === 'win32' ? '.exe' : ''))")"
           node compile-host.mjs --bun "$bun_binary" --output "$host_binary"
-          CODEWHALE_COMPILED_HOST_TEST_BINARY="$host_binary" CODEWHALE_BUN_TEST_BINARY="$bun_binary" node --test test/compiled-host.test.mjs
+          CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY="$host_binary" CODING_ASSISTANT_BUN_TEST_BINARY="$bun_binary" node --test test/compiled-host.test.mjs
       - name: Keep runtime receipts on failure
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -436,16 +436,16 @@ jobs:
       - name: Hermetic safety and authorization tests
         env:
           RUST_MIN_STACK: "8388608"
-          CODEWHALE_EXT_HOST_TESTS: '1'
+          CODING_ASSISTANT_EXT_HOST_TESTS: '1'
         # nextest fails when the filter selects no test (`--no-tests=fail`),
         # so moving these modules to another crate cannot turn this step into
         # a silent 0-test pass. It does not catch a step that merely shrinks,
         # so name every package that owns safety tests explicitly:
-        # codewhale-runtime owns `safe_label` (its hostile-authority test)
+        # coding-assistant-runtime owns `safe_label` (its hostile-authority test)
         # since RS-2; add the next package when another safety module moves.
         run: |
-          sh scripts/with-hermetic-test-home.sh cargo nextest run -p codewhale-engine -p codewhale-tui -p codewhale-runtime --lib --locked --no-tests=fail -E 'test(auto_review) | test(authority) | test(sandbox)'
-          sh scripts/with-hermetic-test-home.sh cargo test -p codewhale-execpolicy --locked
+          sh scripts/with-hermetic-test-home.sh cargo nextest run -p coding-assistant-engine -p coding-assistant-tui -p coding-assistant-runtime --lib --locked --no-tests=fail -E 'test(auto_review) | test(authority) | test(sandbox)'
+          sh scripts/with-hermetic-test-home.sh cargo test -p coding-assistant-execpolicy --locked
 
   lint:
     name: Lint
@@ -526,7 +526,7 @@ jobs:
           python3 -B scripts/test_check_command_core_navigation_proof.py
           graph=$(mktemp)
           trap 'rm -f "$graph"' EXIT
-          cargo tree --locked -p codewhale-portable-core-navigation --edges normal --all-features --target all --prefix none > "$graph"
+          cargo tree --locked -p coding-assistant-portable-core-navigation --edges normal --all-features --target all --prefix none > "$graph"
           python3 -B scripts/check-command-core-navigation-proof.py --graph "$graph"
       - name: Check provider registry drift
         run: |
@@ -704,7 +704,7 @@ jobs:
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Run workflow crate tests
-        run: sh scripts/with-hermetic-test-home.sh cargo test -p codewhale-workflow --locked
+        run: sh scripts/with-hermetic-test-home.sh cargo test -p coding-assistant-workflow --locked
 
   test:
     # Manual shared-process qualification only (workspace_test_mode =
@@ -754,7 +754,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         # The extension-host integration tests spawn the real bundle under
-        # Node >= 22.19; CODEWHALE_EXT_HOST_TESTS below makes a missing Node a
+        # Node >= 22.19; CODING_ASSISTANT_EXT_HOST_TESTS below makes a missing Node a
         # failure instead of a silent skip.
         with:
           node-version: 22
@@ -766,15 +766,15 @@ jobs:
         run: bash scripts/ci/compiled-host-test-input.sh
       - name: Build canonical executable for acceptance tests
         shell: bash
-        run: cargo build -p codewhale-cli --bin codewhale --all-features --locked
+        run: cargo build -p coding-assistant-cli --bin coding-assistant --all-features --locked
       - name: Shared-process workspace qualification
         if: inputs.workspace_test_mode == 'shared-process-twice'
         shell: bash
         env:
           CARGO_BUILD_JOBS: '1'
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          CODEWHALE_EXT_HOST_TESTS: '1'
-          CODEWHALE_EXT_HOST_BUN_TESTS: '1'
+          CODING_ASSISTANT_EXT_HOST_TESTS: '1'
+          CODING_ASSISTANT_EXT_HOST_BUN_TESTS: '1'
           RUST_MIN_STACK: '16777216'
           RUSTFLAGS: ''
           CARGO_ENCODED_RUSTFLAGS: ''
@@ -1019,8 +1019,8 @@ jobs:
       CARGO_BUILD_JOBS: ${{ matrix.os == 'macos-latest' && '1' || '2' }}
       CARGO_PROFILE_DEV_DEBUG: ${{ matrix.os == 'ubuntu-latest' && 'line-tables-only' || '0' }}
       CARGO_PROFILE_TEST_DEBUG: ${{ matrix.os == 'ubuntu-latest' && 'line-tables-only' || '0' }}
-      CODEWHALE_EXT_HOST_TESTS: '1'
-      CODEWHALE_EXT_HOST_BUN_TESTS: '1'
+      CODING_ASSISTANT_EXT_HOST_TESTS: '1'
+      CODING_ASSISTANT_EXT_HOST_BUN_TESTS: '1'
       RUST_MIN_STACK: '16777216'
       SCOPE_CRATE: ${{ inputs.crate }}
       SCOPE_FILTER: ${{ inputs.filter }}
@@ -1053,11 +1053,11 @@ jobs:
         run: bash scripts/ci/compiled-host-test-input.sh
       - name: Build canonical executable for acceptance tests
         # Acceptance tests in the TUI, engine and CLI crates, and any run that
-        # names no crate, look for the codewhale binary next to the test
+        # names no crate, look for the coding-assistant binary next to the test
         # binaries; a narrow run on another crate does not need it.
-        if: env.SCOPE_CRATE == '' || env.SCOPE_CRATE == 'codewhale-tui' || env.SCOPE_CRATE == 'codewhale-engine' || env.SCOPE_CRATE == 'codewhale-cli'
+        if: env.SCOPE_CRATE == '' || env.SCOPE_CRATE == 'coding-assistant-tui' || env.SCOPE_CRATE == 'coding-assistant-engine' || env.SCOPE_CRATE == 'coding-assistant-cli'
         shell: bash
-        run: cargo build -p codewhale-cli --bin codewhale --all-features --locked
+        run: cargo build -p coding-assistant-cli --bin coding-assistant --all-features --locked
       - name: Run the scoped tests
         shell: bash
         run: |
@@ -1077,7 +1077,7 @@ jobs:
           retention-days: 7
 
   macos-budget:
-    # The RSS budget and the offline eval each rebuild codewhale-tui on a cold
+    # The RSS budget and the offline eval each rebuild coding-assistant-tui on a cold
     # hosted Mac, so they run here under their own timeout instead of inside
     # the sharded macOS suite. Every full dispatch (main-landing issues one
     # per push to main) runs it.
@@ -1100,7 +1100,7 @@ jobs:
       - name: Check persistence-backlog RSS budget
         run: python3 scripts/check-persistence-backlog-budget.py
       - name: Run Offline Eval Harness
-        run: cargo run -p codewhale-cli --bin codewhale --all-features -- eval
+        run: cargo run -p coding-assistant-cli --bin coding-assistant --all-features -- eval
 
   npm-wrapper-smoke:
     name: npm wrapper smoke
@@ -1151,7 +1151,7 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_LTO: 'off'
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
-        run: cargo build --release --locked -p codewhale-cli --bin codewhale
+        run: cargo build --release --locked -p coding-assistant-cli --bin coding-assistant
       - name: Smoke wrapper install and delegated entrypoints
         timeout-minutes: 5
         run: node scripts/release/npm-wrapper-smoke.js

@@ -1,6 +1,6 @@
 //! Native Rust integration tests. Run with `cargo test --all-targets`.
 //! These were authored but could not be executed in the delivery environment.
-use codewhale_memory::*;
+use coding_assistant_memory::*;
 use std::{
     collections::BTreeMap,
     sync::{
@@ -75,7 +75,7 @@ fn draft(scope: Scope, body: &str) -> Draft {
         body,
         Evidence {
             kind: SourceKind::User,
-            uri: "codewhale://session/s/message/1".into(),
+            uri: "coding-assistant://session/s/message/1".into(),
             locator: "explicit user statement".into(),
             sha256: None,
             observed_at: NOW,

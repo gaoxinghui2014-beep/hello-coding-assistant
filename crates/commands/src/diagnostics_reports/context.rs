@@ -2,7 +2,7 @@
 //! Pressure and route-source verification are already classified by the host
 //! and skipped by serde, so JSON retains its original public schema.
 
-use codewhale_command_contract::facets::{DebugPromptContext, DebugPromptSourceMap};
+use coding_assistant_command_contract::facets::{DebugPromptContext, DebugPromptSourceMap};
 use std::fmt::Write as _;
 
 pub fn format_context_report(report: &DebugPromptSourceMap) -> String {

@@ -2,7 +2,7 @@
 //! adapter.
 //!
 //! These tests deliberately stay outside `groups/session`, which FEAT-043
-//! moves into `codewhale-commands`. They exercise the TUI-owned
+//! moves into `coding-assistant-commands`. They exercise the TUI-owned
 //! `SessionExportAdapter` through the capability envelope and assert the
 //! baseline host contracts: metadata derivation, data-minimized projections,
 //! the shared turn-handoff renderer, read-only restore-point projection,
@@ -14,20 +14,20 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     ConversationExportProjection, ExportBlock, HistoryEntry, RestorePointProjection,
     RestoreSnapshot, TranscriptProjection, TurnHandoffProjection,
 };
-use codewhale_command_contract::handler::CommandCapabilities;
+use coding_assistant_command_contract::handler::CommandCapabilities;
 
 use crate::test_support::{EnvVarGuard, TestEnvLock};
 use crate::tui::app::{App, TuiOptions};
 use crate::tui::clipboard::ClipboardHandler;
 use crate::tui::history::HistoryCell;
-use codewhale_error_taxonomy::ErrorSeverity;
-use codewhale_models::{ContentBlock, ImageUrlContent, Message, Role, ToolCaller};
-use codewhale_runtime::config::Config;
-use codewhale_snapshot::SnapshotRepo;
+use coding_assistant_error_taxonomy::ErrorSeverity;
+use coding_assistant_models::{ContentBlock, ImageUrlContent, Message, Role, ToolCaller};
+use coding_assistant_runtime::config::Config;
+use coding_assistant_snapshot::SnapshotRepo;
 
 use crate::commands::session_export_test_support::{
     assert_only_export_facet_exposed, normalize_export_time, normalize_recorded_export,
@@ -41,7 +41,7 @@ struct ExportHarness {
     // environment is restored before the lock is released and before the
     // temporary files are removed (matches ControlHarness).
     _home: EnvVarGuard,
-    _codewhale_home: EnvVarGuard,
+    _coding_assistant_home: EnvVarGuard,
     _ssh: [EnvVarGuard; 3],
     _env_lock: TestEnvLock,
     temp: TempDir,
@@ -54,7 +54,7 @@ impl ExportHarness {
         let home = temp.path().join("home");
         std::fs::create_dir_all(&home).expect("home dir");
         let _home = EnvVarGuard::set("HOME", &home);
-        let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let _ssh = ["SSH_CLIENT", "SSH_CONNECTION", "SSH_TTY"].map(EnvVarGuard::remove);
         let options = TuiOptions {
             skills_dir: temp.path().join("skills"),
@@ -66,7 +66,7 @@ impl ExportHarness {
         Self {
             app,
             _home,
-            _codewhale_home,
+            _coding_assistant_home,
             _ssh,
             _env_lock: env_lock,
             temp,
@@ -312,7 +312,7 @@ fn adapter_projects_absent_restore_points_without_creating_a_repo() {
     let workspace = harness.temp.path().join("workspace");
     std::fs::create_dir_all(&workspace).expect("workspace");
     harness.app.workspace = workspace.clone();
-    let before = codewhale_snapshot::snapshot_git_dir(&workspace).expect("snapshot path");
+    let before = coding_assistant_snapshot::snapshot_git_dir(&workspace).expect("snapshot path");
     assert!(!before.exists(), "precondition: no side repo yet");
 
     let projection = conversation_projection(&mut harness.app);
@@ -322,7 +322,7 @@ fn adapter_projects_absent_restore_points_without_creating_a_repo() {
         RestorePointProjection::None
     ));
     assert!(
-        !codewhale_snapshot::snapshot_git_dir(&workspace)
+        !coding_assistant_snapshot::snapshot_git_dir(&workspace)
             .expect("snapshot path")
             .exists(),
         "projection must never create the snapshot repo"
@@ -951,7 +951,7 @@ fn command_correlation_export_matches_baseline_recorded_golden() {
 
 #[test]
 fn export_entry_registers_through_portable_bridge_with_exact_metadata() {
-    use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+    use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
     let command = crate::commands::registry()
         .get("export")
@@ -1052,7 +1052,7 @@ fn command_clipboard_export_preserves_structure_and_redacts_secrets() {
         let mut todos = app.todos.try_lock().expect("todos lock");
         todos.add(
             "export projection".to_string(),
-            codewhale_engine::tools::todo::TodoStatus::InProgress,
+            coding_assistant_engine::tools::todo::TodoStatus::InProgress,
         );
     }
     app.cycle_effort();
@@ -1293,14 +1293,14 @@ fn command_export_does_not_create_a_snapshot_repo_for_a_fresh_workspace() {
     std::fs::create_dir_all(&workspace).expect("workspace");
     let app = &mut harness.app;
     app.workspace = workspace.clone();
-    let before = codewhale_snapshot::snapshot_git_dir(&workspace).expect("snapshot path");
+    let before = coding_assistant_snapshot::snapshot_git_dir(&workspace).expect("snapshot path");
     assert!(!before.exists(), "precondition: no side repo yet");
 
     let result = dispatch(app, Some("clipboard"));
     assert!(!result.is_error, "{:?}", result.message);
 
     assert!(
-        !codewhale_snapshot::snapshot_git_dir(&workspace)
+        !coding_assistant_snapshot::snapshot_git_dir(&workspace)
             .expect("snapshot path")
             .exists(),
         "export must never create the side repo"
@@ -1461,12 +1461,12 @@ fn command_clipboard_export_includes_session_turn_outcomes_in_last_copy() {
         },
     ]);
     app.session_turn_outcomes = vec![
-        codewhale_engine::session_manager::SavedTurnOutcome::failed_with_code(
+        coding_assistant_engine::session_manager::SavedTurnOutcome::failed_with_code(
             "SSE stream request did not receive response headers after 45s (token sk-live1234567890abcdef)",
             Some("llm_network_error"),
             3,
         ),
-        codewhale_engine::session_manager::SavedTurnOutcome::failed_with_code(
+        coding_assistant_engine::session_manager::SavedTurnOutcome::failed_with_code(
             "SSE stream request did not receive response headers after 45s",
             Some("llm_network_error"),
             3,

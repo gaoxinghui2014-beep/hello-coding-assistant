@@ -1,5 +1,5 @@
 //! TUI runtime logging. Initializes a `tracing-subscriber` that writes to a
-//! per-process file under `~/.codewhale/logs/tui-YYYY-MM-DD-PID.log`, and (on
+//! per-process file under `~/.coding-assistant/logs/tui-YYYY-MM-DD-PID.log`, and (on
 //! Unix and Windows) redirects the process's `stderr` handle/fd to that same
 //! file for the lifetime of the alt-screen TUI.
 //!
@@ -22,7 +22,7 @@
 //!
 //! Defence-in-depth:
 //!   1. A `tracing-subscriber` writes formatted logs to
-//!      `~/.codewhale/logs/tui-YYYY-MM-DD-PID.log` so `tracing::warn!` /
+//!      `~/.coding-assistant/logs/tui-YYYY-MM-DD-PID.log` so `tracing::warn!` /
 //!      `tracing::error!` calls go somewhere observable instead of
 //!      disappearing into the void (the TUI previously had no global
 //!      subscriber, so contributors reached for `eprintln!`).
@@ -207,7 +207,7 @@ fn open_log_file(path: &Path) -> std::io::Result<std::fs::File> {
         // refusal for a filesystem that stores modes and excuses only one that
         // cannot apply them, so a log still readable by group or other is
         // reported rather than ignored.
-        codewhale_config::private_directory::tighten_mode_of(&file, path, 0o600)
+        coding_assistant_config::private_directory::tighten_mode_of(&file, path, 0o600)
             .map_err(|error| std::io::Error::other(error.to_string()))?;
         Ok(file)
     }
@@ -218,18 +218,18 @@ fn open_log_file(path: &Path) -> std::io::Result<std::fs::File> {
 }
 
 pub fn log_directory() -> Option<PathBuf> {
-    // $CODEWHALE_HOME is a hard override of the base data directory
+    // $CODING_ASSISTANT_HOME is a hard override of the base data directory
     // (docs/CONFIGURATION.md): when SET, logs live under it and we do NOT fall
     // back to the legacy ~/.deepseek path — silent fallback would defeat the
     // isolation the override promises (CI, containers, test harnesses). We
-    // check the env var directly rather than codewhale_home()'s Ok/Err because
-    // that helper succeeds (returns $HOME/.codewhale) even when the override is
+    // check the env var directly rather than coding_assistant_home()'s Ok/Err because
+    // that helper succeeds (returns $HOME/.coding-assistant) even when the override is
     // unset, which would short-circuit the legacy fallback below.
-    if let Some(home) = codewhale_paths::codewhale_home_override().ok().flatten() {
+    if let Some(home) = coding_assistant_paths::coding_assistant_home_override().ok().flatten() {
         return Some(home.join("logs"));
     }
     let resolve = |base: PathBuf| -> Option<PathBuf> {
-        let primary = base.join(".codewhale").join("logs");
+        let primary = base.join(".coding-assistant").join("logs");
         if primary.exists() {
             return Some(primary);
         }
@@ -239,7 +239,7 @@ pub fn log_directory() -> Option<PathBuf> {
         }
         Some(primary)
     };
-    codewhale_paths::user_home().and_then(resolve)
+    coding_assistant_paths::user_home().and_then(resolve)
 }
 
 fn log_file_name(date: &str, pid: u32) -> String {
@@ -436,7 +436,7 @@ mod tests {
         }
 
         let resolved = log_directory().expect("log_directory should resolve");
-        assert_eq!(resolved, tmp.path().join(".codewhale").join("logs"));
+        assert_eq!(resolved, tmp.path().join(".coding-assistant").join("logs"));
 
         // SAFETY: cleanup under the same lock.
         unsafe {
@@ -544,20 +544,20 @@ mod tests {
     }
 
     #[test]
-    fn log_directory_honors_codewhale_home_as_hard_override() {
+    fn log_directory_honors_coding_assistant_home_as_hard_override() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().unwrap();
         // SAFETY: serialised by lock_test_env.
         unsafe {
-            std::env::set_var("CODEWHALE_HOME", tmp.path());
+            std::env::set_var("CODING_ASSISTANT_HOME", tmp.path());
         }
-        // $CODEWHALE_HOME IS the home dir (no ".codewhale" appended), and the
+        // $CODING_ASSISTANT_HOME IS the home dir (no ".coding-assistant" appended), and the
         // legacy ~/.deepseek fallback is bypassed entirely.
         let resolved = log_directory().expect("log_directory should resolve");
         assert_eq!(resolved, tmp.path().join("logs"));
         // SAFETY: cleanup under the same lock.
         unsafe {
-            std::env::remove_var("CODEWHALE_HOME");
+            std::env::remove_var("CODING_ASSISTANT_HOME");
         }
     }
 }

@@ -3,13 +3,13 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 
-use codewhale_models::{
+use coding_assistant_models::{
     ContentBlock, ContentBlockStart, Delta, MessageDelta, MessageRequest, MessageResponse, Role,
     StreamEvent, SystemPrompt, Usage,
 };
-use codewhale_runtime::logging;
+use coding_assistant_runtime::logging;
 
-use super::CodewhaleClient;
+use super::CodingAssistantClient;
 use super::wire::{
     extract_sse_data_value, from_api_tool_name, next_sse_line, push_sse_event_data,
     to_api_tool_name,
@@ -107,7 +107,7 @@ fn contents(request: &MessageRequest) -> Vec<Value> {
             let existing = text.as_str().unwrap_or_default();
             *text = json!(format!(
                 "{}{existing}",
-                codewhale_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX
+                coding_assistant_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX
             ));
         }
         if parts.is_empty() {
@@ -157,7 +157,7 @@ fn block_parts(block: &ContentBlock, tool_names: &HashMap<&str, &str>) -> Vec<Va
             let (image, omitted) =
                 crate::image_attach::provider_tool_result_image_refs(content_blocks.as_deref());
             let content =
-                codewhale_models::image_window::tool_result_text_with_omission(content, omitted);
+                coding_assistant_models::image_window::tool_result_text_with_omission(content, omitted);
             let mut response = json!({ "content": content });
             if *is_error == Some(true) {
                 response["is_error"] = json!(true);
@@ -183,7 +183,7 @@ fn function_args(input: &Value) -> Value {
 }
 
 fn image_part(url: &str) -> Value {
-    if let Some((mime_type, data)) = codewhale_models::image_window::parse_data_url(url) {
+    if let Some((mime_type, data)) = coding_assistant_models::image_window::parse_data_url(url) {
         return json!({ "inlineData": { "mimeType": mime_type, "data": data } });
     }
     json!({ "text": format!("[unsupported image reference: {url}]") })
@@ -244,7 +244,7 @@ fn strip_rejected_schema_keys(schema: &mut Value) {
 }
 
 fn tool_config(tool_choice: &Value) -> Option<Value> {
-    if let Some(name) = codewhale_models::tool_projection::forced_tool_name(tool_choice) {
+    if let Some(name) = coding_assistant_models::tool_projection::forced_tool_name(tool_choice) {
         return Some(json!({
             "functionCallingConfig": {
                 "mode": "ANY",
@@ -360,7 +360,7 @@ impl GeminiStreamDecoder {
         if let Some(reason) = finish.or(blocked) {
             self.close_open(&mut events);
             let stop_reason = map_finish_reason(reason, self.tool_calls > 0);
-            let refusal = codewhale_models::is_refusal_stop_reason(Some(&stop_reason)).then(|| {
+            let refusal = coding_assistant_models::is_refusal_stop_reason(Some(&stop_reason)).then(|| {
                 candidate
                     .and_then(|candidate| candidate.get("finishMessage"))
                     .and_then(Value::as_str)
@@ -579,7 +579,7 @@ pub fn gemini_generate_content_url(base_url: &str, model: &str) -> String {
     format!("{base}/models/{model}:streamGenerateContent?alt=sse")
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     async fn open_gemini_stream_response(
         &self,
         url: &str,
@@ -738,7 +738,7 @@ impl CodewhaleClient {
         .map_err(|_| {
             let error = LlmError::Timeout(budget);
             if !self.isolated_request_state {
-                codewhale_runtime::retry_status::failed(error.to_string());
+                coding_assistant_runtime::retry_status::failed(error.to_string());
             }
             error
         })?

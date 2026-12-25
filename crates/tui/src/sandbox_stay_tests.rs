@@ -3,7 +3,7 @@
 #[cfg(unix)]
 #[test]
 fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_tool() {
-    use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
+    use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().expect("private fixture");
     let home = temp.path().join("home");
@@ -11,7 +11,7 @@ fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_too
     let codex = temp.path().join("codex");
     let _home = crate::test_support::EnvVarGuard::set("HOME", home.to_str().unwrap());
     let _active =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", active_home.to_str().unwrap());
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", active_home.to_str().unwrap());
     let _codex = crate::test_support::EnvVarGuard::set("CODEX_HOME", codex.to_str().unwrap());
     let _auth = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_AUTH_FILE");
     assert_eq!(dirs::home_dir().as_deref(), Some(home.as_path()));
@@ -20,14 +20,14 @@ fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_too
         codex.join("auth.json"),
         home.join(".kimi/credentials/fixture.json"),
         home.join(".claude/.credentials.json"),
-        home.join(".codewhale-cu/recordings/trajectories/fixture.jsonl"),
+        home.join(".coding-assistant-cu/recordings/trajectories/fixture.jsonl"),
     ];
     for path in &denied {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, "read-s10-synthetic-value").unwrap();
     }
-    codewhale_sandbox::read_guard::with_test_active_denylist(
-        codewhale_sandbox::read_guard::ReadDenylist::build(true, &[], &[]),
+    coding_assistant_sandbox::read_guard::with_test_active_denylist(
+        coding_assistant_sandbox::read_guard::ReadDenylist::build(true, &[], &[]),
         || {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -36,7 +36,7 @@ fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_too
             let context = ToolContext::new(temp.path());
             for path in denied {
                 let result = runtime.block_on(
-                    codewhale_engine::tools::file::ReadFileTool
+                    coding_assistant_engine::tools::file::ReadFileTool
                         .execute(serde_json::json!({"path": path}), &context),
                 );
                 assert!(result.is_err(), "file tool read a credential source");
@@ -45,7 +45,7 @@ fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_too
             std::fs::write(&safe, "ordinary-readable-setting").unwrap();
             let allowed = runtime
                 .block_on(
-                    codewhale_engine::tools::file::ReadFileTool
+                    coding_assistant_engine::tools::file::ReadFileTool
                         .execute(serde_json::json!({"path": safe}), &context),
                 )
                 .expect("ordinary settings remain readable");
@@ -57,7 +57,7 @@ fn sandbox_read_guard_denies_active_and_known_agent_credentials_in_real_file_too
 #[cfg(unix)]
 #[test]
 fn sandbox_wait_preserves_the_leader_until_output_is_drained() {
-    use codewhale_runtime::process_tree::{leader_exited_unreaped, spawn_contained_std};
+    use coding_assistant_runtime::process_tree::{leader_exited_unreaped, spawn_contained_std};
     use std::process::Command;
     use std::sync::mpsc::sync_channel;
     use std::time::Duration;
@@ -80,7 +80,7 @@ fn sandbox_wait_preserves_the_leader_until_output_is_drained() {
 #[cfg(unix)]
 #[test]
 fn sandbox_wait_collects_pending_output_after_cleanup() {
-    use codewhale_runtime::process_tree::{
+    use coding_assistant_runtime::process_tree::{
         leader_exited_unreaped, spawn_contained_std, wait_leader_exit_until,
     };
     use std::process::Command;

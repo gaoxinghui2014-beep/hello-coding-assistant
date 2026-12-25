@@ -10,10 +10,10 @@ mod tests;
 
 use super::{AtifVersion, build_step_metrics, recover_spilled_output};
 use anyhow::Result;
-use codewhale_engine::core::events::{
+use coding_assistant_engine::core::events::{
     Event, REQUEST_NUDGE_RECEIPT_PREFIX, TurnErrorSource, TurnOutcomeStatus,
 };
-use codewhale_models::{Message, Usage};
+use coding_assistant_models::{Message, Usage};
 use document::{EXT, envelope, event_action, event_step, meta, push_id, push_part, timestamp};
 use projection::{Redactor, ResponseContent};
 use serde_json::{Value, json};
@@ -63,7 +63,7 @@ struct Trace {
 
 impl Trace {
     fn new(id: String, model: &str) -> Self {
-        let mut header = json!({"agent": {"name": "codewhale", "version": env!("CARGO_PKG_VERSION")},
+        let mut header = json!({"agent": {"name": "coding-assistant", "version": env!("CARGO_PKG_VERSION")},
             "status": "running"});
         if !model.trim().is_empty() {
             header["agent"]["model"] = json!({"name": model});
@@ -174,7 +174,7 @@ impl Recorder {
     pub(super) fn set_context(
         &mut self,
         state_root: PathBuf,
-        client: codewhale_engine::client::CodewhaleClient,
+        client: coding_assistant_engine::client::CodingAssistantClient,
     ) {
         self.state_root = state_root;
         self.redactor.client = Some(client);
@@ -212,7 +212,7 @@ impl Recorder {
             let mut event =
                 json!({"event_id": id, "seq": self.seq, "timestamp": at, (field): data});
             if let Some(step) = step {
-                event["response_id"] = json!(format!("codewhale-step-{}", step + 1));
+                event["response_id"] = json!(format!("coding-assistant-step-{}", step + 1));
             }
             self.rows.push(envelope(
                 "event",

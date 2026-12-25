@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_execpolicy::ApprovalMode;
 
 use crate::mcp::McpPool;
 use crate::tools::ToolRegistry;
@@ -20,7 +20,7 @@ use super::dispatch::{
     mcp_tool_approval_description, mcp_tool_is_parallel_safe, mcp_tool_is_read_only,
 };
 use super::tool_catalog::{CODE_EXECUTION_TOOL_NAME, EXECUTE_TOOLS_TOOL_NAME};
-use codewhale_tools::names::{PRUNE_CONTEXT_NAME, is_tool_search_tool};
+use coding_assistant_tools::names::{PRUNE_CONTEXT_NAME, is_tool_search_tool};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct PreparedToolPolicy {
@@ -304,7 +304,7 @@ fn registered_resource_claims(
     read_only: bool,
     starts_detached: bool,
 ) -> Result<Vec<ResourceClaim>, ToolError> {
-    let canonical = codewhale_execpolicy::canonical_action::canonical_action_alias(name, input);
+    let canonical = coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input);
     match canonical {
         "read" | "read_file" | "read_media" | "image_ocr" => {
             path_claim(input, "path", None, context, ResourceClaim::ReadPath)
@@ -419,7 +419,7 @@ fn apply_patch_resource_claims(
     input: &Value,
     context: &crate::tools::ToolContext,
 ) -> Result<Vec<ResourceClaim>, ToolError> {
-    let Ok(preflight) = codewhale_tools::patch_preflight::preflight_apply_patch(input) else {
+    let Ok(preflight) = coding_assistant_tools::patch_preflight::preflight_apply_patch(input) else {
         return Ok(global_exclusive_claim());
     };
     if preflight.touched_files.is_empty() {
@@ -780,7 +780,7 @@ mod tests {
                 (consent, allow_safari.clone()),
                 (consent, foreground.clone()),
                 (
-                    "mcp_codewhale-cu_consent_revoke",
+                    "mcp_coding-assistant-cu_consent_revoke",
                     json!({"app": "Terminal"}),
                 ),
                 (
@@ -1206,7 +1206,7 @@ mod tests {
             ("load_skill", json!({"name": "list"})),
             ("retrieve_tool_result", json!({"ref": "art_1"})),
             ("session_search", json!({"query": "scheduler"})),
-            ("Web", json!({"action": "search", "query": "codewhale"})),
+            ("Web", json!({"action": "search", "query": "coding-assistant"})),
             ("tasks", json!({"action": "list"})),
             ("tool_search", json!({"query": "git"})),
             ("bash", json!({"command": "ls -la", "read_only": true})),

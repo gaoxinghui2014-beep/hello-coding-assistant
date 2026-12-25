@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use codewhale_state::{SessionSource, StateStore, ThreadListFilters, ThreadMetadata, ThreadStatus};
+use coding_assistant_state::{SessionSource, StateStore, ThreadListFilters, ThreadMetadata, ThreadStatus};
 use rusqlite::Connection;
 
 fn temp_state_path(label: &str) -> PathBuf {
@@ -415,8 +415,8 @@ fn legacy_entry(
     parent_entry_id: Option<i64>,
     role: &str,
     content: &str,
-) -> codewhale_state::MessageRecord {
-    codewhale_state::MessageRecord {
+) -> coding_assistant_state::MessageRecord {
+    coding_assistant_state::MessageRecord {
         id,
         thread_id: "legacy-import".into(),
         role: role.into(),
@@ -429,14 +429,14 @@ fn legacy_entry(
 
 fn canonical_alias_fixture(
     label: &str,
-    messages: Vec<codewhale_state::MessageRecord>,
+    messages: Vec<coding_assistant_state::MessageRecord>,
     current_leaf_id: Option<i64>,
-    goal: Option<codewhale_state::ThreadGoalRecord>,
+    goal: Option<coding_assistant_state::ThreadGoalRecord>,
 ) -> (
     PathBuf,
     StateStore,
-    codewhale_protocol::RuntimeOwnerReceipt,
-    codewhale_protocol::CanonicalThreadReceipt,
+    coding_assistant_protocol::RuntimeOwnerReceipt,
+    coding_assistant_protocol::CanonicalThreadReceipt,
 ) {
     let path = temp_state_path(label);
     let store = StateStore::open(Some(path.clone())).expect("store");
@@ -466,7 +466,7 @@ fn canonical_alias_fixture(
         current_leaf_id,
     };
     store
-        .restore_legacy_thread_archive(&codewhale_state::LegacyThreadArchive {
+        .restore_legacy_thread_archive(&coding_assistant_state::LegacyThreadArchive {
             thread,
             messages,
             goal,
@@ -475,7 +475,7 @@ fn canonical_alias_fixture(
         .expect("immutable legacy archive");
     // This is a database-only test of captured receipt comparison, not proof of
     // peer authentication; the actual owner transport is tested in Runtime.
-    let owner = codewhale_protocol::RuntimeOwnerReceipt {
+    let owner = coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: std::env::temp_dir().join("canonical-alias-fixture"),
         execution_scope: "held-scope".into(),
@@ -486,7 +486,7 @@ fn canonical_alias_fixture(
         socket_path: std::env::temp_dir().join("fixture.sock"),
         config_path: None,
     };
-    let receipt = codewhale_protocol::CanonicalThreadReceipt {
+    let receipt = coding_assistant_protocol::CanonicalThreadReceipt {
         version: 1,
         data_dir: owner.data_dir.clone(),
         execution_scope: owner.execution_scope.clone(),
@@ -550,7 +550,7 @@ fn canonical_alias_publication_rejects_changed_full_graph_and_leaf() {
     );
     assert!(
         store
-            .restore_legacy_thread_archive(&codewhale_state::LegacyThreadArchive {
+            .restore_legacy_thread_archive(&coding_assistant_state::LegacyThreadArchive {
                 thread: store.get_thread("legacy-import").unwrap().unwrap(),
                 messages: current.messages,
                 goal: None,
@@ -634,11 +634,11 @@ fn full_legacy_snapshot_keeps_branches_beyond_active_listing_limit() {
 
 #[test]
 fn canonical_goal_snapshot_and_publication_cas_keep_original_source_status_and_timestamps() {
-    let goal = codewhale_state::ThreadGoalRecord {
+    let goal = coding_assistant_state::ThreadGoalRecord {
         thread_id: "legacy-import".into(),
         goal_id: "goal-source-revision".into(),
         objective: "original goal".into(),
-        status: codewhale_state::ThreadGoalStatus::Active,
+        status: coding_assistant_state::ThreadGoalStatus::Active,
         token_budget: Some(1000),
         tokens_used: 41,
         time_used_seconds: 9,
@@ -658,7 +658,7 @@ fn canonical_goal_snapshot_and_publication_cas_keep_original_source_status_and_t
     let saved = captured.goal.as_ref().unwrap();
     assert_eq!(
         saved.status,
-        codewhale_protocol::ThreadGoalStatus::Active,
+        coding_assistant_protocol::ThreadGoalStatus::Active,
         "source CAS keeps original persisted status rather than target normalization"
     );
     assert_eq!(saved.updated_at, goal.updated_at);
@@ -668,7 +668,7 @@ fn canonical_goal_snapshot_and_publication_cas_keep_original_source_status_and_t
             .unwrap()
             .unwrap()
             .status,
-        codewhale_state::ThreadGoalStatus::Paused,
+        coding_assistant_state::ThreadGoalStatus::Paused,
         "ordinary restored-reader behavior is unchanged"
     );
     let mut changed = goal;

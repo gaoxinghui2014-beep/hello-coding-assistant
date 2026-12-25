@@ -1,8 +1,8 @@
 {
-  "name": "codewhale-telemetry-stats",
+  "name": "coding-assistant-telemetry-stats",
   "version": "0.1.0",
   "private": true,
-  "description": "Private, read-only aggregate stats page for Codewhale telemetry: a separate Cloudflare Worker that reads Analytics Engine in place and keeps daily totals with no install ids",
+  "description": "Private, read-only aggregate stats page for Coding Assistant telemetry: a separate Cloudflare Worker that reads Analytics Engine in place and keeps daily totals with no install ids",
   "type": "module",
   "scripts": {
     "test": "vitest run",

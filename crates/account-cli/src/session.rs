@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
-use codewhale_secrets::account::{
+use coding_assistant_secrets::account::{
     AccountDeviceAccess, AccountEnrollmentReceipt, AccountSession, AccountSessionState,
     LegacyRunnerProof, RuntimeAccountInfo,
 };
@@ -102,7 +102,7 @@ impl AccountClient {
                 };
             })
         {
-            codewhale_runtime::logging::info(format!(
+            coding_assistant_runtime::logging::info(format!(
                 "failed to spawn account session revoke thread: {error}"
             ));
         }
@@ -206,11 +206,11 @@ impl AccountClient {
 
     pub fn connect_models_with_cancel(&self, cancelled: &AtomicBool) -> Result<AccountModels> {
         if cancelled.load(Ordering::Acquire) {
-            bail!("Codewhale account model connection cancelled");
+            bail!("Coding Assistant account model connection cancelled");
         }
         let lease = self
             .fresh_auth(None)?
-            .ok_or_else(|| anyhow!("Sign in to Codewhale before connecting account models"))?;
+            .ok_or_else(|| anyhow!("Sign in to Coding Assistant before connecting account models"))?;
         let (response, snapshot) = self.client().execute_from_snapshot(
             HttpMethod::Get,
             "/api/account/model-api",
@@ -222,10 +222,10 @@ impl AccountClient {
             .get("data")
             .and_then(serde_json::Value::as_array)
             .filter(|rows| rows.len() <= 8192)
-            .ok_or_else(|| anyhow!("The Codewhale account model catalog was invalid"))?;
+            .ok_or_else(|| anyhow!("The Coding Assistant account model catalog was invalid"))?;
         let mut models = Vec::new();
         for row in data {
-            let facts = &row["codewhale"];
+            let facts = &row["coding-assistant"];
             if facts["usable"].as_bool() != Some(true) {
                 continue;
             }
@@ -238,7 +238,7 @@ impl AccountClient {
             let provider = model_text(facts, "provider")?;
             let model = model_text(facts, "model")?;
             if id != format!("{provider}/{model}") {
-                bail!("The Codewhale account model catalog was invalid");
+                bail!("The Coding Assistant account model catalog was invalid");
             }
             models.push(AccountModel {
                 id,
@@ -277,7 +277,7 @@ impl AccountClient {
         let refresh_expires = DateTime::parse_from_rfc3339(&session.refresh_expires_at)
             .context("The account session expiry was invalid")?
             .timestamp();
-        let default_model = catalog["codewhale"]["defaultModel"]
+        let default_model = catalog["coding-assistant"]["defaultModel"]
             .as_str()
             .filter(|id| models.iter().any(|model| model.id == *id))
             .map(str::to_string)
@@ -307,7 +307,7 @@ impl AccountClient {
             return Ok(result);
         }
         if cancelled.load(Ordering::Acquire) {
-            bail!("Codewhale account model connection cancelled");
+            bail!("Coding Assistant account model connection cancelled");
         }
         let device_id = self.store.device_id()?;
         let mut issued_id: Option<String> = None;
@@ -316,7 +316,7 @@ impl AccountClient {
                 bail!("The signed-in account changed. Refresh and try again.");
             }
             if cancelled.load(Ordering::Acquire) {
-                bail!("Codewhale account model connection cancelled");
+                bail!("Coding Assistant account model connection cancelled");
             }
             let current = transaction.snapshot();
             let cached = current.device_access()?;
@@ -328,7 +328,7 @@ impl AccountClient {
             }
             if let Some(access) = cached.as_ref() {
                 if access.device_id != device_id {
-                    bail!("The Codewhale device connection changed. Reconnect your account.");
+                    bail!("The Coding Assistant device connection changed. Reconnect your account.");
                 }
                 machine::MachineKey::parse(&access.credential)?;
                 if access.expires_at > Utc::now().timestamp() {
@@ -350,7 +350,7 @@ impl AccountClient {
                 }
             }
             if cancelled.load(Ordering::Acquire) {
-                bail!("Codewhale account model connection cancelled");
+                bail!("Coding Assistant account model connection cancelled");
             }
             if enrolled {
                 let access = self.client().scoped_model_access(
@@ -359,7 +359,7 @@ impl AccountClient {
                     cached.as_ref(),
                 )?;
                 if cancelled.load(Ordering::Acquire) {
-                    bail!("Codewhale account model connection cancelled");
+                    bail!("Coding Assistant account model connection cancelled");
                 }
                 transaction.set_device_access(access.clone())?;
                 return Ok((access, transaction.snapshot()));
@@ -370,7 +370,7 @@ impl AccountClient {
                 bearer: Some(stored.bundle.access_token.clone()),
                 body: Some(serde_json::to_vec(&serde_json::json!({
                     "deviceId": device_id,
-                    "deviceName": "Codewhale",
+                    "deviceName": "CodingAssistant",
                     "expectedAccountId": account_id,
                 }))?),
             })?;
@@ -399,7 +399,7 @@ impl AccountClient {
                 || expires_at <= Utc::now().timestamp()
                 || expires_at > refresh_expires
             {
-                bail!("The Codewhale device connection could not be verified");
+                bail!("The Coding Assistant device connection could not be verified");
             }
             let access = AccountDeviceAccess {
                 enrollment_id: None,
@@ -444,17 +444,17 @@ impl AccountClient {
         cancelled: Arc<AtomicBool>,
     ) -> Result<AccountLogin> {
         if timeout.is_zero() || timeout > Duration::from_secs(MAX_LOGIN_TIMEOUT_SECONDS) {
-            bail!("Invalid Codewhale account login timeout");
+            bail!("Invalid Coding Assistant account login timeout");
         }
         let expected = self.store.with_transaction(|transaction| {
             if cancelled.load(Ordering::Acquire) {
-                bail!("Codewhale account login cancelled");
+                bail!("Coding Assistant account login cancelled");
             }
             Ok::<_, anyhow::Error>(transaction.renew_revision()?)
         })?;
         let started = Instant::now();
         if cancelled.load(Ordering::Acquire) {
-            bail!("Codewhale account login cancelled");
+            bail!("Coding Assistant account login cancelled");
         }
         let device = self.client().start_device()?;
         validate_device_code(&device.device_code)?;
@@ -480,7 +480,7 @@ impl AccountClient {
             device.expires_in.clamp(1, MAX_LOGIN_TIMEOUT_SECONDS),
         ));
         let interval = if device.interval == 0 {
-            codewhale_config::device_code::DEFAULT_POLL_INTERVAL_SECS
+            coding_assistant_config::device_code::DEFAULT_POLL_INTERVAL_SECS
         } else {
             device.interval.min(10)
         };
@@ -514,7 +514,7 @@ fn model_text(value: &serde_json::Value, key: &str) -> Result<String> {
                 && !text.chars().any(char::is_whitespace)
         })
         .map(str::to_string)
-        .ok_or_else(|| anyhow!("The Codewhale account model catalog was invalid"))
+        .ok_or_else(|| anyhow!("The Coding Assistant account model catalog was invalid"))
 }
 
 #[derive(Deserialize)]
@@ -609,7 +609,7 @@ fn device_proof_valid(secret: &str, key_id: &str, expires: i64, purpose: DeviceC
 pub(super) fn validate_enrollment_bundle(
     bundle: &AuthBundle,
 ) -> Result<(&CloudUser, &AccountSession, i64, i64)> {
-    let invalid = || anyhow!("The Codewhale device connection could not be verified");
+    let invalid = || anyhow!("The Coding Assistant device connection could not be verified");
     let time = |raw: &str| {
         DateTime::parse_from_rfc3339(raw)
             .map(|date| date.timestamp())
@@ -742,7 +742,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             account_id: bundle
                 .user
                 .as_ref()
-                .context("Missing Codewhale account")?
+                .context("Missing Coding Assistant account")?
                 .id
                 .clone(),
             session_id: linked.api_key.context.session_id,
@@ -777,7 +777,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             DeviceCapability::Models => ("models", "models:infer"),
             DeviceCapability::Connectors => ("connectors", "agent:run"),
         };
-        let invalid = || anyhow!("The Codewhale device connection could not be verified");
+        let invalid = || anyhow!("The Coding Assistant device connection could not be verified");
         let time = |raw: &str| {
             DateTime::parse_from_rfc3339(raw)
                 .map(|date| date.timestamp())
@@ -797,7 +797,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             "enrollmentVersion": 1,
             "capability": name,
             "deviceId": device_id,
-            "deviceName": "Codewhale",
+            "deviceName": "CodingAssistant",
             "expectedAccountId": account.id,
         });
         if let Some(legacy) = runner {
@@ -844,7 +844,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
                 !id.strip_prefix("enrollment_")
                     .is_some_and(enrollment_id_valid)
             })
-            || audience != "codewhale.device.v1"
+            || audience != "coding-assistant.device.v1"
             || capability != name
             || key.scopes != [scope]
             || key.revoked_at.is_some()
@@ -860,7 +860,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             || expires_at > refresh_expiry
             || !device_proof_valid(&linked.secret, &key.id, expires_at, purpose)
             || enrollment.device_id != device_id
-            || enrollment.device_name != "Codewhale"
+            || enrollment.device_name != "CodingAssistant"
             || !enrollment_id_valid(&enrollment.id)
             || enrollment.revoked_at.is_some()
             || approved > used
@@ -1005,7 +1005,7 @@ impl AccountLogin {
         let bundle = self
             .pending_bundle
             .as_ref()
-            .ok_or_else(|| anyhow!("The Codewhale account authorization was unavailable"))?;
+            .ok_or_else(|| anyhow!("The Coding Assistant account authorization was unavailable"))?;
         if bundle.user.is_none() {
             return Ok(AccountLoginPoll::Pending {
                 retry_after: Duration::ZERO,
@@ -1016,7 +1016,7 @@ impl AccountLogin {
             .as_ref()
             .filter(|user| !user.id.trim().is_empty())
         else {
-            bail!("The Codewhale service returned an account without an ID");
+            bail!("The Coding Assistant service returned an account without an ID");
         };
         let user = user.clone();
         validate_auth_bundle(bundle)?;
@@ -1039,7 +1039,7 @@ impl AccountLogin {
         let bundle = self
             .pending_bundle
             .take()
-            .ok_or_else(|| anyhow!("The Codewhale account authorization was unavailable"))?;
+            .ok_or_else(|| anyhow!("The Coding Assistant account authorization was unavailable"))?;
         if self.device.enrollment_version != Some(1) {
             self.client
                 .revoke_session_later(Some(self.expected.clone()), bundle);

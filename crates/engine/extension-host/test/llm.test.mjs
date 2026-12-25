@@ -18,7 +18,7 @@ before(async () => {
 })
 
 const catalog = {
-  providers: [{ id: 'session', name: 'Codewhale session route' }],
+  providers: [{ id: 'session', name: 'Coding Assistant session route' }],
   models: [{ provider: 'session', id: 'm-1', name: 'm-1', context_window: 1000, default_max_output_tokens: 4096, max_output_tokens: 16384 }],
   limits: {},
 }

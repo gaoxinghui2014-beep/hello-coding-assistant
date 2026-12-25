@@ -37,12 +37,12 @@ use crate::tui::views::rounded::{
 use crate::tui::views::{
     ActionHint, ModalKind, ModalView, ViewAction, ViewEvent, render_panel_scroll_rail,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::workspace_discovery::{
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::workspace_discovery::{
     DISCOVERY_ALWAYS_DIRS, path_is_excluded_from_discovery,
 };
-use codewhale_tui_kit::menu_style;
+use coding_assistant_tui_kit::menu_style;
 
 /// Maximum number of candidates collected from the initial walk. Keeps memory
 /// bounded for very large monorepos; matches the limits codex-rs uses for the
@@ -256,7 +256,7 @@ impl FilePickerView {
         let loading_cell = Arc::new(Mutex::new(None));
         let cell = loading_cell.clone();
         let root = workspace_root.to_path_buf();
-        codewhale_util::utils::spawn_blocking_supervised("file-picker-scan", move || {
+        coding_assistant_util::utils::spawn_blocking_supervised("file-picker-scan", move || {
             let walk = collect_candidates_limited(&root, max_depth, MAX_CANDIDATES);
             let scan = PickerScan::Initial(WorkspaceScan {
                 candidates: walk.paths,
@@ -449,7 +449,7 @@ impl FilePickerView {
         let root = self.workspace_root.clone();
         let max_depth = self.max_depth;
         let query_for_scan = query.clone();
-        codewhale_util::utils::spawn_blocking_supervised("file-picker-rescan", move || {
+        coding_assistant_util::utils::spawn_blocking_supervised("file-picker-rescan", move || {
             let hits = collect_query_matches(&root, max_depth, &query_for_scan, MAX_RESCAN_HITS);
             if let Ok(mut guard) = cell.lock() {
                 *guard = Some(PickerScan::Targeted {
@@ -481,15 +481,15 @@ impl FilePickerView {
         self.scroll.set(scroll.min(max_scroll));
     }
 
-    /// Apply one [`list_nav`](codewhale_tui_kit::list_nav) motion (#6290), returning
+    /// Apply one [`list_nav`](coding_assistant_tui_kit::list_nav) motion (#6290), returning
     /// whether it was consumed. This is a typing surface, so only the
     /// typing-safe vocabulary applies — no letter alias may eat a query
     /// character. `Prev`/`Next` wrap; paging and Home/End clamp.
-    fn apply_motion(&mut self, motion: codewhale_tui_kit::list_nav::Motion) -> bool {
+    fn apply_motion(&mut self, motion: coding_assistant_tui_kit::list_nav::Motion) -> bool {
         if self.filtered.is_empty() {
             return false;
         }
-        let Some(next) = codewhale_tui_kit::list_nav::apply(
+        let Some(next) = coding_assistant_tui_kit::list_nav::apply(
             self.selected,
             self.filtered.len(),
             self.visible_rows.get(),
@@ -541,7 +541,7 @@ impl ModalView for FilePickerView {
     fn handle_key(&mut self, key: KeyEvent) -> ViewAction {
         // Movement keys come from the shared vocabulary (#6290), typing-safe
         // set only. This match owns the filter's own keys.
-        if let Some(motion) = codewhale_tui_kit::list_nav::motion_while_typing(&key)
+        if let Some(motion) = coding_assistant_tui_kit::list_nav::motion_while_typing(&key)
             && self.apply_motion(motion)
         {
             return ViewAction::None;
@@ -596,11 +596,11 @@ impl ModalView for FilePickerView {
     fn handle_mouse(&mut self, mouse: MouseEvent) -> ViewAction {
         match mouse.kind {
             MouseEventKind::ScrollUp => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Prev);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Prev);
                 ViewAction::None
             }
             MouseEventKind::ScrollDown => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Next);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Next);
                 ViewAction::None
             }
             MouseEventKind::Down(MouseButton::Left) => {
@@ -702,7 +702,7 @@ impl ModalView for FilePickerView {
             for idx in scroll..end {
                 let path = &self.candidates[self.filtered[idx]];
                 let selected = idx == self.selected;
-                let prefix = format!("{} ", codewhale_tui_kit::glyphs::selection_marker(selected));
+                let prefix = format!("{} ", coding_assistant_tui_kit::glyphs::selection_marker(selected));
                 let marker_field = if content.width >= 18 {
                     format!("{} ", self.relevance.markers_for(path))
                 } else {
@@ -775,14 +775,14 @@ fn truncate_path(path: &str, max: usize) -> String {
     if max == 0 {
         return String::new();
     }
-    if codewhale_tui_kit::ui_text::text_display_width(path) <= max {
+    if coding_assistant_tui_kit::ui_text::text_display_width(path) <= max {
         return path.to_string();
     }
     let budget = max.saturating_sub(1);
     let mut used = 0usize;
     let mut start = path.len();
     for (idx, grapheme) in path.grapheme_indices(true).rev() {
-        let width = codewhale_tui_kit::ui_text::text_display_width(grapheme);
+        let width = coding_assistant_tui_kit::ui_text::text_display_width(grapheme);
         if used + width > budget {
             break;
         }

@@ -2,7 +2,7 @@
 // The GitHub Release asset set, checked as a whole.
 //
 // release.yml uploads into a DRAFT release, then runs this with
-//   --draft --asset-dir artifacts --publish --verify-signature-bin artifacts/codewhale-linux-x64
+//   --draft --asset-dir artifacts --publish --verify-signature-bin artifacts/coding-assistant-linux-x64
 // which requires the draft to carry exactly the authoritative inventory
 // (allReleaseAssetNames), every asset fully uploaded with the local byte
 // size and SHA-256 digest, and only then flips draft -> published. A rerun
@@ -24,8 +24,8 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { allReleaseAssetNames, CHECKSUM_MANIFEST, CHECKSUM_SIGNATURE } = require("../../npm/codewhale/scripts/artifacts");
-const compiledHosts = require("../../npm/codewhale/scripts/compiled-hosts");
+const { allReleaseAssetNames, CHECKSUM_MANIFEST, CHECKSUM_SIGNATURE } = require("../../npm/coding-assistant/scripts/artifacts");
+const compiledHosts = require("../../npm/coding-assistant/scripts/compiled-hosts");
 const { validateTarget } = require("./ensure-release-assets-absent");
 
 function usage() {

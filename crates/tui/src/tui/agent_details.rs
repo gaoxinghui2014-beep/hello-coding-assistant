@@ -16,7 +16,7 @@ use crate::tui::app::{
 };
 use crate::tui::pager::PagerView;
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent};
-use codewhale_engine::tools::subagent::{
+use coding_assistant_engine::tools::subagent::{
     SubAgentResult, SubAgentStatus, localized_whale_display_names,
 };
 
@@ -190,7 +190,7 @@ pub(crate) fn project_agent_details(app: &App, agent_id: &str) -> Option<AgentDe
     if let Some(duration_ms) = surface_row.duration_ms {
         state.push(format!(
             "elapsed {}",
-            codewhale_command_contract::elapsed::format_elapsed_ms(duration_ms)
+            coding_assistant_command_contract::elapsed::format_elapsed_ms(duration_ms)
         ));
     }
     state.push(format!(
@@ -429,12 +429,12 @@ fn safe_parent_from_meta(app: &App, meta: Option<&AgentProgressMeta>) -> String 
 
 fn activity_status_label(
     status: AgentCurrentActivityStatus,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) -> std::borrow::Cow<'static, str> {
     if status == AgentCurrentActivityStatus::Parked {
-        return codewhale_localization::tr(
+        return coding_assistant_localization::tr(
             locale,
-            codewhale_localization::MessageId::AgentStatusParked,
+            coding_assistant_localization::MessageId::AgentStatusParked,
         );
     }
     std::borrow::Cow::Borrowed(match status {
@@ -548,11 +548,11 @@ mod tests {
     use crate::tui::app::{
         AgentCurrentActivity, AgentRecentAction, MAX_AGENT_RECENT_ACTIONS, TuiOptions,
     };
-    use codewhale_agent_contract::role::FleetRole;
-    use codewhale_engine::tools::subagent::{
+    use coding_assistant_agent_contract::role::FleetRole;
+    use coding_assistant_engine::tools::subagent::{
         AgentWorkerStatus, ChildRouteReceipt, SubAgentAssignment, SubAgentNeedsInput,
     };
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
 
     fn test_app(workspace: PathBuf) -> App {
         App::new(
@@ -583,7 +583,7 @@ mod tests {
             },
             model: "deepseek-v4-pro".to_string(),
             nickname: Some(
-                codewhale_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
+                coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
             ),
             status,
             worker_status: None,
@@ -717,7 +717,7 @@ mod tests {
         assert!(details.body.contains(&format!(
             "State: {} · elapsed {} · {} steps",
             row.status,
-            codewhale_command_contract::elapsed::format_elapsed_ms(
+            coding_assistant_command_contract::elapsed::format_elapsed_ms(
                 row.duration_ms.expect("duration")
             ),
             row.steps_taken
@@ -786,7 +786,7 @@ mod tests {
         );
         assert_eq!(
             safe_agent_display_name(&app, "agent_plain_lane"),
-            codewhale_engine::tools::subagent::whale_name_for_id_in_locale(
+            coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(
                 "agent_plain_lane",
                 app.ui_locale.tag()
             )
@@ -1000,7 +1000,7 @@ mod tests {
                 "Resume this parked child with agent(action=\"start\", resume_from=\"{agent_id}\")."
             ),
         });
-        child.checkpoint = Some(codewhale_engine::tools::subagent::SubAgentCheckpoint {
+        child.checkpoint = Some(coding_assistant_engine::tools::subagent::SubAgentCheckpoint {
             limit_kind: None,
             checkpoint_id: format!("{agent_id}:step:2"),
             agent_id: agent_id.to_string(),

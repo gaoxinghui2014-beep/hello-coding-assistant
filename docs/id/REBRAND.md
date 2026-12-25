@@ -1,6 +1,6 @@
-# Rebrand: DeepSeek TUI → Codewhale
+# Rebrand: DeepSeek TUI → Coding Assistant
 
-Mulai dari versi **v0.8.41**, proyek ini dirilis dengan nama baru: `codewhale`.
+Mulai dari versi **v0.8.41**, proyek ini dirilis dengan nama baru: `coding-assistant`.
 
 Dokumen ini menjelaskan apa saja yang berubah, apa yang tetap sama, dan cara melakukan migrasi. Seluruh integrasi penyedia (provider) DeepSeek tidak mengalami perubahan — hanya nama merek CLI / TUI lokal yang diperbarui.
 
@@ -15,15 +15,15 @@ cargo uninstall deepseek-tui-cli 2>/dev/null || true
 cargo uninstall deepseek-tui 2>/dev/null || true
 
 # 2. Pasang dengan nama baru.
-npm install -g codewhale            # atau:
-cargo install codewhale-cli --locked
+npm install -g coding-assistant            # atau:
+cargo install coding-assistant-cli --locked
 
 # 3. Jalankan perintah baru.
-codewhale doctor
-codewhale
+coding-assistant doctor
+coding-assistant
 ```
 
-Berkas dan direktori Anda yang ada seperti `~/.deepseek/config.toml`, `~/.deepseek/sessions/`, `~/.deepseek/skills/`, `~/.deepseek/tasks/`, dan `~/.deepseek/mcp.json` **tidak akan dihapus**. Instalasi baru Codewhale mengutamakan `~/.codewhale/`, sementara direktori lama `~/.deepseek/` tetap dibaca sebagai fallback selama masa transisi. Variabel lingkungan `DEEPSEEK_*` tetap berfungsi sebagaimana mestinya.
+Berkas dan direktori Anda yang ada seperti `~/.deepseek/config.toml`, `~/.deepseek/sessions/`, `~/.deepseek/skills/`, `~/.deepseek/tasks/`, dan `~/.deepseek/mcp.json` **tidak akan dihapus**. Instalasi baru Coding Assistant mengutamakan `~/.coding-assistant/`, sementara direktori lama `~/.deepseek/` tetap dibaca sebagai fallback selama masa transisi. Variabel lingkungan `DEEPSEEK_*` tetap berfungsi sebagaimana mestinya.
 
 ---
 
@@ -31,11 +31,11 @@ Berkas dan direktori Anda yang ada seperti `~/.deepseek/config.toml`, `~/.deepse
 
 | Komponen | Sebelum | Sesudah |
 |---|---|---|
-| Perintah Terpasang | `deepseek` / `deepseek-tui` | `codewhale` / `codew` |
-| Paket Wrapper npm | `deepseek-tui` | `codewhale` |
-| Crate Crates.io | `deepseek-tui-cli` / `deepseek-tui` | `codewhale-cli` / `codewhale-tui` |
-| Aset Rilis | `deepseek-<platform>` / `deepseek-tui-<platform>` | `codewhale-<platform>` / `codew-<platform>`; `codewhale-tui-<platform>` hanya nama kompatibilitas |
-| Manifest Checksum | `deepseek-artifacts-sha256.txt` | `codewhale-artifacts-sha256.txt` |
+| Perintah Terpasang | `deepseek` / `deepseek-tui` | `coding-assistant` / `ca` |
+| Paket Wrapper npm | `deepseek-tui` | `coding-assistant` |
+| Crate Crates.io | `deepseek-tui-cli` / `deepseek-tui` | `coding-assistant-cli` / `coding-assistant-tui` |
+| Aset Rilis | `deepseek-<platform>` / `deepseek-tui-<platform>` | `coding-assistant-<platform>` / `ca-<platform>`; `coding-assistant-tui-<platform>` hanya nama kompatibilitas |
+| Manifest Checksum | `deepseek-artifacts-sha256.txt` | `coding-assistant-artifacts-sha256.txt` |
 
 ---
 
@@ -43,5 +43,5 @@ Berkas dan direktori Anda yang ada seperti `~/.deepseek/config.toml`, `~/.deepse
 
 Semua hal yang berkaitan dengan API penyedia DeepSeek tetap berjalan persis seperti sebelumnya:
 - **Variabel Lingkungan**: `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL`, `DEEPSEEK_PROVIDER`, `DEEPSEEK_PROFILE`, dll. tetap didukung sepenuhnya.
-- **`DEEPSEEK_YOLO`**: kini usang, tetapi masih dibaca sebagai alias dari `CODEWHALE_YOLO` selama 0.9.x agar skrip lama tetap berjalan (jika keduanya diisi, `CODEWHALE_YOLO` yang menang). Dihapus di 0.10 (#5443); gunakan `CODEWHALE_YOLO` untuk skrip baru.
+- **`DEEPSEEK_YOLO`**: kini usang, tetapi masih dibaca sebagai alias dari `CODING_ASSISTANT_YOLO` selama 0.9.x agar skrip lama tetap berjalan (jika keduanya diisi, `CODING_ASSISTANT_YOLO` yang menang). Dihapus di 0.10 (#5443); gunakan `CODING_ASSISTANT_YOLO` untuk skrip baru.
 - **Konfigurasi Penyedia**: Pengaturan rute `[providers.deepseek]` pada `config.toml` tetap valid.

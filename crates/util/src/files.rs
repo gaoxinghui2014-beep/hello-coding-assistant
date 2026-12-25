@@ -30,7 +30,7 @@ pub fn path_is_confined(path: &Path) -> bool {
 /// keep repository content from reaching outside itself, so a home workspace is
 /// exempt from it.
 pub fn workspace_is_user_home(workspace: &Path) -> bool {
-    codewhale_paths::user_home().is_some_and(|home| same_directory(&home, workspace))
+    coding_assistant_paths::user_home().is_some_and(|home| same_directory(&home, workspace))
 }
 
 fn same_directory(left: &Path, right: &Path) -> bool {
@@ -43,44 +43,44 @@ fn same_directory(left: &Path, right: &Path) -> bool {
     }
 }
 
-/// The `.codewhale` state directory that owns `workspace`'s application state.
+/// The `.coding-assistant` state directory that owns `workspace`'s application state.
 ///
-/// A home workspace is resolved: `~/.codewhale` may be a junction the user made
+/// A home workspace is resolved: `~/.coding-assistant` may be a junction the user made
 /// to keep state on another volume. Any other workspace returns its literal
-/// `.codewhale`, which is still repository content. When a home state directory
+/// `.coding-assistant`, which is still repository content. When a home state directory
 /// exists but cannot be resolved, the literal path comes back and the caller
 /// treats it as workspace content again — that fails closed instead of creating
 /// a second state tree beside the one that cannot be reached.
 #[must_use]
 pub fn workspace_state_dir(workspace: &Path) -> std::path::PathBuf {
-    let state = workspace.join(codewhale_paths::CODEWHALE_APP_DIR);
+    let state = workspace.join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR);
     resolved_home_state(workspace).unwrap_or(state)
 }
 
 /// `workspace`'s state directory as its real path, for a home workspace whose
-/// `~/.codewhale` resolves. `None` is every other case: another workspace, a
+/// `~/.coding-assistant` resolves. `None` is every other case: another workspace, a
 /// missing directory (first run), or a link that cannot be reached right now.
 fn resolved_home_state(workspace: &Path) -> Option<std::path::PathBuf> {
     if !workspace_is_user_home(workspace) {
         return None;
     }
     workspace
-        .join(codewhale_paths::CODEWHALE_APP_DIR)
+        .join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR)
         .canonicalize()
         .ok()
 }
 
 /// Confinement root and state path for `relative` beneath the workspace's
-/// Codewhale state directory. The tuple is `(root, path)`.
+/// Coding Assistant state directory. The tuple is `(root, path)`.
 ///
 /// The root is the boundary a link walk starts from, and
 /// [`reject_linked_path`] never examines the root itself — only what is below
-/// it. So the root decides whether `.codewhale` is inspected:
+/// it. So the root decides whether `.coding-assistant` is inspected:
 ///
-/// - A home workspace resolves `~/.codewhale` once and uses its target as the
+/// - A home workspace resolves `~/.coding-assistant` once and uses its target as the
 ///   root: the user's own junction is the place they chose for state, and a
 ///   path below it is still walked.
-/// - Every other workspace keeps itself as the root with `.codewhale` still
+/// - Every other workspace keeps itself as the root with `.coding-assistant` still
 ///   inside the path, so a repository-supplied link is refused exactly as it
 ///   was before this helper existed.
 ///
@@ -110,7 +110,7 @@ pub fn workspace_state_path(
         None => (
             workspace.to_path_buf(),
             workspace
-                .join(codewhale_paths::CODEWHALE_APP_DIR)
+                .join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR)
                 .join(relative),
         ),
     }
@@ -712,7 +712,7 @@ impl WorkspaceFile {
         max_links: u64,
     ) -> io::Result<()> {
         use std::os::unix::fs::MetadataExt;
-        let owner = codewhale_config::private_directory::PrivateDirectory::current_user_id();
+        let owner = coding_assistant_config::private_directory::PrivateDirectory::current_user_id();
         let parent = self.directory.metadata()?;
         let entry = file.metadata()?;
         let public = parent.uid() != owner
@@ -1349,7 +1349,7 @@ fn create_private_windows_publication(path: &Path) -> io::Result<File> {
         FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_READ,
     };
 
-    let acl = codewhale_config::windows_identity::OwnerOnlyAcl::new(FILE_ALL_ACCESS, false)
+    let acl = coding_assistant_config::windows_identity::OwnerOnlyAcl::new(FILE_ALL_ACCESS, false)
         .map_err(io::Error::other)?;
     let path = path
         .as_os_str()
@@ -1466,7 +1466,7 @@ pub fn rename_windows_opened(
 /// Whether `directory`'s filesystem reports an owner and mode of its own for
 /// objects created in it, so neither can serve as evidence about this file.
 ///
-/// The question is the one [`codewhale_config::private_directory::private_footing`]
+/// The question is the one [`coding_assistant_config::private_directory::private_footing`]
 /// answers, asked through the directory handle the caller already holds: no
 /// path is involved, so nothing outside this directory can be reached, and the
 /// answer is cached per directory so a write path pays for it at most once.
@@ -1475,8 +1475,8 @@ pub fn rename_windows_opened(
 #[cfg(unix)]
 fn mount_cannot_extend_guard(directory: &std::fs::File) -> bool {
     matches!(
-        codewhale_config::private_directory::mount_footing_of(directory),
-        codewhale_config::private_directory::PrivateFooting::Synthesised { .. }
+        coding_assistant_config::private_directory::mount_footing_of(directory),
+        coding_assistant_config::private_directory::PrivateFooting::Synthesised { .. }
     )
 }
 

@@ -6,7 +6,7 @@ Agent fleet is the local-first roster and member-selection layer for durable
 multi-worker runs. It does not execute or authorize work. After fleet resolves
 who should participate, local native (`this_computer`) workers run in-process on
 their own Runtime thread (`NativeFleetExecutor`), while SSH, Tailscale, and
-external ACP/CLI workers launch a headless `codewhale exec` run and the Runtime
+external ACP/CLI workers launch a headless `coding-assistant exec` run and the Runtime
 tracks them durably. See
 [AGENT_RUNTIME.md](AGENT_RUNTIME.md) for how sub-agents, `exec`, and
 fleet-backed workers converge on one runtime. In product language, a user may
@@ -26,19 +26,19 @@ tables, and `--fleet` flag share that name:
 
 | Surface | Canonical |
 | --- | --- |
-| CLI | `codewhale fleet …` |
+| CLI | `coding-assistant fleet …` |
 | Slash command | `/fleet …` |
 
 These shared names are load-bearing wherever changing them would break
 existing workspaces, receipts, or scripts:
 
-- the durable ledger `.codewhale/fleet.jsonl` and the log directories
-  `.codewhale/fleet/` and `.codewhale/fleet-host/`;
+- the durable ledger `.coding-assistant/fleet.jsonl` and the log directories
+  `.coding-assistant/fleet/` and `.coding-assistant/fleet-host/`;
 - saved rosters `fleets/<name>.toml` and their `schema = "fleet"` header, under
-  `$CODEWHALE_HOME/` or the workspace's `.codewhale/` (checked-in rosters at the
+  `$CODING_ASSISTANT_HOME/` or the workspace's `.coding-assistant/` (checked-in rosters at the
   workspace root's `fleets/` are still read);
 - the `[fleet]` config table (named fleets live in `fleets/<name>.toml` files);
-- the `codewhale workflow run --fleet <name>` flag;
+- the `coding-assistant workflow run --fleet <name>` flag;
 - wire, receipt, and control-plane operation ids such as `fleet.status`.
 
 The rest of this document uses fleet as the public product noun and retains
@@ -53,22 +53,22 @@ For a guided start-to-monitor walkthrough that combines fleet task specs with
 Workflow authoring, see [fleet + Workflow Tutorial](FLEET_WORKFLOW_TUTORIAL.md).
 
 ```sh
-codewhale fleet init
-codewhale fleet run tasks.json --check   # validate only; nothing is created or launched
-codewhale fleet run tasks.json --max-workers 4
-codewhale fleet status
-codewhale fleet inspect <worker-id>
-codewhale fleet logs <worker-id>
-codewhale fleet artifacts <worker-id>
-codewhale fleet interrupt <worker-id>
-codewhale fleet restart <worker-id>
-codewhale fleet resume <run-id>
-codewhale fleet build <run-id> --check
-codewhale fleet build <run-id> --expect <full-build-id>
-codewhale fleet stop --all
+coding-assistant fleet init
+coding-assistant fleet run tasks.json --check   # validate only; nothing is created or launched
+coding-assistant fleet run tasks.json --max-workers 4
+coding-assistant fleet status
+coding-assistant fleet inspect <worker-id>
+coding-assistant fleet logs <worker-id>
+coding-assistant fleet artifacts <worker-id>
+coding-assistant fleet interrupt <worker-id>
+coding-assistant fleet restart <worker-id>
+coding-assistant fleet resume <run-id>
+coding-assistant fleet build <run-id> --check
+coding-assistant fleet build <run-id> --expect <full-build-id>
+coding-assistant fleet stop --all
 ```
 
-`codewhale fleet resume <run-id>` is the restart-recovery verb: it replays the
+`coding-assistant fleet resume <run-id>` is the restart-recovery verb: it replays the
 ledger, reconciles any in-flight lease whose worker stopped heartbeating
 (retrying within the task's budget, else failing and escalating per the alert
 policy), and prints the post-resume status. It launches no new work and is
@@ -76,8 +76,8 @@ idempotent, so it is safe to run after a manager exit, laptop sleep, or runtime
 restart.
 
 Coordinator state for fleet-backed runs is stored under the workspace in
-`.codewhale/fleet.jsonl`. Worker logs and adapter logs are stored under
-`.codewhale/fleet/` and `.codewhale/fleet-host/`.
+`.coding-assistant/fleet.jsonl`. Worker logs and adapter logs are stored under
+`.coding-assistant/fleet/` and `.coding-assistant/fleet-host/`.
 
 ## Try the combined build
 
@@ -86,25 +86,25 @@ then **Try build**. In the terminal, use `/fleet build fleet-01234567` with
 your mission ID, or `/fleet build --run my-demo` for a custom ID. Ordinary
 requests like `/fleet build a game` still go to your coordinator.
 
-In a shell, `codewhale fleet build <run-id> --check` prints the full build ID
+In a shell, `coding-assistant fleet build <run-id> --check` prints the full build ID
 and task list without opening a listener. Use `--expect <full-build-id>` when
 you want to open exactly that version. Omit both flags to preview the latest
-eligible files. Follow the local link while Codewhale is running. Choose
+eligible files. Follow the local link while Coding Assistant is running. Choose
 **Stop preview** to close it for all tabs, or press Ctrl+C in the CLI.
 Previews expire after 30 minutes.
 
 ### Reopen a saved version
 
-Use `codewhale fleet builds` or `/fleet builds` to see the saved builds for
+Use `coding-assistant fleet builds` or `/fleet builds` to see the saved builds for
 this project and local profile. Add a full mission ID to limit the list
 to that mission. Fleet retains up to 12 builds. Copy the full 64-character
 build IDs for the following commands.
 
 | Shell command | What opens |
 | --- | --- |
-| `codewhale fleet compare <before-id> <after-id>` | Both build summaries, changed files and a bounded diff of text files. |
-| `codewhale fleet restore <build-id>` | A local preview of the saved files, even if you have edited the workspace since then. |
-| `codewhale fleet reopen` | The selected mission's previous terminal preview, after checking the current files against the saved ID. |
+| `coding-assistant fleet compare <before-id> <after-id>` | Both build summaries, changed files and a bounded diff of text files. |
+| `coding-assistant fleet restore <build-id>` | A local preview of the saved files, even if you have edited the workspace since then. |
+| `coding-assistant fleet reopen` | The selected mission's previous terminal preview, after checking the current files against the saved ID. |
 
 Use `/fleet compare`, `/fleet restore` and `/fleet reopen` with the same
 arguments inside the TUI. Both `builds` and `compare` accept a trailing
@@ -147,14 +147,14 @@ path, Fleet stops and names both owners. No project files are overwritten.
 ## Project Coordinator and Shared Context
 
 Fleet supports local-first multi-agent project coordination alongside the
-durable `.codewhale/fleet.jsonl` ledger, with no cloud dependency and full
+durable `.coding-assistant/fleet.jsonl` ledger, with no cloud dependency and full
 local resume across sleep or restarts:
 
-- **Shared project notes (`.codewhale/context/*.md`):** markdown notes scoped
+- **Shared project notes (`.coding-assistant/context/*.md`):** markdown notes scoped
   strictly to the workspace, enforced against symlink and path-traversal
   escapes, size-bounded per file, and isolated from personal secrets or
   credentials.
-- **Shared task board (`.codewhale/context/board.json`):** atomic JSON task
+- **Shared task board (`.coding-assistant/context/board.json`):** atomic JSON task
   board supporting `add`, `claim`, `done`, and `list` operations without
   creating files on read-only inspection.
 - **Untrusted peer/worker framing:** coordinator and host peer-message routing
@@ -199,7 +199,7 @@ Natural-language member selection is deterministic. A caller may name:
 
 An unqualified exact member id wins. Every other match succeeds only when it
 identifies one distinct roster member. Multiple matches produce an ambiguity
-error that names the candidates and asks for `member:<id>`; Codewhale never
+error that names the candidates and asks for `member:<id>`; Coding Assistant never
 picks whichever match happened to be listed first. Users do not need to know
 an internal role label such as `explore`: a unique member name, display model, or
 exact model id is equally valid. Saved v2 fleets store that optional human name
@@ -260,8 +260,8 @@ specialist profiles.
 
 Use `/agents edit <id>` (or `/whales edit <id>`) to create or update a personal ACP agent. Select an installed ACP harness, such as Antigravity or Devin, then press Enter to start its adapter in the trusted workspace and read its offered models. Save the harness default or a listed model. The adapter uses its own authentication. `/subagents` shows children of the current session.
 
-`/fleet status` and `codewhale fleet status` are the **same** command on two
-surfaces. Both read the durable `.codewhale/fleet.jsonl` ledger for the
+`/fleet status` and `coding-assistant fleet status` are the **same** command on two
+surfaces. Both read the durable `.coding-assistant/fleet.jsonl` ledger for the
 workspace, through one shared control-plane contract, and both report the same
 verb id (`fleet.status`), read-vs-write authority, persistence scope, and
 receipt. When the workspace has no ledger they say so with a typed reason
@@ -277,7 +277,7 @@ can change again, so recheck the build before trying it.
 
 #### Inspect one mission
 
-Use the same verbs after `codewhale fleet` in a shell or `/fleet` in the TUI.
+Use the same verbs after `coding-assistant fleet` in a shell or `/fleet` in the TUI.
 
 | Command | Result |
 | --- | --- |
@@ -295,7 +295,7 @@ provided, a selected mission takes precedence. Otherwise these reports
 require a single mission. Bare `status` keeps the workspace summary.
 `changes`, `checks` and mission `status` accept `--task <id>` and `--details`.
 The CLI accepts `--json` on those reports, `resources` and `watch`.
-Use `codewhale fleet watch --once --json` for one snapshot. A continuous
+Use `coding-assistant fleet watch --once --json` for one snapshot. A continuous
 watch prints one JSON object per changed snapshot. Reopening a preview
 leaves the working tree alone. If the saved build is stale, use
 [`fleet build`](#try-the-combined-build) with the full mission ID to prepare a
@@ -306,9 +306,9 @@ have their own name:
 
 - `/fleet workers` (or `/subagents`, or Tab / `w` from `/fleet members`)
   shows sub-agents attached to the current TUI session. It does not read the persistent ledger.
-- `/fleet list|status|interrupt|resume` and `codewhale fleet
+- `/fleet list|status|interrupt|resume` and `coding-assistant fleet
   list|status|interrupt|resume` act on the durable ledger.
-- `codewhale fleet restart <worker-id>` is CLI-only: it re-leases the task and
+- `coding-assistant fleet restart <worker-id>` is CLI-only: it re-leases the task and
   then drives the manager loop to completion. `/fleet restart` does not
   silently do a smaller thing — it reports `surface_not_supported` and names
   the CLI command.
@@ -319,7 +319,7 @@ targets, receipts, typed unknowns, and bounds — is documented in
 
 ## Saved agent profiles
 
-Use `/agents` or `/whales` to browse reusable profiles, and `/subagents` to inspect live children. The terminal equivalents are `codewhale agents` and `codewhale whales`. Use `show <id>` to inspect a saved profile or `route <id> <provider> <model>` to save a concrete route. Project profiles require workspace trust. A saved route can be edited in Markdown or TOML. Profiles loaded from plugins and Claude Code are read-only here.
+Use `/agents` or `/whales` to browse reusable profiles, and `/subagents` to inspect live children. The terminal equivalents are `coding-assistant agents` and `coding-assistant whales`. Use `show <id>` to inspect a saved profile or `route <id> <provider> <model>` to save a concrete route. Project profiles require workspace trust. A saved route can be edited in Markdown or TOML. Profiles loaded from plugins and Claude Code are read-only here.
 
 For a local Runtime mission, use a saved whale’s `fleet_member_selector` from `GET /v1/whales` as the task’s `worker.agent_profile` and its `fleet_role` as `worker.role`. Declare that role in the mission. Keep the selector opaque. The Runtime host token is required. The mission snapshots the saved profile when queued. Deleting and recreating the profile invalidates old selectors for new missions. If a whale is unavailable, `fleet_unavailable_reason` explains why. The general Fleet profile roster lists ordinary members, while saved whales are available from the whale endpoint.
 
@@ -336,7 +336,7 @@ authoring a reusable agent-team profile. `/fleet members` and the
 roster. `/fleet saved` opens the named saved-fleet picker. `/fleet workers` opens the
 current-session worker view; `/subagents` is a
 compatibility shortcut for that view. For durable run history, use
-`/fleet status` or the shell command `codewhale fleet status` described above —
+`/fleet status` or the shell command `coding-assistant fleet status` described above —
 they are the same command.
 
 The wizard is progressive: you make one focused choice at a time — a **role**,
@@ -352,13 +352,13 @@ on the review step.
 
 The **Destination** step is a focused two-option list:
 
-- **This project** writes `<workspace>/.codewhale/agents/<role>.toml`. It
+- **This project** writes `<workspace>/.coding-assistant/agents/<role>.toml`. It
   applies to this project only and takes precedence over a Personal profile
   with the same id. When project profiles are disabled for the session
   (`--no-project-config`) or the workspace folder is unavailable, the option is
   shown disabled with that reason; the wizard never falls back to Personal on
   its own.
-- **Personal** writes `$CODEWHALE_HOME/agents/<role>.toml` and is available in
+- **Personal** writes `$CODING_ASSISTANT_HOME/agents/<role>.toml` and is available in
   every project on this machine, except where a project has its own profile
   with the same id.
 
@@ -375,12 +375,12 @@ execution setting rather than part of the member's fleet identity.
 
 Profile scope controls where a role definition is reusable; it does not widen
 the authority of a running operation and is not a project-trust setting. To
-coordinate several nearby repositories, start Codewhale from their shared
+coordinate several nearby repositories, start Coding Assistant from their shared
 parent directory so that parent is the workspace. Project/workspace trust,
 external paths, filesystem and network reach, secrets, approvals, sandboxing,
 and tool authorization come from delegated-coordination and Runtime policy.
 For nested delegation, Runtime intersects the requested child posture with the
-live parent. For standalone `codewhale fleet` execution, Runtime instead uses
+live parent. For standalone `coding-assistant fleet` execution, Runtime instead uses
 the bounded tool-authority envelope minted from the task's explicit write
 scope together with live config, sandbox, and platform enforcement. Neither
 path reads authority from the profile's storage scope or identity selector.
@@ -473,8 +473,8 @@ header/status signal; avoid repeating emoji-heavy rows for every worker.
 
 A selected v2 fleet freezes each selected member's id, semantic role, provider,
 and model identity into the durable run before a Workflow starts. Save the
-fleet as `fleets/<name>.toml` under the workspace's `.codewhale/` (where the
-fleet editor saves folder fleets) or under `$CODEWHALE_HOME`; a checked-in
+fleet as `fleets/<name>.toml` under the workspace's `.coding-assistant/` (where the
+fleet editor saves folder fleets) or under `$CODING_ASSISTANT_HOME`; a checked-in
 `fleets/<name>.toml` at the workspace root is also read.
 Models cannot replace those identity or route assignments at runtime:
 
@@ -535,7 +535,7 @@ rejected. A manually selected worker reasoning tier makes no Router call. Route
 and reasoning receipts name the worker model and, when used, the Router's exact
 provider/model so the operator can see which model did which job. If the same
 bare Router or fleet name exists in more than one root, qualify it as
-`codewhale_home/<name>`, `workspace/<name>` (the workspace's `.codewhale/`), or
+`coding_assistant_home/<name>`, `workspace/<name>` (the workspace's `.coding-assistant/`), or
 `workspace_root/<name>` (the workspace root) instead of relying on shadowing.
 
 Compatibility schemas may serialize `reasoning`, `permissions`, tool hints, or
@@ -556,7 +556,7 @@ choose a different member or route. See
 
 Reasoning receipts record the requested tier *and* the tier the provider was
 actually asked for. Those differ whenever a route cannot express the requested
-one — Codewhale's route normalizer sends `high` for a requested `low` on most
+one — Coding Assistant's route normalizer sends `high` for a requested `low` on most
 routes, and Z.AI's GLM routes express only thinking on/off — so the receipt
 reports the real request rather than the label that was selected. The value a
 call actually carries is spelled by that route's own normalizer, not by the tier
@@ -614,7 +614,7 @@ branch, sequence, loop, expand, review, and reduce decisions. The delegated
 coordinator and Runtime own slot admission, launch concurrency, the execution
 ledger, and every authority decision. A workflow script receives no direct
 shell, filesystem, network, provider-secret, cancellation, or TUI authority;
-workers perform real work as `codewhale exec` processes under the effective
+workers perform real work as `coding-assistant exec` processes under the effective
 Runtime policy.
 
 Default Workflow-to-fleet validation is intentionally bounded:
@@ -650,7 +650,7 @@ next recursive ring rather than trying to show the whole tree at once.
 
 ## Task Spec
 
-`codewhale fleet run` accepts JSON or TOML. `codewhale fleet run <spec> --check`
+`coding-assistant fleet run` accepts JSON or TOML. `coding-assistant fleet run <spec> --check`
 runs every validation a real run performs (spec shape, roster members, agent
 profiles, model routes) and prints the same warnings, then stops: no ledger is
 created, no run is written, no worker starts, and nothing is spent. A minimal
@@ -670,7 +670,7 @@ JSON spec:
 }
 ```
 
-Workers are optional. If omitted, Codewhale creates local worker slots up to
+Workers are optional. If omitted, Coding Assistant creates local worker slots up to
 `--max-workers`.
 
 A spec file takes one of three shapes, chosen by its structure before any
@@ -702,17 +702,17 @@ or Runtime inputs applied after the member is resolved. A task can declare:
 
 None of those execution-policy fields becomes part of a fleet identity or an
 alternate member selector. Omitted or zero `max_steps` means no model-step
-ceiling; Codewhale must not synthesize a default step budget. (This is the
+ceiling; Coding Assistant must not synthesize a default step budget. (This is the
 fleet file task-spec convention; model-facing `agent` calls differ — the tool
 parser rejects an explicit zero. See `docs/SUBAGENTS.md`.) Explicit positive
 step limits, timeouts, cancellation, provider safeguards, heartbeats, and
 admission control are enforced independently by the delegated coordinator and
 Runtime.
 
-Workers write bounded artifact files under `.codewhale/fleet/` and ledger only
+Workers write bounded artifact files under `.coding-assistant/fleet/` and ledger only
 the artifact refs: kind, path, checksum, MIME type, and size. Receipts record
 `pass`, `fail`, `partial`, `skip`, or `timeout`; failed receipts may also mark
-the source as `transport`, `task`, or `verifier`. `codewhale fleet status`
+the source as `transport`, `task`, or `verifier`. `coding-assistant fleet status`
 surfaces those failure-source counts separately.
 
 Deterministic built-in scorers are `exit_code`, `file_exists`, `regex_match`,
@@ -760,7 +760,7 @@ Runtime clamping. A task spec may request its execution settings explicitly:
   "input_files": ["crates/**/*.rs"],
   "budget": { "max_tokens": 32000 },
   "expected_artifacts": ["log", "report"],
-  "scorer": { "kind": "regex_match", "path": ".codewhale/fleet/report.md", "pattern": "finding|all clear" }
+  "scorer": { "kind": "regex_match", "path": ".coding-assistant/fleet/report.md", "pattern": "finding|all clear" }
 }
 ```
 
@@ -839,12 +839,12 @@ Example alert config shape:
   "adapters": {
     "ops-slack": {
       "kind": "slack",
-      "webhook_env": "CODEWHALE_FLEET_SLACK_WEBHOOK",
-      "channel": "#codewhale-fleet"
+      "webhook_env": "CODING_ASSISTANT_FLEET_SLACK_WEBHOOK",
+      "channel": "#coding-assistant-fleet"
     },
     "pager": {
       "kind": "pager_duty",
-      "routing_key_env": "CODEWHALE_FLEET_PAGERDUTY_ROUTING_KEY",
+      "routing_key_env": "CODING_ASSISTANT_FLEET_PAGERDUTY_ROUTING_KEY",
       "severity": "critical"
     }
   }
@@ -854,7 +854,7 @@ Example alert config shape:
 Use dry-run to inspect a redacted adapter payload without sending:
 
 ```sh
-codewhale fleet alert-dry-run \
+coding-assistant fleet alert-dry-run \
   --event stale \
   --run-id fleet-demo \
   --worker-id fleet-demo-local-1 \
@@ -864,13 +864,13 @@ codewhale fleet alert-dry-run \
 ```
 
 The payload includes the run id, worker id, task id, status, short reason, and
-safe inspection commands such as `codewhale fleet status` and
-`codewhale fleet inspect <worker-id>`. Endpoints, webhook secrets, and
+safe inspection commands such as `coding-assistant fleet status` and
+`coding-assistant fleet inspect <worker-id>`. Endpoints, webhook secrets, and
 PagerDuty routing keys are shown as `<redacted:env:...>`.
 
 ## Status Surfaces
 
-`codewhale fleet status` shows compact counts for queued, running, completed,
+`coding-assistant fleet status` shows compact counts for queued, running, completed,
 failed, restarted, escalated, cancelled, stale, and verifier/transport
 failure sources. A separate line counts passed, failed and unchecked results
 for finished attempts. A worker can finish even when its check fails.
@@ -910,9 +910,9 @@ and route preflight, deferring mid-turn switches to the next turn boundary.
 ## Manager-Agent Runbook
 
 Manager agents should treat fleet operations as typed, ledgered control-plane
-work. Start with `codewhale fleet status`, then inspect one run or worker with
-`codewhale fleet inspect <worker-id>`, `logs`, and `artifacts`. Use direct
-reads of `.codewhale/fleet.jsonl`, host logs, or remote files only when the
+work. Start with `coding-assistant fleet status`, then inspect one run or worker with
+`coding-assistant fleet inspect <worker-id>`, `logs`, and `artifacts`. Use direct
+reads of `.coding-assistant/fleet.jsonl`, host logs, or remote files only when the
 typed CLI/API surface cannot provide the required evidence.
 
 Classify the worker before taking action:
@@ -934,10 +934,10 @@ Choose one typed action:
 
 - Restart a worker only when the failure is transient, retry budget remains,
   the task is idempotent or retry-safe, and no permission or secret boundary is
-  involved: `codewhale fleet restart <worker-id>`.
+  involved: `coding-assistant fleet restart <worker-id>`.
 - Interrupt or stop only when the current task is unsafe to continue or the
-  operator explicitly asks for cancellation: `codewhale fleet interrupt
-  <worker-id>` or `codewhale fleet stop --all`.
+  operator explicitly asks for cancellation: `coding-assistant fleet interrupt
+  <worker-id>` or `coding-assistant fleet stop --all`.
 - Do not restart pure task failures by default; preserve artifacts and hand the
   receipt to the task owner unless the task spec says retrying can produce new
   evidence.
@@ -950,13 +950,13 @@ Choose one typed action:
 Safe Slack or PagerDuty draft:
 
 ```text
-Codewhale fleet needs attention
+Coding Assistant fleet needs attention
 Run: <run-id>
 Worker: <worker-id>
 Task: <task-id or unknown>
 Classification: <transient failure | task failure | verifier failure | needs-human>
 Reason: <one sentence, no secrets>
-Latest typed evidence: codewhale fleet inspect <worker-id>; codewhale fleet artifacts <worker-id>
+Latest typed evidence: coding-assistant fleet inspect <worker-id>; coding-assistant fleet artifacts <worker-id>
 Safe log excerpt: <3 lines max or "see artifact <ref>">
 Requested decision: <restart approval | verifier review | task owner review | permission decision>
 ```
@@ -1003,13 +1003,13 @@ Example SSH worker spec:
   "host": {
     "kind": "ssh",
     "host": "builder.example.com",
-    "user": "codewhale",
+    "user": "coding-assistant",
     "port": 22,
-    "identity": "~/.ssh/codewhale_fleet",
-    "known_hosts": "~/.ssh/codewhale_fleet_known_hosts",
-    "working_directory": "/srv/codewhale/work",
-    "env_allowlist": ["CODEWHALE_PROFILE"],
-    "codewhale_binary": "/usr/local/bin/codewhale"
+    "identity": "~/.ssh/coding_assistant_fleet",
+    "known_hosts": "~/.ssh/coding_assistant_fleet_known_hosts",
+    "working_directory": "/srv/coding-assistant/work",
+    "env_allowlist": ["CODING_ASSISTANT_PROFILE"],
+    "coding_assistant_binary": "/usr/local/bin/coding-assistant"
   },
   "capabilities": ["local", "linux", "tests"],
   "max_concurrent_tasks": 1
@@ -1019,10 +1019,10 @@ Example SSH worker spec:
 Defaults are intentionally conservative:
 
 - no hosted control plane or cloud provisioning is enabled;
-- SSH requires an explicit host, working directory, and Codewhale binary path;
+- SSH requires an explicit host, working directory, and Coding Assistant binary path;
 - secret-like environment names such as `TOKEN`, `SECRET`, `PASSWORD`,
   `API_KEY`, and `PRIVATE_KEY` are rejected from adapter allowlists;
-- secrets should remain in Codewhale config providers or remote host config,
+- secrets should remain in Coding Assistant config providers or remote host config,
   not in task instructions, argv, or fleet logs.
 
 ## Runtime policy and authority are not fleet identity

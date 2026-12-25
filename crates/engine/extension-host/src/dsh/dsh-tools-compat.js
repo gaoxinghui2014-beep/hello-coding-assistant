@@ -1,17 +1,17 @@
 // @ts-nocheck
 /**
- * `@deepseek-ai/dsh-tools` compatibility module for the Codewhale extension host.
+ * `@deepseek-ai/dsh-tools` compatibility module for the Coding Assistant extension host.
  *
  * DSH plugins import `defineTool` and its error types from
  * `@deepseek-ai/dsh-tools` as a peer. The real package also ships the DSH
- * ToolRuntime service, which would be a second tool authority; Codewhale's
+ * ToolRuntime service, which would be a second tool authority; Coding Assistant's
  * Rust core is the only one. So the host resolves that specifier here, to the
  * *definition-side* subset only.
  *
  * Lines between the VERBATIM markers are copied unchanged from
  * `@deepseek-ai/dsh-tools@0.2.2-rc.1` `lib/shared-DTdn5dXO.js` (lines 22-548 and
  * 566-596) and `lib/index.js` (lines 7-377), MIT License, Copyright (c) 2026 DeepSeek. See
- * ../../LICENSES.txt. Everything outside the markers is Codewhale's.
+ * ../../LICENSES.txt. Everything outside the markers is Coding Assistant's.
  *
  * `ToolRuntime` is deliberately NOT exported: a plugin that tries to provide
  * or construct the DSH tool runtime fails to link, loudly.

@@ -22,9 +22,9 @@ describe("queries", () => {
 
   it("uses the binding table without FORMAT or accountTag, and bare table for REST", () => {
     const [binding] = allPlanSql("binding", FROM, TO);
-    expect(binding).toContain('events.analyticsEngine."codewhale_telemetry"');
+    expect(binding).toContain('events.analyticsEngine."coding_assistant_telemetry"');
     expect(binding).not.toMatch(/FORMAT|accountTag/);
-    expect(allPlanSql("rest", FROM, TO)[0]).toContain("FROM codewhale_telemetry WHERE");
+    expect(allPlanSql("rest", FROM, TO)[0]).toContain("FROM coding_assistant_telemetry WHERE");
   });
 
   it("weights per dialect: automatic on the binding, by _sample_interval on the REST API", () => {

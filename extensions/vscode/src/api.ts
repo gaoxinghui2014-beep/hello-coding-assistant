@@ -1,5 +1,5 @@
 /**
- * Codewhale Runtime HTTP/SSE client — the `/v1` contract documented in
+ * Coding Assistant Runtime HTTP/SSE client — the `/v1` contract documented in
  * `docs/RUNTIME_API.md`.
  *
  * This module is deliberately VS Code-free so it can be unit-tested with
@@ -148,14 +148,14 @@ export async function checkConnection(config: ApiConfig): Promise<ConnectionInfo
   if (readBoolean(readBody(info.body).auth_required) && !config.token) {
     return {
       kind: "auth-required",
-      detail: "Runtime requires a bearer token. Store one with CodeWhale: Set Runtime Token.",
+      detail: "Runtime requires a bearer token. Store one with Coding Assistant: Set Runtime Token.",
     };
   }
 
   const version = readString(readBody(info.body).version);
   return {
     kind: "connected",
-    detail: version ? `Connected to CodeWhale ${version}.` : "Connected to CodeWhale runtime.",
+    detail: version ? `Connected to Coding Assistant ${version}.` : "Connected to Coding Assistant runtime.",
     version,
   };
 }

@@ -193,12 +193,12 @@ fn translation_placeholder_spinner_frame(app: &App, elapsed: f32) -> &'static st
     let elapsed = std::time::Duration::try_from_secs_f32(elapsed.max(0.0))
         .unwrap_or(std::time::Duration::MAX);
     let animated_frame =
-        codewhale_ratatui::spin::frame(elapsed, codewhale_ratatui::MotionMode::Full, true);
+        coding_assistant_ratatui::spin::frame(elapsed, coding_assistant_ratatui::MotionMode::Full, true);
     app.motion_policy().spinner_glyph(animated_frame, true)
 }
 
 pub(super) fn translation_placeholder_frame(app: &App) -> String {
-    let base = codewhale_localization::thinking_translation_placeholder(app.ui_locale);
+    let base = coding_assistant_localization::thinking_translation_placeholder(app.ui_locale);
     let elapsed = app
         .thinking_started_at
         .or(app.turn_started_at)
@@ -212,7 +212,7 @@ pub(super) fn translation_placeholder_frame(app: &App) -> String {
 /// placeholder prefix, replace it with the latest animated frame.
 pub(super) fn set_placeholder(app: &mut App, entry_idx: usize) {
     app.thinking_read_window = Default::default();
-    let base = codewhale_localization::thinking_translation_placeholder(app.ui_locale);
+    let base = coding_assistant_localization::thinking_translation_placeholder(app.ui_locale);
     let next = translation_placeholder_frame(app);
     let mutated = if let Some(active) = app.active_cell.as_mut()
         && let Some(HistoryCell::Thinking { content, .. }) = active.entry_mut(entry_idx)
@@ -243,7 +243,7 @@ pub(super) fn animate_pending_translation(app: &mut App, translation_pending: bo
     if !translation_pending && !thinking_streaming {
         return false;
     }
-    let base = codewhale_localization::thinking_translation_placeholder(app.ui_locale);
+    let base = coding_assistant_localization::thinking_translation_placeholder(app.ui_locale);
     let next = translation_placeholder_frame(app);
 
     if let Some(active) = app.active_cell.as_mut() {
@@ -469,7 +469,7 @@ pub(super) fn finalize_active_entry(app: &mut App, duration: Option<f32>, remain
 mod tests {
     use super::*;
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_app() -> App {
@@ -496,7 +496,7 @@ mod tests {
     fn burst_frame_keeps_checkpoints_live_tail_and_expanded_source() {
         use crate::tui::history::{CellFoldAction, TranscriptFold};
         use crate::tui::ui::frame::commit_streaming_display_tick;
-        use codewhale_tui_kit::streaming::StreamDisplayClock;
+        use coding_assistant_tui_kit::streaming::StreamDisplayClock;
 
         let mut app = test_app();
         app.show_thinking = true;

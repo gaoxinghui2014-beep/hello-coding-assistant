@@ -34,7 +34,7 @@ impl Engine {
                 Some(format!("RLM code was not run: {reason}")),
             ));
         }
-        let repl_blocks = [codewhale_repl::ReplBlock {
+        let repl_blocks = [coding_assistant_repl::ReplBlock {
             code,
             start_offset: 0,
             end_offset: 0,
@@ -64,7 +64,7 @@ impl Engine {
                     result = crate::rlm::kernel::spawn_kernel(
                         &sandbox_context,
                         None,
-                        Some(codewhale_repl::INLINE_ROUND_TIMEOUT),
+                        Some(coding_assistant_repl::INLINE_ROUND_TIMEOUT),
                     ) => result,
                 };
                 self.repl_kernel = match startup {

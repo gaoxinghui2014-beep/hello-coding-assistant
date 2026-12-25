@@ -27,14 +27,14 @@
 //! happen *before* the view is constructed (see `tui/ui.rs`); this
 //! module always assumes the user is being asked.
 
-use codewhale_config::ToolAskRule;
-use codewhale_engine::tools::approval_summary::{
+use coding_assistant_config::ToolAskRule;
+use coding_assistant_engine::tools::approval_summary::{
     delegated_authority_fields, param_preview, truncate_string_value,
 };
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_localization::{Locale, MessageId, tr};
 #[cfg(test)]
-use codewhale_runtime::config::ApprovalDefaultSelection;
+use coding_assistant_runtime::config::ApprovalDefaultSelection;
 use serde_json::Value;
 use std::borrow::Cow;
 use std::path::Path;
@@ -43,7 +43,7 @@ use std::path::PathBuf;
 #[cfg(test)]
 use crate::tui::views::{ModalView, ViewAction, ViewEvent};
 #[cfg(test)]
-use codewhale_sandbox::SandboxPolicy;
+use coding_assistant_sandbox::SandboxPolicy;
 #[cfg(test)]
 use crossterm::event::KeyEvent;
 
@@ -75,7 +75,7 @@ pub(crate) use view::{ENTER_ARMING_DELAY, ENTER_QUIET_GAP};
 
 pub use policy::{ApprovalStakes, ToolCategory, classify_stakes, get_tool_category_for_call};
 
-use codewhale_engine::core::authority::{RiskLevel, classify_risk};
+use coding_assistant_engine::core::authority::{RiskLevel, classify_risk};
 
 /// User's decision for a pending approval
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,10 +159,10 @@ pub struct ApprovalDetail {
 impl ApprovalRequest {
     /// Mechanical repo-law asks are a distinct authority boundary, not an
     /// ordinary risk prompt. The engine stamps this stable prefix when a
-    /// `.codewhale/constitution.json` ask rule forces review.
+    /// `.coding-assistant/constitution.json` ask rule forces review.
     #[must_use]
     pub fn is_repo_law_prompt(&self) -> bool {
-        codewhale_engine::core::authority::persistent_rules::is_repo_law_prompt(&self.description)
+        coding_assistant_engine::core::authority::persistent_rules::is_repo_law_prompt(&self.description)
     }
 
     /// Presentation stakes for this request (see [`ApprovalStakes`]).
@@ -203,13 +203,13 @@ impl ApprovalRequest {
         let category = get_tool_category_for_call(tool_name, params);
         let risk = classify_risk(tool_name, category, params);
         let approval_grouping_key =
-            codewhale_engine::tools::approval_cache::build_approval_grouping_key(tool_name, params)
+            coding_assistant_engine::tools::approval_cache::build_approval_grouping_key(tool_name, params)
                 .0;
         let stakes = classify_stakes(tool_name, category, risk, params);
-        let codewhale_engine::core::authority::persistent_rules::PersistentRuleCandidates {
+        let coding_assistant_engine::core::authority::persistent_rules::PersistentRuleCandidates {
             ask: persistent_ask_rules,
             allow: persistent_allow_rules,
-        } = codewhale_engine::core::authority::persistent_rules::persistent_rule_candidates(
+        } = coding_assistant_engine::core::authority::persistent_rules::persistent_rule_candidates(
             tool_name,
             params,
             description,
@@ -220,7 +220,7 @@ impl ApprovalRequest {
             id: id.to_string(),
             tool_name: tool_name.to_string(),
             description: description.to_string(),
-            summary: codewhale_engine::tools::approval_summary::approval_summary(
+            summary: coding_assistant_engine::tools::approval_summary::approval_summary(
                 tool_name,
                 params,
                 Some(workspace),
@@ -262,7 +262,7 @@ impl ApprovalRequest {
         if locale == Locale::En {
             return self.summary.clone();
         }
-        codewhale_engine::tools::approval_summary::approval_summary_in(
+        coding_assistant_engine::tools::approval_summary::approval_summary_in(
             locale,
             &self.tool_name,
             &self.params,
@@ -373,7 +373,7 @@ impl ApprovalRequest {
         if self.persistent_ask_rules.is_empty() {
             return None;
         }
-        let permissions = codewhale_config::PermissionsToml {
+        let permissions = coding_assistant_config::PermissionsToml {
             rules: self.persistent_ask_rules.clone(),
         };
         toml::to_string_pretty(&permissions).ok()
@@ -388,7 +388,7 @@ impl ApprovalRequest {
             .map(|mut detail| {
                 if matches!(detail.label.as_str(), "File" | "Path" | "Dir") {
                     detail.value =
-                        codewhale_util::utils::workspace_relative(&detail.value, &self.workspace);
+                        coding_assistant_util::utils::workspace_relative(&detail.value, &self.workspace);
                 }
                 detail.label = localize_detail_label(&detail.label, locale).to_string();
                 if detail.is_preview
@@ -406,7 +406,7 @@ impl ApprovalRequest {
     }
 }
 
-pub use codewhale_engine::mcp::connected_app_server;
+pub use coding_assistant_engine::mcp::connected_app_server;
 
 fn mcp_target_hint(tool_name: &str) -> Option<String> {
     let remainder = tool_name.strip_prefix("mcp_")?;
@@ -478,7 +478,7 @@ fn build_impact_summary(
         }
         ToolCategory::Agent if tool_name == "workflow" && locale == Locale::En => {
             // #4126: elevated Workflow plan card — goal, children, capability flags, budget.
-            codewhale_engine::tools::workflow_plan_approval::analyze_workflow_plan_approval(params)
+            coding_assistant_engine::tools::workflow_plan_approval::analyze_workflow_plan_approval(params)
                 .approval_impacts()
         }
         ToolCategory::Agent => {
@@ -615,7 +615,7 @@ fn build_prominent_details(
         ToolCategory::Agent if tool_name == "workflow" => {
             // #4126: elevated Workflow plan card fields.
             let summary =
-                codewhale_engine::tools::workflow_plan_approval::analyze_workflow_plan_approval(
+                coding_assistant_engine::tools::workflow_plan_approval::analyze_workflow_plan_approval(
                     params,
                 );
             for (label, value) in summary.card_fields() {

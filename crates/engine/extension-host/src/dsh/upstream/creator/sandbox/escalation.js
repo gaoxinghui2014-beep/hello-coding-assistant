@@ -1,5 +1,5 @@
 /**
- * `@deepseek-ai/dsh-sandbox` escalation excerpt for Codewhale built-in creator.
+ * `@deepseek-ai/dsh-sandbox` escalation excerpt for Coding Assistant built-in creator.
  *
  * Lines between the VERBATIM markers are copied unchanged from
  * `@deepseek-ai/dsh-sandbox@0.2.2-rc.1` `lib/index.js` (lines 9-42, 68-71, and

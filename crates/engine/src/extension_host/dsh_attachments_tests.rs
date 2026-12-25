@@ -4,16 +4,16 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use codewhale_config::OwnerRef;
-use codewhale_models::{ContentBlock, ImageUrlContent, Message, Role};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_config::OwnerRef;
+use coding_assistant_models::{ContentBlock, ImageUrlContent, Message, Role};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     HostService, PersonVia, PluginApprover, ReviewApproval, TestOffer,
 };
-use codewhale_plugins::registry::granted_host_services;
-use codewhale_runtime::hashing::sha256_hex;
-use codewhale_tools::ToolResultContentBlock;
+use coding_assistant_plugins::registry::granted_host_services;
+use coding_assistant_runtime::hashing::sha256_hex;
+use coding_assistant_tools::ToolResultContentBlock;
 use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
@@ -500,7 +500,7 @@ async fn a_second_save_in_one_tool_call_is_refused_with_a_reason() {
     assert_eq!(refusal, "refused");
     assert!(msg.contains("TOO_MANY_IMAGES"), "{msg}");
     assert!(
-        msg.contains("this Codewhale keeps one image per tool result"),
+        msg.contains("this Coding Assistant keeps one image per tool result"),
         "{msg}"
     );
     let _ = resolve_held_image(
@@ -685,7 +685,7 @@ async fn a_revoked_or_disabled_owner_cannot_read_or_save() {
 
     let _policy = TestPolicyGuard::extension_host(true);
     let _offer = TestOffer::only(&[HostService::Attachments]);
-    let temp = codewhale_plugins::test_fixture::PluginTempDir::new().unwrap();
+    let temp = coding_assistant_plugins::test_fixture::PluginTempDir::new().unwrap();
     let root = temp.path();
     let config = DiscoveryConfig {
         workspace: root.join("project"),
@@ -903,7 +903,7 @@ fn a_state_file_without_attachments_or_with_unrecognized_grant_reads_as_before()
         HostService::parse("attachments"),
         Some(HostService::Attachments)
     );
-    assert!(codewhale_plugins::host_services::offered(
+    assert!(coding_assistant_plugins::host_services::offered(
         HostService::Attachments
     ));
 
@@ -929,7 +929,7 @@ fn a_state_file_without_attachments_or_with_unrecognized_grant_reads_as_before()
     let cfg = DiscoveryConfig {
         workspace: root.join("workspace"),
         user_plugins_dir: root.join("user"),
-        workspace_plugins_dir: root.join("workspace/.codewhale/plugins"),
+        workspace_plugins_dir: root.join("workspace/.coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path,
     };
@@ -939,8 +939,8 @@ fn a_state_file_without_attachments_or_with_unrecognized_grant_reads_as_before()
 
 #[tokio::test]
 async fn a_real_node_host_enforces_attachments_registration_and_projects_image_ref_blocks() {
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
-        codewhale_config::extension_host::ExtensionHostRuntime::Node,
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
+        coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         None,
         None,
         super::super::bundle_sha256(),

@@ -1,15 +1,15 @@
-# GitHub App Setup (Codewhale Agent reviews)
+# GitHub App Setup (Coding Assistant Agent reviews)
 
-`codewhale review --pr N` writes an advisory code review of a pull request. With
+`coding-assistant review --pr N` writes an advisory code review of a pull request. With
 `--post` (or from CI) the review is published to GitHub. Published reviews can
 appear under two identities:
 
 - the default token the CI job already has (`github.token`), or
 - a dedicated **GitHub App** so the review shows as a bot — e.g.
-  `codewhale-agent[bot]` — instead of a personal account.
+  `coding-assistant-agent[bot]` — instead of a personal account.
 
 The App identity is optional. Nothing below is needed to run
-`codewhale review --pr N` locally and print the report to your terminal.
+`coding-assistant review --pr N` locally and print the report to your terminal.
 
 Related docs:
 
@@ -39,7 +39,7 @@ When the exact PR head is available locally, each pass also receives numbered
 source excerpts around its changed hunks and nearby module declarations. These
 come from regular Git blobs at the pinned head, never from dirty checkout files
 or symlink targets. Source is not executed and no additional model call is made.
-The excerpts use only the unused portion of `CODEWHALE_REVIEW_MAX_CHARS`, capped
+The excerpts use only the unused portion of `CODING_ASSISTANT_REVIEW_MAX_CHARS`, capped
 at 50000 characters and 32 files per pass; individual blobs above 128 KiB are
 omitted. The complete diff remains intact and remains the inline-comment scope.
 
@@ -50,8 +50,8 @@ establish a model's bug-detection rate or parity with another review product.
 
 ## Output budget
 
-`CODEWHALE_REVIEW_MAX_OUTPUT_TOKENS` optionally sets the CLI's output budget
-through `CODEWHALE_MAX_OUTPUT_TOKENS`. Without it, the CLI chooses its automatic
+`CODING_ASSISTANT_REVIEW_MAX_OUTPUT_TOKENS` optionally sets the CLI's output budget
+through `CODING_ASSISTANT_MAX_OUTPUT_TOKENS`. Without it, the CLI chooses its automatic
 cap. The workflow rejects values below **8192** to leave room for reasoning
 and the final review. Provider accounting and supported limits vary; an empty
 response is not proof of any one cause. A zero-exit review with empty output
@@ -63,7 +63,7 @@ You need owner access to the GitHub repository once. After setup, eligible non-d
 same-repository pull requests can post reviews as the App.
 
 1. **Create the App.** GitHub → *Settings → Developer settings → GitHub Apps →
-   New GitHub App*. Name it (e.g. `Codewhale Agent`), set a homepage URL, and
+   New GitHub App*. Name it (e.g. `Coding Assistant Agent`), set a homepage URL, and
    **uncheck Webhook → Active** — the review is pulled on PR events by Actions,
    so no webhook is needed.
 2. **Grant two repository permissions.**
@@ -80,20 +80,20 @@ same-repository pull requests can post reviews as the App.
 
    | Kind     | Name                        | Value                               |
    |----------|-----------------------------|-------------------------------------|
-   | Variable | `CODEWHALE_APP_ID`          | the App ID shown on the App's page  |
-   | Secret   | `CODEWHALE_APP_PRIVATE_KEY` | the full `.pem` file contents       |
-   | Secret   | `CODEWHALE_API_KEY`         | a Codewhale machine key for this repository workflow |
-   | Variable | `CODEWHALE_REVIEW_MODEL`    | exact account catalog `provider/model` id (required) |
-   | Variable | `CODEWHALE_REVIEW_VERSION` | exact released CLI tag (override with `--version` in `setup.mjs`) |
+   | Variable | `CODING_ASSISTANT_APP_ID`          | the App ID shown on the App's page  |
+   | Secret   | `CODING_ASSISTANT_APP_PRIVATE_KEY` | the full `.pem` file contents       |
+   | Secret   | `CODING_ASSISTANT_API_KEY`         | a Coding Assistant machine key for this repository workflow |
+   | Variable | `CODING_ASSISTANT_REVIEW_MODEL`    | exact account catalog `provider/model` id (required) |
+   | Variable | `CODING_ASSISTANT_REVIEW_VERSION` | exact released CLI tag (override with `--version` in `setup.mjs`) |
 
    App settings control identity. Model access separately requires a review
    key and, for account mode, the catalog model. Optional budget variables are
-   `CODEWHALE_REVIEW_MAX_CHARS`, `CODEWHALE_REVIEW_MAX_PASSES`, and
-   `CODEWHALE_REVIEW_MAX_OUTPUT_TOKENS`.
+   `CODING_ASSISTANT_REVIEW_MAX_CHARS`, `CODING_ASSISTANT_REVIEW_MAX_PASSES`, and
+   `CODING_ASSISTANT_REVIEW_MAX_OUTPUT_TOKENS`.
 
 ## How the pieces connect
 
-[The review workflow](../.github/workflows/codewhale-review.yml) uses
+[The review workflow](../.github/workflows/coding-assistant-review.yml) uses
 `pull_request` and a manual `workflow_dispatch` recovery trigger. The analysis action reads the PR's exact Git objects in a fresh repository
 without checking them out. Automatic fork events receive no model key. Draft
 and closed PRs are rejected. With `allow-forks: true`, an authorized
@@ -117,23 +117,23 @@ Do not disable the webhook on an existing App that also serves hosted mentions.
 
 ```sh
 # print a report locally (uses your configured provider key)
-codewhale review --pr 1234
+coding-assistant review --pr 1234
 
 # pin the route when a model is reachable through more than one provider
-codewhale --provider deepseek --model MODEL_ID review --pr 1234
+coding-assistant --provider deepseek --model MODEL_ID review --pr 1234
 
 # account mode: check the agent, then use an exact id from the account catalog
-codewhale --no-project-config account agent
-codewhale --no-project-config --provider codewhale --model PROVIDER/MODEL_ID review --pr 1234
+coding-assistant --no-project-config account agent
+coding-assistant --no-project-config --provider coding-assistant --model PROVIDER/MODEL_ID review --pr 1234
 
 # explicitly increase a complete-diff input limit when needed
-codewhale review --pr 1234 --repo OWNER/REPO --max-chars 6000000
+coding-assistant review --pr 1234 --repo OWNER/REPO --max-chars 6000000
 
 # explicitly authorize at most 8 complete ordered model passes
-codewhale review --pr 1234 --repo OWNER/REPO --max-passes 8
+coding-assistant review --pr 1234 --repo OWNER/REPO --max-passes 8
 
 # publish it to GitHub as whichever identity GH_TOKEN carries
-codewhale review --pr 1234 --post
+coding-assistant review --pr 1234 --post
 ```
 
 `GH_TOKEN` may be your `gh` CLI token (posts as you) or an App installation
@@ -146,22 +146,22 @@ token (posts as the App). The `--post` flag is always opt-in.
   workflows fail on missing credentials instead of changing the author.
 - **No model review completed.** Read the outcome receipt and the
   [repair guide](GITHUB_ACTION.md#outcomes-and-recovery).
-- **Account model or provider error.** Set the provider to `codewhale` (or
+- **Account model or provider error.** Set the provider to `coding-assistant` (or
   unset it), choose the exact model from the account catalog, and check that
   the machine key has the required scopes and the account has a configured
-  agent. A vendor key belongs in its own secret, never `CODEWHALE_API_KEY`.
+  agent. A vendor key belongs in its own secret, never `CODING_ASSISTANT_API_KEY`.
 - **Complete diff exceeds the input limit.** Inspect the reported size and
-  model context capacity before raising `CODEWHALE_REVIEW_MAX_CHARS`. An 8 MiB
+  model context capacity before raising `CODING_ASSISTANT_REVIEW_MAX_CHARS`. An 8 MiB
   transport-bound failure cannot be bypassed with that variable.
 - **PR head changed or history is unavailable.** Rerun for the current
   revision. The workflow refuses to review an unverified snapshot.
 - **"available from configured provider route(s): ...".** Two provider keys are
   configured and the model is reachable from both. Use an explicit provider in your own Action configuration.
 - **Empty review.** The job fails. Inspect provider errors and output-budget
-  receipts; increasing `CODEWHALE_REVIEW_MAX_OUTPUT_TOKENS` may help when
+  receipts; increasing `CODING_ASSISTANT_REVIEW_MAX_OUTPUT_TOKENS` may help when
   reasoning exhausted the budget, but does not diagnose the cause by itself.
 - **App token step fails.** The `.pem` was regenerated after the secret was
-  set — paste the newest key into `CODEWHALE_APP_PRIVATE_KEY` again, and
+  set — paste the newest key into `CODING_ASSISTANT_APP_PRIVATE_KEY` again, and
   confirm the App is actually installed on the repository.
 - **Name already taken.** GitHub App names are global; pick another name. The
   bot's display login is `<slug>[bot]`, derived from the name.

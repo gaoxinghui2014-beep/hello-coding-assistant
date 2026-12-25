@@ -8,12 +8,12 @@
 //! string checks through prompt, tool, and Fleet code.
 
 use crate::provider_lake::{RequestPayloadMode, provider_capability};
-use codewhale_config::ProviderKind;
-pub use codewhale_config::catalog::reviewed::ModelFamily as ModelProvider;
-use codewhale_config::route::{RouteCapabilities, RouteLimits};
+use coding_assistant_config::ProviderKind;
+pub use coding_assistant_config::catalog::reviewed::ModelFamily as ModelProvider;
+use coding_assistant_config::route::{RouteCapabilities, RouteLimits};
 
 /// Compatibility name for the canonical config-layer three-state fact.
-pub use codewhale_config::route::CapabilityState as SupportState;
+pub use coding_assistant_config::route::CapabilityState as SupportState;
 
 /// Coarse tool-catalog budget for the selected route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,7 +138,7 @@ impl CapabilityProfile {
 pub fn model_profile(model: &str) -> ModelProfile {
     let trimmed = model.trim();
     let display_name = display_name(trimmed);
-    match codewhale_config::catalog::reviewed::intrinsic_model(trimmed) {
+    match coding_assistant_config::catalog::reviewed::intrinsic_model(trimmed) {
         Some(meta) => {
             let canonical_id = meta
                 .canonical_id

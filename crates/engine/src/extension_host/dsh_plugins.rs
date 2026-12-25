@@ -3,33 +3,33 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_mcp::config::McpServerConfig;
-use codewhale_net::network_policy::NetworkPolicy;
-use codewhale_plugins::activation::{PolicyScope, extension_host_policy_enabled};
-use codewhale_plugins::agent_plugin::resolve_manifest_path;
-use codewhale_plugins::host_services::{
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_mcp::config::McpServerConfig;
+use coding_assistant_net::network_policy::NetworkPolicy;
+use coding_assistant_plugins::activation::{PolicyScope, extension_host_policy_enabled};
+use coding_assistant_plugins::agent_plugin::resolve_manifest_path;
+use coding_assistant_plugins::host_services::{
     AgentPosture, HostServiceReview, PluginApprover, ReviewApproval, approver_label, offered,
 };
 #[cfg(any(test, feature = "test-support"))]
-use codewhale_plugins::host_services::{HostService, TestOffer};
-use codewhale_plugins::install::dsh::{has_unresolved_npm_dependencies, try_is_dsh_package};
-use codewhale_plugins::install::{
+use coding_assistant_plugins::host_services::{HostService, TestOffer};
+use coding_assistant_plugins::install::dsh::{has_unresolved_npm_dependencies, try_is_dsh_package};
+use coding_assistant_plugins::install::{
     DEFAULT_MAX_SIZE_BYTES, NpmDepsNetworkError, PluginArchiveMismatch, PluginContentMismatch,
     PluginInstallError, PluginInstallSource, PluginNameConflict, RemoteDownloadOutcome,
     RemotePreviewOutcome, clean_dir_is_strictly_inside, download_remote_install_archive,
     has_regular_install_marker, installed_by_the_agent, preview_dsh, preview_dsh_with_network,
     stage_downloaded_remote_install,
 };
-use codewhale_plugins::manifest::PluginManifest;
-use codewhale_plugins::mutation::{
+use coding_assistant_plugins::manifest::PluginManifest;
+use coding_assistant_plugins::mutation::{
     PluginMutationContext, PluginMutationOutcome, PluginMutationRequest, execute,
 };
-use codewhale_plugins::registry::PluginRegistry;
-use codewhale_plugins::types::{LoadedPlugin, PluginDiagnosticLevel, PluginScope};
-use codewhale_runtime::runtime_policy::approval_wire;
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_plugins::registry::PluginRegistry;
+use coding_assistant_plugins::types::{LoadedPlugin, PluginDiagnosticLevel, PluginScope};
+use coding_assistant_runtime::runtime_policy::approval_wire;
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -52,7 +52,7 @@ use crate::mcp::{
 };
 use crate::tools::spec::ToolContext;
 
-const LOG: &str = "codewhale::dsh_plugins";
+const LOG: &str = "coding-assistant::dsh_plugins";
 const MAX_INPUT_FIELDS: usize = 32;
 const MAX_ENTRIES: usize = 100;
 const MAX_ROWS_PER_BUNDLE: usize = 64;
@@ -214,7 +214,7 @@ struct BundleInfo {
     #[serde(skip_serializing_if = "Option::is_none")]
     update: Option<&'static str>,
     availability: &'static str,
-    codewhale: BundleCodewhaleInfo,
+    coding_assistant: BundleCodingAssistantInfo,
 }
 
 #[derive(Serialize)]
@@ -226,7 +226,7 @@ struct BundleRowInfo {
 }
 
 #[derive(Serialize)]
-struct BundleCodewhaleInfo {
+struct BundleCodingAssistantInfo {
     plugin: String,
     scope: &'static str,
     trust: &'static str,
@@ -388,7 +388,7 @@ async fn list(call: &BrokerCall, tool: &ToolContext) -> Result<Value, BrokerRefu
             updatable: false,
             update: None,
             availability,
-            codewhale: BundleCodewhaleInfo {
+            coding_assistant: BundleCodingAssistantInfo {
                 plugin: plugin_name,
                 scope: plugin.scope.as_str(),
                 trust: plugin.trust_status.as_str(),
@@ -1388,7 +1388,7 @@ fn collect_enable_warnings(
     }
     if registry_ignored {
         warnings.push(
-            "registry was ignored; Codewhale installs from the configured source".to_string(),
+            "registry was ignored; Coding Assistant installs from the configured source".to_string(),
         );
     }
     warnings
@@ -2548,7 +2548,7 @@ async fn install(
     let registry_ignored = registry_opt.is_some();
     if registry_ignored {
         base_warnings.push(
-            "registry was ignored; Codewhale installs from the configured source".to_string(),
+            "registry was ignored; Coding Assistant installs from the configured source".to_string(),
         );
     }
     if has_approved_builds {
@@ -4136,7 +4136,7 @@ async fn check_local_collision(
 }
 
 struct LocalInstallExecCheck<'a> {
-    exec_result: anyhow::Result<codewhale_plugins::mutation::PluginMutationReceipt>,
+    exec_result: anyhow::Result<coding_assistant_plugins::mutation::PluginMutationReceipt>,
     plugin_name: &'a str,
     pre_hash: &'a str,
     raw_target: &'a str,
@@ -4148,7 +4148,7 @@ struct LocalInstallExecCheck<'a> {
 fn unwrap_local_install_exec(
     call: &BrokerCall,
     input: LocalInstallExecCheck<'_>,
-) -> Result<Result<codewhale_plugins::mutation::PluginMutationReceipt, Value>, BrokerRefusal> {
+) -> Result<Result<coding_assistant_plugins::mutation::PluginMutationReceipt, Value>, BrokerRefusal> {
     let LocalInstallExecCheck {
         exec_result,
         plugin_name,
@@ -5001,14 +5001,14 @@ async fn load_existing_plugin(
 
         let Some(plugin) = found else {
             if row.is_none()
-                && codewhale_skill_install::install::validate_skill_name_segment(&target).is_ok()
+                && coding_assistant_skill_install::install::validate_skill_name_segment(&target).is_ok()
                 && let Some(user_plugins_dir) = fresh.user_plugins_dir()
             {
                 let candidate = user_plugins_dir.join(&target);
                 if let Ok(meta) = std::fs::symlink_metadata(&candidate) {
                     let link_or_non_dir = metadata_is_link_or_reparse(&meta) || !meta.is_dir();
                     let marker_present = std::fs::symlink_metadata(
-                        candidate.join(codewhale_skill_install::install::INSTALLED_FROM_MARKER),
+                        candidate.join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER),
                     )
                     .is_ok();
                     let canon_dir = std::fs::canonicalize(user_plugins_dir)
@@ -5108,7 +5108,7 @@ async fn remove(
                 enabled: None,
                 code: "not-removable",
                 diagnostic: format!(
-                    "plugin `{plugin_name}` has no valid regular .installed-from record, so Codewhale refuses to remove it"
+                    "plugin `{plugin_name}` has no valid regular .installed-from record, so Coding Assistant refuses to remove it"
                 ),
                 bundle: Some(plugin_name),
                 version: None,
@@ -5124,7 +5124,7 @@ async fn remove(
                 changed: false,
                 enabled: None,
                 code: "operation-error",
-                diagnostic: "Codewhale removes a plugin as a whole; use the bundle name"
+                diagnostic: "Coding Assistant removes a plugin as a whole; use the bundle name"
                     .to_string(),
                 bundle: Some(plugin_name),
                 version: None,
@@ -5175,7 +5175,7 @@ async fn remove(
                 enabled: Some(initial_plugin.enabled),
                 code: "management-required",
                 diagnostic: format!(
-                    "built-in plugin `{bundle_name}` ships with Codewhale and cannot be removed"
+                    "built-in plugin `{bundle_name}` ships with Coding Assistant and cannot be removed"
                 ),
                 bundle: Some(bundle_name),
                 version,
@@ -5223,7 +5223,7 @@ async fn remove(
                 enabled: Some(initial_plugin.enabled),
                 code: "not-removable",
                 diagnostic: format!(
-                    "plugin `{bundle_name}` has no .installed-from record, so Codewhale refuses to remove it"
+                    "plugin `{bundle_name}` has no .installed-from record, so Coding Assistant refuses to remove it"
                 ),
                 bundle: Some(bundle_name),
                 version,
@@ -5366,7 +5366,7 @@ async fn remove(
                     enabled: None,
                     code: "not-removable",
                     diagnostic: format!(
-                        "plugin `{plugin_name}` has no valid regular .installed-from record, so Codewhale refuses to remove it"
+                        "plugin `{plugin_name}` has no valid regular .installed-from record, so Coding Assistant refuses to remove it"
                     ),
                     bundle: Some(plugin_name),
                     version,
@@ -5382,7 +5382,7 @@ async fn remove(
                     changed: false,
                     enabled: None,
                     code: "operation-error",
-                    diagnostic: "Codewhale removes a plugin as a whole; use the bundle name"
+                    diagnostic: "Coding Assistant removes a plugin as a whole; use the bundle name"
                         .to_string(),
                     bundle: Some(name),
                     version,
@@ -5640,7 +5640,7 @@ async fn remove(
             let mut truncated = false;
             let safe_leaf = sanitize_inline(&leaf, MAX_NAME_BYTES, &mut truncated);
             let data_warning = format!(
-                "kept plugin data folder at ~/.codewhale/extension-host/data/plugins/{safe_leaf}"
+                "kept plugin data folder at ~/.coding-assistant/extension-host/data/plugins/{safe_leaf}"
             );
             let ws_for_approver = canon_ws_now
                 .as_deref()
@@ -5814,7 +5814,7 @@ async fn toggle(
                 changed: false,
                 enabled: None,
                 code: "operation-error",
-                diagnostic: "Codewhale switches a plugin as a whole; use set_bundle".to_string(),
+                diagnostic: "Coding Assistant switches a plugin as a whole; use set_bundle".to_string(),
                 bundle: Some(plugin_name),
                 version: None,
                 warnings: Vec::new(),
@@ -5863,7 +5863,7 @@ async fn toggle(
             enabled: Some(initial_plugin.enabled),
             code: "management-required",
             diagnostic: format!(
-                "built-in plugin `{bundle_name}` ships with Codewhale and cannot be switched here"
+                "built-in plugin `{bundle_name}` ships with Coding Assistant and cannot be switched here"
             ),
             bundle: Some(bundle_name),
             version,
@@ -6039,7 +6039,7 @@ async fn toggle(
                     changed: false,
                     enabled: None,
                     code: "operation-error",
-                    diagnostic: "Codewhale switches a plugin as a whole; use set_bundle"
+                    diagnostic: "Coding Assistant switches a plugin as a whole; use set_bundle"
                         .to_string(),
                     bundle: Some(name),
                     version,
@@ -6087,7 +6087,7 @@ async fn toggle(
             enabled: Some(plugin_now.enabled),
             code: "management-required",
             diagnostic: format!(
-                "built-in plugin `{bundle_name}` ships with Codewhale and cannot be switched here"
+                "built-in plugin `{bundle_name}` ships with Coding Assistant and cannot be switched here"
             ),
             bundle: Some(bundle_name),
             version,

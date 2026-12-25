@@ -3,7 +3,7 @@ use super::*;
 use crate::llm_client::mock::MockLlmClient;
 use crate::purge::{PREVIEW_APPLY_LABEL, PREVIEW_CANCEL_LABEL};
 use crate::tools::user_input::{UserInputAnswer, UserInputAnswerKind, UserInputResponse};
-use codewhale_models::{ContentBlock, MessageResponse, Usage};
+use coding_assistant_models::{ContentBlock, MessageResponse, Usage};
 
 fn purge_response(operations: serde_json::Value) -> MessageResponse {
     MessageResponse {
@@ -65,14 +65,14 @@ impl crate::core::model_client::ModelClient for StalledPlanner {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<MessageResponse> {
         std::future::pending().await
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         unreachable!()
     }
@@ -122,7 +122,7 @@ where
 async fn purge_preview_then_confirm_applies_the_same_operations_once() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _cost = crate::cost_status::test_scope();
     let workspace = tempdir().unwrap();
     let mock = Arc::new(MockLlmClient::new(Vec::new()));
@@ -202,7 +202,7 @@ async fn purge_cancel_leaves_history_offload_storage_and_prefix_state_untouched(
     for via_choice in [false, true] {
         let _env = lock_test_env();
         let home = tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost = crate::cost_status::test_scope();
         let workspace = tempdir().unwrap();
         let mock = Arc::new(MockLlmClient::new(Vec::new()));
@@ -222,7 +222,7 @@ async fn purge_cancel_leaves_history_offload_storage_and_prefix_state_untouched(
         let session_id = engine.session.id.clone();
         let artifacts = session_artifacts_dir(home.path(), &session_id);
         engine.session.prefix_stability =
-            Some(codewhale_core::prefix_cache::PrefixStabilityManager::new_unpinned());
+            Some(coding_assistant_core::prefix_cache::PrefixStabilityManager::new_unpinned());
         let history_before = engine
             .session
             .prefix_stability
@@ -311,7 +311,7 @@ async fn purge_cancel_leaves_history_offload_storage_and_prefix_state_untouched(
 async fn purge_preview_wait_remains_cancellable_by_engine_handle() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _cost = crate::cost_status::test_scope();
     let workspace = tempdir().unwrap();
     let mock = Arc::new(MockLlmClient::new(Vec::new()));
@@ -376,7 +376,7 @@ async fn purge_preview_wait_remains_cancellable_by_engine_handle() {
 async fn cancelling_while_the_model_plans_ends_the_purge() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _cost = crate::cost_status::test_scope();
     let workspace = tempdir().unwrap();
     let (mut engine, handle) = Engine::new_with_model_client(
@@ -419,7 +419,7 @@ async fn cancelling_while_the_model_plans_ends_the_purge() {
 async fn an_unanswered_purge_preview_expires_without_changing_anything() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _cost = crate::cost_status::test_scope();
     let workspace = tempdir().unwrap();
     let mock = Arc::new(MockLlmClient::new(Vec::new()));
@@ -503,7 +503,7 @@ async fn a_host_that_cannot_ask_purges_only_with_full_access() {
     ] {
         let _env = lock_test_env();
         let home = tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost = crate::cost_status::test_scope();
         let workspace = tempdir().unwrap();
         let mock = Arc::new(MockLlmClient::new(Vec::new()));

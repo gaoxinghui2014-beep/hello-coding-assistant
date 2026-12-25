@@ -21,7 +21,7 @@ use crate::route::{
     RouteCapabilities, RouteLimits, opencode_zen_endpoint_key_for_npm,
 };
 
-pub const REGISTRY_SCHEMA: &str = "codewhale.registry.v1";
+pub const REGISTRY_SCHEMA: &str = "coding-assistant.registry.v1";
 pub const REGISTRY_CHANNEL: &str = "registry";
 pub const MAX_REGISTRY_PAYLOAD_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REGISTRY_ENVELOPE_BYTES: usize = MAX_REGISTRY_PAYLOAD_BYTES / 3 * 4 + 64 * 1024;
@@ -705,7 +705,7 @@ impl BuiltinNames {
     }
 
     fn reserved_env(&self, env_var: &str) -> bool {
-        env_var.starts_with("CODEWHALE_")
+        env_var.starts_with("CODING_ASSISTANT_")
             || env_var.starts_with("DEEPSEEK_")
             || self.env_vars.contains(env_var)
     }

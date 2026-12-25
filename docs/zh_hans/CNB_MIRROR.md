@@ -3,10 +3,10 @@
 > 英文原文：[CNB_MIRROR.md](../CNB_MIRROR.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-10-06。
 
-`cnb.cool/codewhale.net/codewhale` 是这个 GitHub 仓库的单向镜像，服务那些
+`cnb.cool/coding-assistant.net/coding-assistant` 是这个 GitHub 仓库的单向镜像，服务那些
 GitHub 慢或无法访问的网络环境（主要是中国大陆）。镜像会收到：`main` 的每一次
 推送，以及每个完整 GitHub Release 已发布后的 `v*` 发布标签。GitCode 镜像
-（`gitcode.com/HunterBown/Codewhale`）通过
+（`gitcode.com/HunterBown/CodingAssistant`）通过
 [`Sync to GitCode`](../../.github/workflows/sync-gitcode.yml) 收到相同的 `main`
 和发布标签；它只提供源码，没有二进制 release。
 
@@ -16,7 +16,7 @@ GitHub 慢或无法访问的网络环境（主要是中国大陆）。镜像会�
 GitHub、npm 与 npmmirror 的最新已发布版本为 **0.10.0**，两个 npm 注册表的
 包装器压缩包字节与完整性值一致。CNB 最新二进制 release 仍是 **0.9.9**；
 `v0.10.0` 的源码标签存在，但其标签构建在发布说明检查处失败，编译和上传未完成。
-该版本 CNB 校验清单返回 404，所以不能宣称 `CODEWHALE_USE_CNB_MIRROR=1`
+该版本 CNB 校验清单返回 404，所以不能宣称 `CODING_ASSISTANT_USE_CNB_MIRROR=1`
 可安装 0.10.0。0.10.1 在发布前仅是 `main` 上的源码候选版。
 
 先验证标签指向相同源码，再验证该版本的 release、资产和校验清单实际存在。
@@ -27,17 +27,17 @@ GitHub、npm 与 npmmirror 的最新已发布版本为 **0.10.0**，两个 npm �
 ## 来源
 
 **GitHub 是唯一的权威源。** 所有发布、标签和源代码都源自
-`github.com/codewhale-hq/Codewhale`。CNB 镜像是 `Sync to CNB` 工作流维护的只读副本，
+`github.com/coding-assistant-hq/CodingAssistant`。CNB 镜像是 `Sync to CNB` 工作流维护的只读副本，
 它存在的唯一目的，是服务 GitHub 被 GFW 封锁或连接缓慢的用户。
 
-每个 CNB 发布都附带 `codewhale-artifacts-sha256.txt`，这是 CNB 构建的
+每个 CNB 发布都附带 `coding-assistant-artifacts-sha256.txt`，这是 CNB 构建的
 Linux x64 二进制的 SHA256 清单，由 GitHub 上打标签的同一个源码提交生成。
 （CNB 从源码构建，所以这些校验和对应的是 CNB 构建的产物，不是 GitHub 的发布
 资产。）用它校验下载下来的二进制文件：
 
 ```bash
 # Verify a downloaded CNB binary against the CNB manifest
-sha256sum -c codewhale-artifacts-sha256.txt --ignore-missing
+sha256sum -c coding-assistant-artifacts-sha256.txt --ignore-missing
 ```
 
 ## 工作方式
@@ -54,7 +54,7 @@ sha256sum -c codewhale-artifacts-sha256.txt --ignore-missing
   验证 GitHub 已公开的完整资产清单及不可变的源码提交。
 - **认证：** HTTPS basic auth，用户名为 `cnb`，密码是仓库 secret
   `CNB_GIT_TOKEN`。fork 永远不会继承这个 secret，所以 `sync` 作业只在仓库所有者为
-  `codewhale-hq` 时运行；在 fork 上会被跳过而不是失败。本仓库中 secret 缺失或拼写
+  `coding-assistant-hq` 时运行；在 fork 上会被跳过而不是失败。本仓库中 secret 缺失或拼写
   错误时，push 步骤仍会失败。
 - **范围：** 只推送触发本次运行的那个 ref。标签推送就推送该标签；分支同步推送
   `main`。其他分支和 dependabot ref 有意*不*镜像。
@@ -72,10 +72,10 @@ CNB 流水线配置也纳入 GitHub 的源码管理，位置是
 当 CNB 收到 `v*` 标签时，根目录的 `.cnb.yml` 标签流水线会从源码构建 Linux x64
 发布资产，并发布一个 CNB release，包含：
 
-- `codewhale-linux-x64`
-- `codew-linux-x64`
-- `codewhale-tui-linux-x64`（仅作兼容用的发布文件名，不是第三个已安装命令）
-- `codewhale-artifacts-sha256.txt`
+- `coding-assistant-linux-x64`
+- `ca-linux-x64`
+- `coding-assistant-tui-linux-x64`（仅作兼容用的发布文件名，不是第三个已安装命令）
+- `coding-assistant-artifacts-sha256.txt`
 
 这样，能访问 CNB 但访问不了 GitHub 的用户就有了一条 CNB 原生的发布路径。
 GitHub 仍是 macOS/Windows 的权威发布矩阵；CNB 标签流水线则是更适配中国网络的
@@ -93,7 +93,7 @@ CNB 不会提前发布该版本。已有 CNB 标签必须与源码一致；恢�
 - `cargo check --workspace --all-targets --locked`
 - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`
 - `cargo test --workspace --all-features --locked`
-- `cargo build --release --locked -p codewhale-cli --bin codewhale`
+- `cargo build --release --locked -p coding-assistant-cli --bin coding-assistant`
 - `node scripts/release/npm-wrapper-smoke.js`
 
 匹配 `work/v*` 的发布分支还会运行
@@ -107,19 +107,19 @@ CNB 不会提前发布该版本。已有 CNB 标签必须与源码一致；恢�
 
 ```bash
 # Quick check: does the new tag exist on CNB?
-git ls-remote https://cnb.cool/codewhale.net/codewhale.git \
+git ls-remote https://cnb.cool/coding-assistant.net/coding-assistant.git \
     refs/tags/vX.Y.Z
 
 # Quick check: is CNB's main at the same commit as origin/main?
-gh_main=$(git ls-remote https://github.com/codewhale-hq/Codewhale.git refs/heads/main | awk '{print $1}')
-cnb_main=$(git ls-remote https://cnb.cool/codewhale.net/codewhale.git refs/heads/main | awk '{print $1}')
+gh_main=$(git ls-remote https://github.com/coding-assistant-hq/CodingAssistant.git refs/heads/main | awk '{print $1}')
+cnb_main=$(git ls-remote https://cnb.cool/coding-assistant.net/coding-assistant.git refs/heads/main | awk '{print $1}')
 test "$gh_main" = "$cnb_main" && echo "in sync" || echo "DIVERGED: gh=$gh_main cnb=$cnb_main"
 ```
 
 或者直接查看工作流运行：
 
 ```bash
-gh run list --workflow=sync-cnb.yml --repo codewhale-hq/Codewhale --limit 5
+gh run list --workflow=sync-cnb.yml --repo coding-assistant-hq/CodingAssistant --limit 5
 ```
 
 如果该发布标签最近一次运行是 `success`，说明镜像已经跟上。如果是 `failure`，
@@ -138,10 +138,10 @@ workflow dispatch 路径。
 
 ```bash
 # Prefer rerunning the existing failed tag run when one exists.
-gh run rerun <failed-tag-run-id> --repo codewhale-hq/Codewhale
+gh run rerun <failed-tag-run-id> --repo coding-assistant-hq/CodingAssistant
 
 # If no tag run exists, dispatch from the exact existing release tag.
-gh workflow run sync-cnb.yml --repo codewhale-hq/Codewhale --ref vX.Y.Z
+gh workflow run sync-cnb.yml --repo coding-assistant-hq/CodingAssistant --ref vX.Y.Z
 ```
 
 修复标签时不要省略 `--ref`：在默认分支上 dispatch 同步的是 `main`，
@@ -155,25 +155,25 @@ gh workflow run sync-cnb.yml --repo codewhale-hq/Codewhale --ref vX.Y.Z
 1. 登录 `cnb.cool`，生成一个带 `repo`（push）权限的新个人访问 token。
 2. 更新 `CNB_GIT_TOKEN` 仓库 secret：
    ```bash
-   gh secret set CNB_GIT_TOKEN --repo codewhale-hq/Codewhale
+   gh secret set CNB_GIT_TOKEN --repo coding-assistant-hq/CodingAssistant
    ```
 3. 在最近的提交上重新触发工作流：
    ```bash
-   gh workflow run sync-cnb.yml --repo codewhale-hq/Codewhale
+   gh workflow run sync-cnb.yml --repo coding-assistant-hq/CodingAssistant
    ```
 4. 用 `gh run list --workflow=sync-cnb.yml` 确认运行成功。
 
-## 二进制发布资产与 `codewhale update`
+## 二进制发布资产与 `coding-assistant update`
 
 CNB 现在用纳入源码管理的 `.cnb.yml` 流水线，为 `v*` 标签构建 Linux x64 资产。
 GitHub 仍是 macOS/Windows 的权威发布矩阵。
 
 ### 自动选择来源（Linux x64）
 
-在 Linux x64 上，`codewhale update` 会在下载任何大文件之前先选好资产来源。
+在 Linux x64 上，`coding-assistant update` 会在下载任何大文件之前先选好资产来源。
 确定目标标签后，它会**同时**向 GitHub Releases 和 CNB release 请求该标签的
-`codewhale-artifacts-sha256.txt`。哪个来源先应答、而且清单里列出了
-`codewhale-linux-x64`，就采用哪个；晚到一方的应答会被丢弃。
+`coding-assistant-artifacts-sha256.txt`。哪个来源先应答、而且清单里列出了
+`coding-assistant-linux-x64`，就采用哪个；晚到一方的应答会被丢弃。
 
 这依赖三个性质：
 
@@ -186,19 +186,19 @@ GitHub 仍是 macOS/Windows 的权威发布矩阵。
 - **选择过程不会改变安装哪个发布版本。** 标签仍然来自 GitHub 的稳定版或
   测试版查询，所以 `--beta` 的含义不变；探针只决定该标签的字节从哪里取。
 
-`codewhale update` 和 `codewhale update --check` 都会把结果打印为
+`coding-assistant update` 和 `coding-assistant update --check` 都会把结果打印为
 `Release source:` 行，安装后的摘要也会再重复一遍，因此事后可以查到某个二进制
 文件来自哪个来源。
 
 其他所有目标平台都只有一个权威来源：CNB 只发布 Linux x64，别的都不发，
 所以 macOS、Windows、Android 和 Linux arm64 不会与 CNB 竞争；Linux riscv64
 仍明确不支持。不过所有受支持的自更新路径都要求校验和：选中的来源必须为确切
-平台上那个二进制文件发布一条有效的 `codewhale-artifacts-sha256.txt` 记录，
-否则 `codewhale update` 会在下载该二进制文件之前停下。没有未经验证的安装回退。
+平台上那个二进制文件发布一条有效的 `coding-assistant-artifacts-sha256.txt` 记录，
+否则 `coding-assistant update` 会在下载该二进制文件之前停下。没有未经验证的安装回退。
 
-设置 `CODEWHALE_RELEASE_BASE_URL`（或它的旧别名）或 `CODEWHALE_USE_CNB_MIRROR`
+设置 `CODING_ASSISTANT_RELEASE_BASE_URL`（或它的旧别名）或 `CODING_ASSISTANT_USE_CNB_MIRROR`
 会完全关闭来源选择：显式指定了哪个来源，就用哪个，包括它自己的校验和清单；
-其中 `CODEWHALE_RELEASE_BASE_URL` 优先于 `CODEWHALE_USE_CNB_MIRROR`。
+其中 `CODING_ASSISTANT_RELEASE_BASE_URL` 优先于 `CODING_ASSISTANT_USE_CNB_MIRROR`。
 
 ### 手动路径
 
@@ -206,29 +206,29 @@ GitHub 仍是 macOS/Windows 的权威发布矩阵。
 
 - **从 CNB 镜像 `cargo install`：**
   ```bash
-  cargo install --git https://cnb.cool/codewhale.net/codewhale --tag vX.Y.Z codewhale-cli --locked
+  cargo install --git https://cnb.cool/coding-assistant.net/coding-assistant --tag vX.Y.Z coding-assistant-cli --locked
   ```
-  当前的 `codewhale` 二进制文件在进程内运行 TUI。Cargo 用户如果想要那个可选的
-  短命令，可以在它旁边加一个 `codew` 符号链接；不需要另外安装 `codewhale-tui`。
+  当前的 `coding-assistant` 二进制文件在进程内运行 TUI。Cargo 用户如果想要那个可选的
+  短命令，可以在它旁边加一个 `ca` 符号链接；不需要另外安装 `coding-assistant-tui`。
   Linux 构建期依赖（Debian/Ubuntu 上的 `build-essential`、`pkg-config`、
   `libdbus-1-dev`）是必需项 —— 参见
   [INSTALL.md](./INSTALL.md#4-通过-cargo-安装任何-tier-1-rust-目标)。
 
 - **CNB 发布资产**（Linux x64），前提是对应的 CNB 标签流水线已成功完成。
-  从 `vX.Y.Z` 的 CNB release 下载 `codewhale-linux-x64`、`codew-linux-x64` 和
-  `codewhale-artifacts-sha256.txt`，然后对照清单校验二进制文件。发布的
-  `codewhale-tui-linux-x64` 文件是给旧客户端用的桥接文件，当前安装不需要它。
+  从 `vX.Y.Z` 的 CNB release 下载 `coding-assistant-linux-x64`、`ca-linux-x64` 和
+  `coding-assistant-artifacts-sha256.txt`，然后对照清单校验二进制文件。发布的
+  `coding-assistant-tui-linux-x64` 文件是给旧客户端用的桥接文件，当前安装不需要它。
   在 Linux x64 和 OpenHarmony x64 上，npm 包装器会针对确切的包版本，同时探测
   该 CNB 校验和清单与 GitHub Releases，然后锁定第一个 HTTP 响应和清单都校验
-  通过的来源；它不会等待缓慢的 GitHub 二进制下载。设 `CODEWHALE_USE_CNB_MIRROR=1`
-  可以只走 CNB，设 `CODEWHALE_RELEASE_BASE_URL` 可以跳过这场竞争。其他平台
-  必须用 GitHub，或用完整的 `CODEWHALE_RELEASE_BASE_URL` 镜像。
+  通过的来源；它不会等待缓慢的 GitHub 二进制下载。设 `CODING_ASSISTANT_USE_CNB_MIRROR=1`
+  可以只走 CNB，设 `CODING_ASSISTANT_RELEASE_BASE_URL` 可以跳过这场竞争。其他平台
+  必须用 GitHub，或用完整的 `CODING_ASSISTANT_RELEASE_BASE_URL` 镜像。
 
-- **`CODEWHALE_RELEASE_BASE_URL`** 环境变量，前提是存在发布资产的 CDN 镜像。
-  npm 包装器安装器和 `codewhale update` 会读取这个变量来重定向二进制下载。
-  对 `codewhale update`，还要设置 `CODEWHALE_VERSION=X.Y.Z`，这样更新器不用
+- **`CODING_ASSISTANT_RELEASE_BASE_URL`** 环境变量，前提是存在发布资产的 CDN 镜像。
+  npm 包装器安装器和 `coding-assistant update` 会读取这个变量来重定向二进制下载。
+  对 `coding-assistant update`，还要设置 `CODING_ASSISTANT_VERSION=X.Y.Z`，这样更新器不用
   联系 GitHub 也能标出镜像上的发布版本。指向的目录必须包含
-  `codewhale-artifacts-sha256.txt` 和各平台二进制文件；格式与 GitHub Release
+  `coding-assistant-artifacts-sha256.txt` 和各平台二进制文件；格式与 GitHub Release
   的资产目录一致。更早的 `DEEPSEEK_TUI_*` 名字仍可作为兼容别名使用。
 
 ## 从 CNB 克隆
@@ -236,7 +236,7 @@ GitHub 仍是 macOS/Windows 的权威发布矩阵。
 想要稳定的安装，请从下面这个地址克隆 `main` 或某个发布标签：
 
 ```bash
-https://cnb.cool/codewhale.net/codewhale.git
+https://cnb.cool/coding-assistant.net/coding-assistant.git
 ```
 
 镜像会收到 `main` 和发布标签。当 CNB 工作流或凭据不健康时，

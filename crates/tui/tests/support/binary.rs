@@ -1,18 +1,18 @@
 //! Canonical executable lookup shared by both mounted acceptance harnesses.
 //!
-//! The Engine crate is a library. Build `codewhale-cli --bin codewhale` before
+//! The Engine crate is a library. Build `coding-assistant-cli --bin coding-assistant` before
 //! acceptance tests, or supply QA_TUI_BIN for a deliberately selected QA build.
 
 use std::path::{Path, PathBuf};
 
-pub fn codewhale() -> PathBuf {
+pub fn coding_assistant() -> PathBuf {
     let qa = std::env::var_os("QA_TUI_BIN")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from);
-    let cargo = std::env::var_os("CARGO_BIN_EXE_codewhale")
+    let cargo = std::env::var_os("CARGO_BIN_EXE_coding-assistant")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .or_else(|| option_env!("CARGO_BIN_EXE_codewhale").map(PathBuf::from));
+        .or_else(|| option_env!("CARGO_BIN_EXE_coding-assistant").map(PathBuf::from));
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(Path::parent)
@@ -61,7 +61,7 @@ fn resolve(
     } else {
         directory
     };
-    let name = format!("codewhale{}", std::env::consts::EXE_SUFFIX);
+    let name = format!("coding-assistant{}", std::env::consts::EXE_SUFFIX);
     let adjacent = directory.join(&name);
     if adjacent.is_file() {
         return Ok(adjacent);
@@ -92,14 +92,14 @@ fn require_file(path: PathBuf) -> Result<PathBuf, String> {
         } else {
             path.canonicalize().map_err(|error| {
                 format!(
-                    "cannot resolve selected Codewhale executable {} before changing workspace: {error}",
+                    "cannot resolve selected Coding Assistant executable {} before changing workspace: {error}",
                     path.display()
                 )
             })
         }
     } else {
         Err(format!(
-            "canonical Codewhale executable is missing at {}: build `cargo build -p codewhale-cli --bin codewhale --locked` before Engine acceptance tests, or set QA_TUI_BIN to the intended QA binary",
+            "canonical Coding Assistant executable is missing at {}: build `cargo build -p coding-assistant-cli --bin coding-assistant --locked` before Engine acceptance tests, or set QA_TUI_BIN to the intended QA binary",
             path.display()
         ))
     }
@@ -137,8 +137,8 @@ mod tests {
         let root = tempfile::TempDir::new().unwrap();
         let debug = root.path().join("target with spaces").join("debug");
         std::fs::create_dir_all(debug.join("deps")).unwrap();
-        let canonical = debug.join(format!("codewhale{}", std::env::consts::EXE_SUFFIX));
-        let legacy = debug.join(format!("codewhale-tui{}", std::env::consts::EXE_SUFFIX));
+        let canonical = debug.join(format!("coding-assistant{}", std::env::consts::EXE_SUFFIX));
+        let legacy = debug.join(format!("coding-assistant-tui{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(&legacy, b"legacy").unwrap();
         let executable = debug.join("deps").join("integration-hash");
         assert!(
@@ -167,7 +167,7 @@ mod tests {
     fn explicit_qa_selection_wins_and_a_missing_selection_never_falls_back() {
         let root = tempfile::TempDir::new().unwrap();
         let qa = root.path().join("selected release");
-        let cargo = root.path().join("codewhale");
+        let cargo = root.path().join("coding-assistant");
         std::fs::write(&qa, b"qa").unwrap();
         std::fs::write(&cargo, b"cargo").unwrap();
         assert_eq!(
@@ -197,7 +197,7 @@ mod tests {
             };
             std::fs::create_dir_all(&final_profile).unwrap();
             let canonical =
-                final_profile.join(format!("codewhale{}", std::env::consts::EXE_SUFFIX));
+                final_profile.join(format!("coding-assistant{}", std::env::consts::EXE_SUFFIX));
             std::fs::write(&canonical, b"canonical").unwrap();
             let test = match triple {
                 Some(triple) => cache.join(triple).join("debug/deps/integration-hash"),
@@ -220,7 +220,7 @@ mod tests {
             };
             std::fs::create_dir_all(&final_profile).unwrap();
             let canonical =
-                final_profile.join(format!("codewhale{}", std::env::consts::EXE_SUFFIX));
+                final_profile.join(format!("coding-assistant{}", std::env::consts::EXE_SUFFIX));
             std::fs::write(&canonical, b"canonical").unwrap();
             let build_profile = match triple {
                 Some(triple) => cache.join(triple).join("debug"),
@@ -229,7 +229,7 @@ mod tests {
             for profile_dir in [&final_profile, &build_profile] {
                 let unit = profile_dir
                     .join("build")
-                    .join("codewhale-tui")
+                    .join("coding-assistant-tui")
                     .join("0123456789abcdef")
                     .join("out");
                 std::fs::create_dir_all(&unit).unwrap();

@@ -1,23 +1,23 @@
 [package]
-name = "codewhale-skill-install"
+name = "coding-assistant-skill-install"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Codewhale community-skill installer, package digests and skill frontmatter"
+description = "Coding Assistant community-skill installer, package digests and skill frontmatter"
 
 [lints]
 workspace = true
 
 [features]
-test-support = ["codewhale-net/test-support"]
+test-support = ["coding-assistant-net/test-support"]
 
 [dependencies]
 anyhow.workspace = true
-codewhale-net = { path = "../net", version = "0.10.6" }
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-util = { path = "../util", version = "0.10.6" }
+coding-assistant-net = { path = "../net", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-util = { path = "../util", version = "0.10.6" }
 flate2 = "1.1"
 futures-util = "0.3.31"
 reqwest = { workspace = true, features = ["stream"] }
@@ -32,4 +32,4 @@ tokio.workspace = true
 yaml-rust2.workspace = true
 
 [dev-dependencies]
-codewhale-net = { path = "../net", version = "0.10.6", features = ["test-support"] }
+coding-assistant-net = { path = "../net", version = "0.10.6", features = ["test-support"] }

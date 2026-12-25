@@ -23,10 +23,10 @@
 //! # Why trait-level (not engine-level)
 //!
 //! As of v0.6.7 the engine (`crates/engine/src/core/engine.rs`) holds a concrete
-//! `Option<CodewhaleClient>` — the [`LlmClient`] trait is implemented but no
+//! `Option<CodingAssistantClient>` — the [`LlmClient`] trait is implemented but no
 //! consumer takes `Arc<dyn LlmClient>` or generic `<C: LlmClient>`. Wiring the
 //! mock into a full engine turn-loop therefore requires a separate refactor:
-//! every `Option<CodewhaleClient>` consumer (engine, registry, rlm, review,
+//! every `Option<CodingAssistantClient>` consumer (engine, registry, rlm, review,
 //! cycle_manager, compaction, subagent) must move to `Arc<dyn LlmClient>`.
 //!
 //! Per the v0.7.0 mock-LLM issue (the parent of this file): "If the engine's
@@ -54,8 +54,8 @@ use futures_util::StreamExt;
 
 use crate::llm_client::LlmClient;
 use crate::llm_client::mock::{MockLlmClient, canned};
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Delta, Message, MessageRequest, StreamEvent, Usage};
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Delta, Message, MessageRequest, StreamEvent, Usage};
 
 // === Helpers ===============================================================
 
@@ -296,7 +296,7 @@ async fn tool_call_round_trip_streams_args_then_continues() {
     while let Some(ev) = s1.next().await {
         match ev.unwrap() {
             StreamEvent::ContentBlockStart { content_block, .. } => {
-                use codewhale_models::ContentBlockStart;
+                use coding_assistant_models::ContentBlockStart;
                 if let ContentBlockStart::ToolUse { name, .. } = content_block {
                     assert_eq!(name, "read_file");
                     tool_use_seen = true;
@@ -363,7 +363,7 @@ async fn parallel_tool_calls_preserve_ordering_in_turn_payload() {
             content_block,
         } = ev.unwrap()
         {
-            use codewhale_models::ContentBlockStart;
+            use coding_assistant_models::ContentBlockStart;
             if let ContentBlockStart::ToolUse { id, .. } = content_block {
                 starts.push((index, id));
             }
@@ -379,7 +379,7 @@ async fn parallel_tool_calls_preserve_ordering_in_turn_payload() {
 
 #[tokio::test]
 async fn compaction_non_streaming_returns_queued_message_response() {
-    use codewhale_models::MessageResponse;
+    use coding_assistant_models::MessageResponse;
 
     let mock = MockLlmClient::new(vec![]);
     mock.push_message_response(MessageResponse {
@@ -467,7 +467,7 @@ Child results are self-reports; verify side effects with tools like read_file or
     while let Some(ev) = stream.next().await {
         match ev.unwrap() {
             StreamEvent::ContentBlockStart { content_block, .. } => {
-                use codewhale_models::ContentBlockStart;
+                use coding_assistant_models::ContentBlockStart;
                 if let ContentBlockStart::ToolUse { name, .. } = content_block {
                     tool_name = Some(name);
                 }
@@ -555,7 +555,7 @@ fn compaction_config_defaults_are_enabled_for_session_survivability() {
     // The production `CompactionConfig::default()` is exercised by
     // `compaction::tests::should_compact_respects_enabled_flag` etc.
     let config =
-        codewhale_models::compaction_threshold_for_model_at_percent("deepseek-v4-pro", 80.0);
+        coding_assistant_models::compaction_threshold_for_model_at_percent("deepseek-v4-pro", 80.0);
     // Verify the threshold is reasonable (> 0 and < context window).
     assert!(config > 0, "compaction threshold must be positive");
     assert!(config < 1_000_000, "compaction threshold must be below 1M");

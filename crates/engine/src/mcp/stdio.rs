@@ -5,7 +5,7 @@ use tokio::process::ChildStdout;
 use super::McpTransport;
 use super::process_broker::BrokerSession;
 use super::wire::{MAX_MCP_RESPONSE_BYTES, read_line_capped};
-use codewhale_mcp::config::McpServerConfig;
+use coding_assistant_mcp::config::McpServerConfig;
 
 pub(super) struct StdioTransport {
     pub(super) session: BrokerSession,
@@ -36,7 +36,7 @@ impl StdioTransport {
         command: &str,
         config: &McpServerConfig,
         cancel_token: tokio_util::sync::CancellationToken,
-        auth_context: std::sync::Arc<dyn codewhale_runtime::credentials::AuthContext>,
+        auth_context: std::sync::Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     ) -> Result<Self> {
         let (session, stdout) = BrokerSession::spawn_with_auth_context(
             server_name,

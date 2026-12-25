@@ -5,8 +5,8 @@ use crate::runtime_threads::{
 };
 use crate::session_manager::create_saved_session_with_id_and_mode;
 use crate::test_support::{EnvVarGuard, lock_test_env};
-use codewhale_models::{ContentBlock, Message, Role};
-use codewhale_runtime::config::Config;
+use coding_assistant_models::{ContentBlock, Message, Role};
+use coding_assistant_runtime::config::Config;
 
 fn text(role: Role, text: &str) -> Message {
     Message {
@@ -28,7 +28,7 @@ fn fixture_config() -> Config {
     config
 }
 
-/// An isolated Codewhale home whose sessions directory is the configured
+/// An isolated Coding Assistant home whose sessions directory is the configured
 /// one, so store confinement holds for fixtures created under it.
 struct Fixture {
     sessions: SessionManager,
@@ -42,10 +42,10 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let home = tempfile::tempdir().expect("home");
-        let guard = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let runtime = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+        let guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let runtime = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let legacy_runtime = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
-        let tasks = EnvVarGuard::remove("CODEWHALE_TASKS_DIR");
+        let tasks = EnvVarGuard::remove("CODING_ASSISTANT_TASKS_DIR");
         let sessions = SessionManager::default_location().expect("sessions");
         Self {
             sessions,
@@ -480,7 +480,7 @@ fn reconcile_is_bounded_and_single_flight() {
         .write(true)
         .open(fx.dir().join(RECONCILE_LOCK_FILE))
         .unwrap();
-    assert!(codewhale_util::lock::try_lock_file_exclusive(&lock).unwrap());
+    assert!(coding_assistant_util::lock::try_lock_file_exclusive(&lock).unwrap());
     let skipped = fx.run();
     assert!(skipped.skipped_concurrent);
 }
@@ -552,7 +552,7 @@ fn summary_notice_and_doctor_line_name_what_changed() {
         ..ReconcileSummary::default()
     };
     let notice = incomplete.notice().unwrap();
-    assert_eq!(notice, "Session check incomplete · codewhale doctor --full");
+    assert_eq!(notice, "Session check incomplete · coding-assistant doctor --full");
     assert!(incomplete.doctor_detail().contains(&incomplete.errors[0]));
 
     let changed = ReconcileSummary {
@@ -569,7 +569,7 @@ fn summary_notice_and_doctor_line_name_what_changed() {
     assert!(notice.contains("2 recovered"), "{notice}");
     assert!(notice.contains("5 stale links cleared"), "{notice}");
     assert!(notice.contains("140 unused items set aside"), "{notice}");
-    assert!(notice.ends_with("codewhale doctor --full"), "{notice}");
+    assert!(notice.ends_with("coding-assistant doctor --full"), "{notice}");
     let detail = changed.doctor_detail();
     assert!(detail.contains("/tmp/set-aside"), "{detail}");
     assert!(detail.contains("140 stores"), "{detail}");

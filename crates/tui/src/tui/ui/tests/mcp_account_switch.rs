@@ -1,7 +1,7 @@
 use super::*;
 use crate::tui::app::{McpUiAction, PendingMcpLogin};
 use crate::tui::ui::mcp_account::McpLoginProgress;
-use codewhale_engine::mcp::oauth::{McpOAuthAccount, McpOAuthIntent};
+use coding_assistant_engine::mcp::oauth::{McpOAuthAccount, McpOAuthIntent};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWriteExt;
@@ -11,14 +11,14 @@ use tokio_util::sync::CancellationToken;
 async fn mcp_reconnect_and_switch_account_start_cancellable_flows_and_ignore_late_mailboxes() {
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut app = create_test_app();
     app.workspace = temp.path().to_path_buf();
     app.mcp_config_path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &app.mcp_config_path,
         "stalled".to_string(),
         None,
@@ -226,8 +226,8 @@ fn switch_completion_shows_account_and_schedules_reconnect() {
 async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_drops_connection() {
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -235,7 +235,7 @@ async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_d
     let mut app = create_test_app();
     app.workspace = temp.path().to_path_buf();
     app.mcp_config_path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &app.mcp_config_path,
         "stalled".to_string(),
         None,
@@ -244,7 +244,7 @@ async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_d
         None,
     )
     .unwrap();
-    let stored: codewhale_engine::mcp::oauth::StoredMcpOAuthTokens =
+    let stored: coding_assistant_engine::mcp::oauth::StoredMcpOAuthTokens =
         serde_json::from_value(serde_json::json!({
             "server_name": "stalled",
             "url": url,
@@ -259,7 +259,7 @@ async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_d
             "account": {"label": "old@example.com", "workspace": "OldOrg"}
         }))
         .unwrap();
-    codewhale_engine::mcp::oauth::save_oauth_tokens(&stored).unwrap();
+    coding_assistant_engine::mcp::oauth::save_oauth_tokens(&stored).unwrap();
     let mut mock = mock_engine_handle();
     let config = Config::default();
     handle_mcp_ui_action(
@@ -305,7 +305,7 @@ async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_d
     .expect("metadata discovery answered");
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
-            if codewhale_engine::mcp::oauth::load_oauth_tokens("stalled", &url)
+            if coding_assistant_engine::mcp::oauth::load_oauth_tokens("stalled", &url)
                 .unwrap()
                 .is_none()
             {
@@ -346,7 +346,7 @@ async fn esc_during_stalled_discovery_after_grant_clear_reports_signed_out_and_d
     assert!(toast.contains("signed out"), "{toast}");
     assert!(toast.contains("cleared"), "{toast}");
     assert!(
-        codewhale_engine::mcp::oauth::load_oauth_tokens("stalled", &url)
+        coding_assistant_engine::mcp::oauth::load_oauth_tokens("stalled", &url)
             .unwrap()
             .is_none()
     );

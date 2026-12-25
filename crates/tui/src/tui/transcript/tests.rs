@@ -3,9 +3,9 @@ use crate::tui::history::{
     CellFoldAction, CellFoldActionTarget, ExecCell, ExecSource, HistoryCell, PlanUpdateCell,
     ToolCell, ToolStatus, TranscriptActionOwner, TranscriptFold,
 };
-use codewhale_engine::tools::plan::PlanSnapshot;
-use codewhale_localization::Locale;
-use codewhale_palette as palette;
+use coding_assistant_engine::tools::plan::PlanSnapshot;
+use coding_assistant_localization::Locale;
+use coding_assistant_palette as palette;
 
 impl TranscriptViewCache {
     pub(crate) fn fold_action_target(&self) -> Option<CellFoldActionTarget> {
@@ -922,7 +922,7 @@ fn consecutive_system_notes_stay_readable_without_separating_each_event() {
         .collect();
     cells.push(HistoryCell::Error {
         message: "Approval required to continue.".into(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Warning,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Warning,
         code: None,
     });
     cells.push(user_cell("Proceed"));
@@ -1114,7 +1114,7 @@ fn transcript_rhythm_is_width_and_reduced_motion_invariant() {
             duration_secs: Some(0.8),
         },
         assistant_cell("I will start with the locked test suite.", false),
-        exec_tool_cell("cargo test -p codewhale-tui --bins --locked"),
+        exec_tool_cell("cargo test -p coding-assistant-tui --bins --locked"),
         durable_work_cell(),
         assistant_cell("The focused checks passed.", false),
         user_cell("Proceed to the final verification."),
@@ -1591,7 +1591,7 @@ fn overlay_and_streaming_entries_share_the_prose_measure() {
         .max()
         .unwrap_or(0);
 
-    let mut cache = codewhale_tui_kit::markdown_render::IncrementalMarkdownRenderCache::default();
+    let mut cache = coding_assistant_tui_kit::markdown_render::IncrementalMarkdownRenderCache::default();
     let mut streaming_lines = Vec::new();
     let mut links = Vec::new();
     let mut separators = Vec::new();
@@ -2890,12 +2890,12 @@ fn cached_transcript_matches_a_cold_render_after_every_mutation() {
 #[test]
 fn truncate_spans_to_width_preserves_zwj_grapheme_clusters() {
     let input = "ab 👨‍👩‍👧‍👦 cd";
-    let full_width = codewhale_tui_kit::ui_text::text_display_width(input);
+    let full_width = coding_assistant_tui_kit::ui_text::text_display_width(input);
     for max_width in 4..=full_width {
         let out = truncate_spans_to_width(vec![Span::raw(input)], max_width);
         let text: String = out.iter().map(|span| span.content.as_ref()).collect();
         assert!(
-            codewhale_tui_kit::ui_text::text_display_width(&text) <= max_width,
+            coding_assistant_tui_kit::ui_text::text_display_width(&text) <= max_width,
             "width {max_width} exceeded: {text:?}"
         );
         assert!(
@@ -2905,11 +2905,11 @@ fn truncate_spans_to_width_preserves_zwj_grapheme_clusters() {
     }
 
     let keycap = "ab 1\u{20e3} cd";
-    let keycap_width = codewhale_tui_kit::ui_text::text_display_width(keycap);
+    let keycap_width = coding_assistant_tui_kit::ui_text::text_display_width(keycap);
     let truncated = truncate_spans_to_width(vec![Span::raw(keycap)], keycap_width - 1);
     let text: String = truncated.iter().map(|span| span.content.as_ref()).collect();
     assert!(
-        codewhale_tui_kit::ui_text::text_display_width(&text) < keycap_width,
+        coding_assistant_tui_kit::ui_text::text_display_width(&text) < keycap_width,
         "keycap span overflowed: {text:?}"
     );
     assert!(text.ends_with("..."), "expected ellipsis: {text:?}");
@@ -3060,7 +3060,7 @@ fn failed_tool_rows_wrap_under_the_rail_and_survive_resizing() {
             let lines = plain_lines(&cache);
             for line in &lines {
                 assert!(
-                    codewhale_tui_kit::ui_text::text_display_width(line) <= usize::from(width),
+                    coding_assistant_tui_kit::ui_text::text_display_width(line) <= usize::from(width),
                     "row is wider than {width}: {line:?}"
                 );
             }
@@ -3118,7 +3118,7 @@ fn copying_part_of_a_failed_row_leaves_the_rails_behind() {
 
     let mut app = crate::tui::app::App::new(
         crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-        &codewhale_runtime::config::Config::default(),
+        &coding_assistant_runtime::config::Config::default(),
     );
     app.history = FAILURES
         .map(|(name, reason)| failed_tool_cell(name, reason))
@@ -3159,7 +3159,7 @@ fn copying_wrapped_continuation_rows_keeps_all_content_columns() {
 
     let mut app = crate::tui::app::App::new(
         crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-        &codewhale_runtime::config::Config::default(),
+        &coding_assistant_runtime::config::Config::default(),
     );
     let cell = HistoryCell::Tool(ToolCell::Generic(crate::tui::history::GenericToolCell {
         name: "read_file".to_string(),
@@ -3239,7 +3239,7 @@ fn copying_wrapped_continuation_rows_keeps_all_content_columns() {
 
 #[test]
 fn split_links_by_row_preserves_continuation_and_narrow_links() {
-    use codewhale_tui_kit::osc8::LineLink;
+    use coding_assistant_tui_kit::osc8::LineLink;
 
     let line = Line::from(Span::raw("abcdefghij"));
     let wrapped = line_with_group_rail_inner(
@@ -3324,7 +3324,7 @@ fn split_links_by_row_preserves_continuation_and_narrow_links() {
 #[test]
 fn successful_path_preview_stays_on_one_line_while_failed_wraps() {
     let path =
-        "/Users/example/projects/codewhale/crates/tui/src/tui/transcript/very/long/path/to/file.rs";
+        "/Users/example/projects/coding-assistant/crates/tui/src/tui/transcript/very/long/path/to/file.rs";
     let options = TranscriptRenderOptions {
         low_motion: true,
         ..TranscriptRenderOptions::default()
@@ -3384,7 +3384,7 @@ fn railed_wrapping_preserves_continuation_rails_metadata_and_leading_space() {
     use crate::tui::widgets::tool_card::CardRail;
     use ratatui::layout::Alignment;
 
-    let style = Style::default().fg(codewhale_palette::WHALE_ACTION);
+    let style = Style::default().fg(coding_assistant_palette::WHALE_ACTION);
     let styled = Line::from(Span::raw("alpha beta gamma delta epsilon"))
         .style(style)
         .alignment(Alignment::Center);
@@ -3409,8 +3409,8 @@ fn railed_wrapping_preserves_continuation_rails_metadata_and_leading_space() {
 
     let indent_line = Line::from(vec![
         Span::styled(
-            codewhale_tui_kit::glyphs::TRANSCRIPT_RAIL,
-            Style::default().fg(codewhale_palette::TEXT_DIM),
+            coding_assistant_tui_kit::glyphs::TRANSCRIPT_RAIL,
+            Style::default().fg(coding_assistant_palette::TEXT_DIM),
         ),
         Span::raw("alpha beta gamma delta"),
     ]);
@@ -3422,7 +3422,7 @@ fn railed_wrapping_preserves_continuation_rails_metadata_and_leading_space() {
         assert_eq!(row.spans[0].content.as_ref(), "  ");
         assert_eq!(
             row.spans[1].content.as_ref(),
-            codewhale_tui_kit::glyphs::TRANSCRIPT_RAIL
+            coding_assistant_tui_kit::glyphs::TRANSCRIPT_RAIL
         );
     }
 

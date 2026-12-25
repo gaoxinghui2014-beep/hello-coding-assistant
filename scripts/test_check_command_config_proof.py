@@ -53,7 +53,7 @@ class ConfigProofTests(unittest.TestCase):
                 elif name == "money":
                     policy = root / group_dir / "policy.rs"
                     policy.write_text(policy.read_text().replace(
-                        "use codewhale_command_contract::money;", ""))
+                        "use coding_assistant_command_contract::money;", ""))
                 else:
                     policy = root / group_dir / "policy.rs"
                     policy.write_text(re.sub(
@@ -64,10 +64,10 @@ class ConfigProofTests(unittest.TestCase):
     def test_host_import_in_any_mounted_file_is_rejected(self):
         for source in [
             'use crate::tui::app::App;',
-            'use codewhale_config::Config;',
+            'use coding_assistant_config::Config;',
             'use crate::commands::CommandResult;',
             'use std::fs;',
-            'use codewhale_secrets::Store;',
+            'use coding_assistant_secrets::Store;',
         ]:
             with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -98,12 +98,12 @@ class ConfigProofTests(unittest.TestCase):
             self.assertTrue(proof.violations(root))
 
     def test_direct_and_transitive_runtime_or_storage_edges_are_rejected(self):
-        allowed = ("codewhale-portable-config v0.10.2\ncodewhale-command-contract v0.10.2\n"
-                   "codewhale-protocol v0.10.2\ncodewhale-sanitize v0.10.2\nserde v1.0.0\n")
+        allowed = ("coding-assistant-portable-config v0.10.2\ncoding-assistant-command-contract v0.10.2\n"
+                   "coding-assistant-protocol v0.10.2\ncoding-assistant-sanitize v0.10.2\nserde v1.0.0\n")
         self.assertEqual(proof.graph_violations(allowed), [])
-        for package in ["codewhale-tui", "codewhale-config", "codewhale-core", "codewhale-runtime",
-                        "codewhale-execpolicy", "codewhale-secrets", "codewhale-state",
-                        "codewhale-localization", "tokio", "reqwest", "rusqlite", "keyring",
+        for package in ["coding-assistant-tui", "coding-assistant-config", "coding-assistant-core", "coding-assistant-runtime",
+                        "coding-assistant-execpolicy", "coding-assistant-secrets", "coding-assistant-state",
+                        "coding-assistant-localization", "tokio", "reqwest", "rusqlite", "keyring",
                         "ratatui", "crossterm"]:
             with self.subTest(package=package):
                 self.assertEqual(

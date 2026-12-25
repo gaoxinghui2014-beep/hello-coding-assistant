@@ -5,7 +5,7 @@ async fn a_repeated_setup_offer_stays_out_of_the_conversation() -> Result<()> {
     use crate::tools::user_input::{UserInputRequest, UserInputResponse};
 
     let _home = crate::test_support::SealedHome::new();
-    let _desktop = crate::test_support::EnvVarGuard::set("CODEWHALE_DESKTOP_CONNECTORS", "1");
+    let _desktop = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_DESKTOP_CONNECTORS", "1");
     let manager = test_manager(test_runtime_dir())?;
     let thread = manager
         .create_thread(CreateThreadRequest::default())

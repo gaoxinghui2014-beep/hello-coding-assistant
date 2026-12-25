@@ -8,8 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
-use codewhale_tools::param_alias::{PATH_ALIASES, apply_param_aliases};
-use codewhale_tools::patch_preflight::{
+use coding_assistant_tools::param_alias::{PATH_ALIASES, apply_param_aliases};
+use coding_assistant_tools::patch_preflight::{
     ApplyPatchPreflight, ApplyPatchPreflightKind, FilePatch, Hunk, HunkLine,
     NormalizedApplyPatchInput, format_file_list, normalize_apply_patch_input,
     preflight_apply_patch_plan, push_unique,
@@ -487,7 +487,7 @@ fn build_mutation_metadata(pending: &[PendingWrite], summaries: &[FileSummary]) 
         });
         if let Some(content) = created.content.as_deref() {
             rename["size"] = json!(content.len());
-            rename["sha256"] = json!(codewhale_runtime::hashing::sha256_hex(content.as_bytes()));
+            rename["sha256"] = json!(coding_assistant_runtime::hashing::sha256_hex(content.as_bytes()));
         }
         renames.push(rename);
     }
@@ -865,7 +865,7 @@ fn apply_pending_writes(pending: &[PendingWrite]) -> Result<(), ToolError> {
             };
 
             parent_result.and_then(|()| {
-                codewhale_util::utils::write_atomic_workspace(&entry.path, content.as_bytes())
+                coding_assistant_util::utils::write_atomic_workspace(&entry.path, content.as_bytes())
                     .map_err(|e| {
                         ToolError::execution_failed(format!(
                             "Failed to write {}: {}",
@@ -913,7 +913,7 @@ fn rollback_pending_writes(applied: &[PendingWrite]) -> Vec<String> {
     for entry in applied.iter().rev() {
         let restored = match entry.original.as_ref() {
             Some(content) => {
-                codewhale_util::utils::write_atomic_workspace(&entry.path, content.as_bytes())
+                coding_assistant_util::utils::write_atomic_workspace(&entry.path, content.as_bytes())
             }
             None => match fs::remove_file(&entry.path) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -1245,7 +1245,7 @@ fn matches_at_position(lines: &[String], old_lines: &[&str], pos: usize) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_tools::patch_preflight::{
+    use coding_assistant_tools::patch_preflight::{
         parse_range, parse_unified_diff, preflight_apply_patch,
     };
     use tempfile::tempdir;
@@ -1297,7 +1297,7 @@ mod tests {
             "path": path,
             "outcome": outcome,
             "size": bytes.len(),
-            "sha256": codewhale_runtime::hashing::sha256_hex(&bytes),
+            "sha256": coding_assistant_runtime::hashing::sha256_hex(&bytes),
         })
     }
 
@@ -2160,7 +2160,7 @@ diff --git a/delete.txt b/delete.txt
                 "from": "old.txt",
                 "to": "new.txt",
                 "size": renamed.len(),
-                "sha256": codewhale_runtime::hashing::sha256_hex(&renamed),
+                "sha256": coding_assistant_runtime::hashing::sha256_hex(&renamed),
             }])
         );
         let exact = mutation["diff"].as_str().expect("exact mutation diff");
@@ -2962,8 +2962,8 @@ diff --git a/two.txt b/two.txt
         let ws_canon = tmp.path().canonicalize().expect("canon ws");
         let cw_home = ws_canon.join("cw-home");
         fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         let config_file = cw_home.join("config.toml");
@@ -3046,8 +3046,8 @@ diff --git a/two.txt b/two.txt
         let ws_canon = tmp.path().canonicalize().expect("canon ws");
         let cw_home = ws_canon.join("cw-home");
         fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         let missing_config = cw_home.join("config.toml");
@@ -3064,7 +3064,7 @@ diff --git a/two.txt b/two.txt
                 &trusted_ctx,
             )
             .await
-            .expect_err("replace must refuse missing CODEWHALE_HOME/config.toml");
+            .expect_err("replace must refuse missing CODING_ASSISTANT_HOME/config.toml");
         assert!(
             matches!(cred_replace_err, ToolError::PermissionDenied { .. }),
             "{cred_replace_err:?}"
@@ -3080,7 +3080,7 @@ diff --git a/two.txt b/two.txt
                 &trusted_ctx,
             )
             .await
-            .expect_err("create_if_missing patch must refuse missing CODEWHALE_HOME/config.toml");
+            .expect_err("create_if_missing patch must refuse missing CODING_ASSISTANT_HOME/config.toml");
         assert!(
             matches!(cred_create_err, ToolError::PermissionDenied { .. }),
             "{cred_create_err:?}"

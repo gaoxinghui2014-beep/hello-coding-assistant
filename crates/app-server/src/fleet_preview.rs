@@ -11,9 +11,9 @@ use axum::middleware::{Next, from_fn};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-pub use codewhale_engine::fleet::build::history::{BuildComparison, BuildRecord};
-use codewhale_engine::fleet::build::{self, Build, history};
-use codewhale_engine::fleet::manager::FleetManager;
+pub use coding_assistant_engine::fleet::build::history::{BuildComparison, BuildRecord};
+use coding_assistant_engine::fleet::build::{self, Build, history};
+use coding_assistant_engine::fleet::manager::FleetManager;
 use serde::Serialize;
 use tokio::sync::{Mutex, Notify, Semaphore, watch};
 use uuid::Uuid;
@@ -46,8 +46,8 @@ impl Preview {
 
     #[must_use]
     pub fn summary(&self) -> String {
-        let project = codewhale_lane::control::sanitize_label(&self.project, 64);
-        let run = codewhale_lane::control::sanitize_label(&self.run_id, 64);
+        let project = coding_assistant_lane::control::sanitize_label(&self.project, 64);
+        let run = coding_assistant_lane::control::sanitize_label(&self.run_id, 64);
         let scope = if self.layered {
             "worker folders"
         } else {
@@ -73,7 +73,7 @@ impl Preview {
         }
         if let Some(url) = &self.url {
             summary.push_str(&format!(
-                "\nTry locally for up to 30 minutes while Codewhale is running\n{url}"
+                "\nTry locally for up to 30 minutes while Coding Assistant is running\n{url}"
             ));
         }
         summary
@@ -84,7 +84,7 @@ async fn assemble(workspace: PathBuf, run_id: String) -> Result<Build> {
     let permit = READERS.acquire().await?;
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        codewhale_engine::fleet::manager::FleetManager::require_workspace_trust(&workspace)?;
+        coding_assistant_engine::fleet::manager::FleetManager::require_workspace_trust(&workspace)?;
         build::prepare(&workspace, &run_id)
     })
     .await?
@@ -313,7 +313,7 @@ struct Session {
 
 async fn stop(State(session): State<Arc<Session>>, headers: HeaderMap) -> StatusCode {
     if headers
-        .get("x-codewhale-stop")
+        .get("x-coding-assistant-stop")
         .and_then(|v| v.to_str().ok())
         != Some("1")
     {
@@ -377,7 +377,7 @@ async fn status(State(session): State<Arc<Session>>) -> Response {
         )
         .filter(|path| session.build.files.get(*path) != now.files.get(*path))
         .take(20)
-        .map(|path| codewhale_lane::control::sanitize_label(path, 160))
+        .map(|path| coding_assistant_lane::control::sanitize_label(path, 160))
         .collect();
     Json(serde_json::json!({
         "changed_files":changed, "current_id":now.id, "age_seconds":session.opened_at.elapsed().as_secs(),
@@ -395,7 +395,7 @@ fn latest(
 
 async fn open_latest(session: Arc<Session>, headers: HeaderMap) -> Response {
     let Some(expected) = headers
-        .get("x-codewhale-expected")
+        .get("x-coding-assistant-expected")
         .and_then(|value| value.to_str().ok())
     else {
         return StatusCode::FORBIDDEN.into_response();
@@ -443,7 +443,7 @@ mod tests {
     fn finished_mission() -> Result<tempfile::TempDir> {
         let dir = tempfile::tempdir()?;
         let root = dir.path().to_path_buf();
-        let store = root.join(".codewhale");
+        let store = root.join(".coding-assistant");
         fs::create_dir(&store)?;
         fs::write(store.join("fleet.lock"), "")?;
         let at = "2026-12-13T08:00:00Z";
@@ -466,17 +466,17 @@ mod tests {
     async fn an_open_preview_closes_when_project_permission_is_withdrawn() -> Result<()> {
         let dir = finished_mission()?;
         let root = dir.path().to_path_buf();
-        codewhale_engine::test_support::trust_workspace(&root);
+        coding_assistant_engine::test_support::trust_workspace(&root);
         let running = prepare(root.clone(), "demo".to_owned(), None, true).await?;
         let url = running.url.clone().unwrap();
         crate::install_test_crypto_provider();
-        let client = codewhale_release::tls::reqwest_client_builder()
+        let client = coding_assistant_release::tls::reqwest_client_builder()
             .no_proxy()
             .timeout(Duration::from_secs(5))
             .build()?;
         let page = client.get(format!("{url}site/index.html")).send().await?;
         assert_eq!(page.text().await?, "original");
-        codewhale_runtime::config::set_workspace_trust(&root, false)?;
+        coding_assistant_runtime::config::set_workspace_trust(&root, false)?;
         for suffix in ["site/index.html", "status", ""] {
             let Ok(refused) = client.get(format!("{url}{suffix}")).send().await else {
                 continue;
@@ -495,7 +495,7 @@ mod tests {
         let file = root.join("index.html");
         let build = |id, serve| prepare(root.clone(), "demo".to_owned(), id, serve);
         assert!(build(None, true).await.is_err());
-        codewhale_engine::test_support::trust_workspace(&root);
+        coding_assistant_engine::test_support::trust_workspace(&root);
         let first = build(None, false).await?;
         assert!(first.url.is_none());
         assert_eq!(first.unscored, ["page"]);
@@ -504,17 +504,17 @@ mod tests {
         assert!(url.starts_with("http://127.0.0.1:"));
         assert_eq!(build(None, true).await?.url, running.url);
         crate::install_test_crypto_provider();
-        let client = codewhale_release::tls::reqwest_client_builder()
+        let client = coding_assistant_release::tls::reqwest_client_builder()
             .no_proxy()
             .timeout(Duration::from_secs(5))
             .build()?;
         let get = |suffix: &str| client.get(format!("{url}{suffix}")).send();
         assert_eq!(get("status").await?.json::<Value>().await?["current"], true);
         let page = get("").await?.text().await?;
-        assert!(page.contains("Codewhale") && page.contains("brand/tokens.css"));
+        assert!(page.contains("CodingAssistant") && page.contains("brand/tokens.css"));
         assert_eq!(get("brand/mark.svg").await?.status(), StatusCode::OK);
         assert_eq!(
-            get("site/.codewhale/fleet.jsonl").await?.status(),
+            get("site/.coding-assistant/fleet.jsonl").await?.status(),
             StatusCode::NOT_FOUND
         );
         fs::write(&file, "modified")?;
@@ -537,7 +537,7 @@ mod tests {
         assert_eq!(stop().send().await?.status(), StatusCode::FORBIDDEN);
         assert_eq!(
             stop()
-                .header("X-Codewhale-Stop", "1")
+                .header("X-CodingAssistant-Stop", "1")
                 .send()
                 .await?
                 .status(),

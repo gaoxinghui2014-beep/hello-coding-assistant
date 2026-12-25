@@ -57,7 +57,7 @@ type Chunk =
 
 const invalid = (message: string) => new RpcError(ErrorCode.InvalidParams, message)
 const notBrokered = (method: string): never => {
-  throw new RpcError(ErrorCode.NotAvailable, `llm.${method} is not available: Codewhale brokers model calls on the session's approved route and registers no plugin adapters, providers or keys`)
+  throw new RpcError(ErrorCode.NotAvailable, `llm.${method} is not available: Coding Assistant brokers model calls on the session's approved route and registers no plugin adapters, providers or keys`)
 }
 
 function catalogOf(value: unknown): BrokeredCatalog {

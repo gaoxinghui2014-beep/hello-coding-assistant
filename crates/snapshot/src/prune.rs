@@ -31,16 +31,16 @@ pub fn prune_older_than(workspace: &Path, max_age: Duration) -> io::Result<usize
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::test_support::{EnvVarGuard, lock_test_env};
+    use coding_assistant_runtime::test_support::{EnvVarGuard, lock_test_env};
     use tempfile::tempdir;
 
     #[test]
     fn prune_no_repo_returns_zero() {
         let tmp = tempdir().unwrap();
         let _lock = lock_test_env();
-        let _profile = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("profile"));
+        let _profile = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("profile"));
         let removed =
-            prune_older_than(tmp.path(), codewhale_config::DEFAULT_SNAPSHOT_MAX_AGE).unwrap();
+            prune_older_than(tmp.path(), coding_assistant_config::DEFAULT_SNAPSHOT_MAX_AGE).unwrap();
         assert_eq!(removed, 0);
     }
 
@@ -48,7 +48,7 @@ mod tests {
     fn prune_with_existing_repo_zero_age_clears_all() {
         let tmp = tempdir().unwrap();
         let _lock = lock_test_env();
-        let _profile = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("profile"));
+        let _profile = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("profile"));
         let workspace = tmp.path().join("ws");
         std::fs::create_dir_all(&workspace).unwrap();
         let repo = SnapshotRepo::open_or_init(&workspace).unwrap();
@@ -66,7 +66,7 @@ mod tests {
     fn prune_with_uninitialized_git_dir_is_noop_without_creating_head() {
         let tmp = tempdir().unwrap();
         let _lock = lock_test_env();
-        let _profile = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("profile"));
+        let _profile = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("profile"));
         let workspace = tmp.path().join("ws");
         std::fs::create_dir_all(&workspace).unwrap();
         let git_dir = super::super::paths::snapshot_git_dir(&workspace).unwrap();

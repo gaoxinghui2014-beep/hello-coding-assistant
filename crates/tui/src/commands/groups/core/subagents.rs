@@ -1,9 +1,9 @@
 //! `/subagents` compatibility command.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::SubagentRosterDisplay;
-use codewhale_command_contract::outcome::{CommandResult, CoreAction};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::SubagentRosterDisplay;
+use coding_assistant_command_contract::outcome::{CommandResult, CoreAction};
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "subagents",

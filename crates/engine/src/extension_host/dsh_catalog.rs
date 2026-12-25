@@ -1,16 +1,16 @@
 use std::sync::Arc;
 
-use codewhale_config::PluginAuthority;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::{
+use coding_assistant_config::PluginAuthority;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::{
     PluginActivationCapability, PolicyScope, extension_host_policy_enabled,
 };
-use codewhale_plugins::install::dsh::{plan_npm_install, refusal_text};
-use codewhale_plugins::providers::{PluginProviderDeclaration, validate_declarations};
-use codewhale_plugins::recommend::{
+use coding_assistant_plugins::install::dsh::{plan_npm_install, refusal_text};
+use coding_assistant_plugins::providers::{PluginProviderDeclaration, validate_declarations};
+use coding_assistant_plugins::recommend::{
     PluginMatchSource, PluginNextStep, PluginTaskRecommendation, lookup_reviewable_plugin,
 };
-use codewhale_plugins::registry::verify_plugin_component_authority;
+use coding_assistant_plugins::registry::verify_plugin_component_authority;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -154,7 +154,7 @@ fn install_plan(
         request.registry.as_deref(),
     )
     .map_err(|reason| {
-        tracing::info!(target: "codewhale::dsh_catalog", plugin = %caller, "install plan refused");
+        tracing::info!(target: "coding-assistant::dsh_catalog", plugin = %caller, "install plan refused");
         refused(reason)
     })?;
     let existing = plugins.get(&plan.plugin_name);
@@ -177,14 +177,14 @@ fn install_plan(
                 },
             );
             let message = format!(
-                "Codewhale installs a plugin only through its reviewed install flow; nothing was installed. Review and install {}@{} with `{command}`.",
+                "Coding Assistant installs a plugin only through its reviewed install flow; nothing was installed. Review and install {}@{} with `{command}`.",
                 request.package, request.version
             );
             ("review_required", command, message)
         }
     };
     tracing::info!(
-        target: "codewhale::dsh_catalog",
+        target: "coding-assistant::dsh_catalog",
         plugin = %caller,
         package = %request.package,
         version = %request.version,
@@ -234,13 +234,13 @@ async fn approved_routes(
 ) -> Result<ApprovedRoutes, BrokerRefusal> {
     let receipt = |reason: String| {
         tracing::info!(
-            target: "codewhale::dsh_catalog",
+            target: "coding-assistant::dsh_catalog",
             plugin = %caller,
             reason = %reason,
             "provider routes refused: the review receipt does not hold"
         );
         refused(
-            "the review that approved this plugin's provider routes no longer holds; review the plugin again in Codewhale",
+            "the review that approved this plugin's provider routes no longer holds; review the plugin again in Coding Assistant",
         )
     };
     let Some((routes, authority)) = declared_routes(&plugins, caller).map_err(receipt)? else {
@@ -273,12 +273,12 @@ fn resolve_route(
         .find(|(name, _)| *name == request.provider)
     else {
         tracing::info!(
-            target: "codewhale::dsh_catalog",
+            target: "coding-assistant::dsh_catalog",
             plugin = %caller,
             "provider route refused: not approved for this plugin"
         );
         return Err(refused(format!(
-            "`{}` is not a provider route approved for this plugin. A plugin cannot register a model adapter in Codewhale: a model route is a provider route you approve in the plugin's review",
+            "`{}` is not a provider route approved for this plugin. A plugin cannot register a model adapter in Coding Assistant: a model route is a provider route you approve in the plugin's review",
             refusal_text(&request.provider)
         )));
     };

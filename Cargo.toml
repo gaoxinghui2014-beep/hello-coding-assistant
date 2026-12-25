@@ -46,7 +46,7 @@ members = [
     "crates/repl",
     "crates/workflow",
     "crates/workflow-py",
-    "vendor/codewhale-ratatui",
+    "vendor/coding-assistant-ratatui",
     "tests/portable-session",
     "tests/portable-config",
     "tests/portable-core-navigation",
@@ -60,7 +60,7 @@ edition = "2024"
 # The floor is what CI's MSRV job builds (1.98), required by monty 1.7.0.
 rust-version = "1.98"
 license = "MIT"
-repository = "https://github.com/codewhale-hq/Codewhale"
+repository = "https://github.com/coding-assistant-hq/CodingAssistant"
 
 # Record the policy CI already applies via `RUSTFLAGS: -Dwarnings`.
 # Member crates opt in with `[lints] workspace = true`. This does not add
@@ -110,7 +110,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1.11", features = ["v4"] }
 mimalloc = { version = "0.1", default-features = false }
 # Off-by-default alternative to mimalloc behind the `rusty-alloc` feature in
-# codewhale-tui / codewhale-cli (#5872): the pure-Rust mimalloc v2.4.5
+# coding-assistant-tui / coding-assistant-cli (#5872): the pure-Rust mimalloc v2.4.5
 # remake — no C compiler, no build script on that path. `rusty_alloc-api` is
 # the crate's documented surface; it pulls the `rusty_alloc` core transitively
 # at the same version.

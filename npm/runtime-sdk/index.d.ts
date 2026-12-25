@@ -358,7 +358,7 @@ export class RuntimeCapabilityError extends RuntimeApiError {
   capability: string;
 }
 
-export class CodeWhaleRuntimeClient {
+export class CodingAssistantRuntimeClient {
   constructor(options?: RuntimeClientOptions);
   deliverDynamicToolResult(
     call: DynamicToolCallParams,
@@ -388,4 +388,4 @@ export class CodeWhaleRuntimeClient {
   threadEvents(threadId: string, options: ThreadEventOptions & { includeProgress: boolean }): AsyncIterable<ThreadRuntimeEvent | ThreadStreamProgress | ThreadStreamEnd>;
 }
 
-export function createRuntimeClient(options?: RuntimeClientOptions): CodeWhaleRuntimeClient;
+export function createRuntimeClient(options?: RuntimeClientOptions): CodingAssistantRuntimeClient;

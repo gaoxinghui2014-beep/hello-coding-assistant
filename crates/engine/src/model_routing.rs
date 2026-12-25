@@ -9,17 +9,17 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 use crate::client::system_one::{DecisionRouterRoute, SystemOneAnswer, SystemOneResponse};
 use crate::cost_status::{EffectiveRouteEnvelope, RuntimeUsageDropRecord, RuntimeUsageRecord};
 use crate::llm_client::LlmClient;
 use crate::model_inventory::{ModelInventory, probability_bp};
 use crate::reasoning_preference::ReasoningEffort;
-use codewhale_config::ProviderKind;
-use codewhale_models::auto_route_evidence::AutoRouteDecisionEvidence;
-use codewhale_models::{ContentBlock, Message, MessageRequest, MessageResponse, SystemPrompt};
-use codewhale_models::{Role, Usage};
-use codewhale_runtime::config::{AutoRouterKind, Config, ProviderIdentity};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::auto_route_evidence::AutoRouteDecisionEvidence;
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, MessageResponse, SystemPrompt};
+use coding_assistant_models::{Role, Usage};
+use coding_assistant_runtime::config::{AutoRouterKind, Config, ProviderIdentity};
 
 pub(crate) mod classifier_admission;
 
@@ -52,7 +52,7 @@ fn catalog_family_candidates(
     provider: ProviderKind,
     current_model: &str,
 ) -> Option<RouterCandidates> {
-    let normalized = codewhale_config::route::resolve_model(provider, current_model, None)
+    let normalized = coding_assistant_config::route::resolve_model(provider, current_model, None)
         .map_or_else(
             |_| current_model.trim().to_string(),
             |resolved| resolved.wire_id,
@@ -138,30 +138,30 @@ fn catalog_family_candidates(
 /// session model and `cheap` is `None`, so auto mode never fabricates a
 /// DeepSeek id for a provider that cannot serve it.
 pub fn provider_router_candidates(
-    provider: codewhale_config::ProviderKind,
+    provider: coding_assistant_config::ProviderKind,
     current_model: &str,
 ) -> RouterCandidates {
-    use codewhale_config::ProviderKind;
+    use coding_assistant_config::ProviderKind;
     if let Some(candidates) = catalog_family_candidates(provider, current_model) {
         return candidates;
     }
 
     if provider == ProviderKind::Zai {
-        let normalized = codewhale_config::route::resolve_model(provider, current_model, None)
+        let normalized = coding_assistant_config::route::resolve_model(provider, current_model, None)
             .map_or_else(|_| current_model.to_string(), |resolved| resolved.wire_id);
         return RouterCandidates {
             cheap: if normalized
-                == codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL
+                == coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL
             {
                 Some(
-                    codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL
                         .to_string(),
                 )
             } else if normalized
-                == codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+                == coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
             {
                 Some(
-                    codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
                         .to_string(),
                 )
             } else {
@@ -172,30 +172,30 @@ pub fn provider_router_candidates(
     }
 
     if provider == ProviderKind::Openrouter
-        && let Ok(resolved) = codewhale_config::route::resolve_model(provider, current_model, None)
+        && let Ok(resolved) = coding_assistant_config::route::resolve_model(provider, current_model, None)
         && matches!(
             resolved.wire_id.as_str(),
-            codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_1_MODEL
-                | codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
-                | codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_MODEL
-                | codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_FLASH_MODEL
-                | codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_TURBO_MODEL
+            coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_1_MODEL
+                | coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
+                | coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_MODEL
+                | coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_FLASH_MODEL
+                | coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_TURBO_MODEL
         )
     {
         let normalized = resolved.wire_id;
         return RouterCandidates {
             cheap: if normalized
-                == codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_MODEL
+                == coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_MODEL
             {
                 Some(
-                    codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_FLASH_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_3_FLASH_MODEL
                         .to_string(),
                 )
             } else if normalized
-                == codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
+                == coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
             {
                 Some(
-                    codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_TURBO_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_TURBO_MODEL
                         .to_string(),
                 )
             } else {
@@ -218,13 +218,13 @@ pub fn provider_router_candidates(
             if current_model.to_ascii_lowercase().contains("deepseek") =>
         {
             RouterCandidates {
-                big: codewhale_config::route::resolve_model(provider, "deepseek-v4-pro", None)
+                big: coding_assistant_config::route::resolve_model(provider, "deepseek-v4-pro", None)
                     .map_or_else(
                         |_| "deepseek-v4-pro".to_string(),
                         |resolved| resolved.wire_id,
                     ),
                 cheap: Some(
-                    codewhale_config::route::resolve_model(provider, "deepseek-v4-flash", None)
+                    coding_assistant_config::route::resolve_model(provider, "deepseek-v4-flash", None)
                         .map_or_else(
                             |_| "deepseek-v4-flash".to_string(),
                             |resolved| resolved.wire_id,
@@ -234,9 +234,9 @@ pub fn provider_router_candidates(
         }
         ProviderKind::Volcengine if current_model.to_ascii_lowercase().contains("deepseek") => {
             RouterCandidates {
-                big: codewhale_config::descriptors::defaults::DEFAULT_VOLCENGINE_MODEL.to_string(),
+                big: coding_assistant_config::descriptors::defaults::DEFAULT_VOLCENGINE_MODEL.to_string(),
                 cheap: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_VOLCENGINE_FLASH_MODEL
+                    coding_assistant_config::descriptors::defaults::DEFAULT_VOLCENGINE_FLASH_MODEL
                         .to_string(),
                 ),
             }
@@ -340,7 +340,7 @@ impl AutoRouteScope {
 pub enum AutoRouteDataPath {
     LocalHeuristic,
     Classifier {
-        provider: codewhale_config::route::ProviderId,
+        provider: coding_assistant_config::route::ProviderId,
         provider_kind: ProviderKind,
         model: String,
     },
@@ -381,7 +381,7 @@ impl Serialize for AutoRouteDataPath {
                 provider_kind,
                 model,
             } => {
-                let tag = codewhale_config::descriptors::tui_wire_tag_for_route(
+                let tag = coding_assistant_config::descriptors::tui_wire_tag_for_route(
                     *provider_kind,
                     provider.as_str(),
                 )
@@ -410,12 +410,12 @@ impl<'de> Deserialize<'de> for AutoRouteDataPath {
                 model,
                 provider_id,
             } => {
-                let row = codewhale_config::descriptors::compatibility_from_wire_tag(&provider)
+                let row = coding_assistant_config::descriptors::compatibility_from_wire_tag(&provider)
                     .ok_or_else(|| {
                         serde::de::Error::custom("unknown classifier source identity")
                     })?;
                 let id = provider_id.as_deref().unwrap_or(row.id);
-                let kind = codewhale_config::descriptors::kind_from_tui_wire_tag(&provider, id)
+                let kind = coding_assistant_config::descriptors::kind_from_tui_wire_tag(&provider, id)
                     .ok_or_else(|| {
                         serde::de::Error::custom("contradictory classifier source identity")
                     })?;
@@ -440,7 +440,7 @@ impl AutoRouteDataPath {
                 model,
             } => format!(
                 "latest request + bounded recent context -> {} / {model}",
-                codewhale_config::descriptors::compatibility_for_id(provider.as_str())
+                coding_assistant_config::descriptors::compatibility_for_id(provider.as_str())
                     .filter(|row| row.kind == *provider_kind)
                     .map_or(provider.as_str(), |row| row.label)
             ),
@@ -1094,7 +1094,7 @@ fn explicit_model_matches_candidate(
     requested_model: &str,
 ) -> bool {
     candidate.model.eq_ignore_ascii_case(requested_model)
-        || codewhale_config::route::resolve_model(candidate.provider, requested_model, None)
+        || coding_assistant_config::route::resolve_model(candidate.provider, requested_model, None)
             .is_ok_and(|resolved| candidate.model.eq_ignore_ascii_case(&resolved.wire_id))
 }
 
@@ -1359,7 +1359,7 @@ fn auto_route_pair(
     AutoRoutePair { strong, fast }
 }
 
-fn auto_route_usage_has_reported_data(usage: &codewhale_models::Usage) -> bool {
+fn auto_route_usage_has_reported_data(usage: &coding_assistant_models::Usage) -> bool {
     usage.input_tokens > 0
         || usage.output_tokens > 0
         || usage.prompt_cache_hit_tokens.is_some()
@@ -1378,7 +1378,7 @@ fn auto_route_attempt_from_response(
 ) -> InventoryAutoRouteAttempt {
     let routed_usage = vec![record];
     let recommendation =
-        (!codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()))
+        (!coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()))
             .then(|| {
                 parse_inventory_auto_route_recommendation(
                     &message_response_text(response),
@@ -1442,7 +1442,7 @@ async fn auto_route_inventory_recommendation(
         .map_err(anyhow::Error::msg)?;
     router_config.default_text_model = Some(inventory.router_model.clone());
 
-    let client = CodewhaleClient::new(&router_config)?;
+    let client = CodingAssistantClient::new(&router_config)?;
     let router_system = inventory_auto_router_system_prompt(inventory, config.auto_cost_saving());
     let router_prompt = classifier_prompt(
         &client,
@@ -1616,7 +1616,7 @@ pub const COST_SAVING_STRONG_MIN_BP: u16 = 7_500;
 /// the same redacted, bounded state, plus the shadow Decision Gate's questions
 /// when `[auto.router] shadow_gate = true`.
 fn decision_request_body(
-    client: &CodewhaleClient,
+    client: &CodingAssistantClient,
     model: &str,
     latest_request: &str,
     recent_context: &str,
@@ -1697,7 +1697,7 @@ async fn auto_route_decision_recommendation(
     let built = tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
         let _membership = crate::test_support::join_env_scope(ticket);
-        CodewhaleClient::for_decision_route(&decision_config, route, base_url.as_deref())
+        CodingAssistantClient::for_decision_route(&decision_config, route, base_url.as_deref())
     })
     .await;
     if shadow_gate && !matches!(built, Ok(Ok(_))) {
@@ -2018,7 +2018,7 @@ below belongs to it; never select another provider.\n\n",
         )
     };
     prompt.push_str(&format!(
-        "You are the codewhale model-routing classifier. Return only compact JSON: \
+        "You are the coding-assistant model-routing classifier. Return only compact JSON: \
 {{\"provider\":\"<provider>\",\"model\":\"<model>\",\"thinking\":\"off|high|max\"}}.\n\
 Choose only provider/model pairs present in the inventory JSON. Use off only for trivial no-tool answers, \
 high for ordinary reasoning, and max for agentic, coding, multi-file, release, architecture, debugging, \
@@ -2117,7 +2117,7 @@ fn auto_route_prompt(
 }
 
 fn classifier_prompt(
-    client: &CodewhaleClient,
+    client: &CodingAssistantClient,
     latest_request: &str,
     recent_context: &str,
     session_mode: &str,
@@ -2188,8 +2188,8 @@ mod tests {
         fetched_at: u64,
         input: f64,
         output: f64,
-    ) -> codewhale_config::catalog::ProviderCatalogDelta {
-        use codewhale_config::catalog::{CatalogOffering, CatalogSource, ProviderCatalogDelta};
+    ) -> coding_assistant_config::catalog::ProviderCatalogDelta {
+        use coding_assistant_config::catalog::{CatalogOffering, CatalogSource, ProviderCatalogDelta};
 
         ProviderCatalogDelta {
             provider: ProviderKind::Openrouter.as_str().to_string(),
@@ -2203,7 +2203,7 @@ mod tests {
                     base_url_fingerprint: fingerprint.to_string(),
                     fetched_at,
                 },
-                cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                     input: Some(input),
                     output: Some(output),
                     cache_read: Some(input / 2.0),
@@ -2219,7 +2219,7 @@ mod tests {
         id: &str,
         text: &str,
         stop_reason: &str,
-        usage: codewhale_models::Usage,
+        usage: coding_assistant_models::Usage,
     ) -> MessageResponse {
         MessageResponse {
             tool_projection_warning: None,
@@ -2246,7 +2246,7 @@ mod tests {
         let _env_lock = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -2254,11 +2254,11 @@ mod tests {
         let model = "synthetic/openrouter-auto-classifier";
         let config = {
             let __cw_config_init_0_0 = Some("openrouter".to_string());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openrouter: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("test-openrouter-key".to_string()),
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL
                             .to_string(),
                     ),
                     model: Some(model.to_string()),
@@ -2266,10 +2266,10 @@ mod tests {
                 },
                 ..Default::default()
             });
-            let __cw_config_init_0_2 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_0_2 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: None,
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("openrouter".to_string()),
                     model: Some(model.to_string()),
                     thinking: Some("off".to_string()),
@@ -2289,9 +2289,9 @@ mod tests {
                 .candidate(ProviderKind::Openrouter.as_str(), model)
                 .is_some()
         );
-        let client = CodewhaleClient::new(&config).expect("OpenRouter classifier client");
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+        let client = CodingAssistantClient::new(&config).expect("OpenRouter classifier client");
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         );
         let first_at = chrono::Utc::now();
         let fetched_at = u64::try_from(first_at.timestamp()).expect("nonnegative timestamp");
@@ -2317,7 +2317,7 @@ mod tests {
                 "same-provider-response-id",
                 &format!(r#"{{"provider":"openrouter","model":"{model}","thinking":"off"}}"#),
                 "stop",
-                codewhale_models::Usage {
+                coding_assistant_models::Usage {
                     input_tokens: 10,
                     output_tokens: 2,
                     prompt_cache_hit_tokens: Some(3),
@@ -2352,7 +2352,7 @@ mod tests {
                 "same-provider-response-id",
                 "not valid route json",
                 "stop",
-                codewhale_models::Usage {
+                coding_assistant_models::Usage {
                     input_tokens: 11,
                     output_tokens: 3,
                     ..Default::default()
@@ -2375,7 +2375,7 @@ mod tests {
                 "same-provider-response-id",
                 &format!(r#"{{"provider":"openrouter","model":"{model}"}}"#),
                 "length",
-                codewhale_models::Usage {
+                coding_assistant_models::Usage {
                     input_tokens: 12,
                     output_tokens: 4,
                     ..Default::default()
@@ -2399,7 +2399,7 @@ mod tests {
                 "missing-usage-response-id",
                 "not valid route json",
                 "stop",
-                codewhale_models::Usage::default(),
+                coding_assistant_models::Usage::default(),
             );
             let record = native.reported(&route, &response.usage);
             auto_route_attempt_from_provider_response(route, &response, &inventory, record)
@@ -2439,7 +2439,7 @@ mod tests {
                 .effective_route_envelope(model, second_at + chrono::Duration::nanoseconds(3));
             let record = native.prepare(
                 &route,
-                &codewhale_models::Usage::default(),
+                &coding_assistant_models::Usage::default(),
                 crate::llm_client::ProviderUsageCoverage::Missing,
                 crate::cost_status::RuntimeUsageMissingReason::RequestOutcomeUnknown,
             );
@@ -2575,7 +2575,7 @@ mod tests {
         let secret = "cw-router-secret-should-never-leave-process";
         let config =
             <Config as Default>::default().with_legacy_root(Some(secret.to_string()), None);
-        let client = CodewhaleClient::new(&config).expect("classifier client");
+        let client = CodingAssistantClient::new(&config).expect("classifier client");
         // `recent_auto_router_context` converts ToolResult blocks into ordinary
         // text before this boundary. Exercise that exact flattened shape.
         let recent_context = format!("assistant: [tool result] token={secret}");
@@ -2594,7 +2594,7 @@ mod tests {
             "flattened tool-result secret leaked"
         );
         assert!(
-            prompt.contains(codewhale_config::persistence::REDACTED),
+            prompt.contains(coding_assistant_config::persistence::REDACTED),
             "secret should be visibly redacted"
         );
         assert!(prompt.contains("continue the investigation"));
@@ -2652,7 +2652,7 @@ mod tests {
                 ReasoningEffort::Minimal
             ),
             ReasoningEffort::Low,
-            "OllamaCloud folds the Codewhale-only `minimal` spelling onto low"
+            "OllamaCloud folds the CodingAssistant-only `minimal` spelling onto low"
         );
         assert_eq!(
             normalize_auto_route_effort_for_provider(
@@ -2702,10 +2702,10 @@ mod tests {
     fn configured_route_effort_normalizer_keeps_kimi_code_low_medium_local() {
         let mut config = {
             let __cw_config_init_3_0 = Some("moonshot".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some("k3".to_string()),
@@ -2743,7 +2743,7 @@ mod tests {
             .expect("providers")
             .moonshot
             .base_url =
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
         assert_eq!(
             normalize_auto_route_effort_for_configured_route(
                 &config,
@@ -2763,7 +2763,7 @@ mod tests {
         let config = {
             let __cw_config_init_4_0 = Some("zai".to_string());
             let __cw_config_init_4_1 =
-                Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
             let mut __cw_config_init_4_value: Config = Default::default();
             __cw_config_init_4_value.provider = __cw_config_init_4_0;
             __cw_config_init_4_value.default_text_model = __cw_config_init_4_1;
@@ -2779,7 +2779,7 @@ mod tests {
         assert_eq!(route.provider.provider, ProviderKind::Zai);
         assert_eq!(
             route.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
         );
         assert_eq!(route.reasoning_effort, Some(ReasoningEffort::Max));
 
@@ -2800,7 +2800,7 @@ mod tests {
         assert_eq!(wrapped.provider.provider, ProviderKind::Zai);
         assert_eq!(
             wrapped.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
         );
         // Parsing is strict and literal; the historic Medium->High coercion
         // is applied downstream by normalize_auto_route_selection_for_config
@@ -2825,7 +2825,7 @@ mod tests {
             .find(|candidate| {
                 candidate.provider == ProviderKind::Zai
                     && candidate.model
-                        == codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+                        == coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
             })
             .expect("Z.ai strong candidate");
         candidate.readiness = crate::provider_readiness::ResolvedProviderReadiness::InvalidRoute;
@@ -2914,7 +2914,7 @@ mod tests {
         );
         assert_eq!(
             route_53.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
             "GLM-5.3 must resolve to its own id"
         );
         // GLM-5.3 publishes its own ladder (low/high/max) instead of 5.2's, so
@@ -2949,7 +2949,7 @@ mod tests {
             assert_eq!(route.provider.provider, ProviderKind::Zai);
             assert_eq!(
                 route.model,
-                codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL
+                coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL
             );
             assert_eq!(route.source, AutoRouteSource::Heuristic);
             let receipt = route.receipt.expect("Auto route receipt");
@@ -2963,11 +2963,11 @@ mod tests {
             );
             assert_eq!(
                 receipt.pair.strong,
-                codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL
+                coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL
             );
             assert_eq!(
                 receipt.pair.fast.as_deref(),
-                Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL)
+                Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL)
             );
         }
     }
@@ -2995,7 +2995,7 @@ mod tests {
         assert_eq!(route.provider.provider, ProviderKind::Zai);
         assert_eq!(
             route.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL
         );
         assert_eq!(route.source, AutoRouteSource::FlashRouter);
         let receipt = route.receipt.expect("classifier receipt");
@@ -3045,7 +3045,7 @@ mod tests {
         );
 
         let opted_in = {
-            let __cw_config_init_11_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_11_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: Some(true),
                 router: None,
@@ -3112,7 +3112,7 @@ mod tests {
             assert_eq!(route.provider.provider, ProviderKind::Zai);
             assert_eq!(
                 route.model,
-                codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL
+                coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL
             );
             let receipt = route.receipt.expect("scoped receipt");
             assert_eq!(receipt.tier, AutoRouteTier::Strong);
@@ -3129,7 +3129,7 @@ mod tests {
     fn config_auto_cross_provider_defaults_to_false() {
         assert!(!Config::default().auto_cross_provider());
         let opted_in = {
-            let __cw_config_init_14_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_14_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: Some(true),
                 router: None,
@@ -3164,15 +3164,15 @@ mod tests {
 
         assert_eq!(
             route.model,
-            codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
         );
         assert_eq!(
             receipt.pair.strong,
-            codewhale_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::OPENROUTER_GLM_5_2_MODEL
         );
         assert_ne!(
             receipt.pair.fast.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_FLASH_MODEL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_FLASH_MODEL),
             "a GLM selection must not be described as the DeepSeek default pair"
         );
         assert!(matches!(
@@ -3278,7 +3278,7 @@ mod tests {
         let _zai = crate::test_support::EnvVarGuard::remove("ZAI_API_KEY");
         let config = {
             let __cw_config_init_18_0 = Some("zai".to_string());
-            let __cw_config_init_18_1 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_18_1 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: Some(true),
                 router: None,
@@ -3312,7 +3312,7 @@ mod tests {
             __cw_config_init_19_value
         };
         let cost_saving = {
-            let __cw_config_init_20_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_20_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: Some(true),
                 cross_provider: None,
                 router: None,
@@ -3344,12 +3344,12 @@ mod tests {
         assert_eq!(balanced_route.provider.provider, ProviderKind::Zai);
         assert_eq!(
             balanced_route.model,
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL
         );
         assert_eq!(cost_saving_route.provider.provider, ProviderKind::Zai);
         assert_eq!(
             cost_saving_route.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL
         );
         assert_eq!(cost_saving_route.source, AutoRouteSource::Heuristic);
         assert_eq!(
@@ -3374,7 +3374,7 @@ mod tests {
         );
 
         let cost_saving_glm54 = {
-            let __cw_config_init_23_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_23_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: Some(true),
                 cross_provider: None,
                 router: None,
@@ -3382,7 +3382,7 @@ mod tests {
             let mut __cw_config_init_23_value: Config = Default::default();
             __cw_config_init_23_value.provider = Some("zai".to_string());
             __cw_config_init_23_value.default_text_model =
-                Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL.to_string());
+                Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL.to_string());
             __cw_config_init_23_value.auto = __cw_config_init_23_0;
             __cw_config_init_23_value
         };
@@ -3398,7 +3398,7 @@ mod tests {
         assert_eq!(glm54_route.provider.provider, ProviderKind::Zai);
         assert_eq!(
             glm54_route.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL
         );
         assert_eq!(
             glm54_route
@@ -3469,7 +3469,7 @@ mod tests {
 
     #[test]
     fn provider_router_candidates_cover_known_provider_classes() {
-        use codewhale_config::ProviderKind;
+        use coding_assistant_config::ProviderKind;
 
         let deepseek = provider_router_candidates(ProviderKind::Deepseek, "deepseek-v4-pro");
         assert_eq!(deepseek.big, "deepseek-v4-pro");
@@ -3540,7 +3540,7 @@ mod tests {
 
     #[test]
     fn provider_router_candidates_cover_catalog_fast_siblings() {
-        use codewhale_config::ProviderKind;
+        use coding_assistant_config::ProviderKind;
 
         let cases = [
             (ProviderKind::OpenaiCodex, "gpt-5.6-sol", "gpt-5.6-luna"),
@@ -3630,7 +3630,7 @@ mod tests {
     #[test]
     fn config_auto_cost_saving_reads_table() {
         let cfg = {
-            let __cw_config_init_24_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_24_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: Some(true),
                 cross_provider: None,
                 router: None,
@@ -3667,7 +3667,7 @@ mod decision_router_tests {
         let lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("test home");
         let guards = vec![
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path()),
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path()),
             crate::test_support::EnvVarGuard::remove("OPENROUTER_API_KEY"),
             crate::test_support::EnvVarGuard::remove("TYPESAFE_API_KEY"),
         ];
@@ -3684,22 +3684,22 @@ mod decision_router_tests {
         {
             let __cw_config_init_25_0 = Some("deepseek".to_string());
             let __cw_config_init_25_1 = Some("deepseek-v4-pro".to_string());
-            let __cw_config_init_25_2 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_25_2 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("ds-test-key".to_string()),
                     ..Default::default()
                 },
-                openrouter: codewhale_runtime::config::ProviderConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("or-test-key".to_string()),
                     base_url: Some(openrouter_base.to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let __cw_config_init_25_3 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_25_3 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: Some(cost_saving),
                 cross_provider: None,
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     kind: Some("decision".to_string()),
                     provider: Some("openrouter".to_string()),
                     model: Some("typesafe/jev-1.13".to_string()),

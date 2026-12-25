@@ -28,16 +28,16 @@ use sha2::{Digest as _, Sha256};
 /// full-resolution originals before the sweep engages.
 pub const MAX_TOTAL_BYTES: u64 = 1024 * 1024 * 1024;
 
-/// Store subdirectory under the CodeWhale home directory.
+/// Store subdirectory under the Coding Assistant home directory.
 pub const MEDIA_ORIGINALS_SUBDIR: &str = "media-originals";
 
-/// The production store location: `<codewhale home>/media-originals`.
+/// The production store location: `<coding-assistant home>/media-originals`.
 ///
 /// The directory is created lazily on first persist, not here, so resolving
 /// the path never has a filesystem side effect.
 #[must_use]
 pub fn default_store_dir() -> Option<PathBuf> {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
         .ok()
         .map(|home| home.join(MEDIA_ORIGINALS_SUBDIR))
 }

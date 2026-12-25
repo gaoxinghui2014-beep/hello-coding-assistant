@@ -1,6 +1,6 @@
 # Matriks Lokalisasi (Localization Matrix)
 
-Dokumen pelacakan kanonik untuk setiap bahasa yang didukung, sedang dibangun, direncanakan, atau ditunda oleh Codewhale.
+Dokumen pelacakan kanonik untuk setiap bahasa yang didukung, sedang dibangun, direncanakan, atau ditunda oleh Coding Assistant.
 
 > **Catatan Cakupan (diperbarui 2026-07-29):** Matriks ini mencakup tiga permukaan utama — paket bahasa TUI (`crates/localization/locales/`), README terjemahan (root repositori), dan situs web (`web/`). Ketiganya rilis pada ritme yang berbeda, sehingga suatu bahasa bisa berstatus **shipped** di satu permukaan dan **planned** di permukaan lain.
 
@@ -10,7 +10,7 @@ Dokumen pelacakan kanonik untuk setiap bahasa yang didukung, sedang dibangun, di
 
 | Status | Arti |
 |--------|------|
-| **shipped** | Aktif di codewhale.net dan/atau diterbitkan sebagai README mandiri / paket TUI |
+| **shipped** | Aktif di coding-assistant.net dan/atau diterbitkan sebagai README mandiri / paket TUI |
 | **partial** | Rilis tetapi belum mencakup seluruh bagian; dalam proses pengisian |
 | **planned** | Diprioritaskan secara eksplisit untuk gelombang rilis berikutnya |
 | **deferred** | Diakui tetapi belum dijadwalkan; memerlukan pengujian tata letak, dukungan jembatan, atau kontributor komunitas |
@@ -72,7 +72,7 @@ Paket TUI di bawah `crates/localization/locales/` adalah permukaan terjemahan te
 1. **Paket TUI**:
    - Buat berkas `crates/localization/locales/<tag>.json` berisi seluruh kunci di `en.json`.
    - Tambahkan varian `Locale` pada `crates/localization/src/lib.rs`, lalu ikuti langkah lengkap di `docs/LOCALIZATION.md` (bagian "How to add a locale") untuk match arm yang masih ditulis manual.
-   - Jalankan `python3 scripts/check-tui-locale-parity.py` dan `cargo test -p codewhale-tui localization`.
+   - Jalankan `python3 scripts/check-tui-locale-parity.py` dan `cargo test -p coding-assistant-tui localization`.
 
 2. **README**:
    - Terjemahkan `README.md` menjadi `README.<tag>.md`.

@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use codewhale_runtime::config::{SearchProvider, SearchProviderOption, SearchThirdParty};
+use coding_assistant_runtime::config::{SearchProvider, SearchProviderOption, SearchThirdParty};
 use serde_json::{Value, json};
 
 use crate::tools::spec::ToolContext;

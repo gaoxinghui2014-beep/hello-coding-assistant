@@ -1,9 +1,9 @@
-use codewhale_engine::conversation_modes::{
+use coding_assistant_engine::conversation_modes::{
     self, CREATOR, ConversationMode, ConversationModeTable, STANDARD,
 };
-use codewhale_engine::extension_host::ExtensionHostOptions;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::Config;
+use coding_assistant_engine::extension_host::ExtensionHostOptions;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::Config;
 
 const LABEL_CHARS: usize = 40;
 
@@ -14,7 +14,7 @@ pub(crate) fn options(config: &Config) -> ExtensionHostOptions {
 pub(crate) async fn current_table(config: &Config) -> ConversationModeTable {
     let plugin_creator_enabled = config
         .features()
-        .enabled(codewhale_runtime::features::Feature::PluginCreator);
+        .enabled(coding_assistant_runtime::features::Feature::PluginCreator);
     conversation_modes::current_table(options(config), plugin_creator_enabled).await
 }
 
@@ -22,13 +22,13 @@ pub(crate) fn current_table_blocking(config: Option<&Config>) -> ConversationMod
     let options = config.map_or_else(ExtensionHostOptions::default, options);
     let plugin_creator_enabled = config.map_or_else(
         || {
-            codewhale_runtime::features::Features::with_defaults()
-                .enabled(codewhale_runtime::features::Feature::PluginCreator)
+            coding_assistant_runtime::features::Features::with_defaults()
+                .enabled(coding_assistant_runtime::features::Feature::PluginCreator)
         },
         |config| {
             config
                 .features()
-                .enabled(codewhale_runtime::features::Feature::PluginCreator)
+                .enabled(coding_assistant_runtime::features::Feature::PluginCreator)
         },
     );
     let future = conversation_modes::current_table(options, plugin_creator_enabled);
@@ -210,7 +210,7 @@ pub(crate) fn saved_unavailable_notice(locale: Locale, name: &str, reason: &str)
 pub(crate) async fn set_in_place(
     app: &mut crate::tui::app::App,
     config: &Config,
-    engine: &codewhale_engine::core::engine::EngineHandle,
+    engine: &coding_assistant_engine::core::engine::EngineHandle,
     id: &str,
 ) -> Result<String, String> {
     let locale = app.ui_locale;
@@ -246,7 +246,7 @@ pub(crate) async fn launch_conversation_mode(
     config: &Config,
     locale: Locale,
     flag: Option<&str>,
-    resumed: Option<&codewhale_engine::session_manager::SavedSession>,
+    resumed: Option<&coding_assistant_engine::session_manager::SavedSession>,
 ) -> Result<Option<String>, String> {
     let Some(id) = flag.map(str::trim) else {
         return Ok(None);
@@ -273,8 +273,8 @@ pub(crate) fn load_saved_for_resume(
     locale: Locale,
     selector: &str,
     workspace: &std::path::Path,
-) -> Result<codewhale_engine::session_manager::SavedSession, String> {
-    codewhale_engine::session_manager::SessionManager::default_location()
+) -> Result<coding_assistant_engine::session_manager::SavedSession, String> {
+    coding_assistant_engine::session_manager::SessionManager::default_location()
         .ok()
         .and_then(|manager| {
             if selector == "latest" {

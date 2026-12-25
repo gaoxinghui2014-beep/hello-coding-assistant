@@ -41,7 +41,7 @@ export interface ReviewedLayer {
 export interface ReviewedModule {
   /** Exact row name; relative names are resolved during Rust staging. */
   name: string
-  /** Path relative to the immutable Codewhale bundle root. */
+  /** Path relative to the immutable Coding Assistant bundle root. */
   path: string
   sha256: string
 }
@@ -444,7 +444,7 @@ export async function mountReviewedPreset(ctx: Context, baseUrl: string, spec: R
       } else if (row.name === AGENT_PRESETS) {
         found++
         row.isolate = { ...row.isolate, agentPresets: true }
-        row.config = { codewhale_reviewed: snapshot, codewhale_receipt: receipt }
+        row.config = { coding_assistant_reviewed: snapshot, coding_assistant_receipt: receipt }
       }
     }
   }

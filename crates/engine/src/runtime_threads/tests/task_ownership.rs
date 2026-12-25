@@ -17,7 +17,7 @@ async fn shutdown_settles_a_managed_shell_before_the_first_engine_load() -> Resu
 
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let runtime = RuntimeThreadManager::open(
         fixture_config(),
         root.path().into(),
@@ -93,7 +93,7 @@ async fn shutdown_settles_a_managed_shell_before_the_first_engine_load() -> Resu
 async fn idle_runtime_engine_cycles_are_drained_before_same_scope_reopen() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let cfg = fixture_config();
     let runtime_config = test_manager_config(root.path().join("runtime"));
     let runtime = Arc::new(RuntimeThreadManager::open(
@@ -143,7 +143,7 @@ async fn shutdown_waits_actual_engine_exit_and_terminal_monitor_before_releasing
     use crate::llm_client::mock::{MockLlmClient, canned};
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let cfg = fixture_config();
     let manager_cfg = test_manager_config(root.path().join("runtime"));
     let runtime = Arc::new(RuntimeThreadManager::open(
@@ -272,12 +272,12 @@ async fn background_task_with_ask_rule_refuses_without_pending_approval_and_inte
         Some("http://127.0.0.1:1/v1".to_string()),
     );
     cfg.allow_shell = Some(true);
-    cfg.exec_policy_engine = codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-        codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
-            codewhale_execpolicy::ToolAskRule::exec_shell("git push"),
+    cfg.exec_policy_engine = coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+        coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
+            coding_assistant_execpolicy::ToolAskRule::exec_shell("git push"),
         ]),
     ]);
-    let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+    let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
     let owner_arc = Arc::new(RuntimeThreadManager::open_owner_host(
         cfg,
         workspace.clone(),
@@ -623,16 +623,16 @@ async fn runtime_turn_origin_table_and_unattended_auto_review_tasks() -> Result<
     use crate::core::authority::auto_review::RunOrigin;
     use crate::core::engine::{EngineHostProfile, TurnNarrowing};
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_app_server_protocol::runtime::watch_event::{
+    use coding_assistant_app_server_protocol::runtime::watch_event::{
         WatchEventReceipt, WatchEventSource, WatchEventSourceKind, WatchScheduleSource,
     };
 
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let cfg = fixture_config();
     let workspace = root.path().to_path_buf();
-    let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+    let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
 
     let owner_mgr = RuntimeThreadManager::open_owner_host(
         cfg.clone(),
@@ -705,11 +705,11 @@ async fn runtime_turn_origin_table_and_unattended_auto_review_tasks() -> Result<
     };
     let goal = RuntimeTurnInputSource::GoalContinuation {
         continuation_index: 1,
-        expected_goal: Box::new(codewhale_protocol::ThreadGoal {
+        expected_goal: Box::new(coding_assistant_protocol::ThreadGoal {
             thread_id: "thr-1".to_string(),
             goal_id: "goal-1".to_string(),
             objective: "finish".to_string(),
-            status: codewhale_protocol::ThreadGoalStatus::Active,
+            status: coding_assistant_protocol::ThreadGoalStatus::Active,
             token_budget: None,
             tokens_used: 0,
             time_used_seconds: 0,
@@ -935,13 +935,13 @@ async fn runtime_threads_only_owner_attached_interactive_composer_records_person
 
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let workspace = root.path().join("workspace");
     std::fs::create_dir_all(workspace.join(".git"))?;
 
     let mut cfg = fixture_config();
     cfg.set_feature("subagents", true)?;
-    let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+    let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
 
     let owner_mgr = Arc::new(RuntimeThreadManager::open_owner_host(
         cfg.clone(),
@@ -970,7 +970,7 @@ async fn runtime_threads_only_owner_attached_interactive_composer_records_person
     mock.push_factory(|request| {
         assert_eq!(request.stream, Some(false));
         let doc: serde_json::Value = serde_json::from_str(match &request.messages[0].content[0] {
-            codewhale_models::ContentBlock::Text { text, .. } => text.as_str(),
+            coding_assistant_models::ContentBlock::Text { text, .. } => text.as_str(),
             _ => panic!("guardian text"),
         })
         .expect("guardian json");
@@ -998,7 +998,7 @@ async fn runtime_threads_only_owner_attached_interactive_composer_records_person
     bg_mock.push_factory(|request| {
         assert_eq!(request.stream, Some(false));
         let doc: serde_json::Value = serde_json::from_str(match &request.messages[0].content[0] {
-            codewhale_models::ContentBlock::Text { text, .. } => text.as_str(),
+            coding_assistant_models::ContentBlock::Text { text, .. } => text.as_str(),
             _ => panic!("guardian text"),
         })
         .expect("guardian json");

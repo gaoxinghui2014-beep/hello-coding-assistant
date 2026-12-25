@@ -1,13 +1,13 @@
 #!/bin/sh
-# Run cargo with the portable Codewhale cache topology applied.
+# Run cargo with the portable Coding Assistant cache topology applied.
 #
-#   scripts/dev-cargo.sh check -p codewhale-config --lib --locked
+#   scripts/dev-cargo.sh check -p coding-assistant-config --lib --locked
 #   scripts/dev-cargo.sh --status
 #   scripts/dev-cargo.sh --self-check
 #
 # This is the everyday compile entry point. Check, test, and debug builds do not
 # change product behavior; clean release and install builds stamp
-# CODEWHALE_LOCAL_BUILD_SHA for --version and receipts without setting
+# CODING_ASSISTANT_LOCAL_BUILD_SHA for --version and receipts without setting
 # telemetry provenance. Use scripts/dev-test.sh <area> for tests under the shared temporary
 # HOME boundary. Arbitrary Cargo commands here do not isolate product config.
 # See scripts/dev-cache.sh and docs/BUILD_PERFORMANCE.md.
@@ -25,17 +25,17 @@ case ${1:-} in
     ;;
 esac
 
-codewhale_dev_cache_apply
+coding_assistant_dev_cache_apply
 # Match CI / the product's 16 MiB owner-thread stack so local cargo test
 # and nextest do not abort on the default ~2 MiB (Windows ~1 MiB) stack.
 if [ -z "${RUST_MIN_STACK:-}" ]; then
   RUST_MIN_STACK=16777216
   export RUST_MIN_STACK
 fi
-codewhale_dev_stamp_release_build() {
-  [ -z "${CODEWHALE_BUILD_SHA:-}" ] || return 0
+coding_assistant_dev_stamp_release_build() {
+  [ -z "${CODING_ASSISTANT_BUILD_SHA:-}" ] || return 0
   [ -z "${DEEPSEEK_BUILD_SHA:-}" ] || return 0
-  [ -z "${CODEWHALE_LOCAL_BUILD_SHA:-}" ] || return 0
+  [ -z "${CODING_ASSISTANT_LOCAL_BUILD_SHA:-}" ] || return 0
   case ${1:-} in
     +*) shift ;;
   esac
@@ -72,12 +72,12 @@ codewhale_dev_stamp_release_build() {
   [ "$_cw_release" = 1 ] || return 0
   _cw_head=$(git -C "$repo_root" rev-parse HEAD 2>/dev/null) || return 0
   if git -C "$repo_root" diff --quiet HEAD -- 2>/dev/null; then
-    CODEWHALE_LOCAL_BUILD_SHA=$_cw_head
-    export CODEWHALE_LOCAL_BUILD_SHA
+    CODING_ASSISTANT_LOCAL_BUILD_SHA=$_cw_head
+    export CODING_ASSISTANT_LOCAL_BUILD_SHA
   else
-    echo "dev-cargo: tracked changes present; this release build stays unstamped (dev). Commit first, or set CODEWHALE_BUILD_SHA." >&2
+    echo "dev-cargo: tracked changes present; this release build stays unstamped (dev). Commit first, or set CODING_ASSISTANT_BUILD_SHA." >&2
   fi
 }
 
-codewhale_dev_stamp_release_build "$@"
-codewhale_dev_cache_exec_cargo "$@"
+coding_assistant_dev_stamp_release_build "$@"
+coding_assistant_dev_cache_exec_cargo "$@"

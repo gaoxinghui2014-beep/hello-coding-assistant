@@ -2,7 +2,7 @@ use super::*;
 use crate::core::authority::grants::{GrantEffect, GrantScope, GrantState};
 use crate::core::authority::persistent_rules::persistent_rule_candidates;
 use crate::tools::subagent::SubAgentManager;
-use codewhale_execpolicy::{PermissionAction, Ruleset, RulesetLayer, ToolAskRule};
+use coding_assistant_execpolicy::{PermissionAction, Ruleset, RulesetLayer, ToolAskRule};
 
 static PERMISSION_RULES_WRITE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -106,7 +106,7 @@ impl RuntimeThreadManager {
             Err(error) => return PermissionRulesListing::Unavailable { reason: error.0 },
         };
         let snapshot = tokio::task::spawn_blocking(move || {
-            codewhale_config::load_permissions_snapshot(Some(path))
+            coding_assistant_config::load_permissions_snapshot(Some(path))
         })
         .await;
         let snapshot = match snapshot {
@@ -194,15 +194,15 @@ impl RuntimeThreadManager {
         let token = token.to_string();
         let _write = PERMISSION_RULES_WRITE.lock().await;
         let (removed, ruleset) = tokio::task::spawn_blocking(move || -> Result<_> {
-            let snapshot = codewhale_config::load_permissions_snapshot(Some(path.clone()))
+            let snapshot = coding_assistant_config::load_permissions_snapshot(Some(path.clone()))
                 .map_err(|error| PermissionRulesUnavailable(format!("{error:#}")))?;
             let index = (0..snapshot.rules().len())
                 .find(|index| snapshot.removal_token(*index) == Some(token.as_str()))
                 .ok_or(StalePermissionToken)?;
-            let removed = codewhale_config::remove_permission_rule(Some(path), index, &token)
+            let removed = coding_assistant_config::remove_permission_rule(Some(path), index, &token)
                 .map_err(|error| -> anyhow::Error {
                     if error
-                        .downcast_ref::<codewhale_config::StalePermissionSnapshot>()
+                        .downcast_ref::<coding_assistant_config::StalePermissionSnapshot>()
                         .is_some()
                     {
                         StalePermissionToken.into()
@@ -289,7 +289,7 @@ impl RuntimeThreadManager {
             let _write = PERMISSION_RULES_WRITE.lock().await;
             let appended = rules.clone();
             let ruleset = tokio::task::spawn_blocking(move || -> Result<Ruleset> {
-                let mut store = codewhale_config::ConfigStore::load(Some(path))
+                let mut store = coding_assistant_config::ConfigStore::load(Some(path))
                     .map_err(|error| PermissionRulesUnavailable(format!("{error:#}")))?;
                 store
                     .append_allow_rules(&appended)
@@ -411,7 +411,7 @@ impl RuntimeThreadManager {
         };
         let _write = PERMISSION_RULES_WRITE.lock().await;
         let snapshot = tokio::task::spawn_blocking(move || {
-            codewhale_config::load_permissions_snapshot(Some(path))
+            coding_assistant_config::load_permissions_snapshot(Some(path))
         })
         .await;
         match snapshot {
@@ -458,12 +458,12 @@ impl RuntimeThreadManager {
             .read_config()
             .exec_policy_engine
             .check_with_narrow_allow(
-                codewhale_execpolicy::ExecPolicyContext {
+                coding_assistant_execpolicy::ExecPolicyContext {
                     command: "",
                     cwd: cwd.as_ref(),
                     tool: Some(prefixed_tool_name),
                     path: None,
-                    ask_for_approval: codewhale_execpolicy::AskForApproval::OnFailure,
+                    ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnFailure,
                     sandbox_mode: None,
                 },
                 false,
@@ -568,7 +568,7 @@ impl RuntimeThreadManager {
                 tool_call_id: Some("call-Web".to_string()),
                 summary: None,
                 approval_kind: Some(
-                    codewhale_app_server_protocol::runtime::ApprovalKind::ThirdPartySearch,
+                    coding_assistant_app_server_protocol::runtime::ApprovalKind::ThirdPartySearch,
                 ),
             },
             None,

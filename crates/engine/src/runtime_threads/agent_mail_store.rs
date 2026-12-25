@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, anyhow};
-use codewhale_protocol::agent_mail::{
+use coding_assistant_protocol::agent_mail::{
     AgentMailAddress, AgentMailEnvelope, AgentMailMessageId, MissionMailEvent,
 };
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
@@ -42,7 +42,7 @@ impl AgentMailStore {
         {
             return Ok(None);
         }
-        let source = codewhale_util::files::WorkspaceFile::open(
+        let source = coding_assistant_util::files::WorkspaceFile::open(
             &directory,
             Path::new("mail.sqlite3"),
             allow_migration,
@@ -140,7 +140,7 @@ impl AgentMailStore {
                 }
                 use std::io::Read as _;
                 const MAX_LEGACY_MAIL_BYTES: u64 = 1024 * 1024;
-                let file = codewhale_util::fs_confined::open_read(directory, &path)?;
+                let file = coding_assistant_util::fs_confined::open_read(directory, &path)?;
                 let mut raw = String::new();
                 file.take(MAX_LEGACY_MAIL_BYTES + 1)
                     .read_to_string(&mut raw)?;
@@ -375,7 +375,7 @@ fn decode(raw: &str) -> Result<AgentMailEnvelope> {
 mod tests {
     use super::*;
     use chrono::Utc;
-    use codewhale_protocol::agent_mail::{
+    use coding_assistant_protocol::agent_mail::{
         AGENT_MAIL_SCHEMA_VERSION, AgentMailDeliveryMode, AgentMailSender, AgentMailStatus,
     };
 

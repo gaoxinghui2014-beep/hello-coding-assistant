@@ -11,8 +11,8 @@ const pr = { state: 'open', draft: false, base: { sha: BASE, repo: { full_name: 
   head: { sha: HEAD, repo: { full_name: 'owner/repo' } } };
 const event = { action: 'opened', number: 12, pull_request: pr };
 const defaults = { GITHUB_REPOSITORY: 'owner/repo', GITHUB_EVENT_NAME: 'pull_request',
-  CW_VERSION: 'v0.10.0', CW_PROVIDER: 'codewhale', CW_MODEL: 'provider/model',
-  CW_ACTION_PATH: '/trusted/action', GH_TOKEN: 'github-secret', CODEWHALE_API_KEY: 'account-secret',
+  CW_VERSION: 'v0.10.0', CW_PROVIDER: 'coding-assistant', CW_MODEL: 'provider/model',
+  CW_ACTION_PATH: '/trusted/action', GH_TOKEN: 'github-secret', CODING_ASSISTANT_API_KEY: 'account-secret',
   GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1' };
 const completion = (override = {}) => ({ mode: 'review', success: true, complete: true,
   pr: { head_sha: HEAD, number: 12, url: 'https://github.com/owner/repo/pull/12' }, review: { summary: 'No findings', issues: [], suggestions: [], overall_assessment: 'No findings' }, review_passes: 1, publication: 'posted',
@@ -43,7 +43,7 @@ function fixture(t, { env = {}, payload = event, snapshot = pr, intercept } = {}
 
 test('a pinned complete review reuses the installer and CLI without executing PR source', t => {
   const result = fixture(t, { env: { DEEPSEEK_API_KEY: 'stale-vendor-secret', UNRELATED_TOKEN: 'private',
-    CODEWHALE_RELEASE_BASE_URL: 'https://attacker.example', CW_MAX_OUTPUT_TOKENS: '8192' } });
+    CODING_ASSISTANT_RELEASE_BASE_URL: 'https://attacker.example', CW_MAX_OUTPUT_TOKENS: '8192' } });
   assert.equal(result.exitCode, 0);
   assert.equal(result.saved.outcome, 'reviewed_clean');
   assert.equal(result.saved.head_sha, HEAD);
@@ -51,16 +51,16 @@ test('a pinned complete review reuses the installer and CLI without executing PR
   assert.match(result.outputs, /pr-url=https:\/\/github.com\/owner\/repo\/pull\/12/);
   const install = result.calls.find(c => c.program === 'sh');
   assert.equal(install.args[0], '/trusted/action/web/public/install.sh');
-  assert.equal(install.opts.env.CODEWHALE_VERSION, 'v0.10.0');
+  assert.equal(install.opts.env.CODING_ASSISTANT_VERSION, 'v0.10.0');
   assert.equal(install.opts.env.GH_TOKEN, undefined);
-  assert.equal(install.opts.env.CODEWHALE_RELEASE_BASE_URL, undefined);
+  assert.equal(install.opts.env.CODING_ASSISTANT_RELEASE_BASE_URL, undefined);
   const review = result.calls.find(c => c.args.includes('review'));
   assert.ok(review.args.includes('--json'));
   assert.ok(review.args.includes('--no-project-config'));
-  assert.equal(review.opts.env.CODEWHALE_API_KEY, 'account-secret');
+  assert.equal(review.opts.env.CODING_ASSISTANT_API_KEY, 'account-secret');
   assert.equal(review.opts.env.DEEPSEEK_API_KEY, undefined);
   assert.equal(review.opts.env.UNRELATED_TOKEN, undefined);
-  assert.equal(review.opts.env.CODEWHALE_MAX_OUTPUT_TOKENS, '8192');
+  assert.equal(review.opts.env.CODING_ASSISTANT_MAX_OUTPUT_TOKENS, '8192');
   assert.equal(result.calls.some(c => c.args.includes('checkout')), false);
   assert.equal(result.calls.some(c => c.program === 'cargo'), false);
   assert.doesNotMatch(JSON.stringify(result.saved) + result.summary, /account-secret|stale-vendor-secret/);
@@ -97,8 +97,8 @@ test('stale events and a head changed during fetch stop before inference', t => 
 
 test('bad config cannot fall back to a stale vendor key or contact another GitHub host', t => {
   for (const env of [
-    { CODEWHALE_API_KEY: '', DEEPSEEK_API_KEY: 'stale' }, { CW_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: 'stale' },
-    { CODEWHALE_API_KEY: '', CW_PROVIDER: 'orcarouter', CW_MODEL: 'orcarouter/free', DEEPSEEK_API_KEY: 'stale' },
+    { CODING_ASSISTANT_API_KEY: '', DEEPSEEK_API_KEY: 'stale' }, { CW_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: 'stale' },
+    { CODING_ASSISTANT_API_KEY: '', CW_PROVIDER: 'orcarouter', CW_MODEL: 'orcarouter/free', DEEPSEEK_API_KEY: 'stale' },
     { CW_MODEL: 'guessed-model' }, { CW_MODEL: 'provider/model\n::error::injection' },
     { CW_VERSION: 'latest' }, { CW_MAX_PASSES: '65' }, { CW_MAX_CHARS: '8388609' },
     { CW_MAX_OUTPUT_TOKENS: '1000' }, { CW_TIMEOUT_SECONDS: '0' }, { CW_POST: 'maybe' },
@@ -109,14 +109,14 @@ test('bad config cannot fall back to a stale vendor key or contact another GitHu
     assert.equal(result.exitCode, 1);
     assert.equal(result.calls.length, 0);
   }
-  assert.equal(settings({ ...defaults, CODEWHALE_API_KEY: '', CW_PROVIDER: 'deepseek', CW_MODEL: 'exact-model', DEEPSEEK_API_KEY: 'vendor' }).provider, 'deepseek');
-  const orca = fixture(t, { env: { CODEWHALE_API_KEY: '', CW_PROVIDER: 'orcarouter', CW_MODEL: 'orcarouter/free',
+  assert.equal(settings({ ...defaults, CODING_ASSISTANT_API_KEY: '', CW_PROVIDER: 'deepseek', CW_MODEL: 'exact-model', DEEPSEEK_API_KEY: 'vendor' }).provider, 'deepseek');
+  const orca = fixture(t, { env: { CODING_ASSISTANT_API_KEY: '', CW_PROVIDER: 'orcarouter', CW_MODEL: 'orcarouter/free',
     ORCAROUTER_API_KEY: 'orca-fixture-secret', DEEPSEEK_API_KEY: 'stale' } });
   assert.equal(orca.exitCode, 0);
   const review = orca.calls.find(call => call.args.includes('review'));
   assert.equal(review.opts.env.ORCAROUTER_API_KEY, 'orca-fixture-secret');
   assert.equal(review.opts.env.DEEPSEEK_API_KEY, undefined);
-  assert.equal(review.opts.env.CODEWHALE_API_KEY, undefined);
+  assert.equal(review.opts.env.CODING_ASSISTANT_API_KEY, undefined);
   assert.equal(review.args[review.args.indexOf('--model') + 1], 'orcarouter/free');
   assert.doesNotMatch(JSON.stringify(orca.saved) + orca.summary, /orca-fixture-secret/);
   assert.throws(() => target({ ...defaults, GITHUB_REPOSITORY: '../x' }, event));

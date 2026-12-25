@@ -28,7 +28,7 @@ export class WSClient extends EventEmitter {
       } }),
       onReply: (hook) => { this.replyHook = hook; },
       control: async (route) => {
-        const response = await fetch(process.env.CODEWHALE_RUNTIME_URL + route, { method: "POST" });
+        const response = await fetch(process.env.CODING_ASSISTANT_RUNTIME_URL + route, { method: "POST" });
         if (!response.ok) throw new Error("Fixture request failed: " + route);
       },
       readChat: async () => JSON.parse(await readFile(process.env.WECOM_THREAD_MAP_PATH, "utf8")).chats["fixture-chat"]
@@ -59,7 +59,7 @@ export function resolve(specifier, context, nextResolve) {
 async function runBridge(t, handleRequest, {
   scenario = async ({ send }) => send("message-1", "Send an example"), input = null, timeoutMs = 900_000
 } = {}) {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-wecom #replies-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-wecom #replies-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(path.join(dir, "transport.mjs"), transport(scenario, input));
   const loaderPath = path.join(dir, "loader.mjs");
@@ -86,10 +86,10 @@ async function runBridge(t, handleRequest, {
       WECOM_BOT_SECRET: "fixture-secret",
       WECOM_CHAT_ALLOWLIST: "fixture-user",
       WECOM_THREAD_MAP_PATH: path.join(dir, "thread-map.json"),
-      CODEWHALE_RUNTIME_TOKEN: "fixture-token",
-      CODEWHALE_RUNTIME_URL: `http://127.0.0.1:${server.address().port}`,
-      CODEWHALE_WORKSPACE: dir,
-      CODEWHALE_TURN_TIMEOUT_MS: String(timeoutMs),
+      CODING_ASSISTANT_RUNTIME_TOKEN: "fixture-token",
+      CODING_ASSISTANT_RUNTIME_URL: `http://127.0.0.1:${server.address().port}`,
+      CODING_ASSISTANT_WORKSPACE: dir,
+      CODING_ASSISTANT_TURN_TIMEOUT_MS: String(timeoutMs),
     },
   });
   const receipt = stdout.split("\n").find((line) => line.startsWith("REPLIES "));

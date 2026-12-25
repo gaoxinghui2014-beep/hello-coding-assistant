@@ -16,14 +16,14 @@ RUN apt-get update \
 # from the image's root user to the non-root development user below.
 ENV PATH=/usr/local/cargo/bin:${PATH}
 RUN printf '%s\n' 'export PATH=/usr/local/cargo/bin:$PATH' \
-    > /etc/profile.d/codewhale-rust.sh
+    > /etc/profile.d/coding-assistant-rust.sh
 RUN rustup component add rustfmt
 
-RUN groupadd --gid 1000 codewhale \
-    && useradd --create-home --shell /bin/bash --uid 1000 --gid 1000 codewhale \
-    && install -d -m 0700 -o codewhale -g codewhale /home/codewhale/.codewhale \
-    && install -d -m 0755 -o codewhale -g codewhale /home/codewhale/.cargo \
-    && install -d -m 0755 -o codewhale -g codewhale /home/codewhale/.cargo/target
+RUN groupadd --gid 1000 coding-assistant \
+    && useradd --create-home --shell /bin/bash --uid 1000 --gid 1000 coding-assistant \
+    && install -d -m 0700 -o coding-assistant -g coding-assistant /home/coding-assistant/.coding-assistant \
+    && install -d -m 0755 -o coding-assistant -g coding-assistant /home/coding-assistant/.cargo \
+    && install -d -m 0755 -o coding-assistant -g coding-assistant /home/coding-assistant/.cargo/target
 
-USER codewhale
-WORKDIR /workspaces/CodeWhale
+USER coding-assistant
+WORKDIR /workspaces/CodingAssistant

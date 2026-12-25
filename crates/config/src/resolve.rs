@@ -53,7 +53,7 @@ impl Layer {
 pub struct SecretRef {
     /// Which layer named this secret.
     pub layer: Layer,
-    /// Where it lives: `env:DASHSCOPE_API_KEY`, `keychain:codewhale/...`, …
+    /// Where it lives: `env:DASHSCOPE_API_KEY`, `keychain:coding-assistant/...`, …
     pub reference: String,
 }
 

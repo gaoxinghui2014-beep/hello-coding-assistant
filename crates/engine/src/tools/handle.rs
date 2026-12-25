@@ -558,7 +558,7 @@ fn count_projection(record: &HandleRecord) -> Value {
         }),
         HandleValue::Json(value) => {
             let bytes = {
-                let mut cw = codewhale_util::utils::CountingWriter::new();
+                let mut cw = coding_assistant_util::utils::CountingWriter::new();
                 let _ = serde_json::to_writer(&mut cw, value);
                 cw.count()
             };
@@ -751,7 +751,7 @@ pub(super) fn query_jsonpath_bounded(
     max_bytes: usize,
 ) -> Result<(Vec<Value>, usize), String> {
     let (current, _) = eval_jsonpath(root, path, false)?;
-    let mut counter = codewhale_util::utils::CountingWriter::new();
+    let mut counter = coding_assistant_util::utils::CountingWriter::new();
     serde_json::to_writer(&mut counter, &current)
         .map_err(|error| format!("jsonpath result measurement failed: {error}"))?;
     let max_bytes = max_bytes.min(JSONPATH_MAX_BYTES);
@@ -925,7 +925,7 @@ fn truncate_chars(text: &str, max_chars: usize) -> String {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    codewhale_runtime::hashing::sha256_hex(bytes)
+    coding_assistant_runtime::hashing::sha256_hex(bytes)
 }
 
 fn json_type(value: &Value) -> &'static str {

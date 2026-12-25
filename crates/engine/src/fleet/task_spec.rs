@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use chrono::{SecondsFormat, Utc};
-use codewhale_protocol::fleet::*;
+use coding_assistant_protocol::fleet::*;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -36,7 +36,7 @@ pub struct FleetTaskSpecDocument {
     /// `usage_ceiling = { max_total_tokens = 2_000_000 }`.
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub usage_ceiling: Option<codewhale_protocol::fleet::FleetUsageCeiling>,
+    pub usage_ceiling: Option<coding_assistant_protocol::fleet::FleetUsageCeiling>,
 }
 
 /// A parsed spec file in one of its three accepted shapes. The shape is
@@ -504,7 +504,7 @@ pub fn write_fleet_artifact_ref(
     contents: &[u8],
     mime_type: Option<&str>,
 ) -> Result<FleetArtifactRef> {
-    let rel_path = PathBuf::from(".codewhale")
+    let rel_path = PathBuf::from(".coding-assistant")
         .join("fleet")
         .join(safe_path_segment(&run_id.0))
         .join(safe_path_segment(task_id))
@@ -516,7 +516,7 @@ pub fn write_fleet_artifact_ref(
         path: rel_path,
         checksum: Some(format!(
             "sha256:{}",
-            codewhale_runtime::hashing::sha256_hex(contents)
+            coding_assistant_runtime::hashing::sha256_hex(contents)
         )),
         mime_type: mime_type.map(str::to_string),
         size_bytes: Some(contents.len() as u64),
@@ -541,8 +541,8 @@ pub fn verify_task_result(
             format!("external scorer command configured: {command}"),
             "run the configured scorer command to finalize this receipt",
         ),
-        Some(FleetScorerSpec::CodeWhaleVerifierPrompt { .. }) => partial(
-            "Codewhale verifier prompt configured",
+        Some(FleetScorerSpec::CodingAssistantVerifierPrompt { .. }) => partial(
+            "Coding Assistant verifier prompt configured",
             "run a verifier prompt pass to finalize this receipt",
         ),
         Some(FleetScorerSpec::Manual) => partial(
@@ -592,7 +592,7 @@ pub fn prepare_verification_receipt(
     // stale verifier may finish after a retry has started; it is allowed to
     // leave an orphaned evidence file, but it must never overwrite the file a
     // winning attempt's durable receipt references.
-    let evidence_hash = codewhale_runtime::hashing::sha256_hex(&bytes);
+    let evidence_hash = coding_assistant_runtime::hashing::sha256_hex(&bytes);
     let filename = format!(
         "verification-receipt-attempt-{:010}-{}.json",
         input.attempt, evidence_hash
@@ -962,7 +962,7 @@ mod tests {
                 placement: None,
                 root: Some(PathBuf::from(".")),
                 required_files: vec![PathBuf::from("Cargo.toml")],
-                writable_paths: vec![PathBuf::from(".codewhale/fleet")],
+                writable_paths: vec![PathBuf::from(".coding-assistant/fleet")],
                 environment: Some(FleetEnvironmentRequirements {
                     required: vec!["PATH".to_string()],
                     allowlist: vec!["RUST_LOG".to_string()],
@@ -1187,8 +1187,8 @@ mod tests {
         use std::os::unix::fs::symlink;
         let workspace = TempDir::new().unwrap();
         let outside = TempDir::new().unwrap();
-        std::fs::create_dir_all(workspace.path().join(".codewhale")).unwrap();
-        symlink(outside.path(), workspace.path().join(".codewhale/fleet")).unwrap();
+        std::fs::create_dir_all(workspace.path().join(".coding-assistant")).unwrap();
+        symlink(outside.path(), workspace.path().join(".coding-assistant/fleet")).unwrap();
         let result = write_fleet_artifact_ref(
             workspace.path(),
             &FleetRunId::from("run-1"),

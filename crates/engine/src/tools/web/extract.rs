@@ -107,7 +107,7 @@ pub async fn extract_document_with_pdf_command(
             if context.is_some_and(|context| {
                 context
                     .features
-                    .enabled(codewhale_runtime::features::Feature::PdfHost)
+                    .enabled(coding_assistant_runtime::features::Feature::PdfHost)
             }) {
                 AdapterFailure::host(error)
             } else {
@@ -150,7 +150,7 @@ pub async fn extract_document_with_pdf_command(
         if let Some(context) = context.filter(|context| {
             context
                 .features
-                .enabled(codewhale_runtime::features::Feature::WebExtractHost)
+                .enabled(coding_assistant_runtime::features::Feature::WebExtractHost)
         }) {
             return extract_html_with_host(url, &body, truncated, context).await;
         }
@@ -1085,7 +1085,7 @@ mod tests {
             "#receipt",
             "mailto:maintainer@example.com",
             "data:text/plain,proof",
-            "codewhale:session/123",
+            "coding-assistant:session/123",
             "https://other.example/proof",
             "http://[::1",
             "",

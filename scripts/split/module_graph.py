@@ -25,12 +25,12 @@ Categories counted (keyed `from|to`):
             ...). A test edge constrains a crate move exactly like a
             production edge;
 * ``uilib`` closure files that use a UI library (`ratatui`, `crossterm`,
-            `codewhale_tui`), keyed `module|library`. `codewhale_palette` is
+            `coding_assistant_tui`), keyed `module|library`. `coding_assistant_palette` is
             not one since its `ratatui` feature became optional (RS-3); the
             runtime links it with `default-features = false`;
 * ``doc``   intra-doc links in closure doc comments that point at UI code
             (`crate::tui::...`, `crate::commands::...`). rustdoc checks them
-            once the module is public in `codewhale-runtime`.
+            once the module is public in `coding-assistant-runtime`.
 
 The baseline is `scripts/runtime-boundary-baseline.json`. `--check` (default)
 fails on any increased count or new key and prints `file:line` for it; it also
@@ -325,17 +325,17 @@ class Crate:
     root_module: str = ROOT_ITEMS
 
 
-USE_RE = re.compile(r"\buse\s+(crate|codewhale_engine|codewhale_runtime|codewhale_app_server)::")
-PATH_RE = re.compile(r"(?<![\$\w])(crate|codewhale_engine|codewhale_runtime|codewhale_app_server)::(\w+)")
+USE_RE = re.compile(r"\buse\s+(crate|coding_assistant_engine|coding_assistant_runtime|coding_assistant_app_server)::")
+PATH_RE = re.compile(r"(?<![\$\w])(crate|coding_assistant_engine|coding_assistant_runtime|coding_assistant_app_server)::(\w+)")
 # `super::super::tui::x` reaches the crate root just like `crate::tui::x`.
 SUPER_RE = re.compile(r"(?<![\$\w:])((?:super\s*::\s*)+)(\{|\w+)")
 INLINE_MOD_RE = re.compile(r"\bmod\s+\w+\s*\{")
-UILIB_RE = re.compile(r"(?<![\w:])(ratatui|crossterm|codewhale_tui)(?:::|\s*;|\s*\{)")
+UILIB_RE = re.compile(r"(?<![\w:])(ratatui|crossterm|coding_assistant_tui)(?:::|\s*;|\s*\{)")
 DOC_LINK_RE = re.compile(r"\[`?crate::(tui|commands)\b")
 
 
 def load_crate(name: str, root: Path) -> Crate:
-    crate = Crate(name, root, root_module=ROOT_ITEMS if name == "codewhale-tui" else name.replace("-", "_"))
+    crate = Crate(name, root, root_module=ROOT_ITEMS if name == "coding-assistant-tui" else name.replace("-", "_"))
     if not root.is_dir():
         return crate
     for dirpath, _, filenames in os.walk(root):
@@ -380,7 +380,7 @@ def resolve_root_names(crate: Crate, all_modules: set[str]) -> None:
                 continue
             elif top_module(head + ".rs", crate.root_module) in crate.modules:
                 crate.root_names[bound] = top_module(head + ".rs", crate.root_module)
-            elif head in ("codewhale_runtime", "codewhale_engine", "codewhale_app_server") and len(path) > 1:
+            elif head in ("coding_assistant_runtime", "coding_assistant_engine", "coding_assistant_app_server") and len(path) > 1:
                 target = top_module(path[1] + ".rs", head)
                 crate.root_names[bound] = target if target in all_modules else head if head in all_modules else "extern"
             else:
@@ -512,18 +512,18 @@ class Report:
 
 
 def load_graph(tui_src: Path = TUI_SRC, runtime_src: Path = RUNTIME_SRC, app_server_src: Path | None = None) -> tuple[list[Crate], list[Ref]]:
-    crates = [load_crate("codewhale-tui", tui_src), load_crate("codewhale-runtime", runtime_src)]
+    crates = [load_crate("coding-assistant-tui", tui_src), load_crate("coding-assistant-runtime", runtime_src)]
     if tui_src == TUI_SRC and runtime_src == RUNTIME_SRC:
-        crates.append(load_crate("codewhale-engine", ENGINE_SRC))
+        crates.append(load_crate("coding-assistant-engine", ENGINE_SRC))
         if app_server_src is None:
             app_server_src = APP_SERVER_SRC
     if app_server_src is not None:
-        crates.append(load_crate("codewhale-app-server", app_server_src))
+        crates.append(load_crate("coding-assistant-app-server", app_server_src))
     all_modules = set().union(*(crate.modules for crate in crates))
     refs = []
     for crate in crates:
         resolve_root_names(crate, all_modules)
-        prefix = f"crates/{crate.name.removeprefix('codewhale-')}/src"
+        prefix = f"crates/{crate.name.removeprefix('coding-assistant-')}/src"
         refs.extend(collect_refs(crate, all_modules, prefix))
     return crates, refs
 
@@ -572,7 +572,7 @@ def build_report(tui_src: Path = TUI_SRC, runtime_src: Path = RUNTIME_SRC, app_s
         where[cat][key].append(f"{r.file}:{r.line}: {r.text}")
 
     for crate in crates:
-        prefix = f"crates/{crate.name.removeprefix('codewhale-')}/src"
+        prefix = f"crates/{crate.name.removeprefix('coding-assistant-')}/src"
         for rel, (src, code, _) in crate.files.items():
             mod = top_module(rel, crate.root_module)
             if mod not in seen:

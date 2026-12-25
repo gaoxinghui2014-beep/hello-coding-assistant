@@ -14,15 +14,15 @@ executed unchanged by the host tests. It returns a greeting and does not read
 files or use the network.
 
 1. Explicitly enable `[features] extension_host = true` in your configuration,
-   or start Codewhale with `codewhale --enable extension_host` (the flag goes
+   or start Coding Assistant with `coding-assistant --enable extension_host` (the flag goes
    before any subcommand).
 2. Install the example's directory using `/plugin install <local-directory>`.
 3. Run `/plugin validate hello-extension`, then `/plugin show hello-extension`.
 4. Run `/plugin enable hello-extension` to open its content/capability review.
    Read the review and personally run its exact `/plugin trust <token>` command,
    then enable the plugin. Trust alone does not execute the code.
-5. Ask Codewhale to use `hello_greet`. The tool follows the normal approval gate.
-6. Run `/hello-greet Codewhale`. The command runs when you type it, and shows
+5. Ask Coding Assistant to use `hello_greet`. The tool follows the normal approval gate.
+6. Run `/hello-greet Coding Assistant`. The command runs when you type it, and shows
    its answer in the transcript with its origin, `extension:hello-extension`.
 7. In the shared browser client, open **Customize → Plugins → Hello Extension**.
    The detail panel shows the greeting command. Its [package manifest](examples/plugins/hello-extension/package.json)
@@ -32,15 +32,15 @@ files or use the network.
 An authoring agent should stop after installation and validation and present
 the review to the person, unless it runs in Full Access and the plugin is one
 it wrote and installed from a folder in its project: then it may trust and
-enable it for that project with `codewhale plugins trust` and `enable`. Those
+enable it for that project with `coding-assistant plugins trust` and `enable`. Those
 shell commands go through the session's approval like any other: Ask asks the
 person, Auto-Review's reviewer judges, and Full Access runs them.
 
 ## Locations, installation and trust
 
-User bundles live under `~/.codewhale/plugins/`; workspace bundles live under
-`<workspace>/.codewhale/plugins/`. New bundles use Agent Plugins v1.0.0
-`plugin.json`. Declare `extensions["net.codewhale"].native.path` as one regular
+User bundles live under `~/.coding-assistant/plugins/`; workspace bundles live under
+`<workspace>/.coding-assistant/plugins/`. New bundles use Agent Plugins v1.0.0
+`plugin.json`. Declare `extensions["net.coding-assistant"].native.path` as one regular
 `.mjs`, `.js` or `.mts` file inside the bundle. Directories and other extensions
 fail validation when the host is enabled. With the flag off, native entries
 remain inventory-only.
@@ -112,14 +112,14 @@ reason instead of searching `PATH`. Without one, every `node` (or `bun`, then
 `$BUN_INSTALL/bin`, default `~/.bun/bin`) on `PATH` is tried in order, and one
 inside a `node_modules` directory or the working directory is skipped without
 being run; set the path explicitly to use such a runtime. The working-directory
-check does not apply when Codewhale starts in a directory that contains your
+check does not apply when Coding Assistant starts in a directory that contains your
 home directory, such as `~` or `/`.
 
 Under `auto`, if the Bun it found fails to start the host, `/plugin` reports
 why once and Node runs the host for the rest of the session. The runtime is
 pinned once a host on it completes its handshake, and restarts reuse it. A
-runtime binary replaced at that path mid-session is refused; restart Codewhale
-to use it. `codewhale doctor --full` and `/plugin` show which runtime runs the host,
+runtime binary replaced at that path mid-session is refused; restart Coding Assistant
+to use it. `coding-assistant doctor --full` and `/plugin` show which runtime runs the host,
 its version and path, how its memory cap is enforced, and, when `auto` used
 Node, why Bun was not used.
 
@@ -128,7 +128,7 @@ call give the same reason: not started, starting, unresponsive, restarting
 after a crash (with how it exited), failed to start or out of crash budget
 (with the reason; change or reload a plugin to retry), or disabled by config.
 Every call into the host has a deadline, 120 s for a tool call; past it
-Codewhale cancels the call, reports a timeout, and the host keeps serving
+Coding Assistant cancels the call, reports a timeout, and the host keeps serving
 other calls. A plugin that ignores cancellation keeps running inside the host
 until the host is torn down.
 
@@ -212,7 +212,7 @@ uses this path for additive prefix/suffix text; complete prompt replacement and
 runtime-context suppression are refused.
 
 Reviewed DSH compositions can register Claude Code and Codex command hooks
-through `shellHooks`. Codewhale's sixteen firepoints use the same
+through `shellHooks`. Coding Assistant's sixteen firepoints use the same
 pinned Builtin runner and Rust-owned process driver when the host feature is
 enabled. Rust retains hook approval, process environment and final verdicts;
 ShellEnv values remain in Rust. Forced continuation, observer steering,
@@ -258,7 +258,7 @@ of at most 32 KiB, appended to that child's own system prompt and recorded in
 its launch manifest. `ctx.tools.restrict({ deny })` adds to the tools the child
 may not use. Then the Engine starts the child as an ordinary `agent` start
 through this turn's approval gate. The plugin's call needs its own approval and
-never reuses the model's grants. The child runs in Codewhale's existing
+never reuses the model's grants. The child runs in Coding Assistant's existing
 sub-agent manager inside the parent's permission and budget limits. The
 returned activation resolves once the child accepted its first message.
 `result` waits for the child to finish and returns its text output and stop
@@ -414,7 +414,7 @@ user's own action and needs no approval. It can only return an answer:
 
 The handler cannot call the model, a tool or approval. Output is stripped of
 terminal escape sequences and cut at 64 KiB; a prompt over 128 KiB is refused,
-not truncated. A command has 30 seconds: past it Codewhale cancels the call
+not truncated. A command has 30 seconds: past it Coding Assistant cancels the call
 (`signal` aborts) and reports a timeout. If the host is down, the command
 fails at once with why.
 
@@ -438,7 +438,7 @@ refuses access.
 
 Not provided: attachments (`input.attachments: true` fails activation), a `list`/`find`/
 `execute` surface, and DSH command lifecycle events. The Runtime API records
-Codewhale command admission, completion and cancellation in its existing event
+Coding Assistant command admission, completion and cancellation in its existing event
 store.
 
 Thread snapshots also include bounded `command_receipts` for the most recent
@@ -493,22 +493,22 @@ machine is passed: no home directory, no other workspace, no credential path.
 A call id or plugin trust grants no new privileges.
 
 The workspace is where the *call* comes from, so read it per call: one host
-serves every session in the Codewhale process, and a tool called from another
+serves every session in the Coding Assistant process, and a tool called from another
 workspace sees that one. The host process's working directory is its data
 directory, not the caller's workspace; do not use `process.chdir` in this
 shared process, and resolve relative paths against `exec.workspace` yourself.
 Reading a workspace file is your code's own filesystem access, under the host's
 sandbox, not something the core checks per file.
 
-`dataDir` is `~/.codewhale/extension-host/data/plugins/<name>-<id>` for plugins you reviewed,
-or `~/.codewhale/extension-host/data-agent/<digest>/plugins/<name>-<id>` for plugins the agent approved
+`dataDir` is `~/.coding-assistant/extension-host/data/plugins/<name>-<id>` for plugins you reviewed,
+or `~/.coding-assistant/extension-host/data-agent/<digest>/plugins/<name>-<id>` for plugins the agent approved
 (where `<digest>` is a 128-bit hex digest of the normalized project path), created by
-Codewhale (mode 0700 on Unix) before the plugin activates, and the same
+Coding Assistant (mode 0700 on Unix) before the plugin activates, and the same
 directory for every generation and every entry of that plugin, so it keeps
 files across restarts and updates. It sits inside the host's one writable
 root, which is where the sandbox allows writes. It is not a boundary between
 plugins in the same host: they share a process, and one can write into another's directory.
-Codewhale never deletes it, including on uninstall.
+Coding Assistant never deletes it, including on uninstall.
 
 ## Configuration
 
@@ -532,14 +532,14 @@ such setting.
 
 - It is the user's data, not part of what was reviewed: the user can change
   it without a new trust review, which is why only the user's config can set it
-  (a project's `.codewhale/config.toml` cannot).
+  (a project's `.coding-assistant/config.toml` cannot).
 - Plain TOML values only (a date-time is refused), at most 16 KiB serialized
   and 16 levels deep. A table over a limit fails that plugin's activation with
   the reason, in `/plugin show`; it is never delivered cut short.
 - `/plugin show <name>` lists the configured keys (not the values) and says
   when the config is refused. Do not put a secret in it: the plugin's code
   reads every value, and so does any other plugin in the shared process.
-- Codewhale reads `[plugins]` at start, and again at `/plugin reload` (or any
+- Coding Assistant reads `[plugins]` at start, and again at `/plugin reload` (or any
   plugin command that changes plugins). A plugin whose table changed is revoked
   and activated again as a new generation, with the new values; one whose table
   did not change is left alone. A file that cannot be read keeps the previous
@@ -553,7 +553,7 @@ Return `{kind:'deny', reason}`, `{kind:'ask', reason?}`, `{kind:'revise', input}
 
 Native hooks run first, then mod listeners in core registration order. Denial always wins; the last accepted input revision wins. Rust re-prepares revised arguments and reruns the existing authority, policy, and approval checks. Input revisions use the existing 32 KiB hook limit; context and reasons use the existing sanitizers. Unloading a fiber removes its listener, and disabling or revoking an owner retires its admitted handles before host teardown. Other workspaces do not receive the call.
 
-This bridge runs on Engine sessions, including model tools, gated code-mode calls, and `exec.core` calls. Sessions an editor drives over ACP (`codewhale serve --acp`) get the same plugin host, under the same `[features]` flags (`extension_host`, `mcp`): reviewed plugin tools (TypeScript and DSH) and the MCP servers configured in Codewhale appear as ACP tool calls and ask through the session's permission setting; Plan stays read-only. When a plugin tool asks the core to run a tool that needs approval (`exec.core`), the editor's permission request is shown on the plugin tool's call and names the nested tool and its input. The ACP server's capabilities say so (`agentCapabilities._meta.codewhale`). Servers an ACP client passes in `mcpServers` and configured shell hooks are not attached. Prepend/global listener ordering, DSH runtime/agent handles, around-execution wrappers, and post-result rewriting are not provided. Native `tool_call_after` remains an observer contract.
+This bridge runs on Engine sessions, including model tools, gated code-mode calls, and `exec.core` calls. Sessions an editor drives over ACP (`coding-assistant serve --acp`) get the same plugin host, under the same `[features]` flags (`extension_host`, `mcp`): reviewed plugin tools (TypeScript and DSH) and the MCP servers configured in Coding Assistant appear as ACP tool calls and ask through the session's permission setting; Plan stays read-only. When a plugin tool asks the core to run a tool that needs approval (`exec.core`), the editor's permission request is shown on the plugin tool's call and names the nested tool and its input. The ACP server's capabilities say so (`agentCapabilities._meta.coding-assistant`). Servers an ACP client passes in `mcpServers` and configured shell hooks are not attached. Prepend/global listener ordering, DSH runtime/agent handles, around-execution wrappers, and post-result rewriting are not provided. Native `tool_call_after` remains an observer contract.
 
 ## Asking the core to run a tool
 
@@ -634,7 +634,7 @@ A host service is something the core does for a plugin beyond running a
 core tool: workspace files and commands, the model provider, network requests,
 settings, the plugin catalog, terminal sessions and remote pairing. Each is
 served by the core, never by the host process, and each is off until a review
-grants it. This version of Codewhale offers every service except attachments.
+grants it. This version of Coding Assistant offers every service except attachments.
 The core serves one only during a live tool call by a plugin whose review
 granted it, so no service is available while a plugin activates.
 
@@ -646,7 +646,7 @@ validation.
 host_services = ["network"]
 ```
 
-(In a `plugin.json` bundle: `extensions["net.codewhale"].capabilities.host_services`.)
+(In a `plugin.json` bundle: `extensions["net.coding-assistant"].capabilities.host_services`.)
 For an imported DeepSeek Harness package the importer writes this list from the
 package's own `inject` declarations. What a bundle asks for is part of its
 capability hash, so changing the list needs a new review.
@@ -664,17 +664,17 @@ a plugin's trust shows it:
 
 | Approver | How it happens | Reach |
 | --- | --- | --- |
-| You | the Plugins page, `/plugin trust`, an approval card, or the prompt of `codewhale plugins trust` in your terminal | every project |
+| You | the Plugins page, `/plugin trust`, an approval card, or the prompt of `coding-assistant plugins trust` in your terminal | every project |
 | The agent, in Full Access or Auto-Review | the agent's plugin tool, bound to the token of the review composed for that call and to the thread, turn and tool call that made it | only the project named in the record |
-| The agent, from a shell command | `codewhale plugins trust … --yes` run by a process that carries the agent's mark | only the project named in the record |
-| The command line | `codewhale plugins trust … --yes` without the mark: no review was shown there, so it grants no service | every project |
+| The agent, from a shell command | `coding-assistant plugins trust … --yes` run by a process that carries the agent's mark | only the project named in the record |
+| The command line | `coding-assistant plugins trust … --yes` without the mark: no review was shown there, so it grants no service | every project |
 
-The agent's mark is `CODEWHALE_AGENT_PROJECT`, which Codewhale sets to the
+The agent's mark is `CODING_ASSISTANT_AGENT_PROJECT`, which Coding Assistant sets to the
 session's project on every command the agent runs (shell, persistent terminal,
 verifier and test runs, the Python kernel, MCP servers it starts), whatever the sandbox or
 permission mode; under Auto-Review, shell and verifier runs also set
-`CODEWHALE_AGENT_POSTURE=auto_review` together with `CODEWHALE_AGENT_THREAD_ID`,
-`CODEWHALE_AGENT_TURN_ID`, and `CODEWHALE_AGENT_TOOL_CALL_ID` so `plugins trust`
+`CODING_ASSISTANT_AGENT_POSTURE=auto_review` together with `CODING_ASSISTANT_AGENT_THREAD_ID`,
+`CODING_ASSISTANT_AGENT_TURN_ID`, and `CODING_ASSISTANT_AGENT_TOOL_CALL_ID` so `plugins trust`
 and `plugins enable` record the agent in Auto-Review rather than `CommandLine`.
 Hooks, MCP servers from your configuration and the terminal
 app's `/plugin trust` carry no mark. With it, the command records the agent, even for a prompt
@@ -710,7 +710,7 @@ within their project's host. If one
 does not, the service is off for all of them, and the host diagnostics name the
 plugin without it. Code that was loaded cannot be unloaded, so after a
 plugin is turned off, changed or fails, every service stays off until the
-host process has restarted, which Codewhale does by itself once the host is
+host process has restarted, which Coding Assistant does by itself once the host is
 idle.
 
 **Using a service.** A grant says a plugin may ask; the session's permission
@@ -729,7 +729,7 @@ making an act returns a failed result with the error text and that record. Acts
 count toward the tool call's one limit of 50 nested calls, shared with its
 `core/call`s, and at most four wait on the gate at once; a further act waits
 for a slot. The `plugins` service is never granted by a review: only
-Codewhale's own built-in creator module holds it, and only for the session's
+Coding Assistant's own built-in creator module holds it, and only for the session's
 own agent, not a sub-agent.
 
 **What a refused call receives.** `REFUSED` with `data.dsh_refusal`:
@@ -743,7 +743,7 @@ Known limits: a grant is all of what the review showed or none of it; there is
 no per-service choice inside one review. The review record is protected by its
 private directory, not by a signature: another program running as you, outside
 the sandbox, can write it, as it can write trust itself. A change made by
-another Codewhale process reaches a running call within about 50 ms; a side
+another Coding Assistant process reaches a running call within about 50 ms; a side
 effect a service completes inside that window is not undone.
 
 ## Lifecycle, diagnostics and restarts
@@ -806,12 +806,12 @@ third-party code.
 ## Limits
 
 The host process has a 1 GiB memory cap. On Linux it is `RLIMIT_DATA` (or a
-lower hard limit Codewhale itself inherited) and on Windows the Job Object's
+lower hard limit Coding Assistant itself inherited) and on Windows the Job Object's
 per-process limit, so an allocation past it fails; both also apply to each
 process a plugin starts. Those two have been tested with a Node host only.
 On macOS the Bun host applies a jetsam limit to itself before any plugin
 loads, and the kernel kills it past the cap; processes it starts are not
-covered. A Node host on macOS has no kernel limit: Codewhale checks its
+covered. A Node host on macOS has no kernel limit: Coding Assistant checks its
 resident size at each 3-second heartbeat and kills it past the cap. Under Node
 the JavaScript heap is also limited to 256 MiB. The host has a
 32 MiB frame limit, 256 in-flight request

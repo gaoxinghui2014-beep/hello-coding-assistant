@@ -1,4 +1,4 @@
-use codewhale_runtime::config::{
+use coding_assistant_runtime::config::{
     PersistedSearchChoice, SEARCH_PROVIDER_ANY, SearchProvider, SearchThirdParty,
     SearchThirdPartyResolution, read_persisted_search_choice, search_provider_options,
 };
@@ -318,7 +318,7 @@ impl Engine {
                         false,
                     );
                 }
-                let written = codewhale_runtime::config_persistence::persist_table_string_key(
+                let written = coding_assistant_runtime::config_persistence::persist_table_string_key(
                     Some(&path),
                     "search",
                     "third_party",

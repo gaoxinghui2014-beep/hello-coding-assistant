@@ -208,7 +208,7 @@ pub(crate) async fn cycle_permission_posture(
         app.config_profile.as_deref(),
         &app.workspace,
     );
-    let root_control = control == codewhale_runtime::config::ApprovalPolicyControl::RootConfig;
+    let root_control = control == coding_assistant_runtime::config::ApprovalPolicyControl::RootConfig;
     let step = app.step_permission_dial(root_control);
     if step.posture_changed && root_control {
         config.approval_policy = None;
@@ -335,7 +335,7 @@ pub(crate) fn open_diff_pager(app: &mut App, title: String, diff: &str) {
     // A patch is file content. Keep the terminal-injection boundary
     // `PagerView::from_text` applies to every other pager body.
     let mut sanitized = String::with_capacity(diff.len());
-    codewhale_sanitize::sanitize::strip_ansi_into(diff, &mut sanitized);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(diff, &mut sanitized);
     app.view_stack.push(PagerView::from_diff(
         title,
         sanitized,
@@ -348,7 +348,7 @@ pub(crate) fn open_context_inspector(app: &mut App) {
 }
 
 pub(crate) fn open_external_url(url: &str) -> Result<()> {
-    codewhale_runtime::browser::open_url(url)
+    coding_assistant_runtime::browser::open_url(url)
 }
 
 /// Pull the latest snapshot of cells / revisions / render options into the
@@ -435,7 +435,7 @@ pub(crate) fn toggle_live_transcript_overlay(app: &mut App) {
 
 pub(crate) fn open_account_model_choice(app: &mut App, config: &Config) {
     let preferred = config
-        .builtin_provider_identity(ProviderKind::Codewhale)
+        .builtin_provider_identity(ProviderKind::CodingAssistant)
         .ok()
         .and_then(|identity| {
             app.view_stack
@@ -469,7 +469,7 @@ pub(crate) fn continue_provider_model_choice(
 pub(crate) fn open_connected_models(
     app: &mut App,
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) {
     if app.onboarding == OnboardingState::Provider {
         app.onboarding_model_choice = Some(identity.clone());
@@ -480,7 +480,7 @@ pub(crate) fn open_connected_models(
 pub(crate) fn open_model_picker_for_provider(
     app: &mut App,
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
 ) {
     if let Err(reason) = config.verify_provider_identity(identity) {
         app.push_status_toast(reason, StatusToastLevel::Error, Some(8_000));
@@ -504,7 +504,7 @@ pub(crate) fn open_model_picker_for_provider(
 /// explicit empty array — not a missing key — is what disables defaults, so we
 /// store `Some(vec![])` rather than `None`.
 pub(crate) fn disable_hotbar(app: &mut App, config: &mut Config) {
-    match codewhale_runtime::config_persistence::persist_hotbar_bindings(
+    match coding_assistant_runtime::config_persistence::persist_hotbar_bindings(
         app.config_path.as_deref(),
         &[],
     ) {
@@ -568,7 +568,7 @@ pub(crate) fn refresh_config_view_after_commit(app: &mut App, focus_key: &str, r
 pub(crate) fn refresh_skills_manager_if_open(
     app: &mut App,
     status: Option<String>,
-    focus: Option<&codewhale_skills::audit::AuditedSkillId>,
+    focus: Option<&coding_assistant_skills::audit::AuditedSkillId>,
 ) {
     if app.view_stack.top_kind() != Some(ModalKind::SkillsManager) {
         return;
@@ -599,7 +599,7 @@ pub(crate) fn push_approval_request_view(
     approval_key: &str,
     approval_grouping_key: &str,
     intent_summary: Option<&str>,
-    default_selection: codewhale_runtime::config::ApprovalDefaultSelection,
+    default_selection: coding_assistant_runtime::config::ApprovalDefaultSelection,
     timeout: Option<std::time::Duration>,
 ) {
     let mut request = ApprovalRequest::new_with_intent(
@@ -621,7 +621,7 @@ pub(crate) fn push_approval_request_view(
     // A child's gate never consults saved repo allow rules, so a child card
     // must not offer "Always for this command" — it would do nothing. The
     // card names its agent (approvals C1).
-    if codewhale_engine::tools::subagent::SubAgentManager::is_child_approval_id(id) {
+    if coding_assistant_engine::tools::subagent::SubAgentManager::is_child_approval_id(id) {
         request.persistent_allow_rules.clear();
         if let Some(agent_id) = crate::tui::pending_requests::child_agent_id(id) {
             request.owner = Some(crate::tui::pending_requests::owner_for(app, agent_id));
@@ -630,7 +630,7 @@ pub(crate) fn push_approval_request_view(
         // The same edit runs without a card inside a git repository. Say why
         // this folder asks, so two folders behaving differently is explained
         // on the card. The engine already decided to ask; this only labels it.
-        request.asks_without_git = codewhale_engine::core::authority::file_write_asks_without_git(
+        request.asks_without_git = coding_assistant_engine::core::authority::file_write_asks_without_git(
             app.mode,
             app.approval_mode,
             &app.workspace,
@@ -681,8 +681,8 @@ pub(crate) fn backtrack_api_cut_index(app: &App, depth: usize) -> Option<usize> 
         .count();
     let mut recorded = app.api_messages.iter().enumerate().filter(|(_, message)| {
         !matches!(
-            codewhale_models::turn_classify::classify_user_turn_prompt(message),
-            codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+            coding_assistant_models::turn_classify::classify_user_turn_prompt(message),
+            coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
         ) && history_cells_from_message(message)
             .iter()
             .any(|cell| matches!(cell, HistoryCell::User { content } if content == target))
@@ -703,7 +703,7 @@ pub(crate) fn jump_to_adjacent_tool_cell(app: &mut App, direction: SearchDirecti
         .min(line_meta.len().saturating_sub(1));
     let current_cell = line_meta
         .get(top)
-        .and_then(codewhale_tui_kit::scrolling::TranscriptLineMeta::cell_line)
+        .and_then(coding_assistant_tui_kit::scrolling::TranscriptLineMeta::cell_line)
         .map(|(cell_index, _)| app.original_cell_index_for_rendered(cell_index));
 
     let mut scan_indices = Vec::new();

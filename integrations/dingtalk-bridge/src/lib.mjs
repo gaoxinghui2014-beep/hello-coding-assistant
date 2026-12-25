@@ -18,7 +18,7 @@ const required = (env, name) => {
 };
 
 export function readConfig(env = process.env) {
-  const runtime = new URL(required(env, "CODEWHALE_RUNTIME_URL"));
+  const runtime = new URL(required(env, "CODING_ASSISTANT_RUNTIME_URL"));
   if (runtime.username || runtime.password || runtime.search || runtime.hash ||
       (runtime.protocol !== "https:" && !(runtime.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(runtime.hostname)))) {
     throw new Error("Runtime URL requires HTTPS or loopback HTTP without credentials, query or fragment");
@@ -27,9 +27,9 @@ export function readConfig(env = process.env) {
     clientId: required(env, "DINGTALK_CLIENT_ID"), clientSecret: required(env, "DINGTALK_CLIENT_SECRET"),
     tenants: list(required(env, "DINGTALK_TENANT_ALLOWLIST")), actors: list(required(env, "DINGTALK_ACTOR_ALLOWLIST")),
     conversations: list(env.DINGTALK_CONVERSATION_ALLOWLIST), allowGroups: bool(env.DINGTALK_ALLOW_GROUPS, "DINGTALK_ALLOW_GROUPS"),
-    runtimeUrl: runtime.href.replace(/\/$/u, ""), runtimeToken: required(env, "CODEWHALE_RUNTIME_TOKEN"),
-    model: env.CODEWHALE_MODEL?.trim() || "auto", workspace: env.CODEWHALE_WORKSPACE?.trim() || null,
-    allowShell: bool(env.CODEWHALE_ALLOW_SHELL, "CODEWHALE_ALLOW_SHELL"),
+    runtimeUrl: runtime.href.replace(/\/$/u, ""), runtimeToken: required(env, "CODING_ASSISTANT_RUNTIME_TOKEN"),
+    model: env.CODING_ASSISTANT_MODEL?.trim() || "auto", workspace: env.CODING_ASSISTANT_WORKSPACE?.trim() || null,
+    allowShell: bool(env.CODING_ASSISTANT_ALLOW_SHELL, "CODING_ASSISTANT_ALLOW_SHELL"),
     statePath: path.resolve(env.DINGTALK_STATE_PATH || ".state/dingtalk.json"), runtimeRequestTimeoutMs: 15000
   };
   if (!config.tenants.size || !config.actors.size || (config.allowGroups && !config.conversations.size)) {

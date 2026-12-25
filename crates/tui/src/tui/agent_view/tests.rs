@@ -1,7 +1,7 @@
 use super::model::{AgentViewMarks, ConversationGroup, group_for};
 use super::*;
 use crate::tui::agent_board::BoardItem;
-use codewhale_ratatui::testing::Profile;
+use coding_assistant_ratatui::testing::Profile;
 use std::path::PathBuf;
 
 const NOW: i64 = 1_800_000_000;
@@ -553,10 +553,10 @@ fn close_keys_and_shell_shortcuts() {
 
 #[test]
 fn open_on_start_is_off_by_default_and_settable() {
-    let mut settings = codewhale_runtime::settings::Settings::default();
+    let mut settings = coding_assistant_runtime::settings::Settings::default();
     assert!(!settings.agent_view_on_start);
     assert_eq!(
-        codewhale_config::setting("agent_view_on_start").map(|def| def.default),
+        coding_assistant_config::setting("agent_view_on_start").map(|def| def.default),
         Some("false")
     );
     settings.set("agent_view", "on").expect("alias accepted");
@@ -668,14 +668,14 @@ fn clicking_a_row_selects_it_and_clicking_again_opens_it() {
 fn snapshot_hides_non_interactive_sessions_but_keeps_the_current_one() {
     let _lock = crate::test_support::lock_test_env();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
     let workspace = tmp.path().join("workspace");
     std::fs::create_dir_all(&workspace).expect("workspace");
-    let manager = codewhale_engine::session_manager::SessionManager::default_location()
+    let manager = coding_assistant_engine::session_manager::SessionManager::default_location()
         .expect("session manager");
-    let messages = vec![codewhale_models::Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+    let messages = vec![coding_assistant_models::Message {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "work".to_string(),
             cache_control: None,
         }],
@@ -685,7 +685,7 @@ fn snapshot_hides_non_interactive_sessions_but_keeps_the_current_one() {
         ("session-stream", Some("stream-json")),
         ("session-agent", Some("agent")),
     ] {
-        let mut saved = codewhale_engine::session_manager::create_saved_session_with_mode(
+        let mut saved = coding_assistant_engine::session_manager::create_saved_session_with_mode(
             &messages,
             "deepseek-v4-pro",
             &workspace,
@@ -725,7 +725,7 @@ fn snapshot_hides_non_interactive_sessions_but_keeps_the_current_one() {
 
 #[test]
 fn transcript_projection_skips_harness_text_and_previews_tools() {
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_models::{ContentBlock, Message, Role};
     let messages = vec![
         Message {
             role: Role::User,

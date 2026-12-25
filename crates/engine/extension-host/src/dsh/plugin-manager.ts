@@ -12,7 +12,7 @@ interface ChangeResult {
   [key: string]: unknown
 }
 
-const EXEMPTIONS_DISABLED = 'Codewhale does not exempt plugins from the host compatibility contract.'
+const EXEMPTIONS_DISABLED = 'Coding Assistant does not exempt plugins from the host compatibility contract.'
 const APPLICATIONS = new Set(['applied', 'cancelled', 'overridden', 'restart-required', 'failed'])
 
 function invalid(what: string): RpcError {

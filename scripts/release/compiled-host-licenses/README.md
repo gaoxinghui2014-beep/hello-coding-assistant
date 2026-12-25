@@ -70,7 +70,7 @@ skips and cannot substitute for the same exact compiled image's actual Rust
 Native containment and memory enforcement or license/source closure.
 
 The official Bun 1.4.0 release has Android and musl runtime assets. Android is
-**not a qualified Codewhale compiled-host delivery target** in this contract;
+**not a qualified Coding Assistant compiled-host delivery target** in this contract;
 that is an evidence boundary, not a claim that upstream has no Android binary.
 The existing static musl CLI remains available, while a musl runtime needs its
 own exact-image Native receipt and complete source/notice closure. GNU runner

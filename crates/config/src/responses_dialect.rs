@@ -533,7 +533,7 @@ mod tests {
                 .expect("codex")
                 .tools
                 .namespace,
-            Some("codewhale")
+            Some("coding-assistant")
         );
     }
 

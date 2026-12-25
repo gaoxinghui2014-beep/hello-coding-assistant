@@ -13,8 +13,8 @@ use crate::prompts::{
     system_prompt_for_mode_with_context_skills_and_session,
 };
 use crate::test_support::{EnvVarGuard, lock_test_env};
-use codewhale_config::ProviderKind;
-use codewhale_models::{SystemBlock, Usage};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::{SystemBlock, Usage};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
@@ -103,7 +103,7 @@ pub mod rlm_host;
 fn run_completion_real_factories_observe_shutdown_and_direct_handles_do_not() {
     let _env = lock_test_env();
     let home = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

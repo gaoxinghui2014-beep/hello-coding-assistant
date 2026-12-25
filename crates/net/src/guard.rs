@@ -1,11 +1,11 @@
 use crate::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 use anyhow::{anyhow, bail};
-use codewhale_tools::ToolError;
+use coding_assistant_tools::ToolError;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
-use codewhale_release::http_guard::is_localhost_name;
-pub use codewhale_release::http_guard::{
+use coding_assistant_release::http_guard::is_localhost_name;
+pub use coding_assistant_release::http_guard::{
     DNS_PREFLIGHT_TIMEOUT, PublicAddressResolver, embedded_ipv4_addrs, is_cloud_metadata_ip,
     is_restricted_ip,
 };
@@ -26,7 +26,7 @@ pub enum PrivateTargets {
 /// receive the original hostname, resolve it again outside this process, and
 /// bypass the validated DNS pin.
 pub fn guarded_reqwest_client_builder() -> reqwest::ClientBuilder {
-    codewhale_release::tls::reqwest_client_builder().no_proxy()
+    coding_assistant_release::tls::reqwest_client_builder().no_proxy()
 }
 
 pub fn public_address_reqwest_client_builder() -> reqwest::ClientBuilder {
@@ -537,31 +537,31 @@ mod tests {
             command.env_remove(key);
         }
         command
-            .env("CODEWHALE_PROXY_PROBE_CHILD", "1")
+            .env("CODING_ASSISTANT_PROXY_PROBE_CHILD", "1")
             .env(
-                "CODEWHALE_PROXY_PROBE_GUARDED",
+                "CODING_ASSISTANT_PROXY_PROBE_GUARDED",
                 if guarded { "1" } else { "0" },
             )
-            .env("CODEWHALE_PROXY_PROBE_TARGET_PORT", target_port.to_string());
+            .env("CODING_ASSISTANT_PROXY_PROBE_TARGET_PORT", target_port.to_string());
         match kind {
             AmbientProxyKind::Http => {
                 let proxy = format!("http://127.0.0.1:{proxy_port}");
                 command
-                    .env("CODEWHALE_PROXY_PROBE_SCHEME", "http")
+                    .env("CODING_ASSISTANT_PROXY_PROBE_SCHEME", "http")
                     .env("HTTP_PROXY", &proxy)
                     .env("http_proxy", proxy);
             }
             AmbientProxyKind::HttpsConnect => {
                 let proxy = format!("http://127.0.0.1:{proxy_port}");
                 command
-                    .env("CODEWHALE_PROXY_PROBE_SCHEME", "https")
+                    .env("CODING_ASSISTANT_PROXY_PROBE_SCHEME", "https")
                     .env("HTTPS_PROXY", &proxy)
                     .env("https_proxy", proxy);
             }
             AmbientProxyKind::SocksRemoteDns => {
                 let proxy = format!("socks5h://127.0.0.1:{proxy_port}");
                 command
-                    .env("CODEWHALE_PROXY_PROBE_SCHEME", "http")
+                    .env("CODING_ASSISTANT_PROXY_PROBE_SCHEME", "http")
                     .env("ALL_PROXY", &proxy)
                     .env("all_proxy", proxy);
             }
@@ -584,12 +584,12 @@ mod tests {
     #[tokio::test]
     #[ignore = "subprocess helper for ambient proxy regression test"]
     async fn guarded_transport_proxy_probe_child() {
-        if std::env::var_os("CODEWHALE_PROXY_PROBE_CHILD").is_none() {
+        if std::env::var_os("CODING_ASSISTANT_PROXY_PROBE_CHILD").is_none() {
             return;
         }
-        let guarded = std::env::var("CODEWHALE_PROXY_PROBE_GUARDED").as_deref() == Ok("1");
-        let scheme = std::env::var("CODEWHALE_PROXY_PROBE_SCHEME").expect("probe scheme");
-        let target_port = std::env::var("CODEWHALE_PROXY_PROBE_TARGET_PORT")
+        let guarded = std::env::var("CODING_ASSISTANT_PROXY_PROBE_GUARDED").as_deref() == Ok("1");
+        let scheme = std::env::var("CODING_ASSISTANT_PROXY_PROBE_SCHEME").expect("probe scheme");
+        let target_port = std::env::var("CODING_ASSISTANT_PROXY_PROBE_TARGET_PORT")
             .expect("probe target port")
             .parse::<u16>()
             .expect("numeric target port");
@@ -597,7 +597,7 @@ mod tests {
         let builder = if guarded {
             guarded_reqwest_client_builder()
         } else {
-            codewhale_release::tls::reqwest_client_builder()
+            coding_assistant_release::tls::reqwest_client_builder()
         };
         let client = builder
             .timeout(Duration::from_secs(2))

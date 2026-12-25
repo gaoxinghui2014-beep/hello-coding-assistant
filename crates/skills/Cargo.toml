@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-skills"
+name = "coding-assistant-skills"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Skill discovery, registry, mutation and bundled skills for Codewhale"
+description = "Skill discovery, registry, mutation and bundled skills for Coding Assistant"
 exclude = [
   "src/**/tests.rs",
   "tests/fixtures/legacy-documents.md",
@@ -17,18 +17,18 @@ exclude = [
 workspace = true
 
 [features]
-test-support = ["codewhale-runtime/test-support", "codewhale-plugins/test-support"]
+test-support = ["coding-assistant-runtime/test-support", "coding-assistant-plugins/test-support"]
 
 [dependencies]
 anyhow.workspace = true
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-localization = { path = "../localization", version = "0.10.6" }
-codewhale-net = { path = "../net", version = "0.10.6" }
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-plugins = { path = "../plugins", version = "0.10.6" }
-codewhale-runtime = { path = "../runtime", version = "0.10.6" }
-codewhale-skill-install = { path = "../skill-install", version = "0.10.6" }
-codewhale-util = { path = "../util", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-localization = { path = "../localization", version = "0.10.6" }
+coding-assistant-net = { path = "../net", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-plugins = { path = "../plugins", version = "0.10.6" }
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6" }
+coding-assistant-skill-install = { path = "../skill-install", version = "0.10.6" }
+coding-assistant-util = { path = "../util", version = "0.10.6" }
 flate2 = "1.1"
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }
@@ -40,8 +40,8 @@ toml.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-codewhale-config = { path = "../config", version = "0.10.6", features = ["schema", "test-support"] }
-codewhale-plugins = { path = "../plugins", version = "0.10.6", features = ["test-support"] }
-codewhale-runtime = { path = "../runtime", version = "0.10.6", features = ["test-support", "test-thread-scoped-state"] }
-codewhale-skill-install = { path = "../skill-install", version = "0.10.6", features = ["test-support"] }
-codewhale-util = { path = "../util", version = "0.10.6", features = ["test-support"] }
+coding-assistant-config = { path = "../config", version = "0.10.6", features = ["schema", "test-support"] }
+coding-assistant-plugins = { path = "../plugins", version = "0.10.6", features = ["test-support"] }
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6", features = ["test-support", "test-thread-scoped-state"] }
+coding-assistant-skill-install = { path = "../skill-install", version = "0.10.6", features = ["test-support"] }
+coding-assistant-util = { path = "../util", version = "0.10.6", features = ["test-support"] }

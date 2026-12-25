@@ -7,7 +7,7 @@
 //! - rows are the `Buffer` cell symbols in paint order, `width` per row;
 //! - rows are joined by `\n` with one trailing newline;
 //! - goldens live in `crates/tui/src/tui/goldens/{name}_{w}x{h}.txt`;
-//! - a missing golden fails the test unless `CODEWHALE_BLESS_GOLDENS=1` is
+//! - a missing golden fails the test unless `CODING_ASSISTANT_BLESS_GOLDENS=1` is
 //!   set, in which case the rendered text is written as the new contract.
 //!
 //! Goldens are the design contract — a visual change that cannot show as a
@@ -48,7 +48,7 @@ pub(crate) fn render_golden_text(
 }
 
 /// Assert `rendered` equals the golden `name`, blessing it when missing and
-/// `CODEWHALE_BLESS_GOLDENS=1` is set (topbar protocol, spec §5c).
+/// `CODING_ASSISTANT_BLESS_GOLDENS=1` is set (topbar protocol, spec §5c).
 pub(crate) fn assert_matches_golden(name: &str, rendered: &str) {
     let path = golden_path(name);
     match std::fs::read_to_string(&path) {
@@ -61,13 +61,13 @@ pub(crate) fn assert_matches_golden(name: &str, rendered: &str) {
             "golden drift at {name}; re-bless only with an approved design change"
         ),
         Err(_) => {
-            if std::env::var("CODEWHALE_BLESS_GOLDENS").is_ok() {
+            if std::env::var("CODING_ASSISTANT_BLESS_GOLDENS").is_ok() {
                 if let Some(parent) = path.parent() {
                     std::fs::create_dir_all(parent).expect("create goldens dir");
                 }
                 std::fs::write(&path, rendered).expect("write golden");
             } else {
-                panic!("missing golden {name}; run with CODEWHALE_BLESS_GOLDENS=1 to write it");
+                panic!("missing golden {name}; run with CODING_ASSISTANT_BLESS_GOLDENS=1 to write it");
             }
         }
     }

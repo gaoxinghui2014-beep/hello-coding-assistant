@@ -2,8 +2,8 @@ use crate::tui::app::App;
 use crate::tui::app::TuiOptions;
 use crate::tui::clipboard::ClipboardHandler;
 use crate::tui::history::{HistoryCell, history_cells_from_message};
-use codewhale_models::{ContentBlock, Message, Role};
-use codewhale_runtime::config::Config;
+use coding_assistant_models::{ContentBlock, Message, Role};
+use coding_assistant_runtime::config::Config;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
@@ -35,7 +35,7 @@ fn isolate_state_home(
 ) {
     (
         crate::test_support::EnvVarGuard::set("HOME", path),
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", path),
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", path),
     )
 }
 
@@ -43,7 +43,7 @@ fn isolate_state_home(
 fn copies_the_latest_completed_assistant_output_only() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "older");
@@ -105,7 +105,7 @@ fn skips_empty_and_non_assistant_history() {
 fn active_turn_does_not_change_which_completed_output_is_copied() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "completed before the active turn");
@@ -125,7 +125,7 @@ fn active_turn_does_not_change_which_completed_output_is_copied() {
 fn interrupted_assistant_role_never_replaces_the_last_completed_answer() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "completed answer");
@@ -144,7 +144,7 @@ fn interrupted_assistant_role_never_replaces_the_last_completed_answer() {
 fn compacted_context_uses_the_typed_completed_output_receipt() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "visible answer before compaction");
@@ -197,7 +197,7 @@ fn completed_receipt_survives_history_folding() {
 fn popping_the_latest_cell_reveals_the_prior_completed_receipt() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "older answer");
@@ -215,7 +215,7 @@ fn popping_the_latest_cell_reveals_the_prior_completed_receipt() {
 fn backtrack_truncation_drops_receipts_after_the_selected_boundary() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "older answer");
@@ -236,7 +236,7 @@ fn backtrack_truncation_drops_receipts_after_the_selected_boundary() {
 fn restored_repair_receipt_is_never_copyable_assistant_output() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     let visible = Message {
@@ -271,7 +271,7 @@ fn successful_delivery_without_recovery_file_is_explicit() {
     let unusable_home = tmp.path().join("home-file");
     std::fs::write(&unusable_home, "not a directory").expect("home fixture");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(&unusable_home);
+    let (_home, _coding_assistant_home) = isolate_state_home(&unusable_home);
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(false, false);
     add_completed_assistant(&mut app, "answer");
@@ -291,7 +291,7 @@ fn successful_delivery_without_recovery_file_is_explicit() {
 fn terminal_client_copy_is_queued_and_names_the_recovery_file() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::for_test(true, true);
     add_completed_assistant(&mut app, "remote answer");
@@ -313,7 +313,7 @@ fn terminal_client_copy_is_queued_and_names_the_recovery_file() {
 fn clipboard_failure_names_the_written_recovery_file() {
     let tmp = TempDir::new().expect("tempdir");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(tmp.path());
+    let (_home, _coding_assistant_home) = isolate_state_home(tmp.path());
     let mut app = test_app();
     app.clipboard = ClipboardHandler::unavailable_for_test(false);
     add_completed_assistant(&mut app, "recoverable answer");
@@ -336,7 +336,7 @@ fn clipboard_and_recovery_failure_explain_the_explicit_export_path() {
     let unusable_home = tmp.path().join("home-file");
     std::fs::write(&unusable_home, "not a directory").expect("home fixture");
     let _env_lock = crate::test_support::lock_test_env();
-    let (_home, _codewhale_home) = isolate_state_home(&unusable_home);
+    let (_home, _coding_assistant_home) = isolate_state_home(&unusable_home);
     let mut app = test_app();
     app.clipboard = ClipboardHandler::unavailable_for_test(false);
     add_completed_assistant(&mut app, "answer");

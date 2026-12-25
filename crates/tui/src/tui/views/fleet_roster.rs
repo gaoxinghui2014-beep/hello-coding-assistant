@@ -6,8 +6,8 @@
 //! below is that leader's team. The header names the selected saved Fleet and
 //! whether it is user-global or folder-scoped, so scope is never ambiguous.
 //! Below the operator sits the merged [`FleetRoster`] (built-in <
-//! `[fleet.profiles]` config < `$CODEWHALE_HOME/agents/*.toml` personal <
-//! `.codewhale/agents/*.toml` project members)
+//! `[fleet.profiles]` config < `$CODING_ASSISTANT_HOME/agents/*.toml` personal <
+//! `.coding-assistant/agents/*.toml` project members)
 //! as a scrollable list with a detail pane for the selected row. The view
 //! never writes anything; Enter opens the shared model/thinking picker for
 //! the selected role, retaining this roster underneath. The existing saved
@@ -35,14 +35,14 @@ use ratatui::{
 };
 
 use crate::tui::app::App;
-use codewhale_agent_contract::role::public_role_label;
-use codewhale_engine::fleet::profile::AgentProfile;
-use codewhale_engine::fleet::roster::{
+use coding_assistant_agent_contract::role::public_role_label;
+use coding_assistant_engine::fleet::profile::AgentProfile;
+use coding_assistant_engine::fleet::roster::{
     FleetRoster, ProfileLayer, ProfileOrigin, layers_from_parts,
 };
-use codewhale_engine::fleet::worker_runtime::roster_member_agent_type;
-use codewhale_runtime::config::Config;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_engine::fleet::worker_runtime::roster_member_agent_type;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_tui_kit::menu_style;
 
 /// Rows one PageUp/PageDown travels. Pages clamp at the ends per the shared
 /// vocabulary instead of wrapping (#6290).
@@ -53,10 +53,10 @@ use crate::tui::views::{
     render_panel_scroll_rail, render_surface_frame, render_vertical_divider,
 };
 use crate::tui::whales;
-use codewhale_agent_contract::worker_profile::{ShellPolicy, WorkerRuntimeProfile};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
+use coding_assistant_agent_contract::worker_profile::{ShellPolicy, WorkerRuntimeProfile};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
 
 /// The live session route — the operator the roster works for. Read once at
 /// open, the same way [`super::fleet_setup::FleetSetupSnapshot`] snapshots it.
@@ -89,7 +89,7 @@ impl OperatorInfo {
             app.last_effective_provider_identity
                 .clone()
                 .unwrap_or_else(|| {
-                    if route_provider == codewhale_config::ProviderKind::Custom {
+                    if route_provider == coding_assistant_config::ProviderKind::Custom {
                         app.provider_identity_for_persistence().to_string()
                     } else {
                         route_provider.as_str().to_string()
@@ -98,7 +98,7 @@ impl OperatorInfo {
         } else {
             app.provider_identity_for_persistence().to_string()
         };
-        let provider = if route_provider == codewhale_config::ProviderKind::Custom {
+        let provider = if route_provider == coding_assistant_config::ProviderKind::Custom {
             provider_id.clone()
         } else {
             route_provider.provider().display_name().to_string()
@@ -117,7 +117,7 @@ impl OperatorInfo {
 #[derive(Debug, Clone)]
 struct SelectedFleetSummary {
     name: String,
-    scope: codewhale_engine::fleet::store::FleetScope,
+    scope: coding_assistant_engine::fleet::store::FleetScope,
 }
 
 /// View-owned action attached to a painted saved-profile row.
@@ -142,7 +142,7 @@ pub struct FleetRosterView {
     members: Vec<AgentProfile>,
     /// Shadow records from the roster load (#5098): which lower-precedence
     /// files the displayed members are ignoring.
-    shadowed: Vec<codewhale_engine::fleet::roster::ShadowedProfile>,
+    shadowed: Vec<coding_assistant_engine::fleet::roster::ShadowedProfile>,
     /// Selected named Fleet + scope, when one is active for this session.
     selected_fleet: Option<SelectedFleetSummary>,
     /// A selected Fleet existed but could not become the runtime roster.
@@ -172,7 +172,7 @@ impl FleetRosterView {
     #[must_use]
     pub fn new(app: &App, config: &Config) -> Self {
         let selected_fleet =
-            codewhale_engine::fleet::store::selected_fleet(&app.workspace).map(|sel| {
+            coding_assistant_engine::fleet::store::selected_fleet(&app.workspace).map(|sel| {
                 SelectedFleetSummary {
                     name: sel.name,
                     scope: sel.scope,
@@ -180,7 +180,7 @@ impl FleetRosterView {
             });
         let mut view = Self::from_parts(
             OperatorInfo::from_app(app),
-            codewhale_engine::fleet::identity::load_effective_roster(
+            coding_assistant_engine::fleet::identity::load_effective_roster(
                 &config.fleet_config(),
                 &app.workspace,
                 Some(app.plugin_registry.as_ref()),
@@ -259,25 +259,25 @@ impl FleetRosterView {
 
     fn move_up(&mut self) {
         self.selected =
-            codewhale_tui_kit::list_nav::wrap_index(self.selected, self.row_count(), -1);
+            coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.row_count(), -1);
         self.detail_scroll = 0;
         self.last_mouse_selected = None;
         self.hovered_row.set(None);
     }
 
     fn move_down(&mut self) {
-        self.selected = codewhale_tui_kit::list_nav::wrap_index(self.selected, self.row_count(), 1);
+        self.selected = coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.row_count(), 1);
         self.detail_scroll = 0;
         self.last_mouse_selected = None;
         self.hovered_row.set(None);
     }
 
-    /// Apply one [`list_nav`](codewhale_tui_kit::list_nav) motion (#6290), returning
+    /// Apply one [`list_nav`](coding_assistant_tui_kit::list_nav) motion (#6290), returning
     /// whether it was consumed. Steps wrap; pages travel [`FLEET_ROSTER_PAGE`]
     /// rows and clamp. The region axis is declined so Tab keeps opening the
     /// workers view through the explicit arm below.
-    fn apply_motion(&mut self, motion: codewhale_tui_kit::list_nav::Motion) -> bool {
-        use codewhale_tui_kit::list_nav::Motion;
+    fn apply_motion(&mut self, motion: coding_assistant_tui_kit::list_nav::Motion) -> bool {
+        use coding_assistant_tui_kit::list_nav::Motion;
         match motion {
             Motion::Prev => {
                 self.move_up();
@@ -293,7 +293,7 @@ impl FleetRosterView {
                 if count == 0 {
                     return false;
                 }
-                let Some(next) = codewhale_tui_kit::list_nav::apply(
+                let Some(next) = coding_assistant_tui_kit::list_nav::apply(
                     self.selected,
                     count,
                     FLEET_ROSTER_PAGE,
@@ -392,7 +392,7 @@ impl ModalView for FleetRosterView {
         }
         // Movement keys come from the shared vocabulary (#6290), j/k aliases
         // included — this surface captures no text.
-        if let Some(motion) = codewhale_tui_kit::list_nav::motion(&key)
+        if let Some(motion) = coding_assistant_tui_kit::list_nav::motion(&key)
             && self.apply_motion(motion)
         {
             return ViewAction::None;
@@ -598,7 +598,7 @@ impl FleetRosterView {
             let hover_tint = || menu_style::hovered_row_style();
             let pointer = format!(
                 "{} ",
-                codewhale_tui_kit::glyphs::selection_marker(is_selected)
+                coding_assistant_tui_kit::glyphs::selection_marker(is_selected)
             );
             let shadow_badge = idx.checked_sub(1).and_then(|index| {
                 member_shadow_badge(self.locale, &self.members[index], &self.shadowed)
@@ -761,18 +761,18 @@ fn whale_identity_lines(member: &AgentProfile, locale: Locale) -> Vec<Line<'stat
 fn member_role_mark(member: &AgentProfile) -> &'static str {
     let role = public_role_label(&member.id);
     match role.as_str() {
-        "manager" | "explore" => codewhale_tui_kit::glyphs::ROLE_MANAGER,
-        "implement" => codewhale_tui_kit::glyphs::ROLE_BUILDER,
-        "reviewer" => codewhale_tui_kit::glyphs::ROLE_REVIEWER,
-        "test" => codewhale_tui_kit::glyphs::ROLE_VERIFIER,
-        "synthesizer" => codewhale_tui_kit::glyphs::ROLE_SYNTHESIZER,
+        "manager" | "explore" => coding_assistant_tui_kit::glyphs::ROLE_MANAGER,
+        "implement" => coding_assistant_tui_kit::glyphs::ROLE_BUILDER,
+        "reviewer" => coding_assistant_tui_kit::glyphs::ROLE_REVIEWER,
+        "test" => coding_assistant_tui_kit::glyphs::ROLE_VERIFIER,
+        "synthesizer" => coding_assistant_tui_kit::glyphs::ROLE_SYNTHESIZER,
         _ => match roster_member_agent_type(member).as_str() {
-            "explore" | "manager" => codewhale_tui_kit::glyphs::ROLE_MANAGER,
-            "implement" => codewhale_tui_kit::glyphs::ROLE_BUILDER,
-            "reviewer" => codewhale_tui_kit::glyphs::ROLE_REVIEWER,
-            "test" => codewhale_tui_kit::glyphs::ROLE_VERIFIER,
-            "synthesizer" => codewhale_tui_kit::glyphs::ROLE_SYNTHESIZER,
-            _ => codewhale_tui_kit::glyphs::NEUTRAL,
+            "explore" | "manager" => coding_assistant_tui_kit::glyphs::ROLE_MANAGER,
+            "implement" => coding_assistant_tui_kit::glyphs::ROLE_BUILDER,
+            "reviewer" => coding_assistant_tui_kit::glyphs::ROLE_REVIEWER,
+            "test" => coding_assistant_tui_kit::glyphs::ROLE_VERIFIER,
+            "synthesizer" => coding_assistant_tui_kit::glyphs::ROLE_SYNTHESIZER,
+            _ => coding_assistant_tui_kit::glyphs::NEUTRAL,
         },
     }
 }
@@ -811,7 +811,7 @@ fn operator_detail_lines(operator: &OperatorInfo) -> Vec<Line<'static>> {
     // than the display label so built-in routes get provider-scoped catalog
     // facts; custom routes still fall back conservatively to registry facts.
     if let Some(badges) =
-        codewhale_engine::fleet::capability_badges::resolve_route_capability_badges(
+        coding_assistant_engine::fleet::capability_badges::resolve_route_capability_badges(
             Some(&operator.provider_id),
             &operator.model,
         )
@@ -894,7 +894,7 @@ fn member_routing_with_session(member: &AgentProfile, session_model: Option<&str
 fn member_shadow_badge(
     locale: Locale,
     member: &AgentProfile,
-    shadowed: &[codewhale_engine::fleet::roster::ShadowedProfile],
+    shadowed: &[coding_assistant_engine::fleet::roster::ShadowedProfile],
 ) -> Option<String> {
     let layers = layers_from_parts(member, shadowed);
     if layers.len() < 2 {
@@ -930,7 +930,7 @@ fn format_profile_layer(layer: &ProfileLayer, locale: Locale) -> String {
 fn member_detail_lines_with_session(
     member: &AgentProfile,
     session_model: Option<&str>,
-    shadowed: &[codewhale_engine::fleet::roster::ShadowedProfile],
+    shadowed: &[coding_assistant_engine::fleet::roster::ShadowedProfile],
     locale: Locale,
 ) -> Vec<Line<'static>> {
     let mut lines: Vec<Line> = Vec::new();
@@ -968,7 +968,7 @@ fn member_detail_lines_with_session(
     // Model and provider are attributes of the role: one line, together.
     let model = match (
         member.profile.model.as_deref(),
-        codewhale_engine::fleet::identity::friendly_model_name(member),
+        coding_assistant_engine::fleet::identity::friendly_model_name(member),
     ) {
         (Some(model), Some(name)) if !name.eq_ignore_ascii_case(model.trim()) => {
             format!("{name} ({})", model.trim())
@@ -1007,7 +1007,7 @@ fn member_detail_lines_with_session(
         .map(str::trim)
         .filter(|model| !model.is_empty())
         && let Some(badges) =
-            codewhale_engine::fleet::capability_badges::resolve_route_capability_badges(
+            coding_assistant_engine::fleet::capability_badges::resolve_route_capability_badges(
                 member.profile.provider.as_deref(),
                 model,
             )

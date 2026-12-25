@@ -17,7 +17,7 @@
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
-use codewhale_config::ToolAskRule;
+use coding_assistant_config::ToolAskRule;
 use crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
@@ -25,14 +25,14 @@ use ratatui::layout::Rect;
 
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent};
 use crate::tui::widgets::{ApprovalWidget, Renderable};
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::ApprovalDefaultSelection;
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::ApprovalDefaultSelection;
 
 use super::previews::exact_edit_file_preview_lines;
 use super::{ApprovalRequest, ReviewDecision};
 #[cfg(test)]
-use codewhale_engine::core::authority::RiskLevel;
+use coding_assistant_engine::core::authority::RiskLevel;
 
 pub(crate) const ENTER_ARMING_DELAY: Duration = Duration::from_millis(750);
 pub(crate) const ENTER_QUIET_GAP: Duration = Duration::from_millis(200);
@@ -248,7 +248,7 @@ impl ApprovalView {
                 .unwrap_or(0);
             let mut next = current;
             for _ in 0..options.len() {
-                next = codewhale_tui_kit::list_nav::wrap_index(next, options.len(), delta);
+                next = coding_assistant_tui_kit::list_nav::wrap_index(next, options.len(), delta);
                 if self.offers(options[next]) {
                     self.scope_selected = options[next];
                     break;
@@ -268,7 +268,7 @@ impl ApprovalView {
         let order = ApprovalOption::order_for(&self.request);
         let mut selected = self.selected;
         for _ in 0..order.len() {
-            selected = codewhale_tui_kit::list_nav::wrap_index(selected, order.len(), delta);
+            selected = coding_assistant_tui_kit::list_nav::wrap_index(selected, order.len(), delta);
             if self.offers(order[selected]) {
                 break;
             }

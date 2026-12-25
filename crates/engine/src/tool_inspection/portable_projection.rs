@@ -1,7 +1,7 @@
 //! Value-only projection owned by the authoritative source module.
 //! No command, App or rendering operation is reachable from these conversions.
 
-use codewhale_command_contract::facets::*;
+use coding_assistant_command_contract::facets::*;
 
 fn bounded(value: &crate::tool_inspection::BoundedString) -> DebugBoundedString {
     DebugBoundedString {

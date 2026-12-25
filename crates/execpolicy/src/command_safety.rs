@@ -552,7 +552,7 @@ fn readonly_tokens_admitted(trimmed: &str) -> bool {
 }
 
 fn readonly_tokens_admitted_slice(command_refs: &[&str]) -> bool {
-    if is_codewhale_readonly_invocation(command_refs) {
+    if is_coding_assistant_readonly_invocation(command_refs) {
         return true;
     }
     let canonical = classify_command(command_refs);
@@ -1015,8 +1015,8 @@ const AGENT_READONLY_PROGRAMS: &[&str] = &[
     "comm",
     "echo",
     "printf",
-    "codewhale",
-    "codew",
+    "coding-assistant",
+    "ca",
 ];
 
 const AGENT_GIT_SUBCOMMANDS: &[&str] =
@@ -1613,11 +1613,11 @@ fn github_command_targets_unsupported_host(tokens: &[&str]) -> bool {
     false
 }
 
-fn is_codewhale_readonly_invocation(tokens: &[&str]) -> bool {
+fn is_coding_assistant_readonly_invocation(tokens: &[&str]) -> bool {
     let Some((command, args)) = tokens.split_first() else {
         return false;
     };
-    if !matches!(*command, "codewhale" | "codew") {
+    if !matches!(*command, "coding-assistant" | "ca") {
         return false;
     }
     matches!(args, ["--version"] | ["-V"] | ["-v"] | ["--help"] | ["-h"])
@@ -2574,7 +2574,7 @@ fn is_safe_command(command: &str) -> bool {
     let tokens = shell_words(&normalized);
     if primary_token_index(&tokens) == Some(0) {
         let refs = tokens.iter().map(String::as_str).collect::<Vec<_>>();
-        if is_codewhale_readonly_invocation(&refs) {
+        if is_coding_assistant_readonly_invocation(&refs) {
             return true;
         }
     }
@@ -3419,10 +3419,10 @@ mod tests {
         assert_eq!(analyze_command("cat file.txt").level, SafetyLevel::Safe);
         assert_eq!(analyze_command("git status").level, SafetyLevel::Safe);
         assert_eq!(
-            analyze_command("codewhale --version").level,
+            analyze_command("coding-assistant --version").level,
             SafetyLevel::Safe
         );
-        assert_eq!(analyze_command("codewhale --help").level, SafetyLevel::Safe);
+        assert_eq!(analyze_command("coding-assistant --help").level, SafetyLevel::Safe);
         assert_eq!(
             analyze_command("grep pattern file").level,
             SafetyLevel::Safe
@@ -3692,7 +3692,7 @@ mod tests {
     fn npm_metadata_reads_require_ordinary_approval_but_keep_network_detection() {
         for command in [
             "npm view",
-            "npm view codewhale version",
+            "npm view coding-assistant version",
             "npm show lodash@1.0.0",
             "npm info @scope/pkg@^1 dist.tarball --json",
             "npm view --json lodash",
@@ -3991,7 +3991,7 @@ mod tests {
             SafetyLevel::Dangerous
         );
         assert_ne!(
-            analyze_command("cargo run --bin codewhale -- eval").level,
+            analyze_command("cargo run --bin coding-assistant -- eval").level,
             SafetyLevel::Dangerous
         );
     }
@@ -4015,7 +4015,7 @@ mod tests {
         // contain the substring "eval" but are not eval invocations.
         // Guard against the naive `command.contains("eval")` regression
         // — these should stay safe / workspace-safe, never Dangerous.
-        let evaluate_safe = analyze_command("cargo run --bin codewhale -- eval").level;
+        let evaluate_safe = analyze_command("cargo run --bin coding-assistant -- eval").level;
         assert_ne!(
             evaluate_safe,
             SafetyLevel::Dangerous,
@@ -4490,17 +4490,17 @@ mod shell_reading_tests {
     #[test]
     fn safe_table_rejects_prefixes_writable_options_and_windows_trailing_backslashes() {
         for command in [
-            "FOO=1>/tmp/out codewhale --version",
-            "FOO=1&>/tmp/out codewhale --version",
-            "FOO=1>>/tmp/out codewhale --version",
-            "env ->/tmp/out codewhale --version",
-            "PATH=/tmp/bin codewhale --version",
-            "LD_PRELOAD=/tmp/lib.so codewhale --version",
-            "DYLD_INSERT_LIBRARIES=/tmp/lib.dylib codewhale --version",
-            "env -P/tmp/bin codewhale --version",
-            "env LD_PRELOAD=/tmp/lib.so codewhale --version",
-            "env \"-S/bin/sh -c id\" codewhale --version",
-            "codewhale '--version",
+            "FOO=1>/tmp/out coding-assistant --version",
+            "FOO=1&>/tmp/out coding-assistant --version",
+            "FOO=1>>/tmp/out coding-assistant --version",
+            "env ->/tmp/out coding-assistant --version",
+            "PATH=/tmp/bin coding-assistant --version",
+            "LD_PRELOAD=/tmp/lib.so coding-assistant --version",
+            "DYLD_INSERT_LIBRARIES=/tmp/lib.dylib coding-assistant --version",
+            "env -P/tmp/bin coding-assistant --version",
+            "env LD_PRELOAD=/tmp/lib.so coding-assistant --version",
+            "env \"-S/bin/sh -c id\" coding-assistant --version",
+            "coding-assistant '--version",
             "git stash list --output=/tmp/out",
             "git stash list --output /tmp/out",
             "git stash list $FLAGS",
@@ -4559,8 +4559,8 @@ mod shell_reading_tests {
             );
         }
         for command in [
-            "codewhale --version",
-            "codew -V",
+            "coding-assistant --version",
+            "ca -V",
             "git stash list",
             "ag foo src",
             "info coreutils",

@@ -35,7 +35,7 @@
 //! # Install reality, stated honestly
 //!
 //! DSH installs `name@version` through npm or a commit-pinned `git+https`
-//! URL. Codewhale does not execute npm, and its installer fetches whole
+//! URL. Coding Assistant does not execute npm, and its installer fetches whole
 //! GitHub repositories (archive tarballs) rather than a package
 //! subdirectory. So:
 //!
@@ -679,7 +679,7 @@ fn normalize_version_source(
         return (
             MarketplaceSourceSpec::GitUrl { url },
             MarketplaceInstallPlan::Unsupported {
-                reason: "Codewhale installs DSH bundles from GitHub repositories; this source is not a GitHub repository"
+                reason: "Coding Assistant installs DSH bundles from GitHub repositories; this source is not a GitHub repository"
                     .to_string(),
                 raw: version.version.clone(),
             },
@@ -700,7 +700,7 @@ fn normalize_version_source(
             },
             MarketplaceInstallPlan::Unsupported {
                 reason: if version.git_path.is_some() {
-                    "this version lives in a repository subdirectory; Codewhale installs a whole repository and cannot select the package directory"
+                    "this version lives in a repository subdirectory; Coding Assistant installs a whole repository and cannot select the package directory"
                         .to_string()
                 } else {
                     "the git source cannot be installed exactly as declared (the commit must be a 40-hex SHA)".to_string()

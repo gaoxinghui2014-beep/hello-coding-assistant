@@ -5,10 +5,10 @@
 use super::debug_mutation_host_tests::{create_test_app, test_tool};
 use crate::tui::app::{App, AppAction, TurnCacheRecord};
 use crate::tui::history::HistoryCell;
-use codewhale_commands::debug::cache_format::format_tokens;
-use codewhale_engine::client::CacheWarmupKey;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, SystemBlock, SystemPrompt};
+use coding_assistant_commands::debug::cache_format::format_tokens;
+use coding_assistant_engine::client::CacheWarmupKey;
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, SystemBlock, SystemPrompt};
 use std::time::Instant;
 
 // Exercise the real registry/dispatcher, not the legacy debug group's
@@ -49,7 +49,7 @@ fn cache(app: &mut App, arg: Option<&str>) -> crate::commands::CommandResult {
 fn format_warmup_status(last: Option<&CacheWarmupKey>, current: &CacheWarmupKey) -> String {
     let previous = last.cloned().map(super::contract::project_debug_warmup_key);
     let projected = super::contract::project_debug_warmup_key(current.clone());
-    codewhale_commands::debug::cache_format::format_warmup_status(
+    coding_assistant_commands::debug::cache_format::format_warmup_status(
         previous.as_ref(),
         &projected,
         last.map(CacheWarmupKey::hash_short).as_deref(),
@@ -100,9 +100,9 @@ fn test_tokens_shows_usage_info() {
 #[test]
 fn tokens_report_uses_codex_oauth_route_context() {
     let mut app = create_test_app();
-    app.api_provider = codewhale_config::ProviderKind::OpenaiCodex;
+    app.api_provider = coding_assistant_config::ProviderKind::OpenaiCodex;
     app.set_model_selection("gpt-5.5".to_string());
-    app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(272_000),
         input_tokens: None,
         output_tokens: None,
@@ -188,10 +188,10 @@ fn cost_report_will_not_promote_an_unqualified_accumulator_to_a_total() {
 
 #[test]
 fn cost_report_states_its_coverage_and_names_what_it_excludes() {
-    use codewhale_engine::pricing::audit_turn_cost_for_provider_at;
+    use coding_assistant_engine::pricing::audit_turn_cost_for_provider_at;
 
     let mut app = create_test_app();
-    let write_heavy = codewhale_models::Usage {
+    let write_heavy = coding_assistant_models::Usage {
         input_tokens: 1_000_000,
         output_tokens: 100_000,
         prompt_cache_hit_tokens: Some(200_000),
@@ -203,7 +203,7 @@ fn cost_report_states_its_coverage_and_names_what_it_excludes() {
     // One priced turn, one turn whose route publishes no cache-write rate, and
     // one subscription turn that is not money-metered at all.
     let priced = audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Anthropic,
+        coding_assistant_config::ProviderKind::Anthropic,
         "claude-haiku-4-5",
         &write_heavy,
         now,
@@ -213,7 +213,7 @@ fn cost_report_states_its_coverage_and_names_what_it_excludes() {
     app.accrue_session_cost_estimate(priced.estimate.expect("priced"));
 
     let unpriced = audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Moonshot,
+        coding_assistant_config::ProviderKind::Moonshot,
         "kimi-k2.7-code",
         &write_heavy,
         now,
@@ -221,18 +221,18 @@ fn cost_report_states_its_coverage_and_names_what_it_excludes() {
     assert!(!unpriced.is_priced(), "fixture must fail closed");
     app.record_turn_cost_audit(&unpriced);
 
-    let billing = codewhale_engine::route_billing::for_dispatched_receipt(
-        codewhale_engine::route_billing::DispatchedReceipt {
-            provider: codewhale_config::ProviderKind::OpenaiCodex,
+    let billing = coding_assistant_engine::route_billing::for_dispatched_receipt(
+        coding_assistant_engine::route_billing::DispatchedReceipt {
+            provider: coding_assistant_config::ProviderKind::OpenaiCodex,
             identity: Some("openai_codex"),
             base_url: "https://api.openai.com/v1",
-            product: codewhale_engine::route_billing::RouteProduct::Subscription(
+            product: coding_assistant_engine::route_billing::RouteProduct::Subscription(
                 "ChatGPT plan allowance",
             ),
         },
     );
-    let oauth = codewhale_engine::pricing::audit_turn_cost_for_route(
-        codewhale_config::ProviderKind::OpenaiCodex,
+    let oauth = coding_assistant_engine::pricing::audit_turn_cost_for_route(
+        coding_assistant_config::ProviderKind::OpenaiCodex,
         "gpt-5.5",
         None,
         &write_heavy,
@@ -271,19 +271,19 @@ fn cost_report_states_its_coverage_and_names_what_it_excludes() {
 #[test]
 fn cost_coverage_is_currency_specific_for_mixed_deepseek_openai() {
     let mut app = create_test_app();
-    let usage = codewhale_models::Usage {
+    let usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
     };
-    let deepseek = codewhale_engine::pricing::audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Deepseek,
+    let deepseek = coding_assistant_engine::pricing::audit_turn_cost_for_provider_at(
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek-v4-flash",
         &usage,
         chrono::Utc::now(),
     );
-    let openai = codewhale_engine::pricing::audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Openai,
+    let openai = coding_assistant_engine::pricing::audit_turn_cost_for_provider_at(
+        coding_assistant_config::ProviderKind::Openai,
         "gpt-5.5",
         &usage,
         chrono::Utc::now(),
@@ -293,12 +293,12 @@ fn cost_coverage_is_currency_specific_for_mixed_deepseek_openai() {
     app.accrue_session_cost_estimate(deepseek.estimate.expect("DeepSeek priced"));
     app.accrue_session_cost_estimate(openai.estimate.expect("OpenAI priced"));
 
-    app.cost_currency = codewhale_config::pricing::CostCurrency::Usd;
+    app.cost_currency = coding_assistant_config::pricing::CostCurrency::Usd;
     let usd = cost(&mut app).message.expect("USD report");
     assert!(usd.contains("Covered: 2 of 2"), "{usd}");
     assert!(usd.contains("Estimated total:"), "{usd}");
 
-    app.cost_currency = codewhale_config::pricing::CostCurrency::Cny;
+    app.cost_currency = coding_assistant_config::pricing::CostCurrency::Cny;
     let cny = cost(&mut app).message.expect("CNY report");
     assert!(cny.contains("Covered: 1 of 2"), "{cny}");
     assert!(cny.contains("Priced subtotal:"), "{cny}");
@@ -362,7 +362,7 @@ fn cost_report_distinguishes_bundled_fallback_from_no_usable_fallback() {
 #[test]
 fn all_zero_legacy_coverage_stays_unknown_when_rendered_and_resaved() {
     let mut app = create_test_app();
-    let legacy: codewhale_engine::session_manager::SessionCostSnapshot =
+    let legacy: coding_assistant_engine::session_manager::SessionCostSnapshot =
         serde_json::from_value(serde_json::json!({
             "session_cost_usd": 0.0,
             "session_cost_cny": 0.0
@@ -375,7 +375,7 @@ fn all_zero_legacy_coverage_stays_unknown_when_rendered_and_resaved() {
     assert!(msg.contains("Coverage: unknown"), "{msg}");
     assert!(!msg.contains("Covered: 0 of 0"), "{msg}");
 
-    let mut metadata = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut metadata = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "legacy-zero".to_string(),
         &[],
         "deepseek-v4-flash",
@@ -394,10 +394,10 @@ fn all_zero_legacy_coverage_stays_unknown_when_rendered_and_resaved() {
 /// attached to a total that no longer contains those turns.
 #[test]
 fn reset_cost_coverage_clears_every_counter() {
-    use codewhale_engine::pricing::audit_turn_cost_for_provider_at;
+    use coding_assistant_engine::pricing::audit_turn_cost_for_provider_at;
 
     let mut app = create_test_app();
-    let usage = codewhale_models::Usage {
+    let usage = coding_assistant_models::Usage {
         input_tokens: 1_000_000,
         output_tokens: 100_000,
         prompt_cache_write_tokens: Some(100_000),
@@ -405,13 +405,13 @@ fn reset_cost_coverage_clears_every_counter() {
     };
     let now = chrono::Utc::now();
     app.record_turn_cost_audit(&audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Anthropic,
+        coding_assistant_config::ProviderKind::Anthropic,
         "claude-haiku-4-5",
         &usage,
         now,
     ));
     app.record_turn_cost_audit(&audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Moonshot,
+        coding_assistant_config::ProviderKind::Moonshot,
         "kimi-k2.7-code",
         &usage,
         now,
@@ -451,10 +451,10 @@ fn reset_cost_coverage_clears_every_counter() {
 fn tokens_report_says_estimate_and_exposes_coverage_and_cache_write() {
     let mut app = create_test_app();
     app.session.total_cache_write_tokens = 250_000;
-    app.record_turn_cost_audit(&codewhale_engine::pricing::audit_turn_cost_for_provider_at(
-        codewhale_config::ProviderKind::Moonshot,
+    app.record_turn_cost_audit(&coding_assistant_engine::pricing::audit_turn_cost_for_provider_at(
+        coding_assistant_config::ProviderKind::Moonshot,
         "kimi-k2.7-code",
-        &codewhale_models::Usage {
+        &coding_assistant_models::Usage {
             input_tokens: 1_000_000,
             output_tokens: 100_000,
             prompt_cache_write_tokens: Some(100_000),
@@ -630,26 +630,26 @@ fn cache_inspect_json_keys_auto_replay_to_the_last_concrete_route() {
     let mut app = create_test_app();
     app.model = "auto".to_string();
     app.auto_model = true;
-    app.reasoning_effort = codewhale_engine::reasoning_preference::ReasoningEffort::Off;
-    app.last_effective_provider = Some(codewhale_config::ProviderKind::OpenaiCodex);
+    app.reasoning_effort = coding_assistant_engine::reasoning_preference::ReasoningEffort::Off;
+    app.last_effective_provider = Some(coding_assistant_config::ProviderKind::OpenaiCodex);
     app.last_effective_provider_identity = Some(
-        codewhale_config::ProviderKind::OpenaiCodex
+        coding_assistant_config::ProviderKind::OpenaiCodex
             .as_str()
             .to_string(),
     );
     app.last_effective_model =
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string());
     app.session.last_base_url =
-        Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string());
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL.to_string());
     app.push_turn_cache_record(TurnCacheRecord {
-        provider: Some(codewhale_config::ProviderKind::OpenaiCodex),
+        provider: Some(coding_assistant_config::ProviderKind::OpenaiCodex),
         provider_identity: Some(
-            codewhale_config::ProviderKind::OpenaiCodex
+            coding_assistant_config::ProviderKind::OpenaiCodex
                 .as_str()
                 .to_string(),
         ),
         model: Some(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
         ),
         auto_model: true,
         input_tokens: 1,
@@ -671,15 +671,15 @@ fn cache_inspect_json_keys_auto_replay_to_the_last_concrete_route() {
 
     assert_eq!(
         key["provider"],
-        codewhale_config::ProviderKind::OpenaiCodex.as_str()
+        coding_assistant_config::ProviderKind::OpenaiCodex.as_str()
     );
     assert_eq!(
         key["model"],
-        codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
     );
     assert_eq!(
         key["base_url"],
-        codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_BASE_URL
     );
 }
 
@@ -769,14 +769,14 @@ fn cache_inspect_reports_divergence_from_previous_request() {
     ));
     app.api_messages_mut().push(Message {
         role: Role::Assistant,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "Prior answer".to_string(),
             cache_control: None,
         }],
     });
     app.api_messages_mut().push(Message {
         role: Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "First task".to_string(),
             cache_control: None,
         }],
@@ -788,7 +788,7 @@ fn cache_inspect_reports_divergence_from_previous_request() {
     assert!(first.contains("Static base prefix stability: no previous request"));
 
     if let Some(last) = app.api_messages_mut().last_mut()
-        && let Some(codewhale_models::ContentBlock::Text { text, .. }) = last.content.first_mut()
+        && let Some(coding_assistant_models::ContentBlock::Text { text, .. }) = last.content.first_mut()
     {
         *text = "Second task".to_string();
     }
@@ -928,7 +928,7 @@ fn cache_command_renders_recorded_turns_with_ratio() {
     let now = Instant::now();
     // Three turns: 75% hit, 50% hit, miss-only (provider didn't report hit).
     app.push_turn_cache_record(TurnCacheRecord {
-        provider: Some(codewhale_config::ProviderKind::Deepseek),
+        provider: Some(coding_assistant_config::ProviderKind::Deepseek),
         provider_identity: Some("deepseek".to_string()),
         model: Some("deepseek-v4-pro".to_string()),
         auto_model: true,
@@ -1011,10 +1011,10 @@ fn cache_command_renders_recorded_turns_with_ratio() {
 
 #[test]
 fn cache_history_shows_cache_write_tokens_and_explains_unpriced_turns() {
-    use codewhale_engine::pricing::audit_turn_cost_for_provider_at;
+    use coding_assistant_engine::pricing::audit_turn_cost_for_provider_at;
 
     let mut app = create_test_app();
-    let write_heavy = codewhale_models::Usage {
+    let write_heavy = coding_assistant_models::Usage {
         input_tokens: 1_000_000,
         output_tokens: 100_000,
         prompt_cache_hit_tokens: Some(200_000),
@@ -1024,7 +1024,7 @@ fn cache_history_shows_cache_write_tokens_and_explains_unpriced_turns() {
     let now = chrono::Utc::now();
 
     app.push_turn_cache_record(TurnCacheRecord {
-        provider: Some(codewhale_config::ProviderKind::Anthropic),
+        provider: Some(coding_assistant_config::ProviderKind::Anthropic),
         provider_identity: None,
         model: Some("claude-haiku-4-5".to_string()),
         auto_model: false,
@@ -1036,7 +1036,7 @@ fn cache_history_shows_cache_write_tokens_and_explains_unpriced_turns() {
         cache_write_tokens: Some(100_000),
         reasoning_tokens: Some(40_000),
         cost_audit: Some(audit_turn_cost_for_provider_at(
-            codewhale_config::ProviderKind::Anthropic,
+            coding_assistant_config::ProviderKind::Anthropic,
             "claude-haiku-4-5",
             &write_heavy,
             now,
@@ -1044,7 +1044,7 @@ fn cache_history_shows_cache_write_tokens_and_explains_unpriced_turns() {
         recorded_at: Instant::now(),
     });
     app.push_turn_cache_record(TurnCacheRecord {
-        provider: Some(codewhale_config::ProviderKind::Moonshot),
+        provider: Some(coding_assistant_config::ProviderKind::Moonshot),
         provider_identity: None,
         model: Some("kimi-k2.7-code".to_string()),
         auto_model: false,
@@ -1056,7 +1056,7 @@ fn cache_history_shows_cache_write_tokens_and_explains_unpriced_turns() {
         cache_write_tokens: Some(100_000),
         reasoning_tokens: Some(10_000),
         cost_audit: Some(audit_turn_cost_for_provider_at(
-            codewhale_config::ProviderKind::Moonshot,
+            coding_assistant_config::ProviderKind::Moonshot,
             "kimi-k2.7-code",
             &write_heavy,
             now,
@@ -1477,7 +1477,7 @@ fn tools_command_is_truthful_before_any_request_snapshot() {
 fn tools_command_and_compatibility_alias_render_same_exact_snapshot() {
     let mut app = create_test_app();
     app.session.last_tool_request_snapshot = Some(
-        codewhale_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
+        coding_assistant_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
             "turn-1",
             2,
             Some(&[test_tool("read_file")]),
@@ -1507,7 +1507,7 @@ fn tools_command_and_compatibility_alias_render_same_exact_snapshot() {
 fn tools_command_rejects_unknown_formats_without_mutating_state() {
     let mut app = create_test_app();
     app.session.last_tool_request_snapshot = Some(
-        codewhale_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
+        coding_assistant_engine::tool_inspection::ToolInspectionSnapshot::from_prepared_request(
             "turn-1",
             1,
             Some(&[]),
@@ -1527,9 +1527,9 @@ mod cost_breakdown_tests {
     use crate::commands::contract::DebugCostComponents as CostComponents;
     use crate::tui::app::App;
     use crate::tui::app::{TuiOptions, TurnCacheRecord};
-    use codewhale_config::pricing::CostCurrency;
-    use codewhale_engine::pricing::{CostEstimate, TurnCostAudit};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::pricing::CostCurrency;
+    use coding_assistant_engine::pricing::{CostEstimate, TurnCostAudit};
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
     use std::time::Instant;
 
@@ -1539,9 +1539,9 @@ mod cost_breakdown_tests {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("/tmp/test-workspace"))
         };
         let mut app = App::new(options, &Config::default());
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.cost_currency = CostCurrency::Usd;
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app
     }
 
@@ -1561,7 +1561,7 @@ mod cost_breakdown_tests {
 
     fn turn_record(model: &str, audit: TurnCostAudit) -> TurnCacheRecord {
         TurnCacheRecord {
-            provider: Some(codewhale_config::ProviderKind::Deepseek),
+            provider: Some(coding_assistant_config::ProviderKind::Deepseek),
             provider_identity: None,
             model: Some(model.to_string()),
             auto_model: false,
@@ -1677,7 +1677,7 @@ mod cost_breakdown_tests {
         );
         // 0.07 + 0.14 accumulated in ring order equals the parent component's
         // accumulation, so the route line shows the whole parent spend.
-        let route_amount = codewhale_commands::diagnostics_reports::format_cost_amount_precise(
+        let route_amount = coding_assistant_commands::diagnostics_reports::format_cost_amount_precise(
             components.parent_turns,
             crate::commands::contract::to_command_currency(
                 app.cost_display_currency(app.cost_currency),
@@ -1709,7 +1709,7 @@ mod route_tests {
     #[test]
     fn cache_route_keeps_exact_named_custom_identity() {
         let record = TurnCacheRecord {
-            provider: Some(codewhale_config::ProviderKind::Custom),
+            provider: Some(coding_assistant_config::ProviderKind::Custom),
             provider_identity: Some("lm-studio".to_string()),
             model: Some("local-code-model".to_string()),
             auto_model: false,
@@ -1728,7 +1728,7 @@ mod route_tests {
         app.push_turn_cache_record(record);
         let mut bundle = app.command_contexts();
         let mut parts = bundle
-            .contexts(codewhale_command_contract::handler::CommandCapabilities::DEBUG_DIAGNOSTICS)
+            .contexts(coding_assistant_command_contract::handler::CommandCapabilities::DEBUG_DIAGNOSTICS)
             .into_parts();
         let turn = parts
             .debug_diagnostics
@@ -1739,7 +1739,7 @@ mod route_tests {
             .pop()
             .unwrap();
         assert_eq!(
-            codewhale_commands::debug::cache_format::format_turn_cache_route(&turn),
+            coding_assistant_commands::debug::cache_format::format_turn_cache_route(&turn),
             "lm-studio/local-code-..."
         );
     }
@@ -1748,7 +1748,7 @@ mod route_tests {
 #[cfg(test)]
 mod zones_tests {
     use super::*;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     #[test]
@@ -1791,7 +1791,7 @@ Cache Zones (#2264 three-zone contract)
 #[cfg(test)]
 mod arg_tests {
     use super::*;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn app() -> App {
@@ -1839,8 +1839,8 @@ mod arg_tests {
 
 mod preview_host_tests {
     use super::*;
-    use codewhale_models::Role;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_models::Role;
+    use coding_assistant_runtime::config::Config;
 
     #[test]
     fn unknown_argument_is_rejected_without_touching_state() {
@@ -1873,9 +1873,9 @@ mod preview_host_tests {
             "/tmp/test-workspace-preview-request-pure",
         ));
         let mut app = App::new(options, &Config::default());
-        app.api_messages_mut().push(codewhale_models::Message {
+        app.api_messages_mut().push(coding_assistant_models::Message {
             role: Role::User,
-            content: vec![codewhale_models::ContentBlock::Text {
+            content: vec![coding_assistant_models::ContentBlock::Text {
                 text: "hello".to_string(),
                 cache_control: None,
             }],
@@ -1896,7 +1896,7 @@ mod preview_host_tests {
 
     #[test]
     fn base_prompt_provenance_is_runtime_not_a_source_path() {
-        let label = codewhale_engine::prompts::base_prompt_origin().label();
+        let label = coding_assistant_engine::prompts::base_prompt_origin().label();
         assert!(!label.contains("crates/"), "{label}");
         assert!(!label.contains(".rs"), "{label}");
         assert!(
@@ -1914,7 +1914,7 @@ fn cache_report_preserves_upstream_scoped_session_rates() {
     for with_history in [false, true] {
         let mut harness = super::debug_diagnostics_test_support::DiagnosticsHarness::new();
         let app = &mut harness.app;
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         if with_history {
             app.push_turn_cache_record(TurnCacheRecord {
                 provider: None,

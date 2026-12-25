@@ -39,9 +39,9 @@ use serde::Serialize;
 use tar::Builder;
 
 use crate::session_manager::{SavedSession, SessionMetadata};
-use codewhale_runtime::artifacts::{ARTIFACTS_DIR_NAME, is_valid_session_id};
-use codewhale_runtime::session_tree::SessionImportContainer;
-use codewhale_util::files::WorkspaceFile;
+use coding_assistant_runtime::artifacts::{ARTIFACTS_DIR_NAME, is_valid_session_id};
+use coding_assistant_runtime::session_tree::SessionImportContainer;
+use coding_assistant_util::files::WorkspaceFile;
 
 /// Layout version of the exported archive. Bump when members change.
 pub const SESSION_ARCHIVE_FORMAT_VERSION: u32 = 1;
@@ -180,7 +180,7 @@ pub fn write_session_archive(
         _ => Vec::new(),
     };
     let mut temp = tempfile::Builder::new()
-        .prefix(".codewhale-session-export-")
+        .prefix(".coding-assistant-session-export-")
         .tempfile_in(&parent)?;
 
     let mut summary = SessionArchiveSummary {
@@ -313,15 +313,15 @@ pub fn session_artifacts_dir(sessions_dir: &Path, session_id: &str) -> io::Resul
 
 pub fn export_recovery_hint(session_id: &str) -> String {
     format!(
-        "To move it to a provider you still have, run `codewhale --provider <name> resume {session_id}`. To keep its history without that provider, run `codewhale sessions export {session_id}`."
+        "To move it to a provider you still have, run `coding-assistant --provider <name> resume {session_id}`. To keep its history without that provider, run `coding-assistant sessions export {session_id}`."
     )
 }
 
 /// Default archive file name for a session:
-/// `codewhale-session-<short-id>.tar.xz`.
+/// `coding-assistant-session-<short-id>.tar.xz`.
 pub fn default_archive_file_name(metadata: &SessionMetadata) -> String {
     format!(
-        "codewhale-session-{}.tar.xz",
+        "coding-assistant-session-{}.tar.xz",
         crate::session_manager::truncate_id(&metadata.id)
     )
 }
@@ -512,8 +512,8 @@ fn append_member<W: Write>(
 mod tests {
     use super::*;
     use crate::session_manager::create_saved_session;
-    use codewhale_models::{ContentBlock, Message, Role};
-    use codewhale_runtime::session_tree::SessionJournal;
+    use coding_assistant_models::{ContentBlock, Message, Role};
+    use coding_assistant_runtime::session_tree::SessionJournal;
     use std::io::Read;
 
     fn fixture_session() -> SavedSession {
@@ -891,7 +891,7 @@ mod tests {
         let error = manager.load_session_snapshot_bounded(id, 128).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         let hint = error.to_string();
-        assert!(hint.contains(&format!("codewhale sessions export -- {id}")));
+        assert!(hint.contains(&format!("coding-assistant sessions export -- {id}")));
         assert!(hint.contains("If the extracted `session.json` is at most 256 MiB"));
         assert!(hint.contains("/load <path-to-session.json>"));
 

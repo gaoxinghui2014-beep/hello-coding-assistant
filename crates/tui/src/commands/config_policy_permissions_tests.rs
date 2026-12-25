@@ -2,19 +2,19 @@
 use crate::commands::config_policy_host::permissions as permissions_command;
 use crate::commands::contract::config_policy::rule_applies_in_workspace;
 use crate::tui::app::{App, AppAction};
-use codewhale_config::ToolAskRule;
-use codewhale_localization::{MessageId, tr};
+use coding_assistant_config::ToolAskRule;
+use coding_assistant_localization::{MessageId, tr};
 
 mod tests {
     use std::fs;
 
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     use super::*;
 
     fn test_app(config_path: std::path::PathBuf, workspace: std::path::PathBuf) -> App {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let mut app = App::new(
             TuiOptions {
                 workspace,
@@ -55,7 +55,7 @@ workspace = {other:?}
         )
         .expect("write permissions");
         let displayed_permissions_path =
-            codewhale_config::resolve_permissions_path(Some(config_path.clone()))
+            coding_assistant_config::resolve_permissions_path(Some(config_path.clone()))
                 .expect("resolve permissions path");
         let mut app = test_app(config_path, dir.path().to_path_buf());
 
@@ -63,7 +63,7 @@ workspace = {other:?}
         let message = result.message.expect("list message");
 
         assert!(!result.is_error);
-        assert!(message.contains(&codewhale_config::quote_os_path(
+        assert!(message.contains(&coding_assistant_config::quote_os_path(
             &displayed_permissions_path
         )));
         assert!(message.contains("#1 | allow | exec_shell"));
@@ -80,7 +80,7 @@ workspace = {other:?}
         let config_path = dir.path().join("config.toml");
         let permissions_path = dir.path().join("permissions.toml");
         let displayed_permissions_path =
-            codewhale_config::resolve_permissions_path(Some(config_path.clone()))
+            coding_assistant_config::resolve_permissions_path(Some(config_path.clone()))
                 .expect("resolve permissions path");
         let mut app = test_app(config_path, dir.path().to_path_buf());
 
@@ -105,7 +105,7 @@ workspace = {other:?}
         let malformed_message = malformed.message.expect("malformed message");
         assert!(malformed.is_error);
         assert!(malformed_message.contains("Could not read or change permission rules"));
-        assert!(malformed_message.contains(&codewhale_config::quote_os_path(
+        assert!(malformed_message.contains(&coding_assistant_config::quote_os_path(
             &displayed_permissions_path
         )));
         assert!(malformed_message.contains("file contents were omitted"));
@@ -141,7 +141,7 @@ workspace = {other:?}
         assert!(!confirmed.is_error);
         assert_eq!(confirmed.action, Some(AppAction::PermissionRulesChanged));
         let persisted = fs::read_to_string(&permissions_path).expect("read edited permissions");
-        let parsed: codewhale_config::PermissionsToml =
+        let parsed: coding_assistant_config::PermissionsToml =
             toml::from_str(&persisted).expect("parse edited permissions");
         assert!(parsed.rules.is_empty());
     }

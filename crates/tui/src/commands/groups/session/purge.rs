@@ -10,12 +10,12 @@ pub(in crate::commands) struct PurgeCmd;
 // ignored exactly like the baseline.
 // ---------------------------------------------------------------------------
 
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
-use codewhale_command_contract::outcome::SessionAction;
+use coding_assistant_command_contract::outcome::SessionAction;
 
 pub(in crate::commands) const CONTRACT_INFO: ContractInfo = ContractInfo {
     name: "purge",
@@ -45,7 +45,7 @@ pub(in crate::commands) fn purge_pure(_arg: Option<&str>) -> CommandResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::outcome::SessionAction;
+    use coding_assistant_command_contract::outcome::SessionAction;
 
     #[test]
     fn pure_purge_matches_baseline_receipt() {

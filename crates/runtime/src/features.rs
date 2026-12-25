@@ -1,4 +1,4 @@
-//! Feature flags and metadata for codewhale.
+//! Feature flags and metadata for coding-assistant.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write as _};

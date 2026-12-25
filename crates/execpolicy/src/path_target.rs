@@ -17,7 +17,7 @@ pub fn resolve_path_target(raw: &str, workspace: &Path) -> Option<PathTarget> {
         return None;
     }
     let expanded = match home_suffix(raw) {
-        Some(suffix) => match codewhale_paths::user_home() {
+        Some(suffix) => match coding_assistant_paths::user_home() {
             Some(home) => home.join(suffix),
             None => return Some(PathTarget::Unresolvable),
         },
@@ -509,7 +509,7 @@ mod tests {
     #[test]
     fn home_paths_match_their_expanded_spelling() {
         let (_root, workspace) = fixture();
-        let home = codewhale_paths::user_home().unwrap();
+        let home = coding_assistant_paths::user_home().unwrap();
         let expanded = home.join(".ssh/config");
         assert!(matched(
             &workspace,

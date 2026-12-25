@@ -3,13 +3,13 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
-use codewhale_engine::cost_status::{UsageSourceContribution, usage_source_fingerprint};
-use codewhale_engine::llm_client::ProviderUsageCoverage;
-use codewhale_engine::runtime_threads::{
+use coding_assistant_engine::cost_status::{UsageSourceContribution, usage_source_fingerprint};
+use coding_assistant_engine::llm_client::ProviderUsageCoverage;
+use coding_assistant_engine::runtime_threads::{
     RuntimeDiagnosticRecord, RuntimeEventRecord, RuntimeThreadStore, ThreadRecord, TurnItemKind,
     TurnItemLifecycleStatus, TurnItemRecord, TurnRecord,
 };
-use codewhale_engine::session_manager::{
+use coding_assistant_engine::session_manager::{
     SESSION_METADATA_READ_LIMIT, SessionManager, SessionMetadata,
 };
 use serde::Serialize;
@@ -329,9 +329,9 @@ impl MoneyUsage {
                 &mut self.output_tokens_known,
                 u64::from(usage.output_tokens),
             )?;
-            let classes = codewhale_engine::pricing::token_usage_for_pricing(usage);
+            let classes = coding_assistant_engine::pricing::token_usage_for_pricing(usage);
             let cache_consistent =
-                codewhale_engine::pricing::usage_cache_partition_is_consistent(usage);
+                coding_assistant_engine::pricing::usage_cache_partition_is_consistent(usage);
             if !cache_consistent {
                 checked_sum(&mut self.inconsistent_cache_partition_sources, 1)?;
             }
@@ -923,7 +923,7 @@ impl<'a> Collector<'a> {
     }
 
     fn session_tools(&mut self, value: &Value, workspace: &Path) -> Result<()> {
-        use codewhale_runtime::session_tree::{SessionEntryKind, SessionJournal};
+        use coding_assistant_runtime::session_tree::{SessionEntryKind, SessionJournal};
         if self.inspection_cap_reached || !self.in_project(Some(workspace)) {
             return Ok(());
         }
@@ -1050,7 +1050,7 @@ impl<'a> Collector<'a> {
     }
 
     fn fleet(&mut self, workspace: &Path) -> Result<()> {
-        use codewhale_engine::fleet::ledger::{FleetLedger, FleetLedgerState, apply_record};
+        use coding_assistant_engine::fleet::ledger::{FleetLedger, FleetLedgerState, apply_record};
         if self.inspection_cap_reached || !self.in_project(Some(workspace)) {
             return Ok(());
         }
@@ -1196,13 +1196,13 @@ impl<'a> Collector<'a> {
             return Ok(());
         }
         self.turns.insert(scoped(root, &turn.id), row);
-        if codewhale_engine::runtime_threads::runtime_usage_partition_parent(&turn).is_none()
+        if coding_assistant_engine::runtime_threads::runtime_usage_partition_parent(&turn).is_none()
             && self.in_project(workspace.as_deref())
         {
             checked_sum(&mut self.report.overview.runtime_turns, 1)?;
         }
         if inherited {
-            if codewhale_engine::runtime_threads::runtime_usage_partition_parent(&turn).is_none() {
+            if coding_assistant_engine::runtime_threads::runtime_usage_partition_parent(&turn).is_none() {
                 checked_sum(
                     &mut self.report.coverage.inherited_runtime_turns_excluded,
                     1,
@@ -1399,16 +1399,16 @@ impl<'a> Collector<'a> {
 }
 
 fn label(value: &str) -> String {
-    codewhale_runtime::safe_label::sanitize_persisted_route_label(value)
+    coding_assistant_runtime::safe_label::sanitize_persisted_route_label(value)
 }
 
 fn history_tokens(value: &str) -> u64 {
-    codewhale_engine::compaction::estimate_text_tokens_conservative(value) as u64
+    coding_assistant_engine::compaction::estimate_text_tokens_conservative(value) as u64
 }
 
 fn failure_category(value: &str) -> Option<String> {
     let signal = json!({"event": "tool_error", "is_error": true, "message": value}).to_string();
-    codewhale_runtime::session_diagnostics::analyze_session_failure_jsonl(&signal)
+    coding_assistant_runtime::session_diagnostics::analyze_session_failure_jsonl(&signal)
         .counts
         .keys()
         .next()
@@ -1541,7 +1541,7 @@ fn collect_into(
                             .is_some_and(|version| {
                                 version
                                     > u64::from(
-                                        codewhale_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
+                                        coding_assistant_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
                                     )
                             })
                         {
@@ -1646,7 +1646,7 @@ fn collect_into(
     let workspaces = collector.workspaces.iter().cloned().collect::<Vec<_>>();
     for workspace in workspaces {
         if collector.inspection_cap_reached {
-            if codewhale_engine::fleet::ledger::fleet_ledger_path(&workspace).is_file() {
+            if coding_assistant_engine::fleet::ledger::fleet_ledger_path(&workspace).is_file() {
                 collector.report.coverage.skip_after_cap("fleet_workspaces");
             }
             continue;
@@ -2194,7 +2194,7 @@ mod tests {
         std::fs::create_dir_all(&skipped_workspace).expect("skipped workspace");
 
         let kept = json!({
-            "schema_version": codewhale_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
+            "schema_version": coding_assistant_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
             "metadata": {
                 "id": "sess-kept",
                 "title": "kept",
@@ -2271,8 +2271,8 @@ mod tests {
         std::fs::create_dir_all(&other_workspace).expect("other workspace");
 
         let dispatched_at = "2026-11-29T10:00:00Z".parse::<DateTime<Utc>>().unwrap();
-        let route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
-            codewhale_config::ProviderKind::Deepseek,
+        let route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
+            coding_assistant_config::ProviderKind::Deepseek,
             "deepseek",
             "deepseek-chat",
             Some("https://api.deepseek.com/v1"),
@@ -2283,9 +2283,9 @@ mod tests {
             "output_tokens": 40
         }))
         .expect("usage");
-        let valid_record = codewhale_engine::cost_status::NativeUsageSource::capture(
+        let valid_record = coding_assistant_engine::cost_status::NativeUsageSource::capture(
             "src-valid",
-            codewhale_engine::cost_status::UsageSpendOwner::Primary,
+            coding_assistant_engine::cost_status::UsageSpendOwner::Primary,
         )
         .reported(&route, &usage)
         .persisted();
@@ -2524,7 +2524,7 @@ mod tests {
 
         let make_session = |id: &str, exec_prefix: &str| {
             json!({
-                "schema_version": codewhale_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
+                "schema_version": coding_assistant_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION,
                 "metadata": {
                     "id": id,
                     "title": "cap test",
@@ -2790,7 +2790,7 @@ mod tests {
     fn fleet_replay_cap_sets_inspection_cap_reached_and_preserves_partial_tasks() {
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("workspace");
-        let fleet_dir = workspace.join(".codewhale");
+        let fleet_dir = workspace.join(".coding-assistant");
         std::fs::create_dir_all(&fleet_dir).expect("fleet dir");
         std::fs::write(fleet_dir.join("fleet.lock"), b"").expect("fleet lock");
 
@@ -2836,11 +2836,11 @@ mod tests {
             }
         });
 
-        let rec_run: codewhale_engine::fleet::ledger::FleetLedgerRecord =
+        let rec_run: coding_assistant_engine::fleet::ledger::FleetLedgerRecord =
             serde_json::from_value(run_record.clone()).expect("run record");
-        let rec_task_one: codewhale_engine::fleet::ledger::FleetLedgerRecord =
+        let rec_task_one: coding_assistant_engine::fleet::ledger::FleetLedgerRecord =
             serde_json::from_value(task_one_record.clone()).expect("task 1 record");
-        let _rec_task_two: codewhale_engine::fleet::ledger::FleetLedgerRecord =
+        let _rec_task_two: coding_assistant_engine::fleet::ledger::FleetLedgerRecord =
             serde_json::from_value(task_two_record.clone()).expect("task 2 record");
         let replay_limit = serde_json::to_vec(&rec_run).expect("serialize run").len()
             + serde_json::to_vec(&rec_task_one)
@@ -2918,8 +2918,8 @@ mod tests {
     #[test]
     fn legacy_reported_reason_deduplicates_without_source_conflict() {
         let dispatched_at = "2026-11-29T10:00:00Z".parse::<DateTime<Utc>>().unwrap();
-        let route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
-            codewhale_config::ProviderKind::Deepseek,
+        let route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
+            coding_assistant_config::ProviderKind::Deepseek,
             "deepseek",
             "deepseek-chat",
             Some("https://api.deepseek.com/v1"),
@@ -2930,9 +2930,9 @@ mod tests {
             "output_tokens": 40
         }))
         .expect("usage");
-        let record = codewhale_engine::cost_status::NativeUsageSource::capture(
+        let record = coding_assistant_engine::cost_status::NativeUsageSource::capture(
             "src-legacy-reported-reason",
-            codewhale_engine::cost_status::UsageSpendOwner::Primary,
+            coding_assistant_engine::cost_status::UsageSpendOwner::Primary,
         )
         .reported(&route, &usage)
         .persisted();
@@ -2962,21 +2962,21 @@ mod tests {
     fn fleet_roles_take_usage_and_cost_from_the_worker_saved_session() {
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("workspace");
-        let fleet_dir = workspace.join(".codewhale");
+        let fleet_dir = workspace.join(".coding-assistant");
         std::fs::create_dir_all(&fleet_dir).expect("fleet dir");
         std::fs::write(fleet_dir.join("fleet.lock"), b"").expect("fleet lock");
 
         let dispatched_at = "2026-11-29T10:00:00Z".parse::<DateTime<Utc>>().unwrap();
         let route = |model: &str| {
-            codewhale_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
-                codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture_observed(
+                coding_assistant_config::ProviderKind::Deepseek,
                 "deepseek",
                 model,
                 Some("https://api.deepseek.com/v1"),
                 dispatched_at,
             )
         };
-        let contribution = |route: &codewhale_engine::cost_status::EffectiveRouteEnvelope,
+        let contribution = |route: &coding_assistant_engine::cost_status::EffectiveRouteEnvelope,
                             source: &str,
                             input: u64,
                             output: u64| {
@@ -2986,9 +2986,9 @@ mod tests {
             }))
             .expect("usage");
             UsageSourceContribution::for_record(
-                &codewhale_engine::cost_status::NativeUsageSource::capture(
+                &coding_assistant_engine::cost_status::NativeUsageSource::capture(
                     source,
-                    codewhale_engine::cost_status::UsageSpendOwner::Primary,
+                    coding_assistant_engine::cost_status::UsageSpendOwner::Primary,
                 )
                 .reported(route, &usage)
                 .persisted(),
@@ -3018,21 +3018,21 @@ mod tests {
         let implement_source = contribution(&route("unpriced-test-model"), "src-implement", 30, 10);
         assert!(implement_source.unpriced > 0 && implement_source.cny_unpriced > 0);
         let planner_source = UsageSourceContribution::for_record(
-            &codewhale_engine::cost_status::NativeUsageSource::capture(
+            &coding_assistant_engine::cost_status::NativeUsageSource::capture(
                 "src-planner",
-                codewhale_engine::cost_status::UsageSpendOwner::Primary,
+                coding_assistant_engine::cost_status::UsageSpendOwner::Primary,
             )
             .prepare(
                 &priced,
                 &serde_json::from_value(json!({"input_tokens": 0, "output_tokens": 0}))
                     .expect("zero usage"),
                 ProviderUsageCoverage::Reported,
-                codewhale_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage,
+                coding_assistant_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage,
             )
             .persisted(),
         );
         let mut local = route("deepseek-chat");
-        local.billing_mode = codewhale_engine::cost_status::RouteBillingMode::Local;
+        local.billing_mode = coding_assistant_engine::cost_status::RouteBillingMode::Local;
 
         let task = |id: &str, role: &str| json!({"id": id, "name": id, "instructions": id, "worker": { "role": role }});
         let mut ledger = vec![json!({

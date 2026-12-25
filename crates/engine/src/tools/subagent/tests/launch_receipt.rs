@@ -7,17 +7,17 @@ fn consultant_runtime(
     workspace: &std::path::Path,
     manager: SharedSubAgentManager,
 ) -> SubAgentRuntime {
-    let providers = codewhale_runtime::config::ProvidersConfig {
-        deepseek: codewhale_runtime::config::ProviderConfig {
+    let providers = coding_assistant_runtime::config::ProvidersConfig {
+        deepseek: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("deepseek-test-key".to_string()),
             base_url: Some("http://127.0.0.1:9/v1".to_string()),
             ..Default::default()
         },
-        openai_codex: codewhale_runtime::config::ProviderConfig {
+        openai_codex: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("codex-test-key".to_string()),
             // A custom endpoint lets a pinned codex client construct from the
             // table key alone (see the codex_credentials fallback in
-            // CodewhaleClient::new) instead of requiring machine-local OAuth
+            // CodingAssistantClient::new) instead of requiring machine-local OAuth
             // consent. The endpoint is never contacted: these fixtures cancel
             // their children before a model step, and 127.0.0.1:9 refuses
             // instantly if one ever races.
@@ -29,13 +29,13 @@ fn consultant_runtime(
     let config = {
         let __cw_config_init_0_0 = Some("deepseek".to_string());
         let __cw_config_init_0_1 = Some(providers);
-        let mut __cw_config_init_0_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
         __cw_config_init_0_value.providers = __cw_config_init_0_1;
         __cw_config_init_0_value
     }
     .with_legacy_root(Some("deepseek-test-key".to_string()), None);
-    let client = CodewhaleClient::new(&config).expect("DeepSeek parent client");
+    let client = CodingAssistantClient::new(&config).expect("DeepSeek parent client");
     SubAgentRuntime::new(
         client,
         "deepseek-v4-flash".to_string(),
@@ -325,7 +325,7 @@ fn issue_5305_builtin_inheritance_and_redaction_are_bounded() {
     assert_eq!(receipt.profile_origin, None);
     assert_eq!(receipt.canonical_role, "advisor");
     assert_eq!(receipt.route_source, "run.model");
-    for forbidden in ["test-key", "127.0.0.1", "codewhale-test-stub", "/"] {
+    for forbidden in ["test-key", "127.0.0.1", "coding-assistant-test-stub", "/"] {
         assert!(
             !encoded.contains(forbidden),
             "receipt leaked {forbidden}: {encoded}"

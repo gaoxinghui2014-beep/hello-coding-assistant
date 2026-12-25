@@ -61,7 +61,7 @@ pub fn windows_file_identity(file: &std::fs::File) -> std::io::Result<WindowsFil
 /// framing below also prevents a future platform/domain change from silently
 /// reusing an existing trust receipt.
 pub fn hash_os_path(hasher: &mut impl Digest, domain: &'static [u8], path: &Path) {
-    hasher.update(b"codewhale-os-path-v1\0");
+    hasher.update(b"coding-assistant-os-path-v1\0");
     hasher.update((domain.len() as u64).to_le_bytes());
     hasher.update(domain);
 

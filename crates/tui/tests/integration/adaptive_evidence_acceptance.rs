@@ -289,14 +289,14 @@ fn quoted_after<'a>(receipt: &'a str, marker: &str) -> Option<&'a str> {
 }
 
 fn run_exec(workspace: &Path, home: &Path, server: &MockServer) -> std::process::Output {
-    std::fs::create_dir_all(home.join(".codewhale")).expect("config directory");
+    std::fs::create_dir_all(home.join(".coding-assistant")).expect("config directory");
     std::fs::create_dir_all(home.join(".deepseek")).expect("legacy config directory");
     std::fs::write(
-        home.join(".codewhale/config.toml"),
+        home.join(".coding-assistant/config.toml"),
         "allow_shell = true\n\n[retry]\nenabled = false\n",
     )
     .expect("headless test config");
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     preserve_host_env(&mut command);
     command
         .current_dir(workspace)
@@ -316,16 +316,16 @@ fn run_exec(workspace: &Path, home: &Path, server: &MockServer) -> std::process:
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("XDG_DATA_HOME", home.join(".local/share"))
         .env("XDG_CACHE_HOME", home.join(".cache"))
-        .env("CODEWHALE_CONFIG_PATH", home.join(".codewhale/config.toml"))
+        .env("CODING_ASSISTANT_CONFIG_PATH", home.join(".coding-assistant/config.toml"))
         .env("DEEPSEEK_CONFIG_PATH", home.join(".deepseek/config.toml"))
         .env("DEEPSEEK_API_KEY", "ci-test-key-not-real")
         .env("DEEPSEEK_BASE_URL", server.uri())
-        .env("CODEWHALE_BASE_URL", server.uri())
+        .env("CODING_ASSISTANT_BASE_URL", server.uri())
         .env("DEEPSEEK_MODEL", MODEL)
-        .env("CODEWHALE_MODEL", MODEL)
+        .env("CODING_ASSISTANT_MODEL", MODEL)
         // The adaptive evidence lane is an explicit opt-in; this test exists
         // to prove it end to end, so the spawned binary runs opted in.
-        .env("CODEWHALE_ADAPTIVE_OUTPUT_ROUTING", "1")
+        .env("CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING", "1")
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -336,7 +336,7 @@ fn run_exec(workspace: &Path, home: &Path, server: &MockServer) -> std::process:
 }
 
 fn find_artifact_dir(home: &Path) -> Option<PathBuf> {
-    let sessions = home.join(".codewhale/sessions");
+    let sessions = home.join(".coding-assistant/sessions");
     std::fs::read_dir(sessions)
         .ok()?
         .filter_map(Result::ok)
@@ -485,7 +485,7 @@ fn preserve_host_env(command: &mut Command) {
 }
 
 fn run_with_timeout(mut command: Command, timeout: Duration) -> std::process::Output {
-    let mut child = command.spawn().expect("spawn codewhale exec");
+    let mut child = command.spawn().expect("spawn coding-assistant exec");
     let stdout = read_in_background(child.stdout.take().expect("stdout"));
     let stderr = read_in_background(child.stderr.take().expect("stderr"));
     let status = child.wait_timeout(timeout).expect("wait");
@@ -497,7 +497,7 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> std::process::Ou
     let stderr = stderr.join().expect("stderr thread").expect("read stderr");
     let status = status.unwrap_or_else(|| {
         panic!(
-            "codewhale exec timed out after {timeout:?}\nstdout:\n{}\nstderr:\n{}",
+            "coding-assistant exec timed out after {timeout:?}\nstdout:\n{}\nstderr:\n{}",
             String::from_utf8_lossy(&stdout),
             String::from_utf8_lossy(&stderr)
         )

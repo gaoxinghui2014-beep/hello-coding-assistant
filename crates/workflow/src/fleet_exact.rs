@@ -29,9 +29,9 @@
 
 use std::collections::BTreeMap;
 
-use codewhale_protocol::fleet::PermissionCeiling;
+use coding_assistant_protocol::fleet::PermissionCeiling;
 #[cfg(test)]
-use codewhale_protocol::fleet::ShellCeiling;
+use coding_assistant_protocol::fleet::ShellCeiling;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -97,7 +97,7 @@ pub fn canonical_member_key(value: &str) -> String {
     value.trim().to_ascii_lowercase()
 }
 
-/// Selector tokens that are legal elsewhere in CodeWhale but are exactly what
+/// Selector tokens that are legal elsewhere in Coding Assistant but are exactly what
 /// the exact schema exists to forbid. Rejecting them by value (in addition to
 /// `deny_unknown_fields` rejecting `model_strength`/`loadout`/`model_class` as
 /// keys) is what keeps "exact" honest.
@@ -1027,10 +1027,10 @@ reasoning = "auto"
 
         // A qualified origin is accepted verbatim; resolution happens in the
         // host that owns the search roots.
-        let qualified = NAMED_ROUTER_FLEET.replace("\"luna-low\"", "\"codewhale_home/luna-low\"");
+        let qualified = NAMED_ROUTER_FLEET.replace("\"luna-low\"", "\"coding_assistant_home/luna-low\"");
         assert!(matches!(
             ExactFleet::parse(&qualified).expect("parse").router_ref(),
-            Some(FleetRouterRef::Profile { ref name }) if name == "codewhale_home/luna-low"
+            Some(FleetRouterRef::Profile { ref name }) if name == "coding_assistant_home/luna-low"
         ));
     }
 

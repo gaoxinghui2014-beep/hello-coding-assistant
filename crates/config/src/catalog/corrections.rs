@@ -1,6 +1,6 @@
-//! Codewhale's corrections to Models.dev rows (#6396).
+//! Coding Assistant's corrections to Models.dev rows (#6396).
 //!
-//! Some Models.dev facts are true but misleading for a Codewhale route: a flat
+//! Some Models.dev facts are true but misleading for a Coding Assistant route: a flat
 //! price for a plan that bills quota, a base rate that doubles past a prompt
 //! size, an output limit the provider publishes differently. These used to be
 //! hand edits to the offline seed, so they held only until the first live
@@ -12,7 +12,7 @@
 //! facts (which may correct a correction) and provider rosters. A corrected
 //! row keeps its own source, so layer code that sorts rows by source still
 //! places it correctly; a price the correction owns (set or withheld) is
-//! attributed to [`CatalogSource::CodewhaleBundled`] through `cost_source`.
+//! attributed to [`CatalogSource::CodingAssistantBundled`] through `cost_source`.
 //! It reuses the signed layer's [`ModelFact`] shape and patch code, so there
 //! is one way to correct a catalog row. Corrections never add a row and never
 //! hide one.
@@ -35,7 +35,7 @@ pub const CATALOG_CORRECTIONS_JSON: &str = include_str!("../../assets/catalog_co
 pub struct CatalogCorrections {
     #[serde(default, rename = "_about")]
     pub about: String,
-    /// Stamped as [`CatalogSource::CodewhaleBundled`] on prices it owns.
+    /// Stamped as [`CatalogSource::CodingAssistantBundled`] on prices it owns.
     pub revision: String,
     /// Pure reviewed model/transport data. This file is its only owner; the
     /// bundled seed carries no copy.
@@ -186,7 +186,7 @@ impl CatalogCorrections {
         if patches.is_empty() {
             return;
         }
-        let source = CatalogSource::CodewhaleBundled {
+        let source = CatalogSource::CodingAssistantBundled {
             revision: self.revision.clone(),
         };
         for row in rows.iter_mut() {

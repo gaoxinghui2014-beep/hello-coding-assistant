@@ -13,11 +13,11 @@ use tokio::sync::mpsc::Sender;
 
 use crate::core::events::Event;
 use crate::core::model_client::ModelClient;
-use codewhale_config::ProviderKind;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, MessageRequest, Tool};
-use codewhale_runtime::fast_hash::{FastHashMap, FastHashSet};
-use codewhale_runtime::regex_cache::compile_user_regex;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, Tool};
+use coding_assistant_runtime::fast_hash::{FastHashMap, FastHashSet};
+use coding_assistant_runtime::regex_cache::compile_user_regex;
 
 mod preview;
 pub use preview::*;
@@ -289,7 +289,7 @@ fn append_offload_advice(
     let mut pending = Vec::new();
     let mut members = Vec::new();
     let mut suggestions = Vec::new();
-    let example_handle = codewhale_runtime::artifacts::artifact_id_for_tool_call(
+    let example_handle = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(
         "purge_00000000-0000-0000-0000-000000000000",
     );
     for first in 0..protected_from.min(messages.len()) {
@@ -713,10 +713,10 @@ fn publish_offloaded_context(
     }))
     .map_err(|err| format!("Could not encode offloaded context; history unchanged: {err}"))?;
     let call_id = format!("purge_{}", uuid::Uuid::new_v4());
-    let handle = codewhale_runtime::artifacts::artifact_id_for_tool_call(&call_id);
+    let handle = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&call_id);
     let metadata = EvidenceArtifact {
         handle: handle.clone(),
-        digest: codewhale_runtime::hashing::sha256_hex(&bytes),
+        digest: coding_assistant_runtime::hashing::sha256_hex(&bytes),
         size_bytes: bytes.len().try_into().unwrap_or(u64::MAX),
         content_type: "application/json".to_string(),
         tool_name: "purge_context".to_string(),
@@ -729,11 +729,11 @@ fn publish_offloaded_context(
         created_at_unix_ms: unix_millis_now(),
         // This is the only full copy after offload: retain it with the session.
         retain_until_unix_ms: u64::MAX,
-        storage_path: codewhale_runtime::artifacts::session_artifact_relative_path(&handle),
+        storage_path: coding_assistant_runtime::artifacts::session_artifact_relative_path(&handle),
     };
     publish_evidence_metadata(session_id, &metadata)
         .and_then(|_| {
-            codewhale_runtime::artifacts::write_session_artifact_immutable(
+            coding_assistant_runtime::artifacts::write_session_artifact_immutable(
                 session_id, &handle, &bytes,
             )
         })
@@ -1048,10 +1048,10 @@ pub async fn plan_purge(
 
     // A truncated response can still carry a complete-looking `purge_context`
     // call; executing it would mutate the session from incomplete output.
-    if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+    if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
         return Err(format!(
             "Purge model response incomplete: provider stop reason `{}`; no purge was applied.",
-            codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+            coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
         ));
     }
 
@@ -1096,7 +1096,7 @@ pub fn apply_purge(
 mod tests {
     use super::*;
     use crate::tools::user_input::{UserInputAnswer, UserInputAnswerKind, UserInputResponse};
-    use codewhale_localization::{Locale, MessageId, tr};
+    use coding_assistant_localization::{Locale, MessageId, tr};
     use serde_json::json;
 
     fn format_purge_preview(messages: &[Message], ops: &[PurgeOp]) -> String {
@@ -1197,7 +1197,7 @@ mod tests {
         let _cost_guard = crate::cost_status::test_scope();
         let home = tempfile::tempdir().unwrap();
         let state = home.path().join("explicit-state");
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", &state);
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", &state);
         let session_id = "purge-owned-session";
         let messages: Vec<Message> = serde_json::from_value(json!([
             {"role":"user", "content":[{"type":"text", "text":"Keep the task"}]},
@@ -1307,7 +1307,7 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let messages: Vec<Message> = serde_json::from_value(json!([
             {"role":"assistant", "content":[
                 {"type":"server_tool_use", "id":"search", "name":"tool_search", "input":{}},
@@ -1338,7 +1338,7 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         std::fs::write(home.path().join("sessions"), b"not a directory").unwrap();
         let messages = vec![msg_text("user", "keep"), msg_text("assistant", "original")];
         let original = messages.clone();
@@ -1514,7 +1514,7 @@ mod tests {
     }
 
     use crate::llm_client::mock::MockLlmClient;
-    use codewhale_models::{MessageResponse, Usage};
+    use coding_assistant_models::{MessageResponse, Usage};
 
     fn msg_response_with_tool_call(operations: serde_json::Value) -> MessageResponse {
         MessageResponse {
@@ -1566,7 +1566,7 @@ mod tests {
     async fn run_purge_removes_message() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost_guard = crate::cost_status::test_scope();
         let mock = MockLlmClient::new(vec![]);
         mock.push_message_response(msg_response_with_tool_call(json!([
@@ -1624,7 +1624,7 @@ mod tests {
     async fn run_purge_replace_condenses_text() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost_guard = crate::cost_status::test_scope();
         let mock = MockLlmClient::new(vec![]);
         mock.push_message_response(msg_response_with_tool_call(json!([
@@ -1669,7 +1669,7 @@ mod tests {
     async fn run_purge_errors_when_no_tool_call() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost_guard = crate::cost_status::test_scope();
         let mock = MockLlmClient::new(vec![]);
         mock.push_message_response(msg_response_without_tool_call("nothing to clean up"));
@@ -1701,7 +1701,7 @@ mod tests {
     async fn run_purge_errors_on_api_failure() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost_guard = crate::cost_status::test_scope();
         // No canned response — MockLlmClient returns an error.
         let mock = MockLlmClient::new(vec![]);
@@ -1773,7 +1773,7 @@ mod tests {
     async fn plan_purge_previews_without_touching_history_or_offload_storage() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _cost_guard = crate::cost_status::test_scope();
         let mock = MockLlmClient::new(vec![]);
         mock.push_message_response(msg_response_with_tool_call(json!([
@@ -1893,7 +1893,7 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let messages = vec![
             msg_text("user", "keep prompt"),
             msg_tool_use("call_offload", "read_file", json!({"path": "offload.rs"})),
@@ -2052,7 +2052,7 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let messages = vec![
             msg_text("user", "keep prompt"),
             msg_tool_use("call_offload", "read_file", json!({"path": "offload.rs"})),
@@ -2112,8 +2112,8 @@ mod tests {
 
     #[test]
     fn purge_preview_request_id_matches_only_prefixed_nonempty_ids() {
-        assert!(is_purge_preview_request_id("codewhale:purge-preview:abc"));
-        assert!(!is_purge_preview_request_id("codewhale:purge-preview:"));
+        assert!(is_purge_preview_request_id("coding-assistant:purge-preview:abc"));
+        assert!(!is_purge_preview_request_id("coding-assistant:purge-preview:"));
         assert!(!is_purge_preview_request_id("stale-question"));
     }
 
@@ -2720,7 +2720,7 @@ mod tests {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _state = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _state = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let session_id = "prune-advice-archive";
         let messages = vec![
             msg_tool_use("old", "read", json!({"path":"old.rs"})),

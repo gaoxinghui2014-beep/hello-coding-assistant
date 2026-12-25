@@ -15,18 +15,18 @@ use crate::tools::goal::{GoalPauseReason, GoalSnapshot};
 use crate::tools::plan::PlanSnapshot;
 use crate::tools::todo::TodoListSnapshot;
 use chrono::{DateTime, Utc};
-use codewhale_config::ProviderKind;
-use codewhale_core::ContextReference;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_core::ContextReference;
 #[cfg(test)]
-use codewhale_core::{ContextReferenceKind, ContextReferenceSource};
-use codewhale_models::reasoning_effort_tier::ReasoningEffortTier;
-use codewhale_models::turn_classify::same_recorded_turn;
-use codewhale_models::{ContentBlock, Message, SystemPrompt};
-use codewhale_runtime::artifacts::ArtifactRecord;
-use codewhale_runtime::session_tree::{
+use coding_assistant_core::{ContextReferenceKind, ContextReferenceSource};
+use coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier;
+use coding_assistant_models::turn_classify::same_recorded_turn;
+use coding_assistant_models::{ContentBlock, Message, SystemPrompt};
+use coding_assistant_runtime::artifacts::ArtifactRecord;
+use coding_assistant_runtime::session_tree::{
     SessionEntry, SessionEntryKind, SessionImportContainer, SessionJournal,
 };
-use codewhale_util::utils::{sync_directory, write_atomic};
+use coding_assistant_util::utils::{sync_directory, write_atomic};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, OpenOptions};
@@ -809,7 +809,7 @@ const LATE_USAGE_DIR: &str = ".late-usage";
 const CURRENT_LATE_USAGE_SCHEMA_VERSION: u32 = 2;
 const MAX_LATE_USAGE_UNRESOLVED_RECORDS_PER_SESSION: usize = 64;
 const MAX_LATE_USAGE_LEDGER_BYTES: u64 = 1024 * 1024;
-const LATE_USAGE_DELETED: &[u8] = b"codewhale-session-deleted-v1\n";
+const LATE_USAGE_DELETED: &[u8] = b"coding-assistant-session-deleted-v1\n";
 fn serialize_settled_reasons<S>(
     reasons: &BTreeSet<String>,
     serializer: S,
@@ -851,7 +851,7 @@ struct LateUsageRecord {
     turn_fingerprint: String,
     route: crate::cost_status::EffectiveRouteEnvelope,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    usage: Option<codewhale_models::Usage>,
+    usage: Option<coding_assistant_models::Usage>,
     #[serde(
         default,
         skip_serializing_if = "crate::cost_status::RuntimeUsageMissingReason::is_success"
@@ -886,7 +886,7 @@ impl LateUsageRecord {
             || {
                 self.usage
                     .as_ref()
-                    .is_none_or(|usage| *usage == codewhale_models::Usage::default())
+                    .is_none_or(|usage| *usage == coding_assistant_models::Usage::default())
             },
             |revision| {
                 matches!(
@@ -902,7 +902,7 @@ impl LateUsageRecord {
         turn_id: &str,
         source_id: &str,
         route: &crate::cost_status::EffectiveRouteEnvelope,
-        usage: Option<&codewhale_models::Usage>,
+        usage: Option<&coding_assistant_models::Usage>,
         decision: Option<&crate::cost_status::RuntimeDecisionReceipt>,
         reason: crate::cost_status::RuntimeUsageMissingReason,
     ) -> Self {
@@ -911,7 +911,7 @@ impl LateUsageRecord {
             turn_fingerprint: crate::cost_status::usage_source_fingerprint(turn_id),
             route: route.sanitized_for_persistence(),
             usage: usage
-                .filter(|usage| **usage != codewhale_models::Usage::default())
+                .filter(|usage| **usage != coding_assistant_models::Usage::default())
                 .cloned(),
             reason,
             decision: decision.map(crate::cost_status::RuntimeDecisionReceipt::sanitized),
@@ -993,7 +993,7 @@ pub fn open_private_lock_file(path: &Path) -> io::Result<fs::File> {
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);
         let file = options.open(path)?;
         validate_private_regular_file(&file, path)?;
-        codewhale_config::private_directory::tighten_mode_of(&file, path, 0o600)
+        coding_assistant_config::private_directory::tighten_mode_of(&file, path, 0o600)
             .map_err(|error| std::io::Error::other(error.to_string()))?;
         Ok(file)
     }
@@ -1105,7 +1105,7 @@ pub struct QueuedSessionMessage {
     #[serde(default, skip_serializing_if = "is_false")]
     pub fleet_coordination: bool,
     #[serde(default)]
-    pub skill_provenance: Option<codewhale_skills::SkillProvenance>,
+    pub skill_provenance: Option<coding_assistant_skills::SkillProvenance>,
 }
 
 /// Persisted queue state for recovery after restart/crash.
@@ -1245,7 +1245,7 @@ fn is_not_archived(archived: &bool) -> bool {
 ///
 /// A static registry rather than a field on `RuntimeApiState` because the
 /// embedded Runtime API runs inside the TUI process. A standalone
-/// `codewhale web` has an empty registry, so external writers consult
+/// `coding-assistant web` has an empty registry, so external writers consult
 /// [`SessionManager::is_session_live_anywhere`], which also sees the
 /// cross-process lease a TUI in another process holds.
 static LIVE_SESSIONS: std::sync::OnceLock<std::sync::RwLock<std::collections::HashSet<String>>> =
@@ -1295,7 +1295,7 @@ pub fn set_live_session(session_id: Option<&str>) {
 /// The cross-process half of the live claim (#6144): an exclusive lock on
 /// `.late-usage/<id>.live`, held for as long as this process owns the
 /// session. The registry above only protects against writers in this
-/// process; a standalone `codewhale serve` or a second TUI could still
+/// process; a standalone `coding-assistant serve` or a second TUI could still
 /// rewrite or delete the document an interactive session is about to
 /// autosave over. This lock is separate from the per-write `<id>.lock`, so the
 /// owner's own saves never contend with it. It is a liveness signal only —
@@ -1313,8 +1313,8 @@ pub fn session_open_elsewhere(session_id: &str) -> std::io::Error {
     std::io::Error::new(
         std::io::ErrorKind::ResourceBusy,
         format!(
-            "session {session_id} is open in another Codewhale window. \
-             Continue it there, or run `codewhale fork {session_id}` to work on a copy"
+            "session {session_id} is open in another Coding Assistant window. \
+             Continue it there, or run `coding-assistant fork {session_id}` to work on a copy"
         ),
     )
 }
@@ -1348,7 +1348,7 @@ impl SessionLease {
 /// Is this session currently owned by **this process's** interactive surface?
 ///
 /// The registry is process-local. Reclamation must not treat a missing entry
-/// here as proof that no other Codewhale process still owns the directory.
+/// here as proof that no other Coding Assistant process still owns the directory.
 #[must_use]
 pub fn is_live_session(session_id: &str) -> bool {
     live_sessions()
@@ -1364,7 +1364,7 @@ pub fn live_session_conflict(session_id: &str) -> std::io::Error {
     std::io::Error::new(
         std::io::ErrorKind::ResourceBusy,
         format!(
-            "session '{session_id}' is open in an interactive Codewhale session; \
+            "session '{session_id}' is open in an interactive Coding Assistant session; \
              change it there instead — an external write would be reverted by its next autosave"
         ),
     )
@@ -1380,7 +1380,7 @@ static SESSION_BOOT_ID: std::sync::OnceLock<String> = std::sync::OnceLock::new()
 /// Identity of this running session instance (one per process boot).
 ///
 /// Mirrors the `SubAgentManager` boot id from #405: persisted records are
-/// stamped with the instance that created them, so a later Codewhale
+/// stamped with the instance that created them, so a later Coding Assistant
 /// instance in the same workspace can tell restored rows from its own live
 /// work (#4416).
 #[must_use]
@@ -1728,13 +1728,13 @@ impl SessionCostSnapshot {
     /// Session + subagent cost in USD.
     pub fn total_usd(&self) -> f64 {
         self.total_estimate()
-            .amount(codewhale_config::pricing::CostCurrency::Usd)
+            .amount(coding_assistant_config::pricing::CostCurrency::Usd)
     }
 
     /// Session + subagent cost in CNY.
     pub fn total_cny(&self) -> f64 {
         self.total_estimate()
-            .amount(codewhale_config::pricing::CostCurrency::Cny)
+            .amount(coding_assistant_config::pricing::CostCurrency::Cny)
     }
 
     /// Whether this snapshot's coverage state must be shown as unknown.
@@ -1899,7 +1899,7 @@ impl SessionGoalState {
                 "invalid session goal revision",
             ));
         }
-        codewhale_protocol::validate_goal_stall_state(
+        coding_assistant_protocol::validate_goal_stall_state(
             self.last_gap_fingerprint.as_deref(),
             self.repeated_gap_count,
             self.last_gap_pass,
@@ -1999,7 +1999,7 @@ impl Serialize for SavedAutoRouteReceipt {
     where
         S: serde::Serializer,
     {
-        let provider = codewhale_config::descriptors::tui_wire_tag_for_route(
+        let provider = coding_assistant_config::descriptors::tui_wire_tag_for_route(
             self.provider,
             &self.provider_identity,
         )
@@ -2021,7 +2021,7 @@ impl<'de> Deserialize<'de> for SavedAutoRouteReceipt {
         D: serde::Deserializer<'de>,
     {
         let wire = SavedAutoRouteReceiptWire::deserialize(deserializer)?;
-        let provider = codewhale_config::descriptors::kind_from_tui_wire_tag(
+        let provider = coding_assistant_config::descriptors::kind_from_tui_wire_tag(
             &wire.provider,
             &wire.provider_identity,
         )
@@ -2081,7 +2081,7 @@ impl SavedTurnOutcome {
         cause: Option<crate::llm_error_envelope::ProviderFailureCause>,
         after_message_count: usize,
     ) -> Self {
-        let redacted = codewhale_sanitize::redact::redact_secrets(error.trim());
+        let redacted = coding_assistant_sanitize::redact::redact_secrets(error.trim());
         let error = if redacted.chars().count() > MAX_SAVED_TURN_OUTCOME_ERROR_CHARS {
             let mut cut: String = redacted
                 .chars()
@@ -2095,7 +2095,7 @@ impl SavedTurnOutcome {
         let code = code
             .map(|value| value.trim().trim_matches(['[', ']']).trim())
             .filter(|value| !value.is_empty())
-            .map(codewhale_sanitize::redact::redact_secrets);
+            .map(coding_assistant_sanitize::redact::redact_secrets);
         Self {
             status: crate::core::events::TurnOutcomeStatus::Failed,
             error,
@@ -2330,7 +2330,7 @@ impl SavedSession {
                     .filter(|entry| {
                         matches!(
                             *entry.kind,
-                            codewhale_runtime::session_tree::SessionEntryKind::Message { .. }
+                            coding_assistant_runtime::session_tree::SessionEntryKind::Message { .. }
                         )
                     })
                     .map(|entry| entry.created_at)
@@ -2405,7 +2405,7 @@ impl SavedSession {
 /// a document instead of treating a truncated path as the complete conversation.
 fn validate_saved_journal(journal: &SessionJournal) -> io::Result<()> {
     let invalid = |message| io::Error::new(io::ErrorKind::InvalidData, message);
-    if journal.schema_version > codewhale_runtime::session_tree::CURRENT_JOURNAL_SCHEMA_VERSION {
+    if journal.schema_version > coding_assistant_runtime::session_tree::CURRENT_JOURNAL_SCHEMA_VERSION {
         return Err(invalid("saved journal schema is newer than supported"));
     }
     journal
@@ -2538,7 +2538,7 @@ fn checked_existing_journal_archive_dir(sessions_dir: &Path) -> io::Result<Optio
     let dir = sessions_dir.join(JOURNAL_ARCHIVE_DIR);
     match fs::symlink_metadata(&dir) {
         Ok(metadata) => {
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "journal archive directory is a link",
@@ -2794,9 +2794,9 @@ fn serialize_saved_session(mut session: SavedSession) -> io::Result<String> {
 /// does, foreign `/load` files do not).
 pub fn repair_recovered_session(
     session: &mut SavedSession,
-) -> codewhale_runtime::tool_history_repair::ToolRepairReceipt {
+) -> coding_assistant_runtime::tool_history_repair::ToolRepairReceipt {
     let repair =
-        codewhale_runtime::tool_history_repair::repair_tool_call_pairs(&mut session.messages);
+        coding_assistant_runtime::tool_history_repair::repair_tool_call_pairs(&mut session.messages);
     if !repair.is_empty() {
         if let Some(journal) = session.journal.as_mut() {
             journal.rebranch_active_messages(&session.messages);
@@ -3136,9 +3136,9 @@ impl SessionManager {
         use ring::rand::SecureRandom as _;
         let directory = sessions_dir.join(".exec-route");
         let directory = if create {
-            codewhale_config::private_directory::PrivateDirectory::open(&directory)?
+            coding_assistant_config::private_directory::PrivateDirectory::open(&directory)?
         } else {
-            codewhale_config::private_directory::PrivateDirectory::inspect(&directory)?
+            coding_assistant_config::private_directory::PrivateDirectory::inspect(&directory)?
         };
         let name = "key";
         let read = || -> anyhow::Result<Option<[u8; 32]>> {
@@ -3204,13 +3204,13 @@ impl SessionManager {
         };
         let file = self.live_lease_path(id, true).and_then(|path| {
             let file = open_private_lock_file(&path)?;
-            Ok(codewhale_util::lock::try_lock_file_exclusive(&file)?.then_some(file))
+            Ok(coding_assistant_util::lock::try_lock_file_exclusive(&file)?.then_some(file))
         });
         match &file {
             Ok(Some(_)) => {}
             Ok(None) if !retry => tracing::warn!(
                 session_id = id,
-                "another Codewhale process already holds this session open"
+                "another Coding Assistant process already holds this session open"
             ),
             Ok(None) => {}
             Err(error) => {
@@ -3260,7 +3260,7 @@ impl SessionManager {
         // A liveness probe from another process holds this lock for a moment;
         // a few short retries tell that apart from a running owner.
         for attempt in 0..LIVE_LEASE_ATTACH_ATTEMPTS {
-            if codewhale_util::lock::try_lock_file_exclusive(&file).map_err(lease_unavailable)? {
+            if coding_assistant_util::lock::try_lock_file_exclusive(&file).map_err(lease_unavailable)? {
                 return Ok(SessionLease {
                     id: id.to_string(),
                     file: Some(file),
@@ -3329,18 +3329,18 @@ impl SessionManager {
         // Contention means a live holder; acquiring proves none, and the
         // probe's lock is released when `file` drops here.
         !matches!(
-            codewhale_util::lock::try_lock_file_exclusive(&file),
+            coding_assistant_util::lock::try_lock_file_exclusive(&file),
             Ok(true)
         )
     }
 
-    /// Hold `session_id`'s live lease the way another running Codewhale
+    /// Hold `session_id`'s live lease the way another running Coding Assistant
     /// process does: an OS lock on its own open file description.
     #[cfg(any(test, feature = "test-support"))]
     pub fn hold_live_lease_elsewhere(&self, session_id: &str) -> fs::File {
         let path = self.live_lease_path(session_id, true).expect("lease path");
         let lease = open_private_lock_file(&path).expect("open lease");
-        assert!(codewhale_util::lock::try_lock_file_exclusive(&lease).expect("lock lease"));
+        assert!(coding_assistant_util::lock::try_lock_file_exclusive(&lease).expect("lock lease"));
         lease
     }
 
@@ -3397,7 +3397,7 @@ impl SessionManager {
                 .read(true)
                 .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
                 .open(&dir)?;
-            codewhale_config::private_directory::tighten_mode_of(&handle, &dir, 0o700)
+            coding_assistant_config::private_directory::tighten_mode_of(&handle, &dir, 0o700)
                 .map_err(|error| std::io::Error::other(error.to_string()))?;
         }
         Ok(paths)
@@ -3475,7 +3475,7 @@ impl SessionManager {
         let name = path.file_name().ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidInput, "usage ledger has no basename")
         })?;
-        codewhale_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)?
+        coding_assistant_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)?
             .replace(&bytes)?;
         Self::sync_late_usage_ledger(path)
     }
@@ -3487,7 +3487,7 @@ impl SessionManager {
         let name = path.file_name().ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidInput, "usage ledger has no basename")
         })?;
-        let ledger = codewhale_util::files::WorkspaceFile::open_resolved_root(
+        let ledger = coding_assistant_util::files::WorkspaceFile::open_resolved_root(
             parent,
             Path::new(name),
             false,
@@ -3497,7 +3497,7 @@ impl SessionManager {
         #[cfg(unix)]
         for directory in [parent, parent.parent().unwrap_or(parent)] {
             if let (Some(ancestor), Some(name)) = (directory.parent(), directory.file_name()) {
-                codewhale_util::files::WorkspaceFile::open_resolved_root(
+                coding_assistant_util::files::WorkspaceFile::open_resolved_root(
                     ancestor,
                     Path::new(name),
                     false,
@@ -3690,7 +3690,7 @@ impl SessionManager {
                 && record
                     .usage
                     .as_ref()
-                    .is_none_or(|usage| *usage == codewhale_models::Usage::default())
+                    .is_none_or(|usage| *usage == coding_assistant_models::Usage::default())
                 && let Some(usage) = incoming.usage.as_ref()
             {
                 record.usage = Some(usage.clone());
@@ -4134,7 +4134,7 @@ impl SessionManager {
                 }
                 continue;
             }
-            if record.usage.as_ref() == Some(&codewhale_models::Usage::default()) {
+            if record.usage.as_ref() == Some(&coding_assistant_models::Usage::default()) {
                 record.usage = None;
             }
             let source_fingerprint = record.source_fingerprint.clone();
@@ -4383,7 +4383,7 @@ impl SessionManager {
             }
             digest.update(&buffer[..count]);
         }
-        Ok(Some(codewhale_runtime::hashing::hex_bytes(
+        Ok(Some(coding_assistant_runtime::hashing::hex_bytes(
             digest.finalize(),
         )))
     }
@@ -4793,7 +4793,7 @@ impl SessionManager {
         target_bytes: u64,
         apply: bool,
     ) -> io::Result<SessionTrimReport> {
-        let max_bytes = codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES as u64;
+        let max_bytes = coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES as u64;
         if !(MIN_SESSION_TRIM_TARGET_BYTES..=max_bytes).contains(&target_bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -4906,7 +4906,7 @@ impl SessionManager {
         if report.applied {
             self.load_session_snapshot_bounded(
                 &session_id,
-                codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES,
+                coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES,
             )?;
         }
         Ok(report)
@@ -5044,7 +5044,7 @@ impl SessionManager {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     format!(
-                        "cannot trim session {session_id} to {:.1} MiB: the session has {active_len} active entries and still carries {:.1} MiB. Run `codewhale sessions export {session_id}` to preserve a full archive",
+                        "cannot trim session {session_id} to {:.1} MiB: the session has {active_len} active entries and still carries {:.1} MiB. Run `coding-assistant sessions export {session_id}` to preserve a full archive",
                         mib(target_bytes),
                         mib(carried),
                     ),
@@ -5058,7 +5058,7 @@ impl SessionManager {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     format!(
-                        "cannot trim session {session_id} to {:.1} MiB: even keeping only the final entry still carries {:.1} MiB (metadata and work state cannot be dropped). Run `codewhale sessions export {session_id}` to preserve a full archive",
+                        "cannot trim session {session_id} to {:.1} MiB: even keeping only the final entry still carries {:.1} MiB (metadata and work state cannot be dropped). Run `coding-assistant sessions export {session_id}` to preserve a full archive",
                         mib(target_bytes),
                         mib(min_tail_carried),
                     ),
@@ -5199,7 +5199,7 @@ impl SessionManager {
             | SessionEntryKind::BranchSummary { .. }
             | SessionEntryKind::System { .. } => true,
             SessionEntryKind::Message { message } => {
-                message.role == codewhale_models::Role::User && !Self::is_tool_result_entry(entry)
+                message.role == coding_assistant_models::Role::User && !Self::is_tool_result_entry(entry)
             }
             SessionEntryKind::Assistant { .. } => false,
         }
@@ -5241,7 +5241,7 @@ impl SessionManager {
             JournalPrune::Keep => Vec::new(),
             JournalPrune::Excess => {
                 let (threshold, retained) = if fs::symlink_metadata(&path).is_ok_and(|meta| {
-                    meta.len() > codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES as u64
+                    meta.len() > coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES as u64
                 }) {
                     (0, 0)
                 } else {
@@ -5417,7 +5417,7 @@ impl SessionManager {
     }
 
     /// Was this session's persisted record created by a different session
-    /// instance (an earlier or sibling Codewhale process)?
+    /// instance (an earlier or sibling Coding Assistant process)?
     ///
     /// Mirrors `SubAgentManager::is_from_prior_session` (#405): a durable
     /// record with no stamped owner predates the marker and is classified as
@@ -5516,7 +5516,7 @@ impl SessionManager {
         let path = journal_archive_path(&self.sessions_dir, session_id)?;
         let dir = self.sessions_dir.join(JOURNAL_ARCHIVE_DIR);
         if let Ok(metadata) = fs::symlink_metadata(&dir)
-            && codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+            && coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -5714,7 +5714,7 @@ impl SessionManager {
         for candidate in [&session_path, &checkpoint_path] {
             match fs::symlink_metadata(candidate) {
                 Ok(metadata) => {
-                    if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
                         || !metadata.is_file()
                     {
                         return JournalArchiveSessionStatus::Active;
@@ -5778,7 +5778,7 @@ impl SessionManager {
                     continue;
                 }
             };
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
                 || !metadata.is_file()
             {
                 inventory
@@ -6159,7 +6159,7 @@ impl SessionManager {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
                 Err(error) => return Err(error),
             };
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
                 || !metadata.is_file()
             {
                 continue;
@@ -6369,7 +6369,7 @@ impl SessionManager {
         let dir = self.sessions_dir.join(JOURNAL_ARCHIVE_DIR);
         match fs::symlink_metadata(&dir) {
             Ok(metadata)
-                if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
+                if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
             {
                 tracing::warn!(
                     path = %dir.display(),
@@ -6392,7 +6392,7 @@ impl SessionManager {
         for path in paths {
             let bytes = match fs::symlink_metadata(&path) {
                 Ok(metadata) => {
-                    if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
                         || !metadata.is_file()
                     {
                         tracing::warn!(
@@ -6524,7 +6524,7 @@ impl SessionManager {
                 admission_entered = true;
                 let observation = self.observe_session_admitted(id)?;
                 if observation.checkpoint_sha256.as_deref()
-                    != Some(codewhale_runtime::hashing::sha256_hex(content.as_bytes()).as_str())
+                    != Some(coding_assistant_runtime::hashing::sha256_hex(content.as_bytes()).as_str())
                 {
                     return Err(io::Error::new(
                         io::ErrorKind::ResourceBusy,
@@ -6558,7 +6558,7 @@ impl SessionManager {
                     if !self.validate_unadmitted_read(
                         id,
                         path,
-                        &codewhale_runtime::hashing::sha256_hex(content.as_bytes()),
+                        &coding_assistant_runtime::hashing::sha256_hex(content.as_bytes()),
                         admission_held,
                     )? {
                         return Ok(None);
@@ -6817,7 +6817,7 @@ impl SessionManager {
     /// Park this session's offline queue (queued + draft messages).
     ///
     /// Queues are keyed per session (`checkpoints/<session_id>.offline_queue.json`)
-    /// for exactly the reason checkpoints are: concurrent Codewhale instances
+    /// for exactly the reason checkpoints are: concurrent Coding Assistant instances
     /// must never overwrite — or delete — each other's unsent user text.
     ///
     /// A queue with no session id has no owner to restore it to, so parking is
@@ -7046,7 +7046,7 @@ impl SessionManager {
                         return Err(io::Error::new(
                             io::ErrorKind::InvalidData,
                             format!(
-                                "session is {:.1} MiB and the full-history transport limit is {:.1} MiB; {compaction} would still hand over {:.1} MiB, counting the conversation once, so nothing was changed. Run `codewhale sessions export -- {session_id}` to preserve a full archive. If the extracted `session.json` is at most 256 MiB, open it in the TUI with `/load <path-to-session.json>`. Alternatively, run `codewhale sessions trim --apply -- {session_id}` to archive the oldest entries and bring this session under the limit",
+                                "session is {:.1} MiB and the full-history transport limit is {:.1} MiB; {compaction} would still hand over {:.1} MiB, counting the conversation once, so nothing was changed. Run `coding-assistant sessions export -- {session_id}` to preserve a full archive. If the extracted `session.json` is at most 256 MiB, open it in the TUI with `/load <path-to-session.json>`. Alternatively, run `coding-assistant sessions trim --apply -- {session_id}` to archive the oldest entries and bring this session under the limit",
                                 mib(before),
                                 mib(limit as u64),
                                 mib(projected),
@@ -7102,7 +7102,7 @@ impl SessionManager {
             admission_entered = true;
             let observation = self.observe_session_admitted(id)?;
             if observation.document_sha256.as_deref()
-                != Some(codewhale_runtime::hashing::sha256_hex(content.as_bytes()).as_str())
+                != Some(coding_assistant_runtime::hashing::sha256_hex(content.as_bytes()).as_str())
             {
                 return Err(io::Error::new(
                     io::ErrorKind::ResourceBusy,
@@ -7134,7 +7134,7 @@ impl SessionManager {
                 if !self.validate_unadmitted_read(
                     id,
                     &path,
-                    &codewhale_runtime::hashing::sha256_hex(content.as_bytes()),
+                    &coding_assistant_runtime::hashing::sha256_hex(content.as_bytes()),
                     admission_held,
                 )? {
                     return Err(Self::retired_session_write_error());
@@ -7180,7 +7180,7 @@ impl SessionManager {
         // A resume is where a repaired history becomes durable, so the repair
         // counts are the dated record of what the conversation lost or had put
         // back. They name counts, never message bodies.
-        codewhale_runtime::audit::log_sensitive_event(
+        coding_assistant_runtime::audit::log_sensitive_event(
             "session.resumed",
             serde_json::json!({
                 "session_id": recovery.session.metadata.id,
@@ -7409,7 +7409,7 @@ impl SessionManager {
                 .is_ok_and(|managed| path.canonicalize().is_ok_and(|path| managed == path))
     }
 
-    /// Load a session by ID for the standalone CodeWhale resume flow.
+    /// Load a session by ID for the standalone Coding Assistant resume flow.
     ///
     /// This preserves the historical recovery behavior for existing callers.
     /// Embedding hosts performing ordinary runtime reads should use
@@ -7641,7 +7641,7 @@ impl SessionManager {
                 .and_then(|stem| stem.to_str())
                 .is_some_and(|stem| {
                     stem != SESSION_BOOT_OWNERS_STEM
-                        && codewhale_runtime::artifacts::is_valid_session_id(stem)
+                        && coding_assistant_runtime::artifacts::is_valid_session_id(stem)
                 })
     }
 
@@ -7838,7 +7838,7 @@ impl SessionManager {
         let dir = self.sessions_dir.join(WORK_GRAPH_IMPORT_ARCHIVE_DIR);
         match fs::symlink_metadata(&dir) {
             Ok(metadata)
-                if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
+                if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
             {
                 tracing::warn!(
                     path = %dir.display(),
@@ -7991,7 +7991,7 @@ impl SessionManager {
         let session_dir = self.sessions_dir.join(id.trim());
         let mut removed_in_session_dir = false;
         if session_dir.exists() {
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(
                 &session_dir,
             )?) {
                 // Preserve remove_dir_all's existing no-follow behavior.
@@ -9036,7 +9036,7 @@ pub fn session_recovery_hint(workspace: &Path, current_session_id: Option<&str>)
     let manager = SessionManager::default_location().ok()?;
     let meta = manager.interrupted_workspace_session(workspace, current_session_id)?;
     Some(format!(
-        "A previous Codewhale session in this workspace (\"{}\", id {}, last active {}) has a recovery checkpoint — it likely ended mid-task. To inspect it, call session_search with session_id \"{}\", then offer to summarize or continue the work; resuming is the user's decision (e.g. /resume).",
+        "A previous Coding Assistant session in this workspace (\"{}\", id {}, last active {}) has a recovery checkpoint — it likely ended mid-task. To inspect it, call session_search with session_id \"{}\", then offer to summarize or continue the work; resuming is the user's decision (e.g. /resume).",
         meta.title,
         truncate_id(&meta.id),
         meta.updated_at.format("%Y-%m-%d %H:%M UTC"),
@@ -9047,7 +9047,7 @@ pub fn session_recovery_hint(workspace: &Path, current_session_id: Option<&str>)
 /// Drop control and bidi/zero-width format characters from a title.
 ///
 /// A session title is user- or content-derived text that later reaches an
-/// OSC 0 terminal title, `codewhale sessions` stdout, and the picker, so the
+/// OSC 0 terminal title, `coding-assistant sessions` stdout, and the picker, so the
 /// persisted value must not be able to carry a raw escape sequence. Ordinary
 /// text, punctuation, CJK, and emoji pass through untouched.
 pub fn sanitize_session_title(raw: &str) -> String {
@@ -9297,17 +9297,17 @@ fn strip_workspace_prefix(path: &Path, base: &Path) -> Option<PathBuf> {
 
 /// Resolve the default session directory path.
 ///
-/// v0.8.44: prefers `~/.codewhale/sessions`, falls back to
+/// v0.8.44: prefers `~/.coding-assistant/sessions`, falls back to
 /// `~/.deepseek/sessions` for existing installs. Uses the write-path resolver
 /// so the first access relocates any legacy `~/.deepseek/sessions` into
-/// `~/.codewhale/sessions` when the primary directory is missing (#3240).
+/// `~/.coding-assistant/sessions` when the primary directory is missing (#3240).
 /// If an older build already created an empty primary sessions directory, copy
-/// missing legacy entries into it without overwriting newer CodeWhale data.
+/// missing legacy entries into it without overwriting newer Coding Assistant data.
 pub fn default_sessions_dir() -> std::io::Result<PathBuf> {
     if let Some(dir) = unsealed_sessions_dir() {
         return Ok(dir);
     }
-    let dir = codewhale_config::ensure_state_dir("sessions")
+    let dir = coding_assistant_config::ensure_state_dir("sessions")
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e.to_string()))?;
     match merge_missing_legacy_session_entries(&dir) {
         Ok(0) => {}
@@ -9345,11 +9345,11 @@ fn unsealed_sessions_dir() -> Option<PathBuf> {
 }
 
 fn merge_missing_legacy_session_entries(primary: &Path) -> io::Result<usize> {
-    if codewhale_paths::codewhale_home_is_explicit() {
+    if coding_assistant_paths::coding_assistant_home_is_explicit() {
         return Ok(0);
     }
 
-    let legacy = codewhale_config::legacy_deepseek_home()
+    let legacy = coding_assistant_config::legacy_deepseek_home()
         .map_err(|e| io::Error::new(io::ErrorKind::NotFound, e.to_string()))?
         .join("sessions");
     if !legacy.is_dir() || paths_equivalent(primary, &legacy) {
@@ -9403,7 +9403,7 @@ fn copy_file_create_new(src: &Path, dst: &Path) -> io::Result<bool> {
 /// Always non-fatal. Returns silently — callers don't need the count
 /// (the underlying repo logs at WARN if anything blew up).
 pub fn prune_workspace_snapshots(workspace: &Path, max_age: std::time::Duration) {
-    match codewhale_snapshot::prune_older_than(workspace, max_age) {
+    match coding_assistant_snapshot::prune_older_than(workspace, max_age) {
         Ok(0) => {}
         Ok(n) => {
             tracing::debug!(target: "snapshot", "boot prune removed {n} snapshot(s)");
@@ -9877,8 +9877,8 @@ fn recovered_legacy_title(
     array_complete: bool,
 ) -> Option<String> {
     let stale = messages.iter().any(|message| {
-        codewhale_models::turn_classify::classify_user_turn_prompt(message)
-            == codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+        coding_assistant_models::turn_classify::classify_user_turn_prompt(message)
+            == coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
             && message.content.iter().any(|block| match block {
                 ContentBlock::Text { text, .. } => {
                     truncate_title(text, 50) == stored
@@ -10030,8 +10030,8 @@ pub fn conversation_title_prompt(messages: &[Message]) -> Option<&str> {
     messages
         .iter()
         .find(|message| {
-            codewhale_models::turn_classify::classify_user_turn_prompt(message)
-                != codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+            coding_assistant_models::turn_classify::classify_user_turn_prompt(message)
+                != coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
         })
         .and_then(|m| {
             m.content.iter().find_map(|block| match block {
@@ -10110,8 +10110,8 @@ mod storage_compatible_tests {
 
     fn user(text: &str) -> Message {
         Message {
-            role: codewhale_models::Role::from("user"),
-            content: vec![codewhale_models::ContentBlock::Text {
+            role: coding_assistant_models::Role::from("user"),
+            content: vec![coding_assistant_models::ContentBlock::Text {
                 text: text.to_string(),
                 cache_control: None,
             }],
@@ -10237,7 +10237,7 @@ mod canonical_journal_admission_tests {
         let tmp = tempfile::tempdir().unwrap();
         let manager = SessionManager::new(tmp.path().join("sessions")).unwrap();
         let message = Message {
-            role: codewhale_models::Role::User,
+            role: coding_assistant_models::Role::User,
             content: vec![ContentBlock::Text {
                 text: "retained".into(),
                 cache_control: None,
@@ -10255,7 +10255,7 @@ mod canonical_journal_admission_tests {
         let mut empty_root = session.clone();
         empty_root.metadata.id = "empty-root-graph".into();
         let mut alternative = session.messages.clone();
-        alternative[0].role = codewhale_models::Role::Assistant;
+        alternative[0].role = coding_assistant_models::Role::Assistant;
         let graph = empty_root.journal.as_mut().unwrap();
         graph.rebranch_active_messages(&alternative);
         let retained_entries = graph.entries.clone();
@@ -10268,7 +10268,7 @@ mod canonical_journal_admission_tests {
         let observed = manager
             .load_session_snapshot_bounded(
                 "empty-root-graph",
-                codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES,
+                coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES,
             )
             .unwrap();
         assert!(observed.messages.is_empty());
@@ -10309,7 +10309,7 @@ mod journal_bound_tests {
 
     fn text(text: &str) -> Message {
         Message {
-            role: codewhale_models::Role::User,
+            role: coding_assistant_models::Role::User,
             content: vec![ContentBlock::Text {
                 text: text.into(),
                 cache_control: None,
@@ -10556,14 +10556,14 @@ mod journal_bound_tests {
         let mut messages = Vec::new();
         for turn in 0..42 {
             messages.push(Message {
-                role: codewhale_models::Role::User,
+                role: coding_assistant_models::Role::User,
                 content: vec![ContentBlock::Text {
                     text: format!("turn-{turn}-user-{payload}"),
                     cache_control: None,
                 }],
             });
             messages.push(Message {
-                role: codewhale_models::Role::Assistant,
+                role: coding_assistant_models::Role::Assistant,
                 content: vec![ContentBlock::Text {
                     text: format!("turn-{turn}-assistant"),
                     cache_control: None,
@@ -10587,17 +10587,17 @@ mod journal_bound_tests {
         let err = manager
             .load_session_snapshot_bounded(
                 "linear-oversized",
-                codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES,
+                coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES,
             )
             .expect_err("oversized linear trunk must refuse");
         assert_eq!(err.kind(), io::ErrorKind::InvalidData);
         let msg = err.to_string();
         assert!(
-            msg.contains("codewhale sessions export -- linear-oversized"),
+            msg.contains("coding-assistant sessions export -- linear-oversized"),
             "{msg}"
         );
         assert!(
-            msg.contains("codewhale sessions trim --apply -- linear-oversized"),
+            msg.contains("coding-assistant sessions trim --apply -- linear-oversized"),
             "{msg}"
         );
         assert_eq!(fs::read(&path).unwrap(), before_bytes);
@@ -10629,7 +10629,7 @@ mod journal_bound_tests {
         let reopened = manager
             .load_session_snapshot_bounded(
                 "linear-oversized",
-                codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES,
+                coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES,
             )
             .unwrap();
         let kept_journal = reopened.journal.as_ref().unwrap();
@@ -10660,14 +10660,14 @@ mod journal_bound_tests {
         let mut messages = Vec::new();
         for turn in 0..9 {
             messages.push(Message {
-                role: codewhale_models::Role::User,
+                role: coding_assistant_models::Role::User,
                 content: vec![ContentBlock::Text {
                     text: format!("prompt-{turn}"),
                     cache_control: None,
                 }],
             });
             messages.push(Message {
-                role: codewhale_models::Role::Assistant,
+                role: coding_assistant_models::Role::Assistant,
                 content: vec![ContentBlock::ToolUse {
                     id: format!("call-{turn}"),
                     name: "read_file".into(),
@@ -10678,7 +10678,7 @@ mod journal_bound_tests {
                 }],
             });
             messages.push(Message {
-                role: codewhale_models::Role::User,
+                role: coding_assistant_models::Role::User,
                 content: vec![ContentBlock::ToolResult {
                     execution: None,
                     tool_use_id: format!("call-{turn}"),
@@ -10721,7 +10721,7 @@ mod journal_bound_tests {
         assert!(report.after_carried_bytes <= MIN_SESSION_TRIM_TARGET_BYTES);
         let mut reloaded = manager.load_session_snapshot("tool-boundary-trim").unwrap();
         let first = &reloaded.messages[0];
-        assert_eq!(first.role, codewhale_models::Role::User);
+        assert_eq!(first.role, coding_assistant_models::Role::User);
         assert!(
             !first
                 .content

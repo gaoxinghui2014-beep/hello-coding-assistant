@@ -10,7 +10,7 @@ const zlib = require("zlib");
 const { spawn } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..", "..");
-const packageDir = path.join(repoRoot, "npm", "codewhale");
+const packageDir = path.join(repoRoot, "npm", "coding-assistant");
 const prepareAssetsScript = path.join(
   repoRoot,
   "scripts",
@@ -519,8 +519,8 @@ async function verifyTarballArchive(tarballPath, options = {}) {
   }
 
   const expectedBinaryVersion =
-    typeof pkgJson.codewhaleBinaryVersion === "string" && pkgJson.codewhaleBinaryVersion.trim()
-      ? pkgJson.codewhaleBinaryVersion.trim()
+    typeof pkgJson.CodingAssistantBinaryVersion === "string" && pkgJson.CodingAssistantBinaryVersion.trim()
+      ? pkgJson.CodingAssistantBinaryVersion.trim()
       : typeof pkgJson.version === "string"
         ? pkgJson.version.trim()
         : "";
@@ -566,14 +566,14 @@ async function verifyPackedTarball(tarballPath, options = {}) {
   const env = options.env || {};
   const runEnv = {
     ...env,
-    CODEWHALE_FORCE_DOWNLOAD: "0",
+    CODING_ASSISTANT_FORCE_DOWNLOAD: "0",
     DEEPSEEK_TUI_FORCE_DOWNLOAD: "0",
     DEEPSEEK_FORCE_DOWNLOAD: "0",
   };
   const ownsInstallDir = !options.installDir;
   const installDir =
     options.installDir ||
-    (await fsp.mkdtemp(path.join(os.tmpdir(), "codewhale-npm-verify-install-")));
+    (await fsp.mkdtemp(path.join(os.tmpdir(), "coding-assistant-npm-verify-install-")));
   const keepTemp = Boolean(options.keepTemp);
 
   try {
@@ -720,7 +720,7 @@ async function sha256File(filePath) {
 async function runPackAndVerify(cli) {
   const ownsPackDir = !cli.packDir && !cli.writeTarballPath;
   const targetPackDir =
-    cli.packDir || (await fsp.mkdtemp(path.join(os.tmpdir(), "codewhale-npm-pack-")));
+    cli.packDir || (await fsp.mkdtemp(path.join(os.tmpdir(), "coding-assistant-npm-pack-")));
   try {
     const tarball = await packPackage(cli.packageDir, targetPackDir);
     const receipt = await verifyPackedTarball(tarball);
@@ -777,9 +777,9 @@ async function main() {
     return;
   }
 
-  const tempRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "codewhale-npm-smoke-"));
+  const tempRoot = await fsp.mkdtemp(path.join(os.tmpdir(), "coding-assistant-npm-smoke-"));
   const suppliedAssetsDir = String(
-    process.env.CODEWHALE_SMOKE_ASSETS_DIR || "",
+    process.env.CODING_ASSISTANT_SMOKE_ASSETS_DIR || "",
   ).trim();
   const releaseAssetsDir = suppliedAssetsDir
     ? path.resolve(suppliedAssetsDir)
@@ -787,7 +787,7 @@ async function main() {
   const packDir = path.join(tempRoot, "pack");
   const installDir = path.join(tempRoot, "install");
   let keepTemp =
-    process.env.CODEWHALE_KEEP_SMOKE_DIR === "1" ||
+    process.env.CODING_ASSISTANT_KEEP_SMOKE_DIR === "1" ||
     process.env.DEEPSEEK_TUI_KEEP_SMOKE_DIR === "1";
   let server;
 
@@ -798,7 +798,7 @@ async function main() {
     if (suppliedAssetsDir) {
       const assetDirectoryStat = await fsp.stat(releaseAssetsDir);
       if (!assetDirectoryStat.isDirectory()) {
-        throw new Error(`CODEWHALE_SMOKE_ASSETS_DIR is not a directory: ${releaseAssetsDir}`);
+        throw new Error(`CODING_ASSISTANT_SMOKE_ASSETS_DIR is not a directory: ${releaseAssetsDir}`);
       }
       console.log(`Using preassembled release assets from ${releaseAssetsDir}`);
     } else {
@@ -815,8 +815,8 @@ async function main() {
     server = served.server;
 
     const env = {
-      CODEWHALE_FORCE_DOWNLOAD: "1",
-      CODEWHALE_RELEASE_BASE_URL: served.baseUrl,
+      CODING_ASSISTANT_FORCE_DOWNLOAD: "1",
+      CODING_ASSISTANT_RELEASE_BASE_URL: served.baseUrl,
       NODE_EXTRA_CA_CERTS: served.caPath,
     };
     const tarball = await packPackage(cli.packageDir, packDir, env);
@@ -826,7 +826,7 @@ async function main() {
       installDir,
       keepTemp: true,
       afterInstall: async (installedDir) => {
-        await runCommand("npx", ["--no-install", "codewhale", "doctor", "--help"], {
+        await runCommand("npx", ["--no-install", "coding-assistant", "doctor", "--help"], {
           cwd: installedDir,
           env,
         });

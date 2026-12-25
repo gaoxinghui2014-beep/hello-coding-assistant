@@ -2,8 +2,8 @@
 async fn trust_warning_is_internal_and_tracks_current_state() {
     let _lock = lock_test_env();
     let tmp = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
-    let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", tmp.path().join("config.toml"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
+    let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", tmp.path().join("config.toml"));
     fs::create_dir_all(tmp.path().join(".claude/skills")).unwrap();
     let (mut engine, handle) = Engine::new(
         EngineConfig {
@@ -25,7 +25,7 @@ async fn trust_warning_is_internal_and_tracks_current_state() {
     assert!(crate::runtime_handoff::is_internal_runtime_handoff(
         &warning
     ));
-    assert!(codewhale_models::turn_classify::is_runtime_owned_user_message(&warning));
+    assert!(coding_assistant_models::turn_classify::is_runtime_owned_user_message(&warning));
     // The transcript side (no history cell for it) is pinned in
     // `tui::history::tests`, keeping this runtime test off the UI crate path.
     assert!(
@@ -50,13 +50,13 @@ async fn trust_warning_is_internal_and_tracks_current_state() {
     assert!(!crate::runtime_handoff::is_internal_runtime_handoff(
         &quoted
     ));
-    assert!(!codewhale_models::turn_classify::is_runtime_owned_user_message(&quoted));
+    assert!(!coding_assistant_models::turn_classify::is_runtime_owned_user_message(&quoted));
     engine.session.add_message(prompt.clone());
     let initial = engine.session.messages.len();
     engine.refresh_pinned_header_for_turn(&context).unwrap();
     assert_eq!(engine.session.messages.len(), initial);
 
-    codewhale_runtime::config::save_workspace_trust(tmp.path()).unwrap();
+    coding_assistant_runtime::config::save_workspace_trust(tmp.path()).unwrap();
     engine.refresh_pinned_header_for_turn(&context).unwrap();
     let resolved = engine.session.messages.last().unwrap().clone();
     assert_ne!(resolved, warning);
@@ -68,7 +68,7 @@ async fn trust_warning_is_internal_and_tracks_current_state() {
     );
     engine.refresh_pinned_header_for_turn(&context).unwrap();
     assert_eq!(engine.session.messages.len(), initial + 1);
-    codewhale_runtime::config::set_workspace_trust(tmp.path(), false).unwrap();
+    coding_assistant_runtime::config::set_workspace_trust(tmp.path(), false).unwrap();
     engine.refresh_pinned_header_for_turn(&context).unwrap();
     assert_eq!(engine.session.messages.last(), Some(&warning));
     assert_eq!(
@@ -81,7 +81,7 @@ async fn trust_warning_is_internal_and_tracks_current_state() {
         "volatile trust facts never modify the frozen prefix"
     );
     assert!(
-        !codewhale_core::prefix_cache::system_prompt_text(frozen.as_ref())
+        !coding_assistant_core::prefix_cache::system_prompt_text(frozen.as_ref())
             .contains("kind=\"workspace_trust\"")
     );
 
@@ -697,7 +697,7 @@ async fn dispatch_reports_typed_operation_activity_with_safe_identity_without_ar
     use crate::tools::file_tool::ReadTool;
     use crate::tools::registry::ToolRegistryBuilder;
     use crate::tools::spec::ToolContext;
-    use codewhale_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
+    use coding_assistant_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
 
     let tmp = tempdir().expect("tempdir");
     std::fs::write(tmp.path().join("private-note.txt"), "alpha\n").expect("write note");
@@ -835,7 +835,7 @@ async fn dispatch_reports_typed_operation_activity_with_safe_identity_without_ar
 
 #[tokio::test]
 async fn dropped_operation_span_completes_as_cancelled() {
-    use codewhale_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
+    use coding_assistant_protocol::engine_owner::{OwnerActivityKind, OwnerOperationOutcome};
 
     // The turn loop drops an in-flight tool future on cancel; the span it
     // opened must still close, or every host leaks an active operation.
@@ -867,17 +867,17 @@ async fn dropped_operation_span_completes_as_cancelled() {
 
 #[tokio::test]
 async fn code_execution_does_not_inherit_parent_secret_env() {
-    use codewhale_dependencies::ExternalTool as _;
-    if !codewhale_dependencies::Python::available() {
+    use coding_assistant_dependencies::ExternalTool as _;
+    if !coding_assistant_dependencies::Python::available() {
         // `dependencies::tests::runtime_commands_do_not_inherit_parent_secret_env`
         // still covers the scrubbed Python constructor without Python.
         return;
     }
     let _env_lock = lock_test_env();
-    let _secret = EnvVarGuard::set("CODEWHALE_TEST_FAKE_API_KEY", "sk-test-sentinel");
+    let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_FAKE_API_KEY", "sk-test-sentinel");
     let tmp = tempdir().expect("tempdir");
     let result = execute_code_execution_tool(
-        &json!({"code":"import os; print(os.environ.get('CODEWHALE_TEST_FAKE_API_KEY', 'absent'))"}),
+        &json!({"code":"import os; print(os.environ.get('CODING_ASSISTANT_TEST_FAKE_API_KEY', 'absent'))"}),
         tmp.path(),
         &crate::tools::spec::ToolContext::new(tmp.path()),
     )
@@ -936,7 +936,7 @@ async fn code_execution_scenario() {
 #[tokio::test]
 async fn interpreter_execution_policy_preserves_readonly_and_exact_call_elevation() {
     use crate::tools::spec::ToolContext;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
     let tool = CODE_EXECUTION_TOOL_NAME;
     {
         let workspace = tempdir().expect("workspace");
@@ -981,7 +981,7 @@ async fn interpreter_execution_policy_preserves_readonly_and_exact_call_elevatio
 async fn interpreter_execution_policy_refuses_external_backend_local_fallback() {
     use crate::tools::spec::ToolContext;
     let workspace = tempdir().expect("workspace");
-    let backend = codewhale_sandbox::backend::create_backend(&{
+    let backend = coding_assistant_sandbox::backend::create_backend(&{
         let __cw_config_init_0_0 = Some("unsupported-regression-backend".to_string());
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.sandbox_backend = __cw_config_init_0_0;
@@ -1020,7 +1020,7 @@ async fn failed_sandbox_backend_construction_fails_closed_without_local_fallback
         .expect("retain fail-closed external boundary");
     assert_eq!(
         backend.kind(),
-        codewhale_sandbox::backend::SandboxKind::Unsupported
+        coding_assistant_sandbox::backend::SandboxKind::Unsupported
     );
     let error = backend
         .exec("echo must-not-run", &std::collections::HashMap::new())
@@ -1302,7 +1302,7 @@ fn filter_tool_scenario() {
     {
         let mut in_block = false;
         let visible = filter_tool_call_delta(
-            "before <codewhale:tool_call name=\"x\">payload</codewhale:tool_call> after",
+            "before <coding-assistant:tool_call name=\"x\">payload</coding-assistant:tool_call> after",
             &mut in_block,
         );
         assert!(!in_block);
@@ -1343,7 +1343,7 @@ fn filter_tool_scenario() {
         }
     }
     // DeepSeek's doubled-delimiter DSML form, emitted when the request offers
-    // no tools: one-shot `codewhale exec` printed it verbatim as the answer.
+    // no tools: one-shot `coding-assistant exec` printed it verbatim as the answer.
     {
         let text = "<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"read_file\">\n<｜｜DSML｜｜ parameter name=\"path\" string=\"true\">note.txt</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>\n";
         assert!(contains_fake_tool_wrapper(text));
@@ -1775,14 +1775,14 @@ fn mode_notice_is_recorded_on_entering_plan_or_operate_and_on_leaving_it() {
 async fn skills_context_emits_once_reemits_after_compaction_and_preloads_always_load() {
     let _lock = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let workspace = tempdir().expect("workspace");
     let skills_root = tempdir().expect("skills_root");
-    let mut skills_config = codewhale_runtime::config::SkillsConfig::default();
-    skills_config.bundled.install = Some(codewhale_runtime::config::BundledSkillsInstall::None);
-    skills_config.scan_codewhale_only = Some(true);
+    let mut skills_config = coding_assistant_runtime::config::SkillsConfig::default();
+    skills_config.bundled.install = Some(coding_assistant_runtime::config::BundledSkillsInstall::None);
+    skills_config.scan_coding_assistant_only = Some(true);
 
     let (mut engine, _handle) = Engine::new(
         EngineConfig {
@@ -1890,7 +1890,7 @@ async fn skills_context_emits_once_reemits_after_compaction_and_preloads_always_
 async fn skills_context_invalidates_immediately_when_skill_state_changes() {
     let _lock = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let workspace = tempdir().expect("workspace");
@@ -1903,9 +1903,9 @@ async fn skills_context_invalidates_immediately_when_skill_state_changes() {
     )
     .expect("write SKILL.md");
 
-    let mut skills_config = codewhale_runtime::config::SkillsConfig::default();
-    skills_config.bundled.install = Some(codewhale_runtime::config::BundledSkillsInstall::None);
-    skills_config.scan_codewhale_only = Some(true);
+    let mut skills_config = coding_assistant_runtime::config::SkillsConfig::default();
+    skills_config.bundled.install = Some(coding_assistant_runtime::config::BundledSkillsInstall::None);
+    skills_config.scan_coding_assistant_only = Some(true);
 
     let (mut engine, _handle) = Engine::new(
         EngineConfig {
@@ -1931,7 +1931,7 @@ async fn skills_context_invalidates_immediately_when_skill_state_changes() {
     assert_eq!(first.len(), 1, "{first:?}");
     assert!(first[0].contains("toggle-skill"), "{first:?}");
 
-    let mut store = codewhale_runtime::skill_state::SkillStateStore::load_default()
+    let mut store = coding_assistant_runtime::skill_state::SkillStateStore::load_default()
         .expect("load skill state store");
     store
         .set_enabled("toggle-skill", false)
@@ -2095,7 +2095,7 @@ async fn fleet_stall_wakes_the_idle_coordinator_once_with_internal_provenance() 
     assert!(engine.fleet_coordinator_active());
     let marker = format!("Fleet monitor #{seq}");
     let message = engine.session.messages.iter().find(|message| {
-        message.content.iter().any(|block| matches!(block, codewhale_models::ContentBlock::Text { text, .. } if text.contains(&marker)))
+        message.content.iter().any(|block| matches!(block, coding_assistant_models::ContentBlock::Text { text, .. } if text.contains(&marker)))
     }).expect("monitor handoff was recorded");
     assert!(crate::runtime_handoff::is_internal_runtime_handoff(message));
     assert!(

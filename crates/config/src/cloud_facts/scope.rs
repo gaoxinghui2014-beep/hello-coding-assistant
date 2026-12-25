@@ -90,7 +90,7 @@ pub fn base_url_allowed(provider: &str, candidate: &str) -> bool {
         return false;
     }
     match kind {
-        ProviderKind::Codewhale => normalized == crate::DEFAULT_CODEWHALE_BASE_URL,
+        ProviderKind::CodingAssistant => normalized == crate::DEFAULT_CODING_ASSISTANT_BASE_URL,
         ProviderKind::Moonshot => matches!(
             normalized.as_str(),
             crate::DEFAULT_MOONSHOT_BASE_URL

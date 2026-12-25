@@ -3,7 +3,7 @@
 //! Classic bounded spillover is the default: `tools/truncate.rs` keeps results
 //! at or under its byte threshold fully inline and gives larger ones a
 //! head/tail preview plus a session artifact. Set
-//! `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` to enable the adaptive lane, which
+//! `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` to enable the adaptive lane, which
 //! classifies results as inline, hybrid, or handle-only by estimated tokens
 //! and publishes non-inline results exactly once under their origin session
 //! with immutable evidence metadata for bounded retrieval.
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::tools::spec::ToolResult;
-use codewhale_config::WorkshopConfig;
+use coding_assistant_config::WorkshopConfig;
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -154,16 +154,16 @@ pub const EVIDENCE_RETENTION_SECS: u64 = 7 * 24 * 60 * 60;
 /// Whether adaptive evidence routing (#4619) is enabled for this process.
 ///
 /// Off by default — classic bounded spillover owns large results. Set
-/// `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` to opt in. The retired rollback
+/// `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` to opt in. The retired rollback
 /// variable is still honored in the negative, so
-/// `CODEWHALE_CLASSIC_OUTPUT_ROUTING=0` also selects the adaptive lane.
+/// `CODING_ASSISTANT_CLASSIC_OUTPUT_ROUTING=0` also selects the adaptive lane.
 #[must_use]
 pub fn adaptive_output_routing_enabled() -> bool {
-    if let Ok(value) = std::env::var("CODEWHALE_ADAPTIVE_OUTPUT_ROUTING") {
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING") {
         return matches!(value.trim(), "1" | "true" | "yes" | "on");
     }
     matches!(
-        std::env::var("CODEWHALE_CLASSIC_OUTPUT_ROUTING")
+        std::env::var("CODING_ASSISTANT_CLASSIC_OUTPUT_ROUTING")
             .ok()
             .as_deref()
             .map(str::trim),
@@ -173,7 +173,7 @@ pub fn adaptive_output_routing_enabled() -> bool {
 
 #[must_use]
 pub fn evidence_metadata_relative_path(handle: &str) -> PathBuf {
-    PathBuf::from(codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME)
+    PathBuf::from(coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME)
         .join(format!("{handle}.evidence.json"))
 }
 
@@ -183,7 +183,7 @@ pub fn publish_evidence_metadata(
 ) -> io::Result<PathBuf> {
     let bytes = serde_json::to_vec_pretty(artifact)
         .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
-    codewhale_runtime::artifacts::write_session_relative_immutable(
+    coding_assistant_runtime::artifacts::write_session_relative_immutable(
         session_id,
         &evidence_metadata_relative_path(&artifact.handle),
         &bytes,
@@ -192,14 +192,14 @@ pub fn publish_evidence_metadata(
 
 pub fn read_evidence_metadata(session_id: &str, handle: &str) -> io::Result<EvidenceArtifact> {
     let relative = evidence_metadata_relative_path(handle);
-    let file = codewhale_runtime::artifacts::open_session_relative(session_id, &relative, false)?;
+    let file = coding_assistant_runtime::artifacts::open_session_relative(session_id, &relative, false)?;
     read_evidence_metadata_file(&file)
 }
 
 /// Bounded, no-follow read shared by publication/replay and authenticated HTTP
 /// retrieval. The caller chooses the existing session-root authority.
 pub fn read_evidence_metadata_file(
-    file: &codewhale_util::files::WorkspaceFile,
+    file: &coding_assistant_util::files::WorkspaceFile,
 ) -> io::Result<EvidenceArtifact> {
     use std::io::Read;
     const MAX_MANIFEST_BYTES: u64 = 64 * 1024;

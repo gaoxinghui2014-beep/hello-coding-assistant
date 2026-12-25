@@ -7,7 +7,7 @@ fn main() {
     let manifest_dir =
         PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("manifest directory"));
     println!("cargo:rerun-if-env-changed=CARGO_MANIFEST_DIR");
-    codewhale_build_support::declare_rerun_conditions(&manifest_dir);
+    coding_assistant_build_support::declare_rerun_conditions(&manifest_dir);
     generate_localization(&manifest_dir);
 }
 

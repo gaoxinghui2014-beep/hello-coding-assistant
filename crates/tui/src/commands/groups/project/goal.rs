@@ -9,11 +9,11 @@
 //! `SetGoalObjective`, `SendMessage`) remain temporary TUI-owned data-only
 //! references until FEAT-037.
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, ProjectGoalState, ProjectGoalStatus,
 };
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::tui::app::AppAction;
 
@@ -29,12 +29,12 @@ fn translate(presentation: &mut dyn CommandPresentationContext, key: &str) -> St
 /// This is the bounded FEAT-037 temporary action reference: the handler only
 /// constructs data-only `AppAction` payloads and never touches the goal
 /// service, config, or session manager.
-fn to_action_status(status: ProjectGoalStatus) -> codewhale_engine::tools::goal::GoalStatus {
+fn to_action_status(status: ProjectGoalStatus) -> coding_assistant_engine::tools::goal::GoalStatus {
     match status {
-        ProjectGoalStatus::Active => codewhale_engine::tools::goal::GoalStatus::Active,
-        ProjectGoalStatus::Paused => codewhale_engine::tools::goal::GoalStatus::Paused,
-        ProjectGoalStatus::Complete => codewhale_engine::tools::goal::GoalStatus::Complete,
-        ProjectGoalStatus::Blocked => codewhale_engine::tools::goal::GoalStatus::Blocked,
+        ProjectGoalStatus::Active => coding_assistant_engine::tools::goal::GoalStatus::Active,
+        ProjectGoalStatus::Paused => coding_assistant_engine::tools::goal::GoalStatus::Paused,
+        ProjectGoalStatus::Complete => coding_assistant_engine::tools::goal::GoalStatus::Complete,
+        ProjectGoalStatus::Blocked => coding_assistant_engine::tools::goal::GoalStatus::Blocked,
     }
 }
 
@@ -46,7 +46,7 @@ fn goal_command(
 ) -> CommandResult {
     match arg {
         Some("clear") | Some("reset") => CommandResult::action(AppAction::SetGoalStatus {
-            status: codewhale_engine::tools::goal::GoalStatus::Active,
+            status: coding_assistant_engine::tools::goal::GoalStatus::Active,
             clear: true,
         }),
         Some("done") | Some("complete") => {
@@ -116,9 +116,9 @@ fn goal_status(
         return CommandResult::message(goal_usage());
     };
     let elapsed = if goal.time_used_seconds > 0 {
-        codewhale_command_contract::elapsed::format_elapsed_secs(goal.time_used_seconds)
+        coding_assistant_command_contract::elapsed::format_elapsed_secs(goal.time_used_seconds)
     } else if let Some(secs) = goal.started_at_elapsed_seconds {
-        codewhale_command_contract::elapsed::format_elapsed_secs(secs)
+        coding_assistant_command_contract::elapsed::format_elapsed_secs(secs)
     } else {
         "unknown".to_string()
     };
@@ -204,7 +204,7 @@ fn resume_goal(
     }
 
     CommandResult::action(AppAction::SetGoalStatus {
-        status: codewhale_engine::tools::goal::GoalStatus::Active,
+        status: coding_assistant_engine::tools::goal::GoalStatus::Active,
         clear: false,
     })
 }
@@ -277,8 +277,8 @@ impl RegisterCommand<CommandResult> for GoalCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::PROJECT
-                .union(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION),
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::PROJECT
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION),
             handler: goal_contextual,
         }
     }
@@ -306,14 +306,14 @@ mod tests {
     /// #6747: the bare /goal brief names only callable tools.
     #[test]
     fn bare_goal_brief_names_only_callable_tools() {
-        codewhale_engine::tools::canonical_action_test_support::assert_text_names_only_callable_tools(
+        coding_assistant_engine::tools::canonical_action_test_support::assert_text_names_only_callable_tools(
             "bare /goal brief",
             BARE_GOAL_BRIEF,
         );
     }
 
     use super::*;
-    use codewhale_command_contract::facets::CommandProjectContext;
+    use coding_assistant_command_contract::facets::CommandProjectContext;
 
     /// Deterministic fake project facet over portable values only.
     struct FakeProject;
@@ -419,7 +419,7 @@ mod tests {
         assert!(matches!(
             paused.action,
             Some(AppAction::SetGoalStatus {
-                status: codewhale_engine::tools::goal::GoalStatus::Paused,
+                status: coding_assistant_engine::tools::goal::GoalStatus::Paused,
                 clear: false
             })
         ));
@@ -429,7 +429,7 @@ mod tests {
         assert!(matches!(
             cleared.action,
             Some(AppAction::SetGoalStatus {
-                status: codewhale_engine::tools::goal::GoalStatus::Active,
+                status: coding_assistant_engine::tools::goal::GoalStatus::Active,
                 clear: true
             })
         ));
@@ -515,7 +515,7 @@ mod tests {
                 assert!(matches!(
                     resumed.action,
                     Some(AppAction::SetGoalStatus {
-                        status: codewhale_engine::tools::goal::GoalStatus::Active,
+                        status: coding_assistant_engine::tools::goal::GoalStatus::Active,
                         clear: false
                     })
                 ));

@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
 const run = promisify(execFile);
-const REPOSITORY = "codewhale-hq/CodeWhale";
+const REPOSITORY = "coding-assistant-hq/CodingAssistant";
 const MAX_PAGES = 100;
 const MAX_ITEMS = MAX_PAGES * 100;
 
@@ -18,7 +18,7 @@ function isPerson(user) {
 }
 
 export function contributionCohorts(snapshot, { from = "1970-01-01T00:00:00Z", to = new Date().toISOString().slice(0, 19) + "Z" } = {}) {
-  if (!snapshot || snapshot.format !== "codewhale-public-contributions-v1" || snapshot.repository?.toLowerCase() !== REPOSITORY.toLowerCase() || !["github-public-api", "synthetic"].includes(snapshot.source)) throw new Error("unsupported public contribution receipt");
+  if (!snapshot || snapshot.format !== "coding-assistant-public-contributions-v1" || snapshot.repository?.toLowerCase() !== REPOSITORY.toLowerCase() || !["github-public-api", "synthetic"].includes(snapshot.source)) throw new Error("unsupported public contribution receipt");
   if (snapshot.coverage?.issues_complete !== true || snapshot.coverage?.pulls_complete !== true) throw new Error("incomplete GitHub pagination; earliest contribution unavailable");
   if (!Array.isArray(snapshot.issues) || !Array.isArray(snapshot.pulls) || snapshot.issues.length > MAX_ITEMS || snapshot.pulls.length > MAX_ITEMS) throw new Error("missing or oversized GitHub history");
   const start = date(from, "from"); const end = date(to, "to");
@@ -57,7 +57,7 @@ export function contributionCohorts(snapshot, { from = "1970-01-01T00:00:00Z", t
   for (const at of pullAuthors.values()) add(at, "first_merged_pr_authors");
   const daily = [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
   return {
-    report: "codewhale_public_contribution_cohorts", repository: REPOSITORY, source: snapshot.source, synthetic: snapshot.source === "synthetic",
+    report: "coding_assistant_public_contribution_cohorts", repository: REPOSITORY, source: snapshot.source, synthetic: snapshot.source === "synthetic",
     coverage: { from, to, issues_complete: true, pulls_complete: true, accessible_public_history_only: true },
     input_counts: { public_issues: issueCount, merged_prs: mergedCount, excluded_bot_or_deleted_records: botOrDeleted },
     totals: { first_public_issue_authors: daily.reduce((sum, row) => sum + row.first_public_issue_authors, 0), first_merged_pr_authors: daily.reduce((sum, row) => sum + row.first_merged_pr_authors, 0) },
@@ -87,7 +87,7 @@ export async function exportPublicHistory({ get = githubGet, maxPages = MAX_PAGE
   };
   const issues = await paginate(`repos/${REPOSITORY}/issues?state=all&sort=created&direction=asc`);
   const pulls = await paginate(`repos/${REPOSITORY}/pulls?state=all&sort=created&direction=asc`);
-  return { format: "codewhale-public-contributions-v1", repository: REPOSITORY, source: "github-public-api", coverage: { issues_complete: true, pulls_complete: true }, issues, pulls };
+  return { format: "coding-assistant-public-contributions-v1", repository: REPOSITORY, source: "github-public-api", coverage: { issues_complete: true, pulls_complete: true }, issues, pulls };
 }
 
 async function githubGet(endpoint) {

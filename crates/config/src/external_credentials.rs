@@ -11,7 +11,7 @@ pub const EXTERNAL_CREDENTIAL_CONSENT_VERSION: u32 = 1;
 /// The complete side-effect contract for read-only external credentials.
 pub const EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS: &str = "read this exact file; no refresh, identity-provider or discovery requests, external-file writes, or rewrites; normal requests to the explicitly selected provider may use the token";
 
-pub use codewhale_protocol::display::quote_os_path;
+pub use coding_assistant_protocol::display::quote_os_path;
 
 /// Resolve a user-selected path without touching the filesystem.
 ///
@@ -57,7 +57,7 @@ pub fn resolve_external_credential_path(path: impl AsRef<Path>) -> Result<PathBu
     Ok(normalized)
 }
 
-/// The side-effect envelope Codewhale may use for an external credential.
+/// The side-effect envelope Coding Assistant may use for an external credential.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ExternalCredentialAccess {
@@ -90,7 +90,7 @@ pub enum ExternalCredentialSource {
     GrokCli,
     /// Official DeepSeek Harness (`dsh`) `$DSH_HOME/.credentials.yaml`.
     DshCli,
-    /// Legacy tombstone retained only so old Codewhale consent records can
+    /// Legacy tombstone retained only so old Coding Assistant consent records can
     /// deserialize and be cleared. No runtime may resolve or read this source.
     AgyCli,
 }
@@ -104,7 +104,7 @@ pub enum ExternalCredentialSource {
 pub fn default_dsh_credentials_path() -> PathBuf {
     let home = match std::env::var_os("DSH_HOME") {
         Some(value) if !value.is_empty() => PathBuf::from(value),
-        _ => codewhale_paths::user_home()
+        _ => coding_assistant_paths::user_home()
             .unwrap_or_else(|| PathBuf::from("."))
             .join(".dsh"),
     };
@@ -204,7 +204,7 @@ pub fn external_credential_consent_status(
     let route_state = if active { "active" } else { "dormant" };
     let semantics = match access {
         ExternalCredentialAccess::Disabled => {
-            "disabled; no external-credential probing, reading, refresh, discovery, identity-provider or network acquisition, writes, or rewrites; normal requests to the explicitly selected provider may use Codewhale-owned credentials"
+            "disabled; no external-credential probing, reading, refresh, discovery, identity-provider or network acquisition, writes, or rewrites; normal requests to the explicitly selected provider may use CodingAssistant-owned credentials"
         }
         ExternalCredentialAccess::ReadOnly => EXTERNAL_CREDENTIAL_READ_ONLY_SEMANTICS,
         ExternalCredentialAccess::Managed => {
@@ -225,7 +225,7 @@ pub fn external_credential_consent_status(
         route_state,
         semantics,
         revoke_command: format!(
-            "codewhale auth external-revoke --provider {}",
+            "coding-assistant auth external-revoke --provider {}",
             provider.as_str()
         ),
     }
@@ -447,7 +447,7 @@ mod tests {
         assert!(active.semantics.contains("no refresh"));
         assert_eq!(
             active.revoke_command,
-            "codewhale auth external-revoke --provider openai-codex"
+            "coding-assistant auth external-revoke --provider openai-codex"
         );
 
         let changed_path = absolute_test_path("moved-auth.json");

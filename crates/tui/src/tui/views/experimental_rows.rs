@@ -1,5 +1,5 @@
-use codewhale_runtime::config::Config;
-use codewhale_runtime::features::{FEATURES, Stage};
+use coding_assistant_runtime::config::Config;
+use coding_assistant_runtime::features::{FEATURES, Stage};
 
 use super::{ConfigRow, ConfigRowFacts, ConfigScope};
 use crate::tui::tideline::SettingAuthority;

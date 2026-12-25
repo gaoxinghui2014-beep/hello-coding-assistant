@@ -52,8 +52,8 @@ REF_RE = re.compile(r"^#[1-9][0-9]*$")
 HANDLE_RE = re.compile(r"^@[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$")
 HEADING_RE = re.compile(r"^## \[([^\]]+)\]")
-REPO_URL = "https://github.com/codewhale-hq/Codewhale"
-COMPARE_URL = "https://github.com/codewhale-hq/CodeWhale/compare"
+REPO_URL = "https://github.com/coding-assistant-hq/CodingAssistant"
+COMPARE_URL = "https://github.com/coding-assistant-hq/CodingAssistant/compare"
 
 
 class FragmentError(ValueError):

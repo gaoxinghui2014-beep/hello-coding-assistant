@@ -2,7 +2,7 @@
 //!
 //! FEAT-014 publishes these interfaces without implementing them for the TUI
 //! or changing an existing command. Later work adopts them inside
-//! `codewhale-tui` one command group at a time. Only after every group uses
+//! `coding-assistant-tui` one command group at a time. Only after every group uses
 //! these shapes will groups move physically into a commands crate.
 
 pub use crate::config_policy::{CommandConfigStatusContext, CommandPermissionsContext};
@@ -28,7 +28,7 @@ mod diagnostics_tools;
 pub use diagnostics_report::*;
 pub use diagnostics_tools::*;
 
-use codewhale_protocol::request::{Message, SystemPrompt};
+use coding_assistant_protocol::request::{Message, SystemPrompt};
 use serde_json::Value;
 
 use crate::types::{CommandApprovalMode, CommandCurrency, CommandMode, CommandProviderId};
@@ -46,7 +46,7 @@ pub trait CommandSessionContext {
 /// Model selection, provider identity, and fallback chain.
 ///
 /// Slice 4 dropped the `reasoning_effort()` facet: reasoning preference is
-/// owned by `codewhale_tui::reasoning_preference::ReasoningEffort` and no
+/// owned by `coding_assistant_tui::reasoning_preference::ReasoningEffort` and no
 /// command group consumed the duplicated boundary enum.
 pub trait CommandModelContext {
     fn current_model(&self) -> String;
@@ -1116,7 +1116,7 @@ pub enum SkillSourceKind {
 /// Curated product tier for bundled (shipped) skills.
 ///
 /// The canonical name→tier classification stays in the TUI host
-/// (`codewhale_skills::bundled_skill_tier`); the portable projection
+/// (`coding_assistant_skills::bundled_skill_tier`); the portable projection
 /// carries the resolved tier so the handler can render the curated listing
 /// without duplicating the canonical bundle list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1316,7 +1316,7 @@ pub struct CommandApprovalState {
 /// registry + sync (`/skills --remote|sync|suggest`), review (`/review`),
 /// and snapshot list/restore plus approval state (`/restore`). The host
 /// adapter is the only place that touches `App`, `crate::plugins`,
-/// `SnapshotRepo`, `codewhale_skills` services, config/network policy, and the
+/// `SnapshotRepo`, `coding_assistant_skills` services, config/network policy, and the
 /// async runtime bridge. The shared FEAT-015 `CommandSkillsContext` is never
 /// widened; active-skill reads use that facet, mutations flow through the
 /// delegates here (D2). All results are contract-owned portable values;

@@ -12,18 +12,18 @@
 //! outside both are refused by returning `None`, which the API renders as
 //! an unknown command rather than a degraded answer.
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandDebugDiagnosticsContext, CommandPresentationContext, DebugBalanceProjection,
     DebugCacheCall, DebugCacheInspectionUnavailable, DebugCacheRates, DebugCacheTelemetry,
     DebugCostProjection, DebugPromptContext, DebugPromptSourceMap, DebugSystemProjection,
     DebugTokenProjection, DebugToolSnapshot,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_engine::command_catalog::{BuiltinCommandExecution, BuiltinCommandHostSnapshot};
-use codewhale_localization::{Locale, tr};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_engine::command_catalog::{BuiltinCommandExecution, BuiltinCommandHostSnapshot};
+use coding_assistant_localization::{Locale, tr};
 
 use crate::commands::contract::{apply_named_replacements, resolve_message_id};
-use codewhale_commands::debug as portable_debug;
+use coding_assistant_commands::debug as portable_debug;
 
 /// Facets this remote host can honestly provide from the snapshot.
 const PROVIDED: CommandCapabilities =
@@ -107,7 +107,7 @@ impl CommandDebugDiagnosticsContext for SnapshotDiagnostics<'_> {
     fn inspect_cache(
         &self,
     ) -> Result<
-        codewhale_command_contract::DebugCacheInspectionObservation,
+        coding_assistant_command_contract::DebugCacheInspectionObservation,
         DebugCacheInspectionUnavailable,
     > {
         Err(DebugCacheInspectionUnavailable::NoConcreteRoute)
@@ -115,7 +115,7 @@ impl CommandDebugDiagnosticsContext for SnapshotDiagnostics<'_> {
 
     fn remember_cache_inspection(
         &mut self,
-        _inspection: codewhale_command_contract::facets::DebugPromptInspection,
+        _inspection: coding_assistant_command_contract::facets::DebugPromptInspection,
     ) {
         // Read-only surface: nothing to remember between remote executions.
     }
@@ -216,7 +216,7 @@ pub fn serves_builtin(name: &str) -> bool {
 fn resolve(
     name: &str,
 ) -> Option<(
-    &'static codewhale_command_contract::metadata::CommandInfo,
+    &'static coding_assistant_command_contract::metadata::CommandInfo,
     CommandHandler<portable_debug::CommandResult>,
 )> {
     let spelling = name.trim_start_matches('/').to_ascii_lowercase();
@@ -242,8 +242,8 @@ fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::DebugSystemPrompt;
-    use codewhale_command_contract::types::{CommandCurrency, CommandMode};
+    use coding_assistant_command_contract::facets::DebugSystemPrompt;
+    use coding_assistant_command_contract::types::{CommandCurrency, CommandMode};
 
     fn snapshot() -> BuiltinCommandHostSnapshot {
         BuiltinCommandHostSnapshot {

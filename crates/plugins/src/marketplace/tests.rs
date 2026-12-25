@@ -144,8 +144,8 @@ fn native_catalog_retains_search_terms_from_the_bundled_snapshot() {
         serde_json::from_str(include_str!("../../assets/first-party-marketplace.json")).unwrap();
     let source = &snapshot["catalog"];
     let catalog = parse(
-        "codewhale",
-        MarketplaceFormat::Codewhale,
+        "coding-assistant",
+        MarketplaceFormat::CodingAssistant,
         &source.to_string(),
     );
     let entries = source["plugins"].as_array().unwrap();
@@ -179,15 +179,15 @@ fn native_catalog_keeps_identity_without_fetching_artwork_or_granting_trust() {
         .unwrap()["icon"]
         .as_str()
         .unwrap();
-    let mut entry = serde_json::json!({"name":"computer-use","source":"github:codewhale-hq/codewhale-cu-plugin","display_name":"Computer Use","author":"Codewhale","icon":icon,"platforms":["macos","windows","linux"]});
+    let mut entry = serde_json::json!({"name":"computer-use","source":"github:coding-assistant-hq/coding-assistant-cu-plugin","display_name":"Computer Use","author":"CodingAssistant","icon":icon,"platforms":["macos","windows","linux"]});
     let catalog = parse(
         "identity",
-        MarketplaceFormat::Codewhale,
+        MarketplaceFormat::CodingAssistant,
         &serde_json::json!({"name":"identity","plugins":[entry.clone()]}).to_string(),
     );
     let candidate = catalog.candidate_by_name("computer-use").unwrap();
     assert_eq!(candidate.display_name.as_deref(), Some("Computer Use"));
-    assert_eq!(candidate.author.as_deref(), Some("Codewhale"));
+    assert_eq!(candidate.author.as_deref(), Some("CodingAssistant"));
     assert_eq!(candidate.icon.as_deref(), Some(icon));
     assert_eq!(
         candidate.when.as_ref().unwrap().os.as_ref().unwrap().len(),
@@ -198,7 +198,7 @@ fn native_catalog_keeps_identity_without_fetching_artwork_or_granting_trust() {
     entry["icon"] = serde_json::json!("https://publisher.example/tracker.png");
     let rejected = parse(
         "identity",
-        MarketplaceFormat::Codewhale,
+        MarketplaceFormat::CodingAssistant,
         &serde_json::json!({"name":"identity","plugins":[entry]}).to_string(),
     );
     let candidate = rejected.candidate_by_name("computer-use").unwrap();
@@ -477,7 +477,7 @@ fn codex_not_available_downgrades_install_plan() {
 }
 
 #[test]
-fn codewhale_native_catalog_maps_install_specs() {
+fn coding_assistant_native_catalog_maps_install_specs() {
     let body = r#"{
         "name": "team", "description": "Team plugins", "version": "1",
         "plugins": [
@@ -487,7 +487,7 @@ fn codewhale_native_catalog_maps_install_specs() {
         ]
       }"#;
     let catalog = parse_auto("native", body);
-    assert_eq!(catalog.format, MarketplaceFormat::Codewhale);
+    assert_eq!(catalog.format, MarketplaceFormat::CodingAssistant);
     assert_eq!(catalog.total_candidates(), 3);
 
     assert!(
@@ -538,7 +538,7 @@ fn missing_plugins_array_is_a_catalog_error() {
             r#"{"name": "x", "owner": {"name": "o"}}"#,
         ),
         (MarketplaceFormat::Codex, r#"{"name": "x"}"#),
-        (MarketplaceFormat::Codewhale, r#"{"name": "x"}"#),
+        (MarketplaceFormat::CodingAssistant, r#"{"name": "x"}"#),
     ] {
         let catalog = parse("t", format, body);
         assert_eq!(catalog.total_candidates(), 0);
@@ -588,7 +588,7 @@ fn archive_url_catalog_detection_preserves_native_and_kimi_identity() {
     ] {
         let native = serde_json::json!({"plugins": [{"name": "tools", "source": url}]});
         let catalog = parse_auto("native", &native.to_string());
-        assert_eq!(catalog.format, MarketplaceFormat::Codewhale);
+        assert_eq!(catalog.format, MarketplaceFormat::CodingAssistant);
         assert_eq!(catalog.error_count(), 0);
         assert!(matches!(
             &catalog.candidate_by_name("tools").unwrap().install_plan,
@@ -659,7 +659,7 @@ fn catalog_names_are_validated_and_duplicates_fail_closed() {
         ]
       }"#;
     let catalog = parse_auto("native", body);
-    assert_eq!(catalog.format, MarketplaceFormat::Codewhale);
+    assert_eq!(catalog.format, MarketplaceFormat::CodingAssistant);
     assert_eq!(
         catalog.total_candidates(),
         3,
@@ -980,7 +980,7 @@ fn dsh_index_npm_sources_plan_an_exact_registry_tarball_or_say_why_not() {
     use super::document::{CatalogInstallResolution, resolve_candidate_install};
     use super::store::StoredMarketplaceCatalog;
     use crate::install::PluginInstallSource;
-    use codewhale_skill_install::install::InstallSource;
+    use coding_assistant_skill_install::install::InstallSource;
 
     let body = r#"{
       "format": 1,

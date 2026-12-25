@@ -6,9 +6,9 @@ pub async fn run_models(
     selected: Option<&str>,
     json: bool,
 ) -> anyhow::Result<()> {
-    use codewhale_localization::{MessageId, resolve_locale, tr};
+    use coding_assistant_localization::{MessageId, resolve_locale, tr};
     let locale = resolve_locale(
-        &codewhale_runtime::settings::Settings::load_persisted()
+        &coding_assistant_runtime::settings::Settings::load_persisted()
             .unwrap_or_default()
             .locale,
     );
@@ -85,7 +85,7 @@ pub async fn run_models(
                     .replace("{failed}", &failed.to_string())
                     .replace("{skipped}", &skipped.to_string())
             );
-            let now_secs = codewhale_config::catalog::now_unix();
+            let now_secs = coding_assistant_config::catalog::now_unix();
             for receipt in &receipts {
                 let freshness = format_receipt_freshness_fields(
                     receipt.fetched_at,
@@ -162,7 +162,7 @@ pub async fn run_models(
         } else {
             roster_receipt(&route_config, identity, models.len())
         };
-        let now_secs = codewhale_config::catalog::now_unix();
+        let now_secs = coding_assistant_config::catalog::now_unix();
         let freshness =
             format_receipt_freshness_fields(receipt.fetched_at, receipt.observed_at, now_secs);
         println!(

@@ -8,32 +8,32 @@
 #[cfg(test)]
 use chrono::TimeZone;
 use chrono::{DateTime, Utc};
-use codewhale_config::pricing::{
+use coding_assistant_config::pricing::{
     Currency, LIVE_PRICING_MAX_AGE_SECS, LivePricingDefect, OfferingPricing, PricingProvenance,
     PricingQuoteError, TokenClass, TokenUsage,
 };
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 #[cfg(test)]
-use codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL;
-use codewhale_config::descriptors::defaults::{
+use coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL;
+use coding_assistant_config::descriptors::defaults::{
     DEFAULT_STEPFUN_BASE_URL, DEFAULT_STEPFUN_PLAN_BASE_URL,
 };
-use codewhale_config::pricing::CostCurrency;
-use codewhale_models::hand_pricing::{
+use coding_assistant_config::pricing::CostCurrency;
+use coding_assistant_models::hand_pricing::{
     CacheWritePolicy, ModelPricing, currency_offering_pricing, deepseek_flash_effective_from,
     deepseek_is_peak, deepseek_time_aware_pricing, is_grok_tiered, pricing_for_model_at,
     provider_owned_hand_pricing_at, provider_owned_hand_quote_rows, usd_only_pricing, usd_pricing,
 };
 #[cfg(test)]
-use codewhale_models::hand_pricing::{CurrencyPricing, DEEPSEEK_CACHE_WRITE_IS_FREE};
+use coding_assistant_models::hand_pricing::{CurrencyPricing, DEEPSEEK_CACHE_WRITE_IS_FREE};
 #[cfg(any(test, feature = "test-support"))]
-use codewhale_models::hand_pricing::{
+use coding_assistant_models::hand_pricing::{
     GROK_4_6_LONG_CONTEXT_THRESHOLD, MINIMAX_M3_LONG_CONTEXT_THRESHOLD, grok_tiered_pricing,
     is_minimax_m3, minimax_m3_standard_pricing,
 };
-use codewhale_models::{Usage, has_date_snapshot_suffix};
-use codewhale_runtime::config::DEEPSEEK_ALIAS_RETIREMENT_UTC;
+use coding_assistant_models::{Usage, has_date_snapshot_suffix};
+use coding_assistant_runtime::config::DEEPSEEK_ALIAS_RETIREMENT_UTC;
 
 /// Cost estimate in displayable currencies.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -189,7 +189,7 @@ pub const XIAOMI_TOKEN_PLAN_BILLING_SURFACE: &str = "xiaomi-mimo-token-plan";
 /// Xiaomi MiMo's ordinary public per-token API.
 pub const XIAOMI_PAYG_BILLING_SURFACE: &str = "xiaomi-mimo-payg";
 /// An OAuth/subscription-brokered endpoint (Codex, Claude OAuth, Grok OAuth,
-/// OpenCode Go). Never per-token metered from CodeWhale's side.
+/// OpenCode Go). Never per-token metered from Coding Assistant's side.
 pub const OAUTH_SUBSCRIPTION_BILLING_SURFACE: &str = "oauth-subscription";
 /// A loopback / self-hosted endpoint with no provider bill at all.
 pub const LOCAL_BILLING_SURFACE: &str = "local-no-bill";
@@ -205,7 +205,7 @@ pub const VOLCENGINE_CODING_PLAN_BILLING_SURFACE: &str = "volcengine-coding-plan
 pub const CSDN_CODING_PLAN_BILLING_SURFACE: &str = "csdn-coding-plan";
 /// CSDN 星图's ordinary metered marketplace access on the same endpoint.
 pub const CSDN_PAYG_BILLING_SURFACE: &str = "csdn-payg";
-/// A reachable endpoint CodeWhale could not match to any known billing surface.
+/// A reachable endpoint Coding Assistant could not match to any known billing surface.
 /// Distinct from "not classified yet": this is a positive statement that the
 /// surface is unknown, and it fails closed everywhere it is consumed.
 pub const UNCLASSIFIED_BILLING_SURFACE: &str = "unclassified";
@@ -302,7 +302,7 @@ pub fn endpoint_metering_for_billing_surface(billing_surface: Option<&str>) -> E
 /// A base URL reduced to the non-secret parts a billing classification may
 /// depend on: scheme, host, normalized path. `None` when the URL carries
 /// embedded credentials, a query, a fragment, a non-default port, or is not
-/// HTTPS — any of which means CodeWhale cannot vouch for which surface it is.
+/// HTTPS — any of which means Coding Assistant cannot vouch for which surface it is.
 struct EndpointShape {
     host: String,
     path: String,
@@ -354,7 +354,7 @@ pub fn is_official_chatgpt_api(base_url: &str) -> bool {
 /// Reduce a concrete request endpoint to non-secret billing provenance.
 ///
 /// Every reachable endpoint now gets a positive classification, including
-/// [`UNCLASSIFIED_BILLING_SURFACE`] for one CodeWhale cannot place. `None` is
+/// [`UNCLASSIFIED_BILLING_SURFACE`] for one Coding Assistant cannot place. `None` is
 /// reserved for "no endpoint was supplied", which is a different failure and is
 /// also treated as unknown downstream. Nothing here consults credentials or
 /// echoes a URL, so the result is safe to persist and log.
@@ -368,7 +368,7 @@ pub fn billing_surface_for_route(
         ProviderKind::Ollama | ProviderKind::Sglang | ProviderKind::Vllm => {
             return Some(LOCAL_BILLING_SURFACE);
         }
-        // Ollama Cloud publishes plan/account terms, not a Codewhale-owned
+        // Ollama Cloud publishes plan/account terms, not a CodingAssistant-owned
         // per-token rate. Hosted is not local/free, but it is also not proof
         // of PAYG dollars: keep it in money coverage as unclassified until an
         // authoritative billing surface is available.
@@ -551,7 +551,7 @@ fn xiaomi_surface(shape: &EndpointShape) -> Option<&'static str> {
 /// selected protocol/provider name is familiar.
 fn is_official_default_endpoint(provider: ProviderKind, shape: &EndpointShape) -> bool {
     let Some(default) =
-        endpoint_shape(codewhale_config::descriptors::compatibility_for_kind(provider).base_url)
+        endpoint_shape(coding_assistant_config::descriptors::compatibility_for_kind(provider).base_url)
     else {
         return false;
     };
@@ -884,7 +884,7 @@ pub enum UnpricedReason {
     /// endpoint with no provider bill. Only this reason excuses a turn from
     /// money coverage, and only exact evidence may produce it (#4318).
     NotMoneyMetered,
-    /// The route may or may not meter money and CodeWhale could not establish
+    /// The route may or may not meter money and Coding Assistant could not establish
     /// which. Distinct from [`Self::NotMoneyMetered`] on purpose: an unknown
     /// basis is counted as *possibly missing spend*, never waved through as a
     /// subscription. A cross-provider child route with no dispatch config is
@@ -931,7 +931,7 @@ pub enum UnpricedReason {
     /// A catalog row contains a NaN, infinite, or negative rate. The whole row
     /// is rejected at the trust boundary rather than partially billed.
     InvalidPricingRow,
-    /// The row is denominated in a currency CodeWhale does not carry. No
+    /// The row is denominated in a currency Coding Assistant does not carry. No
     /// conversion is invented.
     UnsupportedCurrency,
     /// Provider telemetry assigns more cache-hit/miss/write tokens than the
@@ -981,8 +981,8 @@ impl UnpricedReason {
     }
 
     #[must_use]
-    pub const fn message_id(self) -> codewhale_localization::MessageId {
-        use codewhale_localization::MessageId;
+    pub const fn message_id(self) -> coding_assistant_localization::MessageId {
+        use coding_assistant_localization::MessageId;
         match self {
             Self::NotMoneyMetered => MessageId::CostReasonNotMoney,
             Self::UnknownBillingBasis => MessageId::CostReasonBillingUnknown,
@@ -1230,7 +1230,7 @@ fn resolved_pricing_model(provider: ProviderKind, model: &str) -> Option<String>
     if trimmed.chars().any(char::is_control) {
         return None;
     }
-    codewhale_config::route::resolve_model(provider, trimmed, None)
+    coding_assistant_config::route::resolve_model(provider, trimmed, None)
         .ok()
         .filter(|resolved| !resolved.is_auto)
         .map(|resolved| resolved.logical)
@@ -1377,7 +1377,7 @@ fn audit_turn_cost_for_provider_on_endpoint_for_identity_at(
     let hand_row = provider_owned_hand_pricing_at(provider, &catalog_model, recorded_at);
 
     // An unverifiable live row with no bundled fallback and no hand row is a
-    // route CodeWhale cannot price truthfully. Say which, rather than reporting
+    // route Coding Assistant cannot price truthfully. Say which, rather than reporting
     // the unverified rate or a bare "no pricing row".
     match (live_defect, hand_row) {
         (Some(defect), None) => TurnCostAudit::unverified_live(defect),
@@ -1398,11 +1398,11 @@ fn audit_turn_cost_for_provider_on_endpoint_for_identity_at(
 /// Keeping this distinct from the ordinary `None` projection prevents a bad
 /// published row from becoming indistinguishable from an absent price.
 fn refused_catalog_pricing_audit(
-    offering: &codewhale_config::catalog::CatalogOffering,
+    offering: &coding_assistant_config::catalog::CatalogOffering,
     usage: &Usage,
 ) -> Option<TurnCostAudit> {
     let cost = offering.cost.as_ref()?;
-    if !codewhale_config::pricing::catalog_cost_is_valid(cost) {
+    if !coding_assistant_config::pricing::catalog_cost_is_valid(cost) {
         return Some(TurnCostAudit::unpriced(UnpricedReason::InvalidPricingRow));
     }
     let pricing = OfferingPricing::from_catalog_offering(offering)?;
@@ -1417,11 +1417,11 @@ fn refused_catalog_pricing_audit(
 enum VerifiedOffering {
     /// The row is authoritative as-is (bundled, user override, or a live row
     /// proven fresh and endpoint-matched).
-    Usable(codewhale_config::catalog::CatalogOffering),
+    Usable(coding_assistant_config::catalog::CatalogOffering),
     /// The live row could not be verified, so the bundled published row is used
     /// instead. The defect is retained as the receipt for why.
     DegradedToBundled {
-        offering: codewhale_config::catalog::CatalogOffering,
+        offering: coding_assistant_config::catalog::CatalogOffering,
         defect: LivePricingDefect,
     },
     /// The live row could not be verified and no bundled row exists.
@@ -1437,7 +1437,7 @@ enum VerifiedOffering {
 /// live row as authoritative.
 ///
 /// `endpoint_fingerprint` is the non-secret SHA-256 digest of the base URL the turn
-/// was actually served on (see [`codewhale_config::catalog::base_url_fingerprint`]).
+/// was actually served on (see [`coding_assistant_config::catalog::base_url_fingerprint`]).
 /// Callers that do not know the endpoint pass `None`, which cannot *confirm* a
 /// live row — so those callers degrade to the bundled snapshot rather than
 /// billing against a rate whose endpoint scope is unproven.
@@ -1453,7 +1453,7 @@ fn verified_catalog_offering(
         provider,
         ProviderKind::Custom
             | ProviderKind::OpenaiCodex
-            | ProviderKind::Codewhale
+            | ProviderKind::CodingAssistant
             | ProviderKind::Concentrate
             | ProviderKind::Openrouter
     );
@@ -1482,7 +1482,7 @@ fn verified_catalog_offering(
         None => return VerifiedOffering::Absent,
     };
     if allow_cloud_catalog
-        && let codewhale_config::catalog::CatalogSource::CloudFacts {
+        && let coding_assistant_config::catalog::CatalogSource::CloudFacts {
             fetched_at,
             valid_until,
             ..
@@ -1503,12 +1503,12 @@ fn verified_catalog_offering(
     }
     let cloud_price = matches!(
         offering.pricing_source(),
-        codewhale_config::catalog::CatalogSource::CloudFacts { .. }
+        coding_assistant_config::catalog::CatalogSource::CloudFacts { .. }
     );
     if cloud_price
         && (!allow_cloud_catalog
             || endpoint_fingerprint.is_some_and(|fingerprint| {
-                codewhale_config::catalog::base_url_fingerprint(
+                coding_assistant_config::catalog::base_url_fingerprint(
                     provider.provider().default_base_url(),
                 ) != fingerprint
             }))
@@ -1518,7 +1518,7 @@ fn verified_catalog_offering(
             .unwrap_or(VerifiedOffering::Absent);
     }
     let models_dev_live_fetched_at = match offering.pricing_source() {
-        codewhale_config::catalog::CatalogSource::Live { fetched_at, .. }
+        coding_assistant_config::catalog::CatalogSource::Live { fetched_at, .. }
             if crate::provider_lake::live_catalog_origin(provider, catalog_model)
                 == Some(crate::provider_lake::LiveSource::ModelsDev) =>
         {
@@ -1528,7 +1528,7 @@ fn verified_catalog_offering(
     };
     if let Some(fetched_at) = models_dev_live_fetched_at {
         offering.cost_source =
-            Some(codewhale_config::catalog::CatalogSource::ModelsDevLive { fetched_at });
+            Some(coding_assistant_config::catalog::CatalogSource::ModelsDevLive { fetched_at });
     }
     let Some(pricing) = OfferingPricing::from_catalog_offering_at(
         &offering,
@@ -1858,7 +1858,7 @@ fn audit_offering_pricing(pricing: OfferingPricing, usage: &Usage) -> TurnCostAu
 
 /// Price an exact official OpenRouter route without consulting mutable live
 /// catalog state. This is the no-quote application-dispatch fallback used when
-/// CodeWhale starts offline or the provider refresh has not completed yet.
+/// Coding Assistant starts offline or the provider refresh has not completed yet.
 fn audit_openrouter_immutable_pricing(
     model: &str,
     usage: &Usage,
@@ -1902,8 +1902,8 @@ pub fn reviewed_custom_route_is_metered(
     }
     endpoint_fingerprint.is_some_and(|fingerprint| {
         fingerprint
-            == codewhale_config::catalog::base_url_fingerprint(
-                codewhale_config::catalog::BASETEN_BASE_URL,
+            == coding_assistant_config::catalog::base_url_fingerprint(
+                coding_assistant_config::catalog::BASETEN_BASE_URL,
             )
     })
 }
@@ -1926,8 +1926,8 @@ fn reviewed_provider_live_route_is_metered(
             provider_identity.map(str::trim) == Some(ProviderKind::Openrouter.as_str())
                 && endpoint_fingerprint.is_some_and(|fingerprint| {
                     fingerprint
-                        == codewhale_config::catalog::base_url_fingerprint(
-                            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                        == coding_assistant_config::catalog::base_url_fingerprint(
+                            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
                         )
                 })
         }
@@ -1944,7 +1944,7 @@ fn reviewed_provider_live_route_is_metered(
 /// - [`BillingPresentation::Subscription`] and [`BillingPresentation::Local`]
 ///   are exact evidence that money is the wrong unit, so those turns are
 ///   `NotMoneyMetered` and drop out of the coverage denominator.
-/// - [`BillingPresentation::Unknown`] is *not* such evidence. It means CodeWhale
+/// - [`BillingPresentation::Unknown`] is *not* such evidence. It means Coding Assistant
 ///   could not establish the basis, so the turn is `UnknownBillingBasis`: still
 ///   unpriced, but counted as spend the total may be missing.
 ///
@@ -2027,7 +2027,7 @@ pub fn audit_turn_cost_for_route_on_endpoint(
 fn effective_offering_pricing(
     provider: ProviderKind,
     model: &str,
-    offering: &codewhale_config::catalog::CatalogOffering,
+    offering: &coding_assistant_config::catalog::CatalogOffering,
     classes: &TokenUsage,
 ) -> Option<OfferingPricing> {
     let mut pricing = OfferingPricing::from_catalog_offering(offering)?;
@@ -2062,7 +2062,7 @@ fn effective_offering_pricing(
 fn catalog_cost_estimate_for_route(
     provider: ProviderKind,
     model: &str,
-    offering: &codewhale_config::catalog::CatalogOffering,
+    offering: &coding_assistant_config::catalog::CatalogOffering,
     usage: &Usage,
 ) -> Option<CostEstimate> {
     let classes = token_usage_for_pricing(usage);
@@ -2088,7 +2088,7 @@ fn catalog_cost_estimate_for_route(
 /// undercounted.
 ///
 /// `Usage::reasoning_tokens` is deliberately **not** added to the billable
-/// output. Every provider CodeWhale normalizes reports reasoning as a *subset*
+/// output. Every provider Coding Assistant normalizes reports reasoning as a *subset*
 /// of the completion count it already bills — OpenAI Responses nests
 /// `reasoning_tokens` under `output_tokens_details` while `output_tokens` is
 /// the total, and Chat Completions nests it under `completion_tokens_details`
@@ -2284,10 +2284,10 @@ mod tests {
 
     #[test]
     fn malformed_catalog_row_has_an_explicit_runtime_reason() {
-        let offering = codewhale_config::catalog::CatalogOffering {
+        let offering = coding_assistant_config::catalog::CatalogOffering {
             provider: "openrouter".to_string(),
             wire_model_id: "openai/gpt-5.5".to_string(),
-            cost: Some(codewhale_config::models_dev::ModelsDevCost {
+            cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                 input: Some(f64::NAN),
                 output: Some(30.0),
                 cache_read: Some(0.05),
@@ -2455,7 +2455,7 @@ mod tests {
             ),
             (
                 ProviderKind::Moonshot,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
                 MOONSHOT_KIMI_CODE_BILLING_SURFACE,
                 EndpointMetering::ExactSubscription,
             ),
@@ -2475,13 +2475,13 @@ mod tests {
             ),
             (
                 ProviderKind::XiaomiMimo,
-                codewhale_runtime::config::XIAOMI_MIMO_PAY_AS_YOU_GO_BASE_URL,
+                coding_assistant_runtime::config::XIAOMI_MIMO_PAY_AS_YOU_GO_BASE_URL,
                 XIAOMI_PAYG_BILLING_SURFACE,
                 EndpointMetering::Money,
             ),
             (
                 ProviderKind::XiaomiMimo,
-                codewhale_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL,
                 XIAOMI_TOKEN_PLAN_BILLING_SURFACE,
                 EndpointMetering::ExactSubscription,
             ),
@@ -2688,7 +2688,7 @@ mod tests {
         assert_eq!(
             billing_surface_for_route(
                 ProviderKind::Moonshot,
-                Some(codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
             ),
             Some(MOONSHOT_KIMI_CODE_BILLING_SURFACE)
         );
@@ -2980,7 +2980,7 @@ mod tests {
                 "{base_url}"
             );
         }
-        // Endpoints CodeWhale cannot place now classify *positively* as
+        // Endpoints Coding Assistant cannot place now classify *positively* as
         // unclassified rather than returning `None`. Both fail closed
         // identically, but "we looked and could not place this" is a different
         // fact from "no endpoint was supplied", and the audit reports it as
@@ -3516,7 +3516,7 @@ mod tests {
         let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
         let mut checked = 0;
         let mut mismatches = Vec::new();
-        for row in codewhale_config::catalog::bundled_catalog_offerings() {
+        for row in coding_assistant_config::catalog::bundled_catalog_offerings() {
             let Some(cost) = row.cost.as_ref() else {
                 continue;
             };
@@ -3743,11 +3743,11 @@ mod tests {
 
     #[test]
     fn catalog_pricing_uses_its_cache_write_rate() {
-        let offering = codewhale_config::catalog::CatalogOffering {
+        let offering = coding_assistant_config::catalog::CatalogOffering {
             provider: "anthropic".to_string(),
             wire_model_id: "catalog-priced-model".to_string(),
             endpoint_key: "chat".to_string(),
-            cost: Some(codewhale_config::models_dev::ModelsDevCost {
+            cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                 input: Some(10.0),
                 output: Some(50.0),
                 cache_read: Some(1.0),
@@ -4715,30 +4715,30 @@ mod tests {
     #[test]
     fn format_cost_amount_precise_keeps_report_precision() {
         assert_eq!(
-            codewhale_commands::diagnostics_reports::format_cost_amount_precise(
+            coding_assistant_commands::diagnostics_reports::format_cost_amount_precise(
                 0.1234,
-                codewhale_command_contract::types::CommandCurrency::Usd
+                coding_assistant_command_contract::types::CommandCurrency::Usd
             ),
             "$0.1234"
         );
         assert_eq!(
-            codewhale_commands::diagnostics_reports::format_cost_amount_precise(
+            coding_assistant_commands::diagnostics_reports::format_cost_amount_precise(
                 0.1234,
-                codewhale_command_contract::types::CommandCurrency::Cny
+                coding_assistant_command_contract::types::CommandCurrency::Cny
             ),
             "¥0.1234"
         );
         assert_eq!(
-            codewhale_commands::diagnostics_reports::format_cost_amount_precise(
+            coding_assistant_commands::diagnostics_reports::format_cost_amount_precise(
                 0.0,
-                codewhale_command_contract::types::CommandCurrency::Usd
+                coding_assistant_command_contract::types::CommandCurrency::Usd
             ),
             "$0.0000"
         );
         assert_eq!(
-            codewhale_commands::diagnostics_reports::format_cost_amount_precise(
+            coding_assistant_commands::diagnostics_reports::format_cost_amount_precise(
                 0.00001,
-                codewhale_command_contract::types::CommandCurrency::Usd
+                coding_assistant_command_contract::types::CommandCurrency::Usd
             ),
             "<$0.0001"
         );
@@ -4771,7 +4771,7 @@ mod tests {
     fn official_route_audit(provider: ProviderKind, model: &str, usage: &Usage) -> TurnCostAudit {
         let base = provider.provider().default_base_url();
         let at = Utc::now();
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(base);
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(base);
         let quote = crate::provider_catalog_live::fresh_dispatch_pricing_quote_at(
             provider,
             provider.as_str(),
@@ -4890,19 +4890,19 @@ mod tests {
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("timestamp");
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "fireworks".to_string(),
                     wire_model_id: "accounts/fireworks/models/deepseek-v4-flash-0731".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(99.0),
                         output: Some(199.0),
                         cache_read: Some(9.0),
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: "models-dev-capabilities".to_string(),
                         fetched_at,
                     },
@@ -4942,19 +4942,19 @@ mod tests {
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("timestamp");
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "opencode-zen".to_string(),
                     wire_model_id: "deepseek-v4-flash".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(99.0),
                         output: Some(199.0),
                         cache_read: Some(9.0),
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: "other-endpoint".to_string(),
                         fetched_at,
                     },
@@ -4965,7 +4965,7 @@ mod tests {
         );
 
         let usage = million_input_usage();
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
             ProviderKind::OpencodeZen.provider().default_base_url(),
         );
         let audit = audit_turn_cost_for_provider_on_endpoint_at(
@@ -4993,23 +4993,23 @@ mod tests {
         crate::provider_lake::clear_live_snapshot();
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("timestamp");
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_FIREWORKS_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_FIREWORKS_BASE_URL,
         );
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "fireworks".to_string(),
                     wire_model_id: "accounts/fireworks/models/kimi-k3".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(9.0),
                         output: Some(18.0),
                         cache_read: Some(1.0),
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: fingerprint.clone(),
                         fetched_at,
                     },
@@ -5046,23 +5046,23 @@ mod tests {
         let future_fetched_at = u64::try_from(dispatched_at.timestamp())
             .expect("timestamp")
             .saturating_add(1);
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_FIREWORKS_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_FIREWORKS_BASE_URL,
         );
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "fireworks".to_string(),
                     wire_model_id: "accounts/fireworks/models/future-price-only".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(9.0),
                         output: Some(18.0),
                         cache_read: Some(1.0),
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: fingerprint.clone(),
                         fetched_at: future_fetched_at,
                     },
@@ -5104,19 +5104,19 @@ mod tests {
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("timestamp");
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "openai".to_string(),
                     wire_model_id: "gpt-5.5".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(99.0),
                         output: Some(199.0),
                         cache_read: Some(9.0),
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: "models-dev-capabilities".to_string(),
                         fetched_at,
                     },
@@ -5183,23 +5183,23 @@ mod tests {
         crate::provider_lake::clear_live_snapshot();
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("timestamp");
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_CONCENTRATE_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_CONCENTRATE_BASE_URL,
         );
         crate::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+            coding_assistant_config::catalog::CatalogSnapshot {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "concentrate".to_string(),
                     wire_model_id: "deepseek-v4-pro".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(0.5),
                         output: Some(1.5),
                         cache_read: None,
                         cache_write: None,
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: fingerprint.clone(),
                         fetched_at,
                     },
@@ -5212,7 +5212,7 @@ mod tests {
         let usage = million_input_usage();
         let surface = billing_surface_for_route(
             ProviderKind::Concentrate,
-            Some(codewhale_config::descriptors::defaults::DEFAULT_CONCENTRATE_BASE_URL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_CONCENTRATE_BASE_URL),
         );
         let scoped = audit_turn_cost_for_route_on_endpoint_at(
             ProviderKind::Concentrate,
@@ -5323,7 +5323,7 @@ mod tests {
     struct CloudAuditReset;
     impl Drop for CloudAuditReset {
         fn drop(&mut self) {
-            codewhale_config::cloud_facts::overlay::clear();
+            coding_assistant_config::cloud_facts::overlay::clear();
             crate::provider_lake::clear_live_snapshot();
             crate::provider_catalog_live::reset_cache_for_test();
         }
@@ -5332,10 +5332,10 @@ mod tests {
     fn publish_audit_facts(
         channel: &str,
         version: u64,
-        models: Vec<codewhale_config::cloud_facts::ModelFact>,
+        models: Vec<coding_assistant_config::cloud_facts::ModelFact>,
         now: u64,
     ) {
-        use codewhale_config::cloud_facts::{
+        use coding_assistant_config::cloud_facts::{
             CloudFactsState, CloudFactsStatus, FactsOrigin, ScopedFacts, overlay,
         };
         let ticket = overlay::configure(true, channel).unwrap();
@@ -5370,8 +5370,8 @@ mod tests {
         provider: ProviderKind,
         model: &str,
         input: f64,
-    ) -> codewhale_config::cloud_facts::ModelFact {
-        use codewhale_config::cloud_facts::{ModelFact, PricingFact};
+    ) -> coding_assistant_config::cloud_facts::ModelFact {
+        use coding_assistant_config::cloud_facts::{ModelFact, PricingFact};
         ModelFact {
             provider: provider.as_str().into(),
             id: model.into(),
@@ -5389,16 +5389,16 @@ mod tests {
     fn cloud_prices_require_dispatch_quotes_and_never_reprice_old_turns() {
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = crate::test_support::EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         let _reset = CloudAuditReset;
-        codewhale_config::cloud_facts::overlay::clear();
+        coding_assistant_config::cloud_facts::overlay::clear();
         crate::provider_lake::clear_live_snapshot();
         crate::provider_catalog_live::reset_cache_for_test();
         let provider = ProviderKind::Openai;
         let model = "cloud-audit-fixture";
         let base = provider.provider().default_base_url();
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(base);
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(base);
         let now = Utc::now();
         let at = now.timestamp() as u64;
         let usage = Usage {
@@ -5463,7 +5463,7 @@ mod tests {
         );
         assert_eq!(audit(Some(&quote)).estimate.unwrap().usd, 1.0);
         assert_eq!(audit(None), before);
-        codewhale_config::cloud_facts::overlay::clear();
+        coding_assistant_config::cloud_facts::overlay::clear();
         assert_eq!(audit(Some(&quote)).estimate.unwrap().usd, 1.0);
     }
 
@@ -5471,10 +5471,10 @@ mod tests {
     fn cloud_quote_keeps_provider_hand_tiers_and_recorded_time_authority() {
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = crate::test_support::EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         let _reset = CloudAuditReset;
-        codewhale_config::cloud_facts::overlay::clear();
+        coding_assistant_config::cloud_facts::overlay::clear();
         crate::provider_lake::clear_live_snapshot();
         crate::provider_catalog_live::reset_cache_for_test();
         let now = Utc::now();
@@ -5532,7 +5532,7 @@ mod tests {
                     Some(provider.as_str()),
                     model,
                     billing_surface_for_route(provider, Some(base)),
-                    Some(&codewhale_config::catalog::base_url_fingerprint(base)),
+                    Some(&coding_assistant_config::catalog::base_url_fingerprint(base)),
                     Some(&quote),
                     &usage,
                     now,
@@ -5550,7 +5550,7 @@ mod tests {
                 Some(provider.as_str()),
                 model,
                 surface,
-                Some(&codewhale_config::catalog::base_url_fingerprint(base)),
+                Some(&coding_assistant_config::catalog::base_url_fingerprint(base)),
                 Some(&quote),
                 &usage,
                 now,

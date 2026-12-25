@@ -220,19 +220,19 @@ fn retry_status_count(events: &[Event]) -> usize {
 async fn verify_next_user_turn_after_loss(failure: Failure) {
     let _environment = lock_test_env();
     let workspace = tempdir().expect("owned stream recovery workspace");
-    let fixture_state = workspace.path().join(".codewhale");
+    let fixture_state = workspace.path().join(".coding-assistant");
     fs::create_dir_all(&fixture_state).unwrap();
     fs::write(
         fixture_state.join("AGENTS.md"),
         "Preserve the exact operator input.\n",
     )
     .unwrap();
-    let _state_home = EnvVarGuard::set("CODEWHALE_HOME", &fixture_state);
+    let _state_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &fixture_state);
     let server = LoopbackSse::start(failure).await;
     let config = {
         let __cw_config_init_0_0 = Some("custom".to_string());
         let __cw_config_init_0_1 =
-            Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
         __cw_config_init_0_value.default_text_model = __cw_config_init_0_1;
@@ -290,7 +290,7 @@ async fn verify_next_user_turn_after_loss(failure: Failure) {
             first
                 .iter()
                 .any(|event| matches!(event, Event::Error { envelope, .. }
-            if envelope.category == codewhale_error_taxonomy::ErrorCategory::Network
+            if envelope.category == coding_assistant_error_taxonomy::ErrorCategory::Network
                 && envelope.message.contains("error decoding response body")))
         );
     }
@@ -409,7 +409,7 @@ async fn verify_next_user_turn_after_loss(failure: Failure) {
             .iter()
             .filter(|message| {
                 message["role"] == "user"
-                    && !message.to_string().contains("codewhale:runtime_event")
+                    && !message.to_string().contains("coding-assistant:runtime_event")
             })
             .count(),
         2

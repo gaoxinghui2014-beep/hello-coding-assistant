@@ -14,14 +14,14 @@
 
 ## 角色从哪里来
 
-Codewhale 使用第一个存在的来源：
+Coding Assistant 使用第一个存在的来源：
 
-1. `<workspace>/.codewhale/roles/<id>.md`：项目角色。
-2. `<workspace>/.codewhale/agents/<id>.toml`：项目智能体配置。使用 `--no-project-config` 启动时会跳过此来源，与 Fleet 一致。
-3. `$CODEWHALE_HOME/roles/<id>.md`：个人角色。
-4. `$CODEWHALE_HOME/agents/<id>.toml`：个人智能体配置。
+1. `<workspace>/.coding-assistant/roles/<id>.md`：项目角色。
+2. `<workspace>/.coding-assistant/agents/<id>.toml`：项目智能体配置。使用 `--no-project-config` 启动时会跳过此来源，与 Fleet 一致。
+3. `$CODING_ASSISTANT_HOME/roles/<id>.md`：个人角色。
+4. `$CODING_ASSISTANT_HOME/agents/<id>.toml`：个人智能体配置。
 
-对于智能体配置，Codewhale 只读取 `display_name`（或 `name`）以及 `instructions.text`（或 `persona`）中的文本，忽略其中的模型、工具和权限字段。Runtime API 客户端也可以用 `role_text` 直接发送文本，无需文件。
+对于智能体配置，Coding Assistant 只读取 `display_name`（或 `name`）以及 `instructions.text`（或 `persona`）中的文本，忽略其中的模型、工具和权限字段。Runtime API 客户端也可以用 `role_text` 直接发送文本，无需文件。
 
 规则：
 
@@ -29,7 +29,7 @@ Codewhale 使用第一个存在的来源：
 - 角色文本上限为 4,096 字节，智能体配置文件上限为 64 KiB。超出上限会被拒绝，绝不截断。空文本同样会被拒绝。
 - 项目角色必须是工作区内的普通文件。任何一级路径是链接都会被拒绝，因此仓库无法让角色指向其他位置的文件。个人角色文件可以是链接。
 - 项目角色与 `AGENTS.md` 一样属于仓库内容。无论您是否信任该工作区，它都可以加载，但只有在您指定它时才会加载；id 相同时，它优先于个人角色。`/role` 会显示实际使用的文件。
-- 文件存在但无法读取或解析时会被拒绝，Codewhale 不会改用下一个来源。
+- 文件存在但无法读取或解析时会被拒绝，Coding Assistant 不会改用下一个来源。
 - 解析后的角色随对话一起保存。之后修改文件不会改变已经使用该角色的对话。
 
 ```markdown
@@ -44,10 +44,10 @@ Codewhale 使用第一个存在的来源：
 ## 在终端中使用
 
 ```bash
-codewhale --role reviewer -C /work/repo
+coding-assistant --role reviewer -C /work/repo
 ```
 
-Codewhale 在界面打开之前解析角色。角色不存在或无效时，启动会停止并说明原因。`codewhale exec --role reviewer "…"` 的行为相同。`--role` 只用于新对话：它不能与 `--resume`、`--continue` 或 `--agent` 同时使用，并会跳过自动恢复。
+Coding Assistant 在界面打开之前解析角色。角色不存在或无效时，启动会停止并说明原因。`coding-assistant exec --role reviewer "…"` 的行为相同。`--role` 只用于新对话：它不能与 `--resume`、`--continue` 或 `--agent` 同时使用，并会跳过自动恢复。
 
 在对话中：
 
@@ -85,7 +85,7 @@ Content-Type: application/json
 角色的处理过程不会读取或更改沙箱、审批策略、工具列表、工作区信任、网络策略或凭据。如果审核者不得修改文件，请在角色中写明，并同时强制执行：
 
 ```bash
-codewhale --role reviewer --permission-mode plan -C /work/repo
+coding-assistant --role reviewer --permission-mode plan -C /work/repo
 ```
 
 ## 一个仓库，多个角色
@@ -93,8 +93,8 @@ codewhale --role reviewer --permission-mode plan -C /work/repo
 ```text
 /work/repo/
   AGENTS.md                        # 共享规则
-  .codewhale/roles/reviewer.md     # 只读立场与汇报格式
-  .codewhale/roles/implementer.md  # 修改代码、运行测试、汇报结果
+  .coding-assistant/roles/reviewer.md     # 只读立场与汇报格式
+  .coding-assistant/roles/implementer.md  # 修改代码、运行测试、汇报结果
 ```
 
-编辑器可以为每个角色打开一个线程，同时有人在终端中运行 `codewhale --role implementer`。所有对话都遵循 `AGENTS.md`，并各自拥有自己的角色和历史。
+编辑器可以为每个角色打开一个线程，同时有人在终端中运行 `coding-assistant --role implementer`。所有对话都遵循 `AGENTS.md`，并各自拥有自己的角色和历史。

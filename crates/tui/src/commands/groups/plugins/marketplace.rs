@@ -19,7 +19,7 @@ use super::render::ReviewTextContext;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPluginContext, CommandPresentationContext, PluginMarketplaceCatalog,
     PluginMarketplaceInstallPlan,
 };
@@ -27,7 +27,7 @@ use codewhale_command_contract::facets::{
 use crate::commands::CommandResult;
 
 const USAGE: &str = "Usage: /plugin marketplace add|list|show|remove|install\n\
-     \x20 add <name> <path>    read a local catalog file (kimi/claude/codex/dsh/codewhale)\n\
+     \x20 add <name> <path>    read a local catalog file (kimi/claude/codex/dsh/coding-assistant)\n\
      \x20 list                 show catalogs and their candidates\n\
      \x20 show <name>          one catalog in detail\n\
      \x20 remove <name>        forget a catalog (installed plugins unaffected)\n\
@@ -97,7 +97,7 @@ fn list(
     if let Some(official) = &state.official {
         output.push('\n');
         output.push_str(&render_catalog_summary("official", official));
-        output.push_str("  built into this Codewhale release; nothing is downloaded\n");
+        output.push_str("  built into this Coding Assistant release; nothing is downloaded\n");
         output.push_str(&render_candidates(presentation, official, false));
     }
     for catalog in &state.stored {
@@ -176,7 +176,7 @@ fn install(
 ) -> CommandResult {
     match plugin.marketplace_install(catalog_name, candidate_name) {
         Ok(receipt) => {
-            use codewhale_command_contract::facets::PluginMutationOutcome;
+            use coding_assistant_command_contract::facets::PluginMutationOutcome;
             match receipt.outcome {
                 PluginMutationOutcome::Installed => {
                     // Marketplace installs route through the same reviewed
@@ -205,7 +205,7 @@ fn install(
                     CommandResult::error(network_denied_message(&host))
                 }
                 PluginMutationOutcome::NoChange => CommandResult::message(format!(
-                    "`{}` is built into Codewhale, so there is nothing to install. \
+                    "`{}` is built into Coding Assistant, so there is nothing to install. \
                      Review it with /plugin show {}.",
                     escape_review_text(candidate_name, ReviewTextContext::InlineCode),
                     escape_review_text(&receipt.name, ReviewTextContext::Prose)
@@ -224,14 +224,14 @@ fn install(
 fn needs_approval_message(host: &str) -> String {
     format!(
         "Network policy requires approval for {host}.\n\
-         Add it to your allow list with `/network allow {host}` (or set [network].default = \"allow\" in ~/.codewhale/config.toml), then retry."
+         Add it to your allow list with `/network allow {host}` (or set [network].default = \"allow\" in ~/.coding-assistant/config.toml), then retry."
     )
 }
 
 fn network_denied_message(host: &str) -> String {
     format!(
         "Network policy denied access to {host}.\n\
-         Remove the deny entry from ~/.codewhale/config.toml under [network] or contact your administrator."
+         Remove the deny entry from ~/.coding-assistant/config.toml under [network] or contact your administrator."
     )
 }
 
@@ -425,7 +425,7 @@ fn localized_plan_text(presentation: &mut dyn CommandPresentationContext, value:
 }
 
 fn render_diagnostics_inline(
-    diagnostics: &[codewhale_command_contract::facets::PluginDiagnostic],
+    diagnostics: &[coding_assistant_command_contract::facets::PluginDiagnostic],
 ) -> String {
     diagnostics
         .iter()
@@ -433,8 +433,8 @@ fn render_diagnostics_inline(
             format!(
                 "{} {}: {}",
                 match d.level {
-                    codewhale_command_contract::facets::PluginDiagnosticLevel::Error => "error",
-                    codewhale_command_contract::facets::PluginDiagnosticLevel::Warning => {
+                    coding_assistant_command_contract::facets::PluginDiagnosticLevel::Error => "error",
+                    coding_assistant_command_contract::facets::PluginDiagnosticLevel::Warning => {
                         "warning"
                     }
                 },

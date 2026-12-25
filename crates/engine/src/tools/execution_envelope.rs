@@ -2,7 +2,7 @@
 //! **executes**, **mutates**, or **reaches the network**.
 //!
 //! Before this module the answer was spread across three hand-maintained name
-//! lists ([`codewhale_agent_contract::role::RAW_SHELL_DENYLIST`] and its siblings) plus a
+//! lists ([`coding_assistant_agent_contract::role::RAW_SHELL_DENYLIST`] and its siblings) plus a
 //! role posture that keyed on `ShellPolicy::Full`. That shape had a structural
 //! hole: a name list can only deny the execution primitives someone remembered
 //! to write down, and `shell = "full"` was being read as "may run arbitrary
@@ -60,8 +60,8 @@
 use serde_json::Value;
 
 use crate::tools::spec::{ApprovalRequirement, ToolCapability, ToolSpec};
-use codewhale_agent_contract::worker_profile::ShellGrant;
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_agent_contract::worker_profile::ShellGrant;
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
 
 /// The execution authority a child actually holds, read off the runtime posture
 /// rather than off a label.
@@ -480,17 +480,17 @@ pub fn tool_call_denied_for(
     holds_bounded_verification: bool,
 ) -> bool {
     let action = canonical_action_alias(name, input);
-    codewhale_execpolicy::tool_rules::tool_denied(rules, name)
-        || codewhale_execpolicy::tool_rules::tool_denied(rules, action)
+    coding_assistant_execpolicy::tool_rules::tool_denied(rules, name)
+        || coding_assistant_execpolicy::tool_rules::tool_denied(rules, action)
         || (action == "rlm_open"
             && input
                 .get("url")
                 .and_then(Value::as_str)
                 .is_some_and(|url| !url.trim().is_empty())
-            && codewhale_execpolicy::tool_rules::tool_denied(rules, "fetch_url"))
+            && coding_assistant_execpolicy::tool_rules::tool_denied(rules, "fetch_url"))
         || (starts_workspace_execution(name, action, input, holds_bounded_verification)
             && rules.is_some_and(|rules| {
-                codewhale_execpolicy::tool_rules::tool_matches_any_rule(rules, "Bash")
+                coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(rules, "Bash")
             }))
 }
 
@@ -539,7 +539,7 @@ pub fn enforce_tool_denial(
 ) -> Result<(), crate::tools::spec::ToolError> {
     let bounded_child_read = name == "bash"
         && context.owner_agent_id.is_some()
-        && context.shell_policy == codewhale_agent_contract::worker_profile::ShellPolicy::ReadOnly
+        && context.shell_policy == coding_assistant_agent_contract::worker_profile::ShellPolicy::ReadOnly
         && crate::tools::shell::agent_readonly_bash_input(input);
     if !bounded_child_read
         && tool_call_denied_for(
@@ -809,7 +809,7 @@ mod tests {
     fn a_read_only_shell_capable_role_keeps_test_selection_arguments() {
         let tests = executes("run_tests", None);
         for args in [
-            "-p codewhale-tui",
+            "-p coding-assistant-tui",
             "--lib fleet::exact",
             "exact_fleet_workflow --exact",
             "--package tui --test-threads=1 --nocapture",

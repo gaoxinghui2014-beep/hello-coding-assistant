@@ -13,10 +13,10 @@ use tracing::debug;
 
 const MAX_SUGGESTION_RESPONSE_BYTES: usize = 64 * 1024;
 
-use codewhale_config::ProviderKind;
-use codewhale_engine::core::events::TurnRoute;
-use codewhale_engine::route_receipt::{TurnRouteReceipt, endpoint_identity};
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::core::events::TurnRoute;
+use coding_assistant_engine::route_receipt::{TurnRouteReceipt, endpoint_identity};
+use coding_assistant_runtime::config::Config;
 
 /// The exact route authority a turn was launched against.
 ///
@@ -162,7 +162,7 @@ impl fmt::Debug for SuggestionLaunch {
 /// OpenAI Responses API are different request shapes and stay out.
 #[must_use]
 pub fn route_is_supported_suggestion_provider(provider: ProviderKind) -> bool {
-    codewhale_engine::client::provider_speaks_chat_completions(provider)
+    coding_assistant_engine::client::provider_speaks_chat_completions(provider)
 }
 
 /// Resolve credentials for exactly one configured route identity.
@@ -176,13 +176,13 @@ pub fn route_is_supported_suggestion_provider(provider: ProviderKind) -> bool {
 /// The returned `base_url` is the **resolved route candidate's** endpoint, not
 /// `Config::active_route_base_url()`. Those two are not the same string: the config
 /// accessor is one input to candidate resolution, and the candidate endpoint is
-/// what `CodewhaleClient::from_candidate` binds the transport to and therefore
+/// what `CodingAssistantClient::from_candidate` binds the transport to and therefore
 /// what `Event::TurnComplete` reports back. Comparing anything else here would
 /// compare a turn's actual endpoint against a differently-canonicalized value
 /// and fail closed on routes that never changed.
 fn resolve_credentials_for_identity(
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     model: &str,
 ) -> Option<SuggestionRouteCredentials> {
     // Belt and braces: callers already gated, but this function must never
@@ -192,7 +192,7 @@ fn resolve_credentials_for_identity(
         return None;
     }
     config.verify_provider_identity(identity).ok()?;
-    let resolved = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+    let resolved = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
         config,
         identity,
         Some(model),
@@ -384,7 +384,7 @@ pub fn plan_suggestion_launch_with_config(
 /// Reusable static client — avoids creating a new connection pool per request.
 fn suggestion_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(codewhale_release::tls::reqwest_client)
+    CLIENT.get_or_init(coding_assistant_release::tls::reqwest_client)
 }
 
 /// Generate a follow-up prompt suggestion based on recent messages.
@@ -402,9 +402,9 @@ pub async fn generate_suggestion(
     // Suggestions are model output derived from the just-completed
     // interactive transcript. They therefore participate in the same
     // attached CWC run even though this narrow adapter owns a raw reqwest
-    // client instead of a `CodewhaleClient`. Retain the permit through decode
+    // client instead of a `CodingAssistantClient`. Retain the permit through decode
     // so Runtime Chat cannot overlap or project a second inference lifecycle.
-    let _inference = codewhale_engine::client::acquire_remote_control_inference_participant().await;
+    let _inference = coding_assistant_engine::client::acquire_remote_control_inference_participant().await;
     let client = suggestion_client();
     let mut body = serde_json::json!({
         "model": model,
@@ -429,9 +429,9 @@ pub async fn generate_suggestion(
         "temperature": 0.3,
         "stream": false
     });
-    codewhale_engine::client::apply_openrouter_vendor(&mut body, openrouter_vendor);
+    coding_assistant_engine::client::apply_openrouter_vendor(&mut body, openrouter_vendor);
 
-    let url = codewhale_engine::client::api_url(base_url, "chat/completions");
+    let url = coding_assistant_engine::client::api_url(base_url, "chat/completions");
     // Never log the raw request URL: a base URL can carry credentials in its
     // userinfo or in a query token. The redacted endpoint identity keeps the
     // line diagnosable without carrying either.
@@ -451,8 +451,8 @@ pub async fn generate_suggestion(
     // does not grow a provider enum of its own.
     if endpoint_identity(&url).contains("openrouter.ai") {
         request = request
-            .header("HTTP-Referer", "https://codewhale.net")
-            .header("X-Title", "Codewhale");
+            .header("HTTP-Referer", "https://coding-assistant.net")
+            .header("X-Title", "CodingAssistant");
     }
     let response = match request.send().await {
         Ok(r) => r,
@@ -513,7 +513,7 @@ pub async fn generate_suggestion(
 }
 
 /// Extract the first text line from a single message.
-fn message_summary(m: &codewhale_models::Message) -> Option<String> {
+fn message_summary(m: &coding_assistant_models::Message) -> Option<String> {
     let role = match m.role.as_str() {
         "user" => "User",
         "assistant" => "Assistant",
@@ -523,7 +523,7 @@ fn message_summary(m: &codewhale_models::Message) -> Option<String> {
         .content
         .iter()
         .filter_map(|block| match block {
-            codewhale_models::ContentBlock::Text { text, .. } => Some(text.as_str()),
+            coding_assistant_models::ContentBlock::Text { text, .. } => Some(text.as_str()),
             _ => None,
         })
         .collect::<Vec<_>>()
@@ -546,7 +546,7 @@ fn message_summary(m: &codewhale_models::Message) -> Option<String> {
 
 /// Build a one-line-per-message summary of recent conversation context.
 /// Takes the last N messages, skipping tool-only messages.
-pub fn summarize_recent_messages(messages: &[codewhale_models::Message], limit: usize) -> String {
+pub fn summarize_recent_messages(messages: &[coding_assistant_models::Message], limit: usize) -> String {
     let start = messages.len().saturating_sub(limit);
     messages[start..]
         .iter()
@@ -566,7 +566,7 @@ mod tests {
         plan_suggestion_launch_with_config, resolve_credentials_for_identity,
     };
     use crate::test_support::{EnvVarGuard, TestEnvLock, lock_test_env};
-    use codewhale_runtime::config::ProvidersConfig;
+    use coding_assistant_runtime::config::ProvidersConfig;
     use wiremock::matchers::{method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -621,7 +621,7 @@ mod tests {
             .mount(&server)
             .await;
 
-        let ownership = codewhale_engine::client::acquire_runtime_chat_inference_ownership().await;
+        let ownership = coding_assistant_engine::client::acquire_runtime_chat_inference_ownership().await;
         let base_url = format!("{}/v1", server.uri());
         let mut suggestion = tokio::spawn(async move {
             generate_suggestion(
@@ -1326,9 +1326,9 @@ mod tests {
         let guards = [
             "DEEPSEEK_API_KEY",
             "DEEPSEEK_API_KEY_SOURCE",
-            "CODEWHALE_CLI_API_KEY",
+            "CODING_ASSISTANT_CLI_API_KEY",
             "DEEPSEEK_BASE_URL",
-            "CODEWHALE_BASE_URL",
+            "CODING_ASSISTANT_BASE_URL",
         ]
         .into_iter()
         .map(EnvVarGuard::remove)
@@ -1360,7 +1360,7 @@ mod tests {
         let mut config = {
             let __cw_config_init_1_0 = Some("openrouter".to_string());
             let __cw_config_init_1_1 = Some(ProvidersConfig {
-                openrouter: codewhale_runtime::config::ProviderConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("fixture-openrouter-key".to_string()),
                     base_url: Some("http://127.0.0.1:18080/v1".to_string()),
                     model: Some("fixture/model".to_string()),
@@ -1374,7 +1374,7 @@ mod tests {
             __cw_config_init_1_value.providers = __cw_config_init_1_1;
             __cw_config_init_1_value
         };
-        let client = codewhale_engine::client::CodewhaleClient::new(&config).unwrap();
+        let client = coding_assistant_engine::client::CodingAssistantClient::new(&config).unwrap();
         let authority =
             SuggestionRouteAuthority::from_receipt_for_test(client.turn_route_receipt());
         let route = SuggestionRouteSnapshot {
@@ -1412,10 +1412,10 @@ mod tests {
         let identity = config
             .resolve_provider_identity("deepseek")
             .expect("test config must expose the deepseek identity");
-        let resolved = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+        let resolved = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
             config,
             &identity,
-            Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL),
         )
         .expect("test config must resolve the deepseek route");
         let model = resolved.model.clone();
@@ -1428,17 +1428,17 @@ mod tests {
             model,
             auto_model: false,
             receipt: Some(validated.client.turn_route_receipt()),
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 billing_surface: None,
                 endpoint_fingerprint: None,
                 openrouter_vendor: None,
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Unknown,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Unknown,
                 dispatched_at: chrono::Utc::now(),
             }),
-            base_url: codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL
+            base_url: coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL
                 .to_string(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }
     }
 
@@ -1545,7 +1545,7 @@ mod tests {
         let identity = config
             .resolve_provider_identity("deepseek")
             .expect("deepseek identity");
-        let actual_base_url = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+        let actual_base_url = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
             &config,
             &identity,
             Some(&route.model),
@@ -1782,16 +1782,16 @@ mod tests {
                     DEEPSEEK_BASE,
                     DEEPSEEK_KEY,
                 )),
-                billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+                billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                     billing_surface: None,
                     endpoint_fingerprint: None,
                     openrouter_vendor: None,
                     provider_live_pricing: None,
-                    billing_mode: codewhale_engine::cost_status::RouteBillingMode::Unknown,
+                    billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Unknown,
                     dispatched_at: chrono::Utc::now(),
                 }),
                 base_url: DEEPSEEK_BASE.to_string(),
-                billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+                billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
             };
             assert!(
                 capture_route_authority(&route).is_none(),

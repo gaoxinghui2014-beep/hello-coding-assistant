@@ -1,5 +1,5 @@
 {
-  "scope": {"tenant":"local","user":"local","workspace":"codewhale"},
+  "scope": {"tenant":"local","user":"local","workspace":"coding-assistant"},
   "kind":"decision",
   "title":"Keep volatile recall out of the frozen prompt prefix",
   "body":"Append new recall as tool/history messages. Do not rewrite the system prompt on every turn.",
@@ -7,7 +7,7 @@
   "tags":["context","cache","architecture"],
   "confidence":0.8,
   "importance":0.9,
-  "evidence":[{"kind":"user","uri":"codewhale://session/demo/message/1","locator":"explicit design decision","observed_at":0}],
+  "evidence":[{"kind":"user","uri":"coding-assistant://session/demo/message/1","locator":"explicit design decision","observed_at":0}],
   "dependencies":{},
   "parent_ids":[]
 }

@@ -5,7 +5,7 @@ use super::tests::{
     openrouter_client_for,
 };
 use super::*;
-use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use wiremock::matchers::{method, path};
@@ -17,7 +17,7 @@ const CURSOR: &str = "cursor/second +?&=雪-canary";
 #[tokio::test]
 async fn chatgpt_models_http_preserves_gpt_63_astra_metadata() {
     let server = MockServer::start().await;
-    let client = CodewhaleClient::new(&{
+    let client = CodingAssistantClient::new(&{
         let __cw_config_init_0_0 = Some("openai-codex".into());
         let __cw_config_init_0_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
@@ -57,7 +57,7 @@ async fn chatgpt_models_http_preserves_gpt_63_astra_metadata() {
 #[tokio::test]
 async fn chatgpt_models_http_uses_visible_roster_and_rejects_secret_labels() {
     let server = MockServer::start().await;
-    let client = CodewhaleClient::new(&{
+    let client = CodingAssistantClient::new(&{
         let __cw_config_init_0_0 = Some("openai-codex".into());
         let __cw_config_init_0_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
@@ -146,8 +146,8 @@ async fn chatgpt_models_http_uses_visible_roster_and_rejects_secret_labels() {
     );
 }
 
-fn anthropic_client(base_url: &str) -> CodewhaleClient {
-    let mut client = CodewhaleClient::new(&{
+fn anthropic_client(base_url: &str) -> CodingAssistantClient {
+    let mut client = CodingAssistantClient::new(&{
         let __cw_config_init_1_0 = Some("anthropic".into());
         let __cw_config_init_1_1 = Some(ProvidersConfig {
             anthropic: ProviderConfig {
@@ -317,7 +317,7 @@ async fn anthropic_after_id_completes_both_public_consumers_with_frozen_headers(
 async fn unpaginated_rosters_stay_single_request_and_unknown_continuation_refuses() {
     for go in [false, true] {
         let server = MockServer::start().await;
-        let id = codewhale_config::opencode_go_models()[0];
+        let id = coding_assistant_config::opencode_go_models()[0];
         mount_models_json(&server, 200, json!({"data":[{"id":id}]})).await;
         let mut client = if go {
             opencode_go_client_for(&server)
@@ -393,7 +393,7 @@ async fn opencode_go_published_unpaginated_roster_keeps_documented_protocols() {
         )
         .mount(&server)
         .await;
-    let mut client = CodewhaleClient::new(&{
+    let mut client = CodingAssistantClient::new(&{
         let __cw_config_init_2_0 = Some("opencode-go".into());
         let __cw_config_init_2_1 = Some(ProvidersConfig {
             opencode_go: ProviderConfig {
@@ -439,7 +439,7 @@ async fn opencode_go_published_unpaginated_roster_keeps_documented_protocols() {
         assert_eq!(row.provider, "opencode-go");
         assert_eq!(
             Some(row.endpoint_key.as_str()),
-            codewhale_config::opencode_go_endpoint_key(&row.wire_model_id)
+            coding_assistant_config::opencode_go_endpoint_key(&row.wire_model_id)
         );
         assert_eq!(row.canonical_model, None);
         assert_eq!(row.family, None);
@@ -866,7 +866,7 @@ async fn existing_provider_parsers_own_cross_page_duplicates_and_full_metadata()
             json!([{
                 "id":"same/model", "context_length":32000,
                 "pricing":{"prompt":"0.000001", "completion":"0.000002"},
-                "codewhale":{"protocol":"anthropic-messages", "default":true}
+                "coding-assistant":{"protocol":"anthropic-messages", "default":true}
             }]),
             Some("next"),
         ),
@@ -878,7 +878,7 @@ async fn existing_provider_parsers_own_cross_page_duplicates_and_full_metadata()
          "pricing":{"prompt":"0.000003", "completion":"0.000004", "input_cache_read":"0.0000003"},
          "supported_features":["vision"], "supported_parameters":["tools", "reasoning"],
          "architecture":{"input_modalities":["text","image"],"output_modalities":["text"]},
-         "codewhale":{"protocol":"chat-completions"}}
+         "coding-assistant":{"protocol":"chat-completions"}}
     ]), None)).await;
     let body = collect_fixture(&server, MODELS_FETCH_LIMITS).await.unwrap();
     let openrouter = parse_openrouter_models_response(&body).unwrap();
@@ -898,12 +898,12 @@ async fn existing_provider_parsers_own_cross_page_duplicates_and_full_metadata()
         parse_baseten_models_response(&body).unwrap_err(),
         CatalogRefreshError::InvalidResponse
     );
-    let codewhale =
-        codewhale_catalog_offerings_from_body(&body, "codewhale", "fixture-fp", 42).unwrap();
-    assert_eq!(codewhale.len(), 2);
-    assert_eq!(codewhale[0].endpoint_key, "messages");
-    assert!(codewhale[0].default_for_provider);
-    assert_eq!(codewhale[1].endpoint_key, "chat");
+    let coding_assistant =
+        coding_assistant_catalog_offerings_from_body(&body, "coding-assistant", "fixture-fp", 42).unwrap();
+    assert_eq!(coding_assistant.len(), 2);
+    assert_eq!(coding_assistant[0].endpoint_key, "messages");
+    assert!(coding_assistant[0].default_for_provider);
+    assert_eq!(coding_assistant[1].endpoint_key, "chat");
 
     server.reset().await;
     mount_page(
@@ -1011,7 +1011,7 @@ fn prime_intellect_catalog_filters_non_chat_modalities_and_reads_mtok_pricing() 
     let delta = catalog_delta_from_models_body(
         ProviderKind::Custom,
         "prime".to_string(),
-        codewhale_config::catalog::PRIME_INTELLECT_BASE_URL,
+        coding_assistant_config::catalog::PRIME_INTELLECT_BASE_URL,
         &body,
         &[],
     )
@@ -1084,7 +1084,7 @@ fn prime_intellect_catalog_filters_non_chat_modalities_and_reads_mtok_pricing() 
     let edge_delta = catalog_delta_from_models_body(
         ProviderKind::Custom,
         "prime".to_string(),
-        codewhale_config::catalog::PRIME_INTELLECT_BASE_URL,
+        coding_assistant_config::catalog::PRIME_INTELLECT_BASE_URL,
         &edge_body,
         &[],
     )
@@ -1110,7 +1110,7 @@ fn prime_intellect_catalog_filters_non_chat_modalities_and_reads_mtok_pricing() 
         catalog_delta_from_models_body(
             ProviderKind::Custom,
             "prime".to_string(),
-            codewhale_config::catalog::PRIME_INTELLECT_BASE_URL,
+            coding_assistant_config::catalog::PRIME_INTELLECT_BASE_URL,
             &only_non_chat,
             &[],
         )
@@ -1123,7 +1123,7 @@ fn prime_intellect_catalog_filters_non_chat_modalities_and_reads_mtok_pricing() 
         catalog_delta_from_models_body(
             ProviderKind::Custom,
             "prime".to_string(),
-            codewhale_config::catalog::PRIME_INTELLECT_BASE_URL,
+            coding_assistant_config::catalog::PRIME_INTELLECT_BASE_URL,
             &all_malformed,
             &[],
         )
@@ -1183,7 +1183,7 @@ async fn later_page_failure_preserves_complete_same_scope_cache_and_observation_
 fn assert_no_canaries(error: &anyhow::Error) {
     let surfaced = format!(
         "{error:#} {error:?} {:?}",
-        codewhale_runtime::retry_status::snapshot()
+        coding_assistant_runtime::retry_status::snapshot()
     );
     for canary in [KEY, CURSOR, "cursor%2Fsecond", "custom-header-canary"] {
         assert!(
@@ -1232,11 +1232,11 @@ async fn catalog_errors_surface_the_provider_reason_without_client_secrets() {
     )
     .await;
     let client = anthropic_client(&echoing.uri());
-    codewhale_runtime::retry_status::clear();
+    coding_assistant_runtime::retry_status::clear();
     let error = client.list_models().await.unwrap_err();
     assert!(format!("{error:#}").contains(REASON), "{error:#}");
     assert_no_canaries(&error);
-    codewhale_runtime::retry_status::clear();
+    coding_assistant_runtime::retry_status::clear();
 }
 
 #[tokio::test]
@@ -1263,14 +1263,14 @@ async fn later_page_http_and_transport_errors_do_not_expose_cursor_or_key() {
         client.retry.max_retries = 1;
         client.retry.initial_delay = 0.001;
         client.retry.max_delay = 0.001;
-        codewhale_runtime::retry_status::clear();
+        coding_assistant_runtime::retry_status::clear();
         let error = client.list_models().await.unwrap_err();
         assert_no_canaries(&error);
         if !isolated {
-            assert!(codewhale_runtime::retry_status::snapshot().is_failed());
+            assert!(coding_assistant_runtime::retry_status::snapshot().is_failed());
         }
         assert_eq!(server.received_requests().await.unwrap().len(), 3);
-        codewhale_runtime::retry_status::clear();
+        coding_assistant_runtime::retry_status::clear();
 
         server.reset().await;
         mount_page(
@@ -1332,7 +1332,7 @@ async fn later_page_http_and_transport_errors_do_not_expose_cursor_or_key() {
     );
     server.abort();
     let _ = server.await;
-    codewhale_runtime::retry_status::clear();
+    coding_assistant_runtime::retry_status::clear();
 }
 
 #[tokio::test]
@@ -1453,7 +1453,7 @@ async fn custom_messages_wire_listing_authenticates_with_bearer() {
             ..ProviderConfig::default()
         },
     );
-    let client = CodewhaleClient::new(&{
+    let client = CodingAssistantClient::new(&{
         let __cw_config_init_3_0 = Some("relay-messages-wire".to_string());
         let __cw_config_init_3_1 = Some(providers);
         let mut __cw_config_init_3_value: Config = Config::default();
@@ -1502,7 +1502,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
     let _env = crate::test_support::lock_test_env();
     let _live = crate::provider_lake::lock_live_snapshot();
     let home = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     crate::provider_catalog_live::reset_cache_for_test();
     crate::provider_lake::clear_live_snapshot();
     let gateway = MockServer::start().await;
@@ -1522,7 +1522,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
         .provider_config_for_mut(&identity)
         .unwrap()
         .model = Some("deepseek-v4-pro".into());
-    let prior = CodewhaleClient::new(&prior_config).unwrap();
+    let prior = CodingAssistantClient::new(&prior_config).unwrap();
     let payload = json!({"data":[
         {"id":"step-5","name":"Step 5","type":"chat","modalities":{"input":["text","image/jpeg","image/png","image/gif","image/webp"],"output":["text"]},"api":{"chat-completions":{"base_url":chat}},"capabilities":{"tools":{"supported":true},"reasoning":{"supported":true}},"limit":{"context":1000000,"output":65536}},
         {"id":"different-wire","type":"chat","api":{"responses":{"base_url":chat},"chat-completions":{"base_url":chat}}},
@@ -1571,7 +1571,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
         7
     );
     assert_eq!(
-        CodewhaleClient::for_catalog_refresh(&config)
+        CodingAssistantClient::for_catalog_refresh(&config)
             .unwrap()
             .list_models()
             .await
@@ -1614,7 +1614,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
     .unwrap();
     assert_eq!(
         route.candidate.capabilities().image_input,
-        codewhale_config::route::CapabilityState::Supported
+        coding_assistant_config::route::CapabilityState::Supported
     );
     let prior_request = translation_message_request(
         "First account refresh",
@@ -1631,7 +1631,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
             .iter()
             .all(|request| request.method.as_str() == "GET")
     );
-    let client = CodewhaleClient::new(&config).unwrap();
+    let client = CodingAssistantClient::new(&config).unwrap();
     assert_eq!(client.base_url(), chat);
     for denied in [
         "decision",
@@ -1682,7 +1682,7 @@ async fn authenticated_go_catalog_drives_the_native_model_endpoint() {
     Mock::given(method("GET")).and(path("/inference/go/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":[{"id":"safe","type":"chat","api":{"chat-completions":{"base_url":chat}},"modalities":{"input":[KEY],"output":["text"]}}]})))
         .mount(&gateway).await;
-    let listing = CodewhaleClient::for_catalog_refresh(&config).unwrap();
+    let listing = CodingAssistantClient::for_catalog_refresh(&config).unwrap();
     assert!(listing.list_models().await.is_err());
     assert!(listing.fetch_catalog_delta().await.is_err());
     crate::provider_catalog_live::reset_cache_for_test();

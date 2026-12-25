@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use codewhale_account_cli::device_connector::ACCOUNT_CONNECTOR_URL;
-use codewhale_mcp::config::McpServerConfig;
-use codewhale_runtime::{credentials::AuthContext, runtime_control::owner_work};
+use coding_assistant_account_cli::device_connector::ACCOUNT_CONNECTOR_URL;
+use coding_assistant_mcp::config::McpServerConfig;
+use coding_assistant_runtime::{credentials::AuthContext, runtime_control::owner_work};
 use reqwest::{Request, Response, StatusCode, header};
 
 use super::http_client::McpHttpAuth;
 
-pub(crate) const SERVER: &str = "codewhale-account";
-const UNAVAILABLE: &str = "Codewhale account connector access is unavailable. Check device sign-in and project MCP approval.";
+pub(crate) const SERVER: &str = "coding-assistant-account";
+const UNAVAILABLE: &str = "Coding Assistant account connector access is unavailable. Check device sign-in and project MCP approval.";
 
 pub(crate) fn validate_definition(name: &str, server: &McpServerConfig) -> Result<()> {
     if name != SERVER {
@@ -147,7 +147,7 @@ pub(super) async fn dispatch(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::credentials::context::McpAccountConnector;
+    use coding_assistant_runtime::credentials::context::McpAccountConnector;
     use serde_json::{Value, json};
     use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -231,7 +231,7 @@ mod tests {
             owner_matches: true.into(),
             change_during_issue: true,
         });
-        let mut config = codewhale_mcp::config::McpConfig::default();
+        let mut config = coding_assistant_mcp::config::McpConfig::default();
         config.servers.insert(SERVER.to_owned(), definition());
         let mut pool = crate::mcp::McpPool::new_with_auth_context(config, grant.clone());
         pool.insert_test_connection(SERVER, &["private_tool"], Some("private instructions"));
@@ -281,8 +281,8 @@ mod tests {
         assert!(validate_definition(SERVER, &definition).is_ok());
         assert!(!crate::mcp::oauth::server_supports_oauth_login(&definition));
         let mut cloud = definition.clone();
-        cloud.bearer_token_env_var = Some("CODEWHALE_PLUGINS_TOKEN".into());
-        assert!(validate_definition("codewhale-plugins", &cloud).is_ok());
+        cloud.bearer_token_env_var = Some("CODING_ASSISTANT_PLUGINS_TOKEN".into());
+        assert!(validate_definition("coding-assistant-plugins", &cloud).is_ok());
         assert!(validate_definition(SERVER, &cloud).is_err());
         let grant = Grant {
             active: AtomicBool::new(true),
@@ -290,7 +290,7 @@ mod tests {
             change_during_issue: false,
         };
         assert_eq!(
-            McpHttpAuth::generation(&grant, "codewhale-plugins", &cloud),
+            McpHttpAuth::generation(&grant, "coding-assistant-plugins", &cloud),
             None
         );
         assert!(McpHttpAuth::generation(&grant, SERVER, &definition).is_some());
@@ -333,7 +333,7 @@ mod tests {
     #[tokio::test]
     async fn account_connector_dispatch_is_sensitive_and_never_follows_redirects_or_replays() {
         let process: Arc<dyn AuthContext> =
-            Arc::new(codewhale_runtime::credentials::context::ProcessAuthContext);
+            Arc::new(coding_assistant_runtime::credentials::context::ProcessAuthContext);
         assert!(bind(&process, &definition()).await.is_err());
         for status in [200, 301, 307, 401, 403, 503] {
             let grant = Arc::new(Grant {

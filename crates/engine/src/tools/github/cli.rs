@@ -6,7 +6,7 @@
 use serde_json::Value;
 
 use crate::tools::spec::{ToolContext, ToolError};
-use codewhale_dependencies::ExternalTool;
+use coding_assistant_dependencies::ExternalTool;
 
 const DEFAULT_GH: &str = "/opt/homebrew/bin/gh";
 const FALLBACK_GH_PATHS: &[&str] = &[
@@ -19,7 +19,7 @@ const FALLBACK_GH_PATHS: &[&str] = &[
 const GH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 fn gh_bin() -> String {
-    if let Ok(bin) = std::env::var("CODEWHALE_GH_BIN").or_else(|_| std::env::var("DEEPSEEK_GH_BIN"))
+    if let Ok(bin) = std::env::var("CODING_ASSISTANT_GH_BIN").or_else(|_| std::env::var("DEEPSEEK_GH_BIN"))
     {
         return bin;
     }
@@ -33,7 +33,7 @@ fn gh_bin() -> String {
 
 pub(super) async fn run_gh_text(context: &ToolContext, args: &[&str]) -> Result<String, ToolError> {
     let mut command = tokio::process::Command::new(gh_bin());
-    codewhale_util::utils::suppress_tokio_console_window(&mut command);
+    coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
     command
         .args(args)
         .env("GH_PROMPT_DISABLED", "1")
@@ -46,7 +46,7 @@ pub(super) async fn run_gh_text(context: &ToolContext, args: &[&str]) -> Result<
             () = cancel.cancelled() => {}
         }
     };
-    let run = codewhale_runtime::process_tree::contained_output_until(&mut command, stop)
+    let run = coding_assistant_runtime::process_tree::contained_output_until(&mut command, stop)
         .await
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
@@ -83,7 +83,7 @@ pub(super) async fn run_gh_json(context: &ToolContext, args: &[&str]) -> Result<
 }
 
 pub(super) fn ensure_github_repo(context: &ToolContext) -> Result<(), ToolError> {
-    let out = codewhale_dependencies::Git::output(
+    let out = coding_assistant_dependencies::Git::output(
         &["rev-parse", "--is-inside-work-tree"],
         &context.workspace,
     )
@@ -98,7 +98,7 @@ pub(super) fn ensure_github_repo(context: &ToolContext) -> Result<(), ToolError>
 }
 
 pub(super) fn git_status_porcelain(context: &ToolContext) -> Result<String, ToolError> {
-    let out = codewhale_dependencies::Git::status_command(&context.workspace)
+    let out = coding_assistant_dependencies::Git::status_command(&context.workspace)
         .map_err(|e| ToolError::execution_failed(format!("failed to prepare git status: {e}")))?
         .arg("--porcelain")
         .output()
@@ -199,7 +199,7 @@ pub(super) async fn host_gh(
     input: Option<&[u8]>,
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<String, ToolError> {
-    use codewhale_net::network_policy::Decision;
+    use coding_assistant_net::network_policy::Decision;
     if context
         .tool_authority
         .as_ref()
@@ -219,14 +219,14 @@ pub(super) async fn host_gh(
         ));
     }
     let mut command = if let Ok(binary) =
-        std::env::var("CODEWHALE_GH_BIN").or_else(|_| std::env::var("DEEPSEEK_GH_BIN"))
+        std::env::var("CODING_ASSISTANT_GH_BIN").or_else(|_| std::env::var("DEEPSEEK_GH_BIN"))
     {
         tokio::process::Command::new(binary)
     } else {
-        codewhale_dependencies::Gh::tokio_command()
+        coding_assistant_dependencies::Gh::tokio_command()
             .ok_or_else(|| ToolError::not_available("gh CLI is unavailable"))?
     };
-    codewhale_util::utils::suppress_tokio_console_window(&mut command);
+    coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
     command
         .args(args)
         .args(["--repo", &target.repo])
@@ -243,7 +243,7 @@ pub(super) async fn host_git(
     args: &[&str],
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<String, ToolError> {
-    let mut command = codewhale_dependencies::Git::tokio_command()
+    let mut command = coding_assistant_dependencies::Git::tokio_command()
         .ok_or_else(|| ToolError::not_available("git is unavailable"))?;
     command.args(args).current_dir(&context.workspace);
     host_output(&mut command, &[], cancel, "Git repository inspection").await
@@ -252,7 +252,7 @@ pub(super) async fn host_git_status(
     context: &ToolContext,
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<String, ToolError> {
-    let command = codewhale_dependencies::Git::status_command(&context.workspace)
+    let command = coding_assistant_dependencies::Git::status_command(&context.workspace)
         .map_err(|error| ToolError::not_available(format!("git is unavailable: {error}")))?;
     let mut command = tokio::process::Command::from(command);
     command.arg("--porcelain=v1");
@@ -267,7 +267,7 @@ async fn host_output(
     if cancel.is_cancelled() {
         return Err(ToolError::not_available("GitHub operation cancelled"));
     }
-    let output = codewhale_runtime::process_tree::contained_output_with_input_bounded(
+    let output = coding_assistant_runtime::process_tree::contained_output_with_input_bounded(
         command,
         input.to_vec(),
         1024 * 1024,

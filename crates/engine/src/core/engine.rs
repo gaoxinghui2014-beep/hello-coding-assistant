@@ -16,9 +16,9 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use codewhale_app_server_protocol::runtime::DynamicToolSpec;
-use codewhale_config::route::CapabilityState;
-use codewhale_execpolicy::{AskForApproval, ExecPolicyContext};
+use coding_assistant_app_server_protocol::runtime::DynamicToolSpec;
+use coding_assistant_config::route::CapabilityState;
+use coding_assistant_execpolicy::{AskForApproval, ExecPolicyContext};
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ use tokio::sync::{Mutex as AsyncMutex, RwLock, mpsc};
 use tokio_util::sync::CancellationToken;
 
 use crate::approval_log::ApprovalReceiptStore;
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 use crate::compaction::{
     CompactionConfig, PreparedCompactionEnvelope, compact_messages_with_todos,
 };
@@ -58,26 +58,26 @@ use crate::tools::subagent::{
 use crate::tools::todo::{SharedTodoList, new_shared_todo_list};
 use crate::tools::user_input::{UserInputRequest, UserInputResponse};
 use crate::tools::{ToolContext, ToolRegistryBuilder};
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_agent_contract::worker_profile::WorkerRuntimeProfile;
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
-use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity, StreamError};
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_mcp::config::McpConfig;
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile;
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
+use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity, StreamError};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_mcp::config::McpConfig;
 #[cfg(test)]
-use codewhale_models::ToolCaller;
-use codewhale_models::{
+use coding_assistant_models::ToolCaller;
+use coding_assistant_models::{
     ContentBlock, ContentBlockStart, Delta, Message, OUTPUT_CEILING_STOP_REASON, StreamEvent,
     SystemPrompt, Tool, Usage, is_incomplete_stop_reason, is_output_limit_stop_reason,
     stop_contradicts_output_ceiling, stop_reason_detail,
 };
-use codewhale_runtime::config::{Config, DEFAULT_MAX_SUBAGENTS};
-use codewhale_runtime::features::{Feature, Features};
-use codewhale_runtime::working_set::WorkingSet;
-use codewhale_snapshot::{WorkspaceSnapshotKind, WorkspaceSnapshotRef};
-use codewhale_util::utils::spawn_supervised;
+use coding_assistant_runtime::config::{Config, DEFAULT_MAX_SUBAGENTS};
+use coding_assistant_runtime::features::{Feature, Features};
+use coding_assistant_runtime::working_set::WorkingSet;
+use coding_assistant_snapshot::{WorkspaceSnapshotKind, WorkspaceSnapshotRef};
+use coding_assistant_util::utils::spawn_supervised;
 
 #[cfg(test)]
 use super::authority::agent_approval_mode_for_turn;
@@ -91,8 +91,8 @@ use super::ops::{
 };
 use super::session::Session;
 use super::turn::{TurnContext, format_snapshot_label, post_turn_snapshot};
-use codewhale_core::tool_parser;
-use codewhale_models::Role;
+use coding_assistant_core::tool_parser;
+use coding_assistant_models::Role;
 
 const ENGINE_OP_CHANNEL_CAPACITY: usize = 32;
 /// Bound on the sub-agent completion inbox (#6147). One completion per
@@ -115,11 +115,11 @@ const GOAL_CONTINUATION_FAILURE_DETAIL_MAX_BYTES: usize = 512;
 const PLAN_SHELL_NETWORK_DENIED_HINT: &str = "Shell command blocked: in Plan mode shell commands run in a read-only sandbox with no writes and no network access. The user can change modes with /mode.";
 
 fn context_pressure_message(usage_percent: f64) -> Option<&'static str> {
-    if usage_percent >= codewhale_runtime::context_budget::CONTEXT_CRITICAL_THRESHOLD_PERCENT {
+    if usage_percent >= coding_assistant_runtime::context_budget::CONTEXT_CRITICAL_THRESHOLD_PERCENT {
         Some(
             "Context pressure: critical — CRITICAL: stop expanding scope; run /compact immediately or finish the current task",
         )
-    } else if usage_percent >= codewhale_runtime::context_budget::CONTEXT_WARNING_THRESHOLD_PERCENT
+    } else if usage_percent >= coding_assistant_runtime::context_budget::CONTEXT_WARNING_THRESHOLD_PERCENT
     {
         Some(
             "Context pressure: warning — ESCALATED: prefer /compact, narrow scope, or finish the current task",
@@ -132,7 +132,7 @@ fn context_pressure_message(usage_percent: f64) -> Option<&'static str> {
 fn state_unreachable_reason(error: &anyhow::Error) -> Option<&'static str> {
     for cause in error.chain() {
         if let Some(io_error) = cause.downcast_ref::<std::io::Error>() {
-            if codewhale_config::private_directory::error_is_filesystem_loop(io_error) {
+            if coding_assistant_config::private_directory::error_is_filesystem_loop(io_error) {
                 return Some("is a symlink loop");
             }
             if io_error.kind() == std::io::ErrorKind::NotFound {
@@ -154,10 +154,10 @@ pub const PERMISSION_POSTURE_LINE: &str = "Current permission posture: ";
 /// The one system prompt for an isolated Runtime Chat session. The engine owns
 /// it; the Runtime Chat relay sends the same text (plus any account chat
 /// instructions) so the two never drift apart (#6517).
-pub const ISOLATED_CHAT_SYSTEM_PROMPT: &str = "You are Codewhale Chat. Answer the user's request directly and conversationally. This is an isolated chat-only session: no local project, workspace, memory, skill, account, credential, path, or runtime context is available or implied. Do not claim to inspect or change local files, run tools, or perform work execution.";
+pub const ISOLATED_CHAT_SYSTEM_PROMPT: &str = "You are Coding Assistant Chat. Answer the user's request directly and conversationally. This is an isolated chat-only session: no local project, workspace, memory, skill, account, credential, path, or runtime context is available or implied. Do not claim to inspect or change local files, run tools, or perform work execution.";
 
 pub fn sanitize_isolated_chat_attachments(mut text: String) -> String {
-    let references = codewhale_core::media_attachment_references(&text);
+    let references = coding_assistant_core::media_attachment_references(&text);
     for reference in references.into_iter().rev() {
         let replacement = if text[reference.start_byte..reference.end_byte].ends_with('\n') {
             "[Attachment omitted: Runtime Chat cannot read local file references.]\n"
@@ -286,7 +286,7 @@ pub struct EngineConfig {
     pub model: String,
     /// Route/offering limits for the active provider+model, when the runtime
     /// route resolver had concrete catalog facts.
-    pub active_route_limits: Option<codewhale_config::route::RouteLimits>,
+    pub active_route_limits: Option<coding_assistant_config::route::RouteLimits>,
     /// Workspace root for tool execution and file operations.
     pub workspace: PathBuf,
     /// Host-owned conversation id the engine adopts at construction.
@@ -303,7 +303,7 @@ pub struct EngineConfig {
     ///
     /// When unset, the worker ledger and complete transcript artifacts
     /// retain their historical location under
-    /// `workspace/.codewhale/state`. Embedders may set a session-scoped root
+    /// `workspace/.coding-assistant/state`. Embedders may set a session-scoped root
     /// to separate that control-plane state from the execution workspace.
     /// Child cwd and file authority still derive from `workspace`; hosts using
     /// distinct state roots for the same workspace must coordinate conflicting
@@ -325,13 +325,13 @@ pub struct EngineConfig {
     /// Directory containing discoverable skills.
     pub skills_dir: PathBuf,
     /// Session-pinned skill discovery, bundle policy and ambient index limits.
-    pub skills_config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+    pub skills_config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
     pub agent_preset: Option<String>,
     pub session_role: Option<crate::session_roles::SessionRole>,
     /// Immutable plugin authority snapshot scoped to `workspace`. Normal App
     /// hosts provide this explicitly; headless/embed callers that leave it
     /// unset receive a fresh workspace-specific snapshot in [`Engine::new`].
-    pub plugin_registry: Option<Arc<codewhale_plugins::PluginRegistry>>,
+    pub plugin_registry: Option<Arc<coding_assistant_plugins::PluginRegistry>>,
     /// Sources injected as `<instructions source="…">` blocks in the system
     /// prompt (#454). Each entry is either a disk path (read at render time)
     /// or an inline string. Loaded in declared order from the user's
@@ -379,12 +379,12 @@ pub struct EngineConfig {
     pub goal_blocked_judge: bool,
     /// Maximum sub-agent recursion depth (default 3). See
     /// `SubAgentRuntime::max_spawn_depth`. Override via
-    /// `[subagents] max_depth = N` in `~/.codewhale/config.toml`.
+    /// `[subagents] max_depth = N` in `~/.coding-assistant/config.toml`.
     pub max_spawn_depth: u32,
     /// Per-domain network policy decider (#135). Shared across the session so
     /// session-scoped approvals (`/network allow <host>`) persist for the
     /// remainder of the run.
-    pub network_policy: Option<codewhale_net::network_policy::NetworkPolicyDecider>,
+    pub network_policy: Option<coding_assistant_net::network_policy::NetworkPolicyDecider>,
     /// Whether to take side-git workspace snapshots before/after each turn.
     pub snapshots_enabled: bool,
     /// Maximum workspace size (in bytes) before snapshots self-disable on
@@ -407,18 +407,18 @@ pub struct EngineConfig {
     /// - reports on each receipt the paths changed since the turn's previous
     ///   one.
     ///
-    /// The TUI and `codewhale exec` set it too, so `/undo` finds each
+    /// The TUI and `coding-assistant exec` set it too, so `/undo` finds each
     /// file-writing call closed by a `post_tool` snapshot. A host that keeps
     /// `false` takes the post-turn snapshot after `TurnComplete`, off its
     /// input path (#234), and snapshots only before file-writing tools.
     pub record_restore_points: bool,
     /// Post-edit LSP diagnostics injection (#136). When `None`, the engine
     /// constructs a disabled manager so the field is always present.
-    pub lsp_config: Option<codewhale_lsp::LspConfig>,
+    pub lsp_config: Option<coding_assistant_lsp::LspConfig>,
     /// Durable runtime services exposed to model-visible tools.
     pub runtime_services: RuntimeToolServices,
     /// Per-role/type sub-agent model overrides already resolved from config.
-    pub subagent_model_overrides: HashMap<String, codewhale_runtime::config::SubagentModelOverride>,
+    pub subagent_model_overrides: HashMap<String, coding_assistant_runtime::config::SubagentModelOverride>,
     /// Merged fleet roster (built-ins + config + personal/workspace agent
     /// files) shared by model-spawned sub-agents and fleet dispatch
     /// (#fleet-roster cutover (v0.8.67)). Defaults to built-ins only; the
@@ -434,7 +434,7 @@ pub struct EngineConfig {
     pub memory_path: PathBuf,
     /// Default directory for Xiaomi MiMo speech/TTS tool outputs.
     pub speech_output_dir: Option<PathBuf>,
-    pub vision_config: Option<codewhale_runtime::config::VisionModelConfig>,
+    pub vision_config: Option<coding_assistant_runtime::config::VisionModelConfig>,
     pub goal_objective: Option<String>,
     pub goal_token_budget: Option<u32>,
     pub goal_status: GoalStatus,
@@ -487,9 +487,9 @@ pub struct EngineConfig {
     /// schemas into DeepSeek beta strict mode.
     pub strict_tool_mode: bool,
     /// Workshop / large-tool-output routing (#548). `None` disables routing.
-    pub workshop: Option<codewhale_config::WorkshopConfig>,
+    pub workshop: Option<coding_assistant_config::WorkshopConfig>,
     /// Which search backend `web_search` should use. Default: Firecrawl.
-    pub search_provider: codewhale_runtime::config::SearchProvider,
+    pub search_provider: coding_assistant_runtime::config::SearchProvider,
     /// Optional Firecrawl key, or required key for other API search providers.
     /// Metaso also falls back to the `METASO_API_KEY` env var.
     /// Baidu also falls back to `BAIDU_SEARCH_API_KEY`.
@@ -499,7 +499,7 @@ pub struct EngineConfig {
     /// `Config::search_native`: `None` lets provider-native search lead on
     /// routes that offer it; `Some(false)` keeps the chosen provider first.
     pub search_native: Option<bool>,
-    pub search_third_party: Option<codewhale_runtime::config::SearchThirdParty>,
+    pub search_third_party: Option<coding_assistant_runtime::config::SearchThirdParty>,
     pub search_consent_implied: bool,
     /// Per-step DeepSeek API timeout for sub-agent `create_message` requests.
     /// Resolved from `[subagents] api_timeout_secs` (clamped to 1..=3600)
@@ -532,7 +532,7 @@ pub struct EngineConfig {
     pub stream_retry_limits: turn_budget::StreamRetryLimits,
     /// Bounded wait for SSE response headers (#6700). Resolved from
     /// `[stream].open_timeout_secs`, then
-    /// `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`; only the awaiting-model
+    /// `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`; only the awaiting-model
     /// heartbeat bound reads it here — the client owns the real timeout.
     pub stream_open_timeout: Duration,
     /// No-progress heartbeat timeout for live sub-agents. Used by the manager
@@ -562,18 +562,18 @@ pub struct EngineConfig {
     pub tool_launcher: Option<Vec<String>>,
     /// User-configured bwrap mount extensions (#5410): extra read-only roots
     /// and writable device nodes such as `/dev/null`.
-    pub bwrap_extensions: codewhale_sandbox::BwrapMountExtensions,
+    pub bwrap_extensions: coding_assistant_sandbox::BwrapMountExtensions,
     /// Sandbox read deny-list (S1). One source of truth for two enforcement
     /// points: the OS wrappers get its subtree paths, and the in-process
     /// file-reading tools consult it directly (they run inside the harness
     /// process and are never wrapped by `sandbox-exec` or `bwrap`).
     /// Defense-in-depth, not a security boundary — see
-    /// `codewhale_sandbox::read_guard` for what it does and does not stop.
-    pub read_denylist: codewhale_sandbox::read_guard::ReadDenylist,
+    /// `coding_assistant_sandbox::read_guard` for what it does and does not stop.
+    pub read_denylist: coding_assistant_sandbox::read_guard::ReadDenylist,
     /// Tool override and plugin configuration (`[tools]` table in config.toml).
     /// Applied to the per-turn tool registry after built-in tools are registered.
     /// When `None`, no overrides or plugin loading occurs.
-    pub tools: Option<codewhale_runtime::config::ToolsConfig>,
+    pub tools: Option<coding_assistant_runtime::config::ToolsConfig>,
     /// Whether tools should follow symbolic links. When `true`, symlinked
     /// directories are traversed by walk-based tools and symlinked paths
     /// that resolve outside the workspace are still allowed (the symlink
@@ -581,10 +581,10 @@ pub struct EngineConfig {
     /// `workspace_follow_symlinks` setting.
     pub workspace_follow_symlinks: bool,
     /// Extra roots the file tools may read and write outside the workspace,
-    /// set by `codewhale exec --add-dir`.
+    /// set by `coding-assistant exec --add-dir`.
     pub extra_trusted_paths: Vec<PathBuf>,
     /// Ask-only permission rules loaded from sibling `permissions.toml`.
-    pub exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine,
+    pub exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine,
     /// Whether turn startup may write terminal title/taskbar OSC sequences.
     /// Interactive TUI sessions enable this; headless and machine-readable
     /// hosts disable it so stdout remains protocol-clean.
@@ -615,7 +615,7 @@ impl Default for EngineConfig {
             mcp_auth_context: Default::default(),
             mcp_oauth_callback_port: None,
             mcp_oauth_callback_url: None,
-            skills_dir: codewhale_skills::default_skills_dir(),
+            skills_dir: coding_assistant_skills::default_skills_dir(),
             skills_config: Default::default(),
             agent_preset: None,
             session_role: None,
@@ -641,7 +641,7 @@ impl Default for EngineConfig {
             network_policy: None,
             snapshots_enabled: true,
             snapshots_max_workspace_bytes:
-                codewhale_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT,
+                coding_assistant_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT,
             record_restore_points: false,
             lsp_config: None,
             runtime_services: RuntimeToolServices::default(),
@@ -655,11 +655,11 @@ impl Default for EngineConfig {
             goal_objective: None,
             goal_token_budget: None,
             goal_status: GoalStatus::Active,
-            goal_max_continuations: codewhale_runtime::goal_loop::DEFAULT_MAX_GOAL_CONTINUATIONS,
+            goal_max_continuations: coding_assistant_runtime::goal_loop::DEFAULT_MAX_GOAL_CONTINUATIONS,
             goal_continuation_delay_seconds: 0,
             goal_enforce_token_budget: false,
             reasoning_only_max_reprompts:
-                codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS,
+                coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS,
             reasoning_only_on_output_limit: false,
             // `None` means "use the built-in nudge". Storing the default text
             // here instead would make an operator's explicit empty string
@@ -671,25 +671,25 @@ impl Default for EngineConfig {
             hook_executor: None,
             locale_tag: "en".to_string(),
             workshop: None,
-            search_provider: codewhale_runtime::config::SearchProvider::default(),
+            search_provider: coding_assistant_runtime::config::SearchProvider::default(),
             search_api_key: None,
             search_base_url: None,
             search_native: None,
             search_third_party: None,
             search_consent_implied: true,
             subagent_api_timeout: Duration::from_secs(
-                codewhale_runtime::config::DEFAULT_SUBAGENT_API_TIMEOUT_SECS,
+                coding_assistant_runtime::config::DEFAULT_SUBAGENT_API_TIMEOUT_SECS,
             ),
             stream_chunk_timeout: Duration::from_secs(
-                codewhale_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS,
+                coding_assistant_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS,
             ),
             turn_wall_clock: turn_budget::resolve_turn_wall_clock(None),
             stream_max_content_bytes: turn_budget::DEFAULT_STREAM_MAX_CONTENT_BYTES,
             stream_max_duration: Duration::from_secs(turn_budget::DEFAULT_STREAM_MAX_DURATION_SECS),
             stream_retry_limits: turn_budget::StreamRetryLimits::default(),
-            stream_open_timeout: codewhale_config::resolve_stream_open_timeout(None),
+            stream_open_timeout: coding_assistant_config::resolve_stream_open_timeout(None),
             subagent_heartbeat_timeout: Duration::from_secs(
-                codewhale_runtime::config::DEFAULT_SUBAGENT_HEARTBEAT_TIMEOUT_SECS,
+                coding_assistant_runtime::config::DEFAULT_SUBAGENT_HEARTBEAT_TIMEOUT_SECS,
             ),
             tools_always_load: HashSet::new(),
             user_input_limits: crate::tools::user_input::UserInputLimits::default(),
@@ -699,19 +699,19 @@ impl Default for EngineConfig {
             // Mirrors `Config::prefers_bwrap`: on unless explicitly opted out.
             prefer_bwrap: true,
             tool_launcher: None,
-            bwrap_extensions: codewhale_sandbox::BwrapMountExtensions::default(),
+            bwrap_extensions: coding_assistant_sandbox::BwrapMountExtensions::default(),
             // Fail-closed (F7): `Engine::new` unconditionally installs this
             // list process-wide via `read_guard::set_active`, so a default
             // here must be the built-in credential-store defaults — an empty
             // list would override the safe fallback and fail open. Mirrors
             // `Config::default`, where `sandbox_read_denylist_defaults`
             // defaults to true.
-            read_denylist: codewhale_sandbox::read_guard::ReadDenylist::build(true, &[], &[]),
+            read_denylist: coding_assistant_sandbox::read_guard::ReadDenylist::build(true, &[], &[]),
             verbosity: None,
             tools: None,
             workspace_follow_symlinks: false,
             extra_trusted_paths: Vec::new(),
-            exec_policy_engine: codewhale_execpolicy::ExecPolicyEngine::new(Vec::new(), Vec::new()),
+            exec_policy_engine: coding_assistant_execpolicy::ExecPolicyEngine::new(Vec::new(), Vec::new()),
             terminal_chrome_enabled: true,
             session_checkpoint_backend: None,
             advisor_config: crate::tools::subagent::AdvisorConfig::disabled(),
@@ -764,9 +764,9 @@ type MockApprovalPublications = Arc<
 #[derive(Clone)]
 pub struct EngineHandle {
     run_completion: Option<tokio::sync::watch::Receiver<Option<EngineRunCompletion>>>,
-    mcp_auth_context: Arc<dyn codewhale_runtime::credentials::AuthContext>,
+    mcp_auth_context: Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     goal_state: SharedGoalState,
-    pub sandbox_enforcement: codewhale_sandbox::policy::SandboxEnforcement,
+    pub sandbox_enforcement: coding_assistant_sandbox::policy::SandboxEnforcement,
     /// Send operations to the engine
     pub tx_op: mpsc::Sender<Op>,
     /// Receive events from the engine
@@ -816,7 +816,7 @@ pub struct EngineHandle {
     mcp_pool_slot: Arc<StdMutex<McpPoolSlot>>,
     owner_surface_attached: bool,
     host_profile: host_profile::EngineHostProfile,
-    exec_policy: codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy: coding_assistant_execpolicy::ExecPolicyEngine,
 }
 
 #[derive(Default)]
@@ -876,7 +876,7 @@ impl CompactionCancellationState {
 }
 
 impl EngineHandle {
-    pub fn mcp_auth_context(&self) -> Arc<dyn codewhale_runtime::credentials::AuthContext> {
+    pub fn mcp_auth_context(&self) -> Arc<dyn coding_assistant_runtime::credentials::AuthContext> {
         Arc::clone(&self.mcp_auth_context)
     }
 
@@ -994,7 +994,7 @@ pub fn redact_tool_blocks(message: &mut Message, redact: impl Fn(&str) -> String
                             if let Some(detail) = &mut question.detail {
                                 *detail = redact(detail);
                             }
-                            if let Some(codewhale_protocol::UserInputIntentEvent::PlanReview {
+                            if let Some(coding_assistant_protocol::UserInputIntentEvent::PlanReview {
                                 approve,
                                 call_id,
                             }) = &mut question.intent
@@ -1051,20 +1051,20 @@ fn redact_json_strings(value: &mut serde_json::Value, redact: &impl Fn(&str) -> 
 }
 
 pub fn compaction_checkpoint_for_restore(
-    messages: &[codewhale_models::Message],
-    system_prompt: Option<codewhale_models::SystemPrompt>,
-) -> Option<codewhale_models::SystemPrompt> {
+    messages: &[coding_assistant_models::Message],
+    system_prompt: Option<coding_assistant_models::SystemPrompt>,
+) -> Option<coding_assistant_models::SystemPrompt> {
     extract_compaction_summary_prompt(system_prompt).or_else(|| {
         // Current Engine projections carry the checkpoint in history,
         // with a stripped system prompt. Only the existing structural
         // validator can authorize a history block as that checkpoint.
         messages.iter().rev().find_map(|message| {
-            if !codewhale_models::turn_classify::is_wire_compaction_checkpoint_message(message) {
+            if !coding_assistant_models::turn_classify::is_wire_compaction_checkpoint_message(message) {
                 return None;
             }
             match &message.content[0] {
-                codewhale_models::ContentBlock::Text { text, .. } => {
-                    Some(codewhale_models::SystemPrompt::Text(text.clone()))
+                coding_assistant_models::ContentBlock::Text { text, .. } => {
+                    Some(coding_assistant_models::SystemPrompt::Text(text.clone()))
                 }
                 _ => None,
             }
@@ -1076,9 +1076,9 @@ pub fn compaction_checkpoint_for_restore(
 /// checkpoints and the compaction checkpoint replaces its summary in place.
 /// Resume acknowledgement compares against this same projection.
 pub fn project_history_for_restore(
-    messages: Vec<codewhale_models::Message>,
-    compaction_checkpoint: Option<&codewhale_models::SystemPrompt>,
-) -> Vec<codewhale_models::Message> {
+    messages: Vec<coding_assistant_models::Message>,
+    compaction_checkpoint: Option<&coding_assistant_models::SystemPrompt>,
+) -> Vec<coding_assistant_models::Message> {
     crate::compaction::restore_compaction_checkpoint(
         crate::runtime_handoff::project_owned_messages_for_restore(messages),
         compaction_checkpoint,
@@ -1107,7 +1107,7 @@ pub struct Engine {
     /// turns keep their already-installed immutable descriptor.
     authoritative_route_config: Option<Arc<parking_lot::RwLock<Config>>>,
     provider_health: crate::provider_readiness::ProviderReadinessHandle,
-    codewhale_client: Option<CodewhaleClient>,
+    coding_assistant_client: Option<CodingAssistantClient>,
     /// Provider-neutral client used by the canonical main turn loop. Concrete
     /// clients remain temporarily available to provider-specific helper tools
     /// while those boundaries migrate independently.
@@ -1116,7 +1116,7 @@ pub struct Engine {
     /// remains the I/O authority while typed routes still validate receipts,
     /// endpoint metadata, and budgets.
     model_client_injected: bool,
-    codewhale_client_error: Option<String>,
+    coding_assistant_client_error: Option<String>,
     api_key_env_only_recovery: Option<String>,
     session: Session,
     /// Instruction-budget notices for the model, delivered through session history.
@@ -1126,8 +1126,8 @@ pub struct Engine {
     /// One lazy, session-scoped working kernel for inline `repl` blocks.
     /// Its context is refreshed before each run, while user-created Python
     /// state stays alive across model turns.
-    repl_kernel: Option<codewhale_repl::PythonRuntime>,
-    repl_kernel_policy: Option<codewhale_sandbox::SandboxPolicy>,
+    repl_kernel: Option<coding_assistant_repl::PythonRuntime>,
+    repl_kernel_policy: Option<coding_assistant_sandbox::SandboxPolicy>,
     subagent_manager: SharedSubAgentManager,
     subagent_execution_limits: Option<SubAgentExecutionLimits>,
     /// The deterministic Auto-Review policy shared with every child runtime
@@ -1177,7 +1177,7 @@ pub struct Engine {
     /// only genuinely stale work.
     mcp_event_generation: u64,
     /// Workspace-scoped immutable plugin catalogue and authority receipts.
-    plugin_registry: Arc<codewhale_plugins::PluginRegistry>,
+    plugin_registry: Arc<coding_assistant_plugins::PluginRegistry>,
     /// This engine's hold on the process-wide extension host (`[features]
     /// extension_host`), carrying `plugin_registry`. `None` with the flag off
     /// and for engines without a plugin snapshot of their own (isolated
@@ -1203,14 +1203,14 @@ pub struct Engine {
     api_provider: ProviderKind,
     /// One captured admitted route. Presentation snapshots derive strings from
     /// it; a changed table cannot be blessed by reinterpreting those strings.
-    api_provider_identity: Option<codewhale_runtime::config::ProviderIdentity>,
-    active_route_limits: Option<codewhale_config::route::RouteLimits>,
+    api_provider_identity: Option<coding_assistant_runtime::config::ProviderIdentity>,
+    active_route_limits: Option<coding_assistant_config::route::RouteLimits>,
     active_context_window: Option<crate::route_runtime::ContextWindowResolution>,
-    active_route_capabilities: codewhale_config::route::RouteCapabilities,
+    active_route_capabilities: coding_assistant_config::route::RouteCapabilities,
     /// The endpoint the current client was built from: base URL, endpoint
     /// key, and wire protocol. Part of the route identity the input-bill
     /// carry-over is keyed on; `None` until a route is installed.
-    active_route_endpoint: Option<codewhale_config::route::ResolvedEndpoint>,
+    active_route_endpoint: Option<coding_assistant_config::route::ResolvedEndpoint>,
     learned_image_caps: HashMap<(String, String), usize>,
     last_image_window: Option<(String, String, usize, usize)>,
     rx_op: mpsc::Receiver<Op>,
@@ -1241,7 +1241,7 @@ pub struct Engine {
     /// can fan completion events back into the engine.
     tx_subagent_completion: mpsc::Sender<SubAgentCompletion>,
     /// Receiver paired with `tx_subagent_completion`. Drained at the
-    /// turn-loop's empty-tool_uses branch to surface `<codewhale:subagent.done>`
+    /// turn-loop's empty-tool_uses branch to surface `<coding-assistant:subagent.done>`
     /// sentinels into the parent's transcript before deciding to end the turn.
     pub(super) rx_subagent_completion: mpsc::Receiver<SubAgentCompletion>,
     /// Sub-agent completions already injected into the parent transcript.
@@ -1262,25 +1262,25 @@ pub struct Engine {
     /// next receipt's `changed_paths` is computed against. `None` before a
     /// turn's first snapshot and after one failed, so a span that cannot be
     /// accounted for is reported as unknown rather than folded into the next.
-    restore_point_since: Option<codewhale_snapshot::SnapshotId>,
+    restore_point_since: Option<coding_assistant_snapshot::SnapshotId>,
     restore_point_landing: Option<tokio::sync::oneshot::Receiver<()>>,
     /// Post-edit LSP diagnostics injection (#136). Populated unconditionally
     /// — when LSP is disabled in config, this is an inert manager that
     /// always returns `None` from `diagnostics_for`.
-    lsp_manager: Arc<codewhale_lsp::LspManager>,
+    lsp_manager: Arc<coding_assistant_lsp::LspManager>,
     /// External sandbox backend (#516). When `Some`, exec_shell routes commands
     /// through this instead of spawning a local process.
-    sandbox_backend: Option<std::sync::Arc<dyn codewhale_sandbox::backend::SandboxBackend>>,
+    sandbox_backend: Option<std::sync::Arc<dyn coding_assistant_sandbox::backend::SandboxBackend>>,
     /// Session-pinned execution boundary used by model-visible sandbox labels.
     /// This must not be re-probed per turn or metadata bytes can drift.
-    sandbox_enforcement: codewhale_sandbox::policy::SandboxEnforcement,
+    sandbox_enforcement: coding_assistant_sandbox::policy::SandboxEnforcement,
     /// Live no-new-privileges flag, read once at construction beside
     /// `sandbox_enforcement`: both are fixed for the process, so the per-turn
     /// posture line stays byte-stable for the session.
     no_new_privs_active: Option<bool>,
     /// Diagnostics collected during the current step's tool calls. Drained
     /// and forwarded as a synthetic user message before the next API call.
-    pending_lsp_blocks: Vec<codewhale_lsp::DiagnosticBlock>,
+    pending_lsp_blocks: Vec<coding_assistant_lsp::DiagnosticBlock>,
     /// Current operating mode. Updated on `ChangeMode` and `SendMessage`.
     current_mode: AppMode,
     /// R1: cumulative wall-clock budget for the turn currently running.
@@ -1841,7 +1841,7 @@ impl Engine {
         ) {
             // One rendered line, localized once here: the TUI toasts it as-is
             // and `/status` re-renders it from the retained observation.
-            let reason = notice.localize(codewhale_localization::resolve_locale(
+            let reason = notice.localize(coding_assistant_localization::resolve_locale(
                 &self.config.locale_tag,
             ));
             let _ = self
@@ -1857,7 +1857,7 @@ impl Engine {
         ) {
             let line = crate::core::turn::snapshots_resumed_line(
                 &self.session.workspace,
-                codewhale_localization::resolve_locale(&self.config.locale_tag),
+                coding_assistant_localization::resolve_locale(&self.config.locale_tag),
             );
             let _ = self.send_event(Event::status(line)).await;
         }
@@ -1871,7 +1871,7 @@ impl Engine {
     #[cfg(all(any(test, feature = "test-support"), unix))]
     pub fn pin_recorded_platform_posture(
         &mut self,
-        enforcement: codewhale_sandbox::policy::SandboxEnforcement,
+        enforcement: coding_assistant_sandbox::policy::SandboxEnforcement,
         no_new_privs_active: Option<bool>,
     ) {
         self.sandbox_enforcement = enforcement;
@@ -2102,7 +2102,7 @@ impl Engine {
     }
 
     fn env_only_api_key_recovery_hint(api_config: &Config) -> Option<String> {
-        if !codewhale_runtime::config::active_provider_uses_env_only_api_key(api_config) {
+        if !coding_assistant_runtime::config::active_provider_uses_env_only_api_key(api_config) {
             return None;
         }
 
@@ -2112,8 +2112,8 @@ impl Engine {
 
         Some(format!(
             "The rejected key came from {env_var}; no saved config key is present.\n\
-             Run `codewhale auth status` to inspect credential sources, then \
-             `codewhale auth set --provider {provider}` to save a valid key in ~/.codewhale/config.toml, \
+             Run `coding-assistant auth status` to inspect credential sources, then \
+             `coding-assistant auth set --provider {provider}` to save a valid key in ~/.coding-assistant/config.toml, \
              or remove the stale export and open a fresh shell.",
             provider = identity.key
         ))
@@ -2138,8 +2138,8 @@ impl Engine {
 
     fn message_content_sha256(message: &Message) -> String {
         let value = serde_json::to_value(message).unwrap_or_default();
-        codewhale_runtime::hashing::sha256_hex(
-            codewhale_runtime::hashing::canonical_json(&value).as_bytes(),
+        coding_assistant_runtime::hashing::sha256_hex(
+            coding_assistant_runtime::hashing::canonical_json(&value).as_bytes(),
         )
     }
 
@@ -2184,7 +2184,7 @@ impl Engine {
         let Some(hint) = self.api_key_env_only_recovery.as_ref() else {
             return message;
         };
-        if codewhale_error_taxonomy::classify_error_message(&message)
+        if coding_assistant_error_taxonomy::classify_error_message(&message)
             != ErrorCategory::Authentication
             || message.contains("no saved config key is present")
         {
@@ -2237,7 +2237,7 @@ impl Engine {
         let key = (self.image_route_provider_key(), model.to_string());
         let learned = self.learned_image_caps.entry(key).or_insert(cap);
         *learned = (*learned).min(cap);
-        codewhale_runtime::logging::warn(format!(
+        coding_assistant_runtime::logging::warn(format!(
             "request_images: model {model} refused {sent} image(s) in one request (stated limit {:?}); learned cap {}",
             rejection.limit, *learned
         ));
@@ -2247,7 +2247,7 @@ impl Engine {
     pub(super) async fn note_request_image_window(
         &mut self,
         provider: String,
-        window: codewhale_models::image_window::ImageWindow,
+        window: coding_assistant_models::image_window::ImageWindow,
     ) {
         let model = self.session.model.clone();
         let current = (window.elided > 0)
@@ -2260,16 +2260,16 @@ impl Engine {
             return;
         }
         let cap_source = "provider_rejection";
-        codewhale_runtime::logging::warn(format!(
+        coding_assistant_runtime::logging::warn(format!(
             "request_images: provider={provider} model={model} total={} elided={} cap={} cap_source={cap_source}",
             window.total, window.elided, window.cap
         ));
         if let Some(pm) = self.session.prefix_stability.as_mut() {
             pm.note_history_reset("image_window");
         }
-        let message = codewhale_localization::tr(
-            codewhale_localization::resolve_locale(&self.config.locale_tag),
-            codewhale_localization::MessageId::RequestImageWindow,
+        let message = coding_assistant_localization::tr(
+            coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+            coding_assistant_localization::MessageId::RequestImageWindow,
         )
         .replace("{model}", &model)
         .replace("{cap}", &window.cap.to_string())
@@ -2313,8 +2313,8 @@ impl Engine {
     /// The facts that make an endpoint the same endpoint for the bill
     /// carry-over: where the request goes and how it is serialized.
     fn endpoint_identity(
-        endpoint: &codewhale_config::route::ResolvedEndpoint,
-    ) -> (&str, &str, codewhale_config::route::RequestProtocol) {
+        endpoint: &coding_assistant_config::route::ResolvedEndpoint,
+    ) -> (&str, &str, coding_assistant_config::route::RequestProtocol) {
         (
             endpoint.base_url.as_str(),
             endpoint.endpoint_key.as_str(),
@@ -2326,9 +2326,9 @@ impl Engine {
         &mut self,
         identity: &str,
         provider_id: Option<&str>,
-        endpoint: Option<&codewhale_config::route::ResolvedEndpoint>,
+        endpoint: Option<&coding_assistant_config::route::ResolvedEndpoint>,
         model: &str,
-        limits: Option<codewhale_config::route::RouteLimits>,
+        limits: Option<coding_assistant_config::route::RouteLimits>,
     ) {
         let same_route = self.api_provider_identity.as_ref().is_some_and(|current| {
             current.key.as_str() == identity && current.persisted_id() == provider_id
@@ -2376,11 +2376,11 @@ impl Engine {
         self.active_context_window = Some(context_window);
         self.active_route_capabilities = capabilities;
         self.api_key_env_only_recovery = Self::env_only_api_key_recovery_hint(&self.api_config);
-        self.codewhale_client = Some(client.clone());
+        self.coding_assistant_client = Some(client.clone());
         if !self.model_client_injected {
             self.model_client = Some(Arc::new(client.clone()));
         }
-        self.codewhale_client_error = None;
+        self.coding_assistant_client_error = None;
         self.session.model = model;
         self.config.model.clone_from(&self.session.model);
     }
@@ -2399,10 +2399,10 @@ impl Engine {
             Some(client) => Ok(client),
             None => {
                 let config = route.config.clone();
-                match CodewhaleClient::capture_candidate_preflight(config, &route.candidate).await {
+                match CodingAssistantClient::capture_candidate_preflight(config, &route.candidate).await {
                     Ok((config, captured)) => {
                         route.config = config;
-                        CodewhaleClient::from_candidate_captured(
+                        CodingAssistantClient::from_candidate_captured(
                             &route.config,
                             &route.candidate,
                             captured,
@@ -2422,7 +2422,7 @@ impl Engine {
         &mut self,
         route: ResolvedRuntimeRoute,
         context_window: crate::route_runtime::ContextWindowResolution,
-        concrete_client: Result<CodewhaleClient, String>,
+        concrete_client: Result<CodingAssistantClient, String>,
     ) {
         let provider = route.identity.provider;
         let identity = route.identity;
@@ -2456,12 +2456,12 @@ impl Engine {
         self.api_key_env_only_recovery = Self::env_only_api_key_recovery_hint(&self.api_config);
         match concrete_client {
             Ok(client) => {
-                self.codewhale_client = Some(client.clone());
-                self.codewhale_client_error = None;
+                self.coding_assistant_client = Some(client.clone());
+                self.coding_assistant_client_error = None;
             }
             Err(err) => {
-                self.codewhale_client = None;
-                self.codewhale_client_error = Some(err);
+                self.coding_assistant_client = None;
+                self.coding_assistant_client_error = Some(err);
             }
         }
         self.session.model = model;
@@ -2522,8 +2522,8 @@ impl Engine {
         mut host: Option<EngineHostSetup>,
         supplied_subagent_manager: Option<SharedSubAgentManager>,
     ) -> (Self, EngineHandle) {
-        let _timing = codewhale_runtime::logging::PhaseTimer::start("engine_init");
-        codewhale_release::tls::ensure_rustls_crypto_provider();
+        let _timing = coding_assistant_runtime::logging::PhaseTimer::start("engine_init");
+        coding_assistant_release::tls::ensure_rustls_crypto_provider();
         let mut instruction_settings =
             crate::project_context::InstructionSettings::from_config(api_config);
         let instruction_budget_error = instruction_settings.budget.validate().err();
@@ -2539,7 +2539,7 @@ impl Engine {
         if config.user_input_responder {
             config
                 .tools_always_load
-                .insert(codewhale_tools::names::REQUEST_USER_INPUT_NAME.to_string());
+                .insert(coding_assistant_tools::names::REQUEST_USER_INPUT_NAME.to_string());
         }
 
         if let Some(objective) = normalized_goal_objective(config.goal_objective.as_deref()) {
@@ -2627,19 +2627,19 @@ impl Engine {
             .map(|attachment| attachment.plugin_view())
             .or(own_plugin_registry)
             .unwrap_or_else(|| {
-                Arc::new(codewhale_plugins::PluginRegistry::empty(&config.workspace))
+                Arc::new(coding_assistant_plugins::PluginRegistry::empty(&config.workspace))
             });
 
         // Create clients for both providers
-        let (codewhale_client, codewhale_client_error) = match host
+        let (coding_assistant_client, coding_assistant_client_error) = match host
             .as_ref()
             .map(|host| Ok(host.client().clone()))
-            .unwrap_or_else(|| CodewhaleClient::new(api_config))
+            .unwrap_or_else(|| CodingAssistantClient::new(api_config))
         {
             Ok(client) => (Some(client), None),
             Err(err) => (None, Some(err.to_string())),
         };
-        let model_client = codewhale_client
+        let model_client = coding_assistant_client
             .as_ref()
             .map(|client| Arc::new(client.clone()) as SharedModelClient);
         let api_provider_identity = api_config.active_provider_identity().ok();
@@ -2693,7 +2693,7 @@ impl Engine {
             && !api_config.runtime_chat_isolated
             && config.memory_enabled
             && let Some(store) =
-                codewhale_runtime::native_memory::NativeMemoryStore::from_global_path(
+                coding_assistant_runtime::native_memory::NativeMemoryStore::from_global_path(
                     &config.memory_path,
                 )
         {
@@ -2708,7 +2708,7 @@ impl Engine {
                 }
             }
         }
-        let user_memory_block = codewhale_runtime::native_memory::native_prompt_block_traced(
+        let user_memory_block = coding_assistant_runtime::native_memory::native_prompt_block_traced(
             host.is_none() && !api_config.runtime_chat_isolated && config.memory_enabled,
             &config.memory_path,
             &config.workspace,
@@ -2820,7 +2820,7 @@ impl Engine {
             // Use the tool registry's spec names for fingerprinting.
             // At this point tool spec builders may not be registered yet,
             // so we start with None — fingerprint will pin on first request.
-            codewhale_core::prefix_cache::PrefixStabilityManager::new_unpinned()
+            coding_assistant_core::prefix_cache::PrefixStabilityManager::new_unpinned()
         });
 
         let subagent_execution_limits = supplied_subagent_manager
@@ -2867,11 +2867,11 @@ impl Engine {
                 |host| Arc::clone(host.subagent_manager()),
             )
         });
-        // The OS wrappers below only cover child processes. Codewhale's own
+        // The OS wrappers below only cover child processes. Coding Assistant's own
         // `read_file`/`read`/`read_media` tools read in-process, so the same
         // deny-list is installed process-wide for them to consult (S1).
         if host.is_none() {
-            codewhale_sandbox::read_guard::set_active(config.read_denylist.clone());
+            coding_assistant_sandbox::read_guard::set_active(config.read_denylist.clone());
         }
         let shell_manager = host
             .as_ref()
@@ -2901,8 +2901,8 @@ impl Engine {
                 host.context().file_read_tracker.clone()
             });
         let lsp_manager = Arc::new(match config.lsp_config.clone() {
-            Some(cfg) => codewhale_lsp::LspManager::new(cfg, config.workspace.clone()),
-            None => codewhale_lsp::LspManager::disabled(),
+            Some(cfg) => coding_assistant_lsp::LspManager::new(cfg, config.workspace.clone()),
+            None => coding_assistant_lsp::LspManager::disabled(),
         });
 
         // External sandbox backend (#516). Keep a fail-closed backend when
@@ -2911,19 +2911,19 @@ impl Engine {
             .as_ref()
             .map(|host| host.context().sandbox_backend.clone())
             .unwrap_or_else(|| {
-                sandbox_backend_from_result(codewhale_sandbox::backend::create_backend(api_config))
+                sandbox_backend_from_result(coding_assistant_sandbox::backend::create_backend(api_config))
             });
         let sandbox_enforcement = if sandbox_backend.is_some() {
-            codewhale_sandbox::policy::SandboxEnforcement::ExternalBackend
+            coding_assistant_sandbox::policy::SandboxEnforcement::ExternalBackend
         } else if shell_manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .configured_sandbox_type()
             .is_some()
         {
-            codewhale_sandbox::policy::SandboxEnforcement::LocalOs
+            coding_assistant_sandbox::policy::SandboxEnforcement::LocalOs
         } else {
-            codewhale_sandbox::policy::SandboxEnforcement::Unavailable
+            coding_assistant_sandbox::policy::SandboxEnforcement::Unavailable
         };
 
         let active_route_limits = config.active_route_limits;
@@ -2940,7 +2940,7 @@ impl Engine {
                 #[cfg(any(test, feature = "test-support"))]
                 {
                     Ok(ApprovalReceiptStore::new(
-                        crate::test_support::test_scratch_dir("codewhale-approval-tests"),
+                        crate::test_support::test_scratch_dir("coding-assistant-approval-tests"),
                     ))
                 }
             },
@@ -3002,10 +3002,10 @@ impl Engine {
             fleet_coordinator_session: None,
             turn_acp_shell_ceiling: None,
             active_turn_accounting_origin: None,
-            codewhale_client,
+            coding_assistant_client,
             model_client,
             model_client_injected: false,
-            codewhale_client_error,
+            coding_assistant_client_error,
             api_key_env_only_recovery,
             session,
             pending_instruction_notices,
@@ -3048,7 +3048,7 @@ impl Engine {
             api_provider_identity,
             active_route_limits,
             active_context_window: None,
-            active_route_capabilities: codewhale_config::route::RouteCapabilities::default(),
+            active_route_capabilities: coding_assistant_config::route::RouteCapabilities::default(),
             active_route_endpoint: None,
             learned_image_caps: HashMap::new(),
             last_image_window: None,
@@ -3081,7 +3081,7 @@ impl Engine {
             pending_lsp_blocks: Vec::new(),
             sandbox_backend,
             sandbox_enforcement,
-            no_new_privs_active: codewhale_sandbox::process_hardening::no_new_privs_active(),
+            no_new_privs_active: coding_assistant_sandbox::process_hardening::no_new_privs_active(),
             current_mode: AppMode::Agent,
             turn_wall_clock: turn_budget::TurnWallClock::start(turn_wall_clock_budget),
             last_policy_narrowing: None,
@@ -3142,7 +3142,7 @@ impl Engine {
         let (mut engine, mut handle) = Self::new(config, api_config);
         engine.model_client = Some(client);
         engine.model_client_injected = true;
-        engine.codewhale_client_error = None;
+        engine.coding_assistant_client_error = None;
         handle.client_preflight_required = false;
         #[cfg(any(test, feature = "test-support"))]
         if engine.config.compaction.runtime_cost_owner.is_none()
@@ -3431,7 +3431,7 @@ impl Engine {
             kind,
             WorkspaceSnapshotKind::PostTool | WorkspaceSnapshotKind::PostTurn
         )
-        .then(codewhale_snapshot::PendingPostTurnSnapshot::reserve);
+        .then(coding_assistant_snapshot::PendingPostTurnSnapshot::reserve);
         let earlier = self.restore_point_landing.take();
         let (landed, landing) = tokio::sync::oneshot::channel::<()>();
         #[cfg(any(test, feature = "test-support"))]
@@ -3521,9 +3521,9 @@ impl Engine {
     /// snapshot [`Self::post_turn_snapshot_after_complete`] takes. Called
     /// before `TurnComplete`, so a `/undo` the user types as soon as the
     /// turn ends waits for that snapshot instead of racing it (#6644).
-    fn reserve_post_turn_snapshot(&self) -> Option<codewhale_snapshot::PendingPostTurnSnapshot> {
+    fn reserve_post_turn_snapshot(&self) -> Option<coding_assistant_snapshot::PendingPostTurnSnapshot> {
         (self.config.snapshots_enabled && !self.config.record_restore_points)
-            .then(codewhale_snapshot::PendingPostTurnSnapshot::reserve)
+            .then(coding_assistant_snapshot::PendingPostTurnSnapshot::reserve)
     }
 
     /// Take the post-turn snapshot reserved by
@@ -3535,7 +3535,7 @@ impl Engine {
         &self,
         task: &'static str,
         prompt: String,
-        pending: Option<codewhale_snapshot::PendingPostTurnSnapshot>,
+        pending: Option<coding_assistant_snapshot::PendingPostTurnSnapshot>,
     ) {
         let Some(pending) = pending else {
             return;
@@ -3544,7 +3544,7 @@ impl Engine {
         let post_seq = self.turn_counter;
         let post_cap = self.config.snapshots_max_workspace_bytes;
         let post_sid = self.session.id.clone();
-        codewhale_util::utils::spawn_blocking_supervised(task, move || {
+        coding_assistant_util::utils::spawn_blocking_supervised(task, move || {
             post_turn_snapshot(
                 &post_workspace,
                 post_seq,
@@ -3775,7 +3775,7 @@ impl Engine {
     fn effective_sandbox_policy(
         &self,
         authority: &LiveRuntimeAuthority,
-    ) -> codewhale_sandbox::SandboxPolicy {
+    ) -> coding_assistant_sandbox::SandboxPolicy {
         crate::core::authority::sandbox_policy_for_turn(
             authority.mode,
             crate::core::authority::agent_approval_mode_for_turn(
@@ -3942,8 +3942,8 @@ impl Engine {
     /// cache. Resume and conditional undo share this exact implementation.
     fn restore_session_history(
         &mut self,
-        messages: Vec<codewhale_models::Message>,
-        system_prompt: Option<codewhale_models::SystemPrompt>,
+        messages: Vec<coding_assistant_models::Message>,
+        system_prompt: Option<coding_assistant_models::SystemPrompt>,
         system_prompt_override: bool,
     ) {
         self.fleet_coordinator_session = None;
@@ -4088,11 +4088,11 @@ impl Engine {
         // This message becomes durable goal state. Reuse the model boundary's
         // exact configured-secret redactor when available; that helper also
         // applies the config persistence redactor as a universal backstop.
-        let detail = self.codewhale_client.as_ref().map_or_else(
-            || codewhale_config::persistence::redact_secrets(detail),
+        let detail = self.coding_assistant_client.as_ref().map_or_else(
+            || coding_assistant_config::persistence::redact_secrets(detail),
             |client| client.redact_model_bound_text(detail),
         );
-        Some(codewhale_util::utils::truncate_with_ellipsis(
+        Some(coding_assistant_util::utils::truncate_with_ellipsis(
             &detail,
             GOAL_CONTINUATION_FAILURE_DETAIL_MAX_BYTES,
             "…",
@@ -4550,14 +4550,14 @@ impl Engine {
                             // already waited out ready_at in the scheduler and
                             // keep those semantics untouched.
                             if engine_schedule_id.is_none()
-                                && codewhale_runtime::goal_loop::await_continuation_wait(
-                                    codewhale_runtime::goal_loop::continuation_wait(
+                                && coding_assistant_runtime::goal_loop::await_continuation_wait(
+                                    coding_assistant_runtime::goal_loop::continuation_wait(
                                         self.config.goal_continuation_delay_seconds,
                                     ),
                                     &self.cancel_token,
                                 )
                                 .await
-                                    == codewhale_runtime::goal_loop::ContinuationWaitOutcome::Cancelled
+                                    == coding_assistant_runtime::goal_loop::ContinuationWaitOutcome::Cancelled
                             {
                                 continue;
                             }
@@ -4708,7 +4708,7 @@ impl Engine {
                                 let manager = self.subagent_manager.clone();
                                 let session_id = active_session_id.clone();
                                 let coordinator_busy = self.coordinator_busy();
-                                match codewhale_runtime::runtime_control::owner_work(move || {
+                                match coding_assistant_runtime::runtime_control::owner_work(move || {
                                     let mut manager = manager.blocking_write();
                                     let degraded = match manager.cleanup_for_session(
                                         &session_id,
@@ -4747,7 +4747,7 @@ impl Engine {
                                         stall = stall_post;
                                         if let Some((reason, first, path)) = &degraded {
                                             let path =
-                                                path.as_deref().unwrap_or(".codewhale/state");
+                                                path.as_deref().unwrap_or(".coding-assistant/state");
                                             if *first {
                                                 let _ = self
                                                     .send_event(Event::error(
@@ -4806,7 +4806,7 @@ impl Engine {
                             let session_id = active_session_id.clone();
                             let target = agent_id.clone();
                             let cancelled =
-                                codewhale_runtime::runtime_control::owner_work(move || {
+                                coding_assistant_runtime::runtime_control::owner_work(move || {
                                     manager
                                         .blocking_write()
                                         .cancel_agent_for_session(&session_id, &target)
@@ -4889,7 +4889,7 @@ impl Engine {
                             let target = agent_id.clone();
                             let mirror_fleet = self.turn_fleet_coordination;
                             let result =
-                                codewhale_runtime::runtime_control::owner_work(move || {
+                                coding_assistant_runtime::runtime_control::owner_work(move || {
                                     let mut manager = manager.blocking_write();
                                     let outcome = manager
                                         .continue_child_from_user_for_session(
@@ -4996,7 +4996,7 @@ impl Engine {
                             // route candidate, so old provider/model capability
                             // facts must not bleed into the new model.
                             self.active_route_capabilities =
-                                codewhale_config::route::RouteCapabilities::default();
+                                coding_assistant_config::route::RouteCapabilities::default();
                             self.refresh_system_prompt_with_reason("model");
                             self.emit_session_updated().await;
                             if switched {
@@ -5072,7 +5072,7 @@ impl Engine {
                         } => {
                             self.config.subagents_enabled = enabled;
                             self.config.max_subagents =
-                                max_subagents.clamp(1, codewhale_runtime::config::MAX_SUBAGENTS);
+                                max_subagents.clamp(1, coding_assistant_runtime::config::MAX_SUBAGENTS);
                             self.config.launch_concurrency =
                                 launch_concurrency.clamp(1, self.config.max_subagents);
                             self.config.max_spawn_depth = max_spawn_depth;
@@ -5159,7 +5159,7 @@ impl Engine {
                                 let manager = self.subagent_manager.clone();
                                 let session_id = closed_session_id.clone();
                                 let finalized =
-                                    codewhale_runtime::runtime_control::owner_work(move || {
+                                    coding_assistant_runtime::runtime_control::owner_work(move || {
                                         manager
                                             .blocking_write()
                                             .finalize_session_close_for_session(&session_id)
@@ -5372,7 +5372,7 @@ impl Engine {
                             }
                         }
                         Op::GetProviderRuntimeStatus { tx } => {
-                            let status = if let Some(client) = self.codewhale_client.as_ref() {
+                            let status = if let Some(client) = self.coding_assistant_client.as_ref() {
                                 ProviderRuntimeStatus {
                                     provider: client.api_provider(),
                                     request_concurrency_limit: client
@@ -5398,7 +5398,7 @@ impl Engine {
                         }
                         Op::BootstrapMcp { tx } => {
                             let result = self.bootstrap_mcp_pool().await.map_err(|error| {
-                                codewhale_config::persistence::redact_secrets(&format!("{error:#}"))
+                                coding_assistant_config::persistence::redact_secrets(&format!("{error:#}"))
                             });
                             if let Some(tx) = tx.lock().ok().and_then(|mut guard| guard.take()) {
                                 let _ = tx.send(result);
@@ -5406,7 +5406,7 @@ impl Engine {
                         }
                         Op::RetryMcpServer { name, tx } => {
                             let result = self.retry_mcp_server(&name).await.map_err(|error| {
-                                codewhale_config::persistence::redact_secrets(&format!("{error:#}"))
+                                coding_assistant_config::persistence::redact_secrets(&format!("{error:#}"))
                             });
                             if let Some(tx) = tx.lock().ok().and_then(|mut guard| guard.take()) {
                                 let _ = tx.send(result);
@@ -5414,7 +5414,7 @@ impl Engine {
                         }
                         Op::ReloadMcp { config_path, tx } => {
                             let result = self.reload_mcp_pool(config_path).await.map_err(|error| {
-                                codewhale_config::persistence::redact_secrets(&format!("{error:#}"))
+                                coding_assistant_config::persistence::redact_secrets(&format!("{error:#}"))
                             });
                             if let Some(tx) = tx.lock().ok().and_then(|mut guard| guard.take()) {
                                 let _ = tx.send(result);
@@ -5590,7 +5590,7 @@ impl Engine {
                 .child_host
                 .as_ref()
                 .map(|owner| owner.authority.owner_agent_id.clone());
-            let shutdown = codewhale_runtime::runtime_control::owner_work(move || {
+            let shutdown = coding_assistant_runtime::runtime_control::owner_work(move || {
                 let mut manager = manager.blocking_write();
                 let children = manager.list_for_session(&session_id);
                 let mut failure = None;
@@ -5629,7 +5629,7 @@ impl Engine {
             )
             .await;
             let manager = self.subagent_manager.clone();
-            if let Err(error) = codewhale_runtime::runtime_control::owner_work(move || {
+            if let Err(error) = coding_assistant_runtime::runtime_control::owner_work(move || {
                 manager.blocking_write().flush_pending_persist()
             })
             .await
@@ -5775,9 +5775,9 @@ impl Engine {
     }
 
     fn redact_tool_output_for_transcript(&self, text: &str) -> String {
-        match self.codewhale_client.as_ref() {
+        match self.coding_assistant_client.as_ref() {
             Some(client) => client.redact_tool_output_for_transcript(text),
-            None => codewhale_config::persistence::redact_model_bound_secrets(text),
+            None => coding_assistant_config::persistence::redact_model_bound_secrets(text),
         }
     }
 
@@ -5949,7 +5949,7 @@ impl Engine {
 
     async fn capture_turn_meta_git_snapshot(&self) -> Option<String> {
         let workspace = self.config.workspace.clone();
-        let work = codewhale_runtime::runtime_control::owner_work(move || {
+        let work = coding_assistant_runtime::runtime_control::owner_work(move || {
             Ok(crate::git_status::collect(&workspace))
         });
         tokio::select! {
@@ -6402,15 +6402,15 @@ impl Engine {
         // The snapshot status is a string ("active", "paused", "complete",
         // "blocked"). Map it to the goal-loop decision core's status enum.
         let status = match snapshot.status.as_str() {
-            "active" => codewhale_runtime::goal_loop::GoalRunStatus::Active,
-            "complete" => codewhale_runtime::goal_loop::GoalRunStatus::Completed,
+            "active" => coding_assistant_runtime::goal_loop::GoalRunStatus::Active,
+            "complete" => coding_assistant_runtime::goal_loop::GoalRunStatus::Completed,
             // Paused / Blocked / unknown → no continuation.
             _ => return GoalContinuationAction::Inactive,
         };
 
-        let decision = codewhale_runtime::goal_loop::decide_continuation(
+        let decision = coding_assistant_runtime::goal_loop::decide_continuation(
             status,
-            codewhale_runtime::goal_loop::GoalProgress {
+            coding_assistant_runtime::goal_loop::GoalProgress {
                 tokens_used: snapshot.tokens_used,
                 continuations: snapshot.continuation_count,
             },
@@ -6421,7 +6421,7 @@ impl Engine {
             // ContinuationLimit pause the loop. The goal's own budget must be
             // carried here, or the enforced stop is unreachable on this
             // cross-turn gate (T08-03).
-            codewhale_runtime::goal_loop::GoalBudget {
+            coding_assistant_runtime::goal_loop::GoalBudget {
                 token_budget: snapshot.token_budget.map(u64::from),
                 enforce_token_budget: self.config.goal_enforce_token_budget,
                 max_continuations: self.config.goal_max_continuations,
@@ -6429,7 +6429,7 @@ impl Engine {
         );
 
         match decision {
-            codewhale_runtime::goal_loop::ContinuationDecision::Continue => {
+            coding_assistant_runtime::goal_loop::ContinuationDecision::Continue => {
                 // A cross-turn dispatch is a real continuation pass just like
                 // the bounded intra-turn retry in `turn_loop`. Record it before
                 // rendering and carrying the snapshot so the durable prompt,
@@ -6444,25 +6444,25 @@ impl Engine {
                     snapshot: Box::new(snapshot),
                 }
             }
-            codewhale_runtime::goal_loop::ContinuationDecision::Stop(reason) => {
+            coding_assistant_runtime::goal_loop::ContinuationDecision::Stop(reason) => {
                 tracing::info!(?reason, "goal continuation stopped");
                 let (message, pause_reason) = match reason {
-                    codewhale_runtime::goal_loop::StopReason::ContinuationLimit => (
+                    coding_assistant_runtime::goal_loop::StopReason::ContinuationLimit => (
                         format!(
                             "Goal paused after {} automatic continuations without a terminal result (safety backstop; raise or disable via [goal] max_continuations); inspect progress, then resume if useful.",
                             self.config.goal_max_continuations,
                         ),
                         GoalPauseReason::Backoff,
                     ),
-                    codewhale_runtime::goal_loop::StopReason::BudgetLimit => (
+                    coding_assistant_runtime::goal_loop::StopReason::BudgetLimit => (
                         "Goal paused: the goal's token budget was reached and \
                          [goal] enforce_token_budget makes that a hard stop; \
                          raise the budget or resume to continue."
                             .to_string(),
                         GoalPauseReason::BudgetLimit,
                     ),
-                    codewhale_runtime::goal_loop::StopReason::Completed
-                    | codewhale_runtime::goal_loop::StopReason::Blocked => {
+                    coding_assistant_runtime::goal_loop::StopReason::Completed
+                    | coding_assistant_runtime::goal_loop::StopReason::Blocked => {
                         return GoalContinuationAction::Inactive;
                     }
                 };
@@ -7191,7 +7191,7 @@ impl Engine {
                     self.config.disallowed_tools.clone().unwrap_or_default();
                 if let Some(allowed) = allowed_tools.as_ref() {
                     rt.worker_profile.tools =
-                        codewhale_agent_contract::worker_profile::ToolScope::Explicit(
+                        coding_assistant_agent_contract::worker_profile::ToolScope::Explicit(
                             allowed.clone(),
                         );
                 }
@@ -7334,7 +7334,7 @@ impl Engine {
                 let plugin = crate::mcp::COMPUTER_USE_PLUGIN_NAME;
                 let message = match self.plugin_registry.get(plugin) {
                     None => Some(format!(
-                        "Computer Use is not installed, so {count} saved [tools] always_load tool(s) are unavailable. Install it with `/plugin marketplace install codewhale {plugin}`; it stays off until you review and enable it."
+                        "Computer Use is not installed, so {count} saved [tools] always_load tool(s) are unavailable. Install it with `/plugin marketplace install coding-assistant {plugin}`; it stays off until you review and enable it."
                     )),
                     Some(loaded) if !loaded.trusted() => Some(format!(
                         "Computer Use needs review ({}), so {count} saved [tools] always_load tool(s) are unavailable. Review it with `/plugin trust {plugin}`, then enable it with `/plugin enable {plugin}`.",
@@ -7524,7 +7524,7 @@ impl Engine {
     async fn handle_message_operation(
         &mut self,
         spec: TurnSpec,
-        review: Option<codewhale_protocol::op::ReviewOperation>,
+        review: Option<coding_assistant_protocol::op::ReviewOperation>,
     ) -> SendMessageOutcome {
         let autonomous =
             self.admitted_turn_control.is_none() && !spec.provenance.can_authorize_work();
@@ -7588,9 +7588,9 @@ impl Engine {
         &mut self,
         spec: TurnSpec,
         autonomous: bool,
-        review: Option<codewhale_protocol::op::ReviewOperation>,
+        review: Option<coding_assistant_protocol::op::ReviewOperation>,
     ) -> SendMessageOutcome {
-        let setup_timing = codewhale_runtime::logging::PhaseTimer::start("turn_setup");
+        let setup_timing = coding_assistant_runtime::logging::PhaseTimer::start("turn_setup");
         self.turn_heartbeat.enter(
             turn_heartbeat::TurnPhase::Preparing,
             Some("starting the turn".to_string()),
@@ -7667,8 +7667,8 @@ impl Engine {
                 );
                 let _ = self
                     .send_event(Event::error(ErrorEnvelope::new(
-                        codewhale_error_taxonomy::ErrorCategory::InvalidInput,
-                        codewhale_error_taxonomy::ErrorSeverity::Error,
+                        coding_assistant_error_taxonomy::ErrorCategory::InvalidInput,
+                        coding_assistant_error_taxonomy::ErrorSeverity::Error,
                         true,
                         "image_input_invalid",
                         message.clone(),
@@ -7738,9 +7738,9 @@ impl Engine {
                             self.profile_constitution_pending_noticed = true;
                             let _ = self
                                 .send_event(Event::status(
-                                    codewhale_localization::tr(
-                                        codewhale_localization::resolve_locale(&self.config.locale_tag),
-                                        codewhale_localization::MessageId::ProfileConstitutionLoadingLocal,
+                                    coding_assistant_localization::tr(
+                                        coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+                                        coding_assistant_localization::MessageId::ProfileConstitutionLoadingLocal,
                                     )
                                     .to_string(),
                                 ))
@@ -7752,7 +7752,7 @@ impl Engine {
             };
             let block = match captured {
                 Ok(block) => block,
-                // Local use never depends on the Codewhale account: an expired
+                // Local use never depends on the Coding Assistant account: an expired
                 // sign-in or unreachable account service falls back to the
                 // signed-out local constitution, never another account's.
                 Err(error) if !host_supplied => {
@@ -7761,9 +7761,9 @@ impl Engine {
                         self.profile_constitution_fallback_noticed = true;
                         let _ = self
                             .send_event(Event::status(
-                                codewhale_localization::tr(
-                                    codewhale_localization::resolve_locale(&self.config.locale_tag),
-                                    codewhale_localization::MessageId::ProfileConstitutionUnavailableLocal,
+                                coding_assistant_localization::tr(
+                                    coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+                                    coding_assistant_localization::MessageId::ProfileConstitutionUnavailableLocal,
                                 )
                                 .to_string(),
                             ))
@@ -8090,16 +8090,16 @@ impl Engine {
         // a different endpoint or credential.
         let route_receipt = if self.model_client_injected {
             // Provider-neutral injected clients are the I/O authority, while
-            // `codewhale_client` is only an auxiliary route-shaping client.
+            // `coding_assistant_client` is only an auxiliary route-shaping client.
             // It cannot truthfully receipt a transport it did not perform.
             None
         } else {
-            self.codewhale_client
+            self.coding_assistant_client
                 .as_ref()
                 .map(|client| client.turn_route_receipt())
         };
         let route_base_url = self
-            .codewhale_client
+            .coding_assistant_client
             .as_ref()
             .map(|client| client.base_url());
         let turn_route = TurnRoute {
@@ -8118,13 +8118,13 @@ impl Engine {
         };
         // Billing provenance follows the *route* that was installed for this
         // turn, which is authoritative even when a test or embedder injected the
-        // transport: `codewhale_client`'s base URL is the resolved route's
+        // transport: `coding_assistant_client`'s base URL is the resolved route's
         // endpoint either way. This is a weaker claim than `receipt`, which
         // digests the credential an injected client did not use and is therefore
         // withheld above.
         let dispatch_billing = crate::core::events::RouteBillingEnvelope {
             openrouter_vendor: self
-                .codewhale_client
+                .coding_assistant_client
                 .as_ref()
                 .and_then(|client| client.openrouter_vendor().map(str::to_string)),
             billing_surface: crate::route_billing::billing_surface_for_dispatch(
@@ -8135,7 +8135,7 @@ impl Engine {
             .map(str::to_string),
             endpoint_fingerprint: route_base_url.and_then(crate::cost_status::endpoint_fingerprint),
             // A live rate is not evidence at turn creation. `turn_loop`
-            // freezes it from the exact fresh cache scope at CodeWhale's
+            // freezes it from the exact fresh cache scope at Coding Assistant's
             // pre-permit application-dispatch boundary.
             provider_live_pricing: None,
             // Classified from this turn's own frozen receipt, not from a
@@ -8241,7 +8241,7 @@ impl Engine {
         // The label carries a truncated first line of the prompt so
         // `/restore` listings are human-readable.
         if !is_review {
-            let _timing = codewhale_runtime::logging::PhaseTimer::start("workspace_snapshot");
+            let _timing = coding_assistant_runtime::logging::PhaseTimer::start("workspace_snapshot");
             self.turn_heartbeat.enter(
                 turn_heartbeat::TurnPhase::Preparing,
                 Some("taking the pre-turn restore point".to_string()),
@@ -8267,7 +8267,7 @@ impl Engine {
         // it, failure pinned it) is no longer relevant — reset to idle
         // so the footer doesn't display a stale failure row across
         // turns (#499).
-        codewhale_runtime::retry_status::clear();
+        coding_assistant_runtime::retry_status::clear();
 
         // Clone user prompt for post-turn snapshot label before `content`
         // is moved into `user_text_message_with_turn_metadata_for_route` below.
@@ -8275,7 +8275,7 @@ impl Engine {
 
         if self.model_client.is_none() {
             let message = self
-                .codewhale_client_error
+                .coding_assistant_client_error
                 .as_deref()
                 .map(|err| format!("Failed to send message: {err}"))
                 .unwrap_or_else(|| "Failed to send message: API client not configured".to_string());
@@ -8324,7 +8324,7 @@ impl Engine {
         } else {
             let scope = crate::cost_status::scope_token();
             let session_id = self.session.id.clone();
-            match codewhale_runtime::runtime_control::owner_work(move || {
+            match coding_assistant_runtime::runtime_control::owner_work(move || {
                 let manager = crate::session_manager::SessionManager::default_location()?;
                 Ok(crate::cost_status::NativeUsageOrigin::session(
                     scope,
@@ -8439,9 +8439,9 @@ impl Engine {
                             tracing::warn!(%reason, "plugin prompt contributions unavailable");
                             let _ = self
                             .send_event(Event::status(
-                                codewhale_localization::tr(
-                                    codewhale_localization::resolve_locale(&self.config.locale_tag),
-                                    codewhale_localization::MessageId::ExtensionPromptUnavailable,
+                                coding_assistant_localization::tr(
+                                    coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+                                    coding_assistant_localization::MessageId::ExtensionPromptUnavailable,
                                 )
                                 .to_string(),
                             ))
@@ -8601,7 +8601,7 @@ impl Engine {
         let (surface, mut mailbox_for_runtime, tool_surface, turn_catalog) = if prepare_tools {
             // Build tool registry and tool list for the current mode
             let turn_id_for_mailbox = turn.id.clone();
-            let catalog_timing = codewhale_runtime::logging::PhaseTimer::start("turn_catalog");
+            let catalog_timing = coding_assistant_runtime::logging::PhaseTimer::start("turn_catalog");
             let TurnToolBuild {
                 surface,
                 mailbox: mailbox_for_runtime,
@@ -8620,7 +8620,7 @@ impl Engine {
                         model: self.config.model.clone(),
                         capabilities: route_capabilities,
                         limits: self.active_route_limits,
-                        client: self.codewhale_client.clone(),
+                        client: self.coding_assistant_client.clone(),
                         api_config: route_api_config,
                         locale_tag: self.config.locale_tag.clone(),
                         role_models: self.subagent_role_models(),
@@ -8663,7 +8663,7 @@ impl Engine {
         let base_url_for_event = if self.model_client_injected {
             None
         } else {
-            self.codewhale_client
+            self.coding_assistant_client
                 .as_ref()
                 .map(|client| client.base_url().to_string())
         };
@@ -8722,12 +8722,12 @@ impl Engine {
         // Every return path (including a caught panic) leaves the phase idle,
         // so the stall watchdog never reports a turn that already ended.
         self.turn_heartbeat.idle();
-        let _post_timing = codewhale_runtime::logging::PhaseTimer::start("turn_postprocessing");
+        let _post_timing = coding_assistant_runtime::logging::PhaseTimer::start("turn_postprocessing");
         let (mut status, error) = match turn_result {
             Ok(outcome) => outcome,
             Err(panic) => {
-                let detail = codewhale_util::utils::panic_message(&*panic);
-                codewhale_util::utils::record_caught_panic("engine-event-loop", &detail);
+                let detail = coding_assistant_util::utils::panic_message(&*panic);
+                coding_assistant_util::utils::record_caught_panic("engine-event-loop", &detail);
                 // An internal panic is local engine work, never the provider.
                 turn.latch_terminal_error_source(TurnErrorSource::Runtime);
                 (
@@ -8735,7 +8735,7 @@ impl Engine {
                     Some(format!(
                         "The engine hit an internal error and stopped this turn: {detail}. \
                          Your session is intact — send your message again to retry. \
-                         A crash report was saved to ~/.codewhale/crashes/."
+                         A crash report was saved to ~/.coding-assistant/crashes/."
                     )),
                 )
             }
@@ -8744,7 +8744,7 @@ impl Engine {
         // Update session usage
         self.session.total_usage.add(&turn.usage);
         record_model_turn_telemetry(
-            codewhale_telemetry::session_counters(),
+            coding_assistant_telemetry::session_counters(),
             self.api_provider,
             &self.session.model,
             &turn,
@@ -8801,7 +8801,7 @@ impl Engine {
             && !self.is_acp_turn()
             && self.config.advisor_config.enabled
             && status == TurnOutcomeStatus::Completed
-            && self.codewhale_client.is_some())
+            && self.coding_assistant_client.is_some())
         .then(|| {
             crate::tools::subagent::advisor::AdvisorUsageContext::capture(
                 self.turn_accounting_origin(),
@@ -8880,7 +8880,7 @@ impl Engine {
         if !self.is_acp_turn()
             && self.config.advisor_config.enabled
             && matches!(status, TurnOutcomeStatus::Completed)
-            && let Some(client) = self.codewhale_client.clone()
+            && let Some(client) = self.coding_assistant_client.clone()
             && let Some(usage_context) = advisor_usage_context
         {
             // Lazily create the shared emission guard on first use.
@@ -8893,7 +8893,7 @@ impl Engine {
                 })
                 .clone();
 
-            let advisor_messages: Vec<codewhale_models::Message> = self.session.messages.to_vec();
+            let advisor_messages: Vec<coding_assistant_models::Message> = self.session.messages.to_vec();
             let advisor_config = self.config.advisor_config.clone();
             // This clone is frozen before the detached task starts and keeps
             // every configured provider route available for an explicit
@@ -8903,7 +8903,7 @@ impl Engine {
             let advisor_tx = self.tx_event.clone();
             let advisor_turn_id = turn.id.clone();
 
-            codewhale_util::utils::spawn_supervised(
+            coding_assistant_util::utils::spawn_supervised(
                 "advisor-watcher",
                 std::panic::Location::caller(),
                 async move {
@@ -9035,7 +9035,7 @@ impl Engine {
     /// (#fleet-roster cutover (v0.8.67)).
     fn subagent_role_models(
         &self,
-    ) -> HashMap<String, codewhale_runtime::config::SubagentModelOverride> {
+    ) -> HashMap<String, coding_assistant_runtime::config::SubagentModelOverride> {
         let mut models = self.config.fleet_roster.model_overrides();
         models.extend(
             self.config
@@ -9079,7 +9079,7 @@ impl Engine {
         context.features = self.config.features.clone();
         self.share_mcp_configuration(&mut context);
         if !self.shell_tool_enabled() {
-            context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+            context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         }
         context
     }
@@ -9097,7 +9097,7 @@ impl Engine {
             model: self.session.model.clone(),
             capabilities: self.active_route_capabilities,
             limits: self.active_route_limits,
-            client: self.codewhale_client.clone(),
+            client: self.coding_assistant_client.clone(),
             api_config: Box::new(self.api_config.clone()),
             locale_tag: self.config.locale_tag.clone(),
             role_models: self.subagent_role_models(),
@@ -9118,7 +9118,7 @@ impl Engine {
     /// receives, minus the turn-scoped fork context and mailbox barrier: a
     /// continued fork is a background child of the session, not of a turn.
     async fn off_turn_subagent_runtime(&self) -> Option<SubAgentRuntime> {
-        let client = self.codewhale_client.clone()?;
+        let client = self.coding_assistant_client.clone()?;
         let mode = self.current_mode;
         let allow_shell = self.session.allow_shell && !matches!(mode, AppMode::Plan);
         let shell_policy = shell_policy_for_mode(mode, allow_shell && self.shell_tool_enabled());
@@ -9126,7 +9126,7 @@ impl Engine {
         if tool_context.accounting_origin.is_none() {
             let scope = crate::cost_status::scope_token();
             let session_id = self.session.id.clone();
-            match codewhale_runtime::runtime_control::owner_work(move || {
+            match coding_assistant_runtime::runtime_control::owner_work(move || {
                 let manager = crate::session_manager::SessionManager::default_location()?;
                 Ok(crate::cost_status::NativeUsageOrigin::session(
                     scope,
@@ -9193,7 +9193,7 @@ impl Engine {
         rt.worker_profile.denied_tools = self.config.disallowed_tools.clone().unwrap_or_default();
         if let Some(allowed) = self.config.allowed_tools.as_ref() {
             rt.worker_profile.tools =
-                codewhale_agent_contract::worker_profile::ToolScope::Explicit(allowed.clone());
+                coding_assistant_agent_contract::worker_profile::ToolScope::Explicit(allowed.clone());
         }
         Some(rt)
     }
@@ -9275,11 +9275,11 @@ impl Engine {
     /// one.
     fn current_network_decider(
         &self,
-    ) -> Option<codewhale_net::network_policy::NetworkPolicyDecider> {
+    ) -> Option<coding_assistant_net::network_policy::NetworkPolicyDecider> {
         let Some(path) = self.api_config.loaded_config_path.as_deref() else {
             return self.config.network_policy.clone();
         };
-        let Some(document) = codewhale_net::network_policy::network_policy_from_document(path)
+        let Some(document) = coding_assistant_net::network_policy::network_policy_from_document(path)
         else {
             // The document carries no `[network]` table. Keep what the session
             // resolved: removing a table must not ungate a gated run.
@@ -9302,7 +9302,7 @@ impl Engine {
             // layer to protect. Adopt the table the moment it exists — that is
             // how `/network deny <host>` lands where there was no policy yet.
             None => Some(
-                codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(document),
+                coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(document),
             ),
         }
     }
@@ -9347,7 +9347,7 @@ impl Engine {
             context.route_capabilities = route.capabilities;
             context.features = self.config.features.clone();
             if !self.shell_tool_enabled() {
-                context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+                context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
             }
             context.provider_native_search =
                 if route.capabilities.server_side_web_search.is_supported()
@@ -9366,7 +9366,7 @@ impl Engine {
             return context;
         }
         let trusted =
-            codewhale_runtime::workspace_trust::WorkspaceTrust::load_for(&self.session.workspace);
+            coding_assistant_runtime::workspace_trust::WorkspaceTrust::load_for(&self.session.workspace);
         let mut trusted_external_paths = trusted.paths().to_vec();
         for path in &self.config.extra_trusted_paths {
             if !trusted_external_paths.iter().any(|trusted| trusted == path) {
@@ -9374,7 +9374,7 @@ impl Engine {
             }
         }
         let clipboard_images_dir =
-            codewhale_runtime::config::clipboard_images_dir(&self.session.workspace);
+            coding_assistant_runtime::config::clipboard_images_dir(&self.session.workspace);
         if !trusted_external_paths
             .iter()
             .any(|path| path == &clipboard_images_dir)
@@ -9441,7 +9441,7 @@ impl Engine {
         }
 
         // Adaptive evidence routing is engine-native and opt-in
-        // (`CODEWHALE_ADAPTIVE_OUTPUT_ROUTING`); `[workshop]` only customizes
+        // (`CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING`); `[workshop]` only customizes
         // thresholds. The router stays attached so an enabled process stamps
         // routing metadata without rebuilding the context.
         let router = crate::tools::large_output_router::LargeOutputRouter::new(
@@ -10701,10 +10701,10 @@ impl Engine {
     // KV-cache effect: append-only user history. SessionUpdated persists this
     // warning even when an explicit prompt rebuild replaces the system prefix.
     fn record_project_trust_warning(&mut self) {
-        let warning = codewhale_skills::untrusted_project_skills_warning(
+        let warning = coding_assistant_skills::untrusted_project_skills_warning(
             &self.session.workspace,
             Some(&self.config.skills_dir),
-            codewhale_skills::SkillDiscoveryMode::from_config(&self.config.skills_config),
+            coding_assistant_skills::SkillDiscoveryMode::from_config(&self.config.skills_config),
         );
         let previous = self
             .session
@@ -10748,7 +10748,7 @@ impl Engine {
         }
     }
 
-    fn conversation_skills_config(&self) -> Arc<codewhale_runtime::config::SkillsConfig> {
+    fn conversation_skills_config(&self) -> Arc<coding_assistant_runtime::config::SkillsConfig> {
         let creator = self.conversation_creator_skills();
         if self.config.skills_config.creator_skills == creator {
             return self.config.skills_config.clone();
@@ -10762,13 +10762,13 @@ impl Engine {
         if !self.conversation_creator_skills() {
             return Vec::new();
         }
-        let Some(owned) = codewhale_runtime::config::owned_skills_dir() else {
+        let Some(owned) = coding_assistant_runtime::config::owned_skills_dir() else {
             return Vec::new();
         };
         let plugins = self
             .current_extension_plugin_view()
             .or_else(|| self.config.plugin_registry.clone());
-        let skills = codewhale_skills::discover_for_workspace(
+        let skills = coding_assistant_skills::discover_for_workspace(
             &self.session.workspace,
             Some(&self.config.skills_dir),
             &self.conversation_skills_config(),
@@ -10780,10 +10780,10 @@ impl Engine {
             .filter(|skill| {
                 skill.name == "plugin-creator"
                     && skill.invocation.model_invocable()
-                    && matches!(&skill.source, codewhale_skills::SkillSource::Native)
+                    && matches!(&skill.source, coding_assistant_skills::SkillSource::Native)
             })
             .and_then(|skill| {
-                codewhale_skills::verified_bundled_skill_dir(&skill.path, "plugin-creator", &owned)
+                coding_assistant_skills::verified_bundled_skill_dir(&skill.path, "plugin-creator", &owned)
             })
             .into_iter()
             .collect()
@@ -10865,7 +10865,7 @@ impl Engine {
     }
 
     async fn record_explicit_skill_mentions(&mut self, text: &str) -> Vec<String> {
-        let mentions: Vec<_> = codewhale_skills::mentions::parse(text)
+        let mentions: Vec<_> = coding_assistant_skills::mentions::parse(text)
             .into_iter()
             .map(|mention| (mention.name.to_owned(), mention.path.map(str::to_owned)))
             .collect();
@@ -10879,21 +10879,21 @@ impl Engine {
             .current_extension_plugin_view()
             .unwrap_or_else(|| Arc::clone(&self.plugin_registry));
         let selection = crate::tools::skill::spawn_skill_task(move || {
-            let registry = codewhale_skills::discover_for_workspace(&workspace, Some(&skills_dir), &config, Some(&plugins)).into_enabled();
-            let mentions: Vec<_> = mentions.iter().map(|(name, path)| codewhale_skills::mentions::Mention {
+            let registry = coding_assistant_skills::discover_for_workspace(&workspace, Some(&skills_dir), &config, Some(&plugins)).into_enabled();
+            let mentions: Vec<_> = mentions.iter().map(|(name, path)| coding_assistant_skills::mentions::Mention {
                 name,
                 path: path.as_deref(),
             }).collect();
-            let selection = codewhale_skills::mentions::select(&registry, &workspace, &mentions);
+            let selection = coding_assistant_skills::mentions::select(&registry, &workspace, &mentions);
             let mut body = String::new();
             let mut mcp_servers = Vec::new();
-            let limit = codewhale_skills::ALWAYS_LOAD_TOTAL_MAX_BYTES;
+            let limit = coding_assistant_skills::ALWAYS_LOAD_TOTAL_MAX_BYTES;
             for skill in selection.skills {
                 if crate::tools::skill::ensure_loadable_skill(skill, &workspace, Some(&plugins)).is_err() {
                     continue;
                 }
                 let rendered = crate::runtime_handoff::escape_mcp_guidance(&crate::tools::skill::format_skill_body(skill));
-                let fits = rendered.len() <= codewhale_skills::ALWAYS_LOAD_PER_SKILL_MAX_BYTES;
+                let fits = rendered.len() <= coding_assistant_skills::ALWAYS_LOAD_PER_SKILL_MAX_BYTES;
                 let fragment = if fits {
                     rendered
                 } else {
@@ -10950,7 +10950,7 @@ impl Engine {
             .current_extension_plugin_view()
             .or_else(|| self.config.plugin_registry.clone());
         let body = crate::tools::skill::spawn_skill_task(move || {
-            let registry = codewhale_skills::discover_for_workspace(
+            let registry = coding_assistant_skills::discover_for_workspace(
                 &workspace,
                 Some(&skills_dir),
                 &config,
@@ -11054,7 +11054,7 @@ impl Engine {
         policy: &ToolSurfacePolicy,
         catalog: &mut [Tool],
     ) {
-        let _timing = codewhale_runtime::logging::PhaseTimer::start("mcp_context");
+        let _timing = coding_assistant_runtime::logging::PhaseTimer::start("mcp_context");
         let eligible = self.child_host.is_none()
             && self.rlm_host.is_none()
             && !self.is_acp_turn()
@@ -11101,7 +11101,7 @@ impl Engine {
                         routes.get(batch).is_some_and(|owner| {
                             servers.iter().any(|summary| {
                                 summary.name == *owner
-                                    && summary.status == codewhale_mcp::ModelServerStatus::Connected
+                                    && summary.status == coding_assistant_mcp::ModelServerStatus::Connected
                             })
                         })
                     });
@@ -11113,7 +11113,7 @@ impl Engine {
                     instructions.retain(|(name, _)| {
                         servers.iter().any(|summary| {
                             summary.name == *name
-                                && summary.status == codewhale_mcp::ModelServerStatus::Connected
+                                && summary.status == coding_assistant_mcp::ModelServerStatus::Connected
                         })
                     });
                     Some((servers, instructions, composition, members))
@@ -11171,7 +11171,7 @@ impl Engine {
     async fn discover_skills_context(
         &mut self,
         context_window_tokens: Option<u32>,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> std::result::Result<(Option<String>, Vec<String>), tokio::task::JoinError> {
         let skills_config = self.conversation_skills_config();
         let always_load = skills_config.always_load_names();
@@ -11179,7 +11179,7 @@ impl Engine {
         let skills_dir = self.config.skills_dir.clone();
         let discovery_config = Arc::clone(&skills_config);
         let registry = crate::tools::skill::spawn_skill_task(move || {
-            codewhale_skills::discover_for_workspace(
+            coding_assistant_skills::discover_for_workspace(
                 &workspace,
                 Some(&skills_dir),
                 &discovery_config,
@@ -11188,14 +11188,14 @@ impl Engine {
             .into_enabled()
         })
         .await?;
-        let always = codewhale_skills::render_always_loaded_skills(
+        let always = coding_assistant_skills::render_always_loaded_skills(
             &registry,
             &always_load,
             &skills_config.bundled,
         );
-        let listing_config = codewhale_skills::SkillListingConfig::from_config(&skills_config);
+        let listing_config = coding_assistant_skills::SkillListingConfig::from_config(&skills_config);
         let budget_chars = listing_config.budget_chars(context_window_tokens);
-        let index = codewhale_skills::render_available_skills_index(
+        let index = coding_assistant_skills::render_available_skills_index(
             &registry,
             &self.config.locale_tag,
             &self.session.workspace,
@@ -11336,7 +11336,7 @@ impl Engine {
             None => {
                 self.record_project_trust_warning();
                 let raw = self.capture_project_instructions_for(context);
-                let memory = codewhale_runtime::native_memory::native_prompt_block_traced(
+                let memory = coding_assistant_runtime::native_memory::native_prompt_block_traced(
                     self.config.memory_enabled,
                     &self.config.memory_path,
                     &self.config.workspace,
@@ -11402,7 +11402,7 @@ impl Engine {
             return Ok(None);
         }
         self.record_project_trust_warning();
-        let memory = codewhale_runtime::native_memory::native_prompt_block_traced(
+        let memory = coding_assistant_runtime::native_memory::native_prompt_block_traced(
             self.config.memory_enabled,
             &self.config.memory_path,
             &self.config.workspace,
@@ -11445,15 +11445,15 @@ impl Engine {
             refusal.render_for_workspace(&self.config.locale_tag, &self.config.workspace)
         })?;
         let pinned_text =
-            codewhale_core::prefix_cache::system_prompt_text(self.session.system_prompt.as_ref());
+            coding_assistant_core::prefix_cache::system_prompt_text(self.session.system_prompt.as_ref());
         let known_text = self
             .session
             .context_update_baseline
             .clone()
             .unwrap_or(pinned_text);
-        let current_text = codewhale_core::prefix_cache::system_prompt_text(composed.as_ref());
+        let current_text = coding_assistant_core::prefix_cache::system_prompt_text(composed.as_ref());
         let message =
-            codewhale_core::prefix_cache::context_update_message(&known_text, &current_text);
+            coding_assistant_core::prefix_cache::context_update_message(&known_text, &current_text);
         let notice = assembly
             .as_ref()
             .filter(|observed| {
@@ -11543,7 +11543,7 @@ impl Engine {
             );
         }
         let raw = self.capture_project_instructions_for(context);
-        let memory = codewhale_runtime::native_memory::native_prompt_block(
+        let memory = coding_assistant_runtime::native_memory::native_prompt_block(
             self.config.memory_enabled,
             &self.config.memory_path,
             &self.config.workspace,
@@ -11661,9 +11661,9 @@ impl Engine {
     }
 
     fn instruction_notice_in_history(&self, body: &str, messages: &[Message]) -> bool {
-        let header = codewhale_localization::tr(
-            codewhale_localization::resolve_locale(&self.config.locale_tag),
-            codewhale_localization::MessageId::InstructionNoticeHeader,
+        let header = coding_assistant_localization::tr(
+            coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+            coding_assistant_localization::MessageId::InstructionNoticeHeader,
         );
         messages
             .iter()
@@ -11680,7 +11680,7 @@ impl Engine {
 
     pub(super) async fn apply_instruction_budget_notices(
         &mut self,
-        tools: &[codewhale_models::Tool],
+        tools: &[coding_assistant_models::Tool],
         output_tokens: u32,
     ) -> Result<(), String> {
         if let Some(error) = self.instruction_budget_error.as_deref() {
@@ -11818,13 +11818,13 @@ impl Engine {
 }
 
 fn default_plugin_tools_dir() -> PathBuf {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
         .ok()
-        .or_else(|| codewhale_paths::user_home().map(|h| h.join(".codewhale")))
+        .or_else(|| coding_assistant_paths::user_home().map(|h| h.join(".coding-assistant")))
         .map_or_else(PathBuf::new, |home| home.join("tools"))
 }
 
-fn plugin_tools_dir(tools_config: Option<&codewhale_runtime::config::ToolsConfig>) -> PathBuf {
+fn plugin_tools_dir(tools_config: Option<&coding_assistant_runtime::config::ToolsConfig>) -> PathBuf {
     if let Some(tools_config) = tools_config
         && let Some(custom_dir) = tools_config.plugin_dir.as_deref()
     {
@@ -11848,7 +11848,7 @@ fn first_notice(key: &str) -> bool {
 /// this added and the overrides refused for naming a built-in (D4).
 fn configure_plugin_tools(
     tool_registry: &mut crate::tools::ToolRegistry,
-    tools_config: Option<&codewhale_runtime::config::ToolsConfig>,
+    tools_config: Option<&coding_assistant_runtime::config::ToolsConfig>,
 ) -> (std::collections::HashSet<String>, Vec<String>) {
     // Everything registered before the plugin directory loads is built in
     // (native and host-dynamic tools); no script tool may replace it (D4).
@@ -12090,7 +12090,7 @@ pub(super) fn exec_shell_ask_rule_evaluation(
 /// [`EngineConfig`]. Headless protocol adapters use this seam so they enforce
 /// the same sibling `permissions.toml` policy as the interactive engine.
 pub fn exec_shell_ask_rule_decision_for_policy(
-    exec_policy_engine: &codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy_engine: &coding_assistant_execpolicy::ExecPolicyEngine,
     tool_name: &str,
     tool_input: &Value,
     workspace: &Path,
@@ -12107,14 +12107,14 @@ pub fn exec_shell_ask_rule_decision_for_policy(
 }
 
 fn exec_shell_ask_rule_evaluation_for_policy(
-    exec_policy_engine: &codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy_engine: &coding_assistant_execpolicy::ExecPolicyEngine,
     tool_name: &str,
     tool_input: &Value,
     workspace: &Path,
     approval_mode: ApprovalMode,
 ) -> Option<AskRuleEvaluation> {
     let policy_tool_name =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
     let runs_shell_command = matches!(policy_tool_name, "task_shell_start" | "task_gate_run");
     if policy_tool_name != "exec_shell" && !runs_shell_command {
         return None;
@@ -12135,7 +12135,7 @@ fn exec_shell_ask_rule_evaluation_for_policy(
         typed_narrow_allow: approval_mode == ApprovalMode::Auto
             && !runs_shell_command
             && matches!(decision, ToolAskRuleDecision::Allow)
-            && allow_kind == codewhale_execpolicy::TypedAllowKind::Narrow,
+            && allow_kind == coding_assistant_execpolicy::TypedAllowKind::Narrow,
         decision: Some(decision),
     })
 }
@@ -12177,7 +12177,7 @@ pub(super) fn file_tool_ask_rule_evaluation(
 /// [`EngineConfig`]. This keeps protocol adapters on the canonical path and
 /// preserves the all-targets-must-match rule for multi-file patches.
 pub fn file_tool_ask_rule_decision_for_policy(
-    exec_policy_engine: &codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy_engine: &coding_assistant_execpolicy::ExecPolicyEngine,
     tool_name: &str,
     tool_input: &Value,
     workspace: &Path,
@@ -12194,14 +12194,14 @@ pub fn file_tool_ask_rule_decision_for_policy(
 }
 
 fn file_tool_ask_rule_evaluation_for_policy(
-    exec_policy_engine: &codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy_engine: &coding_assistant_execpolicy::ExecPolicyEngine,
     tool_name: &str,
     tool_input: &Value,
     workspace: &Path,
     approval_mode: ApprovalMode,
 ) -> Option<AskRuleEvaluation> {
     let policy_tool_name =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
     let paths = file_tool_permission_paths(policy_tool_name, tool_input)?;
     if paths.is_empty() {
         if matches!(policy_tool_name, "write_file" | "edit_file" | "apply_patch") {
@@ -12224,7 +12224,7 @@ fn file_tool_ask_rule_evaluation_for_policy(
         return decision.map(|decision| AskRuleEvaluation {
             typed_narrow_allow: approval_mode == ApprovalMode::Auto
                 && matches!(decision, ToolAskRuleDecision::Allow)
-                && allow_kind == codewhale_execpolicy::TypedAllowKind::Narrow,
+                && allow_kind == coding_assistant_execpolicy::TypedAllowKind::Narrow,
             decision: Some(decision),
         });
     }
@@ -12254,7 +12254,7 @@ fn file_tool_ask_rule_evaluation_for_policy(
                 all_narrow = false;
             }
             Some(ToolAskRuleDecision::Allow) => {
-                all_narrow &= allow_kind == codewhale_execpolicy::TypedAllowKind::Narrow;
+                all_narrow &= allow_kind == coding_assistant_execpolicy::TypedAllowKind::Narrow;
             }
             None => {
                 all_allowed = false;
@@ -12285,7 +12285,7 @@ pub(super) fn other_tool_ask_rule_evaluation(
     approval_mode: ApprovalMode,
 ) -> Option<AskRuleEvaluation> {
     let policy_tool_name =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, tool_input);
     if matches!(
         policy_tool_name,
         "exec_shell" | "bash" | "task_shell_start" | "task_gate_run"
@@ -12312,13 +12312,13 @@ pub(super) fn other_tool_ask_rule_evaluation(
         typed_narrow_allow: approval_mode == ApprovalMode::Auto
             && !is_agent_tool
             && matches!(decision, ToolAskRuleDecision::Allow)
-            && allow_kind == codewhale_execpolicy::TypedAllowKind::Narrow,
+            && allow_kind == coding_assistant_execpolicy::TypedAllowKind::Narrow,
         decision: Some(decision),
     })
 }
 
 fn tool_ask_rule_evaluation_for_context(
-    exec_policy_engine: &codewhale_execpolicy::ExecPolicyEngine,
+    exec_policy_engine: &coding_assistant_execpolicy::ExecPolicyEngine,
     tool_name: &str,
     command: &str,
     path: Option<&str>,
@@ -12326,7 +12326,7 @@ fn tool_ask_rule_evaluation_for_context(
     approval_mode: ApprovalMode,
 ) -> (
     Option<ToolAskRuleDecision>,
-    codewhale_execpolicy::TypedAllowKind,
+    coding_assistant_execpolicy::TypedAllowKind,
 ) {
     let cwd = workspace.to_string_lossy();
     let ask_for_approval = match approval_mode {
@@ -12347,25 +12347,25 @@ fn tool_ask_rule_evaluation_for_context(
         },
         approval_mode == ApprovalMode::Auto,
     ) else {
-        return (None, codewhale_execpolicy::TypedAllowKind::None);
+        return (None, coding_assistant_execpolicy::TypedAllowKind::None);
     };
     let decision = outcome.decision;
     if !decision.allow {
         (
             Some(ToolAskRuleDecision::Block(decision.reason().to_string())),
-            codewhale_execpolicy::TypedAllowKind::None,
+            coding_assistant_execpolicy::TypedAllowKind::None,
         )
     } else if decision.requires_approval {
         (
             Some(ToolAskRuleDecision::Prompt(decision.reason().to_string())),
-            codewhale_execpolicy::TypedAllowKind::None,
+            coding_assistant_execpolicy::TypedAllowKind::None,
         )
-    } else if decision.matched_action == Some(codewhale_execpolicy::PermissionAction::Allow) {
-        codewhale_telemetry::session_counters()
-            .bump(codewhale_telemetry::Counter::ApprovalAutoAllowed);
+    } else if decision.matched_action == Some(coding_assistant_execpolicy::PermissionAction::Allow) {
+        coding_assistant_telemetry::session_counters()
+            .bump(coding_assistant_telemetry::Counter::ApprovalAutoAllowed);
         (Some(ToolAskRuleDecision::Allow), outcome.allow_kind)
     } else {
-        (None, codewhale_execpolicy::TypedAllowKind::None)
+        (None, coding_assistant_execpolicy::TypedAllowKind::None)
     }
 }
 
@@ -12374,7 +12374,7 @@ fn tool_ask_rule_evaluation_for_context(
 /// here too; a rule keyed on `path` would otherwise never see that target.
 fn file_tool_permission_paths(tool_name: &str, input: &Value) -> Option<Vec<String>> {
     let path_arguments = || {
-        let mut paths: Vec<String> = codewhale_tools::param_alias::path_argument_keys()
+        let mut paths: Vec<String> = coding_assistant_tools::param_alias::path_argument_keys()
             .filter_map(|key| input.get(key)?.as_str())
             .filter(|path| !path.trim().is_empty())
             .map(str::to_string)
@@ -12393,7 +12393,7 @@ fn file_tool_permission_paths(tool_name: &str, input: &Value) -> Option<Vec<Stri
             })
         }
         "apply_patch" => Some(apply_patch_permission_paths(
-            &codewhale_tools::param_alias::with_canonical_path_argument(input),
+            &coding_assistant_tools::param_alias::with_canonical_path_argument(input),
         )),
         _ => None,
     }
@@ -12404,7 +12404,7 @@ fn file_tool_permission_paths(tool_name: &str, input: &Value) -> Option<Vec<Stri
 /// tool. Feeds the in-workspace write carve-out (#5185).
 pub fn file_write_tool_target_paths(tool_name: &str, input: &Value) -> Option<Vec<String>> {
     let canonical =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
     if !matches!(canonical, "write_file" | "edit_file" | "apply_patch") {
         return None;
     }
@@ -12412,7 +12412,7 @@ pub fn file_write_tool_target_paths(tool_name: &str, input: &Value) -> Option<Ve
 }
 
 fn apply_patch_permission_paths(input: &Value) -> Vec<String> {
-    codewhale_tools::patch_preflight::preflight_apply_patch(input)
+    coding_assistant_tools::patch_preflight::preflight_apply_patch(input)
         .map(|preflight| preflight.touched_files)
         .unwrap_or_default()
 }
@@ -12427,7 +12427,7 @@ async fn spawn_engine_inner(
     let api_config = api_config.clone();
     let owner_surface_attached =
         owner_surface_attached && matches!(host_profile, EngineHostProfile::Normal);
-    let (engine, mut handle) = codewhale_runtime::runtime_control::owner_work(move || {
+    let (engine, mut handle) = coding_assistant_runtime::runtime_control::owner_work(move || {
         let (mut engine, mut handle) = Engine::new(config, &api_config);
         engine.host_profile = host_profile;
         engine.owner_surface_attached = owner_surface_attached;
@@ -12453,14 +12453,14 @@ async fn spawn_engine_inner(
 }
 
 fn sandbox_backend_from_result(
-    result: anyhow::Result<Option<Box<dyn codewhale_sandbox::backend::SandboxBackend>>>,
-) -> Option<std::sync::Arc<dyn codewhale_sandbox::backend::SandboxBackend>> {
+    result: anyhow::Result<Option<Box<dyn coding_assistant_sandbox::backend::SandboxBackend>>>,
+) -> Option<std::sync::Arc<dyn coding_assistant_sandbox::backend::SandboxBackend>> {
     match result {
         Ok(backend) => backend.map(std::sync::Arc::from),
         Err(e) => {
             tracing::warn!("Failed to create sandbox backend: {e}");
             Some(std::sync::Arc::from(
-                codewhale_sandbox::backend::unavailable_backend(e.to_string()),
+                coding_assistant_sandbox::backend::unavailable_backend(e.to_string()),
             ))
         }
     }
@@ -12591,7 +12591,7 @@ fn spawn_engine_with_authoritative_route_config_inner(
     if let Some(client) = model_client {
         engine.model_client = Some(client);
         engine.model_client_injected = true;
-        engine.codewhale_client_error = None;
+        engine.coding_assistant_client_error = None;
         handle.client_preflight_required = false;
     }
     engine.host_profile = host_profile;
@@ -12636,7 +12636,7 @@ pub enum MockApprovalEvent {
     },
     RetryWithPolicy {
         id: String,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
     },
 }
 
@@ -12758,7 +12758,7 @@ pub fn mock_engine_handle() -> MockEngineHandle {
         run_completion: None,
         mcp_auth_context: crate::mcp::process_mcp_auth_context(),
         goal_state: new_shared_goal_state(),
-        sandbox_enforcement: codewhale_sandbox::policy::SandboxEnforcement::Unavailable,
+        sandbox_enforcement: coding_assistant_sandbox::policy::SandboxEnforcement::Unavailable,
         tx_op,
         rx_event: Arc::new(RwLock::new(rx_event)),
         cancel_token: shared_cancel_token,
@@ -12785,7 +12785,7 @@ pub fn mock_engine_handle() -> MockEngineHandle {
         mcp_pool_slot: Arc::default(),
         owner_surface_attached: false,
         host_profile: host_profile::EngineHostProfile::Normal,
-        exec_policy: codewhale_execpolicy::ExecPolicyEngine::default(),
+        exec_policy: coding_assistant_execpolicy::ExecPolicyEngine::default(),
     };
 
     MockEngineHandle {
@@ -12809,7 +12809,7 @@ pub struct TurnMetadataSnapshot<'a> {
     pub prompt_context: &'a NextTurnPromptContext,
     pub system_prompt: Option<&'a SystemPrompt>,
     pub approval_mode: ApprovalMode,
-    pub working_set: &'a codewhale_runtime::working_set::WorkingSet,
+    pub working_set: &'a coding_assistant_runtime::working_set::WorkingSet,
     pub policy_narrowing: Option<&'a PolicyNarrowingEvent>,
     pub messages: &'a [Message],
 }
@@ -12827,7 +12827,7 @@ pub struct NextTurnPromptContext {
     pub(crate) whale_soul: Option<std::sync::Arc<crate::whale_soul::Voice>>,
     pub provider: ProviderKind,
     pub model: String,
-    pub route_limits: Option<codewhale_config::route::RouteLimits>,
+    pub route_limits: Option<coding_assistant_config::route::RouteLimits>,
     pub context_window: Option<crate::route_runtime::ContextWindowResolution>,
     pub planned_output_tokens: Option<u32>,
     pub mode: AppMode,
@@ -12899,7 +12899,7 @@ impl NextTurnPromptContext {
     pub fn for_planned_turn(
         provider: ProviderKind,
         model: String,
-        route_limits: Option<codewhale_config::route::RouteLimits>,
+        route_limits: Option<coding_assistant_config::route::RouteLimits>,
         mode: AppMode,
         goal_objective: Option<String>,
         goal_status: GoalStatus,
@@ -13084,17 +13084,17 @@ struct TurnToolBuild {
 pub struct TurnRouteContext {
     pub provider: ProviderKind,
     pub model: String,
-    pub capabilities: codewhale_config::route::RouteCapabilities,
-    pub limits: Option<codewhale_config::route::RouteLimits>,
+    pub capabilities: coding_assistant_config::route::RouteCapabilities,
+    pub limits: Option<coding_assistant_config::route::RouteLimits>,
     /// Client for this exact route. Tool contexts use it only for
     /// provider-native helper capabilities; previews pass their throw-away
     /// planned client instead of inheriting the installed session client.
-    pub client: Option<CodewhaleClient>,
+    pub client: Option<CodingAssistantClient>,
     /// Route-scoped runtime config, captured by the planner. A preview must
     /// never construct child agents from the previously installed config.
-    pub api_config: Box<codewhale_runtime::config::Config>,
+    pub api_config: Box<coding_assistant_runtime::config::Config>,
     pub locale_tag: String,
-    pub role_models: HashMap<String, codewhale_runtime::config::SubagentModelOverride>,
+    pub role_models: HashMap<String, coding_assistant_runtime::config::SubagentModelOverride>,
     pub auto_model: bool,
     pub reasoning_effort: Option<String>,
     pub reasoning_effort_auto: bool,
@@ -13272,7 +13272,7 @@ pub use tool_execution::pin_replay_span_sequence;
 mod tool_media;
 mod tool_preparation;
 mod tool_setup;
-use codewhale_runtime::turn_budget;
+use coding_assistant_runtime::turn_budget;
 pub mod turn_heartbeat;
 pub mod turn_loop;
 pub use approval::HumanDecision;
@@ -13333,18 +13333,18 @@ use self::tool_catalog::{
 pub use self::tool_execution::emit_tool_audit;
 use self::tool_preparation::{prepare_tool_call, reprepare_tool_call_after_hook};
 #[cfg(test)]
-use codewhale_runtime::turn_budget::{
+use coding_assistant_runtime::turn_budget::{
     DEFAULT_STREAM_MAX_ERRORS, DEFAULT_STREAM_MAX_RESUMES, DEFAULT_STREAM_MAX_TRANSPARENT_RETRIES,
 };
 #[cfg(test)]
-use codewhale_tools::names::TOOL_SEARCH_NAME;
-use codewhale_tools::names::{REQUEST_USER_INPUT_NAME, is_tool_search_tool};
+use coding_assistant_tools::names::TOOL_SEARCH_NAME;
+use coding_assistant_tools::names::{REQUEST_USER_INPUT_NAME, is_tool_search_tool};
 
 #[cfg(test)]
 pub mod tests;
 
 fn record_model_turn_telemetry(
-    counters: &codewhale_telemetry::SessionCounters,
+    counters: &coding_assistant_telemetry::SessionCounters,
     provider: ProviderKind,
     model: &str,
     turn: &TurnContext,
@@ -13352,7 +13352,7 @@ fn record_model_turn_telemetry(
     counts_as_session_turn: bool,
 ) {
     if counts_as_session_turn {
-        counters.bump(codewhale_telemetry::Counter::Turns);
+        counters.bump(coding_assistant_telemetry::Counter::Turns);
         counters.observe_turn_secs(turn.started_at.elapsed().as_secs());
     }
     let usage = &turn.parent_route_usage;
@@ -13361,15 +13361,15 @@ fn record_model_turn_telemetry(
         return;
     }
     let outcome = match status {
-        TurnOutcomeStatus::Completed => codewhale_telemetry::TurnOutcome::Ok,
-        TurnOutcomeStatus::Failed => codewhale_telemetry::TurnOutcome::Failed,
-        TurnOutcomeStatus::Interrupted => codewhale_telemetry::TurnOutcome::Interrupted,
+        TurnOutcomeStatus::Completed => coding_assistant_telemetry::TurnOutcome::Ok,
+        TurnOutcomeStatus::Failed => coding_assistant_telemetry::TurnOutcome::Failed,
+        TurnOutcomeStatus::Interrupted => coding_assistant_telemetry::TurnOutcome::Interrupted,
     };
     counters.record_model_turn(
         provider,
         model,
         outcome,
-        codewhale_telemetry::TurnTokens {
+        coding_assistant_telemetry::TurnTokens {
             input: u64::from(usage.input_tokens),
             output: u64::from(usage.output_tokens),
             cache_read: u64::from(usage.prompt_cache_hit_tokens.unwrap_or(0)),
@@ -13389,7 +13389,7 @@ mod interrupted_restore_point_tests {
     fn interrupted_closing_restore_points_stay_reserved_and_land_in_order() {
         let _env = lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = EnvVarGuard::set("HOME", root.path());
         let _user_profile = EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -13434,10 +13434,10 @@ mod interrupted_restore_point_tests {
                 .await;
             assert!(!closed_tool && !closed_turn);
         });
-        assert!(codewhale_snapshot::wait_for_pending_post_turn_snapshots(
+        assert!(coding_assistant_snapshot::wait_for_pending_post_turn_snapshots(
             Duration::from_secs(60)
         ));
-        let repo = codewhale_snapshot::SnapshotRepo::open_existing(&workspace)
+        let repo = coding_assistant_snapshot::SnapshotRepo::open_existing(&workspace)
             .unwrap()
             .expect("snapshot repo");
         let labels: Vec<String> = repo

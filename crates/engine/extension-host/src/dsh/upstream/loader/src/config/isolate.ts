@@ -2,7 +2,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Dict } from '@deepseek-ai/cosmokit'
 import { Entry } from './entry.ts'
 
-// Codewhale type-only delta: these dynamically allocated symbol slots hold delimiters.
+// Coding Assistant type-only delta: these dynamically allocated symbol slots hold delimiters.
 type DelimitedContext = Context & Record<symbol, symbol>
 
 declare module './entry.ts' {

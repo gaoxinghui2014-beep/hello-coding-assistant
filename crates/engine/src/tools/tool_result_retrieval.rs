@@ -205,15 +205,15 @@ impl ToolSpec for RetrieveToolResultTool {
                 })?;
                 let file = match resolved.kind {
                     ResolvedReferenceKind::ActiveSession => {
-                        codewhale_runtime::artifacts::open_session_relative(
+                        coding_assistant_runtime::artifacts::open_session_relative(
                             &session_id,
-                            &std::path::Path::new(codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME)
+                            &std::path::Path::new(coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME)
                                 .join(relative),
                             false,
                         )
                     }
                     ResolvedReferenceKind::LegacyGlobal => {
-                        codewhale_util::files::WorkspaceFile::open_delivery(
+                        coding_assistant_util::files::WorkspaceFile::open_delivery(
                             &resolved.root,
                             relative,
                         )
@@ -372,7 +372,7 @@ async fn evidence_owner_work<T: Send + 'static>(
     let worker_cancel = cancel.clone();
     #[cfg(any(test, feature = "test-support"))]
     let ticket = crate::test_support::env_scope_ticket();
-    let worker = codewhale_runtime::runtime_control::owner_work(move || {
+    let worker = coding_assistant_runtime::runtime_control::owner_work(move || {
         #[cfg(any(test, feature = "test-support"))]
         let _membership = crate::test_support::join_env_scope(ticket);
         let result = (|| {
@@ -519,7 +519,7 @@ fn resolve_spillover_reference(
 
     // Resolve the session's `artifacts/` directory.
     // `session_artifact_absolute_path(sid, p)` returns
-    // `~/.codewhale/sessions/<sid>/<p>` — so passing the literal
+    // `~/.coding-assistant/sessions/<sid>/<p>` — so passing the literal
     // `ARTIFACTS_DIR_NAME` ("artifacts") gets us the real artifacts
     // root. An earlier draft passed `Path::new(".")` and took
     // `.parent()`, which landed one directory too high (`<sid>` instead
@@ -530,9 +530,9 @@ fn resolve_spillover_reference(
     // `resolves_art_prefix_via_session_artifacts` exercises the real
     // path.
     let session_artifacts_root = if !session_id.is_empty() {
-        codewhale_runtime::artifacts::session_artifact_absolute_path(
+        coding_assistant_runtime::artifacts::session_artifact_absolute_path(
             session_id,
-            std::path::Path::new(codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME),
+            std::path::Path::new(coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME),
         )
     } else {
         None
@@ -1178,7 +1178,7 @@ async fn stream_evidence(
     }
     Ok(EvidenceSnapshot {
         size_bytes: total,
-        digest: codewhale_runtime::hashing::hex_bytes(hasher.finalize()),
+        digest: coding_assistant_runtime::hashing::hex_bytes(hasher.finalize()),
         byte_slice,
         inspection: match text_error {
             Some(error) => Err(error),
@@ -1821,15 +1821,15 @@ mod tests {
         bytes: &[u8],
         expired: bool,
     ) -> crate::tools::large_output_router::EvidenceArtifact {
-        let relative = codewhale_runtime::artifacts::session_artifact_relative_path(handle);
-        codewhale_runtime::artifacts::write_session_relative_immutable(
+        let relative = coding_assistant_runtime::artifacts::session_artifact_relative_path(handle);
+        coding_assistant_runtime::artifacts::write_session_relative_immutable(
             session_id, &relative, bytes,
         )
         .unwrap();
         let now = crate::tools::large_output_router::unix_millis_now();
         let artifact = crate::tools::large_output_router::EvidenceArtifact {
             handle: handle.to_string(),
-            digest: codewhale_runtime::hashing::sha256_hex(bytes),
+            digest: coding_assistant_runtime::hashing::sha256_hex(bytes),
             size_bytes: bytes.len() as u64,
             content_type: "application/octet-stream".to_string(),
             tool_name: "exec_shell".to_string(),
@@ -1864,7 +1864,7 @@ mod tests {
     }
 
     fn write_owned_sha(content: &str, session_id: &str) -> (String, PathBuf) {
-        let sha = codewhale_runtime::hashing::sha256_hex(content.as_bytes());
+        let sha = coding_assistant_runtime::hashing::sha256_hex(content.as_bytes());
         let path = crate::tools::truncate::write_sha_spillover(&sha, content).unwrap();
         crate::tools::truncate::publish_legacy_spillover_ownership(
             &path,
@@ -1899,18 +1899,18 @@ mod tests {
     #[test]
     fn adaptive_evidence_binary_bytes_are_exact_and_bounded() {
         let _spill = test_lock();
-        let _artifact = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _artifact = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let tmp = tempdir().unwrap();
         let _root = set_spillover_root(tmp.path().join("tool_outputs"));
-        let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         ));
         struct Restore(Option<PathBuf>);
         impl Drop for Restore {
             fn drop(&mut self) {
-                codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+                coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
             }
         }
         let _restore = Restore(prior);
@@ -1934,18 +1934,18 @@ mod tests {
     #[test]
     fn adaptive_evidence_retrieves_after_restart_without_memory_state() {
         let _spill = test_lock();
-        let _artifact = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _artifact = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let tmp = tempdir().unwrap();
         let _root = set_spillover_root(tmp.path().join("tool_outputs"));
-        let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         ));
         struct Restore(Option<PathBuf>);
         impl Drop for Restore {
             fn drop(&mut self) {
-                codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+                coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
             }
         }
         let _restore = Restore(prior);
@@ -1979,18 +1979,18 @@ mod tests {
     #[test]
     fn adaptive_evidence_distinguishes_corrupt_expired_and_generation_mismatch() {
         let _spill = test_lock();
-        let _artifact = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _artifact = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let tmp = tempdir().unwrap();
         let _root = set_spillover_root(tmp.path().join("tool_outputs"));
-        let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         ));
         struct Restore(Option<PathBuf>);
         impl Drop for Restore {
             fn drop(&mut self) {
-                codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+                coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
             }
         }
         let _restore = Restore(prior);
@@ -2002,7 +2002,7 @@ mod tests {
         assert!(expired.contains("expired"), "{expired}");
 
         let artifact = publish_test_evidence("session-a", "art_call-corrupt", b"original", false);
-        let absolute = codewhale_runtime::artifacts::session_artifact_absolute_path(
+        let absolute = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
             "session-a",
             &artifact.storage_path,
         )
@@ -2338,14 +2338,14 @@ mod tests {
         let tmp = tempdir().unwrap();
         let _spill_guard = set_spillover_root(tmp.path().join("tool_outputs"));
         let _art_guard = {
-            let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 tmp.path().join("sessions"),
             ));
             scopeguard_for_test(prior)
         };
         let session_id = "session-abc";
         let body = "this is the canonical session artifact body, not a legacy file";
-        codewhale_runtime::artifacts::write_session_artifact(session_id, "art_call_real", body)
+        coding_assistant_runtime::artifacts::write_session_artifact(session_id, "art_call_real", body)
             .unwrap();
 
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -2374,7 +2374,7 @@ mod tests {
         let tmp = tempdir().unwrap();
         let _spill_guard = set_spillover_root(tmp.path().join("tool_outputs"));
         let _art_guard = {
-            let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 tmp.path().join("sessions"),
             ));
             scopeguard_for_test(prior)
@@ -2413,7 +2413,7 @@ mod tests {
     }
     impl Drop for ArtifactRootGuard {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
         }
     }
     fn scopeguard_for_test(prior: Option<PathBuf>) -> ArtifactRootGuard {

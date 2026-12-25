@@ -1,7 +1,7 @@
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
 
-pub(super) const EXT: &str = "io.codewhale";
+pub(super) const EXT: &str = "io.coding-assistant";
 
 pub(super) fn timestamp() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Nanos, true)

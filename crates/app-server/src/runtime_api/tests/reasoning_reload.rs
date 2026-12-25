@@ -10,7 +10,7 @@ async fn reload_config_reads_from_config_path_and_updates_in_memory_state() -> R
     // state.config_path), the reload will read an empty/default config and
     // the persisted value will NOT appear in GET /v1/config → test fails.
     let root =
-        std::env::temp_dir().join(format!("codewhale-config-reload-path-{}", Uuid::new_v4()));
+        std::env::temp_dir().join(format!("coding-assistant-config-reload-path-{}", Uuid::new_v4()));
     fs::create_dir_all(&root)?;
     let config_file = root.join("custom-config.toml");
     fs::write(&config_file, "# initial\n")?;
@@ -20,7 +20,7 @@ async fn reload_config_reads_from_config_path_and_updates_in_memory_state() -> R
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
 
     // Step 1: Record initial model value (should be the default, since
     // Config::default() has default_text_model = None).
@@ -37,7 +37,7 @@ async fn reload_config_reads_from_config_path_and_updates_in_memory_state() -> R
         .expect("subagents_max_depth should be a number");
     assert_eq!(
         initial_depth,
-        u64::from(codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH),
+        u64::from(coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH),
         "initial subagents_max_depth should be DEFAULT_SPAWN_DEPTH"
     );
 
@@ -99,9 +99,9 @@ async fn reload_config_reads_from_config_path_and_updates_in_memory_state() -> R
 async fn reloads_keep_the_saved_thinking_level() -> Result<()> {
     let _env = lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let config_file = dir.path().join("config.toml");
-    let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config_file);
+    let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config_file);
     let settings_file = dir.path().join("settings.toml");
     fs::write(&config_file, "reasoning_effort = \"max\"\n")?;
     fs::write(&settings_file, "reasoning_effort = \"low\"\n")?;
@@ -110,7 +110,7 @@ async fn reloads_keep_the_saved_thinking_level() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let reload = || async {
         client
             .post(format!("http://{addr}/v1/config/reload"))

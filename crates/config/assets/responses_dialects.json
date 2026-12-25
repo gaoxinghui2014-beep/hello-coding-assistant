@@ -69,7 +69,7 @@
       },
       "tools": {
         "envelope": "namespace_wrapped",
-        "namespace": "codewhale",
+        "namespace": "coding_assistant",
         "parallel_calls": "disallow"
       },
       "stream": {

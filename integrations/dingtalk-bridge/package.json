@@ -1,9 +1,9 @@
 {
-  "name": "@codewhale/dingtalk-bridge",
+  "name": "@coding-assistant/dingtalk-bridge",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "DingTalk Stream transport for the Codewhale Engine HTTP API.",
+  "description": "DingTalk Stream transport for the Coding Assistant Engine HTTP API.",
   "scripts": {
     "start": "node src/index.mjs",
     "test": "node --test",

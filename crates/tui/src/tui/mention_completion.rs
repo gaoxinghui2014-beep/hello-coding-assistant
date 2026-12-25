@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use parking_lot::{Condvar, Mutex};
 
-use codewhale_runtime::working_set::Workspace;
+use coding_assistant_runtime::working_set::Workspace;
 
 /// Keep discovery memory and background work bounded even when the workspace
 /// is an unignored drive root. The popup itself renders far fewer rows, but a
@@ -110,7 +110,7 @@ impl MentionDiscoveryWorker {
         });
         let thread_shared = Arc::clone(&shared);
         thread::Builder::new()
-            .name("codewhale-mention-discovery".to_string())
+            .name("coding-assistant-mention-discovery".to_string())
             .spawn(move || worker_loop(&thread_shared, &scanner))?;
         Ok(Self { shared })
     }

@@ -13,12 +13,12 @@
 //! and a completely unknown model resolves to `None` so callers can skip the
 //! line entirely instead of blocking selection or fabricating capabilities.
 
-use codewhale_config::catalog::CatalogSource;
-use codewhale_config::route::{CapabilityState, RouteCapabilities, RouteLimits};
+use coding_assistant_config::catalog::CatalogSource;
+use coding_assistant_config::route::{CapabilityState, RouteCapabilities, RouteLimits};
 
-use codewhale_config::ProviderKind;
-use codewhale_config::catalog::reviewed::IntrinsicModel;
-use codewhale_util::utils::format_context_window;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::catalog::reviewed::IntrinsicModel;
+use coding_assistant_util::utils::format_context_window;
 
 /// Resolved capability badges for one Fleet route.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,7 +69,7 @@ pub fn resolve_route_capability_badges(
             });
         }
     }
-    let meta = codewhale_config::catalog::reviewed::intrinsic_model(model)?;
+    let meta = coding_assistant_config::catalog::reviewed::intrinsic_model(model)?;
     let badges = badges_from_intrinsic(&meta);
     (!badges.is_empty()).then_some(RouteCapabilityBadges {
         badges,
@@ -95,7 +95,7 @@ fn exact_builtin_provider(provider_id: &str) -> Option<ProviderKind> {
 
 const fn catalog_provenance(source: &CatalogSource) -> &'static str {
     match source {
-        CatalogSource::Bundled | CatalogSource::CodewhaleBundled { .. } => "bundled catalog",
+        CatalogSource::Bundled | CatalogSource::CodingAssistantBundled { .. } => "bundled catalog",
         CatalogSource::Live { .. } | CatalogSource::ModelsDevLive { .. } => "live catalog",
         CatalogSource::CloudFacts { .. } => "signed cloud facts",
         CatalogSource::ConfigOverride | CatalogSource::UserOverride => "override",
@@ -146,8 +146,8 @@ fn push_state_badge(badges: &mut Vec<String>, state: CapabilityState, name: &str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::catalog::CatalogOffering;
-    use codewhale_config::models_dev::{ModelsDevLimit, ModelsDevModalities};
+    use coding_assistant_config::catalog::CatalogOffering;
+    use coding_assistant_config::models_dev::{ModelsDevLimit, ModelsDevModalities};
 
     #[test]
     fn known_catalog_model_resolves_provider_aware_badges() {

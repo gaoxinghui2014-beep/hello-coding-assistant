@@ -2,11 +2,11 @@
 
 > 阅读简体中文版：[zh_hans/CNB_MIRROR.md](zh_hans/CNB_MIRROR.md)。
 
-`cnb.cool/codewhale.net/codewhale` is a one-way mirror of this
+`cnb.cool/coding-assistant.net/coding-assistant` is a one-way mirror of this
 GitHub repository for users on networks where GitHub is slow or blocked
 (primarily mainland China). The mirror receives every push to `main` and
 each `v*` release tag after its complete GitHub Release is published. The
-GitCode mirror (`gitcode.com/HunterBown/Codewhale`) receives the same `main`
+GitCode mirror (`gitcode.com/HunterBown/CodingAssistant`) receives the same `main`
 and release tags from [`Sync to GitCode`](../.github/workflows/sync-gitcode.yml);
 it carries source only, with no binary releases.
 
@@ -23,11 +23,11 @@ separately and verify the result while preserving published tags.
 ## Provenance
 
 **GitHub is the sole canonical source.** All releases, tags, and source code
-originate at `github.com/codewhale-hq/Codewhale`. The CNB mirror is a read-only
+originate at `github.com/coding-assistant-hq/CodingAssistant`. The CNB mirror is a read-only
 replica maintained by the `Sync to CNB` workflow — it exists solely to serve
 users behind GFW-blocked or slow GitHub connections.
 
-Every CNB release includes `codewhale-artifacts-sha256.txt` — a SHA256 manifest
+Every CNB release includes `coding-assistant-artifacts-sha256.txt` — a SHA256 manifest
 of the CNB-built Linux x64 binaries, generated from the same source commit that
 is tagged on GitHub. (CNB builds from source, so these checksums cover the
 CNB-built artifacts, not GitHub's release assets.) Verify a downloaded binary
@@ -35,7 +35,7 @@ against it:
 
 ```bash
 # Verify a downloaded CNB binary against the CNB manifest
-sha256sum -c codewhale-artifacts-sha256.txt --ignore-missing
+sha256sum -c coding-assistant-artifacts-sha256.txt --ignore-missing
 ```
 
 ## How it works
@@ -55,7 +55,7 @@ GitHub Actions workflow:
   also verifies the complete public GitHub asset inventory and immutable source.
 - **Auth:** HTTPS basic auth as user `cnb` with the `CNB_GIT_TOKEN`
   repository secret as the password. Forks never inherit the secret, so the
-  `sync` job runs only when the repository owner is `codewhale-hq`; on a fork
+  `sync` job runs only when the repository owner is `coding-assistant-hq`; on a fork
   it is skipped instead of failing. In this repository a missing or misspelled
   secret still fails the push step.
 - **Scope:** only the ref that triggered the run is pushed. Tag pushes
@@ -78,11 +78,11 @@ mirror carry them to CNB.
 When CNB receives a `v*` tag, the root `.cnb.yml` tag pipeline builds Linux x64
 release assets from source and publishes a CNB release with:
 
-- `codewhale-linux-x64`
-- `codew-linux-x64`
-- `codewhale-tui-linux-x64` (compatibility-only release filename; not a third
+- `coding-assistant-linux-x64`
+- `ca-linux-x64`
+- `coding-assistant-tui-linux-x64` (compatibility-only release filename; not a third
   installed command)
-- `codewhale-artifacts-sha256.txt`
+- `coding-assistant-artifacts-sha256.txt`
 
 This gives users who can reach CNB but not GitHub a CNB-native release path.
 GitHub remains the canonical macOS/Windows release matrix; the CNB tag pipeline
@@ -101,7 +101,7 @@ Linux Rust gates run on Tencent-hosted runners instead of GitHub Actions:
 - `cargo check --workspace --all-targets --locked`
 - `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`
 - `cargo test --workspace --all-features --locked`
-- `cargo build --release --locked -p codewhale-cli --bin codewhale`
+- `cargo build --release --locked -p coding-assistant-cli --bin coding-assistant`
 - `node scripts/release/npm-wrapper-smoke.js`
 
 Release branches matching `work/v*` also run
@@ -115,19 +115,19 @@ should have both the new commit on `main` and the new tag:
 
 ```bash
 # Quick check: does the new tag exist on CNB?
-git ls-remote https://cnb.cool/codewhale.net/codewhale.git \
+git ls-remote https://cnb.cool/coding-assistant.net/coding-assistant.git \
     refs/tags/vX.Y.Z
 
 # Quick check: is CNB's main at the same commit as origin/main?
-gh_main=$(git ls-remote https://github.com/codewhale-hq/Codewhale.git refs/heads/main | awk '{print $1}')
-cnb_main=$(git ls-remote https://cnb.cool/codewhale.net/codewhale.git refs/heads/main | awk '{print $1}')
+gh_main=$(git ls-remote https://github.com/coding-assistant-hq/CodingAssistant.git refs/heads/main | awk '{print $1}')
+cnb_main=$(git ls-remote https://cnb.cool/coding-assistant.net/coding-assistant.git refs/heads/main | awk '{print $1}')
 test "$gh_main" = "$cnb_main" && echo "in sync" || echo "DIVERGED: gh=$gh_main cnb=$cnb_main"
 ```
 
 Or check the workflow run directly:
 
 ```bash
-gh run list --workflow=sync-cnb.yml --repo codewhale-hq/Codewhale --limit 5
+gh run list --workflow=sync-cnb.yml --repo coding-assistant-hq/CodingAssistant --limit 5
 ```
 
 If the most recent run for the release tag is `success`, the mirror
@@ -148,10 +148,10 @@ without pushing anything:
 
 ```bash
 # Prefer rerunning the existing failed tag run when one exists.
-gh run rerun <failed-tag-run-id> --repo codewhale-hq/Codewhale
+gh run rerun <failed-tag-run-id> --repo coding-assistant-hq/CodingAssistant
 
 # If no tag run exists, dispatch from the exact existing release tag.
-gh workflow run sync-cnb.yml --repo codewhale-hq/Codewhale --ref vX.Y.Z
+gh workflow run sync-cnb.yml --repo coding-assistant-hq/CodingAssistant --ref vX.Y.Z
 ```
 
 Do not omit `--ref` when repairing a tag: a default-branch dispatch syncs
@@ -167,26 +167,26 @@ expired:
    with `repo` (push) scope.
 2. Update the `CNB_GIT_TOKEN` repository secret:
    ```bash
-   gh secret set CNB_GIT_TOKEN --repo codewhale-hq/Codewhale
+   gh secret set CNB_GIT_TOKEN --repo coding-assistant-hq/CodingAssistant
    ```
 3. Re-trigger the workflow on a recent commit:
    ```bash
-   gh workflow run sync-cnb.yml --repo codewhale-hq/Codewhale
+   gh workflow run sync-cnb.yml --repo coding-assistant-hq/CodingAssistant
    ```
 4. Confirm the run succeeds via `gh run list --workflow=sync-cnb.yml`.
 
-## Binary release assets and `codewhale update`
+## Binary release assets and `coding-assistant update`
 
 CNB now builds Linux x64 assets for `v*` tags from the source-controlled
 `.cnb.yml` pipeline. GitHub remains the canonical macOS/Windows release matrix.
 
 ### Automatic source selection (Linux x64)
 
-On Linux x64, `codewhale update` picks its asset source before it downloads
+On Linux x64, `coding-assistant update` picks its asset source before it downloads
 anything large. Once the target tag is known, it requests
-`codewhale-artifacts-sha256.txt` for that exact tag from GitHub Releases and
+`coding-assistant-artifacts-sha256.txt` for that exact tag from GitHub Releases and
 from the CNB release **at the same time**, and takes the first source that
-answers with a manifest listing `codewhale-linux-x64`. The straggler's answer is
+answers with a manifest listing `coding-assistant-linux-x64`. The straggler's answer is
 discarded.
 
 Three properties this relies on:
@@ -205,7 +205,7 @@ Three properties this relies on:
   meaning; only where the bytes for that tag are fetched from is decided by the
   probe.
 
-`codewhale update` and `codewhale update --check` both print the result as a
+`coding-assistant update` and `coding-assistant update --check` both print the result as a
 `Release source:` line, and the post-install summary repeats it, so the source a
 given binary came from is recoverable after the fact.
 
@@ -213,14 +213,14 @@ Every other target keeps a single canonical source: CNB publishes Linux x64 and
 nothing else, so macOS, Windows, Android, and Linux arm64 do not race CNB;
 Linux riscv64 remains explicitly unsupported. All supported self-update paths
 are nevertheless checksum-required: the chosen source must publish a valid
-`codewhale-artifacts-sha256.txt` entry for the exact platform binary, or
-`codewhale update` stops before downloading that binary. There is no
+`coding-assistant-artifacts-sha256.txt` entry for the exact platform binary, or
+`coding-assistant update` stops before downloading that binary. There is no
 unverified-install fallback.
 
-Setting `CODEWHALE_RELEASE_BASE_URL` (or a legacy alias) or
-`CODEWHALE_USE_CNB_MIRROR` turns selection off entirely — an explicitly named
+Setting `CODING_ASSISTANT_RELEASE_BASE_URL` (or a legacy alias) or
+`CODING_ASSISTANT_USE_CNB_MIRROR` turns selection off entirely — an explicitly named
 source is used as named, including its own checksum manifest, with
-`CODEWHALE_RELEASE_BASE_URL` outranking `CODEWHALE_USE_CNB_MIRROR`.
+`CODING_ASSISTANT_RELEASE_BASE_URL` outranking `CODING_ASSISTANT_USE_CNB_MIRROR`.
 
 ### Manual paths
 
@@ -228,34 +228,34 @@ Users behind GitHub-blocking networks can also select a source explicitly:
 
 - **`cargo install`** from the CNB mirror:
   ```bash
-  cargo install --git https://cnb.cool/codewhale.net/codewhale --tag vX.Y.Z codewhale-cli --locked
+  cargo install --git https://cnb.cool/coding-assistant.net/coding-assistant --tag vX.Y.Z coding-assistant-cli --locked
   ```
-  The current `codewhale` binary runs the TUI in-process. Cargo users who want
-  the optional short command can add a `codew` symlink beside it; a separate
-  `codewhale-tui` install is not required.
+  The current `coding-assistant` binary runs the TUI in-process. Cargo users who want
+  the optional short command can add a `ca` symlink beside it; a separate
+  `coding-assistant-tui` install is not required.
   Linux build-time dependencies (`build-essential`, `pkg-config`,
   `libdbus-1-dev` on Debian/Ubuntu) are required — see
   [INSTALL.md](INSTALL.md#5-cargo-and-building-from-source).
 
 - **CNB release assets** for Linux x64, when the matching CNB tag pipeline has
-  completed successfully. Download `codewhale-linux-x64`, `codew-linux-x64`,
-  and `codewhale-artifacts-sha256.txt` from the CNB release for `vX.Y.Z`, then
+  completed successfully. Download `coding-assistant-linux-x64`, `ca-linux-x64`,
+  and `coding-assistant-artifacts-sha256.txt` from the CNB release for `vX.Y.Z`, then
   verify the binaries against the manifest. The published
-  `codewhale-tui-linux-x64` file is a legacy-client bridge and is not required
+  `coding-assistant-tui-linux-x64` file is a legacy-client bridge and is not required
   by current installs. On Linux x64 and OpenHarmony x64 the npm wrapper probes
   that CNB checksum manifest concurrently with GitHub Releases for the exact
   package version and locks onto the first source whose HTTP response and
   manifest validate — it does not wait for a slow GitHub binary download. Set
-  `CODEWHALE_USE_CNB_MIRROR=1` to force CNB only, or
-  `CODEWHALE_RELEASE_BASE_URL` to skip the race. Other platforms must use
-  GitHub or a complete `CODEWHALE_RELEASE_BASE_URL` mirror.
+  `CODING_ASSISTANT_USE_CNB_MIRROR=1` to force CNB only, or
+  `CODING_ASSISTANT_RELEASE_BASE_URL` to skip the race. Other platforms must use
+  GitHub or a complete `CODING_ASSISTANT_RELEASE_BASE_URL` mirror.
 
-- **`CODEWHALE_RELEASE_BASE_URL`** environment variable, if a CDN mirror of
-  release assets exists. The npm wrapper installer and `codewhale update` read
-  this variable to redirect binary downloads. For `codewhale update`, also set
-  `CODEWHALE_VERSION=X.Y.Z` so the updater can label the mirrored
+- **`CODING_ASSISTANT_RELEASE_BASE_URL`** environment variable, if a CDN mirror of
+  release assets exists. The npm wrapper installer and `coding-assistant update` read
+  this variable to redirect binary downloads. For `coding-assistant update`, also set
+  `CODING_ASSISTANT_VERSION=X.Y.Z` so the updater can label the mirrored
   release without contacting GitHub. The directory pointed to must contain
-  `codewhale-artifacts-sha256.txt` and the platform binaries; format matches
+  `coding-assistant-artifacts-sha256.txt` and the platform binaries; format matches
   a GitHub Release asset directory. The earlier `DEEPSEEK_TUI_*` names remain
   accepted as compatibility aliases.
 
@@ -264,7 +264,7 @@ Users behind GitHub-blocking networks can also select a source explicitly:
 For a stable install, clone `main` or a release tag from:
 
 ```bash
-https://cnb.cool/codewhale.net/codewhale.git
+https://cnb.cool/coding-assistant.net/coding-assistant.git
 ```
 
 The mirror receives `main` and release tags. GitHub

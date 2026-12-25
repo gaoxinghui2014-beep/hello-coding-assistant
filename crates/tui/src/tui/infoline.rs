@@ -50,15 +50,15 @@
 //! the shared kit. Engine facts and action dispatch remain with the callers.
 
 use super::phase_strip::{RouteFieldKind, RouteIdentityField};
-use codewhale_palette::{ChromeInk, UiTheme};
-use codewhale_ratatui::{
+use coding_assistant_palette::{ChromeInk, UiTheme};
+use coding_assistant_ratatui::{
     Caps, MetricSegment, MetricsLine, Paint, Role, Theme, color::ColorDepth, detect::Appearance,
 };
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
 /// The kit owns segment identities and their one shared shed priority.
 /// Existing callers retain the same model/context action identities.
-pub use codewhale_ratatui::MetricKind as InfoSegmentId;
+pub use coding_assistant_ratatui::MetricKind as InfoSegmentId;
 
 /// One metrics-line segment.
 #[derive(Debug, Clone)]
@@ -106,7 +106,7 @@ pub(crate) fn route_field_cells(
         if start >= area.right() {
             return None;
         }
-        let width = codewhale_ratatui::text::width(&field.text)
+        let width = coding_assistant_ratatui::text::width(&field.text)
             .min(usize::from(area.right() - start)) as u16;
         *x = start.saturating_add(width).saturating_add(3);
         Some((field.kind, Rect::new(start, area.y, width, 1)))
@@ -259,7 +259,7 @@ impl Widget for InfoLine<'_> {
                 let right = hit.area.right();
                 let y = hit.area.y;
                 let projected_width =
-                    |s: &str| codewhale_ratatui::text::width(s).min(u16::MAX as usize) as u16;
+                    |s: &str| coding_assistant_ratatui::text::width(s).min(u16::MAX as usize) as u16;
                 if segment.route_fields.is_empty() {
                     let offset = if segment.label.is_empty() {
                         0

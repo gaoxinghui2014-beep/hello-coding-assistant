@@ -43,7 +43,7 @@ fn agent_mode_elevates_writes_without_granting_network() {
     assert!(
         matches!(
             full_access_policy,
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess
         ),
         "Full Access must use DangerFullAccess (no sandbox); got {full_access_policy:?}",
     );
@@ -61,7 +61,7 @@ fn agent_mode_elevates_writes_without_granting_network() {
         .as_ref()
         .expect("Plan mode should make the shell sandbox policy explicit");
     assert!(
-        matches!(plan_policy, codewhale_sandbox::SandboxPolicy::ReadOnly { .. }),
+        matches!(plan_policy, coding_assistant_sandbox::SandboxPolicy::ReadOnly { .. }),
         "Plan mode must use ReadOnly sandbox to deny workspace writes (#1077); got {plan_policy:?}",
     );
     assert!(!plan_policy.has_network_access());
@@ -84,7 +84,7 @@ fn agent_mode_elevates_writes_without_granting_network() {
 fn sandbox_policy_for_turn_returns_correct_default_policy_per_mode() {
     use crate::core::authority::{SandboxNetworkAccess, sandbox_policy_for_turn};
     use ApprovalMode;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let workspace = PathBuf::from("/tmp/example-workspace");
 
@@ -364,7 +364,7 @@ async fn posture_change_status_uses_permissions_and_work() {
 #[tokio::test]
 async fn live_runtime_authority_applies_latest_posture_and_sandbox_before_tools() {
     use ApprovalMode;
-    use codewhale_sandbox::SandboxPolicy;
+    use coding_assistant_sandbox::SandboxPolicy;
 
     let tmp = tempdir().expect("tempdir");
     let config = EngineConfig {
@@ -580,7 +580,7 @@ async fn a_non_empty_todo_adds_nothing_to_the_request_messages() {
             !text.contains("write the renderer"),
             "request re-stated an item: {text}"
         );
-        assert!(!text.contains("codewhale:work"), "{text}");
+        assert!(!text.contains("coding-assistant:work"), "{text}");
     }
 }
 
@@ -674,7 +674,7 @@ async fn ordinary_request_bodies_do_not_inject_the_todo_list() {
             "a provider request restated the To-do list: {body}"
         );
         assert!(!body.contains("To-do ("), "{body}");
-        assert!(!body.contains("codewhale:work"), "{body}");
+        assert!(!body.contains("coding-assistant:work"), "{body}");
     }
 
     handle.send(Op::Shutdown).await.expect("shutdown engine");
@@ -687,7 +687,7 @@ async fn ordinary_request_bodies_do_not_inject_the_todo_list() {
 fn turn_start_structured_state_carries_no_todo_section() {
     let state = StructuredState {
         mode_label: "Agent".to_string(),
-        workspace: PathBuf::from("/workspace/codewhale"),
+        workspace: PathBuf::from("/workspace/coding-assistant"),
         cwd: None,
         working_set_summary: None,
         subagent_snapshots: Vec::new(),
@@ -721,7 +721,7 @@ async fn fork_state_block_reuses_the_snapshot_body() {
 
     let state = StructuredState {
         mode_label: "Agent".to_string(),
-        workspace: PathBuf::from("/workspace/codewhale"),
+        workspace: PathBuf::from("/workspace/coding-assistant"),
         cwd: None,
         working_set_summary: None,
         subagent_snapshots: Vec::new(),
@@ -833,7 +833,7 @@ async fn compaction_keeps_todos_out_of_the_prefix() {
 async fn compaction_completed_reports_complete_post_input_tokens() {
     let _env = crate::test_support::lock_test_env();
     let tmp = tempdir().expect("tempdir");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
     let config = EngineConfig {
         workspace: tmp.path().to_path_buf(),
         ..Default::default()
@@ -1325,7 +1325,7 @@ async fn sync_session_without_prompt_repins_full_system_prompt_on_next_turn() {
             messages: Vec::new(),
             system_prompt: None,
             system_prompt_override: false,
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             mode: AppMode::Agent,
             agent_preset: None,
@@ -1708,10 +1708,10 @@ async fn todo_reminder_reaches_the_model_once_as_persisted_runtime_history() {
     let reminders = snapshot
         .messages
         .iter()
-        .filter(|m| message_text_of(m).contains("<codewhale:todo_snapshot>"))
+        .filter(|m| message_text_of(m).contains("<coding-assistant:todo_snapshot>"))
         .collect::<Vec<_>>();
     assert_eq!(reminders.len(), 1);
-    assert!(codewhale_models::turn_classify::is_runtime_owned_user_message(reminders[0]));
+    assert!(coding_assistant_models::turn_classify::is_runtime_owned_user_message(reminders[0]));
     assert!(message_text_of(reminders[0]).contains("[~] #1 Review evidence"));
     let requests = mock.captured_requests();
     assert_eq!(requests.len(), 19);
@@ -1720,7 +1720,7 @@ async fn todo_reminder_reaches_the_model_once_as_persisted_runtime_history() {
         let visible = request
             .messages
             .iter()
-            .filter(|message| message_text_of(message).contains("<codewhale:todo_snapshot>"))
+            .filter(|message| message_text_of(message).contains("<coding-assistant:todo_snapshot>"))
             .collect::<Vec<_>>();
         assert_eq!(visible.len(), usize::from(index >= 9), "request {index}");
         if let Some(message) = visible.first() {

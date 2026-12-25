@@ -10,11 +10,11 @@ use ratatui::style::Style;
 use ratatui::text::Line;
 use serde_json::Value;
 
-use codewhale_engine::tools::spec::ToolResult;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::settings::InlineDiffMode;
-use codewhale_tui_kit::diff_render;
+use coding_assistant_engine::tools::spec::ToolResult;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::settings::InlineDiffMode;
+use coding_assistant_tui_kit::diff_render;
 
 use super::details_affordance_line;
 
@@ -537,7 +537,7 @@ mod tests {
             true,
             super::super::RenderMode::Live,
             InlineDiffMode::Full,
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
         ));
         assert!(text.contains("cancelled"), "{text}");
         assert!(!text.contains("FORGED-SUCCESS"), "{text}");

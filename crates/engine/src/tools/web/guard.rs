@@ -7,8 +7,8 @@
 //! re-invoke [`validate_fetch_target`] on every new Location.
 
 use crate::tools::spec::{ToolContext, ToolError};
-use codewhale_net::guard::{DnsPin, PrivateTargets, fetch_target_host, validate_fetch_destination};
-use codewhale_net::network_policy::Decision;
+use coding_assistant_net::guard::{DnsPin, PrivateTargets, fetch_target_host, validate_fetch_destination};
+use coding_assistant_net::network_policy::Decision;
 
 /// Validate that `url` is a safe fetch target under SSRF and network policy.
 ///
@@ -51,7 +51,7 @@ pub fn validate_network_policy(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_net::guard::DNS_PREFLIGHT_TIMEOUT;
+    use coding_assistant_net::guard::DNS_PREFLIGHT_TIMEOUT;
     use std::path::PathBuf;
 
     fn ctx() -> ToolContext {
@@ -124,7 +124,7 @@ mod tests {
 
     #[tokio::test]
     async fn redirected_host_respects_network_policy() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
         let policy = NetworkPolicy {
             default: Decision::Deny.into(),
             allow: vec!["api.deepseek.com".to_string()],
@@ -145,7 +145,7 @@ mod tests {
     #[tokio::test]
     async fn unresolved_hostname_is_rejected_before_request() {
         let url =
-            reqwest::Url::parse("https://codewhale-unresolvable-fetch-target.invalid/resource")
+            reqwest::Url::parse("https://coding-assistant-unresolvable-fetch-target.invalid/resource")
                 .unwrap();
         let err = validate_fetch_target(&url, &ctx(), "fetch_url", PrivateTargets::TypedLocalHosts)
             .await
@@ -160,7 +160,7 @@ mod tests {
     #[tokio::test]
     async fn web_run_tool_label_is_used_in_dns_error() {
         let url =
-            reqwest::Url::parse("https://codewhale-unresolvable-web-run-target.invalid/resource")
+            reqwest::Url::parse("https://coding-assistant-unresolvable-web-run-target.invalid/resource")
                 .unwrap();
         let err = validate_fetch_target(&url, &ctx(), "web_run", PrivateTargets::TypedLocalHosts)
             .await

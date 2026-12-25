@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context as _, Result};
-use codewhale_config::private_directory::PrivateDirectory;
+use coding_assistant_config::private_directory::PrivateDirectory;
 
 /// Upper bound on the bytes read back from a lease holder record. Also the
 /// offset the Windows byte-range lock starts at, so a contender can still read
@@ -324,10 +324,10 @@ impl WorkspaceDriveLease {
         let canonical = workspace
             .canonicalize()
             .unwrap_or_else(|_| workspace.to_path_buf());
-        let project = codewhale_paths::strip_worktree_suffix(&canonical);
+        let project = coding_assistant_paths::strip_worktree_suffix(&canonical);
         Ok(base
-            .join(codewhale_paths::stable_hex(&project))
-            .join(codewhale_paths::stable_hex(&canonical))
+            .join(coding_assistant_paths::stable_hex(&project))
+            .join(coding_assistant_paths::stable_hex(&canonical))
             .with_extension("lease"))
     }
 
@@ -395,14 +395,14 @@ impl WorkspaceDriveLease {
         #[cfg(not(any(unix, windows)))]
         let contention: Option<std::io::Error> = None;
         if let Some(error) = contention {
-            if codewhale_util::lock::is_contention(&error) {
+            if coding_assistant_util::lock::is_contention(&error) {
                 return Ok(LeaseAttempt::Contended);
             }
             // No advisory locks on this mount at all: two drivers cannot be
             // excluded here, but that is a property of the filesystem, not a
             // holder. `EWOULDBLOCK` was handled above and stays contention.
             #[cfg(unix)]
-            if codewhale_util::lock::advisory_locking_unavailable(&error) {
+            if coding_assistant_util::lock::advisory_locking_unavailable(&error) {
                 return Ok(LeaseAttempt::Unsupported(LeaseUnavailability::new(
                     state_root,
                     format!("this filesystem refuses advisory file locks ({error})"),
@@ -529,7 +529,7 @@ impl Drop for WorkspaceDriveLease {
 
 #[cfg(all(test, unix))]
 fn holder_is_dead(path: &Path) -> bool {
-    use codewhale_config::private_directory::{UnixProcessStatus, unix_process_status};
+    use coding_assistant_config::private_directory::{UnixProcessStatus, unix_process_status};
 
     let Some(holder) =
         WorkspaceLeaseHolder::from_record(&std::fs::read_to_string(path).unwrap_or_default())
@@ -558,7 +558,7 @@ fn holder_is_dead(path: &Path) -> bool {
 /// This process's liveness token, best effort.
 #[cfg(unix)]
 fn current_process_start() -> Option<String> {
-    use codewhale_config::private_directory::{UnixProcessStatus, unix_process_status};
+    use coding_assistant_config::private_directory::{UnixProcessStatus, unix_process_status};
 
     match unix_process_status(std::process::id()) {
         Ok(UnixProcessStatus::Present { start }) => Some(start),
@@ -581,7 +581,7 @@ fn lease_state_base() -> Result<PathBuf> {
             return Ok(base);
         }
     }
-    codewhale_config::resolve_state_dir("workspace-leases")
+    coding_assistant_config::resolve_state_dir("workspace-leases")
         .context("Failed to resolve workspace lease state dir")
 }
 
@@ -728,11 +728,11 @@ mod tests {
 
         let held = Error::from_raw_os_error(libc::EWOULDBLOCK);
         assert!(
-            codewhale_util::lock::is_contention(&held),
+            coding_assistant_util::lock::is_contention(&held),
             "a held lock is contention"
         );
         assert!(
-            !codewhale_util::lock::advisory_locking_unavailable(&held),
+            !coding_assistant_util::lock::advisory_locking_unavailable(&held),
             "a held lock is not a mount without locks"
         );
         for code in [
@@ -744,11 +744,11 @@ mod tests {
         ] {
             let absent = Error::from_raw_os_error(code);
             assert!(
-                !codewhale_util::lock::is_contention(&absent),
+                !coding_assistant_util::lock::is_contention(&absent),
                 "{code} is the mount answering, not a holder"
             );
             assert!(
-                codewhale_util::lock::advisory_locking_unavailable(&absent),
+                coding_assistant_util::lock::advisory_locking_unavailable(&absent),
                 "{code} means this mount has no advisory locks"
             );
         }
@@ -830,7 +830,7 @@ mod tests {
         /// Spawn a child, report its pid and creation token while it is alive,
         /// then reap it. Returns the recorded facts and the lease path.
         fn holder_of_a_reaped_child(workspace: &Path) -> PathBuf {
-            use codewhale_config::private_directory::{UnixProcessStatus, unix_process_status};
+            use coding_assistant_config::private_directory::{UnixProcessStatus, unix_process_status};
 
             let mut child = std::process::Command::new("/bin/sh")
                 .args(["-c", "exit 0"])
@@ -887,7 +887,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_live_holder_with_a_matching_token_is_never_dead() {
-        use codewhale_config::private_directory::{UnixProcessStatus, unix_process_status};
+        use coding_assistant_config::private_directory::{UnixProcessStatus, unix_process_status};
 
         let workspace = temp_workspace("live");
         let mut child = std::process::Command::new("/bin/sh")

@@ -1,7 +1,7 @@
 //! Whole mounted transcript acceptance.
 use super::*;
 use crate::tui::selection::TranscriptSelectionPoint;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 use std::path::PathBuf;
 
 fn app(locale: Locale, case: usize) -> App {
@@ -36,7 +36,7 @@ fn app(locale: Locale, case: usize) -> App {
             });
         }
         app.viewport.transcript_scroll =
-            codewhale_tui_kit::scrolling::TranscriptScroll::at_line(if case == 4 { 3 } else { 0 });
+            coding_assistant_tui_kit::scrolling::TranscriptScroll::at_line(if case == 4 { 3 } else { 0 });
     }
     if case == 4 {
         app.viewport.transcript_selection.anchor = Some(TranscriptSelectionPoint {
@@ -96,7 +96,7 @@ fn mounted_transcript_stream_resize_and_scroll_lock_preserve_cache_source() {
         current.bump_history_cell(1);
         if let Some(top) = top {
             current.viewport.transcript_scroll =
-                codewhale_tui_kit::scrolling::TranscriptScroll::at_line(top);
+                coding_assistant_tui_kit::scrolling::TranscriptScroll::at_line(top);
             current.user_scrolled_during_stream = true;
         }
         let area = Rect::new(7, 5, width, height);
@@ -116,14 +116,14 @@ fn mounted_transcript_links_never_hyperlink_jump_chrome_or_paint_targets() {
     let mut widget = ChatWidget::new_with_ocean_elapsed(&mut app, area, 0);
     widget.lines = vec![Line::from("Read this visible guide"); 8];
     widget.transcript_area = area;
-    widget.scrollbar = Some(codewhale_ratatui::TranscriptScrollFacts {
+    widget.scrollbar = Some(coding_assistant_ratatui::TranscriptScrollFacts {
         top: 0,
         visible: 8,
         total: 20,
     });
-    widget.jump_to_latest_button = codewhale_ratatui::transcript_jump_rect(area, true);
+    widget.jump_to_latest_button = coding_assistant_ratatui::transcript_jump_rect(area, true);
     widget.line_links = vec![
-        vec![codewhale_tui_kit::osc8::LineLink {
+        vec![coding_assistant_tui_kit::osc8::LineLink {
             col_start: 0,
             col_end: 100,
             target: "https://example.test/opaque-target".into(),
@@ -135,7 +135,7 @@ fn mounted_transcript_links_never_hyperlink_jump_chrome_or_paint_targets() {
     widget.render(area, &mut buf);
     let plan = widget.viewport().plan(area);
     let button = plan.jump.unwrap();
-    let regions = codewhale_tui_kit::osc8::FRAME_LINKS.with(|regions| regions.borrow().clone());
+    let regions = coding_assistant_tui_kit::osc8::FRAME_LINKS.with(|regions| regions.borrow().clone());
     assert!(!regions.is_empty());
     for region in regions {
         let rect = Rect::new(

@@ -62,7 +62,7 @@
 | `Shift-Home` / `Shift-End` | 把选区扩展到行首 / 行尾 |
 | `Ctrl-Shift-Home` / `Ctrl-Shift-End` | 把选区扩展到草稿开头 / 结尾 |
 | `Ctrl-Shift-A` / `Cmd-A` | 选择整个草稿（参见下方说明） |
-| `Ctrl-Shift-U` | 从键盘运行 `/update install`：无需离开 TUI 即可检查并安装最新的 Codewhale 版本。托管安装（Homebrew/npm/cargo）仍受其包管理器的限制；已是最新版本时显示更新器的 "Already up to date." 结果，不做任何更改 |
+| `Ctrl-Shift-U` | 从键盘运行 `/update install`：无需离开 TUI 即可检查并安装最新的 Coding Assistant 版本。托管安装（Homebrew/npm/cargo）仍受其包管理器的限制；已是最新版本时显示更新器的 "Already up to date." 结果，不做任何更改 |
 | 鼠标拖动 | 选择输入框文本；点击移动光标 |
 | `Cmd-V` / `Ctrl-Shift-V` | 终端本地粘贴（在支持时以括号粘贴形式到达） |
 | `Ctrl-V` | 直接从图形剪贴板粘贴；富文本内容会变成 Markdown |
@@ -157,15 +157,15 @@ Hotbar 的触发键刻意只限 `Alt-1` 到 `Alt-8`。在 macOS 键盘上，这�
 | `Alt-V` | 为获得焦点的工具或消息打开原始详情 |
 | `Ctrl-O` | 为获得焦点的回合打开思考详情 |
 | `Enter` | 全屏打开获得焦点的对话记录块 |
-| 鼠标拖动 | 在 Codewhale 中选择对话记录文本 |
-| `Ctrl-C` | 复制当前 Codewhale 选区 |
+| 鼠标拖动 | 在 Coding Assistant 中选择对话记录文本 |
+| `Ctrl-C` | 复制当前 Coding Assistant 选区 |
 | `Cmd-click`（macOS）/ `Ctrl-click`（Linux/Windows） | 在支持的终端中打开 OSC 8 链接（由终端处理） |
 
 裸的可打印键从来不是对话记录快捷键。根据 TUI-DOG-002，可打印字符始终属于输入框——`j`、`k`、`g`、`G`、`y`、`Y`、`r`、`v` 和 `l` 在每种焦点状态下都是直接输入，包括选中对话记录时。早期版本的这张表曾把它们记为导航键；它们从未真正接线，帮助目录里有一个测试（`transcript_navigation_catalog_does_not_advertise_bare_typing_keys`）来防止它们再次出现。
 
 松开拖选，或在有活动选区时按 `Ctrl-C`，默认会把相交的单元作为 Markdown 源码复制：每个被选中的单元的序列化方式与 `Ctrl-Y` 和 `/copy` 相同，部分相交的单元会扩展为整个单元，单元之间用空行连接，提示条会显示所复制的单元数。设置 `[tui] selection_copy_markdown = false` 则改为按显示的样子复制渲染后的文本。
 
-如需使用终端原生选择，拖动时按住 `Shift`（支持程度因终端而异），然后使用终端自己的复制命令：通常是 macOS 上的 `Cmd-C` 或 Linux/Windows 上的 `Ctrl-Shift-C`。这些命令由本地终端处理，并刻意与 Codewhale 的 `Ctrl-C` 选择绑定分开。在 SSH 上，Codewhale 通过 OSC 52 把复制请求发回；在 tmux 内运行时，则通过 tmux 的 `load-buffer -w` 路径。
+如需使用终端原生选择，拖动时按住 `Shift`（支持程度因终端而异），然后使用终端自己的复制命令：通常是 macOS 上的 `Cmd-C` 或 Linux/Windows 上的 `Ctrl-Shift-C`。这些命令由本地终端处理，并刻意与 Coding Assistant 的 `Ctrl-C` 选择绑定分开。在 SSH 上，Coding Assistant 通过 OSC 52 把复制请求发回；在 tmux 内运行时，则通过 tmux 的 `load-buffer -w` 路径。
 
 ## 指针（鼠标）
 
@@ -275,7 +275,7 @@ Hotbar 的触发键刻意只限 `Alt-1` 到 `Alt-8`。在 macOS 键盘上，这�
 | `0`–`9` | 选择提供商（提供商步骤；SGLang、vLLM 和 Ollama 默认无需密钥） |
 | `1` | 信任工作区（信任步骤） |
 | `2` | 不信任并继续（信任步骤） |
-| `3` / `Esc` | 退出 Codewhale（信任步骤）；字母键在此不执行任何操作 |
+| `3` / `Esc` | 退出 Coding Assistant（信任步骤）；字母键在此不执行任何操作 |
 
 ## v0.8.29 审计说明
 
@@ -286,7 +286,7 @@ Hotbar 的触发键刻意只限 `Alt-1` 到 `Alt-8`。在 macOS 键盘上，这�
 - **Ctrl-S 是暂存，不是历史搜索。** 在此修订中修复——`Alt-R` 才是历史搜索。
 - **移除了幽灵 `Alt+Up`。** “Edit last queued message”绑定曾列在 README 中，但从未存在于按键分发代码中。
 - **输入框为空时，裸 Up/Down 方向键滚动对话记录（v0.8.13）。** 以前 `should_scroll_with_arrows` 开关被硬编码为 false，意味着即使输入框为空，裸方向键也总是在输入框历史中导航。虚拟终端（Ghostty、Codex、Kitty 协议）中的用户尤其受影响，因为他们无法使用 Cmd+Up / Alt+Up 快捷键。
-- **按键绑定不会从 `tui.toml` 读取。** 旧的 `~/.codewhale/tui.toml`（#437）会在加载时并入 `settings.toml`，原文件改名为 `tui.toml.migrated-<YYYYMMDD>` 保留。只有其中的 `theme` 会沿用；`[keybinds]` 和 `font_size` 没有对应设置，只会列为保留在备份中，不会生效。
+- **按键绑定不会从 `tui.toml` 读取。** 旧的 `~/.coding-assistant/tui.toml`（#437）会在加载时并入 `settings.toml`，原文件改名为 `tui.toml.migrated-<YYYYMMDD>` 保留。只有其中的 `theme` 会沿用；`[keybinds]` 和 `font_size` 没有对应设置，只会列为保留在备份中，不会生效。
 - **未发现其他损坏的绑定。** 上面列出的每个其他组合都解析为 `crates/tui/src/tui/ui.rs`（按键事件分发）或 `crates/tui/src/tui/app.rs`（模式 + 状态转换）中的实时处理器。
 
 ## 实时终端 dock

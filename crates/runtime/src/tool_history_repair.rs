@@ -7,8 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message};
 
 /// The repository's one spelling for a tool call the process lost while it was
 /// running. The session-facing repair writes it here, and a history rebuilt
@@ -81,7 +81,7 @@ fn repair_tool_call_pairs_inner(
 
     for (message_index, message) in messages.iter().enumerate() {
         if message.role == "assistant"
-            || message.role == codewhale_models::INTERRUPTED_ASSISTANT_ROLE
+            || message.role == coding_assistant_models::INTERRUPTED_ASSISTANT_ROLE
         {
             record_missing_results(
                 pending_call_message,
@@ -232,7 +232,7 @@ fn repair_tool_call_pairs_inner(
         match rebuilt.last_mut() {
             Some(last)
                 if last.role == "assistant"
-                    || last.role == codewhale_models::INTERRUPTED_ASSISTANT_ROLE =>
+                    || last.role == coding_assistant_models::INTERRUPTED_ASSISTANT_ROLE =>
             {
                 last.content.push(receipt_block)
             }
@@ -249,7 +249,7 @@ fn repair_tool_call_pairs_inner(
 fn record_missing_results(
     call_message: Option<usize>,
     calls: &[&ContentBlock],
-    retained_results: &HashSet<codewhale_models::ToolCallKey<'_>>,
+    retained_results: &HashSet<coding_assistant_models::ToolCallKey<'_>>,
     missing_by_message: &mut HashMap<usize, Vec<(String, Option<String>)>>,
     repaired_call_ids: &mut Vec<String>,
 ) {

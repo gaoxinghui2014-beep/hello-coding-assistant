@@ -3,9 +3,9 @@
 > 英文原文：[SKILL_EVALUATION.md](../SKILL_EVALUATION.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-NVIDIA 的 [NeMo Skills](https://github.com/NVIDIA-NeMo/Skills) 主要用于合成数据生成、模型训练和模型评估。与 Codewhale 更贴近的是 NeMo Platform 的 [Agent Optimizer](https://docs.nvidia.com/nemo-platform/latest/documentation/agents/optimize-agents/run-the-agent-optimizer)：其 `nemo agents optimize-skills` 流程会先评估基线、编辑已配置的技能目录、重新评估，并在相较基线有改进时接受改动。它依赖自身的平台服务、智能体/提供商配置与评估环境，并不是可直接替换使用的 Codewhale 运行时。
+NVIDIA 的 [NeMo Skills](https://github.com/NVIDIA-NeMo/Skills) 主要用于合成数据生成、模型训练和模型评估。与 Coding Assistant 更贴近的是 NeMo Platform 的 [Agent Optimizer](https://docs.nvidia.com/nemo-platform/latest/documentation/agents/optimize-agents/run-the-agent-optimizer)：其 `nemo agents optimize-skills` 流程会先评估基线、编辑已配置的技能目录、重新评估，并在相较基线有改进时接受改动。它依赖自身的平台服务、智能体/提供商配置与评估环境，并不是可直接替换使用的 Coding Assistant 运行时。
 
-可以围绕 Codewhale 现有的引擎采用同样的实验设计。每次只改动一个技能，同时保持提供商、模型、工具定义、权限、测试夹具（fixtures）和任务提示词固定不变。优先从 `debug`、`handoff` 和 `verify` 开始，因为它们直接影响任务完成率与连续性。保留基线和候选技能的哈希值以及所有执行回执。
+可以围绕 Coding Assistant 现有的引擎采用同样的实验设计。每次只改动一个技能，同时保持提供商、模型、工具定义、权限、测试夹具（fixtures）和任务提示词固定不变。优先从 `debug`、`handoff` 和 `verify` 开始，因为它们直接影响任务完成率与连续性。保留基线和候选技能的哈希值以及所有执行回执。
 
 | 任务族 | 必需行为 | 拒绝条件 |
 | --- | --- | --- |
@@ -18,4 +18,4 @@ NVIDIA 的 [NeMo Skills](https://github.com/NVIDIA-NeMo/Skills) 主要用于合�
 
 将开发任务集与留出（held-out）任务集分开。只使用开发集筛选编辑方案，再将冻结后的候选版本放到未接触过的留出集上做重复配对运行。只有通过这些运行以及常规源码门禁的改进才可晋升。保留上一版本以便回滚。
 
-Codewhale 的 `crates/app-server/src/eval.rs` 提供确定性的工具循环检查，并不衡量模型技能质量。现有的引擎、技能发现、插件生命周期以及压缩后存活测试属于前置检查。真实提供商对比是一项独立且成本受控的实验。仅仅编辑这些文件、运行离线测试或阅读 NeMo 文档，都不足以证明模型质量或成本得到了改善。
+Coding Assistant 的 `crates/app-server/src/eval.rs` 提供确定性的工具循环检查，并不衡量模型技能质量。现有的引擎、技能发现、插件生命周期以及压缩后存活测试属于前置检查。真实提供商对比是一项独立且成本受控的实验。仅仅编辑这些文件、运行离线测试或阅读 NeMo 文档，都不足以证明模型质量或成本得到了改善。

@@ -19,7 +19,7 @@ use super::workspace::{
     relative_request_path,
 };
 use super::{ApiError, RuntimeApiState, map_thread_err};
-use codewhale_engine::runtime_threads::{
+use coding_assistant_engine::runtime_threads::{
     FileChangeKind, RuntimeStoreRecordFailure, RuntimeStoreRecordKind, TurnArtifactKind,
     TurnArtifactRef, TurnItemLifecycleStatus, TurnWorkspaceArtifacts, manager::CallWorkspaceSpan,
     manager::TurnArtifactsView,
@@ -85,10 +85,10 @@ pub(super) async fn read_turn_artifact(
     let workspace = view.workspace.clone();
     let thread_workspace = view.thread_workspace.clone();
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         let (source, current, read) = match artifact.kind {
             TurnArtifactKind::File => {
                 read_file_artifact(&thread_workspace, workspace.as_ref(), &artifact)?
@@ -98,7 +98,7 @@ pub(super) async fn read_turn_artifact(
                     .session_id
                     .as_deref()
                     .ok_or_else(|| ApiError::internal("artifact reference has no session"))?;
-                let root = codewhale_runtime::artifacts::artifact_sessions_root()
+                let root = coding_assistant_runtime::artifacts::artifact_sessions_root()
                     .ok_or_else(|| ApiError::internal("session artifact root is unavailable"))?;
                 let resolved = resolve_session_artifact(
                     &root,
@@ -234,10 +234,10 @@ fn read_snapshot_blob(
     snapshot_id: &str,
     path: &str,
 ) -> Result<Option<Vec<u8>>, ApiError> {
-    let Ok(id) = codewhale_snapshot::SnapshotId::parse(snapshot_id) else {
+    let Ok(id) = coding_assistant_snapshot::SnapshotId::parse(snapshot_id) else {
         return Ok(None);
     };
-    let Some(repo) = codewhale_snapshot::SnapshotRepo::open_existing(workspace)
+    let Some(repo) = coding_assistant_snapshot::SnapshotRepo::open_existing(workspace)
         .map_err(|error| ApiError::internal(format!("snapshot repo unavailable: {error}")))?
     else {
         return Ok(None);
@@ -416,10 +416,10 @@ pub(super) async fn list_call_changes(
     // is a foreign reader until it joins the test's env scope, and would
     // otherwise resolve the isolated root and report every span pruned.
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     let read = tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         call_span_files(
             &workspace,
             &pre,
@@ -501,14 +501,14 @@ fn call_span_files(
     limit: usize,
 ) -> Result<CallSpanOutcome, ApiError> {
     let (Ok(pre), Ok(post)) = (
-        codewhale_snapshot::SnapshotId::parse(pre_tree),
-        codewhale_snapshot::SnapshotId::parse(post_tree),
+        coding_assistant_snapshot::SnapshotId::parse(pre_tree),
+        coding_assistant_snapshot::SnapshotId::parse(post_tree),
     ) else {
         return Err(ApiError::internal(
             "a recorded restore point is not a valid snapshot id",
         ));
     };
-    let Some(repo) = codewhale_snapshot::SnapshotRepo::open_existing(workspace)
+    let Some(repo) = coding_assistant_snapshot::SnapshotRepo::open_existing(workspace)
         .map_err(|error| ApiError::internal(format!("snapshot repo unavailable: {error}")))?
     else {
         // No store at all. Its receipts cannot be resolved any more than a
@@ -520,7 +520,7 @@ fn call_span_files(
     // Asked before the diff: git's answer to a pruned object is a failure of
     // the whole command, and a caller has to tell "these were pruned" apart
     // from "this repo is broken".
-    let has_tree = |id: &codewhale_snapshot::SnapshotId| {
+    let has_tree = |id: &coding_assistant_snapshot::SnapshotId| {
         repo.has_tree(id)
             .map_err(|error| ApiError::internal(format!("snapshot tree lookup failed: {error}")))
     };
@@ -544,7 +544,7 @@ fn call_span_files(
             match repo.read_blob(&post, &change.path, FILE_SERVE_MAX_BYTES) {
                 Ok(Some(bytes)) => (
                     Some(bytes.len() as u64),
-                    Some(codewhale_runtime::hashing::sha256_hex(&bytes)),
+                    Some(coding_assistant_runtime::hashing::sha256_hex(&bytes)),
                 ),
                 Ok(None) => (None, None),
                 Err(error) => {

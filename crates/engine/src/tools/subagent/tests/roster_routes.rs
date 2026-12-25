@@ -7,11 +7,11 @@ async fn roster_matches_actual_start_receipts_and_refreshes_live_role_defaults()
     let root = tempdir().unwrap();
     let (client, calls, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
     let config = {
-        let __cw_config_init_0_0 = Some(codewhale_runtime::config::SubagentsConfig {
+        let __cw_config_init_0_0 = Some(coding_assistant_runtime::config::SubagentsConfig {
             worker_model: Some("deepseek-v4-flash".into()),
             ..Default::default()
         });
-        let mut __cw_config_init_0_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_0_value.subagents = __cw_config_init_0_0;
         __cw_config_init_0_value
     }
@@ -111,7 +111,7 @@ async fn roster_preserves_unknown_and_non_metered_costs_and_invalid_role_errors(
         let root = tempdir().unwrap();
         let mut config = {
             let __cw_config_init_1_0 = Some(provider.into());
-            let mut __cw_config_init_1_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_1_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_1_value.provider = __cw_config_init_1_0;
             __cw_config_init_1_value
@@ -124,7 +124,7 @@ async fn roster_preserves_unknown_and_non_metered_costs_and_invalid_role_errors(
         selected.api_key = Some("roster-private-fixture-key".into());
         selected.model = Some(model.into());
         selected.vendor = vendor.map(str::to_string);
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         let manager = new_shared_subagent_manager(root.path().to_path_buf(), 1);
         let runtime = SubAgentRuntime::new(
             client,
@@ -165,7 +165,7 @@ async fn advertised_task_route_overrides_reach_start_and_foreign_models_fail_bef
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
     let (client, _, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let config = <codewhale_runtime::config::Config as Default>::default()
+    let config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 2);
     let context = ToolContext::new(root.path()).with_state_namespace("explicit-task-route");
@@ -216,18 +216,18 @@ impl Drop for ProjectProfilesGuard {
 async fn saved_profile_discovery_and_actual_start_share_current_instructions_route_and_trust() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let _project = ProjectProfilesGuard::enabled();
-    let profile_dir = root.path().join(".codewhale/agents");
+    let profile_dir = root.path().join(".coding-assistant/agents");
     std::fs::create_dir_all(&profile_dir).unwrap();
     let profile = profile_dir.join("bug-hunter.toml");
     let (client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
     let config = {
-        let __cw_config_init_3_0 = Some(codewhale_runtime::config::SubagentsConfig {
+        let __cw_config_init_3_0 = Some(coding_assistant_runtime::config::SubagentsConfig {
             explorer_model: Some("invalid\nrole-default".into()),
             ..Default::default()
         });
-        let mut __cw_config_init_3_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_3_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_3_value.subagents = __cw_config_init_3_0;
         __cw_config_init_3_value
     }
@@ -332,13 +332,13 @@ async fn saved_profile_discovery_and_actual_start_share_current_instructions_rou
 async fn saved_provider_pin_reaches_actual_request_and_conflicts_fail_before_admission() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let _project = ProjectProfilesGuard::enabled();
-    let profile_dir = root.path().join(".codewhale/agents");
+    let profile_dir = root.path().join(".coding-assistant/agents");
     std::fs::create_dir_all(&profile_dir).unwrap();
     std::fs::write(profile_dir.join("router-review.toml"), "id = \"router-review\"\nbase_role = \"reviewer\"\nprovider = \"openrouter\"\nmodel = \"qwen/qwen3.7-plus\"\nreasoning_effort = \"low\"\n").unwrap();
     let (client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let mut config = <codewhale_runtime::config::Config as Default>::default()
+    let mut config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let router = config
         .provider_config_for_mut(&config.test_identity_for_kind(ProviderKind::Openrouter))
@@ -423,17 +423,17 @@ async fn saved_provider_pin_reaches_actual_request_and_conflicts_fail_before_adm
 async fn saved_profile_cannot_widen_parent_posture_or_depth_and_missing_provider_fails_closed() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let (client, calls, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let mut profile = codewhale_config::FleetProfile::default();
+    let mut profile = coding_assistant_config::FleetProfile::default();
     profile.role.name = "builder".into();
     profile.model = Some("deepseek-v4-flash".into());
     profile.delegation.max_spawn_depth = Some(0);
     profile.permissions.allow_shell = true;
     profile.permissions.trust = true;
-    let mut config = <codewhale_runtime::config::Config as Default>::default()
+    let mut config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
-    let mut fleet = codewhale_config::FleetConfigToml::default();
+    let mut fleet = coding_assistant_config::FleetConfigToml::default();
     fleet
         .profiles
         .insert("bounded-builder".into(), profile.clone());
@@ -489,9 +489,9 @@ async fn selected_fleet_capability_and_broken_selection_refuse_actual_start() {
     use crate::fleet::store::{FleetFile, FleetScope, save_fleet, set_selected};
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let (client, calls, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let config = <codewhale_runtime::config::Config as Default>::default()
+    let config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let mut fleet = FleetFile::new("Capability fixture".into(), None).unwrap();
     fleet.members.push(serde_json::from_value(json!({
@@ -538,9 +538,9 @@ async fn selected_models_reach_exact_provider_and_off_list_refuses_before_admiss
     use crate::fleet::store::{FleetFile, FleetScope, save_fleet, set_selected};
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let (client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let mut config = <codewhale_runtime::config::Config as Default>::default()
+    let mut config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let router = config
         .provider_config_for_mut(&config.test_identity_for_kind(ProviderKind::Openrouter))
@@ -678,7 +678,7 @@ async fn shortlisted_model_on_multiple_providers_requires_exact_selector() {
     use crate::fleet::store::{FleetFile, FleetScope, save_fleet, set_selected};
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let (client, calls, _, fixture_config) = delayed_chat_client(Duration::ZERO, "done").await;
     let mut fleet = FleetFile::new("Ambiguous routes".into(), None).unwrap();
     for (id, provider) in [("review-a", "openrouter"), ("review-b", "openai")] {
@@ -773,7 +773,7 @@ async fn assert_admitted_route(
     assert_eq!(manifest.profile.role, spec.agent_type);
     assert_eq!(
         manifest.profile.model,
-        codewhale_agent_contract::worker_profile::ModelRoute::Fixed(spec.model.clone())
+        coding_assistant_agent_contract::worker_profile::ModelRoute::Fixed(spec.model.clone())
     );
     assert_eq!(
         manifest.profile.provider.as_deref(),
@@ -807,13 +807,13 @@ async fn fleet_editor_save_reload_reaches_type_only_admission_without_a_model_re
 
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let _project = ProjectProfilesGuard::enabled();
     let (fixture_client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
     let _endpoint =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_BASE_URL", fixture_client.base_url());
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_BASE_URL", fixture_client.base_url());
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     let config_path = root.path().join("config.toml");
     write_restart_route_config(&config_path, fixture_client.base_url(), "");
     let mut fleet = FleetFile::new("Editor restart acceptance".into(), None).unwrap();
@@ -832,8 +832,8 @@ async fn fleet_editor_save_reload_reaches_type_only_admission_without_a_model_re
     drop(fixture_client);
 
     // Restart from the ordinary file loader; no old UI state or runtime roster survives.
-    let reloaded = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
-    let client = CodewhaleClient::new(&reloaded).unwrap();
+    let reloaded = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let client = CodingAssistantClient::new(&reloaded).unwrap();
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 1);
     let gate = manager.read().await.launch_gate.clone();
     let held_permit = gate.acquire().await;
@@ -921,13 +921,13 @@ async fn reloaded_manual_role_pin_and_explicit_profile_keep_distinct_shortlist_r
     use crate::fleet::store::{FleetFile, FleetScope, save_fleet, set_selected};
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
     let _project = ProjectProfilesGuard::enabled();
     let (fixture_client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
+    let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
     let _endpoint =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_BASE_URL", fixture_client.base_url());
-    let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_BASE_URL", fixture_client.base_url());
+    let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
     let config_path = root.path().join("config.toml");
     write_restart_route_config(
         &config_path,
@@ -951,11 +951,11 @@ model = "deepseek-v4-pro"
     save_fleet(&fleet, FleetScope::Workspace, root.path()).unwrap();
     crate::test_support::trust_workspace(root.path());
     set_selected(&fleet.name, FleetScope::Workspace, root.path()).unwrap();
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
     let overrides = config.subagent_model_overrides();
     assert_eq!(overrides["reviewer"].model, "deepseek-v4-pro");
     assert_eq!(overrides["reviewer"].provider, None);
-    let client = CodewhaleClient::new(&config).unwrap();
+    let client = CodingAssistantClient::new(&config).unwrap();
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 1);
     let gate = manager.read().await.launch_gate.clone();
     let held_permit = gate.acquire().await;
@@ -1112,13 +1112,13 @@ async fn loaded_structured_role_routes_bind_exact_providers_and_legacy_namespace
     ] {
         let root = tempdir().unwrap();
         let _home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("state"));
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("state"));
         let (fixture_client, calls, bodies, _) = delayed_chat_client(Duration::ZERO, "done").await;
         let _provider =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", parent_provider);
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", parent_provider);
         let _endpoint =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_BASE_URL", fixture_client.base_url());
-        let _model = crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", parent_model);
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_BASE_URL", fixture_client.base_url());
+        let _model = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", parent_model);
         let config_path = root.path().join("config.toml");
         // `deepseek` is a real configured provider as well as the legacy wire
         // namespace. The old map must not reinterpret that namespace as a pin.
@@ -1137,7 +1137,7 @@ model = "deepseek/deepseek-v4-flash"
             base_url = fixture_client.base_url()
         );
         write_restart_route_config(&config_path, fixture_client.base_url(), &declarations);
-        let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
+        let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
         let overrides = config.subagent_model_overrides();
         assert_eq!(
             overrides["reviewer"].provider.as_deref(),
@@ -1149,7 +1149,7 @@ model = "deepseek/deepseek-v4-flash"
             config.active_provider_identity().unwrap().key.as_str(),
             parent_provider
         );
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         let manager = new_shared_subagent_manager(root.path().to_path_buf(), 1);
         let gate = manager.read().await.launch_gate.clone();
         let held_permit = gate.acquire().await;
@@ -1253,12 +1253,12 @@ async fn issue_6117_invalid_personal_profile_is_visible_and_never_admitted_as_bu
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
     let home = root.path().join("state");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     std::fs::create_dir_all(home.join("agents")).unwrap();
     let profile = home.join("agents/scout.toml");
     std::fs::write(&profile, "provider = \"openrouter\"\nmodel = \"qwen/qwen3.7-plus\"\nallow_shell = false\ntrust = false\n").unwrap();
     let (client, calls, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let config = <codewhale_runtime::config::Config as Default>::default()
+    let config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 2);
     let context = ToolContext::new(root.path()).with_state_namespace("issue-6117");
@@ -1387,7 +1387,7 @@ async fn profile_restrictions_bind_the_started_child() {
     let _env = crate::test_support::lock_test_env();
     let root = tempdir().unwrap();
     let home = root.path().join("state");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     std::fs::create_dir_all(home.join("agents")).unwrap();
     for (name, role, body) in [
         ("plain", "worker", ""),
@@ -1407,7 +1407,7 @@ async fn profile_restrictions_bind_the_started_child() {
         .unwrap();
     }
     let (client, _, _, _) = delayed_chat_client(Duration::ZERO, "done").await;
-    let config = <codewhale_runtime::config::Config as Default>::default()
+    let config = <coding_assistant_runtime::config::Config as Default>::default()
         .with_legacy_root(Some("test-key".into()), Some(client.base_url().into()));
     let manager = new_shared_subagent_manager(root.path().to_path_buf(), 8);
     let context = ToolContext::new(root.path()).with_state_namespace("profile-limits");

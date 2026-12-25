@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-build-support"
+name = "coding-assistant-build-support"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Shared build-script helpers for embedding Codewhale build metadata"
+description = "Shared build-script helpers for embedding Coding Assistant build metadata"
 # This workspace regression compiles neighboring CLI/TUI build-script sources.
 exclude = ["tests/build_script_relocation.rs"]
 

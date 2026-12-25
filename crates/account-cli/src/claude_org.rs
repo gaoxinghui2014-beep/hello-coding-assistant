@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use codewhale_config::credentials::CLAUDE_ORG_LINK_COMMAND;
+use coding_assistant_config::credentials::CLAUDE_ORG_LINK_COMMAND;
 
 use super::*;
 
@@ -70,29 +70,29 @@ impl ClaudeOrgError {
     pub fn new(kind: ClaudeOrgErrorKind) -> Self {
         let message = match kind {
             ClaudeOrgErrorKind::NotSignedIn => {
-                "Sign in to Codewhale to use your linked Claude organization: run `codewhale login`."
+                "Sign in to Coding Assistant to use your linked Claude organization: run `coding-assistant login`."
                     .to_string()
             }
             ClaudeOrgErrorKind::NotLinked => format!(
-                "No Claude organization is linked to your Codewhale account. Link one with `{CLAUDE_ORG_LINK_COMMAND}`."
+                "No Claude organization is linked to your Coding Assistant account. Link one with `{CLAUDE_ORG_LINK_COMMAND}`."
             ),
             ClaudeOrgErrorKind::RelinkRequired => format!(
                 "Your Claude organization link ended. Link again with `{CLAUDE_ORG_LINK_COMMAND}`."
             ),
             ClaudeOrgErrorKind::Disabled => {
-                "Claude organization billing is not available for this Codewhale account."
+                "Claude organization billing is not available for this Coding Assistant account."
                     .to_string()
             }
             ClaudeOrgErrorKind::AlreadyLinkedElsewhere => {
-                "This Claude organization is already linked to another Codewhale account."
+                "This Claude organization is already linked to another Coding Assistant account."
                     .to_string()
             }
             ClaudeOrgErrorKind::Unavailable => {
-                "Claude organization billing is temporarily unavailable at Codewhale. Try again shortly."
+                "Claude organization billing is temporarily unavailable at Coding Assistant. Try again shortly."
                     .to_string()
             }
             ClaudeOrgErrorKind::Invalid => {
-                "The Codewhale service returned an invalid Claude organization token.".to_string()
+                "The Coding Assistant service returned an invalid Claude organization token.".to_string()
             }
         };
         Self { kind, message }
@@ -260,9 +260,9 @@ fn valid_user_profile_id(id: &str) -> bool {
 }
 
 fn validate_link_start_url(value: &str, api_base: &str) -> Result<Url> {
-    let unsafe_url = || anyhow!("The Codewhale service returned an unsafe Claude link URL");
+    let unsafe_url = || anyhow!("The Coding Assistant service returned an unsafe Claude link URL");
     let url = Url::parse(value).map_err(|_| unsafe_url())?;
-    let api = Url::parse(api_base).context("invalid Codewhale account API base URL")?;
+    let api = Url::parse(api_base).context("invalid Coding Assistant account API base URL")?;
     let loopback_test_api = api.scheme() == "http" && api.host_str().is_some_and(is_loopback_host);
     let scheme_ok = url.scheme() == "https" || (loopback_test_api && url.scheme() == "http");
     if value != url.as_str()
@@ -416,11 +416,11 @@ pub(crate) fn run_claude_org<T: CloudTransport, W: Write>(
             if before.linked {
                 writeln!(
                     out,
-                    "A Claude organization is already linked to your Codewhale account."
+                    "A Claude organization is already linked to your Coding Assistant account."
                 )?;
                 writeln!(
                     out,
-                    "Run `codewhale account claude-org unlink` first to link a different one."
+                    "Run `coding-assistant account claude-org unlink` first to link a different one."
                 )?;
                 return Ok(());
             }
@@ -455,11 +455,11 @@ pub(crate) fn run_claude_org<T: CloudTransport, W: Write>(
                     Ok(status) if status.linked => {
                         writeln!(
                             out,
-                            "Linked. Anthropic now bills your Claude organization directly for requests Codewhale sends with it."
+                            "Linked. Anthropic now bills your Claude organization directly for requests Coding Assistant sends with it."
                         )?;
                         writeln!(
                             out,
-                            "To use it, set `auth_mode = \"claude-org\"` under `[providers.anthropic]` in your Codewhale config."
+                            "To use it, set `auth_mode = \"claude-org\"` under `[providers.anthropic]` in your Coding Assistant config."
                         )?;
                         return Ok(());
                     }
@@ -481,7 +481,7 @@ pub(crate) fn run_claude_org<T: CloudTransport, W: Write>(
             if !status.available {
                 writeln!(
                     out,
-                    "Claude organization billing is not available for this Codewhale account."
+                    "Claude organization billing is not available for this Coding Assistant account."
                 )?;
             } else if status.linked {
                 match status.linked_at.as_deref().map(printable) {
@@ -504,12 +504,12 @@ pub(crate) fn run_claude_org<T: CloudTransport, W: Write>(
             )?)?;
             writeln!(
                 out,
-                "Claude organization unlinked from your Codewhale account."
+                "Claude organization unlinked from your Coding Assistant account."
             )?;
             if !result.revoked {
                 writeln!(
                     out,
-                    "Anthropic did not confirm the revocation; remove Codewhale under Linked platforms in the Claude Console if it is still listed."
+                    "Anthropic did not confirm the revocation; remove Coding Assistant under Linked platforms in the Claude Console if it is still listed."
                 )?;
             }
             if let Some(message) = result.message.as_deref().map(printable)

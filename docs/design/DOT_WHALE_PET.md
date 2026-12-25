@@ -23,7 +23,7 @@ decoration and is described at the end.
   validated frames to the view.
 - `crates/tui/src/tui/pet_watch/full.rs` owns the `/whale` layout: the whale,
   the status mark and word, and the reply and agents inspector.
-- `vendor/codewhale-ratatui` owns `DotWhale`, which paints a prepared frame in
+- `vendor/coding-assistant-ratatui` owns `DotWhale`, which paints a prepared frame in
   Braille cells, and the half-block whale `PetMode` draws when no frame exists.
 - `crates/tui/src/tui/ambient_life/pet_sim.rs` owns the Rust particle
   simulation used by the completion cameo, with `whale-points.tsv` as its

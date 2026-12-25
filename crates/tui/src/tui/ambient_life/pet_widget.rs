@@ -50,7 +50,7 @@ impl Widget for PetWidget<'_> {
 /// Shared paint path for the Rust cameo and the embedded world's live raster.
 /// A tiny viewport keeps the complete text cue before spending cells on dots.
 pub(crate) fn render_grid(area: Rect, buf: &mut Buffer, grid: &[u8], label: &str, style: Style) {
-    codewhale_ratatui::BrailleFrame {
+    coding_assistant_ratatui::BrailleFrame {
         cells: grid,
         caption: label,
         style,

@@ -1,4 +1,4 @@
-// Codewhale host entry: a Cordis plugin that loads the published, unmodified
+// Coding Assistant host entry: a Cordis plugin that loads the published, unmodified
 // @deepseek-ai/dsh-tool-workspace-dependencies@0.1.7-alpha.2 lib/index.js with
 // literal config — the same semantics as one literal DSH bundle patch row.
 import { fileURLToPath } from 'node:url'

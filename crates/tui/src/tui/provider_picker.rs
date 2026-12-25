@@ -40,39 +40,39 @@ use crate::tui::views::{
     render_modal_footer, render_modal_rule, render_modal_surface, render_panel_scroll_rail,
     render_rounded_card, render_surface_frame,
 };
-use codewhale_config::ProviderKind;
-use codewhale_config::catalog::CatalogOffering;
-use codewhale_config::descriptors::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::catalog::CatalogOffering;
+use coding_assistant_config::descriptors::{
     ProviderDescriptor, active_provider_descriptors, provider_descriptor,
 };
-use codewhale_config::provider::{CredentialAcquisition, WireFormat};
-use codewhale_config::route::{PricingSku, RequestProtocol};
-use codewhale_engine::core::ops::ProviderRuntimeStatus;
-use codewhale_engine::model_profile::{
+use coding_assistant_config::provider::{CredentialAcquisition, WireFormat};
+use coding_assistant_config::route::{PricingSku, RequestProtocol};
+use coding_assistant_engine::core::ops::ProviderRuntimeStatus;
+use coding_assistant_engine::model_profile::{
     SupportState, resolved_capability_profile, resolved_capability_profile_for_route,
 };
-use codewhale_engine::models_dev_live::{self, ModelsDevFreshness};
-use codewhale_engine::provider_lake::{
+use coding_assistant_engine::models_dev_live::{self, ModelsDevFreshness};
+use coding_assistant_engine::provider_lake::{
     catalog_model_count_for_provider, catalog_offering_for_model,
     configured_catalog_offering_for_route,
 };
-use codewhale_engine::provider_readiness::{
+use coding_assistant_engine::provider_readiness::{
     CredentialState, ProviderReadinessSnapshot, ProviderRouteIdentity, ResolvedProviderReadiness,
     credential_state_for_provider, route_identity_for_model,
 };
-use codewhale_engine::reasoning_preference::ReasoningEffort;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::{
+use coding_assistant_engine::reasoning_preference::ReasoningEffort;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::{
     Config, ProviderIdentity, base_url_uses_local_host, provider_is_configured,
 };
-use codewhale_tui_kit::list_nav::{self, Motion};
-use codewhale_tui_kit::menu_style;
+use coding_assistant_tui_kit::list_nav::{self, Motion};
+use coding_assistant_tui_kit::menu_style;
 use serde_json::Value;
 use std::borrow::Cow;
 use std::cell::RefCell;
 
-use codewhale_config::descriptors::defaults::{
+use coding_assistant_config::descriptors::defaults::{
     DS4_BASE_URL, DS4_DEFAULT_MODEL, LM_STUDIO_BASE_URL,
 };
 
@@ -101,7 +101,7 @@ enum Stage {
     /// Full owner/path/side-effect disclosure before a read grant is saved.
     ExternalConsentConfirm,
     /// Explicit confirmation before revoking external access; revocation
-    /// clears only Codewhale-owned consent state (#5772).
+    /// clears only CodingAssistant-owned consent state (#5772).
     ExternalConsentRevokeConfirm,
     /// Default model pick after a key has been live-validated (#3875).
     ModelPick,
@@ -181,9 +181,9 @@ enum StepfunBillingRoute {
 impl StepfunBillingRoute {
     fn base_url(self) -> &'static str {
         match self {
-            Self::PayAsYouGo => codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL,
+            Self::PayAsYouGo => coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL,
             Self::StepPlan => {
-                codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL
+                coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL
             }
         }
     }
@@ -191,15 +191,15 @@ impl StepfunBillingRoute {
 
 /// Whether the StepFun billing-route choice applies to `base_url`.
 ///
-/// Only the two endpoints Codewhale can classify are offered. A hand-edited
+/// Only the two endpoints Coding Assistant can classify are offered. A hand-edited
 /// endpoint (regional proxy, gateway, anything unrecognized) is a deliberate
 /// user choice, so the stage is skipped rather than silently rewriting it.
 fn stepfun_route_is_selectable(provider: ProviderKind, base_url: &str) -> bool {
     provider == ProviderKind::Stepfun
         && matches!(
-            codewhale_engine::pricing::billing_surface_for_route(provider, Some(base_url)),
-            Some(codewhale_engine::pricing::STEPFUN_PAYG_BILLING_SURFACE)
-                | Some(codewhale_engine::pricing::STEPFUN_PLAN_BILLING_SURFACE)
+            coding_assistant_engine::pricing::billing_surface_for_route(provider, Some(base_url)),
+            Some(coding_assistant_engine::pricing::STEPFUN_PAYG_BILLING_SURFACE)
+                | Some(coding_assistant_engine::pricing::STEPFUN_PLAN_BILLING_SURFACE)
         )
 }
 
@@ -295,7 +295,7 @@ pub struct ProviderPickerView {
     last_choice_mouse_selected: Option<(Stage, char)>,
     /// Pointer hover positions. Advisory only — hover never moves the
     /// keyboard selection; it renders with the shared
-    /// [`codewhale_tui_kit::menu_style::hovered_row_style`] primitive.
+    /// [`coding_assistant_tui_kit::menu_style::hovered_row_style`] primitive.
     hovered_list_idx: Option<usize>,
     hovered_model_idx: Option<usize>,
     hovered_consent_idx: Option<usize>,
@@ -323,10 +323,10 @@ pub struct ProviderDashboardRow {
     pub capabilities: ProviderCapabilityBadges,
     pub model_origin: ProviderModelOrigin,
     pub(crate) readiness: ResolvedProviderReadiness,
-    billing_presentation: codewhale_engine::route_billing::BillingPresentation,
+    billing_presentation: coding_assistant_engine::route_billing::BillingPresentation,
     pub maturity: ProviderMaturity,
     pub messages: Vec<String>,
-    external_credential_status: Option<codewhale_config::ExternalCredentialConsentStatus>,
+    external_credential_status: Option<coding_assistant_config::ExternalCredentialConsentStatus>,
     pub is_active: bool,
     has_key: bool,
     /// Human-readable name of the place this row's credential resolved from,
@@ -617,7 +617,7 @@ impl ProviderDashboardRow {
     ) -> Self {
         let presentation = (provider != ProviderKind::Custom)
             .then(|| {
-                codewhale_config::descriptors::compatibility_for_id(
+                coding_assistant_config::descriptors::compatibility_for_id(
                     provider_id_override.unwrap_or(provider.as_str()),
                 )
             })
@@ -653,7 +653,7 @@ impl ProviderDashboardRow {
                         providers.custom_provider_config(&provider_id)
                     } else {
                         presentation.and_then(
-                            |row| codewhale_config::provider_config_table!(@read providers, row.id),
+                            |row| coding_assistant_config::provider_config_table!(@read providers, row.id),
                         )
                     }
                 });
@@ -668,7 +668,7 @@ impl ProviderDashboardRow {
                         .or_else(|| {
                             (provider == ProviderKind::Custom && configured.is_none())
                                 .then(|| {
-                                    codewhale_config::descriptors::compatibility_for_id(
+                                    coding_assistant_config::descriptors::compatibility_for_id(
                                         &provider_id,
                                     )
                                 })
@@ -711,7 +711,7 @@ impl ProviderDashboardRow {
                     ),
                     readiness: ResolvedProviderReadiness::Legacy,
                     billing_presentation:
-                        codewhale_engine::route_billing::BillingPresentation::Unknown,
+                        coding_assistant_engine::route_billing::BillingPresentation::Unknown,
                     maturity: ProviderMaturity::for_provider(provider),
                     messages: if provider == ProviderKind::Custom
                         && !is_active
@@ -739,7 +739,7 @@ impl ProviderDashboardRow {
             .map(str::to_string)
             .unwrap_or_else(|| format!("{provider_id} (custom)"));
         // Capture product presentation without activating an inactive row.
-        let billing_presentation = codewhale_engine::route_billing::for_route(config, &identity);
+        let billing_presentation = coding_assistant_engine::route_billing::for_route(config, &identity);
         let configured = config.provider_config_for(&identity);
         let configured_base_url = configured
             .and_then(|entry| entry.base_url.as_deref())
@@ -748,10 +748,10 @@ impl ProviderDashboardRow {
             .map(str::to_string);
         let uses_kimi_imported_token = provider == ProviderKind::Moonshot
             && configured
-                .is_some_and(codewhale_runtime::config::provider_config_uses_kimi_imported_token);
+                .is_some_and(coding_assistant_runtime::config::provider_config_uses_kimi_imported_token);
         let configured_base_url = configured_base_url.or_else(|| {
             uses_kimi_imported_token.then(|| {
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string()
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string()
             })
         });
         let explicitly_configured_model = configured
@@ -762,15 +762,15 @@ impl ProviderDashboardRow {
         let has_configured_model = explicitly_configured_model.is_some();
         let configured_model = explicitly_configured_model.or_else(|| {
             uses_kimi_imported_token.then(|| {
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL.to_string()
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL.to_string()
             })
         });
         let model_origin = ProviderModelOrigin::for_provider(provider, has_configured_model);
         // One sourced resolution per row: the picker must be able to say WHERE
         // it looked, not just that it found nothing (pi-mono's `AuthResult`
-        // source, ported in `codewhale_runtime::credentials`).
+        // source, ported in `coding_assistant_runtime::credentials`).
         let credential_resolution =
-            codewhale_runtime::config::resolve_credential_source(config, &identity);
+            coding_assistant_runtime::config::resolve_credential_source(config, &identity);
         let has_key = if provider == ProviderKind::Custom {
             custom_provider_has_auth(configured)
         } else {
@@ -780,7 +780,7 @@ impl ProviderDashboardRow {
         // the exact path is disclosed only inside the explicit reuse
         // confirmation.
         let credential_source = match &credential_resolution.source {
-            codewhale_runtime::credentials::CredentialSource::ExternalGrant { cli, .. } => {
+            coding_assistant_runtime::credentials::CredentialSource::ExternalGrant { cli, .. } => {
                 format!("{cli} credentials (read-only)")
             }
             // Name the signed-in subscription account (label only) so two
@@ -790,7 +790,7 @@ impl ProviderDashboardRow {
             // that structural read (`usable_sign_in`, formerly
             // `credentials_present`) still runs synchronously when a row is
             // built, as it did before #6715; naming the account adds no read.
-            codewhale_runtime::credentials::CredentialSource::OAuth {
+            coding_assistant_runtime::credentials::CredentialSource::OAuth {
                 account: Some(account),
                 ..
             } => format!("{} · {account}", credential_resolution.source.label()),
@@ -798,14 +798,14 @@ impl ProviderDashboardRow {
         };
         let credential_state = credential_state_for_provider(config, &identity);
         let auth_mode = config.auth_mode_for_provider(&identity);
-        let no_auth = codewhale_config::auth_mode_disables_api_key(auth_mode.as_deref());
-        let api_key_required = codewhale_config::auth_mode_requires_api_key(auth_mode.as_deref());
+        let no_auth = coding_assistant_config::auth_mode_disables_api_key(auth_mode.as_deref());
+        let api_key_required = coding_assistant_config::auth_mode_requires_api_key(auth_mode.as_deref());
         let official_endpoint = !config.provider_uses_custom_endpoint(&identity);
         let auth_base_url = config.base_url_for_route(&identity);
         let xai_oauth_ready = provider == ProviderKind::Xai
             && official_endpoint
-            && codewhale_runtime::oauth::credentials_valid(
-                codewhale_runtime::oauth::OAuthProvider::Xai,
+            && coding_assistant_runtime::oauth::credentials_valid(
+                coding_assistant_runtime::oauth::OAuthProvider::Xai,
                 config,
             );
         let auth_status = if credential_state == CredentialState::ExternalConsent {
@@ -860,7 +860,7 @@ impl ProviderDashboardRow {
                     .flatten()
             })
             .filter(|model| {
-                codewhale_runtime::config::configured_model_for_route(
+                coding_assistant_runtime::config::configured_model_for_route(
                     config,
                     provider,
                     &provider_id,
@@ -874,13 +874,13 @@ impl ProviderDashboardRow {
         // resolve_runtime_route does.
         let wire_override = (provider == ProviderKind::Custom)
             .then(|| {
-                codewhale_config::provider::wire_dialect_override(
+                coding_assistant_config::provider::wire_dialect_override(
                     identity.key.as_str(),
                     config.provider_wire_dialect(&identity),
                 )
             })
             .flatten();
-        let responses_profile_override = codewhale_config::provider::responses_profile_override(
+        let responses_profile_override = coding_assistant_config::provider::responses_profile_override(
             provider,
             identity.key.as_str(),
             config.provider_wire_dialect(&identity),
@@ -888,7 +888,7 @@ impl ProviderDashboardRow {
         );
         let route = responses_profile_override.and_then(|responses_profile_override| {
             if let Some(model) = declared_default {
-                codewhale_engine::route_runtime::resolve_declared_model_candidate_with_wire_override(
+                coding_assistant_engine::route_runtime::resolve_declared_model_candidate_with_wire_override(
                     provider,
                     &provider_id,
                     model,
@@ -904,7 +904,7 @@ impl ProviderDashboardRow {
                 // Browsing a provider is a snapshot projection, not execution
                 // admission. Actual local requests still require an explicit tag
                 // or a fresh endpoint-owned roster in resolve_runtime_route.
-                codewhale_engine::route_runtime::resolve_provider_snapshot_candidate(
+                coding_assistant_engine::route_runtime::resolve_provider_snapshot_candidate(
                     provider,
                     configured_model
                         .as_deref()
@@ -1004,7 +1004,7 @@ impl ProviderDashboardRow {
             capabilities.context_window = Some(context_window);
         }
         capabilities.context_window_source = route_context_window_source;
-        if let Some(declared) = codewhale_runtime::config::configured_model_for_route(
+        if let Some(declared) = coding_assistant_runtime::config::configured_model_for_route(
             config,
             provider,
             &provider_id,
@@ -1026,7 +1026,7 @@ impl ProviderDashboardRow {
             messages.push("Model metadata is user declared; availability and capabilities have not been verified.".into());
         }
         let available_model_count =
-            codewhale_engine::provider_lake::configured_catalog_models_for_route(
+            coding_assistant_engine::provider_lake::configured_catalog_models_for_route(
                 config,
                 provider,
                 &provider_id,
@@ -1106,7 +1106,7 @@ impl ProviderDashboardRow {
         if self.is_custom_placeholder() {
             return "needs endpoint | OpenAI-compatible endpoint".to_string();
         }
-        let self_hosted = if codewhale_runtime::config::provider_route_is_keyless_self_hosted(
+        let self_hosted = if coding_assistant_runtime::config::provider_route_is_keyless_self_hosted(
             self.provider,
             &self.base_url,
         ) || matches!(
@@ -1240,7 +1240,7 @@ impl ProviderDashboardRow {
                 | ResolvedProviderReadiness::InvalidRoute
         ) {
             (
-                codewhale_tui_kit::glyphs::AVAILABLE,
+                coding_assistant_tui_kit::glyphs::AVAILABLE,
                 MessageId::ProviderBadgeCheckFailed,
                 palette::STATUS_ERROR,
             )
@@ -1250,7 +1250,7 @@ impl ProviderDashboardRow {
                 | ResolvedProviderReadiness::ImportedTokenUnchecked
         ) {
             (
-                codewhale_tui_kit::glyphs::AVAILABLE,
+                coding_assistant_tui_kit::glyphs::AVAILABLE,
                 MessageId::ConfigFactSaved,
                 palette::TEXT_MUTED,
             )
@@ -1260,19 +1260,19 @@ impl ProviderDashboardRow {
                 | ResolvedProviderReadiness::ConnectionCheckedModelUnchecked
         ) {
             (
-                codewhale_tui_kit::glyphs::CURRENT,
+                coding_assistant_tui_kit::glyphs::CURRENT,
                 MessageId::ExtensionsStateConnected,
                 palette::STATUS_SUCCESS,
             )
         } else if self.is_configured {
             (
-                codewhale_tui_kit::glyphs::AVAILABLE,
+                coding_assistant_tui_kit::glyphs::AVAILABLE,
                 MessageId::ProviderTabConfigured,
                 palette::TEXT_MUTED,
             )
         } else {
             (
-                codewhale_tui_kit::glyphs::AVAILABLE,
+                coding_assistant_tui_kit::glyphs::AVAILABLE,
                 MessageId::ProviderBadgeNotConfigured,
                 palette::STATUS_WARNING,
             )
@@ -1419,7 +1419,7 @@ impl ProviderReasoningSummary {
     ) -> Self {
         let provider = identity.provider;
         if provider == ProviderKind::OpenaiCodex {
-            let roster = codewhale_runtime::codex_model_roster::cached_roster_for(config);
+            let roster = coding_assistant_runtime::codex_model_roster::cached_roster_for(config);
             let metadata = roster.metadata_for(&route.wire_model);
             let controls = metadata
                 .filter(|meta| !meta.efforts.is_empty())
@@ -1446,11 +1446,11 @@ impl ProviderReasoningSummary {
         // which inherit the K3 contracts there), so surface the capability
         // before key entry without attributing it to neighboring Moonshot
         // routes.
-        if codewhale_runtime::config::is_exact_kimi_code_k3_route(
+        if coding_assistant_runtime::config::is_exact_kimi_code_k3_route(
             provider,
             base_url,
             &route.wire_model,
-        ) || codewhale_runtime::config::is_kimi_code_k31_route(
+        ) || coding_assistant_runtime::config::is_kimi_code_k31_route(
             provider,
             base_url,
             &route.wire_model,
@@ -1730,7 +1730,7 @@ fn auth_status_for(
     provider: ProviderKind,
     base_url: &str,
     has_key: bool,
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
     no_auth: bool,
     api_key_required: bool,
     official_endpoint: bool,
@@ -1739,7 +1739,7 @@ fn auth_status_for(
     if no_auth {
         return ProviderAuthStatus::NoAuth;
     }
-    if codewhale_runtime::config::provider_route_is_keyless_self_hosted(provider, base_url) {
+    if coding_assistant_runtime::config::provider_route_is_keyless_self_hosted(provider, base_url) {
         if api_key_required {
             return if has_key {
                 ProviderAuthStatus::Configured
@@ -1768,7 +1768,7 @@ fn auth_status_for(
     if provider == ProviderKind::Moonshot
         && official_endpoint
         && configured
-            .is_some_and(codewhale_runtime::config::provider_config_uses_kimi_imported_token)
+            .is_some_and(coding_assistant_runtime::config::provider_config_uses_kimi_imported_token)
     {
         return ProviderAuthStatus::ImportedTokenUnavailable;
     }
@@ -1793,12 +1793,12 @@ fn auth_status_for(
 }
 
 fn xai_oauth_status(
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
     oauth_credentials_present: bool,
 ) -> Option<ProviderAuthStatus> {
     let oauth_selected = configured
         .and_then(|entry| entry.auth_mode.as_deref())
-        .is_some_and(codewhale_runtime::oauth::auth_mode_uses_xai_oauth);
+        .is_some_and(coding_assistant_runtime::oauth::auth_mode_uses_xai_oauth);
     if !oauth_selected {
         return None;
     }
@@ -1813,7 +1813,7 @@ fn xai_oauth_status(
 
 fn has_explicit_credential(
     provider: ProviderKind,
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
 ) -> bool {
     provider
         .provider()
@@ -1822,22 +1822,22 @@ fn has_explicit_credential(
         .any(|var| std::env::var(var).is_ok_and(|value| !value.trim().is_empty()))
         || configured.is_some_and(|entry| {
             entry.api_key.as_deref().is_some_and(|value| {
-                codewhale_config::classify_config_api_key_value(value)
-                    == codewhale_config::ConfigApiKeyValueKind::Literal
+                coding_assistant_config::classify_config_api_key_value(value)
+                    == coding_assistant_config::ConfigApiKeyValueKind::Literal
             })
         })
 }
 
 fn custom_provider_has_auth(
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
 ) -> bool {
     if custom_provider_auth_is_optional(configured) {
         return true;
     }
     configured.is_some_and(|entry| {
         entry.api_key.as_deref().is_some_and(|value| {
-            codewhale_config::classify_config_api_key_value(value)
-                == codewhale_config::ConfigApiKeyValueKind::Literal
+            coding_assistant_config::classify_config_api_key_value(value)
+                == coding_assistant_config::ConfigApiKeyValueKind::Literal
         }) || entry
             .api_key_env
             .as_deref()
@@ -1848,13 +1848,13 @@ fn custom_provider_has_auth(
 }
 
 fn custom_provider_auth_is_optional(
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
 ) -> bool {
     configured.is_some_and(|entry| {
         entry
             .auth_mode
             .as_deref()
-            .is_some_and(|mode| codewhale_config::auth_mode_disables_api_key(Some(mode)))
+            .is_some_and(|mode| coding_assistant_config::auth_mode_disables_api_key(Some(mode)))
             || entry
                 .base_url
                 .as_deref()
@@ -1871,13 +1871,13 @@ fn custom_provider_auth_is_optional(
 /// first of them. Places and fixes are labels only — never secret material.
 fn missing_auth_message(
     provider: ProviderKind,
-    configured: Option<&codewhale_runtime::config::ProviderConfig>,
+    configured: Option<&coding_assistant_runtime::config::ProviderConfig>,
     provider_id: &str,
-    resolution: &codewhale_runtime::credentials::CredentialResolution,
+    resolution: &coding_assistant_runtime::credentials::CredentialResolution,
 ) -> String {
     if provider == ProviderKind::Moonshot
         && configured
-            .is_some_and(codewhale_runtime::config::provider_config_uses_kimi_imported_token)
+            .is_some_and(coding_assistant_runtime::config::provider_config_uses_kimi_imported_token)
     {
         return "Kimi OAuth is unavailable; configure a Kimi API key".to_string();
     }
@@ -1912,7 +1912,7 @@ fn readiness_for(
     route_ok: bool,
     health: &ProviderReadinessSnapshot,
 ) -> ResolvedProviderReadiness {
-    codewhale_engine::provider_readiness::resolve_with_identity(
+    coding_assistant_engine::provider_readiness::resolve_with_identity(
         identity, credential, route_ok, health,
     )
 }
@@ -1926,20 +1926,20 @@ fn readiness_for(
 /// everything else is honestly unknown.
 fn configured_model_cost_label(config: &Config, row: &ProviderDashboardRow, model: &str) -> String {
     match row.billing_presentation {
-        codewhale_engine::route_billing::BillingPresentation::Subscription(label) => {
+        coding_assistant_engine::route_billing::BillingPresentation::Subscription(label) => {
             return label.to_string();
         }
-        codewhale_engine::route_billing::BillingPresentation::Local => return "local".to_string(),
+        coding_assistant_engine::route_billing::BillingPresentation::Local => return "local".to_string(),
         _ => {}
     }
-    if let Some(declared) = codewhale_runtime::config::configured_model_for_route(
+    if let Some(declared) = coding_assistant_runtime::config::configured_model_for_route(
         config,
         row.provider,
         &row.provider_id,
         &row.base_url,
         model,
     ) {
-        let card = codewhale_config::model_reference::ModelReferenceCard::from_offering(
+        let card = coding_assistant_config::model_reference::ModelReferenceCard::from_offering(
             &declared.to_catalog_offering(),
         );
         return format!("{} · user estimate", card.price_label());
@@ -1963,10 +1963,10 @@ fn model_cost_label(provider: ProviderKind, model: &str) -> String {
     // DeepSeek bills by time of day (`pricing_withheld` in
     // catalog_corrections.json), and live roster rows carry no price at all.
     // Ask pricing.rs before calling the price unknown, as `/model` does.
-    codewhale_engine::pricing::model_rate_label(
+    coding_assistant_engine::pricing::model_rate_label(
         provider,
         model,
-        codewhale_config::pricing::CostCurrency::Usd,
+        coding_assistant_config::pricing::CostCurrency::Usd,
     )
     .map_or(label, |rate| format!("{rate} per 1M"))
 }
@@ -1982,7 +1982,7 @@ fn provider_pane_models(
     row: &ProviderDashboardRow,
     limit: usize,
 ) -> Vec<(String, String, bool)> {
-    let mut models = codewhale_engine::provider_lake::configured_catalog_models_for_route(
+    let mut models = coding_assistant_engine::provider_lake::configured_catalog_models_for_route(
         config,
         row.provider,
         &row.provider_id,
@@ -2019,7 +2019,7 @@ fn preview_provider_models(
     limit: usize,
 ) -> Vec<String> {
     let limit = limit.max(1);
-    let current = codewhale_config::catalog::current_listed_models(models);
+    let current = coding_assistant_config::catalog::current_listed_models(models);
     let mut groups: std::collections::BTreeMap<String, Vec<String>> =
         std::collections::BTreeMap::new();
     for model in current {
@@ -2124,24 +2124,24 @@ pub(crate) fn provider_supports_external_consent(provider: ProviderKind) -> bool
 pub(crate) fn external_consent_target_for_provider(
     provider: ProviderKind,
 ) -> Option<(
-    codewhale_config::ProviderKind,
-    codewhale_config::ExternalCredentialSource,
+    coding_assistant_config::ProviderKind,
+    coding_assistant_config::ExternalCredentialSource,
     std::path::PathBuf,
 )> {
     let (consent_provider, source, path) = match provider {
         ProviderKind::OpenaiCodex => (
-            codewhale_config::ProviderKind::OpenaiCodex,
-            codewhale_config::ExternalCredentialSource::CodexCli,
-            codewhale_runtime::oauth::auth_file_path(),
+            coding_assistant_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ExternalCredentialSource::CodexCli,
+            coding_assistant_runtime::oauth::auth_file_path(),
         ),
         ProviderKind::Xai => (
-            codewhale_config::ProviderKind::Xai,
-            codewhale_config::ExternalCredentialSource::GrokCli,
-            codewhale_runtime::oauth::grok_auth_file_path(),
+            coding_assistant_config::ProviderKind::Xai,
+            coding_assistant_config::ExternalCredentialSource::GrokCli,
+            coding_assistant_runtime::oauth::grok_auth_file_path(),
         ),
         _ => return None,
     };
-    let path = codewhale_config::resolve_external_credential_path(path).ok()?;
+    let path = coding_assistant_config::resolve_external_credential_path(path).ok()?;
     Some((consent_provider, source, path))
 }
 
@@ -2151,7 +2151,7 @@ impl ProviderPickerView {
     /// typed input and pastes are accepted events but never stored.
     fn selected_plugin_provider(&self) -> Option<String> {
         let identity = self.selected_identity()?;
-        codewhale_plugins::providers::plugin_auth_entry(&self.route_config, identity.key.as_str())
+        coding_assistant_plugins::providers::plugin_auth_entry(&self.route_config, identity.key.as_str())
             .ok()
             .map(|_| identity.key.as_str().to_owned())
     }
@@ -2205,7 +2205,7 @@ impl ProviderPickerView {
         // rows; plan is mode/base_url and dialect is providers.<id>.wire.
         let catalog_active = active;
         let mut rows: Vec<ProviderDashboardRow> =
-            codewhale_config::descriptors::provider_compatibility()
+            coding_assistant_config::descriptors::provider_compatibility()
                 .iter()
                 .filter(|row| ProviderKind::ALL.contains(&row.kind) && row.id == row.kind.as_str())
                 .map(|row| row.kind)
@@ -2226,7 +2226,7 @@ impl ProviderPickerView {
                 .collect();
         rows.extend(custom_rows);
         let active_identity = config.active_provider_identity().ok();
-        for row in codewhale_config::descriptors::provider_compatibility() {
+        for row in coding_assistant_config::descriptors::provider_compatibility() {
             if row.kind == ProviderKind::Custom
                 || rows.iter().any(|existing| existing.provider_id == row.id)
             {
@@ -2235,12 +2235,12 @@ impl ProviderPickerView {
             let active = active_identity
                 .as_ref()
                 .is_some_and(|identity| identity.key.as_str() == row.id);
-            let configured = codewhale_runtime::config::provider_is_configured(
+            let configured = coding_assistant_runtime::config::provider_is_configured(
                 row.kind,
                 false,
                 false,
                 config.providers.as_ref().and_then(
-                    |providers| codewhale_config::provider_config_table!(@read providers, row.id),
+                    |providers| coding_assistant_config::provider_config_table!(@read providers, row.id),
                 ),
                 false,
             );
@@ -2423,7 +2423,7 @@ impl ProviderPickerView {
     #[must_use]
     pub fn new_for_setup(
         active: ProviderKind,
-        target: Option<codewhale_config::ProviderId>,
+        target: Option<coding_assistant_config::ProviderId>,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
     ) -> Self {
@@ -2452,7 +2452,7 @@ impl ProviderPickerView {
     #[must_use]
     pub fn new_for_onboarding(
         active: ProviderKind,
-        target: Option<codewhale_config::ProviderId>,
+        target: Option<coding_assistant_config::ProviderId>,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
     ) -> Self {
@@ -2463,7 +2463,7 @@ impl ProviderPickerView {
 
     fn new_for_setup_inner(
         active: ProviderKind,
-        target: Option<codewhale_config::ProviderId>,
+        target: Option<coding_assistant_config::ProviderId>,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
         key_entry_for_missing_auth: bool,
@@ -2509,7 +2509,7 @@ impl ProviderPickerView {
     /// honest error instead of opening a dead-end picker.
     pub fn new_for_missing_auth(
         active: ProviderKind,
-        target: &codewhale_runtime::config::ProviderIdentity,
+        target: &coding_assistant_runtime::config::ProviderIdentity,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
     ) -> Option<Self> {
@@ -2777,8 +2777,8 @@ impl ProviderPickerView {
             return false;
         }
         if self.selected_provider() == ProviderKind::OpenaiCodex {
-            return codewhale_runtime::oauth::credentials_valid(
-                codewhale_runtime::oauth::OAuthProvider::Chatgpt,
+            return coding_assistant_runtime::oauth::credentials_valid(
+                coding_assistant_runtime::oauth::OAuthProvider::Chatgpt,
                 &self.route_config,
             );
         }
@@ -2804,7 +2804,7 @@ impl ProviderPickerView {
         matches!(
             self.rows[self.selected_idx].readiness,
             ResolvedProviderReadiness::SavedLastCheckFailed {
-                category: codewhale_error_taxonomy::ErrorCategory::Authentication,
+                category: coding_assistant_error_taxonomy::ErrorCategory::Authentication,
                 ..
             }
         )
@@ -2884,11 +2884,11 @@ impl ProviderPickerView {
     fn enter_stepfun_billing_route(&mut self) {
         // Preselect whatever the row already resolves to so re-running setup
         // on a configured Step Plan route does not default back to PAYG.
-        self.stepfun_billing_route = if codewhale_engine::pricing::billing_surface_for_route(
+        self.stepfun_billing_route = if coding_assistant_engine::pricing::billing_surface_for_route(
             ProviderKind::Stepfun,
             Some(&self.rows[self.selected_idx].base_url),
         ) == Some(
-            codewhale_engine::pricing::STEPFUN_PLAN_BILLING_SURFACE,
+            coding_assistant_engine::pricing::STEPFUN_PLAN_BILLING_SURFACE,
         ) {
             StepfunBillingRoute::StepPlan
         } else {
@@ -2907,8 +2907,8 @@ impl ProviderPickerView {
     fn selected_external_consent_target(
         &self,
     ) -> Option<(
-        codewhale_config::ProviderKind,
-        codewhale_config::ExternalCredentialSource,
+        coding_assistant_config::ProviderKind,
+        coding_assistant_config::ExternalCredentialSource,
         std::path::PathBuf,
     )> {
         external_consent_target_for_provider(self.selected_provider())
@@ -2954,7 +2954,7 @@ impl ProviderPickerView {
     #[must_use]
     pub fn new_for_key_entry_with_error(
         active: ProviderKind,
-        target: &codewhale_runtime::config::ProviderIdentity,
+        target: &coding_assistant_runtime::config::ProviderIdentity,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
         error: String,
@@ -2977,7 +2977,7 @@ impl ProviderPickerView {
     #[must_use]
     pub fn new_for_model_pick_after_validation(
         active: ProviderKind,
-        target: &codewhale_runtime::config::ProviderIdentity,
+        target: &coding_assistant_runtime::config::ProviderIdentity,
         config: &Config,
         runtime_status: Option<ProviderRuntimeStatus>,
         api_key: String,
@@ -3037,11 +3037,11 @@ impl ProviderPickerView {
         let provider = self.selected_provider();
         let route = &self.rows[self.selected_idx].default_route;
         let base_url = &self.rows[self.selected_idx].base_url;
-        let kimi_code_k3 = codewhale_runtime::config::is_exact_kimi_code_k3_route(
+        let kimi_code_k3 = coding_assistant_runtime::config::is_exact_kimi_code_k3_route(
             provider,
             base_url,
             &route.wire_model,
-        ) || codewhale_runtime::config::is_kimi_code_k31_route(
+        ) || coding_assistant_runtime::config::is_kimi_code_k31_route(
             provider,
             base_url,
             &route.wire_model,
@@ -3057,7 +3057,7 @@ impl ProviderPickerView {
             route.logical_model.clone()
         };
         let row = &self.rows[self.selected_idx];
-        let mut models = codewhale_engine::provider_lake::configured_catalog_models_for_route(
+        let mut models = coding_assistant_engine::provider_lake::configured_catalog_models_for_route(
             &self.route_config,
             provider,
             &row.provider_id,
@@ -3084,7 +3084,7 @@ impl ProviderPickerView {
         // the id the route actually sends whenever that id is also listed.
         let base_url = self.rows[self.selected_idx].base_url.clone();
         let wire = |model: &str| {
-            codewhale_config::route::resolve_model(provider, model, Some(&base_url))
+            coding_assistant_config::route::resolve_model(provider, model, Some(&base_url))
                 .map_or_else(|_| model.trim().to_string(), |resolved| resolved.wire_id)
         };
         let listed: Vec<String> = models.clone();
@@ -3104,7 +3104,7 @@ impl ProviderPickerView {
         let Some(model) = self.selected_model.as_deref() else {
             return false;
         };
-        codewhale_runtime::config::is_exact_kimi_code_bare_k3_route(
+        coding_assistant_runtime::config::is_exact_kimi_code_bare_k3_route(
             self.selected_provider(),
             &self.rows[self.selected_idx].base_url,
             model,
@@ -3118,7 +3118,7 @@ impl ProviderPickerView {
 
     fn apply_plan_tier(&mut self) -> ViewAction {
         self.selected_context_window = Some(match self.kimi_code_plan_tier {
-            KimiCodePlanTier::Safe262k => codewhale_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS,
+            KimiCodePlanTier::Safe262k => coding_assistant_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS,
             KimiCodePlanTier::OneMillion => 1_048_576,
         });
         self.build_setup_confirmed_event()
@@ -3710,7 +3710,7 @@ impl ProviderPickerView {
         *self.toggle_row_hitbox.borrow_mut() = None;
         let name_column = filtered
             .iter()
-            .map(|(_, row)| codewhale_tui_kit::ui_text::text_display_width(&row.display_name))
+            .map(|(_, row)| coding_assistant_tui_kit::ui_text::text_display_width(&row.display_name))
             .max()
             .unwrap_or(0);
         let mut lines: Vec<Line> = Vec::with_capacity(visible_rows);
@@ -3724,7 +3724,7 @@ impl ProviderPickerView {
                 }
                 DisplayRow::ShowAllToggle(more) => {
                     let is_selected = self.toggle_row_selected;
-                    let arrow = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+                    let arrow = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
                     let ascii = crate::tui::color_compat::ascii_safe_enabled();
                     let chevron = if ascii { "+" } else { "▸" };
                     let label = format!("Show all {} providers ({more} more)", self.rows.len());
@@ -3755,7 +3755,7 @@ impl ProviderPickerView {
                 }
                 DisplayRow::Provider(idx, row) => {
                     let is_selected = !self.toggle_row_selected && *idx == self.selected_idx;
-                    let arrow = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+                    let arrow = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
                     let (badge_glyph, _, badge_color) = row.connection_badge();
                     let spacer_style = if is_selected {
                         menu_style::selected_row_bg_style()
@@ -3823,18 +3823,18 @@ impl ProviderPickerView {
                     };
                     let unpadded_prefix = format!(" {arrow} {badge_glyph} {}  ", row.display_name);
                     let spare = usize::from(list_area.width).saturating_sub(
-                        codewhale_tui_kit::ui_text::text_display_width(&unpadded_prefix)
-                            + codewhale_tui_kit::ui_text::text_display_width(&full_hint),
+                        coding_assistant_tui_kit::ui_text::text_display_width(&unpadded_prefix)
+                            + coding_assistant_tui_kit::ui_text::text_display_width(&full_hint),
                     );
                     let name_pad = " ".repeat(
                         name_column
-                            .saturating_sub(codewhale_tui_kit::ui_text::text_display_width(
+                            .saturating_sub(coding_assistant_tui_kit::ui_text::text_display_width(
                                 &row.display_name,
                             ))
                             .min(spare),
                     );
                     let prefix = format!(" {arrow} {badge_glyph} {}{name_pad}  ", row.display_name);
-                    let hint = codewhale_tui_kit::ui_text::semantic_truncate_between_affixes(
+                    let hint = coding_assistant_tui_kit::ui_text::semantic_truncate_between_affixes(
                         &prefix,
                         &full_hint,
                         "",
@@ -3931,19 +3931,19 @@ impl ProviderPickerView {
         let category = self.tr(row.category_label());
         let name_budget = usize::from(title_width);
         let mut header_spans = vec![Span::styled(
-            codewhale_tui_kit::ui_text::semantic_truncate(&row.display_name, name_budget),
+            coding_assistant_tui_kit::ui_text::semantic_truncate(&row.display_name, name_budget),
             Style::default().fg(palette::TEXT_PRIMARY).bold(),
         )];
-        let name_used = codewhale_tui_kit::ui_text::text_display_width(&row.display_name);
+        let name_used = coding_assistant_tui_kit::ui_text::text_display_width(&row.display_name);
         let badge_text = format!("  {badge_glyph} {badge_word}");
-        if name_used + codewhale_tui_kit::ui_text::text_display_width(&badge_text) <= name_budget {
+        if name_used + coding_assistant_tui_kit::ui_text::text_display_width(&badge_text) <= name_budget {
             header_spans.push(Span::styled(badge_text, Style::default().fg(badge_color)));
             let cat_text = format!(" · {category}");
             if name_used
-                + codewhale_tui_kit::ui_text::text_display_width(&format!(
+                + coding_assistant_tui_kit::ui_text::text_display_width(&format!(
                     "  {badge_glyph} {badge_word}"
                 ))
-                + codewhale_tui_kit::ui_text::text_display_width(&cat_text)
+                + coding_assistant_tui_kit::ui_text::text_display_width(&cat_text)
                 <= name_budget
             {
                 header_spans.push(Span::styled(
@@ -4088,7 +4088,7 @@ impl ProviderPickerView {
             let message = if full {
                 message.clone()
             } else {
-                codewhale_tui_kit::ui_text::semantic_truncate(
+                coding_assistant_tui_kit::ui_text::semantic_truncate(
                     message,
                     usize::from(width.saturating_sub(2)),
                 )
@@ -4142,13 +4142,13 @@ impl ProviderPickerView {
             }
             lines.push(Line::from(owner_spans));
             let semantics = match status.access {
-                codewhale_config::ExternalCredentialAccess::Disabled => {
+                coding_assistant_config::ExternalCredentialAccess::Disabled => {
                     self.tr(MessageId::ProviderExternalDisabledDetail)
                 }
-                codewhale_config::ExternalCredentialAccess::ReadOnly => {
+                coding_assistant_config::ExternalCredentialAccess::ReadOnly => {
                     self.tr(MessageId::ProviderExternalReadOnlySemantics)
                 }
-                codewhale_config::ExternalCredentialAccess::Managed => {
+                coding_assistant_config::ExternalCredentialAccess::Managed => {
                     self.tr(MessageId::ProviderExternalManagedDetail)
                 }
             };
@@ -4180,7 +4180,7 @@ impl ProviderPickerView {
         let pane_models = provider_pane_models(&self.route_config, row, 8);
         let name_budget = usize::from(width).saturating_sub(22).max(8);
         for (model, price, is_default) in &pane_models {
-            let name = codewhale_tui_kit::ui_text::truncate_line_to_width(model, name_budget);
+            let name = coding_assistant_tui_kit::ui_text::truncate_line_to_width(model, name_budget);
             let mut spans = vec![
                 Span::styled("  ", Style::default()),
                 Span::styled(name, Style::default().fg(palette::TEXT_PRIMARY)),
@@ -4197,7 +4197,7 @@ impl ProviderPickerView {
             }
             lines.push(Line::from(spans));
         }
-        let total_models = codewhale_engine::provider_lake::configured_catalog_models_for_route(
+        let total_models = coding_assistant_engine::provider_lake::configured_catalog_models_for_route(
             &self.route_config,
             row.provider,
             &row.provider_id,
@@ -4425,7 +4425,7 @@ impl ProviderPickerView {
         } else {
             vec![
                 Line::from(Span::styled(
-                    "Saved to Codewhale secret store; config keeps metadata only.",
+                    "Saved to Coding Assistant secret store; config keeps metadata only.",
                     Style::default().fg(palette::TEXT_MUTED),
                 )),
                 Line::from(Span::styled(
@@ -4439,7 +4439,7 @@ impl ProviderPickerView {
         };
         if !oauth_provider && saved_credential {
             hint_lines.push(Line::from(Span::styled(
-                "Saved to Codewhale secret store; config keeps metadata only.",
+                "Saved to Coding Assistant secret store; config keeps metadata only.",
                 Style::default().fg(palette::TEXT_MUTED),
             )));
         }
@@ -4461,13 +4461,13 @@ impl ProviderPickerView {
         }
         if !oauth_provider {
             if row.provider == ProviderKind::Moonshot
-                && codewhale_runtime::config::moonshot_base_url_is_exact_kimi_code(&row.base_url)
+                && coding_assistant_runtime::config::moonshot_base_url_is_exact_kimi_code(&row.base_url)
             {
                 hint_lines.extend([
                     Line::from(Span::styled(
                         self.tr(MessageId::KimiCodePlanApiKeyHint).replace(
                             "{console}",
-                            codewhale_config::descriptors::defaults::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL,
+                            coding_assistant_config::descriptors::defaults::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL,
                         ),
                         Style::default().fg(palette::TEXT_MUTED),
                     )),
@@ -4506,7 +4506,7 @@ impl ProviderPickerView {
                 0,
                 Line::from(vec![
                     Span::styled(
-                        format!("{} ", codewhale_tui_kit::glyphs::FAILED),
+                        format!("{} ", coding_assistant_tui_kit::glyphs::FAILED),
                         Style::default()
                             .fg(palette::STATUS_ERROR)
                             .add_modifier(Modifier::BOLD),
@@ -4591,7 +4591,7 @@ impl ProviderPickerView {
         for (slot, (choice, digit, label, detail)) in options.iter().enumerate() {
             let is_selected = selected == *choice;
             let is_hovered = self.hovered_consent_idx == Some(slot);
-            let marker = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let marker = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             let label_style = if is_selected {
                 menu_style::selected_row_style_with_fg(palette::WHALE_ACTION)
             } else if is_hovered {
@@ -4679,7 +4679,7 @@ impl ProviderPickerView {
             )),
             Line::from(format!(
                 "{exact_path_label}: {}",
-                codewhale_config::quote_os_path(&path)
+                coding_assistant_config::quote_os_path(&path)
             )),
             Line::from(""),
             Line::from(format!(
@@ -4697,7 +4697,7 @@ impl ProviderPickerView {
                     .replace("{owner}", source.owner_label()),
             ),
             Line::from(format!(
-                "{revoke_label}: codewhale auth external-revoke --provider {}",
+                "{revoke_label}: coding-assistant auth external-revoke --provider {}",
                 provider.as_str()
             )),
         ])
@@ -4816,7 +4816,7 @@ impl ProviderPickerView {
         {
             let is_selected = idx == self.model_selected_idx;
             let is_hovered = self.hovered_model_idx == Some(idx);
-            let arrow = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let arrow = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             let label_style = if is_selected {
                 menu_style::selected_row_style_with_fg(palette::SELECTION_TEXT)
             } else if is_hovered {
@@ -4846,7 +4846,7 @@ impl ProviderPickerView {
             ];
             if is_default {
                 spans.push(Span::styled(
-                    format!("  {} (default)", codewhale_tui_kit::glyphs::CURRENT),
+                    format!("  {} (default)", coding_assistant_tui_kit::glyphs::CURRENT),
                     if is_selected {
                         menu_style::selected_row_style_with_fg(active_modal_accent_color())
                     } else {
@@ -4974,7 +4974,7 @@ impl ProviderPickerView {
                 };
                 Paragraph::new(format!(
                     "{} {key}. {label}",
-                    codewhale_tui_kit::glyphs::selection_marker(selected == idx)
+                    coding_assistant_tui_kit::glyphs::selection_marker(selected == idx)
                 ))
                 .style(style)
                 .wrap(Wrap { trim: false })
@@ -5085,7 +5085,7 @@ impl ProviderPickerView {
         placeholder: &str,
     ) {
         let selected = self.custom_provider_field == field;
-        let marker = codewhale_tui_kit::glyphs::selection_marker(selected);
+        let marker = coding_assistant_tui_kit::glyphs::selection_marker(selected);
         let value = self.custom_form_field_value(field);
         let display = if value.is_empty() { placeholder } else { value };
         let accent = active_modal_accent_color();
@@ -5112,12 +5112,12 @@ impl ProviderPickerView {
             Span::styled(
                 format!(
                     "{} ",
-                    codewhale_tui_kit::ui_text::pad_to_display_width(label, 12)
+                    coding_assistant_tui_kit::ui_text::pad_to_display_width(label, 12)
                 ),
                 label_style,
             ),
             Span::styled(
-                codewhale_tui_kit::ui_text::truncate_line_to_width(
+                coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                     display,
                     usize::from(area.width).saturating_sub(17),
                 ),
@@ -5137,7 +5137,7 @@ impl ProviderPickerView {
 
     /// Slice D two-pane pointer support: hover is advisory (it never moves
     /// the keyboard selection) and renders with the shared
-    /// [`codewhale_tui_kit::menu_style::hovered_row_style`] primitive; click selects
+    /// [`coding_assistant_tui_kit::menu_style::hovered_row_style`] primitive; click selects
     /// and a second click activates, mirroring the model picker rhythm.
     fn list_hit_at(&self, mouse: MouseEvent) -> Option<usize> {
         let pos = Position::new(mouse.column, mouse.row);
@@ -5698,7 +5698,7 @@ impl ModalView for ProviderPickerView {
                         // instead of after a save. The PKCE adapter feeds this
                         // same `OrcaCredential` type from the browser flow.
                         if let Err(error) =
-                            codewhale_runtime::oauth::OrcaCredential::from_api_key(&key)
+                            coding_assistant_runtime::oauth::OrcaCredential::from_api_key(&key)
                         {
                             self.key_entry_error = Some(error.to_string());
                             return ViewAction::None;
@@ -5768,7 +5768,7 @@ impl ModalView for ProviderPickerView {
                 }
                 KeyCode::Enter => match self.external_consent_choice {
                     ExternalConsentChoice::Disabled => {
-                        // #5772: revocation is destructive to Codewhale-owned
+                        // #5772: revocation is destructive to CodingAssistant-owned
                         // state, so it gets its own confirmation instead of a
                         // one-key commit.
                         self.external_revoke_return = Stage::ExternalConsentChoice;
@@ -6205,7 +6205,7 @@ fn descriptor_dashboard_row(
         .custom
         .insert(
             descriptor.id.clone(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some(descriptor.base_url.clone()),
                 model: Some(descriptor.default_model.clone()),
@@ -6276,8 +6276,8 @@ fn select_preferred_model_option(
 mod tests {
     use super::*;
     use crate::test_support::EnvVarGuard;
-    use codewhale_config::descriptors::bundled_provider_descriptors;
-    use codewhale_engine::provider_readiness::has_api_key_for;
+    use coding_assistant_config::descriptors::bundled_provider_descriptors;
+    use coding_assistant_engine::provider_readiness::has_api_key_for;
     use crossterm::event::{KeyEvent, KeyModifiers};
 
     // Environment-mutating tests in this module hold the process-wide
@@ -6451,7 +6451,7 @@ mod tests {
             let text = render_text(&picker, width, 16);
             for (idx, line) in text.lines().enumerate() {
                 assert!(
-                    codewhale_tui_kit::ui_text::text_display_width(line) <= usize::from(width),
+                    coding_assistant_tui_kit::ui_text::text_display_width(line) <= usize::from(width),
                     "line {idx} overflows at {width}: {line:?}"
                 );
             }
@@ -6617,7 +6617,7 @@ api_key = "fixture-moonshot-key"
             .custom
             .insert(
                 "baseten".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("https://inference.baseten.co/v1".to_string()),
                     model: Some("deepseek-ai/DeepSeek-V3.1".to_string()),
@@ -6704,7 +6704,7 @@ api_key = "fixture-moonshot-key"
             .custom
             .insert(
                 descriptor.id.clone(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some(descriptor.base_url.clone()),
                     model: Some(descriptor.default_model.clone()),
@@ -6730,7 +6730,7 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn descriptor_form_shows_the_hosts_credential_docs_and_guidance() {
         let _env = crate::test_support::lock_test_env();
-        let descriptor = codewhale_config::descriptors::bundled_provider_descriptors()
+        let descriptor = coding_assistant_config::descriptors::bundled_provider_descriptors()
             .iter()
             .find(|descriptor| descriptor.matches("aicraft"))
             .expect("aicraft descriptor");
@@ -6753,7 +6753,7 @@ api_key = "fixture-moonshot-key"
             "{rendered}"
         );
         assert!(
-            rendered.contains("Docs: https://aicraftapi.com/docs.html#codewhale"),
+            rendered.contains("Docs: https://aicraftapi.com/docs.html#coding-assistant"),
             "{rendered}"
         );
         assert!(rendered.contains("Store AICRAFT_API_KEY"), "{rendered}");
@@ -6771,7 +6771,7 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn activating_a_descriptor_row_submits_it_as_a_named_custom_provider() {
         let _env = crate::test_support::lock_test_env();
-        let descriptor = codewhale_config::descriptors::bundled_provider_descriptors()
+        let descriptor = coding_assistant_config::descriptors::bundled_provider_descriptors()
             .iter()
             .find(|descriptor| descriptor.matches("groq"))
             .expect("groq descriptor");
@@ -6921,10 +6921,10 @@ api_key = "fixture-moonshot-key"
 
         let mut custom_config = Config::default();
         custom_config.provider = Some("acme".to_string());
-        custom_config.providers = Some(codewhale_runtime::config::ProvidersConfig {
+        custom_config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom: std::collections::HashMap::from([(
                 "acme".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("https://api.acme.example/v1".to_string()),
                     model: Some("acme/code-1".to_string()),
@@ -7041,8 +7041,8 @@ api_key = "fixture-moonshot-key"
         // URL override, no key) counts as "configured" even though the
         // provider is neither active nor has working credentials.
         let config = {
-            let __cw_config_init_0_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                openrouter: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://custom.openrouter.example/v1".to_string()),
                     ..Default::default()
                 },
@@ -7067,8 +7067,8 @@ api_key = "fixture-moonshot-key"
         let _env = crate::test_support::lock_test_env();
         let _anthropic_key = crate::test_support::EnvVarGuard::remove("ANTHROPIC_API_KEY");
         let config = {
-            let __cw_config_init_1_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                anthropic: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_1_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                anthropic: coding_assistant_runtime::config::ProviderConfig {
                     http_headers: Some(std::collections::HashMap::new()),
                     ..Default::default()
                 },
@@ -7094,8 +7094,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn non_empty_provider_headers_mark_provider_configured() {
         let config = {
-            let __cw_config_init_2_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                anthropic: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_2_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                anthropic: coding_assistant_runtime::config::ProviderConfig {
                     http_headers: Some(std::collections::HashMap::from([(
                         "X-Route".to_string(),
                         "custom".to_string(),
@@ -7126,8 +7126,8 @@ api_key = "fixture-moonshot-key"
         let _env = crate::test_support::lock_test_env();
         let _anthropic_key = crate::test_support::EnvVarGuard::remove("ANTHROPIC_API_KEY");
         let config = {
-            let __cw_config_init_3_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                anthropic: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_3_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                anthropic: coding_assistant_runtime::config::ProviderConfig {
                     http_headers: Some(std::collections::HashMap::from([
                         (" ".to_string(), "value".to_string()),
                         ("X-Blank".to_string(), "   ".to_string()),
@@ -7141,7 +7141,7 @@ api_key = "fixture-moonshot-key"
             __cw_config_init_3_value
         };
         assert!(
-            !codewhale_engine::provider_readiness::provider_is_configured_for_active(
+            !coding_assistant_engine::provider_readiness::provider_is_configured_for_active(
                 &config,
                 &(config).test_identity_for_kind(ProviderKind::Anthropic),
                 &(config).test_identity_for_kind(ProviderKind::Deepseek),
@@ -7366,14 +7366,14 @@ api_key = "fixture-moonshot-key"
     fn kimi_code_plan_key_entry_uses_membership_route_guidance() {
         let config = {
             let __cw_config_init_5_0 = Some("moonshot".to_string());
-            let __cw_config_init_5_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_5_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -7405,14 +7405,14 @@ api_key = "fixture-moonshot-key"
     fn recovery_picker_keeps_active_route_and_esc_makes_no_change() {
         let config = {
             let __cw_config_init_6_0 = Some("moonshot".to_string());
-            let __cw_config_init_6_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_6_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -7437,7 +7437,7 @@ api_key = "fixture-moonshot-key"
             config
                 .provider_config_for(&config.test_identity_for_kind(ProviderKind::Moonshot))
                 .and_then(|entry| entry.base_url.as_deref()),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL)
         );
     }
 
@@ -7445,14 +7445,14 @@ api_key = "fixture-moonshot-key"
     fn recovery_model_pick_restores_exact_kimi_code_k3_without_catalog_leakage() {
         let mut config = {
             let __cw_config_init_7_0 = Some("moonshot".to_string());
-            let __cw_config_init_7_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_7_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -7491,7 +7491,7 @@ api_key = "fixture-moonshot-key"
             .expect("providers")
             .moonshot
             .base_url =
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
         let generic = ProviderPickerView::new_for_model_pick_after_validation(
             ProviderKind::Moonshot,
             &(config).test_identity_for_kind(ProviderKind::Moonshot),
@@ -7514,11 +7514,11 @@ api_key = "fixture-moonshot-key"
     fn setup_provider_key_entry_matrix_keeps_hosted_codex_and_local_hints_distinct() {
         let _guard = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().expect("tempdir");
-        let codewhale_home = tmp.path().join(".codewhale");
+        let coding_assistant_home = tmp.path().join(".coding-assistant");
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path());
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
         let _deepseek_key = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
         let _deepseek_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
         let _codex_key = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
@@ -7571,7 +7571,7 @@ api_key = "fixture-moonshot-key"
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "my_thing".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://api.example.com/v1".to_string()),
                 model: Some("vendor/custom-model-v1".to_string()),
@@ -7582,7 +7582,7 @@ api_key = "fixture-moonshot-key"
         let _custom_key = crate::test_support::EnvVarGuard::remove("EXAMPLE_API_KEY");
         let custom_config = {
             let __cw_config_init_8_0 = Some("my_thing".to_string());
-            let __cw_config_init_8_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_8_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -7635,18 +7635,18 @@ api_key = "fixture-moonshot-key"
     fn ollama_cloud_row_requires_credentials_and_is_not_labeled_local() {
         let _env_lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _ollama_cloud_key = EnvVarGuard::remove("OLLAMA_CLOUD_API_KEY");
         let _ollama_key = EnvVarGuard::remove("OLLAMA_API_KEY");
         let _cli_source = EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let mut config = {
             let __cw_config_init_10_0 = Some("ollama".to_string());
-            let __cw_config_init_10_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama: codewhale_runtime::config::ProviderConfig {
-                    base_url: Some(codewhale_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
+            let __cw_config_init_10_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama: coding_assistant_runtime::config::ProviderConfig {
+                    base_url: Some(coding_assistant_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
@@ -7718,8 +7718,8 @@ api_key = "fixture-moonshot-key"
 
         let configured = {
             let __cw_config_init_12_0 = Some("deepseek-cn".to_string());
-            let __cw_config_init_12_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek_cn: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_12_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek_cn: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("deepseek-cn-test-key".to_string()),
                     model: Some("deepseek-v4-pro".to_string()),
                     ..Default::default()
@@ -7787,7 +7787,7 @@ api_key = "fixture-moonshot-key"
         let mut health = ProviderReadinessSnapshot::default();
         health.record_success(
             &config,
-            &codewhale_engine::route_receipt::TurnRouteReceipt::for_test_fixture(
+            &coding_assistant_engine::route_receipt::TurnRouteReceipt::for_test_fixture(
                 &config,
                 ProviderKind::Deepseek,
                 &row_model,
@@ -7810,7 +7810,7 @@ api_key = "fixture-moonshot-key"
             &config,
             &(config).test_identity_for_kind(ProviderKind::Deepseek),
             &row_model,
-            codewhale_error_taxonomy::ErrorCategory::Authentication,
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication,
             "credential rejected",
         );
         let failed =
@@ -7835,7 +7835,7 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn rejected_env_key_is_marked_and_enter_asks_for_a_new_key() {
         let _lock = crate::test_support::lock_test_env();
-        let _cli = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let _source = EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
         let _key = EnvVarGuard::set("DEEPSEEK_API_KEY", "sk-env-rejected");
         let config = Config::default();
@@ -7849,13 +7849,13 @@ api_key = "fixture-moonshot-key"
         let mut health = ProviderReadinessSnapshot::default();
         health.record_failure(
             &config,
-            &codewhale_engine::route_receipt::TurnRouteReceipt::for_test_fixture(
+            &coding_assistant_engine::route_receipt::TurnRouteReceipt::for_test_fixture(
                 &config,
                 ProviderKind::Deepseek,
                 "model-the-turn-ran",
             ),
             "model-the-turn-ran",
-            &codewhale_error_taxonomy::ErrorEnvelope::fatal_auth(
+            &coding_assistant_error_taxonomy::ErrorEnvelope::fatal_auth(
                 "Authentication failed: invalid API key",
             ),
         );
@@ -7873,7 +7873,7 @@ api_key = "fixture-moonshot-key"
             matches!(
                 readiness,
                 ResolvedProviderReadiness::SavedLastCheckFailed {
-                    category: codewhale_error_taxonomy::ErrorCategory::Authentication,
+                    category: coding_assistant_error_taxonomy::ErrorCategory::Authentication,
                     ..
                 }
             ),
@@ -7930,8 +7930,8 @@ api_key = "fixture-moonshot-key"
     fn provider_dashboard_row_surfaces_glm_reasoning_controls() {
         let config = {
             let __cw_config_init_14_0 = Some("max".to_string());
-            let __cw_config_init_14_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                zai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_14_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                zai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("zai-key".to_string()),
                     model: Some("GLM-5.2".to_string()),
                     ..Default::default()
@@ -7963,8 +7963,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_dashboard_row_surfaces_modelstudio_structured_thinking() {
         let config = {
-            let __cw_config_init_15_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                modelstudio_token_plan: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_15_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                modelstudio_token_plan: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("modelstudio-key".to_string()),
                     model: Some("qwen3.8-max".to_string()),
                     ..Default::default()
@@ -7992,15 +7992,15 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_dashboard_row_surfaces_kimi_code_k3_reasoning_only_on_exact_route() {
         let config = {
-            let __cw_config_init_16_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_16_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("kimi-code-key".to_string()),
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -8019,7 +8019,7 @@ api_key = "fixture-moonshot-key"
 
         assert_eq!(
             row.default_route.wire_model,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
         );
         assert_eq!(row.reasoning.support, ProviderReasoningSupport::Supported);
         assert_eq!(
@@ -8054,7 +8054,7 @@ api_key = "fixture-moonshot-key"
             .expect("providers")
             .moonshot
             .base_url =
-            Some(codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string());
         let direct_row = ProviderDashboardRow::from_config(
             ProviderKind::Moonshot,
             ProviderKind::Moonshot,
@@ -8078,8 +8078,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_row_query_matches_the_start_of_its_default_model() {
         let mut config = Config::default();
-        config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-            zai: codewhale_runtime::config::ProviderConfig {
+        config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+            zai: coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("zai-key".to_string()),
                 model: Some("GLM-5.2".to_string()),
                 ..Default::default()
@@ -8136,7 +8136,7 @@ api_key = "fixture-moonshot-key"
 
         assert_eq!(
             row.request_concurrency.limit,
-            Some(codewhale_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
+            Some(coding_assistant_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
         );
         assert_eq!(row.request_concurrency.active, None);
         assert!(
@@ -8157,7 +8157,7 @@ api_key = "fixture-moonshot-key"
         let runtime_status = ProviderRuntimeStatus {
             provider: ProviderKind::Zai,
             request_concurrency_limit: Some(
-                codewhale_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY,
+                coding_assistant_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY,
             ),
             active_provider_requests: 2,
         };
@@ -8172,7 +8172,7 @@ api_key = "fixture-moonshot-key"
 
         assert_eq!(
             row.request_concurrency.limit,
-            Some(codewhale_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
+            Some(coding_assistant_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
         );
         assert_eq!(row.request_concurrency.active, Some(2));
         assert!(
@@ -8230,8 +8230,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_dashboard_row_surfaces_capability_and_metadata_badges() {
         let config = {
-            let __cw_config_init_20_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_20_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("deepseek-key".to_string()),
                     ..Default::default()
                 },
@@ -8272,8 +8272,8 @@ api_key = "fixture-moonshot-key"
 
         // Saved: a configured model override for the provider.
         let config = {
-            let __cw_config_init_21_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_21_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("k".to_string()),
                     model: Some("deepseek-v4-flash".to_string()),
                     ..Default::default()
@@ -8348,14 +8348,14 @@ api_key = "fixture-moonshot-key"
     fn protected_self_hosted_row_requires_its_configured_auth_mode() {
         let _env_lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _vllm_key = crate::test_support::EnvVarGuard::remove("VLLM_API_KEY");
         let _vllm_base_url = crate::test_support::EnvVarGuard::remove("VLLM_BASE_URL");
         let config = {
             let __cw_config_init_22_0 = Some("vllm".to_string());
-            let __cw_config_init_22_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                vllm: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_22_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                vllm: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("api_key".to_string()),
                     ..Default::default()
                 },
@@ -8400,8 +8400,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_dashboard_row_uses_route_resolver_for_custom_openai_endpoint() {
         let config = {
-            let __cw_config_init_23_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_23_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("openai-key".to_string()),
                     base_url: Some("http://localhost:9000/v1".to_string()),
                     model: Some("custom-model".to_string()),
@@ -8437,8 +8437,8 @@ api_key = "fixture-moonshot-key"
         );
         let config = {
             let __cw_config_init_24_0 = Some("xai".to_string());
-            let __cw_config_init_24_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_24_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://gateway.example.test/v1".to_string()),
                     model: Some("private-grok".to_string()),
                     auth_mode: Some("oauth".to_string()),
@@ -8492,7 +8492,7 @@ api_key = "fixture-moonshot-key"
     fn explicit_no_auth_custom_row_is_distinct_and_usable() {
         let custom = std::collections::HashMap::from([(
             "no-auth-gateway".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://gateway.example.test/v1".to_string()),
                 model: Some("private-model".to_string()),
@@ -8502,7 +8502,7 @@ api_key = "fixture-moonshot-key"
         )]);
         let config = {
             let __cw_config_init_25_0 = Some("no-auth-gateway".to_string());
-            let __cw_config_init_25_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_25_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8530,12 +8530,12 @@ api_key = "fixture-moonshot-key"
     fn unresolved_custom_auth_metadata_does_not_mark_picker_row_configured() {
         let custom = std::collections::HashMap::from([(
             "metadata-only".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://gateway.example.test/v1".to_string()),
                 model: Some("private-model".to_string()),
-                auth: Some(codewhale_config::ProviderAuthSourceToml {
-                    source: codewhale_config::AuthSourceKind::Command,
+                auth: Some(coding_assistant_config::ProviderAuthSourceToml {
+                    source: coding_assistant_config::AuthSourceKind::Command,
                     command: vec!["secret-tool".to_string(), "lookup".to_string()],
                     timeout_ms: Some(2_000),
                     secret_id: None,
@@ -8545,7 +8545,7 @@ api_key = "fixture-moonshot-key"
         )]);
         let config = {
             let __cw_config_init_26_0 = Some("metadata-only".to_string());
-            let __cw_config_init_26_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_26_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8574,18 +8574,18 @@ api_key = "fixture-moonshot-key"
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "my_thing".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://api.example.com/v1".to_string()),
                 model: Some("vendor/custom-model-v1".to_string()),
-                api_key: Some(codewhale_config::API_KEYRING_SENTINEL.to_string()),
+                api_key: Some(coding_assistant_config::API_KEYRING_SENTINEL.to_string()),
                 api_key_env: Some("EXAMPLE_API_KEY".to_string()),
                 ..Default::default()
             },
         );
         let config = {
             let __cw_config_init_27_0 = Some("my_thing".to_string());
-            let __cw_config_init_27_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_27_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8628,7 +8628,7 @@ api_key = "fixture-moonshot-key"
         let custom = std::collections::HashMap::from([
             (
                 "custom-a".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("http://127.0.0.1:18181/v1".to_string()),
                     model: Some("model-a".to_string()),
@@ -8638,7 +8638,7 @@ api_key = "fixture-moonshot-key"
             ),
             (
                 "custom-b".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("http://127.0.0.1:18182/v1".to_string()),
                     model: Some("model-b".to_string()),
@@ -8649,7 +8649,7 @@ api_key = "fixture-moonshot-key"
         ]);
         let config = {
             let __cw_config_init_28_0 = Some("custom-a".to_string());
-            let __cw_config_init_28_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_28_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8676,7 +8676,7 @@ api_key = "fixture-moonshot-key"
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "my_thing".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("https://api.example.com/v1".to_string()),
                 model: Some("custom-model-v1".to_string()),
@@ -8686,7 +8686,7 @@ api_key = "fixture-moonshot-key"
         );
         let config = {
             let __cw_config_init_29_0 = Some("my_thing".to_string());
-            let __cw_config_init_29_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_29_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8913,7 +8913,7 @@ api_key = "fixture-moonshot-key"
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "local_acme".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("http://localhost:9000/v1".to_string()),
                 model: Some("acme/code-1".to_string()),
@@ -8922,7 +8922,7 @@ api_key = "fixture-moonshot-key"
         );
         let config = {
             let __cw_config_init_30_0 = Some("local_acme".to_string());
-            let __cw_config_init_30_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_30_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -8951,7 +8951,7 @@ api_key = "fixture-moonshot-key"
         let mut custom = std::collections::HashMap::new();
         custom.insert(
             "local_acme".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".to_string()),
                 base_url: Some("http://localhost:9000/v1".to_string()),
                 model: Some("acme/code-1".to_string()),
@@ -8960,7 +8960,7 @@ api_key = "fixture-moonshot-key"
         );
         let config = {
             let __cw_config_init_31_0 = Some("local_acme".to_string());
-            let __cw_config_init_31_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_31_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
@@ -9017,7 +9017,7 @@ api_key = "fixture-moonshot-key"
         assert_eq!(row.supported_protocols, vec!["anthropic".to_string()]);
         assert_eq!(
             row.base_url,
-            codewhale_config::descriptors::defaults::DEFAULT_OPENMODEL_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENMODEL_BASE_URL
         );
         assert_eq!(row.default_route.logical_model, "deepseek-v4-flash");
         assert_eq!(row.default_route.wire_model, "deepseek-v4-flash");
@@ -9127,21 +9127,21 @@ api_key = "fixture-moonshot-key"
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path());
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _ms_key = crate::test_support::EnvVarGuard::remove("MODELSTUDIO_API_KEY");
         let _dashscope_key = crate::test_support::EnvVarGuard::remove("DASHSCOPE_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         // One saved key on the Token Plan variant, marked by the save path.
-        codewhale_secrets::Secrets::auto_detect()
+        coding_assistant_secrets::Secrets::auto_detect()
             .set("modelstudio-token-plan", "ms-family-key")
             .expect("seed family slot");
         let config = {
             let __cw_config_init_32_0 = Some("deepseek".to_string());
-            let __cw_config_init_32_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                modelstudio_token_plan: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_32_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                modelstudio_token_plan: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("api_key".to_string()),
                     ..Default::default()
                 },
@@ -9171,8 +9171,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn provider_dashboard_row_marks_route_resolver_errors_as_invalid() {
         let config = {
-            let __cw_config_init_33_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_33_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     model: Some("anthropic/claude-foreign".to_string()),
                     ..Default::default()
                 },
@@ -9203,8 +9203,8 @@ api_key = "fixture-moonshot-key"
     fn provider_dashboard_keeps_route_and_prices_visible_with_protocol_in_details() {
         let config = {
             let __cw_config_init_34_0 = Some("openai".into());
-            let __cw_config_init_34_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_34_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("openai-key".to_string()),
                     auth_mode: Some("api_key".into()),
                     base_url: Some("http://localhost:9000/v1".to_string()),
@@ -9524,13 +9524,13 @@ api_key = "fixture-moonshot-key"
     fn with_first_run_config(document: &str, check: impl FnOnce(crate::tui::app::App, Config)) {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("fresh home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let config_path = home.path().join("config.toml");
-        let _config_path = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config_path);
+        let _config_path = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config_path);
         let _env: Vec<_> = [
-            "CODEWHALE_PROVIDER",
+            "CODING_ASSISTANT_PROVIDER",
             "DEEPSEEK_PROVIDER",
-            "CODEWHALE_MODEL",
+            "CODING_ASSISTANT_MODEL",
             "DEEPSEEK_MODEL",
             "DEEPSEEK_API_KEY",
             "OPENAI_API_KEY",
@@ -9545,7 +9545,7 @@ api_key = "fixture-moonshot-key"
         .map(EnvVarGuard::remove)
         .collect();
         std::fs::write(&config_path, document).expect("config only");
-        let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+        let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
             .expect("load route");
         let mut options = crate::tui::test_support::test_tui_options(home.path());
         options.config_path = Some(config_path);
@@ -9575,9 +9575,9 @@ api_key = "fixture-moonshot-key"
                 runtime
                     .block_on(crate::tui::setup::record_configured_route(&app))
                     .unwrap();
-                let state = codewhale_config::SetupState::load().unwrap().unwrap();
-                let entry = &state.steps[&codewhale_config::SetupStep::ProviderModel];
-                assert_eq!(entry.status, codewhale_config::StepStatus::Configured);
+                let state = coding_assistant_config::SetupState::load().unwrap().unwrap();
+                let entry = &state.steps[&coding_assistant_config::SetupStep::ProviderModel];
+                assert_eq!(entry.status, coding_assistant_config::StepStatus::Configured);
                 assert!(entry.status.is_settled());
                 let result = entry.result.as_deref().unwrap();
                 assert!(result.contains("provider=openai, model=fixture-model"));
@@ -9651,13 +9651,13 @@ api_key = "fixture-moonshot-key"
             runtime
                 .block_on(crate::tui::setup::record_configured_route(&app))
                 .unwrap();
-            assert!(codewhale_config::SetupState::load().unwrap().is_none());
+            assert!(coding_assistant_config::SetupState::load().unwrap().is_none());
         });
     }
 
     #[test]
     fn first_run_configured_receipt_preserves_decisions_and_rejects_corrupt_state() {
-        use codewhale_config::{SetupState, SetupStep, StepEntry, StepStatus};
+        use coding_assistant_config::{SetupState, SetupStep, StepEntry, StepStatus};
         with_first_run_config(
             "provider = \"openai\"\ndefault_text_model = \"fixture-model\"\n\
              [providers.openai]\nbase_url = \"http://127.0.0.1:4880/v1\"\n",
@@ -9727,18 +9727,18 @@ api_key = "fixture-moonshot-key"
             visible
                 .iter()
                 .any(|provider| provider.provider().credential_help().acquisition
-                    != codewhale_config::provider::CredentialAcquisition::LocalOptional),
+                    != coding_assistant_config::provider::CredentialAcquisition::LocalOptional),
             "hosted providers must be visible on first run: {visible:?}"
         );
 
         let rendered = render_text(&picker, 40, 12);
         assert!(
-            rendered.contains(codewhale_tui_kit::glyphs::SELECTION),
+            rendered.contains(coding_assistant_tui_kit::glyphs::SELECTION),
             "{rendered}"
         );
         for (idx, line) in rendered.lines().enumerate() {
             assert!(
-                codewhale_tui_kit::ui_text::text_display_width(line) <= 40,
+                coding_assistant_tui_kit::ui_text::text_display_width(line) <= 40,
                 "40x12 line {idx} clips: {line:?}\n{rendered}"
             );
         }
@@ -9759,21 +9759,21 @@ api_key = "fixture-moonshot-key"
         assert_eq!(picker.selected_provider(), ProviderKind::Ollama);
         assert!(picker.filtered_rows().into_iter().all(|(_, row)| {
             row.provider.provider().credential_help().acquisition
-                == codewhale_config::provider::CredentialAcquisition::LocalOptional
+                == coding_assistant_config::provider::CredentialAcquisition::LocalOptional
         }));
     }
 
     #[test]
     fn onboarding_catalog_honors_typed_credentials_for_every_builtin_provider() {
-        use codewhale_config::provider::CredentialAcquisition;
+        use coding_assistant_config::provider::CredentialAcquisition;
 
         let _global_env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated provider catalog home");
         let _home = EnvVarGuard::set("HOME", home.path().to_string_lossy().as_ref());
-        let _codewhale_home =
-            EnvVarGuard::set("CODEWHALE_HOME", home.path().to_string_lossy().as_ref());
+        let _coding_assistant_home =
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path().to_string_lossy().as_ref());
         let _codex_home = EnvVarGuard::set("CODEX_HOME", home.path().to_string_lossy().as_ref());
-        let _secret_backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _secret_backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let mut key_envs = ProviderKind::all()
             .iter()
             .flat_map(|provider| provider.provider().env_vars().iter().copied())
@@ -9954,9 +9954,9 @@ api_key = "fixture-moonshot-key"
         let _global_env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated credential draft home");
         let _home = EnvVarGuard::set("HOME", home.path().to_string_lossy().as_ref());
-        let _codewhale_home =
-            EnvVarGuard::set("CODEWHALE_HOME", home.path().to_string_lossy().as_ref());
-        let _secret_backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _coding_assistant_home =
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path().to_string_lossy().as_ref());
+        let _secret_backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _openrouter_key = EnvVarGuard::remove("OPENROUTER_API_KEY");
         let config = Config::default();
         let draft = ["violet", "otter", "draft", "7361"].join("-");
@@ -10087,8 +10087,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn setup_catalog_focuses_configured_provider_without_rekeying() {
         let config = {
-            let __cw_config_init_37_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_37_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("openai-key".to_string()),
                     ..Default::default()
                 },
@@ -10232,14 +10232,14 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn exact_kimi_code_setup_asks_for_plan_and_emits_selected_context_window() {
         let config = {
-            let __cw_config_init_38_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_38_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -10278,7 +10278,7 @@ api_key = "fixture-moonshot-key"
             }) => {
                 assert_eq!(
                     model,
-                    codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                 );
                 assert_eq!(context_window, Some(1_048_576));
             }
@@ -10310,8 +10310,8 @@ api_key = "fixture-moonshot-key"
 
     fn stepfun_config(base_url: Option<&str>) -> Config {
         {
-            let __cw_config_init_39_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                stepfun: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_39_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                stepfun: coding_assistant_runtime::config::ProviderConfig {
                     base_url: base_url.map(str::to_string),
                     ..Default::default()
                 },
@@ -10348,15 +10348,15 @@ api_key = "fixture-moonshot-key"
             let rendered = render_text(&picker, w, h);
             assert!(
                 rendered
-                    .contains(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL)
+                    .contains(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL)
                     && rendered.contains(
-                        codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL
                     ),
                 "{w}x{h} must show both StepFun endpoints:\n{rendered}"
             );
             for (idx, line) in rendered.lines().enumerate() {
                 assert!(
-                    codewhale_tui_kit::ui_text::text_display_width(line) <= w as usize,
+                    coding_assistant_tui_kit::ui_text::text_display_width(line) <= w as usize,
                     "{w}x{h} billing-route line {idx} overflows: {line:?}"
                 );
             }
@@ -10373,7 +10373,7 @@ api_key = "fixture-moonshot-key"
         assert_eq!(picker.stage, Stage::KeyEntry);
         assert_eq!(
             picker.pending_base_url.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
         );
     }
 
@@ -10403,7 +10403,7 @@ api_key = "fixture-moonshot-key"
                 assert_eq!(api_key, "step-plan-key");
                 assert_eq!(
                     base_url.as_deref(),
-                    Some(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
+                    Some(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
                 );
             }
             other => panic!("expected ProviderPickerApiKeySubmitted, got {other:?}"),
@@ -10422,7 +10422,7 @@ api_key = "fixture-moonshot-key"
             None,
             "step-plan-key".to_string(),
             Some(
-                codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
+                coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL.to_string(),
             ),
         )
         .expect("StepFun has a picker row");
@@ -10439,7 +10439,7 @@ api_key = "fixture-moonshot-key"
                 assert_eq!(provider, ProviderKind::Stepfun);
                 assert_eq!(
                     base_url.as_deref(),
-                    Some(codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
+                    Some(coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL)
                 );
                 assert_eq!(context_window, None);
             }
@@ -10479,7 +10479,7 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn stepfun_plan_route_reopens_preselected() {
         let config = stepfun_config(Some(
-            codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL,
         ));
         let mut picker = ProviderPickerView::new(ProviderKind::Deepseek, &config);
         move_to_provider(&mut picker, ProviderKind::Stepfun);
@@ -10691,10 +10691,10 @@ api_key = "fixture-moonshot-key"
         // Select the physical test home. The credential store deliberately
         // refuses linked ancestors, including macOS's /var temporary alias.
         let home_path = home.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home_path);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home_path);
         let mut config = Config::default();
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster(
             &config,
             &["official-model"],
         )
@@ -10787,7 +10787,7 @@ api_key = "fixture-moonshot-key"
                 "{w}x{h} key entry missing 2-step badge:\n{key_text}"
             );
             assert!(
-                key_text.contains("Codewhale secret store"),
+                key_text.contains("Coding Assistant secret store"),
                 "{w}x{h} key entry missing storage destination:\n{key_text}"
             );
             assert!(
@@ -10800,7 +10800,7 @@ api_key = "fixture-moonshot-key"
             );
             for (idx, line) in key_text.lines().enumerate() {
                 assert!(
-                    codewhale_tui_kit::ui_text::text_display_width(line) <= w as usize,
+                    coding_assistant_tui_kit::ui_text::text_display_width(line) <= w as usize,
                     "{w}x{h} key entry line {idx} overflows: {line:?}"
                 );
             }
@@ -10824,7 +10824,7 @@ api_key = "fixture-moonshot-key"
             );
             for (idx, line) in model_text.lines().enumerate() {
                 assert!(
-                    codewhale_tui_kit::ui_text::text_display_width(line) <= w as usize,
+                    coding_assistant_tui_kit::ui_text::text_display_width(line) <= w as usize,
                     "{w}x{h} model pick line {idx} overflows: {line:?}"
                 );
             }
@@ -10925,8 +10925,8 @@ api_key = "fixture-moonshot-key"
     #[test]
     fn configured_provider_can_reenter_key_entry_with_r() {
         let config = {
-            let __cw_config_init_40_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                xiaomi_mimo: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_40_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xiaomi_mimo: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("mimo-key".to_string()),
                     ..Default::default()
                 },
@@ -10952,8 +10952,8 @@ api_key = "fixture-moonshot-key"
             (
                 ProviderKind::Zai,
                 {
-                    let __cw_config_init_41_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                        zai: codewhale_runtime::config::ProviderConfig {
+                    let __cw_config_init_41_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                        zai: coding_assistant_runtime::config::ProviderConfig {
                             api_key: Some("stored-zai-key".to_string()),
                             ..Default::default()
                         },
@@ -10968,8 +10968,8 @@ api_key = "fixture-moonshot-key"
             (
                 ProviderKind::Openrouter,
                 {
-                    let __cw_config_init_42_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                        openrouter: codewhale_runtime::config::ProviderConfig {
+                    let __cw_config_init_42_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                        openrouter: coding_assistant_runtime::config::ProviderConfig {
                             api_key: Some("stored-openrouter-key".to_string()),
                             ..Default::default()
                         },
@@ -11128,7 +11128,7 @@ api_key = "fixture-moonshot-key"
         assert!(confirm.contains("no refresh, identity-provider or discovery requests"));
         assert!(confirm.contains("normal requests to the selected provider"));
         assert!(
-            confirm.contains("clears only Codewhale's consent record"),
+            confirm.contains("clears only Coding Assistant's consent record"),
             "{confirm}"
         );
         assert!(confirm.contains("external-revoke --provider openai-codex"));
@@ -11145,8 +11145,8 @@ api_key = "fixture-moonshot-key"
             picker.handle_key(key(KeyCode::Enter)),
             ViewAction::EmitAndClose(ViewEvent::ProviderPickerExternalConsentConfirmed {
                 provider: ProviderKind::OpenaiCodex,
-                consent_provider: codewhale_config::ProviderKind::OpenaiCodex,
-                source: codewhale_config::ExternalCredentialSource::CodexCli,
+                consent_provider: coding_assistant_config::ProviderKind::OpenaiCodex,
+                source: coding_assistant_config::ExternalCredentialSource::CodexCli,
                 ..
             })
         ));
@@ -11156,7 +11156,7 @@ api_key = "fixture-moonshot-key"
     fn chatgpt_list_and_locked_key_entry_request_only_owned_sign_in() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _token = crate::test_support::EnvVarGuard::set("CODEX_ACCESS_TOKEN", "legacy-token");
         let config = Config::default();
         let mut picker = ProviderPickerView::new(ProviderKind::Deepseek, &config);
@@ -11198,7 +11198,7 @@ api_key = "fixture-moonshot-key"
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
         let home_path = home.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home_path);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home_path);
         let mut config = Config::default();
         let picker = ProviderPickerView::new(ProviderKind::Deepseek, &config);
         let row = picker
@@ -11207,8 +11207,8 @@ api_key = "fixture-moonshot-key"
             .find(|row| row.provider == ProviderKind::OpenaiCodex)
             .unwrap();
         assert!(provider_pane_models(&config, row, 8).is_empty());
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster(
             &config,
             &["z-first", "a-second"],
         )
@@ -11248,7 +11248,7 @@ api_key = "fixture-moonshot-key"
             None,
         )
         .expect("OpenAI Codex has a picker row")
-        .with_locale(codewhale_localization::Locale::ZhHans);
+        .with_locale(coding_assistant_localization::Locale::ZhHans);
 
         picker.enter_external_consent_choice();
         let choices = render_text(&picker, 100, 20);
@@ -11276,7 +11276,7 @@ api_key = "fixture-moonshot-key"
         let rendered = render_text(&picker, 96, 20);
         assert!(rendered.contains("xAI API key"));
         assert!(rendered.contains("Native device OAuth"));
-        assert!(rendered.contains("Codewhale-owned storage"));
+        assert!(rendered.contains("CodingAssistant-owned storage"));
         picker.handle_key(key(KeyCode::Char('2')));
         assert!(matches!(
             picker.handle_key(key(KeyCode::Enter)),
@@ -11309,7 +11309,7 @@ api_key = "fixture-moonshot-key"
             None,
         )
         .expect("xAI has a picker row")
-        .with_locale(codewhale_localization::Locale::ZhHans);
+        .with_locale(coding_assistant_localization::Locale::ZhHans);
 
         let rendered = render_text(&picker, 100, 24);
         let compact = rendered
@@ -11330,7 +11330,7 @@ api_key = "fixture-moonshot-key"
 
     #[test]
     fn xai_auth_status_distinguishes_oauth_from_api_key_auth() {
-        let oauth_config = codewhale_runtime::config::ProviderConfig {
+        let oauth_config = coding_assistant_runtime::config::ProviderConfig {
             auth_mode: Some("oauth".to_string()),
             ..Default::default()
         };
@@ -11345,7 +11345,7 @@ api_key = "fixture-moonshot-key"
         assert_eq!(xai_oauth_status(None, true), None);
         assert_eq!(xai_oauth_status(None, false), None);
 
-        let fallback_key = codewhale_runtime::config::ProviderConfig {
+        let fallback_key = coding_assistant_runtime::config::ProviderConfig {
             auth_mode: Some("oauth".to_string()),
             api_key: Some("xai-api-key".to_string()),
             ..Default::default()
@@ -11354,8 +11354,8 @@ api_key = "fixture-moonshot-key"
             xai_oauth_status(Some(&fallback_key), false),
             Some(ProviderAuthStatus::Configured)
         );
-        for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
-            let placeholder = codewhale_runtime::config::ProviderConfig {
+        for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+            let placeholder = coding_assistant_runtime::config::ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 api_key: Some(sentinel.to_string()),
                 ..Default::default()
@@ -11377,38 +11377,38 @@ api_key = "fixture-moonshot-key"
         let grok_raw = "grok-external-file-must-not-be-read";
         std::fs::write(&codex_path, codex_raw).expect("write Codex trap");
         std::fs::write(&grok_path, grok_raw).expect("write Grok trap");
-        let owned_home = temp.path().join("codewhale-owned");
+        let owned_home = temp.path().join("coding-assistant-owned");
 
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &owned_home);
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &owned_home);
         let _codex_path =
             crate::test_support::EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
         let _grok_path = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &grok_path);
         let _codex_access = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
         let _legacy_codex_access = crate::test_support::EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
         let _xai_key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
 
         let config = {
             let __cw_config_init_44_0 = Some(ProviderKind::Deepseek.as_str().to_string());
-            let __cw_config_init_44_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai_codex: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_44_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai_codex: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::OpenaiCodex,
-                            codewhale_config::ExternalCredentialSource::CodexCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::OpenaiCodex,
+                            coding_assistant_config::ExternalCredentialSource::CodexCli,
                             codex_path.clone(),
                         ),
                     ),
                     ..Default::default()
                 },
-                xai: codewhale_runtime::config::ProviderConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::Xai,
-                            codewhale_config::ExternalCredentialSource::GrokCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::Xai,
+                            coding_assistant_config::ExternalCredentialSource::GrokCli,
                             grok_path.clone(),
                         ),
                     ),
@@ -11422,7 +11422,7 @@ api_key = "fixture-moonshot-key"
             __cw_config_init_44_value
         };
 
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         assert!(!has_api_key_for(
             &config,
             &(config).test_identity_for_kind(ProviderKind::OpenaiCodex)
@@ -11462,7 +11462,7 @@ api_key = "fixture-moonshot-key"
             // confirmation.
             assert!(visible.contains("Owner:"), "{visible}");
             assert!(!visible.contains("Owner/path:"), "{visible}");
-            let pinned = codewhale_config::quote_os_path(match provider {
+            let pinned = coding_assistant_config::quote_os_path(match provider {
                 ProviderKind::OpenaiCodex => &codex_path,
                 _ => &grok_path,
             });
@@ -11471,7 +11471,7 @@ api_key = "fixture-moonshot-key"
                 "ordinary browsing must not disclose {pinned}: {visible}"
             );
             assert!(
-                visible.contains("revoke: codewhale auth external-revoke"),
+                visible.contains("revoke: coding-assistant auth external-revoke"),
                 "{visible}"
             );
             if provider == ProviderKind::OpenaiCodex {
@@ -11493,7 +11493,7 @@ api_key = "fixture-moonshot-key"
             }
         }
         // #5772: revocation requires its own confirmation and clears only
-        // Codewhale-owned consent state.
+        // CodingAssistant-owned consent state.
         assert!(matches!(
             picker.handle_key(key(KeyCode::Char('x'))),
             ViewAction::None
@@ -11501,11 +11501,11 @@ api_key = "fixture-moonshot-key"
         assert_eq!(picker.stage, Stage::ExternalConsentRevokeConfirm);
         let revoke_render = render_text(&picker, 120, 16);
         assert!(
-            revoke_render.contains("clears only Codewhale's consent record"),
+            revoke_render.contains("clears only Coding Assistant's consent record"),
             "{revoke_render}"
         );
         assert!(
-            !revoke_render.contains(&codewhale_config::quote_os_path(&grok_path)),
+            !revoke_render.contains(&coding_assistant_config::quote_os_path(&grok_path)),
             "revocation never inspects or names the external file: {revoke_render}"
         );
         assert!(matches!(
@@ -11527,7 +11527,7 @@ api_key = "fixture-moonshot-key"
         ));
 
         let inventory =
-            codewhale_engine::model_inventory::ModelInventory::from_config(&config).unwrap();
+            coding_assistant_engine::model_inventory::ModelInventory::from_config(&config).unwrap();
         assert!(
             inventory.candidates.iter().all(|candidate| !matches!(
                 candidate.provider,
@@ -11536,14 +11536,14 @@ api_key = "fixture-moonshot-key"
             "dormant external-only routes must not reach auto-routing inventory"
         );
         assert_eq!(
-            codewhale_engine::route_billing::for_route(
+            coding_assistant_engine::route_billing::for_route(
                 &config,
                 &(config).test_identity_for_kind(ProviderKind::Xai)
             ),
-            codewhale_engine::route_billing::BillingPresentation::Metered
+            coding_assistant_engine::route_billing::BillingPresentation::Metered
         );
         assert_eq!(
-            codewhale_runtime::external_credentials::side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::side_effect_trap_counts(),
             (0, 0),
             "picker, readiness, billing, and model inventory must not inspect inactive external files"
         );
@@ -11607,7 +11607,7 @@ api_key = "fixture-moonshot-key"
             crate::test_support::EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
         let _codex_access = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
         let _legacy_access = crate::test_support::EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let config = {
             let __cw_config_init_45_0 = Some(ProviderKind::Deepseek.as_str().to_string());
@@ -11616,10 +11616,10 @@ api_key = "fixture-moonshot-key"
             __cw_config_init_45_value
         };
 
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         let mut picker = ProviderPickerView::new(ProviderKind::Deepseek, &config);
         move_to_provider(&mut picker, ProviderKind::OpenaiCodex);
-        let quoted = codewhale_config::quote_os_path(&codex_path);
+        let quoted = coding_assistant_config::quote_os_path(&codex_path);
         let quoted_unwrapped = unwrapped_modal_text(&quoted);
 
         // Ordinary browsing reveals neither the path nor the file's existence.
@@ -11639,7 +11639,7 @@ api_key = "fixture-moonshot-key"
         ));
         assert_eq!(picker.stage, Stage::ChatgptAuthChoice);
         assert_eq!(
-            codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
             (0, 0, 0, 0, 0),
             "ordinary selection must not touch external credential state"
         );
@@ -11669,7 +11669,7 @@ api_key = "fixture-moonshot-key"
         );
         // …and even rendering the confirmation performed no external I/O.
         assert_eq!(
-            codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
             (0, 0, 0, 0, 0),
             "disclosure must not validate or read before affirmative confirmation"
         );
@@ -11704,17 +11704,17 @@ api_key = "fixture-moonshot-key"
             crate::test_support::EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
         let _codex_access = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
         let _legacy_access = crate::test_support::EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let config = {
             let __cw_config_init_46_0 = Some(ProviderKind::Deepseek.as_str().to_string());
-            let __cw_config_init_46_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai_codex: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_46_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai_codex: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::OpenaiCodex,
-                            codewhale_config::ExternalCredentialSource::CodexCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::OpenaiCodex,
+                            coding_assistant_config::ExternalCredentialSource::CodexCli,
                             codex_path.clone(),
                         ),
                     ),
@@ -11728,7 +11728,7 @@ api_key = "fixture-moonshot-key"
             __cw_config_init_46_value
         };
 
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         let mut picker = ProviderPickerView::new(ProviderKind::Deepseek, &config);
         move_to_provider(&mut picker, ProviderKind::OpenaiCodex);
 
@@ -11738,7 +11738,7 @@ api_key = "fixture-moonshot-key"
         ));
         assert_eq!(picker.stage, Stage::ExternalConsentRevokeConfirm);
         assert_eq!(
-            codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
             (0, 0, 0, 0, 0),
             "revocation disclosure must not inspect the external file"
         );
@@ -11823,8 +11823,8 @@ api_key = "fixture-moonshot-key"
             kimi_home.to_str().expect("utf8 path"),
         );
         let config = {
-            let __cw_config_init_47_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_47_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("kimi_oauth".to_string()),
                     ..Default::default()
                 },
@@ -11845,11 +11845,11 @@ api_key = "fixture-moonshot-key"
         assert_eq!(row.credential_state, CredentialState::MissingKey);
         assert_eq!(
             row.base_url,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
         );
         assert_eq!(
             row.default_route.logical_model,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL
         );
         // Slice D: the Kimi key guidance travels on messages, not on a
         // provider-level meter.

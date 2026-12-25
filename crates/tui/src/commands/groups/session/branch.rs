@@ -1,8 +1,8 @@
 use super::{CommandResult, transition_blocked_message};
 
-use codewhale_command_contract::facets::CommandSessionLifecycleContext;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::CommandSessionLifecycleContext;
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -30,7 +30,7 @@ impl ContractRegisterCommand<CommandResult> for BranchCmd {
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
             capabilities:
-                codewhale_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
+                coding_assistant_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
             handler: branch_contextual,
         }
     }
@@ -76,7 +76,7 @@ pub(in crate::commands) fn branch_portable(
                 "Branched to entry {entry_id} (leaf now {}); journal entries {} (history preserved, leaf moved only)",
                 outcome.leaf_display, outcome.journal_entries_before
             ),
-            codewhale_command_contract::outcome::SessionAction::SyncSession(outcome.sync),
+            coding_assistant_command_contract::outcome::SessionAction::SyncSession(outcome.sync),
         ),
         Err(error) => CommandResult::error(error),
     }

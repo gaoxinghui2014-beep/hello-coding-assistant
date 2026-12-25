@@ -208,7 +208,7 @@ async fn event_capacity_invalid_images_release_queued_control_and_keep_classifie
             unreachable!()
         };
         spec.images
-            .push(codewhale_app_server_protocol::runtime::RuntimeImageInput {
+            .push(coding_assistant_app_server_protocol::runtime::RuntimeImageInput {
                 mime: "image/png".into(),
                 data_base64: "invalid@base64".into(),
             });
@@ -357,15 +357,15 @@ async fn event_capacity_releases_all_admitted_senders_and_keeps_idle_receipts_lo
 async fn event_capacity_parallel_tool_fanout_is_not_capped_per_turn() {
     struct Counter(std::sync::atomic::AtomicUsize);
     #[async_trait::async_trait]
-    impl codewhale_workflow_py::ToolInvoker for Counter {
+    impl coding_assistant_workflow_py::ToolInvoker for Counter {
         async fn invoke(
             &self,
-            _: codewhale_workflow_py::ToolCallRequest,
-        ) -> Result<codewhale_workflow_py::ToolCallResponse, codewhale_workflow_py::DriverError>
+            _: coding_assistant_workflow_py::ToolCallRequest,
+        ) -> Result<coding_assistant_workflow_py::ToolCallResponse, coding_assistant_workflow_py::DriverError>
         {
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             tokio::task::yield_now().await;
-            Ok(codewhale_workflow_py::ToolCallResponse {
+            Ok(coding_assistant_workflow_py::ToolCallResponse {
                 ok: true,
                 result: json!(null),
             })
@@ -373,7 +373,7 @@ async fn event_capacity_parallel_tool_fanout_is_not_capped_per_turn() {
     }
     let invoker = Arc::new(Counter(std::sync::atomic::AtomicUsize::new(0)));
     for program in 1..=2 {
-        let result = codewhale_workflow_py::WorkflowVm::new()
+        let result = coding_assistant_workflow_py::WorkflowVm::new()
             .run_tools_script(
                 r#"calls = await gather(*[tools.call('read', {}) for _ in range(256)], return_exceptions=True)
 return {
@@ -381,9 +381,9 @@ return {
     'rejected': sum(1 for x in calls if isinstance(x, Exception)),
 }"#,
                 json!(null),
-                Arc::new(codewhale_workflow_py::testing::FakeDriver::new()),
+                Arc::new(coding_assistant_workflow_py::testing::FakeDriver::new()),
                 invoker.clone(),
-                codewhale_workflow_py::WorkflowRunCancel::new(),
+                coding_assistant_workflow_py::WorkflowRunCancel::new(),
             )
             .await
             .unwrap();
@@ -493,7 +493,7 @@ async fn event_capacity_cancelled_parallel_tool_keeps_completed_span_and_call_wh
     use crate::tools::spec::{
         ApprovalRequirement, PreparedToolCall, ResourceClaim, ToolCapability, ToolSpec,
     };
-    use codewhale_protocol::engine_owner::OwnerOperationOutcome;
+    use coding_assistant_protocol::engine_owner::OwnerOperationOutcome;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct CompleteThenCancel {
@@ -731,7 +731,7 @@ fn snapshot_notice_precedes_first_provider_call_and_is_owned_by_session() {
     use crate::llm_client::mock::{MockLlmClient, canned};
     let _env = lock_test_env();
     let root = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let _user_home = EnvVarGuard::set("HOME", root.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", root.path());
     let workspace = root.path().join("workspace");
@@ -837,10 +837,10 @@ fn snapshot_notice_precedes_first_provider_call_and_is_owned_by_session() {
 #[test]
 fn recorded_snapshot_receipts_bracket_the_turn_and_its_file_writes() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_snapshot::WorkspaceSnapshotKind;
+    use coding_assistant_snapshot::WorkspaceSnapshotKind;
     let _env = lock_test_env();
     let root = tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let _user_home = EnvVarGuard::set("HOME", root.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", root.path());
     let workspace = root.path().join("workspace");
@@ -958,7 +958,7 @@ fn recorded_snapshot_receipts_bracket_the_turn_and_its_file_writes() {
             Some(&["out.md".to_string()][..])
         );
 
-        let repo = codewhale_snapshot::SnapshotRepo::open_existing(&workspace)
+        let repo = coding_assistant_snapshot::SnapshotRepo::open_existing(&workspace)
             .unwrap()
             .expect("snapshot repo");
         let listed = repo.list(usize::MAX).unwrap();
@@ -969,8 +969,8 @@ fn recorded_snapshot_receipts_bracket_the_turn_and_its_file_writes() {
         );
         let delta = repo
             .diff_snapshots(
-                &codewhale_snapshot::SnapshotId::parse(&receipts[0].tree_id).unwrap(),
-                &codewhale_snapshot::SnapshotId::parse(&receipts[3].tree_id).unwrap(),
+                &coding_assistant_snapshot::SnapshotId::parse(&receipts[0].tree_id).unwrap(),
+                &coding_assistant_snapshot::SnapshotId::parse(&receipts[3].tree_id).unwrap(),
                 100,
             )
             .unwrap();
@@ -1031,7 +1031,7 @@ fn initial_stream_failure_preserves_sanitized_context_and_typed_category() {
     envelope.message = display;
     assert_eq!(
         envelope.category,
-        codewhale_error_taxonomy::ErrorCategory::InvalidInput
+        coding_assistant_error_taxonomy::ErrorCategory::InvalidInput
     );
     assert!(!envelope.recoverable);
     assert_eq!(envelope.code, "llm_invalid_request");
@@ -1272,7 +1272,7 @@ async fn a_completed_turn_stays_completed_when_usage_cannot_be_retained() {
 
     let mut response = canned::simple_text_turn("completed without retained usage");
     for event in &mut response {
-        if let codewhale_models::StreamEvent::MessageDelta { usage, .. } = event {
+        if let coding_assistant_models::StreamEvent::MessageDelta { usage, .. } = event {
             *usage = Some(Usage {
                 input_tokens: 12,
                 output_tokens: 4,

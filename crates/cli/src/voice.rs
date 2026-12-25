@@ -2,10 +2,10 @@ use std::io::{self, IsTerminal, Write};
 
 use anyhow::{Result, ensure};
 use clap::{Args, Subcommand};
-use codewhale_config::ConfigStore;
-use codewhale_config::voice::{AsrBackend, TtsBackend};
-use codewhale_engine::voice as voice_core;
-use codewhale_runtime::config::{Config, ConfigEnvironmentPolicy, PreferenceConfigSource};
+use coding_assistant_config::ConfigStore;
+use coding_assistant_config::voice::{AsrBackend, TtsBackend};
+use coding_assistant_engine::voice as voice_core;
+use coding_assistant_runtime::config::{Config, ConfigEnvironmentPolicy, PreferenceConfigSource};
 use serde::de::DeserializeOwned;
 use serde::de::value::{Error, StrDeserializer};
 
@@ -37,7 +37,7 @@ fn parse_backend<T: DeserializeOwned>(value: &str) -> std::result::Result<T, Err
 pub(crate) fn run_for_cli(
     store: &mut ConfigStore,
     cli: &crate::Cli,
-    overrides: &codewhale_config::CliRuntimeOverrides,
+    overrides: &coding_assistant_config::CliRuntimeOverrides,
     profile: Option<&str>,
     args: VoiceArgs,
 ) -> Result<()> {
@@ -48,7 +48,7 @@ pub(crate) fn run_for_cli(
 fn bridge_per_run_overrides(
     store: &ConfigStore,
     cli: &crate::Cli,
-    overrides: &codewhale_config::CliRuntimeOverrides,
+    overrides: &coding_assistant_config::CliRuntimeOverrides,
 ) {
     let resolved = crate::resolve_runtime_for_diagnostic_dispatch(store, overrides);
     crate::apply_tui_env(cli, &resolved, &[]);
@@ -174,7 +174,7 @@ mod tests {
         let mut store = ConfigStore::load(Some(path.clone()))?;
         let parse = |mode| -> Result<VoiceArgs> {
             let cli = crate::Cli::try_parse_from([
-                "codewhale",
+                "coding-assistant",
                 "voice",
                 "setup",
                 "--tts",
@@ -194,7 +194,7 @@ mod tests {
         let saved = ConfigStore::load(Some(path))?;
         assert_eq!(
             saved.config.provider,
-            codewhale_config::ProviderKind::Openai
+            coding_assistant_config::ProviderKind::Openai
         );
         let voice = saved.config.voice.expect("persisted voice preferences");
         assert_eq!(voice.tts, Some(TtsBackend::Os));
@@ -217,22 +217,22 @@ mod tests {
     fn voice_setup_checks_with_the_per_run_provider_key_without_saving_it() -> Result<()> {
         use crate::tests::{ScopedEnvVar, env_lock};
         let _lock = env_lock();
-        let mut names = codewhale_config::ProviderKind::ALL
+        let mut names = coding_assistant_config::ProviderKind::ALL
             .into_iter()
             .flat_map(crate::provider_env_vars)
             .copied()
             .collect::<Vec<_>>();
         names.extend([
-            codewhale_config::CLI_API_KEY_ENV,
-            codewhale_config::CLI_API_KEY_SOURCE_ENV,
-            codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
-            "CODEWHALE_PROVIDER",
+            coding_assistant_config::CLI_API_KEY_ENV,
+            coding_assistant_config::CLI_API_KEY_SOURCE_ENV,
+            coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
+            "CODING_ASSISTANT_PROVIDER",
             "DEEPSEEK_PROVIDER",
-            "CODEWHALE_MODEL",
-            "CODEWHALE_BASE_URL",
-            "CODEWHALE_TELEMETRY",
+            "CODING_ASSISTANT_MODEL",
+            "CODING_ASSISTANT_BASE_URL",
+            "CODING_ASSISTANT_TELEMETRY",
             "DEEPSEEK_TELEMETRY",
-            codewhale_config::TELEMETRY_FLOOR_ENV,
+            coding_assistant_config::TELEMETRY_FLOOR_ENV,
         ]);
         names.sort_unstable();
         names.dedup();
@@ -253,15 +253,15 @@ mod tests {
         );
 
         let argv = [
-            "codewhale",
+            "coding-assistant",
             "--provider",
             "xiaomi-mimo",
             "--api-key",
             "per-run-mimo-key",
         ];
         let cli = crate::Cli::try_parse_from(argv)?;
-        let overrides = codewhale_config::CliRuntimeOverrides {
-            provider: Some(codewhale_config::ProviderKind::XiaomiMimo),
+        let overrides = coding_assistant_config::CliRuntimeOverrides {
+            provider: Some(coding_assistant_config::ProviderKind::XiaomiMimo),
             api_key: Some("per-run-mimo-key".into()),
             ..Default::default()
         };

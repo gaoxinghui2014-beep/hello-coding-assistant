@@ -6,9 +6,9 @@
 //! colour live in settings.toml beside `pet_mode`; a change another process
 //! makes is picked up within two seconds while the whale is kept.
 use crate::tui::{app::App, views::ModalKind};
-use codewhale_engine::core::events::Event;
+use coding_assistant_engine::core::events::Event;
 #[cfg(test)]
-use codewhale_engine::core::events::TurnOutcomeStatus;
+use coding_assistant_engine::core::events::TurnOutcomeStatus;
 use ratatui::layout::Rect;
 #[cfg(test)]
 use serde_json::json;
@@ -48,11 +48,11 @@ pub struct PetWatch {
     identity_checked: Option<Instant>,
     identity_poll: Arc<Mutex<(IdentityStamp, Option<DiskIdentity>, bool)>>,
     work_history_start: usize,
-    full: codewhale_ratatui::PetModeState,
+    full: coding_assistant_ratatui::PetModeState,
     full_next: Option<Instant>,
     full_response: Option<crate::tui::transcript::TranscriptViewCache>,
     full_response_key: Option<(u64, usize, bool)>,
-    full_inputs: Option<codewhale_ratatui::whale_motion::Inputs>,
+    full_inputs: Option<coding_assistant_ratatui::whale_motion::Inputs>,
     selection: Arc<Mutex<Option<String>>>,
     #[cfg(test)]
     detached: bool,
@@ -75,12 +75,12 @@ impl PetWatch {
         self.color
     }
     pub fn set_color(&mut self, color: Option<&str>) {
-        self.color = color.and_then(codewhale_command_contract::whale_identity::whale_color_rgb);
+        self.color = color.and_then(coding_assistant_command_contract::whale_identity::whale_color_rgb);
         self.identity_checked = Some(Instant::now());
     }
     pub fn apply_identity(&mut self, name: Option<&str>, color: Option<&str>) {
         self.name = name.map(str::to_owned);
-        self.color = color.and_then(codewhale_command_contract::whale_identity::whale_color_rgb);
+        self.color = color.and_then(coding_assistant_command_contract::whale_identity::whale_color_rgb);
     }
     fn refresh_identity(&mut self, now: Instant) -> bool {
         #[cfg(test)]
@@ -97,7 +97,7 @@ impl PetWatch {
                 || self.color
                     != color
                         .as_deref()
-                        .and_then(codewhale_command_contract::whale_identity::whale_color_rgb);
+                        .and_then(coding_assistant_command_contract::whale_identity::whale_color_rgb);
             self.apply_identity(name.as_deref(), color.as_deref());
             changed
         });
@@ -121,7 +121,7 @@ impl PetWatch {
         self.active_turn_id = None;
         self.mark_step = 0;
         self.work_history_start = 0;
-        self.full = codewhale_ratatui::PetModeState::default();
+        self.full = coding_assistant_ratatui::PetModeState::default();
         self.full_next = None;
         self.full_response = None;
         self.full_response_key = None;
@@ -159,8 +159,8 @@ impl PetWatch {
     }
 }
 fn start_identity_read(poll: Arc<Mutex<(IdentityStamp, Option<DiskIdentity>, bool)>>) {
-    codewhale_util::utils::spawn_blocking_supervised("whale-identity", move || {
-        use codewhale_runtime::settings::Settings;
+    coding_assistant_util::utils::spawn_blocking_supervised("whale-identity", move || {
+        use coding_assistant_runtime::settings::Settings;
         let stamp = Settings::path()
             .ok()
             .and_then(|path| std::fs::metadata(path).ok())
@@ -241,27 +241,27 @@ fn metadata(event: &Event, turn_id: Option<&str>) -> Option<String> {
         // `waiting` flag on every tick.
         Event::ToolCallComplete {
             id,
-            result: Err(codewhale_engine::tools::spec::ToolError::PermissionDenied { .. }),
+            result: Err(coding_assistant_engine::tools::spec::ToolError::PermissionDenied { .. }),
             ..
         } => json!({
             "event":"approval_resolved","id":id,"outcome":"denied"
         }),
         Event::ToolCallComplete {
             id,
-            result: Err(codewhale_engine::tools::spec::ToolError::Cancelled { .. }),
+            result: Err(coding_assistant_engine::tools::spec::ToolError::Cancelled { .. }),
             ..
         } => json!({
             "event":"approval_resolved","id":id,"outcome":"cancelled"
         }),
         Event::UserInputClosed { id, outcome } => json!({
             "event":"approval_resolved", "id":id,
-            "outcome":if matches!(outcome, codewhale_engine::core::events::UserInputClosedOutcome::Answered) { "approved" } else { "cancelled" }
+            "outcome":if matches!(outcome, coding_assistant_engine::core::events::UserInputClosedOutcome::Answered) { "approved" } else { "cancelled" }
         }),
         Event::AgentSpawned { id, .. } => json!({"event":"agent_spawned","id":id}),
         Event::AgentProgress { id, activity, .. } => json!({
             "event":"agent_progress",
             "id":id,
-            "worker_status":codewhale_engine::core::protocol_parity::worker_status_str(activity.worker_status)
+            "worker_status":coding_assistant_engine::core::protocol_parity::worker_status_str(activity.worker_status)
         }),
         Event::AgentComplete { id, .. } => json!({"event":"agent_complete","id":id}),
         Event::ApprovalRequired { id, .. } | Event::UserInputRequired { id, .. } => json!({
@@ -570,7 +570,7 @@ mod tests {
         let operation = metadata(
             &Event::OperationActivityStarted {
                 span_id: "private-internal-span".into(),
-                activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind::Computer,
+                activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind::Computer,
                 action_id: Some("mcp_computer_use_click".into()),
             },
             None,
@@ -588,9 +588,9 @@ mod tests {
         let completed = metadata(
             &Event::OperationActivityCompleted {
                 span_id: "private-internal-span".into(),
-                activity_kind: codewhale_protocol::engine_owner::OwnerActivityKind::Editing,
+                activity_kind: coding_assistant_protocol::engine_owner::OwnerActivityKind::Editing,
                 action_id: Some("edit_file".into()),
-                outcome: codewhale_protocol::engine_owner::OwnerOperationOutcome::Denied,
+                outcome: coding_assistant_protocol::engine_owner::OwnerOperationOutcome::Denied,
             },
             None,
         )
@@ -650,8 +650,8 @@ mod tests {
     /// Pin the wire shape the JS dispatches on, and keep child text off it.
     #[test]
     fn agent_events_forward_span_identity_without_child_text() {
-        use codewhale_engine::core::events::AgentProgressEventMeta;
-        use codewhale_engine::tools::subagent::{AgentWorkerStatus, SubAgentStatus};
+        use coding_assistant_engine::core::events::AgentProgressEventMeta;
+        use coding_assistant_engine::tools::subagent::{AgentWorkerStatus, SubAgentStatus};
 
         let spawned = metadata(
             &Event::AgentSpawned {

@@ -5,7 +5,7 @@
   "description": "Test fixture: registers a tool under a script tool's name.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

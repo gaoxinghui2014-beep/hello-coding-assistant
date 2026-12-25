@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/MODELS_AND_PROVIDERS.md](zh_hans/MODELS_AND_PROVIDERS.md)。
 
-This document is the single owner for how Codewhale knows providers and models:
+This document is the single owner for how Coding Assistant knows providers and models:
 where bundled provider and model data lives, how model IDs are resolved, how
 limits, capabilities and prices follow the resolved route, how signed
 `registry.json` updates are verified and applied, and how to add a model or an
@@ -15,11 +15,11 @@ Two invariants govern the stack:
    model facts live in data, compiled and validated once. Rust code is reserved
    for wire protocols, authentication flows and billing rules that are genuine
    runtime behavior.
-2. **One resolver.** `codewhale_config::route::resolve_model`
+2. **One resolver.** `coding_assistant_config::route::resolve_model`
    (`crates/config/src/route/resolver.rs`) is the sole function that turns
    `(provider, raw_model_id, base_url)` into the logical model ID, the outbound
    wire ID, the canonical `ModelId` and the matched catalog offering. Every
-   caller — the CLI (`codewhale model resolve`, `codewhale exec`), the TUI
+   caller — the CLI (`coding-assistant model resolve`, `coding-assistant exec`), the TUI
    (`/model` picker and shorthands), the Runtime API (`crates/app-server`),
    subagent routing, speech and vision selection, context/output budgeting and
    token pricing — consumes that result.
@@ -94,7 +94,7 @@ treats model IDs after prefix stripping and alias lookup:
 | `catalog` | Resolves declared `aliases` and matches the provider's offerings (exact wire/canonical ID, unambiguous ASCII case-insensitive match, and — except on `zai` — unambiguous `/`-tail match for namespaced aggregators). Unknown IDs pass through unchanged with unknown catalog facts unless live `/models` discovery or `config.toml` supplies them. Default for compatible-host descriptors. | `google`, `anthropic`, `openrouter`, `orcarouter`, `together`, `deepinfra`, `fireworks`, `nvidia-nim`, `siliconflow`, `moonshot`, `zai`, `minimax`, `mistral`, `stepfun`, `opencode-zen`, all `descriptors[]` rows |
 | `strict` | Accepts only declared `aliases`, known offerings for that provider, or IDs matching one of the `accept` globs (matched case-insensitively within `/` segments). Rejects any other ID with `RouteError::ForeignModelForDirectProvider`. | `deepseek`, `deepseek-anthropic` (`accept: ["deepseek*", "*/deepseek*"]`) |
 | `roster` | Accepts only declared `aliases` and offerings on the provider's curated roster. Rejects unproven IDs — even when a custom `base_url` is set — with `RouteError::UnsupportedModelProtocol`. | `opencode-go` |
-| `verbatim` | Never rewrites aliases or case-folds unknown strings after trimming and stripping `strip_prefixes`. Preserves the caller's exact wire spelling while still attaching catalog metadata when an exact offering exists. | `custom`, `codewhale`, `concentrate`, `openai`, `xai`, `meta`, `ollama`, `ollama-cloud`, `modelscope`, `qianfan`, `openmodel`, `atlascloud`, `telecomjs`, `edenai`, `zenmux`, `csdn`, `modelstudio-*` |
+| `verbatim` | Never rewrites aliases or case-folds unknown strings after trimming and stripping `strip_prefixes`. Preserves the caller's exact wire spelling while still attaching catalog metadata when an exact offering exists. | `custom`, `coding-assistant`, `concentrate`, `openai`, `xai`, `meta`, `ollama`, `ollama-cloud`, `modelscope`, `qianfan`, `openmodel`, `atlascloud`, `telecomjs`, `edenai`, `zenmux`, `csdn`, `modelstudio-*` |
 
 ### Supporting fields in `models`
 
@@ -144,7 +144,7 @@ and fails the build if:
 
 ### `resolve_model` step order
 
-`codewhale_config::route::resolve_model(provider, raw, base_url)`
+`coding_assistant_config::route::resolve_model(provider, raw, base_url)`
 (`crates/config/src/route/resolver.rs`) returns
 `Result<ResolvedModel, RouteError>`, where `ResolvedModel` carries `logical`
 (the resolved provider-scoped model name), `wire_id` (the exact string sent on
@@ -200,7 +200,7 @@ Both `ConfigToml::resolve_runtime_options_with_secrets`
 chain in `crates/config`:
 
 1. CLI `--model` override (`ModelSource::Cli`).
-2. Process environment override (`CODEWHALE_MODEL`, legacy `DEEPSEEK_MODEL`, or
+2. Process environment override (`CODING_ASSISTANT_MODEL`, legacy `DEEPSEEK_MODEL`, or
    the active provider's `<PROVIDER>_MODEL` when targeting that provider's
    endpoint; `ModelSource::Env`).
 3. Provider table `[providers.<name>].model` (`ModelSource::ProviderConfig`).
@@ -223,7 +223,7 @@ The chosen raw string is then passed through
 before calling `resolve_model(provider, raw, Some(base_url))`. When `resolve_model` rejects an
 ID (such as an unknown non-DeepSeek ID on `deepseek`, an unlisted ID on
 `opencode-go`, or an empty string after prefix stripping), configuration loading,
-`codewhale model resolve`, the TUI and the Runtime API all fail loud with the
+`coding-assistant model resolve`, the TUI and the Runtime API all fail loud with the
 same error naming the provider and model ID instead of silently sending the raw
 string.
 
@@ -242,7 +242,7 @@ than re-normalizing strings or maintaining separate per-provider tables:
 - **Unknown-output-ceiling route budgets**
   (`crates/engine/src/route_budget.rs`): read descriptor and catalog metadata
   instead of hard-coded provider allowlists; when a route publishes no output
-  ceiling, Codewhale omits artificial `max_tokens` clamps rather than inventing
+  ceiling, Coding Assistant omits artificial `max_tokens` clamps rather than inventing
   a number.
 - **Google Gemini thought signatures and thinking controls**
   (`crates/engine/src/client/chat.rs`): resolve the model through
@@ -266,11 +266,11 @@ config overrides) is documented in [Catalog refresh](CATALOG_REFRESH.md#layers-l
 
 ---
 
-## 4. Signed `registry.json` (`codewhale.registry.v1`) updates
+## 4. Signed `registry.json` (`coding-assistant.registry.v1`) updates
 
 When `[cloud_facts]` is enabled (`enabled = false` by default; overridden by
-`CODEWHALE_CLOUD_FACTS=1|0` and hard-disabled by
-`CODEWHALE_DISABLE_CLOUD_FACTS=1`), Codewhale can pull signed updates to the
+`CODING_ASSISTANT_CLOUD_FACTS=1|0` and hard-disabled by
+`CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1`), Coding Assistant can pull signed updates to the
 models-and-providers registry without waiting for a binary release
 (`crates/config/src/cloud_facts/registry.rs`,
 `crates/cloud-facts/src/registry.rs`).
@@ -283,12 +283,12 @@ models-and-providers registry without waiting for a binary release
   [Signed cloud facts](CLOUD_FACTS.md) for the byte-level signature format and
   pinned trust table (`crates/config/src/cloud_facts/keys.rs` and
   `web/lib/cloud-facts/keys.ts`).
-- **Source URL:** defaults to `https://codewhale.net/api/facts/v1/registry` (or
-  `CODEWHALE_CLOUD_FACTS_URL` when it contains `{channel}`), overridable with
-  `CODEWHALE_REGISTRY_URL` or a local signed envelope at
-  `CODEWHALE_REGISTRY_PATH`. Network fetches are suppressed automatically in CI.
+- **Source URL:** defaults to `https://coding-assistant.net/api/facts/v1/registry` (or
+  `CODING_ASSISTANT_CLOUD_FACTS_URL` when it contains `{channel}`), overridable with
+  `CODING_ASSISTANT_REGISTRY_URL` or a local signed envelope at
+  `CODING_ASSISTANT_REGISTRY_PATH`. Network fetches are suppressed automatically in CI.
 - **Disk cache and rollback floor:** verified envelopes are written atomically to
-  `$CODEWHALE_HOME/facts/registry-cache.json`; the cache is reset when the
+  `$CODING_ASSISTANT_HOME/facts/registry-cache.json`; the cache is reset when the
   source changes. No bundled `registry.json` sets an initial floor: the floor is
   the highest revision this client has cached. Startup
   loads a verified cached copy without blocking on the network; background
@@ -299,14 +299,14 @@ models-and-providers registry without waiting for a binary release
   equal to the highest revision previously accepted. Failed or rejected pulls
   preserve the active copy, and a rejected cache file is cleared while its
   revision floor is kept. Disabling `[cloud_facts]`, setting
-  `CODEWHALE_DISABLE_CLOUD_FACTS=1`, expiry past `not_after` or an invalid facts
+  `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1`, expiry past `not_after` or an invalid facts
   source drops the active registry overlay.
 
-### Payload shape (`codewhale.registry.v1`)
+### Payload shape (`coding-assistant.registry.v1`)
 
 A verified `registry.json` document carries:
 
-- `schema`: `"codewhale.registry.v1"`
+- `schema`: `"coding-assistant.registry.v1"`
 - `revision`: monotonic positive integer (`u64 >= 1`)
 - `content_hash`: `"sha256:<64 lowercase hex>"` over canonical key-sorted
   `{ dialects, engine_compat, models, offerings, providers }`
@@ -388,7 +388,7 @@ existing provider's `kind`, `base_url`, `auth`, `env_vars`, `secret_store_slot`,
    At request time, the Engine's model client (`http_client_builder_with_auth_mode`
    in `crates/engine/src/client.rs`) builds a `custom` provider whose
    `base_url` host equals the host of a provider in the active verified registry
-   on `codewhale_net::guard::public_address_reqwest_client_builder`: ambient
+   on `coding_assistant_net::guard::public_address_reqwest_client_builder`: ambient
    proxies are off and every connection resolves the host through
    `PublicAddressResolver`, which refuses an answer containing a private,
    loopback, link-local, cloud-metadata or other restricted address
@@ -400,7 +400,7 @@ existing provider's `kind`, `base_url`, `auth`, `env_vars`, `secret_store_slot`,
    model client.
 4. **Strict credential isolation:** `auth.secret_slot` may only be `<id>`, and
    `auth.env_vars` may only be `["<UPPER_ID>_API_KEY"]` (with `-` replaced by
-   `_`). That variable must not start with `CODEWHALE_` or `DEEPSEEK_`, match
+   `_`). That variable must not start with `CODING_ASSISTANT_` or `DEEPSEEK_`, match
    any built-in provider's environment variable, or match a product or search
    credential (`PRODUCT_RESERVED_ENV_VARS`: for example `TAVILY_API_KEY`,
    `EXA_API_KEY`, `GEMINI_API_KEY`, `OLLAMA_API_KEY`, `ZHIPU_API_KEY`). A
@@ -442,17 +442,17 @@ fact to an existing provider:
    python3 scripts/check-provider-registry.py
    (cd web && node scripts/derive-facts.mjs && node scripts/check-facts.mjs)
    ```
-   Then run `codewhale-config` and `codewhale-runtime` unit tests (including
+   Then run `coding-assistant-config` and `coding-assistant-runtime` unit tests (including
    `config::model_resolution_golden`).
 
 ### Add a plain OpenAI-compatible provider (data-only)
 
 - **For your own machine or project (no repo changes):** add a
-  `[providers.<name>]` table in `~/.codewhale/config.toml` with
+  `[providers.<name>]` table in `~/.coding-assistant/config.toml` with
   `kind = "openai-compatible"`, `base_url`, `api_key_env` and `model` (or paste
   the base URL and key in `/provider`). See
   [Configuration](CONFIGURATION.md#custom-openai-compatible-gateways).
-- **As a bundled compatible host in Codewhale (JSON + docs, zero Rust):** add an
+- **As a bundled compatible host in Coding Assistant (JSON + docs, zero Rust):** add an
   entry to `"descriptors"` in `crates/config/assets/provider_descriptors.json`
   with `id`, `label`, `wire: "openai-compatible"`, `base_url`, `api_key_env`,
   `default_model`, `discovery` (`"models_endpoint"`, `"public_models_endpoint"`
@@ -482,9 +482,9 @@ cutover making the Platform database the sole upstream authoring home remains
 **planned** (not deployed or active by default in this checkout):
 
 - **Platform registry database (`CW-8249`):** database registry tables on the
-  Codewhale Platform with reviewed admission and source receipts, importing the
+  Coding Assistant Platform with reviewed admission and source receipts, importing the
   Engine's catalog assets and exporting deterministic `registry.json`
-  (`codewhale.registry.v1`), while keeping account-scoped availability and
+  (`coding-assistant.registry.v1`), while keeping account-scoped availability and
   billing overlays outside the public export.
 - **Signed publication and snapshot sync (`CW-8253`):** the website relay
   (`web/app/api/facts/v1/[channel]/route.ts`, serving `registry`) and publisher (`web/scripts/facts-publish.mjs`)
@@ -495,7 +495,7 @@ cutover making the Platform database the sole upstream authoring home remains
 - **Platform consumer migration:** migrating Platform API (`/v1/models`) and
   web/account surfaces to read the same registry and deleting their separate
   hand-edited model and capability lists. The Engine already reads account
-  `/v1/models` `codewhale.pricing` prices (`CW-8254`).
+  `/v1/models` `coding-assistant.pricing` prices (`CW-8254`).
 - **Engine asset cutover (`CW-8255`):** loading the bundled `registry.json`
   export directly at Engine build/startup and retiring the split Engine seed
   files (`models_dev.bundled.json`, `catalog_corrections.json`,

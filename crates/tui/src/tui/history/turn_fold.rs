@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 use super::{HistoryCell, SubAgentCell, ToolCell, ToolStatus};
 use crate::tui::widgets::agent_card::AgentLifecycle;
@@ -277,7 +277,7 @@ pub fn turn_fold_headline(fold: &TurnFold, locale: Locale) -> String {
     if let Some(duration) = fold.duration.filter(|duration| duration.as_secs() > 0) {
         parts.push(tr(locale, MessageId::TurnWorkedFor).replace(
             "{duration}",
-            &codewhale_command_contract::elapsed::format_elapsed_secs(duration.as_secs()),
+            &coding_assistant_command_contract::elapsed::format_elapsed_secs(duration.as_secs()),
         ));
     }
     parts.push(steps);

@@ -4,11 +4,11 @@ use crate::extension_host::supervisor::{HostSandbox, MemoryEnforcement};
 use crate::extension_host::test_support::{FixturePlugins, host_tool};
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, HostStatus};
 use crate::tools::spec::ToolContext;
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 use serde_json::json;
 
-const ACL_LOCK_FIXTURE_DIR: &str = "CODEWHALE_WINDOWS_ACL_LOCK_FIXTURE_DIR";
+const ACL_LOCK_FIXTURE_DIR: &str = "CODING_ASSISTANT_WINDOWS_ACL_LOCK_FIXTURE_DIR";
 
 #[test]
 fn windows_acl_edit_guard_fixture() {
@@ -98,7 +98,7 @@ fn windows_acl_edit_guard_serializes_processes() {
 }
 
 fn runtime(choice: ExtensionHostRuntime, override_path: Option<&Path>) -> Option<HostRuntime> {
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
         choice,
         (choice == ExtensionHostRuntime::Node)
             .then_some(override_path)
@@ -110,8 +110,8 @@ fn runtime(choice: ExtensionHostRuntime, override_path: Option<&Path>) -> Option
     );
     match resolution.selected {
         Some(runtime) => Some(runtime),
-        None if std::env::var_os("CODEWHALE_EXT_HOST_TESTS").is_some()
-            || std::env::var_os("CODEWHALE_EXT_HOST_BUN_TESTS").is_some() =>
+        None if std::env::var_os("CODING_ASSISTANT_EXT_HOST_TESTS").is_some()
+            || std::env::var_os("CODING_ASSISTANT_EXT_HOST_BUN_TESTS").is_some() =>
         {
             panic!("required Windows runtime: {}", resolution.failure())
         }
@@ -130,8 +130,8 @@ async fn owner_boundary(runtime: HostRuntime) {
     let _policy = TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&["secret-probe"]).await;
     let choice = match runtime.kind {
-        codewhale_dependencies::HostRuntimeKind::Node => ExtensionHostRuntime::Node,
-        codewhale_dependencies::HostRuntimeKind::Bun => ExtensionHostRuntime::Bun,
+        coding_assistant_dependencies::HostRuntimeKind::Node => ExtensionHostRuntime::Node,
+        coding_assistant_dependencies::HostRuntimeKind::Bun => ExtensionHostRuntime::Bun,
     };
     let registry = fixture.registry();
     let plugin = registry.get("secret-probe").unwrap();
@@ -236,9 +236,9 @@ async fn windows_native_lpac_bun_owner_boundary() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn windows_native_lpac_compiled_owner_boundary() {
-    let Some(binary) = std::env::var_os("CODEWHALE_COMPILED_HOST_TEST_BINARY") else {
+    let Some(binary) = std::env::var_os("CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY") else {
         assert!(
-            std::env::var_os("CODEWHALE_EXT_HOST_TESTS").is_none(),
+            std::env::var_os("CODING_ASSISTANT_EXT_HOST_TESTS").is_none(),
             "required Windows compiled-host receipt is missing"
         );
         eprintln!(

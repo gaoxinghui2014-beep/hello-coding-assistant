@@ -13,13 +13,13 @@ pub(crate) fn root_tui_passthrough(cli: &Cli) -> Result<Vec<String>> {
         .or(cli.session_id.as_deref())
         .map(str::trim);
     if resume_session_id.is_some_and(str::is_empty) {
-        // A shell expanding an unset variable -- `codewhale --resume
+        // A shell expanding an unset variable -- `coding-assistant --resume
         // "$SESSION_ID"` -- must not quietly become a fresh session. The user
         // asked to resume; starting new loses the session they meant, and the
         // mistake is invisible until the history is gone.
         bail!(
             "--resume/--session-id needs a session id, but got an empty value \
-             (an unset shell variable?). Use `codewhale --continue` to resume \
+             (an unset shell variable?). Use `coding-assistant --continue` to resume \
              the most recent session."
         );
     }
@@ -58,12 +58,12 @@ pub(crate) fn root_tui_passthrough(cli: &Cli) -> Result<Vec<String>> {
     if !prompt.is_empty() {
         if cli.continue_session {
             bail!(
-                "`codewhale --continue` resumes the interactive TUI. Use `codewhale exec --continue <PROMPT>` to continue a session non-interactively."
+                "`coding-assistant --continue` resumes the interactive TUI. Use `coding-assistant exec --continue <PROMPT>` to continue a session non-interactively."
             );
         }
         if let Some(session_id) = resume_session_id {
             bail!(
-                "`codewhale --resume {session_id}` resumes the interactive TUI. Use `codewhale exec --resume {session_id} <PROMPT>` to continue a session non-interactively."
+                "`coding-assistant --resume {session_id}` resumes the interactive TUI. Use `coding-assistant exec --resume {session_id} <PROMPT>` to continue a session non-interactively."
             );
         }
         forwarded.push("--prompt".to_string());
@@ -94,7 +94,7 @@ pub(crate) fn forward_root_exec_flags(cli: &Cli, exec_args: &mut Vec<String>) {
 pub(crate) fn refuse_unused_role(cli: &Cli, command: Option<&Commands>) -> Result<()> {
     if cli.role.is_some() && command.is_some_and(|command| !matches!(command, Commands::Exec(_))) {
         bail!(
-            "--role starts a new conversation. Use it with `codewhale` or `codewhale exec`, not with another command."
+            "--role starts a new conversation. Use it with `coding-assistant` or `coding-assistant exec`, not with another command."
         );
     }
     Ok(())
@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn a_role_before_exec_reaches_exec_unless_exec_names_its_own() {
-        let argv = ["codewhale", "--role", "reviewer", "exec", "hi"];
+        let argv = ["coding-assistant", "--role", "reviewer", "exec", "hi"];
         assert_eq!(
             exec_args(&argv, &["hi"]),
             ["exec", "--role", "reviewer", "hi"]
@@ -130,10 +130,10 @@ mod tests {
     #[test]
     fn a_role_is_refused_where_nothing_would_use_it() {
         for (argv, refused) in [
-            (&["codewhale", "--role", "reviewer"][..], false),
-            (&["codewhale", "--role", "reviewer", "exec", "hi"], false),
-            (&["codewhale", "--role", "reviewer", "doctor"], true),
-            (&["codewhale", "doctor"], false),
+            (&["coding-assistant", "--role", "reviewer"][..], false),
+            (&["coding-assistant", "--role", "reviewer", "exec", "hi"], false),
+            (&["coding-assistant", "--role", "reviewer", "doctor"], true),
+            (&["coding-assistant", "doctor"], false),
         ] {
             let mut cli = Cli::try_parse_from(argv).expect("parse");
             let command = cli.command.take();

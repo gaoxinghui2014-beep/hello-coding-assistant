@@ -10,11 +10,11 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use codewhale_engine::fleet::ledger::{FleetLedger, fleet_ledger_path};
-use codewhale_engine::session_manager::{SessionManager, SessionMutator};
-use codewhale_engine::tools::subagent::{SubAgentResult, SubAgentStatus};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_ratatui::Caps;
+use coding_assistant_engine::fleet::ledger::{FleetLedger, fleet_ledger_path};
+use coding_assistant_engine::session_manager::{SessionManager, SessionMutator};
+use coding_assistant_engine::tools::subagent::{SubAgentResult, SubAgentStatus};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_ratatui::Caps;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{buffer::Buffer, layout::Rect};
 
@@ -887,7 +887,7 @@ pub(crate) fn snapshot_from_app(
     if include_sessions
         && let Ok(manager) = SessionManager::default_location()
         && let Ok((sessions, recovery_ids, _)) =
-            codewhale_engine::visible_sessions_with_recovery(&manager)
+            coding_assistant_engine::visible_sessions_with_recovery(&manager)
     {
         for metadata in sessions {
             if metadata.archived

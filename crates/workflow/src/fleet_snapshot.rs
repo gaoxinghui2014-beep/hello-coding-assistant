@@ -20,7 +20,7 @@ use crate::fleet_exact::{
 };
 use crate::named_fleet::{FleetDocument, FleetSchema};
 use crate::reasoning_router::CapturedReasoningRouter;
-use codewhale_protocol::fleet::PermissionCeiling;
+use coding_assistant_protocol::fleet::PermissionCeiling;
 
 /// A Fleet identity qualified by where the definition came from.
 ///
@@ -35,7 +35,7 @@ use codewhale_protocol::fleet::PermissionCeiling;
 pub struct QualifiedFleetId {
     /// Fleet name as declared in the file.
     pub name: String,
-    /// Non-secret origin label, e.g. `workspace` or `codewhale_home`.
+    /// Non-secret origin label, e.g. `workspace` or `coding_assistant_home`.
     pub origin: String,
 }
 
@@ -687,7 +687,7 @@ mod tests {
         LEGACY_INLINE_ROUTER_ORIGIN, REASONING_ROUTER_SERVICE_KIND, ReasoningRouterProfile,
         RouterCallReasoning,
     };
-    use codewhale_protocol::fleet::ShellCeiling;
+    use coding_assistant_protocol::fleet::ShellCeiling;
 
     /// A Fleet that references a saved, reusable Router profile — the shape new
     /// Fleets use.

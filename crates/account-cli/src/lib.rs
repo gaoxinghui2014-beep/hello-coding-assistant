@@ -1,9 +1,9 @@
 #![allow(clippy::too_many_arguments)]
 
-//! Codewhale account and BYOK credential commands.
+//! Coding Assistant account and BYOK credential commands.
 //!
 //! The provider-facing `auth` commands configure the local runtime, while this
-//! surface signs a CLI profile into the managed Codewhale account and stores
+//! surface signs a CLI profile into the managed Coding Assistant account and stores
 //! provider keys in that account's remote vault.
 
 use std::io::{self, IsTerminal, Read, Write};
@@ -14,10 +14,10 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Subcommand, ValueEnum};
-use codewhale_config::device_code::DevicePollOutcome;
-use codewhale_config::{ConfigStore, ProviderKind};
-use codewhale_secrets::Secrets;
-use codewhale_secrets::account::{
+use coding_assistant_config::device_code::DevicePollOutcome;
+use coding_assistant_config::{ConfigStore, ProviderKind};
+use coding_assistant_secrets::Secrets;
+use coding_assistant_secrets::account::{
     ACCOUNT_API_BASE_ENV as CLOUD_API_BASE_ENV, AccountAuthBundle as AuthBundle,
     AccountSessionSnapshot, AccountSessionStore, AccountUser as CloudUser,
     DEFAULT_ACCOUNT_API_BASE as DEFAULT_API_BASE, StoredAccountAuth as StoredCloudAuth,
@@ -60,9 +60,9 @@ const MAX_KEY_LABEL_CHARS: usize = 80;
 pub const ACCOUNT_SIGN_IN_OPEN: bool = true;
 
 pub fn account_sign_in_closed_message() -> String {
-    codewhale_localization::tr(
-        codewhale_localization::resolve_locale("auto"),
-        codewhale_localization::MessageId::AccountSignInClosed,
+    coding_assistant_localization::tr(
+        coding_assistant_localization::resolve_locale("auto"),
+        coding_assistant_localization::MessageId::AccountSignInClosed,
     )
     .into_owned()
 }
@@ -71,7 +71,7 @@ pub const MAX_LOGIN_TIMEOUT_SECONDS: u64 = 3600;
 
 #[derive(Debug, Args)]
 pub struct CloudArgs {
-    /// Codewhale account API origin. HTTPS is required except for loopback HTTP.
+    /// Coding Assistant account API origin. HTTPS is required except for loopback HTTP.
     #[arg(long, global = true, value_name = "URL")]
     api_base: Option<String>,
     #[command(subcommand)]
@@ -86,24 +86,24 @@ enum CloudCommand {
     Status,
     /// Remove this profile's local account session and revoke it when reachable.
     Logout,
-    /// Manage provider API keys stored in the signed-in Codewhale account.
+    /// Manage provider API keys stored in the signed-in Coding Assistant account.
     ///
-    /// These are credentials Codewhale presents *to* a model provider. For the
-    /// machine tokens a customer presents *to* Codewhale, see `api-keys`.
+    /// These are credentials Coding Assistant presents *to* a model provider. For the
+    /// machine tokens a customer presents *to* Coding Assistant, see `api-keys`.
     Keys(CloudKeysArgs),
-    /// Manage Computers in this signed-in Codewhale account.
+    /// Manage Computers in this signed-in Coding Assistant account.
     Computers(CloudComputersArgs),
     #[command(about = "Start or continue an account conversation on a cloud computer")]
     Session(computer::SessionArgs),
-    #[command(about = "Move a task from this Git workspace to Codewhale Cloud")]
+    #[command(about = "Move a task from this Git workspace to Coding Assistant Cloud")]
     Handoff(handoff::HandoffArgs),
-    /// List Projects available to this signed-in Codewhale account.
+    /// List Projects available to this signed-in Coding Assistant account.
     Projects(CloudProjectsArgs),
     /// Inspect GitHub repositories authorized for this account.
     Github(CloudGithubArgs),
     /// Manage named Agents and their account conversations.
     Agents(CloudAgentsArgs),
-    /// Manage Codewhale account API keys: machine tokens for CI.
+    /// Manage Coding Assistant account API keys: machine tokens for CI.
     #[command(name = "api-keys")]
     ApiKeys(machine::ApiKeysArgs),
     /// Show the account this CLI authenticates as, preferring a machine key.
@@ -547,9 +547,9 @@ enum CloudComputerFilesCommand {
 enum CloudKeysCommand {
     /// List configured providers without revealing key values.
     List,
-    /// Save a provider key to the signed-in Codewhale account.
+    /// Save a provider key to the signed-in Coding Assistant account.
     Set(CloudKeySetArgs),
-    /// Remove a provider key from the signed-in Codewhale account.
+    /// Remove a provider key from the signed-in Coding Assistant account.
     Remove {
         /// Provider id from the account's catalog (`account keys list`).
         provider: String,
@@ -567,13 +567,13 @@ struct CloudKeySetArgs {
     #[arg(long, conflicts_with = "api_key_stdin")]
     from_local: bool,
     /// Non-secret label shown beside the stored credential.
-    #[arg(long, default_value = "Codewhale CLI")]
+    #[arg(long, default_value = "Coding Assistant CLI")]
     label: String,
 }
 
 /// One row of the account control plane's public provider catalog.
 ///
-/// This is untrusted remote data, not a Codewhale-owned enum: the account
+/// This is untrusted remote data, not a CodingAssistant-owned enum: the account
 /// service adds providers without a CLI release, so the catalog is read as
 /// data and every id is re-validated locally before it reaches a URL path.
 /// Only the fields this surface actually uses are modeled; unknown fields are
@@ -864,7 +864,7 @@ fn validate_provider_id(value: &str) -> Result<String> {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-');
     if !well_formed {
         bail!(
-            "`{}` is not a valid provider id. Ids are 1-64 characters of lowercase letters, digits, and `-`. Run `codewhale account keys list` to see the account's providers",
+            "`{}` is not a valid provider id. Ids are 1-64 characters of lowercase letters, digits, and `-`. Run `coding-assistant account keys list` to see the account's providers",
             printable(trimmed)
         );
     }
@@ -1017,7 +1017,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
 
     fn load_auth(&self) -> Result<Option<StoredCloudAuth>> {
         self.account_store.load().context(
-            "the local Codewhale account session is unreadable; run `codewhale account logout` and sign in again",
+            "the local Coding Assistant account session is unreadable; run `coding-assistant account logout` and sign in again",
         )
     }
 
@@ -1025,7 +1025,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
     fn save_auth(&self, bundle: AuthBundle) -> Result<()> {
         self.account_store
             .save(bundle)
-            .context("failed to save the Codewhale account session in the local secret store")
+            .context("failed to save the Coding Assistant account session in the local secret store")
     }
 
     fn me(&self) -> Result<CloudUser> {
@@ -1033,7 +1033,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             self.execute_authenticated_snapshot(HttpMethod::Get, "/api/me", None)?;
         let me: MeResponse = expect_json(response, &[200])?;
         if me.user.id.trim().is_empty() {
-            bail!("The Codewhale service returned an account without an ID");
+            bail!("The Coding Assistant service returned an account without an ID");
         }
         if let Some(mut stored) = snapshot.load()? {
             if stored
@@ -1103,7 +1103,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             .collect();
         if providers.is_empty() {
             bail!(
-                "The Codewhale service returned no connectable providers. Check the account API origin, or try again"
+                "The Coding Assistant service returned no connectable providers. Check the account API origin, or try again"
             );
         }
         Ok(providers)
@@ -1129,7 +1129,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             self.execute_authenticated(HttpMethod::Get, "/api/integrations/github/bindings", None)?;
         if matches!(response.status, 404 | 503) {
             return Err(response_error(&response)).context(
-                "GitHub repository bindings are unavailable on this Codewhale API; the account GitHub route must be attached before CLI setup",
+                "GitHub repository bindings are unavailable on this Coding Assistant API; the account GitHub route must be attached before CLI setup",
             );
         }
         expect_json(response, &[200])
@@ -1162,7 +1162,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
                 .default_repo
                 .eq_ignore_ascii_case(&binding.repo)
         {
-            bail!("The Codewhale service returned a Project for a different GitHub repository");
+            bail!("The Coding Assistant service returned a Project for a different GitHub repository");
         }
         Ok(result.project)
     }
@@ -1204,7 +1204,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
         let agent_id = validate_resource_id(agent_id, "Agent")?;
         let project_id = validate_resource_id(project_id, "Project")?;
         if revision == 0 {
-            bail!("The Codewhale service returned an Agent without a valid revision");
+            bail!("The Coding Assistant service returned an Agent without a valid revision");
         }
         let response = self.execute_authenticated(
             HttpMethod::Patch,
@@ -1216,7 +1216,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
         )?;
         let result: AgentResponse = expect_json(response, &[200])?;
         if result.agent.id != agent_id || result.agent.project_id != project_id {
-            bail!("The Codewhale service returned an unexpected Agent Project binding");
+            bail!("The Coding Assistant service returned an unexpected Agent Project binding");
         }
         Ok(result.agent)
     }
@@ -1356,7 +1356,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
         // outcome (replay with the same message id), not a plain failure.
         serde_json::from_slice(&response.body).map_err(|source| {
             CloudTransportError::new(
-                "The Codewhale service returned an unreadable reply to this message",
+                "The Coding Assistant service returned an unreadable reply to this message",
                 source,
             )
             .into()
@@ -1404,11 +1404,11 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             .map_err(|err| {
                 if still_pending(&err) {
                     err.context(format!(
-                        "The service is still confirming this stop, and the computer may still be running and using computer time. Check `codewhale account computers show {id}`."
+                        "The service is still confirming this stop, and the computer may still be running and using computer time. Check `coding-assistant account computers show {id}`."
                     ))
                 } else if outcome_unknown(&err) {
                     err.context(format!(
-                        "The service did not confirm this pause, and the computer may still be running and using computer time. Check `codewhale account computers show {id}`."
+                        "The service did not confirm this pause, and the computer may still be running and using computer time. Check `coding-assistant account computers show {id}`."
                     ))
                 } else {
                     err
@@ -1421,7 +1421,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
         self.me().context("Nothing was deleted.")?;
         let stored = self
             .load_auth()?
-            .context("Nothing was deleted. Sign in with `codewhale login` first")?;
+            .context("Nothing was deleted. Sign in with `coding-assistant login` first")?;
         self.transport
             .execute(CloudRequest {
                 method: HttpMethod::Delete,
@@ -1449,7 +1449,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
                     || http_code(&err).is_some_and(|code| code.ends_with("_unconfirmed"))
                 {
                     err.context(
-                        "The service did not confirm this deletion. The computer and its files may already be deleted, or it may still be running and using computer time. Check `codewhale account computers list`.",
+                        "The service did not confirm this deletion. The computer and its files may already be deleted, or it may still be running and using computer time. Check `coding-assistant account computers list`.",
                     )
                 } else {
                     err
@@ -1460,7 +1460,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
     fn computer_file_revision(&self, computer_id: &str, path: &str) -> Result<serde_json::Value> {
         let id = validate_computer_id(computer_id)?;
         validate_computer_file_path(path)?;
-        let mut url = Url::parse("https://codewhale.invalid/")?;
+        let mut url = Url::parse("https://coding-assistant.invalid/")?;
         url.set_path(&format!("/api/computers/{id}/files/revision"));
         url.query_pairs_mut().append_pair("path", path);
         let response = self.execute_authenticated(
@@ -1473,7 +1473,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             || value["path"].as_str() != Some(path)
             || value["size"].as_u64().is_none()
         {
-            bail!("The Codewhale service returned an invalid file revision");
+            bail!("The Coding Assistant service returned an invalid file revision");
         }
         validate_file_revision(value["revision"].as_str().unwrap_or_default())?;
         Ok(value)
@@ -1500,7 +1500,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             self.execute_authenticated(HttpMethod::Get, &format!("/v1/files/{id}"), None)?;
         let value: serde_json::Value = expect_json(response, &[200])?;
         if value["file"]["id"].as_str() != Some(id) {
-            bail!("The Codewhale service returned a different account file");
+            bail!("The Coding Assistant service returned a different account file");
         }
         Ok(value)
     }
@@ -1522,7 +1522,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             return Err(response_error(&response));
         }
         if response.body.len() as u64 != metadata.size
-            || codewhale_runtime::hashing::sha256_hex(&response.body) != metadata.sha256
+            || coding_assistant_runtime::hashing::sha256_hex(&response.body) != metadata.sha256
         {
             bail!(
                 "The downloaded file did not match its saved size and SHA-256; nothing was written"
@@ -1634,7 +1634,7 @@ impl<'a, T: CloudTransport> CloudClient<'a, T> {
             if !ACCOUNT_SIGN_IN_OPEN {
                 bail!(account_sign_in_closed_message());
             }
-            bail!("Not signed in. Run `codewhale login` first");
+            bail!("Not signed in. Run `coding-assistant login` first");
         };
         let first = self.transport.execute_with_key(
             CloudRequest {
@@ -1839,7 +1839,7 @@ fn account_file_version(value: &serde_json::Value, version: u64) -> Result<Accou
         bail!("Choose an explicit positive saved file version");
     }
     let versions: Vec<AccountFileVersion> = serde_json::from_value(value["versions"].clone())
-        .context("The Codewhale service returned invalid file versions")?;
+        .context("The Coding Assistant service returned invalid file versions")?;
     let mut matches = versions
         .into_iter()
         .filter(|entry| entry.version == version);
@@ -1847,7 +1847,7 @@ fn account_file_version(value: &serde_json::Value, version: u64) -> Result<Accou
         .next()
         .ok_or_else(|| anyhow!("That saved file version is unavailable"))?;
     if matches.next().is_some() || selected.size == 0 || selected.size > MAX_FILE_DOWNLOAD_BYTES {
-        bail!("The Codewhale service returned invalid saved file metadata");
+        bail!("The Coding Assistant service returned invalid saved file metadata");
     }
     validate_file_revision(&selected.sha256)?;
     Ok(selected)
@@ -1916,7 +1916,7 @@ fn validate_billing_mode(value: &str) -> Result<&str> {
         "byok_external" => Ok("byok_external"),
         "membership_included" | "managed_wallet" => {
             bail!(
-                "Codewhale-managed model billing is unavailable under the current launch policy. Use --billing-mode byok_external with your own provider key"
+                "CodingAssistant-managed model billing is unavailable under the current launch policy. Use --billing-mode byok_external with your own provider key"
             )
         }
         _ => bail!("Billing mode must be byok_external under the current launch policy"),
@@ -1992,7 +1992,7 @@ fn assert_catalog_route<'a>(
         ),
     };
     bail!(
-        "`{}/{}` is not listed in the live Codewhale model catalog (GET /api/model-providers), so no conversation was created. {listed}",
+        "`{}/{}` is not listed in the live Coding Assistant model catalog (GET /api/model-providers), so no conversation was created. {listed}",
         printable(provider),
         printable(model)
     )
@@ -2032,7 +2032,7 @@ fn prepare_work_agent<T: CloudTransport>(
     let selected = match selector {
         Some(selector) => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let agent = resolve_account_agent(&listing.agents, selector)?;
             if !agent.project_id.is_empty() {
                 return Ok(agent);
@@ -2070,7 +2070,7 @@ fn dispatch_stamp(objective: &str) -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     let seed = format!("{nanos}:{}:{objective}", std::process::id());
-    codewhale_runtime::hashing::sha256_hex(seed.as_bytes())[..24].to_string()
+    coding_assistant_runtime::hashing::sha256_hex(seed.as_bytes())[..24].to_string()
 }
 
 pub(crate) enum AccountDispatch {
@@ -2160,7 +2160,7 @@ fn resolve_account_agent(agents: &[AccountAgent], selector: &str) -> Result<Acco
     };
     if matches.len() != 1 {
         bail!(
-            "Expected one Agent named `{}`; found {}. Run `codewhale account agents list` and use its ID",
+            "Expected one Agent named `{}`; found {}. Run `coding-assistant account agents list` and use its ID",
             printable(selector),
             matches.len()
         );
@@ -2179,7 +2179,7 @@ fn active_agent_thread(thread: &AgentThread, agent_id: &str) -> bool {
 
 fn parse_agent_turn_events(body: &[u8], turn_id: &str, since_seq: u64) -> Result<AgentTurnResult> {
     let text = std::str::from_utf8(body)
-        .context("The Codewhale service returned invalid conversation events")?;
+        .context("The Coding Assistant service returned invalid conversation events")?;
     let normalized = text.replace("\r\n", "\n");
     let mut result = AgentTurnResult {
         last_seq: since_seq,
@@ -2193,14 +2193,14 @@ fn parse_agent_turn_events(body: &[u8], turn_id: &str, since_seq: u64) -> Result
             if let Some(value) = line.strip_prefix("data:")
                 && data.replace(value.trim_start_matches(' ')).is_some()
             {
-                bail!("The Codewhale service returned a malformed conversation event");
+                bail!("The Coding Assistant service returned a malformed conversation event");
             }
         }
         let Some(data) = data else { continue };
         let event: AgentTurnEvent = serde_json::from_str(data)
-            .context("The Codewhale service returned an invalid conversation event")?;
+            .context("The Coding Assistant service returned an invalid conversation event")?;
         if event.seq <= result.last_seq {
-            bail!("The Codewhale service returned an out-of-order conversation event");
+            bail!("The Coding Assistant service returned an out-of-order conversation event");
         }
         result.last_seq = event.seq;
         if event.turn_id != turn_id {
@@ -2217,11 +2217,11 @@ fn parse_agent_turn_events(body: &[u8], turn_id: &str, since_seq: u64) -> Result
                     .get("text")
                     .and_then(serde_json::Value::as_str)
                     .ok_or_else(|| {
-                        anyhow!("The Codewhale service returned invalid assistant text")
+                        anyhow!("The Coding Assistant service returned invalid assistant text")
                     })?;
                 result.answer.push_str(delta);
                 if result.answer.len() > 128 * 1024 {
-                    bail!("The Codewhale service returned an unexpectedly long answer");
+                    bail!("The Coding Assistant service returned an unexpectedly long answer");
                 }
             }
             "turn.completed" => {
@@ -2231,7 +2231,7 @@ fn parse_agent_turn_events(body: &[u8], turn_id: &str, since_seq: u64) -> Result
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or("completed");
                 if !matches!(status, "completed" | "failed") {
-                    bail!("The Codewhale service returned an invalid turn status");
+                    bail!("The Coding Assistant service returned an invalid turn status");
                 }
                 result.status = status.to_string();
             }
@@ -2259,7 +2259,7 @@ fn run_projects<T: CloudTransport, W: Write>(
 ) -> Result<()> {
     if machine.is_present() {
         bail!(
-            "Projects require an interactive Codewhale account login; unset CODEWHALE_API_KEY and run `codewhale login`"
+            "Projects require an interactive Coding Assistant account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`"
         );
     }
     match command {
@@ -2269,8 +2269,8 @@ fn run_projects<T: CloudTransport, W: Write>(
                 return write_computer_json(out, &response);
             }
             let listing: ProjectListResponse = serde_json::from_value(response)
-                .context("The Codewhale service returned an invalid Project list")?;
-            writeln!(out, "Codewhale Projects ({})", listing.projects.len())?;
+                .context("The Coding Assistant service returned an invalid Project list")?;
+            writeln!(out, "Coding Assistant Projects ({})", listing.projects.len())?;
             for project in listing.projects {
                 validate_resource_id(&project.id, "Project")?;
                 writeln!(out, "{} — {}", printable(&project.name), project.id)?;
@@ -2284,13 +2284,13 @@ fn run_projects<T: CloudTransport, W: Write>(
         } => {
             let listing: GitHubBindingListResponse =
                 serde_json::from_value(client.github_bindings()?)
-                    .context("The Codewhale service returned an invalid GitHub repository list")?;
+                    .context("The Coding Assistant service returned an invalid GitHub repository list")?;
             let binding = listing
                 .bindings
                 .iter()
                 .find(|binding| binding.id == repo_binding_id)
                 .ok_or_else(|| anyhow!(
-                    "GitHub binding {} is not connected to this account. Run `codewhale account github bindings`",
+                    "GitHub binding {} is not connected to this account. Run `coding-assistant account github bindings`",
                     printable(&repo_binding_id)
                 ))?;
             if binding.provider != "github"
@@ -2299,7 +2299,7 @@ fn run_projects<T: CloudTransport, W: Write>(
                     .contains(&binding.status.to_ascii_lowercase().as_str())
             {
                 bail!(
-                    "That GitHub binding is unavailable for a Project. Reconnect the repository, then run `codewhale account github bindings`"
+                    "That GitHub binding is unavailable for a Project. Reconnect the repository, then run `coding-assistant account github bindings`"
                 );
             }
             let project = client.create_github_project(&name, binding, &operation_key)?;
@@ -2312,7 +2312,7 @@ fn run_projects<T: CloudTransport, W: Write>(
             )?;
             writeln!(
                 out,
-                "Assign a Whale: codewhale account agents bind-project AGENT {}",
+                "Assign a Whale: coding-assistant account agents bind-project AGENT {}",
                 project.id
             )?;
             Ok(())
@@ -2328,7 +2328,7 @@ fn run_github<T: CloudTransport, W: Write>(
 ) -> Result<()> {
     if machine.is_present() {
         bail!(
-            "GitHub bindings require an interactive Codewhale account login; unset CODEWHALE_API_KEY and run `codewhale login`"
+            "GitHub bindings require an interactive Coding Assistant account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`"
         );
     }
     match command {
@@ -2338,18 +2338,18 @@ fn run_github<T: CloudTransport, W: Write>(
                 return write_computer_json(out, &response);
             }
             let listing: GitHubBindingListResponse = serde_json::from_value(response)
-                .context("The Codewhale service returned an invalid GitHub repository list")?;
+                .context("The Coding Assistant service returned an invalid GitHub repository list")?;
             writeln!(out, "GitHub repositories ({})", listing.bindings.len())?;
             if listing.bindings.is_empty() {
                 writeln!(
                     out,
-                    "No GitHub repositories are connected to this account. Authorize one in Codewhale's GitHub setup, then retry."
+                    "No GitHub repositories are connected to this account. Authorize one in Coding Assistant's GitHub setup, then retry."
                 )?;
             }
             for binding in listing.bindings {
                 if binding.provider != "github" || binding.id.is_empty() || binding.repo.is_empty()
                 {
-                    bail!("The Codewhale service returned an invalid GitHub repository binding");
+                    bail!("The Coding Assistant service returned an invalid GitHub repository binding");
                 }
                 writeln!(
                     out,
@@ -2376,7 +2376,7 @@ fn run_agents<T: CloudTransport, W: Write>(
 ) -> Result<()> {
     if machine.is_present() {
         bail!(
-            "Agents require an interactive Codewhale account login; unset CODEWHALE_API_KEY and run `codewhale login`"
+            "Agents require an interactive Coding Assistant account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`"
         );
     }
     match command {
@@ -2386,8 +2386,8 @@ fn run_agents<T: CloudTransport, W: Write>(
                 return write_computer_json(out, &response);
             }
             let listing: AgentListResponse = serde_json::from_value(response)
-                .context("The Codewhale service returned an invalid Agent list")?;
-            writeln!(out, "Codewhale Agents ({})", listing.agents.len())?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
+            writeln!(out, "Coding Assistant Agents ({})", listing.agents.len())?;
             for agent in listing.agents {
                 validate_resource_id(&agent.id, "Agent")?;
                 match agent
@@ -2421,7 +2421,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             if let Some(project_id) = project_id.as_deref()
                 && agent.project_id != validate_resource_id(project_id, "Project")?
             {
-                bail!("The Codewhale service returned an unexpected Agent Project binding");
+                bail!("The Coding Assistant service returned an unexpected Agent Project binding");
             }
             writeln!(out, "Agent: {}", printable(&agent.name))?;
             writeln!(out, "ID: {}", agent.id)?;
@@ -2431,7 +2431,7 @@ fn run_agents<T: CloudTransport, W: Write>(
                 if route.is_some_and(|(provider, model)| {
                     provider != saved.provider || model != saved.model
                 }) {
-                    bail!("The Codewhale service saved a different model than requested");
+                    bail!("The Coding Assistant service saved a different model than requested");
                 }
                 writeln!(
                     out,
@@ -2441,7 +2441,7 @@ fn run_agents<T: CloudTransport, W: Write>(
                     configuration.revision
                 )?;
             } else if route.is_some() {
-                bail!("The Codewhale service did not save the requested model");
+                bail!("The Coding Assistant service did not save the requested model");
             }
             if !agent.project_id.is_empty() {
                 writeln!(
@@ -2458,25 +2458,25 @@ fn run_agents<T: CloudTransport, W: Write>(
             if agent.project_id.is_empty() {
                 writeln!(
                     out,
-                    "This Agent can chat now. Bind a Project for repository Work; run `codewhale account projects list` to find one."
+                    "This Agent can chat now. Bind a Project for repository Work; run `coding-assistant account projects list` to find one."
                 )?;
             }
             Ok(())
         }
         CloudAgentsCommand::BindProject { agent, project_id } => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let selected = resolve_account_agent(&listing.agents, &agent)?;
             let project_id = validate_resource_id(&project_id, "Project")?;
             let projects: ProjectListResponse = serde_json::from_value(client.projects()?)
-                .context("The Codewhale service returned an invalid Project list")?;
+                .context("The Coding Assistant service returned an invalid Project list")?;
             if !projects
                 .projects
                 .iter()
                 .any(|project| project.id == project_id)
             {
                 bail!(
-                    "Project {project_id} is not available on this account. Run `codewhale account projects list`"
+                    "Project {project_id} is not available on this account. Run `coding-assistant account projects list`"
                 );
             }
             if selected.project_id == project_id {
@@ -2497,7 +2497,7 @@ fn run_agents<T: CloudTransport, W: Write>(
         }
         CloudAgentsCommand::Threads { agent, json } => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let selected = resolve_account_agent(&listing.agents, &agent)?;
             let threads = client
                 .threads(&selected.id)?
@@ -2526,7 +2526,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             operation_key,
         } => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let selected = resolve_account_agent(&listing.agents, &agent)?;
             let project_id = selected.project_id.trim();
             // The saved route is a promise about which model answers, so a
@@ -2548,11 +2548,11 @@ fn run_agents<T: CloudTransport, W: Write>(
                 &operation_key,
             )?;
             if !active_agent_thread(&thread, &selected.id) {
-                bail!("The Codewhale service did not return an active conversation for this Agent");
+                bail!("The Coding Assistant service did not return an active conversation for this Agent");
             }
             if thread.model_provider != route_provider || thread.model != route_model {
                 bail!(
-                    "The Codewhale service created conversation {} on {}/{} instead of the requested {route_provider}/{route_model}. Do not send to it; create a new conversation or report this route mismatch",
+                    "The Coding Assistant service created conversation {} on {}/{} instead of the requested {route_provider}/{route_model}. Do not send to it; create a new conversation or report this route mismatch",
                     printable(&thread.id),
                     printable(&thread.model_provider),
                     printable(&thread.model)
@@ -2560,7 +2560,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             }
             if !project_id.is_empty() && thread.project_id != project_id {
                 bail!(
-                    "The Codewhale service created this conversation in a different Project; verify the Agent's Project before sending"
+                    "The Coding Assistant service created this conversation in a different Project; verify the Agent's Project before sending"
                 );
             }
             write_agent_thread(out, &thread)?;
@@ -2583,7 +2583,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             operation_key,
         } => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let selected = resolve_account_agent(&listing.agents, &agent)?;
             let selected_thread = if let Some(id) = thread {
                 client.thread(&id)?
@@ -2604,7 +2604,7 @@ fn run_agents<T: CloudTransport, W: Write>(
                 } else {
                     let mut main = active.into_iter().filter(|thread| thread.title == "Main");
                     let first = main.next().ok_or_else(|| anyhow!(
-                        "Agent {} has no unique active conversation. Run `codewhale account agents new-thread` first, or pass --thread",
+                        "Agent {} has no unique active conversation. Run `coding-assistant account agents new-thread` first, or pass --thread",
                         printable(&selected.name)
                     ))?;
                     if main.next().is_some() {
@@ -2642,7 +2642,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             )?;
             writeln!(
                 out,
-                "Read the answer: codewhale account agents result {} {} {}",
+                "Read the answer: coding-assistant account agents result {} {} {}",
                 selected.id, selected_thread.id, receipt.id
             )?;
             Ok(())
@@ -2654,7 +2654,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             since_seq,
         } => {
             let listing: AgentListResponse = serde_json::from_value(client.agents()?)
-                .context("The Codewhale service returned an invalid Agent list")?;
+                .context("The Coding Assistant service returned an invalid Agent list")?;
             let selected = resolve_account_agent(&listing.agents, &agent)?;
             let selected_thread = client.thread(&thread)?;
             if !active_agent_thread(&selected_thread, &selected.id) {
@@ -2731,7 +2731,7 @@ fn run_agents<T: CloudTransport, W: Write>(
             let operation_key = operation_key.unwrap_or_else(|| format!("dispatch-o-{stamp}"));
             validate_operation_key(&message_id)?;
             validate_operation_key(&operation_key)?;
-            work::refuse_us_offer(client, "codewhale dispatch --show ID")?;
+            work::refuse_us_offer(client, "coding-assistant dispatch --show ID")?;
             let selected = prepare_work_agent(client, agent.as_deref())?;
             let interactive = io::stdin().is_terminal() && io::stdout().is_terminal();
             work::dispatch(
@@ -2762,11 +2762,11 @@ fn run_agents<T: CloudTransport, W: Write>(
             let run = result
                 .get("run")
                 .filter(|run| run.is_object())
-                .ok_or_else(|| anyhow!("The Codewhale service returned no Work record"))?;
+                .ok_or_else(|| anyhow!("The Coding Assistant service returned no Work record"))?;
             if run.get("id").and_then(|value| value.as_str())
                 != Some(validate_resource_id(&id, "Work")?)
             {
-                bail!("The Codewhale service returned a different Work record");
+                bail!("The Coding Assistant service returned a different Work record");
             }
             writeln!(out, "Work ID: {}", validate_resource_id(&id, "Work")?)?;
             writeln!(
@@ -2844,7 +2844,7 @@ fn run_agents<T: CloudTransport, W: Write>(
 fn write_computer<W: Write>(out: &mut W, computer: &AccountComputer) -> Result<()> {
     validate_computer_id(&computer.id)?;
     if computer.owner_id.trim().is_empty() {
-        bail!("The Codewhale service returned a Computer without an owner");
+        bail!("The Coding Assistant service returned a Computer without an owner");
     }
     writeln!(out, "Computer: {}", printable(&computer.name))?;
     writeln!(out, "ID: {}", computer.id)?;
@@ -2867,7 +2867,7 @@ fn write_computer<W: Write>(out: &mut W, computer: &AccountComputer) -> Result<(
 
 fn write_computer_json<W: Write>(out: &mut W, value: &serde_json::Value) -> Result<()> {
     serde_json::to_writer_pretty(&mut *out, value)
-        .context("failed to write Codewhale Computer JSON")?;
+        .context("failed to write Coding Assistant Computer JSON")?;
     writeln!(out)?;
     Ok(())
 }
@@ -2883,7 +2883,7 @@ fn run_computers<T: CloudTransport, W: Write>(
     // session. A present key must never silently fall back to a human login.
     if machine.is_present() {
         bail!(
-            "Computers require an interactive Codewhale account login; unset CODEWHALE_API_KEY and run `codewhale login`"
+            "Computers require an interactive Coding Assistant account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`"
         );
     }
     match command {
@@ -2893,9 +2893,9 @@ fn run_computers<T: CloudTransport, W: Write>(
                 return write_computer_json(out, &response);
             }
             let computers: ComputerListResponse = serde_json::from_value(response)
-                .context("The Codewhale service returned an invalid Computer list")?;
+                .context("The Coding Assistant service returned an invalid Computer list")?;
             let computers = computers.computers;
-            writeln!(out, "Codewhale Computers ({})", computers.len())?;
+            writeln!(out, "Coding Assistant Computers ({})", computers.len())?;
             for computer in &computers {
                 write_computer(out, computer)?;
             }
@@ -2913,7 +2913,7 @@ fn run_computers<T: CloudTransport, W: Write>(
                 write_computer_json(out, &response)
             } else {
                 let result: ComputerResponse = serde_json::from_value(response)
-                    .context("The Codewhale service returned an invalid Computer")?;
+                    .context("The Coding Assistant service returned an invalid Computer")?;
                 write_computer(out, &result.computer)
             }
         }
@@ -3130,11 +3130,11 @@ pub fn run(args: CloudArgs, profile: Option<&str>, config: &mut ConfigStore) -> 
 
 pub fn expired_session_message(sign_in_open: bool, api_base: &str) -> &'static str {
     if sign_in_open && api_base == DEFAULT_API_BASE {
-        "The Codewhale account session expired. Run `codewhale login` again or sign in under Settings > Account in Codewhale Desktop using the same profile."
+        "The Coding Assistant account session expired. Run `coding-assistant login` again or sign in under Settings > Account in Coding Assistant Desktop using the same profile."
     } else if api_base == DEFAULT_API_BASE {
-        "The Codewhale account session expired. Terminal sign-in is unavailable. In Codewhale Desktop, open Settings > Account and sign in again using the same profile."
+        "The Coding Assistant account session expired. Terminal sign-in is unavailable. In Coding Assistant Desktop, open Settings > Account and sign in again using the same profile."
     } else {
-        "The Codewhale account session expired. Terminal sign-in is unavailable for this server."
+        "The Coding Assistant account session expired. Terminal sign-in is unavailable for this server."
     }
 }
 
@@ -3146,8 +3146,8 @@ fn cloud_session_secrets() -> Result<Secrets> {
     secure_account_session_secrets().map_err(|err| anyhow!(err.to_string()))
 }
 
-/// `codewhale login` is a convenience entry to the account device flow — the
-/// same path as `codewhale account login`, without re-spelling the subcommand.
+/// `coding-assistant login` is a convenience entry to the account device flow — the
+/// same path as `coding-assistant account login`, without re-spelling the subcommand.
 pub fn run_account_login(
     no_open: bool,
     timeout_seconds: u64,
@@ -3181,7 +3181,7 @@ pub fn run_account_logout(profile: Option<&str>, config: &mut ConfigStore) -> Re
 pub fn reject_inline_api_key(api_key: Option<&str>) -> Result<()> {
     if api_key.is_some() {
         bail!(
-            "`codewhale account` does not accept the global `--api-key` flag because command-line values can leak through shell history. Use `account keys set <provider>` for a hidden prompt, `--api-key-stdin`, or `--from-local`"
+            "`coding-assistant account` does not accept the global `--api-key` flag because command-line values can leak through shell history. Use `account keys set <provider>` for a hidden prompt, `--api-key-stdin`, or `--from-local`"
         );
     }
     Ok(())
@@ -3215,11 +3215,11 @@ fn run_with<T: CloudTransport, W: Write>(
             } else {
                 client.me()?
             };
-            write_account(out, "Signed in to Codewhale.", profile, api_base, &user)?;
+            write_account(out, "Signed in to Coding Assistant.", profile, api_base, &user)?;
             if api_base == DEFAULT_API_BASE {
                 writeln!(
                     out,
-                    "Codewhale Desktop shares this session on the same computer and profile."
+                    "Coding Assistant Desktop shares this session on the same computer and profile."
                 )?;
             }
             writeln!(
@@ -3254,14 +3254,14 @@ fn run_with<T: CloudTransport, W: Write>(
         CloudCommand::Status => match client.load_auth()? {
             Some(_) => {
                 let user = client.me()?;
-                write_account(out, "Signed in to Codewhale.", profile, api_base, &user)
+                write_account(out, "Signed in to Coding Assistant.", profile, api_base, &user)
             }
             None => {
-                writeln!(out, "Not signed in to Codewhale.")?;
+                writeln!(out, "Not signed in to Coding Assistant.")?;
                 writeln!(out, "Profile: {}", printable(profile))?;
                 writeln!(out, "API: {api_base}")?;
                 if ACCOUNT_SIGN_IN_OPEN {
-                    writeln!(out, "Run `codewhale login` to sign in.")?;
+                    writeln!(out, "Run `coding-assistant login` to sign in.")?;
                 } else {
                     writeln!(out, "{}", account_sign_in_closed_message())?;
                 }
@@ -3270,7 +3270,7 @@ fn run_with<T: CloudTransport, W: Write>(
         },
         CloudCommand::Logout => {
             let remote_revoked = client.logout()?;
-            writeln!(out, "Removed the local Codewhale account session.")?;
+            writeln!(out, "Removed the local Coding Assistant account session.")?;
             writeln!(out, "Profile: {}", printable(profile))?;
             if !remote_revoked {
                 writeln!(
@@ -3284,7 +3284,7 @@ fn run_with<T: CloudTransport, W: Write>(
             CloudKeysCommand::List => {
                 let user = client.me()?;
                 let catalog = client.provider_catalog()?;
-                write_account(out, "Codewhale account keys.", profile, api_base, &user)?;
+                write_account(out, "Coding Assistant account keys.", profile, api_base, &user)?;
                 for row in &catalog {
                     let stored = user.model_keys.get(&row.id);
                     let status = match stored {
@@ -3331,7 +3331,7 @@ fn run_with<T: CloudTransport, W: Write>(
                 client.set_key(&provider, &key, &label)?;
                 writeln!(
                     out,
-                    "Saved {provider} for Codewhale account {} (profile {}).",
+                    "Saved {provider} for Coding Assistant account {} (profile {}).",
                     printable(&user.id),
                     printable(profile)
                 )?;
@@ -3345,7 +3345,7 @@ fn run_with<T: CloudTransport, W: Write>(
                 client.remove_key(&provider)?;
                 writeln!(
                     out,
-                    "Removed {provider} from Codewhale account {} (profile {}).",
+                    "Removed {provider} from Coding Assistant account {} (profile {}).",
                     printable(&user.id),
                     printable(profile)
                 )?;
@@ -3367,7 +3367,7 @@ fn run_with<T: CloudTransport, W: Write>(
         CloudCommand::Handoff(args) => {
             if machine.is_present() {
                 bail!(
-                    "Cloud handoffs require an account login; unset CODEWHALE_API_KEY and run `codewhale login`"
+                    "Cloud handoffs require an account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`"
                 );
             }
             handoff::run(args, &client, out, sleeper)
@@ -3389,7 +3389,7 @@ fn run_with<T: CloudTransport, W: Write>(
             }
             None => {
                 let user = client.me()?;
-                write_account(out, "Signed in to Codewhale.", profile, api_base, &user)
+                write_account(out, "Signed in to Coding Assistant.", profile, api_base, &user)
             }
         },
         CloudCommand::Agent => {
@@ -3403,7 +3403,7 @@ fn run_with<T: CloudTransport, W: Write>(
         CloudCommand::Pull(args) => {
             if !args.dry_run {
                 bail!(
-                    "Account settings import is not available yet; local config was not changed. Run `codewhale account pull --dry-run` to inspect the signed-in account."
+                    "Account settings import is not available yet; local config was not changed. Run `coding-assistant account pull --dry-run` to inspect the signed-in account."
                 );
             }
             let user = client.me()?;
@@ -3419,10 +3419,10 @@ fn run_with<T: CloudTransport, W: Write>(
                 "dry-run: remote settings import is not available; local config unchanged"
             )?;
             // Show the invariant: account session tokens stay in the private
-            // Codewhale secrets file, never in config.toml.
+            // Coding Assistant secrets file, never in config.toml.
             writeln!(
                 out,
-                "Secure custody: account session tokens stay in the private Codewhale secrets file, never in config.toml"
+                "Secure custody: account session tokens stay in the private Coding Assistant secrets file, never in config.toml"
             )?;
             Ok(())
         }
@@ -3452,7 +3452,7 @@ fn run_with<T: CloudTransport, W: Write>(
 
 /// Resolve the account's configured agent route for a machine-key run.
 ///
-/// `codewhale review` hard-errors when a model resolves to several configured
+/// `coding-assistant review` hard-errors when a model resolves to several configured
 /// routes. When CI authenticates with a machine key, the account has already
 /// answered that question, so its configured provider is the disambiguator —
 /// no new flag, and no guess. Returns `None` when no machine key is set, which
@@ -3507,23 +3507,23 @@ struct ValidatedApiBase {
 }
 
 fn validate_api_base(value: &str) -> Result<ValidatedApiBase> {
-    let mut url = Url::parse(value.trim()).context("invalid Codewhale account API base URL")?;
+    let mut url = Url::parse(value.trim()).context("invalid Coding Assistant account API base URL")?;
     if !url.username().is_empty() || url.password().is_some() {
-        bail!("Codewhale account API base URL must not contain credentials");
+        bail!("Coding Assistant account API base URL must not contain credentials");
     }
     if url.query().is_some() || url.fragment().is_some() {
-        bail!("Codewhale account API base URL must not contain a query or fragment");
+        bail!("Coding Assistant account API base URL must not contain a query or fragment");
     }
     if !matches!(url.path(), "" | "/") {
-        bail!("Codewhale account API base URL must be an origin without a path");
+        bail!("Coding Assistant account API base URL must be an origin without a path");
     }
     let host = url
         .host_str()
-        .ok_or_else(|| anyhow!("Codewhale account API base URL must include a host"))?;
+        .ok_or_else(|| anyhow!("Coding Assistant account API base URL must include a host"))?;
     let allowed = url.scheme() == "https" || (url.scheme() == "http" && is_loopback_host(host));
     if !allowed {
         bail!(
-            "Codewhale account API base URL must use HTTPS (loopback HTTP is allowed for testing)"
+            "Coding Assistant account API base URL must use HTTPS (loopback HTTP is allowed for testing)"
         );
     }
     url.set_path("/");
@@ -3538,39 +3538,39 @@ fn validate_verification_url(
     complete: bool,
 ) -> Result<String> {
     let url =
-        Url::parse(value).context("The Codewhale service returned an invalid verification URL")?;
+        Url::parse(value).context("The Coding Assistant service returned an invalid verification URL")?;
     if value != url.as_str() {
-        bail!("The Codewhale service returned an unsafe verification URL");
+        bail!("The Coding Assistant service returned an unsafe verification URL");
     }
     let host = url.host_str().ok_or_else(|| {
-        anyhow!("The Codewhale service returned a verification URL without a host")
+        anyhow!("The Coding Assistant service returned a verification URL without a host")
     })?;
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
-        bail!("The Codewhale service returned an unsafe verification URL");
+        bail!("The Coding Assistant service returned an unsafe verification URL");
     }
     if url.path() != "/cli/authorize" {
-        bail!("The Codewhale service returned an unsafe verification URL");
+        bail!("The Coding Assistant service returned an unsafe verification URL");
     }
 
-    let api = Url::parse(api_base).context("invalid Codewhale account API base URL")?;
+    let api = Url::parse(api_base).context("invalid Coding Assistant account API base URL")?;
     let canonical_api = api.scheme() == "https"
-        && api.host_str() == Some("api.codewhale.net")
+        && api.host_str() == Some("api.coding-assistant.net")
         && api.port_or_known_default() == Some(443);
     let loopback_api = api.host_str().is_some_and(is_loopback_host);
     if canonical_api {
         if url.scheme() != "https"
-            || !host.eq_ignore_ascii_case("app.codewhale.net")
+            || !host.eq_ignore_ascii_case("app.coding-assistant.net")
             || url.port_or_known_default() != Some(443)
         {
-            bail!("The Codewhale service returned an untrusted verification origin");
+            bail!("The Coding Assistant service returned an untrusted verification origin");
         }
     } else if loopback_api {
         if !matches!(url.scheme(), "http" | "https") || !is_loopback_host(host) {
-            bail!("The Codewhale service returned an untrusted verification origin");
+            bail!("The Coding Assistant service returned an untrusted verification origin");
         }
     } else {
         bail!(
-            "Browser login is only enabled for the canonical Codewhale account API or a loopback test API"
+            "Browser login is only enabled for the canonical Coding Assistant account API or a loopback test API"
         );
     }
 
@@ -3579,10 +3579,10 @@ fn validate_verification_url(
         let versioned = query.len() == 2 && query[1].0 == "enrollment" && query[1].1 == "1";
         if !(versioned || query.len() == 1) || query[0].0 != "user_code" || query[0].1 != user_code
         {
-            bail!("The Codewhale service returned an unsafe verification URL");
+            bail!("The Coding Assistant service returned an unsafe verification URL");
         }
     } else if !query.is_empty() {
-        bail!("The Codewhale service returned an unsafe verification URL");
+        bail!("The Coding Assistant service returned an unsafe verification URL");
     }
     Ok(url.to_string())
 }
@@ -3609,7 +3609,7 @@ fn validate_user_code(code: &str) -> Result<()> {
             .enumerate()
             .any(|(index, byte)| !matches!(index, 4 | 9) && !ALPHABET.contains(byte))
     {
-        bail!("The Codewhale service returned an invalid user code");
+        bail!("The Coding Assistant service returned an invalid user code");
     }
     Ok(())
 }
@@ -3620,7 +3620,7 @@ fn validate_device_code(code: &str) -> Result<()> {
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
     {
-        bail!("The Codewhale service returned an invalid device authorization response");
+        bail!("The Coding Assistant service returned an invalid device authorization response");
     }
     Ok(())
 }
@@ -3665,7 +3665,7 @@ fn catalog_row<'a>(catalog: &'a [CatalogProvider], provider: &str) -> Result<&'a
                 .map(|row| row.id.as_str())
                 .collect::<Vec<_>>()
                 .join(", ");
-            anyhow!("`{provider}` is not a provider this Codewhale account can connect. Known providers: {known}")
+            anyhow!("`{provider}` is not a provider this Coding Assistant account can connect. Known providers: {known}")
         })
 }
 
@@ -3749,7 +3749,7 @@ fn read_key_hidden(provider: &str) -> Result<String> {
 }
 
 fn json_body(value: &impl Serialize) -> Result<Vec<u8>> {
-    serde_json::to_vec(value).context("failed to encode Codewhale account request")
+    serde_json::to_vec(value).context("failed to encode Coding Assistant account request")
 }
 
 fn expect_json<T: DeserializeOwned>(response: CloudResponse, statuses: &[u16]) -> Result<T> {
@@ -3769,7 +3769,7 @@ fn expect_empty(response: CloudResponse, statuses: &[u16]) -> Result<()> {
 
 fn read_final_reply<T: DeserializeOwned>(response: &CloudResponse) -> Result<T> {
     serde_json::from_slice(&response.body).map_err(|source| {
-        CloudTransportError::new("The Codewhale service returned an unreadable reply", source)
+        CloudTransportError::new("The Coding Assistant service returned an unreadable reply", source)
             .into()
     })
 }
@@ -3787,7 +3787,7 @@ fn single_send_error(response: &CloudResponse) -> anyhow::Error {
 }
 
 fn parse_json_body<T: DeserializeOwned>(body: &[u8]) -> Result<T> {
-    serde_json::from_slice(body).context("The Codewhale service returned an invalid JSON response")
+    serde_json::from_slice(body).context("The Coding Assistant service returned an invalid JSON response")
 }
 
 /// A non-success reply from the account API, kept typed so a caller can tell a
@@ -3810,16 +3810,16 @@ impl std::fmt::Display for CloudHttpError {
         match self.code.as_deref().and_then(neutral_error_text) {
             Some(text) => write!(
                 f,
-                "Codewhale account request failed (HTTP {}): {text}",
+                "Coding Assistant account request failed (HTTP {}): {text}",
                 self.status
             ),
             None => match self.code.as_deref().filter(|code| !is_vendor_code(code)) {
                 Some(code) => write!(
                     f,
-                    "Codewhale account request failed (HTTP {}, code {code})",
+                    "Coding Assistant account request failed (HTTP {}, code {code})",
                     self.status
                 ),
-                None => write!(f, "Codewhale account request failed (HTTP {})", self.status),
+                None => write!(f, "Coding Assistant account request failed (HTTP {})", self.status),
             },
         }
     }
@@ -3852,10 +3852,10 @@ fn neutral_error_text(code: &str) -> Option<&'static str> {
             "Cloud computers now run in the EU or the UK, and nothing was created or started. If you agree to that, run the command again with --region eu"
         }
         "computer_region_mismatch" => {
-            "This computer is not in the region where the service runs computers now, so nothing was created or started. See where yours run with `codewhale account computers list`"
+            "This computer is not in the region where the service runs computers now, so nothing was created or started. See where yours run with `coding-assistant account computers list`"
         }
         "computer_host_unavailable" => {
-            "The service no longer runs computers where this one is. Its records are kept. Use another computer, or create one with `codewhale account computers create NAME`"
+            "The service no longer runs computers where this one is. Its records are kept. Use another computer, or create one with `coding-assistant account computers create NAME`"
         }
         "boat_task_replay_expired" | "work_task_replay_expired" => {
             "The earlier request can no longer be replayed and needs operator reconciliation"
@@ -4032,9 +4032,9 @@ mod sign_in_gate_tests {
     #[test]
     fn account_sign_in_is_open_with_a_local_fallback_message() {
         const { assert!(ACCOUNT_SIGN_IN_OPEN) };
-        let english = codewhale_localization::tr(
-            codewhale_localization::Locale::En,
-            codewhale_localization::MessageId::AccountSignInClosed,
+        let english = coding_assistant_localization::tr(
+            coding_assistant_localization::Locale::En,
+            coding_assistant_localization::MessageId::AccountSignInClosed,
         );
         assert!(english.contains("not open yet"));
         assert!(english.contains("/provider"));

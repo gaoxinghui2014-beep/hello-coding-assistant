@@ -8,8 +8,8 @@ use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use codewhale_dependencies::Git;
-use codewhale_util::git_metadata::{GitHead, GitReadError, is_git_metadata_name, read_head};
+use coding_assistant_dependencies::Git;
+use coding_assistant_util::git_metadata::{GitHead, GitReadError, is_git_metadata_name, read_head};
 
 use super::{ApiError, RuntimeApiState, map_thread_err};
 
@@ -34,7 +34,7 @@ pub(super) async fn scoped_workspace(
 pub(super) async fn thread_workspace(
     state: &RuntimeApiState,
     thread_id: &str,
-) -> Result<(codewhale_engine::runtime_threads::ThreadRecord, PathBuf), ApiError> {
+) -> Result<(coding_assistant_engine::runtime_threads::ThreadRecord, PathBuf), ApiError> {
     thread_workspace_directory(state, thread_id)
         .await
         .map(|(thread, workspace, _)| (thread, workspace))
@@ -45,7 +45,7 @@ async fn thread_workspace_directory(
     thread_id: &str,
 ) -> Result<
     (
-        codewhale_engine::runtime_threads::ThreadRecord,
+        coding_assistant_engine::runtime_threads::ThreadRecord,
         PathBuf,
         std::fs::File,
     ),
@@ -67,7 +67,7 @@ async fn thread_workspace_directory(
         );
     }
     let (workspace, directory) = tokio::task::spawn_blocking(move || {
-        codewhale_util::workspace_dir::open_workspace_directory(&recorded).map_err(|_| {
+        coding_assistant_util::workspace_dir::open_workspace_directory(&recorded).map_err(|_| {
             ApiError::conflict("thread workspace is unavailable or changed")
                 .with_code("thread_workspace_unavailable")
         })
@@ -129,7 +129,7 @@ pub(super) async fn workspace_file_search(
 }
 
 fn collect_workspace_file_suggestions(root: &FsPath, query: &str, limit: usize) -> Vec<String> {
-    use codewhale_runtime::working_set::{Workspace, rank_completion_candidates};
+    use coding_assistant_runtime::working_set::{Workspace, rank_completion_candidates};
 
     let workspace = Workspace::with_cwd(root.to_owned(), None);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
@@ -190,10 +190,10 @@ pub(super) async fn workspace_status(
 ) -> Result<Json<WorkspaceStatusResponse>, ApiError> {
     let workspace = state.workspace.clone();
     #[cfg(test)]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(test)]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         collect_workspace_status(&workspace)
     })
     .await
@@ -213,7 +213,7 @@ pub(super) struct WorkspaceTrustResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     canonical_workspace: Option<PathBuf>,
     /// The verdict as it stands *after* the write, read back through the same
-    /// gate ([`codewhale_runtime::config::is_workspace_trusted`]) the engine consults.
+    /// gate ([`coding_assistant_runtime::config::is_workspace_trusted`]) the engine consults.
     /// Echoing the request would report an intention; this reports the fact a
     /// client would see on its next read, so a write that landed somewhere the
     /// read path does not look is a `false` here rather than a lie.
@@ -228,8 +228,8 @@ pub(super) struct WorkspaceTrustResponse {
 ///
 /// This route is the only writer a GUI has. A client never edits `config.toml`
 /// itself: that decision lives with the engine, which owns the same file the
-/// read path ([`codewhale_runtime::config::is_workspace_trusted`]) consults. The write goes
-/// through [`codewhale_runtime::config::set_workspace_trust`] — the very function behind the
+/// read path ([`coding_assistant_runtime::config::is_workspace_trusted`]) consults. The write goes
+/// through [`coding_assistant_runtime::config::set_workspace_trust`] — the very function behind the
 /// TUI's `/trust on --save` — so both front ends and the gate agree on one
 /// document, and neither can drift into a second source of truth.
 ///
@@ -244,16 +244,16 @@ pub(super) async fn update_workspace_trust(
     let trusted = request.trusted;
     let target = workspace.clone();
     #[cfg(test)]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     let (config_path, recorded, canonical_workspace) = tokio::task::spawn_blocking(move || {
         #[cfg(test)]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
-        let config_path = codewhale_runtime::config::set_workspace_trust(&target, trusted)?;
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
+        let config_path = coding_assistant_runtime::config::set_workspace_trust(&target, trusted)?;
         // Read back through the engine's own gate rather than trusting the
         // write: the two are only ever allowed to agree.
         Ok::<_, anyhow::Error>((
             config_path,
-            codewhale_runtime::config::is_workspace_trusted(&target),
+            coding_assistant_runtime::config::is_workspace_trusted(&target),
             target.canonicalize().ok(),
         ))
     })
@@ -294,7 +294,7 @@ pub(super) fn collect_workspace_status(workspace: &FsPath) -> WorkspaceStatusRes
         // Computed before the early returns below: whether the workspace is a
         // git repository has nothing to do with whether the user trusted it,
         // and a non-repo project still has skills and hooks to skip.
-        workspace_trusted: codewhale_runtime::config::is_workspace_trusted(workspace),
+        workspace_trusted: coding_assistant_runtime::config::is_workspace_trusted(workspace),
     };
 
     let Some(head) = read_workspace_head(workspace) else {
@@ -590,7 +590,7 @@ pub(super) fn relative_request_path(raw: &str, allow_root: bool) -> Result<PathB
         };
     }
     let path = PathBuf::from(trimmed);
-    if !codewhale_util::files::path_is_confined(&path) {
+    if !coding_assistant_util::files::path_is_confined(&path) {
         return Err(ApiError::bad_request(
             "path must be workspace-relative without . or .. components",
         ));
@@ -630,7 +630,7 @@ fn confined_directory(root: &FsPath, relative: &FsPath) -> Result<PathBuf, ApiEr
         let metadata = std::fs::symlink_metadata(&directory)
             .map_err(|error| map_fs_error(error, "directory"))?;
         if metadata.file_type().is_symlink()
-            || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+            || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
         {
             return Err(ApiError::forbidden("symlinks are not followed"));
         }
@@ -690,7 +690,7 @@ fn list_workspace_directory(
         let is_link = file_type.is_symlink()
             || metadata
                 .as_ref()
-                .is_some_and(codewhale_util::path_identity::metadata_is_link_or_reparse);
+                .is_some_and(coding_assistant_util::path_identity::metadata_is_link_or_reparse);
         let kind = if is_link {
             "symlink"
         } else if file_type.is_dir() {
@@ -731,8 +731,8 @@ pub(super) fn open_confined_file(
     root: &FsPath,
     relative: &FsPath,
     create: bool,
-) -> Result<codewhale_util::files::WorkspaceFile, ApiError> {
-    codewhale_util::files::WorkspaceFile::open(root, relative, create)
+) -> Result<coding_assistant_util::files::WorkspaceFile, ApiError> {
+    coding_assistant_util::files::WorkspaceFile::open(root, relative, create)
         .map_err(|error| map_fs_error(error, "file"))
 }
 
@@ -745,15 +745,15 @@ pub(super) fn open_confined_file_resolved(
     root: &FsPath,
     relative: &FsPath,
     create: bool,
-) -> Result<codewhale_util::files::WorkspaceFile, ApiError> {
-    codewhale_util::files::WorkspaceFile::open_resolved_root(root, relative, create)
+) -> Result<coding_assistant_util::files::WorkspaceFile, ApiError> {
+    coding_assistant_util::files::WorkspaceFile::open_resolved_root(root, relative, create)
         .map_err(|error| map_fs_error(error, "file"))
 }
 
 /// Read one confined file completely (bounded by `FILE_SERVE_MAX_BYTES`) so
 /// the revision always describes the whole file.
 pub(super) fn read_confined_bytes(
-    file: &codewhale_util::files::WorkspaceFile,
+    file: &coding_assistant_util::files::WorkspaceFile,
 ) -> Result<ConfinedFileBytes, ApiError> {
     let mut handle = file
         .open_file()
@@ -808,7 +808,7 @@ pub(super) fn precheck_file_target(
     match std::fs::symlink_metadata(root.join(relative)) {
         Ok(metadata) => {
             if metadata.file_type().is_symlink()
-                || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
             {
                 return Err(ApiError::forbidden("symlinks are not followed"));
             }
@@ -928,7 +928,7 @@ fn write_workspace_file(
     // file, not a private store: keep its mode on edit, follow the umask on
     // creation.
     let file =
-        codewhale_util::files::WorkspaceFile::open_shared_in(&root, directory, relative, created)
+        coding_assistant_util::files::WorkspaceFile::open_shared_in(&root, directory, relative, created)
             .map_err(|error| map_fs_error(error, "file"))?;
     if let Some(expected) = expected_revision {
         let current = read_confined_bytes(&file)?;
@@ -957,7 +957,7 @@ fn write_workspace_file(
 }
 
 pub(super) fn publish_workspace_file(
-    file: &codewhale_util::files::WorkspaceFile,
+    file: &coding_assistant_util::files::WorkspaceFile,
     bytes: &[u8],
     created: bool,
 ) -> Result<(), ApiError> {
@@ -1018,9 +1018,9 @@ pub(super) struct WorkspaceInstructionsResponse {
 }
 
 fn instruction_source_kind_name(
-    kind: codewhale_engine::project_context::InstructionSourceKind,
+    kind: coding_assistant_engine::project_context::InstructionSourceKind,
 ) -> &'static str {
-    use codewhale_engine::project_context::InstructionSourceKind as Kind;
+    use coding_assistant_engine::project_context::InstructionSourceKind as Kind;
     match kind {
         Kind::Project => "project",
         Kind::Rule => "rule",
@@ -1033,9 +1033,9 @@ fn instruction_source_kind_name(
 }
 
 fn instruction_source_status_name(
-    status: codewhale_engine::project_context::InstructionSourceStatus,
+    status: coding_assistant_engine::project_context::InstructionSourceStatus,
 ) -> &'static str {
-    use codewhale_engine::project_context::InstructionSourceStatus as Status;
+    use coding_assistant_engine::project_context::InstructionSourceStatus as Status;
     match status {
         Status::Loaded => "loaded",
         Status::Shadowed => "shadowed",
@@ -1055,14 +1055,14 @@ pub(super) async fn workspace_instructions(
     let workspace = state.workspace.clone();
     let config = state.config.read().clone();
     let configured = config.instructions_paths();
-    let settings = codewhale_engine::project_context::InstructionSettings::from_config(&config);
+    let settings = coding_assistant_engine::project_context::InstructionSettings::from_config(&config);
     let foreign_imports = settings
         .imports
         .keys()
         .into_iter()
         .map(str::to_string)
         .collect();
-    let budgets = codewhale_engine::project_context::InstructionBudgets::resolve(
+    let budgets = coding_assistant_engine::project_context::InstructionBudgets::resolve(
         Some(&settings.budget),
         None,
         None,
@@ -1072,7 +1072,7 @@ pub(super) async fn workspace_instructions(
     let (sources, generated_fallback, warnings, workspace_root) =
         tokio::task::spawn_blocking(move || {
             let sources =
-                codewhale_engine::project_context::project_instruction_sources_with_settings(
+                coding_assistant_engine::project_context::project_instruction_sources_with_settings(
                     &workspace,
                     &settings,
                     &configured,
@@ -1080,7 +1080,7 @@ pub(super) async fn workspace_instructions(
             // The real load pass supplies assembly-level warnings and tells us
             // whether the ephemeral generated context is what the prompt
             // carries. Cached — this is the same call the engine makes.
-            let ctx = codewhale_engine::project_context::load_project_context_with_settings(
+            let ctx = coding_assistant_engine::project_context::load_project_context_with_settings(
                 &workspace, &settings,
             );
             let generated_fallback = ctx.instructions.is_some() && ctx.source_path.is_none();
@@ -1140,7 +1140,7 @@ pub(super) async fn workspace_instructions(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_dependencies::ExternalTool as _;
+    use coding_assistant_dependencies::ExternalTool as _;
 
     #[cfg(unix)]
     #[test]
@@ -1170,7 +1170,7 @@ mod tests {
             &hook,
             format!("#!/bin/sh\ntouch '{}'\nexit 1\n", marker.display()),
         )?;
-        codewhale_config::private_directory::tighten_mode(&hook, 0o755)?;
+        coding_assistant_config::private_directory::tighten_mode(&hook, 0o755)?;
         assert!(git(&["config", "core.fsmonitor", &hook.to_string_lossy()]));
 
         let status = collect_workspace_status(&repo);

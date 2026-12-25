@@ -54,4 +54,4 @@ jobs:
           tool: cargo-nextest@0.9.151
       - name: Run focused tests
         shell: bash
-        run: cargo nextest run -p codewhale-engine -p codewhale-plugins -p codewhale-tui -p codewhale-app-server --lib --locked --profile ci -E "$FILTER"
+        run: cargo nextest run -p coding-assistant-engine -p coding-assistant-plugins -p coding-assistant-tui -p coding-assistant-app-server --lib --locked --profile ci -E "$FILTER"

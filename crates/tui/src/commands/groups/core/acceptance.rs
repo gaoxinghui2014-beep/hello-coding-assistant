@@ -7,8 +7,8 @@ use crate::commands::{self, CommandResult};
 use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::tui::app::{App, TuiOptions};
 use crate::tui::history::HistoryCell;
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::Config;
 
 const FEATURE_NAME: &str = "Core command visible surfaces";
 const FEATURE_PATH: &str = concat!(
@@ -42,11 +42,11 @@ impl std::fmt::Debug for CoreCommandWorld {
     }
 }
 
-#[given("a CodeWhale core command workspace")]
+#[given("a Coding Assistant core command workspace")]
 fn core_command_workspace(world: &mut CoreCommandWorld) {
     let tmpdir = TempDir::new().expect("core command TempDir");
     let mut app = create_test_app_with_tmpdir(&tmpdir);
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.api_provider = ProviderKind::Deepseek;
     app.model = "deepseek-v4-pro".to_string();
     app.auto_model = false;
@@ -57,7 +57,7 @@ fn core_command_workspace(world: &mut CoreCommandWorld) {
     world.tmpdir = Some(tmpdir);
 }
 
-#[given("a CodeWhale core command workspace with one visible user message")]
+#[given("a Coding Assistant core command workspace with one visible user message")]
 fn core_command_workspace_with_one_visible_user_message(world: &mut CoreCommandWorld) {
     core_command_workspace(world);
     let app = world.app.as_deref_mut().expect("app should exist");
@@ -149,7 +149,7 @@ fn execute_isolated(world: &mut CoreCommandWorld, command: &str) -> CommandResul
 
     let _lock = lock_test_env();
     let _home = EnvVarGuard::set("HOME", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
 
     let app = world.app.as_deref_mut().expect("app should exist");
     commands::user_registry::reload(Some(&app.workspace));

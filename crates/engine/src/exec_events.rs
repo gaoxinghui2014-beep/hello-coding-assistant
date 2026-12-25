@@ -16,7 +16,7 @@ pub struct ExecAgentEvents {
     terminal: Option<crate::core::events::Event>,
     probe: Option<ExecSettlementProbe>,
     next_probe_at: tokio::time::Instant,
-    in_flight_usage: codewhale_models::Usage,
+    in_flight_usage: coding_assistant_models::Usage,
 }
 
 impl ExecAgentEvents {
@@ -27,7 +27,7 @@ impl ExecAgentEvents {
             terminal: None,
             probe: None,
             next_probe_at: tokio::time::Instant::now(),
-            in_flight_usage: codewhale_models::Usage::default(),
+            in_flight_usage: coding_assistant_models::Usage::default(),
         }
     }
 
@@ -61,7 +61,7 @@ impl ExecAgentEvents {
             // inbox. Keep reported usage and explicitly mark coverage partial.
             *routed_usage_dropped_records = routed_usage_dropped_records.saturating_add(1);
         }
-        self.in_flight_usage = codewhale_models::Usage::default();
+        self.in_flight_usage = coding_assistant_models::Usage::default();
         terminal
     }
 
@@ -172,7 +172,7 @@ impl ExecAgentEvents {
                                 *routed_usage_dropped_records =
                                     routed_usage_dropped_records.saturating_add(prior_dropped);
                             }
-                            self.in_flight_usage = codewhale_models::Usage::default();
+                            self.in_flight_usage = coding_assistant_models::Usage::default();
                             if *status == TurnOutcomeStatus::Completed && error.is_none() {
                                 self.terminal = Some(event);
                                 self.next_probe_at = tokio::time::Instant::now();
@@ -209,6 +209,6 @@ impl ExecAgentEvents {
 /// visibility, but the terminal `TurnComplete` event carries the
 /// authoritative turn outcome — a warning must never fail a run whose turn
 /// later completes.
-pub fn exec_error_event_is_fatal(envelope: &codewhale_error_taxonomy::ErrorEnvelope) -> bool {
+pub fn exec_error_event_is_fatal(envelope: &coding_assistant_error_taxonomy::ErrorEnvelope) -> bool {
     !envelope.recoverable
 }

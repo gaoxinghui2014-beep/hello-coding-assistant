@@ -10,10 +10,10 @@ const {
   BUNDLE_CHECKSUM_MANIFEST,
   CHECKSUM_MANIFEST,
   detectBinaryNames,
-} = require("../../npm/codewhale/scripts/artifacts");
+} = require("../../npm/coding-assistant/scripts/artifacts");
 
-const WINDOWS_LAUNCHER = "codewhale.bat";
-const WINDOWS_CLI_ASSET = "codewhale-windows-x64.exe";
+const WINDOWS_LAUNCHER = "coding-assistant.bat";
+const WINDOWS_CLI_ASSET = "coding-assistant-windows-x64.exe";
 
 async function sha256(filePath) {
   const content = await fs.readFile(filePath);
@@ -22,7 +22,7 @@ async function sha256(filePath) {
 
 async function main() {
   const prepareAllAssets =
-    process.env.CODEWHALE_PREPARE_ALL_ASSETS === "1" ||
+    process.env.CODING_ASSISTANT_PREPARE_ALL_ASSETS === "1" ||
     process.env.DEEPSEEK_TUI_PREPARE_ALL_ASSETS === "1" ||
     process.env.DEEPSEEK_PREPARE_ALL_ASSETS === "1";
   const outputDir = path.resolve(
@@ -31,21 +31,21 @@ async function main() {
   const buildDir = path.resolve(
     process.argv[3] || path.join("target", "release"),
   );
-  const { codewhale, codew } = detectBinaryNames();
+  const { coding_assistant, ca } = detectBinaryNames();
   const isWindows = process.platform === "win32";
   const sourceBinary = path.join(
     buildDir,
-    isWindows ? "codewhale.exe" : "codewhale",
+    isWindows ? "coding-assistant.exe" : "coding-assistant",
   );
 
   const assets = [
     {
       source: sourceBinary,
-      target: codewhale,
+      target: coding_assistant,
     },
     {
       source: sourceBinary,
-      target: codew,
+      target: ca,
     },
   ];
 
@@ -83,9 +83,9 @@ async function main() {
       "where wt >nul 2>nul",
       "set NO_ANIMATIONS=1",
       'if "%ERRORLEVEL%"=="0" (',
-      '    wt --title Codewhale cmd /k "%~dp0codewhale-windows-x64.exe"',
+      '    wt --title Coding Assistant cmd /k "%~dp0coding-assistant-windows-x64.exe"',
       ") else (",
-      '    "%~dp0codewhale-windows-x64.exe"',
+      '    "%~dp0coding-assistant-windows-x64.exe"',
       ")",
       "",
     ].join("\r\n");

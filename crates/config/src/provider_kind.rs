@@ -2,7 +2,7 @@
 //! kinds, their serde aliases, and identity helpers (`all`, `as_str`, `parse`,
 //! `provider`). Extracted verbatim from `lib.rs` to separate provider identity
 //! from config schema/loading; re-exported at the crate root so
-//! `codewhale_config::ProviderKind` is unchanged. Behavior is identical.
+//! `coding_assistant_config::ProviderKind` is unchanged. Behavior is identical.
 
 use serde::{Deserialize, Serialize};
 
@@ -268,7 +268,7 @@ pub enum ProviderKind {
     /// pass through verbatim: a plain catalog id (`gpt-5.6-sol`) lets the
     /// gateway choose the upstream provider, `provider/model` pins one, and
     /// `concentrate/auto` reaches the gateway's own `auto` router. Opt-in and
-    /// BYOK only: the key lives in the local secret store and Codewhale adds
+    /// BYOK only: the key lives in the local secret store and Coding Assistant adds
     /// no fee, no managed default, and no resale lane (see docs/PROVIDERS.md).
     #[serde(
         alias = "concentrate-ai",
@@ -276,22 +276,22 @@ pub enum ProviderKind {
         alias = "concentrateai"
     )]
     Concentrate,
-    /// Codewhale API — account-backed model access over the customer's own
+    /// Coding Assistant API — account-backed model access over the customer's own
     /// connected provider keys.
     ///
     /// One base URL, one `cwc_key_…` account API key with the `models:infer`
     /// scope, and a per-model wire chosen from the account's live catalog:
     /// `GET /v1/models` returns `provider/model` rows carrying
-    /// `codewhale.protocol` (`chat-completions`, `anthropic-messages`, or
+    /// `coding-assistant.protocol` (`chat-completions`, `anthropic-messages`, or
     /// `responses`). Every protocol authenticates with `Authorization: Bearer`
     /// — the Anthropic passthrough does **not** take `x-api-key`.
     #[serde(
-        alias = "codewhale-api",
-        alias = "codewhale_api",
-        alias = "cw-api",
-        alias = "codewhale-cloud"
+        alias = "coding-assistant-api",
+        alias = "coding_assistant_api",
+        alias = "ca-api",
+        alias = "coding-assistant-cloud"
     )]
-    Codewhale,
+    CodingAssistant,
     /// User-defined OpenAI-compatible endpoint (#1519).
     ///
     /// A single dynamic identity for arbitrary `[providers.<name>]
@@ -354,7 +354,7 @@ impl ProviderKind {
     /// onto it so pickers show one row per vendor. That collapse must not
     /// decide which config table holds the user's credentials: TOML serde
     /// keeps the legacy kind for `provider = "deepseek-anthropic"`, so env
-    /// (`CODEWHALE_PROVIDER`) and `config set provider` must resolve the same
+    /// (`CODING_ASSISTANT_PROVIDER`) and `config set provider` must resolve the same
     /// way or the user's own named table is orphaned with the key present.
     ///
     /// An exact canonical-id or `provider_config_key` match across the full

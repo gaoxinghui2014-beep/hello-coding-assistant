@@ -1,16 +1,16 @@
 use anyhow::Result;
 use axum::Json;
-use codewhale_config::AppMode;
-use codewhale_engine::automation_manager::{
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::automation_manager::{
     AutomationManager, AutomationRecord, CreateAutomationRequest, DelayedTriggerStatus,
     RevisionConflict, UpdateAutomationRequest,
 };
-use codewhale_engine::delegated_authority::DelegatedAuthority;
-use codewhale_engine::runtime_threads::ThreadRecord;
-use codewhale_engine::runtime_threads::manager::{SharedRuntimeThreadManager, UpdateThreadRequest};
-use codewhale_engine::task_manager::NewTaskRequest;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_runtime::runtime_policy::RuntimePolicyProjection;
+use coding_assistant_engine::delegated_authority::DelegatedAuthority;
+use coding_assistant_engine::runtime_threads::ThreadRecord;
+use coding_assistant_engine::runtime_threads::manager::{SharedRuntimeThreadManager, UpdateThreadRequest};
+use coding_assistant_engine::task_manager::NewTaskRequest;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_runtime::runtime_policy::RuntimePolicyProjection;
 use tokio::sync::OwnedMutexGuard;
 
 use super::{ApiError, RuntimeApiState, auth::RuntimeAuthCaller, map_thread_err};
@@ -194,7 +194,7 @@ impl CallerAuthority {
             current.permission
         };
         thread.permission_posture =
-            Some(codewhale_runtime::runtime_policy::approval_wire(permission).to_string());
+            Some(coding_assistant_runtime::runtime_policy::approval_wire(permission).to_string());
         thread.allow_shell = update.allow_shell.unwrap_or(thread.allow_shell);
         thread.trust_mode = update.trust_mode.unwrap_or(thread.trust_mode);
         Ok(ceiling.exceeded_by_thread(&thread).then_some(thread))

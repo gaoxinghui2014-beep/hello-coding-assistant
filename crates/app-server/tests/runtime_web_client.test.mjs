@@ -471,8 +471,8 @@ test("uses the v0.9.6 Work vocabulary for the agent wire mode", () => {
 test("formats and renders exact Runtime build provenance with honest fallbacks", () => {
   const exactCommit = "abcdef0123456789abcdef0123456789abcdef01";
   const stamped = {
-    codewhale_version: "0.9.6",
-    codewhale_commit: exactCommit,
+    coding_assistant_version: "0.9.6",
+    coding_assistant_commit: exactCommit,
   };
   assert.equal(formatRuntimeProvenance(stamped), "0.9.6 · abcdef012345");
 
@@ -481,11 +481,11 @@ test("formats and renders exact Runtime build provenance with honest fallbacks",
   assert.equal(rendered.textContent, "0.9.6 · abcdef012345");
 
   assert.equal(
-    formatRuntimeProvenance({ codewhale_version: "0.9.6", codewhale_commit: "unknown" }),
+    formatRuntimeProvenance({ coding_assistant_version: "0.9.6", coding_assistant_commit: "unknown" }),
     "0.9.6 · source unknown",
   );
   assert.equal(
-    formatRuntimeProvenance({ version: "0.9.6", codewhale_commit: "too-short" }),
+    formatRuntimeProvenance({ version: "0.9.6", coding_assistant_commit: "too-short" }),
     "0.9.6 · source unknown",
   );
   assert.equal(formatRuntimeProvenance(null), "version unknown · source unknown");
@@ -1140,7 +1140,7 @@ test("renders hostile Runtime text only through the textContent sink", async () 
   assert.equal(source.includes("inner" + "HTML"), false);
   assert.equal(source.includes("insertAdjacent" + "HTML"), false);
   assert.equal(source.includes("local" + "Storage"), false);
-  assert.equal(source.includes("codewhale_runtime_token"), false);
+  assert.equal(source.includes("coding_assistant_runtime_token"), false);
 });
 
 test("web session fetch keeps request proof outside cookies and strips bootstrap fragments", async () => {
@@ -1155,11 +1155,11 @@ test("web session fetch keeps request proof outside cookies and strips bootstrap
   });
   assert.deepEqual(paths, ["/?view=threads"]);
   await request("/v1/threads", { method: "POST", body: "{}" });
-  await request("/__codewhale/web/stream-ticket", { method: "POST" });
+  await request("/__coding-assistant/web/stream-ticket", { method: "POST" });
   const reloaded = createWebSessionFetch({ location: { hash: "" }, history, storage, fetch });
   await reloaded("/v1/threads");
   for (const { options } of calls) {
-    assert.equal(options.headers.get("x-codewhale-web-request"), "proof-one");
+    assert.equal(options.headers.get("x-coding-assistant-web-request"), "proof-one");
     assert.equal(options.headers.has("cookie"), false);
     assert.equal(options.credentials, "same-origin");
     assert.equal(options.cache, "no-store");
@@ -1172,12 +1172,12 @@ test("web session fetch keeps request proof outside cookies and strips bootstrap
     storage: () => { throw new Error("storage unavailable"); }, fetch,
   });
   await memoryOnly("/v1/threads");
-  assert.equal(calls.at(-1).options.headers.get("x-codewhale-web-request"), "memory-proof");
+  assert.equal(calls.at(-1).options.headers.get("x-coding-assistant-web-request"), "memory-proof");
 });
 
 test("web session uses only its fragment or this tab's stored proof", async () => {
   for (const storedProof of [null, "this-tab-proof", "unavailable"]) {
-    const stored = new Map([["codewhale_web_request_proof", storedProof]]);
+    const stored = new Map([["coding_assistant_web_request_proof", storedProof]]);
     const calls = [];
     const request = createWebSessionFetch({
       location: { hash: "" },
@@ -1189,11 +1189,11 @@ test("web session uses only its fragment or this tab's stored proof", async () =
       fetch: async (_path, options) => { calls.push(options); return { ok: true }; },
     });
     await request("/v1/threads");
-    await request("/__codewhale/web/stream-ticket", { method: "POST" });
+    await request("/__coding-assistant/web/stream-ticket", { method: "POST" });
     assert.equal(calls.length, 2);
     const expected = storedProof === "this-tab-proof" ? "this-tab-proof" : "";
     for (const options of calls) {
-      assert.equal(options.headers.get("x-codewhale-web-request"), expected);
+      assert.equal(options.headers.get("x-coding-assistant-web-request"), expected);
     }
   }
 });

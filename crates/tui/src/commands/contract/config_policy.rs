@@ -2,7 +2,7 @@
 //! formerly embedded in config/permissions.rs and config/status.rs.
 use super::{SharedCommandHost, to_command_approval, to_command_currency, to_command_mode};
 use crate::tui::app::App;
-use codewhale_command_contract::config_policy::*;
+use coding_assistant_command_contract::config_policy::*;
 
 pub(super) struct PermissionsAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -11,17 +11,17 @@ pub(super) struct ConfigStatusAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
 }
 
-fn action(value: codewhale_execpolicy::PermissionAction) -> CommandPermissionAction {
+fn action(value: coding_assistant_execpolicy::PermissionAction) -> CommandPermissionAction {
     match value {
-        codewhale_execpolicy::PermissionAction::Allow => CommandPermissionAction::Allow,
-        codewhale_execpolicy::PermissionAction::Ask => CommandPermissionAction::Ask,
-        codewhale_execpolicy::PermissionAction::Deny => CommandPermissionAction::Deny,
+        coding_assistant_execpolicy::PermissionAction::Allow => CommandPermissionAction::Allow,
+        coding_assistant_execpolicy::PermissionAction::Ask => CommandPermissionAction::Ask,
+        coding_assistant_execpolicy::PermissionAction::Deny => CommandPermissionAction::Deny,
     }
 }
 impl CommandPermissionsContext for PermissionsAdapter<'_> {
     fn snapshot(&self) -> Result<PermissionsView, String> {
         let app = self.host.app.borrow();
-        let snapshot = codewhale_config::load_permissions_snapshot(app.config_path.clone())
+        let snapshot = coding_assistant_config::load_permissions_snapshot(app.config_path.clone())
             .map_err(|error| format!("{error:#}"))?;
         let rules = snapshot
             .rules()
@@ -46,16 +46,16 @@ impl CommandPermissionsContext for PermissionsAdapter<'_> {
             path: snapshot.path().to_path_buf(),
             rules,
             file_state: match snapshot.file_state() {
-                codewhale_config::PermissionsFileState::Missing => {
+                coding_assistant_config::PermissionsFileState::Missing => {
                     CommandPermissionsFileState::Missing
                 }
-                codewhale_config::PermissionsFileState::Empty => CommandPermissionsFileState::Empty,
-                codewhale_config::PermissionsFileState::Present => {
+                coding_assistant_config::PermissionsFileState::Empty => CommandPermissionsFileState::Empty,
+                coding_assistant_config::PermissionsFileState::Present => {
                     CommandPermissionsFileState::Present
                 }
             },
             approval_mode: to_command_approval(app.approval_mode),
-            audit_path: codewhale_runtime::audit::audit_log_path(),
+            audit_path: coding_assistant_runtime::audit::audit_log_path(),
         })
     }
     fn remove_rule(
@@ -64,7 +64,7 @@ impl CommandPermissionsContext for PermissionsAdapter<'_> {
         expected_token: &str,
     ) -> Result<RemovedPermissionRule, String> {
         let path = self.host.app.borrow().config_path.clone();
-        codewhale_config::remove_permission_rule(path, index, expected_token)
+        coding_assistant_config::remove_permission_rule(path, index, expected_token)
             .map(|rule| RemovedPermissionRule {
                 action: action(rule.action),
                 tool: rule.tool,
@@ -96,46 +96,46 @@ impl CommandConfigStatusContext for ConfigStatusAdapter<'_> {
 }
 
 fn project_status(app: &App) -> ConfigStatusView {
-    let config = codewhale_plugins::providers::load_config(
+    let config = coding_assistant_plugins::providers::load_config(
         app.config_path.clone(),
         app.config_profile.as_deref(),
     )
     .ok();
-    let catalog = codewhale_engine::models_dev_live::status();
+    let catalog = coding_assistant_engine::models_dev_live::status();
     let metrics = crate::tui::session_metrics::snapshot_from_app(app);
-    let outputs = codewhale_runtime::tool_output_receipts::tool_output_status(
+    let outputs = coding_assistant_runtime::tool_output_receipts::tool_output_status(
         &app.api_messages,
         &app.session_artifacts,
     );
     let context_window = app.effective_context_window();
-    let context_used = codewhale_engine::compaction::estimate_input_tokens_conservative(
+    let context_used = coding_assistant_engine::compaction::estimate_input_tokens_conservative(
         &app.api_messages,
         app.system_prompt.as_ref(),
     )
-    .max(codewhale_util::utils::estimate_message_chars(&app.api_messages) / 4);
+    .max(coding_assistant_util::utils::estimate_message_chars(&app.api_messages) / 4);
     let context_source = match app.effective_context_window_source() {
-        codewhale_engine::route_runtime::ContextWindowSource::Configured => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::Configured => {
             StatusContextSource::Configured
         }
-        codewhale_engine::route_runtime::ContextWindowSource::UserDeclared => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::UserDeclared => {
             StatusContextSource::UserDeclared
         }
-        codewhale_engine::route_runtime::ContextWindowSource::ConfiguredModel => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::ConfiguredModel => {
             StatusContextSource::ConfiguredModel
         }
-        codewhale_engine::route_runtime::ContextWindowSource::ProviderReported => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::ProviderReported => {
             StatusContextSource::ProviderReported
         }
-        codewhale_engine::route_runtime::ContextWindowSource::StaticKimiCodeSafeFloor => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::StaticKimiCodeSafeFloor => {
             StatusContextSource::StaticKimiCodeSafeFloor
         }
-        codewhale_engine::route_runtime::ContextWindowSource::Catalog => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::Catalog => {
             StatusContextSource::Catalog
         }
-        codewhale_engine::route_runtime::ContextWindowSource::NameSuffixHint => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::NameSuffixHint => {
             StatusContextSource::NameSuffixHint
         }
-        codewhale_engine::route_runtime::ContextWindowSource::Fallback => {
+        coding_assistant_engine::route_runtime::ContextWindowSource::Fallback => {
             StatusContextSource::Fallback
         }
     };
@@ -160,7 +160,7 @@ fn project_status(app: &App) -> ConfigStatusView {
         model: app.model_display_label(),
         reasoning: app.reasoning_effort_display_label(),
         workspace: app.workspace.clone(),
-        home: codewhale_paths::user_home(),
+        home: coding_assistant_paths::user_home(),
         project_docs: ["AGENTS.md", "CLAUDE.md"]
             .into_iter()
             .filter(|name| app.workspace.join(name).is_file())
@@ -176,7 +176,7 @@ fn project_status(app: &App) -> ConfigStatusView {
             .as_ref()
             .and_then(|config| model_pin_drift(app, config)),
         fleet_drift: config.as_ref().and_then(|config| fleet_drift(app, config)),
-        snapshot_notice: codewhale_engine::core::turn::snapshots_disabled_status(
+        snapshot_notice: coding_assistant_engine::core::turn::snapshots_disabled_status(
             &app.workspace,
             app.current_session_id.as_deref(),
         ),
@@ -186,16 +186,16 @@ fn project_status(app: &App) -> ConfigStatusView {
         window_override,
         catalog: StatusCatalog {
             freshness: match catalog.freshness {
-                codewhale_engine::models_dev_live::ModelsDevFreshness::Bundled => {
+                coding_assistant_engine::models_dev_live::ModelsDevFreshness::Bundled => {
                     StatusCatalogFreshness::Bundled
                 }
-                codewhale_engine::models_dev_live::ModelsDevFreshness::Live => {
+                coding_assistant_engine::models_dev_live::ModelsDevFreshness::Live => {
                     StatusCatalogFreshness::Live
                 }
-                codewhale_engine::models_dev_live::ModelsDevFreshness::Stale => {
+                coding_assistant_engine::models_dev_live::ModelsDevFreshness::Stale => {
                     StatusCatalogFreshness::Stale
                 }
-                codewhale_engine::models_dev_live::ModelsDevFreshness::Failed => {
+                coding_assistant_engine::models_dev_live::ModelsDevFreshness::Failed => {
                     StatusCatalogFreshness::Failed
                 }
             },
@@ -203,8 +203,8 @@ fn project_status(app: &App) -> ConfigStatusView {
             fetched_at: catalog.fetched_at,
             last_error: catalog.last_error,
         },
-        cloud_facts: codewhale_cloud_facts::status().state,
-        observed_at: codewhale_config::catalog::now_unix(),
+        cloud_facts: coding_assistant_cloud_facts::status().state,
+        observed_at: coding_assistant_config::catalog::now_unix(),
         session_id: app.current_session_id.clone(),
         history_count: app.history.len(),
         message_count: app.api_messages.len(),
@@ -223,39 +223,39 @@ fn project_status(app: &App) -> ConfigStatusView {
 }
 
 pub(crate) fn safety(app: &App) -> StatusSafety {
-    let policy = codewhale_engine::core::authority::sandbox_policy_for_turn(
+    let policy = coding_assistant_engine::core::authority::sandbox_policy_for_turn(
         app.mode,
         app.approval_mode,
         app.configured_sandbox_mode.as_deref(),
         &app.workspace,
-        codewhale_engine::core::authority::SandboxNetworkAccess::from_config(
+        coding_assistant_engine::core::authority::SandboxNetworkAccess::from_config(
             app.configured_sandbox_network,
         ),
     );
     let enforced = app.sandbox_backend.is_some();
     match policy {
-        codewhale_sandbox::SandboxPolicy::ReadOnly { .. } => StatusSafety::ReadOnly { enforced },
-        codewhale_sandbox::SandboxPolicy::WorkspaceWrite { network_access, .. } => {
+        coding_assistant_sandbox::SandboxPolicy::ReadOnly { .. } => StatusSafety::ReadOnly { enforced },
+        coding_assistant_sandbox::SandboxPolicy::WorkspaceWrite { network_access, .. } => {
             StatusSafety::WorkspaceWrite {
                 enforced,
                 network_access,
             }
         }
-        codewhale_sandbox::SandboxPolicy::DangerFullAccess => StatusSafety::FullAccess {
-            no_new_privs: codewhale_sandbox::process_hardening::no_new_privs_active(),
+        coding_assistant_sandbox::SandboxPolicy::DangerFullAccess => StatusSafety::FullAccess {
+            no_new_privs: coding_assistant_sandbox::process_hardening::no_new_privs_active(),
         },
-        codewhale_sandbox::SandboxPolicy::ExternalSandbox { .. } => StatusSafety::External,
+        coding_assistant_sandbox::SandboxPolicy::ExternalSandbox { .. } => StatusSafety::External,
     }
 }
 
 pub(crate) fn fleet_drift(
     app: &App,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
 ) -> Option<StatusFleetDrift> {
-    let selected = codewhale_engine::fleet::store::selected_fleet(&app.workspace)?;
-    let (fleet, _scope) = codewhale_engine::fleet::store::load_fleet_at(&selected.path).ok()?;
+    let selected = coding_assistant_engine::fleet::store::selected_fleet(&app.workspace)?;
+    let (fleet, _scope) = coding_assistant_engine::fleet::store::load_fleet_at(&selected.path).ok()?;
     let active = config.active_provider_identity().ok();
-    let health = codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default();
+    let health = coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default();
     let routes = crate::tui::views::fleet_setup::cross_provider_model_routes(
         config,
         active.as_ref(),
@@ -287,13 +287,13 @@ pub(crate) fn fleet_drift(
 
 pub(crate) fn model_pin_drift(
     app: &App,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
 ) -> Option<String> {
     if app.auto_model || app.model.trim().is_empty() {
         return None;
     }
     let provider = app.provider_identity_for_persistence();
-    codewhale_engine::provider_catalog_live::pin_missing_from_fresh_roster(
+    coding_assistant_engine::provider_catalog_live::pin_missing_from_fresh_roster(
         config, provider, &app.model,
     )
     .filter(|missing| *missing)?;
@@ -301,18 +301,18 @@ pub(crate) fn model_pin_drift(
 }
 
 pub(crate) fn rule_applies_in_workspace(
-    rule: &codewhale_config::ToolAskRule,
+    rule: &coding_assistant_config::ToolAskRule,
     workspace: &std::path::Path,
 ) -> bool {
     let Some(rule_workspace) = rule.workspace.as_deref() else {
         return true;
     };
     let workspace = workspace.to_string_lossy();
-    let Some(rule_workspace) = codewhale_execpolicy::normalize_workspace_scope(rule_workspace)
+    let Some(rule_workspace) = coding_assistant_execpolicy::normalize_workspace_scope(rule_workspace)
     else {
         return false;
     };
-    let Some(workspace) = codewhale_execpolicy::normalize_workspace_scope(&workspace) else {
+    let Some(workspace) = coding_assistant_execpolicy::normalize_workspace_scope(&workspace) else {
         return false;
     };
     rule_workspace == workspace
@@ -321,7 +321,7 @@ pub(crate) fn rule_applies_in_workspace(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::handler::CommandCapabilities as Caps;
+    use coding_assistant_command_contract::handler::CommandCapabilities as Caps;
     use std::fs;
     use tempfile::TempDir;
 
@@ -408,7 +408,7 @@ mod tests {
         // Windows. Ask the same resolver instead of assuming the raw `TempDir`
         // string, which only matches on Linux.
         let resolved_path =
-            codewhale_config::resolve_permissions_path(Some(temp.path().join("config.toml")))
+            coding_assistant_config::resolve_permissions_path(Some(temp.path().join("config.toml")))
                 .unwrap();
         assert_eq!(before.path, resolved_path);
         assert_eq!(before.rules[0].action, CommandPermissionAction::Allow);
@@ -482,7 +482,7 @@ mod tests {
     fn permissions_command_surfaces_warnings_for_unreachable_rules_only() {
         let temp = TempDir::new().unwrap();
         let mut app = fixture(&temp);
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         fs::write(
             temp.path().join("permissions.toml"),
             concat!(
@@ -528,7 +528,7 @@ mod tests {
 
         let valid_only_temp = TempDir::new().unwrap();
         let mut valid_app = fixture(&valid_only_temp);
-        valid_app.ui_locale = codewhale_localization::Locale::En;
+        valid_app.ui_locale = coding_assistant_localization::Locale::En;
         fs::write(
             valid_only_temp.path().join("permissions.toml"),
             concat!(
@@ -558,7 +558,7 @@ mod tests {
 fn config_policy_status_retains_notice_after_delivery_and_binds_it_to_session() {
     let _env = crate::test_support::lock_test_env();
     let root = tempfile::TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
     let workspace = root.path().join("workspace");
     std::fs::create_dir(&workspace).unwrap();
     std::fs::write(workspace.join("large.txt"), vec![b'x'; 4096]).unwrap();
@@ -567,7 +567,7 @@ fn config_policy_status_retains_notice_after_delivery_and_binds_it_to_session() 
     );
     app.current_session_id = Some("policy-session".into());
     assert!(
-        codewhale_engine::core::turn::pre_turn_snapshot(
+        coding_assistant_engine::core::turn::pre_turn_snapshot(
             &workspace,
             1,
             1024,
@@ -577,7 +577,7 @@ fn config_policy_status_retains_notice_after_delivery_and_binds_it_to_session() 
         .is_none()
     );
     assert_eq!(
-        codewhale_engine::core::turn::take_snapshots_disabled_notices(
+        coding_assistant_engine::core::turn::take_snapshots_disabled_notices(
             &workspace,
             Some("policy-session")
         )

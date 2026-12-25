@@ -1,13 +1,13 @@
 #![cfg(feature = "schema")]
 
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::runtime::{
     DynamicToolCallResult, DynamicToolSpec, RuntimeEventEnvelope, RuntimeImageInput,
 };
 use std::collections::BTreeMap;
 
 #[test]
 fn runtime_schema_matches_real_nullable_and_flattened_wire_fields() {
-    let schema = codewhale_app_server_protocol::export::runtime_schema();
+    let schema = coding_assistant_app_server_protocol::export::runtime_schema();
     let definitions = schema["$defs"].as_object().unwrap();
     let event = &definitions["RuntimeEventEnvelope"];
     let turn = &event["properties"]["turn_id"];
@@ -94,7 +94,7 @@ fn runtime_schema_matches_real_nullable_and_flattened_wire_fields() {
     .unwrap();
     assert!(value["turn_id"].is_null());
     assert!(value.get("created_at").is_none());
-    let typescript = codewhale_app_server_protocol::export::runtime_typescript(&schema);
+    let typescript = coding_assistant_app_server_protocol::export::runtime_typescript(&schema);
     assert!(typescript.contains("turn_id: (string | null)"));
     assert!(!typescript.contains("turn_id?:"));
     assert!(typescript.contains("created_at?: string"));
@@ -109,9 +109,9 @@ fn runtime_schema_matches_real_nullable_and_flattened_wire_fields() {
 fn committed_runtime_schema_and_sdk_exports_match_one_rust_contract() {
     let package = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let repository = package.parent().and_then(std::path::Path::parent).unwrap();
-    let schema = codewhale_app_server_protocol::export::runtime_schema();
+    let schema = coding_assistant_app_server_protocol::export::runtime_schema();
     let json = serde_json::to_string_pretty(&schema).unwrap() + "\n";
-    let typescript = codewhale_app_server_protocol::export::runtime_typescript(&schema);
+    let typescript = coding_assistant_app_server_protocol::export::runtime_typescript(&schema);
     assert_eq!(
         std::fs::read_to_string(package.join("schema/json/runtime.schema.json")).unwrap(),
         json

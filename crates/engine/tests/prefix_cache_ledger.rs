@@ -1,8 +1,8 @@
-use codewhale_engine::client::{CodewhaleClient, WireDialect};
-use codewhale_models::{
+use coding_assistant_engine::client::{CodingAssistantClient, WireDialect};
+use coding_assistant_models::{
     ContentBlock, Message, MessageRequest, Role, SystemBlock, SystemPrompt, Tool,
 };
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
 use serde_json::{Value, json};
 
 struct Route {
@@ -236,7 +236,7 @@ fn request(route: &Route, messages: Vec<Message>) -> MessageRequest {
         system: Some(SystemPrompt::Blocks(vec![
             SystemBlock {
                 block_type: "text".to_string(),
-                text: "You are Codewhale. Follow the workspace rules.".to_string(),
+                text: "You are Coding Assistant. Follow the workspace rules.".to_string(),
                 cache_control: None,
             },
             SystemBlock {
@@ -259,7 +259,7 @@ fn request(route: &Route, messages: Vec<Message>) -> MessageRequest {
 }
 
 fn prepare(route: &Route, messages: Vec<Message>) -> Value {
-    let client = CodewhaleClient::new(&config(route))
+    let client = CodingAssistantClient::new(&config(route))
         .unwrap_or_else(|error| panic!("{}: client: {error:#}", route.name));
     let prepared = client
         .prepare_outbound_request(request(route, messages), true)

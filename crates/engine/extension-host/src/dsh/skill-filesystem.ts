@@ -3,7 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { normalizeSkillRoot } from '../shims/skills.ts'
 export interface ReviewedSkillContext extends Context { skills:{registerRoot(definition:{path:string}):()=>void} }
 export function reviewedSkillModule() {
-  return {name:'codewhale-reviewed-skills',inject:['skills'],apply(ctx:ReviewedSkillContext,config:Record<string,unknown>) {
+  return {name:'coding-assistant-reviewed-skills',inject:['skills'],apply(ctx:ReviewedSkillContext,config:Record<string,unknown>) {
     if(!config||Array.isArray(config)||Object.keys(config).some(k=>!['providerName','includeDefaultRoots','customSkillDirs','watch'].includes(k)))throw new Error('filesystem row requires reviewed roots; ambient roots and watcher controls are unsupported')
     if(config.includeDefaultRoots!==false||config.watch!==false)throw new Error('filesystem row must explicitly disable default roots and watchers')
     if(config.providerName!==undefined&&(typeof config.providerName!=='string'||!config.providerName||config.providerName.length>64))throw new Error('skill providerName must be bounded')

@@ -1,12 +1,12 @@
 //! `/help` command.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::{
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::{
     CommandNavigationContext, NavigationSkill, NavigationUserHelp,
 };
-use codewhale_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
 use std::fmt::Write;
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {

@@ -11,7 +11,7 @@ async fn plugin_lifecycle_over_http_installs_reviews_enables_and_uninstalls() ->
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     // Empty inventory to start.
@@ -143,16 +143,16 @@ async fn plugin_detail_names_the_source_of_installed_plugins_only() -> Result<()
     fs::create_dir_all(&root)?;
     let source = write_plugin_source_bundle(tmp.path(), "demo")?;
     let project =
-        write_plugin_source_bundle(&workspace.join(".codewhale").join("plugins"), "local")?;
+        write_plugin_source_bundle(&workspace.join(".coding-assistant").join("plugins"), "local")?;
     fs::write(
         project.join(".installed-from"),
-        r#"{"spec":"github:codewhale-hq/codewhale-plugin-marketplace"}"#,
+        r#"{"spec":"github:coding-assistant-hq/coding-assistant-plugin-marketplace"}"#,
     )?;
 
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     client
         .post(format!("{base}/install"))

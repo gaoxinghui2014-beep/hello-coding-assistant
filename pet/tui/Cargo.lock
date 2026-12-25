@@ -162,7 +162,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-app-server-protocol"
+name = "coding-assistant-app-server-protocol"
 version = "0.10.6"
 dependencies = [
  "chrono",
@@ -171,30 +171,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "codewhale-pet-tui"
+name = "coding-assistant-pet-tui"
 version = "0.1.0"
 dependencies = [
- "codewhale-ratatui",
+ "coding-assistant-ratatui",
  "ratatui",
  "unicode-width",
 ]
 
 [[package]]
-name = "codewhale-protocol"
+name = "coding-assistant-protocol"
 version = "0.10.6"
 dependencies = [
  "chrono",
- "codewhale-app-server-protocol",
+ "coding-assistant-app-server-protocol",
  "serde",
  "serde_json",
  "uuid",
 ]
 
 [[package]]
-name = "codewhale-ratatui"
+name = "coding-assistant-ratatui"
 version = "0.2.2"
 dependencies = [
- "codewhale-protocol",
+ "coding-assistant-protocol",
  "crossterm",
  "libc",
  "ratatui",

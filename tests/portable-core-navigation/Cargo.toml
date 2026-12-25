@@ -1,5 +1,5 @@
 [package]
-name = "codewhale-portable-core-navigation"
+name = "coding-assistant-portable-core-navigation"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-codewhale-command-contract = { path = "../../crates/command-contract", version = "0.10.2" }
+coding-assistant-command-contract = { path = "../../crates/command-contract", version = "0.10.2" }
 
 [lints]
 workspace = true

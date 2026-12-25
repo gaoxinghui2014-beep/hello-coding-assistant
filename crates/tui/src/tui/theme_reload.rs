@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use codewhale_localization::MessageId;
-use codewhale_palette::{
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette::{
     ThemeContrastViolation, ThemeId, ThemeImportReport, USER_THEME_PREFIX, UiTheme,
     import_theme_file, load_user_theme_path, theme_contrast_violations, user_theme_file,
 };

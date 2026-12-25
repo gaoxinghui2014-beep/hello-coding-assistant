@@ -650,7 +650,7 @@ pub enum CompletionSound {
     Beep,
     /// Terminal BEL character (`\x07`).
     Bell,
-    /// Play the bundled Codewhale whale call.
+    /// Play the bundled Coding Assistant whale call.
     Whale,
     /// Play a configured WAV sound file.
     File,

@@ -38,7 +38,7 @@ fn bundled_agent_teams_materializes_trusted_and_enabled_by_default_with_off_swit
     let discovery = crate::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: home.join("plugins"),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: vec![snapshot],
         state_path: home.join("plugins/state.json"),
     };
@@ -84,7 +84,7 @@ fn bundled_agent_teams_verifies_authority_without_persisted_state_and_revokes_on
     let discovery = crate::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: home.join("plugins"),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: vec![snapshot],
         state_path: home.join("plugins/state.json"),
     };
@@ -173,7 +173,7 @@ fn bundled_agent_teams_requires_a_fresh_native_review_and_honors_revocation() {
     let cfg = crate::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: home.join("plugins"),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: vec![materialize_at_home(&home).unwrap().unwrap()],
         state_path: home.join("plugins/state.json"),
     };

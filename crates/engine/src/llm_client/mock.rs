@@ -44,13 +44,13 @@ use anyhow::{Result, anyhow};
 use async_stream::try_stream;
 use futures_util::Stream;
 
-use codewhale_models::{
+use coding_assistant_models::{
     ContentBlock, MessageDelta, MessageRequest, MessageResponse, StreamEvent, Usage,
 };
 
 use super::{LlmClient, RequestTransmission, StreamEventBox};
 #[cfg(test)]
-use codewhale_models::Role;
+use coding_assistant_models::Role;
 
 /// A pre-recorded "turn" the mock will replay on the next streaming call.
 ///
@@ -69,7 +69,7 @@ pub enum FauxStep {
     /// outgoing request must still carry `reasoning_content` (represented in
     /// this model as a [`ContentBlock::Thinking`] block). If it is missing,
     /// DeepSeek V4 returns HTTP 400 on the follow-up turn. This guards the
-    /// [v0.4.9-v0.5.1 regression range](https://github.com/codewhale-hq/Codewhale/compare/v0.4.9...v0.5.1)
+    /// [v0.4.9-v0.5.1 regression range](https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.4.9...v0.5.1)
     /// where that content was dropped.
     Factory(Box<dyn Fn(&MessageRequest) -> CannedTurn + Send + Sync>),
     /// Fail the request itself with this message, as a provider that refuses
@@ -309,7 +309,7 @@ fn stream_from_canned(turn: CannedTurn) -> StreamEventBox {
 /// `MessageResponse` by concatenating text deltas. Used only as a fallback
 /// when callers `create_message` without a queued `MessageResponse`.
 fn synthesize_message_response(turn: CannedTurn, model: &str) -> MessageResponse {
-    use codewhale_models::Delta;
+    use coding_assistant_models::Delta;
 
     let mut text = String::new();
     let mut stop_reason: Option<String> = None;
@@ -355,7 +355,7 @@ fn synthesize_message_response(turn: CannedTurn, model: &str) -> MessageResponse
 pub mod canned {
     use serde_json::Value;
 
-    use codewhale_models::{
+    use coding_assistant_models::{
         ContentBlockStart, Delta, MessageDelta, MessageResponse, StreamEvent, Usage,
     };
 
@@ -503,7 +503,7 @@ mod tests {
 
     use super::*;
     use crate::llm_client::LlmClient;
-    use codewhale_models::{Delta, Message, MessageRequest, StreamEvent};
+    use coding_assistant_models::{Delta, Message, MessageRequest, StreamEvent};
 
     fn empty_request() -> MessageRequest {
         MessageRequest {
@@ -673,7 +673,7 @@ mod tests {
         while let Some(ev) = stream.next().await {
             match ev.unwrap() {
                 StreamEvent::ContentBlockStart { content_block, .. } => {
-                    use codewhale_models::ContentBlockStart;
+                    use coding_assistant_models::ContentBlockStart;
                     if let ContentBlockStart::ToolUse { name, .. } = content_block {
                         assert_eq!(name, "list_dir");
                         saw_tool_use = true;

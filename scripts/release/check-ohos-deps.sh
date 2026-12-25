@@ -2,18 +2,18 @@
 # Guard the OpenHarmony target dependency graph.
 #
 # This check intentionally does not require an OpenHarmony SDK or sysroot. It
-# only asks Cargo to resolve the codewhale-tui dependency graph for the OHOS
+# only asks Cargo to resolve the coding-assistant-tui dependency graph for the OHOS
 # target and fails if crates known to break or be unsupported on OHOS re-enter
 # that graph. It also proves the OHOS target activates the rquickjs-sys
-# `bindgen` feature for codewhale-tui, which is the only reason the
+# `bindgen` feature for coding-assistant-tui, which is the only reason the
 # crate compiles for a target with no pre-generated QuickJS bindings.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
 target="${1:-aarch64-unknown-linux-ohos}"
-package="${CODEWHALE_OHOS_DEP_PACKAGE:-codewhale-tui}"
-rquickjs_package="${CODEWHALE_OHOS_RQUICKJS_PACKAGE:-codewhale-tui}"
+package="${CODING_ASSISTANT_OHOS_DEP_PACKAGE:-coding-assistant-tui}"
+rquickjs_package="${CODING_ASSISTANT_OHOS_RQUICKJS_PACKAGE:-coding-assistant-tui}"
 
 require_literal() {
   local file="$1"
@@ -113,15 +113,15 @@ cargo_tree_with_retry() {
   local package="$1"
   shift
   local attempt
-  local max_attempts="${CODEWHALE_OHOS_DEP_RETRIES:-3}"
-  local delay_seconds="${CODEWHALE_OHOS_DEP_RETRY_DELAY_SECONDS:-10}"
+  local max_attempts="${CODING_ASSISTANT_OHOS_DEP_RETRIES:-3}"
+  local delay_seconds="${CODING_ASSISTANT_OHOS_DEP_RETRY_DELAY_SECONDS:-10}"
   local tmp_root="${TMPDIR:-/tmp}"
   local err_file=""
   local output
   local status
 
   if ! [[ "${max_attempts}" =~ ^[0-9]+$ ]] || ((max_attempts < 1)); then
-    echo "CODEWHALE_OHOS_DEP_RETRIES must be an integer greater than or equal to 1." >&2
+    echo "CODING_ASSISTANT_OHOS_DEP_RETRIES must be an integer greater than or equal to 1." >&2
     return 1
   fi
 
@@ -205,7 +205,7 @@ fi
 
 echo "OHOS dependency graph OK for ${package} on ${target}."
 
-# codewhale-tui only compiles for OHOS because its
+# coding-assistant-tui only compiles for OHOS because its
 # `cfg(target_env = "ohos")` dependency gate activates rquickjs's `bindgen`
 # feature, which forwards to rquickjs-sys so QuickJS bindings are generated at
 # build time. Resolve the feature graph for the OHOS target (pure metadata, no

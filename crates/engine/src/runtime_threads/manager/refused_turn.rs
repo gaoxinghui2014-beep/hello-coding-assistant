@@ -13,7 +13,7 @@ impl RuntimeThreadManager {
             let manager = self.clone();
             let operation = operation.cloned();
             let turn_id = turn_id.to_owned();
-            codewhale_runtime::runtime_control::owner_work(move || {
+            coding_assistant_runtime::runtime_control::owner_work(move || {
                 let fingerprint = operation
                     .as_ref()
                     .map(|operation| operation.binding.operation_key_fingerprint.as_str());

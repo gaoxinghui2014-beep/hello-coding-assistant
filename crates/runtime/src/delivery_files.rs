@@ -12,7 +12,7 @@ use std::time::SystemTime;
 
 use sha2::{Digest, Sha256};
 
-use codewhale_util::files::{WorkspaceFile, same_file};
+use coding_assistant_util::files::{WorkspaceFile, same_file};
 
 #[derive(Debug, PartialEq, Eq)]
 struct Version {
@@ -41,7 +41,7 @@ fn version_with_max_links(file: &File, max_links: u64) -> io::Result<Version> {
     #[cfg(windows)]
     {
         let _ = max_links;
-        let identity = codewhale_util::path_identity::windows_file_identity(file)?;
+        let identity = coding_assistant_util::path_identity::windows_file_identity(file)?;
         if identity.links != 1 || identity.attributes & 0x0000_0400 != 0 {
             return Err(invalid("delivery file is linked or a reparse point"));
         }
@@ -339,7 +339,7 @@ impl GuardedFile {
         self.verify_owned()?;
         let expected_links_before_unlink = self.version.nlink;
         let directory = tempfile::Builder::new()
-            .prefix(".codewhale-uninstall-")
+            .prefix(".coding-assistant-uninstall-")
             .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700))
             .tempdir_in(&self.directory)?
             .keep();
@@ -423,7 +423,7 @@ impl GuardedFile {
         self.verify()?;
         self.move_to_vacant(&Self::recovery_name())?;
         *unlinked = true;
-        codewhale_config::private_directory::mark_windows_file_handle_for_deletion(&self.file)
+        coding_assistant_config::private_directory::mark_windows_file_handle_for_deletion(&self.file)
             .map_err(|error| {
                 io::Error::other(format!(
                     "{error:#}; retired entry retained at {}",
@@ -433,7 +433,7 @@ impl GuardedFile {
     }
 
     pub fn recovery_name() -> String {
-        format!(".codewhale-host-recovery-{}", uuid::Uuid::new_v4())
+        format!(".coding-assistant-host-recovery-{}", uuid::Uuid::new_v4())
     }
 
     pub fn name(&self) -> &str {
@@ -678,33 +678,33 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
         let outside = tempfile::tempdir().unwrap();
-        let primary = root.path().join("codewhale");
-        let alias = root.path().join("codew");
+        let primary = root.path().join("coding-assistant");
+        let alias = root.path().join("ca");
         std::fs::write(&primary, b"release-bytes").unwrap();
         std::fs::set_permissions(&primary, std::fs::Permissions::from_mode(0o755)).unwrap();
         std::fs::hard_link(&primary, &alias).unwrap();
 
-        assert!(GuardedFile::open(root.path(), "codewhale").is_err());
-        assert!(GuardedFile::open_bounded(root.path(), "codewhale", 64).is_err());
-        assert!(GuardedFile::open_command_siblings(root.path(), &["codewhale"]).is_err());
+        assert!(GuardedFile::open(root.path(), "coding-assistant").is_err());
+        assert!(GuardedFile::open_bounded(root.path(), "coding-assistant", 64).is_err());
+        assert!(GuardedFile::open_command_siblings(root.path(), &["coding-assistant"]).is_err());
 
         let mut siblings =
-            GuardedFile::open_command_siblings(root.path(), &["codewhale", "codew"]).unwrap();
+            GuardedFile::open_command_siblings(root.path(), &["coding-assistant", "ca"]).unwrap();
         assert_eq!(siblings.len(), 2);
         assert!(
-            siblings["codewhale"]
-                .same_inode(&siblings["codew"])
+            siblings["coding-assistant"]
+                .same_inode(&siblings["ca"])
                 .unwrap()
         );
 
         let third = outside.path().join("external");
         std::fs::hard_link(&primary, &third).unwrap();
-        assert!(GuardedFile::open_command_siblings(root.path(), &["codewhale", "codew"]).is_err());
-        assert!(siblings.get_mut("codew").unwrap().verify().is_err());
+        assert!(GuardedFile::open_command_siblings(root.path(), &["coding-assistant", "ca"]).is_err());
+        assert!(siblings.get_mut("ca").unwrap().verify().is_err());
         let mut unlinked = false;
         assert!(
             siblings
-                .get_mut("codew")
+                .get_mut("ca")
                 .unwrap()
                 .remove_sibling_checked(1, false, &mut unlinked)
                 .is_err()
@@ -715,10 +715,10 @@ mod tests {
 
         std::fs::remove_file(&third).unwrap();
         let mut siblings =
-            GuardedFile::open_command_siblings(root.path(), &["codewhale", "codew"]).unwrap();
+            GuardedFile::open_command_siblings(root.path(), &["coding-assistant", "ca"]).unwrap();
         let mut unlinked_alias = false;
         siblings
-            .get_mut("codew")
+            .get_mut("ca")
             .unwrap()
             .remove_sibling_checked(1, false, &mut unlinked_alias)
             .unwrap();
@@ -728,7 +728,7 @@ mod tests {
 
         let mut unlinked_primary = false;
         siblings
-            .get_mut("codewhale")
+            .get_mut("coding-assistant")
             .unwrap()
             .remove_sibling_checked(0, true, &mut unlinked_primary)
             .unwrap();
@@ -744,17 +744,17 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
         let outside = tempfile::tempdir().unwrap();
-        let primary = root.path().join("codewhale");
-        let alias = root.path().join("codew");
+        let primary = root.path().join("coding-assistant");
+        let alias = root.path().join("ca");
         std::fs::write(&primary, b"release-bytes").unwrap();
         std::fs::set_permissions(&primary, std::fs::Permissions::from_mode(0o755)).unwrap();
         std::fs::hard_link(&primary, &alias).unwrap();
 
         let mut siblings =
-            GuardedFile::open_command_siblings(root.path(), &["codewhale", "codew"]).unwrap();
+            GuardedFile::open_command_siblings(root.path(), &["coding-assistant", "ca"]).unwrap();
         let mut unlinked_alias = false;
         siblings
-            .get_mut("codew")
+            .get_mut("ca")
             .unwrap()
             .remove_sibling_checked(1, false, &mut unlinked_alias)
             .unwrap();
@@ -765,7 +765,7 @@ mod tests {
         let mut unlinked_primary = false;
         assert!(
             siblings
-                .get_mut("codewhale")
+                .get_mut("coding-assistant")
                 .unwrap()
                 .remove_sibling_checked(0, true, &mut unlinked_primary)
                 .is_err()

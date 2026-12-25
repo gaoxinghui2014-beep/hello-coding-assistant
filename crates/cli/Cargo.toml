@@ -1,5 +1,5 @@
 [package]
-name = "codewhale-cli"
+name = "coding-assistant-cli"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,34 +16,34 @@ mimalloc-allocator = ["dep:mimalloc"]
 # Opt-in global-allocator swap (#5872): build on rusty_alloc (the pure-Rust
 # mimalloc v2.4.5 remake — no C compiler, no build script) instead of the
 # default mimalloc. Off by default; the default build is unchanged.
-# Build with: cargo build -p codewhale-cli --no-default-features --features rusty-alloc
+# Build with: cargo build -p coding-assistant-cli --no-default-features --features rusty-alloc
 rusty-alloc = ["dep:rusty_alloc-api"]
 
 [[bin]]
-name = "codewhale"
+name = "coding-assistant"
 path = "src/main.rs"
 
 [dependencies]
-codewhale-account-cli = { path = "../account-cli", version = "0.10.6" }
-codewhale-runtime = { path = "../runtime", version = "0.10.6" }
+coding-assistant-account-cli = { path = "../account-cli", version = "0.10.6" }
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6" }
 anyhow.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
-codewhale-tui = { path = "../tui", version = "0.10.6", default-features = false }
-codewhale-engine = { path = "../engine", version = "0.10.6" }
-codewhale-app-server = { path = "../app-server", version = "0.10.6" }
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-lane = { path = "../lane", version = "0.10.6" }
-codewhale-net = { path = "../net", version = "0.10.6" }
-codewhale-workflow = { path = "../workflow", version = "0.10.6" }
-codewhale-workflow-py = { path = "../workflow-py", version = "0.10.6" }
-codewhale-execpolicy = { path = "../execpolicy", version = "0.10.6" }
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-release = { path = "../release", version = "0.10.6" }
-codewhale-sanitize = { path = "../sanitize", version = "0.10.6" }
-codewhale-secrets = { path = "../secrets", version = "0.10.6" }
-codewhale-telemetry = { path = "../telemetry", version = "0.10.6" }
-codewhale-util = { path = "../util", version = "0.10.6" }
+coding-assistant-tui = { path = "../tui", version = "0.10.6", default-features = false }
+coding-assistant-engine = { path = "../engine", version = "0.10.6" }
+coding-assistant-app-server = { path = "../app-server", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-lane = { path = "../lane", version = "0.10.6" }
+coding-assistant-net = { path = "../net", version = "0.10.6" }
+coding-assistant-workflow = { path = "../workflow", version = "0.10.6" }
+coding-assistant-workflow-py = { path = "../workflow-py", version = "0.10.6" }
+coding-assistant-execpolicy = { path = "../execpolicy", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-release = { path = "../release", version = "0.10.6" }
+coding-assistant-sanitize = { path = "../sanitize", version = "0.10.6" }
+coding-assistant-secrets = { path = "../secrets", version = "0.10.6" }
+coding-assistant-telemetry = { path = "../telemetry", version = "0.10.6" }
+coding-assistant-util = { path = "../util", version = "0.10.6" }
 chrono.workspace = true
 console = "0.16.3"
 dirs.workspace = true
@@ -62,7 +62,7 @@ tracing.workspace = true
 zeroize = "1.8.2"
 
 [build-dependencies]
-codewhale-build-support = { path = "../build-support", version = "0.10.6" }
+coding-assistant-build-support = { path = "../build-support", version = "0.10.6" }
 
 # Parent-death cleanup for delegated server children (#3259): on Linux the
 # dispatcher sets PR_SET_PDEATHSIG so the child is signalled if the dispatcher
@@ -76,4 +76,4 @@ libc = "0.2"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [dev-dependencies]
-codewhale-state = { path = "../state", version = "0.10.6" }
+coding-assistant-state = { path = "../state", version = "0.10.6" }

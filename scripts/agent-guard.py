@@ -7,7 +7,7 @@ import re
 import shlex
 import sys
 
-FREEZE_VARIABLE = "CODEWHALE_RELEASE_FREEZE"
+FREEZE_VARIABLE = "CODING_ASSISTANT_RELEASE_FREEZE"
 FROZEN_GLOBS = (".github/workflows/release*.yml", ".github/workflows/auto-tag.yml")
 
 SHELL_TOOLS = {"bash", "Bash", "exec_shell"}
@@ -82,7 +82,7 @@ BUILD_OUTPUT = (
     "shows up as untracked."
 )
 FROZEN = (
-    "Release freeze: {name} is a release workflow, frozen while CODEWHALE_RELEASE_FREEZE "
+    "Release freeze: {name} is a release workflow, frozen while CODING_ASSISTANT_RELEASE_FREEZE "
     "is set. Reading it is fine; ask the person before changing it. The freeze lifts when "
     "that variable is unset."
 )

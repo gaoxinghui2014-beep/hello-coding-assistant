@@ -1,7 +1,7 @@
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::runtime::{
     RUNTIME_EVENT_ENVELOPE_SCHEMA_VERSION, RuntimeEventEnvelope,
 };
-use codewhale_protocol::{
+use coding_assistant_protocol::{
     AppRequest, EventFrame, ThreadGoal, ThreadGoalProgressParams, ThreadGoalSetParams,
     ThreadGoalStatus, ThreadListParams, ThreadRequest, ThreadResumeParams, ToolOutput,
     UserInputAnswerEvent, UserInputOptionEvent, UserInputQuestionEvent, UserInputRequestEvent,
@@ -339,7 +339,7 @@ fn user_input_request_event_frame_round_trip() {
                 id: "scope".to_string(),
                 question: "Which surfaces?".to_string(),
                 detail: Some("Detailed plan".to_string()),
-                intent: Some(codewhale_protocol::UserInputIntentEvent::PlanReview {
+                intent: Some(coding_assistant_protocol::UserInputIntentEvent::PlanReview {
                     approve: "All".into(),
                     call_id: Some("plan-call".into()),
                 }),
@@ -435,7 +435,7 @@ fn submit_user_input_app_request_round_trip() {
     let req = AppRequest::SubmitUserInput {
         request_id: "ui-1".to_string(),
         answers: vec![UserInputAnswerEvent {
-            kind: Some(codewhale_protocol::UserInputAnswerKindEvent::Choice),
+            kind: Some(coding_assistant_protocol::UserInputAnswerKindEvent::Choice),
             id: "scope".to_string(),
             label: "All".to_string(),
             value: "All".to_string(),
@@ -458,7 +458,7 @@ fn submit_user_input_app_request_round_trip() {
     assert_eq!(answers[0].label, "All");
     assert_eq!(
         answers[0].kind,
-        Some(codewhale_protocol::UserInputAnswerKindEvent::Choice)
+        Some(coding_assistant_protocol::UserInputAnswerKindEvent::Choice)
     );
 }
 

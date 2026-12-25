@@ -5,7 +5,7 @@ use axum::Json;
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use codewhale_engine::extension_host::{RemoteDenial, RemoteSecret, RemoteState, manager};
+use coding_assistant_engine::extension_host::{RemoteDenial, RemoteSecret, RemoteState, manager};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
@@ -80,7 +80,7 @@ fn valid_segment(segment: &str) -> bool {
 pub(super) fn classify_mobile_route<'a>(method: &Method, path: &'a str) -> MobileRoute<'a> {
     let segments: Vec<&str> = path.split('/').collect();
     match (method, segments.as_slice()) {
-        (&Method::POST, ["", "__codewhale", "mobile", "stream-ticket"]) => {
+        (&Method::POST, ["", "__coding-assistant", "mobile", "stream-ticket"]) => {
             MobileRoute::StreamTicketRefresh
         }
         (&Method::GET, ["", "v1", "threads"]) => MobileRoute::ThreadsList,
@@ -271,7 +271,7 @@ pub(super) async fn present_pairing(
         return unknown_grant_response();
     };
     let origin = auth::runtime_http_origin(&state);
-    let url = format!("{origin}/__codewhale/mobile/pair/{}", secret.expose());
+    let url = format!("{origin}/__coding-assistant/mobile/pair/{}", secret.expose());
     (
         StatusCode::OK,
         [(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))],

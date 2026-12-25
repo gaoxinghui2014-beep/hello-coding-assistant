@@ -7,8 +7,8 @@ use anyhow::Context as _;
 #[cfg(not(test))]
 use anyhow::bail;
 use anyhow::{Result, anyhow};
-use codewhale_config::ConfigStore;
-use codewhale_protocol::{AppRequest, AppResponse};
+use coding_assistant_config::ConfigStore;
+use coding_assistant_protocol::{AppRequest, AppResponse};
 use serde_json::json;
 use std::time::Duration;
 
@@ -25,7 +25,7 @@ pub(crate) async fn process_app_request(
                 "interactive_execution": false,
                 "goal_execution": false,
                 "tool_free_turns": true,
-                "full_api_entrypoint": "codewhale app-server --http",
+                "full_api_entrypoint": "coding-assistant app-server --http",
                 "config": ["get", "set", "unset", "list", "reload"],
                 "events": ["response_start", "response_delta", "response_end"],
                 "transport": "stdio+http",
@@ -62,7 +62,7 @@ pub(crate) async fn process_app_request(
             let value = if ok {
                 value
             } else {
-                codewhale_config::persistence::redact_secrets(&value)
+                coding_assistant_config::persistence::redact_secrets(&value)
             };
             AppResponse {
                 ok,
@@ -77,7 +77,7 @@ pub(crate) async fn process_app_request(
                 let key = key.clone();
                 update_config_store(state, move |store| {
                     let nested = key.starts_with("stream.")
-                        || codewhale_config::notifications::in_namespace(&key)
+                        || coding_assistant_config::notifications::in_namespace(&key)
                         || key.starts_with("providers.")
                         || key == "hook_sinks.unix_socket_path"
                         || store.config.root_alias_key(&key).is_some();
@@ -203,7 +203,7 @@ pub(crate) async fn process_app_request(
 /// made here has to reach it as well.
 fn follow_saved_reasoning(key: &str, value: &str) -> Result<()> {
     if key == "reasoning_effort" {
-        codewhale_runtime::settings::Settings::replace_saved_reasoning_preference(value)?;
+        coding_assistant_runtime::settings::Settings::replace_saved_reasoning_preference(value)?;
     }
     Ok(())
 }
@@ -248,7 +248,7 @@ pub(crate) const CONFIG_SAVE_ERROR: &str = "failed to save config";
 /// Apply `mutate` to the config on disk, then propagate the saved result.
 ///
 /// The mutation runs against a freshly loaded store, not the in-memory
-/// snapshot, so edits another process (TUI, `codewhale login`) saved since
+/// snapshot, so edits another process (TUI, `coding-assistant login`) saved since
 /// startup survive. With no explicit `--config` the store resolves the same
 /// default path the runtime child reads, so the change reaches turns and
 /// survives a restart. Any load, mutation, or save failure is returned and
@@ -260,7 +260,7 @@ pub(crate) const CONFIG_SAVE_ERROR: &str = "failed to save config";
 /// `state.config`, the live runtime, and the cached bridge.
 pub(crate) async fn persist_config_mutation(
     state: &AppState,
-    mutate: impl FnOnce(&mut codewhale_config::ConfigToml) -> Result<()> + Send + 'static,
+    mutate: impl FnOnce(&mut coding_assistant_config::ConfigToml) -> Result<()> + Send + 'static,
 ) -> Result<()> {
     update_config_store(state, move |store| {
         mutate(&mut store.config)?;
@@ -305,15 +305,15 @@ pub(crate) async fn update_config_store(
 #[cfg(test)]
 mod reasoning_tests {
     use super::*;
-    use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_runtime::settings::Settings;
+    use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
+    use coding_assistant_runtime::settings::Settings;
 
     #[test]
     fn a_config_change_reaches_the_saved_thinking_level() {
         let _env = lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", home.path().join("config.toml"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", home.path().join("config.toml"));
         let saved = || Settings::load_read_only().unwrap().reasoning_effort;
 
         follow_saved_reasoning("reasoning_effort", "high").unwrap();

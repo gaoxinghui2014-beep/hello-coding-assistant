@@ -12,13 +12,13 @@ use super::qa_harness::{
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 fn launch(workspace: &SealedWorkspace) -> Harness {
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_TELEMETRY", "0")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_TELEMETRY", "0")
         .env("NO_ANIMATIONS", "1")
         .args([
             "--workspace",
@@ -51,7 +51,7 @@ fn clear_draft(tui: &mut Harness) {
 }
 
 fn settings(workspace: &SealedWorkspace) -> toml::Value {
-    let path = workspace.home().join(".codewhale/settings.toml");
+    let path = workspace.home().join(".coding-assistant/settings.toml");
     toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
@@ -211,7 +211,7 @@ fn contextual_tips_failed_save_is_visible_and_preserves_settings() {
         "/config contextual_tips",
         "contextual_tips = true",
     );
-    let path = workspace.home().join(".codewhale/settings.toml");
+    let path = workspace.home().join(".coding-assistant/settings.toml");
     let malformed = "contextual_tips = [private_fixture_payload\n";
     std::fs::write(&path, malformed).unwrap();
     command(

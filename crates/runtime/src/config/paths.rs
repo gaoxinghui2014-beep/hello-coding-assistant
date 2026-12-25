@@ -1,7 +1,7 @@
 //! Filesystem path resolution helpers for config/cache/workspace locations.
 //!
 //! Pure path-building helpers extracted verbatim from `config.rs`. They depend
-//! only on `std`, `codewhale-paths`, and `shellexpand` plus one another, so they
+//! only on `std`, `coding-assistant-paths`, and `shellexpand` plus one another, so they
 //! form a clean leaf. `config.rs` pulls them back in (`use paths::{...}`) for the
 //! workspace-trust and config-loading logic that stays there, and re-exports
 //! the `pub(crate)` entry point (`expand_path`) so
@@ -22,7 +22,7 @@ pub(crate) fn try_default_config_path() -> anyhow::Result<PathBuf> {
     {
         with_test_state_path(try_default_config_path_from_environment, || {
             Ok(crate::test_support::unsealed_test_state_root()
-                .join(codewhale_config::CONFIG_FILE_NAME))
+                .join(coding_assistant_config::CONFIG_FILE_NAME))
         })
     }
 
@@ -31,12 +31,12 @@ pub(crate) fn try_default_config_path() -> anyhow::Result<PathBuf> {
 }
 
 fn try_default_config_path_from_environment() -> anyhow::Result<PathBuf> {
-    codewhale_config::resolve_config_path(None)
+    coding_assistant_config::resolve_config_path(None)
 }
 
 /// Holding [`lock_test_env`] is not enough to read the process environment:
 /// many tests take that lock only to serialize unrelated variables, and
-/// trusting it routed them at a populated `~/.codewhale/config.toml` (#5355,
+/// trusting it routed them at a populated `~/.coding-assistant/config.toml` (#5355,
 /// #5359). Settings already requires a sealed `EnvVarGuard`; config paths
 /// must use the same gate.
 #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
@@ -54,12 +54,12 @@ fn with_test_state_path<T>(
     })
 }
 
-pub(crate) fn codewhale_home_dir() -> Result<Option<PathBuf>, codewhale_paths::PathOverrideError> {
-    codewhale_paths::codewhale_home_override()
+pub(crate) fn coding_assistant_home_dir() -> Result<Option<PathBuf>, coding_assistant_paths::PathOverrideError> {
+    coding_assistant_paths::coding_assistant_home_override()
 }
 
-/// The user-global config document: `$CODEWHALE_HOME/config.toml` when an
-/// explicit home is set, otherwise `~/.codewhale/config.toml` (falling back to
+/// The user-global config document: `$CODING_ASSISTANT_HOME/config.toml` when an
+/// explicit home is set, otherwise `~/.coding-assistant/config.toml` (falling back to
 /// the legacy `~/.deepseek/config.toml` only when that file already exists).
 ///
 /// Credential writes are rerouted here when the ambient config path resolves
@@ -71,7 +71,7 @@ pub fn home_config_path() -> Option<PathBuf> {
         with_test_state_path(home_config_path_from_environment, || {
             Some(
                 crate::test_support::unsealed_test_state_root()
-                    .join(codewhale_config::CONFIG_FILE_NAME),
+                    .join(coding_assistant_config::CONFIG_FILE_NAME),
             )
         })
     }
@@ -87,8 +87,8 @@ pub fn is_home_config_path(path: &Path) -> bool {
         return false;
     };
     match (
-        codewhale_config::resolve_config_path(Some(home)),
-        codewhale_config::resolve_config_path(Some(path.to_path_buf())),
+        coding_assistant_config::resolve_config_path(Some(home)),
+        coding_assistant_config::resolve_config_path(Some(path.to_path_buf())),
     ) {
         (Ok(home), Ok(path)) => home == path,
         _ => false,
@@ -96,20 +96,20 @@ pub fn is_home_config_path(path: &Path) -> bool {
 }
 
 fn home_config_path_from_environment() -> Option<PathBuf> {
-    match codewhale_home_dir() {
-        Ok(Some(home)) => return Some(home.join(codewhale_config::CONFIG_FILE_NAME)),
+    match coding_assistant_home_dir() {
+        Ok(Some(home)) => return Some(home.join(coding_assistant_config::CONFIG_FILE_NAME)),
         Ok(None) => {}
         Err(error) => {
             tracing::error!(
                 error = %error,
-                "invalid Codewhale home override; refusing to substitute a different config path"
+                "invalid Coding Assistant home override; refusing to substitute a different config path"
             );
             return None;
         }
     }
 
-    codewhale_paths::user_home().map(|home| {
-        let primary = home.join(".codewhale").join("config.toml");
+    coding_assistant_paths::user_home().map(|home| {
+        let primary = home.join(".coding-assistant").join("config.toml");
         if primary.exists() {
             return primary;
         }
@@ -131,7 +131,7 @@ pub fn canonicalize_or_keep(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
-pub(crate) fn env_config_path() -> Result<Option<PathBuf>, codewhale_paths::PathOverrideError> {
+pub(crate) fn env_config_path() -> Result<Option<PathBuf>, coding_assistant_paths::PathOverrideError> {
     #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
     {
         with_test_state_path(env_config_path_unlocked, || Ok(None))
@@ -142,8 +142,8 @@ pub(crate) fn env_config_path() -> Result<Option<PathBuf>, codewhale_paths::Path
     }
 }
 
-fn env_config_path_unlocked() -> Result<Option<PathBuf>, codewhale_paths::PathOverrideError> {
-    codewhale_paths::config_path_override()
+fn env_config_path_unlocked() -> Result<Option<PathBuf>, coding_assistant_paths::PathOverrideError> {
+    coding_assistant_paths::config_path_override()
 }
 
 pub(crate) fn expand_pathbuf(path: PathBuf) -> PathBuf {
@@ -160,8 +160,8 @@ pub(crate) fn default_managed_config_path() -> Option<PathBuf> {
     }
     #[cfg(not(unix))]
     {
-        codewhale_paths::user_home().map(|home| {
-            let primary = home.join(".codewhale").join("managed_config.toml");
+        coding_assistant_paths::user_home().map(|home| {
+            let primary = home.join(".coding-assistant").join("managed_config.toml");
             if primary.exists() {
                 return primary;
             }
@@ -177,8 +177,8 @@ pub(crate) fn default_requirements_path() -> Option<PathBuf> {
     }
     #[cfg(not(unix))]
     {
-        codewhale_paths::user_home().map(|home| {
-            let primary = home.join(".codewhale").join("requirements.toml");
+        coding_assistant_paths::user_home().map(|home| {
+            let primary = home.join(".coding-assistant").join("requirements.toml");
             if primary.exists() {
                 return primary;
             }
@@ -190,7 +190,7 @@ pub(crate) fn default_requirements_path() -> Option<PathBuf> {
 pub fn expand_path(path: &str) -> PathBuf {
     if let Some(stripped) = path.strip_prefix('~')
         && (stripped.is_empty() || stripped.starts_with('/') || stripped.starts_with('\\'))
-        && let Some(mut home) = codewhale_paths::user_home()
+        && let Some(mut home) = coding_assistant_paths::user_home()
     {
         let suffix = stripped.trim_start_matches(['/', '\\']);
         if !suffix.is_empty() {
@@ -212,7 +212,7 @@ pub fn owned_skills_dir() -> Option<PathBuf> {
     if !crate::test_support::guarded_environment_provides_state_paths() {
         return default_skills_dir();
     }
-    codewhale_paths::codewhale_home()
+    coding_assistant_paths::coding_assistant_home()
         .ok()
         .flatten()
         .map(|home| home.join("skills"))
@@ -240,19 +240,19 @@ fn default_user_state_path(name: &str) -> Option<PathBuf> {
 }
 
 fn default_user_state_path_from_environment(name: &str) -> Option<PathBuf> {
-    match codewhale_home_dir() {
+    match coding_assistant_home_dir() {
         Ok(Some(home)) => return Some(home.join(name)),
         Ok(None) => {}
         Err(error) => {
             tracing::error!(
                 error = %error,
-                "invalid Codewhale home override; refusing to substitute a different state root"
+                "invalid Coding Assistant home override; refusing to substitute a different state root"
             );
             return None;
         }
     }
-    codewhale_paths::user_home().map(|home| {
-        let primary = home.join(".codewhale").join(name);
+    coding_assistant_paths::user_home().map(|home| {
+        let primary = home.join(".coding-assistant").join(name);
         if primary.exists() {
             return primary;
         }
@@ -265,17 +265,17 @@ fn default_user_state_path_from_environment(name: &str) -> Option<PathBuf> {
 }
 
 /// Resolve the directory pasted images should land in. Prefers
-/// `~/.codewhale/clipboard-images/` so the path is stable across worktrees and
+/// `~/.coding-assistant/clipboard-images/` so the path is stable across worktrees and
 /// matches the location described in user-facing docs; falls back to
 /// `<workspace>/clipboard-images/` if the home dir is unavailable.
 pub fn clipboard_images_dir(workspace: &Path) -> PathBuf {
-    let home = codewhale_paths::user_home();
+    let home = coding_assistant_paths::user_home();
     clipboard_images_dir_for_home(workspace, home.as_deref())
 }
 
 pub fn clipboard_images_dir_for_home(workspace: &Path, home: Option<&Path>) -> PathBuf {
     if let Some(home) = home {
-        return home.join(".codewhale").join("clipboard-images");
+        return home.join(".coding-assistant").join("clipboard-images");
     }
     workspace.join("clipboard-images")
 }

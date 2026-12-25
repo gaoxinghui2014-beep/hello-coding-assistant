@@ -16,14 +16,14 @@ const MAX_AUTH_METHODS: usize = 8;
 const PROBE_REAP_TIMEOUT: Duration = Duration::from_secs(2);
 const SILENT_HANDSHAKE: &str = "It did not answer the Agent Client Protocol handshake.";
 
-use codewhale_engine::fleet::agents::{
+use coding_assistant_engine::fleet::agents::{
     AGENTS, AgentQuota, CustomExternalAgent, ExecutorUnavailable, ExternalAgent, QuotaGate,
     QuotaSource, QuotaUnknown, available_direct_cli, below_minimum, cli_version_with_env,
     custom_agents, foreign_command, local_signin_quota, not_installed, preferred_cli, resolve,
     resolve_custom_binary,
 };
-use codewhale_runtime::process_tree::ProcessTree;
-use codewhale_runtime::settings::{AgentSettings, Settings};
+use coding_assistant_runtime::process_tree::ProcessTree;
+use coding_assistant_runtime::settings::{AgentSettings, Settings};
 
 #[derive(Debug)]
 enum Handshake {
@@ -66,8 +66,8 @@ async fn acp_initialize(path: &Path, args: &[&str], env: &BTreeMap<String, Strin
                 "terminal": false
             },
             "clientInfo": {
-                "name": "codewhale",
-                "title": "Codewhale",
+                "name": "coding-assistant",
+                "title": "CodingAssistant",
                 "version": env!("CARGO_PKG_VERSION")
             }
         }
@@ -82,7 +82,7 @@ async fn acp_initialize(path: &Path, args: &[&str], env: &BTreeMap<String, Strin
         while let Ok(Some(line)) = lines.next_line().await {
             if line.len() > MAX_PROBE_LINE_BYTES {
                 return Handshake::Refused(
-                    "It answered the Agent Client Protocol handshake with a line larger than Codewhale reads."
+                    "It answered the Agent Client Protocol handshake with a line larger than Coding Assistant reads."
                         .to_string(),
                 );
             }
@@ -106,7 +106,7 @@ async fn acp_initialize(path: &Path, args: &[&str], env: &BTreeMap<String, Strin
             return match result.get("protocolVersion").and_then(Value::as_u64) {
                 Some(1) => Handshake::Answered(result.clone()),
                 Some(version) => Handshake::Refused(format!(
-                    "It speaks Agent Client Protocol version {version}; Codewhale drives version 1."
+                    "It speaks Agent Client Protocol version {version}; Coding Assistant drives version 1."
                 )),
                 None => Handshake::Refused(
                     "It answered the Agent Client Protocol handshake without a protocol version."
@@ -233,7 +233,7 @@ async fn describe_custom(agent: CustomExternalAgent, discovery: Discovery) -> Va
             "adapter_installed": false,
             "runnable": true,
             "depth": "driven",
-            "auth_status": codewhale_engine::fleet::agents::sign_in_status(&agent.id),
+            "auth_status": coding_assistant_engine::fleet::agents::sign_in_status(&agent.id),
             "custom": true,
             "reason_code": null,
             "reason": null,
@@ -272,7 +272,7 @@ async fn describe_custom(agent: CustomExternalAgent, discovery: Discovery) -> Va
         "adapter_installed": false,
         "runnable": runnable,
         "depth": if runnable { "driven" } else { "observed" },
-        "auth_status": codewhale_engine::fleet::agents::sign_in_status(&agent.id),
+        "auth_status": coding_assistant_engine::fleet::agents::sign_in_status(&agent.id),
         "custom": true,
         "reason_code": reason_code,
         "reason": refusal,
@@ -344,7 +344,7 @@ async fn describe(agent: &'static ExternalAgent, discovery: Discovery) -> Value 
         (
             Some(ExecutorUnavailable::BELOW_MIN_VERSION),
             Some(format!(
-                "Version {} is installed; Codewhale needs {} or newer to drive it.",
+                "Version {} is installed; Coding Assistant needs {} or newer to drive it.",
                 version.as_deref().unwrap_or("unknown"),
                 agent.min_version.unwrap_or("a newer one")
             )),
@@ -355,7 +355,7 @@ async fn describe(agent: &'static ExternalAgent, discovery: Discovery) -> Value 
         (
             Some(ExecutorUnavailable::VERSION_UNKNOWN),
             Some(format!(
-                "Codewhale could not read its version, so it cannot check the {} minimum. {}",
+                "Coding Assistant could not read its version, so it cannot check the {} minimum. {}",
                 agent.min_version.unwrap_or_default(),
                 refusal.unwrap_or_else(|| SILENT_HANDSHAKE.to_string())
             )),
@@ -391,7 +391,7 @@ async fn describe(agent: &'static ExternalAgent, discovery: Discovery) -> Value 
         "adapter_installed": adapter_installed,
         "runnable": runnable,
         "depth": if runnable { "driven" } else { "observed" },
-        "auth_status": codewhale_engine::fleet::agents::sign_in_status(agent.id),
+        "auth_status": coding_assistant_engine::fleet::agents::sign_in_status(agent.id),
         "reason_code": reason_code,
         "reason": reason,
     })
@@ -445,9 +445,9 @@ pub async fn discover_external_agents() -> Vec<ExternalAgentDiscoveryRow> {
 
 pub async fn discover_external_agent(id: &str) -> Option<ExternalAgentDiscoveryRow> {
     let id = id.trim();
-    if id == codewhale_engine::fleet::agents::FIXTURE_AGENT_ID {
-        let agent = codewhale_engine::fleet::agents::find(id)?;
-        let row = match codewhale_engine::fleet::agents::launch(id).await {
+    if id == coding_assistant_engine::fleet::agents::FIXTURE_AGENT_ID {
+        let agent = coding_assistant_engine::fleet::agents::find(id)?;
+        let row = match coding_assistant_engine::fleet::agents::launch(id).await {
             Ok(launch) => ExternalAgentDiscoveryRow {
                 id: agent.id.to_string(),
                 name: agent.name.to_string(),
@@ -494,7 +494,7 @@ pub async fn discover_external_agent(id: &str) -> Option<ExternalAgentDiscoveryR
     if let Some(agent) = AGENTS.iter().find(|agent| agent.id == id) {
         return serde_json::from_value(describe(agent, Discovery::Selected).await).ok();
     }
-    if let Some(custom) = codewhale_engine::fleet::agents::find_custom(id) {
+    if let Some(custom) = coding_assistant_engine::fleet::agents::find_custom(id) {
         return serde_json::from_value(describe_custom(custom, Discovery::Selected).await).ok();
     }
     None
@@ -587,10 +587,10 @@ async fn agent_quota_report(agents: &AgentSettings) -> Value {
 
 pub(super) async fn get_external_agent_quota() -> Json<Value> {
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     let agents = tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         Settings::load_read_only()
     })
     .await
@@ -629,11 +629,11 @@ mod tests {
             echo '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}'
         "#,
         );
-        let mut env = codewhale_engine::fleet::agents::find("auggie")
+        let mut env = coding_assistant_engine::fleet::agents::find("auggie")
             .unwrap()
             .process_env();
         env.extend(
-            codewhale_engine::fleet::agents::find("factory-droid")
+            coding_assistant_engine::fleet::agents::find("factory-droid")
                 .unwrap()
                 .process_env(),
         );
@@ -658,7 +658,7 @@ mod tests {
 
     #[tokio::test]
     async fn listing_only_checks_versions_then_selection_verifies_one_agent() {
-        use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
+        use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
 
         let _env = lock_test_env();
         let root = tempfile::tempdir().unwrap();
@@ -677,8 +677,8 @@ mod tests {
         }]);
         let _path = EnvVarGuard::set("PATH", bin.to_str().unwrap());
         let _home = EnvVarGuard::set("HOME", bin.to_str().unwrap());
-        let _cw_home = EnvVarGuard::set("CODEWHALE_HOME", bin.to_str().unwrap());
-        let _custom = EnvVarGuard::set("CODEWHALE_CUSTOM_ACP_AGENTS", custom.to_string());
+        let _cw_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", bin.to_str().unwrap());
+        let _custom = EnvVarGuard::set("CODING_ASSISTANT_CUSTOM_ACP_AGENTS", custom.to_string());
 
         let Json(list) = list_external_agents().await;
         let calls = |id: &str| std::fs::read_to_string(bin.join(format!("{id}.calls"))).unwrap();
@@ -704,7 +704,7 @@ mod tests {
 
     #[tokio::test]
     async fn installed_claude_without_adapter_is_runnable_via_cli_transport() {
-        let _env = codewhale_engine::test_support::lock_test_env();
+        let _env = coding_assistant_engine::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
         let bin_dir = root.path().join("bin");
         std::fs::create_dir_all(&bin_dir).unwrap();
@@ -713,11 +713,11 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&claude_path, std::fs::Permissions::from_mode(0o755)).unwrap();
         let _path =
-            codewhale_engine::test_support::EnvVarGuard::set("PATH", bin_dir.to_str().unwrap());
+            coding_assistant_engine::test_support::EnvVarGuard::set("PATH", bin_dir.to_str().unwrap());
         let _home =
-            codewhale_engine::test_support::EnvVarGuard::set("HOME", root.path().to_str().unwrap());
+            coding_assistant_engine::test_support::EnvVarGuard::set("HOME", root.path().to_str().unwrap());
 
-        let claude = codewhale_engine::fleet::agents::find("claude").unwrap();
+        let claude = coding_assistant_engine::fleet::agents::find("claude").unwrap();
         let row = describe(claude, Discovery::Inventory).await;
         assert_eq!(row["state"], "installed");
         assert_eq!(row["acp"], "adapter");
@@ -772,7 +772,7 @@ mod tests {
         let cases = [
             (
                 r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":2}}"#,
-                "It speaks Agent Client Protocol version 2; Codewhale drives version 1.",
+                "It speaks Agent Client Protocol version 2; Coding Assistant drives version 1.",
             ),
             (
                 r#"{"id":1,"result":{"protocolVersion":1}}"#,
@@ -808,8 +808,8 @@ mod tests {
         ));
         assert!(started.elapsed() < PROBE_TIMEOUT + PROBE_REAP_TIMEOUT + Duration::from_secs(2));
         let grandchild =
-            codewhale_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+            coding_assistant_runtime::process_tree::read_pid_file(&pid_file, Duration::from_secs(5));
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             grandchild,
             Duration::from_secs(5)
         ));

@@ -34,8 +34,8 @@ use serde_json::{Value, json};
 
 use super::workspace::{canonical_workspace, precheck_file_target, relative_request_path};
 use super::{ApiError, RuntimeApiState};
-use codewhale_lsp::LspManager;
-use codewhale_lsp::registry::Language;
+use coding_assistant_lsp::LspManager;
+use coding_assistant_lsp::registry::Language;
 
 const LSP_OPERATIONS: &[&str] = &["diagnostics", "symbols", "definition", "references"];
 
@@ -52,7 +52,7 @@ async fn lsp_manager(state: &RuntimeApiState) -> Result<Arc<LspManager>, ApiErro
         .read()
         .lsp
         .clone()
-        .map(codewhale_lsp::LspConfig::from);
+        .map(coding_assistant_lsp::LspConfig::from);
     Ok(state
         .workspace_scope
         .lsp
@@ -93,7 +93,7 @@ async fn resolve_workspace_file(state: &RuntimeApiState, raw: &str) -> Result<Pa
 fn lsp_failure(error: String) -> Value {
     let reason = if error == "stale_document" {
         "stale_document"
-    } else if error.starts_with(codewhale_lsp::NOT_APPROVED_PREFIX) {
+    } else if error.starts_with(coding_assistant_lsp::NOT_APPROVED_PREFIX) {
         "not_approved"
     } else if error.contains("no LSP server") {
         "no_server"

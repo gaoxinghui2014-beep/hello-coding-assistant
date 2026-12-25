@@ -60,7 +60,7 @@ async fn read_file_missing_pdftotext_is_a_failed_typed_outcome() {
 /// when the byte cap is barely touched; continuation is by line offset.
 #[tokio::test]
 async fn contract_read_defaults_to_the_line_limit() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let lines = (0..5_000)
         .map(|index| format!("line-{index}"))
         .collect::<Vec<_>>();
@@ -142,33 +142,33 @@ fn contract_read_truncates_long_lines_at_a_char_boundary() {
 
 #[test]
 fn read_byte_cap_is_workshop_then_default() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
 
-    codewhale_runtime::active_workshop::install_active_workshop(None);
+    coding_assistant_runtime::active_workshop::install_active_workshop(None);
     assert_eq!(effective_read_max_bytes(), READ_DEFAULT_MAX_BYTES);
 
-    codewhale_runtime::active_workshop::install_active_workshop(Some(
-        &codewhale_config::WorkshopConfig {
+    coding_assistant_runtime::active_workshop::install_active_workshop(Some(
+        &coding_assistant_config::WorkshopConfig {
             read_result_max_bytes: Some(700_000),
             ..Default::default()
         },
     ));
     assert_eq!(effective_read_max_bytes(), 700_000);
     // The workshop override keeps the 2 MiB absolute ceiling.
-    codewhale_runtime::active_workshop::install_active_workshop(Some(
-        &codewhale_config::WorkshopConfig {
+    coding_assistant_runtime::active_workshop::install_active_workshop(Some(
+        &coding_assistant_config::WorkshopConfig {
             read_result_max_bytes: Some(READ_RESULT_ABSOLUTE_MAX_BYTES * 4),
             ..Default::default()
         },
     ));
     assert_eq!(effective_read_max_bytes(), READ_RESULT_ABSOLUTE_MAX_BYTES);
-    codewhale_runtime::active_workshop::install_active_workshop(None);
+    coding_assistant_runtime::active_workshop::install_active_workshop(None);
 }
 
 #[tokio::test]
 async fn contract_read_byte_budget_can_narrow_but_not_raise_the_operator_cap() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
-    codewhale_runtime::active_workshop::install_active_workshop(None);
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
+    coding_assistant_runtime::active_workshop::install_active_workshop(None);
     let temporary = tempfile::tempdir().expect("tempdir");
     let line = "y".repeat(199);
     let content = std::iter::repeat_n(line.as_str(), 1_500)
@@ -206,8 +206,8 @@ async fn contract_read_byte_budget_can_narrow_but_not_raise_the_operator_cap() {
     .expect("request above default still uses the operator cap");
     assert_eq!(capped_request.content, capped.content);
 
-    codewhale_runtime::active_workshop::install_active_workshop(Some(
-        &codewhale_config::WorkshopConfig {
+    coding_assistant_runtime::active_workshop::install_active_workshop(Some(
+        &coding_assistant_config::WorkshopConfig {
             read_result_max_bytes: Some(400_000),
             ..Default::default()
         },
@@ -239,12 +239,12 @@ async fn contract_read_byte_budget_can_narrow_but_not_raise_the_operator_cap() {
         smaller.metadata.as_ref().unwrap()["read_budget_bytes"],
         smaller.content.len()
     );
-    codewhale_runtime::active_workshop::install_active_workshop(None);
+    coding_assistant_runtime::active_workshop::install_active_workshop(None);
 }
 
 #[tokio::test]
 async fn contract_read_paginates_an_oversized_file_with_an_honest_budget_footer() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let temporary = tempfile::tempdir().expect("tempdir");
     let line = "z".repeat(999);
     let content = std::iter::repeat_n(line.as_str(), 2_000)
@@ -307,7 +307,7 @@ async fn contract_read_paginates_an_oversized_file_with_an_honest_budget_footer(
 /// `raw bytes <= read_budget_bytes` guard covers the decorated payload.
 #[tokio::test]
 async fn budget_full_read_with_footer_stays_exempt_from_recompaction() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let temporary = tempfile::tempdir().expect("tempdir");
     // 999-byte lines: 51 of them plus their separators land 6 bytes under the
     // default 51200-byte budget (51,194); line 52 would not fit. The header
@@ -366,7 +366,7 @@ async fn budget_full_read_with_footer_stays_exempt_from_recompaction() {
         "read",
         &unbudgeted,
     );
-    assert!(compacted.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+    assert!(compacted.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
     assert!(compacted.len() < unbudgeted.content.len());
     // A result that overruns its declared budget is not exempt either.
     let overrun =
@@ -378,7 +378,7 @@ async fn budget_full_read_with_footer_stays_exempt_from_recompaction() {
         "read",
         &overrun,
     );
-    assert!(compacted_overrun.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+    assert!(compacted_overrun.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
     assert_ne!(compacted_overrun, overrun.content);
 
     // A small read stays whole, exactly as before.
@@ -396,7 +396,7 @@ async fn budget_full_read_with_footer_stays_exempt_from_recompaction() {
 /// file.
 #[tokio::test]
 async fn contract_read_reports_size_and_truncation_for_huge_files() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let temporary = tempfile::tempdir().expect("tempdir");
     let line = "x".repeat(99);
     let content = std::iter::repeat_n(line.as_str(), 110_000)
@@ -442,7 +442,7 @@ async fn contract_read_reports_size_and_truncation_for_huge_files() {
 /// terminates with an untruncated page whose union is the whole file.
 #[tokio::test]
 async fn contract_read_pages_stay_bounded_and_cover_the_whole_file() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let temporary = tempfile::tempdir().expect("tempdir");
     let content = (0..3_000)
         .map(|index| format!("paged-line-{index:05}"))
@@ -563,7 +563,7 @@ async fn grep_then_read_flow_targets_matched_lines() {
 
 #[tokio::test]
 async fn contract_read_truncates_a_huge_first_line_with_a_marker() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
     let temporary = tempfile::tempdir().expect("tempdir");
     let size = READ_DEFAULT_MAX_BYTES + 1;
     std::fs::write(temporary.path().join("huge.txt"), "x".repeat(size)).expect("fixture");
@@ -752,7 +752,7 @@ async fn contract_read_uses_magic_not_extension_for_images() {
     assert_eq!(image.content_blocks.len(), 1);
     assert!(matches!(
         &image.content_blocks[0],
-        codewhale_tools::ToolResultContentBlock::Image { mime_type, .. }
+        coding_assistant_tools::ToolResultContentBlock::Image { mime_type, .. }
             if mime_type == "image/png"
     ));
     let truncated = ReadFileTool::execute_contract_read(json!({"path": "truncated.png"}), &context)
@@ -980,7 +980,7 @@ async fn contract_edit_preserves_bom_and_crlf_without_prior_read() {
             "path": "doc.txt",
             "outcome": "updated",
             "size": on_disk.len(),
-            "sha256": codewhale_runtime::hashing::sha256_hex(&on_disk),
+            "sha256": coding_assistant_runtime::hashing::sha256_hex(&on_disk),
         }])
     );
 }
@@ -1002,7 +1002,7 @@ async fn contract_write_receipt_carries_written_size_and_sha256() {
             "path": "notes/out.md",
             "outcome": "created",
             "size": on_disk.len(),
-            "sha256": codewhale_runtime::hashing::sha256_hex(&on_disk),
+            "sha256": coding_assistant_runtime::hashing::sha256_hex(&on_disk),
         }])
     );
 }
@@ -1122,7 +1122,7 @@ async fn contract_edit_dry_run_previews_without_writing_and_its_hash_applies() {
     assert_eq!(written, b"alpha\r\ntwo\r\n");
     assert_eq!(
         metadata["sha256"],
-        codewhale_runtime::hashing::sha256_hex(&written)
+        coding_assistant_runtime::hashing::sha256_hex(&written)
     );
 }
 
@@ -1742,7 +1742,7 @@ async fn contract_read_rejects_images_on_unsupported_route_but_reads_text() {
     .expect("png fixture");
     fs::write(temporary.path().join("plain.png"), "not an image\n").expect("text fixture");
     let mut context = ToolContext::new(temporary.path());
-    context.route_capabilities.image_input = codewhale_config::route::CapabilityState::Unsupported;
+    context.route_capabilities.image_input = coding_assistant_config::route::CapabilityState::Unsupported;
 
     let error = ReadFileTool::execute_contract_read(json!({"path": "shot.png"}), &context)
         .await
@@ -1839,9 +1839,9 @@ async fn contract_read_admits_only_an_image_the_user_attached_from_outside_the_w
     std::fs::write(&shot, crate::image_attach::test_support::PNG_1X1).expect("fixture");
     let stray = outside.path().join("stray.png");
     std::fs::write(&stray, crate::image_attach::test_support::PNG_1X1).expect("fixture");
-    let prompt = codewhale_models::Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+    let prompt = coding_assistant_models::Message {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: format!("what is this?\n[Attached image: {}]", shot.display()),
             cache_control: None,
         }],
@@ -2201,12 +2201,12 @@ fn symlinked_parent_directory_is_refused_by_read_and_read_file() {
     fs::create_dir(&real_parent).expect("create real parent");
     fs::write(real_parent.join("vault.txt"), "benign\n").expect("write benign");
 
-    let denylist = codewhale_sandbox::read_guard::ReadDenylist::build(
+    let denylist = coding_assistant_sandbox::read_guard::ReadDenylist::build(
         true,
         &[denied.path().to_path_buf()],
         &[],
     );
-    codewhale_sandbox::read_guard::with_test_active_denylist(denylist, || {
+    coding_assistant_sandbox::read_guard::with_test_active_denylist(denylist, || {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -2323,12 +2323,12 @@ async fn verify_opened_read_file_catches_denied_descriptor_and_outside_descripto
         true,
     )
     .await;
-    let denylist = codewhale_sandbox::read_guard::ReadDenylist::build(
+    let denylist = coding_assistant_sandbox::read_guard::ReadDenylist::build(
         true,
         &[denied.path().to_path_buf()],
         &[],
     );
-    codewhale_sandbox::read_guard::with_test_active_denylist(denylist, || {
+    coding_assistant_sandbox::read_guard::with_test_active_denylist(denylist, || {
         let denied_handle = fs::File::open(&denied_file).expect("open denied fixture");
         let err = verify_opened_read_file(&denied_handle, &trusted_boundary)
             .expect_err("opened fd inside denied directory must be refused");
@@ -2430,8 +2430,8 @@ async fn verify_opened_read_file_blocks_unlinked_credential_file_behind_symlinke
     fs::create_dir_all(&real_home).expect("real home");
     fs::create_dir_all(&workspace).expect("workspace");
     std::os::unix::fs::symlink(&real_home, &alias_home).expect("symlink home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &alias_home);
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &alias_home);
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
     let config_file = real_home.join("config.toml");
@@ -2455,7 +2455,7 @@ async fn verify_opened_read_file_blocks_unlinked_credential_file_behind_symlinke
     assert!(matches!(err, ToolError::PermissionDenied { .. }), "{err:?}");
     assert!(
         err.to_string()
-            .contains("cannot expose Codewhale configuration or credential-store"),
+            .contains("cannot expose Coding Assistant configuration or credential-store"),
         "{err}"
     );
 }
@@ -2656,8 +2656,8 @@ async fn non_strict_write_and_edit_refuse_credential_and_denied_pre_reads() {
     let ws_canon = workspace.path().canonicalize().expect("canon ws");
     let cw_home = ws_canon.join("cw-home");
     fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
     let config_file = cw_home.join("config.toml");
@@ -2801,8 +2801,8 @@ async fn write_allows_brand_new_dotenv_while_refusing_missing_credentials_and_co
     let ws_canon = workspace.path().canonicalize().expect("canon ws");
     let cw_home = ws_canon.join("cw-home");
     fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
     let missing_config = cw_home.join("config.toml");
@@ -2816,7 +2816,7 @@ async fn write_allows_brand_new_dotenv_while_refusing_missing_credentials_and_co
         let w_err = WriteFileTool
             .execute(json!({"path": &target, "content": "hijack = true\n"}), ctx)
             .await
-            .expect_err("write_file must refuse missing CODEWHALE_HOME/config.toml");
+            .expect_err("write_file must refuse missing CODING_ASSISTANT_HOME/config.toml");
         assert!(
             matches!(w_err, ToolError::PermissionDenied { .. }),
             "{target}: {w_err:?}"
@@ -2826,7 +2826,7 @@ async fn write_allows_brand_new_dotenv_while_refusing_missing_credentials_and_co
             ctx,
         )
         .await
-        .expect_err("contract write must refuse missing CODEWHALE_HOME/config.toml");
+        .expect_err("contract write must refuse missing CODING_ASSISTANT_HOME/config.toml");
         assert!(
             matches!(cw_err, ToolError::PermissionDenied { .. }),
             "{target}: {cw_err:?}"

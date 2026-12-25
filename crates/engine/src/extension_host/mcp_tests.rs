@@ -4,9 +4,9 @@ use super::*;
 use crate::extension_host::test_support::{FixturePlugins, node_for_tests};
 use crate::extension_host::{ExtensionHostOptions, HostTier, TestManagerGuard};
 use crate::mcp::{McpConnection, McpTransport};
-use codewhale_config::McpBackend;
-use codewhale_mcp::config::McpTimeouts;
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_config::McpBackend;
+use coding_assistant_mcp::config::McpTimeouts;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 use std::sync::atomic::Ordering;
 
 const PEER: &str = r#"
@@ -72,7 +72,7 @@ async fn transport(config: &McpServerConfig) -> SdkTransport {
     )
     .await
     .unwrap();
-    transport.send(serde_json::to_vec(&json!({"jsonrpc":"2.0","id":"init","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"codewhale-tui","version":env!("CARGO_PKG_VERSION")}}})).unwrap()).await.unwrap();
+    transport.send(serde_json::to_vec(&json!({"jsonrpc":"2.0","id":"init","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"coding-assistant-tui","version":env!("CARGO_PKG_VERSION")}}})).unwrap()).await.unwrap();
     let init: Value = serde_json::from_slice(&transport.recv().await.unwrap()).unwrap();
     assert_eq!(init["id"], "init");
     transport
@@ -432,12 +432,12 @@ async fn computer_use_protocol_bootstrap_and_human_decision_stay_in_rust() {
         return;
     };
     let (root, _registry, pool, server) = crate::mcp::computer_use_test_fixture();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let manager = Arc::new(ExtensionHostManager::new(
         super::super::ExtensionHostOptions {
             node_override: Some(node),
-            // Keep the bundle under the Codewhale home's readable
+            // Keep the bundle under the Coding Assistant home's readable
             // extension-host entry; a nested `host` entry is sandbox-denied.
             root: Some(root.path().to_path_buf()),
             ..Default::default()
@@ -751,7 +751,7 @@ async fn host_mcp_without_native_keeps_restart_policy_and_harness_closed() {
 #[tokio::test(flavor = "current_thread")]
 async fn selected_host_without_node_uses_runtime_diagnostic_not_native_gate() {
     assert_eq!(McpBackend::default(), McpBackend::Host);
-    let mut selected = codewhale_runtime::config::Config::default();
+    let mut selected = coding_assistant_runtime::config::Config::default();
     assert_eq!(selected.mcp_backend(), McpBackend::Host);
     selected.extension_host = Some(toml::from_str("").unwrap());
     assert_eq!(selected.mcp_backend(), McpBackend::Host);
@@ -767,7 +767,7 @@ async fn selected_host_without_node_uses_runtime_diagnostic_not_native_gate() {
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let config: McpServerConfig =
         serde_json::from_value(json!({"command":"missing-peer"})).unwrap();
-    let mut pool = crate::mcp::McpPool::new(codewhale_mcp::config::McpConfig {
+    let mut pool = crate::mcp::McpPool::new(coding_assistant_mcp::config::McpConfig {
         servers: [("missing-runtime".to_string(), config)].into(),
         ..Default::default()
     });

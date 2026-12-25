@@ -1,9 +1,9 @@
 use super::SharedCommandHost;
 use crate::tui::app::AppAction;
-use codewhale_command_contract::hooks::{
+use coding_assistant_command_contract::hooks::{
     CommandHooksContext, HookEntrySummary, HooksAction, HooksListSnapshot, ProjectHooksReview,
 };
-use codewhale_config::hooks::HookCondition;
+use coding_assistant_config::hooks::HookCondition;
 
 pub(crate) struct HooksAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -31,7 +31,7 @@ impl CommandHooksContext for HooksAdapter<'_> {
             .iter()
             .map(|hook| HookEntrySummary {
                 event_label: hook.event.as_str().to_string(),
-                label: codewhale_engine::hooks::sanitize_hook_label(hook.name.as_deref()),
+                label: coding_assistant_engine::hooks::sanitize_hook_label(hook.name.as_deref()),
                 background: hook.background,
                 honors_background: hook.event.honors_background(),
                 timeout_display: render_timeout(config, hook),
@@ -52,10 +52,10 @@ impl CommandHooksContext for HooksAdapter<'_> {
     fn review_project_hooks(&self) -> Result<ProjectHooksReview, String> {
         let app = self.host.app.borrow();
         let (authority, contents) =
-            codewhale_engine::hooks::authority::review_project_hooks(&app.workspace)?;
+            coding_assistant_engine::hooks::authority::review_project_hooks(&app.workspace)?;
         Ok(ProjectHooksReview {
             digest: authority.digest,
-            sanitized_contents: codewhale_engine::hooks::sanitize_hook_text(
+            sanitized_contents: coding_assistant_engine::hooks::sanitize_hook_text(
                 &contents,
                 contents.chars().count(),
             ),
@@ -64,20 +64,20 @@ impl CommandHooksContext for HooksAdapter<'_> {
 
     fn approve_project_hooks(&mut self, digest: &str) -> Result<(), String> {
         let app = self.host.app.borrow();
-        codewhale_engine::hooks::authority::approve_project_hooks(&app.workspace, digest)
+        coding_assistant_engine::hooks::authority::approve_project_hooks(&app.workspace, digest)
     }
 
     fn revoke_project_hooks(&mut self) -> Result<(), String> {
         let app = self.host.app.borrow();
-        codewhale_runtime::config::save_workspace_hook_receipt(&app.workspace, "")
+        coding_assistant_runtime::config::save_workspace_hook_receipt(&app.workspace, "")
             .map(|_| ())
             .map_err(|_| "Could not revoke project hook approval".to_string())
     }
 }
 
 fn render_timeout(
-    config: &codewhale_config::hooks::HooksConfig,
-    hook: &codewhale_config::hooks::Hook,
+    config: &coding_assistant_config::hooks::HooksConfig,
+    hook: &coding_assistant_config::hooks::Hook,
 ) -> String {
     let effective = config.effective_timeout_secs(hook);
     if config.timeout_is_overridden() {
@@ -87,10 +87,10 @@ fn render_timeout(
     }
 }
 
-fn problem_summaries(problems: &[codewhale_config::hooks::HookConfigProblem]) -> Vec<String> {
+fn problem_summaries(problems: &[coding_assistant_config::hooks::HookConfigProblem]) -> Vec<String> {
     problems
         .iter()
-        .map(codewhale_engine::hooks::config::problem_summary)
+        .map(coding_assistant_engine::hooks::config::problem_summary)
         .collect()
 }
 
@@ -123,7 +123,7 @@ fn condition_summary(condition: &HookCondition) -> String {
 }
 
 fn preview_command(command: &str, max_chars: usize) -> String {
-    let single_line = codewhale_engine::hooks::sanitize_hook_line(command, usize::MAX);
+    let single_line = coding_assistant_engine::hooks::sanitize_hook_line(command, usize::MAX);
     if single_line.chars().count() <= max_chars {
         return single_line;
     }
@@ -136,9 +136,9 @@ fn preview_command(command: &str, max_chars: usize) -> String {
 }
 
 fn condition_value(value: &str) -> String {
-    codewhale_engine::hooks::sanitize_hook_line(
+    coding_assistant_engine::hooks::sanitize_hook_line(
         value,
-        codewhale_engine::hooks::HOOK_LABEL_MAX_CHARS,
+        coding_assistant_engine::hooks::HOOK_LABEL_MAX_CHARS,
     )
 }
 
@@ -146,8 +146,8 @@ fn condition_value(value: &str) -> String {
 mod tests {
     use super::*;
     use crate::tui::app::{App, AppAction, TuiOptions};
-    use codewhale_config::hooks::{Hook, HookCondition, HookEvent};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::hooks::{Hook, HookCondition, HookEvent};
+    use coding_assistant_runtime::config::Config;
     use tempfile::TempDir;
 
     fn create_test_app(tmpdir: &TempDir) -> App {
@@ -204,20 +204,20 @@ mod tests {
     #[test]
     fn hook_labels_are_bounded_and_defanged() {
         let noisy = format!("\u{1b}[31mgate\n{}", "x".repeat(500));
-        let label = codewhale_engine::hooks::sanitize_hook_label(Some(&noisy));
+        let label = coding_assistant_engine::hooks::sanitize_hook_label(Some(&noisy));
         assert!(!label.contains('\u{1b}'), "{label}");
         assert!(!label.contains('\n'), "{label}");
         assert!(
-            label.chars().count() <= codewhale_engine::hooks::HOOK_LABEL_MAX_CHARS + 16,
+            label.chars().count() <= coding_assistant_engine::hooks::HOOK_LABEL_MAX_CHARS + 16,
             "{} chars",
             label.chars().count()
         );
         assert_eq!(
-            codewhale_engine::hooks::sanitize_hook_label(Some("   ")),
+            coding_assistant_engine::hooks::sanitize_hook_label(Some("   ")),
             "(unnamed)"
         );
         assert_eq!(
-            codewhale_engine::hooks::sanitize_hook_label(None),
+            coding_assistant_engine::hooks::sanitize_hook_label(None),
             "(unnamed)"
         );
     }
@@ -229,7 +229,7 @@ mod tests {
         });
         assert!(!rendered.contains('\u{1b}'), "{rendered}");
         assert!(
-            rendered.chars().count() <= codewhale_engine::hooks::HOOK_LABEL_MAX_CHARS + 32,
+            rendered.chars().count() <= coding_assistant_engine::hooks::HOOK_LABEL_MAX_CHARS + 32,
             "{} chars",
             rendered.chars().count()
         );
@@ -238,11 +238,11 @@ mod tests {
     #[test]
     fn listed_timeout_ignores_a_rejected_zero_override() {
         let hook = Hook::new(HookEvent::SessionStart, "echo hi").with_timeout(90);
-        let zeroed = codewhale_config::hooks::HooksConfig {
+        let zeroed = coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![hook.clone()],
             default_timeout_secs: Some(0),
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         };
         assert_eq!(render_timeout(&zeroed, &hook), "90s");
 
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn list_renders_hooks_grouped_by_event_and_notes_disabled_state() {
-        let cfg = codewhale_config::hooks::HooksConfig {
+        let cfg = coding_assistant_config::hooks::HooksConfig {
             enabled: false,
             hooks: vec![
                 Hook::new(HookEvent::SessionStart, "echo started").with_name("greet"),
@@ -360,7 +360,7 @@ mod tests {
                     })
                     .with_name("notify"),
             ],
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         };
 
         let mut by_event: std::collections::BTreeMap<&str, Vec<&Hook>> =
@@ -380,7 +380,7 @@ mod tests {
             .message
             .expect("non-empty body");
         assert!(body.contains("TUI runtime feature"), "{body}");
-        assert!(body.contains("codewhale exec"), "{body}");
+        assert!(body.contains("coding-assistant exec"), "{body}");
         assert!(body.contains("`message_submit`, `tool_call_before`, and `shell_env`"));
         assert!(body.contains("can have any external side effect"), "{body}");
     }
@@ -399,7 +399,7 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            codewhale_config::hooks::ALL_HOOK_EVENTS.map(HookEvent::as_str)
+            coding_assistant_config::hooks::ALL_HOOK_EVENTS.map(HookEvent::as_str)
         );
     }
 
@@ -407,18 +407,18 @@ mod tests {
     fn listed_timeout_is_the_one_the_runtime_will_apply() {
         let hook = Hook::new(HookEvent::SessionStart, "echo hi").with_timeout(90);
 
-        let per_hook = codewhale_config::hooks::HooksConfig {
+        let per_hook = coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![hook.clone()],
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         };
         assert_eq!(render_timeout(&per_hook, &hook), "90s");
 
-        let overridden = codewhale_config::hooks::HooksConfig {
+        let overridden = coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![hook.clone()],
             default_timeout_secs: Some(5),
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         };
         let rendered = render_timeout(&overridden, &hook);
         assert!(rendered.starts_with("5s"), "{rendered}");
@@ -429,13 +429,13 @@ mod tests {
     #[test]
     fn rendered_problems_name_the_hook_without_leaking_the_command() {
         let problems = vec![
-            codewhale_config::hooks::HookConfigProblem {
+            coding_assistant_config::hooks::HookConfigProblem {
                 name: Some("gate".to_string()),
                 event: Some(HookEvent::SessionStart),
                 detail: "condition can never match".to_string(),
                 rejected: true,
             },
-            codewhale_config::hooks::HookConfigProblem {
+            coding_assistant_config::hooks::HookConfigProblem {
                 name: None,
                 event: Some(HookEvent::ShellEnv),
                 detail: "`background = true` is not honored".to_string(),

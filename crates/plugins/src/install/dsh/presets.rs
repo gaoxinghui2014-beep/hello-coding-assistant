@@ -2,7 +2,7 @@
 use super::*;
 
 pub(super) const AGENT_PRESETS: &str = "@deepseek-ai/dsh-agent-presets";
-pub const MARKER: &str = "// codewhale-native-preset-v1 ";
+pub const MARKER: &str = "// coding-assistant-native-preset-v1 ";
 
 /// Exact contained package lookup. No upward node_modules walk, exports glob,
 /// install script, require fallback or package-selected resolver is executed.
@@ -171,7 +171,7 @@ pub(super) fn prepare(
         // The first line is inert data; Rust binds these display/default facts
         // to the exact existing EntryRef bytes instead of another metadata store.
         let source = format!(
-            "{MARKER}{}\nimport {{ mountReviewedPreset }} from '@codewhale/dsh-composition';\nimport data from './{id}.json' with {{ type: 'json' }};\nexport async function apply(ctx) {{ await mountReviewedPreset(ctx, new URL('../../source/', import.meta.url).href, data.composition, data.catalog, data.selected); }}\n",
+            "{MARKER}{}\nimport {{ mountReviewedPreset }} from '@coding-assistant/dsh-composition';\nimport data from './{id}.json' with {{ type: 'json' }};\nexport async function apply(ctx) {{ await mountReviewedPreset(ctx, new URL('../../source/', import.meta.url).href, data.composition, data.catalog, data.selected); }}\n",
             serde_json::to_string(&metadata)?
         );
         require(

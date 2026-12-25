@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use crate::fleet::ledger::FleetLedger;
 use crate::tools::plan::{PlanSnapshot, PlanState, SharedPlanState, StepStatus};
 use crate::tools::todo::{SharedTodoList, TodoList, TodoListSnapshot, TodoStatus};
-use codewhale_lane::LaneRegistry;
+use coding_assistant_lane::LaneRegistry;
 
 use super::{
     BindingId, ChangeCtx, CompatPlanMetadata, CompatTodoBinding, EdgeKind, IdempotencyKey,
@@ -16,10 +16,10 @@ use super::{
     external_identity_is_well_formed, fleet_task_owner_snapshot, import_legacy,
     lane_owner_snapshot, project_plan, project_todos, validate,
 };
-use codewhale_models::reasoning_effort_tier::ReasoningEffortTier;
+use coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier;
 
-pub const ACTIVE_OPERATION_SUMMARY_START: &str = "<!-- codewhale:active-work-operations:start -->";
-pub const ACTIVE_OPERATION_SUMMARY_END: &str = "<!-- codewhale:active-work-operations:end -->";
+pub const ACTIVE_OPERATION_SUMMARY_START: &str = "<!-- coding-assistant:active-work-operations:start -->";
+pub const ACTIVE_OPERATION_SUMMARY_END: &str = "<!-- coding-assistant:active-work-operations:end -->";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkRuntimeSnapshot {
@@ -401,7 +401,7 @@ impl WorkRuntime {
         session_id: Option<&str>,
         requested: ReasoningEffortTier,
         effective: ReasoningEffortTier,
-        provider_kind: codewhale_config::ProviderKind,
+        provider_kind: coding_assistant_config::ProviderKind,
         provider: &str,
         endpoint_identity: Option<&str>,
         model: Option<&str>,
@@ -1667,9 +1667,9 @@ mod tests {
                 Some("session"),
                 ReasoningEffortTier::Low,
                 ReasoningEffortTier::High,
-                codewhale_config::ProviderKind::Moonshot,
+                coding_assistant_config::ProviderKind::Moonshot,
                 "moonshot",
-                Some(codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL),
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL),
                 Some("kimi-k2.5"),
             ),
             Ok(Some(node_id.clone()))
@@ -1691,10 +1691,10 @@ mod tests {
             WorkActivityEvent::ReasoningEffortChanged {
                 requested: ReasoningEffortTier::Low,
                 effective: ReasoningEffortTier::High,
-                provider_kind: Some(codewhale_config::ProviderKind::Moonshot),
+                provider_kind: Some(coding_assistant_config::ProviderKind::Moonshot),
                 provider: "moonshot".to_string(),
                 endpoint_identity: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string()
+                    coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string()
                 ),
                 model: Some("kimi-k2.5".to_string()),
                 ts,
@@ -2120,7 +2120,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let workspace = tempfile::tempdir().expect("temp workspace");
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
 
         let registry = LaneRegistry::open_default().expect("open lane registry");
         let corrupt_id = "lane-corrupt";

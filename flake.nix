@@ -40,7 +40,7 @@
       packages = forEachSystem (
         { pkgs, system }:
         let
-          codewhale = pkgs.callPackage ./packaging/nix/package.nix {
+          coding_assistant = pkgs.callPackage ./packaging/nix/package.nix {
             inherit rev;
             rustPlatform = pkgs.makeRustPlatform {
               cargo = pkgs.rustToolchain;
@@ -49,10 +49,10 @@
           };
         in
         {
-          default = codewhale;
-          codewhale = codewhale;
+          default = coding_assistant;
+          coding_assistant = coding_assistant;
           # Compatibility alias for existing Nix users during the rename.
-          deepseek-tui = codewhale;
+          deepseek-tui = coding_assistant;
         }
       );
 

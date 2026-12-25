@@ -75,14 +75,14 @@ impl fmt::Display for RouteError {
                     "model {model:?} on provider {} has unsupported or unproven endpoint {endpoint_key:?}",
                     provider.as_str()
                 )?;
-                // #6705: say which case this is, so a catalog Codewhale has not
+                // #6705: say which case this is, so a catalog Coding Assistant has not
                 // caught up with does not read as a broken install. The
                 // refresh remedy belongs to callers whose resolver actually
                 // reads the refreshed catalog, so it is not stated here.
                 match endpoint_key.as_str() {
                     "unproven" => write!(
                         f,
-                        ": no catalog Codewhale has loaded proves this model's wire protocol. \
+                        ": no catalog Coding Assistant has loaded proves this model's wire protocol. \
                          Reach it through a `kind = \"openai-compatible\"` provider with an \
                          explicit `wire`"
                     ),
@@ -92,7 +92,7 @@ impl fmt::Display for RouteError {
                     ),
                     _ => write!(
                         f,
-                        ": the provider serves this model over a protocol Codewhale does not speak"
+                        ": the provider serves this model over a protocol Coding Assistant does not speak"
                     ),
                 }
             }

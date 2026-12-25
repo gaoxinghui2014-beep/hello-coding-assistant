@@ -24,11 +24,11 @@ channel = "stable"
 ttl_hours = 6
 ```
 
-`CODEWHALE_CLOUD_FACTS=1|0` overrides the setting;
-`CODEWHALE_DISABLE_CLOUD_FACTS=1` is the hard disable. Channel, URL and local
-signed-envelope overrides are `CODEWHALE_CLOUD_FACTS_CHANNEL`,
-`CODEWHALE_CLOUD_FACTS_URL` (optional `{channel}` placeholder) and
-`CODEWHALE_CLOUD_FACTS_PATH`. A local file is still subject to all trust checks.
+`CODING_ASSISTANT_CLOUD_FACTS=1|0` overrides the setting;
+`CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1` is the hard disable. Channel, URL and local
+signed-envelope overrides are `CODING_ASSISTANT_CLOUD_FACTS_CHANNEL`,
+`CODING_ASSISTANT_CLOUD_FACTS_URL` (optional `{channel}` placeholder) and
+`CODING_ASSISTANT_CLOUD_FACTS_PATH`. A local file is still subject to all trust checks.
 Production network refresh is suppressed in CI; tests opt into an explicit
 loopback fixture transport policy.
 
@@ -101,7 +101,7 @@ The `facts/v1` envelope contains exact base64 payload bytes, their SHA-256,
 Ed25519 signatures and repeated metadata. The signed message is:
 
 ```
-"codewhale-facts/v1\0" || key_id || "\0" || payload_bytes
+"coding-assistant-facts/v1\0" || key_id || "\0" || payload_bytes
 ```
 
 Clients verify bounded envelope/payload sizes, supported envelope and algorithm,
@@ -132,8 +132,8 @@ catalog authority.
 The existing compiler inserts cloud facts at layer 15:
 
 ```
-0 bundled Models.dev < 10 live Models.dev < 12 Codewhale corrections
-< 15 verified cloud facts < 20 provider-owned live < 25 Codewhale account
+0 bundled Models.dev < 10 live Models.dev < 12 Coding Assistant corrections
+< 15 verified cloud facts < 20 provider-owned live < 25 Coding Assistant account
 < 30 config < 40 user overrides < policy DENY
 ```
 
@@ -149,7 +149,7 @@ provider-live, account, config or user rows.
 
 **Which rows a patch reaches.** An upsert replaces fields on a row held at
 layer 0 or 10 — the bundled Models.dev seed or a live Models.dev refresh,
-including rows a bundled Codewhale correction patched — and is skipped with a receipt on anything at
+including rows a bundled Coding Assistant correction patched — and is skipped with a receipt on anything at
 layer 20 and above. That reach is the point of the layer split: most models a
 user sees are described by Models.dev rather than by the provider, so a stale
 context window or a changed rate on such a model is exactly what a signed
@@ -231,22 +231,22 @@ endpoint contract; it is not consumed to migrate an execution endpoint.
 
 ## Model and provider registry (`registry.json`)
 
-The signed models-and-providers registry (`codewhale.registry.v1`) travels in
+The signed models-and-providers registry (`coding-assistant.registry.v1`) travels in
 the same `facts/v1` Ed25519 envelope on the `registry` channel (up to 8 MiB
 payload), verified by `crates/config/src/cloud_facts/registry.rs` and fetched
 and cached by `crates/cloud-facts/src/registry.rs` at
-`$CODEWHALE_HOME/facts/registry-cache.json`. Full schema, resolver overlay
+`$CODING_ASSISTANT_HOME/facts/registry-cache.json`. Full schema, resolver overlay
 precedence, and pulled-provider admission rules live in
-[Models and providers](MODELS_AND_PROVIDERS.md#4-signed-registryjson-codewhaleregistryv1-updates).
+[Models and providers](MODELS_AND_PROVIDERS.md#4-signed-registryjson-codingassistantregistryv1-updates).
 
 Envelope and transport rules shared with cloud facts:
 
 - Follows `[cloud_facts]` opt-in (`enabled = false` by default) and
-  `CODEWHALE_DISABLE_CLOUD_FACTS=1` hard disable; CI suppresses network pulls.
+  `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1` hard disable; CI suppresses network pulls.
   When enabled, the source defaults to
-  `https://codewhale.net/api/facts/v1/registry` (or `CODEWHALE_CLOUD_FACTS_URL`
-  when templated with `{channel}`), overridable via `CODEWHALE_REGISTRY_URL` or
-  `CODEWHALE_REGISTRY_PATH`.
+  `https://coding-assistant.net/api/facts/v1/registry` (or `CODING_ASSISTANT_CLOUD_FACTS_URL`
+  when templated with `{channel}`), overridable via `CODING_ASSISTANT_REGISTRY_URL` or
+  `CODING_ASSISTANT_REGISTRY_PATH`.
 - `envelope.facts_version` must equal `registry.revision` (`>= 1`),
   `envelope.published_at` must equal `registry.generated_at` (not in the future
   beyond clock tolerance), `sha256` must match, and `revision` must not fall
@@ -271,7 +271,7 @@ Envelope and transport rules shared with cloud facts:
   [Models and providers](MODELS_AND_PROVIDERS.md#pulled-provider-admission-ssrf-and-credential-isolation)
   for what that guard does and does not cover.
 - The website relay (`web/app/api/facts/v1/[channel]/route.ts`) and publisher
-  (`web/scripts/facts-publish.mjs`) verify and serve `codewhale.registry.v1`
+  (`web/scripts/facts-publish.mjs`) verify and serve `coding-assistant.registry.v1`
   envelopes (`CW-8253`); activating the public `registry` channel row in
   Supabase and signing remain operator actions, and the Platform database
   export cutover (`CW-8249`, `CW-8255`) remains planned; see

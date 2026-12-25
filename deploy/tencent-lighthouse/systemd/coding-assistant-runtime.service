@@ -1,0 +1,23 @@
+[Unit]
+Description=Coding Assistant Runtime API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=coding-assistant
+Group=coding-assistant
+WorkingDirectory=/opt/whalebro
+# Legacy /etc/deepseek is loaded first for old installs; /etc/coding-assistant wins.
+EnvironmentFile=-/etc/deepseek/runtime.env
+EnvironmentFile=-/etc/coding-assistant/runtime.env
+ExecStart=/bin/sh -lc 'exec /home/coding-assistant/.cargo/bin/coding-assistant serve --http --host 127.0.0.1 --port "${CODING_ASSISTANT_RUNTIME_PORT:-${DEEPSEEK_RUNTIME_PORT:-7878}}" --workers "${CODING_ASSISTANT_RUNTIME_WORKERS:-${DEEPSEEK_RUNTIME_WORKERS:-2}}"'
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/home/coding-assistant/.coding-assistant /home/coding-assistant/.deepseek /opt/whalebro
+
+[Install]
+WantedBy=multi-user.target

@@ -3,13 +3,13 @@
 #
 # Two independent checks, both safe to run before every release:
 #
-#   1. app-server stdio probe (always): drives `codewhale app-server --stdio`
+#   1. app-server stdio probe (always): drives `coding-assistant app-server --stdio`
 #      with JSON-RPC health/capabilities requests and asserts the control
 #      surface answers. Spends no model tokens, makes no network calls, and runs
 #      against a throwaway config so it never reads the maintainer's real keys.
 #
 #   2. provider/model matrix (opt-in, --matrix): discovers configured providers
-#      from `codewhale auth list`, maps each to a cheap sentinel model, and
+#      from `coding-assistant auth list`, maps each to a cheap sentinel model, and
 #      either prints the plan (default, dry-run) or runs a tiny `exec` prompt per
 #      provider (--real). `auth list` reports presence flags only; secrets are
 #      never printed and exec output is passed through a redactor.
@@ -19,9 +19,9 @@
 #   scripts/release/app-server-smoke.sh --matrix              # + print provider matrix (dry-run)
 #   scripts/release/app-server-smoke.sh --matrix --real       # + exec a sentinel per provider
 #   scripts/release/app-server-smoke.sh --matrix --provider deepseek --provider zai
-#   scripts/release/app-server-smoke.sh --bin ./target/release/codewhale
+#   scripts/release/app-server-smoke.sh --bin ./target/release/coding-assistant
 #
-# Binary resolution order: --bin <path>, $CODEWHALE_BIN, ./target/release/codewhale, PATH.
+# Binary resolution order: --bin <path>, $CODING_ASSISTANT_BIN, ./target/release/coding-assistant, PATH.
 # Per-provider cheap-model override: SMOKE_MODEL_<SLUG> with slug upper-cased and
 #   '-' replaced by '_', e.g. SMOKE_MODEL_XIAOMI_MIMO=mimo-7b.
 
@@ -29,7 +29,7 @@ set -euo pipefail
 
 PASS=0
 FAIL=0
-BIN="${CODEWHALE_BIN:-}"
+BIN="${CODING_ASSISTANT_BIN:-}"
 DO_MATRIX=0
 DRY_RUN=1
 SENTINEL="${SMOKE_SENTINEL:-Reply with exactly the single word: pong}"
@@ -86,17 +86,17 @@ parse_args() {
 
 resolve_bin() {
     if [[ -n "$BIN" ]]; then
-        [[ -x "$BIN" ]] || { echo "codewhale binary not executable: $BIN" >&2; exit 2; }
+        [[ -x "$BIN" ]] || { echo "coding-assistant binary not executable: $BIN" >&2; exit 2; }
         return
     fi
-    if [[ -x "./target/release/codewhale" ]]; then
-        BIN="./target/release/codewhale"
-    elif command -v codewhale >/dev/null 2>&1; then
-        BIN="$(command -v codewhale)"
+    if [[ -x "./target/release/coding-assistant" ]]; then
+        BIN="./target/release/coding-assistant"
+    elif command -v coding-assistant >/dev/null 2>&1; then
+        BIN="$(command -v coding-assistant)"
     else
-        echo "could not find a codewhale binary." >&2
-        echo "  build one: cargo build -p codewhale-cli --release" >&2
-        echo "  or pass:   --bin <path> / CODEWHALE_BIN=<path>" >&2
+        echo "could not find a coding-assistant binary." >&2
+        echo "  build one: cargo build -p coding-assistant-cli --release" >&2
+        echo "  or pass:   --bin <path> / CODING_ASSISTANT_BIN=<path>" >&2
         exit 2
     fi
 }
@@ -125,8 +125,8 @@ with tempfile.TemporaryDirectory(prefix="cw-", dir="/tmp") as temporary:
     config = root / "config.toml"
     config.write_text("telemetry = false\n")
     env = {key: os.environ[key] for key in ("PATH", "USER", "SYSTEMROOT") if key in os.environ}
-    env.update(HOME=str(state_root), USERPROFILE=str(state_root), CODEWHALE_HOME=str(state_root), XDG_CONFIG_HOME=str(root / "config"), XDG_CACHE_HOME=str(root / "cache"), TMPDIR=str(root), CODEWHALE_NO_UPDATE_CHECK="1")
-    requests = json.dumps({"id": 0, "method": "initialize", "params": {"clientInfo": {"name": "codewhale-smoke", "version": "1"}}}) + "\n"
+    env.update(HOME=str(state_root), USERPROFILE=str(state_root), CODING_ASSISTANT_HOME=str(state_root), XDG_CONFIG_HOME=str(root / "config"), XDG_CACHE_HOME=str(root / "cache"), TMPDIR=str(root), CODING_ASSISTANT_NO_UPDATE_CHECK="1")
+    requests = json.dumps({"id": 0, "method": "initialize", "params": {"clientInfo": {"name": "coding-assistant-smoke", "version": "1"}}}) + "\n"
     requests += json.dumps({"method": "initialized"}) + "\n"
     requests += "".join(json.dumps({"id": i, "method": method}) + "\n"
         for i, method in enumerate(("healthz", "capabilities", "app/capabilities",
@@ -182,7 +182,7 @@ probe_assert() {
 
 # ── Check 2: provider/model matrix ───────────────────────────────────────────
 
-# Echo configured provider slugs (active != missing) from `codewhale auth list`.
+# Echo configured provider slugs (active != missing) from `coding-assistant auth list`.
 configured_providers() {
     "$BIN" auth list 2>/dev/null \
         | awk 'NR > 1 && NF >= 2 && $NF != "missing" { print $1 }'

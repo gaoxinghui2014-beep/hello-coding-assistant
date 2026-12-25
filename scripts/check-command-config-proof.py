@@ -30,17 +30,17 @@ REQUIRED = {
     "crates/command-contract/src/money.rs",
 }
 ALLOWED_WORKSPACE = {
-    "codewhale-portable-config",
-    "codewhale-command-contract",
-    "codewhale-protocol", "codewhale-app-server-protocol",
-    "codewhale-sanitize",
+    "coding-assistant-portable-config",
+    "coding-assistant-command-contract",
+    "coding-assistant-protocol", "coding-assistant-app-server-protocol",
+    "coding-assistant-sanitize",
 }
 FORBIDDEN_SERVICES = {
     "tokio", "reqwest", "hyper", "rusqlite", "sqlx", "keyring", "dbus", "zbus",
     "secret-service", "ratatui", "crossterm", "ureq", "mio", "native-tls", "openssl",
 }
 HOST_IMPORT = re.compile(
-    r"\b(?:App|AppAction|codewhale_(?:tui|core|runtime|config|execpolicy|secrets|state|localization))\b"
+    r"\b(?:App|AppAction|coding_assistant_(?:tui|core|runtime|config|execpolicy|secrets|state|localization))\b"
     r"|\bcrate::(?:tui|core|config|commands::(?:traits|contract|CommandResult))\b"
     r"|\bstd::(?:fs|net|process|env)\b"
 )
@@ -50,7 +50,7 @@ MODULE = re.compile(r'(?:#\[path\s*=\s*"([^"]+)"\]\s*)?(?:pub(?:\([^)]*\))?\s+)?
 def graph_violations(graph):
     names = {line.split()[0] for line in graph.splitlines() if line.strip()}
     return [f"unapproved normal dependency: {name}" for name in sorted(names)
-            if (name.startswith("codewhale-") and name not in ALLOWED_WORKSPACE)
+            if (name.startswith("coding-assistant-") and name not in ALLOWED_WORKSPACE)
             or name in FORBIDDEN_SERVICES]
 
 
@@ -69,7 +69,7 @@ def source_closure(root, roots):
         source = "\n".join(line.split("//")[0] for line in path.read_text().splitlines())
         if HOST_IMPORT.search(source):
             errors.append(f"host service in config source: {path.relative_to(root)}")
-        if "use codewhale_command_contract::money;" in source:
+        if "use coding_assistant_command_contract::money;" in source:
             pending.append(root / "crates/command-contract/src/money.rs")
         for explicit, name in MODULE.findall(source):
             if explicit:
@@ -110,7 +110,7 @@ def violations(root):
     manifest = tomllib.loads((root / MANIFEST).read_text())
     if manifest.get("package", {}).get("publish") is not False:
         errors.append("proof must remain unpublished")
-    if not {"codewhale-command-contract", "codewhale-protocol"} <= set(manifest.get("dependencies", {})):
+    if not {"coding-assistant-command-contract", "coding-assistant-protocol"} <= set(manifest.get("dependencies", {})):
         errors.append("shared shapes must be normal dependencies, not test-only substitutes")
     closure, source_errors = source_closure(root, ROOTS)
     errors.extend(source_errors)

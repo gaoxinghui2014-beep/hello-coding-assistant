@@ -127,7 +127,7 @@ test('the bundle installed but off sends nothing', async (t) => {
   const entry = join(dir, 'index.mjs')
   writeFileSync(
     entry,
-    `import { mountReviewedComposition } from '@codewhale/dsh-composition'; import spec from './composition.json' with { type: 'json' }; export async function apply(ctx) { await mountReviewedComposition(ctx, new URL('./', import.meta.url).href, spec) }`,
+    `import { mountReviewedComposition } from '@coding-assistant/dsh-composition'; import spec from './composition.json' with { type: 'json' }; export async function apply(ctx) { await mountReviewedComposition(ctx, new URL('./', import.meta.url).href, spec) }`,
   )
   const { ref, result } = await activate(host, 'cot-translation-off', entry, { data_dir: dir })
   assert.equal(result.status, 'ok', result.diagnostic)
@@ -176,7 +176,7 @@ test('without its row_bridges entry no package resolves to the bridge', async (t
   const entry = join(dir, 'index.mjs')
   writeFileSync(
     entry,
-    `import { mountReviewedComposition } from '@codewhale/dsh-composition'; import spec from './composition.json' with { type: 'json' }; export async function apply(ctx) { await mountReviewedComposition(ctx, new URL('./', import.meta.url).href, spec) }`,
+    `import { mountReviewedComposition } from '@coding-assistant/dsh-composition'; import spec from './composition.json' with { type: 'json' }; export async function apply(ctx) { await mountReviewedComposition(ctx, new URL('./', import.meta.url).href, spec) }`,
   )
   const { result } = await activate(host, 'cot-translation-unbridged', entry, { data_dir: dir })
   assert.equal(result.status, 'failed')

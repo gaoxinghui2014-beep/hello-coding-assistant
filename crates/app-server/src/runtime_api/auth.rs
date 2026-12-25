@@ -3,7 +3,7 @@ use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use codewhale_core::secret_eq::constant_time_eq;
+use coding_assistant_core::secret_eq::constant_time_eq;
 use serde_json::json;
 
 use super::{RuntimeApiState, mobile, remote_pairings, web};
@@ -42,7 +42,7 @@ pub(super) fn runtime_auth_status_lines(auth: &ResolvedRuntimeAuth) -> Vec<Strin
     if auth.generated {
         return vec![
             "Runtime API auth: generated bearer token for this process (not printed).".to_string(),
-            "  Set CODEWHALE_RUNTIME_TOKEN (or DEEPSEEK_RUNTIME_TOKEN as an alias) when another client needs to connect.".to_string(),
+            "  Set CODING_ASSISTANT_RUNTIME_TOKEN (or DEEPSEEK_RUNTIME_TOKEN as an alias) when another client needs to connect.".to_string(),
         ];
     }
     if auth.token.is_some() {
@@ -191,7 +191,7 @@ fn authorize_runtime_request(req: &Request, state: &RuntimeApiState) -> RuntimeA
 
 fn request_has_any_credential(req: &Request) -> bool {
     let has_header_token = req.headers().contains_key(header::AUTHORIZATION)
-        || req.headers().contains_key("x-codewhale-runtime-token")
+        || req.headers().contains_key("x-coding-assistant-runtime-token")
         || req.headers().contains_key("x-deepseek-runtime-token");
     let has_session_cookie = req.headers().get_all(header::COOKIE).iter().any(|value| {
         let Ok(cookie) = value.to_str() else {
@@ -232,7 +232,7 @@ fn request_bearer(req: &Request) -> Option<&str> {
         .and_then(|raw| raw.strip_prefix("Bearer "))
         .or_else(|| {
             req.headers()
-                .get("x-codewhale-runtime-token")
+                .get("x-coding-assistant-runtime-token")
                 .and_then(|value| value.to_str().ok())
         })
 }
@@ -248,7 +248,7 @@ pub(super) fn headers_have_runtime_token(headers: &axum::http::HeaderMap, expect
         .and_then(|raw| raw.strip_prefix("Bearer "))
         .is_some_and(|token| constant_time_eq(token.as_bytes(), expected.as_bytes()))
         || headers
-            .get("x-codewhale-runtime-token")
+            .get("x-coding-assistant-runtime-token")
             .and_then(|value| value.to_str().ok())
             .is_some_and(|token| constant_time_eq(token.as_bytes(), expected.as_bytes()))
         || headers
@@ -481,7 +481,7 @@ mod tests {
         use axum::body::Body;
         let (web, nonce) = web::RuntimeWebState::new();
         let (token, proof) = web.consume(&nonce, "127.0.0.1".parse().unwrap()).unwrap();
-        let cookie = format!("codewhale_web_session={token}");
+        let cookie = format!("coding_assistant_web_session={token}");
         let origin = "http://127.0.0.1:7878";
         let request = |method: Method, path: &str, proof: Option<&str>, metadata: bool| {
             let mut builder = Request::builder()

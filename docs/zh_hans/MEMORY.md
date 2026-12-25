@@ -26,7 +26,7 @@ export DEEPSEEK_MEMORY=on
 
 可接受的“真值”有 `1`、`on`、`true`、`yes`、`y` 和 `enabled`。
 
-或者，在 `~/.codewhale/config.toml` 里添加：
+或者，在 `~/.coding-assistant/config.toml` 里添加：
 
 ```toml
 [memory]
@@ -38,20 +38,20 @@ enabled = true
 ## 目录结构
 
 存储放在旧版 `memory_path` 锚点旁边，是一个 `memory/` 目录。默认的
-`memory_path = "~/.codewhale/memory.md"` 会重新落到 `~/.codewhale/memory/`：
+`memory_path = "~/.coding-assistant/memory.md"` 会重新落到 `~/.coding-assistant/memory/`：
 
 ```text
-~/.codewhale/memory/
+~/.coding-assistant/memory/
 └── store.sqlite3           # authoritative structured database
 ```
 
 数据库是权威数据源（`crates/runtime/src/native_memory.rs` 中的
 `NativeMemoryStore::index_path`）。不要把它当文本编辑，也不要当缓存删除；
 `/memory reindex` 只重建它派生的搜索索引。`global/MEMORY.md` 和
-`workspace/<id>/MEMORY.md` 只作为条目作用域的来源标签出现，Codewhale 不会
+`workspace/<id>/MEMORY.md` 只作为条目作用域的来源标签出现，Coding Assistant 不会
 写这些文件。配置的 `memory_path` **只是一个锚点**：文件名会被丢掉，存储放在
-它旁边的 `memory/` 目录里。随包提供的示例保留 `~/.codewhale/memory.md`，
-所以存储最终落在 `~/.codewhale/memory/store.sqlite3`。
+它旁边的 `memory/` 目录里。随包提供的示例保留 `~/.coding-assistant/memory.md`，
+所以存储最终落在 `~/.coding-assistant/memory/store.sqlite3`。
 
 ## 注入什么内容
 
@@ -139,7 +139,7 @@ Context Lens 负责。`append` 和 `revise` 的作用域默认是 `workspace`。
 - **机密信息**——不要放 API 密钥、令牌、密码。数据库没有静态加密，
   条目还会被注入系统提示词。
 - **临时任务状态**——“我现在正在改解析器”每次会话都会变，不属于跨会话记忆。
-- **对话片段**——引文式的笔记应该用 `/note` 写进 `.codewhale/notes.md`，不是记忆。
+- **对话片段**——引文式的笔记应该用 `/note` 写进 `.coding-assistant/notes.md`，不是记忆。
 - **长篇指令**——超过几句话的内容应该放在 `AGENTS.md`（项目级）或技能（skill）里。
 
 ## 隐私与作用域
@@ -162,13 +162,13 @@ Context Lens 负责。`append` 和 `revise` 的作用域默认是 `workspace`。
 
 未来的一等后端，必须在每个记忆入口覆盖捕获、搜索、纠正、删除，
 以及作用域和错误报告。它还必须在上面的缓存契约下，把易变的召回内容放进只追加的历史里。
-这次完整迁移记录在 [#6050](https://github.com/codewhale-hq/Codewhale/issues/6050) 里。
+这次完整迁移记录在 [#6050](https://github.com/coding-assistant-hq/CodingAssistant/issues/6050) 里。
 0.9.13 没有声称完成这次迁移，也没有声称提供商业记忆集成。
 
 ## 配置参考
 
 ```toml
-# ~/.codewhale/config.toml
+# ~/.coding-assistant/config.toml
 [memory]
 enabled = true                    # default false; or set DEEPSEEK_MEMORY=on
 # Optional explicit backend selection:
@@ -179,11 +179,11 @@ enabled = true                    # default false; or set DEEPSEEK_MEMORY=on
 |-----------------------|-------------------------------|---------------------------------------|
 | 记忆开关 | `false` | `[memory] enabled = true` 或 `DEEPSEEK_MEMORY=on` |
 | 后端 | `off` | `[memory] backend = "native"` |
-| 存储根目录 | `~/.codewhale/memory/` | 由 `memory_path` 推导 |
+| 存储根目录 | `~/.coding-assistant/memory/` | 由 `memory_path` 推导 |
 
 ## 相关文档
 
 - `docs/SUBAGENTS.md`——子智能体（sub-agent）会继承记忆，也可以使用 `remember` 工具。
 - `docs/CONFIGURATION.md`——完整的配置参考。
-- Issue [#489](https://github.com/codewhale-hq/Codewhale/issues/489)
+- Issue [#489](https://github.com/coding-assistant-hq/CodingAssistant/issues/489)
   ——跟踪这项工作的第一阶段 EPIC。

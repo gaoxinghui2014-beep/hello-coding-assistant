@@ -209,13 +209,13 @@ fn is_symlink_refusal(error: &std::io::Error) -> bool {
 // ---------------------------------------------------------------------------
 
 /// Log files live under `runtime_log::log_directory()`; the audit trail sits
-/// beside them at `<codewhale home>/audit.log[.1]` and is listed as extra
+/// beside them at `<coding-assistant home>/audit.log[.1]` and is listed as extra
 /// entries so one listing covers every text log the runtime writes.
 fn log_sources() -> Vec<(PathBuf, Vec<PathBuf>)> {
     let mut sources = Vec::new();
-    if let Some(dir) = codewhale_runtime::runtime_log::log_directory() {
+    if let Some(dir) = coding_assistant_runtime::runtime_log::log_directory() {
         let mut singles = Vec::new();
-        if let Ok(home) = codewhale_config::codewhale_home() {
+        if let Ok(home) = coding_assistant_config::coding_assistant_home() {
             for name in ["audit.log", "audit.log.1"] {
                 let path = home.join(name);
                 if path.is_file() {
@@ -232,14 +232,14 @@ fn log_sources() -> Vec<(PathBuf, Vec<PathBuf>)> {
 /// access to legacy dumps; explicit profiles never expose ambient diagnostics.
 fn crash_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    if let Ok(home) = codewhale_config::codewhale_home() {
+    if let Ok(home) = coding_assistant_config::coding_assistant_home() {
         let dir = home.join("crashes");
         if dir.is_dir() {
             dirs.push(dir);
         }
     }
-    if !codewhale_config::codewhale_home_is_explicit()
-        && let Ok(home) = codewhale_config::legacy_deepseek_home()
+    if !coding_assistant_config::coding_assistant_home_is_explicit()
+        && let Ok(home) = coding_assistant_config::legacy_deepseek_home()
     {
         let dir = home.join("crashes");
         if dir.is_dir() && !dirs.contains(&dir) {
@@ -302,13 +302,13 @@ pub(super) async fn read_log(
     let name = safe_entry_name(&name)?;
     let body = tokio::task::spawn_blocking(move || {
         // The audit trail is listed beside the log dir; resolve it from the
-        // codewhale home rather than the log directory.
+        // coding-assistant home rather than the log directory.
         if name == "audit.log" || name == "audit.log.1" {
-            let home = codewhale_config::codewhale_home()
+            let home = coding_assistant_config::coding_assistant_home()
                 .map_err(|error| ApiError::internal(format!("home unavailable: {error}")))?;
             return read_named_window(&home, &name, query);
         }
-        let dir = codewhale_runtime::runtime_log::log_directory()
+        let dir = coding_assistant_runtime::runtime_log::log_directory()
             .ok_or_else(|| ApiError::not_found("no log directory"))?;
         read_named_window(&dir, &name, query)
     })
@@ -390,7 +390,7 @@ pub(super) async fn process_info(State(_state): State<RuntimeApiState>) -> Json<
     Json(json!({
         "pid": std::process::id(),
         "version": env!("CARGO_PKG_VERSION"),
-        "commit": option_env!("CODEWHALE_BUILD_COMMIT").unwrap_or("unknown"),
+        "commit": option_env!("CODING_ASSISTANT_BUILD_COMMIT").unwrap_or("unknown"),
         "started_at": started_at,
         "uptime_seconds": uptime_secs,
         "executable": executable,
@@ -406,16 +406,16 @@ mod tests {
 
     #[test]
     fn explicit_profile_never_lists_ambient_crashes() {
-        use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
+        use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
         let _lock = lock_test_env();
         let tmp = tempfile::tempdir().expect("temp");
         let _home = EnvVarGuard::set("HOME", tmp.path());
-        for base in [".codewhale", ".deepseek"] {
+        for base in [".coding-assistant", ".deepseek"] {
             std::fs::create_dir_all(tmp.path().join(base).join("crashes"))
                 .expect("ambient fixture");
         }
         let profile = tmp.path().join("selected");
-        let _profile = EnvVarGuard::set("CODEWHALE_HOME", &profile);
+        let _profile = EnvVarGuard::set("CODING_ASSISTANT_HOME", &profile);
         assert!(crash_dirs().is_empty(), "no fallback for a fresh profile");
         let selected = profile.join("crashes");
         std::fs::create_dir_all(&selected).expect("selected fixture");
@@ -424,9 +424,9 @@ mod tests {
 
     #[test]
     fn invalid_profile_does_not_fall_back_to_ambient_crashes() {
-        let _lock = codewhale_engine::test_support::lock_test_env();
+        let _lock = coding_assistant_engine::test_support::lock_test_env();
         let _profile =
-            codewhale_engine::test_support::EnvVarGuard::set("CODEWHALE_HOME", "relative-profile");
+            coding_assistant_engine::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", "relative-profile");
         assert!(crash_dirs().is_empty());
     }
 

@@ -1,22 +1,22 @@
 {
-  "name": "codewhale-vscode",
-  "displayName": "Codewhale",
-  "description": "Official Codewhale VS Code extension: agentic chat in the secondary sidebar over the local Engine Runtime API, with editor context, streaming turns, approvals, and terminal parity.",
+  "name": "coding-assistant-vscode",
+  "displayName": "CodingAssistant",
+  "description": "Official Coding Assistant VS Code extension: agentic chat in the secondary sidebar over the local Engine Runtime API, with editor context, streaming turns, approvals, and terminal parity.",
   "version": "0.10.6",
-  "publisher": "codewhale",
+  "publisher": "coding-assistant",
   "license": "MIT",
   "preview": true,
   "icon": "media/icon.png",
-  "homepage": "https://github.com/codewhale-hq/Codewhale#readme",
+  "homepage": "https://github.com/coding-assistant-hq/CodingAssistant#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/codewhale-hq/Codewhale.git",
+    "url": "https://github.com/coding-assistant-hq/CodingAssistant.git",
     "directory": "extensions/vscode"
   },
   "bugs": {
-    "url": "https://github.com/codewhale-hq/Codewhale/issues"
+    "url": "https://github.com/coding-assistant-hq/CodingAssistant/issues"
   },
-  "qna": "https://github.com/codewhale-hq/Codewhale/issues",
+  "qna": "https://github.com/coding-assistant-hq/CodingAssistant/issues",
   "engines": {
     "vscode": "^1.96.2"
   },
@@ -26,7 +26,7 @@
     "Other"
   ],
   "keywords": [
-    "codewhale",
+    "coding-assistant",
     "agent",
     "ai",
     "chat",
@@ -34,61 +34,61 @@
   ],
   "activationEvents": [
     "onStartupFinished",
-    "onCommand:codewhale.ask",
-    "onCommand:codewhale.newChat",
-    "onCommand:codewhale.openTerminal",
-    "onCommand:codewhale.startRuntime",
-    "onCommand:codewhale.checkRuntime",
-    "onCommand:codewhale.setRuntimeToken",
-    "onCommand:codewhale.refreshAgentView",
-    "onCommand:codewhale.refreshSnapshots",
-    "onCommand:codewhale.openRuntimeDocs",
-    "onView:codewhale.chat",
-    "onView:codewhale.chatSecondary"
+    "onCommand:coding-assistant.ask",
+    "onCommand:coding-assistant.newChat",
+    "onCommand:coding-assistant.openTerminal",
+    "onCommand:coding-assistant.startRuntime",
+    "onCommand:coding-assistant.checkRuntime",
+    "onCommand:coding-assistant.setRuntimeToken",
+    "onCommand:coding-assistant.refreshAgentView",
+    "onCommand:coding-assistant.refreshSnapshots",
+    "onCommand:coding-assistant.openRuntimeDocs",
+    "onView:coding-assistant.chat",
+    "onView:coding-assistant.chatSecondary"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "codewhale.ask",
-        "title": "CodeWhale: Ask Codewhale"
+        "command": "coding-assistant.ask",
+        "title": "Coding Assistant: Ask Coding Assistant"
       },
       {
-        "command": "codewhale.newChat",
-        "title": "CodeWhale: New Chat"
+        "command": "coding-assistant.newChat",
+        "title": "Coding Assistant: New Chat"
       },
       {
-        "command": "codewhale.setRuntimeToken",
-        "title": "CodeWhale: Set Runtime Token"
+        "command": "coding-assistant.setRuntimeToken",
+        "title": "Coding Assistant: Set Runtime Token"
       },
       {
-        "command": "codewhale.openTerminal",
-        "title": "CodeWhale: Open Terminal"
+        "command": "coding-assistant.openTerminal",
+        "title": "Coding Assistant: Open Terminal"
       },
       {
-        "command": "codewhale.startRuntime",
-        "title": "CodeWhale: Start Local Runtime"
+        "command": "coding-assistant.startRuntime",
+        "title": "Coding Assistant: Start Local Runtime"
       },
       {
-        "command": "codewhale.checkRuntime",
-        "title": "CodeWhale: Check Runtime"
+        "command": "coding-assistant.checkRuntime",
+        "title": "Coding Assistant: Check Runtime"
       },
       {
-        "command": "codewhale.refreshAgentView",
-        "title": "CodeWhale: Refresh Agent View"
+        "command": "coding-assistant.refreshAgentView",
+        "title": "Coding Assistant: Refresh Agent View"
       },
       {
-        "command": "codewhale.refreshSnapshots",
-        "title": "CodeWhale: Refresh Restore Points"
+        "command": "coding-assistant.refreshSnapshots",
+        "title": "Coding Assistant: Refresh Restore Points"
       },
       {
-        "command": "codewhale.openRuntimeDocs",
-        "title": "CodeWhale: Open Runtime API Docs"
+        "command": "coding-assistant.openRuntimeDocs",
+        "title": "Coding Assistant: Open Runtime API Docs"
       }
     ],
     "keybindings": [
       {
-        "command": "codewhale.ask",
+        "command": "coding-assistant.ask",
         "key": "ctrl+alt+c",
         "mac": "ctrl+alt+c",
         "when": "editorTextFocus"
@@ -97,44 +97,44 @@
     "menus": {
       "editor/context": [
         {
-          "command": "codewhale.ask",
+          "command": "coding-assistant.ask",
           "when": "editorTextFocus",
-          "group": "codewhale"
+          "group": "coding-assistant"
         }
       ]
     },
     "configuration": {
-      "title": "Codewhale",
+      "title": "CodingAssistant",
       "properties": {
-        "codewhale.commandPath": {
+        "coding-assistant.commandPath": {
           "type": "string",
-          "default": "codewhale",
+          "default": "coding-assistant",
           "scope": "machine",
-          "description": "Command or absolute path used to launch Codewhale. Machine-scoped: a workspace cannot point the client at another executable."
+          "description": "Command or absolute path used to launch Coding Assistant. Machine-scoped: a workspace cannot point the client at another executable."
         },
-        "codewhale.runtimeHost": {
+        "coding-assistant.runtimeHost": {
           "type": "string",
           "default": "127.0.0.1",
           "scope": "machine",
-          "description": "Local host used for Codewhale runtime attach checks. Machine-scoped: a workspace cannot retarget the client at another host."
+          "description": "Local host used for Coding Assistant runtime attach checks. Machine-scoped: a workspace cannot retarget the client at another host."
         },
-        "codewhale.runtimePort": {
+        "coding-assistant.runtimePort": {
           "type": "number",
           "default": 7878,
           "minimum": 1,
           "maximum": 65535,
           "scope": "machine",
-          "description": "Local port used for Codewhale runtime attach checks. Machine-scoped: a workspace cannot retarget the client at another port."
+          "description": "Local port used for Coding Assistant runtime attach checks. Machine-scoped: a workspace cannot retarget the client at another port."
         },
-        "codewhale.runtimeToken": {
+        "coding-assistant.runtimeToken": {
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Optional bearer token for authenticated runtime endpoints. Prefer CodeWhale: Set Runtime Token, which stores it in VS Code secret storage.",
-          "deprecationMessage": "Tokens set here live in plaintext settings. Use CodeWhale: Set Runtime Token instead; values entered there take precedence.",
-          "markdownDeprecationMessage": "Tokens set here live in plaintext settings. Use **CodeWhale: Set Runtime Token** instead; a token in secret storage takes precedence."
+          "description": "Optional bearer token for authenticated runtime endpoints. Prefer Coding Assistant: Set Runtime Token, which stores it in VS Code secret storage.",
+          "deprecationMessage": "Tokens set here live in plaintext settings. Use Coding Assistant: Set Runtime Token instead; values entered there take precedence.",
+          "markdownDeprecationMessage": "Tokens set here live in plaintext settings. Use **Coding Assistant: Set Runtime Token** instead; a token in secret storage takes precedence."
         },
-        "codewhale.agentViewRefreshIntervalSeconds": {
+        "coding-assistant.agentViewRefreshIntervalSeconds": {
           "type": "number",
           "default": 15,
           "minimum": 0,
@@ -146,48 +146,48 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "codewhale",
-          "title": "Codewhale",
-          "icon": "media/codewhale.svg",
-          "when": "codewhale.noSecondarySidebar"
+          "id": "coding-assistant",
+          "title": "CodingAssistant",
+          "icon": "media/coding-assistant.svg",
+          "when": "coding-assistant.noSecondarySidebar"
         }
       ],
       "secondarySidebar": [
         {
-          "id": "codewhaleSecondary",
-          "title": "Codewhale",
-          "icon": "media/codewhale.svg",
-          "when": "!codewhale.noSecondarySidebar"
+          "id": "CodingAssistantSecondary",
+          "title": "CodingAssistant",
+          "icon": "media/coding-assistant.svg",
+          "when": "!coding-assistant.noSecondarySidebar"
         }
       ]
     },
     "views": {
-      "codewhale": [
+      "coding-assistant": [
         {
           "type": "webview",
-          "id": "codewhale.chat",
-          "name": "Codewhale",
-          "when": "codewhale.noSecondarySidebar"
+          "id": "coding-assistant.chat",
+          "name": "CodingAssistant",
+          "when": "coding-assistant.noSecondarySidebar"
         },
         {
           "type": "webview",
-          "id": "codewhale.runtimeStatus",
+          "id": "coding-assistant.runtimeStatus",
           "name": "Runtime",
-          "when": "codewhale.noSecondarySidebar"
+          "when": "coding-assistant.noSecondarySidebar"
         }
       ],
-      "codewhaleSecondary": [
+      "CodingAssistantSecondary": [
         {
           "type": "webview",
-          "id": "codewhale.chatSecondary",
-          "name": "Codewhale",
-          "when": "!codewhale.noSecondarySidebar"
+          "id": "coding-assistant.chatSecondary",
+          "name": "CodingAssistant",
+          "when": "!coding-assistant.noSecondarySidebar"
         },
         {
           "type": "webview",
-          "id": "codewhale.runtimeStatus",
+          "id": "coding-assistant.runtimeStatus",
           "name": "Runtime",
-          "when": "!codewhale.noSecondarySidebar"
+          "when": "!coding-assistant.noSecondarySidebar"
         }
       ]
     }

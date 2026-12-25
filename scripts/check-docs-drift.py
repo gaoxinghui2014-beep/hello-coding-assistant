@@ -15,7 +15,7 @@ path exists; this check adds the content half for the commits in a range:
 It also scans live `README*.md`, `docs/`, and `web/gt-catalog/` against the
 live `[workspace.package].version` in `Cargo.toml` for stale pinned GitHub
 URLs (`blob/v0.x.y/`, `tree/v0.x.y/`), stale Docker image tags
-(`ghcr.io/.../codewhale:v0.x.y`), and stale version-framing phrases.
+(`ghcr.io/.../coding-assistant:v0.x.y`), and stale version-framing phrases.
 
 Usage:
     scripts/check-docs-drift.py [--warn-only] [--version-drift-only] [base] [head]
@@ -75,7 +75,7 @@ GITHUB_PINNED_RE = re.compile(
     re.IGNORECASE,
 )
 DOCKER_TAG_RE = re.compile(
-    r"ghcr\.io/[^\s\"')`\\]+/codewhale:v(?P<ver>\d+\.\d+\.\d+)\b",
+    r"ghcr\.io/[^\s\"')`\\]+/coding-assistant:v(?P<ver>\d+\.\d+\.\d+)\b",
     re.IGNORECASE,
 )
 VERSION_FRAMING_RE = re.compile(
@@ -91,10 +91,10 @@ SCREENSHOT_CAPTURE_RE = re.compile(
     r"\b(?:captured|screenshot|real session on published)\b",
     re.IGNORECASE,
 )
-CODEWHALE_ORGS = frozenset({"codewhale-hq", "hmbown"})
+CODING_ASSISTANT_ORGS = frozenset({"coding-assistant-hq", "hmbown"})
 
 ROOT = Path(
-    os.environ.get("CODEWHALE_REPO_ROOT", Path(__file__).resolve().parents[1])
+    os.environ.get("CODING_ASSISTANT_REPO_ROOT", Path(__file__).resolve().parents[1])
 ).resolve()
 
 
@@ -205,7 +205,7 @@ def scan_version_drift(root: Path) -> tuple[str, list[str]]:
         for lineno, line in enumerate(text.splitlines(), 1):
             for match in GITHUB_PINNED_RE.finditer(line):
                 org = match.group("org")
-                if org and org.lower() not in CODEWHALE_ORGS:
+                if org and org.lower() not in CODING_ASSISTANT_ORGS:
                     continue
                 if is_older_version(match.group("ver"), current):
                     findings.append(

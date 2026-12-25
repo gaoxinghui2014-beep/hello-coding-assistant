@@ -1,4 +1,4 @@
-use codewhale_tui_kit::mark::MarkSize;
+use coding_assistant_tui_kit::mark::MarkSize;
 use image::{
     GrayImage, Luma,
     imageops::{FilterType, resize},

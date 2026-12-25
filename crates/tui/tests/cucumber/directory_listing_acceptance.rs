@@ -20,8 +20,8 @@ struct DirectoryListingWorld {
     fixture_records: Vec<serde_json::Value>,
 }
 
-#[given("an offline CodeWhale evaluation workspace")]
-fn offline_codewhale_evaluation_workspace(world: &mut DirectoryListingWorld) {
+#[given("an offline Coding Assistant evaluation workspace")]
+fn offline_coding_assistant_evaluation_workspace(world: &mut DirectoryListingWorld) {
     world.record_dir = Some(TempDir::new().expect("record tempdir"));
 }
 
@@ -33,12 +33,12 @@ fn user_asks(world: &mut DirectoryListingWorld, prompt: String) {
         .record_dir
         .as_ref()
         .expect("offline evaluation workspace should be initialized");
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .args(["eval", "--json", "--shell-command", "echo eval-harness"])
         .arg("--record")
         .arg(record_dir.path())
         .output()
-        .expect("run codewhale eval");
+        .expect("run coding-assistant eval");
 
     assert!(
         output.status.success(),

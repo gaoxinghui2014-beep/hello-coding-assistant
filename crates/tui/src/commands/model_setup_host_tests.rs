@@ -1,6 +1,6 @@
 use crate::commands::CommandResult;
 use crate::tui::app::{App, AppAction};
-use codewhale_config::{ProviderKind, SetupStep};
+use coding_assistant_config::{ProviderKind, SetupStep};
 
 fn run(name: &str, app: &mut App, arg: Option<&str>) -> CommandResult {
     crate::commands::execute(&format!("/{name} {}", arg.unwrap_or_default()), app)
@@ -13,7 +13,7 @@ mod provider {
     }
     use crate::test_support::lock_test_env;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn create_test_app() -> App {
@@ -21,8 +21,8 @@ mod provider {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("."))
         };
         let mut app = App::new(options, &Config::default());
-        app.ui_locale = codewhale_localization::Locale::En;
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.ui_locale = coding_assistant_localization::Locale::En;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app
     }
 
@@ -45,7 +45,7 @@ mod provider {
             let message = result.message.expect("tombstone message");
             assert!(message.contains("non-runnable"), "{identity}: {message}");
             assert!(message.contains("GEMINI_API_KEY"), "{identity}: {message}");
-            assert_eq!(app.api_provider, codewhale_config::ProviderKind::Deepseek);
+            assert_eq!(app.api_provider, coding_assistant_config::ProviderKind::Deepseek);
 
             let result = provider(&mut app, Some(&format!("setup {identity}")));
             assert!(result.is_error && result.action.is_none());
@@ -404,7 +404,7 @@ mod provider {
         assert!(msg.contains("Already on provider"));
         assert!(result.action.is_none());
         app.provider_identity = Some(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .builtin_provider_identity(ProviderKind::Ollama)
                 .unwrap(),
         );
@@ -499,22 +499,22 @@ mod provider {
                         assert_eq!(provider.as_str(), provider_name);
                         assert_eq!(model.as_deref(), Some(alias));
                         let row =
-                            codewhale_config::descriptors::compatibility_for_id(provider.as_str())
+                            coding_assistant_config::descriptors::compatibility_for_id(provider.as_str())
                                 .expect("command descriptor");
                         let official_base_url = row.base_url;
                         let intrinsic = row.kind;
                         assert_eq!(
-                            codewhale_config::route::resolve_model(
+                            coding_assistant_config::route::resolve_model(
                                 intrinsic,
                                 model.as_deref().expect("command model"),
                                 Some(official_base_url),
                             )
                             .unwrap()
                             .wire_id,
-                            codewhale_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT
+                            coding_assistant_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT
                         );
                         app.reasoning_effort =
-                            codewhale_engine::reasoning_preference::ReasoningEffort::Max;
+                            coding_assistant_engine::reasoning_preference::ReasoningEffort::Max;
                         app.reasoning_effort_preference = None;
                         app.apply_provider_switch_reasoning_effort(
                             intrinsic,
@@ -524,9 +524,9 @@ mod provider {
                         assert_eq!(
                             app.reasoning_effort,
                             if alias == "deepseek-chat" {
-                                codewhale_engine::reasoning_preference::ReasoningEffort::Off
+                                coding_assistant_engine::reasoning_preference::ReasoningEffort::Off
                             } else {
-                                codewhale_engine::reasoning_preference::ReasoningEffort::High
+                                coding_assistant_engine::reasoning_preference::ReasoningEffort::High
                             },
                             "{provider:?} {alias}"
                         );
@@ -560,7 +560,7 @@ mod provider {
         assert_eq!(provider.as_str(), ProviderKind::Deepseek.as_str());
         assert_eq!(model, "deepseek-reasoner");
         assert_eq!(
-            codewhale_config::route::resolve_model(
+            coding_assistant_config::route::resolve_model(
                 ProviderKind::Deepseek,
                 &model,
                 Some("https://models.example/v1"),
@@ -569,7 +569,7 @@ mod provider {
             .wire_id,
             "deepseek-reasoner"
         );
-        app.reasoning_effort = codewhale_engine::reasoning_preference::ReasoningEffort::Max;
+        app.reasoning_effort = coding_assistant_engine::reasoning_preference::ReasoningEffort::Max;
         app.reasoning_effort_preference = None;
         app.apply_provider_switch_reasoning_effort(
             ProviderKind::Deepseek,
@@ -578,20 +578,20 @@ mod provider {
         );
         assert_eq!(
             app.reasoning_effort,
-            codewhale_engine::reasoning_preference::ReasoningEffort::Max,
+            coding_assistant_engine::reasoning_preference::ReasoningEffort::Max,
             "custom endpoint owns alias semantics"
         );
 
         app.reasoning_effort_preference =
-            Some(codewhale_engine::reasoning_preference::ReasoningEffort::Max);
+            Some(coding_assistant_engine::reasoning_preference::ReasoningEffort::Max);
         app.apply_provider_switch_reasoning_effort(
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             Some(&model),
         );
         assert_eq!(
             app.reasoning_effort,
-            codewhale_engine::reasoning_preference::ReasoningEffort::Max,
+            coding_assistant_engine::reasoning_preference::ReasoningEffort::Max,
             "explicit effort must beat compatibility inference"
         );
     }
@@ -599,9 +599,9 @@ mod provider {
     #[test]
     fn provider_fallback_status_and_reset_use_configured_chain() {
         let mut app = create_test_app();
-        app.provider_chain = Some(codewhale_config::ProviderChain::new(
-            codewhale_config::ProviderKind::Deepseek,
-            &[codewhale_config::ProviderKind::Openrouter],
+        app.provider_chain = Some(coding_assistant_config::ProviderChain::new(
+            coding_assistant_config::ProviderKind::Deepseek,
+            &[coding_assistant_config::ProviderKind::Openrouter],
         ));
 
         let status = provider(&mut app, Some("fallback"));
@@ -629,13 +629,13 @@ mod provider {
     #[test]
     fn provider_fallback_reset_targets_primary_even_when_on_fallback() {
         let _lock = lock_test_env();
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.openrouter.api_key = Some("fixture-fallback-key".to_string());
         let config = {
             let __cw_config_init_0_0 = Some("deepseek".to_string());
             let __cw_config_init_0_1 = vec![ProviderKind::Openrouter];
             let __cw_config_init_0_2 = Some(providers);
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_0_value.provider = __cw_config_init_0_0;
             __cw_config_init_0_value.fallback_providers = __cw_config_init_0_1;
@@ -647,9 +647,9 @@ mod provider {
             &config,
         );
         app.api_provider = ProviderKind::Deepseek;
-        app.provider_chain = Some(codewhale_config::ProviderChain::new(
-            codewhale_config::ProviderKind::Deepseek,
-            &[codewhale_config::ProviderKind::Openrouter],
+        app.provider_chain = Some(coding_assistant_config::ProviderChain::new(
+            coding_assistant_config::ProviderKind::Deepseek,
+            &[coding_assistant_config::ProviderKind::Openrouter],
         ));
         // Simulate having already fallen back to the secondary provider.
         // The secondary route is admitted from the captured fixture config.
@@ -698,7 +698,7 @@ mod setup {
         run("setup", app, args)
     }
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_app() -> App {

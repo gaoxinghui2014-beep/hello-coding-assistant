@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_runtime::credentials::context::McpAccountConnector;
+use coding_assistant_runtime::credentials::context::McpAccountConnector;
 
 mod account;
 use crate::mcp::account_connector::SERVER;
@@ -53,7 +53,7 @@ pub(super) struct WorkspaceMcpAuth {
     workspace: PathBuf,
     plugins: parking_lot::Mutex<PluginGrants>,
     config: std::sync::Weak<parking_lot::RwLock<Config>>,
-    base: Arc<dyn codewhale_runtime::credentials::AuthContext>,
+    base: Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     bearers: parking_lot::RwLock<HashMap<String, WorkspaceMcpBearer>>,
 }
 
@@ -78,7 +78,7 @@ impl WorkspaceMcpAuth {
     }
 }
 
-impl codewhale_runtime::credentials::AuthContext for WorkspaceMcpAuth {
+impl coding_assistant_runtime::credentials::AuthContext for WorkspaceMcpAuth {
     fn env(&self, name: &str) -> Option<String> {
         self.base.env(name)
     }
@@ -168,7 +168,7 @@ impl RuntimeThreadManager {
     pub fn workspace_mcp_auth_context(
         &self,
         workspace: &Path,
-    ) -> Arc<dyn codewhale_runtime::credentials::AuthContext> {
+    ) -> Arc<dyn coding_assistant_runtime::credentials::AuthContext> {
         if self.host_profile.is_acp() || self.config.read().runtime_chat_isolated {
             return self.mcp_auth_context();
         }
@@ -217,7 +217,7 @@ impl RuntimeThreadManager {
         &self,
         workspace: &Path,
         server: &str,
-        entry: &codewhale_mcp::config::McpServerConfig,
+        entry: &coding_assistant_mcp::config::McpServerConfig,
         binding: &str,
         lease: &str,
         token: String,
@@ -319,7 +319,7 @@ impl RuntimeThreadManager {
         true
     }
 
-    pub fn mcp_auth_context(&self) -> Arc<dyn codewhale_runtime::credentials::AuthContext> {
+    pub fn mcp_auth_context(&self) -> Arc<dyn coding_assistant_runtime::credentials::AuthContext> {
         Arc::clone(&self.manager_cfg.mcp_auth_context.0)
     }
 }

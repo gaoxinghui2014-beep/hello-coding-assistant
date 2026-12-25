@@ -40,7 +40,7 @@
 
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 
-use codewhale_palette::{self as palette, AA_BODY_CONTRAST, UiTheme};
+use coding_assistant_palette::{self as palette, AA_BODY_CONTRAST, UiTheme};
 
 /// Minimum frame size that earns the texture. Below this, content and
 /// controls own every cell. Mirrors the ambient-life floors.
@@ -216,7 +216,7 @@ pub fn apply_focus_texture(
                     }
                     stats.cells_examined += 1;
                     let dot = if ascii_safe {
-                        codewhale_tui_kit::glyphs::ascii_fallback(GRAIN_DOT).unwrap_or(".")
+                        coding_assistant_tui_kit::glyphs::ascii_fallback(GRAIN_DOT).unwrap_or(".")
                     } else {
                         GRAIN_DOT
                     };
@@ -246,7 +246,7 @@ mod tests {
     /// Whale Flat deliberately leaves its shell surface terminal-owned, so it
     /// is not a valid fixture for tests that exercise RGB scrim blending.
     fn theme() -> UiTheme {
-        let theme = codewhale_palette::ThemeId::Dracula.ui_theme();
+        let theme = coding_assistant_palette::ThemeId::Dracula.ui_theme();
         assert!(palette::resolvable_rgb(theme.surface_bg).is_some());
         assert!(palette::resolvable_rgb(theme.text_dim).is_some());
         theme

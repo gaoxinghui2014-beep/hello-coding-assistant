@@ -5,12 +5,12 @@
 //! bound. What is pinned here is which endpoint this `serve` run picks, and
 //! that it picks the same one however the store was spelled.
 use super::*;
-use codewhale_engine::test_support::{EnvVarGuard, lock_test_env};
+use coding_assistant_engine::test_support::{EnvVarGuard, lock_test_env};
 
-fn inputs() -> codewhale_paths::daemon_socket::SocketPathInputs {
-    codewhale_paths::daemon_socket::SocketPathInputs {
+fn inputs() -> coding_assistant_paths::daemon_socket::SocketPathInputs {
+    coding_assistant_paths::daemon_socket::SocketPathInputs {
         explicit: None,
-        codewhale_home_override: None,
+        coding_assistant_home_override: None,
         xdg_runtime_dir: None,
         user_home: Some(PathBuf::from("/cw-test-home/whale")),
         macos: false,
@@ -18,12 +18,12 @@ fn inputs() -> codewhale_paths::daemon_socket::SocketPathInputs {
 }
 
 fn default_socket() -> PathBuf {
-    PathBuf::from("/cw-test-home/whale/.codewhale/run/daemon.sock")
+    PathBuf::from("/cw-test-home/whale/.coding-assistant/run/daemon.sock")
 }
 
 fn temp_root(tag: &str) -> PathBuf {
     let root =
-        codewhale_engine::test_support::test_scratch_dir(&format!("cw-control-socket-{tag}"));
+        coding_assistant_engine::test_support::test_scratch_dir(&format!("cw-control-socket-{tag}"));
     std::fs::create_dir_all(&root).expect("fixture root");
     root
 }
@@ -136,15 +136,15 @@ async fn the_runtime_dir_override_reaches_the_control_endpoint() -> Result<()> {
     let _env = lock_test_env();
     // A short root on purpose: unix socket paths have a hard kernel limit, and
     // a fixture under the (long) macOS temp dir cannot hold a derived name.
-    let root = std::env::var_os("CODEWHALE_TEST_SHORT_TMPDIR")
+    let root = std::env::var_os("CODING_ASSISTANT_TEST_SHORT_TMPDIR")
         .map_or_else(|| PathBuf::from("/tmp"), PathBuf::from)
         .join(format!("cw-control-socket-env-{}", std::process::id()));
     let home = root.join("home");
     let store = root.join("runtime-store");
     std::fs::create_dir_all(&home)?;
     std::fs::create_dir_all(&store)?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
-    let _runtime_dir = EnvVarGuard::set("CODEWHALE_RUNTIME_DIR", &store);
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+    let _runtime_dir = EnvVarGuard::set("CODING_ASSISTANT_RUNTIME_DIR", &store);
 
     let resolved = store_selected_control_socket(None, &store).await?;
     let name = derived_name(&resolved);
@@ -154,7 +154,7 @@ async fn the_runtime_dir_override_reaches_the_control_endpoint() -> Result<()> {
         resolved.display()
     );
     assert!(
-        resolved.starts_with(codewhale_paths::resolve_root_owned_ancestors(&home)),
+        resolved.starts_with(coding_assistant_paths::resolve_root_owned_ancestors(&home)),
         "the derived endpoint stays beside the well-known one, got {}",
         resolved.display()
     );

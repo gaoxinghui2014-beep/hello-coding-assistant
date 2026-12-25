@@ -3,7 +3,7 @@
 > 英文原文：[SANDBOX.md](../SANDBOX.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-Codewhale 可以执行由模型提出的 shell 命令。审批策略、感知工作区的工具，
+Coding Assistant 可以执行由模型提出的 shell 命令。审批策略、感知工作区的工具，
 以及操作系统层面的命令包装器，这三套是彼此独立的控制手段：一次审批不等于沙箱，
 选择 `workspace-write` 也不代表当前平台真的提供了可用的操作系统包装器。
 
@@ -12,7 +12,7 @@ Codewhale 可以执行由模型提出的 shell 命令。审批策略、感知工
 
 ## 平台概览
 
-| 机制 | 平台 | 选择方式 | Codewhale 报告的结果 |
+| 机制 | 平台 | 选择方式 | Coding Assistant 报告的结果 |
 |---|---|---|---|
 | Seatbelt（`sandbox-exec`） | macOS | 运行时探测成功时自动启用 | `macos-seatbelt` |
 | Bubblewrap（`/usr/bin/bwrap`） | Linux | 默认启用，前提是已安装且探测包装运行成功；`prefer_bwrap = false` 可退出 | `linux-bwrap` |
@@ -21,12 +21,12 @@ Codewhale 可以执行由模型提出的 shell 命令。审批策略、感知工
 | 兼容 OpenSandbox 的服务 | 任何受支持的主机 | `sandbox_backend = "opensandbox"` | 外部执行路径 |
 
 仓库里有一份面向未来的 Windows 辅助程序契约（helper contract）。它没有接入
-子命令的启动流程，所以 Codewhale 不会对外声明它是生效中的沙箱。光有沙箱
+子命令的启动流程，所以 Coding Assistant 不会对外声明它是生效中的沙箱。光有沙箱
 源码，不能证明某条命令真的被限制过。
 
 ## macOS：Seatbelt
 
-Codewhale 用一个最小 profile 探测 `/usr/bin/sandbox-exec`。当探测通过、
+Coding Assistant 用一个最小 profile 探测 `/usr/bin/sandbox-exec`。当探测通过、
 并且选定的 `SandboxPolicy` 要求沙箱时，子命令外面会套上一层生成的
 Seatbelt profile。
 
@@ -39,7 +39,7 @@ Seatbelt profile。
   自己的地址（包括回环地址）都被拒绝，只有 `HTTP_PROXY`、`HTTPS_PROXY` 或
   `ALL_PROXY` 指定的本地代理服务器端口例外；其他本地套接字仍被拒绝。
 
-探测失败，或 `sandbox-exec` 不可用时，Codewhale 会报告未启用操作系统沙箱，
+探测失败，或 `sandbox-exec` 不可用时，Coding Assistant 会报告未启用操作系统沙箱，
 直接启动命令，不套 Seatbelt 包装器。这条回退路径上也不会打任何 Seatbelt 标记。
 
 ## Linux：默认启用的 bubblewrap
@@ -51,7 +51,7 @@ prefer_bwrap = false
 ```
 
 只有当 `/usr/bin/bwrap` 是普通的可执行文件，且一次实际的包装探测运行证明
-它能在这台主机上创建命名空间时，Codewhale 才会选用 bubblewrap —— 仅有可执行
+它能在这台主机上创建命名空间时，Coding Assistant 才会选用 bubblewrap —— 仅有可执行
 位会骗人：在限制用户命名空间的主机上（例如开启了 `kernel.apparmor_restrict_unprivileged_userns`
 的 Ubuntu 24.04），每条被包装的命令都会失败，而不是以未沙箱化方式运行。
 包装器根据解析后的 `SandboxPolicy` 推导自己的挂载点和网络命名空间：
@@ -82,19 +82,19 @@ prefer_bwrap = false
 这样，子进程看到的是一个只读的根视图。在 `workspace-write` 下，每一个安全且
 确实存在的策略根都会以读写方式挂载：工作目录、配置的额外根目录、未被排除的
 `/tmp` 和 `TMPDIR`，以及经过校验的 Git worktree 元数据根。已经存在的
-`.codewhale` 和 `.deepseek` 子路径，会在可写父目录挂好之后重新挂为只读。不存在的
+`.coding-assistant` 和 `.deepseek` 子路径，会在可写父目录挂好之后重新挂为只读。不存在的
 路径、非目录路径以及 `/`，都不会被提升为可写挂载。
 
 在 `read-only` 下没有任何可写绑定，所以工作目录仍留在只读根视图里。
 `--unshare-all` 默认隔离网络命名空间；只有当策略中的 `network_access` 为 true
-时，Codewhale 才补上 `--share-net`。智能体的 `read_only: true` shell 模式只在 Full
+时，Coding Assistant 才补上 `--share-net`。智能体的 `read_only: true` shell 模式只在 Full
 Access（完全访问）下开启网络（见 [子智能体](SUBAGENTS.md)）；此时它与联网的
 `workspace-write` shell 一样共享主机网络命名空间，包括回环地址和抽象 unix 套接字，
 bubblewrap 对两者都不做过滤。`danger-full-access` 和 `external-sandbox`
 完全绕过本地包装器。
 
 如果用户选择退出，或者 `/usr/bin/bwrap` 不存在、不可执行、或实际上无法
-限制子进程，Codewhale 会报告 `none`，直接启动命令，不带任何 Linux 操作
+限制子进程，Coding Assistant 会报告 `none`，直接启动命令，不带任何 Linux 操作
 系统包装器。这里没有回退做法：不会只打个标记，就把它当成另一种 Linux 沙箱。
 
 在 Linux 上获得强制力，请另行安装 bubblewrap：
@@ -103,7 +103,7 @@ bubblewrap 对两者都不做过滤。`danger-full-access` 和 `external-sandbox
 - Fedora：`dnf install bubblewrap`
 - Arch：`pacman -S bubblewrap`
 
-Codewhale 不自带 bubblewrap。
+Coding Assistant 不自带 bubblewrap。
 
 ## Windows：不声明任何操作系统沙箱
 
@@ -116,28 +116,28 @@ Windows 上的命令路径目前报告未启用操作系统沙箱。源码树里
 - 注册表隔离；
 - 受限令牌（restricted token）或 AppContainer 隔离。
 
-Windows 主机的权限和审批策略仍然适用，但它们不是 Codewhale 的操作系统命令沙箱。
+Windows 主机的权限和审批策略仍然适用，但它们不是 Coding Assistant 的操作系统命令沙箱。
 
 ## Linux 的进程加固不等于命令沙箱
 
-在 Linux 上启动时，Codewhale 会尽力对自己的进程设置 `PR_SET_DUMPABLE=0`、
+在 Linux 上启动时，Coding Assistant 会尽力对自己的进程设置 `PR_SET_DUMPABLE=0`、
 `PR_SET_NO_NEW_PRIVS=1` 和 `RLIMIT_CORE=0`。任何一项失败都会记录日志，
 启动继续进行。这些控制可以降低进程被窥探、权限被提升以及产生 core dump 的风险；
 它们不为子命令建立文件系统或网络隔离，也不会被列为沙箱后端。
 
 唯一的例外是启动姿态（posture）本身。当启动沙箱模式解析为
-`danger-full-access`（通过 `CODEWHALE_SANDBOX_MODE` 或配置文件里的
-`sandbox_mode` 键）时，Codewhale 会跳过 `PR_SET_NO_NEW_PRIVS`，好让
+`danger-full-access`（通过 `CODING_ASSISTANT_SANDBOX_MODE` 或配置文件里的
+`sandbox_mode` 键）时，Coding Assistant 会跳过 `PR_SET_NO_NEW_PRIVS`，好让
 `sudo`/`su`/setuid 辅助程序能在智能体的 shell 里照常工作（#5723）——
 Full Access（完全访问）指的就是这种姿态。任何更窄的启动姿态都会保留该标志作为纵深防御，
-而 `CODEWHALE_NO_NEW_PRIVS` 可以双向覆盖姿态（#5413）：假值一律跳过该标志，
+而 `CODING_ASSISTANT_NO_NEW_PRIVS` 可以双向覆盖姿态（#5413）：假值一律跳过该标志，
 真值一律设置它。该标志对整个进程树都不可逆，所以只能在启动时决定；会话内单次调用升级沙箱，
 也无法解除它。
 
 ## 外部 OpenSandbox 执行
 
 配置 `sandbox_backend = "opensandbox"` 后，shell 执行会发往配置好的、兼容
-OpenSandbox 的 HTTP 端点，而不是在本地启动子进程。Codewhale 会校验请求与响应
+OpenSandbox 的 HTTP 端点，而不是在本地启动子进程。Coding Assistant 会校验请求与响应
 的契约，但隔离保证归所配置的服务及其运维方所有。
 
 ```toml
@@ -154,7 +154,7 @@ sandbox_api_key = "YOUR_API_KEY"
 
 ### 命名沙箱配置档
 
-Codewhale 定义了四个命名沙箱配置档（`SandboxProfile`）：
+Coding Assistant 定义了四个命名沙箱配置档（`SandboxProfile`）：
 
 | 配置档 | 策略 | 默认 | 说明 |
 |---|---|---|---|
@@ -163,9 +163,9 @@ Codewhale 定义了四个命名沙箱配置档（`SandboxProfile`）：
 | `strict` | `workspace-write`（无网络，排除 `/tmp` 和 `TMPDIR`） | | 最严格的可写姿态；不开放共享宿主机临时目录且无网络 |
 | `off` | `danger-full-access` | | 完全绕过本地操作系统包装器 |
 
-### 项目覆盖（`.codewhale/sandbox.toml`）
+### 项目覆盖（`.coding-assistant/sandbox.toml`）
 
-工作区可以附带可选的 `.codewhale/sandbox.toml` 覆盖文件，用来自定义当前生效的沙箱配置档与内核强制规则：
+工作区可以附带可选的 `.coding-assistant/sandbox.toml` 覆盖文件，用来自定义当前生效的沙箱配置档与内核强制规则：
 
 ```toml
 extends = "strict"           # workspace | read-only | strict | off
@@ -175,11 +175,11 @@ read_write = ["target"]      # 额外的可写目录
 deny = ["secrets/*.key", "**/*.pem"]
 ```
 
-- **单调收紧：** 仓库级 `.codewhale/sandbox.toml` 只能收窄调用方当前的策略——绝不能把 `workspace` 或 `read-only` 放宽为 `off`，不能在调用方禁用网络时重新开启网络，并且将 `read_write` 严格限制在工作区内部（在 `read-only` 模式下忽略 `read_write`）。符号链接形式的 `.codewhale` 目录或 `sandbox.toml` 文件以及控制字符均会被拒绝。
+- **单调收紧：** 仓库级 `.coding-assistant/sandbox.toml` 只能收窄调用方当前的策略——绝不能把 `workspace` 或 `read-only` 放宽为 `off`，不能在调用方禁用网络时重新开启网络，并且将 `read_write` 严格限制在工作区内部（在 `read-only` 模式下忽略 `read_write`）。符号链接形式的 `.coding-assistant` 目录或 `sandbox.toml` 文件以及控制字符均会被拒绝。
 - **默认拒绝 glob：** `~/.ssh`、`~/.aws`、`.env` 和 `.env.*` 在所有沙箱化配置档中默认保持阻断（无论是否存在覆盖文件）。
 - **macOS（Seatbelt）：** `read_only` 生成后匹配优先的 `(deny file-write* (subpath ...))` 规则，`deny` glob 会编译为锚定的 `(deny file-read* file-write* (regex #"..."))` 规则并由内核强制执行。
 - **Linux（bubblewrap）：** `read_only` 路径会在可写绑定之后以 `--ro-bind` 重新挂载，`deny` glob 会展开为匹配路径并用 `--tmpfs`（目录）或 `--ro-bind /dev/null`（文件）遮蔽；网络命名空间隔离（使用 `--unshare-all` 而不传 `--share-net`）仅在 Linux 上提供。
-- **Windows：** 不对外声明本地操作系统沙箱包装器；`.codewhale/sandbox.toml` 在 Windows 上不会创建操作系统级文件系统或网络隔离。
+- **Windows：** 不对外声明本地操作系统沙箱包装器；`.coding-assistant/sandbox.toml` 在 Windows 上不会创建操作系统级文件系统或网络隔离。
 
 本地 `sandbox_mode` 的取值有：
 
@@ -197,22 +197,22 @@ sandbox_mode = "workspace-write" # read-only | workspace-write | danger-full-acc
   跳过 `PR_SET_NO_NEW_PRIVS` 进程加固标志，让 `sudo`/setuid 工作流继续可用
   （#5723）；见上面的进程加固一节。
 - `external-sandbox` 表示执行已经在外部隔离，因此不再套第二层本地包装器。
-- 没有选中任何包装器时，shell 命令运行时就没有 Codewhale 的操作系统隔离。
+- 没有选中任何包装器时，shell 命令运行时就没有 Coding Assistant 的操作系统隔离。
   审批规则和感知工作区的原生文件工具仍是彼此独立的控制手段。
 
 `sandbox_mode` 和外部后端都有规范的环境变量覆盖方式：
 
-- `CODEWHALE_SANDBOX_MODE`
-- `CODEWHALE_SANDBOX_BACKEND`
-- `CODEWHALE_SANDBOX_URL`
-- `CODEWHALE_SANDBOX_API_KEY`
+- `CODING_ASSISTANT_SANDBOX_MODE`
+- `CODING_ASSISTANT_SANDBOX_BACKEND`
+- `CODING_ASSISTANT_SANDBOX_URL`
+- `CODING_ASSISTANT_SANDBOX_API_KEY`
 
-`CODEWHALE_PREFER_BWRAP`（旧别名 `DEEPSEEK_PREFER_BWRAP`）可显式覆盖此偏好；
+`CODING_ASSISTANT_PREFER_BWRAP`（旧别名 `DEEPSEEK_PREFER_BWRAP`）可显式覆盖此偏好；
 顶层 `prefer_bwrap` 配置项是持久设置。
 
 ## 诊断与失败归因
 
-`codewhale setup --status`、`codewhale doctor`、`codewhale doctor --json` 以及
+`coding-assistant setup --status`、`coding-assistant doctor`、`coding-assistant doctor --json` 以及
 `diagnostics` 工具，都会先应用解析后的 bubblewrap 偏好，再报告本地可用的
 包装器。只要某条命令的策略不要求沙箱，它仍然可以绕过这个包装器。在 Linux 上，
 仅仅找到某个与沙箱相关的系统调用或源码模块，并不会让 `sandbox_available`
@@ -224,7 +224,7 @@ sandbox_mode = "workspace-write" # read-only | workspace-write | danger-full-acc
 - Bubblewrap 的设置错误必须以 `bwrap:` 开头；bwrap 文件系统视图报出的只读
   文件系统错误，也能标识出这条边界。
 - 子命令报出的通用 `Permission denied` 或 `Operation not permitted`，
-  本身不能证明是 Codewhale 的沙箱挡下了它。
+  本身不能证明是 Coding Assistant 的沙箱挡下了它。
 - 没在沙箱中运行的命令一旦失败，永远不会被标成沙箱拒绝。
 
 ## 局限

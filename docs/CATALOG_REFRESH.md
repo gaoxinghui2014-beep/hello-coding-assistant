@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/CATALOG_REFRESH.md](zh_hans/CATALOG_REFRESH.md)。
 
-How Codewhale keeps model metadata current — what already auto-updates, what
+How Coding Assistant keeps model metadata current — what already auto-updates, what
 is hand-maintained, and what a scheduled catalog job should (and should not) do.
 
 Related docs: [`MODELS_AND_PROVIDERS.md`](./MODELS_AND_PROVIDERS.md) (single
@@ -18,7 +18,7 @@ owner for model-ID resolution, per-provider `models` naming rules, signed
 | Question | Answer |
 |---|---|
 | Do users need a special model just to refresh models? | **No.** |
-| Does Codewhale auto-update the public model catalog? | **Yes, at runtime**, from [Models.dev](https://models.dev/catalog.json), ~24 h TTL. |
+| Does Coding Assistant auto-update the public model catalog? | **Yes, at runtime**, from [Models.dev](https://models.dev/catalog.json), ~24 h TTL. |
 | Is the offline bundled seed refreshed automatically? | **Yes, by pull request.** `.github/workflows/catalog-refresh.yml` runs daily, regenerates the seed and opens one PR; a maintainer reviews and merges it. Nothing is pushed to `main`. CI still fails a hand edit (`seed render --check`) and a pin nobody re-locked (`seed age --max-days 30`). |
 | Should an LLM rewrite catalog JSON? | **No.** Ingest is deterministic public JSON. An LLM can *review* a PR, not own the source of truth. |
 
@@ -31,26 +31,26 @@ The shared catalog compiler applies these layers from lowest to highest:
 ```
 0 bundled Models.dev
 10 live Models.dev
-12 Codewhale corrections (applied to layers 0 and 10 as they load)
+12 Coding Assistant corrections (applied to layers 0 and 10 as they load)
 15 verified cloud facts (optional, off by default)
 20 exact provider-owned live roster
-25 Codewhale account roster
+25 Coding Assistant account roster
 30 config.toml
 40 user overrides
 policy DENY (final)
 ```
 
-Codewhale corrections live in `crates/config/assets/catalog_corrections.json`.
+Coding Assistant corrections live in `crates/config/assets/catalog_corrections.json`.
 They are field patches in the cloud-facts `ModelFact` shape, applied by the same
 patch code to every Models.dev row, offline seed and live refresh alike, so a
 correction holds on every install. Use one when an upstream fact is true but
-misleading for a Codewhale route: `pricing_withheld` (a reason) clears the price
+misleading for a Coding Assistant route: `pricing_withheld` (a reason) clears the price
 so the route reports it as unknown, for tiered rates, plan quota and billing
 surfaces the catalog cannot tell apart; `max_output` and the other fields patch
 limits. Every entry carries its reason. Corrections only fix rows that exist,
 never add or hide one, and signed cloud facts can still override them. A
 corrected row keeps its own source; a price a correction owns reports
-`CatalogSource::CodewhaleBundled` as its price source. Do not hand-edit the offline seed
+`CatalogSource::CodingAssistantBundled` as its price source. Do not hand-edit the offline seed
 to hold a value back: a live refresh replaces the seed row, so the hold would
 work only offline.
 
@@ -81,7 +81,7 @@ Key code:
 | Compile + provenance | `crates/config/src/catalog.rs` | Ordered sources, independent price provenance, policy deny, id normalization |
 | Provider lake merge | `crates/engine/src/provider_lake.rs` | Shared catalog projection with exact route-scoped provider authority |
 | Offline seed asset | `crates/config/assets/models_dev.bundled.json` | Compact offline fallback only (`_meta.role` says so) |
-| Codewhale corrections | `crates/config/assets/catalog_corrections.json` | Field patches applied to every Models.dev row (`crates/config/src/catalog/corrections.rs`) |
+| Coding Assistant corrections | `crates/config/assets/catalog_corrections.json` | Field patches applied to every Models.dev row (`crates/config/src/catalog/corrections.rs`) |
 | Validation and generator script | `scripts/catalog/catalog_models_dev.py` | Secret-free fetch/validate, seed lock/render/age and `seed discover` (#4117) |
 | Scheduled refresh | `.github/workflows/catalog-refresh.yml` | Daily PR that re-locks, discovers new models and regenerates the web facts |
 | Script tests | `scripts/catalog/catalog_models_dev_test.py` | Offline shape/scrub checks |
@@ -94,9 +94,9 @@ When the TUI/runtime starts (and is not disabled):
 
 1. Seed pickers from the **on-disk cache** if present (even if stale).
 2. If the cache is missing or older than **24 hours**, **background-fetch**
-   Models.dev (15 s timeout, explicit Codewhale user-agent, **no credentials**).
+   Models.dev (15 s timeout, explicit Coding Assistant user-agent, **no credentials**).
 3. On success: atomic write to
-   `~/.codewhale/catalog/models-dev-catalog.json` and publish rows into
+   `~/.coding-assistant/catalog/models-dev-catalog.json` and publish rows into
    ProviderLake as `CatalogSource::ModelsDevLive` — layer 10, carrying no
    endpoint fingerprint. Models.dev is a public catalog describing a model, so
    a refreshed row is treated exactly like the layer-0 seed it supersedes and
@@ -153,15 +153,15 @@ metadata cannot grant access or invent a new provider protocol.
 
 | Variable | Effect |
 |---|---|
-| `CODEWHALE_MODELS_DEV_URL` | Override base URL or full `*.json` catalog URL |
-| `CODEWHALE_MODELS_DEV_PATH` | Load catalog from a local file; skip network |
-| `CODEWHALE_DISABLE_MODELS_DEV_FETCH` | Truthy → never hit the network (`1` / `true` / `yes` / `on`) |
+| `CODING_ASSISTANT_MODELS_DEV_URL` | Override base URL or full `*.json` catalog URL |
+| `CODING_ASSISTANT_MODELS_DEV_PATH` | Load catalog from a local file; skip network |
+| `CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH` | Truthy → never hit the network (`1` / `true` / `yes` / `on`) |
 
 Defaults:
 
 - Catalog URL: `https://models.dev/catalog.json`
 - TTL: `24 * 60 * 60` seconds (`DEFAULT_MODELS_DEV_TTL_SECS`)
-- Cache file name: `models-dev-catalog.json` under the Codewhale `catalog`
+- Cache file name: `models-dev-catalog.json` under the Coding Assistant `catalog`
   state dir
 
 Freshness values exposed for UI / status chips: `bundled` | `live` | `stale` |
@@ -276,7 +276,7 @@ hand: CI runs `seed render --check` and fails on any difference.
 
 | File | Holds | Edited by |
 |---|---|---|
-| `scripts/catalog/models_dev_seed.toml` | Which upstream rows to carry, their Codewhale provider id, wire id, default, canonical join, and the few curated rows upstream does not list | Hand, reviewed |
+| `scripts/catalog/models_dev_seed.toml` | Which upstream rows to carry, their Coding Assistant provider id, wire id, default, canonical join, and the few curated rows upstream does not list | Hand, reviewed |
 | `scripts/catalog/models_dev_seed.lock.json` | The referenced upstream rows, allowlisted, plus the source URL, fetch time and sha256 | `seed lock` only |
 | `crates/config/assets/catalog_corrections.json` | Deliberate holds: withheld prices, clamped limits, reasoning controls | Hand, reviewed; applies online too |
 | `crates/config/assets/catalog_corrections.json` `reviewed` | Source-preserved intrinsic facts, completion references, public labels/source-support dates, pure route facts and reference prices (per-provider model naming rules live in `provider_descriptors.json`; see [`MODELS_AND_PROVIDERS.md`](./MODELS_AND_PROVIDERS.md)) | Hand, reviewed; source receipts retained |
@@ -284,7 +284,7 @@ hand: CI runs `seed render --check` and fails on any difference.
 
 The spec selects and maps; it cannot state a value that disagrees with
 upstream (unknown keys are refused). If an upstream value is wrong for a
-Codewhale route, add a correction instead. Corrections apply to both the seed
+Coding Assistant route, add a correction instead. Corrections apply to both the seed
 and live rows; a hold made only by hand-editing the seed would vanish on the
 first live refresh.
 
@@ -332,8 +332,8 @@ cron or dispatch
 ```
 
 The PR is created with a GitHub App installation token minted from
-`vars.CODEWHALE_APP_ID` and `secrets.CODEWHALE_APP_PRIVATE_KEY`, the same
-credentials `codewhale-review.yml` uses. The token is limited to contents and
+`vars.CODING_ASSISTANT_APP_ID` and `secrets.CODING_ASSISTANT_APP_PRIVATE_KEY`, the same
+credentials `coding-assistant-review.yml` uses. The token is limited to contents and
 pull-request write. The test suite does not run on the PR: dispatch `ci.yml` on
 the `catalog-refresh` branch head, then fast-forward that commit to `main`. The workflow runs only from `schedule` and
 `workflow_dispatch`, never `pull_request_target`, and does not run on forks.
@@ -383,7 +383,7 @@ in it, the id to that provider's `models` list. A vendor without a seed provider
 - The site does not deploy itself. Landing the PR on `main` updates what the
   6-hourly facts-drift Worker cron reads (it needs a `GITHUB_TOKEN` in
   production), and a deploy stays a manual `web.yml` dispatch.
-- The workflow needs the GitHub App (`CODEWHALE_APP_ID`, `CODEWHALE_APP_PRIVATE_KEY`)
+- The workflow needs the GitHub App (`CODING_ASSISTANT_APP_ID`, `CODING_ASSISTANT_APP_PRIVATE_KEY`)
   to be installed with contents and pull-request write on this repository.
   Without it the first step fails and nothing is proposed.
 - Discovery filters by id and models.dev metadata only. It cannot tell a model
@@ -439,7 +439,7 @@ truth** for catalog JSON.
 ## Auth note (Claude / Anthropic)
 
 Anthropic model **catalog** refresh does not require Claude Pro/Max OAuth.
-Models.dev is public. Codewhale’s Anthropic route remains **API-key-based**
+Models.dev is public. Coding Assistant’s Anthropic route remains **API-key-based**
 for inference (`ANTHROPIC_API_KEY`). Do not couple catalog automation to
 subscription OAuth or Claude Code identity headers.
 
@@ -449,8 +449,8 @@ subscription OAuth or Claude Code identity headers.
 
 - [ ] Running install: confirm network not blocked; optional
       `/model refresh` after a big vendor launch.
-- [ ] Offline / CI hermetic: set `CODEWHALE_DISABLE_MODELS_DEV_FETCH=1` or
-      point `CODEWHALE_MODELS_DEV_PATH` at a fixture.
+- [ ] Offline / CI hermetic: set `CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH=1` or
+      point `CODING_ASSISTANT_MODELS_DEV_PATH` at a fixture.
 - [ ] Before release: `seed lock --dry-run` to see how far the offline seed
       has drifted from Models.dev, including the default-freshness block —
       a stale default is a broken request, not just a stale price. Re-lock
@@ -468,7 +468,7 @@ subscription OAuth or Claude Code identity headers.
 - Bundled seed demoted (not competing truth): #4188
 - Catalog automation script (validate / dry-run): #4117
 - Generated offline seed and runtime corrections: #6396
-- Deeper metadata inventory and drift list: the `codewhale-ops` repo
+- Deeper metadata inventory and drift list: the `coding-assistant-ops` repo
 
 ### Retired unscoped metadata reader
 

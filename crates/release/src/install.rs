@@ -1,6 +1,6 @@
 //! How *this* binary was installed, and therefore which command updates it.
 //!
-//! `codewhale update` replaces the running executable in place. That is the
+//! `coding-assistant update` replaces the running executable in place. That is the
 //! right thing for a binary the user downloaded from GitHub Releases, and the
 //! wrong thing for one a package manager owns: overwriting Homebrew's Cellar
 //! binary or npm's `node_modules` payload leaves the manager's metadata
@@ -12,7 +12,7 @@
 //! AUR packages live in the ordinary `/usr/bin` prefix, so that case also
 //! consults the local pacman ownership database. No network access is needed.
 //!
-//! This is the one ownership check: `codewhale update`, `doctor`, `uninstall`,
+//! This is the one ownership check: `coding-assistant update`, `doctor`, `uninstall`,
 //! rollback and automatic updates all ask [`InstallMethod::detect`]. Do not add
 //! a second path list beside it.
 
@@ -28,31 +28,31 @@ use std::process::{Command, Stdio};
 /// Packagers who relocate the binary somewhere the heuristics cannot read —
 /// and users debugging a wrong guess — set this. Recognized managed paths
 /// take precedence; `binary` cannot authorize overwriting a package-owned file.
-pub const INSTALL_METHOD_ENV: &str = "CODEWHALE_INSTALL_METHOD";
+pub const INSTALL_METHOD_ENV: &str = "CODING_ASSISTANT_INSTALL_METHOD";
 
 /// Shared migration instructions for every runtime update surface. The new
 /// directory avoids guessing ownership or overwriting a mixed installation.
 pub const GITHUB_MIGRATION_HELP: &str = r#"Install the official GitHub release into a fresh user directory (macOS/Linux):
   mkdir -p "$HOME/.local"
-  codewhale_install_dir="$(mktemp -d "$HOME/.local/codewhale-release.XXXXXX")"
-  curl -fsSL https://codewhale.net/install.sh | CODEWHALE_INSTALL_DIR="$codewhale_install_dir" sh
-  "$codewhale_install_dir/codewhale" --version
-  export PATH="$codewhale_install_dir:$PATH"
+  coding_assistant_install_dir="$(mktemp -d "$HOME/.local/coding-assistant-release.XXXXXX")"
+  curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_INSTALL_DIR="$coding_assistant_install_dir" sh
+  "$coding_assistant_install_dir/coding-assistant" --version
+  export PATH="$coding_assistant_install_dir:$PATH"
   hash -r
-  command -v codewhale codew
-Future updates: "$codewhale_install_dir/codewhale" update
+  command -v coding-assistant ca
+Future updates: "$coding_assistant_install_dir/coding-assistant" update
 Keep the chosen PATH directory in your shell profile after verifying it.
-Windows: https://github.com/codewhale-hq/Codewhale/releases/latest
-PATH and migration: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md"#;
+Windows: https://github.com/coding-assistant-hq/CodingAssistant/releases/latest
+PATH and migration: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md"#;
 
-pub const DESKTOP_APP_UPDATE: &str = "Codewhale > Check for Updates";
+pub const DESKTOP_APP_UPDATE: &str = "Coding Assistant > Check for Updates";
 
-pub const DESKTOP_APP_UPDATE_HELP: &str = "The Codewhale app updates this copy together with the app. Use Codewhale > Check for Updates. `codewhale update` never writes inside the app.";
+pub const DESKTOP_APP_UPDATE_HELP: &str = "The Coding Assistant app updates this copy together with the app. Use Coding Assistant > Check for Updates. `coding-assistant update` never writes inside the app.";
 
 /// The package manager (if any) that owns the running executable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InstallMethod {
-    /// Global npm install — the `codewhale` package under `node_modules`.
+    /// Global npm install — the `coding-assistant` package under `node_modules`.
     Npm,
     /// Homebrew — a binary under a `Cellar` or `linuxbrew` prefix.
     Homebrew,
@@ -69,8 +69,8 @@ pub enum InstallMethod {
     /// stores, Windows system folders, Chocolatey) whose owning package
     /// manager is not known.
     System,
-    /// The Windows setup installer: `<root>\bin\codewhale.exe` beside its
-    /// `Uninstall.exe`. `codewhale update` replaces the binary in place; the
+    /// The Windows setup installer: `<root>\bin\coding-assistant.exe` beside its
+    /// `Uninstall.exe`. `coding-assistant update` replaces the binary in place; the
     /// installer removes it.
     WindowsInstaller,
     /// A self-updating layout in a folder this account cannot write.
@@ -83,7 +83,7 @@ impl InstallMethod {
     /// Detect from an executable path, honouring [`INSTALL_METHOD_ENV`].
     ///
     /// `std::env::current_exe()` follows symlinks on Linux but not on macOS,
-    /// where a Homebrew launch reports `/opt/homebrew/bin/codewhale` instead
+    /// where a Homebrew launch reports `/opt/homebrew/bin/coding-assistant` instead
     /// of the `Cellar` file it points at. When the path as given looks
     /// self-updatable, the symlink target is checked too, and a package
     /// manager that owns the real file wins.
@@ -116,7 +116,7 @@ impl InstallMethod {
         };
         if self.supports_self_update()
             && tempfile::Builder::new()
-                .prefix(".codewhale-write-probe")
+                .prefix(".coding-assistant-write-probe")
                 .tempfile_in(dir)
                 .is_err()
         {
@@ -210,7 +210,7 @@ impl InstallMethod {
         if pair("winget", "packages") || pair("winget", "links") {
             return Self::WinGet;
         }
-        // `.cargo/bin/codewhale` — require the pair so an unrelated `bin`
+        // `.cargo/bin/coding-assistant` — require the pair so an unrelated `bin`
         // directory does not read as a Cargo install.
         if components
             .windows(2)
@@ -256,48 +256,48 @@ impl InstallMethod {
 
     /// The exact shell command that updates this install.
     ///
-    /// Homebrew's primary formula is `codewhale`. Existing Cellar paths
+    /// Homebrew's primary formula is `coding-assistant`. Existing Cellar paths
     /// under the legacy `deepseek-tui` name still detect as Homebrew; those
     /// installs can keep using `brew upgrade deepseek-tui` during the
-    /// overlap window, but new notices name the Codewhale formula.
+    /// overlap window, but new notices name the Coding Assistant formula.
     #[must_use]
     pub fn update_command(self) -> &'static str {
         match self {
-            Self::Npm => "npm install -g codewhale@latest",
-            Self::Homebrew => "brew upgrade codewhale",
-            Self::Cargo => "cargo install codewhale-cli --locked --force",
+            Self::Npm => "npm install -g coding-assistant@latest",
+            Self::Homebrew => "brew upgrade coding-assistant",
+            Self::Cargo => "cargo install coding-assistant-cli --locked --force",
             Self::Omarchy => "omarchy update",
-            Self::Scoop => "scoop update codewhale",
-            Self::WinGet => "winget upgrade --id HunterBown.CodeWhale",
+            Self::Scoop => "scoop update coding-assistant",
+            Self::WinGet => "winget upgrade --id HunterBown.Coding Assistant",
             Self::DesktopApp => DESKTOP_APP_UPDATE,
             Self::System => "the package manager that installed it",
             Self::ReadOnly => "the installer, into a folder you own",
-            Self::WindowsInstaller | Self::Binary => "codewhale update",
+            Self::WindowsInstaller | Self::Binary => "coding-assistant update",
         }
     }
 
     #[must_use]
     pub fn uninstall_command(self) -> &'static str {
         match self {
-            Self::Npm => "npm uninstall -g codewhale",
+            Self::Npm => "npm uninstall -g coding-assistant",
             Self::Homebrew => {
-                "brew uninstall codewhale (use the owning formula name for a legacy formula)"
+                "brew uninstall coding-assistant (use the owning formula name for a legacy formula)"
             }
-            Self::Cargo => "cargo uninstall codewhale-cli --root <the owning Cargo install root>",
+            Self::Cargo => "cargo uninstall coding-assistant-cli --root <the owning Cargo install root>",
             Self::Omarchy => {
                 "pacman -Qo <the executable path>, then remove that package with your package manager"
             }
-            Self::Scoop => "scoop uninstall codewhale",
-            Self::WinGet => "winget uninstall --id HunterBown.CodeWhale",
-            Self::DesktopApp => "remove the Codewhale app; this Engine is part of it",
+            Self::Scoop => "scoop uninstall coding-assistant",
+            Self::WinGet => "winget uninstall --id HunterBown.Coding Assistant",
+            Self::DesktopApp => "remove the Coding Assistant app; this Engine is part of it",
             Self::System => "remove it with the package manager that installed it",
             Self::ReadOnly => "remove it as the account that owns its folder",
-            Self::WindowsInstaller => "Settings > Apps > CodeWhale > Uninstall",
-            Self::Binary => "codewhale uninstall --yes",
+            Self::WindowsInstaller => "Settings > Apps > Coding Assistant > Uninstall",
+            Self::Binary => "coding-assistant uninstall --yes",
         }
     }
 
-    /// Whether `codewhale update` may replace this binary in place.
+    /// Whether `coding-assistant update` may replace this binary in place.
     ///
     /// False for every package-managed install: see the module docs for why
     /// overwriting a managed binary is worse than doing nothing.
@@ -316,10 +316,10 @@ impl InstallMethod {
             Self::Omarchy => "Omarchy",
             Self::Scoop => "Scoop",
             Self::WinGet => "WinGet",
-            Self::DesktopApp => "the Codewhale app",
+            Self::DesktopApp => "the Coding Assistant app",
             Self::System => "a system package manager",
             Self::ReadOnly => "a folder this account cannot write",
-            Self::WindowsInstaller => "the Codewhale Windows installer",
+            Self::WindowsInstaller => "the Coding Assistant Windows installer",
             Self::Binary => "release binary",
         }
     }
@@ -386,11 +386,11 @@ mod tests {
 
     #[test]
     fn npm_global_install_is_detected_from_node_modules() {
-        let exe = PathBuf::from("/usr/local/lib/node_modules/codewhale/bin/codewhale");
+        let exe = PathBuf::from("/usr/local/lib/node_modules/coding-assistant/bin/coding-assistant");
         assert_eq!(InstallMethod::from_path(&exe), InstallMethod::Npm);
         assert_eq!(
             InstallMethod::Npm.update_command(),
-            "npm install -g codewhale@latest"
+            "npm install -g coding-assistant@latest"
         );
         assert!(!InstallMethod::Npm.supports_self_update());
     }
@@ -398,12 +398,12 @@ mod tests {
     #[test]
     fn homebrew_install_is_detected_from_cellar_on_both_prefixes() {
         for exe in [
-            "/opt/homebrew/Cellar/codewhale/0.9.8/bin/codewhale",
-            "/usr/local/Cellar/codewhale/0.9.8/bin/codewhale",
-            "/home/linuxbrew/.linuxbrew/Cellar/codewhale/0.9.8/bin/codewhale",
-            "/opt/homebrew/Cellar/deepseek-tui/0.9.4/bin/codewhale",
-            "/usr/local/Cellar/deepseek-tui/0.9.4/bin/codewhale",
-            "/home/linuxbrew/.linuxbrew/Cellar/deepseek-tui/0.9.4/bin/codewhale",
+            "/opt/homebrew/Cellar/coding-assistant/0.9.8/bin/coding-assistant",
+            "/usr/local/Cellar/coding-assistant/0.9.8/bin/coding-assistant",
+            "/home/linuxbrew/.linuxbrew/Cellar/coding-assistant/0.9.8/bin/coding-assistant",
+            "/opt/homebrew/Cellar/deepseek-tui/0.9.4/bin/coding-assistant",
+            "/usr/local/Cellar/deepseek-tui/0.9.4/bin/coding-assistant",
+            "/home/linuxbrew/.linuxbrew/Cellar/deepseek-tui/0.9.4/bin/coding-assistant",
         ] {
             assert_eq!(
                 InstallMethod::from_path(&PathBuf::from(exe)),
@@ -413,7 +413,7 @@ mod tests {
         }
         assert_eq!(
             InstallMethod::Homebrew.update_command(),
-            "brew upgrade codewhale"
+            "brew upgrade coding-assistant"
         );
         assert!(!InstallMethod::Homebrew.supports_self_update());
     }
@@ -424,20 +424,20 @@ mod tests {
     #[test]
     fn homebrew_symlink_launcher_is_detected_through_its_target() {
         let root = tempfile::tempdir().unwrap();
-        let cellar_bin = root.path().join("Cellar/codewhale/0.10.0/bin");
+        let cellar_bin = root.path().join("Cellar/coding-assistant/0.10.0/bin");
         std::fs::create_dir_all(&cellar_bin).unwrap();
-        let real = cellar_bin.join("codewhale");
+        let real = cellar_bin.join("coding-assistant");
         std::fs::write(&real, b"binary").unwrap();
         let bin = root.path().join("bin");
         std::fs::create_dir_all(&bin).unwrap();
-        let launcher = bin.join("codewhale");
+        let launcher = bin.join("coding-assistant");
         std::os::unix::fs::symlink(&real, &launcher).unwrap();
 
         assert_eq!(InstallMethod::from_path(&launcher), InstallMethod::Binary);
         assert_eq!(InstallMethod::detect(&launcher), InstallMethod::Homebrew);
 
         // A plain release binary with no package owner stays self-updatable.
-        let plain = bin.join("codew");
+        let plain = bin.join("ca");
         std::fs::write(&plain, b"binary").unwrap();
         assert!(InstallMethod::detect(&plain).supports_self_update());
     }
@@ -445,12 +445,12 @@ mod tests {
     #[test]
     fn cargo_install_requires_the_cargo_bin_pair() {
         assert_eq!(
-            InstallMethod::from_path(&PathBuf::from("/home/u/.cargo/bin/codewhale")),
+            InstallMethod::from_path(&PathBuf::from("/home/u/.cargo/bin/coding-assistant")),
             InstallMethod::Cargo
         );
         // A bare `bin` directory is not a Cargo install.
         assert_eq!(
-            InstallMethod::from_path(&PathBuf::from("/home/u/bin/codewhale")),
+            InstallMethod::from_path(&PathBuf::from("/home/u/bin/coding-assistant")),
             InstallMethod::Binary
         );
         assert!(!InstallMethod::Cargo.supports_self_update());
@@ -463,15 +463,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            InstallMethod::detect(&bin.join("codewhale")),
+            InstallMethod::detect(&bin.join("coding-assistant")),
             InstallMethod::Binary
         );
         let record = format!(
-            r#"{{"installs":{{"codewhale-cli 0.10.3":{{"bins":["{}"]}}}}}}"#,
+            r#"{{"installs":{{"coding-assistant-cli 0.10.3":{{"bins":["{}"]}}}}}}"#,
             crate::installs::RECEIPT_COMMANDS[0]
         );
         std::fs::write(root.path().join(".crates2.json"), record).unwrap();
-        for command in ["codewhale", "codew"] {
+        for command in ["coding-assistant", "ca"] {
             assert_eq!(
                 InstallMethod::detect(&bin.join(command)),
                 InstallMethod::Cargo,
@@ -482,7 +482,7 @@ mod tests {
         std::fs::remove_file(root.path().join(".crates.toml")).unwrap();
         std::fs::create_dir(root.path().join(".crates.toml")).unwrap();
         assert_eq!(
-            InstallMethod::detect(&bin.join("codewhale")),
+            InstallMethod::detect(&bin.join("coding-assistant")),
             InstallMethod::Cargo
         );
     }
@@ -490,20 +490,20 @@ mod tests {
     #[test]
     fn npm_wins_over_an_enclosing_manager_prefix() {
         // npm installed under a Homebrew-managed node prefix is still npm's.
-        let exe = PathBuf::from("/opt/homebrew/lib/node_modules/codewhale/bin/codewhale");
+        let exe = PathBuf::from("/opt/homebrew/lib/node_modules/coding-assistant/bin/coding-assistant");
         assert_eq!(InstallMethod::from_path(&exe), InstallMethod::Npm);
     }
 
     #[test]
     fn system_directories_are_owned_but_user_release_paths_self_update() {
         for path in [
-            "/usr/bin/codewhale",
-            "/usr/sbin/codewhale",
-            "/bin/codewhale",
-            "/nix/store/pkg/bin/codewhale",
-            "/gnu/store/pkg/bin/codewhale",
-            "/Users/u/scoop/shims/codewhale.exe",
-            "/Windows/System32/codewhale.exe",
+            "/usr/bin/coding-assistant",
+            "/usr/sbin/coding-assistant",
+            "/bin/coding-assistant",
+            "/nix/store/pkg/bin/coding-assistant",
+            "/gnu/store/pkg/bin/coding-assistant",
+            "/Users/u/scoop/shims/coding-assistant.exe",
+            "/Windows/System32/coding-assistant.exe",
         ] {
             assert_eq!(
                 InstallMethod::from_path(Path::new(path)),
@@ -512,9 +512,9 @@ mod tests {
             );
         }
         for path in [
-            "/usr/local/bin/codewhale",
-            "/home/u/.local/bin/codewhale",
-            "/data/data/com.termux/files/usr/bin/codewhale",
+            "/usr/local/bin/coding-assistant",
+            "/home/u/.local/bin/coding-assistant",
+            "/data/data/com.termux/files/usr/bin/coding-assistant",
         ] {
             assert_eq!(
                 InstallMethod::from_path(Path::new(path)),
@@ -526,7 +526,7 @@ mod tests {
 
     #[test]
     fn omarchy_probe_only_claims_package_owned_plain_paths() {
-        let managed = PathBuf::from("/usr/bin/codewhale");
+        let managed = PathBuf::from("/usr/bin/coding-assistant");
         assert_eq!(
             InstallMethod::detect_with_omarchy_probe(&managed, |_| true),
             InstallMethod::Omarchy
@@ -536,7 +536,7 @@ mod tests {
             InstallMethod::System
         );
 
-        let npm = PathBuf::from("/usr/lib/node_modules/codewhale/bin/codewhale");
+        let npm = PathBuf::from("/usr/lib/node_modules/coding-assistant/bin/coding-assistant");
         assert_eq!(
             InstallMethod::detect_with_omarchy_probe(&npm, |_| {
                 panic!("a path-owned install must not query pacman")
@@ -548,14 +548,14 @@ mod tests {
     #[test]
     fn termux_and_plain_release_binaries_self_update() {
         for exe in [
-            "/data/data/com.termux/files/usr/bin/codewhale",
-            "/usr/local/bin/codewhale",
-            "/home/u/Downloads/codewhale",
+            "/data/data/com.termux/files/usr/bin/coding-assistant",
+            "/usr/local/bin/coding-assistant",
+            "/home/u/Downloads/coding-assistant",
         ] {
             let method = InstallMethod::from_path(&PathBuf::from(exe));
             assert_eq!(method, InstallMethod::Binary, "{exe} should self-update");
             assert!(method.supports_self_update());
-            assert_eq!(method.update_command(), "codewhale update");
+            assert_eq!(method.update_command(), "coding-assistant update");
         }
     }
 

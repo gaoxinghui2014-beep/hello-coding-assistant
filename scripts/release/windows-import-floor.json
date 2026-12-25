@@ -8,11 +8,11 @@
         "result": "PASS",
         "kind": "reporter exact-OS export resolution plus 33 documented Microsoft named API minima",
         "evidence": {
-          "issue": "https://github.com/codewhale-hq/Codewhale/issues/6953",
-          "binary": "https://github.com/codewhale-hq/Codewhale/releases/download/v0.10.1/codewhale-windows-x64.exe",
+          "issue": "https://github.com/coding-assistant-hq/CodingAssistant/issues/6953",
+          "binary": "https://github.com/coding-assistant-hq/CodingAssistant/releases/download/v0.10.1/coding-assistant-windows-x64.exe",
           "sha256": "76a6156baa8be350d12cb3d5d049ce1d796597da8475470d3179b51d47d22729",
           "qualification": "Reporter checked all import pairs in v0.10.0 and v0.10.1 with GetProcAddress on 14393.447: 411/411 and 453/454 resolved. The only unresolved pair, DeriveCapabilitySidsFromName, is excluded. This is a conservative reviewed import surface, not a complete Windows API database or ARM64 execution receipt.",
-          "previous_binary": "https://github.com/codewhale-hq/Codewhale/releases/download/v0.10.0/codewhale-windows-x64.exe",
+          "previous_binary": "https://github.com/coding-assistant-hq/CodingAssistant/releases/download/v0.10.0/coding-assistant-windows-x64.exe",
           "previous_sha256": "f7b35a1e928f67884637f36b01fc72854f50690130f191bac3bcf62ece3c1d84"
         },
         "runtimeAcceptance": "Final 0.10.2 release bytes on 14393 not run",
@@ -218,7 +218,7 @@
           }
         ],
         "namedApiContractEvidence": {
-          "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/42381818665",
+          "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/42381818665",
           "source": "549ff01ebb78856408164058fcb52db1e639ee0d",
           "binarySha256": "cd5a1f9d4b53eb0f2ac1e29fbbedc71f8845d63ab85115192f60b78cf197e2fa",
           "importReceiptSha256": "a872374cb767467732c5f36e4b315d58fd424107a9a725800673b9181a714f02",
@@ -226,7 +226,7 @@
           "scope": "Documentation-backed static API contracts below the unchanged 14393 floor; not reporter-observed exports, a native x64 export probe, executable startup, installer or ordinary-user acceptance",
           "additionalCandidates": [
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43186389246",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43186389246",
               "source": "f5a3dda9755170aeafecd0841347a5578a540290",
               "binarySha256": "6fa43dc8c8680cf3e30a38ea950154b28e30aa97fe373fe82fae6086aa58e1c1",
               "importReceiptSha256": "9cc807d09bee35101a926773934937427a53214e6e1a54fb85e622b3f18a6ae3",
@@ -238,7 +238,7 @@
               "scope": "Three pairs from crates/config private_directory.rs; documentation-backed static contracts, same limits as above"
             },
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43320217667",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43320217667",
               "source": "b97e38645f13f9f5828fd8a013f414955f46d528",
               "binarySha256": "b9abea95d29ed0c6caae1373675f7e45e6fe6099b15dae9a99ac64f170263681",
               "importReceiptSha256": "9bfddf3ed0633d23184b402cb02a880306847a6de43116bd1fabd19bea764544",
@@ -246,10 +246,10 @@
                 "kernel32.dll!GetLogicalDrives",
                 "kernel32.dll!QueryDosDeviceW"
               ],
-              "scope": "Two pairs that the Rust 1.100.0 standard library's Windows file system code imports (the toolchain, not a Codewhale call site); documentation-backed static contracts, same limits as above"
+              "scope": "Two pairs that the Rust 1.100.0 standard library's Windows file system code imports (the toolchain, not a Coding Assistant call site); documentation-backed static contracts, same limits as above"
             },
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/44379943827",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/44379943827",
               "source": "7616799f09302544d09b112c33b5e8468b33e5ce",
               "binarySha256": "e4a9fb5d237c5e32cdad0e5cec06401447a3dfb39349e203d1a148a3322d99e8",
               "importReceiptSha256": "d2165db684c9bdebcda027336987a04e31b040db1f23ab6a355f74c189441474",
@@ -257,10 +257,10 @@
                 "api-ms-win-crt-math-l1-1-0.dll!cosf",
                 "kernel32.dll!IsProcessorFeaturePresent"
               ],
-              "scope": "api-ms-win-crt-math-l1-1-0.dll!cosf from f32::cos() in TUI/ratatui 5.4.0 live motion and kernel32.dll!IsProcessorFeaturePresent from the windows-2025-vs2026 runner's MSVC 14.52 / Visual Studio 18.12 toolchain update (not a Codewhale call site); documentation-backed static contracts, same limits as above"
+              "scope": "api-ms-win-crt-math-l1-1-0.dll!cosf from f32::cos() in TUI/ratatui 5.4.0 live motion and kernel32.dll!IsProcessorFeaturePresent from the windows-2025-vs2026 runner's MSVC 14.52 / Visual Studio 18.12 toolchain update (not a Coding Assistant call site); documentation-backed static contracts, same limits as above"
             },
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/45843049590",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/45843049590",
               "source": "8838e415c0074e05931313e81e16de1c91210d99",
               "binarySha256": "6e1ee958ad1ca7f9fe4d607ff201dc2f401d396f393c5b22869994615cae2090",
               "importReceiptSha256": "5ca1eb5757ccf4e1b41db8493e09339db230eaf5b8782a2902146177935cd8f4",
@@ -270,7 +270,7 @@
               "scope": "The Windows TUI reads piped stdin with PeekNamedPipe. Microsoft documents this Kernel32 export before the Windows 10 build 14393 floor."
             },
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/47979252572",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/47979252572",
               "source": "fb5242555ea31e0edea395fa85519272d69cad4d",
               "binarySha256": "a7bf33d5bfb50a2227a60bbae41cfc8fe8ce46c88ac7c0e142718ae87f4c388a",
               "importReceiptSha256": "382a1280fb376dff66de3d095992d1a31341d31f1b15ca08e5d81be418c867de",
@@ -284,10 +284,10 @@
                 "kernel32.dll!GetACP",
                 "kernel32.dll!SwitchToFiber"
               ],
-              "scope": "Six Kernel32 exports (Windows Fiber APIs from codewhale-workflow-py/monty stacker and GetACP from Windows shell ANSI fallback #7735) plus two UCRT math exports (fma, rint) from monty; documented Microsoft API minima below the unchanged 14393 floor, also resolved 470/470 via native GetProcAddress on Windows 11 x64 26200.7840. Not a 14393 startup or installer run."
+              "scope": "Six Kernel32 exports (Windows Fiber APIs from coding-assistant-workflow-py/monty stacker and GetACP from Windows shell ANSI fallback #7735) plus two UCRT math exports (fma, rint) from monty; documented Microsoft API minima below the unchanged 14393 floor, also resolved 470/470 via native GetProcAddress on Windows 11 x64 26200.7840. Not a 14393 startup or installer run."
             },
             {
-              "candidateRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/50329901775",
+              "candidateRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/50329901775",
               "source": "abee27d83e947d38687b5441b859b3fc431ed856",
               "binarySha256": "8721fa1006abbeed95fd528bd6c0092067caa3ead254f5ebede96c78890de8f0",
               "importReceiptArtifactSha256": "b6ffe276165a8b33a220a671871809ff670043972cc81a64057407cfc73c8975",
@@ -858,19 +858,19 @@
         "processArchitecture": "ARM64",
         "runner": "GitHub-hosted windows-11-arm; its registry ProductName reads \"Windows 10 Enterprise\", as Windows 11 reports it",
         "source": "7616799f09302544d09b112c33b5e8468b33e5ce",
-        "sourceUrl": "https://github.com/codewhale-hq/Codewhale/commit/7616799f09302544d09b112c33b5e8468b33e5ce",
+        "sourceUrl": "https://github.com/coding-assistant-hq/CodingAssistant/commit/7616799f09302544d09b112c33b5e8468b33e5ce",
         "binarySha256": "e84930843d628ed23fa7befa0f5cfc4d04a11d0f833f273f683429435756d85f",
         "importReceiptSha256": "8fdf650e3065392538ff342bbee0c3fe454c38f5ffc6a502aa677bdb8a19d3ba",
         "probeReceiptSha256": "94f44b2d3329730aeded9c88d04f364174a810be07a4971629dc957dfda6b70e",
         "binaries": [
-          "codewhale-windows-arm64.exe",
-          "codew-windows-arm64.exe",
-          "codewhale-tui-windows-arm64.exe"
+          "coding-assistant-windows-arm64.exe",
+          "ca-windows-arm64.exe",
+          "coding-assistant-tui-windows-arm64.exe"
         ],
         "resolved": 449,
         "unresolved": 0,
-        "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/44379943827",
-        "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/44417404125",
+        "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/44379943827",
+        "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/44417404125",
         "probeWorkflow": ".github/workflows/windows-arm64-export-probe.yml",
         "profile": "dist, built by release-artifacts.yml (windows-arm64 job) in release candidate run 44379943827",
         "runtimeAcceptance": "Static export resolution only; this probe did not launch the release executables. The only ARM64 runtime acceptance is the cf7199b52e debug application run of 2026-10-13; the packaged release and older OS builds are unproven",
@@ -912,17 +912,17 @@
           "processArchitecture": "ARM64",
           "runner": "GitHub-hosted windows-11-arm; its registry ProductName reads \"Windows 10 Enterprise\", as Windows 11 reports it",
           "source": "b97e38645f13f9f5828fd8a013f414955f46d528",
-          "sourceUrl": "https://github.com/codewhale-hq/Codewhale/commit/b97e38645f13f9f5828fd8a013f414955f46d528",
+          "sourceUrl": "https://github.com/coding-assistant-hq/CodingAssistant/commit/b97e38645f13f9f5828fd8a013f414955f46d528",
           "binarySha256": "4d7dfba5955681c0e0d7cb6076a7e1e2ecf253711dcfb2931618ee97ccfdb470",
           "binaries": [
-            "codewhale-windows-arm64.exe",
-            "codew-windows-arm64.exe",
-            "codewhale-tui-windows-arm64.exe"
+            "coding-assistant-windows-arm64.exe",
+            "ca-windows-arm64.exe",
+            "coding-assistant-tui-windows-arm64.exe"
           ],
           "resolved": 449,
           "unresolved": 0,
-          "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43320217667",
-          "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43330905781",
+          "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43320217667",
+          "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43330905781",
           "probeWorkflow": ".github/workflows/windows-arm64-export-probe.yml",
           "profile": "dist, built by release-artifacts.yml (windows-arm64 job) in release candidate run 43320217667",
           "runtimeAcceptance": "Static export resolution only; this probe did not launch the release executables. The only ARM64 runtime acceptance is the cf7199b52e debug application run of 2026-10-13; the packaged release and older OS builds are unproven",
@@ -964,17 +964,17 @@
             "processArchitecture": "ARM64",
             "runner": "GitHub-hosted windows-11-arm; its registry ProductName reads \"Windows 10 Enterprise\", as Windows 11 reports it",
             "source": "f5a3dda9755170aeafecd0841347a5578a540290",
-            "sourceUrl": "https://github.com/codewhale-hq/Codewhale/commit/f5a3dda9755170aeafecd0841347a5578a540290",
+            "sourceUrl": "https://github.com/coding-assistant-hq/CodingAssistant/commit/f5a3dda9755170aeafecd0841347a5578a540290",
             "binarySha256": "c8c6f97d0ccf20e392b2457cb970187e79a29caa28d091dbfefe3a1393b99040",
             "binaries": [
-              "codewhale-windows-arm64.exe",
-              "codew-windows-arm64.exe",
-              "codewhale-tui-windows-arm64.exe"
+              "coding-assistant-windows-arm64.exe",
+              "ca-windows-arm64.exe",
+              "coding-assistant-tui-windows-arm64.exe"
             ],
             "resolved": 447,
             "unresolved": 0,
-            "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43186389246",
-            "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/43197611105",
+            "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43186389246",
+            "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/43197611105",
             "probeWorkflow": ".github/workflows/windows-arm64-export-probe.yml",
             "profile": "dist, built by release-artifacts.yml (windows-arm64 job) in release candidate run 43186389246",
             "runtimeAcceptance": "Static export resolution only; this probe did not launch the release executables. The only ARM64 runtime acceptance is the cf7199b52e debug application run of 2026-10-13; the packaged release and older OS builds are unproven",
@@ -1016,17 +1016,17 @@
               "processArchitecture": "ARM64",
               "runner": "GitHub-hosted windows-11-arm; its registry ProductName reads \"Windows 10 Enterprise\", as Windows 11 reports it",
               "source": "549ff01ebb78856408164058fcb52db1e639ee0d",
-              "sourceUrl": "https://github.com/codewhale-hq/Codewhale/commit/549ff01ebb78856408164058fcb52db1e639ee0d",
+              "sourceUrl": "https://github.com/coding-assistant-hq/CodingAssistant/commit/549ff01ebb78856408164058fcb52db1e639ee0d",
               "binarySha256": "38558ab2b4dc54590503543a0a584c5a82da6f078dd616b5b68e301bf09621b0",
               "binaries": [
-                "codewhale-windows-arm64.exe",
-                "codew-windows-arm64.exe",
-                "codewhale-tui-windows-arm64.exe"
+                "coding-assistant-windows-arm64.exe",
+                "ca-windows-arm64.exe",
+                "coding-assistant-tui-windows-arm64.exe"
               ],
               "resolved": 444,
               "unresolved": 0,
-              "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/42381818665",
-              "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/42389141087",
+              "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/42381818665",
+              "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/42389141087",
               "probeWorkflow": ".github/workflows/windows-arm64-export-probe.yml",
               "profile": "dist, built by release-artifacts.yml (windows-arm64 job) in release candidate run 42381818665",
               "runtimeAcceptance": "Static export resolution only; this probe did not launch the release executables. The only ARM64 runtime acceptance is the cf7199b52e debug application run of 2026-10-13; the packaged release and older OS builds are unproven",
@@ -1068,17 +1068,17 @@
                 "processArchitecture": "ARM64",
                 "runner": "GitHub-hosted windows-11-arm; its registry ProductName reads \"Windows 10 Enterprise\", as Windows 11 reports it",
                 "source": "db34bc8949a5b5e7e6fd5a88cb67e998011ad9df",
-                "sourceUrl": "https://github.com/codewhale-hq/Codewhale/commit/db34bc8949a5b5e7e6fd5a88cb67e998011ad9df",
+                "sourceUrl": "https://github.com/coding-assistant-hq/CodingAssistant/commit/db34bc8949a5b5e7e6fd5a88cb67e998011ad9df",
                 "binarySha256": "a9a2a521d8d0c971b9d49c2c463cdb49d0c7a4eb700b73e6fed2c743e688eebb",
                 "binaries": [
-                  "codewhale-windows-arm64.exe",
-                  "codew-windows-arm64.exe",
-                  "codewhale-tui-windows-arm64.exe"
+                  "coding-assistant-windows-arm64.exe",
+                  "ca-windows-arm64.exe",
+                  "coding-assistant-tui-windows-arm64.exe"
                 ],
                 "resolved": 445,
                 "unresolved": 0,
-                "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/38867608774",
-                "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/38890634267",
+                "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/38867608774",
+                "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/38890634267",
                 "probeWorkflow": ".github/workflows/windows-arm64-export-probe.yml",
                 "profile": "release, built by release-artifacts.yml (windows-arm64 job) in release candidate run 38867608774",
                 "runtimeAcceptance": "Static export resolution only; this probe did not launch the release executables. The only ARM64 runtime acceptance is the cf7199b52e debug application run of 2026-10-13; the packaged release and older OS builds are unproven",
@@ -1119,7 +1119,7 @@
                   "binarySha256": "ca51f91562a0569ee43855715856e1cfee74e8a834bd6206183a3175373fdb2d",
                   "resolved": 453,
                   "unresolved": 0,
-                  "buildCommand": "cargo build --locked --target aarch64-pc-windows-msvc -p codewhale-cli --bin codewhale",
+                  "buildCommand": "cargo build --locked --target aarch64-pc-windows-msvc -p coding-assistant-cli --bin coding-assistant",
                   "profile": "debug, default features",
                   "runtimeAcceptance": "Only cf7199b52e ARM64 debug application acceptance; final packaged release and older OS unproven"
                 }
@@ -1136,8 +1136,8 @@
             "osBuild": "26200.9974",
             "processArchitecture": "ARM64",
             "source": "8838e415c0074e05931313e81e16de1c91210d99",
-            "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/45843049590",
-            "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/46009560246",
+            "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/45843049590",
+            "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/46009560246",
             "binarySha256": "8707e805f714d9a2f684a899ee38cbca7279d7c702a9d41fcf72b6c59fb8a137",
             "importReceiptSha256": "6a678edcc271ceb97fc23438283fce7f9db74f81463c413dccfb5a0500421122",
             "probeReceiptSha256": "ef1cddbd19ae952531b11a5c16a62cbedba591e114a383d51383348c1152a6dc",
@@ -1155,8 +1155,8 @@
             "osBuild": "26200.9974",
             "processArchitecture": "ARM64",
             "source": "50b841d08324bdab40436a1e204ecbe9760e6a78",
-            "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/47565194704",
-            "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/47570050913",
+            "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/47565194704",
+            "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/47570050913",
             "binarySha256": "e9ad61c989752f0e1c6cab05663347bbc4c759bfdd67244a5a9113847ce34d3a",
             "importReceiptSha256": "769cb92de8cff620177f9b0bc34694a7ca538292bb0179c37359de8383ba4f72",
             "probeReceiptSha256": "5272905c1d0f0b51e326cda3cc04584b11abf37121a2f3fa4065de011e6fe065",
@@ -1177,8 +1177,8 @@
             "osBuild": "26200.9974",
             "processArchitecture": "ARM64",
             "source": "fb5242555ea31e0edea395fa85519272d69cad4d",
-            "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/47979252572",
-            "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/47991754073",
+            "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/47979252572",
+            "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/47991754073",
             "binarySha256": "aed54470cfcc5dc335dd99215bdc6fc84fb4c961e53f284a7088efb9072ca71b",
             "importReceiptSha256": "a664d4338376f03ff0595ccad5aad12a04c59773939c668796ca0c00a3c5dfbd",
             "probeReceiptSha256": "cf676543e24da025757e92990ad83cf1f11a37d0ace9d60d46696e431aedffe8",
@@ -1195,8 +1195,8 @@
             "osBuild": "26200.10251",
             "processArchitecture": "ARM64",
             "source": "abee27d83e947d38687b5441b859b3fc431ed856",
-            "buildRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/50329901775",
-            "probeRun": "https://github.com/codewhale-hq/Codewhale/actions/runs/50422369568",
+            "buildRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/50329901775",
+            "probeRun": "https://github.com/coding-assistant-hq/CodingAssistant/actions/runs/50422369568",
             "binarySha256": "45369dfa85a7443176932ff42db47d97c5fa7fb9604e4501eb00edbb5cc353f8",
             "importReceiptArtifactSha256": "2671e82f1795e4671a022a3321dbabcda6e78ec339c050b10469a4487e11db32",
             "probeReceiptArtifactSha256": "f0c6ce6bd21f4a97a23947318a3d707fe32f9c447c02e2ac0316eb37d5d42f36",
@@ -1759,13 +1759,13 @@
         "result": "PASS",
         "kind": "189 documented Microsoft named API minima plus explicit x86 ordinal contract identity",
         "evidence": {
-          "releaseAsset": "https://github.com/codewhale-hq/Codewhale/releases/download/v0.10.1/CodeWhaleSetup.exe",
+          "releaseAsset": "https://github.com/coding-assistant-hq/CodingAssistant/releases/download/v0.10.1/CodingAssistantSetup.exe",
           "releaseAssetSha256": "026efe80160c86c776f254bdcfdd1f1ee71ec1cecddaa3ad229c52a1b4c0c27e",
           "size": 45831082,
           "inspection": "SHA matched GitHub release asset digest; non-executing 7-Zip extraction of exact embedded plugin bytes; llvm-objdump static import dump",
           "images": [
             {
-              "name": "CodeWhaleSetup-v0.10.1.exe",
+              "name": "CodingAssistantSetup-v0.10.1.exe",
               "sha256": "026efe80160c86c776f254bdcfdd1f1ee71ec1cecddaa3ad229c52a1b4c0c27e",
               "machine": "windows-x86",
               "staticImportCount": 163,

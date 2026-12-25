@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/BUILD_PERFORMANCE.md](zh_hans/BUILD_PERFORMANCE.md)。
 
-Measured facts about how long Codewhale takes to build and test, what was
+Measured facts about how long Coding Assistant takes to build and test, what was
 changed to make the contributor loop faster, and what is deferred. Numbers
 are from one machine (Apple Silicon, 14 cores, rustc 1.97.0, Xcode 26.2
 `ld-1230`) taken while four other cargo jobs were running (1-minute load
@@ -58,9 +58,9 @@ separately from test execution and distinguish cold builds from warm reruns.
   (`toml` 0.8/1.1, `thiserror` 1/2, `strum` 0.27/0.28, `syn` 2/3,
   `sha2` 0.10/0.11) that come from third-party crates, not from workspace
   choices. The global allocator is mimalloc by default; the off-by-default
-  `rusty-alloc` cargo feature on `codewhale-cli` swaps it for
+  `rusty-alloc` cargo feature on `coding-assistant-cli` swaps it for
   the pure-Rust `rusty_alloc` remake (#5872). Use
-  `cargo build -p codewhale-cli --no-default-features --features rusty-alloc`
+  `cargo build -p coding-assistant-cli --no-default-features --features rusty-alloc`
   to exclude mimalloc and its C build dependency.
   Cargo features are additive: `--features rusty-alloc` alone retains the
   default mimalloc dependency even though the Rust allocator handles allocations.
@@ -72,7 +72,7 @@ separately from test execution and distinguish cold builds from warm reruns.
 
 ### A1 cache topology (desk-local, not committed)
 
-New-worktree cold `cargo test -p codewhale-tui --lib --locked --no-run`,
+New-worktree cold `cargo test -p coding-assistant-tui --lib --locked --no-run`,
 same machine, back to back:
 
 | Topology | Wall | CPU (user) | Notes |
@@ -89,7 +89,7 @@ Recommended user-level `~/.cargo/config.toml` (adjust the two roots):
 [build]
 # One build root for every checkout; each workspace gets its own subdir,
 # so worktrees never wait on each other's target lock.
-build-dir = "/path/to/cache/codewhale/build/{workspace-path-hash}"
+build-dir = "/path/to/cache/coding-assistant/build/{workspace-path-hash}"
 # Optional: reuse dependency compilation across checkouts.
 # rustc-wrapper = "sccache"
 ```
@@ -114,7 +114,7 @@ new worktree still paid a cold compile into `./target`.
 
 `cargo test --workspace --all-features --locked --doc` inventoried
 **3 passing / 8 ignored doctests across 21 crates**. All 8 ignored fences
-were in codewhale-tui, which has no runnable doc example and now sets
+were in coding-assistant-tui, which has no runnable doc example and now sets
 `doctest = false`, so its doc pass is skipped (the new inventory is not
 re-measured yet). CI keeps the doc run as a separate step next to
 `cargo nextest run --workspace --all-features --locked --profile ci`.
@@ -136,15 +136,15 @@ dir (`backups/compile-speed-evidence-20260815/rss-sample.sh`,
 
 | Unit | Mode | Peak RSS | Wall | Load |
 | --- | --- | --- | --- | --- |
-| `codewhale-tui` lib (dev) | incremental, cgu 256 | 3.3 GB | 12–14 s | 6.3 |
-| `codewhale-tui` lib test | incremental, cgu 256 | 6.0 GB | 21–28 s | 6.3 |
-| `codewhale-tui` lib (dev) | non-incremental (`CARGO_INCREMENTAL=0`), cgu 16 | **6.0 GB** | 78 s | 5.5 |
-| `codewhale-tui` lib test | non-incremental, cgu 16 | **8.0 GB** | 105 s | 5.5 |
-| `codewhale-tui` lib test | non-incremental, `codegen-units = 4` | 6.1 GB (−24 %) | 145 s (+38 %) | 5.5 |
-| `codewhale-tui` lib test | non-incremental, `codegen-units = 1` | 7.8 GB (−3 %) | 161 s (+53 %) | 5.5 |
-| next-largest units (codewhale-config, rmcp, tokio, schemaui, codewhale-workflow) | either | 0.4–0.7 GB | — | — |
+| `coding-assistant-tui` lib (dev) | incremental, cgu 256 | 3.3 GB | 12–14 s | 6.3 |
+| `coding-assistant-tui` lib test | incremental, cgu 256 | 6.0 GB | 21–28 s | 6.3 |
+| `coding-assistant-tui` lib (dev) | non-incremental (`CARGO_INCREMENTAL=0`), cgu 16 | **6.0 GB** | 78 s | 5.5 |
+| `coding-assistant-tui` lib test | non-incremental, cgu 16 | **8.0 GB** | 105 s | 5.5 |
+| `coding-assistant-tui` lib test | non-incremental, `codegen-units = 4` | 6.1 GB (−24 %) | 145 s (+38 %) | 5.5 |
+| `coding-assistant-tui` lib test | non-incremental, `codegen-units = 1` | 7.8 GB (−3 %) | 161 s (+53 %) | 5.5 |
+| next-largest units (coding-assistant-config, rmcp, tokio, schemaui, coding-assistant-workflow) | either | 0.4–0.7 GB | — | — |
 
-So a plain `cargo build -p codewhale-tui` needs ~6 GB for one rustc, the
+So a plain `cargo build -p coding-assistant-tui` needs ~6 GB for one rustc, the
 unit-test build ~8 GB, and `cargo test --workspace` (or `--all-targets`)
 schedules the lib and lib-test units of the tui crate concurrently with
 the CLI, which is exactly the "two rustc processes at ~4 GB each" a
@@ -161,8 +161,8 @@ peak for a lot of wall time and are not adopted by default.
 # One rustc at a time: the tui lib and its unit-test build never overlap.
 export CARGO_BUILD_JOBS=1            # or: cargo build -j1 ...
 # Only the crate you are working on, only its library:
-cargo build -p codewhale-tui
-cargo test  -p codewhale-tui --lib -- <filter>
+cargo build -p coding-assistant-tui
+cargo test  -p coding-assistant-tui --lib -- <filter>
 # Do NOT use --workspace/--all-targets on a small machine; run crates one
 # at a time (scripts/dev-test.sh <area> picks the narrowest command).
 # Optional, if 8 GB for the unit-test build is still too much (slower):
@@ -181,7 +181,7 @@ runtime_api/tests.rs 9.1 k / 151) reference crate internals 826 / 226 /
 627 / 85 / 152 / 217 times respectively (`crate::llm_client::mock`,
 `crate::test_support::{EnvVarGuard, lock_test_env}`,
 `core::engine::mock_engine_handle`, `crate::tui::app::App`, …), and the
-codewhale-tui library exposes four `pub` items in total. Every one of them
+coding-assistant-tui library exposes four `pub` items in total. Every one of them
 is white-box; none can move to `crates/tui/tests/` without making the
 module tree public, which this lane was told not to do. The lever this
 would have bought — the ~2 GB / ~35 s that the test modules add to the
@@ -190,14 +190,14 @@ test_api` (a deliberately public, unstable surface for the ~30 symbols the
 black-box subsets use) or accepting that the unit suite stays inside the
 crate. Recorded here rather than done.
 
-### B2 landed (leaf types out of codewhale-tui)
+### B2 landed (leaf types out of coding-assistant-tui)
 
 | Move | Lines out of tui | Consumers changed |
 | --- | --- | --- |
-| `core/tool_parser.rs` → `codewhale_core::tool_parser` | 662 | 0 (re-export; integration harness imports instead of `#[path]`) |
-| `tls.rs` → `codewhale_release::tls` | 21 | 0 (`use codewhale_release::tls;` at the crate root) |
-| `AppMode` (+ pure impl) → `codewhale_config::AppMode`; localized picker strings stay as `AppModeUi` | ~150 | 3 files import the trait |
-| `ApprovalMode` (+ pure impl) → `codewhale_execpolicy::ApprovalMode` | ~60 | 0 (re-export) |
+| `core/tool_parser.rs` → `coding_assistant_core::tool_parser` | 662 | 0 (re-export; integration harness imports instead of `#[path]`) |
+| `tls.rs` → `coding_assistant_release::tls` | 21 | 0 (`use coding_assistant_release::tls;` at the crate root) |
+| `AppMode` (+ pure impl) → `coding_assistant_config::AppMode`; localized picker strings stay as `AppModeUi` | ~150 | 3 files import the trait |
+| `ApprovalMode` (+ pure impl) → `coding_assistant_execpolicy::ApprovalMode` | ~60 | 0 (re-export) |
 
 Together ~0.9 k of the crate's 746 k lines: correct dependency direction
 established, no measurable change to the tui unit's time or RAM yet (the
@@ -216,16 +216,16 @@ TUI-DOG-017) — left as they are.
 ### B3 order
 
 1. `ApiProvider` + the exact-route helpers (`is_exact_*_route`) out of
-   `crates/tui/src/config.rs` into codewhale-config, unblocking
+   `crates/tui/src/config.rs` into coding-assistant-config, unblocking
    `ReasoningEffort`. **Not started, and now the critical path** — see
    item 4.
 2. **Landed.** `localization` + `locales/*.json` →
-   `codewhale-localization` (the 312 k-line `rust_i18n` closure left the
+   `coding-assistant-localization` (the 312 k-line `rust_i18n` closure left the
    tui unit; locale-only edits no longer rebuild the TUI).
-3. **Landed.** `palette` → `codewhale-palette`; `command_safety` →
-   `codewhale-execpolicy` (it already owned `ApprovalMode`, so that move
+3. **Landed.** `palette` → `coding-assistant-palette`; `command_safety` →
+   `coding-assistant-execpolicy` (it already owned `ApprovalMode`, so that move
    removes a dependency edge rather than adding one).
-4. `client/` (provider wire adapters) → `codewhale-client`: **blocked on
+4. `client/` (provider wire adapters) → `coding-assistant-client`: **blocked on
    item 1, not merely ordered after it.** With doc comments and
    `#[cfg(test)]` blocks excluded, `client` still has 20 production
    `crate::` edges. Three of them are hard:
@@ -240,31 +240,31 @@ TUI-DOG-017) — left as they are.
      `tools::schema_sanitize`, `tools::large_output_router` and
      `tools::truncate`, while `tools/{spec,review,registry,rlm,verify,
      speech,fim,web_search,web/backend,subagent/advisor}.rs` use
-     `client::{CodewhaleClient, ProviderNativeSearchClient,
+     `client::{CodingAssistantClient, ProviderNativeSearchClient,
      ProviderNativeSearchRequest, SpeechSynthesisRequest,
      RemoteControlInferencePermit}`.
    - `crate::core` ⇄ `client` is the same shape: `client` uses
      `core::events::bounded_tool_projection_warning_names`, while
      `core/{engine,engine/preview,engine/dispatch,engine/turn_loop,
-     engine/reviewer,protocol_parity}.rs` use `client::{CodewhaleClient,
+     engine/reviewer,protocol_parity}.rs` use `client::{CodingAssistantClient,
      PreparedOutboundRequest, canonical_json, parse_usage,
      is_reasoning_replay_placeholder, redact_url_for_display}`.
    Item 1 is therefore the whole precondition: move `ApiProvider`, the
-   exact-route helpers and the provider constants into codewhale-config
+   exact-route helpers and the provider constants into coding-assistant-config
    first, then re-measure the `tools` and `core` cycles.
 5. **Landed as the tractable part of item 4.** `models` +
-   `model_catalog` → `codewhale-models` (1,835 lines, 140 consumer files).
+   `model_catalog` → `coding-assistant-models` (1,835 lines, 140 consumer files).
    These sit directly under `client` on its dependency spine, had exactly
    one production edge between them and none to the rest of the TUI, and
    `models` was already half a re-export facade over
-   `codewhale_core::{request, role}`.
+   `coding_assistant_core::{request, role}`.
 6. Then `fleet/`, `tools/`, `core/engine` — each behind the crate boundary
    its tests already respect, measured with the A0 table.
 
 ## Two builds per machine
 
 `scripts/dev-cargo.sh` and `scripts/dev-test.sh` hold one of
-`CODEWHALE_BUILD_SLOTS` (default 2) machine-wide build slots
+`CODING_ASSISTANT_BUILD_SLOTS` (default 2) machine-wide build slots
 (`<cache root>/build.lock`, then `build.lock.1`, ..., via
 `scripts/build-lock.py`) while Cargo compiles. A `cargo test` or
 `cargo nextest run` compiles with `--no-run` under the slot, then runs its test
@@ -275,16 +275,16 @@ unbounded and exhausted memory. Two slots is the founder's 2026-10-25 setting
 for a 36 GB M4 Max: the tui unit-test rustc peaks near 8 GB, and one huge
 crate keeps most cores idle during its front end, so a second build roughly
 doubles throughput. A build beyond the slot count waits and prints every
-holder. Set `CODEWHALE_BUILD_SLOTS=1` on a smaller machine,
-`CODEWHALE_BUILD_LOCK=0` to skip the lock, or `CODEWHALE_BUILD_LOCK_FILE` to
+holder. Set `CODING_ASSISTANT_BUILD_SLOTS=1` on a smaller machine,
+`CODING_ASSISTANT_BUILD_LOCK=0` to skip the lock, or `CODING_ASSISTANT_BUILD_LOCK_FILE` to
 name the slot-0 lock file. A self-hosted CI runner on the same machine joins the lock when its
-`.env` sets `CODEWHALE_BUILD_LOCK_FILE` to the same path: the macOS suite's
+`.env` sets `CODING_ASSISTANT_BUILD_LOCK_FILE` to the same path: the macOS suite's
 Build job (`ci-test-suite.yml`) then holds it from the first test build through
 the doctests, with `CARGO_BUILD_JOBS=6`. That job and its single shard run on
-the `codewhale-mac` runner only for a `ci.yml` dispatch in this repository with
+the `coding-assistant-mac` runner only for a `ci.yml` dispatch in this repository with
 the `macos_runner` input `self-hosted`, or `default` while the
 `CW_SELF_HOSTED_MAC` repository variable is `true`.
-`gh variable set CW_SELF_HOSTED_MAC -R codewhale-hq/Codewhale --body false`
+`gh variable set CW_SELF_HOSTED_MAC -R coding-assistant-hq/CodingAssistant --body false`
 sends every run back to hosted macOS (three shards, one Cargo job). There the
 job keeps its target, `CARGO_HOME` and `RUSTUP_HOME` under the runner's work
 directory (`ci-state/`), starts an empty target when `rustc -V` changes or the
@@ -308,14 +308,14 @@ directly, outside these scripts, does not take it, and on platforms without
    (it drives pseudo-terminals and shared mock servers; today it serializes
    on an in-process mutex, which nextest's process-per-test model would
    otherwise bypass), and the integration binary that spawns the real
-   `codewhale` executable is capped at four concurrent tests so its 30 s
+   `coding-assistant` executable is capped at four concurrent tests so its 30 s
    start-up budgets survive a fully loaded machine.
    `cargo test --workspace --all-features --locked` remains the
    authoritative gate; nextest is the local loop.
 3. **Three tests depended on test order** and only passed because another
    test in the same process had installed the rustls crypto provider first:
-   `codewhale-tui mcp::sse::endpoint_tests::message_before_endpoint_is_rejected_instead_of_buffered`,
-   `codewhale-app-server tests::failed_config_set_keeps_the_stdio_bridge`,
+   `coding-assistant-tui mcp::sse::endpoint_tests::message_before_endpoint_is_rejected_instead_of_buffered`,
+   `coding-assistant-app-server tests::failed_config_set_keeps_the_stdio_bridge`,
    and `tests::successful_config_set_still_invalidates_the_stdio_bridge`.
    Each now installs the provider itself, exactly as production does at
    startup. No runtime code changed.
@@ -328,11 +328,11 @@ directly, outside these scripts, does not take it, and on platforms without
 
 - `[profile.dev.package."*"] opt-level = 1` (dependencies optimized once,
   workspace crates untouched). Paired measurement, back to back, same
-  target layout: cold `cargo test -p codewhale-tui --lib --no-run` from an
+  target layout: cold `cargo test -p coding-assistant-tui --lib --no-run` from an
   empty target went 148 s → 193 s (user 347 s → 778 s); the tui unit suite
   under nextest went 96 s → 81 s; incremental rebuilds are unchanged. A
   ~15 % faster test run is not worth a 2.2× more expensive cold build for
-  people trying to build Codewhale for the first time. Contributors who
+  people trying to build Coding Assistant for the first time. Contributors who
   mostly re-run tests can opt in locally by adding that table to a
   user-level `~/.cargo/config.toml` `[profile.dev.package."*"]` section.
 - Extra `RUSTFLAGS`/linker flags in a repo `.cargo/config.toml`
@@ -342,25 +342,25 @@ directly, outside these scripts, does not take it, and on platforms without
   12–19 s incremental numbers above. Documented as optional local
   accelerators instead.
 
-## Deferred: split `codewhale-tui`
+## Deferred: split `coding-assistant-tui`
 
 The single lever left that changes the shape of the numbers is splitting
 the crate so a change to a leaf module does not re-typecheck 600k lines
 and re-link a 357 MB test binary. Mechanical candidates, in dependency
-order (each already only depends on `codewhale-config`/`codewhale-paths`
+order (each already only depends on `coding-assistant-config`/`coding-assistant-paths`
 plus third-party crates, and each is consumed through a single module
 path today):
 
 | Candidate crate | From | Why it is a clean cut | Consumers to re-export from |
 | --- | --- | --- | --- |
-| `codewhale-glyphs` | `crates/tui/src/tui/glyphs.rs` | Constant tables + pure fns; no crate-internal deps. | `crate::tui::glyphs` |
-| `codewhale-i18n` | `crates/localization/src/lib.rs` + `crates/localization/locales/*.json` | The `rust_i18n::i18n!` macro compiles all 15 packs into whichever crate hosts it; moving it out means locale-only edits no longer rebuild the TUI. `MessageId` is a plain enum. | `crate::localization` |
-| `codewhale-mcp-transport` | `crates/engine/src/mcp/{sse,stdio,external_import}.rs` | Already talks to `codewhale-mcp`; the reviewed-launch binding is the only tui coupling. | `crate::mcp` |
+| `coding-assistant-glyphs` | `crates/tui/src/tui/glyphs.rs` | Constant tables + pure fns; no crate-internal deps. | `crate::tui::glyphs` |
+| `coding-assistant-i18n` | `crates/localization/src/lib.rs` + `crates/localization/locales/*.json` | The `rust_i18n::i18n!` macro compiles all 15 packs into whichever crate hosts it; moving it out means locale-only edits no longer rebuild the TUI. `MessageId` is a plain enum. | `crate::localization` |
+| `coding-assistant-mcp-transport` | `crates/engine/src/mcp/{sse,stdio,external_import}.rs` | Already talks to `coding-assistant-mcp`; the reviewed-launch binding is the only tui coupling. | `crate::mcp` |
 
 Rules for the split: pure moves plus `pub use` re-exports at the old
 paths, no behavior change, one crate per PR, each PR measured with the
 table above (cold build, incremental build, incremental test build,
-`cargo test -p codewhale-tui --lib --no-run`). Expected win: the tui
+`cargo test -p coding-assistant-tui --lib --no-run`). Expected win: the tui
 frontend time drops with lines removed; the test-binary link is unchanged
 until the tests that live with those modules move with them.
 
@@ -402,7 +402,7 @@ and the median binary-build and `Run tests` minutes.
 - `cargo install cargo-nextest` — see above.
 - `scripts/dev-cargo.sh` / `scripts/dev-test.sh` — isolated `build-dir`
   per worktree plus optional sccache. Override the root with
-  `CODEWHALE_CACHE_ROOT`; do not commit a machine path.
+  `CODING_ASSISTANT_CACHE_ROOT`; do not commit a machine path.
 - One shared `CARGO_TARGET_DIR` only for serialized trunk work (two
   cargos on the same target flock). Prefer the helper above.
 - `sccache` as `RUSTC_WRAPPER` caches dependency compilation across clean

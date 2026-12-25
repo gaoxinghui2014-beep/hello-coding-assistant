@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use codewhale_ratatui::{
+use coding_assistant_ratatui::{
     CountBar, InstrumentSurface, KeyHint, MotionMode, Ombre, Paint, Role, Segmented,
     SegmentedState, TranscriptScrollFacts, TranscriptViewport, WaterPalette,
     ocean::OceanRamp,

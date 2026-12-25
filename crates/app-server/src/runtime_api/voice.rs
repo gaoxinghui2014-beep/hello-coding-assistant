@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{ApiError, RuntimeApiState};
-use codewhale_engine::voice as voice_core;
+use coding_assistant_engine::voice as voice_core;
 use voice_core::{DictateError, DictateMode, UPLOAD_AUDIO_MAX_BYTES};
 
 static DICTATE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -15,10 +15,10 @@ pub(super) async fn voice_status(
 ) -> Result<Json<Value>, ApiError> {
     let config = state.config.read().clone();
     #[cfg(test)]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(test)]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         voice_status_snapshot(&config)
     })
     .await
@@ -26,7 +26,7 @@ pub(super) async fn voice_status(
     .map_err(|_| ApiError::internal("voice capability check failed"))
 }
 
-fn voice_status_snapshot(config: &codewhale_runtime::config::Config) -> Value {
+fn voice_status_snapshot(config: &coding_assistant_runtime::config::Config) -> Value {
     let (asr_kind, asr_model) = voice_core::asr_choice(config);
     let (tts_kind, tts_model) = voice_core::tts_choice(config);
     let asr_error = voice_core::check_asr(config, &asr_kind).err();

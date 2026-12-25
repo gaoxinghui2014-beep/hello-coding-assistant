@@ -6,7 +6,7 @@
 > **普通的单任务委派不需要工作流。** 范围明确的任务用 `agent`；需要协调多个智能体时用 `/fleet`（Swarm 模式）。
 > 当编排本身就是代码时才使用工作流：并行扇出、分阶段流水线、重试、过滤、交叉检查或候选搜索。
 
-工作流脚本是在 `codewhale-workflow-py` 中执行的 **Python** 程序，使用 Pydantic 的纯 Rust **Monty** 字节码虚拟机。
+工作流脚本是在 `coding-assistant-workflow-py` 中执行的 **Python** 程序，使用 Pydantic 的纯 Rust **Monty** 字节码虚拟机。
 脚本只负责协调：在所有平台上，它都**没有**文件系统、shell、网络、环境变量或 C-FFI 访问权限。所有实际工作都由它派发的子智能体完成。
 
 ## 工具输入
@@ -14,7 +14,7 @@
 | 输入 | 使用场景 |
 |-------|-------------|
 | `script` | 内联 Python 工作流源码 |
-| `source_path` | 工作区内或 `~/.codewhale/workflows` 中已入库的 `.workflow.py` |
+| `source_path` | 工作区内或 `~/.coding-assistant/workflows` 中已入库的 `.workflow.py` |
 
 `script` 和 `source_path` 必须且只能提供一个。
 
@@ -58,11 +58,11 @@ async def main(args):
 
 ## 运行入库的工作流
 
-`codewhale workflow run <name>` 会查找 `workflows/<name>.workflow.py`；在受信任的工作区中，还会查找
-`.codewhale/workflows/<name>.workflow.py`（同时尝试 `-` 和 `_`）。保存在 `~/.codewhale/workflows/*.workflow.py` 和
-`<workspace>/.codewhale/workflows/*.workflow.py` 的文件也会在 TUI 中显示为 `/<name>` 斜杠命令。
+`coding-assistant workflow run <name>` 会查找 `workflows/<name>.workflow.py`；在受信任的工作区中，还会查找
+`.coding-assistant/workflows/<name>.workflow.py`（同时尝试 `-` 和 `_`）。保存在 `~/.coding-assistant/workflows/*.workflow.py` 和
+`<workspace>/.coding-assistant/workflows/*.workflow.py` 的文件也会在 TUI 中显示为 `/<name>` 斜杠命令。
 
 ## 验证
 
-- `cargo test -p codewhale-workflow-py --locked`
-- 入库的示例：`.codewhale/workflows/*.workflow.py` 和 `docs/examples/dogfood-automatic/*.workflow.py`
+- `cargo test -p coding-assistant-workflow-py --locked`
+- 入库的示例：`.coding-assistant/workflows/*.workflow.py` 和 `docs/examples/dogfood-automatic/*.workflow.py`

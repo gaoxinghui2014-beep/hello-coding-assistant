@@ -1,33 +1,33 @@
 # MCP（外部工具服务器）
 
-> 本文依据英文版 [MCP.md](../MCP.md)，包含 main 候选版本的行为。最新公开发布的 CLI 见 [GitHub Releases](https://github.com/codewhale-hq/Codewhale/releases/latest)。基本 stdio、HTTP/SSE、直接配置的远程 OAuth 和插件 MCP 已在已发布版本中提供；与 main 候选版本的具体差异请参阅英文版[版本对照](../MCP.md#version-scope)。
+> 本文依据英文版 [MCP.md](../MCP.md)，包含 main 候选版本的行为。最新公开发布的 CLI 见 [GitHub Releases](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest)。基本 stdio、HTTP/SSE、直接配置的远程 OAuth 和插件 MCP 已在已发布版本中提供；与 main 候选版本的具体差异请参阅英文版[版本对照](../MCP.md#version-scope)。
 
 在终端中，`/mcp`（也可用 `/mcps`）会打开 **Plugins → Connectors**。按 Enter 会对所选服务器执行恢复操作，或打开只读详情。清单为空时会提供服务器建议；浏览这些建议不会安装任何内容。`/mcp status`、`/mcp doctor`、`/mcp login`、`/mcp add` 等显式子命令的行为保持不变。
 
-你添加到 Codewhale 的一切都叫插件。你配置的 MCP 服务器是 **Connector**（连接器）类插件；插件包也可以携带 connector。
+你添加到 Coding Assistant 的一切都叫插件。你配置的 MCP 服务器是 **Connector**（连接器）类插件；插件包也可以携带 connector。
 connector 仍在终端的 Plugins → Connectors 和桌面端的 Customize › Connectors 管理；把所有种类合并到单个插件列表属于后续规划，当前尚未提供。配置文件、登录和 `/mcp` 命令都不变。
 本页的“连接”（connection）指到服务器的实际链路；作为产品名词，Connection 专指模型提供商或另一个 agent。
 
-Codewhale 可以通过 MCP（Model Context Protocol，模型上下文协议）加载额外工具。MCP 服务器可以是 Codewhale 启动的本地 stdio 进程，也可以是使用 Streamable HTTP（带传统 SSE 回退）的远程基于 URL 的服务器。
+Coding Assistant 可以通过 MCP（Model Context Protocol，模型上下文协议）加载额外工具。MCP 服务器可以是 Coding Assistant 启动的本地 stdio 进程，也可以是使用 Streamable HTTP（带传统 SSE 回退）的远程基于 URL 的服务器。
 
 浏览说明：
 - `Web` 是规范的、延迟加载的内置浏览工具；在网络策略允许时，它提供 `search`、`fetch` 和 `wait` 操作。
 - `web_search`、`fetch_url` 和 `wait_for_dev_server` 是隐藏的仅回放别名。新的提示和集成应使用 `Web`。
 
 服务器模式说明：
-- `codewhale serve --mcp` 运行 MCP stdio 服务器。
-- `codewhale serve --http` 运行运行时 HTTP/SSE API（独立模式）。
-- `codewhale mcp-server` 是同一个统一运行时上等价的 stdio 入口。
+- `coding-assistant serve --mcp` 运行 MCP stdio 服务器。
+- `coding-assistant serve --http` 运行运行时 HTTP/SSE API（独立模式）。
+- `coding-assistant mcp-server` 是同一个统一运行时上等价的 stdio 入口。
 
 原生 stdio 服务器支持 **2026-07-28**：请求必须携带所需的逐请求元数据，
 可使用 `server/discover`，不需要初始化握手。传统版本 **2024-11-05**、
 **2025-03-26**、**2025-06-18** 和 **2025-11-25** 通过 `initialize` 协商。
 初始化不会选择现代版本；不受支持的初始化版本回退为 2025-11-25。
 传统客户端应发送 `notifications/initialized`，但收到有效初始化响应后即可调用。
-这里描述的是 Codewhale 作为服务器的能力，不会改变它作为 MCP 客户端的版本支持。
+这里描述的是 Coding Assistant 作为服务器的能力，不会改变它作为 MCP 客户端的版本支持。
 
 `resources/list` 分页列出当前生效的原生 Skill 指令；`resources/read` 仅接受
-清单中的 `codewhale://skills/...` URI，并返回已通过现有发现机制接受的指令正文。
+清单中的 `coding-assistant://skills/...` URI，并返回已通过现有发现机制接受的指令正文。
 发现遵循配置目录、优先级与工作区信任，排除禁用的 Skill。读取不会激活指令。
 这些资源不是原始 SKILL.md 文件或完整 Skill 包，也不包含插件 Skill、任意文件路径
 或会话记录。旧的工作区/会话条目因没有对应读取实现而移除。资源模板清单为空，
@@ -53,14 +53,14 @@ Codewhale 可以通过 MCP（Model Context Protocol，模型上下文协议）�
 | --- | --- |
 | 将已配置的服务器显示为 `healthy` / `needs_config` / `off` | 启动或连接 MCP 服务器 |
 | 报告配置路径是否存在（全局 + 项目） | 写入或编辑 `mcp.json` 内容 |
-| 安全的静态健康探测（缺少 command/url、损坏的绝对路径、缺少 bearer 环境变量） | `codewhale mcp validate`、实时连接、OAuth 登录 |
-| 指向安全的入门路径（`/mcp`、`codewhale mcp init`、`codewhale doctor`） | 安装社区技能、信任技能、启用插件 |
+| 安全的静态健康探测（缺少 command/url、损坏的绝对路径、缺少 bearer 环境变量） | `coding-assistant mcp validate`、实时连接、OAuth 登录 |
+| 指向安全的入门路径（`/mcp`、`coding-assistant mcp init`、`coding-assistant doctor`） | 安装社区技能、信任技能、启用插件 |
 | 共享来自同一 skill/MCP 适配器的 Hotbar 来源计数（#3399） | 绑定 Hotbar 槽位（Hotbar 步骤 / `H`） |
 | 记录可选的/`needs_action` setup_state，不阻塞首次运行 | 任何会生成进程或安装包的操作 |
 
 空清单**不是**错误：首次运行的用户会看到"尚未配置任何内容，这没关系。"失败或不完整的已配置服务器会以 `needs_config` 状态显示，并附带可操作的提示，绝不会阻塞设置完成。枚举过程除静态探测外，绝不执行 MCP/插件命令。摘要会隐去命令、参数、环境变量、请求头和令牌。
 
-`codewhale doctor` 以相同的可选表面意图（路径、计数、静态检查）报告 MCP/技能/工具/插件的健康状态，使向导与 doctor 保持一致。
+`coding-assistant doctor` 以相同的可选表面意图（路径、计数、静态检查）报告 MCP/技能/工具/插件的健康状态，使向导与 doctor 保持一致。
 
 ## 插件贡献的 MCP
 
@@ -77,30 +77,30 @@ Codewhale 可以通过 MCP（Model Context Protocol，模型上下文协议）�
 在解析出的 MCP 路径处创建一份入门 MCP 配置：
 
 ```bash
-codewhale mcp init
+coding-assistant mcp init
 ```
 
-`codewhale setup --mcp` 会在技能设置的同时执行相同的 MCP 引导。
+`coding-assistant setup --mcp` 会在技能设置的同时执行相同的 MCP 引导。
 
 常用管理命令：
 
 ```bash
-codewhale mcp list
-codewhale mcp tools [server]
-codewhale mcp add <name> --command "<cmd>" --arg "<arg>"
-codewhale mcp add <name> --url "http://localhost:3000/mcp"
-codewhale mcp add <name> --url "https://example.com/mcp" --bearer-token-env-var MCP_TOKEN
-codewhale mcp login <name>
-codewhale mcp logout <name>
-codewhale mcp enable <name>
-codewhale mcp disable <name>
-codewhale mcp remove <name>
-codewhale mcp validate
+coding-assistant mcp list
+coding-assistant mcp tools [server]
+coding-assistant mcp add <name> --command "<cmd>" --arg "<arg>"
+coding-assistant mcp add <name> --url "http://localhost:3000/mcp"
+coding-assistant mcp add <name> --url "https://example.com/mcp" --bearer-token-env-var MCP_TOKEN
+coding-assistant mcp login <name>
+coding-assistant mcp logout <name>
+coding-assistant mcp enable <name>
+coding-assistant mcp disable <name>
+coding-assistant mcp remove <name>
+coding-assistant mcp validate
 ```
 
-终端中的 `codewhale mcp validate` 会在自己的进程中启动并连接已启用且获准的服务器，报告连接或发现失败；它不是静态检查，也不会把连接附加到正在运行的 TUI。TUI 中的 `/mcp validate` 只报告最近记录的快照，不会重新连接；`/mcp reload` 才会重建该会话的实时连接池。`codewhale doctor` 默认提供静态诊断，除非显式请求实际探测。
+终端中的 `coding-assistant mcp validate` 会在自己的进程中启动并连接已启用且获准的服务器，报告连接或发现失败；它不是静态检查，也不会把连接附加到正在运行的 TUI。TUI 中的 `/mcp validate` 只报告最近记录的快照，不会重新连接；`/mcp reload` 才会重建该会话的实时连接池。`coding-assistant doctor` 默认提供静态诊断，除非显式请求实际探测。
 
-`codewhale mcp logout <name>`（以及 `/mcp logout`）只会清除本地存储的 OAuth 凭据——提供商可能仍保留其既有授权。下一次登录会强制显示授权确认页，因此可以更换所授权的账号/工作区；若要在远端彻底撤销授权，请在提供商的账号设置中撤销该应用。
+`coding-assistant mcp logout <name>`（以及 `/mcp logout`）只会清除本地存储的 OAuth 凭据——提供商可能仍保留其既有授权。下一次登录会强制显示授权确认页，因此可以更换所授权的账号/工作区；若要在远端彻底撤销授权，请在提供商的账号设置中撤销该应用。
 
 ## TUI 内管理器
 
@@ -127,7 +127,7 @@ TUI 内支持的操作：
 
 ### 推荐插件与配套集成
 
-`/mcp recommendations` 是 Codewhale 原生的精选建议界面。条目被描述为产品插件，带有其组件类型和来源，但 `/mcp add recommended <id>` 仍然只写入指定的 MCP 服务器组件。查看推荐绝不会获取、安装、信任或启用任何内容。添加一条推荐会写入配置；服务器只有在显式执行 `/mcp restart` 之后才会首次启动。
+`/mcp recommendations` 是 Coding Assistant 原生的精选建议界面。条目被描述为产品插件，带有其组件类型和来源，但 `/mcp add recommended <id>` 仍然只写入指定的 MCP 服务器组件。查看推荐绝不会获取、安装、信任或启用任何内容。添加一条推荐会写入配置；服务器只有在显式执行 `/mcp restart` 之后才会首次启动。
 
 v0.9.10 的产品建议使用这些经过审查的固定版本定义。Plugins 视图是产品/安装界面；MCP、Skills 和沙箱适配器是透明的组件类型，它们各自的标签页仍然是可操作和可诊断的界面：
 
@@ -135,13 +135,13 @@ v0.9.10 的产品建议使用这些经过审查的固定版本定义。Plugins �
 | --- | --- | --- | --- | --- |
 | Chrome DevTools | MCP 服务器（stdio） | `npx -y chrome-devtools-mcp@1.7.0`（Windows 上为 `npx.cmd`） | [ChromeDevTools 官方项目](https://github.com/ChromeDevTools/chrome-devtools-mcp) | 用户重启 MCP 时，npm 可能会下载固定版本的包。 |
 | Playwright | MCP 服务器（stdio） | `npx -y @playwright/mcp@0.0.79 --isolated`（Windows 上为 `npx.cmd`） | [微软官方项目](https://github.com/microsoft/playwright-mcp) | `--isolated` 会启动全新的浏览器配置文件；npm 只会在显式重启后才下载固定版本的包。 |
-| Computer Use | 第一方插件（MCP + skill） | 从第一方目录安装 `computer-use` 插件，可独立更新 | Codewhale；通过连接器或 `/plugin` 安装、审核并启用 | 这是 Codewhale 唯一推荐的计算机操作集成。此处不再列出第三方桌面控制 MCP。 |
-| Browser Use | Skill 加单独安装的 Python 运行时 | Skill/运行时版本 `0.13.8` | [browser-use 官方项目](https://github.com/browser-use/browser-use) | 可选配套：不是 MCP 服务器。Codewhale 不会自动运行上游的 Skill 安装器，也不会安装其浏览器/运行时依赖。 |
-| Anthropic Sandbox Runtime | 沙箱适配器配套 | `@anthropic-ai/sandbox-runtime@0.0.73` | [anthropic-experimental 官方项目](https://github.com/anthropic-experimental/sandbox-runtime)；测试版 | v0.9.10 中仅文档说明的适配器候选：不是 MCP 服务器，也不是活跃的 Codewhale 插件适配器。它不会取代 Codewhale 的沙箱策略。 |
+| Computer Use | 第一方插件（MCP + skill） | 从第一方目录安装 `computer-use` 插件，可独立更新 | Coding Assistant；通过连接器或 `/plugin` 安装、审核并启用 | 这是 Coding Assistant 唯一推荐的计算机操作集成。此处不再列出第三方桌面控制 MCP。 |
+| Browser Use | Skill 加单独安装的 Python 运行时 | Skill/运行时版本 `0.13.8` | [browser-use 官方项目](https://github.com/browser-use/browser-use) | 可选配套：不是 MCP 服务器。Coding Assistant 不会自动运行上游的 Skill 安装器，也不会安装其浏览器/运行时依赖。 |
+| Anthropic Sandbox Runtime | 沙箱适配器配套 | `@anthropic-ai/sandbox-runtime@0.0.73` | [anthropic-experimental 官方项目](https://github.com/anthropic-experimental/sandbox-runtime)；测试版 | v0.9.10 中仅文档说明的适配器候选：不是 MCP 服务器，也不是活跃的 Coding Assistant 插件适配器。它不会取代 Coding Assistant 的沙箱策略。 |
 
-[Container Use](https://github.com/dagger/container-use) 仍然是一个带有 MCP 服务器组件（`container-use stdio`）的额外实验性建议。该二进制必须单独安装；`/mcp add recommended container-use` 只写入配置，Codewhale 绝不会下载它。
+[Container Use](https://github.com/dagger/container-use) 仍然是一个带有 MCP 服务器组件（`container-use stdio`）的额外实验性建议。该二进制必须单独安装；`/mcp add recommended container-use` 只写入配置，Coding Assistant 绝不会下载它。
 
-这种呈现方式遵循了本地 Grokbuild 扩展视图中的同样有用的边界（一个产品插件可以暴露 MCP 或 Skill 组件，同时组件标签页仍可检查）、Kimi 市场的显式显示名称/层级/来源字段，以及 Codex 市场的显式来源和安装策略字段。Codewhale 保持其更严格的规则：来源和外部策略只是显示元数据，绝不会被继承为信任或自动安装。完整的插件包和市场语义请参阅[插件包](./PLUGIN_BUNDLES.md)。
+这种呈现方式遵循了本地 Grokbuild 扩展视图中的同样有用的边界（一个产品插件可以暴露 MCP 或 Skill 组件，同时组件标签页仍可检查）、Kimi 市场的显式显示名称/层级/来源字段，以及 Codex 市场的显式来源和安装策略字段。Coding Assistant 保持其更严格的规则：来源和外部策略只是显示元数据，绝不会被继承为信任或自动安装。完整的插件包和市场语义请参阅[插件包](./PLUGIN_BUNDLES.md)。
 
 `/mcp validate`（别名 `/mcp doctor`）不带名称时，会在 **Plugins → Connectors** 上方的分页器中报告 TUI 最近记录的 MCP 快照里每个服务器的状态。该快照通常是引擎连接池的最新报告，但某些操作（例如 `/mcp import`）会用一次单独的 UI 发现结果替换它，而那次发现也会连接引擎尚未启动的 `lazy` 服务器。validate 还会在不连接的情况下重新读取 MCP 配置文件：先报告配置加载错误，列出快照中尚未观察到的已配置服务器，并在需要 `/mcp reload` 时提示。它不会重新连接任何东西，也不会改变模型拿到的目录；`/mcp reload` 才是全新的探测。
 
@@ -194,13 +194,13 @@ v0.9.10 的产品建议使用这些经过审查的固定版本定义。Plugins �
 对于通用的远程 MCP OAuth，添加 URL 服务器并运行登录：
 
 ```bash
-codewhale mcp add remote --url "https://example.com/mcp"
-codewhale mcp login remote
+coding-assistant mcp add remote --url "https://example.com/mcp"
+coding-assistant mcp login remote
 ```
 
-Codewhale 会发现服务器的 OAuth 元数据，在你的浏览器中打开授权 URL，监听本地回调，交换授权码，并通过 Codewhale 的机密后端存储令牌响应。存储的 OAuth 令牌会按服务器名称加 URL 查找，并在可能的情况下于请求前刷新。登录期间，CLI 会打印授权 URL 和等待状态，同时本地回调监听器处于活动状态。如果基于 URL 的服务器在连接/发现期间返回 401 或 Unauthorized，`codewhale mcp connect <name>` 会报告需要 OAuth 认证，并指向 `codewhale mcp login <name>`。资源辅助工具的列表还会为认证类失败显示 `authentication_required` 条目，而不是静默地看起来为空。
+Coding Assistant 会发现服务器的 OAuth 元数据，在你的浏览器中打开授权 URL，监听本地回调，交换授权码，并通过 Coding Assistant 的机密后端存储令牌响应。存储的 OAuth 令牌会按服务器名称加 URL 查找，并在可能的情况下于请求前刷新。登录期间，CLI 会打印授权 URL 和等待状态，同时本地回调监听器处于活动状态。如果基于 URL 的服务器在连接/发现期间返回 401 或 Unauthorized，`coding-assistant mcp connect <name>` 会报告需要 OAuth 认证，并指向 `coding-assistant mcp login <name>`。资源辅助工具的列表还会为认证类失败显示 `authentication_required` 条目，而不是静默地看起来为空。
 
-每份凭据还保存发现时的授权发行方（issuer）和资源（resource）的精确值。重新加载时，Codewhale 会先核对这两个值，再安装凭据。发行方或资源发生变化时必须重新登录。缺少此绑定的旧凭据会被保留，但不会继续使用；运行 `codewhale mcp login <name>`，授权成功后替换旧记录。
+每份凭据还保存发现时的授权发行方（issuer）和资源（resource）的精确值。重新加载时，Coding Assistant 会先核对这两个值，再安装凭据。发行方或资源发生变化时必须重新登录。缺少此绑定的旧凭据会被保留，但不会继续使用；运行 `coding-assistant mcp login <name>`，授权成功后替换旧记录。
 
 可选的 OAuth 字段：
 
@@ -222,7 +222,7 @@ Codewhale 会发现服务器的 OAuth 元数据，在你的浏览器中打开授
 
 预注册的 `oauth.client_id` 必须同时配置精确的 `oauth.issuer`；CLI 对应 `--oauth-client-id` 和 `--oauth-issuer`。`oauth_resource` 仅用于精确核对 SDK 发现的资源，不会附加或覆盖第二个受众参数。
 
-也可以将 `oauth.client_metadata_url`（CLI：`--oauth-client-metadata-url`）设为运维方托管的 HTTPS 客户端元数据文档 URL。当授权服务器声明支持 CIMD 时使用该文档，否则尝试服务器声明的动态注册；预注册客户端优先。Codewhale 将桌面/CLI 客户端声明为 `native`；托管文档必须描述该客户端及其实际回调 URL。此设置不提供 Codewhale 托管的文档。服务器必须发布可发现的授权元数据；登录和凭据加载不会使用猜测的旧式 OAuth 端点。
+也可以将 `oauth.client_metadata_url`（CLI：`--oauth-client-metadata-url`）设为运维方托管的 HTTPS 客户端元数据文档 URL。当授权服务器声明支持 CIMD 时使用该文档，否则尝试服务器声明的动态注册；预注册客户端优先。Coding Assistant 将桌面/CLI 客户端声明为 `native`；托管文档必须描述该客户端及其实际回调 URL。此设置不提供 Coding Assistant 托管的文档。服务器必须发布可发现的授权元数据；登录和凭据加载不会使用猜测的旧式 OAuth 端点。
 
 当提供商（provider）要求固定重定向时，用户级配置可以设置回调行为：
 
@@ -235,16 +235,16 @@ mcp_oauth_callback_url = "http://127.0.0.1:1455/callback"
 
 ## Hugging Face MCP
 
-Hugging Face 为 Hub 资源、文档、数据集、Spaces 和社区工具提供了一个托管的 MCP 服务器。Codewhale 不会从 `/hf` 调用 Hugging Face 的 Hub HTTP API；它只帮助你检查并设置常规 MCP 管理器将要加载的 MCP 配置。
+Hugging Face 为 Hub 资源、文档、数据集、Spaces 和社区工具提供了一个托管的 MCP 服务器。Coding Assistant 不会从 `/hf` 调用 Hugging Face 的 Hub HTTP API；它只帮助你检查并设置常规 MCP 管理器将要加载的 MCP 配置。
 
 推荐的设置路径是 Hugging Face 的设置页生成的配置：
 
 1. 登录后访问 <https://huggingface.co/settings/mcp>。
-2. 选择最接近你的 Codewhale 配置形态的 MCP 客户端，并复制生成的服务器片段。
+2. 选择最接近你的 Coding Assistant 配置形态的 MCP 客户端，并复制生成的服务器片段。
 3. 将 Hugging Face 服务器条目粘贴到解析出的 MCP 配置文件中。
 4. 运行 `/mcp reload` 重建模型可见的实时工具池。
 
-Codewhale 同时读取 `servers` 和 `mcpServers`，因此设置页生成的片段可以在不更改 MCP 文件其余部分的情况下适配。纯占位符的形态如下所示：
+Coding Assistant 同时读取 `servers` 和 `mcpServers`，因此设置页生成的片段可以在不更改 MCP 文件其余部分的情况下适配。纯占位符的形态如下所示：
 
 ```json
 {
@@ -257,7 +257,7 @@ Codewhale 同时读取 `servers` 和 `mcpServers`，因此设置页生成的片�
 }
 ```
 
-请在启动 Codewhale 的环境中设置 `HF_TOKEN`；上例只保存变量名。字面量 `headers` 值不会展开 `${HF_TOKEN}`。按需调整设置页生成的服务器条目，不要提交真实令牌。
+请在启动 Coding Assistant 的环境中设置 `HF_TOKEN`；上例只保存变量名。字面量 `headers` 值不会展开 `${HF_TOKEN}`。按需调整设置页生成的服务器条目，不要提交真实令牌。
 
 交互式辅助命令：
 
@@ -275,18 +275,18 @@ Codewhale 同时读取 `servers` 和 `mcpServers`，因此设置页生成的片�
 
 默认路径：
 
-- `~/.codewhale/mcp.json`（当 Codewhale 文件不存在时，仍会读取 `~/.deepseek/mcp.json`）
+- `~/.coding-assistant/mcp.json`（当 Coding Assistant 文件不存在时，仍会读取 `~/.deepseek/mcp.json`）
 
 覆盖方式：
 
 - 配置项：`mcp_config_path = "/path/to/mcp.json"`
-- 环境变量：`CODEWHALE_MCP_CONFIG=/absolute/path/to/mcp.json`，优先于旧名 `DEEPSEEK_MCP_CONFIG`。
+- 环境变量：`CODING_ASSISTANT_MCP_CONFIG=/absolute/path/to/mcp.json`，优先于旧名 `DEEPSEEK_MCP_CONFIG`。
 
 自定义路径必须是绝对路径；相对 `mcp_config_path` 会回退到用户全局路径，不会随启动目录改变。
 
-Codewhale 还会读取 `<workspace>/.codewhale/mcp.json`，但只有在工作区于用户拥有的配置中获准信任、并且你已批准该文件的确切内容之后才会读取。stdio 条目就是一条命令行，未标记 `lazy` 的服务器会在会话启动时运行，所以项目文件与项目 hooks 一样属于可执行配置。用 `/mcp review` 查看该文件及其摘要（digest），再用 `/mcp approve <digest>` 加载这些字节。批准记录保存在用户自有配置中该工作区的 `projects` 条目下（`mcp_sha256`），不在仓库里；符号链接形式的 `.codewhale` 或 `mcp.json` 会被拒绝。之后文件一旦改动（例如拉取代码或切换分支），在你重新审阅并批准之前，其中的服务器一个都不会加载。`/mcp revoke` 会撤销批准。对项目服务器执行 `/mcp disable`、`/mcp enable`、`/mcp remove` 会修改该文件，并保留其批准状态。服务器命令所运行的脚本也请一并审阅：批准只覆盖该文件本身，不覆盖它所指向的文件。`codewhale doctor` 和 `/mcp validate` 会报告正在等待批准的项目文件。项目中的同名服务器覆盖全局条目；项目文件不能自行授予信任或批准，也不能覆盖全局 `mcp_config_path`。全局或已批准项目中的显式条目优先于身份冲突的插件服务器。项目 stdio 命令默认以工作区为工作目录。main 候选版本中的 `always_allow_tools` 仅接受全局服务器配置，不接受项目或插件声明。
+Coding Assistant 还会读取 `<workspace>/.coding-assistant/mcp.json`，但只有在工作区于用户拥有的配置中获准信任、并且你已批准该文件的确切内容之后才会读取。stdio 条目就是一条命令行，未标记 `lazy` 的服务器会在会话启动时运行，所以项目文件与项目 hooks 一样属于可执行配置。用 `/mcp review` 查看该文件及其摘要（digest），再用 `/mcp approve <digest>` 加载这些字节。批准记录保存在用户自有配置中该工作区的 `projects` 条目下（`mcp_sha256`），不在仓库里；符号链接形式的 `.coding-assistant` 或 `mcp.json` 会被拒绝。之后文件一旦改动（例如拉取代码或切换分支），在你重新审阅并批准之前，其中的服务器一个都不会加载。`/mcp revoke` 会撤销批准。对项目服务器执行 `/mcp disable`、`/mcp enable`、`/mcp remove` 会修改该文件，并保留其批准状态。服务器命令所运行的脚本也请一并审阅：批准只覆盖该文件本身，不覆盖它所指向的文件。`coding-assistant doctor` 和 `/mcp validate` 会报告正在等待批准的项目文件。项目中的同名服务器覆盖全局条目；项目文件不能自行授予信任或批准，也不能覆盖全局 `mcp_config_path`。全局或已批准项目中的显式条目优先于身份冲突的插件服务器。项目 stdio 命令默认以工作区为工作目录。main 候选版本中的 `always_allow_tools` 仅接受全局服务器配置，不接受项目或插件声明。
 
-`codewhale mcp init`（以及 `codewhale setup --mcp`）会写入这个解析出的路径。
+`coding-assistant mcp init`（以及 `coding-assistant setup --mcp`）会写入这个解析出的路径。
 
 交互式 `/config` 编辑器也会暴露 `mcp_config_path`。在 TUI 中更改它，会更新 `/mcp` 使用的路径，并将连接池标记为需要重载；随后 `/mcp reload` 会把实时连接池切换到新的配置来源。
 
@@ -333,36 +333,36 @@ Codewhale 还会读取 `<workspace>/.codewhale/mcp.json`，但只有在工作区
 
 为了与其他客户端兼容，你也可以使用 `mcpServers` 而不是 `servers`，但同一文件只能使用其中一个，同时出现会解析失败。`env_http_headers` 是 `env_headers` 的别名。
 
-## 将 Codewhale 作为 MCP 服务器运行
+## 将 Coding Assistant 作为 MCP 服务器运行
 
-你可以把本地 Codewhale 二进制注册为 stdio MCP 工具服务器，供其他 Codewhale 会话或支持其声明协议版本的客户端使用。这与让 Codewhale 连接外部 MCP 服务器是两个方向。
+你可以把本地 Coding Assistant 二进制注册为 stdio MCP 工具服务器，供其他 Coding Assistant 会话或支持其声明协议版本的客户端使用。这与让 Coding Assistant 连接外部 MCP 服务器是两个方向。
 
 ### 客户端配置与服务器配置
 
-`mcp.json` 告诉客户端启动或连接哪些服务器。原生 `codewhale serve --mcp` 则从保留的旧版路径 `~/.deepseek/mcp_server.toml` 读取 `[server]` 配置，默认仅暴露 `file_read` 和 `search`。写入文件或执行命令，需要在 `expose_tools` 中列出对应工具，并显式设置 `require_approval = false`。这个 stdio 服务器没有交互式审批通道；要求审批时，写入和执行工具会被隐藏并拒绝调用。
+`mcp.json` 告诉客户端启动或连接哪些服务器。原生 `coding-assistant serve --mcp` 则从保留的旧版路径 `~/.deepseek/mcp_server.toml` 读取 `[server]` 配置，默认仅暴露 `file_read` 和 `search`。写入文件或执行命令，需要在 `expose_tools` 中列出对应工具，并显式设置 `require_approval = false`。这个 stdio 服务器没有交互式审批通道；要求审批时，写入和执行工具会被隐藏并拒绝调用。
 
 ### 快速设置
 
 ```bash
-codewhale mcp add-self
+coding-assistant mcp add-self
 ```
 
-这会解析当前二进制路径，生成一个运行 `codewhale serve --mcp` 的配置条目，并将其写入你的 MCP 配置文件。默认服务器名称是 `codewhale`。
+这会解析当前二进制路径，生成一个运行 `coding-assistant serve --mcp` 的配置条目，并将其写入你的 MCP 配置文件。默认服务器名称是 `coding-assistant`。
 
 选项：
 
-- `--name <NAME>` — 自定义服务器名称（默认：`codewhale`）
+- `--name <NAME>` — 自定义服务器名称（默认：`coding-assistant`）
 - `--workspace <PATH>` — 服务器的工作目录
 
 ### 手动配置
 
-`~/.codewhale/mcp.json` 中等价的手动条目：
+`~/.coding-assistant/mcp.json` 中等价的手动条目：
 
 ```json
 {
   "servers": {
-    "codewhale": {
-      "command": "/path/to/codewhale",
+    "coding-assistant": {
+      "command": "/path/to/coding-assistant",
       "args": ["serve", "--mcp"],
       "env": {}
     }
@@ -370,7 +370,7 @@ codewhale mcp add-self
 }
 ```
 
-统一的 `codewhale` 运行时直接支持 `serve --mcp`，同时也提供等价的 `codewhale mcp-server` stdio 入口。发行版安装器会把同一个运行时以 `codew` 暴露出来；`mcp add-self` 会自动解析出调用它的那条命令。
+统一的 `coding-assistant` 运行时直接支持 `serve --mcp`，同时也提供等价的 `coding-assistant mcp-server` stdio 入口。发行版安装器会把同一个运行时以 `ca` 暴露出来；`mcp add-self` 会自动解析出调用它的那条命令。
 
 ### 前提条件
 
@@ -384,26 +384,26 @@ codewhale mcp add-self
 
 - `mcp_<server>_<tool>`
 
-例如，来自默认服务器（名为 `codewhale`）的 `shell` 工具会变成 `mcp_codewhale_shell`。
+例如，来自默认服务器（名为 `coding-assistant`）的 `shell` 工具会变成 `mcp_coding_assistant_shell`。
 
 ### MCP 服务器 vs HTTP/SSE API vs ACP
 
-| | `codewhale serve --mcp` | `codewhale serve --http` | `codewhale serve --acp` |
+| | `coding-assistant serve --mcp` | `coding-assistant serve --http` | `coding-assistant serve --acp` |
 |---|---|---|---|
 | **协议** | MCP stdio | HTTP/SSE JSON-RPC | ACP stdio |
 | **用例** | 面向 MCP 客户端的工具服务器 | 面向应用的运行时 API | 面向 Zed/自定义 ACP 客户端的编辑器智能体 |
-| **配置** | `~/.codewhale/mcp.json` 条目 | 直接 URL 连接 | 编辑器的 `agent_servers` 自定义命令 |
+| **配置** | `~/.coding-assistant/mcp.json` 条目 | 直接 URL 连接 | 编辑器的 `agent_servers` 自定义命令 |
 | **生命周期** | 按客户端会话生成 | 长时间运行的守护进程 | 按编辑器智能体会话生成 |
 
-当你希望 Codewhale 工具对其他 MCP 客户端可用时，使用 `mcp add-self`。在构建直接消费 API 的应用时，使用 `serve --http`。当编辑器想以 ACP 智能体身份与 Codewhale 对话时，使用 `serve --acp`。
+当你希望 Coding Assistant 工具对其他 MCP 客户端可用时，使用 `mcp add-self`。在构建直接消费 API 的应用时，使用 `serve --http`。当编辑器想以 ACP 智能体身份与 Coding Assistant 对话时，使用 `serve --acp`。
 
 ### 验证
 
 添加之后，测试连接：
 
 ```bash
-codewhale mcp validate
-codewhale mcp tools codewhale
+coding-assistant mcp validate
+coding-assistant mcp tools coding-assistant
 ```
 
 ## 连接生命周期
@@ -451,20 +451,20 @@ codewhale mcp tools codewhale
 子智能体、RLM、ACP 与隔离宿主不会因此扩大权限。状态仅在请求边界观察；配置与
 授权恢复仍由现有 MCP 管理器负责。
 
-`codewhale mcp connect`、`validate` 和 `tools` 使用各自进程的连接池，不会向
+`coding-assistant mcp connect`、`validate` 和 `tools` 使用各自进程的连接池，不会向
 正在运行的 TUI 或 exec 会话附加连接。请使用会话内的发现、明确工具选择，
 或 `/mcp` 连接/重试。
 
 ### MCP Apps
 
-Codewhale 的 MCP 客户端与 Runtime API 支持 SEP-1865 MCP Apps（`ui://`），可在 Codewhale 桌面应用和 `codewhale web` 中渲染交互式工具视图：
+Coding Assistant 的 MCP 客户端与 Runtime API 支持 SEP-1865 MCP Apps（`ui://`），可在 Coding Assistant 桌面应用和 `coding-assistant web` 中渲染交互式工具视图：
 
 - **元数据与可见性：** 工具可通过 `_meta.ui`（`resourceUri`、`visibility`、`entrypoints`）或旧版 `_meta["ui/resourceUri"]` 声明界面。标记为 `visibility: ["app"]` 的工具对模型的工具目录隐藏，但仍可由所属服务器的界面帧调用。
-- **沙箱渲染：** 界面资源必须使用 `ui://` 协议并返回 `text/html;profile=mcp-app`。桌面应用和 `codewhale web` 在专用的零网络 `sandbox="allow-scripts"` 宿主页面（`mcp-app-host.html`）中渲染该视图，同时支持对话内联显示与侧边面板展示。
+- **沙箱渲染：** 界面资源必须使用 `ui://` 协议并返回 `text/html;profile=mcp-app`。桌面应用和 `coding-assistant web` 在专用的零网络 `sandbox="allow-scripts"` 宿主页面（`mcp-app-host.html`）中渲染该视图，同时支持对话内联显示与侧边面板展示。
 - **受限工具调用：** 界面通过 `POST /v1/apps/mcp/servers/{name}/tools/call` 发起的调用仅限于所属服务器，遵守 `enabled_tools` / `disabled_tools` 与 `permissions.toml` 的拒绝或询问规则，并拒绝绕过人工确认的 Computer Use 同意或脚本操作。
-- **Computer Use 实时视口：** 在 `main` 分支中，官方 Computer Use 插件通过 `ui://codewhale-cu/viewport.html` 提供隔离后台容器的实时视图，并通过仅限界面调用的 `ui_live_frame` 与 `ui_control` 工具提供画面帧以及 `Return window`（`unpark`）和 `Stop`（`stop`）操作，并配合视口内的 `Live` / `Refresh` 画面控制（`Pause` 与 `Stop Sharing` 仍在 macOS 菜单栏中）。
+- **Computer Use 实时视口：** 在 `main` 分支中，官方 Computer Use 插件通过 `ui://coding-assistant-cu/viewport.html` 提供隔离后台容器的实时视图，并通过仅限界面调用的 `ui_live_frame` 与 `ui_control` 工具提供画面帧以及 `Return window`（`unpark`）和 `Stop`（`stop`）操作，并配合视口内的 `Live` / `Refresh` 画面控制（`Pause` 与 `Stop Sharing` 仍在 macOS 菜单栏中）。
 
-Codewhale 作为对外 MCP 服务器（`codewhale serve --mcp`）时不会声明 MCP Apps。
+Coding Assistant 作为对外 MCP 服务器（`coding-assistant serve --mcp`）时不会声明 MCP Apps。
 
 ## 服务器字段
 
@@ -477,7 +477,7 @@ Codewhale 作为对外 MCP 服务器（`codewhale serve --mcp`）时不会声明
   - `connect_timeout`（默认 30）覆盖进程启动、`initialize` 和首次 `tools/list`，因此首次通过 `uvx`/`npx` 下载包的时间也计入其中。
   - `execute_timeout`（默认 1800）是每次 `tools/call` 和 `prompts/get` 的预算。显式设置的更短值会被遵守，`read_timeout` 不会提前截断正在运行的工具。
   - `read_timeout`（默认 120）限制握手和工具发现期间每次等待回复的时间，也是 `resources/read` 的预算。
-  - 请求超出预算时以超时错误失败。连接会被保留，之后迟到的回复会被丢弃，不会被交给其他调用。中断当前回合会立即停止等待，但 Codewhale 目前还不会发送 `notifications/cancelled`，因此一次只处理一个请求的服务器会先完成被放弃的调用，再回答下一个请求。
+  - 请求超出预算时以超时错误失败。连接会被保留，之后迟到的回复会被丢弃，不会被交给其他调用。中断当前回合会立即停止等待，但 Coding Assistant 目前还不会发送 `notifications/cancelled`，因此一次只处理一个请求的服务器会先完成被放弃的调用，再回答下一个请求。
   - Streamable HTTP 服务器在 POST 响应中直接返回回复；该 POST 同样受请求自身时限约束。若请求在发送阶段超时，连接会被关闭，并在下一次调用前重建。
 - `disabled`（布尔值，可选）
 - `enabled`（布尔值，可选，默认 `true`）
@@ -506,8 +506,8 @@ MCP 工具与内置工具走相同的审批框架。只读的 MCP 辅助工具�
 
 ## 故障排查
 
-- 运行 `codewhale doctor` 确认它解析出的 MCP 配置路径以及该路径是否存在。
+- 运行 `coding-assistant doctor` 确认它解析出的 MCP 配置路径以及该路径是否存在。
 - 在 TUI 中运行 `/mcp validate`，查看最近记录的 MCP 快照中每个服务器的状态，以及配置加载错误和尚未连接的已配置服务器。
 - 如果配置或凭据变更后模型的目录中缺少工具，运行 `/mcp reload` —— `/mcp validate` 只报告最近记录的快照，从不重新连接。
-- 如果 MCP 配置缺失，运行 `codewhale mcp init --force` 重新生成它。
+- 如果 MCP 配置缺失，运行 `coding-assistant mcp init --force` 重新生成它。
 - 如果工具没有出现，请验证服务器命令能否在你的 shell 中工作，以及服务器是否支持 MCP 的 `tools/list`。

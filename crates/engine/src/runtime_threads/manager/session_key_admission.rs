@@ -32,12 +32,12 @@ async fn session_key_revisions_refuse_revocation_between_preflight_and_admission
     assert!(keys.insert(
         identity.clone(),
         config.base_url_for_route(&identity),
-        codewhale_runtime::credentials::Credential::ApiKey {
+        coding_assistant_runtime::credentials::Credential::ApiKey {
             key: "fixture-session-key".to_owned()
         },
         Some(revision.to_owned()),
     ));
-    let data_dir = crate::test_support::test_scratch_dir("codewhale-turn-session-key-admission");
+    let data_dir = crate::test_support::test_scratch_dir("coding-assistant-turn-session-key-admission");
     let manager = RuntimeThreadManager::open(
         config,
         PathBuf::from("."),
@@ -119,16 +119,16 @@ async fn auto_fixture() -> Result<(
     config.provider = Some("deepseek".to_owned());
     config.default_text_model = Some("deepseek-v4-pro".to_owned());
     config.session_provider_keys_only = true;
-    config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-        deepseek: codewhale_runtime::config::ProviderConfig {
+    config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+        deepseek: coding_assistant_runtime::config::ProviderConfig {
             base_url: Some(server.uri()),
             auth_mode: Some("api_key".to_owned()),
             ..Default::default()
         },
         ..Default::default()
     });
-    config.auto = Some(codewhale_runtime::config::AutoConfig {
-        router: Some(codewhale_runtime::config::AutoRouterConfig {
+    config.auto = Some(coding_assistant_runtime::config::AutoConfig {
+        router: Some(coding_assistant_runtime::config::AutoRouterConfig {
             provider: Some("deepseek".to_owned()),
             model: Some("deepseek-v4-pro".to_owned()),
             ..Default::default()
@@ -139,7 +139,7 @@ async fn auto_fixture() -> Result<(
         .active_provider_identity()
         .map_err(anyhow::Error::msg)?;
     install_revision(&config, &identity, OLD_REVISION);
-    let data_dir = crate::test_support::test_scratch_dir("codewhale-auto-session-key-admission");
+    let data_dir = crate::test_support::test_scratch_dir("coding-assistant-auto-session-key-admission");
     let manager = RuntimeThreadManager::open(
         config.clone(),
         PathBuf::from("."),
@@ -171,7 +171,7 @@ fn install_revision(config: &Config, identity: &ProviderIdentity, revision: &str
     assert!(config.session_provider_keys.insert(
         identity.clone(),
         config.base_url_for_route(identity),
-        codewhale_runtime::credentials::Credential::ApiKey {
+        coding_assistant_runtime::credentials::Credential::ApiKey {
             key: "fixture-session-key".to_owned()
         },
         Some(revision.to_owned()),
@@ -284,8 +284,8 @@ async fn session_key_revisions_retry_refused_auto_parent_and_keep_classifier_usa
 async fn session_key_revisions_refuse_stored_client_requests_after_revoke() -> Result<()> {
     use crate::llm_client::LlmClient;
     let (server, config, identity, _manager, _thread, _request) = auto_fixture().await?;
-    let client = crate::client::CodewhaleClient::new(&config)?;
-    let request = || codewhale_models::MessageRequest {
+    let client = crate::client::CodingAssistantClient::new(&config)?;
+    let request = || coding_assistant_models::MessageRequest {
         model: "deepseek-v4-pro".to_string(),
         messages: Vec::new(),
         max_tokens: 16,
@@ -320,8 +320,8 @@ async fn session_key_revisions_refuse_stored_client_requests_after_revoke() -> R
     Ok(())
 }
 
-fn plain_request() -> codewhale_models::MessageRequest {
-    codewhale_models::MessageRequest {
+fn plain_request() -> coding_assistant_models::MessageRequest {
+    coding_assistant_models::MessageRequest {
         model: "deepseek-v4-pro".to_string(),
         messages: Vec::new(),
         max_tokens: 16,
@@ -356,7 +356,7 @@ async fn session_key_revisions_refuse_a_retry_after_revocation_during_backoff() 
         .deepseek
         .base_url = Some(server.uri());
     install_revision(&config, &identity, OLD_REVISION);
-    let client = crate::client::CodewhaleClient::new(&config)?;
+    let client = crate::client::CodingAssistantClient::new(&config)?;
     let send = client.create_message(plain_request());
     let revoke = async {
         tokio::time::timeout(Duration::from_secs(10), async {
@@ -385,7 +385,7 @@ async fn session_key_revisions_refuse_a_retry_after_revocation_during_backoff() 
 async fn session_key_revisions_refuse_health_and_speech_after_revoke() -> Result<()> {
     use crate::llm_client::LlmClient;
     let (server, config, identity, _manager, _thread, _request) = auto_fixture().await?;
-    let client = crate::client::CodewhaleClient::new(&config)?;
+    let client = crate::client::CodingAssistantClient::new(&config)?;
     assert!(
         config
             .session_provider_keys
@@ -418,7 +418,7 @@ async fn session_key_revisions_keep_a_client_usable_when_the_same_revision_is_pu
 -> Result<()> {
     use crate::llm_client::LlmClient;
     let (server, config, identity, _manager, _thread, _request) = auto_fixture().await?;
-    let client = crate::client::CodewhaleClient::new(&config)?;
+    let client = crate::client::CodingAssistantClient::new(&config)?;
     install_revision(&config, &identity, OLD_REVISION);
     client.create_message(plain_request()).await?;
     install_revision(&config, &identity, NEW_REVISION);

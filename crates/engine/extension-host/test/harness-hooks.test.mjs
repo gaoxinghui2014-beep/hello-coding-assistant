@@ -17,10 +17,10 @@ function context(){const rows=[];const warnings=[];return {rows,warnings,shellHo
 
 test('all 15 existing core firepoint projections complete using one opaque Execution RPC',async()=>{
  for(const event of all){const calls=[];const module=createHarnessModule({async request(method,args){calls.push([method,args]);return {kind:'hook',event,success:true,exit_code:0,...(event==='shell_env'?{keys:['PATH','TOKEN']}:{})}}},owner)
- assert.deepEqual(await module.run(params(metadata(event,'codewhale',event)),signal()),{ok:true,hook_completed:true});assert.deepEqual(calls,[['exec/redeem',{owner,execution_id:'one',ticket:'opaque'}]]);await module.dispose()}
+ assert.deepEqual(await module.run(params(metadata(event,'coding-assistant',event)),signal()),{ok:true,hook_completed:true});assert.deepEqual(calls,[['exec/redeem',{owner,execution_id:'one',ticket:'opaque'}]]);await module.dispose()}
 })
 test('ShellEnv read-only projection refuses private stdout, stderr and unrelated process data',async()=>{
- for(const extra of [{stdout:'TOKEN=private'}, {stderr:'private'}, {environment:{TOKEN:'private'}}]){const module=createHarnessModule({async request(){return {kind:'hook',event:'shell_env',success:true,exit_code:0,keys:['TOKEN'],...extra}}},owner);await assert.rejects(module.run(params(metadata('shell_env','codewhale','shell_env')),signal()),/private process data/);await module.dispose()}
+ for(const extra of [{stdout:'TOKEN=private'}, {stderr:'private'}, {environment:{TOKEN:'private'}}]){const module=createHarnessModule({async request(){return {kind:'hook',event:'shell_env',success:true,exit_code:0,keys:['TOKEN'],...extra}}},owner);await assert.rejects(module.run(params(metadata('shell_env','coding-assistant','shell_env')),signal()),/private process data/);await module.dispose()}
 })
 test('exact pinned Claude literal and Codex regex matcher differences govern actual redemption',async()=>{
  let calls=0;const module=createHarnessModule({async request(){calls++;return output('tool_call_before','{}')}},owner)

@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use codewhale_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
+use coding_assistant_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
 use serde_json::json;
 use std::collections::HashMap;
 use std::fmt;
@@ -12,13 +12,13 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use wait_timeout::ChildExt;
 
-use codewhale_runtime::process_tree::ProcessTree;
+use coding_assistant_runtime::process_tree::ProcessTree;
 
 /// Core-only caller receipt. Not exported as an environment value or accepted from JS.
 #[derive(Debug, Clone)]
 pub struct HookCaller {
     pub workspace: PathBuf,
-    pub plugins: Option<Arc<codewhale_plugins::PluginRegistry>>,
+    pub plugins: Option<Arc<coding_assistant_plugins::PluginRegistry>>,
     pub session_id: Option<String>,
     pub agent_id: Option<String>,
     pub origin_turn_id: Option<String>,
@@ -370,7 +370,7 @@ impl HookContext {
             env.insert("DEEPSEEK_TOOL_NAME".to_string(), name.clone());
         }
         if let Some(ref id) = self.tool_call_id {
-            env.insert("CODEWHALE_TOOL_CALL_ID".to_string(), id.clone());
+            env.insert("CODING_ASSISTANT_TOOL_CALL_ID".to_string(), id.clone());
             env.insert("DEEPSEEK_TOOL_CALL_ID".to_string(), id.clone());
         }
         if let Some(ref args) = self.tool_args {
@@ -414,7 +414,7 @@ impl HookContext {
             env.insert("DEEPSEEK_PREVIOUS_MODE".to_string(), prev.clone());
         }
         if let Some(ref session_id) = self.session_id {
-            env.insert("CODEWHALE_SESSION_ID".to_string(), session_id.clone());
+            env.insert("CODING_ASSISTANT_SESSION_ID".to_string(), session_id.clone());
             env.insert("DEEPSEEK_SESSION_ID".to_string(), session_id.clone());
         }
         if let Some(ref message) = self.message {
@@ -1097,13 +1097,13 @@ pub struct TurnEndPayloadInput<'a> {
     pub status: &'a str,
     pub error: Option<&'a str>,
     pub duration: Duration,
-    pub usage: &'a codewhale_models::Usage,
+    pub usage: &'a coding_assistant_models::Usage,
     pub totals: TurnEndTotals,
     pub tool_count: usize,
     pub queued_message_count: usize,
 }
 
-/// Kill a hook's whole process tree (see [`codewhale_runtime::process_tree`]): hooks run
+/// Kill a hook's whole process tree (see [`coding_assistant_runtime::process_tree`]): hooks run
 /// through a shell, so killing only the immediate `sh`/`cmd.exe` child can
 /// leave the actual hook runtime alive. Falls back to `taskkill /T` on Windows
 /// and to the immediate child everywhere.
@@ -1123,7 +1123,7 @@ fn terminate_tree(process_tree: &ProcessTree, child: &mut Child) {
 #[cfg(windows)]
 fn kill_windows_process_tree(pid: u32) -> std::io::Result<()> {
     let mut command = Command::new("taskkill");
-    codewhale_util::utils::suppress_console_window(&mut command);
+    coding_assistant_util::utils::suppress_console_window(&mut command);
     let pid = pid.to_string();
     let mut child = command
         .args(["/F", "/T", "/PID", pid.as_str()])
@@ -1171,7 +1171,7 @@ fn kill_and_reap_immediate_child(child: &mut Child, timeout: Duration) -> bool {
 /// user-visible "hook could not answer" receipt, and on Windows a raw spawn
 /// error echoes the whole command line back. The detail is logged instead.
 fn spawn_hook_child(command: &mut Command) -> std::io::Result<(Child, ProcessTree)> {
-    codewhale_runtime::process_tree::spawn_contained_std(command).map_err(|error| {
+    coding_assistant_runtime::process_tree::spawn_contained_std(command).map_err(|error| {
         tracing::warn!(target: "hooks", %error, "failed to start contained hook process");
         std::io::Error::new(error.kind(), "failed to contain hook process tree")
     })
@@ -1303,7 +1303,7 @@ impl ObserverJob {
         let policy = match &self {
             Self::Environment { hooks, .. } | Self::Json { hooks, .. } => hooks.native_policy,
         };
-        let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
+        let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
         match self {
             Self::Environment {
                 hooks,
@@ -1427,8 +1427,8 @@ struct BackgroundHookJob {
     stdin_bytes: Option<Vec<u8>>,
     label: String,
     timeout: Duration,
-    plugin_authority: Option<codewhale_config::PluginAuthority>,
-    project_authority: Option<codewhale_config::ProjectHookAuthority>,
+    plugin_authority: Option<coding_assistant_config::PluginAuthority>,
+    project_authority: Option<coding_assistant_config::ProjectHookAuthority>,
 }
 
 impl BackgroundHookJob {
@@ -1442,7 +1442,7 @@ impl BackgroundHookJob {
             }
             return;
         }
-        if codewhale_plugins::activation::extension_host_policy_enabled() {
+        if coding_assistant_plugins::activation::extension_host_policy_enabled() {
             tracing::warn!(target:"hooks",hook=%self.label,"legacy background hook was withdrawn by enabled host policy");
             return;
         }
@@ -1607,7 +1607,7 @@ impl HookExecutor {
     pub fn bind_caller(&self, caller: HookCaller) -> Self {
         let mut bound = self.clone();
         bound.caller = Some(caller);
-        bound.native_policy = codewhale_plugins::activation::extension_host_policy_enabled();
+        bound.native_policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             bound.engine_handle = Some(handle);
         }
@@ -1668,7 +1668,7 @@ impl HookExecutor {
             // Command::arg would insert, so pass the command line verbatim.
             cmd.arg("/C").raw_arg(command);
             // Only this call's context may supply a receipt. In particular,
-            // a Codewhale launched from another hook must not inherit one.
+            // a Coding Assistant launched from another hook must not inherit one.
             cmd.env_remove("DEEPSEEK_TOOL_EXECUTION_RECEIPT");
             cmd
         }
@@ -1682,7 +1682,7 @@ impl HookExecutor {
                 cmd.process_group(0);
             }
             // Only this call's context may supply a receipt. In particular,
-            // a Codewhale launched from another hook must not inherit one.
+            // a Coding Assistant launched from another hook must not inherit one.
             cmd.env_remove("DEEPSEEK_TOOL_EXECUTION_RECEIPT");
             cmd
         }
@@ -1694,7 +1694,7 @@ impl HookExecutor {
     /// **once per launch**; every later reload (workspace switch, trust
     /// onboarding) must go through [`Self::rebind`] so the id every hook has
     /// already seen stays valid. Regenerating it mid-session would break
-    /// correlation for anything that grouped records by `CODEWHALE_SESSION_ID`
+    /// correlation for anything that grouped records by `CODING_ASSISTANT_SESSION_ID`
     /// or its `DEEPSEEK_SESSION_ID` compatibility alias.
     pub fn new(config: HooksConfig, default_working_dir: PathBuf) -> Self {
         // Generate a session ID
@@ -1710,7 +1710,7 @@ impl HookExecutor {
             cancel: None,
             host_manager: crate::extension_host::manager(),
             engine_handle: tokio::runtime::Handle::try_current().ok(),
-            native_policy: codewhale_plugins::activation::extension_host_policy_enabled(),
+            native_policy: coding_assistant_plugins::activation::extension_host_policy_enabled(),
             tool_gates_only: false,
             #[cfg(any(test, feature = "test-support"))]
             lose_message_submit_executor: false,
@@ -1762,7 +1762,7 @@ impl HookExecutor {
             cancel: None,
             host_manager: crate::extension_host::manager(),
             engine_handle: tokio::runtime::Handle::try_current().ok(),
-            native_policy: codewhale_plugins::activation::extension_host_policy_enabled(),
+            native_policy: coding_assistant_plugins::activation::extension_host_policy_enabled(),
             tool_gates_only: false,
             #[cfg(any(test, feature = "test-support"))]
             lose_message_submit_executor: false,
@@ -2070,7 +2070,7 @@ impl HookExecutor {
                 continue;
             }
             // Audit-log the *keys* — never the values.
-            codewhale_runtime::audit::log_sensitive_event(
+            coding_assistant_runtime::audit::log_sensitive_event(
                 "shell_env_hook",
                 serde_json::json!({
                     // Bounded and de-fanged like every other rendering of a
@@ -2305,7 +2305,7 @@ impl HookExecutor {
         // #6208: the pattern is fixed by configuration while this runs once per
         // hook per tool-call/stop event, so compile it once and reuse it rather
         // than building a fresh `Regex` on every event.
-        codewhale_execpolicy::matcher::compiled_glob(pattern)
+        coding_assistant_execpolicy::matcher::compiled_glob(pattern)
             .is_some_and(|re| re.is_match(tool_name))
     }
 
@@ -2380,7 +2380,7 @@ impl HookExecutor {
         env_vars: &HashMap<String, String>,
         stdin_json: Option<&serde_json::Value>,
     ) -> HookResult {
-        let _policy = codewhale_plugins::activation::PolicyScope::propagate(self.native_policy);
+        let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(self.native_policy);
         if !self.native_policy {
             if hook.native_shell.is_some() {
                 return unavailable_hook(hook, "Native shell hook is disabled");
@@ -2428,13 +2428,13 @@ impl HookExecutor {
         };
         let turn_cancel = self.cancel.clone();
         let work = handle.spawn(async move {
-            let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
+            let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
             #[cfg(any(test, feature = "test-support"))]
             let _env_scope = crate::test_support::join_env_scope(env_scope);
             let timeout = Duration::from_secs(executor.effective_timeout_secs(&owned_hook));
             let hook_for_run = owned_hook.clone();
             let run = manager.execute_hook(caller, owned_hook, timeout, query, move |cancel| {
-                let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
+                let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
                 executor.execute_sync_legacy(&hook_for_run, &env, input.as_ref(), Some(&cancel))
             });
             let result = match turn_cancel {
@@ -2526,9 +2526,9 @@ impl HookExecutor {
             .stdin(Stdio::piped());
 
         if self.native_policy {
-            codewhale_runtime::child_env::apply_to_command(
+            coding_assistant_runtime::child_env::apply_to_command(
                 &mut command,
-                codewhale_runtime::child_env::string_map_env(env_vars),
+                coding_assistant_runtime::child_env::string_map_env(env_vars),
             );
             if hook
                 .native_shell
@@ -3375,7 +3375,7 @@ const SHELL_ENV_TOTAL_MAX_BYTES: usize = 256 * 1024;
 /// rather than carried into `exec_shell`'s environment. A `shell_env` hook is
 /// a normal process whose stdout can contain anything — including a NUL
 /// straight out of a binary — and "the hook printed something odd" must never
-/// become "Codewhale aborted the tool call".
+/// become "Coding Assistant aborted the tool call".
 fn is_valid_env_key(key: &str) -> bool {
     !key.is_empty()
         && !key.contains('=')
@@ -3536,8 +3536,8 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     fn trust_workspace_for_project_hooks(workspace: &Path, config_path: &Path) -> EnvVarGuard {
-        let guard = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", config_path);
-        codewhale_runtime::config::save_workspace_trust(workspace).expect("save workspace trust");
+        let guard = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", config_path);
+        coding_assistant_runtime::config::save_workspace_trust(workspace).expect("save workspace trust");
         guard
     }
 
@@ -3627,17 +3627,17 @@ mod tests {
 
     #[test]
     fn config_types_are_available_from_config_module() {
-        let hook = codewhale_config::hooks::Hook::new(
-            codewhale_config::hooks::HookEvent::SessionStart,
+        let hook = coding_assistant_config::hooks::Hook::new(
+            coding_assistant_config::hooks::HookEvent::SessionStart,
             "echo ready",
         );
-        let config = codewhale_config::hooks::HooksConfig {
+        let config = coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![hook],
             ..Default::default()
         };
 
-        let hooks = config.hooks_for_event(codewhale_config::hooks::HookEvent::SessionStart);
+        let hooks = config.hooks_for_event(coding_assistant_config::hooks::HookEvent::SessionStart);
 
         assert_eq!(hooks.len(), 1);
     }
@@ -3646,7 +3646,7 @@ mod tests {
     #[test]
     fn plugin_hook_runs_after_restart_and_process_spawn_rechecks_revocation() {
         let _lock = lock_test_env();
-        let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
+        let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
         let config = crate::hooks::config::load_with_project_and_plugins(
             HooksConfig {
                 enabled: true,
@@ -3705,7 +3705,7 @@ mod tests {
     #[test]
     fn queued_plugin_hook_rechecks_revocation_at_dequeue() {
         let _lock = lock_test_env();
-        let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
+        let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
         let blocker_one = Hook::new(HookEvent::SessionStart, "sleep 1").background();
         let blocker_two = Hook::new(HookEvent::SessionStart, "sleep 1").background();
         let mut config = crate::hooks::config::load_with_project_and_plugins(
@@ -3922,7 +3922,7 @@ NOEQUAL line dropped
     fn pre_compact_payload_carries_observer_fields() {
         let context = HookContext::new()
             .with_session_id("sess_compact")
-            .with_workspace(PathBuf::from("/tmp/codewhale"))
+            .with_workspace(PathBuf::from("/tmp/coding-assistant"))
             .with_mode("ACT")
             .with_model("deepseek-chat")
             .with_tokens(4096);
@@ -3940,11 +3940,11 @@ NOEQUAL line dropped
     fn turn_end_payload_contains_post_turn_observer_fields() {
         let context = HookContext::new()
             .with_session_id("sess_test")
-            .with_workspace(PathBuf::from("/tmp/codewhale"))
+            .with_workspace(PathBuf::from("/tmp/coding-assistant"))
             .with_mode("agent")
             .with_model("deepseek-v4")
             .with_tokens(125);
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 40,
             output_tokens: 9,
             prompt_cache_hit_tokens: Some(10),
@@ -3985,7 +3985,7 @@ NOEQUAL line dropped
 
         assert_eq!(payload["event"], "turn_end");
         assert_eq!(payload["session_id"], "sess_test");
-        assert_eq!(payload["workspace"], "/tmp/codewhale");
+        assert_eq!(payload["workspace"], "/tmp/coding-assistant");
         assert_eq!(payload["mode"], "agent");
         assert_eq!(payload["created_at"], "2026-07-12T10:30:00+00:00");
         assert_eq!(payload["model_backed"], true);
@@ -4144,7 +4144,7 @@ NOEQUAL line dropped
 
     #[test]
     fn observer_hook_receives_eof_instead_of_inheriting_terminal_stdin() {
-        const INNER_ENV: &str = "CODEWHALE_TEST_HOOK_EOF_INNER";
+        const INNER_ENV: &str = "CODING_ASSISTANT_TEST_HOOK_EOF_INNER";
         const TEST_NAME: &str =
             "hooks::tests::observer_hook_receives_eof_instead_of_inheriting_terminal_stdin";
 
@@ -4403,7 +4403,7 @@ printf '%s\n' '{{"text":"stdout is not a mutation contract"}}'
             },
             dir.path().to_path_buf(),
         );
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 12,
             output_tokens: 3,
             prompt_cache_hit_tokens: None,
@@ -5049,8 +5049,8 @@ exit 7
         let config_path = dir.path().join("user-config.toml");
         let _config = trust_workspace_for_project_hooks(dir.path(), &config_path);
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let project_dir = dir.path().join(".codewhale");
-        std::fs::create_dir_all(&project_dir).expect("mkdir .codewhale");
+        let project_dir = dir.path().join(".coding-assistant");
+        std::fs::create_dir_all(&project_dir).expect("mkdir .coding-assistant");
         std::fs::write(
             project_dir.join("hooks.toml"),
             r#"
@@ -5085,10 +5085,10 @@ command = "echo project"
     fn load_with_project_ignores_project_hooks_until_workspace_trusted() {
         let _lock = lock_test_env();
         let dir = tempfile::tempdir().expect("tempdir");
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", dir.path().join("config.toml"));
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", dir.path().join("config.toml"));
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let project_dir = dir.path().join(".codewhale");
-        std::fs::create_dir_all(&project_dir).expect("mkdir .codewhale");
+        let project_dir = dir.path().join(".coding-assistant");
+        std::fs::create_dir_all(&project_dir).expect("mkdir .coding-assistant");
         std::fs::write(
             project_dir.join("hooks.toml"),
             r#"
@@ -5114,11 +5114,11 @@ command = "echo project"
     fn load_with_project_ignores_project_local_legacy_trust_marker() {
         let _lock = lock_test_env();
         let dir = tempfile::tempdir().expect("tempdir");
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", dir.path().join("config.toml"));
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", dir.path().join("config.toml"));
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let project_dir = dir.path().join(".codewhale");
+        let project_dir = dir.path().join(".coding-assistant");
         let legacy_trust_dir = dir.path().join(".deepseek");
-        std::fs::create_dir_all(&project_dir).expect("mkdir .codewhale");
+        std::fs::create_dir_all(&project_dir).expect("mkdir .coding-assistant");
         std::fs::create_dir_all(&legacy_trust_dir).expect("mkdir .deepseek");
         std::fs::write(legacy_trust_dir.join("trusted"), "").expect("write legacy trust marker");
         std::fs::write(
@@ -5149,8 +5149,8 @@ command = "echo project"
         let config_path = dir.path().join("user-config.toml");
         let _config = trust_workspace_for_project_hooks(dir.path(), &config_path);
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let project_dir = dir.path().join(".codewhale");
-        std::fs::create_dir_all(&project_dir).expect("mkdir .codewhale");
+        let project_dir = dir.path().join(".coding-assistant");
+        std::fs::create_dir_all(&project_dir).expect("mkdir .coding-assistant");
         std::fs::write(project_dir.join("hooks.toml"), "this is [ not toml")
             .expect("write hooks.toml");
 
@@ -5172,8 +5172,8 @@ command = "echo project"
         let dir = tempfile::tempdir().unwrap();
         let _config = trust_workspace_for_project_hooks(dir.path(), &dir.path().join("user.toml"));
         let _legacy = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        std::fs::create_dir(dir.path().join(".codewhale")).unwrap();
-        let hook_path = dir.path().join(".codewhale/hooks.toml");
+        std::fs::create_dir(dir.path().join(".coding-assistant")).unwrap();
+        let hook_path = dir.path().join(".coding-assistant/hooks.toml");
         let contents = "[[hooks]]\nevent = \"session_start\"\ncommand = \"touch hook-ran\"\n";
         std::fs::write(&hook_path, contents).unwrap();
         let load = || {
@@ -5220,7 +5220,7 @@ command = "echo project"
             "queued work must revalidate"
         );
         std::fs::write(&hook_path, contents).unwrap();
-        codewhale_runtime::config::save_workspace_hook_receipt(dir.path(), "").unwrap();
+        coding_assistant_runtime::config::save_workspace_hook_receipt(dir.path(), "").unwrap();
         assert!(!executor.execute_sync(&hook, &HashMap::new()).success);
         assert!(!dir.path().join("hook-ran").exists());
     }
@@ -5232,21 +5232,21 @@ command = "echo project"
         let dir = tempfile::tempdir().unwrap();
         let _config = trust_workspace_for_project_hooks(dir.path(), &dir.path().join("user.toml"));
         let _legacy = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        std::fs::create_dir(dir.path().join(".codewhale")).unwrap();
+        std::fs::create_dir(dir.path().join(".coding-assistant")).unwrap();
         let target = dir.path().join("hook-source.toml");
         std::fs::write(
             &target,
             "[[hooks]]\nevent = \"session_start\"\ncommand = \"true\"\n",
         )
         .unwrap();
-        let hook_path = dir.path().join(".codewhale/hooks.toml");
+        let hook_path = dir.path().join(".coding-assistant/hooks.toml");
         std::os::unix::fs::symlink(&target, &hook_path).unwrap();
         assert!(super::super::authority::review_project_hooks(dir.path()).is_err());
         std::fs::remove_file(&hook_path).unwrap();
         std::fs::copy(&target, &hook_path).unwrap();
         let (authority, _) = super::super::authority::review_project_hooks(dir.path()).unwrap();
         std::fs::write(
-            dir.path().join(".codewhale/config.toml"),
+            dir.path().join(".coding-assistant/config.toml"),
             format!("hooks_sha256 = \"{}\"", authority.digest),
         )
         .unwrap();
@@ -5471,7 +5471,7 @@ command = "echo project"
 
     #[test]
     fn session_id_is_stable_across_every_event_and_survives_a_rebind() {
-        // One TUI session, one `CODEWHALE_SESSION_ID`. The legacy
+        // One TUI session, one `CODING_ASSISTANT_SESSION_ID`. The legacy
         // `DEEPSEEK_SESSION_ID` alias carries the same value so existing hook
         // records stay correlatable; assert both names over every event.
         let executor = HookExecutor::new(HooksConfig::default(), PathBuf::from("."));
@@ -5481,15 +5481,15 @@ command = "echo project"
             "unexpected session id shape: {session_id}"
         );
 
-        for event in codewhale_config::hooks::ALL_HOOK_EVENTS {
+        for event in coding_assistant_config::hooks::ALL_HOOK_EVENTS {
             let context = HookContext::new()
                 .with_session_id(executor.session_id())
                 .with_tool_name(event.as_str());
             let env = context.to_env_vars();
             assert_eq!(
-                env.get("CODEWHALE_SESSION_ID"),
+                env.get("CODING_ASSISTANT_SESSION_ID"),
                 Some(&session_id),
-                "event `{}` reported a different Codewhale session id",
+                "event `{}` reported a different Coding Assistant session id",
                 event.as_str()
             );
             assert_eq!(
@@ -5561,7 +5561,7 @@ command = "echo project"
             .with_tool_call_id("call_abc123")
             .to_env_vars();
         assert_eq!(
-            env.get("CODEWHALE_TOOL_CALL_ID"),
+            env.get("CODING_ASSISTANT_TOOL_CALL_ID"),
             Some(&"call_abc123".to_string())
         );
         assert_eq!(
@@ -5573,7 +5573,7 @@ command = "echo project"
         let without = HookContext::new()
             .with_tool_name("exec_shell")
             .to_env_vars();
-        assert!(!without.contains_key("CODEWHALE_TOOL_CALL_ID"));
+        assert!(!without.contains_key("CODING_ASSISTANT_TOOL_CALL_ID"));
         assert!(!without.contains_key("DEEPSEEK_TOOL_CALL_ID"));
     }
 
@@ -6004,7 +6004,7 @@ command = "echo project"
     #[test]
     fn turn_end_error_is_sanitized_and_bounded() {
         let context = HookContext::new();
-        let usage = codewhale_models::Usage::default();
+        let usage = coding_assistant_models::Usage::default();
         let error = format!(
             "boom\u{1b}[2J{}",
             "x".repeat(super::HOOK_TURN_ERROR_MAX_CHARS * 2)
@@ -6362,7 +6362,7 @@ command = "echo project"
                 );
                 let mut tool_context = crate::tools::spec::ToolContext::new(dir.path())
                     .with_elevated_sandbox_policy(
-                        codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                        coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
                     );
                 tool_context.auto_approve = true;
                 tool_context.runtime.hook_executor = Some(Arc::new(hooks.clone()));
@@ -6417,7 +6417,7 @@ command = "echo project"
     }
 
     /// An absent receipt must be absent in the actual child environment,
-    /// even when a nested Codewhale inherited an outer hook's receipt.
+    /// even when a nested Coding Assistant inherited an outer hook's receipt.
     #[cfg(unix)]
     #[test]
     fn execution_receipt_never_inherits_another_calls_environment() {
@@ -6723,7 +6723,7 @@ command = "echo project"
     #[cfg(unix)]
     #[test]
     fn matched_strict_gate_labels_names_only_gates_that_would_run() {
-        use codewhale_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
+        use coding_assistant_config::hooks::{Hook, HookCondition, HookEvent, HooksConfig};
 
         let strict_shell = {
             let mut hook = Hook::new(HookEvent::ToolCallBefore, "true")
@@ -6795,7 +6795,7 @@ command = "echo project"
     #[cfg(unix)]
     #[test]
     fn timed_out_hook_is_killed_and_reaped_within_the_bound() {
-        use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
+        use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
 
         let hook = Hook::new(HookEvent::SessionStart, "sleep 30")
             .with_name("slow")

@@ -1,4 +1,4 @@
-// Codewhale patch: a path-patched crate loses Cargo's cap-lints, and CI builds with
+// Coding Assistant patch: a path-patched crate loses Cargo's cap-lints, and CI builds with
 // `-D warnings` on a floating stable toolchain. Keep upstream lints from failing our build.
 #![allow(warnings)]
 #![deny(unused_imports, unused_must_use)]

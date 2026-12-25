@@ -10,61 +10,61 @@
 > 2026-11-07 补齐桌面侧边浏览器调用的过渡性账号约束及其已知限制。
 > 2026-11-14 补齐 `/v1/apps/plugins` 审计归属、队列隔离、作用域与宿主服务字段，以及回执中的插件变更契约。
 
-`codewhale app-server --http` 是本地运行时的规范 API 与控制面。本地 SDK、移动端/远程控制客户端
+`coding-assistant app-server --http` 是本地运行时的规范 API 与控制面。本地 SDK、移动端/远程控制客户端
 以及编辑器集成都与它对话，而不是去抓取终端输出。它提供完整的 HTTP/SSE 运行时
 API（`/v1/*`）、基于 stdio 的 JSON-RPC 控制传输，以及面向手机的移动端页面。
-`codewhale doctor --json` 提供机器可读的健康状态，`codewhale serve --acp` 则通过 stdio
+`coding-assistant doctor --json` 提供机器可读的健康状态，`coding-assistant serve --acp` 则通过 stdio
 使用 Agent Client Protocol 与 Zed 这类编辑器对话。
 
-`codewhale serve --http` / `serve --mobile` 仍作为 `codewhale app-server --http` /
+`coding-assistant serve --http` / `serve --mobile` 仍作为 `coding-assistant app-server --http` /
 `--mobile` 的**兼容别名**存在；两者启动的是同一个服务器。新的集成应当以
 `app-server --http` 为目标。`--stdio` 和 `--socket` 提供兼容控制接口。
 裸 `app-server` 默认使用须初始化的 stdio JSONL 控制；stdio、socket 和 ACP 不绑定隐藏 TCP 监听器。显式 `--http` 仍通过同一个 Runtime owner 提供 HTTP/SSE 与兼容路由。
 
-`codewhale exec` 是另一条一次性的无头 worker 路径（stream-json、fleet worker 子进程、
+`coding-assistant exec` 是另一条一次性的无头 worker 路径（stream-json、fleet worker 子进程、
 CI 原语）。它不属于本 API，但共享同一个运行时、提供商/模型解析、权限配置
 与事件词汇表。
 
-本文档是原生工作台应用（以及其他本地监督进程）嵌入 Codewhale 引擎的稳定集成契约。
+本文档是原生工作台应用（以及其他本地监督进程）嵌入 Coding Assistant 引擎的稳定集成契约。
 
 ## 架构
 
 ```
 local supervisor / SDK / automation harness
         │
-        ├─ codewhale app-server --http     → HTTP/SSE runtime API (/v1/*)        [canonical]
-        ├─ codewhale app-server --mobile   → runtime API + mobile control page
-        ├─ codewhale app-server --stdio    → JSON-RPC control transport over stdio
-        ├─ codewhale app-server --socket   → same JSON-RPC over a unix domain socket (desktop daemon)
-        ├─ codewhale doctor --json         → machine-readable health & capability
-        ├─ codewhale serve --acp           → ACP stdio agent for editors such as Zed
-        ├─ codewhale serve --mcp           → MCP stdio server
-        ├─ codewhale serve --http/--mobile → legacy aliases for `app-server --http/--mobile`
-        └─ codewhale exec [args]           → one-shot headless worker (stream-json)
+        ├─ coding-assistant app-server --http     → HTTP/SSE runtime API (/v1/*)        [canonical]
+        ├─ coding-assistant app-server --mobile   → runtime API + mobile control page
+        ├─ coding-assistant app-server --stdio    → JSON-RPC control transport over stdio
+        ├─ coding-assistant app-server --socket   → same JSON-RPC over a unix domain socket (desktop daemon)
+        ├─ coding-assistant doctor --json         → machine-readable health & capability
+        ├─ coding-assistant serve --acp           → ACP stdio agent for editors such as Zed
+        ├─ coding-assistant serve --mcp           → MCP stdio server
+        ├─ coding-assistant serve --http/--mobile → legacy aliases for `app-server --http/--mobile`
+        └─ coding-assistant exec [args]           → one-shot headless worker (stream-json)
 ```
 
 引擎以仅限本地的进程运行。所有 API 默认绑定到 `localhost`。没有托管中转，
 不代管提供商令牌，也不泄漏任何密钥。
 
 关于线程或回合所做之事的只读记录，请参阅
-[`RECEIPTS.md`](RECEIPTS.md)：CLI 上的 `codewhale receipts`，以及下文
+[`RECEIPTS.md`](RECEIPTS.md)：CLI 上的 `coding-assistant receipts`，以及下文
 **线程**下的 `/receipt` 路由。
 
 ## 运行时 API 入口
 
 | 入口 | 传输 | 用途 |
 |---|---|---|
-| `codewhale web [--port 7878]` | 在 `127.0.0.1:7878` 上的 HTTP/SSE + 内嵌客户端 | 一等公民的仅回环浏览器客户端；打开默认浏览器 |
-| `codewhale app-server --http` | 在 `127.0.0.1:7878` 上的 HTTP/SSE | 完整的 `/v1/*` 运行时 API（规范入口） |
-| `codewhale app-server --mobile` | 回环上的 HTTP/SSE + `/mobile` | 运行时 API + 本地移动端控制页 |
-| `codewhale app-server --stdio` | 须初始化的 stdio JSONL | 兼容控制与显式禁用工具的回合，直接使用持有的 manager；不绑定隐藏 TCP 监听器。 |
-| `codewhale app-server --socket [--socket-path P]` | 权限为 `0600` 的 Unix 域套接字（macOS/Linux）或仅限所有者的命名管道（Windows）上的 WebSocket RPC 文本消息 | 桌面守护进程：多客户端、内核对端身份校验、`daemon/attach` 认领握手。Windows 原生应用验收仍待完成。 |
-| `codewhale app-server` | 须初始化的 stdio JSONL | 与 `--stdio` 相同；HTTP 须显式选择 `--http`。 |
-| `codewhale serve --http` / `--mobile` | 与 `app-server --http`/`--mobile` 相同的服务器 | 兼容别名 |
+| `coding-assistant web [--port 7878]` | 在 `127.0.0.1:7878` 上的 HTTP/SSE + 内嵌客户端 | 一等公民的仅回环浏览器客户端；打开默认浏览器 |
+| `coding-assistant app-server --http` | 在 `127.0.0.1:7878` 上的 HTTP/SSE | 完整的 `/v1/*` 运行时 API（规范入口） |
+| `coding-assistant app-server --mobile` | 回环上的 HTTP/SSE + `/mobile` | 运行时 API + 本地移动端控制页 |
+| `coding-assistant app-server --stdio` | 须初始化的 stdio JSONL | 兼容控制与显式禁用工具的回合，直接使用持有的 manager；不绑定隐藏 TCP 监听器。 |
+| `coding-assistant app-server --socket [--socket-path P]` | 权限为 `0600` 的 Unix 域套接字（macOS/Linux）或仅限所有者的命名管道（Windows）上的 WebSocket RPC 文本消息 | 桌面守护进程：多客户端、内核对端身份校验、`daemon/attach` 认领握手。Windows 原生应用验收仍待完成。 |
+| `coding-assistant app-server` | 须初始化的 stdio JSONL | 与 `--stdio` 相同；HTTP 须显式选择 `--http`。 |
+| `coding-assistant serve --http` / `--mobile` | 与 `app-server --http`/`--mobile` 相同的服务器 | 兼容别名 |
 
 `app-server --http` 与 `--mobile` 启动的是历史上经由 `serve --http` 访问的同一个
 成熟运行时 API 服务器——路由与行为都没有变化，因此下文记录的每个端点在这两个入口上
-都完全一致。运行时 API 令牌按 `--auth-token`、`CODEWHALE_RUNTIME_TOKEN`、
+都完全一致。运行时 API 令牌按 `--auth-token`、`CODING_ASSISTANT_RUNTIME_TOKEN`、
 `DEEPSEEK_RUNTIME_TOKEN` 的顺序读取；只有在绑定回环地址时才能使用
 `--insecure-no-auth`。`serve` 兼容别名保留各自的 `--insecure` 标志。
 裸 `app-server` 不打开 HTTP 端口。附加的 HTTP 监听器仍保留显式 bearer 与非回环安全校验。
@@ -316,8 +316,8 @@ Fleet 回执产物保留自己的路由
 
 ### 运行时与账号身份
 
-`GET /v1/runtime/info` 报告 `codewhale_version`，以及由共享的 CLI/TUI 构建嵌入的
-完整 40 字符 `codewhale_commit`。无法提供精确 commit 的源码归档会报告 `unknown`，
+`GET /v1/runtime/info` 报告 `coding_assistant_version`，以及由共享的 CLI/TUI 构建嵌入的
+完整 40 字符 `coding_assistant_commit`。无法提供精确 commit 的源码归档会报告 `unknown`，
 让兼容客户端可以按失败即关闭（fail closed）处理，而不是接受一对含义不明的二进制组合。
 
 同一响应还会声明 `capabilities.account_session: true` 与
@@ -332,7 +332,7 @@ Fleet 回执产物保留自己的路由
   "account": {
     "schema_version": 1,
     "state": "authenticated",
-    "api_base": "https://api.codewhale.net",
+    "api_base": "https://api.coding-assistant.net",
     "account_id": "acct_...",
     "session_id": "session_...",
     "scopes": [],
@@ -341,7 +341,7 @@ Fleet 回执产物保留自己的路由
 }
 ```
 
-运行时从 `codewhale account login` 写入的那条精确的、按 profile 与 API 源站限定范围的
+运行时从 `coding-assistant account login` 写入的那条精确的、按 profile 与 API 源站限定范围的
 安全记录中读取这份回执；它不会再跑一遍登录流程。状态有 `signed_out`、`authenticated`、
 `offline_cached`、`expired` 或 `revoked`。scopes 只从显式存储的会话授权中复制，
 绝不从账号身份推断。访问令牌/刷新令牌、邮箱、提供商 profile 与提供商凭据
@@ -358,7 +358,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"healthz"}' \
   '{"jsonrpc":"2.0","id":2,"method":"capabilities"}' \
   '{"jsonrpc":"2.0","id":3,"method":"shutdown"}' \
-  | codewhale app-server --stdio
+  | coding-assistant app-server --stdio
 ```
 
 本地控制与 ACP 帧的编码正文最多为 8 MiB，不计换行分隔符。序列化在达到上限时停止，
@@ -376,7 +376,7 @@ printf '%s\n' \
 ### 兼容执行限制
 
 HTTP 兼容路由、stdio 和 socket 均声明 `interactive_execution: false`、`goal_execution: false`、
-`tool_free_turns: true` 与 `full_api_entrypoint: "codewhale app-server --http"`。
+`tool_free_turns: true` 与 `full_api_entrypoint: "coding-assistant app-server --http"`。
 客户端必须先确认 `tool_free_turns: true`，才能依赖空工具列表；旧兼容服务器可能忽略该字段。
 `thread/message`、`thread/request` 的 message、`prompt/run`、`prompt/request`
 以及 HTTP `/prompt`、`/thread` 的 message 必须显式提供 `allowed_tools: []`。
@@ -390,27 +390,27 @@ HTTP 返回 400，`error.code` 为 `invalid_request`，同一详情位于 `error
 因为设为活动目标会启动后台工作。它不会列为可用方法，但旧客户端直接调用仍得到明确拒绝。
 读取、清除现有目标仍可用；开始目标请用完整 HTTP API。
 
-`@codewhale/runtime-sdk` 当前只封装 Fleet 和线程事件读取，未封装线程创建、
+`@coding-assistant/runtime-sdk` 当前只封装 Fleet 和线程事件读取，未封装线程创建、
 回合开始/引导/中断、审批、澄清或模型发现。完整集成请使用
 [SDK 指南中的认证 HTTP 示例](../../npm/runtime-sdk/README.md#full-engine-api)。
 
-### 守护进程套接字：`codewhale app-server --socket`
+### 守护进程套接字：`coding-assistant app-server --socket`
 
 此套接字传输在长期存活的守护进程上暴露兼容控制。
 内核对端校验之后先升级为 WebSocket，再进行私有 attach 握手；同一分发器处理每个文本消息中的一个完整 JSON 对象。升级头限 16 KiB 和五秒，带 Origin 的请求拒绝，帧与重组消息均限 8 MiB。二进制消息不受支持，不协商压缩。Control、限定作用域的 Control、ACP 和监听器附着均使用此分帧；进程 stdio 仍使用 JSONL。
 
-**端点。** 若给了 `--socket-path` 就用它；否则若设置了 `CODEWHALE_HOME` 则用
-`$CODEWHALE_HOME/run/daemon.sock`（显式指定 home 即是一条隔离边界）；否则用
-`$XDG_RUNTIME_DIR/codewhale/daemon.sock`；再否则在 macOS 上用
-`~/Library/Application Support/codewhale/daemon.sock`，其他平台用
-`~/.codewhale/run/daemon.sock`。Unix 上，若隐式端点没有足够空间容纳按存储区区分的
+**端点。** 若给了 `--socket-path` 就用它；否则若设置了 `CODING_ASSISTANT_HOME` 则用
+`$CODING_ASSISTANT_HOME/run/daemon.sock`（显式指定 home 即是一条隔离边界）；否则用
+`$XDG_RUNTIME_DIR/coding-assistant/daemon.sock`；再否则在 macOS 上用
+`~/Library/Application Support/coding-assistant/daemon.sock`，其他平台用
+`~/.coding-assistant/run/daemon.sock`。Unix 上，若隐式端点没有足够空间容纳按存储区区分的
 套接字，会自动改用私有、确定性的短临时目录；数据主目录保持原位。显式选择的
 套接字路径保持原样，过长的显式路径会被拒绝。目录以 `0700` 创建，套接字为 `0600`，
 每个被接受的连接方都必须出示守护进程自身的 uid。
 启动时，无人应答的套接字文件会被删除；若有一个仍在工作的，则新守护进程以
 `a live listener already answers on <path>; refusing to
 replace it` 退出；路径上本就不是套接字的文件永不被触碰。Windows 使用仅所有者可访问的命名管道、ACL 与内核对端进程校验；原生应用验收仍待完成，没有 TCP 回退。守护进程开始接受连接后会向 stderr 打印
-`codewhale daemon: listening on <path>`。
+`coding-assistant daemon: listening on <path>`。
 
 **握手。** 一条连接上的第一个请求必须是 `daemon/attach`
 （在此之前也允许 `healthz`，以便外壳探测存活）。在此之前，其他每个方法都会以
@@ -418,7 +418,7 @@ replace it` 退出；路径上本就不是套接字的文件永不被触碰。Wi
 
 ```json
 {"id":1,"method":"daemon/attach","params":{
-  "client":{"name":"codewhale-desktop","version":"1.2.3","pid":4242},
+  "client":{"name":"coding-assistant-desktop","version":"1.2.3","pid":4242},
   "mode":"claim",
   "expect_daemon_version":"0.9.11"}}
 ```
@@ -544,7 +544,7 @@ owner 存储中的原始操作；响应丢失或来源历史后来增长不会�
 凭据、端点或另一个 owner。绑定存储缺失、变化、繁忙或不兼容时明确失败。
 规范目标缺失不会启动一个空的替代会话。
 
-`codewhale thread resume` 和 `codewhale thread fork` 执行持久化 owner 控制，
+`coding-assistant thread resume` 和 `coding-assistant thread fork` 执行持久化 owner 控制，
 并输出已提交的线程、会话和操作回执。这两个命令不启动交互式界面。
 
 全局 `--workspace`（也可用 `--cd`）、`--profile` 和 `--config` 选择明确的
@@ -561,7 +561,7 @@ owner 存储中的原始操作；响应丢失或来源历史后来增长不会�
 携带保留的 `--operation-key` 时，新提交的模型、提供商、策略或 sandbox 提议
 都会被拒绝；恢复只观察原本已接纳的意图。
 
-交互式 `codewhale resume` 和 `codewhale fork` 使用同一个规范历史操作。
+交互式 `coding-assistant resume` 和 `coding-assistant fork` 使用同一个规范历史操作。
 只有在非活动的本地 owner 已关闭并等待退出之后，现有 TUI 才取得会话租约和存储。
 活动 owner 或不确定的交接会拒绝挂接。`--operation-key <KEY>` 恢复原始结果；
 可以完成已验证并准备好的目标；尚未准备好或无法验证的结果保留不确定性。
@@ -586,7 +586,7 @@ POST /v1/user-input/{thread_id}/{request_id}
 兼容控制传输无法接受该回复。`app/request` 的 `SubmitUserInput` 返回
 `ok: false` 与 `error: "user_input_reply_unsupported"`。兼容回合要求空工具列表，
 交互执行在准入时拒绝，因此受支持的回合不会静默等待无法提交的答案。
-这是 Codewhale 当前实现的限制。
+这是 Coding Assistant 当前实现的限制。
 
 ## SDK 契约
 
@@ -605,7 +605,7 @@ app-server 存在的意义是让外部 SDK 无需抓取 TUI
 | Token 用量 | `TurnRecord.usage`；通过 `GET /v1/usage` 聚合 | 可用 |
 | 动作回执（文件、命令、web/MCP 调用、智能体、审批及由谁决定、失败） | `GET /v1/threads/{id}/receipt`、`GET /v1/threads/{id}/turns/{turn_id}/receipt` | 可用（[RECEIPTS.md](RECEIPTS.md)） |
 
-对于一次性/无头自动化，优先使用 `codewhale exec` 并显式给出
+对于一次性/无头自动化，优先使用 `coding-assistant exec` 并显式给出
 `--provider <id> --model <id>`，这样一旦失败就能确定是哪一对提供商/模型。
 当本地集成需要启动、恢复、引导（steer）或中断回合、列出模型/能力、跟踪事件流
 或读取用量时，请使用 `app-server`。两条路径共享同一个运行时，因此路由生效的模型解析
@@ -622,7 +622,7 @@ scripts/release/app-server-smoke.sh --matrix --real # + exec a cheap sentinel pe
 ```
 
 stdio 探针针对一份一次性配置运行，因此它从不读取真实密钥。
-矩阵从 `codewhale auth list` 发现已配置的提供商，跳过
+矩阵从 `coding-assistant auth list` 发现已配置的提供商，跳过
 未配置的提供商，并且只有当某个提供商有内置廉价默认模型时才把它映射到一个
 廉价哨兵模型。这个内置集合是刻意保守的
 （目前是 `deepseek`、`zai`、`moonshot` 与 `openai`）；其他每个提供商——
@@ -630,10 +630,10 @@ stdio 探针针对一份一次性配置运行，因此它从不读取真实密�
 每次运行必须通过 `SMOKE_MODEL_<SLUG>` 指定模型，而不是使用猜测的默认值（#3205）。
 任何已配置但未映射的提供商在 `--real` 模式下都会大声失败。`auth list` 只报告存在性标志，
 且 exec 输出会经过脱敏器，因此密钥永不会被打印。该解析器由
-`scripts/release/app-server-smoke.test.sh` 针对一个伪造的 `codewhale`
+`scripts/release/app-server-smoke.test.sh` 针对一个伪造的 `coding-assistant`
 二进制进行覆盖。
 
-## ACP stdio 适配器：`codewhale serve --acp`
+## ACP stdio 适配器：`coding-assistant serve --acp`
 
 ACP 以换行分隔的 stdio JSON-RPC 投影现有 RuntimeThreadManager 与 Engine。
 它不再维护独立的提供商/工具回合循环、可执行注册表、提示词组合器或会话写入器。
@@ -651,15 +651,15 @@ Core 回合、事件时间线、审批等待器和完整 Engine 会话快照。
 完整历史、工具调用/结果配对、签名、媒体和部分执行回执通过 HTTP 同用的检查点
 守卫与会话写入租约保存。ACP 展示文本可以缩短，持久历史仍是完整 Core 快照。
 
-Codewhale 0.10.2 的 ACP v1 支持不完整。`session/new` 和 `session/load`
+Coding Assistant 0.10.2 的 ACP v1 支持不完整。`session/new` 和 `session/load`
 会在创建、恢复或返回缓存会话之前拒绝非空 `mcpServers`，返回 `-32602`。
 该字段可省略或为 `[]`；null 与其他非数组值无效。验证不会执行所提供的命令。
 [ACP v1 要求 stdio MCP 支持](https://agentclientprotocol.com/protocol/v1/session-setup#mcp-servers)；HTTP/SSE 能力为 false 并不代表完整合规。
-需要这类集成请用完整 Runtime API 及其现有 MCP 管理。下列工具限制来自 Codewhale host profile，
+需要这类集成请用完整 Runtime API 及其现有 MCP 管理。下列工具限制来自 Coding Assistant host profile，
 不是 ACP 协议本身的限制。
 
 受信任的本地 ACP profile 将 Core 收窄到文件/搜索/git/patch，以及获准的前台
-shell 工具，外加已审查的插件工具（`extension_host` 功能）和 Codewhale 中配置的
+shell 工具，外加已审查的插件工具（`extension_host` 功能）和 Coding Assistant 中配置的
 MCP 服务器的工具（`mcp` 功能），均受同一权限设置约束；这一点见于 0.10.2 之后的 main，0.10.2 本身不含。Shell 同时要求编辑器声明
 terminal 支持、操作者允许 `allow_shell`；指定的外部沙箱不可用时不提供 shell。此接口
 不提供客户端传入的 MCP 服务器、动态工具、任务、PTY、后台 shell、解释器、子智能体
@@ -697,17 +697,17 @@ owner 关闭或无法产生终态的存储故障会明确报错，不会重新�
 超大通知在写入前拒绝，并走现有操作清理，不会把截断内容报告为成功。
 
 没有进程持有 Runtime 存储时，ACP 声明自己独占的规范 Runtime owner。已有非 ACP
-的 Runtime 宿主持有该存储时（桌面应用、`codewhale app-server --http` 或
-`codewhale serve --http`），ACP 通过其本地控制套接字以经过身份校验的访客身份
+的 Runtime 宿主持有该存储时（桌面应用、`coding-assistant app-server --http` 或
+`coding-assistant serve --http`），ACP 通过其本地控制套接字以经过身份校验的访客身份
 附着到该 owner，并用 owner 的存储服务编辑器。该 owner 退出时，ACP 进程以说明
 该退出的错误结束；待决操作的结果可能不确定，且不会重放。存储已由另一个 ACP
-服务器持有时，第二个 `codewhale serve --acp` 在启动时拒绝，第一个继续服务。
+服务器持有时，第二个 `coding-assistant serve --acp` 在启动时拒绝，第一个继续服务。
 会话绑定另一 Runtime 存储时也拒绝；ACP 不把活跃会话复制到随机存储。它也不向
 编辑器提供全部 `/v1/*` 引导、任务或控制方法；完整运行时 API 请使用
-`codewhale app-server --http`。
+`coding-assistant app-server --http`。
 
 
-## 能力端点：`codewhale doctor --json`
+## 能力端点：`coding-assistant doctor --json`
 
 返回一个 JSON 对象，描述当前安装的就绪状态。
 适合 macOS 工作台做健康检查轮询。该命令严格是结构性且离线的：它不加载工作区凭据
@@ -715,7 +715,7 @@ owner 关闭或无法产生终态的存储故障会明确报错，不会重新�
 不探测 OS 钥匙串、不联系提供商、也不启动 MCP 进程。
 
 ```bash
-codewhale doctor --json
+coding-assistant doctor --json
 ```
 
 ### 响应 schema（关键字段）
@@ -728,7 +728,7 @@ codewhale doctor --json
 | `paths` | object | 规范的配置、设置、状态、会话、日志、自动化与 secrets 路径 |
 | `secret_backend` | object | 仅含元数据的文件存储形态；对系统后端与不支持的后端则为字面量 `unknown` / `not_probed` |
 | `workspace` | string | 默认工作区目录 |
-| `legacy_state.primary_root` | string | 为主状态路径被检查的 Codewhale 主状态根 |
+| `legacy_state.primary_root` | string | 为主状态路径被检查的 Coding Assistant 主状态根 |
 | `legacy_state.legacy_root` | string | 为已知状态路径被检查的旧式 `.deepseek` 状态根 |
 | `legacy_state.needs_attention` | bool | 已知的 `~/.deepseek` 状态路径是否需要人工核查，或只读会话恢复诊断发现目标文件名缺失 / 无法完成 |
 | `legacy_state.legacy_only_count` | number | 仅存在于旧式根下的已知状态路径数 |
@@ -741,12 +741,12 @@ codewhale doctor --json
 | `legacy_state.session_recovery.recoverable_files` | array | 最多 100 个缺失目标文件名的有界样本，带来源与目标路径；不含对话负载 |
 | `legacy_state.session_recovery.recoverable_file_count` | number | 缺失目标文件名的总数，含超出有界样本的条目 |
 | `legacy_state.session_recovery.recoverable_files_truncated` | bool | 是否发现了多于 100 个可恢复文件名 |
-| `legacy_state.session_recovery.recovery_command` | string or null | 当可加性自动恢复可用时为 `codewhale sessions`；隔离、已完整、为空或扫描失败时为 null |
+| `legacy_state.session_recovery.recovery_command` | string or null | 当可加性自动恢复可用时为 `coding-assistant sessions`；隔离、已完整、为空或扫描失败时为 null |
 | `api_key.source` | string | 结构性的来源状态：`config_declared`、`env_declared`、`external_auth_declared`、`secret_store_unprobed`、`secret_store_unavailable`、`oauth_unprobed`、`external_consent`、`none`、`local_runtime` 或 `unknown`；声明不等于可用性证明 |
 | `api_key.availability` | string | 字面量 `present`、`not_required`、`not_probed`、`unavailable` 或 `unknown`；只有 `present` 与 `not_required` 能证明 Setup/Fleet 凭据在结构上已就绪 |
 | `base_url` | string | 仅提供商 URL 的授权部分（`scheme://host[:explicit-port]`）；userinfo、path、query 与 fragment 均被省略 |
 | `default_text_model` | string | 默认模型 |
-| `memory.enabled` | bool | 记忆功能是否开启，取自配置中的 `[memory]` 或 `CODEWHALE_MEMORY` |
+| `memory.enabled` | bool | 记忆功能是否开启，取自配置中的 `[memory]` 或 `CODING_ASSISTANT_MEMORY` |
 | `memory.path` | string | 记忆文件路径 |
 | `memory.file_present` | bool | 记忆文件是否存在 |
 | `mcp.config_path` | string | MCP 配置文件路径 |
@@ -755,7 +755,7 @@ codewhale doctor --json
 | `mcp.live_health_checked` | bool | 对 doctor JSON 恒为 false |
 | `mcp.servers` | array | 逐服务器的结构性结果与计数，另加单独的 `checks`；URL 的 userinfo/path/query/fragment 以及命令 argv、环境、header 与 token 值永不输出，且所有实时阶段均为 `not_checked` |
 | `skills.selected` | string | 解析后的技能目录 |
-| `skills.global.path` / `.present` / `.count` | — | Codewhale 全局技能目录（`~/.codewhale/skills`，并支持旧式 `~/.deepseek/skills`） |
+| `skills.global.path` / `.present` / `.count` | — | Coding Assistant 全局技能目录（`~/.coding-assistant/skills`，并支持旧式 `~/.deepseek/skills`） |
 | `skills.agents.path` / `.present` / `.count` | — | 工作区 `.agents/skills/` 目录 |
 | `skills.agents_global.path` / `.present` / `.count` | — | agentskills.io 全局技能目录（`~/.agents/skills`） |
 | `skills.local.path` / `.present` / `.count` | — | `skills/` 目录 |
@@ -763,7 +763,7 @@ codewhale doctor --json
 | `skills.claude.path` / `.present` / `.count` | — | `.claude/skills/` 目录 |
 | `tools.path` / `.present` / `.count` | — | 全局工具目录 |
 | `plugins.path` / `.present` | — | 全局插件目录 |
-| `plugins.bundles` | array | 已发现的插件包，每个一行，形状与 `codewhale plugins status --json` 相同（`name`、`scope`、`state`、`trust`、`enabled`、`active` 等） |
+| `plugins.bundles` | array | 已发现的插件包，每个一行，形状与 `coding-assistant plugins status --json` 相同（`name`、`scope`、`state`、`trust`、`enabled`、`active` 等） |
 | `sandbox.available` | bool | 该操作系统上是否支持沙箱 |
 | `sandbox.kind` | string or null | 沙箱种类（例如 `"macos_seatbelt"`） |
 | `storage.spillover.path` / `.present` / `.count` | — | 工具输出溢出目录 |
@@ -774,9 +774,9 @@ codewhale doctor --json
 ```json
 {
   "version": "0.8.9",
-  "config_path": "/Users/you/.codewhale/config.toml",
+  "config_path": "/Users/you/.coding-assistant/config.toml",
   "config_present": true,
-  "workspace": "/Users/you/projects/codewhale-tui",
+  "workspace": "/Users/you/projects/coding-assistant-tui",
   "api_key": {
     "source": "secret_store_unprobed",
     "availability": "not_probed"
@@ -785,11 +785,11 @@ codewhale doctor --json
   "default_text_model": "deepseek-v4-pro",
   "memory": {
     "enabled": false,
-    "path": "/Users/you/.codewhale/memory.md",
+    "path": "/Users/you/.coding-assistant/memory.md",
     "file_present": true
   },
   "mcp": {
-    "config_path": "/Users/you/.codewhale/mcp.json",
+    "config_path": "/Users/you/.coding-assistant/mcp.json",
     "present": true,
     "servers": [
       {"name": "filesystem", "enabled": true, "transport": "stdio", "args_count": 2, "env_count": 0, "status": "ok"}
@@ -802,17 +802,17 @@ codewhale doctor --json
 }
 ```
 
-## HTTP/SSE 运行时 API：`codewhale app-server --http`
+## HTTP/SSE 运行时 API：`coding-assistant app-server --http`
 
 ```bash
-codewhale app-server --http [--host 127.0.0.1] [--port 7878] [--workers 2] [--auth-token TOKEN] [--insecure-no-auth]
-codewhale app-server --mobile [--host 127.0.0.1] [--port 7878] [--auth-token TOKEN]
-codewhale app-server --mobile --host ::1 [--port 7878] [--insecure-no-auth]
-codewhale web [--port 7878]
+coding-assistant app-server --http [--host 127.0.0.1] [--port 7878] [--workers 2] [--auth-token TOKEN] [--insecure-no-auth]
+coding-assistant app-server --mobile [--host 127.0.0.1] [--port 7878] [--auth-token TOKEN]
+coding-assistant app-server --mobile --host ::1 [--port 7878] [--insecure-no-auth]
+coding-assistant web [--port 7878]
 
 # Compatibility aliases — identical server, serve flag names:
-codewhale serve --http   [...] [--insecure]
-codewhale serve --mobile [...] [--insecure]
+coding-assistant serve --http   [...] [--insecure]
+coding-assistant serve --mobile [...] [--insecure]
 ```
 
 默认值：主机 `127.0.0.1`、端口 `7878`、2 个 worker（限制在 1–8）。
@@ -820,12 +820,12 @@ codewhale serve --mobile [...] [--insecure]
 服务器默认绑定到 `localhost`。配置通过 CLI 标志完成——
 没有 `[app_server]` 配置节。
 
-`/v1/*` 路由需要 bearer 令牌，除非 `codewhale app-server` 在诸如 `127.0.0.1` 的
+`/v1/*` 路由需要 bearer 令牌，除非 `coding-assistant app-server` 在诸如 `127.0.0.1` 的
 回环绑定上以 `--insecure-no-auth` 启动。移动模式
 仅限回环：在 Runtime 拥有 TLS 或经过验证的 overlay 传输边界之前，
-非回环主机都会被拒绝。`codewhale serve` 兼容别名
+非回环主机都会被拒绝。`coding-assistant serve` 兼容别名
 用 `--insecure` 作为同一个回环逃生通道。
-启动服务器前请在其环境中设置 `CODEWHALE_RUNTIME_TOKEN=TOKEN`；
+启动服务器前请在其环境中设置 `CODING_ASSISTANT_RUNTIME_TOKEN=TOKEN`；
 `DEEPSEEK_RUNTIME_TOKEN` 仍作为兼容别名保留。也可以传入 `--auth-token TOKEN`，
 但命令行参数会出现在进程列表中，其他本机用户可以看到，因此不要在服务单元、
 运行手册或共享终端中使用。两者都未设置时，
@@ -836,13 +836,13 @@ codewhale serve --mobile [...] [--insecure]
 提供未改动的静态外壳。
 
 已认证的客户端可以提供令牌：`Authorization: Bearer TOKEN`、
-`X-Codewhale-Runtime-Token: TOKEN`，或旧式的
+`X-CodingAssistant-Runtime-Token: TOKEN`，或旧式的
 `X-DeepSeek-Runtime-Token: TOKEN`。查询字符串认证与裸 Runtime 令牌 cookie
 认证不受支持。
 
 ### 本地浏览器客户端
 
-`codewhale web` 在 `127.0.0.1` 上启动规范 Runtime API，提供
+`coding-assistant web` 在 `127.0.0.1` 上启动规范 Runtime API，提供
 嵌入二进制的无依赖资源，打印一个一次性启动 URL，
 并要求操作系统在默认浏览器中打开该 URL。如果
 浏览器没有打开，打印出的 URL 在十分钟内仍然可用。该
@@ -852,7 +852,7 @@ codewhale serve --mobile [...] [--insecure]
 浏览器启动 URL 包含一个随机的、短期有效的一次性 bootstrap
 能力，绝不是 Runtime 令牌。一个回环请求会用该
 能力换取一个
-`codewhale_web_session=…; HttpOnly; SameSite=Strict; Path=/` cookie，其背后是
+`coding_assistant_web_session=…; HttpOnly; SameSite=Strict; Path=/` cookie，其背后是
 单个进程内服务器会话：它在服务器进程启动 12 小时后过期，
 立即消耗该能力，并重定向到 `/`。重复使用、已过期、格式错误或
 非回环的 bootstrap 尝试都会失败关闭。Runtime bearer 令牌不会被
@@ -868,7 +868,7 @@ Web 请求需要会话 cookie 加上一个限定于源（origin）的请求证�
 仍可继续使用。服务器从不把证明写进页面：会话 cookie 只限定主机而不限定端口，
 另一个回环端口上的监听者可能收到它，因此仅凭 cookie 不能取回证明。通过手动输入
 地址打开的新标签页没有证明；请使用原来的标签页、复制该标签页，或重新启动
-`codewhale web` 获取新的一次性会话。该页面使用 `no-store`、禁止被嵌入框架，
+`coding-assistant web` 获取新的一次性会话。该页面使用 `no-store`、禁止被嵌入框架，
 也不授予任何跨源读取权限。任何操作都不会延长服务器会话，也不会替换已过期的 cookie。
 跨源的 Fetch Metadata 或不匹配的 Origin 会在 web API 请求上被拒绝。显式的
 bearer 与 Runtime 令牌 header 客户端保持其既有行为。暂时性的流票据失败会以
@@ -897,7 +897,7 @@ bearer 与 Runtime 令牌 header 客户端保持其既有行为。暂时性的�
 
 ### 移动端控制页
 
-`codewhale serve --mobile` 启动同一个 HTTP/SSE 运行时 API，并在 `/mobile` 提供一个
+`coding-assistant serve --mobile` 启动同一个 HTTP/SSE 运行时 API，并在 `/mobile` 提供一个
 适配手机的控制页。它只绑定回环
 （`127.0.0.1` 或 `::1`）；非回环主机会被拒绝，因为该 Runtime
 表面尚未提供 TLS 或经过验证的 overlay 传输。静态
@@ -922,11 +922,11 @@ bootstrap URL。该能力会创建一个 30 分钟的进程内
 Runtime 复用现有的 HTTP/SSE 表面提供宿主机管理与回环兑换（不新增监听器或 WebSocket）：
 
 - `GET /v1/dsh/remote/pairings` — 仅接受主 `Authorization: Bearer` 令牌（不接受移动端/Web cookie 或设备 Watch/Drive 令牌；未开启认证时返回 `409`）。返回 JSON 数组，每项包含 `grant`、`plugin_id`、`plugin_name`（来自已审核插件记录）、`session_id`、`state`（`"awaiting_host"` 或 `"paired"`）、`plugin_label`、`client_label` 与 `expires_in_seconds`，永不包含配对密钥或设备令牌。
-- `POST /v1/dsh/remote/pairings/{grant}/present` — 仅限主 bearer。生成并返回 `{ "grant", "url", "expires_in_seconds" }`（响应头带 `Cache-Control: no-store`），其中 `url` 为 `http://<bind>/__codewhale/mobile/pair/<secret>`。每次调用都会使此前生成的链接失效，因此必须仅在人工明确操作时调用，严禁轮询。未知或已配对授权返回不带细节的 `404`；若未启用移动端控制，或 `session_id` 不是活动的 Runtime HTTP 对话（例如终端会话或已归档线程），则拒绝并返回 `409 Conflict` 且不生成密钥。
+- `POST /v1/dsh/remote/pairings/{grant}/present` — 仅限主 bearer。生成并返回 `{ "grant", "url", "expires_in_seconds" }`（响应头带 `Cache-Control: no-store`），其中 `url` 为 `http://<bind>/__coding-assistant/mobile/pair/<secret>`。每次调用都会使此前生成的链接失效，因此必须仅在人工明确操作时调用，严禁轮询。未知或已配对授权返回不带细节的 `404`；若未启用移动端控制，或 `session_id` 不是活动的 Runtime HTTP 对话（例如终端会话或已归档线程），则拒绝并返回 `409 Conflict` 且不生成密钥。
 - `DELETE /v1/dsh/remote/pairings/{grant}` — 仅限主 bearer。撤销等待中的配对或终止已配对设备；无论授权是否存在或已结束，均统一返回 `204 No Content`。
-- `GET /__codewhale/mobile/pair/{secret}` — 无需 bearer 的一次性回环兑换端点（非回环对端忽略 `X-Forwarded-For` 并返回 `403`；未知、过期、重放、已撤销或格式错误均统一返回 `401` 固定文本）。成功后签发绑定到该授权的移动端会话（`HttpOnly; SameSite=Strict` cookie，TTL 不超过授权剩余有效期，并附带同源 fragment 证明与流票据），设备令牌与配对密钥绝不写入 cookie、fragment、URL、响应体或日志。
+- `GET /__coding-assistant/mobile/pair/{secret}` — 无需 bearer 的一次性回环兑换端点（非回环对端忽略 `X-Forwarded-For` 并返回 `403`；未知、过期、重放、已撤销或格式错误均统一返回 `401` 固定文本）。成功后签发绑定到该授权的移动端会话（`HttpOnly; SameSite=Strict` cookie，TTL 不超过授权剩余有效期，并附带同源 fragment 证明与流票据），设备令牌与配对密钥绝不写入 cookie、fragment、URL、响应体或日志。
 
-来自配对授权的移动端会话会在每次 HTTP 请求与每次 SSE 流票据校验时向 Engine 实时校验；一旦授权被撤销、过期、插件被禁用/吊销信任或对话被归档/删除，会话将立即失效并删除（后续请求直接返回 `401`，已打开的 `GET /v1/threads/{id}/events` SSE 流也会立即发送 `stream.end { "reason": "remote_access_revoked", "retryable": false }` 并关闭，绝不泄漏撤销后的事件）。该会话仅允许读取并向其唯一绑定的对话发送/引导/中断消息（`GET /v1/threads` 与 `GET /v1/threads/summary` 仅返回该对话；仅放行该对话的 `GET /v1/threads/{id}`、`GET /v1/threads/{id}/events`、`POST /v1/threads/{id}/turns`、`/steer`、`/interrupt` 以及 `POST /__codewhale/mobile/stream-ticket` 和 `/mobile`）。在 `POST /v1/threads/{id}/turns` 上，已配对设备不得覆盖 `mode`、`permission_posture`、`allowed_tools`、`dynamic_tools`、`model`、`model_provider`、`model_provider_id`、`account_model_owner`、`profile_constitution`、`reasoning_effort`、`max_output_tokens` 或 `environment_id`（返回 `403 Forbidden`），也不得将 `allow_shell`、`trust_mode` 或 `auto_approve` 设为 `true`（`403`）；显式传入 `false` 会归一化为 `None`，以保留对话原有权限姿态。其他线程、新建线程、设置/凭据/终端/文件、配对管理以及审批路由（`POST /v1/approvals/{approval_id}`）均返回 `403 Forbidden`，审批卡仅能在宿主机上操作。
+来自配对授权的移动端会话会在每次 HTTP 请求与每次 SSE 流票据校验时向 Engine 实时校验；一旦授权被撤销、过期、插件被禁用/吊销信任或对话被归档/删除，会话将立即失效并删除（后续请求直接返回 `401`，已打开的 `GET /v1/threads/{id}/events` SSE 流也会立即发送 `stream.end { "reason": "remote_access_revoked", "retryable": false }` 并关闭，绝不泄漏撤销后的事件）。该会话仅允许读取并向其唯一绑定的对话发送/引导/中断消息（`GET /v1/threads` 与 `GET /v1/threads/summary` 仅返回该对话；仅放行该对话的 `GET /v1/threads/{id}`、`GET /v1/threads/{id}/events`、`POST /v1/threads/{id}/turns`、`/steer`、`/interrupt` 以及 `POST /__coding-assistant/mobile/stream-ticket` 和 `/mobile`）。在 `POST /v1/threads/{id}/turns` 上，已配对设备不得覆盖 `mode`、`permission_posture`、`allowed_tools`、`dynamic_tools`、`model`、`model_provider`、`model_provider_id`、`account_model_owner`、`profile_constitution`、`reasoning_effort`、`max_output_tokens` 或 `environment_id`（返回 `403 Forbidden`），也不得将 `allow_shell`、`trust_mode` 或 `auto_approve` 设为 `true`（`403`）；显式传入 `false` 会归一化为 `None`，以保留对话原有权限姿态。其他线程、新建线程、设置/凭据/终端/文件、配对管理以及审批路由（`POST /v1/approvals/{approval_id}`）均返回 `403 Forbidden`，审批卡仅能在宿主机上操作。
 
 客户端在界面上展示 `plugin_label` 或 `client_label` 时，必须将其放在方向隔离容器（如 HTML `<bdi>`）中，作为带引号的第三方文本显示在已审核的 `plugin_name` 旁，绝不能将其渲染为标题或宿主自身文案内文。
 
@@ -1007,18 +1007,18 @@ Runtime 前缀恢复验证与后续写入所需的完整文档条件保持独立
 `/sessions archive <id>` 用的是同一个写入方——不存在第二套
 归档概念。
 
-当一个会话在某个交互式 Codewhale 进程中处于打开状态时，该进程持有
+当一个会话在某个交互式 Coding Assistant 进程中处于打开状态时，该进程持有
 内存中的权威副本，并在下一次自动保存时重写整个文档。因此对它的 `PATCH`、`PUT`
 与 `DELETE` 会失败关闭并返回 `409 Conflict`，而不是写入一个会被静默回滚的内容。
 请在终端中修改它。打开它的进程持有该会话的锁（`sessions/.late-usage/<id>.live`），
-所以无论请求到达的是该进程内部的 API，还是另一个独立的 `codewhale serve`，这一点都成立。
+所以无论请求到达的是该进程内部的 API，还是另一个独立的 `coding-assistant serve`，这一点都成立。
 
-会话存储会在每次启动和每次 `codewhale serve` 启动时在后台修复。修复会为 Runtime
+会话存储会在每次启动和每次 `coding-assistant serve` 启动时在后台修复。修复会为 Runtime
 存储中每个没有绑定任何会话的线程分配一个“Recovered:”会话。它会解除那些会话文档
 已消失的线程的绑定；这些线程随后从它们自己的回合加载。它会把不可读的文档、空的
 未绑定存储，以及没有任何会话引用的旧产物目录移到 `sessions/.set-aside/<run>/`，
 并在那里写入一份 `MANIFEST.jsonl`。不会删除任何东西。`GET /v1/sessions/repair`
-与 `codewhale doctor` 报告最近一次运行；`codewhale doctor --repair-sessions [--dry-run]`
+与 `coding-assistant doctor` 报告最近一次运行；`coding-assistant doctor --repair-sessions [--dry-run]`
 按需运行一次。
 
 `GET /v1/sessions/{id}?peek=true` 返回一个有界的、已脱敏的、只读的视图，
@@ -1091,7 +1091,7 @@ Runtime 前缀恢复验证与后续写入所需的完整文档条件保持独立
   "branch": "feature/runtime-api",
   "head": "abc1234",
   "dirty": false,
-  "workspace": "/Users/you/projects/codewhale",
+  "workspace": "/Users/you/projects/coding-assistant",
   "archived": false,
   "updated_at": "2026-06-06T05:43:00Z",
   "latest_turn_id": "turn_...",
@@ -1145,8 +1145,8 @@ fork 还可能包含 `backtrack_depth_from_tail` 与 `dropped_turn_id`，而
 {
   "default": "standard",
   "modes": [
-    {"id": "standard", "name": "Standard", "description": "The everyday Codewhale agent with its normal tools and skills.", "source": "builtin", "available": true},
-    {"id": "creator", "name": "Creator", "description": "Build, inspect and test Codewhale plugins in this conversation, with the plugin authoring tools and guides loaded.", "source": "builtin", "available": true}
+    {"id": "standard", "name": "Standard", "description": "The everyday Coding Assistant agent with its normal tools and skills.", "source": "builtin", "available": true},
+    {"id": "creator", "name": "Creator", "description": "Build, inspect and test Coding Assistant plugins in this conversation, with the plugin authoring tools and guides loaded.", "source": "builtin", "available": true}
   ]
 }
 ```
@@ -1227,7 +1227,7 @@ fork 还可能包含 `backtrack_depth_from_tail` 与 `dropped_turn_id`，而
 }
 ```
 
-`role` 设置线程的[会话角色](./SESSION_ROLES.md)：关于此对话职责的指引，以一条 user 角色消息写入记录，线程有回合后即固定。id 从工作区或 `$CODEWHALE_HOME` 解析；`role_text` 直接提供文本，两者同时存在时以它为准；空的 `role` 会清除角色。`POST /v1/threads` 接受同样的两个字段。角色不会替换系统提示词，也不能放宽权限、工具、路径、网络访问或审批策略。
+`role` 设置线程的[会话角色](./SESSION_ROLES.md)：关于此对话职责的指引，以一条 user 角色消息写入记录，线程有回合后即固定。id 从工作区或 `$CODING_ASSISTANT_HOME` 解析；`role_text` 直接提供文本，两者同时存在时以它为准；空的 `role` 会清除角色。`POST /v1/threads` 接受同样的两个字段。角色不会替换系统提示词，也不能放宽权限、工具、路径、网络访问或审批策略。
 
 `system_prompt` 的修改从下一个回合开始生效：已加载的引擎会被卸载，并用新的提示词根据线程历史重建。与修改 `workspace` 一样，线程有正在运行的回合时会拒绝该修改。
 
@@ -1505,7 +1505,7 @@ HTTP `202 Accepted` 与 `tool_call.resolved` 共享“持久接受”这层含�
 
 `progress=true` 会在当前游标处添加 `stream.progress` 传输帧
 （`{schema_version, event, kind, thread_id, seq, state}`，`state` 为 `replaying`
-或 `live`），并以 `x-codewhale-event-progress: 1` 声明它们。只有在持久历史和
+或 `live`），并以 `x-coding-assistant-event-progress: 1` 声明它们。只有在持久历史和
 已排队的实时尾部都被排空之后，流才报告 `live`；广播落后后的恢复会让它回到
 `replaying`。进度帧永远不携带新的序号。
 
@@ -1783,7 +1783,7 @@ shell 命令不声明路径：它在被排除路径下写入的东西（构建�
 （`unbounded | hold | throttle | widen`）不是状态：超目标
 则限流，低于目标则放宽，没有钱包上限式的停止。仅当
 direction 为空、等待 lead 计划、缺少凭据或有
-人工门控时才是 idle-blocked。自动合并是来自 codewhale-ops `origin/main` 的
+人工门控时才是 idle-blocked。自动合并是来自 coding-assistant-ops `origin/main` 的
 `scripts/check-auto-merge.py --repo … --pr …
 --agent …`（退出码 0），然后是
 `scripts/auto-merge-pr.py`。不要再发明第二个检查器。
@@ -1794,7 +1794,7 @@ direction 为空、等待 lead 计划、缺少凭据或有
 
 处理器复用 `/trust on|off --save` 使用的 `config::set_workspace_trust`，再通过 `is_workspace_trusted` 读回结果。请求不接受路径，只作用于服务器已接纳的工作区。`config_path` 标识实际写入的文档。读写都使用默认配置发现规则，包括已配置的环境变量覆盖；启动运行时的显式 `--config` 参数不会选择这个信任文档。
 
-项目技能和命令会在各自现有的加载或回合边界检查信任。项目钩子和项目 MCP 服务器还需要单独的摘要批准（`.codewhale/mcp.json` 需经 `/mcp approve <digest>` 批准），并在执行前重新检查权限；已获批准时可重启引擎或重载连接池来重新建立项目 MCP 连接，本请求不会断开已有连接池或中断正在运行的回合。现有上下文加载器会独立于此标志加载 `AGENTS.md` 等项目指令文件和项目规则，因此撤销工作区信任不会移除这些指令或已持久化的历史。
+项目技能和命令会在各自现有的加载或回合边界检查信任。项目钩子和项目 MCP 服务器还需要单独的摘要批准（`.coding-assistant/mcp.json` 需经 `/mcp approve <digest>` 批准），并在执行前重新检查权限；已获批准时可重启引擎或重载连接池来重新建立项目 MCP 连接，本请求不会断开已有连接池或中断正在运行的回合。现有上下文加载器会独立于此标志加载 `AGENTS.md` 等项目指令文件和项目规则，因此撤销工作区信任不会移除这些指令或已持久化的历史。
 
 这个持久化的项目决定与线程的 `trust_mode` / Full Access，以及 `/trust add <path>` 的外部路径授权分别独立。`/trust on|off --save` 同时修改会话文件工具信任和持久化项目记录；本 HTTP 路由只修改项目记录。POST 使用其他状态变更路由相同的运行时写权限；watch 设备令牌可以读取状态，但不能写入信任。
 
@@ -1816,14 +1816,14 @@ direction 为空、等待 lead 计划、缺少凭据或有
 
 技能激活开关在跨进程事务锁下持久化。
 每次变更都会在原子写入前重新加载并合并最新的精确名称状态，
-而 `GET /v1/skills` 会刷新那份共享状态，使另一个 Codewhale
+而 `GET /v1/skills` 会刷新那份共享状态，使另一个 Coding Assistant
 进程的成功切换无需重启 Runtime API 就能可见。
 
 **桌面侧边浏览器。** 桌面宿主通过 `POST /v1/apps/mcp/desktop-browser`
 （`{url, bearer, signature}`，由启动 Engine 时提供的宿主密钥签名）注册它的侧边浏览器
-MCP 服务器。智能体对该服务器的调用受准入该回合的 Codewhale 账号约束。用户发起的回合
+MCP 服务器。智能体对该服务器的调用受准入该回合的 Coding Assistant 账号约束。用户发起的回合
 开始时，Engine 会记录当时登录的身份（账号及其登录会话，或未登录）。此后该回合、
-其子智能体或其程序发出的 `codewhale-browser` 工具调用，一旦当前登录账号不同
+其子智能体或其程序发出的 `coding-assistant-browser` 工具调用，一旦当前登录账号不同
 （登出、登录、更换账号或新的登录会话之后），都会以权限错误拒绝，并说明没有发送任何内容。
 在回合开始时无法读取账号的回合同样会被拒绝；令牌刷新不会触发这一约束。这一过渡性约束的
 已知限制：Engine 不向浏览器服务器发送调用方身份；注册不带代次（较晚到达的旧注册仍可能
@@ -1945,7 +1945,7 @@ OpenHarmony 构建上目前为 `false`：其所有者仅支持 Unix，那些路�
 没有 `wait_ms` 长轮询（请轮询游标），被环形缓冲区丢弃的回滚内容随进程一起消失，
 在运行时线程之外启动的 shell（TUI 终端坞、无头运行）在这里没有路由，
 删除线程不会结束它的 shell（它们会一直运行到 Engine 退出），且
-`@codewhale/runtime-sdk` 包还没有终端客户端封装——目前裸路由就是契约。
+`@coding-assistant/runtime-sdk` 包还没有终端客户端封装——目前裸路由就是契约。
 
 **作业**（操作者范围内的 shell 作业；终端表面）
 - `GET /v1/jobs` — 跨所有线程的每个活动与已知过期作业
@@ -2135,7 +2135,7 @@ POST 前保留预期指纹，并在响应及按键 GET 恢复时核对，之后�
   （服务器工作区，或具名线程的工作区）。每个条目包含：`name`、`event`、
   `command`（凭据形态的值会被掩码；每个 URL 只保留其 scheme 与 host）、`background`、`timeout_secs`，
   以及 `source`（`global` 用户配置、`plugin` 已审阅插件、`project`
-  已信任并批准的 `.codewhale/hooks.toml`）。`problems` 逐行列出一加载时
+  已信任并批准的 `.coding-assistant/hooks.toml`）。`problems` 逐行列出一加载时
   被拒绝或告警的钩子。
 
   每个 Runtime 线程都用这套集合构建自己的引擎：`tool_call_before`
@@ -2289,14 +2289,14 @@ git 默认的 `simple` 模式一样回答 `400`。`set_upstream: true` 会在 pu
 检查和它的写入相对于该运行时的其他窗口是原子的；第二个并发写入会回答 `409`，
 `error.code: "git_busy"`，而不是排在一个很长的 commit 钩子后面。push 不串行化：它只
 移动远程 ref，并且可能为网络等待最多 120 秒。该锁不覆盖此运行时之外的进程——终端、
-编辑器，或 Codewhale 自己的智能体工具——它们仍可能在检查与 git 取得 `index.lock` 之间
+编辑器，或 Coding Assistant 自己的智能体工具——它们仍可能在检查与 git 取得 `index.lock` 之间
 的那一刻改动仓库；真正并发的 git 写入随后会在 git 自己的 `index.lock` 上失败（一个携带
 git 消息的 `400`）。通过 `commit-tree` 与 `update-ref` 做比较并交换的 commit 可以关闭
 这个窗口，但会跳过仓库的钩子，而审阅面板的 commit 必须运行这些钩子，所以没有采用。
 
 **诊断**（只读日志、崩溃、进程——APPS-103）
 - `GET /v1/logs` → `{sources: [{dir, files: [{name, size, modified}]}]}` —
-  运行时的日志目录，加上来自 codewhale home 的 `audit.log[.1]`，
+  运行时的日志目录，加上来自 coding-assistant home 的 `audit.log[.1]`，
   最新的在前，有上限
 - `GET /v1/logs/{name}?offset=<bytes>&limit=<bytes>&tail=<bytes>` →
   `{name, size, modified, offset, bytes, truncated, encoding, content}` —
@@ -2304,7 +2304,7 @@ git 消息的 `400`）。通过 `commit-tree` 与 `update-ref` 做比较并交�
   `truncated` 意味着返回窗口之后还有字节
   （在 EOF 处做 tail 读取为 `false`），`encoding` 为 `utf-8` 或 `base64`
 - `GET /v1/crashes`、`GET /v1/crashes/{name}` — 在崩溃转储目录上使用同样的
-  列表/读取契约（`~/.codewhale/crashes`，合并旧式的
+  列表/读取契约（`~/.coding-assistant/crashes`，合并旧式的
   `~/.deepseek/crashes`）
 - `GET /v1/process` → `{pid, version, commit, started_at, uptime_seconds,
   executable, rss_bytes}` — `rss_bytes` 只在平台报告它的地方才有
@@ -2331,18 +2331,18 @@ basename 校验（无分隔符、无 `..`），列表有上限，读取是
 - `POST /v1/remote/connect` `{ "endpoint": "http://host:port" }` — 探测一个
   候选远程端未经认证的 `GET /v1/runtime/info`（仅取源站；
   粘贴进来的任何路径都被丢弃）。成功时回答 `{ok, remote: {endpoint,
-  runtime_api_version, codewhale_version, auth_required, …}, attach:
+  runtime_api_version, coding_assistant_version, auth_required, …}, attach:
   "client"}`，失败时以数据形式回答 `{ok: false, reason: "unreachable" |
-  "not a Codewhale runtime" | …}`。携带凭据的 URL
+  "not a Coding Assistant runtime" | …}`。携带凭据的 URL
   会以 400 被拒绝——远程端的令牌是在客户端侧配置的，而一条会转发令牌的连接路由
   将是一个数据外泄原语
 - `GET /v1/ssh`、`GET /v1/cloud` → `{supported: false, owner:
-  "codewhale-control-plane", reason}`；`POST /v1/ssh/connect` 与
+  "coding-assistant-control-plane", reason}`；`POST /v1/ssh/connect` 与
   `POST /v1/cloud/attach` → `501`：SSH 工作区供应与托管式
   云电脑属于 Apps 控制面（Managed Computer 的 ASCII Box），
   而不是 Core 内的第二套权威
 
-远程 Codewhale 就是一个带令牌的 `app-server --http` 运行时——这就是
+远程 Coding Assistant 就是一个带令牌的 `app-server --http` 运行时——这就是
 整个附着模型。这些路由描述并探测它；它们永不在本地机器上执行
 远程请求。
 
@@ -2382,7 +2382,7 @@ basename 校验（无分隔符、无 `..`），列表有上限，读取是
 错误保留在该后端；运行时不会把录音或输入框文本改发给当前模型提供商重试。
 如需使用该提供商，必须显式选择提供商 ASR。
 失败也是数据：`no_recorder`、`no_speech`、`no_provider_auth`、
-`transcription_failed`。`CODEWHALE_DISABLE_VOICE=1` 是操作者
+`transcription_failed`。`CODING_ASSISTANT_DISABLE_VOICE=1` 是操作者
 开关——无头的 `serve --http` 主机会报告 `available: false`，
 并且每次听写调用都失败关闭。
 
@@ -2534,7 +2534,7 @@ Runtime 的提供商或模型默认值。
   "credentialState": "configured", "configPath": "/…/config.toml" }
 ```
 
-通过 `codewhale auth set --provider <id> --api-key-stdin` 所用的同一笔事务式写入
+通过 `coding-assistant auth set --provider <id> --api-key-stdin` 所用的同一笔事务式写入
 存储提供商 API 密钥：在提供商写锁下写入密钥存储，
 加上持久化到配置文档并镜像进活动运行时
 配置的 `[providers.<id>] auth_mode` 元数据标记，以便 `GET /v1/providers` 立即报告新状态。`backend`
@@ -2567,7 +2567,7 @@ OpenAI Codex。没有此路由的 Engine 返回 `404`。
 
 ### `GET /v1/agents/external` —— 本机已安装的外部 agent CLI
 
-安装、登录和创建会话的步骤见[在 Codewhale 中运行其他智能体](OTHER_AGENTS.md)。
+安装、登录和创建会话的步骤见[在 Coding Assistant 中运行其他智能体](OTHER_AGENTS.md)。
 
 ```json
 // 响应
@@ -2588,18 +2588,18 @@ OpenAI Codex。没有此路由的 Engine 返回 `404`。
 Client Protocol 时通过 stdin 发送一次 `initialize`。`acp` 为 `native` 表示握手
 成功，`adapter` 表示需要单独的适配器进程，`unreachable` 表示握手没有回应，或回应了其他协议版本、不是 JSON-RPC 2.0，或返回了错误；`reason` 会说明属于哪种情况。
 `auth_methods` 来自握手结果；`type: "terminal"` 表示只能在该 agent 自己的终端里
-登录。探测超时为 8 秒（`--version` 为 5 秒），不会收到任何 Codewhale 或提供商
+登录。探测超时为 8 秒（`--version` 为 5 秒），不会收到任何 Coding Assistant 或提供商
 凭据，也不会保存任何内容。`runnable` 为 `true` 表示版本符合要求，且原生握手成功或所需适配器已经安装；
 它不代表智能体已经登录。该路由只做报告，不创建会话。
 
-### `DELETE /v1/providers/{id}/key` —— 清除 Codewhale 拥有的凭据
+### `DELETE /v1/providers/{id}/key` —— 清除 Coding Assistant 拥有的凭据
 
 ```json
 // response
 { "provider": "openai", "cleared": true, "credentialState": "missing" }
 ```
 
-通过 `codewhale auth clear` 所用的同一个共享所有者清除凭据：
+通过 `coding-assistant auth clear` 所用的同一个共享所有者清除凭据：
 配置文档会先做快照，若其保存失败则恢复，且只有在这次保存落地之后
 才会去动密钥存储；被清除的标记会镜像进活动运行时配置，
 使 `GET /v1/providers` 在下一次读取时就报告 `missing`，而不是等到
@@ -2613,13 +2613,13 @@ Client Protocol 时通过 stdin 发送一次 `initialize`。`acp` 为 `native` �
 
 ### 凭据所有权：`credentialSource` 与 `credentialWritable`
 
-两个凭据动词都会拒绝一条其凭据不归 Codewhale 所有的路由，
+两个凭据动词都会拒绝一条其凭据不归 Coding Assistant 所有的路由，
 而且 `GET /v1/providers` 携带同样的分类，以便客户端可以
 在提交*之前*禁用其控件，而不是晚些时候才失败：
 
 | `credentialSource` | `credentialWritable` | 含义 |
 | --- | --- | --- |
-| `secret_store` | `true` | Codewhale 自己的持久后端。唯一可写来源。 |
+| `secret_store` | `true` | Coding Assistant 自己的持久后端。唯一可写来源。 |
 | `config` | `false` | 配置文件中的字面密钥，它在请求时仍然胜出。 |
 | `external_auth` | `false` | 一个活动的对外同意（OAuth）拥有该凭据。 |
 | `none` | `false` | 该路由不发送凭据，或没有凭据槽位。 |
@@ -2639,7 +2639,7 @@ Client Protocol 时通过 stdin 发送一次 `initialize`。`acp` 为 `native` �
   "expiresIn": 900 }
 ```
 
-为没有终端的客户端运行与 `codewhale auth orcarouter` 相同的 OrcaRouter
+为没有终端的客户端运行与 `coding-assistant auth orcarouter` 相同的 OrcaRouter
 OAuth 2.0 + PKCE 登录。Engine 绑定自己的回环回调
 （`http://127.0.0.1:<port>/callback`），返回授权页 URL，并在后台最多等待
 `expiresIn` 秒。客户端在系统浏览器（绝不是内嵌视图）中打开 `authorizeUrl`
@@ -2666,7 +2666,7 @@ Engine 上不出现该字段。
 `authorization_error`（浏览器带回其他错误）、`callback_failed`、
 `not_writable`（交换前该路由凭据已不可写；未创建 key）、`exchange_failed`、
 `scope_refused` 或 `key_not_saved`。出现 `scope_refused` 或 `key_not_saved`
-时，OrcaRouter 已创建了一个 Codewhale 未保存的 key，用户应在 OrcaRouter 的
+时，OrcaRouter 已创建了一个 Coding Assistant 未保存的 key，用户应在 OrcaRouter 的
 Authorized Apps 中撤销它。`exchange_failed` 也可能发生在 OrcaRouter 已创建
 key 但响应丢失之后。
 
@@ -2722,7 +2722,7 @@ URL；任何状态、错误或日志都不携带它、key、授权码或 verifie
 `GET /v1/config` 返回：
 
 - `search_third_party`：生效的 `[search] third_party` 值，`ask`、`on` 或 `off`。
-- `search_third_party_source`：`config`（已设置该键）、`implied`（未设置，但已经配置过搜索：固定的 provider、`CODEWHALE_SEARCH_PROVIDER`、Tavily key、`[search] api_key` 或 `FIRECRAWL_API_KEY`，按 `on` 处理）或 `default`（未设置，按 `ask` 处理）。
+- `search_third_party_source`：`config`（已设置该键）、`implied`（未设置，但已经配置过搜索：固定的 provider、`CODING_ASSISTANT_SEARCH_PROVIDER`、Tavily key、`[search] api_key` 或 `FIRECRAWL_API_KEY`，按 `on` 处理）或 `default`（未设置，按 `ask` 处理）。
 - `search_providers[]`：`{ id, label, keyless }` 选项，以 `{ "id": "any" }` 开头，然后是无需 key 的服务，再是当前有 key 的服务。
 
 `POST /v1/config` 的 `search_third_party` 键接受 `ask`、`on` 或 `off`；`ask` 会删除该键，其他值返回 `400`。运行中的线程在每次网页搜索前重新读取它，所以响应为 `requires_reload: false`。`search_provider` 键取值 `any` 会删除 `[search] provider` 固定。
@@ -2871,7 +2871,7 @@ data: {"schema_version":1,"event":"stream.end","kind":"stream.end","thread_id":"
 | `runtime_shutdown` | Runtime API 服务器正在停止（SIGINT、SIGTERM 或 SIGHUP；Windows 上为 Ctrl+C 或 Ctrl+Break）。打开的流会在进程退出前的一个有界排空窗口内收到此帧 | `true` |
 | `remote_access_revoked` | 已配对远程设备的授权会话结束（配对被撤销、插件被吊销、会话 TTL 到期或绑定对话已归档/删除） | `false` |
 
-每个 `200` 响应都带有 `x-codewhale-stream-end: 1`。有这个头时，**没有** `stream.end`
+每个 `200` 响应都带有 `x-coding-assistant-stream-end: 1`。有这个头时，**没有** `stream.end`
 的 EOF 意味着连接或 Runtime 进程在服务器没有选择结束流的情况下死掉了：网络或代理
 中断、崩溃，或不允许排空的终止（例如 `SIGKILL`）。早于此帧的 Runtime 不发送该头；
 那时 EOF 仍然含义不明，应视为连接丢失。
@@ -2998,7 +2998,7 @@ Fleet 流（`/v1/fleet/runs/{run_id}/events`）保留自己的结束帧，
   `--mobile` 也仅限回环，并在 TLS
   或经过验证的 overlay 传输边界存在之前拒绝非回环主机。运行时不提供
   用户隔离或 TLS。
-- **可选令牌防护。** `CODEWHALE_RUNTIME_TOKEN`（或 `DEEPSEEK_RUNTIME_TOKEN`
+- **可选令牌防护。** `CODING_ASSISTANT_RUNTIME_TOKEN`（或 `DEEPSEEK_RUNTIME_TOKEN`
   别名，或会出现在进程列表中的 `--auth-token`）要求 `/v1/*` 路由带上匹配的 bearer 令牌。这是一个本地
   便利防护，不能代替公网上的 TLS、VPN 或可信反向
   代理。
@@ -3020,9 +3020,9 @@ Fleet 流（`/v1/fleet/runs/{run_id}/events`）保留自己的结束帧，
 要添加更多源站（例如
 在 Vite 默认的 `:5173` 上开发 UI 时），可用以下任一方式：
 
-- CLI 标志（可重复）：`codewhale app-server --http --cors-origin http://localhost:5173`
+- CLI 标志（可重复）：`coding-assistant app-server --http --cors-origin http://localhost:5173`
 - 环境变量（逗号分隔）：`DEEPSEEK_CORS_ORIGINS="http://localhost:5173,http://localhost:8080"`
-- 配置（`~/.codewhale/config.toml`）：
+- 配置（`~/.coding-assistant/config.toml`）：
   ```toml
   [runtime_api]
   cors_origins = ["http://localhost:5173"]
@@ -3031,7 +3031,7 @@ Fleet 流（`/v1/fleet/runs/{run_id}/events`）保留自己的结束帧，
 启用身份验证时，用户提供的源站会**堆叠在内置默认值之上**，而不是替换它们。
 不支持通配符源站——显式允许名单模型被保留。跨源预检
 只声明 `Authorization`、
-`Content-Type`、`Accept`、`X-Codewhale-Runtime-Token` 以及兼容性的
+`Content-Type`、`Accept`、`X-CodingAssistant-Runtime-Token` 以及兼容性的
 `X-DeepSeek-Runtime-Token` 请求头；自定义请求头不被
 允许。于 v0.8.10 加入（#561），于 v0.9.1 收紧（#4454）。
 
@@ -3052,16 +3052,16 @@ UTF-8 字节，上限为一 MiB。身份改变、源文件消失或链接路径�
 可在现有工作区和身份验证边界内读取这些资源。
 
 运行时 SDK 位于 `npm/runtime-sdk`，并作为
-`@codewhale/runtime-sdk` 工作区包对外暴露。它有意保持轻薄：每个
-助手都只是调用本地 Rust 运行时 API，因此无法绕过 Codewhale 的
+`@coding-assistant/runtime-sdk` 工作区包对外暴露。它有意保持轻薄：每个
+助手都只是调用本地 Rust 运行时 API，因此无法绕过 Coding Assistant 的
 沙箱、审批提示、提供商配置或 fleet 账本权威。
 
 ```js
-import { createRuntimeClient } from "@codewhale/runtime-sdk";
+import { createRuntimeClient } from "@coding-assistant/runtime-sdk";
 
 const client = createRuntimeClient({
   baseUrl: "http://127.0.0.1:7878",
-  token: process.env.CODEWHALE_RUNTIME_TOKEN,
+  token: process.env.CODING_ASSISTANT_RUNTIME_TOKEN,
 });
 
 const created = await client.createFleetRun({
@@ -3154,13 +3154,13 @@ worker 转换。事件正文省略提示词、工具调用 ID、完成文本、
 验证：
 
 ```bash
-npm test --workspace @codewhale/runtime-sdk
+npm test --workspace @coding-assistant/runtime-sdk
 ```
 
 ## 智能体运行回执
 
 子智能体通道把紧凑的运行回执持久化在
-`.codewhale/state/subagents.v1.json`。运行时 API 把这些回执暴露为一个
+`.coding-assistant/state/subagents.v1.json`。运行时 API 把这些回执暴露为一个
 只读检查表面：
 
 | 操作 | 端点 |
@@ -3215,7 +3215,7 @@ app/编辑器/无头客户端可以检查 TUI 与
 契约快照位于 `crates/protocol/tests/`。请运行：
 
 ```bash
-cargo test -p codewhale-protocol --test parity_protocol --locked
+cargo test -p coding-assistant-protocol --test parity_protocol --locked
 ```
 
 这会校验 app-server 的事件 schema 没有偏离已记录的契约。
@@ -3225,7 +3225,7 @@ app-server 的 stdio 控制表面有自己的漂移防护——所声明的
 `capabilities` 方法集合被钉在 `crates/app-server/src/tests.rs`：
 
 ```bash
-cargo test -p codewhale-app-server capabilities
+cargo test -p coding-assistant-app-server capabilities
 ```
 
 发布之前，请运行无头冒烟（stdio 探针 + 可选的提供商

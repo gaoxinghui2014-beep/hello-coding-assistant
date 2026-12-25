@@ -23,11 +23,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Utc};
 
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationRecord, AutomationRunRecord, AutomationRunStatus, AutomationStatus,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::ChromeInk;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::ChromeInk;
 
 /// Band glyph for the automation slot. Composed in code (locales/AGENTS.md);
 /// the ASCII-safe projection comes from `glyphs::ascii_fallback`.
@@ -411,7 +411,7 @@ mod tests {
         AutomationRecord {
             destination_thread_id: None,
             schema_version: 1,
-            execution_scope: Some(codewhale_engine::task_manager::test_execution_scope("test")),
+            execution_scope: Some(coding_assistant_engine::task_manager::test_execution_scope("test")),
             id: id.to_string(),
             name: id.to_string(),
             prompt: "prompt".to_string(),
@@ -773,7 +773,7 @@ mod tests {
     /// ink may resolve to the theme's failure color in any selectable preset.
     #[test]
     fn automation_band_ink_never_resolves_to_failure_red() {
-        for theme_id in codewhale_palette::SELECTABLE_THEMES {
+        for theme_id in coding_assistant_palette::SELECTABLE_THEMES {
             let theme = theme_id.ui_theme();
             for ink in [ChromeInk::Info, ChromeInk::Active, ChromeInk::Attention] {
                 assert_ne!(

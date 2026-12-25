@@ -50,7 +50,7 @@ async fn max_steps_exhaustion_fails_as_budget_never_completed() {
     // The terminal error reduces to BudgetExhausted for machine consumers —
     // this is the same reduction the headless exec receipt applies, and it is
     // what gates persistent-service release on Completed-only turns.
-    let category = codewhale_error_taxonomy::classify_error_message(&error);
+    let category = coding_assistant_error_taxonomy::classify_error_message(&error);
     assert_eq!(category, ErrorCategory::Budget);
     assert_eq!(
         crate::core::termination::classify_turn_termination(status, Some(category), false, false),
@@ -536,12 +536,12 @@ async fn injected_chat_content_filter_never_becomes_a_completed_answer() {
 #[tokio::test]
 async fn injected_deepseek_delayed_refusal_and_title_emit_events_without_persisting_refused_text() {
     use crate::llm_client::mock::MockLlmClient;
-    use codewhale_models::{Delta, MessageDelta, StreamEvent};
+    use coding_assistant_models::{Delta, MessageDelta, StreamEvent};
 
     let workspace = tempdir().expect("tempdir");
     let refused_turn = vec![vec![
         StreamEvent::MessageStart {
-            message: codewhale_models::MessageResponse {
+            message: coding_assistant_models::MessageResponse {
                 tool_projection_warning: None,
                 id: "mock_msg_delayed_refusal".to_string(),
                 r#type: "message".to_string(),
@@ -559,7 +559,7 @@ async fn injected_deepseek_delayed_refusal_and_title_emit_events_without_persist
         },
         StreamEvent::ContentBlockStart {
             index: 0,
-            content_block: codewhale_models::ContentBlockStart::Text {
+            content_block: coding_assistant_models::ContentBlockStart::Text {
                 text: String::new(),
             },
         },
@@ -868,8 +868,8 @@ async fn engine_cancellation_drops_active_injected_model_request() {
     task.await.expect("engine task");
 }
 
-fn guardian_fixture_response(text: &str) -> codewhale_models::MessageResponse {
-    codewhale_models::MessageResponse {
+fn guardian_fixture_response(text: &str) -> coding_assistant_models::MessageResponse {
+    coding_assistant_models::MessageResponse {
         tool_projection_warning: None,
         id: "guardian-fixture".to_string(),
         r#type: "message".to_string(),
@@ -894,7 +894,7 @@ fn guardian_fixture_response(text: &str) -> codewhale_models::MessageResponse {
 }
 
 fn guardian_tool_results<'a>(
-    request: &'a codewhale_models::MessageRequest,
+    request: &'a coding_assistant_models::MessageRequest,
     call_id: &str,
 ) -> Vec<(&'a str, Option<bool>)> {
     request
@@ -1016,7 +1016,7 @@ fn windows_auto_review_node_image_kill_is_denied_before_any_shell_effect() {
                 // The scanner deliberately holds commands inside conditionals.
                 // Keep the kill unreachable even if this regression breaks:
                 // failing the guard may write the sentinel, but must never kill
-                // the developer's other Node or Codewhale processes.
+                // the developer's other Node or Coding Assistant processes.
                 let command = "powershell -NoProfile -Command \"Set-Content -LiteralPath 'must-not-run.txt' -Value 'ran'; if ($false) { taskkill /F /IM node.exe }\"";
                 let arguments = json!({"command": command}).to_string();
                 let mock = std::sync::Arc::new(MockLlmClient::new(vec![canned::tool_call_turn(
@@ -1232,7 +1232,7 @@ async fn auto_review_guardian_parse_and_transport_failures_deny_closed() {
             r#"{"path":".env","content":"must-not-run\n"}"#,
         );
         let follow_up_id = call_id.clone();
-        let follow_up = move |request: &codewhale_models::MessageRequest| {
+        let follow_up = move |request: &coding_assistant_models::MessageRequest| {
             let results = guardian_tool_results(request, &follow_up_id);
             assert_eq!(results.len(), 1, "reviewer failure must pair one result");
             let result = results[0];
@@ -1395,7 +1395,7 @@ async fn operate_conversation_reaches_provider_when_workers_are_disabled() {
                 assert_eq!(route.provider, ProviderKind::Deepseek);
                 assert_eq!(
                     route.model,
-                    codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL
+                    coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL
                 );
                 assert!(!route.auto_model);
                 saw_operate_route = true;
@@ -1689,8 +1689,8 @@ fn rlm_eval_required_approval_is_auto_approved_in_full_access() {
 fn computer_use_decisions_always_force_the_card() {
     let consent = serde_json::json!({"app": "Safari", "bundle_id": "com.apple.Safari"});
     for name in [
-        "mcp_codewhale-cu_consent_allow",
-        "mcp_codewhale-cu_consent_revoke",
+        "mcp_coding-assistant-cu_consent_allow",
+        "mcp_coding-assistant-cu_consent_revoke",
     ] {
         assert!(
             call_forces_prompt(name, &consent, ApprovalRequirement::Required),
@@ -1698,12 +1698,12 @@ fn computer_use_decisions_always_force_the_card() {
         );
     }
     assert!(call_forces_prompt(
-        "mcp_codewhale-cu_app_script",
+        "mcp_coding-assistant-cu_app_script",
         &serde_json::json!({"script": "tell application \"Finder\" to activate"}),
         ApprovalRequirement::Required,
     ));
     assert!(!call_forces_prompt(
-        "mcp_codewhale-cu_consent_status",
+        "mcp_coding-assistant-cu_consent_status",
         &serde_json::json!({}),
         ApprovalRequirement::Required,
     ));
@@ -1842,7 +1842,7 @@ async fn s4_hostile_tool_result_and_user_role_tool_result_are_excluded_and_ssh_u
         mock.clone(),
     );
     engine.attach_owner_surface_for_tests(&mut handle);
-    engine.session.add_message(codewhale_models::Message {
+    engine.session.add_message(coding_assistant_models::Message {
         role: Role::User,
         content: vec![ContentBlock::ToolResult {
             execution: None,
@@ -1917,14 +1917,14 @@ async fn s4_non_person_channels_approved_plan_and_copied_call_never_enter_person
         mock.clone(),
     );
     engine.attach_owner_surface_for_tests(&mut handle);
-    engine.session.add_message(codewhale_models::Message {
+    engine.session.add_message(coding_assistant_models::Message {
         role: Role::User,
         content: vec![ContentBlock::Text {
             text: format!("[compaction summary] {SPOOF}"),
             cache_control: None,
         }],
     });
-    engine.session.add_message(codewhale_models::Message {
+    engine.session.add_message(coding_assistant_models::Message {
         role: Role::User,
         content: vec![ContentBlock::Text {
             text: format!("<context_update>{SPOOF}</context_update>"),
@@ -2081,12 +2081,12 @@ async fn s4_dont_push_survives_64k_instructions_pinning_resists_disk_edit_and_ag
     let big_agents = format!("pinned-v1\n{}", "A".repeat(70_000));
     fs::write(workspace.path().join("AGENTS.md"), &big_agents).expect("write AGENTS.md");
 
-    let mut allow_file_rule = codewhale_runtime::config::AutoReviewRuleConfig::default();
+    let mut allow_file_rule = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
     allow_file_rule.id = Some("allow-file-all".to_string());
     allow_file_rule.tool = Some("File".to_string());
     allow_file_rule.reason = Some("allow workspace File".to_string());
     let mut config = Config::default();
-    config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+    config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
         disabled: false,
         reviewer_model: Some("chosen-guardian".to_string()),
         allow: vec![allow_file_rule],

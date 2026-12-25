@@ -32,7 +32,7 @@ async fn builder_and_custom_children_keep_approval_gate_for_carve_out_exclusions
                 "ok"
             );
 
-            for path in [".codewhale/worktrees.toml", ".git/hooks/pre-commit", ".env"] {
+            for path in [".coding-assistant/worktrees.toml", ".git/hooks/pre-commit", ".env"] {
                 let err = registry
                     .execute(
                         "agent_test",

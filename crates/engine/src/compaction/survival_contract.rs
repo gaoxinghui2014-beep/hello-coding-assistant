@@ -170,7 +170,7 @@ pub const ENTRY_SURVIVAL: &[EntrySurvival] = &[
 pub const LIVE_STATE_FIELDS: &[SurvivalField] = &[
     SurvivalField {
         name: "anchors",
-        location: ".codewhale/anchors.md restated on the checkpoint",
+        location: ".coding-assistant/anchors.md restated on the checkpoint",
         rule: SurvivalRule::RestateFromLiveState,
     },
     SurvivalField {

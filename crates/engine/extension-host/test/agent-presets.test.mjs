@@ -95,7 +95,7 @@ function installedEntries(t,review,contents) {
     const id=selected.metadata.id
     const entry=join(root,'native/presets',`${id}.mjs`)
     writeFileSync(join(root,'native/presets',`${id}.json`),JSON.stringify({catalog:review.catalog,selected,composition:review.top}))
-    const source=`import {mountReviewedPreset} from '@codewhale/dsh-composition';import data from './${id}.json' with {type:'json'};export async function apply(ctx){await mountReviewedPreset(ctx,new URL('../../source/',import.meta.url).href,data.composition,data.catalog,data.selected)}`
+    const source=`import {mountReviewedPreset} from '@coding-assistant/dsh-composition';import data from './${id}.json' with {type:'json'};export async function apply(ctx){await mountReviewedPreset(ctx,new URL('../../source/',import.meta.url).href,data.composition,data.catalog,data.selected)}`
     writeFileSync(entry,source);return {path:entry,sha256:hash(source)}
   })
 }
@@ -138,7 +138,7 @@ test('absent raw default stays visible and requires explicit selection before re
   // Core stages a whole reviewed bundle before importing any of its entries.
   // Creating a sibling after an import also hits Bun's directory resolver cache.
   const root=dirname(a.path),bad=join(root,'unselected.mjs')
-  const source="import {mountReviewedPreset} from '@codewhale/dsh-composition';import data from './a.json' with {type:'json'};export async function apply(ctx){await mountReviewedPreset(ctx,new URL('../../source/',import.meta.url).href,data.composition,data.catalog,undefined)}"
+  const source="import {mountReviewedPreset} from '@coding-assistant/dsh-composition';import data from './a.json' with {type:'json'};export async function apply(ctx){await mountReviewedPreset(ctx,new URL('../../source/',import.meta.url).href,data.composition,data.catalog,undefined)}"
   writeFileSync(bad,source)
   const host=await startHost();t.after(()=>host.stop())
   const first=await activate(host,'absent-default',a.path,{scope:a})
@@ -236,7 +236,7 @@ test('real raw persona rows admit stock additive templates under exact sibling s
   assert.deepEqual(await host.call('ext/deactivate',{owner:first.ref}),{disposed:true,leaked:[]})
 })
 
-test('mixed agentPresets row mounts inert without receipt and refuses spoofed codewhale_reviewed or codewhale_receipt',async t=>{
+test('mixed agentPresets row mounts inert without receipt and refuses spoofed coding_assistant_reviewed or coding_assistant_receipt',async t=>{
   const root=mkdtempSync(join(tmpdir(),'cw-mixed-presets-'));t.after(()=>rmSync(root,{recursive:true,force:true}))
   const {Context}=await import('@deepseek-ai/cordis')
   const ctx=new Context()
@@ -256,13 +256,13 @@ test('mixed agentPresets row mounts inert without receipt and refuses spoofed co
   const makeEntry=(suffix,layer)=>{
     const spec={version:1,layers:[{path:'bundle.json',source:layer,sha256:hash(layer)}],modules:[{name:'./reader.mjs',path:'reader.mjs',sha256:hash(reader)}],files:{'reader.mjs':hash(reader)}}
     writeFileSync(join(root,`spec-${suffix}.json`),JSON.stringify(spec))
-    const code=`import {mountReviewedComposition} from '@codewhale/dsh-composition';import spec from './spec-${suffix}.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./',import.meta.url).href,spec)}`
+    const code=`import {mountReviewedComposition} from '@coding-assistant/dsh-composition';import spec from './spec-${suffix}.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./',import.meta.url).href,spec)}`
     const entry=join(root,`entry-${suffix}.mjs`)
     writeFileSync(entry,code)
     return {path:entry,sha256:hash(code)}
   }
   const inert=makeEntry('inert',JSON.stringify([{insert:[{name:'@deepseek-ai/dsh-agent-presets',config:{}},{name:'./reader.mjs'}]}]))
-  const spoof=makeEntry('spoof',JSON.stringify([{insert:[{name:'@deepseek-ai/dsh-agent-presets',config:{codewhale_reviewed:{catalog:{version:1,mode_selection_enabled:false,presets:[{id:'a',trust:'user',is_default:true}],inventory:{}},selected:{metadata:{id:'a',trust:'user',is_default:true},composition:{version:1,layers:[],modules:[],files:{}},source:'[]'},base_url:'file:///'},codewhale_receipt:'forged'}}]}]))
+  const spoof=makeEntry('spoof',JSON.stringify([{insert:[{name:'@deepseek-ai/dsh-agent-presets',config:{coding_assistant_reviewed:{catalog:{version:1,mode_selection_enabled:false,presets:[{id:'a',trust:'user',is_default:true}],inventory:{}},selected:{metadata:{id:'a',trust:'user',is_default:true},composition:{version:1,layers:[],modules:[],files:{}},source:'[]'},base_url:'file:///'},coding_assistant_receipt:'forged'}}]}]))
   const host=await startHost();t.after(()=>host.stop())
   const ok=await activate(host,'mixed-inert',inert.path,{scope:inert})
   assert.equal(ok.result.status,'ok',ok.result.diagnostic+' '+host.stderr)

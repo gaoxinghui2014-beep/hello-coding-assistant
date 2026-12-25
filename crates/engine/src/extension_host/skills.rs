@@ -3,18 +3,18 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use codewhale_skills::NativeSkillRef;
+use coding_assistant_skills::NativeSkillRef;
 
 use super::ManagerShared;
 use super::protocol::{RegisterParams, RegisterResult};
 use super::supervisor::HostRequestContext;
 use super::tier::{HostCohort, HostTier};
-use codewhale_config::OwnerRef;
-use codewhale_config::PluginAuthority;
-use codewhale_plugins::activation::PluginActivationCapability;
-use codewhale_plugins::types::PluginSkillSnapshot;
+use coding_assistant_config::OwnerRef;
+use coding_assistant_config::PluginAuthority;
+use coding_assistant_plugins::activation::PluginActivationCapability;
+use coding_assistant_plugins::types::PluginSkillSnapshot;
 
-pub use codewhale_plugins::discovery::{MAX_BYTES_PER_OWNER, MAX_SKILLS_PER_OWNER};
+pub use coding_assistant_plugins::discovery::{MAX_BYTES_PER_OWNER, MAX_SKILLS_PER_OWNER};
 pub const MAX_ROOTS_PER_OWNER: usize = 8;
 pub const MAX_ROOTS_PER_HOST: usize = 64;
 pub const MAX_SKILLS_PER_HOST: usize = 1024;
@@ -24,7 +24,7 @@ pub const MAX_BYTES_PER_HOST: usize = 32 * 1024 * 1024;
 pub struct SkillRootRegistration {
     pub handle: u64,
     pub owner: OwnerRef,
-    pub scope: Option<codewhale_config::EntryRef>,
+    pub scope: Option<coding_assistant_config::EntryRef>,
     pub host_generation: u64,
     pub content_hash: String,
     pub path: String,
@@ -95,14 +95,14 @@ pub(super) async fn admit_root(
             bounded_review_check(Arc::clone(&shared.skill_admission), &cx.cancel, move || {
                 // One permit covers every disk check, including the Native receipt
                 // phase; cancellation never leaves that phase outside the bound.
-                codewhale_plugins::registry::verify_plugin_component_authority(
+                coding_assistant_plugins::registry::verify_plugin_component_authority(
                     &authority,
                     PluginActivationCapability::Native,
                 )?;
-                let snapshots = codewhale_plugins::discovery::load_staged_skill_root_snapshots(
+                let snapshots = coding_assistant_plugins::discovery::load_staged_skill_root_snapshots(
                     &authority, &relative,
                 )?;
-                codewhale_plugins::registry::verify_plugin_component_authority(
+                coding_assistant_plugins::registry::verify_plugin_component_authority(
                     &authority,
                     PluginActivationCapability::Native,
                 )?;
@@ -167,7 +167,7 @@ pub(super) async fn bounded_review_check<T: Send + 'static>(
         let _permit = permit;
         #[cfg(any(test, feature = "test-support"))]
         let _env_scope = crate::test_support::join_env_scope(env_scope);
-        let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
+        let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
         check()
     });
     tokio::select! {
@@ -183,7 +183,7 @@ fn live(
 ) -> Result<(), String> {
     if reference.boot_id != crate::session_manager::current_session_boot_id() {
         return Err(
-            "native skill belongs to an earlier Codewhale process; select the skill again"
+            "native skill belongs to an earlier Coding Assistant process; select the skill again"
                 .to_string(),
         );
     }
@@ -239,7 +239,7 @@ pub fn verify_native_skill(
         return Err("Native skill is no longer selected".into());
     }
     live(&manager, authority, reference)?;
-    codewhale_plugins::registry::verify_plugin_component_authority(
+    coding_assistant_plugins::registry::verify_plugin_component_authority(
         authority,
         PluginActivationCapability::Native,
     )?;
@@ -264,7 +264,7 @@ pub fn verify_native_skill(
 /// Caller-snapshot scope, rather than the first workspace that activated an
 /// owner. All normal discovery consumers use this one existing catalog merge.
 pub fn roots_for_plugins(
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Vec<(SkillRootRegistration, PluginAuthority, NativeSkillRef)> {
     if !super::activation::extension_host_policy_enabled() {
         return Vec::new();
@@ -337,9 +337,9 @@ mod tests {
     use crate::extension_host::registry::OwnerRegistry;
     use crate::extension_host::test_support::{FixturePlugins, fake_authority, node_for_tests};
     use crate::tools::spec::{ToolContext, ToolSpec};
-    use codewhale_plugins::activation::TestPolicyGuard;
-    use codewhale_skill_install::skill_parse::SkillInvocation;
-    use codewhale_skills::{SkillDiscoveryMode, SkillProvenance};
+    use coding_assistant_plugins::activation::TestPolicyGuard;
+    use coding_assistant_skill_install::skill_parse::SkillInvocation;
+    use coding_assistant_skills::{SkillDiscoveryMode, SkillProvenance};
     use std::collections::HashMap;
 
     fn params(owner: &OwnerRef, path: &str) -> RegisterParams {
@@ -641,11 +641,11 @@ mod tests {
         let old_receipt: SkillProvenance = serde_json::from_value(old_receipt).unwrap();
         assert!(old_receipt.authority().managed_policy_path.is_none());
         assert!(
-            codewhale_plugins::registry::verify_plugin_state_authority(old_receipt.authority())
+            coding_assistant_plugins::registry::verify_plugin_state_authority(old_receipt.authority())
                 .unwrap_err()
                 .contains("managed policy source")
         );
-        let provenance = SkillProvenance::NativeRoot(codewhale_skills::NativeSkillProvenance {
+        let provenance = SkillProvenance::NativeRoot(coding_assistant_skills::NativeSkillProvenance {
             authority: authority.clone(),
             registration: NativeSkillRef {
                 selection: None,
@@ -662,7 +662,7 @@ mod tests {
             restored
                 .verify(&authority.workspace)
                 .unwrap_err()
-                .contains("earlier Codewhale process")
+                .contains("earlier Coding Assistant process")
         );
         assert!(
             restored
@@ -674,7 +674,7 @@ mod tests {
 
     fn parser_bundle(skills: usize, bytes: usize) -> (tempfile::TempDir, PluginAuthority) {
         let temp = tempfile::tempdir().unwrap();
-        std::fs::write(temp.path().join("plugin.json"), r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"bounded-skills","version":"0.1.0","description":"bounded fixture","extensions":{"net.codewhale":{"native":{"path":"index.mjs"}}}}"#).unwrap();
+        std::fs::write(temp.path().join("plugin.json"), r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"bounded-skills","version":"0.1.0","description":"bounded fixture","extensions":{"net.coding-assistant":{"native":{"path":"index.mjs"}}}}"#).unwrap();
         std::fs::write(
             temp.path().join("index.mjs"),
             "export function apply() {}\n",
@@ -692,7 +692,7 @@ mod tests {
             )
             .unwrap();
         }
-        let validated = codewhale_plugins::manifest::PluginManifest::validate_from_path(
+        let validated = coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
             &temp.path().join("plugin.json"),
         )
         .unwrap();
@@ -707,9 +707,9 @@ mod tests {
     fn reviewed_skill_root_parser_bounds_accumulation_and_parent_claims() {
         let (many, authority) = parser_bundle(129, 1);
         let _many_stage =
-            codewhale_plugins::test_fixture::finalize_staged_bundle(many.path()).unwrap();
+            coding_assistant_plugins::test_fixture::finalize_staged_bundle(many.path()).unwrap();
         assert!(
-            codewhale_plugins::discovery::load_staged_skill_root_snapshots(
+            coding_assistant_plugins::discovery::load_staged_skill_root_snapshots(
                 &authority,
                 Path::new("skills")
             )
@@ -718,9 +718,9 @@ mod tests {
         );
         let (large, authority) = parser_bundle(8, 600 * 1024);
         let _large_stage =
-            codewhale_plugins::test_fixture::finalize_staged_bundle(large.path()).unwrap();
+            coding_assistant_plugins::test_fixture::finalize_staged_bundle(large.path()).unwrap();
         assert!(
-            codewhale_plugins::discovery::load_staged_skill_root_snapshots(
+            coding_assistant_plugins::discovery::load_staged_skill_root_snapshots(
                 &authority,
                 Path::new("skills")
             )
@@ -735,15 +735,15 @@ mod tests {
             "---\nname: nested\ndescription: nested fixture\n---\nbody",
         )
         .unwrap();
-        let validated = codewhale_plugins::manifest::PluginManifest::validate_from_path(
+        let validated = coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
             &authority.staged_manifest,
         )
         .unwrap();
         authority.content_hash = validated.content_hash;
         authority.capability_hash = validated.capability_hash;
         let _one_stage =
-            codewhale_plugins::test_fixture::finalize_staged_bundle(one.path()).unwrap();
-        let snapshots = codewhale_plugins::discovery::load_staged_skill_root_snapshots(
+            coding_assistant_plugins::test_fixture::finalize_staged_bundle(one.path()).unwrap();
+        let snapshots = coding_assistant_plugins::discovery::load_staged_skill_root_snapshots(
             &authority,
             Path::new("skills"),
         )
@@ -780,9 +780,9 @@ mod tests {
         let manifest = temp.path().join("plugin.toml");
         std::fs::write(&manifest, "schema_version = 1\n[plugin]\nname = \"bounded-skills\"\nversion = \"0.1.0\"\n[skills]\npath = \"skills\"\n[native]\npath = \"index.mjs\"\n").unwrap();
         let validated =
-            codewhale_plugins::manifest::PluginManifest::validate_from_path(&manifest).unwrap();
-        let _stage = codewhale_plugins::test_fixture::finalize_staged_bundle(temp.path()).unwrap();
-        let declared = codewhale_plugins::discovery::load_staged_skill_snapshots(
+            coding_assistant_plugins::manifest::PluginManifest::validate_from_path(&manifest).unwrap();
+        let _stage = coding_assistant_plugins::test_fixture::finalize_staged_bundle(temp.path()).unwrap();
+        let declared = coding_assistant_plugins::discovery::load_staged_skill_snapshots(
             &validated.canonical_root,
             &validated.content_hash,
             &validated.capability_hash,
@@ -792,12 +792,12 @@ mod tests {
         authority.staged_manifest = validated.canonical_root.join("plugin.toml");
         authority.content_hash = validated.content_hash;
         authority.capability_hash = validated.capability_hash;
-        let native = codewhale_plugins::discovery::load_staged_skill_root_snapshots(
+        let native = coding_assistant_plugins::discovery::load_staged_skill_root_snapshots(
             &authority,
             Path::new("skills"),
         )
         .unwrap();
-        let baseline = codewhale_skills::SkillRegistry::discover(&skill_root);
+        let baseline = coding_assistant_skills::SkillRegistry::discover(&skill_root);
         let projection = |snapshots: &[PluginSkillSnapshot]| {
             snapshots
                 .iter()
@@ -840,10 +840,10 @@ mod tests {
         engine.sync().await.unwrap();
         let plugins = engine.plugin_view();
         let skills_dir = fixture.workspace().join("empty-skills");
-        let catalog = codewhale_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
+        let catalog = coding_assistant_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
             fixture.workspace(),
             &skills_dir,
-            SkillDiscoveryMode::CodeWhaleOnly,
+            SkillDiscoveryMode::CodingAssistantOnly,
             Some(&plugins),
         );
         let skill = catalog
@@ -854,7 +854,7 @@ mod tests {
         provenance
             .verify_for(fixture.workspace(), Some(&plugins))
             .unwrap();
-        let block = codewhale_skills::render_available_skills_context_for_workspace_and_dir_with_mode_and_plugins(fixture.workspace(), &skills_dir, SkillDiscoveryMode::CodeWhaleOnly, "en", Some(&plugins), codewhale_skills::SkillListingConfig::default(), 8192).unwrap();
+        let block = coding_assistant_skills::render_available_skills_context_for_workspace_and_dir_with_mode_and_plugins(fixture.workspace(), &skills_dir, SkillDiscoveryMode::CodingAssistantOnly, "en", Some(&plugins), coding_assistant_skills::SkillListingConfig::default(), 8192).unwrap();
         assert!(block.contains("skills-root:quick-check"));
         let context =
             ToolContext::new(fixture.workspace()).with_plugin_registry(Arc::clone(&plugins));
@@ -888,10 +888,10 @@ mod tests {
                 .verify_for(fixture.workspace(), Some(&plugins))
                 .is_err()
         );
-        let empty = codewhale_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
+        let empty = coding_assistant_skills::discover_for_workspace_and_dir_with_mode_and_plugins(
             fixture.workspace(),
             &skills_dir,
-            SkillDiscoveryMode::CodeWhaleOnly,
+            SkillDiscoveryMode::CodingAssistantOnly,
             Some(&plugins),
         );
         assert!(
@@ -917,9 +917,9 @@ mod tests {
         let engine = manager.attach(Arc::clone(&plugins));
         engine.sync().await.unwrap();
         let plugins = engine.plugin_view();
-        let catalog = codewhale_skills::discover_in_workspace_with_mode_and_plugins(
+        let catalog = coding_assistant_skills::discover_in_workspace_with_mode_and_plugins(
             fixture.workspace(),
-            SkillDiscoveryMode::CodeWhaleOnly,
+            SkillDiscoveryMode::CodingAssistantOnly,
             Some(&plugins),
         );
         let provenance = catalog
@@ -965,9 +965,9 @@ mod tests {
                 .is_err(),
             "restart must not revive old handles"
         );
-        let current = codewhale_skills::discover_in_workspace_with_mode_and_plugins(
+        let current = coding_assistant_skills::discover_in_workspace_with_mode_and_plugins(
             fixture.workspace(),
-            SkillDiscoveryMode::CodeWhaleOnly,
+            SkillDiscoveryMode::CodingAssistantOnly,
             Some(&plugins),
         );
         let current = current
@@ -982,7 +982,7 @@ mod tests {
             .source
             .provenance()
             .unwrap();
-        let source_root = codewhale_plugins::agent_plugin::plugin_root_for_manifest(
+        let source_root = coding_assistant_plugins::agent_plugin::plugin_root_for_manifest(
             &current.authority().source_manifest,
         )
         .unwrap();

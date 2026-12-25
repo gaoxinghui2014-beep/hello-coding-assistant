@@ -22,7 +22,7 @@ pub use launch::{LaunchOutcome, VersionChange, record_launch};
 ///
 /// Mirror directories must contain this file alongside platform binaries so
 /// that download integrity can be verified.
-pub const CHECKSUM_MANIFEST_ASSET: &str = "codewhale-artifacts-sha256.txt";
+pub const CHECKSUM_MANIFEST_ASSET: &str = "coding-assistant-artifacts-sha256.txt";
 
 pub fn parse_checksum_manifest(text: &str) -> Result<HashMap<String, String>> {
     let mut checksums = HashMap::new();
@@ -64,17 +64,17 @@ pub fn parse_checksum_manifest(text: &str) -> Result<HashMap<String, String>> {
 
 /// GitHub API URL for the single latest stable release.
 pub const LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/codewhale-hq/Codewhale/releases/latest";
+    "https://api.github.com/repos/coding-assistant-hq/CodingAssistant/releases/latest";
 
 /// GitHub API URL listing recent releases (up to 100), used to find beta tags.
 pub const RELEASES_URL: &str =
-    "https://api.github.com/repos/codewhale-hq/Codewhale/releases?per_page=100";
+    "https://api.github.com/repos/coding-assistant-hq/CodingAssistant/releases?per_page=100";
 
-/// Base URL of the CodeWhale repository on the CNB mirror platform.
-pub const CNB_REPO_URL: &str = "https://cnb.cool/codewhale.net/codewhale";
+/// Base URL of the Coding Assistant repository on the CNB mirror platform.
+pub const CNB_REPO_URL: &str = "https://cnb.cool/coding-assistant.net/coding-assistant";
 
 /// Environment variable that overrides the base URL for release asset downloads.
-pub const RELEASE_BASE_URL_ENV: &str = "CODEWHALE_RELEASE_BASE_URL";
+pub const RELEASE_BASE_URL_ENV: &str = "CODING_ASSISTANT_RELEASE_BASE_URL";
 
 /// Legacy environment variable (alias for [`RELEASE_BASE_URL_ENV`]).
 pub const LEGACY_RELEASE_BASE_URL_ENV: &str = "DEEPSEEK_TUI_RELEASE_BASE_URL";
@@ -83,10 +83,10 @@ pub const LEGACY_RELEASE_BASE_URL_ENV: &str = "DEEPSEEK_TUI_RELEASE_BASE_URL";
 pub const DEEPSEEK_RELEASE_BASE_URL_ENV: &str = "DEEPSEEK_RELEASE_BASE_URL";
 
 /// Environment variable that, when set, enables the CNB mirror for downloads.
-pub const CNB_MIRROR_ENV: &str = "CODEWHALE_USE_CNB_MIRROR";
+pub const CNB_MIRROR_ENV: &str = "CODING_ASSISTANT_USE_CNB_MIRROR";
 
 /// Environment variable that pins the update target version.
-pub const UPDATE_VERSION_ENV: &str = "CODEWHALE_VERSION";
+pub const UPDATE_VERSION_ENV: &str = "CODING_ASSISTANT_VERSION";
 
 /// Pre-rebrand environment variable (alias for [`UPDATE_VERSION_ENV`]).
 pub const LEGACY_TUI_UPDATE_VERSION_ENV: &str = "DEEPSEEK_TUI_VERSION";
@@ -95,9 +95,9 @@ pub const LEGACY_TUI_UPDATE_VERSION_ENV: &str = "DEEPSEEK_TUI_VERSION";
 pub const LEGACY_UPDATE_VERSION_ENV: &str = "DEEPSEEK_VERSION";
 
 /// User-Agent header sent with release metadata requests.
-pub const UPDATE_USER_AGENT: &str = "codewhale-updater";
+pub const UPDATE_USER_AGENT: &str = "coding-assistant-updater";
 
-const CNB_RELEASE_ASSET_BASE: &str = "https://cnb.cool/codewhale.net/codewhale/-/releases/download";
+const CNB_RELEASE_ASSET_BASE: &str = "https://cnb.cool/coding-assistant.net/coding-assistant/-/releases/download";
 const RELEASE_METADATA_TIMEOUT: Duration = Duration::from_secs(5);
 const RELEASE_METADATA_MAX_BYTES: usize = 8 * 1024 * 1024;
 const ERROR_BODY_MAX_BYTES: usize = 4 * 1024;
@@ -114,7 +114,7 @@ const UPDATE_GITHUB_HOSTS: &[&str] = &[
 
 const UPDATE_CNB_HOST: &str = "cnb.cool";
 
-pub const UPDATE_ALLOWED_HOSTS_ENV: &str = "CODEWHALE_UPDATE_ALLOWED_HOSTS";
+pub const UPDATE_ALLOWED_HOSTS_ENV: &str = "CODING_ASSISTANT_UPDATE_ALLOWED_HOSTS";
 
 #[derive(Debug, Clone)]
 pub struct UpdateTransportPolicy {
@@ -186,7 +186,7 @@ impl UpdateTransportPolicy {
 
     pub fn check_url(&self, url: &reqwest::Url) -> std::result::Result<(), String> {
         if cfg!(debug_assertions)
-            && std::env::var_os("CODEWHALE_UPDATE_ALLOW_LOOPBACK_HTTP").is_some()
+            && std::env::var_os("CODING_ASSISTANT_UPDATE_ALLOW_LOOPBACK_HTTP").is_some()
             && url.scheme() == "http"
             && matches!(url.host_str(), Some("127.0.0.1" | "localhost"))
         {
@@ -344,7 +344,7 @@ pub fn resolve_release_query(channel: ReleaseChannel) -> ReleaseQuery {
 }
 
 /// Reads the release base URL from environment variables, falling back to the
-/// CNB mirror if `CODEWHALE_USE_CNB_MIRROR=1`. Returns `None` when no override
+/// CNB mirror if `CODING_ASSISTANT_USE_CNB_MIRROR=1`. Returns `None` when no override
 /// is configured.
 pub fn release_base_url_from_env(version: &str) -> Option<String> {
     if let Some(base_url) = explicit_release_base_url_from_env() {
@@ -380,7 +380,7 @@ pub fn explicit_release_base_url_from_env() -> Option<String> {
     None
 }
 
-/// True when `CODEWHALE_USE_CNB_MIRROR` is the override actually in effect —
+/// True when `CODING_ASSISTANT_USE_CNB_MIRROR` is the override actually in effect —
 /// it is exactly `1`, and no explicit base URL outranks it.
 pub fn cnb_mirror_override_active() -> bool {
     explicit_release_base_url_from_env().is_none() && cnb_mirror_requested_from_env()
@@ -407,7 +407,7 @@ pub fn cnb_release_base_url(version: &str) -> String {
 }
 
 /// Returns the pinned update version from environment variables, or `None`
-/// if `CODEWHALE_VERSION` and its two legacy aliases are unset or empty.
+/// if `CODING_ASSISTANT_VERSION` and its two legacy aliases are unset or empty.
 pub fn update_version_from_env() -> Option<String> {
     [
         UPDATE_VERSION_ENV,
@@ -435,10 +435,10 @@ pub fn update_network_fallback_hint() -> String {
         "GitHub release downloads may be blocked or slow on this network.\n\
          For mainland China, use one of these fallback paths:\n\
            1. Source build from the CNB mirror, installing the shipped binary:\n\
-              cargo install --git {CNB_REPO_URL} --tag vX.Y.Z codewhale-cli --locked --force\n\
+              cargo install --git {CNB_REPO_URL} --tag vX.Y.Z coding-assistant-cli --locked --force\n\
            2. Use a binary asset mirror:\n\
-              {RELEASE_BASE_URL_ENV}=https://<mirror>/<release-assets>/ {UPDATE_VERSION_ENV}=X.Y.Z codewhale update\n\
-         The mirror directory must contain {CHECKSUM_MANIFEST_ASSET} and the codewhale platform binary."
+              {RELEASE_BASE_URL_ENV}=https://<mirror>/<release-assets>/ {UPDATE_VERSION_ENV}=X.Y.Z coding-assistant update\n\
+         The mirror directory must contain {CHECKSUM_MANIFEST_ASSET} and the coding-assistant platform binary."
     )
 }
 
@@ -523,7 +523,7 @@ fn finish_update_body(
     }
     bytes.truncate(limit);
     let mut diagnostic =
-        codewhale_sanitize::sanitize::sanitize_text(&String::from_utf8_lossy(&bytes));
+        coding_assistant_sanitize::sanitize::sanitize_text(&String::from_utf8_lossy(&bytes));
     if truncated {
         diagnostic.push_str(" … [truncated]");
     }
@@ -857,7 +857,7 @@ mod tests {
 
         assert_eq!(
             release_base_url_from_env("v1.2.3"),
-            Some("https://cnb.cool/codewhale.net/codewhale/-/releases/download/v1.2.3".to_string())
+            Some("https://cnb.cool/coding-assistant.net/coding-assistant/-/releases/download/v1.2.3".to_string())
         );
 
         set_release_env(RELEASE_BASE_URL_ENV, "https://explicit.example.com");
@@ -895,7 +895,7 @@ mod tests {
             set_release_env(CNB_MIRROR_ENV, disabled);
             assert!(
                 !cnb_mirror_override_active(),
-                "only CODEWHALE_USE_CNB_MIRROR=1 may force CNB, got {disabled:?}"
+                "only CODING_ASSISTANT_USE_CNB_MIRROR=1 may force CNB, got {disabled:?}"
             );
         }
     }
@@ -951,11 +951,11 @@ mod tests {
     #[test]
     fn canonical_version_pin_outranks_both_preserved_legacy_aliases() {
         let _env = ReleaseEnvGuard::clear();
-        set_release_env("CODEWHALE_VERSION", "v0.9.11");
+        set_release_env("CODING_ASSISTANT_VERSION", "v0.9.11");
         set_release_env("DEEPSEEK_TUI_VERSION", "v0.9.10");
         set_release_env("DEEPSEEK_VERSION", "v0.9.9");
         assert_eq!(update_version_from_env().as_deref(), Some("0.9.11"));
-        set_release_env("CODEWHALE_VERSION", " ");
+        set_release_env("CODING_ASSISTANT_VERSION", " ");
         assert_eq!(update_version_from_env().as_deref(), Some("0.9.10"));
         set_release_env("DEEPSEEK_TUI_VERSION", " ");
         assert_eq!(update_version_from_env().as_deref(), Some("0.9.9"));
@@ -979,11 +979,11 @@ mod tests {
             "hint missing CHECKSUM_MANIFEST_ASSET"
         );
         assert!(
-            hint.contains("codewhale platform binary"),
+            hint.contains("coding-assistant platform binary"),
             "hint must describe the sole implementation asset"
         );
         assert!(
-            !hint.contains("codewhale-tui"),
+            !hint.contains("coding-assistant-tui"),
             "hint must not request the removed TUI implementation asset"
         );
     }
@@ -1099,11 +1099,11 @@ mod tests {
     fn cnb_release_base_url_includes_tag_directory() {
         assert_eq!(
             cnb_release_base_url("0.8.47"),
-            "https://cnb.cool/codewhale.net/codewhale/-/releases/download/v0.8.47"
+            "https://cnb.cool/coding-assistant.net/coding-assistant/-/releases/download/v0.8.47"
         );
         assert_eq!(
             cnb_release_base_url("v0.8.47"),
-            "https://cnb.cool/codewhale.net/codewhale/-/releases/download/v0.8.47"
+            "https://cnb.cool/coding-assistant.net/coding-assistant/-/releases/download/v0.8.47"
         );
     }
 

@@ -1,7 +1,7 @@
 //! Persistence for locally-added marketplace catalogs (#5311).
 //!
 //! Catalogs live in one sibling JSON file next to the plugin registry's
-//! `state.json`, under the same Codewhale-owned `plugins/` root, and reuse the
+//! `state.json`, under the same CodingAssistant-owned `plugins/` root, and reuse the
 //! registry's audited persistence machinery: private parent directory, atomic
 //! temp-file publication, no-follow opens, and an `fd_lock` sidecar lock so a
 //! concurrent TUI cannot interleave `add`/`remove` with a read.
@@ -107,10 +107,10 @@ impl MarketplaceStore {
         // and read-only; installation and updates use the reviewed installer.
         // A user's local catalog or removal always takes precedence.
         replace_superseded_embedded_catalog(&mut state)?;
-        if !state.first_party_removed && !state.catalogs.contains_key("codewhale") {
+        if !state.first_party_removed && !state.catalogs.contains_key("coding-assistant") {
             state
                 .catalogs
-                .insert("codewhale".into(), first_party_catalog()?);
+                .insert("coding-assistant".into(), first_party_catalog()?);
         }
         Ok(state)
     }
@@ -173,8 +173,8 @@ impl MarketplaceStore {
     /// catalog in place — and renames it to the requested `id` when the name
     /// differs — instead of colliding on whatever name the previous add chose.
     /// That collision is what produced a second, stale snapshot of the
-    /// codewhale marketplace under a hand-made name ("cw2") sitting beside
-    /// `codewhale`, two copies of one source. An existing *different* source
+    /// coding-assistant marketplace under a hand-made name ("cw2") sitting beside
+    /// `coding-assistant`, two copies of one source. An existing *different* source
     /// under `id` still refuses, so a name never silently re-points.
     pub fn add(
         &self,
@@ -213,8 +213,8 @@ impl MarketplaceStore {
     pub fn remove(&self, name: &str) -> Result<bool, String> {
         self.mutate(|state| {
             let removed = state.catalogs.remove(name).is_some();
-            let bundled = name == "codewhale" && !state.first_party_removed;
-            if name == "codewhale" {
+            let bundled = name == "coding-assistant" && !state.first_party_removed;
+            if name == "coding-assistant" {
                 state.first_party_removed = true;
             }
             Ok(removed || bundled)
@@ -350,14 +350,14 @@ fn replace_superseded_embedded_catalog(state: &mut MarketplaceState) -> Result<(
     if state.first_party_removed {
         return Ok(());
     }
-    let Some(stored) = state.catalogs.get("codewhale") else {
+    let Some(stored) = state.catalogs.get("coding-assistant") else {
         return Ok(());
     };
     let snapshot = EmbeddedSnapshot::embedded()?;
     if snapshot.supersedes(&stored.source_path) {
         state
             .catalogs
-            .insert("codewhale".into(), first_party_catalog()?);
+            .insert("coding-assistant".into(), first_party_catalog()?);
     }
     Ok(())
 }
@@ -366,8 +366,8 @@ fn first_party_catalog() -> Result<StoredMarketplaceCatalog, String> {
     let snapshot = EmbeddedSnapshot::embedded()?;
     let source = snapshot.source();
     let mut catalog = super::parsers::parse_catalog(super::parsers::MarketplaceDocument {
-        catalog_id: MarketplaceCatalogId::new("codewhale"),
-        format: super::types::MarketplaceFormat::Codewhale,
+        catalog_id: MarketplaceCatalogId::new("coding-assistant"),
+        format: super::types::MarketplaceFormat::CodingAssistant,
         root: snapshot.catalog,
         base: Some(source.clone()),
     });
@@ -397,7 +397,7 @@ mod tests {
         let state_path = root.path().join("plugins/state.json");
         let store = MarketplaceStore::open(Some(&state_path)).unwrap();
         let initial = store.load().unwrap();
-        let catalog = initial.get("codewhale").expect("first-party catalog");
+        let catalog = initial.get("coding-assistant").expect("first-party catalog");
         let entries = snapshot_plugins();
         assert_eq!(catalog.catalog.total_candidates(), entries.len());
         assert_eq!(catalog.catalog.error_count(), 0);
@@ -420,14 +420,14 @@ mod tests {
             } else {
                 assert_eq!(spec, source);
                 assert!(spec.starts_with(
-                    "https://codeload.github.com/codewhale-hq/codewhale-plugin-marketplace/"
+                    "https://codeload.github.com/coding-assistant-hq/coding-assistant-plugin-marketplace/"
                 ));
                 assert!(spec.contains("#path="));
             }
         }
         assert!(!store.path().exists(), "browsing must not write or fetch");
-        assert!(store.remove("codewhale").unwrap());
-        assert!(!store.remove("codewhale").unwrap());
+        assert!(store.remove("coding-assistant").unwrap());
+        assert!(!store.remove("coding-assistant").unwrap());
         assert!(store.load().unwrap().catalogs().is_empty());
         assert!(
             !state_path.exists(),
@@ -436,10 +436,10 @@ mod tests {
         let mut local = first_party_catalog().unwrap();
         local.source_path = "/reviewed/local/marketplace.json".into();
         store
-            .add(&MarketplaceCatalogId::new("codewhale"), local)
+            .add(&MarketplaceCatalogId::new("coding-assistant"), local)
             .unwrap();
         assert_eq!(
-            store.load().unwrap().get("codewhale").unwrap().source_path,
+            store.load().unwrap().get("coding-assistant").unwrap().source_path,
             "/reviewed/local/marketplace.json"
         );
     }
@@ -455,7 +455,7 @@ mod tests {
     fn every_remote_snapshot_entry_carries_a_sha256() {
         let snapshot = EmbeddedSnapshot::embedded().unwrap();
         let pinned_bundle = format!(
-            "https://codeload.github.com/codewhale-hq/codewhale-plugin-marketplace/tar.gz/{}#",
+            "https://codeload.github.com/coding-assistant-hq/coding-assistant-plugin-marketplace/tar.gz/{}#",
             snapshot.revision
         );
         let mut remote = 0;
@@ -492,7 +492,7 @@ mod tests {
         catalog.source_path = source_path.to_string();
         catalog.catalog.candidates.clear();
         let mut state = MarketplaceState::default();
-        state.catalogs.insert("codewhale".into(), catalog);
+        state.catalogs.insert("coding-assistant".into(), catalog);
         ensure_private_plugin_state_directory(store.path().parent().unwrap()).unwrap();
         fs::write(store.path(), serde_json::to_string(&state).unwrap()).unwrap();
     }
@@ -506,20 +506,20 @@ mod tests {
         write_state(&store, &older);
 
         let loaded = store.load().unwrap();
-        let kept = loaded.get("codewhale").unwrap();
+        let kept = loaded.get("coding-assistant").unwrap();
         assert_eq!(kept.source_path, snapshot.source());
         assert!(kept.catalog.total_candidates() > 0);
 
         store
             .add(
-                &MarketplaceCatalogId::new("codewhale"),
+                &MarketplaceCatalogId::new("coding-assistant"),
                 first_party_catalog().unwrap(),
             )
             .unwrap();
         let persisted: MarketplaceState =
             serde_json::from_str(&fs::read_to_string(store.path()).unwrap()).unwrap();
         assert_eq!(
-            persisted.get("codewhale").unwrap().source_path,
+            persisted.get("coding-assistant").unwrap().source_path,
             snapshot.source()
         );
     }
@@ -543,7 +543,7 @@ mod tests {
                 MarketplaceStore::open(Some(&root.path().join("plugins/state.json"))).unwrap();
             write_state(&store, source);
             let loaded = store.load().unwrap();
-            let kept = loaded.get("codewhale").unwrap();
+            let kept = loaded.get("coding-assistant").unwrap();
             assert_eq!(kept.source_path, source);
             assert_eq!(kept.catalog.total_candidates(), 0);
         }
@@ -638,7 +638,7 @@ mod tests {
             .unwrap();
         store
             .add(
-                &MarketplaceCatalogId::new("codewhale"),
+                &MarketplaceCatalogId::new("coding-assistant"),
                 catalog_from_source(&document),
             )
             .unwrap();
@@ -646,7 +646,7 @@ mod tests {
         let state = store.load().unwrap();
         assert!(state.get("cw2").is_none(), "the duplicate name is gone");
         assert_eq!(
-            state.get("codewhale").unwrap().source_path,
+            state.get("coding-assistant").unwrap().source_path,
             document.display().to_string()
         );
     }
@@ -663,19 +663,19 @@ mod tests {
 
         store
             .add(
-                &MarketplaceCatalogId::new("codewhale"),
+                &MarketplaceCatalogId::new("coding-assistant"),
                 catalog_from_source(&first),
             )
             .unwrap();
         let refused = store
             .add(
-                &MarketplaceCatalogId::new("codewhale"),
+                &MarketplaceCatalogId::new("coding-assistant"),
                 catalog_from_source(&second),
             )
             .expect_err("a different source under a taken name must refuse");
         assert!(refused.contains("already exists"), "{refused}");
         assert_eq!(
-            store.load().unwrap().get("codewhale").unwrap().source_path,
+            store.load().unwrap().get("coding-assistant").unwrap().source_path,
             first.display().to_string()
         );
     }
@@ -692,7 +692,7 @@ mod tests {
 
         let mut state = MarketplaceState::default();
         for (key, added_at) in [
-            ("codewhale", "2026-09-02T00:00:00Z"),
+            ("coding-assistant", "2026-09-02T00:00:00Z"),
             ("cw2", "2026-09-16T00:00:00Z"),
         ] {
             let mut catalog = catalog_from_source(&document);
@@ -704,9 +704,9 @@ mod tests {
 
         let loaded = store.load().unwrap();
         assert!(loaded.get("cw2").is_none());
-        assert!(loaded.get("codewhale").is_some());
+        assert!(loaded.get("coding-assistant").is_some());
         assert_eq!(
-            loaded.get("codewhale").unwrap().source_path,
+            loaded.get("coding-assistant").unwrap().source_path,
             document.display().to_string()
         );
     }

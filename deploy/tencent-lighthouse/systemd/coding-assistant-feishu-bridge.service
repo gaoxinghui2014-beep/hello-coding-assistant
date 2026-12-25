@@ -1,0 +1,23 @@
+[Unit]
+Description=Coding Assistant Feishu/Lark Phone Bridge
+Wants=network-online.target coding-assistant-runtime.service
+After=network-online.target coding-assistant-runtime.service
+
+[Service]
+Type=simple
+User=coding-assistant
+Group=coding-assistant
+WorkingDirectory=/opt/coding-assistant/bridge
+# Legacy /etc/deepseek is loaded first for old installs; /etc/coding-assistant wins.
+EnvironmentFile=-/etc/deepseek/feishu-bridge.env
+EnvironmentFile=-/etc/coding-assistant/feishu-bridge.env
+ExecStart=/usr/bin/node /opt/coding-assistant/bridge/src/index.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/coding-assistant-feishu-bridge
+
+[Install]
+WantedBy=multi-user.target

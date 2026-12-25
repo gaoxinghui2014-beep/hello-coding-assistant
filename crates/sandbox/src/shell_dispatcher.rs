@@ -1,7 +1,7 @@
-//! Shell abstraction layer for Codewhale.
+//! Shell abstraction layer for Coding Assistant.
 //!
 //! Detects the user's shell at startup and provides a single entry point for
-//! all command execution. Codewhale never calls `Command::new("cmd")` (or
+//! all command execution. Coding Assistant never calls `Command::new("cmd")` (or
 //! `"sh"`, `"pwsh"`, ...) directly — it asks the [`ShellDispatcher`] to build
 //! a correctly configured [`std::process::Command`].
 //!
@@ -33,7 +33,7 @@
 //!    crossterm raw-mode so the TUI input pipeline is not broken after a
 //!    child process exits (issue #1690).
 
-use codewhale_execpolicy::command_safety::shell_splits_as_judged;
+use coding_assistant_execpolicy::command_safety::shell_splits_as_judged;
 use std::fs::OpenOptions;
 use std::io::Write;
 #[cfg(windows)]
@@ -174,7 +174,7 @@ fn powershell_prefers_script_file(shell_command: &str) -> bool {
 /// Group Policy scopes still take precedence; see the module's known
 /// limitations.
 ///
-/// `CODEWHALE_POWERSHELL_EXECUTION_POLICY=inherit` omits the flag so the
+/// `CODING_ASSISTANT_POWERSHELL_EXECUTION_POLICY=inherit` omits the flag so the
 /// machine/user policy applies instead (#6745). Unset, `bypass`, or any other
 /// value keeps the default.
 fn powershell_base_args() -> Vec<String> {
@@ -186,7 +186,7 @@ fn powershell_base_args() -> Vec<String> {
 }
 
 /// Environment variable that opts out of the process-scope policy bypass.
-const POWERSHELL_EXECUTION_POLICY_ENV: &str = "CODEWHALE_POWERSHELL_EXECUTION_POLICY";
+const POWERSHELL_EXECUTION_POLICY_ENV: &str = "CODING_ASSISTANT_POWERSHELL_EXECUTION_POLICY";
 
 /// [`powershell_base_args`] with the opt-out value passed in, so the decision
 /// is testable without touching the process environment.
@@ -224,10 +224,10 @@ fn powershell_exit_aware_command(shell_command: &str) -> String {
 /// remove the script itself (PowerShell reads the whole file before running,
 /// so self-deletion is safe), then propagate the exit code.
 const TEMP_PS1_TAIL: &str = concat!(
-    "$__codewhaleExit = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }\n",
+    "$__CodingAssistantExit = if ($null -ne $LASTEXITCODE) { $LASTEXITCODE } else { 0 }\n",
     "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force ",
     "-ErrorAction SilentlyContinue\n",
-    "if ($__codewhaleExit -ne 0) { exit $__codewhaleExit }\n",
+    "if ($__CodingAssistantExit -ne 0) { exit $__CodingAssistantExit }\n",
 );
 
 fn write_temp_ps1(shell_command: &str) -> std::io::Result<String> {
@@ -236,7 +236,7 @@ fn write_temp_ps1(shell_command: &str) -> std::io::Result<String> {
     // Unguessable name: another user of the shared temporary directory cannot
     // predict it, and `write_temp_ps1_at` still refuses anything already there.
     let name = format!(
-        "codewhale-shell-{}-{}.ps1",
+        "coding-assistant-shell-{}-{}.ps1",
         std::process::id(),
         uuid::Uuid::new_v4().simple()
     );
@@ -267,7 +267,7 @@ fn write_temp_ps1_at(path: &std::path::Path, shell_command: &str) -> std::io::Re
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Best-effort removal of leftover `codewhale-shell-*.ps1` scripts (for
+/// Best-effort removal of leftover `coding-assistant-shell-*.ps1` scripts (for
 /// example after a killed process, which skips the in-script self-delete).
 /// Only files older than one hour are touched so a concurrently starting
 /// invocation is never raced.
@@ -281,7 +281,7 @@ fn sweep_stale_temp_ps1(dir: &std::path::Path) {
         let Some(name) = name.to_str() else {
             continue;
         };
-        if !name.starts_with("codewhale-shell-") || !name.ends_with(".ps1") {
+        if !name.starts_with("coding-assistant-shell-") || !name.ends_with(".ps1") {
             continue;
         }
         let stale = entry
@@ -476,7 +476,7 @@ impl ShellDispatcher {
         }
 
         // Leave raw mode; the guard restores it only if it was already enabled.
-        let _raw_mode = codewhale_runtime::host_terminal::suspend_raw_mode();
+        let _raw_mode = coding_assistant_runtime::host_terminal::suspend_raw_mode();
 
         let mut cmd = self.build_command(shell_command);
         cmd.current_dir(cwd);
@@ -510,7 +510,7 @@ impl ShellDispatcher {
             // wedges the whole test binary with no libtest timeout to end it.
             // `$SHELL` is the only variable read, and the two tests that set it
             // set it to a fixed value, so an unsynchronized read is safe.
-            codewhale_runtime::test_support::with_test_env_lock_if_uncontended(
+            coding_assistant_runtime::test_support::with_test_env_lock_if_uncontended(
                 Self::detect_shell_unlocked,
             )
         }
@@ -745,7 +745,7 @@ mod tests {
             .find("Remove-Item -LiteralPath $MyInvocation.MyCommand.Path")
             .expect("self-delete line present");
         let exit_at = contents
-            .find("if ($__codewhaleExit -ne 0) { exit $__codewhaleExit }")
+            .find("if ($__CodingAssistantExit -ne 0) { exit $__CodingAssistantExit }")
             .expect("exit propagation present");
         assert!(remove_at < exit_at, "self-delete must precede exit");
         // Cleanup temp script created by the builder (the test never runs it).
@@ -830,7 +830,7 @@ mod tests {
     fn temp_ps1_script_is_created_exclusively_and_privately() {
         let dir = tempfile::tempdir().expect("tempdir");
 
-        let taken = dir.path().join("codewhale-shell-taken.ps1");
+        let taken = dir.path().join("coding-assistant-shell-taken.ps1");
         std::fs::write(&taken, "original").expect("pre-existing file");
         let error = write_temp_ps1_at(&taken, "Write-Output 'x'")
             .expect_err("an existing file must be refused");
@@ -841,7 +841,7 @@ mod tests {
         {
             use std::os::unix::fs::{PermissionsExt, symlink};
             let victim = dir.path().join("victim.txt");
-            let linked = dir.path().join("codewhale-shell-linked.ps1");
+            let linked = dir.path().join("coding-assistant-shell-linked.ps1");
             symlink(&victim, &linked).expect("plant dangling link");
             assert!(write_temp_ps1_at(&linked, "Write-Output 'x'").is_err());
             assert!(
@@ -849,13 +849,13 @@ mod tests {
                 "a planted link must not be written through"
             );
 
-            let fresh = dir.path().join("codewhale-shell-fresh.ps1");
+            let fresh = dir.path().join("coding-assistant-shell-fresh.ps1");
             write_temp_ps1_at(&fresh, "Write-Output 'x'").expect("fresh script");
             let mode = std::fs::metadata(&fresh).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
 
-        let fresh = dir.path().join("codewhale-shell-content.ps1");
+        let fresh = dir.path().join("coding-assistant-shell-content.ps1");
         let written = write_temp_ps1_at(&fresh, "Write-Output 'x'").expect("script");
         assert_eq!(written, fresh.to_string_lossy());
         let bytes = std::fs::read(&fresh).unwrap();
@@ -875,7 +875,7 @@ mod tests {
     #[test]
     fn stale_temp_ps1_scripts_are_swept() {
         let dir = std::env::temp_dir();
-        let stale = dir.join("codewhale-shell-0-stale-test.ps1");
+        let stale = dir.join("coding-assistant-shell-0-stale-test.ps1");
         std::fs::write(&stale, "Write-Output 'stale'\n").expect("write stale script");
         // Backdate the file beyond the sweep horizon.
         let old = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);

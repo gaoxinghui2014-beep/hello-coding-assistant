@@ -11,7 +11,7 @@
 //! Wired into `ui.rs::render` between the chat area and the composer; the user
 //! can see when typed input has been captured for later delivery.
 
-use codewhale_ratatui::{
+use coding_assistant_ratatui::{
     Paint, PendingCard, PendingCardContext, PendingCardStyles, PendingCardWords,
 };
 use ratatui::buffer::Buffer;
@@ -19,9 +19,9 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 use crate::tui::widgets::Renderable;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 
 /// Description of the keybinding the hint line at the bottom should advertise
 /// for the "edit last queued message" action.

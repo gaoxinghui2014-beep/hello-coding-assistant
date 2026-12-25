@@ -1,10 +1,10 @@
-# Codewhale 架构
+# Coding Assistant 架构
 
 > 英文原文：[ARCHITECTURE.md](../ARCHITECTURE.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 > 2026-10-06 补齐单一回合循环的私有阶段与 ACP 投影边界。
 
-Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 是客户端
+Coding Assistant Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 是客户端
 接口，[TypeScript mods](EXTENSIONS.md) 提供经审查的插件。
 
 当前边界说明（工作区版本以 `Cargo.toml` 为准；该边界自 v0.9.1 起保持不变）：
@@ -83,7 +83,7 @@ Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 
 
 ### 入口点
 
-- **`crates/cli/src/main.rs`** - 唯一可执行程序的入口。`crates/cli/src/lib.rs` 拥有命令接口；终端和无头运行时通过 `crates/tui/src/lib.rs` 中的 `codewhale_tui` 库在同一进程内启动。
+- **`crates/cli/src/main.rs`** - 唯一可执行程序的入口。`crates/cli/src/lib.rs` 拥有命令接口；终端和无头运行时通过 `crates/tui/src/lib.rs` 中的 `coding_assistant_tui` 库在同一进程内启动。
 
 ### 核心组件
 
@@ -109,16 +109,16 @@ Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 
 
 由清单文件生成的完整列表见 [Workspace crates](../reference/crates.md)。下面的说明解释其中主要的几个。
 
-- **`crates/cli`** - 唯一的 `codewhale` 可执行程序及命令接口。它自身拥有
-  `auth`、`metrics`、`update` 等命令，并通过 `codewhale_tui::run(RuntimeOptions, args)`
+- **`crates/cli`** - 唯一的 `coding-assistant` 可执行程序及命令接口。它自身拥有
+  `auth`、`metrics`、`update` 等命令，并通过 `coding_assistant_tui::run(RuntimeOptions, args)`
   在同一进程内启动终端和无头模式（`run`、`exec`、`doctor`、`sessions`……）。
-  `crates/tui` 是库；`codew` 和旧发布文件名的别名包含相同的可执行程序。
+  `crates/tui` 是库；`ca` 和旧发布文件名的别名包含相同的可执行程序。
 - **`crates/tools`** - 共享的工具调用原语，包括 TUI 运行时使用的工具结果/错误/能力类型。
 - **`crates/app-server`** - 用于无头智能体工作流的 HTTP/SSE + JSON-RPC 应用服务器
   传输层。唯一的可执行程序将 `app-server --http`/`--mobile` 在同一进程内
-  路由到由 `codewhale_tui` 库承载的运行时 API。
+  路由到由 `coding_assistant_tui` 库承载的运行时 API。
 - **`crates/config`** - 配置加载、profile、环境变量优先级、CLI 运行时覆盖。
-- **`crates/cloud-facts`** - 拉取已签名的 Codewhale 云端事实信道（`facts/v1`），
+- **`crates/cloud-facts`** - 拉取已签名的 Coding Assistant 云端事实信道（`facts/v1`），
   校验其 Ed25519 信封，并维护一份已验证的磁盘缓存；从不是启动依赖。
 - **`crates/command-contract`** - 为分阶段抽离 TUI 命令而设的命令能力与分发形态
   原型；仅是形态，还不是生产分发路径。
@@ -150,9 +150,9 @@ Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 
 - **`crates/palette`** - 终端 UI 的颜色 token、主题和对比度计算。它的 `ratatui`
   feature（默认开启）门控所有渲染相关代码；主题 id、设置规范化和十六进制解析
   在不开该 feature 时也能编译，运行时就是这样链接它的。
-- **`crates/paths`** - 用户作用域的运行时路径权威（`CODEWHALE_HOME` 与平台 home 解析）。
+- **`crates/paths`** - 用户作用域的运行时路径权威（`CODING_ASSISTANT_HOME` 与平台 home 解析）。
 - **`crates/protocol`** - 请求/响应分帧与协议类型。
-- **`crates/runtime`** - `codewhale-runtime`，正在从 `crates/tui` 拆出的无头运行时
+- **`crates/runtime`** - `coding-assistant-runtime`，正在从 `crates/tui` 拆出的无头运行时
   （`docs/design/TUI_DECONSTRUCTION.md`）。目前它承载最先迁走的叶子模块（重试状态、
   安全标签、休眠守卫、会话树……）以及 `host_terminal`——运行时代码通过这唯一的
   端口向终端 UI 索取终端效果。它从不依赖 TUI、`ratatui` 或 `crossterm`；
@@ -166,7 +166,7 @@ Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 
 - **`crates/workflow`** / **`crates/workflow-js`** - 工作流（workflow）引擎及其
   QuickJS 脚本层（由 whaleflow 系列 crate 更名而来）。
 - **`crates/lane`** - Lane 运行时：Fleet/Workflow 工作的持久化、可挂接运行实例
-  （`codewhale lane list/status/attach/logs/stop`）。
+  （`coding-assistant lane list/status/attach/logs/stop`）。
 - **`crates/release`** / **`crates/build-support`** - 发布检查与构建链路。
 
 ### LLM 集成
@@ -177,7 +177,7 @@ Codewhale Engine 是现有 Rust 执行运行时。[Runtime API](RUNTIME_API.md) 
 - **`llm_client/`** - LLM 客户端 trait、重试逻辑和错误分类（`LlmClient`、
   `RetryConfig`、`with_retry`），由 `client.rs` 使用；`mock.rs` 仅用于测试
   （`#[cfg(test)]`）。
-- **`crates/models`**（`codewhale_models`）- API 请求/响应的数据结构；
+- **`crates/models`**（`coding_assistant_models`）- API 请求/响应的数据结构；
   TUI crate 没有本地的 `models.rs`。
 
 #### DeepSeek API 端点
@@ -265,7 +265,7 @@ Chat Completions 驱动回合。
 - **`purge.rs`** - 智能体驱动的上下文清除（精确移除/改写个别消息）
 - **`pricing.rs`** - 成本估算
 - **`prompts.rs`** - 系统提示词模板
-- **`runtime_api.rs`** - HTTP/SSE 运行时 API（`codewhale app-server --http`）
+- **`runtime_api.rs`** - HTTP/SSE 运行时 API（`coding-assistant app-server --http`）
 - **`runtime_threads.rs`** - 持久化线程/回合/条目存储 + 可回放的事件时间线
 - **`task_manager.rs`** - 持久化队列、worker 池、任务时间线和产物（artifact）
 
@@ -284,12 +284,12 @@ Chat Completions 驱动回合。
 
 ### 崩溃恢复 + 离线队列
 
-1. 发送用户输入之前，TUI 会把检查点（checkpoint）快照写入 `~/.codewhale/sessions/checkpoints/latest.json`
+1. 发送用户输入之前，TUI 会把检查点（checkpoint）快照写入 `~/.coding-assistant/sessions/checkpoints/latest.json`
 2. 启动默认从新会话开始；此前的会话通过 `--resume`/`--continue`（或 TUI 里的 `Ctrl+R`）显式恢复
-3. 降级/离线期间，新的提示词在内存中排队，并镜像到 `~/.codewhale/sessions/checkpoints/offline_queue.json`
+3. 降级/离线期间，新的提示词在内存中排队，并镜像到 `~/.coding-assistant/sessions/checkpoints/offline_queue.json`
 4. 队列编辑（`/queue ...`）持续持久化，草稿和已排队的提示词可跨重启保留。从之前的启动或其他会话恢复的消息会被保留：只有 `/queue send <n>` 才会发送，`/queue clear` 将其丢弃
 5. 回合成功完成后清除当前检查点，并写入一份持久会话快照
-6. 具备动作能力的回合还会在 `~/.codewhale/snapshots/<project_hash>/<worktree_hash>/.git` 下生成回合前/后的 side-git 工作区快照；`/restore N` 和 `revert_turn` 恢复文件状态，但不改动对话历史或用户的 `.git`
+6. 具备动作能力的回合还会在 `~/.coding-assistant/snapshots/<project_hash>/<worktree_hash>/.git` 下生成回合前/后的 side-git 工作区快照；`/restore N` 和 `revert_turn` 恢复文件状态，但不改动对话历史或用户的 `.git`
 
 ### 工具执行
 
@@ -307,7 +307,7 @@ Chat Completions 驱动回合。
 ### 后台任务
 
 1. 客户端入队任务（`/task add ...` 或 `POST /v1/tasks`）
-2. `task_manager.rs` 在 `~/.codewhale/tasks` 下持久化任务 + 队列条目
+2. `task_manager.rs` 在 `~/.coding-assistant/tasks` 下持久化任务 + 队列条目
 3. 有界 worker 池中的 worker 领取排队任务，状态转为 `running`
 4. 任务创建/使用一个运行时线程，并启动一个运行时回合
 5. `runtime_threads.rs` 持久化线程/回合/条目记录 + 单调递增的事件序列
@@ -345,7 +345,7 @@ Chat Completions 驱动回合。
 
 ### 新增一个 MCP 服务器
 
-1. 在 `~/.codewhale/mcp.json` 中配置
+1. 在 `~/.coding-assistant/mcp.json` 中配置
 2. 启动时自动发现服务器
 3. 工具自动暴露给 LLM
 
@@ -353,15 +353,15 @@ Chat Completions 驱动回合。
 
 1. 创建带 `SKILL.md` 的技能目录
 2. 定义技能提示词和可选脚本
-3. 放入 Codewhale 拥有的根目录（`~/.codewhale/skills/` 或
-   `<workspace>/.codewhale/skills/`），或通过 `/skills` 从兼容的 harness 根目录导入
+3. 放入 Coding Assistant 拥有的根目录（`~/.coding-assistant/skills/` 或
+   `<workspace>/.coding-assistant/skills/`），或通过 `/skills` 从兼容的 harness 根目录导入
 
 关于技能管理器、审计清单，以及“兼容根目录（`.claude`、`.agents` 等）绝不被原地
 修改”这条规则，见 [SKILLS.md](SKILLS.md)。
 
 ### 新增钩子
 
-在 `~/.codewhale/config.toml` 中配置：
+在 `~/.coding-assistant/config.toml` 中配置：
 
 ```toml
 [[hooks]]
@@ -389,14 +389,14 @@ command = "echo 'Running tool: $TOOL_NAME'"
 
 ## 配置文件
 
-- `~/.codewhale/config.toml` - 主配置（`~/.deepseek/config.toml` 仍作为遗留回退被读取）
+- `~/.coding-assistant/config.toml` - 主配置（`~/.deepseek/config.toml` 仍作为遗留回退被读取）
 - `/etc/deepseek/managed_config.toml` - 可选的托管默认值层（Unix）
 - `/etc/deepseek/requirements.toml` - 可选的允许策略约束（Unix）
-- `~/.codewhale/mcp.json` - MCP 服务器配置
-- `~/.codewhale/skills/` - 用户技能目录
-- `~/.codewhale/sessions/` - 会话历史
-- `~/.codewhale/sessions/checkpoints/` - 崩溃检查点 + 离线队列持久化
-- `~/.codewhale/snapshots/` - 供 `/restore` 和 `revert_turn` 使用的 side-git 回合前/后工作区快照
-- `~/.codewhale/tasks/` - 后台任务记录、队列、时间线、产物
-- `~/.codewhale/audit.log` - 仅追加的安全事件：凭据的保存与清除、钩子环境变量的键名、压缩过程、目标完成、终端的审批路由、Auto-Review 裁决，以及开启 `[network]` 审计时的出站网络决定。它不是操作记录：不包含命令或文件改动，app 或 `serve` 回合也不会在这里写入审批。一个会话做了什么，见 [RECEIPTS.md](./RECEIPTS.md)
-- `~/.codewhale/sessions/<id>/approval_receipts.jsonl` - 一个会话的每一次审批请求与决定，包括由谁决定
+- `~/.coding-assistant/mcp.json` - MCP 服务器配置
+- `~/.coding-assistant/skills/` - 用户技能目录
+- `~/.coding-assistant/sessions/` - 会话历史
+- `~/.coding-assistant/sessions/checkpoints/` - 崩溃检查点 + 离线队列持久化
+- `~/.coding-assistant/snapshots/` - 供 `/restore` 和 `revert_turn` 使用的 side-git 回合前/后工作区快照
+- `~/.coding-assistant/tasks/` - 后台任务记录、队列、时间线、产物
+- `~/.coding-assistant/audit.log` - 仅追加的安全事件：凭据的保存与清除、钩子环境变量的键名、压缩过程、目标完成、终端的审批路由、Auto-Review 裁决，以及开启 `[network]` 审计时的出站网络决定。它不是操作记录：不包含命令或文件改动，app 或 `serve` 回合也不会在这里写入审批。一个会话做了什么，见 [RECEIPTS.md](./RECEIPTS.md)
+- `~/.coding-assistant/sessions/<id>/approval_receipts.jsonl` - 一个会话的每一次审批请求与决定，包括由谁决定

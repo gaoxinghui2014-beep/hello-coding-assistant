@@ -6,11 +6,11 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-use codewhale_account_cli::{
+use coding_assistant_account_cli::{
     AccountClient, AccountLogin, AccountLoginCancellation, AccountLoginPoll, AccountModels,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
 use crossterm::event::{
     KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
@@ -28,7 +28,7 @@ use crate::tui::views::{
     render_modal_footer, render_rounded_modal,
 };
 
-pub(crate) const ACCOUNT_SIGN_IN_ENABLED: bool = codewhale_account_cli::ACCOUNT_SIGN_IN_OPEN;
+pub(crate) const ACCOUNT_SIGN_IN_ENABLED: bool = coding_assistant_account_cli::ACCOUNT_SIGN_IN_OPEN;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountOperationOutcome {
@@ -127,7 +127,7 @@ impl AccountLoginView {
                     client
                         .start_login_with_cancel(
                             Duration::from_secs(
-                                codewhale_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
+                                coding_assistant_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
                             ),
                             worker_cancelled.clone(),
                         )
@@ -232,9 +232,9 @@ impl AccountLoginView {
                     return self.finish(AccountOperationOutcome::Failed);
                 };
                 return ViewAction::EmitAndClose(ViewEvent::AccountModelSelected {
-                    access: codewhale_runtime::config::AccountModelAccess {
+                    access: coding_assistant_runtime::config::AccountModelAccess {
                         session_id: models.session_id.clone(),
-                        credential: codewhale_runtime::credentials::Credential::ApiKey { key },
+                        credential: coding_assistant_runtime::credentials::Credential::ApiKey { key },
                         expires_at: models.expires_at,
                         profile: self.profile.clone(),
                     },
@@ -284,7 +284,7 @@ impl AccountLoginView {
                     return client
                         .start_login_with_cancel(
                             Duration::from_secs(
-                                codewhale_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
+                                coding_assistant_account_cli::DEFAULT_LOGIN_TIMEOUT_SECONDS,
                             ),
                             cancelled.clone(),
                         )
@@ -301,7 +301,7 @@ impl AccountLoginView {
 }
 
 fn preferred_account_model_index(
-    models: &[codewhale_account_cli::AccountModel],
+    models: &[coding_assistant_account_cli::AccountModel],
     preferred: Option<&str>,
     default: Option<&str>,
 ) -> usize {
@@ -497,7 +497,7 @@ impl ModalView for AccountLoginView {
                     .get(index)
                     .map(|model| {
                         let mut clean = String::new();
-                        codewhale_sanitize::sanitize::strip_ansi_into(
+                        coding_assistant_sanitize::sanitize::strip_ansi_into(
                             &format!("{} · {}", model.label, model.provider),
                             &mut clean,
                         );
@@ -511,11 +511,11 @@ impl ModalView for AccountLoginView {
                 let rect = Rect::new(content.x, content.y + row as u16, content.width, 1);
                 let is_selected = index == self.selected;
                 let style = if is_selected {
-                    codewhale_tui_kit::menu_style::selected_row_style()
+                    coding_assistant_tui_kit::menu_style::selected_row_style()
                 } else {
                     Style::default().fg(palette::TEXT_PRIMARY)
                 };
-                let pointer = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+                let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
                 Paragraph::new(format!(" {pointer} {label}"))
                     .style(style)
                     .render(rect, buf);
@@ -573,11 +573,11 @@ impl ModalView for AccountLoginView {
             );
             let selected = *index == if options.len() == 1 { 2 } else { self.selected };
             let style = if selected {
-                codewhale_tui_kit::menu_style::selected_row_style()
+                coding_assistant_tui_kit::menu_style::selected_row_style()
             } else {
                 Style::default().fg(palette::TEXT_PRIMARY)
             };
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(selected);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(selected);
             let chord = shortcut.map(|id| binding(id).footer_chord).unwrap_or("");
             let line = if chord.is_empty() {
                 format!(" {pointer} {}", tr(self.locale, *id))
@@ -832,14 +832,14 @@ impl ModalView for ConnectionSetupView {
                 content.width,
                 height.max(1).min(content.height),
             );
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             let style = if is_selected {
-                codewhale_tui_kit::menu_style::selected_row_style()
+                coding_assistant_tui_kit::menu_style::selected_row_style()
             } else {
                 Style::default().fg(palette::TEXT_PRIMARY)
             };
             let detail_style = if is_selected {
-                codewhale_tui_kit::menu_style::selected_row_bg_style().fg(palette::SELECTION_TEXT)
+                coding_assistant_tui_kit::menu_style::selected_row_bg_style().fg(palette::SELECTION_TEXT)
             } else {
                 Style::default().fg(palette::TEXT_MUTED)
             };
@@ -871,7 +871,7 @@ mod tests {
     #[test]
     fn account_refresh_prefers_an_available_intent_then_the_new_accounts_default() {
         let models =
-            ["fallback", "wanted", "default"].map(|id| codewhale_account_cli::AccountModel {
+            ["fallback", "wanted", "default"].map(|id| coding_assistant_account_cli::AccountModel {
                 id: id.into(),
                 label: id.into(),
                 provider: "fixture".into(),

@@ -1,9 +1,9 @@
 //! Balance: query the active provider's remaining prepaid credit.
 
 use super::DebugAction as AppAction;
-use codewhale_command_contract::facets::CommandDebugDiagnosticsContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::CommandDebugDiagnosticsContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 

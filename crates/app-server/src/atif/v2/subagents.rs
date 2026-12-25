@@ -1,9 +1,9 @@
 use super::super::{SubagentRecord, extract_subagent_ids_from_result};
 use super::{Locator, Recorder, Trace, actions, document};
 use super::{projection, transcript};
-use codewhale_engine::core::events::Event;
-use codewhale_engine::tools::subagent::{AgentRunUsage, SubAgentStatus};
-use codewhale_models::{ContentBlock, ToolCallKey};
+use coding_assistant_engine::core::events::Event;
+use coding_assistant_engine::tools::subagent::{AgentRunUsage, SubAgentStatus};
+use coding_assistant_models::{ContentBlock, ToolCallKey};
 use document::{EXT, event_step, push_id, push_part, timestamp};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -421,7 +421,7 @@ impl Recorder {
                         _ => {}
                     }
                 }
-                if message.role == codewhale_models::Role::InterruptedAssistant {
+                if message.role == coding_assistant_models::Role::InterruptedAssistant {
                     value["extensions"][EXT]["interrupted_response"] = json!(true);
                 }
                 value

@@ -3,8 +3,8 @@
 > 英文原文：[PLUGIN_BUNDLES.md](../PLUGIN_BUNDLES.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-Codewhale 的插件包边界刻意划得很小。这条边界在 v0.9.1 划下，v0.9.10 又审慎扩展：
-插件包可以借助 Codewhale 已有的引擎，贡献声明式的 Skills、MCP 配置、Commands、
+Coding Assistant 的插件包边界刻意划得很小。这条边界在 v0.9.1 划下，v0.9.10 又审慎扩展：
+插件包可以借助 Coding Assistant 已有的引擎，贡献声明式的 Skills、MCP 配置、Commands、
 Agent profiles 和 Hooks。遇到不支持的声明，它只把这些声明记入清单，不会因此禁用
 整个插件包——混合插件包依然可用。发现（discovery）本身从不执行、启用、信任、
 下载、更新或安装任何东西。
@@ -19,38 +19,38 @@ Agent profiles 和 Hooks。遇到不支持的声明，它只把这些声明记�
 
 ## 发现与优先级
 
-Codewhale 只扫描自己的目录，在每个 `<name>/` 目录里查找以下清单之一：
+Coding Assistant 只扫描自己的目录，在每个 `<name>/` 目录里查找以下清单之一：
 `plugin.json`（原生 Agent Plugins v1.0.0 格式，自 v0.9.4 起）、
 `kimi.plugin.json`（兼容的 Kimi Skills/MCP 子集，自 v0.9.8 起）、
-`plugin.toml`（旧版 Codewhale 格式，仍可完整读取）、
+`plugin.toml`（旧版 Coding Assistant 格式，仍可完整读取）、
 `.claude-plugin/plugin.json`（兼容的 Claude 子集，自 v0.9.13 起）：
 
-- 用户级：`~/.codewhale/plugins/<name>/`
-- 工作区级：`<workspace>/.codewhale/plugins/<name>/`
+- 用户级：`~/.coding-assistant/plugins/<name>/`
+- 工作区级：`<workspace>/.coding-assistant/plugins/<name>/`
 
 一个插件包若发布了多种格式，依次读 `plugin.json`、`kimi.plugin.json`、
 旧版 `plugin.toml`，最后是 `.claude-plugin/plugin.json`。
 Computer Use 通过官方插件目录安装为普通用户级插件，独立于 Engine 更新；
 安装后须审查并启用。Mac 原生助手单独安装，负责系统权限设置和电脑控制指示器。
-详见 [Computer Use 指南](https://github.com/codewhale-hq/codewhale-cu-plugin)。
+详见 [Computer Use 指南](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin)。
 
-在 shell 中也可以审查和更改插件状态：`codew plugins trust <name> [--json]` 显示与
+在 shell 中也可以审查和更改插件状态：`ca plugins trust <name> [--json]` 显示与
 `/plugin trust` 相同的审查和插件包审查令牌，不做任何更改，在终端中随后询问一次是否信任；
-`codew plugins trust <name> --review-token <token> --yes` 仅在该令牌仍与已安装的内容和
+`ca plugins trust <name> --review-token <token> --yes` 仅在该令牌仍与已安装的内容和
 能力集合一致时才信任。插件包审查令牌是 `<content-hash>.<capability-hash>`，把信任绑定到
 确切的内容，但不能证明有人读过审查，也不是宿主服务审查令牌。
-`codew plugins enable|disable|revoke <name> [--json]` 与斜杠命令做同样的更改，信任不会
+`ca plugins enable|disable|revoke <name> [--json]` 与斜杠命令做同样的更改，信任不会
 启用插件包。
 
 每次信任都会记录批准者，`plugins status` 会显示。agent 运行的每条命令（shell 命令、持久终端、
 验证与测试运行、Python 内核里运行的代码、它用 `start_mcp_server` 启动的 MCP 服务器）都带有 agent 标记
-`CODEWHALE_AGENT_PROJECT`，值为会话所在项目，与沙箱和权限模式无关；在 Auto-Review 下的
-shell 与验证器命令还会设置 `CODEWHALE_AGENT_POSTURE=auto_review` 及
-`CODEWHALE_AGENT_THREAD_ID`、`CODEWHALE_AGENT_TURN_ID` 与 `CODEWHALE_AGENT_TOOL_CALL_ID`，
+`CODING_ASSISTANT_AGENT_PROJECT`，值为会话所在项目，与沙箱和权限模式无关；在 Auto-Review 下的
+shell 与验证器命令还会设置 `CODING_ASSISTANT_AGENT_POSTURE=auto_review` 及
+`CODING_ASSISTANT_AGENT_THREAD_ID`、`CODING_ASSISTANT_AGENT_TURN_ID` 与 `CODING_ASSISTANT_AGENT_TOOL_CALL_ID`，
 使记录显示为 Auto-Review 下的 agent 并保留来源信息，而不是普通命令行；钩子、配置文件中的 MCP
 服务器和终端应用里的 `/plugin trust` 不带标记。带有标记时，信任和
 `enable` 都记为该 agent，仅限该项目，即使提示是通过终端回答的也一样，绝不记为本人；agent
-只能信任它从该项目内的文件夹用 `codewhale install` 安装的插件（依据 `.installed-from` 记录，
+只能信任它从该项目内的文件夹用 `coding-assistant install` 安装的插件（依据 `.installed-from` 记录，
 它说明文件从哪里来，而不是谁编写的），否则拒绝并交给本人。没有标记时，`--yes` 记为命令行，
 不授予任何宿主服务；在本人终端里回答提示记为本人。agent 运行这两个命令的 shell 命令和其他
 shell 命令一样经过会话审批：Ask 询问本人，Auto-Review 由审查模型判断，Full Access 直接运行，
@@ -68,7 +68,7 @@ shell 命令一样经过会话审批：Ask 询问本人，Auto-Review 由审查�
 这类环境根目录从不扫描。
 
 v0.9.1 之前的 `overrides.json` 启用状态，刻意不作为信任导入；每个插件包都只能通过
-下面这套审查来激活，该审查依据内容哈希和 `codewhale-plugin-capabilities-v3` 激活策略。
+下面这套审查来激活，该审查依据内容哈希和 `coding-assistant-plugin-capabilities-v3` 激活策略。
 
 ## 清单
 
@@ -82,22 +82,22 @@ v0.9.1 之前的 `overrides.json` 启用状态，刻意不作为信任导入；�
 （`version`、`description`、`author`、`homepage`、`repository`、`license`、
 `keywords`、`extensions`）。出现未知的根键就是解析错误。客户端专用数据放在
 `extensions` 下，按反向域名命名空间归类。未知的厂商命名空间一律忽略，从不拒绝——
-正因如此，为其他客户端编写的插件包才能在这里加载；而 Codewhale 自己的
-`extensions["net.codewhale"]` 命名空间里若出现未知键，则直接拒绝，不会静默丢弃。
+正因如此，为其他客户端编写的插件包才能在这里加载；而 Coding Assistant 自己的
+`extensions["net.coding-assistant"]` 命名空间里若出现未知键，则直接拒绝，不会静默丢弃。
 
 名称遵循标准规则：1–64 个小写 ASCII 字母、数字，或位于中间的单 `-`/`.`，
 首尾必须是字母或数字，不允许 `--` 或 `..`。插件包根目录下的 `skills/` 目录会自动识别；
 其他组件位置、`capabilities`、`when` 和 `display_name` 都放在
-`extensions["net.codewhale"]` 里。
+`extensions["net.coding-assistant"]` 里。
 
 MCP 服务器不能写在 `plugin.json` 里（根是封闭的）；它们放在同级的 `mcp.json` 中，
 位于 `mcpServers` 下，传输方式为 `stdio`、`streamable-http` 或 `sse`
 （`type` 可以省略，省略时根据 `command` 还是 `url` 推断）。
-Codewhale 独有的服务器选项——超时、工具过滤、基于环境变量的凭据、启用状态——
-按服务器写在 `extensions["net.codewhale"]` 下。`env` 名称 `PLUGIN_ROOT` 和
+Coding Assistant 独有的服务器选项——超时、工具过滤、基于环境变量的凭据、启用状态——
+按服务器写在 `extensions["net.coding-assistant"]` 下。`env` 名称 `PLUGIN_ROOT` 和
 `PLUGIN_DATA` 由标准保留给宿主运行时，在插件定义里会被拒绝。
 
-### `plugin.toml`（旧版 Codewhale 格式）
+### `plugin.toml`（旧版 Coding Assistant 格式）
 
 ```toml
 schema_version = 1
@@ -159,7 +159,7 @@ MCP 字段、含义有歧义的本地/远程传输组合、没有上限的列表
 用户自己写的 MCP 配置保留现有的显式代理支持。
 
 本地 stdio 环境项必须使用精确的 `${SOURCE_ENV}` 引用。审查界面会显示目标名和来源名，
-但从不读取或打印它们的值。插件子进程只继承 Codewhale 清理过密钥的基础环境，
+但从不读取或打印它们的值。插件子进程只继承 Coding Assistant 清理过密钥的基础环境，
 外加这些经过审查的映射；带凭据的代理变量，以及用户自己写的 MCP 配置所用的更宽泛的兼容环境，
 都不会从环境中继承。绝对路径参数和向上穿越父目录的路径会被拒绝；
 位于插件包内的入口点会在启动前冻结到暂存路径。
@@ -172,7 +172,7 @@ MCP 字段、含义有歧义的本地/远程传输组合、没有上限的列表
 
 ### 生效与未生效的组件面
 
-Codewhale 0.9.10 会从内容寻址的运行时快照中激活声明式的 `[skills]`、
+Coding Assistant 0.9.10 会从内容寻址的运行时快照中激活声明式的 `[skills]`、
 `[mcp_servers.*]`、`[commands]`、`[agents]` 和 `[hooks]` 组件。
 Commands 使用 Markdown 命令文件，Agents 使用 Fleet TOML profile，
 Hooks 使用 `HooksConfig` TOML 文件。一个组件可以指向单个文件，
@@ -196,14 +196,14 @@ lifecycle_mutation = true
 ```
 
 （在 `plugin.json` 插件包里，同样的表放在
-`extensions["net.codewhale"]` 下。）
+`extensions["net.coding-assistant"]` 下。）
 
 接受也好，拒绝也好，都刻意做得显眼，绝不静默：
 
 - 兼容性按组件判定：所有声明的组件面都有适配器时是 `full`（空插件包也算）；
   受支持组件能与具名的未生效组件面并存、照常激活时是 `partial`；插件包只声明了
-  Codewhale 暂时还无法激活的组件面时是 `unsupported`。同一套带版本号的激活策略（v3）
-  驱动这些标签、运行时适配器和能力哈希。将来某个 Codewhale 版本开始执行 LSP
+  Coding Assistant 暂时还无法激活的组件面时是 `unsupported`。同一套带版本号的激活策略（v3）
+  驱动这些标签、运行时适配器和能力哈希。将来某个 Coding Assistant 版本开始执行 LSP
   或原生代码时，必须修改该策略；策略一变，能力哈希随之改变，就会强制重新审查。
   v1 和 v2 信任回执会以 `capabilities-changed` 失败关闭。
 - **实验性插件宿主下的 `native`。** 开启 `[features] extension_host` 后，策略升级为
@@ -226,7 +226,7 @@ lifecycle_mutation = true
   并列出未生效的组件面。没有任何组件能被诚实地激活。
 - **无法识别**的段或字段属于校验失败，而不是清点条目：未知的顶层 TOML 表、
   未知的 MCP 服务器字段、未知的 `plugin.json` 根键，以及
-  `extensions["net.codewhale"]` 里的未知键，统统直接拒绝。
+  `extensions["net.coding-assistant"]` 里的未知键，统统直接拒绝。
   唯一“忽略而不报错”的情况是 Agent Plugins 格式中其他厂商的 `extensions`
   命名空间，标准要求客户端跳过它。
 - `capabilities.network_hosts` 不属于未来才会生效的组件面：它今天就已强制执行，
@@ -240,13 +240,13 @@ lifecycle_mutation = true
 
 环境检查或健康检查通过，永远不等于信任。
 
-### 带有 Codewhale 自有类型的 DeepSeek Harness 包
+### 带有 Coding Assistant 自有类型的 DeepSeek Harness 包
 
-当本地目录包含 DeepSeek Harness 的 `package.json`（声明了 `dsh.bundle`）时，新的本地安装和预览会进入 DSH 导入流程，即使旁边同时存在 `plugin.json`。此时旁边的 `plugin.json` 只能声明 Codewhale 自有的声明式类型（`extensions["net.codewhale"]` 下的 `commands`、`agents` 与 `hooks`）以及标准根元数据字段；其中的描述性字段会被忽略（以 `package.json` 为准），并在 `CONVERSION.md` 与诊断信息中留下一行说明。
+当本地目录包含 DeepSeek Harness 的 `package.json`（声明了 `dsh.bundle`）时，新的本地安装和预览会进入 DSH 导入流程，即使旁边同时存在 `plugin.json`。此时旁边的 `plugin.json` 只能声明 Coding Assistant 自有的声明式类型（`extensions["net.coding-assistant"]` 下的 `commands`、`agents` 与 `hooks`）以及标准根元数据字段；其中的描述性字段会被忽略（以 `package.json` 为准），并在 `CONVERSION.md` 与诊断信息中留下一行说明。
 
 - **名称与版本：** `plugin.json` 的 `name` 必须等于从 `package.json` 推导出的插件名；若两份文件都提供了 `version`，两者必须一致。
 - **禁止重名或越界声明：** 拒绝在 `plugin.json` 中声明 `skills`、`native`、`lsp`、`providers`、`capabilities`、`when`、`display_name`、`icon`，拒绝与 `plugin.json` 同级的 `mcp.json`、未在 DSH patch 行中声明的根目录 `skills/`，以及任何其他清单文件名（`kimi.plugin.json`、`plugin.toml`、`.claude-plugin/plugin.json`、`.plugin/plugin.json`、`.github/plugin/plugin.json`）。同时在 DSH patch 的 hook 桥接行与 `plugin.json` 的 `hooks` 中声明 hooks 也会被拒绝。
-- **项目级插件暂不变：** `.codewhale/plugins/<name>/` 下的项目级插件目前仍仅按 `plugin.json` 发现；已按 `path:` 安装的 Codewhale 插件在执行 `/plugin update` 时即使源目录后来加入了 `package.json`，也仍按其 Codewhale 清单更新。
+- **项目级插件暂不变：** `.coding-assistant/plugins/<name>/` 下的项目级插件目前仍仅按 `plugin.json` 发现；已按 `path:` 安装的 Coding Assistant 插件在执行 `/plugin update` 时即使源目录后来加入了 `package.json`，也仍按其 Coding Assistant 清单更新。
 
 ## 审查、信任与启用
 
@@ -269,7 +269,7 @@ lifecycle_mutation = true
 审查完插件包之后，再执行这条完整的命令。确认 token 用的是两个完整的 SHA-256 回执，
 不是显示用的前缀。能力回执是 v3 摘要：它照旧哈希完整清单，
 同时还绑定本次构建的激活策略（哪些适配器可执行、哪些只清点）。建立信任时，会先把审查过的
-整棵树复制到 Codewhale 自有、内容寻址的运行时快照里，并记录匹配的回执；它不激活任何东西。
+整棵树复制到 Coding Assistant 自有、内容寻址的运行时快照里，并记录匹配的回执；它不激活任何东西。
 然后再次运行 `/plugin enable example`。信任与启用是两件事：
 
 - `/plugin disable example` 停止贡献，但保留信任。
@@ -280,7 +280,7 @@ lifecycle_mutation = true
 最后总会落到同一套审查上——见 [PLUGINS.md](./PLUGINS.md)。
 `/plugin suggest` 会对已安装的插件包，以及本地添加的市场目录排序；发送匹配的任务时，
 可以用 toast 提示弹出同样的下一步，但不安装任何东西。模型的请求里不会写入任何插件推广内容；
-完整的推荐策略见 [PLUGINS.md](./PLUGINS.md#codewhale-如何推荐插件)。）
+完整的推荐策略见 [PLUGINS.md](./PLUGINS.md#coding-assistant-如何推荐插件)。）
 
 信任、启用、停用、撤销和重新加载都会立即重建当前工作区的 Skills、MCP、Commands、
 Agent profiles 和 Hooks。每次持久化的状态变更，都会在稳定的跨进程锁下，
@@ -289,11 +289,11 @@ Agent profiles 和 Hooks。每次持久化的状态变更，都会在稳定的�
 并拒绝那些已持久化入队、携带旧权限回执的 Skills。
 
 审查界面区分远程 MCP 端点和本地 stdio MCP 服务器。本地 stdio 服务器是一个子进程，
-以 Codewhale 用户的宿主文件系统和网络权限运行；插件信任不是操作系统沙箱。
+以 Coding Assistant 用户的宿主文件系统和网络权限运行；插件信任不是操作系统沙箱。
 因此审查界面会显示命令、参数个数、工作目录、环境变量名，以及这条宿主权限警告，
 但不打印环境变量值或请求头值。服务器启动后，MCP 工具审批仍然照常生效。
 
-信任回执存放在 `~/.codewhale/plugins/state.json`。写入是原子的、仅属主可读写，
+信任回执存放在 `~/.coding-assistant/plugins/state.json`。写入是原子的、仅属主可读写，
 记录完整内容哈希、能力哈希、已审查的能力清单、代数和审查时间，
 并保留最近 32 次审查作为有界的审计记录。状态文件格式错误或不受支持时不会被覆盖：
 在修复或移走该文件之前，所有插件包都失败关闭。
@@ -354,7 +354,7 @@ Agent profiles 和 Hooks。每次持久化的状态变更，都会在稳定的�
 ## 截至 v0.9.10 的明确非目标
 
 联邦式市场目录（`/plugin marketplace add|list|show|remove|install`）
-会解析本地 Kimi、Claude、Codex 和 Codewhale 格式的目录文档，见下面的市场小节
+会解析本地 Kimi、Claude、Codex 和 Coding Assistant 格式的目录文档，见下面的市场小节
 （`/plugin install` 只拉取一个经过审查的来源，`/plugin suggest` 只对已安装的插件包排序）。
 此外，以下这些同样明确不做：环境兼容性发现、自动信任、插件贡献的 MCP OAuth、
 LSP 适配器和 MCP 订阅适配器；除实验性的 `extension_host` 开关之外，没有原生插件运行时；
@@ -369,7 +369,7 @@ LSP 适配器和 MCP 订阅适配器；除实验性的 `extension_host` 开关�
 ## 市场目录（#5311）
 
 `/plugin marketplace` 按真实发布的 schema 读取本地目录文档
-（Kimi、Claude、Codex、Codewhale 原生；Codex 通过其策略标记），
+（Kimi、Claude、Codex、Coding Assistant 原生；Codex 通过其策略标记），
 并为每个候选项渲染一份诚实的安装计划：
 
 ```text
@@ -386,7 +386,7 @@ LSP 适配器和 MCP 订阅适配器；除实验性的 `extension_host` 开关�
   它们从不授予信任、启用或安装。
 - 外部策略会被显式忽略：Codex 的 `INSTALLED_BY_DEFAULT` 条目会列出来，
   但带 `NO_AUTO_INSTALL` 警告，在操作者运行安装命令之前不会安装任何东西。
-- Codewhale 无法拉取的来源（npm 包、`command:` 来源、非 tarball URL）
+- Coding Assistant 无法拉取的来源（npm 包、`command:` 来源、非 tarball URL）
   会标注为 `not installable` 并给出原因。
 - `install` 走与 `/plugin install` 相同的审查安装流程：插件包落盘时是停用且未受信任的，
   在激活之前要先进入哈希绑定的信任审查。

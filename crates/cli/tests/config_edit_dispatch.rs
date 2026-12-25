@@ -5,23 +5,23 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-fn codewhale_binary() -> PathBuf {
-    std::env::var_os("CARGO_BIN_EXE_codewhale")
+fn coding_assistant_binary() -> PathBuf {
+    std::env::var_os("CARGO_BIN_EXE_coding-assistant")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_codewhale")))
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant")))
 }
 
 fn config_edit(root: &Path, visual: Option<&str>, editor: &str) -> Output {
-    let mut command = Command::new(codewhale_binary());
+    let mut command = Command::new(coding_assistant_binary());
     command
         .current_dir(root)
         .env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", root)
-        .env("CODEWHALE_HOME", root.join("state"))
-        .env("CODEWHALE_SECRET_BACKEND", "file")
-        .env("CODEWHALE_TELEMETRY", "off")
+        .env("CODING_ASSISTANT_HOME", root.join("state"))
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_TELEMETRY", "off")
         .env("EDITOR", editor)
         .arg("--config")
         .arg(root.join("config.toml"))

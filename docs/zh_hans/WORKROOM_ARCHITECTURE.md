@@ -5,7 +5,7 @@
 
 ## 目的
 
-工作间是 Codewhale 面向聊天的抽象，用来表示持久、可寻址的智能体（agent）工作线程。
+工作间是 Coding Assistant 面向聊天的抽象，用来表示持久、可寻址的智能体（agent）工作线程。
 它们位于 Runtime API 的临时线程模型与面向用户的表面（TUI、移动端、聊天桥）之间。
 
 这是一份草案性的 v0.9 架构说明。在 v0.8.62 中，只存在协议数据类型和链接解析器。
@@ -41,13 +41,13 @@ Runtime 端点、持久状态、移动端渲染，以及模型可见的链接解
 ## 数据流
 
 1. **创建。** 未来的工作间在启动一个带工作间上下文（标题、工作区、外部引用）的线程时创建。
-   工作间 id 是稳定的，可以作为 `codewhale://workroom/...` 链接分享。
+   工作间 id 是稳定的，可以作为 `coding-assistant://workroom/...` 链接分享。
 
 2. **事件发布。** 每个智能体动作（工具调用、审批、失败）都会作为 `WorkroomEvent`
    记录在工作间的事件日志里。事件带有 `AgentAttribution` 元数据，
    追踪是哪个提供商（provider）、模型和智能体产生了它们。
 
-3. **链接解析。** 当 `codewhale://workroom/...` 链接出现在聊天表面时，
+3. **链接解析。** 当 `coding-assistant://workroom/...` 链接出现在聊天表面时，
    未来的 `resolve_workroom_link` 工具（或 API 端点）会解析它并返回有作用域的上下文：
    线程元数据、外部引用和最近的事件摘要。调用方模型随后可以决定是否读取完整的线程对话记录（transcript）。
 
@@ -56,10 +56,10 @@ Runtime 端点、持久状态、移动端渲染，以及模型可见的链接解
 
 ## 状态存储
 
-持久化的工作间状态应当与现有 Codewhale 状态放在一起：
+持久化的工作间状态应当与现有 Coding Assistant 状态放在一起：
 
 ```
-~/.codewhale/
+~/.coding-assistant/
 ├── workrooms/
 │   ├── wr_abc123.json     # Workroom metadata + event log
 │   └── wr_def456.json
@@ -76,10 +76,10 @@ Runtime 端点、持久状态、移动端渲染，以及模型可见的链接解
 
 | Crate | 职责 |
 |---|---|
-| `codewhale-protocol` | 类型：`Workroom`、`WorkroomId`、`WorkroomThread`、`WorkroomEvent`、`WorkroomLink`、`ExternalThreadRef`、`AgentAttribution` |
-| `codewhale-app-server` | 未来的端点：`GET /workrooms`、`GET /workroom/:id/threads`、`GET /workroom/resolve` |
-| `codewhale-tui` | 未来面向模型的链接解析，以及可选的任务面板收件箱 |
-| `codewhale-state` | 未来：持久工作间存储（第 2 阶段） |
+| `coding-assistant-protocol` | 类型：`Workroom`、`WorkroomId`、`WorkroomThread`、`WorkroomEvent`、`WorkroomLink`、`ExternalThreadRef`、`AgentAttribution` |
+| `coding-assistant-app-server` | 未来的端点：`GET /workrooms`、`GET /workroom/:id/threads`、`GET /workroom/resolve` |
+| `coding-assistant-tui` | 未来面向模型的链接解析，以及可选的任务面板收件箱 |
+| `coding-assistant-state` | 未来：持久工作间存储（第 2 阶段） |
 
 ## 阶段状态
 

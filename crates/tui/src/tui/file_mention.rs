@@ -28,12 +28,12 @@ use std::path::{Path, PathBuf};
 use crate::tui::app::{App, MentionCompletionCache};
 use crate::tui::git_mention::{self, GitMentionCache, GitMentionKind};
 use crate::tui::mention_completion::{MentionDiscoveryBehavior, MentionDiscoveryKey};
-use codewhale_core::{
+use coding_assistant_core::{
     ContextReference, ContextReferenceKind, ContextReferenceSource, MediaAttachmentReference,
     media_attachment_references,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::working_set::Workspace;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::working_set::Workspace;
 
 /// Maximum number of `@`-mentions whose contents are inlined into one user
 /// message. Beyond this we stop appending blocks but the raw `@token` text
@@ -140,7 +140,7 @@ pub fn find_file_mention_completions(
     // Never-mentioned candidates fall back to the workspace ranker's order.
     let entries = super::file_frecency::rerank_by_frecency(&workspace.root, entries);
     tracing::debug!(
-        target: "codewhale_tui::file_mention",
+        target: "coding_assistant_tui::file_mention",
         partial = %partial,
         workspace = %workspace.root.display(),
         cwd = ?std::env::current_dir().ok(),
@@ -244,7 +244,7 @@ fn mention_menu_entries(app: &mut App, partial: &str, limit: usize) -> (Vec<Stri
     };
     let entries = match &discovery_key.behavior {
         MentionDiscoveryBehavior::Fuzzy => {
-            let ranked = codewhale_runtime::working_set::rank_completion_candidates(
+            let ranked = coding_assistant_runtime::working_set::rank_completion_candidates(
                 candidates, partial, limit,
             );
             super::file_frecency::rerank_by_frecency(&workspace, ranked)
@@ -778,8 +778,8 @@ const SCREENCAPTURE_TEMP_DIR_COMPACT: &str = "TemporaryItems";
 /// Stable per-session directory for stabilized screencapture files. Follows
 /// the same home-first convention as `clipboard.rs`'s clipboard-images dir.
 pub(crate) fn screenshot_stabilization_dir(workspace: &Path) -> PathBuf {
-    match codewhale_paths::user_home() {
-        Some(home) => home.join(".codewhale").join("attachments"),
+    match coding_assistant_paths::user_home() {
+        Some(home) => home.join(".coding-assistant").join("attachments"),
         None => workspace.join("attachments"),
     }
 }
@@ -820,7 +820,7 @@ const MAX_STABLE_ATTACHMENT_BYTES: u64 = 64 * 1024 * 1024;
 /// pinned no-follow writer anchored at `root`, so a linked `artifact_dir`, a
 /// linked destination, or a dangling link at the destination name is refused
 /// instead of being written through. `root` itself may be a user-selected link
-/// (a relocated `~/.codewhale`).
+/// (a relocated `~/.coding-assistant`).
 fn stabilize_screencapture_file(path: &Path, artifact_dir: &Path) -> Option<PathBuf> {
     if !is_screencapture_temp_path(path) || !path.is_file() {
         return None;
@@ -832,13 +832,13 @@ fn stabilize_screencapture_file(path: &Path, artifact_dir: &Path) -> Option<Path
     // `artifact_dir` sits under the user's own state root unless no home was
     // available and it fell back to the workspace
     // (`screenshot_stabilization_dir`). Only the state root may be a link the
-    // user made to relocate `~/.codewhale`.
-    let state_root = codewhale_paths::user_home()
-        .is_some_and(|home| root == home.join(codewhale_paths::CODEWHALE_APP_DIR));
+    // user made to relocate `~/.coding-assistant`.
+    let state_root = coding_assistant_paths::user_home()
+        .is_some_and(|home| root == home.join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR));
     let open = if state_root {
-        codewhale_util::files::WorkspaceFile::open_resolved_root
+        coding_assistant_util::files::WorkspaceFile::open_resolved_root
     } else {
-        codewhale_util::files::WorkspaceFile::open
+        coding_assistant_util::files::WorkspaceFile::open
     };
     let target = match open(root, &relative, true) {
         Ok(target) => target,
@@ -1138,7 +1138,7 @@ fn local_context_from_file_mentions(
             }
         }
         tracing::debug!(
-            target: "codewhale_tui::file_mention",
+            target: "coding_assistant_tui::file_mention",
             raw_typed = %mention,
             workspace = %workspace.display(),
             cwd = ?std::env::current_dir().ok(),
@@ -1386,7 +1386,7 @@ fn is_file_mention_start(chars: &[char], idx: usize) -> bool {
     chars.get(idx.saturating_sub(1)).is_some_and(|ch| {
         ch.is_whitespace()
             || matches!(ch, '(' | '[' | '{' | '<' | '"' | '\'')
-            || codewhale_tui_kit::translation::is_cjk(*ch)
+            || coding_assistant_tui_kit::translation::is_cjk(*ch)
     })
 }
 

@@ -1,4 +1,4 @@
-use codewhale_memory::{protocol::ToolServer, *};
+use coding_assistant_memory::{protocol::ToolServer, *};
 use serde_json::{Value, json};
 fn server(readonly: bool) -> ToolServer {
     let scope = Scope::user("local", "u").workspace("alpha");
@@ -18,7 +18,7 @@ fn server(readonly: bool) -> ToolServer {
     .unwrap()
 }
 fn proposal() -> Value {
-    json!({"request_id":"p1","kind":"fact","title":"cache","body":"Cache reuse is a design goal.","source_uri":"codewhale://session/1/message/1"})
+    json!({"request_id":"p1","kind":"fact","title":"cache","body":"Cache reuse is a design goal.","source_uri":"coding-assistant://session/1/message/1"})
 }
 #[test]
 fn review_and_forget_are_never_exposed_to_the_model() {
@@ -150,8 +150,8 @@ fn disabled_runtime_does_not_open_files_or_publish_tools() {
         .join("not-created")
         .join("memory-v2.sqlite3");
     let scope = Scope::user("local", "u");
-    let result = codewhale_memory::runtime::open_tools(
-        codewhale_memory::runtime::RuntimeOptions {
+    let result = coding_assistant_memory::runtime::open_tools(
+        coding_assistant_memory::runtime::RuntimeOptions {
             enabled: false,
             database: database.clone(),
             workspace_root: None,

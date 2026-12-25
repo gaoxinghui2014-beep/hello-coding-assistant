@@ -6,11 +6,11 @@
 //! installs one, which the host accepts only before the first turn.
 
 use super::CommandResult;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
-use codewhale_command_contract::outcome::SessionAction;
+use coding_assistant_command_contract::outcome::SessionAction;
 
 pub(in crate::commands) struct RoleCmd;
 
@@ -29,7 +29,7 @@ impl ContractRegisterCommand<CommandResult> for RoleCmd {
         // The handler reads no host facet: the workspace and engine handle live
         // in the host action executor, not in a command context.
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::NONE,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::NONE,
             handler: role_contextual,
         }
     }

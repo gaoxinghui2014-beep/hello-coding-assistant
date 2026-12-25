@@ -2,7 +2,7 @@ use super::*;
 use crate::tools::review_core::{
     ReviewCoreOutcome, ReviewCoreRequest, ReviewIntent, ReviewToolBudget,
 };
-use codewhale_protocol::op::ReviewOperation;
+use coding_assistant_protocol::op::ReviewOperation;
 
 pub const MAX_RESULT_BYTES: usize = 96 * 1024;
 
@@ -129,9 +129,9 @@ pub fn validate(request: &ReviewOperation) -> anyhow::Result<()> {
 pub fn fingerprint(request: &ReviewOperation) -> anyhow::Result<String> {
     let mut fields = serde_json::json!([
         if request.version == 2 {
-            "codewhale.review.request.v2"
+            "coding-assistant.review.request.v2"
         } else {
-            "codewhale.review.request.v1"
+            "coding-assistant.review.request.v1"
         },
         &request.repository,
         request.pr_number,
@@ -170,7 +170,7 @@ pub fn fingerprint(request: &ReviewOperation) -> anyhow::Result<String> {
                 .collect::<Vec<_>>()
         ]));
     }
-    Ok(codewhale_runtime::hashing::sha256_hex(serde_json::to_vec(
+    Ok(coding_assistant_runtime::hashing::sha256_hex(serde_json::to_vec(
         &fields,
     )?))
 }
@@ -303,7 +303,7 @@ impl Engine {
             anyhow::anyhow!("complete review input does not fit the selected model route")
         })?;
         core.max_output_tokens = Some(cap);
-        if codewhale_models::model_reasoning_capability(&self.session.model) == Some(true) {
+        if coding_assistant_models::model_reasoning_capability(&self.session.model) == Some(true) {
             let requested = self
                 .session
                 .reasoning_effort
@@ -348,7 +348,7 @@ impl Engine {
                     .ok()
                     .and_then(|at| {
                         crate::client::main_turn_pricing_quote_at(
-                            self.codewhale_client.as_ref(),
+                            self.coding_assistant_client.as_ref(),
                             route.provider,
                             &route.provider_identity,
                             &route.model,
@@ -388,7 +388,7 @@ impl Engine {
         } else {
             let scope = crate::cost_status::scope_token();
             let session_id = self.session.id.clone();
-            match codewhale_runtime::runtime_control::owner_work(move || {
+            match coding_assistant_runtime::runtime_control::owner_work(move || {
                 let manager = crate::session_manager::SessionManager::default_location()?;
                 Ok(crate::cost_status::NativeUsageOrigin::session(
                     scope,
@@ -426,8 +426,8 @@ impl Engine {
             prefix_check: serde_json::json!({
                 "review_request_fingerprint": fingerprint(request)?, "model": self.session.model,
                 "max_tokens": cap, "reasoning_effort": core.reasoning_effort,
-                "system_prompt_sha256": codewhale_runtime::hashing::sha256_hex(crate::tools::review_core::review_system_prompt()),
-                "user_message_sha256": codewhale_runtime::hashing::sha256_hex(user_message(request)),
+                "system_prompt_sha256": coding_assistant_runtime::hashing::sha256_hex(crate::tools::review_core::review_system_prompt()),
+                "user_message_sha256": coding_assistant_runtime::hashing::sha256_hex(user_message(request)),
             }),
             reused_preparation: false,
             wire: observation.wire_observations.clone(),
@@ -497,7 +497,7 @@ impl Engine {
         anyhow::ensure!(
             result.outcome == ReviewCoreOutcome::Completed
                 && result.stop.is_none()
-                && !codewhale_models::is_incomplete_stop_reason(result.stop_reason.as_deref()),
+                && !coding_assistant_models::is_incomplete_stop_reason(result.stop_reason.as_deref()),
             "review did not complete its structured output"
         );
         anyhow::ensure!(
@@ -547,7 +547,7 @@ impl Engine {
         );
         Ok(output.with_metadata(serde_json::json!({
             "review_operation": {
-                "version": request.version, "source": "codewhale.review_core", "request_fingerprint": fingerprint(request)?,
+                "version": request.version, "source": "coding-assistant.review_core", "request_fingerprint": fingerprint(request)?,
                 "repository": request.repository, "pr_number": request.pr_number,
                 "head_sha": request.head_sha, "base_sha": request.base_sha,
                 "outcome": "completed", "complete": true,

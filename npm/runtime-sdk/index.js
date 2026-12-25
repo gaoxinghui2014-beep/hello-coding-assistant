@@ -20,13 +20,13 @@ export class RuntimeCapabilityError extends RuntimeApiError {
   }
 }
 
-export class CodeWhaleRuntimeClient {
+export class CodingAssistantRuntimeClient {
   constructor(options = {}) {
     this.baseUrl = normalizeBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
     this.token = options.token ?? null;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
     if (typeof this.fetchImpl !== "function") {
-      throw new TypeError("CodeWhaleRuntimeClient requires a fetch implementation");
+      throw new TypeError("CodingAssistantRuntimeClient requires a fetch implementation");
     }
   }
 
@@ -159,7 +159,7 @@ export class CodeWhaleRuntimeClient {
       await response.body?.cancel();
       throw new RuntimeApiError("Runtime thread response is not an event stream", { method: "GET", path });
     }
-    if (options.includeProgress && response.headers.get("x-codewhale-event-progress") !== "1") {
+    if (options.includeProgress && response.headers.get("x-coding-assistant-event-progress") !== "1") {
       await response.body.cancel();
       throw new RuntimeCapabilityError("thread_event_progress", "Runtime does not support thread replay progress", { method: "GET", path, status: 501 });
     }
@@ -219,7 +219,7 @@ export class CodeWhaleRuntimeClient {
 }
 
 export function createRuntimeClient(options = {}) {
-  return new CodeWhaleRuntimeClient(options);
+  return new CodingAssistantRuntimeClient(options);
 }
 
 /** Distinguish a stream-end transport frame from thread journal/progress events. */

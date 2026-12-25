@@ -4,11 +4,11 @@
 //! like the other kit adapters here, so ASCII-only terminals get the
 //! Unicode glyphs.
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_ratatui::color::ColorDepth;
-use codewhale_ratatui::detect::Appearance;
-use codewhale_ratatui::{Caps, DataDisplay, DataWords, Paint, Theme};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_ratatui::color::ColorDepth;
+use coding_assistant_ratatui::detect::Appearance;
+use coding_assistant_ratatui::{Caps, DataDisplay, DataWords, Paint, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -27,7 +27,7 @@ pub struct DataDisplayCell {
 impl DataDisplayCell {
     #[must_use]
     pub fn from_input(input: &serde_json::Value, status: ToolStatus) -> Self {
-        let display = codewhale_engine::tools::show_data::parse_data_display(input)
+        let display = coding_assistant_engine::tools::show_data::parse_data_display(input)
             .map_err(|error| error.to_string());
         let status = if display.is_err() {
             ToolStatus::Failed
@@ -38,11 +38,11 @@ impl DataDisplayCell {
     }
 
     pub fn from_history(
-        call: &codewhale_models::ContentBlock,
+        call: &coding_assistant_models::ContentBlock,
         input: &serde_json::Value,
-        messages: &[codewhale_models::Message],
+        messages: &[coding_assistant_models::Message],
     ) -> Self {
-        use codewhale_models::ContentBlock;
+        use coding_assistant_models::ContentBlock;
         let mut cell = Self::from_input(input, ToolStatus::Stopped);
         let Some(key) = call
             .tool_call_key()
@@ -102,7 +102,7 @@ impl DataDisplayCell {
             .display
             .as_ref()
             .ok()
-            .map(|display| codewhale_ratatui::text::display_safe(display.label()));
+            .map(|display| coding_assistant_ratatui::text::display_safe(display.label()));
         let mut lines = vec![render_tool_header_with_summary(
             "show_data",
             label.as_deref().filter(|label| !label.trim().is_empty()),
@@ -119,7 +119,7 @@ impl DataDisplayCell {
             Ok(_) => {}
             Err(error) => lines.extend(render_compact_kv(
                 &tr(locale, MessageId::ToolReceiptFailed),
-                &codewhale_ratatui::text::display_safe(error),
+                &coding_assistant_ratatui::text::display_safe(error),
                 Style::default().fg(palette::STATUS_ERROR),
                 width,
             )),
@@ -162,7 +162,7 @@ fn chart_lines(display: &DataDisplay, width: u16, locale: Locale) -> Vec<Line<'s
                 }
                 run_style = style;
                 run.push_str(cell.symbol());
-                x += u16::try_from(codewhale_ratatui::text::width(cell.symbol()).max(1))
+                x += u16::try_from(coding_assistant_ratatui::text::width(cell.symbol()).max(1))
                     .unwrap_or(1);
             }
             let trimmed = run.trim_end();
@@ -229,8 +229,8 @@ mod tests {
     #[test]
     fn show_data_wide_labels_fit_and_survive_session_restore() {
         use crate::tui::history::{HistoryCell, ToolCell, history_cells_from_message_with_results};
-        use codewhale_engine::session_manager::{SessionManager, create_saved_session};
-        use codewhale_models::{ContentBlock, Message, Role};
+        use coding_assistant_engine::session_manager::{SessionManager, create_saved_session};
+        use coding_assistant_models::{ContentBlock, Message, Role};
 
         let input = json!({
             "kind": "bars", "label": "Tokens",

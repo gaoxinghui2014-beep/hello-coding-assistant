@@ -223,7 +223,7 @@ impl<'a> Contract<'a> {
         let found = match key.namespace.as_str() {
             "" => self.pinned["definitions"].get(&key.name),
             "v2" => self.pinned["definitions"]["v2"].get(&key.name),
-            "codewhale" => self.manifest["extensions"]["definitions"].get(&key.name),
+            "coding-assistant" => self.manifest["extensions"]["definitions"].get(&key.name),
             other => return Err(format!("unknown namespace {other}")),
         };
         found.ok_or_else(|| format!("no definition {}", key.reference()))
@@ -301,11 +301,11 @@ impl<'a> Contract<'a> {
             for name in definitions.keys() {
                 if self.named(name).is_ok() {
                     return Err(format!(
-                        "Codewhale extension {name} shadows a pinned Codex type"
+                        "Coding Assistant extension {name} shadows a pinned Codex type"
                     ));
                 }
                 roots.push(Key {
-                    namespace: "codewhale".into(),
+                    namespace: "coding-assistant".into(),
                     name: name.clone(),
                 });
             }
@@ -1618,7 +1618,7 @@ fn methods_md(contract: &Contract<'_>, items: &[Item]) -> String {
     let _ = writeln!(out, "# Codex App Server method inventory\n");
     let _ = writeln!(
         out,
-        "Generated from `contract/codex-v2.json` (contract `{}` version {}) and the pinned Codex `{tag}` export (commit `{commit}`) by `cargo run -p codewhale-app-server-protocol --bin codewhale-codex-contract -- --write`. Edit the manifest, never this file; `tests/contract.rs` fails when they drift. The method sets are the unmodified export members under `tests/pinned/codex/`.\n",
+        "Generated from `contract/codex-v2.json` (contract `{}` version {}) and the pinned Codex `{tag}` export (commit `{commit}`) by `cargo run -p coding-assistant-app-server-protocol --bin coding-assistant-codex-contract -- --write`. Edit the manifest, never this file; `tests/contract.rs` fails when they drift. The method sets are the unmodified export members under `tests/pinned/codex/`.\n",
         manifest["contract"].as_str().unwrap_or_default(),
         manifest["version"]
     );
@@ -1699,7 +1699,7 @@ fn methods_md(contract: &Contract<'_>, items: &[Item]) -> String {
             );
         }
     }
-    out.push_str("\n## Codewhale extensions\n\nThese ride on Codex shapes without changing any pinned field. The pinned `Thread` schema allows additional properties, so a Codex client ignores the fields. Codewhale notifications live under `codewhale/`, because Codex already uses `thread/environment/*` for its own environments. Extension shapes are declared under `extensions.definitions` in the manifest and generated with the Codex types; none carries a credential.\n\n| Name | Kind | Tier | Status | Shape |\n| --- | --- | --- | --- | --- |\n");
+    out.push_str("\n## Coding Assistant extensions\n\nThese ride on Codex shapes without changing any pinned field. The pinned `Thread` schema allows additional properties, so a Codex client ignores the fields. Coding Assistant notifications live under `coding-assistant/`, because Codex already uses `thread/environment/*` for its own environments. Extension shapes are declared under `extensions.definitions` in the manifest and generated with the Codex types; none carries a credential.\n\n| Name | Kind | Tier | Status | Shape |\n| --- | --- | --- | --- | --- |\n");
     if let Some(rows) = manifest["extensions"]["rows"].as_array() {
         for row in rows {
             let _ = writeln!(

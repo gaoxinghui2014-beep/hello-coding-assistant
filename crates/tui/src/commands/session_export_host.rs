@@ -1,7 +1,7 @@
 //! TUI-owned host services for the session-export slice (FEAT-025 D5/D7).
 //!
 //! This module deliberately lives outside `commands/groups/session`, which
-//! FEAT-043 moves into `codewhale-commands`. It owns the filesystem services
+//! FEAT-043 moves into `coding-assistant-commands`. It owns the filesystem services
 //! the `/export` slice needs from the host:
 //!
 //! * the shared `last-copy.md` recovery writer reused by `/export` and `/copy`
@@ -22,7 +22,7 @@ use std::fs::{self, OpenOptions};
 use std::io::Write as _;
 use std::path::{Component, Path, PathBuf};
 
-/// Write the export to a predictable last-copy file under the Codewhale home
+/// Write the export to a predictable last-copy file under the Coding Assistant home
 /// (#5555): a clipboard-only export on SSH/headless must never dead-end the
 /// user, so the same content lands at `<home>/exports/last-copy.md` and every
 /// failure message names it. Returns the path when the write succeeded.
@@ -31,11 +31,11 @@ pub(crate) fn write_last_copy(markdown: &str) -> Option<PathBuf> {
     write_last_copy_to(&exports_dir, markdown).ok()
 }
 
-/// The Codewhale exports directory as `(logical, physical)` paths, created on
-/// demand and confined to the Codewhale home: `None` when the home is
+/// The Coding Assistant exports directory as `(logical, physical)` paths, created on
+/// demand and confined to the Coding Assistant home: `None` when the home is
 /// unresolvable or `exports` resolves outside it through a symlink.
 fn exports_dirs() -> Option<(PathBuf, PathBuf)> {
-    let home = codewhale_paths::codewhale_home().ok().flatten()?;
+    let home = coding_assistant_paths::coding_assistant_home().ok().flatten()?;
     let exports_dir = home.join("exports");
     std::fs::create_dir_all(&exports_dir).ok()?;
     let physical_home = std::fs::canonicalize(&home).ok()?;
@@ -47,7 +47,7 @@ fn exports_dirs() -> Option<(PathBuf, PathBuf)> {
 }
 
 /// Default destination for an export that named no path: `file_name` inside
-/// the Codewhale exports directory. The physical directory is used so the
+/// the Coding Assistant exports directory. The physical directory is used so the
 /// symlink-component guard in `write_export_file` is not tripped by platform
 /// aliases such as macOS `/var -> /private/var` in the home path.
 pub(crate) fn default_export_path(file_name: &str) -> Result<PathBuf, String> {
@@ -61,7 +61,7 @@ pub(crate) fn default_export_path(file_name: &str) -> Result<PathBuf, String> {
         ));
     }
     let (_, physical_exports) = exports_dirs()
-        .ok_or_else(|| "could not prepare the Codewhale exports directory".to_string())?;
+        .ok_or_else(|| "could not prepare the Coding Assistant exports directory".to_string())?;
     Ok(physical_exports.join(file_name))
 }
 
@@ -71,7 +71,7 @@ fn write_last_copy_to(exports_dir: &Path, markdown: &str) -> std::io::Result<Pat
     // Reuse the private atomic writer: random same-directory temp names,
     // restrictive creation mode, symlink-safe replacement, and Windows
     // replace retries are all part of the existing persistence contract.
-    codewhale_util::utils::write_atomic(&path, markdown.as_bytes())?;
+    coding_assistant_util::utils::write_atomic(&path, markdown.as_bytes())?;
     Ok(path)
 }
 
@@ -160,7 +160,7 @@ pub(crate) fn write_export_file(path: &Path, contents: &[u8], force: bool) -> Re
     }
 
     if force {
-        codewhale_util::utils::write_atomic(path, contents).map_err(|err| err.to_string())?;
+        coding_assistant_util::utils::write_atomic(path, contents).map_err(|err| err.to_string())?;
         set_owner_only(path).map_err(|err| format!("could not secure file permissions: {err}"))?;
         return Ok(());
     }
@@ -190,7 +190,7 @@ pub(crate) fn write_export_file(path: &Path, contents: &[u8], force: bool) -> Re
     set_owner_only(path).map_err(|err| format!("could not secure file permissions: {err}"))?;
     #[cfg(unix)]
     if let Err(err) = fs::File::open(parent).and_then(|dir| dir.sync_all())
-        && !codewhale_util::utils::is_directory_sync_refusal(&err)
+        && !coding_assistant_util::utils::is_directory_sync_refusal(&err)
     {
         tracing::warn!(dir = %parent.display(), %err, "could not sync export directory");
         return Err(format!(
@@ -270,13 +270,13 @@ mod tests {
     }
 
     #[test]
-    fn last_copy_stays_inside_an_explicit_codewhale_home() {
+    fn last_copy_stays_inside_an_explicit_coding_assistant_home() {
         let ambient = TempDir::new().expect("ambient home");
-        let isolated = TempDir::new().expect("isolated Codewhale home");
+        let isolated = TempDir::new().expect("isolated Coding Assistant home");
         let _env_lock = crate::test_support::lock_test_env();
         let _home = crate::test_support::EnvVarGuard::set("HOME", ambient.path());
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", isolated.path());
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", isolated.path());
 
         let path = write_last_copy("isolated response").expect("recovery copy");
 
@@ -287,23 +287,23 @@ mod tests {
         );
         assert!(
             !ambient.path().join("exports/last-copy.md").exists(),
-            "explicit CODEWHALE_HOME must prevent ambient-home writes"
+            "explicit CODING_ASSISTANT_HOME must prevent ambient-home writes"
         );
     }
 
     #[cfg(unix)]
     #[test]
-    fn last_copy_refuses_an_exports_symlink_outside_codewhale_home() {
+    fn last_copy_refuses_an_exports_symlink_outside_coding_assistant_home() {
         use std::os::unix::fs::symlink;
 
         let ambient = TempDir::new().expect("ambient home");
-        let isolated = TempDir::new().expect("isolated Codewhale home");
+        let isolated = TempDir::new().expect("isolated Coding Assistant home");
         let external = TempDir::new().expect("external dir");
         symlink(external.path(), isolated.path().join("exports")).expect("exports symlink");
         let _env_lock = crate::test_support::lock_test_env();
         let _home = crate::test_support::EnvVarGuard::set("HOME", ambient.path());
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", isolated.path());
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", isolated.path());
 
         assert_eq!(write_last_copy("must stay isolated"), None);
         assert!(

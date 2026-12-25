@@ -57,7 +57,7 @@ use std::fmt::Write as _;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use codewhale_execpolicy::command_safety::{canonical_prefix_is_leading, classify_command};
+use coding_assistant_execpolicy::command_safety::{canonical_prefix_is_leading, classify_command};
 
 /// The fingerprint of a tool call — stable enough to match repeated
 /// calls but specific enough to avoid privilege confusion.
@@ -69,7 +69,7 @@ const DEEPSEEK_FETCH_APPROVAL_KEY_PREFIX: &str = "net:deepseek:";
 pub(crate) fn deepseek_fetch(name: &str, input: &Value) -> bool {
     input.get("fetch_provider").and_then(Value::as_str) == Some("deepseek")
         && matches!(
-            codewhale_execpolicy::canonical_action::canonical_action_alias(name, input),
+            coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input),
             "fetch_url" | "web.fetch" | "web_fetch"
         )
 }
@@ -86,7 +86,7 @@ pub(crate) fn needs_person(name: &str, input: &Value) -> bool {
 #[must_use]
 pub fn build_approval_key(tool_name: &str, input: &serde_json::Value) -> ApprovalKey {
     let tool_name =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
     let fingerprint = match tool_name {
         "apply_patch" | "write_file" | "edit_file" | "fim_edit" => {
             format!("file:{tool_name}:{}", hash_json_value(input))
@@ -122,7 +122,7 @@ pub fn build_approval_key(tool_name: &str, input: &serde_json::Value) -> Approva
 #[must_use]
 pub fn build_approval_grouping_key(tool_name: &str, input: &serde_json::Value) -> ApprovalKey {
     let tool_name =
-        codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
+        coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
     let fingerprint = match tool_name {
         "apply_patch" => {
             let paths_hash = hash_patch_paths(input);
@@ -562,7 +562,7 @@ fn shell_command_grant_scope(input: &serde_json::Value) -> String {
         // Options wedged before a subcommand (`git -c k=v status`), a chain,
         // or code that runs nested or resolves only at run time also keep
         // the grant to this exact command (#6675).
-        let expansion = codewhale_execpolicy::shell_expand::expand_command(cmd);
+        let expansion = coding_assistant_execpolicy::shell_expand::expand_command(cmd);
         if command_family_is_known(&family)
             && !family_arguments_are_config(&family)
             && !family_arguments_are_code(&family)
@@ -670,7 +670,7 @@ fn family_arguments_are_config(family: &str) -> bool {
 /// Whether the dictionary recognised `family`, rather than falling back to
 /// the bare first word.
 fn command_family_is_known(family: &str) -> bool {
-    use codewhale_execpolicy::command_safety::COMMAND_ARITY;
+    use coding_assistant_execpolicy::command_safety::COMMAND_ARITY;
     COMMAND_ARITY
         .iter()
         .any(|(key, _)| family == *key || family.starts_with(&format!("{key} ")))
@@ -803,7 +803,7 @@ fn hash_patch_paths(input: &serde_json::Value) -> String {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
 
-    let Ok(preflight) = codewhale_tools::patch_preflight::preflight_apply_patch(input) else {
+    let Ok(preflight) = coding_assistant_tools::patch_preflight::preflight_apply_patch(input) else {
         return format!("unparsed_{}", hash_json_value(input));
     };
 
@@ -1211,8 +1211,8 @@ mod tests {
         assert_ne!(safari, persisted);
         assert!(safari.0.starts_with("cu:"), "{safari:?}");
         for name in [
-            "mcp_codewhale-cu_consent_allow",
-            "mcp_codewhale-cu_consent_revoke",
+            "mcp_coding-assistant-cu_consent_allow",
+            "mcp_coding-assistant-cu_consent_revoke",
         ] {
             let a = build_approval_grouping_key(name, &json!({"app": "Safari"}));
             let b = build_approval_grouping_key(name, &json!({"app": "Terminal"}));
@@ -1226,7 +1226,7 @@ mod tests {
         assert!(
             computer_use_user_gate(tool, &json!({"action": "deny", "app": "Safari"})).is_none()
         );
-        assert!(computer_use_user_gate("mcp_codewhale-cu_consent_status", &json!({})).is_none());
+        assert!(computer_use_user_gate("mcp_coding-assistant-cu_consent_status", &json!({})).is_none());
         assert!(computer_use_user_gate("consent_allow", &json!({"app": "Safari"})).is_none());
     }
 
@@ -1305,7 +1305,7 @@ mod tests {
         );
         let sensitive = build_approval_grouping_key(
             "apply_patch",
-            &json!({"path": ".codewhale/settings.json", "patch": hunk}),
+            &json!({"path": ".coding-assistant/settings.json", "patch": hunk}),
         );
         assert_ne!(
             benign, sensitive,
@@ -1560,7 +1560,7 @@ mod tests {
             ("browser", json!({"action":"screenshot"})),
             ("get_app_state", json!({"include_screenshot":true})),
         ] {
-            let name = format!("mcp_codewhale-cu_{tool}");
+            let name = format!("mcp_coding-assistant-cu_{tool}");
             assert!(computer_use_screen_capture(&name, &args), "{tool}");
             assert!(computer_use_user_gate(&name, &args).is_none(), "{tool}");
             assert!(!needs_person(&name, &args), "{tool}");
@@ -1571,7 +1571,7 @@ mod tests {
             );
             assert!(
                 computer_use_batch_hidden_gate(
-                    "mcp_codewhale-cu_run_actions",
+                    "mcp_coding-assistant-cu_run_actions",
                     &json!({"steps":[{"tool":tool,"args":args}]})
                 )
                 .is_none(),
@@ -1583,14 +1583,14 @@ mod tests {
             ("browser", json!({"action":"open"})),
             ("ui_live_frame", json!({})),
         ] {
-            let name = format!("mcp_codewhale-cu_{tool}");
+            let name = format!("mcp_coding-assistant-cu_{tool}");
             assert!(!computer_use_screen_capture(&name, &args), "{tool}");
             assert!(computer_use_user_gate(&name, &args).is_none(), "{tool}");
         }
         for inner in ["run_actions", "run_script"] {
             assert_eq!(
                 computer_use_batch_hidden_gate(
-                    "mcp_codewhale-cu_run_actions",
+                    "mcp_coding-assistant-cu_run_actions",
                     &json!({"steps":[{"tool":inner}]})
                 )
                 .as_deref(),
@@ -1603,19 +1603,19 @@ mod tests {
     fn computer_register_and_spawn_need_a_human_card() {
         for (tool, input) in [
             (
-                "mcp_codewhale-cu_computer_register",
+                "mcp_coding-assistant-cu_computer_register",
                 json!({"computer": "box", "transport": "ssh", "host": "box.example", "user": "me", "port": 2222}),
             ),
             (
-                "mcp_codewhale-cu_computer",
+                "mcp_coding-assistant-cu_computer",
                 json!({"action": "register", "id": "box", "transport": "ssh", "host": "box.example"}),
             ),
             (
-                "mcp_codewhale-cu_computer_spawn",
+                "mcp_coding-assistant-cu_computer_spawn",
                 json!({"image": "desktop"}),
             ),
             (
-                "mcp_codewhale-cu_computer",
+                "mcp_coding-assistant-cu_computer",
                 json!({"action": "spawn", "id": "d"}),
             ),
         ] {
@@ -1629,7 +1629,7 @@ mod tests {
         }
         assert_eq!(
             computer_use_user_gate(
-                "mcp_codewhale-cu_computer_register",
+                "mcp_coding-assistant-cu_computer_register",
                 &json!({"transport": "ssh", "host": "box.example", "user": "me", "port": 2222}),
             ),
             Some(ComputerUseUserGate::Computer {
@@ -1639,13 +1639,13 @@ mod tests {
             })
         );
         for (tool, input) in [
-            ("mcp_codewhale-cu_computer", json!({"action": "list"})),
+            ("mcp_coding-assistant-cu_computer", json!({"action": "list"})),
             (
-                "mcp_codewhale-cu_computer",
+                "mcp_coding-assistant-cu_computer",
                 json!({"action": "switch", "id": "box"}),
             ),
             (
-                "mcp_codewhale-cu_computer_switch",
+                "mcp_coding-assistant-cu_computer_switch",
                 json!({"computer": "box"}),
             ),
         ] {
@@ -1653,11 +1653,11 @@ mod tests {
         }
         assert_eq!(
             computer_use_batch_hidden_gate(
-                "mcp_codewhale-cu_run_actions",
-                &json!({"steps": [{"tool": "codewhale-cu_computer_register", "arguments": {"host": "x"}}]}),
+                "mcp_coding-assistant-cu_run_actions",
+                &json!({"steps": [{"tool": "coding-assistant-cu_computer_register", "arguments": {"host": "x"}}]}),
             )
             .as_deref(),
-            Some("codewhale-cu_computer_register")
+            Some("coding-assistant-cu_computer_register")
         );
     }
 }

@@ -1,6 +1,6 @@
 //! Acceptance of the mounted composer.
 use super::*;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 use std::path::PathBuf;
 
 fn app() -> App {
@@ -96,7 +96,7 @@ fn mounted_kit_menu_hitboxes_match_plan_and_stay_inside_the_composer() {
 }
 #[test]
 fn mounted_home_composer_keeps_native_input_inside_its_tonal_lip() {
-    use codewhale_ratatui::color::ColorDepth::{Ansi16, Ansi256, Monochrome, TrueColor};
+    use coding_assistant_ratatui::color::ColorDepth::{Ansi16, Ansi256, Monochrome, TrueColor};
     use palette::ThemeId::{Shoreline, Underwater};
     for (width, height, theme, depth, ascii, draft, tonal) in [
         (106, 39, Underwater, TrueColor, false, "", true),
@@ -115,7 +115,7 @@ fn mounted_home_composer_keeps_native_input_inside_its_tonal_lip() {
         app.composer_border = true;
         app.input = draft.into();
         app.cursor_position = draft.len();
-        app.viewport.ocean_caps = Some(codewhale_ratatui::Caps {
+        app.viewport.ocean_caps = Some(coding_assistant_ratatui::Caps {
             depth,
             ascii,
             ..test_native_ocean_caps()
@@ -221,7 +221,7 @@ fn mounted_kit_shared_centered_padding_drives_source_pointer_projection() {
     let plan = widget.plan(Rect::new(7, 5, 40, 7));
     assert_eq!(plan.top_padding, 2);
     let cursor = plan.cursor.unwrap();
-    let index = codewhale_ratatui::native_composer_source_at(
+    let index = coding_assistant_ratatui::native_composer_source_at(
         &app.input,
         usize::from(plan.geometry.text.width),
         usize::from(cursor.x - plan.geometry.text.x),
@@ -238,7 +238,7 @@ fn mounted_kit_shared_centered_padding_drives_source_pointer_projection() {
     let plan = ComposerWidget::new(&app, 9, &[], &[]).plan(Rect::new(7, 5, 40, 7));
     let cursor = plan.cursor.unwrap();
     assert_eq!(
-        codewhale_ratatui::native_composer_source_at(
+        coding_assistant_ratatui::native_composer_source_at(
             &app.input,
             usize::from(plan.geometry.text.width),
             usize::from(cursor.x - plan.geometry.text.x),

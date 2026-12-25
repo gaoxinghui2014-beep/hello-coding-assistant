@@ -67,11 +67,11 @@ async fn wait_for_idle_turn(
 #[tokio::test]
 async fn the_options_route_offers_the_agents_choices_and_a_chosen_one_reaches_it() -> Result<()> {
     let _env = lock_test_env();
-    let _fixture = EnvVarGuard::set("CODEWHALE_ACP_FIXTURE_AGENT", options_fixture());
+    let _fixture = EnvVarGuard::set("CODING_ASSISTANT_ACP_FIXTURE_AGENT", options_fixture());
     let Some((addr, manager, handle)) = spawn_test_server().await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let workspace = tempfile::tempdir()?;
     let cwd = workspace.path().canonicalize()?;
     let url = format!("http://{addr}/v1/agents/external/fixture/options");
@@ -126,7 +126,7 @@ async fn the_options_route_offers_the_agents_choices_and_a_chosen_one_reaches_it
             .any(|a| a["action"] == "steering" && a["supported"] == false)
     );
     let leaked = fs::read_to_string(cwd.join("options-env.json"))?;
-    assert!(!leaked.contains("CODEWHALE_ACP_FIXTURE_AGENT"));
+    assert!(!leaked.contains("CODING_ASSISTANT_ACP_FIXTURE_AGENT"));
 
     for (query, status, code) in [
         (vec![], HttpStatus::BAD_REQUEST, None),

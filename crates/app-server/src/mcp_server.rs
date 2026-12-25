@@ -1,4 +1,4 @@
-//! MCP server implementation for exposing Codewhale tools over stdio.
+//! MCP server implementation for exposing Coding Assistant tools over stdio.
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -23,20 +23,20 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
-use codewhale_config::AppMode;
-use codewhale_engine::core::authority::{
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::core::authority::{
     SandboxNetworkAccess, sandbox_policy_for_turn, shell_policy_for_mode,
 };
-use codewhale_engine::tools::shell::new_shared_shell_manager;
-use codewhale_engine::tools::spec::{ToolError, ToolResult};
-use codewhale_engine::tools::{ToolContext, ToolRegistryBuilder};
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_sandbox::BwrapMountExtensions;
-use codewhale_sandbox::backend::{SandboxBackend, create_backend};
-use codewhale_sandbox::read_guard::{ReadDenylist, set_active as set_active_read_denylist};
-use codewhale_skill_install::skill_parse::SkillInvocation;
-use codewhale_skills::SkillSource;
-use codewhale_tools::names::{
+use coding_assistant_engine::tools::shell::new_shared_shell_manager;
+use coding_assistant_engine::tools::spec::{ToolError, ToolResult};
+use coding_assistant_engine::tools::{ToolContext, ToolRegistryBuilder};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_sandbox::BwrapMountExtensions;
+use coding_assistant_sandbox::backend::{SandboxBackend, create_backend};
+use coding_assistant_sandbox::read_guard::{ReadDenylist, set_active as set_active_read_denylist};
+use coding_assistant_skill_install::skill_parse::SkillInvocation;
+use coding_assistant_skills::SkillSource;
+use coding_assistant_tools::names::{
     TERMINAL_CANCEL_NAME, TERMINAL_RESET_NAME, TERMINAL_RUN_NAME, TERMINAL_SEND_NAME,
     TERMINAL_WAIT_NAME,
 };
@@ -83,9 +83,9 @@ impl McpServerSettings {
         let contents = match path {
             Some(path) => match std::fs::File::open(path) {
                 Ok(file) => {
-                    let cap = codewhale_engine::mcp::MAX_MCP_CONFIG_BYTES as usize;
+                    let cap = coding_assistant_engine::mcp::MAX_MCP_CONFIG_BYTES as usize;
                     let (contents, len) =
-                        codewhale_engine::prompts::read_prompt_text_bounded(file, cap)
+                        coding_assistant_engine::prompts::read_prompt_text_bounded(file, cap)
                             .with_context(|| {
                                 format!("Failed to read MCP server config: {}", path.display())
                             })?;
@@ -168,7 +168,7 @@ struct McpServerSandboxConfig {
 
 impl Default for McpServerSandboxConfig {
     fn default() -> Self {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         Self {
             sandbox_mode: config.sandbox_mode.clone(),
             sandbox_network_access: config.sandbox_network_access,
@@ -185,7 +185,7 @@ impl Default for McpServerSandboxConfig {
 }
 
 impl McpServerSandboxConfig {
-    fn from_config(config: &codewhale_runtime::config::Config) -> Result<Self> {
+    fn from_config(config: &coding_assistant_runtime::config::Config) -> Result<Self> {
         let sandbox_backend = create_backend(config)?.map(Arc::from);
         Ok(Self {
             sandbox_mode: config.sandbox_mode.clone(),
@@ -210,7 +210,7 @@ struct ExposedTool {
 
 pub async fn run_mcp_server(
     workspace: PathBuf,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
 ) -> Result<()> {
     // Settings load is a synchronous config read; keep it off the async
     // worker per the blocking-call convention.
@@ -222,7 +222,7 @@ pub async fn run_mcp_server(
     if sandbox.tool_launcher.is_some() {
         for name in settings.refuse_shell_tools() {
             eprintln!(
-                "codewhale mcp server: not exposing '{name}': the managed configuration sets \
+                "coding-assistant mcp server: not exposing '{name}': the managed configuration sets \
                  tool_launcher, and this server does not run commands through it."
             );
         }
@@ -234,7 +234,7 @@ pub async fn run_mcp_server(
     // whose config lists write tools sees why they are missing.
     for name in server.withheld_tools() {
         eprintln!(
-            "codewhale mcp server: not exposing '{name}': it writes files or runs \
+            "coding-assistant mcp server: not exposing '{name}': it writes files or runs \
              commands and require_approval is on. Set require_approval = false under \
              [server] in the MCP server config to allow it."
         );
@@ -245,14 +245,14 @@ pub async fn run_mcp_server(
 
 struct McpServer {
     workspace: PathBuf,
-    registry: codewhale_engine::tools::ToolRegistry,
+    registry: coding_assistant_engine::tools::ToolRegistry,
     exposed_tools: Vec<ExposedTool>,
     tools: Vec<Tool>,
     require_approval: bool,
     initialized: AtomicBool,
     tool_execution: Mutex<()>,
     skills_dir: PathBuf,
-    skills_config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+    skills_config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
 }
 
 struct SkillResource {
@@ -265,7 +265,7 @@ impl McpServer {
         workspace: PathBuf,
         settings: McpServerSettings,
         skills_dir: PathBuf,
-        skills_config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+        skills_config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
         sandbox: McpServerSandboxConfig,
     ) -> Result<Self> {
         let mut exposed_tools = build_exposed_tools(&settings.expose_tools);
@@ -366,7 +366,7 @@ impl McpServer {
     {
         let server = Arc::new(self);
         let transport = AsyncRwTransport::new_server(input, output)
-            .with_max_line_length(codewhale_engine::mcp::MAX_MCP_RESPONSE_BYTES);
+            .with_max_line_length(coding_assistant_engine::mcp::MAX_MCP_RESPONSE_BYTES);
         let service = server
             .clone()
             .serve(transport)
@@ -404,11 +404,11 @@ impl McpServer {
         let skills_dir = self.skills_dir.clone();
         let skills_config = self.skills_config.clone();
         #[cfg(any(test, feature = "test-support"))]
-        let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+        let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
         let discovery = tokio::task::spawn_blocking(move || {
             #[cfg(any(test, feature = "test-support"))]
-            let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
-            let registry = codewhale_skills::discover_for_workspace(
+            let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
+            let registry = coding_assistant_skills::discover_for_workspace(
                 &workspace,
                 Some(&skills_dir),
                 &skills_config,
@@ -422,11 +422,11 @@ impl McpServer {
                         && skill.invocation != SkillInvocation::Disabled
                 })
                 .map(|skill| {
-                    let uri = format!("codewhale://skills/{}", urlencoding::encode(&skill.name));
+                    let uri = format!("coding-assistant://skills/{}", urlencoding::encode(&skill.name));
                     let description: String = skill
                         .description
                         .chars()
-                        .take(codewhale_skills::DEFAULT_SKILL_DESCRIPTION_CHARS)
+                        .take(coding_assistant_skills::DEFAULT_SKILL_DESCRIPTION_CHARS)
                         .collect();
                     SkillResource {
                         resource: Resource::new(uri, skill.name.clone())
@@ -459,7 +459,7 @@ impl ServerHandler for McpServer {
         )
         .with_protocol_version(ProtocolVersion::V_2025_11_25)
         .with_server_info(Implementation::new(
-            "codewhale-mcp-server",
+            "coding-assistant-mcp-server",
             env!("CARGO_PKG_VERSION"),
         ))
     }
@@ -610,7 +610,7 @@ impl ServerHandler for McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
         if request.uri.len() > MAX_RESOURCE_CURSOR_BYTES
-            || !request.uri.starts_with("codewhale://skills/")
+            || !request.uri.starts_with("coding-assistant://skills/")
         {
             return Err(ErrorData::invalid_params("Resource not found", None));
         }
@@ -620,7 +620,7 @@ impl ServerHandler for McpServer {
             .into_iter()
             .find(|item| item.resource.uri == request.uri)
             .ok_or_else(|| ErrorData::invalid_params("Resource not found", None))?;
-        if item.body.len() > codewhale_engine::mcp::MAX_MCP_RESPONSE_BYTES {
+        if item.body.len() > coding_assistant_engine::mcp::MAX_MCP_RESPONSE_BYTES {
             return Err(ErrorData::internal_error(
                 "Skill resource exceeds the response limit",
                 None,
@@ -650,7 +650,7 @@ fn reject_cursor(request: Option<PaginatedRequestParams>) -> Result<(), ErrorDat
 fn bounded_resource_result<T: Serialize>(result: T) -> Result<T, ErrorData> {
     let bytes = serde_json::to_vec(&result)
         .map_err(|_| ErrorData::internal_error("Resource serialization failed", None))?;
-    if bytes.len() > codewhale_engine::mcp::MAX_MCP_RESPONSE_BYTES - 1024 {
+    if bytes.len() > coding_assistant_engine::mcp::MAX_MCP_RESPONSE_BYTES - 1024 {
         return Err(ErrorData::internal_error(
             "Skill resource exceeds the response limit",
             None,
@@ -660,7 +660,7 @@ fn bounded_resource_result<T: Serialize>(result: T) -> Result<T, ErrorData> {
 }
 
 fn default_config_path() -> Option<PathBuf> {
-    codewhale_paths::user_home().map(|home| home.join(".deepseek").join("mcp_server.toml"))
+    coding_assistant_paths::user_home().map(|home| home.join(".deepseek").join("mcp_server.toml"))
 }
 
 /// Read-only by default: writing or executing tools must be named in the
@@ -673,7 +673,7 @@ fn build_exposed_tools(names: &[String]) -> Vec<ExposedTool> {
     let mut tools = Vec::new();
     for name in names {
         let trimmed = name.trim();
-        if !codewhale_engine::mcp::is_safe_mcp_name(trimmed) {
+        if !coding_assistant_engine::mcp::is_safe_mcp_name(trimmed) {
             continue;
         }
         let public = trimmed.to_string();
@@ -739,8 +739,8 @@ mod tests {
             workspace,
             settings,
             skills_dir,
-            std::sync::Arc::new(codewhale_runtime::config::SkillsConfig {
-                scan_codewhale_only: Some(true),
+            std::sync::Arc::new(coding_assistant_runtime::config::SkillsConfig {
+                scan_coding_assistant_only: Some(true),
                 ..Default::default()
             }),
             sandbox,
@@ -933,7 +933,7 @@ mod tests {
 
     #[tokio::test]
     async fn native_pipe_refuses_oversized_unterminated_input() {
-        let input = vec![b'x'; codewhale_engine::mcp::MAX_MCP_RESPONSE_BYTES + 8192];
+        let input = vec![b'x'; coding_assistant_engine::mcp::MAX_MCP_RESPONSE_BYTES + 8192];
         let (result, output) = run_native_pipe(&input, 0).await;
         result.unwrap();
         assert!(output.is_empty());
@@ -982,7 +982,7 @@ mod tests {
 
     #[tokio::test]
     async fn list_responses_omit_null_next_cursor() {
-        let _home = codewhale_engine::test_support::SealedHome::new();
+        let _home = coding_assistant_engine::test_support::SealedHome::new();
         let root = tempfile::tempdir().unwrap();
         let workspace = root.path().join("workspace");
         let skills_dir = root.path().join("skills");
@@ -1006,8 +1006,8 @@ mod tests {
                 require_approval: false,
             },
             skills_dir,
-            std::sync::Arc::new(codewhale_runtime::config::SkillsConfig {
-                scan_codewhale_only: Some(true),
+            std::sync::Arc::new(coding_assistant_runtime::config::SkillsConfig {
+                scan_coding_assistant_only: Some(true),
                 ..Default::default()
             }),
             McpServerSandboxConfig::default(),
@@ -1114,7 +1114,7 @@ mod tests {
 
     #[test]
     fn tool_launcher_blocks_shell_tools_even_in_direct_constructor() {
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.tool_launcher = Some(vec!["/usr/bin/sudo".into(), "-n".into()]);
         let sandbox = McpServerSandboxConfig::from_config(&config).expect("sandbox config");
         let server = test_server_with_sandbox(
@@ -1135,7 +1135,7 @@ mod tests {
         assert_eq!(names, vec!["file_read"]);
         assert_eq!(
             server.registry.context().shell_policy,
-            codewhale_agent_contract::worker_profile::ShellPolicy::None
+            coding_assistant_agent_contract::worker_profile::ShellPolicy::None
         );
         for internal in ["exec_shell", "Bash", "bash", TERMINAL_RUN_NAME] {
             assert!(server.registry.get(internal).is_none(), "{internal}");
@@ -1145,7 +1145,7 @@ mod tests {
     #[tokio::test]
     async fn mcp_server_wires_sandbox_policy_and_external_backend_into_tool_context() {
         let workspace = tempfile::tempdir().unwrap();
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.sandbox_mode = Some("read-only".into());
         config.prefer_bwrap = Some(true);
         config.sandbox_backend = Some("unsupported-test-backend".into());
@@ -1161,7 +1161,7 @@ mod tests {
         let ctx = server.registry.context();
         assert_eq!(
             ctx.elevated_sandbox_policy,
-            Some(codewhale_sandbox::SandboxPolicy::read_only())
+            Some(coding_assistant_sandbox::SandboxPolicy::read_only())
         );
         let backend = ctx
             .sandbox_backend
@@ -1169,7 +1169,7 @@ mod tests {
             .expect("external sandbox backend must be attached");
         assert_eq!(
             backend.kind(),
-            codewhale_sandbox::backend::SandboxKind::Unsupported
+            coding_assistant_sandbox::backend::SandboxKind::Unsupported
         );
         let mut pipe = Pipe::new(server);
         complete_handshake(&mut pipe).await;
@@ -1198,11 +1198,11 @@ mod tests {
         let allowed = workspace.path().join("public.txt");
         std::fs::write(&denied, "TOP_SECRET_CANARY_VALUE").unwrap();
         std::fs::write(&allowed, "PUBLIC_ALLOWED_VALUE").unwrap();
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.sandbox_denied_read_paths = vec![denied.clone()];
         let sandbox = McpServerSandboxConfig::from_config(&config).expect("sandbox config");
         let denylist = sandbox.read_denylist.clone();
-        codewhale_sandbox::read_guard::with_test_active_denylist(denylist, || {
+        coding_assistant_sandbox::read_guard::with_test_active_denylist(denylist, || {
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
@@ -1352,7 +1352,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn initialize_uses_standard_mcp_shape_and_codewhale_identity() {
+    async fn initialize_uses_standard_mcp_shape_and_coding_assistant_identity() {
         let settings = McpServerSettings {
             expose_tools: default_expose_tools(),
             require_approval: true,
@@ -1362,7 +1362,7 @@ mod tests {
         assert_eq!(response["result"]["protocolVersion"], "2024-11-05");
         assert_eq!(
             response["result"]["serverInfo"]["name"],
-            "codewhale-mcp-server"
+            "coding-assistant-mcp-server"
         );
         assert_eq!(
             response["result"]["serverInfo"]["version"],
@@ -1452,7 +1452,7 @@ mod tests {
         assert!(defaults.require_approval);
 
         let oversized = dir.path().join("mcp_server.toml");
-        let cap = codewhale_engine::mcp::MAX_MCP_CONFIG_BYTES as usize;
+        let cap = coding_assistant_engine::mcp::MAX_MCP_CONFIG_BYTES as usize;
         std::fs::write(&oversized, format!("# {}\n", "a".repeat(cap + 16))).unwrap();
         let err = McpServerSettings::load_from_path(Some(&oversized))
             .expect_err("oversized config must be rejected");

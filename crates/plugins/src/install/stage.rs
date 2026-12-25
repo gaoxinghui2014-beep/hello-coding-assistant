@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 use crate::manifest::PluginManifest;
-use codewhale_skill_install::install::{INSTALLED_FROM_MARKER, validate_skill_name_segment};
+use coding_assistant_skill_install::install::{INSTALLED_FROM_MARKER, validate_skill_name_segment};
 
 use super::PluginInstallError;
 
@@ -146,7 +146,7 @@ fn copy_bundle_regular_files(
         let entry = entry?;
         let path = entry.path();
         let metadata = fs::symlink_metadata(&path)?;
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
             return Err(PluginInstallError::SymlinkRejected.into());
         }
         let name = entry.file_name();
@@ -170,7 +170,7 @@ fn copy_bundle_regular_files(
             if budget.files > MAX_BUNDLE_FILES {
                 bail!("bundle exceeds the {MAX_BUNDLE_FILES} file limit");
             }
-            let src = codewhale_util::bundle_file::open_bundle_file(&path)
+            let src = coding_assistant_util::bundle_file::open_bundle_file(&path)
                 .with_context(|| format!("failed to open {} safely", path.display()))?;
             let opened_meta = src.metadata()?;
             #[cfg(unix)]

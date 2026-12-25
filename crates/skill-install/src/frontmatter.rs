@@ -566,7 +566,7 @@ dependencies:
 
     #[test]
     fn unknown_keys_warn_once_spec_keys_silent() {
-        let (metadata, _) = parse_frontmatter("---\nname: demo\ndescription: routing\nlicense: MIT\ncompatibility: Codewhale\nmetadata:\n  vendor-field: fine\nx-custom: fine\nallowed-tools: [Read]\nmodel: example\ncontext: fork\nmystery: ignored\n---\nbody").unwrap().unwrap();
+        let (metadata, _) = parse_frontmatter("---\nname: demo\ndescription: routing\nlicense: MIT\ncompatibility: CodingAssistant\nmetadata:\n  vendor-field: fine\nx-custom: fine\nallowed-tools: [Read]\nmodel: example\ncontext: fork\nmystery: ignored\n---\nbody").unwrap().unwrap();
         let warnings =
             validate_skill_frontmatter(Some(&metadata), None, SkillValidationMode::Lenient)
                 .unwrap();

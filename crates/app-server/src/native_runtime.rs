@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context as _, Result};
-use codewhale_app_server_protocol::rpc::RequestId;
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::rpc::RequestId;
+use coding_assistant_app_server_protocol::runtime::{
     MAX_RUNTIME_IMAGE_BODY_BYTES, NATIVE_RUNTIME_CAPABILITY, NATIVE_RUNTIME_METHODS,
     NativeRuntimeRequest,
 };
@@ -238,7 +238,7 @@ where
             queued=receiver.recv()=>{
                 let queued=queued.context("native output closed")?;
                 let check=peer.clone();
-                codewhale_runtime::runtime_control::owner_work(move||check.check()).await?;
+                coding_assistant_runtime::runtime_control::owner_work(move||check.check()).await?;
                 queued.write(&mut writer).await?;
             }
             line=lines.next_line()=>{
@@ -253,7 +253,7 @@ where
                 let Some(line)=line else {return Ok(())};
                 let bytes=lines.take_frame_budget();
                 let check=peer.clone();
-                codewhale_runtime::runtime_control::owner_work(move||check.check()).await?;
+                coding_assistant_runtime::runtime_control::owner_work(move||check.check()).await?;
                 let request=match decode_envelope(&line) {
                     Ok(value)=>value,
                     Err(_)=>{output.try_send(error(Value::Null,-32600,"Invalid request",400,"not_started"))?;continue;}
@@ -336,7 +336,7 @@ struct AttachPrelude {
     target_id: String,
     selection_revision: u64,
     workspace: PathBuf,
-    expect_owner: codewhale_protocol::RuntimeOwnerReceipt,
+    expect_owner: coding_assistant_protocol::RuntimeOwnerReceipt,
 }
 
 #[derive(Deserialize)]
@@ -405,7 +405,7 @@ where
             crate::runtime_api::store_selected_control_socket(None, &params.expected_data_dir)
                 .await?;
         #[cfg(windows)]
-        let endpoint = codewhale_runtime::runtime_control::owner_work(|| {
+        let endpoint = coding_assistant_runtime::runtime_control::owner_work(|| {
             crate::daemon_socket::default_socket_path().map_err(Into::into)
         })
         .await?;

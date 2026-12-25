@@ -9,7 +9,7 @@
 pub struct CommandProviderId(pub String);
 
 // Slice 4 removed `CommandReasoningEffort`: it was a verbatim 9-variant copy of
-// `codewhale_tui::reasoning_preference::ReasoningEffort` with no independent
+// `coding_assistant_tui::reasoning_preference::ReasoningEffort` with no independent
 // behavior and no consumer, so it had no place on the command boundary.
 
 /// Application mode visible to commands.

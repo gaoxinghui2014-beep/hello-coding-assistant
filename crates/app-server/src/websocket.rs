@@ -1,5 +1,5 @@
 use crate::stdio::serialize_control_frame;
-use codewhale_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
+use coding_assistant_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
 use futures_util::{Sink, Stream};
 use std::io;
 use std::pin::Pin;

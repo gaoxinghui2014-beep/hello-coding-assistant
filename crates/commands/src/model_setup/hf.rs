@@ -1,9 +1,9 @@
 //! `/hf` - Hugging Face MCP and provider concept helpers.
 
-use codewhale_command_contract::config::CommandConfigContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::config::CommandConfigContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "hf",
@@ -44,7 +44,7 @@ const HF_MCP_CONFIG_SKELETON: &str = r#"{
 
 /// Explainer shown by `/hf concepts`.
 const HF_CONCEPTS: &str = "\
-Codewhale has three distinct Hugging Face surfaces:
+Coding Assistant has three distinct Hugging Face surfaces:
 
 1. Hugging Face provider route - chat inference
    Switch the active LLM backend to Hugging Face Inference Providers.
@@ -53,13 +53,13 @@ Codewhale has three distinct Hugging Face surfaces:
    Auth: HF_TOKEN or HUGGINGFACE_API_KEY
 
 2. Hugging Face MCP - Hub, docs, datasets, Spaces, and community tools
-   Connect Codewhale to Hugging Face's MCP server through mcp.json.
+   Connect Coding Assistant to Hugging Face's MCP server through mcp.json.
    Use: /hf mcp status or /hf mcp setup
-   Then: /mcp reload or restart Codewhale so model-visible tools reload.
+   Then: /mcp reload or restart Coding Assistant so model-visible tools reload.
 
 3. Hugging Face Hub workflows - publish, upload, or manage repositories
    Use explicit Hub tooling such as huggingface_hub or git-based flows.
-   Codewhale does not upload to the Hub through /hf.";
+   Coding Assistant does not upload to the Hub through /hf.";
 
 fn hf<A>(contexts: CommandContexts<'_>, args: Option<&str>) -> CommandResult<A> {
     let raw = args.unwrap_or("").trim();
@@ -131,7 +131,7 @@ fn hf_mcp_setup_message(path: &std::path::Path) -> String {
          2. Choose your MCP client and copy the generated configuration snippet.\n\
          3. Paste the Hugging Face server entry into {}.\n\
          4. Run /mcp reload to rebuild the live model-visible tool pool.\n\n\
-         Codewhale-compatible placeholder shape:\n\n\
+         CodingAssistant-compatible placeholder shape:\n\n\
          ```json\n{HF_MCP_CONFIG_SKELETON}\n```\n\n\
          The placeholder is intentionally not runnable until your private MCP config has a real token value. \
          Do not commit real Hugging Face tokens.\n\n\

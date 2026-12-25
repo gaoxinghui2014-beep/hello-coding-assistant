@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use codewhale_models::{ContentBlock, Message, Role};
+use coding_assistant_models::{ContentBlock, Message, Role};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -53,7 +53,7 @@ impl SessionEntryKind {
     pub fn projects_to(&self, message: &Message) -> bool {
         match self {
             Self::Message { message: own } => {
-                codewhale_models::turn_classify::same_recorded_turn(own, message)
+                coding_assistant_models::turn_classify::same_recorded_turn(own, message)
             }
             other => other.as_message().as_ref() == Some(message),
         }
@@ -702,7 +702,7 @@ fn tree_label(kind: &SessionEntryKind) -> String {
     match kind {
         SessionEntryKind::Message { message } => {
             let role = &message.role;
-            let meta_index = codewhale_models::turn_classify::turn_metadata_text(message)
+            let meta_index = coding_assistant_models::turn_classify::turn_metadata_text(message)
                 .filter(|_| message.role == Role::User)
                 .map(|(index, _)| index);
             let snippet: String = message
@@ -759,7 +759,7 @@ fn label_snippet(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_models::{ContentBlock, Message, Role};
     fn msg(role: &str, text: &str) -> Message {
         Message {
             role: Role::from(role),
@@ -903,7 +903,7 @@ mod tests {
         j.append(SessionEntryKind::User {
             text: "hello".into(),
         });
-        let c = SessionImportContainer::new("codewhale".into(), &j, None);
+        let c = SessionImportContainer::new("coding-assistant".into(), &j, None);
         let json = c.to_json().unwrap();
         let back = SessionImportContainer::from_json(&json).unwrap();
         let j2 = back.into_journal().unwrap();

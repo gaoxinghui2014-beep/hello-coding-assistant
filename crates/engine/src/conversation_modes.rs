@@ -126,7 +126,7 @@ pub fn table(creator_unavailable: Option<String>) -> ConversationModeTable {
             ConversationMode {
                 id: STANDARD.to_string(),
                 name: "Standard".to_string(),
-                description: "The everyday Codewhale agent with its normal tools and skills."
+                description: "The everyday Coding Assistant agent with its normal tools and skills."
                     .to_string(),
                 source: SOURCE_BUILTIN,
                 available: true,
@@ -136,7 +136,7 @@ pub fn table(creator_unavailable: Option<String>) -> ConversationModeTable {
                 id: CREATOR.to_string(),
                 name: "Creator".to_string(),
                 description:
-                    "Build, inspect and test Codewhale plugins in this conversation, with the plugin authoring tools and guides loaded."
+                    "Build, inspect and test Coding Assistant plugins in this conversation, with the plugin authoring tools and guides loaded."
                         .to_string(),
                 source: SOURCE_BUILTIN,
                 available: creator_unavailable.is_none(),
@@ -216,7 +216,7 @@ impl Drop for CreatorAvailabilityGuard {
 }
 
 fn probe_host_runtime(options: &ExtensionHostOptions) -> Option<String> {
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
         options.runtime,
         options.node_override.as_deref(),
         options.bun_override.as_deref(),
@@ -334,7 +334,7 @@ mod tests {
         );
 
         let missing_runtime = ExtensionHostOptions {
-            runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+            runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             node_override: Some(PathBuf::from("/nonexistent/node-for-creator-test")),
             ..Default::default()
         };

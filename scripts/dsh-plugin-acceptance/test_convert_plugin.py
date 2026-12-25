@@ -114,10 +114,10 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.servers(args.output), {"docs": {
             "type": "streamable-http", "url": "https://docs.example.invalid/mcp",
-            "extensions": {"net.codewhale": {"disabled": True, "connect_timeout": 7,
+            "extensions": {"net.coding-assistant": {"disabled": True, "connect_timeout": 7,
                 "execute_timeout": 7, "env_headers": {"Authorization": "CONVERSION_TEST_TOKEN"}}}}})
         manifest = json.loads((args.output / "plugin.json").read_text())
-        self.assertEqual(manifest["extensions"]["net.codewhale"]["capabilities"]["network_hosts"],
+        self.assertEqual(manifest["extensions"]["net.coding-assistant"]["capabilities"]["network_hosts"],
                          ["docs.example.invalid"])
         self.assert_no_canary(result, args.output)
 
@@ -128,9 +128,9 @@ class ConversionTests(unittest.TestCase):
         args = self.args(config=self.config(document), dialect="opencode-v2")
         self.assertEqual(converter.convert(args), (0, 2, 0))
         servers = self.servers(args.output)
-        self.assertEqual(servers["docs"]["extensions"]["net.codewhale"],
+        self.assertEqual(servers["docs"]["extensions"]["net.coding-assistant"],
                          {"disabled": True, "connect_timeout": 4, "execute_timeout": 23})
-        self.assertEqual(servers["other"]["extensions"]["net.codewhale"],
+        self.assertEqual(servers["other"]["extensions"]["net.coding-assistant"],
                          {"disabled": False, "connect_timeout": 4, "execute_timeout": 11})
 
     def test_cli_dsh_preserves_disabled_and_tool_timeout(self):
@@ -141,7 +141,7 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.servers(args.output)["docs"], {
             "type": "streamable-http", "url": "https://docs.example.invalid/mcp",
-            "extensions": {"net.codewhale": {"disabled": True, "execute_timeout": 19}}})
+            "extensions": {"net.coding-assistant": {"disabled": True, "execute_timeout": 19}}})
 
     def node_source(self):
         root = self.fresh("packaged-node")
@@ -163,10 +163,10 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(self.servers(args.output)["localdocs"], {
             "type": "stdio", "command": "node", "args": ["server.mjs"], "cwd": "mcp/localdocs",
             "env": {"API_TOKEN": "${CONVERSION_TEST_TOKEN}"},
-            "extensions": {"net.codewhale": {"disabled": True, "connect_timeout": 7, "execute_timeout": 7}}})
+            "extensions": {"net.coding-assistant": {"disabled": True, "connect_timeout": 7, "execute_timeout": 7}}})
         self.assertEqual((args.output / "mcp/localdocs/server.mjs").read_bytes(), (root / "server.mjs").read_bytes())
         self.assertEqual((args.output / "mcp/localdocs/resource.json").read_bytes(), (root / "resource.json").read_bytes())
-        extension = json.loads((args.output / "plugin.json").read_text())["extensions"]["net.codewhale"]
+        extension = json.loads((args.output / "plugin.json").read_text())["extensions"]["net.coding-assistant"]
         self.assertEqual(extension, {"when": {"binaries": ["node"]}})
         self.assert_no_canary(result, args.output)
 
@@ -185,7 +185,7 @@ class ConversionTests(unittest.TestCase):
                 self.assertEqual(converter.convert(args), (0, 1, 0))
                 server = self.servers(args.output)["docs"]
                 self.assertEqual(server["cwd"], "mcp/docs")
-                self.assertEqual(server["extensions"]["net.codewhale"], extension)
+                self.assertEqual(server["extensions"]["net.coding-assistant"], extension)
 
     @unittest.skipUnless(shutil.which("node"), "Node is needed for the synthetic MCP fixture")
     def test_packaged_node_mcp_discovers_and_calls_tool_with_sibling_and_cwd_resource(self):
@@ -372,7 +372,7 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
         args = self.args(config=source)
         result = self.cli(args)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("preserve their restrictions in Codewhale", result.stderr)
+        self.assertIn("preserve their restrictions in Coding Assistant", result.stderr)
         self.assertFalse(args.output.exists())
         self.assertEqual(source.read_bytes(), original)
 
@@ -487,7 +487,7 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
                 converter.convert(args)
                 self.assertEqual(self.servers(args.output)["docs"]["url"], url)
                 manifest = json.loads((args.output / "plugin.json").read_text())
-                self.assertEqual(manifest["extensions"]["net.codewhale"]["capabilities"]["network_hosts"], [host])
+                self.assertEqual(manifest["extensions"]["net.coding-assistant"]["capabilities"]["network_hosts"], [host])
         for url in ("http://public.example.invalid/mcp", "https://127.1/mcp", "https://0x7f000001/mcp",
                     "https://127.000.000.001/mcp", "https://docs.example.invalid:0/mcp"):
             with self.subTest(url=url):

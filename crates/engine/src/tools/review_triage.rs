@@ -238,7 +238,7 @@ pub struct SpendRates {
 
 impl SpendRates {
     #[must_use]
-    pub fn cost_usd(self, usage: &codewhale_models::Usage) -> f64 {
+    pub fn cost_usd(self, usage: &coding_assistant_models::Usage) -> f64 {
         let input = u64::from(usage.input_tokens)
             + u64::from(usage.prompt_cache_hit_tokens.unwrap_or(0))
             + u64::from(usage.prompt_cache_write_tokens.unwrap_or(0));
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn cost_uses_every_billable_counter() {
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 1_000_000,
             output_tokens: 1_000_000,
             prompt_cache_hit_tokens: Some(1_000_000),

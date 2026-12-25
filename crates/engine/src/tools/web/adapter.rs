@@ -111,7 +111,7 @@ pub async fn transform<T: DeserializeOwned>(
 pub fn search_selected(context: &ToolContext) -> bool {
     context
         .features
-        .enabled(codewhale_runtime::features::Feature::WebSearchHost)
+        .enabled(coding_assistant_runtime::features::Feature::WebSearchHost)
 }
 
 /// Read the complete provider body under the selected Host capture cap. A cap

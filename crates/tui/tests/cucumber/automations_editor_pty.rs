@@ -43,14 +43,14 @@ fn click(tui: &mut Harness, text: &str) {
 }
 
 fn open(workspace: &SealedWorkspace, store: &Path, rows: u16, cols: u16) -> Harness {
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
-        .env("CODEWHALE_AUTOMATIONS_DIR", store.to_str().unwrap())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_TELEMETRY", "0")
+        .env("CODING_ASSISTANT_AUTOMATIONS_DIR", store.to_str().unwrap())
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_TELEMETRY", "0")
         .env("DO_NOT_TRACK", "1")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
@@ -95,9 +95,9 @@ fn automations_editor_create_edit_cancel_and_reopen_across_terminal_sizes() {
         let store = workspace.home().join("qa-automations");
         let second_workspace = workspace.workspace().join("second-workspace");
         std::fs::create_dir_all(&second_workspace).unwrap();
-        std::fs::write(workspace.home().join(".codewhale/.onboarded"), "").unwrap();
+        std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "").unwrap();
         std::fs::write(
-            workspace.home().join(".codewhale/config.toml"),
+            workspace.home().join(".coding-assistant/config.toml"),
             r#"
 provider = "first"
 [providers.first]
@@ -265,7 +265,7 @@ completion_sound = "off"
 fn plugin_review_control_keeps_trust_pinned_and_separate_from_enable() {
     for (rows, cols) in [(12, 40), (24, 80), (40, 140)] {
         let workspace = make_sealed_workspace().unwrap();
-        let state_root = workspace.home().join(".codewhale");
+        let state_root = workspace.home().join(".coding-assistant");
         std::fs::write(state_root.join(".onboarded"), "").unwrap();
         std::fs::write(
             state_root.join("config.toml"),
@@ -283,7 +283,7 @@ completion_sound = "off"
         )
         .unwrap();
         workspace.trust_workspace().unwrap();
-        let bundle = workspace.workspace().join(".codewhale/plugins/fixture");
+        let bundle = workspace.workspace().join(".coding-assistant/plugins/fixture");
         let skill = bundle.join("skills/example/SKILL.md");
         std::fs::create_dir_all(skill.parent().unwrap()).unwrap();
         std::fs::write(bundle.join("plugin.toml"), "schema_version = 1\n[plugin]\nname = \"fixture\"\nversion = \"1.0.0\"\ndescription = \"Local review fixture\"\n[skills]\npath = \"skills\"\n").unwrap();

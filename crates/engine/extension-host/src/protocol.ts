@@ -1,5 +1,5 @@
 /**
- * Codewhale extension-host protocol, version 1.
+ * Coding Assistant extension-host protocol, version 1.
  *
  * The Rust serde types in `crates/engine/src/extension_host/protocol.rs` are the
  * source of truth. The constants, the method table, every params shape and the

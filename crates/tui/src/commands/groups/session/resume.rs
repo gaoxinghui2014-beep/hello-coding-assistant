@@ -6,9 +6,9 @@
 //! delegates (transition blocking is checked before any picker or I/O).
 
 use super::{CommandResult, transition_blocked_message};
-use codewhale_command_contract::facets::{CommandSessionControlContext, ResumeSource};
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::{CommandSessionControlContext, ResumeSource};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -27,7 +27,7 @@ impl ContractRegisterCommand<CommandResult> for ResumeCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
             handler: resume_contextual,
         }
     }
@@ -65,7 +65,7 @@ pub(in crate::commands) fn resume_portable(
                     "Imported foreign session as {} ({} entries, leaf {})",
                     receipt.truncated_id, receipt.entry_count, receipt.leaf_display
                 ),
-                codewhale_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
+                coding_assistant_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
             ),
             Err(error) => CommandResult::error(error),
         },
@@ -74,7 +74,7 @@ pub(in crate::commands) fn resume_portable(
                 "Imported foreign session as {} ({} entries, leaf {})",
                 receipt.truncated_id, receipt.entry_count, receipt.leaf_display
             ),
-            codewhale_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
+            coding_assistant_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
         ),
         Ok(ResumeSource::Session {
             load_path,
@@ -82,7 +82,7 @@ pub(in crate::commands) fn resume_portable(
             title,
         }) => match load_path {
             Some(path) => CommandResult::action(
-                codewhale_command_contract::outcome::SessionAction::LoadSession(path),
+                coding_assistant_command_contract::outcome::SessionAction::LoadSession(path),
             ),
             None => CommandResult::message(format!("Resuming session {truncated_id} ({title})")),
         },
@@ -97,7 +97,7 @@ pub(in crate::commands) fn resume_portable(
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::ResumeImportReceipt;
+    use coding_assistant_command_contract::facets::ResumeImportReceipt;
     use std::path::PathBuf;
 
     fn control_fake() -> super::super::control_test_support::FakeControl {
@@ -156,7 +156,7 @@ mod tests {
         assert!(
             matches!(
                 result.action,
-                Some(codewhale_command_contract::outcome::SessionAction::SyncSession(codewhale_command_contract::facets::SessionSyncPayload { ref session_id, .. }))
+                Some(coding_assistant_command_contract::outcome::SessionAction::SyncSession(coding_assistant_command_contract::facets::SessionSyncPayload { ref session_id, .. }))
                 if session_id.as_deref() == Some("imp-9")
             ),
             "{result:?}"
@@ -189,7 +189,7 @@ mod tests {
         assert!(
             matches!(
                 result.action,
-                Some(codewhale_command_contract::outcome::SessionAction::SyncSession(codewhale_command_contract::facets::SessionSyncPayload { ref session_id, .. }))
+                Some(coding_assistant_command_contract::outcome::SessionAction::SyncSession(coding_assistant_command_contract::facets::SessionSyncPayload { ref session_id, .. }))
                 if session_id.as_deref() == Some("c-1")
             ),
             "{result:?}"
@@ -208,7 +208,7 @@ mod tests {
         assert!(!result.is_error);
         assert!(matches!(
             result.action,
-            Some(codewhale_command_contract::outcome::SessionAction::LoadSession(path)) if path == *"/tmp/sessions/abc123.json"
+            Some(coding_assistant_command_contract::outcome::SessionAction::LoadSession(path)) if path == *"/tmp/sessions/abc123.json"
         ));
 
         let mut fake = control_fake();
@@ -247,7 +247,7 @@ mod tests {
 
     #[test]
     fn resume_missing_control_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = resume_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(

@@ -1,4 +1,4 @@
-use codewhale_models::{ContentBlock, Message, Role};
+use coding_assistant_models::{ContentBlock, Message, Role};
 
 pub(crate) const MAX_PROJECTED_MESSAGES: usize = 240;
 const MAX_TOOL_PREVIEW_CHARS: usize = 120;

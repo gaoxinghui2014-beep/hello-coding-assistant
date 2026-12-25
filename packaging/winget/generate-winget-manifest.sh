@@ -7,12 +7,12 @@ if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 version="$1"
-checksums="${2:-release-assets}/codewhale-artifacts-sha256.txt"
+checksums="${2:-release-assets}/coding-assistant-artifacts-sha256.txt"
 if [[ ! -f "$checksums" ]]; then
   echo "checksum manifest not found: $checksums" >&2
   exit 1
 fi
-asset=codewhale-tui-windows-x64.exe
+asset=coding-assistant-tui-windows-x64.exe
 sha=$(awk -v name="$asset" '$2 == name && NF == 2 { print tolower($1) }' "$checksums")
 if [[ ! "$sha" =~ ^[0-9a-f]{64}$ ]]; then
   echo "expected one SHA-256 for $asset in $checksums" >&2
@@ -20,7 +20,7 @@ if [[ ! "$sha" =~ ^[0-9a-f]{64}$ ]]; then
 fi
 
 repo_root=$(cd "$(dirname "$0")/../.." && pwd)
-filename=HunterBown.CodeWhale.yaml
+filename=HunterBown.CodingAssistant.yaml
 primary="$repo_root/packaging/winget/$filename"
 primary_tmp=$(mktemp "$primary.XXXXXX")
 trap 'rm -f -- "$primary_tmp"' EXIT

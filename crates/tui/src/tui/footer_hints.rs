@@ -6,12 +6,12 @@
 //! beside `behavioral_tip_impressions`, so a learned binding stays learned
 //! across sessions.
 //!
-//! [`Settings`]: codewhale_runtime::settings::Settings
+//! [`Settings`]: coding_assistant_runtime::settings::Settings
 
 use std::collections::BTreeMap;
 
 use crate::tui::app::App;
-use codewhale_runtime::settings::Settings;
+use coding_assistant_runtime::settings::Settings;
 
 /// Uses of a binding after which its footer hint retires.
 pub(crate) const USES_TO_RETIRE: u8 = 2;

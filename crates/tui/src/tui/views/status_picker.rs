@@ -28,11 +28,11 @@ use crate::tui::views::{
     centered_modal_area, render_modal_footer, render_modal_rule, render_panel_scroll_rail,
     render_rounded_modal,
 };
-use codewhale_config::ProviderKind;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::StatusItem;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::StatusItem;
+use coding_assistant_tui_kit::menu_style;
 use unicode_width::UnicodeWidthStr;
 
 /// Picker state. We hold both the user's working selection AND the original
@@ -90,13 +90,13 @@ impl StatusPickerView {
             .collect()
     }
 
-    /// Apply one [`list_nav`](codewhale_tui_kit::list_nav) motion (#6290), returning
+    /// Apply one [`list_nav`](coding_assistant_tui_kit::list_nav) motion (#6290), returning
     /// whether it was consumed. Vertical motions wrap at the ends for
     /// Prev/Next and clamp for paging and Home/End; the horizontal axis does
     /// not exist on this single-column checklist. The checklist fits on one
     /// screen, so a page is the whole list.
-    fn apply_motion(&mut self, motion: codewhale_tui_kit::list_nav::Motion) -> bool {
-        let Some(next) = codewhale_tui_kit::list_nav::apply(
+    fn apply_motion(&mut self, motion: coding_assistant_tui_kit::list_nav::Motion) -> bool {
+        let Some(next) = coding_assistant_tui_kit::list_nav::apply(
             self.cursor,
             self.rows.len(),
             self.rows.len().max(1),
@@ -149,7 +149,7 @@ impl ModalView for StatusPickerView {
         // Movement keys come from the shared vocabulary (#6290): `j`/`k`,
         // Home/End and the page keys mean here what they mean on every other
         // list. This match owns only the checklist's own verbs.
-        if let Some(motion) = codewhale_tui_kit::list_nav::motion(&key)
+        if let Some(motion) = coding_assistant_tui_kit::list_nav::motion(&key)
             && self.apply_motion(motion)
         {
             return ViewAction::None;
@@ -185,10 +185,10 @@ impl ModalView for StatusPickerView {
     fn handle_mouse(&mut self, mouse: MouseEvent) -> ViewAction {
         match mouse.kind {
             MouseEventKind::ScrollUp => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Prev);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Prev);
             }
             MouseEventKind::ScrollDown => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Next);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Next);
             }
             MouseEventKind::Down(MouseButton::Left) => {
                 let clicked = self.row_hitboxes.borrow().iter().find_map(|(index, rect)| {
@@ -312,7 +312,7 @@ impl ModalView for StatusPickerView {
             } else {
                 Style::default().fg(palette::TEXT_DIM)
             };
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(is_cursor);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_cursor);
 
             if is_cursor {
                 let selected_style = menu_style::selected_row_style();
@@ -323,7 +323,7 @@ impl ModalView for StatusPickerView {
                 let label = item.label();
                 let hint = item.hint(self.locale);
                 let prefix = format!(" {pointer} {mark} {label}  (");
-                let truncated_hint = codewhale_tui_kit::ui_text::semantic_truncate_between_affixes(
+                let truncated_hint = coding_assistant_tui_kit::ui_text::semantic_truncate_between_affixes(
                     &prefix,
                     hint.as_ref(),
                     ")",
@@ -371,7 +371,7 @@ fn status_row_text(
     width: usize,
 ) -> String {
     let prefix = format!(" {pointer} {mark} {}  (", item.label());
-    let mut text = codewhale_tui_kit::ui_text::semantic_truncate_with_affixes(
+    let mut text = coding_assistant_tui_kit::ui_text::semantic_truncate_with_affixes(
         &prefix,
         item.hint(locale).as_ref(),
         ")",
@@ -387,7 +387,7 @@ fn status_row_text(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     #[test]
     fn opens_with_active_items_pre_selected() {

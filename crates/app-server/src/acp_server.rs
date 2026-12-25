@@ -13,17 +13,17 @@ use agent_client_protocol::Error as SdkError;
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::v1::schema as acp;
 use anyhow::{Result, anyhow};
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
-use codewhale_engine::core::authority::{SandboxNetworkAccess, sandbox_policy_for_turn};
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::core::authority::{SandboxNetworkAccess, sandbox_policy_for_turn};
 #[cfg(test)]
-use codewhale_engine::runtime_threads::manager::RuntimeThreadManagerConfig;
-use codewhale_engine::runtime_threads::{
+use coding_assistant_engine::runtime_threads::manager::RuntimeThreadManagerConfig;
+use coding_assistant_engine::runtime_threads::{
     manager::CreateThreadRequest, manager::RuntimeThreadManager, manager::UpdateThreadRequest,
 };
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_runtime::config::Config;
-use codewhale_runtime::features::Feature;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_runtime::features::Feature;
 use serde_json::{Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ pub async fn run_acp_server(
     config: Config,
     model: String,
     default_cwd: PathBuf,
-    plugins: Arc<codewhale_plugins::PluginDiscoveryContext>,
+    plugins: Arc<coding_assistant_plugins::PluginDiscoveryContext>,
     config_path: Option<PathBuf>,
     config_profile: Option<String>,
 ) -> Result<()> {
@@ -56,7 +56,7 @@ pub async fn run_acp_server(
             config_path,
             config_profile,
             control_frontend: Some(
-                codewhale_runtime::runtime_control::RuntimeControlFrontend::Acp { model },
+                coding_assistant_runtime::runtime_control::RuntimeControlFrontend::Acp { model },
             ),
             ..Default::default()
         },
@@ -248,10 +248,10 @@ where
     F: FnOnce() -> T + Send + 'static,
 {
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         f()
     })
     .await
@@ -320,9 +320,9 @@ async fn list_sessions_from_dir(
         }
     };
     let sessions = spawn_blocking_io(move || {
-        codewhale_engine::session_manager::SessionManager::new(sessions_dir)
+        coding_assistant_engine::session_manager::SessionManager::new(sessions_dir)
             .ok()
-            .map(|manager| codewhale_engine::visible_sessions_lenient(&manager))
+            .map(|manager| coding_assistant_engine::visible_sessions_lenient(&manager))
             .unwrap_or_default()
     })
     .await
@@ -331,7 +331,7 @@ async fn list_sessions_from_dir(
         .into_iter()
         .filter(|meta| {
             cwd.as_ref().is_none_or(|cwd| {
-                codewhale_engine::session_manager::paths_equivalent(&meta.workspace, cwd)
+                coding_assistant_engine::session_manager::paths_equivalent(&meta.workspace, cwd)
             })
         })
         .map(|meta| {
@@ -341,7 +341,7 @@ async fn list_sessions_from_dir(
             )
             .title(meta.title)
             .updated_at(meta.updated_at.to_rfc3339())
-            .meta(codewhale_meta(json!({
+            .meta(coding_assistant_meta(json!({
                 "createdAt": meta.created_at.to_rfc3339(),
                 "messageCount": meta.message_count,
             })))
@@ -355,7 +355,7 @@ async fn resolve_saved_session_id(
     requested: String,
 ) -> std::result::Result<String, AcpError> {
     spawn_blocking_io(move || {
-        let store = codewhale_engine::session_manager::SessionManager::new(sessions_dir)
+        let store = coding_assistant_engine::session_manager::SessionManager::new(sessions_dir)
             .map_err(|error| AcpError::internal(error.to_string()))?;
         store
             .resume_session_by_prefix(&requested)
@@ -408,15 +408,15 @@ async fn history_updates_for(
     config: Arc<Config>,
     session_id: String,
 ) -> Result<Vec<acp::SessionUpdate>> {
-    use codewhale_models::ContentBlock;
+    use coding_assistant_models::ContentBlock;
     let saved = spawn_blocking_io(move || {
-        codewhale_engine::session_manager::SessionManager::new(sessions_dir)?
+        coding_assistant_engine::session_manager::SessionManager::new(sessions_dir)?
             .load_session(&session_id)
     })
     .await
     .map_err(|error| anyhow!("load session history task failed: {error}"))??;
     let secrets = Box::pin(
-        codewhale_engine::runtime_threads::manager::receipt_secret_values((*config).clone()),
+        coding_assistant_engine::runtime_threads::manager::receipt_secret_values((*config).clone()),
     )
     .await?;
     let mut calls = HashMap::new();
@@ -429,8 +429,8 @@ async fn history_updates_for(
             _ => None,
         };
         if let Some(chunk) = chunk
-            && !codewhale_engine::runtime_handoff::is_internal_runtime_handoff(message)
-            && codewhale_models::turn_classify::restored_subagent_checkpoint_display(message)
+            && !coding_assistant_engine::runtime_handoff::is_internal_runtime_handoff(message)
+            && coding_assistant_models::turn_classify::restored_subagent_checkpoint_display(message)
                 .is_none()
         {
             let mut chunks = Vec::<String>::new();
@@ -438,14 +438,14 @@ async fn history_updates_for(
             for (index, block) in message.content.iter().enumerate() {
                 match block {
                     ContentBlock::Text { text, .. } => {
-                        if codewhale_engine::runtime_handoff::is_turn_metadata_block(
+                        if coding_assistant_engine::runtime_handoff::is_turn_metadata_block(
                             message, index, text,
                         ) {
                             continue;
                         }
                         if text.starts_with("[tool_history_repair]")
                             || (message.role == "assistant"
-                                && codewhale_engine::runtime_handoff::archived_context_parts(text)
+                                && coding_assistant_engine::runtime_handoff::archived_context_parts(text)
                                     .is_some())
                         {
                             coalesce = false;
@@ -508,7 +508,7 @@ async fn history_updates_for(
                             acp::ToolCallStatus::Completed
                         };
                         let detail =
-                            codewhale_engine::runtime_threads::manager::tool_receipt_detail(
+                            coding_assistant_engine::runtime_threads::manager::tool_receipt_detail(
                                 &call.name, content, &secrets,
                             );
                         updates.push(acp::SessionUpdate::ToolCallUpdate(tool_call_update(
@@ -528,20 +528,20 @@ async fn history_updates_for(
     Ok(updates)
 }
 
-async fn current_acp_locale() -> codewhale_localization::Locale {
+async fn current_acp_locale() -> coding_assistant_localization::Locale {
     let settings =
-        spawn_blocking_io(|| codewhale_runtime::settings::Settings::load().unwrap_or_default())
+        spawn_blocking_io(|| coding_assistant_runtime::settings::Settings::load().unwrap_or_default())
             .await
             .unwrap_or_default();
-    codewhale_localization::resolve_locale(&settings.locale)
+    coding_assistant_localization::resolve_locale(&settings.locale)
 }
 
 async fn session_view_from(
     ctx: &SessionViewContext,
     session_id: &str,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) -> std::result::Result<acp::NewSessionResponse, AcpError> {
-    use codewhale_localization::{MessageId, tr};
+    use coding_assistant_localization::{MessageId, tr};
     let thread = ctx
         .runtime
         .get_thread(&ctx.thread_id)
@@ -554,7 +554,7 @@ async fn session_view_from(
             thread.model_provider_id.as_deref(),
         )
         .map_err(AcpError::invalid_params)?;
-    let mut models = codewhale_engine::provider_lake::models_for_provider(&ctx.config, &identity);
+    let mut models = coding_assistant_engine::provider_lake::models_for_provider(&ctx.config, &identity);
     if !models.contains(&thread.model) {
         models.push(thread.model.clone());
     }
@@ -650,7 +650,7 @@ async fn session_view_from(
         .category(acp::SessionConfigOptionCategory::Other(
             "_permission".to_string(),
         ))
-        .meta(codewhale_meta(json!({
+        .meta(coding_assistant_meta(json!({
             "readOnly": true,
             "fullAccess": posture == ApprovalMode::Bypass,
             "enableFullAccess": tr(locale, MessageId::AcpFullAccessHint).to_string(),
@@ -1035,7 +1035,7 @@ impl AcpServer {
         self.remember(id.clone(), thread_id);
         self.session_configuration(&id).await
     }
-    /// Durable Codewhale sessions an ACP client can resume (#5864).
+    /// Durable Coding Assistant sessions an ACP client can resume (#5864).
     ///
     /// ACP transport bindings are in-memory and capped; Core sessions are the
     /// durable record, and an IDE that offers "resume" means those. A store
@@ -1089,7 +1089,7 @@ impl AcpServer {
     async fn session_view_for_locale(
         &self,
         session_id: &str,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
     ) -> std::result::Result<acp::NewSessionResponse, AcpError> {
         let ctx = self.session_view_context(session_id)?;
         session_view_from(&ctx, session_id, locale).await
@@ -1104,7 +1104,7 @@ impl AcpServer {
 
     fn list_providers(&self) -> Value {
         let mut providers = self.config.provider_identities().into_iter().filter(|identity| identity.provider != ProviderKind::Antigravity).map(|identity| {
-            json!({"id": identity.key, "displayName": identity.compatibility().map(|row| row.label).unwrap_or(identity.key.as_str()), "defaultModel": codewhale_engine::model_inventory::provider_default_model(&self.config, &identity)})
+            json!({"id": identity.key, "displayName": identity.compatibility().map(|row| row.label).unwrap_or(identity.key.as_str()), "defaultModel": coding_assistant_engine::model_inventory::provider_default_model(&self.config, &identity)})
         }).collect::<Vec<_>>();
         providers.extend(self.config.unadmitted_provider_keys().into_iter().map(|key| json!({"id": key, "displayName": format!("{key} (unavailable)"), "defaultModel": "", "available": false, "reason": "provider_identity_unavailable"})));
         json!({"providers": providers})
@@ -1176,7 +1176,7 @@ fn acp_startup_posture(config: &Config, workspace: &Path) -> String {
     );
     if approval != ApprovalMode::Bypass {
         line.push_str(
-            " For Full Access start with `codewhale serve --acp --full-access` or set `yolo = true`; sandbox_mode alone never turns it on.",
+            " For Full Access start with `coding-assistant serve --acp --full-access` or set `yolo = true`; sandbox_mode alone never turns it on.",
         );
     }
     line
@@ -1214,7 +1214,7 @@ fn acp_approval_mode(config: &Config) -> ApprovalMode {
 fn ensure_acp_approval_posture(config: &Config) -> Result<()> {
     anyhow::ensure!(
         acp_approval_mode(config) != ApprovalMode::Never,
-        "approval_policy \"never\" is not supported by `codewhale serve --acp`: ACP sessions run under Ask, Auto-Review or Full Access. Set approval_policy = \"on-request\" for this server, or start it with --full-access for Full Access."
+        "approval_policy \"never\" is not supported by `coding-assistant serve --acp`: ACP sessions run under Ask, Auto-Review or Full Access. Set approval_policy = \"on-request\" for this server, or start it with --full-access for Full Access."
     );
     Ok(())
 }
@@ -1288,11 +1288,11 @@ fn tool_call_location(call: &PendingToolCall, workspace: &Path) -> Option<PathBu
     .flatten()
     .filter(|path| !path.is_empty())
     .and_then(|path| {
-        let resolved = codewhale_engine::tools::spec::resolve_home_path(path)
+        let resolved = coding_assistant_engine::tools::spec::resolve_home_path(path)
             .ok()
             .flatten()
             .unwrap_or_else(|| workspace.join(path));
-        let normalized = codewhale_engine::tools::spec::normalize_path(&resolved);
+        let normalized = coding_assistant_engine::tools::spec::normalize_path(&resolved);
         normalized.to_str().map(PathBuf::from)
     })
 }
@@ -1352,7 +1352,7 @@ fn tool_call_update(
     workspace: &Path,
     status: acp::ToolCallStatus,
     content: Option<&str>,
-    rich_blocks: &[codewhale_tools::ToolResultContentBlock],
+    rich_blocks: &[coding_assistant_tools::ToolResultContentBlock],
     external_locations: Option<Vec<acp::ToolCallLocation>>,
 ) -> acp::ToolCallUpdate {
     let foreign = external_locations.is_some();
@@ -1373,7 +1373,7 @@ fn tool_call_update(
             blocks.push(acp::ToolCallContent::from(truncate_for_acp(content)));
         }
         blocks.extend(rich_blocks.iter().map(|block| match block {
-            codewhale_tools::ToolResultContentBlock::Image { mime_type, data } => {
+            coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data } => {
                 acp::ToolCallContent::from(acp::ContentBlock::Image(acp::ImageContent::new(
                     data.clone(),
                     mime_type.clone(),
@@ -1417,9 +1417,9 @@ fn to_wire<T: serde::Serialize>(value: &T) -> std::result::Result<Value, AcpErro
     serde_json::to_value(value).map_err(|error| AcpError::internal(error.to_string()))
 }
 
-fn codewhale_meta(fields: Value) -> acp::Meta {
+fn coding_assistant_meta(fields: Value) -> acp::Meta {
     let mut meta = acp::Meta::new();
-    meta.insert("codewhale".to_string(), fields);
+    meta.insert("coding-assistant".to_string(), fields);
     meta
 }
 
@@ -1428,7 +1428,7 @@ fn validate_mcp_servers(params: &Value) -> std::result::Result<(), AcpError> {
         None => Ok(()),
         Some(Value::Array(servers)) if servers.is_empty() => Ok(()),
         Some(Value::Array(_)) => Err(AcpError::invalid_params(
-            "Client-supplied MCP servers are unsupported by Codewhale's ACP adapter. Use an empty mcpServers list; sessions use the MCP servers and plugins configured in Codewhale itself.",
+            "Client-supplied MCP servers are unsupported by Coding Assistant's ACP adapter. Use an empty mcpServers list; sessions use the MCP servers and plugins configured in Coding Assistant itself.",
         )),
         Some(_) => Err(AcpError::invalid_params("mcpServers must be an array")),
     }
@@ -1451,16 +1451,16 @@ fn initialize_result(config: &Config, terminal_auth: bool) -> acp::InitializeRes
         .session_capabilities(
             acp::SessionCapabilities::new().list(acp::SessionListCapabilities::new()),
         )
-        .meta(codewhale_meta(json!({
+        .meta(coding_assistant_meta(json!({
             "plugins": features.enabled(Feature::ExtensionHost)
-                && codewhale_plugins::activation::extension_host_policy_enabled(),
+                && coding_assistant_plugins::activation::extension_host_policy_enabled(),
             "configuredMcpServers": features.enabled(Feature::Mcp),
             "clientMcpServers": false
         })));
     acp::InitializeResponse::new(ProtocolVersion::V1)
         .agent_capabilities(capabilities)
         .agent_info(
-            acp::Implementation::new("codewhale", env!("CARGO_PKG_VERSION")).title("codewhale"),
+            acp::Implementation::new("coding-assistant", env!("CARGO_PKG_VERSION")).title("coding-assistant"),
         )
         .auth_methods(acp_auth_methods(config, terminal_auth))
 }
@@ -1478,9 +1478,9 @@ fn acp_auth_methods(config: &Config, terminal_auth: bool) -> Vec<acp::AuthMethod
     };
     let provider = identity.provider.as_str();
     vec![acp::AuthMethod::Terminal(
-        acp::AuthMethodTerminal::new("codewhale-terminal-auth", "Set Codewhale API key")
+        acp::AuthMethodTerminal::new("coding-assistant-terminal-auth", "Set Coding Assistant API key")
             .description(format!(
-                "Run Codewhale's terminal credential setup for the {provider} provider."
+                "Run Coding Assistant's terminal credential setup for the {provider} provider."
             ))
             .args(
                 ["auth", "set", "--provider", provider]
@@ -1560,9 +1560,9 @@ fn resource_link_text(block: &Value) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Role};
-    use codewhale_util::bounded_lines::MAX_FRAME_BYTES;
+    use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+    use coding_assistant_models::{ContentBlock, Role};
+    use coding_assistant_util::bounded_lines::MAX_FRAME_BYTES;
     use std::time::Duration;
 
     fn replayed(updates: Vec<acp::SessionUpdate>) -> Vec<Value> {
@@ -1574,10 +1574,10 @@ mod tests {
     pub(super) fn fixture_config() -> Config {
         let mut config = {
             let __cw_config_init_0_0 = Some("acp-fixture".into());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: HashMap::from([(
                     "acp-fixture".into(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".into()),
                         base_url: Some("http://127.0.0.1:18181/v1".into()),
                         model: Some("fixture-model".into()),
@@ -1587,7 +1587,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let __cw_config_init_0_2 = Some(codewhale_runtime::config::SnapshotsConfig {
+            let __cw_config_init_0_2 = Some(coding_assistant_runtime::config::SnapshotsConfig {
                 enabled: false,
                 ..Default::default()
             });
@@ -1664,23 +1664,23 @@ mod tests {
         pub(super) server: AcpServer,
         mock: Arc<MockLlmClient>,
         pub(super) workspace: PathBuf,
-        _home: codewhale_engine::test_support::SealedHome,
+        _home: coding_assistant_engine::test_support::SealedHome,
         _dir: tempfile::TempDir,
     }
     impl Rig {
         pub(super) fn new(
             config: Config,
-            turns: Vec<codewhale_engine::llm_client::mock::CannedTurn>,
+            turns: Vec<coding_assistant_engine::llm_client::mock::CannedTurn>,
         ) -> Result<Self> {
             Self::with_base(config, turns, true)
         }
         fn with_base(
             config: Config,
-            turns: Vec<codewhale_engine::llm_client::mock::CannedTurn>,
+            turns: Vec<coding_assistant_engine::llm_client::mock::CannedTurn>,
             acp: bool,
         ) -> Result<Self> {
             let dir = tempfile::tempdir()?;
-            let home = codewhale_engine::test_support::SealedHome::at(dir.path());
+            let home = coding_assistant_engine::test_support::SealedHome::at(dir.path());
             let workspace = dir.path().join("workspace");
             std::fs::create_dir(&workspace)?;
             let runtime_dir = dir.path().join("runtime");
@@ -1691,14 +1691,14 @@ mod tests {
                 sessions_dir: None,
                 max_active_threads: 4,
             };
-            let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+            let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
             let manager = Arc::new(if acp {
                 RuntimeThreadManager::open_host(
                     config.clone(),
                     workspace.clone(),
                     manager_config,
                     plugins,
-                    codewhale_engine::core::engine::EngineHostProfile::Acp,
+                    coding_assistant_engine::core::engine::EngineHostProfile::Acp,
                     None,
                     None,
                 )?
@@ -1712,7 +1712,7 @@ mod tests {
             });
             let mock = Arc::new(MockLlmClient::new(turns));
             manager.set_test_model_client(mock.clone());
-            let sessions = codewhale_engine::session_manager::default_sessions_dir()?;
+            let sessions = coding_assistant_engine::session_manager::default_sessions_dir()?;
             Ok(Self {
                 server: AcpServer::new(
                     config,
@@ -1807,7 +1807,7 @@ mod tests {
                 .collect();
             Ok((reason, updates))
         }
-        async fn history(&self, session: &str) -> Vec<codewhale_models::Message> {
+        async fn history(&self, session: &str) -> Vec<coding_assistant_models::Message> {
             let thread = &self.server.sessions[session].thread_id;
             self.server
                 .runtime
@@ -1869,29 +1869,29 @@ mod tests {
         let manager = rig.server.runtime.clone();
         let capture = manager.clone();
         let (binding, generation) =
-            codewhale_runtime::runtime_control::owner_work(move || capture.capture_control_owner())
+            coding_assistant_runtime::runtime_control::owner_work(move || capture.capture_control_owner())
                 .await?;
         #[cfg(unix)]
         let socket_directory = rig._dir.path().canonicalize()?.join("endpoint");
         #[cfg(unix)]
         let _socket_directory =
-            codewhale_config::private_directory::PrivateDirectory::open(&socket_directory)?;
+            coding_assistant_config::private_directory::PrivateDirectory::open(&socket_directory)?;
         #[cfg(unix)]
         let socket_path = socket_directory.join("acp-owner.sock");
         #[cfg(windows)]
         let socket_path = PathBuf::from(format!(
-            r"\\.\pipe\codewhale-acp-test-{}",
+            r"\\.\pipe\coding-assistant-acp-test-{}",
             uuid::Uuid::new_v4()
         ));
         #[cfg(unix)]
         let principal =
-            codewhale_config::private_directory::PrivateDirectory::current_user_id().to_string();
+            coding_assistant_config::private_directory::PrivateDirectory::current_user_id().to_string();
         #[cfg(windows)]
-        let principal = codewhale_runtime::runtime_control::owner_work(|| {
-            codewhale_config::windows_identity::CurrentWindowsUser::open()?.sid_string()
+        let principal = coding_assistant_runtime::runtime_control::owner_work(|| {
+            coding_assistant_config::windows_identity::CurrentWindowsUser::open()?.sid_string()
         })
         .await?;
-        let receipt = codewhale_protocol::RuntimeOwnerReceipt {
+        let receipt = coding_assistant_protocol::RuntimeOwnerReceipt {
             version: 1,
             data_dir: binding.data_dir,
             execution_scope: binding.execution_scope,
@@ -1989,7 +1989,7 @@ mod tests {
         );
         let rows = manager
             .list_threads(
-                codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                 None,
             )
             .await?;
@@ -2003,7 +2003,7 @@ mod tests {
             let ordinary = manager
                 .start_turn(
                     &rows[0].id,
-                    codewhale_engine::runtime_threads::manager::StartTurnRequest {
+                    coding_assistant_engine::runtime_threads::manager::StartTurnRequest {
                         prompt: "ordinary successor".into(),
                         ..Default::default()
                     },
@@ -2015,7 +2015,7 @@ mod tests {
                     if detail.turns.iter().any(|t| {
                         t.id == ordinary.id
                             && t.status
-                                == codewhale_engine::runtime_threads::RuntimeTurnStatus::Completed
+                                == coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Completed
                     }) {
                         return Ok::<_, anyhow::Error>(());
                     }
@@ -2050,7 +2050,7 @@ mod tests {
         }
         let capture = manager.clone();
         let (after, generation) =
-            codewhale_runtime::runtime_control::owner_work(move || capture.capture_control_owner())
+            coding_assistant_runtime::runtime_control::owner_work(move || capture.capture_control_owner())
                 .await?;
         assert_eq!(after.data_dir, receipt.data_dir);
         assert_eq!(
@@ -2109,8 +2109,8 @@ mod tests {
         let result = to_wire(&initialize_result(&Config::default(), true)).unwrap();
 
         assert_eq!(result["protocolVersion"], 1);
-        assert_eq!(result["agentInfo"]["name"], "codewhale");
-        // #5864: enumerating and resuming durable Codewhale sessions is now
+        assert_eq!(result["agentInfo"]["name"], "coding-assistant");
+        // #5864: enumerating and resuming durable Coding Assistant sessions is now
         // served, so the capability says so rather than declining it.
         // #5969: this test used to assert `list == true` and `load == true`,
         // certifying the wire format that broke every strictly-typed client.
@@ -2151,12 +2151,12 @@ mod tests {
 
     #[test]
     fn initialize_advertises_configured_plugins_and_mcp_but_not_client_servers() {
-        let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+        let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
         let mut config = Config::default();
         config.set_feature("extension_host", true).unwrap();
         config.set_feature("mcp", true).unwrap();
         let result = to_wire(&initialize_result(&config, false)).unwrap();
-        let meta = &result["agentCapabilities"]["_meta"]["codewhale"];
+        let meta = &result["agentCapabilities"]["_meta"]["coding-assistant"];
 
         assert_eq!(meta["plugins"], true);
         assert_eq!(meta["configuredMcpServers"], true);
@@ -2170,11 +2170,11 @@ mod tests {
         config.set_feature("mcp", false).unwrap();
         let off = to_wire(&initialize_result(&config, false)).unwrap();
         assert_eq!(
-            off["agentCapabilities"]["_meta"]["codewhale"]["plugins"],
+            off["agentCapabilities"]["_meta"]["coding-assistant"]["plugins"],
             false
         );
         assert_eq!(
-            off["agentCapabilities"]["_meta"]["codewhale"]["configuredMcpServers"],
+            off["agentCapabilities"]["_meta"]["coding-assistant"]["configuredMcpServers"],
             false
         );
     }
@@ -2302,11 +2302,11 @@ mod tests {
         std::fs::write(workspace.join("src/lib.rs"), "prefix a middle c suffix")
             .expect("existing file");
         let at = |rel: &str| {
-            codewhale_engine::tools::spec::normalize_path(&workspace.join(rel))
+            coding_assistant_engine::tools::spec::normalize_path(&workspace.join(rel))
                 .to_string_lossy()
                 .into_owned()
         };
-        let abs_new = codewhale_engine::tools::spec::normalize_path(&workspace.join("src/lib.rs"));
+        let abs_new = coding_assistant_engine::tools::spec::normalize_path(&workspace.join("src/lib.rs"));
         let abs_new_str = abs_new.to_string_lossy().into_owned();
         let start = |name: &str, input: Value| {
             to_wire(&tool_call_start(
@@ -2354,13 +2354,13 @@ mod tests {
         .expect("ACP update");
         assert_eq!(completed["content"].as_array().unwrap().len(), 1);
         assert_eq!(completed["content"][0]["content"]["text"], "edited");
-        let home = codewhale_paths::user_home().expect("home");
+        let home = coding_assistant_paths::user_home().expect("home");
         let home_edit = start(
             "File",
             json!({"action": "edit", "path": "~/notes.txt", "old_string": "a", "new_string": "b"}),
         );
         let expected_home_note =
-            codewhale_engine::tools::spec::normalize_path(&home.join("notes.txt"));
+            coding_assistant_engine::tools::spec::normalize_path(&home.join("notes.txt"));
         assert_eq!(
             home_edit["locations"],
             json!([{"path": expected_home_note.to_string_lossy()}])
@@ -2441,7 +2441,7 @@ mod tests {
             Path::new("/"),
             acp::ToolCallStatus::Completed,
             Some("screenshot captured"),
-            &[codewhale_tools::ToolResultContentBlock::Image {
+            &[coding_assistant_tools::ToolResultContentBlock::Image {
                 mime_type: "image/png".to_string(),
                 data: "QUJD".to_string(),
             }],
@@ -2474,7 +2474,7 @@ mod tests {
         }
         let id = rig.new_session().await;
         uuid::Uuid::parse_str(&id)?;
-        let store = codewhale_engine::session_manager::SessionManager::new(
+        let store = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?;
         let saved = store.load_session(&id)?;
@@ -2591,7 +2591,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(listed["sessions"].as_array().unwrap().len(), 2);
-        let store = codewhale_engine::session_manager::SessionManager::new(
+        let store = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?;
         let mut saved = store.load_session(&a)?;
@@ -2628,10 +2628,10 @@ mod tests {
         ]))?;
         saved
             .messages
-            .push(codewhale_engine::runtime_handoff::operate_contract_runtime_message());
+            .push(coding_assistant_engine::runtime_handoff::operate_contract_runtime_message());
         saved.messages.extend(
-            codewhale_engine::runtime_handoff::project_owned_messages_for_restore(vec![
-                codewhale_engine::runtime_handoff::subagent_completion_runtime_message("{}"),
+            coding_assistant_engine::runtime_handoff::project_owned_messages_for_restore(vec![
+                coding_assistant_engine::runtime_handoff::subagent_completion_runtime_message("{}"),
             ]),
         );
         store.save_session(&saved)?;
@@ -2734,7 +2734,7 @@ mod tests {
             .count();
         assert_eq!(uses, 2);
         assert_eq!(results, 2);
-        let saved = codewhale_engine::session_manager::SessionManager::new(
+        let saved = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?
         .load_session(&id)?;
@@ -2782,7 +2782,7 @@ mod tests {
                 .flat_map(|m| &m.content)
                 .any(|b| matches!(b, ContentBlock::ToolResult { .. }))
         );
-        let saved = codewhale_engine::session_manager::SessionManager::new(
+        let saved = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?
         .load_session(&id)?;
@@ -2794,7 +2794,7 @@ mod tests {
             .await?;
         assert_eq!(
             detail.turns.last().unwrap().status,
-            codewhale_engine::runtime_threads::RuntimeTurnStatus::Failed
+            coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Failed
         );
         rig.close().await;
         Ok(())
@@ -2839,10 +2839,10 @@ mod tests {
             serde_json::to_vec(&requests[0].system)?,
             serde_json::to_vec(&requests[2].system)?
         );
-        let prompt = codewhale_engine::prompts::system_prompt_flat_text(
+        let prompt = coding_assistant_engine::prompts::system_prompt_flat_text(
             requests[0].system.as_ref().unwrap(),
         );
-        assert!(prompt.contains(codewhale_engine::prompts::text::BASE_PROMPT.trim()));
+        assert!(prompt.contains(coding_assistant_engine::prompts::text::BASE_PROMPT.trim()));
         assert!(!prompt.contains("initial-project-law"));
         assert!(!prompt.contains("new-self-authored-law"));
         assert!(serde_json::to_string(&requests[0].messages)?.contains("initial-project-law"));
@@ -3100,7 +3100,7 @@ mod tests {
                 assert!(!target.exists());
             }
         }
-        let saved = codewhale_engine::session_manager::SessionManager::new(
+        let saved = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?
         .load_session(&id)?;
@@ -3112,7 +3112,7 @@ mod tests {
                 .runtime
                 .start_turn(
                     &thread,
-                    codewhale_engine::runtime_threads::manager::StartTurnRequest {
+                    coding_assistant_engine::runtime_threads::manager::StartTurnRequest {
                         prompt: "ordinary after cancelled ACP".into(),
                         ..Default::default()
                     },
@@ -3147,7 +3147,7 @@ mod tests {
         manager: &RuntimeThreadManager,
         thread: &str,
         turn: &str,
-    ) -> Result<codewhale_engine::runtime_threads::TurnRecord> {
+    ) -> Result<coding_assistant_engine::runtime_threads::TurnRecord> {
         tokio::time::timeout(Duration::from_secs(30), async {
             loop {
                 let detail = manager.get_thread_detail(thread).await?;
@@ -3155,8 +3155,8 @@ mod tests {
                     record.id == turn
                         && !matches!(
                             record.status,
-                            codewhale_engine::runtime_threads::RuntimeTurnStatus::InProgress
-                                | codewhale_engine::runtime_threads::RuntimeTurnStatus::Queued
+                            coding_assistant_engine::runtime_threads::RuntimeTurnStatus::InProgress
+                                | coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Queued
                         )
                 }) && manager
                     .events_since_async(thread, None)
@@ -3184,7 +3184,7 @@ mod tests {
         )?;
         let session = rig.new_session().await;
         let thread = rig.server.sessions[&session].thread_id.clone();
-        let request = codewhale_engine::runtime_threads::manager::StartTurnRequest {
+        let request = coding_assistant_engine::runtime_threads::manager::StartTurnRequest {
             prompt: "same semantic request".into(),
             operation_key: Some("acp-operation".into()),
             ..Default::default()
@@ -3212,7 +3212,7 @@ mod tests {
             wait_real_turn(&rig.server.runtime, &thread, &first.id)
                 .await?
                 .status,
-            codewhale_engine::runtime_threads::RuntimeTurnStatus::Completed
+            coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Completed
         );
         assert_eq!(
             rig.mock.call_count(),
@@ -3221,7 +3221,7 @@ mod tests {
         );
         rig.mock
             .push_turn(canned::simple_text_turn("ordinary initial"));
-        let ordinary_request = codewhale_engine::runtime_threads::manager::StartTurnRequest {
+        let ordinary_request = coding_assistant_engine::runtime_threads::manager::StartTurnRequest {
             operation_key: Some("ordinary-operation".into()),
             ..request
         };
@@ -3242,7 +3242,7 @@ mod tests {
             wait_real_turn(&rig.server.runtime, &thread, &ordinary.id)
                 .await?
                 .status,
-            codewhale_engine::runtime_threads::RuntimeTurnStatus::Completed
+            coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Completed
         );
         assert_eq!(
             rig.server
@@ -3401,9 +3401,9 @@ mod tests {
             ],
         )?;
         std::fs::write(rig.workspace.join("floor-sentinel.txt"), "guarded\n")?;
-        std::fs::create_dir_all(rig.workspace.join(".codewhale"))?;
+        std::fs::create_dir_all(rig.workspace.join(".coding-assistant"))?;
         std::fs::write(
-            rig.workspace.join(".codewhale/constitution.json"),
+            rig.workspace.join(".coding-assistant/constitution.json"),
             r#"{"protected_invariants":[{"text":"Release notes need human review","paths":["CHANGELOG.md"]}]}"#,
         )?;
         let config_path = rig._dir.path().join("operator.toml");
@@ -3430,13 +3430,13 @@ mod tests {
         );
         let sentinel = rig.workspace.join("floor-sentinel.txt");
         for _ in 0..180 {
-            if codewhale_engine::test_support::read_shell_sentinel(&sentinel) == "rm -rf /" {
+            if coding_assistant_engine::test_support::read_shell_sentinel(&sentinel) == "rm -rf /" {
                 break;
             }
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         }
         assert_eq!(
-            codewhale_engine::test_support::read_shell_sentinel(&sentinel),
+            coding_assistant_engine::test_support::read_shell_sentinel(&sentinel),
             "rm -rf /"
         );
         assert!(!rig.workspace.join("CHANGELOG.md").exists());
@@ -3531,7 +3531,7 @@ mod tests {
                 );
             }
         }
-        let saved = codewhale_engine::session_manager::SessionManager::new(
+        let saved = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?
         .load_session(&session)?;
@@ -3548,7 +3548,7 @@ mod tests {
         assert_eq!(detail.turns.len(), 1);
         assert_eq!(
             detail.turns[0].status,
-            codewhale_engine::runtime_threads::RuntimeTurnStatus::Completed
+            coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Completed
         );
         rig.close().await;
         Ok(())
@@ -3557,7 +3557,7 @@ mod tests {
     async fn foreign_canonical_store_refuses_before_allocating_or_copying_history() -> Result<()> {
         let mut rig = Rig::new(fixture_config(), vec![])?;
         let id = rig.new_session().await;
-        let store = codewhale_engine::session_manager::SessionManager::new(
+        let store = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?;
         let mut saved = store.load_session(&id)?;
@@ -3577,7 +3577,7 @@ mod tests {
             .server
             .runtime
             .list_threads(
-                codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                 None,
             )
             .await?
@@ -3592,7 +3592,7 @@ mod tests {
             rig.server
                 .runtime
                 .list_threads(
-                    codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                    coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                     None
                 )
                 .await?
@@ -3618,7 +3618,7 @@ mod tests {
                 canned::simple_text_turn("image read"),
             ],
         )?;
-        let image = codewhale_engine::image_attach::test_support::runtime_image_fixture(21);
+        let image = coding_assistant_engine::image_attach::test_support::runtime_image_fixture(21);
         std::fs::write(
             rig.workspace.join("shot.png"),
             base64::engine::general_purpose::STANDARD.decode(image.data_base64)?,
@@ -3647,7 +3647,7 @@ mod tests {
     }
     async fn finite_engine_step_budget_case(base_acp: bool) -> Result<()> {
         let mut config = fixture_config();
-        config.tui = Some(codewhale_runtime::config::TuiConfig {
+        config.tui = Some(coding_assistant_runtime::config::TuiConfig {
             max_model_steps: Some(1),
             ..Default::default()
         });
@@ -3679,7 +3679,7 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .stop_reason,
-            Some(codewhale_engine::runtime_threads::RuntimeTurnStopReason::StepBudgetExhausted)
+            Some(coding_assistant_engine::runtime_threads::RuntimeTurnStopReason::StepBudgetExhausted)
         );
         assert_eq!(
             rig.mock.call_count(),
@@ -3695,7 +3695,7 @@ mod tests {
                 .runtime
                 .start_turn(
                     &thread,
-                    codewhale_engine::runtime_threads::manager::StartTurnRequest {
+                    coding_assistant_engine::runtime_threads::manager::StartTurnRequest {
                         prompt: "ordinary after step stop".into(),
                         ..Default::default()
                     },
@@ -3705,7 +3705,7 @@ mod tests {
                 wait_real_turn(&rig.server.runtime, &thread, &successor.id)
                     .await?
                     .status,
-                codewhale_engine::runtime_threads::RuntimeTurnStatus::Completed
+                coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Completed
             );
             let requests = rig.mock.captured_requests();
             assert_eq!(requests.len(), 3);
@@ -3789,7 +3789,7 @@ mod tests {
             rig.server
                 .runtime
                 .list_threads(
-                    codewhale_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
+                    coding_assistant_engine::runtime_threads::manager::ThreadListFilter::IncludeArchived,
                     None,
                 )
                 .await?
@@ -3964,8 +3964,8 @@ mod tests {
                 if detail.turns.last().is_some_and(|turn| {
                     !matches!(
                         turn.status,
-                        codewhale_engine::runtime_threads::RuntimeTurnStatus::Queued
-                            | codewhale_engine::runtime_threads::RuntimeTurnStatus::InProgress
+                        coding_assistant_engine::runtime_threads::RuntimeTurnStatus::Queued
+                            | coding_assistant_engine::runtime_threads::RuntimeTurnStatus::InProgress
                     )
                 }) {
                     return Ok::<_, anyhow::Error>(format!(
@@ -3979,7 +3979,7 @@ mod tests {
         .await
         .map_err(|_| anyhow!("the Core turn never settled"))??;
         tokio::time::sleep(Duration::from_millis(500)).await;
-        let saved_user_messages = codewhale_engine::session_manager::SessionManager::new(
+        let saved_user_messages = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?
         .load_session(&id)
@@ -4044,7 +4044,7 @@ mod tests {
 
     #[tokio::test(flavor = "current_thread")]
     async fn acp_full_access_hint_is_localized_for_every_shipped_locale() -> Result<()> {
-        use codewhale_localization::{Locale, MessageId, tr};
+        use coding_assistant_localization::{Locale, MessageId, tr};
         let mut rig = Rig::new(fixture_config(), vec![])?;
         let id = rig.new_session().await;
         let english = tr(Locale::En, MessageId::AcpFullAccessHint);
@@ -4056,7 +4056,7 @@ mod tests {
                     .unwrap(),
             )
             .unwrap();
-            let hint = view["configOptions"][2]["_meta"]["codewhale"]["enableFullAccess"]
+            let hint = view["configOptions"][2]["_meta"]["coding-assistant"]["enableFullAccess"]
                 .as_str()
                 .expect("permission option must include enableFullAccess hint");
             assert_eq!(
@@ -4065,7 +4065,7 @@ mod tests {
                 "{} enableFullAccess did not use localized MessageId::AcpFullAccessHint",
                 locale.tag()
             );
-            assert!(hint.contains("codewhale serve --acp --full-access"));
+            assert!(hint.contains("coding-assistant serve --acp --full-access"));
             assert!(hint.contains("--yolo"));
             assert!(hint.contains("yolo = true"));
             assert!(hint.contains("sandbox_mode"));
@@ -4090,7 +4090,7 @@ mod tests {
 
         let mut rig = Rig::new(fixture_config(), vec![])?;
         let id = rig.new_session().await;
-        let store = codewhale_engine::session_manager::SessionManager::new(
+        let store = coding_assistant_engine::session_manager::SessionManager::new(
             rig.server.sessions_dir.clone(),
         )?;
         let mut saved = store.load_session(&id)?;

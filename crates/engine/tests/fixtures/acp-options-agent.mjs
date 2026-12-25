@@ -1,5 +1,5 @@
 // A deterministic Agent Client Protocol agent that advertises its own models,
-// a mode, a config option and one control Codewhale cannot write, and reports
+// a mode, a config option and one control Coding Assistant cannot write, and reports
 // token usage. Behavior is steered by `options-fixture.json` in the session
 // cwd; everything it receives is appended to `options-received.jsonl` there.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';

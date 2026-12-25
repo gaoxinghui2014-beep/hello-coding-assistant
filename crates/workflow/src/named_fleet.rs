@@ -1,7 +1,7 @@
 //! Named fleet roster files for dogfood lanes (#4178).
 //!
 //! Format: TOML at `fleets/<name>.toml` (workspace) or
-//! `$CODEWHALE_HOME/fleets/<name>.toml`.
+//! `$CODING_ASSISTANT_HOME/fleets/<name>.toml`.
 //!
 //! Two forms share this one store — there is no parallel fleet directory:
 //!
@@ -37,11 +37,11 @@ fn read_followed(path: &Path) -> std::io::Result<String> {
 /// One labelled place fleet files are looked up.
 ///
 /// The label is what makes a Fleet identity *qualified*: `workspace/glm-pair`
-/// and `codewhale_home/glm-pair` are different Fleets, and the loader refuses
+/// and `coding_assistant_home/glm-pair` are different Fleets, and the loader refuses
 /// to guess between them for exact definitions.
 #[derive(Debug, Clone)]
 pub struct FleetSearchRoot {
-    /// Non-secret origin label, e.g. `workspace` or `codewhale_home`.
+    /// Non-secret origin label, e.g. `workspace` or `coding_assistant_home`.
     pub origin: String,
     /// Directory that contains a `fleets/` subdirectory.
     pub root: PathBuf,
@@ -201,8 +201,8 @@ impl FleetDocument {
                     path: "<memory>".into(),
                     message: format!(
                         "unknown fleet schema `{other}`; expected `exact` or a saved Fleet \
-                         (`schema = \"fleet\"`, loaded from `.codewhale/fleets/` or \
-                         `$CODEWHALE_HOME/fleets/`)"
+                         (`schema = \"fleet\"`, loaded from `.coding-assistant/fleets/` or \
+                         `$CODING_ASSISTANT_HOME/fleets/`)"
                     ),
                 });
             }
@@ -254,7 +254,7 @@ impl FleetDocument {
     /// Load a fleet document by name from labelled search roots.
     ///
     /// A bare `name` that exists under more than one origin is **ambiguous**
-    /// once any candidate is an exact fleet: a personal `~/.codewhale` Fleet
+    /// once any candidate is an exact fleet: a personal `~/.coding-assistant` Fleet
     /// silently shadowing (or being shadowed by) a project Fleet would change
     /// which exact provider/model actually runs, so the caller is asked for a
     /// qualified `origin/name` instead. Purely legacy collisions keep the
@@ -931,11 +931,11 @@ model = "glm-5-turbo"
 
     #[test]
     fn loads_workspace_fleet_file() {
-        // Relative to crate CARGO_MANIFEST_DIR → repo .codewhale/fleets/
+        // Relative to crate CARGO_MANIFEST_DIR → repo .coding-assistant/fleets/
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
             .join("..")
-            .join(".codewhale");
+            .join(".coding-assistant");
         let search_root = FleetSearchRoot::new("workspace", &root);
         let fleet = load_named_fleet("stopship", &[search_root]).expect("load workspace fleet");
         fleet.validate_stopship_roles().unwrap();
@@ -943,7 +943,7 @@ model = "glm-5-turbo"
 
     #[test]
     fn a_frozen_saved_fleet_is_exact_and_names_its_source_file() {
-        let source = Path::new("/saved/.codewhale/fleets/release.toml");
+        let source = Path::new("/saved/.coding-assistant/fleets/release.toml");
         let frozen = "schema = \"exact\"\nschema_revision = 1\nname = \"release\"\n\n\
                       [[members]]\nid = \"builder\"\nrole = \"implement\"\n\
                       provider = \"zai\"\nmodel = \"glm-5\"\nreasoning = \"high\"\n";
@@ -970,6 +970,6 @@ model = "glm-5-turbo"
             message.contains("expected `exact` or a saved Fleet"),
             "{message}"
         );
-        assert!(message.contains(".codewhale/fleets/"), "{message}");
+        assert!(message.contains(".coding-assistant/fleets/"), "{message}");
     }
 }

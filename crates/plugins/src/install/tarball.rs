@@ -16,11 +16,11 @@ use std::io::Write;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use codewhale_skill_install::bounded_tar::{
+use coding_assistant_skill_install::bounded_tar::{
     MAX_ENTRY_NAME_BYTES, entry_names_within_bound, map_stream_limit, open_bounded_tarball,
     read_body_within,
 };
-use codewhale_skill_install::install::is_safe_path;
+use coding_assistant_skill_install::install::is_safe_path;
 
 use super::PluginInstallError;
 use super::stage::{StagedPlugin, fresh_staging_dir, validate_staged};
@@ -42,7 +42,7 @@ pub(super) fn stage_tarball_with_network(
     user_plugins_dir: &Path,
     max_size: u64,
     bundle_path: Option<&str>,
-    network: Option<&codewhale_net::network_policy::NetworkPolicy>,
+    network: Option<&coding_assistant_net::network_policy::NetworkPolicy>,
 ) -> Result<StagedPlugin> {
     let scan = scan_tarball_for_bundle(bytes, max_size, bundle_path)?;
     let staged_path = fresh_staging_dir(user_plugins_dir)?;

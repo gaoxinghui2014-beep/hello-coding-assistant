@@ -9,8 +9,8 @@ use crate::{
 };
 use anyhow::Context as _;
 use anyhow::Result;
-use codewhale_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
-use codewhale_protocol::{
+use coding_assistant_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
+use coding_assistant_protocol::{
     AppRequest, PromptRequest, ThreadGoalClearParams, ThreadGoalGetParams, ThreadGoalSetParams,
     ThreadRequest, ThreadResponse,
 };
@@ -22,10 +22,10 @@ use tokio::io::AsyncWriteExt as _;
 use tokio::io::{AsyncBufRead, AsyncWrite};
 use tokio_util::sync::CancellationToken;
 
-pub use codewhale_util::bounded_lines::{BoundedLines, FrameRefusal, is_frame_refusal};
+pub use coding_assistant_util::bounded_lines::{BoundedLines, FrameRefusal, is_frame_refusal};
 
 const _: () =
-    assert!(codewhale_util::bounded_lines::MAX_FRAME_BYTES == MAX_RUNTIME_IMAGE_BODY_BYTES);
+    assert!(coding_assistant_util::bounded_lines::MAX_FRAME_BYTES == MAX_RUNTIME_IMAGE_BODY_BYTES);
 
 /// The stdio JSON-RPC loop, generic over its transport so it can be driven by
 /// a duplex pipe in tests rather than the process's real stdin/stdout.
@@ -256,7 +256,7 @@ pub(crate) fn parse_stdio_line(line: &str) -> ParsedStdioLine {
     if line.trim().is_empty() {
         return ParsedStdioLine::Blank;
     }
-    let message: codewhale_app_server_protocol::rpc::RpcMessage = match serde_json::from_str(line) {
+    let message: coding_assistant_app_server_protocol::rpc::RpcMessage = match serde_json::from_str(line) {
         Ok(message) => message,
         Err(error) => {
             tracing::debug!(%error, "discarding malformed control RPC message");
@@ -264,10 +264,10 @@ pub(crate) fn parse_stdio_line(line: &str) -> ParsedStdioLine {
         }
     };
     match message {
-        codewhale_app_server_protocol::rpc::RpcMessage::Response(response) => {
+        coding_assistant_app_server_protocol::rpc::RpcMessage::Response(response) => {
             ParsedStdioLine::Response(json!(response))
         }
-        codewhale_app_server_protocol::rpc::RpcMessage::Error(response) => {
+        coding_assistant_app_server_protocol::rpc::RpcMessage::Error(response) => {
             ParsedStdioLine::Response(json!(response))
         }
         message => ParsedStdioLine::Request(message.into_call().expect("call variant")),
@@ -578,7 +578,7 @@ pub(crate) async fn interrupt_turn_request(
             base_url,
             auth_token,
         } => {
-            let mut request = codewhale_release::platform_http_client_builder()
+            let mut request = coding_assistant_release::platform_http_client_builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(10))
                 .build()
@@ -794,7 +794,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
                     "interactive_execution": false,
                     "goal_execution": false,
                     "tool_free_turns": true,
-                    "full_api_entrypoint": "codewhale app-server --http",
+                    "full_api_entrypoint": "coding-assistant app-server --http",
                     "methods": methods,
                 }),
                 should_exit: false,
@@ -806,7 +806,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
                 "interactive_execution": false,
                 "goal_execution": false,
                 "tool_free_turns": true,
-                "full_api_entrypoint": "codewhale app-server --http",
+                "full_api_entrypoint": "coding-assistant app-server --http",
                 "methods": [
                     "thread/request",
                     "thread/create",
@@ -896,7 +896,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             }
         }
         "thread/start" => {
-            let params: codewhale_app_server_protocol::rpc::ThreadStartParams =
+            let params: coding_assistant_app_server_protocol::rpc::ThreadStartParams =
                 parse_params(params_or_object(params))?;
             let request = ThreadRequest::Start(thread_control::start_params(params)?);
             let response = handle_thread_request(state, request).await?;
@@ -941,7 +941,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             }
         }
         "thread/loaded/list" => {
-            let params: codewhale_app_server_protocol::rpc::ThreadLoadedListParams =
+            let params: coding_assistant_app_server_protocol::rpc::ThreadLoadedListParams =
                 parse_params(params_or_object(params))?;
             let limit = params.limit.map(usize::try_from).transpose().map_err(|_| {
                 DispatchError::invalid_params("loaded thread limit exceeds platform size")
@@ -987,7 +987,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             };
             StdioDispatchResult {
                 result: serde_json::to_value(
-                    codewhale_app_server_protocol::rpc::ThreadLoadedListResponse {
+                    coding_assistant_app_server_protocol::rpc::ThreadLoadedListResponse {
                         data,
                         next_cursor,
                     },
@@ -997,10 +997,10 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             }
         }
         "thread/read" => {
-            let params: codewhale_app_server_protocol::rpc::ThreadReadParams =
+            let params: coding_assistant_app_server_protocol::rpc::ThreadReadParams =
                 parse_params(params_or_object(params))?;
             let include_turns = params.include_turns;
-            let request = ThreadRequest::Read(codewhale_protocol::ThreadReadParams {
+            let request = ThreadRequest::Read(coding_assistant_protocol::ThreadReadParams {
                 thread_id: params.thread_id,
             });
             let response = handle_thread_request(state, request).await?;
@@ -1013,11 +1013,11 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             }
         }
         "thread/name/set" => {
-            let params: codewhale_app_server_protocol::rpc::ThreadSetNameParams =
+            let params: coding_assistant_app_server_protocol::rpc::ThreadSetNameParams =
                 parse_params(params_or_object(params))?;
             handle_thread_request(
                 state,
-                ThreadRequest::SetName(codewhale_protocol::ThreadSetNameParams {
+                ThreadRequest::SetName(coding_assistant_protocol::ThreadSetNameParams {
                     thread_id: params.thread_id,
                     name: params.name,
                 }),
@@ -1025,7 +1025,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
             .await?;
             StdioDispatchResult {
                 result: serde_json::to_value(
-                    codewhale_app_server_protocol::rpc::ThreadSetNameResponse::default(),
+                    coding_assistant_app_server_protocol::rpc::ThreadSetNameResponse::default(),
                 )
                 .map_err(|error| DispatchError::internal(error.to_string()))?,
                 should_exit: false,
@@ -1168,7 +1168,7 @@ pub(crate) async fn dispatch_stdio_request_with_writer<W: AsyncWrite + Unpin>(
                 "interactive_execution": false,
                 "goal_execution": false,
                 "tool_free_turns": true,
-                "full_api_entrypoint": "codewhale app-server --http",
+                "full_api_entrypoint": "coding-assistant app-server --http",
                 "methods": ["prompt/request", "prompt/run"]
             }),
             should_exit: false,

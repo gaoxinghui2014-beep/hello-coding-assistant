@@ -137,7 +137,7 @@ pub enum ProviderSource {
 pub enum ModelSource {
     /// `--model` on the command line.
     Cli,
-    /// A `CODEWHALE_*` environment variable.
+    /// A `CODING_ASSISTANT_*` environment variable.
     Env,
     /// `[providers.<name>].model`.
     ProviderConfig,
@@ -192,7 +192,7 @@ pub struct ResolvedRuntimeOptions {
     /// This is the *persistent* opt-out, and it is deliberately narrower than
     /// "telemetry resolved to false". A run-scoped kill switch also resolves
     /// false; treating that as a revocation would destroy the identity and
-    /// buffered events of a user who merely set `CODEWHALE_TELEMETRY=0` for one
+    /// buffered events of a user who merely set `CODING_ASSISTANT_TELEMETRY=0` for one
     /// command. Run-scoped kill switches
     /// (`--telemetry false`, the environment variable) stop the run and leave
     /// every byte on disk alone; only this flag authorizes the wipe.

@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::hooks::{HooksAction, HooksListSnapshot};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::model_setup::resolve_action;
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::hooks::{HooksAction, HooksListSnapshot};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::model_setup::resolve_action;
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "hooks",
@@ -95,7 +95,7 @@ pub fn events<A>() -> CommandResult<A> {
     let mut out = String::new();
     out.push_str(
         "Available hook events (use one of these as `event = \"...\"` in your `[[hooks.hooks]]` entry).\n\
-         Hooks are a TUI runtime feature: `codewhale exec`, the CLI dispatcher, the app-server,\n\
+         Hooks are a TUI runtime feature: `coding-assistant exec`, the CLI dispatcher, the app-server,\n\
          and the workflow tool do not fire them.\n\n",
     );
     let ordered = [
@@ -161,7 +161,7 @@ pub fn events<A>() -> CommandResult<A> {
 fn render_list<A>(snapshot: &HooksListSnapshot) -> CommandResult<A> {
     if snapshot.hooks.is_empty() && snapshot.problem_summaries.is_empty() {
         return CommandResult::message(
-            "No hooks configured. Add a `[[hooks.hooks]]` entry to `~/.codewhale/config.toml` to define one.",
+            "No hooks configured. Add a `[[hooks.hooks]]` entry to `~/.coding-assistant/config.toml` to define one.",
         );
     }
     if snapshot.hooks.is_empty() {
@@ -233,8 +233,8 @@ fn render_list<A>(snapshot: &HooksListSnapshot) -> CommandResult<A> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::hooks::CommandHooksContext;
-    use codewhale_command_contract::hooks::ProjectHooksReview;
+    use coding_assistant_command_contract::hooks::CommandHooksContext;
+    use coding_assistant_command_contract::hooks::ProjectHooksReview;
 
     #[derive(Default)]
     struct MockHooksContext {

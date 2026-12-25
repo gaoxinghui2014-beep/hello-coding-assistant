@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_secrets::account::DEFAULT_ACCOUNT_API_BASE;
+use coding_assistant_secrets::account::DEFAULT_ACCOUNT_API_BASE;
 
 fn default_model_service() -> bool {
     [CLOUD_API_BASE_ENV, machine::MACHINE_API_BASE_ENV].into_iter().all(|name| {
@@ -8,7 +8,7 @@ fn default_model_service() -> bool {
                 let base = value.trim().trim_end_matches('/');
                 base.is_empty() || base == DEFAULT_ACCOUNT_API_BASE
                     || (name == machine::MACHINE_API_BASE_ENV
-                        && base == codewhale_config::descriptors::defaults::DEFAULT_CODEWHALE_BASE_URL)
+                        && base == coding_assistant_config::descriptors::defaults::DEFAULT_CODING_ASSISTANT_BASE_URL)
             })
         })
     })
@@ -116,7 +116,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_secrets::InMemoryKeyringStore;
+    use coding_assistant_secrets::InMemoryKeyringStore;
     use serde_json::{Value, json};
     use std::cell::Cell;
 
@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn day_29_activity_requires_server_confirmation_after_the_cached_day_30_deadline() -> Result<()>
     {
-        use codewhale_secrets::account::{ACCOUNT_SESSION_SCHEMA_VERSION, account_auth_slot};
+        use coding_assistant_secrets::account::{ACCOUNT_SESSION_SCHEMA_VERSION, account_auth_slot};
 
         let now = Utc::now();
         let approved = now - chrono::Duration::days(31);
@@ -322,10 +322,10 @@ mod tests {
             calls: Cell::new(0),
             response: json!({
                 "secret":proof(expiry.timestamp()), "sessionBound":true,
-                "capability":"models","audience":"codewhale.device.v1",
+                "capability":"models","audience":"coding-assistant.device.v1",
                 "apiKey":{"id":KEY_ID,"scopes":["models:infer"], "expiresAt":expiry.to_rfc3339(),
                     "context":{"kind":"device","deviceId":device_id,"sessionId":"session"}},
-                "enrollment":{"id":ENROLLMENT,"deviceName":"Codewhale","deviceId":device_id,
+                "enrollment":{"id":ENROLLMENT,"deviceName":"CodingAssistant","deviceId":device_id,
                     "approvedAt":approved.to_rfc3339(),"lastUsedAt":now.to_rfc3339(),"expiresAt":deadline},
                 "replacedKeyIds":[], "replacedEnrollmentIds":[]
             }),

@@ -1,4 +1,4 @@
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 use serde_json::{Value, json};
 
 use super::deepseek_effort;
@@ -171,7 +171,7 @@ pub fn apply_reasoning_effort_with_options(
             // or `thinking` as supported parameters. The `thinking` field is
             // only available on the Anthropic Messages API (POST /v1/messages)
             // with a different shape ({"type":"enabled","budget_tokens":N}).
-            // Since CodeWhale routes TelecomJS through the Chat Completions
+            // Since Coding Assistant routes TelecomJS through the Chat Completions
             // path, we must NOT inject these fields — the gateway may silently
             // ignore them or reject the request, and not every gateway model
             // (qwen-max, deepseek-chat, gpt-4o, claude, etc.) accepts the same
@@ -185,10 +185,10 @@ pub fn apply_reasoning_effort_with_options(
             // CSDN 星图 is OpenAI-compatible but documents no provider-owned
             // reasoning dialect; do not invent one.
             ProviderKind::Csdn => {}
-            // The Codewhale API is a passthrough to the account's own
-            // connected provider; it documents no Codewhale-owned
+            // The Coding Assistant API is a passthrough to the account's own
+            // connected provider; it documents no CodingAssistant-owned
             // reasoning-effort translation, so nothing is invented here.
-            ProviderKind::Codewhale => {}
+            ProviderKind::CodingAssistant => {}
             // Concentrate rides the Responses wire (`reasoning.effort`), never
             // these Chat Completions controls.
             ProviderKind::Concentrate => {}
@@ -288,10 +288,10 @@ pub fn apply_reasoning_effort_with_options(
             // CSDN 星图 is OpenAI-compatible but documents no provider-owned
             // reasoning dialect; do not invent one.
             ProviderKind::Csdn => {}
-            // The Codewhale API is a passthrough to the account's own
-            // connected provider; it documents no Codewhale-owned
+            // The Coding Assistant API is a passthrough to the account's own
+            // connected provider; it documents no CodingAssistant-owned
             // reasoning-effort translation, so nothing is invented here.
-            ProviderKind::Codewhale => {}
+            ProviderKind::CodingAssistant => {}
             // Concentrate rides the Responses wire (`reasoning.effort`), never
             // these Chat Completions controls.
             ProviderKind::Concentrate => {}
@@ -415,10 +415,10 @@ pub fn apply_reasoning_effort_with_options(
             // CSDN 星图 is OpenAI-compatible but documents no provider-owned
             // reasoning dialect; do not invent one.
             ProviderKind::Csdn => {}
-            // The Codewhale API is a passthrough to the account's own
-            // connected provider; it documents no Codewhale-owned
+            // The Coding Assistant API is a passthrough to the account's own
+            // connected provider; it documents no CodingAssistant-owned
             // reasoning-effort translation, so nothing is invented here.
-            ProviderKind::Codewhale => {}
+            ProviderKind::CodingAssistant => {}
             // Concentrate rides the Responses wire (`reasoning.effort`), never
             // these Chat Completions controls.
             ProviderKind::Concentrate => {}

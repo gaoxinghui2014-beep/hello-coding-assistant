@@ -162,7 +162,7 @@ async fn lifecycle_followup_rejects_ambiguous_and_invalid_batch_inputs_before_de
 async fn lifecycle_resume_lineage_survives_persist_and_rejects_cycles_and_foreign_hops() {
     let dir = tempdir().unwrap();
     let base = dir.path().canonicalize().unwrap();
-    let state_path = base.join(".codewhale/subagents/state.json");
+    let state_path = base.join(".coding-assistant/subagents/state.json");
     let mut manager = SubAgentManager::new(base.clone(), 6).with_state_path(state_path.clone());
     let (a, _) = manager.insert_test_interrupted_continuable_agent("old", &base, prior_messages());
     let (b, _) =
@@ -461,9 +461,9 @@ fn lifecycle_park_event_sentinel_and_tool_share_recovery_instruction() {
     let sentinel = subagent_done_sentinel(agent_id, &result, false);
     let metadata: Value = serde_json::from_str(
         sentinel
-            .strip_prefix("<codewhale:subagent.done>")
+            .strip_prefix("<coding-assistant:subagent.done>")
             .unwrap()
-            .strip_suffix("</codewhale:subagent.done>")
+            .strip_suffix("</coding-assistant:subagent.done>")
             .unwrap(),
     )
     .unwrap();
@@ -697,7 +697,7 @@ async fn lifecycle_read_only_row_omits_write_progress() {
 async fn lifecycle_continuation_link_is_durable_before_the_child_can_run() {
     let dir = tempdir().unwrap();
     let base = dir.path().canonicalize().unwrap();
-    let path = base.join(".codewhale/subagents/state.json");
+    let path = base.join(".coding-assistant/subagents/state.json");
     let manager = Arc::new(RwLock::new(
         SubAgentManager::new(base.clone(), 4).with_state_path(path.clone()),
     ));
@@ -754,7 +754,7 @@ async fn lifecycle_continuation_link_is_durable_before_the_child_can_run() {
 async fn lifecycle_continuation_persist_failure_rolls_back_worker_and_link() {
     let dir = tempdir().unwrap();
     let base = dir.path().canonicalize().unwrap();
-    let path = base.join(".codewhale/subagents/state.json");
+    let path = base.join(".coding-assistant/subagents/state.json");
     let manager = Arc::new(RwLock::new(
         SubAgentManager::new(base.clone(), 4).with_state_path(path.clone()),
     ));
@@ -1059,7 +1059,7 @@ async fn lifecycle_start_peek_and_status_detail_preserve_fields_and_strip_checkp
         .await
         .expect("start succeeds");
     let start_view = crate::core::engine::tool_result_context_view(
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek-v3.2-128k",
         None,
         "agent",
@@ -1152,7 +1152,7 @@ async fn lifecycle_start_peek_and_status_detail_preserve_fields_and_strip_checkp
         .await
         .expect("peek succeeds");
     let peek_view = crate::core::engine::tool_result_context_view(
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek-v3.2-128k",
         None,
         "agent",
@@ -1183,7 +1183,7 @@ async fn lifecycle_start_peek_and_status_detail_preserve_fields_and_strip_checkp
     assert!(!detail.content.contains("SIG_BASE64_"));
     assert!(!detail.content.contains("thought_signature"));
     let detail_view = crate::core::engine::tool_result_context_view(
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek-v3.2-128k",
         None,
         "agent",
@@ -1406,7 +1406,7 @@ async fn lifecycle_explore_caps_reasoning_and_strips_ungranted_mcp_server_instru
     );
     assert_eq!(worker_route.reasoning_effort.as_deref(), Some("high"));
 
-    let mut pool = crate::mcp::McpPool::new(codewhale_mcp::config::McpConfig::default());
+    let mut pool = crate::mcp::McpPool::new(coding_assistant_mcp::config::McpConfig::default());
     pool.insert_test_connection("github", &["list_prs"], Some("GitHub guidance"));
     pool.insert_test_connection("linear", &["list_issues"], Some("Linear guidance"));
     pool.insert_test_connection(
@@ -1534,7 +1534,7 @@ fn aborted_durable_launch_surfaces_and_logs_reconcile_failure() {
 #[test]
 fn empty_session_close_needs_no_store_but_the_next_write_still_requires_it() {
     let tmp = tempdir().unwrap();
-    let blocked = tmp.path().join(".codewhale");
+    let blocked = tmp.path().join(".coding-assistant");
     std::fs::write(&blocked, b"occupied").unwrap();
     let path = blocked.join("state").join(SUBAGENT_STATE_FILE);
     let mut manager = SubAgentManager::new(tmp.path().to_path_buf(), 2).with_state_path(path);

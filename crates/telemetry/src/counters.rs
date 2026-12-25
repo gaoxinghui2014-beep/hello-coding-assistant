@@ -145,7 +145,7 @@ impl SessionCounters {
     /// return the customer's own `[providers.<name>]` table key when the route
     /// is custom, and `/status` already prints it. `ProviderKind::Custom`
     /// yields the literal `"custom"` and nothing else.
-    pub fn record_provider(&self, provider: codewhale_config::ProviderKind) {
+    pub fn record_provider(&self, provider: coding_assistant_config::ProviderKind) {
         let name = provider.as_str();
         if let Ok(mut providers) = self.providers.lock()
             && !providers.contains(&name)
@@ -158,7 +158,7 @@ impl SessionCounters {
     /// Record one model turn: its provider, model, outcome, tokens and wall time.
     pub fn record_model_turn(
         &self,
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         model: &str,
         outcome: TurnOutcome,
         tokens: TurnTokens,

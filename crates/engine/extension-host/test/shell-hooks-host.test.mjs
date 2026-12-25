@@ -16,7 +16,7 @@ function composition(t,dialect,{bad=false}={}) {
  const spec={version:1,layers:[{path:'base.json',sha256:hash(layer),source:layer}],modules:[],files:{'hooks.json':hash(config)}}
  writeFileSync(join(root,'composition.json'),JSON.stringify(spec))
  const entry=join(root,'index.mjs')
- writeFileSync(entry,`import {mountReviewedComposition} from '@codewhale/dsh-composition';import spec from './composition.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
+ writeFileSync(entry,`import {mountReviewedComposition} from '@coding-assistant/dsh-composition';import spec from './composition.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
  if(bad)writeFileSync(join(root,'source','hooks.json'),'{}')
  return entry
 }

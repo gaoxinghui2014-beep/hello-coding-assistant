@@ -1,4 +1,4 @@
-pub(crate) use codewhale_engine::test_support::*;
+pub(crate) use coding_assistant_engine::test_support::*;
 
 #[cfg(unix)]
 mod tests {
@@ -6,8 +6,8 @@ mod tests {
     use std::time::UNIX_EPOCH;
 
     /// Tripwire for the leak this module exists to prevent: run a sample of
-    /// the tests that once wrote `~/.codewhale` in a child process whose
-    /// *ambient* `HOME` and `CODEWHALE_HOME` are a seeded, read-only sentinel,
+    /// the tests that once wrote `~/.coding-assistant` in a child process whose
+    /// *ambient* `HOME` and `CODING_ASSISTANT_HOME` are a seeded, read-only sentinel,
     /// then require both that they pass and that the sentinel is byte-for-byte
     /// as it was. A test that writes the ambient home without sealing its own
     /// fails here by name, instead of silently rewriting a developer's profile.
@@ -15,14 +15,14 @@ mod tests {
     /// The sample covers one test per resolver class that leaked
     /// (`App::new`, command dispatch, sessions, snapshots, plugin bundles,
     /// credentials, the `/import-claude` report). To sweep a whole family,
-    /// set `CODEWHALE_TEST_AMBIENT_HOME_FILTER` to a libtest filter such as
+    /// set `CODING_ASSISTANT_TEST_AMBIENT_HOME_FILTER` to a libtest filter such as
     /// `commands::`; that takes minutes, which is why it is not the default.
     #[test]
     fn ambient_home_survives_a_sample_of_state_touching_tests() {
         use std::os::unix::fs::PermissionsExt;
 
-        const PROBE_ENV: &str = "CODEWHALE_TEST_AMBIENT_HOME_PROBE";
-        const FILTER_ENV: &str = "CODEWHALE_TEST_AMBIENT_HOME_FILTER";
+        const PROBE_ENV: &str = "CODING_ASSISTANT_TEST_AMBIENT_HOME_PROBE";
+        const FILTER_ENV: &str = "CODING_ASSISTANT_TEST_AMBIENT_HOME_FILTER";
         const SAMPLE: &[&str] = &[
             "commands::contract::tests::bundle_construction_performs_no_eager_work",
             "commands::contract::tests::skill_group_snapshot_list_and_restore_roundtrip",
@@ -97,7 +97,7 @@ mod tests {
 
         let sentinel = tempfile::tempdir().expect("sentinel tempdir");
         let home = sentinel.path().join("home");
-        let codewhale_home = sentinel.path().join("codewhale-home");
+        let coding_assistant_home = sentinel.path().join("coding-assistant-home");
         // Content a leaking test would read, rewrite or migrate.
         for (relative, body) in [
             (
@@ -105,17 +105,17 @@ mod tests {
                 "# someone's Claude instructions\n",
             ),
             ("home/.claude.json", "{\"mcpServers\":{}}\n"),
-            ("home/.codewhale/instructions.md", "# real instructions\n"),
+            ("home/.coding-assistant/instructions.md", "# real instructions\n"),
             ("home/.deepseek/config.toml", "model = \"keep-me\"\n"),
             ("home/.deepseek/sessions/legacy.json", "{}\n"),
-            ("codewhale-home/instructions.md", "# real instructions\n"),
-            ("codewhale-home/sessions/keep.json", "{}\n"),
+            ("coding-assistant-home/instructions.md", "# real instructions\n"),
+            ("coding-assistant-home/sessions/keep.json", "{}\n"),
         ] {
             let path = sentinel.path().join(relative);
             std::fs::create_dir_all(path.parent().expect("sentinel parent")).expect("seed dir");
             std::fs::write(path, body).expect("seed file");
         }
-        assert!(home.is_dir() && codewhale_home.is_dir());
+        assert!(home.is_dir() && coding_assistant_home.is_dir());
         let before = listing(sentinel.path());
         set_readonly(sentinel.path(), true);
 
@@ -130,10 +130,10 @@ mod tests {
             .env(PROBE_ENV, "1")
             .env("HOME", &home)
             .env("USERPROFILE", &home)
-            .env("CODEWHALE_HOME", &codewhale_home)
+            .env("CODING_ASSISTANT_HOME", &coding_assistant_home)
             .env_remove("HOMEDRIVE")
             .env_remove("HOMEPATH")
-            .env_remove("CODEWHALE_CONFIG_PATH")
+            .env_remove("CODING_ASSISTANT_CONFIG_PATH")
             .env_remove("DEEPSEEK_CONFIG_PATH")
             .env_remove("DEEPSEEK_HOME")
             .output();

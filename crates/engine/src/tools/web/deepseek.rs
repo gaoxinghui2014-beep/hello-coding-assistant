@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use codewhale_net::guard::PrivateTargets;
-use codewhale_runtime::config::SearchProvider;
+use coding_assistant_net::guard::PrivateTargets;
+use coding_assistant_runtime::config::SearchProvider;
 use reqwest::Url;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -175,7 +175,7 @@ async fn fetch_at(
 mod tests {
     use super::super::consent::{ChosenSearch, ThirdPartySearch, with_chosen_search};
     use super::*;
-    use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
     use wiremock::matchers::{body_json, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 

@@ -12,21 +12,21 @@ use crate::tools::approval_cache::CREATOR_HUMAN_APPROVAL_KEY_PREFIX;
 use crate::tools::spec::{ToolError, ToolResult};
 use crate::tools::subagent::SubAgentRuntime;
 use crate::tools::subagent::engine::ChildAuthority;
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
-use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
-use codewhale_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
+use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+use coding_assistant_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
 };
-use codewhale_runtime::config::{AutoReviewConfig, AutoReviewRuleConfig};
-use codewhale_skill_install::bounded_tar::test_archives::archive_from_entries;
+use coding_assistant_runtime::config::{AutoReviewConfig, AutoReviewRuleConfig};
+use coding_assistant_skill_install::bounded_tar::test_archives::archive_from_entries;
 use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::net::TcpListener;
@@ -55,7 +55,7 @@ impl GateFixture {
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("ws");
         let user_plugins_dir = temp.path().join("user-plugins");
-        let workspace_plugins_dir = workspace.join(".codewhale/plugins");
+        let workspace_plugins_dir = workspace.join(".coding-assistant/plugins");
         let builtin_dir = temp.path().join("builtin-plugins");
         let state_path = temp.path().join("state/plugin-state.json");
         fs::create_dir_all(&workspace).expect("workspace");
@@ -1451,9 +1451,9 @@ async fn plan_never_background_subagent_and_nested_calls_refuse_plugin_changes()
         Engine::new_with_model_client(parent_cfg, &config, parent_mock);
     let api = Config::default().with_legacy_root(Some("creator-gate-child".into()), None);
     let client = parent_engine
-        .codewhale_client
+        .coding_assistant_client
         .clone()
-        .unwrap_or_else(|| crate::client::CodewhaleClient::new(&api).expect("stub client"));
+        .unwrap_or_else(|| crate::client::CodingAssistantClient::new(&api).expect("stub client"));
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: DEFAULT_TEXT_MODEL.into(),
@@ -1525,7 +1525,7 @@ async fn plan_never_background_subagent_and_nested_calls_refuse_plugin_changes()
         child_cfg,
         &api,
         child_authority,
-        codewhale_models::SystemPrompt::Text("child".into()),
+        coding_assistant_models::SystemPrompt::Text("child".into()),
         None,
     )
     .expect("child engine");

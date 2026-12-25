@@ -21,7 +21,7 @@ use ratatui::{Terminal, backend::TestBackend};
 
 use crate::tui::app::App;
 use crate::tui::history::HistoryCell;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 fn frame_app() -> App {
     let mut app = crate::tui::test_support::test_app_with_options(crate::tui::app::TuiOptions {
@@ -32,11 +32,11 @@ fn frame_app() -> App {
     });
     app.onboarding = crate::tui::app::OnboardingState::None;
     app.launch.visible = false;
-    app.ui_locale = codewhale_localization::Locale::En;
-    app.metrics_line = codewhale_runtime::config::ChromeRowPreset::Full;
+    app.ui_locale = coding_assistant_localization::Locale::En;
+    app.metrics_line = coding_assistant_runtime::config::ChromeRowPreset::Full;
     app.status_items.extend([
-        codewhale_runtime::config::StatusItem::SessionMetrics,
-        codewhale_runtime::config::StatusItem::Tokens,
+        coding_assistant_runtime::config::StatusItem::SessionMetrics,
+        coding_assistant_runtime::config::StatusItem::Tokens,
     ]);
     // The posture bar's permission chip carries the filesystem-scope notice
     // (`files: workspace (unenforced)`) whenever no sandbox backend can
@@ -56,9 +56,9 @@ fn frame_app() -> App {
 
 fn subagent(
     id: &str,
-    status: codewhale_engine::tools::subagent::SubAgentStatus,
-) -> codewhale_engine::tools::subagent::SubAgentResult {
-    codewhale_engine::tools::subagent::SubAgentResult {
+    status: coding_assistant_engine::tools::subagent::SubAgentStatus,
+) -> coding_assistant_engine::tools::subagent::SubAgentResult {
+    coding_assistant_engine::tools::subagent::SubAgentResult {
         usage: None,
         name: id.to_string(),
         agent_id: id.to_string(),
@@ -66,8 +66,8 @@ fn subagent(
         fork_context: false,
         workspace: None,
         git_branch: None,
-        agent_type: codewhale_agent_contract::role::FleetRole::Worker,
-        assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+        agent_type: coding_assistant_agent_contract::role::FleetRole::Worker,
+        assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
             native_preset: None,
             objective: format!("objective-{id}"),
             role: Some("worker".to_string()),
@@ -105,11 +105,11 @@ fn working_app() -> App {
     app.subagent_cache = vec![
         subagent(
             "agent_a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
         subagent(
             "agent_b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
     ];
     app.session_metrics
@@ -321,7 +321,7 @@ fn idle_frame_keeps_two_chrome_rows_and_last_turn_metrics() {
 #[test]
 fn context_cap_warns_once_in_the_posture_bar() {
     let mut app = working_app();
-    app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(60),
         ..Default::default()
     });
@@ -352,7 +352,7 @@ fn context_cap_warns_once_in_the_posture_bar() {
 /// displaced by the choice.
 #[test]
 fn row_presets_reclaim_rows_and_quiet_them_in_the_composed_frame() {
-    use codewhale_runtime::config::ChromeRowPreset;
+    use coding_assistant_runtime::config::ChromeRowPreset;
     // 160 columns joins the blocker sizes above: the working clock's two
     // halves only both fit beside the pinned unenforced-scope permission
     // chip from that width up, and this test asserts the full row's clocks.
@@ -451,7 +451,7 @@ fn row_presets_reclaim_rows_and_quiet_them_in_the_composed_frame() {
 #[test]
 fn statusline_full_frame_presets_preserve_transcript_composer_and_hitboxes() {
     use crate::tui::tideline::{InteractionAction, InteractionTargetId};
-    use codewhale_runtime::config::{ChromeRowPreset, StatusItem};
+    use coding_assistant_runtime::config::{ChromeRowPreset, StatusItem};
     use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
     use ratatui::layout::Position;
 
@@ -676,9 +676,9 @@ fn statusline_full_frame_presets_preserve_transcript_composer_and_hitboxes() {
 /// any width, and a partly priced one shows exactly the confirmed amount.
 #[test]
 fn statusline_cost_shows_confirmed_dollars_only() {
-    use codewhale_config::ProviderKind;
-    use codewhale_engine::route_billing::{BillingPresentation, UsageChip};
-    use codewhale_runtime::config::{ChromeRowPreset, StatusItem};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_engine::route_billing::{BillingPresentation, UsageChip};
+    use coding_assistant_runtime::config::{ChromeRowPreset, StatusItem};
 
     for (width, height) in [(40, 12), (60, 16), (80, 24), (100, 32)] {
         let mut app = frame_app();
@@ -689,7 +689,7 @@ fn statusline_cost_shows_confirmed_dollars_only() {
         app.set_provider_identity(ProviderKind::Custom, "my-gateway");
         app.active_route_base_url = "https://gateway.example/v1".to_string();
         app.model = "vendor-model-x".to_string();
-        app.reasoning_effort = codewhale_engine::reasoning_preference::ReasoningEffort::High;
+        app.reasoning_effort = coding_assistant_engine::reasoning_preference::ReasoningEffort::High;
         app.billing_presentation = BillingPresentation::Unknown;
         app.session.cost_coverage_unknown_legacy = true;
         app.status_items = vec![StatusItem::ContextPercent, StatusItem::Cost];
@@ -748,9 +748,9 @@ fn statusline_cost_shows_confirmed_dollars_only() {
 #[test]
 fn statusline_full_frame_context_reading_updates_below_and_at_warning() {
     use crate::tui::tideline::InteractionTargetId;
-    use codewhale_models::{ContentBlock, Message, Role};
-    use codewhale_palette::ChromeInk;
-    use codewhale_runtime::config::{ChromeRowPreset, StatusItem};
+    use coding_assistant_models::{ContentBlock, Message, Role};
+    use coding_assistant_palette::ChromeInk;
+    use coding_assistant_runtime::config::{ChromeRowPreset, StatusItem};
 
     for (width, height) in [(40, 12), (60, 16), (80, 24), (100, 32)] {
         let mut app = frame_app();
@@ -782,7 +782,7 @@ fn statusline_full_frame_context_reading_updates_below_and_at_warning() {
             } else {
                 (used as f64 * 100.0 / f64::from(pct)).round() as u64
             };
-            app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+            app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
                 context_tokens: Some(window),
                 ..Default::default()
             });
@@ -807,16 +807,16 @@ fn statusline_full_frame_context_reading_updates_below_and_at_warning() {
             // Attention, not Failure: the posture bar calls this same >= 80
             // threshold Attention, and the two must not disagree one row apart.
             let value_fg = if pct >= 80 {
-                codewhale_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Attention)
+                coding_assistant_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Attention)
                     .fg
                     .unwrap()
             } else {
-                codewhale_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Info)
+                coding_assistant_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Info)
                     .fg
                     .unwrap()
             };
             let label_fg = if pct >= 80 {
-                codewhale_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Attention)
+                coding_assistant_palette::grammar::chrome_style(&app.ui_theme, ChromeInk::Attention)
                     .fg
                     .unwrap()
             } else {

@@ -11,9 +11,9 @@
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::ChromeInk;
-use codewhale_tui_kit::glyphs;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::ChromeInk;
+use coding_assistant_tui_kit::glyphs;
 
 /// What happened to the automation or its run. Drives the card's ink; the
 /// visible verb phrase comes from the producer (localized at construction).
@@ -150,7 +150,7 @@ impl AutomationCell {
     /// Render the one-line card at `width`. The card never wraps: the detail
     /// segment sheds first, then the name/verb truncate.
     pub(crate) fn render(&self, width: u16) -> Vec<Line<'static>> {
-        let color = self.kind.chrome_ink().color(&codewhale_palette::UI_THEME);
+        let color = self.kind.chrome_ink().color(&coding_assistant_palette::UI_THEME);
         let bullet_width = 2usize; // `● ` — the charter's current marker + space
         let budget = usize::from(width).saturating_sub(bullet_width);
         let mut text = self.name.clone();
@@ -158,11 +158,11 @@ impl AutomationCell {
             text.push(' ');
             text.push_str(&self.verb);
         }
-        let text = codewhale_localization::truncate_to_width(&text, budget);
+        let text = coding_assistant_localization::truncate_to_width(&text, budget);
         let used = unicode_width::UnicodeWidthStr::width(text.as_str());
         let detail = self.detail.as_deref().and_then(|detail| {
             let remaining = budget.saturating_sub(used + 2);
-            (remaining > 0).then(|| codewhale_localization::truncate_to_width(detail, remaining))
+            (remaining > 0).then(|| coding_assistant_localization::truncate_to_width(detail, remaining))
         });
         let mut spans = vec![
             Span::styled(
@@ -174,7 +174,7 @@ impl AutomationCell {
         if let Some(detail) = detail {
             spans.push(Span::styled(
                 format!("  {detail}"),
-                Style::default().fg(codewhale_palette::TEXT_DIM),
+                Style::default().fg(coding_assistant_palette::TEXT_DIM),
             ));
         }
         vec![Line::from(spans)]
@@ -225,7 +225,7 @@ mod tests {
     /// genuinely crashed run, never a report job.
     #[test]
     fn no_automation_receipt_ink_spends_failure_red_but_the_crashed_run() {
-        for theme_id in codewhale_palette::SELECTABLE_THEMES {
+        for theme_id in coding_assistant_palette::SELECTABLE_THEMES {
             let theme = theme_id.ui_theme();
             for kind in [
                 AutomationCellKind::Fired,
@@ -268,7 +268,7 @@ mod tests {
 
     /// Golden contract for the fired/completed cards (spec §6 Slice 1
     /// accept), following `golden_harness.rs`. Re-bless with
-    /// `CODEWHALE_BLESS_GOLDENS=1`.
+    /// `CODING_ASSISTANT_BLESS_GOLDENS=1`.
     #[test]
     fn receipt_cards_match_goldens() {
         let fired = AutomationCell::event(

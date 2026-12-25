@@ -262,7 +262,7 @@ fn optional_delay_arg(input: &Value, key: &str) -> Result<Option<i64>, ToolError
     if raw.is_null() {
         return Ok(None);
     }
-    let value = codewhale_tools::json_nonnegative_integer(raw).ok_or_else(|| {
+    let value = coding_assistant_tools::json_nonnegative_integer(raw).ok_or_else(|| {
         ToolError::invalid_input(format!(
             "send_later schedule: `{key}` must be a positive integer"
         ))

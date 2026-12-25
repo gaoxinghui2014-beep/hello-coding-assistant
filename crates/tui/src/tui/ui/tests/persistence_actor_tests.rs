@@ -6,7 +6,7 @@ async fn successful_completed_commit_retires_skipped_snapshot_notice() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let sessions_dir = tmp.path().join("sessions");
     let manager = SessionManager::new(sessions_dir).expect("manager");
-    let mut session = codewhale_engine::session_manager::create_saved_session_with_mode(
+    let mut session = coding_assistant_engine::session_manager::create_saved_session_with_mode(
         &[],
         "deepseek-v4-pro",
         tmp.path(),
@@ -20,7 +20,7 @@ async fn successful_completed_commit_retires_skipped_snapshot_notice() {
             .expect("native fresh source"),
     );
     session
-        .capture_publication(codewhale_engine::session_manager::SessionWriteOwner::control())
+        .capture_publication(coding_assistant_engine::session_manager::SessionWriteOwner::control())
         .expect("native producer");
     let session_id = session.metadata.id.clone();
     let (handle, task) = persistence_actor::spawn_persistence_actor(manager);

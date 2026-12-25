@@ -1,10 +1,10 @@
 //! The one place provider credential precedence is decided.
 //!
 //! Ported from pi-mono `packages/ai/src/auth/resolve.ts` (MIT, Copyright (c)
-//! 2025 Mario Zechner; full notice in `codewhale_runtime::credentials`). The idea taken is
+//! 2025 Mario Zechner; full notice in `coding_assistant_runtime::credentials`). The idea taken is
 //! pi's: a single resolver, one precedence rule stated in a doc comment beside
 //! it, and a result that names the place it resolved from. The walk itself is
-//! CodeWhale's — it is the former body of `has_api_key_for`, moved here
+//! Coding Assistant's — it is the former body of `has_api_key_for`, moved here
 //! unchanged in order so no existing decision changes, with a
 //! [`CredentialSource`] attached to each outcome.
 //!
@@ -14,10 +14,10 @@
 //! outranks durable and ambient sources. Required account ownership forbids
 //! every fallback.**
 //!
-//! CodeWhale's order below is that rule instantiated over the stores it
+//! Coding Assistant's order below is that rule instantiated over the stores it
 //! actually has. Reading top to bottom:
 //!
-//! 1. Required Codewhale account model ownership, with no fallback.
+//! 1. Required Coding Assistant account model ownership, with no fallback.
 //! 2. A process-only session key for the exact provider identity and endpoint,
 //!    subject to the durable secret store's route eligibility rules.
 //! 3. `auth_mode = "none"` — the route sends no credential at all.
@@ -25,19 +25,19 @@
 //! 5. `[providers.<name>] api_key_env` — a credential the route *names*.
 //! 6. An ambient provider environment variable (official endpoints only).
 //! 7. Provider-owned login state: an explicitly consented supported external
-//!    CLI credential file (Codex or DeepSeek Harness) or CodeWhale's own xAI
+//!    CLI credential file (Codex or DeepSeek Harness) or Coding Assistant's own xAI
 //!    OAuth storage.
 //! 8. A keyless self-hosted / loopback route.
 //! 9. `[providers.<name>] api_key` in the config file.
-//! 10. CodeWhale's durable secret store.
+//! 10. Coding Assistant's durable secret store.
 //! 11. The root `api_key` compatibility slot.
-//! 12. The user-global `~/.codewhale/config.toml`.
-//! 13. Codewhale account model access when no owner is required.
+//! 12. The user-global `~/.coding-assistant/config.toml`.
+//! 13. Coding Assistant account model access when no owner is required.
 //!
 //! Two departures from pi are deliberate and load-bearing here:
 //!
 //! * Ambient env outranks the secret store for a *named* binding (step 5) and
-//!   for official-endpoint provider variables (step 6). That is CodeWhale's
+//!   for official-endpoint provider variables (step 6). That is Coding Assistant's
 //!   existing, documented behavior and users depend on it; changing it is not
 //!   in this lane's scope. It is stated here so it is at least *visible*.
 //! * External CLI credential files are only ever consulted through
@@ -63,10 +63,10 @@
 //! only a [`CredentialSource`] label. Every probe that needs a value calls an
 //! existing helper and discards the value with `.is_some()`.
 
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::*;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::*;
 
-use codewhale_engine::provider_readiness::has_api_key_for;
+use coding_assistant_engine::provider_readiness::has_api_key_for;
 
 use crate::test_support::EnvVarGuard;
 
@@ -84,7 +84,7 @@ fn has_api_key_for_agrees_with_the_resolver_for_every_provider() {
         .custom
         .insert(
             "custom".into(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 kind: Some("openai-compatible".into()),
                 base_url: Some("http://localhost:1234/v1".into()),
                 model: Some("fixture-model".into()),
@@ -119,7 +119,7 @@ fn unconsented_external_candidates_are_never_probed() {
     let _auth = EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
     let _access = EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
     let _legacy_access = EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
-    let _cli_key = EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let config = {
         let __cw_config_init_0_0 = Some("openai-codex".to_string());
         let mut __cw_config_init_0_value: Config = Config::default();
@@ -127,7 +127,7 @@ fn unconsented_external_candidates_are_never_probed() {
         __cw_config_init_0_value
     };
 
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
     let resolution = resolve_credential_source(
         &config,
         &(config).test_identity_for_kind(ProviderKind::OpenaiCodex),
@@ -139,7 +139,7 @@ fn unconsented_external_candidates_are_never_probed() {
     ));
     let checked = resolution.checked_places();
     assert!(
-        checked.contains("Codewhale-owned ChatGPT sign-in"),
+        checked.contains("CodingAssistant-owned ChatGPT sign-in"),
         "the probe names the owned connection without accessing external state: {checked}"
     );
     assert!(
@@ -147,7 +147,7 @@ fn unconsented_external_candidates_are_never_probed() {
         "no stat means no existence claim: {checked}"
     );
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
         (0, 0, 0, 0, 0),
         "resolution must not touch external credential state"
     );
@@ -170,16 +170,16 @@ fn chatgpt_resolution_does_not_import_even_consented_external_files() {
     let _auth = EnvVarGuard::set("OPENAI_CODEX_AUTH_FILE", &codex_path);
     let _access = EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
     let _legacy_access = EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
-    let _cli_key = EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let config = {
         let __cw_config_init_1_0 = Some("openai-codex".to_string());
         let __cw_config_init_1_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::OpenaiCodex,
-                        codewhale_config::ExternalCredentialSource::CodexCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::OpenaiCodex,
+                        coding_assistant_config::ExternalCredentialSource::CodexCli,
                         codex_path.clone(),
                     ),
                 ),
@@ -193,7 +193,7 @@ fn chatgpt_resolution_does_not_import_even_consented_external_files() {
         __cw_config_init_1_value
     };
 
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
     let resolution = resolve_credential_source(
         &config,
         &(config).test_identity_for_kind(ProviderKind::OpenaiCodex),
@@ -206,12 +206,12 @@ fn chatgpt_resolution_does_not_import_even_consented_external_files() {
     assert!(
         resolution
             .checked_places()
-            .contains("Codewhale-owned ChatGPT sign-in"),
-        "the probe requires Codewhale sign-in despite external consent: {}",
+            .contains("CodingAssistant-owned ChatGPT sign-in"),
+        "the probe requires Coding Assistant sign-in despite external consent: {}",
         resolution.checked_places()
     );
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
         (0, 0, 0, 0, 0),
         "external consent cannot authorize the public ChatGPT API"
     );
@@ -220,7 +220,7 @@ fn chatgpt_resolution_does_not_import_even_consented_external_files() {
         &(config).test_identity_for_kind(ProviderKind::OpenaiCodex)
     ));
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
         (0, 0, 0, 0, 0),
         "has_api_key_for never reads another client credential"
     );

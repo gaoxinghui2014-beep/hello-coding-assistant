@@ -7,18 +7,18 @@ use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use serde_json::{Value, json};
 
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 use crate::llm_client::{LlmError, RetryConfig, sanitize_http_error_body, with_retry};
 use crate::tools::spec::{
     ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec, required_str,
 };
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::VisionModelConfig;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::VisionModelConfig;
 
 pub struct ImageAnalyzeTool {
     config: VisionModelConfig,
     client: anyhow::Result<reqwest::Client>,
-    route_client: Option<CodewhaleClient>,
+    route_client: Option<CodingAssistantClient>,
 }
 
 /// Total envelope for one image_analyze call, retry attempts and response
@@ -51,7 +51,7 @@ impl ImageAnalyzeTool {
     #[must_use]
     pub fn new_with_route_client(
         config: VisionModelConfig,
-        route_client: Option<CodewhaleClient>,
+        route_client: Option<CodingAssistantClient>,
     ) -> Self {
         let client = (|| -> anyhow::Result<reqwest::Client> {
             let builder = crate::platform_client_builder()
@@ -214,8 +214,8 @@ impl ImageAnalyzeTool {
         if !Self::is_xiaomi_mimo_model(model) || model.contains('/') {
             return self.config.model.clone();
         }
-        codewhale_config::route::resolve_model(
-            codewhale_config::ProviderKind::XiaomiMimo,
+        coding_assistant_config::route::resolve_model(
+            coding_assistant_config::ProviderKind::XiaomiMimo,
             model,
             None,
         )
@@ -673,10 +673,10 @@ mod tests {
     fn vision_vendor_pin_requires_the_matching_bound_route() {
         let _lock = crate::test_support::lock_test_env();
         let base_url = "http://127.0.0.1:18080/v1";
-        let client = CodewhaleClient::new(&{
+        let client = CodingAssistantClient::new(&{
             let __cw_config_init_0_0 = Some("openrouter".to_string());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openrouter: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("fixture-openrouter-key".to_string()),
                     base_url: Some(base_url.to_string()),
                     model: Some("fixture/vision".to_string()),
@@ -685,7 +685,7 @@ mod tests {
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_0_value.provider = __cw_config_init_0_0;
             __cw_config_init_0_value.providers = __cw_config_init_0_1;
@@ -724,22 +724,22 @@ mod tests {
     fn matched_vision_route_uses_bound_client_window_cap() {
         let _lock = crate::test_support::lock_test_env();
         let _canonical =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_MAX_OUTPUT_TOKENS", "384000");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MAX_OUTPUT_TOKENS", "384000");
         let base_url = "http://127.0.0.1:18080/v1".to_string();
         let model = "DeepSeek-V4-Flash".to_string();
-        let client = CodewhaleClient::new(&{
+        let client = CodingAssistantClient::new(&{
             let __cw_config_init_1_0 = Some("vllm".to_string());
-            let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                vllm: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                vllm: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some(base_url.clone()),
                     model: Some(model.clone()),
                     context_window: Some(327_680),
-                    ..codewhale_runtime::config::ProviderConfig::default()
+                    ..coding_assistant_runtime::config::ProviderConfig::default()
                 },
-                ..codewhale_runtime::config::ProvidersConfig::default()
+                ..coding_assistant_runtime::config::ProvidersConfig::default()
             });
-            let mut __cw_config_init_1_value: codewhale_runtime::config::Config =
-                codewhale_runtime::config::Config::default();
+            let mut __cw_config_init_1_value: coding_assistant_runtime::config::Config =
+                coding_assistant_runtime::config::Config::default();
             __cw_config_init_1_value.provider = __cw_config_init_1_0;
             __cw_config_init_1_value.providers = __cw_config_init_1_1;
             __cw_config_init_1_value

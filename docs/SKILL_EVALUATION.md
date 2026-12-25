@@ -4,14 +4,14 @@
 
 NVIDIA's [NeMo Skills](https://github.com/NVIDIA-NeMo/Skills) primarily supports
 synthetic data generation, model training, and model evaluation. The closer
-fit for Codewhale is NeMo Platform's
+fit for Coding Assistant is NeMo Platform's
 [Agent Optimizer](https://docs.nvidia.com/nemo-platform/latest/documentation/agents/optimize-agents/run-the-agent-optimizer):
 its `nemo agents optimize-skills` flow evaluates a baseline, edits a configured
 skills directory, reevaluates, and accepts improvements against the baseline.
 It requires its platform services, agent/provider configuration, and evaluation
-setup; it is not a drop-in Codewhale runtime.
+setup; it is not a drop-in Coding Assistant runtime.
 
-Use that experiment design around Codewhale's existing Engine. Keep provider,
+Use that experiment design around Coding Assistant's existing Engine. Keep provider,
 model, tool definitions, permissions, fixtures, and task prompts fixed while
 changing one skill. Start with `debug`, `handoff`, and `verify`, which affect
 task completion and continuity directly. Preserve the baseline and candidate
@@ -36,7 +36,7 @@ development set, then evaluate the frozen candidate against the untouched
 holdout with repeated paired runs. Promote only an improvement that survives
 those runs and the normal source gates. Keep the previous version for rollback.
 
-Codewhale's `crates/app-server/src/eval.rs` provides deterministic tool-loop checks;
+Coding Assistant's `crates/app-server/src/eval.rs` provides deterministic tool-loop checks;
 it does not measure model skill quality. Existing Engine, skill-discovery,
 plugin-lifecycle, and compaction survival tests are prerequisite checks. A
 real provider comparison is a separate, bounded-cost experiment. No model

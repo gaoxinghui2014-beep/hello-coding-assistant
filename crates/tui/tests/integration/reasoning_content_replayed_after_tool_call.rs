@@ -2,8 +2,8 @@ use futures_util::StreamExt;
 
 use crate::llm_client::LlmClient;
 use crate::llm_client::mock::{MockLlmClient, canned};
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, MessageRequest};
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, MessageRequest};
 
 fn user_message(text: &str) -> Message {
     Message {

@@ -1,6 +1,6 @@
 //! Model-facing Workflow runner over the live sub-agent runtime.
 //!
-//! The Python VM stays in `codewhale-workflow-py`; this module supplies the TUI
+//! The Python VM stays in `coding-assistant-workflow-py`; this module supplies the TUI
 //! driver that turns each `task(...)` call into a real `SubAgentManager` spawn.
 
 mod candidate_host;
@@ -15,8 +15,8 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use codewhale_workflow::{FleetRoleMap, resolve_workflow_agent};
-use codewhale_workflow_py::{
+use coding_assistant_workflow::{FleetRoleMap, resolve_workflow_agent};
+use coding_assistant_workflow_py::{
     DriverError, ProgressEvent, SCHEMA_RAW_PREVIEW_CHARS, SpawnedTask, TaskCompletion, TaskRequest,
     WORKFLOW_MAX_CONCURRENT, WorkflowDriver, WorkflowRunCancel, WorkflowVm,
 };
@@ -44,8 +44,8 @@ use crate::work_graph::{
     CancelOutcome, EvidenceKind, EvidenceRef, OperationIntent, OperationObservation,
     OperationOwnerSnapshot, OwnerState, SharedWorkRuntime,
 };
-use codewhale_agent_contract::role::public_role_label;
-use codewhale_util::utils::spawn_supervised;
+use coding_assistant_agent_contract::role::public_role_label;
+use coding_assistant_util::utils::spawn_supervised;
 use verified_candidate::{VerifiedCandidateEvaluator, authorized_workflow_source};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,7 +60,7 @@ pub(super) enum IrWorkflowRunStatus {
 }
 
 /// Model-facing run-record payloads carry only the newest events; the full
-/// stream persists per-event in `.codewhale/workflow-runs.jsonl` (#2974).
+/// stream persists per-event in `.coding-assistant/workflow-runs.jsonl` (#2974).
 const WORKFLOW_RESULT_EVENTS_TAIL: usize = 50;
 /// Bounded tail for free-form progress lines in model-facing payloads.
 const WORKFLOW_RESULT_PROGRESS_TAIL: usize = 20;
@@ -344,7 +344,7 @@ fn finish_workflow_controller(state: &WorkflowWorkspaceState, record: &WorkflowR
             report.as_deref(),
         );
         let payload =
-            format!("{summary}\n<codewhale:subagent.done>{receipt}</codewhale:subagent.done>");
+            format!("{summary}\n<coding-assistant:subagent.done>{receipt}</coding-assistant:subagent.done>");
         debug_assert!(payload.len() <= WORKFLOW_COMPLETION_MAX_BYTES);
         send_terminal_event(
             tx,
@@ -716,7 +716,7 @@ struct WorkflowTaskStartedEvent {
     /// when a Router made it. `default` keeps events written before this field
     /// existed — and every legacy/non-fleet task — readable unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    fleet_receipt: Option<codewhale_workflow::FleetTaskReceipt>,
+    fleet_receipt: Option<coding_assistant_workflow::FleetTaskReceipt>,
 }
 
 impl WorkflowUiEventKind {
@@ -834,7 +834,7 @@ impl WorkflowRunRecord {
     /// Record one event, bounding retention to the newest
     /// `WORKFLOW_RUN_EVENTS_MAX_RETAINED` entries (#2974). Every event is
     /// journaled per-line at record time, so evicted entries remain
-    /// available in `.codewhale/workflow-runs.jsonl`.
+    /// available in `.coding-assistant/workflow-runs.jsonl`.
     fn push_event(&mut self, event: WorkflowUiEvent) {
         self.events_total = self.events_total.saturating_add(1);
         self.events.push(event);
@@ -1128,7 +1128,7 @@ impl ToolSpec for WorkflowTool {
                 },
                 "source_path": {
                     "type": "string",
-                    "description": "Path to a .workflow.py script inside the workspace or ~/.codewhale/workflows. Use instead of script for checked-in workflows."
+                    "description": "Path to a .workflow.py script inside the workspace or ~/.coding-assistant/workflows. Use instead of script for checked-in workflows."
                 },
                 "source_sha256": {
                     "type": "string",
@@ -1136,7 +1136,7 @@ impl ToolSpec for WorkflowTool {
                 },
                 "fleet": {
                     "type": "string",
-                    "description": "Named Fleet from $CODEWHALE_HOME/fleets/, <workspace>/.codewhale/fleets/, or checked-in <workspace>/fleets/; qualified origin/name accepted (codewhale_home, workspace, workspace_root). Exact Fleets freeze member identity, route, and reasoning. Runtime derives authority from role and live parent; per-task route/authority overrides are rejected."
+                    "description": "Named Fleet from $CODING_ASSISTANT_HOME/fleets/, <workspace>/.coding-assistant/fleets/, or checked-in <workspace>/fleets/; qualified origin/name accepted (coding_assistant_home, workspace, workspace_root). Exact Fleets freeze member identity, route, and reasoning. Runtime derives authority from role and live parent; per-task route/authority overrides are rejected."
                 },
                 "args": {
                     "anyOf": [
@@ -1215,7 +1215,7 @@ impl ToolSpec for WorkflowTool {
         // `wait`, `list`, `inspect`, `stop`, and `abort`, and its reject arm
         // embeds the model's string verbatim.
         let action = parse_workflow_action(&input)?;
-        codewhale_telemetry::session_counters().bump(codewhale_telemetry::Counter::WorkflowRun);
+        coding_assistant_telemetry::session_counters().bump(coding_assistant_telemetry::Counter::WorkflowRun);
         match action {
             WorkflowAction::Start => {
                 let wait = optional_bool(&input, "wait", false)?;
@@ -1451,9 +1451,9 @@ async fn start_workflow(
     if read_only_envelope {
         runtime.allow_shell = false;
         runtime.accept_edits = false;
-        runtime.context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+        runtime.context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         runtime.context.elevated_sandbox_policy =
-            Some(codewhale_sandbox::SandboxPolicy::ReadOnly {
+            Some(coding_assistant_sandbox::SandboxPolicy::ReadOnly {
                 network_access: false,
             });
         runtime.context.auto_approve = false;
@@ -1747,7 +1747,7 @@ impl WorkflowFleetBinding {
 fn workflow_fleet_binding(
     name: &str,
     workspace: &std::path::Path,
-    api_config: Option<&codewhale_runtime::config::Config>,
+    api_config: Option<&coding_assistant_runtime::config::Config>,
     accounting_origin: Option<crate::cost_status::NativeUsageOrigin>,
 ) -> Result<WorkflowFleetBinding, ToolError> {
     let roots = crate::fleet::exact::fleet_search_roots(workspace);
@@ -1823,7 +1823,7 @@ fn apply_named_fleet_to_task_request(
 /// [`route_admitted_exact_task`].
 fn bind_exact_fleet_task_request(
     operation: &crate::fleet::exact::ExactFleetWorkflow,
-    session: codewhale_protocol::fleet::PermissionCeiling,
+    session: coding_assistant_protocol::fleet::PermissionCeiling,
     request: &mut TaskRequest,
 ) -> Result<crate::fleet::exact::ExactMemberBinding, DriverError> {
     let fleet = operation.snapshot().fleet().qualified();
@@ -1917,7 +1917,7 @@ fn bind_exact_fleet_task_request(
 /// own field. Non-Fleet tasks keep the previous metadata-then-request order
 /// exactly.
 fn displayed_resolved_role(
-    fleet_receipt: Option<&codewhale_workflow::FleetTaskReceipt>,
+    fleet_receipt: Option<&coding_assistant_workflow::FleetTaskReceipt>,
     metadata_role: Option<&str>,
     request_role: Option<&str>,
 ) -> Option<String> {
@@ -1933,7 +1933,7 @@ fn displayed_resolved_role(
 /// driver, and so the receipt's own content-free `line()` stays the single
 /// source of what a receipt may say.
 fn orphaned_fleet_receipt_line(
-    receipt: &codewhale_workflow::FleetTaskReceipt,
+    receipt: &coding_assistant_workflow::FleetTaskReceipt,
     error: &str,
 ) -> String {
     format!(
@@ -1952,7 +1952,7 @@ async fn route_admitted_exact_task(
     operation: &crate::fleet::exact::ExactFleetWorkflow,
     binding: &crate::fleet::exact::ExactMemberBinding,
     request: &mut TaskRequest,
-) -> Result<codewhale_workflow::FleetTaskReceipt, DriverError> {
+) -> Result<coding_assistant_workflow::FleetTaskReceipt, DriverError> {
     let fleet = operation.snapshot().fleet().qualified();
     let launch = operation
         .route_admitted_task(binding, &request.description)
@@ -2045,7 +2045,7 @@ async fn run_workflow_vm(
         () = driver.parent_cancel_token.cancelled() => {
             vm_cancel.cancel();
             driver.force_cancel_all();
-            Err(codewhale_workflow_py::WorkflowPyError::Cancelled)
+            Err(coding_assistant_workflow_py::WorkflowPyError::Cancelled)
         }
         result = &mut run => result,
     };
@@ -2257,8 +2257,8 @@ use source::workflow_source;
 pub use source::workflow_source_sha256;
 
 fn session_workflow_config_store()
--> &'static Mutex<HashMap<PathBuf, codewhale_config::WorkflowConfigToml>> {
-    static STORE: OnceLock<Mutex<HashMap<PathBuf, codewhale_config::WorkflowConfigToml>>> =
+-> &'static Mutex<HashMap<PathBuf, coding_assistant_config::WorkflowConfigToml>> {
+    static STORE: OnceLock<Mutex<HashMap<PathBuf, coding_assistant_config::WorkflowConfigToml>>> =
         OnceLock::new();
     STORE.get_or_init(|| Mutex::new(HashMap::new()))
 }
@@ -2272,7 +2272,7 @@ fn workflow_session_key(workspace: &Path) -> PathBuf {
 /// Install the session `[workflow]` table after a config.toml reload (or a
 /// test mutation). `/workflow settings` and the workflow tool both read this
 /// so a refresh cannot leave the two surfaces disagreeing.
-pub fn set_session_workflow_config(workspace: &Path, config: codewhale_config::WorkflowConfigToml) {
+pub fn set_session_workflow_config(workspace: &Path, config: coding_assistant_config::WorkflowConfigToml) {
     session_workflow_config_store()
         .lock()
         .unwrap_or_else(|poison| poison.into_inner())
@@ -2281,7 +2281,7 @@ pub fn set_session_workflow_config(workspace: &Path, config: codewhale_config::W
 
 /// The refreshed session `[workflow]` table, if a reload (or test) installed
 /// one for this workspace.
-pub fn session_workflow_config(workspace: &Path) -> Option<codewhale_config::WorkflowConfigToml> {
+pub fn session_workflow_config(workspace: &Path) -> Option<coding_assistant_config::WorkflowConfigToml> {
     session_workflow_config_store()
         .lock()
         .unwrap_or_else(|poison| poison.into_inner())
@@ -2291,12 +2291,12 @@ pub fn session_workflow_config(workspace: &Path) -> Option<codewhale_config::Wor
 
 /// The effective `[workflow]` table: the refreshed session table when one has
 /// been installed, otherwise the runtime snapshot, otherwise product defaults.
-fn workflow_config_for(runtime: &SubAgentRuntime) -> codewhale_config::WorkflowConfigToml {
+fn workflow_config_for(runtime: &SubAgentRuntime) -> coding_assistant_config::WorkflowConfigToml {
     session_workflow_config(&runtime.context.workspace).unwrap_or_else(|| {
         runtime
             .api_config
             .as_deref()
-            .map(codewhale_runtime::config::Config::workflow_config)
+            .map(coding_assistant_runtime::config::Config::workflow_config)
             .unwrap_or_default()
     })
 }
@@ -2383,7 +2383,7 @@ impl RunPayloadBounds {
 /// - `execution.leaf_results[*].output`: per-leaf preview capped at
 ///   `WORKFLOW_RESULT_LEAF_OUTPUT_MAX_CHARS`.
 ///
-/// Full detail remains available in `.codewhale/workflow-runs.jsonl`; every
+/// Full detail remains available in `.coding-assistant/workflow-runs.jsonl`; every
 /// clip adds an explicit note/pointer so the model can fetch more on demand.
 fn bounded_run_record_value(
     record: &WorkflowRunRecord,
@@ -2843,7 +2843,7 @@ impl SubAgentWorkflowDriver {
         request: &TaskRequest,
         metadata: &WorkflowTaskSpawnMetadata,
         result: &crate::tools::subagent::SubAgentResult,
-        fleet_receipt: Option<codewhale_workflow::FleetTaskReceipt>,
+        fleet_receipt: Option<coding_assistant_workflow::FleetTaskReceipt>,
         queue_ticket: Option<u64>,
     ) {
         // Prefer typed spawn metadata over request fields so panel/history never
@@ -2926,7 +2926,7 @@ impl SubAgentWorkflowDriver {
     /// would make all three unrecoverable.
     fn record_orphaned_fleet_receipt(
         &self,
-        receipt: &codewhale_workflow::FleetTaskReceipt,
+        receipt: &coding_assistant_workflow::FleetTaskReceipt,
         error: &str,
     ) {
         self.record_run_event(WorkflowUiEvent::new(
@@ -3411,7 +3411,7 @@ impl SubAgentWorkflowDriver {
             let manager = self.manager.clone();
             let session = self.owner_session_id.clone();
             let target = task_id.clone();
-            let cancelled = codewhale_runtime::runtime_control::owner_work(move || {
+            let cancelled = coding_assistant_runtime::runtime_control::owner_work(move || {
                 manager
                     .blocking_write()
                     .cancel_agent_for_session(&session, &target)
@@ -3901,7 +3901,7 @@ fn cancel_child_agents(
             "workflow-cancel-children",
             std::panic::Location::caller(),
             async move {
-                let cancelled = codewhale_runtime::runtime_control::owner_work(move || {
+                let cancelled = coding_assistant_runtime::runtime_control::owner_work(move || {
                     let mut manager = manager.blocking_write();
                     let mut failure = None;
                     for id in ids {
@@ -3918,7 +3918,7 @@ fn cancel_child_agents(
                     if let Some(event_tx) = event_tx {
                         let _ = event_tx
                             .send(Event::error(
-                                codewhale_error_taxonomy::ErrorEnvelope::transient(message),
+                                coding_assistant_error_taxonomy::ErrorEnvelope::transient(message),
                             ))
                             .await;
                     }
@@ -3930,7 +3930,7 @@ fn cancel_child_agents(
         tracing::error!(%message);
         if let Some(event_tx) = event_tx {
             let _ = event_tx.try_send(Event::error(
-                codewhale_error_taxonomy::ErrorEnvelope::transient(message),
+                coding_assistant_error_taxonomy::ErrorEnvelope::transient(message),
             ));
         }
     }
@@ -3997,7 +3997,7 @@ pub fn structcopy_run_projection(
     Some(value)
 }
 
-pub use codewhale_command_contract::workflow::HostWorkflowRunLine;
+pub use coding_assistant_command_contract::workflow::HostWorkflowRunLine;
 
 fn host_workflow_stage(record: &WorkflowRunRecord) -> &'static str {
     match record.status {
@@ -4069,7 +4069,7 @@ fn host_run_line(record: &WorkflowRunRecord) -> HostWorkflowRunLine {
 }
 
 /// Live workspace state if this process already has it, otherwise the
-/// existing run journal. Never creates `.codewhale/` or the ledger.
+/// existing run journal. Never creates `.coding-assistant/` or the ledger.
 fn host_workflow_state(workspace: &Path) -> Option<Arc<WorkflowWorkspaceState>> {
     if let Some(state) = peek_shared_workflow_state(workspace) {
         return Some(state);
@@ -4093,7 +4093,7 @@ fn host_workflow_state_for_cancel(workspace: &Path) -> Option<Arc<WorkflowWorksp
 
 fn workflow_journal_exists(workspace: &Path) -> bool {
     workspace
-        .join(journal::CODEWHALE_DIR)
+        .join(journal::CODING_ASSISTANT_DIR)
         .join(journal::WORKFLOW_RUNS_FILE)
         .is_file()
 }
@@ -4346,7 +4346,7 @@ pub fn reconcile_persisted_workflow_bindings(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::client::CodewhaleClient;
+    use crate::client::CodingAssistantClient;
     use crate::tools::subagent::new_shared_subagent_manager;
     use axum::{Json, Router, routing::post};
     use std::sync::atomic::AtomicUsize;
@@ -4385,10 +4385,10 @@ mod tests {
     pub(super) async fn fake_chat_client_capturing(
         response_text: &str,
     ) -> (
-        CodewhaleClient,
+        CodingAssistantClient,
         Arc<AtomicUsize>,
         Arc<Mutex<Vec<Value>>>,
-        codewhale_runtime::config::Config,
+        coding_assistant_runtime::config::Config,
     ) {
         let calls = Arc::new(AtomicUsize::new(0));
         let bodies = Arc::new(Mutex::new(Vec::new()));
@@ -4424,12 +4424,12 @@ mod tests {
             let _ = axum::serve(listener, app).await;
         });
 
-        let config = codewhale_runtime::config::Config::default().with_legacy_root(
+        let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
             Some("test-key".to_string()),
             Some(format!("http://{addr}/v1")),
         );
         (
-            CodewhaleClient::new(&config).expect("fake chat client"),
+            CodingAssistantClient::new(&config).expect("fake chat client"),
             calls,
             bodies,
             config,
@@ -4437,18 +4437,18 @@ mod tests {
     }
 
     pub(super) fn workflow_test_retry_guard() -> std::sync::MutexGuard<'static, ()> {
-        let guard = codewhale_runtime::retry_status::test_guard();
-        codewhale_runtime::retry_status::clear();
-        codewhale_runtime::retry_status::clear_rate_limit();
+        let guard = coding_assistant_runtime::retry_status::test_guard();
+        coding_assistant_runtime::retry_status::clear();
+        coding_assistant_runtime::retry_status::clear_rate_limit();
         guard
     }
 
     #[test]
     fn workflow_tool_schema_exposes_python_script_and_source_path_without_plan() {
         let tmp = tempfile::tempdir().unwrap();
-        let config = codewhale_runtime::config::Config::default()
+        let config = coding_assistant_runtime::config::Config::default()
             .with_legacy_root(Some("test-key".into()), None);
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         let manager = new_shared_subagent_manager(tmp.path().to_path_buf(), 4);
         let runtime = SubAgentRuntime::new(
             client,

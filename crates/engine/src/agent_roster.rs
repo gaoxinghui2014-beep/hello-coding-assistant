@@ -10,7 +10,7 @@
 //! The distinction is the whole point: "this worker reported 96,300 input
 //! tokens" and "no usage receipt exists for this worker" are different facts,
 //! and a rail that prints `0` for the second one is lying in the direction that
-//! makes Codewhale look cheap. Nothing here estimates, derives a token count
+//! makes Coding Assistant look cheap. Nothing here estimates, derives a token count
 //! from text, or back-fills a missing receipt — values come from
 //! `AgentRunUsage`, which is populated from immutable per-response route
 //! audits, or they are absent.
@@ -268,7 +268,7 @@ pub fn settled_outcome(record: &AgentWorkerRecord) -> Option<&str> {
 /// A report usually opens with scaffolding: a `## Summary` heading, a rule, a
 /// code fence, or the machine-readable completion envelope. Showing its first
 /// line showed the scaffolding and hid the answer. This skips blank lines, the
-/// `<codewhale:…>` envelope, headings, rule-only lines and fence markers, and
+/// `<coding-assistant:…>` envelope, headings, rule-only lines and fence markers, and
 /// returns the first sentence of the first line of prose. A result that is
 /// only headings still yields its first heading, without the `#` marks.
 /// `None` when nothing is left.
@@ -288,7 +288,7 @@ pub fn result_headline(text: &str) -> Option<String> {
     let candidates = || {
         text.lines()
             .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with("<codewhale:"))
+            .filter(|line| !line.is_empty() && !line.starts_with("<coding-assistant:"))
             .filter(|line| !is_rule(line) && !is_fence(line))
     };
     let line = match candidates().find(|line| !line.starts_with('#')) {

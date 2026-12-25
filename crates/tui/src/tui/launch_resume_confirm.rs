@@ -16,8 +16,8 @@ use ratatui::widgets::{Paragraph, Widget, Wrap};
 
 use crate::tui::views::rounded::render_rounded_modal;
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent, centered_modal_area};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
 
 const MIN_HEIGHT: u16 = 7;
 pub(crate) const MIN_CANVAS_HEIGHT: u16 = MIN_HEIGHT + 2;
@@ -158,7 +158,7 @@ impl ModalView for LaunchResumeConfirmView {
         let spare = body_height.saturating_sub(warning_height);
         let mut y = inner.y;
         if spare > 0 {
-            Paragraph::new(codewhale_tui_kit::ui_text::truncate_line_to_width(
+            Paragraph::new(coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                 &self.title,
                 usize::from(inner.width),
             ))
@@ -167,7 +167,7 @@ impl ModalView for LaunchResumeConfirmView {
             y += 1;
         }
         if spare > 1 {
-            Paragraph::new(codewhale_tui_kit::ui_text::truncate_line_to_width(
+            Paragraph::new(coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                 &self.detail,
                 usize::from(inner.width),
             ))
@@ -216,9 +216,9 @@ impl ModalView for LaunchResumeConfirmView {
                 label.into_owned()
             };
             let style = if self.selected == index {
-                codewhale_tui_kit::menu_style::selected_row_style()
+                coding_assistant_tui_kit::menu_style::selected_row_style()
             } else if self.hovered == Some(index) {
-                codewhale_tui_kit::menu_style::hovered_row_style().fg(palette::TEXT_PRIMARY)
+                coding_assistant_tui_kit::menu_style::hovered_row_style().fg(palette::TEXT_PRIMARY)
             } else {
                 Style::default()
                     .bg(palette::SURFACE_ELEVATED)

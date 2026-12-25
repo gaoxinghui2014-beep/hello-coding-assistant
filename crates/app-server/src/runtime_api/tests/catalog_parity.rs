@@ -1,11 +1,11 @@
 use super::*;
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogOffering, CatalogSource, CatalogStatus, ProviderCatalogDelta, base_url_fingerprint,
     now_unix,
 };
-use codewhale_engine::cost_status::EffectiveRouteEnvelope;
-use codewhale_engine::model_inventory::ModelInventory;
-use codewhale_runtime::config::ProviderIdentity;
+use coding_assistant_engine::cost_status::EffectiveRouteEnvelope;
+use coding_assistant_engine::model_inventory::ModelInventory;
+use coding_assistant_runtime::config::ProviderIdentity;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
@@ -29,8 +29,8 @@ struct Route {
 }
 
 fn cold_process() {
-    codewhale_engine::provider_catalog_live::reset_cache_for_test();
-    codewhale_engine::provider_lake::clear_live_snapshot();
+    coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+    coding_assistant_engine::provider_lake::clear_live_snapshot();
 }
 
 fn known<T: ToString>(value: Option<T>) -> String {
@@ -69,13 +69,13 @@ fn read(
 fn persist_id_only_roster(identity: &ProviderIdentity, base_url: &str) {
     let fingerprint = base_url_fingerprint(base_url);
     let fetched_at = now_unix();
-    let ticket = codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+    let ticket = coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
         identity.provider,
         identity.key.as_str(),
         base_url,
     );
     assert_eq!(
-        codewhale_engine::provider_catalog_live::record_success_if_current(
+        coding_assistant_engine::provider_catalog_live::record_success_if_current(
             &ticket,
             ProviderCatalogDelta {
                 provider: identity.key.to_string(),
@@ -102,9 +102,9 @@ fn persist_id_only_roster(identity: &ProviderIdentity, base_url: &str) {
 
 fn read_singular(readings: &mut Readings, config_path: &Path, route: &Route) -> Result<()> {
     cold_process();
-    let store = codewhale_config::ConfigStore::load(Some(config_path.to_path_buf()))?;
+    let store = coding_assistant_config::ConfigStore::load(Some(config_path.to_path_buf()))?;
     let listed =
-        codewhale_engine::route_preferences::list_models(&store, Some(route.identity.provider))?
+        coding_assistant_engine::route_preferences::list_models(&store, Some(route.identity.provider))?
             .into_iter()
             .find(|(listed, _)| listed == route.identity.key.as_str())
             .map(|(_, models)| roster(models));
@@ -117,7 +117,7 @@ fn read_singular(readings: &mut Readings, config_path: &Path, route: &Route) -> 
         listed.unwrap_or_else(|| "route not listed".into()),
     );
     for model in route.models {
-        let limits = codewhale_engine::route_preferences::resolve_model(
+        let limits = coding_assistant_engine::route_preferences::resolve_model(
             config_path,
             route.identity.key.as_str(),
             &route.base_url,
@@ -136,7 +136,7 @@ fn read_singular(readings: &mut Readings, config_path: &Path, route: &Route) -> 
 
 fn read_plural(readings: &mut Readings, config: &Config, route: &Route) -> Result<()> {
     cold_process();
-    codewhale_engine::models_dev_live::maybe_load_persisted_cache();
+    coding_assistant_engine::models_dev_live::maybe_load_persisted_cache();
     let mut route_config = config.clone();
     route_config
         .scope_to_provider_identity(&route.identity)
@@ -147,7 +147,7 @@ fn read_plural(readings: &mut Readings, config: &Config, route: &Route) -> Resul
         "*",
         "roster",
         PLURAL,
-        roster(codewhale_engine::provider_lake::listed_models_for_route(
+        roster(coding_assistant_engine::provider_lake::listed_models_for_route(
             &route_config,
             &route.identity,
         )),
@@ -364,16 +364,16 @@ fn read_cost(readings: &mut Readings, config: &Config, route: &Route) {
 #[tokio::test]
 async fn one_captured_catalog_reads_the_same_on_every_model_surface() -> Result<()> {
     let _env = lock_test_env();
-    let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+    let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
     let root = tempfile::tempdir()?;
-    let captured = codewhale_config::catalog::BUNDLED_MODELS_DEV_JSON;
+    let captured = coding_assistant_config::catalog::BUNDLED_MODELS_DEV_JSON;
     let catalog_path = root.path().join("captured-models-dev.json");
     fs::write(&catalog_path, captured)?;
-    let _catalog = EnvVarGuard::set("CODEWHALE_MODELS_DEV_PATH", &catalog_path);
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
-    let _config_path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _catalog = EnvVarGuard::set("CODING_ASSISTANT_MODELS_DEV_PATH", &catalog_path);
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+    let _config_path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _cli = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+    let _cli = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
     cold_process();
 
     let config_path = root.path().join("config.toml");
@@ -435,7 +435,7 @@ model = "claude-haiku-4-5"
     ];
 
     assert!(
-        codewhale_engine::models_dev_live::refresh(false)
+        coding_assistant_engine::models_dev_live::refresh(false)
             .await
             .map_err(|error| anyhow::anyhow!("{error}"))?
             > 0
@@ -451,7 +451,7 @@ model = "claude-haiku-4-5"
     let (addr, _, handle) = spawn_test_server_with_config_path(config_path.clone())
         .await?
         .expect("loopback server required");
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     for route in &routes {
         read_runtime(&mut readings, &client, &addr, route).await?;
         read_routing(&mut readings, &config, route)?;

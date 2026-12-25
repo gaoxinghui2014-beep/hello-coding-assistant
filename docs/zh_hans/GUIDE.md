@@ -1,17 +1,17 @@
-# Codewhale 用户指南
+# Coding Assistant 用户指南
 
 > 英文原文：[GUIDE.md](../GUIDE.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-14。
 
-本指南面向你使用 Codewhale 的第一个小时。它涵盖了主要工作流程、重要安全控制，以及当你需要完整参考时接下来该看什么。
+本指南面向你使用 Coding Assistant 的第一个小时。它涵盖了主要工作流程、重要安全控制，以及当你需要完整参考时接下来该看什么。
 
-Codewhale 有更深入的参考文档，涵盖安装、配置、提供商（provider）、模式、快捷键、工具和运维。请将本页当作引导式走查，需要每个选项时再顺着"下一步"链接往下看。
+Coding Assistant 有更深入的参考文档，涵盖安装、配置、提供商（provider）、模式、快捷键、工具和运维。请将本页当作引导式走查，需要每个选项时再顺着"下一步"链接往下看。
 
-## 1. 欢迎使用 Codewhale
+## 1. 欢迎使用 Coding Assistant
 
-Codewhale 是一个编码智能体（agent），可在桌面应用或终端中使用。你在某个工作区里运行它，交给它一个任务，它就能用结构化工具检查文件、运行命令、编辑代码，并带回证据汇报结果。
+Coding Assistant 是一个编码智能体（agent），可在桌面应用或终端中使用。你在某个工作区里运行它，交给它一个任务，它就能用结构化工具检查文件、运行命令、编辑代码，并带回证据汇报结果。
 
-与普通聊天模型的重要区别在于，Codewhale 是围绕 “驾驭框架”（harness） 构建的：
+与普通聊天模型的重要区别在于，Coding Assistant 是围绕 “驾驭框架”（harness） 构建的：
 
 - 它让活动工作区和会话保持可见。
 - 它把每个回合都路由到明确的模式与审批规则。
@@ -19,7 +19,7 @@ Codewhale 是一个编码智能体（agent），可在桌面应用或终端中�
 - 它可以保存会话、分叉对话，并在之后继续。
 - 它可以运行子智能体来执行专注的后台工作。
 
-你可以用 Codewhale 回答小问题：
+你可以用 Coding Assistant 回答小问题：
 
 ```text
 解释此仓库中的身份验证流程。
@@ -31,7 +31,7 @@ Codewhale 是一个编码智能体（agent），可在桌面应用或终端中�
 找到失败的验证路径，提出修复方案，等我批准了再编辑文件。
 ```
 
-对于新仓库，请从保守的方式开始。在要求 Codewhale 修改文件之前，先让它探索和规划。这样会为你提供一条可审查的路径，也更容易及早发现错误的假设。
+对于新仓库，请从保守的方式开始。在要求 Coding Assistant 修改文件之前，先让它探索和规划。这样会为你提供一条可审查的路径，也更容易及早发现错误的假设。
 
 下一步：[ARCHITECTURE.md](ARCHITECTURE.md) 讲解内部 harness 与运行时模型。
 
@@ -40,72 +40,72 @@ Codewhale 是一个编码智能体（agent），可在桌面应用或终端中�
 要使用桌面应用，请按安装指南中的[桌面应用](INSTALL.md#desktop-app)一节操作；本指南的其余部分介绍终端应用。
 
 在 macOS 或 Linux 上首次安装时，使用官方 GitHub Release。安装器会核对发布文件的校验和，
-并在 `codewhale` 和 `codew` 两个命令名下提供同一运行时：
+并在 `coding-assistant` 和 `ca` 两个命令名下提供同一运行时：
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | sh
+curl -fsSL https://coding-assistant.net/install.sh | sh
 ```
 
-Windows 用户请选择 [GitHub Releases](https://github.com/codewhale-hq/Codewhale/releases/latest)
-中的对应安装器或压缩包。已有的直接安装先运行 `codewhale update --check`，再运行
-`codewhale update`。npm 和 Cargo 是次要打包方式；没有兼容预编译资源的平台仍可使用
+Windows 用户请选择 [GitHub Releases](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest)
+中的对应安装器或压缩包。已有的直接安装先运行 `coding-assistant update --check`，再运行
+`coding-assistant update`。npm 和 Cargo 是次要打包方式；没有兼容预编译资源的平台仍可使用
 受支持的 Cargo 源码构建路径。目录已占用、包管理器安装及 PATH 配置请参阅
 [安装与迁移指南](INSTALL.md#recommended-official-github-releases)。Android/Termux 使用专用的
 [预览压缩包或源码构建路径](INSTALL.md#android--termux-arm64)。
 
-当你想要隔离的运行时，也可以用 Docker。拉取 `ghcr.io/codewhale-hq/codewhale:latest`，
+当你想要隔离的运行时，也可以用 Docker。拉取 `ghcr.io/coding-assistant-hq/coding-assistant:latest`，
 或[从源码构建](DOCKER.md#本地构建)。
 
 ```bash
-docker volume create codewhale-home
+docker volume create coding-assistant-home
 docker run --rm -it \
   -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
-  -v codewhale-home:/home/codewhale/.codewhale \
+  -v coding-assistant-home:/home/coding-assistant/.coding-assistant \
   -v "$PWD:/workspace" \
   -w /workspace \
-  ghcr.io/codewhale-hq/codewhale:latest
+  ghcr.io/coding-assistant-hq/coding-assistant:latest
 ```
 
-把安装目录加入 PATH 后，从你希望它工作的仓库或目录启动 Codewhale：
+把安装目录加入 PATH 后，从你希望它工作的仓库或目录启动 Coding Assistant：
 
 ```bash
-codewhale
+coding-assistant
 ```
 
 使用 GitHub 安装器的默认目录时，在把该目录加入 PATH 之前，可以通过
-`"$HOME/.local/bin/codewhale"` 启动。
+`"$HOME/.local/bin/coding-assistant"` 启动。
 
-首次启动时，即使没有密钥或路由，Codewhale 也会直接打开输入框。没有密钥或路由时，要等连接提供商之后才会询问是否信任工作区；否则只在文件夹需要决定时询问。发送第一条消息时才会要求选择提供商：在你登录或使用自己的密钥期间，消息会留在输入框中；只有本地 Ollama 服务器有响应时，才会提供本地模型选项。提供商步骤也包含明确的离线路由。
+首次启动时，即使没有密钥或路由，Coding Assistant 也会直接打开输入框。没有密钥或路由时，要等连接提供商之后才会询问是否信任工作区；否则只在文件夹需要决定时询问。发送第一条消息时才会要求选择提供商：在你登录或使用自己的密钥期间，消息会留在输入框中；只有本地 Ollama 服务器有响应时，才会提供本地模型选项。提供商步骤也包含明确的离线路由。
 
 此后所有可选内容都保持可用。用 `/setup` 打开渐进式设置与修复指南，用 `/settings` 打开完整的带类型编辑器，想在内置宪章之上添加自己的宪章时用 `/constitution`。本地化遥测选择只在工作区就绪后出现，不会阻塞输入框。
 
 DeepSeek 是默认提供商。如果你想在首次启动之前或之后配置它的 API 密钥，最直接的设置路径是：
 
 ```bash
-codewhale auth set --provider deepseek
+coding-assistant auth set --provider deepseek
 ```
 
 你也可以通过环境变量提供 API 密钥：
 
 ```bash
 export DEEPSEEK_API_KEY="your-key"
-codewhale
+coding-assistant
 ```
 
-新的 Codewhale 配置存放在 `~/.codewhale/config.toml`。旧的 `~/.deepseek/config.toml` 文件仍受支持，供从旧名称迁移的用户使用。
+新的 Coding Assistant 配置存放在 `~/.coding-assistant/config.toml`。旧的 `~/.deepseek/config.toml` 文件仍受支持，供从旧名称迁移的用户使用。
 
 用 `/constitution` 查看或更改常驻指引。设置完成后，运行一次 doctor 检查：
 
 ```bash
-codewhale doctor
+coding-assistant doctor
 ```
 
-它会打印简短的结论：Codewhale 是否就绪、哪些部分正常、哪些需要处理，以及下一步该做什么。`codewhale doctor --full` 会打印每一项检查。
+它会打印简短的结论：Coding Assistant 是否就绪、哪些部分正常、哪些需要处理，以及下一步该做什么。`coding-assistant doctor --full` 会打印每一项检查。
 
 当你需要机器可读的报告用于提交 issue 时，用 JSON 形式：
 
 ```bash
-codewhale doctor --json
+coding-assistant doctor --json
 ```
 
 两种形式默认都是离线的。
@@ -114,17 +114,17 @@ codewhale doctor --json
 JSON 把凭据的 `source`（来源）与字面的 `availability`（可用性）分开报告。配置的环境、外部认证、OAuth、consent 和 secret-store 来源仍为 `not_probed`；它们的声明本身并不会让 Setup 或 fleet 就绪。只有结构上存在的字面配置值，或一条不需要凭据的路由，才能证明离线就绪。对于无法使用共享存储的路由上的旧版密钥存储哨兵（secret-store sentinel），会单独报告为 `secret_store_unavailable`/`unavailable`，而不是简单的"符合条件"或"未知"。
 
 `doctor` 和 `doctor --json` 都还包含一项会话恢复诊断，它把旧会话文件名与当前存储对比，不读取会话内容，并报告以下之一： `isolated`、`no_legacy_sessions`、`migration_pending`、`migration_incomplete`、`migration_complete` 或 `scan_failed` 。
-使用 `migration_pending` 或 `migration_incomplete` 作为提示，完成把会话从 `~/.deepseek` 迁移到 `~/.codewhale` 的工作——就是上面提到的旧路径迁移。显式设置 `CODEWHALE_HOME` 会抑制此环境检查。
+使用 `migration_pending` 或 `migration_incomplete` 作为提示，完成把会话从 `~/.deepseek` 迁移到 `~/.coding-assistant` 的工作——就是上面提到的旧路径迁移。显式设置 `CODING_ASSISTANT_HOME` 会抑制此环境检查。
 
 下一步：[INSTALL.md](INSTALL.md) 涵盖各平台的安装路径，[CONFIGURATION.md](CONFIGURATION.md) 涵盖配置解析，[PROVIDERS.md](PROVIDERS.md) 涵盖提供商 ID 与凭据。
 
 ## 3. 你的第一个任务
 
-先做一个范围明确的任务：打开已有的项目文件夹并启动 Codewhale：
+先做一个范围明确的任务：打开已有的项目文件夹并启动 Coding Assistant：
 
 ```bash
 cd /path/to/your/project
-codewhale
+coding-assistant
 ```
 
 把 `/path/to/your/project` 换成你的文件夹。选择 Plan，然后把下面的内容粘贴到输入框：
@@ -173,11 +173,11 @@ codewhale
 如果你不确定 bug 在哪，直说：
 
 ```text
-调查为什么 `codewhale doctor` 报告了错误的提供商。
+调查为什么 `coding-assistant doctor` 报告了错误的提供商。
 暂时不要编辑文件。返回可能的原因、证据和提议的补丁计划。
 ```
 
-面对不熟悉的代码，让调查和实现分步进行时 Codewhale 表现最好。对于很小且充分理解的改动，一个单独的实现请求就够了。
+面对不熟悉的代码，让调查和实现分步进行时 Coding Assistant 表现最好。对于很小且充分理解的改动，一个单独的实现请求就够了。
 
 下一步：[MODES.md](MODES.md) 讲解何时使用 Plan 和 Work。
 
@@ -212,7 +212,7 @@ codewhale
 
 默认底栏保留模式、模型、上下文和费用。运行 `/status` 查看会话诊断信息。使用 `/statusline` 添加 `ttft`、`output_rate`、`cache` 或 `tokens`。前两项在 full 和 compact 行里都能用。要显示缓存和 token 计数，请使用 `/config metrics_line full`。`/statusline` 可以分别切换它们；Space 预览，Enter 保存，Esc 恢复你之前的设置。旧的 `session_metrics` 仍会同时启用这两项读数。这一对读数显示：`ttft 1.5s`（到首个流式 token 的平均时间）和 `120 avg tok/s`（本次会话中提供商报告的输出 token 总数，除以同一批调用的实测请求总秒数）。该速率包含连接建立、首 token 等待以及响应过程中的停顿，不包含工具执行和调用之间的空闲时间；它衡量的是请求的实际吞吐量，而非解码器速度。流式和非流式调用遵循相同规则；没有独立请求计时的回执，其 token 和时间都不计入。请求进行期间，保留上一次实测的平均值。两项读数与 `/status` 使用同一组累加器，`/status` 会打印完整数据。缺少证据时省略，而不是估算。在窄行上，这一对会先于成本和上下文读数被舍弃。
 
-每一次文件读取、命令和编辑，都会在发生时出现在对话记录中。`/receipts` 会逐条列出本次会话做过的每个动作，详见 [Codewhale 记录了什么](#codewhale-记录了什么)。如果某条命令失败，把可见的失败输出作为你下一条指令的一部分，而不是从头再来。
+每一次文件读取、命令和编辑，都会在发生时出现在对话记录中。`/receipts` 会逐条列出本次会话做过的每个动作，详见 [Coding Assistant 记录了什么](#coding-assistant-记录了什么)。如果某条命令失败，把可见的失败输出作为你下一条指令的一部分，而不是从头再来。
 
 输入框接受普通提示和斜杠命令。输入 `/` 可以发现可用命令。想让模型专注于某个特定文件或目录而不是广泛搜索时，使用文件提及。
 
@@ -224,7 +224,7 @@ codewhale
 
 ## 5. 模式
 
-Codewhale 有两种可见的 TUI 模式：
+Coding Assistant 有两种可见的 TUI 模式：
 
 | 模式 | 用于 | 默认权限姿态 |
 | --- | --- | --- |
@@ -246,17 +246,17 @@ Codewhale 有两种可见的 TUI 模式：
 /mode work
 ```
 
-Plan 模式是在陌生仓库里开始的最安全位置。它用于检查和决策，不做文件编辑。当 Plan 回合成功完成非空回复时，Codewhale 会询问如何继续，即使计划只是普通文本。
-**Work（询问）**、**Work（接受编辑）** 和 **Work（自动审核）** 会以对应权限切换到 Work，并将获批回复的原文作为下一条消息发送。该回合已有的待办事项会保留；纯文本计划会添加一个待处理事项，不会替换其他工作。如果 Codewhale 无法准备工作状态，它会留在 Plan，不会开始执行任务。
+Plan 模式是在陌生仓库里开始的最安全位置。它用于检查和决策，不做文件编辑。当 Plan 回合成功完成非空回复时，Coding Assistant 会询问如何继续，即使计划只是普通文本。
+**Work（询问）**、**Work（接受编辑）** 和 **Work（自动审核）** 会以对应权限切换到 Work，并将获批回复的原文作为下一条消息发送。该回合已有的待办事项会保留；纯文本计划会添加一个待处理事项，不会替换其他工作。如果 Coding Assistant 无法准备工作状态，它会留在 Plan，不会开始执行任务。
 **继续规划** 或 `Esc` 留在 Plan。你也可以在那里输入反馈来修订计划。只有在输入框为空且没有打开其他视图时才会出现这个提问；`/mode work` 始终可用。
 
-Work 模式是大多数贡献工作的默认模式。它允许 Codewhale 读文件、跑检查、编辑文件，同时把有风险的动作留在审批门禁之后。
+Work 模式是大多数贡献工作的默认模式。它允许 Coding Assistant 读文件、跑检查、编辑文件，同时把有风险的动作留在审批门禁之后。
 
-`operate` 仍会按 Work 解析，因此旧的设置或脚本可以继续使用。Work 保留这套直接工具面，以及审批、沙箱、shell、ask 规则和仓库保护。小型或紧密耦合的工作直接处理。多步骤委派使用简洁的工作流计划，明确依赖关系、工作范围，并在步骤间传递完成证据。Fleet 配置和管理的就是这些子智能体及其角色。一个范围明确、可独立完成的任务可以直接交给一个智能体；后续工作通过 `followup` 继续使用同一个智能体。`codewhale dispatch "<task>"` 在账号拥有相应访问权限时使用 Codewhale 云端计算机运行工作；可用性和准入由账号服务决定。
+`operate` 仍会按 Work 解析，因此旧的设置或脚本可以继续使用。Work 保留这套直接工具面，以及审批、沙箱、shell、ask 规则和仓库保护。小型或紧密耦合的工作直接处理。多步骤委派使用简洁的工作流计划，明确依赖关系、工作范围，并在步骤间传递完成证据。Fleet 配置和管理的就是这些子智能体及其角色。一个范围明确、可独立完成的任务可以直接交给一个智能体；后续工作通过 `followup` 继续使用同一个智能体。`coding-assistant dispatch "<task>"` 在账号拥有相应访问权限时使用 Coding Assistant 云端计算机运行工作；可用性和准入由账号服务决定。
 
-本地工作无需 Codewhale 账号。在 0.10.6 中，`codewhale account status` 显示此配置档的[账号](ACCOUNT.md)。`/login` 在 TUI 内开始账号登录，显示浏览器链接和验证码，并提供复制和取消操作。`/connect` 连接模型提供商或本地模型。登录会保留已选择的模型和未发送的消息；账号已登录与模型可用是不同的状态。
+本地工作无需 Coding Assistant 账号。在 0.10.6 中，`coding-assistant account status` 显示此配置档的[账号](ACCOUNT.md)。`/login` 在 TUI 内开始账号登录，显示浏览器链接和验证码，并提供复制和取消操作。`/connect` 连接模型提供商或本地模型。登录会保留已选择的模型和未发送的消息；账号已登录与模型可用是不同的状态。
 
-`/logout`、`codewhale logout` 和 `codewhale account logout` 仅退出 Codewhale 账号，保留本地模型连接和对话。如需同时移除所有已保存的提供商凭据，请使用 `codewhale logout --all` 并确认；非交互使用可通过 `--all --yes` 确认。
+`/logout`、`coding-assistant logout` 和 `coding-assistant account logout` 仅退出 Coding Assistant 账号，保留本地模型连接和对话。如需同时移除所有已保存的提供商凭据，请使用 `coding-assistant logout --all` 并确认；非交互使用可通过 `--all --yes` 确认。
 
 对于你信任的工作区，如果你确实希望动作不经审批提示就继续，可以用 `Shift+Tab` 选择 Full Access（完全访问）权限姿态。不要在你不信任的仓库里使用 Full Access。
 
@@ -268,7 +268,7 @@ Work 模式是大多数贡献工作的默认模式。它允许 Codewhale 读文�
 
 ## 6. 斜杠命令
 
-斜杠命令在输入框里输入。当你想要直接改变 Codewhale 状态，而不是用自然语言让模型去做时，它们很有用。
+斜杠命令在输入框里输入。当你想要直接改变 Coding Assistant 状态，而不是用自然语言让模型去做时，它们很有用。
 
 对首次用户常用的命令：
 
@@ -292,7 +292,7 @@ Work 模式是大多数贡献工作的默认模式。它允许 Codewhale 读文�
 | `/config` | 编辑运行时与提供商设置 |
 | `/settings` | 打开类型化设置编辑器，`/settings text` 可打印解析后的配置值 |
 | `/statusline` | 选择哪些底部状态片区可见 |
-| `/anchor` | 固定一条事实，使其在 Codewhale 压缩上下文时仍被保留，可用 `/anchor list` 和 `/anchor remove <n>` 管理固定项 |
+| `/anchor` | 固定一条事实，使其在 Coding Assistant 压缩上下文时仍被保留，可用 `/anchor list` 和 `/anchor remove <n>` 管理固定项 |
 | `/structcopy` | 将单个会话对象（`turn <n>`、`tool <call-id>`、`plan`、`workflow <run-id>`）复制为脱敏后的 JSON |
 | `/remote-env` | 查看托管 Work 选项，`/remote-env open` 可基于 GitHub 或 CNB 分支最新提交打开新的托管 Work |
 | `/color` | 为当前对话的输入框设置单独的颜色：直接输入 `/color` 依次切换 red、orange、amber、green、cyan、blue、purple、pink，`/color blue` 直接选择，`/color off` 恢复主题颜色 |
@@ -304,7 +304,7 @@ Work 模式是大多数贡献工作的默认模式。它允许 Codewhale 读文�
 | `/memory` | 启用时检查或管理记忆 |
 | `/mcp` | 配置或检查 MCP 服务器集成 |
 | `/plugin` | 审查和管理默认禁用的本地插件包 |
-| `/rc` | 把此确切会话交给已登录的 Codewhale 网页应用 |
+| `/rc` | 把此确切会话交给已登录的 Coding Assistant 网页应用 |
 
 工具箱命令直接输入即可搜索：`/models` 拉取实时端点 ID，`/modeldb` 打开内置模型参考，`/rlm` 把文件或一段文本加载进工作上下文，在会话剩余时间里保持可用。
 
@@ -312,13 +312,13 @@ Work 模式是大多数贡献工作的默认模式。它允许 Codewhale 读文�
 
 软自动多智能体工作：[AUTOMATIC_WORKFLOWS.md](AUTOMATIC_WORKFLOWS.md)。
 
-以 bot 身份发布 Codewhale 的 PR 审查：[GITHUB_APP.md](../GITHUB_APP.md)。
+以 bot 身份发布 Coding Assistant 的 PR 审查：[GITHUB_APP.md](../GITHUB_APP.md)。
 
 面向持久多智能体工作的下一步：[FLEET_WORKFLOW_TUTORIAL.md](./FLEET_WORKFLOW_TUTORIAL.md) 带你走一遍 fleet 任务规范、监控和工作流编写。
 
-Fleet 是持久名册对外的名称。`codewhale fleet …` 是命令，`/fleet` 是斜杠命令。Fleet 这个名字也用在那些必须跨版本保持稳定的地方：持久账本 `.codewhale/fleet.jsonl`、已保存的名册 `fleets/<name>.toml`、`[fleet]` 配置表，以及 `codewhale workflow run --fleet` 标志。
+Fleet 是持久名册对外的名称。`coding-assistant fleet …` 是命令，`/fleet` 是斜杠命令。Fleet 这个名字也用在那些必须跨版本保持稳定的地方：持久账本 `.coding-assistant/fleet.jsonl`、已保存的名册 `fleets/<name>.toml`、`[fleet]` 配置表，以及 `coding-assistant workflow run --fleet` 标志。
 
-想让 Codewhale 每回合自己选模型和思考级别时，用 `/model auto`。当 DeepSeek 路由模型可用时，Auto 可以在脱敏清单中选取任何可运行的提供商/模型组合。该分类会把最新请求（上限 4,000 字符）加上最多六条最近上下文行的有界摘要（每条 900 字符）发送到 `DeepSeek / deepseek-flash`。凭据、端点和提供商错误文本不会包含在清单里。没有该路由器时，Auto 使用本地的、感知提供商的启发式方法，不发送任何路由请求。如果分类尝试未通过验证或出错，Auto 回退到该启发式方法，同时把尝试过的分类器数据路径保留在回合回执中。
+想让 Coding Assistant 每回合自己选模型和思考级别时，用 `/model auto`。当 DeepSeek 路由模型可用时，Auto 可以在脱敏清单中选取任何可运行的提供商/模型组合。该分类会把最新请求（上限 4,000 字符）加上最多六条最近上下文行的有界摘要（每条 900 字符）发送到 `DeepSeek / deepseek-flash`。凭据、端点和提供商错误文本不会包含在清单里。没有该路由器时，Auto 使用本地的、感知提供商的启发式方法，不发送任何路由请求。如果分类尝试未通过验证或出错，Auto 回退到该启发式方法，同时把尝试过的分类器数据路径保留在回合回执中。
 
 `/model` 选择器会说明哪条数据路径可用，并显示最后解析的路由。`Ctrl+O` 打开所选或当前回合的推理详情；`Ctrl+Alt+O`（或 `/turn inspect`）打开整回合的回合检查器（Turn Inspector），其模型路由区记录具体的提供商/模型、strong/fast 配对、所选层级、选择范围、路由原因，以及分类器是否收到了路由上下文。当你需要可重复的比较、严格的提供商边界或完全不要分类请求时，使用固定模型。
 
@@ -334,7 +334,7 @@ Fleet 是持久名册对外的名称。`codewhale fleet …` 是命令，`/fleet
 `/export` 把脱敏后的对话记录复制到剪贴板。`/export file` 改为保存到文件，文件格式由扩展名决定：
 
 ```text
-/export file                     自动命名的 Markdown，保存在 Codewhale 导出文件夹中
+/export file                     自动命名的 Markdown，保存在 Coding Assistant 导出文件夹中
 /export file notes.html          独立的 HTML 页面（支持浅色和深色，不含脚本）
 /export file notes.json          带类型化消息块的结构化 JSON
 /export file notes.md --no-tools 不含工具调用及结果的 Markdown
@@ -342,7 +342,7 @@ Fleet 是持久名册对外的名称。`codewhale fleet …` 是命令，`/fleet
 /export turn                     把最近一个回合导出为交接说明
 ```
 
-`--format md|html|json` 优先于扩展名；单独使用 `--format html` 或 `--format json` 会写入自动命名的文件。HTML 和 JSON 只能保存为文件，因为经剪贴板粘贴会丢失结构。自动命名的文件为 `<codewhale home>/exports` 下的 `codewhale-<title>-<timestamp>.<ext>`。`~` 会被展开，带空格的路径可以用引号括起来，没有 `--force` 时绝不会替换已有文件。
+`--format md|html|json` 优先于扩展名；单独使用 `--format html` 或 `--format json` 会写入自动命名的文件。HTML 和 JSON 只能保存为文件，因为经剪贴板粘贴会丢失结构。自动命名的文件为 `<coding-assistant home>/exports` 下的 `coding-assistant-<title>-<timestamp>.<ext>`。`~` 会被展开，带空格的路径可以用引号括起来，没有 `--force` 时绝不会替换已有文件。
 
 所有格式都不包含系统提示词和内部推理，会对疑似机密的值和带有凭据的 URL 脱敏，并把工具输出放入代码围栏，使其无法伪造标题或消息。`/share` 会在确认后把同样的 HTML 页面以 secret gist 形式发布。
 
@@ -362,7 +362,7 @@ Fleet 是持久名册对外的名称。`codewhale fleet …` 是命令，`/fleet
 
 ## 7. 使用工具
 
-Codewhale 的工具是结构化操作。模型不只是产出文字，还能调用工具来检查和改变工作区。
+Coding Assistant 的工具是结构化操作。模型不只是产出文字，还能调用工具来检查和改变工作区。
 
 工具支撑的工作示例包括：
 
@@ -374,7 +374,7 @@ Codewhale 的工具是结构化操作。模型不只是产出文字，还能调�
 
 工具使用由模式、审批和沙箱策略约束。确切行为取决于当前模式和配置，但基本规则很简单：只读探索用 Plan 开始，常规改动用 Work，Full Access 留给受信任的自动化。
 
-工作区边界很重要。Codewhale 应该在你启动它的目录或你配置的工作区里工作。当任务应该留在仓库内时要说清楚：
+工作区边界很重要。Coding Assistant 应该在你启动它的目录或你配置的工作区里工作。当任务应该留在仓库内时要说清楚：
 
 ```text
 只检查和编辑此仓库下的文件，不要改动上级目录或全局配置。
@@ -393,23 +393,23 @@ Codewhale 的工具是结构化操作。模型不只是产出文字，还能调�
 
 下一步：[TOOL_SURFACE.md](TOOL_SURFACE.md) 列出工具面，[SANDBOX.md](SANDBOX.md) 讲解沙箱行为。
 
-### Codewhale 记录了什么
+### Coding Assistant 记录了什么
 
-Codewhale 把这些记录保存在你的机器上，位于 `~/.codewhale/` 下：
+Coding Assistant 把这些记录保存在你的机器上，位于 `~/.coding-assistant/` 下：
 
-- **会话。** `sessions/<id>.json` 保存完整的对话，包括每一次工具调用及其结果文本。应用和 `codewhale serve` 的线程，则把每次调用作为一个回合条目（turn item）保存在 `tasks/runtime/` 下，含其输入、状态、开始和结束时间以及结构化结果。
-- **审批。** `sessions/<id>/approval_receipts.jsonl` 记录 Codewhale 请求过的每一次审批、决定，以及决定人：你、某条会话规则，或当前生效的权限姿态。应用线程也会在其事件日志里记录每个决定。没有询问就运行的调用（Full Access、允许规则、已记住的授权）没有审批记录；每个回合所处的权限姿态会随该回合一起保存。
+- **会话。** `sessions/<id>.json` 保存完整的对话，包括每一次工具调用及其结果文本。应用和 `coding-assistant serve` 的线程，则把每次调用作为一个回合条目（turn item）保存在 `tasks/runtime/` 下，含其输入、状态、开始和结束时间以及结构化结果。
+- **审批。** `sessions/<id>/approval_receipts.jsonl` 记录 Coding Assistant 请求过的每一次审批、决定，以及决定人：你、某条会话规则，或当前生效的权限姿态。应用线程也会在其事件日志里记录每个决定。没有询问就运行的调用（Full Access、允许规则、已记住的授权）没有审批记录；每个回合所处的权限姿态会随该回合一起保存。
 - **撤销点。** `/undo` 撤销上一次请求及其能够证明归属的文件改动。`/undo select` 可选择从哪次请求开始，连同之后的请求一起撤销，并显示检查、恢复和保存进度。这两个命令都不会改变权限姿态。恢复文件需要该请求自己的工具执行记录、完整恢复点，以及仍与执行结束时一致的文件。记录缺失或不完整时，包括旧会话或关闭快照后运行的请求，命令会拒绝操作并保留文件和对话；`/undo force` 也不能绕过这些检查。没有写文件的请求可以仅回退对话。按两次 Esc 也只回退对话。`/restore` 明确选择工作区快照，可能覆盖之后的编辑，因此需要 `/trust on` 或 Full Access。
 - **安全事件。** `audit.log` 记录凭据变更、hook 环境变量的键名、压缩（compaction）过程、终端的审批路由，以及 Auto-Review 的裁决。它不是一份会话做过什么的清单。
 
 要查看一次会话做了什么，运行 `/receipts`，或在 shell 里运行：
 
 ```bash
-codewhale receipts --last
-codewhale receipts <session-id> --format json
+coding-assistant receipts --last
+coding-assistant receipts <session-id> --format json
 ```
 
-回执会说明它自己看不到什么。终端会话的回执，根据每个回合的工作区快照列出命令改动过的文件；运行时线程的回执只列出文件工具。终端会话不会保存一次成功命令的退出码，也不会保存每次调用花了多长时间。Codewhale 在开始之前就拦下的调用（Auto-Review、某条策略、无效输入）会被列为已拦截并附上原因，不计入已运行。完整契约见 [RECEIPTS.md](RECEIPTS.md)。
+回执会说明它自己看不到什么。终端会话的回执，根据每个回合的工作区快照列出命令改动过的文件；运行时线程的回执只列出文件工具。终端会话不会保存一次成功命令的退出码，也不会保存每次调用花了多长时间。Coding Assistant 在开始之前就拦下的调用（Auto-Review、某条策略、无效输入）会被列为已拦截并附上原因，不计入已运行。完整契约见 [RECEIPTS.md](RECEIPTS.md)。
 
 ## 8. 子智能体与并行工作
 
@@ -453,7 +453,7 @@ codewhale receipts <session-id> --format json
 
 ## 9. 技能（Skills）
 
-技能是可复用的指令包。一个技能通常是 `SKILL.md` 文件，教 Codewhale 如何执行某个重复工作流、使用某类工具，或遵循某项项目约定。
+技能是可复用的指令包。一个技能通常是 `SKILL.md` 文件，教 Coding Assistant 如何执行某个重复工作流、使用某类工具，或遵循某项项目约定。
 
 当任务有可重复的流程时使用技能：
 
@@ -475,16 +475,16 @@ codewhale receipts <session-id> --format json
 从 doctor 输出开始：
 
 ```bash
-codewhale doctor
+coding-assistant doctor
 ```
 
 加上 `--full` 可查看每一项检查。提交详细 issue 时用 JSON：
 
 ```bash
-codewhale doctor --json
+coding-assistant doctor --json
 ```
 
-对于认证问题，用 `codewhale doctor --full` 中结构化的来源状态确认声明了什么。Doctor 刻意不检查环境、secret-store、钥匙串或 OAuth 令牌的值。当实时检查合适时，用 `codewhale doctor --probe-api` 主动启用（本地端点用 `--probe-local`）。
+对于认证问题，用 `coding-assistant doctor --full` 中结构化的来源状态确认声明了什么。Doctor 刻意不检查环境、secret-store、钥匙串或 OAuth 令牌的值。当实时检查合适时，用 `coding-assistant doctor --probe-api` 主动启用（本地端点用 `--probe-local`）。
 
 对于提供商问题，确认活动的提供商和模型：
 
@@ -497,7 +497,7 @@ codewhale doctor --json
 
 报告 issue 时，请包含：
 
-- Codewhale 版本。
+- Coding Assistant 版本。
 - 安装方式。
 - 操作系统和终端。
 - 提供商和模型。
@@ -511,15 +511,15 @@ codewhale doctor --json
 
 ## 常见问题（FAQ）
 
-### Codewhale 只支持 DeepSeek 吗？
+### Coding Assistant 只支持 DeepSeek 吗？
 
-DeepSeek 是默认且一等的路由，但 Codewhale 也支持其他托管和本地的 OpenAI 兼容提供商。用 `/provider` 或 `codewhale --provider <id>` 选择提供商。配置非默认路由时，请打开提供商注册表参考。
+DeepSeek 是默认且一等的路由，但 Coding Assistant 也支持其他托管和本地的 OpenAI 兼容提供商。用 `/provider` 或 `coding-assistant --provider <id>` 选择提供商。配置非默认路由时，请打开提供商注册表参考。
 
 ### 我应该先用哪个模式？
 
 陌生代码用 Plan，常规实现用 Work，只有在你信任、可以接受自动执行的仓库里才用 Full Access。
 
-### 为什么 Codewhale 运行命令前要问我？
+### 为什么 Coding Assistant 运行命令前要问我？
 
 审批是安全模型的一部分。Shell 命令、付费工具、写入以及预期工作区之外的动作都可能产生副作用。审批提示让你在让模型做有用工作的同时保持控制。
 
@@ -537,7 +537,7 @@ python3 your_file.py
 brew install python
 ```
 
-在 Codewhale 里，让智能体检查文件并用 `python3 your_file.py` 运行它。如果脚本需要包，先在虚拟环境里安装：
+在 Coding Assistant 里，让智能体检查文件并用 `python3 your_file.py` 运行它。如果脚本需要包，先在虚拟环境里安装：
 
 ```bash
 python3 -m venv .venv
@@ -548,24 +548,24 @@ python3 your_file.py
 
 ### 我的配置存放在哪里？
 
-新的 Codewhale 配置使用 `~/.codewhale/config.toml`。旧的 `~/.deepseek/config.toml` 为兼容性仍然受支持。当工作区配置存在时，项目覆盖也可能影响行为。
+新的 Coding Assistant 配置使用 `~/.coding-assistant/config.toml`。旧的 `~/.deepseek/config.toml` 为兼容性仍然受支持。当工作区配置存在时，项目覆盖也可能影响行为。
 
 ### 如何让成本可预测？
 
-用 `/model auto` 做路由，需要严格配置时选择固定模型，并压缩长会话。对更大的任务，让 Codewhale 先规划再实现，这样你就不会把 token 花在错误的路线上。
+用 `/model auto` 做路由，需要严格配置时选择固定模型，并压缩长会话。对更大的任务，让 Coding Assistant 先规划再实现，这样你就不会把 token 花在错误的路线上。
 
 ### 如何继续之前的工作？
 
-Codewhale 会保存会话。用 README 和模式指南里讲到的会话选择器或 resume/continue CLI 路径。对于有风险的实验，在改变方向前先分叉（fork）会话。
+Coding Assistant 会保存会话。用 README 和模式指南里讲到的会话选择器或 resume/continue CLI 路径。对于有风险的实验，在改变方向前先分叉（fork）会话。
 
-`/sessions` 选择器以当前工作区为范围启动，这样恢复的会话始终属于你打开的项目。在选择器里按 `a` 显示所有工作区的会话，或在恢复某个特定 id 之前运行 `codewhale sessions` 列出所有已保存会话及其最后更新时间。
+`/sessions` 选择器以当前工作区为范围启动，这样恢复的会话始终属于你打开的项目。在选择器里按 `a` 显示所有工作区的会话，或在恢复某个特定 id 之前运行 `coding-assistant sessions` 列出所有已保存会话及其最后更新时间。
 
 用 `/rename <名称>` 修改会话名，新名称会显示在会话选择器里。用 `/title <名称>` 设置当前会话的终端标签名。直接输入 `/title` 可查看当前生效的标签名，`/title off` 清除会话的自定义标签名。如果设置过默认标签名，清除后会恢复默认值。
 
 如果你移动或重命名了项目文件夹，请在恢复会话之前一并更新已保存的会话、恢复检查点和运行时线程绑定：
 
 ```sh
-codewhale sessions migrate --old-path /path/to/old-project --new-path /path/to/new-project
+coding-assistant sessions migrate --old-path /path/to/old-project --new-path /path/to/new-project
 ```
 
 加上 `--dry-run` 可预览受影响的记录，加上 `--session <id>` 只迁移一个会话。
@@ -573,7 +573,7 @@ codewhale sessions migrate --old-path /path/to/old-project --new-path /path/to/n
 要归档持久记录及其产物（artifact），运行：
 
 ```sh
-codewhale sessions export <id-or-unique-prefix> --output session.tar.xz
+coding-assistant sessions export <id-or-unique-prefix> --output session.tar.xz
 ```
 
 归档包含 `session.json`、可移植的 `container.json`、一份清单（manifest），以及 `artifacts/` 下的普通文件。`--skip-artifacts` 只导出记录本身，`--compression 0` 到 `9` 选择 xz 预设（默认 `6`），`--force` 替换已存在的输出。请把归档存放在会话存储之外。符号链接会被跳过；本身是链接的产物根目录、硬链接、不可移植的文件名，以及超过 64 层目录或 100,000 个条目的目录树，都会导致导出失败，且不会替换目标文件。
@@ -583,28 +583,28 @@ codewhale sessions export <id-or-unique-prefix> --output session.tar.xz
 如果较长的线性会话超过 8 MiB 的完整历史传输上限，无法直接恢复，可以预览或执行有归档保护的裁剪。它把最早的日志条目移到 `.journal-archive/<id>.jsonl`，保留最近的工作内容：
 
 ```sh
-codewhale sessions trim <id-or-unique-prefix>                  # 试运行
-codewhale sessions trim <id-or-unique-prefix> --apply          # 裁剪到 7.0 MiB
-codewhale sessions trim <id-or-unique-prefix> --keep-mib 6 --apply
+coding-assistant sessions trim <id-or-unique-prefix>                  # 试运行
+coding-assistant sessions trim <id-or-unique-prefix> --apply          # 裁剪到 7.0 MiB
+coding-assistant sessions trim <id-or-unique-prefix> --keep-mib 6 --apply
 ```
 
-运行 `--apply` 之前，请关闭所有打开的会话。如果还需要独立的 `.tar.xz` 备份，请先用 `codewhale sessions export <id>` 导出。
+运行 `--apply` 之前，请关闭所有打开的会话。如果还需要独立的 `.tar.xz` 备份，请先用 `coding-assistant sessions export <id>` 导出。
 
-要从网页应用继续当前正在运行的会话，输入 `/rc` 或用 `codewhale rc` 启动。在系统浏览器里批准一次性验证码。租约有效期间，浏览器拥有新的提示和审批，终端作为仍可查看的安全界面。连接后，横幅和对话记录中的一条提示会显示实时会话链接；`/rc open` 在浏览器里打开它，`/rc link` 打印它。app.codewhale.net 上的托管浏览器应用尚未开放。`/rc status` 显示归属，`/rc stop` 把它交回终端，interrupt 仍然可用。断开的连接会保持本地输入锁定，直到最后一个网页端租约过期，这样两个控制端永远不会互相抢占。从一个终端登记的每个文件夹共享同一个稳定的设备 id，因此网页应用每台机器列出一台电脑，而不是每个会话一台。
+要从网页应用继续当前正在运行的会话，输入 `/rc` 或用 `coding-assistant rc` 启动。在系统浏览器里批准一次性验证码。租约有效期间，浏览器拥有新的提示和审批，终端作为仍可查看的安全界面。连接后，横幅和对话记录中的一条提示会显示实时会话链接；`/rc open` 在浏览器里打开它，`/rc link` 打印它。app.coding-assistant.net 上的托管浏览器应用尚未开放。`/rc status` 显示归属，`/rc stop` 把它交回终端，interrupt 仍然可用。断开的连接会保持本地输入锁定，直到最后一个网页端租约过期，这样两个控制端永远不会互相抢占。从一个终端登记的每个文件夹共享同一个稳定的设备 id，因此网页应用每台机器列出一台电脑，而不是每个会话一台。
 
 远程控制失败时，错误提示消失后，原因仍可在当前终端的对话记录和 TUI 日志中查看。底栏随后会显示 `/rc status`；运行它可查询失败原因，以及重试是否需要等待先前的租约结束。
 
-> 注：app.codewhale.net 上的托管浏览器应用尚未开放。桌面应用已发布，可在 `codewhale.net/app` 查看下载。本地浏览器客户端 `codewhale web` 已发布，无需账号。
+> 注：app.coding-assistant.net 上的托管浏览器应用尚未开放。桌面应用已发布，可在 `coding-assistant.net/app` 查看下载。本地浏览器客户端 `coding-assistant web` 已发布，无需账号。
 
 ### 模型糊涂了，我该怎么办？
 
-停下来，重新陈述目标、约束和当前证据。如果对话记录很长，用 `/compact`，或带简短交接开一个新会话。如果是运维问题，运行 `codewhale doctor` 并检查报告的配置与提供商状态。
+停下来，重新陈述目标、约束和当前证据。如果对话记录很长，用 `/compact`，或带简短交接开一个新会话。如果是运维问题，运行 `coding-assistant doctor` 并检查报告的配置与提供商状态。
 
 ### 项目规则应该放在提示里还是文件里？
 
 持久性的项目规则用仓库文件，回合特定的意图用提示。如果某个工作流跨项目重复出现，考虑把它做成技能。
 
-### Codewhale 能编辑当前仓库之外的文件吗？
+### Coding Assistant 能编辑当前仓库之外的文件吗？
 
 这取决于工作区边界、沙箱设置、信任模式和审批策略。做贡献工作时，让指令保持在当前仓库范围内，除非你确实需要别的。
 

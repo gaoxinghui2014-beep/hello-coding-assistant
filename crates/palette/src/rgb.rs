@@ -2,7 +2,7 @@
 //! do not need a renderer. Available without the `ratatui` feature, so the
 //! headless runtime can read them; `tokens` builds the `Color` roles on top.
 
-// Codewhale Whale palette. Semantic colors own state, never decoration alone.
+// Coding Assistant Whale palette. Semantic colors own state, never decoration alone.
 pub const WHALE_BG_RGB: (u8, u8, u8) = (7, 12, 29); // #070C1D Ink field
 pub const WHALE_CHROME_RGB: (u8, u8, u8) = (12, 21, 49); // #0C1531 Navy chrome
 pub const WHALE_PANEL_RGB: (u8, u8, u8) = (16, 28, 64); // #101C40 Panel surface

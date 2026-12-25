@@ -423,7 +423,7 @@ impl Package {
             }
             if let Ok(metadata) = fs::symlink_metadata(&current) {
                 require(
-                    !codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata),
+                    !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata),
                     "Source paths must not contain links or reparse points.",
                 )?;
             }
@@ -443,7 +443,7 @@ fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>> {
     })?;
     require(
         metadata.is_file()
-            && !codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata),
+            && !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata),
         "Only regular, non-linked source files are supported.",
     )?;
     #[cfg(unix)]
@@ -458,7 +458,7 @@ fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>> {
         usize::try_from(metadata.len()).is_ok_and(|len| len <= limit),
         "Source file exceeds the conversion size limit.",
     )?;
-    let mut file = codewhale_util::bundle_file::open_bundle_file(path).map_err(|_| {
+    let mut file = coding_assistant_util::bundle_file::open_bundle_file(path).map_err(|_| {
         anyhow::Error::msg("File operation failed; source files must be accessible regular paths.")
     })?;
     #[cfg(unix)]
@@ -486,7 +486,7 @@ fn utf8(content: Vec<u8>) -> Result<String> {
         .map_err(|_| anyhow::Error::msg("Configuration and skill entrypoints must be UTF-8."))
 }
 
-use codewhale_skill_install::install::sha256_hex;
+use coding_assistant_skill_install::install::sha256_hex;
 
 /// Relative path spellings a package may use for its own files.
 fn plain_relative(text: &str) -> bool {
@@ -613,7 +613,7 @@ fn platform_admits_host(platforms: &[&str], host: &str, is_wsl: bool) -> bool {
     platforms.contains(&host) || (host == "linux" && is_wsl && platforms.contains(&"wsl"))
 }
 
-fn codewhale_os_name(node_platform: &str) -> &'static str {
+fn coding_assistant_os_name(node_platform: &str) -> &'static str {
     match node_platform {
         "darwin" => "macos",
         "win32" => "windows",
@@ -1045,7 +1045,7 @@ fn admit_host_compatibility(manifest: &Value) -> Result<AdmittedCompatibility> {
                     Ok(Some(matched)) => (Some(range), Some(matched)),
                     Ok(None) => {
                         return refuse(format!(
-                            "incompatible-version: this bundle requires DSH `{}`, but this Codewhale host targets DSH {target} (0.2.1-rc.5 / 0.2.2-rc.1..rc.5); import a bundle built for that host or update the host.",
+                            "incompatible-version: this bundle requires DSH `{}`, but this Coding Assistant host targets DSH {target} (0.2.1-rc.5 / 0.2.2-rc.1..rc.5); import a bundle built for that host or update the host.",
                             refusal_text(range)
                         ));
                     }
@@ -1094,7 +1094,7 @@ fn admit_host_compatibility(manifest: &Value) -> Result<AdmittedCompatibility> {
                         Ok(Some(_)) => {}
                         Ok(None) => {
                             return refuse(format!(
-                                "incompatible-version: `peerDependencies.{}` requires DSH `{}`, but this Codewhale host targets DSH {target} (0.2.1-rc.5 / 0.2.2-rc.1..rc.5); import a bundle built for that host or update the host.",
+                                "incompatible-version: `peerDependencies.{}` requires DSH `{}`, but this Coding Assistant host targets DSH {target} (0.2.1-rc.5 / 0.2.2-rc.1..rc.5); import a bundle built for that host or update the host.",
                                 refusal_text(pkg),
                                 refusal_text(raw_spec)
                             ));
@@ -1148,7 +1148,7 @@ fn admit_host_compatibility(manifest: &Value) -> Result<AdmittedCompatibility> {
         }
         let host = host_node_platform().ok_or_else(|| {
             anyhow::Error::msg(format!(
-                "unsupported-platform: Codewhale cannot verify host platform `{}` against the bundle's declared platforms.",
+                "unsupported-platform: Coding Assistant cannot verify host platform `{}` against the bundle's declared platforms.",
                 std::env::consts::OS
             ))
         })?;
@@ -1161,7 +1161,7 @@ fn admit_host_compatibility(manifest: &Value) -> Result<AdmittedCompatibility> {
         )?;
         let mut mapped: Vec<String> = platforms
             .into_iter()
-            .map(|p| codewhale_os_name(p).to_string())
+            .map(|p| coding_assistant_os_name(p).to_string())
             .collect();
         mapped.sort();
         mapped.dedup();
@@ -1627,7 +1627,7 @@ pub fn load_bundle(package: &Package) -> Result<LoadedBundle> {
             }
             Some("mismatch") => {
                 return refuse(format!(
-                    "incompatible-version: this bundle requires DSH `{}`, but this Codewhale host targets DSH {target}; import a bundle built for that host or update the host.",
+                    "incompatible-version: this bundle requires DSH `{}`, but this Coding Assistant host targets DSH {target}; import a bundle built for that host or update the host.",
                     refusal_text(range)
                 ));
             }
@@ -2066,7 +2066,7 @@ fn remote_server(config: &Value) -> Result<(Json, String)> {
         )?;
     }
     Ok((
-        json!({"type": "streamable-http", "url": url, "extensions": {"net.codewhale": extension}}),
+        json!({"type": "streamable-http", "url": url, "extensions": {"net.coding-assistant": extension}}),
         host,
     ))
 }
@@ -2124,7 +2124,7 @@ fn stdio_server(config: &Value, name: &str, root: &Path) -> Result<Json> {
         "args": [entry],
         "cwd": format!("mcp/{name}"),
         "env": {},
-        "extensions": {"net.codewhale": server_options(config)?},
+        "extensions": {"net.coding-assistant": server_options(config)?},
     }))
 }
 
@@ -2263,7 +2263,7 @@ impl Components {
             server
         };
         if disabled {
-            converted["extensions"]["net.codewhale"]["disabled"] = json!(true);
+            converted["extensions"]["net.coding-assistant"]["disabled"] = json!(true);
         }
         self.servers.push((name, converted));
         Ok(())
@@ -2471,7 +2471,7 @@ impl OutputFiles {
 pub fn walk_files(root: &Path, mut visit: impl FnMut(&Path, bool) -> Result<()>) -> Result<()> {
     let canonical_root = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     require(
-        !codewhale_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(root)?),
+        !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(root)?),
         "Source paths must not contain links or reparse points.",
     )?;
     let mut pending = vec![root.to_path_buf()];
@@ -2487,7 +2487,7 @@ pub fn walk_files(root: &Path, mut visit: impl FnMut(&Path, bool) -> Result<()>)
             )?;
             let path = child.path();
             let metadata = fs::symlink_metadata(&path)?;
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
                 let dependency_link = path
                     .strip_prefix(root)
                     .unwrap_or(path.as_path())
@@ -2531,7 +2531,7 @@ fn relative_slash(path: &Path, root: &Path) -> String {
 fn skill_files(source: &Path, output: &mut OutputFiles) -> Result<String> {
     let source_metadata = fs::symlink_metadata(source)?;
     require(
-        !codewhale_util::path_identity::metadata_is_link_or_reparse(&source_metadata),
+        !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&source_metadata),
         "Source paths must not contain links or reparse points.",
     )?;
     let is_dir = source_metadata.is_dir();
@@ -2859,7 +2859,7 @@ fn enforce_no_other_manifests(package: &Package) -> Result<()> {
     for spelling in OTHER_MANIFEST_SPELLINGS {
         if package_entry_exists(package, spelling)?.is_some() {
             return refuse(format!(
-                "Cannot import `{}` alongside `package.json`: declare Codewhale `commands`, `agents`, and `hooks` only in a sibling `plugin.json`.",
+                "Cannot import `{}` alongside `package.json`: declare Coding Assistant `commands`, `agents`, and `hooks` only in a sibling `plugin.json`.",
                 refusal_text(spelling),
             ));
         }
@@ -2968,7 +2968,7 @@ fn copy_declared_component(
             ))
         })?;
         require(
-            !codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata),
+            !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata),
             "Source paths must not contain links or reparse points.",
         )?;
         let before = copied_files.len();
@@ -3114,33 +3114,33 @@ fn merge_sibling_plugin_json(
 
     let extension = match standard
         .extensions
-        .get(crate::agent_plugin::CODEWHALE_NAMESPACE)
+        .get(crate::agent_plugin::CODING_ASSISTANT_NAMESPACE)
     {
         Some(value) => {
             let Some(object) = value.as_object() else {
                 return refuse(
-                    "`plugin.json` beside `package.json` must use an object for `extensions[\"net.codewhale\"]`.",
+                    "`plugin.json` beside `package.json` must use an object for `extensions[\"net.coding-assistant\"]`.",
                 );
             };
             for key in object.keys() {
                 if !matches!(key.as_str(), "commands" | "agents" | "hooks") {
                     return refuse(format!(
                         "`plugin.json` beside `package.json` may only declare `commands`, `agents`, and `hooks` under `extensions[\"{}\"]`; forbidden key `{}`.",
-                        crate::agent_plugin::CODEWHALE_NAMESPACE,
+                        crate::agent_plugin::CODING_ASSISTANT_NAMESPACE,
                         refusal_text(key),
                     ));
                 }
             }
-            serde_json::from_value::<crate::agent_plugin::CodewhalePluginExtension>(value.clone())
+            serde_json::from_value::<crate::agent_plugin::CodingAssistantPluginExtension>(value.clone())
                 .map_err(|error| {
                     anyhow::Error::msg(format!(
                         "Invalid `extensions[\"{}\"]` in sibling `plugin.json` beside `package.json`: {}",
-                        crate::agent_plugin::CODEWHALE_NAMESPACE,
+                        crate::agent_plugin::CODING_ASSISTANT_NAMESPACE,
                         refusal_text(&error.to_string()),
                     ))
                 })?
         }
-        None => crate::agent_plugin::CodewhalePluginExtension::default(),
+        None => crate::agent_plugin::CodingAssistantPluginExtension::default(),
     };
 
     let mut row_names = Vec::new();
@@ -3442,7 +3442,7 @@ fn native_composition_files(
         "native/composition.json".into(),
         format!("{}\n", serde_json::to_string_pretty(&document)?).into_bytes(),
     )?;
-    output.add("native/index.mjs".into(),b"import { mountReviewedComposition } from '@codewhale/dsh-composition';\nimport spec from './composition.json' with { type: 'json' };\nexport async function apply(ctx) { await mountReviewedComposition(ctx, new URL('../source/', import.meta.url).href, spec); }\n".to_vec())?;
+    output.add("native/index.mjs".into(),b"import { mountReviewedComposition } from '@coding-assistant/dsh-composition';\nimport spec from './composition.json' with { type: 'json' };\nexport async function apply(ctx) { await mountReviewedComposition(ctx, new URL('../source/', import.meta.url).href, spec); }\n".to_vec())?;
     Ok(names)
 }
 
@@ -3491,13 +3491,13 @@ pub fn plan_npm_install(
     let tarball = |base: &str| format!("{base}/{package}/-/{file}-{version}.tgz");
     let remote = |url: String| {
         super::PluginInstallSource::Remote(
-            codewhale_skill_install::install::InstallSource::DirectUrl(url),
+            coding_assistant_skill_install::install::InstallSource::DirectUrl(url),
         )
     };
     let exact = format!("npm:{package}@{version}");
     if super::PluginInstallSource::parse(&exact).ok() != Some(remote(tarball(NPM_REGISTRY))) {
         return Err(format!(
-            "`{}@{}` is not an exact npm package version Codewhale can fetch: the name must be a lowercase npm name with an optional @scope, and the version exact, canonical SemVer",
+            "`{}@{}` is not an exact npm package version Coding Assistant can fetch: the name must be a lowercase npm name with an optional @scope, and the version exact, canonical SemVer",
             refusal_text(package),
             refusal_text(version)
         ));
@@ -3525,7 +3525,7 @@ pub fn plan_npm_install(
         || url.fragment().is_some()
     {
         return Err(format!(
-            "npm registry `{host}` must be an https URL without credentials, query or fragment; Codewhale fetches a registry tarball only over https"
+            "npm registry `{host}` must be an https URL without credentials, query or fragment; Coding Assistant fetches a registry tarball only over https"
         ));
     }
     let base = url.as_str().trim_end_matches('/');
@@ -3570,7 +3570,7 @@ pub fn convert_package(package: &Path, output: &Path) -> Result<DshConversion> {
 pub fn convert_package_with_network(
     package: &Path,
     output: &Path,
-    network: Option<&codewhale_net::network_policy::NetworkPolicy>,
+    network: Option<&coding_assistant_net::network_policy::NetworkPolicy>,
 ) -> Result<DshConversion> {
     static CONVERSION: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _conversion = CONVERSION
@@ -3666,7 +3666,7 @@ pub fn convert_package_with_network(
                 continue;
             }
             require(
-                !codewhale_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(
+                !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&fs::symlink_metadata(
                     &path,
                 )?),
                 "Source paths must not contain links or reparse points.",
@@ -3789,7 +3789,7 @@ pub fn convert_package_with_network(
     if let Some(raw_description) = loaded.manifest.get("description").and_then(Value::str) {
         let cleaned: String = raw_description
             .chars()
-            .filter(|c| !codewhale_sanitize::sanitize::is_bidi_control(*c))
+            .filter(|c| !coding_assistant_sanitize::sanitize::is_bidi_control(*c))
             .map(|c| if c.is_control() { ' ' } else { c })
             .collect();
         let trimmed = cleaned.trim();
@@ -3868,7 +3868,7 @@ pub fn convert_package_with_network(
         extension.insert("hooks".into(), serde_json::to_value(spec)?);
     }
     if !extension.is_empty() {
-        manifest["extensions"] = json!({"net.codewhale": extension});
+        manifest["extensions"] = json!({"net.coding-assistant": extension});
     }
     if merged.present {
         crate::agent_plugin::validate_plugin_json(&manifest).map_err(|error| {
@@ -3947,9 +3947,9 @@ pub fn convert_package_with_network(
         counts["hooks"] = json!(conversion.hooks.len());
     }
     let mut receipt = json!({
-        "schema": "codewhale.plugin-conversion.v1",
+        "schema": "coding-assistant.plugin-conversion.v1",
         "converter_version": CONVERTER_VERSION,
-        "converter": "codewhale-native",
+        "converter": "coding-assistant-native",
         "source": {
             "dialect": "dsh",
             "package": conversion.source_package,
@@ -4017,7 +4017,7 @@ pub(super) fn conversion_markdown(conversion: &DshConversion, fetched_npm: bool)
         "# Conversion receipt".to_string(),
         String::new(),
         format!(
-            "Converter version {CONVERTER_VERSION} (native Codewhale import). Source dialect: dsh."
+            "Converter version {CONVERTER_VERSION} (native Coding Assistant import). Source dialect: dsh."
         ),
         format!(
             "Source package: {}{}",
@@ -4163,10 +4163,10 @@ pub fn convert_to_scratch(package: &Path) -> Result<(tempfile::TempDir, PathBuf,
 
 pub fn convert_to_scratch_with_network(
     package: &Path,
-    network: Option<&codewhale_net::network_policy::NetworkPolicy>,
+    network: Option<&coding_assistant_net::network_policy::NetworkPolicy>,
 ) -> Result<(tempfile::TempDir, PathBuf, DshConversion)> {
     let scratch = tempfile::Builder::new()
-        .prefix("codewhale-dsh-import-")
+        .prefix("coding-assistant-dsh-import-")
         .tempdir()?;
     let bundle = scratch.path().join("bundle");
     let conversion = convert_package_with_network(package, &bundle, network)?;

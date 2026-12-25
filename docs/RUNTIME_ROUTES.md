@@ -20,15 +20,15 @@ registration index.
 | HTTP method | Path |
 | --- | --- |
 | GET | `/` |
-| GET | `/__codewhale/bootstrap/{nonce}` |
-| GET | `/__codewhale/mobile/bootstrap/{nonce}` |
-| GET | `/__codewhale/mobile/pair/{secret}` |
-| POST | `/__codewhale/mobile/session` |
-| POST | `/__codewhale/mobile/stream-ticket` |
-| POST | `/__codewhale/web/stream-ticket` |
-| GET | `/assets/codewhale-192.png` |
-| GET | `/assets/codewhale-web.css` |
-| GET | `/assets/codewhale-web.js` |
+| GET | `/__coding-assistant/bootstrap/{nonce}` |
+| GET | `/__coding-assistant/mobile/bootstrap/{nonce}` |
+| GET | `/__coding-assistant/mobile/pair/{secret}` |
+| POST | `/__coding-assistant/mobile/session` |
+| POST | `/__coding-assistant/mobile/stream-ticket` |
+| POST | `/__coding-assistant/web/stream-ticket` |
+| GET | `/assets/coding-assistant-192.png` |
+| GET | `/assets/coding-assistant-web.css` |
+| GET | `/assets/coding-assistant-web.js` |
 | GET | `/health` |
 | GET | `/mobile` |
 | GET | `/mobile/` |

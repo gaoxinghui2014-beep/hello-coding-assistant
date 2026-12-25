@@ -13,10 +13,10 @@
 //! - unknown stays unknown — never `$0.00` and never an estimate-as-spend.
 
 use crate::pricing::{UnpricedReason, format_cost_amount};
-use codewhale_config::ProviderKind;
-use codewhale_config::pricing::CostCurrency;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::{Config, ProviderConfig, ProviderIdentity};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::pricing::CostCurrency;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProviderIdentity};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BillingPresentation {
@@ -274,7 +274,7 @@ pub fn capture_product(config: &Config, identity: &ProviderIdentity) -> RoutePro
     let provider_config = config.provider_config_for(identity);
     match provider {
         ProviderKind::OpenaiCodex => {
-            if codewhale_runtime::oauth::official_chatgpt_registration(config).is_ok() {
+            if coding_assistant_runtime::oauth::official_chatgpt_registration(config).is_ok() {
                 RouteProduct::Subscription("ChatGPT plan allowance")
             } else {
                 RouteProduct::Unproven
@@ -301,8 +301,8 @@ pub fn capture_product(config: &Config, identity: &ProviderIdentity) -> RoutePro
         }
         ProviderKind::Xai => {
             if provider_config.is_some_and(uses_xai_oauth)
-                && codewhale_runtime::oauth::credentials_valid(
-                    codewhale_runtime::oauth::OAuthProvider::Xai,
+                && coding_assistant_runtime::oauth::credentials_valid(
+                    coding_assistant_runtime::oauth::OAuthProvider::Xai,
                     config,
                 )
             {
@@ -414,7 +414,7 @@ fn classify(
         // quota is subscription-backed, so a public API price estimate is not
         // truthful spend and must not appear as dollars in the UI. A
         // credentials-only `[providers.zai]` entry still resolves to that
-        // endpoint, because it is also CodeWhale's Z.ai default.
+        // endpoint, because it is also Coding Assistant's Z.ai default.
         ProviderKind::Zai if base_url.trim().is_empty() => BillingPresentation::Unknown,
         ProviderKind::Zai if is_zai_coding_plan_endpoint(base_url) => {
             BillingPresentation::Subscription("Z.ai Coding Plan quota")
@@ -436,12 +436,12 @@ fn classify(
         // api.kimi.com/coding/v1, and calling that metered would put invented
         // dollars against a membership quota.
         ProviderKind::Moonshot
-            if codewhale_runtime::config::moonshot_base_url_is_exact_kimi_code(base_url) =>
+            if coding_assistant_runtime::config::moonshot_base_url_is_exact_kimi_code(base_url) =>
         {
             BillingPresentation::Subscription("Kimi Code quota")
         }
         ProviderKind::Moonshot
-            if codewhale_runtime::config::moonshot_base_url_is_exact_direct_platform(base_url) =>
+            if coding_assistant_runtime::config::moonshot_base_url_is_exact_direct_platform(base_url) =>
         {
             BillingPresentation::Metered
         }
@@ -468,8 +468,8 @@ fn classify(
         // off the supported direct endpoint is Unknown no matter what was
         // captured.
         ProviderKind::Csdn
-            if !codewhale_config::provider::is_exact_csdn_platform_route(
-                codewhale_config::ProviderKind::Csdn,
+            if !coding_assistant_config::provider::is_exact_csdn_platform_route(
+                coding_assistant_config::ProviderKind::Csdn,
                 base_url,
             ) =>
         {
@@ -527,7 +527,7 @@ fn classify(
         | ProviderKind::Edenai
         | ProviderKind::Zenmux
         | ProviderKind::Concentrate
-        | ProviderKind::Codewhale
+        | ProviderKind::CodingAssistant
         | ProviderKind::ModelstudioTokenPlan
         | ProviderKind::ModelstudioTokenPlanAnthropic
         | ProviderKind::ModelstudioCodingPlan
@@ -563,7 +563,7 @@ fn endpoint_shaped_payg_billing(provider: ProviderKind, base_url: &str) -> Billi
 /// purge) that run off a bare client.
 ///
 /// Everything decidable from provider identity plus a classified endpoint is
-/// decided; everything that depends on credentials or an auth mode CodeWhale
+/// decided; everything that depends on credentials or an auth mode Coding Assistant
 /// cannot see from here stays [`BillingPresentation::Unknown`]. In particular a
 /// local, custom, or plan endpoint is never allowed to fall through to metered
 /// per-token dollars on the strength of a provider name (#4318).
@@ -652,7 +652,7 @@ fn product_billing(product: RouteProduct) -> BillingPresentation {
 // MiniMax's own hosted routes, for both wire dialects. Single-sourced in
 // `config` so billing classification and request shaping cannot disagree about
 // which hosts are first-party.
-use codewhale_runtime::config::minimax_base_url_is_supported_direct;
+use coding_assistant_runtime::config::minimax_base_url_is_supported_direct;
 
 /// StepFun already reduces an endpoint to a non-secret billing surface and
 /// fails closed on anything it does not recognize, so the resolved endpoint
@@ -897,14 +897,14 @@ pub fn usage_chip(
                     provider,
                     model,
                     surface,
-                    &codewhale_models::Usage::default(),
+                    &coding_assistant_models::Usage::default(),
                     chrono::Utc::now(),
                 )
             } else {
                 crate::pricing::audit_turn_cost_for_provider_at(
                     provider,
                     model,
-                    &codewhale_models::Usage::default(),
+                    &coding_assistant_models::Usage::default(),
                     chrono::Utc::now(),
                 )
             };
@@ -980,7 +980,7 @@ fn auth_mode(config: &ProviderConfig) -> Option<String> {
 }
 
 fn uses_xai_oauth(config: &ProviderConfig) -> bool {
-    auth_mode(config).is_some_and(|mode| codewhale_runtime::oauth::auth_mode_uses_xai_oauth(&mode))
+    auth_mode(config).is_some_and(|mode| coding_assistant_runtime::oauth::auth_mode_uses_xai_oauth(&mode))
 }
 
 fn uses_anthropic_oauth(config: &ProviderConfig) -> bool {
@@ -1015,7 +1015,7 @@ enum CredentialProduct {
 /// the *same* endpoints and the same `MINIMAX_API_KEY`, so the product can
 /// only come from an explicit pay mode or the credential's own product prefix.
 ///
-/// A key held in the Codewhale secret store / OS keyring is deliberately not
+/// A key held in the Coding Assistant secret store / OS keyring is deliberately not
 /// probed: classification must never be a reason to open secret storage. When
 /// no product marker is visible the route is `Unprovable`, and [`for_route`]
 /// reports Unknown instead of inventing pay-as-you-go dollars.
@@ -1080,8 +1080,8 @@ fn csdn_credential_product(provider_config: Option<&ProviderConfig>) -> Credenti
         .and_then(|entry| entry.model.as_deref())
         .map(str::trim)
         .filter(|model| !model.is_empty())
-        .unwrap_or(codewhale_config::descriptors::defaults::DEFAULT_CSDN_MODEL);
-    if model.eq_ignore_ascii_case(codewhale_config::descriptors::defaults::DEFAULT_CSDN_MODEL) {
+        .unwrap_or(coding_assistant_config::descriptors::defaults::DEFAULT_CSDN_MODEL);
+    if model.eq_ignore_ascii_case(coding_assistant_config::descriptors::defaults::DEFAULT_CSDN_MODEL) {
         CredentialProduct::Plan
     } else {
         CredentialProduct::PayAsYouGo
@@ -1106,8 +1106,8 @@ fn visible_minimax_credential_is_plan_shaped(
     if let Some(key) = provider_config
         .and_then(|config| config.api_key.as_deref())
         .filter(|key| {
-            codewhale_config::classify_config_api_key_value(key)
-                == codewhale_config::ConfigApiKeyValueKind::Literal
+            coding_assistant_config::classify_config_api_key_value(key)
+                == coding_assistant_config::ConfigApiKeyValueKind::Literal
         })
         .map(str::trim)
     {
@@ -1180,8 +1180,8 @@ fn xiaomi_is_explicit_pay_as_you_go(config: Option<&ProviderConfig>) -> bool {
         );
     }
     if let Some(api_key) = config.api_key.as_deref().filter(|key| {
-        codewhale_config::classify_config_api_key_value(key)
-            == codewhale_config::ConfigApiKeyValueKind::Literal
+        coding_assistant_config::classify_config_api_key_value(key)
+            == coding_assistant_config::ConfigApiKeyValueKind::Literal
     }) {
         return !api_key.trim_start().starts_with("tp-");
     }
@@ -1194,8 +1194,8 @@ fn xiaomi_is_explicit_pay_as_you_go(config: Option<&ProviderConfig>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::pricing::CostCurrency;
-    use codewhale_models::Usage;
+    use coding_assistant_config::pricing::CostCurrency;
+    use coding_assistant_models::Usage;
 
     fn config_with(provider: ProviderKind, provider_config: ProviderConfig) -> Config {
         let mut config = Config::default();
@@ -1209,7 +1209,7 @@ mod tests {
     /// so the resolver has to answer from the config alone.
     fn moonshot_endpoint_env_lock() -> [crate::test_support::EnvVarGuard; 4] {
         [
-            crate::test_support::EnvVarGuard::remove("CODEWHALE_BASE_URL"),
+            crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL"),
             crate::test_support::EnvVarGuard::remove("DEEPSEEK_BASE_URL"),
             crate::test_support::EnvVarGuard::remove("MOONSHOT_BASE_URL"),
             crate::test_support::EnvVarGuard::remove("KIMI_BASE_URL"),
@@ -1233,7 +1233,7 @@ mod tests {
         );
         assert_eq!(
             config.base_url_for_route(&config.test_identity_for_kind(ProviderKind::Moonshot)),
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
         );
 
         let billing = for_route(
@@ -1249,30 +1249,30 @@ mod tests {
         let chip = usage_chip(
             billing,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
             12.34,
             CostCurrency::Usd,
             None,
         );
         assert!(!matches!(chip, UsageChip::Money(_)));
         assert_eq!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En).as_deref(),
             Some("usage: Kimi Code quota")
         );
         // The label names the membership product, never the credential import
         // mechanism, and never a dollar figure.
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains("OAuth")
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains("imported token")
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1419,7 +1419,7 @@ mod tests {
             );
             assert!(!matches!(chip, UsageChip::Money(_)));
             assert!(
-                !format_usage_chip(&chip, codewhale_localization::Locale::En)
+                !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                     .unwrap_or_default()
                     .contains('$')
             );
@@ -1451,7 +1451,7 @@ mod tests {
         );
         assert!(matches!(chip, UsageChip::Money(_)));
         assert!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En)
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1494,7 +1494,7 @@ mod tests {
             }
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1554,7 +1554,7 @@ mod tests {
     fn dispatched_moonshot_receipt_owns_billing_over_any_later_config_state() {
         let _lock = crate::test_support::lock_test_env();
         // Env-only endpoint selection: nothing is in the provider table.
-        let _generic = crate::test_support::EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _generic = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_BASE_URL");
         let _moonshot = crate::test_support::EnvVarGuard::remove("MOONSHOT_BASE_URL");
         let _kimi = crate::test_support::EnvVarGuard::set(
@@ -1659,11 +1659,11 @@ mod tests {
             None,
         );
         assert_eq!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En).as_deref(),
             Some("usage: ChatGPT plan allowance")
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1757,7 +1757,7 @@ mod tests {
         let temp = tempfile::tempdir().expect("xAI billing fixture");
         let grok_path = temp.path().join("external-grok-auth.json");
         std::fs::write(&grok_path, "must-never-be-read").expect("external trap");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
         let _grok = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &grok_path);
 
         let config = config_with(
@@ -1768,13 +1768,13 @@ mod tests {
                 ..ProviderConfig::default()
             },
         );
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         assert_eq!(
             for_route(&config, &(config).test_identity_for_kind(ProviderKind::Xai)),
             BillingPresentation::Metered
         );
         assert_eq!(
-            codewhale_runtime::external_credentials::side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::side_effect_trap_counts(),
             (0, 0)
         );
         assert_eq!(
@@ -1802,7 +1802,7 @@ mod tests {
             None,
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1851,7 +1851,7 @@ mod tests {
             None,
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1863,7 +1863,7 @@ mod tests {
         // endpoint override has to be locked out for the assertion to be
         // about the default at all.
         let _lock = crate::test_support::lock_test_env();
-        let _generic = crate::test_support::EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _generic = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_BASE_URL");
         let config = config_with(ProviderKind::Zai, ProviderConfig::default());
         assert_eq!(
@@ -1877,7 +1877,7 @@ mod tests {
         // Same reason as the Z.ai default test: the PAYG half asserts against
         // StepFun's shipped default endpoint.
         let _lock = crate::test_support::lock_test_env();
-        let _generic = crate::test_support::EnvVarGuard::remove("CODEWHALE_BASE_URL");
+        let _generic = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_BASE_URL");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_BASE_URL");
         let payg_billing = for_route(
             &Config::default(),
@@ -1893,19 +1893,19 @@ mod tests {
             None,
         );
         assert_eq!(
-            format_usage_chip(&payg_chip, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&payg_chip, coding_assistant_localization::Locale::En).as_deref(),
             Some("$0.42")
         );
         let unpriced_ga_chip = usage_chip(
             payg_billing,
             ProviderKind::Stepfun,
-            codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL,
             0.0,
             CostCurrency::Usd,
             None,
         );
         assert_eq!(
-            format_usage_chip(&unpriced_ga_chip, codewhale_localization::Locale::En),
+            format_usage_chip(&unpriced_ga_chip, coding_assistant_localization::Locale::En),
             None
         );
 
@@ -1927,13 +1927,13 @@ mod tests {
         let plan_chip = usage_chip(
             plan_billing,
             ProviderKind::Stepfun,
-            codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_MODEL,
             0.42,
             CostCurrency::Usd,
             None,
         );
         assert!(
-            !format_usage_chip(&plan_chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&plan_chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -1979,7 +1979,7 @@ mod tests {
     fn child_route_billing_fails_closed_for_every_ambiguous_provider() {
         use crate::pricing::UnpricedReason;
 
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 10_000,
             output_tokens: 1_000,
             ..Default::default()
@@ -2109,7 +2109,7 @@ mod tests {
             Some(37.0),
         );
         assert_eq!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En).as_deref(),
             Some("usage: Grok OAuth quota · 37%")
         );
     }
@@ -2131,7 +2131,7 @@ mod tests {
             None,
         );
         assert_eq!(
-            format_usage_chip(&spent, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&spent, coding_assistant_localization::Locale::En).as_deref(),
             Some("$0.42")
         );
 
@@ -2144,9 +2144,9 @@ mod tests {
             None,
         );
         assert_eq!(zero, UsageChip::Hidden);
-        assert!(format_usage_chip(&zero, codewhale_localization::Locale::En).is_none());
+        assert!(format_usage_chip(&zero, coding_assistant_localization::Locale::En).is_none());
         assert!(
-            !format_usage_chip(&zero, codewhale_localization::Locale::En)
+            !format_usage_chip(&zero, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -2170,11 +2170,11 @@ mod tests {
             None,
         );
         assert_eq!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En).as_deref(),
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En).as_deref(),
             Some("cost: local")
         );
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -2184,8 +2184,8 @@ mod tests {
     fn ollama_cloud_is_unknown_and_counts_as_possible_spend() {
         let config = {
             let __cw_config_init_0_0 = Some("ollama-cloud".to_string());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama_cloud: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama_cloud: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("cloud-key".to_string()),
                     ..Default::default()
                 },
@@ -2205,7 +2205,7 @@ mod tests {
 
         let audit = crate::pricing::audit_turn_cost_for_route(
             ProviderKind::OllamaCloud,
-            codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL,
             Some(crate::pricing::UNCLASSIFIED_BILLING_SURFACE),
             &Usage {
                 input_tokens: 1_000,
@@ -2234,7 +2234,7 @@ mod tests {
         );
         assert_eq!(chip, UsageChip::Unknown(vec![UnpricedReason::NoPricingRow]));
         assert_eq!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En),
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En),
             None,
             "an unpriced turn shows no money"
         );
@@ -2252,7 +2252,7 @@ mod tests {
             UsageChip::Unknown(vec![UnpricedReason::UnknownBillingBasis])
         );
         assert_eq!(
-            format_usage_chip(&unknown_billing, codewhale_localization::Locale::En),
+            format_usage_chip(&unknown_billing, coding_assistant_localization::Locale::En),
             None
         );
     }
@@ -2265,20 +2265,20 @@ mod tests {
             .path()
             .canonicalize()
             .expect("canonical xAI owned credential fixture");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &owned_home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &owned_home);
         let owned_path = owned_home.join("credentials/xai-auth.json");
         std::fs::create_dir_all(owned_path.parent().expect("owned credential parent"))
             .expect("create owned credential directory");
         #[cfg(windows)]
-        codewhale_runtime::external_credentials::secure_codewhale_owned_windows_path(
+        coding_assistant_runtime::external_credentials::secure_coding_assistant_owned_windows_path(
             owned_path.parent().expect("owned credential parent"),
             true,
         )
         .expect("secure owned credential directory");
         let scope = format!(
             "{}::{}",
-            codewhale_runtime::oauth::XAI_OIDC_ISSUER,
-            codewhale_runtime::oauth::GROK_OIDC_CLIENT_ID
+            coding_assistant_runtime::oauth::XAI_OIDC_ISSUER,
+            coding_assistant_runtime::oauth::GROK_OIDC_CLIENT_ID
         );
         std::fs::write(
             &owned_path,
@@ -2290,7 +2290,7 @@ mod tests {
             })
             .to_string(),
         )
-        .expect("write Codewhale-owned xAI credential");
+        .expect("write CodingAssistant-owned xAI credential");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
@@ -2298,7 +2298,7 @@ mod tests {
                 .expect("secure owned credential file");
         }
         #[cfg(windows)]
-        codewhale_runtime::external_credentials::secure_codewhale_owned_windows_path(
+        coding_assistant_runtime::external_credentials::secure_coding_assistant_owned_windows_path(
             &owned_path,
             false,
         )
@@ -2551,7 +2551,7 @@ model = "fixture-model"
                 &config,
                 DispatchedRoute {
                     provider: ProviderKind::Stepfun,
-                    base_url: codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL,
+                    base_url: coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_BASE_URL,
                 },
             ),
             BillingPresentation::Metered
@@ -2680,7 +2680,7 @@ model = "fixture-model"
         );
         assert!(matches!(chip, UsageChip::Money(_)));
         assert!(
-            format_usage_chip(&chip, codewhale_localization::Locale::En)
+            format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -2719,7 +2719,7 @@ model = "fixture-model"
         );
         assert!(!matches!(chip, UsageChip::Money(_)));
         assert!(
-            !format_usage_chip(&chip, codewhale_localization::Locale::En)
+            !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                 .unwrap_or_default()
                 .contains('$')
         );
@@ -2852,7 +2852,7 @@ model = "fixture-model"
         crate::test_support::EnvVarGuard::remove("MINIMAX_API_KEY")
     }
 
-    /// The release blocker: a MiniMax key saved through `codewhale auth set`
+    /// The release blocker: a MiniMax key saved through `coding-assistant auth set`
     /// lives in the secret store, so neither the config table nor
     /// `MINIMAX_API_KEY` carries a product marker. Classification must not
     /// open the secret store to find out, and must not silently call the
@@ -2872,7 +2872,7 @@ model = "fixture-model"
             );
             // The legacy keyring placeholder is not a credential and carries
             // no product prefix.
-            for sentinel in [codewhale_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
+            for sentinel in [coding_assistant_config::API_KEYRING_SENTINEL, "  __KEYRING__  "] {
                 let sentinel = config_with(
                     provider,
                     ProviderConfig {
@@ -2899,7 +2899,7 @@ model = "fixture-model"
                 UsageChip::Unknown(vec![UnpricedReason::UnknownBillingBasis])
             );
             assert!(
-                !format_usage_chip(&chip, codewhale_localization::Locale::En)
+                !format_usage_chip(&chip, coding_assistant_localization::Locale::En)
                     .unwrap_or_default()
                     .contains('$')
             );
@@ -3302,7 +3302,7 @@ model = "fixture-model"
     /// Every provider env contract that can move a default route's endpoint.
     /// The audit below pins shipped defaults, so these must not leak in.
     const BASE_URL_ENV_VARS: &[&str] = &[
-        "CODEWHALE_BASE_URL",
+        "CODING_ASSISTANT_BASE_URL",
         "DEEPSEEK_BASE_URL",
         "NIM_BASE_URL",
         "NVIDIA_BASE_URL",
@@ -3432,7 +3432,7 @@ model = "fixture-model"
             BillingPresentation::Subscription("CSDN Coding Plan quota"),
         ),
         (ProviderKind::Concentrate, BillingPresentation::Metered),
-        (ProviderKind::Codewhale, BillingPresentation::Metered),
+        (ProviderKind::CodingAssistant, BillingPresentation::Metered),
         (ProviderKind::Custom, BillingPresentation::Unknown),
     ];
 
@@ -3480,7 +3480,7 @@ model = "fixture-model"
             .custom
             .insert(
                 "custom".into(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".into()),
                     base_url: Some("http://localhost:1234/v1".into()),
                     model: Some("fixture-model".into()),

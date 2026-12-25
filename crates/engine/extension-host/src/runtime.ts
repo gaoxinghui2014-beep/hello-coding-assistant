@@ -31,11 +31,11 @@ function refuse(what: string): never {
 // ---------------------------------------------------------------------------
 
 /** Set by the Rust core when it wants this host to limit itself, in MiB. */
-const LIMIT_REQUEST = 'CODEWHALE_HOST_MEMORY_LIMIT_MIB'
+const LIMIT_REQUEST = 'CODING_ASSISTANT_HOST_MEMORY_LIMIT_MIB'
 /** Set only by the re-exec below, never by the core. */
-const LIMIT_APPLIED = 'CODEWHALE_HOST_MEMORY_LIMIT_APPLIED'
+const LIMIT_APPLIED = 'CODING_ASSISTANT_HOST_MEMORY_LIMIT_APPLIED'
 /** Compile-time image mode; never an environment-controlled launch decision. */
-declare const CODEWHALE_COMPILED_HOST: boolean | undefined
+declare const CODING_ASSISTANT_COMPILED_HOST: boolean | undefined
 
 const POSIX_SPAWN_SETEXEC = 0x0040
 const POSIX_SPAWN_JETSAM_MEMLIMIT_ACTIVE_FATAL = 0x04
@@ -77,7 +77,7 @@ export function applyMemoryLimit(): number | undefined {
     // Returns only if the re-exec failed.
     failure = execUnderJetsamLimit(requested)
   }
-  process.stderr.write(`codewhale-extension-host: kernel memory limit not applied: ${failure}\n`)
+  process.stderr.write(`coding-assistant-extension-host: kernel memory limit not applied: ${failure}\n`)
   return undefined
 }
 
@@ -136,7 +136,7 @@ function execUnderJetsamLimit(mib: number): string {
     if (code !== 0) return `posix_spawnattr_setjetsam_ext failed (${code})`
     // A compiled image embeds its entry and its runtime flags. Repassing the
     // virtual script path or execArgv would turn them into application args.
-    const argv = typeof CODEWHALE_COMPILED_HOST === 'boolean' && CODEWHALE_COMPILED_HOST
+    const argv = typeof CODING_ASSISTANT_COMPILED_HOST === 'boolean' && CODING_ASSISTANT_COMPILED_HOST
       ? [process.execPath, ...process.argv.slice(2)]
       : [process.execPath, ...process.execArgv, ...process.argv.slice(1)]
     const env = { ...process.env, [LIMIT_REQUEST]: String(mib), [LIMIT_APPLIED]: String(mib) }

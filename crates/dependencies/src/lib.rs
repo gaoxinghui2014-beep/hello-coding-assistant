@@ -111,8 +111,8 @@ const VERSION_PROBE_MAX_OUTPUT: u64 = 16 * 1024;
 
 fn version_probe_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     let mut cmd = Command::new(program);
-    codewhale_util::utils::suppress_console_window(&mut cmd);
-    codewhale_runtime::child_env::apply_to_command(&mut cmd, std::iter::empty::<(&str, &str)>());
+    coding_assistant_util::utils::suppress_console_window(&mut cmd);
+    coding_assistant_runtime::child_env::apply_to_command(&mut cmd, std::iter::empty::<(&str, &str)>());
     // A presence probe needs no bootstrap code or import paths from the
     // parent. The general child allowlist retains these for normal SDK tools.
     for key in ["NODE_OPTIONS", "NODE_PATH", "PYTHONPATH", "RUSTC_WRAPPER"] {
@@ -125,11 +125,11 @@ const TOOLCHAIN_PIN_MAX_BYTES: u64 = 4096;
 const TOOLCHAIN_PIN_MAX_NAME: usize = 64;
 
 fn rustup_probe_dir() -> Option<PathBuf> {
-    let codewhale_home = codewhale_runtime::config::home_config_path()
+    let coding_assistant_home = coding_assistant_runtime::config::home_config_path()
         .and_then(|path| path.parent().map(Path::to_path_buf));
-    codewhale_home
+    coding_assistant_home
         .into_iter()
-        .chain(codewhale_paths::user_home())
+        .chain(coding_assistant_paths::user_home())
         .filter_map(|directory| std::fs::canonicalize(directory).ok())
         .find(|directory| directory.is_dir())
 }
@@ -167,7 +167,7 @@ fn workspace_toolchain_channel(workspace: &Path) -> Option<String> {
                 Err(_) => return None,
                 Ok(_) => {}
             }
-            let file = codewhale_util::bundle_file::open_bundle_file(&path).ok()?;
+            let file = coding_assistant_util::bundle_file::open_bundle_file(&path).ok()?;
             let mut text = String::new();
             file.take(TOOLCHAIN_PIN_MAX_BYTES + 1)
                 .read_to_string(&mut text)
@@ -197,7 +197,7 @@ fn toolchain_file_in_ancestors(start: &Path) -> bool {
 fn rustup_toolchain_installed(channel: &str) -> bool {
     let home = match std::env::var_os("RUSTUP_HOME").filter(|value| !value.is_empty()) {
         Some(home) => PathBuf::from(home),
-        None => match codewhale_paths::user_home() {
+        None => match coding_assistant_paths::user_home() {
             Some(home) => home.join(".rustup"),
             None => return false,
         },
@@ -293,7 +293,7 @@ pub fn probe_output_bounded(
         } else {
             Stdio::null()
         });
-    let (mut child, tree) = codewhale_runtime::process_tree::spawn_contained_std(command)?;
+    let (mut child, tree) = coding_assistant_runtime::process_tree::spawn_contained_std(command)?;
     let mut tree = Some(tree);
     let result = (|| {
         let reader = if capture {
@@ -719,7 +719,7 @@ impl HostRuntime {
 /// runtime was not probed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostRuntimeResolution {
-    pub choice: codewhale_config::extension_host::ExtensionHostRuntime,
+    pub choice: coding_assistant_config::extension_host::ExtensionHostRuntime,
     pub selected: Option<HostRuntime>,
     pub bun: Option<NodeResolution>,
     pub node: Option<NodeResolution>,
@@ -786,13 +786,13 @@ impl HostRuntimeResolution {
         }
         let (bun, node) = (HostRuntimeKind::Bun.floor(), HostRuntimeKind::Node.floor());
         let wanted = match self.choice {
-            codewhale_config::extension_host::ExtensionHostRuntime::Auto => {
+            coding_assistant_config::extension_host::ExtensionHostRuntime::Auto => {
                 format!("Bun {bun} or Node.js {node} (set `[extension_host] bun` or `node`)")
             }
-            codewhale_config::extension_host::ExtensionHostRuntime::Bun => {
+            coding_assistant_config::extension_host::ExtensionHostRuntime::Bun => {
                 format!("Bun {bun} (`runtime = \"bun\"`; set `[extension_host] bun`)")
             }
-            codewhale_config::extension_host::ExtensionHostRuntime::Node => {
+            coding_assistant_config::extension_host::ExtensionHostRuntime::Node => {
                 format!("Node.js {node} (set `[extension_host] node`)")
             }
         };
@@ -805,7 +805,7 @@ impl HostRuntimeResolution {
 /// `SystemRoot` to load system DLLs.
 fn probe_command(path: &Path) -> Command {
     let mut cmd = Command::new(path);
-    codewhale_util::utils::suppress_console_window(&mut cmd);
+    coding_assistant_util::utils::suppress_console_window(&mut cmd);
     cmd.env_clear();
     #[cfg(windows)]
     if let Some(root) = std::env::var_os("SystemRoot") {
@@ -830,7 +830,7 @@ fn probe_runtime_version(
     let mut cmd = probe_command(path);
     let compiled = kind == HostRuntimeKind::Bun && is_compiled_host_path(path);
     cmd.arg(if compiled {
-        "--codewhale-host-info"
+        "--coding-assistant-host-info"
     } else {
         "--version"
     });
@@ -853,16 +853,16 @@ fn probe_runtime_version(
 fn compiled_host_candidate() -> Option<PathBuf> {
     let executable = std::env::current_exe().ok()?;
     let candidate = executable.parent()?.join(if cfg!(windows) {
-        "codewhale-extension-host.exe"
+        "coding-assistant-extension-host.exe"
     } else {
-        "codewhale-extension-host"
+        "coding-assistant-extension-host"
     });
     candidate.is_file().then_some(candidate)
 }
 
 fn is_compiled_host_path(path: &Path) -> bool {
     path.file_name().is_some_and(|name| {
-        name == "codewhale-extension-host" || name == "codewhale-extension-host.exe"
+        name == "coding-assistant-extension-host" || name == "coding-assistant-extension-host.exe"
     })
 }
 
@@ -885,7 +885,7 @@ fn parse_compiled_host_info(
     }
     let info: Info = serde_json::from_slice(bytes)
         .map_err(|error| format!("invalid compiled host identity ({error})"))?;
-    if info.kind != "codewhale-extension-host" || info.runtime != "bun" {
+    if info.kind != "coding-assistant-extension-host" || info.runtime != "bun" {
         return Err("executable is not a compiled Bun plugin host".to_string());
     }
     let expected_platform = match std::env::consts::OS {
@@ -918,7 +918,7 @@ fn runtime_candidates(kind: HostRuntimeKind) -> Vec<PathBuf> {
     if kind == HostRuntimeKind::Bun {
         let install = std::env::var_os("BUN_INSTALL")
             .map(PathBuf::from)
-            .or_else(|| codewhale_paths::user_home().map(|home| home.join(".bun")));
+            .or_else(|| coding_assistant_paths::user_home().map(|home| home.join(".bun")));
         if let Some(bin) = install.map(|root| root.join("bin").join(kind.program()))
             && bin.is_file()
         {
@@ -992,7 +992,7 @@ fn resolve_runtime(
         return select_runtime(kind, vec![path.to_path_buf()], bundle_sha256);
     }
     let cwd = std::env::current_dir().ok();
-    let home = codewhale_paths::user_home();
+    let home = coding_assistant_paths::user_home();
     let mut skipped = Vec::new();
     let compiled = (kind == HostRuntimeKind::Bun)
         .then(compiled_host_candidate)
@@ -1028,7 +1028,7 @@ fn resolve_runtime(
 /// why Bun was passed over. Blocking: call from `spawn_blocking`.
 #[must_use]
 pub fn resolve_extension_host_runtime(
-    choice: codewhale_config::extension_host::ExtensionHostRuntime,
+    choice: coding_assistant_config::extension_host::ExtensionHostRuntime,
     node_override: Option<&Path>,
     bun_override: Option<&Path>,
     bundle_sha256: &str,
@@ -1041,11 +1041,11 @@ pub fn resolve_extension_host_runtime(
 }
 
 fn select_host_runtime(
-    choice: codewhale_config::extension_host::ExtensionHostRuntime,
+    choice: coding_assistant_config::extension_host::ExtensionHostRuntime,
     probe_bun: impl FnOnce() -> NodeResolution,
     probe_node: impl FnOnce() -> NodeResolution,
 ) -> HostRuntimeResolution {
-    use codewhale_config::extension_host::ExtensionHostRuntime as Choice;
+    use coding_assistant_config::extension_host::ExtensionHostRuntime as Choice;
     let mut resolution = HostRuntimeResolution {
         choice,
         selected: None,
@@ -1169,7 +1169,7 @@ pub trait ExternalTool {
 
     /// The error a caller sees when the tool is not installed. It names the
     /// binary the user would install (`git`, `python3`), never the Rust type
-    /// path (`codewhale_tui::dependencies::Git`).
+    /// path (`coding_assistant_tui::dependencies::Git`).
     fn not_found_error() -> std::io::Error {
         let name = Self::candidates().first().copied().unwrap_or("tool");
         std::io::Error::new(
@@ -1202,7 +1202,7 @@ pub trait ExternalTool {
         let spec = Self::resolve()?;
         let (program, fixed_args) = split_interpreter_spec(&spec);
         let mut cmd = tokio::process::Command::new(&program);
-        codewhale_util::utils::suppress_tokio_console_window(&mut cmd);
+        coding_assistant_util::utils::suppress_tokio_console_window(&mut cmd);
         for arg in &fixed_args {
             cmd.arg(arg);
         }
@@ -1214,7 +1214,7 @@ pub trait ExternalTool {
 fn command_for_spec(spec: &str) -> Command {
     let (program, fixed_args) = split_interpreter_spec(spec);
     let mut cmd = Command::new(&program);
-    codewhale_util::utils::suppress_console_window(&mut cmd);
+    coding_assistant_util::utils::suppress_console_window(&mut cmd);
     for arg in &fixed_args {
         cmd.arg(arg);
     }
@@ -1226,7 +1226,7 @@ fn command_for_spec(spec: &str) -> Command {
 /// so no constructor for them hands out the parent's credentials.
 fn scrubbed_command_for_spec(spec: &str) -> Command {
     let mut cmd = command_for_spec(spec);
-    codewhale_runtime::child_env::apply_to_command(&mut cmd, std::iter::empty::<(&str, &str)>());
+    coding_assistant_runtime::child_env::apply_to_command(&mut cmd, std::iter::empty::<(&str, &str)>());
     cmd
 }
 
@@ -1389,9 +1389,9 @@ impl Git {
                             .env_remove("GIT_CONFIG")
                             .env_remove("GIT_CONFIG_PARAMETERS")
                             .env("GIT_CONFIG_COUNT", "1")
-                            .env("GIT_CONFIG_KEY_0", "codewhale.reviewConfigCapability")
+                            .env("GIT_CONFIG_KEY_0", "coding-assistant.reviewConfigCapability")
                             .env("GIT_CONFIG_VALUE_0", &value)
-                            .args(["config", "--get", "codewhale.reviewConfigCapability"]);
+                            .args(["config", "--get", "coding-assistant.reviewConfigCapability"]);
                         match run_bounded_git_with_timeout(
                             &mut probe,
                             "config",
@@ -1653,7 +1653,7 @@ impl ExternalTool for Git {
     /// opportunistically refresh the index, and that refresh takes
     /// `.git/index.lock` — which is why a user's own `git commit` could fail
     /// with "Unable to create '.../.git/index.lock': File exists" while
-    /// codewhale was merely idling in the same repo (#5617, reported by
+    /// coding-assistant was merely idling in the same repo (#5617, reported by
     /// @LmeSzinc).
     ///
     /// `GIT_OPTIONAL_LOCKS=0` suppresses only *optional* lock-taking, so
@@ -1673,14 +1673,14 @@ impl ExternalTool for Git {
     /// variable is silently ignored.
     ///
     /// The child also starts from the sanitized environment (see
-    /// [`codewhale_runtime::child_env::apply_to_git_command`]): workspace config such as
+    /// [`coding_assistant_runtime::child_env::apply_to_git_command`]): workspace config such as
     /// `core.fsmonitor` or a clean filter makes even a read like `git status`
     /// run a program the workspace chose, so no git child gets the parent's
     /// credentials. The guards below are applied after the scrub.
     fn command() -> Option<Command> {
         let mut cmd = Command::new(Self::resolve()?);
-        codewhale_util::utils::suppress_console_window(&mut cmd);
-        codewhale_runtime::child_env::apply_to_git_command(&mut cmd);
+        coding_assistant_util::utils::suppress_console_window(&mut cmd);
+        coding_assistant_runtime::child_env::apply_to_git_command(&mut cmd);
         cmd.env("GIT_OPTIONAL_LOCKS", "0");
         apply_git_noninteractive_env(&mut cmd);
         Some(cmd)
@@ -1821,7 +1821,7 @@ impl ExternalTool for Python {
     /// built on them) start the child from the sanitized environment instead
     /// of inheriting provider credentials and other parent secrets. Callers
     /// that need extra variables re-apply them through
-    /// [`codewhale_runtime::child_env::apply_to_tokio_command`] with explicit overrides.
+    /// [`coding_assistant_runtime::child_env::apply_to_tokio_command`] with explicit overrides.
     fn command() -> Option<Command> {
         Some(scrubbed_command_for_spec(&Self::resolve()?))
     }
@@ -1873,7 +1873,7 @@ pub fn run_bounded_git_with_timeout(
     cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    let (mut child, tree) = codewhale_runtime::process_tree::spawn_contained_std(cmd)?;
+    let (mut child, tree) = coding_assistant_runtime::process_tree::spawn_contained_std(cmd)?;
     // Drain both pipes while waiting: the restore path's `ls-tree -r` and
     // the diff commands emit output that grows with workspace size, and a
     // child blocked on a full pipe buffer never exits — it would turn every
@@ -1947,7 +1947,7 @@ pub fn run_bounded_git_with_timeout(
             stderr.push(b'\n');
         }
         stderr.extend_from_slice(
-            b"[codewhale] git output pipes did not close after git exited \
+            b"[coding-assistant] git output pipes did not close after git exited \
               (kept open by a hook or subprocess?); captured output may be partial\n",
         );
     }
@@ -1983,7 +1983,7 @@ mod tests {
     fn compiled_host_identity_requires_exact_engine_source_and_real_bun_version() {
         let digest = "a".repeat(64);
         let info = serde_json::json!({
-            "kind": "codewhale-extension-host", "runtime": "bun", "version": "1.4.0", "bundle_sha256": digest,
+            "kind": "coding-assistant-extension-host", "runtime": "bun", "version": "1.4.0", "bundle_sha256": digest,
             "platform": match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", os => os },
             "arch": match std::env::consts::ARCH { "aarch64" => "arm64", "x86_64" => "x64", arch => arch },
         });
@@ -2022,13 +2022,13 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn version_probes_scrub_credentials_preloads_and_close_stdin() {
-        let _home = codewhale_runtime::test_support::SealedHome::new();
-        let _secret = codewhale_runtime::test_support::EnvVarGuard::set(
+        let _home = coding_assistant_runtime::test_support::SealedHome::new();
+        let _secret = coding_assistant_runtime::test_support::EnvVarGuard::set(
             "DEEPSEEK_API_KEY",
             "synthetic-probe-secret",
         );
         let _preload =
-            codewhale_runtime::test_support::EnvVarGuard::set("NODE_OPTIONS", "synthetic-preload");
+            coding_assistant_runtime::test_support::EnvVarGuard::set("NODE_OPTIONS", "synthetic-preload");
         let mut command = version_probe_command("/bin/sh");
         command.args(["-c", "[ -z \"${DEEPSEEK_API_KEY+x}\" ] && [ -z \"${NODE_OPTIONS+x}\" ] && ! read ignored && printf clean"]);
         let output = probe_output(&mut command, true, VERSION_PROBE_TIMEOUT).unwrap();
@@ -2149,7 +2149,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_commands_ignore_repository_toolchain_files() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let home = SealedHome::new();
         let shims = tempfile::tempdir().unwrap();
@@ -2168,7 +2168,7 @@ mod tests {
         let run = |workspace: Option<&Path>| {
             let banner = rustup_version("rustc", workspace).expect("shim answers");
             let probe_dir =
-                std::fs::canonicalize(home.codewhale_home()).expect("the Codewhale home exists");
+                std::fs::canonicalize(home.coding_assistant_home()).expect("the Coding Assistant home exists");
             let workspace_dir = workspace.and_then(|path| std::fs::canonicalize(path).ok());
             if let Some(workspace_dir) = workspace_dir {
                 assert!(
@@ -2226,7 +2226,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_probe_treats_an_empty_toolchain_variable_as_unset() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let workspace = tempfile::tempdir().unwrap();
         let _home = SealedHome::at(workspace.path());
@@ -2256,11 +2256,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_commands_refuse_toolchain_files_above_the_probe_directory() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let workspace = tempfile::tempdir().unwrap();
         let _home = SealedHome::at(workspace.path());
-        std::fs::create_dir_all(workspace.path().join(".codewhale")).unwrap();
+        std::fs::create_dir_all(workspace.path().join(".coding-assistant")).unwrap();
         let shims = tempfile::tempdir().unwrap();
         let shim = shims.path().join("rustc");
         std::fs::write(&shim, "#!/bin/sh\nprintf answered").unwrap();
@@ -2291,7 +2291,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_commands_refuse_a_toolchain_file_in_the_probe_directory_itself() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let home = SealedHome::new();
         let shims = tempfile::tempdir().unwrap();
@@ -2301,17 +2301,17 @@ mod tests {
         let _path = EnvVarGuard::set("PATH", format!("{}:/usr/bin:/bin", shims.path().display()));
         let _no_user_pin = EnvVarGuard::remove("RUSTUP_TOOLCHAIN");
         assert_eq!(rustup_version("rustc", None).as_deref(), Some("answered"));
-        std::fs::write(home.codewhale_home().join("rust-toolchain"), "stable\n").unwrap();
+        std::fs::write(home.coding_assistant_home().join("rust-toolchain"), "stable\n").unwrap();
         assert_eq!(rustup_version("rustc", None), None);
     }
 
     #[cfg(unix)]
     #[test]
     fn rustup_probe_ignores_relative_path_entries() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let home = SealedHome::new();
-        let planted = home.codewhale_home().join("rustc");
+        let planted = home.coding_assistant_home().join("rustc");
         std::fs::write(&planted, "#!/bin/sh\nprintf planted").unwrap();
         std::fs::set_permissions(&planted, std::fs::Permissions::from_mode(0o755)).unwrap();
         let shims = tempfile::tempdir().unwrap();
@@ -2337,7 +2337,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_probe_refuses_relative_toolchain_homes() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         let _home = SealedHome::new();
         let _no_user_pin = EnvVarGuard::remove("RUSTUP_TOOLCHAIN");
         for variable in ["RUSTUP_HOME", "CARGO_HOME"] {
@@ -2354,7 +2354,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rustup_probe_creates_nothing_on_disk() {
-        use codewhale_runtime::test_support::{EnvVarGuard, SealedHome};
+        use coding_assistant_runtime::test_support::{EnvVarGuard, SealedHome};
         use std::os::unix::fs::PermissionsExt;
         let home = SealedHome::new();
         let shims = tempfile::tempdir().unwrap();
@@ -2372,15 +2372,15 @@ mod tests {
             names
         };
 
-        let before = listing(home.codewhale_home());
+        let before = listing(home.coding_assistant_home());
         let before_home = listing(home.home());
         assert!(rustup_version("rustc", None).is_some());
-        assert_eq!(listing(home.codewhale_home()), before);
+        assert_eq!(listing(home.coding_assistant_home()), before);
         assert_eq!(listing(home.home()), before_home);
 
-        std::fs::remove_dir(home.codewhale_home()).unwrap();
+        std::fs::remove_dir(home.coding_assistant_home()).unwrap();
         assert!(rustup_version("rustc", None).is_some());
-        assert!(!home.codewhale_home().exists());
+        assert!(!home.coding_assistant_home().exists());
         assert_eq!(listing(home.home()), before_home);
     }
 
@@ -2398,11 +2398,11 @@ mod tests {
             probe_output(&mut command, false, std::time::Duration::from_millis(150)).unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
-        let pid = codewhale_runtime::process_tree::read_pid_file(
+        let pid = coding_assistant_runtime::process_tree::read_pid_file(
             &pid_file,
             std::time::Duration::from_secs(1),
         );
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             pid,
             std::time::Duration::from_secs(2)
         ));
@@ -2420,11 +2420,11 @@ mod tests {
         let output = probe_output(&mut command, true, VERSION_PROBE_TIMEOUT).unwrap();
         assert!(output.status.success());
         assert_eq!(output.stdout, b"version");
-        let pid = codewhale_runtime::process_tree::read_pid_file(
+        let pid = coding_assistant_runtime::process_tree::read_pid_file(
             &pid_file,
             std::time::Duration::from_secs(1),
         );
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             pid,
             std::time::Duration::from_secs(2)
         ));
@@ -2452,11 +2452,11 @@ mod tests {
         .unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
-        let pid = codewhale_runtime::process_tree::read_pid_file(
+        let pid = coding_assistant_runtime::process_tree::read_pid_file(
             &pid_file,
             std::time::Duration::from_secs(1),
         );
-        assert!(codewhale_runtime::process_tree::wait_for_pid_exit(
+        assert!(coding_assistant_runtime::process_tree::wait_for_pid_exit(
             pid,
             std::time::Duration::from_secs(2)
         ));
@@ -2540,7 +2540,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn host_runtime_auto_prefers_bun_and_explicit_choices_never_fall_back() {
-        use codewhale_config::extension_host::ExtensionHostRuntime as Choice;
+        use coding_assistant_config::extension_host::ExtensionHostRuntime as Choice;
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let script = |name: &str, body: &str| {
@@ -2650,7 +2650,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn untrusted_search_candidates_are_skipped_and_a_failing_override_is_final() {
-        use codewhale_config::extension_host::ExtensionHostRuntime as Choice;
+        use coding_assistant_config::extension_host::ExtensionHostRuntime as Choice;
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let script = |name: &str, body: &str| {
@@ -2744,7 +2744,7 @@ mod tests {
     fn probe_executable_returns_false_for_unknown_binary() {
         // Pick a name we're confident isn't on any developer's PATH.
         // If this ever starts failing locally, rename it.
-        assert!(!probe_executable("codewhale-tui-imaginary-binary-xyz123"));
+        assert!(!probe_executable("coding-assistant-tui-imaginary-binary-xyz123"));
     }
 
     #[test]
@@ -2758,7 +2758,7 @@ mod tests {
     #[test]
     fn probe_executable_with_flag_returns_false_for_unknown_binary() {
         assert!(!probe_executable_with_flag(
-            "codewhale-tui-imaginary-binary-xyz123",
+            "coding-assistant-tui-imaginary-binary-xyz123",
             "-v"
         ));
     }
@@ -2767,7 +2767,7 @@ mod tests {
     fn probe_executable_delegates_to_double_dash_version() {
         // `probe_executable` must remain exactly
         // `probe_executable_with_flag(.., "--version")`.
-        let spec = "codewhale-tui-imaginary-binary-xyz123";
+        let spec = "coding-assistant-tui-imaginary-binary-xyz123";
         assert_eq!(
             probe_executable(spec),
             probe_executable_with_flag(spec, "--version")
@@ -2881,7 +2881,7 @@ mod tests {
         struct Missing;
         impl ExternalTool for Missing {
             fn candidates() -> &'static [&'static str] {
-                &["codewhale-imaginary-tool", "fallback-name"]
+                &["coding-assistant-imaginary-tool", "fallback-name"]
             }
             fn resolve() -> Option<String> {
                 None
@@ -2893,7 +2893,7 @@ mod tests {
         assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
         assert_eq!(
             error.to_string(),
-            "codewhale-imaginary-tool not found on PATH"
+            "coding-assistant-imaginary-tool not found on PATH"
         );
         assert!(!error.to_string().contains("::"), "{error}");
         assert_eq!(Git::not_found_error().to_string(), "git not found on PATH");
@@ -3055,9 +3055,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn runtime_commands_do_not_inherit_parent_secret_env() {
-        let _env_lock = codewhale_runtime::test_support::lock_test_env();
-        let _secret = codewhale_runtime::test_support::EnvVarGuard::set(
-            "CODEWHALE_TEST_RUNTIME_SECRET",
+        let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
+        let _secret = coding_assistant_runtime::test_support::EnvVarGuard::set(
+            "CODING_ASSISTANT_TEST_RUNTIME_SECRET",
             "runtime-secret-value",
         );
         let output = scrubbed_command_for_spec("env").output().expect("env runs");
@@ -3089,9 +3089,9 @@ mod tests {
         if !Git::available() {
             return;
         }
-        let _env_lock = codewhale_runtime::test_support::lock_test_env();
-        let _secret = codewhale_runtime::test_support::EnvVarGuard::set(
-            "CODEWHALE_TEST_GIT_SECRET",
+        let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
+        let _secret = coding_assistant_runtime::test_support::EnvVarGuard::set(
+            "CODING_ASSISTANT_TEST_GIT_SECRET",
             "git-secret-value",
         );
         let repo = tempfile::tempdir().expect("repo");
@@ -3101,7 +3101,7 @@ mod tests {
         std::fs::write(
             &hook,
             format!(
-                "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODEWHALE_TEST_GIT_SECRET-unset}}\" >> '{}'\nexit 1\n",
+                "#!/bin/sh\nprintf 'leak=%s\\n' \"${{CODING_ASSISTANT_TEST_GIT_SECRET-unset}}\" >> '{}'\nexit 1\n",
                 marker.display()
             ),
         )
@@ -3133,7 +3133,7 @@ mod tests {
         if !Git::available() {
             return;
         }
-        let _env_lock = codewhale_runtime::test_support::lock_test_env();
+        let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
         let work = tempfile::tempdir().expect("work");
         let outside = tempfile::tempdir().expect("outside");
         let helper = outside.path().join("filter.sh");
@@ -3210,7 +3210,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         use std::process::Stdio;
         assert!(Git::available(), "git is required for this test");
-        let _env_lock = codewhale_runtime::test_support::lock_test_env();
+        let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
         let repo = tempfile::tempdir().expect("repo");
         let outside = tempfile::tempdir().expect("outside");
         let root = repo.path();
@@ -3515,8 +3515,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn the_users_lfs_filter_never_starts_a_program_named_by_the_repository() {
-        let sealed = codewhale_runtime::test_support::SealedHome::new();
-        let _system = codewhale_runtime::test_support::EnvVarGuard::set("GIT_CONFIG_NOSYSTEM", "1");
+        let sealed = coding_assistant_runtime::test_support::SealedHome::new();
+        let _system = coding_assistant_runtime::test_support::EnvVarGuard::set("GIT_CONFIG_NOSYSTEM", "1");
         let home = sealed.home();
         let global = home.join(".gitconfig");
         let marker = home.join("ran");
@@ -3653,10 +3653,10 @@ mod tests {
     #[test]
     fn git_review_refuses_unsupported_runtime_config() {
         use std::os::unix::fs::PermissionsExt;
-        const CHILD: &str = "CODEWHALE_TEST_UNSUPPORTED_GIT_REVIEW";
+        const CHILD: &str = "CODING_ASSISTANT_TEST_UNSUPPORTED_GIT_REVIEW";
         if let Some(repo) = std::env::var_os(CHILD) {
             let repo = PathBuf::from(repo);
-            if std::env::var_os("CODEWHALE_TEST_MISSING_GIT_REVIEW").is_some() {
+            if std::env::var_os("CODING_ASSISTANT_TEST_MISSING_GIT_REVIEW").is_some() {
                 let error = Git::review_command(&repo).expect_err("Git is absent");
                 assert_eq!(error.to_string(), "git not found on PATH");
                 return;
@@ -3681,7 +3681,7 @@ mod tests {
             assert!(!repo.join("helper-seen").exists());
             return;
         }
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let real_git = resolve_executable_path("git", "--version").expect("absolute native Git");
         let repo = tempfile::tempdir().unwrap();
         let wrapper_dir = tempfile::tempdir().unwrap();
@@ -3700,7 +3700,7 @@ mod tests {
             vec!["init", "-q"],
             vec!["config", "core.fsmonitor", helper.to_str().unwrap()],
             // A static capability marker would falsely accept this repository.
-            vec!["config", "codewhale.reviewConfigCapability", "supported"],
+            vec!["config", "coding-assistant.reviewConfigCapability", "supported"],
         ] {
             let output = Git::output(&args, repo.path()).unwrap();
             assert!(output.status.success(), "{output:?}");
@@ -3738,7 +3738,7 @@ mod tests {
                 "--nocapture",
             ])
             .env(CHILD, repo.path())
-            .env("CODEWHALE_TEST_MISSING_GIT_REVIEW", "1")
+            .env("CODING_ASSISTANT_TEST_MISSING_GIT_REVIEW", "1")
             .env("PATH", missing_path.path())
             .output()
             .unwrap();
@@ -3754,9 +3754,9 @@ mod tests {
     #[test]
     fn git_review_keeps_checked_executable_after_path_changes() {
         use std::os::unix::fs::PermissionsExt;
-        const CHILD: &str = "CODEWHALE_TEST_GIT_REVIEW_PATH_CHANGE";
+        const CHILD: &str = "CODING_ASSISTANT_TEST_GIT_REVIEW_PATH_CHANGE";
         if let Some(repo) = std::env::var_os(CHILD) {
-            let _lock = codewhale_runtime::test_support::lock_test_env();
+            let _lock = coding_assistant_runtime::test_support::lock_test_env();
             let repo = PathBuf::from(repo);
             let initial = Git::review_command(&repo)
                 .unwrap()
@@ -3765,8 +3765,8 @@ mod tests {
                 .unwrap();
             assert!(initial.status.success());
             assert_eq!(initial.stdout, b"false\n");
-            let changed = std::env::var_os("CODEWHALE_TEST_CHANGED_GIT_PATH").unwrap();
-            let _path = codewhale_runtime::test_support::EnvVarGuard::set("PATH", changed);
+            let changed = std::env::var_os("CODING_ASSISTANT_TEST_CHANGED_GIT_PATH").unwrap();
+            let _path = coding_assistant_runtime::test_support::EnvVarGuard::set("PATH", changed);
             let output = Git::review_command(&repo)
                 .unwrap()
                 .args(["status", "--porcelain"])
@@ -3781,7 +3781,7 @@ mod tests {
             );
             return;
         }
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let real_git = resolve_executable_path("git", "--version").expect("absolute native Git");
         let quoted_git = real_git.replace('\'', "'\\''");
         let repo = tempfile::tempdir().unwrap();
@@ -3824,7 +3824,7 @@ mod tests {
                 "--nocapture",
             ])
             .env(CHILD, repo.path())
-            .env("CODEWHALE_TEST_CHANGED_GIT_PATH", changed_path.path())
+            .env("CODING_ASSISTANT_TEST_CHANGED_GIT_PATH", changed_path.path())
             .env("PATH", &supported_git_dir)
             .output()
             .unwrap();

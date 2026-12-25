@@ -3,32 +3,32 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../brand/wordmark-inverted.svg">
-  <img src="../../brand/wordmark.svg" alt="Codewhale" width="320">
+  <img src="../../brand/wordmark.svg" alt="Coding Assistant" width="320">
 </picture>
 
-**Codewhale ist ein Open-Source-Coding-Agent, geschrieben in Rust, den du in einer Desktop-App oder in deinem Terminal nutzen kannst. Er funktioniert mit jedem Modell, kann eine Aufgabe auf mehrere Agents aufteilen, und jede Zeile des Agents kannst du selbst lesen.**
+**Coding Assistant ist ein Open-Source-Coding-Agent, geschrieben in Rust, den du in einer Desktop-App oder in deinem Terminal nutzen kannst. Er funktioniert mit jedem Modell, kann eine Aufgabe auf mehrere Agents aufteilen, und jede Zeile des Agents kannst du selbst lesen.**
 
-Lade die [Desktop-App](https://codewhale.net/install#desktop) für macOS (Apple Silicon oder Intel) oder Linux x64 herunter, oder installiere die Terminal-App unter macOS oder Linux mit diesem Befehl (unter Windows nutzt du winget, siehe [Installation](#installation)):
+Lade die [Desktop-App](https://coding-assistant.net/install#desktop) für macOS (Apple Silicon oder Intel) oder Linux x64 herunter, oder installiere die Terminal-App unter macOS oder Linux mit diesem Befehl (unter Windows nutzt du winget, siehe [Installation](#installation)):
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | sh
+curl -fsSL https://coding-assistant.net/install.sh | sh
 ```
 
-[![Latest release](https://img.shields.io/github/v/release/codewhale-hq/Codewhale?label=release)](https://github.com/codewhale-hq/Codewhale/releases/latest)
-[![CI](https://github.com/codewhale-hq/Codewhale/actions/workflows/ci.yml/badge.svg)](https://github.com/codewhale-hq/Codewhale/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/coding-assistant-hq/CodingAssistant?label=release)](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest)
+[![CI](https://github.com/coding-assistant-hq/CodingAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/coding-assistant-hq/CodingAssistant/actions/workflows/ci.yml)
 [![Built With Ratatui](https://ratatui.rs/built-with-ratatui/badge.svg)](https://ratatui.rs/)
-[![crates.io](https://img.shields.io/crates/v/codewhale-cli?label=crates.io)](https://crates.io/crates/codewhale-cli)
-[![npm](https://img.shields.io/npm/v/codewhale?label=npm)](https://www.npmjs.com/package/codewhale)
+[![crates.io](https://img.shields.io/crates/v/coding-assistant-cli?label=crates.io)](https://crates.io/crates/coding-assistant-cli)
+[![npm](https://img.shields.io/npm/v/coding-assistant?label=npm)](https://www.npmjs.com/package/coding-assistant)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](../../LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/37gfS3ksug)
 
-[Website](https://codewhale.net) · [Dokumentation](../README.md) · [Changelog](../../CHANGELOG.md) · [Mitwirken](../../CONTRIBUTING.md)
+[Website](https://coding-assistant.net) · [Dokumentation](../README.md) · [Changelog](../../CHANGELOG.md) · [Mitwirken](../../CONTRIBUTING.md)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja-JP.md) · [Tiếng Việt](README.vi.md) · [Bahasa Indonesia](README.id.md) · [한국어](README.ko-KR.md) · [Español](README.es-419.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Français](README.fr.md) · Deutsch · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Türkçe](README.tr.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [العربية](README.ar.md) · [Català](README.ca.md)
 
-<img src="../../web/public/codewhale-tui-latest.png" width="760" alt="Codewhale v0.10.5 im Terminal nach einer echten Aufgabe mit StepFun (step-5): hat ls.py bearbeitet, vor dem Ausführen von python3 -m unittest -v test_ls.py um Freigabe gebeten, 2 bestandene Tests ausgeführt und das Ergebnis zusammengefasst.">
+<img src="../../web/public/coding-assistant-tui-latest.png" width="760" alt="Coding Assistant v0.10.5 im Terminal nach einer echten Aufgabe mit StepFun (step-5): hat ls.py bearbeitet, vor dem Ausführen von python3 -m unittest -v test_ls.py um Freigabe gebeten, 2 bestandene Tests ausgeführt und das Ergebnis zusammengefasst.">
 
-<sub>Echte Sitzung mit der veröffentlichten Version Codewhale v0.10.5 (fbfb04730783) und step-5 über StepFun im Modus Accept Edits.</sub>
+<sub>Echte Sitzung mit der veröffentlichten Version Coding Assistant v0.10.5 (fbfb04730783) und step-5 über StepFun im Modus Accept Edits.</sub>
 
 </div>
 
@@ -36,28 +36,28 @@ curl -fsSL https://codewhale.net/install.sh | sh
 
 ### Desktop-App
 
-Codewhale Desktop gibt es als signiertes, notarisiertes Disk-Image für macOS (Apple Silicon oder Intel) und als apt-Paket oder AppImage für Linux x64. Lade es von [codewhale.net/install](https://codewhale.net/install#desktop) herunter. Es bringt seine eigene Engine mit, braucht also die Terminal-App nicht, und es fügt deinem Terminal keinen Befehl `codewhale` hinzu. Codewhale Desktop hat keinen Download für Windows. Unter Windows installierst du die Terminal-App.
+Coding Assistant Desktop gibt es als signiertes, notarisiertes Disk-Image für macOS (Apple Silicon oder Intel) und als apt-Paket oder AppImage für Linux x64. Lade es von [coding-assistant.net/install](https://coding-assistant.net/install#desktop) herunter. Es bringt seine eigene Engine mit, braucht also die Terminal-App nicht, und es fügt deinem Terminal keinen Befehl `coding-assistant` hinzu. Coding Assistant Desktop hat keinen Download für Windows. Unter Windows installierst du die Terminal-App.
 
 ### Terminal-App
 
-Das Installationsskript oben legt das prüfsummengeprüfte Binary `codewhale` samt kurzem Alias `codew` unter macOS und Linux in `~/.local/bin` ab. Meldet deine Shell `command not found`, füge `~/.local/bin` zu deinem `PATH` hinzu ([Details](../INSTALL.md#put-it-on-your-path)). Aktualisiere direkt mit `codewhale update`.
+Das Installationsskript oben legt das prüfsummengeprüfte Binary `coding-assistant` samt kurzem Alias `ca` unter macOS und Linux in `~/.local/bin` ab. Meldet deine Shell `command not found`, füge `~/.local/bin` zu deinem `PATH` hinzu ([Details](../INSTALL.md#put-it-on-your-path)). Aktualisiere direkt mit `coding-assistant update`.
 
 ```bash
-winget install --id HunterBown.CodeWhale --exact --source winget  # Windows x64
-npm install -g codewhale                                          # wraps the same release binaries
-cargo install codewhale-cli --locked                              # builds from source; can trail GitHub Releases
+winget install --id HunterBown.Coding Assistant --exact --source winget  # Windows x64
+npm install -g coding-assistant                                          # wraps the same release binaries
+cargo install coding-assistant-cli --locked                              # builds from source; can trail GitHub Releases
 ```
 
 Vorkompilierte Binaries erscheinen für Linux, macOS und Windows (x64 und arm64). Scoop, Nix, Homebrew unter Linux, Android/Termux (Vorschau) und manuelle Downloads stehen in [docs/INSTALL.md](../INSTALL.md); Container-Images in [docs/DOCKER.md](../DOCKER.md). Nutze pro Rechner nur eine Installationsmethode, damit sich zwei Binaries im `PATH` nicht gegenseitig verdecken.
 
 ## Schnellstart
 
-Wähle in der Desktop-App den Ordner, in dem du arbeiten willst, wähle Trust folder, wenn Codewhale fragt, ob es mit den Dateien in diesem Ordner arbeiten darf, verbinde einen Modellanbieter mit seinem API-Schlüssel oder wähle Ollama, während es auf deinem Computer läuft, und gib dann eine Aufgabe in das Nachrichtenfeld ein ([jeder Schritt](../INSTALL.md#desktop-app-first-run)).
+Wähle in der Desktop-App den Ordner, in dem du arbeiten willst, wähle Trust folder, wenn Coding Assistant fragt, ob es mit den Dateien in diesem Ordner arbeiten darf, verbinde einen Modellanbieter mit seinem API-Schlüssel oder wähle Ollama, während es auf deinem Computer läuft, und gib dann eine Aufgabe in das Nachrichtenfeld ein ([jeder Schritt](../INSTALL.md#desktop-app-first-run)).
 
 Im Terminal:
 
-1. Committe oder stashe deine Arbeit und starte `codewhale` im Wurzelverzeichnis eines Git-Repositories.
-2. Rufe `/provider` auf (oder drücke `F3`), wähle einen Anbieter, füge deinen API-Schlüssel ein und wähle ein Modell. DeepSeek ist die Voreinstellung; ist kein Schlüssel eingerichtet und ein lokaler Ollama-Server antwortet, bietet Codewhale beim ersten Prompt dessen Modelle an.
+1. Committe oder stashe deine Arbeit und starte `coding-assistant` im Wurzelverzeichnis eines Git-Repositories.
+2. Rufe `/provider` auf (oder drücke `F3`), wähle einen Anbieter, füge deinen API-Schlüssel ein und wähle ein Modell. DeepSeek ist die Voreinstellung; ist kein Schlüssel eingerichtet und ein lokaler Ollama-Server antwortet, bietet Coding Assistant beim ersten Prompt dessen Modelle an.
 3. Gib eine Aufgabe ein:
 
 ```text
@@ -69,23 +69,23 @@ Nur-lesende Befehle laufen sofort, außer in Ask, das vor jedem Befehl fragt. Ve
 ## Funktionen
 
 - **50+ integrierte Anbieter und lokale Modelle:** Anthropic, OpenAI, DeepSeek (`deepseek-flash` / V4.1 Flash als Standard; [Details](../PROVIDERS.md#deepseek-v41-flash)), Google, Mistral, Moonshot, OpenRouter, xAI, jeder OpenAI-kompatible Endpunkt sowie lokale Runtimes über Ollama, vLLM oder SGLang. Wechsle Modelle mitten in der Sitzung mit `/model`, route pro Antwort mit `/model auto` (`/router`) und prüfe Latenz und Kosten mit `/turn inspect`. Siehe [Anbieter](../PROVIDERS.md).
-- **Belege und Rollback:** `/receipts` (oder `codewhale receipts --last` nach dem Beenden) protokolliert geänderte Dateien, Befehle, Web-/MCP-Aufrufe, Sub-Agents, Freigaben und Fehler. `/undo` macht den letzten Schritt auf einmal rückgängig; `/restore` setzt den Workspace auf einen früheren Snapshot zurück (erfordert `/trust on` oder Full Access). Siehe [Belege](../RECEIPTS.md).
+- **Belege und Rollback:** `/receipts` (oder `coding-assistant receipts --last` nach dem Beenden) protokolliert geänderte Dateien, Befehle, Web-/MCP-Aufrufe, Sub-Agents, Freigaben und Fehler. `/undo` macht den letzten Schritt auf einmal rückgängig; `/restore` setzt den Workspace auf einen früheren Snapshot zurück (erfordert `/trust on` oder Full Access). Siehe [Belege](../RECEIPTS.md).
 - **Sub-Agents, Fleets und Workflows:** Verfolge mehrstufige Ziele mit `/goal`, delegiere Aufgaben an [Sub-Agents](../SUBAGENTS.md), koordiniere rollen- und modellspezifische [Fleets](../FLEET.md) oder führe im Repository versionierte [Workflows](../WORKFLOW_AUTHORING.md) aus.
-- **MCP, Skills, Hooks und Plugins:** Binde [MCP-Server](../MCP.md), [Skills](../SKILLS.md), [Plugins](../PLUGINS.md) und Lifecycle-[Hooks](../HOOKS.md) ein. Der experimentelle Code-Modus (`execute_tools`) bündelt mehrere MCP-/Plugin-Aufrufe unter deinen normalen Freigaberegeln. Das optionale macOS-Plugin [Computer Use](https://github.com/codewhale-hq/codewhale-cu-plugin) bleibt deaktiviert, bis du es ausdrücklich geprüft und eingeschaltet hast.
+- **MCP, Skills, Hooks und Plugins:** Binde [MCP-Server](../MCP.md), [Skills](../SKILLS.md), [Plugins](../PLUGINS.md) und Lifecycle-[Hooks](../HOOKS.md) ein. Der experimentelle Code-Modus (`execute_tools`) bündelt mehrere MCP-/Plugin-Aufrufe unter deinen normalen Freigaberegeln. Das optionale macOS-Plugin [Computer Use](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin) bleibt deaktiviert, bis du es ausdrücklich geprüft und eingeschaltet hast.
 - **Direkte Kompatibilität:** Liest `AGENTS.md` automatisch. Aktiviere `CLAUDE.md`, `.cursorrules` oder `.github/copilot-instructions.md` über `project_instruction_imports` in [config.example.toml](../../config.example.toml). Importiere Einstellungen und MCP-Server aus Claude Code mit `/import-claude` oder installiere Claude-Code-Plugins (Skills, Befehle, Agent-Profile, MCP) und DeepSeek-Harness-(DSH)-Plugins mit `/plugin install` ([Details](../CLAUDE_PLUGIN_COMPAT.md)).
 
 ## Einstiegspunkte
 
 | Befehl | Zweck |
 | --- | --- |
-| `codewhale` | Interaktive Terminal-App |
-| `codewhale exec "…"` | Headless-Einzelaufgaben-Runner für Skripte und CI ([Anleitung](../INSTALL.md#headless-scripts-ci); `--auto` nutzt Full Access, sofern nicht gesandboxt) |
-| `codewhale web` | Lokaler Web-Client unter `127.0.0.1` ([Anleitung](../WEB.md)) |
-| `codewhale review --pr N` | Hinweisführendes GitHub-PR-Review; [GitHub-Bot-Einrichtung](../GITHUB_ACTION.md#set-up-your-own-bot) läuft mit deinem eigenen Schlüssel |
-| `codewhale app-server --http` | Lokale HTTP-[Runtime-API](../RUNTIME_API.md) für Threads, Events, Freigaben und Diffs pro Schritt |
-| `codewhale serve --acp` | Agent Client Protocol über stdio für Editoren wie Zed |
+| `coding-assistant` | Interaktive Terminal-App |
+| `coding-assistant exec "…"` | Headless-Einzelaufgaben-Runner für Skripte und CI ([Anleitung](../INSTALL.md#headless-scripts-ci); `--auto` nutzt Full Access, sofern nicht gesandboxt) |
+| `coding-assistant web` | Lokaler Web-Client unter `127.0.0.1` ([Anleitung](../WEB.md)) |
+| `coding-assistant review --pr N` | Hinweisführendes GitHub-PR-Review; [GitHub-Bot-Einrichtung](../GITHUB_ACTION.md#set-up-your-own-bot) läuft mit deinem eigenen Schlüssel |
+| `coding-assistant app-server --http` | Lokale HTTP-[Runtime-API](../RUNTIME_API.md) für Threads, Events, Freigaben und Diffs pro Schritt |
+| `coding-assistant serve --acp` | Agent Client Protocol über stdio für Editoren wie Zed |
 
-Alle Einstiegspunkte teilen sich eine gemeinsame Rust-Engine ([Architektur](../ARCHITECTURE.md)). Eine von der Community gepflegte [VS-Code-Erweiterung](https://marketplace.visualstudio.com/items?itemName=HengQuWorld.brotherwhale-vscode) ([Quellcode](https://github.com/HengQuWorld/CodeWhale-VSCode)) verbindet sich mit derselben Engine. Den aktuellen Release- sowie Desktop-/Cloud-Status findest du in den [aktuellen Release Notes](https://github.com/codewhale-hq/Codewhale/releases/latest) und der [Roadmap](../ROADMAP.md).
+Alle Einstiegspunkte teilen sich eine gemeinsame Rust-Engine ([Architektur](../ARCHITECTURE.md)). Eine von der Community gepflegte [VS-Code-Erweiterung](https://marketplace.visualstudio.com/items?itemName=HengQuWorld.brotherwhale-vscode) ([Quellcode](https://github.com/HengQuWorld/CodingAssistant-VSCode)) verbindet sich mit derselben Engine. Den aktuellen Release- sowie Desktop-/Cloud-Status findest du in den [aktuellen Release Notes](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest) und der [Roadmap](../ROADMAP.md).
 
 ## Berechtigungen, Sandboxing und Datenschutz
 
@@ -98,10 +98,10 @@ In Ask, Accept Edits und Auto-Review laufen Befehle nach Möglichkeit in einer O
 Aggregierte Telemetrie ist standardmäßig aktiv (Version, Betriebssystem, Sitzungsdauer/-ergebnis, eingebaute Anbieter-IDs, Modell-IDs aus dem mitgelieferten öffentlichen Katalog (eigene, private oder lokale Modelle werden als `other` gezählt), Token-Summen, Aufruf-/Fehlerzahlen eingebauter Werkzeuge und Funktions-/Fehlerzähler; zufällige, alle 90 Tage rotierende Installations-ID; niemals Code, Prompts, Gespräche, eigene/private Modellnamen, Datei-/Repo-/Branch-Namen, Zugangsdaten oder IP-Adressen). Du deaktivierst sie mit:
 
 ```bash
-codewhale config set telemetry false
+coding-assistant config set telemetry false
 ```
 
-Beim Start prüft Codewhale außerdem GitHub auf neue Releases (`CODEWHALE_NO_UPDATE_CHECK=1` zum Überspringen) und aktualisiert alle 24 Stunden den öffentlichen `models.dev`-Modellkatalog (`CODEWHALE_DISABLE_MODELS_DEV_FETCH=1` oder `[catalog] auto_refresh = false` zum Überspringen; in CI und bei `DO_NOT_TRACK` automatisch unterdrückt). Details: [Autorisierungsreihenfolge](../AUTHORIZATION_ORDER.md), [Sandboxing](../SANDBOX.md) und [Telemetrie](../TELEMETRY.md).
+Beim Start prüft Coding Assistant außerdem GitHub auf neue Releases (`CODING_ASSISTANT_NO_UPDATE_CHECK=1` zum Überspringen) und aktualisiert alle 24 Stunden den öffentlichen `models.dev`-Modellkatalog (`CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH=1` oder `[catalog] auto_refresh = false` zum Überspringen; in CI und bei `DO_NOT_TRACK` automatisch unterdrückt). Details: [Autorisierungsreihenfolge](../AUTHORIZATION_ORDER.md), [Sandboxing](../SANDBOX.md) und [Telemetrie](../TELEMETRY.md).
 
 ## Dokumentation
 
@@ -118,10 +118,10 @@ Die Anleitungen folgen `main` und können Änderungen beschreiben, die noch nich
 
 ## Mitwirken und Lizenz
 
-<a href="../CONTRIBUTORS.md#everyone"><img src="../assets/contributors.png" width="760" alt="Codewhale-Mitwirkenden-Wand"></a>
+<a href="../CONTRIBUTORS.md#everyone"><img src="../assets/contributors.png" width="760" alt="CodingAssistant-Mitwirkenden-Wand"></a>
 
-Die [Mitwirkenden-Übersicht](../CONTRIBUTORS.md) (`scripts/release/contributor-wall.py`) erfasst Code, Co-Author-Commits, übernommene PRs und genannte Fehlerberichte. Fehlerberichte und Funktionsvorschläge gehören in [Issues](https://github.com/codewhale-hq/Codewhale/issues/new/choose), Fragen in [Discussions](https://github.com/codewhale-hq/Codewhale/discussions); Beitragsrichtlinien und Aufbau stehen in [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Projektstruktur](../../CONTRIBUTING.md#project-structure)). Tritt unserem [Discord](https://discord.gg/37gfS3ksug) bei oder füge `hunterbown` auf WeChat für die Whale-Brothers-Gruppe hinzu.
+Die [Mitwirkenden-Übersicht](../CONTRIBUTORS.md) (`scripts/release/contributor-wall.py`) erfasst Code, Co-Author-Commits, übernommene PRs und genannte Fehlerberichte. Fehlerberichte und Funktionsvorschläge gehören in [Issues](https://github.com/coding-assistant-hq/CodingAssistant/issues/new/choose), Fragen in [Discussions](https://github.com/coding-assistant-hq/CodingAssistant/discussions); Beitragsrichtlinien und Aufbau stehen in [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Projektstruktur](../../CONTRIBUTING.md#project-structure)). Tritt unserem [Discord](https://discord.gg/37gfS3ksug) bei oder füge `hunterbown` auf WeChat für die Whale-Brothers-Gruppe hinzu.
 
-Codewhale begann als `deepseek-tui` und bleibt abwärtskompatibel zu dessen Konfiguration und Sitzungen. Das Projekt wird unabhängig gepflegt und steht in keiner Verbindung zu DeepSeek oder anderen Modellanbietern.
+Coding Assistant begann als `deepseek-tui` und bleibt abwärtskompatibel zu dessen Konfiguration und Sitzungen. Das Projekt wird unabhängig gepflegt und steht in keiner Verbindung zu DeepSeek oder anderen Modellanbietern.
 
 [MIT](../../LICENSE). Hinweise zu Drittanbietern: [übernommene Quellen](../../THIRD_PARTY_NOTICES.md) und [adaptierte Entwürfe](../THIRD_PARTY_NOTICES.md).

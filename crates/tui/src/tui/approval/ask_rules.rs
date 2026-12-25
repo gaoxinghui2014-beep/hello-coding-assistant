@@ -1,14 +1,14 @@
 //! Save-preview formatting for persistent permission rules.
 //!
 //! The rules themselves come from
-//! `codewhale_engine::core::authority::persistent_rules`, shared with the
+//! `coding_assistant_engine::core::authority::persistent_rules`, shared with the
 //! Runtime approval route. This module deliberately has no modal state or
 //! rendering code: views consume the validated rules and their bounded text
 //! preview without re-parsing tool inputs.
 
-use codewhale_config::ToolAskRule;
-use codewhale_execpolicy::PermissionAction;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_config::ToolAskRule;
+use coding_assistant_execpolicy::PermissionAction;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Human-readable preview of rules an approval action would append.
 ///

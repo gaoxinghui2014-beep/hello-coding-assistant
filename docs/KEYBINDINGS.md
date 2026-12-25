@@ -62,7 +62,7 @@ Editing the message you're about to send.
 | `Shift-Home` / `Shift-End`  | Extend the selection to the start / end of the line     |
 | `Ctrl-Shift-Home` / `Ctrl-Shift-End` | Extend the selection to the start / end of the draft |
 | `Ctrl-Shift-A` / `Cmd-A`    | Select the whole draft (see note below)                 |
-| `Ctrl-Shift-U`           | Run `/update install` from the keyboard: check for and install the latest Codewhale release without leaving the TUI. Managed installs (Homebrew/npm/cargo) keep their package-manager gate; when already current the updater's "Already up to date." result is shown and nothing changes |
+| `Ctrl-Shift-U`           | Run `/update install` from the keyboard: check for and install the latest Coding Assistant release without leaving the TUI. Managed installs (Homebrew/npm/cargo) keep their package-manager gate; when already current the updater's "Already up to date." result is shown and nothing changes |
 | Mouse drag                  | Select composer text; click moves the cursor            |
 | `Cmd-V` / `Ctrl-Shift-V`    | Terminal-local paste (arrives as bracketed paste when supported) |
 | `Ctrl-V`                    | Direct graphical clipboard paste; rich composer content becomes Markdown |
@@ -186,8 +186,8 @@ When `[memory] enabled = true`, typing `# foo` and pressing `Enter` appends `foo
 | `Alt-V`              | Open raw detail for the focused tool or message    |
 | `Ctrl-O`             | Open reasoning detail for the focused turn         |
 | `Enter`              | Open the focused transcript block fullscreen       |
-| Mouse drag           | Select transcript text in Codewhale                |
-| `Ctrl-C`             | Copy an active Codewhale selection                 |
+| Mouse drag           | Select transcript text in Coding Assistant                |
+| `Ctrl-C`             | Copy an active Coding Assistant selection                 |
 | `Cmd-click` (macOS) / `Ctrl-click` (Linux/Windows) | Open an OSC 8 link in a supporting terminal (terminal-owned) |
 
 Bare printable keys are never transcript shortcuts. Under TUI-DOG-002 a
@@ -208,8 +208,8 @@ to copy the rendered text as displayed instead.
 For terminal-native selection, hold `Shift` while dragging (terminal support
 varies), then use the terminal's own copy command: usually `Cmd-C` on macOS or
 `Ctrl-Shift-C` on Linux/Windows. Those commands are handled by the local
-terminal and are intentionally separate from Codewhale's `Ctrl-C` selection
-binding. Over SSH, Codewhale sends copy requests back through OSC 52, or via
+terminal and are intentionally separate from Coding Assistant's `Ctrl-C` selection
+binding. Over SSH, Coding Assistant sends copy requests back through OSC 52, or via
 tmux's `load-buffer -w` path when running inside tmux.
 
 ## Pointer (mouse)
@@ -368,14 +368,14 @@ then `Enter` to submit or `Esc` to return to the options without sending.
 | `0`–`9`              | Pick a provider (Provider step; SGLang, vLLM, and Ollama are keyless by default) |
 | `1`                  | Trust the workspace (Trust step)                   |
 | `2`                  | Continue without trusting (Trust step)             |
-| `3` / `Esc`          | Quit Codewhale (Trust step); letters do nothing there |
+| `3` / `Esc`          | Quit Coding Assistant (Trust step); letters do nothing there |
 
 ## Platform and terminal notes
 
-- **`Shift+Enter` / `Alt+Enter` newlines in VSCode on Windows (#1359).** Codewhale writes the Kitty keyboard protocol push/pop escapes (`\x1b[>1u` / `\x1b[<1u`) directly on Windows, bypassing crossterm's capability gate. VSCode integrated terminal and Windows Terminal ≥1.17 both honour the Kitty keyboard protocol; terminals that do not understand the sequences silently discard them.
+- **`Shift+Enter` / `Alt+Enter` newlines in VSCode on Windows (#1359).** Coding Assistant writes the Kitty keyboard protocol push/pop escapes (`\x1b[>1u` / `\x1b[<1u`) directly on Windows, bypassing crossterm's capability gate. VSCode integrated terminal and Windows Terminal ≥1.17 both honour the Kitty keyboard protocol; terminals that do not understand the sequences silently discard them.
 - **Ctrl-S is stash, not history search.** `Alt-R` is history search.
 - **Bare Up/Down arrows scroll transcript when composer is empty.** When the composer is empty, bare Up/Down arrows scroll the transcript instead of navigating composer history, which helps in virtual terminals where Cmd+Up / Alt+Up are intercepted.
-- **Keybindings are not read from `tui.toml`.** A legacy `~/.codewhale/tui.toml` (#437) is folded into `settings.toml` on load and moved aside to `tui.toml.migrated-<YYYYMMDD>`. Only its `theme` carries over; `[keybinds]` and `font_size` have no setting, so they are listed as kept in the backup and not applied.
+- **Keybindings are not read from `tui.toml`.** A legacy `~/.coding-assistant/tui.toml` (#437) is folded into `settings.toml` on load and moved aside to `tui.toml.migrated-<YYYYMMDD>`. Only its `theme` carries over; `[keybinds]` and `font_size` have no setting, so they are listed as kept in the backup and not applied.
 
 ## Live Terminal dock
 

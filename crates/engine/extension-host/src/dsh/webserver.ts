@@ -896,7 +896,7 @@ export const profileContextAdapter: DshAdapter = {
   service: 'profileContext',
   define(host) {
     class ProfileContextService extends Service {
-      readonly name = 'codewhale'
+      readonly name = 'coding-assistant'
       readonly packageManager = 'npm'
 
       constructor(ctx: any) {

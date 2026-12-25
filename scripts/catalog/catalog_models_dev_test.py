@@ -79,7 +79,7 @@ class CatalogModelsDevScriptTests(unittest.TestCase):
                 encoding="utf-8",
             )
             env = os.environ.copy()
-            env["CODEWHALE_MODELS_DEV_PATH"] = str(source)
+            env["CODING_ASSISTANT_MODELS_DEV_PATH"] = str(source)
 
             proc = subprocess.run(
                 [
@@ -233,7 +233,7 @@ class SeedGeneratorTests(unittest.TestCase):
 
     def env(self) -> dict[str, str]:
         env = os.environ.copy()
-        env["CODEWHALE_MODELS_DEV_PATH"] = str(self.upstream)
+        env["CODING_ASSISTANT_MODELS_DEV_PATH"] = str(self.upstream)
         return env
 
     def lock_cmd(self, *extra: str) -> subprocess.CompletedProcess[str]:
@@ -285,7 +285,7 @@ class SeedGeneratorTests(unittest.TestCase):
         seed = json.loads(first)
         models = seed["providers"]["moonshot"]["models"]
         self.assertEqual(list(models), ["kimi-k3", "GLM-5.2", "kimi-plan", "kimi-old"])
-        self.assertEqual(models["GLM-5.2"]["id"], "GLM-5.2", "Codewhale wire id is kept")
+        self.assertEqual(models["GLM-5.2"]["id"], "GLM-5.2", "Coding Assistant wire id is kept")
         self.assertEqual(models["GLM-5.2"]["base_model"], "demo-pro")
         self.assertTrue(models["kimi-k3"]["default"])
         self.assertNotIn("default", models["GLM-5.2"])

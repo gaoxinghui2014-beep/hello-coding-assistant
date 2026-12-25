@@ -7,8 +7,8 @@
 
 use super::{CommandResult, execute};
 use crate::tui::app::{App, AppAction};
-use codewhale_models::{SystemBlock, SystemPrompt};
-use codewhale_runtime::config::Config;
+use coding_assistant_models::{SystemBlock, SystemPrompt};
+use coding_assistant_runtime::config::Config;
 use serde_json::{Value, json};
 
 fn outcome(result: CommandResult) -> Value {
@@ -65,10 +65,10 @@ fn collect() -> Value {
             crate::tui::test_support::test_tui_options(workspace.path()),
             &Config::default(),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
-                .resolve_provider_identity(codewhale_config::ProviderKind::Deepseek.as_str())
+            coding_assistant_runtime::config::Config::default()
+                .resolve_provider_identity(coding_assistant_config::ProviderKind::Deepseek.as_str())
                 .expect("captured fixture provider"),
         );
         samples.insert(command.to_string(), outcome(execute(command, &mut app)));
@@ -85,7 +85,7 @@ fn collect() -> Value {
             crate::tui::test_support::test_tui_options(workspace.path()),
             &Config::default(),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.system_prompt = Some(prompt);
         samples.insert(
             format!("/system:{label}"),
@@ -104,16 +104,16 @@ fn collect() -> Value {
             crate::tui::test_support::test_tui_options(workspace.path()),
             &Config::default(),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
-                .resolve_provider_identity(codewhale_config::ProviderKind::Deepseek.as_str())
+            coding_assistant_runtime::config::Config::default()
+                .resolve_provider_identity(coding_assistant_config::ProviderKind::Deepseek.as_str())
                 .expect("captured fixture provider"),
         );
         match label {
             "balance_unsupported" => app.set_provider_identity_record(
-                codewhale_runtime::config::Config::default()
-                    .resolve_provider_identity(codewhale_config::ProviderKind::OpenaiCodex.as_str())
+                coding_assistant_runtime::config::Config::default()
+                    .resolve_provider_identity(coding_assistant_config::ProviderKind::OpenaiCodex.as_str())
                     .expect("captured fixture provider"),
             ),
             "tokens_reported_telemetry" => {

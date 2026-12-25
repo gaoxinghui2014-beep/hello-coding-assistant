@@ -1,6 +1,6 @@
 use crate::config::Config;
 use chrono::{DateTime, Duration, Utc};
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -148,7 +148,7 @@ pub fn cached_roster_for(config: &Config) -> CodexModelRoster {
 
 fn registration_key(issuer: &str, client_id: &str, subject: &str) -> String {
     let mut identity = Sha256::new();
-    identity.update(b"codewhale-chatgpt-plan-roster-v1\0");
+    identity.update(b"coding-assistant-chatgpt-plan-roster-v1\0");
     for value in [issuer, client_id, subject] {
         identity.update((value.len() as u64).to_le_bytes());
         identity.update(value.as_bytes());
@@ -300,7 +300,7 @@ pub fn install_test_chatgpt_roster_with_metadata(
         fetched_at: Utc::now(),
         models,
     };
-    codewhale_config::persistence::atomic_write(&path, &serde_json::to_vec(&snapshot)?)?;
+    coding_assistant_config::persistence::atomic_write(&path, &serde_json::to_vec(&snapshot)?)?;
     if let Ok(mut memo) = ROSTER_MEMO.lock() {
         *memo = None;
     }

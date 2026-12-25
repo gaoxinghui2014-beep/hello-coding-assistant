@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use codewhale_agent_contract::worker_profile::ToolScope;
-use codewhale_protocol::fleet::{FleetHostSpec, FleetWorkerEventPayload};
+use coding_assistant_agent_contract::worker_profile::ToolScope;
+use coding_assistant_protocol::fleet::{FleetHostSpec, FleetWorkerEventPayload};
 
 use super::executor::{
     FleetExecutor, FleetExecutorAttempt, FleetPreparedTaskOutcome, FleetWorkerLaunchReceipt,
@@ -432,11 +432,11 @@ mod tests {
     use crate::fleet::worker_runtime::resolve_fleet_worker_runtime;
     use crate::llm_client::mock::{MockLlmClient, canned};
     use crate::runtime_threads::manager::{RuntimeThreadManager, RuntimeThreadManagerConfig};
-    use codewhale_config::FleetExecConfig;
-    use codewhale_protocol::fleet::{
+    use coding_assistant_config::FleetExecConfig;
+    use coding_assistant_protocol::fleet::{
         FleetHostSpec, FleetTaskSpec, FleetTaskWorkerProfile, FleetWorkerSpec,
     };
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::sync::Arc;
 
     struct NativeLease {
@@ -457,7 +457,7 @@ mod tests {
         workspace: &Path,
         data: PathBuf,
     ) -> Result<Arc<RuntimeThreadManager>> {
-        let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(workspace));
+        let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(workspace));
         Ok(Arc::new(RuntimeThreadManager::open_owner_host(
             config.clone(),
             workspace.to_path_buf(),
@@ -615,7 +615,7 @@ mod tests {
             &Default::default(),
         )?;
         let command = crate::fleet::executor::build_worker_exec_command_for_runtime(
-            "codewhale",
+            "coding-assistant",
             &runtime,
             &FleetExecConfig::default(),
         );
@@ -890,7 +890,7 @@ mod tests {
         assert_eq!(revived.worker_id, "w-1");
         assert_eq!(
             revived.status,
-            codewhale_protocol::fleet::FleetWorkerStatus::Busy
+            coding_assistant_protocol::fleet::FleetWorkerStatus::Busy
         );
         let restored_state = manager.rebuild_state()?;
         assert_eq!(

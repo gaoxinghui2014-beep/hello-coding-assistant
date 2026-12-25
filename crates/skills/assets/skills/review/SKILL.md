@@ -13,15 +13,15 @@ have been ruled out by reading one caller is noise.
 
 ## Prefer the one review core
 
-`codewhale review` is the review implementation, and the `review` tool is the
+`coding-assistant review` is the review implementation, and the `review` tool is the
 same core. Both carry the one system prompt, the one findings schema and the
 one severity scale (`blocker` / `concern` / `nit`), and both read the
 repository through read-only tools. Do not restate a second review contract
 here, and do not introduce a second severity vocabulary.
 
-- A named change set or diff: `codewhale review --base <ref> --json`, or the
+- A named change set or diff: `coding-assistant review --base <ref> --json`, or the
   `review` tool with `target: "diff"`.
-- A pull request: `codewhale review --pr <N> --json`, or `target: "<PR URL>"`.
+- A pull request: `coding-assistant review --pr <N> --json`, or `target: "<PR URL>"`.
 - Add `--post` only when the person asked for a comment on the pull request.
 
 Read its receipt (`--write-receipt`) rather than re-deriving anchors, severity

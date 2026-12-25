@@ -51,9 +51,9 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::System::WindowsProgramming::PROCESS_CREATION_CHILD_PROCESS_OVERRIDE;
 
-use codewhale_dependencies::{HostRuntime, HostRuntimeKind};
-use codewhale_runtime::process_tree::ProcessTree;
-use codewhale_util::files::WindowsDirectory;
+use coding_assistant_dependencies::{HostRuntime, HostRuntimeKind};
+use coding_assistant_runtime::process_tree::ProcessTree;
+use coding_assistant_util::files::WindowsDirectory;
 
 const PROBE_SOURCE: &str = include_str!("../../extension-host/src/windows-sandbox-probe.mjs");
 const PROBE_DEADLINE: Duration = Duration::from_secs(15);
@@ -103,7 +103,7 @@ impl AclEditGuard {
         }
         let logon = statistics.AuthenticationId;
         let name = wide(OsStr::new(&format!(
-            r"Local\Codewhale.Native.AclEdits.{:08x}{:08x}",
+            r"Local\CodingAssistant.Native.AclEdits.{:08x}{:08x}",
             logon.HighPart, logon.LowPart,
         )))?;
         // Default creator DACL, non-inheritable handle: never add a Native
@@ -195,7 +195,7 @@ unsafe impl Sync for Profile {}
 impl Profile {
     fn create() -> io::Result<Self> {
         let name = wide(OsStr::new(&format!(
-            "Codewhale.Native.{}",
+            "CodingAssistant.Native.{}",
             uuid::Uuid::new_v4()
         )))?;
         let mut sid = null_mut();
@@ -233,7 +233,7 @@ impl Profile {
 
 impl Profile {
     fn remember(&self, path: &Path, file: &File, kind: GrantKind) -> io::Result<()> {
-        let value = codewhale_util::path_identity::windows_file_identity(file)?;
+        let value = coding_assistant_util::path_identity::windows_file_identity(file)?;
         let mut grants = self
             .grants
             .lock()
@@ -329,7 +329,7 @@ fn retire_scope(root: &Path, scope: &GrantScope, sid: PSID) -> io::Result<()> {
         root_file = acl_file_with_share(root, 1 | 2 | 4)?;
         &root_file
     };
-    let value = codewhale_util::path_identity::windows_file_identity(file)?;
+    let value = coding_assistant_util::path_identity::windows_file_identity(file)?;
     if (value.volume, value.index) != scope.identity {
         return Err(io::Error::other(
             "recorded grant object was replaced; refusing cleanup",
@@ -355,7 +355,7 @@ fn retire_scope(root: &Path, scope: &GrantScope, sid: PSID) -> io::Result<()> {
         }
         let mut work = || -> io::Result<()> {
             let metadata = fs::symlink_metadata(&path)?;
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
                 return Err(io::Error::other(
                     "profile retirement refuses links/reparse points",
                 ));
@@ -440,8 +440,8 @@ fn acl_file_with_share(path: &Path, share: u32) -> io::Result<File> {
         .open(path)?;
     let metadata = file.metadata()?;
     if !metadata.is_file()
-        || codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
-        || codewhale_util::path_identity::windows_file_identity(&file)?.links != 1
+        || coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
+        || coding_assistant_util::path_identity::windows_file_identity(&file)?.links != 1
     {
         return Err(io::Error::other(
             "profile ACL operation refuses a linked/nonregular file",
@@ -484,7 +484,7 @@ impl NativeSandbox {
             )?;
             let mut source = in_step(
                 "open runtime",
-                codewhale_util::bundle_file::open_bundle_file(&original),
+                coding_assistant_util::bundle_file::open_bundle_file(&original),
             )?;
             if source.metadata()?.len() > 512 * 1024 * 1024 {
                 return Err(io::Error::other(
@@ -578,7 +578,7 @@ impl NativeSandbox {
                 return Err(io::Error::other("sandbox grant tree exceeds 65536 entries"));
             }
             let metadata = fs::symlink_metadata(&path)?;
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) {
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) {
                 return Err(io::Error::other(
                     "sandbox grant refuses a link/reparse point",
                 ));
@@ -672,14 +672,14 @@ impl NativeSandbox {
         listener.set_nonblocking(true)?;
         let overrides = [
             (
-                "CODEWHALE_WINDOWS_PROBE_INSIDE".to_string(),
+                "CODING_ASSISTANT_WINDOWS_PROBE_INSIDE".to_string(),
                 self.data
                     .join(format!(".probe-{}", uuid::Uuid::new_v4()))
                     .to_string_lossy()
                     .into_owned(),
             ),
             (
-                "CODEWHALE_WINDOWS_PROBE_OUTSIDE".to_string(),
+                "CODING_ASSISTANT_WINDOWS_PROBE_OUTSIDE".to_string(),
                 outside
                     .path()
                     .join("forbidden-write")
@@ -687,11 +687,11 @@ impl NativeSandbox {
                     .into_owned(),
             ),
             (
-                "CODEWHALE_WINDOWS_PROBE_READS".to_string(),
+                "CODING_ASSISTANT_WINDOWS_PROBE_READS".to_string(),
                 serde_json::to_string(&reads)?,
             ),
             (
-                "CODEWHALE_WINDOWS_PROBE_PORT".to_string(),
+                "CODING_ASSISTANT_WINDOWS_PROBE_PORT".to_string(),
                 listener.local_addr()?.port().to_string(),
             ),
         ];
@@ -709,10 +709,10 @@ impl NativeSandbox {
         // Serialize the same sandbox-safe argv used to launch the parent.
         let args = sandbox_args(&args, self._assets.path());
         let child_args = (
-            "CODEWHALE_WINDOWS_PROBE_CHILD_ARGS".to_string(),
+            "CODING_ASSISTANT_WINDOWS_PROBE_CHILD_ARGS".to_string(),
             serde_json::to_string(&args)?,
         );
-        let env = codewhale_runtime::child_env::sanitized_plugin_mcp_env_from(
+        let env = coding_assistant_runtime::child_env::sanitized_plugin_mcp_env_from(
             std::env::vars_os(),
             runtime_env
                 .iter()
@@ -1791,7 +1791,7 @@ impl Drop for Attributes {
 
 fn pipe(output: bool, overlapped: bool) -> io::Result<(OwnedHandle, OwnedHandle)> {
     let name = wide(OsStr::new(&format!(
-        r"\\.\pipe\Codewhale.Native.{}",
+        r"\\.\pipe\CodingAssistant.Native.{}",
         uuid::Uuid::new_v4()
     )))?;
     // Parent endpoints are overlapped/noninheritable; exactly the synchronous

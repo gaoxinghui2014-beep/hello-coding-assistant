@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "description": "Test fixture: Native-reviewed disposable Skill roots reuse the existing catalog.",
   "license": "MIT",
-  "extensions": { "net.codewhale": { "native": { "path": "index.mts" } } }
+  "extensions": { "net.coding-assistant": { "native": { "path": "index.mts" } } }
 }

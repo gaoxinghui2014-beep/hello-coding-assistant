@@ -7,8 +7,8 @@
 
 use anyhow::{Result, bail};
 
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RuntimePolicyProjection {

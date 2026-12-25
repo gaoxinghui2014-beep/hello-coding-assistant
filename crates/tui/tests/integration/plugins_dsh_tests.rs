@@ -2,9 +2,9 @@
 //! bundle-mode contracts of `scripts/dsh-plugin-acceptance/test_convert_plugin.py` (converter
 //! 0.10.1); the pinned upstream package is shared with that suite.
 
-use codewhale_plugins::install::dsh::presets;
-use codewhale_plugins::install::dsh::*;
-use codewhale_skill_install::install::sha256_hex;
+use coding_assistant_plugins::install::dsh::presets;
+use coding_assistant_plugins::install::dsh::*;
+use coding_assistant_skill_install::install::sha256_hex;
 use serde_json::Value as Json;
 use serde_json::json;
 use std::fs;
@@ -15,16 +15,16 @@ const MCP: &str = "@deepseek-ai/dsh-mcp-client";
 const SKILLS: &str = "@deepseek-ai/dsh-skill-filesystem";
 
 struct Fixture {
-    _host: codewhale_engine::extension_host::TestManagerGuard,
+    _host: coding_assistant_engine::extension_host::TestManagerGuard,
     _root: tempfile::TempDir,
     bundle: PathBuf,
     output: PathBuf,
 }
 
-fn isolated_host(root: &Path) -> codewhale_engine::extension_host::TestManagerGuard {
-    codewhale_engine::extension_host::TestManagerGuard::install(std::sync::Arc::new(
-        codewhale_engine::extension_host::ExtensionHostManager::new(
-            codewhale_engine::extension_host::ExtensionHostOptions {
+fn isolated_host(root: &Path) -> coding_assistant_engine::extension_host::TestManagerGuard {
+    coding_assistant_engine::extension_host::TestManagerGuard::install(std::sync::Arc::new(
+        coding_assistant_engine::extension_host::ExtensionHostManager::new(
+            coding_assistant_engine::extension_host::ExtensionHostOptions {
                 root: Some(root.join("host")),
                 ..Default::default()
             },
@@ -98,7 +98,7 @@ fn evaluates_patches_and_skips_foreign_rows() {
     assert_eq!(
         servers(&f.output)["docs"],
         json!({"type": "streamable-http", "url": "https://docs.example.invalid/mcp",
-               "extensions": {"net.codewhale": {"execute_timeout": 19, "disabled": true}}})
+               "extensions": {"net.coding-assistant": {"execute_timeout": 19, "disabled": true}}})
     );
     let text = receipt(&f.output);
     for fact in ["@demo/tools-dsh@1.2.3", "skin", "ghost"] {
@@ -109,7 +109,7 @@ fn evaluates_patches_and_skips_foreign_rows() {
     assert_eq!(manifest["name"], "tools-dsh");
     assert_eq!(manifest["version"], "1.2.3");
     assert_eq!(
-        manifest["extensions"]["net.codewhale"]["capabilities"]["network_hosts"],
+        manifest["extensions"]["net.coding-assistant"]["capabilities"]["network_hosts"],
         json!(["docs.example.invalid"])
     );
 }
@@ -211,10 +211,10 @@ fn disabled_ancestry_disables_children_and_is_receipted() {
     convert_package(&f.bundle, &f.output).unwrap();
     let servers = servers(&f.output);
     assert_eq!(
-        servers["docs"]["extensions"]["net.codewhale"],
+        servers["docs"]["extensions"]["net.coding-assistant"],
         json!({"disabled": true})
     );
-    assert_eq!(servers["live"]["extensions"]["net.codewhale"], json!({}));
+    assert_eq!(servers["live"]["extensions"]["net.coding-assistant"], json!({}));
     assert!(!f.output.join("skills").exists());
     let text = receipt(&f.output);
     assert!(text.contains("disabled by ancestor `outer`"), "{text}");
@@ -271,7 +271,7 @@ fn ordered_layers_replace_config_and_record_provenance() {
     assert_eq!(
         servers(&f.output)["docs"],
         json!({"type": "streamable-http", "url": "https://second.example.invalid/mcp",
-               "extensions": {"net.codewhale": {"disabled": true}}})
+               "extensions": {"net.coding-assistant": {"disabled": true}}})
     );
     let text = receipt(&f.output);
     assert!(text.contains("applied in declaration order"));
@@ -294,7 +294,7 @@ fn ordered_layers_replace_config_and_record_provenance() {
     let structured: Json =
         serde_json::from_str(&fs::read_to_string(f.output.join("CONVERSION.json")).unwrap())
             .unwrap();
-    assert_eq!(structured["schema"], "codewhale.plugin-conversion.v1");
+    assert_eq!(structured["schema"], "coding-assistant.plugin-conversion.v1");
 }
 
 #[test]
@@ -340,7 +340,7 @@ fn skipped_patch_operations_are_structured_manual_ports() {
         assert!(receipt(&f.output).contains(row["reason"].as_str().unwrap()));
     }
     assert!(
-        servers(&f.output)["docs"]["extensions"]["net.codewhale"]
+        servers(&f.output)["docs"]["extensions"]["net.coding-assistant"]
             .get("disabled")
             .is_none()
     );
@@ -398,7 +398,7 @@ fn patch_layer_list_is_bounded_and_contained() {
 
 #[test]
 fn pinned_upstream_multifile_package_parses_without_promoting_rows() {
-    codewhale_engine::extension_host::install_ports();
+    coding_assistant_engine::extension_host::install_ports();
     let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures/dsh-web-app");
     let upstream: Json =
         serde_json::from_str(&fs::read_to_string(bundle.join("UPSTREAM.json")).unwrap()).unwrap();
@@ -550,7 +550,7 @@ fn manifests_must_declare_contained_patches() {
 
 #[test]
 fn policy_and_dependency_fields_never_widen_activation() {
-    let _home = codewhale_runtime::test_support::SealedHome::new();
+    let _home = coding_assistant_runtime::test_support::SealedHome::new();
     for field in [
         "inject: [approvals]",
         "intercept: {tools: true}",
@@ -744,9 +744,9 @@ fn the_converted_bundle_is_a_valid_native_plugin() {
     let f = fixture(Some(&format!("- insert:\n{}", docs_row(""))), None);
     convert_package(&f.bundle, &f.output).unwrap();
     let manifest =
-        codewhale_plugins::agent_plugin::resolve_manifest_path(&f.output).expect("manifest");
+        coding_assistant_plugins::agent_plugin::resolve_manifest_path(&f.output).expect("manifest");
     let validated =
-        codewhale_plugins::manifest::PluginManifest::validate_from_path(&manifest).unwrap();
+        coding_assistant_plugins::manifest::PluginManifest::validate_from_path(&manifest).unwrap();
     assert_eq!(validated.manifest.plugin.name, "tools-dsh");
 }
 
@@ -765,7 +765,7 @@ fn derived_names_are_native_plugin_names() {
 
 #[test]
 fn raw_agent_presets_import_emits_exact_native_entries_and_catalog() {
-    let source = codewhale_engine::extension_host::test_support::fixtures_dir()
+    let source = coding_assistant_engine::extension_host::test_support::fixtures_dir()
         .join("raw-agent-presets/source");
     let root = tempfile::tempdir().unwrap();
     let _host = isolated_host(root.path());
@@ -776,7 +776,7 @@ fn raw_agent_presets_import_emits_exact_native_entries_and_catalog() {
     let manifest: Json =
         serde_json::from_slice(&fs::read(output.join("plugin.json")).unwrap()).unwrap();
     assert_eq!(
-        manifest["extensions"]["net.codewhale"]["native"]["paths"],
+        manifest["extensions"]["net.coding-assistant"]["native"]["paths"],
         json!(["native/presets/a.mjs", "native/presets/b.mjs"])
     );
     assert!(
@@ -790,11 +790,11 @@ fn raw_agent_presets_import_emits_exact_native_entries_and_catalog() {
         let entry = row["entry"]["path"].as_str().unwrap();
         let bytes = fs::read(output.join(entry)).unwrap();
         assert_eq!(row["entry"]["sha256"], sha256_hex(&bytes));
-        let data = codewhale_plugins::native_presets::metadata_from_bytes(&bytes).unwrap();
+        let data = coding_assistant_plugins::native_presets::metadata_from_bytes(&bytes).unwrap();
         assert_eq!(data.id, row["id"].as_str().unwrap());
     }
     assert!(
-        codewhale_plugins::manifest::PluginManifest::validate_from_path(
+        coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
             &output.join("plugin.json")
         )
         .is_ok()
@@ -857,7 +857,7 @@ fn contained_bare_native_row_imports_but_an_unresolved_sibling_never_installs_a_
     assert_eq!(spec["modules"][0]["name"], "@demo/tools-dsh");
     assert_eq!(spec["modules"][0]["path"], "index.mjs");
     assert!(
-        codewhale_plugins::manifest::PluginManifest::validate_from_path(
+        coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
             &valid.output.join("plugin.json")
         )
         .is_ok()
@@ -867,7 +867,7 @@ fn contained_bare_native_row_imports_but_an_unresolved_sibling_never_installs_a_
 
 #[test]
 fn raw_catalog_broken_rows_remain_structured_manual_ports_beside_healthy_entries() {
-    let source = codewhale_engine::extension_host::test_support::fixtures_dir()
+    let source = coding_assistant_engine::extension_host::test_support::fixtures_dir()
         .join("raw-agent-presets/source");
     let root = tempfile::tempdir().unwrap();
     let _host = isolated_host(root.path());
@@ -935,8 +935,8 @@ mod shell_hook_import_tests {
     use super::*;
     #[test]
     fn raw_mixed_preset_import_keeps_mcp_and_skills_selected_without_global_duplicates() {
-        codewhale_engine::extension_host::install_ports();
-        let _home = codewhale_runtime::test_support::SealedHome::new();
+        coding_assistant_engine::extension_host::install_ports();
+        let _home = coding_assistant_runtime::test_support::SealedHome::new();
         let temp = tempfile::tempdir().unwrap();
         let source = temp.path().join("source");
         fs::create_dir_all(source.join("presets/a")).unwrap();
@@ -981,12 +981,12 @@ mod shell_hook_import_tests {
         let manifest: Json =
             serde_json::from_slice(&fs::read(output.join("plugin.json")).unwrap()).unwrap();
         assert_eq!(
-            manifest["extensions"]["net.codewhale"]["native"]["paths"],
+            manifest["extensions"]["net.coding-assistant"]["native"]["paths"],
             json!(["native/presets/a.mjs"])
         );
         assert!(manifest.get("skills").is_none());
         let admitted =
-            codewhale_plugins::manifest::PluginManifest::from_path(&output.join("plugin.json"))
+            coding_assistant_plugins::manifest::PluginManifest::from_path(&output.join("plugin.json"))
                 .unwrap();
         assert!(
             admitted.when.is_none(),
@@ -1000,8 +1000,8 @@ mod shell_hook_import_tests {
 
     #[test]
     fn native_shell_bridge_import_seals_assets_without_executing_commands() {
-        codewhale_engine::extension_host::install_ports();
-        let _home = codewhale_runtime::test_support::SealedHome::new();
+        coding_assistant_engine::extension_host::install_ports();
+        let _home = coding_assistant_runtime::test_support::SealedHome::new();
         let temp = tempfile::tempdir().unwrap();
         let bundle = temp.path().join("bundle");
         fs::create_dir(&bundle).unwrap();
@@ -1033,11 +1033,11 @@ mod shell_hook_import_tests {
         let manifest: Json =
             serde_json::from_slice(&fs::read(output.join("plugin.json")).unwrap()).unwrap();
         assert_eq!(
-            manifest["extensions"]["net.codewhale"]["native"]["path"],
+            manifest["extensions"]["net.coding-assistant"]["native"]["path"],
             "native/index.mjs"
         );
         let admitted =
-            codewhale_plugins::manifest::PluginManifest::from_path(&output.join("plugin.json"))
+            coding_assistant_plugins::manifest::PluginManifest::from_path(&output.join("plugin.json"))
                 .unwrap();
         assert!(
             admitted.when.is_none(),
@@ -1083,7 +1083,7 @@ fn a_plugin_json_beside_a_dsh_package_merges_through_the_real_reviewer() {
             "version": "1.2.3",
             "description": "ignored plugin.json description",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"path": "commands"},
                     "agents": {"path": "agents"},
                     "hooks": {"path": "hooks"}
@@ -1094,7 +1094,7 @@ fn a_plugin_json_beside_a_dsh_package_merges_through_the_real_reviewer() {
     )
     .unwrap();
 
-    let (previewed, preview_hash) = codewhale_plugins::install::preview_dsh(&pkg.bundle).unwrap();
+    let (previewed, preview_hash) = coding_assistant_plugins::install::preview_dsh(&pkg.bundle).unwrap();
     assert_eq!(previewed.plugin_name, "tools-dsh");
     assert_eq!(previewed.commands, ["commands/hello.md"]);
     assert_eq!(previewed.agents, ["agents/reviewer.toml"]);
@@ -1104,7 +1104,7 @@ fn a_plugin_json_beside_a_dsh_package_merges_through_the_real_reviewer() {
     assert_eq!(converted.commands, ["commands/hello.md"]);
     assert_eq!(converted.agents, ["agents/reviewer.toml"]);
     assert_eq!(converted.hooks, ["hooks/hooks.toml"]);
-    let validated = codewhale_plugins::manifest::PluginManifest::validate_from_path(
+    let validated = coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
         &pkg.output.join("plugin.json"),
     )
     .unwrap();
@@ -1137,7 +1137,7 @@ fn a_plugin_json_beside_a_dsh_package_merges_through_the_real_reviewer() {
             "$schema": "https://agent-plugins.org/schemas/plugin.json",
             "name": "tools-dsh",
             "version": "1.2.3",
-            "extensions": {"net.codewhale": {"hooks": {"path": "hooks"}}}
+            "extensions": {"net.coding-assistant": {"hooks": {"path": "hooks"}}}
         })
         .to_string(),
     )

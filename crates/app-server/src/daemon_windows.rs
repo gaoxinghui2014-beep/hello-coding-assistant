@@ -9,11 +9,11 @@ use crate::daemon_socket::{
 };
 use crate::{AppState, AppTransport, build_state_off_runtime};
 use anyhow::{Context as _, Result};
-use codewhale_config::private_directory::PrivateDirectory;
-use codewhale_config::windows_identity::{CurrentWindowsUser, OwnerOnlyAcl, WindowsPeerProcess};
-use codewhale_paths::daemon_socket::SocketPathInputs;
-use codewhale_protocol::RuntimeOwnerReceipt;
-use codewhale_runtime::runtime_control::owner_work;
+use coding_assistant_config::private_directory::PrivateDirectory;
+use coding_assistant_config::windows_identity::{CurrentWindowsUser, OwnerOnlyAcl, WindowsPeerProcess};
+use coding_assistant_paths::daemon_socket::SocketPathInputs;
+use coding_assistant_protocol::RuntimeOwnerReceipt;
+use coding_assistant_runtime::runtime_control::owner_work;
 use std::fs::File;
 use std::os::windows::io::AsRawHandle as _;
 use std::path::{Path, PathBuf};
@@ -24,11 +24,11 @@ use tokio::sync::watch;
 pub(crate) fn owner_directory() -> Result<PathBuf> {
     let input = SocketPathInputs::from_environment(None)?;
     let home = input
-        .codewhale_home_override
+        .coding_assistant_home_override
         .or_else(|| {
             input
                 .user_home
-                .map(|p| p.join(codewhale_paths::CODEWHALE_APP_DIR))
+                .map(|p| p.join(coding_assistant_paths::CODING_ASSISTANT_APP_DIR))
         })
         .context("selected Windows owner home unavailable")?;
     anyhow::ensure!(
@@ -53,7 +53,7 @@ pub(crate) fn selected_pipe_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
     let home = owner_directory()?;
     let principal = CurrentWindowsUser::open()?.sid_string()?;
     let mut digest = Sha256::new();
-    digest.update(b"Codewhale/owner-pipe/v1\0");
+    digest.update(b"CodingAssistant/owner-pipe/v1\0");
     digest.update(home.as_os_str().as_encoded_bytes());
     digest.update(b"\0");
     digest.update(principal.as_bytes());
@@ -62,7 +62,7 @@ pub(crate) fn selected_pipe_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    Ok(PathBuf::from(format!(r"\\.\pipe\codewhale-owner-{suffix}")))
+    Ok(PathBuf::from(format!(r"\\.\pipe\coding-assistant-owner-{suffix}")))
 }
 
 fn create_pipe(path: &Path, first: bool) -> Result<NamedPipeServer> {
@@ -376,7 +376,7 @@ mod tests {
     #[tokio::test]
     async fn first_instance_pipe_refuses_competing_listener_and_reopens_after_close() {
         let path = PathBuf::from(format!(
-            r"\\.\pipe\codewhale-owner-test-{}",
+            r"\\.\pipe\coding-assistant-owner-test-{}",
             uuid::Uuid::new_v4()
         ));
         let first = create_pipe(&path, true).expect("current-user protected first pipe");
@@ -393,7 +393,7 @@ mod tests {
     #[test]
     fn local_pipe_selector_refuses_remote_and_nested_names() {
         for name in [
-            r"\\remote\pipe\codewhale",
+            r"\\remote\pipe\coding-assistant",
             r"\\.\pipe\nested\owner",
             r"\\.\pipe\owner/name",
         ] {

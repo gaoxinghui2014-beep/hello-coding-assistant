@@ -1,7 +1,7 @@
 use super::SharedCommandHost;
 use crate::composer_stash;
 use crate::tui::app::StatusToastLevel;
-use codewhale_command_contract::facets::{CommandComposerContext, ParkedDraft, QueuedDrafts};
+use coding_assistant_command_contract::facets::{CommandComposerContext, ParkedDraft, QueuedDrafts};
 
 pub(super) struct ComposerAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -101,8 +101,8 @@ mod tests {
     use super::{PREVIEW_LIMIT, truncate_preview};
     use crate::commands::CommandResult;
     use crate::tui::app::{App, QueuedMessage, TuiOptions};
-    use codewhale_localization::{Locale, MessageId, tr};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::{Locale, MessageId, tr};
+    use coding_assistant_runtime::config::Config;
     use tempfile::TempDir;
 
     fn queue(app: &mut App, arg: Option<&str>) -> CommandResult {

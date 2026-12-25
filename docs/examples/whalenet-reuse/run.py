@@ -23,13 +23,13 @@ def rows(path):
 
 def credential(args):
     key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
-    if not key and args.codewhale_secret_store:
-        path = args.codewhale_secret_store.resolve()
+    if not key and args.coding_assistant_secret_store:
+        path = args.coding_assistant_secret_store.resolve()
         if path.stat().st_mode & 0o077:
             raise RuntimeError('Credential store must be private (0600)')
         key = json.loads(path.read_text())['entries']['deepseek'].strip()
     if not key:
-        raise RuntimeError('Set DEEPSEEK_API_KEY or pass --codewhale-secret-store explicitly')
+        raise RuntimeError('Set DEEPSEEK_API_KEY or pass --coding-assistant-secret-store explicitly')
     return key
 
 
@@ -73,9 +73,9 @@ def task(args, role, capability, key, expires):
                 'Do not use shell, files, network, subagents or external coordination. Use actual tool results.')
     prompt.write_text(text + '\n')
     env = {name: os.environ[name] for name in ('PATH', 'SYSTEMROOT') if name in os.environ}
-    env.update({'CODEWHALE_HOME': str(state), 'CODEWHALE_CONFIG_PATH': str(config),
-                'CODEWHALE_MCP_CONFIG': str(mcp), 'CODEWHALE_RUNTIME_DIR': str(runtime),
-                'CODEWHALE_MAX_OUTPUT_TOKENS': '4096', 'DEEPSEEK_API_KEY': key, 'NO_COLOR': '1', 'TERM': 'dumb'})
+    env.update({'CODING_ASSISTANT_HOME': str(state), 'CODING_ASSISTANT_CONFIG_PATH': str(config),
+                'CODING_ASSISTANT_MCP_CONFIG': str(mcp), 'CODING_ASSISTANT_RUNTIME_DIR': str(runtime),
+                'CODING_ASSISTANT_MAX_OUTPUT_TOKENS': '4096', 'DEEPSEEK_API_KEY': key, 'NO_COLOR': '1', 'TERM': 'dumb'})
     command = [str(args.binary), 'exec', '--provider', 'deepseek', '--model', 'deepseek-flash',
                '--reasoning-effort', 'off', '--auto', '--sandbox', 'workspace-write' if role == 'creator' else 'read-only',
                '--allowed-tools', ','.join('mcp_whalenet_' + tool for tool in tools),
@@ -126,10 +126,10 @@ def task(args, role, capability, key, expires):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Run two real DeepSeek Codewhale tasks with Python, TypeScript, MCP and durable reuse.')
+    parser = argparse.ArgumentParser(description='Run two real DeepSeek Coding Assistant tasks with Python, TypeScript, MCP and durable reuse.')
     parser.add_argument('--binary', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--codewhale-secret-store', type=Path)
+    parser.add_argument('--coding-assistant-secret-store', type=Path)
     args = parser.parse_args()
     args.binary = args.binary.resolve(strict=True)
     args.output = args.output.resolve()
@@ -161,7 +161,7 @@ def main():
         if len(fitted) < 2 or fitted[0]['python_pid'] != fitted[1]['python_pid'] or fitted[1]['sequence'] <= fitted[0]['sequence']:
             raise RuntimeError('Creator did not retain Python state across calls')
         if not scored or scored[0]['python_pid'] == fitted[0]['python_pid'] or consumer.get('session_id') == creator.get('session_id'):
-            raise RuntimeError('Later task was not a fresh Codewhale session and Python worker')
+            raise RuntimeError('Later task was not a fresh Coding Assistant session and Python worker')
         if [row['regression'] for row in applied[0]['results']] != [False, True, False, True]:
             raise RuntimeError('Saved detector did not identify the held-out regressions')
         if any(sha(HERE / name) != value for name, value in sources.items()):

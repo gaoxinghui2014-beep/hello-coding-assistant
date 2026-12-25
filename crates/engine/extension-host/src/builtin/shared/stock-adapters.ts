@@ -152,7 +152,7 @@ function ocrProjection(input: Row): Result {
     }
     if (input.next_ticket !== undefined) throw new Error('OCR fallback is not admitted')
     if (status === 'error') return decision('native_error')
-    return decision('no_backend', false, 'image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart codewhale.')
+    return decision('no_backend', false, 'image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart coding-assistant.')
   }
   if (state !== 'tesseract') throw new Error('invalid OCR process stage')
   if (status === 'fault') {

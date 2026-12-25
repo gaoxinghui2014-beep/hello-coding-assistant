@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
 import {
-  CodeWhaleRuntimeClient,
+  CodingAssistantRuntimeClient,
   RuntimeApiError,
   RuntimeCapabilityError,
   createRuntimeClient,
@@ -26,11 +26,11 @@ function fakeFetch(responseFactory) {
   return fetch;
 }
 
-test("createRuntimeClient returns CodeWhaleRuntimeClient instance", () => {
+test("createRuntimeClient returns CodingAssistantRuntimeClient instance", () => {
   const fetch = fakeFetch(() => jsonResponse({}));
   const client = createRuntimeClient({ fetch });
 
-  assert.ok(client instanceof CodeWhaleRuntimeClient);
+  assert.ok(client instanceof CodingAssistantRuntimeClient);
   assert.equal(client.baseUrl, "http://127.0.0.1:7878/");
 });
 
@@ -134,7 +134,7 @@ test("worker and run actions use POST endpoints", async () => {
           },
     ),
   );
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await client.interruptWorker("w1");
   await client.stopWorker("w1");
@@ -162,7 +162,7 @@ test("managed Fleet helpers send explicit launch metadata and reconnect cursors"
         : { execution: "awaiting_start", run: { id: "run-1" }, warnings: [] },
     ),
   );
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
   const spec = {
     target: "this_computer",
     roles: [{ name: "reviewer" }],
@@ -194,7 +194,7 @@ test("managed Fleet helpers send explicit launch metadata and reconnect cursors"
 
 test("unsupported fleet capabilities raise typed errors", async () => {
   const fetch = fakeFetch(() => jsonResponse({ error: "not found" }, { status: 404 }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.createFleetRun({ name: "future" }),
@@ -232,13 +232,13 @@ test("fleetEvents replays JSON event fixtures regardless of media type casing", 
     "application/json",
     "Application/JSON; charset=UTF-8",
     "application/problem+json",
-    "Application/Vnd.CodeWhale+JSON ; charset=utf-8",
+    "Application/Vnd.Coding Assistant+JSON ; charset=utf-8",
   ]) {
     await t.test(contentType, async () => {
       const fetch = fakeFetch(() =>
         jsonResponse({ events: [fixture] }, { headers: { "content-type": contentType } }),
       );
-      const client = new CodeWhaleRuntimeClient({ fetch });
+      const client = new CodingAssistantRuntimeClient({ fetch });
       const events = [];
       for await (const event of client.fleetEvents("run-1")) {
         events.push(event);
@@ -267,7 +267,7 @@ test("fleetEvents parses text/event-stream frames", async () => {
         headers: { "content-type": "text/event-stream" },
       }),
   );
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   const events = [];
   for await (const event of client.fleetEvents("run-1", { after: "fev1_previous", limit: 10 })) {
@@ -295,7 +295,7 @@ test("fleetEvents uses the frame's final event name and last valid ID", async ()
     "",
   ].join("\n");
   const fetch = fakeFetch(() => new Response(frame, { headers: { "content-type": "text/event-stream" } }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
   const events = [];
   for await (const event of client.fleetEvents("run-1")) {
     events.push(event);
@@ -315,7 +315,7 @@ test("fleetEvents cancels an idle read when aborted", async (t) => {
     server.closeAllConnections();
   }));
 
-  const client = new CodeWhaleRuntimeClient({ baseUrl: `http://127.0.0.1:${server.address().port}` });
+  const client = new CodingAssistantRuntimeClient({ baseUrl: `http://127.0.0.1:${server.address().port}` });
   const controller = new AbortController();
   const events = client.fleetEvents("run-1", { signal: controller.signal });
   assert.deepEqual(await events.next(), { value: { event: "fleet.worker.heartbeat" }, done: false });
@@ -340,7 +340,7 @@ test("fleetEvents preserves SSE control event names", async () => {
       controller.close();
     },
   });
-  const client = new CodeWhaleRuntimeClient({
+  const client = new CodingAssistantRuntimeClient({
     fetch: fakeFetch(
       () =>
         new Response(body, {
@@ -366,7 +366,7 @@ test("fleetEvents preserves SSE control event names", async () => {
 
 test("ordinary HTTP errors remain RuntimeApiError", async () => {
   const fetch = fakeFetch(() => jsonResponse({ error: "bad" }, { status: 500 }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.getFleetRun("run-1"),
@@ -395,7 +395,7 @@ test("oversized HTTP error bodies are truncated and canceled without another pul
     },
   }, { highWaterMark: 0 });
   const fetch = fakeFetch(() => new Response(body, { status: 503 }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.listFleetRuns(),
@@ -418,7 +418,7 @@ test("an oversized HTTP error is reported while the caller holds an unread copy"
     copies.push(response.clone());
     return response;
   });
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.listFleetRuns(),
@@ -444,7 +444,7 @@ test("HTTP error body limits count UTF-16 units without splitting surrogate pair
       },
     });
     const fetch = fakeFetch(() => new Response(body, { status: 500 }));
-    const client = new CodeWhaleRuntimeClient({ fetch });
+    const client = new CodingAssistantRuntimeClient({ fetch });
 
     await assert.rejects(
       () => client.listFleetRuns(),
@@ -458,7 +458,7 @@ test("HTTP error bodies flush incomplete UTF-8 at EOF before applying the limit"
   const prefix = "x".repeat(4096);
   const bytes = new TextEncoder().encode(`${prefix}🐋`);
   const fetch = fakeFetch(() => new Response(bytes.subarray(0, bytes.length - 1), { status: 500 }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.listFleetRuns(),
@@ -481,7 +481,7 @@ test("HTTP error body read failures preserve any diagnostic prefix", async () =>
       },
     }, { highWaterMark: 0 });
     const fetch = fakeFetch(() => new Response(body, { status: 503 }));
-    const client = new CodeWhaleRuntimeClient({ fetch });
+    const client = new CodingAssistantRuntimeClient({ fetch });
 
     await assert.rejects(
       () => client.listFleetRuns(),
@@ -494,7 +494,7 @@ test("HTTP error body read failures preserve any diagnostic prefix", async () =>
 test("text-only mock responses still report bounded capability errors", async () => {
   const prefix = "x".repeat(4096);
   const fetch = fakeFetch(() => ({ ok: false, status: 501, text: async () => `${prefix}extra` }));
-  const client = new CodeWhaleRuntimeClient({ fetch });
+  const client = new CodingAssistantRuntimeClient({ fetch });
 
   await assert.rejects(
     () => client.createFleetRun({ name: "future" }),

@@ -1,5 +1,5 @@
 //! End-to-end contract for the `[lifecycle_outbox]` feature on headless
-//! `codewhale exec`: with a path configured, a run appends one JSONL
+//! `coding-assistant exec`: with a path configured, a run appends one JSONL
 //! `RuntimeEventEnvelope` line per turn boundary (`turn_start` at message
 //! dispatch, `turn_end` at the terminal receipt), the per-file `seq` recovers
 //! across processes, and with no path configured no file is ever created.
@@ -107,7 +107,7 @@ fn preserve_host_env(command: &mut Command) {
     }
 }
 
-/// Run `codewhale exec` against the mock provider with the given
+/// Run `coding-assistant exec` against the mock provider with the given
 /// `[lifecycle_outbox]` config block (already TOML-formatted, may be empty).
 /// Any `__OUTBOX_PATH__` token in it is replaced with the isolated home's
 /// absolute outbox path. Returns the isolated home and workspace dirs (the
@@ -122,15 +122,15 @@ fn run_exec_with_outbox_config(
     let outbox_path = home_outbox_path(&home);
     let outbox_toml = outbox_toml.replace(OUTBOX_PATH_TOKEN, &outbox_path.display().to_string());
 
-    std::fs::create_dir_all(home.path().join(".codewhale")).expect("create codewhale config dir");
+    std::fs::create_dir_all(home.path().join(".coding-assistant")).expect("create coding-assistant config dir");
     std::fs::create_dir_all(home.path().join(".deepseek")).expect("create deepseek config dir");
     std::fs::write(
-        home.path().join(".codewhale").join("config.toml"),
+        home.path().join(".coding-assistant").join("config.toml"),
         format!("provider = \"deepseek\"\nmodel = \"{TEST_MODEL}\"\n{outbox_toml}"),
     )
     .expect("write exec config");
 
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     preserve_host_env(&mut command);
     command
         .current_dir(workspace.path())
@@ -148,8 +148,8 @@ fn run_exec_with_outbox_config(
         .env("XDG_DATA_HOME", home.path().join(".local").join("share"))
         .env("XDG_CACHE_HOME", home.path().join(".cache"))
         .env(
-            "CODEWHALE_CONFIG_PATH",
-            home.path().join(".codewhale").join("config.toml"),
+            "CODING_ASSISTANT_CONFIG_PATH",
+            home.path().join(".coding-assistant").join("config.toml"),
         )
         .env(
             "DEEPSEEK_CONFIG_PATH",
@@ -157,18 +157,18 @@ fn run_exec_with_outbox_config(
         )
         .env("DEEPSEEK_API_KEY", "ci-test-key-not-real")
         .env("DEEPSEEK_BASE_URL", server.uri())
-        .env("CODEWHALE_BASE_URL", server.uri())
+        .env("CODING_ASSISTANT_BASE_URL", server.uri())
         .env("DEEPSEEK_MODEL", TEST_MODEL)
-        .env("CODEWHALE_MODEL", TEST_MODEL)
+        .env("CODING_ASSISTANT_MODEL", TEST_MODEL)
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let mut child = command.spawn().expect("spawn codewhale exec");
+    let mut child = command.spawn().expect("spawn coding-assistant exec");
     let stdout_reader = read_pipe_in_background(child.stdout.take().expect("stdout pipe"));
     let stderr_reader = read_pipe_in_background(child.stderr.take().expect("stderr pipe"));
 
-    let status = match child.wait_timeout(RUN_TIMEOUT).expect("wait for codewhale") {
+    let status = match child.wait_timeout(RUN_TIMEOUT).expect("wait for coding-assistant") {
         Some(status) => status,
         None => {
             let _ = child.kill();
@@ -176,7 +176,7 @@ fn run_exec_with_outbox_config(
             let stdout = join_pipe_reader(stdout_reader, "stdout");
             let stderr = join_pipe_reader(stderr_reader, "stderr");
             panic!(
-                "codewhale exec timed out after {RUN_TIMEOUT:?}\nstdout:\n{}\nstderr:\n{}",
+                "coding-assistant exec timed out after {RUN_TIMEOUT:?}\nstdout:\n{}\nstderr:\n{}",
                 String::from_utf8_lossy(&stdout),
                 String::from_utf8_lossy(&stderr)
             );
@@ -188,7 +188,7 @@ fn run_exec_with_outbox_config(
     assert_eq!(
         status.code(),
         Some(expected_exit_code),
-        "codewhale exec returned the wrong exit status\nstdout:\n{}\nstderr:\n{}",
+        "coding-assistant exec returned the wrong exit status\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&stdout),
         String::from_utf8_lossy(&stderr)
     );
@@ -228,7 +228,7 @@ fn read_outbox_lines(path: &Path) -> Vec<Value> {
 
 fn home_outbox_path(home: &TempDir) -> PathBuf {
     home.path()
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("notifications")
         .join("outbox.jsonl")
 }

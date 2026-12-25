@@ -1,11 +1,11 @@
 use std::fs;
 
-use codewhale_release::installs::{RECOVERY_MANIFEST, RecoveryBatch, recovery_folders, restore};
+use coding_assistant_release::installs::{RECOVERY_MANIFEST, RecoveryBatch, recovery_folders, restore};
 
 #[test]
 fn recovery_size_counts_nested_folders() {
     let home = tempfile::tempdir().unwrap();
-    let leftover = home.path().join(".codewhale-update-old");
+    let leftover = home.path().join(".coding-assistant-update-old");
     fs::create_dir_all(leftover.join("a/b")).unwrap();
     fs::write(leftover.join("top"), [0u8; 10]).unwrap();
     fs::write(leftover.join("a/mid"), [0u8; 20]).unwrap();
@@ -23,7 +23,7 @@ fn recovery_size_counts_nested_folders() {
 #[test]
 fn restore_refuses_an_unhashed_file_whose_size_changed() {
     let home = tempfile::tempdir().unwrap();
-    let original = home.path().join("codewhale.bak");
+    let original = home.path().join("coding-assistant.bak");
     fs::write(&original, b"12345").unwrap();
 
     let mut batch = RecoveryBatch::open(home.path()).unwrap();
@@ -81,7 +81,7 @@ fn restore_refuses_hashed_record_swapped_for_symlink_or_directory() {
 
 #[test]
 fn command_restore_preserves_ownership_and_undo() {
-    use codewhale_release::installs::{RECEIPT_COMMANDS, RECEIPT_FILE, sha256_hex};
+    use coding_assistant_release::installs::{RECEIPT_COMMANDS, RECEIPT_FILE, sha256_hex};
     for (prior_receipt, same_bytes) in [(false, false), (true, false), (false, true)] {
         let home = tempfile::tempdir().unwrap();
         let dir = home.path();
@@ -167,7 +167,7 @@ fn command_restore_preserves_ownership_and_undo() {
 
 #[test]
 fn partial_restore_keeps_other_claims_and_only_undoes_its_own_replacement() {
-    use codewhale_release::installs::{
+    use coding_assistant_release::installs::{
         RECEIPT_COMMANDS, RECEIPT_FILE, parse_command_receipt, sha256_hex,
     };
     for backup_missing_sibling in [false, true] {
@@ -220,7 +220,7 @@ fn partial_restore_keeps_other_claims_and_only_undoes_its_own_replacement() {
 #[cfg(unix)]
 #[test]
 fn prune_expired_preserves_manifest_when_record_metadata_fails() {
-    use codewhale_release::installs::{RECOVERY_DIR, prune_expired};
+    use coding_assistant_release::installs::{RECOVERY_DIR, prune_expired};
 
     let home = tempfile::tempdir().unwrap();
     let folder = home.path().join(RECOVERY_DIR).join("20200101-000000");
@@ -248,7 +248,7 @@ fn prune_expired_preserves_manifest_when_record_metadata_fails() {
 
 #[test]
 fn prune_expired_removes_folder_when_stored_file_is_already_absent() {
-    use codewhale_release::installs::{RECOVERY_DIR, prune_expired};
+    use coding_assistant_release::installs::{RECOVERY_DIR, prune_expired};
 
     let home = tempfile::tempdir().unwrap();
     let folder = home.path().join(RECOVERY_DIR).join("20200101-000000");
@@ -269,7 +269,7 @@ fn prune_expired_removes_folder_when_stored_file_is_already_absent() {
 
 #[test]
 fn write_file_atomically_replaces_without_leaving_temp_files() {
-    use codewhale_release::installs::write_file_atomically;
+    use coding_assistant_release::installs::write_file_atomically;
 
     let dir = tempfile::tempdir().unwrap();
     write_file_atomically(dir.path(), "payload", b"first", false).unwrap();

@@ -6,15 +6,15 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-CODEWHALE_USER="${CODEWHALE_USER:-${DEEPSEEK_USER:-codewhale}}"
-CODEWHALE_ROOT="${CODEWHALE_ROOT:-${DEEPSEEK_ROOT:-/opt/codewhale}}"
+CODING_ASSISTANT_USER="${CODING_ASSISTANT_USER:-${DEEPSEEK_USER:-coding-assistant}}"
+CODING_ASSISTANT_ROOT="${CODING_ASSISTANT_ROOT:-${DEEPSEEK_ROOT:-/opt/coding-assistant}}"
 WHALEBRO_ROOT="${WHALEBRO_ROOT:-/opt/whalebro}"
-REPO_URL="${CODEWHALE_REPO_URL:-${DEEPSEEK_REPO_URL:-https://github.com/codewhale-hq/Codewhale.git}}"
+REPO_URL="${CODING_ASSISTANT_REPO_URL:-${DEEPSEEK_REPO_URL:-https://github.com/coding-assistant-hq/CodingAssistant.git}}"
 WHALEBRO_EXTRA_REPOS="${WHALEBRO_EXTRA_REPOS:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 SOURCE_BRANCH="$(git -C "${SOURCE_ROOT}" branch --show-current 2>/dev/null || true)"
-REPO_BRANCH="${CODEWHALE_REPO_BRANCH:-${DEEPSEEK_REPO_BRANCH:-${SOURCE_BRANCH:-main}}}"
+REPO_BRANCH="${CODING_ASSISTANT_REPO_BRANCH:-${DEEPSEEK_REPO_BRANCH:-${SOURCE_BRANCH:-main}}}"
 
 # SSH_ALLOWED_CIDRS accepts comma/space separated IPv4 /8-/32 or IPv6
 # /16-/128 CIDRs. Validate the whole list before any host changes. For a
@@ -67,21 +67,21 @@ if (( node_major < 18 )); then
   echo "Node.js 18+ is required for the phone bridges; install a newer Node.js before running install-services.sh." >&2
 fi
 
-if ! id -u "${CODEWHALE_USER}" >/dev/null 2>&1; then
-  useradd --create-home --shell /bin/bash "${CODEWHALE_USER}"
+if ! id -u "${CODING_ASSISTANT_USER}" >/dev/null 2>&1; then
+  useradd --create-home --shell /bin/bash "${CODING_ASSISTANT_USER}"
 fi
 
-install -d -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" "${CODEWHALE_ROOT}"
-install -d -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" "${CODEWHALE_ROOT}/bridge"
-install -d -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" "${CODEWHALE_ROOT}/telegram-bridge"
-install -d -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" "${WHALEBRO_ROOT}"
-install -d -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" "${WHALEBRO_ROOT}/worktrees"
-install -d -m 0750 -o root -g "${CODEWHALE_USER}" /etc/codewhale
-install -d -m 0700 -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" /var/lib/codewhale-feishu-bridge
-install -d -m 0700 -o "${CODEWHALE_USER}" -g "${CODEWHALE_USER}" /var/lib/codewhale-telegram-bridge
+install -d -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" "${CODING_ASSISTANT_ROOT}"
+install -d -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" "${CODING_ASSISTANT_ROOT}/bridge"
+install -d -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" "${CODING_ASSISTANT_ROOT}/telegram-bridge"
+install -d -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" "${WHALEBRO_ROOT}"
+install -d -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" "${WHALEBRO_ROOT}/worktrees"
+install -d -m 0750 -o root -g "${CODING_ASSISTANT_USER}" /etc/coding-assistant
+install -d -m 0700 -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" /var/lib/coding-assistant-feishu-bridge
+install -d -m 0700 -o "${CODING_ASSISTANT_USER}" -g "${CODING_ASSISTANT_USER}" /var/lib/coding-assistant-telegram-bridge
 
-if [[ ! -d "${WHALEBRO_ROOT}/codewhale/.git" ]]; then
-  sudo -u "${CODEWHALE_USER}" git clone --branch "${REPO_BRANCH}" "${REPO_URL}" "${WHALEBRO_ROOT}/codewhale"
+if [[ ! -d "${WHALEBRO_ROOT}/coding-assistant/.git" ]]; then
+  sudo -u "${CODING_ASSISTANT_USER}" git clone --branch "${REPO_BRANCH}" "${REPO_URL}" "${WHALEBRO_ROOT}/coding-assistant"
 fi
 
 for repo_spec in ${WHALEBRO_EXTRA_REPOS}; do
@@ -92,49 +92,49 @@ for repo_spec in ${WHALEBRO_EXTRA_REPOS}; do
     continue
   fi
   if [[ ! -d "${WHALEBRO_ROOT}/${repo_name}/.git" ]]; then
-    sudo -u "${CODEWHALE_USER}" git clone "${repo_url}" "${WHALEBRO_ROOT}/${repo_name}" || {
+    sudo -u "${CODING_ASSISTANT_USER}" git clone "${repo_url}" "${WHALEBRO_ROOT}/${repo_name}" || {
       echo "Warning: failed to clone optional repo ${repo_name} from ${repo_url}" >&2
     }
   fi
 done
 
-if [[ ! -f /etc/codewhale/runtime.env ]]; then
-  cat >/etc/codewhale/runtime.env <<'EOF'
-CODEWHALE_RUNTIME_TOKEN=replace-with-long-random-token
-CODEWHALE_RUNTIME_PORT=7878
-CODEWHALE_RUNTIME_WORKERS=2
-CODEWHALE_PROVIDER=deepseek
+if [[ ! -f /etc/coding-assistant/runtime.env ]]; then
+  cat >/etc/coding-assistant/runtime.env <<'EOF'
+CODING_ASSISTANT_RUNTIME_TOKEN=replace-with-long-random-token
+CODING_ASSISTANT_RUNTIME_PORT=7878
+CODING_ASSISTANT_RUNTIME_WORKERS=2
+CODING_ASSISTANT_PROVIDER=deepseek
 DEEPSEEK_API_KEY=replace-with-provider-key
 RUST_LOG=info
 EOF
-  chown root:"${CODEWHALE_USER}" /etc/codewhale/runtime.env
-  chmod 0640 /etc/codewhale/runtime.env
+  chown root:"${CODING_ASSISTANT_USER}" /etc/coding-assistant/runtime.env
+  chmod 0640 /etc/coding-assistant/runtime.env
 fi
 
-if [[ ! -f /etc/codewhale/feishu-bridge.env ]]; then
-  cat >/etc/codewhale/feishu-bridge.env <<'EOF'
+if [[ ! -f /etc/coding-assistant/feishu-bridge.env ]]; then
+  cat >/etc/coding-assistant/feishu-bridge.env <<'EOF'
 FEISHU_APP_ID=cli_xxxxxxxxxxxxxxxx
 FEISHU_APP_SECRET=replace-with-app-secret
 FEISHU_DOMAIN=feishu
-CODEWHALE_RUNTIME_URL=http://127.0.0.1:7878
-CODEWHALE_RUNTIME_TOKEN=replace-with-same-token-as-runtime-env
-CODEWHALE_WORKSPACE=/opt/whalebro
-CODEWHALE_MODEL=auto
-CODEWHALE_MODE=agent
-CODEWHALE_ALLOW_SHELL=true
-CODEWHALE_TRUST_MODE=false
-CODEWHALE_AUTO_APPROVE=false
-CODEWHALE_CHAT_ALLOWLIST=
-CODEWHALE_ALLOW_UNLISTED=false
-FEISHU_THREAD_MAP_PATH=/var/lib/codewhale-feishu-bridge/thread-map.json
+CODING_ASSISTANT_RUNTIME_URL=http://127.0.0.1:7878
+CODING_ASSISTANT_RUNTIME_TOKEN=replace-with-same-token-as-runtime-env
+CODING_ASSISTANT_WORKSPACE=/opt/whalebro
+CODING_ASSISTANT_MODEL=auto
+CODING_ASSISTANT_MODE=agent
+CODING_ASSISTANT_ALLOW_SHELL=true
+CODING_ASSISTANT_TRUST_MODE=false
+CODING_ASSISTANT_AUTO_APPROVE=false
+CODING_ASSISTANT_CHAT_ALLOWLIST=
+CODING_ASSISTANT_ALLOW_UNLISTED=false
+FEISHU_THREAD_MAP_PATH=/var/lib/coding-assistant-feishu-bridge/thread-map.json
 FEISHU_ALLOW_GROUPS=false
 FEISHU_REQUIRE_PREFIX_IN_GROUP=true
 FEISHU_GROUP_PREFIX=/cw
 FEISHU_MAX_REPLY_CHARS=3500
-CODEWHALE_TURN_TIMEOUT_MS=900000
+CODING_ASSISTANT_TURN_TIMEOUT_MS=900000
 EOF
-  chown root:"${CODEWHALE_USER}" /etc/codewhale/feishu-bridge.env
-  chmod 0640 /etc/codewhale/feishu-bridge.env
+  chown root:"${CODING_ASSISTANT_USER}" /etc/coding-assistant/feishu-bridge.env
+  chmod 0640 /etc/coding-assistant/feishu-bridge.env
 fi
 
 # Apply the already validated narrow rules before deleting the broad one.
@@ -155,13 +155,13 @@ cat <<EOF
 Base server setup complete.
 
 Next:
-1. Install Rust 1.89+ for ${CODEWHALE_USER}; rustup is the usual path.
+1. Install Rust 1.89+ for ${CODING_ASSISTANT_USER}; rustup is the usual path.
 2. Build/install the unified binary:
-   sudo -iu ${CODEWHALE_USER}
-   cd ${WHALEBRO_ROOT}/codewhale
+   sudo -iu ${CODING_ASSISTANT_USER}
+   cd ${WHALEBRO_ROOT}/coding-assistant
    cargo install --path crates/cli --locked --force
-3. Copy integrations/feishu-bridge or integrations/telegram-bridge to ${CODEWHALE_ROOT} and run npm install.
-4. Edit /etc/codewhale/runtime.env and the selected bridge env file.
+3. Copy integrations/feishu-bridge or integrations/telegram-bridge to ${CODING_ASSISTANT_ROOT} and run npm install.
+4. Edit /etc/coding-assistant/runtime.env and the selected bridge env file.
 5. Install systemd units with scripts/tencent-lighthouse/install-services.sh.
 6. After the env files are edited and services are started, run:
    sudo bash scripts/tencent-lighthouse/doctor.sh

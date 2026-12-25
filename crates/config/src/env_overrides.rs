@@ -22,7 +22,7 @@ pub(crate) struct EnvRuntimeOverrides {
     pub(crate) auth_mode: Option<String>,
     pub(crate) log_level: Option<String>,
     pub(crate) telemetry: Option<bool>,
-    /// `CODEWHALE_TELEMETRY`/`DEEPSEEK_TELEMETRY` was set to something
+    /// `CODING_ASSISTANT_TELEMETRY`/`DEEPSEEK_TELEMETRY` was set to something
     /// [`parse_bool`] could not read. A typo in a kill switch must never
     /// resolve to "on", so this forces telemetry off the same way an explicit
     /// `false` does.
@@ -32,7 +32,7 @@ pub(crate) struct EnvRuntimeOverrides {
     /// See [`telemetry_floor_in_force`] for what sets it and why the dispatcher
     /// has to state it rather than let the child infer it.
     pub(crate) telemetry_floor: bool,
-    /// `CODEWHALE_TELEMETRY_ENDPOINT`/`DEEPSEEK_TELEMETRY_ENDPOINT`. Overrides
+    /// `CODING_ASSISTANT_TELEMETRY_ENDPOINT`/`DEEPSEEK_TELEMETRY_ENDPOINT`. Overrides
     /// the config file. A workspace `.env` cannot reach this — the dotenv
     /// allowlist admits only built-in provider credential names.
     pub(crate) telemetry_endpoint: Option<String>,
@@ -111,8 +111,8 @@ pub(crate) struct EnvRuntimeOverrides {
     pub(crate) csdn_model: Option<String>,
     pub(crate) concentrate_base_url: Option<String>,
     pub(crate) concentrate_model: Option<String>,
-    pub(crate) codewhale_base_url: Option<String>,
-    pub(crate) codewhale_model: Option<String>,
+    pub(crate) coding_assistant_base_url: Option<String>,
+    pub(crate) coding_assistant_model: Option<String>,
     pub(crate) modelstudio_token_plan_base_url: Option<String>,
     pub(crate) modelstudio_token_plan_model: Option<String>,
     pub(crate) modelstudio_coding_plan_base_url: Option<String>,
@@ -138,7 +138,7 @@ impl EnvRuntimeOverrides {
         Self {
             provider,
             provider_source,
-            model: env_non_blank(&["CODEWHALE_MODEL", "DEEPSEEK_MODEL", "DEEPSEEK_DEFAULT_TEXT_MODEL"]),
+            model: env_non_blank(&["CODING_ASSISTANT_MODEL", "DEEPSEEK_MODEL", "DEEPSEEK_DEFAULT_TEXT_MODEL"]),
             volcengine_model: env_non_blank(&["VOLCENGINE_MODEL", "VOLCENGINE_ARK_MODEL"]),
             wanjie_ark_model: env_non_blank(&["WANJIE_ARK_MODEL", "WANJIE_MODEL", "WANJIE_MAAS_MODEL"]),
             openrouter_model: env_non_blank(&["OPENROUTER_MODEL"]),
@@ -149,50 +149,50 @@ impl EnvRuntimeOverrides {
             novita_model: env_non_blank(&["NOVITA_MODEL"]),
             fireworks_model: env_non_blank(&["FIREWORKS_MODEL"]),
             arcee_model: env_non_blank(&["ARCEE_MODEL"]),
-            verbosity: env_non_blank(&["CODEWHALE_VERBOSITY", "DEEPSEEK_VERBOSITY"]),
-            auth_mode: env_non_blank(&["CODEWHALE_AUTH_MODE", "DEEPSEEK_AUTH_MODE"]),
-            log_level: env_non_blank(&["CODEWHALE_LOG_LEVEL", "DEEPSEEK_LOG_LEVEL"]),
+            verbosity: env_non_blank(&["CODING_ASSISTANT_VERBOSITY", "DEEPSEEK_VERBOSITY"]),
+            auth_mode: env_non_blank(&["CODING_ASSISTANT_AUTH_MODE", "DEEPSEEK_AUTH_MODE"]),
+            log_level: env_non_blank(&["CODING_ASSISTANT_LOG_LEVEL", "DEEPSEEK_LOG_LEVEL"]),
             telemetry,
             telemetry_env_invalid,
             telemetry_floor,
             // Empty is kept, not discarded. Since the config file's *absent*
             // endpoint now resolves to `DEFAULT_TELEMETRY_ENDPOINT`, dropping
             // an explicitly emptied variable here would make
-            // `CODEWHALE_TELEMETRY_ENDPOINT=` select the shipped endpoint —
+            // `CODING_ASSISTANT_TELEMETRY_ENDPOINT=` select the shipped endpoint —
             // the opposite of what anyone typing it means. Resolution reads an
             // empty override as "contact nobody, write the dry-run file".
-            telemetry_endpoint: std::env::var("CODEWHALE_TELEMETRY_ENDPOINT")
+            telemetry_endpoint: std::env::var("CODING_ASSISTANT_TELEMETRY_ENDPOINT")
                 .or_else(|_| std::env::var("DEEPSEEK_TELEMETRY_ENDPOINT"))
                 .ok(),
             approval_policy: env_non_blank(&[
-                "CODEWHALE_APPROVAL_POLICY",
+                "CODING_ASSISTANT_APPROVAL_POLICY",
                 "DEEPSEEK_APPROVAL_POLICY",
             ]),
-            sandbox_mode: env_non_blank(&["CODEWHALE_SANDBOX_MODE", "DEEPSEEK_SANDBOX_MODE"]),
+            sandbox_mode: env_non_blank(&["CODING_ASSISTANT_SANDBOX_MODE", "DEEPSEEK_SANDBOX_MODE"]),
             // `DEEPSEEK_YOLO` is a read-only deprecated alias of
-            // `CODEWHALE_YOLO` so existing scripts keep working; when both are
-            // set `CODEWHALE_YOLO` wins. The alias is removed in 0.10 per
+            // `CODING_ASSISTANT_YOLO` so existing scripts keep working; when both are
+            // set `CODING_ASSISTANT_YOLO` wins. The alias is removed in 0.10 per
             // issue #5443 — do not write it anywhere.
-            yolo: std::env::var("CODEWHALE_YOLO")
+            yolo: std::env::var("CODING_ASSISTANT_YOLO")
                 .or_else(|_| std::env::var("DEEPSEEK_YOLO"))
                 .ok()
                 .and_then(|v| match parse_bool(&v) {
                     Ok(b) => Some(b),
                     Err(_) => {
-                        tracing::warn!("Invalid CODEWHALE_YOLO value '{v}', expected true/false");
+                        tracing::warn!("Invalid CODING_ASSISTANT_YOLO value '{v}', expected true/false");
                         None
                     }
                 }),
-            http_headers: env_non_blank(&["CODEWHALE_HTTP_HEADERS", "DEEPSEEK_HTTP_HEADERS"])
+            http_headers: env_non_blank(&["CODING_ASSISTANT_HTTP_HEADERS", "DEEPSEEK_HTTP_HEADERS"])
                 .and_then(|value| match parse_http_headers(&value) {
                     Ok(h) => Some(h),
                     Err(_) => {
-                        tracing::warn!("Invalid CODEWHALE_HTTP_HEADERS/DEEPSEEK_HTTP_HEADERS value, expected format: header1=val1,header2=val2");
+                        tracing::warn!("Invalid CODING_ASSISTANT_HTTP_HEADERS/DEEPSEEK_HTTP_HEADERS value, expected format: header1=val1,header2=val2");
                         None
                     }
                 })
                 .filter(|headers| !headers.is_empty()),
-            active_route_base_url: env_non_blank(&["CODEWHALE_BASE_URL", "DEEPSEEK_BASE_URL"]),
+            active_route_base_url: env_non_blank(&["CODING_ASSISTANT_BASE_URL", "DEEPSEEK_BASE_URL"]),
             deepseek_anthropic_base_url: env_non_blank(&["DEEPSEEK_ANTHROPIC_BASE_URL", "DEEPSEEK_CLAUDE_BASE_URL"]),
             nvidia_base_url: env_non_blank(&["NVIDIA_NIM_BASE_URL", "NIM_BASE_URL", "NVIDIA_BASE_URL"]),
             openai_base_url: env_non_blank(&["OPENAI_BASE_URL"]),
@@ -262,11 +262,11 @@ impl EnvRuntimeOverrides {
             csdn_model: env_non_blank(&["CSDN_MODEL"]),
             concentrate_base_url: env_non_blank(&["CONCENTRATE_BASE_URL"]),
             concentrate_model: env_non_blank(&["CONCENTRATE_MODEL"]),
-            // `CODEWHALE_API_BASE` is a trust boundary, not a plain string:
+            // `CODING_ASSISTANT_API_BASE` is a trust boundary, not a plain string:
             // an origin this route would refuse to send a bearer to is
             // dropped here rather than resolved into a route.
-            codewhale_base_url: provider::codewhale_api_base_from_env(),
-            codewhale_model: env_non_blank(&["CODEWHALE_MODEL"]),
+            coding_assistant_base_url: provider::coding_assistant_api_base_from_env(),
+            coding_assistant_model: env_non_blank(&["CODING_ASSISTANT_MODEL"]),
             modelstudio_token_plan_base_url: env_non_blank(&["MODELSTUDIO_TOKEN_PLAN_BASE_URL"]),
             modelstudio_token_plan_model: env_non_blank(&["MODELSTUDIO_TOKEN_PLAN_MODEL"]),
             modelstudio_coding_plan_base_url: env_non_blank(&["MODELSTUDIO_CODING_PLAN_BASE_URL"]),
@@ -275,7 +275,7 @@ impl EnvRuntimeOverrides {
     }
 
     fn load_provider() -> (Option<ProviderKind>, Option<&'static str>) {
-        for name in ["CODEWHALE_PROVIDER", "DEEPSEEK_PROVIDER"] {
+        for name in ["CODING_ASSISTANT_PROVIDER", "DEEPSEEK_PROVIDER"] {
             let Some(value) = env_non_blank(&[name]) else {
                 continue;
             };
@@ -350,14 +350,14 @@ impl EnvRuntimeOverrides {
             ProviderKind::Zenmux => self.zenmux_base_url.clone(),
             ProviderKind::Csdn => self.csdn_base_url.clone(),
             ProviderKind::Concentrate => self.concentrate_base_url.clone(),
-            ProviderKind::Codewhale => self.codewhale_base_url.clone(),
+            ProviderKind::CodingAssistant => self.coding_assistant_base_url.clone(),
             ProviderKind::ModelstudioTokenPlan | ProviderKind::ModelstudioTokenPlanAnthropic => {
                 self.modelstudio_token_plan_base_url.clone()
             }
             ProviderKind::ModelstudioCodingPlan | ProviderKind::ModelstudioCodingPlanAnthropic => {
                 self.modelstudio_coding_plan_base_url.clone()
             }
-            // No dedicated CODEWHALE_CUSTOM_BASE_URL env override: a custom
+            // No dedicated CODING_ASSISTANT_CUSTOM_BASE_URL env override: a custom
             // provider's base URL comes from its `[providers.<name>]` table.
             ProviderKind::Custom => None,
         }
@@ -402,7 +402,7 @@ impl EnvRuntimeOverrides {
             ProviderKind::Zenmux => self.zenmux_model.clone(),
             ProviderKind::Csdn => self.csdn_model.clone(),
             ProviderKind::Concentrate => self.concentrate_model.clone(),
-            ProviderKind::Codewhale => self.codewhale_model.clone(),
+            ProviderKind::CodingAssistant => self.coding_assistant_model.clone(),
             ProviderKind::ModelstudioTokenPlan | ProviderKind::ModelstudioTokenPlanAnthropic => {
                 self.modelstudio_token_plan_model.clone()
             }

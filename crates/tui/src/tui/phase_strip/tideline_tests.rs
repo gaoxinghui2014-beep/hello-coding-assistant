@@ -1,14 +1,14 @@
 //! Golden-buffer contract for the posture bar — the first row under the
 //! composer. Goldens: `footer_{w}x{h}` — the one-row band at the bottom of
 //! each blocker-size buffer. Re-bless by DELETING the golden and running
-//! with `CODEWHALE_BLESS_GOLDENS=1`.
+//! with `CODING_ASSISTANT_BLESS_GOLDENS=1`.
 
 use ratatui::layout::Rect;
 use unicode_width::UnicodeWidthChar;
 
 use super::{ChromeInk, TidelineFooter, render_tideline_footer};
 use crate::tui::golden_harness::{BLOCKER_SIZES, assert_matches_golden, render_golden_text};
-use codewhale_palette::UI_THEME;
+use coding_assistant_palette::UI_THEME;
 
 struct Fixture {
     permission: (&'static str, ChromeInk),
@@ -36,7 +36,7 @@ fn working() -> Fixture {
 }
 
 impl Fixture {
-    fn widget<'a>(&'a self, theme: &'a codewhale_palette::UiTheme) -> TidelineFooter<'a> {
+    fn widget<'a>(&'a self, theme: &'a coding_assistant_palette::UiTheme) -> TidelineFooter<'a> {
         TidelineFooter::new(theme, self.permission)
             .permission_key(self.permission_key)
             .turn_clock(self.turn_clock)
@@ -328,7 +328,7 @@ fn set_uses(app: &mut App, key: &str, uses: u8) {
 #[test]
 fn cycle_keys_explain_at_zero_and_one_use_and_go_bare_at_two() {
     let mut app = session_app();
-    app.approval_mode = codewhale_execpolicy::ApprovalMode::Suggest;
+    app.approval_mode = coding_assistant_execpolicy::ApprovalMode::Suggest;
     let facts = tideline_footer_from_app(&mut app, 120);
     assert_eq!(facts.permission_key.as_deref(), Some("Shift+Tab to change"));
 
@@ -344,7 +344,7 @@ fn cycle_keys_explain_at_zero_and_one_use_and_go_bare_at_two() {
         "the permission chip never retires with its key"
     );
 
-    app.mode = codewhale_config::AppMode::Plan;
+    app.mode = coding_assistant_config::AppMode::Plan;
     let facts = tideline_footer_from_app(&mut app, 120);
     assert_eq!(
         facts.permission_chip.0,
@@ -412,8 +412,8 @@ fn busy_footer_teaches_one_available_action_at_a_time() {
     assert!(tideline_footer_from_app(&mut app, 160).hint.is_none());
 }
 
-fn completed_subagent(id: &str) -> codewhale_engine::tools::subagent::SubAgentResult {
-    codewhale_engine::tools::subagent::SubAgentResult {
+fn completed_subagent(id: &str) -> coding_assistant_engine::tools::subagent::SubAgentResult {
+    coding_assistant_engine::tools::subagent::SubAgentResult {
         usage: None,
         name: id.to_string(),
         agent_id: id.to_string(),
@@ -421,15 +421,15 @@ fn completed_subagent(id: &str) -> codewhale_engine::tools::subagent::SubAgentRe
         fork_context: false,
         workspace: None,
         git_branch: None,
-        agent_type: codewhale_agent_contract::role::FleetRole::Worker,
-        assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+        agent_type: coding_assistant_agent_contract::role::FleetRole::Worker,
+        assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
             native_preset: None,
             objective: format!("objective-{id}"),
             role: Some("worker".to_string()),
         },
         model: String::new(),
         nickname: None,
-        status: codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        status: coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         worker_status: None,
         runtime_permissions: None,
         parent_run_id: None,
@@ -521,7 +521,7 @@ use super::{ShellPhase, working_clock};
 #[test]
 fn live_turn_clock_states_the_turn_and_the_session() {
     let mut app = session_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.is_loading = true;
     app.turn_started_at = Some(Instant::now() - Duration::from_secs(75));
     app.cumulative_turn_duration = Duration::from_secs(2_400);
@@ -542,7 +542,7 @@ fn live_turn_clock_states_the_turn_and_the_session() {
 #[test]
 fn session_reading_carries_finished_turns_plus_the_live_one() {
     let mut app = session_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.cumulative_turn_duration = Duration::from_secs(3_600);
 
     // Turn in flight: the finished total plus this turn.
@@ -571,7 +571,7 @@ fn session_reading_carries_finished_turns_plus_the_live_one() {
 #[test]
 fn first_turn_does_not_repeat_the_turn_duration_as_a_session_total() {
     let mut app = session_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.is_loading = true;
     app.turn_started_at = Some(Instant::now() - Duration::from_secs(22 * 60 + 39));
 
@@ -602,7 +602,7 @@ fn first_turn_does_not_repeat_the_turn_duration_as_a_session_total() {
 #[test]
 fn clock_distinguishes_working_from_waiting_on_something() {
     let mut app = session_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.is_loading = true;
     app.turn_started_at = Some(Instant::now() - Duration::from_secs(75));
     app.cumulative_turn_duration = Duration::from_secs(2_400);
@@ -626,7 +626,7 @@ fn clock_distinguishes_working_from_waiting_on_something() {
     // Waiting on the user parks the clock in the waiting ink.
     app.pending_user_input_prompt = Some((
         "tool-call-1".to_string(),
-        codewhale_engine::tools::user_input::UserInputRequest {
+        coding_assistant_engine::tools::user_input::UserInputRequest {
             require_typed_answers: false,
             questions: Vec::new(),
         },
@@ -649,7 +649,7 @@ fn clock_distinguishes_working_from_waiting_on_something() {
 #[test]
 fn a_session_that_has_not_worked_states_no_clock() {
     let mut app = session_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     let facts = tideline_footer_from_app(&mut app, 160);
     assert!(facts.turn_clock.is_none());
     assert!(facts.session_clock.is_none());
@@ -716,8 +716,8 @@ fn a_working_turn_keeps_its_clock_on_narrow_rows() {
     use crate::tui::app::{StatusToast, StatusToastLevel};
     let footer = |width: u16, notice: bool| {
         let mut app = session_app();
-        app.ui_locale = codewhale_localization::Locale::En;
-        app.approval_mode = codewhale_execpolicy::ApprovalMode::Bypass;
+        app.ui_locale = coding_assistant_localization::Locale::En;
+        app.approval_mode = coding_assistant_execpolicy::ApprovalMode::Bypass;
         app.is_loading = true;
         app.turn_started_at = Some(Instant::now() - Duration::from_secs(3));
         if notice {

@@ -1,14 +1,14 @@
 //! Per-workspace git context shown in the composer header.
 //!
 //! The TUI shows a "branch | clean/N modified/…" badge. It is derived from
-//! the one cached git probe ([`codewhale_engine::git_status`]) rather than a git
+//! the one cached git probe ([`coding_assistant_engine::git_status`]) rather than a git
 //! query of its own, so the badge, the Git view and the chrome never run two
 //! `git status` processes for the same tick (#6565). The badge is re-read
 //! every `REFRESH_SECS` seconds; the read takes the probe's cached snapshot
 //! and only probes when that snapshot is stale.
 
 #[cfg(test)]
-use codewhale_dependencies::{ExternalTool, Git};
+use coding_assistant_dependencies::{ExternalTool, Git};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -35,15 +35,15 @@ pub(crate) struct WorkspaceContextSnapshot {
 /// refresh after something that may have changed the tree.
 fn collect_snapshot(workspace: &Path, force: bool) -> WorkspaceContextSnapshot {
     let snap = if force {
-        codewhale_engine::git_status::force_refresh(workspace)
+        coding_assistant_engine::git_status::force_refresh(workspace)
     } else {
-        codewhale_engine::git_status::refresh_if_stale(workspace)
+        coding_assistant_engine::git_status::refresh_if_stale(workspace)
     };
     let current = snap.probed_workspace.as_deref() == Some(workspace);
     WorkspaceContextSnapshot {
         workspace: workspace.to_path_buf(),
         context: current
-            .then(|| codewhale_engine::git_status::context_line(&snap))
+            .then(|| coding_assistant_engine::git_status::context_line(&snap))
             .flatten(),
         is_linked_worktree: current && snap.is_linked_worktree,
         notes: crate::commands::read_notes(workspace, &crate::commands::notes_path(workspace))
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn truncate_left_keeps_the_tail_within_budget() {
         // Short values pass through untouched.
-        assert_eq!(truncate_left("codewhale", 24), "codewhale");
+        assert_eq!(truncate_left("coding-assistant", 24), "coding-assistant");
         // Exactly at the cap is not a truncation.
         assert_eq!(truncate_left("abcdefghij", 10), "abcdefghij");
         // Long values keep the tail behind a one-column ellipsis.
@@ -329,12 +329,12 @@ mod tests {
         }
         assert_eq!(truncate_left("prefix-👨‍👩‍👧‍👦", 3), "…👨‍👩‍👧‍👦");
         assert_eq!(
-            status_workspace_name(Path::new("/trees/feature/codewhale"), true),
-            "feature/codewhale"
+            status_workspace_name(Path::new("/trees/feature/coding-assistant"), true),
+            "feature/coding-assistant"
         );
         assert_eq!(
-            status_workspace_name(Path::new("/trees/feature/codewhale"), false),
-            "codewhale"
+            status_workspace_name(Path::new("/trees/feature/coding-assistant"), false),
+            "coding-assistant"
         );
     }
 
@@ -379,7 +379,7 @@ mod tests {
         );
         run_git(&linked, &["checkout", "--detach"]).unwrap();
         // The badge reads the shared probe's cache; a checkout forces it.
-        codewhale_engine::git_status::force_refresh(&linked);
+        coding_assistant_engine::git_status::force_refresh(&linked);
         let detached = collect_snapshot(&linked, false);
         assert!(detached.is_linked_worktree);
         assert!(

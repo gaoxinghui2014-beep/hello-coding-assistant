@@ -16,9 +16,9 @@ use ratatui::{
     widgets::{Block, BorderType, Borders, Padding, Paragraph, Wrap},
 };
 
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -89,7 +89,7 @@ impl FileTreeState {
         let loading_cell = Arc::new(Mutex::new(None));
         let cell = loading_cell.clone();
         let ws = workspace.to_path_buf();
-        codewhale_util::utils::spawn_blocking_supervised("file-tree-build", move || {
+        coding_assistant_util::utils::spawn_blocking_supervised("file-tree-build", move || {
             let entries = build_file_tree_inner(&ws, &HashSet::new(), None);
             if let Ok(mut guard) = cell.lock() {
                 *guard = Some(entries);
@@ -278,7 +278,7 @@ impl FileTreeState {
             },
         );
         if tokio::runtime::Handle::try_current().is_ok() {
-            codewhale_util::utils::spawn_blocking_supervised("file-tree-expand", move || {
+            coding_assistant_util::utils::spawn_blocking_supervised("file-tree-expand", move || {
                 let children = build_file_tree_inner(&ws, &expanded_snapshot, Some(&dir));
                 if let Ok(mut guard) = cell.lock() {
                     *guard = Some(children);

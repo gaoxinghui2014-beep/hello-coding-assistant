@@ -1,4 +1,4 @@
-use codewhale_models::{ContentBlock, Message, SystemPrompt};
+use coding_assistant_models::{ContentBlock, Message, SystemPrompt};
 
 #[derive(Debug, Default, Clone, serde::Serialize, PartialEq, Eq)]
 pub struct ExecStreamInputAnalysis {
@@ -26,10 +26,10 @@ pub(crate) fn exec_stream_input_analysis(
     system: Option<&SystemPrompt>,
 ) -> ExecStreamInputAnalysis {
     let mut analysis = ExecStreamInputAnalysis {
-        estimated_request_tokens: codewhale_engine::compaction::estimate_input_tokens_conservative(
+        estimated_request_tokens: coding_assistant_engine::compaction::estimate_input_tokens_conservative(
             messages, system,
         ),
-        estimated_message_content_tokens: codewhale_engine::compaction::estimate_tokens(messages),
+        estimated_message_content_tokens: coding_assistant_engine::compaction::estimate_tokens(messages),
         estimated_system_tokens: exec_stream_estimate_system_tokens(system),
         estimated_framing_tokens: messages.len().saturating_mul(12).saturating_add(48),
         ..ExecStreamInputAnalysis::default()
@@ -111,7 +111,7 @@ pub(crate) fn exec_stream_input_analysis(
 fn exec_stream_add_text_estimate(text: &str, chars: &mut usize, tokens: &mut usize) {
     *chars = chars.saturating_add(text.chars().count());
     *tokens = tokens
-        .saturating_add(codewhale_engine::compaction::estimate_text_tokens_conservative(text));
+        .saturating_add(coding_assistant_engine::compaction::estimate_text_tokens_conservative(text));
 }
 
 fn exec_stream_add_json_estimate<T: serde::Serialize>(
@@ -126,12 +126,12 @@ fn exec_stream_add_json_estimate<T: serde::Serialize>(
 fn exec_stream_estimate_system_tokens(system: Option<&SystemPrompt>) -> usize {
     match system {
         Some(SystemPrompt::Text(text)) => {
-            codewhale_engine::compaction::estimate_text_tokens_conservative(text)
+            coding_assistant_engine::compaction::estimate_text_tokens_conservative(text)
         }
         Some(SystemPrompt::Blocks(blocks)) => blocks
             .iter()
             .map(|block| {
-                codewhale_engine::compaction::estimate_text_tokens_conservative(&block.text)
+                coding_assistant_engine::compaction::estimate_text_tokens_conservative(&block.text)
             })
             .sum(),
         None => 0,

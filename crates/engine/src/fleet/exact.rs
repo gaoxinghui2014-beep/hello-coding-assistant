@@ -33,10 +33,10 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use codewhale_protocol::fleet::PermissionCeiling;
+use coding_assistant_protocol::fleet::PermissionCeiling;
 #[cfg(test)]
-use codewhale_protocol::fleet::ShellCeiling;
-use codewhale_workflow::{
+use coding_assistant_protocol::fleet::ShellCeiling;
+use coding_assistant_workflow::{
     CapturedReasoningRouter, CredentialReadiness, EffectiveReasoning, EndpointIdentity,
     FleetDocument, FleetRouterRef, FleetSearchRoot, FleetSnapshot, FleetSnapshotMember,
     FleetTaskReceipt, NamedFleetError, PreflightError, PreflightedRoute, ProviderReasoningControl,
@@ -49,28 +49,28 @@ use codewhale_workflow::{
 
 use crate::llm_client::LlmClient;
 use crate::reasoning_preference::ReasoningEffort;
-use codewhale_agent_contract::role::{ChildAuthority, public_role_label};
+use coding_assistant_agent_contract::role::{ChildAuthority, public_role_label};
 #[cfg(test)]
-use codewhale_agent_contract::role::{
+use coding_assistant_agent_contract::role::{
     NETWORK_DENIAL_SENTINEL, NETWORK_TOOL_DENYLIST, RAW_SHELL_SENTINEL, is_posture_denial,
     session_shell_ceiling,
 };
-use codewhale_config::ProviderKind;
-use codewhale_models::Role;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::Role;
+use coding_assistant_runtime::config::Config;
 
 /// Where exact Fleet definitions and Reasoning Router profiles are looked up,
 /// labelled so an identity can be qualified (`workspace/glm-pair`) instead of
 /// silently shadowed.
 fn personal_fleet_root() -> anyhow::Result<std::path::PathBuf> {
-    codewhale_config::codewhale_home()
+    coding_assistant_config::coding_assistant_home()
 }
 
 pub fn personal_fleet_definitions_dir() -> anyhow::Result<std::path::PathBuf> {
     Ok(personal_fleet_root()?.join("fleets"))
 }
 
-/// The workspace has two origins. `workspace` is `<workspace>/.codewhale`, the
+/// The workspace has two origins. `workspace` is `<workspace>/.coding-assistant`, the
 /// directory the Fleet store saves workspace-scoped Fleets to, so a Fleet
 /// saved from the Fleet UI is found by name. `workspace_root` is the workspace
 /// directory itself, which keeps checked-in `fleets/<name>.toml` rosters
@@ -79,12 +79,12 @@ pub fn personal_fleet_definitions_dir() -> anyhow::Result<std::path::PathBuf> {
 pub fn fleet_search_roots(workspace: &std::path::Path) -> Vec<FleetSearchRoot> {
     let mut roots = Vec::new();
     if let Ok(home) = personal_fleet_root() {
-        roots.push(FleetSearchRoot::new("codewhale_home", home));
+        roots.push(FleetSearchRoot::new("coding_assistant_home", home));
     }
     roots.push(
         FleetSearchRoot::new(
             "workspace",
-            codewhale_util::files::workspace_state_dir(workspace),
+            coding_assistant_util::files::workspace_state_dir(workspace),
         )
         .with_reader(super::store::read_repository_fleet_file),
     );
@@ -98,14 +98,14 @@ pub fn fleet_search_roots(workspace: &std::path::Path) -> Vec<FleetSearchRoot> {
 /// Load a Fleet document by (optionally qualified) name from the standard
 /// roots. Ambiguity between origins is surfaced, never resolved by shadowing.
 ///
-/// Saved v2 Fleets (`schema = "fleet"`, from `.codewhale/fleets/` or
-/// `$CODEWHALE_HOME/fleets/`) are looked up first and frozen into an exact
+/// Saved v2 Fleets (`schema = "fleet"`, from `.coding-assistant/fleets/` or
+/// `$CODING_ASSISTANT_HOME/fleets/`) are looked up first and frozen into an exact
 /// snapshot here — see [`freeze_saved_fleet`]. A miss falls through to the
 /// workflow crate's legacy/exact loader. A bare name that exists both as a v2
 /// Fleet and as a legacy/exact file is ambiguous: neither shadows the other,
 /// and the error names every path. v2 Fleets qualify as `user/<name>` and
 /// `folder/<name>` (the store's own scope labels); a search-root origin
-/// (`codewhale_home/`, `workspace/`, `workspace_root/`) reads that root's file
+/// (`coding_assistant_home/`, `workspace/`, `workspace_root/`) reads that root's file
 /// in whichever form it is.
 ///
 /// `config` is the session config the caller preflights with: inheriting
@@ -122,7 +122,7 @@ pub fn load_fleet_document(
 
     let roots = fleet_search_roots(workspace);
     // Validates the bare name before any path below is built from it.
-    let (origin, bare) = codewhale_workflow::split_qualified_fleet_name(name)?;
+    let (origin, bare) = coding_assistant_workflow::split_qualified_fleet_name(name)?;
     let store_error = |error: store::FleetStoreError| match error {
         store::FleetStoreError::NotFound(what) => NamedFleetError::NotFound(what),
         store::FleetStoreError::Io { path, message } => NamedFleetError::Io { path, message },
@@ -334,8 +334,8 @@ fn freeze_saved_fleet(
     }
 
     let frozen = FrozenFleet {
-        schema: codewhale_workflow::EXACT_FLEET_SCHEMA_KIND,
-        schema_revision: codewhale_workflow::EXACT_FLEET_SCHEMA_REVISION,
+        schema: coding_assistant_workflow::EXACT_FLEET_SCHEMA_KIND,
+        schema_revision: coding_assistant_workflow::EXACT_FLEET_SCHEMA_REVISION,
         name: slug.clone(),
         description: fleet.description.clone(),
         members,
@@ -516,7 +516,7 @@ pub fn preflight_route(
 
     // The canonical wire model, resolved once. The receipt and the child spawn
     // both read this value, so they cannot disagree about what actually ran.
-    let wire_model = codewhale_config::route::resolve_model(identity.provider, model.trim(), None)
+    let wire_model = coding_assistant_config::route::resolve_model(identity.provider, model.trim(), None)
         .map(|resolved| resolved.logical)
         .map_err(|_| PreflightError::ModelUnresolved {
             member: member_id.to_string(),
@@ -524,7 +524,7 @@ pub fn preflight_route(
             model: model.to_string(),
             detail: "not a known model for this provider".to_string(),
         })?;
-    codewhale_runtime::config::validate_route(identity.provider, &wire_model).map_err(
+    coding_assistant_runtime::config::validate_route(identity.provider, &wire_model).map_err(
         |detail| PreflightError::ModelUnresolved {
             member: member_id.to_string(),
             provider: identity.key.to_string(),
@@ -547,7 +547,7 @@ pub fn preflight_route(
     // design, and that is a valid, first-class state — not a downgrade and
     // not a missing credential. Ollama Cloud is hosted and falls through to
     // the ordinary credential checks.
-    let credential = if codewhale_runtime::config::provider_route_is_keyless_self_hosted(
+    let credential = if coding_assistant_runtime::config::provider_route_is_keyless_self_hosted(
         identity.provider,
         &base_url,
     ) {
@@ -557,8 +557,8 @@ pub fn preflight_route(
     } else {
         // The discriminant only. `Missing { detail }` names the provider table
         // key, which for a custom route is the customer's own string.
-        codewhale_telemetry::session_counters()
-            .bump_error(codewhale_telemetry::ErrorCounter::AuthPreflightFailed);
+        coding_assistant_telemetry::session_counters()
+            .bump_error(coding_assistant_telemetry::ErrorCounter::AuthPreflightFailed);
         CredentialReadiness::Missing {
             detail: format!("no credential configured for `{}`", identity.key),
         }
@@ -587,7 +587,7 @@ pub fn preflight_route(
 ///
 /// Preflight resolves a route from *configuration*; this proves the same route
 /// can be turned into a working client — the step that fails on a malformed
-/// base URL, an unusable auth mode, or a transport CodeWhale cannot construct.
+/// base URL, an unusable auth mode, or a transport Coding Assistant cannot construct.
 /// Doing it at Workflow start, for every member, is what stops a Fleet from
 /// paying for a Router decision and only then discovering that the worker it
 /// decided for could never have been launched.
@@ -599,7 +599,7 @@ fn validate_route_client(route: &PreflightedRoute, config: &Config) -> Result<()
     let mut scoped = config.clone();
     let identity = config.resolve_provider_identity(route.provider_config_id())?;
     scoped.scope_to_provider_identity(&identity)?;
-    crate::client::CodewhaleClient::new(&scoped)
+    crate::client::CodingAssistantClient::new(&scoped)
         .map(|_| ())
         .map_err(|error| {
             format!(
@@ -628,7 +628,7 @@ pub trait FleetRouterCaller: Send + Sync + std::fmt::Debug {
 #[derive(Clone)]
 pub struct LiveFleetRouter {
     accounting_origin: Option<crate::cost_status::NativeUsageOrigin>,
-    client: crate::client::CodewhaleClient,
+    client: crate::client::CodingAssistantClient,
     captured: CapturedReasoningRouter,
     route: PreflightedRoute,
     /// The Router route's provider kind and base URL, kept so the call's
@@ -693,7 +693,7 @@ impl LiveFleetRouter {
             .map_err(|reason| RouterBindError { reason })?;
         let base_url = scoped.active_route_base_url();
         let client =
-            crate::client::CodewhaleClient::new(&scoped).map_err(|error| RouterBindError {
+            crate::client::CodingAssistantClient::new(&scoped).map_err(|error| RouterBindError {
                 reason: format!(
                     "reasoning router provider `{}` client could not be built: {error}",
                     route.provider_id
@@ -736,7 +736,7 @@ impl FleetRouterCaller for LiveFleetRouter {
     }
 
     async fn decide(&self, input: &RouterCallInput) -> Result<String, String> {
-        use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
+        use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
 
         // The bounded, redacted summary is transmitted exactly once, in the
         // user turn. The system prompt carries the contract and the frozen
@@ -798,10 +798,10 @@ impl FleetRouterCaller for LiveFleetRouter {
                 .await;
         }
         let response = response.map_err(|error| error.to_string())?;
-        if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+        if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
             return Err(format!(
                 "reasoning router response incomplete: provider stop reason `{}`",
-                codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+                coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
             ));
         }
         let text = response
@@ -1042,9 +1042,9 @@ impl ExactMemberBinding {
             display_name: None,
             description: None,
             requires: Vec::new(),
-            profile: codewhale_config::FleetProfile {
-                slot: codewhale_config::FleetSlot::from_name(&self.member_role),
-                role: codewhale_config::FleetRole {
+            profile: coding_assistant_config::FleetProfile {
+                slot: coding_assistant_config::FleetSlot::from_name(&self.member_role),
+                role: coding_assistant_config::FleetRole {
                     name: self.member_role.clone(),
                     ..Default::default()
                 },
@@ -1340,7 +1340,7 @@ impl ExactFleetWorkflow {
             session,
             profile_origin: match self.snapshot.fleet().origin.as_str() {
                 "workspace" => super::roster::ProfileOrigin::Workspace,
-                "codewhale_home" => super::roster::ProfileOrigin::Personal,
+                "coding_assistant_home" => super::roster::ProfileOrigin::Personal,
                 _ => super::roster::ProfileOrigin::Config,
             },
             task_allowed_tools: None,
@@ -1555,14 +1555,14 @@ impl StaticFleetRouter {
             identity: RouterIdentity {
                 id: "luna-low".to_string(),
                 origin: "workspace".to_string(),
-                service_kind: codewhale_workflow::REASONING_ROUTER_SERVICE_KIND.to_string(),
+                service_kind: coding_assistant_workflow::REASONING_ROUTER_SERVICE_KIND.to_string(),
                 legacy_inline: false,
                 provider: "openai".to_string(),
                 model: "gpt-5.6-luna".to_string(),
                 endpoint: Some(EndpointIdentity::from_base_url("https://api.openai.com/v1")),
                 call: Some(
                     router_call_plan(
-                        codewhale_workflow::RouterCallReasoning::Low,
+                        coding_assistant_workflow::RouterCallReasoning::Low,
                         &ReasoningCapability::tiered(),
                     )
                     .disclosure,
@@ -1830,7 +1830,7 @@ mod shell_ceiling_tests {
         assert_eq!(planner_parent_shell_off.posture_role, "planner");
         assert_eq!(
             session_shell_ceiling(
-                codewhale_agent_contract::worker_profile::ShellPolicy::Full,
+                coding_assistant_agent_contract::worker_profile::ShellPolicy::Full,
                 false
             ),
             ShellCeiling::None
@@ -1918,7 +1918,7 @@ mod shell_ceiling_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_workflow::{
+    use coding_assistant_workflow::{
         EffectiveReasoningSource, ProviderEffectiveReasoning, RequestedReasoning,
     };
 
@@ -1957,7 +1957,7 @@ permissions = "read_only"
             write: true,
             network_tool: true,
             shell: ShellCeiling::Full,
-            delegation_depth: codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH,
+            delegation_depth: coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH,
             tools: true,
         }
     }
@@ -2767,8 +2767,8 @@ permissions = "read_only"
     fn glm_routes_report_an_enabled_disabled_provider_control() {
         let capability = reasoning_capability_for_route(
             ProviderKind::Zai,
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
         );
 
         assert_eq!(
@@ -2792,7 +2792,7 @@ permissions = "read_only"
     fn a_route_that_varies_its_wire_value_reports_distinct_tiers() {
         let capability = reasoning_capability_for_route(
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             "deepseek-v4-pro",
         );
         assert_eq!(capability.control, ProviderReasoningControl::Tiers);
@@ -2807,7 +2807,7 @@ permissions = "read_only"
     fn a_deepseek_route_reports_low_as_low_and_medium_as_high() {
         let capability = reasoning_capability_for_route(
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
             "deepseek-v4-pro",
         );
 
@@ -2830,9 +2830,9 @@ permissions = "read_only"
         }
 
         // And the resolver carries that all the way onto the receipt.
-        let resolved = codewhale_workflow::resolve_exact_member_reasoning(
+        let resolved = coding_assistant_workflow::resolve_exact_member_reasoning(
             "implementer",
-            &codewhale_workflow::FrozenRoute {
+            &coding_assistant_workflow::FrozenRoute {
                 provider: "deepseek".to_string(),
                 model: "deepseek-v4-pro".to_string(),
             },
@@ -2846,21 +2846,21 @@ permissions = "read_only"
         assert_eq!(resolved.requested(), RequestedReasoning::Low);
         assert_eq!(
             resolved.effective(),
-            codewhale_workflow::EffectiveReasoning::Tier(ReasoningTier::Low)
+            coding_assistant_workflow::EffectiveReasoning::Tier(ReasoningTier::Low)
         );
         assert!(!resolved.capability_normalized());
     }
 
     /// Routes whose dialect has no low tier still collapse low onto high, and
     /// the capability must say so instead of reporting a `low` the wire never
-    /// carried. CodeWhale's normalizer keeps the historic low/medium → high
+    /// carried. Coding Assistant's normalizer keeps the historic low/medium → high
     /// coercion for these DeepSeek-compatible hosted routes because their own
     /// wire contracts are not verified.
     #[test]
     fn a_route_that_collapses_low_onto_high_says_so_instead_of_reporting_low() {
         let capability = reasoning_capability_for_route(
             ProviderKind::Siliconflow,
-            codewhale_config::descriptors::defaults::DEFAULT_SILICONFLOW_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_SILICONFLOW_BASE_URL,
             "deepseek-ai/DeepSeek-V4-Pro",
         );
 
@@ -2898,7 +2898,7 @@ permissions = "read_only"
         let route = preflight_route(
             "implementer",
             "zai",
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
             &config,
         )
         .expect("preflight");
@@ -2907,7 +2907,7 @@ permissions = "read_only"
         assert_eq!(route.provider_kind, "zai");
         assert_eq!(
             route.wire_model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
         );
         assert!(!route.endpoint.host.is_empty());
         assert!(!route.endpoint.host.contains('/'));
@@ -2944,21 +2944,21 @@ permissions = "read_only"
     fn ollama_cloud_and_custom_remote_preflight_require_route_scoped_credentials() {
         let _env_lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _ollama_cloud_key = crate::test_support::EnvVarGuard::remove("OLLAMA_CLOUD_API_KEY");
         let _ollama_key = crate::test_support::EnvVarGuard::remove("OLLAMA_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
-        codewhale_secrets::Secrets::auto_detect()
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
+        coding_assistant_secrets::Secrets::auto_detect()
             .set("ollama", "legacy-cloud-key")
             .expect("seed released Ollama Cloud slot");
 
         let cloud = {
             let __cw_config_init_2_0 = Some("deepseek".to_string());
-            let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama: codewhale_runtime::config::ProviderConfig {
-                    base_url: Some(codewhale_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
+            let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama: coding_assistant_runtime::config::ProviderConfig {
+                    base_url: Some(coding_assistant_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
@@ -2971,7 +2971,7 @@ permissions = "read_only"
         let cloud_route = preflight_route(
             "cloud-worker",
             "ollama",
-            codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
             &cloud,
         )
         .expect("official Cloud route");
@@ -2984,8 +2984,8 @@ permissions = "read_only"
 
         let custom_remote = {
             let __cw_config_init_3_0 = Some("ollama".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://ollama-gateway.example.test/v1".to_string()),
                     ..Default::default()
                 },
@@ -2999,7 +2999,7 @@ permissions = "read_only"
         let custom_route = preflight_route(
             "custom-worker",
             "ollama",
-            codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
             &custom_remote,
         )
         .expect("custom route still resolves structurally");
@@ -3015,21 +3015,21 @@ permissions = "read_only"
     async fn legacy_ollama_cloud_fleet_start_builds_clients_from_the_frozen_source_route() {
         let _env_lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _cloud_env = crate::test_support::EnvVarGuard::remove("OLLAMA_CLOUD_API_KEY");
         let _official_env = crate::test_support::EnvVarGuard::remove("OLLAMA_API_KEY");
-        codewhale_secrets::Secrets::auto_detect()
+        coding_assistant_secrets::Secrets::auto_detect()
             .set("ollama", "legacy-cloud-fleet-key")
             .expect("seed released Ollama Cloud slot");
 
         let config = {
             let __cw_config_init_4_0 = Some("deepseek".to_string());
-            let __cw_config_init_4_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama: codewhale_runtime::config::ProviderConfig {
-                    base_url: Some(codewhale_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
+            let __cw_config_init_4_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama: coding_assistant_runtime::config::ProviderConfig {
+                    base_url: Some(coding_assistant_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
                     model: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -3054,7 +3054,7 @@ model = "{}"
 reasoning = "medium"
 permissions = "read_only"
 "#,
-            codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
+            coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
         ))
         .expect("legacy Cloud Fleet parses");
 
@@ -3094,7 +3094,7 @@ provider = "ollama"
 model = "{}"
 call_reasoning = "low"
 "#,
-            codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
+            coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL
         ))
         .expect("legacy Cloud router profile parses");
         let captured =
@@ -3106,7 +3106,7 @@ call_reasoning = "low"
         assert_eq!(live.client.api_provider(), ProviderKind::OllamaCloud);
         assert_eq!(
             live.client.base_url(),
-            codewhale_config::provider::OLLAMA_CLOUD_BASE_URL
+            coding_assistant_config::provider::OLLAMA_CLOUD_BASE_URL
         );
     }
 
@@ -3127,7 +3127,7 @@ call_reasoning = "low"
             assert_eq!(
                 route_reasoning_setting(
                     ProviderKind::Deepseek,
-                    codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+                    coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
                     "deepseek-v4-pro",
                     tier,
                 ),
@@ -3287,17 +3287,17 @@ permissions = "read_only"
 
     // ── Search roots: where a workspace Fleet lives ────────────────────────
 
-    /// The Fleet store saves workspace Fleets under `<workspace>/.codewhale`,
+    /// The Fleet store saves workspace Fleets under `<workspace>/.coding-assistant`,
     /// so that is the primary `workspace` origin; the workspace root stays a
     /// second origin for checked-in `fleets/<name>.toml` rosters.
     #[test]
-    fn workspace_fleets_load_from_dot_codewhale_and_the_legacy_root() {
+    fn workspace_fleets_load_from_dot_coding_assistant_and_the_legacy_root() {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
 
-        let saved = ws.path().join(".codewhale").join("fleets");
+        let saved = ws.path().join(".coding-assistant").join("fleets");
         std::fs::create_dir_all(&saved).expect("saved fleets dir");
         std::fs::write(saved.join("glm-pair.toml"), GLM_FLEET).expect("write saved");
         let (document, id) =
@@ -3333,7 +3333,7 @@ permissions = "read_only"
     fn fleet_names_that_leave_the_fleets_directory_are_refused() {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let outer = tempfile::tempdir().expect("outer");
         let ws = outer.path().join("ws");
         std::fs::create_dir_all(ws.join("fleets")).expect("fleets dir");
@@ -3343,7 +3343,7 @@ permissions = "read_only"
         for name in [
             absolute.to_string_lossy().to_string(),
             "workspace_root/../../outside".to_string(),
-            "codewhale_home/../outside".to_string(),
+            "coding_assistant_home/../outside".to_string(),
             "user/../outside".to_string(),
         ] {
             let err = load_fleet_document(&name, &ws, None).expect_err(&name);
@@ -3370,7 +3370,7 @@ permissions = "read_only"
 
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
 
         let fleet = FleetFile::new("Folder Pair".to_string(), None).expect("fleet");
@@ -3439,8 +3439,8 @@ mod saved_fleet_tests {
         PermissionCeiling {
             write: true,
             network_tool: true,
-            shell: codewhale_protocol::fleet::ShellCeiling::Full,
-            delegation_depth: codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH,
+            shell: coding_assistant_protocol::fleet::ShellCeiling::Full,
+            delegation_depth: coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH,
             tools: true,
         }
     }
@@ -3449,7 +3449,7 @@ mod saved_fleet_tests {
     fn a_personal_saved_fleet_loads_as_a_frozen_exact_document() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
         let config = zai_session();
         let saved = fleet(
@@ -3459,7 +3459,7 @@ mod saved_fleet_tests {
                     "builder",
                     Some((
                         "zai",
-                        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
                     )),
                 ),
                 member("reviewer", None),
@@ -3479,7 +3479,7 @@ mod saved_fleet_tests {
             (builder.provider.as_str(), builder.model.as_str()),
             (
                 "zai",
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
             )
         );
         // No pin and no operator: the member inherits the live session route
@@ -3501,16 +3501,16 @@ mod saved_fleet_tests {
     fn a_workspace_saved_fleet_loads_and_members_follow_the_operator_route() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
         let mut saved = fleet("reviewers", vec![member("auditor", None)]);
         saved.operator = Some(FleetOperator {
             provider: "zai".to_string(),
-            model: codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
+            model: coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
             reasoning: Some("low".to_string()),
         });
         let path = save_fleet(&saved, FleetScope::Workspace, ws.path()).expect("save");
-        assert!(path.starts_with(ws.path().join(".codewhale").join("fleets")));
+        assert!(path.starts_with(ws.path().join(".coding-assistant").join("fleets")));
 
         // No session config is needed: nothing inherits the session route.
         let (document, id) = load_fleet_document("reviewers", ws.path(), None).expect("loads");
@@ -3518,7 +3518,7 @@ mod saved_fleet_tests {
         let auditor = document.exact().unwrap().member("auditor").unwrap();
         assert_eq!(
             auditor.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
         );
         assert_eq!(auditor.reasoning.as_str(), "low");
     }
@@ -3527,7 +3527,7 @@ mod saved_fleet_tests {
     fn a_saved_fleet_colliding_with_an_exact_file_is_ambiguous_and_names_both_paths() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
         let saved_path = save_fleet(
             &fleet("glm-pair", vec![member("builder", None)]),
@@ -3574,11 +3574,11 @@ mod saved_fleet_tests {
     fn saved_fleet_reasoning_in_session_vocabulary_freezes_to_exact_tiers() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
         let pin = Some((
             "zai",
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
         ));
         let mut ultra = member("ultra", pin);
         ultra.reasoning = Some("ultra".to_string());
@@ -3589,7 +3589,7 @@ mod saved_fleet_tests {
         let mut saved = fleet("tiers", vec![ultra, minimal, blank]);
         saved.operator = Some(FleetOperator {
             provider: "zai".to_string(),
-            model: codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
+            model: coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
             reasoning: Some("xhigh".to_string()),
         });
         save_fleet(&saved, FleetScope::Workspace, ws.path()).expect("save");
@@ -3621,13 +3621,13 @@ mod saved_fleet_tests {
     fn member_instructions_are_refused_rather_than_silently_dropped() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let ws = tempfile::tempdir().expect("workspace");
         let mut coach = member(
             "coach",
             Some((
                 "zai",
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
             )),
         );
         coach.instructions = Some("Always cite sources.".to_string());
@@ -3652,7 +3652,7 @@ mod saved_fleet_tests {
     fn frozen_routes_survive_a_mid_run_edit_and_inherit_matches_preflight() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _key = EnvVarGuard::set("ZAI_API_KEY", "zai-key");
         let ws = tempfile::tempdir().expect("workspace");
         let config = zai_session();
@@ -3663,7 +3663,7 @@ mod saved_fleet_tests {
                     "builder",
                     Some((
                         "zai",
-                        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
                     )),
                 ),
                 member("reviewer", None),
@@ -3693,7 +3693,7 @@ mod saved_fleet_tests {
             .expect("bind builder");
         assert_eq!(
             builder.route.wire_model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
         );
 
         let reviewer = workflow
@@ -3709,7 +3709,7 @@ mod saved_fleet_tests {
         assert_eq!(reviewer.route.frozen().model, reviewer.route.wire_model);
         assert_eq!(
             reviewer.route.wire_model,
-            codewhale_config::route::resolve_model(
+            coding_assistant_config::route::resolve_model(
                 config.active_provider_identity().unwrap().provider,
                 &config.default_model(),
                 None,

@@ -2,8 +2,8 @@ use std::process::Command;
 use std::thread::{self, JoinHandle};
 
 use clap::Parser;
-use codewhale_secrets::account::AccountSessionStore;
-use codewhale_secrets::{InMemoryKeyringStore, Secrets};
+use coding_assistant_secrets::account::AccountSessionStore;
+use coding_assistant_secrets::{InMemoryKeyringStore, Secrets};
 use reqwest::Url;
 use tiny_http::{Response, Server, StatusCode};
 
@@ -434,7 +434,7 @@ fn start_refuses_a_us_offer_and_points_at_an_earlier_send() {
         .to_string();
     assert_eq!(
         refusal,
-        "Workspace handoff can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with `codewhale account handoff status local`. For a new task, use `codewhale dispatch \"your task\"` on a running cloud computer."
+        "Workspace handoff can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with `coding-assistant account handoff status local`. For a new task, use `coding-assistant dispatch \"your task\"` on a running cloud computer."
     );
     let requests = worker.join().unwrap();
     assert_eq!(requests.len(), 1);

@@ -796,8 +796,8 @@ mod tests {
     use crate::rlm::session::SessionObjectSnapshot;
     use crate::tools::handle::HandleReadTool;
     use crate::tools::spec::ToolContext;
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, Message, SystemPrompt};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, Message, SystemPrompt};
     use std::path::PathBuf;
 
     /// #6747: runtime text pointing at `handle_read` names no hidden tool.
@@ -824,7 +824,7 @@ mod tests {
             "session-1".to_string(),
             "deepseek-v4-pro".to_string(),
             PathBuf::from("."),
-            Some(SystemPrompt::Text("You are CodeWhale.".to_string())),
+            Some(SystemPrompt::Text("You are Coding Assistant.".to_string())),
             vec![
                 Message {
                     role: Role::User,
@@ -865,17 +865,17 @@ mod tests {
     fn kernel_failure_result_retains_child_usage_receipt() {
         let route = crate::cost_status::EffectiveRouteEnvelope::capture(
             None,
-            codewhale_config::ProviderKind::Deepseek,
-            codewhale_config::ProviderKind::Deepseek.as_str(),
+            coding_assistant_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Deepseek.as_str(),
             "deepseek-v4-flash",
             Some(
-                codewhale_config::ProviderKind::Deepseek
+                coding_assistant_config::ProviderKind::Deepseek
                     .provider()
                     .default_base_url(),
             ),
             chrono::Utc::now(),
         );
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 23,
             output_tokens: 5,
             reasoning_replay_tokens: Some(7),
@@ -1056,7 +1056,7 @@ mod tests {
             open_json["preview_500"]
                 .as_str()
                 .unwrap()
-                .contains("CodeWhale")
+                .contains("CodingAssistant")
         );
 
         RlmTool::new("rlm")
@@ -1171,7 +1171,7 @@ mod tests {
         let mut config = crate::core::engine::tests::rlm_host::fixture_config("deepseek-v4-flash");
         let identity = config.active_provider_identity().unwrap();
         config.provider_config_for_mut(&identity).unwrap().base_url = Some(server.uri());
-        let client = Arc::new(crate::client::CodewhaleClient::new(&config).unwrap());
+        let client = Arc::new(crate::client::CodingAssistantClient::new(&config).unwrap());
         let tool = RlmTool::new("rlm");
         let temp = tempfile::tempdir().unwrap();
         let mut context = ToolContext::new(temp.path());

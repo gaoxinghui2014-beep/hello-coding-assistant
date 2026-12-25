@@ -2,8 +2,8 @@
 //! record authority and ordering; all handlers and renderers are production code.
 
 use super::{DebugAction, portable_handlers, receipts, undo};
-use codewhale_command_contract::facets::*;
-use codewhale_command_contract::handler::{
+use coding_assistant_command_contract::facets::*;
+use coding_assistant_command_contract::handler::{
     CommandCapabilities as Caps, CommandContexts, CommandHandler,
 };
 use std::cell::RefCell;
@@ -416,7 +416,7 @@ fn synced_conversation() -> SessionSyncPayload {
         system_prompt: None,
         model: "model".to_string(),
         workspace: std::path::PathBuf::from("/tmp/undo-workspace"),
-        mode: codewhale_command_contract::CommandMode::Agent,
+        mode: coding_assistant_command_contract::CommandMode::Agent,
         agent_preset: None,
     }
 }

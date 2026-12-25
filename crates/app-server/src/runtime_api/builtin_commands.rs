@@ -16,12 +16,12 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     DebugCostProjection, DebugRouteCost, DebugSystemPrompt, DebugTokenProjection,
 };
-use codewhale_command_contract::types::{CommandCurrency, CommandMode};
-use codewhale_engine::command_catalog::{self, BuiltinCommandHostSnapshot};
-use codewhale_models::SystemPrompt;
+use coding_assistant_command_contract::types::{CommandCurrency, CommandMode};
+use coding_assistant_engine::command_catalog::{self, BuiltinCommandHostSnapshot};
+use coding_assistant_models::SystemPrompt;
 use serde::Deserialize;
 
 use super::{ApiError, RuntimeApiState};
@@ -97,7 +97,7 @@ fn not_served(name: &str) -> ApiError {
 async fn assemble_snapshot(
     state: &RuntimeApiState,
     thread_id: &str,
-    thread: &codewhale_engine::runtime_threads::ThreadRecord,
+    thread: &coding_assistant_engine::runtime_threads::ThreadRecord,
 ) -> Result<BuiltinCommandHostSnapshot, ApiError> {
     // The live engine carries the context budget; an idle daemon thread has
     // no honest context estimate, so the served diagnostics refuse rather
@@ -143,25 +143,25 @@ async fn assemble_snapshot(
     // bare string compare. The CNY column is the provider-published subtotal
     // only; a USD-picked currency keeps the authoritative USD numbers.
     #[cfg(test)]
-    let env_ticket = codewhale_runtime::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_runtime::test_support::env_scope_ticket();
     let settings = tokio::task::spawn_blocking(move || {
         #[cfg(test)]
-        let _membership = codewhale_runtime::test_support::join_env_scope(env_ticket);
-        codewhale_runtime::settings::Settings::load_read_only()
+        let _membership = coding_assistant_runtime::test_support::join_env_scope(env_ticket);
+        coding_assistant_runtime::settings::Settings::load_read_only()
     })
     .await
     .map_err(|err| ApiError::internal(format!("settings task failed: {err}")))?
     .map_err(|err| ApiError::internal(format!("settings unavailable: {err}")))?;
-    let locale = codewhale_localization::resolve_locale(&settings.locale);
+    let locale = coding_assistant_localization::resolve_locale(&settings.locale);
     let currency = match (settings.cost_currency.as_str(), locale.tag()) {
         ("usd", "zh-Hans") => CommandCurrency::Cny,
-        _ => match codewhale_config::pricing::CostCurrency::from_setting(&settings.cost_currency) {
-            Some(codewhale_config::pricing::CostCurrency::Cny) => CommandCurrency::Cny,
+        _ => match coding_assistant_config::pricing::CostCurrency::from_setting(&settings.cost_currency) {
+            Some(coding_assistant_config::pricing::CostCurrency::Cny) => CommandCurrency::Cny,
             _ => CommandCurrency::Usd,
         },
     };
     let currency_amount =
-        |totals: &codewhale_engine::runtime_threads::manager::UsageTotals| match currency {
+        |totals: &coding_assistant_engine::runtime_threads::manager::UsageTotals| match currency {
             CommandCurrency::Cny => totals.cost_cny,
             CommandCurrency::Usd => totals.cost_usd,
         };
@@ -182,7 +182,7 @@ async fn assemble_snapshot(
     };
 
     let mode = CommandMode::parse(&session.mode).unwrap_or(CommandMode::Agent);
-    let mode_label = codewhale_config::AppMode::from_setting(&session.mode)
+    let mode_label = coding_assistant_config::AppMode::from_setting(&session.mode)
         .label()
         .to_string();
     let system_prompt = match session.system_prompt {

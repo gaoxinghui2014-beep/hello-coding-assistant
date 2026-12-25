@@ -58,7 +58,7 @@ jobs:
                 [/^crates\/models\//, 'area:providers'],
                 [/^(crates\/localization|docs\/zh_hans)\//, 'area:localization'],
                 [/^docs\/i18n\/README\.zh-CN\.md$/, 'area:localization'],
-                [/^(npm\/codewhale|packaging|scripts\/release)\//, 'area:install'],
+                [/^(npm\/coding-assistant|packaging|scripts\/release)\//, 'area:install'],
                 [/^(\.github|scripts\/ci)\//, 'area:ci'],
                 [/^web\//, 'area:web'],
               ];
@@ -115,7 +115,7 @@ jobs:
                 if (/crates\/tools|tool[ _]call|tool[ _]registry/.test(text)) labels.add('area:tools');
                 if (/install|cargo install|npm install|scoop|homebrew|prebuilt|binary/.test(text)) labels.add('area:install');
                 if (/\bdesktop app\b|electron/.test(text)) labels.add('area:desktop');
-                if (/app\.codewhale\.net|\bweb app\b|codewhale web/.test(text)) labels.add('area:web');
+                if (/app\.coding-assistant\.net|\bweb app\b|coding-assistant web/.test(text)) labels.add('area:web');
                 if (/\bmobile\b|\bios\b|\bandroid\b/.test(text)) labels.add('area:mobile');
                 if (/screen ?reader|accessib|a11y|voiceover|\bnvda\b|keyboard navigation/.test(text)) labels.add('accessibility');
                 if (/windows/.test(text)) labels.add('os:windows');

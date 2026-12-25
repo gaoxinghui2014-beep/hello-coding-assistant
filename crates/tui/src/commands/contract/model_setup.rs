@@ -1,12 +1,12 @@
 use super::ModelAdapter;
 use crate::tui::app::{App, AppAction};
-use codewhale_command_contract::model_setup::{
+use coding_assistant_command_contract::model_setup::{
     CommandModelSelectionContext, CommandProviderRoutesContext, ModelAction, ModelSelection,
     ModelSelectionReceipt, ProviderAction, ProviderFallback, ProviderSelection, SetupAction,
 };
-use codewhale_config::ProviderKind;
-use codewhale_localization::{MessageId, tr};
-use codewhale_runtime::config::normalize_custom_model_id;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_localization::{MessageId, tr};
+use coding_assistant_runtime::config::normalize_custom_model_id;
 
 impl<'a> TryFrom<ModelAction<'a>> for AppAction {
     type Error = String;
@@ -76,7 +76,7 @@ fn select_model(
         ModelSelection::Auto => ("auto".to_string(), None),
         ModelSelection::Named(name) => {
             let declared = app.api_provider != ProviderKind::OpenaiCodex
-                && codewhale_config::catalog::configured::validate_configured_models(
+                && coding_assistant_config::catalog::configured::validate_configured_models(
                     &app.configured_models,
                 )
                 .is_ok()
@@ -98,7 +98,7 @@ fn select_model(
                 model_id
             } else {
                 let Ok(resolved) =
-                    codewhale_config::route::resolve_model(app.api_provider, name, None)
+                    coding_assistant_config::route::resolve_model(app.api_provider, name, None)
                 else {
                     return Err(format!(
                         "Invalid model '{name}'. Expected auto or a model for the active provider ({}).",
@@ -111,7 +111,7 @@ fn select_model(
                 && matches!(app.api_provider, ProviderKind::Deepseek | ProviderKind::Zai);
             let route_resolution = if declared {
                 Some(
-                    codewhale_engine::route_runtime::resolve_declared_model_candidate(
+                    coding_assistant_engine::route_runtime::resolve_declared_model_candidate(
                         app.api_provider,
                         app.provider_identity_for_persistence(),
                         &model_id,
@@ -134,18 +134,18 @@ fn select_model(
                 // unrelated stale endpoint through here; doing so would turn a
                 // foreign provider model into an apparent custom-route
                 // selection.
-                let route_base_url = (codewhale_runtime::config::is_exact_kimi_code_k3_route(
+                let route_base_url = (coding_assistant_runtime::config::is_exact_kimi_code_k3_route(
                     app.api_provider,
                     &app.active_route_base_url,
                     &model_id,
-                ) || codewhale_runtime::config::is_kimi_code_k31_route(
+                ) || coding_assistant_runtime::config::is_kimi_code_k31_route(
                     app.api_provider,
                     &app.active_route_base_url,
                     &model_id,
                 ))
                 .then(|| app.active_route_base_url.clone());
                 Some(
-                    codewhale_engine::route_runtime::resolve_provider_snapshot_candidate(
+                    coding_assistant_engine::route_runtime::resolve_provider_snapshot_candidate(
                         app.api_provider,
                         Some(&model_id),
                         None,
@@ -177,7 +177,7 @@ fn select_model(
         app.active_context_window_source = app
             .active_context_window
             .map(|resolution| resolution.source)
-            .unwrap_or(codewhale_engine::route_runtime::ContextWindowSource::Fallback);
+            .unwrap_or(coding_assistant_engine::route_runtime::ContextWindowSource::Fallback);
     }
     app.update_model_compaction_budget();
     if model_changed {
@@ -213,11 +213,11 @@ impl CommandProviderRoutesContext for ModelAdapter<'_> {
         model_arg: Option<&str>,
     ) -> Result<ProviderSelection, String> {
         let app = self.host.app.borrow();
-        if codewhale_runtime::config::is_legacy_antigravity_identity(name) {
-            return Err(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
+        if coding_assistant_runtime::config::is_legacy_antigravity_identity(name) {
+            return Err(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
         }
 
-        let Some(row) = codewhale_config::descriptors::compatibility_for_selector(name) else {
+        let Some(row) = coding_assistant_config::descriptors::compatibility_for_selector(name) else {
             return Err(format!(
                 "Unknown provider '{name}'. Expected: {}.",
                 ProviderKind::names_hint()
@@ -225,7 +225,7 @@ impl CommandProviderRoutesContext for ModelAdapter<'_> {
         };
 
         let target = row.kind;
-        let selected_key: codewhale_config::ProviderId = row.id.into();
+        let selected_key: coding_assistant_config::ProviderId = row.id.into();
 
         let model = match model_arg {
             None => None,
@@ -234,7 +234,7 @@ impl CommandProviderRoutesContext for ModelAdapter<'_> {
                 if is_route_ambiguous_deepseek_alias(target, trimmed) {
                     Some(trimmed.to_string())
                 } else {
-                    match codewhale_config::route::resolve_model(target, trimmed, None) {
+                    match coding_assistant_config::route::resolve_model(target, trimmed, None) {
                         Ok(resolved) => Some(resolved.logical),
                         Err(_) => {
                             return Err(format!(
@@ -252,7 +252,7 @@ impl CommandProviderRoutesContext for ModelAdapter<'_> {
             .is_some_and(|identity| identity.key == selected_key)
             && model.is_none()
             && !(target == ProviderKind::Ollama
-                && codewhale_runtime::config::is_unresolved_local_ollama_model(&app.model));
+                && coding_assistant_runtime::config::is_unresolved_local_ollama_model(&app.model));
         Ok(ProviderSelection {
             id: super::to_provider_id(selected_key.as_str()),
             model,
@@ -276,8 +276,8 @@ impl CommandProviderRoutesContext for ModelAdapter<'_> {
 }
 
 fn provider_setup_action_for_name(raw: &str) -> Result<AppAction, String> {
-    if codewhale_runtime::config::is_legacy_antigravity_identity(raw) {
-        return Err(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
+    if coding_assistant_runtime::config::is_legacy_antigravity_identity(raw) {
+        return Err(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE.to_string());
     }
     if raw.eq_ignore_ascii_case("ds4") || raw.eq_ignore_ascii_case("dwarfstar") {
         return Ok(AppAction::OpenDs4Setup);
@@ -285,7 +285,7 @@ fn provider_setup_action_for_name(raw: &str) -> Result<AppAction, String> {
     // First-class aliases (zen, opencode-zen, …) resolve through the provider
     // registry. There are no setup templates anymore: named custom hosts are
     // configured with `/provider setup` and the blank custom form (#6289).
-    match codewhale_config::descriptors::compatibility_for_selector(raw) {
+    match coding_assistant_config::descriptors::compatibility_for_selector(raw) {
         Some(provider) => Ok(AppAction::OpenProviderSetup {
             provider: Some(provider.id.into()),
         }),

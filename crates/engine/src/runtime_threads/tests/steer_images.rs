@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 fn config() -> Config {
     let mut config =
@@ -22,7 +22,7 @@ fn config() -> Config {
 async fn steer_turn_with_images_persists_and_delivers_them() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = RuntimeThreadManager::open(
         config(),
         dir.path().to_path_buf(),

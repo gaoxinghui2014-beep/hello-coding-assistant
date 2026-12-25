@@ -92,9 +92,9 @@ impl ComputerRequest<'_> {
 
     fn unconfirmed(self) -> String {
         match self {
-            Self::Create { .. } => "The service did not confirm this computer, and it may already exist. Check `codewhale account computers list` before you create another.".to_string(),
+            Self::Create { .. } => "The service did not confirm this computer, and it may already exist. Check `coding-assistant account computers list` before you create another.".to_string(),
             Self::Start { id } => format!(
-                "The service did not confirm this start, and the computer may already be starting. Check `codewhale account computers show {id}` before you try again."
+                "The service did not confirm this start, and the computer may already be starting. Check `coding-assistant account computers show {id}` before you try again."
             ),
         }
     }
@@ -115,7 +115,7 @@ fn placement(listing: &Value, owner: &str, request: ComputerRequest<'_>) -> Resu
                 })
                 .with_context(|| {
                     format!(
-                        "This account has no computer {id}. {nothing} See yours with `codewhale account computers list`."
+                        "This account has no computer {id}. {nothing} See yours with `coding-assistant account computers list`."
                     )
                 })?;
             let region = ComputeRegion::parse(computer["computeRegion"].as_str());
@@ -143,7 +143,7 @@ fn placement(listing: &Value, owner: &str, request: ComputerRequest<'_>) -> Resu
         && saved != offered
     {
         bail!(
-            "This computer is in {}, and the service now runs computers only in {}, so it cannot start. {nothing} Create a new one with `codewhale account computers create NAME {}`.",
+            "This computer is in {}, and the service now runs computers only in {}, so it cannot start. {nothing} Create a new one with `coding-assistant account computers create NAME {}`.",
             saved.place(),
             offered.place(),
             offered.flag()
@@ -292,7 +292,7 @@ fn request_computer<T: CloudTransport, W: Write>(
     if let ComputerRequest::Start { id } = request {
         writeln!(
             out,
-            "Waiting for it to start, which can take several minutes. Stopping this command does not stop the computer. Check it with `codewhale account computers show {id}`."
+            "Waiting for it to start, which can take several minutes. Stopping this command does not stop the computer. Check it with `coding-assistant account computers show {id}`."
         )?;
     }
     send(&account, request, region)
@@ -350,7 +350,7 @@ pub(super) fn refuse_us_offer(listing: &Value, command: &str, check: &str) -> Re
     let offered = ComputeRegion::parse(listing["computeOffer"]["computeRegion"].as_str());
     if offered == Some(ComputeRegion::Us) {
         bail!(
-            "{command} can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with `{check}`. For a new task, use `codewhale dispatch \"your task\"` on a running cloud computer."
+            "{command} can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with `{check}`. For a new task, use `coding-assistant dispatch \"your task\"` on a running cloud computer."
         );
     }
     Ok(())

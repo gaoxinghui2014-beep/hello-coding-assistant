@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec, optional_u64,
 };
-use codewhale_snapshot::SnapshotRepo;
+use coding_assistant_snapshot::SnapshotRepo;
 
 /// Default offset: revert the most-recent turn (i.e. the last `pre-turn:*`
 /// snapshot in history).
@@ -151,7 +151,7 @@ mod tests {
     use tempfile::tempdir;
 
     /// Seals the user's home onto `home` for the duration of the test. Pinning
-    /// `HOME` alone left an ambient `CODEWHALE_HOME` in charge of the snapshot
+    /// `HOME` alone left an ambient `CODING_ASSISTANT_HOME` in charge of the snapshot
     /// store.
     fn scoped_home(home: &std::path::Path) -> crate::test_support::SealedHome {
         crate::test_support::SealedHome::at(home)

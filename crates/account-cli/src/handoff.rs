@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Subcommand};
-use codewhale_dependencies::{Git, run_bounded_git_with_timeout};
-use codewhale_runtime::hashing::sha256_hex;
-use codewhale_secrets::account::AccountSessionSnapshot;
+use coding_assistant_dependencies::{Git, run_bounded_git_with_timeout};
+use coding_assistant_runtime::hashing::sha256_hex;
+use coding_assistant_secrets::account::AccountSessionSnapshot;
 use serde_json::{Value, json};
 
 use super::{
@@ -355,7 +355,7 @@ fn start<T: CloudTransport>(
     refuse_us_offer(
         &account.get("/api/computers")?,
         "Workspace handoff",
-        &format!("codewhale account handoff status {}", args.thread_id),
+        &format!("coding-assistant account handoff status {}", args.thread_id),
     )?;
     let to = match args.environment {
         Some(id) => json!({ "kind": "cloud", "environment_id": id }),

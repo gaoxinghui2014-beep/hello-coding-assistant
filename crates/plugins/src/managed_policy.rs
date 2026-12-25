@@ -19,7 +19,7 @@
 //!   never silently degrades to "allow everything".
 //!
 //! The document is resolved to a single source: `managed-policy.json` next to
-//! the plugin `state.json`, overridable by `CODEWHALE_MANAGED_POLICY_PATH` for
+//! the plugin `state.json`, overridable by `CODING_ASSISTANT_MANAGED_POLICY_PATH` for
 //! testing. The override is read from the pre-dotenv [`HostEnvironment`]
 //! snapshot and frozen to an absolute source before dotenv, so a workspace
 //! dotenv file or later working-directory change cannot redirect governance.
@@ -37,19 +37,19 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::context::HostEnvironment;
-use codewhale_config::PluginId;
+use coding_assistant_config::PluginId;
 
 /// Schema version of the managed policy document, versioned exactly like
 /// `PluginStateFile`: a required `schema_version` field that must match.
 pub const MANAGED_POLICY_SCHEMA_VERSION: u32 = 1;
 
 /// File name resolved next to the plugin state file (e.g.
-/// `~/.codewhale/plugins/managed-policy.json`).
+/// `~/.coding-assistant/plugins/managed-policy.json`).
 pub const MANAGED_POLICY_FILE_NAME: &str = "managed-policy.json";
 
 /// Process-environment override for the policy path. Read from the pre-dotenv
 /// host snapshot, never from ambient process state after dotenv loads.
-pub const MANAGED_POLICY_PATH_ENV: &str = "CODEWHALE_MANAGED_POLICY_PATH";
+pub const MANAGED_POLICY_PATH_ENV: &str = "CODING_ASSISTANT_MANAGED_POLICY_PATH";
 
 /// Organization-supplied allowlist of plugin identities permitted on this machine.
 ///

@@ -2,11 +2,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-fn codewhale_binary() -> PathBuf {
-    std::env::var_os("CARGO_BIN_EXE_codewhale")
+fn coding_assistant_binary() -> PathBuf {
+    std::env::var_os("CARGO_BIN_EXE_coding-assistant")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_codewhale")))
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant")))
 }
 
 #[test]
@@ -23,16 +23,16 @@ fn mcp_connect_without_a_name_fails_when_a_server_cannot_start() {
             serde_json::json!({ "servers": servers }).to_string(),
         )
         .expect("MCP config");
-        let mut command = Command::new(codewhale_binary());
+        let mut command = Command::new(coding_assistant_binary());
         command
             .current_dir(root)
             .env_clear()
             .env("HOME", root)
             .env("USERPROFILE", root)
-            .env("CODEWHALE_HOME", &state)
-            .env("CODEWHALE_MCP_CONFIG", &mcp_config)
-            .env("CODEWHALE_SECRET_BACKEND", "file")
-            .env("CODEWHALE_TELEMETRY", "off");
+            .env("CODING_ASSISTANT_HOME", &state)
+            .env("CODING_ASSISTANT_MCP_CONFIG", &mcp_config)
+            .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+            .env("CODING_ASSISTANT_TELEMETRY", "off");
         for name in ["PATH", "SystemRoot", "WINDIR"] {
             if let Some(value) = std::env::var_os(name) {
                 command.env(name, value);

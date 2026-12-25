@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_config::voice::{AsrBackend, TtsBackend};
+use coding_assistant_config::voice::{AsrBackend, TtsBackend};
 
 #[test]
 fn profile_voice_layers_only_the_fields_it_sets() {

@@ -2,14 +2,14 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use codewhale_config::HermesToml;
+use coding_assistant_config::HermesToml;
 
 mod supervisor;
 pub use supervisor::{GatewayServer, GatewayServerOptions};
 
 pub const DEFAULT_URL: &str = "http://127.0.0.1:8001";
-pub const MODE_ENV_VARS: [&str; 2] = ["CODEWHALE_LLM_MODE", "CODING_ASSISTANT_LLM_MODE"];
-pub const URL_ENV_VARS: [&str; 2] = ["CODEWHALE_HERMES_URL", "CODING_ASSISTANT_HERMES_URL"];
+pub const MODE_ENV_VAR: &str = "CODING_ASSISTANT_LLM_MODE";
+pub const URL_ENV_VAR: &str = "CODING_ASSISTANT_HERMES_URL";
 pub const COOLDOWN: Duration = Duration::from_secs(60);
 const PROBE_TIMEOUT: Duration = Duration::from_millis(750);
 
@@ -233,9 +233,9 @@ pub fn plan_route(inputs: &RouteInputs) -> Result<RoutePlan> {
     )))
 }
 
-fn env_value(keys: &[&str]) -> Option<String> {
-    keys.iter()
-        .find_map(|key| std::env::var(key).ok())
+fn env_value(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
         .filter(|value| !value.trim().is_empty())
 }
 
@@ -247,8 +247,8 @@ pub fn plan(
     plan_route(&RouteInputs {
         cli_mode,
         cli_url: cli_url.map(str::to_string),
-        env_mode: env_value(&MODE_ENV_VARS),
-        env_url: env_value(&URL_ENV_VARS),
+        env_mode: env_value(MODE_ENV_VAR),
+        env_url: env_value(URL_ENV_VAR),
         table: table.cloned(),
     })
 }

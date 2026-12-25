@@ -53,7 +53,7 @@ impl HostService {
             Self::Workspace => "Workspace files and commands",
             Self::Llm => "Your model provider",
             Self::Network => "Network requests",
-            Self::Settings => "Codewhale settings",
+            Self::Settings => "Coding Assistant settings",
             Self::Catalog => "Plugins and provider routes",
             Self::Terminal => "Terminal sessions",
             Self::Remote => "Remote pairing",
@@ -65,20 +65,20 @@ impl HostService {
     pub fn plain(self) -> &'static str {
         match self {
             Self::Workspace => {
-                "read and change files and run commands in the session's workspace, under Codewhale's approval rules"
+                "read and change files and run commands in the session's workspace, under Coding Assistant's approval rules"
             }
             Self::Llm => "send requests to the model provider you approved, on your account",
             Self::Network => {
-                "send requests to the hosts in its review, with credentials it stores in Codewhale"
+                "send requests to the hosts in its review, with credentials it stores in Coding Assistant"
             }
-            Self::Settings => "read and change the Codewhale settings in its review",
+            Self::Settings => "read and change the Coding Assistant settings in its review",
             Self::Catalog => {
                 "list your provider routes, read your balance and plan plugin installs"
             }
             Self::Terminal => "start and drive terminal sessions in the session's workspace",
             Self::Remote => "pair another device with the session",
             Self::Attachments => {
-                "read and add images in this conversation, within Codewhale's image limits"
+                "read and add images in this conversation, within Coding Assistant's image limits"
             }
         }
     }
@@ -220,7 +220,7 @@ pub enum PluginCohort {
 impl PluginCohort {
     #[must_use]
     pub fn agent(workspace: impl AsRef<std::path::Path>) -> Self {
-        let normalized = codewhale_config::normalize_project_workspace(workspace.as_ref())
+        let normalized = coding_assistant_config::normalize_project_workspace(workspace.as_ref())
             .unwrap_or_else(|_| workspace.as_ref().components().collect());
         Self::Agent {
             workspace: normalized.to_string_lossy().into_owned(),
@@ -233,9 +233,9 @@ impl PartialEq for PluginCohort {
         match (self, other) {
             (Self::Reviewed, Self::Reviewed) => true,
             (Self::Agent { workspace: a }, Self::Agent { workspace: b }) => {
-                let norm_a = codewhale_config::normalize_project_workspace(std::path::Path::new(a))
+                let norm_a = coding_assistant_config::normalize_project_workspace(std::path::Path::new(a))
                     .unwrap_or_else(|_| std::path::Path::new(a).components().collect());
-                let norm_b = codewhale_config::normalize_project_workspace(std::path::Path::new(b))
+                let norm_b = coding_assistant_config::normalize_project_workspace(std::path::Path::new(b))
                     .unwrap_or_else(|_| std::path::Path::new(b).components().collect());
                 norm_a == norm_b
             }
@@ -258,7 +258,7 @@ impl Ord for PluginCohort {
             Self::Reviewed => (0u8, None),
             Self::Agent { workspace } => {
                 let norm =
-                    codewhale_config::normalize_project_workspace(std::path::Path::new(workspace))
+                    coding_assistant_config::normalize_project_workspace(std::path::Path::new(workspace))
                         .unwrap_or_else(|_| std::path::Path::new(workspace).components().collect());
                 (1u8, Some(norm))
             }
@@ -274,7 +274,7 @@ impl std::hash::Hash for PluginCohort {
             Self::Agent { workspace } => {
                 1u8.hash(state);
                 let norm =
-                    codewhale_config::normalize_project_workspace(std::path::Path::new(workspace))
+                    coding_assistant_config::normalize_project_workspace(std::path::Path::new(workspace))
                         .unwrap_or_else(|_| std::path::Path::new(workspace).components().collect());
                 norm.hash(state);
             }
@@ -450,7 +450,7 @@ pub struct HostServiceLine {
     pub withheld_by: Vec<ReviewPeer>,
 }
 
-pub const REVIEW_LEAD: &str = "This plugin asks to use services of the Codewhale host. Plugins share one process: a service works only while every plugin that is turned on holds it, and each of those plugins can use it while another's tool runs.";
+pub const REVIEW_LEAD: &str = "This plugin asks to use services of the Coding Assistant host. Plugins share one process: a service works only while every plugin that is turned on holds it, and each of those plugins can use it while another's tool runs.";
 
 fn quoted(peers: &[ReviewPeer]) -> String {
     peers
@@ -466,7 +466,7 @@ impl HostServiceLine {
         let label = self.service.label();
         if !self.offered {
             return format!(
-                "{label}: this version of Codewhale does not offer it to plugins. Approving grants nothing for it."
+                "{label}: this version of Coding Assistant does not offer it to plugins. Approving grants nothing for it."
             );
         }
         let mut sentence = format!("{label}: {}.", self.service.plain());
@@ -520,7 +520,7 @@ impl HostServiceReview {
             hasher.update((value.len() as u64).to_le_bytes());
             hasher.update(value.as_bytes());
         };
-        field("codewhale-host-service-review-v1", plugin_id);
+        field("coding-assistant-host-service-review-v1", plugin_id);
         field("content", content_hash);
         field("capability", capability_hash);
         match cohort {
@@ -613,15 +613,15 @@ mod tests {
     fn the_review_says_whether_a_service_is_held_alone_shared_withheld_or_not_offered() {
         assert_eq!(
             line(&[], &[], true).sentence(),
-            "Network requests: send requests to the hosts in its review, with credentials it stores in Codewhale. No other reviewed plugin holds it."
+            "Network requests: send requests to the hosts in its review, with credentials it stores in Coding Assistant. No other reviewed plugin holds it."
         );
         assert_eq!(
             line(&["alpha", "beta"], &[], true).sentence(),
-            "Network requests: send requests to the hosts in its review, with credentials it stores in Codewhale. Shared with `alpha`, `beta`: each can use it as this plugin while this plugin's tool runs, and this plugin can use it as them."
+            "Network requests: send requests to the hosts in its review, with credentials it stores in Coding Assistant. Shared with `alpha`, `beta`: each can use it as this plugin while this plugin's tool runs, and this plugin can use it as them."
         );
         assert_eq!(
             line(&[], &["gamma"], true).sentence(),
-            "Network requests: send requests to the hosts in its review, with credentials it stores in Codewhale. No other reviewed plugin holds it. Off for now: `gamma` is turned on and its review does not include it."
+            "Network requests: send requests to the hosts in its review, with credentials it stores in Coding Assistant. No other reviewed plugin holds it. Off for now: `gamma` is turned on and its review does not include it."
         );
         assert!(
             line(&["alpha"], &["gamma", "delta"], true)
@@ -630,7 +630,7 @@ mod tests {
         );
         assert_eq!(
             line(&["alpha"], &["gamma"], false).sentence(),
-            "Network requests: this version of Codewhale does not offer it to plugins. Approving grants nothing for it."
+            "Network requests: this version of Coding Assistant does not offer it to plugins. Approving grants nothing for it."
         );
         let review = HostServiceReview::new(
             "id",

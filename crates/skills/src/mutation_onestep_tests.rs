@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_net::network_policy::NetworkPolicy;
+use coding_assistant_net::network_policy::NetworkPolicy;
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
 
@@ -52,8 +52,8 @@ impl Fixture {
 
     fn skills_dir(&self, target: SkillTargetScope) -> PathBuf {
         match target {
-            SkillTargetScope::Project => self.workspace.join(".codewhale").join("skills"),
-            SkillTargetScope::Global => self.home.join(".codewhale").join("skills"),
+            SkillTargetScope::Project => self.workspace.join(".coding-assistant").join("skills"),
+            SkillTargetScope::Global => self.home.join(".coding-assistant").join("skills"),
         }
     }
 }
@@ -214,7 +214,7 @@ async fn install_over_unmarked_directory_is_refused() {
     .await
     .unwrap_err();
     assert!(
-        err.to_string().contains("not installed by Codewhale"),
+        err.to_string().contains("not installed by Coding Assistant"),
         "{err}"
     );
     assert!(
@@ -884,7 +884,7 @@ async fn local_archive_security_and_invalid_inputs_are_refused() {
         .is_err()
     );
 
-    let many = codewhale_skill_install::bounded_tar::test_archives::empty_entries_archive(
+    let many = coding_assistant_skill_install::bounded_tar::test_archives::empty_entries_archive(
         ("SKILL.md", skill_md),
         600,
     );
@@ -964,9 +964,9 @@ async fn local_archive_security_and_invalid_inputs_are_refused() {
 #[tokio::test]
 async fn skills_state_off_survives_update_and_shows_off_in_receipt() {
     let fx = Fixture::new();
-    let state_path = fx.home.join(".codewhale").join("skills_state.toml");
+    let state_path = fx.home.join(".coding-assistant").join("skills_state.toml");
     let mut store =
-        codewhale_runtime::skill_state::SkillStateStore::load_from(state_path.clone()).unwrap();
+        coding_assistant_runtime::skill_state::SkillStateStore::load_from(state_path.clone()).unwrap();
     store.set_enabled("disabled-skill", false).unwrap();
 
     let body = Arc::new(Mutex::new(tarball("disabled-skill", "one")));
@@ -989,7 +989,7 @@ async fn skills_state_off_survives_update_and_shows_off_in_receipt() {
     assert_eq!(updated.outcome, SkillMutationOutcome::Updated);
     assert!(updated.summary.ends_with(", off"), "{}", updated.summary);
     let after_store =
-        codewhale_runtime::skill_state::SkillStateStore::load_from(state_path).unwrap();
+        coding_assistant_runtime::skill_state::SkillStateStore::load_from(state_path).unwrap();
     assert!(!after_store.is_enabled("disabled-skill"));
 }
 

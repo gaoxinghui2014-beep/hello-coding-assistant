@@ -1,7 +1,7 @@
-use codewhale_commands::debug::change::{
+use coding_assistant_commands::debug::change::{
     count_changelog_entries, extract_changelog_section_by_version,
 };
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 pub(crate) const BUNDLED_CHANGELOG: &str = include_str!("../CHANGELOG.md");
 
@@ -153,13 +153,13 @@ fn count_phrase(locale: Locale, count: usize, one: MessageId, many: MessageId) -
 #[must_use]
 pub fn release_notes_url(locale: Locale, version: Option<&str>) -> String {
     let site_locale =
-        codewhale_command_contract::navigation::public_site_locale_segment(locale.tag());
-    codewhale_release::autoupdate::changelog_url_for_locale(site_locale, version)
+        coding_assistant_command_contract::navigation::public_site_locale_segment(locale.tag());
+    coding_assistant_release::autoupdate::changelog_url_for_locale(site_locale, version)
 }
 
 pub(crate) fn take_after_update(locale: Locale, show: bool) -> Option<WhatsNewNotice> {
-    let home = codewhale_config::codewhale_home().ok()?;
-    let outcome = codewhale_release::record_launch(&home, env!("CARGO_PKG_VERSION"));
+    let home = coding_assistant_config::coding_assistant_home().ok()?;
+    let outcome = coding_assistant_release::record_launch(&home, env!("CARGO_PKG_VERSION"));
     if let Some(record_error) = outcome.record_error {
         tracing::debug!(error = %record_error, "could not persist the last-launch record");
     }
@@ -177,13 +177,13 @@ pub fn plain_cli_notice(update_table: Option<&toml::Value>) -> Option<String> {
         .cloned()
         .and_then(|table| {
             table
-                .try_into::<codewhale_runtime::config::UpdateConfig>()
+                .try_into::<coding_assistant_runtime::config::UpdateConfig>()
                 .ok()
         })
         .unwrap_or_default()
         .show_whats_new;
-    let settings = codewhale_runtime::settings::Settings::load_read_only().unwrap_or_default();
-    let locale = codewhale_localization::resolve_locale(&settings.locale);
+    let settings = coding_assistant_runtime::settings::Settings::load_read_only().unwrap_or_default();
+    let locale = coding_assistant_localization::resolve_locale(&settings.locale);
     take_after_update(locale, show).map(|notice| notice.plain_text())
 }
 

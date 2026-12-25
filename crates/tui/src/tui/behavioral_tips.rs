@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use crate::tui::app::{App, StatusToast, StatusToastKind, StatusToastLevel};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::settings::Settings;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::settings::Settings;
 
 const MAX_TIPS_PER_SESSION: u8 = 1;
 const MAX_LIFETIME_IMPRESSIONS: u8 = 2;
@@ -50,7 +50,7 @@ impl BehavioralTip {
         match self {
             Self::BackgroundJobReceipt => template.replace("{key}", "Enter"),
             Self::ClearedInputRestore => template.replace("{chord}", "Ctrl+Z"),
-            Self::McpValidation => template.replace("{command}", "codewhale mcp validate"),
+            Self::McpValidation => template.replace("{command}", "coding-assistant mcp validate"),
             Self::RepeatedCommandHotbar => template.replace("{command}", "/hotbar"),
             Self::DurableStateWritten => template.replace("{command}", "/memory"),
         }
@@ -268,7 +268,7 @@ mod tests {
         );
         assert_eq!(
             BehavioralTip::McpValidation.message(Locale::En),
-            "codewhale mcp validate starts servers and shows why"
+            "coding-assistant mcp validate starts servers and shows why"
         );
         assert_eq!(
             BehavioralTip::RepeatedCommandHotbar.message(Locale::En),

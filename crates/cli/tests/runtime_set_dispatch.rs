@@ -43,19 +43,19 @@ impl Fixture {
 
     fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(
-            std::env::var_os("CARGO_BIN_EXE_codewhale")
+            std::env::var_os("CARGO_BIN_EXE_coding-assistant")
                 .filter(|value| !value.is_empty())
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_codewhale"))),
+                .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant"))),
         );
         command
             .current_dir(self.root.path())
             .env_clear()
             .env("HOME", self.root.path().join("home"))
             .env("USERPROFILE", self.root.path().join("home"))
-            .env("CODEWHALE_HOME", self.root.path().join("state"))
-            .env("CODEWHALE_SECRET_BACKEND", "file")
-            .env("CODEWHALE_TELEMETRY", "0")
+            .env("CODING_ASSISTANT_HOME", self.root.path().join("state"))
+            .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+            .env("CODING_ASSISTANT_TELEMETRY", "0")
             .stdin(Stdio::null())
             .arg("--config")
             .arg(&self.config)
@@ -72,7 +72,7 @@ impl Fixture {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        self.command(args).output().expect("run public codewhale")
+        self.command(args).output().expect("run public coding-assistant")
     }
 
     fn doctor(&self, args: &[&str]) -> Value {
@@ -227,7 +227,7 @@ fn managed_policy_keeps_authority_over_runtime_set_and_dedicated_flags() {
             "--approval-policy",
             "never",
         ])
-        .env("CODEWHALE_MANAGED_CONFIG_PATH", &managed)
+        .env("CODING_ASSISTANT_MANAGED_CONFIG_PATH", &managed)
         .args(["doctor", "--json"])
         .output()
         .unwrap();
@@ -251,7 +251,7 @@ fn managed_requirements_reject_an_incompatible_temporary_sandbox() {
             "doctor",
             "--json",
         ])
-        .env("CODEWHALE_REQUIREMENTS_PATH", requirements)
+        .env("CODING_ASSISTANT_REQUIREMENTS_PATH", requirements)
         .output()
         .unwrap();
     assert!(!output.status.success());

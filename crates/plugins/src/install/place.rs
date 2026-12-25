@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use codewhale_skill_install::install::{
+use coding_assistant_skill_install::install::{
     self as skill_install, INSTALLED_FROM_MARKER, validate_skill_name_segment,
 };
 

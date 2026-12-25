@@ -1,11 +1,11 @@
 use super::test_support::{EnvGuard, no_managed_config};
 use super::*;
 use crate::test_support::{EnvVarGuard, lock_test_env};
-use codewhale_config::catalog::bundled_catalog_offerings;
-use codewhale_config::catalog::reviewed::bundled_reviewed;
-use codewhale_config::descriptors::{bundled_provider_descriptors, compatibility_for_kind};
-use codewhale_config::route::offering::bundled_offerings;
-use codewhale_config::route::{
+use coding_assistant_config::catalog::bundled_catalog_offerings;
+use coding_assistant_config::catalog::reviewed::bundled_reviewed;
+use coding_assistant_config::descriptors::{bundled_provider_descriptors, compatibility_for_kind};
+use coding_assistant_config::route::offering::bundled_offerings;
+use coding_assistant_config::route::{
     LogicalModelRef, ProviderDescriptor as RouteProviderDescriptor, RouteError, RouteRequest,
     RouteResolver,
 };
@@ -18,9 +18,9 @@ const GOLDEN_PATH: &str = concat!(
     "/src/config/model_resolution.golden.tsv"
 );
 
-const REGENERATE_COMMAND: &str = "WRITE_GOLDEN=1 CODEWHALE_SCCACHE=1 python3 scripts/build-lock.py \
-/tmp/codewhale-build.lock -- sh scripts/with-hermetic-test-home.sh sh scripts/dev-cargo.sh test \
---locked -p codewhale-runtime --lib config::model_resolution_golden";
+const REGENERATE_COMMAND: &str = "WRITE_GOLDEN=1 CODING_ASSISTANT_SCCACHE=1 python3 scripts/build-lock.py \
+/tmp/coding-assistant-build.lock -- sh scripts/with-hermetic-test-home.sh sh scripts/dev-cargo.sh test \
+--locked -p coding-assistant-runtime --lib config::model_resolution_golden";
 
 const COLUMNS: [&str; 14] = [
     "provider",
@@ -86,7 +86,7 @@ impl Target {
         }
     }
 
-    fn data_only(descriptor: &codewhale_config::descriptors::ProviderDescriptor) -> Self {
+    fn data_only(descriptor: &coding_assistant_config::descriptors::ProviderDescriptor) -> Self {
         Self {
             label: format!("descriptor:{}", descriptor.id),
             kind: ProviderKind::Custom,
@@ -296,11 +296,11 @@ fn configured_chain_cells(target: &Target, input: &str, config_path: &Path) -> [
         Ok(config) => optional_cell(Some(config.default_model())),
         Err(_) => "-!load".to_string(),
     };
-    let cli = match codewhale_config::ConfigStore::load(Some(config_path.to_path_buf())) {
+    let cli = match coding_assistant_config::ConfigStore::load(Some(config_path.to_path_buf())) {
         Ok(store) => {
             let resolved = store
                 .config
-                .resolve_runtime_options(&codewhale_config::CliRuntimeOverrides::default());
+                .resolve_runtime_options(&coding_assistant_config::CliRuntimeOverrides::default());
             if resolved.model_error.is_some() {
                 "-!load".to_string()
             } else {
@@ -342,7 +342,7 @@ fn golden_table(config_path: &Path) -> String {
             cells.push(target.label.clone());
             cells.push(input.clone());
             cells.push(kinds.into_iter().collect::<Vec<_>>().join("+"));
-            let resolved = codewhale_config::route::resolve_model(target.kind, &input, None).ok();
+            let resolved = coding_assistant_config::route::resolve_model(target.kind, &input, None).ok();
             let trimmed = input.trim();
             let fallback_wire = (!trimmed.is_empty()).then(|| {
                 resolved

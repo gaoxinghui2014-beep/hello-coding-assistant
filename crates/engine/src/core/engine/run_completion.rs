@@ -151,14 +151,14 @@ mod tests {
     fn run_completion_supervised_panic_is_abnormal_after_future_drop() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .unwrap();
         runtime.block_on(async {
             let (run, handle, _release, dropped) = fixture(true);
-            let task = codewhale_util::utils::spawn_supervised(
+            let task = coding_assistant_util::utils::spawn_supervised(
                 "completion-test",
                 std::panic::Location::caller(),
                 run,

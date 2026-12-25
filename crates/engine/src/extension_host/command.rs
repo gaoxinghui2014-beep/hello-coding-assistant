@@ -55,7 +55,7 @@ use super::ManagerShared;
 use super::protocol::{CommandResultWire, CommandRunParams, CoreRequest};
 use super::registry::CommandRegistration;
 use super::supervisor::HostCallError;
-use codewhale_config::PluginAuthority;
+use coding_assistant_config::PluginAuthority;
 
 /// How long the user waits for one command before it is cancelled.
 pub const COMMAND_RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30);
@@ -93,8 +93,8 @@ pub struct ExtensionCommandRef {
     /// The workspace whose user registry loaded the command: what the handler
     /// is told as the place the user ran it.
     pub workspace: std::path::PathBuf,
-    pub selection: Option<codewhale_plugins::composition_scope::SelectionRevision>,
-    pub scope: Option<codewhale_config::EntryRef>,
+    pub selection: Option<coding_assistant_plugins::composition_scope::SelectionRevision>,
+    pub scope: Option<coding_assistant_config::EntryRef>,
     pub content_hash: String,
 }
 
@@ -113,7 +113,7 @@ impl ExtensionCommandRef {
     }
 
     pub fn registration_id(&self, session_id: &str) -> String {
-        codewhale_runtime::hashing::sha256_hex(codewhale_runtime::hashing::canonical_json(
+        coding_assistant_runtime::hashing::sha256_hex(coding_assistant_runtime::hashing::canonical_json(
             &serde_json::json!({
                 "registration": self.receipt(),
                 "workspace": self.workspace,
@@ -171,7 +171,7 @@ pub struct ExtensionCommandEntry {
     pub authority: PluginAuthority,
     /// The workspace this entry was loaded for.
     pub workspace: std::path::PathBuf,
-    pub selection: Option<codewhale_plugins::composition_scope::SelectionRevision>,
+    pub selection: Option<coding_assistant_plugins::composition_scope::SelectionRevision>,
 }
 
 impl ExtensionCommandEntry {
@@ -212,7 +212,7 @@ fn strip_escapes_bounded(text: &str, max_bytes: usize, reserve_extra: usize) -> 
     };
     let mut clean = String::with_capacity(text.len().min(max_bytes).saturating_add(extra));
     let mut truncated = false;
-    codewhale_sanitize::sanitize::visit_ansi_text(text, |chunk| {
+    coding_assistant_sanitize::sanitize::visit_ansi_text(text, |chunk| {
         if truncated {
             return;
         }

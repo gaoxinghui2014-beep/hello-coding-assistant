@@ -10,7 +10,7 @@ actual authority.
 
 ## Source and updates
 
-`vendor/codewhale-design/` holds only the token files from the design system:
+`vendor/coding-assistant-design/` holds only the token files from the design system:
 `tokens.json` and its generated outputs, `generate.py` and the inputs it reads.
 `tokens.json` owns semantic colors, font fallbacks, spacing, control/panel
 radii, focus geometry and native motion constants. Refresh those files from the

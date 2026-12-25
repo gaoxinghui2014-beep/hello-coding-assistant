@@ -2,7 +2,7 @@
 //!
 //! These tests dispatch through the public command seam. They deliberately
 //! stay outside `groups/session`, which FEAT-043 moves to
-//! `codewhale-commands`, while pinning persistence, sanitization, Git-target,
+//! `coding-assistant-commands`, while pinning persistence, sanitization, Git-target,
 //! localization, and first-snapshot behavior against the real TUI adapter.
 
 use std::path::Path;
@@ -14,14 +14,14 @@ use crate::commands::groups::session::MAX_TITLE_LEN;
 use crate::commands::{CommandResult, execute};
 use crate::test_support::{EnvVarGuard, TestEnvLock};
 use crate::tui::app::{App, AppAction, TuiOptions};
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
-use codewhale_engine::session_manager::{SessionManager, create_saved_session_with_mode};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_models::{ContentBlock, Message, Role, SystemPrompt};
-use codewhale_runtime::config::Config;
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::session_manager::{SessionManager, create_saved_session_with_mode};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_models::{ContentBlock, Message, Role, SystemPrompt};
+use coding_assistant_runtime::config::Config;
 
-/// Owns the global environment lock for as long as its CODEWHALE_HOME guard.
+/// Owns the global environment lock for as long as its CODING_ASSISTANT_HOME guard.
 /// Fields are ordered so the guard restores the environment before the lock
 /// is released and before the temporary directory is removed.
 struct ControlHarness {
@@ -36,7 +36,7 @@ impl ControlHarness {
     fn new() -> Self {
         let env_lock = crate::test_support::lock_test_env();
         let temp = TempDir::new().expect("tempdir");
-        let home = EnvVarGuard::set("CODEWHALE_HOME", temp.path().join("home"));
+        let home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path().join("home"));
         let options = TuiOptions {
             skills_dir: temp.path().join("skills"),
             memory_path: temp.path().join("memory.md"),
@@ -137,7 +137,7 @@ fn rename_persists_all_live_metadata_through_public_dispatch() {
     harness.app.system_prompt = None;
     harness.app.todos.try_lock().expect("todos lock").add(
         "live rename state".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     let expected_work_state = harness.app.work_state_snapshot().expect("work snapshot");
 
@@ -447,7 +447,7 @@ fn remote_env_open_encodes_branch_and_never_echoes_credentials() {
     let secret = "top-secret-token";
     init_repo(
         harness.temp.path(),
-        &format!("https://hunter:{secret}@github.com/codewhale-hq/Codewhale.git"),
+        &format!("https://hunter:{secret}@github.com/coding-assistant-hq/CodingAssistant.git"),
         "feature/mobile&cloud-{url}",
     );
 
@@ -456,7 +456,7 @@ fn remote_env_open_encodes_branch_and_never_echoes_credentials() {
     assert!(!result.is_error, "{result:?}");
     assert_eq!(
         external_url(&result),
-        "https://app.codewhale.net/work?repo=codewhale-hq%2FCodewhale&branch=feature%2Fmobile%26cloud-%7Burl%7D"
+        "https://app.coding-assistant.net/work?repo=coding-assistant-hq%2FCodingAssistant&branch=feature%2Fmobile%26cloud-%7Burl%7D"
     );
     assert!(result_text(&result).contains("feature/mobile&cloud-{url}"));
     assert!(!external_url(&result).contains(secret));
@@ -467,27 +467,27 @@ fn remote_env_open_encodes_branch_and_never_echoes_credentials() {
 fn remote_env_supported_https_ssh_and_cnb_origins_remain_accepted() {
     for (origin, expected) in [
         (
-            "https://github.com/codewhale-hq/Codewhale.git",
-            "codewhale-hq%2FCodewhale",
+            "https://github.com/coding-assistant-hq/CodingAssistant.git",
+            "coding-assistant-hq%2FCodingAssistant",
         ),
         (
-            "https://user:token@github.com/codewhale-hq/Codewhale",
-            "codewhale-hq%2FCodewhale",
+            "https://user:token@github.com/coding-assistant-hq/CodingAssistant",
+            "coding-assistant-hq%2FCodingAssistant",
         ),
         (
-            "ssh://git@github.com/codewhale-hq/Codewhale.git",
-            "codewhale-hq%2FCodewhale",
+            "ssh://git@github.com/coding-assistant-hq/CodingAssistant.git",
+            "coding-assistant-hq%2FCodingAssistant",
         ),
         (
-            "git@github.com:codewhale-hq/Codewhale.git",
-            "codewhale-hq%2FCodewhale",
+            "git@github.com:coding-assistant-hq/CodingAssistant.git",
+            "coding-assistant-hq%2FCodingAssistant",
         ),
-        ("https://cnb.cool/whale/codewhale.git", "whale%2Fcodewhale"),
+        ("https://cnb.cool/whale/coding-assistant.git", "whale%2Fcoding-assistant"),
         (
-            "ssh://git@cnb.cool:2222/whale/codewhale.git",
-            "whale%2Fcodewhale",
+            "ssh://git@cnb.cool:2222/whale/coding-assistant.git",
+            "whale%2Fcoding-assistant",
         ),
-        ("git@cnb.cool:whale/codewhale.git", "whale%2Fcodewhale"),
+        ("git@cnb.cool:whale/coding-assistant.git", "whale%2Fcoding-assistant"),
     ] {
         let mut harness = ControlHarness::new();
         init_repo(harness.temp.path(), origin, "main");
@@ -553,8 +553,8 @@ fn remote_env_open_requires_a_symbolic_branch() {
         "main",
     );
     for args in [
-        ["config", "user.name", "Codewhale Test"],
-        ["config", "user.email", "test@codewhale.invalid"],
+        ["config", "user.name", "Coding Assistant Test"],
+        ["config", "user.email", "test@coding-assistant.invalid"],
     ] {
         let status = Command::new("git")
             .arg("-C")

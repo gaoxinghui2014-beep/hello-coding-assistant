@@ -1,6 +1,6 @@
 use super::build_chat_messages_for_request_and_provider;
-use codewhale_config::ProviderKind;
-use codewhale_models::{MessageRequest, SystemPrompt};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::{MessageRequest, SystemPrompt};
 use serde_json::Value;
 
 fn request_with_system(system: &str) -> MessageRequest {

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use codewhale_app_server::daemon_socket::{
+use coding_assistant_app_server::daemon_socket::{
     DaemonSocketError, DaemonSocketOptions, bind_daemon_socket,
 };
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -98,13 +98,13 @@ impl Drop for OwnedBootstrapChild {
 /// Transport-only publication fixture; actual store-lease proof lives in TUI.
 struct BootstrapPublicationFixture {
     harness: Harness,
-    parent: codewhale_config::private_directory::PrivateDirectory,
-    owner: codewhale_protocol::RuntimeOwnerReceipt,
+    parent: coding_assistant_config::private_directory::PrivateDirectory,
+    owner: coding_assistant_protocol::RuntimeOwnerReceipt,
     bytes: Vec<u8>,
 }
 impl BootstrapPublicationFixture {
     async fn new(label: &str, dead: bool, reused: bool) -> Self {
-        use codewhale_config::private_directory::PrivateDirectory;
+        use coding_assistant_config::private_directory::PrivateDirectory;
         let harness = Harness::new(label);
         let parent = PrivateDirectory::admit(harness.socket_path.parent().unwrap()).unwrap();
         let socket = std::os::unix::net::UnixListener::bind(&harness.socket_path).unwrap();
@@ -122,7 +122,7 @@ impl BootstrapPublicationFixture {
                     .unwrap(),
             );
             let pid = child.0.id();
-            let start = codewhale_app_server::daemon_socket::capture_process_start(pid)
+            let start = coding_assistant_app_server::daemon_socket::capture_process_start(pid)
                 .await
                 .unwrap();
             child.0.kill().unwrap();
@@ -131,7 +131,7 @@ impl BootstrapPublicationFixture {
         } else {
             (
                 std::process::id(),
-                codewhale_app_server::daemon_socket::capture_process_start(std::process::id())
+                coding_assistant_app_server::daemon_socket::capture_process_start(std::process::id())
                     .await
                     .unwrap(),
             )
@@ -140,7 +140,7 @@ impl BootstrapPublicationFixture {
             process_start.push_str("-different-generation");
         }
         std::fs::create_dir_all(harness.root.join("runtime")).unwrap();
-        let owner = codewhale_protocol::RuntimeOwnerReceipt {
+        let owner = coding_assistant_protocol::RuntimeOwnerReceipt {
             version: 1,
             data_dir: harness.root.join("runtime"),
             execution_scope: "bootstrap-transport-store".into(),
@@ -165,8 +165,8 @@ impl BootstrapPublicationFixture {
 
     async fn capture(
         &self,
-    ) -> std::sync::Arc<codewhale_app_server::daemon_client::UnavailablePublication> {
-        match codewhale_app_server::daemon_client::probe_owner_for_host_startup(
+    ) -> std::sync::Arc<coding_assistant_app_server::daemon_client::UnavailablePublication> {
+        match coding_assistant_app_server::daemon_client::probe_owner_for_host_startup(
             self.owner.config_path.clone(),
             Some(self.owner.socket_path.clone()),
             &self.owner.data_dir,
@@ -174,7 +174,7 @@ impl BootstrapPublicationFixture {
         .await
         .unwrap()
         {
-            codewhale_app_server::daemon_client::HostOwnerProbe::Unavailable(publication) => {
+            coding_assistant_app_server::daemon_client::HostOwnerProbe::Unavailable(publication) => {
                 publication
             }
             _ => panic!("refused private endpoint must be captured before bootstrap"),
@@ -184,19 +184,19 @@ impl BootstrapPublicationFixture {
     async fn bind_replacement(
         &self,
         recovery: Option<
-            std::sync::Arc<codewhale_app_server::daemon_client::UnavailablePublication>,
+            std::sync::Arc<coding_assistant_app_server::daemon_client::UnavailablePublication>,
         >,
-    ) -> anyhow::Result<codewhale_app_server::daemon_socket::DaemonSocket> {
+    ) -> anyhow::Result<coding_assistant_app_server::daemon_socket::DaemonSocket> {
         let mut owner = self.owner.clone();
         owner.pid = std::process::id();
         owner.process_start =
-            codewhale_app_server::daemon_socket::capture_process_start(owner.pid).await?;
+            coding_assistant_app_server::daemon_socket::capture_process_start(owner.pid).await?;
         owner.lease_generation = "bootstrap-new-generation".into();
-        let (daemon, _) = codewhale_app_server::bind_runtime_frontends(
+        let (daemon, _) = coding_assistant_app_server::bind_runtime_frontends(
             owner.config_path.clone(),
             None,
             owner,
-            codewhale_app_server::RuntimeOwnerRouting {
+            coding_assistant_app_server::RuntimeOwnerRouting {
                 endpoint: "127.0.0.1:1".parse().unwrap(),
                 workspace: None,
                 workers: None,
@@ -232,7 +232,7 @@ async fn owner_bootstrap_unavailable_is_host_only_and_read_only() {
     assert_eq!(captured.receipt(), &fixture.owner);
     assert!(captured.revalidate().await.unwrap());
     assert!(
-        codewhale_app_server::daemon_client::connect_if_published(
+        coding_assistant_app_server::daemon_client::connect_if_published(
             fixture.owner.config_path.clone(),
             Some(fixture.owner.socket_path.clone()),
         )
@@ -240,7 +240,7 @@ async fn owner_bootstrap_unavailable_is_host_only_and_read_only() {
         .is_err()
     );
     assert!(
-        codewhale_app_server::daemon_client::connect(
+        coding_assistant_app_server::daemon_client::connect(
             fixture.owner.config_path.clone(),
             Some(fixture.owner.socket_path.clone()),
         )
@@ -264,17 +264,17 @@ async fn dead_owner_whose_store_was_deleted_is_discarded_and_startup_proceeds() 
     let fixture = BootstrapPublicationFixture::new("boot-gone", true, false).await;
     std::fs::remove_dir(&fixture.owner.data_dir).unwrap();
     assert!(matches!(
-        codewhale_app_server::daemon_client::probe_owner_for_host_startup(
+        coding_assistant_app_server::daemon_client::probe_owner_for_host_startup(
             fixture.owner.config_path.clone(),
             Some(fixture.owner.socket_path.clone()),
             &fixture.harness.root.join("another-store"),
         )
         .await
         .unwrap(),
-        codewhale_app_server::daemon_client::HostOwnerProbe::Unavailable(_)
+        coding_assistant_app_server::daemon_client::HostOwnerProbe::Unavailable(_)
     ));
     fixture.assert_publication(&fixture.bytes);
-    let probe = codewhale_app_server::daemon_client::probe_owner_for_host_startup(
+    let probe = coding_assistant_app_server::daemon_client::probe_owner_for_host_startup(
         fixture.owner.config_path.clone(),
         Some(fixture.owner.socket_path.clone()),
         &fixture.owner.data_dir,
@@ -283,7 +283,7 @@ async fn dead_owner_whose_store_was_deleted_is_discarded_and_startup_proceeds() 
     .unwrap();
     assert!(matches!(
         probe,
-        codewhale_app_server::daemon_client::HostOwnerProbe::Absent
+        coding_assistant_app_server::daemon_client::HostOwnerProbe::Absent
     ));
     assert!(
         fixture
@@ -305,14 +305,14 @@ async fn assert_gone_store_spelled_as_is_discarded(
     let spelled = spell(&fixture.harness.root);
     assert_ne!(spelled, fixture.owner.data_dir);
     assert!(matches!(
-        codewhale_app_server::daemon_client::probe_owner_for_host_startup(
+        coding_assistant_app_server::daemon_client::probe_owner_for_host_startup(
             fixture.owner.config_path.clone(),
             Some(fixture.owner.socket_path.clone()),
             &spelled,
         )
         .await
         .unwrap(),
-        codewhale_app_server::daemon_client::HostOwnerProbe::Absent
+        coding_assistant_app_server::daemon_client::HostOwnerProbe::Absent
     ));
     assert!(
         fixture
@@ -598,7 +598,7 @@ async fn owner_attaches_round_trips_and_shuts_down_cleanly() {
     assert_eq!(health["result"]["status"], json!("ok"), "{health}");
     assert_eq!(health["result"]["transport"], json!("unix-socket"));
 
-    let attached = client.attach(3, "codewhale-desktop", "claim").await;
+    let attached = client.attach(3, "coding-assistant-desktop", "claim").await;
     assert_eq!(attached["result"]["attached"], json!(true), "{attached}");
     assert_eq!(attached["result"]["role"], json!("owner"));
     assert_eq!(attached["result"]["transport"], json!("unix-socket"));
@@ -612,7 +612,7 @@ async fn owner_attaches_round_trips_and_shuts_down_cleanly() {
     );
     assert_eq!(
         attached["result"]["owner"]["name"],
-        json!("codewhale-desktop")
+        json!("coding-assistant-desktop")
     );
     assert_eq!(attached["result"]["connections"], json!(1));
 
@@ -642,7 +642,7 @@ async fn owner_attaches_round_trips_and_shuts_down_cleanly() {
 
     // A second attach on an attached connection is a typed refusal, not
     // method_not_found.
-    let again = client.attach(6, "codewhale-desktop", "attach").await;
+    let again = client.attach(6, "coding-assistant-desktop", "attach").await;
     assert_eq!(again["error"]["code"], json!(-32014), "{again}");
 
     let stopped = client.call(7, "shutdown", json!({})).await;
@@ -850,24 +850,24 @@ async fn dropping_bound_daemon_preserves_a_replacement_at_the_selected_path() {
 #[tokio::test]
 async fn captured_owner_frontend_authenticates_generation_without_publishing_bearer() {
     let harness = Harness::new("owner");
-    let owner = codewhale_protocol::RuntimeOwnerReceipt {
+    let owner = coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: harness.root.join("runtime"),
         execution_scope: "captured-test-store".into(),
         lease_generation: "captured-test-generation".into(),
         pid: std::process::id(),
-        process_start: codewhale_app_server::daemon_socket::capture_process_start(
+        process_start: coding_assistant_app_server::daemon_socket::capture_process_start(
             std::process::id(),
         )
         .await
         .unwrap(),
-        principal: codewhale_config::private_directory::PrivateDirectory::current_user_id()
+        principal: coding_assistant_config::private_directory::PrivateDirectory::current_user_id()
             .to_string(),
         socket_path: harness.socket_path.clone(),
         config_path: harness.options().config_path,
     };
     // Transport acceptance: the captured owner is a fixture, not an Engine/store proof.
-    let daemon = codewhale_app_server::bind_runtime_owner(
+    let daemon = coding_assistant_app_server::bind_runtime_owner(
         owner.config_path.clone(),
         "127.0.0.1:1".parse().unwrap(),
         Some("private-fixture-bearer".into()),
@@ -878,7 +878,7 @@ async fn captured_owner_frontend_authenticates_generation_without_publishing_bea
     let receipt_path = harness.socket_path.with_file_name("daemon.sock.owner.json");
     let bytes = std::fs::read(&receipt_path).unwrap();
     assert_eq!(
-        serde_json::from_slice::<codewhale_protocol::RuntimeOwnerReceipt>(&bytes).unwrap(),
+        serde_json::from_slice::<coding_assistant_protocol::RuntimeOwnerReceipt>(&bytes).unwrap(),
         owner
     );
     assert!(
@@ -953,18 +953,18 @@ async fn canonical_cli_control_uses_authenticated_owner_and_same_dispatcher() {
     let thread = serde_json::json!({"id":"canonical-transport","created_at":"2026-10-02T00:00:00Z",
         "updated_at":"2026-10-02T00:00:00Z","model":"fixture-model","model_provider":"custom",
         "model_provider_id":"fixture-owner","workspace":workspace,"archived":false});
-    let owner = codewhale_protocol::RuntimeOwnerReceipt {
+    let owner = coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: harness.root.join("runtime"),
         execution_scope: "control-fixture".into(),
         lease_generation: "control-generation".into(),
         pid: std::process::id(),
-        process_start: codewhale_app_server::daemon_socket::capture_process_start(
+        process_start: coding_assistant_app_server::daemon_socket::capture_process_start(
             std::process::id(),
         )
         .await
         .unwrap(),
-        principal: codewhale_config::private_directory::PrivateDirectory::current_user_id()
+        principal: coding_assistant_config::private_directory::PrivateDirectory::current_user_id()
             .to_string(),
         socket_path: harness.socket_path.clone(),
         config_path: harness.options().config_path,
@@ -978,11 +978,11 @@ async fn canonical_cli_control_uses_authenticated_owner_and_same_dispatcher() {
         records: vec![thread],
         calls: Default::default(),
     });
-    let (daemon, _) = codewhale_app_server::bind_runtime_frontends(
+    let (daemon, _) = coding_assistant_app_server::bind_runtime_frontends(
         owner.config_path.clone(),
         Some("private-fixture-control".into()),
         owner.clone(),
-        codewhale_app_server::RuntimeOwnerRouting {
+        coding_assistant_app_server::RuntimeOwnerRouting {
             endpoint: "127.0.0.1:1".parse().unwrap(),
             workspace: None,
             workers: None,
@@ -999,11 +999,11 @@ async fn canonical_cli_control_uses_authenticated_owner_and_same_dispatcher() {
     let daemon = daemon.expect("a private endpoint directory is available on this host");
     let shutdown = daemon.shutdown_handle();
     let socket = tokio::spawn(daemon.serve());
-    let result = codewhale_app_server::request_thread_control(
+    let result = coding_assistant_app_server::request_thread_control(
         owner.config_path.clone(),
         Some(harness.socket_path.clone()),
         None,
-        codewhale_protocol::ThreadRequest::List(codewhale_protocol::ThreadListParams {
+        coding_assistant_protocol::ThreadRequest::List(coding_assistant_protocol::ThreadListParams {
             include_archived: false,
             limit: None,
         }),
@@ -1018,15 +1018,15 @@ async fn canonical_cli_control_uses_authenticated_owner_and_same_dispatcher() {
             .unwrap()
             .contains("private-fixture-control")
     );
-    let error = codewhale_app_server::request_thread_control(
+    let error = coding_assistant_app_server::request_thread_control(
         owner.config_path.clone(),
         Some(harness.socket_path.clone()),
-        Some(codewhale_app_server::ThreadControlSelection {
+        Some(coding_assistant_app_server::ThreadControlSelection {
             workspace: Some(workspace),
             config_profile: None,
             config_source: None,
         }),
-        codewhale_protocol::ThreadRequest::List(codewhale_protocol::ThreadListParams {
+        coding_assistant_protocol::ThreadRequest::List(coding_assistant_protocol::ThreadListParams {
             include_archived: false,
             limit: None,
         }),
@@ -1047,8 +1047,8 @@ async fn canonical_cli_control_uses_authenticated_owner_and_same_dispatcher() {
 struct ScopedControlFixture {
     workers: usize,
     config: PathBuf,
-    scopes: std::sync::Arc<tokio::sync::Mutex<Vec<codewhale_app_server::RuntimeFrontendScope>>>,
-    owner: codewhale_protocol::RuntimeOwnerReceipt,
+    scopes: std::sync::Arc<tokio::sync::Mutex<Vec<coding_assistant_app_server::RuntimeFrontendScope>>>,
+    owner: coding_assistant_protocol::RuntimeOwnerReceipt,
     target: PathBuf,
     records: Vec<Value>,
     calls: std::sync::Arc<tokio::sync::Mutex<Vec<(String, Value)>>>,
@@ -1060,14 +1060,14 @@ fn thread_record(id: &str, root: &Path) -> Value {
         "model_provider_id":"fixture-owner","workspace":root,"archived":false})
 }
 
-impl codewhale_app_server::RuntimeOwnerFrontend for ScopedControlFixture {
+impl coding_assistant_app_server::RuntimeOwnerFrontend for ScopedControlFixture {
     fn execute(
         &self,
-        request: codewhale_app_server::RuntimeOwnerRequest,
+        request: coding_assistant_app_server::RuntimeOwnerRequest,
     ) -> std::pin::Pin<
         Box<dyn std::future::Future<Output = anyhow::Result<serde_json::Value>> + Send + '_>,
     > {
-        use codewhale_app_server::RuntimeOwnerRequest as Request;
+        use coding_assistant_app_server::RuntimeOwnerRequest as Request;
         Box::pin(async move {
             let owner = &self.owner;
             let (name, body) = match &request {
@@ -1120,7 +1120,7 @@ impl codewhale_app_server::RuntimeOwnerFrontend for ScopedControlFixture {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = anyhow::Result<codewhale_app_server::RuntimeOwnerEventStream>,
+                    Output = anyhow::Result<coding_assistant_app_server::RuntimeOwnerEventStream>,
                 > + Send
                 + '_,
         >,
@@ -1131,10 +1131,10 @@ impl codewhale_app_server::RuntimeOwnerFrontend for ScopedControlFixture {
     }
     fn validate_selection<'a>(
         &'a self,
-        selection: &'a codewhale_app_server::RuntimeOwnerFrontendSelection,
+        selection: &'a coding_assistant_app_server::RuntimeOwnerFrontendSelection,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + 'a>> {
         Box::pin(async move {
-            let codewhale_app_server::RuntimeOwnerFrontendSelection::Control(scope) = selection
+            let coding_assistant_app_server::RuntimeOwnerFrontendSelection::Control(scope) = selection
             else {
                 anyhow::bail!("fixture expects the existing control frontend");
             };
@@ -1166,17 +1166,17 @@ impl codewhale_app_server::RuntimeOwnerFrontend for ScopedControlFixture {
     }
     fn serve<'a>(
         &'a self,
-        selection: codewhale_app_server::RuntimeOwnerFrontendSelection,
-        compatibility: codewhale_app_server::AppState,
+        selection: coding_assistant_app_server::RuntimeOwnerFrontendSelection,
+        compatibility: coding_assistant_app_server::AppState,
         input: Box<dyn tokio::io::AsyncBufRead + Send + Unpin>,
         output: Box<dyn tokio::io::AsyncWrite + Send + Unpin + 'a>,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = anyhow::Result<()>> + Send + 'a>> {
         Box::pin(async move {
-            let codewhale_app_server::RuntimeOwnerFrontendSelection::Control(scope) = selection
+            let coding_assistant_app_server::RuntimeOwnerFrontendSelection::Control(scope) = selection
             else {
                 anyhow::bail!("fixture expects control");
             };
-            codewhale_app_server::run_guest_control(compatibility, scope.workspace, input, output)
+            coding_assistant_app_server::run_guest_control(compatibility, scope.workspace, input, output)
                 .await
         })
     }
@@ -1189,18 +1189,18 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
     let workspace = harness._config_dir.path().to_path_buf();
     let selected = workspace.join("explicit-target");
     std::fs::create_dir(&selected).unwrap();
-    let owner = codewhale_protocol::RuntimeOwnerReceipt {
+    let owner = coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: harness.root.join("runtime"),
         execution_scope: "scoped-control-store".into(),
         lease_generation: "scoped-control-generation".into(),
         pid: std::process::id(),
-        process_start: codewhale_app_server::daemon_socket::capture_process_start(
+        process_start: coding_assistant_app_server::daemon_socket::capture_process_start(
             std::process::id(),
         )
         .await
         .unwrap(),
-        principal: codewhale_config::private_directory::PrivateDirectory::current_user_id()
+        principal: coding_assistant_config::private_directory::PrivateDirectory::current_user_id()
             .to_string(),
         socket_path: harness.socket_path.clone(),
         config_path: harness.options().config_path,
@@ -1220,11 +1220,11 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
         ],
         calls: calls.clone(),
     });
-    let (daemon, _) = codewhale_app_server::bind_runtime_frontends(
+    let (daemon, _) = coding_assistant_app_server::bind_runtime_frontends(
         owner.config_path.clone(),
         Some("fixture-private-scope-token".into()),
         owner.clone(),
-        codewhale_app_server::RuntimeOwnerRouting {
+        coding_assistant_app_server::RuntimeOwnerRouting {
             endpoint,
             workspace: Some(workspace),
             workers: Some(7),
@@ -1241,7 +1241,7 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
     let daemon = daemon.expect("a private endpoint directory is available on this host");
     let shutdown = daemon.shutdown_handle();
     let socket = tokio::spawn(daemon.serve());
-    let selection = codewhale_app_server::ThreadControlSelection {
+    let selection = coding_assistant_app_server::ThreadControlSelection {
         workspace: Some(selected.clone()),
         config_profile: Some("reviewed".into()),
         config_source: owner.config_path.clone(),
@@ -1255,7 +1255,7 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
                 "model":"explicit-model", "model_provider":"fixture-owner", "approval_policy":"on-request", "sandbox":"workspace-write"}),
         )
         .unwrap();
-        let response = codewhale_app_server::request_thread_control(
+        let response = coding_assistant_app_server::request_thread_control(
             owner.config_path.clone(),
             Some(harness.socket_path.clone()),
             Some(selection.clone()),
@@ -1267,11 +1267,11 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
         assert_eq!(response.data["receipt"]["runtime_thread_id"], expected_id);
         assert_eq!(response.thread.unwrap().id, expected_id);
     }
-    let list = codewhale_app_server::request_thread_control(
+    let list = coding_assistant_app_server::request_thread_control(
         owner.config_path.clone(),
         Some(harness.socket_path.clone()),
         Some(selection.clone()),
-        codewhale_protocol::ThreadRequest::List(codewhale_protocol::ThreadListParams {
+        coding_assistant_protocol::ThreadRequest::List(coding_assistant_protocol::ThreadListParams {
             include_archived: false,
             limit: None,
         }),
@@ -1289,18 +1289,18 @@ async fn canonical_cli_scoped_resume_fork_keep_exact_owner_workers_and_refuse_wr
         && scope.config_profile.as_deref() == Some("reviewed")));
     let before = calls.lock().await.len();
     for wrong in [
-        codewhale_app_server::ThreadControlSelection {
+        coding_assistant_app_server::ThreadControlSelection {
             config_profile: Some("wrong".into()),
             ..selection.clone()
         },
-        codewhale_app_server::ThreadControlSelection {
+        coding_assistant_app_server::ThreadControlSelection {
             config_source: Some(selected.join("other.toml")),
             ..selection.clone()
         },
     ] {
         let request = serde_json::from_value(json!({"kind":"resume","thread_id":"canonical-source","operation_key":"never-dispatched"})).unwrap();
         assert!(
-            codewhale_app_server::request_thread_control(
+            coding_assistant_app_server::request_thread_control(
                 owner.config_path.clone(),
                 Some(harness.socket_path.clone()),
                 Some(wrong),

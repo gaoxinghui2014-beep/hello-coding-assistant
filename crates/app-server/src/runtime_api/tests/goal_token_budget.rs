@@ -5,7 +5,7 @@ async fn goal_token_budget_outside_the_supported_range_is_refused() -> Result<()
     let Some((addr, runtime_threads, handle)) = spawn_test_server().await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let thread: serde_json::Value = client
         .post(format!("http://{addr}/v1/threads"))
         .json(&json!({}))

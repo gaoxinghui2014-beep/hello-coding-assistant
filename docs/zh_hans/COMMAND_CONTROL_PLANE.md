@@ -5,15 +5,15 @@
 
 Issue #1888 和 #4022。
 
-Codewhale 在三个表面上暴露同一套生命周期操作：输入到输入框（composer）的斜杠命令、
+Coding Assistant 在三个表面上暴露同一套生命周期操作：输入到输入框（composer）的斜杠命令、
 绑定的热栏（hotbar）槽位，以及一个 CLI 入口点。在这份契约之前，这三个表面可能——也确实——
 发生了漂移：`/fleet status` 显示的是当前会话的子智能体（subagent），而
-`codewhale fleet status` 读取的是持久账本；CLI 的 Lane 动词则完全没有对应的斜杠命令。
+`coding-assistant fleet status` 读取的是持久账本；CLI 的 Lane 动词则完全没有对应的斜杠命令。
 
 契约就是一张类型化的描述符表，加上每个域一个执行器，位于
 [`crates/lane/src/control.rs`](../../crates/lane/src/control.rs) 和
 [`crates/engine/src/fleet/control.rs`](../../crates/engine/src/fleet/control.rs)。
-`codewhale-lane` 是薄 CLI 门面和 TUI 都已经依赖的最低层 crate，
+`coding-assistant-lane` 是薄 CLI 门面和 TUI 都已经依赖的最低层 crate，
 所以契约放在这里，既只有一份，又不必分叉。
 
 ## 词汇
@@ -56,7 +56,7 @@ Codewhale 在三个表面上暴露同一套生命周期操作：输入到输入�
 
 - `backend_not_implemented`——没人实现过它。所有表面都拒绝。
 - `surface_not_supported`——后端存在，但不在这里。提示会指出可用的那个表面
-  （`codewhale fleet restart <worker-id>`）。
+  （`coding-assistant fleet restart <worker-id>`）。
 - `no_lane_registry` / `no_fleet_ledger`——持久存储还不存在。
 
 可用性探测是**只读**的。`LaneRegistry::open_default` 和 `FleetManager::open`
@@ -73,7 +73,7 @@ Codewhale 在三个表面上暴露同一套生命周期操作：输入到输入�
 写入可以通过追加 `@<lifecycle-seq>` 来**加栅栏**：
 
 ```
-codewhale lane interrupt lane-a1b2c3d4@3
+coding-assistant lane interrupt lane-a1b2c3d4@3
 /lane interrupt lane-a1b2c3d4@3
 ```
 

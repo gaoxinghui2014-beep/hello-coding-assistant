@@ -1,5 +1,5 @@
-//! User-defined slash commands from `~/.codewhale/commands/<name>.md` and
-//! workspace-local `<workspace>/.codewhale/commands/<name>.md`.
+//! User-defined slash commands from `~/.coding-assistant/commands/<name>.md` and
+//! workspace-local `<workspace>/.coding-assistant/commands/<name>.md`.
 //!
 //! Users drop `.md` files into a commands directory and the filename
 //! (without `.md` extension) becomes the default slash-command name. A
@@ -20,11 +20,11 @@
 //! shadowable. Workspace-local directories
 //! shadow user-global by name:
 //!
-//! 1. `<workspace>/.codewhale/commands/` (project-local, highest)
+//! 1. `<workspace>/.coding-assistant/commands/` (project-local, highest)
 //! 2. `<workspace>/.deepseek/commands/`  (legacy project-local)
 //! 3. `<workspace>/.claude/commands/`    (Claude Code interop)
 //! 4. `<workspace>/.cursor/commands/`    (Cursor interop)
-//! 5. `~/.codewhale/commands/`           (user-global)
+//! 5. `~/.coding-assistant/commands/`           (user-global)
 //! 6. `~/.deepseek/commands/`            (legacy user-global)
 //!
 //! ## Permanent Role
@@ -44,14 +44,14 @@ use crate::tui::app::{App, AppAction};
 #[cfg(test)]
 use super::CommandResult;
 
-/// Path to the global user commands directory: `~/.codewhale/commands/`.
+/// Path to the global user commands directory: `~/.coding-assistant/commands/`.
 fn global_commands_dir() -> PathBuf {
-    let home = codewhale_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
-    home.join(".codewhale").join("commands")
+    let home = coding_assistant_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
+    home.join(".coding-assistant").join("commands")
 }
 
 fn legacy_global_commands_dir() -> PathBuf {
-    let home = codewhale_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
+    let home = coding_assistant_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
     home.join(".deepseek").join("commands")
 }
 
@@ -59,13 +59,13 @@ fn legacy_global_commands_dir() -> PathBuf {
 /// only a trusted one. A cloned repository's `.claude/commands/*.md` is text
 /// the user never reviewed, sent to the model as the user's own message.
 fn trusted_workspace(workspace: Option<&Path>) -> Option<&Path> {
-    workspace.filter(|ws| codewhale_runtime::config::is_workspace_trusted(ws))
+    workspace.filter(|ws| coding_assistant_runtime::config::is_workspace_trusted(ws))
 }
 
 /// Workspace-local command directories, trusted or not, in precedence order.
 pub(crate) fn workspace_commands_dirs(workspace: &Path) -> [PathBuf; 4] {
     [
-        workspace.join(".codewhale").join("commands"),
+        workspace.join(".coding-assistant").join("commands"),
         workspace.join(".deepseek").join("commands"),
         workspace.join(".claude").join("commands"),
         workspace.join(".cursor").join("commands"),
@@ -87,11 +87,11 @@ pub(crate) fn commands_dirs(workspace: Option<&Path>) -> Vec<PathBuf> {
 /// Whether `path` came from the user's own global command or workflow store,
 /// as opposed to a workspace (repository) directory.
 pub(crate) fn is_user_global_command_source(path: &Path) -> bool {
-    let home = codewhale_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
+    let home = coding_assistant_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
     [
         global_commands_dir(),
         legacy_global_commands_dir(),
-        home.join(".codewhale").join("workflows"),
+        home.join(".coding-assistant").join("workflows"),
     ]
     .iter()
     .any(|dir| path.starts_with(dir))
@@ -104,10 +104,10 @@ pub(crate) fn is_user_global_command_source(path: &Path) -> bool {
 pub(crate) fn workflow_dirs(workspace: Option<&Path>) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(ws) = trusted_workspace(workspace) {
-        dirs.push(ws.join(".codewhale").join("workflows"));
+        dirs.push(ws.join(".coding-assistant").join("workflows"));
     }
-    let home = codewhale_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
-    dirs.push(home.join(".codewhale").join("workflows"));
+    let home = coding_assistant_paths::user_home().unwrap_or_else(|| PathBuf::from("~"));
+    dirs.push(home.join(".coding-assistant").join("workflows"));
     dirs
 }
 
@@ -187,7 +187,7 @@ fn synthesize_workflow_command(name: &str, description: &str, path: &Path) -> St
     // line but defend against pathological sources.
     let description = description.replace(['\r', '\n'], " ");
     format!(
-        "---\ndescription: {description}\nusage: /{name} [args...]\narguments: forwarded to the workflow run's args\n---\nStart the saved workflow `{name}` now: call the `workflow` tool with action=\"start\", source_path=\"{path}\", and args built from this argument text: $ARGUMENTS\nIf the argument text is empty, start the run without args. Report the run_id, monitor with the workflow tool's status action, and when the run settles present its receipt summary (status, phases, failures, artifacts). The durable report lands under .codewhale/reports/<run_id>.md.",
+        "---\ndescription: {description}\nusage: /{name} [args...]\narguments: forwarded to the workflow run's args\n---\nStart the saved workflow `{name}` now: call the `workflow` tool with action=\"start\", source_path=\"{path}\", and args built from this argument text: $ARGUMENTS\nIf the argument text is empty, start the run without args. Report the run_id, monitor with the workflow tool's status action, and when the run settles present its receipt summary (status, phases, failures, artifacts). The durable report lands under .coding-assistant/reports/<run_id>.md.",
         path = path.display(),
     )
 }
@@ -413,7 +413,7 @@ pub fn try_dispatch_user_command(app: &mut App, input: &str) -> Option<CommandRe
             let (metadata, body) = parse_frontmatter(content);
             app.goal.objective = None;
             app.goal.started_at = None;
-            app.goal.status = codewhale_engine::tools::goal::GoalStatus::Active;
+            app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Active;
             app.goal.token_budget = None;
             app.goal.tokens_used = 0;
             app.goal.time_used_seconds = 0;
@@ -432,7 +432,7 @@ pub fn try_dispatch_user_command(app: &mut App, input: &str) -> Option<CommandRe
                 tracing::warn!(target: "commands", "todos lock contended or poisoned — previous todos not cleared");
             }
             if let Ok(mut plan) = app.plan_state.try_lock() {
-                *plan = codewhale_engine::tools::plan::PlanState::default();
+                *plan = coding_assistant_engine::tools::plan::PlanState::default();
             } else {
                 tracing::warn!(target: "commands", "plan_state lock contended or poisoned — previous plan not cleared");
             }
@@ -467,7 +467,7 @@ mod tests {
     /// Workspace commands load only in a trusted workspace.
     fn trusted_workspace() -> TempDir {
         let tmp = TempDir::new().unwrap();
-        codewhale_runtime::config::save_workspace_trust(tmp.path()).expect("trust test workspace");
+        coding_assistant_runtime::config::save_workspace_trust(tmp.path()).expect("trust test workspace");
         tmp
     }
 
@@ -500,7 +500,7 @@ mod tests {
     }
 
     #[test]
-    fn test_global_commands_dir_contains_codewhale_commands() {
+    fn test_global_commands_dir_contains_coding_assistant_commands() {
         let dir = global_commands_dir();
         let parts: Vec<_> = dir
             .components()
@@ -509,8 +509,8 @@ mod tests {
         assert!(
             parts
                 .windows(2)
-                .any(|pair| pair == [".codewhale", "commands"]),
-            "expected .codewhale/commands components in path, got: {}",
+                .any(|pair| pair == [".coding-assistant", "commands"]),
+            "expected .coding-assistant/commands components in path, got: {}",
             dir.display()
         );
     }
@@ -525,7 +525,7 @@ mod tests {
     #[test]
     fn test_try_dispatch_nonexistent_command() {
         use crate::tui::app::TuiOptions;
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let options = TuiOptions {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("."))
@@ -552,7 +552,7 @@ mod tests {
     fn load_user_commands_scans_workspace_local_dir() {
         let tmp = trusted_workspace();
         let ws = tmp.path();
-        let cmds_dir = ws.join(".codewhale").join("commands");
+        let cmds_dir = ws.join(".coding-assistant").join("commands");
         write_command(&cmds_dir, "hello", "echo hi");
 
         let cmds = load_user_commands(Some(ws));
@@ -597,12 +597,12 @@ mod tests {
 
         // Workspace-local version
         write_command(
-            &ws.join(".codewhale").join("commands"),
+            &ws.join(".coding-assistant").join("commands"),
             "shared",
             "workspace version",
         );
         // Global version — simulate by putting it in a "global" temp dir.
-        // Paths resolve via codewhale_paths::user_home (HOME/USERPROFILE-aware). We test the
+        // Paths resolve via coding_assistant_paths::user_home (HOME/USERPROFILE-aware). We test the
         // first-match-wins semantics by putting the same name in both
         // workspace-scanned dirs. The first dir in precedence order wins.
         write_command(
@@ -618,7 +618,7 @@ mod tests {
             .expect("shared present");
         assert_eq!(
             shared.1, "workspace version",
-            "workspace-local (.codewhale) must shadow later dirs"
+            "workspace-local (.coding-assistant) must shadow later dirs"
         );
     }
 
@@ -635,7 +635,7 @@ mod tests {
     #[test]
     fn try_dispatch_uses_workspace_local_command() {
         use crate::tui::app::TuiOptions;
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -662,7 +662,7 @@ mod tests {
 
     #[test]
     fn frontmatter_is_stripped_before_dispatch() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -718,7 +718,7 @@ mod tests {
 
     #[test]
     fn allowed_tools_frontmatter_sets_app_state() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -738,7 +738,7 @@ mod tests {
 
     #[test]
     fn pausable_frontmatter_sets_app_state_without_worktree_mutation() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         if std::process::Command::new("git")
             .arg("--version")
@@ -761,7 +761,7 @@ mod tests {
         );
         std::fs::write(ws.join("user-work.txt"), "untracked user work").unwrap();
         write_command(
-            &ws.join(".codewhale").join("commands"),
+            &ws.join(".coding-assistant").join("commands"),
             "pause-scan",
             "---\ndescription: Scan repos\npausable: true\n---\nscan",
         );
@@ -790,11 +790,11 @@ mod tests {
 
     #[test]
     fn new_user_command_clears_stale_paused_state() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
-        let commands_dir = ws.join(".codewhale").join("commands");
+        let commands_dir = ws.join(".coding-assistant").join("commands");
         write_command(
             &commands_dir,
             "pause-scan",
@@ -816,13 +816,13 @@ mod tests {
 
     #[test]
     fn new_user_command_clears_previous_todos_and_plan() {
-        use codewhale_engine::tools::plan::UpdatePlanArgs;
-        use codewhale_engine::tools::todo::TodoStatus;
-        use codewhale_runtime::config::Config;
+        use coding_assistant_engine::tools::plan::UpdatePlanArgs;
+        use coding_assistant_engine::tools::todo::TodoStatus;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
-        let commands_dir = ws.join(".codewhale").join("commands");
+        let commands_dir = ws.join(".coding-assistant").join("commands");
         write_command(&commands_dir, "first", "first command body");
         write_command(&commands_dir, "second", "second command body");
 
@@ -872,7 +872,7 @@ mod tests {
 
     #[test]
     fn review_regression_empty_allowed_tools_blocks_all_tools() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -889,7 +889,7 @@ mod tests {
 
     #[test]
     fn review_regression_allowed_tools_accepts_per_item_quotes() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -909,7 +909,7 @@ mod tests {
 
     #[test]
     fn review_regression_dispatch_without_frontmatter_resets_previous_command_state() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();
@@ -927,12 +927,12 @@ mod tests {
         assert!(app.goal.started_at.is_some());
         assert_eq!(
             app.goal.status,
-            codewhale_engine::tools::goal::GoalStatus::Active
+            coding_assistant_engine::tools::goal::GoalStatus::Active
         );
         assert_eq!(app.goal.token_budget, None);
         assert_eq!(app.active_allowed_tools, Some(vec!["bash".to_string()]));
 
-        app.goal.status = codewhale_engine::tools::goal::GoalStatus::Blocked;
+        app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Blocked;
         app.goal.token_budget = Some(42);
         app.goal.tokens_used = 100;
         app.goal.time_used_seconds = 5;
@@ -942,7 +942,7 @@ mod tests {
         assert_eq!(app.goal.started_at, None);
         assert_eq!(
             app.goal.status,
-            codewhale_engine::tools::goal::GoalStatus::Active
+            coding_assistant_engine::tools::goal::GoalStatus::Active
         );
         assert_eq!(app.goal.token_budget, None);
         assert_eq!(app.goal.tokens_used, 0);
@@ -953,7 +953,7 @@ mod tests {
 
     #[test]
     fn description_frontmatter_sets_work_objective_and_autocomplete_description() {
-        use codewhale_runtime::config::Config;
+        use coding_assistant_runtime::config::Config;
 
         let tmp = trusted_workspace();
         let ws = tmp.path().to_path_buf();

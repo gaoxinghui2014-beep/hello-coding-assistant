@@ -1,10 +1,10 @@
 use super::*;
-use codewhale_engine::fleet::profile::{AgentProfileIdentityConflict, AgentProfileWriteConflict};
-use codewhale_engine::runtime_threads::manager::{
+use coding_assistant_engine::fleet::profile::{AgentProfileIdentityConflict, AgentProfileWriteConflict};
+use coding_assistant_engine::runtime_threads::manager::{
     CreateThreadExecutor, CreateThreadExecutorConfig,
 };
-use codewhale_engine::saved_whales::{self, SavedWhale};
-use codewhale_runtime::runtime_control::owner_work;
+use coding_assistant_engine::saved_whales::{self, SavedWhale};
+use coding_assistant_runtime::runtime_control::owner_work;
 use serde_json::Map;
 
 fn failure(error: anyhow::Error) -> ApiError {
@@ -138,7 +138,7 @@ pub(super) async fn apply_profile(req: &mut CreateThreadRequest) -> Result<(), A
             }
             if let Some(saved) = whale.settings.child_posture {
                 let parse = |v: &str| {
-                    codewhale_runtime::runtime_policy::RuntimePolicyProjection::from_request(
+                    coding_assistant_runtime::runtime_policy::RuntimePolicyProjection::from_request(
                         "agent",
                         Some(v),
                         None,
@@ -154,14 +154,14 @@ pub(super) async fn apply_profile(req: &mut CreateThreadRequest) -> Result<(), A
                     .transpose()?
                     .map_or(ceiling, |value| value.capped_at(ceiling));
                 let parent =
-                    codewhale_runtime::runtime_policy::RuntimePolicyProjection::from_request(
+                    coding_assistant_runtime::runtime_policy::RuntimePolicyProjection::from_request(
                         req.mode.as_deref().unwrap_or("agent"),
                         req.permission_posture.as_deref(),
                         req.auto_approve,
                     )
                     .map_err(failure)?;
                 req.child_posture = Some(
-                    codewhale_runtime::runtime_policy::approval_wire(
+                    coding_assistant_runtime::runtime_policy::approval_wire(
                         limit.capped_at(parent.permission),
                     )
                     .into(),

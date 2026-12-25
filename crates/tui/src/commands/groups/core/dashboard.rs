@@ -1,6 +1,6 @@
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::{CoreNavigationAction, CoreNavigationCommandResult};
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::{CoreNavigationAction, CoreNavigationCommandResult};
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "dashboard",

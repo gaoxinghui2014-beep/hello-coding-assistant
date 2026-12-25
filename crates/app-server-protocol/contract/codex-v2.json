@@ -1,5 +1,5 @@
 {
-  "contract": "codewhale-codex-app-server-v2",
+  "contract": "coding-assistant-codex-app-server-v2",
   "version": 1,
   "upstream": {
     "repository": "openai/codex",
@@ -180,7 +180,7 @@
         "method": "thread/section/move",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex desktop sidebar sections; Codewhale projects are CW-7878",
+        "basis": "Codex desktop sidebar sections; Coding Assistant projects are CW-7878",
         "recommended": "C",
         "variant": "ThreadSectionMove",
         "params": "ThreadSectionMoveParams",
@@ -217,7 +217,7 @@
         "method": "thread/approveGuardianDeniedAction",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Guardian auto-review override; Codewhale has its own Auto-Review posture",
+        "basis": "Codex Guardian auto-review override; Coding Assistant has its own Auto-Review posture",
         "recommended": "C",
         "variant": "ThreadApproveGuardianDeniedAction",
         "params": "ThreadApproveGuardianDeniedActionParams",
@@ -245,7 +245,7 @@
         "method": "threadSection/list",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex desktop sidebar sections; Codewhale projects are CW-7878",
+        "basis": "Codex desktop sidebar sections; Coding Assistant projects are CW-7878",
         "recommended": "C",
         "variant": "ThreadSectionList",
         "params": "ThreadSectionListParams",
@@ -255,7 +255,7 @@
         "method": "threadSection/create",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex desktop sidebar sections; Codewhale projects are CW-7878",
+        "basis": "Codex desktop sidebar sections; Coding Assistant projects are CW-7878",
         "recommended": "C",
         "variant": "ThreadSectionCreate",
         "params": "ThreadSectionCreateParams",
@@ -265,7 +265,7 @@
         "method": "threadSection/update",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex desktop sidebar sections; Codewhale projects are CW-7878",
+        "basis": "Codex desktop sidebar sections; Coding Assistant projects are CW-7878",
         "recommended": "C",
         "variant": "ThreadSectionUpdate",
         "params": "ThreadSectionUpdateParams",
@@ -275,7 +275,7 @@
         "method": "threadSection/delete",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex desktop sidebar sections; Codewhale projects are CW-7878",
+        "basis": "Codex desktop sidebar sections; Coding Assistant projects are CW-7878",
         "recommended": "C",
         "variant": "ThreadSectionDelete",
         "params": "ThreadSectionDeleteParams",
@@ -359,7 +359,7 @@
         "method": "marketplace/add",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "MarketplaceAdd",
         "params": "MarketplaceAddParams",
@@ -369,7 +369,7 @@
         "method": "marketplace/remove",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "MarketplaceRemove",
         "params": "MarketplaceRemoveParams",
@@ -379,7 +379,7 @@
         "method": "marketplace/upgrade",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "MarketplaceUpgrade",
         "params": "MarketplaceUpgradeParams",
@@ -389,7 +389,7 @@
         "method": "plugin/list",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginList",
         "params": "PluginListParams",
@@ -399,7 +399,7 @@
         "method": "plugin/installed",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginInstalled",
         "params": "PluginInstalledParams",
@@ -409,7 +409,7 @@
         "method": "plugin/reconcile",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginReconcile",
         "params": "PluginReconcileParams",
@@ -419,7 +419,7 @@
         "method": "plugin/read",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginRead",
         "params": "PluginReadParams",
@@ -429,7 +429,7 @@
         "method": "plugin/skill/read",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginSkillRead",
         "params": "PluginSkillReadParams",
@@ -439,7 +439,7 @@
         "method": "plugin/share/save",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI-hosted plugin sharing; no Codewhale service",
+        "basis": "OpenAI-hosted plugin sharing; no Coding Assistant service",
         "variant": "PluginShareSave",
         "params": "PluginShareSaveParams",
         "response": "PluginShareSaveResponse"
@@ -448,7 +448,7 @@
         "method": "plugin/share/updateTargets",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI-hosted plugin sharing; no Codewhale service",
+        "basis": "OpenAI-hosted plugin sharing; no Coding Assistant service",
         "variant": "PluginShareUpdateTargets",
         "params": "PluginShareUpdateTargetsParams",
         "response": "PluginShareUpdateTargetsResponse"
@@ -457,7 +457,7 @@
         "method": "plugin/share/list",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI-hosted plugin sharing; no Codewhale service",
+        "basis": "OpenAI-hosted plugin sharing; no Coding Assistant service",
         "variant": "PluginShareList",
         "params": "PluginShareListParams",
         "response": "PluginShareListResponse"
@@ -466,7 +466,7 @@
         "method": "plugin/share/checkout",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI-hosted plugin sharing; no Codewhale service",
+        "basis": "OpenAI-hosted plugin sharing; no Coding Assistant service",
         "variant": "PluginShareCheckout",
         "params": "PluginShareCheckoutParams",
         "response": "PluginShareCheckoutResponse"
@@ -475,7 +475,7 @@
         "method": "plugin/share/delete",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI-hosted plugin sharing; no Codewhale service",
+        "basis": "OpenAI-hosted plugin sharing; no Coding Assistant service",
         "variant": "PluginShareDelete",
         "params": "PluginShareDeleteParams",
         "response": "PluginShareDeleteResponse"
@@ -484,7 +484,7 @@
         "method": "app/read",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "ChatGPT Apps connectors; no Codewhale service",
+        "basis": "ChatGPT Apps connectors; no Coding Assistant service",
         "variant": "AppsRead",
         "params": "AppsReadParams",
         "response": "AppsReadResponse"
@@ -493,7 +493,7 @@
         "method": "app/list",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "ChatGPT Apps connectors; no Codewhale service",
+        "basis": "ChatGPT Apps connectors; no Coding Assistant service",
         "variant": "AppsList",
         "params": "AppsListParams",
         "response": "AppsListResponse"
@@ -502,7 +502,7 @@
         "method": "app/installed",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "ChatGPT Apps connectors; no Codewhale service",
+        "basis": "ChatGPT Apps connectors; no Coding Assistant service",
         "variant": "AppsInstalled",
         "params": "AppsInstalledParams",
         "response": "AppsInstalledResponse"
@@ -602,7 +602,7 @@
         "method": "plugin/install",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginInstall",
         "params": "PluginInstallParams",
@@ -612,7 +612,7 @@
         "method": "plugin/uninstall",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex plugin marketplace; Codewhale plugins are DSH (CW-7051)",
+        "basis": "Codex plugin marketplace; Coding Assistant plugins are DSH (CW-7051)",
         "recommended": "C",
         "variant": "PluginUninstall",
         "params": "PluginUninstallParams",
@@ -667,19 +667,19 @@
         "method": "account/gatewayOAuth/read",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI gateway OAuth; no Codewhale service"
+        "basis": "OpenAI gateway OAuth; no Coding Assistant service"
       },
       {
         "method": "account/gatewayOAuth/login",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI gateway OAuth; no Codewhale service"
+        "basis": "OpenAI gateway OAuth; no Coding Assistant service"
       },
       {
         "method": "account/gatewayOAuth/cancel",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI gateway OAuth; no Codewhale service"
+        "basis": "OpenAI gateway OAuth; no Coding Assistant service"
       },
       {
         "method": "modelProvider/capabilities/read",
@@ -771,7 +771,7 @@
         "method": "windowsSandbox/setupStart",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Windows sandbox setup; Codewhale has its own AppContainer sandbox",
+        "basis": "Codex Windows sandbox setup; Coding Assistant has its own AppContainer sandbox",
         "recommended": "C",
         "variant": "WindowsSandboxSetupStart",
         "params": "WindowsSandboxSetupStartParams",
@@ -781,14 +781,14 @@
         "method": "windowsSandbox/readiness",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Windows sandbox setup; Codewhale has its own AppContainer sandbox",
+        "basis": "Codex Windows sandbox setup; Coding Assistant has its own AppContainer sandbox",
         "recommended": "C"
       },
       {
         "method": "account/login/start",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C",
         "variant": "LoginAccount",
         "params": "LoginAccountParams",
@@ -798,7 +798,7 @@
         "method": "account/login/cancel",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C",
         "variant": "CancelLoginAccount",
         "params": "CancelLoginAccountParams",
@@ -808,21 +808,21 @@
         "method": "account/logout",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C"
       },
       {
         "method": "account/rateLimits/read",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C"
       },
       {
         "method": "account/rateLimitResetCredit/consume",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI billing and workspace messaging; no Codewhale service",
+        "basis": "OpenAI billing and workspace messaging; no Coding Assistant service",
         "variant": "ConsumeAccountRateLimitResetCredit",
         "params": "ConsumeAccountRateLimitResetCreditParams",
         "response": "ConsumeAccountRateLimitResetCreditResponse"
@@ -831,20 +831,20 @@
         "method": "account/usage/read",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C"
       },
       {
         "method": "account/workspaceMessages/read",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI billing and workspace messaging; no Codewhale service"
+        "basis": "OpenAI billing and workspace messaging; no Coding Assistant service"
       },
       {
         "method": "account/sendAddCreditsNudgeEmail",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "OpenAI billing and workspace messaging; no Codewhale service",
+        "basis": "OpenAI billing and workspace messaging; no Coding Assistant service",
         "variant": "SendAddCreditsNudgeEmail",
         "params": "SendAddCreditsNudgeEmailParams",
         "response": "SendAddCreditsNudgeEmailResponse"
@@ -853,7 +853,7 @@
         "method": "feedback/upload",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "uploads feedback to OpenAI; no Codewhale service",
+        "basis": "uploads feedback to OpenAI; no Coding Assistant service",
         "variant": "FeedbackUpload",
         "params": "FeedbackUploadParams",
         "response": "FeedbackUploadResponse"
@@ -862,7 +862,7 @@
         "method": "feedback/save",
         "tier": "C",
         "status": "method-not-found",
-        "basis": "uploads feedback to OpenAI; no Codewhale service",
+        "basis": "uploads feedback to OpenAI; no Coding Assistant service",
         "variant": "FeedbackSave",
         "params": "FeedbackSaveParams",
         "response": "FeedbackSaveResponse"
@@ -916,7 +916,7 @@
         "method": "externalAgentConfig/detect",
         "tier": "undecided",
         "status": "missing",
-        "basis": "import config from other agents; Codewhale external agents are CW-7879",
+        "basis": "import config from other agents; Coding Assistant external agents are CW-7879",
         "recommended": "C",
         "variant": "ExternalAgentConfigDetect",
         "params": "ExternalAgentConfigDetectParams",
@@ -926,7 +926,7 @@
         "method": "externalAgentConfig/import",
         "tier": "undecided",
         "status": "missing",
-        "basis": "import config from other agents; Codewhale external agents are CW-7879",
+        "basis": "import config from other agents; Coding Assistant external agents are CW-7879",
         "recommended": "C",
         "variant": "ExternalAgentConfigImport",
         "params": "ExternalAgentConfigImportParams",
@@ -936,7 +936,7 @@
         "method": "externalAgentConfig/import/recordHistory",
         "tier": "undecided",
         "status": "missing",
-        "basis": "import config from other agents; Codewhale external agents are CW-7879",
+        "basis": "import config from other agents; Coding Assistant external agents are CW-7879",
         "recommended": "C",
         "variant": "ExternalAgentConfigImportHistoryRecord",
         "params": "ExternalAgentConfigImportHistoryRecordParams",
@@ -946,7 +946,7 @@
         "method": "externalAgentConfig/import/readHistories",
         "tier": "undecided",
         "status": "missing",
-        "basis": "import config from other agents; Codewhale external agents are CW-7879",
+        "basis": "import config from other agents; Coding Assistant external agents are CW-7879",
         "recommended": "C"
       },
       {
@@ -978,7 +978,7 @@
         "method": "account/read",
         "tier": "undecided",
         "status": "missing",
-        "basis": "OpenAI account sign-in and usage; Codewhale signs in through /auth",
+        "basis": "OpenAI account sign-in and usage; Coding Assistant signs in through /auth",
         "recommended": "C",
         "variant": "GetAccount",
         "params": "GetAccountParams",
@@ -1091,7 +1091,7 @@
         "method": "account/chatgptAuthTokens/refresh",
         "tier": "C",
         "status": "never-sent",
-        "basis": "ChatGPT externally managed auth tokens; no Codewhale service",
+        "basis": "ChatGPT externally managed auth tokens; no Coding Assistant service",
         "variant": "ChatgptAuthTokensRefresh",
         "params": "ChatgptAuthTokensRefreshParams",
         "response": "ChatgptAuthTokensRefreshResponse"
@@ -1100,7 +1100,7 @@
         "method": "attestation/generate",
         "tier": "C",
         "status": "never-sent",
-        "basis": "OpenAI request attestation; no Codewhale service",
+        "basis": "OpenAI request attestation; no Coding Assistant service",
         "variant": "AttestationGenerate",
         "params": "AttestationGenerateParams",
         "response": "AttestationGenerateResponse"
@@ -1372,7 +1372,7 @@
         "method": "item/autoApprovalReview/started",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Guardian; Codewhale has its own Auto-Review posture",
+        "basis": "Codex Guardian; Coding Assistant has its own Auto-Review posture",
         "recommended": "C",
         "variant": "ItemGuardianApprovalReviewStarted",
         "params": "ItemGuardianApprovalReviewStartedNotification"
@@ -1381,7 +1381,7 @@
         "method": "item/autoApprovalReview/completed",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Guardian; Codewhale has its own Auto-Review posture",
+        "basis": "Codex Guardian; Coding Assistant has its own Auto-Review posture",
         "recommended": "C",
         "variant": "ItemGuardianApprovalReviewCompleted",
         "params": "ItemGuardianApprovalReviewCompletedNotification"
@@ -1390,7 +1390,7 @@
         "method": "autoApprovalReview/strictReviewRequired",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Guardian; Codewhale has its own Auto-Review posture",
+        "basis": "Codex Guardian; Coding Assistant has its own Auto-Review posture",
         "recommended": "C",
         "variant": "StrictReviewRequired",
         "params": "StrictReviewRequiredNotification"
@@ -1704,7 +1704,7 @@
         "method": "guardianWarning",
         "tier": "undecided",
         "status": "missing",
-        "basis": "Codex Guardian; Codewhale has its own Auto-Review posture",
+        "basis": "Codex Guardian; Coding Assistant has its own Auto-Review posture",
         "recommended": "C",
         "variant": "GuardianWarning",
         "params": "GuardianWarningNotification"
@@ -1749,7 +1749,7 @@
         "method": "thread/realtime/started",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeStarted",
         "params": "ThreadRealtimeStartedNotification"
@@ -1758,7 +1758,7 @@
         "method": "thread/realtime/itemAdded",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeItemAdded",
         "params": "ThreadRealtimeItemAddedNotification"
@@ -1767,7 +1767,7 @@
         "method": "thread/realtime/item/started",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeItemStarted",
         "params": "ThreadRealtimeItemStartedNotification"
@@ -1776,7 +1776,7 @@
         "method": "thread/realtime/item/transcript/delta",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeItemTranscriptDelta",
         "params": "ThreadRealtimeItemTranscriptDeltaNotification"
@@ -1785,7 +1785,7 @@
         "method": "thread/realtime/item/completed",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeItemCompleted",
         "params": "ThreadRealtimeItemCompletedNotification"
@@ -1794,7 +1794,7 @@
         "method": "thread/realtime/transcript/delta",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeTranscriptDelta",
         "params": "ThreadRealtimeTranscriptDeltaNotification"
@@ -1803,7 +1803,7 @@
         "method": "thread/realtime/transcript/done",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeTranscriptDone",
         "params": "ThreadRealtimeTranscriptDoneNotification"
@@ -1812,7 +1812,7 @@
         "method": "thread/realtime/outputAudio/delta",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeOutputAudioDelta",
         "params": "ThreadRealtimeOutputAudioDeltaNotification"
@@ -1821,7 +1821,7 @@
         "method": "thread/realtime/sdp",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeSdp",
         "params": "ThreadRealtimeSdpNotification"
@@ -1830,7 +1830,7 @@
         "method": "thread/realtime/error",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeError",
         "params": "ThreadRealtimeErrorNotification"
@@ -1839,7 +1839,7 @@
         "method": "thread/realtime/closed",
         "tier": "undecided",
         "status": "missing",
-        "basis": "realtime audio sessions; no Codewhale equivalent",
+        "basis": "realtime audio sessions; no Coding Assistant equivalent",
         "recommended": "C",
         "variant": "ThreadRealtimeClosed",
         "params": "ThreadRealtimeClosedNotification"
@@ -1969,7 +1969,7 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "$ref": "#/definitions/codewhale/CapabilityRefusalCode"
+            "$ref": "#/definitions/coding-assistant/CapabilityRefusalCode"
           },
           "method": {
             "type": [
@@ -1991,12 +1991,12 @@
       "CapabilityRefusalData": {
         "type": "object",
         "properties": {
-          "codewhaleRefusal": {
-            "$ref": "#/definitions/codewhale/CapabilityRefusal"
+          "CodingAssistantRefusal": {
+            "$ref": "#/definitions/coding-assistant/CapabilityRefusal"
           }
         },
         "required": [
-          "codewhaleRefusal"
+          "CodingAssistantRefusal"
         ]
       },
       "ThreadPlacement": {
@@ -2022,7 +2022,7 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/definitions/codewhale/ThreadExecutor"
+              "$ref": "#/definitions/coding-assistant/ThreadExecutor"
             },
             {
               "type": "null"
@@ -2036,7 +2036,7 @@
         "schema": {
           "anyOf": [
             {
-              "$ref": "#/definitions/codewhale/ThreadPlacement"
+              "$ref": "#/definitions/coding-assistant/ThreadPlacement"
             },
             {
               "type": "null"
@@ -2061,7 +2061,7 @@
         "shape": "`ThreadPlacement` `{ id, providerKind }` (named apart from Codex `ThreadEnvironment`, which is a different type): where the thread runs; absent means this computer. A thread placed in an environment this build cannot serve refuses with `CAPABILITY_UNSUPPORTED` (`environment_not_supported`) and never runs locally."
       },
       {
-        "name": "codewhale/environment/*",
+        "name": "coding-assistant/environment/*",
         "kind": "server notifications",
         "tier": "B",
         "status": "reserved, not implemented",

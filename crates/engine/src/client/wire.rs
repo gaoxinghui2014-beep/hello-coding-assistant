@@ -6,8 +6,8 @@
 use anyhow::Result;
 use serde_json::Value;
 
-use codewhale_config::ProviderKind;
-use codewhale_models::{ContentBlock, MessageRequest, ServerToolUsage, SystemPrompt, Usage};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::{ContentBlock, MessageRequest, ServerToolUsage, SystemPrompt, Usage};
 use std::sync::{Mutex as StdMutex, OnceLock};
 use std::time::Duration;
 
@@ -1162,7 +1162,7 @@ mod tests {
     #[test]
     fn reasoning_parser_fixtures_never_exceed_or_add_to_billable_output() {
         use crate::pricing::{calculate_turn_cost_estimate_for_provider, token_usage_for_pricing};
-        use codewhale_config::ProviderKind;
+        use coding_assistant_config::ProviderKind;
 
         // (label, provider, model, payload)
         let fixtures: [(&str, ProviderKind, &str, serde_json::Value); 3] = [
@@ -1224,7 +1224,7 @@ mod tests {
 
             // Invariant 2: pricing does not add reasoning a second time. The same
             // usage with the reasoning field removed must cost the same.
-            let without = codewhale_models::Usage {
+            let without = coding_assistant_models::Usage {
                 reasoning_tokens: None,
                 ..usage.clone()
             };

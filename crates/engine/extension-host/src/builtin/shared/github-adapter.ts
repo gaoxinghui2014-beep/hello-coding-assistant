@@ -2,7 +2,7 @@
 import type { Json } from '../../protocol.ts'
 interface Result { ok: true; result: { content: string; success: boolean; metadata: Json } }
 type Row = Record<string, unknown>
-const REPOSITORY = 'codewhale-hq/Codewhale'
+const REPOSITORY = 'coding-assistant-hq/CodingAssistant'
 function row(value: unknown): Row { if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid GitHub snapshot'); return value as Row }
 function text(value: unknown): string { if (typeof value !== 'string') throw new Error('invalid GitHub text'); return value }
 function strings(value: unknown): string[] { if (!Array.isArray(value)) throw new Error('invalid GitHub list'); return value.map(text) }
@@ -26,7 +26,7 @@ export function renderIssueReview(value: unknown): string {
     const items = strings(fields[key]); out += `\n## ${heading}\n\n`
     out += items.length ? items.map(item => `- ${item}\n`).join('') : 'None recorded.\n'
   }
-  out += `\n## Runtime context\n\n- Codewhale: ${text(report.version)}\n- Platform: ${text(report.platform)}\n- Active model: ${text(report.model)}\n`
+  out += `\n## Runtime context\n\n- Coding Assistant: ${text(report.version)}\n- Platform: ${text(report.platform)}\n- Active model: ${text(report.model)}\n`
   for (const [label,key] of [['Provider','reported_provider'],['Tool','reported_tool'],['Terminal','reported_terminal']]) out += `- ${label} (agent reported): ${fields[key] === null ? 'unknown' : text(fields[key])}\n`
   if (!Array.isArray(fields.related_issues) || fields.related_issues.some(value => !Number.isInteger(value) || Number(value) < 1 || Number(value) > 4294967295)) throw new Error('invalid related issue')
   if (fields.related_issues.length) out += '\n## Related issues (agent supplied; not verified or searched)\n\n' + fields.related_issues.map(number => `- [#${number}](https://github.com/${REPOSITORY}/issues/${number})\n`).join('')

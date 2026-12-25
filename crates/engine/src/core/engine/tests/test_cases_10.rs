@@ -180,7 +180,7 @@ fn registry_sync_results_are_bounded_like_every_other_tool() {
 
     assert_ne!(context, raw);
     assert!(context.chars().count() <= budget);
-    assert!(context.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+    assert!(context.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
 }
 
 #[test]
@@ -422,7 +422,7 @@ fn tool_catalog_surface_metrics(catalog: &[Tool]) -> serde_json::Value {
         .map(|tool| tool.name.clone())
         .collect::<Vec<_>>();
     tool_names.sort();
-    let identity_sha256 = codewhale_runtime::hashing::sha256_hex(tool_names.join("\0").as_bytes());
+    let identity_sha256 = coding_assistant_runtime::hashing::sha256_hex(tool_names.join("\0").as_bytes());
     serde_json::json!({
         "tools": catalog.len(),
         "bytes": serialized.len(),
@@ -439,12 +439,12 @@ async fn measure_production_mode_tool_catalogs() -> serde_json::Value {
     fs::create_dir_all(&home).expect("create isolated home");
     let _home = EnvVarGuard::set("HOME", &home);
     let _userprofile = EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.join(".codewhale"));
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.join(".coding-assistant"));
     // Interpreter-backed advanced tools are intentionally excluded from this
     // cross-platform built-in profile. Pin host capabilities because Windows
     // system-directory lookup can find interpreters outside PATH. Keep the
     // nonexistent PATH root for the canonical shell spelling below.
-    let _host_tools = codewhale_dependencies::pin_recorded_host_tools(Vec::new());
+    let _host_tools = coding_assistant_dependencies::pin_recorded_host_tools(Vec::new());
     let _path = EnvVarGuard::set("PATH", tmp.path().join("no-host-interpreters"));
     // Shell syntax is part of the tool schema. A bare name plus the empty
     // PATH resolves to the same `bash` spelling on Unix and Windows without
@@ -453,7 +453,7 @@ async fn measure_production_mode_tool_catalogs() -> serde_json::Value {
     // Keep the explicit OCR-unavailable environment for framework probes that
     // ignore PATH; the host capability pin above also excludes local OCR from
     // this profile.
-    let _ocr = EnvVarGuard::set("CODEWHALE_LOCAL_OCR_UNAVAILABLE", "1");
+    let _ocr = EnvVarGuard::set("CODING_ASSISTANT_LOCAL_OCR_UNAVAILABLE", "1");
 
     let api_config = {
         let __cw_config_init_0_0 = Some(DEFAULT_TEXT_MODEL.to_string());
@@ -483,9 +483,9 @@ async fn measure_production_mode_tool_catalogs() -> serde_json::Value {
         let route = TurnRouteContext {
             provider: ProviderKind::Deepseek,
             model: DEFAULT_TEXT_MODEL.to_string(),
-            capabilities: codewhale_config::route::RouteCapabilities::default(),
+            capabilities: coding_assistant_config::route::RouteCapabilities::default(),
             limits: None,
-            client: engine.codewhale_client.clone(),
+            client: engine.coding_assistant_client.clone(),
             api_config: Box::new(api_config.clone()),
             locale_tag: engine.config.locale_tag.clone(),
             role_models: engine.subagent_role_models(),
@@ -527,7 +527,7 @@ async fn measure_production_mode_tool_catalogs() -> serde_json::Value {
 
     serde_json::json!({
         "surface_profile": "production-default-builtins-no-mcp-no-host-interpreters-bash-v2",
-        "execution_shell": codewhale_sandbox::shell_dispatcher::global_dispatcher().kind().binary(),
+        "execution_shell": coding_assistant_sandbox::shell_dispatcher::global_dispatcher().kind().binary(),
         "modes": mode_metrics,
     })
 }
@@ -682,8 +682,8 @@ fn print_mode_runtime_contract_metrics() {
     fs::create_dir_all(&home).expect("create isolated home");
     let _home = EnvVarGuard::set("HOME", &home);
     let _userprofile = EnvVarGuard::set("USERPROFILE", &home);
-    let codewhale_home = home.join(".codewhale");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = home.join(".coding-assistant");
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     // Pin host facts independently of platform-specific shell detection and
     // process-wide dispatcher initialization in other tests.
     let _environment = crate::prompts::pin_recorded_environment("linux", "/bin/bash");
@@ -706,7 +706,7 @@ fn print_mode_runtime_contract_metrics() {
         );
         let prompt_bytes = system_prompt_flat_text(&prompt).len();
         let prompt_blocks = match &prompt {
-            codewhale_models::SystemPrompt::Blocks(blocks) => blocks.len(),
+            coding_assistant_models::SystemPrompt::Blocks(blocks) => blocks.len(),
             _ => 1,
         };
         mode_metrics.insert(
@@ -735,7 +735,7 @@ fn representative_prompt(
     instructions: Option<&[InstructionSource]>,
     user_memory_block: Option<&str>,
     goal_objective: Option<&str>,
-) -> codewhale_models::SystemPrompt {
+) -> coding_assistant_models::SystemPrompt {
     system_prompt_for_mode_with_context_skills_and_session(
         workspace,
         None,
@@ -744,8 +744,8 @@ fn representative_prompt(
         PromptSessionContext {
             user_memory_block,
             goal_objective,
-            skills_config: std::sync::Arc::new(codewhale_runtime::config::SkillsConfig {
-                scan_codewhale_only: Some(true),
+            skills_config: std::sync::Arc::new(coding_assistant_runtime::config::SkillsConfig {
+                scan_coding_assistant_only: Some(true),
                 ..Default::default()
             }),
             mode: AppMode::Agent,
@@ -754,10 +754,10 @@ fn representative_prompt(
     )
 }
 
-fn prompt_block_count(prompt: &codewhale_models::SystemPrompt) -> usize {
+fn prompt_block_count(prompt: &coding_assistant_models::SystemPrompt) -> usize {
     match prompt {
-        codewhale_models::SystemPrompt::Blocks(blocks) => blocks.len(),
-        codewhale_models::SystemPrompt::Text(_) => 1,
+        coding_assistant_models::SystemPrompt::Blocks(blocks) => blocks.len(),
+        coding_assistant_models::SystemPrompt::Text(_) => 1,
     }
 }
 
@@ -798,7 +798,7 @@ fn normalize_representative_prompt(text: &str, workspace: &Path, home: &Path) ->
 
 fn representative_stage(
     name: &'static str,
-    prompt: codewhale_models::SystemPrompt,
+    prompt: coding_assistant_models::SystemPrompt,
     workspace: &Path,
     home: &Path,
 ) -> RepresentativePromptStage {
@@ -817,14 +817,14 @@ fn measure_representative_runtime_context()
     let tmp = tempdir().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     let home = tmp.path().join("home");
-    let skills_dir = workspace.join(".codewhale").join("skills");
+    let skills_dir = workspace.join(".coding-assistant").join("skills");
     fs::create_dir_all(&workspace).expect("create isolated workspace");
     fs::create_dir_all(&home).expect("create isolated home");
 
     let _home = EnvVarGuard::set("HOME", &home);
     let _userprofile = EnvVarGuard::set("USERPROFILE", &home);
-    let codewhale_home = home.join(".codewhale");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = home.join(".coding-assistant");
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     // Pin host facts independently of platform-specific shell detection and
     // process-wide dispatcher initialization in other tests.
     let _environment = crate::prompts::pin_recorded_environment("linux", "/bin/bash");
@@ -938,7 +938,7 @@ fn measure_representative_runtime_context()
             // Keep byte ceilings host-independent just like the structural
             // identity: temporary workspace/home paths vary across runners.
             "bytes": stage.normalized.len(),
-            "identity_sha256": codewhale_runtime::hashing::sha256_hex(stage.normalized.as_bytes()),
+            "identity_sha256": coding_assistant_runtime::hashing::sha256_hex(stage.normalized.as_bytes()),
         });
         if let Some(previous) = index.checked_sub(1).and_then(|i| stages.get(i)) {
             metrics["delta_bytes"] = serde_json::json!(
@@ -1042,15 +1042,15 @@ fn print_representative_runtime_context_metrics() {
 }
 
 fn measure_unchanged_prompt_skill_discovery() -> (
-    codewhale_skills::SkillDiscoveryMetrics,
-    codewhale_skills::SkillDiscoveryMetrics,
+    coding_assistant_skills::SkillDiscoveryMetrics,
+    coding_assistant_skills::SkillDiscoveryMetrics,
     bool,
 ) {
     let _env_lock = lock_test_env();
     let tmp = tempdir().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     let home = tmp.path().join("home");
-    let skills_dir = workspace.join(".codewhale").join("skills");
+    let skills_dir = workspace.join(".coding-assistant").join("skills");
     let skill = skills_dir.join("receipt-demo");
     fs::create_dir_all(&skill).expect("create skill directory");
     fs::create_dir_all(&home).expect("create isolated home");
@@ -1062,13 +1062,13 @@ fn measure_unchanged_prompt_skill_discovery() -> (
 
     let _home = EnvVarGuard::set("HOME", &home);
     let _userprofile = EnvVarGuard::set("USERPROFILE", &home);
-    let codewhale_home = home.join(".codewhale");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = home.join(".coding-assistant");
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     crate::test_support::trust_workspace(&workspace);
 
-    codewhale_skills::clear_skill_discovery_cache();
-    codewhale_skills::reset_discovery_metrics();
-    let start = codewhale_skills::discovery_metrics_snapshot();
+    coding_assistant_skills::clear_skill_discovery_cache();
+    coding_assistant_skills::reset_discovery_metrics();
+    let start = coding_assistant_skills::discovery_metrics_snapshot();
     let first_prompt = system_prompt_for_mode_with_context_skills_and_session(
         &workspace,
         None,
@@ -1076,7 +1076,7 @@ fn measure_unchanged_prompt_skill_discovery() -> (
         None,
         PromptSessionContext::default(),
     );
-    let after_first = codewhale_skills::discovery_metrics_snapshot();
+    let after_first = coding_assistant_skills::discovery_metrics_snapshot();
     let second_prompt = system_prompt_for_mode_with_context_skills_and_session(
         &workspace,
         None,
@@ -1084,7 +1084,7 @@ fn measure_unchanged_prompt_skill_discovery() -> (
         None,
         PromptSessionContext::default(),
     );
-    let after_second = codewhale_skills::discovery_metrics_snapshot();
+    let after_second = coding_assistant_skills::discovery_metrics_snapshot();
 
     let first = after_first.delta_since(start);
     let second = after_second.delta_since(after_first);
@@ -1096,14 +1096,14 @@ fn measure_unchanged_prompt_skill_discovery() -> (
 #[test]
 fn unchanged_prompt_skill_discovery_baseline_caches_the_second_turn() {
     let (first, second, prompts_byte_identical) = measure_unchanged_prompt_skill_discovery();
-    assert_eq!(first, codewhale_skills::SkillDiscoveryMetrics::default());
-    assert_eq!(second, codewhale_skills::SkillDiscoveryMetrics::default());
+    assert_eq!(first, coding_assistant_skills::SkillDiscoveryMetrics::default());
+    assert_eq!(second, coding_assistant_skills::SkillDiscoveryMetrics::default());
     assert!(prompts_byte_identical);
 }
 
 fn skill_discovery_metric_payload(
-    first: codewhale_skills::SkillDiscoveryMetrics,
-    second: codewhale_skills::SkillDiscoveryMetrics,
+    first: coding_assistant_skills::SkillDiscoveryMetrics,
+    second: coding_assistant_skills::SkillDiscoveryMetrics,
     prompts_byte_identical: bool,
 ) -> serde_json::Value {
     serde_json::json!({
@@ -1123,14 +1123,14 @@ fn skill_discovery_metric_payload(
 
 #[test]
 fn skill_discovery_metric_payload_accepts_cached_second_turn() {
-    let first = codewhale_skills::SkillDiscoveryMetrics {
+    let first = coding_assistant_skills::SkillDiscoveryMetrics {
         root_discovery_calls: 1,
         directories_visited: 1,
         skill_md_read_attempts: 1,
     };
     let payload = skill_discovery_metric_payload(
         first,
-        codewhale_skills::SkillDiscoveryMetrics::default(),
+        coding_assistant_skills::SkillDiscoveryMetrics::default(),
         true,
     );
     assert_eq!(payload["first_delta"]["root_discovery_calls"], 1);
@@ -1282,7 +1282,7 @@ async fn deferred_tool_first_use_does_not_emit_a_retry_status() {
         Config::default().with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -1301,7 +1301,7 @@ async fn deferred_tool_first_use_does_not_emit_a_retry_status() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &api_config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),

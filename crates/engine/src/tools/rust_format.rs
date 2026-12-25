@@ -113,7 +113,7 @@ async fn nearest_config(path: &Path) -> Option<PathBuf> {
 /// Run `rustfmt` over `source`, returning its output, or `None` on any failure.
 async fn rustfmt(path: &Path, source: &str) -> Option<String> {
     let path = std::path::absolute(path).ok()?;
-    let mut command = Command::from(codewhale_dependencies::rustup_command(
+    let mut command = Command::from(coding_assistant_dependencies::rustup_command(
         "rustfmt",
         path.parent(),
     )?);

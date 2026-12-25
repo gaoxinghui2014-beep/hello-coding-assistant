@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-workflow-py"
+name = "coding-assistant-workflow-py"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Dynamic Workflow runtime: pure-Rust sandboxed Monty Python scripts that dispatch Codewhale subagents"
+description = "Dynamic Workflow runtime: pure-Rust sandboxed Monty Python scripts that dispatch Coding Assistant subagents"
 
 [lints]
 workspace = true

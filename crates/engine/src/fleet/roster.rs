@@ -8,8 +8,8 @@
 //!   dispatch posture — worker/scout/planner/reviewer/builder/verifier/
 //!   consultant/custom — is seeded here, #5285),
 //! - `[fleet.profiles]` entries from config.toml,
-//! - personal `$CODEWHALE_HOME/agents/*.toml` profile files,
-//! - workspace `.codewhale/agents/*.toml` profile files,
+//! - personal `$CODING_ASSISTANT_HOME/agents/*.toml` profile files,
+//! - workspace `.coding-assistant/agents/*.toml` profile files,
 //! - Claude Code agent files (`.claude/agents/*.md`, then `~/.claude/agents`),
 //!   which only fill ids no other layer defines.
 //!
@@ -23,16 +23,16 @@
 //!   lower-precedence file for the same id, the roster keeps a
 //!   [`ShadowedProfile`] receipt (logged at load, badged in the roster view)
 //!   so an edit in the losing layer is visibly ignored rather than dropped.
-//! - Project-scope profiles (`.codewhale/agents/*.toml`) join the roster only
+//! - Project-scope profiles (`.coding-assistant/agents/*.toml`) join the roster only
 //!   when project-level config is trusted for the launch; `--no-project-config`
-//!   opts the whole layer out, same as `.codewhale/config.toml` (#485).
+//!   opts the whole layer out, same as `.coding-assistant/config.toml` (#485).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use codewhale_config::{
+use coding_assistant_config::{
     FleetConfigToml, FleetDelegationHints, FleetLoadout, FleetProfile, FleetProfilePermissions,
     FleetRole, FleetSlot,
 };
@@ -55,7 +55,7 @@ pub enum ProfileOrigin {
     Personal,
     Workspace,
     /// A Claude Code agent file (`.claude/agents/*.md` or `~/.claude/agents`).
-    /// Lowest precedence: it never displaces a Codewhale definition.
+    /// Lowest precedence: it never displaces a Coding Assistant definition.
     ClaudeCode,
 }
 
@@ -136,7 +136,7 @@ fn origin_precedence(origin: ProfileOrigin) -> u8 {
 }
 
 /// Process-launch decision: whether project-scope agent profiles
-/// (`.codewhale/agents/*.toml`) may join the dispatch roster (#5098). Set
+/// (`.coding-assistant/agents/*.toml`) may join the dispatch roster (#5098). Set
 /// once from `--no-project-config` at launch so every roster re-read (spawn
 /// refresh, dispatch, views) honors the same trust decision other
 /// project-level config already has (#485). Defaults to enabled, matching
@@ -202,8 +202,8 @@ impl FleetRoster {
     /// Load and merge the full roster for a workspace.
     ///
     /// Config members come from `[fleet.profiles]` (id = map key). Personal
-    /// members come from `$CODEWHALE_HOME/agents/*.toml`, and workspace members
-    /// come from `.codewhale/agents/*.toml`. A load failure is logged and
+    /// members come from `$CODING_ASSISTANT_HOME/agents/*.toml`, and workspace members
+    /// come from `.coding-assistant/agents/*.toml`. A load failure is logged and
     /// skipped so one broken profile layer cannot take down the session.
     #[must_use]
     pub fn load(fleet_config: &FleetConfigToml, workspace: &Path) -> Self {
@@ -224,7 +224,7 @@ impl FleetRoster {
     pub fn load_with_plugins(
         fleet_config: &FleetConfigToml,
         workspace: &Path,
-        plugins: &codewhale_plugins::PluginRegistry,
+        plugins: &coding_assistant_plugins::PluginRegistry,
     ) -> Self {
         let personal_dir = personal_agent_profile_dir().ok();
         Self::load_with_personal_dir_and_plugins(
@@ -241,7 +241,7 @@ impl FleetRoster {
     pub fn load_agent_library(
         fleet_config: &FleetConfigToml,
         workspace: &Path,
-        plugins: &codewhale_plugins::PluginRegistry,
+        plugins: &coding_assistant_plugins::PluginRegistry,
     ) -> Self {
         Self::load_with_personal_dir_and_plugins(
             fleet_config,
@@ -249,7 +249,7 @@ impl FleetRoster {
             personal_agent_profile_dir().ok().as_deref(),
             claude_user_agent_dir().as_deref(),
             project_agent_profiles_enabled()
-                && codewhale_runtime::config::is_workspace_trusted(workspace),
+                && coding_assistant_runtime::config::is_workspace_trusted(workspace),
             Some(plugins),
             true,
         )
@@ -279,7 +279,7 @@ impl FleetRoster {
         personal_dir: Option<&Path>,
         claude_user_dir: Option<&Path>,
         include_workspace_profiles: bool,
-        plugins: Option<&codewhale_plugins::PluginRegistry>,
+        plugins: Option<&coding_assistant_plugins::PluginRegistry>,
         include_saved_whales: bool,
     ) -> Self {
         let mut built_ins = Self::built_in_members();
@@ -291,10 +291,10 @@ impl FleetRoster {
             for (preset, authority) in crate::extension_host::native_presets_for_plugins(plugins) {
                 // An ordinary roster member backed by the existing live owner
                 // receipt. Selection is not authority: preparation checks it.
-                let identity = codewhale_runtime::hashing::sha256_hex(
+                let identity = coding_assistant_runtime::hashing::sha256_hex(
                     format!("{}:{}", preset.plugin_id, preset.entry.path).as_bytes(),
                 );
-                let metadata = codewhale_plugins::native_presets::metadata(plugins, &preset);
+                let metadata = coding_assistant_plugins::native_presets::metadata(plugins, &preset);
                 let id = format!(
                     "{}-native-{}",
                     authority.plugin_name.chars().take(32).collect::<String>(),
@@ -332,9 +332,9 @@ impl FleetRoster {
                     &mut shadowed,
                 );
             }
-            let (sources, errors) = codewhale_plugins::runtime::active_component_sources(
+            let (sources, errors) = coding_assistant_plugins::runtime::active_component_sources(
                 plugins,
-                codewhale_plugins::activation::PluginActivationCapability::Agents,
+                coding_assistant_plugins::activation::PluginActivationCapability::Agents,
             );
             for error in errors {
                 tracing::warn!("fleet roster: {error}");
@@ -409,7 +409,7 @@ impl FleetRoster {
 
         // #5098: project-scope profiles join the dispatch roster only when the
         // launch trusted project-level config (`--no-project-config` opts the
-        // whole layer out, same as `.codewhale/config.toml`).
+        // whole layer out, same as `.coding-assistant/config.toml`).
         if include_workspace_profiles {
             match load_workspace_agent_profiles_tolerant(workspace) {
                 Ok((profiles, issues)) => {
@@ -684,9 +684,9 @@ impl FleetRoster {
             .filter(|issue| {
                 let same_id = issue.id.eq_ignore_ascii_case(requested_id)
                     || member.is_some_and(|member| {
-                        codewhale_agent_contract::role::public_role_label(&issue.id)
+                        coding_assistant_agent_contract::role::public_role_label(&issue.id)
                             .eq_ignore_ascii_case(
-                                &codewhale_agent_contract::role::public_role_label(&member.id),
+                                &coding_assistant_agent_contract::role::public_role_label(&member.id),
                             )
                     });
                 same_id
@@ -723,7 +723,7 @@ impl FleetRoster {
     #[must_use]
     pub fn model_overrides(
         &self,
-    ) -> HashMap<String, codewhale_runtime::config::SubagentModelOverride> {
+    ) -> HashMap<String, coding_assistant_runtime::config::SubagentModelOverride> {
         self.members
             .iter()
             .filter_map(|member| {
@@ -806,14 +806,14 @@ impl FleetRoster {
                 "{}: effective={} · {}",
                 entry.id,
                 entry.effective,
-                codewhale_util::utils::display_path(&entry.effective_path)
+                coding_assistant_util::utils::display_path(&entry.effective_path)
             ));
             for layer in &entry.layers {
                 let mark = if layer.wins { "wins" } else { "ignored" };
                 lines.push(format!(
                     "  {} · {} ({mark})",
                     layer.origin,
-                    codewhale_util::utils::display_path(&layer.source)
+                    coding_assistant_util::utils::display_path(&layer.source)
                 ));
             }
         }
@@ -990,7 +990,7 @@ mod tests {
     /// plain agent spawns in production (#6244).
     #[test]
     fn built_in_members_have_one_member_per_canonical_role() {
-        use codewhale_agent_contract::role::public_role_label;
+        use coding_assistant_agent_contract::role::public_role_label;
         let mut seen: std::collections::BTreeMap<String, String> =
             std::collections::BTreeMap::new();
         for member in FleetRoster::built_in_members() {
@@ -1107,7 +1107,7 @@ mod tests {
     fn config_member_overrides_built_in_and_extras_sort_alphabetically() {
         let _env_lock = crate::test_support::lock_test_env();
         let home = TempDir::new().unwrap();
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let tmp = TempDir::new().unwrap();
         let config = config_with_profiles(BTreeMap::from([
             (
@@ -1247,7 +1247,7 @@ mod tests {
     fn personal_setup_target_round_trips_through_the_runtime_roster() {
         let _env_lock = crate::test_support::lock_test_env();
         let home = TempDir::new().unwrap();
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let workspace = TempDir::new().unwrap();
         let personal_dir = super::super::profile::agent_profile_dir_for_scope(
             super::super::profile::FleetProfileScope::Personal,
@@ -1257,14 +1257,14 @@ mod tests {
         assert_eq!(personal_dir, home.path().join("agents"));
 
         let target = personal_dir.join("reviewer.toml");
-        let mut transaction = codewhale_config::persistence::SetupTransaction::new();
+        let mut transaction = coding_assistant_config::persistence::SetupTransaction::new();
         transaction.stage(
             target.clone(),
             b"id = \"reviewer\"\nrole_hint = \"reviewer\"\nprovider = \"deepseek\"\nmodel = \"deepseek-v4-flash\"\n"
                 .to_vec(),
         );
         transaction.commit().expect("atomic personal save");
-        assert!(target.is_file(), "save must land under CODEWHALE_HOME");
+        assert!(target.is_file(), "save must land under CODING_ASSISTANT_HOME");
 
         let roster = FleetRoster::load(&FleetConfigToml::default(), workspace.path());
         let reviewer = roster
@@ -1278,12 +1278,12 @@ mod tests {
 
     #[test]
     fn broken_workspace_dir_degrades_to_built_ins_and_config() {
-        // `load` reads the real personal agent dir under CODEWHALE_HOME; a
+        // `load` reads the real personal agent dir under CODING_ASSISTANT_HOME; a
         // developer's own extra profiles must not change this assertion.
         let _env_lock = crate::test_support::lock_test_env();
         let isolated_home = TempDir::new().unwrap();
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", isolated_home.path());
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", isolated_home.path());
         let tmp = TempDir::new().unwrap();
         // A malformed provider token is still a load failure (#4093 / #3965):
         // profile pins may name built-ins or simple custom ids like
@@ -1312,7 +1312,7 @@ mod tests {
     fn invalid_legacy_profile_does_not_hide_valid_scout_neighbor() {
         let _env_lock = crate::test_support::lock_test_env();
         let home = TempDir::new().unwrap();
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let tmp = TempDir::new().unwrap();
         write_workspace_profile(
             tmp.path(),
@@ -1388,7 +1388,7 @@ mod tests {
         assert_eq!(winner.origin, ProfileOrigin::Workspace);
         assert_eq!(winner.profile.model.as_deref(), Some("deepseek-v4-pro"));
         std::fs::write(
-            workspace.join(".codewhale/agents/scout.toml"),
+            workspace.join(".coding-assistant/agents/scout.toml"),
             "broken = [\n",
         )
         .unwrap();
@@ -1433,8 +1433,8 @@ mod tests {
     fn model_overrides_use_lowercased_ids_and_only_explicit_models() {
         let _env_lock = crate::test_support::lock_test_env();
         let home = TempDir::new().unwrap();
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        // Isolate personal `$CODEWHALE_HOME/agents` so ambient developer
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        // Isolate personal `$CODING_ASSISTANT_HOME/agents` so ambient developer
         // profiles cannot pin built-ins like manager during unit tests.
         let tmp = TempDir::new().unwrap();
         let config = config_with_profiles(BTreeMap::from([
@@ -1452,7 +1452,7 @@ mod tests {
             overrides,
             HashMap::from([(
                 "reviewer".to_string(),
-                codewhale_runtime::config::SubagentModelOverride {
+                coding_assistant_runtime::config::SubagentModelOverride {
                     provider: None,
                     model: "deepseek-v4-pro".to_string(),
                 }
@@ -1474,7 +1474,7 @@ mod tests {
     fn model_overrides_skip_provider_pinned_profiles() {
         let _env_lock = crate::test_support::lock_test_env();
         let home = TempDir::new().unwrap();
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let tmp = TempDir::new().unwrap();
 
         let mut pinned = config_profile("scout", Some("deepseek-v4-flash"));
@@ -1497,7 +1497,7 @@ mod tests {
         );
         assert_eq!(
             overrides.get("builder"),
-            Some(&codewhale_runtime::config::SubagentModelOverride {
+            Some(&coding_assistant_runtime::config::SubagentModelOverride {
                 provider: None,
                 model: "deepseek-v4-pro".to_string(),
             }),
@@ -1589,7 +1589,7 @@ mod tests {
         assert!(!writer.profile.permissions.allow_shell);
         assert!(!writer.profile.permissions.trust);
 
-        // Built-ins and Codewhale files always win; the Claude copy is logged.
+        // Built-ins and Coding Assistant files always win; the Claude copy is logged.
         let builtin = roster.get("reviewer").unwrap();
         assert_eq!(builtin.origin, ProfileOrigin::BuiltIn);
         assert!(

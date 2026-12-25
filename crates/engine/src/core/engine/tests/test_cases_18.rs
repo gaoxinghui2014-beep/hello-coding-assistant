@@ -5,14 +5,14 @@
 async fn interactive_thinking_only_drop_preserves_nothing_and_never_claims_it_did() {
     let _environment = lock_test_env();
     let workspace = tempdir().expect("owned stream recovery workspace");
-    let fixture_state = workspace.path().join(".codewhale");
+    let fixture_state = workspace.path().join(".coding-assistant");
     fs::create_dir_all(&fixture_state).unwrap();
     fs::write(
         fixture_state.join("AGENTS.md"),
         "Preserve the exact operator input.\n",
     )
     .unwrap();
-    let _state_home = EnvVarGuard::set("CODEWHALE_HOME", &fixture_state);
+    let _state_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &fixture_state);
     let model = std::sync::Arc::new(ThinkingOnlyDropModelClient {
         calls: std::sync::atomic::AtomicUsize::new(0),
         failures: 1,
@@ -40,7 +40,7 @@ async fn interactive_thinking_only_drop_preserves_nothing_and_never_claims_it_di
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -175,7 +175,7 @@ struct ReasoningOnlyCleanFinishModelClient {
     stop_reason: &'static str,
     /// Every outbound request's messages, in order, so a test can tell a
     /// request-scoped nudge from one written into the session.
-    requests: std::sync::Mutex<Vec<Vec<codewhale_models::Message>>>,
+    requests: std::sync::Mutex<Vec<Vec<coding_assistant_models::Message>>>,
 }
 
 #[async_trait::async_trait]
@@ -190,14 +190,14 @@ impl crate::core::model_client::ModelClient for ReasoningOnlyCleanFinishModelCli
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("reasoning-only recovery uses the streaming model boundary")
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
         if let Ok(mut requests) = self.requests.lock() {
@@ -210,11 +210,11 @@ impl crate::core::model_client::ModelClient for ReasoningOnlyCleanFinishModelCli
         if call <= self.reasoning_only {
             // A protocol-complete response that opened and closed only a
             // thinking block: no text, no tool call, and a clean stop reason.
-            let events: Vec<anyhow::Result<codewhale_models::StreamEvent>> = vec![
+            let events: Vec<anyhow::Result<coding_assistant_models::StreamEvent>> = vec![
                 Ok(canned::message_start("reasoning_only_msg")),
                 Ok(StreamEvent::ContentBlockStart {
                     index: 0,
-                    content_block: codewhale_models::ContentBlockStart::Thinking {
+                    content_block: coding_assistant_models::ContentBlockStart::Thinking {
                         thinking: String::new(),
                     },
                 }),
@@ -246,7 +246,7 @@ async fn run_reasoning_only_turn(
     run_reasoning_only_turn_with_reprompts(
         reasoning_only,
         stop_reason,
-        codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS,
+        coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS,
     )
     .await
 }
@@ -286,7 +286,7 @@ async fn run_reasoning_only_turn_with_reprompts(
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),
@@ -476,8 +476,8 @@ async fn the_reasoning_only_nudge_rides_one_request_and_never_joins_the_session(
          not added to the session"
     );
 
-    let nudge = codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPT_MESSAGE;
-    let carries_nudge = |messages: &Vec<codewhale_models::Message>| {
+    let nudge = coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPT_MESSAGE;
+    let carries_nudge = |messages: &Vec<coding_assistant_models::Message>| {
         serde_json::to_string(messages)
             .expect("messages serialize")
             .contains(nudge)
@@ -526,7 +526,7 @@ async fn reasoning_only_forever_is_bounded_then_fails() {
 
     assert_eq!(
         model.calls.load(std::sync::atomic::Ordering::SeqCst),
-        1 + codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS as usize,
+        1 + coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS as usize,
         "reasoning-only retries are bounded by [reasoning_only] max_reprompts"
     );
     let status = events
@@ -546,7 +546,7 @@ async fn reasoning_only_forever_is_bounded_then_fails() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    let max = codewhale_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS;
+    let max = coding_assistant_runtime::config::DEFAULT_REASONING_ONLY_REPROMPTS;
     assert_eq!(attempts.len(), max as usize);
     for (index, message) in attempts.iter().enumerate() {
         assert!(message.starts_with(&format!(
@@ -588,8 +588,8 @@ async fn headless_turn_fails_with_real_error_after_network_drop_budget_exhausted
         "the underlying provider error must stay attached: {error}"
     );
     assert_eq!(
-        codewhale_error_taxonomy::classify_error_message(error),
-        codewhale_error_taxonomy::ErrorCategory::Network,
+        coding_assistant_error_taxonomy::classify_error_message(error),
+        coding_assistant_error_taxonomy::ErrorCategory::Network,
         "the terminal failure must classify as retryable infra (network)"
     );
     let error_events = events
@@ -621,7 +621,7 @@ async fn headless_turn_fails_with_real_error_after_network_drop_budget_exhausted
 #[test]
 fn tool_failure_audit_payload_carries_category_and_severity() {
     use crate::tools::spec::ToolError;
-    use codewhale_error_taxonomy::ErrorEnvelope;
+    use coding_assistant_error_taxonomy::ErrorEnvelope;
 
     let error = ToolError::Timeout { seconds: 30 };
     let envelope: ErrorEnvelope = error.clone().into();
@@ -716,7 +716,7 @@ fn parse_patch_paths_skips_dev_null() {
 
 #[tokio::test]
 async fn post_edit_hook_injects_diagnostics_message_before_next_request() {
-    use codewhale_lsp::{Diagnostic, Language, Severity};
+    use coding_assistant_lsp::{Diagnostic, Language, Severity};
     use std::sync::Arc;
 
     let tmp = tempdir().expect("tempdir");
@@ -725,7 +725,7 @@ async fn post_edit_hook_injects_diagnostics_message_before_next_request() {
     fs::create_dir_all(workspace.join("src")).unwrap();
     fs::write(&target, "let x: i32 = \"not a number\";").unwrap();
 
-    let lsp_config = codewhale_lsp::LspConfig::default();
+    let lsp_config = coding_assistant_lsp::LspConfig::default();
     let engine_config = EngineConfig {
         workspace: workspace.clone(),
         lsp_config: Some(lsp_config),
@@ -734,7 +734,7 @@ async fn post_edit_hook_injects_diagnostics_message_before_next_request() {
     let (mut engine, _handle) = Engine::new(engine_config, &Config::default());
 
     // Install a fake transport that always reports a type error.
-    let fake = Arc::new(codewhale_lsp::tests::FakeTransport::new(vec![Diagnostic {
+    let fake = Arc::new(coding_assistant_lsp::tests::FakeTransport::new(vec![Diagnostic {
         line: 1,
         column: 14,
         severity: Severity::Error,
@@ -759,7 +759,7 @@ async fn post_edit_hook_injects_diagnostics_message_before_next_request() {
     assert_eq!(last.role, "user");
     // turn_meta is now at the tail of the content array (PR #2517).
     let meta = match last.content.last() {
-        Some(codewhale_models::ContentBlock::Text { text, .. }) => text.clone(),
+        Some(coding_assistant_models::ContentBlock::Text { text, .. }) => text.clone(),
         other => panic!("expected text block at tail, got {other:?}"),
     };
     assert!(meta.starts_with("<turn_meta>\n"));
@@ -767,7 +767,7 @@ async fn post_edit_hook_injects_diagnostics_message_before_next_request() {
         .content
         .iter()
         .find_map(|block| match block {
-            codewhale_models::ContentBlock::Text { text, .. }
+            coding_assistant_models::ContentBlock::Text { text, .. }
                 if text.contains("<diagnostics file=\"") =>
             {
                 Some(text)
@@ -786,7 +786,7 @@ async fn post_edit_hook_is_silent_when_lsp_disabled() {
     fs::create_dir_all(workspace.join("src")).unwrap();
     fs::write(&target, "fn main() {}").unwrap();
 
-    let lsp_config = codewhale_lsp::LspConfig {
+    let lsp_config = coding_assistant_lsp::LspConfig {
         enabled: false,
         ..Default::default()
     };
@@ -808,17 +808,17 @@ async fn post_edit_hook_is_silent_when_lsp_disabled() {
 
 #[tokio::test]
 async fn post_edit_hook_skips_unknown_tool_names() {
-    use codewhale_lsp::{Diagnostic, Language, Severity};
+    use coding_assistant_lsp::{Diagnostic, Language, Severity};
     use std::sync::Arc;
 
     let tmp = tempdir().expect("tempdir");
     let engine_config = EngineConfig {
         workspace: tmp.path().to_path_buf(),
-        lsp_config: Some(codewhale_lsp::LspConfig::default()),
+        lsp_config: Some(coding_assistant_lsp::LspConfig::default()),
         ..Default::default()
     };
     let (mut engine, _handle) = Engine::new(engine_config, &Config::default());
-    let fake = Arc::new(codewhale_lsp::tests::FakeTransport::new(vec![Diagnostic {
+    let fake = Arc::new(coding_assistant_lsp::tests::FakeTransport::new(vec![Diagnostic {
         line: 1,
         column: 1,
         severity: Severity::Error,
@@ -848,7 +848,7 @@ fn turn_tool_context_and_surface_gate_lsp_by_config() {
     let route_for = |engine: &Engine| TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: "test-model".to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
         limits: None,
         client: None,
         api_config: Box::new(Config::default()),
@@ -896,7 +896,7 @@ fn turn_tool_context_and_surface_gate_lsp_by_config() {
     let (engine_on, _handle_on) = Engine::new(
         EngineConfig {
             workspace: tmp.path().to_path_buf(),
-            lsp_config: Some(codewhale_lsp::LspConfig::default()),
+            lsp_config: Some(coding_assistant_lsp::LspConfig::default()),
             ..Default::default()
         },
         &Config::default(),
@@ -988,7 +988,7 @@ fn engine_handle_try_send_does_not_block_when_op_channel_is_full() {
         run_completion: None,
         mcp_auth_context: crate::mcp::process_mcp_auth_context(),
         goal_state: new_shared_goal_state(),
-        sandbox_enforcement: codewhale_sandbox::policy::SandboxEnforcement::Unavailable,
+        sandbox_enforcement: coding_assistant_sandbox::policy::SandboxEnforcement::Unavailable,
         tx_op,
         rx_event: Arc::new(RwLock::new(mpsc::channel::<Event>(1).1)),
         cancel_token: Arc::new(StdMutex::new(handle::TurnCancelSlot {
@@ -1027,7 +1027,7 @@ fn engine_handle_try_send_does_not_block_when_op_channel_is_full() {
         ),
         terminal_worker_events: None,
         mcp_pool_slot: Arc::default(),
-        exec_policy: codewhale_execpolicy::ExecPolicyEngine::default(),
+        exec_policy: coding_assistant_execpolicy::ExecPolicyEngine::default(),
     };
 
     // Fill the op channel with one message (capacity = 1).
@@ -1254,7 +1254,7 @@ readline.createInterface({ input: process.stdin }).on('line', async line => {
                 // the eager boot set under lazy boot (#6033) so it can stand
                 // in for "an unrelated server still connecting".
                 "slow": { "command": node, "args": [server, "slow", tmp.path()], "required": true },
-                "failed": { "command": "codewhale-missing-mcp-fixture-38911" }
+                "failed": { "command": "coding-assistant-missing-mcp-fixture-38911" }
             }
         }))
         .unwrap(),
@@ -1303,9 +1303,9 @@ readline.createInterface({ input: process.stdin }).on('line', async line => {
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: DEFAULT_TEXT_MODEL.to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
         limits: None,
-        client: engine.codewhale_client.clone(),
+        client: engine.coding_assistant_client.clone(),
         api_config: Box::new(api_config),
         locale_tag: engine.config.locale_tag.clone(),
         role_models: engine.subagent_role_models(),
@@ -1453,7 +1453,7 @@ async fn full_access_sends_a_plugin_screenshot_to_a_route_without_modality_data(
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     const PIXELS: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
-    const TOOL: &str = "mcp_codewhale-cu_screenshot";
+    const TOOL: &str = "mcp_coding-assistant-cu_screenshot";
     let Some(node) = test_node_binary() else {
         return;
     };
@@ -1489,7 +1489,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
         serde_json::to_vec(&json!({
             "timeouts": { "connect_timeout": 120 },
             "servers": {
-                "codewhale-cu": { "command": node, "args": [script, PIXELS], "required": true }
+                "coding-assistant-cu": { "command": node, "args": [script, PIXELS], "required": true }
             }
         }))
         .unwrap(),
@@ -1540,7 +1540,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     let route = resolved_route_for_test(&api_config, DEFAULT_TEXT_MODEL);
     assert_eq!(
         route.candidate.capabilities().image_input,
-        codewhale_config::route::CapabilityState::Unknown,
+        coding_assistant_config::route::CapabilityState::Unknown,
         "precondition: a custom endpoint reports no modality data"
     );
     let (engine, handle) = Engine::new(
@@ -2008,7 +2008,7 @@ readline.createInterface({input:process.stdin}).on('line', line => {
             "unrelated": {"command":node,"args":[server,"unrelated",tmp.path()],"required":false,"lazy":true},
             "disabled": {"command":node,"args":[server,"disabled",tmp.path()],"enabled":false},
             "stalled": {"command":node,"args":[server,"stalled",tmp.path()],"required":false,"lazy":true},
-            "failed": {"command":"codewhale-missing-mcp-discovery-6828","lazy":true}
+            "failed": {"command":"coding-assistant-missing-mcp-discovery-6828","lazy":true}
         }}))
         .unwrap(),
     )
@@ -2043,9 +2043,9 @@ readline.createInterface({input:process.stdin}).on('line', line => {
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: DEFAULT_TEXT_MODEL.to_string(),
-        capabilities: codewhale_config::route::RouteCapabilities::default(),
+        capabilities: coding_assistant_config::route::RouteCapabilities::default(),
         limits: None,
-        client: engine.codewhale_client.clone(),
+        client: engine.coding_assistant_client.clone(),
         api_config: Box::new(api),
         locale_tag: engine.config.locale_tag.clone(),
         role_models: engine.subagent_role_models(),

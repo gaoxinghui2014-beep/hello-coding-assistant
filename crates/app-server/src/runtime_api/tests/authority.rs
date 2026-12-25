@@ -1,7 +1,7 @@
 use super::*;
 use axum::http::header;
-use codewhale_engine::automation_manager::SharedAutomationManager;
-use codewhale_engine::task_manager::{
+use coding_assistant_engine::automation_manager::SharedAutomationManager;
+use coding_assistant_engine::task_manager::{
     ExecutionTask, TaskExecutionEvent, TaskExecutionResult, TaskExecutor, TaskStatus,
     TaskTerminalReason,
 };
@@ -82,7 +82,7 @@ impl Rig {
         };
         let (automations, _tasks) = automation_rx.await?;
         let origin = format!("http://{addr}");
-        let client = codewhale_release::tls::reqwest_client();
+        let client = coding_assistant_release::tls::reqwest_client();
         let page = |cookie: String, proof_header, proof: String| {
             vec![
                 ("cookie", cookie),
@@ -570,18 +570,18 @@ async fn assert_only_the_owner_raises(rig: &Rig, thread: &str) -> Result<()> {
         }
         let whale = json!({"whale_id": "helper"});
         rig.refused(label, headers, "PATCH", &path, whale).await?;
-        let resume = codewhale_protocol::CanonicalThreadMutationRequest {
+        let resume = coding_assistant_protocol::CanonicalThreadMutationRequest {
             version: 1,
             operation_key: "raise".into(),
             expected_data_dir: "unused".into(),
             expected_execution_scope: "unused".into(),
             workspace: "unused".into(),
-            mutation: codewhale_protocol::CanonicalThreadMutation::Resume {
-                source: codewhale_protocol::CanonicalHistorySource::Thread {
+            mutation: coding_assistant_protocol::CanonicalThreadMutation::Resume {
+                source: coding_assistant_protocol::CanonicalHistorySource::Thread {
                     runtime_thread_id: thread.to_string(),
                     expected_document_digest: "unused".into(),
                 },
-                options: codewhale_protocol::CanonicalHistoryOptions {
+                options: coding_assistant_protocol::CanonicalHistoryOptions {
                     overrides: json!({"approval_policy": "never"}),
                     ..Default::default()
                 },

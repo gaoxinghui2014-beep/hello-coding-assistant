@@ -5,7 +5,7 @@ fn machine_local_route_and_path_fields_are_rejected_and_scrubbed_symmetrically()
     let bundle = parse_bundle_str(
         r#"
 schema_version = 1
-kind = "codewhale.portable-config"
+kind = "coding-assistant.portable-config"
 
 [global]
 telemetry_endpoint = "https://synthetic.invalid/telemetry"
@@ -16,7 +16,7 @@ baseUrl = "https://synthetic.invalid/provider/v1"
 model = "safe-model"
 
 [global.hook_sinks]
-unix_socket_path = "/synthetic/import-codewhale.sock"
+unix_socket_path = "/synthetic/import-coding-assistant.sock"
 "#,
         "machine-local-paths.toml",
     )
@@ -59,7 +59,7 @@ base_url = "https://synthetic.invalid/provider/v1"
 model = "safe-model"
 
 [hook_sinks]
-unix_socket_path = "/synthetic/export-codewhale.sock"
+unix_socket_path = "/synthetic/export-coding-assistant.sock"
 "#,
     )
     .expect("machine-local config parses");
@@ -69,7 +69,7 @@ unix_socket_path = "/synthetic/export-codewhale.sock"
     for forbidden in [
         "synthetic.invalid",
         "/synthetic/export-mcp.json",
-        "/synthetic/export-codewhale.sock",
+        "/synthetic/export-coding-assistant.sock",
         "telemetry_endpoint",
         "mcp_config_path",
         "unix_socket_path",
@@ -92,7 +92,7 @@ fn external_agents_executable_authority_is_rejected_and_stripped_on_export() {
     let bundle = parse_bundle_str(
             r#"
 schema_version = 1
-kind = "codewhale.portable-config"
+kind = "coding-assistant.portable-config"
 
 [global]
 model = "safe-model"

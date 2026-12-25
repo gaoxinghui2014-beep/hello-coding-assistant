@@ -1,4 +1,4 @@
-//! Canonical user-scoped runtime path resolution for Codewhale.
+//! Canonical user-scoped runtime path resolution for Coding Assistant.
 //!
 //! This leaf crate owns environment, platform-home and daemon endpoint layout. File
 //! migration and per-subsystem fallback remain with the crate that owns those
@@ -33,8 +33,8 @@ pub fn resolve_root_owned_ancestors(directory: &Path) -> PathBuf {
     resolved
 }
 
-/// Canonical Codewhale app directory name under the user home.
-pub const CODEWHALE_APP_DIR: &str = ".codewhale";
+/// Canonical Coding Assistant app directory name under the user home.
+pub const CODING_ASSISTANT_APP_DIR: &str = ".coding-assistant";
 
 /// Legacy DeepSeek-branded directory retained for compatibility reads.
 pub const LEGACY_APP_DIR: &str = ".deepseek";
@@ -74,21 +74,21 @@ impl fmt::Display for PathOverrideError {
 
 impl std::error::Error for PathOverrideError {}
 
-/// Return the explicit Codewhale home override, if one is configured.
+/// Return the explicit Coding Assistant home override, if one is configured.
 ///
 /// Unicode values are trimmed so whitespace-only values are treated as unset,
 /// matching the existing config and secret-store contract. Non-Unicode path
 /// values are preserved on platforms that support them instead of silently
 /// dropping an otherwise valid filesystem path. A leading `~` is expanded;
 /// every other relative value is rejected.
-pub fn codewhale_home_override() -> Result<Option<PathBuf>, PathOverrideError> {
-    absolute_path_env("CODEWHALE_HOME")
+pub fn coding_assistant_home_override() -> Result<Option<PathBuf>, PathOverrideError> {
+    absolute_path_env("CODING_ASSISTANT_HOME")
 }
 
-/// Whether `CODEWHALE_HOME` establishes an explicit isolation boundary.
+/// Whether `CODING_ASSISTANT_HOME` establishes an explicit isolation boundary.
 #[must_use]
-pub fn codewhale_home_is_explicit() -> bool {
-    path_env("CODEWHALE_HOME").is_some()
+pub fn coding_assistant_home_is_explicit() -> bool {
+    path_env("CODING_ASSISTANT_HOME").is_some()
 }
 
 /// Resolve the user's platform home, preferring `HOME` before `USERPROFILE`.
@@ -101,7 +101,7 @@ pub fn codewhale_home_is_explicit() -> bool {
 /// Only an absolute candidate is a home. A relative `HOME` (`HOME=.`,
 /// `HOME=build`) would otherwise resolve against the process's working
 /// directory and move config, state, and secrets into whatever repository the
-/// process runs in. [`codewhale_home`] names that case as an error.
+/// process runs in. [`coding_assistant_home`] names that case as an error.
 #[must_use]
 pub fn user_home() -> Option<PathBuf> {
     // An explicit invalid home is an error, not permission to fall back to
@@ -128,16 +128,16 @@ fn windows_home_from_environment() -> Option<PathBuf> {
     None
 }
 
-/// Resolve the canonical Codewhale runtime home.
+/// Resolve the canonical Coding Assistant runtime home.
 ///
-/// A valid explicit `CODEWHALE_HOME` is returned after `~` expansion. Otherwise
-/// this is `<user home>/.codewhale`.
-pub fn codewhale_home() -> Result<Option<PathBuf>, PathOverrideError> {
-    if let Some(home) = codewhale_home_override()? {
+/// A valid explicit `CODING_ASSISTANT_HOME` is returned after `~` expansion. Otherwise
+/// this is `<user home>/.coding-assistant`.
+pub fn coding_assistant_home() -> Result<Option<PathBuf>, PathOverrideError> {
+    if let Some(home) = coding_assistant_home_override()? {
         return Ok(Some(home));
     }
     if let Some(home) = user_home() {
-        return Ok(Some(home.join(CODEWHALE_APP_DIR)));
+        return Ok(Some(home.join(CODING_ASSISTANT_APP_DIR)));
     }
     // No absolute home anywhere: when that is because `HOME` is relative, say
     // so rather than reporting a missing home.
@@ -151,13 +151,13 @@ pub fn codewhale_home() -> Result<Option<PathBuf>, PathOverrideError> {
     }
 }
 
-/// Return the explicit config-file override, preferring the Codewhale name.
+/// Return the explicit config-file override, preferring the Coding Assistant name.
 ///
 /// `~` is expanded through the canonical user-home resolver before the path is
 /// validated. All other relative paths are rejected so a process working in a
 /// repository can never turn a global config override into a repo-local file.
 pub fn config_path_override() -> Result<Option<PathBuf>, PathOverrideError> {
-    if let Some(path) = absolute_path_env("CODEWHALE_CONFIG_PATH")? {
+    if let Some(path) = absolute_path_env("CODING_ASSISTANT_CONFIG_PATH")? {
         return Ok(Some(path));
     }
     absolute_path_env("DEEPSEEK_CONFIG_PATH")
@@ -217,8 +217,8 @@ pub fn validate_absolute_path(
 
 /// Resolve the ambient legacy DeepSeek home used for compatibility reads.
 ///
-/// This never follows `CODEWHALE_HOME`: callers must suppress legacy fallback
-/// whenever [`codewhale_home_is_explicit`] is true.
+/// This never follows `CODING_ASSISTANT_HOME`: callers must suppress legacy fallback
+/// whenever [`coding_assistant_home_is_explicit`] is true.
 #[must_use]
 pub fn legacy_deepseek_home() -> Option<PathBuf> {
     user_home().map(|home| home.join(LEGACY_APP_DIR))
@@ -264,7 +264,7 @@ pub fn strip_worktree_suffix(path: &Path) -> PathBuf {
 /// Hex-encoded deterministic FNV-1a digest. This is only a directory tag, not
 /// a security boundary, but it must remain stable across process launches.
 ///
-/// Lives here, below both `codewhale-snapshot` and `codewhale-runtime`, because
+/// Lives here, below both `coding-assistant-snapshot` and `coding-assistant-runtime`, because
 /// each derives its own on-disk layout from the same project/worktree split.
 /// Two copies would be two things to keep in step.
 #[must_use]
@@ -336,8 +336,8 @@ mod tests {
     #[test]
     fn unicode_path_values_are_trimmed_and_whitespace_is_unset() {
         assert_eq!(
-            normalize_path_value(OsString::from("  /tmp/codewhale  ")),
-            Some(PathBuf::from("/tmp/codewhale"))
+            normalize_path_value(OsString::from("  /tmp/coding-assistant  ")),
+            Some(PathBuf::from("/tmp/coding-assistant"))
         );
         assert_eq!(normalize_path_value(OsString::from(" \t\n ")), None);
         assert_eq!(normalize_path_value(OsString::new()), None);
@@ -346,25 +346,25 @@ mod tests {
     #[test]
     fn relative_global_overrides_are_rejected_with_the_variable_name() {
         let error = validate_absolute_path(
-            "CODEWHALE_CONFIG_PATH",
-            PathBuf::from(".codewhale/config.toml"),
+            "CODING_ASSISTANT_CONFIG_PATH",
+            PathBuf::from(".coding-assistant/config.toml"),
         )
         .expect_err("relative global config path must fail closed");
         let message = error.to_string();
-        assert!(message.contains("CODEWHALE_CONFIG_PATH"), "{message}");
-        assert!(message.contains(".codewhale/config.toml"), "{message}");
+        assert!(message.contains("CODING_ASSISTANT_CONFIG_PATH"), "{message}");
+        assert!(message.contains(".coding-assistant/config.toml"), "{message}");
         assert!(message.contains("absolute"), "{message}");
     }
 
     #[test]
     fn absolute_global_overrides_are_preserved() {
         let path = if cfg!(windows) {
-            PathBuf::from(r"C:\codewhale\config.toml")
+            PathBuf::from(r"C:\coding-assistant\config.toml")
         } else {
-            PathBuf::from("/tmp/codewhale/config.toml")
+            PathBuf::from("/tmp/coding-assistant/config.toml")
         };
         assert_eq!(
-            validate_absolute_path("CODEWHALE_CONFIG_PATH", path.clone()),
+            validate_absolute_path("CODING_ASSISTANT_CONFIG_PATH", path.clone()),
             Ok(path)
         );
     }
@@ -374,7 +374,7 @@ mod tests {
     fn unix_non_unicode_path_values_are_preserved() {
         use std::os::unix::ffi::OsStringExt;
 
-        let value = OsString::from_vec(b"codewhale-\xff-home".to_vec());
+        let value = OsString::from_vec(b"coding-assistant-\xff-home".to_vec());
         assert_eq!(
             normalize_path_value(value.clone()),
             Some(PathBuf::from(value))

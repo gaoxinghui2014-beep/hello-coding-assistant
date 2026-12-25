@@ -14,7 +14,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 snapshot="${root}/crates/plugins/assets/first-party-marketplace.json"
-repo_url="https://github.com/codewhale-hq/codewhale-plugin-marketplace"
+repo_url="https://github.com/coding-assistant-hq/coding-assistant-plugin-marketplace"
 mode=refresh
 checkout=""
 

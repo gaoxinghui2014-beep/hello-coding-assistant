@@ -136,8 +136,8 @@ const FINGERPRINT_MAX_READ_BYTES: u64 = 8 * 1024 * 1024;
 
 fn file_fingerprint(path: &Path, read_root: Option<&Path>) -> Option<String> {
     let file = match read_root.map_or_else(
-        || codewhale_util::fs_confined::open_user_read(path),
-        |root| codewhale_util::fs_confined::open_read_linked_within(root, path),
+        || coding_assistant_util::fs_confined::open_user_read(path),
+        |root| coding_assistant_util::fs_confined::open_read_linked_within(root, path),
     ) {
         Ok(file) => file,
         Err(error) => return Some(format!("unreadable:{error}")),
@@ -261,10 +261,10 @@ mod tests {
         let workspace = tempdir().expect("workspace");
         let home = tempdir().expect("home");
         fs::create_dir(workspace.path().join(".git")).expect("mkdir git");
-        fs::create_dir(workspace.path().join(".codewhale")).expect("mkdir codewhale");
+        fs::create_dir(workspace.path().join(".coding-assistant")).expect("mkdir coding-assistant");
         let constitution = workspace
             .path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("constitution.json");
         fs::write(&constitution, r#"{"schema_version":1,"authority":["a"]}"#)
             .expect("write constitution a");
@@ -281,7 +281,7 @@ mod tests {
     fn signature_changes_when_rules_file_changes() {
         let workspace = tempdir().expect("workspace");
         let home = tempdir().expect("home");
-        let rules_dir = workspace.path().join(".codewhale/rules");
+        let rules_dir = workspace.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
         fs::write(rules_dir.join("rule.md"), "alpha").expect("write alpha");
 
@@ -300,7 +300,7 @@ mod tests {
     fn signature_changes_when_rules_file_is_added_or_removed() {
         let workspace = tempdir().expect("workspace");
         let home = tempdir().expect("home");
-        let rules_dir = workspace.path().join(".codewhale/rules");
+        let rules_dir = workspace.path().join(".coding-assistant/rules");
         fs::create_dir_all(&rules_dir).expect("mkdir rules");
 
         // No rules yet

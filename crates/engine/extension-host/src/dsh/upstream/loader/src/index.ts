@@ -84,7 +84,7 @@ export class Loader extends EntryTree {
     : { startTime: Date.now() }
 
   public name = 'loader'
-  // Codewhale host delta: native internals/addon probing is unavailable.
+  // Coding Assistant host delta: native internals/addon probing is unavailable.
   // EntryTree retains upstream's documented native ESM fallback.
   public internal: ModuleLoader | undefined = undefined
 

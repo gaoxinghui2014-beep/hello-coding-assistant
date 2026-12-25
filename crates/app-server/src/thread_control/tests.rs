@@ -91,7 +91,7 @@ async fn owned_http(State(fake): State<FakeOwner>, request: Request) -> Response
             } => Some(runtime_thread_id.clone()),
             CanonicalHistorySource::SavedSession { .. } => None,
         });
-        let association = codewhale_protocol::CanonicalThreadOperationAssociation {
+        let association = coding_assistant_protocol::CanonicalThreadOperationAssociation {
             kind,
             source_runtime_thread_id,
             source_session_id: None,
@@ -200,8 +200,8 @@ async fn owned_http(State(fake): State<FakeOwner>, request: Request) -> Response
                 .target_runtime_thread_id
                 .clone()
                 .unwrap_or_else(|| "canonical-1".into());
-            if goal.status == codewhale_protocol::ThreadGoalStatus::Active {
-                goal.status = codewhale_protocol::ThreadGoalStatus::Paused;
+            if goal.status == coding_assistant_protocol::ThreadGoalStatus::Active {
+                goal.status = coding_assistant_protocol::ThreadGoalStatus::Paused;
                 goal.pause_reason = None;
             }
             let goal = serde_json::to_value(goal).unwrap();
@@ -394,11 +394,11 @@ async fn seed_archive(
     state: &AppState,
     id: &str,
     workspace: &Path,
-    messages: Vec<codewhale_state::MessageRecord>,
-    goal: Option<codewhale_state::ThreadGoalRecord>,
+    messages: Vec<coding_assistant_state::MessageRecord>,
+    goal: Option<coding_assistant_state::ThreadGoalRecord>,
 ) -> StateStore {
     let store = state.runtime.read().await.state_store().clone();
-    let thread = codewhale_state::ThreadMetadata {
+    let thread = coding_assistant_state::ThreadMetadata {
         id: id.into(),
         rollout_path: None,
         preview: "legacy preview".into(),
@@ -406,11 +406,11 @@ async fn seed_archive(
         model_provider: "legacy-provider".into(),
         created_at: 1,
         updated_at: 1,
-        status: codewhale_state::ThreadStatus::Idle,
+        status: coding_assistant_state::ThreadStatus::Idle,
         path: None,
         cwd: workspace.to_owned(),
         cli_version: "old".into(),
-        source: codewhale_state::SessionSource::Api,
+        source: coding_assistant_state::SessionSource::Api,
         name: Some("old name".into()),
         sandbox_policy: None,
         approval_mode: None,
@@ -423,7 +423,7 @@ async fn seed_archive(
         current_leaf_id: messages.last().map(|message| message.id),
     };
     store
-        .restore_legacy_thread_archive(&codewhale_state::LegacyThreadArchive {
+        .restore_legacy_thread_archive(&coding_assistant_state::LegacyThreadArchive {
             thread,
             messages,
             goal,
@@ -437,8 +437,8 @@ fn archive_message(
     id: i64,
     text: &str,
     parent_entry_id: Option<i64>,
-) -> codewhale_state::MessageRecord {
-    codewhale_state::MessageRecord {
+) -> coding_assistant_state::MessageRecord {
+    coding_assistant_state::MessageRecord {
         id,
         thread_id: "legacy".into(),
         role: "user".into(),
@@ -614,7 +614,7 @@ async fn list_is_global_read_only_union_and_bound_alias_dedupes_actual_metadata(
         serde_json::to_value(store.snapshot_legacy_thread_history("legacy").unwrap()).unwrap();
     let result = handle(
         &state,
-        ThreadRequest::List(codewhale_protocol::ThreadListParams {
+        ThreadRequest::List(coding_assistant_protocol::ThreadListParams {
             include_archived: false,
             limit: None,
         }),
@@ -654,7 +654,7 @@ async fn canonical_title_clear_and_archive_filter_ignore_stale_sqlite_names() {
     resolve(&state, "legacy", true).await.unwrap();
     let clear = handle(
         &state,
-        ThreadRequest::SetName(codewhale_protocol::ThreadSetNameParams {
+        ThreadRequest::SetName(coding_assistant_protocol::ThreadSetNameParams {
             thread_id: "legacy".into(),
             name: String::new(),
         }),
@@ -677,7 +677,7 @@ async fn canonical_title_clear_and_archive_filter_ignore_stale_sqlite_names() {
     .unwrap();
     let active = list(
         &state,
-        codewhale_protocol::ThreadListParams {
+        coding_assistant_protocol::ThreadListParams {
             include_archived: false,
             limit: None,
         },
@@ -687,7 +687,7 @@ async fn canonical_title_clear_and_archive_filter_ignore_stale_sqlite_names() {
     assert!(active.threads.is_empty());
     let all = list(
         &state,
-        codewhale_protocol::ThreadListParams {
+        coding_assistant_protocol::ThreadListParams {
             include_archived: true,
             limit: None,
         },
@@ -704,7 +704,7 @@ async fn read_returns_full_journal_including_inactive_branch() {
     let (state, _temp, _fake, server) = fixture(false).await;
     let value = handle(
         &state,
-        ThreadRequest::Read(codewhale_protocol::ThreadReadParams {
+        ThreadRequest::Read(coding_assistant_protocol::ThreadReadParams {
             thread_id: "canonical-1".into(),
         }),
     )
@@ -738,7 +738,7 @@ async fn unknown_canonical_target_never_creates_or_changes_an_alias() {
 async fn unreceipted_goal_deltas_and_unqualified_controls_are_refused_before_io() {
     let (state, _temp, fake, server) = fixture(false).await;
     for request in [
-        ThreadRequest::GoalRecordProgress(codewhale_protocol::ThreadGoalProgressParams {
+        ThreadRequest::GoalRecordProgress(coding_assistant_protocol::ThreadGoalProgressParams {
             thread_id: "canonical-1".into(),
             token_delta: 1,
             time_delta_seconds: 1,
@@ -778,7 +778,7 @@ async fn keyed_start_carries_exact_captured_config_and_never_opens_a_legacy_writ
     let store = state.runtime.read().await.state_store().clone();
     assert!(
         store
-            .list_threads(codewhale_state::ThreadListFilters {
+            .list_threads(coding_assistant_state::ThreadListFilters {
                 include_archived: true,
                 limit: None
             })
@@ -999,7 +999,7 @@ async fn http_and_stdio_dispatch_share_the_same_full_history_owner() {
         assert!(error.wire.message.contains("unknown field"));
         assert!(fake.calls.lock().await.is_empty());
     }
-    let request = ThreadRequest::Read(codewhale_protocol::ThreadReadParams {
+    let request = ThreadRequest::Read(coding_assistant_protocol::ThreadReadParams {
         thread_id: "canonical-1".into(),
     });
     let http = thread_handler(State(state.clone()), Json(request.clone())).await;
@@ -1292,7 +1292,7 @@ async fn bridged_turn_sends_the_observed_owner_workspace_as_final_narrowing() {
     server.abort();
 }
 
-fn legacy_goal_record(status: &str, objective: &str) -> codewhale_state::ThreadGoalRecord {
+fn legacy_goal_record(status: &str, objective: &str) -> coding_assistant_state::ThreadGoalRecord {
     serde_json::from_value(
         json!({"thread_id":"legacy","goal_id":"old-goal","objective":objective,
         "status":status,"token_budget":1000,"tokens_used":137,"time_used_seconds":23,
@@ -1309,9 +1309,9 @@ async fn legacy_goal_remains_visible_and_cannot_silently_restart_or_be_replaced(
     let before = store.snapshot_legacy_thread_history("legacy").unwrap();
     assert_eq!(
         before.goal.as_ref().unwrap().status,
-        codewhale_protocol::ThreadGoalStatus::Active
+        coding_assistant_protocol::ThreadGoalStatus::Active
     );
-    let request = ThreadRequest::GoalGet(codewhale_protocol::ThreadGoalGetParams {
+    let request = ThreadRequest::GoalGet(coding_assistant_protocol::ThreadGoalGetParams {
         thread_id: "legacy".into(),
     });
     let result = handle(&state, request.clone()).await.unwrap();
@@ -1327,7 +1327,7 @@ async fn legacy_goal_remains_visible_and_cannot_silently_restart_or_be_replaced(
     assert_eq!(recovered.token_budget, Some(1000));
     assert_eq!(
         recovered.status,
-        codewhale_protocol::ThreadGoalStatus::Paused
+        coding_assistant_protocol::ThreadGoalStatus::Paused
     );
     assert_eq!(recovered.pause_reason, None);
     assert_eq!(
@@ -1412,7 +1412,7 @@ async fn conflicting_existing_owner_goal_is_visible_refusal_without_empty_alias(
     existing["thread_id"] = json!("canonical-1");
     existing["goal_id"] = json!("owned-goal");
     *fake.goal.lock().await = Some(existing.clone());
-    let request = ThreadRequest::GoalGet(codewhale_protocol::ThreadGoalGetParams {
+    let request = ThreadRequest::GoalGet(coding_assistant_protocol::ThreadGoalGetParams {
         thread_id: "legacy".into(),
     });
     let error = handle(&state, request).await.unwrap_err();

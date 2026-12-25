@@ -96,7 +96,7 @@ async fn an_unbound_official_go_client_cannot_send_after_an_account_refresh() {
         "#,
     )
     .expect("Go configuration");
-    let client = CodewhaleClient::for_catalog_refresh(&config).expect("listing client");
+    let client = CodingAssistantClient::for_catalog_refresh(&config).expect("listing client");
     assert!(client.go_route.is_none());
     let request = client.http_client.post("http://127.0.0.1:1");
     let refused = client
@@ -279,7 +279,7 @@ fn limits_a_generic_route_keeps_the_limits_its_listing_states() {
 
 #[test]
 fn siwc_refresh_rotates_atomically_and_rejects_a_different_account() {
-    codewhale_runtime::oauth::test_support::siwc_refresh_rotates_atomically_and_rejects_a_different_account(|config| CodewhaleClient::new(config).unwrap().chatgpt_reasoning_api);
+    coding_assistant_runtime::oauth::test_support::siwc_refresh_rotates_atomically_and_rejects_a_different_account(|config| CodingAssistantClient::new(config).unwrap().chatgpt_reasoning_api);
 }
 
 #[test]

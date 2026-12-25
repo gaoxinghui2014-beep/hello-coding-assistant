@@ -171,7 +171,7 @@ pub(super) async fn read_body_capped(
     response: reqwest::Response,
     max_bytes: usize,
 ) -> Result<String> {
-    let buf = codewhale_util::utils::read_response_body_capped(response, max_bytes)
+    let buf = coding_assistant_util::utils::read_response_body_capped(response, max_bytes)
         .await
         .map_err(|error| anyhow::anyhow!("MCP {error:#}"))?;
     Ok(String::from_utf8_lossy(&buf).into_owned())
@@ -205,7 +205,7 @@ fn unauthorized_session_hint(oauth_configured: bool) -> &'static str {
 mod tests {
     use super::{oauth_refresh_failed_hint, unauthorized_session_hint};
     use crate::mcp::http_client::McpHttpAuth;
-    use codewhale_mcp::config::McpServerConfig;
+    use coding_assistant_mcp::config::McpServerConfig;
 
     fn server_config(json: serde_json::Value) -> McpServerConfig {
         serde_json::from_value(json).expect("MCP server config fixture")

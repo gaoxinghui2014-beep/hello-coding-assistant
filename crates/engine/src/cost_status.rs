@@ -1,6 +1,6 @@
 //! Usage projections and source attribution receipts.
 
-use codewhale_runtime::safe_label::{safe_receipt_field, sanitize_persisted_route_label};
+use coding_assistant_runtime::safe_label::{safe_receipt_field, sanitize_persisted_route_label};
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -8,8 +8,8 @@ use chrono::{DateTime, Utc};
 
 use crate::pricing::{CostEstimate, TurnCostAudit};
 use crate::route_billing::BillingPresentation;
-use codewhale_config::ProviderKind;
-use codewhale_models::Usage;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::Usage;
 
 pub const MAX_USAGE_SOURCE_FINGERPRINTS: usize = 4_096;
 
@@ -227,7 +227,7 @@ pub struct EffectiveRouteEnvelope {
     pub billing_surface: Option<String>,
     pub endpoint_fingerprint: Option<String>,
     /// Frozen provider-live or signed cloud rates captured from the exact catalog scope
-    /// at CodeWhale's pre-permit application-dispatch boundary. Legacy
+    /// at Coding Assistant's pre-permit application-dispatch boundary. Legacy
     /// receipts omit this and therefore cannot meter a reviewed custom route
     /// retroactively.
     pub provider_live_pricing: Option<crate::provider_catalog_live::ProviderLivePricingQuote>,
@@ -246,7 +246,7 @@ struct EffectiveRouteEnvelopeWire {
     billing_surface: Option<String>,
     endpoint_fingerprint: Option<String>,
     /// Frozen provider-live or signed cloud rates captured from the exact catalog scope
-    /// at CodeWhale's pre-permit application-dispatch boundary. Legacy
+    /// at Coding Assistant's pre-permit application-dispatch boundary. Legacy
     /// receipts omit this and therefore cannot meter a reviewed custom route
     /// retroactively.
     #[serde(
@@ -265,7 +265,7 @@ impl<'de> serde::Deserialize<'de> for EffectiveRouteEnvelope {
         D: serde::Deserializer<'de>,
     {
         let wire = <EffectiveRouteEnvelopeWire as serde::Deserialize>::deserialize(deserializer)?;
-        let provider = codewhale_config::descriptors::kind_from_tui_wire_tag(
+        let provider = coding_assistant_config::descriptors::kind_from_tui_wire_tag(
             &wire.provider,
             &wire.provider_identity,
         )
@@ -296,7 +296,7 @@ impl serde::Serialize for EffectiveRouteEnvelope {
             "EffectiveRouteEnvelope",
             8 + usize::from(route.openrouter_vendor.is_some()),
         )?;
-        let provider = codewhale_config::descriptors::tui_wire_tag_for_route(
+        let provider = coding_assistant_config::descriptors::tui_wire_tag_for_route(
             route.provider,
             &route.provider_identity,
         )
@@ -365,7 +365,7 @@ impl EffectiveRouteEnvelope {
 
     #[cfg(any(test, feature = "test-support"))]
     pub fn capture(
-        config: Option<&codewhale_runtime::config::Config>,
+        config: Option<&coding_assistant_runtime::config::Config>,
         provider: ProviderKind,
         provider_identity: impl Into<String>,
         model: impl Into<String>,
@@ -385,8 +385,8 @@ impl EffectiveRouteEnvelope {
 
     #[must_use]
     pub fn from_admitted(
-        config: Option<&codewhale_runtime::config::Config>,
-        identity: &codewhale_runtime::config::ProviderIdentity,
+        config: Option<&coding_assistant_runtime::config::Config>,
+        identity: &coding_assistant_runtime::config::ProviderIdentity,
         model: impl Into<String>,
         base_url: Option<&str>,
         dispatched_at: DateTime<Utc>,
@@ -405,8 +405,8 @@ impl EffectiveRouteEnvelope {
 
     fn from_facts(
         admission: Option<(
-            &codewhale_runtime::config::Config,
-            &codewhale_runtime::config::ProviderIdentity,
+            &coding_assistant_runtime::config::Config,
+            &coding_assistant_runtime::config::ProviderIdentity,
         )>,
         facts: (ProviderKind, &str),
         model: impl Into<String>,
@@ -504,7 +504,7 @@ impl EffectiveRouteEnvelope {
             self.endpoint_fingerprint.as_deref(),
         );
         let declared_quote = self.provider_live_pricing.as_ref().filter(|quote| {
-            quote.provenance == codewhale_config::pricing::PricingProvenance::UserOverride
+            quote.provenance == coding_assistant_config::pricing::PricingProvenance::UserOverride
                 && self
                     .endpoint_fingerprint
                     .as_deref()
@@ -1686,7 +1686,7 @@ impl NativeUsageSource {
     pub fn response_record(
         &self,
         route: &EffectiveRouteEnvelope,
-        response: &anyhow::Result<codewhale_models::MessageResponse>,
+        response: &anyhow::Result<coding_assistant_models::MessageResponse>,
         wire: &crate::llm_client::OutboundWireObservationBatch,
     ) -> RuntimeUsageRecord {
         let empty = Usage::default();
@@ -1764,7 +1764,7 @@ impl RuntimeUsageRecord {
     pub fn digest(&self) -> std::io::Result<String> {
         use sha2::Digest as _;
         let bytes = serde_json::to_vec(&self.persisted()).map_err(std::io::Error::other)?;
-        Ok(codewhale_runtime::hashing::hex_bytes(sha2::Sha256::digest(
+        Ok(coding_assistant_runtime::hashing::hex_bytes(sha2::Sha256::digest(
             bytes,
         )))
     }
@@ -2019,7 +2019,7 @@ pub struct RuntimeDecisionReceipt {
     pub usage_complete: bool,
     pub shadow: bool,
     pub valid_answers: bool,
-    pub evidence: codewhale_models::auto_route_evidence::AutoRouteDecisionEvidence,
+    pub evidence: coding_assistant_models::auto_route_evidence::AutoRouteDecisionEvidence,
 }
 
 impl RuntimeDecisionReceipt {
@@ -2097,7 +2097,7 @@ pub type RuntimeUsageDropSink = Arc<dyn Fn(RuntimeUsageDropRecord) -> bool + Sen
 pub fn decision_receipt_fixture(source_id: &str) -> RuntimeDecisionReceipt {
     let mut route = EffectiveRouteEnvelope::capture(
         None,
-        codewhale_config::ProviderKind::Custom,
+        coding_assistant_config::ProviderKind::Custom,
         "typesafe",
         "jev-latest",
         Some("https://api.typesafe.ai/v1"),
@@ -2115,7 +2115,7 @@ pub fn decision_receipt_fixture(source_id: &str) -> RuntimeDecisionReceipt {
         usage_complete: true,
         shadow: true,
         valid_answers: false,
-        evidence: codewhale_models::auto_route_evidence::AutoRouteDecisionEvidence {
+        evidence: coding_assistant_models::auto_route_evidence::AutoRouteDecisionEvidence {
             choice: "invalid".to_string(),
             probabilities_bp: Default::default(),
             confidence_bp: 0,
@@ -2167,7 +2167,7 @@ pub fn usage_source_fingerprint(source_id: &str) -> String {
     if fingerprint.len() == 64 && fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return fingerprint.to_ascii_lowercase();
     }
-    codewhale_config::catalog::base_url_fingerprint(source_id)
+    coding_assistant_config::catalog::base_url_fingerprint(source_id)
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -2430,7 +2430,7 @@ pub fn endpoint_fingerprint(base_url: &str) -> Option<String> {
     parsed.set_query(None);
     parsed.set_fragment(None);
     let canonical = parsed.as_str().trim_end_matches('/');
-    Some(codewhale_config::catalog::base_url_fingerprint(canonical))
+    Some(coding_assistant_config::catalog::base_url_fingerprint(canonical))
 }
 
 /// Currency tag for a receipt, derived from authoritative currency coverage —
@@ -2544,7 +2544,7 @@ pub async fn try_record_runtime_usage_async(
     let record = record.clone();
     #[cfg(any(test, feature = "test-support"))]
     let test_origin = test_cost_scope_id();
-    codewhale_runtime::runtime_control::owner_work(move || {
+    coding_assistant_runtime::runtime_control::owner_work(move || {
         #[cfg(any(test, feature = "test-support"))]
         let _binding = bind_test_cost_scope(test_origin);
         record_runtime_usage(scope, origin.as_ref(), &record);
@@ -2996,7 +2996,7 @@ mod tests {
     use crate::usage_persistence::*;
 
     fn configured_fixture_receipt() -> (
-        codewhale_runtime::config::Config,
+        coding_assistant_runtime::config::Config,
         EffectiveRouteEnvelope,
         Usage,
     ) {
@@ -3026,7 +3026,7 @@ mod tests {
         let audit = receipt.audit(&usage);
         assert_eq!(
             audit.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::UserOverride)
+            Some(coding_assistant_config::pricing::PricingProvenance::UserOverride)
         );
         assert!((audit.estimate.unwrap().usd - 2.0).abs() < 1e-12);
         let frozen: EffectiveRouteEnvelope =
@@ -3096,7 +3096,7 @@ mod tests {
             crate::route_runtime::resolve_runtime_route(&config, ProviderKind::Deepseek, Some(id))
                 .unwrap();
         let client =
-            crate::client::CodewhaleClient::from_candidate(&config, &route.candidate).unwrap();
+            crate::client::CodingAssistantClient::from_candidate(&config, &route.candidate).unwrap();
         config.custom_models.as_mut().unwrap()[0]
             .cost
             .as_mut()
@@ -3119,7 +3119,7 @@ mod tests {
     fn openrouter_declared_config(
         extra: &str,
         vendor: Option<&str>,
-    ) -> codewhale_runtime::config::Config {
+    ) -> coding_assistant_runtime::config::Config {
         let vendor = vendor.map_or_else(String::new, |vendor| format!("vendor = \"{vendor}\"\n"));
         toml::from_str(&format!(
             "provider = \"openrouter\"\ntelemetry = false\n\n\
@@ -3127,21 +3127,21 @@ mod tests {
              base_url = \"{base}\"\nid = \"{DECLARED_OPENROUTER_MODEL}\"\n{extra}\n\n\
              [providers.openrouter]\nbase_url = \"{base}\"\n\
              api_key = \"fixture-not-a-provider-credential\"\n{vendor}",
-            base = codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+            base = coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         ))
         .expect("declared OpenRouter config")
     }
 
     fn declared_openrouter_client(
-        config: &codewhale_runtime::config::Config,
-    ) -> crate::client::CodewhaleClient {
+        config: &coding_assistant_runtime::config::Config,
+    ) -> crate::client::CodingAssistantClient {
         let route = crate::route_runtime::resolve_runtime_route(
             config,
             ProviderKind::Openrouter,
             Some(DECLARED_OPENROUTER_MODEL),
         )
         .expect("declared OpenRouter route");
-        crate::client::CodewhaleClient::from_candidate(config, &route.candidate)
+        crate::client::CodingAssistantClient::from_candidate(config, &route.candidate)
             .expect("declared OpenRouter client")
     }
 
@@ -3154,14 +3154,14 @@ mod tests {
     fn main_turn_rateless_declaration_yields_to_the_endpoint_catalog_price() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated catalog home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         let _live = crate::provider_lake::lock_live_snapshot();
         crate::provider_lake::clear_live_snapshot();
 
         let fingerprint = endpoint_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         )
         .expect("official endpoint");
         let now = u64::try_from(Utc::now().timestamp()).expect("timestamp");
@@ -3170,7 +3170,7 @@ mod tests {
             "cost = { input = 0.4, output = 1.6 }",
             None,
         ));
-        let quote_for = |client: &crate::client::CodewhaleClient| {
+        let quote_for = |client: &crate::client::CodingAssistantClient| {
             crate::client::main_turn_pricing_quote_at(
                 Some(client),
                 ProviderKind::Openrouter,
@@ -3186,7 +3186,7 @@ mod tests {
         let frozen = quote_for(&rateless);
         assert_eq!(
             frozen.provenance,
-            codewhale_config::pricing::PricingProvenance::UserOverride
+            coding_assistant_config::pricing::PricingProvenance::UserOverride
         );
         assert!(!frozen.carries_rates());
 
@@ -3199,7 +3199,7 @@ mod tests {
         let catalog = quote_for(&rateless);
         assert_eq!(
             catalog.provenance,
-            codewhale_config::pricing::PricingProvenance::ProviderLive
+            coding_assistant_config::pricing::PricingProvenance::ProviderLive
         );
         assert_eq!(catalog.input_per_million.as_deref(), Some("1.25"));
         assert_eq!(catalog.output_per_million.as_deref(), Some("5"));
@@ -3208,7 +3208,7 @@ mod tests {
         let explicit = quote_for(&declared);
         assert_eq!(
             explicit.provenance,
-            codewhale_config::pricing::PricingProvenance::UserOverride
+            coding_assistant_config::pricing::PricingProvenance::UserOverride
         );
         assert_eq!(explicit.input_per_million.as_deref(), Some("0.4"));
         assert_eq!(explicit.output_per_million.as_deref(), Some("1.6"));
@@ -3221,7 +3221,7 @@ mod tests {
     fn openrouter_vendor_pin_is_priced_by_an_explicit_declared_rate() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated catalog home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         let _live = crate::provider_lake::lock_live_snapshot();
@@ -3238,7 +3238,7 @@ mod tests {
                 ProviderKind::Openrouter,
                 "openrouter",
                 DECLARED_OPENROUTER_MODEL,
-                Some(codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL),
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL),
                 Utc::now(),
             )
         };
@@ -3249,7 +3249,7 @@ mod tests {
         assert_eq!(audit.unpriced_reason, None, "{audit:?}");
         assert_eq!(
             audit.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::UserOverride)
+            Some(coding_assistant_config::pricing::PricingProvenance::UserOverride)
         );
         let usd = audit.estimate.expect("declared estimate").usd;
         assert!((usd - 2.0).abs() < 1e-12, "{usd}");
@@ -3276,7 +3276,7 @@ mod tests {
         model: &str,
         fingerprint: &str,
         fetched_at: u64,
-    ) -> codewhale_config::catalog::ProviderCatalogDelta {
+    ) -> coding_assistant_config::catalog::ProviderCatalogDelta {
         priced_provider_delta_with_rates(provider, model, fingerprint, fetched_at, 1.25, 5.0)
     }
 
@@ -3287,16 +3287,16 @@ mod tests {
         fetched_at: u64,
         input: f64,
         output: f64,
-    ) -> codewhale_config::catalog::ProviderCatalogDelta {
-        codewhale_config::catalog::ProviderCatalogDelta {
+    ) -> coding_assistant_config::catalog::ProviderCatalogDelta {
+        coding_assistant_config::catalog::ProviderCatalogDelta {
             provider: provider.to_string(),
             base_url_fingerprint: fingerprint.to_string(),
             fetched_at,
-            offerings: vec![codewhale_config::catalog::CatalogOffering {
+            offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                 provider: provider.to_string(),
                 wire_model_id: model.to_string(),
                 endpoint_key: "chat".to_string(),
-                cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                     input: Some(input),
                     output: Some(output),
                     cache_read: Some(0.25),
@@ -3373,7 +3373,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3381,11 +3381,11 @@ mod tests {
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("nonnegative timestamp");
         let model = "synthetic-baseten-priced-model";
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::catalog::BASETEN_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
         );
         crate::provider_catalog_live::record_success(priced_provider_delta(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             fetched_at,
@@ -3396,7 +3396,7 @@ mod tests {
         };
 
         let exact = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             RouteBillingMode::Unknown,
@@ -3406,7 +3406,7 @@ mod tests {
         assert!(exact.is_priced(), "{exact:?}");
         assert_eq!(
             exact.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::ProviderLive)
+            Some(coding_assistant_config::pricing::PricingProvenance::ProviderLive)
         );
         assert_eq!(exact.estimate.expect("priced").usd, 1.25);
 
@@ -3426,7 +3426,7 @@ mod tests {
         assert!(alias_audit.is_priced(), "{alias_audit:?}");
         assert_eq!(
             alias_audit.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::ProviderLive)
+            Some(coding_assistant_config::pricing::PricingProvenance::ProviderLive)
         );
         assert_eq!(alias_audit.estimate.expect("priced").usd, 1.25);
 
@@ -3448,9 +3448,9 @@ mod tests {
         );
 
         let wrong_fingerprint =
-            codewhale_config::catalog::base_url_fingerprint("https://proxy.example/v1");
+            coding_assistant_config::catalog::base_url_fingerprint("https://proxy.example/v1");
         let wrong_endpoint = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &wrong_fingerprint,
             RouteBillingMode::Metered,
@@ -3469,7 +3469,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3477,11 +3477,11 @@ mod tests {
         let now = Utc::now();
         let now_unix = u64::try_from(now.timestamp()).expect("nonnegative timestamp");
         let model = "synthetic-baseten-status-model";
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::catalog::BASETEN_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
         );
         let unknown_route = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             RouteBillingMode::Unknown,
@@ -3512,13 +3512,13 @@ mod tests {
             .saturating_sub(crate::provider_catalog_live::DEFAULT_PROVIDER_CATALOG_TTL_SECS)
             .saturating_sub(1);
         crate::provider_catalog_live::record_success(priced_provider_delta(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             stale_at,
         ));
         let stale_route = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             RouteBillingMode::Unknown,
@@ -3533,18 +3533,18 @@ mod tests {
         );
 
         crate::provider_catalog_live::record_success(priced_provider_delta(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             now_unix,
         ));
         crate::provider_catalog_live::record_failure(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             &fingerprint,
-            codewhale_config::catalog::CatalogRefreshError::Network,
+            coding_assistant_config::catalog::CatalogRefreshError::Network,
         );
         let failed_route = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             RouteBillingMode::Unknown,
@@ -3564,7 +3564,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3576,18 +3576,18 @@ mod tests {
                 ProviderKind::Openrouter,
                 ProviderKind::Openrouter.as_str(),
                 "synthetic-openrouter-frozen-price",
-                codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
                 ),
                 crate::pricing::AGGREGATOR_BILLING_SURFACE,
                 RouteBillingMode::Metered,
             ),
             (
                 ProviderKind::Custom,
-                codewhale_config::catalog::BASETEN_PROVIDER_ID,
+                coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
                 "synthetic-baseten-frozen-price",
-                codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::catalog::BASETEN_BASE_URL,
+                coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::catalog::BASETEN_BASE_URL,
                 ),
                 crate::pricing::UNCLASSIFIED_BILLING_SURFACE,
                 RouteBillingMode::Unknown,
@@ -3652,7 +3652,7 @@ mod tests {
             crate::provider_catalog_live::record_failure(
                 identity,
                 &fingerprint,
-                codewhale_config::catalog::CatalogRefreshError::Unauthorized,
+                coding_assistant_config::catalog::CatalogRefreshError::Unauthorized,
             );
             if provider == ProviderKind::Custom {
                 // Baseten's same URL can represent another account after a key
@@ -3660,7 +3660,7 @@ mod tests {
                 let _new_key_refresh = crate::provider_catalog_live::begin_refresh_for_identity(
                     provider,
                     identity,
-                    codewhale_config::catalog::BASETEN_BASE_URL,
+                    coding_assistant_config::catalog::BASETEN_BASE_URL,
                 );
             }
 
@@ -3690,7 +3690,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3702,18 +3702,18 @@ mod tests {
                 ProviderKind::Openrouter,
                 ProviderKind::Openrouter.as_str(),
                 "synthetic-openrouter-legacy",
-                &codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                &coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
                 ),
                 Some(crate::pricing::AGGREGATOR_BILLING_SURFACE),
                 RouteBillingMode::Metered,
                 now,
             ),
             custom_usage_envelope(
-                codewhale_config::catalog::BASETEN_PROVIDER_ID,
+                coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
                 "synthetic-baseten-legacy",
-                &codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::catalog::BASETEN_BASE_URL,
+                &coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::catalog::BASETEN_BASE_URL,
                 ),
                 RouteBillingMode::Unknown,
                 now,
@@ -3753,7 +3753,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3761,8 +3761,8 @@ mod tests {
         let dispatched_at = Utc::now();
         let fetched_at = u64::try_from(dispatched_at.timestamp()).expect("timestamp");
         let model = "qwen/qwen3.8-flash";
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         );
         let mut delta = priced_provider_delta_with_rates(
             "openrouter",
@@ -3810,7 +3810,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3818,8 +3818,8 @@ mod tests {
         let dispatched_at = Utc::now();
         let fetched_at = u64::try_from(dispatched_at.timestamp()).expect("timestamp");
         let model = "qwen/qwen3.8-flash";
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         );
         let route = provider_live_usage_envelope(
             ProviderKind::Openrouter,
@@ -3850,7 +3850,7 @@ mod tests {
         );
         assert_eq!(
             offline.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::ModelsDevBundled)
+            Some(coding_assistant_config::pricing::PricingProvenance::ModelsDevBundled)
         );
 
         // A later mutable refresh cannot change a turn that had no quote at
@@ -3878,7 +3878,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -3892,18 +3892,18 @@ mod tests {
                 ProviderKind::Openrouter,
                 ProviderKind::Openrouter.as_str(),
                 "synthetic-openrouter-future",
-                codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+                coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
                 ),
                 crate::pricing::AGGREGATOR_BILLING_SURFACE,
                 RouteBillingMode::Metered,
             ),
             (
                 ProviderKind::Custom,
-                codewhale_config::catalog::BASETEN_PROVIDER_ID,
+                coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
                 "synthetic-baseten-future",
-                codewhale_config::catalog::base_url_fingerprint(
-                    codewhale_config::catalog::BASETEN_BASE_URL,
+                coding_assistant_config::catalog::base_url_fingerprint(
+                    coding_assistant_config::catalog::BASETEN_BASE_URL,
                 ),
                 crate::pricing::UNCLASSIFIED_BILLING_SURFACE,
                 RouteBillingMode::Unknown,
@@ -3979,7 +3979,7 @@ mod tests {
 
             let mut wrong_endpoint = captured;
             wrong_endpoint.endpoint_fingerprint = Some(
-                codewhale_config::catalog::base_url_fingerprint("https://proxy.example/v1"),
+                coding_assistant_config::catalog::base_url_fingerprint("https://proxy.example/v1"),
             );
             assert_eq!(
                 wrong_endpoint.audit(&usage).unpriced_reason,
@@ -3997,7 +3997,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -4005,17 +4005,17 @@ mod tests {
         let now = Utc::now();
         let fetched_at = u64::try_from(now.timestamp()).expect("nonnegative timestamp");
         let model = "synthetic-baseten-serialized-quote";
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::catalog::BASETEN_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
         );
         crate::provider_catalog_live::record_success(priced_provider_delta(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             fetched_at,
         ));
         let route = custom_usage_envelope(
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
             model,
             &fingerprint,
             RouteBillingMode::Unknown,
@@ -4028,7 +4028,7 @@ mod tests {
         assert!(serialized.contains("catalog_revision"));
         assert!(serialized.contains("input_per_million"));
         for secret in [
-            codewhale_config::catalog::BASETEN_BASE_URL,
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
             "api_key",
             "Bearer ",
         ] {
@@ -4172,12 +4172,12 @@ mod tests {
 
     fn deepseek() -> BackgroundRoute<'static> {
         BackgroundRoute::new(ProviderKind::Deepseek, "deepseek-v4-flash").with_base_url(Some(
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
         ))
     }
 
     fn deepseek_envelope() -> EffectiveRouteEnvelope {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let identity = config
             .active_provider_identity()
             .expect("captured DeepSeek identity");
@@ -4185,7 +4185,7 @@ mod tests {
             Some(&config),
             &identity,
             "deepseek-v4-flash",
-            Some(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
             Utc::now(),
         )
     }
@@ -4374,7 +4374,7 @@ mod tests {
     fn openrouter_vendor_pin_does_not_inherit_aggregate_catalog_price() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("isolated catalog home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         let _live = crate::provider_lake::lock_live_snapshot();
@@ -4461,7 +4461,7 @@ mod tests {
     fn openrouter_vendor_pin_survives_envelope_and_child_metadata_persistence() {
         let mut config = {
             let __cw_config_init_0_0 = Some("openrouter".to_string());
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_0_value.provider = __cw_config_init_0_0;
             __cw_config_init_0_value
@@ -4535,12 +4535,12 @@ mod tests {
             metadata["child_request_usages"] = malformed;
             let decoded = child_usage_from_metadata(&metadata).unwrap();
             assert!(matches!(
-                codewhale_config::pricing::OfferingPricing::default()
+                coding_assistant_config::pricing::OfferingPricing::default()
                     .quote_cost(&crate::pricing::token_usage_for_pricing(&decoded)),
-                Err(codewhale_config::pricing::PricingQuoteError::InvalidUsage)
+                Err(coding_assistant_config::pricing::PricingQuoteError::InvalidUsage)
             ));
         }
-        let pricing = codewhale_config::pricing::OfferingPricing {
+        let pricing = coding_assistant_config::pricing::OfferingPricing {
             input_per_million: Some(1.0),
             output_per_million: Some(0.0),
             context_tiers: vec![
@@ -5059,7 +5059,7 @@ mod tests {
         report(
             scope_token(),
             &BackgroundRoute::new(ProviderKind::Moonshot, "kimi-for-coding").with_base_url(Some(
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
             )),
             &small_usage(),
         );
@@ -5382,7 +5382,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _reset = ProviderCatalogTestReset;
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
@@ -5390,9 +5390,9 @@ mod tests {
         let now = Utc::now();
         let now_unix = u64::try_from(now.timestamp()).expect("nonnegative timestamp");
         let google_base = ProviderKind::Google.provider().default_base_url();
-        let google_fp = codewhale_config::catalog::base_url_fingerprint(google_base);
+        let google_fp = coding_assistant_config::catalog::base_url_fingerprint(google_base);
 
-        let google_roster = codewhale_config::catalog::ProviderCatalogDelta {
+        let google_roster = coding_assistant_config::catalog::ProviderCatalogDelta {
             provider: "google".to_string(),
             base_url_fingerprint: google_fp.clone(),
             fetched_at: now_unix,
@@ -5403,11 +5403,11 @@ mod tests {
                 "models/gemini-4-neon",
             ]
             .into_iter()
-            .map(|id| codewhale_config::catalog::CatalogOffering {
+            .map(|id| coding_assistant_config::catalog::CatalogOffering {
                 provider: "google".to_string(),
                 wire_model_id: id.to_string(),
                 endpoint_key: "chat".to_string(),
-                source: codewhale_config::catalog::CatalogSource::Live {
+                source: coding_assistant_config::catalog::CatalogSource::Live {
                     base_url_fingerprint: google_fp.clone(),
                     fetched_at: now_unix,
                 },
@@ -5417,7 +5417,7 @@ mod tests {
         };
         assert_eq!(
             crate::provider_catalog_live::record_success(google_roster),
-            codewhale_config::catalog::CatalogStatus::Fresh
+            coding_assistant_config::catalog::CatalogStatus::Fresh
         );
 
         let google_usage = Usage {
@@ -5482,36 +5482,36 @@ mod tests {
             assert_eq!(probe.unpriced_reason, None, "{model} roster probe");
         }
 
-        let live_models_dev = codewhale_config::catalog::CatalogSnapshot {
+        let live_models_dev = coding_assistant_config::catalog::CatalogSnapshot {
             offerings: vec![
-                codewhale_config::catalog::CatalogOffering {
+                coding_assistant_config::catalog::CatalogOffering {
                     provider: "google".to_string(),
                     wire_model_id: "gemini-4-neon".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(3.0),
                         output: Some(15.0),
                         cache_read: Some(0.15),
                         input_audio: Some(3.0),
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::ModelsDevLive {
+                    source: coding_assistant_config::catalog::CatalogSource::ModelsDevLive {
                         fetched_at: now_unix,
                     },
                     ..Default::default()
                 },
-                codewhale_config::catalog::CatalogOffering {
+                coding_assistant_config::catalog::CatalogOffering {
                     provider: "google".to_string(),
                     wire_model_id: "gemini-4-carbon".to_string(),
                     endpoint_key: "chat".to_string(),
-                    cost: Some(codewhale_config::models_dev::ModelsDevCost {
+                    cost: Some(coding_assistant_config::models_dev::ModelsDevCost {
                         input: Some(2.0),
                         output: Some(10.0),
                         cache_read: Some(0.1),
                         input_audio: Some(2.0),
                         ..Default::default()
                     }),
-                    source: codewhale_config::catalog::CatalogSource::ModelsDevLive {
+                    source: coding_assistant_config::catalog::CatalogSource::ModelsDevLive {
                         fetched_at: now_unix.saturating_sub(
                             crate::provider_catalog_live::DEFAULT_PROVIDER_CATALOG_TTL_SECS + 60,
                         ),
@@ -5538,7 +5538,7 @@ mod tests {
             assert!(audit.usd_priced, "{model}: {audit:?}");
             assert_eq!(
                 audit.provenance,
-                Some(codewhale_config::pricing::PricingProvenance::ModelsDevLive)
+                Some(coding_assistant_config::pricing::PricingProvenance::ModelsDevLive)
             );
             assert!(
                 (audit.estimate.expect("priced").usd - expected_neon).abs() < 1e-12,
@@ -5557,7 +5557,7 @@ mod tests {
         assert!(stale_audit.usd_priced, "{stale_audit:?}");
         assert_eq!(
             stale_audit.provenance,
-            Some(codewhale_config::pricing::PricingProvenance::ModelsDevBundled)
+            Some(coding_assistant_config::pricing::PricingProvenance::ModelsDevBundled)
         );
 
         for (provider, identity, model, base_url) in [
@@ -5598,7 +5598,7 @@ mod tests {
                 "https://api.stepfun.ai/v1",
             ),
         ] {
-            let api_key_config = codewhale_runtime::config::Config::default();
+            let api_key_config = coding_assistant_runtime::config::Config::default();
             let route = if provider == ProviderKind::Anthropic {
                 let observed = EffectiveRouteEnvelope::capture_observed(
                     provider,

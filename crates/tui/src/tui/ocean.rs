@@ -1,4 +1,4 @@
-//! Terminal-native underwater field for the Codewhale transcript.
+//! Terminal-native underwater field for the Coding Assistant transcript.
 //!
 //! The field is atmosphere, never content: ordinary shell cells share its
 //! water column while semantic surfaces such as selections, errors, and code
@@ -11,13 +11,13 @@ mod launch;
 
 use std::time::Duration;
 
-use codewhale_ratatui::{
+use coding_assistant_ratatui::{
     MotionMode, OceanColumn as NativeColumn, OceanPhase, OceanRamp as NativeRamp,
 };
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 
 use crate::tui::underwater::ShellPhase;
-use codewhale_palette::UiTheme;
+use coding_assistant_palette::UiTheme;
 
 /// Minimum empty-water size that earns decorative ambient life when the
 /// underwater theme is selected. Below this, content and controls own
@@ -156,7 +156,7 @@ pub struct OceanColumn {
     /// Fixed-point (0..=1000) life presence; keeps `Eq` derivable.
     presence: u16,
     context_percent: u8,
-    paint_caps: Option<codewhale_ratatui::Caps>,
+    paint_caps: Option<coding_assistant_ratatui::Caps>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -256,13 +256,13 @@ impl OceanColumn {
     pub(crate) fn still_room(
         viewport: Rect,
         ui: &UiTheme,
-        caps: Option<codewhale_ratatui::Caps>,
+        caps: Option<coding_assistant_ratatui::Caps>,
     ) -> Option<Self> {
         let ramp = OceanRamp::for_theme(ui)?;
         Some(
             Self::new(ramp, viewport, 0, None, ShellPhase::Idle, false, 0, 0)
                 .with_paint_caps(caps)
-                .with_directional_light(*ui == codewhale_palette::UNDERWATER_UI_THEME),
+                .with_directional_light(*ui == coding_assistant_palette::UNDERWATER_UI_THEME),
         )
     }
 
@@ -362,23 +362,23 @@ impl OceanColumn {
 
     /// Borrowed backend facts for this render snapshot; no detector or store.
     #[must_use]
-    pub fn with_paint_caps(mut self, caps: Option<codewhale_ratatui::Caps>) -> Self {
+    pub fn with_paint_caps(mut self, caps: Option<coding_assistant_ratatui::Caps>) -> Self {
         self.paint_caps = caps;
         self
     }
 
-    pub(crate) fn paint_theme(self, ground: Color) -> Option<codewhale_ratatui::Theme> {
+    pub(crate) fn paint_theme(self, ground: Color) -> Option<coding_assistant_ratatui::Theme> {
         let mut caps = self.paint_caps?;
         // Equality-matched opaque ground is actual pane evidence. A terminal
         // Reset/named ink supplies no RGB evidence; an OS hint cannot fill it.
-        caps.appearance = codewhale_ratatui::detect::appearance_for_background(ground)?;
-        if caps.appearance != codewhale_ratatui::detect::Appearance::Dark {
+        caps.appearance = coding_assistant_ratatui::detect::appearance_for_background(ground)?;
+        if caps.appearance != coding_assistant_ratatui::detect::Appearance::Dark {
             return None;
         }
         Some(
-            codewhale_ratatui::Theme::new(caps)
-                .ground(codewhale_ratatui::Ground::Ocean)
-                .tui_palette(codewhale_ratatui::TuiPalette::Underwater),
+            coding_assistant_ratatui::Theme::new(caps)
+                .ground(coding_assistant_ratatui::Ground::Ocean)
+                .tui_palette(coding_assistant_ratatui::TuiPalette::Underwater),
         )
     }
 
@@ -390,9 +390,9 @@ impl OceanColumn {
         ui_theme: &UiTheme,
         protected: &[Rect],
     ) {
-        let facts = codewhale_ratatui::ocean::OceanPaintFacts {
+        let facts = coding_assistant_ratatui::ocean::OceanPaintFacts {
             protected,
-            ..codewhale_ratatui::ocean::OceanPaintFacts::new(background)
+            ..coding_assistant_ratatui::ocean::OceanPaintFacts::new(background)
         };
         self.paint_native(area, buf, ui_theme, &facts);
     }
@@ -402,9 +402,9 @@ impl OceanColumn {
         area: Rect,
         buf: &mut Buffer,
         ui_theme: &UiTheme,
-        facts: &codewhale_ratatui::ocean::OceanPaintFacts<'_>,
+        facts: &coding_assistant_ratatui::ocean::OceanPaintFacts<'_>,
     ) {
-        if ui_theme.name != codewhale_palette::UNDERWATER_UI_THEME.name {
+        if ui_theme.name != coding_assistant_palette::UNDERWATER_UI_THEME.name {
             return;
         }
         let Some(theme) = self.paint_theme(facts.ground) else {
@@ -414,7 +414,7 @@ impl OceanColumn {
             launch::paint(self, area, buf, theme.depth(), ui_theme, facts);
             return;
         }
-        let inks = codewhale_ratatui::ocean::OceanContrastInks {
+        let inks = coding_assistant_ratatui::ocean::OceanContrastInks {
             border: Some(ui_theme.border),
             border_strong: Some(ui_theme.text_hint),
             dim: Some(ui_theme.text_dim),
@@ -432,7 +432,7 @@ impl OceanColumn {
             && area.width >= AMBIENT_MIN_WIDTH
             && area.height >= AMBIENT_MIN_HEIGHT
         {
-            let caustics = codewhale_ratatui::ocean::OceanCausticFacts {
+            let caustics = coding_assistant_ratatui::ocean::OceanCausticFacts {
                 paint: *facts,
                 elapsed: Duration::from_millis((self.elapsed_ms % 1_000_000) as u64),
                 band_rows: (area.height / 2).clamp(4, 14),
@@ -447,15 +447,15 @@ impl OceanColumn {
     fn paint_matching(self, area: Rect, buf: &mut Buffer, background: Color) {
         let caps = crate::tui::color_compat::ColorCompatBackend::new(
             std::io::sink(),
-            codewhale_palette::ColorDepth::TrueColor,
-            codewhale_palette::PaletteMode::Dark,
+            coding_assistant_palette::ColorDepth::TrueColor,
+            coding_assistant_palette::PaletteMode::Dark,
         )
         .native_ocean_caps();
         self.with_paint_caps(Some(caps)).paint_matching_native(
             area,
             buf,
             background,
-            &codewhale_palette::UNDERWATER_UI_THEME,
+            &coding_assistant_palette::UNDERWATER_UI_THEME,
             &[],
         );
     }
@@ -468,13 +468,13 @@ impl OceanRamp {
         // other theme leaves the terminal's ground alone. A user-supplied
         // `background_color` rewrites the underwater surfaces through
         // `with_background_color` and remains the source of truth there.
-        if theme.name != codewhale_palette::UNDERWATER_UI_THEME.name {
+        if theme.name != coding_assistant_palette::UNDERWATER_UI_THEME.name {
             return None;
         }
 
-        let default = *theme == codewhale_palette::UNDERWATER_UI_THEME;
+        let default = *theme == coding_assistant_palette::UNDERWATER_UI_THEME;
         Some(Self {
-            // The authored Codewhale water column: unmistakably blue all the
+            // The authored Coding Assistant water column: unmistakably blue all the
             // way to the floor. These restrained ocean shades sit between the
             // shell's ink surfaces and its ambient blue, so the field gains
             // depth without becoming a saturated blue panel.
@@ -591,7 +591,7 @@ fn color((r, g, b): (u8, u8, u8)) -> Color {
 #[must_use]
 pub fn mix_colors(from: Color, to: Color, amount: f32) -> Color {
     match (rgb(from), rgb(to)) {
-        (Some(_), Some(_)) => codewhale_ratatui::color::mix_oklab(from, to, amount),
+        (Some(_), Some(_)) => coding_assistant_ratatui::color::mix_oklab(from, to, amount),
         _ => from,
     }
 }

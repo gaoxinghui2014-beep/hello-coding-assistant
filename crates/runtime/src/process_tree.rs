@@ -483,7 +483,7 @@ pub struct ContainedOutput {
 /// &`) keeps running, as it did with a bare `output()`. Only a dropped future
 /// or `stop` kills the tree. Until then the group is also listed for
 /// [`kill_contained_trees_for_exit`], because a terminating signal ends
-/// Codewhale through `process::exit`, where no destructor runs, and a child in
+/// Coding Assistant through `process::exit`, where no destructor runs, and a child in
 /// its own process group no longer receives the terminal's Ctrl+C itself.
 pub async fn contained_output_until(
     cmd: &mut tokio::process::Command,

@@ -5,20 +5,20 @@ use std::{
 };
 
 fn run(root: &Path, config: Option<&str>, args: &[&str]) -> String {
-    let bin = std::env::var_os("CARGO_BIN_EXE_codewhale")
+    let bin = std::env::var_os("CARGO_BIN_EXE_coding-assistant")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_codewhale")));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant")));
     let mut cmd = Command::new(bin);
     cmd.current_dir(root)
         .env_clear()
         .env("HOME", root)
         .env("USERPROFILE", root)
-        .env("CODEWHALE_HOME", root.join("state"))
-        .env("CODEWHALE_CONFIG_PATH", root.join("environment.toml"))
+        .env("CODING_ASSISTANT_HOME", root.join("state"))
+        .env("CODING_ASSISTANT_CONFIG_PATH", root.join("environment.toml"))
         .env("DEEPSEEK_CONFIG_PATH", root.join("older.toml"))
-        .env("CODEWHALE_SECRET_BACKEND", "file")
-        .env("CODEWHALE_TELEMETRY", "off")
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_TELEMETRY", "off")
         .env("NO_ANIMATIONS", "1");
     for name in ["PATH", "RUSTUP_HOME", "SystemRoot", "WINDIR"] {
         if let Some(value) = std::env::var_os(name) {
@@ -97,20 +97,20 @@ fn invalid_config_override_preserves_doctor_json_and_redacted_api_key_handoff() 
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     fs::create_dir(root.join("state")).unwrap();
-    let bin = std::env::var_os("CARGO_BIN_EXE_codewhale")
+    let bin = std::env::var_os("CARGO_BIN_EXE_coding-assistant")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_codewhale")));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant")));
     let build = || {
         let mut cmd = Command::new(&bin);
         cmd.current_dir(root)
             .env_clear()
             .env("HOME", root)
             .env("USERPROFILE", root)
-            .env("CODEWHALE_HOME", root.join("state"))
-            .env("CODEWHALE_CONFIG_PATH", format!("{SENTINEL}.toml"))
-            .env("CODEWHALE_SECRET_BACKEND", "file")
-            .env("CODEWHALE_TELEMETRY", "off")
+            .env("CODING_ASSISTANT_HOME", root.join("state"))
+            .env("CODING_ASSISTANT_CONFIG_PATH", format!("{SENTINEL}.toml"))
+            .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+            .env("CODING_ASSISTANT_TELEMETRY", "off")
             .env("NO_ANIMATIONS", "1");
         for name in ["PATH", "RUSTUP_HOME", "SystemRoot", "WINDIR"] {
             if let Some(value) = std::env::var_os(name) {

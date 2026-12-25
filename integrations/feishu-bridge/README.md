@@ -1,30 +1,30 @@
 # Feishu / Lark Bridge
 
-This bridge lets a Feishu or Lark chat control a local `codewhale serve --http`
+This bridge lets a Feishu or Lark chat control a local `coding-assistant serve --http`
 runtime from a phone. It uses the official Lark/Feishu Node SDK long-connection
 mode, so the first version does not need a public webhook URL.
 
 Security model:
 
-- `codewhale serve --http` stays bound to `127.0.0.1`.
-- `/v1/*` runtime calls use `CODEWHALE_RUNTIME_TOKEN`.
-- Feishu/Lark chats must be allowlisted in `CODEWHALE_CHAT_ALLOWLIST` unless
-  `CODEWHALE_ALLOW_UNLISTED=true`
+- `coding-assistant serve --http` stays bound to `127.0.0.1`.
+- `/v1/*` runtime calls use `CODING_ASSISTANT_RUNTIME_TOKEN`.
+- Feishu/Lark chats must be allowlisted in `CODING_ASSISTANT_CHAT_ALLOWLIST` unless
+  `CODING_ASSISTANT_ALLOW_UNLISTED=true`
   is set for first pairing.
 - Direct messages are the intended MVP control surface. Group chat control is
   disabled unless `FEISHU_ALLOW_GROUPS=true`.
 - Tool approvals are text commands: `/allow <approval_id>` or `/deny <approval_id>`.
 - Feishu/Lark only sees the prompts, status, thread summaries, and approval
   messages the bridge sends. The workspace, shell, and runtime HTTP listener
-  stay local behind the Codewhale runtime token.
+  stay local behind the Coding Assistant runtime token.
 
 ## Setup
 
 ```bash
-cd /opt/codewhale/feishu-bridge
+cd /opt/coding-assistant/feishu-bridge
 npm install --omit=dev
-cp .env.example /etc/codewhale/feishu-bridge.env
-sudoedit /etc/codewhale/feishu-bridge.env
+cp .env.example /etc/coding-assistant/feishu-bridge.env
+sudoedit /etc/coding-assistant/feishu-bridge.env
 node src/index.mjs
 ```
 
@@ -32,21 +32,21 @@ Validate the env files before starting the service:
 
 ```bash
 npm run validate:config -- \
-  --env /etc/codewhale/feishu-bridge.env \
-  --runtime-env /etc/codewhale/runtime.env \
+  --env /etc/coding-assistant/feishu-bridge.env \
+  --runtime-env /etc/coding-assistant/runtime.env \
   --workspace-root /opt/whalebro \
   --check-filesystem
 ```
 
-For first pairing, temporarily set `CODEWHALE_ALLOW_UNLISTED=true`, send the
+For first pairing, temporarily set `CODING_ASSISTANT_ALLOW_UNLISTED=true`, send the
 bot `/status`, copy the returned `chat_id`, `open_id`, or `union_id` into
-`CODEWHALE_CHAT_ALLOWLIST`, then turn `CODEWHALE_ALLOW_UNLISTED=false`.
+`CODING_ASSISTANT_CHAT_ALLOWLIST`, then turn `CODING_ASSISTANT_ALLOW_UNLISTED=false`.
 
 For a Tencent Lighthouse deployment, use:
 
 ```bash
-sudo systemctl enable --now codewhale-runtime codewhale-feishu-bridge
-sudo journalctl -u codewhale-feishu-bridge -f
+sudo systemctl enable --now coding-assistant-runtime coding-assistant-feishu-bridge
+sudo journalctl -u coding-assistant-feishu-bridge -f
 ```
 
 ## Commands

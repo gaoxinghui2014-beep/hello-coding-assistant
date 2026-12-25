@@ -5,7 +5,7 @@ The workspace builds reqwest with `rustls-no-provider`, so a bare
 `reqwest::Client::builder()` (or `::new()`, or the blocking counterparts)
 panics in `default_rustls_crypto_provider` whenever it runs before any other
 client has installed the crypto provider. Every client must therefore go
-through `codewhale_release::tls` (`reqwest_client_builder()`,
+through `coding_assistant_release::tls` (`reqwest_client_builder()`,
 `reqwest_blocking_client_builder()`, `reqwest_client()`), which installs the
 provider exactly once before the first build. The only sanctioned bare
 constructors are the platform builders in `crates/release/src/`.
@@ -80,7 +80,7 @@ def main() -> int:
     if violations:
         print(
             "bare reqwest client constructor(s) outside crates/release/src "
-            "(use codewhale_release::tls instead; see #6153):",
+            "(use coding_assistant_release::tls instead; see #6153):",
             file=sys.stderr,
         )
         for violation in violations:

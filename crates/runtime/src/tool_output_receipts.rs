@@ -3,15 +3,15 @@
 use crate::artifacts::ArtifactRecord;
 
 #[cfg(test)]
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_models::{ContentBlock, Message};
 
 /// Size above which `/status` counts a raw tool result in the conversation as
 /// context pressure. What the model sees of each result is decided by the
 /// route's inline budget (`route_budget::route_inline_char_budget`).
 pub const RAW_TOOL_OUTPUT_RECEIPT_THRESHOLD_CHARS: usize = 12_000;
 
-pub use codewhale_command_contract::config_policy::StatusToolOutputs as ToolOutputStatus;
+pub use coding_assistant_command_contract::config_policy::StatusToolOutputs as ToolOutputStatus;
 
 pub fn tool_output_status(messages: &[Message], artifacts: &[ArtifactRecord]) -> ToolOutputStatus {
     let mut status = ToolOutputStatus {
@@ -46,9 +46,9 @@ pub fn tool_output_status(messages: &[Message], artifacts: &[ArtifactRecord]) ->
 // Locale adapter retained solely for existing host integration assertions.
 #[cfg(test)]
 fn format_tool_output_status(status: &ToolOutputStatus, locale: Locale) -> String {
-    codewhale_command_contract::tool_outputs::format_tool_output_status(
+    coding_assistant_command_contract::tool_outputs::format_tool_output_status(
         status,
-        &codewhale_command_contract::tool_outputs::ToolOutputLabels {
+        &coding_assistant_command_contract::tool_outputs::ToolOutputLabels {
             raw_pressure: tr(locale, MessageId::StatusToolRawPressure).into_owned(),
             compact_receipts: tr(locale, MessageId::StatusToolCompactReceipts).into_owned(),
             artifacts: tr(locale, MessageId::StatusToolArtifacts).into_owned(),
@@ -67,7 +67,7 @@ fn looks_like_receipt(content: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
     use std::path::{Path, PathBuf};
 
     use super::*;

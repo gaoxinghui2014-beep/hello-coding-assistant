@@ -1,10 +1,10 @@
 //! Shared, host-bound test support for the FEAT-025 session-export slice.
 //!
 //! Lives at the `commands` root — outside `groups/session`, which FEAT-043
-//! moves into `codewhale-commands` — so the public-surface and host-regression
+//! moves into `coding-assistant-commands` — so the public-surface and host-regression
 //! suites reuse one implementation instead of drifting copies.
 
-use codewhale_command_contract::handler::ContextParts;
+use coding_assistant_command_contract::handler::ContextParts;
 
 use std::sync::OnceLock;
 

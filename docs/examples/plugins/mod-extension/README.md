@@ -5,7 +5,7 @@ one tool, one user command, one prompt section and one pre-execute listener.
 The listener applies only to `mod_counter`; the label `blocked` demonstrates
 denial. It does not grant approval or alter other tools.
 
-Start Codewhale with `codewhale --enable extension_host`, then enter:
+Start Coding Assistant with `coding-assistant --enable extension_host`, then enter:
 
 ```text
 /plugin install ./docs/examples/plugins/mod-extension

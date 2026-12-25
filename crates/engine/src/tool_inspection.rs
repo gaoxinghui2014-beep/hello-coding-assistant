@@ -31,7 +31,7 @@ use std::io::{self, Write};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use codewhale_models::Tool;
+use coding_assistant_models::Tool;
 
 const MAX_RENDERED_TOOLS: usize = 32;
 const MAX_NAME_CHARS: usize = 256;
@@ -511,12 +511,12 @@ impl ToolInspectionSnapshot {
     #[must_use]
     #[cfg(any(test, feature = "test-support"))]
     pub fn render_text(&self) -> String {
-        codewhale_commands::diagnostics_reports::render_tool_snapshot_text(&project_snapshot(self))
+        coding_assistant_commands::diagnostics_reports::render_tool_snapshot_text(&project_snapshot(self))
     }
 
     #[cfg(any(test, feature = "test-support"))]
     pub fn render_json(&self) -> Result<String, serde_json::Error> {
-        codewhale_commands::diagnostics_reports::render_tool_snapshot_json(&project_snapshot(self))
+        coding_assistant_commands::diagnostics_reports::render_tool_snapshot_json(&project_snapshot(self))
     }
 }
 

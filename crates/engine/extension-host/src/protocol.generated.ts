@@ -1,6 +1,6 @@
 // @generated from the Rust protocol types in crates/engine/src/extension_host/protocol.rs
 // by `extension_host::protocol::tests`. Do not edit: change the Rust side, re-record with
-//   CODEWHALE_CONFORMANCE_UPDATE=1 cargo test -p codewhale-tui --lib extension_host::protocol
+//   CODING_ASSISTANT_CONFORMANCE_UPDATE=1 cargo test -p coding-assistant-tui --lib extension_host::protocol
 // and rebuild dist/ with `npm run build`.
 
 export const PROTOCOL_VERSION = 1

@@ -1,13 +1,13 @@
-//! Fleet executor — runs a Fleet worker as a real `codewhale exec` subprocess.
+//! Fleet executor — runs a Fleet worker as a real `coding-assistant exec` subprocess.
 //!
-//! A Fleet worker IS a headless `codewhale exec` run. There is no separate
+//! A Fleet worker IS a headless `coding-assistant exec` run. There is no separate
 //! "Fleet worker" execution engine: the sub-agent runtime, full tool surface,
-//! and recursion depth all come from the one `codewhale exec` runtime, so
+//! and recursion depth all come from the one `coding-assistant exec` runtime, so
 //! Fleets and sub-agents are one substrate (not two moving targets).
 //!
 //! This module is the bridge:
 //! - [`build_worker_exec_command`] turns a `FleetTaskSpec` + `FleetExecConfig`
-//!   into the `codewhale [route flags] exec --output-format stream-json …`
+//!   into the `coding-assistant [route flags] exec --output-format stream-json …`
 //!   argv that a host adapter ([`super::host`]) launches locally or over SSH.
 //! - [`map_exec_stream_line`] maps one stream-json line emitted by that worker
 //!   into a [`FleetWorkerEventPayload`] for the durable ledger, so the ledger
@@ -19,8 +19,8 @@
 //! high fanout.
 
 use anyhow::Result;
-use codewhale_config::FleetExecConfig;
-use codewhale_protocol::fleet::{
+use coding_assistant_config::FleetExecConfig;
+use coding_assistant_protocol::fleet::{
     FleetHostSpec, FleetReceipt, FleetResolvedRoute, FleetTaskSpec, FleetWorkerEventPayload,
 };
 
@@ -36,7 +36,7 @@ use crate::tools::spec::{
     ToolAuthorityEnvelope, ToolMutationAuthority, ToolShellAuthority, ToolVerificationAuthority,
 };
 use crate::tools::subagent::AgentWorkerSpec;
-use codewhale_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::role::FleetRole;
 
 #[derive(Clone, Copy, Default)]
 struct WorkerExecRoute<'a> {
@@ -57,23 +57,23 @@ struct WorkerExecLimits {
 ///
 /// Kept here so every long-lived surface (CLI and Runtime API) launches the
 /// same configured worker binary instead of silently diverging.
-pub fn configured_codewhale_binary() -> String {
-    std::env::var("CODEWHALE_FLEET_CODEWHALE_BINARY")
+pub fn configured_coding_assistant_binary() -> String {
+    std::env::var("CODING_ASSISTANT_FLEET_CODING_ASSISTANT_BINARY")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
         .or_else(|| {
             let exe = std::env::current_exe().ok()?;
             let stem = exe.file_stem()?.to_str()?;
-            let cli = matches!(stem, "codewhale" | "codew")
-                || stem.starts_with("codewhale-")
-                || stem.starts_with("codew-");
+            let cli = matches!(stem, "coding-assistant" | "ca")
+                || stem.starts_with("coding-assistant-")
+                || stem.starts_with("ca-");
             cli.then(|| exe.to_string_lossy().into_owned())
         })
-        .unwrap_or_else(|| "codewhale".to_string())
+        .unwrap_or_else(|| "coding-assistant".to_string())
 }
 
-/// Build the `codewhale exec` argv that runs a fleet task headlessly.
+/// Build the `coding-assistant exec` argv that runs a fleet task headlessly.
 ///
 /// `--auto` is always passed: a headless worker has no human to approve tool
 /// calls, so it runs with full (policy-gated) tool access. `--output-format
@@ -91,7 +91,7 @@ pub fn configured_codewhale_binary() -> String {
 /// that provider's credentials from its own env/config, so this invariant
 /// holds.
 pub fn build_worker_exec_command(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     task_spec: &FleetTaskSpec,
     exec_config: &FleetExecConfig,
     model: Option<&str>,
@@ -101,7 +101,7 @@ pub fn build_worker_exec_command(
     let max_turns = effective_task_max_turns(task_spec, exec_config);
     let max_tool_calls = task_max_tool_calls(task_spec);
     build_worker_exec_command_from_prompt(
-        codewhale_binary,
+        coding_assistant_binary,
         fleet_task_prompt(task_spec),
         exec_config,
         WorkerExecRoute {
@@ -129,7 +129,7 @@ pub fn build_worker_exec_command(
 /// run-level model and emit no `--provider`, so the worker keeps its own
 /// session default (today's behavior, unchanged).
 pub fn build_worker_exec_command_with_profiles(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     task_spec: &FleetTaskSpec,
     exec_config: &FleetExecConfig,
     model: Option<&str>,
@@ -143,7 +143,7 @@ pub fn build_worker_exec_command_with_profiles(
     let max_turns = effective_task_max_turns(task_spec, exec_config);
     let max_tool_calls = task_max_tool_calls(task_spec);
     Ok(build_worker_exec_command_from_prompt(
-        codewhale_binary,
+        coding_assistant_binary,
         fleet_task_prompt_with_profiles(task_spec, agent_profiles)?,
         exec_config,
         WorkerExecRoute {
@@ -166,7 +166,7 @@ pub fn build_worker_exec_command_with_profiles(
 /// uses the projected objective and carries a machine-readable outer authority
 /// envelope into the child process.
 pub fn build_worker_exec_command_with_launch_spec(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     task_spec: &FleetTaskSpec,
     launch_spec: &AgentWorkerSpec,
     exec_config: &FleetExecConfig,
@@ -174,7 +174,7 @@ pub fn build_worker_exec_command_with_launch_spec(
     agent_profiles: &[AgentProfile],
 ) -> Result<FleetWorkerCommand> {
     build_worker_exec_command_with_admitted_route(
-        codewhale_binary,
+        coding_assistant_binary,
         task_spec,
         launch_spec,
         exec_config,
@@ -185,7 +185,7 @@ pub fn build_worker_exec_command_with_launch_spec(
 }
 
 pub(super) fn build_worker_exec_command_with_admitted_route(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     task_spec: &FleetTaskSpec,
     launch_spec: &AgentWorkerSpec,
     exec_config: &FleetExecConfig,
@@ -208,7 +208,7 @@ pub(super) fn build_worker_exec_command_with_admitted_route(
     let max_turns = (launch_spec.max_steps > 0).then_some(launch_spec.max_steps);
     let max_tool_calls = task_max_tool_calls(task_spec);
     Ok(build_worker_exec_command_from_prompt(
-        codewhale_binary,
+        coding_assistant_binary,
         launch_spec.objective.clone(),
         exec_config,
         WorkerExecRoute {
@@ -227,12 +227,12 @@ pub(super) fn build_worker_exec_command_with_admitted_route(
 }
 
 pub fn build_worker_exec_command_for_runtime(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     runtime: &ResolvedFleetWorkerRuntime,
     exec_config: &FleetExecConfig,
 ) -> FleetWorkerCommand {
     build_worker_exec_command_from_prompt(
-        codewhale_binary,
+        coding_assistant_binary,
         runtime.launch_spec.objective.clone(),
         exec_config,
         WorkerExecRoute {
@@ -345,7 +345,7 @@ pub fn authority_envelope_for_worker(
 }
 
 fn build_worker_exec_command_from_prompt(
-    codewhale_binary: &str,
+    coding_assistant_binary: &str,
     task_prompt: String,
     exec_config: &FleetExecConfig,
     route: WorkerExecRoute<'_>,
@@ -401,13 +401,13 @@ fn build_worker_exec_command_from_prompt(
             args.push(reasoning_effort.to_string());
         }
         args.push(task_prompt);
-        return FleetWorkerCommand::new(codewhale_binary.to_string(), args);
+        return FleetWorkerCommand::new(coding_assistant_binary.to_string(), args);
     }
 
-    // The canonical `codewhale` dispatcher owns these route overrides as
+    // The canonical `coding-assistant` dispatcher owns these route overrides as
     // global flags and deliberately rejects them after `exec`. Keep them in
     // front of the subcommand so Fleet commands work through the installed
-    // dispatcher as well as when a host points directly at `codewhale-tui`.
+    // dispatcher as well as when a host points directly at `coding-assistant-tui`.
     if let Some(model) = route.model.map(str::trim).filter(|m| !m.is_empty()) {
         args.push("--model".to_string());
         args.push(model.to_string());
@@ -476,10 +476,10 @@ fn build_worker_exec_command_from_prompt(
     // The composed task prompt is the final positional argument.
     args.push(task_prompt);
 
-    FleetWorkerCommand::new(codewhale_binary.to_string(), args)
+    FleetWorkerCommand::new(coding_assistant_binary.to_string(), args)
 }
 
-/// Map one `codewhale exec` stream-json line into a fleet ledger event.
+/// Map one `coding-assistant exec` stream-json line into a fleet ledger event.
 ///
 /// Returns `None` for lines that don't correspond to a worker lifecycle
 /// transition (e.g. `session_capture`, `metadata`). The exec event schema is
@@ -631,7 +631,7 @@ fn parse_exec_terminal_route(value: &serde_json::Value) -> ParsedTerminalRoute {
         if provider.is_empty() || model.is_empty() {
             return None;
         }
-        let provider_kind = codewhale_config::ProviderKind::parse(provider)?;
+        let provider_kind = coding_assistant_config::ProviderKind::parse(provider)?;
         let provider_exact_id = match meta.get("provider_id") {
             None => None,
             Some(value) => {
@@ -642,7 +642,7 @@ fn parse_exec_terminal_route(value: &serde_json::Value) -> ParsedTerminalRoute {
                 Some(id.to_string())
             }
         };
-        if provider_exact_id.is_some() && provider_kind != codewhale_config::ProviderKind::Custom {
+        if provider_exact_id.is_some() && provider_kind != coding_assistant_config::ProviderKind::Custom {
             return None;
         }
         Some(FleetWorkerReportedRoute {
@@ -688,11 +688,11 @@ pub fn classify_worker_exit(exit_code: Option<i32>, stopped: bool) -> FleetWorke
     }
 }
 
-/// Drives fleet workers as real `codewhale exec` subprocesses on the local
+/// Drives fleet workers as real `coding-assistant exec` subprocesses on the local
 /// host, incrementally draining each worker's stream-json output into fleet
 /// ledger events.
 ///
-/// The caller (the `codewhale fleet run` loop / `FleetManager`) owns the
+/// The caller (the `coding-assistant fleet run` loop / `FleetManager`) owns the
 /// ledger; the executor owns the OS process boundary and the incremental log
 /// parse. Because the worker is a separate process, its heavy runtime/tool
 /// construction never touches the orchestrator — the parent only ingests a
@@ -709,7 +709,7 @@ pub struct FleetExecutor {
 /// Durable lease identity owned by one concrete host process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FleetExecutorAttempt {
-    pub run_id: codewhale_protocol::fleet::FleetRunId,
+    pub run_id: coding_assistant_protocol::fleet::FleetRunId,
     pub task_id: String,
     pub attempt: u32,
 }
@@ -940,9 +940,9 @@ impl FleetExecutor {
             self.sessions_dir.as_ref().map(|dir| {
                 let id = uuid::Uuid::new_v4().to_string();
                 for (key, value) in [
-                    ("CODEWHALE_FLEET_CAPTURE_ID", id.clone()),
+                    ("CODING_ASSISTANT_FLEET_CAPTURE_ID", id.clone()),
                     (
-                        "CODEWHALE_FLEET_CAPTURE_DIR",
+                        "CODING_ASSISTANT_FLEET_CAPTURE_DIR",
                         dir.to_string_lossy().into_owned(),
                     ),
                 ] {
@@ -950,11 +950,11 @@ impl FleetExecutor {
                     request.env_allowlist.insert(key.to_string());
                 }
                 // Preserve an explicit local account/config root as well.
-                if let Some(home) = std::env::var_os("CODEWHALE_HOME") {
+                if let Some(home) = std::env::var_os("CODING_ASSISTANT_HOME") {
                     request
                         .env
-                        .insert("CODEWHALE_HOME".into(), home.to_string_lossy().into_owned());
-                    request.env_allowlist.insert("CODEWHALE_HOME".into());
+                        .insert("CODING_ASSISTANT_HOME".into(), home.to_string_lossy().into_owned());
+                    request.env_allowlist.insert("CODING_ASSISTANT_HOME".into());
                 }
                 (id, dir.clone())
             })
@@ -1296,7 +1296,7 @@ pub struct FleetWorkerLaunchRequest<'a> {
 #[derive(Debug, Clone)]
 pub struct FleetWorkerLaunchReceipt {
     pub log_path: Option<std::path::PathBuf>,
-    pub transport_receipt: Option<codewhale_protocol::fleet::FleetArtifactRef>,
+    pub transport_receipt: Option<coding_assistant_protocol::fleet::FleetArtifactRef>,
     pub thread_id: Option<String>,
 }
 
@@ -1414,7 +1414,7 @@ pub const EXEC_STREAM_FINAL_ANSWER_EXCERPT_CHARS: usize = 4_000;
 /// Bound and secret-redact the visible final answer once, at the emitter, so
 /// every downstream consumer reads the same excerpt.
 pub fn exec_stream_final_answer_excerpt(output: &str) -> String {
-    let redacted = codewhale_config::persistence::redact_secrets(output.trim());
+    let redacted = coding_assistant_config::persistence::redact_secrets(output.trim());
     let mut chars = redacted.chars();
     let excerpt: String = chars
         .by_ref()
@@ -1430,11 +1430,11 @@ pub fn exec_stream_final_answer_excerpt(output: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::FleetRole;
-    use codewhale_config::{
+    use coding_assistant_config::FleetRole;
+    use coding_assistant_config::{
         FleetDelegationHints, FleetLoadout, FleetProfile, FleetProfilePermissions, FleetSlot,
     };
-    use codewhale_protocol::fleet::{
+    use coding_assistant_protocol::fleet::{
         FleetHostSpec, FleetTaskBudget, FleetTaskSpec, FleetTaskWorkerProfile, FleetWorkerSpec,
         FleetWorkspaceRequirements,
     };
@@ -1568,10 +1568,10 @@ mod tests {
     }
 
     #[test]
-    fn worker_command_is_a_headless_codewhale_exec_run() {
+    fn worker_command_is_a_headless_coding_assistant_exec_run() {
         let exec = FleetExecConfig::default();
-        let cmd = build_worker_exec_command("codewhale", &task("read the file"), &exec, None);
-        assert_eq!(cmd.program, "codewhale");
+        let cmd = build_worker_exec_command("coding-assistant", &task("read the file"), &exec, None);
+        assert_eq!(cmd.program, "coding-assistant");
         assert_eq!(cmd.args[0], "exec");
         assert!(cmd.args.contains(&"--auto".to_string()));
         // stream-json so the executor can ingest the worker's event stream.
@@ -1590,7 +1590,7 @@ mod tests {
             append_system_prompt: "never push to main".to_string(),
             ..FleetExecConfig::default()
         };
-        let cmd = build_worker_exec_command("codewhale", &task("audit"), &exec, Some("glm-5.1"));
+        let cmd = build_worker_exec_command("coding-assistant", &task("audit"), &exec, Some("glm-5.1"));
         let exec_idx = cmd
             .args
             .iter()
@@ -1631,7 +1631,7 @@ mod tests {
             ..FleetExecConfig::default()
         };
 
-        let cmd = build_worker_exec_command("codewhale", &task, &exec, None);
+        let cmd = build_worker_exec_command("coding-assistant", &task, &exec, None);
         let max_turns_idx = cmd
             .args
             .iter()
@@ -1663,7 +1663,7 @@ mod tests {
         launch_spec.max_steps = 13;
 
         let cmd = build_worker_exec_command_with_launch_spec(
-            "codewhale",
+            "coding-assistant",
             &task,
             &launch_spec,
             &FleetExecConfig {
@@ -1694,7 +1694,7 @@ mod tests {
         let mut task = task("audit");
         task.worker.as_mut().unwrap().agent_profile = Some("reviewer".to_string());
         let cmd = build_worker_exec_command_with_profiles(
-            "codewhale",
+            "coding-assistant",
             &task,
             &FleetExecConfig::default(),
             None,
@@ -1719,14 +1719,14 @@ mod tests {
         let launch_spec = launch_spec(&task, tmp.path());
         assert_eq!(
             launch_spec.agent_type,
-            codewhale_agent_contract::role::FleetRole::Consultant
+            coding_assistant_agent_contract::role::FleetRole::Consultant
         );
         // Counsel only: never writes the workspace, but may read the web.
         assert!(!launch_spec.runtime_profile.permissions.write);
         assert!(launch_spec.runtime_profile.permissions.network);
 
         let cmd = build_worker_exec_command_with_launch_spec(
-            "codewhale",
+            "coding-assistant",
             &task,
             &launch_spec,
             &FleetExecConfig::default(),
@@ -1767,7 +1767,7 @@ mod tests {
         }))
         .unwrap();
         let command = build_worker_exec_command_with_admitted_route(
-            "codewhale",
+            "coding-assistant",
             &task,
             &launch_spec,
             &FleetExecConfig::default(),
@@ -1790,7 +1790,7 @@ mod tests {
             task.worker.as_mut().unwrap().role = Some(role.to_string());
             let launch_spec = launch_spec(&task, tmp.path());
             let cmd = build_worker_exec_command_with_launch_spec(
-                "codewhale",
+                "coding-assistant",
                 &task,
                 &launch_spec,
                 &FleetExecConfig::default(),
@@ -1826,7 +1826,7 @@ mod tests {
         assert_eq!(authority.verification, ToolVerificationAuthority::Bounded);
 
         launch_spec.runtime_profile.shell =
-            codewhale_agent_contract::worker_profile::ShellPolicy::None;
+            coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         let shellless = authority_envelope_for_worker(&launch_spec, &task).unwrap();
         assert_eq!(
             shellless.verification,
@@ -1850,7 +1850,7 @@ mod tests {
         let launch_spec = launch_spec(&task, tmp.path());
 
         let cmd = build_worker_exec_command_with_launch_spec(
-            "codewhale",
+            "coding-assistant",
             &task,
             &launch_spec,
             &FleetExecConfig::default(),
@@ -1894,7 +1894,7 @@ mod tests {
         profile.profile.reasoning_effort = Some("max".to_string());
 
         let cmd = build_worker_exec_command_with_profiles(
-            "codewhale",
+            "coding-assistant",
             &task,
             &FleetExecConfig::default(),
             Some("deepseek-v4-pro"), // parent/session model on provider A.
@@ -1995,7 +1995,7 @@ mod tests {
         profile.profile.model = Some("qwen-2.5-7b".to_string());
 
         let cmd = build_worker_exec_command_with_profiles(
-            "codewhale",
+            "coding-assistant",
             &task,
             &FleetExecConfig::default(),
             Some("deepseek-v4-pro"),
@@ -2048,7 +2048,7 @@ mod tests {
     #[test]
     fn worker_command_without_profile_provider_omits_provider_and_keeps_run_model() {
         let cmd = build_worker_exec_command_with_profiles(
-            "codewhale",
+            "coding-assistant",
             &task("read"),
             &FleetExecConfig::default(),
             Some("deepseek-v4-pro"),
@@ -2103,7 +2103,7 @@ mod tests {
             max_tool_calls: Some(0),
             ..FleetTaskBudget::default()
         });
-        let cmd = build_worker_exec_command("codewhale", &task, &exec, None);
+        let cmd = build_worker_exec_command("coding-assistant", &task, &exec, None);
         assert!(!cmd.args.join(" ").contains("--max-turns"));
         assert!(!cmd.args.join(" ").contains("--max-tool-calls"));
     }
@@ -2261,8 +2261,8 @@ mod tests {
     }
 
     /// End-to-end: run a REAL subprocess that emits stream-json (standing in for
-    /// `codewhale exec`), and prove the executor drains its events and terminal
-    /// exit through the real host adapter — no codewhale binary needed. This is
+    /// `coding-assistant exec`), and prove the executor drains its events and terminal
+    /// exit through the real host adapter — no coding-assistant binary needed. This is
     /// the verifiable proof that a fleet worker is an out-of-process exec run.
     #[cfg(unix)]
     #[test]
@@ -2406,9 +2406,9 @@ mod tests {
                 crate::session_manager::SessionManager::new(sessions_dir.clone()).unwrap();
             let mut executor = FleetExecutor::new(tmp.path()).with_sessions_dir(sessions_dir);
             let script = if forged {
-                r#"printf '{"type":"session_capture","saved_session_id":"%s"}\n' "$CODEWHALE_FLEET_CAPTURE_ID"; printf '%s\n' '{"type":"session_capture","saved_session_id":"unrelated-session"}'"#
+                r#"printf '{"type":"session_capture","saved_session_id":"%s"}\n' "$CODING_ASSISTANT_FLEET_CAPTURE_ID"; printf '%s\n' '{"type":"session_capture","saved_session_id":"unrelated-session"}'"#
             } else {
-                r#"printf '{"type":"session_capture","saved_session_id":"%s"}\n' "$CODEWHALE_FLEET_CAPTURE_ID""#
+                r#"printf '{"type":"session_capture","saved_session_id":"%s"}\n' "$CODING_ASSISTANT_FLEET_CAPTURE_ID""#
             };
             executor
                 .start_worker(
@@ -2551,7 +2551,7 @@ mod tests {
     /// Dogfood smoke (#3166): several concurrent exec-style workers with one
     /// injected failure. Proves the executor drives a small fleet to terminal
     /// outcomes and that a failing worker is classified distinctly from the
-    /// passing ones — all without the codewhale binary.
+    /// passing ones — all without the coding-assistant binary.
     #[cfg(unix)]
     #[test]
     fn executor_drives_concurrent_workers_with_injected_failure() {
@@ -2712,7 +2712,7 @@ mod tests {
         let exec = FleetExecConfig::default();
 
         let write_cmd = build_worker_exec_command_from_prompt(
-            "codewhale",
+            "coding-assistant",
             "implement fix".to_string(),
             &exec,
             WorkerExecRoute {
@@ -2757,7 +2757,7 @@ mod tests {
             coordination_contracts: vec![],
         };
         let ro_cmd = build_worker_exec_command_from_prompt(
-            "codewhale",
+            "coding-assistant",
             "review only".to_string(),
             &exec,
             WorkerExecRoute {
@@ -2788,7 +2788,7 @@ mod tests {
         assert!(!ro_cmd.args.iter().any(|a| a == "--tool-authority-json"));
         assert!(!ro_cmd.args.iter().any(|a| a == "--auto"));
 
-        let direct_cmd = build_worker_exec_command("codewhale", &t, &exec, Some("auto"));
+        let direct_cmd = build_worker_exec_command("coding-assistant", &t, &exec, Some("auto"));
         assert!(direct_cmd.args.starts_with(&[
             "--agent".to_string(),
             "claude".to_string(),
@@ -2869,9 +2869,9 @@ mod tests {
         )
         .unwrap();
         let from_runtime =
-            build_worker_exec_command_for_runtime("codewhale", &runtime, &exec_config);
+            build_worker_exec_command_for_runtime("coding-assistant", &runtime, &exec_config);
         let from_legacy = build_worker_exec_command_with_admitted_route(
-            "codewhale",
+            "coding-assistant",
             &t,
             &spec,
             &exec_config,

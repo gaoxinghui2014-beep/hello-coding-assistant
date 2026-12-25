@@ -2,7 +2,7 @@
 //!
 //! Automations are local-first recurring jobs that enqueue standard background
 //! tasks. This module stores automation definitions and run history under
-//! `~/.codewhale/automations` (or `DEEPSEEK_AUTOMATIONS_DIR` override).
+//! `~/.coding-assistant/automations` (or `DEEPSEEK_AUTOMATIONS_DIR` override).
 //!
 //! Deleting an automation keeps its terminal run history: terminal runs
 //! (completed, failed, canceled) are moved under `<root>/archive/<id>/` before
@@ -28,7 +28,7 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::task_manager::{NewTaskRequest, SharedTaskManager, TaskStatus};
-use codewhale_util::utils::spawn_supervised;
+use coding_assistant_util::utils::spawn_supervised;
 
 #[derive(Clone)]
 pub struct ThreadEventSink(pub Arc<dyn Fn(String, &'static str, serde_json::Value) + Send + Sync>);
@@ -125,7 +125,7 @@ pub enum DelayedTriggerStatus {
 
 /// A durable one-shot delayed continuation record.
 ///
-/// Stored under `~/.codewhale/automations/triggers/{trigger_id}.json`.
+/// Stored under `~/.coding-assistant/automations/triggers/{trigger_id}.json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DelayedTriggerRecord {
     #[serde(default = "default_trigger_schema_version")]
@@ -3136,8 +3136,8 @@ fn new_run_record(
 /// task from re-deriving a posture out of a legacy bit on every later change to
 /// what that bit means.
 fn automation_posture(auto_approve: bool) -> String {
-    codewhale_runtime::runtime_policy::approval_wire(
-        codewhale_execpolicy::ApprovalMode::from_auto_approve(auto_approve),
+    coding_assistant_runtime::runtime_policy::approval_wire(
+        coding_assistant_execpolicy::ApprovalMode::from_auto_approve(auto_approve),
     )
     .to_string()
 }
@@ -3995,13 +3995,13 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
     }
-    codewhale_util::utils::write_atomic(path, &serde_json::to_vec_pretty(value)?)
+    coding_assistant_util::utils::write_atomic(path, &serde_json::to_vec_pretty(value)?)
         .with_context(|| format!("write {}", path.display()))
 }
 
 pub fn default_automations_dir() -> PathBuf {
     // Most-specific override: an explicit automations dir.
-    for var in ["CODEWHALE_AUTOMATIONS_DIR", "DEEPSEEK_AUTOMATIONS_DIR"] {
+    for var in ["CODING_ASSISTANT_AUTOMATIONS_DIR", "DEEPSEEK_AUTOMATIONS_DIR"] {
         if let Ok(path) = std::env::var(var) {
             let trimmed = path.trim();
             if !trimmed.is_empty() {
@@ -4009,24 +4009,24 @@ pub fn default_automations_dir() -> PathBuf {
             }
         }
     }
-    // $CODEWHALE_HOME is a hard override of the base data directory
+    // $CODING_ASSISTANT_HOME is a hard override of the base data directory
     // (docs/CONFIGURATION.md): when SET, automations live under it and we do
     // NOT fall back to the legacy ~/.deepseek path — silent fallback would
     // defeat the isolation the override promises. Check the env var directly
-    // (not codewhale_home()'s Ok/Err, which succeeds for the default home too).
-    if let Some(home) = codewhale_paths::codewhale_home_override().ok().flatten() {
+    // (not coding_assistant_home()'s Ok/Err, which succeeds for the default home too).
+    if let Some(home) = coding_assistant_paths::coding_assistant_home_override().ok().flatten() {
         return home.join("automations");
     }
-    codewhale_paths::user_home()
+    coding_assistant_paths::user_home()
         .map(|home| {
-            let primary = home.join(".codewhale").join("automations");
+            let primary = home.join(".coding-assistant").join("automations");
             let legacy = home.join(".deepseek").join("automations");
             if primary.exists() || !legacy.exists() {
                 return primary;
             }
             legacy
         })
-        .unwrap_or_else(|| PathBuf::from(".codewhale").join("automations"))
+        .unwrap_or_else(|| PathBuf::from(".coding-assistant").join("automations"))
 }
 
 pub type SharedAutomationManager = Arc<Mutex<AutomationManager>>;
@@ -4653,7 +4653,7 @@ mod tests {
                 ])
                 .env("CW_AUTOMATION_PROCESS_FIXTURE", root)
                 .env("CW_AUTOMATION_PROCESS_ROLE", role)
-                .env("CODEWHALE_HOME", &home)
+                .env("CODING_ASSISTANT_HOME", &home)
                 .env("HOME", &home)
                 .env("USERPROFILE", &home)
                 .stdin(std::process::Stdio::null())
@@ -4705,7 +4705,7 @@ mod tests {
         let mut service = AutomationManager::open(root.join("automations"))?;
         service.bind_task_manager(&tasks)?;
         let shared = Arc::new(Mutex::new(service));
-        codewhale_util::utils::write_atomic(&root.join(format!("{role}-ready")), b"ready")?;
+        coding_assistant_util::utils::write_atomic(&root.join(format!("{role}-ready")), b"ready")?;
         wait_fixture_path(&root.join(format!("{role}-go"))).await?;
         let observations = Arc::new(std::sync::Mutex::new(Vec::new()));
         scheduler_tick_with(&shared, &tasks.data_dir(), {
@@ -4721,13 +4721,13 @@ mod tests {
                 async move {
                     let id = run.task_id.clone().expect("durably claimed fixture id");
                     observations.lock().unwrap().push(id.clone());
-                    codewhale_util::utils::write_atomic(
+                    coding_assistant_util::utils::write_atomic(
                         &root.join(format!("{role}-entered")),
                         id.as_bytes(),
                     )
                     .expect("record dispatch entry");
                     if role == "first" {
-                        codewhale_util::utils::write_atomic(
+                        coding_assistant_util::utils::write_atomic(
                             &root.join("first-held"),
                             id.as_bytes(),
                         )
@@ -4753,7 +4753,7 @@ mod tests {
             assert_eq!(task.status, TaskStatus::Completed);
         }
         reconcile_run_statuses_shared(&shared, &tasks).await?;
-        codewhale_util::utils::write_atomic(
+        coding_assistant_util::utils::write_atomic(
             &root.join(format!("{role}-done")),
             serde_json::to_vec(&ids)?.as_slice(),
         )?;
@@ -4772,10 +4772,10 @@ mod tests {
         // adopt the first scope's immutable dispatch even before acceptance.
         wait_fixture_path(&root.path().join("first-ready")).await?;
         wait_fixture_path(&root.path().join("second-ready")).await?;
-        codewhale_util::utils::write_atomic(&root.path().join("first-go"), b"go")?;
+        coding_assistant_util::utils::write_atomic(&root.path().join("first-go"), b"go")?;
         wait_fixture_path(&root.path().join("first-held")).await?;
         let id = fs::read_to_string(root.path().join("first-held"))?;
-        codewhale_util::utils::write_atomic(&root.path().join("second-go"), b"go")?;
+        coding_assistant_util::utils::write_atomic(&root.path().join("second-go"), b"go")?;
         wait_fixture_path(&root.path().join("second-done")).await?;
         finish_scheduler_fixture(&mut second, &root.path().join("second.log")).await?;
         assert!(
@@ -4786,7 +4786,7 @@ mod tests {
             fixture_executions(&root.path().join("executions")).is_empty(),
             "owner is blocked before actual enqueue"
         );
-        codewhale_util::utils::write_atomic(&root.path().join("release-first"), b"release")?;
+        coding_assistant_util::utils::write_atomic(&root.path().join("release-first"), b"release")?;
         finish_scheduler_fixture(&mut first, &root.path().join("first.log")).await?;
         assert_eq!(
             fixture_executions(&root.path().join("executions")),
@@ -5888,7 +5888,7 @@ mod tests {
     {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir()?;
-        let mut config: codewhale_runtime::config::Config = toml::from_str(
+        let mut config: coding_assistant_runtime::config::Config = toml::from_str(
             r#"
 provider = "first"
 [providers.first]
@@ -6761,38 +6761,38 @@ model = "private-model"
     }
 
     #[test]
-    fn default_automations_dir_honors_codewhale_home_as_hard_override() {
+    fn default_automations_dir_honors_coding_assistant_home_as_hard_override() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().unwrap();
         // SAFETY: serialised by lock_test_env.
         unsafe {
             std::env::remove_var("DEEPSEEK_AUTOMATIONS_DIR");
-            std::env::set_var("CODEWHALE_HOME", tmp.path());
+            std::env::set_var("CODING_ASSISTANT_HOME", tmp.path());
         }
-        // $CODEWHALE_HOME IS the home dir (no ".codewhale" appended); the
+        // $CODING_ASSISTANT_HOME IS the home dir (no ".coding-assistant" appended); the
         // legacy ~/.deepseek fallback is bypassed entirely.
         assert_eq!(default_automations_dir(), tmp.path().join("automations"));
         // SAFETY: cleanup under the same lock.
         unsafe {
-            std::env::remove_var("CODEWHALE_HOME");
+            std::env::remove_var("CODING_ASSISTANT_HOME");
         }
     }
 
     #[test]
-    fn default_automations_dir_prefers_deepseek_automations_dir_over_codewhale_home() {
+    fn default_automations_dir_prefers_deepseek_automations_dir_over_coding_assistant_home() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().unwrap();
         // SAFETY: serialised by lock_test_env.
         unsafe {
             std::env::set_var("DEEPSEEK_AUTOMATIONS_DIR", tmp.path());
-            std::env::set_var("CODEWHALE_HOME", "/should/not/be/used");
+            std::env::set_var("CODING_ASSISTANT_HOME", "/should/not/be/used");
         }
         // The most-specific override wins over the base-data-dir override.
         assert_eq!(default_automations_dir(), tmp.path());
         // SAFETY: cleanup under the same lock.
         unsafe {
             std::env::remove_var("DEEPSEEK_AUTOMATIONS_DIR");
-            std::env::remove_var("CODEWHALE_HOME");
+            std::env::remove_var("CODING_ASSISTANT_HOME");
         }
     }
     mod ownership;

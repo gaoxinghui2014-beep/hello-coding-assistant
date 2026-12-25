@@ -2,9 +2,9 @@
 use super::CommandResult;
 use super::groups::config::policy::portable_handlers;
 use crate::tui::app::App;
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::ConfigPolicyCommandResult;
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::ConfigPolicyCommandResult;
 
 struct Registration<const INDEX: usize>;
 impl<const INDEX: usize> RegisterCommand<CommandResult> for Registration<INDEX> {

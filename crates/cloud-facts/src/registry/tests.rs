@@ -1,9 +1,9 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use codewhale_config::cloud_facts::pulled_registry;
-use codewhale_config::cloud_facts::registry::REGISTRY_CHANNEL;
-use codewhale_config::cloud_facts::verify::signing_message;
-use codewhale_config::cloud_facts::{KeyRole, KeyStatus};
+use coding_assistant_config::cloud_facts::pulled_registry;
+use coding_assistant_config::cloud_facts::registry::REGISTRY_CHANNEL;
+use coding_assistant_config::cloud_facts::verify::signing_message;
+use coding_assistant_config::cloud_facts::{KeyRole, KeyStatus};
 use ring::signature::KeyPair as _;
 use serde_json::json;
 
@@ -230,7 +230,7 @@ fn registry_uses_default_https_endpoint_stays_off_by_default_and_clears_on_disab
     assert!(derived.active());
     assert_eq!(
         derived.url.as_deref(),
-        Some("https://codewhale.net/api/facts/v1/registry")
+        Some("https://coding-assistant.net/api/facts/v1/registry")
     );
     assert_eq!(
         derived.cache_path,
@@ -239,22 +239,22 @@ fn registry_uses_default_https_endpoint_stays_off_by_default_and_clears_on_disab
 
     let templated = RegistrySettings::from_facts(&Settings {
         enabled: true,
-        url: Some("https://staging.codewhale.example/api/facts/v1/{channel}".into()),
+        url: Some("https://staging.coding-assistant.example/api/facts/v1/{channel}".into()),
         ..Settings::default()
     });
     assert_eq!(
         templated.url.as_deref(),
-        Some("https://staging.codewhale.example/api/facts/v1/registry")
+        Some("https://staging.coding-assistant.example/api/facts/v1/registry")
     );
 
     let fixed_channel = RegistrySettings::from_facts(&Settings {
         enabled: true,
-        url: Some("https://staging.codewhale.example/api/facts/v1/stable".into()),
+        url: Some("https://staging.coding-assistant.example/api/facts/v1/stable".into()),
         ..Settings::default()
     });
     assert_eq!(
         fixed_channel.url.as_deref(),
-        Some("https://codewhale.net/api/facts/v1/registry")
+        Some("https://coding-assistant.net/api/facts/v1/registry")
     );
 
     let ticket = overlay::configure(true, "registry-inert-test").expect("ticket");

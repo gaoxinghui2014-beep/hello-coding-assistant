@@ -83,7 +83,7 @@ jobs:
             echo
             echo "Revision \`${REVISION}\` passed the web gates but has **not** been deployed."
             echo
-            echo "A maintainer can publish it with \`gh workflow run web.yml --repo codewhale-hq/Codewhale --ref main\`."
+            echo "A maintainer can publish it with \`gh workflow run web.yml --repo coding-assistant-hq/CodingAssistant --ref main\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
@@ -107,7 +107,7 @@ jobs:
     # leave Cloudflare serving the older bundle. Never cancel in progress: a
     # half-finished OpenNext upload is worse than a queued one.
     concurrency:
-      group: deploy-codewhale-web
+      group: deploy-coding-assistant-web
       cancel-in-progress: false
     defaults:
       run:

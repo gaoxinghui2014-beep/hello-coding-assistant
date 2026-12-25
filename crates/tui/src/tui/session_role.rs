@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use codewhale_engine::core::engine::EngineHandle;
-use codewhale_engine::core::ops::Op;
-use codewhale_engine::session_roles::{RoleRefusal, SessionRole, resolve_async};
-use codewhale_localization::{MessageId, tr};
+use coding_assistant_engine::core::engine::EngineHandle;
+use coding_assistant_engine::core::ops::Op;
+use coding_assistant_engine::session_roles::{RoleRefusal, SessionRole, resolve_async};
+use coding_assistant_localization::{MessageId, tr};
 
 use crate::tui::app::{App, StatusToastLevel};
 use crate::tui::history::HistoryCell;
@@ -32,8 +32,8 @@ impl App {
 
     pub(crate) fn session_sync_payload(
         &self,
-    ) -> codewhale_command_contract::facets::SessionSyncPayload {
-        codewhale_command_contract::facets::SessionSyncPayload {
+    ) -> coding_assistant_command_contract::facets::SessionSyncPayload {
+        coding_assistant_command_contract::facets::SessionSyncPayload {
             session_id: self.current_session_id.clone(),
             messages: self.api_messages.as_ref().clone(),
             system_prompt: self.system_prompt.clone(),
@@ -70,7 +70,7 @@ pub(crate) async fn launch_session_role(
         return Ok(None);
     };
     if resuming {
-        let locale = codewhale_localization::resolve_locale("auto");
+        let locale = coding_assistant_localization::resolve_locale("auto");
         return Err(tr(locale, MessageId::SessionRoleLocked)
             .replace("{command}", &format!("`{program} --role {id}`")));
     }

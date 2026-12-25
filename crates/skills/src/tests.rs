@@ -3,7 +3,7 @@ use tempfile::TempDir;
 #[test]
 fn frontmatter_handles_bom_exact_fences_and_plain_continuations() {
     let content = "\u{feff}---\r\nname: demo\r\ndescription: Deploy apps --- safely\r\n  for X or Y: really\r\ninvocation: user\r\n---\r\n# Body\r\n";
-    let (metadata, body) = codewhale_skill_install::frontmatter::parse_frontmatter(content)
+    let (metadata, body) = coding_assistant_skill_install::frontmatter::parse_frontmatter(content)
         .unwrap()
         .unwrap();
     assert_eq!(metadata["name"], "demo");
@@ -14,12 +14,12 @@ fn frontmatter_handles_bom_exact_fences_and_plain_continuations() {
     assert_eq!(metadata.len(), 3, "continuation text is not a new key");
     assert_eq!(body.trim(), "# Body");
     assert!(
-        codewhale_skill_install::frontmatter::parse_frontmatter("---not a fence\n# Body")
+        coding_assistant_skill_install::frontmatter::parse_frontmatter("---not a fence\n# Body")
             .unwrap()
             .is_none()
     );
     assert!(
-        codewhale_skill_install::frontmatter::parse_frontmatter(
+        coding_assistant_skill_install::frontmatter::parse_frontmatter(
             "---\nname: demo\ndescription: inline --- only"
         )
         .is_err()
@@ -32,7 +32,7 @@ fn frontmatter_block_indentation_is_character_safe_and_keeps_nested_fences() {
         let content = format!(
             "---\nname: demo\ndescription: {indicator}\n  first\n\u{3000}wide\n \u{a0}mixed\n  ---\n    nested\n---\nbody"
         );
-        let (metadata, body) = codewhale_skill_install::frontmatter::parse_frontmatter(&content)
+        let (metadata, body) = coding_assistant_skill_install::frontmatter::parse_frontmatter(&content)
             .unwrap()
             .unwrap();
         let expected = if indicator == "|" {
@@ -53,7 +53,7 @@ fn unavailable_home_fallbacks_are_fresh_nonexistent_paths() {
     assert!(!first.exists());
     assert!(!second.exists());
     assert!(first.starts_with(std::env::temp_dir()));
-    assert_ne!(first, std::path::Path::new("/tmp/codewhale"));
+    assert_ne!(first, std::path::Path::new("/tmp/coding-assistant"));
 }
 
 fn create_skill_dir(tmpdir: &TempDir, skill_name: &str, skill_content: &str) {
@@ -129,13 +129,13 @@ fn unicode_skill_identity_preserves_bodies_and_legacy_activation() {
     let original = b"disabled = [\"skill\", \"pdf\"]\n";
     std::fs::write(&path, original).unwrap();
     let filtered = registry.clone().into_enabled_with_state(
-        codewhale_runtime::skill_state::SkillStateStore::load_from(path.clone()),
+        coding_assistant_runtime::skill_state::SkillStateStore::load_from(path.clone()),
     );
     assert_eq!(filtered.len(), 2);
     assert!(filtered.get("技能").is_none());
     assert_eq!(std::fs::read(&path).unwrap(), original);
     let mut state =
-        codewhale_runtime::skill_state::SkillStateStore::load_from(path.clone()).unwrap();
+        coding_assistant_runtime::skill_state::SkillStateStore::load_from(path.clone()).unwrap();
     state
         .set_enabled(&registry.get("技能").unwrap().name, true)
         .unwrap();
@@ -154,7 +154,7 @@ fn unicode_skill_identity_preserves_bodies_and_legacy_activation() {
 #[test]
 fn unicode_plugin_identity_keeps_exact_namespaces_and_reviewed_metadata() {
     let tmp = TempDir::new().unwrap();
-    let config = codewhale_plugins::discovery::DiscoveryConfig {
+    let config = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: tmp.path().join("workspace"),
         user_plugins_dir: tmp.path().join("plugins"),
         workspace_plugins_dir: tmp.path().join("workspace-plugins"),
@@ -183,7 +183,7 @@ fn unicode_plugin_identity_keeps_exact_namespaces_and_reviewed_metadata() {
             );
         }
     }
-    let mut plugins = codewhale_plugins::discovery::discover_with_config(&config);
+    let mut plugins = coding_assistant_plugins::discovery::discover_with_config(&config);
     assert!(plugins.validation_is_clean(), "{:?}", plugins.diagnostics());
     let mut registry = super::SkillRegistry::default();
     super::merge_active_plugin_skills(&mut registry, &plugins);
@@ -218,7 +218,7 @@ fn unicode_plugin_identity_keeps_exact_namespaces_and_reviewed_metadata() {
     let path = tmp.path().join("skills_state.toml");
     std::fs::write(&path, "disabled = [\"team.plugin:skill\"]\n").unwrap();
     let filtered = registry.clone().into_enabled_with_state(
-        codewhale_runtime::skill_state::SkillStateStore::load_from(path),
+        coding_assistant_runtime::skill_state::SkillStateStore::load_from(path),
     );
     assert!(filtered.get("team.plugin:技能").is_none());
     assert!(filtered.get("team-plugin:技能").is_some());
@@ -365,7 +365,7 @@ fn render_available_skills_context_lists_paths_and_usage() {
 
 #[test]
 fn workspace_prompt_omits_disabled_skills_without_configured_directory() {
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("home");
     let workspace = tmpdir.path().join("workspace");
@@ -383,15 +383,15 @@ fn workspace_prompt_omits_disabled_skills_without_configured_directory() {
         "Disabled skill",
         "Instructions",
     );
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::set(
+        "CODING_ASSISTANT_HOME",
         home.join("isolated-product-state"),
     );
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
 
-    let mut state = codewhale_runtime::skill_state::SkillStateStore::load_default().unwrap();
+    let mut state = coding_assistant_runtime::skill_state::SkillStateStore::load_default().unwrap();
     state.set_enabled("disabled-skill", false).unwrap();
     super::clear_skill_discovery_cache();
 
@@ -407,8 +407,8 @@ fn workspace_prompt_omits_disabled_skills_without_configured_directory() {
 
     assert!(rendered.contains("enabled-skill"));
     assert!(!rendered.contains("disabled-skill"));
-    let owned = codewhale_runtime::config::owned_skills_dir().unwrap();
-    let mut config = codewhale_runtime::config::SkillsConfig::default();
+    let owned = coding_assistant_runtime::config::owned_skills_dir().unwrap();
+    let mut config = coding_assistant_runtime::config::SkillsConfig::default();
     config.bundled.selected = Some(vec![
         "review".into(),
         "plugin-creator".into(),
@@ -421,7 +421,7 @@ fn workspace_prompt_omits_disabled_skills_without_configured_directory() {
         "User review",
         "from compatible root",
     );
-    let config_copy = |config: &codewhale_runtime::config::SkillsConfig| {
+    let config_copy = |config: &coding_assistant_runtime::config::SkillsConfig| {
         super::discover_for_workspace(&workspace, None, config, None)
     };
     assert!(
@@ -580,7 +580,7 @@ fn render_available_skills_context_truncates_long_descriptions() {
     create_skill_dir(&tmpdir, "bigdesc", &body);
     let registry = super::SkillRegistry::discover(&tmpdir.path().join("skills"));
     for cap in [80, super::DEFAULT_SKILL_DESCRIPTION_CHARS, 1024] {
-        let config = codewhale_runtime::config::SkillsConfig {
+        let config = coding_assistant_runtime::config::SkillsConfig {
             listing_max_description_chars: Some(cap),
             ..Default::default()
         };
@@ -825,7 +825,7 @@ fn mixed_description_lengths_share_the_shortened_budget_without_losing_rows() {
 }
 
 fn explicit_budget_config() -> super::SkillListingConfig {
-    super::SkillListingConfig::from_config(&codewhale_runtime::config::SkillsConfig {
+    super::SkillListingConfig::from_config(&coding_assistant_runtime::config::SkillsConfig {
         listing_budget_fraction: Some(0.002),
         ..Default::default()
     })
@@ -1008,7 +1008,7 @@ fn skills_prompt_budget_scales_with_context_window() {
     assert_eq!(default, 2_400, "128k window × 4 chars × 0.2%, floored");
     assert_eq!(large, 8_000, "1M window × 4 chars × 0.2%");
     let configured =
-        super::SkillListingConfig::from_config(&codewhale_runtime::config::SkillsConfig {
+        super::SkillListingConfig::from_config(&coding_assistant_runtime::config::SkillsConfig {
             listing_budget_fraction: Some(0.01),
             ..Default::default()
         });
@@ -1430,7 +1430,7 @@ fn create_dir_link(target: &std::path::Path, link: &std::path::Path) -> std::io:
 fn skills_directories_returns_existing_dirs_in_precedence_order() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path();
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
 
     // Create four of the five workspace candidate dirs (skip `.opencode`).
     std::fs::create_dir_all(workspace.join(".agents").join("skills")).unwrap();
@@ -1519,7 +1519,7 @@ fn existing_skill_dirs_keeps_agents_global_before_deepseek_global() {
 fn discover_in_workspace_merges_with_first_wins_precedence() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path();
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
 
     // Same skill name `shared` in two locations — the higher-precedence
     // dir's version should win.
@@ -1608,7 +1608,7 @@ fn same_root_slug_collision_warns_and_keeps_one() {
 fn discover_in_workspace_pulls_skills_from_opencode_dir() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path();
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
     write_skill(
         &workspace.join(".opencode").join("skills"),
         "opencode-only",
@@ -1627,7 +1627,7 @@ fn discover_in_workspace_pulls_skills_from_opencode_dir() {
 fn discover_in_workspace_pulls_skills_from_cursor_dir() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path();
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
     write_skill(
         &workspace.join(".cursor").join("skills"),
         "cursor-only",
@@ -1721,7 +1721,7 @@ fn discover_warns_for_plain_markdown_without_heading() {
 fn render_available_skills_context_for_workspace_picks_up_cross_tool_dirs() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path();
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
     write_skill(
         &workspace.join(".claude").join("skills"),
         "from-claude",
@@ -1734,13 +1734,13 @@ fn render_available_skills_context_for_workspace_picks_up_cross_tool_dirs() {
 }
 
 #[test]
-fn codewhale_only_mode_ignores_cross_tool_skill_dirs() {
+fn coding_assistant_only_mode_ignores_cross_tool_skill_dirs() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path().join("workspace");
     let home = tmpdir.path().join("home");
-    let configured_dir = home.join(".codewhale").join("skills");
+    let configured_dir = home.join(".coding-assistant").join("skills");
     std::fs::create_dir_all(&workspace).unwrap();
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     write_skill(
         &workspace.join(".claude").join("skills"),
         "from-claude",
@@ -1748,9 +1748,9 @@ fn codewhale_only_mode_ignores_cross_tool_skill_dirs() {
         "body",
     );
     write_skill(
-        &workspace.join(".codewhale").join("skills"),
-        "from-codewhale",
-        "codewhale skill",
+        &workspace.join(".coding-assistant").join("skills"),
+        "from-coding-assistant",
+        "coding-assistant skill",
         "body",
     );
     write_skill(
@@ -1761,7 +1761,7 @@ fn codewhale_only_mode_ignores_cross_tool_skill_dirs() {
     );
     write_skill(
         &configured_dir,
-        "configured-codewhale",
+        "configured-coding-assistant",
         "configured skill",
         "body",
     );
@@ -1770,20 +1770,20 @@ fn codewhale_only_mode_ignores_cross_tool_skill_dirs() {
         &workspace,
         &configured_dir,
         Some(&home),
-        super::SkillDiscoveryMode::CodeWhaleOnly,
+        super::SkillDiscoveryMode::CodingAssistantOnly,
     );
     let names: Vec<&str> = registry.list().iter().map(|s| s.name.as_str()).collect();
 
-    assert!(names.contains(&"from-codewhale"));
-    assert!(names.contains(&"configured-codewhale"));
+    assert!(names.contains(&"from-coding-assistant"));
+    assert!(names.contains(&"configured-coding-assistant"));
     assert!(
         !names.contains(&"from-claude") && !names.contains(&"from-agents"),
-        "CodeWhale-only mode must not import cross-tool skills: {names:?}"
+        "CodingAssistant-only mode must not import cross-tool skills: {names:?}"
     );
 }
 
 #[test]
-fn codewhale_only_mode_still_honors_explicit_configured_dir() {
+fn coding_assistant_only_mode_still_honors_explicit_configured_dir() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path().join("workspace");
     let home = tmpdir.path().join("home");
@@ -1800,7 +1800,7 @@ fn codewhale_only_mode_still_honors_explicit_configured_dir() {
         &workspace,
         &configured_dir,
         Some(&home),
-        super::SkillDiscoveryMode::CodeWhaleOnly,
+        super::SkillDiscoveryMode::CodingAssistantOnly,
     );
     let names: Vec<&str> = registry.list().iter().map(|s| s.name.as_str()).collect();
 
@@ -1808,15 +1808,15 @@ fn codewhale_only_mode_still_honors_explicit_configured_dir() {
 }
 
 #[test]
-fn codewhale_only_mode_rejects_workspace_codewhale_symlink_escape() {
+fn coding_assistant_only_mode_rejects_workspace_coding_assistant_symlink_escape() {
     let tmpdir = TempDir::new().unwrap();
     let workspace = tmpdir.path().join("workspace");
     let home = tmpdir.path().join("home");
     let escape_target = tmpdir.path().join("escape-target");
-    std::fs::create_dir_all(workspace.join(".codewhale")).unwrap();
+    std::fs::create_dir_all(workspace.join(".coding-assistant")).unwrap();
     write_skill(&escape_target, "escaped-skill", "escaped skill", "body");
 
-    let link_path = workspace.join(".codewhale").join("skills");
+    let link_path = workspace.join(".coding-assistant").join("skills");
     if let Err(err) = create_dir_symlink(&escape_target, &link_path) {
         eprintln!("skipping symlink escape assertion: {err}");
         return;
@@ -1826,12 +1826,12 @@ fn codewhale_only_mode_rejects_workspace_codewhale_symlink_escape() {
         &workspace,
         &tmpdir.path().join("missing-configured-skills"),
         Some(&home),
-        super::SkillDiscoveryMode::CodeWhaleOnly,
+        super::SkillDiscoveryMode::CodingAssistantOnly,
     );
 
     assert!(
         registry.get("escaped-skill").is_none(),
-        "CodeWhale-only mode must not follow workspace .codewhale/skills outside the workspace"
+        "CodingAssistant-only mode must not follow workspace .coding-assistant/skills outside the workspace"
     );
 }
 
@@ -1842,7 +1842,7 @@ fn discover_for_workspace_and_dir_merges_workspace_and_configured_sources() {
     let home = tmpdir.path().join("home");
     let configured_dir = tmpdir.path().join("configured-skills");
     std::fs::create_dir_all(&workspace).unwrap();
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     write_skill(
         &workspace.join(".claude").join("skills"),
         "workspace-skill",
@@ -1977,7 +1977,7 @@ fn discover_reads_skill_policy_through_linked_operator_root() {
     super::clear_skill_discovery_cache();
     let tmpdir = TempDir::new().unwrap();
     let real_root = tmpdir.path().join("state").join("skills");
-    let linked_root = tmpdir.path().join(".codewhale").join("skills");
+    let linked_root = tmpdir.path().join(".coding-assistant").join("skills");
     write_skill(&real_root, "relocated-default", "relocated default", "body");
     write_skill(
         &real_root,
@@ -2134,7 +2134,7 @@ fn discover_honors_a_hidden_root_directory() {
 
 /// Exercises the local/global skill inventory independent of terminal layout.
 /// scenario without the PTY harness: a workspace-level skill in
-/// `.agents/skills/` and a global skill in `~/.codewhale/skills/`
+/// `.agents/skills/` and a global skill in `~/.coding-assistant/skills/`
 /// must both be discoverable.
 #[test]
 fn discover_finds_both_workspace_and_global_skills() {
@@ -2150,13 +2150,13 @@ fn discover_finds_both_workspace_and_global_skills() {
         "body",
     );
     write_skill(
-        &home.join(".codewhale").join("skills"),
+        &home.join(".coding-assistant").join("skills"),
         "global-alpha",
         "Global alpha skill",
         "body",
     );
 
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     let skills_dir = workspace.join(".agents").join("skills");
     let registry =
         super::discover_for_workspace_and_dir_with_home(&workspace, &skills_dir, Some(&home));
@@ -2168,7 +2168,7 @@ fn discover_finds_both_workspace_and_global_skills() {
     );
     assert!(
         names.contains(&"global-alpha"),
-        "global-alpha from ~/.codewhale/skills must be discovered: {names:?}",
+        "global-alpha from ~/.coding-assistant/skills must be discovered: {names:?}",
     );
 }
 
@@ -2416,14 +2416,14 @@ fn plugin_skills_are_qualified_and_denied_until_trusted_and_enabled() {
         "---\nname: hello-world\ndescription: hello\n---\nbody\n",
     )
     .unwrap();
-    let config = codewhale_plugins::discovery::DiscoveryConfig {
+    let config = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: tmp.path().join("workspace"),
         user_plugins_dir: tmp.path().join("plugins"),
         workspace_plugins_dir: tmp.path().join("workspace-plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: tmp.path().join("plugin-state/state.json"),
     };
-    let mut plugins = codewhale_plugins::discovery::discover_with_config(&config);
+    let mut plugins = coding_assistant_plugins::discovery::discover_with_config(&config);
 
     let mut registry = super::SkillRegistry::default();
     super::merge_active_plugin_skills(&mut registry, &plugins);
@@ -2608,7 +2608,7 @@ fn shared_skill_snapshot_tracks_permission_only_changes() {
     let discover = || super::discover_from_directories_with_plugins([root.clone()], None);
     assert!(discover().get("demo").is_some());
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
-    let readable = codewhale_util::fs_confined::open_user_read(&path).is_ok();
+    let readable = coding_assistant_util::fs_confined::open_user_read(&path).is_ok();
     assert_eq!(discover().get("demo").is_some(), readable);
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
     assert!(discover().get("demo").is_some());
@@ -2687,7 +2687,7 @@ fn clear_skill_discovery_cache_forces_a_fresh_walk() {
 
 #[test]
 fn workspace_and_dir_entry_point_shares_the_same_cache() {
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     super::clear_skill_discovery_cache();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("home");
@@ -2701,11 +2701,11 @@ fn workspace_and_dir_entry_point_shares_the_same_cache() {
         "Configured skill",
         "Instructions",
     );
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
-        home.join(".codewhale"),
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::set(
+        "CODING_ASSISTANT_HOME",
+        home.join(".coding-assistant"),
     );
 
     let (first, walked, second, rewalked) = measure_on_undisturbed_cache(|| {
@@ -2735,7 +2735,7 @@ fn workspace_and_dir_entry_point_shares_the_same_cache() {
 
 #[test]
 fn configured_skill_prompt_uses_a_stable_root_in_entries_and_warnings() {
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     super::clear_skill_discovery_cache();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("home");
@@ -2759,13 +2759,13 @@ fn configured_skill_prompt_uses_a_stable_root_in_entries_and_warnings() {
         "---\nname: Visual Design\ndescription: Design assets\n---\nInstructions",
     )
     .unwrap();
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
-        home.join(".codewhale"),
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::set(
+        "CODING_ASSISTANT_HOME",
+        home.join(".coding-assistant"),
     );
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
 
     let rendered =
         super::render_available_skills_context_for_workspace_and_dir_with_mode_and_plugins(
@@ -2793,7 +2793,7 @@ fn configured_skill_prompt_uses_a_stable_root_in_entries_and_warnings() {
 
 #[test]
 fn default_workspace_skill_prompt_preserves_its_discoverable_path() {
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     super::clear_skill_discovery_cache();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("home");
@@ -2806,13 +2806,13 @@ fn default_workspace_skill_prompt_preserves_its_discoverable_path() {
         "Workspace skill",
         "Instructions",
     );
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
-        home.join(".codewhale"),
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::set(
+        "CODING_ASSISTANT_HOME",
+        home.join(".coding-assistant"),
     );
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
 
     let rendered =
         super::render_available_skills_context_for_workspace_and_dir_with_mode_and_plugins(
@@ -2834,19 +2834,19 @@ fn default_workspace_skill_prompt_preserves_its_discoverable_path() {
 #[test]
 fn global_skill_roots_come_from_the_os_home_only() {
     // §2.5: global skill roots resolve under the OS user's home (or an
-    // explicit `$CODEWHALE_HOME`), never an account/GitHub handle. A wrong
-    // home once produced `Failed to read /Users/<handle>/.codewhale/skills/
+    // explicit `$CODING_ASSISTANT_HOME`), never an account/GitHub handle. A wrong
+    // home once produced `Failed to read /Users/<handle>/.coding-assistant/skills/
     // delegate/SKILL.md`; pin the source so every global root is provably
     // under the faked OS home.
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("os-home");
     let workspace = tmpdir.path().join("workspace");
-    std::fs::create_dir_all(home.join(".codewhale").join("skills")).unwrap();
+    std::fs::create_dir_all(home.join(".coding-assistant").join("skills")).unwrap();
     std::fs::create_dir_all(&workspace).unwrap();
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::remove("CODEWHALE_HOME");
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::remove("CODING_ASSISTANT_HOME");
 
     let dirs =
         super::skills_directories_for_mode(&workspace, super::SkillDiscoveryMode::Compatible);
@@ -2905,7 +2905,7 @@ fn assert_skills_dir_held_to_workspace_trust(
         registry.warnings()
     );
 
-    codewhale_runtime::test_support::trust_workspace(workspace);
+    coding_assistant_runtime::test_support::trust_workspace(workspace);
     let registry = super::discover_for_workspace_and_dir_with_mode_and_plugins(
         workspace, skills_dir, mode, None,
     );
@@ -2943,13 +2943,13 @@ fn untrusted_workspace_flat_skills_via_skills_dir_not_loaded() {
 }
 
 #[test]
-fn untrusted_workspace_codewhale_only_skills_dir_not_loaded() {
+fn untrusted_workspace_coding_assistant_only_skills_dir_not_loaded() {
     let tmp = TempDir::new().unwrap();
     let workspace = tmp.path().join("ws");
     assert_skills_dir_held_to_workspace_trust(
         &workspace,
-        &workspace.join(".codewhale").join("skills"),
-        super::SkillDiscoveryMode::CodeWhaleOnly,
+        &workspace.join(".coding-assistant").join("skills"),
+        super::SkillDiscoveryMode::CodingAssistantOnly,
     );
 }
 
@@ -2980,7 +2980,7 @@ fn project_skills_require_workspace_trust() {
         "do repo things",
     );
     write_skill(
-        &workspace.join(".codewhale").join("skills"),
+        &workspace.join(".coding-assistant").join("skills"),
         "owned-project-skill",
         "project owned",
         "owned",
@@ -2998,7 +2998,7 @@ fn project_skills_require_workspace_trust() {
         registry.warnings()
     );
 
-    codewhale_runtime::config::save_workspace_trust(workspace).expect("trust workspace");
+    coding_assistant_runtime::config::save_workspace_trust(workspace).expect("trust workspace");
     let registry = super::discover_in_workspace(workspace);
     assert!(registry.get("repo-skill").is_some());
     assert!(registry.get("owned-project-skill").is_some());
@@ -3015,11 +3015,11 @@ fn project_skills_require_workspace_trust() {
 #[test]
 fn hidden_and_backup_payload_changes_stale_the_trust_receipt() {
     use super::audit::{self, SkillAuditMode, TrustState};
-    use codewhale_skill_install::install::{INSTALLED_FROM_MARKER, TRUSTED_MARKER, write_trust_v2};
-    use codewhale_skill_install::package_digest::compute_package_digest;
+    use coding_assistant_skill_install::install::{INSTALLED_FROM_MARKER, TRUSTED_MARKER, write_trust_v2};
+    use coding_assistant_skill_install::package_digest::compute_package_digest;
     use std::fs;
     let tmp = tempfile::tempdir().unwrap();
-    let package = tmp.path().join(".codewhale/skills/demo");
+    let package = tmp.path().join(".coding-assistant/skills/demo");
     fs::create_dir_all(&package).unwrap();
     fs::write(
         package.join("SKILL.md"),
@@ -3079,7 +3079,7 @@ fn owned_global_root_shadows_claude_compat() {
     let home = tmp.path().join("home");
     std::fs::create_dir_all(&workspace).unwrap();
     write_skill(
-        &home.join(".codewhale/skills"),
+        &home.join(".coding-assistant/skills"),
         "shared",
         "owned",
         "owned body",
@@ -3098,7 +3098,7 @@ fn owned_global_root_shadows_claude_compat() {
     );
     let registry = super::discover_for_workspace_and_dir_with_home(
         &workspace,
-        &home.join(".codewhale/skills"),
+        &home.join(".coding-assistant/skills"),
         Some(&home),
     );
     assert_eq!(registry.get("shared").unwrap().body, "owned body");
@@ -3116,9 +3116,9 @@ fn owned_global_root_shadows_claude_compat() {
 fn installed_skill_wins_over_agents_copy() {
     let tmp = TempDir::new().unwrap();
     let workspace = tmp.path().join("ws");
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     write_skill(
-        &workspace.join(".codewhale/skills"),
+        &workspace.join(".coding-assistant/skills"),
         "shared",
         "installed",
         "installed body",
@@ -3131,7 +3131,7 @@ fn installed_skill_wins_over_agents_copy() {
     );
     let registry = super::discover_for_workspace_and_dir_with_home(
         &workspace,
-        &workspace.join(".codewhale/skills"),
+        &workspace.join(".coding-assistant/skills"),
         None,
     );
     assert_eq!(registry.get("shared").unwrap().body, "installed body");
@@ -3140,7 +3140,7 @@ fn installed_skill_wins_over_agents_copy() {
             .warnings()
             .iter()
             .any(|warning| warning.contains(".agents")
-                && warning.contains(".codewhale")
+                && warning.contains(".coding-assistant")
                 && warning.contains("shadowed by"))
     );
 }
@@ -3149,7 +3149,7 @@ fn installed_skill_wins_over_agents_copy() {
 fn flat_skills_root_opt_in() {
     let tmp = TempDir::new().unwrap();
     let workspace = tmp.path().join("ws");
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     write_skill(
         &workspace.join("skills"),
         "flat",
@@ -3165,28 +3165,28 @@ fn flat_skills_root_opt_in() {
     );
     let default = super::discover_for_workspace_and_dir_with_home_and_mode(
         &workspace,
-        &workspace.join(".codewhale/skills"),
+        &workspace.join(".coding-assistant/skills"),
         None,
         super::SkillDiscoveryMode::Compatible,
     );
     assert!(default.get("flat").is_none());
-    let config: codewhale_runtime::config::Config =
+    let config: coding_assistant_runtime::config::Config =
         toml::from_str("[skills]\nflat_workspace_root = true\n").unwrap();
     let mode = super::SkillDiscoveryMode::from_config(&config.skills_config());
     assert_eq!(mode, super::SkillDiscoveryMode::CompatibleWithFlatWorkspace);
     let enabled = super::discover_for_workspace_and_dir_with_home_and_mode(
         &workspace,
-        &workspace.join(".codewhale/skills"),
+        &workspace.join(".coding-assistant/skills"),
         None,
         mode,
     );
     assert_eq!(enabled.get("flat").unwrap().body, "flat body");
-    let owned_only: codewhale_runtime::config::Config =
-        toml::from_str("[skills]\nflat_workspace_root = true\nscan_codewhale_only = true\n")
+    let owned_only: coding_assistant_runtime::config::Config =
+        toml::from_str("[skills]\nflat_workspace_root = true\nscan_coding_assistant_only = true\n")
             .unwrap();
     assert_eq!(
         super::SkillDiscoveryMode::from_config(&owned_only.skills_config()),
-        super::SkillDiscoveryMode::CodeWhaleOnly
+        super::SkillDiscoveryMode::CodingAssistantOnly
     );
     let explicit = super::discover_for_workspace_and_dir_with_home_and_mode(
         &workspace,
@@ -3399,26 +3399,26 @@ fn workspace_skill_discovery_does_not_follow_links_out_of_the_workspace() {
 
 #[test]
 fn starter_pack_is_discoverable_and_user_overrides_win() {
-    let _env_lock = codewhale_runtime::test_support::lock_test_env();
+    let _env_lock = coding_assistant_runtime::test_support::lock_test_env();
     let tmpdir = TempDir::new().unwrap();
     let home = tmpdir.path().join("home");
     let workspace = tmpdir.path().join("workspace");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::create_dir_all(&workspace).unwrap();
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("HOME", &home);
-    let _userprofile = codewhale_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let _codewhale_home = codewhale_runtime::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("HOME", &home);
+    let _userprofile = coding_assistant_runtime::test_support::EnvVarGuard::set("USERPROFILE", &home);
+    let _coding_assistant_home = coding_assistant_runtime::test_support::EnvVarGuard::set(
+        "CODING_ASSISTANT_HOME",
         home.join("isolated-product-state"),
     );
-    codewhale_runtime::test_support::trust_workspace(&workspace);
+    coding_assistant_runtime::test_support::trust_workspace(&workspace);
     super::clear_skill_discovery_cache();
 
-    let owned = codewhale_runtime::config::owned_skills_dir().unwrap();
-    let config = codewhale_runtime::config::SkillsConfig::default();
+    let owned = coding_assistant_runtime::config::owned_skills_dir().unwrap();
+    let config = coding_assistant_runtime::config::SkillsConfig::default();
     super::install_system_skills(&owned, &config.bundled).unwrap();
     for creator_skills in [false, true] {
-        let config = codewhale_runtime::config::SkillsConfig {
+        let config = coding_assistant_runtime::config::SkillsConfig {
             creator_skills,
             ..Default::default()
         };
@@ -3503,7 +3503,7 @@ fn tier3_names_only_preserves_skill_paths_when_budget_allows() {
 
 #[test]
 fn skills_config_rejects_unknown_keys() {
-    let err = toml::from_str::<codewhale_runtime::config::SkillsConfig>("prompt_index = true\n")
+    let err = toml::from_str::<coding_assistant_runtime::config::SkillsConfig>("prompt_index = true\n")
         .expect_err("unknown [skills] keys must be rejected");
     assert!(
         err.to_string().contains("unknown field `prompt_index`"),
@@ -3514,7 +3514,7 @@ fn skills_config_rejects_unknown_keys() {
 #[test]
 fn render_always_loaded_skills_loads_warns_and_caps_budgets() {
     let tmp = TempDir::new().unwrap();
-    let skills_dir = tmp.path().join(".codewhale/skills");
+    let skills_dir = tmp.path().join(".coding-assistant/skills");
     write_skill(&skills_dir, "alpha", "Alpha summary", "Alpha body");
     let huge_body = "x".repeat(70 * 1024);
     write_skill(&skills_dir, "huge", "Huge summary", &huge_body);
@@ -3548,7 +3548,7 @@ fn render_always_loaded_skills_loads_warns_and_caps_budgets() {
         path: tmp.path().join("escaped/SKILL.md"),
         source: super::SkillSource::Native,
     });
-    let bundled = codewhale_runtime::config::BundledSkillsConfig {
+    let bundled = coding_assistant_runtime::config::BundledSkillsConfig {
         disabled: Some(vec!["help".to_string()]),
         selected: Some(vec!["review".to_string()]),
         ..Default::default()
@@ -3641,7 +3641,7 @@ fn render_always_loaded_skills_loads_warns_and_caps_budgets() {
 #[test]
 fn render_always_loaded_skills_loads_user_override_matching_disabled_or_unselected_bundled_name() {
     let tmp = TempDir::new().unwrap();
-    let skills_dir = tmp.path().join(".codewhale/skills");
+    let skills_dir = tmp.path().join(".coding-assistant/skills");
     write_skill(
         &skills_dir,
         "help",
@@ -3656,7 +3656,7 @@ fn render_always_loaded_skills_loads_user_override_matching_disabled_or_unselect
     );
 
     let registry = super::SkillRegistry::discover(&skills_dir);
-    let bundled = codewhale_runtime::config::BundledSkillsConfig {
+    let bundled = coding_assistant_runtime::config::BundledSkillsConfig {
         disabled: Some(vec!["help".to_string()]),
         selected: Some(vec!["review".to_string()]),
         ..Default::default()
@@ -3681,11 +3681,11 @@ fn render_available_skills_index_filters_vendor_and_empty_plugins_and_marks_prel
     let cursor_dir = tmp.path().join(".cursor/skills");
     write_skill(&cursor_dir, "pdf", "Vendor PDF", "vendor body");
     write_skill(&cursor_dir, "custom-cursor", "Custom Cursor", "custom body");
-    let codewhale_dir = tmp.path().join(".codewhale/skills");
-    write_skill(&codewhale_dir, "pdf", "User PDF", "user pdf body");
+    let coding_assistant_dir = tmp.path().join(".coding-assistant/skills");
+    write_skill(&coding_assistant_dir, "pdf", "User PDF", "user pdf body");
 
     let mut registry =
-        super::discover_from_directories_with_plugins([codewhale_dir, cursor_dir], None);
+        super::discover_from_directories_with_plugins([coding_assistant_dir, cursor_dir], None);
     registry.skills.push(super::Skill {
         name: "empty-plugin:skill".to_string(),
         legacy_activation_name: None,
@@ -3700,8 +3700,8 @@ fn render_available_skills_index_filters_vendor_and_empty_plugins_and_marks_prel
         source: super::SkillSource::Plugin {
             plugin_id: "plug-1".to_string(),
             plugin_name: "Plug One".to_string(),
-            authority: Box::new(codewhale_config::PluginAuthority {
-                plugin_id: codewhale_config::PluginId("plug-1".to_string()),
+            authority: Box::new(coding_assistant_config::PluginAuthority {
+                plugin_id: coding_assistant_config::PluginId("plug-1".to_string()),
                 plugin_name: "Plug One".to_string(),
                 workspace: tmp.path().to_path_buf(),
                 state_path: tmp.path().join("state.json"),

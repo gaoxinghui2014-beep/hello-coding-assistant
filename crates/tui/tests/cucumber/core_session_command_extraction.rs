@@ -1,6 +1,6 @@
 //! Gherkin binary health and eval harness smoke test for command extraction.
 //!
-//! This runs the binary through `codewhale eval` and verifies that the
+//! This runs the binary through `coding-assistant eval` and verifies that the
 //! executable still loads and reports a successful JSON evaluation after the
 //! core/session command modules are extracted.
 
@@ -23,8 +23,8 @@ struct CoreSessionExtractionWorld {
     report: Option<Value>,
 }
 
-#[given("a clean CodeWhale evaluation workspace")]
-fn clean_codewhale_evaluation_workspace(world: &mut CoreSessionExtractionWorld) {
+#[given("a clean Coding Assistant evaluation workspace")]
+fn clean_coding_assistant_evaluation_workspace(world: &mut CoreSessionExtractionWorld) {
     world.record_dir = Some(TempDir::new().expect("evaluation TempDir"));
 }
 
@@ -35,7 +35,7 @@ fn eval_harness_runs_shell_command(world: &mut CoreSessionExtractionWorld) {
         .as_ref()
         .expect("evaluation workspace should exist");
 
-    let output = Command::new(crate::binary::codewhale())
+    let output = Command::new(crate::binary::coding_assistant())
         .args([
             "eval",
             "--json",
@@ -45,11 +45,11 @@ fn eval_harness_runs_shell_command(world: &mut CoreSessionExtractionWorld) {
         ])
         .arg(record_dir.path())
         .output()
-        .expect("codewhale eval should start");
+        .expect("coding-assistant eval should start");
 
     assert!(
         output.status.success(),
-        "codewhale eval failed\nstderr:\n{}",
+        "coding-assistant eval failed\nstderr:\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
 
@@ -123,7 +123,7 @@ fn json_report_contains_step_with_expected_kind(world: &mut CoreSessionExtractio
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn codewhale_eval_runs_after_extraction() {
+async fn coding_assistant_eval_runs_after_extraction() {
     let writer = CoreSessionExtractionWorld::cucumber()
         .fail_on_skipped()
         .with_default_cli()

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use codewhale_localization::Locale;
-use codewhale_tui_kit::ui_text::{line_to_plain, text_display_width};
+use coding_assistant_localization::Locale;
+use coding_assistant_tui_kit::ui_text::{line_to_plain, text_display_width};
 use ratatui::style::Color;
 use ratatui::text::Line;
 
@@ -215,9 +215,9 @@ fn a_shortened_shell_failure_shows_its_error_without_the_storage_path() {
         .join("\n");
     let output = format!(
         "{build}\n\n… 64.0 KB of output omitted (900 lines) — full output at \
-         /Users/private/.codewhale/sessions/a/artifacts/hash.txt; {} call retrieve_tool_result \
+         /Users/private/.coding-assistant/sessions/a/artifacts/hash.txt; {} call retrieve_tool_result \
          with ref=\"art_1\"\n\n…\nerror[E0308]: mismatched types in src/lib.rs",
-        codewhale_tools::names::SPILLOVER_RECOVERY_HINT
+        coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT
     );
     let key = tool_details_shortcut_label();
     let mut spilled = generic("run_tests", ToolStatus::Failed, &output);

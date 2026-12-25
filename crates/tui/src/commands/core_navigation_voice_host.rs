@@ -3,11 +3,11 @@
 use crate::commands::CommandResult;
 use crate::commands::groups::core::navigation::voice::VOICE_INFO;
 use crate::tui::app::{App, StatusToastKind};
-use codewhale_engine::voice::{
+use coding_assistant_engine::voice::{
     DictateError, prepare_capture, record_audio, split_send_suffix, transcribe_selected,
 };
-use codewhale_localization::{MessageId, tr};
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::{MessageId, tr};
+use coding_assistant_runtime::config::Config;
 
 pub fn voice(app: &mut App) -> CommandResult {
     super::core_navigation_host::dispatch(app, VOICE_INFO.name, None)
@@ -28,7 +28,7 @@ pub enum VoiceCaptureOutcome {
 /// interim transcript once one exists, and how to stop. The capture is awaited
 /// on the UI loop, so no key can end it — `record_audio` stops after a second
 /// of silence (or `MAX_RECORD_SECS`), and the cue says exactly that.
-fn recording_status(locale: codewhale_localization::Locale, interim: Option<&str>) -> String {
+fn recording_status(locale: coding_assistant_localization::Locale, interim: Option<&str>) -> String {
     let label = tr(locale, MessageId::VoiceRecording);
     let stop = tr(locale, MessageId::VoiceRecordingStopHint);
     match interim.map(str::trim).filter(|text| !text.is_empty()) {
@@ -123,7 +123,7 @@ pub async fn capture_and_transcribe(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::voice::check_asr;
+    use coding_assistant_engine::voice::check_asr;
 
     #[test]
     fn an_unsupported_recogniser_is_not_reported_as_a_missing_key() {
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn recording_status_is_localized_and_keeps_the_interim() {
-        use codewhale_localization::Locale;
+        use coding_assistant_localization::Locale;
 
         for locale in [Locale::En, Locale::De, Locale::Ja] {
             let label = tr(locale, MessageId::VoiceRecording).to_string();

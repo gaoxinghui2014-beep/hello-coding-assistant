@@ -39,7 +39,7 @@ import {
 } from "./transcript";
 
 /**
- * Sidebar chat view: one active Codewhale thread at a time, streaming over
+ * Sidebar chat view: one active Coding Assistant thread at a time, streaming over
  * the runtime's replayable SSE contract, with inline approvals, clarification
  * questions, steer, and interrupt. State lives here; the webview only
  * renders what it is told and posts intent back.
@@ -68,13 +68,13 @@ type OutboundMessage =
   | { type: "composerResult"; ok: boolean };
 
 export class ChatView implements vscode.WebviewViewProvider {
-  public static readonly viewType = "codewhale.chat";
+  public static readonly viewType = "coding-assistant.chat";
   /** The secondary-sidebar twin. The same instance serves both ids. */
-  public static readonly secondaryViewType = "codewhale.chatSecondary";
+  public static readonly secondaryViewType = "coding-assistant.chatSecondary";
 
   /**
    * Which of the two view ids actually resolved. Only one is ever visible —
-   * the manifest gates them on `codewhale.noSecondarySidebar` — so `reveal()`
+   * the manifest gates them on `coding-assistant.noSecondarySidebar` — so `reveal()`
    * must focus the one this host chose, not a hardcoded id.
    */
   private resolvedViewType: string = ChatView.viewType;
@@ -147,7 +147,7 @@ export class ChatView implements vscode.WebviewViewProvider {
     }
   }
 
-  /** "Ask Codewhale" entry: attach the current selection and focus the composer. */
+  /** "Ask Coding Assistant" entry: attach the current selection and focus the composer. */
   async askWithSelection(): Promise<void> {
     const chip = collectSelectionContext() ?? collectActiveFileContext();
     if (chip && !this.chips.some((existing) => existing.label === chip.label)) {
@@ -230,16 +230,16 @@ export class ChatView implements vscode.WebviewViewProvider {
         this.postSync();
         break;
       case "check":
-        await vscode.commands.executeCommand("codewhale.checkRuntime");
+        await vscode.commands.executeCommand("coding-assistant.checkRuntime");
         break;
       case "start":
-        await vscode.commands.executeCommand("codewhale.startRuntime");
+        await vscode.commands.executeCommand("coding-assistant.startRuntime");
         break;
       case "terminal":
-        await vscode.commands.executeCommand("codewhale.openTerminal");
+        await vscode.commands.executeCommand("coding-assistant.openTerminal");
         break;
       case "setToken":
-        await vscode.commands.executeCommand("codewhale.setRuntimeToken");
+        await vscode.commands.executeCommand("coding-assistant.setRuntimeToken");
         break;
       case "newThread":
         await this.newThread();
@@ -695,7 +695,7 @@ export class ChatView implements vscode.WebviewViewProvider {
       this.connection = { kind: "auth-required", detail: "Runtime token was rejected." };
       this.postSync();
     }
-    void vscode.window.showErrorMessage(`CodeWhale ${where.toLowerCase()}: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(`Coding Assistant ${where.toLowerCase()}: ${errorMessage(error)}`);
   }
 
   private logError(where: string, error: unknown): void {
@@ -758,10 +758,10 @@ export class ChatView implements vscode.WebviewViewProvider {
       <button id="btn-chip-diagnostics" title="Attach problems" aria-label="Attach problems from the active file">＋ Problems</button>
       <span id="model-label" class="model" role="status" aria-live="polite"></span>
     </div>
-    <label class="sr-only" for="prompt">Message Codewhale</label>
-    <textarea id="prompt" rows="3" aria-label="Message Codewhale"
+    <label class="sr-only" for="prompt">Message Coding Assistant</label>
+    <textarea id="prompt" rows="3" aria-label="Message Coding Assistant"
               aria-describedby="prompt-hint"
-              placeholder="Ask Codewhale… (Enter to send, Shift+Enter for newline)"></textarea>
+              placeholder="Ask Coding Assistant… (Enter to send, Shift+Enter for newline)"></textarea>
     <span id="prompt-hint" class="sr-only">Press Enter to send, Shift plus Enter for a new line.</span>
   </footer>
   <script nonce="${nonce}">
@@ -1223,7 +1223,7 @@ function chatScript(): string {
       const card = document.createElement("div");
       card.className = "card";
       card.setAttribute("role", "group");
-      card.setAttribute("aria-label", "Codewhale needs an answer");
+      card.setAttribute("aria-label", "Coding Assistant needs an answer");
       for (const question of input.questions || []) {
         const title = document.createElement("div");
         title.className = "title";
@@ -1327,14 +1327,14 @@ function chatScript(): string {
           bubble.className = "bubble";
           bubble.innerHTML = view.html;
           if (view.codeBlocks) { codeBlocks.set(view.id, view.codeBlocks); wireCodeButtons(bubble, view.id); }
-          return wrap("agent", "Codewhale", bubble, view);
+          return wrap("agent", "Coding Assistant", bubble, view);
         }
         const bubble = document.createElement("div");
         bubble.className = "bubble streaming";
         bubble.setAttribute("aria-busy", "true");
         bubble.textContent = view.streamText || "";
         streamBufs.set(view.id, bubble);
-        return wrap("agent", "Codewhale", bubble, view);
+        return wrap("agent", "Coding Assistant", bubble, view);
       }
       if (view.kind === "tool_call" || view.kind === "command_execution" || view.kind === "file_change") {
         return wrap(view.kind, "", toolDetails(view), view);
@@ -1433,7 +1433,7 @@ function chatScript(): string {
       if (transcript.children.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = "Start a task: attach context below and ask Codewhale. The same thread stays available in the terminal.";
+        empty.textContent = "Start a task: attach context below and ask Coding Assistant. The same thread stays available in the terminal.";
         transcript.appendChild(empty);
       }
     }

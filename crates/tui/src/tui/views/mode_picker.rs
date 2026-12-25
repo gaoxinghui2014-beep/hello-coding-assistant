@@ -18,12 +18,12 @@ use crate::tui::views::{
     ActionHint, ModalKind, ModalView, SurfaceFrame, ViewAction, ViewEvent, centered_modal_area,
     render_modal_footer, render_rounded_modal,
 };
-use codewhale_config::AppMode;
-use codewhale_engine::conversation_modes::ConversationModeTable;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::Config;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::conversation_modes::ConversationModeTable;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_tui_kit::menu_style;
 
 const VISIBLE_MODES: [AppMode; 2] = [AppMode::Agent, AppMode::Plan];
 
@@ -72,7 +72,7 @@ impl ModePickerView {
         conversation: Option<&str>,
         locked: bool,
     ) -> Self {
-        let current_id = codewhale_engine::conversation_modes::effective_id(conversation);
+        let current_id = coding_assistant_engine::conversation_modes::effective_id(conversation);
         let rows = table
             .modes
             .iter()
@@ -90,7 +90,7 @@ impl ModePickerView {
                 .modes
                 .iter()
                 .find(|mode| mode.id != current_id)
-                .map_or(codewhale_engine::conversation_modes::STANDARD, |mode| {
+                .map_or(coding_assistant_engine::conversation_modes::STANDARD, |mode| {
                     mode.id.as_str()
                 }),
         );
@@ -139,9 +139,9 @@ impl ModePickerView {
         }
     }
 
-    fn apply_motion(&mut self, motion: codewhale_tui_kit::list_nav::Motion) -> bool {
+    fn apply_motion(&mut self, motion: coding_assistant_tui_kit::list_nav::Motion) -> bool {
         let len = self.entries().len();
-        let Some(next) = codewhale_tui_kit::list_nav::apply(self.cursor, len, len, motion) else {
+        let Some(next) = coding_assistant_tui_kit::list_nav::apply(self.cursor, len, len, motion) else {
             return false;
         };
         self.cursor = next;
@@ -178,7 +178,7 @@ impl ModalView for ModePickerView {
     }
 
     fn handle_key(&mut self, key: KeyEvent) -> ViewAction {
-        if let Some(motion) = codewhale_tui_kit::list_nav::motion(&key)
+        if let Some(motion) = coding_assistant_tui_kit::list_nav::motion(&key)
             && self.apply_motion(motion)
         {
             return ViewAction::None;
@@ -197,11 +197,11 @@ impl ModalView for ModePickerView {
     fn handle_mouse(&mut self, mouse: MouseEvent) -> ViewAction {
         match mouse.kind {
             MouseEventKind::ScrollUp => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Prev);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Prev);
                 ViewAction::None
             }
             MouseEventKind::ScrollDown => {
-                self.apply_motion(codewhale_tui_kit::list_nav::Motion::Next);
+                self.apply_motion(coding_assistant_tui_kit::list_nav::Motion::Next);
                 ViewAction::None
             }
             MouseEventKind::Down(MouseButton::Left) => {
@@ -280,7 +280,7 @@ impl ModalView for ModePickerView {
                 muted
             };
             let check = if is_active {
-                codewhale_tui_kit::glyphs::CURRENT
+                coding_assistant_tui_kit::glyphs::CURRENT
             } else {
                 " "
             };
@@ -290,7 +290,7 @@ impl ModalView for ModePickerView {
                 + UnicodeWidthStr::width(check)
                 + UnicodeWidthStr::width(body.as_str());
             let room = width.saturating_sub(prefix_width);
-            let text = codewhale_tui_kit::ui_text::semantic_truncate(&text, room);
+            let text = coding_assistant_tui_kit::ui_text::semantic_truncate(&text, room);
             let line_idx = lines.len();
             if entry.is_some() {
                 row_line_indices.push(line_idx);
@@ -313,7 +313,7 @@ impl ModalView for ModePickerView {
             )));
             if self.locked {
                 lines.push(Line::from(Span::styled(
-                    codewhale_tui_kit::ui_text::semantic_truncate(
+                    coding_assistant_tui_kit::ui_text::semantic_truncate(
                         tr(self.locale, MessageId::ConversationModeLockedNote)
                             .replace("{command}", &self.other_command)
                             .as_str(),
@@ -328,7 +328,7 @@ impl ModalView for ModePickerView {
                 let cursor_here =
                     entry.is_some_and(|entry| entries.get(self.cursor) == Some(&entry));
                 let pointer = if cursor_here {
-                    codewhale_tui_kit::glyphs::selection_marker(true).to_string()
+                    coding_assistant_tui_kit::glyphs::selection_marker(true).to_string()
                 } else {
                     " ".to_string()
                 };
@@ -358,7 +358,7 @@ impl ModalView for ModePickerView {
         for mode in VISIBLE_MODES {
             let entry = Entry::Permission(mode);
             let cursor_here = entries.get(self.cursor) == Some(&entry);
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(cursor_here).to_string();
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(cursor_here).to_string();
             let name = mode.display_name_localized(self.locale);
             let hint = mode.picker_hint_localized(self.locale);
             let pad = " ".repeat(8usize.saturating_sub(UnicodeWidthStr::width(&*name)));
@@ -417,7 +417,7 @@ impl ModalView for ModePickerView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::conversation_modes::{
+    use coding_assistant_engine::conversation_modes::{
         self, CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard,
     };
     use crossterm::event::KeyModifiers;
@@ -510,7 +510,7 @@ mod tests {
                     "{w}x{h}: both groups are labelled"
                 );
                 assert!(
-                    text.contains(codewhale_tui_kit::glyphs::SELECTION),
+                    text.contains(coding_assistant_tui_kit::glyphs::SELECTION),
                     "{w}x{h}: missing charter selection pointer"
                 );
                 assert!(

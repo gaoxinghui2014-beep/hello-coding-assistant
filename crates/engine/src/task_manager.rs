@@ -1,4 +1,4 @@
-//! Persistent background task manager for Codewhale agent work.
+//! Persistent background task manager for Coding Assistant agent work.
 //!
 //! Tasks are durable across restarts and execute with a bounded worker pool.
 //! Execution uses the shared runtime provider route and links every task to
@@ -28,8 +28,8 @@ use crate::runtime_threads::{
     manager::RuntimeThreadManagerConfig, manager::SharedRuntimeThreadManager,
     manager::StartTurnRequest, manager::summarize_text,
 };
-use codewhale_runtime::config::Config;
-use codewhale_util::utils::spawn_supervised;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_util::utils::spawn_supervised;
 
 mod runtime_authority;
 
@@ -629,7 +629,7 @@ struct ExecutionGuard {
     /// Open human wait (pending approval or user-input prompt), if any.
     /// Human-paced wall time is excluded from `wall_time` exactly like the
     /// turn layer's budget excludes it (`TurnWallClock::begin_human_wait` in
-    /// `codewhale-runtime`: "the budget bounds what the agent spends on its
+    /// `coding-assistant-runtime`: "the budget bounds what the agent spends on its
     /// own, not how long a person takes to answer") — an answer submitted
     /// past the budget must complete the task, not be collected and dropped.
     human_wait_since: Option<Instant>,
@@ -1335,7 +1335,7 @@ async fn drive_engine_turn(
                 // A pending approval or user-input prompt is a human-paced
                 // wait: exclude it from the wall clock exactly like the
                 // turn layer's budget does (`TurnWallClock::begin_human_wait`
-                // in `codewhale-runtime`), and publish the window so the
+                // in `coding-assistant-runtime`), and publish the window so the
                 // worker supervisor's guard follows in lockstep. Both arms
                 // are gated on `answerable_waits`, so the window pair only
                 // flows where a decision can actually be delivered. Every
@@ -2034,7 +2034,7 @@ impl TaskManager {
     pub async fn start(
         cfg: TaskManagerConfig,
         api_config: Config,
-        plugin_registry: Arc<codewhale_plugins::PluginRegistry>,
+        plugin_registry: Arc<coding_assistant_plugins::PluginRegistry>,
         session_id: &str,
         binding: Option<&crate::runtime_threads::RuntimeStoreBinding>,
     ) -> Result<SharedTaskManager> {
@@ -2306,7 +2306,7 @@ impl TaskManager {
     /// no-op.
     pub async fn reload_runtime_config_with(
         &self,
-        edit: impl FnOnce(&mut codewhale_runtime::config::Config),
+        edit: impl FnOnce(&mut coding_assistant_runtime::config::Config),
     ) -> Result<()> {
         let Some(runtime) = &self.runtime_threads else {
             return Ok(());
@@ -2459,7 +2459,7 @@ impl TaskManager {
         // thread. Running it here as well refuses an unknown mode or posture
         // at the boundary the request crossed, instead of after the task has
         // sat in the durable queue and a worker has claimed it.
-        codewhale_runtime::runtime_policy::RuntimePolicyProjection::from_request(
+        coding_assistant_runtime::runtime_policy::RuntimePolicyProjection::from_request(
             req.mode
                 .as_deref()
                 .filter(|mode| !mode.trim().is_empty())
@@ -4406,31 +4406,31 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<()> {
             .with_context(|| format!("Failed to create directory {}", parent.display()))?;
     }
     let payload = serde_json::to_string_pretty(value)?;
-    codewhale_util::utils::write_atomic(path, payload.as_bytes())
+    coding_assistant_util::utils::write_atomic(path, payload.as_bytes())
         .with_context(|| format!("Failed to write {}", path.display()))
 }
 
-/// Default task manager data location (`~/.codewhale/tasks`, or legacy
+/// Default task manager data location (`~/.coding-assistant/tasks`, or legacy
 /// `~/.deepseek/tasks` when only the legacy directory exists).
 #[must_use]
 pub fn default_tasks_dir() -> PathBuf {
-    for var in ["CODEWHALE_TASKS_DIR", "DEEPSEEK_TASKS_DIR"] {
+    for var in ["CODING_ASSISTANT_TASKS_DIR", "DEEPSEEK_TASKS_DIR"] {
         if let Ok(path) = std::env::var(var)
             && !path.trim().is_empty()
         {
             return PathBuf::from(path);
         }
     }
-    if let Some(home) = codewhale_paths::codewhale_home_override().ok().flatten() {
+    if let Some(home) = coding_assistant_paths::coding_assistant_home_override().ok().flatten() {
         return home.join("tasks");
     }
-    codewhale_paths::user_home()
+    coding_assistant_paths::user_home()
         .map(|home| default_tasks_dir_for_home(&home))
-        .unwrap_or_else(|| PathBuf::from(".codewhale").join("tasks"))
+        .unwrap_or_else(|| PathBuf::from(".coding-assistant").join("tasks"))
 }
 
 fn default_tasks_dir_for_home(home: &Path) -> PathBuf {
-    let primary = home.join(".codewhale").join("tasks");
+    let primary = home.join(".coding-assistant").join("tasks");
     if primary.is_dir() {
         return primary;
     }
@@ -4535,21 +4535,21 @@ mod tests {
             let __cw_config_init_1_0 = Some("zai".to_string());
             // Exercise provider-aware rejection of a stale DeepSeek root default.
             let __cw_config_init_1_1 =
-                Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string());
             let mut __cw_config_init_1_value: Config = Config::default();
             __cw_config_init_1_value.provider = __cw_config_init_1_0;
             __cw_config_init_1_value.default_text_model = __cw_config_init_1_1;
             __cw_config_init_1_value
         };
 
-        let mut custom_providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut custom_providers = coding_assistant_runtime::config::ProvidersConfig::default();
         custom_providers.custom.insert(
             "acme".to_string(),
-            codewhale_runtime::config::ProviderConfig {
+            coding_assistant_runtime::config::ProviderConfig {
                 base_url: Some("http://127.0.0.1:1/v1".to_string()),
                 model: Some("acme-coder".to_string()),
                 kind: Some("openai-compatible".to_string()),
-                ..codewhale_runtime::config::ProviderConfig::default()
+                ..coding_assistant_runtime::config::ProviderConfig::default()
             },
         );
         let custom = {
@@ -4566,7 +4566,7 @@ mod tests {
             (
                 "zai",
                 zai,
-                codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL,
             ),
             ("custom", custom, "acme-coder"),
         ]
@@ -6083,7 +6083,7 @@ mod tests {
                         "gate": {
                             "id": "gate_test",
                             "gate": "test",
-                            "command": "cargo test -p codewhale-tui --lib",
+                            "command": "cargo test -p coding-assistant-tui --lib",
                             "cwd": ".",
                             "exit_code": 0,
                             "status": "passed",
@@ -6304,10 +6304,10 @@ mod tests {
     }
 
     #[test]
-    fn default_tasks_dir_prefers_existing_codewhale_tasks() {
+    fn default_tasks_dir_prefers_existing_coding_assistant_tasks() {
         let temp_home = tempfile::tempdir().unwrap();
         let home = temp_home.path();
-        let primary_tasks = home.join(".codewhale").join("tasks");
+        let primary_tasks = home.join(".coding-assistant").join("tasks");
         let legacy_tasks = home.join(".deepseek").join("tasks");
         std::fs::create_dir_all(&primary_tasks).unwrap();
         std::fs::create_dir_all(&legacy_tasks).unwrap();
@@ -6319,7 +6319,7 @@ mod tests {
     fn default_tasks_dir_falls_back_to_legacy_when_primary_is_file() {
         let temp_home = tempfile::tempdir().unwrap();
         let home = temp_home.path();
-        let primary_tasks = home.join(".codewhale").join("tasks");
+        let primary_tasks = home.join(".coding-assistant").join("tasks");
         let legacy_tasks = home.join(".deepseek").join("tasks");
         std::fs::create_dir_all(primary_tasks.parent().unwrap()).unwrap();
         std::fs::write(&primary_tasks, "not a directory").unwrap();
@@ -6332,7 +6332,7 @@ mod tests {
     fn default_tasks_dir_ignores_legacy_file_for_new_installs() {
         let temp_home = tempfile::tempdir().unwrap();
         let home = temp_home.path();
-        let primary_tasks = home.join(".codewhale").join("tasks");
+        let primary_tasks = home.join(".coding-assistant").join("tasks");
         let legacy_tasks = home.join(".deepseek").join("tasks");
         std::fs::create_dir_all(legacy_tasks.parent().unwrap()).unwrap();
         std::fs::write(&legacy_tasks, "not a directory").unwrap();
@@ -6341,18 +6341,18 @@ mod tests {
     }
 
     #[test]
-    fn default_tasks_dir_uses_codewhale_tasks_for_new_installs() {
+    fn default_tasks_dir_uses_coding_assistant_tasks_for_new_installs() {
         let temp_home = tempfile::tempdir().unwrap();
         let home = temp_home.path();
 
         assert_eq!(
             default_tasks_dir_for_home(home),
-            home.join(".codewhale").join("tasks")
+            home.join(".coding-assistant").join("tasks")
         );
     }
 
     #[test]
-    fn task_and_runtime_roots_honor_explicit_codewhale_home() {
+    fn task_and_runtime_roots_honor_explicit_coding_assistant_home() {
         let _lock = lock_test_env();
         let temp_root = tempfile::tempdir().unwrap();
         let ambient_home = temp_root.path().join("ambient-home");
@@ -6360,10 +6360,10 @@ mod tests {
         std::fs::create_dir_all(ambient_home.join(".deepseek").join("tasks")).unwrap();
         let _home = EnvVarGuard::set("HOME", &ambient_home);
         let _userprofile = EnvVarGuard::set("USERPROFILE", &ambient_home);
-        let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &explicit_home);
-        let _tasks_override = EnvVarGuard::remove("CODEWHALE_TASKS_DIR");
+        let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &explicit_home);
+        let _tasks_override = EnvVarGuard::remove("CODING_ASSISTANT_TASKS_DIR");
         let _legacy_tasks_override = EnvVarGuard::remove("DEEPSEEK_TASKS_DIR");
-        let _runtime_override = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+        let _runtime_override = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let _legacy_runtime_override = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
         let task_root = default_tasks_dir();
@@ -6381,7 +6381,7 @@ mod tests {
     }
 
     #[test]
-    fn whitespace_codewhale_home_keeps_ambient_legacy_task_and_runtime_fallbacks() {
+    fn whitespace_coding_assistant_home_keeps_ambient_legacy_task_and_runtime_fallbacks() {
         let _lock = lock_test_env();
         let temp_root = tempfile::tempdir().unwrap();
         let ambient_home = temp_root.path().join("ambient-home");
@@ -6389,10 +6389,10 @@ mod tests {
         std::fs::create_dir_all(&legacy_tasks).unwrap();
         let _home = EnvVarGuard::set("HOME", &ambient_home);
         let _userprofile = EnvVarGuard::set("USERPROFILE", &ambient_home);
-        let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", " \t ");
-        let _tasks_override = EnvVarGuard::remove("CODEWHALE_TASKS_DIR");
+        let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", " \t ");
+        let _tasks_override = EnvVarGuard::remove("CODING_ASSISTANT_TASKS_DIR");
         let _legacy_tasks_override = EnvVarGuard::remove("DEEPSEEK_TASKS_DIR");
-        let _runtime_override = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+        let _runtime_override = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let _legacy_runtime_override = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
         let task_root = default_tasks_dir();
@@ -6408,18 +6408,18 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn non_unicode_codewhale_home_is_preserved_by_task_and_runtime_roots() {
+    fn non_unicode_coding_assistant_home_is_preserved_by_task_and_runtime_roots() {
         use std::os::unix::ffi::OsStringExt;
 
         let _lock = lock_test_env();
         let temp_root = tempfile::tempdir().unwrap();
         let explicit_home = temp_root.path().join(std::ffi::OsString::from_vec(
-            b"codewhale-\xff-home".to_vec(),
+            b"coding-assistant-\xff-home".to_vec(),
         ));
-        let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", &explicit_home);
-        let _tasks_override = EnvVarGuard::remove("CODEWHALE_TASKS_DIR");
+        let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &explicit_home);
+        let _tasks_override = EnvVarGuard::remove("CODING_ASSISTANT_TASKS_DIR");
         let _legacy_tasks_override = EnvVarGuard::remove("DEEPSEEK_TASKS_DIR");
-        let _runtime_override = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+        let _runtime_override = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let _legacy_runtime_override = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
         let task_root = default_tasks_dir();

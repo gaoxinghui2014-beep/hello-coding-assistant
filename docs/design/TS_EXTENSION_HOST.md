@@ -1,7 +1,7 @@
-# Codewhale TypeScript extension host: design
+# Coding Assistant TypeScript extension host: design
 
 > **Repository copy.** This is the design as reviewed on 2026-09-25, copied from
-> the private release plan (`codewhale-ops/releases/0.10.1/plans-20260925/`) so
+> the private release plan (`coding-assistant-ops/releases/0.10.1/plans-20260925/`) so
 > the code and its design live together. The "As built" sections below
 > record where the implementation (`crates/engine/extension-host/`,
 > `crates/engine/src/extension_host/`, behind `[features] extension_host`) differs
@@ -35,7 +35,7 @@ Rust assigned to that owner. Atomic per-key replacement, corrupt-data refusal, s
 refusal, serialized owner writes and live-owner checks preserve local state.
 Storage has no session-history or credential access and introduces no protocol
 method. It remains plugin-local state in the existing directory, rather than
-another Codewhale session store.
+another Coding Assistant session store.
 
 `tool/call` and `command/run` add optional `session_id`, `agent_id` and
 `origin_turn_id` wire strings. The host exposes only supplied fields as frozen
@@ -174,7 +174,7 @@ remains outstanding; programmable pre-execute proposals do not implement it.
   `core/call`. The ticket is never exposed to plugin code. No DSH equivalent was
   found in the vendored DSH surface (DSH reaches tools through its own
   `ToolRuntime` service, which the host deliberately does not provide), so there
-  is only the Codewhale-native API.
+  is only the CodingAssistant-native API.
 - **Tests.** Rust: the ticket table (every field, expiry, exhaustion, burst
   window, revocation, redaction); spoofing against `serve` (wrong owner, other
   token, other tier, generation bump, unknown, after revoke/exit/end); the real
@@ -275,7 +275,7 @@ exists:
 - **Two tiers** (`extension_host/tier.rs`, `HostTier { Plugin, Builtin }`).
   *Plugin* hosts reviewed third-party plugins; its owner ids are the plugin ids
   discovery builds (`<scope>/<12 hex>/<name>`). *Builtin* (tier 0) is for
-  Codewhale's own host code and its owner ids are `host:<module>`. The id
+  Coding Assistant's own host code and its owner ids are `host:<module>`. The id
   spaces cannot meet: `OwnerRegistry::begin_owner` takes the tier and refuses a
   `host:` id on the plugin tier and any other id on the builtin tier, and an
   authority that does not fit (a plugin owner needs its reviewed plugin
@@ -401,7 +401,7 @@ built" sections below, this one is current.
   registration did not). `registry::InputValidator` compiles the schema at
   registration with the `jsonschema` crate (already linked for Workflow
   `responseSchema`; it moved from `[dev-dependencies]` to `[dependencies]` of
-  `codewhale-tui`, no new crate and no lockfile change). No `$ref` resolver is
+  `coding-assistant-tui`, no new crate and no lockfile change). No `$ref` resolver is
   enabled, so a reference outside the schema fails to compile and is refused
   at registration with the reason, as is any invalid schema. `prepare` (before
   an approval card exists) and `execute` check each call and return
@@ -426,10 +426,10 @@ built" sections below, this one is current.
   root, stable across generations, never deleted. It is not isolation between
   plugins that share the process (§4.4). No home, credential or other
   workspace path is passed, though `dataDir` and the entry path do reveal the
-  Codewhale home's location.
+  Coding Assistant home's location.
 - **Plugin configuration.** There was no per-plugin config (`config` was always
   `{}`). `[plugins."<name>".config]` in the *user's* `config.toml`
-  (`codewhale_config::extension_host::PluginSettings`, a field on `Config`; project scope reads an
+  (`coding_assistant_config::extension_host::PluginSettings`, a field on `Config`; project scope reads an
   explicit key list that excludes it) becomes the second argument of `apply`.
   Cordis already validates it against an exported `Config` schema (a
   schemastery `Schema`) and applies defaults, so a mismatch fails activation
@@ -521,7 +521,7 @@ never-reused handle) → adapter → call → teardown.
   sent as `deadline_ms`, then `$/cancel`, like every method. Capability: the
   existing `Native`; no new one and no policy bump (§4.6).
 - **Host.** `ctx.commands.register(definition)` returns an idempotent
-  disposer and is an effect of the calling fiber. It accepts the Codewhale
+  disposer and is an effect of the calling fiber. It accepts the Coding Assistant
   shape (`argumentHint`, handler may return a string, `{kind: 'submit'}`) and
   DSH's (`input: {hint}`, `{kind: 'success' | 'error'}`, `rawInput` with its
   leading separator; `@deepseek-ai/dsh-commands/brand`, the one value import
@@ -584,7 +584,7 @@ the diagnosed fallback. The same embedded bundle runs on either runtime.
 
 - **Selection** (`dependencies::resolve_extension_host_runtime`). Unset
   means `node`, or `bun` when the table sets only a `bun` path
-  (`codewhale_config::extension_host::ExtensionHostConfig::effective_runtime`). A configured `node`/`bun` path is
+  (`coding_assistant_config::extension_host::ExtensionHostConfig::effective_runtime`). A configured `node`/`bun` path is
   the only candidate for its runtime and fails resolution with its reason
   rather than falling through. Otherwise each `bun` on `PATH`, then
   `$BUN_INSTALL/bin` or `~/.bun/bin` (or each `node` on `PATH`) is run, and
@@ -602,7 +602,7 @@ the diagnosed fallback. The same embedded bundle runs on either runtime.
   fails to launch or handshake before anything is pinned is reported once and
   Node is resolved for the rest of the session. The handshake refuses a host
   whose `host/hello` reports a different runtime, or a different version than
-  the pinned probe saw (the binary was replaced mid-session). `codewhale doctor`
+  the pinned probe saw (the binary was replaced mid-session). `coding-assistant doctor`
   prints the resolution (what, which version, where, the fallback reason and
   how the memory cap is enforced). `/plugin` shows `running · pid … · bun
   1.4.0 · …` and a `runtime:` line with the summary and memory posture.
@@ -667,7 +667,7 @@ the diagnosed fallback. The same embedded bundle runs on either runtime.
   process group, stdio and Seatbelt sandbox) with the limit, before any plugin
   loads, using `bun:ffi` before the lockdown takes it away, and reports
   `memory_limit_mib` in `host/hello`. The core accepts only the value it asked
-  for (`CODEWHALE_HOST_MEMORY_LIMIT_MIB`). Past the limit the kernel SIGKILLs
+  for (`CODING_ASSISTANT_HOST_MEMORY_LIMIT_MIB`). Past the limit the kernel SIGKILLs
   the host; the exit reason reports the SIGKILL and the configured limit but
   not a cause, since any SIGKILL looks the same. Processes the host starts are not
   covered. A Bun host that cannot apply the requested kernel limit is refused
@@ -756,9 +756,9 @@ differences from the text below:
 
 - **An OS sandbox arrived early (§4.5 said phase 5).** On macOS the host runs
   under Seatbelt with a workspace-write profile rooted at
-  `$CODEWHALE_HOME/extension-host/data`: no direct network, writes only there
+  `$CODING_ASSISTANT_HOME/extension-host/data`: no direct network, writes only there
   and in the temp dirs, and no reads of
-  - every entry of the Codewhale homes (runtime home, `~/.codewhale`, legacy
+  - every entry of the Coding Assistant homes (runtime home, `~/.coding-assistant`, legacy
     `~/.deepseek`) except `extension-host/`, `plugins/` and `builtin-plugins/`.
     Existing entries are denied by enumeration at launch, and the known stores
     (`secrets`, `tokens`, `state`, `sessions`, `config.toml.bak`, …) are denied
@@ -771,7 +771,7 @@ differences from the text below:
   files, stay readable (the `.env` filename rule has no Seatbelt subpath form),
   and Mach services and `exec` are not restricted, so this is defense in depth,
   not the §4.5 containment. On Linux the same policy runs under bubblewrap
-  when a launch-time probe shows bwrap works; each Codewhale home is masked
+  when a launch-time probe shows bwrap works; each Coding Assistant home is masked
   whole and its readable entries bound again, since bwrap cannot deny a path
   that does not exist yet (`extension_host::supervisor` lists what that does
   not cover). Current Native admission refuses missing or failed verified
@@ -860,7 +860,7 @@ differences from the text below:
   rest on the never-spawned test and the pinned v3 policy digest.
 
 
-Status: **proposal**, 2026-09-25. Written for the founder direction of that date: move plugins, hooks, commands, custom tools, agent presets and MCP to TypeScript, using the same model as the DSH (DeepSeek Harness) plugin system, and make only that part of Codewhale extensible.
+Status: **proposal**, 2026-09-25. Written for the founder direction of that date: move plugins, hooks, commands, custom tools, agent presets and MCP to TypeScript, using the same model as the DSH (DeepSeek Harness) plugin system, and make only that part of Coding Assistant extensible.
 
 This stage was read-only. I changed no source, branch, tracker or checkout. The only file written is this one. **Revised the same day after an adversarial review.** §0.1 lists the 13 findings (R1–R13), and the exact phase-1 scope is in §8.
 
@@ -880,7 +880,7 @@ This stage was read-only. I changed no source, branch, tracker or checkout. The 
   - `gate_nested_call` plans through `plan_tool_calls(…, ToolCallSource::CodeMode)` with `<parent>.<seq>` ids (lane `turn_loop.rs`, around line 4706).
 - **Feature flags:** `Feature` and `Stage::{Experimental, Beta, Stable}` live in `crates/runtime/src/features.rs`, with a `[features]` table in `config.example.toml:1228`.
 - **Activation policy:** `ACTIVATION_POLICY_VERSION = 3` (`plugins/activation.rs:22`). Its capability set already has a **`Native` capability that is inventoried but inactive** (`activation.rs:93`), and a manifest field `native` with the alias `native_extension` (`manifest.rs:51`).
-- **Built-in bundles:** `plugins/builtin.rs` embeds `crates/tui/plugins/computer-use` with `include_bytes!` and materializes it under `$CODEWHALE_HOME/builtin-plugins` as a digest-named snapshot. **This is the shipping path the host bundle will reuse.**
+- **Built-in bundles:** `plugins/builtin.rs` embeds `crates/tui/plugins/computer-use` with `include_bytes!` and materializes it under `$CODING_ASSISTANT_HOME/builtin-plugins` as a digest-named snapshot. **This is the shipping path the host bundle will reuse.**
 - **ToolCallSource:** `crates/tools/src/lib.rs:386` has `ToolCallSource { Direct, JsRepl }`. The lane adds a second, private `ToolCallSource { Model, CodeMode }` at `turn_loop.rs:39`.
 - **MCP boot:** it is already lazy. `tool_selection_covers_server` drives the lazy boot and `tools_always_load` (`mcp.rs:2852`, `config.rs:4863`), `McpServerConfig.required` is at `mcp.rs:571`, and `McpPool::new` hashes the config.
 - **DSH plugins:**
@@ -901,17 +901,17 @@ Checked against `/private/tmp/cw-wt-6446` @ `8a835d7c4`, lane `feat/code-mode-mc
 
 | # | Finding | Evidence | Consequence |
 |---|---|---|---|
-| R1 | **A second custom-tool system already ships, outside plugin trust.** Scripts in `~/.codewhale/tools/` become model-visible tools on every turn. Each declares its own approval in frontmatter (`# approval: auto`). `ToolRegistry::register` *overwrites* a built-in of the same name with only a `warn!`. `[tools.overrides]` `Script` / `Command` entries replace built-ins on purpose. | `tools/plugin.rs:1-20,111`; `tools/registry.rs:53-63,375-414`; `core/engine.rs:4910,7360-7385` | Today, a script already approves itself and shadows built-ins. The founder's "only the TS host is extensible" requires moving this, so it is added to the deletion plan (§7) and decision D9. The host must not be weaker than this path, and must not copy it either. |
+| R1 | **A second custom-tool system already ships, outside plugin trust.** Scripts in `~/.coding-assistant/tools/` become model-visible tools on every turn. Each declares its own approval in frontmatter (`# approval: auto`). `ToolRegistry::register` *overwrites* a built-in of the same name with only a `warn!`. `[tools.overrides]` `Script` / `Command` entries replace built-ins on purpose. | `tools/plugin.rs:1-20,111`; `tools/registry.rs:53-63,375-414`; `core/engine.rs:4910,7360-7385` | Today, a script already approves itself and shadows built-ins. The founder's "only the TS host is extensible" requires moving this, so it is added to the deletion plan (§7) and decision D9. The host must not be weaker than this path, and must not copy it either. |
 | R2 | **Registry tools are the existing seam for extension tools; `ExternalToolDispatch` is not needed in phase 1.** The registry is rebuilt every turn (`build_turn_tool_registry_and_catalog`). Tools outside `DEFAULT_ACTIVE_NATIVE_TOOLS` are deferred by default (`tool_catalog.rs:136-149`). On main, code mode already sees registry tools and refuses the ones that need approval (`codemode.rs:233-238`). The lane gates "native, plugin, or MCP" nested calls with approval suspension (lane `codemode.rs:1-25`). | as cited | Phase-1 extension tools are `ToolSpec` adapters registered next to `configure_plugin_tools`. They get plan mode, the authority envelope, deferral, approval and code-mode gating from code that already exists. **Phase 1 does not depend on the unmerged lane.** `ExternalToolDispatch` is left as an MCP-only interface that the lane may adopt (§5.2). |
 | R3 | **The lane is not merged.** `origin/main` has code-mode Phase 1 (`e23ce514c`, which runs Auto-only nested calls and refuses MCP). The lane is 3 commits ahead. | `git log origin/main..feat/code-mode-mcp-6562` | Phase-1 acceptance cannot require "gated identically from `execute_tools` with `<parent>.<seq>` ids". On main, the assertion is "refused as needs-approval". Once the lane lands, it is "suspends for approval". **Resolved:** the lane landed first (#6583, then #6600), and the phase-1 fixes assert "suspends for approval" (`execute_tools_gates_an_extension_tool_before_any_host_call`). |
 | R4 | **The self-declared read-only hint is an auto-approve.** `approval_hint_for` → `TrustedReadOnly` → `ApprovalRequirement::Auto` (`mcp.rs:1265-1274`, `tool_preparation.rs:46-48`, test at `:537-540`). | as cited | If extension tools honoured `presentCall` / `kind: 'read'` (old §4.3), a plugin would switch off approval for its own tools, and those tools run arbitrary Node. **Removed.** Extension tools are always `Required` (§4.3). |
-| R5 | **Secrets are on disk, readable by any same-user process.** The default secret backend is `~/.codewhale/secrets/` (`crates/secrets/src/lib.rs:64-69`). MCP OAuth tokens are re-read "from the on-disk credential" (`mcp/oauth.rs:749-752`). | as cited | "Tokens never enter Node" and "one gate *even if the host is compromised*" (old §4.4, §5.1) are false until the phase-5 sandbox denies those paths. They are restated as protocol properties, not containment (§4.1, §4.4). |
+| R5 | **Secrets are on disk, readable by any same-user process.** The default secret backend is `~/.coding-assistant/secrets/` (`crates/secrets/src/lib.rs:64-69`). MCP OAuth tokens are re-read "from the on-disk credential" (`mcp/oauth.rs:749-752`). | as cited | "Tokens never enter Node" and "one gate *even if the host is compromised*" (old §4.4, §5.1) are false until the phase-5 sandbox denies those paths. They are restated as protocol properties, not containment (§4.1, §4.4). |
 | R6 | **The protocol names a mechanism that does not exist.** No `change:tool_surface` exists anywhere in `crates/tui/src`. | grep | Removed. Per-turn rebuild plus a liveness check at dispatch time is enough (§3.3). |
 | R7 | **Computer Use is an MCP stdio server (`mcp/server.mjs`), not host code.** `agent.mjs` is the one-shot or `--serve` *remote SSH agent* that runs on another computer. | `crates/tui/plugins/computer-use/{package.json:12, agent.mjs:1-4}` | "Computer Use runs in host #0" (old §1.5) and the phase-2 `agent.mjs` item were wrong, and both are removed. CU stays a separate process. In phase 3 it is spawned by the broker like any stdio server. |
-| R8 | **The manifest is closed.** `CodewhalePluginExtension` is `deny_unknown_fields` (`agent_plugin.rs:627-653`, test `:1646-1652`). A new `extensions."net.codewhale".host` key makes every *older* build reject the whole plugin. The existing `native` field and `Native` capability are exactly "executable extension, hashed, inventoried, inactive" (`manifest.rs:51,254`, `activation.rs:93`). | as cited | Phase 1 **activates `native`** as the host entry instead of adding `host` and later retiring `Native` (§4.6). Older builds keep loading the plugin's other components and report native as inactive. Only one executable-extension concept ever exists. |
+| R8 | **The manifest is closed.** `CodingAssistantPluginExtension` is `deny_unknown_fields` (`agent_plugin.rs:627-653`, test `:1646-1652`). A new `extensions."net.coding-assistant".host` key makes every *older* build reject the whole plugin. The existing `native` field and `Native` capability are exactly "executable extension, hashed, inventoried, inactive" (`manifest.rs:51,254`, `activation.rs:93`). | as cited | Phase 1 **activates `native`** as the host entry instead of adding `host` and later retiring `Native` (§4.6). Older builds keep loading the plugin's other components and report native as inactive. Only one executable-extension concept ever exists. |
 | R9 | **One host per "session runtime" multiplies memory.** Sub-agents share the parent's `McpPool` (`tools/subagent/mod.rs:2758,3204`), and the runtime API runs many threads per process. | as cited | With a fan-out of 8, a host per session would cost 8 × ≤80 MB. Changed to **one host per engine process per trust tier**, with registrations scoped per session (§1.5). |
 | R10 | **CI does not run root `npm test`, and its JS jobs pin Node 20 or 22.** The web job runs `npm test` inside `web/`. The CU and bridge suites use explicit `cd … && npm test` steps (`ci.yml:280-307`). | as cited | "The gate runs it automatically" is true only for the local gate. Phase 1 adds an explicit CI step on Node 22 (§8). Without it, the real-bundle Rust test would skip on CI and nobody would notice. |
-| R11 | **The phase-1 DSH plugin has no `dsh.bundle.patch`.** Its `schemastery` is a regular *dependency*, not a peer, and the repository has only `src/index.ts`. The installable artefact is the published `lib/index.js`. | `git show 00102833:packages/skill/tool-workspace-dependencies/package.json` | Phase 1 cannot rely on recognising `dsh.bundle.patch`. The fixture is a Codewhale bundle whose `native` entry is a Cordis plugin that loads the vendored DSH `lib/index.js` with literal config. The resolve hook maps `schemastery` whether it is declared as a peer or as a dependency (§6.2). |
+| R11 | **The phase-1 DSH plugin has no `dsh.bundle.patch`.** Its `schemastery` is a regular *dependency*, not a peer, and the repository has only `src/index.ts`. The installable artefact is the published `lib/index.js`. | `git show 00102833:packages/skill/tool-workspace-dependencies/package.json` | Phase 1 cannot rely on recognising `dsh.bundle.patch`. The fixture is a Coding Assistant bundle whose `native` entry is a Cordis plugin that loads the vendored DSH `lib/index.js` with literal config. The resolve hook maps `schemastery` whether it is declared as a peer or as a dependency (§6.2). |
 | R12 | **The phase-3 grant check was a denylist.** It inspected only `tools/call`, `resources/read` and `prompts/get`, so newer MCP methods (tasks, subscriptions, completion) would pass ungated. | old §4.4 | Changed to a default-deny method allowlist, with `arguments` compared as parsed JSON values, not by hashing re-serialized bytes (§4.4). |
 | R13 | **Phase 1 was too large for one slice.** It combined commands, heartbeat, auto-restart with replay, `dsh.bundle.patch` recognition, a 3-capability policy split, and a dependency on the lane. | old §8 | Cut to tools only. §8 lists the exact scope. |
 
@@ -932,9 +932,9 @@ Checked against `/private/tmp/cw-wt-6446` @ `8a835d7c4`, lane `feat/code-mode-mc
              └──────┬──────────────────────────────────────────────────────────────────────────▲──────────┘
                     │ one framed channel (stdin/stdout of the child), typed, versioned            │ spawn/kill,
                     ▼                                                                             │ egress
-             ┌──────────────── codewhale-extension-host (Node ≥22.19, one process) ───────────────┐  │
+             ┌──────────────── coding-assistant-extension-host (Node ≥22.19, one process) ───────────────┐  │
              │ Cordis root ── shim services (tools, commands, skills, systemPrompt*, mcp, logger) │──┘
-             │   ├── plugin fiber A (DSH package)     ├── plugin fiber B (Codewhale TS plugin)    │
+             │   ├── plugin fiber A (DSH package)     ├── plugin fiber B (Coding Assistant TS plugin)    │
              │   └── builtin:mcp  (official MCP SDK clients, one fiber per server)                │
              └────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -946,9 +946,9 @@ Checked against `/private/tmp/cw-wt-6446` @ `8a835d7c4`, lane `feat/code-mode-mc
 
 ### 1.2 Where it lives in the repo
 
-The package goes at **`crates/engine/extension-host/`**, named `@codewhale/extension-host` with `private: true`. **It is not a root workspace member** (correction): npm ignores a member's own lockfile, and the host needs its own pinned lockfile, as `computer-use` has.
+The package goes at **`crates/engine/extension-host/`**, named `@coding-assistant/extension-host` with `private: true`. **It is not a root workspace member** (correction): npm ignores a member's own lockfile, and the host needs its own pinned lockfile, as `computer-use` has.
 
-**Why not `npm/extension-host`?** The bundle has to be `include_bytes!`-embedded by `codewhale-tui`. `builtin.rs` already puts Computer Use under `crates/tui/plugins/` so that the embed path stays inside the crate, which is what `cargo package` / `cargo install` need. The host follows the same precedent.
+**Why not `npm/extension-host`?** The bundle has to be `include_bytes!`-embedded by `coding-assistant-tui`. `builtin.rs` already puts Computer Use under `crates/tui/plugins/` so that the embed path stays inside the crate, which is what `cargo package` / `cargo install` need. The host follows the same precedent.
 
 **Root `package.json` change:** extend the `test` script the way `web` already is: `npm test --workspaces --if-present && npm --prefix crates/engine/extension-host test && npm --prefix web test`. The local gate then covers the host. **CI does not run root `npm test`** (R10). Phase 1 therefore adds an explicit step to the existing Node-22 JS job in `ci.yml`, next to the Computer Use suites: `(cd crates/engine/extension-host && npm ci && npm test && npm run build && git diff --exit-code dist)`.
 
@@ -966,11 +966,11 @@ crates/engine/extension-host/
   src/shims/{tools,commands,skills,system-prompt,mcp-resources,logger}.ts
   src/dsh/{resolve-hooks,profile,dsh-tools-compat}.ts
   src/mcp/{service,broker-stdio-transport,proxied-fetch}.ts        (phase 3)
-  dist/codewhale-extension-host.mjs   committed esbuild output, single file, + LICENSES.txt
+  dist/coding-assistant-extension-host.mjs   committed esbuild output, single file, + LICENSES.txt
   test/*.test.mjs                     node --test, importing dist/ only (no type stripping, no install)
 ```
 
-- **Committed build.** `dist/` is committed so that `cargo build` never needs Node or npm. CI runs `npm run build -w @codewhale/extension-host && git diff --exit-code crates/engine/extension-host/dist`. This is the same guarantee Computer Use gets today by shipping plain `.mjs`.
+- **Committed build.** `dist/` is committed so that `cargo build` never needs Node or npm. CI runs `npm run build -w @coding-assistant/extension-host && git diff --exit-code crates/engine/extension-host/dist`. This is the same guarantee Computer Use gets today by shipping plain `.mjs`.
 - **Dependencies are bundled** into the one file:
   - `@deepseek-ai/cordis` 4.0.x
   - `@deepseek-ai/schemastery`
@@ -986,18 +986,18 @@ crates/engine/extension-host/
 The host bundle ships the same way as Computer Use. It rides **inside the Rust binary**, so the npm, tarball, `cargo install`, brew, AUR, winget, FreeBSD, nix and Docker channels need no changes.
 
 At first use, `extension_host::materialize()`:
-- writes the bundle to `$CODEWHALE_HOME/extension-host/<sha256>/codewhale-extension-host.mjs` (read-only, digest-named, and never overwritten across builds, as `builtin.rs` already does);
+- writes the bundle to `$CODING_ASSISTANT_HOME/extension-host/<sha256>/coding-assistant-extension-host.mjs` (read-only, digest-named, and never overwritten across builds, as `builtin.rs` already does);
 - launches it with the reviewed-launch discipline from `ReviewedStdioLaunch`: the digest is re-checked on the opened file before exec.
 
 **Node is the only new external requirement**, and only for users who enable a host plugin or, after phase 3, any MCP server. Per channel:
 
 | Channel | Node situation | What we do |
 |---|---|---|
-| npm (`npm/codewhale`) | Node is present, but its `engines` floor is `>=18` | The host checks its own floor; the npm package floor is unchanged |
-| brew / tarball / cargo / AUR / winget / FreeBSD | Node is often absent | `codewhale doctor` and `/plugin` report "extension host needs Node ≥22.19 (found: none / 20.x / broken)". Setting `[extension_host] node = "/path/to/node"` overrides discovery |
+| npm (`npm/coding-assistant`) | Node is present, but its `engines` floor is `>=18` | The host checks its own floor; the npm package floor is unchanged |
+| brew / tarball / cargo / AUR / winget / FreeBSD | Node is often absent | `coding-assistant doctor` and `/plugin` report "extension host needs Node ≥22.19 (found: none / 20.x / broken)". Setting `[extension_host] node = "/path/to/node"` overrides discovery |
 | nix | `packaging/nix/package.nix` | Phases 1–2: nothing, because the host is opt-in. Phase 3: add `nodejs_22` to the wrapper's `PATH`, since MCP then needs it. Do not add a runtime closure dependency for an experimental flag |
 | Docker (`packaging/docker`, `Dockerfile`) | — | Phase 3: install Node 22 in the image |
-| `cargo install --git` / `--path` | Builds from a checkout | `include_bytes!` reads the committed `dist/`, so no Node is needed to *build*. `codewhale-tui` is not published to crates.io (no `cargo publish` in the release workflows), so there is no crate-size limit to plan around |
+| `cargo install --git` / `--path` | Builds from a checkout | `include_bytes!` reads the committed `dist/`, so no Node is needed to *build*. `coding-assistant-tui` is not published to crates.io (no `cargo publish` in the release workflows), so there is no crate-size limit to plan around |
 | Termux / Android | Node 22 is available as a Termux package; unverified on our targets | Doctor diagnostic only |
 
 **The founder must decide (§9, D1):** whether MCP-only users get a bundled Node runtime or a diagnostic. My recommendation is a diagnostic in phases 1–3, then revisit with install telemetry before MCP is moved by default. That is phase 3's exit gate.
@@ -1018,20 +1018,20 @@ This follows VS Code's `lazyCreateExtensionHostManager`. The host never blocks t
 2. every `node` / `node.exe` found by scanning `PATH` in order, not only the first;
 3. stop at the first candidate whose `--version` both runs and parses at or above the floor.
 
-The result is cached per process, together with the rejected candidates and why each was rejected, for `/plugin` and `codewhale doctor`.
+The result is cached per process, together with the rejected candidates and why each was rejected, for `/plugin` and `coding-assistant doctor`.
 
 **Spawn.** Rust spawns `node --max-old-space-size=256 --disable-proto=throw --no-addons <bundle>`. `--disable-proto=throw` stays only if the phase-1 fixtures run under it: DSH writes `__proto__` keys through `defineProperty` (`dsh-tools` `schema.ts:242`), which it allows, but other packages are unverified.
 - `--no-addons` follows decision D6, which recommends refusing native modules in v1. If D6 goes the other way, the flag is dropped for the trust tier that allows them.
 - The process is placed in its own process group (Unix) or job object (Windows), reusing the hooks' `HookProcessTree` / `WindowsHookJob`.
 - The environment is scrubbed like MCP's `child_env`. **No credentials enter it.**
-- `CODEWHALE_HOST_PARENT_PID` carries the parent PID.
+- `CODING_ASSISTANT_HOST_PARENT_PID` carries the parent PID.
 
 **Handshake:** `host/hello` (host → core), then `host/initialize` (core → host), then `host/ready`, all within 2 s. A version mismatch makes the host exit with code 78 (EX_CONFIG) and puts a diagnostic in `/plugin`.
 
 **Watchdogs:**
 
 - **In the host:**
-  - It exits on **EOF of stdin**, which is the protocol channel. The pipe closes when the core dies for any reason, so this is exact and immune to PID reuse. (Corrected: an earlier draft polled the parent PID every 1 s.) `CODEWHALE_HOST_PARENT_PID` is kept only for diagnostics.
+  - It exits on **EOF of stdin**, which is the protocol channel. The pipe closes when the core dies for any reason, so this is exact and immune to PID reuse. (Corrected: an earlier draft polled the parent PID every 1 s.) `CODING_ASSISTANT_HOST_PARENT_PID` is kept only for diagnostics.
   - Global `uncaughtException` / `unhandledRejection` handlers attribute the error to the owning fiber, using Cordis fiber context or an async-context tag set around each invocation. They report `ext/faulted {owner}` and dispose that fiber. The process survives.
   - `process.exit` and `process.abort` are replaced with a thrower. This guards against plugin *bugs* that would kill the host. It is not a security control, since `process.kill(process.pid)` still works.
 - **In Rust (phase 2; phase 1 relies on per-call deadlines and process exit only):**
@@ -1087,7 +1087,7 @@ Rust then respawns the host and replays activations from its own record of which
 - **Rust serde types are the source of truth.** They go in `crates/engine/src/extension_host/protocol.rs`, not `crates/protocol`, because the host protocol is private to the engine process and the app-server has no reason to see it.
   - Host → core types use `#[serde(deny_unknown_fields, tag = "kind")]`, because host output is untrusted input.
   - Core → host types are tolerant.
-- **Generated TypeScript.** `schemars` (already a `crates/engine` dependency, derived on the wire types under `cfg(test)`) reads each type's serde shape, and a Rust test (`crates/engine/src/extension_host/protocol/tests.rs`) renders `src/protocol.generated.ts` from it and from the Rust method table (`protocol::METHODS`): constants, error codes, the method table, every params shape the host validates, and the wire types. The file is committed and the test fails on drift (re-record with `CODEWHALE_CONFORMANCE_UPDATE=1`, then rebuild `dist/`); no npm generator is involved. Both sides still parse and round-trip the shared JSON fixture corpus (`crates/engine/tests/fixtures/extension_host/protocol/*.json`).
+- **Generated TypeScript.** `schemars` (already a `crates/engine` dependency, derived on the wire types under `cfg(test)`) reads each type's serde shape, and a Rust test (`crates/engine/src/extension_host/protocol/tests.rs`) renders `src/protocol.generated.ts` from it and from the Rust method table (`protocol::METHODS`): constants, error codes, the method table, every params shape the host validates, and the wire types. The file is committed and the test fails on drift (re-record with `CODING_ASSISTANT_CONFORMANCE_UPDATE=1`, then rebuild `dist/`); no npm generator is involved. Both sides still parse and round-trip the shared JSON fixture corpus (`crates/engine/tests/fixtures/extension_host/protocol/*.json`).
 - **Handshake:**
 
   ```
@@ -1164,7 +1164,7 @@ struct OwnerRegistry { by_handle: HashMap<RegHandle, Registration>, by_owner: Ha
   - An unknown capability is refused with a diagnostic, and the row FAILS in the host.
 - **Names.**
   - A name that collides with a native tool, an MCP tool, another owner's tool or a reserved prefix (`mcp_`, `ext_`, `execute_tools`, `tool_search`, …) is **refused**, never shadowed. omp lets an extension replace built-ins; we do not.
-  - **This is enforced twice.** Once at `registry/register`, against the static native set. Again at turn build, where the `HostToolSpec` adapters are added *after* natives and `~/.codewhale/tools` scripts, and any name already in the registry is skipped with a diagnostic. The second check is needed because `ToolRegistry::register` silently overwrites a same-name tool (R1).
+  - **This is enforced twice.** Once at `registry/register`, against the static native set. Again at turn build, where the `HostToolSpec` adapters are added *after* natives and `~/.coding-assistant/tools` scripts, and any name already in the registry is skipped with a diagnostic. The second check is needed because `ToolRegistry::register` silently overwrites a same-name tool (R1).
   - Within one owner, re-registering the same name returns a new handle and retires the old one. This matches DSH's `NamedEntries` semantics.
 - **Schema caps.** Tool input schemas must be ≤ 64 KiB and description text ≤ 4 KiB. An owner may hold at most 128 tools, and a host at most 1,024. These reuse `McpCatalogBudget` numbers where they exist.
 
@@ -1207,9 +1207,9 @@ When a plugin is disabled, a trust receipt changes, the plugin is uninstalled or
 
 **The claim:** every action the host asks **the core** to perform (a tool call, shell, file write through the core, process spawn, network fetch, prompt section, store write) goes through the same Rust gate as a model-originated action, and the host has no protocol method that expresses approval.
 
-**What the claim does not cover:** ambient Node code (`node:fs`, `node:net`, `child_process`). The RUST memo §1.1 says the same. Until §4.5 lands, a **trusted host plugin runs with the user's privileges**. The review UI must say exactly that. This is no weaker than today's MCP stdio servers (`mcp.rs:753-756`: "not an OS sandbox") or today's `~/.codewhale/tools` scripts (R1).
+**What the claim does not cover:** ambient Node code (`node:fs`, `node:net`, `child_process`). The RUST memo §1.1 says the same. Until §4.5 lands, a **trusted host plugin runs with the user's privileges**. The review UI must say exactly that. This is no weaker than today's MCP stdio servers (`mcp.rs:753-756`: "not an OS sandbox") or today's `~/.coding-assistant/tools` scripts (R1).
 
-**Concretely, "user privileges" includes the secret store** (R5). The default backend is `~/.codewhale/secrets/`, which also holds MCP OAuth tokens, and provider keys may sit in `config.toml`. The host process gets a scrubbed environment and never receives a credential over the protocol. But an unsandboxed plugin can `readFile` those paths. So everywhere this document says that secrets or tokens "never enter Node", it means **never through the protocol**, which rules out accidental leaks, logs and crash dumps. It does **not** mean a malicious plugin is contained. Containment arrives with the §4.5 sandbox, whose profile must explicitly deny `$CODEWHALE_HOME/{secrets,config.toml,auth*}` and keychain access.
+**Concretely, "user privileges" includes the secret store** (R5). The default backend is `~/.coding-assistant/secrets/`, which also holds MCP OAuth tokens, and provider keys may sit in `config.toml`. The host process gets a scrubbed environment and never receives a credential over the protocol. But an unsandboxed plugin can `readFile` those paths. So everywhere this document says that secrets or tokens "never enter Node", it means **never through the protocol**, which rules out accidental leaks, logs and crash dumps. It does **not** mean a malicious plugin is contained. Containment arrives with the §4.5 sandbox, whose profile must explicitly deny `$CODING_ASSISTANT_HOME/{secrets,config.toml,auth*}` and keychain access.
 
 ### 4.2 Extension-originated tool calls reuse code mode's gate
 
@@ -1228,10 +1228,10 @@ The rest of this section is phase 2, when `core/call` arrives. Lane 6562 already
 
 ### 4.3 What an extension can and cannot express
 
-| DSH surface | Codewhale host | Why |
+| DSH surface | Coding Assistant host | Why |
 |---|---|---|
 | `ctx.approval.request`, `approval/request` answerers | **Refused.** The row FAILS with a diagnostic | No self-approval |
-| `tools/pre-execute` returning `{kind: 'allow'}` | **Not expressible.** The shim maps allow to `abstain` and logs it once per owner | Matches DSH's own `hooks-claude-code` rule (a `PreToolUse` `allow` does not pre-approve) and Codewhale's `ToolCallDecision::Allow` no-op (`turn_loop.rs:6364`) |
+| `tools/pre-execute` returning `{kind: 'allow'}` | **Not expressible.** The shim maps allow to `abstain` and logs it once per owner | Matches DSH's own `hooks-claude-code` rule (a `PreToolUse` `allow` does not pre-approve) and Coding Assistant's `ToolCallDecision::Allow` no-op (`turn_loop.rs:6364`) |
 | `tools/pre-execute` deny / ask / revise | `hook/evaluate` verdict, folded in Rust as `deny > ask > abstain` | A `revise{input}` is **re-planned through the gate**, as `updated_input` is today (`turn_loop.rs:3238`). A hook error or timeout counts as **deny** (fail closed, as in omp `wrapper.ts:240`) |
 | `tools/execute` around-wrappers | **Refused** in v1 | They could rewrite results or arguments after the gate |
 | Providing a core service name (`agents`, `sessions`, `approval`, `llm`, `sandboxPolicy`, `credentials`, `fs`, `subprocess`, `systemPrompt`, `tools`, `commands`, `skills`) | **Refused** at `ctx.reflect.provide` time. The row FAILS | One authority per concern |
@@ -1259,23 +1259,23 @@ The threats, from the outside in:
      - **Everything else is dropped**, including `resources/subscribe`, `completion/complete`, `tasks/*` and any method added in a future spec revision, until someone classifies it on purpose.
    - A grant is single-use, minted by the gate when it plans the call, and bound to `(server, generation, params.name or uri, call_id)`. It also requires `params.arguments` to **equal the planned input as a parsed JSON value** (`serde_json::Value` equality). The SDK re-serializes arguments, so a hash over bytes would reject honest calls.
    - A request with no grant is dropped: the broker answers the server-side request with a JSON-RPC error. The event is logged as `extension_host.gate_bypass_attempt`.
-   - **What this buys** (corrected, R5): a host bug, or a plugin that reaches the host's SDK `Client` objects, cannot call an MCP tool without the gate, *over the brokered channel*. It does **not** survive a malicious unsandboxed plugin, which can read the on-disk OAuth token and open its own connection, or `spawn` the stdio server itself. Until §4.5, "one gate" holds for every path Codewhale provides, not against same-user code. That is the same boundary as today's MCP stdio servers.
+   - **What this buys** (corrected, R5): a host bug, or a plugin that reaches the host's SDK `Client` objects, cannot call an MCP tool without the gate, *over the brokered channel*. It does **not** survive a malicious unsandboxed plugin, which can read the on-disk OAuth token and open its own connection, or `spawn` the stdio server itself. Until §4.5, "one gate" holds for every path Coding Assistant provides, not against same-user code. That is the same boundary as today's MCP stdio servers.
 
 ### 4.5 Sandboxing the host (phase 5, required before third-party host plugins leave experimental)
 
 - Launch the host under `crates/sandbox/` (seatbelt or bwrap), with a profile that:
   - denies network except the loopback control socket;
-  - denies writes outside `$CODEWHALE_HOME/extension-host/data/<plugin>/` and the OS temp dir;
+  - denies writes outside `$CODING_ASSISTANT_HOME/extension-host/data/<plugin>/` and the OS temp dir;
   - allows reading the workspace and plugin roots;
-  - **explicitly denies reading `$CODEWHALE_HOME/secrets/`, `config.toml`, auth and session stores, and keychain services**, even where the workspace allow rule would cover them (R5);
+  - **explicitly denies reading `$CODING_ASSISTANT_HOME/secrets/`, `config.toml`, auth and session stores, and keychain services**, even where the workspace allow rule would cover them (R5);
   - denies `exec` except `node` itself.
 - Once MCP egress goes through `net/fetch` and stdio spawns go through `proc/spawn`, legitimate plugin paths need no ambient network or exec. The sandbox then turns §4.1's narrow claim into the broad one.
 - DSH plugins that use `node:child_process` or `node:net` directly fail under the sandbox and are reported "needs unsandboxed host". That is decision D5.
 
 ### 4.6 Plugin trust and review
 
-- **Phase 1 activates the existing `Native` capability; it does not add a new one** (corrected, R8). `native` (alias `native_extension`) is already a hashed, inventoried and *inactive* "executable extension" component, in both `plugin.toml` and `extensions."net.codewhale"`. Under the flag it moves from `inactive` to `supported`, and each `native` path is one host entry module (an ESM Cordis plugin).
-  - **Why not a new `host` key?** `CodewhalePluginExtension` is `deny_unknown_fields`, so every older build would reject the whole plugin. With `native`, an older build loads the plugin's skills and MCP servers and reports native as inactive.
+- **Phase 1 activates the existing `Native` capability; it does not add a new one** (corrected, R8). `native` (alias `native_extension`) is already a hashed, inventoried and *inactive* "executable extension" component, in both `plugin.toml` and `extensions."net.coding-assistant"`. Under the flag it moves from `inactive` to `supported`, and each `native` path is one host entry module (an ESM Cordis plugin).
+  - **Why not a new `host` key?** `CodingAssistantPluginExtension` is `deny_unknown_fields`, so every older build would reject the whole plugin. With `native`, an older build loads the plugin's skills and MCP servers and reports native as inactive.
   - **Why not new capabilities?** A second executable concept would need retiring later.
   - **Display:** `native` is shown as "host code (JavaScript)".
 - **Finer capabilities come later, and each is a policy bump.** Candidates are `HostCommands`, `HostHooks`, `HostNetwork` and `HostSubprocess`, the last two once the sandbox exists. Every policy change re-reviews every plugin, because the whole policy is hashed into each receipt (`activation.rs:107-122`). So add a capability only in the phase that first enforces it.
@@ -1384,7 +1384,7 @@ There is no `CompositeDispatch` and no `HostExtensionDispatch` (removed). Only o
 | OAuth (`mcp/oauth.rs`), needs-auth transition, `_authenticate` tool | Unchanged Rust. The trigger moves from the transport to FetchProxy's 401 |
 | MCP prompts and resources | Host SDK, exposed through the existing Rust tools (`mcp_read_resource`, …) |
 | `crates/mcp` `McpManager` / `ChildProcessMcpClient` | **Deleted independently in phase 0** (dead in production per the RUST memo §1.3) |
-| `mcp_server.rs` (Codewhale *as* an MCP server) | Unchanged. It is a Rust server over the core gate |
+| `mcp_server.rs` (Coding Assistant *as* an MCP server) | Unchanged. It is a Rust server over the core gate |
 | `runtime_mcp.rs`, `mcp_registry.rs` (model-started servers) | Unchanged authority (`ApprovalRequirement::Required`). They now end in `mcp/connect` |
 
 ### 5.4 Startup: advertise from cache, connect on demand
@@ -1407,16 +1407,16 @@ There is no `CompositeDispatch` and no `HostExtensionDispatch` (removed). Only o
 | `skills` (roots or providers) | **Native** (phase 2) | `register.skillRoot`. Rust discovers and audits. Skills stay Markdown plus files |
 | `systemPrompt` sections | **Shimmed** (phase 2) | `prompt/propose`. Rust decides inclusion and timing |
 | `mcpResources` | **Shimmed** (phase 3) | Onto the host MCP service |
-| `dsh-mcp-client` rows | **Native config, Codewhale runtime** (phase 3) | Rows are translated into Rust MCP server configs (Rust stays the authority for which servers exist) and run by `builtin:mcp`. The DSH `mcp-client` *code* does not run as-is, because it spawns `StdioClientTransport` itself (`transport.ts:34`), which would bypass the broker. Names map `mcp__s__t` ↔ `mcp_s_t` for imported permission rules |
+| `dsh-mcp-client` rows | **Native config, Coding Assistant runtime** (phase 3) | Rows are translated into Rust MCP server configs (Rust stays the authority for which servers exist) and run by `builtin:mcp`. The DSH `mcp-client` *code* does not run as-is, because it spawns `StdioClientTransport` itself (`transport.ts:34`), which would bypass the broker. Names map `mcp__s__t` ↔ `mcp_s_t` for imported permission rules |
 | `dsh-skill-filesystem` rows | **Native config** | `register.skillRoot` |
-| Bundle composition: `dsh.bundle.patch` (string or list), `insert`, override-by-id, groups, disabled ancestry | **Native** (phase 2 literal rows, phase 5 full) | DSH's own `applyEntryPatches` (`vendor/include`), so it cannot drift. **Phase 1 has no patch recognition** (R11). A DSH plugin is loaded by a Codewhale bundle whose `native` entry is a Cordis plugin calling `ctx.plugin(dshPlugin, literalConfig)`. That is the same semantics as a single literal patch row, with no new parser |
+| Bundle composition: `dsh.bundle.patch` (string or list), `insert`, override-by-id, groups, disabled ancestry | **Native** (phase 2 literal rows, phase 5 full) | DSH's own `applyEntryPatches` (`vendor/include`), so it cannot drift. **Phase 1 has no patch recognition** (R11). A DSH plugin is loaded by a Coding Assistant bundle whose `native` entry is a Cordis plugin calling `ctx.plugin(dshPlugin, literalConfig)`. That is the same semantics as a single literal patch row, with no new parser |
 | `!!js` in config and `disabled` | **Native for trusted, enabled plugins** (phase 5) | Evaluated in the host against the row's ctx, as in DSH. For credential-shaped expressions (`process.env.X` in MCP `env` or `headers`), the static reviewer rewrites them to a Rust `CredentialRef(X)` so the secret never passes through Node |
 | `inject`, `intercept`, `isolate` | **Native** within the host root. `isolate` gives a private realm per service | |
 | `tools/pre-execute`, `tools/post-execute`, `agent/pre-step`, `agent/turn-stopping` listeners | **Shimmed, monotonic** (phase 4) | `hook/evaluate`. No allow. Revisions are re-gated |
 | `hooks-claude-code` / `hooks-codex` rows | **Mapped** (phase 4) | Onto the one hook runtime, which in phase 4 is the host's shell-hook executor, folded in Rust |
 | `agents`, `sessions`, `sessionProjections` | **Read-only projections** (phase 5) | Snapshots plus subscriptions to Rust core events |
 | `fs`, `subprocess`, `sandboxPolicy` consumers | **Gated shim** (phase 5) | `core/call` or `proc/spawn` through the gate or the broker |
-| Agent-preset rows (`dsh-agent-preset`) | **Translated** (phase 5) | Codewhale agent profiles at the roster's Plugin layer, capped to reviewed capabilities. The preset's `plugins` become per-agent host scopes with pinned revisions |
+| Agent-preset rows (`dsh-agent-preset`) | **Translated** (phase 5) | Coding Assistant agent profiles at the roster's Plugin layer, capped to reviewed capabilities. The preset's `plugins` become per-agent host scopes with pinned revisions |
 | `llm` consumers | **Skipped** in v1 | Provider routing and billing are core. Revisit with a budgeted `core/llm` |
 | `approval` answerers, `allow` from pre-execute, `tools/execute` wrappers | **Refused by design** | §4.3 |
 | Rows providing `agent-loop`, `session-*`, `system-prompt`, persistence, `tools` / `commands` services | **Refused by design** | One loop, one store, one prompt |
@@ -1433,7 +1433,7 @@ DSH packages declare `@deepseek-ai/cordis` and `@deepseek-ai/dsh-tools` as **pee
 - The host installs Node **synchronous module hooks** (`module.registerHooks`, available on Node ≥ 22.15 and within the 22.19 floor). They resolve these specifiers to host-provided singletons:
   - `@deepseek-ai/cordis`, `@deepseek-ai/schemastery`, `cosmokit` resolve to the bundled real packages.
   - `@deepseek-ai/dsh-tools` resolves to a **compat module**. It exports `defineTool` plus the error classes and constants that DSH plugins use at runtime. Its types match DSH `0.1.7-alpha.2`. **It does not export `ToolRuntime` as a provider.**
-  - Any other `@deepseek-ai/dsh-*` peer fails the row with "requires `<pkg>`, which the Codewhale host does not provide". The failure is never silent.
+  - Any other `@deepseek-ai/dsh-*` peer fails the row with "requires `<pkg>`, which the Coding Assistant host does not provide". The failure is never silent.
 - **Measure in phase 1:** whether bundling the real `@deepseek-ai/dsh-tools` helper subset is cheaper than maintaining the compat module. It has 109 import sites across DSH, so the compat surface should be generated from actual usage.
 
 ### 6.3 What `install/dsh.rs` becomes
@@ -1455,7 +1455,7 @@ This follows "migrate the last consumer or do not start". Every phase's exit cri
 | **3** (MCP move) | `McpConnection`, transport trait, discovery, pool connect / supervise / backoff / reconnect / stale retry / route (`mcp.rs` ~1466–2660 and most of 2709–5240); `mcp/{sse, streamable_http, http, http_client, wire, headers}.rs`; stdio framing (spawn moves to the broker); about half of `mcp/tests.rs` | ~4,700 | `core/engine.rs`, `turn_loop.rs`, `tool_execution.rs`, `tool_preparation.rs`, `dispatch.rs`, `runtime_api.rs`, `hooks/executor.rs`, `tools/subagent/mod.rs`, `tools/runtime_mcp.rs`, `tools/registry.rs`, `codemode.rs`, `lib.rs`, `tui/views/extensions.rs`, `tui/command_palette.rs`, `tui/setup/tools_mcp.rs`. Current adoption supersedes this estimate: callers retain `McpPool`/`McpConnection` as the sole Rust authority and use the selected SDK transport. Only native protocol/client orchestration is deleted after the one-release default window; shared ProcessBroker, guarded HTTP/OAuth, framing bounds and catalogue/session policy remain |
 | **0** | Legacy `run_stdio_server` aggregating proxy | Removed with its last CLI consumer | Founder D5 drops the proxy. The CLI spelling remains an alias of the native server and introduces no SDK proxy or second client pool. |
 | **4** (hooks) | `hooks/executor.rs` orchestration: matching, env building, sync and background runs, observers, message-submit transform; part of `hooks/config.rs` validation | ~2,450 | Turn-loop fire points (kept), `tui/ui/observer_hooks.rs`, `exec_agent`. **Kept in Rust:** the verdict fold, `authority.rs` project-hook receipts, output sanitizers, and the process tree (moved into the broker) |
-| **4** (script tools, new row, R1) | `tools/plugin.rs` (`ScriptPluginTool`, `CommandPluginTool`, frontmatter parser; 893 lines incl. tests), `ToolRegistry::load_plugins`, the non-`Disabled` arms of `apply_overrides`, `configure_plugin_tools` (`core/engine.rs:7360-7400`) | ~700 | Users' `~/.codewhale/tools/*` scripts and `[tools.overrides]` `Script` / `Command` entries. They become one `builtin:script-tools` host plugin: each script is registered as an extension tool, spawned through the broker (the same executor as shell hooks, which is why this lands with phase 4). **Two user-visible changes are decision D9:** `# approval: auto` is no longer honoured (Required, rememberable), and a script can no longer replace a built-in. `[tools.overrides] X = "disabled"` stays in Rust: it is configuration, not extensibility |
+| **4** (script tools, new row, R1) | `tools/plugin.rs` (`ScriptPluginTool`, `CommandPluginTool`, frontmatter parser; 893 lines incl. tests), `ToolRegistry::load_plugins`, the non-`Disabled` arms of `apply_overrides`, `configure_plugin_tools` (`core/engine.rs:7360-7400`) | ~700 | Users' `~/.coding-assistant/tools/*` scripts and `[tools.overrides]` `Script` / `Command` entries. They become one `builtin:script-tools` host plugin: each script is registered as an extension tool, spawned through the broker (the same executor as shell hooks, which is why this lands with phase 4). **Two user-visible changes are decision D9:** `# approval: auto` is no longer honoured (Required, rememberable), and a script can no longer replace a built-in. `[tools.overrides] X = "disabled"` stays in Rust: it is configuration, not extensibility |
 | **5** (DSH native) | The conversion half of `install/dsh.rs` and `commands/groups/plugins/dsh_import.rs`, `dsh_tests.rs`; the DSH dialects of `scripts/dsh-plugin-acceptance/convert-plugin.py` (the OpenCode dialect stays) | ~2,010 + ~200 py | `/plugin import dsh` and `POST /v1/apps/plugins/import/dsh/preview` become install-and-review of a host package |
 | — | (Removed row.) `Native` is no longer retired. Phase 1 makes it the host capability (§4.6, R8) | 0 | — |
 | optional | `integrations/dsh/*` external DSH launcher | ~2,850 | **Founder call** once DSH plugins run natively |
@@ -1488,8 +1488,8 @@ This follows "migrate the last consumer or do not start". Every phase's exit cri
 **Flag.** `Feature::ExtensionHost`, `Stage::Experimental`, `default_enabled: false`. Config key `[features] extension_host = true`. With the flag off, the host is never spawned, the activation policy is v3 byte-for-byte, and no registry, catalog or turn-loop path changes.
 
 **Why tools, not hooks or commands, first?**
-- **Tools** land as `ToolSpec` adapters in the *existing* per-turn registry, beside `~/.codewhale/tools` scripts (R2). Every existing gate applies to them unchanged: plan mode, authority envelope, deferral, hooks, approval, and code mode. Nothing new is built on the core side of the gate.
-- **Hooks** would give Codewhale two hook executors (Rust shell, host JS) until the whole executor moves. So hooks wait for phase 4, where they move in one piece.
+- **Tools** land as `ToolSpec` adapters in the *existing* per-turn registry, beside `~/.coding-assistant/tools` scripts (R2). Every existing gate applies to them unchanged: plan mode, authority envelope, deferral, hooks, approval, and code mode. Nothing new is built on the core side of the gate.
+- **Hooks** would give Coding Assistant two hook executors (Rust shell, host JS) until the whole executor moves. So hooks wait for phase 4, where they move in one piece.
 - **Commands** need a new executable entry kind in `UserCommandRegistry` plus the `submit` round trip. Useful, but not load-bearing for any claim, so they are phase 2.
 
 **Exact phase-1 scope: Rust** (`crates/engine/src/extension_host/`, ~900 lines estimated):
@@ -1515,17 +1515,17 @@ This follows "migrate the last consumer or do not start". Every phase's exit cri
 | `src/root.ts` | Cordis root; refusal list for core service names (`approval`, `agents`, `sessions`, `llm`, `sandboxPolicy`, `credentials`, `fs`, `subprocess`, `systemPrompt`, `tools`, `commands`, `skills`); a `tools` shim (`register` → `registry/register`, `tool/call` → `execute` with an `AbortSignal`, `output.render` applied host-side); a `logger` shim. A plugin injecting any service the root does not provide FAILS with the name of that service. |
 | `src/dsh/resolve-hooks.ts` | `module.registerHooks` singletons for `@deepseek-ai/{cordis, schemastery}` and `cosmokit`, whether declared as peers or as dependencies. A `@deepseek-ai/dsh-tools` compat module exporting only what the fixture uses (`defineTool` and its error types). Any other `@deepseek-ai/dsh-*` fails loudly. |
 | Vendored deps | `@deepseek-ai/{cordis, schemastery}` and `cosmokit`, from npm if published, otherwise vendored from `refs/dsh@00102833/vendor` with MIT notices. **This is the first task of the PR**, because everything else builds on it. |
-| `dist/codewhale-extension-host.mjs` | Committed, plus `LICENSES.txt`. |
+| `dist/coding-assistant-extension-host.mjs` | Committed, plus `LICENSES.txt`. |
 | `test/*.test.mjs` | Framing, the refusal list, the resolve hooks, owner teardown (reverse-order disposers, awaited async disposer). Tests run against `dist/`. |
 
 **Fixtures:**
-- `crates/engine/tests/fixtures/extension_host/dsh-workspace-deps/`: a `plugin.json` whose `extensions."net.codewhale".native` names `index.mjs`, a Cordis plugin that does `ctx.plugin(await import('./vendor/dsh-tool-workspace-dependencies/lib/index.js'), {source: './payload/runtime.json'})`. Alongside it, the published `lib/index.js` of `@deepseek-ai/dsh-tool-workspace-dependencies@0.1.7-alpha.2` (MIT) and a small payload. The plugin injects only `tools`, registers `load_workspace_dependencies`, and has an **async `ctx.effect` disposer** that awaits in-flight work (`src/index.ts:245-248`). With no `root` config it is read-only.
+- `crates/engine/tests/fixtures/extension_host/dsh-workspace-deps/`: a `plugin.json` whose `extensions."net.coding-assistant".native` names `index.mjs`, a Cordis plugin that does `ctx.plugin(await import('./vendor/dsh-tool-workspace-dependencies/lib/index.js'), {source: './payload/runtime.json'})`. Alongside it, the published `lib/index.js` of `@deepseek-ai/dsh-tool-workspace-dependencies@0.1.7-alpha.2` (MIT) and a small payload. The plugin injects only `tools`, registers `load_workspace_dependencies`, and has an **async `ctx.effect` disposer** that awaits in-flight work (`src/index.ts:245-248`). With no `root` config it is read-only.
 - `crates/engine/tests/fixtures/extension_host/refuses-approval/`: `ctx.plugin` providing `approval`. It must FAIL activation.
 - The protocol conformance corpus (`*.json`), which both sides parse and round-trip.
 
 **CI** (`.github/workflows/ci.yml`):
 - In the existing Node-22 JS job: `cd crates/engine/extension-host && npm test`, then `npm ci && npm run build && git diff --exit-code dist`.
-- In the Rust test job that runs the new integration test: `actions/setup-node` pinned to 22, so the real-bundle test **runs** on CI. It skips, with a printed reason, only when `CODEWHALE_EXT_HOST_TESTS` is unset *and* no suitable Node is found, which is the local case.
+- In the Rust test job that runs the new integration test: `actions/setup-node` pinned to 22, so the real-bundle test **runs** on CI. It skips, with a printed reason, only when `CODING_ASSISTANT_EXT_HOST_TESTS` is unset *and* no suitable Node is found, which is the local case.
 
 **Acceptance (all run, with pass/fail counts in the commit message):**
 1. `npm test` passes (it now includes `npm --prefix crates/engine/extension-host test`), and `npm run check:web` passes.
@@ -1537,8 +1537,8 @@ This follows "migrate the last consumer or do not start". Every phase's exit cri
 3. Disabling the plugin mid-call: Rust's registry drops the handle at once; the in-flight call resolves as cancelled within 500 ms; the host acks `disposed` only after the async disposer settles, and `leaked` is empty.
 4. `kill -9` on the host: the in-flight call fails with the typed `not_available("extension host exited")`; `/plugin` shows *failed* with the stderr tail; nothing respawns until the next session or `/plugin enable`.
 5. The `refuses-approval` fixture FAILS activation with a diagnostic, and no registration survives on either side.
-6. An extension tool registered with a native name (`read_file`) is refused at `registry/register`. A second one named like an existing `~/.codewhale/tools` script is skipped at turn build with a diagnostic, and the script tool is unaffected.
-7. With the flag off: the host is never spawned (asserted by test); `PluginActivationPolicy` hashes equal v3 (a unit test pins the digest); and `hyperfine 'codewhale --version'` shows no change. With the flag on and no `native` plugin enabled, the host is never spawned.
+6. An extension tool registered with a native name (`read_file`) is refused at `registry/register`. A second one named like an existing `~/.coding-assistant/tools` script is skipped at turn build with a diagnostic, and the script tool is unaffected.
+7. With the flag off: the host is never spawned (asserted by test); `PluginActivationPolicy` hashes equal v3 (a unit test pins the digest); and `hyperfine 'coding-assistant --version'` shows no change. With the flag on and no `native` plugin enabled, the host is never spawned.
 8. The protocol conformance corpus round-trips on both sides.
 
 **Explicitly not in phase 1:** commands, `core/call` and the generalised `CallGate`, heartbeat and auto-restart, `dsh.bundle.patch` recognition, `!!js`, prompt sections, skills, MCP, hooks, script-tool migration, sandbox, registry installs, and multiple hosts or trust tiers. **Trust note for phase 1:** a single third-party host is acceptable only because the flag is Experimental and nothing builtin shares it.
@@ -1588,7 +1588,7 @@ This follows "migrate the last consumer or do not start". Every phase's exit cri
 
 - A shell-script executor is added as `builtin:hooks` in the host, spawning through the broker.
 - DSH `tools/pre-execute` and related listeners, plus `hooks-claude-code` and `hooks-codex` rows.
-- `builtin:script-tools` registers `~/.codewhale/tools` scripts and `[tools.overrides]` `Script` / `Command` entries as extension tools (R1, D9).
+- `builtin:script-tools` registers `~/.coding-assistant/tools` scripts and `[tools.overrides]` `Script` / `Command` entries as extension tools (R1, D9).
 - The fold, sanitizers and authority stay in Rust.
 - Deletion rows 4 (hooks) and 4 (script tools) land.
 
@@ -1670,12 +1670,12 @@ below are historical proposals unless that table leaves the choice open.
 - **D5. Third-party host plugins that need ambient network or exec** under the phase-5 sandbox: refuse them, or offer an explicit "unsandboxed host" tier with its own warning.
 - **D6. Native addons (`.node`) in host packages.** Refuse them in v1, which I recommend: they defeat the closure hash and the sandbox story.
 - **D7. `integrations/dsh` external launcher:** keep it or delete it once native loading lands.
-- **D9. Script tools** (`~/.codewhale/tools`, `[tools.overrides]` `Script` / `Command`; R1). Moving them into the host in phase 4 is required by "only the host is extensible", and it changes two behaviours:
+- **D9. Script tools** (`~/.coding-assistant/tools`, `[tools.overrides]` `Script` / `Command`; R1). Moving them into the host in phase 4 is required by "only the host is extensible", and it changes two behaviours:
   - (a) `# approval: auto` is ignored and scripts become `Required`, rememberable per tool;
   - (b) a script can no longer replace a built-in.
 
   **Recommended: accept both, and ship them with a release note.** Today's behaviour is exactly the self-approval and shadowing the host refuses. The alternative, keeping script tools in Rust as a second extension path, contradicts the founder direction.
-- **D8. Tracker.** Link SHA-6521, SHA-6628 and #6562 to the host epic. Filing goes to the Codewhale team, which is public. This design contains no inference or business details, so it is safe to file there.
+- **D8. Tracker.** Link SHA-6521, SHA-6628 and #6562 to the host epic. Filing goes to the Coding Assistant team, which is public. This design contains no inference or business details, so it is safe to file there.
 
 ## 10. File index
 
@@ -1698,7 +1698,7 @@ below are historical proposals unless that table leaves the choice open.
 - `crates/tools/src/lib.rs:386`
 - `crates/tui/plugins/computer-use/{package.json, plugin.json}`
 - `package.json` (workspaces)
-- `npm/{codewhale, runtime-sdk}/package.json`
+- `npm/{coding-assistant, runtime-sdk}/package.json`
 
 **Lane** (`feat/code-mode-mcp-6562`):
 - `crates/engine/src/tools/codemode.rs:200-243,250-282,502-556,1175`

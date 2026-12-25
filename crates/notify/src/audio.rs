@@ -27,13 +27,13 @@ pub fn emit_terminal(cue: &SoundCue, out: &mut dyn Write) -> AudioOutcome {
     }
 }
 
-pub const WHALE_WAV: &[u8] = include_bytes!("../assets/audio/codewhale-whale-call.wav");
+pub const WHALE_WAV: &[u8] = include_bytes!("../assets/audio/coding-assistant-whale-call.wav");
 
 /// Resolve an external system helper (the audio players `aplay` and the
 /// pet's `ffplay`, the Linux browser launcher `xdg-open`) from fixed install
 /// prefixes. The ambient `PATH` is never consulted: an empty (`::`), relative
 /// (`.`) or repository-local entry would let a checked-out workspace plant a
-/// helper that Codewhale then runs with the user's authority.
+/// helper that Coding Assistant then runs with the user's authority.
 ///
 /// Known limitation: a helper installed only outside these prefixes (a
 /// custom `~/bin`, a version manager shim) is refused and the caller reports
@@ -196,7 +196,7 @@ fn play_wav(cue: &SoundCue) -> io::Result<()> {
     let path = match cue {
         SoundCue::Whale => {
             let mut file = tempfile::Builder::new()
-                .prefix("codewhale-call-")
+                .prefix("coding-assistant-call-")
                 .suffix(".wav")
                 .tempfile()?;
             file.write_all(WHALE_WAV)?;
@@ -350,7 +350,7 @@ mod tests {
     fn trusted_player_needs_an_executable_file_under_an_absolute_prefix() {
         assert!(trusted_player_dirs().iter().all(|dir| dir.is_absolute()));
         let dir = tempfile::tempdir().unwrap();
-        let name = "codewhale-test-player";
+        let name = "coding-assistant-test-player";
         let file = dir.path().join(if cfg!(windows) {
             format!("{name}.exe")
         } else {

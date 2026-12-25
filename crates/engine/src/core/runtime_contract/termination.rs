@@ -46,12 +46,12 @@ impl RunTerminationReason {
 #[must_use]
 pub fn classify_turn_termination(
     status: crate::core::events::TurnOutcomeStatus,
-    error_category: Option<codewhale_error_taxonomy::ErrorCategory>,
+    error_category: Option<coding_assistant_error_taxonomy::ErrorCategory>,
     tool_error_seen: bool,
     approval_required: bool,
 ) -> RunTerminationReason {
     use crate::core::events::TurnOutcomeStatus;
-    use codewhale_error_taxonomy::ErrorCategory;
+    use coding_assistant_error_taxonomy::ErrorCategory;
 
     match status {
         TurnOutcomeStatus::Completed => RunTerminationReason::Resolved,
@@ -85,7 +85,7 @@ mod tests {
     #[test]
     fn failed_turns_keep_model_tool_and_infrastructure_distinct() {
         use crate::core::events::TurnOutcomeStatus;
-        use codewhale_error_taxonomy::ErrorCategory;
+        use coding_assistant_error_taxonomy::ErrorCategory;
 
         assert_eq!(
             classify_turn_termination(
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn typed_error_categories_precede_approval_required_fallback() {
         use crate::core::events::TurnOutcomeStatus;
-        use codewhale_error_taxonomy::ErrorCategory;
+        use coding_assistant_error_taxonomy::ErrorCategory;
 
         for (category, expected) in [
             (ErrorCategory::Budget, RunTerminationReason::BudgetExhausted),

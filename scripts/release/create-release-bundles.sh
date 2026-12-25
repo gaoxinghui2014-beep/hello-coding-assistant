@@ -57,7 +57,7 @@ fi
 mkdir -p "${bundle_dir}"
 bundle_dir="$(cd "${bundle_dir}" && pwd)"
 
-manifest="${bundle_dir}/codewhale-bundles-sha256.txt"
+manifest="${bundle_dir}/coding-assistant-bundles-sha256.txt"
 : > "${manifest}"
 
 # Windows archives must contain CRLF batch files regardless of the builder's
@@ -79,12 +79,12 @@ bundle() {
   local ext="$4"
   local variant="$5"
 
-  local stem="codewhale-${platform}${variant:+-}${variant}"
-  local cli_dst="codewhale"
-  local shim_dst="codew"
+  local stem="coding-assistant-${platform}${variant:+-}${variant}"
+  local cli_dst="coding-assistant"
+  local shim_dst="ca"
   if [[ "${platform}" == windows-* ]]; then
-    cli_dst="codewhale.exe"
-    shim_dst="codew.exe"
+    cli_dst="coding-assistant.exe"
+    shim_dst="ca.exe"
   fi
 
   local cli_path="${artifact_dir}/${cli_src}/${cli_src}"
@@ -103,21 +103,21 @@ bundle() {
   local stage_dir="${stage_root}/${stem}"
   mkdir -p "${stage_dir}"
 
-  mkdir -p "${stage_dir}/codewhale-notices/docs"
-  cp LICENSE THIRD_PARTY_NOTICES.md "${stage_dir}/codewhale-notices/"
-  cp docs/THIRD_PARTY_NOTICES.md "${stage_dir}/codewhale-notices/docs/"
+  mkdir -p "${stage_dir}/coding-assistant-notices/docs"
+  cp LICENSE THIRD_PARTY_NOTICES.md "${stage_dir}/coding-assistant-notices/"
+  cp docs/THIRD_PARTY_NOTICES.md "${stage_dir}/coding-assistant-notices/docs/"
 
   cp "${cli_path}" "${stage_dir}/${cli_dst}"
   cp "${shim_path}" "${stage_dir}/${shim_dst}"
 
   # Optional images are projected from the same qualified, hash-checked
   # catalog. Android and targets without a receipt remain CLI-only.
-  local host_dir="${artifact_dir}/codewhale-compiled-hosts"
-  if [[ -f "${host_dir}/codewhale-extension-hosts.json" ]]; then
+  local host_dir="${artifact_dir}/coding-assistant-compiled-hosts"
+  if [[ -f "${host_dir}/coding-assistant-extension-hosts.json" ]]; then
     node - "${host_dir}" "${stage_dir}" "${platform}" <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
-const hosts = require('./npm/codewhale/scripts/compiled-hosts');
+const hosts = require('./npm/coding-assistant/scripts/compiled-hosts');
 const [directory, stage, target] = process.argv.slice(2);
 const catalog = hosts.parseCatalog(fs.readFileSync(path.join(directory, hosts.HOST_CATALOG), 'utf8'));
 const host = catalog.hosts.find((entry) => entry.target === target);
@@ -140,12 +140,12 @@ NODE
   fi
 
   # Regular and portable Windows zips ship the Terminal-aware launcher (#1854).
-  # The GitHub flat asset `codewhale.bat` still targets the x64 release filename;
-  # archives rename the binary to codewhale.exe, so they reuse the NSIS launcher.
+  # The GitHub flat asset `coding-assistant.bat` still targets the x64 release filename;
+  # archives rename the binary to coding-assistant.exe, so they reuse the NSIS launcher.
   if [[ "${platform}" == windows-* ]]; then
     write_crlf_file \
-      scripts/installer/codewhale.bat \
-      "${stage_dir}/codewhale.bat"
+      scripts/installer/coding-assistant.bat \
+      "${stage_dir}/coding-assistant.bat"
   fi
 
   if [[ "${variant}" != "portable" ]]; then
@@ -190,28 +190,28 @@ NODE
 }
 
 bundle linux-x64 \
-  codewhale-linux-x64 codew-linux-x64 tar.gz ""
+  coding-assistant-linux-x64 ca-linux-x64 tar.gz ""
 bundle linux-arm64 \
-  codewhale-linux-arm64 codew-linux-arm64 tar.gz ""
+  coding-assistant-linux-arm64 ca-linux-arm64 tar.gz ""
 bundle android-arm64 \
-  codewhale-android-arm64 codew-android-arm64 tar.gz ""
+  coding-assistant-android-arm64 ca-android-arm64 tar.gz ""
 # The archive carries install.sh like the other Unix bundles, but on HarmonyOS
 # the binary is already self-signed by the release build; re-signing is only
 # needed if someone rebuilds it from source.
 bundle ohos-arm64 \
-  codewhale-ohos-arm64 codew-ohos-arm64 tar.gz ""
+  coding-assistant-ohos-arm64 ca-ohos-arm64 tar.gz ""
 bundle macos-x64 \
-  codewhale-macos-x64 codew-macos-x64 tar.gz ""
+  coding-assistant-macos-x64 ca-macos-x64 tar.gz ""
 bundle macos-arm64 \
-  codewhale-macos-arm64 codew-macos-arm64 tar.gz ""
+  coding-assistant-macos-arm64 ca-macos-arm64 tar.gz ""
 bundle windows-x64 \
-  codewhale-windows-x64.exe codew-windows-x64.exe zip ""
+  coding-assistant-windows-x64.exe ca-windows-x64.exe zip ""
 bundle windows-x64 \
-  codewhale-windows-x64.exe codew-windows-x64.exe zip portable
+  coding-assistant-windows-x64.exe ca-windows-x64.exe zip portable
 bundle windows-arm64 \
-  codewhale-windows-arm64.exe codew-windows-arm64.exe zip ""
+  coding-assistant-windows-arm64.exe ca-windows-arm64.exe zip ""
 bundle windows-arm64 \
-  codewhale-windows-arm64.exe codew-windows-arm64.exe zip portable
+  coding-assistant-windows-arm64.exe ca-windows-arm64.exe zip portable
 
 sort -o "${manifest}" "${manifest}"
 echo "Bundle checksum manifest:"

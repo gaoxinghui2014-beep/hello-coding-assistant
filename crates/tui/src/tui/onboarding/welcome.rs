@@ -9,8 +9,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::tui::app::App;
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
 
 pub fn lines(app: &App, width: usize) -> Vec<Line<'static>> {
     let mut out = Vec::new();
@@ -82,8 +82,8 @@ fn body(out: &mut Vec<Line<'static>>, app: &App, id: MessageId, width: usize) {
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::Locale;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::Locale;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_app_with_locale(locale: Locale) -> App {
@@ -129,8 +129,8 @@ mod tests {
 mod narrow_locale_tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::{Locale, MessageId, tr};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::{Locale, MessageId, tr};
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
     use unicode_width::UnicodeWidthStr;
 
@@ -156,7 +156,7 @@ mod narrow_locale_tests {
 
     /// The welcome headline is a whole sentence in most locales. It used to be
     /// emitted as one unwrapped line, so the first screen of first run read
-    /// "Codewhale arbeitet mit dir in diesem O" in German at 40 columns.
+    /// "Coding Assistant arbeitet mit dir in diesem O" in German at 40 columns.
     #[test]
     fn the_welcome_headline_survives_a_small_terminal_in_every_locale() {
         let mut app = probe_app();

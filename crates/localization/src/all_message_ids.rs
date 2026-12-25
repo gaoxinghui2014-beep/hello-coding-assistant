@@ -619,7 +619,7 @@ pub const ALL_MESSAGE_IDS: &[MessageId] = &[
     MessageId::ExtensionsProductChromeDescription,
     MessageId::ExtensionsProductDetail,
     MessageId::ExtensionsProductPlaywrightDescription,
-    MessageId::ExtensionsProductCodewhaleComputerUseDescription,
+    MessageId::ExtensionsProductCodingAssistantComputerUseDescription,
     MessageId::ExtensionsStateFirstParty,
     MessageId::ExtensionsSearchLabel,
     MessageId::ExtensionsSkillRootCompatibleGlobal,

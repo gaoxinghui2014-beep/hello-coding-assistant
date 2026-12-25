@@ -6,7 +6,7 @@
         {
             let mut extra = HashMap::new();
             extra.insert("X-Model-Provider-Id".to_string(), "tongyi".to_string());
-            let headers = CodewhaleClient::default_headers("sk-test", &extra).expect("headers");
+            let headers = CodingAssistantClient::default_headers("sk-test", &extra).expect("headers");
             assert_eq!(
                 headers
                     .get("x-model-provider-id")
@@ -18,7 +18,7 @@
         {
             let mut extra = HashMap::new();
             extra.insert("X-Blank".to_string(), "   ".to_string());
-            let headers = CodewhaleClient::default_headers("sk-test", &extra).expect("headers");
+            let headers = CodingAssistantClient::default_headers("sk-test", &extra).expect("headers");
             assert!(headers.get("x-blank").is_none());
         }
     }
@@ -51,11 +51,11 @@
         extra.insert("Cookie".to_string(), "session=secret".to_string());
         extra.insert("X-Route-Metadata".to_string(), "safe".to_string());
 
-        let headers = CodewhaleClient::default_headers_for_provider_with_auth_disabled(
+        let headers = CodingAssistantClient::default_headers_for_provider_with_auth_disabled(
             "generated-secret",
             &extra,
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
         )
         .expect("headers");
 
@@ -81,11 +81,11 @@
 
     #[test]
     fn build_http_client_accepts_default_tls_verification() {
-        let client = CodewhaleClient::build_http_client(
+        let client = CodingAssistantClient::build_http_client(
             "sk-test",
             &HashMap::new(),
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
         );
 
         assert!(client.is_ok());
@@ -93,9 +93,9 @@
 
     #[test]
     fn client_new_rejects_provider_scoped_tls_skip_verify() {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.openai.api_key = Some("sk-test".to_string());
-        providers.openai.base_url = Some(codewhale_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL.to_string());
+        providers.openai.base_url = Some(coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL.to_string());
         providers.openai.insecure_skip_tls_verify = Some(true);
         let config = {
             let __cw_config_init_0_0 = Some("openai".to_string());
@@ -107,7 +107,7 @@
         };
         assert!(config.insecure_skip_tls_verify());
 
-        let err = match CodewhaleClient::new(&config) {
+        let err = match CodingAssistantClient::new(&config) {
             Ok(_) => panic!("tls skip verify should be rejected"),
             Err(err) => err,
         };
@@ -118,15 +118,15 @@
 
     #[test]
     fn client_stream_idle_timeout_uses_tui_config() {
-        let client = CodewhaleClient::new(
+        let client = CodingAssistantClient::new(
             &{
-                let __cw_config_init_1_0 = Some(codewhale_runtime::config::TuiConfig {
+                let __cw_config_init_1_0 = Some(coding_assistant_runtime::config::TuiConfig {
                     stream_chunk_timeout_secs: Some(777),
                     max_model_steps: None,
                     turn_wall_clock_secs: None,
                     stream_max_content_mb: None,
                     stream_max_duration_secs: None,
-                    ..codewhale_runtime::config::TuiConfig::default()
+                    ..coding_assistant_runtime::config::TuiConfig::default()
                 });
                 let mut __cw_config_init_1_value: Config = Config::default();
                 __cw_config_init_1_value.tui = __cw_config_init_1_0;
@@ -144,11 +144,11 @@
         // Scenario consolidation of: xiaomi_mimo_token_plan_endpoint_uses_api_key_header, xiaomi_mimo_tp_key_uses_api_key_header_with_custom_base_url, xiaomi_mimo_pay_as_you_go_endpoint_keeps_bearer_header
         // from xiaomi_mimo_token_plan_endpoint_uses_api_key_header
         {
-            let headers = CodewhaleClient::default_headers_for_provider(
+            let headers = CodingAssistantClient::default_headers_for_provider(
                 "tp-test",
                 &HashMap::new(),
                 ProviderKind::XiaomiMimo,
-                codewhale_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_XIAOMI_MIMO_BASE_URL,
             )
             .expect("headers");
 
@@ -166,7 +166,7 @@
             let mut extra = HashMap::new();
             extra.insert("api-key".to_string(), "wrong".to_string());
             extra.insert("Authorization".to_string(), "Bearer wrong".to_string());
-            let headers = CodewhaleClient::default_headers_for_provider(
+            let headers = CodingAssistantClient::default_headers_for_provider(
                 "tp-custom",
                 &extra,
                 ProviderKind::XiaomiMimo,
@@ -185,11 +185,11 @@
         }
         // from xiaomi_mimo_pay_as_you_go_endpoint_keeps_bearer_header
         {
-            let headers = CodewhaleClient::default_headers_for_provider(
+            let headers = CodingAssistantClient::default_headers_for_provider(
                 "sk-test",
                 &HashMap::new(),
                 ProviderKind::XiaomiMimo,
-                codewhale_runtime::config::XIAOMI_MIMO_PAY_AS_YOU_GO_BASE_URL,
+                coding_assistant_runtime::config::XIAOMI_MIMO_PAY_AS_YOU_GO_BASE_URL,
             )
             .expect("headers");
 
@@ -207,11 +207,11 @@
     fn openrouter_uses_bearer_header_after_mimo_token_plan_context() {
         let mut extra = HashMap::new();
         extra.insert("api-key".to_string(), "wrong".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "sk-or-test",
             &extra,
             ProviderKind::Openrouter,
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL,
         )
         .expect("headers");
 
@@ -232,11 +232,11 @@
         let mut extra = HashMap::new();
         extra.insert("Authorization".to_string(), "Bearer wrong".to_string());
         extra.insert("Content-Type".to_string(), "text/plain".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "sf-cn-test",
             &extra,
             ProviderKind::SiliconflowCN,
-            codewhale_config::descriptors::defaults::DEFAULT_SILICONFLOW_CN_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_SILICONFLOW_CN_BASE_URL,
         )
         .expect("headers");
 
@@ -263,7 +263,7 @@
             .mount(&server)
             .await;
         let client = opencode_go_client_for(&server);
-        async fn observed(client: &CodewhaleClient, server: &MockServer, path: &str) -> String {
+        async fn observed(client: &CodingAssistantClient, server: &MockServer, path: &str) -> String {
             let request = client.http_client.post(format!("{}{path}", server.uri()));
             client
                 .dispatch_attempt(request, crate::llm_client::RetryOperation::Inference)
@@ -314,7 +314,7 @@
             "x-opencode-session".to_string(),
             "user-configured-id".to_string(),
         );
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "configured-key",
             &extra,
             ProviderKind::OpencodeGo,
@@ -337,7 +337,7 @@
             ProviderKind::Anthropic,
             ProviderKind::Openai,
         ] {
-            let headers = CodewhaleClient::default_headers_for_provider(
+            let headers = CodingAssistantClient::default_headers_for_provider(
                 "configured-key",
                 &HashMap::new(),
                 api_provider,
@@ -356,7 +356,7 @@
         let mut extra = HashMap::new();
         extra.insert("api-key".to_string(), "wrong".to_string());
         extra.insert("x-api-key".to_string(), "wrong".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "tokenhub-test",
             &extra,
             ProviderKind::Openai,
@@ -375,8 +375,8 @@
     }
 
     #[test]
-    fn codewhale_authenticates_every_protocol_with_bearer_never_x_api_key() {
-        // The Codewhale API is a passthrough: it authenticates the account key
+    fn coding_assistant_authenticates_every_protocol_with_bearer_never_x_api_key() {
+        // The Coding Assistant API is a passthrough: it authenticates the account key
         // with `Authorization: Bearer` on the Anthropic Messages route too, so
         // the usual Messages `x-api-key` default must not apply here.
         for wire in [
@@ -387,8 +387,8 @@
             let headers = build_default_headers(
                 "cwc_key_test",
                 &HashMap::new(),
-                ProviderKind::Codewhale,
-                "https://api.codewhale.net/v1",
+                ProviderKind::CodingAssistant,
+                "https://api.coding-assistant.net/v1",
                 wire,
                 false,
                 AuthHeaderSurface::Inference,
@@ -410,11 +410,11 @@
         let mut extra = HashMap::new();
         extra.insert("Authorization".to_string(), "Bearer wrong".to_string());
         extra.insert("api-key".to_string(), "wrong".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "ds-test",
             &extra,
             ProviderKind::DeepseekAnthropic,
-            codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_ANTHROPIC_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_ANTHROPIC_BASE_URL,
         )
         .expect("headers");
 
@@ -442,11 +442,11 @@
 
     #[test]
     fn minimax_anthropic_uses_anthropic_header_dialect() {
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "minimax-test",
             &HashMap::new(),
             ProviderKind::MinimaxAnthropic,
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL,
         )
         .expect("headers");
 
@@ -471,11 +471,11 @@
         extra.insert("Authorization".to_string(), "Bearer wrong".to_string());
         extra.insert("api-key".to_string(), "wrong".to_string());
         extra.insert("x-api-key".to_string(), "wrong".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "om-test",
             &extra,
             ProviderKind::Openmodel,
-            codewhale_config::descriptors::defaults::DEFAULT_OPENMODEL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENMODEL_BASE_URL,
         )
         .expect("headers");
 
@@ -505,7 +505,7 @@
     async fn deepseek_anthropic_translate_uses_messages_endpoint() {
         // `translate` resolves `max_tokens` when building the request and this
         // test recomputes the same route allowance when asserting. That value
-        // reads `CODEWHALE_MAX_OUTPUT_TOKENS`/`DEEPSEEK_MAX_OUTPUT_TOKENS` from
+        // reads `CODING_ASSISTANT_MAX_OUTPUT_TOKENS`/`DEEPSEEK_MAX_OUTPUT_TOKENS` from
         // the process environment, so a concurrent test that redirects either
         // variable between the two reads flips one side and fails the
         // assertion (#5929). Hold the test env barrier for the whole request
@@ -658,7 +658,7 @@
             .await;
 
         let mut client = minimax_anthropic_client_with_base_url(
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL.to_string(),
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_ANTHROPIC_BASE_URL.to_string(),
         );
         client.test_messages_transport_base_url = Some(format!("{}/anthropic", server.uri()));
         let response = client
@@ -701,7 +701,7 @@
     fn custom_api_key_header_is_allowed_without_primary_provider_key() {
         let mut extra = HashMap::new();
         extra.insert("api-key".to_string(), "gateway-key".to_string());
-        let headers = CodewhaleClient::default_headers_for_provider(
+        let headers = CodingAssistantClient::default_headers_for_provider(
             "",
             &extra,
             ProviderKind::Openai,
@@ -1851,7 +1851,7 @@
 
     #[tokio::test]
     async fn registry_admitted_custom_hosts_refuse_private_addresses_at_connect_time() {
-        use codewhale_config::cloud_facts::{
+        use coding_assistant_config::cloud_facts::{
             BuiltinNames, KeyRole, REGISTRY_SCHEMA, Registry, VerifiedRegistry, admit_registry,
             overlay,
         };
@@ -1875,7 +1875,7 @@
         let base_url = format!("http://localhost:{port}/v1");
         let probe = |provider: ProviderKind| {
             let client =
-                CodewhaleClient::build_http_client("sk-test", &HashMap::new(), provider, &base_url)
+                CodingAssistantClient::build_http_client("sk-test", &HashMap::new(), provider, &base_url)
                     .expect("client");
             let url = format!("{base_url}/models");
             async move { client.get(url).send().await }
@@ -1926,7 +1926,7 @@
         assert!(probe(ProviderKind::Ollama).await.is_ok());
         assert!(probe(ProviderKind::Vllm).await.is_ok());
         assert!(
-            CodewhaleClient::build_http_client(
+            CodingAssistantClient::build_http_client(
                 "sk-test",
                 &HashMap::new(),
                 ProviderKind::Custom,

@@ -1,8 +1,8 @@
-# Installing Codewhale
+# Installing Coding Assistant
 
 > 阅读简体中文版：[zh_hans/INSTALL.md](zh_hans/INSTALL.md)
 
-Codewhale is an open-source coding agent that you use from a desktop app or
+Coding Assistant is an open-source coding agent that you use from a desktop app or
 from your terminal. You give it a task ("fix the failing test", "add a CLI
 flag"). It reads your repository, edits files and runs commands. In the
 **Accept Edits** posture, the terminal app's default, it applies file edits
@@ -13,12 +13,12 @@ Permissions control in the desktop app, or `Shift+Tab` round the dial or
 model providers. In the terminal app, **DeepSeek** is the default; the desktop
 app asks you to choose a provider.
 
-In the terminal the command is `codewhale`. `codew` is a shorter alias for
+In the terminal the command is `coding-assistant`. `ca` is a shorter alias for
 the same program.
 
 The terminal installation paths were first checked with **v0.10.0** (released 2026-09-22) on a
 fresh **Ubuntu 24.04 x86_64** machine. The dated
-[install receipts](https://github.com/codewhale-hq/Codewhale/blob/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/RECEIPTS.md) record the commands and output checked at that time. Steps that
+[install receipts](https://github.com/coding-assistant-hq/CodingAssistant/blob/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/RECEIPTS.md) record the commands and output checked at that time. Steps that
 could not be run on that machine are marked **(untested on this VM: reason)**.
 macOS, Windows and Android are out of scope, apart from a few notes. A second
 pass re-ran the installer, manual-download, archive and npm paths, the no-key
@@ -34,37 +34,37 @@ now.
 
 ## No account needed
 
-Codewhale needs no account. Keys you save with `/provider` or
-`codewhale auth set` stay on your machine; see
-[API keys and providers](#8-api-keys-and-providers). New Codewhale accounts
+Coding Assistant needs no account. Keys you save with `/provider` or
+`coding-assistant auth set` stay on your machine; see
+[API keys and providers](#8-api-keys-and-providers). New Coding Assistant accounts
 are not open, so this guide does not cover account key storage.
 
 ## Desktop app
 
 The desktop app is built on the same agent as the terminal app. It includes
 its own engine, so it does not need the terminal app, and installing it does
-not add a `codewhale` command to your terminal. `codewhale update` updates
+not add a `coding-assistant` command to your terminal. `coding-assistant update` updates
 the terminal app only and does not change the desktop app. The sections after
 this one cover the terminal app.
 
 ### Desktop app on macOS
 
 Download the disk image for your Mac, Apple silicon or Intel, from
-[codewhale.net/install](https://codewhale.net/install#desktop). Both disk
+[coding-assistant.net/install](https://coding-assistant.net/install#desktop). Both disk
 images are signed with a Developer ID and notarized by Apple. The app needs
 macOS 13 or later.
 
 ### Desktop app on Linux (x64)
 
 The Linux x64 desktop app comes as an apt package and as an AppImage.
-[codewhale.net/install](https://codewhale.net/install#desktop) shows the lines
+[coding-assistant.net/install](https://coding-assistant.net/install#desktop) shows the lines
 that add the apt repository and its signing key, and links the AppImage. Copy
 them from that page, not from this guide, so they match the current release.
 The apt package updates with your other packages.
 
 ### Desktop app on Windows
 
-Codewhale Desktop has no Windows download. On Windows, install the terminal
+Coding Assistant Desktop has no Windows download. On Windows, install the terminal
 app; see [Windows](#windows).
 
 ### Desktop app first run
@@ -73,15 +73,15 @@ To start, you need a Mac with macOS 13 or later, or a Linux x64 computer, a
 project folder, and an API key from a model provider or Ollama running on your
 computer.
 
-1. Open Codewhale and choose the folder you want to work in.
-2. When Codewhale asks whether it can work with the files in that folder,
+1. Open Coding Assistant and choose the folder you want to work in.
+2. When Coding Assistant asks whether it can work with the files in that folder,
    choose Trust folder for a folder you know.
 3. Choose a model provider and connect it with its API key, or choose Ollama
    while it is running on your computer.
 4. Type a task in the message box. Permissions, next to the model name, sets
    what the agent may do without asking: Ask, Accept Edits, Plan, Auto-Review
    or Full Access.
-5. When Codewhale asks to run a command, choose Allow or Deny.
+5. When Coding Assistant asks to run a command, choose Allow or Deny.
 
 To check a finished change, open it in the Review panel, where you can stage
 or discard it before you commit.
@@ -95,21 +95,21 @@ unpublished source candidate is not necessarily available from a registry or
 release page; check before distributing it.
 
 ```bash
-git clone --branch main https://github.com/codewhale-hq/Codewhale.git
-cd Codewhale
-cargo build --release --locked -p codewhale-cli
-target/release/codewhale --version
+git clone --branch main https://github.com/coding-assistant-hq/CodingAssistant.git
+cd Coding Assistant
+cargo build --release --locked -p coding-assistant-cli
+target/release/coding-assistant --version
 ```
 
 See the Cargo section for build prerequisites; use the repository's pinned Rust
-1.100.0 (declared minimum 1.89). Windows uses `target/release/codewhale.exe`
+1.100.0 (declared minimum 1.89). Windows uses `target/release/coding-assistant.exe`
 and needs MSVC. A development build is separate from a signed release package.
 For mainland-China downloads and source validation, see [CNB mirror](CNB_MIRROR.md).
 The [Tencent Lighthouse bootstrap](../scripts/tencent-lighthouse/README.md) is
 bilingual. An npm registry mirror serves the wrapper; native binary downloads
 still need an available release asset source. If a Lighthouse or
-`codewhale remote-setup` runtime service was installed with an earlier release,
-reinstall its unit and rotate `CODEWHALE_RUNTIME_TOKEN`: the older units passed the
+`coding-assistant remote-setup` runtime service was installed with an earlier release,
+reinstall its unit and rotate `CODING_ASSISTANT_RUNTIME_TOKEN`: the older units passed the
 token on the command line, and upgrading the binary does not change them. The
 Lighthouse README has the steps.
 
@@ -119,21 +119,21 @@ Lighthouse README has the steps.
 
 ```bash
 # 1. Install. Downloads two checksum-verified binaries into ~/.local/bin (no sudo).
-curl -fsSL https://codewhale.net/install.sh | sh
+curl -fsSL https://coding-assistant.net/install.sh | sh
 
 # 2. The installer adds ~/.local/bin to your shell profile (it prints what it added and
 #    how to undo it; --no-modify-path skips that). Shells that are already open do not
 #    reread the profile, so use it in this one now, then check it.
 export PATH="$HOME/.local/bin:$PATH"; hash -r
-codewhale --version          # -> codewhale <version> (<release-commit>)
+coding-assistant --version          # -> coding-assistant <version> (<release-commit>)
 
 # 3. Give it a DeepSeek API key (from https://platform.deepseek.com/api_keys).
-codewhale auth set --provider deepseek    # prompts for the key; nothing is echoed
-codewhale auth status --provider deepseek # "active source: secret store"
+coding-assistant auth set --provider deepseek    # prompts for the key; nothing is echoed
+coding-assistant auth status --provider deepseek # "active source: secret store"
 
 # 4. Run your first task inside a git repository.
 cd ~/your-project
-codewhale
+coding-assistant
 ```
 
 In the TUI, type something concrete:
@@ -142,7 +142,7 @@ In the TUI, type something concrete:
 create a Python file primes.py that prints the first 10 primes, run it, and show me the output
 ```
 
-Codewhale writes the file, shows you a diff, then asks **APPROVAL: bash
+Coding Assistant writes the file, shows you a diff, then asks **APPROVAL: bash
 python3 primes.py – Do you want to proceed?** Press `y` to allow it once. It
 runs the command and reports the output. Press `Ctrl-D` (with an empty input
 box) to quit. It prints the command to resume the session later.
@@ -151,7 +151,7 @@ box) to quit. It prints the command to resume the session later.
 > connected a model. Current releases show `no model connected · run /provider`
 > on the first screen and return your first message to the composer. Type `/provider`,
 > choose a provider or paste a Custom endpoint, then send it again. If messages say
-> they were saved for later after you connect, quit with Ctrl+D and run `codewhale` again.
+> they were saved for later after you connect, quit with Ctrl+D and run `coding-assistant` again.
 
 ---
 
@@ -171,7 +171,7 @@ These sections cover the terminal app. The desktop app is covered in
 9. [Shell completions](#9-shell-completions)
 10. [Running it: TUI, headless, resume](#10-running-it)
 11. [Terminal notes (Ghostty and others)](#11-terminal-notes)
-12. [Uninstalling and what Codewhale leaves behind](#12-uninstalling)
+12. [Uninstalling and what Coding Assistant leaves behind](#12-uninstalling)
 13. [Troubleshooting](#13-troubleshooting)
 14. [Appendix: other platforms (not re-tested in this revision)](#appendix-other-platforms-not-re-tested-in-this-revision)
 
@@ -184,15 +184,15 @@ These sections cover the terminal app. The desktop app is covered in
 | Linux x86_64 or arm64, or macOS | Prebuilt binaries exist for these. The Linux binaries are **static** (musl), so they have no glibc or libdbus dependency and run on any distro. |
 | HarmonyOS PC | Run the Linux ARM64 build inside the Linux subsystem (融合开发引擎), or build natively for `aarch64-unknown-linux-ohos` and sign it; see [HarmonyOS and OpenHarmony](HarmonyOS.md). |
 | `curl` (or `wget`) and `sha256sum` (or `shasum`) | The installer uses them to download and verify. |
-| A model provider key, e.g. [DeepSeek](https://platform.deepseek.com/api_keys) | Codewhale does nothing useful without a model. |
-| `git` (recommended) | Codewhale works best inside a git repository. |
-| Optional: Python 3, Node.js 20+ | If present, Codewhale enables its Python and JS execution tools (`codewhale doctor` lists them). |
+| A model provider key, e.g. [DeepSeek](https://platform.deepseek.com/api_keys) | Coding Assistant does nothing useful without a model. |
+| `git` (recommended) | Coding Assistant works best inside a git repository. |
+| Optional: Python 3, Node.js 20+ | If present, Coding Assistant enables its Python and JS execution tools (`coding-assistant doctor` lists them). |
 
 **Which install path?**
 
 * **Most people:** the [recommended installer](#2-recommended-installer-curl--sh).
   It's the fastest (about 6 s here), verifies checksums, and supports
-  `codewhale update`.
+  `coding-assistant update`.
 * **Air-gapped or security-reviewed machines:**
   [manual download](#3-manual-download-from-github-releases).
 * **You already manage CLI tools with npm:** [npm](#4-npm).
@@ -202,12 +202,12 @@ These sections cover the terminal app. The desktop app is covered in
 Pick **one**. Several installs on one machine end up fighting over PATH (see
 [Troubleshooting](#13-troubleshooting)).
 
-**Privacy note:** Codewhale sends aggregate usage counts to Codewhale's
-first-party endpoint (`https://telemetry.codewhale.net/v1/telemetry`) **by
+**Privacy note:** Coding Assistant sends aggregate usage counts to Coding Assistant's
+first-party endpoint (`https://telemetry.coding-assistant.net/v1/telemetry`) **by
 default**. To turn this off permanently:
-`codewhale config set telemetry false`, or export `CODEWHALE_TELEMETRY=0`,
+`coding-assistant config set telemetry false`, or export `CODING_ASSISTANT_TELEMETRY=0`,
 which always wins. The TUI also checks GitHub for updates at startup
-(`[update] check_for_updates` in `~/.codewhale/config.toml`).
+(`[update] check_for_updates` in `~/.coding-assistant/config.toml`).
 
 ---
 
@@ -219,21 +219,21 @@ which always wins. The TUI also checks GitHub for updates at startup
 a writable home directory. No sudo, no Node, no Rust.
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | sh
+curl -fsSL https://coding-assistant.net/install.sh | sh
 ```
 
 What it does (verified):
 
 * It detects your platform (`linux-x64`, `linux-arm64`, `macos-x64`,
   `macos-arm64`). It refuses Android/Termux and riscv64 with a clear message.
-* It downloads `codewhale-<platform>` and `codewhale-artifacts-sha256.txt` from
-  the latest GitHub Release. When the `codewhale` and `codew` manifest entries
+* It downloads `coding-assistant-<platform>` and `coding-assistant-artifacts-sha256.txt` from
+  the latest GitHub Release. When the `coding-assistant` and `ca` manifest entries
   have the same digest, it reuses that verified download for both command names;
-  otherwise it downloads and verifies `codew-<platform>` separately. If either
-  entry doesn't match, it stops before installing anything (`codewhale install:
+  otherwise it downloads and verifies `ca-<platform>` separately. If either
+  entry doesn't match, it stops before installing anything (`coding-assistant install:
   checksum mismatch for …`).
-* It installs `~/.local/bin/codewhale` first, then installs
-  `~/.local/bin/codew` as a hard link to `~/.local/bin/codewhale` when the
+* It installs `~/.local/bin/coding-assistant` first, then installs
+  `~/.local/bin/ca` as a hard link to `~/.local/bin/coding-assistant` when the
   bytes match and the filesystem supports linking (falling back to a separate
   copy otherwise), so updates never leave the two on different versions.
 * It **never uses sudo.** When the install directory is not on `PATH`, it appends one
@@ -244,42 +244,42 @@ What it does (verified):
   `~/.cargo/bin`, Homebrew and MacPorts bin directories, `node_modules`,
   `/nix/store`…), into your home directory or `/`, or into a directory that
   other users or groups can write (`chmod go-w <dir>` fixes one you own). It
-  also refuses to overwrite an existing `codewhale` that is not a Codewhale
-  release binary. `CODEWHALE_FORCE_REINSTALL=1` replaces one only if it is a
+  also refuses to overwrite an existing `coding-assistant` that is not a Coding Assistant
+  release binary. `CODING_ASSISTANT_FORCE_REINSTALL=1` replaces one only if it is a
   regular file you own (see [re-running the installer](#re-running-the-installer)).
 
 Expected output:
 
 ```
-Installing Codewhale for linux-x64
-Release assets: https://github.com/codewhale-hq/Codewhale/releases/latest/download
+Installing Coding Assistant for linux-x64
+Release assets: https://github.com/coding-assistant-hq/CodingAssistant/releases/latest/download
 Install dir: /home/you/.local/bin
 Checksums verified
 Installed checksummed release commands:
-  /home/you/.local/bin/codewhale
-  /home/you/.local/bin/codew
+  /home/you/.local/bin/coding-assistant
+  /home/you/.local/bin/ca
 …
-PATH selects no codewhale command; this install is /home/you/.local/bin/codewhale
+PATH selects no coding-assistant command; this install is /home/you/.local/bin/coding-assistant
 
-codewhale is not on your PATH in this shell yet.
-Added to ~/.bashrc so new shells find codewhale (skip this with --no-modify-path):
-  # >>> codewhale PATH >>>
+coding-assistant is not on your PATH in this shell yet.
+Added to ~/.bashrc so new shells find coding-assistant (skip this with --no-modify-path):
+  # >>> coding-assistant PATH >>>
   export PATH="$HOME/.local/bin:$PATH"
-  # <<< codewhale PATH <<<
+  # <<< coding-assistant PATH <<<
 Only those three lines were added; nothing else in the file was changed. Shells that are already open do not reread the profile.
 To undo, run:
-  cw_tmp="$(mktemp)" && sed -e '/^# >>> codewhale PATH >>>$/{$!N;$!N;/\n# <<< codewhale PATH <<<$/d;}' ~/.bashrc > "$cw_tmp" && cat "$cw_tmp" > ~/.bashrc; rm -f "$cw_tmp"
-PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md#put-it-on-your-path
+  cw_tmp="$(mktemp)" && sed -e '/^# >>> coding-assistant PATH >>>$/{$!N;$!N;/\n# <<< coding-assistant PATH <<<$/d;}' ~/.bashrc > "$cw_tmp" && cat "$cw_tmp" > ~/.bashrc; rm -f "$cw_tmp"
+PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md#put-it-on-your-path
 
 Run this now, in this shell:
   export PATH="$HOME/.local/bin:$PATH"; hash -r
 Then check it:
-  codewhale --version
+  coding-assistant --version
 ```
 
 The PATH block is always the last thing the installer prints. When your PATH already
-selects the install, the last line is `Next: codewhale --version`. When the release you
-installed ships an `uninstall` command, the output also says that `codewhale uninstall`
+selects the install, the last line is `Next: coding-assistant --version`. When the release you
+installed ships an `uninstall` command, the output also says that `coding-assistant uninstall`
 removes the added block; v0.10.2 has no uninstall command, so the printed `sed` command (or
 deleting the three marked lines by hand) is how you undo it there.
 
@@ -287,20 +287,20 @@ deleting the three marked lines by hand) is how you undo it there.
 
 Re-checked on macOS 26.1, Apple silicon (`macos-arm64`), with a fresh `HOME`:
 
-* The installer printed `Installing Codewhale for macos-arm64`, verified
-  checksums with the system tools, and installed `codewhale` and `codew`
+* The installer printed `Installing Coding Assistant for macos-arm64`, verified
+  checksums with the system tools, and installed `coding-assistant` and `ca`
   (64 MiB each, Mach-O arm64) in 4.3 s. Both report
-  `codewhale 0.10.0 (1be1a703b975)`. They ran without a Gatekeeper prompt.
+  `coding-assistant 0.10.0 (1be1a703b975)`. They ran without a Gatekeeper prompt.
 * The core TUI works without Node; the TypeScript extension host uses Node
   (`>=22.19` or `>=24`) or Bun when enabled.
-* `codewhale doctor` behaves as on Linux (exit 0, `All checks complete!` with no
-  key, file-based secret store under `~/.codewhale/secrets/`), except that it
+* `coding-assistant doctor` behaves as on Linux (exit 0, `All checks complete!` with no
+  key, file-based secret store under `~/.coding-assistant/secrets/`), except that it
   reports `✓ sandbox available: macos-seatbelt`.
 
 ### Put it on your PATH
 
-If the installer says `PATH selects no codewhale command`, `~/.local/bin` isn't
-on your PATH **in this shell**. Both `codewhale.net/install.sh` and the
+If the installer says `PATH selects no coding-assistant command`, `~/.local/bin` isn't
+on your PATH **in this shell**. Both `coding-assistant.net/install.sh` and the
 `install.sh` inside release archives add one marked three-line block to
 the profile of your `$SHELL` by default, print the file and the three lines, and
 print the command that removes them:
@@ -315,8 +315,8 @@ print the command that removes them:
 Only those three lines are appended (after a newline if the file did not end in one);
 no other line is rewritten or reordered. The installer does not edit anything when:
 
-* you pass `--no-modify-path` (or set `CODEWHALE_NO_MODIFY_PATH=1`); with the web installer
-  write `curl -fsSL https://codewhale.net/install.sh | sh -s -- --no-modify-path`. It then
+* you pass `--no-modify-path` (or set `CODING_ASSISTANT_NO_MODIFY_PATH=1`); with the web installer
+  write `curl -fsSL https://coding-assistant.net/install.sh | sh -s -- --no-modify-path`. It then
   prints the `printf` command for you to run yourself;
 * the install directory is already on `PATH`;
 * the profile is a symlink, is not a writable regular file, or its folder is missing. The
@@ -332,16 +332,16 @@ Run the `printf` line in the block below to add the same three lines by hand.
 
 Running the installer again never adds a second block: it sees the marker line and leaves
 the file as is. A profile change does not reach shells that are already open, so the
-installer's last lines give the `export` command for the current shell and `codewhale --version`.
+installer's last lines give the `export` command for the current shell and `coding-assistant --version`.
 
 To undo it by hand, delete the three lines between and including the markers, or run the
 command the installer printed:
 
 ```bash
-printf '%s\n' '# >>> codewhale PATH >>>' 'export PATH="$HOME/.local/bin:$PATH"' '# <<< codewhale PATH <<<' >> ~/.bashrc   # what the installer appended (bash; zsh: ~/.zshrc)
-cw_tmp="$(mktemp)" && sed -e '/^# >>> codewhale PATH >>>$/{$!N;$!N;/\n# <<< codewhale PATH <<<$/d;}' ~/.bashrc > "$cw_tmp" && cat "$cw_tmp" > ~/.bashrc; rm -f "$cw_tmp"   # undo
+printf '%s\n' '# >>> coding-assistant PATH >>>' 'export PATH="$HOME/.local/bin:$PATH"' '# <<< coding-assistant PATH <<<' >> ~/.bashrc   # what the installer appended (bash; zsh: ~/.zshrc)
+cw_tmp="$(mktemp)" && sed -e '/^# >>> coding-assistant PATH >>>$/{$!N;$!N;/\n# <<< coding-assistant PATH <<<$/d;}' ~/.bashrc > "$cw_tmp" && cat "$cw_tmp" > ~/.bashrc; rm -f "$cw_tmp"   # undo
 export PATH="$HOME/.local/bin:$PATH"; hash -r   # this shell only
-command -v codewhale codew
+command -v coding-assistant ca
 ```
 
 On Ubuntu and Debian, `~/.profile` adds `~/.local/bin`, but only if the directory existed
@@ -349,56 +349,56 @@ when you *logged in*, and a new terminal **window** on a desktop (GNOME Terminal
 starts a non-login shell that reads `~/.bashrc`, not `~/.profile`. That is why the block goes
 in `~/.bashrc` on Linux.
 
-The three-line block is marked so `codewhale uninstall` can remove exactly it. A bare
+The three-line block is marked so `coding-assistant uninstall` can remove exactly it. A bare
 `export PATH=…` line is yours: uninstall never touches it, because other tools share `~/.local/bin`.
-`codewhale uninstall` exists in Codewhale 0.10.3 and later; on 0.10.2 use the command above.
+`coding-assistant uninstall` exists in Coding Assistant 0.10.3 and later; on 0.10.2 use the command above.
 
 ### Options
 
 ```bash
 # Choose the directory (must be absolute; created if missing)
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_INSTALL_DIR="$HOME/.local/codewhale/bin" sh
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_INSTALL_DIR="$HOME/.local/coding-assistant/bin" sh
 # Install a specific release
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_VERSION=v0.9.13 sh
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_VERSION=v0.9.13 sh
 # Show help
-curl -fsSL https://codewhale.net/install.sh | sh -s -- --help
+curl -fsSL https://coding-assistant.net/install.sh | sh -s -- --help
 ```
 
 ### Verify
 
 ```bash
-codewhale --version     # codewhale <version> (<release-commit>)
-codew --version         # same
-codewhale doctor        # diagnostics; see the note in §8 about what it does NOT check
+coding-assistant --version     # coding-assistant <version> (<release-commit>)
+ca --version         # same
+coding-assistant doctor        # diagnostics; see the note in §8 about what it does NOT check
 ```
 
 ### Re-running the installer
 
 * Same version already installed: harmless. It prints
   `Already installed: …` and exits 0.
-* An earlier Codewhale already installed (a regular file you own that is a
-  Codewhale release binary, with or without an install receipt): the
-  installer **upgrades** it. The old `codewhale`, `codew` and receipt move to
-  `~/.codewhale/recovery/<UTC stamp>/` (kept 30 days, never left beside the
+* An earlier Coding Assistant already installed (a regular file you own that is a
+  Coding Assistant release binary, with or without an install receipt): the
+  installer **upgrades** it. The old `coding-assistant`, `ca` and receipt move to
+  `~/.coding-assistant/recovery/<UTC stamp>/` (kept 30 days, never left beside the
   commands on PATH), the new release is installed with a fresh receipt, and the
   last lines print the undo command
-  (`codewhale doctor --restore <stamp>`) and a short report of any other copies
-  on the machine (`codewhale doctor --installs --brief`).
-* A symlink, a file owned by another user, or a file that is not a Codewhale
+  (`coding-assistant doctor --restore <stamp>`) and a short report of any other copies
+  on the machine (`coding-assistant doctor --installs --brief`).
+* A symlink, a file owned by another user, or a file that is not a Coding Assistant
   binary at the destination is **refused** and left unchanged. Install into a
-  fresh directory, or set `CODEWHALE_FORCE_REINSTALL=1` to move a regular file
+  fresh directory, or set `CODING_ASSISTANT_FORCE_REINSTALL=1` to move a regular file
   you own to the recovery folder and install anyway. A managed directory
   (npm, Cargo, Homebrew, system paths) is always refused.
 * Not a release build, at the same version (a local `cargo build` reports
-  `<version> (dev)`): `codewhale update` still reinstalls the release artifact
+  `<version> (dev)`): `coding-assistant update` still reinstalls the release artifact
   over it, because that build has no release provenance to preserve.
 
 ### Upgrade / uninstall
 
-* Upgrade: automatic for this install (see §7), or `codewhale update` now.
-* Uninstall (0.10.3 and later): `~/.local/bin/codewhale uninstall` previews the receipt-owned
+* Upgrade: automatic for this install (see §7), or `coding-assistant update` now.
+* Uninstall (0.10.3 and later): `~/.local/bin/coding-assistant uninstall` previews the receipt-owned
   files; add `--yes` to remove them. On 0.10.2 or earlier there is no such command (the word
-  would start a chat): run `rm ~/.local/bin/codewhale ~/.local/bin/codew ~/.local/bin/.codewhale-install.sha256`.
+  would start a chat): run `rm ~/.local/bin/coding-assistant ~/.local/bin/ca ~/.local/bin/.coding-assistant-install.sha256`.
   See §12 for data.
 
 ---
@@ -406,40 +406,40 @@ codewhale doctor        # diagnostics; see the note in §8 about what it does NO
 ## 3. Manual download from GitHub Releases
 
 Use this when you want to see and verify every byte yourself. Releases:
-<https://github.com/codewhale-hq/Codewhale/releases>. Each platform has **bare
-binaries** (`codewhale-linux-x64`, `codew-linux-x64`, …) and an **archive**
-(`codewhale-linux-x64.tar.gz`) that holds the same two binaries plus an
+<https://github.com/coding-assistant-hq/CodingAssistant/releases>. Each platform has **bare
+binaries** (`coding-assistant-linux-x64`, `ca-linux-x64`, …) and an **archive**
+(`coding-assistant-linux-x64.tar.gz`) that holds the same two binaries plus an
 `install.sh`.
 
 ### 3a. Bare binaries
 
 ```bash
-mkdir -p ~/codewhale-dl && cd ~/codewhale-dl
-base=https://github.com/codewhale-hq/Codewhale/releases/latest/download
-curl -fsSLO "$base/codewhale-linux-x64"          # use linux-arm64 on ARM
-curl -fsSLO "$base/codew-linux-x64"
-curl -fsSLO "$base/codewhale-artifacts-sha256.txt"
-sha256sum -c codewhale-artifacts-sha256.txt --ignore-missing
-#   codew-linux-x64: OK
-#   codewhale-linux-x64: OK
+mkdir -p ~/coding-assistant-dl && cd ~/coding-assistant-dl
+base=https://github.com/coding-assistant-hq/CodingAssistant/releases/latest/download
+curl -fsSLO "$base/coding-assistant-linux-x64"          # use linux-arm64 on ARM
+curl -fsSLO "$base/ca-linux-x64"
+curl -fsSLO "$base/coding-assistant-artifacts-sha256.txt"
+sha256sum -c coding-assistant-artifacts-sha256.txt --ignore-missing
+#   ca-linux-x64: OK
+#   coding-assistant-linux-x64: OK
 mkdir -p ~/.local/bin
-install -m 755 codewhale-linux-x64 ~/.local/bin/codewhale
-install -m 755 codew-linux-x64     ~/.local/bin/codew
+install -m 755 coding-assistant-linux-x64 ~/.local/bin/coding-assistant
+install -m 755 ca-linux-x64     ~/.local/bin/ca
 ```
 
 Then [put `~/.local/bin` on PATH](#put-it-on-your-path) and run
-`codewhale --version`. On macOS the assets are `codewhale-macos-arm64` and
-`codew-macos-arm64` (`-macos-x64` on Intel), and the built-in `shasum` verifies
+`coding-assistant --version`. On macOS the assets are `coding-assistant-macos-arm64` and
+`ca-macos-arm64` (`-macos-x64` on Intel), and the built-in `shasum` verifies
 them (tested on macOS 26.1, Apple silicon):
 
 ```bash
-/usr/bin/shasum -a 256 -c codewhale-artifacts-sha256.txt --ignore-missing
-#   codew-macos-arm64: OK
-#   codewhale-macos-arm64: OK
+/usr/bin/shasum -a 256 -c coding-assistant-artifacts-sha256.txt --ignore-missing
+#   ca-macos-arm64: OK
+#   coding-assistant-macos-arm64: OK
 ```
 
-The `codewhale-macos-arm64.tar.gz` archive verifies the same way against
-`codewhale-bundles-sha256.txt`, and its `./install.sh` installs into
+The `coding-assistant-macos-arm64.tar.gz` archive verifies the same way against
+`coding-assistant-bundles-sha256.txt`, and its `./install.sh` installs into
 `~/.local/bin` (tested).
 
 To pin a release, replace `latest/download` with `download/vX.Y.Z`, and take
@@ -449,26 +449,26 @@ the manifest from the same tag.
 
 ```bash
 cd "$(mktemp -d)"
-base=https://github.com/codewhale-hq/Codewhale/releases/latest/download
-curl -fsSLO "$base/codewhale-linux-x64.tar.gz"
-curl -fsSLO "$base/codewhale-bundles-sha256.txt"     # note: *bundles*, not *artifacts*
-sha256sum -c codewhale-bundles-sha256.txt --ignore-missing
-#   codewhale-linux-x64.tar.gz: OK
-tar -xzf codewhale-linux-x64.tar.gz
-cd codewhale-linux-x64 && ./install.sh               # -> ~/.local/bin; PREFIX=/some/dir ./install.sh -> /some/dir/bin
+base=https://github.com/coding-assistant-hq/CodingAssistant/releases/latest/download
+curl -fsSLO "$base/coding-assistant-linux-x64.tar.gz"
+curl -fsSLO "$base/coding-assistant-bundles-sha256.txt"     # note: *bundles*, not *artifacts*
+sha256sum -c coding-assistant-bundles-sha256.txt --ignore-missing
+#   coding-assistant-linux-x64.tar.gz: OK
+tar -xzf coding-assistant-linux-x64.tar.gz
+cd coding-assistant-linux-x64 && ./install.sh               # -> ~/.local/bin; PREFIX=/some/dir ./install.sh -> /some/dir/bin
 ```
 
 The archive's `install.sh` never uses sudo and asks nothing. It upgrades an
-earlier Codewhale in place (old files go to the recovery folder) and refuses,
-without changing it, a file that is not a Codewhale release binary. Like the web
+earlier Coding Assistant in place (old files go to the recovery folder) and refuses,
+without changing it, a file that is not a Coding Assistant release binary. Like the web
 installer, it adds the marked PATH block to your shell profile when the
 directory is not on `PATH` (`./install.sh --no-modify-path` skips that).
 (Archives older than 0.10.3 take no options and only print an `export` line for
 the current shell; see [Put it on your PATH](#put-it-on-your-path).)
 
-**Upgrade:** `codewhale update` works for both 3a and 3b, because they're
+**Upgrade:** `coding-assistant update` works for both 3a and 3b, because they're
 "direct binary" installs. **Uninstall:** for 3a, delete the two files. For 3b
-(0.10.3 or later), run that copy's `codewhale uninstall --yes` (see §12).
+(0.10.3 or later), run that copy's `coding-assistant uninstall --yes` (see §12).
 
 ---
 
@@ -480,23 +480,23 @@ npm installs the registry's latest published version, never an
 unpublished source candidate.
 
 ```bash
-npm install -g codewhale
-codewhale --version
+npm install -g coding-assistant
+coding-assistant --version
 ```
 
 The package is a small wrapper. Its `postinstall` step downloads the same
-`codewhale`/`codew` release binaries, checks them against the release's SHA-256
-manifest, and links `codewhale` and `codew` into npm's global `bin`. The whole
+`coding-assistant`/`ca` release binaries, checks them against the release's SHA-256
+manifest, and links `coding-assistant` and `ca` into npm's global `bin`. The whole
 thing took 6 s here.
 
 **Windows npm sessions:** Node remains the native program's launcher for the
 whole session. A process-name kill such as `taskkill /IM node.exe` or
 `Get-Process node | Stop-Process -Force` can interrupt this and other npm
-Codewhale sessions and prevent normal terminal cleanup. Stop only the server
-PID you started or the process owning its port, or use Codewhale's task
+Coding Assistant sessions and prevent normal terminal cleanup. Stop only the server
+PID you started or the process owning its port, or use Coding Assistant's task
 cancellation. The Windows
 native archive/installer avoids this npm-parent dependency; this does not
-remove Node requirements for optional JavaScript tools. Codewhale's Windows
+remove Node requirements for optional JavaScript tools. Coding Assistant's Windows
 shell safety floor holds recognized image-wide Node kills even in Full Access.
 An external hard kill or an arbitrary program that terminates the launcher
 cannot be made graceful by this shell-command check.
@@ -508,7 +508,7 @@ user can't write to its global prefix:
 
 ```
 npm error code EACCES
-npm error Error: EACCES: permission denied, mkdir '/opt/node22/lib/node_modules/codewhale'
+npm error Error: EACCES: permission denied, mkdir '/opt/node22/lib/node_modules/coding-assistant'
 ```
 
 **Don't use `sudo npm`.** Either use a per-user Node (nvm, fnm, volta), or
@@ -518,26 +518,26 @@ point npm at a directory you own. I tested the second option:
 npm config set prefix "$HOME/.npm-global"
 echo 'export PATH="$HOME/.npm-global/bin:$PATH"' >> ~/.bashrc
 export PATH="$HOME/.npm-global/bin:$PATH"
-npm install -g codewhale
-command -v codewhale codew     # ~/.npm-global/bin/codewhale, ~/.npm-global/bin/codew
+npm install -g coding-assistant
+command -v coding-assistant ca     # ~/.npm-global/bin/coding-assistant, ~/.npm-global/bin/ca
 ```
 
 ### Notes
 
 * npm hides the download progress. Add `--foreground-scripts` to see it
-  (`codewhale: selected GitHub Releases for v0.10.0 … done.`). The chosen
+  (`coding-assistant: selected GitHub Releases for v0.10.0 … done.`). The chosen
   source is also written to
-  `$(npm prefix -g)/lib/node_modules/codewhale/bin/downloads/codewhale.source`.
+  `$(npm prefix -g)/lib/node_modules/coding-assistant/bin/downloads/coding-assistant.source`.
 * The package uses 157 MB on disk.
 * On macOS 26.1 (Apple silicon, Homebrew Node 25) an install into a user-owned
-  prefix (`npm install -g --prefix <dir> codewhale`) took 3 s and linked
-  `codewhale` and `codew`, both `codewhale 0.10.0 (1be1a703b975)`.
-* **Upgrade:** `npm install -g codewhale@latest`. `codewhale update` refuses
+  prefix (`npm install -g --prefix <dir> coding-assistant`) took 3 s and linked
+  `coding-assistant` and `ca`, both `coding-assistant 0.10.0 (1be1a703b975)`.
+* **Upgrade:** `npm install -g coding-assistant@latest`. `coding-assistant update` refuses
   on npm installs. It prints the one command that updates it, ends with
-  `Not updated: use the command above.` and exits 1 (`codewhale uninstall` does
+  `Not updated: use the command above.` and exits 1 (`coding-assistant uninstall` does
   the same for these copies: `Not removed: use the command above.`, exit 1)
-* **Specific version:** `npm install -g codewhale@0.9.13`.
-* **Uninstall:** `npm uninstall -g codewhale`. This removes only the program,
+* **Specific version:** `npm install -g coding-assistant@0.9.13`.
+* **Uninstall:** `npm uninstall -g coding-assistant`. This removes only the program,
   not your data (§12).
 
 ---
@@ -548,9 +548,9 @@ command -v codewhale codew     # ~/.npm-global/bin/codewhale, ~/.npm-global/bin/
 
 Use this if there's no prebuilt binary for your platform, or you want to
 compile it yourself. One Cargo package is required:
-`codewhale-cli` installs the `codewhale` command. npm and prebuilt releases also
-expose `codew` as a convenience name for the same compiled runtime; Cargo does
-not create that alias, so add `alias codew=codewhale` to your shell rc if you
+`coding-assistant-cli` installs the `coding-assistant` command. npm and prebuilt releases also
+expose `ca` as a convenience name for the same compiled runtime; Cargo does
+not create that alias, so add `alias ca=coding-assistant` to your shell rc if you
 want the short name.
 
 ### Prerequisites (Debian/Ubuntu)
@@ -577,16 +577,16 @@ Fedora/RHEL: `sudo dnf install -y gcc make pkgconf-pkg-config dbus-devel`
 ### 5a. From crates.io
 
 ```bash
-cargo install codewhale-cli --locked
-codewhale --version
+cargo install coding-assistant-cli --locked
+coding-assistant --version
 ```
 
 Tested result: **works**, with current stable Rust (1.98.1).
 * It took **25 min 31 s** on 4 vCPU and 15 GB RAM, and pulled about 470 MB
   into `~/.cargo/registry`.
-* It installs one 122 MB file, `~/.cargo/bin/codewhale`. That's a normal
+* It installs one 122 MB file, `~/.cargo/bin/coding-assistant`. That's a normal
   glibc-linked binary, and it needs `libdbus-1` at runtime.
-* `codewhale --version` prints `codewhale 0.10.0`, with no commit hash.
+* `coding-assistant --version` prints `coding-assistant 0.10.0`, with no commit hash.
 * Headless and TUI smoke tests passed.
 
 > **v0.10.0 declared "Rust 1.88+", which was wrong.** The workspace now
@@ -598,9 +598,9 @@ Tested result: **works**, with current stable Rust (1.98.1).
 ### 5b. From a git checkout
 
 ```bash
-git clone --depth 1 --branch v0.10.0 https://github.com/codewhale-hq/Codewhale.git
-cd Codewhale
-cargo install --path crates/cli --locked      # installs ~/.cargo/bin/codewhale
+git clone --depth 1 --branch v0.10.0 https://github.com/coding-assistant-hq/CodingAssistant.git
+cd Coding Assistant
+cargo install --path crates/cli --locked      # installs ~/.cargo/bin/coding-assistant
 ```
 
 Things to know (observed):
@@ -613,7 +613,7 @@ Things to know (observed):
   the repository's own checks use 1.100.0. Without rustup, use rustc 1.89 or
   newer.
 * The workspace release profile uses thin LTO. On a 4-vCPU / 15 GB VM, the
-  `codewhale-tui` crate alone compiled for more than an hour, peaking at
+  `coding-assistant-tui` crate alone compiled for more than an hour, peaking at
   6–8 GB of RAM. Budget 16 GB or more, and expect this to be the slowest install
   path by far. `target/` grew past 1.2 GB.
 
@@ -621,14 +621,14 @@ Tested result: **works** on Rust 1.98.1, the version the repository selected whe
 * `Finished release profile … in 83m 12s`. A Nix build competed for CPU and
   memory for most of that time, so treat it as an upper bound.
 * `target/` ended at **3.1 GB**. Delete it afterwards with `cargo clean`.
-* The binary reports `codewhale 0.10.0 (dev)`, and `exec` worked.
+* The binary reports `coding-assistant 0.10.0 (dev)`, and `exec` worked.
 * Cargo prints `warning: default toolchain implicitly overridden with
   1.100.0-x86_64-unknown-linux-gnu by rustup toolchain file`, which is harmless.
-* **Cargo builds provide no `codew`.**
+* **Cargo builds provide no `ca`.**
 
 **Upgrade:** re-run the same `cargo install … --force` (for crates.io, you can
-add `--version X.Y.Z`). `codewhale update` refuses Cargo installs.
-**Uninstall:** `cargo uninstall codewhale-cli`, then §12.
+add `--version X.Y.Z`). `coding-assistant update` refuses Cargo installs.
+**Uninstall:** `cargo uninstall coding-assistant-cli`, then §12.
 
 ---
 
@@ -646,30 +646,30 @@ then re-run the installer. Afterwards, add
 as its "Next steps" say.
 
 ```bash
-brew install Hmbown/deepseek-tui/codewhale      # full name: taps and trusts in one step
+brew install Hmbown/deepseek-tui/coding-assistant      # full name: taps and trusts in one step
 ```
 
 The two-step form (`brew tap Hmbown/deepseek-tui` then `brew install
-codewhale`) **fails on Homebrew 7.x**:
+coding-assistant`) **fails on Homebrew 7.x**:
 
 ```
-Error: Refusing to load formula hmbown/deepseek-tui/codewhale from untrusted tap hmbown/deepseek-tui.
-Run `brew trust --formula hmbown/deepseek-tui/codewhale` or `brew trust hmbown/deepseek-tui` to trust it.
+Error: Refusing to load formula hmbown/deepseek-tui/coding-assistant from untrusted tap hmbown/deepseek-tui.
+Run `brew trust --formula hmbown/deepseek-tui/coding-assistant` or `brew trust hmbown/deepseek-tui` to trust it.
 ```
 
 Run `brew trust hmbown/deepseek-tui` first, or use the full name above.
 
 Tested with Homebrew 7.0.6 against the v0.10.0 tap formula: the install took
 73 s. The tap formula tracks the latest release and downloads the official
-release binaries, so there's no compile. It provides **both** `codewhale` and
-`codew`. The `Hmbown/deepseek-tui` tap formula also depends on `node`, which
+release binaries, so there's no compile. It provides **both** `coding-assistant` and
+`ca`. The `Hmbown/deepseek-tui` tap formula also depends on `node`, which
 pulled in 31 bottles (~560 MB) on Linux. That `node` dependency belongs to
 this tap formula only. The core TUI runs without Node; the JS execution tool
 uses it when it is on PATH.
 
-* **Upgrade:** `brew upgrade codewhale`. (`codewhale update` refuses, and
+* **Upgrade:** `brew upgrade coding-assistant`. (`coding-assistant update` refuses, and
   suggests migrating.)
-* **Uninstall:** `brew uninstall codewhale && brew untap Hmbown/deepseek-tui`.
+* **Uninstall:** `brew uninstall coding-assistant && brew untap Hmbown/deepseek-tui`.
   This also autoremoves the tap's node dependency and anything else it pulled
   in. Homebrew's
   download cache (`~/.cache/Homebrew`, ~330 MB) stays until
@@ -681,8 +681,8 @@ uses it when it is on PATH.
 # flakes are still experimental; the tested setup enabled them once:
 mkdir -p ~/.config/nix
 echo 'experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
-nix run github:codewhale-hq/Codewhale -- --version
-# one-off alternative (untested on this VM): nix --extra-experimental-features 'nix-command flakes' run github:codewhale-hq/Codewhale -- --version
+nix run github:coding-assistant-hq/CodingAssistant -- --version
+# one-off alternative (untested on this VM): nix --extra-experimental-features 'nix-command flakes' run github:coding-assistant-hq/CodingAssistant -- --version
 ```
 
 Nix 2.35 installed fine; single-user mode needs `/nix` created by root once.
@@ -690,7 +690,7 @@ Flakes resolved. What I learned before stopping:
 
 * There's **no binary cache**, so this is a full source build of the
   **main branch**, not the v0.10.0 release. The binary reports
-  `codewhale 0.10.0 (dev)`.
+  `coding-assistant 0.10.0 (dev)`.
 * The build step took 30 min on 4 cores. The package then runs its **test
   suite** (`doCheck`), which recompiles the workspace in test mode. That took
   over 70 minutes and more than 8 GB of RAM for one rustc process, and I
@@ -698,8 +698,8 @@ Flakes resolved. What I learned before stopping:
   `nix profile install/remove` are **(untested on this VM: build did not
   finish in the time budget; the VM's proxy also required an
   `--override-input fenix …` workaround)**.
-* Nix provides only `codewhale`; there's no `codew` (it builds just the
-  `codewhale-cli` package).
+* Nix provides only `coding-assistant`; there's no `ca` (it builds just the
+  `coding-assistant-cli` package).
 
 Unless you already live in Nix, use §2 instead.
 
@@ -709,8 +709,8 @@ Unless you already live in Nix, use §2 instead.
 
 These work for installs from §2 and §3 (direct binaries). Package-manager
 installs (npm, Cargo, Homebrew) must be updated with their own tool, and the
-Engine inside the Codewhale desktop app is updated by the app
-(Codewhale > Check for Updates); `codewhale update` refuses to write there.
+Engine inside the Coding Assistant desktop app is updated by the app
+(Coding Assistant > Check for Updates); `coding-assistant update` refuses to write there.
 
 <a id="automatic-updates"></a>
 
@@ -722,44 +722,44 @@ Release-binary installs update themselves:
    (`[update] check_interval_hours`). Offline or rate-limited checks keep the
    last answer and retry about an hour later, never on every launch.
 2. If one exists, it downloads and verifies it in the background
-   (`codewhale update --stage`, a separate low-impact process) into
-   `~/.codewhale/updates/staged/`. The header shows `↑ v0.10.4 ready`.
-3. The next time you start `codewhale`, before any session opens, the staged
+   (`coding-assistant update --stage`, a separate low-impact process) into
+   `~/.coding-assistant/updates/staged/`. The header shows `↑ v0.10.4 ready`.
+3. The next time you start `coding-assistant`, before any session opens, the staged
    binary replaces the installed one. A running session is never touched.
    You see one line:
-   `Updated to v0.10.5 · What's new: https://codewhale.net/en/changelog/0.10.5 · Undo: codewhale update --rollback (back to v0.10.4)`.
+   `Updated to v0.10.5 · What's new: https://coding-assistant.net/en/changelog/0.10.5 · Undo: coding-assistant update --rollback (back to v0.10.4)`.
    The Undo part appears only when the kept version can be rolled back to.
    v0.10.3 and later refuse to roll back to v0.10.3 or earlier, because
    workspace state they migrated cannot be checked against those releases;
-   the line then says `No rollback: …` instead, and `codewhale doctor` says
+   the line then says `No rollback: …` instead, and `coding-assistant doctor` says
    the same.
 
-**Automatic updates require a valid signature.** Codewhale v0.10.5 and later include the release Ed25519 public key. The updater verifies `codewhale-artifacts-sha256.txt.sig` before installing, refusing any release whose signature is missing or does not verify. Older builds without the release key still verify the SHA-256 checksum and ask once on the next start (`Install v0.10.5 now? [y/N]`, no unless you type y); you can also run `/update install` or `codewhale update`. Say no and it does not ask again for that version. The checksum manifest always comes from GitHub Releases; the CNB mirror can only supply a binary whose SHA-256 that manifest already lists. Non-interactive starts never prompt and never apply an unsigned update.
+**Automatic updates require a valid signature.** Coding Assistant v0.10.5 and later include the release Ed25519 public key. The updater verifies `coding-assistant-artifacts-sha256.txt.sig` before installing, refusing any release whose signature is missing or does not verify. Older builds without the release key still verify the SHA-256 checksum and ask once on the next start (`Install v0.10.5 now? [y/N]`, no unless you type y); you can also run `/update install` or `coding-assistant update`. Say no and it does not ask again for that version. The checksum manifest always comes from GitHub Releases; the CNB mirror can only supply a binary whose SHA-256 that manifest already lists. Non-interactive starts never prompt and never apply an unsigned update.
 
 Turn it down or off:
 
-Needs Codewhale 0.10.3 or later; 0.10.2 has no `update.mode` key.
+Needs Coding Assistant 0.10.3 or later; 0.10.2 has no `update.mode` key.
 
 ```bash
-codewhale config set update.mode notify   # tell me about updates, don't download
-codewhale config set update.mode off      # no update checks at all
-export CODEWHALE_UPDATE_MODE=notify       # same, per environment
+coding-assistant config set update.mode notify   # tell me about updates, don't download
+coding-assistant config set update.mode off      # no update checks at all
+export CODING_ASSISTANT_UPDATE_MODE=notify       # same, per environment
 ```
 
-`CODEWHALE_NO_UPDATE_CHECK=1` and CI environments also turn checks off.
+`CODING_ASSISTANT_NO_UPDATE_CHECK=1` and CI environments also turn checks off.
 
 **Organizations** can set the mode for every user of a machine in a
 root-owned, not group/world-writable policy file that wins over user settings:
-`/Library/Application Support/Codewhale/policy.toml` (macOS),
-`/etc/codewhale/policy.toml` (Linux and macOS) or
-`%ProgramData%\Codewhale\policy.toml` (Windows):
+`/Library/Application Support/CodingAssistant/policy.toml` (macOS),
+`/etc/coding-assistant/policy.toml` (Linux and macOS) or
+`%ProgramData%\CodingAssistant\policy.toml` (Windows):
 
 ```toml
 [update]
 mode = "off"   # auto | notify | off
 ```
 
-An unreadable or malformed policy file means `off`. `codewhale doctor` shows
+An unreadable or malformed policy file means `off`. `coding-assistant doctor` shows
 the mode in force and where it came from, any staged update, and the version
 kept for rollback.
 
@@ -767,31 +767,31 @@ Package-manager and desktop-app copies never download or replace anything;
 the notice names their own command instead.
 
 ```bash
-codewhale update --check
-#   Current binary: /home/you/.local/bin/codewhale
+coding-assistant update --check
+#   Current binary: /home/you/.local/bin/coding-assistant
 #   Current version: v0.9.13
 #   Latest stable release: v0.10.0
-#   Update available. Run `/home/you/.local/bin/codewhale update` to install v0.10.0.
-codewhale update
-#   Downloading codewhale-linux-x64...
-#   SHA256 checksum verified against codewhale-artifacts-sha256.txt from GitHub Releases.
+#   Update available. Run `/home/you/.local/bin/coding-assistant update` to install v0.10.0.
+coding-assistant update
+#   Downloading coding-assistant-linux-x64...
+#   SHA256 checksum verified against coding-assistant-artifacts-sha256.txt from GitHub Releases.
 #   ✅ Successfully updated to v0.10.0!
 #   Updated binaries:
-#     - /home/you/.local/bin/codewhale (codewhale-linux-x64)
-#     - /home/you/.local/bin/codew (codewhale-linux-x64)
+#     - /home/you/.local/bin/coding-assistant (coding-assistant-linux-x64)
+#     - /home/you/.local/bin/ca (coding-assistant-linux-x64)
 ```
 
-It updates `codewhale` **and** `codew` together. If `codew` is a different
-Codewhale build than `codewhale`, the old `codew` moves to the recovery folder
+It updates `coding-assistant` **and** `ca` together. If `ca` is a different
+Coding Assistant build than `coding-assistant`, the old `ca` moves to the recovery folder
 and is replaced, instead of the update refusing. An install from before
-receipts gets one (`.codewhale-install.sha256`), so `codewhale uninstall` can
+receipts gets one (`.coding-assistant-install.sha256`), so `coding-assistant uninstall` can
 remove it later. It took 10 s here. Run it again and you get
 `Already up to date; no download needed.` Other options: `--beta` and
 `--proxy <URL>`.
 
 A build that is not a published release reports its provenance in
-`codewhale --version` (`<version> (dev)` for a local build, a commit hash for a
-release). `codewhale update` compares the release, not just the version, so a
+`coding-assistant --version` (`<version> (dev)` for a local build, a commit hash for a
+release). `coding-assistant update` compares the release, not just the version, so a
 same-version `(dev)` build is replaced by the release artifact instead of
 reporting "Already up to date" forever.
 
@@ -800,76 +800,76 @@ reporting "Already up to date" forever.
 ### Rolling back (e.g. to v0.9.13)
 
 Every update, automatic or manual, keeps the version it replaced in
-`~/.codewhale/updates/previous/`. To go back one version:
+`~/.coding-assistant/updates/previous/`. To go back one version:
 
 ```bash
-codewhale update --rollback
+coding-assistant update --rollback
 #   Rolled back to v0.10.4. v0.10.5 will not be installed automatically again; the next newer release will.
 ```
 
-Run it again to swap forward. `codewhale update` never downgrades, and
-`CODEWHALE_VERSION=0.9.13 codewhale update` just says "Already up to date". To
+Run it again to swap forward. `coding-assistant update` never downgrades, and
+`CODING_ASSISTANT_VERSION=0.9.13 coding-assistant update` just says "Already up to date". To
 go back further than one version, run the installer with the release you want.
-It moves your current `codewhale` and `codew` to
-`~/.codewhale/recovery/<UTC stamp>/` and puts them back if the install fails:
+It moves your current `coding-assistant` and `ca` to
+`~/.coding-assistant/recovery/<UTC stamp>/` and puts them back if the install fails:
 
 ```bash
-dir="$(dirname "$(command -v codewhale)")"
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_VERSION=v0.9.13 CODEWHALE_INSTALL_DIR="$dir" sh
-hash -r; codewhale --version
+dir="$(dirname "$(command -v coding-assistant)")"
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_VERSION=v0.9.13 CODING_ASSISTANT_INSTALL_DIR="$dir" sh
+hash -r; coding-assistant --version
 ```
 
 `dir` is the install your PATH selects. The last line prints
-`codewhale 0.9.13 (a0b81f619b66)`. The undo command the installer prints
+`coding-assistant 0.9.13 (a0b81f619b66)`. The undo command the installer prints
 (`doctor --restore`) needs 0.10.3 or later; from an older release, run
-`codewhale update` to return to the latest. Use this only for installer, manual
+`coding-assistant update` to return to the latest. Use this only for installer, manual
 or archive installs, never for an npm, Cargo or Homebrew directory.
 
 Or keep both versions side by side, and put the old one first on PATH:
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_VERSION=v0.9.13 CODEWHALE_INSTALL_DIR="$HOME/.local/codewhale-0.9.13" sh
-export PATH="$HOME/.local/codewhale-0.9.13:$PATH"; hash -r
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_VERSION=v0.9.13 CODING_ASSISTANT_INSTALL_DIR="$HOME/.local/coding-assistant-0.9.13" sh
+export PATH="$HOME/.local/coding-assistant-0.9.13:$PATH"; hash -r
 ```
 
-To return to the latest after an in-place rollback, run `codewhale update`.
+To return to the latest after an in-place rollback, run `coding-assistant update`.
 (Tested: 0.9.13 → 0.10.0.)
 
-npm: `npm install -g codewhale@0.9.13`. Cargo:
-`cargo install codewhale-cli --version 0.9.13 --locked --force` **(untested on
+npm: `npm install -g coding-assistant@0.9.13`. Cargo:
+`cargo install coding-assistant-cli --version 0.9.13 --locked --force` **(untested on
 this VM: only 0.10.0 was built)**.
 
 <a id="clean-up-old-copies"></a>
 
 ### Clean up old copies
 
-`codewhale doctor` has an **Installations** section, and
-keeps routine path and secret-backend details brief. Use `codewhale doctor --all`
+`coding-assistant doctor` has an **Installations** section, and
+keeps routine path and secret-backend details brief. Use `coding-assistant doctor --all`
 to show every resolved path and structural secret-backend detail.
 
-`codewhale doctor --installs` prints only that (`--json` for machines,
-`--brief` for nothing on a tidy machine). It lists every `codewhale`, `codew`,
-`codewhale-tui`, `deepseek` and `deepseek-tui` in your `PATH`, `~/.local/bin`,
+`coding-assistant doctor --installs` prints only that (`--json` for machines,
+`--brief` for nothing on a tidy machine). It lists every `coding-assistant`, `ca`,
+`coding-assistant-tui`, `deepseek` and `deepseek-tui` in your `PATH`, `~/.local/bin`,
 `~/.cargo/bin` and beside the running binary, says which one your shell runs,
-and classifies each: receipt-owned, unreceipted Codewhale, backup, managed by a
+and classifies each: receipt-owned, unreceipted Coding Assistant, backup, managed by a
 package manager (with that manager's exact removal command), part of the
-desktop app, or left alone (symlinks, other programs such as `codewhale-go`,
+desktop app, or left alone (symlinks, other programs such as `coding-assistant-go`,
 files of other users). It never runs a file it finds; a copy whose bytes
 differ from the running one is reported as "version unknown".
 
-`codewhale doctor --fix` shows one plan and asks once (`[Y/n]`). For
+`coding-assistant doctor --fix` shows one plan and asks once (`[Y/n]`). For
 installations it can:
 
-* move old backups (`codewhale.bak-…`, `codewhale-0.8.60.bak`,
-  `codewhale.pre-v…`, `codewhale.old-<pid>`, `.codewhale-backup-*` folders and
-  similar) into `~/.codewhale/recovery/<UTC stamp>/`;
-* make an unreceipted `codew` match the `codewhale` beside it (old copy to
+* move old backups (`coding-assistant.bak-…`, `coding-assistant-0.8.60.bak`,
+  `coding-assistant.pre-v…`, `coding-assistant.old-<pid>`, `.coding-assistant-backup-*` folders and
+  similar) into `~/.coding-assistant/recovery/<UTC stamp>/`;
+* make an unreceipted `ca` match the `coding-assistant` beside it (old copy to
   recovery) and record an install receipt for that directory.
 
-Every move prints its own undo command; `codewhale doctor --restore <stamp>`
+Every move prints its own undo command; `coding-assistant doctor --restore <stamp>`
 (or `--restore` for the newest) puts the whole folder back. Recovery folders
 are deleted by a later `doctor --fix` after 30 days, and `doctor` shows when.
-Nothing is deleted on the spot, user data (`~/.codewhale`, `~/.deepseek`) is
+Nothing is deleted on the spot, user data (`~/.coding-assistant`, `~/.deepseek`) is
 never touched, and package-managed, desktop-app and foreign files are only
 reported.
 
@@ -877,13 +877,13 @@ reported.
 
 ### Release signing (maintainers)
 
-The Engine verifies `codewhale-artifacts-sha256.txt.sig`, a base64 Ed25519
-signature over `codewhale-release-manifest-v1\n<version>\n<manifest bytes>`
-(`crates/release/src/signing.rs`). Codewhale 0.10.5 and later include the
+The Engine verifies `coding-assistant-artifacts-sha256.txt.sig`, a base64 Ed25519
+signature over `coding-assistant-release-manifest-v1\n<version>\n<manifest bytes>`
+(`crates/release/src/signing.rs`). Coding Assistant 0.10.5 and later include the
 release public key in `TRUSTED_RELEASE_KEYS`.
 
 - A build that carries the key refuses a release whose signature is missing or
-  does not verify, in `codewhale update` and in automatic updates. Nothing is
+  does not verify, in `coding-assistant update` and in automatic updates. Nothing is
   installed and the message names the signature file.
 - A build from before 0.10.5 trusts no key, so the update to 0.10.5 itself
   still asks once before installing.
@@ -896,16 +896,16 @@ How the key is set up:
 
 1. The key is created offline with OpenSSL 3 and its private half stays
    outside any repository:
-   `openssl genpkey -algorithm ed25519 -out codewhale-release-ed25519.pem`
+   `openssl genpkey -algorithm ed25519 -out coding-assistant-release-ed25519.pem`
 2. The PEM file's contents are the GitHub Actions secret
-   `CODEWHALE_RELEASE_SIGNING_KEY` on the Engine repository. The release
+   `CODING_ASSISTANT_RELEASE_SIGNING_KEY` on the Engine repository. The release
    workflow (`release-artifacts.yml`, assemble job) then runs
    `scripts/release/sign-release-manifest.sh` and publishes the `.sig`
    beside the manifest; without the secret it skips signing and says so.
 3. The public key is printed with
-   `CODEWHALE_RELEASE_SIGNING_KEY="$(cat codewhale-release-ed25519.pem)" scripts/release/sign-release-manifest.sh --public-key`
+   `CODING_ASSISTANT_RELEASE_SIGNING_KEY="$(cat coding-assistant-release-ed25519.pem)" scripts/release/sign-release-manifest.sh --public-key`
    and listed in `TRUSTED_RELEASE_KEYS` in `crates/release/src/signing.rs`
-   (a build can add one more with `CODEWHALE_RELEASE_PUBLIC_KEY=<hex>`).
+   (a build can add one more with `CODING_ASSISTANT_RELEASE_PUBLIC_KEY=<hex>`).
 
 To rotate, add the new public key next to the old one, release, then switch
 the secret and remove the old key a release later.
@@ -914,11 +914,11 @@ the secret and remove the old key a release later.
 
 ## 8. API keys and providers
 
-### Where Codewhale looks for a key (first match wins)
+### Where Coding Assistant looks for a key (first match wins)
 
 1. `--api-key <KEY>` on the command line
-2. `api_key` in `~/.codewhale/config.toml`
-3. the secret store written by `codewhale auth set`
+2. `api_key` in `~/.coding-assistant/config.toml`
+3. the secret store written by `coding-assistant auth set`
 4. the environment variable (`DEEPSEEK_API_KEY` for DeepSeek)
 
 This order matters. **A key in config or the secret store beats
@@ -935,25 +935,25 @@ export DEEPSEEK_API_KEY=sk-...          # add to ~/.bashrc / ~/.zshenv to persis
 
 **`auth set`.** Saves the key for every folder:
 ```bash
-codewhale auth set --provider deepseek                         # prompts: "Enter API key for deepseek:"
-printf '%s\n' "$KEY" | codewhale auth set --provider deepseek --api-key-stdin   # scripted
-# -> saved API key for deepseek to file-based ("/home/you/.codewhale/secrets/secrets.json") (config contains metadata only)
+coding-assistant auth set --provider deepseek                         # prompts: "Enter API key for deepseek:"
+printf '%s\n' "$KEY" | coding-assistant auth set --provider deepseek --api-key-stdin   # scripted
+# -> saved API key for deepseek to file-based ("/home/you/.coding-assistant/secrets/secrets.json") (config contains metadata only)
 ```
 The file-based message prints the resolved secret-store path; an explicit
-`CODEWHALE_HOME` changes that location.
+`CODING_ASSISTANT_HOME` changes that location.
 
 On Linux, the key is stored in **plaintext** in
-`~/.codewhale/secrets/secrets.json`, with mode 0600. It is not in an OS
+`~/.coding-assistant/secrets/secrets.json`, with mode 0600. It is not in an OS
 keyring. Note that in v0.10.0, `auth set` also writes
 `default_text_model = "deepseek-v4-pro"` into your config, switching you from
 the default `deepseek-flash` to the pricier Pro model. Change it back with
-`/model` in the TUI, or edit `~/.codewhale/config.toml`.
+`/model` in the TUI, or edit `~/.coding-assistant/config.toml`.
 
 **Inside the TUI.** Press **F3** (or type `/provider`), select DeepSeek, press
 Enter, paste the key (masked), pick a model, and confirm. This also writes the
 secret store, and keeps `deepseek-flash`.
 
-**Config file.** `~/.codewhale/config.toml`:
+**Config file.** `~/.coding-assistant/config.toml`:
 ```toml
 [providers.deepseek]
 api_key = "sk-..."
@@ -962,14 +962,14 @@ api_key = "sk-..."
 ### Check which key is active
 
 ```bash
-codewhale auth status --provider deepseek
+coding-assistant auth status --provider deepseek
 #   active source: env (last4: ...xxxx)        # or: secret store / config / missing
 #   lookup order: config -> secret store -> env
-codewhale doctor --probe-api
+coding-assistant doctor --probe-api
 #   · Testing connection...  ✓ API connection successful
 ```
 
-Plain `codewhale doctor` names an environment key it can see
+Plain `coding-assistant doctor` names an environment key it can see
 (`deepseek: env_source=set via DEEPSEEK_API_KEY (value not shown; not checked offline)`)
 but does not read the secret store or check the key; `--probe-api` does both.
 Doctor exits 0 even when no key is found, so scripts should use `auth status`.
@@ -977,7 +977,7 @@ Doctor exits 0 even when no key is found, so scripts should use `auth status`.
 ### Remove a stored key
 
 ```bash
-codewhale auth clear --provider deepseek
+coding-assistant auth clear --provider deepseek
 #   cleared API key for deepseek from config and secret store
 ```
 
@@ -986,9 +986,9 @@ It doesn't unset `DEEPSEEK_API_KEY` in your shell, and it leaves the
 
 ### Other providers
 
-`codewhale auth list` shows about 50 providers (OpenRouter, Anthropic, OpenAI,
+`coding-assistant auth list` shows about 50 providers (OpenRouter, Anthropic, OpenAI,
 Moonshot, Ollama, …). The pattern is the same:
-`codewhale auth set --provider <name>`, or the provider's env var. Local models
+`coding-assistant auth set --provider <name>`, or the provider's env var. Local models
 (Ollama, vLLM, SGLang) need no key. Only DeepSeek was tested here.
 
 ---
@@ -1000,30 +1000,30 @@ Moonshot, Ollama, …). The pattern is the same:
 ```bash
 # bash (needs the bash-completion package)
 mkdir -p ~/.local/share/bash-completion/completions
-codewhale completion bash > ~/.local/share/bash-completion/completions/codewhale
+coding-assistant completion bash > ~/.local/share/bash-completion/completions/coding-assistant
 
 # zsh
 mkdir -p ~/.zfunc
-codewhale completion zsh > ~/.zfunc/_codewhale
+coding-assistant completion zsh > ~/.zfunc/_coding-assistant
 # in ~/.zshrc, if not already there:
 #   fpath=(~/.zfunc $fpath)
 #   autoload -Uz compinit && compinit
 
 # fish
 mkdir -p ~/.config/fish/completions
-codewhale completion fish > ~/.config/fish/completions/codewhale.fish
+coding-assistant completion fish > ~/.config/fish/completions/coding-assistant.fish
 ```
 
-Each script registers both `codewhale` and `codew`. `codewhale completions` is
+Each script registers both `coding-assistant` and `ca`. `coding-assistant completions` is
 an alias. Open a new shell afterwards. Regenerate after upgrading.
 
 How well they work in v0.10.0 (tested interactively):
 
-* **bash:** fully works (`codewhale comp<Tab>`, `codew auth <Tab><Tab>`).
+* **bash:** fully works (`coding-assistant comp<Tab>`, `ca auth <Tab><Tab>`).
 * **fish:** sub-commands complete with descriptions, but
-  `codewhale completion <Tab>` offers files instead of shell names.
+  `coding-assistant completion <Tab>` offers files instead of shell names.
 * **zsh:** only the first word completes. After a sub-command
-  (`codewhale auth <Tab>`), zsh wrongly lists the top-level commands again
+  (`coding-assistant auth <Tab>`), zsh wrongly lists the top-level commands again
   (same on macOS zsh 5.9, where it offers all 126 top-level entries).
 
 PowerShell and Elvish scripts are generated too **(untested on this VM: shells
@@ -1037,7 +1037,7 @@ not installed)**.
 
 ```bash
 cd your-git-repo
-codewhale
+coding-assistant
 ```
 
 * The composer is at the bottom. The footer shows the permission dial stop
@@ -1053,30 +1053,30 @@ codewhale
   provider/model picker, **Ctrl-R** resume a past session, **Ctrl-U** clear the
   input (**Ctrl-Z** restores it), **Ctrl-C** cancel, clear the draft, or quit, **Ctrl-D** quit
   with an empty input. Full list: [KEYBINDINGS.md](KEYBINDINGS.md).
-* On exit it prints `To resume this session, run codewhale resume <id>`.
+* On exit it prints `To resume this session, run coding-assistant resume <id>`.
 
-Codewhale creates a `.codewhale/` directory in your repo. Ignore its contents
+Coding Assistant creates a `.coding-assistant/` directory in your repo. Ignore its contents
 but keep the committable `constitution.json` (these are the same patterns
 `/init` writes):
 
 ```gitignore
-**/.codewhale/*
-!**/.codewhale/constitution.json
+**/.coding-assistant/*
+!**/.coding-assistant/constitution.json
 ```
 
 ### Headless (scripts, CI)
 
 ```bash
-codewhale exec "summarize what src/ contains"           # agent run with tools, under your sandbox and approval settings
-codewhale exec --no-tools "Reply with exactly: pong"    # one answer, no tools
-codewhale exec --auto "create primes.py that prints the first 10 primes and run it"   # tools, auto-approved
-codewhale exec --json "…"                               # summary JSON (provider, model, usage, output)
-codewhale exec --auto --output-format stream-json "…"   # one JSON event per line
-codewhale exec --json-schema '{"type":"object"}' "…"       # fail-closed JSON Schema output
+coding-assistant exec "summarize what src/ contains"           # agent run with tools, under your sandbox and approval settings
+coding-assistant exec --no-tools "Reply with exactly: pong"    # one answer, no tools
+coding-assistant exec --auto "create primes.py that prints the first 10 primes and run it"   # tools, auto-approved
+coding-assistant exec --json "…"                               # summary JSON (provider, model, usage, output)
+coding-assistant exec --auto --output-format stream-json "…"   # one JSON event per line
+coding-assistant exec --json-schema '{"type":"object"}' "…"       # fail-closed JSON Schema output
 ```
 
 `--auto` enables Full Access by default: tools run without approval, shell
-commands have no Codewhale sandbox, and trust mode permits file tools to write
+commands have no Coding Assistant sandbox, and trust mode permits file tools to write
 outside the workspace. Add `--sandbox workspace-write` to keep the shell
 sandbox and file-tool workspace restrictions, with trust mode off.
 
@@ -1091,21 +1091,21 @@ another limit; a reply still cut off at that limit fails the run.
 ### Resuming
 
 ```bash
-codewhale resume <session-id>     # or a unique prefix, e.g. e2525dfb
-codewhale -c                      # continue the most recent session in this folder
-codewhale sessions                # list saved sessions
-codewhale exec --continue "…"     # headless follow-up to the latest session
-codewhale exec --resume <id> "…"
+coding-assistant resume <session-id>     # or a unique prefix, e.g. e2525dfb
+coding-assistant -c                      # continue the most recent session in this folder
+coding-assistant sessions                # list saved sessions
+coding-assistant exec --continue "…"     # headless follow-up to the latest session
+coding-assistant exec --resume <id> "…"
 ```
 
 TUI sessions, resumed exec sessions, and exec runs that offer tools (including
 `exec --auto`) are saved in every output format. `--output-format stream-json`
-also saves answer-only runs. Use `codewhale receipts --last` for a saved run's
+also saves answer-only runs. Use `coding-assistant receipts --last` for a saved run's
 receipt. Other answer-only text and `--json` runs are saved only if conversation
 compaction starts; without that, they create no session for `exec --continue`
-or a receipt. Exec and stream-json sessions stay out of `codewhale sessions`,
+or a receipt. Exec and stream-json sessions stay out of `coding-assistant sessions`,
 the picker, and the default session lists until you resume one interactively;
-`codewhale resume <session-id>` (or `--resume <id>`) still opens it directly and
+`coding-assistant resume <session-id>` (or `--resume <id>`) still opens it directly and
 makes it visible.
 
 ---
@@ -1116,7 +1116,7 @@ makes it visible.
 
 Everything I checked worked in Ghostty with its default config
 (`TERM=xterm-ghostty`, `COLORTERM=truecolor`). Screenshots are kept with the
-[install receipts](https://github.com/codewhale-hq/Codewhale/tree/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/screenshots).
+[install receipts](https://github.com/coding-assistant-hq/CodingAssistant/tree/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/screenshots).
 
 | Check | Result |
 |---|---|
@@ -1132,7 +1132,7 @@ Ghostty on Linux starts a **non-login** shell, so it reads `~/.bashrc` and not
 `~/.profile`. That's why the installer puts its PATH block in `~/.bashrc` (§2).
 
 You may notice small dots and a faint label (e.g. `other · drift`) drifting
-across empty space after a turn. That's Codewhale's decorative "ambient life"
+across empty space after a turn. That's Coding Assistant's decorative "ambient life"
 whale, not a rendering bug.
 
 ### Other terminals
@@ -1149,47 +1149,47 @@ portable alternatives. Windows users should use Windows Terminal
 ### Step 1: forget stored keys (if you used `auth set` or F3)
 
 ```bash
-codewhale auth clear --provider deepseek
+coding-assistant auth clear --provider deepseek
 ```
 
 ### Step 2: remove the program
 
-The `uninstall` command exists in Codewhale 0.10.3 and later. On 0.10.2 or earlier it is not a command, and typing it starts a chat that sends the word to your model. Remove the files by hand instead, for a Unix installer copy: `rm <dir>/codewhale <dir>/codew <dir>/.codewhale-install.sha256`, where `<dir>` is the install directory (`~/.local/bin` by default).
+The `uninstall` command exists in Coding Assistant 0.10.3 and later. On 0.10.2 or earlier it is not a command, and typing it starts a chat that sends the word to your model. Remove the files by hand instead, for a Unix installer copy: `rm <dir>/coding-assistant <dir>/ca <dir>/.coding-assistant-install.sha256`, where `<dir>` is the install directory (`~/.local/bin` by default).
 
 | Installed with | Remove with |
 |---|---|
 | current Unix installer (§2) | Run the intended executable by its full path with `uninstall` to inspect the plan, then `uninstall --yes` to remove it. |
-| Windows release archive (`install.ps1`) | `"%USERPROFILE%\bin\codewhale.exe" uninstall`, then `uninstall --yes`. Remove `%USERPROFILE%\bin` from your user PATH; `install.ps1` adds it by default (see below). |
-| Windows setup (NSIS) | Settings > Apps > CodeWhale > Uninstall, or `%LOCALAPPDATA%\Programs\CodeWhale\Uninstall.exe`. `codewhale uninstall` prints this path. |
-| WinGet | `winget uninstall --id HunterBown.CodeWhale` |
-| Scoop | `scoop uninstall codewhale` |
-| older `curl \| sh` install without a receipt | Check `~/.local/bin/codewhale --version` first. On 0.10.2 or earlier, remove the files by hand as described above. On 0.10.3 or later, run the copy you want to remove by its full path, for example `~/.local/bin/codewhale uninstall`, to inspect the plan, then add `--yes`. In a known older curl-installer directory (`~/.local/bin`, `~/.local/codewhale/bin`, `~/.local/codewhale-release.*`, or `%USERPROFILE%\bin` on Windows) it records a receipt for the commands whose bytes match the running program, then removes only those. A symlink, a hard link, or a file you do not own among them stops it before any receipt is written. |
+| Windows release archive (`install.ps1`) | `"%USERPROFILE%\bin\coding-assistant.exe" uninstall`, then `uninstall --yes`. Remove `%USERPROFILE%\bin` from your user PATH; `install.ps1` adds it by default (see below). |
+| Windows setup (NSIS) | Settings > Apps > Coding Assistant > Uninstall, or `%LOCALAPPDATA%\Programs\CodingAssistant\Uninstall.exe`. `coding-assistant uninstall` prints this path. |
+| WinGet | `winget uninstall --id HunterBown.Coding Assistant` |
+| Scoop | `scoop uninstall coding-assistant` |
+| older `curl \| sh` install without a receipt | Check `~/.local/bin/coding-assistant --version` first. On 0.10.2 or earlier, remove the files by hand as described above. On 0.10.3 or later, run the copy you want to remove by its full path, for example `~/.local/bin/coding-assistant uninstall`, to inspect the plan, then add `--yes`. In a known older curl-installer directory (`~/.local/bin`, `~/.local/coding-assistant/bin`, `~/.local/coding-assistant-release.*`, or `%USERPROFILE%\bin` on Windows) it records a receipt for the commands whose bytes match the running program, then removes only those. A symlink, a hard link, or a file you do not own among them stops it before any receipt is written. |
 | manual copy elsewhere (§3) | Inspect the exact command paths and provenance before removing them manually; automatic uninstall preserves them. |
-| npm | `npm uninstall -g codewhale` (`codewhale uninstall` prints the `--prefix` for this copy) |
-| Cargo | `cargo uninstall codewhale-cli` (`codewhale uninstall` prints the owning `--root`) |
-| Homebrew | `brew uninstall codewhale` (`codewhale uninstall` prints the owning formula; untap only when you no longer use the tap) |
+| npm | `npm uninstall -g coding-assistant` (`coding-assistant uninstall` prints the `--prefix` for this copy) |
+| Cargo | `cargo uninstall coding-assistant-cli` (`coding-assistant uninstall` prints the owning `--root`) |
+| Homebrew | `brew uninstall coding-assistant` (`coding-assistant uninstall` prints the owning formula; untap only when you no longer use the tap) |
 
-Not sure which one you have? Run `codewhale doctor --installs`: it lists every copy, who owns it and the exact command that removes it, without running or changing anything. `codewhale uninstall` (no `--yes`) shows the same classified list after its own plan.
+Not sure which one you have? Run `coding-assistant doctor --installs`: it lists every copy, who owns it and the exact command that removes it, without running or changing anything. `coding-assistant uninstall` (no `--yes`) shows the same classified list after its own plan.
 
-The Unix installers and the Windows archive installer write `.codewhale-install.sha256` beside the commands. Uninstall accepts only existing regular files whose bytes match that receipt and, on Unix, whose hard links all belong to the receipted commands in that directory (non-command files, the receipt itself, legacy unreceipted installs, and Windows binaries must remain single-link). On Unix, receipts, selected files and their retained parent directory must belong to the current user and must not be writable by group or others. Optional compiled-host files use their existing release receipt. All selected files pass preflight before any removal; the executing command is removed last. Modified files, symlinks, external hard links, ambiguous receipts, shared writable directories, legacy unreceipted installs and unrelated files are preserved. No recursive directory removal is performed. A failed removal reports which entries were unlinked, any remaining recovery paths, and any durability failure. If the command receipt was unlinked while the executable remains, recovery republishes it only to a vacant receipt name.
+The Unix installers and the Windows archive installer write `.coding-assistant-install.sha256` beside the commands. Uninstall accepts only existing regular files whose bytes match that receipt and, on Unix, whose hard links all belong to the receipted commands in that directory (non-command files, the receipt itself, legacy unreceipted installs, and Windows binaries must remain single-link). On Unix, receipts, selected files and their retained parent directory must belong to the current user and must not be writable by group or others. Optional compiled-host files use their existing release receipt. All selected files pass preflight before any removal; the executing command is removed last. Modified files, symlinks, external hard links, ambiguous receipts, shared writable directories, legacy unreceipted installs and unrelated files are preserved. No recursive directory removal is performed. A failed removal reports which entries were unlinked, any remaining recovery paths, and any durability failure. If the command receipt was unlinked while the executable remains, recovery republishes it only to a vacant receipt name.
 
-The command runs before configuration, credential migration and telemetry, so malformed config does not block it. It preserves data, credentials, workspaces and services. For a receipted release copy it also removes this install's exact three-line `# >>> codewhale PATH >>>` block from your shell profiles, and the Codewhale-generated completion files at the documented paths (`~/.local/share/bash-completion/completions/codewhale`, `~/.zfunc/_codewhale`, `~/.config/fish/completions/codewhale.fish`, honouring `XDG_DATA_HOME` and `XDG_CONFIG_HOME`). Nothing else in a profile is touched, a symlinked or unreadable profile is left for you to edit by hand, and the completion files are kept while another Codewhale copy remains on PATH. If any of that cleanup fails, the command says so and exits non-zero even though the program is already gone. Package-managed copies get removal guidance; custom Cargo roots with local Cargo metadata are recognized. Other command copies still on PATH are listed without running them. Refresh the shell command cache with `hash -r` and inspect the remaining entries.
+The command runs before configuration, credential migration and telemetry, so malformed config does not block it. It preserves data, credentials, workspaces and services. For a receipted release copy it also removes this install's exact three-line `# >>> coding-assistant PATH >>>` block from your shell profiles, and the CodingAssistant-generated completion files at the documented paths (`~/.local/share/bash-completion/completions/coding-assistant`, `~/.zfunc/_coding-assistant`, `~/.config/fish/completions/coding-assistant.fish`, honouring `XDG_DATA_HOME` and `XDG_CONFIG_HOME`). Nothing else in a profile is touched, a symlinked or unreadable profile is left for you to edit by hand, and the completion files are kept while another Coding Assistant copy remains on PATH. If any of that cleanup fails, the command says so and exits non-zero even though the program is already gone. Package-managed copies get removal guidance; custom Cargo roots with local Cargo metadata are recognized. Other command copies still on PATH are listed without running them. Refresh the shell command cache with `hash -r` and inspect the remaining entries.
 
 Successful self-update renews an existing command receipt, and writes one for a pre-receipt directory whose commands it just installed; it never claims unknown siblings. This command does not remove a remote-setup service or a desktop application.
 
-On Windows, `codewhale uninstall --yes` removes `codewhale.exe`, `codew.exe`, `codewhale.bat`, any receipted compiled-host files and the receipt itself. Windows cannot delete a running program, so the running `codewhale.exe` is renamed in place to a `.codewhale-host-recovery-…` name and deleted by a helper once the command exits; the output names that file in case it remains. `codewhale.old-…` files left by an earlier self-update are listed, not deleted. A known legacy directory can adopt matching command bytes into a receipt. Other unreceipted archive copies are preserved; reinstall with the current `install.ps1` to obtain a receipt before automatic removal. Windows removal has been compile-checked but not yet exercised on a Windows host.
+On Windows, `coding-assistant uninstall --yes` removes `coding-assistant.exe`, `ca.exe`, `coding-assistant.bat`, any receipted compiled-host files and the receipt itself. Windows cannot delete a running program, so the running `coding-assistant.exe` is renamed in place to a `.coding-assistant-host-recovery-…` name and deleted by a helper once the command exits; the output names that file in case it remains. `coding-assistant.old-…` files left by an earlier self-update are listed, not deleted. A known legacy directory can adopt matching command bytes into a receipt. Other unreceipted archive copies are preserved; reinstall with the current `install.ps1` to obtain a receipt before automatic removal. Windows removal has been compile-checked but not yet exercised on a Windows host.
 
-The Windows archive's `install.ps1` adds `%USERPROFILE%\bin` to your **user** PATH by default (one registry value, `HKCU\Environment\Path`; it never touches the machine PATH), prints what it added and the PowerShell command that removes just that entry, and does nothing when the directory is already on PATH. Run it with `-NoModifyPath` (or `CODEWHALE_NO_MODIFY_PATH=1`) to skip the edit, and `install.bat -NoModifyPath` passes the flag through; it then prints the command to add the entry yourself. Running it again never adds a second entry. Windows terminals that are already open do not see the change, so its last lines give the command for the current window and `codewhale --version`. (Archives older than 0.10.3 do not modify PATH and tell you to add the directory yourself.) This path has not been run on a Windows host.
+The Windows archive's `install.ps1` adds `%USERPROFILE%\bin` to your **user** PATH by default (one registry value, `HKCU\Environment\Path`; it never touches the machine PATH), prints what it added and the PowerShell command that removes just that entry, and does nothing when the directory is already on PATH. Run it with `-NoModifyPath` (or `CODING_ASSISTANT_NO_MODIFY_PATH=1`) to skip the edit, and `install.bat -NoModifyPath` passes the flag through; it then prints the command to add the entry yourself. Running it again never adds a second entry. Windows terminals that are already open do not see the change, so its last lines give the command for the current window and `coding-assistant --version`. (Archives older than 0.10.3 do not modify PATH and tell you to add the directory yourself.) This path has not been run on a Windows host.
 
 Repeating `uninstall` after removal is safe: the removed copy is gone, and any other copy only removes what its own receipt owns. Reinstalling into the same directory afterwards writes a fresh receipt.
 
 ### Step 3: remove data. Program removal keeps it by default.
 
-`codewhale uninstall --purge-data` previews the data removal. Without an explicit
-`CODEWHALE_HOME`, the targets are `~/.codewhale` and the legacy
-`~/.deepseek/snapshots`. With an explicit `CODEWHALE_HOME`, only that directory
+`coding-assistant uninstall --purge-data` previews the data removal. Without an explicit
+`CODING_ASSISTANT_HOME`, the targets are `~/.coding-assistant` and the legacy
+`~/.deepseek/snapshots`. With an explicit `CODING_ASSISTANT_HOME`, only that directory
 is considered; the legacy snapshots are preserved. A custom target must be named
-`.codewhale` to qualify for automatic purge.
+`.coding-assistant` to qualify for automatic purge.
 
 The purge requires a successful receipted program removal in the same `--yes`
 run. A package-managed copy, preview or failed removal keeps the data. All targets
@@ -1200,11 +1200,11 @@ by the purge; review the preview and preserve anything needed before confirming.
 
 | Retained item | How to review it |
 |---|---|
-| OS keyring entries | Run `codewhale auth clear --provider <id>` before removing the program. |
-| Per-workspace `.codewhale` directories | Inspect the known workspace individually; uninstall does not search or remove them. |
-| A bare `export PATH=…` line you added yourself, and completion files outside the documented paths | Yours to review: uninstall only removes the marked block and the documented Codewhale-generated completion files. |
-| Other installed command copies | Use `codewhale doctor --installs`; each copy follows its own owner and receipt. |
-| Legacy snapshots with explicit `CODEWHALE_HOME` | Review them separately; explicit-home purge does not include them. |
+| OS keyring entries | Run `coding-assistant auth clear --provider <id>` before removing the program. |
+| Per-workspace `.coding-assistant` directories | Inspect the known workspace individually; uninstall does not search or remove them. |
+| A bare `export PATH=…` line you added yourself, and completion files outside the documented paths | Yours to review: uninstall only removes the marked block and the documented CodingAssistant-generated completion files. |
+| Other installed command copies | Use `coding-assistant doctor --installs`; each copy follows its own owner and receipt. |
+| Legacy snapshots with explicit `CODING_ASSISTANT_HOME` | Review them separately; explicit-home purge does not include them. |
 
 A reinstall restores the program, not purged sessions or snapshots. Installation,
 remote services and desktop applications have separate ownership; this command
@@ -1216,44 +1216,44 @@ only removes what its selected command installation owns.
 
 Every error below was hit while writing this guide.
 
-**`bash: codewhale: command not found` right after installing.**
+**`bash: coding-assistant: command not found` right after installing.**
 `~/.local/bin` isn't on PATH in this terminal. See
 [Put it on your PATH](#put-it-on-your-path).
 
-**`npm error code EACCES … permission denied, mkdir '…/lib/node_modules/codewhale'`.**
+**`npm error code EACCES … permission denied, mkdir '…/lib/node_modules/coding-assistant'`.**
 Your Node is system-owned. See [§4](#if-you-get-eacces-permission-denied).
 Don't use sudo.
 
-**`error: DeepSeek API key not found.` (from `codewhale exec`)**
+**`error: DeepSeek API key not found.` (from `coding-assistant exec`)**
 No key anywhere. Follow the printed steps, or see §8.
 
 **The TUI shows your message but never answers.**
 No key (v0.10.0 doesn't say so). Press F3 → DeepSeek → Enter → paste the key.
 
 **`error: Responses API request failed … Authentication Fails, Your api key: ****dead is invalid`.**
-The key is wrong or revoked. Run `codewhale auth status --provider deepseek`
+The key is wrong or revoked. Run `coding-assistant auth status --provider deepseek`
 to see *which* source is being used. Remember that config and the secret store
-beat the env var. Fix with `codewhale auth set --provider deepseek`, or
-`codewhale auth clear --provider deepseek` to fall back to the env var. In the
+beat the env var. Fix with `coding-assistant auth set --provider deepseek`, or
+`coding-assistant auth clear --provider deepseek` to fall back to the env var. In the
 TUI, a bad key sends you to a "Choose your model provider" screen that marks
 DeepSeek `last check failed (authentication)`.
 
-**`error: Network error: SSE stream request failed after HTTP/1.1 fallback: Responses API request failed. … on Windows or proxy networks, try CODEWHALE_FORCE_HTTP1=1 …`.**
+**`error: Network error: SSE stream request failed after HTTP/1.1 fallback: Responses API request failed. … on Windows or proxy networks, try CODING_ASSISTANT_FORCE_HTTP1=1 …`.**
 Despite the wording, on Linux this usually just means **no connection to
 `api.deepseek.com`**. Check with `curl -sI https://api.deepseek.com` (a `401`
 response is fine; it means the host is reachable). If you're behind a proxy,
-make sure `HTTPS_PROXY` is exported. `codewhale doctor --probe-api` only says
+make sure `HTTPS_PROXY` is exported. `coding-assistant doctor --probe-api` only says
 `✗ API connection failed` for both bad keys and network problems.
 
 ### A local proxy that closed after the session started
 
 reqwest reads `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` when a client is
 built, and a session builds its clients once. Without a fallback, a local proxy
-(Clash, v2rayN, sing-box) that stops after Codewhale starts leaves every
+(Clash, v2rayN, sing-box) that stops after Coding Assistant starts leaves every
 request dialing a port that no longer answers — including requests to providers
 that need no proxy at all.
 
-Codewhale now watches that port on the paths listed below. While it refuses
+Coding Assistant now watches that port on the paths listed below. While it refuses
 connections, requests on those paths go direct; when it answers again, proxy
 routing resumes. Detection runs in the background and takes effect within a few
 seconds of a port starting to refuse, so a request issued in that gap can still
@@ -1287,22 +1287,22 @@ Going direct means the connection leaves from your own address. If you rely on
 the proxy to hide it, set the variable below instead of letting the fallback
 run; `NO_PROXY` matches still go direct either way.
 
-Set `CODEWHALE_LOCAL_PROXY_FALLBACK=0` to keep the previous behaviour.
+Set `CODING_ASSISTANT_LOCAL_PROXY_FALLBACK=0` to keep the previous behaviour.
 
-**`codewhale install: ~/.local/bin/codewhale is not a Codewhale release file this installer can upgrade`.**
+**`coding-assistant install: ~/.local/bin/coding-assistant is not a Coding Assistant release file this installer can upgrade`.**
 The file there is a symlink, belongs to another user, or is a different
 program. The installer did not change it. Install into a fresh
-`CODEWHALE_INSTALL_DIR`, or set `CODEWHALE_FORCE_REINSTALL=1` to move a regular
+`CODING_ASSISTANT_INSTALL_DIR`, or set `CODING_ASSISTANT_FORCE_REINSTALL=1` to move a regular
 file you own to the recovery folder and install anyway.
 
-**`codewhale install: checksum mismatch for codew-linux-x64`.**
+**`coding-assistant install: checksum mismatch for ca-linux-x64`.**
 The download was corrupted or tampered with. Nothing was installed. Retry, and
 if it repeats, don't use a mirror.
 
-**`Not updated: use the command above.` (from `codewhale update`)**
+**`Not updated: use the command above.` (from `coding-assistant update`)**
 You installed with npm, Cargo or Homebrew. Run the command printed above that
-line; `codewhale update` exits 1 so scripts can tell nothing was updated.
-`codewhale uninstall` ends the same way (`Not removed: use the command above.`).
+line; `coding-assistant update` exits 1 so scripts can tell nothing was updated.
+`coding-assistant uninstall` ends the same way (`Not removed: use the command above.`).
 
 **`error: failed to run custom build command for libdbus-sys` (Cargo).**
 Run `sudo apt-get install -y libdbus-1-dev pkg-config`.
@@ -1316,7 +1316,7 @@ TUI sessions and exec runs that offer tools are saved in every output format.
 **zsh completion suggests the wrong things after the first word.**
 Known v0.10.0 bug. bash and fish are fine.
 
-**Getting help:** `codewhale doctor --json` produces a diagnostics bundle
+**Getting help:** `coding-assistant doctor --json` produces a diagnostics bundle
 without secrets.
 
 ---
@@ -1328,16 +1328,16 @@ this page. They were **not re-run** for the v0.10.0 install test above
 (out of scope: Windows, macOS, Android/Termux, FreeBSD, mainland-China
 mirrors), apart from the macOS paths noted in [macOS notes](#macos-notes).
 Known contradictions with the published v0.10.0 assets, found by inspecting
-them ([details](https://github.com/codewhale-hq/Codewhale/blob/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/DOC_DEFECTS.md), D15 and D16):
+them ([details](https://github.com/coding-assistant-hq/CodingAssistant/blob/37ecdfcc49bc68a9b0d058b97c3946e62c34bd31/docs/install-report/v0.10.0-2026-09-23/DOC_DEFECTS.md), D15 and D16):
 
-* v0.10.0 publishes both `codewhale-windows-x64.zip` (with an `install.bat`
-  that copies to `%USERPROFILE%\bin`) and `codewhale-windows-x64-portable.zip`;
+* v0.10.0 publishes both `coding-assistant-windows-x64.zip` (with an `install.bat`
+  that copies to `%USERPROFILE%\bin`) and `coding-assistant-windows-x64-portable.zip`;
   the sections below mention only the first.
-* The standalone `codewhale.bat` launcher works only next to the x64 exe.
+* The standalone `coding-assistant.bat` launcher works only next to the x64 exe.
 
 ### Supported platforms and assets
 
-The [latest stable release](https://github.com/codewhale-hq/Codewhale/releases/latest)
+The [latest stable release](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest)
 publishes Linux x64/arm64, macOS x64/arm64, Windows x64/arm64, and Android arm64
 assets. A release that includes the OpenHarmony leg also publishes a native
 HarmonyOS/OpenHarmony arm64 tarball. Artifact presence is distinct from platform
@@ -1350,18 +1350,18 @@ v0.8.8 onward. Linux RISC-V prebuilts are temporarily paused because the locked
 
 | Platform | Architecture | GitHub release asset | npm install | `cargo install` |
 | ------------ | ------------ | ----------------------------------------------------- | :---------: | :-------------: |
-| Linux | x64 (x86_64) | `codewhale-linux-x64`, `codew-linux-x64` | ✅ | ✅ |
-| Linux | arm64 | `codewhale-linux-arm64`, `codew-linux-arm64` | ✅ | ✅ |
-| Android / Termux | arm64 (aarch64) | `codewhale-android-arm64.tar.gz` (published in v0.9.12; device support is preview) | ⚠️⁴ preview | ⚠️⁴ preview |
-| HarmonyOS / OpenHarmony (native) | arm64 (aarch64) | `codewhale-ohos-arm64.tar.gz` (self-signed inside; only in releases that list it), otherwise build and sign — see [HarmonyOS](HarmonyOS.md) | ❌ | ❌ |
+| Linux | x64 (x86_64) | `coding-assistant-linux-x64`, `ca-linux-x64` | ✅ | ✅ |
+| Linux | arm64 | `coding-assistant-linux-arm64`, `ca-linux-arm64` | ✅ | ✅ |
+| Android / Termux | arm64 (aarch64) | `coding-assistant-android-arm64.tar.gz` (published in v0.9.12; device support is preview) | ⚠️⁴ preview | ⚠️⁴ preview |
+| HarmonyOS / OpenHarmony (native) | arm64 (aarch64) | `coding-assistant-ohos-arm64.tar.gz` (self-signed inside; only in releases that list it), otherwise build and sign — see [HarmonyOS](HarmonyOS.md) | ❌ | ❌ |
 | Linux | riscv64 | temporarily unsupported until upstream bindings land | ❌¹ | ❌³ |
-| macOS | x64 | `codewhale-macos-x64`, `codew-macos-x64` | ✅ | ✅ |
-| macOS | arm64 (M-series) | `codewhale-macos-arm64`, `codew-macos-arm64` | ✅ | ✅ |
-| Windows | x64 | `codewhale-windows-x64.exe`, `codew-windows-x64.exe` | ✅ | ✅ |
-| Windows | arm64 | `codewhale-windows-arm64.exe`, `codew-windows-arm64.exe` | ✅ | ✅ |
+| macOS | x64 | `coding-assistant-macos-x64`, `ca-macos-x64` | ✅ | ✅ |
+| macOS | arm64 (M-series) | `coding-assistant-macos-arm64`, `ca-macos-arm64` | ✅ | ✅ |
+| Windows | x64 | `coding-assistant-windows-x64.exe`, `ca-windows-x64.exe` | ✅ | ✅ |
+| Windows | arm64 | `coding-assistant-windows-arm64.exe`, `ca-windows-arm64.exe` | ✅ | ✅ |
 | Linux x64 or arm64 on musl (Alpine) | native arch | matching static Linux asset | ✅ (static) | ✅ |
 | Other Linux (musl on other arches) | — | build from source | ❌¹ | ✅² |
-| FreeBSD 14+ | x64, arm64 | `cargo install codewhale-cli --locked` (no prebuilt; see § FreeBSD) | ❌ | ✅² |
+| FreeBSD 14+ | x64, arm64 | `cargo install coding-assistant-cli --locked` (no prebuilt; see § FreeBSD) | ❌ | ✅² |
 
 ¹ The npm package will exit with a clear error and point you here.
 ² Provided your toolchain can compile a recent Rust workspace; see
@@ -1369,14 +1369,14 @@ v0.8.8 onward. Linux RISC-V prebuilts are temporarily paused because the locked
 ³ RISC-V source builds currently need upstream `rquickjs-sys` RISC-V bindings or
   a bindgen-enabled dependency build.
 ⁴ The current npm wrapper recognizes Android arm64 and resolves
-  the matching `codewhale` and `codew` Android assets. npm
+  the matching `coding-assistant` and `ca` Android assets. npm
   installation works only for a package version whose GitHub Release publishes
   those matching assets. The Android/Termux path remains preview-only until the
   real-device compile, startup, approval, file-tool, and update checks tracked
   in #4236 and #4242 are complete.
 
 Android / Termux is not the same target as Linux arm64. Do not install the
-Linux `codewhale-linux-arm64` archive in Termux; use the Termux-specific
+Linux `coding-assistant-linux-arm64` archive in Termux; use the Termux-specific
 Android archive when a release or release candidate publishes one, or build
 from source inside Termux.
 
@@ -1400,19 +1400,19 @@ those older arm64 binaries can fail with errors such as:
 version `GLIBC_2.39' not found
 ```
 
-The npm wrapper, `codewhale update`, and the Unix archive installer retain their
+The npm wrapper, `coding-assistant update`, and the Unix archive installer retain their
 GNU-binary preflight for older releases. The current arm64 build instead uses
 `aarch64-unknown-linux-musl`, so it has no `GLIBC_*` floor. If you are installing
 an earlier release on an older arm64 distribution, use:
 
 ```bash
-cargo install codewhale-cli --locked   # installs `codewhale`
+cargo install coding-assistant-cli --locked   # installs `coding-assistant`
 ```
 
 > **Linux ARM64 note (v0.8.7 and earlier).** v0.8.7 and earlier do **not**
 > publish a Linux ARM64 prebuilt; users on HarmonyOS thin-and-light, Asahi
 > Linux, Raspberry Pi, AWS Graviton, etc. saw `Unsupported architecture: arm64`
-> from `npm i -g codewhale`. v0.8.8 publishes `codewhale-linux-arm64`, so a plain `npm i -g codewhale` works
+> from `npm i -g coding-assistant`. v0.8.8 publishes `coding-assistant-linux-arm64`, so a plain `npm i -g coding-assistant` works
 > on any glibc-based ARM64 Linux. If you're stuck on v0.8.7, jump to
 > [Build from source](#5-cargo-and-building-from-source) — `cargo install` works fine.
 > For HarmonyOS PC and OpenHarmony cross-build setup, see
@@ -1420,48 +1420,48 @@ cargo install codewhale-cli --locked   # installs `codewhale`
 
 ### Migrating from npm, Cargo, or another installation
 
-Package managers continue to own their files. `codewhale update` gives migration
+Package managers continue to own their files. `coding-assistant update` gives migration
 instructions for npm, Cargo, Homebrew, and Omarchy instead of overwriting them.
-Known system/package directories are also protected. A `CODEWHALE_INSTALL_METHOD=binary`
+Known system/package directories are also protected. A `CODING_ASSISTANT_INSTALL_METHOD=binary`
 override cannot bypass a recognized managed path.
 
-Re-running the installer upgrades an earlier Codewhale in `~/.local/bin` in
+Re-running the installer upgrades an earlier Coding Assistant in `~/.local/bin` in
 place (old files go to the recovery folder). Create a fresh destination only
 when you want to keep every existing installation exactly as it is:
 
 ```bash
 mkdir -p "$HOME/.local"
-codewhale_install_dir="$(mktemp -d "$HOME/.local/codewhale-release.XXXXXX")"
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_INSTALL_DIR="$codewhale_install_dir" sh -s -- --no-modify-path
-"$codewhale_install_dir/codewhale" --version
-export PATH="$codewhale_install_dir:$PATH"
+coding_assistant_install_dir="$(mktemp -d "$HOME/.local/coding-assistant-release.XXXXXX")"
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_INSTALL_DIR="$coding_assistant_install_dir" sh -s -- --no-modify-path
+"$coding_assistant_install_dir/coding-assistant" --version
+export PATH="$coding_assistant_install_dir:$PATH"
 hash -r
-command -v codewhale codew
-"$codewhale_install_dir/codewhale" update --check
+command -v coding-assistant ca
+"$coding_assistant_install_dir/coding-assistant" update --check
 ```
 
 `--no-modify-path` keeps the installer from touching your profile for a side-by-side
 copy. After verifying the version and command paths, keep that directory first in your
-shell profile. In PowerShell, use `Get-Command codewhale, codew -All` to inspect
+shell profile. In PowerShell, use `Get-Command coding-assistant, ca -All` to inspect
 resolution; run the selected executable using its full path. A successful update
 only changes its own install directory, so another earlier PATH entry can still
 launch an older copy.
 
-Modern matched `codewhale`, `codew`, and compatibility copies update from the
+Modern matched `coding-assistant`, `ca`, and compatibility copies update from the
 same verified bytes. Symlinks to the running binary are preserved. A sibling
-that is a different Codewhale build is moved to the recovery folder and
+that is a different Coding Assistant build is moved to the recovery folder and
 replaced; an unrelated sibling is named in the error and left untouched. No
 sibling is executed merely to guess its owner.
 
 To retain a secondary package-managed install, use its manager:
 
 ```bash
-npm install -g codewhale@latest
+npm install -g coding-assistant@latest
 # or
-cargo install codewhale-cli --locked --force
+cargo install coding-assistant-cli --locked --force
 ```
 
-Homebrew uses `brew upgrade codewhale`; Omarchy uses `omarchy update`. These
+Homebrew uses `brew upgrade coding-assistant`; Omarchy uses `omarchy update`. These
 commands update their own copies, so verify PATH again afterward.
 
 <a id="android--termux-arm64"></a>
@@ -1480,7 +1480,7 @@ pkg update
 pkg install -y ca-certificates curl tar gzip coreutils
 ```
 
-When the release includes `codewhale-android-arm64.tar.gz`, install it with the
+When the release includes `coding-assistant-android-arm64.tar.gz`, install it with the
 archive's bundled installer. Passing `PREFIX="$PREFIX"` matters: the installer
 defaults to `~/.local`, while Termux users normally expect commands under
 `$PREFIX/bin`. Run the whole block in Bash. It uses a fresh directory in
@@ -1490,14 +1490,14 @@ your home and stops before extraction if either download or verification fails.
 hash -r
 (
   set -euo pipefail
-  cd "$(mktemp -d "$HOME/codewhale-android.XXXXXXXX")"
-  base=https://github.com/codewhale-hq/Codewhale/releases/latest/download
-  archive=codewhale-android-arm64.tar.gz
+  cd "$(mktemp -d "$HOME/coding-assistant-android.XXXXXXXX")"
+  base=https://github.com/coding-assistant-hq/CodingAssistant/releases/latest/download
+  archive=coding-assistant-android-arm64.tar.gz
   curl -fsSLO --proto '=https' --proto-redir '=https' "$base/$archive"
-  curl -fsSLO --proto '=https' --proto-redir '=https' "$base/codewhale-bundles-sha256.txt"
-  awk -v file="$archive" '$2 == file { row = $0; count++ } END { if (count != 1) exit 1; print row }' codewhale-bundles-sha256.txt | sha256sum -c -
+  curl -fsSLO --proto '=https' --proto-redir '=https' "$base/coding-assistant-bundles-sha256.txt"
+  awk -v file="$archive" '$2 == file { row = $0; count++ } END { if (count != 1) exit 1; print row }' coding-assistant-bundles-sha256.txt | sha256sum -c -
   tar xzf "$archive"
-  cd codewhale-android-arm64
+  cd coding-assistant-android-arm64
   PREFIX="$PREFIX" ./install.sh
 )
 ```
@@ -1507,49 +1507,49 @@ install the build packages before running Cargo:
 
 ```bash
 pkg install -y rust clang pkg-config make git
-cargo install codewhale-cli --locked   # installs `codewhale`
+cargo install coding-assistant-cli --locked   # installs `coding-assistant`
 ```
 
 The normal first-run setup path is implemented, but its Android interaction is
 still part of the preview QA above. Prefer provider environment variables for
-temporary credentials. `codewhale auth set` is available, but the Termux build
+temporary credentials. `coding-assistant auth set` is available, but the Termux build
 has no supported OS keyring integration and falls back to file-backed secrets
-by writing `~/.codewhale/config.toml` and mirroring keys to
-`~/.codewhale/secrets/secrets.json`. Both are plaintext files protected by
+by writing `~/.coding-assistant/config.toml` and mirroring keys to
+`~/.coding-assistant/secrets/secrets.json`. Both are plaintext files protected by
 `0600` permissions and are not encrypted at rest.
 
 ```bash
-codewhale auth set --provider deepseek
-codewhale auth status
-codewhale doctor
+coding-assistant auth set --provider deepseek
+coding-assistant auth status
+coding-assistant doctor
 ```
 
 Maintainers should use this repeatable smoke checklist for a Termux / Android
 arm64 release candidate:
 
 ```bash
-command -v codewhale codew
-test -x "$PREFIX/bin/codewhale"
-test -x "$PREFIX/bin/codew"
+command -v coding-assistant ca
+test -x "$PREFIX/bin/coding-assistant"
+test -x "$PREFIX/bin/ca"
 
-codewhale --version
-codewhale doctor
-codewhale exec --auto "run pwd"
+coding-assistant --version
+coding-assistant doctor
+coding-assistant exec --auto "run pwd"
 ```
 
 Known limitations:
 
 - Commands inherit Android's per-app UID, SELinux, and seccomp protections and
-  any permissions granted to Termux. Codewhale's bubblewrap
+  any permissions granted to Termux. Coding Assistant's bubblewrap
   child-process sandbox is Linux-only and is not built on Android, so approved
-  commands receive no Codewhale-specific filesystem narrowing.
+  commands receive no CodingAssistant-specific filesystem narrowing.
 - The Termux build has no supported Android Keystore or desktop Secret Service
-  integration. Use `codewhale auth status` to confirm the active source and
+  integration. Use `coding-assistant auth status` to confirm the active source and
   prefer provider environment variables when file-backed plaintext storage is
   not acceptable.
 - Terminal rendering varies by Android terminal app. The TUI always owns the
   alternate screen. If a terminal app cannot render the full-screen TUI,
-  use `codewhale exec` for headless runs instead.
+  use `coding-assistant exec` for headless runs instead.
 
 ### China / mirror-friendly install
 
@@ -1607,18 +1607,18 @@ is fastest from your network.
 On Omarchy, install the prebuilt AUR package:
 
 ```bash
-omarchy pkg aur add codewhale-bin
-codewhale --version
+omarchy pkg aur add coding-assistant-bin
+coding-assistant --version
 ```
 
-`codewhale-bin` packages the same checksum-pinned Linux release archives as the
-other binary install paths and provides both `codewhale` and `codew`. It does
-not carry a separate Codewhale version; the existing `codewhale-tui`
+`coding-assistant-bin` packages the same checksum-pinned Linux release archives as the
+other binary install paths and provides both `coding-assistant` and `ca`. It does
+not carry a separate Coding Assistant version; the existing `coding-assistant-tui`
 compatibility command remains an alias to the same runtime. Package updates
 arrive through `omarchy update`; the in-app updater leaves the pacman-owned
 binary to Omarchy.
 
-The AUR update follows the matching Codewhale tag and release assets, so it may
+The AUR update follows the matching Coding Assistant tag and release assets, so it may
 appear after the GitHub release while its generated `PKGBUILD` and `.SRCINFO`
 are validated. Release-maintainer instructions live in
 [`packaging/aur/README.md`](../packaging/aur/README.md).
@@ -1629,12 +1629,12 @@ are validated. Release-maintainer instructions live in
 
 #### Windows Scoop
 
-The `codewhale` package is listed in Scoop's main bucket:
+The `coding-assistant` package is listed in Scoop's main bucket:
 
 ```powershell
 scoop update
-scoop install codewhale
-codewhale --version
+scoop install coding-assistant
+coding-assistant --version
 ```
 
 Scoop manifests are maintained outside this repository's release workflow and
@@ -1643,17 +1643,17 @@ when you need the newest version immediately.
 
 #### Windows winget
 
-WinGet installs **`HunterBown.CodeWhale`** as the portable x64 command
-`codewhale`. It downloads `codewhale-tui-windows-x64.exe` and declares a
+WinGet installs **`HunterBown.Coding Assistant`** as the portable x64 command
+`coding-assistant`. It downloads `coding-assistant-tui-windows-x64.exe` and declares a
 dependency on the Microsoft Visual C++ 2015+ x64 runtime.
-[Published manifests](https://github.com/microsoft/winget-pkgs/tree/master/manifests/h/HunterBown/CodeWhale)
+[Published manifests](https://github.com/microsoft/winget-pkgs/tree/master/manifests/h/HunterBown/CodingAssistant)
 
 ```powershell
-winget install HunterBown.CodeWhale
-codewhale --version
+winget install HunterBown.Coding Assistant
+coding-assistant --version
 ```
 
-Update with `winget upgrade --id HunterBown.CodeWhale`. Each
+Update with `winget upgrade --id HunterBown.Coding Assistant`. Each
 version goes through winget-pkgs review after the GitHub Release, so winget can
 lag GitHub/npm/Cargo; use npm or the GitHub Release asset when you need the
 newest version immediately.
@@ -1661,10 +1661,10 @@ newest version immediately.
 Known limits of the winget route:
 
 * **x64 only.** The published manifest has no ARM64 installer. On Windows ARM64,
-  use `npm install -g codewhale` under native ARM64 Node.js, or download
-  `codewhale-windows-arm64.zip` from GitHub Releases.
-* **`codewhale` only.** The short `codew` alias is not installed by winget; use
-  `codewhale`.
+  use `npm install -g coding-assistant` under native ARM64 Node.js, or download
+  `coding-assistant-windows-arm64.zip` from GitHub Releases.
+* **`coding-assistant` only.** The short `ca` alias is not installed by winget; use
+  `coding-assistant`.
 * The release generator prepares a matching local manifest. [WinGet packaging](../packaging/winget/README.md).
 
 #### Windows NSIS Installer
@@ -1678,36 +1678,36 @@ Cargo required).
 
 The NSIS installer currently contains the Windows x64 binaries. Windows ARM64
 users should install through npm running under native ARM64 Node.js or download
-`codewhale-windows-arm64.zip` from the same release; both paths then use native
+`coding-assistant-windows-arm64.zip` from the same release; both paths then use native
 ARM64 binaries.
 
-**Download** `CodeWhaleSetup.exe` from the
-[Releases page](https://github.com/codewhale-hq/Codewhale/releases/latest).
+**Download** `CodingAssistantSetup.exe` from the
+[Releases page](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest).
 
 **Install** by double-clicking the setup executable. The installer:
 
-- Installs `codewhale.exe` and `codew.exe` side-by-side (single binary, no `codewhale-tui.exe`) into
-  `%LOCALAPPDATA%\Programs\CodeWhale\bin`
-- Installs `codewhale.bat`, which prefers Windows Terminal (`wt.exe`) when it is on `PATH` and
+- Installs `coding-assistant.exe` and `ca.exe` side-by-side (single binary, no `coding-assistant-tui.exe`) into
+  `%LOCALAPPDATA%\Programs\CodingAssistant\bin`
+- Installs `coding-assistant.bat`, which prefers Windows Terminal (`wt.exe`) when it is on `PATH` and
   otherwise launches the exe directly
 - Creates a current-user Start Menu shortcut that opens that launcher, not the raw `.exe`
 - Adds the install directory to the **current user** `PATH`
 - Registers in Windows **Apps & Features** for easy uninstall
 
-Uninstall removes the binaries, `codewhale.bat`, the Start Menu shortcut, and the user `PATH` entry.
+Uninstall removes the binaries, `coding-assistant.bat`, the Start Menu shortcut, and the user `PATH` entry.
 
 **Silent install** (for IT admins, SCCM, Intune):
 
 ```powershell
-CodeWhaleSetup.exe /S
+CodingAssistantSetup.exe /S
 ```
 
 The installer is per-user and does not request elevation. Run silent installs in
 the target user's context, or use a deployment tool that can run the installer
-for each user profile that needs Codewhale.
+for each user profile that needs Coding Assistant.
 
 The release-built installer is currently unsigned and may trigger Windows
-SmartScreen. Verify the SHA-256 checksum from `codewhale-artifacts-sha256.txt`
+SmartScreen. Verify the SHA-256 checksum from `coding-assistant-artifacts-sha256.txt`
 before deploying, and sign the installer in your internal deployment pipeline if
 your environment requires signed application packages.
 
@@ -1715,8 +1715,8 @@ your environment requires signed application packages.
 
 ```powershell
 cd scripts\installer
-# Place codewhale.exe and codew.exe here (single binary, no codewhale-tui.exe), then:
-makensis /DVERSION=<version> codewhale.nsi
+# Place coding-assistant.exe and ca.exe here (single binary, no coding-assistant-tui.exe), then:
+makensis /DVERSION=<version> coding-assistant.nsi
 ```
 
 **Manual fallback** — if the installer is blocked by group policy, see the
@@ -1733,20 +1733,20 @@ commands.
 
 #### FreeBSD 14+ source-build workaround (#1097)
 
-FreeBSD has no prebuilt GitHub Release asset — `npm install -g codewhale` intentionally
+FreeBSD has no prebuilt GitHub Release asset — `npm install -g coding-assistant` intentionally
 fails with `Unsupported platform: freebsd` and points to Cargo. Install from source:
 
 ```bash
 pkg install -y rust pkgconf git
-cargo install codewhale-cli --locked   # installs `codewhale`
-codewhale --version
-codewhale doctor
+cargo install coding-assistant-cli --locked   # installs `coding-assistant`
+coding-assistant --version
+coding-assistant doctor
 ```
 
 The `rquickjs` FreeBSD bindings are generated at build time via `bindgen` (see
-`1582ba965`/`5eb0385e8`). No separate `pkg install codewhale` port exists yet —
+`1582ba965`/`5eb0385e8`). No separate `pkg install coding-assistant` port exists yet —
 a native port is tracked as the follow-up to #1097 under `packaging/freebsd/`
-(contributions welcome). Validate with `cargo check --target x86_64-unknown-freebsd -p codewhale-cli --locked`
+(contributions welcome). Validate with `cargo check --target x86_64-unknown-freebsd -p coding-assistant-cli --locked`
 on the release branch; the 8×1 release matrix (Linux musl x64/arm64,
 Android arm64, macOS x64/arm64, Windows x64/arm64, OpenHarmony arm64) stays 8 targets — FreeBSD is a
 source-build target, not a prebuilt asset.
@@ -1765,14 +1765,14 @@ rustup target add aarch64-unknown-linux-gnu
 cargo install cross --locked
 
 # Per build
-cross build --release --target aarch64-unknown-linux-gnu -p codewhale-cli   # single binary
+cross build --release --target aarch64-unknown-linux-gnu -p coding-assistant-cli   # single binary
 ```
 
 The resulting binary lands in
-`target/aarch64-unknown-linux-gnu/release/codewhale`. Copy it to the ARM64 host
+`target/aarch64-unknown-linux-gnu/release/coding-assistant`. Copy it to the ARM64 host
 (e.g. via `scp`) and make it executable. This local GNU build is distinct from
 the portable musl release asset; either executable can be copied under the
-`codew` convenience name.
+`ca` convenience name.
 
 If you don't have Docker available, install the cross-linker directly and let
 Cargo do the work:
@@ -1786,7 +1786,7 @@ cat >> ~/.cargo/config.toml <<'EOF'
 linker = "aarch64-linux-gnu-gcc"
 EOF
 
-cargo build --release --target aarch64-unknown-linux-gnu -p codewhale-cli   # single binary
+cargo build --release --target aarch64-unknown-linux-gnu -p coding-assistant-cli   # single binary
 ```
 
 Producing `aarch64-unknown-linux-musl` while cross-compiling requires an
@@ -1843,14 +1843,14 @@ that session and run `cargo build` from the project root.
 **Build**
 
 ```bash
-git clone https://github.com/codewhale-hq/Codewhale.git
-cd Codewhale
+git clone https://github.com/coding-assistant-hq/CodingAssistant.git
+cd Coding Assistant
 set CARGO_HTTP_CHECK_REVOKE=false   # may be needed behind some Chinese ISPs
 cargo build --release
 ```
 
-The Cargo-built binary appears at `target\release\codewhale.exe`. Release
-packaging separately exposes the same executable as `codew.exe`.
+The Cargo-built binary appears at `target\release\coding-assistant.exe`. Release
+packaging separately exposes the same executable as `ca.exe`.
 
 > Prefer not to build? Install via npm, Cargo, GitHub Releases, or the CNB
 > mirror — see the sections above.
@@ -1868,9 +1868,9 @@ binaries. Use the GitHub installer in a fresh directory as described above, or u
 The current single binary runs the TUI in-process and does not require a
 companion executable. This error identifies a stale pre-v0.9.5 dispatcher.
 Use the fresh-directory GitHub migration above, then verify the selected
-`codewhale` and `codew` paths. Do not download another separate runtime.
+`coding-assistant` and `ca` paths. Do not download another separate runtime.
 
-#### `codewhale update` reports `no asset found for platform codewhale-linux-aarch64`
+#### `coding-assistant update` reports `no asset found for platform coding-assistant-linux-aarch64`
 
 Older updaters used Rust architecture names that did not match the published
 asset names. Use the official installer in a fresh directory as described above,
@@ -1880,58 +1880,58 @@ then run the newly installed command by its full path.
 
 On Linux x64 the npm wrapper already probes GitHub Releases and the CNB
 first-party checksum manifests in parallel and downloads binaries only from
-the first source that validates. You do not need `CODEWHALE_USE_CNB_MIRROR=1`
+the first source that validates. You do not need `CODING_ASSISTANT_USE_CNB_MIRROR=1`
 for that automatic path.
 
-If both first-party sources fail, set `CODEWHALE_RELEASE_BASE_URL` to a
+If both first-party sources fail, set `CODING_ASSISTANT_RELEASE_BASE_URL` to a
 mirrored release-asset directory (rsproxy, TUNA, Tencent COS, Aliyun OSS),
 or skip npm entirely and use the Cargo mirror setup in
 [Section 4](#5-cargo-and-building-from-source). The legacy
-`DEEPSEEK_TUI_RELEASE_BASE_URL` name is still accepted. `CODEWHALE_USE_CNB_MIRROR=1`
+`DEEPSEEK_TUI_RELEASE_BASE_URL` name is still accepted. `CODING_ASSISTANT_USE_CNB_MIRROR=1`
 still forces CNB only on Linux x64 / OpenHarmony x64.
 
-#### `codewhale update` is blocked by GitHub from mainland China
+#### `coding-assistant update` is blocked by GitHub from mainland China
 
-`codewhale update` prefers GitHub Releases. On supported Linux x64 targets,
+`coding-assistant update` prefers GitHub Releases. On supported Linux x64 targets,
 a failed GitHub manifest permits the matching CNB manifest and binary fallback.
 If GitHub metadata is also unreachable, explicitly select a known published CNB
-version (`CODEWHALE_USE_CNB_MIRROR=1 CODEWHALE_VERSION=X.Y.Z codewhale update`)
+version (`CODING_ASSISTANT_USE_CNB_MIRROR=1 CODING_ASSISTANT_VERSION=X.Y.Z coding-assistant update`)
 or a binary mirror below. Existing newer builds are kept.
 
 Building from the CNB source mirror with Cargo is a secondary option. Cargo
-installs its own `codewhale` command:
+installs its own `coding-assistant` command:
 
 To check the latest release without downloading or replacing binaries, run
-`codewhale update --check`.
+`coding-assistant update --check`.
 
 ```bash
-cargo install --git https://cnb.cool/codewhale.net/codewhale --tag vX.Y.Z codewhale-cli --locked --force   # single binary
+cargo install --git https://cnb.cool/coding-assistant.net/coding-assistant --tag vX.Y.Z coding-assistant-cli --locked --force   # single binary
 ```
 
-If you operate a binary asset mirror, `codewhale update` can use it directly:
+If you operate a binary asset mirror, `coding-assistant update` can use it directly:
 
 ```bash
-CODEWHALE_RELEASE_BASE_URL=https://your-mirror.example.com/CodeWhale/vX.Y.Z/ \
-CODEWHALE_VERSION=X.Y.Z \
-codewhale update
+CODING_ASSISTANT_RELEASE_BASE_URL=https://your-mirror.example.com/CodingAssistant/vX.Y.Z/ \
+CODING_ASSISTANT_VERSION=X.Y.Z \
+coding-assistant update
 ```
 
-The mirror directory must contain `codewhale-artifacts-sha256.txt` and the
+The mirror directory must contain `coding-assistant-artifacts-sha256.txt` and the
 platform binaries from the GitHub release. The legacy
 `DEEPSEEK_TUI_RELEASE_BASE_URL` mirror variable remains supported as an alias.
 
-`codewhale update` only talks HTTPS, and only to GitHub's release hosts, the CNB
-mirror, and the host of the `CODEWHALE_RELEASE_BASE_URL` you set; every
+`coding-assistant update` only talks HTTPS, and only to GitHub's release hosts, the CNB
+mirror, and the host of the `CODING_ASSISTANT_RELEASE_BASE_URL` you set; every
 redirect hop is held to the same rule, so a plain-`http://` mirror is refused.
 A private mirror therefore works as soon as its base URL is HTTPS. If that
 mirror redirects asset downloads to a separate download host (a CDN or an
 object-store domain), name that host too:
 
 ```bash
-CODEWHALE_UPDATE_ALLOWED_HOSTS=cdn.your-mirror.example.com,objects.example.net \
-CODEWHALE_RELEASE_BASE_URL=https://your-mirror.example.com/CodeWhale/vX.Y.Z/ \
-CODEWHALE_VERSION=X.Y.Z \
-codewhale update
+CODING_ASSISTANT_UPDATE_ALLOWED_HOSTS=cdn.your-mirror.example.com,objects.example.net \
+CODING_ASSISTANT_RELEASE_BASE_URL=https://your-mirror.example.com/CodingAssistant/vX.Y.Z/ \
+CODING_ASSISTANT_VERSION=X.Y.Z \
+coding-assistant update
 ```
 
 The error message for a refused host names it and this variable.
@@ -1983,7 +1983,7 @@ path-agnostic — moving `target-dir` does not help.
 3. **Use the GitHub Release installer/archive instead** — the release assets
    ship prebuilt binaries and skip the Cargo build entirely
    ([Section 6](#3-manual-download-from-github-releases)).
-4. **Use `cargo install codewhale-cli --locked`** from crates.io — this
+4. **Use `cargo install coding-assistant-cli --locked`** from crates.io — this
    changes the binary path, which some AV tools treat differently.
 
 To verify that the build-script binary itself is valid (not corrupted), locate
@@ -1997,7 +1997,7 @@ target/debug/build/libsqlite3-sys-*/build-script-build
 
 #### npm binary download times out
 
-If `codewhale` waits several seconds and prints `connect ETIMEDOUT` or
+If `coding-assistant` waits several seconds and prints `connect ETIMEDOUT` or
 `EAI_AGAIN` while fetching from `github.com`, the npm wrapper installed
 successfully but the prebuilt binary download is blocked or unreliable on
 your network. This download is separate from the npm registry package
@@ -2011,23 +2011,23 @@ Use one of these paths:
 
    ```bash
    export HTTPS_PROXY=http://your-proxy:port
-   codewhale
+   coding-assistant
    ```
 
-2. Mirror the release assets internally and set `CODEWHALE_RELEASE_BASE_URL`:
+2. Mirror the release assets internally and set `CODING_ASSISTANT_RELEASE_BASE_URL`:
 
    ```bash
-   export CODEWHALE_RELEASE_BASE_URL=https://your-mirror.example.com/CodeWhale/
-   codewhale
+   export CODING_ASSISTANT_RELEASE_BASE_URL=https://your-mirror.example.com/CodingAssistant/
+   coding-assistant
    ```
 
-   The directory must contain `codewhale-artifacts-sha256.txt` and the platform
+   The directory must contain `coding-assistant-artifacts-sha256.txt` and the platform
    binaries from the GitHub release.
 
 3. Install via Cargo, which builds locally and does not download GitHub release
    assets. See [Section 4](#5-cargo-and-building-from-source).
 
-4. Download both matching `codewhale` and `codew`
-   binaries from the [Releases page](https://github.com/codewhale-hq/Codewhale/releases),
+4. Download both matching `coding-assistant` and `ca`
+   binaries from the [Releases page](https://github.com/coding-assistant-hq/CodingAssistant/releases),
    place them in a directory on `PATH`, and make them executable. See
    [Section 6](#3-manual-download-from-github-releases).

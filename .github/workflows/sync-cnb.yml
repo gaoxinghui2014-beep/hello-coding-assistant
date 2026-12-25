@@ -1,6 +1,6 @@
 name: Sync to CNB
 
-# Mirror commits and release tags to cnb.cool/codewhale.net/codewhale
+# Mirror commits and release tags to cnb.cool/coding-assistant.net/coding-assistant
 # so users behind GitHub-blocking networks can fetch the source and tagged
 # releases from the Tencent-hosted mirror.
 #
@@ -58,7 +58,7 @@ permissions:
 jobs:
   sync:
     if: >-
-      github.repository_owner == 'codewhale-hq' &&
+      github.repository_owner == 'coding-assistant-hq' &&
       !(github.event_name == 'release' && github.event.release.prerelease) &&
       (!contains(fromJSON('["push","schedule","release"]'), github.event_name) || vars.CNB_MIRROR != 'disabled')
     runs-on: ubuntu-24.04
@@ -88,7 +88,7 @@ jobs:
           # special characters. CNB tokens are typically alphanumeric so
           # this is belt-and-suspenders.
           ENCODED_TOKEN="$(printf '%s' "${CNB_TOKEN}" | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe=""))')"
-          REMOTE_URL="https://cnb:${ENCODED_TOKEN}@cnb.cool/codewhale.net/codewhale.git"
+          REMOTE_URL="https://cnb:${ENCODED_TOKEN}@cnb.cool/coding-assistant.net/coding-assistant.git"
           # Use a masked alias so the token never appears in log lines.
           git remote add cnb "${REMOTE_URL}"
 
@@ -144,9 +144,9 @@ jobs:
           fi
           ./scripts/release/verify-remote-tag.sh cnb "${TAG}" "$(git rev-parse "refs/tags/${TAG}^{commit}")"
           if ! curl -fsSL --retry 3 -o /dev/null \
-              "https://cnb.cool/codewhale.net/codewhale/-/releases/download/${TAG}/codewhale-artifacts-sha256.txt"; then
-            echo "::warning::CNB release ${TAG} has no codewhale-artifacts-sha256.txt yet; recover its CNB tag build if it is not still running (docs/CNB_MIRROR.md)." >&2
+              "https://cnb.cool/coding-assistant.net/coding-assistant/-/releases/download/${TAG}/coding-assistant-artifacts-sha256.txt"; then
+            echo "::warning::CNB release ${TAG} has no coding-assistant-artifacts-sha256.txt yet; recover its CNB tag build if it is not still running (docs/CNB_MIRROR.md)." >&2
             if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-              printf 'Warning: CNB release %s tag is mirrored, but codewhale-artifacts-sha256.txt is not reachable yet (docs/CNB_MIRROR.md).\n' "${TAG}" >> "${GITHUB_STEP_SUMMARY}"
+              printf 'Warning: CNB release %s tag is mirrored, but coding-assistant-artifacts-sha256.txt is not reachable yet (docs/CNB_MIRROR.md).\n' "${TAG}" >> "${GITHUB_STEP_SUMMARY}"
             fi
           fi

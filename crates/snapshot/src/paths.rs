@@ -1,7 +1,7 @@
 //! Path resolution for the per-workspace snapshot side-repos.
 //!
 //! Snapshots live under the shared resolved state directory (including an
-//! explicit `CODEWHALE_HOME`, or the existing primary/legacy snapshot store) with
+//! explicit `CODING_ASSISTANT_HOME`, or the existing primary/legacy snapshot store) with
 //! a two-level hash split so we can snapshot multiple worktrees of the
 //! same project independently — `git worktree list` users won't get
 //! cross-talk between feature branches.
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// Compute the snapshot directory for a given workspace path.
 ///
 /// Returns `<snapshot state dir>/<project_hash>/<worktree_hash>/`, using
-/// `codewhale_config::resolve_state_dir("snapshots")` for the shared base.
+/// `coding_assistant_config::resolve_state_dir("snapshots")` for the shared base.
 /// This resolves paths without creating directories or migrating state.
 ///
 /// The `project_hash` is derived from the canonicalized workspace path
@@ -32,15 +32,15 @@ pub fn snapshot_dir_for(workspace: &Path) -> io::Result<PathBuf> {
 /// repo opened by a fixture must not land in the developer's real store.
 #[cfg(any(test, feature = "test-support"))]
 fn snapshot_state_base() -> io::Result<PathBuf> {
-    match codewhale_runtime::test_support::unsealed_state_dir("snapshots") {
+    match coding_assistant_runtime::test_support::unsealed_state_dir("snapshots") {
         Some(base) => Ok(base),
-        None => codewhale_config::resolve_state_dir("snapshots").map_err(io::Error::other),
+        None => coding_assistant_config::resolve_state_dir("snapshots").map_err(io::Error::other),
     }
 }
 
 #[cfg(not(any(test, feature = "test-support")))]
 fn snapshot_state_base() -> io::Result<PathBuf> {
-    codewhale_config::resolve_state_dir("snapshots").map_err(io::Error::other)
+    coding_assistant_config::resolve_state_dir("snapshots").map_err(io::Error::other)
 }
 
 fn snapshot_dir_with_base(workspace: &Path, base: &Path) -> PathBuf {
@@ -65,7 +65,7 @@ pub fn ensure_snapshot_dir(workspace: &Path) -> io::Result<PathBuf> {
     Ok(dir)
 }
 
-pub use codewhale_paths::{stable_hex, strip_worktree_suffix};
+pub use coding_assistant_paths::{stable_hex, strip_worktree_suffix};
 
 #[cfg(test)]
 mod tests {
@@ -109,11 +109,11 @@ mod tests {
 
     #[test]
     fn explicit_profile_owns_snapshot_creation_and_lookup() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
         let profile = tmp.path().join("selected-profile");
         let _profile =
-            codewhale_runtime::test_support::EnvVarGuard::set("CODEWHALE_HOME", &profile);
+            coding_assistant_runtime::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &profile);
         let workspace = tmp.path().join("workspace");
         std::fs::create_dir_all(&workspace).expect("workspace");
         let expected = snapshot_dir_with_base(&workspace, &profile.join("snapshots"));
@@ -132,10 +132,10 @@ mod tests {
 
     #[test]
     fn invalid_profile_is_an_error_without_ambient_fallback() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
         let _profile =
-            codewhale_runtime::test_support::EnvVarGuard::set("CODEWHALE_HOME", "relative-profile");
+            coding_assistant_runtime::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", "relative-profile");
         assert!(snapshot_dir_for(tmp.path()).is_err());
         assert!(snapshot_git_dir(tmp.path()).is_err());
         assert!(ensure_snapshot_dir(tmp.path()).is_err());

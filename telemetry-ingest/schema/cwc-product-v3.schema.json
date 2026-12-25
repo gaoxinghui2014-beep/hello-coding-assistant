@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://codewhale.net/schemas/cwc-product-telemetry-v3.json",
-  "title": "Codewhale CWC aggregate telemetry v3, notice v5",
+  "$id": "https://coding-assistant.net/schemas/cwc-product-telemetry-v3.json",
+  "title": "Coding Assistant CWC aggregate telemetry v3, notice v5",
   "description": "Generated from telemetry-ingest/src/schema.ts; do not edit the JSON artifact. No content or identity fields.",
   "type": "object",
   "additionalProperties": false,

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   refresh:
     name: Refresh the model catalog
-    if: github.repository == 'codewhale-hq/Codewhale'
+    if: github.repository == 'coding-assistant-hq/CodingAssistant'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -25,8 +25,8 @@ jobs:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         id: app-token
         with:
-          app-id: ${{ vars.CODEWHALE_APP_ID }}
-          private-key: ${{ secrets.CODEWHALE_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.CODING_ASSISTANT_APP_ID }}
+          private-key: ${{ secrets.CODING_ASSISTANT_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -41,7 +41,7 @@ jobs:
       - name: Fetch models.dev once
         run: |
           curl --fail --silent --show-error --location --max-time 60 \
-            --user-agent "CodeWhale-catalog-automation (+https://github.com/codewhale-hq/Codewhale)" \
+            --user-agent "CodingAssistant-catalog-automation (+https://github.com/coding-assistant-hq/CodingAssistant)" \
             --output "$RUNNER_TEMP/models-dev-catalog.json" \
             https://models.dev/catalog.json
       - name: Decide whether the pin is due
@@ -54,10 +54,10 @@ jobs:
           fi
       - name: Propose new models, re-lock and render
         env:
-          CODEWHALE_MODELS_DEV_PATH: ${{ runner.temp }}/models-dev-catalog.json
+          CODING_ASSISTANT_MODELS_DEV_PATH: ${{ runner.temp }}/models-dev-catalog.json
         run: |
           set -euo pipefail
-          python3 scripts/catalog/catalog_models_dev.py seed discover --write --snapshot "$CODEWHALE_MODELS_DEV_PATH" | tee "$RUNNER_TEMP/discover.txt"
+          python3 scripts/catalog/catalog_models_dev.py seed discover --write --snapshot "$CODING_ASSISTANT_MODELS_DEV_PATH" | tee "$RUNNER_TEMP/discover.txt"
           python3 scripts/catalog/catalog_models_dev.py seed lock > "$RUNNER_TEMP/lock-report.txt"
           python3 scripts/catalog/catalog_models_dev.py seed render
           (cd web && node scripts/derive-facts.mjs)
@@ -93,10 +93,10 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           CHECKS_OK: ${{ steps.checks.outputs.ok }}
-          APP_ID: ${{ vars.CODEWHALE_APP_ID }}
+          APP_ID: ${{ vars.CODING_ASSISTANT_APP_ID }}
         run: |
-          bot_email="${APP_ID}+codewhale-agent[bot]@users.noreply.github.com"
-          git config user.name 'codewhale-agent[bot]'
+          bot_email="${APP_ID}+coding-assistant-agent[bot]@users.noreply.github.com"
+          git config user.name 'coding-assistant-agent[bot]'
           git config user.email "$bot_email"
           git checkout -B "$BRANCH"
           git add crates/config/assets/models_dev.bundled.json crates/config/assets/catalog_corrections.json \

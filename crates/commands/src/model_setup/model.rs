@@ -1,10 +1,10 @@
 //! `/model` command.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::model_setup::resolve_action;
-use codewhale_command_contract::model_setup::{ModelAction, ModelSelection};
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::model_setup::resolve_action;
+use coding_assistant_command_contract::model_setup::{ModelAction, ModelSelection};
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "model",

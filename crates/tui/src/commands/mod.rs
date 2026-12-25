@@ -32,7 +32,7 @@ mod workflow_host_tests;
 // FEAT-025 host services for the session-export slice: the shared recovery
 // writer and the protected export-destination resolver/writer. Declared at the
 // `commands` root so they stay outside `groups/session`, which FEAT-043 moves
-// to `codewhale-commands`.
+// to `coding-assistant-commands`.
 mod session_export_host;
 pub mod traits;
 pub mod user_commands;
@@ -53,7 +53,7 @@ mod extension_host_tests;
 mod epic_discovery_acceptance;
 
 // TUI-hosted session acceptance and persistence regressions deliberately stay
-// outside `groups/session`, which FEAT-043 moves to `codewhale-commands`.
+// outside `groups/session`, which FEAT-043 moves to `coding-assistant-commands`.
 #[cfg(all(test, feature = "long-running-tests"))]
 mod session_acceptance;
 #[cfg(test)]
@@ -89,7 +89,7 @@ pub(crate) use contract::debug_operations::{
 /// there is no user message to roll back. Nothing is mutated here.
 pub(crate) fn staged_conversation_undo(
     app: &mut crate::tui::app::App,
-) -> Option<codewhale_command_contract::facets::SessionSyncPayload> {
+) -> Option<coding_assistant_command_contract::facets::SessionSyncPayload> {
     let undone = contract::debug_operations::undo_conversation_for_engine(app);
     (undone.removed > 0).then_some(undone.sync)
 }
@@ -128,10 +128,10 @@ mod session_group;
 mod session_reset;
 
 use crate::tui::app::{App, AppAction};
-use codewhale_config::AppMode;
+use coding_assistant_config::AppMode;
 
 /// Shared result shape; host actions remain consumed by the existing event loop.
-pub type CommandResult = codewhale_command_contract::outcome::CommandResult<AppAction>;
+pub type CommandResult = coding_assistant_command_contract::outcome::CommandResult<AppAction>;
 
 static REGISTRY: OnceLock<traits::CommandRegistry> = OnceLock::new();
 
@@ -157,10 +157,10 @@ fn build_registry() -> traits::CommandRegistry {
 struct Feat015TestCommand;
 
 #[cfg(test)]
-impl codewhale_command_contract::metadata::RegisterCommand<CommandResult> for Feat015TestCommand {
-    fn info() -> &'static codewhale_command_contract::metadata::CommandInfo {
-        static INFO: codewhale_command_contract::metadata::CommandInfo =
-            codewhale_command_contract::metadata::CommandInfo {
+impl coding_assistant_command_contract::metadata::RegisterCommand<CommandResult> for Feat015TestCommand {
+    fn info() -> &'static coding_assistant_command_contract::metadata::CommandInfo {
+        static INFO: coding_assistant_command_contract::metadata::CommandInfo =
+            coding_assistant_command_contract::metadata::CommandInfo {
                 name: "feat015ctx",
                 aliases: &[],
                 usage: "/feat015ctx",
@@ -169,11 +169,11 @@ impl codewhale_command_contract::metadata::RegisterCommand<CommandResult> for Fe
         &INFO
     }
 
-    fn handler() -> codewhale_command_contract::handler::CommandHandler<CommandResult> {
-        codewhale_command_contract::handler::CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::WORKSPACE
-                .union(codewhale_command_contract::handler::CommandCapabilities::MODE_POLICY)
-                .union(codewhale_command_contract::handler::CommandCapabilities::COST),
+    fn handler() -> coding_assistant_command_contract::handler::CommandHandler<CommandResult> {
+        coding_assistant_command_contract::handler::CommandHandler::Contextual {
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::MODE_POLICY)
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::COST),
             handler: feat015_contextual,
         }
     }
@@ -184,10 +184,10 @@ impl codewhale_command_contract::metadata::RegisterCommand<CommandResult> for Fe
 /// concrete `App` parameter or TUI state in its input surface.
 #[cfg(test)]
 fn feat015_contextual(
-    contexts: codewhale_command_contract::handler::CommandContexts<'_>,
+    contexts: coding_assistant_command_contract::handler::CommandContexts<'_>,
     arg: Option<&str>,
 ) -> CommandResult {
-    use codewhale_command_contract::handler::ContextParts;
+    use coding_assistant_command_contract::handler::ContextParts;
     let parts: ContextParts<'_> = contexts.into_parts();
     let Some(workspace) = parts.workspace else {
         return CommandResult::error("Command capability unavailable: workspace");
@@ -234,17 +234,17 @@ pub fn registry() -> &'static traits::CommandRegistry {
 /// never depends on this module.
 pub(crate) struct CommandTable;
 
-impl codewhale_engine::command_catalog::CommandCatalog for CommandTable {
+impl coding_assistant_engine::command_catalog::CommandCatalog for CommandTable {
     fn answers_to(&self, name: &str) -> bool {
         // `jihua` and `zidong` are mode aliases, and `pet` is the former name
         // of `/whale`; the dispatcher answers them ahead of the registry.
         matches!(name, "jihua" | "pet") || registry().get(name).is_some()
     }
 
-    fn builtins(&self) -> Vec<codewhale_engine::command_catalog::BuiltinCommand> {
+    fn builtins(&self) -> Vec<coding_assistant_engine::command_catalog::BuiltinCommand> {
         command_infos()
             .into_iter()
-            .map(|info| codewhale_engine::command_catalog::BuiltinCommand {
+            .map(|info| coding_assistant_engine::command_catalog::BuiltinCommand {
                 name: info.name.to_string(),
                 aliases: info
                     .aliases
@@ -274,23 +274,23 @@ impl codewhale_engine::command_catalog::CommandCatalog for CommandTable {
         &self,
         name: &str,
         args: Option<&str>,
-        host: &codewhale_engine::command_catalog::BuiltinCommandHostSnapshot,
-    ) -> Option<codewhale_engine::command_catalog::BuiltinCommandExecution> {
+        host: &coding_assistant_engine::command_catalog::BuiltinCommandHostSnapshot,
+    ) -> Option<coding_assistant_engine::command_catalog::BuiltinCommandExecution> {
         builtin_execution::execute_builtin(name, args, host)
     }
 
     fn user_commands(
         &self,
         workspace: &std::path::Path,
-    ) -> Vec<codewhale_engine::command_catalog::UserCommand> {
+    ) -> Vec<coding_assistant_engine::command_catalog::UserCommand> {
         user_registry::with_registry_for_workspace(Some(workspace), user_registry_entries)
     }
 
     fn user_commands_with_plugins(
         &self,
         workspace: &std::path::Path,
-        plugins: &codewhale_plugins::PluginRegistry,
-    ) -> Vec<codewhale_engine::command_catalog::UserCommand> {
+        plugins: &coding_assistant_plugins::PluginRegistry,
+    ) -> Vec<coding_assistant_engine::command_catalog::UserCommand> {
         user_registry::with_registry_for_workspace_plugins(
             Some(workspace),
             plugins,
@@ -305,9 +305,9 @@ impl codewhale_engine::command_catalog::CommandCatalog for CommandTable {
     fn expand_user_command(
         &self,
         workspace: &std::path::Path,
-        plugins: &codewhale_plugins::PluginRegistry,
+        plugins: &coding_assistant_plugins::PluginRegistry,
         input: &str,
-    ) -> Option<Result<codewhale_engine::command_catalog::ExpandedUserCommand, String>> {
+    ) -> Option<Result<coding_assistant_engine::command_catalog::ExpandedUserCommand, String>> {
         let found = user_registry::with_registry_for_workspace_plugins(
             Some(workspace),
             plugins,
@@ -322,7 +322,7 @@ impl codewhale_engine::command_catalog::CommandCatalog for CommandTable {
         }
         Some(
             user_registry::expand_template(&metadata, &args).map(|message| {
-                codewhale_engine::command_catalog::ExpandedUserCommand {
+                coding_assistant_engine::command_catalog::ExpandedUserCommand {
                     plugin_id: metadata
                         .plugin_authority
                         .as_ref()
@@ -338,7 +338,7 @@ impl codewhale_engine::command_catalog::CommandCatalog for CommandTable {
 
 fn user_registry_entries(
     registry: &user_registry::UserCommandRegistry,
-) -> Vec<codewhale_engine::command_catalog::UserCommand> {
+) -> Vec<coding_assistant_engine::command_catalog::UserCommand> {
     let mut bindings = std::collections::HashMap::<String, Vec<String>>::new();
     for info in command_infos() {
         for spelling in std::iter::once(info.name).chain(info.aliases.iter().copied()) {
@@ -352,7 +352,7 @@ fn user_registry_entries(
     }
     registry
         .iter()
-        .map(|metadata| codewhale_engine::command_catalog::UserCommand {
+        .map(|metadata| coding_assistant_engine::command_catalog::UserCommand {
             name: metadata.name.clone(),
             aliases: metadata.aliases.clone(),
             description: metadata.description.clone(),
@@ -386,7 +386,7 @@ pub fn get_command_info(name: &str) -> Option<&'static CommandInfo> {
 pub fn execute_with_config(
     cmd: &str,
     app: &mut App,
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
 ) -> CommandResult {
     execute_in_context(cmd, app, Some(config))
 }
@@ -428,7 +428,7 @@ pub(crate) fn pending_session_control_command(cmd: &str) -> bool {
 fn execute_in_context(
     cmd: &str,
     app: &mut App,
-    config: Option<&codewhale_runtime::config::Config>,
+    config: Option<&coding_assistant_runtime::config::Config>,
 ) -> CommandResult {
     if app.pending_fresh_session.is_some() && !pending_session_control_command(cmd) {
         return CommandResult::error(
@@ -513,10 +513,10 @@ fn execute_in_context(
         };
         if let Some(handler) = command_object.contextual_handler() {
             return match handler {
-                codewhale_command_contract::handler::CommandHandler::Pure(pure_fn) => {
+                coding_assistant_command_contract::handler::CommandHandler::Pure(pure_fn) => {
                     pure_fn(command_arg)
                 }
-                codewhale_command_contract::handler::CommandHandler::Contextual {
+                coding_assistant_command_contract::handler::CommandHandler::Contextual {
                     capabilities,
                     handler: contextual,
                 } => {
@@ -543,7 +543,7 @@ fn execute_in_context(
             CommandResult::error("The /deepseek command was renamed. Use /links (aliases: /api).")
         }
         "doctor" => CommandResult::error(
-            "The /doctor command is a CLI diagnostic. Run `codewhale doctor` or `codewhale doctor --json`; use `/setup` in the TUI for readiness and verification.",
+            "The /doctor command is a CLI diagnostic. Run `coding-assistant doctor` or `coding-assistant doctor --json`; use `/setup` in the TUI for readiness and verification.",
         ),
 
         _ => {
@@ -575,13 +575,13 @@ fn execute_in_context(
 
 fn run_skill_by_name(
     app: &mut App,
-    config: Option<&codewhale_runtime::config::Config>,
+    config: Option<&coding_assistant_runtime::config::Config>,
     name: &str,
     arg: Option<&str>,
 ) -> Option<CommandResult> {
     let mut bundle = app.command_contexts_with_config(config);
     let contexts =
-        bundle.contexts(codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP);
+        bundle.contexts(coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP);
     let mut parts = contexts.into_parts();
     let skill_group = parts.skill_group.as_deref_mut()?;
     groups::skills::try_activate_skill_portable(skill_group, name, arg)
@@ -629,7 +629,7 @@ fn suggest_command_names(
                 .filter(|alias| user_commands.get(alias).is_none()),
         );
         if let Some((rank, distance)) =
-            codewhale_config::suggest::best_suggestion_score(&query, candidates)
+            coding_assistant_config::suggest::best_suggestion_score(&query, candidates)
         {
             scored.push((rank, distance, command.name.to_string()));
         }
@@ -644,7 +644,7 @@ fn suggest_command_names(
             }),
         );
         if let Some((rank, distance)) =
-            codewhale_config::suggest::best_suggestion_score(&query, candidates)
+            coding_assistant_config::suggest::best_suggestion_score(&query, candidates)
         {
             scored.push((rank, distance, command.name.clone()));
         }
@@ -667,11 +667,11 @@ mod tests {
     use super::*;
     use crate::tui::app::{App, AppAction, TuiOptions};
     use crate::tui::work_surface::{RailPanel, WorkSurfacePlacement};
-    use codewhale_config::ProviderKind;
-    use codewhale_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
-    use codewhale_engine::tools::todo::TodoStatus;
-    use codewhale_localization::{Locale, MessageId};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
+    use coding_assistant_engine::tools::todo::TodoStatus;
+    use coding_assistant_localization::{Locale, MessageId};
+    use coding_assistant_runtime::config::Config;
     use std::path::{Path, PathBuf};
     use tempfile::tempdir;
 
@@ -720,7 +720,7 @@ mod tests {
     fn user_command_shadows_builtin_before_group_dispatch() {
         let temp = tempdir().unwrap();
         crate::test_support::trust_workspace(temp.path());
-        let commands_dir = temp.path().join(".codewhale").join("commands");
+        let commands_dir = temp.path().join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
             commands_dir.join("help.md"),
@@ -761,7 +761,7 @@ mod tests {
     fn removed_user_command_reloads_and_falls_back_to_builtin() {
         let temp = tempdir().unwrap();
         crate::test_support::trust_workspace(temp.path());
-        let commands_dir = temp.path().join(".codewhale").join("commands");
+        let commands_dir = temp.path().join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).unwrap();
         let command_path = commands_dir.join("help.md");
         std::fs::write(&command_path, "user help").unwrap();
@@ -916,10 +916,10 @@ mod tests {
         let status = execute("/login status", &mut app);
         assert!(!status.is_error);
         let message = status.message.expect("login status");
-        assert!(message.contains("Codewhale login"), "{message}");
+        assert!(message.contains("Coding Assistant login"), "{message}");
         assert!(message.contains("Account:"), "{message}");
         assert_eq!(
-            message.contains("codewhale login"),
+            message.contains("coding-assistant login"),
             crate::tui::account_login::ACCOUNT_SIGN_IN_ENABLED,
             "{message}"
         );
@@ -1089,7 +1089,7 @@ mod tests {
                 .message
                 .as_deref()
                 .unwrap_or_default()
-                .contains(codewhale_engine::prompts::HANDOFF_RELATIVE_PATH)
+                .contains(coding_assistant_engine::prompts::HANDOFF_RELATIVE_PATH)
         );
         let Some(AppAction::SendMessage(message)) = result.action else {
             panic!("expected SendMessage action");
@@ -1099,7 +1099,7 @@ mod tests {
         // The relay is written where the next session reads it first.
         assert!(message.contains(&format!(
             "Write or update `{}`",
-            codewhale_engine::prompts::HANDOFF_RELATIVE_PATH
+            coding_assistant_engine::prompts::HANDOFF_RELATIVE_PATH
         )));
         assert!(message.contains("# Session relay"));
         assert!(message.contains("Requested relay focus: verify install"));
@@ -1107,7 +1107,7 @@ mod tests {
         assert!(message.contains("Goal token budget: 12000"));
         // #3983: the relay artifact shows the same bounded To-do snapshot body
         // a forked agent is handed — byte for byte.
-        let expected_body = codewhale_engine::todo_snapshot::todo_snapshot_body(
+        let expected_body = coding_assistant_engine::todo_snapshot::todo_snapshot_body(
             &app.todos.try_lock().expect("todo lock").snapshot(),
         )
         .expect("canonical body");
@@ -1172,18 +1172,18 @@ mod tests {
     /// the compatibility To-do projection is published to the UI.
     #[tokio::test]
     async fn relay_reads_same_turn_graph_backed_work_update() {
-        use codewhale_engine::tools::spec::ToolSpec as _;
+        use coding_assistant_engine::tools::spec::ToolSpec as _;
 
         let mut app = create_test_app();
-        let work = codewhale_engine::work_graph::new_shared_work_runtime(
+        let work = coding_assistant_engine::work_graph::new_shared_work_runtime(
             app.todos.clone(),
             app.plan_state.clone(),
         );
         app.runtime_services.work = Some(work.clone());
 
-        let mut context = codewhale_engine::tools::spec::ToolContext::new(app.workspace.clone());
+        let mut context = coding_assistant_engine::tools::spec::ToolContext::new(app.workspace.clone());
         context.runtime.work = Some(work);
-        codewhale_engine::tools::todo::TodoWriteTool::new(app.todos.clone())
+        coding_assistant_engine::tools::todo::TodoWriteTool::new(app.todos.clone())
             .execute(
                 serde_json::json!({
                     "todos": [{"content": "relay the staged graph", "status": "in_progress"}]
@@ -1502,7 +1502,7 @@ mod tests {
 
     #[test]
     fn plugin_command_is_primary_discovery() {
-        use codewhale_engine::command_catalog::CommandCatalog;
+        use coding_assistant_engine::command_catalog::CommandCatalog;
 
         assert!(!traits::ADVANCED_DISCOVERY_COMMANDS.contains(&"plugin"));
         let info = registry().get_info("plugin").expect("/plugin registered");
@@ -1514,7 +1514,7 @@ mod tests {
             .expect("/plugin in the built-in catalog");
         assert_eq!(
             row.discovery,
-            codewhale_command_contract::CommandDiscovery::Primary
+            coding_assistant_command_contract::CommandDiscovery::Primary
         );
         assert!(row.show_in_empty_discovery);
     }
@@ -1540,11 +1540,11 @@ mod tests {
 
     #[test]
     fn command_info_resolves_canonical_names_and_aliases() {
-        use codewhale_command_contract::handler::{
+        use coding_assistant_command_contract::handler::{
             CommandCapabilities as Caps, CommandContexts, CommandHandler, ContextParts,
         };
         struct MissingTemplate;
-        impl codewhale_command_contract::facets::CommandPresentationContext for MissingTemplate {
+        impl coding_assistant_command_contract::facets::CommandPresentationContext for MissingTemplate {
             fn translate(&self, _: &str, _: &[(&str, &str)]) -> Result<String, String> {
                 Err("template unavailable".into())
             }
@@ -1707,7 +1707,7 @@ mod tests {
             ("turn", AppAction::OpenTurnInspector),
         ] {
             let handler = registry().get(name).unwrap().contextual_handler().unwrap();
-            let codewhale_command_contract::handler::CommandHandler::Pure(run) = handler else {
+            let coding_assistant_command_contract::handler::CommandHandler::Pure(run) = handler else {
                 panic!("/{name} must be pure and require no host envelope");
             };
             let result = run(None);
@@ -1857,13 +1857,13 @@ mod tests {
     /// On hosts without a recorder it must fail gracefully instead.
     #[test]
     fn voice_command_toggles_on_and_off_or_fails_gracefully() {
-        use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
         struct VoiceState {
             enabled: bool,
             available: bool,
             probes: std::cell::Cell<usize>,
         }
-        impl codewhale_command_contract::navigation::CommandVoiceInputContext for VoiceState {
+        impl coding_assistant_command_contract::navigation::CommandVoiceInputContext for VoiceState {
             fn recorder_available(&self) -> bool {
                 self.probes.set(self.probes.get() + 1);
                 self.available
@@ -1890,7 +1890,7 @@ mod tests {
         struct Labels {
             fail: bool,
         }
-        impl codewhale_command_contract::facets::CommandPresentationContext for Labels {
+        impl coding_assistant_command_contract::facets::CommandPresentationContext for Labels {
             fn translate(&self, key: &str, _: &[(&str, &str)]) -> Result<String, String> {
                 if self.fail {
                     return Err("missing fixture template".into());
@@ -2080,10 +2080,10 @@ mod tests {
         for cmd in ["/links", "/api", "/lianjie"] {
             let result = execute(cmd, &mut app);
             let msg = result.message.expect("links commands should return text");
-            assert!(msg.contains("https://codewhale.net/en/docs"));
-            assert!(msg.contains("https://codewhale.net/en/community"));
-            assert!(msg.contains("https://github.com/codewhale-hq/Codewhale"));
-            assert!(msg.contains("https://app.codewhale.net"));
+            assert!(msg.contains("https://coding-assistant.net/en/docs"));
+            assert!(msg.contains("https://coding-assistant.net/en/community"));
+            assert!(msg.contains("https://github.com/coding-assistant-hq/CodingAssistant"));
+            assert!(msg.contains("https://app.coding-assistant.net"));
             assert!(msg.contains("separate sign-in"));
             assert!(msg.contains("not connected to the current local session"));
             assert!(msg.contains("https://platform.deepseek.com"));
@@ -2619,7 +2619,7 @@ mod tests {
     #[test]
     fn feat015_contextual_command_fails_safely_without_declared_facets() {
         let result = feat015_contextual(
-            codewhale_command_contract::handler::CommandContexts::empty(),
+            coding_assistant_command_contract::handler::CommandContexts::empty(),
             None,
         );
         assert!(result.is_error, "{result:?}");
@@ -2639,7 +2639,7 @@ mod tests {
         assert_eq!(info.name, "feat015ctx");
         assert_eq!(
             info.description_id,
-            codewhale_localization::MessageId::CmdWorkspaceDescription,
+            coding_assistant_localization::MessageId::CmdWorkspaceDescription,
             "portable description_key must bridge to the TUI localization id"
         );
     }
@@ -2671,7 +2671,7 @@ mod tests {
             );
         }
         assert_eq!(get_command_info("whales").unwrap().name, "agents");
-        use codewhale_command_contract::handler::{CommandCapabilities as Caps, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities as Caps, CommandHandler};
         for (name, expected) in [
             ("model", Some(Caps::MODEL_SELECTION)),
             ("provider", Some(Caps::PROVIDER_ROUTES)),
@@ -2813,7 +2813,7 @@ mod tests {
 
     #[test]
     fn feat021_project_entries_register_through_portable_bridge() {
-        use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
         for (name, expected) in [
             (
@@ -2936,12 +2936,12 @@ mod tests {
         for (name, expected) in [
             (
                 "note",
-                codewhale_command_contract::handler::CommandCapabilities::WORKSPACE,
+                coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE,
             ),
             (
                 "memory",
-                codewhale_command_contract::handler::CommandCapabilities::WORKSPACE
-                    .union(codewhale_command_contract::handler::CommandCapabilities::MEMORY),
+                coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE
+                    .union(coding_assistant_command_contract::handler::CommandCapabilities::MEMORY),
             ),
         ] {
             assert!(
@@ -2953,7 +2953,7 @@ mod tests {
                 .expect("entry")
                 .contextual_handler()
                 .expect("contextual handler");
-            let codewhale_command_contract::handler::CommandHandler::Contextual {
+            let coding_assistant_command_contract::handler::CommandHandler::Contextual {
                 capabilities,
                 ..
             } = handler
@@ -2963,9 +2963,9 @@ mod tests {
             assert_eq!(capabilities, expected, "/{name} exact capability set");
             assert!(
                 !capabilities.contains(
-                    codewhale_command_contract::handler::CommandCapabilities::PRESENTATION
+                    coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION
                 ) && !capabilities
-                    .contains(codewhale_command_contract::handler::CommandCapabilities::MEDIA),
+                    .contains(coding_assistant_command_contract::handler::CommandCapabilities::MEDIA),
                 "/{name} must not declare presentation or media"
             );
         }
@@ -3002,7 +3002,7 @@ mod tests {
 
     #[test]
     fn feat022_all_four_skills_entries_are_registered_with_portable_handlers() {
-        use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
         for (name, alias, expected) in [
             (
@@ -3063,7 +3063,7 @@ mod tests {
         let info = registry().get_info("note").expect("note info");
         assert_eq!(
             info.description_id,
-            codewhale_localization::MessageId::CmdNoteDescription
+            coding_assistant_localization::MessageId::CmdNoteDescription
         );
     }
 
@@ -3090,7 +3090,7 @@ mod tests {
         let info = registry().get_info("memory").expect("memory info");
         assert_eq!(
             info.description_id,
-            codewhale_localization::MessageId::CmdMemoryDescription
+            coding_assistant_localization::MessageId::CmdMemoryDescription
         );
     }
 
@@ -3222,7 +3222,7 @@ mod tests {
     /// App with an isolated temp workspace and a discovered plugin bundle.
     fn plugin_test_app(tmpdir: &tempfile::TempDir) -> App {
         // Write a minimal plugin bundle so the registry discovers real data.
-        let bundle = tmpdir.path().join(".codewhale/plugins/demo");
+        let bundle = tmpdir.path().join(".coding-assistant/plugins/demo");
         std::fs::create_dir_all(bundle.join("skills/hello")).unwrap();
         std::fs::write(
             bundle.join("plugin.toml"),
@@ -3238,7 +3238,7 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(tmpdir.path())
         };
         let mut app = App::new(options, &Config::default());
-        let discovery = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+        let discovery = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
         app.plugin_registry = discovery.registry_for_workspace(tmpdir.path());
         app
     }
@@ -3255,36 +3255,36 @@ mod tests {
             .expect("entry")
             .contextual_handler()
             .expect("contextual handler");
-        let codewhale_command_contract::handler::CommandHandler::Contextual {
+        let coding_assistant_command_contract::handler::CommandHandler::Contextual {
             capabilities, ..
         } = handler
         else {
             panic!("/{name} must be contextual");
         };
-        let expected = codewhale_command_contract::handler::CommandCapabilities::WORKSPACE
-            .union(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION)
-            .union(codewhale_command_contract::handler::CommandCapabilities::PLUGIN)
-            .union(codewhale_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE);
+        let expected = coding_assistant_command_contract::handler::CommandCapabilities::WORKSPACE
+            .union(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION)
+            .union(coding_assistant_command_contract::handler::CommandCapabilities::PLUGIN)
+            .union(coding_assistant_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE);
         assert_eq!(capabilities, expected, "/{name} exact capability set");
         // Undeclared facets stay absent.
         assert!(
-            !capabilities.contains(codewhale_command_contract::handler::CommandCapabilities::MEDIA)
+            !capabilities.contains(coding_assistant_command_contract::handler::CommandCapabilities::MEDIA)
         );
         assert!(
             !capabilities
-                .contains(codewhale_command_contract::handler::CommandCapabilities::MEMORY)
+                .contains(coding_assistant_command_contract::handler::CommandCapabilities::MEMORY)
         );
         assert!(
             !capabilities
-                .contains(codewhale_command_contract::handler::CommandCapabilities::SKILLS)
+                .contains(coding_assistant_command_contract::handler::CommandCapabilities::SKILLS)
         );
         assert!(
             !capabilities
-                .contains(codewhale_command_contract::handler::CommandCapabilities::PROJECT)
+                .contains(coding_assistant_command_contract::handler::CommandCapabilities::PROJECT)
         );
         assert!(
             !capabilities
-                .contains(codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP)
+                .contains(coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP)
         );
     }
 
@@ -3308,7 +3308,7 @@ mod tests {
         let info = registry().get_info("plugin").expect("plugin info");
         assert_eq!(
             info.description_id,
-            codewhale_localization::MessageId::CmdPluginDescription
+            coding_assistant_localization::MessageId::CmdPluginDescription
         );
     }
 
@@ -3344,7 +3344,7 @@ mod tests {
 
     #[test]
     fn feat023_lifecycle_entries_register_through_portable_bridge() {
-        use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
         for name in ["branch", "fork", "load", "new", "save", "sessions", "tree"] {
             assert!(
@@ -3397,7 +3397,7 @@ mod tests {
 
     #[test]
     fn feat024_control_entries_register_through_portable_bridge() {
-        use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
         for name in ["relay", "rename", "resume", "rc", "title"] {
             assert!(
@@ -3509,7 +3509,7 @@ mod tests {
         let relay = execute("/relay handoff notes", &mut app);
         assert_eq!(
             relay.message.as_deref(),
-            Some("Preparing session relay at .codewhale/handoff.md...")
+            Some("Preparing session relay at .coding-assistant/handoff.md...")
         );
         let relay_message = match relay.action {
             Some(AppAction::SendMessage(message)) => message,
@@ -3562,7 +3562,7 @@ mod tests {
 
     #[test]
     fn feat025_export_entry_registers_through_portable_bridge() {
-        use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
+        use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
 
         assert!(
             registry().has_contextual_handler("export"),
@@ -3617,7 +3617,7 @@ mod tests {
             .expect("entry")
             .contextual_handler()
             .expect("contextual handler");
-        let codewhale_command_contract::handler::CommandHandler::Contextual {
+        let coding_assistant_command_contract::handler::CommandHandler::Contextual {
             handler: contextual,
             ..
         } = handler
@@ -3627,7 +3627,7 @@ mod tests {
 
         for arg in [None, Some("clipboard"), Some("file out.md")] {
             let result = contextual(
-                codewhale_command_contract::handler::CommandContexts::empty(),
+                coding_assistant_command_contract::handler::CommandContexts::empty(),
                 arg,
             );
             assert!(result.is_error, "{arg:?} must fail without authority");

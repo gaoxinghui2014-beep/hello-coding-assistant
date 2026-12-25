@@ -13,8 +13,8 @@ use ratatui::layout::Rect;
 use crate::tui::shell_key_routing::{self, Focus, ShellBindingId};
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent};
 use crate::tui::widgets::{ElevationWidget, Renderable};
-use codewhale_localization::Locale;
-use codewhale_sandbox::SandboxPolicy;
+use coding_assistant_localization::Locale;
+use coding_assistant_sandbox::SandboxPolicy;
 
 /// Options for elevating sandbox permissions after a denial.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,12 +158,12 @@ impl ElevationView {
 
     fn select_prev(&mut self) {
         self.selected =
-            codewhale_tui_kit::list_nav::wrap_index(self.selected, self.request.options.len(), -1);
+            coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.request.options.len(), -1);
     }
 
     fn select_next(&mut self) {
         self.selected =
-            codewhale_tui_kit::list_nav::wrap_index(self.selected, self.request.options.len(), 1);
+            coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.request.options.len(), 1);
     }
 
     fn current_option(&self) -> &ElevationOption {

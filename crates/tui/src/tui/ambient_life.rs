@@ -1,7 +1,7 @@
 //! Ambient ocean life for the underwater transcript field.
 //!
 //! The ocean itself (fish school, far shoal, visiting jellyfish, marine snow,
-//! bubbles and a distant whale) is `codewhale_ratatui::Habitat`, the one
+//! bubbles and a distant whale) is `coding_assistant_ratatui::Habitat`, the one
 //! implementation the kit and the Engine share. This module only adapts the
 //! Engine's facts to it: the ambient clock, the activity ink, the life
 //! presence, the semantic surfaces it must leave alone, and the kit theme for
@@ -19,7 +19,7 @@
 //! painted dark Underwater ground with probed terminal capabilities; without
 //! it the water is drawn still.
 
-use codewhale_ratatui::Paint as _;
+use coding_assistant_ratatui::Paint as _;
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, text::Line};
 use unicode_width::UnicodeWidthChar;
 
@@ -100,7 +100,7 @@ impl AmbientActivity {
 pub fn render_ambient_life(
     area: Rect,
     buf: &mut Buffer,
-    theme: &codewhale_ratatui::Theme,
+    theme: &coding_assistant_ratatui::Theme,
     ink: Color,
     lines: &[Line<'static>],
     elapsed_ms: u128,
@@ -118,7 +118,7 @@ pub fn render_ambient_life(
         return stats;
     }
     let elapsed = std::time::Duration::from_millis(u64::try_from(elapsed_ms).unwrap_or(u64::MAX));
-    codewhale_ratatui::Habitat::new(elapsed, codewhale_ratatui::MotionMode::Full)
+    coding_assistant_ratatui::Habitat::new(elapsed, coding_assistant_ratatui::MotionMode::Full)
         .ink(Some(ink))
         .presence(presence)
         .protected(protected.to_vec())

@@ -31,11 +31,11 @@ function Get-RawUserPath {
 }
 
 function Assert-TestRegistration {
-    $marker = Join-Path $installDir '.codewhale-install'
-    if ([IO.File]::ReadAllText($marker) -cne 'CodeWhale' -or
+    $marker = Join-Path $installDir '.coding-assistant-install'
+    if ([IO.File]::ReadAllText($marker) -cne 'CodingAssistant' -or
         [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$productKey", 'InstallDir', '') -ine $installDir -or
-        [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$productKey", 'NoticesDir', '') -ine "$installDir\codewhale-notices" -or
-        [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$appsKey", 'DisplayName', '') -ine 'CodeWhale' -or
+        [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$productKey", 'NoticesDir', '') -ine "$installDir\coding-assistant-notices" -or
+        [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$appsKey", 'DisplayName', '') -ine 'CodingAssistant' -or
         [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$appsKey", 'UninstallString', '') -ine ('"{0}\Uninstall.exe"' -f $installDir) -or
         [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$appsKey", 'QuietUninstallString', '') -ine ('"{0}\Uninstall.exe" /S' -f $installDir)) {
         throw 'Test installation no longer owns both registrations.'
@@ -66,9 +66,9 @@ function Test-RefusedRegistration {
             $run = Start-Process -FilePath $file -ArgumentList @('/S',$options) -Wait -PassThru
             if ($run.ExitCode -eq 0 -or (Get-FileHash -LiteralPath $shortcut).Hash -cne $linkHash -or
                 (Get-RawUserPath $environmentKey) -cne $pathBefore -or
-                -not (Test-Path -LiteralPath "$installDir\bin\codewhale.exe") -or
-                -not (Test-Path -LiteralPath "$installDir\bin\codew.exe") -or
-                [IO.File]::ReadAllText($rootMarker) -cne 'CodeWhale') {
+                -not (Test-Path -LiteralPath "$installDir\bin\coding-assistant.exe") -or
+                -not (Test-Path -LiteralPath "$installDir\bin\ca.exe") -or
+                [IO.File]::ReadAllText($rootMarker) -cne 'CodingAssistant') {
                 throw "Conflict changed the installation through $file."
             }
             foreach ($name in $Changes.Keys) {
@@ -108,23 +108,23 @@ function Remove-TestHostRegistration {
     $script:hostFixture = $false
 }
 
-$productKey = 'Software\CodeWhale'
-$appsKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeWhale'
+$productKey = 'Software\CodingAssistant'
+$appsKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\CodingAssistant'
 $script:hostFixture = $false
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $testRoot = Join-Path `
     ([System.IO.Path]::GetTempPath()) `
-    "codewhale-installer-path-$PID-$([guid]::NewGuid().ToString('N'))"
+    "coding-assistant-installer-path-$PID-$([guid]::NewGuid().ToString('N'))"
 $stageRoot = Join-Path $testRoot 'source'
 $stageInstallerDir = Join-Path $stageRoot 'scripts\installer'
 $installDir = Join-Path $testRoot 'installed'
 $programsDir = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
-$shortcutDir = Join-Path $programsDir 'CodeWhale'
-$shortcut = Join-Path $shortcutDir 'CodeWhale.lnk'
+$shortcutDir = Join-Path $programsDir 'CodingAssistant'
+$shortcut = Join-Path $shortcutDir 'CodingAssistant.lnk'
 if ((Test-Path -LiteralPath $shortcutDir) -or
-    (Test-Path -LiteralPath 'HKCU:\Software\CodeWhale') -or
-    (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeWhale')) {
-    throw 'Installer regression requires a disposable account without an existing Codewhale installation.'
+    (Test-Path -LiteralPath 'HKCU:\Software\CodingAssistant') -or
+    (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CodingAssistant')) {
+    throw 'Installer regression requires a disposable account without an existing Coding Assistant installation.'
 }
 $environmentKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
 if ($null -eq $environmentKey) {
@@ -153,16 +153,16 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoRoot $file) -Destination (Join-Path $stageRoot $file)
     }
     Copy-Item `
-        -LiteralPath (Join-Path $PSScriptRoot 'codewhale.nsi') `
-        -Destination (Join-Path $stageInstallerDir 'codewhale.nsi')
+        -LiteralPath (Join-Path $PSScriptRoot 'coding-assistant.nsi') `
+        -Destination (Join-Path $stageInstallerDir 'coding-assistant.nsi')
     Copy-Item `
         -LiteralPath (Join-Path $PSScriptRoot 'update-user-path.ps1') `
         -Destination (Join-Path $stageInstallerDir 'update-user-path.ps1')
     Copy-Item `
-        -LiteralPath (Join-Path $PSScriptRoot 'codewhale.bat') `
-        -Destination (Join-Path $stageInstallerDir 'codewhale.bat')
+        -LiteralPath (Join-Path $PSScriptRoot 'coding-assistant.bat') `
+        -Destination (Join-Path $stageInstallerDir 'coding-assistant.bat')
 
-    foreach ($binary in @('codewhale.exe', 'codew.exe', 'codewhale-tui.exe')) {
+    foreach ($binary in @('coding-assistant.exe', 'ca.exe', 'coding-assistant-tui.exe')) {
         [System.IO.File]::WriteAllBytes(
             (Join-Path $stageInstallerDir $binary),
             [byte[]] @(0x4d, 0x5a)
@@ -182,7 +182,7 @@ try {
 
     Push-Location $stageInstallerDir
     try {
-        & $makensis '/DVERSION=0.0.0-test' 'codewhale.nsi'
+        & $makensis '/DVERSION=0.0.0-test' 'coding-assistant.nsi'
         if ($LASTEXITCODE -ne 0) {
             throw "makensis.exe exited with code $LASTEXITCODE."
         }
@@ -191,9 +191,9 @@ try {
         Pop-Location
     }
 
-    $installer = Join-Path $stageInstallerDir 'CodeWhaleSetup.exe'
+    $installer = Join-Path $stageInstallerDir 'CodingAssistantSetup.exe'
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
-        throw 'CodeWhaleSetup.exe was not produced.'
+        throw 'CodingAssistantSetup.exe was not produced.'
     }
 
     $canaries = [System.Collections.Generic.List[string]]::new()
@@ -220,16 +220,16 @@ try {
     $installArguments.Add('/S')
     $installArguments.Add("/D=$installDir")
     $collisionDir = Join-Path $testRoot 'collision'
-    $collisionDocs = Join-Path $collisionDir 'codewhale-notices'
+    $collisionDocs = Join-Path $collisionDir 'coding-assistant-notices'
     [void] (New-Item -ItemType Directory -Path $collisionDocs -Force)
     $collisionFile = Join-Path $collisionDocs 'LICENSE'
     [System.IO.File]::WriteAllText($collisionFile, 'belongs to another project')
     $refused = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$collisionDir") -Wait -PassThru
     if ($refused.ExitCode -eq 0 -or [System.IO.File]::ReadAllText($collisionFile) -cne 'belongs to another project' -or
-        (Test-Path -LiteralPath (Join-Path $collisionDir '.codewhale-install'))) {
+        (Test-Path -LiteralPath (Join-Path $collisionDir '.coding-assistant-install'))) {
         throw 'Installer did not preserve an existing release notice destination.'
     }
-    foreach ($leaf in @('codewhale.exe', 'codew.exe', 'codewhale.bat', '.codewhale-install.sha256', 'codewhale-extension-host.exe')) {
+    foreach ($leaf in @('coding-assistant.exe', 'ca.exe', 'coding-assistant.bat', '.coding-assistant-install.sha256', 'coding-assistant-extension-host.exe')) {
         $foreign = Join-Path $testRoot "foreign-$leaf"
         $bin = Join-Path $foreign 'bin'
         [void] (New-Item -ItemType Directory -Path $bin -Force)
@@ -237,7 +237,7 @@ try {
         [IO.File]::WriteAllText($keep, 'unrelated')
         $refused = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$foreign") -Wait -PassThru
         if ($refused.ExitCode -eq 0 -or [IO.File]::ReadAllText($keep) -cne 'unrelated' -or
-            (Test-Path -LiteralPath (Join-Path $foreign '.codewhale-install')) -or
+            (Test-Path -LiteralPath (Join-Path $foreign '.coding-assistant-install')) -or
             (Get-RawUserPath -EnvironmentKey $environmentKey) -cne $seedPath) {
             throw "Setup did not preserve an unrelated $leaf and the previous PATH."
         }
@@ -248,16 +248,16 @@ try {
         -Wait `
         -PassThru
     if ($installProcess.ExitCode -ne 0) {
-        throw "CodeWhaleSetup.exe exited with code $($installProcess.ExitCode)."
+        throw "CodingAssistantSetup.exe exited with code $($installProcess.ExitCode)."
     }
 
-    $rootMarker = Join-Path $installDir '.codewhale-install'
+    $rootMarker = Join-Path $installDir '.coding-assistant-install'
     Assert-TestRegistration
     $pathReceipt = [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\$productKey", 'UserPathReceiptV1', '')
     if (-not $pathReceipt) { throw 'Setup failed to record PATH ownership.' }
     $other = Join-Path $testRoot 'other'
     $refused = Start-Process -FilePath $installer -ArgumentList @('/S', "/D=$other") -Wait -PassThru
-    if ($refused.ExitCode -eq 0 -or (Test-Path -LiteralPath (Join-Path $other '.codewhale-install'))) {
+    if ($refused.ExitCode -eq 0 -or (Test-Path -LiteralPath (Join-Path $other '.coding-assistant-install'))) {
         throw 'Setup replaced an active installation in another folder.'
     }
     [void][IO.Directory]::CreateDirectory($other)
@@ -267,7 +267,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $installDir 'update-user-path.ps1') -Destination $other
     $refused = Start-Process -FilePath $stale -ArgumentList @('/S', "_?=$other") -Wait -PassThru
     if ($refused.ExitCode -eq 0 -or -not (Test-Path -LiteralPath $shortcut) -or
-        [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodeWhale', 'InstallDir', '') -ne $installDir) {
+        [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodingAssistant', 'InstallDir', '') -ne $installDir) {
         throw 'A stale uninstaller did not preserve the active registration and shortcut.'
     }
     Assert-TestRegistration
@@ -285,13 +285,13 @@ try {
         $lockedPath = Get-RawUserPath $environmentKey
         $refused = Start-Process -FilePath $uninstaller -ArgumentList @('/S', "_?=$installDir") -Wait -PassThru
         if ($refused.ExitCode -eq 0 -or (Get-RawUserPath $environmentKey) -cne $lockedPath -or
-            -not (Test-Path -LiteralPath $shortcut) -or -not (Test-Path -LiteralPath "$installDir\bin\codewhale.exe")) {
+            -not (Test-Path -LiteralPath $shortcut) -or -not (Test-Path -LiteralPath "$installDir\bin\coding-assistant.exe")) {
             throw 'A locked marker did not stop cleanup before shared changes.'
         }
         Assert-TestRegistration
     }
     finally { $markerLock.Dispose() }
-    $staleLicense = Join-Path $installDir 'codewhale-notices/LICENSE'
+    $staleLicense = Join-Path $installDir 'coding-assistant-notices/LICENSE'
     Move-Item -LiteralPath $rootMarker -Destination "$rootMarker.saved"
     try {
         [System.IO.File]::WriteAllText($staleLicense, 'belongs to the replacement directory')
@@ -321,7 +321,7 @@ try {
         throw 'Setup did not finish the same-root upgrade with its original PATH ownership.'
     }
     foreach ($file in $noticeFiles) {
-        $installed = Join-Path (Join-Path $installDir 'codewhale-notices') $file
+        $installed = Join-Path (Join-Path $installDir 'coding-assistant-notices') $file
         if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath (Join-Path $repoRoot $file)).Hash) {
             throw "Installed notice differs from the release source: $file"
         }
@@ -335,16 +335,16 @@ try {
         throw 'The installer changed the user PATH registry value kind.'
     }
 
-    $launcher = Join-Path $expectedBin 'codewhale.bat'
+    $launcher = Join-Path $expectedBin 'coding-assistant.bat'
     if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
-        throw 'The installer did not install codewhale.bat.'
+        throw 'The installer did not install coding-assistant.bat.'
     }
     $launcherText = [System.IO.File]::ReadAllText($launcher)
     if ($launcherText -notmatch 'where wt') {
-        throw 'Installed codewhale.bat does not prefer Windows Terminal.'
+        throw 'Installed coding-assistant.bat does not prefer Windows Terminal.'
     }
-    if ($launcherText -notmatch 'codewhale\.exe') {
-        throw 'Installed codewhale.bat does not launch codewhale.exe.'
+    if ($launcherText -notmatch 'coding-assistant\.exe') {
+        throw 'Installed coding-assistant.bat does not launch coding-assistant.exe.'
     }
     if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
         throw 'The installer did not create the Start Menu shortcut.'
@@ -368,7 +368,7 @@ try {
     }
     Assert-TestRegistration
     $priorBin = Join-Path $testRoot 'prior-install\bin'
-    $hostOwner = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\CodeWhale', $true)
+    $hostOwner = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\CodingAssistant', $true)
     if ($null -eq $hostOwner) { throw 'Missing installer registration' }
     try {
         if ($hostOwner.GetValueNames() -contains 'CompiledHostDir' -or $hostOwner.GetValueNames() -contains 'CompiledHostInstalled') {
@@ -380,7 +380,7 @@ try {
     } finally {
         $hostOwner.Close()
     }
-    $unrelated = @('codewhale.old-keep','codew.old-keep','codewhale-extension-host.exe')
+    $unrelated = @('coding-assistant.old-keep','ca.old-keep','coding-assistant-extension-host.exe')
     foreach ($leaf in $unrelated) {
         [IO.File]::WriteAllText((Join-Path $expectedBin $leaf), 'unrelated')
     }
@@ -407,19 +407,19 @@ try {
             throw "Uninstall changed an unrelated $leaf."
         }
     }
-    if ([Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodeWhale', 'CompiledHostDir', '') -ne $priorBin -or
-        [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodeWhale', 'CompiledHostInstalled', 0) -ne 1) {
+    if ([Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodingAssistant', 'CompiledHostDir', '') -ne $priorBin -or
+        [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\CodingAssistant', 'CompiledHostInstalled', 0) -ne 1) {
         throw 'Uninstall changed the compiled host registration for another folder.'
     }
     $afterUninstall = Get-RawUserPath -EnvironmentKey $environmentKey
     if (([string] $afterUninstall) -cne $seedPath) {
         throw 'Install followed by uninstall did not restore the seeded long PATH exactly.'
     }
-    if (Test-Path -LiteralPath (Join-Path $installDir 'codewhale-notices')) {
+    if (Test-Path -LiteralPath (Join-Path $installDir 'coding-assistant-notices')) {
         throw 'The uninstaller left release notices behind.'
     }
     if (Test-Path -LiteralPath $launcher -PathType Leaf) {
-        throw 'Uninstall did not remove codewhale.bat.'
+        throw 'Uninstall did not remove coding-assistant.bat.'
     }
     if (Test-Path -LiteralPath $shortcut -PathType Leaf) {
         throw 'Uninstall did not remove the Start Menu shortcut.'
@@ -445,14 +445,14 @@ try {
             throw 'Setup claimed a pre-existing PATH entry.'
         }
     }
-    $hostFiles = @('codewhale-extension-host.exe','codewhale-extension-host.LICENSES.txt',
-        'codewhale-extension-host.relink-source.tar.gz','codewhale-extension-host.release.json')
+    $hostFiles = @('coding-assistant-extension-host.exe','coding-assistant-extension-host.LICENSES.txt',
+        'coding-assistant-extension-host.relink-source.tar.gz','coding-assistant-extension-host.release.json')
     foreach ($leaf in $hostFiles) {
         [IO.File]::WriteAllText((Join-Path $stageInstallerDir $leaf), "fixture $leaf")
     }
     $componentTest = @'
 !include "Sections.nsh"
-!include "codewhale.nsi"
+!include "coding-assistant.nsi"
 Function .onInit
   SectionGetFlags ${SecInstall} $0
   IntOp $0 $0 & ${SF_SELECTED}

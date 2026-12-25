@@ -1,5 +1,5 @@
 // Ambient Node file access from inside a host plugin. Under the host sandbox
-// the read of a Codewhale secret must fail even though the plugin is trusted.
+// the read of a Coding Assistant secret must fail even though the plugin is trusted.
 import { readFile, writeFile, readlink } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { createSocket } from 'node:dgram'

@@ -1,8 +1,8 @@
-use codewhale_plugins::activation::PluginActivationCapability;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::providers::*;
-use codewhale_plugins::registry::verify_plugin_component_authority;
-use codewhale_runtime::config::Config;
+use coding_assistant_plugins::activation::PluginActivationCapability;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::providers::*;
+use coding_assistant_plugins::registry::verify_plugin_component_authority;
+use coding_assistant_runtime::config::Config;
 use std::sync::Arc;
 
 #[test]
@@ -17,9 +17,9 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
         .http_headers
         .insert("X-Route-Group".into(), "reviewed-group".into());
     let manifest = serde_json::json!({
-        "$schema": codewhale_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
+        "$schema": coding_assistant_plugins::agent_plugin::PLUGIN_SCHEMA_URL,
         "name": "provider-demo", "version": "1.0.0",
-        "extensions": {"net.codewhale": {"providers": {"gateway": reviewed_declaration}}}
+        "extensions": {"net.coding-assistant": {"providers": {"gateway": reviewed_declaration}}}
     });
     std::fs::write(
         plugin.join("plugin.json"),
@@ -29,7 +29,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
     let discovery = DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: temp.path().join("plugins"),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: vec![],
         state_path: temp.path().join("state/plugins.json"),
     };
@@ -135,7 +135,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
         // First use starts from an empty document, with no provider table.
         let identity = config.resolve_provider_pin_identity("gateway").unwrap();
         let mut doc = toml_edit::DocumentMut::new();
-        codewhale_engine::route_preferences::set_provider_model_document(
+        coding_assistant_engine::route_preferences::set_provider_model_document(
             &mut doc,
             &identity,
             "selected-model",
@@ -143,7 +143,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
         .unwrap();
         let model_only = doc.to_string();
         assert!(!model_only.contains("base_url") && !model_only.contains("oauth"));
-        let mut parsed = codewhale_runtime::config::parse_config_base(&model_only).unwrap();
+        let mut parsed = coding_assistant_runtime::config::parse_config_base(&model_only).unwrap();
         apply_startup_providers(&mut parsed).unwrap();
         assert_eq!(
             parsed.providers.as_ref().unwrap().custom["gateway"]
@@ -151,7 +151,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
                 .as_deref(),
             Some("selected-model")
         );
-        codewhale_engine::route_preferences::persist_provider_selection(
+        coding_assistant_engine::route_preferences::persist_provider_selection(
             Some(&selection_path),
             &identity,
             Some("selected-model"),
@@ -161,7 +161,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
     });
     // The scoped registry is gone; reconstruct using the explicit fixture.
     assert!(TEST_REGISTRY.with(|slot| slot.borrow().is_none()));
-    let mut restored = codewhale_runtime::config::parse_config_base(&saved).unwrap();
+    let mut restored = coding_assistant_runtime::config::parse_config_base(&saved).unwrap();
     apply_providers(&mut restored, &registry).unwrap();
     assert_eq!(restored.provider.as_deref(), Some("gateway"));
     let restored_entry = restored
@@ -198,7 +198,7 @@ fn reviewed_provider_registration_preserves_collisions_and_revokes_existing_rout
         "kind = 'openai-compatible'",
         "api_key_env = 'OTHER_KEY'",
     ] {
-        let mut collision = codewhale_runtime::config::parse_config_base(&format!(
+        let mut collision = coding_assistant_runtime::config::parse_config_base(&format!(
             "[providers.gateway]\nmodel = 'tiny-model'\n{override_field}\n"
         ))
         .unwrap();

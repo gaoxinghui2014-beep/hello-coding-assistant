@@ -6,7 +6,7 @@
         // closed — this is what still guards half-bound dispatch.
         let (_config, route) =
             deepseek_route_for_test("https://api.deepseek.com/beta", "deepseek-v4-pro");
-        let client = CodewhaleClient::new(&route.config).expect("pro client resolves");
+        let client = CodingAssistantClient::new(&route.config).expect("pro client resolves");
         assert_eq!(client.wire_format, WireFormat::ChatCompletions);
         let err = match client.rebound_for_model_protocol(None, "deepseek-v4-flash") {
             Ok(_) => panic!("cross-protocol rebound without config fails closed"),
@@ -63,7 +63,7 @@
                 "EXAMPLE_API_KEY_FROM_CANDIDATE_TEST",
                 "sk-custom",
             );
-            CodewhaleClient::from_candidate(&route.config, &route.candidate)
+            CodingAssistantClient::from_candidate(&route.config, &route.candidate)
                 .expect("client should construct from custom candidate")
         };
 
@@ -165,7 +165,7 @@
         assert_eq!(response.route.provider, ProviderKind::Deepseek);
         assert_eq!(
             response.route.model,
-            codewhale_config::route::resolve_model(
+            coding_assistant_config::route::resolve_model(
                 ProviderKind::Deepseek,
                 "deepseek-chat",
                 Some("https://api.deepseek.com/v1"),
@@ -259,7 +259,7 @@
 
     #[test]
     fn baseten_dialect_recognized_by_endpoint_not_name() {
-        fn client_for(identity: &str, base_url: &str) -> CodewhaleClient {
+        fn client_for(identity: &str, base_url: &str) -> CodingAssistantClient {
             let mut providers = ProvidersConfig::default();
             providers.custom.insert(
                 identity.to_string(),
@@ -271,7 +271,7 @@
                     ..ProviderConfig::default()
                 },
             );
-            CodewhaleClient::new(&{
+            CodingAssistantClient::new(&{
                 let __cw_config_init_1_0 = Some(identity.to_string());
                 let __cw_config_init_1_1 = Some(providers);
                 let mut __cw_config_init_1_value: Config = Config::default();
@@ -282,7 +282,7 @@
             .expect("client")
         }
 
-        let baseten_url = codewhale_config::catalog::BASETEN_BASE_URL;
+        let baseten_url = coding_assistant_config::catalog::BASETEN_BASE_URL;
         assert!(client_for("baseten", baseten_url).catalog_endpoint_is_baseten());
         assert!(client_for("renamed-host", baseten_url).catalog_endpoint_is_baseten());
         assert!(

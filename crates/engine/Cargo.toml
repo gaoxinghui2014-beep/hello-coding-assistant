@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-engine"
+name = "coding-assistant-engine"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Codewhale engine: turn loop, tools, agents, context, sessions and model clients"
+description = "Coding Assistant engine: turn loop, tools, agents, context, sessions and model clients"
 # Test sources, extension-host build inputs and dev-only assets are kept for
 # CI and local runs; the published package omits them (crates.io 10 MiB cap).
 exclude = [
@@ -48,27 +48,27 @@ default = []
 # Test-only behavior (sealed homes, mock model client, no keychain) for this
 # crate's own tests and for dependents' tests that drive engine code.
 test-support = [
-    "codewhale-runtime/test-support",
-    "codewhale-runtime/test-thread-scoped-state",
-    "codewhale-config/test-support",
-    "codewhale-agent-contract/test-support",
-    "codewhale-dependencies/test-support",
-    "codewhale-error-taxonomy/test-support",
-    "codewhale-lsp/test-support",
-    "codewhale-models/test-support",
-    "codewhale-plugins/test-support",
-    "codewhale-sandbox/test-support",
-    "codewhale-skill-install/test-support",
-    "codewhale-skills/test-support",
-    "codewhale-snapshot/test-support",
-    "codewhale-util/test-support",
+    "coding-assistant-runtime/test-support",
+    "coding-assistant-runtime/test-thread-scoped-state",
+    "coding-assistant-config/test-support",
+    "coding-assistant-agent-contract/test-support",
+    "coding-assistant-dependencies/test-support",
+    "coding-assistant-error-taxonomy/test-support",
+    "coding-assistant-lsp/test-support",
+    "coding-assistant-models/test-support",
+    "coding-assistant-plugins/test-support",
+    "coding-assistant-sandbox/test-support",
+    "coding-assistant-skill-install/test-support",
+    "coding-assistant-skills/test-support",
+    "coding-assistant-snapshot/test-support",
+    "coding-assistant-util/test-support",
     "dep:wiremock",
 ]
 long-running-tests = []
 test-thread-scoped-state = []
 
 [lib]
-name = "codewhale_engine"
+name = "coding_assistant_engine"
 path = "src/lib.rs"
 doctest = false
 
@@ -76,41 +76,41 @@ doctest = false
 rusqlite.workspace = true
 agent-client-protocol.workspace = true
 http = "1.5"
-codewhale-account-cli = { path = "../account-cli", version = "0.10.6" }
-codewhale-app-server-protocol = { path = "../app-server-protocol", version = "0.10.6" }
-codewhale-sanitize = { path = "../sanitize", version = "0.10.6" }
-codewhale-memory = { path = "../memory", version = "0.10.6" }
+coding-assistant-account-cli = { path = "../account-cli", version = "0.10.6" }
+coding-assistant-app-server-protocol = { path = "../app-server-protocol", version = "0.10.6" }
+coding-assistant-sanitize = { path = "../sanitize", version = "0.10.6" }
+coding-assistant-memory = { path = "../memory", version = "0.10.6" }
 anyhow.workspace = true
-codewhale-agent-contract = { path = "../agent-contract", version = "0.10.6" }
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-command-contract = { path = "../command-contract", version = "0.10.6" }
-codewhale-commands = { path = "../commands", version = "0.10.6" }
-codewhale-core = { path = "../core", version = "0.10.6" }
-codewhale-execpolicy = { path = "../execpolicy", version = "0.10.6" }
-codewhale-lane = { path = "../lane", version = "0.10.6" }
-codewhale-mcp = { path = "../mcp", version = "0.10.6" }
-codewhale-models = { path = "../models", version = "0.10.6" }
-codewhale-net = { path = "../net", version = "0.10.6" }
-codewhale-notify = { path = "../notify", version = "0.10.6" }
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-protocol = { path = "../protocol", version = "0.10.6" }
-codewhale-release = { path = "../release", version = "0.10.6" }
-codewhale-runtime = { path = "../runtime", version = "0.10.6" }
-codewhale-sandbox = { path = "../sandbox", version = "0.10.6" }
-codewhale-secrets = { path = "../secrets", version = "0.10.6" }
-codewhale-telemetry = { path = "../telemetry", version = "0.10.6" }
-codewhale-dependencies = { path = "../dependencies", version = "0.10.6" }
-codewhale-lsp = { path = "../lsp", version = "0.10.6" }
-codewhale-repl = { path = "../repl", version = "0.10.6" }
-codewhale-snapshot = { path = "../snapshot", version = "0.10.6" }
-codewhale-plugins = { path = "../plugins", version = "0.10.6" }
-codewhale-skill-install = { path = "../skill-install", version = "0.10.6" }
-codewhale-skills = { path = "../skills", version = "0.10.6" }
-codewhale-util = { path = "../util", version = "0.10.6" }
-codewhale-error-taxonomy = { path = "../error-taxonomy", version = "0.10.6" }
-codewhale-tools = { path = "../tools", version = "0.10.6" }
-codewhale-workflow = { path = "../workflow", version = "0.10.6" }
-codewhale-workflow-py = { path = "../workflow-py", version = "0.10.6" }
+coding-assistant-agent-contract = { path = "../agent-contract", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-command-contract = { path = "../command-contract", version = "0.10.6" }
+coding-assistant-commands = { path = "../commands", version = "0.10.6" }
+coding-assistant-core = { path = "../core", version = "0.10.6" }
+coding-assistant-execpolicy = { path = "../execpolicy", version = "0.10.6" }
+coding-assistant-lane = { path = "../lane", version = "0.10.6" }
+coding-assistant-mcp = { path = "../mcp", version = "0.10.6" }
+coding-assistant-models = { path = "../models", version = "0.10.6" }
+coding-assistant-net = { path = "../net", version = "0.10.6" }
+coding-assistant-notify = { path = "../notify", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-protocol = { path = "../protocol", version = "0.10.6" }
+coding-assistant-release = { path = "../release", version = "0.10.6" }
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6" }
+coding-assistant-sandbox = { path = "../sandbox", version = "0.10.6" }
+coding-assistant-secrets = { path = "../secrets", version = "0.10.6" }
+coding-assistant-telemetry = { path = "../telemetry", version = "0.10.6" }
+coding-assistant-dependencies = { path = "../dependencies", version = "0.10.6" }
+coding-assistant-lsp = { path = "../lsp", version = "0.10.6" }
+coding-assistant-repl = { path = "../repl", version = "0.10.6" }
+coding-assistant-snapshot = { path = "../snapshot", version = "0.10.6" }
+coding-assistant-plugins = { path = "../plugins", version = "0.10.6" }
+coding-assistant-skill-install = { path = "../skill-install", version = "0.10.6" }
+coding-assistant-skills = { path = "../skills", version = "0.10.6" }
+coding-assistant-util = { path = "../util", version = "0.10.6" }
+coding-assistant-error-taxonomy = { path = "../error-taxonomy", version = "0.10.6" }
+coding-assistant-tools = { path = "../tools", version = "0.10.6" }
+coding-assistant-workflow = { path = "../workflow", version = "0.10.6" }
+coding-assistant-workflow-py = { path = "../workflow-py", version = "0.10.6" }
 async-stream = "0.3.6"
 async-trait.workspace = true
 base64 = "0.23.1"
@@ -156,7 +156,7 @@ shlex = "2.0.1"
 globset = "0.4"
 ignore = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
-# Already a regular dependency of codewhale-workflow-py (so already linked into
+# Already a regular dependency of coding-assistant-workflow-py (so already linked into
 # this binary); the extension host validates tool input against the schema the
 # plugin registered with it.
 jsonschema.workspace = true
@@ -173,38 +173,38 @@ liblzma = { version = "0.4", features = ["static"] }
 sha2.workspace = true
 # Reuse the locked cryptographic implementation for exact-call user decisions.
 ring = "0.17"
-codewhale-localization = { path = "../localization", version = "0.10.6" }
-codewhale-ratatui = { path = "../../vendor/codewhale-ratatui", version = "0.2.2" }
+coding-assistant-localization = { path = "../localization", version = "0.10.6" }
+coding-assistant-ratatui = { path = "../../vendor/coding-assistant-ratatui", version = "0.2.2" }
 shell-words = "1.1.1"
 
 wiremock = { version = "0.6", optional = true }
 
 [build-dependencies]
-codewhale-build-support = { path = "../build-support", version = "0.10.6" }
+coding-assistant-build-support = { path = "../build-support", version = "0.10.6" }
 
 [dev-dependencies]
 agent-client-protocol-schema.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
-codewhale-app-server-protocol = { path = "../app-server-protocol", version = "0.10.6", features = ["schema"] }
-codewhale-skills = { path = "../skills", version = "0.10.6", features = ["test-support"] }
-codewhale-dependencies = { path = "../dependencies", version = "0.10.6", features = ["test-support"] }
-codewhale-error-taxonomy = { path = "../error-taxonomy", version = "0.10.6", features = ["test-support"] }
-codewhale-lsp = { path = "../lsp", version = "0.10.6", features = ["test-support"] }
-codewhale-snapshot = { path = "../snapshot", version = "0.10.6", features = ["test-support"] }
-codewhale-config = { path = "../config", version = "0.10.6", features = ["schema", "test-support"] }
-codewhale-agent-contract = { path = "../agent-contract", version = "0.10.6", features = [
+coding-assistant-app-server-protocol = { path = "../app-server-protocol", version = "0.10.6", features = ["schema"] }
+coding-assistant-skills = { path = "../skills", version = "0.10.6", features = ["test-support"] }
+coding-assistant-dependencies = { path = "../dependencies", version = "0.10.6", features = ["test-support"] }
+coding-assistant-error-taxonomy = { path = "../error-taxonomy", version = "0.10.6", features = ["test-support"] }
+coding-assistant-lsp = { path = "../lsp", version = "0.10.6", features = ["test-support"] }
+coding-assistant-snapshot = { path = "../snapshot", version = "0.10.6", features = ["test-support"] }
+coding-assistant-config = { path = "../config", version = "0.10.6", features = ["schema", "test-support"] }
+coding-assistant-agent-contract = { path = "../agent-contract", version = "0.10.6", features = [
     "test-support",
 ] }
-codewhale-runtime = { path = "../runtime", version = "0.10.6", features = [
+coding-assistant-runtime = { path = "../runtime", version = "0.10.6", features = [
     "test-support",
     "test-thread-scoped-state",
 ] }
-codewhale-sandbox = { path = "../sandbox", version = "0.10.6", features = ["test-support"] }
-codewhale-repl = { path = "../repl", version = "0.10.6", features = ["test-support"] }
-codewhale-plugins = { path = "../plugins", version = "0.10.6", features = ["test-support"] }
-codewhale-skill-install = { path = "../skill-install", version = "0.10.6", features = ["test-support"] }
-codewhale-util = { path = "../util", version = "0.10.6", features = ["test-support"] }
-codewhale-models = { path = "../models", version = "0.10.6", features = [
+coding-assistant-sandbox = { path = "../sandbox", version = "0.10.6", features = ["test-support"] }
+coding-assistant-repl = { path = "../repl", version = "0.10.6", features = ["test-support"] }
+coding-assistant-plugins = { path = "../plugins", version = "0.10.6", features = ["test-support"] }
+coding-assistant-skill-install = { path = "../skill-install", version = "0.10.6", features = ["test-support"] }
+coding-assistant-util = { path = "../util", version = "0.10.6", features = ["test-support"] }
+coding-assistant-models = { path = "../models", version = "0.10.6", features = [
     "test-support",
 ] }
 wiremock = "0.6"

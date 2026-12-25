@@ -153,7 +153,7 @@ async fn save_binary_attachment(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&compact)
         .with_context(|| format!("Failed to decode base64 {kind} attachment"))?;
-    let out_dir = temp_dir.join("codewhale-mcp");
+    let out_dir = temp_dir.join("coding-assistant-mcp");
     tokio::fs::create_dir_all(&out_dir)
         .await
         .with_context(|| format!("Failed to create {}", out_dir.display()))?;
@@ -245,7 +245,7 @@ mod tests {
         assert!(rendered.contains("[saved image/png -> "), "{rendered}");
         assert!(rendered.contains(".png]"), "{rendered}");
 
-        let saved_dir = dir.path().join("codewhale-mcp");
+        let saved_dir = dir.path().join("coding-assistant-mcp");
         let entries: Vec<_> = std::fs::read_dir(&saved_dir)
             .expect("saved dir")
             .filter_map(Result::ok)

@@ -5,7 +5,7 @@
   "description": "Test fixture: a two-entry plugin whose second entry throws, so the first entry's tool must be rolled back too.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "paths": ["first.mjs", "second.mjs"]
       }

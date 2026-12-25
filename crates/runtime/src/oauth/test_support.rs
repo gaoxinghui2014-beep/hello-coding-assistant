@@ -36,10 +36,10 @@ impl SiwcSigningFixture {
     }
     #[cfg(test)]
     pub(super) fn id_claims(&self) -> Value {
-        serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": "oaiapp_codewhale_test", "sub": "test-sub", "nonce": "pending-nonce", "exp": now_unix_secs().unwrap() + 3600})
+        serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": "oaiapp_coding_assistant_test", "sub": "test-sub", "nonce": "pending-nonce", "exp": now_unix_secs().unwrap() + 3600})
     }
     pub(super) fn access(&self, subject: &str) -> String {
-        self.token(serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": subject, "client_id": "oaiapp_codewhale_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600}))
+        self.token(serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": subject, "client_id": "oaiapp_coding_assistant_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600}))
     }
 }
 
@@ -71,7 +71,7 @@ pub fn siwc_refresh_rotates_atomically_and_rejects_a_different_account<
     let _lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().unwrap();
     let root = home.path().canonicalize().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let signer = SiwcSigningFixture::new();
     let mut config = Config::default();
     config.provider = Some("openai-codex".into());
@@ -82,7 +82,7 @@ pub fn siwc_refresh_rotates_atomically_and_rejects_a_different_account<
         .unwrap()
         .unwrap();
     let name = path.file_name().unwrap().to_str().unwrap();
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
         let mut file = load_owned_auth_file_from_store(store, name)?.unwrap();
         for entry in file.values_mut() {
             entry.expires_at = Some("2000-01-01T00:00:00Z".to_string());
@@ -120,7 +120,7 @@ pub fn siwc_refresh_rotates_atomically_and_rejects_a_different_account<
     assert!(
         posts[0]
             .1
-            .contains(&("client_id".to_string(), "oaiapp_codewhale_test".to_string()))
+            .contains(&("client_id".to_string(), "oaiapp_coding_assistant_test".to_string()))
     );
     assert!(
         posts[0]

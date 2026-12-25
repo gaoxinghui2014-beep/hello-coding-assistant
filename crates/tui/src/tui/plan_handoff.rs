@@ -14,17 +14,17 @@
 //! by the TUI (permission, mode, follow-up message) instead of being returned
 //! as a tool result.
 
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
-use codewhale_engine::core::events::TurnOutcomeStatus;
-use codewhale_engine::tools::user_input::{
+use coding_assistant_engine::core::events::TurnOutcomeStatus;
+use coding_assistant_engine::tools::user_input::{
     UserInputOption, UserInputQuestion, UserInputRequest, UserInputResponse,
 };
 
 /// Request id of the hand-off question on the view stack.
-pub(crate) const REQUEST_ID: &str = "codewhale:plan-handoff";
+pub(crate) const REQUEST_ID: &str = "coding-assistant:plan-handoff";
 const QUESTION_ID: &str = "plan_handoff";
 
 /// What the person chose to do with a finished plan.
@@ -139,7 +139,7 @@ pub(crate) fn choice(locale: Locale, response: &UserInputResponse) -> PlanHandof
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::user_input::UserInputAnswer;
+    use coding_assistant_engine::tools::user_input::UserInputAnswer;
 
     fn answer(label: &str, value: &str) -> UserInputResponse {
         UserInputResponse {

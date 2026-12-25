@@ -1,7 +1,7 @@
 //! Deny rules hold against commands whose word the shell resolves at run
 //! time, and allow rules only cover the command as written.
 
-use codewhale_execpolicy::{
+use coding_assistant_execpolicy::{
     AskForApproval, ExecApprovalRequirement, ExecPolicyContext, ExecPolicyEngine, PermissionAction,
     Ruleset, ToolAskRule,
     bash_arity::BashArityDict,
@@ -674,7 +674,7 @@ fn ordinary_commands_stay_allowed_next_to_a_deny_rule() {
             "/lib64/ld-linux-x86-64.so.2 --list /bin/rm",
             "grep \"--\" rm notes.txt",
             "grep -- \"$PATTERN\" notes.txt",
-            "cargo test -p codewhale-engine -- --nocapture",
+            "cargo test -p coding-assistant-engine -- --nocapture",
             "parallel echo ::: a b",
             "at -l",
             "at -q a -l",

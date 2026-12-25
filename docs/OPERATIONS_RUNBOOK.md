@@ -1,7 +1,7 @@
-# Codewhale operations runbook
+# Coding Assistant operations runbook
 
 This runbook covers the local CLI/TUI. Commands below describe current source;
-check `codewhale --version` and compare a published build with the documentation
+check `coding-assistant --version` and compare a published build with the documentation
 at its tag before assuming a candidate-only control exists.
 
 ## Quick Triage
@@ -9,9 +9,9 @@ at its tag before assuming a candidate-only control exists.
 Start with offline diagnostics in the affected workspace:
 
 ```sh
-codewhale --version
-codewhale config path
-codewhale doctor --json
+coding-assistant --version
+coding-assistant config path
+coding-assistant doctor --json
 ```
 
 `doctor --json` reports structural health without probing provider credentials,
@@ -19,7 +19,7 @@ contacting a provider, or starting MCP servers. An offline report is not proof
 that a key works or that a remote service is reachable. Do not attach a raw
 config, secret store, session archive or environment dump to an issue.
 
-If more detail is needed, reproduce with `RUST_LOG=codewhale_tui=debug codewhale`.
+If more detail is needed, reproduce with `RUST_LOG=coding_assistant_tui=debug coding-assistant`.
 Logs and session content can contain project data, so inspect and redact the
 specific excerpt before sharing it. The [troubleshooting guide](INSTALL.md#13-troubleshooting)
 covers installation and network messages.
@@ -28,7 +28,7 @@ covers installation and network messages.
 
 First read the transcript for a pending approval, clarification or failed tool.
 If a shell command is still running, `Ctrl+B` backgrounds that command while
-the turn continues; `/jobs` shows it. Ask Codewhale to stop the identified task
+the turn continues; `/jobs` shows it. Ask Coding Assistant to stop the identified task
 when needed; current source uses `task_shell_wait` with its `task_id` and
 `cancel: true`, rather than treating a task id as an operating-system pid.
 
@@ -38,13 +38,13 @@ a turn does not undo already completed file changes or external actions.
 For a hosted route, explicitly opt into a connection test:
 
 ```sh
-codewhale auth status --provider <provider-id>
-codewhale doctor --probe-api
+coding-assistant auth status --provider <provider-id>
+coding-assistant doctor --probe-api
 ```
 
 Replace the provider id with your selected provider; `--probe-api` tests the
 active route, not necessarily the provider named in the previous command.
-For a local model, use `codewhale doctor --probe-local` instead. These probes
+For a local model, use `coding-assistant doctor --probe-local` instead. These probes
 contact the selected service and may create provider usage; they are not part
 of the offline triage above.
 
@@ -54,7 +54,7 @@ actions, so inspect the transcript and [receipts](RECEIPTS.md) first.
 ## Incident: Network Outage / Offline Behavior
 
 Use `/queue list` to inspect unsent messages. Offline queue state is persisted
-per session under `~/.codewhale/sessions/checkpoints/`; a legacy global
+per session under `~/.coding-assistant/sessions/checkpoints/`; a legacy global
 `offline_queue.json` may be adopted during migration.
 
 After connectivity is restored, inspect an entry with `/queue edit <n>` and
@@ -63,8 +63,8 @@ than assuming queued work ran automatically.
 
 ## Incident: Crash Recovery Needed
 
-List saved sessions with `codewhale sessions`, then resume explicitly with
-`codewhale resume <id>` or `codewhale --continue` for the workspace. Inside the
+List saved sessions with `coding-assistant sessions`, then resume explicitly with
+`coding-assistant resume <id>` or `coding-assistant --continue` for the workspace. Inside the
 TUI, Ctrl+R opens the session picker. A fresh launch does not silently resume
 an interrupted session.
 
@@ -90,7 +90,7 @@ contact its service, so review that authority first. Use `/mcp` diagnostics and
 inspect policy or sandbox refusals rather than widening permissions to make an
 unknown failure disappear.
 
-Back up an existing config before repair. `codewhale mcp init --force` replaces
+Back up an existing config before repair. `coding-assistant mcp init --force` replaces
 configuration; it is not a harmless validation command. After a deliberate
 change, `/mcp reload` refreshes the running connections.
 

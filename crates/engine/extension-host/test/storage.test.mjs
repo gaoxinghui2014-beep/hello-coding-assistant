@@ -13,7 +13,7 @@ const keyPath = (dir, key) => join(dir, 'storage-v1', `${createHash('sha256').up
 const code = (expected) => (error) => error.code === expected
 
 async function fixture(t) {
-  const root = await mkdtemp(join(tmpdir(), 'codewhale-plugin-storage-'))
+  const root = await mkdtemp(join(tmpdir(), 'coding-assistant-plugin-storage-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const a = join(root, 'a'), b = join(root, 'b')
   await Promise.all([mkdir(a, { mode: 0o700 }), mkdir(b, { mode: 0o700 })])

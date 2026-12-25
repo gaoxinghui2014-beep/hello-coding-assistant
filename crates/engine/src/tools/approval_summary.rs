@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 use serde_json::Value;
 
 /// Longest quoted argument a summary carries before it is cut with `…`.
@@ -33,7 +33,7 @@ pub fn approval_summary_in(
     input: &Value,
     workspace: Option<&Path>,
 ) -> String {
-    let name = codewhale_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
+    let name = coding_assistant_execpolicy::canonical_action::canonical_action_alias(tool_name, input);
     let text = |key: &str| {
         input
             .get(key)
@@ -375,7 +375,7 @@ fn web_run_summary(locale: Locale, input: &Value) -> String {
 
 fn patch_summary(locale: Locale, input: &Value, workspace: Option<&Path>) -> String {
     let apply_patch = || tr(locale, MessageId::ApprovalSummaryApplyPatch).into_owned();
-    let Ok(preflight) = codewhale_tools::patch_preflight::preflight_apply_patch(input) else {
+    let Ok(preflight) = coding_assistant_tools::patch_preflight::preflight_apply_patch(input) else {
         return apply_patch();
     };
     let mut paths: Vec<String> = preflight
@@ -740,15 +740,15 @@ mod tests {
         assert!(!summary.contains("plugin-12"), "{summary}");
         assert_eq!(
             approval_summary(
-                "mcp_codewhale-cu_browser_navigate",
+                "mcp_coding-assistant-cu_browser_navigate",
                 &json!({"url": "http://127.0.0.1:8000/field%20guide.html"}),
                 None,
             ),
-            "Open http://127.0.0.1:8000/field%20guide.html in a controlled browser (codewhale-cu)"
+            "Open http://127.0.0.1:8000/field%20guide.html in a controlled browser (coding-assistant-cu)"
         );
         assert_eq!(
-            approval_summary("mcp_codewhale-cu_list_apps", &json!({}), None),
-            "List apps on this computer (codewhale-cu)"
+            approval_summary("mcp_coding-assistant-cu_list_apps", &json!({}), None),
+            "List apps on this computer (coding-assistant-cu)"
         );
         assert_eq!(
             approval_summary(
@@ -766,11 +766,11 @@ mod tests {
         // A file URL outside the workspace stays absolute and decoded.
         assert_eq!(
             approval_summary(
-                "mcp_codewhale-cu_browser",
+                "mcp_coding-assistant-cu_browser",
                 &json!({"action": "navigate", "url": "file:///etc/my%20hosts"}),
                 Some(workspace),
             ),
-            "Open /etc/my hosts in a controlled browser (codewhale-cu)"
+            "Open /etc/my hosts in a controlled browser (coding-assistant-cu)"
         );
     }
 

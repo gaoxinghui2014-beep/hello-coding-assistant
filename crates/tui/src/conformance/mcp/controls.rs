@@ -3,7 +3,7 @@
 //! reason the case exists. A golden that no mutation can move pins nothing.
 //!
 //! Every control runs through [`run_case`] with `compare_only`, so a control
-//! can never rewrite a golden, even under `CODEWHALE_CONFORMANCE_UPDATE=1`.
+//! can never rewrite a golden, even under `CODING_ASSISTANT_CONFORMANCE_UPDATE=1`.
 //! The existing stalled-server control
 //! (`harness_timeout_rejects_a_real_unanswered_mcp_call`) lives with the
 //! runner; these add the rest.
@@ -21,7 +21,7 @@ use super::{
     assert_no_secret, run_case,
 };
 use crate::conformance::golden;
-use codewhale_engine::tools::spec::{RichToolResult, ToolError};
+use coding_assistant_engine::tools::spec::{RichToolResult, ToolError};
 
 /// Run `name` with `mutate` against both actual production backends.
 fn mutated(name: &str, mutate: impl FnOnce(&mut Value)) -> Result<(), String> {
@@ -387,7 +387,7 @@ impl McpDispatchUnderTest for Deviant {
         self.inner.boot().await
     }
 
-    async fn catalog(&self) -> Vec<codewhale_models::Tool> {
+    async fn catalog(&self) -> Vec<coding_assistant_models::Tool> {
         if matches!(self.deviation, Deviation::RefreshCatalog) {
             self.inner.shutdown().await;
             let _ = self.inner.boot().await;

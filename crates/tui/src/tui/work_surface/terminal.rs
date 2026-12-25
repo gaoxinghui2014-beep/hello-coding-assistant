@@ -3,7 +3,7 @@
 //! Shell creation, input and reads run on one dedicated blocking worker;
 //! the UI applies new output to the selected PTY screen.
 
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 use crossterm::event::KeyEvent;
 #[cfg(all(unix, not(target_env = "ohos")))]
 use crossterm::event::{KeyCode, KeyModifiers};
@@ -18,7 +18,7 @@ use crate::tui::shell_key_routing::ShellBindingId;
 use crate::tui::shell_key_routing::{binding, display_chord};
 
 #[cfg(all(unix, not(target_env = "ohos")))]
-use codewhale_engine::tools::terminal_session::{self, TerminalSessionInfo};
+use coding_assistant_engine::tools::terminal_session::{self, TerminalSessionInfo};
 #[cfg(all(unix, not(target_env = "ohos")))]
 use std::{
     collections::VecDeque,
@@ -37,7 +37,7 @@ pub(super) struct TerminalDock {
     #[cfg(all(unix, not(target_env = "ohos")))]
     sessions: Vec<TerminalSessionInfo>,
     #[cfg(all(unix, not(target_env = "ohos")))]
-    commands: Vec<codewhale_engine::tools::shell::ShellJobSnapshot>,
+    commands: Vec<coding_assistant_engine::tools::shell::ShellJobSnapshot>,
     #[cfg(all(unix, not(target_env = "ohos")))]
     selected: Option<String>,
     #[cfg(all(unix, not(target_env = "ohos")))]
@@ -254,14 +254,14 @@ enum Request {
         session: String,
     },
     Create {
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
         owner: String,
     },
     Input {
         name: String,
         id: String,
         bytes: Vec<u8>,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
     },
     Resize {
         name: String,
@@ -278,7 +278,7 @@ enum Reply {
         requested: Option<String>,
         sessions: Vec<TerminalSessionInfo>,
         output: Option<terminal_session::OutputChunk>,
-        commands: Vec<codewhale_engine::tools::shell::ShellJobSnapshot>,
+        commands: Vec<coding_assistant_engine::tools::shell::ShellJobSnapshot>,
     },
     Created(String),
     InputWritten(String),
@@ -289,7 +289,7 @@ enum Reply {
 impl Worker {
     fn start(
         workspace: PathBuf,
-        shell_manager: codewhale_engine::tools::shell::SharedShellManager,
+        shell_manager: coding_assistant_engine::tools::shell::SharedShellManager,
     ) -> Result<Self, String> {
         let (requests, incoming) = mpsc::sync_channel(128);
         let (outgoing, replies) = mpsc::sync_channel(32);
@@ -402,15 +402,15 @@ fn command_job_id(tab: &str) -> Option<&str> {
 }
 
 #[cfg(all(unix, not(target_env = "ohos")))]
-fn command_tab_id(job: &codewhale_engine::tools::shell::ShellJobSnapshot) -> String {
+fn command_tab_id(job: &coding_assistant_engine::tools::shell::ShellJobSnapshot) -> String {
     format!("{COMMAND_TAB_PREFIX}{}", job.id)
 }
 
 #[cfg(all(unix, not(target_env = "ohos")))]
 fn dock_commands(
-    jobs: Vec<codewhale_engine::tools::shell::ShellJobSnapshot>,
-) -> Vec<codewhale_engine::tools::shell::ShellJobSnapshot> {
-    use codewhale_engine::tools::shell::ShellStatus;
+    jobs: Vec<coding_assistant_engine::tools::shell::ShellJobSnapshot>,
+) -> Vec<coding_assistant_engine::tools::shell::ShellJobSnapshot> {
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let (mut running, mut finished): (Vec<_>, Vec<_>) = jobs
         .into_iter()
         .partition(|job| job.status == ShellStatus::Running);
@@ -421,7 +421,7 @@ fn dock_commands(
 }
 
 #[cfg(all(unix, not(target_env = "ohos")))]
-fn command_output(job: &codewhale_engine::tools::shell::ShellJobSnapshot) -> Vec<u8> {
+fn command_output(job: &coding_assistant_engine::tools::shell::ShellJobSnapshot) -> Vec<u8> {
     let mut output = job.stdout_tail.clone();
     if !job.stderr_tail.is_empty() {
         if !output.is_empty() && !output.ends_with('\n') {
@@ -442,13 +442,13 @@ fn tab_ids(dock: &TerminalDock) -> Vec<String> {
 }
 
 #[cfg(all(unix, not(target_env = "ohos")))]
-fn policy(app: &App) -> codewhale_sandbox::SandboxPolicy {
-    codewhale_engine::core::authority::sandbox_policy_for_turn(
+fn policy(app: &App) -> coding_assistant_sandbox::SandboxPolicy {
+    coding_assistant_engine::core::authority::sandbox_policy_for_turn(
         app.mode,
         app.approval_mode,
         app.configured_sandbox_mode.as_deref(),
         &app.workspace,
-        codewhale_engine::core::authority::SandboxNetworkAccess::from_config(
+        coding_assistant_engine::core::authority::SandboxNetworkAccess::from_config(
             app.configured_sandbox_network,
         ),
     )
@@ -470,7 +470,7 @@ pub(crate) fn poll(app: &mut App) {
             };
         }
         tracing::trace!(
-            target: "codewhale::terminal_dock",
+            target: "coding-assistant::terminal_dock",
             visible,
             refreshing = dock.refreshing,
             selected = ?dock.selected,
@@ -483,7 +483,7 @@ pub(crate) fn poll(app: &mut App) {
                 .shell_manager
                 .clone()
                 .unwrap_or_else(|| {
-                    codewhale_engine::tools::shell::new_shared_shell_manager(app.workspace.clone())
+                    coding_assistant_engine::tools::shell::new_shared_shell_manager(app.workspace.clone())
                 });
             match Worker::start(app.workspace.clone(), shell_manager) {
                 Ok(worker) => dock.worker = Some(worker),
@@ -503,7 +503,7 @@ pub(crate) fn poll(app: &mut App) {
                     commands,
                 } => {
                     tracing::trace!(
-                        target: "codewhale::terminal_dock",
+                        target: "coding-assistant::terminal_dock",
                         requested = ?requested,
                         selected = ?dock.selected,
                         accepted = dock.selected == requested,
@@ -891,7 +891,7 @@ pub(super) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
                 let selected = Some(&id) == dock.selected.as_ref();
                 let status = match job.exit_code {
                     Some(code)
-                        if job.status != codewhale_engine::tools::shell::ShellStatus::Running =>
+                        if job.status != coding_assistant_engine::tools::shell::ShellStatus::Running =>
                     {
                         app.tr(MessageId::TerminalDockExited)
                             .replace("{code}", &code.to_string())
@@ -961,7 +961,7 @@ pub(super) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
             });
         let scroll = if dock.selected.as_deref().and_then(command_job_id).is_some() {
             let mut safe = String::new();
-            codewhale_sanitize::sanitize::strip_ansi_keep_sgr_into(
+            coding_assistant_sanitize::sanitize::strip_ansi_keep_sgr_into(
                 &String::from_utf8_lossy(&dock.command_output),
                 &mut safe,
             );

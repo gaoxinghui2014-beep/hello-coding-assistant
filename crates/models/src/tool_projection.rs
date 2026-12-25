@@ -22,7 +22,7 @@ pub fn bounded_tool_projection_warning_names(omitted_tool_names: &[String]) -> V
         .map(|name| {
             let cleaned: String = name
                 .chars()
-                .filter(|c| !c.is_control() && !codewhale_sanitize::sanitize::is_bidi_control(*c))
+                .filter(|c| !c.is_control() && !coding_assistant_sanitize::sanitize::is_bidi_control(*c))
                 .collect();
             let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
             let collapsed = if collapsed.is_empty() {

@@ -4,7 +4,7 @@
 
 ## Scope
 
-This document covers the security boundaries of Codewhale Workrooms — the
+This document covers the security boundaries of Coding Assistant Workrooms — the
 durable, addressable containers for threaded agent conversations described
 in [RFC 3209](rfcs/3209-workrooms.md).
 
@@ -20,12 +20,12 @@ model-visible link resolution remain follow-up work.
 ## Principles
 
 1. **Local-first.** Future persisted workroom state should live under the
-   Codewhale home directory, protected by user-only filesystem permissions.
+   Coding Assistant home directory, protected by user-only filesystem permissions.
    No cloud sync and no third-party hosting. Workroom content is never a
    telemetry subject: the anonymous usage counting in `docs/TELEMETRY.md`
    collects counts and closed enums only, and no workroom id, title, link, or
    body may ever be added to its schema. That telemetry now has a live ingest
-   endpoint (`https://telemetry.codewhale.net/v1/telemetry`, source in
+   endpoint (`https://telemetry.coding-assistant.net/v1/telemetry`, source in
    `telemetry-ingest/`), which makes the rule enforced rather than merely
    stated: the endpoint validates against a **closed** field set and rejects an
    entire batch carrying any key the published schema does not name, so a
@@ -34,7 +34,7 @@ model-visible link resolution remain follow-up work.
    disclosure and durable opt-out; earlier opt-outs stay off. Workroom content
    remains structurally absent from every accepted batch.
 
-2. **No secrets in links.** `codewhale://workroom/wr_...` URLs contain only
+2. **No secrets in links.** `coding-assistant://workroom/wr_...` URLs contain only
    opaque UUIDs. They carry no API keys, bearer tokens, passwords, or file
    paths. An adversary with a workroom link can do nothing without Runtime
    API access.

@@ -1,10 +1,10 @@
 //! `/copy` command — copy the last completed assistant response.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::ResponseCopyDelivery;
-use codewhale_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::ResponseCopyDelivery;
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "copy",

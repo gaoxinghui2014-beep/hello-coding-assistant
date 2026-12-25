@@ -2,9 +2,9 @@
 //! Fixtures stay outside the portable command closure.
 use crate::commands::{CommandResult, execute};
 use crate::tui::app::{App, AppAction, TuiOptions};
-use codewhale_config::ProviderKind;
-use codewhale_localization::Locale;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_localization::Locale;
+use coding_assistant_runtime::config::Config;
 use serde_json::{Value, json};
 use std::fs;
 use tempfile::TempDir;
@@ -37,24 +37,24 @@ fn normalize(message: &str, temp: &TempDir) -> String {
         .unwrap_or_else(|_| temp.path().to_path_buf());
     for workspace in [canonical.as_path(), temp.path()] {
         text = text.replace(
-            &codewhale_config::quote_os_path(&workspace.join("permissions.toml")),
+            &coding_assistant_config::quote_os_path(&workspace.join("permissions.toml")),
             "\"<WORKSPACE>/permissions.toml\"",
         );
         text = text.replace(
-            &codewhale_util::utils::display_path(workspace),
+            &coding_assistant_util::utils::display_path(workspace),
             "<WORKSPACE>",
         );
         if let Some(workspace) = workspace.to_str() {
             text = text.replace(workspace, "<WORKSPACE>");
         }
     }
-    if let Some(audit) = codewhale_runtime::audit::audit_log_path() {
+    if let Some(audit) = coding_assistant_runtime::audit::audit_log_path() {
         text = text.replace(
-            &codewhale_config::quote_os_path(&audit),
+            &coding_assistant_config::quote_os_path(&audit),
             "\"<TEST_AUDIT_LOG>\"",
         );
     }
-    if let Some(home) = codewhale_paths::user_home() {
+    if let Some(home) = coding_assistant_paths::user_home() {
         text = text.replace(home.to_str().unwrap(), "<TEST_HOME>");
     }
     // Catalog freshness depends on the bundled snapshot's age against the
@@ -169,7 +169,7 @@ fn permissions_public_routes_errors_and_transaction_match_baseline() {
     assert_eq!(removed.action, Some(AppAction::PermissionRulesChanged));
     let persisted = fs::read_to_string(&path).unwrap();
     assert!(persisted.contains("# preserve this header"));
-    let parsed: codewhale_config::PermissionsToml = toml::from_str(&persisted).unwrap();
+    let parsed: coding_assistant_config::PermissionsToml = toml::from_str(&persisted).unwrap();
     assert_eq!(parsed.rules.len(), 1);
     assert_eq!(parsed.rules[0].tool, "edit_file");
     results.push(observed(&removed, &temp));

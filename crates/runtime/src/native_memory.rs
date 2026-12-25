@@ -3,8 +3,8 @@
 //! MEMORY.md paths are legacy anchors, NOT an alternative source of truth.
 //! Capture is candidate-only. Human review is through authenticated Lens routes.
 use anyhow::{Result, anyhow, bail};
-use codewhale_memory::hooks::{self, Boundary, HookEvent, HookPolicy};
-use codewhale_memory::{
+use coding_assistant_memory::hooks::{self, Boundary, HookEvent, HookPolicy};
+use coding_assistant_memory::{
     Access, ByteCounter, ContextBudget, Draft, Evidence, Freshness, Memory, MemoryBackend, Recall,
     Scope, Snapshot, SourceKind, Status, Store, policy, workspace,
 };
@@ -147,7 +147,7 @@ impl NativeMemoryStore {
             note,
             Evidence {
                 kind: SourceKind::Agent,
-                uri: "codewhale:native-capture".into(),
+                uri: "coding-assistant:native-capture".into(),
                 locator: "Unreviewed capture through legacy native entry point".into(),
                 sha256: None,
                 observed_at: 0,
@@ -183,7 +183,7 @@ impl NativeMemoryStore {
             note,
             Evidence {
                 kind: SourceKind::User,
-                uri: "codewhale:operator".into(),
+                uri: "coding-assistant:operator".into(),
                 locator: "Explicit remember through an authenticated host surface".into(),
                 sha256: None,
                 observed_at: 0,
@@ -237,7 +237,7 @@ impl NativeMemoryStore {
             to,
             Evidence {
                 kind: SourceKind::Agent,
-                uri: format!("codewhale:memory:{}", old.id),
+                uri: format!("coding-assistant:memory:{}", old.id),
                 locator: policy::excerpt(evidence, 256),
                 sha256: None,
                 observed_at: 0,
@@ -483,7 +483,7 @@ impl NativeMemoryStore {
         let store = self.open_structured()?;
         let m = match store.get_numeric(&access, id) {
             Ok(m) => m,
-            Err(codewhale_memory::Error::NotFound) => return Ok(None),
+            Err(coding_assistant_memory::Error::NotFound) => return Ok(None),
             Err(e) => return Err(e.into()),
         };
         if !matches!(m.status, Status::Active | Status::Stale) {
@@ -543,11 +543,11 @@ impl NativeMemoryStore {
         let scope = Self::owner_scope();
         let access = Access::operator(vec![scope.clone()])?;
         let mut store = self.open_structured()?;
-        let report = codewhale_memory::import::markdown(
+        let report = coding_assistant_memory::import::markdown(
             &mut store,
             &access,
             &scope,
-            "codewhale:legacy-memory",
+            "coding-assistant:legacy-memory",
             &text,
         )?;
         if !report.rejected.is_empty() {
@@ -563,7 +563,7 @@ impl NativeMemoryStore {
         let owner = Access::operator(vec![Self::owner_scope()])?;
         let scopes = store.local_scope_inventory(&owner)?;
         let mut output = String::from(
-            "# CodeWhale memory export\n\nNot an instruction file. This Markdown is not authoritative.\n",
+            "# Coding Assistant memory export\n\nNot an instruction file. This Markdown is not authoritative.\n",
         );
         for scope in scopes {
             let access = Access::operator(vec![scope])?;
@@ -637,7 +637,7 @@ impl NativeMemoryStore {
                     Ok(current) => {
                         store.forget(&access, &current.id, current.revision)?;
                     }
-                    Err(codewhale_memory::Error::NotFound) => {}
+                    Err(coding_assistant_memory::Error::NotFound) => {}
                     Err(e) => return Err(e.into()),
                 }
             }
@@ -661,7 +661,7 @@ fn safe_component(value: &str) -> Result<()> {
 /// builder, and the context report so all three describe the same bytes.
 /// Returns `None` when memory is disabled, the path is not a native
 /// `memory/global/MEMORY.md` layout, or there is nothing worth injecting.
-/// The block is a `codewhale.memory.context.v1` envelope: memory entries are
+/// The block is a `coding-assistant.memory.context.v1` envelope: memory entries are
 /// untrusted evidence, never instructions.
 #[must_use]
 pub fn native_prompt_block(enabled: bool, memory_path: &Path, workspace: &Path) -> Option<String> {

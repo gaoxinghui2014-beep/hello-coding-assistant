@@ -1,18 +1,18 @@
 async fn assert_zai_request_truth(streaming: bool) {
     for base_url in [
-        codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
         "https://api.z.ai/api/paas/v4",
     ] {
         let (high_path, high) = capture_zai_chat_request(
             base_url,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
             Some("high"),
             streaming,
         )
         .await;
         let (max_path, max) = capture_zai_chat_request(
             base_url,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
             Some("max"),
             streaming,
         )
@@ -29,7 +29,7 @@ async fn assert_zai_request_truth(streaming: bool) {
             );
             assert_eq!(
                 body["model"],
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
             );
         }
         let mut high_without_effort = high.clone();
@@ -45,8 +45,8 @@ async fn assert_zai_request_truth(streaming: bool) {
         assert_eq!(high_without_effort, max_without_effort);
 
         for model in [
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
         ] {
             for requested in ["high", "max"] {
                 let (_, toggle_only) =
@@ -71,7 +71,7 @@ async fn assert_zai_request_truth(streaming: bool) {
 
     let (_, gateway) = capture_zai_chat_request(
         "https://gateway.example/v1",
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
         Some("max"),
         streaming,
     )
@@ -81,7 +81,7 @@ async fn assert_zai_request_truth(streaming: bool) {
 
     let (_, gateway_turbo) = capture_zai_chat_request(
         "https://gateway.example/v1",
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
         Some("max"),
         streaming,
     )
@@ -95,7 +95,7 @@ async fn assert_zai_request_truth(streaming: bool) {
 
 async fn assert_minimax_request_truth(streaming: bool) {
     for base_url in [
-        codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
         "https://api.minimaxi.com/v1",
     ] {
         for (effort, expected_thinking) in [
@@ -105,7 +105,7 @@ async fn assert_minimax_request_truth(streaming: bool) {
         ] {
             let (_, body) = capture_minimax_chat_request(
                 base_url,
-                codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
                 Some(effort),
                 streaming,
             )
@@ -128,12 +128,12 @@ async fn assert_minimax_request_truth(streaming: bool) {
 
     for (base_url, model) in [
         (
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_BASE_URL,
             "MiniMax-M2",
         ),
         (
             "https://gateway.example/v1",
-            codewhale_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MINIMAX_MODEL,
         ),
     ] {
         for effort in ["off", "high", "max"] {
@@ -162,8 +162,8 @@ async fn assert_minimax_request_truth(streaming: bool) {
 async fn assert_k3_request_json_route_boundaries(streaming: bool) {
     for (requested, expected) in [("off", "low"), ("high", "high"), ("max", "max")] {
         let body = capture_moonshot_chat_request(
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             Some(requested),
             streaming,
         )
@@ -185,8 +185,8 @@ async fn assert_k3_request_json_route_boundaries(streaming: bool) {
         ("max", Some(json!({"type": "enabled", "effort": "max"}))),
     ] {
         let membership = capture_moonshot_chat_request(
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some(requested),
             streaming,
         )
@@ -209,8 +209,8 @@ async fn assert_k3_request_json_route_boundaries(streaming: bool) {
     }
 
     let provider_default = capture_moonshot_chat_request(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         None,
         streaming,
     )
@@ -223,7 +223,7 @@ async fn assert_k3_request_json_route_boundaries(streaming: bool) {
 
     let neighbor = capture_moonshot_chat_request(
         "https://proxy.example/v1",
-        codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         Some("max"),
         streaming,
     )
@@ -246,7 +246,7 @@ async fn assert_k3_request_json_route_boundaries(streaming: bool) {
 
 async fn assert_kimi_code_raw_off_replays_tool_history(streaming: bool) {
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("off"),
         streaming,
     );
@@ -284,8 +284,8 @@ async fn assert_kimi_code_raw_off_replays_tool_history(streaming: bool) {
     ];
 
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -312,15 +312,15 @@ async fn assert_kimi_code_raw_off_replays_tool_history(streaming: bool) {
 
 async fn assert_kimi_code_apply_patch_schema_is_mfjs_compatible(streaming: bool) {
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         streaming,
     );
     request.tools = Some(vec![apply_patch_request_tool()]);
 
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -348,7 +348,7 @@ async fn assert_kimi_code_apply_patch_schema_is_mfjs_compatible(streaming: bool)
 // every Moonshot-routed turn.
 async fn assert_kimi_code_invalid_root_ref_drops_only_that_tool(streaming: bool) {
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         streaming,
     );
@@ -361,8 +361,8 @@ async fn assert_kimi_code_invalid_root_ref_drops_only_that_tool(streaming: bool)
     request.tool_choice = Some(json!("auto"));
 
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -382,7 +382,7 @@ async fn assert_kimi_code_invalid_root_ref_drops_only_that_tool(streaming: bool)
 
 async fn assert_kimi_code_untyped_default_drops_only_that_tool(streaming: bool) {
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         streaming,
     );
@@ -398,8 +398,8 @@ async fn assert_kimi_code_untyped_default_drops_only_that_tool(streaming: bool) 
     request.tools = Some(vec![tool]);
 
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -430,14 +430,14 @@ async fn assert_kimi_code_streams_mfjs_safe_deferred_dynamic_tool() {
     assert_eq!(tool.input_schema["properties"]["mode"]["const"], "fast");
 
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         true,
     );
     request.tools = Some(vec![tool]);
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -460,7 +460,7 @@ async fn assert_kimi_code_streams_mfjs_safe_deferred_dynamic_tool() {
         parameters["properties"]["query"].get("nullable").is_none(),
         "{parameters}"
     );
-    codewhale_models::schema_sanitize::validate_mfjs_parameters(parameters).unwrap();
+    coding_assistant_models::schema_sanitize::validate_mfjs_parameters(parameters).unwrap();
 }
 
 async fn assert_kimi_code_captures_exact_general_child_catalog() {
@@ -488,19 +488,19 @@ async fn assert_kimi_code_captures_exact_general_child_catalog() {
     // production errors remain fixed and non-secret.
     for tool in &tools {
         let mut parameters = tool.input_schema.clone();
-        codewhale_models::schema_sanitize::sanitize_for_kimi_parameters(&mut parameters)
+        coding_assistant_models::schema_sanitize::sanitize_for_kimi_parameters(&mut parameters)
             .unwrap_or_else(|error| panic!("General child tool {}: {error}", tool.name));
     }
 
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         false,
     );
     request.tools = Some(tools);
     let body = capture_moonshot_chat_request_body(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         request,
     )
     .await;
@@ -533,7 +533,7 @@ async fn assert_kimi_code_captures_exact_general_child_catalog() {
                 tool["function"]["name"]
             );
         }
-        codewhale_models::schema_sanitize::validate_mfjs_parameters(parameters).unwrap();
+        coding_assistant_models::schema_sanitize::validate_mfjs_parameters(parameters).unwrap();
     }
 }
 
@@ -576,12 +576,12 @@ async fn create_message_scenario() {
 
 #[tokio::test]
 async fn kimi_code_compaction_shape_omits_sampling_parameters_on_wire() {
-    for model in codewhale_runtime::config::KIMI_CODE_MEMBERSHIP_MODELS {
+    for model in coding_assistant_runtime::config::KIMI_CODE_MEMBERSHIP_MODELS {
         let mut request = k3_request_fixture(model, None, /*stream*/ false);
         request.temperature = Some(0.3);
         request.top_p = Some(0.8);
         let body = capture_moonshot_chat_request_body(
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
             model,
             request,
         )
@@ -600,43 +600,43 @@ async fn kimi_code_compaction_shape_omits_sampling_parameters_on_wire() {
 #[tokio::test]
 async fn selected_moonshot_k3_model_is_the_model_on_the_wire() {
     let platform = capture_moonshot_chat_request(
-        codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         Some("high"),
         false,
     )
     .await;
     assert_eq!(
         platform["model"],
-        json!(codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
+        json!(coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
         "the direct platform route must send the id the user named: {platform}"
     );
     assert_ne!(
         platform["model"],
-        json!(codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL),
+        json!(coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL),
         "an explicit selection is never replaced by the provider default: {platform}"
     );
     assert_ne!(
         platform["model"],
-        json!(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+        json!(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
         "the coding-plan id must not leak onto the platform route: {platform}"
     );
 
     let membership = capture_moonshot_chat_request(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("high"),
         false,
     )
     .await;
     assert_eq!(
         membership["model"],
-        json!(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+        json!(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
         "the Kimi Code membership route must send bare `k3`: {membership}"
     );
     assert_ne!(
         membership["model"],
-        json!(codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
+        json!(coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
         "the platform id must not leak onto the coding-plan route: {membership}"
     );
 }
@@ -703,7 +703,7 @@ async fn create_message_scenario_3() {
 async fn moonshot_drops_only_incompatible_tool() {
     for streaming in [false, true] {
         let mut request = k3_request_fixture(
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some("low"),
             streaming,
         );
@@ -719,8 +719,8 @@ async fn moonshot_drops_only_incompatible_tool() {
         request.tool_choice = Some(json!("auto"));
 
         let body = capture_moonshot_chat_request_body(
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             request,
         )
         .await;
@@ -750,12 +750,12 @@ async fn moonshot_rejects_named_choice_for_omitted_tool() {
     for streaming in [false, true] {
         let server = MockServer::start().await;
         let client = moonshot_request_boundary_client(
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             server.uri(),
         );
         let mut request = k3_request_fixture(
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some("low"),
             streaming,
         );
@@ -837,12 +837,12 @@ async fn moonshot_emits_matching_blocking_and_stream_projection_warnings() {
             .mount(&server)
             .await;
     let client = moonshot_request_boundary_client(
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         server.uri(),
     );
     let mut request = k3_request_fixture(
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         Some("low"),
         true,
     );
@@ -874,7 +874,7 @@ async fn moonshot_emits_matching_blocking_and_stream_projection_warnings() {
         .expect("projection warning precedes provider SSE")
         .expect("projection warning is not a stream error");
     let (provider, omitted_tool_names, omitted_tool_count) = match first {
-        codewhale_models::StreamEvent::ToolProjectionWarning {
+        coding_assistant_models::StreamEvent::ToolProjectionWarning {
             provider,
             omitted_tool_names,
             omitted_tool_count,
@@ -892,7 +892,7 @@ async fn moonshot_emits_matching_blocking_and_stream_projection_warnings() {
     while let Some(event) = stream.next().await {
         if matches!(
             event.expect("captured SSE response remains valid"),
-            codewhale_models::StreamEvent::ToolProjectionWarning { .. }
+            coding_assistant_models::StreamEvent::ToolProjectionWarning { .. }
         ) {
             additional_warnings += 1;
         }
@@ -930,7 +930,7 @@ fn auth_and_unknown_model_errors_name_route_host_and_key_source() {
         __cw_config_init_0_value.providers = __cw_config_init_0_1;
         __cw_config_init_0_value
     };
-    let client = CodewhaleClient::new(&config).expect("openrouter client");
+    let client = CodingAssistantClient::new(&config).expect("openrouter client");
     let auth = client
         .http_error_with_route_context(401, "Invalid API key", None, None)
         .to_string();
@@ -938,7 +938,7 @@ fn auth_and_unknown_model_errors_name_route_host_and_key_source() {
     assert!(auth.contains("openrouter.ai"), "{auth}");
     assert!(auth.contains("key source: config file"), "{auth}");
     assert!(
-        auth.contains("fix: codewhale auth set --provider openrouter"),
+        auth.contains("fix: coding-assistant auth set --provider openrouter"),
         "{auth}"
     );
     assert!(!auth.contains("or-rejected-key-1234567890"), "{auth}");
@@ -969,16 +969,16 @@ fn subscription_quota_errors_name_account_and_switch_command() {
         __cw_config_init_1_value.providers = __cw_config_init_1_1;
         __cw_config_init_1_value
     };
-    let mut client = CodewhaleClient::new(&config).expect("openrouter client");
+    let mut client = CodingAssistantClient::new(&config).expect("openrouter client");
     assert_eq!(client.subscription_limit_guidance, None);
     let body =
         r#"{"error":{"type":"usage_limit_reached","message":"The usage limit has been reached"}}"#;
     let plain = client.http_error_with_route_context(429, body, None, None);
     assert!(matches!(plain, LlmError::QuotaExhausted(_)), "{plain:?}");
-    assert!(!plain.to_string().contains("codewhale auth"), "{plain}");
+    assert!(!plain.to_string().contains("coding-assistant auth"), "{plain}");
 
-    client.subscription_limit_guidance = Some(codewhale_runtime::oauth::usage_limit_guidance(
-        codewhale_runtime::oauth::OAuthProvider::Chatgpt,
+    client.subscription_limit_guidance = Some(coding_assistant_runtime::oauth::usage_limit_guidance(
+        coding_assistant_runtime::oauth::OAuthProvider::Chatgpt,
         Some("a@example.com (plus)"),
     ));
     let guided = client
@@ -993,14 +993,14 @@ fn subscription_quota_errors_name_account_and_switch_command() {
         "{guided}"
     );
     assert!(
-        guided.contains("`/auth chatgpt` in Codewhale, or `codewhale auth chatgpt` in a shell"),
+        guided.contains("`/auth chatgpt` in Coding Assistant, or `coding-assistant auth chatgpt` in a shell"),
         "{guided}"
     );
     assert!(!guided.contains("or-quota-key-1234567890"), "{guided}");
     // Ordinary rate limits stay retryable and unannotated.
     let rate = client.http_error_with_route_context(429, "Too Many Requests", None, None);
     assert!(rate.is_retryable());
-    assert!(!rate.to_string().contains("codewhale auth"), "{rate}");
+    assert!(!rate.to_string().contains("coding-assistant auth"), "{rate}");
 }
 
 /// `auth_mode = "oauth"` alone does not mean a sign-in made the request:
@@ -1011,7 +1011,7 @@ fn xai_oauth_mode_that_fell_back_to_an_api_key_gets_no_sign_in_guidance() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let _env = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("temp home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
     let _base = crate::test_support::EnvVarGuard::remove("XAI_BASE_URL");
     let config = {
@@ -1029,10 +1029,10 @@ fn xai_oauth_mode_that_fell_back_to_an_api_key_gets_no_sign_in_guidance() {
         __cw_config_init_2_value.providers = __cw_config_init_2_1;
         __cw_config_init_2_value
     };
-    let client = CodewhaleClient::new(&config).expect("xai client");
+    let client = CodingAssistantClient::new(&config).expect("xai client");
     assert_ne!(
         client.api_key_source,
-        codewhale_runtime::config::XAI_OAUTH_KEY_SOURCE
+        coding_assistant_runtime::config::XAI_OAUTH_KEY_SOURCE
     );
     assert_eq!(client.subscription_limit_guidance, None);
     let body =
@@ -1040,7 +1040,7 @@ fn xai_oauth_mode_that_fell_back_to_an_api_key_gets_no_sign_in_guidance() {
     let error = client
         .http_error_with_route_context(402, body, None, None)
         .to_string();
-    assert!(!error.contains("codewhale auth"), "{error}");
+    assert!(!error.contains("coding-assistant auth"), "{error}");
 }
 
 fn test_id_token(email: &str) -> String {
@@ -1060,7 +1060,7 @@ fn chatgpt_quota_guidance_names_owned_grant_and_ignores_legacy_import() {
     let _env = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("temp home");
     let root = home.path().canonicalize().expect("canonical temp root");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let _access = crate::test_support::EnvVarGuard::remove("OPENAI_CODEX_ACCESS_TOKEN");
     let _legacy_access = crate::test_support::EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
     let path = root.join("legacy-auth.json");
@@ -1079,9 +1079,9 @@ fn chatgpt_quota_guidance_names_owned_grant_and_ignores_legacy_import() {
         let __cw_config_init_3_1 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::OpenaiCodex,
-                        codewhale_config::ExternalCredentialSource::CodexCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::OpenaiCodex,
+                        coding_assistant_config::ExternalCredentialSource::CodexCli,
                         path,
                     ),
                 ),
@@ -1095,16 +1095,16 @@ fn chatgpt_quota_guidance_names_owned_grant_and_ignores_legacy_import() {
         __cw_config_init_3_value
     };
     assert!(
-        CodewhaleClient::new(&config).is_err(),
+        CodingAssistantClient::new(&config).is_err(),
         "an import cannot authorize the official route"
     );
     let config_path = root.join("config.toml");
     std::fs::write(&config_path, "").unwrap();
     // Stored verified-grant fixture; OAuth signature validation has its
     // own signed-token boundary tests.
-    codewhale_runtime::oauth::activate_login(
-        codewhale_runtime::oauth::pending_login_with_id_token_for_test(
-            codewhale_runtime::oauth::OAuthProvider::Chatgpt,
+    coding_assistant_runtime::oauth::activate_login(
+        coding_assistant_runtime::oauth::pending_login_with_id_token_for_test(
+            coding_assistant_runtime::oauth::OAuthProvider::Chatgpt,
             "own-verified-access",
             "own-verified-refresh",
             Some(&test_id_token("owned@example.com")),
@@ -1113,7 +1113,7 @@ fn chatgpt_quota_guidance_names_owned_grant_and_ignores_legacy_import() {
         Some(&mut config),
     )
     .unwrap();
-    let client = CodewhaleClient::new(&config).expect("official owned ChatGPT client");
+    let client = CodingAssistantClient::new(&config).expect("official owned ChatGPT client");
     assert_eq!(client.api_key, "own-verified-access");
     let guidance = client.subscription_limit_guidance.as_deref().unwrap();
     assert!(
@@ -1142,7 +1142,7 @@ fn xai_oauth_quota_guidance_names_the_signed_in_account() {
     let _env = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("temp home");
     let root = home.path().canonicalize().expect("canonical temp root");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let _key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
     let _base = crate::test_support::EnvVarGuard::remove("XAI_BASE_URL");
     let config_path = root.join("config.toml");
@@ -1153,9 +1153,9 @@ fn xai_oauth_quota_guidance_names_the_signed_in_account() {
         __cw_config_init_4_value.provider = __cw_config_init_4_0;
         __cw_config_init_4_value
     };
-    codewhale_runtime::oauth::activate_login(
-        codewhale_runtime::oauth::pending_login_with_id_token_for_test(
-            codewhale_runtime::oauth::OAuthProvider::Xai,
+    coding_assistant_runtime::oauth::activate_login(
+        coding_assistant_runtime::oauth::pending_login_with_id_token_for_test(
+            coding_assistant_runtime::oauth::OAuthProvider::Xai,
             "xai-oauth-access",
             "xai-oauth-refresh",
             Some(&test_id_token("grok@example.com")),
@@ -1164,11 +1164,11 @@ fn xai_oauth_quota_guidance_names_the_signed_in_account() {
         Some(&mut config),
     )
     .expect("xAI login");
-    let client = CodewhaleClient::new(&config).expect("xai client");
+    let client = CodingAssistantClient::new(&config).expect("xai client");
     assert_eq!(client.api_key, "xai-oauth-access");
     assert_eq!(
         client.api_key_source,
-        codewhale_runtime::config::XAI_OAUTH_KEY_SOURCE
+        coding_assistant_runtime::config::XAI_OAUTH_KEY_SOURCE
     );
     let guidance = client
         .subscription_limit_guidance
@@ -1180,12 +1180,12 @@ fn xai_oauth_quota_guidance_names_the_signed_in_account() {
     );
     assert!(!guidance.contains("xai-oauth-"), "{guidance}");
     assert_eq!(
-        codewhale_runtime::config::resolve_credential_source(
+        coding_assistant_runtime::config::resolve_credential_source(
             &config,
             &(config).test_identity_for_kind(ProviderKind::Xai)
         )
         .source,
-        codewhale_runtime::credentials::CredentialSource::OAuth {
+        coding_assistant_runtime::credentials::CredentialSource::OAuth {
             flow: "xAI".to_string(),
             account: Some("grok@example.com".to_string()),
         }
@@ -1194,7 +1194,7 @@ fn xai_oauth_quota_guidance_names_the_signed_in_account() {
 
 /// #6715 review: a consented Grok CLI import is a sign-in the user can
 /// switch away from, and its quota error must name the account the Grok
-/// file holds (the credential this client sends), not a Codewhale-owned
+/// file holds (the credential this client sends), not a CodingAssistant-owned
 /// account that sent nothing.
 #[test]
 fn xai_quota_guidance_names_the_consented_grok_import_that_sent_the_request() {
@@ -1202,15 +1202,15 @@ fn xai_quota_guidance_names_the_consented_grok_import_that_sent_the_request() {
     let _env = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("temp home");
     let root = home.path().canonicalize().expect("canonical temp root");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let _key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
     let _base = crate::test_support::EnvVarGuard::remove("XAI_BASE_URL");
     let path = root.join("grok-auth.json");
     let token = crate::test_support::future_test_jwt("grok-cli");
     let scope = format!(
         "{}::{}",
-        codewhale_runtime::oauth::XAI_OIDC_ISSUER,
-        codewhale_runtime::oauth::GROK_OIDC_CLIENT_ID
+        coding_assistant_runtime::oauth::XAI_OIDC_ISSUER,
+        coding_assistant_runtime::oauth::GROK_OIDC_CLIENT_ID
     );
     std::fs::write(
         &path,
@@ -1219,8 +1219,8 @@ fn xai_quota_guidance_names_the_consented_grok_import_that_sent_the_request() {
                 "key": token.clone(),
                 "expires_at": (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339(),
                 "id_token": test_id_token("grok-cli@example.com"),
-                "oidc_issuer": codewhale_runtime::oauth::XAI_OIDC_ISSUER,
-                "oidc_client_id": codewhale_runtime::oauth::GROK_OIDC_CLIENT_ID,
+                "oidc_issuer": coding_assistant_runtime::oauth::XAI_OIDC_ISSUER,
+                "oidc_client_id": coding_assistant_runtime::oauth::GROK_OIDC_CLIENT_ID,
                 "auth_mode": "oidc",
             }
         }))
@@ -1234,9 +1234,9 @@ fn xai_quota_guidance_names_the_consented_grok_import_that_sent_the_request() {
             xai: ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::Xai,
-                        codewhale_config::ExternalCredentialSource::GrokCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::Xai,
+                        coding_assistant_config::ExternalCredentialSource::GrokCli,
                         path.clone(),
                     ),
                 ),
@@ -1249,11 +1249,11 @@ fn xai_quota_guidance_names_the_consented_grok_import_that_sent_the_request() {
         __cw_config_init_5_value.providers = __cw_config_init_5_1;
         __cw_config_init_5_value
     };
-    let client = CodewhaleClient::new(&config).expect("xai client");
+    let client = CodingAssistantClient::new(&config).expect("xai client");
     assert_eq!(client.api_key, token);
     assert_eq!(
         client.api_key_source,
-        codewhale_runtime::config::XAI_OAUTH_KEY_SOURCE
+        coding_assistant_runtime::config::XAI_OAUTH_KEY_SOURCE
     );
     let guidance = client
         .subscription_limit_guidance
@@ -1273,7 +1273,7 @@ fn chatgpt_process_token_cannot_replace_owned_grant_or_account_guidance() {
     let _env = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("temp home");
     let root = home.path().canonicalize().expect("canonical temp root");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let token = crate::test_support::future_test_jwt("process-token");
     let _access = crate::test_support::EnvVarGuard::set("OPENAI_CODEX_ACCESS_TOKEN", &token);
     let _legacy_access = crate::test_support::EnvVarGuard::remove("CODEX_ACCESS_TOKEN");
@@ -1283,15 +1283,15 @@ fn chatgpt_process_token_cannot_replace_owned_grant_or_account_guidance() {
         __cw_config_init_6_value.provider = __cw_config_init_6_0;
         __cw_config_init_6_value
     };
-    assert!(CodewhaleClient::new(&config).is_err());
-    let own = codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-    let client = CodewhaleClient::new(&config).expect("official ChatGPT client");
+    assert!(CodingAssistantClient::new(&config).is_err());
+    let own = coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+    let client = CodingAssistantClient::new(&config).expect("official ChatGPT client");
     assert_eq!(client.api_key, own);
     assert_ne!(client.api_key, token);
     assert!(client.subscription_limit_guidance.is_some());
 }
 
-fn concentrate_client(server: &MockServer, model: &str) -> CodewhaleClient {
+fn concentrate_client(server: &MockServer, model: &str) -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let config = {
         let __cw_config_init_7_0 = Some("concentrate".to_string());
@@ -1309,7 +1309,7 @@ fn concentrate_client(server: &MockServer, model: &str) -> CodewhaleClient {
         __cw_config_init_7_value.providers = __cw_config_init_7_1;
         __cw_config_init_7_value
     };
-    CodewhaleClient::new(&config).expect("Concentrate client should resolve its route")
+    CodingAssistantClient::new(&config).expect("Concentrate client should resolve its route")
 }
 
 /// The documented Concentrate stream: `event:`-typed `response.*` frames
@@ -1366,7 +1366,7 @@ async fn concentrate_responses_request_matches_the_documented_contract() {
     assert_eq!(
         responses_api_url(
             DEFAULT_CONCENTRATE_BASE_URL,
-            codewhale_config::responses_dialect::ResponsesPathPolicy::VersionedResponses,
+            coding_assistant_config::responses_dialect::ResponsesPathPolicy::VersionedResponses,
         ),
         "https://api.concentrate.ai/v1/responses",
         "the official base URL maps to the documented Responses endpoint"
@@ -1450,19 +1450,19 @@ async fn concentrate_error_bodies_surface_verbatim_and_classify() {
         (
             401,
             r#"{"error":"Unauthorized","message":"Invalid API key"}"#,
-            codewhale_error_taxonomy::ErrorCategory::Authentication,
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication,
             "Invalid API key",
         ),
         (
             402,
             r#"{"error":"Insufficient funds","message":"Your account has insufficient credits. Please add credits to continue."}"#,
-            codewhale_error_taxonomy::ErrorCategory::RateLimit,
+            coding_assistant_error_taxonomy::ErrorCategory::RateLimit,
             "insufficient credits",
         ),
         (
             400,
             r#"{"error":"Bad Request","message":"Invalid model name: 'invalid-model-xyz'"}"#,
-            codewhale_error_taxonomy::ErrorCategory::InvalidInput,
+            coding_assistant_error_taxonomy::ErrorCategory::InvalidInput,
             "Invalid model name",
         ),
     ] {
@@ -1495,7 +1495,7 @@ async fn concentrate_error_bodies_surface_verbatim_and_classify() {
             "HTTP {status}: message must carry the documented text, got: {message}"
         );
         assert_eq!(
-            codewhale_error_taxonomy::classify_error_message(&message),
+            coding_assistant_error_taxonomy::classify_error_message(&message),
             expected,
             "HTTP {status}: {message}"
         );
@@ -1504,7 +1504,7 @@ async fn concentrate_error_bodies_surface_verbatim_and_classify() {
 
 #[tokio::test]
 async fn cysuo_discovers_models_with_bearer_auth() {
-    let row = codewhale_config::descriptors::bundled_provider_descriptor("cysuo").unwrap();
+    let row = coding_assistant_config::descriptors::bundled_provider_descriptor("cysuo").unwrap();
     assert!(provider_api_key_verification_is_observed_for_route(
         ProviderKind::Custom,
         &row.base_url
@@ -1546,7 +1546,7 @@ async fn concentrate_health_check_does_not_treat_unauthenticated_models_as_key_p
     assert!(!provider_api_key_verification_is_observed(
         ProviderKind::Concentrate
     ));
-    let runcrate = codewhale_config::descriptors::provider_descriptor("runcrate").unwrap();
+    let runcrate = coding_assistant_config::descriptors::provider_descriptor("runcrate").unwrap();
     assert!(!provider_api_key_verification_is_observed_for_route(
         ProviderKind::Custom,
         &runcrate.base_url
@@ -1614,17 +1614,17 @@ async fn concentrate_live_catalog_is_provider_scoped_and_marks_the_default() {
     assert!(matches!(unknown.source, CatalogSource::Live { .. }));
 }
 
-/// A Codewhale-route client pointed at a loopback stub.
+/// A CodingAssistant-route client pointed at a loopback stub.
 ///
 /// `base_url` goes through the provider table rather than
-/// `CODEWHALE_API_BASE` so the test does not mutate process env, but it
+/// `CODING_ASSISTANT_API_BASE` so the test does not mutate process env, but it
 /// exercises the same "declared origin" path: the key must follow the
 /// route to whatever origin the operator pointed it at.
-fn codewhale_client(server: &MockServer, model: &str) -> CodewhaleClient {
+fn coding_assistant_client(server: &MockServer, model: &str) -> CodingAssistantClient {
     let config = {
-        let __cw_config_init_8_0 = Some("codewhale".to_string());
+        let __cw_config_init_8_0 = Some("coding-assistant".to_string());
         let __cw_config_init_8_1 = Some(ProvidersConfig {
-            codewhale: ProviderConfig {
+            coding_assistant: ProviderConfig {
                 api_key: Some("cwc_key_test_value".to_string()),
                 base_url: Some(server.uri()),
                 model: Some(model.to_string()),
@@ -1637,12 +1637,12 @@ fn codewhale_client(server: &MockServer, model: &str) -> CodewhaleClient {
         __cw_config_init_8_value.providers = __cw_config_init_8_1;
         __cw_config_init_8_value
     };
-    CodewhaleClient::new(&config).expect("Codewhale client should resolve its model route")
+    CodingAssistantClient::new(&config).expect("Coding Assistant client should resolve its model route")
 }
 
 /// The account key must ride as `Authorization: Bearer` and never as
 /// `x-api-key`, on both protocols the account API serves.
-fn assert_codewhale_bearer(request: &wiremock::Request) {
+fn assert_coding_assistant_bearer(request: &wiremock::Request) {
     assert_eq!(
         request
             .headers
@@ -1652,12 +1652,12 @@ fn assert_codewhale_bearer(request: &wiremock::Request) {
     );
     assert!(
         request.headers.get("x-api-key").is_none(),
-        "the Codewhale API does not accept x-api-key"
+        "the Coding Assistant API does not accept x-api-key"
     );
 }
 
 #[tokio::test]
-async fn codewhale_chat_request_carries_the_account_bearer() {
+async fn coding_assistant_chat_request_carries_the_account_bearer() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/v1/chat/completions"))
@@ -1676,16 +1676,16 @@ async fn codewhale_chat_request_carries_the_account_bearer() {
         .mount(&server)
         .await;
 
-    let client = codewhale_client(&server, "deepseek/deepseek-v4-pro");
+    let client = coding_assistant_client(&server, "deepseek/deepseek-v4-pro");
     assert_eq!(client.wire_format, WireFormat::ChatCompletions);
     client
         .create_message(minimal_zen_request("deepseek/deepseek-v4-pro"))
         .await
-        .expect("Codewhale chat request should succeed");
+        .expect("Coding Assistant chat request should succeed");
 
     let requests = server.received_requests().await.expect("recorded request");
     assert_eq!(requests.len(), 1);
-    assert_codewhale_bearer(&requests[0]);
+    assert_coding_assistant_bearer(&requests[0]);
     let body: Value = serde_json::from_slice(&requests[0].body).expect("chat JSON body");
     // Model ids reach the account API exactly as its catalog returns them.
     assert_eq!(
@@ -1695,7 +1695,7 @@ async fn codewhale_chat_request_carries_the_account_bearer() {
 }
 
 #[tokio::test]
-async fn codewhale_messages_request_carries_the_account_bearer_not_x_api_key() {
+async fn coding_assistant_messages_request_carries_the_account_bearer_not_x_api_key() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/v1/messages"))
@@ -1713,16 +1713,16 @@ async fn codewhale_messages_request_carries_the_account_bearer_not_x_api_key() {
         .mount(&server)
         .await;
 
-    let client = codewhale_client(&server, "anthropic/claude-sonnet-5");
+    let client = coding_assistant_client(&server, "anthropic/claude-sonnet-5");
     assert_eq!(client.wire_format, WireFormat::AnthropicMessages);
     client
         .create_message(minimal_zen_request("anthropic/claude-sonnet-5"))
         .await
-        .expect("Codewhale messages request should succeed");
+        .expect("Coding Assistant messages request should succeed");
 
     let requests = server.received_requests().await.expect("recorded request");
     assert_eq!(requests.len(), 1);
-    assert_codewhale_bearer(&requests[0]);
+    assert_coding_assistant_bearer(&requests[0]);
     assert_eq!(
         requests[0]
             .headers

@@ -408,7 +408,7 @@ exports.PetEngineTelemetry = PetEngineTelemetry;
 };
 factories["pet-sim"]=function(exports,require){
 "use strict";
-// PetSim — the portable core of the Codewhale pet.
+// PetSim — the portable core of the Coding Assistant pet.
 //
 // This is a faithful, DOM-free port of the consort study's particle engine
 // (grammar.js). The same code — same constants, same order of operations — is
@@ -882,7 +882,7 @@ function decodePetJSONL(text) {
 const order = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const keyOf = (e) => JSON.stringify([e.traceId, e.id]);
 const isContainer = (e) => e.attributes['whalesong.container'] === true
-    || e.attributes['codewhale.container'] === true;
+    || e.attributes['coding-assistant.container'] === true;
 /** Compile a single trace. Unknown-duration spans provide onsets, not occupancy.
  * Updates of the same trace/id replace earlier snapshots rather than double count.
  * An endpoint onset gets its own bucket; intervals use [start, end). */

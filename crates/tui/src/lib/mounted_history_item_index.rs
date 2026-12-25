@@ -22,7 +22,7 @@ async fn held_session(
     let id = source(&manager, workspace)?.0.metadata.id;
     resume(cli, workspace, &id).await?;
     let saved = manager
-        .load_session_snapshot_bounded(&id, codewhale_protocol::MAX_CANONICAL_HISTORY_BYTES)?;
+        .load_session_snapshot_bounded(&id, coding_assistant_protocol::MAX_CANONICAL_HISTORY_BYTES)?;
     let store = saved
         .metadata
         .runtime_store
@@ -60,11 +60,11 @@ fn stored_items(store: &Path) -> Result<usize> {
 #[tokio::test]
 async fn mounted_resume_saves_the_item_index_for_the_next_launch() -> Result<()> {
     let _env = lock_test_env();
-    let _runtime_override = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _runtime_override = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy_runtime_override = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     std::fs::create_dir(&workspace)?;
     let cli = cli(&workspace);
@@ -104,11 +104,11 @@ async fn mounted_resume_saves_the_item_index_for_the_next_launch() -> Result<()>
 #[tokio::test]
 async fn mounted_resume_needs_no_item_records_to_admit_a_settled_thread() -> Result<()> {
     let _env = lock_test_env();
-    let _runtime_override = EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _runtime_override = EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy_runtime_override = EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
     let temp = tempfile::tempdir()?;
     let root = temp.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     std::fs::create_dir(&workspace)?;
     let cli = cli(&workspace);

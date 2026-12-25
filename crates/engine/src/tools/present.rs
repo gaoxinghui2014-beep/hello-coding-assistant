@@ -186,7 +186,7 @@ async fn hash_verified_file(
         }
         Ok((
             bytes,
-            codewhale_runtime::hashing::hex_bytes(hasher.finalize()),
+            coding_assistant_runtime::hashing::hex_bytes(hasher.finalize()),
             fd_path,
         ))
     })
@@ -214,8 +214,8 @@ mod tests {
         let cw_home = ws_canon.join("cw-home");
         fs::create_dir_all(&cw_home).expect("mkdir cw-home");
         fs::create_dir_all(ws_canon.join("subdir")).expect("mkdir subdir");
-        let _cw_home_guard = EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _cfg_guard = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _cw_home_guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _cfg_guard = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_cfg_guard = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         fs::write(ws_canon.join("report.txt"), "hello world\n").expect("write report");
@@ -232,7 +232,7 @@ mod tests {
         assert_eq!(entry["bytes"], json!(12));
         assert_eq!(
             entry["sha256"],
-            json!(codewhale_runtime::hashing::sha256_hex(b"hello world\n"))
+            json!(coding_assistant_runtime::hashing::sha256_hex(b"hello world\n"))
         );
 
         let missing_err = PresentTool

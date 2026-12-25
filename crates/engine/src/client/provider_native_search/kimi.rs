@@ -10,8 +10,8 @@ use super::{
     citation_from_url, citations_from_text, finish_reason_is_length, joined_answer, push_citation,
 };
 use crate::client::api_url;
-use codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL;
-use codewhale_runtime::config::moonshot_base_url_is_exact_kimi_code;
+use coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL;
+use coding_assistant_runtime::config::moonshot_base_url_is_exact_kimi_code;
 
 const MAX_NATIVE_SEARCH_ROUNDS: usize = 4;
 const MAX_NATIVE_SEARCH_TOOL_CALLS: usize = 8;
@@ -326,7 +326,7 @@ fn parse_final_message(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+    use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
     use wiremock::matchers::{body_partial_json, body_string_contains, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -449,7 +449,7 @@ mod tests {
             __cw_config_init_0_value
         };
         let client = ProviderNativeSearchClient::new(
-            crate::client::CodewhaleClient::new(&config).expect("test Moonshot client"),
+            crate::client::CodingAssistantClient::new(&config).expect("test Moonshot client"),
         )
         .expect("Moonshot native adapter");
         let route_cap = client
@@ -481,7 +481,7 @@ mod tests {
             __cw_config_init_1_value
         };
         let client = ProviderNativeSearchClient::new(
-            crate::client::CodewhaleClient::new(&config).expect("test Moonshot client"),
+            crate::client::CodingAssistantClient::new(&config).expect("test Moonshot client"),
         )
         .expect("Moonshot native adapter");
         let expected_completion_tokens = client

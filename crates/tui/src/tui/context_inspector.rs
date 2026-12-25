@@ -19,19 +19,19 @@ use crate::tui::views::rounded::{
     pad_selected_line, render_rounded_footer, render_rounded_surface,
 };
 use crate::tui::views::{ActionHint, ModalKind, ModalView, ViewAction, ViewEvent};
-use codewhale_core::ContextReferenceSource;
-use codewhale_engine::compaction::{
+use coding_assistant_core::ContextReferenceSource;
+use coding_assistant_engine::compaction::{
     CompactionPath, estimate_input_tokens_for_pressure, inspect_compaction_keep,
     last_round_kept_count, last_round_start, pinned_anchors_text,
 };
-use codewhale_engine::session_manager::SessionContextReference;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_models::{SystemPrompt, Tool};
-use codewhale_palette as palette;
-use codewhale_runtime::context_budget::{
+use coding_assistant_engine::session_manager::SessionContextReference;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_models::{SystemPrompt, Tool};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::context_budget::{
     CONTEXT_CRITICAL_THRESHOLD_PERCENT, CONTEXT_WARNING_THRESHOLD_PERCENT,
 };
-use codewhale_tui_kit::menu_style;
+use coding_assistant_tui_kit::menu_style;
 
 /// Marker used by per-turn working-set metadata. Replicated here so the
 /// context inspector can distinguish stable prompt blocks from volatile
@@ -46,7 +46,7 @@ const SCHEMA_TOKEN_DIVISOR: usize = 4;
 const SYSTEM_LAYER_MARKERS: &[(&str, &str, PromptLayerKind)] = &[
     (
         "Bundled constitution",
-        "## Codewhale",
+        "## Coding Assistant",
         PromptLayerKind::Static,
     ),
     ("Language policy", "## Language", PromptLayerKind::Static),
@@ -57,7 +57,7 @@ const SYSTEM_LAYER_MARKERS: &[(&str, &str, PromptLayerKind)] = &[
     ),
     (
         "Repository constitution",
-        "<codewhale_repo_constitution",
+        "<coding_assistant_repo_constitution",
         PromptLayerKind::Static,
     ),
     (
@@ -133,10 +133,10 @@ struct PromptTextLayer<'a> {
 }
 
 fn context_window_source_label(
-    source: codewhale_engine::route_runtime::ContextWindowSource,
+    source: coding_assistant_engine::route_runtime::ContextWindowSource,
     locale: Locale,
 ) -> Cow<'static, str> {
-    use codewhale_engine::route_runtime::ContextWindowSource;
+    use coding_assistant_engine::route_runtime::ContextWindowSource;
     if locale == Locale::En {
         return Cow::Owned(source.display_label());
     }
@@ -190,14 +190,14 @@ pub fn build_context_inspector_text(app: &App, locale: Locale) -> String {
         out,
         "{}: {}",
         tr(locale, MessageId::CtxInspWorkspace),
-        codewhale_util::utils::display_path(&app.workspace)
+        coding_assistant_util::utils::display_path(&app.workspace)
     );
     if let Some(session_id) = app.current_session_id.as_deref() {
         let _ = writeln!(
             out,
             "{}: {}",
             tr(locale, MessageId::CtxInspSession),
-            codewhale_engine::session_manager::truncate_id(session_id)
+            coding_assistant_engine::session_manager::truncate_id(session_id)
         );
     }
     // Real provider-token cache hit rate from the same records /cache
@@ -276,7 +276,7 @@ pub fn build_context_inspector_text(app: &App, locale: Locale) -> String {
         .api_messages
         .iter()
         .rev()
-        .find_map(codewhale_engine::runtime_handoff::constitution_display)
+        .find_map(coding_assistant_engine::runtime_handoff::constitution_display)
     {
         let source = match record
             .split_once("\n\n")
@@ -362,7 +362,7 @@ fn compaction_assistant_clause(kept: bool, locale: Locale) -> Cow<'static, str> 
     }
 }
 
-fn last_round_messages(messages: &[codewhale_models::Message]) -> &[codewhale_models::Message] {
+fn last_round_messages(messages: &[coding_assistant_models::Message]) -> &[coding_assistant_models::Message] {
     let start = last_round_start(messages).min(messages.len());
     &messages[start..]
 }
@@ -592,7 +592,7 @@ fn push_references(out: &mut String, references: &[SessionContextReference], loc
     let _ = writeln!(out, "{}", tr(locale, MessageId::CtxInspReferences));
     let _ = writeln!(out, "----------");
 
-    let reference_key = |reference: &codewhale_core::ContextReference| {
+    let reference_key = |reference: &coding_assistant_core::ContextReference| {
         format!(
             "{:?}:{:?}:{}:{}",
             reference.source, reference.kind, reference.target, reference.label
@@ -734,7 +734,7 @@ fn push_tool_schema_costs(out: &mut String, app: &App, locale: Locale) {
 
     let mut built_in: Vec<(String, usize)> = catalog
         .iter()
-        .filter(|tool| !codewhale_engine::mcp::McpPool::is_mcp_tool(&tool.name))
+        .filter(|tool| !coding_assistant_engine::mcp::McpPool::is_mcp_tool(&tool.name))
         .map(|tool| (tool.name.clone(), tool_schema_tokens(tool)))
         .collect();
     built_in.sort_by(|left, right| right.1.cmp(&left.1).then_with(|| left.0.cmp(&right.0)));
@@ -806,7 +806,7 @@ pub(crate) struct ContextInspectorView {
     used: usize,
     max: u32,
     percent: f64,
-    window_source: codewhale_engine::route_runtime::ContextWindowSource,
+    window_source: coding_assistant_engine::route_runtime::ContextWindowSource,
     model: String,
     workspace: String,
     restored_window: Option<String>,
@@ -856,7 +856,7 @@ impl ContextInspectorView {
         self.window_source = app.effective_context_window_source();
         self.model = app.model_display_label();
         self.restored_window = restored_window_label(app, app.ui_locale);
-        self.workspace = codewhale_util::utils::display_path(&app.workspace);
+        self.workspace = coding_assistant_util::utils::display_path(&app.workspace);
         self.auto_compact = app.auto_compact;
         self.compact_threshold_tokens = app.compact_threshold;
         self.threshold = if app.auto_compact && max > 0 {
@@ -1093,15 +1093,15 @@ impl ModalView for ContextInspectorView {
         self.hitboxes.borrow_mut().clear();
         for (idx, row) in self.rows.iter().enumerate() {
             let selected = idx == self.selected;
-            let marker = codewhale_tui_kit::glyphs::selection_marker(selected);
+            let marker = coding_assistant_tui_kit::glyphs::selection_marker(selected);
             let value = tr(self.locale, MessageId::CtxInspRowTokens)
                 .replace("{tokens}", &row.tokens.to_string())
                 .replace("{percent}", &format!("{:.1}", row.percent));
-            let value_width = codewhale_tui_kit::ui_text::text_display_width(&value);
+            let value_width = coding_assistant_tui_kit::ui_text::text_display_width(&value);
             let label_width = width.saturating_sub(value_width + 5);
-            let label = codewhale_tui_kit::ui_text::semantic_truncate(&row.label, label_width);
+            let label = coding_assistant_tui_kit::ui_text::semantic_truncate(&row.label, label_width);
             let gap = width.saturating_sub(
-                codewhale_tui_kit::ui_text::text_display_width(&label) + value_width + 3,
+                coding_assistant_tui_kit::ui_text::text_display_width(&label) + value_width + 3,
             );
             let y = content
                 .y
@@ -1133,7 +1133,7 @@ impl ModalView for ContextInspectorView {
         if let Some(y) = meter_row_y
             && self.rows.len() >= 2
         {
-            use codewhale_ratatui::{
+            use coding_assistant_ratatui::{
                 Caps, MeterSegment, Paint, Role, SegmentedMeter, Theme, color::ColorDepth,
                 detect::Appearance,
             };
@@ -1176,8 +1176,8 @@ impl ModalView for ContextInspectorView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_models::Role;
+    use coding_assistant_runtime::config::Config;
 
     #[test]
     fn short_tool_id_never_panics_on_multibyte() {
@@ -1192,13 +1192,13 @@ mod tests {
 
     use crate::tui::app::TuiOptions;
     use crate::tui::history::HistoryCell;
-    use codewhale_core::{ContextReference, ContextReferenceKind, ContextReferenceSource};
-    use codewhale_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
-    use codewhale_engine::session_manager::SessionContextReference;
-    use codewhale_models::{ContentBlock, Message, Tool};
+    use coding_assistant_core::{ContextReference, ContextReferenceKind, ContextReferenceSource};
+    use coding_assistant_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
+    use coding_assistant_engine::session_manager::SessionContextReference;
+    use coding_assistant_models::{ContentBlock, Message, Tool};
     use std::path::PathBuf;
 
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     #[test]
     fn reference_overflow_counts_only_distinct_references() {
@@ -1236,7 +1236,7 @@ mod tests {
         // Pin the route identity: App::new consults the developer's real
         // saved settings, so on a machine with customized provider/model
         // the context-window assertions computed against a different route.
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app.auto_model = false;
         app.last_effective_model = None;
         app.active_route_limits = None;
@@ -1451,16 +1451,16 @@ mod tests {
         app.model = "auto".to_string();
         app.auto_model = true;
         app.last_effective_model = Some("deepseek-v4-pro".to_string());
-        app.last_effective_provider = Some(codewhale_config::ProviderKind::Deepseek);
+        app.last_effective_provider = Some(coding_assistant_config::ProviderKind::Deepseek);
         app.last_effective_provider_identity = Some("deepseek".into());
         app.last_effective_budget = Some(crate::tui::app::AutoRouteBudget {
-            provider: codewhale_config::ProviderKind::Deepseek,
+            provider: coding_assistant_config::ProviderKind::Deepseek,
             provider_identity: "deepseek".into(),
             model: "deepseek-v4-pro".into(),
             limits: None,
-            window: codewhale_engine::route_runtime::ContextWindowResolution {
+            window: coding_assistant_engine::route_runtime::ContextWindowResolution {
                 tokens: 1_000_000,
-                source: codewhale_engine::route_runtime::ContextWindowSource::Catalog,
+                source: coding_assistant_engine::route_runtime::ContextWindowSource::Catalog,
             },
             restored: false,
         });
@@ -1481,11 +1481,11 @@ mod tests {
     #[test]
     fn inspector_blocks_format_shows_stable_prefix_and_working_set() {
         let mut app = test_app();
-        use codewhale_models::SystemBlock;
+        use coding_assistant_models::SystemBlock;
         app.system_prompt = Some(SystemPrompt::Blocks(vec![
             SystemBlock {
                 block_type: "text".to_string(),
-                text: "## Stable Base\n\nYou are CodeWhale.".to_string(),
+                text: "## Stable Base\n\nYou are Coding Assistant.".to_string(),
                 cache_control: None,
             },
             SystemBlock {
@@ -1522,7 +1522,7 @@ mod tests {
     #[test]
     fn inspector_blocks_without_working_set_shows_stable_only() {
         let mut app = test_app();
-        use codewhale_models::SystemBlock;
+        use coding_assistant_models::SystemBlock;
         app.system_prompt = Some(SystemPrompt::Blocks(vec![
             SystemBlock {
                 block_type: "text".to_string(),
@@ -1545,7 +1545,7 @@ mod tests {
     fn inspector_text_prompt_shows_layer_map() {
         let mut app = test_app();
         app.system_prompt = Some(SystemPrompt::Text(
-            "## Codewhale\nBundled base law.\n\n## Language\nUse English.\n\n## Output Formatting\nBe clear.\n\n<codewhale_repo_constitution>\nRepo law\n</codewhale_repo_constitution>\n\n<project_instructions source=\"AGENTS.md\">\nRules\n</project_instructions>\n\n## Project Context Pack\n{}\n\n## Environment\n- lang: en\n\n## Skills\n- rust\n\n## Core Execution\nInspect, edit, verify.\n\n## Compact\nTemplate\n\n## Repo Working Set\nsrc/".to_string(),
+            "## CodingAssistant\nBundled base law.\n\n## Language\nUse English.\n\n## Output Formatting\nBe clear.\n\n<coding_assistant_repo_constitution>\nRepo law\n</coding_assistant_repo_constitution>\n\n<project_instructions source=\"AGENTS.md\">\nRules\n</project_instructions>\n\n## Project Context Pack\n{}\n\n## Environment\n- lang: en\n\n## Skills\n- rust\n\n## Core Execution\nInspect, edit, verify.\n\n## Compact\nTemplate\n\n## Repo Working Set\nsrc/".to_string(),
         ));
 
         let text = build_context_inspector_text(&app, Locale::En);
@@ -1568,7 +1568,7 @@ mod tests {
     #[test]
     fn inspector_text_prompt_without_markers_shows_single_blob() {
         let mut app = test_app();
-        app.system_prompt = Some(SystemPrompt::Text("You are CodeWhale.".to_string()));
+        app.system_prompt = Some(SystemPrompt::Text("You are Coding Assistant.".to_string()));
 
         let text = build_context_inspector_text(&app, Locale::En);
         assert!(text.contains("Single text blob"));
@@ -1577,12 +1577,12 @@ mod tests {
 
     #[test]
     fn inspector_localizes_to_zh_hans() {
-        use codewhale_models::SystemBlock;
+        use coding_assistant_models::SystemBlock;
         let mut app = test_app();
         app.system_prompt = Some(SystemPrompt::Blocks(vec![
             SystemBlock {
                 block_type: "text".to_string(),
-                text: "## Base\nYou are CodeWhale.".to_string(),
+                text: "## Base\nYou are Coding Assistant.".to_string(),
                 cache_control: None,
             },
             SystemBlock {
@@ -1649,7 +1649,7 @@ mod tests {
         assert_eq!(estimated_only, estimated);
         assert_ne!(
             estimated_only,
-            codewhale_engine::compaction::estimate_input_tokens_conservative(
+            coding_assistant_engine::compaction::estimate_input_tokens_conservative(
                 &app.api_messages,
                 app.system_prompt.as_ref()
             )
@@ -1659,10 +1659,10 @@ mod tests {
     #[test]
     fn inspector_rows_name_compaction_and_anchors() {
         let mut app = test_app();
-        app.last_compaction = Some(codewhale_engine::compaction::LastCompactionSnapshot {
+        app.last_compaction = Some(coding_assistant_engine::compaction::LastCompactionSnapshot {
             auto: true,
-            coverage: codewhale_engine::compaction::CompactionCoverage {
-                path: codewhale_engine::compaction::CompactionPath::Summary,
+            coverage: coding_assistant_engine::compaction::CompactionCoverage {
+                path: coding_assistant_engine::compaction::CompactionPath::Summary,
                 last_round_messages: 4,
                 last_round_tool_results: 1,
                 last_round_assistant: true,
@@ -1737,12 +1737,12 @@ mod tests {
 
     #[test]
     fn chatgpt_models_contract_propagates_verified_context_and_surfaces_unverified_fallback() {
-        let _lock = codewhale_engine::test_support::lock_test_env();
+        let _lock = coding_assistant_engine::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("tempdir");
         let root = home.path().canonicalize().expect("canonical tempdir");
-        let _home = codewhale_engine::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = coding_assistant_engine::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
 
-        let parsed = codewhale_engine::client::parse_models_response_for_provider(
+        let parsed = coding_assistant_engine::client::parse_models_response_for_provider(
             r#"{"models":[
                 {
                     "slug":"gpt-6.2-sol",
@@ -1778,14 +1778,14 @@ mod tests {
                     "context_window":99000000
                 }
             ]}"#,
-            codewhale_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ProviderKind::OpenaiCodex,
         )
         .expect("parse ChatGPT models");
 
         let metadata: Vec<_> = parsed
             .into_iter()
             .map(
-                |model| codewhale_runtime::codex_model_roster::CodexModelMetadata {
+                |model| coding_assistant_runtime::codex_model_roster::CodexModelMetadata {
                     id: model.id,
                     display_name: model.display_name,
                     context_window: model.context_window,
@@ -1805,35 +1805,35 @@ mod tests {
         assert_eq!(metadata[3].context_window, None);
 
         let mut config = Config::default();
-        config.provider = Some(codewhale_config::ProviderKind::OpenaiCodex.as_str().into());
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+        config.provider = Some(coding_assistant_config::ProviderKind::OpenaiCodex.as_str().into());
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
             .expect("test ChatGPT grant");
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
             &config, metadata,
         )
         .expect("install roster");
 
-        let roster = codewhale_engine::codex_model_cache::model_roster_for(&config);
+        let roster = coding_assistant_engine::codex_model_cache::model_roster_for(&config);
         assert_eq!(
             roster.metadata_for("gpt-6.2-sol").unwrap().efforts,
             vec!["low", "medium", "high", "xhigh", "max", "ultra"]
         );
 
-        let sol_route = codewhale_engine::route_runtime::resolve_runtime_route(
+        let sol_route = coding_assistant_engine::route_runtime::resolve_runtime_route(
             &config,
-            codewhale_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ProviderKind::OpenaiCodex,
             Some("gpt-6.2-sol"),
         )
         .expect("resolve gpt-6.2-sol");
         assert_eq!(sol_route.context_window.tokens, 500_000);
         assert_eq!(
             sol_route.context_window.source,
-            codewhale_engine::route_runtime::ContextWindowSource::ProviderReported
+            coding_assistant_engine::route_runtime::ContextWindowSource::ProviderReported
         );
         assert!(sol_route.context_window.source.is_verified());
 
         let inventory =
-            codewhale_engine::model_inventory::ModelInventory::from_config(&config).unwrap();
+            coding_assistant_engine::model_inventory::ModelInventory::from_config(&config).unwrap();
         let sol_candidate = inventory
             .candidates
             .iter()
@@ -1843,7 +1843,7 @@ mod tests {
         assert!(!sol_candidate.context_window_unverified);
 
         let mut app = test_app();
-        app.api_provider = codewhale_config::ProviderKind::OpenaiCodex;
+        app.api_provider = coding_assistant_config::ProviderKind::OpenaiCodex;
         app.model = "gpt-6.2-sol".to_string();
         app.last_billed_input_tokens = Some(20_546);
         app.set_active_route_resolution(
@@ -1874,16 +1874,16 @@ mod tests {
             "gpt-zero-window",
             "gpt-oversize-window",
         ] {
-            let fallback_route = codewhale_engine::route_runtime::resolve_runtime_route(
+            let fallback_route = coding_assistant_engine::route_runtime::resolve_runtime_route(
                 &config,
-                codewhale_config::ProviderKind::OpenaiCodex,
+                coding_assistant_config::ProviderKind::OpenaiCodex,
                 Some(fallback_id),
             )
             .expect("resolve fallback ChatGPT route");
             assert_eq!(fallback_route.context_window.tokens, 128_000);
             assert_eq!(
                 fallback_route.context_window.source,
-                codewhale_engine::route_runtime::ContextWindowSource::Fallback
+                coding_assistant_engine::route_runtime::ContextWindowSource::Fallback
             );
             assert!(!fallback_route.context_window.source.is_verified());
 
@@ -1946,9 +1946,9 @@ mod tests {
 
     #[test]
     fn context_inspector_segmented_meter_renders_unicode_eighths_and_threshold_tick() {
-        let _lock = codewhale_engine::test_support::lock_test_env();
-        let _no_color = codewhale_engine::test_support::EnvVarGuard::remove("NO_COLOR");
-        let _ascii = codewhale_engine::test_support::EnvVarGuard::remove("CODEWHALE_ASCII_SAFE");
+        let _lock = coding_assistant_engine::test_support::lock_test_env();
+        let _no_color = coding_assistant_engine::test_support::EnvVarGuard::remove("NO_COLOR");
+        let _ascii = coding_assistant_engine::test_support::EnvVarGuard::remove("CODING_ASSISTANT_ASCII_SAFE");
 
         let mut app = test_app();
         app.auto_compact = true;
@@ -1981,8 +1981,8 @@ mod tests {
 
     #[test]
     fn context_inspector_segmented_meter_falls_back_to_ascii_under_no_color() {
-        let _lock = codewhale_engine::test_support::lock_test_env();
-        let _no_color = codewhale_engine::test_support::EnvVarGuard::set("NO_COLOR", "1");
+        let _lock = coding_assistant_engine::test_support::lock_test_env();
+        let _no_color = coding_assistant_engine::test_support::EnvVarGuard::set("NO_COLOR", "1");
 
         let mut app = test_app();
         app.auto_compact = true;

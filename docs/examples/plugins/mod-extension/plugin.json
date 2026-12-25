@@ -5,7 +5,7 @@
   "description": "An explicit counter mod with scoped admission, prompt instructions and owner-local state.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": { "path": "mod.mjs" }
     }
   }

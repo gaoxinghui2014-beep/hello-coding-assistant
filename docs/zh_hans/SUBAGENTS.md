@@ -23,7 +23,7 @@ Fleet 角色是委派工作面向用户的词汇：父智能体通过 `agent` �
 
 ## 维护者姿态
 
-子智能体帮助 Codewhale 更快推进，但维护者的决策仍归父智能体所有。用子智能体收集证据、审查补丁、运行验证，同时保持 [`AGENT_ETHOS.md`](AGENT_ETHOS.md) 中的社区姿态：issue 是开放的接收入口，贡献者的工作需要明确的署名。
+子智能体帮助 Coding Assistant 更快推进，但维护者的决策仍归父智能体所有。用子智能体收集证据、审查补丁、运行验证，同时保持 [`AGENT_ETHOS.md`](AGENT_ETHOS.md) 中的社区姿态：issue 是开放的接收入口，贡献者的工作需要明确的署名。
 
 当子智能体审查社区贡献时，父智能体在合入、关闭或搁置该贡献之前，仍应亲自检查 diff、关联 issue、测试和 CI。子智能体的结果是一份工作集，不能替代管家式的把关责任。
 
@@ -54,7 +54,7 @@ Fleet 角色是委派工作面向用户的词汇：父智能体通过 `agent` �
 
 独立的探索使用全新会话。当任务依赖父智能体转录中已有的决策、文件、todo 或 plan 状态时，使用分叉会话。
 
-分叉状态显示的是父智能体的 To-do 快照——由 `todo_write` 写入的唯一的 Work 界面。子智能体的 `<codewhale:fork_state>` 块携带 `crates/engine/src/todo_snapshot.rs` 渲染的有界正文，因此分叉是从父智能体真实的进度位置继续，而不是从一段转述继续。这一 To-do 部分在生成发生时解析，所以同一个父回合中更早的 `todo_write` 也会被包含进来。
+分叉状态显示的是父智能体的 To-do 快照——由 `todo_write` 写入的唯一的 Work 界面。子智能体的 `<coding-assistant:fork_state>` 块携带 `crates/engine/src/todo_snapshot.rs` 渲染的有界正文，因此分叉是从父智能体真实的进度位置继续，而不是从一段转述继续。这一 To-do 部分在生成发生时解析，所以同一个父回合中更早的 `todo_write` 也会被包含进来。
 
 **该列表只在生成的那一刻显示一次，之后绝不会重新发送。** 没有哪个子智能体请求会重新陈述 To-do 列表，父智能体的请求也不会。每个智能体都保留自己的私有列表（#4810）；它对这个列表的了解，来自它自己的 `todo_write` 调用（每次调用都发送完整列表）以及这些调用返回的简短回执，而这些都是它自己转录中的普通消息。因此 `worker` 无法读取或写入父智能体或兄弟智能体的列表，被分叉出的子智能体也无法修改交给它的快照，或持续读取父智能体之后的变化。
 
@@ -64,7 +64,7 @@ Fleet 角色是委派工作面向用户的词汇：父智能体通过 `agent` �
 
 ## Worktree 隔离
 
-对于并行的编辑通道，用 `worktree: true` 启动子智能体。Codewhale 会为该子智能体创建一个全新的 git worktree 和分支，从隔离的检出中运行它，并在返回的会话投影和 `worker` 记录里报告得到的 workspace/分支。默认分支是 `codex/agent-<name>-<id>`，检出位于父仓库旁边的 `.codewhale-worktrees/` 之下，因此父检出保持干净。
+对于并行的编辑通道，用 `worktree: true` 启动子智能体。Coding Assistant 会为该子智能体创建一个全新的 git worktree 和分支，从隔离的检出中运行它，并在返回的会话投影和 `worker` 记录里报告得到的 workspace/分支。默认分支是 `codex/agent-<name>-<id>`，检出位于父仓库旁边的 `.coding-assistant-worktrees/` 之下，因此父检出保持干净。
 
 隔离不等于写入权限。没有指定角色/profile 或写入声明的纯提示词启动仍保持只读，而只读角色不需要写入作用域。显式选择的可写角色（如 `general` 和 `implement`）继承父智能体的写入上限，并在没有被收窄时默认作用于工作区（`write_roots: ["."]`）。并行工作应优先声明显式且互不相交的 `exact_files` 或 `write_roots`；`coordination_contracts` 可以预留已命名的共享契约。如果写入者的作用域只由 `deliverables` 提供，这些文件就成为精确文件作用域。
 
@@ -78,7 +78,7 @@ worktree 隔离沿委派链继承：worktree 子智能体在未指定自己的 `
 
 - `worktree_branch`：要创建的确切分支。
 - `worktree_base`：要从中开出分支的 git ref；默认为 `HEAD`。
-- `worktree_path`：确切的检出路径。相对路径和绝对路径都必须位于默认的同级 `.codewhale-worktrees/<repo>/` 根目录之下，并且通向该检出的路径上的任何符号链接（包括根目录本身）都会被拒绝。任何 worktree 请求都保留审批卡片，即使是只读角色，其中包括 `workspace_policy: "worktree"`。
+- `worktree_path`：确切的检出路径。相对路径和绝对路径都必须位于默认的同级 `.coding-assistant-worktrees/<repo>/` 根目录之下，并且通向该检出的路径上的任何符号链接（包括根目录本身）都会被拒绝。任何 worktree 请求都保留审批卡片，即使是只读角色，其中包括 `workspace_policy: "worktree"`。
 
 `cwd` 可以与 `worktree` 组合：所请求的目录成为发现锚点，仓库根（以及新的检出）由此解析（`prepare_child_workspace`）。没有 `worktree` 时，`cwd` 仍是对父工作区内已创建目录的手动逃生舱。
 
@@ -175,7 +175,7 @@ OUTPUT: VERDICT, EVIDENCE, GAPS, NEXT.
 
 ```text
 QUESTION: Is the focused prompt/subagent test filter valid, and what fails if not?
-SCOPE: cargo test -p codewhale-tui --lib --locked prompt; subagent filter if needed.
+SCOPE: cargo test -p coding-assistant-tui --lib --locked prompt; subagent filter if needed.
 ALREADY_KNOWN: Do not fix failures; capture exact command, exit code, and first relevant assertion.
 EFFORT: medium
 STOP_CONDITION: Stop after one clean PASS or one reproducible failing assertion with command evidence.
@@ -214,7 +214,7 @@ OUTPUT: VERDICT, EVIDENCE, GAPS, NEXT.
 
 ## 并发上限
 
-默认最多有 **64** 个子智能体并发运行（`DEFAULT_MAX_SUBAGENTS`），可通过 `~/.codewhale/config.toml` 中的 `[subagents].max_concurrent` 配置，最高不超过 **128** 的硬上限（`MAX_SUBAGENTS`）。会话默认准入一个有界队列，运行中加排队中的子智能体最多 **1024** 个（`MAX_SUBAGENT_ADMISSION`，`crates/tui/src/config/subagent_limits.rs:21`），因此一个回合可以请求广泛的扇出，让管理器逐步消化，而不会造成无界的数量。
+默认最多有 **64** 个子智能体并发运行（`DEFAULT_MAX_SUBAGENTS`），可通过 `~/.coding-assistant/config.toml` 中的 `[subagents].max_concurrent` 配置，最高不超过 **128** 的硬上限（`MAX_SUBAGENTS`）。会话默认准入一个有界队列，运行中加排队中的子智能体最多 **1024** 个（`MAX_SUBAGENT_ADMISSION`，`crates/tui/src/config/subagent_limits.rs:21`），因此一个回合可以请求广泛的扇出，让管理器逐步消化，而不会造成无界的数量。
 
 默认情况下，每个被准入的子智能体都可以立即启动——除了下面描述的限流调节器之外，没有任何人为的节流。请按工作实际需要的扇出来请求，让运行时排队并逐步消化；上面的上限是强制执行，不是预先拒绝合理工作的理由。如果想要更温和的扇出，请调低 `[subagents].launch_concurrency`（一次启动多少个直接子智能体）；超出该限制的子智能体会**排队**等待启动槽位，而不是一拥而上。`launch_concurrency` 默认为解析后的 `max_subagents` 上限。（v0.8.61 之前的 `interactive_max_launch` 键仍作为已弃用的别名被接受；两者同时设置时，新键生效。）
 
@@ -381,7 +381,7 @@ model = "xai/grok-4.6"
 replacements = ["deepseek/deepseek-v4-pro"]
 ```
 
-当固定的路由拒绝了智能体的**第一次**请求（配额耗尽、凭据或授权被拒、或模型不可用）时，智能体会在下一条列出的路由上重试同一个请求，并保持它的角色、权限、工具、作用域和预算。列出一条路由，就等于授权把该智能体的任务发送给那个提供商，因此每个条目都必须写明 `provider/model`；最多允许三个，每个只尝试一次。路由回执会记录有效路由、`route_source = "role.replacement"`，以及一条包含原路由、原因和尝试次数的备注。在智能体已经运行过工具之后，绝不会发生替换；对内容策略、上下文长度或无效请求类错误，绝不会替换；对 Codewhale 自己的权限拒绝，绝不会替换；对确切的 Fleet 成员或任务级 `model` 选择，同样绝不会替换，它们始终保持确切。
+当固定的路由拒绝了智能体的**第一次**请求（配额耗尽、凭据或授权被拒、或模型不可用）时，智能体会在下一条列出的路由上重试同一个请求，并保持它的角色、权限、工具、作用域和预算。列出一条路由，就等于授权把该智能体的任务发送给那个提供商，因此每个条目都必须写明 `provider/model`；最多允许三个，每个只尝试一次。路由回执会记录有效路由、`route_source = "role.replacement"`，以及一条包含原路由、原因和尝试次数的备注。在智能体已经运行过工具之后，绝不会发生替换；对内容策略、上下文长度或无效请求类错误，绝不会替换；对 Coding Assistant 自己的权限拒绝，绝不会替换；对确切的 Fleet 成员或任务级 `model` 选择，同样绝不会替换，它们始终保持确切。
 
 结构化的角色固定选择接受 `provider/model`，保留所配置提供商的确切身份和完整的模型后缀。未知的提供商、空的组合，以及跨提供商的 `auto` 选择会在准入之前失败。裸的结构化模型继承会话的提供商。对于带命名空间的模型，请显式限定，例如 `openrouter/deepseek/deepseek-v4-pro`。旧版的标量值和 `[subagents.models]` 的值保留由提供商拥有的完整 id（包括斜杠）；它们不会更换提供商。
 
@@ -408,7 +408,7 @@ worker_model = "kimi-k2.6"
 示例：让父会话留在 DeepSeek，但让一个格式化子智能体运行在本地 LM Studio 的 OpenAI 兼容端点上：
 
 ```toml
-# ~/.codewhale/config.toml or workspace config
+# ~/.coding-assistant/config.toml or workspace config
 provider = "deepseek"
 
 [providers.deepseek]
@@ -422,7 +422,7 @@ model = "qwen-2.5-7b"
 ```
 
 ```toml
-# .codewhale/agents/local-formatter.toml
+# .coding-assistant/agents/local-formatter.toml
 id = "local-formatter"
 role_hint = "formatter"
 provider = "lm-studio"
@@ -433,11 +433,11 @@ reasoning_effort = "off"
 text = "Use small, local edits. Keep formatting changes mechanical."
 ```
 
-然后调用 `agent(profile: "local-formatter", prompt: "...")`。进程内的子智能体会为 `lm-studio` 构建一个客户端；Fleet `worker` 会把 `--provider lm-studio` 转发给 `codewhale exec`，由它解析同一个 `[providers.lm-studio]` 表。未知或未配置的提供商 id 会让生成失败，而不是悄悄回退到父智能体的提供商。
+然后调用 `agent(profile: "local-formatter", prompt: "...")`。进程内的子智能体会为 `lm-studio` 构建一个客户端；Fleet `worker` 会把 `--provider lm-studio` 转发给 `coding-assistant exec`，由它解析同一个 `[providers.lm-studio]` 表。未知或未配置的提供商 id 会让生成失败，而不是悄悄回退到父智能体的提供商。
 
 ## 单步 API 超时（#1806、#1808）
 
-每个子智能体步骤都把提供商流式调用包在一个单步超时里，避免单个卡住的请求无限期地占住父智能体的完成唤醒通道。默认值是 `600` 秒。可能发出请求后的超时会保留检查点并以结果未知中断；只有有证据证明请求尚未发出时的瞬时连接超时，才会使用指数退避，最多重试 5 次。普通限流仍使用有界重试，流中断不会自动重新发起推理。合理地需要超过这个时长的长思考子智能体，例如 `agent` 背后繁重的 plan 或 review 工作，可以在 `~/.codewhale/config.toml` 中延长超时：
+每个子智能体步骤都把提供商流式调用包在一个单步超时里，避免单个卡住的请求无限期地占住父智能体的完成唤醒通道。默认值是 `600` 秒。可能发出请求后的超时会保留检查点并以结果未知中断；只有有证据证明请求尚未发出时的瞬时连接超时，才会使用指数退避，最多重试 5 次。普通限流仍使用有界重试，流中断不会自动重新发起推理。合理地需要超过这个时长的长思考子智能体，例如 `agent` 背后繁重的 plan 或 review 工作，可以在 `~/.coding-assistant/config.toml` 中延长超时：
 
 ```toml
 [subagents]
@@ -469,7 +469,7 @@ Pending → Running → (Completed | Failed(reason) | Cancelled | Interrupted(re
 
 `wait` 只观察 `worker`。超时返回当前的结果，绝不会停驻、取消或恢复它们。`until: "completion"` 在有一个子智能体结算时返回；`until: "all"` 汇合该调用开始时正在运行的那批 `worker`；`until: "activity"` 可以在有进展时返回。之后的生成不会被悄悄加进更早的汇合中。
 
-父智能体的一次普通响应会让健康的子智能体继续运行。同一个 Engine 回合循环会消费它们的完成通知，并可以继续父智能体。无界面的 `codewhale exec` 会推迟成功的最终回执，直到它现有的 Engine 报告没有存活的子智能体、也没有排队的子智能体完成通知为止。它原本的墙钟截止时间仍然约束这一结算过程，包括自主的父回合。取消、截止时间耗尽、致命事件或丢失 Engine 通道，都会停止结算，并返回相应的 interrupted 或 failed 回执，附带已记录的部分用量。它不会仅仅因为父智能体的第一次响应结束了，就报告子智能体成功完成。
+父智能体的一次普通响应会让健康的子智能体继续运行。同一个 Engine 回合循环会消费它们的完成通知，并可以继续父智能体。无界面的 `coding-assistant exec` 会推迟成功的最终回执，直到它现有的 Engine 报告没有存活的子智能体、也没有排队的子智能体完成通知为止。它原本的墙钟截止时间仍然约束这一结算过程，包括自主的父回合。取消、截止时间耗尽、致命事件或丢失 Engine 通道，都会停止结算，并返回相应的 interrupted 或 failed 回执，附带已记录的部分用量。它不会仅仅因为父智能体的第一次响应结束了，就报告子智能体成功完成。
 
 ### 会话边界（#405）
 
@@ -481,7 +481,7 @@ Pending → Running → (Completed | Failed(reason) | Cancelled | Interrupted(re
 
 ## 运行回执、后续消息与接管
 
-每个兼容的子智能体在 `.codewhale/state/subagents.v1.json` 中都有一条持久化的 `worker` 记录。在这些通道直接由 Fleet 账本支撑之前，这条记录是子智能体通道当前的运行账本切片：它存储 `run_id`、目标、角色/模型、workspace/分支、生命周期事件、产物引用、后续目标、接管目标、用量来源和验证来源。
+每个兼容的子智能体在 `.coding-assistant/state/subagents.v1.json` 中都有一条持久化的 `worker` 记录。在这些通道直接由 Fleet 账本支撑之前，这条记录是子智能体通道当前的运行账本切片：它存储 `run_id`、目标、角色/模型、workspace/分支、生命周期事件、产物引用、后续目标、接管目标、用量来源和验证来源。
 
 正常的父智能体流程是继续工作并消费完成事件。默认的启动和状态回执是紧凑的；完整快照和 `worker` 记录属于诊断细节，不会在每个响应里重复出现。
 
@@ -547,21 +547,21 @@ Scout 是例外（#5189 F5）：它们只以 `### SUMMARY` 和 `### EVIDENCE` �
 
 启用记忆时（`[memory] enabled = true` 或 `DEEPSEEK_MEMORY=on`），子智能体共享父智能体的原生记忆存储。它们可以通过 `remember` 工具追加持久的笔记——这对一个发现了值得跨会话保留的项目约定的 scout，或一个得知“这个测试不稳定”的 verifier 很方便。
 
-`remember` 接受 `global` 或 `workspace` 作为 `scope`（`crates/engine/src/tools/remember.rs`，schema 枚举加上 scope 处理），并通过 `NativeMemoryStore` 写入 `~/.codewhale/memory/global/MEMORY.md` 或 `~/.codewhale/memory/workspace/<id>/MEMORY.md`。写入不经过标准的写入审批流程。旧版的单文件 `memory.md` 路径已在 v0.9.4 中移除；完整布局参见 `docs/MEMORY.md`。
+`remember` 接受 `global` 或 `workspace` 作为 `scope`（`crates/engine/src/tools/remember.rs`，schema 枚举加上 scope 处理），并通过 `NativeMemoryStore` 写入 `~/.coding-assistant/memory/global/MEMORY.md` 或 `~/.coding-assistant/memory/workspace/<id>/MEMORY.md`。写入不经过标准的写入审批流程。旧版的单文件 `memory.md` 路径已在 v0.9.4 中移除；完整布局参见 `docs/MEMORY.md`。
 
 ## 实现说明
 
 - 源码：`crates/engine/src/tools/subagent/mod.rs`。
-- 持久化状态：`<workspace>/.codewhale/state/subagents.v1.json`。schema 版本 `1`（向前兼容——新的可选字段使用 `#[serde(default)]`）。
+- 持久化状态：`<workspace>/.coding-assistant/state/subagents.v1.json`。schema 版本 `1`（向前兼容——新的可选字段使用 `#[serde(default)]`）。
 - 已结算的记录通常在 `COMPLETED_AGENT_RETENTION`（默认 1 小时）之后过期，正常保留记录的目标数量为 256。运行中/启动中/等待中的 `worker`，以及存活工作所需的延续身份和预算谱系都会被保留。清理不能在一个旧 ID 的延续仍然活跃时丢弃它，也不能抹掉为强制执行某个活跃作用域所需的用量历史。
 - `SubAgentRuntime::background_runtime()` 从 `child_runtime()` 出发，但用一个全新的取消令牌替换了回合范围的子令牌，因此父回合的取消不会停止 detached 的后台会话。
 - `is_running` 检查会忽略 `task_handle` 为 `None` 的智能体；这样可以避免把已持久化但已脱离的记录计入并发上限（#509）。
 - `SharedSubAgentManager` 是 `Arc<RwLock<...>>`——读路径使用读锁，因此 `/agents` 和任务面板（workbar）投影在多智能体扇出期间不会阻塞主循环（#510）。
 
-个人 profile 使用同样的格式，位于 `$CODEWHALE_HOME/agents/<id>.toml`（通常是 `~/.codewhale/agents/`）。例如：
+个人 profile 使用同样的格式，位于 `$CODING_ASSISTANT_HOME/agents/<id>.toml`（通常是 `~/.coding-assistant/agents/`）。例如：
 
 ```toml
-# ~/.codewhale/agents/reasoner.toml
+# ~/.coding-assistant/agents/reasoner.toml
 base_role = "explore"
 provider = "openrouter"
 model = "qwen/qwen3.7-plus"

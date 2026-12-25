@@ -15,13 +15,13 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use codewhale_plugins::PluginRegistry;
+use coding_assistant_plugins::PluginRegistry;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use codewhale_engine::{
+use coding_assistant_engine::{
     core::engine::ISOLATED_CHAT_SYSTEM_PROMPT,
     runtime_threads::{
         RuntimeEventRecord, RuntimeTurnStatus, manager::CreateThreadRequest,
@@ -29,10 +29,10 @@ use codewhale_engine::{
         manager::StartTurnRequest,
     },
 };
-use codewhale_runtime::config::{Config, MemoryBackend, MemoryConfig, SkillsConfig};
+use coding_assistant_runtime::config::{Config, MemoryBackend, MemoryConfig, SkillsConfig};
 
 #[cfg(test)]
-use codewhale_runtime::config::ContextConfig;
+use coding_assistant_runtime::config::ContextConfig;
 
 const STATE_SCHEMA_VERSION: u32 = 2;
 const MAX_RELAY_ID_BYTES: usize = 240;
@@ -73,12 +73,12 @@ fn take_state_persist_failure(path: &Path) -> bool {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeChatPrompt {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub structured_review: Option<codewhale_protocol::op::ReviewOperation>,
+    pub structured_review: Option<coding_assistant_protocol::op::ReviewOperation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_model_owner: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_constitution:
-        Option<codewhale_config::user_constitution::ProfileConstitutionSnapshot>,
+        Option<coding_assistant_config::user_constitution::ProfileConstitutionSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_output_tokens: Option<std::num::NonZeroU32>,
     #[serde(rename = "type")]
@@ -90,7 +90,7 @@ pub struct RuntimeChatPrompt {
     pub runtime_thread_id: String,
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<codewhale_app_server_protocol::runtime::RuntimeImageInput>,
+    pub images: Vec<coding_assistant_app_server_protocol::runtime::RuntimeImageInput>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_prompt: Option<String>,
     pub model: String,
@@ -141,7 +141,7 @@ pub(crate) struct RuntimeChatRelayHost {
     _scope_lock: Arc<RelayScopeLock>,
     apply_lock: Arc<tokio::sync::Mutex<()>>,
     inference_ownership:
-        Arc<Mutex<Option<codewhale_engine::client::RuntimeChatInferenceOwnership>>>,
+        Arc<Mutex<Option<coding_assistant_engine::client::RuntimeChatInferenceOwnership>>>,
     claimed_projections: Arc<Mutex<HashSet<(String, u64)>>>,
     authorized_run_id: Arc<Mutex<Option<String>>>,
 }
@@ -293,7 +293,7 @@ impl RuntimeChatRelayHost {
                     .downcast_ref::<std::io::Error>()
                     .is_some_and(|io| io.kind() == std::io::ErrorKind::WouldBlock);
                 if contention {
-                    "Another Codewhale process already owns this Runtime Chat account session."
+                    "Another Coding Assistant process already owns this Runtime Chat account session."
                         .to_string()
                 } else {
                     format!("Runtime Chat could not take its owner lock: {error:#}")
@@ -323,7 +323,7 @@ impl RuntimeChatRelayHost {
             chat_workspace,
             manager_cfg,
             relay_plugin_registry,
-            codewhale_engine::core::engine::EngineHostProfile::Headless,
+            coding_assistant_engine::core::engine::EngineHostProfile::Headless,
             None,
             None,
         )
@@ -382,7 +382,7 @@ impl RuntimeChatRelayHost {
         }
         if self.has_any_unsettled_turns() && self.inference_ownership.lock().is_none() {
             let ownership =
-                codewhale_engine::client::try_acquire_runtime_chat_inference_ownership()
+                coding_assistant_engine::client::try_acquire_runtime_chat_inference_ownership()
                     .ok_or_else(|| {
                         "Finish the active local turn before recovering Runtime Chat.".to_string()
                     })?;
@@ -413,7 +413,7 @@ impl RuntimeChatRelayHost {
         if self.inference_ownership.lock().is_some() {
             return;
         }
-        let ownership = codewhale_engine::client::acquire_runtime_chat_inference_ownership().await;
+        let ownership = coding_assistant_engine::client::acquire_runtime_chat_inference_ownership().await;
         let mut current = self.inference_ownership.lock();
         if current.is_none() {
             *current = Some(ownership);
@@ -424,7 +424,7 @@ impl RuntimeChatRelayHost {
         if self.inference_ownership.lock().is_some() {
             return Ok(());
         }
-        let ownership = codewhale_engine::client::try_acquire_runtime_chat_inference_ownership()
+        let ownership = coding_assistant_engine::client::try_acquire_runtime_chat_inference_ownership()
             .ok_or_else(|| {
                 "Finish the active local provider work before starting Runtime Chat.".to_string()
             })?;
@@ -439,7 +439,7 @@ impl RuntimeChatRelayHost {
         if self.inference_ownership.lock().is_some() {
             return Ok(());
         }
-        let ownership = codewhale_engine::client::try_acquire_runtime_chat_inference_ownership()
+        let ownership = coding_assistant_engine::client::try_acquire_runtime_chat_inference_ownership()
             .ok_or_else(|| {
                 "Finish the active local turn before recovering Runtime Chat delivery.".to_string()
             })?;
@@ -618,7 +618,7 @@ impl RuntimeChatRelayHost {
                     review_request_fingerprint: command
                         .structured_review
                         .as_ref()
-                        .map(codewhale_engine::core::engine::review::fingerprint)
+                        .map(coding_assistant_engine::core::engine::review::fingerprint)
                         .transpose()
                         .map_err(|error| error.to_string())?,
                     native_turn_id,
@@ -652,7 +652,7 @@ impl RuntimeChatRelayHost {
         let review_request_fingerprint = command
             .structured_review
             .as_ref()
-            .map(codewhale_engine::core::engine::review::fingerprint)
+            .map(coding_assistant_engine::core::engine::review::fingerprint)
             .transpose()
             .map_err(|error| error.to_string())?;
 
@@ -838,7 +838,7 @@ impl RuntimeChatRelayHost {
             self.manager
                 .start_review_turn_with_reserved_id(
                     &binding.native_thread_id,
-                    codewhale_engine::runtime_threads::manager::StartReviewRequest {
+                    coding_assistant_engine::runtime_threads::manager::StartReviewRequest {
                         review: review.clone(),
                         operation_key: command.operation_key.clone(),
                         account_model_owner: command.account_model_owner.clone(),
@@ -1093,7 +1093,7 @@ impl RuntimeChatRelayHost {
             if self.state.lock().owner_scope_fingerprint.as_deref() != Some(expected.as_str()) {
                 return Err("The agent model belongs to another account.".to_string());
             }
-            return codewhale_engine::client::CodewhaleClient::bind_account_model_owner(
+            return coding_assistant_engine::client::CodingAssistantClient::bind_account_model_owner(
                 (*self.config).clone(),
                 owner,
             )
@@ -1369,7 +1369,7 @@ impl RuntimeChatRelayHost {
 impl RuntimeChatPrompt {
     pub(crate) fn validate_shape(&self) -> Result<(), String> {
         if let Some(review) = &self.structured_review {
-            codewhale_engine::core::engine::review::validate(review)
+            coding_assistant_engine::core::engine::review::validate(review)
                 .map_err(|error| error.to_string())?;
             if self.account_model_owner.is_none()
                 || !self.prompt.is_empty()
@@ -1385,10 +1385,10 @@ impl RuntimeChatPrompt {
         }
         if let Some(owner) = &self.account_model_owner {
             validate_owner_component(owner, "account")?;
-            if self.model_provider != "codewhale"
-                || self.model_provider_id != "codewhale"
+            if self.model_provider != "coding-assistant"
+                || self.model_provider_id != "coding-assistant"
                 || !self.model.contains('/')
-                || self.model.starts_with("codewhale/")
+                || self.model.starts_with("coding-assistant/")
                 || !self.images.is_empty()
                 || self.reasoning_effort.is_some()
             {
@@ -1397,7 +1397,7 @@ impl RuntimeChatPrompt {
                 );
             }
         }
-        codewhale_engine::image_attach::prepare_runtime_images(&self.images)
+        coding_assistant_engine::image_attach::prepare_runtime_images(&self.images)
             .map_err(|error| error.to_string())?;
         if !self.images.is_empty() && self.model.trim().eq_ignore_ascii_case("auto") {
             return Err(
@@ -1406,7 +1406,7 @@ impl RuntimeChatPrompt {
             );
         }
         if self.command_type != "prompt.request" {
-            return Err("Codewhale sent an unsupported Runtime Chat command.".to_string());
+            return Err("Coding Assistant sent an unsupported Runtime Chat command.".to_string());
         }
         validate_relay_id(&self.run_id, "run id").map_err(public_validation_error)?;
         validate_virtual_turn_id(&self.turn_id).map_err(public_validation_error)?;
@@ -1452,7 +1452,7 @@ impl RuntimeChatPrompt {
             return Err("Runtime relay turns must use Chat mode.".to_string());
         }
         if let Some(reasoning) = self.reasoning_effort.as_deref()
-            && codewhale_engine::reasoning_preference::ReasoningEffort::parse_strict(reasoning)
+            && coding_assistant_engine::reasoning_preference::ReasoningEffort::parse_strict(reasoning)
                 .is_err()
         {
             return Err("The Runtime Chat reasoning effort is invalid.".to_string());
@@ -1615,7 +1615,7 @@ fn project_native_event(
                     .and_then(Value::as_str)
                     .is_some_and(|value| !value.is_empty())
                 || operation.get("version").and_then(Value::as_u64) != Some(1)
-                || operation.get("source").and_then(Value::as_str) != Some("codewhale.review_core")
+                || operation.get("source").and_then(Value::as_str) != Some("coding-assistant.review_core")
                 || operation.get("request_fingerprint").and_then(Value::as_str)
                     != Some(expected_fingerprint)
                 || operation.get("complete").and_then(Value::as_bool) != Some(true)
@@ -1624,7 +1624,7 @@ fn project_native_event(
                 return ProjectionDecision::Skip;
             }
             let Some(detail) = item.get("detail").and_then(Value::as_str).filter(|value| {
-                value.len() <= codewhale_engine::core::engine::review::MAX_RESULT_BYTES
+                value.len() <= coding_assistant_engine::core::engine::review::MAX_RESULT_BYTES
             }) else {
                 return ProjectionDecision::Skip;
             };
@@ -1677,7 +1677,7 @@ fn validate_owner_component(value: &str, label: &str) -> Result<(), String> {
 
 fn scoped_private_dir(root: &Path, target_ref: &str, session_id: &str) -> PathBuf {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale.runtime-chat-scope.v1\0");
+    hasher.update(b"coding-assistant.runtime-chat-scope.v1\0");
     hasher.update(target_ref.as_bytes());
     hasher.update(b"\0");
     hasher.update(session_id.as_bytes());
@@ -1686,7 +1686,7 @@ fn scoped_private_dir(root: &Path, target_ref: &str, session_id: &str) -> PathBu
 
 fn owner_scope_fingerprint(account_ref: &str, target_ref: &str, session_id: &str) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale.runtime-chat-owner.v1\0");
+    hasher.update(b"coding-assistant.runtime-chat-owner.v1\0");
     hasher.update(account_ref.as_bytes());
     hasher.update(b"\0");
     hasher.update(target_ref.as_bytes());
@@ -1711,7 +1711,7 @@ fn bind_owner_scope(state: &mut RelayState, owner: &str) -> Result<(), String> {
 
 fn source_event_id(native_thread_id: &str, native_seq: u64) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale.runtime-chat-source-event.v1\0");
+    hasher.update(b"coding-assistant.runtime-chat-source-event.v1\0");
     hasher.update(native_thread_id.as_bytes());
     hasher.update(b"\0");
     hasher.update(native_seq.to_be_bytes());
@@ -1725,7 +1725,7 @@ fn reserved_native_turn_id(
     operation_fingerprint: &str,
 ) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale.runtime-chat-native-turn.v1\0");
+    hasher.update(b"coding-assistant.runtime-chat-native-turn.v1\0");
     hasher.update(native_thread_id.as_bytes());
     hasher.update(b"\0");
     hasher.update(runtime_binding_id.as_bytes());
@@ -1775,7 +1775,7 @@ fn isolated_chat_execution_config(
         // A mount that assigns modes itself refuses every `chmod`; the context
         // directories are linked only from this session either way.
         for path in [&workspace, &context_dir, &skills_dir] {
-            codewhale_config::private_directory::tighten_mode(path, 0o700).map_err(|_| {
+            coding_assistant_config::private_directory::tighten_mode(path, 0o700).map_err(|_| {
                 "Runtime Chat could not protect its isolated Chat context.".to_string()
             })?;
         }
@@ -1805,7 +1805,7 @@ fn isolated_chat_execution_config(
     execution
         .skills
         .get_or_insert_with(SkillsConfig::default)
-        .scan_codewhale_only = Some(true);
+        .scan_coding_assistant_only = Some(true);
     Ok((execution, workspace))
 }
 
@@ -1959,7 +1959,7 @@ fn persist_state(path: &Path, state: &RelayState) -> Result<()> {
         bail!("injected Runtime Chat state persistence failure");
     }
     let body = serde_json::to_vec(state).context("encode Runtime Chat binding state")?;
-    codewhale_util::utils::write_atomic(path, &body).context("persist Runtime Chat binding state")
+    coding_assistant_util::utils::write_atomic(path, &body).context("persist Runtime Chat binding state")
 }
 
 fn validate_relay_id(value: &str, label: &str) -> Result<()> {
@@ -2256,7 +2256,7 @@ mod tests {
         };
 
         let participant =
-            codewhale_engine::client::acquire_remote_control_inference_participant().await;
+            coding_assistant_engine::client::acquire_remote_control_inference_participant().await;
         let direct_error = host.try_ensure_inference_ownership().unwrap_err();
         assert!(
             direct_error.contains("active local provider work"),
@@ -2355,7 +2355,7 @@ mod tests {
         let mut config = {
             let __cw_config_init_1_0 = Some("ollama".to_string());
             let __cw_config_init_1_1 =
-                Some(codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string());
+                Some(coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string());
             let mut __cw_config_init_1_value: Config = Config::default();
             __cw_config_init_1_value.provider = __cw_config_init_1_0;
             __cw_config_init_1_value.default_text_model = __cw_config_init_1_1;
@@ -2367,9 +2367,9 @@ mod tests {
         assert!(crate::runtime_api::runtime_chat_relay_catalog(&config, &challenge).is_err());
         config.default_text_model = Some("relay-local:fixture".to_string());
         let catalog = crate::runtime_api::runtime_chat_relay_catalog(&config, &challenge).unwrap();
-        assert_eq!(catalog["protocol"], "codewhale.runtime-chat-relay.v1");
+        assert_eq!(catalog["protocol"], "coding-assistant.runtime-chat-relay.v1");
         assert_eq!(catalog["challenge"], challenge);
-        assert_eq!(catalog["runtime"]["service"], "codewhale-runtime-api");
+        assert_eq!(catalog["runtime"]["service"], "coding-assistant-runtime-api");
         assert_eq!(catalog["runtime"]["apiVersion"], "1.0");
         assert_eq!(catalog["runtime"]["capabilities"]["stable_event_ids"], true);
         assert_eq!(catalog["providers"].as_array().unwrap().len(), 1);
@@ -2478,7 +2478,7 @@ mod tests {
         assert!(execution.skills_dir().starts_with(root.path()));
         assert!(execution.memory_path().starts_with(root.path()));
         assert!(execution.mcp_config_path().starts_with(root.path()));
-        assert!(execution.skills_config().scan_codewhale_only());
+        assert!(execution.skills_config().scan_coding_assistant_only());
 
         let prompt = dedicated_chat_system_prompt(None);
         assert_eq!(prompt, ISOLATED_CHAT_SYSTEM_PROMPT);
@@ -2536,10 +2536,10 @@ mod tests {
             ));
             let config = {
                 let __cw_config_init_4_0 = Some(provider_id.to_string());
-                let __cw_config_init_4_1 = Some(codewhale_runtime::config::ProvidersConfig {
+                let __cw_config_init_4_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                     custom: std::collections::HashMap::from([(
                         provider_id.to_string(),
-                        codewhale_runtime::config::ProviderConfig {
+                        coding_assistant_runtime::config::ProviderConfig {
                             kind: Some("openai-compatible".to_string()),
                             api_key: Some("fixture-key".to_string()),
                             base_url: Some("https://example.test/v1".to_string()),
@@ -2872,8 +2872,8 @@ mod tests {
         let empty: RuntimeChatPrompt = serde_json::from_value(with_empty).unwrap();
         assert_eq!(runtime_chat_request_fingerprint(&empty).unwrap(), expected);
         command.images = vec![
-            codewhale_engine::image_attach::test_support::runtime_image_fixture(1),
-            codewhale_engine::image_attach::test_support::runtime_image_fixture(2),
+            coding_assistant_engine::image_attach::test_support::runtime_image_fixture(1),
+            coding_assistant_engine::image_attach::test_support::runtime_image_fixture(2),
         ];
         command.validate_shape().unwrap();
         let first = runtime_chat_request_fingerprint(&command).unwrap();

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SetupPersistenceFacts {
@@ -15,7 +15,7 @@ pub(super) struct SetupPersistenceFacts {
 impl Default for SetupPersistenceFacts {
     fn default() -> Self {
         Self {
-            home_result: "CODEWHALE_HOME not loaded".to_string(),
+            home_result: "CODING_ASSISTANT_HOME not loaded".to_string(),
             config_result: "config path not loaded".to_string(),
             state_result: "setup state path not loaded".to_string(),
             constitution_result: "constitution path not loaded".to_string(),
@@ -29,21 +29,21 @@ impl SetupPersistenceFacts {
     pub(super) fn from_paths(
         config_path_override: Option<PathBuf>,
         config: &Config,
-        codewhale_home: &Path,
+        coding_assistant_home: &Path,
     ) -> Self {
-        let home_source = if codewhale_config::codewhale_home_is_explicit() {
+        let home_source = if coding_assistant_config::coding_assistant_home_is_explicit() {
             "explicit"
         } else {
             "default"
         };
-        let home_presence = dir_presence(codewhale_home);
-        let config_path = codewhale_config::resolve_config_path(config_path_override)
-            .unwrap_or_else(|_| codewhale_home.join("config.toml"));
-        let state_path = codewhale_config::SetupState::path().unwrap_or_else(|_| {
-            codewhale_home.join(codewhale_config::setup_state::SETUP_STATE_FILE_NAME)
+        let home_presence = dir_presence(coding_assistant_home);
+        let config_path = coding_assistant_config::resolve_config_path(config_path_override)
+            .unwrap_or_else(|_| coding_assistant_home.join("config.toml"));
+        let state_path = coding_assistant_config::SetupState::path().unwrap_or_else(|_| {
+            coding_assistant_home.join(coding_assistant_config::setup_state::SETUP_STATE_FILE_NAME)
         });
-        let constitution_path = codewhale_config::UserConstitution::path()
-            .unwrap_or_else(|_| codewhale_home.join("constitution.json"));
+        let constitution_path = coding_assistant_config::UserConstitution::path()
+            .unwrap_or_else(|_| coding_assistant_home.join("constitution.json"));
         let memory_path = config.memory_path();
 
         let config_presence = file_presence(&config_path);
@@ -53,8 +53,8 @@ impl SetupPersistenceFacts {
 
         Self {
             home_result: format!(
-                "{home_source} CODEWHALE_HOME at {} ({home_presence})",
-                codewhale_home.display()
+                "{home_source} CODING_ASSISTANT_HOME at {} ({home_presence})",
+                coding_assistant_home.display()
             ),
             config_result: path_result(&config_path, config_presence),
             state_result: path_result(&state_path, state_presence),

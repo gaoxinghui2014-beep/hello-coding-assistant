@@ -1,11 +1,11 @@
-use codewhale_command_contract::fleet_lane::{
+use coding_assistant_command_contract::fleet_lane::{
     ControlOperationHelp, FleetAction, FleetHistory, FleetReview, FleetReviewKind,
     FleetRouteSaveKind, FleetUsageKind,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::model_setup::resolve_action;
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::model_setup::resolve_action;
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const PRIMARY_USAGE: &str = "/fleet [<task>|on|off|board|status|watch|changes|checks|resources|select|build|builds|compare|restore|reopen|members|setup|teams|workers|context|help]";
 
@@ -173,7 +173,7 @@ fn help_text(operations: &[ControlOperationHelp]) -> String {
          Advanced — saved routes:\n\
          /fleet save persists the current session route into the selected team's operator. \
          /fleet save-as saves it as a new team.\n\n\
-         Shared project context and task board (.codewhale/context/):\n\
+         Shared project context and task board (.coding-assistant/context/):\n\
          /fleet context [list|read <name>] inspects shared project markdown notes. \
          /fleet board [list|add <title>|claim <id> <owner>|done <id>] manages the local shared task board.\n\n\
          /fleet status <run-id> [--task <id>] [--details] shows assignments and their checks.\n\
@@ -188,9 +188,9 @@ fn help_text(operations: &[ControlOperationHelp]) -> String {
          /fleet reopen rechecks the last prepared build before opening it.\n\
          /fleet build <run-id> previews a finished mission on this computer. \
          For a custom ID, use /fleet build --run <custom-id>. \
-         Inspect the build with codewhale fleet build <run-id> --check.\n\n\
-         Durable runs — these act on the durable .codewhale/fleet.jsonl ledger for this \
-         workspace, the same records `codewhale fleet` reads and writes. the ledger file, \
+         Inspect the build with coding-assistant fleet build <run-id> --check.\n\n\
+         Durable runs — these act on the durable .coding-assistant/fleet.jsonl ledger for this \
+         workspace, the same records `coding-assistant fleet` reads and writes. the ledger file, \
          saved rosters, and config tables keep the Fleet name:\n",
     );
     for descriptor in operations {

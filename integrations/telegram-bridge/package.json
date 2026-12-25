@@ -1,9 +1,9 @@
 {
-  "name": "@codewhale/telegram-bridge",
+  "name": "@coding-assistant/telegram-bridge",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Telegram mobile bridge for a local codewhale serve --http runtime.",
+  "description": "Telegram mobile bridge for a local coding-assistant serve --http runtime.",
   "main": "src/index.mjs",
   "scripts": {
     "start": "node src/index.mjs",

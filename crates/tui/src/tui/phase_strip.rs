@@ -17,7 +17,7 @@
 //! (#5914): a bare duration cannot say whether the session is producing
 //! tokens or parked waiting on a tool, a sub-agent, or you.
 
-use codewhale_ratatui::{PostureBar, PostureFact};
+use coding_assistant_ratatui::{PostureBar, PostureFact};
 use ratatui::{buffer::Buffer, layout::Rect};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -25,8 +25,8 @@ use crate::tui::{
     app::App,
     underwater::{LiveActivity, ShellPhase, ShellTier, phase_marker_with_activity},
 };
-use codewhale_localization::{MessageId, tr};
-use codewhale_palette::ChromeInk;
+use coding_assistant_localization::{MessageId, tr};
+use coding_assistant_palette::ChromeInk;
 
 /// Fixed one-row reservation for the identity band below the composer.
 #[must_use]
@@ -264,7 +264,7 @@ fn truncate_notice(text: &str, budget: usize) -> Option<String> {
     if text.is_empty() || budget == 0 {
         return None;
     }
-    let truncated = codewhale_tui_kit::ui_text::semantic_truncate(text, budget);
+    let truncated = coding_assistant_tui_kit::ui_text::semantic_truncate(text, budget);
     if truncated.is_empty() || truncated == "…" {
         return None;
     }
@@ -334,7 +334,7 @@ const ITEM_SEPARATOR_WIDTH: usize = 3;
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_app() -> App {
@@ -487,7 +487,7 @@ mod tests {
     #[test]
     fn a_clause_less_warning_sheds_at_inner_joints_rather_than_vanishing() {
         const WARNING: &str =
-            "Auto-denied exec_shell: denied earlier; restart Codewhale to re-enable it.";
+            "Auto-denied exec_shell: denied earlier; restart Coding Assistant to re-enable it.";
         assert_eq!(fit_notice(WARNING, 120, false).as_deref(), Some(WARNING));
         assert_eq!(
             fit_notice(WARNING, 60, false).as_deref(),
@@ -521,7 +521,7 @@ mod tests {
 
     #[test]
     fn footer_keeps_diagnostics_on_demand() {
-        use codewhale_runtime::config::StatusItem;
+        use coding_assistant_runtime::config::StatusItem;
         assert_eq!(
             StatusItem::default_footer(),
             vec![
@@ -532,8 +532,8 @@ mod tests {
             ]
         );
         assert_eq!(
-            codewhale_runtime::config::StatusItem::from_key("session_metrics"),
-            Some(codewhale_runtime::config::StatusItem::SessionMetrics)
+            coding_assistant_runtime::config::StatusItem::from_key("session_metrics"),
+            Some(coding_assistant_runtime::config::StatusItem::SessionMetrics)
         );
     }
 
@@ -552,7 +552,7 @@ mod tests {
             },
             &Config::default(),
         );
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
 
         // Use the info line's own budget rule, including its adaptive floor.
         let fields = |width: u16| {
@@ -596,7 +596,7 @@ mod tests {
     #[test]
     fn unproven_effort_keeps_named_provider_when_the_route_fits() {
         let mut app = test_app();
-        app.set_provider_identity(codewhale_config::ProviderKind::Custom, "lab-gateway");
+        app.set_provider_identity(coding_assistant_config::ProviderKind::Custom, "lab-gateway");
         app.model = "unlisted-model".to_string();
         assert!(app.provable_reasoning_effort_label().is_none());
         let fields = route_identity_fields(&app, ShellTier::for_chrome_width(160), 100).unwrap();
@@ -618,9 +618,9 @@ mod tests {
     fn long_custom_route_names_shed_whole_fields_across_width_tiers() {
         let model = "deepseek-v4-flash-vision-preview-2026-08-01";
         let mut app = test_app();
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.set_provider_identity(
-            codewhale_config::ProviderKind::Custom,
+            coding_assistant_config::ProviderKind::Custom,
             "acme-research-gateway-eu-central",
         );
         app.model = model.to_string();
@@ -691,18 +691,18 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 pub struct TidelineFooter<'a> {
-    pub theme: &'a codewhale_palette::UiTheme,
+    pub theme: &'a coding_assistant_palette::UiTheme,
     /// Permission dial chip (`Ask` / `Accept Edits` / `Plan` / `Auto-Review` /
     /// `Full Access`, plus the filesystem scope notice when it deviates) in
     /// its ink. Never sheds.
-    pub permission_chip: (&'a str, codewhale_palette::ChromeInk),
+    pub permission_chip: (&'a str, coding_assistant_palette::ChromeInk),
     /// The permission key, when the binding is live for the current focus:
     /// `Shift+Tab to change`, or the bare chord once learned. Painted after
     /// the chip in hint ink.
     pub permission_key: Option<&'a str>,
     /// The turn half of the working clock (`working 1m 15s`): what the
     /// session is doing right now, including a pending decision between timed turns.
-    pub turn_clock: Option<(&'a str, codewhale_palette::ChromeInk)>,
+    pub turn_clock: Option<(&'a str, coding_assistant_palette::ChromeInk)>,
     /// Live counts (`2 agents`, `1 task`) in their own inks, joined with
     /// `, `.
     pub counts: &'a [(String, ChromeInk)],
@@ -711,35 +711,35 @@ pub struct TidelineFooter<'a> {
     /// looking for and could not find (#5914). Outlives the turn half, and
     /// sheds before the hint and the counts. `None` until the session has
     /// worked a minute, and while it would repeat the turn reading (#6041).
-    pub session_clock: Option<(&'a str, codewhale_palette::ChromeInk)>,
+    pub session_clock: Option<(&'a str, coding_assistant_palette::ChromeInk)>,
     /// The one hint that applies right now (`Esc to interrupt`).
-    pub hint: Option<(&'a str, codewhale_palette::ChromeInk)>,
+    pub hint: Option<(&'a str, coding_assistant_palette::ChromeInk)>,
     /// Context window percentage 0–100. The metrics line paints the reading;
     /// this bar only uses it to decide whether the ≥80% cap warning outranks
     /// `hint`.
     pub context_percent: u8,
     /// Pinned right: a live notice (status toast / boot activity chip) or
     /// the remote-control state.
-    pub right: Option<(&'a str, codewhale_palette::ChromeInk)>,
+    pub right: Option<(&'a str, coding_assistant_palette::ChromeInk)>,
     pub ascii_safe: bool,
-    pub locale: codewhale_localization::Locale,
+    pub locale: coding_assistant_localization::Locale,
     /// `tui.posture_bar = "compact"` (#5950): start the shed ladder at
     /// the kit's compact rung instead of rung 0, so the row states its posture —
     /// the permission dial chip, and the cap warning when it is owed —
     /// and nothing live. Width sheds the rest exactly as it always did.
     pub compact: bool,
     working_glow: Option<(
-        codewhale_ratatui::Caps,
+        coding_assistant_ratatui::Caps,
         std::time::Duration,
-        codewhale_ratatui::MotionMode,
+        coding_assistant_ratatui::MotionMode,
     )>,
 }
 
 impl<'a> TidelineFooter<'a> {
     #[must_use]
     pub fn new(
-        theme: &'a codewhale_palette::UiTheme,
-        permission_chip: (&'a str, codewhale_palette::ChromeInk),
+        theme: &'a coding_assistant_palette::UiTheme,
+        permission_chip: (&'a str, coding_assistant_palette::ChromeInk),
     ) -> Self {
         Self {
             theme,
@@ -752,14 +752,14 @@ impl<'a> TidelineFooter<'a> {
             context_percent: 0,
             right: None,
             ascii_safe: false,
-            locale: codewhale_localization::Locale::En,
+            locale: coding_assistant_localization::Locale::En,
             compact: false,
             working_glow: None,
         }
     }
 
     #[must_use]
-    pub fn locale(mut self, locale: codewhale_localization::Locale) -> Self {
+    pub fn locale(mut self, locale: coding_assistant_localization::Locale) -> Self {
         self.locale = locale;
         self
     }
@@ -771,13 +771,13 @@ impl<'a> TidelineFooter<'a> {
     }
 
     #[must_use]
-    pub fn turn_clock(mut self, clock: Option<(&'a str, codewhale_palette::ChromeInk)>) -> Self {
+    pub fn turn_clock(mut self, clock: Option<(&'a str, coding_assistant_palette::ChromeInk)>) -> Self {
         self.turn_clock = clock;
         self
     }
 
     #[must_use]
-    pub fn session_clock(mut self, clock: Option<(&'a str, codewhale_palette::ChromeInk)>) -> Self {
+    pub fn session_clock(mut self, clock: Option<(&'a str, coding_assistant_palette::ChromeInk)>) -> Self {
         self.session_clock = clock;
         self
     }
@@ -789,7 +789,7 @@ impl<'a> TidelineFooter<'a> {
     }
 
     #[must_use]
-    pub fn hint(mut self, hint: Option<(&'a str, codewhale_palette::ChromeInk)>) -> Self {
+    pub fn hint(mut self, hint: Option<(&'a str, coding_assistant_palette::ChromeInk)>) -> Self {
         self.hint = hint;
         self
     }
@@ -801,7 +801,7 @@ impl<'a> TidelineFooter<'a> {
     }
 
     #[must_use]
-    pub fn right(mut self, right: Option<(&'a str, codewhale_palette::ChromeInk)>) -> Self {
+    pub fn right(mut self, right: Option<(&'a str, coding_assistant_palette::ChromeInk)>) -> Self {
         self.right = right;
         self
     }
@@ -821,9 +821,9 @@ impl<'a> TidelineFooter<'a> {
     pub(crate) fn working_glow(
         mut self,
         glow: Option<(
-            codewhale_ratatui::Caps,
+            coding_assistant_ratatui::Caps,
             std::time::Duration,
-            codewhale_ratatui::MotionMode,
+            coding_assistant_ratatui::MotionMode,
         )>,
     ) -> Self {
         self.working_glow = glow;
@@ -882,16 +882,16 @@ pub fn render_tideline_footer(
         && let Some((label, _)) = footer.turn_clock
         && let Some(clock_area) = bar.turn_clock_hitbox(area, &source_theme(footer.ascii_safe))
         && let Some(appearance) =
-            codewhale_ratatui::detect::appearance_for_background(footer.theme.footer_bg)
+            coding_assistant_ratatui::detect::appearance_for_background(footer.theme.footer_bg)
     {
         caps.appearance = appearance;
-        let theme = codewhale_ratatui::Theme::new(caps);
-        codewhale_ratatui::paint_working_glow_oklab(
+        let theme = coding_assistant_ratatui::Theme::new(caps);
+        coding_assistant_ratatui::paint_working_glow_oklab(
             buf,
             clock_area,
             label,
             elapsed,
-            codewhale_ratatui::MotionPolicy::new(motion, &theme),
+            coding_assistant_ratatui::MotionPolicy::new(motion, &theme),
             footer.theme.text_body,
             footer.theme.footer_bg,
         );
@@ -902,7 +902,7 @@ pub fn render_tideline_footer(
 /// Owned posture facts, built from real `App` state at render time and lent
 /// to [`TidelineFooter`] for painting.
 pub(crate) struct TidelineFooterFacts {
-    pub permission_chip: (String, codewhale_palette::ChromeInk),
+    pub permission_chip: (String, coding_assistant_palette::ChromeInk),
     /// `Shift+Tab to change`, localized, while the binding is live; the bare
     /// chord once learned or during a turn.
     pub permission_key: Option<String>,
@@ -912,17 +912,17 @@ pub(crate) struct TidelineFooterFacts {
     /// The action each entry of `counts` runs when clicked — same
     /// length, same order.
     pub count_actions: Vec<crate::tui::tideline::InteractionAction>,
-    pub hint: Option<(String, codewhale_palette::ChromeInk)>,
+    pub hint: Option<(String, coding_assistant_palette::ChromeInk)>,
     pub context_percent: u8,
-    pub right: Option<(String, codewhale_palette::ChromeInk)>,
-    pub locale: codewhale_localization::Locale,
+    pub right: Option<(String, coding_assistant_palette::ChromeInk)>,
+    pub locale: coding_assistant_localization::Locale,
 }
 
 impl TidelineFooterFacts {
     /// Borrow the facts as the deterministic widget's input.
     pub(crate) fn widget<'a>(
         &'a self,
-        theme: &'a codewhale_palette::UiTheme,
+        theme: &'a coding_assistant_palette::UiTheme,
         ascii_safe: bool,
     ) -> TidelineFooter<'a> {
         let borrow = |chip: &'a Option<(String, ChromeInk)>| {
@@ -986,7 +986,7 @@ pub(crate) fn working_clock(
             (
                 format!(
                     "{phase_label} {}",
-                    codewhale_command_contract::elapsed::format_elapsed_secs(turn.as_secs())
+                    coding_assistant_command_contract::elapsed::format_elapsed_secs(turn.as_secs())
                 ),
                 ink,
             )
@@ -1009,7 +1009,7 @@ pub(crate) fn working_clock(
             (
                 tr(app.ui_locale, MessageId::FooterWorkedChip).replace(
                     "{duration}",
-                    &codewhale_command_contract::elapsed::format_elapsed_secs(worked.as_secs()),
+                    &coding_assistant_command_contract::elapsed::format_elapsed_secs(worked.as_secs()),
                 ),
                 if turn.is_some() {
                     ink
@@ -1111,8 +1111,8 @@ fn live_counts(
 /// cooldown names the mode the session has fallen back to until it is probed
 /// again.
 fn llm_route_chip() -> Option<(String, ChromeInk)> {
-    use codewhale_engine::llm_gateway::{GatewayHealth, LlmMode};
-    let status = codewhale_engine::llm_gateway::status();
+    use coding_assistant_engine::llm_gateway::{GatewayHealth, LlmMode};
+    let status = coding_assistant_engine::llm_gateway::status();
     match status.mode {
         LlmMode::Direct => None,
         LlmMode::Hermes if status.health == GatewayHealth::CoolingDown => {
@@ -1224,7 +1224,7 @@ pub(crate) fn tideline_footer_from_app(app: &mut App, width: u16) -> TidelineFoo
                 .map(|fitted| (fitted, ink))
         })
         .or_else(|| {
-            if app.remote_control.status() == codewhale_app_server::remote_control::Status::Failed {
+            if app.remote_control.status() == coding_assistant_app_server::remote_control::Status::Failed {
                 let notice = format!("/rc status · {}", tr(app.ui_locale, MessageId::PhaseFailed));
                 fit_notice(&notice, notice_budget, false)
                     .or_else(|| fit_notice("/rc status", notice_budget, false))
@@ -1243,8 +1243,8 @@ pub(crate) fn tideline_footer_from_app(app: &mut App, width: u16) -> TidelineFoo
         permission_key: live_chord(ShellBindingId::PermissionCycle).map(|chord| {
             let learned = !matches!(
                 app.approval_mode,
-                codewhale_execpolicy::ApprovalMode::Auto
-                    | codewhale_execpolicy::ApprovalMode::Bypass
+                coding_assistant_execpolicy::ApprovalMode::Auto
+                    | coding_assistant_execpolicy::ApprovalMode::Bypass
             ) && crate::tui::footer_hints::retired(
                 &app.footer_hint_uses,
                 crate::tui::footer_hints::PERMISSION_CYCLE,

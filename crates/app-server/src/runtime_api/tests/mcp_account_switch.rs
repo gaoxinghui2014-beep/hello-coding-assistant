@@ -1,6 +1,6 @@
 use super::*;
 use axum::response::IntoResponse;
-use codewhale_engine::mcp::oauth::{self, McpOAuthAccount, StoredMcpOAuthTokens};
+use coding_assistant_engine::mcp::oauth::{self, McpOAuthAccount, StoredMcpOAuthTokens};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -182,8 +182,8 @@ async fn mcp_auth_routes_start_status_cancel_logout_and_reject_stale_callbacks()
     fs::create_dir_all(&home)?;
     fs::create_dir_all(&root)?;
     fs::create_dir_all(&workspace)?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
-    let _backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+    let _backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let url = fixture.mcp_url();
     fs::write(
@@ -199,7 +199,7 @@ async fn mcp_auth_routes_start_status_cancel_logout_and_reject_stale_callbacks()
     )
     .await?
     .context("loopback runtime server required")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/mcp/servers/supa");
     seed_tokens("supa", &url, "old-access-secret", "old-refresh-secret");
 
@@ -337,8 +337,8 @@ async fn mcp_detail_and_list_report_oauth_support_account_and_state_without_toke
     fs::create_dir_all(&home)?;
     fs::create_dir_all(&root)?;
     fs::create_dir_all(&workspace)?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
-    let _backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+    let _backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let url = fixture.mcp_url();
     fs::write(
@@ -354,7 +354,7 @@ async fn mcp_detail_and_list_report_oauth_support_account_and_state_without_toke
     )
     .await?
     .context("loopback runtime server required")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     seed_tokens(
         "supa",
         &url,
@@ -446,8 +446,8 @@ async fn mcp_auth_start_failure_after_clearing_grant_drops_live_connection() -> 
     fs::create_dir_all(&home)?;
     fs::create_dir_all(&root)?;
     fs::create_dir_all(&workspace)?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
-    let _backend = EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+    let _backend = EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let url = fixture.mcp_url();
     fs::write(
@@ -463,7 +463,7 @@ async fn mcp_auth_start_failure_after_clearing_grant_drops_live_connection() -> 
     )
     .await?
     .context("loopback runtime server required")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/mcp/servers/supa");
     seed_tokens("supa", &url, "access-account-a", "refresh-account-a");
 

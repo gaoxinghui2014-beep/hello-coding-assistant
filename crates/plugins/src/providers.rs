@@ -14,14 +14,14 @@ use super::{
     PluginRegistry, activation::PluginActivationCapability,
     registry::verify_plugin_component_authority,
 };
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::{Config, ProviderConfig};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::{Config, ProviderConfig};
 
 pub fn load_config(path: Option<std::path::PathBuf>, profile: Option<&str>) -> Result<Config> {
     Config::load_with(
         path,
         profile,
-        codewhale_runtime::config::ConfigEnvironmentPolicy::Runtime,
+        coding_assistant_runtime::config::ConfigEnvironmentPolicy::Runtime,
         &mut apply_startup_providers,
     )
 }
@@ -33,7 +33,7 @@ pub fn load_config_structural(
     Config::load_with(
         path,
         profile,
-        codewhale_runtime::config::ConfigEnvironmentPolicy::StructuralDiagnostic,
+        coding_assistant_runtime::config::ConfigEnvironmentPolicy::StructuralDiagnostic,
         &mut apply_startup_providers,
     )
 }
@@ -68,7 +68,7 @@ pub struct PluginProviderDeclaration {
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub models: Vec<String>,
-    pub oauth: codewhale_runtime::oauth::PluginOAuthConfig,
+    pub oauth: coding_assistant_runtime::oauth::PluginOAuthConfig,
     /// Public routing/application metadata only. Authentication stays host-owned.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub http_headers: BTreeMap<String, String>,
@@ -123,7 +123,7 @@ pub fn validate_declarations(
             let header = reqwest::header::HeaderName::from_bytes(name.as_bytes())
                 .map_err(|_| "plugin provider HTTP header name is invalid")?;
             if !header_names.insert(header.as_str().to_owned())
-                || codewhale_config::is_upstream_auth_header(header.as_str())
+                || coding_assistant_config::is_upstream_auth_header(header.as_str())
                 || matches!(
                     header.as_str(),
                     "cookie"
@@ -200,8 +200,8 @@ pub fn apply_startup_providers(config: &mut Config) -> anyhow::Result<()> {
 pub async fn plugin_oauth_login(
     provider: String,
     base_url: String,
-    descriptor: codewhale_runtime::oauth::PluginOAuthConfig,
-    authority: codewhale_config::PluginAuthority,
+    descriptor: coding_assistant_runtime::oauth::PluginOAuthConfig,
+    authority: coding_assistant_config::PluginAuthority,
 ) -> Result<()> {
     let policy = crate::activation::extension_host_policy_enabled();
     tokio::task::spawn_blocking(move || {
@@ -214,7 +214,7 @@ pub async fn plugin_oauth_login(
             None,
         )
         .map_err(anyhow::Error::msg)?;
-        let slot = codewhale_runtime::oauth::plugin_oauth_slot(&provider, &base_url, &descriptor)?;
+        let slot = coding_assistant_runtime::oauth::plugin_oauth_slot(&provider, &base_url, &descriptor)?;
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         listener.set_nonblocking(true)?;
         let redirect_uri = format!(
@@ -222,14 +222,14 @@ pub async fn plugin_oauth_login(
             listener.local_addr()?.port(),
             descriptor.callback_path
         );
-        let pkce = codewhale_runtime::oauth::generate_pkce();
-        let state = codewhale_runtime::oauth::generate_state();
+        let pkce = coding_assistant_runtime::oauth::generate_pkce();
+        let state = coding_assistant_runtime::oauth::generate_state();
         let authorize_url = descriptor.authorize_url(&redirect_uri, &state, &pkce)?;
         eprintln!("{provider} sign-in (PKCE)\n  Open: {authorize_url}");
-        if std::env::var_os("CODEWHALE_PLUGIN_OAUTH_NO_BROWSER").is_none() {
+        if std::env::var_os("CODING_ASSISTANT_PLUGIN_OAUTH_NO_BROWSER").is_none() {
             let _ = webbrowser::open(&authorize_url);
         }
-        let (code, _) = codewhale_runtime::oauth::wait_for_callback_validated(
+        let (code, _) = coding_assistant_runtime::oauth::wait_for_callback_validated(
             &[listener],
             &descriptor.callback_params(),
             &state,
@@ -253,7 +253,7 @@ pub async fn plugin_oauth_login(
         if let Some(resource) = &descriptor.resource {
             form.push(("resource", resource));
         }
-        let token = codewhale_runtime::oauth::plugin_token_response(&descriptor, &form, None)?;
+        let token = coding_assistant_runtime::oauth::plugin_token_response(&descriptor, &form, None)?;
         crate::providers::verify_provider_binding(
             &authority,
             &provider,
@@ -262,7 +262,7 @@ pub async fn plugin_oauth_login(
             None,
         )
         .map_err(anyhow::Error::msg)?;
-        codewhale_secrets::Secrets::auto_detect().set(&slot, &serde_json::to_string(&token)?)?;
+        coding_assistant_secrets::Secrets::auto_detect().set(&slot, &serde_json::to_string(&token)?)?;
         Ok(())
     })
     .await
@@ -300,10 +300,10 @@ pub fn plugin_auth_entry(config: &Config, provider: &str) -> anyhow::Result<Prov
 /// `None` skips public-header comparison for login/logout; inference must pass
 /// `Some` with its effective configured headers, including an empty map.
 pub fn verify_provider_binding(
-    authority: &codewhale_config::PluginAuthority,
+    authority: &coding_assistant_config::PluginAuthority,
     name: &str,
     base_url: &str,
-    oauth: &codewhale_runtime::oauth::PluginOAuthConfig,
+    oauth: &coding_assistant_runtime::oauth::PluginOAuthConfig,
     http_headers: Option<&std::collections::HashMap<String, String>>,
 ) -> anyhow::Result<()> {
     verify_plugin_component_authority(authority, PluginActivationCapability::Providers)
@@ -319,8 +319,8 @@ pub fn verify_provider_binding(
         anyhow::anyhow!("reviewed plugin does not declare this provider identity")
     })?;
     anyhow::ensure!(
-        codewhale_runtime::config::normalize_base_url(base_url)
-            == codewhale_runtime::config::normalize_base_url(&declaration.base_url),
+        coding_assistant_runtime::config::normalize_base_url(base_url)
+            == coding_assistant_runtime::config::normalize_base_url(&declaration.base_url),
         "plugin provider endpoint differs from its reviewed declaration"
     );
     anyhow::ensure!(
@@ -380,7 +380,7 @@ pub fn is_account_catalog_scope(provider: &str, fingerprint: &str) -> bool {
             plugin.manifest.providers.iter().any(|(name, declaration)| {
                 provider == format!("custom:{name}")
                     && fingerprint
-                        == codewhale_config::catalog::base_url_fingerprint(&declaration.base_url)
+                        == coding_assistant_config::catalog::base_url_fingerprint(&declaration.base_url)
             })
         })
     })

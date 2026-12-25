@@ -3,18 +3,18 @@
 //!
 //! Goldens live in `crates/tui/src/tui/goldens/infoline_{screen}_{w}x{h}.txt`
 //! for the two screens (startup, work) at the blocker sizes. Re-bless by
-//! deleting the golden and running with `CODEWHALE_BLESS_GOLDENS=1`.
+//! deleting the golden and running with `CODING_ASSISTANT_BLESS_GOLDENS=1`.
 
 use ratatui::{Terminal, backend::TestBackend, layout::Rect};
 use unicode_width::UnicodeWidthStr;
 
 use super::{InfoLine, InfoSegment, InfoSegmentId, context_meter_hitbox, infoline_hitboxes};
-use codewhale_palette::{ChromeInk, UI_THEME, UiTheme};
+use coding_assistant_palette::{ChromeInk, UI_THEME, UiTheme};
 
 /// The hint the live shell advertises, from the one binding module that owns
 /// it — a fixture string here would let chrome and routing drift apart.
 fn help_hint() -> String {
-    crate::tui::shell_key_routing::info_help_hint(codewhale_localization::Locale::En)
+    crate::tui::shell_key_routing::info_help_hint(coding_assistant_localization::Locale::En)
 }
 
 const BLOCKER_SIZES: [(u16, u16); 4] = [(80, 24), (100, 30), (120, 32), (160, 40)];
@@ -147,11 +147,11 @@ fn infoline_matches_goldens_at_blocker_sizes() {
                     );
                 }
                 None => {
-                    if std::env::var("CODEWHALE_BLESS_GOLDENS").is_ok() {
+                    if std::env::var("CODING_ASSISTANT_BLESS_GOLDENS").is_ok() {
                         bless(&name, &rendered);
                     } else {
                         panic!(
-                            "missing golden {name}; run with CODEWHALE_BLESS_GOLDENS=1 to write it"
+                            "missing golden {name}; run with CODING_ASSISTANT_BLESS_GOLDENS=1 to write it"
                         );
                     }
                 }
@@ -173,7 +173,7 @@ fn infoline_is_model_context_and_metrics_only() {
                 "{w}: the metrics line carries no clock: {row:?}"
             );
             assert!(
-                !row.contains("CODEWHALE") && !row.contains("codewhale"),
+                !row.contains("CODING_ASSISTANT") && !row.contains("coding-assistant"),
                 "{w}: no wordmark or repository on this row: {row:?}"
             );
             assert!(!row.contains('⑂'), "{w}: no branch on this row: {row:?}");
@@ -333,7 +333,7 @@ fn render_row_compact(width: u16, segments: &[InfoSegment]) -> String {
 #[test]
 fn infoline_context_takes_the_error_token_at_eighty() {
     let theme = &UI_THEME;
-    let failure = codewhale_palette::grammar::chrome_style(theme, ChromeInk::Failure)
+    let failure = coding_assistant_palette::grammar::chrome_style(theme, ChromeInk::Failure)
         .fg
         .expect("failure ink has a colour");
     for (pct, expect_failure) in [(79u8, false), (80, true), (99, true)] {
@@ -561,7 +561,7 @@ fn infoline_preserves_every_live_chrome_ink_and_untouched_host_style() {
         let mut buf = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 40, 5));
         let existing = Style::default()
             .fg(super::source_theme(false)
-                .color(codewhale_ratatui::Role::Accent)
+                .color(coding_assistant_ratatui::Role::Accent)
                 .unwrap())
             .bg(Color::Rgb(30, 40, 50))
             .add_modifier(Modifier::ITALIC);
@@ -701,7 +701,7 @@ fn infoline_sanitizes_hidden_controls_before_painting_and_pointer_measurement() 
 #[test]
 fn footer_keeps_permission_and_session_state_readable_at_working_sizes() {
     use super::super::phase_strip::{TidelineFooter, render_tideline_footer};
-    use codewhale_palette::{ThemeId, contrast_ratio};
+    use coding_assistant_palette::{ThemeId, contrast_ratio};
     use ratatui::{
         buffer::Buffer,
         style::{Modifier, Style},
@@ -804,7 +804,7 @@ fn footer_keeps_permission_and_session_state_readable_at_working_sizes() {
 #[test]
 fn narrow_footer_keeps_the_permission_context_reading_and_compact_action() {
     use super::super::phase_strip::{TidelineFooter, bare_model_reading, render_tideline_footer};
-    use codewhale_localization::{Locale, MessageId, tr};
+    use coding_assistant_localization::{Locale, MessageId, tr};
     use ratatui::{buffer::Buffer, widgets::Widget};
     let long = "custom-endpoint-一二三四-five-six-seven-eight-nine-ten-eleven";
     for locale in [Locale::En, Locale::ZhHans] {

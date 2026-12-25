@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-util"
+name = "coding-assistant-util"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Codewhale shared utilities, confined workspace files, path identity and file locks"
+description = "Coding Assistant shared utilities, confined workspace files, path identity and file locks"
 
 [lints]
 workspace = true
@@ -16,12 +16,12 @@ test-support = []
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-models = { path = "../models", version = "0.10.6" }
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-protocol = { path = "../protocol", version = "0.10.6" }
-codewhale-sanitize = { path = "../sanitize", version = "0.10.6" }
-codewhale-telemetry = { path = "../telemetry", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-models = { path = "../models", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-protocol = { path = "../protocol", version = "0.10.6" }
+coding-assistant-sanitize = { path = "../sanitize", version = "0.10.6" }
+coding-assistant-telemetry = { path = "../telemetry", version = "0.10.6" }
 futures-util = "0.3.31"
 gix.workspace = true
 ignore = "0.4"

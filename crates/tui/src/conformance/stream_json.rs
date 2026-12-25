@@ -1,14 +1,14 @@
 //! The one normalized stream-event format both the `sse` and `events`
 //! families speak.
 //!
-//! It is exactly the serde shape `codewhale_models::StreamEvent` already
+//! It is exactly the serde shape `coding_assistant_models::StreamEvent` already
 //! deserializes (Anthropic-style `{"type": "content_block_delta", ...}`), so a
 //! scripted provider script and a parser golden are the same language and a
 //! TypeScript implementation needs no Rust type to read either. `StreamEvent`
 //! is `Deserialize`-only; this module is its serializer, and
 //! [`round_trips`] proves the two directions agree for every golden line.
 
-use codewhale_models::{ContentBlockStart, Delta, StreamEvent};
+use coding_assistant_models::{ContentBlockStart, Delta, StreamEvent};
 use serde_json::{Value, json};
 
 pub(super) fn to_json(event: &StreamEvent) -> Value {

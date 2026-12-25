@@ -1,47 +1,47 @@
-# Codewhale 产品遥测
+# Coding Assistant 产品遥测
 
 > 英文原文：[TELEMETRY.md](../TELEMETRY.md)（schema v4 / 告知版本 6）。
 > 最后与英文同步日期（last synced with English revision）：2026-12-20。
 
-**当前源码默认开启使用统计，可随时退出。** 首次交互启动显示本地化、非阻塞告知，列明 **Codewhale**，并提供关闭入口。第 `6` 版告知说明这一默认开启政策以及 schema v4 的聚合内容；显示告知不等于代替用户记录同意。新安装缺少旧同意记录时仍默认开启；此前明确退出的选择继续有效，隐私状态不可读时保持关闭。环境和命令行关闭开关仍然优先。
+**当前源码默认开启使用统计，可随时退出。** 首次交互启动显示本地化、非阻塞告知，列明 **Coding Assistant**，并提供关闭入口。第 `6` 版告知说明这一默认开启政策以及 schema v4 的聚合内容；显示告知不等于代替用户记录同意。新安装缺少旧同意记录时仍默认开启；此前明确退出的选择继续有效，隐私状态不可读时保持关闭。环境和命令行关闭开关仍然优先。
 
 PostHog 转发是可选的，在采集服务的运维方明确配置项目令牌和获准的区域主机、并记录预发布验证证据（证明实际出口路径不会转发原始客户端 IP）之前不会生效。只有已验证的 schema-v3 / notice-v5 和旧版 schema-v2 / consent-v4 批次才会进入这个可选处理方；schema 4、5、6 和 v1 仍仅限第一方。源码就绪不代表已经部署、已激活处理服务、已有出口回执或已设置保留期限。
 
-可用 `codewhale config telemetry` 阅读告知。通过 `/settings` 或 `codewhale config set telemetry false` 关闭统计。在 Settings 中明确重新开启，或执行 `codewhale config set telemetry true`，会更新现有偏好和隐私记录，供新会话使用。兼容命令 `codewhale config telemetry --accept-notice 6` 仍可使用，但新安装无需执行该命令。采集内容从不包含工作内容、自定义/私有模型名称或凭据。
+可用 `coding-assistant config telemetry` 阅读告知。通过 `/settings` 或 `coding-assistant config set telemetry false` 关闭统计。在 Settings 中明确重新开启，或执行 `coding-assistant config set telemetry true`，会更新现有偏好和隐私记录，供新会话使用。兼容命令 `coding-assistant config telemetry --accept-notice 6` 仍可使用，但新安装无需执行该命令。采集内容从不包含工作内容、自定义/私有模型名称或凭据。
 
-Codewhale 不会收集对话、代码、提示词、文件、文件/仓库/分支名称、自定义/私有模型名称或凭据。它不发送任何按回合或按工具的时间线。它只发送封闭的聚合 schema v4：版本和平台类别、会话时长/结果、内置提供商 ID、`model_usage`（仅限内置公开目录中的模型 ID，自定义/私有/本地模型映射为 `"other"`，以及汇总 token 数量与回合耗时分桶）、`tool_usage`（封闭列表中的内置工具名或 `"mcp"`/`"other"` 及调用/错误计数；`Git`、`Run`、`Web`、`tasks`、`automation`、`github` 等操作族调用按具体操作名上报，例如 `git_status` 或 `task_gate_run`）、功能/错误计数器，以及一个每 90 天轮换一次的随机安装 id。完整字段定义见英文原文 [TELEMETRY.md](../TELEMETRY.md)。
+Coding Assistant 不会收集对话、代码、提示词、文件、文件/仓库/分支名称、自定义/私有模型名称或凭据。它不发送任何按回合或按工具的时间线。它只发送封闭的聚合 schema v4：版本和平台类别、会话时长/结果、内置提供商 ID、`model_usage`（仅限内置公开目录中的模型 ID，自定义/私有/本地模型映射为 `"other"`，以及汇总 token 数量与回合耗时分桶）、`tool_usage`（封闭列表中的内置工具名或 `"mcp"`/`"other"` 及调用/错误计数；`Git`、`Run`、`Web`、`tasks`、`automation`、`github` 等操作族调用按具体操作名上报，例如 `git_status` 或 `task_gate_run`）、功能/错误计数器，以及一个每 90 天轮换一次的随机安装 id。完整字段定义见英文原文 [TELEMETRY.md](../TELEMETRY.md)。
 
-**现在有了一个真实的端点。** 已启用的会话会将其批次发送到第一方采集服务 `https://telemetry.codewhale.net/v1/telemetry`，这也是 `telemetry_endpoint` 的出厂默认值。该服务是什么、存储什么、结构上不可能存储什么，都在下面的"端点做什么"一节中说明。
+**现在有了一个真实的端点。** 已启用的会话会将其批次发送到第一方采集服务 `https://telemetry.coding-assistant.net/v1/telemetry`，这也是 `telemetry_endpoint` 的出厂默认值。该服务是什么、存储什么、结构上不可能存储什么，都在下面的"端点做什么"一节中说明。
 
-**要想不向任何地方发送任何内容，请关闭遥测**（见"关闭遥测"）。想保持启用但不联系任何人，请设置 `telemetry_endpoint = ""`：此时批次会被追加到你本机的 `$CODEWHALE_HOME/telemetry/dryrun.jsonl`，与服务器本会收到的内容逐字节一致，而且永远不会构造任何 HTTP 客户端。这个文件就是你对照现实审计本文档的方式。
+**要想不向任何地方发送任何内容，请关闭遥测**（见"关闭遥测"）。想保持启用但不联系任何人，请设置 `telemetry_endpoint = ""`：此时批次会被追加到你本机的 `$CODING_ASSISTANT_HOME/telemetry/dryrun.jsonl`，与服务器本会收到的内容逐字节一致，而且永远不会构造任何 HTTP 客户端。这个文件就是你对照现实审计本文档的方式。
 
 本文档就是 schema。它不是 schema 的摘要：`crates/telemetry` 中的一个测试会解析本文件的字段名，并断言与序列化器实际使用的结构体集合相等，因此文档里有而代码里没有——或代码里有而文档里没有——都会导致构建失败。
 
-本地保存的会话和 `codewhale metrics` 在遥测关闭时仍然可用，不需要账号，也不依赖任何托管的报告服务。关闭遥测不会关闭本地用量回执。
+本地保存的会话和 `coding-assistant metrics` 在遥测关闭时仍然可用，不需要账号，也不依赖任何托管的报告服务。关闭遥测不会关闭本地用量回执。
 
 ## 关闭遥测
 
 有两个关闭开关，作用各不相同。两者都会彻底停止采集；其中只有一个会擦除任何东西。
 
 ```sh
-codewhale config set telemetry false     # 选择退出：停止采集并擦除状态
-CODEWHALE_TELEMETRY=0 codewhale          # 终止开关：停止采集，不擦除任何内容
-codewhale --telemetry false              # 同样的终止开关，仅对单条命令生效
+coding-assistant config set telemetry false     # 选择退出：停止采集并擦除状态
+CODING_ASSISTANT_TELEMETRY=0 coding-assistant          # 终止开关：停止采集，不擦除任何内容
+coding-assistant --telemetry false              # 同样的终止开关，仅对单条命令生效
 ```
 
-**配置文件中的 `telemetry = false` 就是选择退出。** 它是一个底线：`--telemetry true` 和 `CODEWHALE_TELEMETRY=1` 都会输给它，因为一个可能被包装脚本意外撤销的设置算不上设置。它会删除随机安装 id，截断每个已缓冲事件和每条 dry-run 记录，并写入一个 tombstone。追加、身份/状态写入和投递共享同一次擦除的排序锁，因此一旦选择退出返回，就不会有任何退出前写入或 POST 仍在进行中。如果擦除的任何部分失败，tombstone 依然存在，缓冲区无法再排空——擦除失败即按失败即关闭（fail closed）处理。只要该设置仍然生效，每一次后续运行都会重新断言同一个 tombstone，因此它能一直存活；重新开启需要在 `/settings` 中明确修改偏好并更新现有两个隐私记录；之后的新启动才能清除 tombstone。此前缓冲的任何内容都永远不会被发送。
+**配置文件中的 `telemetry = false` 就是选择退出。** 它是一个底线：`--telemetry true` 和 `CODING_ASSISTANT_TELEMETRY=1` 都会输给它，因为一个可能被包装脚本意外撤销的设置算不上设置。它会删除随机安装 id，截断每个已缓冲事件和每条 dry-run 记录，并写入一个 tombstone。追加、身份/状态写入和投递共享同一次擦除的排序锁，因此一旦选择退出返回，就不会有任何退出前写入或 POST 仍在进行中。如果擦除的任何部分失败，tombstone 依然存在，缓冲区无法再排空——擦除失败即按失败即关闭（fail closed）处理。只要该设置仍然生效，每一次后续运行都会重新断言同一个 tombstone，因此它能一直存活；重新开启需要在 `/settings` 中明确修改偏好并更新现有两个隐私记录；之后的新启动才能清除 tombstone。此前缓冲的任何内容都永远不会被发送。
 
-**环境变量和 flag 是终止开关，不是选择退出。** 本次运行期间遥测关闭，不写入任何内容，不发送任何内容——磁盘上也什么都不触碰、不删除。这是刻意的：一个为某条命令设置 `CODEWHALE_TELEMETRY=0` 的 harness 或 agent，绝不能悄悄丢弃机器所有者的安装 id 和 dry-run 记录。如果你想要会擦除的那种，请使用配置文件。
+**环境变量和 flag 是终止开关，不是选择退出。** 本次运行期间遥测关闭，不写入任何内容，不发送任何内容——磁盘上也什么都不触碰、不删除。这是刻意的：一个为某条命令设置 `CODING_ASSISTANT_TELEMETRY=0` 的 harness 或 agent，绝不能悄悄丢弃机器所有者的安装 id 和 dry-run 记录。如果你想要会擦除的那种，请使用配置文件。
 
-`CODEWHALE_TELEMETRY`（及其别名 `DEEPSEEK_TELEMETRY`）接受 `0`、`1`、`true`、`false`、`yes`、`no`、`on`、`off`、`enabled`、`disabled`。无法识别的值也会解析为 off——终止开关里的拼写错误绝不能解析为"on"。
+`CODING_ASSISTANT_TELEMETRY`（及其别名 `DEEPSEEK_TELEMETRY`）接受 `0`、`1`、`true`、`false`、`yes`、`no`、`on`、`off`、`enabled`、`disabled`。无法识别的值也会解析为 off——终止开关里的拼写错误绝不能解析为"on"。
 
 当遥测已被持久关闭，或本次运行的终止开关生效时，不会显示首次运行提示。该提示也绝不会改写你自己写入的 `telemetry = false`。
 
-仓库本地的 `.codewhale/config.toml` 不能设置 `telemetry` 或 `telemetry_endpoint`，工作区的 `.env` 同样不能设置这两者。别人的仓库无法打开你的遥测，也无法把它指向他们选定的主机。
+仓库本地的 `.coding-assistant/config.toml` 不能设置 `telemetry` 或 `telemetry_endpoint`，工作区的 `.env` 同样不能设置这两者。别人的仓库无法打开你的遥测，也无法把它指向他们选定的主机。
 
 ## 数据存放位置与磁盘占用
 
-所有内容都在 `$CODEWHALE_HOME/telemetry/`（`0700`）之下，每个文件都是 `0600`：
+所有内容都在 `$CODING_ASSISTANT_HOME/telemetry/`（`0700`）之下，每个文件都是 `0600`：
 
 | 文件 | 作用 |
 |---|---|
@@ -56,17 +56,17 @@ codewhale --telemetry false              # 同样的终止开关，仅对单条�
 
 文件名中的随机数仅用于本机，不会发送。每个进程的暂存文件和 `dryrun.jsonl` 各自最多保存 512 条记录（含首行）或 256 KiB，达到任一上限就丢弃最旧的事件。因此磁盘占用上限是每个运行中的进程 256 KiB，另加 `dryrun.jsonl` 的 256 KiB。每次启动 TUI、`exec` 或 `serve` 后，最多保留四个已结束进程的暂存文件，此外还有几百字节的元数据。
 
-安装 id 是一个随机的 v4 UUID。它绝不从你的主机名、MAC 地址、`machine-id`、主目录、用户名或可执行文件路径派生——派生的 id 就是设备指纹，重装后依然存在，并在你自己选择退出之后重新识别你。每当 `$CODEWHALE_HOME/telemetry/` 被清空时它都会重新生成（选择退出会自动清空），并且在任何情况下每 90 天轮换一次。
+安装 id 是一个随机的 v4 UUID。它绝不从你的主机名、MAC 地址、`machine-id`、主目录、用户名或可执行文件路径派生——派生的 id 就是设备指纹，重装后依然存在，并在你自己选择退出之后重新识别你。每当 `$CODING_ASSISTANT_HOME/telemetry/` 被清空时它都会重新生成（选择退出会自动清空），并且在任何情况下每 90 天轮换一次。
 
-Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
+Coding Assistant 没有恢复出厂设置命令，因此本文档也不会声称有。
 
 ## 发送时机与发送去向
 
 持久选择退出、运行级终止开关生效或隐私状态不可读时，不采集也不发送任何内容。TUI 和 `exec` 会话只有一个网络 flush 点：关闭时尝试一次，限时三秒。`config`、`doctor`、`auth` 等短 CLI 命令不会等待这次网络请求：它们记录 `session_end`，在短得多的时限内把该事件封存到本地缓冲后即返回；已配置的端点会在下一次交互式关闭 flush 时发送这些缓冲事件。端点被显式设为空时，会立即定稿本地 dry-run 批次。
 
-没有启动时 flush、会话中途 flush、按回合 flush 或按工具调用 flush。每次网络关闭 flush 都会在执行前立即从磁盘重新解析你的设置，因此从另一个终端写入的 `codewhale config set telemetry false` 会阻止一个已经在运行的会话的 flush。
+没有启动时 flush、会话中途 flush、按回合 flush 或按工具调用 flush。每次网络关闭 flush 都会在执行前立即从磁盘重新解析你的设置，因此从另一个终端写入的 `coding-assistant config set telemetry false` 会阻止一个已经在运行的会话的 flush。
 
-一次 flush 就是对已解析端点的一次 **`POST`**——默认是 `https://telemetry.codewhale.net/v1/telemetry`。请求携带 `content-type: application/json` 头、`user-agent: codewhale-telemetry/<app_version>` 头，以及批次主体。仅此而已：没有 cookie（HTTP 客户端在构建时就没有可禁用的 cookie jar）、没有重定向（直接拒绝）、没有 `Authorization` 头、没有自定义头、没有查询字符串。响应主体被丢弃不读；只查看状态类别。
+一次 flush 就是对已解析端点的一次 **`POST`**——默认是 `https://telemetry.coding-assistant.net/v1/telemetry`。请求携带 `content-type: application/json` 头、`user-agent: coding-assistant-telemetry/<app_version>` 头，以及批次主体。仅此而已：没有 cookie（HTTP 客户端在构建时就没有可禁用的 cookie jar）、没有重定向（直接拒绝）、没有 `Authorization` 头、没有自定义头、没有查询字符串。响应主体被丢弃不读；只查看状态类别。
 
 远程端点必须使用 `https://`。要在本机记录请求，请直接使用回环 IP 地址，例如 `http://127.0.0.1:8080/` 或 `http://[::1]:8080/`。客户端拒绝 `localhost` 等本地主机名，也拒绝带凭据、查询字符串或片段的 URL。端点被拒绝后不会改用其他地址。
 
@@ -106,7 +106,7 @@ Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
 | `sent_at` | RFC3339 | `chrono::Utc::now()` | 秒级精度。仅按**批次**——事件本身完全不携带时间戳。 |
 | `install_id` | uuid v4 | `crates/telemetry/src/envelope.rs` | 随机、绝不派生，每 90 天轮换。见上文"数据存放位置"。 |
 | `app_version` | string | `env!("CARGO_PKG_VERSION")`，即 `crates/telemetry/src/lib.rs:112` 处 | 必须匹配 `^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$`。 |
-| `git_sha` | string \| null | `option_env!("CODEWHALE_RELEASE_BUILD_SHA")`——一个**新的** rustc-env | 前 12 个十六进制字符。仅当 `codewhale_build_support::release_build_sha` 按此优先级在 `CODEWHALE_BUILD_SHA`、旧版 `DEEPSEEK_BUILD_SHA` 或 `GITHUB_SHA` 中看到有效的完整 SHA 时才发出。所有未打 SHA 标记的构建一律为 `null`，且不做任何形式的运行时查找。**绝不**是 `CODEWHALE_BUILD_COMMIT`——那会回退到 `git_commit`，是构建者的私有 HEAD。**绝不**是 `Thread.git_sha`（`crates/state/src/lib.rs:93`）——那是用户工作区的提交，是一条红线，只隔一个名字。 |
+| `git_sha` | string \| null | `option_env!("CODING_ASSISTANT_RELEASE_BUILD_SHA")`——一个**新的** rustc-env | 前 12 个十六进制字符。仅当 `coding_assistant_build_support::release_build_sha` 按此优先级在 `CODING_ASSISTANT_BUILD_SHA`、旧版 `DEEPSEEK_BUILD_SHA` 或 `GITHUB_SHA` 中看到有效的完整 SHA 时才发出。所有未打 SHA 标记的构建一律为 `null`，且不做任何形式的运行时查找。**绝不**是 `CODING_ASSISTANT_BUILD_COMMIT`——那会回退到 `git_commit`，是构建者的私有 HEAD。**绝不**是 `Thread.git_sha`（`crates/state/src/lib.rs:93`）——那是用户工作区的提交，是一条红线，只隔一个名字。 |
 | `surface` | enum | 由发出批次的客户端明确设置 | `tui \| exec \| cli \| app-server \| mcp-server \| serve \| website \| web-app \| desktop \| control-plane \| vscode-extension`。运行时指标沿用其现有的采集器。浏览器产品计数使用同一个封闭信封。声明某个 surface 不代表其客户端已经部署。 |
 | `os` | enum | `std::env::consts::OS`，即 `crates/cli/src/update.rs:41` 处 | allowlist：`linux \| macos \| windows \| freebsd \| android \| other`。 |
 | `arch` | enum | `std::env::consts::ARCH` | `x86_64 \| aarch64 \| other`。 |
@@ -122,19 +122,19 @@ Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
 
 ### 嵌入方声明它启动的服务
 
-启动 `codewhale serve` 的客户端可以声明自己，使其会话不会被记成谁也不是的匿名 `serve` 流量。它在启动服务前把 `CODEWHALE_TELEMETRY_SURFACE` 设为 `surface` 白名单中的一个值；编辑器扩展使用 `vscode-extension`。
+启动 `coding-assistant serve` 的客户端可以声明自己，使其会话不会被记成谁也不是的匿名 `serve` 流量。它在启动服务前把 `CODING_ASSISTANT_TELEMETRY_SURFACE` 设为 `surface` 白名单中的一个值；编辑器扩展使用 `vscode-extension`。
 
 该读取有三条刻意的约束：
 
-- **仅对 `serve` 生效。** 该变量会被后代进程继承，而 agent 执行 shell 命令时正是在用这套环境运行 `codewhale` 后代。只有"本身就是嵌入方那个服务"的分支会读取它，因此嵌套的 `codewhale exec` 不会把自己报成嵌入方——那既是错的，又看不出来。
+- **仅对 `serve` 生效。** 该变量会被后代进程继承，而 agent 执行 shell 命令时正是在用这套环境运行 `coding-assistant` 后代。只有"本身就是嵌入方那个服务"的分支会读取它，因此嵌套的 `coding-assistant exec` 不会把自己报成嵌入方——那既是错的，又看不出来。
 - **拒绝 `tui`**，而 `serve --mcp` 仍然报 `mcp-server`：没有人会替用户启动交互式终端界面，服务也不会因为嵌入方声明就变成 MCP 服务。
 - **无法识别的名称被丢弃，而不是被修正。** 白名单之外的值回退为 `serve`，既不导致启动失败，也不会被猜成一个相近的值；该字段只是一个标签，默认值才是诚实的那个。
 
-这改变的是嵌入方会话的**标签**，而不改变是否可以收集：服务自行从同一份持久配置、同一份 setup 状态和同一个运行级终止开关 `CODEWHALE_TELEMETRY` 解析该决定。嵌入方无法在用户已关闭时开启收集；由于共用同一主目录和同一个安装身份，在任一客户端做出的**持久**退出即对本机所有客户端的退出。
+这改变的是嵌入方会话的**标签**，而不改变是否可以收集：服务自行从同一份持久配置、同一份 setup 状态和同一个运行级终止开关 `CODING_ASSISTANT_TELEMETRY` 解析该决定。嵌入方无法在用户已关闭时开启收集；由于共用同一主目录和同一个安装身份，在任一客户端做出的**持久**退出即对本机所有客户端的退出。
 
-扩展客户端是现成的例子：它只有一个开关，在用户关闭上报时传入 `CODEWHALE_TELEMETRY=0`。它自身没有载荷构造器、没有缓冲、也没有传输层——因此它的会话共用主目录的 `install_id`，而不是另建一个；一次安装在由该 ID 派生的任何计数里都是一个安装。
+扩展客户端是现成的例子：它只有一个开关，在用户关闭上报时传入 `CODING_ASSISTANT_TELEMETRY=0`。它自身没有载荷构造器、没有缓冲、也没有传输层——因此它的会话共用主目录的 `install_id`，而不是另建一个；一次安装在由该 ID 派生的任何计数里都是一个安装。
 
-由于该开关是运行级而非持久退出，关闭它只会停掉这个扩展启动的引擎，不会动共享的缓冲与身份：那些属于本机上的每一个界面，而不是某一个窗口；清除它们会静默改变用户终端会话的行为。若要在全机停止并清空上报，执行一次 `codewhale config set telemetry false` 即可。
+由于该开关是运行级而非持久退出，关闭它只会停掉这个扩展启动的引擎，不会动共享的缓冲与身份：那些属于本机上的每一个界面，而不是某一个窗口；清除它们会静默改变用户终端会话的行为。若要在全机停止并清空上报，执行一次 `coding-assistant config set telemetry false` 即可。
 
 网站和应用使用 `product_usage`：告知版本 `5`，浏览器本地随机 v4 ID 每 90 天轮换；`os = other`、`arch = other`、`libc = none`、`tty = false`、`git_sha = null`，不读取浏览器指纹。同源代理仅向第一方采集端转发封闭 JSON，不转发入站 cookie、请求头、URL 或身份。未配置端点时不发送。浏览器退出统计会清除待发送计数和本地 ID；关闭期间的操作不会补发。产品使用统计设置放在应用和运行时；营销网站的隐私说明及退出入口放在隐私页面。
 
@@ -149,7 +149,7 @@ Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
 | 字段 | 类型 | 来源 | 规则 |
 |---|---|---|---|
 | `kind` | enum | 派生 | `install`（无先前记录）\| `upgrade` \| `downgrade`。 |
-| `previous_version` | string \| null | **仅** `$CODEWHALE_HOME/telemetry/state.json` | 与 `app_version` 相同的正则。绝不从会话历史或配置 mtime 派生——那些文件有不同的隐私契约。 |
+| `previous_version` | string \| null | **仅** `$CODING_ASSISTANT_HOME/telemetry/state.json` | 与 `app_version` 相同的正则。绝不从会话历史或配置 mtime 派生——那些文件有不同的隐私契约。 |
 
 ### 事件：session_start
 
@@ -279,7 +279,7 @@ Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
 
 本节曾是配置任何非回环端点的门槛。端点现在默认已配置，因此这是对已存在服务的描述，而不是对可能存在的服务的承诺。
 
-**它是什么。** `https://telemetry.codewhale.net/v1/telemetry` ——一个名为 `codewhale-telemetry-ingest` 的 Cloudflare Worker，其完整源码就在本仓库的 [`telemetry-ingest/`](../../telemetry-ingest/) 中。它是唯一的 schema 与存储权威；浏览器应用可使用只转发主体的同源代理。没有遥测队列或第二套运行时采集器。它只写：Worker 中没有任何东西能回读已存储的内容，查询带外进行：所有者用令牌访问 Cloudflare 的 SQL API，或通过独立的私有 [`telemetry-stats/`](../../telemetry-stats/) Worker，它经账号绑定就地读取数据集，不使用令牌。主机名刻意自描述，因此任何检查自己网络流量的人光看名字就能知道它是什么。
+**它是什么。** `https://telemetry.coding-assistant.net/v1/telemetry` ——一个名为 `coding-assistant-telemetry-ingest` 的 Cloudflare Worker，其完整源码就在本仓库的 [`telemetry-ingest/`](../../telemetry-ingest/) 中。它是唯一的 schema 与存储权威；浏览器应用可使用只转发主体的同源代理。没有遥测队列或第二套运行时采集器。它只写：Worker 中没有任何东西能回读已存储的内容，查询带外进行：所有者用令牌访问 Cloudflare 的 SQL API，或通过独立的私有 [`telemetry-stats/`](../../telemetry-stats/) Worker，它经账号绑定就地读取数据集，不使用令牌。主机名刻意自描述，因此任何检查自己网络流量的人光看名字就能知道它是什么。
 
 **它存储什么。** 本文档中的一切，仅此而已，存放在 Workers Analytics Engine——每个事件一行。`telemetry-ingest/src/schema.ts` 中的校验器是一个**封闭**字段集：批次任意位置的未知键都会以 `400` 拒绝整个批次。未来某个客户端 bug 开始附带路径、提示词或提供商表名时，会被服务器拒绝，而不是被悄悄存储。`telemetry-ingest/test/schema-doc.test.ts` 会从*本文件*中解析出字段名和枚举拼写，并断言与校验器的集合相等；`telemetry-ingest/test/ingest.test.ts` 会发布 Rust 客户端自己钉住的 golden 批次，并断言它被逐字节接受——因此本文档、客户端和端点不会在没有红色测试的情况下彼此漂移。
 
@@ -294,7 +294,7 @@ Codewhale 没有恢复出厂设置命令，因此本文档也不会声称有。
 
 **保留期：三个月。** 这是 Analytics Engine 的固定窗口，不可配置，因此它是上限而非策略——没有任何设置能让它更长。与只写的采集 Worker 分开，所有者运行一个受 Cloudflare Access 保护的私有统计页面，直接从 Analytics Engine 读取并只展示聚合图表（绝不显示安装 id），另有每日汇总任务把不含安装 id 的每日总数保存在我们自己的 Cloudflare 存储中、超过三个月，而原始行仍在三个月后过期。
 
-**可选 PostHog 数据处理方。** 第一方存储完成后，明确配置的采集服务可把已验证的 schema-v3 / notice-v5 批次及保留原有含义的 schema-v2 / consent-v4 批次发往 [PostHog 批量采集 API](https://posthog.com/docs/api/capture)。只允许 `https://us.i.posthog.com` 和 `https://eu.i.posthog.com`；schema 4、5、6 与 v1 批次永不进入此路径。PostHog 接收相同的有限字段，以批次时间作为事件时间，以 `codewhale:<install_id>` 作为匿名 `distinct_id`；事件名分别为 `codewhale_install_or_upgrade`、`codewhale_session_start`、`codewhale_session_end`、`codewhale_panic`、`codewhale_product_usage` 或 `codewhale_operations_summary`。固定设置 `$process_person_profile = false`、`$geoip_disable = true`、`$ip = null`。不转发请求元数据、身份识别、自动采集、会话回放、广告或工作内容，不添加 SDK。全新的服务端请求不携带用户 cookie 或身份验证头，不跟随重定向，限时 1.5 秒，不重试、不记录日志；处理方失败不改变已成功的第一方响应。
+**可选 PostHog 数据处理方。** 第一方存储完成后，明确配置的采集服务可把已验证的 schema-v3 / notice-v5 批次及保留原有含义的 schema-v2 / consent-v4 批次发往 [PostHog 批量采集 API](https://posthog.com/docs/api/capture)。只允许 `https://us.i.posthog.com` 和 `https://eu.i.posthog.com`；schema 4、5、6 与 v1 批次永不进入此路径。PostHog 接收相同的有限字段，以批次时间作为事件时间，以 `coding-assistant:<install_id>` 作为匿名 `distinct_id`；事件名分别为 `coding_assistant_install_or_upgrade`、`coding_assistant_session_start`、`coding_assistant_session_end`、`coding_assistant_panic`、`coding_assistant_product_usage` 或 `coding_assistant_operations_summary`。固定设置 `$process_person_profile = false`、`$geoip_disable = true`、`$ip = null`。不转发请求元数据、身份识别、自动采集、会话回放、广告或工作内容，不添加 SDK。全新的服务端请求不携带用户 cookie 或身份验证头，不跟随重定向，限时 1.5 秒，不重试、不记录日志；处理方失败不改变已成功的第一方响应。
 
 PostHog 项目的保留期限和隐私设置是单独的部署配置，启用前必须复核。Analytics Engine 的三个月上限不能代表 PostHog 的保留期限。本地退出统计不会删除已经发送到处理方的数据；客户端没有远程删除 API。
 
@@ -304,7 +304,7 @@ PostHog 项目的保留期限和隐私设置是单独的部署配置，启用前
 
 `install_id` 每 90 天在客户端轮换（`install_id.json` 中的 `rotated_at`），因此没有任何单一标识符跨越很长的历史。这牺牲了纵向准确性，文档也如实说明：**任何由 `install_id` 推导出的计数都不是用户数。** 它是某个窗口内不同机器安装数的下界，并且会在一次轮换中少算一个回访用户。
 
-**关闭它会删除本地保留的内容，而不是已经发送的内容。** `codewhale config set telemetry false` 会擦除你机器上的安装 id、缓冲区和 dry-run 记录，并停止后续一切。端点已经接受的行只由现在已消失的轮换随机 id 键控；其中第一方的行随三个月窗口一起过期。如果启用了 PostHog 处理，已投递给处理方的记录遵循该项目自行配置的保留期限。客户端没有远程删除 API，也不声称本地退出统计会擦除已投递的记录。
+**关闭它会删除本地保留的内容，而不是已经发送的内容。** `coding-assistant config set telemetry false` 会擦除你机器上的安装 id、缓冲区和 dry-run 记录，并停止后续一切。端点已经接受的行只由现在已消失的轮换随机 id 键控；其中第一方的行随三个月窗口一起过期。如果启用了 PostHog 处理，已投递给处理方的记录遵循该项目自行配置的保留期限。客户端没有远程删除 API，也不声称本地退出统计会擦除已投递的记录。
 
 ### 所有者回读的内容——观察到的活跃安装数
 
@@ -382,7 +382,7 @@ Analytics Engine 使用原有聚合 JSON 列保存这些计数，二十个位置
 
 ### 安装和任务指标能够证明什么
 
-安装程序只在本地写入带校验和的 `.codewhale-install.sha256` 回执，不发送安装
+安装程序只在本地写入带校验和的 `.coding-assistant-install.sha256` 回执，不发送安装
 完成事件。运行时的 `install_or_upgrade`、`kind=install` 记录启用遥测状态的首次
 初始化；旧安装在重新开启统计或丢失本地状态后也可能出现此记录。因此它只是
 观察到的启动代理指标，不代表全部安装或人数。
@@ -421,7 +421,7 @@ npm run report:funnel -- --sql --from 2026-10-01T00:00:00Z --to 2026-11-01T00:00
 UTC 日。查询达到行数上限时会失败，不会把截断结果当作完整数据。`--sql` 只输出
 查询计划，不读取凭据或访问网络。本地测试不证明查询已经通过托管 SQL 服务验证。
 
-离线格式为 `codewhale-funnel-receipt-v1`，包含明确的 `source`、带 `from`、
+离线格式为 `coding-assistant-funnel-receipt-v1`，包含明确的 `source`、带 `from`、
 `to`、`complete` 和 `accepted_only` 的 `coverage`，以及 `website_rows` 和
 `native_rows`。合成夹具展示规范化格式，本地原始缓冲不能当作已接收流量。
 报告输出来源、范围、新鲜度、计数和局限，不输出内部使用的运行时轮换 ID。

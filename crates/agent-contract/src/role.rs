@@ -20,8 +20,8 @@
 //! ledger / executor / worker_runtime / roster / profile / identity /
 //! members, and nothing from tools.
 
-use codewhale_protocol::fleet::{FleetEffectivePermissions, migrate_legacy_role_token};
-use codewhale_protocol::fleet::{PermissionCeiling, ShellCeiling};
+use coding_assistant_protocol::fleet::{FleetEffectivePermissions, migrate_legacy_role_token};
+use coding_assistant_protocol::fleet::{PermissionCeiling, ShellCeiling};
 
 use crate::worker_profile::{ShellPolicy, ToolScope, WorkerRuntimeProfile};
 
@@ -59,7 +59,7 @@ pub const VALID_ROLE_ALIASES: &str = "general; explore; planner; reviewer; imple
 /// [`migrate_legacy_role_token`] at deserialization / parse boundaries.
 ///
 /// This is the closed runtime role set. It is distinct from
-/// `codewhale_config::FleetRole`, which is the open config-side role
+/// `coding_assistant_config::FleetRole`, which is the open config-side role
 /// *declaration* (free-form name plus instruction overlay) carried by a
 /// Fleet profile. The `FleetRole` type name remains a compatibility identifier.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -267,7 +267,7 @@ pub const NETWORK_TOOL_DENYLIST: &[&str] = &[
     // contract was considered and rejected: `rlm_open` chooses its source from
     // *input fields* (`file_path` / `content` / `url` / `session_object`), not
     // from the action name, and the action-policy seam
-    // (`codewhale_execpolicy::canonical_action`) resolves names, not field shapes —
+    // (`coding_assistant_execpolicy::canonical_action`) resolves names, not field shapes —
     // it cannot prove a source is local before execution. So this fails closed.
     // A network-denied member loses `rlm` loading and evaluation entirely,
     // including the purely local `file_path` form, and keeps only the bounded
@@ -286,7 +286,7 @@ pub const NETWORK_TOOL_DENYLIST: &[&str] = &[
 /// The deny-list entry that stands for "this child has no network".
 ///
 /// The deny list is how `network_tool = false` reaches a child across the
-/// durable-Fleet and `codewhale exec` boundaries (through
+/// durable-Fleet and `coding-assistant exec` boundaries (through
 /// `worker_profile.denied_tools` / `context.disallowed_tools`). `fetch_url` is
 /// the sentinel because every network denial installs it and no narrower deny
 /// list does — the `web_*` / `web.*` globs deliberately do not match it,

@@ -38,7 +38,7 @@ function New-UsageText([string]$Version, [string]$BinaryName) {
     $text = @"
 # hello-coding-assistant $Version
 
-Self-contained delivery of Codewhale $Version. Every shipped file is listed in
+Self-contained delivery of Coding Assistant $Version. Every shipped file is listed in
 ``manifest.json`` with its SHA-256; ``build-delivery.ps1 -Verify`` re-checks them.
 
 ## Start / 启动
@@ -98,20 +98,20 @@ $version = Get-ManifestValue (Join-Path $repoRoot 'Cargo.toml') '^version = "([^
 $toolchain = Get-ManifestValue (Join-Path $repoRoot 'rust-toolchain.toml') '^channel = "([^"]+)"' 'toolchain channel'
 $gitState = Get-GitState $repoRoot
 $profileDirectory = if ($Configuration -eq 'release') { 'release' } else { 'debug' }
-$appBinary = Join-Path $repoRoot (Join-Path 'target' (Join-Path $profileDirectory 'codewhale.exe'))
+$appBinary = Join-Path $repoRoot (Join-Path 'target' (Join-Path $profileDirectory 'coding-assistant.exe'))
 
 if (-not $SkipBuildApp -and -not $DryRun) {
-    $env:CODEWHALE_BUILD_SHA = $gitState.sha
+    $env:CODING_ASSISTANT_BUILD_SHA = $gitState.sha
     if ($Configuration -eq 'release') {
-        Write-Host 'Building codewhale-cli (release)...'
-        Invoke-Native 'cargo' @('build', '--locked', '--release', '-p', 'codewhale-cli')
+        Write-Host 'Building coding-assistant-cli (release)...'
+        Invoke-Native 'cargo' @('build', '--locked', '--release', '-p', 'coding-assistant-cli')
     } else {
-        Write-Host 'Building codewhale-cli (debug)...'
-        Invoke-Native 'cargo' @('build', '--locked', '-p', 'codewhale-cli')
+        Write-Host 'Building coding-assistant-cli (debug)...'
+        Invoke-Native 'cargo' @('build', '--locked', '-p', 'coding-assistant-cli')
     }
 }
 if (-not (Test-Path -LiteralPath $appBinary -PathType Leaf)) {
-    throw "codewhale.exe not found at $appBinary; build it first or drop -SkipBuildApp."
+    throw "coding-assistant.exe not found at $appBinary; build it first or drop -SkipBuildApp."
 }
 
 $hermesSource = ''
@@ -125,7 +125,7 @@ if ($SkipBuildHermes) {
 }
 
 $plan = @(
-    @{ source = $appBinary; path = 'codewhale.exe'; kind = 'artifact' },
+    @{ source = $appBinary; path = 'coding-assistant.exe'; kind = 'artifact' },
     @{ source = (Join-Path $repoRoot 'config.example.toml'); path = 'config/config.example.toml'; kind = 'template' },
     @{ source = (Join-Path $repoRoot '.env.example'); path = 'config/.env.example'; kind = 'template' }
 )
@@ -153,7 +153,7 @@ foreach ($entry in $plan) {
     $actions += [pscustomobject]@{ state = $state; path = $entry.path; kind = $entry.kind; source = $entry.source }
 }
 
-Write-Host "hello-coding-assistant $version  (codewhale $Configuration, toolchain $toolchain, git $($gitState.sha)$(if ($gitState.dirty) { ' +uncommitted' } else { '' }))"
+Write-Host "hello-coding-assistant $version  (coding-assistant $Configuration, toolchain $toolchain, git $($gitState.sha)$(if ($gitState.dirty) { ' +uncommitted' } else { '' }))"
 Write-Host "OutputRoot: $outputRootPath"
 foreach ($action in $actions) {
     Write-Host ("  {0,-8} {1,-9} {2}" -f $action.state, $action.kind, $action.path)
@@ -188,12 +188,12 @@ foreach ($entry in $plan) {
 }
 
 $usagePath = Join-Path $outputRootPath 'USAGE.md'
-Write-Utf8NoBom $usagePath (New-UsageText $version 'codewhale.exe')
+Write-Utf8NoBom $usagePath (New-UsageText $version 'coding-assistant.exe')
 $files += [ordered]@{ path = 'USAGE.md'; kind = 'generated'; sha256 = (Get-FileSha256 $usagePath); bytes = (Get-Item -LiteralPath $usagePath).Length }
 
 $manifest = [ordered]@{
     name = 'hello-coding-assistant'
-    binary = 'codewhale.exe'
+    binary = 'coding-assistant.exe'
     version = $version
     configuration = $Configuration
     built_at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')

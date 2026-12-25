@@ -1,12 +1,12 @@
 //! `/links` command.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::{
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::{
     NavigationLinks, NavigationProviderKind, public_site_locale_segment,
 };
-use codewhale_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
 use std::fmt::Write;
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {
@@ -55,22 +55,22 @@ fn render_links(
     );
     let _ = writeln!(
         message,
-        "{} `https://codewhale.net/{site_locale}/docs`",
+        "{} `https://coding-assistant.net/{site_locale}/docs`",
         label("links_documentation")?
     );
     let _ = writeln!(
         message,
-        "{} `https://codewhale.net/{site_locale}/community`",
+        "{} `https://coding-assistant.net/{site_locale}/community`",
         label("links_community")?
     );
     let _ = writeln!(
         message,
-        "{} `https://github.com/codewhale-hq/Codewhale`",
+        "{} `https://github.com/coding-assistant-hq/CodingAssistant`",
         label("links_git_hub")?
     );
     let _ = writeln!(
         message,
-        "{} `https://app.codewhale.net`",
+        "{} `https://app.coding-assistant.net`",
         label("links_managed_app")?
     );
     let _ = writeln!(message, "{}", label("links_managed_app_note")?);

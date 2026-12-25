@@ -10,11 +10,11 @@ fn default_probe_request_is_fully_offline() {
     assert!(!request.should_probe_search());
 }
 
-fn ds4_config() -> codewhale_runtime::config::Config {
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+fn ds4_config() -> coding_assistant_runtime::config::Config {
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.custom.insert(
         "ds4".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:8000/v1".to_string()),
             model: Some("deepseek-v4-flash".to_string()),
@@ -25,7 +25,7 @@ fn ds4_config() -> codewhale_runtime::config::Config {
     {
         let __cw_config_init_0_0 = Some("ds4".to_string());
         let __cw_config_init_0_1 = Some(providers);
-        let mut __cw_config_init_0_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
         __cw_config_init_0_value.providers = __cw_config_init_0_1;
         __cw_config_init_0_value
@@ -74,8 +74,8 @@ fn update_renderer_omits_untrusted_release_tags_and_errors() {
     let metadata = doctor_update_report("0.9.3", Ok::<String, ()>(release_sentinel.to_string()));
     let transport = doctor_update_report("0.9.3", Err(error_sentinel.to_string()));
     let rendered = [
-        doctor_update_report_lines(&metadata, "codewhale update").join("\n"),
-        doctor_update_report_lines(&transport, "codewhale update").join("\n"),
+        doctor_update_report_lines(&metadata, "coding-assistant update").join("\n"),
+        doctor_update_report_lines(&transport, "coding-assistant update").join("\n"),
     ]
     .join("\n");
 
@@ -90,10 +90,10 @@ fn update_renderer_omits_untrusted_release_tags_and_errors() {
 fn update_renderer_canonicalizes_safe_release_tags() {
     let report = doctor_update_report("0.9.3", Ok::<String, ()>(" v0.9.4 ".to_string()));
     assert_eq!(
-        doctor_update_report_lines(&report, "codewhale update"),
+        doctor_update_report_lines(&report, "coding-assistant update"),
         vec![
             "latest: v0.9.4".to_string(),
-            "Update available. Run `codewhale update` to install.".to_string(),
+            "Update available. Run `coding-assistant update` to install.".to_string(),
         ]
     );
 }
@@ -101,14 +101,14 @@ fn update_renderer_canonicalizes_safe_release_tags() {
 #[test]
 fn update_renderer_names_the_package_manager_for_managed_installs() {
     let report = doctor_update_report("0.9.3", Ok::<String, ()>("v0.9.4".to_string()));
-    let npm = codewhale_release::InstallMethod::Npm.update_command();
+    let npm = coding_assistant_release::InstallMethod::Npm.update_command();
     let lines = doctor_update_report_lines(&report, npm);
     assert_eq!(
         lines[1],
-        "Update available. Run `npm install -g codewhale@latest` to install."
+        "Update available. Run `npm install -g coding-assistant@latest` to install."
     );
     assert!(
-        !lines.join("\n").contains("`codewhale update`"),
+        !lines.join("\n").contains("`coding-assistant update`"),
         "an npm-owned binary must not be told to self-update: {lines:?}"
     );
 }
@@ -160,14 +160,14 @@ async fn search_probe_counts_any_http_response_as_transport_only() {
         .mount(&server)
         .await;
     let config = {
-        let __cw_config_init_1_0 = Some(codewhale_runtime::config::SearchConfig {
-            provider: Some(codewhale_runtime::config::SearchProvider::DuckDuckGo),
+        let __cw_config_init_1_0 = Some(coding_assistant_runtime::config::SearchConfig {
+            provider: Some(coding_assistant_runtime::config::SearchProvider::DuckDuckGo),
             base_url: Some(server.uri()),
             api_key: None,
             native: None,
             third_party: None,
         });
-        let mut __cw_config_init_1_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_1_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_1_value.search = __cw_config_init_1_0;
         __cw_config_init_1_value
     };
@@ -218,14 +218,14 @@ async fn search_probe_does_not_follow_redirects() {
         .mount(&server)
         .await;
     let config = {
-        let __cw_config_init_2_0 = Some(codewhale_runtime::config::SearchConfig {
-            provider: Some(codewhale_runtime::config::SearchProvider::Searxng),
+        let __cw_config_init_2_0 = Some(coding_assistant_runtime::config::SearchConfig {
+            provider: Some(coding_assistant_runtime::config::SearchProvider::Searxng),
             base_url: Some(server.uri()),
             api_key: None,
             native: None,
             third_party: None,
         });
-        let mut __cw_config_init_2_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_2_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_2_value.search = __cw_config_init_2_0;
         __cw_config_init_2_value
     };
@@ -248,19 +248,19 @@ async fn search_probe_does_not_follow_redirects() {
 #[tokio::test]
 async fn search_probe_respects_network_policy_without_contacting_the_authority() {
     let config = {
-        let __cw_config_init_3_0 = Some(codewhale_runtime::config::SearchConfig {
-            provider: Some(codewhale_runtime::config::SearchProvider::Searxng),
+        let __cw_config_init_3_0 = Some(coding_assistant_runtime::config::SearchConfig {
+            provider: Some(coding_assistant_runtime::config::SearchProvider::Searxng),
             base_url: Some("https://search.example/private?token=secret".to_string()),
             api_key: None,
             native: None,
             third_party: None,
         });
-        let __cw_config_init_3_1 = Some(codewhale_config::NetworkPolicyToml {
+        let __cw_config_init_3_1 = Some(coding_assistant_config::NetworkPolicyToml {
             default: "allow".to_string(),
             deny: vec!["search.example".to_string()],
             ..Default::default()
         });
-        let mut __cw_config_init_3_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_3_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_3_value.search = __cw_config_init_3_0;
         __cw_config_init_3_value.network = __cw_config_init_3_1;
         __cw_config_init_3_value
@@ -289,7 +289,7 @@ async fn search_probe_respects_network_policy_without_contacting_the_authority()
 
 #[tokio::test]
 async fn search_probe_skips_the_default_provider_when_web_search_is_disabled() {
-    let mut config = codewhale_runtime::config::Config::default();
+    let mut config = coding_assistant_runtime::config::Config::default();
     config
         .set_feature("web_search", false)
         .expect("known feature");
@@ -312,28 +312,28 @@ async fn search_probe_skips_the_default_provider_when_web_search_is_disabled() {
 }
 
 #[test]
-fn explicit_codewhale_home_owns_every_default_user_path() {
+fn explicit_coding_assistant_home_owns_every_default_user_path() {
     let _lock = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().expect("temp home");
-    let home = temp.path().join("isolated-codewhale-home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
-    let _config = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let home = temp.path().join("isolated-coding-assistant-home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
+    let _config = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _automations = crate::test_support::EnvVarGuard::remove("CODEWHALE_AUTOMATIONS_DIR");
+    let _automations = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_AUTOMATIONS_DIR");
     let _legacy_automations = crate::test_support::EnvVarGuard::remove("DEEPSEEK_AUTOMATIONS_DIR");
-    let _tasks = crate::test_support::EnvVarGuard::remove("CODEWHALE_TASKS_DIR");
+    let _tasks = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_TASKS_DIR");
     let _legacy_tasks = crate::test_support::EnvVarGuard::remove("DEEPSEEK_TASKS_DIR");
-    let _runtime = crate::test_support::EnvVarGuard::remove("CODEWHALE_RUNTIME_DIR");
+    let _runtime = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_RUNTIME_DIR");
     let _legacy_runtime = crate::test_support::EnvVarGuard::remove("DEEPSEEK_RUNTIME_DIR");
 
     let report = DoctorPathReport::resolve(None).expect("resolve doctor paths");
-    let task_manager_root = codewhale_engine::task_manager::default_tasks_dir();
+    let task_manager_root = coding_assistant_engine::task_manager::default_tasks_dir();
     let runtime_config =
-        codewhale_engine::runtime_threads::manager::RuntimeThreadManagerConfig::from_task_data_dir(
+        coding_assistant_engine::runtime_threads::manager::RuntimeThreadManagerConfig::from_task_data_dir(
             task_manager_root.clone(),
         );
     let (secrets, legacy_secrets) =
-        codewhale_secrets::FileKeyringStore::default_paths_read_only().expect("secret paths");
+        coding_assistant_secrets::FileKeyringStore::default_paths_read_only().expect("secret paths");
 
     assert_eq!(report.home, home);
     assert_eq!(report.config, home.join("config.toml"));
@@ -354,11 +354,11 @@ fn explicit_codewhale_home_owns_every_default_user_path() {
     );
     assert_eq!(
         report.personal_fleet_definitions,
-        codewhale_engine::fleet::exact::personal_fleet_definitions_dir().expect("personal fleets")
+        coding_assistant_engine::fleet::exact::personal_fleet_definitions_dir().expect("personal fleets")
     );
     assert_eq!(
         report.personal_fleet_agents,
-        codewhale_engine::fleet::profile::personal_agent_profile_dir().expect("personal agents")
+        coding_assistant_engine::fleet::profile::personal_agent_profile_dir().expect("personal agents")
     );
     assert_eq!(report.secrets, secrets);
     assert_eq!(legacy_secrets, None);
@@ -380,7 +380,7 @@ fn explicit_codewhale_home_owns_every_default_user_path() {
 #[test]
 fn explicit_relative_config_matches_the_canonical_loader_path() {
     let relative = Path::new("fixtures/relative-doctor-config.toml");
-    let expected = codewhale_config::resolve_config_path(Some(relative.to_path_buf()))
+    let expected = coding_assistant_config::resolve_config_path(Some(relative.to_path_buf()))
         .expect("canonical config path");
 
     let report = DoctorPathReport::resolve(Some(relative)).expect("resolve doctor paths");
@@ -393,12 +393,12 @@ fn explicit_relative_config_matches_the_canonical_loader_path() {
 fn path_report_json_contains_no_secret_file_contents() {
     let _lock = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().expect("temp home");
-    let home = temp.path().join("isolated-codewhale-home");
+    let home = temp.path().join("isolated-coding-assistant-home");
     let secret_path = home.join("secrets").join("secrets.json");
     std::fs::create_dir_all(secret_path.parent().unwrap()).expect("secret dir fixture");
     let sentinel = "doctor-path-report-secret-sentinel";
     std::fs::write(&secret_path, sentinel).expect("secret fixture");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
 
     let report = DoctorPathReport::resolve(None).expect("resolve doctor paths");
     let json = serde_json::to_string(&report).expect("serialize path report");
@@ -411,15 +411,15 @@ fn path_report_json_contains_no_secret_file_contents() {
 fn human_and_json_backend_reports_never_include_secret_file_contents() {
     let _lock = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().expect("temp home");
-    let home = temp.path().join("isolated-codewhale-home");
+    let home = temp.path().join("isolated-coding-assistant-home");
     let secret_path = home.join("secrets").join("secrets.json");
     std::fs::create_dir_all(secret_path.parent().unwrap()).expect("secret dir fixture");
     let sentinel = "doctor-render-secret-sentinel";
     std::fs::write(&secret_path, format!("not-json:{sentinel}")).expect("secret fixture");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
 
-    let diagnostic = codewhale_secrets::diagnose_secret_backend();
+    let diagnostic = coding_assistant_secrets::diagnose_secret_backend();
     let human = secret_backend_human_lines(&diagnostic).join("\n");
     let json = serde_json::to_string(&diagnostic).expect("serialize backend diagnostic");
 
@@ -446,14 +446,14 @@ fn structural_url_authority_omits_every_secret_capable_component() {
         sentinels[0], sentinels[1], sentinels[2], sentinels[3], sentinels[4], sentinels[5]
     );
 
-    let authority = codewhale_config::structural_url_authority(&raw);
+    let authority = coding_assistant_config::structural_url_authority(&raw);
 
     assert_eq!(authority, "https://example.invalid:8443");
     for sentinel in sentinels {
         assert!(!authority.contains(sentinel));
     }
     assert_eq!(
-        codewhale_config::structural_url_authority("http://[::1]:9000/private?token=review-secret"),
+        coding_assistant_config::structural_url_authority("http://[::1]:9000/private?token=review-secret"),
         "http://[::1]:9000"
     );
 }
@@ -488,8 +488,8 @@ api_key = "[redacted]"
 
 #[test]
 fn latest_session_route_ignores_boot_owners_and_oversized_files() {
-    use codewhale_engine::session_manager::{SessionManager, create_saved_session};
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_engine::session_manager::{SessionManager, create_saved_session};
+    use coding_assistant_models::{ContentBlock, Message, Role};
 
     let dir = tempfile::tempdir().expect("tempdir");
     let workspace = dir.path().join("ws");
@@ -561,9 +561,9 @@ fn doctor_detail_is_short_unless_a_flag_needs_the_sections() {
 #[test]
 fn short_report_splits_the_verdict_from_its_next_step() {
     let lines = short_report_lines(
-        "Not ready: the deepseek route has no verified key → save one with /provider in Codewhale.",
+        "Not ready: the deepseek route has no verified key → save one with /provider in Coding Assistant.",
         &[
-            DoctorShortCheck::Works("Codewhale 0.10.5 is installed".to_string()),
+            DoctorShortCheck::Works("Coding Assistant 0.10.5 is installed".to_string()),
             DoctorShortCheck::NeedsAttention("Model deepseek / deepseek-v4-flash".to_string()),
             DoctorShortCheck::Note("No settings file yet".to_string()),
         ],
@@ -574,12 +574,12 @@ fn short_report_splits_the_verdict_from_its_next_step() {
             "Not ready: the deepseek route has no verified key.".to_string(),
             String::new(),
             "Works:".to_string(),
-            "  ✓ Codewhale 0.10.5 is installed".to_string(),
+            "  ✓ Coding Assistant 0.10.5 is installed".to_string(),
             "  · No settings file yet".to_string(),
             "Needs attention:".to_string(),
             "  ! Model deepseek / deepseek-v4-flash".to_string(),
             "Next step:".to_string(),
-            "  Save one with /provider in Codewhale.".to_string(),
+            "  Save one with /provider in Coding Assistant.".to_string(),
             String::new(),
             SHORT_REPORT_FOOTER.to_string(),
         ]
@@ -609,12 +609,12 @@ fn short_report_for_a_ready_setup_says_nothing_needs_attention() {
 #[test]
 fn short_report_does_not_point_at_a_section_it_does_not_print() {
     let lines = short_report_lines(
-        "Not ready: the live deepseek API check failed → see API Connectivity below; `codewhale auth set --provider deepseek` replaces a rejected key.",
+        "Not ready: the live deepseek API check failed → see API Connectivity below; `coding-assistant auth set --provider deepseek` replaces a rejected key.",
         &[],
     );
     assert!(lines.iter().all(|line| !line.contains("below")));
     assert!(lines.contains(
-        &"  `codewhale auth set --provider deepseek` replaces a rejected key.".to_string()
+        &"  `coding-assistant auth set --provider deepseek` replaces a rejected key.".to_string()
     ));
     assert!(lines.contains(&"  nothing was confirmed".to_string()));
 }
@@ -625,11 +625,11 @@ fn active_env_overrides_reports_sorted_names_without_values() {
     let route_sentinel = "doctor-env-route-sentinel";
     let names = active_env_override_names_from([
         ("DEEPSEEK_MODEL", route_sentinel),
-        ("CODEWHALE_API_KEY", secret_sentinel),
-        ("CODEWHALE_PROVIDER", "deepseek"),
-        ("CODEWHALE_BLANK", "   "),
+        ("CODING_ASSISTANT_API_KEY", secret_sentinel),
+        ("CODING_ASSISTANT_PROVIDER", "deepseek"),
+        ("CODING_ASSISTANT_BLANK", "   "),
         ("DEEPSEEK_EMPTY", ""),
-        ("CODEWHALE_", "ignored"),
+        ("CODING_ASSISTANT_", "ignored"),
         ("DEEPSEEK_", "ignored"),
         ("OPENAI_API_KEY", secret_sentinel),
         ("PATH", "/usr/bin"),
@@ -638,14 +638,14 @@ fn active_env_overrides_reports_sorted_names_without_values() {
     assert_eq!(
         names,
         vec![
-            "CODEWHALE_API_KEY".to_string(),
-            "CODEWHALE_PROVIDER".to_string(),
+            "CODING_ASSISTANT_API_KEY".to_string(),
+            "CODING_ASSISTANT_PROVIDER".to_string(),
             "DEEPSEEK_MODEL".to_string(),
         ]
     );
     let human = env_override_human_line(&names).expect("human line");
     let json = serde_json::to_string(&names).expect("serialize env overrides");
-    assert!(human.contains("CODEWHALE_API_KEY, CODEWHALE_PROVIDER, DEEPSEEK_MODEL"));
+    assert!(human.contains("CODING_ASSISTANT_API_KEY, CODING_ASSISTANT_PROVIDER, DEEPSEEK_MODEL"));
     assert!(!human.contains(secret_sentinel));
     assert!(!human.contains(route_sentinel));
     assert!(!json.contains(secret_sentinel));
@@ -657,16 +657,16 @@ fn active_env_overrides_reports_sorted_names_without_values() {
 fn active_env_overrides_reads_live_process_env_without_leaking_values() {
     let _lock = crate::test_support::lock_test_env();
     let sentinel = "doctor-live-env-secret-sentinel";
-    let _cw = crate::test_support::EnvVarGuard::set("CODEWHALE_TEST_DOCTOR_OVERRIDE", sentinel);
+    let _cw = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_TEST_DOCTOR_OVERRIDE", sentinel);
     let _ds = crate::test_support::EnvVarGuard::set("DEEPSEEK_TEST_DOCTOR_OVERRIDE", sentinel);
-    let _blank = crate::test_support::EnvVarGuard::set("CODEWHALE_TEST_DOCTOR_BLANK", "  ");
+    let _blank = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_TEST_DOCTOR_BLANK", "  ");
 
     let names = active_env_override_names();
     let human = env_override_human_line(&names).expect("human line");
 
-    assert!(names.contains(&"CODEWHALE_TEST_DOCTOR_OVERRIDE".to_string()));
+    assert!(names.contains(&"CODING_ASSISTANT_TEST_DOCTOR_OVERRIDE".to_string()));
     assert!(names.contains(&"DEEPSEEK_TEST_DOCTOR_OVERRIDE".to_string()));
-    assert!(!names.contains(&"CODEWHALE_TEST_DOCTOR_BLANK".to_string()));
+    assert!(!names.contains(&"CODING_ASSISTANT_TEST_DOCTOR_BLANK".to_string()));
     assert!(names.windows(2).all(|pair| pair[0] < pair[1]));
     assert!(!human.contains(sentinel));
 }

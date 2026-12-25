@@ -1,5 +1,5 @@
 {
-  "format": "codewhale-funnel-receipt-v1",
+  "format": "coding-assistant-funnel-receipt-v1",
   "source": "synthetic",
   "coverage": {
     "from": "2026-10-01T00:00:00Z",

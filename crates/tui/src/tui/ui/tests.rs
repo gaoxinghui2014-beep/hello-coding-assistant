@@ -31,16 +31,16 @@ use crate::tui::shell_key_routing::{
 };
 use crate::tui::views::ConfigView;
 use crate::tui::views::{HelpView, ModalView, ViewAction};
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::defaults::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::defaults::{
     DEFAULT_OPENROUTER_MODEL, DEFAULT_TEXT_MODEL, DEFAULT_ZAI_MODEL,
 };
-use codewhale_engine::core::engine::mock_engine_handle;
-use codewhale_engine::core::ops::TurnSpec;
-use codewhale_engine::reasoning_preference::ReasoningEffort;
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
-use codewhale_runtime::working_set::Workspace;
-use codewhale_tui_kit::ui_text::{line_to_plain, truncate_line_to_width};
+use coding_assistant_engine::core::engine::mock_engine_handle;
+use coding_assistant_engine::core::ops::TurnSpec;
+use coding_assistant_engine::reasoning_preference::ReasoningEffort;
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+use coding_assistant_runtime::working_set::Workspace;
+use coding_assistant_tui_kit::ui_text::{line_to_plain, truncate_line_to_width};
 use crossterm::event::{KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{
     Terminal,
@@ -55,7 +55,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::tui::selection::{SelectionAutoscroll, TranscriptSelectionPoint};
-use codewhale_models::Role;
+use coding_assistant_models::Role;
 use tempfile::TempDir;
 mod conversation_mode;
 mod conversation_undo;
@@ -69,8 +69,8 @@ mod session_role;
 
 #[test]
 fn failed_engine_channel_settles_classifier_batch_once() {
-    let _cost_scope = codewhale_engine::cost_status::test_scope();
-    let route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    let _cost_scope = coding_assistant_engine::cost_status::test_scope();
+    let route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         None,
         ProviderKind::Deepseek,
         "deepseek",
@@ -78,21 +78,21 @@ fn failed_engine_channel_settles_classifier_batch_once() {
         Some(ProviderKind::Deepseek.provider().default_base_url()),
         chrono::Utc::now(),
     );
-    let batch = codewhale_engine::cost_status::RuntimeUsageBatch {
+    let batch = coding_assistant_engine::cost_status::RuntimeUsageBatch {
         decisions: Vec::new(),
-        records: vec![codewhale_engine::cost_status::RuntimeUsageRecord::legacy(
+        records: vec![coding_assistant_engine::cost_status::RuntimeUsageRecord::legacy(
             "auto-router:dispatch-usage".to_string(),
-            codewhale_engine::cost_status::EffectiveRouteUsage {
+            coding_assistant_engine::cost_status::EffectiveRouteUsage {
                 route: route.clone(),
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 6,
                     output_tokens: 2,
                     ..Default::default()
                 },
             },
         )],
-        drop_records: vec![codewhale_engine::cost_status::RuntimeUsageDropRecord {
-            reason: codewhale_engine::cost_status::RuntimeUsageMissingReason::default(),
+        drop_records: vec![coding_assistant_engine::cost_status::RuntimeUsageDropRecord {
+            reason: coding_assistant_engine::cost_status::RuntimeUsageMissingReason::default(),
             source_id: "auto-router:dispatch-drop".to_string(),
             route,
         }],
@@ -100,11 +100,11 @@ fn failed_engine_channel_settles_classifier_batch_once() {
     };
     for _ in 0..2 {
         drop(super::dispatch::UnacceptedDispatchUsage {
-            scope: codewhale_engine::cost_status::scope_token(),
+            scope: coding_assistant_engine::cost_status::scope_token(),
             batch: Some(batch.clone()),
         });
     }
-    let pending = codewhale_engine::cost_status::drain();
+    let pending = coding_assistant_engine::cost_status::drain();
     assert_eq!(pending.usage_source_fingerprints.len(), 2);
 }
 
@@ -242,7 +242,7 @@ fn workbar_rows_sit_under_the_status_row_one_per_workflow() {
     });
     app.onboarding = crate::tui::app::OnboardingState::None;
     app.launch.visible = false;
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.onboarding_needs_api_key = false;
     // Pin the widest posture chip (`files: workspace (unenforced)`), which
     // Linux and Windows hosts paint and macOS does not, so every host sheds
@@ -352,7 +352,7 @@ fn composer_rows_stay_pinned_across_turn_state_transitions() {
             });
         app.onboarding = crate::tui::app::OnboardingState::None;
         app.launch.visible = false;
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         // A keyless fixture paints "model not connected" (U3); this one is
         // about a connected route.
         app.onboarding_needs_api_key = false;
@@ -397,7 +397,7 @@ fn composer_rows_stay_pinned_across_turn_state_transitions() {
             "{width}x{height} info line lost the route {model:?}: {info_row:?}"
         );
         assert!(
-            !info_row.contains("CODEWHALE"),
+            !info_row.contains("CODING_ASSISTANT"),
             "{width}x{height} info line carries no wordmark: {info_row:?}"
         );
         let footer_row = &idle_rows[idle_rows.len() - 2];
@@ -673,11 +673,11 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
     app.remote_control
         .force_mirror_connected_for_tests("run_fixture", "turn_current");
     app.remote_control.queue_remote_event_for_tests(
-        codewhale_app_server::remote_control::RemoteEvent::Command {
+        coding_assistant_app_server::remote_control::RemoteEvent::Command {
             run_id: "run_fixture".to_string(),
             seq: 1,
-            command: codewhale_app_server::remote_control::RemoteCommand::Control {
-                action: codewhale_app_server::remote_control::RemoteControlRequest::Interrupt,
+            command: coding_assistant_app_server::remote_control::RemoteCommand::Control {
+                action: coding_assistant_app_server::remote_control::RemoteControlRequest::Interrupt,
                 turn_id: Some("turn_stale".to_string()),
                 runtime_chat: None,
             },
@@ -694,14 +694,14 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
 
     for (event, previous_status, reason) in [
         (
-            codewhale_app_server::remote_control::RemoteEvent::FailedPreLease(
+            coding_assistant_app_server::remote_control::RemoteEvent::FailedPreLease(
                 "fixture enrollment rejected: accessToken = fixture_remote_secret".to_string(),
             ),
             "Remote control: connecting",
             "fixture enrollment rejected",
         ),
         (
-            codewhale_app_server::remote_control::RemoteEvent::Failed(
+            coding_assistant_app_server::remote_control::RemoteEvent::Failed(
                 "fixture relay disconnected".to_string(),
             ),
             "Remote control: connected",
@@ -709,7 +709,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
         ),
     ] {
         let mut app = create_test_app();
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app.launch.visible = true;
         super::remote_control_bridge::show_remote_control_banner(
             &mut app,
@@ -717,7 +717,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
         );
         if matches!(
             &event,
-            codewhale_app_server::remote_control::RemoteEvent::Failed(_)
+            coding_assistant_app_server::remote_control::RemoteEvent::Failed(_)
         ) {
             let phase = crate::tui::underwater::ShellPhase::from_app(&app);
             assert_eq!(
@@ -737,7 +737,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
 
         assert_eq!(
             app.remote_control.status(),
-            codewhale_app_server::remote_control::Status::Failed
+            coding_assistant_app_server::remote_control::Status::Failed
         );
         assert!(app.remote_control.status_line().contains(reason));
         let phase = crate::tui::underwater::ShellPhase::from_app(&app);
@@ -766,9 +766,9 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
             .created_at = Instant::now() - Duration::from_secs(20);
         assert!(app.active_status_toast(phase).is_none());
         for locale in [
-            codewhale_localization::Locale::En,
-            codewhale_localization::Locale::ZhHans,
-            codewhale_localization::Locale::De,
+            coding_assistant_localization::Locale::En,
+            coding_assistant_localization::Locale::ZhHans,
+            coding_assistant_localization::Locale::De,
         ] {
             app.ui_locale = locale;
             let narrow = if app.sandbox_backend.is_some() {
@@ -780,7 +780,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
                 let facts = crate::tui::phase_strip::tideline_footer_from_app(&mut app, width);
                 let (text, ink) = facts.right.expect("remote failure footer");
                 assert!(text.starts_with("/rc status"), "{locale:?} {width}: {text}");
-                assert_eq!(ink, codewhale_palette::ChromeInk::Failure);
+                assert_eq!(ink, coding_assistant_palette::ChromeInk::Failure);
             }
         }
         assert!(app.history.iter().any(|cell| matches!(
@@ -793,7 +793,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
     app.set_sticky_status("Disk failure", StatusToastLevel::Error, None);
     super::remote_control_bridge::show_remote_control_banner(&mut app, "Mirror active".into());
     app.remote_control
-        .queue_remote_event_for_tests(codewhale_app_server::remote_control::RemoteEvent::Stopped);
+        .queue_remote_event_for_tests(coding_assistant_app_server::remote_control::RemoteEvent::Stopped);
     drain_remote_control_events(&mut app, &Config::default(), &mock.handle)
         .await
         .unwrap();
@@ -805,7 +805,7 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
     );
 
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.launch.visible = true;
     app.status_toasts.clear();
     app.sticky_status = None;
@@ -822,15 +822,15 @@ async fn remote_control_events_preserve_current_turn_and_surface_failures() {
     let facts = crate::tui::phase_strip::tideline_footer_from_app(&mut app, narrow);
     let (text, ink) = facts.right.expect("synchronous failure footer");
     assert!(text.starts_with("/rc status"), "{text}");
-    assert_eq!(ink, codewhale_palette::ChromeInk::Failure);
+    assert_eq!(ink, coding_assistant_palette::ChromeInk::Failure);
     assert!(!mock.cancel_token.is_cancelled());
 }
 
 fn test_mailbox_route(
     provider: ProviderKind,
     model: &str,
-) -> codewhale_engine::cost_status::EffectiveRouteEnvelope {
-    codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+) -> coding_assistant_engine::cost_status::EffectiveRouteEnvelope {
+    coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         None,
         provider,
         provider.as_str(),
@@ -842,84 +842,84 @@ fn test_mailbox_route(
 
 fn settled_child_fixture_record(
     app: &mut App,
-    manager: &codewhale_engine::session_manager::SessionManager,
+    manager: &coding_assistant_engine::session_manager::SessionManager,
     source_id: &str,
-    route: &codewhale_engine::cost_status::EffectiveRouteEnvelope,
-    usage: &codewhale_models::Usage,
-) -> codewhale_engine::cost_status::RuntimeUsageRecord {
+    route: &coding_assistant_engine::cost_status::EffectiveRouteEnvelope,
+    usage: &coding_assistant_models::Usage,
+) -> coding_assistant_engine::cost_status::RuntimeUsageRecord {
     if app.session_write_receipt.is_none() {
         let snapshot = build_session_snapshot(app, manager).expect("native fixture snapshot");
         app.current_session_id = Some(snapshot.metadata.id.clone());
         app.session_write_receipt = snapshot.write_receipt;
         app.current_session_metadata = Some(snapshot.metadata);
     }
-    let scope = codewhale_engine::cost_status::scope_token();
+    let scope = coding_assistant_engine::cost_status::scope_token();
     let origin = app
         .session_write_receipt
         .as_ref()
         .expect("native fixture source")
         .usage_origin(scope)
         .expect("native fixture origin");
-    let source = codewhale_engine::cost_status::NativeUsageSource::capture_with_origin(
+    let source = coding_assistant_engine::cost_status::NativeUsageSource::capture_with_origin(
         source_id,
-        codewhale_engine::cost_status::UsageSpendOwner::Auxiliary,
+        coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary,
         Some(origin),
     );
     let record = source.prepare(
         route,
         usage,
-        codewhale_engine::llm_client::ProviderUsageCoverage::Reported,
-        codewhale_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage,
+        coding_assistant_engine::llm_client::ProviderUsageCoverage::Reported,
+        coding_assistant_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage,
     );
-    codewhale_engine::cost_status::record_runtime_usage(scope, None, &record);
+    coding_assistant_engine::cost_status::record_runtime_usage(scope, None, &record);
     record
 }
 
 fn served_endpoint_fingerprint() -> Option<String> {
-    codewhale_engine::cost_status::endpoint_fingerprint("https://api.deepseek.com/v1")
+    coding_assistant_engine::cost_status::endpoint_fingerprint("https://api.deepseek.com/v1")
 }
 
 #[test]
 fn completed_turn_cost_receipt_uses_the_captured_effective_route() {
-    let usage = codewhale_models::Usage {
+    let usage = coding_assistant_models::Usage {
         input_tokens: 1_000,
         output_tokens: 100,
         ..Default::default()
     };
-    let audit = codewhale_engine::pricing::audit_turn_cost_for_route_at(
+    let audit = coding_assistant_engine::pricing::audit_turn_cost_for_route_at(
         ProviderKind::Deepseek,
         "deepseek-v4-flash",
-        Some(codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE),
+        Some(coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE),
         &usage,
         chrono::Utc::now(),
     );
     let completed = crate::tui::app::ActiveTurnMetadata {
         turn_id: "completed-deepseek".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Deepseek,
             provider_identity: "deepseek-cn".to_string(),
             model: "deepseek-v4-flash".to_string(),
             auto_model: false,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 // A real fingerprint, produced by the production hasher. A
                 // receipt fails closed on anything that is not one, so a
                 // hand-written placeholder here would have tested nothing.
                 endpoint_fingerprint: served_endpoint_fingerprint(),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: ProviderKind::Deepseek
                 .provider()
                 .default_base_url()
                 .to_string(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
@@ -972,14 +972,14 @@ fn runtime_store_failure_event_becomes_a_toast_naming_the_file_and_remedy() {
     // operator now sees the record, the file, the cause, and what to do.
     let mut app = focus_test_app();
     let path = "/tmp/runtime/items/item_bad.json";
-    let record = codewhale_engine::runtime_threads::RuntimeEventRecord {
+    let record = coding_assistant_engine::runtime_threads::RuntimeEventRecord {
         schema_version: 1,
         seq: 3,
         timestamp: chrono::Utc::now(),
         thread_id: "thr_1".to_string(),
         turn_id: Some("turn_1".to_string()),
         item_id: Some("item_bad".to_string()),
-        event: codewhale_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT.to_string(),
+        event: coding_assistant_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT.to_string(),
         payload: serde_json::json!({
             "operation": "parse",
             "record_kind": "item",
@@ -1408,7 +1408,7 @@ fn launch_help_uses_the_same_toggle_and_shortcut_ordering_as_the_live_shell() {
 #[test]
 fn ctrl_t_key_event_reaches_reasoning_effort_cycle() {
     let mut app = create_test_app();
-    app.api_provider = codewhale_config::ProviderKind::Deepseek;
+    app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     app.auto_model = false;
     app.reasoning_effort = ReasoningEffort::Off;
 
@@ -1638,7 +1638,7 @@ fn canonical_background_bash_keeps_live_task_identity_for_follow_up_actions() {
             "background": true
         }),
     );
-    let running = Ok(codewhale_engine::tools::spec::ToolResult::success(
+    let running = Ok(coding_assistant_engine::tools::spec::ToolResult::success(
         "Background task started: shell-42",
     )
     .with_metadata(serde_json::json!({
@@ -1744,7 +1744,7 @@ fn canonical_file_mutations_attach_receipts_only_to_successful_outcomes() {
                 &mut app,
                 &id,
                 "File",
-                &Ok(codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(
+                &Ok(coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(
                     serde_json::json!({
                         "mutation": {
                             "diff": "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-old\n+new\n",
@@ -1769,7 +1769,7 @@ fn canonical_file_mutations_attach_receipts_only_to_successful_outcomes() {
                 cell.receipt
                     .as_ref()
                     .unwrap()
-                    .outcome_label(codewhale_localization::Locale::En),
+                    .outcome_label(coding_assistant_localization::Locale::En),
                 "Updated src/lib.rs",
                 "{approval_mode:?} File.{action}"
             );
@@ -1788,7 +1788,7 @@ fn canonical_file_mutations_attach_receipts_only_to_successful_outcomes() {
         "file-write-failed",
         "File",
         &Ok(
-            codewhale_engine::tools::spec::ToolResult::error("cancelled before mutation")
+            coding_assistant_engine::tools::spec::ToolResult::error("cancelled before mutation")
                 .with_metadata(serde_json::json!({
                     "mutation": {
                         "diff": "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-old\n+FORGED\n",
@@ -1841,7 +1841,7 @@ fn canonical_git_run_and_web_actions_use_semantic_history_cells() {
         &mut app,
         "Web-search",
         "Web",
-        &serde_json::json!({"action": "search", "query": "Codewhale"}),
+        &serde_json::json!({"action": "search", "query": "CodingAssistant"}),
     );
     let active = app.active_cell.as_ref().expect("active cell");
     assert!(matches!(
@@ -2051,7 +2051,7 @@ fn transcript_navigation_does_not_capture_keys_for_other_modals() {
 }
 
 fn scroll_test_question_view() -> UserInputView {
-    use codewhale_engine::tools::user_input::{
+    use coding_assistant_engine::tools::user_input::{
         UserInputOption, UserInputQuestion, UserInputRequest,
     };
 
@@ -2075,7 +2075,7 @@ fn scroll_test_question_view() -> UserInputView {
                 multi_select: false,
             }],
         },
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     )
 }
 
@@ -2293,7 +2293,7 @@ fn closing_work_inspector_pager_clears_opened_row_owner() {
     let mut app = create_test_app();
     app.todos.try_lock().expect("To-do state").add(
         "Inspect me".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     let _ = render_underwater_test_app(&mut app, 100, 32);
     let _ = crate::tui::work_surface::handle_key(
@@ -2319,8 +2319,8 @@ fn closing_work_inspector_pager_clears_opened_row_owner() {
 
 #[test]
 fn coordination_event_projection_is_retained_as_typed_app_state() {
-    use codewhale_engine::tools::subagent::CoordinationDetailProjection;
-    use codewhale_engine::tools::subagent::coord::{
+    use coding_assistant_engine::tools::subagent::CoordinationDetailProjection;
+    use coding_assistant_engine::tools::subagent::coord::{
         CoordinationDetailMetrics, DecisionRecord, DecisionStatus,
     };
 
@@ -2362,13 +2362,13 @@ fn coordination_event_projection_is_retained_as_typed_app_state() {
 
 /// Owner report 2026-08-04: switching model/provider mid-session raced the
 /// new engine against its predecessor for the coordination flock and fired a
-/// 30-second sticky warning blaming "another Codewhale process" that does
+/// 30-second sticky warning blaming "another Coding Assistant process" that does
 /// not exist. A same-process handover self-heals and stays off the sticky
 /// strip; a genuinely different process still warns.
 #[test]
 fn coordination_handover_within_this_process_does_not_toast() {
-    use codewhale_engine::tools::subagent::CoordinationDetailProjection;
-    use codewhale_engine::tools::subagent::coord::CoordinationDetailMetrics;
+    use coding_assistant_engine::tools::subagent::CoordinationDetailProjection;
+    use coding_assistant_engine::tools::subagent::coord::CoordinationDetailMetrics;
 
     let base = CoordinationDetailProjection {
         schema_version: 1,
@@ -2396,7 +2396,7 @@ fn coordination_handover_within_this_process_does_not_toast() {
         CoordinationDetailProjection {
             process_lock_note: Some(format!(
                 "{} for /ws: lock is busy",
-                codewhale_engine::tools::subagent::COORDINATION_SAME_PROCESS_HANDOVER
+                coding_assistant_engine::tools::subagent::COORDINATION_SAME_PROCESS_HANDOVER
             )),
             ..base.clone()
         },
@@ -2420,7 +2420,7 @@ fn coordination_handover_within_this_process_does_not_toast() {
         &mut foreign_app,
         CoordinationDetailProjection {
             process_lock_note: Some(
-                "another Codewhale process (pid 4242) owns delegated coordination for /ws: busy"
+                "another Coding Assistant process (pid 4242) owns delegated coordination for /ws: busy"
                     .to_string(),
             ),
             ..base
@@ -2847,8 +2847,8 @@ fn successful_workflow_run_raises_no_failure_toast() {
 }
 
 struct ConfigPathEnvGuard {
-    _codewhale_home: crate::test_support::EnvVarGuard,
-    _codewhale_config_path: crate::test_support::EnvVarGuard,
+    _coding_assistant_home: crate::test_support::EnvVarGuard,
+    _coding_assistant_config_path: crate::test_support::EnvVarGuard,
     _deepseek_config_path: crate::test_support::EnvVarGuard,
     _tmp: TempDir,
     _lock: crate::test_support::TestEnvLock,
@@ -2858,19 +2858,19 @@ impl ConfigPathEnvGuard {
     fn new() -> Self {
         let lock = crate::test_support::lock_test_env();
         let tmp = TempDir::new().expect("config tempdir");
-        // Setup completion writes settings and its receipt under CODEWHALE_HOME
+        // Setup completion writes settings and its receipt under CODING_ASSISTANT_HOME
         // independently of the config override (#5932).
-        let codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join(".codewhale"));
+        let coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join(".coding-assistant"));
         let config_path = tmp.path().join(".deepseek").join("config.toml");
         std::fs::create_dir_all(config_path.parent().expect("config parent")).expect("config dir");
-        let codewhale_config_path =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config_path);
+        let coding_assistant_config_path =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config_path);
         let deepseek_config_path =
             crate::test_support::EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_path);
         Self {
-            _codewhale_home: codewhale_home,
-            _codewhale_config_path: codewhale_config_path,
+            _coding_assistant_home: coding_assistant_home,
+            _coding_assistant_config_path: coding_assistant_config_path,
             _deepseek_config_path: deepseek_config_path,
             _tmp: tmp,
             _lock: lock,
@@ -2878,7 +2878,7 @@ impl ConfigPathEnvGuard {
     }
 
     fn config_path(&self) -> PathBuf {
-        std::env::var_os("CODEWHALE_CONFIG_PATH")
+        std::env::var_os("CODING_ASSISTANT_CONFIG_PATH")
             .map(PathBuf::from)
             .expect("config path set")
     }
@@ -2888,10 +2888,10 @@ struct SettingsHomeGuard {
     _tmp: TempDir,
     _home: crate::test_support::EnvVarGuard,
     _userprofile: crate::test_support::EnvVarGuard,
-    _codewhale_home: crate::test_support::EnvVarGuard,
-    _codewhale_config_path: crate::test_support::EnvVarGuard,
+    _coding_assistant_home: crate::test_support::EnvVarGuard,
+    _coding_assistant_config_path: crate::test_support::EnvVarGuard,
     _deepseek_config_path: crate::test_support::EnvVarGuard,
-    _codewhale_provider: crate::test_support::EnvVarGuard,
+    _coding_assistant_provider: crate::test_support::EnvVarGuard,
     _deepseek_provider: crate::test_support::EnvVarGuard,
     _xdg_config_home: crate::test_support::EnvVarGuard,
     _appdata: crate::test_support::EnvVarGuard,
@@ -2903,26 +2903,26 @@ impl SettingsHomeGuard {
     fn new() -> Self {
         let lock = crate::test_support::lock_test_env();
         let tmp = TempDir::new().expect("settings tempdir");
-        let codewhale_home = tmp
+        let coding_assistant_home = tmp
             .path()
             .canonicalize()
             .expect("canonical settings home")
-            .join(".codewhale");
+            .join(".coding-assistant");
         Self {
             _home: crate::test_support::EnvVarGuard::set("HOME", tmp.path()),
             _userprofile: crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path()),
-            _codewhale_home: crate::test_support::EnvVarGuard::set(
-                "CODEWHALE_HOME",
-                &codewhale_home,
+            _coding_assistant_home: crate::test_support::EnvVarGuard::set(
+                "CODING_ASSISTANT_HOME",
+                &coding_assistant_home,
             ),
-            _codewhale_config_path: crate::test_support::EnvVarGuard::remove(
-                "CODEWHALE_CONFIG_PATH",
+            _coding_assistant_config_path: crate::test_support::EnvVarGuard::remove(
+                "CODING_ASSISTANT_CONFIG_PATH",
             ),
             _deepseek_config_path: crate::test_support::EnvVarGuard::set(
                 "DEEPSEEK_CONFIG_PATH",
-                codewhale_home.join("config.toml"),
+                coding_assistant_home.join("config.toml"),
             ),
-            _codewhale_provider: crate::test_support::EnvVarGuard::remove("CODEWHALE_PROVIDER"),
+            _coding_assistant_provider: crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER"),
             _deepseek_provider: crate::test_support::EnvVarGuard::remove("DEEPSEEK_PROVIDER"),
             _xdg_config_home: crate::test_support::EnvVarGuard::set(
                 "XDG_CONFIG_HOME",
@@ -2940,7 +2940,7 @@ impl SettingsHomeGuard {
 }
 
 fn assert_saved_startup_route(provider: &str, provider_key: &str, model: &str) -> toml::Value {
-    let path = codewhale_runtime::config::home_config_path().expect("isolated global config path");
+    let path = coding_assistant_runtime::config::home_config_path().expect("isolated global config path");
     let saved: toml::Value =
         toml::from_str(&std::fs::read_to_string(path).expect("read canonical startup config"))
             .expect("parse canonical startup config");
@@ -2951,7 +2951,7 @@ fn assert_saved_startup_route(provider: &str, provider_key: &str, model: &str) -
         Some(model)
     );
     let settings =
-        codewhale_runtime::settings::Settings::load().expect("unchanged settings archive");
+        coding_assistant_runtime::settings::Settings::load().expect("unchanged settings archive");
     assert_eq!(settings.default_provider, None);
     assert_eq!(settings.default_model, None);
     assert_eq!(settings.provider_models, None);
@@ -2961,10 +2961,10 @@ fn assert_saved_startup_route(provider: &str, provider_key: &str, model: &str) -
 #[test]
 fn resume_hint_reconstructs_exact_command_for_canonical_uuid() {
     let id = "019dd9d6-4f44-7c83-9863-59674a12b827";
-    let hint = resume_hint_text(codewhale_localization::Locale::En, Some(id), true);
+    let hint = resume_hint_text(coding_assistant_localization::Locale::En, Some(id), true);
     assert_eq!(
         hint.as_deref(),
-        Some("To resume this session, run codewhale resume 019dd9d6-4f44-7c83-9863-59674a12b827")
+        Some("To resume this session, run coding-assistant resume 019dd9d6-4f44-7c83-9863-59674a12b827")
     );
 }
 
@@ -2982,8 +2982,8 @@ fn resume_hint_falls_back_to_picker_for_noncanonical_ids() {
         "x\n\x1b[2J",
     ] {
         assert_eq!(
-            resume_hint_text(codewhale_localization::Locale::En, Some(id), true).as_deref(),
-            Some("To choose a saved session, run codewhale resume"),
+            resume_hint_text(coding_assistant_localization::Locale::En, Some(id), true).as_deref(),
+            Some("To choose a saved session, run coding-assistant resume"),
             "id {id:?} must select the picker hint, never interpolation"
         );
     }
@@ -2992,16 +2992,16 @@ fn resume_hint_falls_back_to_picker_for_noncanonical_ids() {
 #[test]
 fn resume_hint_omits_missing_id_and_non_tty_output() {
     assert_eq!(
-        resume_hint_text(codewhale_localization::Locale::En, None, true),
+        resume_hint_text(coding_assistant_localization::Locale::En, None, true),
         None
     );
     assert_eq!(
-        resume_hint_text(codewhale_localization::Locale::En, Some("   "), true),
+        resume_hint_text(coding_assistant_localization::Locale::En, Some("   "), true),
         None
     );
     assert_eq!(
         resume_hint_text(
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             Some("019dd9d6-4f44-7c83-9863-59674a12b827"),
             false,
         ),
@@ -3037,7 +3037,7 @@ fn plain_mcp_show_refreshes_discovery_counts() {
 #[tokio::test]
 async fn mcp_show_while_turn_running_serves_cached_snapshot_without_engine_roundtrip() {
     use crate::tui::app::McpUiAction;
-    use codewhale_engine::mcp::{
+    use coding_assistant_engine::mcp::{
         McpManagerSnapshot, McpServerCapabilityMetadata, McpServerSnapshot,
     };
 
@@ -3131,7 +3131,7 @@ async fn mcp_mutations_while_turn_running_defer_the_live_pool_refresh() {
 
     let temp = tempfile::tempdir().expect("temporary MCP home");
     let path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &path,
         "fixture".to_string(),
         Some("fixture-mcp".to_string()),
@@ -3140,7 +3140,7 @@ async fn mcp_mutations_while_turn_running_defer_the_live_pool_refresh() {
         None,
     )
     .expect("seed MCP server");
-    codewhale_engine::mcp::set_server_enabled(&path, "fixture", false).expect("disable MCP server");
+    coding_assistant_engine::mcp::set_server_enabled(&path, "fixture", false).expect("disable MCP server");
 
     let mut app = create_test_app();
     app.mcp_config_path = path.clone();
@@ -3164,7 +3164,7 @@ async fn mcp_mutations_while_turn_running_defer_the_live_pool_refresh() {
         "the live-pool reload op must not be sent while a turn owns the engine"
     );
     assert!(
-        codewhale_engine::mcp::load_config(&app.mcp_config_path)
+        coding_assistant_engine::mcp::load_config(&app.mcp_config_path)
             .expect("persisted MCP config")
             .servers
             .get("fixture")
@@ -3190,8 +3190,8 @@ fn mcp_retry_snapshot_row(
     error: Option<&str>,
     auth_required: bool,
     tools: usize,
-) -> codewhale_engine::mcp::McpServerSnapshot {
-    codewhale_engine::mcp::McpServerSnapshot {
+) -> coding_assistant_engine::mcp::McpServerSnapshot {
+    coding_assistant_engine::mcp::McpServerSnapshot {
         name: name.into(),
         enabled: true,
         required: false,
@@ -3204,12 +3204,12 @@ fn mcp_retry_snapshot_row(
         error: error.map(str::to_string),
         auth_required,
         capability_metadata: if connected {
-            codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
+            coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
         } else {
-            codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved
+            coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved
         },
         tools: (0..tools)
-            .map(|index| codewhale_engine::mcp::McpDiscoveredItem {
+            .map(|index| coding_assistant_engine::mcp::McpDiscoveredItem {
                 name: format!("tool{index}"),
                 model_name: format!("mcp_{name}_tool{index}"),
                 description: None,
@@ -3224,9 +3224,9 @@ fn mcp_retry_snapshot_row(
 /// UI until the outcome is delivered.
 async fn answer_mcp_retry(
     app: &mut App,
-    mock: &mut codewhale_engine::core::engine::MockEngineHandle,
+    mock: &mut coding_assistant_engine::core::engine::MockEngineHandle,
     expected: &str,
-    row: codewhale_engine::mcp::McpServerSnapshot,
+    row: coding_assistant_engine::mcp::McpServerSnapshot,
 ) {
     let op = tokio::time::timeout(Duration::from_secs(2), mock.rx_op.recv())
         .await
@@ -3238,8 +3238,8 @@ async fn answer_mcp_retry(
     assert_eq!(name, expected);
     let sender = tx.lock().unwrap().take().expect("retry reply sender");
     sender
-        .send(Ok(codewhale_engine::core::ops::McpManagerUpdate {
-            snapshot: codewhale_engine::mcp::McpManagerSnapshot {
+        .send(Ok(coding_assistant_engine::core::ops::McpManagerUpdate {
+            snapshot: coding_assistant_engine::mcp::McpManagerSnapshot {
                 config_path: PathBuf::from("mcp.json"),
                 config_exists: true,
                 reload_required: false,
@@ -3408,14 +3408,14 @@ async fn mcp_login_stalled_discovery_is_cancellable_and_repeat_clicks_keep_one_o
 
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut app = create_test_app();
     app.workspace = temp.path().to_path_buf();
     app.mcp_config_path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &app.mcp_config_path,
         "stalled".to_string(),
         None,
@@ -3561,13 +3561,13 @@ async fn mcp_login_background_handshake_preserves_network_default_deny() {
 
     let _env = crate::test_support::lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut app = create_test_app();
     app.workspace = temp.path().to_path_buf();
     app.mcp_config_path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &app.mcp_config_path,
         "denied".to_string(),
         None,
@@ -3619,7 +3619,7 @@ async fn mcp_login_background_handshake_preserves_network_default_deny() {
 #[tokio::test]
 async fn mcp_diagnose_reports_selected_last_observed_error_without_discovery() {
     use crate::tui::app::McpUiAction;
-    use codewhale_engine::mcp::{
+    use coding_assistant_engine::mcp::{
         McpManagerSnapshot, McpServerCapabilityMetadata, McpServerSnapshot,
     };
 
@@ -3676,11 +3676,11 @@ async fn mcp_diagnose_reports_selected_last_observed_error_without_discovery() {
 #[tokio::test]
 async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
     use crate::tui::app::McpUiAction;
-    use codewhale_engine::mcp::{McpManagerSnapshot, McpServerSnapshot};
+    use coding_assistant_engine::mcp::{McpManagerSnapshot, McpServerSnapshot};
 
     let temp = tempfile::tempdir().expect("temporary MCP home");
     let path = temp.path().join("mcp.json");
-    codewhale_engine::mcp::add_server_config(
+    coding_assistant_engine::mcp::add_server_config(
         &path,
         "fixture".to_string(),
         Some("fixture-mcp".to_string()),
@@ -3689,7 +3689,7 @@ async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
         None,
     )
     .expect("seed MCP server");
-    codewhale_engine::mcp::set_server_enabled(&path, "fixture", false).expect("disable MCP server");
+    coding_assistant_engine::mcp::set_server_enabled(&path, "fixture", false).expect("disable MCP server");
 
     let mut app = create_test_app();
     app.mcp_config_path = path.clone();
@@ -3712,7 +3712,7 @@ async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
             connected: true,
             error: None,
             auth_required: false,
-            capability_metadata: codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
+            capability_metadata: coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
             tools: Vec::new(),
             resources: Vec::new(),
             prompts: Vec::new(),
@@ -3725,7 +3725,7 @@ async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
                 assert_eq!(config_path, path);
                 let sender = tx.lock().unwrap().take().expect("reload reply sender");
                 sender
-                    .send(Ok(codewhale_engine::core::ops::McpManagerUpdate {
+                    .send(Ok(coding_assistant_engine::core::ops::McpManagerUpdate {
                         snapshot: response_snapshot,
                         generation: 7,
                     }))
@@ -3745,7 +3745,7 @@ async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
     tokio::join!(action, respond);
 
     assert!(
-        codewhale_engine::mcp::load_config(&app.mcp_config_path)
+        coding_assistant_engine::mcp::load_config(&app.mcp_config_path)
             .expect("reload persisted MCP config")
             .servers
             .get("fixture")
@@ -3780,7 +3780,7 @@ async fn mcp_enable_persists_and_applies_the_live_tool_pool_in_one_action() {
 #[tokio::test]
 async fn mcp_reload_failure_keeps_pending_state_and_live_snapshot() {
     use crate::tui::app::McpUiAction;
-    use codewhale_engine::mcp::McpManagerSnapshot;
+    use coding_assistant_engine::mcp::McpManagerSnapshot;
 
     let mut app = create_test_app();
     app.mcp_reload_required = true;
@@ -6110,7 +6110,7 @@ fn runtime_chat_short_circuits_inline_voice_and_cache_actions_before_ui_mutation
         .active_status_toast(crate::tui::underwater::ShellPhase::Typing)
         .expect("blocked action toast");
     assert_eq!(toast.level, crate::tui::app::StatusToastLevel::Info);
-    assert!(toast.text.contains("Codewhale Runtime"));
+    assert!(toast.text.contains("Coding Assistant Runtime"));
     assert_eq!(toast.ttl_ms, Some(6_000));
 
     let cache = crate::commands::CommandResult::with_message_and_action(
@@ -6218,10 +6218,10 @@ fn credential_paste_content_never_enters_traces_or_rendered_status() {
     let _env = crate::test_support::lock_test_env();
     let temp = TempDir::new().expect("isolated paste safety home");
     let _home = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
+        "CODING_ASSISTANT_HOME",
         temp.path().to_string_lossy().as_ref(),
     );
-    let _secret_backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _secret_backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _anthropic_key = crate::test_support::EnvVarGuard::remove("ANTHROPIC_API_KEY");
     let config = Config::default();
     let secret = credential_paste_sentinel();
@@ -6290,10 +6290,10 @@ fn ordinary_clipboard_text_routes_to_provider_picker_without_typing_shortcut_or_
     let _env = crate::test_support::lock_test_env();
     let home = TempDir::new().expect("isolated ordinary-paste home");
     let _home = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_HOME",
+        "CODING_ASSISTANT_HOME",
         home.path().to_string_lossy().as_ref(),
     );
-    let _secret_backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _secret_backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _openrouter_key = crate::test_support::EnvVarGuard::remove("OPENROUTER_API_KEY");
     let config = Config::default();
     let secret = credential_paste_sentinel();
@@ -6466,9 +6466,9 @@ api_key = "test-key"
 
     let mut app = create_test_app();
     app.config_path = Some(config_path.clone());
-    let mut config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let mut config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load config");
-    let bindings = vec![codewhale_config::HotbarBindingToml {
+    let bindings = vec![coding_assistant_config::HotbarBindingToml {
         slot: 1,
         action: "mode.agent".to_string(),
         label: Some("Agent".to_string()),
@@ -6491,7 +6491,7 @@ api_key = "test-key"
         "provider section lost: {body}"
     );
     assert!(body.contains("[[hotbar]]"), "hotbar table missing: {body}");
-    let parsed: codewhale_config::ConfigToml =
+    let parsed: coding_assistant_config::ConfigToml =
         toml::from_str(&body).expect("saved config should parse");
     assert_eq!(parsed.hotbar, Some(bindings));
 }
@@ -6505,7 +6505,7 @@ fn hotbar_setup_save_error_leaves_live_config_and_file_unchanged() {
 
     let mut app = create_test_app();
     app.config_path = Some(config_path.clone());
-    let original_bindings = vec![codewhale_config::HotbarBindingToml {
+    let original_bindings = vec![coding_assistant_config::HotbarBindingToml {
         slot: 2,
         action: "mode.plan".to_string(),
         label: None,
@@ -6516,7 +6516,7 @@ fn hotbar_setup_save_error_leaves_live_config_and_file_unchanged() {
         __cw_config_init_3_value.hotbar = __cw_config_init_3_0;
         __cw_config_init_3_value
     };
-    let attempted_bindings = vec![codewhale_config::HotbarBindingToml {
+    let attempted_bindings = vec![coding_assistant_config::HotbarBindingToml {
         slot: 1,
         action: "mode.agent".to_string(),
         label: None,
@@ -6575,7 +6575,7 @@ fn app_system_prompt_includes_configured_instructions() {
     };
 
     let prompt =
-        codewhale_engine::prompts::system_prompt_flat_text(&build_app_system_prompt(&app, &config));
+        coding_assistant_engine::prompts::system_prompt_flat_text(&build_app_system_prompt(&app, &config));
 
     assert!(!prompt.contains("CONFIGURED_INSTRUCTIONS_MARKER"));
     assert!(!prompt.contains(r#"<instructions source="extra-instructions.md">"#));
@@ -6693,11 +6693,11 @@ fn failed_mcp_reserves_no_rows_and_paints_no_standing_footer_chip() {
         .expect("baseline composer area");
 
     let mut failed = app();
-    failed.mcp_snapshot = Some(codewhale_engine::mcp::McpManagerSnapshot {
+    failed.mcp_snapshot = Some(coding_assistant_engine::mcp::McpManagerSnapshot {
         config_path: PathBuf::from("mcp.json"),
         config_exists: true,
         reload_required: false,
-        servers: vec![codewhale_engine::mcp::McpServerSnapshot {
+        servers: vec![coding_assistant_engine::mcp::McpServerSnapshot {
             name: "alpha".to_string(),
             enabled: true,
             required: false,
@@ -6709,7 +6709,7 @@ fn failed_mcp_reserves_no_rows_and_paints_no_standing_footer_chip() {
             read_timeout: 5,
             connected: false,
             error: Some("protocol negotiation timed out".to_string()),
-            capability_metadata: codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+            capability_metadata: coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
             tools: Vec::new(),
             resources: Vec::new(),
             prompts: Vec::new(),
@@ -6737,8 +6737,8 @@ fn mcp_problems_are_announced_once_per_session_and_never_pinned_in_the_footer() 
         connected: bool,
         auth_required: bool,
         error: Option<&str>,
-    ) -> codewhale_engine::mcp::McpServerSnapshot {
-        codewhale_engine::mcp::McpServerSnapshot {
+    ) -> coding_assistant_engine::mcp::McpServerSnapshot {
+        coding_assistant_engine::mcp::McpServerSnapshot {
             name: name.to_string(),
             enabled: true,
             required: false,
@@ -6750,7 +6750,7 @@ fn mcp_problems_are_announced_once_per_session_and_never_pinned_in_the_footer() 
             read_timeout: 5,
             connected,
             error: error.map(str::to_string),
-            capability_metadata: codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved,
+            capability_metadata: coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved,
             tools: Vec::new(),
             resources: Vec::new(),
             prompts: Vec::new(),
@@ -6761,7 +6761,7 @@ fn mcp_problems_are_announced_once_per_session_and_never_pinned_in_the_footer() 
     app.onboarding_workspace_trust_gate = false;
     app.onboarding = OnboardingState::None;
     app.launch.visible = false;
-    let snapshot = codewhale_engine::mcp::McpManagerSnapshot {
+    let snapshot = coding_assistant_engine::mcp::McpManagerSnapshot {
         config_path: PathBuf::from("mcp.json"),
         config_exists: true,
         reload_required: false,
@@ -6796,7 +6796,7 @@ fn mcp_problems_are_announced_once_per_session_and_never_pinned_in_the_footer() 
         .collect::<Vec<_>>();
     let expected = format!(
         "MCP · {}: slack · failed: supabase · /mcp",
-        crate::tui::session_boot::mcp_auth_required_state_label(codewhale_localization::Locale::En)
+        crate::tui::session_boot::mcp_auth_required_state_label(coding_assistant_localization::Locale::En)
     );
     assert_eq!(announcements, vec![expected]);
     let rendered_80 = render_underwater_test_app(&mut app, 80, 30);
@@ -6913,8 +6913,8 @@ fn bottom_placement_keeps_the_stage_and_queued_preview_at_twelve_rows() {
 #[test]
 fn wide_underwater_canvas_carries_the_ocean_to_both_terminal_edges() {
     let mut app = create_test_app();
-    app.theme_id = codewhale_palette::ThemeId::Underwater;
-    app.ui_theme = codewhale_palette::UNDERWATER_UI_THEME;
+    app.theme_id = coding_assistant_palette::ThemeId::Underwater;
+    app.ui_theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     app.onboarding_workspace_trust_gate = false;
     app.onboarding = OnboardingState::None;
     let surface_bg = app.ui_theme.surface_bg;
@@ -7452,7 +7452,7 @@ fn mouse_up_preserves_the_single_click_action_and_detail_owner() {
     app.history = vec![
         HistoryCell::Error {
             message: "selected error".into(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         },
         running_exec_cell(),
@@ -7578,7 +7578,7 @@ fn advertised_reasoning_space_dispatches_after_first_char_paste_hold() {
     );
     assert!(flush_paste_burst_before_composer(
         &mut app,
-        now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_flush_delay()
+        now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_flush_delay()
     ));
     assert_eq!(
         app.cell_folds.get(&0),
@@ -7627,7 +7627,7 @@ fn raw_paste_beginning_with_space_preserves_payload_over_reasoning_action() {
     );
     assert!(flush_paste_burst_before_composer(
         &mut app,
-        now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
+        now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
             + Duration::from_millis(2),
     ));
     assert_eq!(app.input, " x");
@@ -7690,7 +7690,7 @@ fn chunked_raw_text_keeps_a_trailing_image_path_literal() {
     }
     assert!(flush_paste_burst_before_composer(
         &mut app,
-        now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
+        now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
     ));
     assert_eq!(app.input, format!("{prefix}{path}"));
     assert_eq!(app.composer_attachment_count(), 0);
@@ -7709,7 +7709,7 @@ fn paste_burst_does_not_leak_into_composer_while_a_modal_owns_keys() {
     app.view_stack.push(HelpView::new());
     let flushed = flush_paste_burst_before_composer(
         &mut app,
-        now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_flush_delay(),
+        now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_flush_delay(),
     );
     assert!(
         !flushed,
@@ -7761,7 +7761,7 @@ fn active_raw_paste_keeps_space_as_payload_over_reasoning_action() {
         "an in-flight raw paste must not trigger transcript actions"
     );
     assert!(app.flush_paste_burst_if_due(
-        now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
+        now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
             + Duration::from_millis(2)
     ));
     assert_eq!(app.input, "a ");
@@ -8146,10 +8146,10 @@ fn restored_reasoning_and_answer_clear_prior_fold_ownership() {
     app.cell_folds.insert(0, TranscriptFold::Expanded);
     let _ = render_underwater_test_app(&mut app, 80, 24);
     let old_epoch = app.transcript_identity_epoch;
-    let session = saved_session_with_messages(vec![codewhale_models::Message {
+    let session = saved_session_with_messages(vec![coding_assistant_models::Message {
         role: Role::Assistant,
         content: vec![
-            codewhale_models::ContentBlock::Thinking {
+            coding_assistant_models::ContentBlock::Thinking {
                 thinking: (1..=20)
                     .map(|line| format!("restored line {line:02}"))
                     .collect::<Vec<_>>()
@@ -8158,7 +8158,7 @@ fn restored_reasoning_and_answer_clear_prior_fold_ownership() {
                 state: None,
                 redacted_data: None,
             },
-            codewhale_models::ContentBlock::Text {
+            coding_assistant_models::ContentBlock::Text {
                 text: "restored final answer".to_string(),
                 cache_control: None,
             },
@@ -8195,7 +8195,7 @@ fn error_or_interruption_transfers_reasoning_ownership_truthfully() {
         interrupted,
         HistoryCell::Error {
             message: "provider disconnected".to_string(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         },
     ];
@@ -8286,7 +8286,7 @@ fn reasoning_hint_fits_representative_compact_frames() {
 #[tokio::test]
 async fn session_denied_cache_auto_deny_explains_the_cached_rejection() {
     let home = SettingsHomeGuard::new();
-    let audit_path = home._tmp.path().join(".codewhale").join("audit.log");
+    let audit_path = home._tmp.path().join(".coding-assistant").join("audit.log");
     let mut app = create_test_app();
     let mut engine = mock_engine_handle();
     let approval_key = "shell:exec_shell:git push secret-token";
@@ -8302,7 +8302,7 @@ async fn session_denied_cache_auto_deny_explains_the_cached_rejection() {
 
     assert_eq!(
         engine.recv_approval_event().await,
-        Some(codewhale_engine::core::engine::MockApprovalEvent::Denied {
+        Some(coding_assistant_engine::core::engine::MockApprovalEvent::Denied {
             id: "tool-retry".to_string(),
         })
     );
@@ -8384,11 +8384,11 @@ async fn session_denied_cache_notice_preserves_active_tool_index() {
 
     assert_eq!(
         engine.recv_approval_event().await,
-        Some(codewhale_engine::core::engine::MockApprovalEvent::Denied {
+        Some(coding_assistant_engine::core::engine::MockApprovalEvent::Denied {
             id: tool_id.to_string(),
         })
     );
-    let denied_result = Ok(codewhale_engine::tools::spec::ToolResult::error(
+    let denied_result = Ok(coding_assistant_engine::tools::spec::ToolResult::error(
         "request denied by cached approval",
     ));
     handle_tool_call_complete(&mut app, tool_id, tool_name, &denied_result);
@@ -8462,12 +8462,12 @@ async fn session_denied_cache_notice_preserves_parallel_tool_indices() {
     assert_eq!(app.tool_cells.get("tool-denied"), Some(&denied_index));
     assert_eq!(
         engine.recv_approval_event().await,
-        Some(codewhale_engine::core::engine::MockApprovalEvent::Denied {
+        Some(coding_assistant_engine::core::engine::MockApprovalEvent::Denied {
             id: "tool-denied".to_string(),
         })
     );
 
-    let denied_result = Ok(codewhale_engine::tools::spec::ToolResult::error(
+    let denied_result = Ok(coding_assistant_engine::tools::spec::ToolResult::error(
         "request denied by cached approval",
     ));
     handle_tool_call_complete(&mut app, "tool-denied", "exec_shell", &denied_result);
@@ -8534,7 +8534,7 @@ async fn session_denied_cache_notice_preserves_parallel_tool_indices() {
 async fn session_denied_cache_notice_renders_host_scope_in_zh_hans() {
     let _home = SettingsHomeGuard::new();
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::ZhHans;
+    app.ui_locale = coding_assistant_localization::Locale::ZhHans;
     let mut engine = mock_engine_handle();
 
     auto_deny_session_approval(
@@ -8548,7 +8548,7 @@ async fn session_denied_cache_notice_renders_host_scope_in_zh_hans() {
 
     assert_eq!(
         engine.recv_approval_event().await,
-        Some(codewhale_engine::core::engine::MockApprovalEvent::Denied {
+        Some(coding_assistant_engine::core::engine::MockApprovalEvent::Denied {
             id: "fetch-retry".to_string(),
         })
     );
@@ -8595,15 +8595,15 @@ fn session_denied_notice_explains_cached_decision_and_recovery() {
 
 #[tokio::test]
 async fn cached_denial_explanation_survives_tool_completion_and_done_render() {
-    use codewhale_engine::core::engine::MockApprovalEvent;
-    use codewhale_engine::tools::spec::ToolError;
+    use coding_assistant_engine::core::engine::MockApprovalEvent;
+    use coding_assistant_engine::tools::spec::ToolError;
     use ratatui::{Terminal, backend::TestBackend};
 
     let mut app = create_test_app();
     app.onboarding = OnboardingState::None;
     app.launch.visible = false;
-    app.theme_id = codewhale_palette::ThemeId::Underwater;
-    app.ui_theme = codewhale_palette::UNDERWATER_UI_THEME;
+    app.theme_id = coding_assistant_palette::ThemeId::Underwater;
+    app.ui_theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     app.is_loading = true;
     app.runtime_turn_status = Some("in_progress".to_string());
 
@@ -8725,7 +8725,7 @@ fn session_approved_cache_does_not_promote_tool_name_grants_to_whole_tool() {
 
 #[test]
 fn auto_review_force_prompt_opens_modal_on_interactive_tui() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
     let mut app = create_test_app();
     app.approval_mode = ApprovalMode::Auto;
 
@@ -8743,7 +8743,7 @@ fn auto_review_force_prompt_opens_modal_on_interactive_tui() {
 
 #[test]
 fn forced_approval_prompt_bypasses_session_approval_shortcut() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
     let mut app = create_test_app();
     app.mode = AppMode::Agent;
     app.approval_mode = ApprovalMode::Suggest;
@@ -8766,7 +8766,7 @@ fn forced_approval_prompt_bypasses_session_approval_shortcut() {
 
 #[test]
 fn full_access_auto_approves_requests_while_auto_review_holds_without_a_modal() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
     let mut app = create_test_app();
     app.approval_mode = ApprovalMode::Auto;
     assert_eq!(
@@ -8831,13 +8831,13 @@ fn full_access_auto_approves_requests_while_auto_review_holds_without_a_modal() 
 
 #[test]
 fn child_session_grant_auto_approves_next_child_call() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
     let mut app = create_test_app();
     app.mode = AppMode::Agent;
     app.approval_mode = ApprovalMode::Suggest;
     let input = serde_json::json!({"command": "cargo test -p demo"});
     let (child_exact, child_grouping) =
-        codewhale_engine::tools::subagent::child_approval_keys("agent_a", "exec_shell", &input);
+        coding_assistant_engine::tools::subagent::child_approval_keys("agent_a", "exec_shell", &input);
 
     // The card stores the engine's agent-scoped grouping key, not its own.
     push_approval_request_view(
@@ -8849,7 +8849,7 @@ fn child_session_grant_auto_approves_next_child_call() {
         &child_exact,
         &child_grouping,
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
     let mut view = app.view_stack.pop().expect("approval view");
@@ -8873,7 +8873,7 @@ fn child_session_grant_auto_approves_next_child_call() {
     app.approval_session_approved.insert(approval_grouping_key);
 
     // The child's next call in the same family runs without a card.
-    let (next_exact, next_grouping) = codewhale_engine::tools::subagent::child_approval_keys(
+    let (next_exact, next_grouping) = coding_assistant_engine::tools::subagent::child_approval_keys(
         "agent_a",
         "exec_shell",
         &serde_json::json!({"command": "cargo test -p demo --lib"}),
@@ -8885,7 +8885,7 @@ fn child_session_grant_auto_approves_next_child_call() {
     );
     // The parent's own call in that family still asks.
     let parent_grouping =
-        codewhale_engine::tools::approval_cache::build_approval_grouping_key("exec_shell", &input)
+        coding_assistant_engine::tools::approval_cache::build_approval_grouping_key("exec_shell", &input)
             .0;
     assert_eq!(
         resolve_ui_approval_disposition(&app, "exec_shell", &parent_grouping, "key", false),
@@ -8913,7 +8913,7 @@ fn child_approval_card_hides_always_allow_in_repo() {
         "approval-key",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
     push_approval_request_view(
@@ -8925,7 +8925,7 @@ fn child_approval_card_hides_always_allow_in_repo() {
         "approval-key",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
     for expect_repo_rule in [false, true] {
@@ -8975,7 +8975,7 @@ fn file_edit_card_says_when_it_asks_for_lack_of_a_git_repository() {
             "approval-key",
             "",
             None,
-            codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+            coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
             None,
         );
         let mut view = app.view_stack.pop().expect("approval view");
@@ -9049,20 +9049,20 @@ fn setup_checkpoint_waits_for_onboarding_and_skip_flag() {
     app.onboarding = OnboardingState::None;
     assert!(!open_setup_checkpoint_if_due(&mut app, &config, true));
     assert!(app.view_stack.is_empty());
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     assert_eq!(
         state.constitution_checkpoint_completed_for.as_deref(),
-        Some(codewhale_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION)
+        Some(coding_assistant_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION)
     );
     assert_eq!(
         state.constitution_choice,
-        codewhale_config::ConstitutionChoice::Deferred
+        coding_assistant_config::ConstitutionChoice::Deferred
     );
     assert_eq!(
-        state.status(codewhale_config::SetupStep::Constitution),
-        codewhale_config::StepStatus::Deferred
+        state.status(coding_assistant_config::SetupStep::Constitution),
+        coding_assistant_config::StepStatus::Deferred
     );
     assert!(
         !open_setup_checkpoint_if_due(&mut app, &config, false),
@@ -9074,7 +9074,7 @@ fn setup_checkpoint_waits_for_onboarding_and_skip_flag() {
 fn setup_runtime_preset_apply_persists_settings_config_and_state() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config parent exists");
     std::fs::write(
@@ -9087,16 +9087,16 @@ fn setup_runtime_preset_apply_persists_settings_config_and_state() {
     app.config_path = Some(config_path.clone());
     let mut config = Config::default();
     let preset = crate::tui::setup::SetupRuntimePreset::AskFirst;
-    let mut state = codewhale_config::SetupState {
-        runtime_posture_source: codewhale_config::RuntimePostureSource::Confirmed,
+    let mut state = coding_assistant_config::SetupState {
+        runtime_posture_source: coding_assistant_config::RuntimePostureSource::Confirmed,
         ..Default::default()
     };
     state.set_step(
-        codewhale_config::SetupStep::TrustSandbox,
-        codewhale_config::StepEntry::new(
-            codewhale_config::StepStatus::Verified,
+        coding_assistant_config::SetupStep::TrustSandbox,
+        coding_assistant_config::StepEntry::new(
+            coding_assistant_config::StepStatus::Verified,
             true,
-            codewhale_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
+            coding_assistant_engine::prompts::CONSTITUTION_CHECKPOINT_VERSION,
         )
         .with_result(preset.result_summary()),
     );
@@ -9125,16 +9125,16 @@ fn setup_runtime_preset_apply_persists_settings_config_and_state() {
     assert!(body.contains("allow_shell = false"));
     assert!(body.contains("sandbox_mode = \"read-only\""));
 
-    let saved_state = codewhale_config::SetupState::load()
+    let saved_state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state exists");
     assert_eq!(
-        saved_state.status(codewhale_config::SetupStep::TrustSandbox),
-        codewhale_config::StepStatus::Verified
+        saved_state.status(coding_assistant_config::SetupStep::TrustSandbox),
+        coding_assistant_config::StepStatus::Verified
     );
     assert_eq!(
         saved_state.runtime_posture_source,
-        codewhale_config::RuntimePostureSource::Confirmed
+        coding_assistant_config::RuntimePostureSource::Confirmed
     );
 }
 
@@ -9142,7 +9142,7 @@ fn setup_runtime_preset_apply_persists_settings_config_and_state() {
 fn setup_runtime_preset_persists_explicit_work_from_default() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     assert!(
         !Settings::load_persisted_read_only()
             .expect("load initial settings")
@@ -9152,7 +9152,7 @@ fn setup_runtime_preset_persists_explicit_work_from_default() {
     super::apply::persist_setup_runtime_preset(
         Some(config_path),
         crate::tui::setup::SetupRuntimePreset::NormalAgent,
-        codewhale_config::SetupState::default(),
+        coding_assistant_config::SetupState::default(),
     )
     .expect("save Work preset");
     let settings = Settings::load_persisted_read_only().expect("load saved settings");
@@ -9167,23 +9167,23 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
 
     let home = SettingsHomeGuard::new();
     let _posture_env = [
-        "CODEWHALE_APPROVAL_POLICY",
+        "CODING_ASSISTANT_APPROVAL_POLICY",
         "DEEPSEEK_APPROVAL_POLICY",
-        "CODEWHALE_ALLOW_SHELL",
+        "CODING_ASSISTANT_ALLOW_SHELL",
         "DEEPSEEK_ALLOW_SHELL",
-        "CODEWHALE_SANDBOX_MODE",
+        "CODING_ASSISTANT_SANDBOX_MODE",
         "DEEPSEEK_SANDBOX_MODE",
     ]
     .map(EnvVarGuard::remove);
     let empty_managed = home._tmp.path().join("empty-managed.toml");
     std::fs::write(&empty_managed, "").expect("empty managed config");
-    let _managed = EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", &empty_managed);
+    let _managed = EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", &empty_managed);
     let _requirements = EnvVarGuard::set(
-        "CODEWHALE_REQUIREMENTS_PATH",
+        "CODING_ASSISTANT_REQUIREMENTS_PATH",
         home._tmp.path().join("absent-requirements.toml"),
     );
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config directory");
     std::fs::write(
@@ -9201,13 +9201,13 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
     }
     .save()
     .expect("seed settings");
-    codewhale_config::SetupState::default()
+    coding_assistant_config::SetupState::default()
         .save()
         .expect("seed setup state");
     let files = [
         config_path.clone(),
         Settings::path().expect("settings path"),
-        codewhale_config::SetupState::path().expect("setup state path"),
+        coding_assistant_config::SetupState::path().expect("setup state path"),
     ];
     let app_posture = |app: &App| {
         (
@@ -9226,19 +9226,19 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
 
     for (canonical, legacy, restrictive, permissive) in [
         (
-            "CODEWHALE_APPROVAL_POLICY",
+            "CODING_ASSISTANT_APPROVAL_POLICY",
             "DEEPSEEK_APPROVAL_POLICY",
             "never",
             "auto",
         ),
         (
-            "CODEWHALE_ALLOW_SHELL",
+            "CODING_ASSISTANT_ALLOW_SHELL",
             "DEEPSEEK_ALLOW_SHELL",
             "false",
             "true",
         ),
         (
-            "CODEWHALE_SANDBOX_MODE",
+            "CODING_ASSISTANT_SANDBOX_MODE",
             "DEEPSEEK_SANDBOX_MODE",
             "read-only",
             "workspace-write",
@@ -9258,11 +9258,11 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
                 |value| EnvVarGuard::set(legacy, value),
             );
             let mut config =
-                codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+                coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
                     .expect("load the real environment-controlled config");
             let effective = match canonical {
-                "CODEWHALE_APPROVAL_POLICY" => config.approval_policy.clone(),
-                "CODEWHALE_ALLOW_SHELL" => config.allow_shell.map(|value| value.to_string()),
+                "CODING_ASSISTANT_APPROVAL_POLICY" => config.approval_policy.clone(),
+                "CODING_ASSISTANT_ALLOW_SHELL" => config.allow_shell.map(|value| value.to_string()),
                 _ => config.sandbox_mode.clone(),
             };
             assert_eq!(
@@ -9289,8 +9289,8 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
                 crate::tui::setup::SetupRuntimePreset::AskFirst,
                 crate::tui::setup::SetupRuntimePreset::HighTrustLocal,
             ] {
-                let state = codewhale_config::SetupState {
-                    runtime_posture_source: codewhale_config::RuntimePostureSource::Confirmed,
+                let state = coding_assistant_config::SetupState {
+                    runtime_posture_source: coding_assistant_config::RuntimePostureSource::Confirmed,
                     ..Default::default()
                 };
                 let error = apply_setup_runtime_preset(&mut app, &mut config, preset, state)
@@ -9322,7 +9322,7 @@ fn setup_runtime_presets_preserve_environment_authority_and_state() {
 fn setup_runtime_preset_rolls_back_durable_and_live_state_when_state_save_fails() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config parent exists");
     std::fs::write(
@@ -9373,13 +9373,13 @@ fn setup_runtime_preset_rolls_back_durable_and_live_state_when_state_save_fails(
 
     // SetupState::save is atomic; an existing directory at the destination
     // forces the final persist to fail after config and settings were staged.
-    let state_path = codewhale_config::SetupState::path().expect("state path");
+    let state_path = coding_assistant_config::SetupState::path().expect("state path");
     std::fs::create_dir_all(&state_path).expect("state path directory");
     let error = apply_setup_runtime_preset(
         &mut app,
         &mut config,
         crate::tui::setup::SetupRuntimePreset::AskFirst,
-        codewhale_config::SetupState::default(),
+        coding_assistant_config::SetupState::default(),
     )
     .expect_err("state persistence must fail");
 
@@ -9415,7 +9415,7 @@ fn setup_runtime_preset_rolls_back_durable_and_live_state_when_state_save_fails(
 fn setup_high_trust_persists_full_access_without_legacy_yolo_mode() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config parent exists");
     std::fs::write(
@@ -9438,7 +9438,7 @@ fn setup_high_trust_persists_full_access_without_legacy_yolo_mode() {
         &mut app,
         &mut config,
         preset,
-        codewhale_config::SetupState::default(),
+        coding_assistant_config::SetupState::default(),
     )
     .expect("apply high trust");
 
@@ -9475,7 +9475,7 @@ fn setup_high_trust_persists_full_access_without_legacy_yolo_mode() {
 fn setup_high_trust_cannot_override_project_approval_policy() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config parent exists");
     std::fs::write(&config_path, "approval_policy = \"on-request\"\n").expect("root config");
@@ -9484,7 +9484,7 @@ fn setup_high_trust_cannot_override_project_approval_policy() {
         .and_then(std::path::Path::parent)
         .expect("temporary home")
         .join("project");
-    let project_dir = workspace.join(codewhale_config::CODEWHALE_APP_DIR);
+    let project_dir = workspace.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR);
     std::fs::create_dir_all(&project_dir).expect("project config dir");
     std::fs::write(
         project_dir.join("config.toml"),
@@ -9506,7 +9506,7 @@ fn setup_high_trust_cannot_override_project_approval_policy() {
         &mut app,
         &mut config,
         crate::tui::setup::SetupRuntimePreset::HighTrustLocal,
-        codewhale_config::SetupState::default(),
+        coding_assistant_config::SetupState::default(),
     )
     .expect_err("project policy must control the live session");
 
@@ -9536,11 +9536,11 @@ fn project_runtime_provenance_only_blocks_values_startup_would_accept() {
     let workspace = Settings::path()
         .expect("settings path")
         .parent()
-        .expect("Codewhale home")
+        .expect("Coding Assistant home")
         .parent()
         .expect("temporary home")
         .join("project");
-    let project_dir = workspace.join(codewhale_config::CODEWHALE_APP_DIR);
+    let project_dir = workspace.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR);
     std::fs::create_dir_all(&project_dir).expect("project config dir");
     let project_path = project_dir.join("config.toml");
     std::fs::write(
@@ -9557,12 +9557,12 @@ fn project_runtime_provenance_only_blocks_values_startup_would_accept() {
     };
     assert_eq!(
         config.approval_policy_control(None, None, &workspace),
-        codewhale_runtime::config::ApprovalPolicyControl::Unset,
+        coding_assistant_runtime::config::ApprovalPolicyControl::Unset,
         "project Auto would loosen saved Ask and must not claim provenance"
     );
     assert_eq!(
         config.allow_shell_control(None, None, &workspace),
-        codewhale_runtime::config::ShellAccessControl::Unset,
+        coding_assistant_runtime::config::ShellAccessControl::Unset,
         "project allow_shell=true is ignored by startup"
     );
     assert_eq!(
@@ -9578,11 +9578,11 @@ fn project_runtime_provenance_only_blocks_values_startup_would_accept() {
     .expect("tightening project config");
     assert_eq!(
         config.approval_policy_control(None, None, &workspace),
-        codewhale_runtime::config::ApprovalPolicyControl::ProjectConfig
+        coding_assistant_runtime::config::ApprovalPolicyControl::ProjectConfig
     );
     assert_eq!(
         config.allow_shell_control(None, None, &workspace),
-        codewhale_runtime::config::ShellAccessControl::ProjectConfig
+        coding_assistant_runtime::config::ShellAccessControl::ProjectConfig
     );
     assert_eq!(
         config.runtime_preset_blocker(None, None, &workspace),
@@ -9604,11 +9604,11 @@ fn saved_full_access_baseline_allows_project_approval_tightening() {
     let workspace = Settings::path()
         .expect("settings path")
         .parent()
-        .expect("Codewhale home")
+        .expect("Coding Assistant home")
         .parent()
         .expect("temporary home")
         .join("project");
-    let project_dir = workspace.join(codewhale_config::CODEWHALE_APP_DIR);
+    let project_dir = workspace.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR);
     std::fs::create_dir_all(&project_dir).expect("project config dir");
     std::fs::write(
         project_dir.join("config.toml"),
@@ -9618,7 +9618,7 @@ fn saved_full_access_baseline_allows_project_approval_tightening() {
 
     assert_eq!(
         Config::default().approval_policy_control(None, None, &workspace),
-        codewhale_runtime::config::ApprovalPolicyControl::ProjectConfig,
+        coding_assistant_runtime::config::ApprovalPolicyControl::ProjectConfig,
         "Ask is a tightening from saved Full Access and owns the effective policy"
     );
 }
@@ -9627,7 +9627,7 @@ fn saved_full_access_baseline_allows_project_approval_tightening() {
 fn setup_presets_cannot_override_managed_runtime_requirements() {
     let _home = SettingsHomeGuard::new();
     let config_path =
-        codewhale_runtime::config_persistence::config_toml_path(None).expect("config path");
+        coding_assistant_runtime::config_persistence::config_toml_path(None).expect("config path");
     std::fs::create_dir_all(config_path.parent().expect("config parent"))
         .expect("config parent exists");
     std::fs::write(&config_path, "# managed posture stays intact\n").expect("root config");
@@ -9667,7 +9667,7 @@ fn setup_presets_cannot_override_managed_runtime_requirements() {
             &mut app,
             &mut config,
             preset,
-            codewhale_config::SetupState::default(),
+            coding_assistant_config::SetupState::default(),
         )
         .expect_err("managed requirements must win");
         assert!(
@@ -9694,24 +9694,24 @@ fn tool_result_api_content_is_the_engine_model_view() {
     // to swap anything over 12,000 characters for a 240-character receipt
     // that told the model to open a tool details view it cannot open.
     let app = App::new(create_test_options(), &Config::default());
-    let budget = codewhale_engine::route_budget::route_inline_char_budget_for_route(
+    let budget = coding_assistant_engine::route_budget::route_inline_char_budget_for_route(
         app.api_provider,
         &app.model,
         app.active_route_limits,
     );
     let line = "LIVE_RAW_SENTINEL\n";
     let within = line.repeat((budget - 1) / line.len());
-    let output = codewhale_engine::tools::spec::ToolResult::success(within.clone());
+    let output = coding_assistant_engine::tools::spec::ToolResult::success(within.clone());
     let content = tool_result_content_for_api_message(&app, "exec_shell", &output);
     assert_eq!(content, within.trim());
     assert!(!content.contains("[TOOL_OUTPUT_RECEIPT]"));
 
     let over = line.repeat(budget / line.len() + 100);
-    let output = codewhale_engine::tools::spec::ToolResult::success(over);
+    let output = coding_assistant_engine::tools::spec::ToolResult::success(over);
     let content = tool_result_content_for_api_message(&app, "exec_shell", &output);
     assert_eq!(
         content,
-        codewhale_engine::core::engine::compact_tool_result_for_route(
+        coding_assistant_engine::core::engine::compact_tool_result_for_route(
             app.api_provider,
             &app.model,
             app.active_route_limits,
@@ -9759,7 +9759,7 @@ fn saved_session_with_messages(messages: Vec<Message>) -> SavedSession {
     SavedSession {
         write_receipt: None,
         schema_version: 1,
-        metadata: codewhale_engine::session_manager::SessionMetadata {
+        metadata: coding_assistant_engine::session_manager::SessionMetadata {
             publication_id: None,
             native_mutation_observation: None,
             id: uuid::Uuid::new_v4().to_string(),
@@ -9775,7 +9775,7 @@ fn saved_session_with_messages(messages: Vec<Message>) -> SavedSession {
             exec_route_binding: None,
             workspace: PathBuf::from("/tmp/resume-recovery"),
             mode: Some("yolo".to_string()),
-            cost: codewhale_engine::session_manager::SessionCostSnapshot::default(),
+            cost: coding_assistant_engine::session_manager::SessionCostSnapshot::default(),
             parent_session_id: None,
             forked_from_message_count: None,
             runtime_store: None,
@@ -9868,12 +9868,12 @@ fn apply_loaded_session_never_restores_background_shell_event_as_composer_draft(
         content: vec![
             ContentBlock::Text {
                 text: concat!(
-                    "<codewhale:runtime_event kind=\"background_shell_completion\" ",
+                    "<coding-assistant:runtime_event kind=\"background_shell_completion\" ",
                     "visibility=\"internal\">\n",
                     "This is an internal runtime event, not user input.\n\n",
                     "{\"task_id\":\"shell_580e7816\",\"status\":\"Completed\",",
                     "\"exit_code\":0,\"stdout_tail\":\"EXIT=0\\n\"}\n",
-                    "</codewhale:runtime_event>",
+                    "</coding-assistant:runtime_event>",
                 )
                 .to_string(),
                 cache_control: None,
@@ -9949,8 +9949,8 @@ fn apply_loaded_session_never_restores_background_shell_event_as_composer_draft(
 #[test]
 fn apply_loaded_session_keeps_user_authored_shell_event_lookalikes() {
     let literal = concat!(
-        "<codewhale:runtime_event kind=\"background_shell_completion\" visibility=\"internal\">\n",
-        "{\"stdout_tail\":\"This is my example\"}\n</codewhale:runtime_event>\n",
+        "<coding-assistant:runtime_event kind=\"background_shell_completion\" visibility=\"internal\">\n",
+        "{\"stdout_tail\":\"This is my example\"}\n</coding-assistant:runtime_event>\n",
         "<turn_meta>\nInput provenance: shell_completion (non-authoritative)\n</turn_meta>",
     );
     for user in [
@@ -10042,9 +10042,9 @@ fn apply_loaded_session_projects_subagent_handoff_without_retry_draft_or_user_ce
     let mut app = create_test_app();
     let payload = concat!(
         "Implemented the resume projection.\nCheckpoint: focused tests pass.\n",
-        "<codewhale:subagent.done>{\"agent_id\":\"agent_resume\",\"name\":\"Tide\",",
+        "<coding-assistant:subagent.done>{\"agent_id\":\"agent_resume\",\"name\":\"Tide\",",
         "\"agent_type\":\"implementer\",\"status\":\"completed\",",
-        "\"summary_location\":\"previous_line\"}</codewhale:subagent.done>",
+        "\"summary_location\":\"previous_line\"}</coding-assistant:subagent.done>",
     );
     // Literal v0.9.0 persisted fixture: keep this independent from the current
     // producer so a producer/parser drift cannot make the regression test
@@ -10054,13 +10054,13 @@ fn apply_loaded_session_projects_subagent_handoff_without_retry_draft_or_user_ce
         content: vec![
             ContentBlock::Text {
                 text: format!(
-                    "<codewhale:runtime_event kind=\"subagent_completion\" visibility=\"internal\">\n\
+                    "<coding-assistant:runtime_event kind=\"subagent_completion\" visibility=\"internal\">\n\
 This is an internal runtime event, not user input. Use the sub-agent completion \
 data below to continue coordinating the current task. Do not tell the user they \
 pasted sentinels, do not explain the sentinel protocol, and do not quote the raw \
 XML unless the user explicitly asks to debug sub-agent internals.\n\n\
 {payload}\n\
-</codewhale:runtime_event>"
+</coding-assistant:runtime_event>"
                 ),
                 cache_control: None,
             },
@@ -10087,7 +10087,7 @@ XML unless the user explicitly asks to debug sub-agent internals.\n\n\
                 matches!(block, ContentBlock::Text { text, .. } if text == "Fix the resume regression")
             })
     }));
-    let restored = codewhale_models::turn_classify::restored_subagent_checkpoint_display(
+    let restored = coding_assistant_models::turn_classify::restored_subagent_checkpoint_display(
         app.api_messages.last().expect("restored handoff"),
     )
     .expect("projected handoff");
@@ -10128,7 +10128,7 @@ fn apply_loaded_session_resets_unpersisted_telemetry() {
     app.session.subagent_cost = 0.75;
     app.session.subagent_cost_cny = 5.48;
     app.session.subagent_usage_sources.insert(
-        codewhale_engine::cost_status::usage_source_fingerprint("response-test"),
+        coding_assistant_engine::cost_status::usage_source_fingerprint("response-test"),
     );
     app.session.displayed_cost_high_water = 2.0;
     app.session.displayed_cost_high_water_cny = 14.61;
@@ -10194,7 +10194,7 @@ fn apply_loaded_session_resets_unpersisted_telemetry() {
 /// to recognize that shape rather than trust it (#4318).
 #[test]
 fn apply_loaded_session_replaces_cost_coverage_with_the_loaded_total() {
-    let _cost_scope = codewhale_engine::cost_status::test_scope();
+    let _cost_scope = coding_assistant_engine::cost_status::test_scope();
     let mut app = create_test_app();
     app.session.displayed_cost_high_water = 900.0;
     app.session.displayed_cost_high_water_cny = 6000.0;
@@ -10217,7 +10217,7 @@ fn apply_loaded_session_replaces_cost_coverage_with_the_loaded_total() {
     app.session.cost_coverage_unknown_legacy = true;
 
     let mut session = saved_session_with_messages(vec![text_message("assistant", "ready")]);
-    session.metadata.cost = codewhale_engine::session_manager::SessionCostSnapshot {
+    session.metadata.cost = coding_assistant_engine::session_manager::SessionCostSnapshot {
         session_cost_usd: 2.5,
         subagent_cost_usd: 1.25,
         priced_turns: 2,
@@ -10230,12 +10230,12 @@ fn apply_loaded_session_replaces_cost_coverage_with_the_loaded_total() {
         pricing_provenances: ["models_dev_bundled".to_string()].into(),
         route_receipts: ["provider=deepseek identity=deepseek model=deepseek-v4-flash".to_string()]
             .into(),
-        usage_source_fingerprints: [codewhale_engine::cost_status::usage_source_fingerprint(
+        usage_source_fingerprints: [coding_assistant_engine::cost_status::usage_source_fingerprint(
             "subagent:agent-reload:step:1:response:late",
         )]
         .into(),
         coverage_recorded: true,
-        ..codewhale_engine::session_manager::SessionCostSnapshot::default()
+        ..coding_assistant_engine::session_manager::SessionCostSnapshot::default()
     };
 
     apply_loaded_session(&mut app, &mut Config::default(), &session).expect("restore session");
@@ -10266,15 +10266,15 @@ fn apply_loaded_session_replaces_cost_coverage_with_the_loaded_total() {
             .cloned()
             .collect()
     );
-    assert!(codewhale_engine::cost_status::usage_source_seen(
+    assert!(coding_assistant_engine::cost_status::usage_source_seen(
         "subagent:agent-reload:step:1:response:late"
     ));
-    let replay_source = codewhale_engine::cost_status::NativeUsageSource::capture(
+    let replay_source = coding_assistant_engine::cost_status::NativeUsageSource::capture(
         "subagent:agent-reload:step:1:response:late",
-        codewhale_engine::cost_status::UsageSpendOwner::Auxiliary,
+        coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary,
     );
     let replay_record = replay_source.reported(
-        &codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+        &coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
             None,
             ProviderKind::Anthropic,
             "anthropic-direct",
@@ -10288,13 +10288,13 @@ fn apply_loaded_session_replaces_cost_coverage_with_the_loaded_total() {
             ..Usage::default()
         },
     );
-    codewhale_engine::cost_status::record_runtime_usage(
-        codewhale_engine::cost_status::scope_token(),
+    coding_assistant_engine::cost_status::record_runtime_usage(
+        coding_assistant_engine::cost_status::scope_token(),
         None,
         &replay_record,
     );
     assert!(
-        codewhale_engine::cost_status::drain().is_empty(),
+        coding_assistant_engine::cost_status::drain().is_empty(),
         "a re-delivered provider response must remain deduped after reload"
     );
     assert_eq!(app.session.cost_route_receipts.len(), 1);
@@ -10773,7 +10773,7 @@ fn shell_live_output_update_finalizes_background_exec_output() {
             exit_code: Some(0),
             elapsed_ms: 999,
             started_at: Some(chrono::Utc::now()),
-            cause: Some(codewhale_engine::tools::shell::ShellTerminationCause::Producer),
+            cause: Some(coding_assistant_engine::tools::shell::ShellTerminationCause::Producer),
             producer_reported: true,
             stdout_tail: "final stdout\n".to_string(),
             stderr_tail: "final stderr\n".to_string(),
@@ -10822,7 +10822,7 @@ fn shell_live_output_update_finalizes_background_exec_output() {
     exec.output_summary = exec
         .output
         .as_deref()
-        .map(codewhale_app_server::exec_agent::summarize_tool_output);
+        .map(coding_assistant_app_server::exec_agent::summarize_tool_output);
     exec.live_output = None;
 
     assert_eq!(exec.status, ToolStatus::Success);
@@ -10868,7 +10868,7 @@ fn shell_live_output_update_skips_finalized_exec_cell() {
             exit_code: Some(0),
             elapsed_ms: 999,
             started_at: Some(chrono::Utc::now()),
-            cause: Some(codewhale_engine::tools::shell::ShellTerminationCause::Producer),
+            cause: Some(coding_assistant_engine::tools::shell::ShellTerminationCause::Producer),
             producer_reported: true,
             stdout_tail: "new live output".to_string(),
             stderr_tail: String::new(),
@@ -10936,14 +10936,14 @@ fn persisted_queued_plugin_skill_is_denied_after_cross_process_revocation() {
         "---\nname: queued\ndescription: Queue provenance test\n---\nDo the queued work.\n",
     )
     .unwrap();
-    let discovery = codewhale_plugins::discovery::DiscoveryConfig {
+    let discovery = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: plugins_root,
         workspace_plugins_dir: tmpdir.path().join("workspace-plugins-unused"),
         builtin_plugin_dirs: Vec::new(),
         state_path: tmpdir.path().join("plugin-state/state.json"),
     };
-    let mut registry = codewhale_plugins::discovery::discover_with_config(&discovery);
+    let mut registry = coding_assistant_plugins::discovery::discover_with_config(&discovery);
     registry.trust("queued-skill").unwrap();
     registry.enable("queued-skill").unwrap();
     let authority = registry.authority_for("queued-skill").unwrap();
@@ -11037,7 +11037,7 @@ fn persisted_queued_plugin_skill_is_denied_after_cross_process_revocation() {
         .is_ok()
     );
 
-    let mut external = codewhale_plugins::discovery::discover_with_config(&discovery);
+    let mut external = coding_assistant_plugins::discovery::discover_with_config(&discovery);
     external.revoke_trust("queued-skill").unwrap();
     let error = queued_message_content_for_app(
         &app,
@@ -11084,7 +11084,7 @@ async fn model_change_update_syncs_engine_model_before_compaction() {
     let mut app = create_test_app();
     app.model = "deepseek-v4-flash".to_string();
     let compaction = app.compaction_config();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     apply_model_and_compaction_update(
         &engine.handle,
@@ -11095,7 +11095,7 @@ async fn model_change_update_syncs_engine_model_before_compaction() {
     .await;
 
     match engine.rx_op.recv().await.expect("set model op") {
-        codewhale_engine::core::ops::Op::SetModel {
+        coding_assistant_engine::core::ops::Op::SetModel {
             model,
             mode,
             route_limits: _,
@@ -11107,7 +11107,7 @@ async fn model_change_update_syncs_engine_model_before_compaction() {
     }
 
     match engine.rx_op.recv().await.expect("set compaction op") {
-        codewhale_engine::core::ops::Op::SetCompaction { config } => {
+        coding_assistant_engine::core::ops::Op::SetCompaction { config } => {
             assert_eq!(config.model, "deepseek-v4-flash");
         }
         other => panic!("expected SetCompaction, got {other:?}"),
@@ -11118,12 +11118,12 @@ async fn model_change_update_syncs_engine_model_before_compaction() {
 async fn mode_change_update_notifies_engine() {
     let mut app = create_test_app();
     let _ = app.set_mode(AppMode::Plan);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     assert!(apply_mode_update(&mut app, &engine.handle, AppMode::Agent).await);
 
     match engine.rx_op.recv().await.expect("change mode op") {
-        codewhale_engine::core::ops::Op::ChangeMode {
+        coding_assistant_engine::core::ops::Op::ChangeMode {
             mode,
             configured_sandbox_mode,
             ..
@@ -11142,12 +11142,12 @@ async fn mode_change_update_sends_restored_agent_policy() {
     app.trust_mode = false;
     app.approval_mode = ApprovalMode::Never;
     let _ = app.set_mode(AppMode::Plan);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     assert!(apply_mode_update(&mut app, &engine.handle, AppMode::Agent).await);
 
     match engine.rx_op.recv().await.expect("change mode op") {
-        codewhale_engine::core::ops::Op::ChangeMode {
+        coding_assistant_engine::core::ops::Op::ChangeMode {
             mode,
             allow_shell,
             trust_mode,
@@ -11171,7 +11171,7 @@ fn saved_default_provider_syncs_back_to_runtime_config() {
     let _home = SettingsHomeGuard::new();
     let settings = {
         let __cw_config_init_15_0 = Some("ollama".to_string());
-        let mut __cw_config_init_15_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_15_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_15_value.default_provider = __cw_config_init_15_0;
         __cw_config_init_15_value
@@ -11230,7 +11230,7 @@ fn provider_picker_reselecting_active_provider_preserves_current_model() {
 async fn provider_switch_clears_turn_cache_history() {
     // `switch_provider` persists the new provider to `Settings`, which
     // writes through settings path resolution. Without redirecting the
-    // CodeWhale/legacy config homes we would clobber the developer's real
+    // CodingAssistant/legacy config homes we would clobber the developer's real
     // preferences and leave `default_provider = "ollama"` behind.
     let _home = SettingsHomeGuard::new();
 
@@ -11360,9 +11360,9 @@ async fn adopting_a_local_model_closes_the_connect_picker_and_names_it() {
     app.onboarding_needs_api_key = true;
     app.view_stack
         .push(ProviderPickerView::new(ProviderKind::Deepseek, &config));
-    let endpoint_v1 = codewhale_engine::local_ollama::ollama_v1_base_url(&config);
-    let catalog = codewhale_engine::local_ollama::LiveLocalOllamaCatalog {
-        ticket: codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+    let endpoint_v1 = coding_assistant_engine::local_ollama::ollama_v1_base_url(&config);
+    let catalog = coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog {
+        ticket: coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
             ProviderKind::Ollama,
             "ollama",
             &endpoint_v1,
@@ -11384,7 +11384,7 @@ async fn adopting_a_local_model_closes_the_connect_picker_and_names_it() {
     assert_ne!(app.api_provider, ProviderKind::Ollama);
 
     let stale = catalog.clone();
-    let ticket = codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+    let ticket = coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
         ProviderKind::Ollama,
         "ollama",
         &catalog.endpoint_v1,
@@ -11397,7 +11397,7 @@ async fn adopting_a_local_model_closes_the_connect_picker_and_names_it() {
     )
     .await;
     assert_ne!(app.api_provider, ProviderKind::Ollama);
-    let catalog = codewhale_engine::local_ollama::LiveLocalOllamaCatalog { ticket, ..catalog };
+    let catalog = coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog { ticket, ..catalog };
 
     super::event_loop::adopt_live_local_ollama_catalog(
         &mut app,
@@ -11435,9 +11435,9 @@ fn first_run_route_starts_with_configured_provider_and_model() {
     for from_env in [false, true] {
         let _home = SettingsHomeGuard::new();
         let _env: Vec<_> = [
-            "CODEWHALE_MODEL",
+            "CODING_ASSISTANT_MODEL",
             "DEEPSEEK_MODEL",
-            "CODEWHALE_BASE_URL",
+            "CODING_ASSISTANT_BASE_URL",
             "DEEPSEEK_BASE_URL",
             "OPENAI_BASE_URL",
             "OPENAI_MODEL",
@@ -11445,7 +11445,7 @@ fn first_run_route_starts_with_configured_provider_and_model() {
         .into_iter()
         .map(EnvVarGuard::remove)
         .collect();
-        let path = codewhale_runtime::config::home_config_path().unwrap();
+        let path = coding_assistant_runtime::config::home_config_path().unwrap();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         let route = if from_env {
             ""
@@ -11453,10 +11453,10 @@ fn first_run_route_starts_with_configured_provider_and_model() {
             "provider = 'openai'\ndefault_text_model = 'fixture-model'\n"
         };
         std::fs::write(&path, format!("{route}[providers.openai]\napi_key = 'fixture-key'\nbase_url = 'http://127.0.0.1:9/v1'\n")).unwrap();
-        let _provider = from_env.then(|| EnvVarGuard::set("CODEWHALE_PROVIDER", "openai"));
-        let _model = from_env.then(|| EnvVarGuard::set("CODEWHALE_MODEL", "fixture-model"));
+        let _provider = from_env.then(|| EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "openai"));
+        let _model = from_env.then(|| EnvVarGuard::set("CODING_ASSISTANT_MODEL", "fixture-model"));
         let config =
-            codewhale_plugins::providers::load_config(None, None).expect("load fresh home config");
+            coding_assistant_plugins::providers::load_config(None, None).expect("load fresh home config");
         assert_eq!(
             config.active_provider_identity().unwrap().provider,
             ProviderKind::Openai
@@ -11470,9 +11470,9 @@ fn first_run_route_starts_with_configured_provider_and_model() {
         assert_eq!(app.api_provider, ProviderKind::Openai);
         assert_eq!(app.model, "fixture-model");
         assert!(!app.should_adopt_live_local_ollama());
-        assert!(codewhale_config::SetupState::load().unwrap().is_none());
+        assert!(coding_assistant_config::SetupState::load().unwrap().is_none());
         assert_eq!(
-            codewhale_plugins::providers::load_config(None, None)
+            coding_assistant_plugins::providers::load_config(None, None)
                 .unwrap()
                 .default_model(),
             "fixture-model"
@@ -11506,9 +11506,9 @@ async fn first_run_route_keeps_explicit_choice_when_credentials_are_missing() {
             &mut app,
             &mut engine.handle,
             &mut config,
-            codewhale_engine::local_ollama::LiveLocalOllamaCatalog {
+            coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog {
                 endpoint_v1: "http://127.0.0.1:11434/v1".into(),
-                ticket: codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+                ticket: coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
                     ProviderKind::Ollama,
                     "ollama",
                     "http://127.0.0.1:11434/v1",
@@ -11525,7 +11525,7 @@ async fn first_run_route_keeps_explicit_choice_when_credentials_are_missing() {
             config.active_provider_identity().unwrap().provider,
             provider
         );
-        assert!(codewhale_config::SetupState::load().unwrap().is_none());
+        assert!(coding_assistant_config::SetupState::load().unwrap().is_none());
     }
 }
 
@@ -11534,7 +11534,7 @@ fn first_run_route_context_is_empty_until_conversation_starts() {
     let mut app = create_test_app();
     app.set_provider_identity(ProviderKind::Ollama, "ollama");
     app.set_model_selection("qwen3:4b".into());
-    app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(8192),
         ..Default::default()
     });
@@ -11563,7 +11563,7 @@ fn first_run_route_context_is_empty_until_conversation_starts() {
 #[test]
 fn first_run_route_context_keeps_reported_usage_without_messages() {
     let mut app = create_test_app();
-    app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(8192),
         ..Default::default()
     });
@@ -11587,10 +11587,10 @@ fn first_run_route_context_keeps_reported_usage_without_messages() {
 
 fn first_run_route_env_guards() -> Vec<crate::test_support::EnvVarGuard> {
     [
-        "CODEWHALE_PROVIDER",
-        "CODEWHALE_MODEL",
+        "CODING_ASSISTANT_PROVIDER",
+        "CODING_ASSISTANT_MODEL",
         "DEEPSEEK_MODEL",
-        "CODEWHALE_BASE_URL",
+        "CODING_ASSISTANT_BASE_URL",
         "DEEPSEEK_BASE_URL",
         "OPENAI_BASE_URL",
         "OPENAI_MODEL",
@@ -11601,10 +11601,10 @@ fn first_run_route_env_guards() -> Vec<crate::test_support::EnvVarGuard> {
     .collect()
 }
 
-fn first_run_route_catalog() -> codewhale_engine::local_ollama::LiveLocalOllamaCatalog {
-    let endpoint_v1 = codewhale_engine::local_ollama::ollama_v1_base_url(&Config::default());
-    codewhale_engine::local_ollama::LiveLocalOllamaCatalog {
-        ticket: codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+fn first_run_route_catalog() -> coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog {
+    let endpoint_v1 = coding_assistant_engine::local_ollama::ollama_v1_base_url(&Config::default());
+    coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog {
+        ticket: coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
             ProviderKind::Ollama,
             "ollama",
             &endpoint_v1,
@@ -11622,7 +11622,7 @@ fn first_run_route_catalog() -> codewhale_engine::local_ollama::LiveLocalOllamaC
 async fn first_run_route_generated_config_restart_keeps_local_discovery() {
     let _home = SettingsHomeGuard::new();
     let _env = first_run_route_env_guards();
-    let created = codewhale_runtime::config::ensure_config_file_exists(None)
+    let created = coding_assistant_runtime::config::ensure_config_file_exists(None)
         .unwrap()
         .expect("first launch writes the template");
     assert!(
@@ -11633,7 +11633,7 @@ async fn first_run_route_generated_config_restart_keeps_local_discovery() {
     // Launch 0: no daemon answers. Launch 1 (restart): Ollama is up.
     for launch in 0..2 {
         let mut config =
-            codewhale_plugins::providers::load_config(None, None).expect("load generated config");
+            coding_assistant_plugins::providers::load_config(None, None).expect("load generated config");
         let mut options = create_test_options();
         options.model = config.default_model();
         let mut app = App::new(options, &config);
@@ -11674,10 +11674,10 @@ async fn first_run_route_endpoint_only_keeps_route_when_credentials_are_missing(
         let _home = SettingsHomeGuard::new();
         let _env = first_run_route_env_guards();
         let _url = env_url.map(|url| EnvVarGuard::set("DEEPSEEK_BASE_URL", url));
-        let path = codewhale_runtime::config::home_config_path().unwrap();
+        let path = coding_assistant_runtime::config::home_config_path().unwrap();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, document).unwrap();
-        let mut config = codewhale_plugins::providers::load_config(None, None)
+        let mut config = coding_assistant_plugins::providers::load_config(None, None)
             .expect("load endpoint-only config");
         assert!(config.active_route_endpoint_configured(), "{document:?}");
         let provider = config.active_provider_identity().unwrap().provider;
@@ -11705,8 +11705,8 @@ async fn first_run_route_endpoint_only_keeps_route_when_credentials_are_missing(
     }
 }
 
-/// Launch through a keyless route (here an inherited `CODEWHALE_PROVIDER` /
-/// `CODEWHALE_MODEL` pair outranks the file's keyed `openai` route), leave the picker with Esc, then
+/// Launch through a keyless route (here an inherited `CODING_ASSISTANT_PROVIDER` /
+/// `CODING_ASSISTANT_MODEL` pair outranks the file's keyed `openai` route), leave the picker with Esc, then
 /// `/provider openai`. The switch lands on a route that has its key, so the
 /// launch-time "needs a key" state must not survive it: the info line would
 /// keep saying "model not connected" and local Ollama would stay armed to
@@ -11717,9 +11717,9 @@ async fn first_run_switch_to_keyed_route_clears_launch_missing_key_state() {
 
     let _home = SettingsHomeGuard::new();
     let _env = first_run_route_env_guards();
-    let _provider = EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
-    let _model = EnvVarGuard::set("CODEWHALE_MODEL", "deepseek-v4-flash");
-    let path = codewhale_runtime::config::home_config_path().unwrap();
+    let _provider = EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
+    let _model = EnvVarGuard::set("CODING_ASSISTANT_MODEL", "deepseek-v4-flash");
+    let path = coding_assistant_runtime::config::home_config_path().unwrap();
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(
         &path,
@@ -11731,7 +11731,7 @@ async fn first_run_switch_to_keyed_route_clears_launch_missing_key_state() {
     )
     .unwrap();
     let mut config =
-        codewhale_plugins::providers::load_config(None, None).expect("load configured route");
+        coding_assistant_plugins::providers::load_config(None, None).expect("load configured route");
     let mut options = create_test_options();
     options.model = config.default_model();
     let mut app = App::new(options, &config);
@@ -11770,11 +11770,11 @@ fn first_run_route_env_key_only_is_not_replaced() {
     let _home = SettingsHomeGuard::new();
     let _env = first_run_route_env_guards();
     let _key = EnvVarGuard::set("DEEPSEEK_API_KEY", "fixture-key");
-    codewhale_runtime::config::ensure_config_file_exists(None)
+    coding_assistant_runtime::config::ensure_config_file_exists(None)
         .unwrap()
         .expect("first launch writes the template");
     let config =
-        codewhale_plugins::providers::load_config(None, None).expect("load generated config");
+        coding_assistant_plugins::providers::load_config(None, None).expect("load generated config");
     let mut options = create_test_options();
     options.model = config.default_model();
     let mut app = App::new(options, &config);
@@ -11907,7 +11907,7 @@ async fn provider_switch_from_mimo_to_openrouter_without_key_fails_before_dispat
             &mut config,
             captured_fixture_identity,
             Some(
-                codewhale_config::catalog::reviewed::constants::OPENROUTER_NEMOTRON_3_ULTRA_MODEL
+                coding_assistant_config::catalog::reviewed::constants::OPENROUTER_NEMOTRON_3_ULTRA_MODEL
                     .to_string(),
             ),
         )
@@ -11943,7 +11943,7 @@ async fn provider_switch_from_mimo_to_openrouter_without_key_fails_before_dispat
 async fn successful_custom_provider_activation_completes_onboarding() {
     let config_env = ConfigPathEnvGuard::new();
     let mut app = create_test_app();
-    app.config_path = codewhale_runtime::config::home_config_path();
+    app.config_path = coding_assistant_runtime::config::home_config_path();
     app.onboarding = OnboardingState::Provider;
     app.onboarding_needs_api_key = true;
     app.onboarding_missing_key_recovery = true;
@@ -11965,14 +11965,14 @@ async fn successful_custom_provider_activation_completes_onboarding() {
     complete_provider_picker_onboarding_if_switched(&mut app, ProviderKind::Custom, switched);
 
     assert_eq!(app.api_provider, ProviderKind::Custom);
-    let fixture_home = config_env._tmp.path().join(".codewhale");
+    let fixture_home = config_env._tmp.path().join(".coding-assistant");
     let fixture_settings = config_env
         .config_path()
         .parent()
         .unwrap()
         .join("settings.toml");
     assert_eq!(
-        codewhale_runtime::settings::Settings::path().unwrap(),
+        coding_assistant_runtime::settings::Settings::path().unwrap(),
         fixture_settings
     );
     assert!(fixture_home.join("config.toml").is_file());
@@ -11988,7 +11988,7 @@ async fn successful_custom_provider_activation_completes_onboarding() {
 #[tokio::test]
 async fn failed_custom_provider_activation_stays_in_onboarding_recovery() {
     let config_env = ConfigPathEnvGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let blocked_parent = config_env._tmp.path().join("not-a-directory");
     std::fs::write(&blocked_parent, "fixture").expect("create blocking file");
@@ -12016,7 +12016,7 @@ async fn failed_custom_provider_activation_stays_in_onboarding_recovery() {
     assert_eq!(app.api_provider, ProviderKind::Deepseek);
     assert_eq!(std::fs::read(global_config).ok(), startup_before);
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("reload failed custom setup settings")
             .default_provider,
         None,
@@ -12027,13 +12027,13 @@ async fn failed_custom_provider_activation_stays_in_onboarding_recovery() {
 #[tokio::test]
 async fn successful_native_xai_oauth_activation_completes_onboarding() {
     let config_env = ConfigPathEnvGuard::new();
-    let codewhale_home = config_env
+    let coding_assistant_home = config_env
         ._tmp
         .path()
         .canonicalize()
         .expect("canonical temp root")
         .join("xai-success-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let mut app = create_test_app();
     app.config_path = Some(config_env.config_path());
     app.onboarding = OnboardingState::Provider;
@@ -12042,13 +12042,13 @@ async fn successful_native_xai_oauth_activation_completes_onboarding() {
     app.trust_mode = true;
     let mut engine = mock_engine_handle();
     let mut config = Config::default();
-    let pending = codewhale_runtime::oauth::pending_login_for_test(
-        codewhale_runtime::oauth::OAuthProvider::Xai,
+    let pending = coding_assistant_runtime::oauth::pending_login_for_test(
+        coding_assistant_runtime::oauth::OAuthProvider::Xai,
         "fixture-access",
         "fixture-refresh",
     );
 
-    let switched = apply_codewhale_owned_xai_login(
+    let switched = apply_coding_assistant_owned_xai_login(
         &mut app,
         &mut engine.handle,
         &mut config,
@@ -12081,26 +12081,26 @@ async fn successful_native_xai_oauth_activation_completes_onboarding() {
 #[tokio::test]
 async fn failed_native_xai_oauth_activation_stays_in_onboarding_recovery() {
     let config_env = ConfigPathEnvGuard::new();
-    let codewhale_home = config_env
+    let coding_assistant_home = config_env
         ._tmp
         .path()
         .canonicalize()
         .expect("canonical temp root")
         .join("xai-failure-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let mut app = create_test_app();
     app.config_path = Some(config_env.config_path());
     app.onboarding = OnboardingState::Provider;
     app.onboarding_needs_api_key = true;
     let mut engine = mock_engine_handle();
     let mut config = Config::default();
-    let pending = codewhale_runtime::oauth::pending_login_for_test(
-        codewhale_runtime::oauth::OAuthProvider::Xai,
+    let pending = coding_assistant_runtime::oauth::pending_login_for_test(
+        coding_assistant_runtime::oauth::OAuthProvider::Xai,
         "",
         "fixture-refresh",
     );
 
-    let switched = apply_codewhale_owned_xai_login(
+    let switched = apply_coding_assistant_owned_xai_login(
         &mut app,
         &mut engine.handle,
         &mut config,
@@ -12118,9 +12118,9 @@ async fn failed_native_xai_oauth_activation_stays_in_onboarding_recovery() {
 #[tokio::test]
 async fn xai_api_key_confirmation_saves_only_the_selected_xai_slot() {
     let config_env = ConfigPathEnvGuard::new();
-    let codewhale_home = config_env._tmp.path().canonicalize().expect("temp home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
-    let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let coding_assistant_home = config_env._tmp.path().canonicalize().expect("temp home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
+    let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let mut app = create_test_app();
     app.config_path = Some(config_env.config_path());
     let mut engine = mock_engine_handle();
@@ -12134,7 +12134,7 @@ async fn xai_api_key_confirmation_saves_only_the_selected_xai_slot() {
         &mut config,
         identity,
         "violet-otter-key".to_string(),
-        codewhale_config::descriptors::defaults::DEFAULT_XAI_MODEL.to_string(),
+        coding_assistant_config::descriptors::defaults::DEFAULT_XAI_MODEL.to_string(),
         None,
         None,
     )
@@ -12164,7 +12164,7 @@ async fn xai_api_key_confirmation_saves_only_the_selected_xai_slot() {
 /// enough that the default 2 MiB libtest thread stack overflows; the product
 /// paths run on the 8 MiB main thread or the sheltered 16 MiB parse threads
 /// (see `parse_config_file_str` in `config.rs` and `parse_config_toml_str`
-/// in `codewhale-config`), so this test runs its runtime on an equivalently
+/// in `coding-assistant-config`), so this test runs its runtime on an equivalently
 /// sized stack instead of crashing.
 #[test]
 fn setup_confirm_toast_names_secret_store_and_global_scope() {
@@ -12182,11 +12182,11 @@ fn setup_confirm_toast_names_secret_store_and_global_scope() {
                     let _config = ConfigPathEnvGuard::new();
                     let home = TempDir::new().expect("isolated toast home");
                     let _home = crate::test_support::EnvVarGuard::set(
-                        "CODEWHALE_HOME",
+                        "CODING_ASSISTANT_HOME",
                         home.path().to_string_lossy().as_ref(),
                     );
                     let _backend =
-                        crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+                        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
                     let mut app = create_test_app();
                     let mut engine = mock_engine_handle();
                     let mut config = Config::default();
@@ -12233,7 +12233,7 @@ fn setup_confirm_toast_names_secret_store_and_global_scope() {
 #[tokio::test]
 async fn provider_switch_is_session_local_until_explicitly_saved() {
     let _home = SettingsHomeGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let tmp = TempDir::new().expect("config tempdir");
     let config_path = tmp.path().join("config.toml");
@@ -12258,7 +12258,7 @@ api_key = "arcee-key"
     app.config_path = Some(config_path.clone());
 
     let mut engine = mock_engine_handle();
-    let mut config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let mut config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load config");
 
     {
@@ -12280,7 +12280,7 @@ api_key = "arcee-key"
     // disk still selects the old provider and the startup default is
     // untouched. A switch made in one folder must never rewrite a config
     // another folder (or restart) will read.
-    let reloaded = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let reloaded = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("reload config");
     // The on-disk config still resolves to the OLD provider's endpoint —
     // nothing changed for a restart or another folder.
@@ -12293,7 +12293,7 @@ api_key = "arcee-key"
         "https://api.arcee.ai/api/v1"
     );
 
-    let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+    let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
     assert_eq!(settings.default_provider.as_deref(), None);
     assert_eq!(std::fs::read(global_config).ok(), startup_before);
 
@@ -12349,7 +12349,7 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     let original_config = "default_text_model = \"deepseek-v4-pro\"\n";
     std::fs::write(&config_path, original_config).expect("seed compatibility config");
 
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load first-run config");
     let mut app = Box::new(App::new(create_test_options(), &config));
     app.onboarding = OnboardingState::Provider;
@@ -12361,17 +12361,17 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     // centered on the missing onboarding completion write and restart load.
     app.set_provider_identity(ProviderKind::Ollama, ProviderKind::Ollama.as_str());
     app.set_model_selection(
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string(),
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string(),
     );
     app.note_session_route_change(
         ProviderKind::Ollama.as_str(),
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
     );
     record_provider_model_setup_progress(&mut app, &config);
     assert_eq!(app.api_provider, ProviderKind::Ollama);
     assert_eq!(
         app.model,
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
     );
 
     complete_provider_picker_onboarding(&mut app, ProviderKind::Ollama);
@@ -12379,7 +12379,7 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     let saved = assert_saved_startup_route(
         "ollama",
         "ollama",
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
     );
     assert!(app.pending_route_save.is_none());
     assert!(
@@ -12388,7 +12388,7 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
             .is_some_and(|message| {
                 message.contains(&format!(
                     "Remembered ollama/{}",
-                    codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
                 ))
             }),
         "onboarding must truthfully receipt the durable startup route: {:?}",
@@ -12412,12 +12412,12 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     // Selecting a keyless route is not a health check. Setup state must keep
     // that distinction so an unavailable local runtime still receives the
     // existing attention/doctor treatment instead of being called healthy.
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("provider setup state");
     let result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model setup result");
     assert!(result.contains("provider=ollama"), "{result}");
@@ -12429,7 +12429,7 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     // this deliberately large state object on one thread stack at once.
     app.finish_onboarding_without_feature_intro();
     drop(app);
-    let restart_config = codewhale_plugins::providers::load_config(Some(config_path), None)
+    let restart_config = coding_assistant_plugins::providers::load_config(Some(config_path), None)
         .expect("reload restart config");
     // A launch derives its startup model from the config it just read
     // (`run_interactive`: `TuiOptions.model = config.default_model()`). The
@@ -12445,13 +12445,13 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
     };
     assert_eq!(
         options.model,
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
     );
     let restarted = Box::new(App::new(options, &restart_config));
     assert_eq!(restarted.api_provider, ProviderKind::Ollama);
     assert_eq!(
         restarted.model,
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL
     );
     assert_ne!(
         restarted.onboarding,
@@ -12465,15 +12465,15 @@ fn first_run_ollama_choice_survives_restart_from_canonical_config() {
 async fn failed_first_run_route_persistence_keeps_provider_setup_active() {
     let _lock = crate::test_support::lock_test_env();
     let tmp = TempDir::new().expect("settings tempdir");
-    let bad_home = tmp.path().join("codewhale-home-file");
+    let bad_home = tmp.path().join("coding-assistant-home-file");
     std::fs::write(&bad_home, "not a directory").expect("bad home file");
     let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path().as_os_str());
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path().as_os_str());
-    let _codewhale_home =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", bad_home.as_os_str());
+    let _coding_assistant_home =
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", bad_home.as_os_str());
     let _deepseek_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
-    let _codewhale_provider = crate::test_support::EnvVarGuard::remove("CODEWHALE_PROVIDER");
+    let _coding_assistant_config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
+    let _coding_assistant_provider = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
     let _deepseek_provider = crate::test_support::EnvVarGuard::remove("DEEPSEEK_PROVIDER");
 
     let mut app = Box::new(create_test_app());
@@ -12481,11 +12481,11 @@ async fn failed_first_run_route_persistence_keeps_provider_setup_active() {
     app.onboarding_needs_api_key = true;
     app.set_provider_identity(ProviderKind::Ollama, ProviderKind::Ollama.as_str());
     app.set_model_selection(
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string(),
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL.to_string(),
     );
     app.note_session_route_change(
         ProviderKind::Ollama.as_str(),
-        codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_MODEL,
     );
 
     complete_provider_picker_onboarding(&mut app, ProviderKind::Ollama);
@@ -12506,7 +12506,7 @@ async fn failed_first_run_route_persistence_keeps_provider_setup_active() {
     );
     let old = std::time::Instant::now() - std::time::Duration::from_secs(30);
     app.status_toasts.back_mut().unwrap().created_at = old;
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     open_model_connection_setup(&mut app, &Config::default(), &engine.handle, false).await;
     assert!(!app.view_stack.is_empty());
     let visible = render_test_app(&mut app, &Config::default(), 120, 30);
@@ -12568,16 +12568,16 @@ async fn provider_switch_model_override_updates_target_provider_model_slot() {
         Some("mimo-v2.5-pro")
     );
 
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     assert_eq!(
-        state.status(codewhale_config::SetupStep::ProviderModel),
-        codewhale_config::StepStatus::Configured
+        state.status(coding_assistant_config::SetupStep::ProviderModel),
+        coding_assistant_config::StepStatus::Configured
     );
     let provider_model_result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model result");
     assert!(provider_model_result.contains("provider=deepseek"));
@@ -12643,12 +12643,12 @@ async fn provider_switch_succeeds_without_writing_when_config_is_unwritable() {
     assert_eq!(pending.model, "deepseek-v4-flash");
     // The on-screen setup-state receipt is still recorded (it is a local
     // receipt, not a config write) — with the target route, not a stale one.
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     let result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model result");
     assert!(result.contains("provider=deepseek"), "{result}");
@@ -12790,7 +12790,7 @@ async fn provider_switch_to_openai_codex_normalizes_deepseek_off_effort() {
         let __cw_config_init_25_2 = Some(ProvidersConfig {
             openai_codex: ProviderConfig {
                 model: Some(
-                    codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
+                    coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string(),
                 ),
                 ..Default::default()
             },
@@ -12803,10 +12803,10 @@ async fn provider_switch_to_openai_codex_normalizes_deepseek_off_effort() {
         __cw_config_init_25_value
     };
 
-    codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-    codewhale_runtime::codex_model_roster::install_test_chatgpt_roster(
+    coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+    coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster(
         &config,
-        &[codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL],
+        &[coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL],
     )
     .unwrap();
     {
@@ -12824,7 +12824,7 @@ async fn provider_switch_to_openai_codex_normalizes_deepseek_off_effort() {
     assert_eq!(app.api_provider, ProviderKind::OpenaiCodex);
     assert_eq!(
         app.model,
-        codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL
     );
     assert_eq!(app.reasoning_effort, ReasoningEffort::Low);
     assert_eq!(app.reasoning_effort_preference, Some(ReasoningEffort::Off));
@@ -12940,7 +12940,7 @@ async fn auto_dispatch_keeps_last_and_pending_receipts_aligned() {
             .map(|(provider, model, auto)| (*provider, model.as_str(), *auto)),
         Some((
             ProviderKind::Zai,
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL,
             true,
         ))
     );
@@ -12954,7 +12954,7 @@ async fn auto_dispatch_keeps_last_and_pending_receipts_aligned() {
         app.last_auto_route_receipt
             .as_ref()
             .map(|receipt| receipt.tier),
-        Some(codewhale_engine::model_routing::AutoRouteTier::Strong)
+        Some(coding_assistant_engine::model_routing::AutoRouteTier::Strong)
     );
     // GLM-5.3 publishes its own low/high/max ladder (#6612), so the Low
     // preference reaches the wire as Low instead of being raised to High.
@@ -13092,7 +13092,7 @@ async fn real_engine_client_preflight_failure_leaves_dispatch_state_atomic() {
     app.set_provider_identity(ProviderKind::Custom, "lm-studio");
     app.set_model_selection("local-model".to_string());
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
 
     let err = dispatch_user_message(
         &mut app,
@@ -13187,7 +13187,7 @@ async fn immediate_submit_custom_provider_preflight_restores_exact_message() {
         .expect("non-empty composer should submit");
     let queued = build_queued_message(&mut app, input);
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
 
     submit_or_steer_message(
         &mut app,
@@ -13263,7 +13263,7 @@ async fn remote_preflight_failure_releases_the_account_owned_run() {
         .activate_prompt("run_remote_fixture", "turn_remote_fixture")
         .unwrap();
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
 
     dispatch_user_message(
         &mut app,
@@ -13284,7 +13284,7 @@ async fn remote_preflight_failure_releases_the_account_owned_run() {
 async fn immediate_submit_custom_provider_missing_key_preflight_shows_auth_next_step() {
     let _lock = crate::test_support::lock_test_env();
     let _missing_key =
-        crate::test_support::EnvVarGuard::remove("CODEWHALE_TEST_MISSING_LM_STUDIO_KEY");
+        crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_TEST_MISSING_LM_STUDIO_KEY");
     let mut config =
         named_custom_session_config("lm-studio", "http://127.0.0.1:1234/v1", "local-model");
     let provider = config
@@ -13295,7 +13295,7 @@ async fn immediate_submit_custom_provider_missing_key_preflight_shows_auth_next_
         .get_mut("lm-studio")
         .expect("lm-studio");
     provider.api_key = None;
-    provider.api_key_env = Some("CODEWHALE_TEST_MISSING_LM_STUDIO_KEY".to_string());
+    provider.api_key_env = Some("CODING_ASSISTANT_TEST_MISSING_LM_STUDIO_KEY".to_string());
     let mut app = create_test_app();
     // A returning user: the saved route lost its key.
     app.onboarding_had_provider_step = false;
@@ -13308,7 +13308,7 @@ async fn immediate_submit_custom_provider_missing_key_preflight_shows_auth_next_
         .expect("non-empty composer should submit");
     let queued = build_queued_message(&mut app, input);
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
 
     submit_or_steer_message(
         &mut app,
@@ -13629,7 +13629,7 @@ async fn failed_real_preflight_preserves_paused_command_state_and_engine_gate() 
     app.goal.time_used_seconds = 11;
     app.goal.continuation_count = 2;
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
     handle.set_paused(true);
 
     dispatch_user_message(
@@ -13737,7 +13737,7 @@ fn auto_routed_turn_compaction_uses_selected_route_not_stale_app_route() {
     app.auto_model = true;
     app.model = "auto".to_string();
     app.api_provider = ProviderKind::Deepseek;
-    app.active_route_limits = Some(codewhale_config::route::RouteLimits {
+    app.active_route_limits = Some(coding_assistant_config::route::RouteLimits {
         context_tokens: Some(32_000),
         ..Default::default()
     });
@@ -13763,7 +13763,7 @@ fn auto_routed_turn_compaction_uses_selected_route_not_stale_app_route() {
         .expect("resolve auto-selected route")
         .validate()
         .expect("preflight auto-selected route");
-    let route_limits = codewhale_engine::route_budget::known_route_limits(route.candidate.limits());
+    let route_limits = coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits());
 
     let compaction = app.compaction_config_for_route(
         route.identity.provider,
@@ -13776,7 +13776,7 @@ fn auto_routed_turn_compaction_uses_selected_route_not_stale_app_route() {
     assert_eq!(compaction.effective_context_window, Some(196_000));
     assert_eq!(
         compaction.token_threshold,
-        codewhale_engine::route_budget::compaction_threshold_for_route_at_percent(
+        coding_assistant_engine::route_budget::compaction_threshold_for_route_at_percent(
             ProviderKind::Openrouter,
             "vendor/model-b",
             route_limits,
@@ -13785,13 +13785,13 @@ fn auto_routed_turn_compaction_uses_selected_route_not_stale_app_route() {
     );
     assert_ne!(compaction, app.compaction_config());
 
-    let pre_send_compact = codewhale_engine::core::ops::Op::CompactContext {
+    let pre_send_compact = coding_assistant_engine::core::ops::Op::CompactContext {
         id: "compact-test".into(),
         route: Box::new(route.into_resolved()),
         compaction: Box::new(compaction.clone()),
     };
     match pre_send_compact {
-        codewhale_engine::core::ops::Op::CompactContext {
+        coding_assistant_engine::core::ops::Op::CompactContext {
             route, compaction, ..
         } => {
             assert_eq!(route.identity.provider, ProviderKind::Openrouter);
@@ -13842,7 +13842,7 @@ fn manual_compaction_queues_once_after_active_turn_without_blocking() {
         Some("Making room is queued — it runs after this turn.")
     );
     match engine.rx_op.try_recv().expect("one queued compact op") {
-        codewhale_engine::core::ops::Op::CompactContext { compaction, .. } => {
+        coding_assistant_engine::core::ops::Op::CompactContext { compaction, .. } => {
             assert_eq!(
                 compaction.focus.as_deref(),
                 Some("preserve verification evidence")
@@ -13871,7 +13871,7 @@ fn full_engine_mailbox_defers_manual_compaction_and_flushes_once_drained() {
     for _ in 0..32 {
         engine
             .handle
-            .try_send(codewhale_engine::core::ops::Op::ListSubAgents)
+            .try_send(coding_assistant_engine::core::ops::Op::ListSubAgents)
             .expect("fill mock engine mailbox");
     }
 
@@ -13903,7 +13903,7 @@ fn full_engine_mailbox_defers_manual_compaction_and_flushes_once_drained() {
     // with its original focus, behind the ops that were already queued.
     assert!(matches!(
         engine.rx_op.try_recv(),
-        Ok(codewhale_engine::core::ops::Op::ListSubAgents)
+        Ok(coding_assistant_engine::core::ops::Op::ListSubAgents)
     ));
     flush_deferred_manual_compaction(&mut app, &config, &engine.handle);
     assert!(app.deferred_manual_compaction.is_none());
@@ -13911,11 +13911,11 @@ fn full_engine_mailbox_defers_manual_compaction_and_flushes_once_drained() {
     for _ in 0..31 {
         assert!(matches!(
             engine.rx_op.try_recv(),
-            Ok(codewhale_engine::core::ops::Op::ListSubAgents)
+            Ok(coding_assistant_engine::core::ops::Op::ListSubAgents)
         ));
     }
     match engine.rx_op.try_recv().expect("one deferred compact op") {
-        codewhale_engine::core::ops::Op::CompactContext { compaction, .. } => {
+        coding_assistant_engine::core::ops::Op::CompactContext { compaction, .. } => {
             assert_eq!(
                 compaction.focus.as_deref(),
                 Some("preserve verification evidence")
@@ -14090,7 +14090,7 @@ fn context_override_drives_compaction_meter_and_preflight_budget() {
     let route = resolve_runtime_route(&config, ProviderKind::Moonshot, Some("kimi-k3"))
         .expect("resolve configured 256K route");
     let override_limits =
-        codewhale_engine::route_budget::known_route_limits(route.candidate.limits())
+        coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits())
             .expect("configured route limits");
     assert_eq!(
         config.context_window_for_provider_config(
@@ -14106,14 +14106,14 @@ fn context_override_drives_compaction_meter_and_preflight_budget() {
     app.auto_compact_threshold_percent = 80.0;
     app.active_route_limits = Some(override_limits);
     app.active_context_window_source =
-        codewhale_engine::route_runtime::ContextWindowSource::Configured;
+        coding_assistant_engine::route_runtime::ContextWindowSource::Configured;
     app.update_model_compaction_budget();
 
     let compaction = app.compaction_config();
     assert_eq!(compaction.effective_context_window, Some(262_144));
     assert_eq!(
         compaction.token_threshold,
-        codewhale_engine::route_budget::compaction_threshold_for_route_at_percent(
+        coding_assistant_engine::route_budget::compaction_threshold_for_route_at_percent(
             ProviderKind::Moonshot,
             "kimi-k3",
             Some(override_limits),
@@ -14122,7 +14122,7 @@ fn context_override_drives_compaction_meter_and_preflight_budget() {
     );
     assert!(
         compaction.token_threshold
-            < codewhale_engine::route_budget::compaction_threshold_for_route_at_percent(
+            < coding_assistant_engine::route_budget::compaction_threshold_for_route_at_percent(
                 ProviderKind::Moonshot,
                 "kimi-k3",
                 None,
@@ -14140,14 +14140,14 @@ fn context_override_drives_compaction_meter_and_preflight_budget() {
     let (_, meter_window, _) = context_usage_snapshot(&app).expect("context meter");
     assert_eq!(meter_window, 262_144);
 
-    let override_budget = codewhale_engine::route_budget::route_context_budget(
+    let override_budget = coding_assistant_engine::route_budget::route_context_budget(
         ProviderKind::Moonshot,
         "kimi-k3",
         Some(override_limits),
         0,
     )
     .expect("override preflight budget");
-    let catalog_budget = codewhale_engine::route_budget::route_context_budget(
+    let catalog_budget = coding_assistant_engine::route_budget::route_context_budget(
         ProviderKind::Moonshot,
         "kimi-k3",
         None,
@@ -14171,11 +14171,11 @@ fn compaction_trigger_meter_and_ladder_share_the_resolved_window() {
     app.auto_model = false;
     app.active_route_limits = None;
     app.active_context_window_source =
-        codewhale_engine::route_runtime::ContextWindowSource::NameSuffixHint;
+        coding_assistant_engine::route_runtime::ContextWindowSource::NameSuffixHint;
     app.update_model_compaction_budget();
 
     // Every budget surface resolves the same number from the same chokepoint.
-    let ladder = codewhale_engine::route_runtime::resolve_context_window(
+    let ladder = coding_assistant_engine::route_runtime::resolve_context_window(
         ProviderKind::Custom,
         "qwen3-32b-256k",
         None,
@@ -14185,14 +14185,14 @@ fn compaction_trigger_meter_and_ladder_share_the_resolved_window() {
     assert_eq!(ladder.tokens, 256_000);
     assert_eq!(
         ladder.source,
-        codewhale_engine::route_runtime::ContextWindowSource::NameSuffixHint
+        coding_assistant_engine::route_runtime::ContextWindowSource::NameSuffixHint
     );
 
     let compaction = app.compaction_config();
     assert_eq!(compaction.effective_context_window, Some(ladder.tokens));
     assert_eq!(
         compaction.token_threshold,
-        codewhale_engine::route_budget::compaction_threshold_for_route_at_percent(
+        coding_assistant_engine::route_budget::compaction_threshold_for_route_at_percent(
             ProviderKind::Custom,
             "qwen3-32b-256k",
             None,
@@ -14235,20 +14235,20 @@ fn configure_single_message_submit_hook(app: &mut App, dir: &TempDir, command: S
 
 #[cfg(not(windows))]
 fn configure_message_submit_hooks(app: &mut App, dir: &TempDir, commands: Vec<String>) {
-    app.hooks = codewhale_engine::hooks::HookExecutor::new(
-        codewhale_config::hooks::HooksConfig {
+    app.hooks = coding_assistant_engine::hooks::HookExecutor::new(
+        coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: commands
                 .iter()
                 .map(|command| {
-                    codewhale_config::hooks::Hook::new(
-                        codewhale_config::hooks::HookEvent::MessageSubmit,
+                    coding_assistant_config::hooks::Hook::new(
+                        coding_assistant_config::hooks::HookEvent::MessageSubmit,
                         command,
                     )
                 })
                 .collect(),
             working_dir: Some(dir.path().to_path_buf()),
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         },
         dir.path().to_path_buf(),
     );
@@ -14271,7 +14271,7 @@ printf '%s\n' '{"text":"off-loop replacement"}'
     let (completion_tx, mut completion_rx) =
         tokio::sync::mpsc::channel::<crate::tui::app::DispatchApplyFn>(2);
     app.dispatch_completion_tx = Some(completion_tx);
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
 
     let started = std::time::Instant::now();
@@ -14312,7 +14312,7 @@ printf '%s\n' '{"text":"off-loop replacement"}'
     assert!(matches!(
         &app.api_messages[0].content[0],
         ContentBlock::Text { text, .. }
-            if codewhale_models::turn_classify::submit_rewrite_text(text)
+            if coding_assistant_models::turn_classify::submit_rewrite_text(text)
                 == Some("off-loop replacement")
     ));
 }
@@ -14482,7 +14482,7 @@ async fn steer_rollback_and_durable_projection_replay_indexed_removals() {
 
 #[tokio::test]
 async fn cancel_held_draft_shifts_preparing_steer_recovery_indices() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
 
     let config = Config::default();
     let engine = mock_engine_handle();
@@ -14668,7 +14668,7 @@ async fn live_steer_crosses_message_submit_transform_exactly_once() {
     let mut app = create_test_app();
     app.is_loading = true;
     configure_single_message_submit_hook(&mut app, &dir, replace);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     attempt_steer_with_queue_fallback(
@@ -14743,7 +14743,7 @@ async fn a_steer_settles_even_though_the_engine_stored_it_trimmed() {
     let session = super::event_loop::ensure_runtime_session_id(&mut app);
     app.api_messages = std::sync::Arc::new(vec![text_message("user", "original request")]);
     app.is_loading = true;
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     attempt_steer_with_queue_fallback(
@@ -14772,7 +14772,7 @@ async fn a_steer_settles_even_though_the_engine_stored_it_trimmed() {
         &mut app,
         &Config::default(),
         EngineEvent::SessionUpdated {
-            source: Some(codewhale_engine::core::ops::SessionSnapshotSource::control(
+            source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(
                 projection_control
             )),
             checkpoint: None,
@@ -14815,7 +14815,7 @@ async fn steer_becomes_the_newest_transcript_entry_only_when_the_engine_records_
         streaming: false,
     });
     app.is_loading = true;
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     attempt_steer_with_queue_fallback(
@@ -14856,7 +14856,7 @@ async fn steer_becomes_the_newest_transcript_entry_only_when_the_engine_records_
         &mut app,
         &Config::default(),
         EngineEvent::SessionUpdated {
-            source: Some(codewhale_engine::core::ops::SessionSnapshotSource::control(
+            source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(
                 projection_control
             )),
             checkpoint: None,
@@ -14894,7 +14894,7 @@ async fn steer_becomes_the_newest_transcript_entry_only_when_the_engine_records_
 async fn steer_the_turn_never_accepted_is_reported_not_left_in_the_transcript() {
     let mut app = create_test_app();
     app.is_loading = true;
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     attempt_steer_with_queue_fallback(
@@ -14949,7 +14949,7 @@ async fn denied_steer_restores_queued_draft_and_keeps_active_turn() {
     let mut app = create_test_app();
     app.is_loading = true;
     configure_single_message_submit_hook(&mut app, &dir, deny);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let message = QueuedMessage::new("preserve edited draft".to_string(), None);
 
     let mut rx = steer_completion_channel(&mut app);
@@ -14982,21 +14982,21 @@ async fn lost_strict_message_submit_executor_keeps_dispatch_atomic_and_recoverab
     app.add_message(HistoryCell::System {
         content: "existing receipt".to_string(),
     });
-    let mut strict = codewhale_config::hooks::Hook::new(
-        codewhale_config::hooks::HookEvent::MessageSubmit,
+    let mut strict = coding_assistant_config::hooks::Hook::new(
+        coding_assistant_config::hooks::HookEvent::MessageSubmit,
         "unused because dispatch loss is injected",
     );
     strict.continue_on_error = false;
-    app.hooks = codewhale_engine::hooks::HookExecutor::new(
-        codewhale_config::hooks::HooksConfig {
+    app.hooks = coding_assistant_engine::hooks::HookExecutor::new(
+        coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![strict],
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         },
         app.workspace.clone(),
     );
     app.hooks.inject_message_submit_executor_loss_for_test();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let (completion_tx, mut completion_rx) =
         tokio::sync::mpsc::channel::<crate::tui::app::DispatchApplyFn>(2);
     app.dispatch_completion_tx = Some(completion_tx);
@@ -15031,7 +15031,7 @@ async fn lost_strict_message_submit_executor_keeps_dispatch_atomic_and_recoverab
 
     // The failed gate leaves no poisoned dispatch state: a later ordinary
     // message can start and reaches the engine exactly once.
-    app.hooks = codewhale_engine::hooks::HookExecutor::disabled();
+    app.hooks = coding_assistant_engine::hooks::HookExecutor::disabled();
     dispatch_user_message(
         &mut app,
         &Config::default(),
@@ -15047,7 +15047,7 @@ async fn lost_strict_message_submit_executor_keeps_dispatch_atomic_and_recoverab
             .expect("production completion mailbox closed");
     apply_dispatch(&mut app, &engine.handle, &Config::default()).expect("apply recovery dispatch");
     match engine.rx_op.recv().await.expect("recovery SendMessage") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
             assert_eq!(content, "recover now");
         }
         other => panic!("expected SendMessage, got {other:?}"),
@@ -15097,28 +15097,28 @@ async fn reserved_dispatch_waits_for_ui_acceptance_before_engine_op() {
     assert!(app.pending_turn_route.is_some());
     assert!(matches!(
         engine.rx_op.try_recv(),
-        Ok(codewhale_engine::core::ops::Op::SendMessage (TurnSpec { content, provenance: UserInputProvenance::ExternalUser, .. }))
+        Ok(coding_assistant_engine::core::ops::Op::SendMessage (TurnSpec { content, provenance: UserInputProvenance::ExternalUser, .. }))
             if content.contains("resolved after submit")
     ));
     assert_eq!(app.input, "next draft");
     assert!(engine.rx_op.try_recv().is_err(), "one Engine admission");
     assert!(rx.try_recv().is_err(), "no late reset callback remains");
 
-    use codewhale_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
+    use coding_assistant_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
     let Some(node) = node_for_tests("reserved_dispatch_extension_command") else {
         return;
     };
     let _home = crate::test_support::SealedHome::new();
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&["ext-commands"]).await;
     let manager = fixture.manager(node);
     let _manager =
-        codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
+        coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
     let attachment = manager.attach(fixture.registry());
     attachment.set_identity(Some("extension-dispatch".into()), None);
     attachment.sync().await.unwrap();
     let entry =
-        codewhale_engine::extension_host::live_commands_for_plugins(&attachment.plugin_view())
+        coding_assistant_engine::extension_host::live_commands_for_plugins(&attachment.plugin_view())
             .into_iter()
             .find(|entry| entry.registration.name == "ext-ask")
             .unwrap();
@@ -15140,7 +15140,7 @@ async fn reserved_dispatch_waits_for_ui_acceptance_before_engine_op() {
     assert_eq!(prepare.content, command_message.display);
     assert_eq!(
         prepare.input_authorship,
-        codewhale_engine::core::ops::TurnInputAuthorship::NotPerson
+        coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson
     );
     assert!(prepare.references.is_empty());
     assert_eq!(prepare.provenance, UserInputProvenance::Runtime);
@@ -15181,7 +15181,7 @@ async fn reserved_dispatch_waits_for_ui_acceptance_before_engine_op() {
     assert!(engine.rx_op.try_recv().is_err());
     apply(&mut app, &engine.handle, &config).unwrap();
     assert!(
-        matches!(engine.rx_op.try_recv(), Ok(codewhale_engine::core::ops::Op::SendMessage(TurnSpec {
+        matches!(engine.rx_op.try_recv(), Ok(coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec {
         content, provenance: UserInputProvenance::Runtime, goal_objective, goal_token_budget: Some(1234), ..
     })) if content == command_message.display && goal_objective.as_deref() == Some("Owner goal"))
     );
@@ -15211,8 +15211,8 @@ async fn reserved_dispatch_waits_for_ui_acceptance_before_engine_op() {
         matches!(history_cells_from_message(&stored).as_slice(), [HistoryCell::System { content }] if content.contains(&command_message.display))
     );
     assert!(matches!(
-        codewhale_models::turn_classify::classify_user_turn_prompt(&stored),
-        codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+        coding_assistant_models::turn_classify::classify_user_turn_prompt(&stored),
+        coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
     ));
     assert!(
         dispatch_composer_message(
@@ -15252,12 +15252,12 @@ async fn reserved_dispatch_waits_for_ui_acceptance_before_engine_op() {
 
 #[tokio::test]
 async fn reserved_dispatch_normal_engine_counts_requests_and_accepts_next_turn() {
-    use codewhale_engine::core::engine::{Engine, EngineConfig};
-    use codewhale_engine::core::events::TurnOutcomeStatus;
-    use codewhale_engine::core::ops::Op;
-    use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
+    use coding_assistant_engine::core::engine::{Engine, EngineConfig};
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::ops::Op;
+    use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
 
-    async fn snapshot(handle: &EngineHandle) -> codewhale_engine::core::ops::SessionSnapshot {
+    async fn snapshot(handle: &EngineHandle) -> coding_assistant_engine::core::ops::SessionSnapshot {
         let (tx, rx) = tokio::sync::oneshot::channel();
         handle
             .send(Op::GetSessionSnapshot {
@@ -15358,7 +15358,7 @@ async fn reserved_dispatch_normal_engine_counts_requests_and_accepts_next_turn()
         assert_eq!(terminal.last_response_tool_calls_suppressed, Some(0));
         assert_eq!(
             terminal.reason,
-            Some(codewhale_engine::tool_inspection::TurnStopReason::ProviderNoToolCall)
+            Some(coding_assistant_engine::tool_inspection::TurnStopReason::ProviderNoToolCall)
         );
         let saved = snapshot(&handle).await;
         let saved_messages = serde_json::to_string(&saved.messages).unwrap();
@@ -15423,7 +15423,7 @@ async fn reserved_dispatch_cancel_before_acceptance_keeps_prompt_and_next_dispat
             apply(&mut app, &engine.handle, &config).expect("next dispatch");
             assert!(matches!(
                 engine.rx_op.try_recv(),
-                Ok(codewhale_engine::core::ops::Op::SendMessage(
+                Ok(coding_assistant_engine::core::ops::Op::SendMessage(
                     TurnSpec { .. }
                 ))
             ));
@@ -15439,7 +15439,7 @@ async fn reserved_dispatch_cancel_before_acceptance_keeps_prompt_and_next_dispat
     while engine
         .handle
         .tx_op
-        .try_send(codewhale_engine::core::ops::Op::Shutdown)
+        .try_send(coding_assistant_engine::core::ops::Op::Shutdown)
         .is_ok()
     {}
     start_user_dispatch(
@@ -15484,7 +15484,7 @@ async fn reserved_dispatch_cancel_before_acceptance_keeps_prompt_and_next_dispat
     apply(&mut app, &engine.handle, &config).expect("next dispatch accepted");
     assert!(matches!(
         engine.rx_op.try_recv(),
-        Ok(codewhale_engine::core::ops::Op::SendMessage(
+        Ok(coding_assistant_engine::core::ops::Op::SendMessage(
             TurnSpec { .. }
         ))
     ));
@@ -15504,7 +15504,7 @@ async fn failed_dispatch_after_local_cancel_retires_suppression() {
         .expect("prepare dispatch");
         mark_active_turn_cancelled_locally(&mut app);
         if replaced_session {
-            let _ = codewhale_engine::cost_status::close_current_scope();
+            let _ = coding_assistant_engine::cost_status::close_current_scope();
             app.input = "replacement draft".to_string();
         }
         let apply = build_dispatch_error_closure(
@@ -15619,7 +15619,7 @@ async fn reserved_dispatch_replaced_engine_or_session_leaves_current_state_untou
         assert!(origin.handle.is_cancelled());
         assert!(app.suppress_stream_events_until_turn_complete);
         if !replace_engine {
-            let _ = codewhale_engine::cost_status::close_current_scope();
+            let _ = coding_assistant_engine::cost_status::close_current_scope();
         }
         app.api_messages = std::sync::Arc::new(vec![text_message("user", "replacement session")]);
         app.input = "new draft".to_string();
@@ -15666,7 +15666,7 @@ async fn reserved_dispatch_replaced_engine_or_session_leaves_current_state_untou
         };
         assert!(matches!(
             next_op,
-            Ok(codewhale_engine::core::ops::Op::SendMessage (TurnSpec { content, .. }))
+            Ok(coding_assistant_engine::core::ops::Op::SendMessage (TurnSpec { content, .. }))
                 if content == "new session request"
         ));
     }
@@ -15675,7 +15675,7 @@ async fn reserved_dispatch_replaced_engine_or_session_leaves_current_state_untou
 #[tokio::test]
 async fn full_dispatch_completion_mailbox_restores_message_without_stuck_dispatch() {
     let mut app = create_test_app();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let (completion_tx, _completion_rx) =
         tokio::sync::mpsc::channel::<crate::tui::app::DispatchApplyFn>(1);
     completion_tx
@@ -15709,7 +15709,7 @@ async fn full_dispatch_completion_mailbox_restores_message_without_stuck_dispatc
 #[tokio::test]
 async fn closed_dispatch_completion_mailbox_restores_message_without_stuck_dispatch() {
     let mut app = create_test_app();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let (completion_tx, completion_rx) =
         tokio::sync::mpsc::channel::<crate::tui::app::DispatchApplyFn>(1);
     drop(completion_rx);
@@ -15741,20 +15741,20 @@ async fn closed_dispatch_completion_mailbox_restores_message_without_stuck_dispa
 #[test]
 fn subagent_event_handlers_preserve_dispatch_failures_as_separate_toasts() {
     let mut app = create_test_app();
-    app.hooks = codewhale_engine::hooks::HookExecutor::new(
-        codewhale_config::hooks::HooksConfig {
+    app.hooks = coding_assistant_engine::hooks::HookExecutor::new(
+        coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![
-                codewhale_config::hooks::Hook::new(
-                    codewhale_config::hooks::HookEvent::SubagentSpawn,
+                coding_assistant_config::hooks::Hook::new(
+                    coding_assistant_config::hooks::HookEvent::SubagentSpawn,
                     "unused",
                 ),
-                codewhale_config::hooks::Hook::new(
-                    codewhale_config::hooks::HookEvent::SubagentComplete,
+                coding_assistant_config::hooks::Hook::new(
+                    coding_assistant_config::hooks::HookEvent::SubagentComplete,
                     "unused",
                 ),
             ],
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         },
         app.workspace.clone(),
     );
@@ -15781,7 +15781,7 @@ fn subagent_event_handlers_preserve_dispatch_failures_as_separate_toasts() {
         &mut app,
         "agent-test",
         "finished cleanly",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
     );
     assert!(app.status_toasts.iter().any(|toast| {
         toast.level == StatusToastLevel::Success
@@ -15813,26 +15813,26 @@ printf '%s\n' '{"text":"after timeout"}'
 "#,
     );
     let mut app = create_test_app();
-    app.hooks = codewhale_engine::hooks::HookExecutor::new(
-        codewhale_config::hooks::HooksConfig {
+    app.hooks = coding_assistant_engine::hooks::HookExecutor::new(
+        coding_assistant_config::hooks::HooksConfig {
             enabled: true,
             hooks: vec![
-                codewhale_config::hooks::Hook::new(
-                    codewhale_config::hooks::HookEvent::MessageSubmit,
+                coding_assistant_config::hooks::Hook::new(
+                    coding_assistant_config::hooks::HookEvent::MessageSubmit,
                     &slow,
                 )
                 .with_timeout(1),
-                codewhale_config::hooks::Hook::new(
-                    codewhale_config::hooks::HookEvent::MessageSubmit,
+                coding_assistant_config::hooks::Hook::new(
+                    coding_assistant_config::hooks::HookEvent::MessageSubmit,
                     &replacing,
                 ),
             ],
             working_dir: Some(dir.path().to_path_buf()),
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         },
         dir.path().to_path_buf(),
     );
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
 
     dispatch_user_message(
@@ -15851,9 +15851,9 @@ printf '%s\n' '{"text":"after timeout"}'
                 && notice.level == StatusToastLevel::Warning)
     );
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
             assert_eq!(
-                codewhale_models::turn_classify::submit_rewrite_text(&content),
+                coding_assistant_models::turn_classify::submit_rewrite_text(&content),
                 Some("after timeout")
             );
         }
@@ -15882,7 +15882,7 @@ printf '%s\n' '{"text":"after soft failure"}'
     );
     let mut app = create_test_app();
     configure_message_submit_hooks(&mut app, &dir, vec![failing, replacing]);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
 
     dispatch_user_message(
@@ -15898,9 +15898,9 @@ printf '%s\n' '{"text":"after soft failure"}'
         == "message_submit hook exited with code 9"
         && notice.level == StatusToastLevel::Warning));
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
             assert_eq!(
-                codewhale_models::turn_classify::submit_rewrite_text(&content),
+                coding_assistant_models::turn_classify::submit_rewrite_text(&content),
                 Some("after soft failure")
             );
         }
@@ -15977,7 +15977,7 @@ printf '%s\n' '{"text":"[hooked] hello"}'
     );
     let mut app = create_test_app();
     configure_single_message_submit_hook(&mut app, &dir, command);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
 
     let original = "hello sk-live-SECRET-42";
@@ -15990,7 +15990,7 @@ printf '%s\n' '{"text":"[hooked] hello"}'
     .await
     .expect("dispatch user message");
 
-    let digest = codewhale_runtime::hashing::sha256_hex(original);
+    let digest = coding_assistant_runtime::hashing::sha256_hex(original);
     let mut rewritten = QueuedMessage::new(original.to_string(), None);
     rewritten.apply_submit_rewrite("[hooked] hello".to_string());
     let framed = frame_submit_rewrite(&rewritten, "[hooked] hello".to_string());
@@ -16019,7 +16019,7 @@ printf '%s\n' '{"text":"[hooked] hello"}'
         ContentBlock::Text { text, .. } if text == &framed
     ));
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec {
             content,
             provenance,
             input_authorship,
@@ -16029,7 +16029,7 @@ printf '%s\n' '{"text":"[hooked] hello"}'
             assert_eq!(provenance, UserInputProvenance::ExternalUser);
             assert!(matches!(
                 input_authorship,
-                codewhale_engine::core::ops::TurnInputAuthorship::NotPerson
+                coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson
             ));
         }
         other => panic!("expected SendMessage, got {other:?}"),
@@ -16056,7 +16056,7 @@ printf '%s\n' '{"text":"[hooked] second"}'
 "#,
     );
     let mut app = create_test_app();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
     for (typed, answer) in [("first", "kept answer"), ("second", "undone answer")] {
         if typed == "second" {
@@ -16128,7 +16128,7 @@ exit 2
     );
     let mut app = create_test_app();
     configure_single_message_submit_hook(&mut app, &dir, command);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let config = Config::default();
 
     dispatch_user_message(
@@ -16219,7 +16219,7 @@ async fn dispatch_non_resume_message_preserves_paused_command_state() {
     assert!(app.goal.objective.is_none());
     assert!(!engine.handle.is_paused());
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec {
             profile_constitution: None,
             content,
             goal_objective,
@@ -16261,7 +16261,7 @@ async fn dispatch_resume_message_restores_paused_command_goal() {
     );
     assert!(!engine.handle.is_paused());
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec {
             profile_constitution: None,
             content,
             goal_objective,
@@ -16311,7 +16311,7 @@ async fn dispatch_user_message_keeps_auto_review_separate_from_bypass() {
         .expect("spawned dispatch should deliver Op within timeout")
         .expect("send message op");
     match op {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec {
             mode,
             auto_approve,
             approval_mode,
@@ -16329,28 +16329,28 @@ async fn dispatch_user_message_keeps_auto_review_separate_from_bypass() {
 fn pending_goal_control_waits_for_authoritative_receipt() {
     let mut app = create_test_app();
     app.goal.objective = Some("Ship the release".to_string());
-    app.goal.status = codewhale_engine::tools::goal::GoalStatus::Active;
-    let paused = codewhale_engine::tools::goal::GoalSnapshot {
+    app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Active;
+    let paused = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release".to_string()),
         status: "paused".to_string(),
-        pause_reason: Some(codewhale_engine::tools::goal::GoalPauseReason::User),
+        pause_reason: Some(coding_assistant_engine::tools::goal::GoalPauseReason::User),
         elapsed_seconds: Some(3),
         ..Default::default()
     };
     app.last_known_goal_state =
-        codewhale_engine::session_manager::SessionGoalState::from_runtime(&paused)
+        coding_assistant_engine::session_manager::SessionGoalState::from_runtime(&paused)
             .expect("valid paused target");
     app.pending_goal_controls
         .push_back(crate::tui::app::PendingGoalControl {
             goal_id: None,
             intent: crate::tui::app::GoalControlIntent::SetStatus {
-                status: codewhale_engine::tools::goal::GoalStatus::Paused,
+                status: coding_assistant_engine::tools::goal::GoalStatus::Paused,
                 clear: false,
             },
             dispatched: true,
         });
 
-    let before_receipt = codewhale_engine::tools::goal::GoalSnapshot {
+    let before_receipt = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release".to_string()),
         status: "active".to_string(),
         elapsed_seconds: Some(2),
@@ -16359,24 +16359,24 @@ fn pending_goal_control_waits_for_authoritative_receipt() {
     assert!(!apply_goal_snapshot_to_app(&mut app, &before_receipt));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Active
+        coding_assistant_engine::tools::goal::GoalStatus::Active
     );
     assert_eq!(app.pending_goal_controls.len(), 1);
     assert_eq!(
         app.last_known_goal_state.as_ref().map(|goal| goal.status),
-        Some(codewhale_engine::session_manager::SessionGoalStatus::Paused),
+        Some(coding_assistant_engine::session_manager::SessionGoalStatus::Paused),
         "an intermediate runtime update must not overwrite the durable accepted target"
     );
 
     assert!(apply_goal_snapshot_to_app(&mut app, &paused));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Paused
+        coding_assistant_engine::tools::goal::GoalStatus::Paused
     );
     assert!(app.pending_goal_controls.is_empty());
     assert_eq!(
         app.last_known_goal_state.as_ref().map(|goal| goal.status),
-        Some(codewhale_engine::session_manager::SessionGoalStatus::Paused)
+        Some(coding_assistant_engine::session_manager::SessionGoalStatus::Paused)
     );
 }
 
@@ -16385,11 +16385,11 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
     let mut app = create_test_app();
     app.goal.objective = Some("Ship the release lane".to_string());
     app.goal.token_budget = Some(10_000);
-    app.goal.status = codewhale_engine::tools::goal::GoalStatus::Active;
+    app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Active;
     let started_at = Instant::now();
     app.goal.started_at = Some(started_at);
 
-    let completed = codewhale_engine::tools::goal::GoalSnapshot {
+    let completed = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "complete".to_string(),
         token_budget: Some(10_000),
@@ -16400,7 +16400,7 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
         evidence: Some("focused tests passed".to_string()),
         blocker: None,
         pause_reason: None,
-        completion_verification: Some(codewhale_engine::tools::goal::GoalCompletionVerification {
+        completion_verification: Some(coding_assistant_engine::tools::goal::GoalCompletionVerification {
             status: "passed".to_string(),
             check: "cargo test".to_string(),
             summary: "focused tests passed".to_string(),
@@ -16417,7 +16417,7 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
     assert_eq!(app.goal.continuation_count, 2);
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Complete
+        coding_assistant_engine::tools::goal::GoalStatus::Complete
     );
     assert_eq!(app.goal.started_at, Some(started_at));
     // A completed goal must freeze the elapsed timer (regression for the bug
@@ -16427,7 +16427,7 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
         "terminal verdict should set finished_at so the timer freezes"
     );
 
-    let blocked = codewhale_engine::tools::goal::GoalSnapshot {
+    let blocked = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Different objective".to_string()),
         status: "blocked".to_string(),
         token_budget: None,
@@ -16450,7 +16450,7 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
     assert_eq!(app.goal.continuation_count, 3);
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Blocked
+        coding_assistant_engine::tools::goal::GoalStatus::Blocked
     );
     assert!(app.goal.started_at.is_some());
     assert!(
@@ -16462,7 +16462,7 @@ fn apply_goal_snapshot_updates_visible_goal_status() {
 #[test]
 fn apply_goal_snapshot_prints_a_receipt_when_the_runtime_sets_a_new_goal() {
     let mut app = create_test_app();
-    let snapshot = codewhale_engine::tools::goal::GoalSnapshot {
+    let snapshot = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("make the tests pass".to_string()),
         status: "active".to_string(),
         token_budget: None,
@@ -16524,10 +16524,10 @@ fn apply_goal_snapshot_prints_a_receipt_when_the_runtime_sets_a_new_goal() {
 #[test]
 fn apply_goal_snapshot_prints_one_receipt_per_progress_report() {
     let mut app = create_test_app();
-    let snapshot = codewhale_engine::tools::goal::GoalSnapshot {
+    let snapshot = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("make the tests pass".to_string()),
         status: "active".to_string(),
-        progress: Some(codewhale_engine::tools::goal::GoalProgressReport {
+        progress: Some(coding_assistant_engine::tools::goal::GoalProgressReport {
             percent: 12,
             now: Some("implementing the composer slice".to_string()),
             next: Some("screenshot-verify desktop/mobile".to_string()),
@@ -16559,7 +16559,7 @@ fn apply_goal_snapshot_prints_one_receipt_per_progress_report() {
     // The identical report does not reprint; a new percent does.
     assert!(!apply_goal_snapshot_to_app(&mut app, &snapshot));
     let mut advanced = snapshot.clone();
-    advanced.progress = Some(codewhale_engine::tools::goal::GoalProgressReport {
+    advanced.progress = Some(coding_assistant_engine::tools::goal::GoalProgressReport {
         percent: 34,
         now: None,
         next: None,
@@ -16578,7 +16578,7 @@ fn apply_goal_snapshot_prints_one_receipt_per_progress_report() {
 #[test]
 fn canonical_goal_clear_wins_after_stale_active_snapshot() {
     let mut app = create_test_app();
-    let stale_active = codewhale_engine::tools::goal::GoalSnapshot {
+    let stale_active = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Goal cleared while the prior turn finished".to_string()),
         status: "active".to_string(),
         token_budget: Some(10_000),
@@ -16597,7 +16597,7 @@ fn canonical_goal_clear_wins_after_stale_active_snapshot() {
 
     // SetGoalStatus(clear) is processed after the prior turn's active update.
     // Its canonical empty snapshot must be observable and win the replay.
-    let cleared = codewhale_engine::tools::goal::GoalSnapshot {
+    let cleared = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: None,
         status: "none".to_string(),
         token_budget: None,
@@ -16621,7 +16621,7 @@ fn canonical_goal_clear_wins_after_stale_active_snapshot() {
     assert!(app.goal.finished_at.is_none());
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Active
+        coding_assistant_engine::tools::goal::GoalStatus::Active
     );
     assert!(
         !apply_goal_snapshot_to_app(&mut app, &cleared),
@@ -16631,7 +16631,7 @@ fn canonical_goal_clear_wins_after_stale_active_snapshot() {
     // Only the exact empty/none pair is a clear. A malformed objective-less
     // active update must not erase subsequently visible goal state.
     assert!(apply_goal_snapshot_to_app(&mut app, &stale_active));
-    let malformed = codewhale_engine::tools::goal::GoalSnapshot {
+    let malformed = coding_assistant_engine::tools::goal::GoalSnapshot {
         status: "active".to_string(),
         ..cleared
     };
@@ -16646,11 +16646,11 @@ fn canonical_goal_clear_wins_after_stale_active_snapshot() {
 fn apply_goal_snapshot_resume_clears_frozen_timer() {
     let mut app = create_test_app();
     app.goal.objective = Some("Ship the release lane".to_string());
-    app.goal.status = codewhale_engine::tools::goal::GoalStatus::Active;
+    app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Active;
     app.goal.started_at = Some(Instant::now());
 
     // First, mark the goal complete — finished_at gets set.
-    let completed = codewhale_engine::tools::goal::GoalSnapshot {
+    let completed = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "complete".to_string(),
         token_budget: None,
@@ -16661,7 +16661,7 @@ fn apply_goal_snapshot_resume_clears_frozen_timer() {
         evidence: Some("done".to_string()),
         blocker: None,
         pause_reason: None,
-        completion_verification: Some(codewhale_engine::tools::goal::GoalCompletionVerification {
+        completion_verification: Some(coding_assistant_engine::tools::goal::GoalCompletionVerification {
             status: "passed".to_string(),
             check: "cargo test".to_string(),
             summary: "ok".to_string(),
@@ -16672,13 +16672,13 @@ fn apply_goal_snapshot_resume_clears_frozen_timer() {
     assert!(apply_goal_snapshot_to_app(&mut app, &completed));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Complete
+        coding_assistant_engine::tools::goal::GoalStatus::Complete
     );
     assert!(app.goal.finished_at.is_some());
 
     // Now a later snapshot reports the goal active again (resume). The frozen
     // timer must clear so the sidebar starts ticking once more.
-    let resumed = codewhale_engine::tools::goal::GoalSnapshot {
+    let resumed = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "active".to_string(),
         token_budget: None,
@@ -16695,7 +16695,7 @@ fn apply_goal_snapshot_resume_clears_frozen_timer() {
     assert!(apply_goal_snapshot_to_app(&mut app, &resumed));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Active
+        coding_assistant_engine::tools::goal::GoalStatus::Active
     );
     assert!(
         app.goal.finished_at.is_none(),
@@ -16707,11 +16707,11 @@ fn apply_goal_snapshot_resume_clears_frozen_timer() {
 fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
     let mut app = create_test_app();
     app.goal.objective = Some("Ship the release lane".to_string());
-    app.goal.status = codewhale_engine::tools::goal::GoalStatus::Active;
+    app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Active;
     app.goal.started_at = Some(Instant::now());
 
     // Pause the goal — the timer freezes.
-    let paused = codewhale_engine::tools::goal::GoalSnapshot {
+    let paused = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "paused".to_string(),
         token_budget: None,
@@ -16721,18 +16721,18 @@ fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
         elapsed_seconds: Some(10),
         evidence: None,
         blocker: None,
-        pause_reason: Some(codewhale_engine::tools::goal::GoalPauseReason::User),
+        pause_reason: Some(coding_assistant_engine::tools::goal::GoalPauseReason::User),
         completion_verification: None,
         ..Default::default()
     };
     assert!(apply_goal_snapshot_to_app(&mut app, &paused));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Paused
+        coding_assistant_engine::tools::goal::GoalStatus::Paused
     );
     assert_eq!(
         app.goal.pause_reason,
-        Some(codewhale_engine::tools::goal::GoalPauseReason::User)
+        Some(coding_assistant_engine::tools::goal::GoalPauseReason::User)
     );
     let frozen_at = app
         .goal
@@ -16742,7 +16742,7 @@ fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
     // Usage keeps accruing while paused (record_goal_usage_for_turn runs on
     // every turn), so a later snapshot arrives with bumped usage but the goal
     // still paused. The frozen timer must NOT silently re-arm.
-    let paused_with_usage = codewhale_engine::tools::goal::GoalSnapshot {
+    let paused_with_usage = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "paused".to_string(),
         token_budget: None,
@@ -16752,14 +16752,14 @@ fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
         elapsed_seconds: Some(25),
         evidence: None,
         blocker: None,
-        pause_reason: Some(codewhale_engine::tools::goal::GoalPauseReason::User),
+        pause_reason: Some(coding_assistant_engine::tools::goal::GoalPauseReason::User),
         completion_verification: None,
         ..Default::default()
     };
     assert!(apply_goal_snapshot_to_app(&mut app, &paused_with_usage));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Paused
+        coding_assistant_engine::tools::goal::GoalStatus::Paused
     );
     assert_eq!(
         app.goal.finished_at,
@@ -16768,7 +16768,7 @@ fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
     );
 
     // Explicit resume still re-arms.
-    let resumed = codewhale_engine::tools::goal::GoalSnapshot {
+    let resumed = coding_assistant_engine::tools::goal::GoalSnapshot {
         objective: Some("Ship the release lane".to_string()),
         status: "active".to_string(),
         token_budget: None,
@@ -16785,7 +16785,7 @@ fn apply_goal_snapshot_keeps_paused_timer_frozen_across_usage_updates() {
     assert!(apply_goal_snapshot_to_app(&mut app, &resumed));
     assert_eq!(
         app.goal.status,
-        codewhale_engine::tools::goal::GoalStatus::Active
+        coding_assistant_engine::tools::goal::GoalStatus::Active
     );
     assert_eq!(app.goal.pause_reason, None);
     assert!(
@@ -16949,7 +16949,7 @@ fn turn_liveness_keeps_max_duration_exec_shell_wait_alive_with_heartbeat() {
     // watchdog and falsely made the UI idle while the engine still owned the
     // turn.
     const EXEC_SHELL_WAIT_MAX: Duration =
-        Duration::from_millis(codewhale_engine::tools::shell::EXEC_SHELL_WAIT_MAX_TIMEOUT_MS);
+        Duration::from_millis(coding_assistant_engine::tools::shell::EXEC_SHELL_WAIT_MAX_TIMEOUT_MS);
     assert_eq!(TOOL_HANG_WATCHDOG_TIMEOUT, EXEC_SHELL_WAIT_MAX);
 
     let mut app = create_test_app();
@@ -16989,11 +16989,11 @@ fn turn_liveness_keeps_max_duration_exec_shell_wait_alive_with_heartbeat() {
 }
 
 fn stall_heartbeat(
-    phase: codewhale_engine::core::engine::turn_heartbeat::TurnPhase,
+    phase: coding_assistant_engine::core::engine::turn_heartbeat::TurnPhase,
     bound: Option<Duration>,
-    stall: Option<codewhale_runtime::stall_report::StallReport>,
-) -> codewhale_engine::core::engine::turn_heartbeat::HeartbeatSnapshot {
-    codewhale_engine::core::engine::turn_heartbeat::HeartbeatSnapshot {
+    stall: Option<coding_assistant_runtime::stall_report::StallReport>,
+) -> coding_assistant_engine::core::engine::turn_heartbeat::HeartbeatSnapshot {
+    coding_assistant_engine::core::engine::turn_heartbeat::HeartbeatSnapshot {
         phase,
         since_progress: Duration::from_secs(1),
         bound,
@@ -17001,8 +17001,8 @@ fn stall_heartbeat(
     }
 }
 
-fn stall_report(phase: &str) -> codewhale_runtime::stall_report::StallReport {
-    codewhale_runtime::stall_report::StallReport {
+fn stall_report(phase: &str) -> coding_assistant_runtime::stall_report::StallReport {
+    coding_assistant_runtime::stall_report::StallReport {
         source: "engine",
         phase: phase.to_string(),
         detail: Some("mock / model".to_string()),
@@ -17027,9 +17027,9 @@ fn stall_records(dir: &std::path::Path) -> Vec<String> {
 #[test]
 fn stall_ui_watchdog_bound_is_decoupled_from_chunk_timeout() {
     let mut app = create_test_app();
-    app.stream_chunk_timeout_secs = codewhale_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS;
+    app.stream_chunk_timeout_secs = coding_assistant_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS;
     let default_chunk =
-        Duration::from_secs(codewhale_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
+        Duration::from_secs(coding_assistant_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
     assert!(turn_stall_watchdog_timeout(&app) < default_chunk);
     let bound = turn_stall_watchdog_timeout(&app);
     app.stream_chunk_timeout_secs = 3600;
@@ -17042,7 +17042,7 @@ fn stall_ui_watchdog_bound_is_decoupled_from_chunk_timeout() {
 
 #[test]
 fn turn_liveness_defers_to_engine_heartbeat_for_quiet_model_waits() {
-    use codewhale_engine::core::engine::turn_heartbeat::TurnPhase;
+    use coding_assistant_engine::core::engine::turn_heartbeat::TurnPhase;
     let quiet_turn = || {
         let mut app = create_test_app();
         let started_at = Instant::now();
@@ -17096,7 +17096,7 @@ fn turn_liveness_defers_to_engine_heartbeat_for_quiet_model_waits() {
 
 #[test]
 fn stall_engine_report_shows_phase_and_held_queue() {
-    use codewhale_engine::core::engine::turn_heartbeat::TurnPhase;
+    use coding_assistant_engine::core::engine::turn_heartbeat::TurnPhase;
     let mut app = create_test_app();
     app.is_loading = true;
     app.runtime_turn_status = Some("in_progress".to_string());
@@ -17108,7 +17108,7 @@ fn stall_engine_report_shows_phase_and_held_queue() {
         Some(stall_report("while streaming the model response")),
     );
 
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     reconcile_turn_liveness_supervised(&mut app, Instant::now(), &stalled, &engine.handle);
     reconcile_turn_liveness_supervised(&mut app, Instant::now(), &stalled, &engine.handle);
 
@@ -17126,8 +17126,8 @@ fn stall_engine_report_shows_phase_and_held_queue() {
 /// live regardless of elapsed time while they report progress.
 #[test]
 fn stall_prior_session_subagent_is_suspect_but_long_running_child_is_live() {
-    use codewhale_engine::core::engine::turn_heartbeat::TurnPhase;
-    use codewhale_runtime::stall_report::set_test_stall_record_dir;
+    use coding_assistant_engine::core::engine::turn_heartbeat::TurnPhase;
+    use coding_assistant_runtime::stall_report::set_test_stall_record_dir;
     let dir = tempfile::tempdir().expect("tempdir");
     set_test_stall_record_dir(Some(dir.path().to_path_buf()));
 
@@ -17143,7 +17143,7 @@ fn stall_prior_session_subagent_is_suspect_but_long_running_child_is_live() {
     app.turn_last_activity_at = Some(last_activity);
     let mut ghost = make_subagent(
         "agent_ghost",
-        codewhale_engine::tools::subagent::SubAgentStatus::Running,
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
     );
     ghost.from_prior_session = true;
     ghost.started_at = Some(now);
@@ -17155,7 +17155,7 @@ fn stall_prior_session_subagent_is_suspect_but_long_running_child_is_live() {
         vec!["agent_ghost".to_string()]
     );
     assert_eq!(live_running_agent_count(&app, now), 0);
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     assert!(!engine.handle.is_cancelled());
     assert!(reconcile_turn_liveness_supervised(
         &mut app,
@@ -17191,7 +17191,7 @@ fn stall_prior_session_subagent_is_suspect_but_long_running_child_is_live() {
     app.turn_last_activity_at = Some(last_activity);
     let mut fresh = make_subagent(
         "agent_fresh",
-        codewhale_engine::tools::subagent::SubAgentStatus::Running,
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
     );
     fresh.started_at = now.checked_sub(Duration::from_secs(2 * 60 * 60));
     assert!(fresh.started_at.is_some());
@@ -17201,7 +17201,7 @@ fn stall_prior_session_subagent_is_suspect_but_long_running_child_is_live() {
         .or_default()
         .last_progress_at = Some(now);
     assert_eq!(live_running_agent_count(&app, now), 1);
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     assert!(!reconcile_turn_liveness_supervised(
         &mut app,
         now,
@@ -17253,7 +17253,7 @@ fn stall_recovery_hands_held_queued_message_back_to_composer() {
 /// a stall record.
 #[tokio::test]
 async fn stall_dispatch_task_overrun_reports_and_restores_message() {
-    use codewhale_runtime::stall_report::set_test_stall_record_dir;
+    use coding_assistant_runtime::stall_report::set_test_stall_record_dir;
     let dir = tempfile::tempdir().expect("tempdir");
     set_test_stall_record_dir(Some(dir.path().to_path_buf()));
     let mut app = create_test_app();
@@ -17298,7 +17298,7 @@ async fn stall_dispatch_task_overrun_reports_and_restores_message() {
 async fn stall_dispatch_task_panic_still_reports_back() {
     let _lock = crate::test_support::lock_test_env();
     let crash_home = tempfile::tempdir().expect("tempdir");
-    let _profile = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", crash_home.path());
+    let _profile = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", crash_home.path());
     let mut app = create_test_app();
     let config = Config::default();
     let prepare = prepare_user_dispatch(
@@ -17342,14 +17342,14 @@ fn turn_liveness_preserves_pending_user_input_beyond_tool_timeout() {
         app.turn_last_activity_at = Some(started_at);
         app.pending_user_input_prompt = Some((
             "question-1".into(),
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
                 questions: Vec::new(),
             },
         ));
         app.view_stack.push(UserInputView::new(
             "question-1",
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
                 questions: Vec::new(),
             },
@@ -17404,7 +17404,7 @@ fn turn_liveness_preserves_pending_user_input_beyond_tool_timeout() {
 }
 
 fn install_pending_question(app: &mut App, id: &str) {
-    let request = codewhale_engine::tools::user_input::UserInputRequest {
+    let request = coding_assistant_engine::tools::user_input::UserInputRequest {
         require_typed_answers: false,
         questions: Vec::new(),
     };
@@ -17437,7 +17437,7 @@ fn user_input_timeout_retires_only_matching_question_even_when_completion_is_fil
         id: "input-timeout".into(),
         model_call: None,
         name: "request_user_input".into(),
-        result: Err(codewhale_engine::tools::spec::ToolError::Timeout { seconds: 1 }),
+        result: Err(coding_assistant_engine::tools::spec::ToolError::Timeout { seconds: 1 }),
     };
     assert!(suppress_engine_event_after_local_cancel(&completion));
     observe_human_request_settlement(&mut app, &completion);
@@ -17461,7 +17461,7 @@ fn user_input_completion_preserves_newer_question_and_dispatch() {
         id: id.into(),
         model_call: None,
         name: "execute_tools".into(),
-        result: Err(codewhale_engine::tools::spec::ToolError::Timeout { seconds: 1 }),
+        result: Err(coding_assistant_engine::tools::spec::ToolError::Timeout { seconds: 1 }),
     };
     // Neither a previous request nor a wrapping call's different id owns it.
     observe_human_request_settlement(&mut app, &completion("input-old"));
@@ -17470,7 +17470,7 @@ fn user_input_completion_preserves_newer_question_and_dispatch() {
         &mut app,
         &EngineEvent::UserInputClosed {
             id: "input-old".into(),
-            outcome: codewhale_engine::core::events::UserInputClosedOutcome::Cancelled,
+            outcome: coding_assistant_engine::core::events::UserInputClosedOutcome::Cancelled,
         },
     );
     apply_user_input_submission_result(&mut app, "input-old", Ok(()));
@@ -17494,7 +17494,7 @@ fn user_input_completion_preserves_newer_question_and_dispatch() {
             usage: Usage::default(),
             parent_route_usage: Usage::default(),
             routed_usage_dropped_records: 0,
-            status: codewhale_engine::core::events::TurnOutcomeStatus::Interrupted,
+            status: coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted,
             error: None,
             tool_catalog: None,
             base_url: None,
@@ -17507,7 +17507,7 @@ fn user_input_completion_preserves_newer_question_and_dispatch() {
         &mut app,
         &EngineEvent::UserInputClosed {
             id: "input-new".into(),
-            outcome: codewhale_engine::core::events::UserInputClosedOutcome::Answered,
+            outcome: coding_assistant_engine::core::events::UserInputClosedOutcome::Answered,
         },
     );
     assert!(app.pending_user_input_prompt.is_none());
@@ -17545,11 +17545,11 @@ fn user_input_turn_end_cancel_and_disconnect_retire_question_views() {
                     parent_route_usage: Usage::default(),
                     routed_usage_dropped_records: 0,
                     status: match boundary {
-                        "completed" => codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+                        "completed" => coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
                         "interrupted" => {
-                            codewhale_engine::core::events::TurnOutcomeStatus::Interrupted
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted
                         }
-                        _ => codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+                        _ => coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
                     },
                     error: None,
                     tool_catalog: None,
@@ -17633,24 +17633,24 @@ fn turn_liveness_recovers_stalled_in_progress_turn() {
     app.active_turn = Some(crate::tui::app::ActiveTurnMetadata {
         turn_id: "stale-turn-id".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Openai,
             provider_identity: "openai".to_string(),
             model: "gpt-5.5".to_string(),
             auto_model: false,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 endpoint_fingerprint: Some("openai-endpoint".to_string()),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
@@ -17688,24 +17688,24 @@ fn engine_event_disconnect_recovers_live_turn_immediately() {
     app.active_turn = Some(crate::tui::app::ActiveTurnMetadata {
         turn_id: "turn_dead".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Openai,
             provider_identity: "openai".to_string(),
             model: "gpt-5.5".to_string(),
             auto_model: false,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 endpoint_fingerprint: Some("openai-endpoint".to_string()),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
@@ -17767,24 +17767,24 @@ fn engine_event_disconnect_cleans_cancelled_turn_metadata() {
     app.active_turn = Some(crate::tui::app::ActiveTurnMetadata {
         turn_id: "cancelled-turn".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Openai,
             provider_identity: "openai".to_string(),
             model: "gpt-5.5".to_string(),
             auto_model: false,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 endpoint_fingerprint: Some("openai-endpoint".to_string()),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
@@ -17810,7 +17810,7 @@ fn fixed_model_auto_thinking_skips_auto_model_router() {
     app.reasoning_effort = ReasoningEffort::Auto;
 
     let identity = app.provider_identity.clone().unwrap_or_else(|| {
-        codewhale_runtime::config::ProviderIdentity::test_exact_identity(app.api_provider, "test")
+        coding_assistant_runtime::config::ProviderIdentity::test_exact_identity(app.api_provider, "test")
     });
 
     assert!(
@@ -17830,7 +17830,7 @@ fn auto_model_still_uses_auto_model_router() {
     app.reasoning_effort = ReasoningEffort::Auto;
 
     let identity = app.provider_identity.clone().unwrap_or_else(|| {
-        codewhale_runtime::config::ProviderIdentity::test_exact_identity(app.api_provider, "test")
+        coding_assistant_runtime::config::ProviderIdentity::test_exact_identity(app.api_provider, "test")
     });
 
     assert!(
@@ -17876,7 +17876,7 @@ async fn auto_preview_stops_before_the_provider_backed_route_planner() {
     app.model = "auto".to_string();
     let config = Config::default();
     let (_engine, handle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
 
     let inputs = build_preview_request_inputs(
         &app,
@@ -17889,7 +17889,7 @@ async fn auto_preview_stops_before_the_provider_backed_route_planner() {
     assert!(inputs.next_turn.is_none());
     assert!(matches!(
         inputs.unresolved,
-        codewhale_engine::core::engine::preview::PreviewUnresolved::AutoRouteClassificationNotExecuted
+        coding_assistant_engine::core::engine::preview::PreviewUnresolved::AutoRouteClassificationNotExecuted
     ));
 }
 
@@ -17921,7 +17921,7 @@ fn init_git_repo() -> TempDir {
     let commit = Command::new("git")
         .args([
             "-c",
-            "user.name=codewhale Tests",
+            "user.name=coding-assistant Tests",
             "-c",
             "user.email=tests@example.com",
             "-c",
@@ -18088,7 +18088,7 @@ fn hotbar_dispatches_bound_slot_and_ignores_empty_slot() {
     // #3807: a fresh config has no bindings, so opt in with the default slots
     // (slot 5 = mode.agent) to exercise dispatch of a bound slot.
     let config = {
-        let __cw_config_init_36_0 = Some(codewhale_config::default_hotbar_bindings_toml());
+        let __cw_config_init_36_0 = Some(coding_assistant_config::default_hotbar_bindings_toml());
         let mut __cw_config_init_36_value: Config = Config::default();
         __cw_config_init_36_value.hotbar = __cw_config_init_36_0;
         __cw_config_init_36_value
@@ -18127,7 +18127,7 @@ fn hotbar_dispatches_slash_command_slot() {
     let mut app = create_test_app();
     app.onboarding = OnboardingState::None;
     let config = {
-        let __cw_config_init_38_0 = Some(vec![codewhale_config::HotbarBindingToml {
+        let __cw_config_init_38_0 = Some(vec![coding_assistant_config::HotbarBindingToml {
             slot: 1,
             label: Some("mode".to_string()),
             action: "slash.mode".to_string(),
@@ -18151,7 +18151,7 @@ fn hotbar_dispatches_route_switch_slot() {
     let route_metadata = app
         .hotbar_actions
         .iter()
-        .map(|action| action.metadata(codewhale_localization::Locale::En))
+        .map(|action| action.metadata(coding_assistant_localization::Locale::En))
         .find(|metadata| metadata.category == HotbarActionCategory::Route)
         .expect("test app should register at least the active provider route");
     let route_id = route_metadata.id.clone();
@@ -18165,7 +18165,7 @@ fn hotbar_dispatches_route_switch_slot() {
         .expect("admitted route");
     let model = model.to_string();
     let config = {
-        let __cw_config_init_39_0 = Some(vec![codewhale_config::HotbarBindingToml {
+        let __cw_config_init_39_0 = Some(vec![coding_assistant_config::HotbarBindingToml {
             slot: 1,
             label: Some(route_metadata.compact_label),
             action: route_id,
@@ -18192,7 +18192,7 @@ fn hotbar_bound_reasoning_action_updates_auto_model_preference() {
     app.reasoning_effort = ReasoningEffort::Off;
     app.needs_redraw = false;
     let config = {
-        let __cw_config_init_40_0 = Some(vec![codewhale_config::HotbarBindingToml {
+        let __cw_config_init_40_0 = Some(vec![coding_assistant_config::HotbarBindingToml {
             slot: 1,
             label: Some("reason".to_string()),
             action: "reasoning.cycle".to_string(),
@@ -18287,10 +18287,10 @@ fn rail_command_reports_off_without_claiming_visibility() {
 fn shell_job(
     id: &str,
     command: &str,
-    status: codewhale_engine::tools::shell::ShellStatus,
+    status: coding_assistant_engine::tools::shell::ShellStatus,
     exit_code: Option<i64>,
-) -> codewhale_engine::tools::shell::ShellJobSnapshot {
-    use codewhale_engine::tools::shell::{ShellStatus, ShellTerminationCause};
+) -> coding_assistant_engine::tools::shell::ShellJobSnapshot {
+    use coding_assistant_engine::tools::shell::{ShellStatus, ShellTerminationCause};
     let cause = match &status {
         ShellStatus::Running => None,
         ShellStatus::Completed | ShellStatus::Failed => Some(ShellTerminationCause::Producer),
@@ -18298,7 +18298,7 @@ fn shell_job(
         ShellStatus::TimedOut => Some(ShellTerminationCause::TimedOut),
     };
     let producer_reported = matches!(&status, ShellStatus::Completed | ShellStatus::Failed);
-    codewhale_engine::tools::shell::ShellJobSnapshot {
+    coding_assistant_engine::tools::shell::ShellJobSnapshot {
         id: id.to_string(),
         job_id: id.to_string(),
         command: command.to_string(),
@@ -18331,7 +18331,7 @@ fn shell_job(
 #[test]
 fn live_shell_previews_are_scoped_sanitized_and_quiet_when_unchanged() {
     use super::task_projection::refresh_shell_previews;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let mut app = create_test_app();
     app.current_session_id = Some("active".into());
     let mut job = shell_job("task", "build", ShellStatus::Running, None);
@@ -18366,7 +18366,7 @@ fn live_shell_previews_are_scoped_sanitized_and_quiet_when_unchanged() {
 #[test]
 fn every_terminal_shell_status_is_a_completion_with_its_exit_facts() {
     use crate::tui::background_finished::FinishedOutcome;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     // #6565: only `Completed` used to count; a failed, killed or timed-out
     // shell produced no signal at all.
     let mut notified = HashSet::from(["shell_old".to_string()]);
@@ -18393,7 +18393,7 @@ fn every_terminal_shell_status_is_a_completion_with_its_exit_facts() {
     );
     let outcomes = finished
         .iter()
-        .map(|job| super::task_projection::shell_outcome(codewhale_localization::Locale::En, job))
+        .map(|job| super::task_projection::shell_outcome(coding_assistant_localization::Locale::En, job))
         .collect::<Vec<_>>();
     assert_eq!(
         outcomes,
@@ -18494,9 +18494,9 @@ fn ctrl_x_jobs_prefill_falls_through_outside_tasks_sidebar_shell_jobs() {
 
 fn make_subagent(
     id: &str,
-    status: codewhale_engine::tools::subagent::SubAgentStatus,
-) -> codewhale_engine::tools::subagent::SubAgentResult {
-    codewhale_engine::tools::subagent::SubAgentResult {
+    status: coding_assistant_engine::tools::subagent::SubAgentStatus,
+) -> coding_assistant_engine::tools::subagent::SubAgentResult {
+    coding_assistant_engine::tools::subagent::SubAgentResult {
         usage: None,
         name: id.to_string(),
         agent_id: id.to_string(),
@@ -18504,8 +18504,8 @@ fn make_subagent(
         fork_context: false,
         workspace: None,
         git_branch: None,
-        agent_type: codewhale_agent_contract::role::FleetRole::Worker,
-        assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+        agent_type: coding_assistant_agent_contract::role::FleetRole::Worker,
+        assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
             native_preset: None,
             objective: format!("objective-{id}"),
             role: Some("worker".to_string()),
@@ -18535,15 +18535,15 @@ fn sort_subagents_orders_running_before_terminal_statuses() {
     let mut agents = vec![
         make_subagent(
             "agent_c",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
         make_subagent(
             "agent_a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
         make_subagent(
             "agent_b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Failed("boom".to_string()),
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Failed("boom".to_string()),
         ),
     ];
 
@@ -18569,7 +18569,7 @@ fn subagent_hook_preview_is_bounded_on_char_boundaries() {
 #[test]
 fn subagent_completion_status_reads_done_sentinel() {
     let result = r#"done
-<codewhale:subagent.done>{"agent_id":"agent_x","status":"completed"}</codewhale:subagent.done>"#;
+<coding-assistant:subagent.done>{"agent_id":"agent_x","status":"completed"}</coding-assistant:subagent.done>"#;
 
     assert_eq!(
         subagent_completion_status(result).as_deref(),
@@ -18582,12 +18582,12 @@ fn subagent_completion_status_reads_done_sentinel() {
 fn subagent_failure_notice_surfaces_receipt_fields() {
     let result = concat!(
         "Failed: quota exhausted\n",
-        "<codewhale:subagent.done>{\"event\":\"subagent.failed\",",
+        "<coding-assistant:subagent.done>{\"event\":\"subagent.failed\",",
         "\"agent_id\":\"agent_x\",\"name\":\"Tide\",",
         "\"status\":\"failed\",\"failure_class\":\"auth_or_quota\",",
         "\"steps\":12,\"elapsed_ms\":3456,",
         "\"transcript_handle\":\"agent:agent_x/full_transcript\"}",
-        "</codewhale:subagent.done>",
+        "</coding-assistant:subagent.done>",
     );
 
     let notice = subagent_failure_notice(result).expect("failure notice");
@@ -18617,9 +18617,9 @@ fn subagent_completion_status_reads_summary_fallbacks() {
 
 #[test]
 fn agent_complete_toast_is_truthful_and_localized_for_cancelled_workers() {
-    let cancelled = codewhale_engine::tools::subagent::SubAgentStatus::Cancelled;
+    let cancelled = coding_assistant_engine::tools::subagent::SubAgentStatus::Cancelled;
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Ja;
+    app.ui_locale = coding_assistant_localization::Locale::Ja;
     apply_agent_complete_status_and_observer(&mut app, "agent_x", "worker result", &cancelled);
     let toast = app.status_toasts.back().unwrap();
     assert_eq!(toast.level, StatusToastLevel::Warning);
@@ -18637,7 +18637,7 @@ fn agent_complete_toast_is_truthful_and_localized_for_cancelled_workers() {
 
 #[test]
 fn subagent_terminal_projection_from_mailbox_maps_terminal_messages() {
-    let completed = codewhale_engine::tools::subagent::MailboxMessage::Completed {
+    let completed = coding_assistant_engine::tools::subagent::MailboxMessage::Completed {
         agent_id: "agent_done".to_string(),
         summary: "all set".to_string(),
     };
@@ -18646,11 +18646,11 @@ fn subagent_terminal_projection_from_mailbox_maps_terminal_messages() {
     assert_eq!(agent_id, "agent_done");
     assert_eq!(
         status,
-        codewhale_engine::tools::subagent::SubAgentStatus::Completed
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Completed
     );
     assert_eq!(result.as_deref(), Some("all set"));
 
-    let failed = codewhale_engine::tools::subagent::MailboxMessage::Failed {
+    let failed = coding_assistant_engine::tools::subagent::MailboxMessage::Failed {
         agent_id: "agent_fail".to_string(),
         error: "tool failed".to_string(),
     };
@@ -18659,11 +18659,11 @@ fn subagent_terminal_projection_from_mailbox_maps_terminal_messages() {
     assert_eq!(result.as_deref(), Some("tool failed"));
     assert!(matches!(
         status,
-        codewhale_engine::tools::subagent::SubAgentStatus::Failed(ref reason)
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Failed(ref reason)
             if reason == "tool failed"
     ));
 
-    let interrupted = codewhale_engine::tools::subagent::MailboxMessage::Interrupted {
+    let interrupted = coding_assistant_engine::tools::subagent::MailboxMessage::Interrupted {
         agent_id: "agent_wait".to_string(),
         reason: "needs input".to_string(),
     };
@@ -18672,24 +18672,24 @@ fn subagent_terminal_projection_from_mailbox_maps_terminal_messages() {
     assert_eq!(result.as_deref(), Some("needs input"));
     assert!(matches!(
         status,
-        codewhale_engine::tools::subagent::SubAgentStatus::Interrupted(ref reason)
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Interrupted(ref reason)
             if reason == "needs input"
     ));
 
-    let cancelled = codewhale_engine::tools::subagent::MailboxMessage::Cancelled {
+    let cancelled = coding_assistant_engine::tools::subagent::MailboxMessage::Cancelled {
         agent_id: "agent_stop".to_string(),
     };
     let (_, status, result) =
         subagent_terminal_projection_from_mailbox(&cancelled).expect("cancelled projection");
     assert_eq!(
         status,
-        codewhale_engine::tools::subagent::SubAgentStatus::Cancelled
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Cancelled
     );
     assert_eq!(result.as_deref(), Some("cancelled"));
 
     assert!(
         subagent_terminal_projection_from_mailbox(
-            &codewhale_engine::tools::subagent::MailboxMessage::progress("agent_live", "step 1/2")
+            &coding_assistant_engine::tools::subagent::MailboxMessage::progress("agent_live", "step 1/2")
         )
         .is_none()
     );
@@ -18701,11 +18701,11 @@ fn running_agent_count_unions_cache_and_progress() {
     app.subagent_cache = vec![
         make_subagent(
             "agent_a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
         make_subagent(
             "agent_b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
     ];
     app.agent_progress
@@ -18720,11 +18720,11 @@ fn reconcile_subagent_activity_state_trims_stale_progress_and_sets_anchor() {
     app.subagent_cache = vec![
         make_subagent(
             "agent_a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
         make_subagent(
             "agent_b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
     ];
     // Progress rows for ids the cache does not know survive reconciliation:
@@ -18744,11 +18744,11 @@ fn reconcile_subagent_activity_state_trims_stale_progress_and_sets_anchor() {
     app.subagent_cache = vec![
         make_subagent(
             "agent_a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
         make_subagent(
             "agent_pending",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
     ];
     reconcile_subagent_activity_state(&mut app);
@@ -18765,15 +18765,15 @@ fn reconcile_subagent_activity_state_expires_terminal_cards_but_keeps_running() 
     app.subagent_cache = vec![
         make_subagent(
             "agent_running",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
         make_subagent(
             "agent_old",
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ),
         make_subagent(
             "agent_recent",
-            codewhale_engine::tools::subagent::SubAgentStatus::Failed("boom".to_string()),
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Failed("boom".to_string()),
         ),
     ];
     app.subagent_terminal_seen_at
@@ -18804,7 +18804,7 @@ fn reconcile_subagent_activity_state_caps_terminal_card_bursts() {
         let id = format!("agent_{idx:02}");
         app.subagent_cache.push(make_subagent(
             &id,
-            codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         ));
         app.subagent_terminal_seen_at
             .insert(id, now - Duration::from_secs(idx));
@@ -18818,7 +18818,7 @@ fn reconcile_subagent_activity_state_caps_terminal_card_bursts() {
         .filter(|agent| {
             !matches!(
                 agent.status,
-                codewhale_engine::tools::subagent::SubAgentStatus::Running
+                coding_assistant_engine::tools::subagent::SubAgentStatus::Running
             )
         })
         .count();
@@ -18841,7 +18841,7 @@ fn legacy_subagent_token_usage_marks_uncertainty_without_card_change() {
     handle_subagent_mailbox(
         &mut app,
         1,
-        &codewhale_engine::tools::subagent::MailboxMessage::TokenUsage {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::TokenUsage {
             record: None,
             agent_id: "agent-a".to_string(),
             source_id: "response-a".to_string(),
@@ -18849,7 +18849,7 @@ fn legacy_subagent_token_usage_marks_uncertainty_without_card_change() {
                 ProviderKind::Deepseek,
                 "deepseek-v4-flash",
             )),
-            usage: codewhale_models::Usage {
+            usage: coding_assistant_models::Usage {
                 input_tokens: 10_000,
                 output_tokens: 1_000,
                 ..Default::default()
@@ -18877,12 +18877,12 @@ fn subagent_token_usage_prices_the_child_route_not_the_parent_route() {
     handle_subagent_mailbox(
         &mut app,
         2,
-        &codewhale_engine::tools::subagent::MailboxMessage::TokenUsage {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::TokenUsage {
             record: None,
             agent_id: "agent-codex".to_string(),
             source_id: "response-codex".to_string(),
             route: Box::new(test_mailbox_route(ProviderKind::OpenaiCodex, "gpt-5.5")),
-            usage: codewhale_models::Usage {
+            usage: coding_assistant_models::Usage {
                 input_tokens: 10_000,
                 output_tokens: 1_000,
                 ..Default::default()
@@ -18901,10 +18901,10 @@ fn subagent_token_usage_is_deduped_by_response_source() {
     let mut app = create_test_app();
     let fixture_dir = tempfile::tempdir().expect("fixture dir");
     let fixture_manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
             .expect("fixture manager");
     let route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
-    let source_usage = codewhale_models::Usage {
+    let source_usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
@@ -18916,7 +18916,7 @@ fn subagent_token_usage_is_deduped_by_response_source() {
         &route,
         &source_usage,
     );
-    let usage = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-a", record);
+    let usage = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-a", record);
 
     handle_subagent_mailbox(&mut app, 7, &usage);
     let first = app.session.subagent_cost;
@@ -18929,20 +18929,20 @@ fn subagent_token_usage_is_deduped_by_response_source() {
         &route,
         &source_usage,
     );
-    let distinct = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-a", next);
+    let distinct = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-a", next);
     handle_subagent_mailbox(&mut app, 9, &distinct);
     assert!(app.session.subagent_cost > first);
 }
 
 #[test]
 fn active_deleted_origin_mailbox_usage_does_not_accrue_or_restore_the_session() {
-    let _cost_scope = codewhale_engine::cost_status::test_scope();
+    let _cost_scope = coding_assistant_engine::cost_status::test_scope();
     let mut app = create_test_app();
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("session manager");
-    let session = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let session = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "active-deleted-origin".to_string(),
         &[],
         "deepseek-v4-flash",
@@ -18958,9 +18958,9 @@ fn active_deleted_origin_mailbox_usage_does_not_accrue_or_restore_the_session() 
         .load_session(&session.metadata.id)
         .expect("native origin read")
         .write_receipt;
-    let origin_scope = codewhale_engine::cost_status::scope_token();
+    let origin_scope = coding_assistant_engine::cost_status::scope_token();
     let route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
-    let usage = codewhale_models::Usage {
+    let usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
@@ -18978,13 +18978,13 @@ fn active_deleted_origin_mailbox_usage_does_not_accrue_or_restore_the_session() 
         .expect("native source")
         .usage_origin(origin_scope)
         .expect("native origin");
-    let source = codewhale_engine::cost_status::NativeUsageSource::capture_with_origin(
+    let source = coding_assistant_engine::cost_status::NativeUsageSource::capture_with_origin(
         source_id,
-        codewhale_engine::cost_status::UsageSpendOwner::Auxiliary,
+        coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary,
         Some(origin.clone()),
     );
     let record = source.reported(&route, &usage);
-    let mailbox = codewhale_engine::tools::subagent::MailboxMessage::usage_record(
+    let mailbox = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record(
         "agent-deleted-origin",
         record.clone(),
     );
@@ -18993,12 +18993,12 @@ fn active_deleted_origin_mailbox_usage_does_not_accrue_or_restore_the_session() 
         .expect("delete active origin");
     // The generation and active App deliberately remain unchanged. This is
     // an active-origin callback, not the already-covered stale-scope path.
-    assert_eq!(codewhale_engine::cost_status::scope_token(), origin_scope);
+    assert_eq!(coding_assistant_engine::cost_status::scope_token(), origin_scope);
     for seq in 1..=2 {
-        codewhale_engine::cost_status::record_runtime_usage(origin_scope, Some(&origin), &record);
+        coding_assistant_engine::cost_status::record_runtime_usage(origin_scope, Some(&origin), &record);
         handle_subagent_mailbox_for_turn(&mut app, "origin-turn", seq, &mailbox);
     }
-    assert!(codewhale_engine::cost_status::drain().is_empty());
+    assert!(coding_assistant_engine::cost_status::drain().is_empty());
     assert_eq!(app.session.subagent_cost, 0.0);
     assert_eq!(app.session.subagent_cost_cny, 0.0);
     assert_eq!(app.session.cost_priced_turns, 0);
@@ -19008,7 +19008,7 @@ fn active_deleted_origin_mailbox_usage_does_not_accrue_or_restore_the_session() 
     assert!(app.session.subagent_usage_sources.is_empty());
     assert!(app.session.cost_route_receipts.is_empty());
     assert!(app.history.is_empty());
-    assert!(codewhale_engine::cost_status::usage_source_seen(source_id));
+    assert!(coding_assistant_engine::cost_status::usage_source_seen(source_id));
     assert!(manager.list_sessions().expect("sessions").is_empty());
     assert!(
         !manager
@@ -19027,10 +19027,10 @@ fn subagent_token_usage_source_is_stable_across_engine_turns() {
     let mut app = create_test_app();
     let fixture_dir = tempfile::tempdir().expect("fixture dir");
     let fixture_manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
             .expect("fixture manager");
     let route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
-    let source_usage = codewhale_models::Usage {
+    let source_usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
@@ -19042,7 +19042,7 @@ fn subagent_token_usage_source_is_stable_across_engine_turns() {
         &route,
         &source_usage,
     );
-    let usage = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-a", record);
+    let usage = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-a", record);
 
     handle_subagent_mailbox_for_turn(&mut app, "engine-turn-a", 1, &usage);
     let first = app.session.subagent_cost;
@@ -19055,7 +19055,7 @@ fn subagent_token_usage_source_is_stable_across_engine_turns() {
         &route,
         &source_usage,
     );
-    let distinct = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-a", next);
+    let distinct = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-a", next);
     handle_subagent_mailbox_for_turn(&mut app, "engine-turn-b", 2, &distinct);
     assert!(
         app.session.subagent_cost > first,
@@ -19071,7 +19071,7 @@ fn fanout_started_sibling_bumps_existing_card_revision() {
     handle_subagent_mailbox(
         &mut app,
         1,
-        &codewhale_engine::tools::subagent::MailboxMessage::Started {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::Started {
             agent_id: "fanout-a".to_string(),
             agent_type: "default".to_string(),
         },
@@ -19083,7 +19083,7 @@ fn fanout_started_sibling_bumps_existing_card_revision() {
     handle_subagent_mailbox(
         &mut app,
         2,
-        &codewhale_engine::tools::subagent::MailboxMessage::Started {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::Started {
             agent_id: "fanout-b".to_string(),
             agent_type: "default".to_string(),
         },
@@ -19108,7 +19108,7 @@ fn fanout_started_sibling_bumps_existing_card_revision() {
 #[test]
 fn late_or_completion_first_mailbox_never_reopens_a_settled_agent() {
     use crate::tui::app::AgentCurrentActivityStatus;
-    use codewhale_engine::tools::subagent::MailboxMessage;
+    use coding_assistant_engine::tools::subagent::MailboxMessage;
     let mut app = create_test_app();
     app.pending_subagent_dispatch = Some("rlm".to_string());
 
@@ -19183,7 +19183,7 @@ fn fanout_interrupted_mailbox_drops_running_count() {
         handle_subagent_mailbox(
             &mut app,
             seq as u64 + 1,
-            &codewhale_engine::tools::subagent::MailboxMessage::Started {
+            &coding_assistant_engine::tools::subagent::MailboxMessage::Started {
                 agent_id: (*id).to_string(),
                 agent_type: "default".to_string(),
             },
@@ -19197,7 +19197,7 @@ fn fanout_interrupted_mailbox_drops_running_count() {
     handle_subagent_mailbox(
         &mut app,
         3,
-        &codewhale_engine::tools::subagent::MailboxMessage::Interrupted {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::Interrupted {
             agent_id: "fanout-a".to_string(),
             reason: "API call timed out after 120000ms".to_string(),
         },
@@ -19219,7 +19219,7 @@ fn reconcile_syncs_stale_running_cards_with_interrupted_snapshots() {
         handle_subagent_mailbox(
             &mut app,
             seq as u64 + 1,
-            &codewhale_engine::tools::subagent::MailboxMessage::Started {
+            &coding_assistant_engine::tools::subagent::MailboxMessage::Started {
                 agent_id: (*id).to_string(),
                 agent_type: "default".to_string(),
             },
@@ -19233,13 +19233,13 @@ fn reconcile_syncs_stale_running_cards_with_interrupted_snapshots() {
     app.subagent_cache = vec![
         make_subagent(
             "fanout-a",
-            codewhale_engine::tools::subagent::SubAgentStatus::Interrupted(
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Interrupted(
                 "API call timed out".to_string(),
             ),
         ),
         make_subagent(
             "fanout-b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ),
     ];
     reconcile_subagent_activity_state(&mut app);
@@ -19444,40 +19444,40 @@ fn complete_release_json(tag: &str) -> serde_json::Value {
 #[test]
 fn startup_notice_accepts_the_v095_single_binary_release_inventory() {
     const V095_ASSETS: &[&str] = &[
-        "codewhale-linux-x64",
-        "codew-linux-x64",
-        "codewhale-linux-arm64",
-        "codew-linux-arm64",
-        "codewhale-android-arm64",
-        "codew-android-arm64",
-        "codewhale-macos-x64",
-        "codew-macos-x64",
-        "codewhale-macos-arm64",
-        "codew-macos-arm64",
-        "codewhale-windows-x64.exe",
-        "codew-windows-x64.exe",
-        "codewhale.bat",
-        "codewhale-windows-arm64.exe",
-        "codew-windows-arm64.exe",
-        "codewhale-linux-x64.tar.gz",
-        "codewhale-linux-arm64.tar.gz",
-        "codewhale-android-arm64.tar.gz",
-        "codewhale-macos-x64.tar.gz",
-        "codewhale-macos-arm64.tar.gz",
-        "codewhale-windows-x64.zip",
-        "codewhale-windows-x64-portable.zip",
-        "codewhale-windows-arm64.zip",
-        "codewhale-windows-arm64-portable.zip",
-        "CodeWhaleSetup.exe",
-        "codewhale-bundles-sha256.txt",
-        "codewhale-artifacts-sha256.txt",
+        "coding-assistant-linux-x64",
+        "ca-linux-x64",
+        "coding-assistant-linux-arm64",
+        "ca-linux-arm64",
+        "coding-assistant-android-arm64",
+        "ca-android-arm64",
+        "coding-assistant-macos-x64",
+        "ca-macos-x64",
+        "coding-assistant-macos-arm64",
+        "ca-macos-arm64",
+        "coding-assistant-windows-x64.exe",
+        "ca-windows-x64.exe",
+        "coding-assistant.bat",
+        "coding-assistant-windows-arm64.exe",
+        "ca-windows-arm64.exe",
+        "coding-assistant-linux-x64.tar.gz",
+        "coding-assistant-linux-arm64.tar.gz",
+        "coding-assistant-android-arm64.tar.gz",
+        "coding-assistant-macos-x64.tar.gz",
+        "coding-assistant-macos-arm64.tar.gz",
+        "coding-assistant-windows-x64.zip",
+        "coding-assistant-windows-x64-portable.zip",
+        "coding-assistant-windows-arm64.zip",
+        "coding-assistant-windows-arm64-portable.zip",
+        "CodingAssistantSetup.exe",
+        "coding-assistant-bundles-sha256.txt",
+        "coding-assistant-artifacts-sha256.txt",
     ];
 
     assert_eq!(REQUIRED_RELEASE_ASSETS, V095_ASSETS);
     assert!(
         REQUIRED_RELEASE_ASSETS
             .iter()
-            .all(|asset| !asset.starts_with("codewhale-tui-")),
+            .all(|asset| !asset.starts_with("coding-assistant-tui-")),
         "the single-binary release must not wait for removed TUI assets"
     );
 
@@ -19500,7 +19500,7 @@ fn version_hint_requires_complete_release_assets() {
     let complete = complete_release_json("v0.8.47");
     let hint = version_hint_from_release_json(&complete, "0.8.46").expect("newer complete release");
     assert!(
-        hint.toast_line(codewhale_release::InstallMethod::Binary)
+        hint.toast_line(coding_assistant_release::InstallMethod::Binary)
             .contains("v0.8.47 available")
     );
 
@@ -19512,7 +19512,7 @@ fn version_hint_requires_complete_release_assets() {
             .iter()
             .filter(|asset| {
                 asset.get("name").and_then(serde_json::Value::as_str)
-                    != Some("codewhale-artifacts-sha256.txt")
+                    != Some("coding-assistant-artifacts-sha256.txt")
             })
             .cloned()
             .collect(),
@@ -19593,8 +19593,8 @@ fn startup_version_check_is_disabled_in_ci_and_on_opt_out() {
     // A build agent has nobody to tell, so the check never reaches the
     // network there — even with the feature enabled and a mirror configured.
     for reason in [
-        codewhale_release::SuppressionReason::ContinuousIntegration("CI"),
-        codewhale_release::SuppressionReason::OptOut("CODEWHALE_NO_UPDATE_CHECK"),
+        coding_assistant_release::SuppressionReason::ContinuousIntegration("CI"),
+        coding_assistant_release::SuppressionReason::OptOut("CODING_ASSISTANT_NO_UPDATE_CHECK"),
     ] {
         assert_eq!(
             resolve_version_check_source(
@@ -19615,8 +19615,8 @@ fn startup_version_check_is_disabled_in_ci_and_on_opt_out() {
 #[tokio::test]
 async fn a_fresh_cache_answers_the_update_check_without_the_network() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let cache = codewhale_release::check::cache_path_in(dir.path());
-    codewhale_release::UpdateCheckCache::now(Some("v9.9.9".to_string()))
+    let cache = coding_assistant_release::check::cache_path_in(dir.path());
+    coding_assistant_release::UpdateCheckCache::now(Some("v9.9.9".to_string()))
         .store(&cache)
         .expect("seed cache");
 
@@ -19636,8 +19636,8 @@ async fn a_fresh_cache_answers_the_update_check_without_the_network() {
 #[tokio::test]
 async fn a_cached_up_to_date_answer_produces_no_notice() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let cache = codewhale_release::check::cache_path_in(dir.path());
-    codewhale_release::UpdateCheckCache::now(Some("v0.9.4".to_string()))
+    let cache = coding_assistant_release::check::cache_path_in(dir.path());
+    coding_assistant_release::UpdateCheckCache::now(Some("v0.9.4".to_string()))
         .store(&cache)
         .expect("seed cache");
 
@@ -19656,7 +19656,7 @@ async fn a_cached_up_to_date_answer_produces_no_notice() {
 #[tokio::test]
 async fn a_failed_check_leaves_the_cache_untouched_so_the_next_launch_retries() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let cache = codewhale_release::check::cache_path_in(dir.path());
+    let cache = coding_assistant_release::check::cache_path_in(dir.path());
 
     let notice = cached_version_hint(
         StartupVersionCheckSource::ConfiguredUrl("http://127.0.0.1:1/nope".to_string()),
@@ -19680,9 +19680,9 @@ fn update_notice_names_the_command_for_the_actual_install_method() {
 
     // A package-managed install must not be told to self-replace: the manager
     // would silently revert it on the next upgrade.
-    let npm_block = notice.notice_block(codewhale_release::InstallMethod::Npm);
+    let npm_block = notice.notice_block(coding_assistant_release::InstallMethod::Npm);
     assert!(
-        npm_block.contains("npm install -g codewhale@latest"),
+        npm_block.contains("npm install -g coding-assistant@latest"),
         "names the npm command: {npm_block:?}"
     );
     assert!(
@@ -19691,13 +19691,13 @@ fn update_notice_names_the_command_for_the_actual_install_method() {
     );
     assert!(
         notice
-            .toast_line(codewhale_release::InstallMethod::Homebrew)
-            .contains("brew upgrade codewhale"),
+            .toast_line(coding_assistant_release::InstallMethod::Homebrew)
+            .contains("brew upgrade coding-assistant"),
         "toast names the Homebrew command"
     );
     assert!(
         notice
-            .toast_line(codewhale_release::InstallMethod::Omarchy)
+            .toast_line(coding_assistant_release::InstallMethod::Omarchy)
             .contains("omarchy update"),
         "toast names the Omarchy update command"
     );
@@ -19705,8 +19705,8 @@ fn update_notice_names_the_command_for_the_actual_install_method() {
     // A plain release binary keeps the self-updater.
     assert!(
         notice
-            .toast_line(codewhale_release::InstallMethod::Binary)
-            .contains("codewhale update")
+            .toast_line(coding_assistant_release::InstallMethod::Binary)
+            .contains("coding-assistant update")
     );
 }
 
@@ -19717,28 +19717,28 @@ fn update_notice_toast_line_names_detected_manager_and_read_only_guidance() {
         .expect("newer complete release yields a notice");
 
     let pnpm = notice.toast_line_for_exe(
-        codewhale_release::InstallMethod::Npm,
+        coding_assistant_release::InstallMethod::Npm,
         std::path::Path::new(
-            "/home/u/.local/share/pnpm/global/5/node_modules/codewhale/bin/codewhale",
+            "/home/u/.local/share/pnpm/global/5/node_modules/coding-assistant/bin/coding-assistant",
         ),
     );
     assert!(
-        pnpm.contains("`pnpm add -g codewhale@latest`"),
+        pnpm.contains("`pnpm add -g coding-assistant@latest`"),
         "expected pnpm update command in toast: {pnpm:?}"
     );
 
     let bun = notice.toast_line_for_exe(
-        codewhale_release::InstallMethod::Npm,
-        std::path::Path::new("/home/u/.bun/install/global/node_modules/codewhale/bin/codewhale"),
+        coding_assistant_release::InstallMethod::Npm,
+        std::path::Path::new("/home/u/.bun/install/global/node_modules/coding-assistant/bin/coding-assistant"),
     );
     assert!(
-        bun.contains("`bun add -g codewhale@latest`"),
+        bun.contains("`bun add -g coding-assistant@latest`"),
         "expected bun update command in toast: {bun:?}"
     );
 
     let read_only = notice.toast_line_for_exe(
-        codewhale_release::InstallMethod::ReadOnly,
-        std::path::Path::new("/opt/codewhale/bin/codewhale"),
+        coding_assistant_release::InstallMethod::ReadOnly,
+        std::path::Path::new("/opt/coding-assistant/bin/coding-assistant"),
     );
     assert!(
         read_only.contains("cannot write") && !read_only.contains("run `"),
@@ -19746,8 +19746,8 @@ fn update_notice_toast_line_names_detected_manager_and_read_only_guidance() {
     );
 
     let system = notice.toast_line_for_exe(
-        codewhale_release::InstallMethod::System,
-        std::path::Path::new("/usr/bin/codewhale"),
+        coding_assistant_release::InstallMethod::System,
+        std::path::Path::new("/usr/bin/coding-assistant"),
     );
     assert!(
         system.contains("package manager") && !system.contains("run `"),
@@ -19766,7 +19766,7 @@ fn custom_update_uri_accepts_tag_only_release_json() {
     let hint = version_hint_from_custom_release_json(&json, "0.8.46")
         .expect("tag-only custom metadata should be enough for mirrors");
     assert!(
-        hint.toast_line(codewhale_release::InstallMethod::Binary)
+        hint.toast_line(coding_assistant_release::InstallMethod::Binary)
             .contains("v0.8.47 available")
     );
 }
@@ -19779,18 +19779,18 @@ fn update_notice_block_is_persistent_and_actionable() {
 
     // Durable notice carries current + latest versions, release-notes link,
     // the exact update command, and restart guidance (#3961 acceptance).
-    let block = notice.notice_block(codewhale_release::InstallMethod::Binary);
+    let block = notice.notice_block(coding_assistant_release::InstallMethod::Binary);
     assert!(
         block.contains("v0.8.46"),
         "shows current version: {block:?}"
     );
     assert!(block.contains("v0.8.47"), "shows latest version: {block:?}");
     assert!(
-        block.contains(&codewhale_release::autoupdate::changelog_url("0.8.47")),
+        block.contains(&coding_assistant_release::autoupdate::changelog_url("0.8.47")),
         "includes release-notes link: {block:?}"
     );
     assert!(
-        block.contains("codewhale update"),
+        block.contains("coding-assistant update"),
         "includes the update command: {block:?}"
     );
     assert!(
@@ -20067,7 +20067,7 @@ fn context_meter_and_compaction_gate_share_one_estimator() {
 
     let meter = estimated_context_tokens(&app).expect("context meter");
     let gate = i64::try_from(
-        codewhale_engine::compaction::estimate_input_tokens_for_pressure(
+        coding_assistant_engine::compaction::estimate_input_tokens_for_pressure(
             &app.api_messages,
             app.system_prompt.as_ref(),
         ),
@@ -20253,7 +20253,7 @@ fn issue_7142_context_pressure_ignores_cumulative_prompt_tokens_and_resyncs_stic
         &mut app,
         &Config::default(),
         EngineEvent::SessionUpdated {
-            source: Some(codewhale_engine::core::ops::SessionSnapshotSource::control(
+            source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(
                 projection_control,
             )),
             checkpoint: None,
@@ -20416,14 +20416,14 @@ fn test_ctrl_c_cancels_streaming_sets_status() {
 
 #[test]
 fn local_cancel_marks_late_stream_events_for_suppression() {
-    let _retry_guard = codewhale_runtime::retry_status::test_guard();
+    let _retry_guard = coding_assistant_runtime::retry_status::test_guard();
     let mut app = create_test_app();
     app.is_loading = true;
     app.turn_started_at = Some(Instant::now());
     app.runtime_turn_id = Some("turn_cancel_me".to_string());
     app.runtime_turn_status = Some("in_progress".to_string());
     app.streaming_state.start_text(0);
-    codewhale_runtime::retry_status::start(2, Duration::from_secs(3), "network error");
+    coding_assistant_runtime::retry_status::start(2, Duration::from_secs(3), "network error");
 
     mark_active_turn_cancelled_locally(&mut app);
 
@@ -20432,8 +20432,8 @@ fn local_cancel_marks_late_stream_events_for_suppression() {
     assert!(app.runtime_turn_id.is_none());
     assert!(app.runtime_turn_status.is_none());
     assert!(matches!(
-        codewhale_runtime::retry_status::snapshot(),
-        codewhale_runtime::retry_status::RetryState::Idle
+        coding_assistant_runtime::retry_status::snapshot(),
+        coding_assistant_runtime::retry_status::RetryState::Idle
     ));
     assert!(app.suppress_stream_events_until_turn_complete);
     assert!(suppress_engine_event_after_local_cancel(
@@ -20477,7 +20477,7 @@ fn local_cancel_marks_late_stream_events_for_suppression() {
             usage: Usage::default(),
             parent_route_usage: Usage::default(),
             routed_usage_dropped_records: 0,
-            status: codewhale_engine::core::events::TurnOutcomeStatus::Interrupted,
+            status: coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted,
             error: None,
             tool_catalog: None,
             base_url: None,
@@ -20511,7 +20511,7 @@ fn turn_end_outbox_uses_the_terminal_events_owner() {
         usage: Usage::default(),
         parent_route_usage: Usage::default(),
         routed_usage_dropped_records: 0,
-        status: codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+        status: coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
         error: None,
         tool_catalog: None,
         base_url: None,
@@ -20535,7 +20535,7 @@ fn turn_end_outbox_uses_the_terminal_events_owner() {
         usage: Usage::default(),
         parent_route_usage: Usage::default(),
         routed_usage_dropped_records: 0,
-        status: codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+        status: coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
         error: Some("route rejected".to_string()),
         tool_catalog: None,
         base_url: None,
@@ -20559,7 +20559,7 @@ fn turn_end_outbox_uses_the_terminal_events_owner() {
         usage: Usage::default(),
         parent_route_usage: Usage::default(),
         routed_usage_dropped_records: 0,
-        status: codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+        status: coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
         error: None,
         tool_catalog: None,
         base_url: None,
@@ -20584,7 +20584,7 @@ fn an_engine_stopped_turn_keeps_its_reason_in_the_transcript() {
     let reason = "Per-turn wall-clock budget exhausted after 3600s (limit: 3600s). Send another message to continue.";
     super::event_loop::present_turn_failure(
         &mut app,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
         Some(reason),
     );
     assert!(
@@ -20605,7 +20605,7 @@ fn an_engine_stopped_turn_keeps_its_reason_in_the_transcript() {
     posted.turn_error_posted = true;
     super::event_loop::present_turn_failure(
         &mut posted,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
         Some(reason),
     );
     assert!(
@@ -20624,7 +20624,7 @@ fn an_engine_stopped_turn_keeps_its_reason_in_the_transcript() {
 fn a_failed_turn_reason_is_persisted_and_replayed_on_resume() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
@@ -20636,7 +20636,7 @@ fn a_failed_turn_reason_is_persisted_and_replayed_on_resume() {
     let reason = "provider rejected the request: invalid key sk-live1234567890abcdef";
     super::event_loop::present_turn_failure(
         &mut app,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
         Some(reason),
     );
     let shown = app
@@ -20653,7 +20653,7 @@ fn a_failed_turn_reason_is_persisted_and_replayed_on_resume() {
     let outcome = &snapshot.turn_outcomes[0];
     assert_eq!(
         outcome.status,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed
     );
     assert_eq!(outcome.after_message_count, 3);
     assert!(outcome.error.contains("provider rejected the request"));
@@ -20664,7 +20664,7 @@ fn a_failed_turn_reason_is_persisted_and_replayed_on_resume() {
     );
     assert_eq!(
         outcome.error,
-        codewhale_sanitize::redact::redact_secrets(&shown),
+        coding_assistant_sanitize::redact::redact_secrets(&shown),
         "the record is what the live transcript showed"
     );
 
@@ -20697,21 +20697,21 @@ fn a_failed_turn_reason_is_persisted_and_replayed_on_resume() {
 fn apply_engine_error_shows_transmission_and_persists_typed_code() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
         .push(text_message("user", "run the check"));
     app.is_loading = true;
-    let mut envelope = codewhale_error_taxonomy::ErrorEnvelope::new(
-        codewhale_error_taxonomy::ErrorCategory::Network,
-        codewhale_error_taxonomy::ErrorSeverity::Error,
+    let mut envelope = coding_assistant_error_taxonomy::ErrorEnvelope::new(
+        coding_assistant_error_taxonomy::ErrorCategory::Network,
+        coding_assistant_error_taxonomy::ErrorSeverity::Error,
         false,
         "llm_network_error",
         "SSE stream request did not receive response headers after 45s",
     );
     envelope.request_transmission =
-        Some(codewhale_error_taxonomy::RequestTransmission::OutcomeUnknown);
+        Some(coding_assistant_error_taxonomy::RequestTransmission::OutcomeUnknown);
     apply_engine_error_to_app(&mut app, envelope);
     assert!(matches!(
         app.history.last(),
@@ -20725,7 +20725,7 @@ fn apply_engine_error_shows_transmission_and_persists_typed_code() {
 
     super::event_loop::present_turn_failure(
         &mut app,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed,
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed,
         None,
     );
     let snapshot = build_session_snapshot(&mut app, &manager).expect("session snapshot");
@@ -20762,16 +20762,16 @@ fn turn_started_route_is_captured_before_cancel_suppression() {
     app.suppress_stream_events_until_turn_complete = true;
     app.ocean_completion_started_at = Some(Instant::now());
     app.pending_turn_route = Some((ProviderKind::Deepseek, "pending-model".to_string(), true));
-    app.pending_auto_route_receipt = Some(codewhale_engine::model_routing::AutoRouteReceipt {
-        tier: codewhale_engine::model_routing::AutoRouteTier::Fast,
-        pair: codewhale_engine::model_routing::AutoRoutePair {
+    app.pending_auto_route_receipt = Some(coding_assistant_engine::model_routing::AutoRouteReceipt {
+        tier: coding_assistant_engine::model_routing::AutoRouteTier::Fast,
+        pair: coding_assistant_engine::model_routing::AutoRoutePair {
             strong: "deepseek-v4-pro".to_string(),
             fast: Some("deepseek-v4-flash".to_string()),
         },
-        scope: codewhale_engine::model_routing::AutoRouteScope::ResolvedProvider,
-        data_path: codewhale_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
-        reason: codewhale_engine::model_routing::AutoRouteReason::LocalFallback(
-            codewhale_engine::model_routing::AutoRouteHeuristicReason::DeclaredDefault,
+        scope: coding_assistant_engine::model_routing::AutoRouteScope::ResolvedProvider,
+        data_path: coding_assistant_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
+        reason: coding_assistant_engine::model_routing::AutoRouteReason::LocalFallback(
+            coding_assistant_engine::model_routing::AutoRouteHeuristicReason::DeclaredDefault,
         ),
         decision: None,
         router_failure: None,
@@ -20785,24 +20785,24 @@ fn turn_started_route_is_captured_before_cancel_suppression() {
         turn_id: "turn_cancel_race".to_string(),
         created_at,
         submission_id: None,
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Openai,
             provider_identity: "openai".to_string(),
             model: "gpt-5.5".to_string(),
             auto_model: true,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 endpoint_fingerprint: Some("openai-endpoint".to_string()),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: created_at,
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
     };
 
@@ -20820,7 +20820,7 @@ fn turn_started_route_is_captured_before_cancel_suppression() {
             .auto_route_receipt
             .as_ref()
             .map(|receipt| receipt.tier),
-        Some(codewhale_engine::model_routing::AutoRouteTier::Fast)
+        Some(coding_assistant_engine::model_routing::AutoRouteTier::Fast)
     );
     assert!(app.pending_turn_route.is_none());
     assert!(app.pending_auto_route_receipt.is_none());
@@ -20843,7 +20843,7 @@ fn turn_started_route_is_captured_before_cancel_suppression() {
 #[test]
 fn turn_started_suggestion_authority_comes_from_the_route_receipt_not_config() {
     let mut app = create_test_app();
-    let receipt = codewhale_engine::route_receipt::TurnRouteReceipt::new(
+    let receipt = coding_assistant_engine::route_receipt::TurnRouteReceipt::new(
         ProviderKind::Deepseek,
         "deepseek",
         "deepseek-chat",
@@ -20857,22 +20857,22 @@ fn turn_started_suggestion_authority_comes_from_the_route_receipt_not_config() {
             .and_then(|owner| owner.snapshot_source()),
         turn_id: "turn_route_receipt".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Deepseek,
             provider_identity: "deepseek".to_string(),
             model: "deepseek-chat".to_string(),
             auto_model: false,
             receipt: Some(receipt),
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: None,
                 endpoint_fingerprint: None,
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Unknown,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Unknown,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         submission_id: None,
     };
@@ -20906,22 +20906,22 @@ fn turn_started_without_a_route_receipt_captures_no_suggestion_authority() {
             .and_then(|owner| owner.snapshot_source()),
         turn_id: "turn_no_receipt".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Deepseek,
             provider_identity: "deepseek".to_string(),
             model: "deepseek-chat".to_string(),
             auto_model: false,
             receipt: None,
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: None,
                 endpoint_fingerprint: None,
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Unknown,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Unknown,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         submission_id: None,
     };
@@ -20949,30 +20949,30 @@ fn engine_error_health_accounting_uses_active_turn_route() {
             .and_then(|owner| owner.snapshot_source()),
         turn_id: "routed-turn".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Openai,
             provider_identity: "openai".to_string(),
             model: "gpt-5.5".to_string(),
             auto_model: true,
-            receipt: Some(codewhale_engine::route_receipt::TurnRouteReceipt::new(
+            receipt: Some(coding_assistant_engine::route_receipt::TurnRouteReceipt::new(
                 ProviderKind::Openai,
                 "openai",
                 "gpt-5.5",
                 "https://api.openai.com/v1",
                 "fixture-key",
             )),
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
                 endpoint_fingerprint: Some("openai-endpoint".to_string()),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
             base_url: String::new(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         submission_id: None,
     };
@@ -21002,7 +21002,7 @@ fn completion_only_hook_metadata_is_synthetic_and_non_model() {
 fn issue_2739_stalled_turn_snapshot_preserves_api_messages() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
@@ -21035,7 +21035,7 @@ fn issue_2739_esc_cancel_preserves_session_messages_before_clear() {
     let _home = SettingsHomeGuard::new();
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
@@ -21075,7 +21075,7 @@ fn issue_2739_esc_cancel_preserves_session_messages_before_clear() {
 fn issue_2739_dispatch_timeout_preserves_user_prompt() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
@@ -21391,7 +21391,7 @@ fn visible_slash_menu_starts_with_six_tasks_and_still_lists_the_rest() {
     assert!(names.contains(&"/mcp"));
     // Retired and internal spellings stay out regardless.
     assert!(!entries.iter().any(|entry| entry.name == "/set"));
-    assert!(!entries.iter().any(|entry| entry.name == "/codewhale"));
+    assert!(!entries.iter().any(|entry| entry.name == "/coding-assistant"));
 
     app.input = "/conf".to_string();
     app.cursor_position = app.input.chars().count();
@@ -21402,11 +21402,11 @@ fn visible_slash_menu_starts_with_six_tasks_and_still_lists_the_rest() {
 #[test]
 fn visible_slash_model_completions_are_provider_scoped() {
     let mut app = create_test_app();
-    app.api_provider = codewhale_config::ProviderKind::Together;
-    app.model = codewhale_config::descriptors::defaults::DEFAULT_TOGETHER_MODEL.to_string();
+    app.api_provider = coding_assistant_config::ProviderKind::Together;
+    app.model = coding_assistant_config::descriptors::defaults::DEFAULT_TOGETHER_MODEL.to_string();
     app.provider_models.insert(
         "openrouter".to_string(),
-        codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL.to_string(),
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL.to_string(),
     );
     app.input = "/model deep".to_string();
     app.cursor_position = app.input.chars().count();
@@ -21420,7 +21420,7 @@ fn visible_slash_model_completions_are_provider_scoped() {
     assert!(names.contains(&"/model deepseek-ai/DeepSeek-V4-Pro"));
     let openrouter_completion = format!(
         "/model {}",
-        codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL
     );
     assert!(
         !names.contains(&openrouter_completion.as_str()),
@@ -21513,7 +21513,7 @@ fn slash_menu_down_wraps_from_last_to_first() {
 
 #[test]
 fn slash_menu_paging_clamps_instead_of_wrapping() {
-    use codewhale_tui_kit::list_nav::Motion;
+    use coding_assistant_tui_kit::list_nav::Motion;
     let mut app = create_test_app();
     app.input = "/".to_string();
     app.cursor_position = 1;
@@ -21560,7 +21560,7 @@ fn apply_slash_menu_selection_appends_space_for_arg_commands() {
 #[test]
 fn apply_slash_menu_selection_honors_user_argument_metadata_and_builtin_override() {
     let tmp = TempDir::new().expect("tempdir");
-    let commands_dir = tmp.path().join(".codewhale").join("commands");
+    let commands_dir = tmp.path().join(".coding-assistant").join("commands");
     std::fs::create_dir_all(&commands_dir).expect("create commands dir");
     std::fs::write(
         commands_dir.join("custom-model.md"),
@@ -21573,7 +21573,7 @@ fn apply_slash_menu_selection_honors_user_argument_metadata_and_builtin_override
     )
     .expect("write argument command");
     // Workspace commands load only in a trusted workspace.
-    codewhale_runtime::config::save_workspace_trust(tmp.path()).expect("trust test workspace");
+    coding_assistant_runtime::config::save_workspace_trust(tmp.path()).expect("trust test workspace");
     let mut app = crate::tui::test_support::test_app_with_options(
         crate::tui::test_support::test_tui_options(tmp.path()),
     );
@@ -21795,7 +21795,7 @@ fn workspace_context_refresh_respects_ttl_before_requerying_git() {
     std::fs::write(repo.path().join("dirty.txt"), "dirty").expect("write dirty marker");
     // #6565: the badge reads the shared git probe, which the chrome tick
     // keeps fresh; stand in for that tick.
-    codewhale_engine::git_status::force_refresh(repo.path());
+    coding_assistant_engine::git_status::force_refresh(repo.path());
 
     let before_ttl = start + Duration::from_secs(crate::tui::workspace_context::REFRESH_SECS - 1);
     crate::tui::workspace_context::refresh_if_needed(&mut app, before_ttl, true);
@@ -22001,7 +22001,7 @@ fn completed_subagent_shell_tool_refreshes_workspace_context_before_ttl() {
     handle_subagent_mailbox(
         &mut app,
         42,
-        &codewhale_engine::tools::subagent::MailboxMessage::ToolCallCompleted {
+        &coding_assistant_engine::tools::subagent::MailboxMessage::ToolCallCompleted {
             agent_id: "agent_branch".to_string(),
             tool_name: "exec_shell".to_string(),
             step: 1,
@@ -22088,7 +22088,7 @@ async fn dispatch_user_message_records_prompt_for_cancel_restore() {
     let mut app = create_test_app();
     app.show_thinking = false;
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = crate::tui::app::QueuedMessage::new("fix this typo\nthen retry".to_string(), None);
 
     dispatch_user_message(&mut app, &config, &engine.handle, queued)
@@ -22100,7 +22100,7 @@ async fn dispatch_user_message_records_prompt_for_cancel_restore() {
         Some("fix this typo\nthen retry")
     );
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
             assert_eq!(content, "fix this typo\nthen retry");
             assert!(!app.show_thinking, "visibility remains TUI-owned");
         }
@@ -22116,7 +22116,7 @@ async fn startup_prompt_waits_for_onboarding_then_dispatches() {
     app.auto_submit_initial_input = true;
     app.onboarding = OnboardingState::Welcome;
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     submit_initial_input_if_ready(&mut app, &config, &engine.handle)
         .await
@@ -22144,7 +22144,7 @@ async fn startup_prompt_waits_for_onboarding_then_dispatches() {
         Some("阅读项目 and wait")
     );
     match engine.rx_op.recv().await.expect("send message op") {
-        codewhale_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
+        coding_assistant_engine::core::ops::Op::SendMessage(TurnSpec { content, .. }) => {
             assert!(content.contains("阅读项目 and wait"));
         }
         other => panic!("expected SendMessage, got {other:?}"),
@@ -22155,7 +22155,7 @@ async fn startup_prompt_waits_for_onboarding_then_dispatches() {
 async fn deleting_a_deferred_startup_draft_retires_only_its_notice() {
     let mut app = create_test_app();
     let config = Config::default();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     app.auto_submit_initial_input = true;
     app.onboarding = OnboardingState::Welcome;
     app.input = "review me".to_string();
@@ -22249,14 +22249,14 @@ async fn redaction_gate_preserves_startup_and_external_input_without_dispatch() 
 #[allow(clippy::await_holding_lock)]
 async fn git_push_ask_rule_opens_approval_modal_in_auto_review() {
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_engine::core::engine::{EngineConfig, spawn_tui_engine};
-    use codewhale_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
+    use coding_assistant_engine::core::engine::{EngineConfig, spawn_tui_engine};
+    use coding_assistant_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
     use wiremock::matchers::{body_string_contains, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     let _lock = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
     let _proxy = EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
 
     let server = MockServer::builder()
@@ -22329,7 +22329,7 @@ async fn git_push_ask_rule_opens_approval_modal_in_auto_review() {
         "[[rules]]\ntool = \"exec_shell\"\ncommand = \"git push\"\n",
     )
     .unwrap();
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
 
     let mut app = crate::tui::test_support::test_app_with_options(TuiOptions {
         start_in_agent_mode: true,
@@ -22342,7 +22342,7 @@ async fn git_push_ask_rule_opens_approval_modal_in_auto_review() {
 
     let handle = spawn_tui_engine(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: temp.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,
@@ -22371,7 +22371,7 @@ async fn git_push_ask_rule_opens_approval_modal_in_auto_review() {
             initial_routed_usage: Box::default(),
             goal_objective: None,
             goal_token_budget: None,
-            goal_status: codewhale_engine::tools::goal::GoalStatus::Active,
+            goal_status: coding_assistant_engine::tools::goal::GoalStatus::Active,
             reasoning_effort: None,
             reasoning_effort_auto: false,
             auto_model: false,
@@ -22385,7 +22385,7 @@ async fn git_push_ask_rule_opens_approval_modal_in_auto_review() {
             hook_executor: None,
             verbosity: None,
             provenance: UserInputProvenance::ExternalUser,
-            input_authorship: codewhale_engine::core::ops::TurnInputAuthorship::NotPerson,
+            input_authorship: coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson,
             submission_id: None,
         }))
         .await
@@ -22435,7 +22435,7 @@ async fn redaction_confirmation_restores_history_before_first_local_provider_req
     };
     let _lock = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
     let _proxy = EnvVarGuard::set("NO_PROXY", "*,127.0.0.1");
     let server = MockServer::builder()
         .body_print_limit(wiremock::BodyPrintLimit::Limited(0))
@@ -22455,7 +22455,7 @@ async fn redaction_confirmation_restores_history_before_first_local_provider_req
         "provider = \"deepseek\"\napi_key = \"synthetic-local-consent-key\"\nbase_url = \"{}\"\n[redaction]\nmodel_bound = \"disabled\"\n",
         server.uri()
     )).unwrap();
-    let config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
     let mut app = crate::tui::test_support::test_app_with_options(TuiOptions {
         start_in_agent_mode: true,
         ..crate::tui::test_support::test_tui_options(temp.path())
@@ -22553,7 +22553,7 @@ async fn redaction_confirmation_restores_history_before_first_local_provider_req
 #[tokio::test]
 async fn steer_user_message_records_prompt_for_cancel_restore() {
     let mut app = create_test_app();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = crate::tui::app::QueuedMessage::new(
         "adjust the active turn\nthen continue".to_string(),
         None,
@@ -22582,10 +22582,10 @@ async fn steer_user_message_records_prompt_for_cancel_restore() {
 
 #[tokio::test]
 async fn queued_inline_fleet_activates_only_for_owner_input_after_turn_completion() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
     for owner in [true, false] {
         let mut app = create_test_app();
-        let engine = codewhale_engine::core::engine::mock_engine_handle();
+        let engine = coding_assistant_engine::core::engine::mock_engine_handle();
         let message =
             super::dispatch::build_queued_message(&mut app, "review with /fleet".to_string());
         assert!(!message.fleet_coordination);
@@ -22626,7 +22626,7 @@ async fn queued_inline_fleet_activates_before_steering_a_running_turn() {
     let message = super::dispatch::build_queued_message(&mut app, text.to_string());
     assert!(!message.fleet_coordination);
     app.queue_message(message);
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let mut rx = steer_completion_channel(&mut app);
     assert!(
         send_next_queued_message_now(&mut app, &Config::default(), &engine.handle)
@@ -22654,7 +22654,7 @@ async fn empty_enter_sends_next_queued_message_into_running_turn() {
         None,
     ));
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     assert!(
@@ -22682,7 +22682,7 @@ async fn empty_enter_does_not_send_an_edited_queued_draft() {
     app.input = "edited queued follow-up".to_string();
     app.cursor_position = app.input.chars().count();
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     assert!(
         !send_next_queued_message_now(&mut app, &config, &engine.handle)
@@ -22722,7 +22722,7 @@ async fn queue_send_index_sends_selected_message_into_running_turn() {
         None,
     ));
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let mut rx = steer_completion_channel(&mut app);
     assert!(
@@ -22749,7 +22749,7 @@ async fn enter_while_model_waiting_queues_instead_of_steering() {
     app.is_loading = true;
     app.streaming_message_index = None;
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = build_queued_message(&mut app, "adjust current turn".to_string());
 
     submit_or_steer_message(
@@ -22783,7 +22783,7 @@ async fn queue_disposition_echoes_user_turn_into_history() {
     app.is_loading = true;
     app.streaming_message_index = None;
     let config = Config::default();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = QueuedMessage::new("hello queued".to_string(), None);
 
     submit_or_steer_message(
@@ -22927,7 +22927,7 @@ fn hook_replaced_queued_message_keeps_one_user_cell() {
         apply_message_submit_outcome(
             &mut app,
             &mut message,
-            codewhale_engine::hooks::MessageSubmitOutcome::replaced(
+            coding_assistant_engine::hooks::MessageSubmitOutcome::replaced(
                 "draft as rewritten".to_string()
             ),
         )
@@ -23151,7 +23151,7 @@ fn engine_drain_budget_respects_event_and_time_limits() {
 fn throttled_recovery_snapshot_persists_during_loading_turns() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.api_messages_mut()
@@ -23213,10 +23213,10 @@ async fn pending_work_checkpoint_bounds_idle_retries_until_work_changes() {
     let _home = SettingsHomeGuard::new();
     let mut app = create_test_app();
     app.current_session_id = Some("work-retry".to_string());
-    let mut desired = codewhale_engine::tools::todo::TodoList::new();
+    let mut desired = coding_assistant_engine::tools::todo::TodoList::new();
     desired.add(
         "pending task".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     app.runtime_services
         .work
@@ -23264,7 +23264,7 @@ async fn pending_work_checkpoint_bounds_idle_retries_until_work_changes() {
     assert!(work.has_pending_publish());
     desired.add(
         "next".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::Pending,
+        coding_assistant_engine::tools::todo::TodoStatus::Pending,
     );
     work.apply_todo_update("work-retry", "work_update", &desired.snapshot())
         .await
@@ -23280,10 +23280,10 @@ async fn pending_work_checkpoint_waits_for_dispatch_admission_without_error() {
     let _home = SettingsHomeGuard::new();
     let mut app = create_test_app();
     app.current_session_id = Some("work-waits-for-dispatch-admission".to_string());
-    let mut desired = codewhale_engine::tools::todo::TodoList::new();
+    let mut desired = coding_assistant_engine::tools::todo::TodoList::new();
     desired.add(
         "pending task".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     app.runtime_services
         .work
@@ -23333,7 +23333,7 @@ async fn pending_work_checkpoint_waits_for_dispatch_admission_without_error() {
 async fn steer_failure_queues_message_and_surfaces_toast() {
     let mut app = create_test_app();
     app.is_loading = true;
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     drop(engine.rx_steer);
     let queued = crate::tui::app::QueuedMessage::new("follow up while busy".to_string(), None);
 
@@ -23359,7 +23359,7 @@ async fn streaming_enter_queue_pushes_visible_toast() {
     app.is_loading = true;
     app.streaming_message_index = Some(0);
     let config = Config::default();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = build_queued_message(&mut app, "follow up during stream".to_string());
 
     submit_or_steer_message(
@@ -23426,7 +23426,7 @@ async fn empty_enter_promotes_the_oldest_queued_message() {
     app.is_loading = true;
     app.streaming_message_index = Some(0);
     let config = Config::default();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = build_queued_message(&mut app, "coordinate parallel tasks".to_string());
 
     submit_or_steer_message(
@@ -23462,7 +23462,7 @@ async fn operate_streaming_enter_queues_another_parallel_task() {
     app.is_loading = true;
     app.streaming_message_index = Some(0);
     let config = Config::default();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
     let queued = build_queued_message(&mut app, "check the docs too".to_string());
 
     submit_or_steer_message(
@@ -23495,7 +23495,7 @@ async fn inline_skill_request_keeps_instruction_when_busy_queueing() {
     app.streaming_message_index = Some(0);
     app.active_skill = Some("Use the test skill".to_string());
     let config = Config::default();
-    let engine = codewhale_engine::core::engine::mock_engine_handle();
+    let engine = coding_assistant_engine::core::engine::mock_engine_handle();
 
     let queued = build_queued_message(&mut app, "do X".to_string());
     assert!(app.active_skill.is_none(), "skill must be consumed once");
@@ -23731,22 +23731,22 @@ fn external_grant_reuse_completes_provider_onboarding() {
     app.offline_mode = true;
     app.trust_mode = true;
     app.set_provider_identity(ProviderKind::Xai, ProviderKind::Xai.as_str());
-    app.set_model_selection(codewhale_config::descriptors::defaults::DEFAULT_XAI_MODEL.to_string());
+    app.set_model_selection(coding_assistant_config::descriptors::defaults::DEFAULT_XAI_MODEL.to_string());
 
-    complete_provider_picker_onboarding(&mut app, codewhale_config::ProviderKind::Xai);
+    complete_provider_picker_onboarding(&mut app, coding_assistant_config::ProviderKind::Xai);
 
     assert_ne!(
         app.onboarding,
         OnboardingState::Provider,
         "a satisfied provider must not return to the provider step"
     );
-    assert_eq!(app.onboarding_provider, codewhale_config::ProviderKind::Xai);
+    assert_eq!(app.onboarding_provider, coding_assistant_config::ProviderKind::Xai);
     assert!(!app.onboarding_needs_api_key);
     assert!(!app.offline_mode);
     assert_saved_startup_route(
         "xai",
         "xai",
-        codewhale_config::descriptors::defaults::DEFAULT_XAI_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_XAI_MODEL,
     );
 }
 
@@ -23802,7 +23802,7 @@ fn trust_directory_continue_untrusted_advances_without_recording_trust() {
     assert!(!app.trust_mode);
     assert_eq!(app.onboarding, OnboardingState::Ready);
     assert!(
-        codewhale_runtime::config::needs_trust(&app.workspace),
+        coding_assistant_runtime::config::needs_trust(&app.workspace),
         "declining trust must not write a trusted marker"
     );
     let notice = app
@@ -24008,9 +24008,9 @@ fn visible_error_becomes_full_detail_target_ahead_of_adjacent_tool() {
             is_diff: false,
         })),
         HistoryCell::Error {
-            message: "Refusing insecure base URL.\nSet CODEWHALE_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host."
+            message: "Refusing insecure base URL.\nSet CODING_ASSISTANT_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host."
                 .to_string(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         },
     ];
@@ -24028,7 +24028,7 @@ fn visible_error_becomes_full_detail_target_ahead_of_adjacent_tool() {
     assert_eq!(detail_target_cell_index(&app), Some(1));
     assert!(open_tool_details_pager(&mut app));
     let body = pop_pager_body(&mut app);
-    assert!(body.contains("CODEWHALE_ALLOW_INSECURE_HTTP=1"), "{body}");
+    assert!(body.contains("CODING_ASSISTANT_ALLOW_INSECURE_HTTP=1"), "{body}");
 }
 
 #[test]
@@ -24089,8 +24089,8 @@ fn tool_details_pager_frames_leaf_scope_and_preserves_raw_content() {
 #[test]
 fn tool_details_pager_keeps_exact_file_change_when_inline_diffs_are_off() {
     let mut app = create_test_app();
-    app.inline_diff_mode = codewhale_runtime::settings::InlineDiffMode::Off;
-    let tool_result = codewhale_engine::tools::spec::ToolResult::success("structured success")
+    app.inline_diff_mode = coding_assistant_runtime::settings::InlineDiffMode::Off;
+    let tool_result = coding_assistant_engine::tools::spec::ToolResult::success("structured success")
         .with_metadata(serde_json::json!({
             "mutation": {
                 "diff": "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-old\n+EXACT-SENTINEL\n",
@@ -24184,24 +24184,24 @@ fn spillover_pager_section_returns_none_when_no_spillover() {
 
 #[test]
 fn spillover_pager_section_loads_file_when_present() {
-    let _spillover_guard = codewhale_engine::tools::truncate::TEST_SPILLOVER_GUARD
+    let _spillover_guard = coding_assistant_engine::tools::truncate::TEST_SPILLOVER_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let dir = tempfile::tempdir().unwrap();
-    let prior = codewhale_engine::tools::truncate::set_test_spillover_root(Some(
+    let prior = coding_assistant_engine::tools::truncate::set_test_spillover_root(Some(
         dir.path().join("tool_outputs"),
     ));
     struct RestoreSpilloverRoot(Option<PathBuf>);
     impl Drop for RestoreSpilloverRoot {
         fn drop(&mut self) {
-            codewhale_engine::tools::truncate::set_test_spillover_root(self.0.take());
+            coding_assistant_engine::tools::truncate::set_test_spillover_root(self.0.take());
         }
     }
     let _restore = RestoreSpilloverRoot(prior);
     let session_id = "session-pager";
     let body = "FULL_OUTPUT_BYTES_HERE\n";
-    let path = codewhale_engine::tools::truncate::write_spillover("call-test", body).unwrap();
-    codewhale_engine::tools::truncate::publish_legacy_spillover_ownership(
+    let path = coding_assistant_engine::tools::truncate::write_spillover("call-test", body).unwrap();
+    coding_assistant_engine::tools::truncate::publish_legacy_spillover_ownership(
         &path,
         session_id,
         body.as_bytes(),
@@ -24259,24 +24259,24 @@ fn spillover_pager_section_returns_notice_when_file_missing() {
 
 #[test]
 fn spillover_pager_uses_session_artifact_for_specialized_bash_cell() {
-    let _artifact_guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _artifact_guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let dir = tempfile::tempdir().unwrap();
-    let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+    let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
         dir.path().join("sessions"),
     ));
     struct RestoreArtifactRoot(Option<PathBuf>);
     impl Drop for RestoreArtifactRoot {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
     let _restore = RestoreArtifactRoot(prior);
     let session_id = "session-bash";
     let relative_path = PathBuf::from("artifacts/art_call-bash.txt");
     let path =
-        codewhale_runtime::artifacts::session_artifact_absolute_path(session_id, &relative_path)
+        coding_assistant_runtime::artifacts::session_artifact_absolute_path(session_id, &relative_path)
             .expect("isolated artifact path");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "BASH_EXACT_DEEP_SENTINEL\n").unwrap();
@@ -24309,9 +24309,9 @@ fn spillover_pager_uses_session_artifact_for_specialized_bash_cell() {
             output: Some("head\n\n… 23 B of output omitted — view full output in the tool details view\n\n[tail]\ntail".to_string()),
         },
     );
-    let artifact = codewhale_runtime::artifacts::ArtifactRecord {
+    let artifact = coding_assistant_runtime::artifacts::ArtifactRecord {
         id: "art_call-bash".to_string(),
-        kind: codewhale_runtime::artifacts::ArtifactKind::ToolOutput,
+        kind: coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput,
         session_id: session_id.to_string(),
         tool_call_id: "call-bash".to_string(),
         tool_name: "Bash".to_string(),
@@ -24332,7 +24332,7 @@ fn spillover_pager_uses_session_artifact_for_specialized_bash_cell() {
     assert!(absolute.contains("BASH_EXACT_DEEP_SENTINEL"));
     assert!(!absolute.contains(&path.display().to_string()));
 
-    app.session_artifacts[0] = codewhale_runtime::artifacts::ArtifactRecord {
+    app.session_artifacts[0] = coding_assistant_runtime::artifacts::ArtifactRecord {
         session_id: "foreign-session".to_string(),
         storage_path: relative_path,
         ..artifact
@@ -24657,8 +24657,8 @@ fn try_autocomplete_file_mention_common_prefix_stops_at_whitespace() {
 #[test]
 fn launch_submit_holds_oversized_draft_before_creating_a_session() {
     let tmpdir = TempDir::new().expect("tempdir");
-    // `.codewhale` is a file, so `.codewhale/pastes` cannot be created.
-    std::fs::write(tmpdir.path().join(".codewhale"), "not a dir").unwrap();
+    // `.coding-assistant` is a file, so `.coding-assistant/pastes` cannot be created.
+    std::fs::write(tmpdir.path().join(".coding-assistant"), "not a dir").unwrap();
     let mut app = create_test_app();
     app.workspace = tmpdir.path().to_path_buf();
     let draft = "z".repeat(crate::tui::app::MAX_SUBMITTED_INPUT_CHARS + 1);
@@ -25031,15 +25031,15 @@ fn apply_mention_menu_selection_with_no_entries_is_noop() {
 /// Build a minimal successful ToolResult with the given content.
 fn ok_result(
     content: &str,
-) -> Result<codewhale_engine::tools::spec::ToolResult, codewhale_engine::tools::spec::ToolError> {
-    Ok(codewhale_engine::tools::spec::ToolResult::success(content))
+) -> Result<coding_assistant_engine::tools::spec::ToolResult, coding_assistant_engine::tools::spec::ToolError> {
+    Ok(coding_assistant_engine::tools::spec::ToolResult::success(content))
 }
 
 fn hydrated_result(
     content: &str,
-) -> Result<codewhale_engine::tools::spec::ToolResult, codewhale_engine::tools::spec::ToolError> {
+) -> Result<coding_assistant_engine::tools::spec::ToolResult, coding_assistant_engine::tools::spec::ToolError> {
     Ok(
-        codewhale_engine::tools::spec::ToolResult::error(content).with_metadata(
+        coding_assistant_engine::tools::spec::ToolResult::error(content).with_metadata(
             serde_json::json!({
                 "event": "tool.schema_hydrated",
                 "tool": "exec_shell",
@@ -25119,7 +25119,7 @@ fn tool_output_hides_only_the_engine_stamped_approval_note() {
         "exec_shell",
         &serde_json::json!({"command": "cargo test"}),
     );
-    let stamped = codewhale_engine::tools::spec::ToolResult::success(
+    let stamped = coding_assistant_engine::tools::spec::ToolResult::success(
         "[approval] This tool call required approval and was approved by the user before execution.\n\ntest result: ok",
     )
     .with_metadata(serde_json::json!({
@@ -25229,7 +25229,7 @@ fn failed_tool_result_with_hydration_metadata_stays_failed() {
         &serde_json::json!({}),
     );
     let result = Ok(
-        codewhale_engine::tools::spec::ToolResult::error("boom").with_metadata(serde_json::json!({
+        coding_assistant_engine::tools::spec::ToolResult::error("boom").with_metadata(serde_json::json!({
             "event": "tool.schema_hydrated",
             "executed": false,
             "retry_required": true,
@@ -25294,7 +25294,7 @@ fn task_shell_wait_folds_into_its_shell_row_instead_of_adding_rows() {
         &mut app,
         "poll-1",
         "task_shell_wait",
-        &Ok(codewhale_engine::tools::spec::ToolResult::success(
+        &Ok(coding_assistant_engine::tools::spec::ToolResult::success(
             "Background task running (no new output).",
         )),
     );
@@ -25303,7 +25303,7 @@ fn task_shell_wait_folds_into_its_shell_row_instead_of_adding_rows() {
         &mut app,
         "poll-2",
         "task_shell_wait",
-        &Ok(codewhale_engine::tools::spec::ToolResult::error(
+        &Ok(coding_assistant_engine::tools::spec::ToolResult::error(
             "unknown background task",
         )),
     );
@@ -25377,7 +25377,7 @@ fn shell_wait_without_command_uses_task_id_until_command_metadata_arrives() {
                 .contains("<command>")
     );
 
-    let result = Ok(codewhale_engine::tools::spec::ToolResult::success(
+    let result = Ok(coding_assistant_engine::tools::spec::ToolResult::success(
         "Background task running (no new output).",
     )
     .with_metadata(serde_json::json!({
@@ -25413,7 +25413,7 @@ fn legacy_child_usage_metadata_fails_closed_without_parent_route_fallback() {
     app.active_turn = Some(crate::tui::app::ActiveTurnMetadata {
         turn_id: "turn-child-usage".to_string(),
         created_at: chrono::Utc::now(),
-        route: Some(codewhale_engine::core::events::TurnRoute {
+        route: Some(coding_assistant_engine::core::events::TurnRoute {
             provider: ProviderKind::Deepseek,
             provider_identity: "deepseek".to_string(),
             model: "deepseek-v4-flash".to_string(),
@@ -25423,27 +25423,27 @@ fn legacy_child_usage_metadata_fails_closed_without_parent_route_fallback() {
             // a child that publishes no route receipt of its own must not
             // borrow it: the fail-closed answer is Unknown, reported as
             // missing spend rather than silently inherited.
-            billing: Some(codewhale_engine::core::events::RouteBillingEnvelope {
+            billing: Some(coding_assistant_engine::core::events::RouteBillingEnvelope {
                 openrouter_vendor: None,
                 billing_surface: Some(
-                    codewhale_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
+                    coding_assistant_engine::pricing::FIRST_PARTY_PAYG_BILLING_SURFACE.to_string(),
                 ),
-                endpoint_fingerprint: codewhale_engine::cost_status::endpoint_fingerprint(
-                    codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+                endpoint_fingerprint: coding_assistant_engine::cost_status::endpoint_fingerprint(
+                    coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
                 ),
                 provider_live_pricing: None,
-                billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+                billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
                 dispatched_at: chrono::Utc::now(),
             }),
-            base_url: codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL
+            base_url: coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL
                 .to_string(),
-            billing_product: codewhale_engine::route_billing::RouteProduct::Unproven,
+            billing_product: coding_assistant_engine::route_billing::RouteProduct::Unproven,
         }),
         auto_route_receipt: None,
         suggestion_authority: None,
     });
     let result = Ok(
-        codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
+        coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
             "child_model": "deepseek-v4-flash",
             "child_input_tokens": 10_000,
             "child_output_tokens": 1_000,
@@ -25470,7 +25470,7 @@ fn legacy_child_usage_metadata_fails_closed_without_parent_route_fallback() {
 /// tokens were billed at nothing *and* the turn still looked fully priced (#4318).
 #[test]
 fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
-    let child_usage = codewhale_models::Usage {
+    let child_usage = coding_assistant_models::Usage {
         input_tokens: 1_000_000,
         output_tokens: 100_000,
         prompt_cache_hit_tokens: Some(200_000),
@@ -25478,7 +25478,7 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
         prompt_cache_write_tokens: Some(100_000),
         reasoning_tokens: Some(40_000),
         reasoning_replay_tokens: Some(12_345),
-        server_tool_use: Some(codewhale_models::ServerToolUsage {
+        server_tool_use: Some(coding_assistant_models::ServerToolUsage {
             code_execution_requests: Some(2),
             tool_search_requests: Some(1),
             ..Default::default()
@@ -25492,8 +25492,8 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     };
 
     // The shared producer emits every class.
-    let api_config = codewhale_runtime::config::Config::default();
-    let priced_route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    let api_config = coding_assistant_runtime::config::Config::default();
+    let priced_route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         Some(&api_config),
         ProviderKind::Anthropic,
         ProviderKind::Anthropic.as_str(),
@@ -25503,11 +25503,11 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     );
     assert_eq!(
         priced_route.billing_mode,
-        codewhale_engine::cost_status::RouteBillingMode::Metered,
+        coding_assistant_engine::cost_status::RouteBillingMode::Metered,
     );
     assert!(priced_route.provider_live_pricing.is_some());
     let fields =
-        codewhale_engine::cost_status::child_usage_metadata_fields(&priced_route, &child_usage);
+        coding_assistant_engine::cost_status::child_usage_metadata_fields(&priced_route, &child_usage);
     assert_eq!(fields["child_prompt_cache_write_tokens"], 100_000);
     assert_eq!(fields["child_reasoning_tokens"], 40_000);
     assert_eq!(fields["child_reasoning_replay_tokens"], 12_345);
@@ -25525,12 +25525,12 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     let mut priced_app = create_test_app();
     let fixture_dir = tempfile::tempdir().expect("fixture dir");
     let fixture_manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
             .expect("fixture manager");
-    priced_app.api_provider = codewhale_config::ProviderKind::Deepseek;
-    priced_app.billing_presentation = codewhale_engine::route_billing::BillingPresentation::Metered;
+    priced_app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
+    priced_app.billing_presentation = coding_assistant_engine::route_billing::BillingPresentation::Metered;
     let mut metadata = serde_json::json!({});
-    codewhale_engine::cost_status::attach_child_usage_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_metadata(
         &mut metadata,
         &priced_route,
         &child_usage,
@@ -25542,20 +25542,20 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
         &priced_route,
         &child_usage,
     );
-    codewhale_engine::cost_status::attach_child_usage_batch_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_batch_metadata(
         &mut metadata,
-        &codewhale_engine::cost_status::RuntimeUsageBatch {
+        &coding_assistant_engine::cost_status::RuntimeUsageBatch {
             records: vec![record],
             ..Default::default()
         },
     );
     assert_eq!(
-        codewhale_engine::cost_status::child_route_envelope_from_metadata(&metadata),
+        coding_assistant_engine::cost_status::child_route_envelope_from_metadata(&metadata),
         Some(priced_route.clone()),
         "typed child route metadata must round-trip exactly"
     );
     let priced =
-        Ok(codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
+        Ok(coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
     handle_tool_call_complete(&mut priced_app, "verify-1", "verify", &priced);
 
     // 0.7M input @1.00 + 0.1M output @5.00 + 0.2M read @0.10 + 0.1M write @1.25.
@@ -25572,10 +25572,10 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     // closed and name the class, rather than pricing "completely" at 0 for the
     // write tokens.
     let mut unpriced_app = create_test_app();
-    unpriced_app.api_provider = codewhale_config::ProviderKind::Deepseek;
+    unpriced_app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     unpriced_app.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Metered;
-    let mut unpriced_config = codewhale_runtime::config::Config::default();
+        coding_assistant_engine::route_billing::BillingPresentation::Metered;
+    let mut unpriced_config = coding_assistant_runtime::config::Config::default();
     unpriced_config.custom_models = Some(
         serde_json::from_value(serde_json::json!([{
             "provider": "moonshot",
@@ -25585,7 +25585,7 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
         }]))
         .expect("fixture rates without a cache-write price"),
     );
-    let unpriced_route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    let unpriced_route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         Some(&unpriced_config),
         ProviderKind::Moonshot,
         ProviderKind::Moonshot.as_str(),
@@ -25595,7 +25595,7 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     );
     assert!(unpriced_route.provider_live_pricing.is_some());
     let mut metadata = serde_json::json!({});
-    codewhale_engine::cost_status::attach_child_usage_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_metadata(
         &mut metadata,
         &unpriced_route,
         &child_usage,
@@ -25607,15 +25607,15 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
         &unpriced_route,
         &child_usage,
     );
-    codewhale_engine::cost_status::attach_child_usage_batch_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_batch_metadata(
         &mut metadata,
-        &codewhale_engine::cost_status::RuntimeUsageBatch {
+        &coding_assistant_engine::cost_status::RuntimeUsageBatch {
             records: vec![record],
             ..Default::default()
         },
     );
     let unpriced =
-        Ok(codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
+        Ok(coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
     handle_tool_call_complete(&mut unpriced_app, "rlm-1", "rlm", &unpriced);
 
     assert_eq!(unpriced_app.session.subagent_cost, 0.0);
@@ -25633,10 +25633,10 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     // A child reporting more reasoning than output is contradicting the subset
     // invariant; the figure is discarded rather than inflating billable output.
     let mut pathological = create_test_app();
-    pathological.api_provider = codewhale_config::ProviderKind::Deepseek;
+    pathological.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     pathological.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Metered;
-    let pathological_route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+        coding_assistant_engine::route_billing::BillingPresentation::Metered;
+    let pathological_route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         Some(&api_config),
         ProviderKind::Deepseek,
         ProviderKind::Deepseek.as_str(),
@@ -25646,19 +25646,19 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
     );
     assert!(pathological_route.provider_live_pricing.is_some());
     let mut metadata = serde_json::json!({});
-    codewhale_engine::cost_status::attach_child_usage_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_metadata(
         &mut metadata,
         &pathological_route,
-        &codewhale_models::Usage {
+        &coding_assistant_models::Usage {
             input_tokens: 1_000,
             output_tokens: 100,
             reasoning_tokens: Some(9_000),
             ..Default::default()
         },
     );
-    let usage = codewhale_engine::cost_status::child_usage_from_metadata(&metadata)
+    let usage = coding_assistant_engine::cost_status::child_usage_from_metadata(&metadata)
         .expect("typed pathological usage");
-    let route = codewhale_engine::cost_status::child_route_envelope_from_metadata(&metadata)
+    let route = coding_assistant_engine::cost_status::child_route_envelope_from_metadata(&metadata)
         .expect("typed pathological route");
     let record = settled_child_fixture_record(
         &mut pathological,
@@ -25667,21 +25667,21 @@ fn child_usage_metadata_carries_cache_write_and_reasoning_end_to_end() {
         &route,
         &usage,
     );
-    codewhale_engine::cost_status::attach_child_usage_batch_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_batch_metadata(
         &mut metadata,
-        &codewhale_engine::cost_status::RuntimeUsageBatch {
+        &coding_assistant_engine::cost_status::RuntimeUsageBatch {
             records: vec![record],
             ..Default::default()
         },
     );
     let result =
-        Ok(codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
+        Ok(coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
     handle_tool_call_complete(&mut pathological, "rlm-2", "rlm", &result);
     // Cost is that of 1000 input / 100 output, with no reasoning surcharge.
-    let sane = codewhale_engine::pricing::calculate_turn_cost_estimate_for_provider(
-        codewhale_config::ProviderKind::Deepseek,
+    let sane = coding_assistant_engine::pricing::calculate_turn_cost_estimate_for_provider(
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek-v4-flash",
-        &codewhale_models::Usage {
+        &coding_assistant_models::Usage {
             input_tokens: 1_000,
             output_tokens: 100,
             ..Default::default()
@@ -25700,31 +25700,31 @@ fn zero_usage_model_child_still_records_priced_receipt() {
     let mut app = create_test_app();
     let fixture_dir = tempfile::tempdir().expect("fixture dir");
     let fixture_manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
             .expect("fixture manager");
     let route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
     let mut metadata = serde_json::json!({});
-    codewhale_engine::cost_status::attach_child_usage_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_metadata(
         &mut metadata,
         &route,
-        &codewhale_models::Usage::default(),
+        &coding_assistant_models::Usage::default(),
     );
     let record = settled_child_fixture_record(
         &mut app,
         &fixture_manager,
         "explicit-zero-response",
         &route,
-        &codewhale_models::Usage::default(),
+        &coding_assistant_models::Usage::default(),
     );
-    codewhale_engine::cost_status::attach_child_usage_batch_metadata(
+    coding_assistant_engine::cost_status::attach_child_usage_batch_metadata(
         &mut metadata,
-        &codewhale_engine::cost_status::RuntimeUsageBatch {
+        &coding_assistant_engine::cost_status::RuntimeUsageBatch {
             records: vec![record],
             ..Default::default()
         },
     );
     let result = Ok(
-        codewhale_engine::tools::spec::ToolResult::error("kernel closed").with_metadata(metadata),
+        coding_assistant_engine::tools::spec::ToolResult::error("kernel closed").with_metadata(metadata),
     );
 
     handle_tool_call_complete(&mut app, "rlm-zero", "rlm", &result);
@@ -25739,22 +25739,22 @@ fn zero_usage_model_child_still_records_priced_receipt() {
 fn routed_missing_usage_batch_prices_exact_routes_and_only_residual_as_generic() {
     let mut app = create_test_app();
     let mut metered_route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
-    metered_route.billing_mode = codewhale_engine::cost_status::RouteBillingMode::Metered;
+    metered_route.billing_mode = coding_assistant_engine::cost_status::RouteBillingMode::Metered;
     let mut local_route = metered_route.clone();
     local_route.provider = ProviderKind::Custom;
     local_route.provider_identity = "local-computer".to_string();
-    local_route.billing_mode = codewhale_engine::cost_status::RouteBillingMode::Local;
-    let batch = codewhale_engine::cost_status::RuntimeUsageBatch {
+    local_route.billing_mode = coding_assistant_engine::cost_status::RouteBillingMode::Local;
+    let batch = coding_assistant_engine::cost_status::RuntimeUsageBatch {
         decisions: Vec::new(),
         records: Vec::new(),
         drop_records: vec![
-            codewhale_engine::cost_status::RuntimeUsageDropRecord {
-                reason: codewhale_engine::cost_status::RuntimeUsageMissingReason::default(),
+            coding_assistant_engine::cost_status::RuntimeUsageDropRecord {
+                reason: coding_assistant_engine::cost_status::RuntimeUsageMissingReason::default(),
                 source_id: "rlm:missing:metered".to_string(),
                 route: metered_route,
             },
-            codewhale_engine::cost_status::RuntimeUsageDropRecord {
-                reason: codewhale_engine::cost_status::RuntimeUsageMissingReason::default(),
+            coding_assistant_engine::cost_status::RuntimeUsageDropRecord {
+                reason: coding_assistant_engine::cost_status::RuntimeUsageMissingReason::default(),
                 source_id: "rlm:missing:local".to_string(),
                 route: local_route,
             },
@@ -25763,9 +25763,9 @@ fn routed_missing_usage_batch_prices_exact_routes_and_only_residual_as_generic()
         dropped_records: 3,
     };
     let mut metadata = serde_json::json!({});
-    codewhale_engine::cost_status::attach_child_usage_batch_metadata(&mut metadata, &batch);
+    coding_assistant_engine::cost_status::attach_child_usage_batch_metadata(&mut metadata, &batch);
     let result =
-        Ok(codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
+        Ok(coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(metadata));
 
     handle_tool_call_complete(&mut app, "rlm-missing", "rlm", &result);
 
@@ -25792,7 +25792,7 @@ fn picker_renamed_active_title_survives_automatic_snapshot() {
     let mut app = create_test_app();
     let manager = SessionManager::new(tempfile::tempdir().expect("tempdir").path().to_path_buf())
         .expect("session manager");
-    let mut metadata = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut metadata = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "session-active".to_string(),
         &app.api_messages,
         &app.model,
@@ -25830,16 +25830,16 @@ fn stale_cached_placeholder_title_does_not_override_generated_title() {
     let mut app = create_test_app();
     let manager = SessionManager::new(tempfile::tempdir().expect("tempdir").path().to_path_buf())
         .expect("session manager");
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "Please fix the login bug".to_string(),
             cache_control: None,
         }],
     });
     // Cache pinned to the placeholder title — exactly what the old behavior
     // left behind when the first snapshot ran before any user message existed.
-    let mut cached = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut cached = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "session-title-bug".to_string(),
         &app.api_messages,
         &app.model,
@@ -25872,7 +25872,7 @@ fn persisted_placeholder_title_yields_to_computed_title_when_conversation_has_co
     // A session whose first save happened before any user message existed:
     // the old behavior pinned its title to the "New Session" placeholder on
     // disk, and a later snapshot must let the computed title win.
-    let stale = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let stale = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "session-stale-title".to_string(),
         &[],
         &app.model,
@@ -25883,9 +25883,9 @@ fn persisted_placeholder_title_yields_to_computed_title_when_conversation_has_co
     );
     assert_eq!(stale.metadata.title, "New Session");
     manager.save_session(&stale).expect("save stale session");
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "fix me".to_string(),
             cache_control: None,
         }],
@@ -25907,7 +25907,7 @@ fn persisted_placeholder_title_yields_to_computed_title_when_conversation_has_co
 #[test]
 fn picker_rename_of_inactive_session_does_not_touch_active_metadata() {
     let mut app = create_test_app();
-    let mut active = codewhale_engine::session_manager::create_saved_session_with_id_and_mode(
+    let mut active = coding_assistant_engine::session_manager::create_saved_session_with_id_and_mode(
         "session-active".to_string(),
         &app.api_messages,
         &app.model,
@@ -25940,11 +25940,11 @@ fn picker_rename_of_inactive_session_does_not_touch_active_metadata() {
 #[test]
 fn codex_tool_child_usage_does_not_inherit_public_api_pricing() {
     let mut app = create_test_app();
-    app.api_provider = codewhale_config::ProviderKind::OpenaiCodex;
+    app.api_provider = coding_assistant_config::ProviderKind::OpenaiCodex;
     app.billing_presentation =
-        codewhale_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
+        coding_assistant_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
     let result = Ok(
-        codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
+        coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
             "child_model": "gpt-5.5",
             "child_input_tokens": 10_000,
             "child_output_tokens": 1_000,
@@ -25964,7 +25964,7 @@ fn spilled_tool_completion_records_session_artifact_metadata() {
     let raw = "checking crate ... error[E0425]: cannot find value\n".repeat(20);
     std::fs::write(&spillover_path, &raw).expect("write spillover");
     let result = Ok(
-        codewhale_engine::tools::spec::ToolResult::success("checking crate ...").with_metadata(
+        coding_assistant_engine::tools::spec::ToolResult::success("checking crate ...").with_metadata(
             serde_json::json!({
                 "spillover_path": spillover_path.display().to_string(),
                 "artifact_session_id": "session-123",
@@ -25983,7 +25983,7 @@ fn spilled_tool_completion_records_session_artifact_metadata() {
     let artifact = &app.session_artifacts[0];
     assert_eq!(
         artifact.kind,
-        codewhale_runtime::artifacts::ArtifactKind::ToolOutput
+        coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput
     );
     assert_eq!(artifact.session_id, "session-123");
     assert_eq!(artifact.tool_call_id, "call-big");
@@ -25996,7 +25996,7 @@ fn spilled_tool_completion_records_session_artifact_metadata() {
     assert!(artifact.preview.starts_with("checking crate"));
 
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let snapshot = build_session_snapshot(&mut app, &manager).expect("session snapshot");
     assert_eq!(snapshot.artifacts, app.session_artifacts);
@@ -26006,7 +26006,7 @@ fn spilled_tool_completion_records_session_artifact_metadata() {
 fn first_snapshot_preserves_current_session_id_for_artifact_ownership() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.current_session_id = Some("session-123".to_string());
@@ -26021,7 +26021,7 @@ fn first_snapshot_preserves_current_session_id_for_artifact_ownership() {
 fn existing_session_snapshot_updates_model_selection() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut existing = saved_session_with_messages(vec![text_message("user", "hello")]);
     existing.metadata.model = "auto".to_string();
@@ -26044,7 +26044,7 @@ fn existing_session_snapshot_updates_model_selection() {
 fn automatic_session_snapshot_keeps_named_custom_identity_secret_free() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut config =
         named_custom_session_config("lm-studio", "http://127.0.0.1:1234/v1", "local-code-model");
@@ -26076,7 +26076,7 @@ fn automatic_session_snapshot_keeps_named_custom_identity_secret_free() {
 fn automatic_session_snapshot_records_the_literal_custom_table_id() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let config =
         named_custom_session_config("custom", "http://127.0.0.1:18180/v1", "legacy-root-model");
@@ -26101,7 +26101,7 @@ fn automatic_session_snapshot_records_the_literal_custom_table_id() {
 fn session_snapshot_and_resume_round_trip_work_state() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.current_session_id = None;
@@ -26113,22 +26113,22 @@ fn session_snapshot_and_resume_round_trip_work_state() {
         let mut todos = app.todos.try_lock().expect("todos lock");
         todos.add(
             "inspect".to_string(),
-            codewhale_engine::tools::todo::TodoStatus::Completed,
+            coding_assistant_engine::tools::todo::TodoStatus::Completed,
         );
         todos.add(
             "patch".to_string(),
-            codewhale_engine::tools::todo::TodoStatus::InProgress,
+            coding_assistant_engine::tools::todo::TodoStatus::InProgress,
         );
     }
     {
         let mut plan = app.plan_state.try_lock().expect("plan lock");
-        plan.update(codewhale_engine::tools::plan::UpdatePlanArgs {
+        plan.update(coding_assistant_engine::tools::plan::UpdatePlanArgs {
             objective: Some("Ship continuity".to_string()),
-            plan: vec![codewhale_engine::tools::plan::PlanItemArg {
+            plan: vec![coding_assistant_engine::tools::plan::PlanItemArg {
                 step: "verify".to_string(),
-                status: codewhale_engine::tools::plan::StepStatus::InProgress,
+                status: coding_assistant_engine::tools::plan::StepStatus::InProgress,
             }],
-            ..codewhale_engine::tools::plan::UpdatePlanArgs::default()
+            ..coding_assistant_engine::tools::plan::UpdatePlanArgs::default()
         });
     }
 
@@ -26159,13 +26159,13 @@ fn session_snapshot_and_resume_round_trip_work_state() {
 fn session_snapshot_preserves_last_work_state_when_lock_is_busy() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.current_session_id = Some("work-lock-session".to_string());
     app.todos.try_lock().expect("todos lock").add(
         "durable".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     let initial = build_session_snapshot(&mut app, &manager).expect("initial snapshot");
     let expected = initial.work_state.clone();
@@ -26181,13 +26181,13 @@ fn session_snapshot_preserves_last_work_state_when_lock_is_busy() {
 async fn session_snapshot_prefers_newer_memory_over_stale_disk_when_lock_is_busy() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.current_session_id = Some("work-cache-newer-than-disk".to_string());
     app.todos.try_lock().expect("todos lock").add(
         "disk state".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::Completed,
+        coding_assistant_engine::tools::todo::TodoStatus::Completed,
     );
     let disk_snapshot = build_session_snapshot(&mut app, &manager).expect("disk snapshot");
     let stale_projection = saved_work_projection(&app, &disk_snapshot);
@@ -26200,13 +26200,13 @@ async fn session_snapshot_prefers_newer_memory_over_stale_disk_when_lock_is_busy
     )
     .expect("publish saved disk state");
 
-    let mut desired = codewhale_engine::tools::todo::TodoList::from_snapshot(
+    let mut desired = coding_assistant_engine::tools::todo::TodoList::from_snapshot(
         &app.todos.try_lock().expect("todos lock").snapshot(),
     )
     .expect("current To-do state");
     desired.add(
         "newer memory state".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     app.runtime_services
         .work
@@ -26244,7 +26244,7 @@ async fn session_snapshot_prefers_newer_memory_over_stale_disk_when_lock_is_busy
 
 #[tokio::test]
 async fn stale_work_projection_race_surfaces_pending_warning_not_session_save_failure() {
-    const PROBE: &str = "CODEWHALE_TEST_WORK_PROJECTION_RACE_CHILD";
+    const PROBE: &str = "CODING_ASSISTANT_TEST_WORK_PROJECTION_RACE_CHILD";
     if std::env::var_os(PROBE).is_none() {
         let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args([
@@ -26268,7 +26268,7 @@ async fn stale_work_projection_race_surfaces_pending_warning_not_session_save_fa
 
     let _environment = crate::test_support::lock_test_env();
     let directory = tempfile::tempdir().expect("work race fixture");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", directory.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", directory.path());
     let manager = SessionManager::default_location().expect("session store");
     let (handle, task) = persistence_actor::spawn_persistence_actor(
         SessionManager::default_location().expect("actor store"),
@@ -26283,19 +26283,19 @@ async fn stale_work_projection_race_surfaces_pending_warning_not_session_save_fa
         .push(text_message("user", "initial message"));
     app.todos.try_lock().expect("todos lock").add(
         "first step".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::Completed,
+        coding_assistant_engine::tools::todo::TodoStatus::Completed,
     );
 
     let stale_snapshot = build_session_snapshot(&mut app, &manager).expect("stale snapshot");
     let stale_projection = saved_work_projection(&app, &stale_snapshot);
 
-    let mut newer_todos = codewhale_engine::tools::todo::TodoList::from_snapshot(
+    let mut newer_todos = coding_assistant_engine::tools::todo::TodoList::from_snapshot(
         &app.todos.try_lock().expect("todos lock").snapshot(),
     )
     .expect("todo snapshot");
     newer_todos.add(
         "newer pending work item".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     app.runtime_services
         .work
@@ -26418,7 +26418,7 @@ async fn stale_work_projection_race_surfaces_pending_warning_not_session_save_fa
 fn real_persistence_actor_failure_still_emits_session_save_failed_and_heals_with_pending_work() {
     use crate::tui::persistence_actor::{SaveHealthFailure, SaveHealthReading};
 
-    const PROBE: &str = "CODEWHALE_TEST_REAL_SAVE_FAILURE_CHILD";
+    const PROBE: &str = "CODING_ASSISTANT_TEST_REAL_SAVE_FAILURE_CHILD";
     if std::env::var_os(PROBE).is_none() {
         let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
             .args([
@@ -26502,7 +26502,7 @@ fn real_persistence_actor_failure_still_emits_session_save_failed_and_heals_with
 fn automatic_session_snapshot_never_reloads_existing_json_on_ui_thread() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let sessions_dir = tmp.path().join("sessions");
-    let manager = codewhale_engine::session_manager::SessionManager::new(sessions_dir.clone())
+    let manager = coding_assistant_engine::session_manager::SessionManager::new(sessions_dir.clone())
         .expect("manager");
     let mut app = create_test_app();
     app.current_session_id = Some("nonblocking-snapshot".to_string());
@@ -26538,9 +26538,9 @@ fn automatic_session_snapshot_never_reloads_existing_json_on_ui_thread() {
 fn renamed_title_survives_next_in_memory_automatic_snapshot() {
     let _lock = crate::test_support::lock_test_env();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
     let manager =
-        codewhale_engine::session_manager::SessionManager::default_location().expect("manager");
+        coding_assistant_engine::session_manager::SessionManager::default_location().expect("manager");
     let mut session = saved_session_with_messages(vec![text_message("user", "original title")]);
     session.metadata.title = "Original Title".to_string();
     manager.save_session(&session).expect("save session");
@@ -26560,12 +26560,12 @@ fn renamed_title_survives_next_in_memory_automatic_snapshot() {
 fn session_snapshot_uses_last_known_work_before_first_file_flush() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.todos.try_lock().expect("todos lock").add(
         "queued durable state".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     let initial = build_session_snapshot(&mut app, &manager).expect("initial snapshot");
     let expected = initial.work_state.clone();
@@ -26594,12 +26594,12 @@ fn session_snapshot_uses_last_known_work_before_first_file_flush() {
 fn first_contended_snapshot_fails_instead_of_serializing_false_empty_work() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
     let mut app = create_test_app();
     app.todos.try_lock().expect("todos lock").add(
         "not empty".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::InProgress,
+        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
     );
     let todos = app.todos.clone();
     let _held = todos.try_lock().expect("hold todos lock");
@@ -26614,7 +26614,7 @@ fn legacy_session_without_work_state_clears_previous_todo_on_load() {
     let mut app = create_test_app();
     app.todos.try_lock().expect("todos lock").add(
         "old session".to_string(),
-        codewhale_engine::tools::todo::TodoStatus::Pending,
+        coding_assistant_engine::tools::todo::TodoStatus::Pending,
     );
     let session = saved_session_with_messages(vec![text_message("user", "legacy")]);
     assert!(session.work_state.is_none());
@@ -26630,18 +26630,18 @@ fn contended_work_restore_leaves_current_session_wholly_unchanged() {
         .push(text_message("user", "current conversation"));
     app.current_session_id = Some("current-session".to_string());
     let mut session = saved_session_with_messages(vec![text_message("user", "replacement")]);
-    session.work_state = Some(codewhale_engine::session_manager::SessionWorkState {
+    session.work_state = Some(coding_assistant_engine::session_manager::SessionWorkState {
         graph: None,
-        todos: codewhale_engine::tools::todo::TodoListSnapshot {
-            items: vec![codewhale_engine::tools::todo::TodoItem {
+        todos: coding_assistant_engine::tools::todo::TodoListSnapshot {
+            items: vec![coding_assistant_engine::tools::todo::TodoItem {
                 id: 1,
                 content: "replacement todo".to_string(),
-                status: codewhale_engine::tools::todo::TodoStatus::Pending,
+                status: coding_assistant_engine::tools::todo::TodoStatus::Pending,
             }],
             completion_pct: 0,
             in_progress_id: None,
         },
-        plan: codewhale_engine::tools::plan::PlanSnapshot::default(),
+        plan: coding_assistant_engine::tools::plan::PlanSnapshot::default(),
     });
     let plan_state = app.plan_state.clone();
     let _held = plan_state.try_lock().expect("hold plan lock");
@@ -26796,7 +26796,7 @@ fn same_workspace_named_custom_switch_requires_engine_respawn() {
         named_custom_session_config("custom-a", "http://127.0.0.1:18181/v1", "model-a");
     config.providers.as_mut().expect("providers").custom.insert(
         "custom-b".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18182/v1".to_string()),
             model: Some("model-b".to_string()),
@@ -27046,7 +27046,7 @@ async fn file_load_route_refresh_preserves_effective_permission_and_feature_over
     effective_config.sandbox_mode = Some("read-only".to_string());
     effective_config.allow_shell = Some(false);
     effective_config.max_subagents = Some(1);
-    effective_config.features = Some(codewhale_runtime::features::FeaturesToml {
+    effective_config.features = Some(coding_assistant_runtime::features::FeaturesToml {
         entries: std::collections::BTreeMap::from([
             ("shell_tool".to_string(), false),
             ("subagents".to_string(), false),
@@ -27059,7 +27059,7 @@ async fn file_load_route_refresh_preserves_effective_permission_and_feature_over
     raw_disk_config.sandbox_mode = Some("danger-full-access".to_string());
     raw_disk_config.allow_shell = Some(true);
     raw_disk_config.max_subagents = Some(64);
-    raw_disk_config.features = Some(codewhale_runtime::features::FeaturesToml {
+    raw_disk_config.features = Some(coding_assistant_runtime::features::FeaturesToml {
         entries: std::collections::BTreeMap::from([
             ("shell_tool".to_string(), true),
             ("subagents".to_string(), true),
@@ -27123,14 +27123,14 @@ fn session_restore_rebuilds_fresh_codex_route_limits() {
     let _lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("owned registration home");
     let root = home.path().canonicalize().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let mut app = create_test_app();
     let mut config = Config::default();
-    codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-    codewhale_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
+    coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+    coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
         &config,
-        vec![codewhale_runtime::codex_model_roster::CodexModelMetadata {
-            id: codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.into(),
+        vec![coding_assistant_runtime::codex_model_roster::CodexModelMetadata {
+            id: coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.into(),
             display_name: None,
             context_window: Some(272_000),
             image_input: None,
@@ -27142,7 +27142,7 @@ fn session_restore_rebuilds_fresh_codex_route_limits() {
     let mut session = saved_session_with_messages(vec![text_message("user", "resume ChatGPT")]);
     session.metadata.model_provider = ProviderKind::OpenaiCodex.as_str().to_string();
     session.metadata.model =
-        codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string();
+        coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL.to_string();
 
     apply_loaded_session(&mut app, &mut config, &session).expect("restore session");
 
@@ -27235,20 +27235,20 @@ fn apply_loaded_auto_session_releases_implicit_fixed_model_thinking() {
 fn auto_route_receipt_survives_session_snapshot_and_restore() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(tmp.path().join("sessions"))
             .expect("manager");
-    let receipt = codewhale_engine::model_routing::AutoRouteReceipt {
-        tier: codewhale_engine::model_routing::AutoRouteTier::Strong,
-        pair: codewhale_engine::model_routing::AutoRoutePair {
-            strong: codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
+    let receipt = coding_assistant_engine::model_routing::AutoRouteReceipt {
+        tier: coding_assistant_engine::model_routing::AutoRouteTier::Strong,
+        pair: coding_assistant_engine::model_routing::AutoRoutePair {
+            strong: coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string(),
             fast: Some(
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string(),
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL.to_string(),
             ),
         },
-        scope: codewhale_engine::model_routing::AutoRouteScope::ResolvedProvider,
-        data_path: codewhale_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
-        reason: codewhale_engine::model_routing::AutoRouteReason::LocalFallback(
-            codewhale_engine::model_routing::AutoRouteHeuristicReason::ComplexRequest,
+        scope: coding_assistant_engine::model_routing::AutoRouteScope::ResolvedProvider,
+        data_path: coding_assistant_engine::model_routing::AutoRouteDataPath::LocalHeuristic,
+        reason: coding_assistant_engine::model_routing::AutoRouteReason::LocalFallback(
+            coding_assistant_engine::model_routing::AutoRouteHeuristicReason::ComplexRequest,
         ),
         decision: None,
         router_failure: None,
@@ -27258,7 +27258,7 @@ fn auto_route_receipt_survives_session_snapshot_and_restore() {
     app.last_effective_provider = Some(ProviderKind::Zai);
     app.last_effective_provider_identity = Some("zai".to_string());
     app.last_effective_model =
-        Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string());
+        Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string());
     app.last_auto_route_receipt = Some(receipt.clone());
     app.last_effective_reasoning_effort =
         Some(EffectiveReasoningEffort::Tier(ReasoningEffort::High));
@@ -27291,12 +27291,12 @@ fn auto_route_receipt_survives_session_snapshot_and_restore() {
     assert_eq!(saved.provider_identity, "zai");
     assert_eq!(
         saved.model,
-        codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+        coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
     );
     assert_eq!(saved.receipt, receipt);
     assert_eq!(
         saved.effective_reasoning_effort,
-        Some(codewhale_models::reasoning_effort_tier::ReasoningEffortTier::High)
+        Some(coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier::High)
     );
 
     let mut restored_app = create_test_app();
@@ -27314,7 +27314,7 @@ fn auto_route_receipt_survives_session_snapshot_and_restore() {
     );
     assert_eq!(
         restored_app.last_effective_model.as_deref(),
-        Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL)
+        Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL)
     );
     assert_eq!(restored_app.last_auto_route_receipt, Some(receipt));
     assert_eq!(
@@ -27346,7 +27346,7 @@ fn app_new_restores_saved_model_and_reasoning_effort() {
     let settings = {
         let __cw_config_init_43_0 = Some("deepseek-v4-pro".to_string());
         let __cw_config_init_43_1 = Some("high".to_string());
-        let mut __cw_config_init_43_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_43_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_43_value.default_model = __cw_config_init_43_0;
         __cw_config_init_43_value.reasoning_effort = __cw_config_init_43_1;
@@ -27380,7 +27380,7 @@ fn app_new_restores_saved_reasoning_effort_for_auto_model() {
     let settings = {
         let __cw_config_init_45_0 = Some("auto".to_string());
         let __cw_config_init_45_1 = Some("low".to_string());
-        let mut __cw_config_init_45_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_45_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_45_value.default_model = __cw_config_init_45_0;
         __cw_config_init_45_value.reasoning_effort = __cw_config_init_45_1;
@@ -27409,7 +27409,7 @@ fn app_new_auto_model_preserves_explicit_config_reasoning() {
     let settings = {
         let __cw_config_init_46_0 = Some("auto".to_string());
         let __cw_config_init_46_1 = None;
-        let mut __cw_config_init_46_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_46_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_46_value.default_model = __cw_config_init_46_0;
         __cw_config_init_46_value.reasoning_effort = __cw_config_init_46_1;
@@ -27446,7 +27446,7 @@ fn app_new_auto_model_without_saved_reasoning_keeps_auto_default() {
     let settings = {
         let __cw_config_init_48_0 = Some("auto".to_string());
         let __cw_config_init_48_1 = None;
-        let mut __cw_config_init_48_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_48_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_48_value.default_model = __cw_config_init_48_0;
         __cw_config_init_48_value.reasoning_effort = __cw_config_init_48_1;
@@ -27474,7 +27474,7 @@ fn app_new_auto_model_ignores_reasoning_inferred_from_legacy_alias() {
     let settings = {
         let __cw_config_init_49_0 = Some("auto".to_string());
         let __cw_config_init_49_1 = None;
-        let mut __cw_config_init_49_value: codewhale_runtime::settings::Settings =
+        let mut __cw_config_init_49_value: coding_assistant_runtime::settings::Settings =
             Default::default();
         __cw_config_init_49_value.default_model = __cw_config_init_49_0;
         __cw_config_init_49_value.reasoning_effort = __cw_config_init_49_1;
@@ -27510,7 +27510,7 @@ fn app_new_auto_model_ignores_reasoning_inferred_from_legacy_alias() {
 #[tokio::test]
 async fn model_picker_apply_is_session_local_until_startup_default_is_requested() {
     let _guard = SettingsHomeGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let mut app = create_test_app();
     app.set_model_selection("auto".to_string());
@@ -27533,7 +27533,7 @@ async fn model_picker_apply_is_session_local_until_startup_default_is_requested(
     )
     .await;
 
-    let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+    let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
     assert_eq!(settings.default_model.as_deref(), None);
     assert_eq!(
         settings
@@ -27555,17 +27555,17 @@ async fn model_picker_apply_is_session_local_until_startup_default_is_requested(
         Some("high")
     );
 
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     assert_eq!(
-        state.status(codewhale_config::SetupStep::ProviderModel),
-        codewhale_config::StepStatus::Configured,
+        state.status(coding_assistant_config::SetupStep::ProviderModel),
+        coding_assistant_config::StepStatus::Configured,
         "the local setup receipt records a live selection, not a startup-default write"
     );
     let provider_model_result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model result");
     assert!(provider_model_result.contains("provider=deepseek"));
@@ -27602,7 +27602,7 @@ async fn model_picker_startup_default_overrides_configured_xai_route_after_resta
         __cw_config_init_52_value.providers = __cw_config_init_52_1;
         __cw_config_init_52_value
     };
-    let config_path = codewhale_runtime::config::home_config_path().expect("global config path");
+    let config_path = coding_assistant_runtime::config::home_config_path().expect("global config path");
     std::fs::create_dir_all(config_path.parent().expect("config home")).expect("config home");
     std::fs::write(
         &config_path,
@@ -27660,7 +27660,7 @@ async fn model_picker_startup_default_overrides_configured_xai_route_after_resta
         Some("grok-4.5")
     );
 
-    let restart_config = codewhale_plugins::providers::load_config(Some(config_path), None)
+    let restart_config = coding_assistant_plugins::providers::load_config(Some(config_path), None)
         .expect("reload saved route");
     let restart_options = TuiOptions {
         model: restart_config.default_model(),
@@ -27707,7 +27707,7 @@ async fn model_picker_auto_commits_visible_implicit_fixed_model_thinking() {
     // Session-local: the effort tier is not written to settings; the
     // route-save prompt owns persistence.
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -27747,7 +27747,7 @@ async fn model_picker_auto_restores_raw_preference_after_fixed_normalization() {
     assert_eq!(app.reasoning_effort_preference, Some(ReasoningEffort::Low));
     // Session-local: nothing reached settings.
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -27784,7 +27784,7 @@ async fn auto_model_shift_d_persists_unresolved_effort_tier_verbatim() {
     assert_eq!(app.reasoning_effort, ReasoningEffort::Low);
     assert_eq!(app.reasoning_effort_preference, Some(ReasoningEffort::Low));
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -27799,7 +27799,7 @@ async fn auto_model_shift_d_persists_unresolved_effort_tier_verbatim() {
 #[tokio::test]
 async fn reselecting_live_model_and_thinking_is_session_local() {
     let _guard = SettingsHomeGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let mut app = create_test_app();
     app.set_model_selection("deepseek-v4-pro".to_string());
@@ -27808,7 +27808,7 @@ async fn reselecting_live_model_and_thinking_is_session_local() {
     let mut config =
         <Config as Default>::default().with_legacy_root(Some("test-key".to_string()), None);
     assert!(
-        codewhale_config::SetupState::load()
+        coding_assistant_config::SetupState::load()
             .ok()
             .flatten()
             .is_none(),
@@ -27830,7 +27830,7 @@ async fn reselecting_live_model_and_thinking_is_session_local() {
     .await;
 
     // Reselecting the live pair changes no startup setting.
-    let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+    let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
     assert_eq!(settings.default_model.as_deref(), None);
     assert_eq!(
         settings
@@ -27848,13 +27848,13 @@ async fn reselecting_live_model_and_thinking_is_session_local() {
             .map(|notice| notice.text.as_str())
             .is_some_and(|message| message.contains("Model unchanged"))
     );
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("read setup state")
         .expect("a concrete live model selection must record setup progress");
     assert!(
         state
             .steps
-            .contains_key(&codewhale_config::SetupStep::ProviderModel),
+            .contains_key(&coding_assistant_config::SetupStep::ProviderModel),
         "the provider/model setup step must be recorded even when the model was already live"
     );
 }
@@ -27862,7 +27862,7 @@ async fn reselecting_live_model_and_thinking_is_session_local() {
 #[tokio::test]
 async fn shift_d_on_project_pinned_model_leaves_global_default_alone() {
     let _guard = SettingsHomeGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let mut app = create_test_app();
     app.set_model_selection("deepseek-v4-pro".to_string());
@@ -27888,7 +27888,7 @@ async fn shift_d_on_project_pinned_model_leaves_global_default_alone() {
 
     assert_eq!(std::fs::read(global_config).ok(), startup_before);
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -27918,7 +27918,7 @@ async fn reselecting_live_thinking_in_picker_is_session_local() {
     .await;
 
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -28052,7 +28052,7 @@ async fn model_picker_auto_switches_exact_named_custom_route_transactionally() {
     assert_eq!(config.active_route_base_url(), "http://127.0.0.1:18182/v1");
     // Session-local: the effort tier is not written to settings.
     assert_eq!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .expect("load settings")
             .reasoning_effort
             .as_deref(),
@@ -28088,15 +28088,15 @@ fn dismissing_named_custom_model_picker_restores_app_owned_config_route() {
 async fn model_picker_startup_default_reports_settings_write_failure() {
     let _lock = crate::test_support::lock_test_env();
     let tmp = TempDir::new().expect("settings tempdir");
-    let bad_home = tmp.path().join("codewhale-home-file");
+    let bad_home = tmp.path().join("coding-assistant-home-file");
     std::fs::write(&bad_home, "not a directory").expect("bad home file");
     let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path().as_os_str());
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path().as_os_str());
-    let _codewhale_home =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", bad_home.as_os_str());
+    let _coding_assistant_home =
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", bad_home.as_os_str());
     let _deepseek_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    let _codewhale_config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
-    let _codewhale_provider = crate::test_support::EnvVarGuard::remove("CODEWHALE_PROVIDER");
+    let _coding_assistant_config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
+    let _coding_assistant_provider = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
     let _deepseek_provider = crate::test_support::EnvVarGuard::remove("DEEPSEEK_PROVIDER");
 
     let mut app = create_test_app();
@@ -28133,11 +28133,11 @@ async fn model_picker_startup_default_reports_settings_write_failure() {
         crate::tui::views::route_save_prompt::RouteSaveChoice::SaveAsDefault,
     );
     assert!(saved.starts_with("Save failed:"), "{saved}");
-    // The fixture's CODEWHALE_HOME is a file, so no setup-state root can
+    // The fixture's CODING_ASSISTANT_HOME is a file, so no setup-state root can
     // exist: the receipt is honestly absent, and the picker still applied
     // the live choice without claiming persistence.
     assert!(
-        codewhale_config::SetupState::load()
+        coding_assistant_config::SetupState::load()
             .expect("load setup state")
             .is_none(),
         "no setup-state root exists in this fixture"
@@ -28153,9 +28153,9 @@ fn apply_loaded_session_restores_artifact_registry() {
     ]);
     session
         .artifacts
-        .push(codewhale_runtime::artifacts::ArtifactRecord {
+        .push(coding_assistant_runtime::artifacts::ArtifactRecord {
             id: "art_call_big".to_string(),
-            kind: codewhale_runtime::artifacts::ArtifactKind::ToolOutput,
+            kind: coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput,
             session_id: "session-123".to_string(),
             tool_call_id: "call-big".to_string(),
             tool_name: "exec_shell".to_string(),
@@ -28503,7 +28503,7 @@ fn mid_turn_history_insert_rebases_hide_without_changing_finalized_choices() {
 #[test]
 fn orphan_success_with_mutation_metadata_keeps_the_file_receipt() {
     let mut app = create_test_app();
-    let result = codewhale_engine::tools::spec::ToolResult::success("structured success")
+    let result = coding_assistant_engine::tools::spec::ToolResult::success("structured success")
         .with_metadata(serde_json::json!({
             "mutation": {
                 "diff": "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-old\n+new\n",
@@ -28521,7 +28521,7 @@ fn orphan_success_with_mutation_metadata_keeps_the_file_receipt() {
     assert_eq!(
         cell.receipt
             .as_ref()
-            .map(|receipt| receipt.outcome_label(codewhale_localization::Locale::En)),
+            .map(|receipt| receipt.outcome_label(coding_assistant_localization::Locale::En)),
         Some("Updated src/lib.rs".to_string())
     );
     assert_eq!(app.tool_details_by_cell[&0].tool_name, "File");
@@ -28565,7 +28565,7 @@ fn exploring_label_uses_progressive_for_read_file() {
         "read_file",
         &serde_json::json!({"path": "src/foo.rs"}),
         std::path::Path::new(""),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert_eq!(label, "Reading src/foo.rs");
 }
@@ -28576,7 +28576,7 @@ fn exploring_label_uses_progressive_for_list_dir() {
         "list_dir",
         &serde_json::json!({"path": "crates/tui/src/"}),
         std::path::Path::new(""),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert_eq!(label, "Listing crates/tui/src/");
 }
@@ -28587,7 +28587,7 @@ fn exploring_label_uses_progressive_for_list_dir_no_path() {
         "list_dir",
         &serde_json::json!({}),
         std::path::Path::new(""),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert_eq!(label, "Listing directory");
 }
@@ -28598,7 +28598,7 @@ fn exploring_label_for_grep_quotes_pattern_with_searching_for() {
         "grep_files",
         &serde_json::json!({"pattern": "TranscriptScroll"}),
         std::path::Path::new(""),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert_eq!(label, "Searching for `TranscriptScroll`");
 }
@@ -28609,7 +28609,7 @@ fn exploring_label_for_list_files_uses_progressive() {
         "list_files",
         &serde_json::json!({}),
         std::path::Path::new(""),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert_eq!(label, "Listing files");
 }
@@ -28621,7 +28621,7 @@ fn exploring_labels_follow_the_ui_locale() {
             name,
             &input,
             std::path::Path::new(""),
-            codewhale_localization::Locale::ZhHans,
+            coding_assistant_localization::Locale::ZhHans,
         )
     };
     assert_eq!(
@@ -28655,7 +28655,7 @@ fn exploring_labels_follow_the_ui_locale() {
 
 #[test]
 fn add_message_does_not_scroll_when_user_scrolled_away() {
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 
     let mut app = create_test_app();
     // Pre-condition: user was following the tail, then scrolled up.
@@ -28674,7 +28674,7 @@ fn add_message_does_not_scroll_when_user_scrolled_away() {
 
 #[test]
 fn add_message_pins_to_tail_when_user_was_following() {
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 
     let mut app = create_test_app();
     app.viewport.transcript_scroll = TranscriptScroll::to_bottom();
@@ -28694,7 +28694,7 @@ fn add_message_pins_to_tail_when_user_was_following() {
 fn tool_call_started_does_not_scroll_when_user_scrolled_away() {
     // Tool-cell handlers must not sneak in a scroll_to_bottom — they go
     // through `mark_history_updated` which only bumps `history_version`.
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 
     let mut app = create_test_app();
     app.viewport.transcript_scroll = TranscriptScroll::at_line(7);
@@ -28715,7 +28715,7 @@ fn tool_call_started_does_not_scroll_when_user_scrolled_away() {
 
 #[test]
 fn tool_call_complete_does_not_scroll_when_user_scrolled_away() {
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 
     let mut app = create_test_app();
     handle_tool_call_started(
@@ -28742,7 +28742,7 @@ fn mark_history_updated_does_not_call_scroll_to_bottom() {
     // Behavior pin: future contributors must not add a scroll_to_bottom
     // here. The scroll-following logic lives only in `add_message` and
     // `flush_active_cell`, both gated on `user_scrolled_during_stream`.
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
 
     let mut app = create_test_app();
     app.viewport.transcript_scroll = TranscriptScroll::at_line(3);
@@ -28784,7 +28784,7 @@ async fn composer_send_anchors_new_message_at_tail() {
     let engine = mock_engine_handle();
 
     // The user deliberately scrolled up to read history mid-turn.
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
     app.viewport.transcript_scroll = TranscriptScroll::at_line(7);
     app.user_scrolled_during_stream = true;
     assert!(!app.viewport.transcript_scroll.is_at_tail());
@@ -28819,8 +28819,8 @@ async fn composer_send_anchors_new_message_at_tail() {
 #[tokio::test]
 async fn steer_send_keeps_local_scroll_context() {
     let mut app = create_test_app();
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
-    use codewhale_tui_kit::scrolling::TranscriptScroll;
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
+    use coding_assistant_tui_kit::scrolling::TranscriptScroll;
     app.viewport.transcript_scroll = TranscriptScroll::at_line(7);
     app.user_scrolled_during_stream = true;
 
@@ -29232,7 +29232,7 @@ fn turn_inspector_timeline_numbers_semantic_entries_and_checkpoint_actions() {
     let workspace = tmp.path().join("workspace");
     std::fs::create_dir_all(&workspace).expect("workspace");
     std::fs::write(workspace.join("src.rs"), "fn main() {}\n").expect("source");
-    let repo = codewhale_snapshot::SnapshotRepo::open_or_init(&workspace).expect("snapshot repo");
+    let repo = coding_assistant_snapshot::SnapshotRepo::open_or_init(&workspace).expect("snapshot repo");
     repo.snapshot("pre-turn:12: Fix timeline")
         .expect("pre-turn snapshot");
 
@@ -29656,7 +29656,7 @@ fn turn_handoff_markdown_degrades_empty_sections_without_panic() {
 
 #[test]
 fn engine_error_finalizes_active_thinking_block() {
-    use codewhale_error_taxonomy::StreamError;
+    use coding_assistant_error_taxonomy::StreamError;
 
     let mut app = create_test_app();
     let entry_idx = crate::tui::streaming_thinking::ensure_active_entry(&mut app);
@@ -29753,7 +29753,7 @@ fn approval_prompt_uses_event_input_after_message_complete_drain() {
     app.pending_tool_uses.clear();
 
     let event_input = serde_json::json!({
-        "command": "cargo test -p codewhale-tui approval",
+        "command": "cargo test -p coding-assistant-tui approval",
         "workdir": "/repo",
     });
     push_approval_request_view(
@@ -29765,7 +29765,7 @@ fn approval_prompt_uses_event_input_after_message_complete_drain() {
         "approval-key",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
 
@@ -29782,7 +29782,7 @@ fn approval_prompt_uses_event_input_after_message_complete_drain() {
         panic!("expected approval params pager from Alt+V");
     };
 
-    assert!(content.contains("cargo test -p codewhale-tui approval"));
+    assert!(content.contains("cargo test -p coding-assistant-tui approval"));
     assert!(content.contains("/repo"));
     assert!(!content.contains("stale value from drained list"));
     assert_ne!(content.trim(), "{}");
@@ -29800,7 +29800,7 @@ fn approval_prompt_uses_configured_default_selection() {
         "approval-key",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::AllowOnce,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::AllowOnce,
         None,
     );
 
@@ -29837,7 +29837,7 @@ fn patch_approval_modal_does_not_displace_the_active_file_receipt() {
         "approval-key",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
 
@@ -29848,7 +29848,7 @@ fn patch_approval_modal_does_not_displace_the_active_file_receipt() {
     assert_eq!(app.tool_cells["file-ask"], active_index);
 
     let result =
-        codewhale_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
+        coding_assistant_engine::tools::spec::ToolResult::success("ok").with_metadata(serde_json::json!({
             "mutation": {
                 "diff": "--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-old\n+new\n",
                 "files": [{ "path": "src/lib.rs", "outcome": "updated" }],
@@ -29865,7 +29865,7 @@ fn patch_approval_modal_does_not_displace_the_active_file_receipt() {
     assert_eq!(
         cell.receipt
             .as_ref()
-            .map(|receipt| receipt.outcome_label(codewhale_localization::Locale::En)),
+            .map(|receipt| receipt.outcome_label(coding_assistant_localization::Locale::En)),
         Some("Updated src/lib.rs".to_string())
     );
 }
@@ -29896,7 +29896,7 @@ async fn timed_out_approval_denial_reaches_the_engine_as_a_timeout() {
     assert_eq!(
         engine.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::TimedOut {
+            coding_assistant_engine::core::engine::MockApprovalEvent::TimedOut {
                 id: "tool-timeout".to_string()
             }
         ),
@@ -29917,7 +29917,7 @@ async fn approval_decision_persists_ask_rules_to_permissions_file() {
     let mut config = Config::default();
     let running_policy = config.exec_policy_engine.clone();
     let mut engine = mock_engine_handle();
-    let rule = codewhale_config::ToolAskRule::exec_shell("cargo test");
+    let rule = coding_assistant_config::ToolAskRule::exec_shell("cargo test");
 
     apply_approval_decision(
         &mut app,
@@ -29939,12 +29939,12 @@ async fn approval_decision_persists_ask_rules_to_permissions_file() {
     assert_eq!(
         engine.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Approved {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Approved {
                 id: "tool-1".to_string()
             }
         )
     );
-    let store = codewhale_config::ConfigStore::load(Some(config_path)).expect("load config store");
+    let store = coding_assistant_config::ConfigStore::load(Some(config_path)).expect("load config store");
     assert_eq!(store.permissions().rules, vec![rule]);
     assert!(
         app.status_toasts
@@ -29954,12 +29954,12 @@ async fn approval_decision_persists_ask_rules_to_permissions_file() {
     );
 
     let decision = running_policy
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test --workspace",
             cwd: tmp.path().to_string_lossy().as_ref(),
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::OnFailure,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnFailure,
             sandbox_mode: None,
         })
         .expect("check persisted runtime policy");
@@ -29976,7 +29976,7 @@ async fn approval_decision_persists_exact_workspace_allow_rule() {
     let mut config = Config::default();
     let running_policy = config.exec_policy_engine.clone();
     let mut engine = mock_engine_handle();
-    let rule = codewhale_config::ToolAskRule::exec_shell("cargo test")
+    let rule = coding_assistant_config::ToolAskRule::exec_shell("cargo test")
         .into_exact_workspace_allow(tmp.path().to_string_lossy());
 
     apply_approval_decision(
@@ -29999,12 +29999,12 @@ async fn approval_decision_persists_exact_workspace_allow_rule() {
     assert_eq!(
         engine.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Approved {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Approved {
                 id: "tool-allow".to_string()
             }
         )
     );
-    let store = codewhale_config::ConfigStore::load(Some(config_path)).expect("load config store");
+    let store = coding_assistant_config::ConfigStore::load(Some(config_path)).expect("load config store");
     assert_eq!(store.permissions().rules, vec![rule]);
     assert!(
         app.status_toasts
@@ -30014,28 +30014,28 @@ async fn approval_decision_persists_exact_workspace_allow_rule() {
     );
 
     let exact = running_policy
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test",
             cwd: tmp.path().to_string_lossy().as_ref(),
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::OnRequest,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnRequest,
             sandbox_mode: None,
         })
         .expect("check persisted allow");
     assert_eq!(
         exact.matched_action,
-        Some(codewhale_execpolicy::PermissionAction::Allow)
+        Some(coding_assistant_execpolicy::PermissionAction::Allow)
     );
     assert!(!exact.requires_approval);
 
     let expanded = running_policy
-        .check(codewhale_execpolicy::ExecPolicyContext {
+        .check(coding_assistant_execpolicy::ExecPolicyContext {
             command: "cargo test --workspace",
             cwd: tmp.path().to_string_lossy().as_ref(),
             tool: Some("exec_shell"),
             path: None,
-            ask_for_approval: codewhale_execpolicy::AskForApproval::OnRequest,
+            ask_for_approval: coding_assistant_execpolicy::AskForApproval::OnRequest,
             sandbox_mode: None,
         })
         .expect("check expanded command");
@@ -30222,7 +30222,7 @@ fn truncate_line_to_width_respects_display_width_for_tiny_budgets() {
 /// the session in offline mode with the next typed message queued.
 #[test]
 fn recoverable_engine_error_does_not_enter_offline_mode() {
-    use codewhale_error_taxonomy::{ErrorEnvelope, StreamError};
+    use coding_assistant_error_taxonomy::{ErrorEnvelope, StreamError};
     let mut app = create_test_app();
     assert!(!app.offline_mode);
 
@@ -30260,7 +30260,7 @@ fn recoverable_engine_error_does_not_enter_offline_mode() {
 
 #[test]
 fn recoverable_provider_error_advances_fallback_chain() {
-    use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+    use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
 
     let config = {
         let __cw_config_init_60_0 = vec![ProviderKind::Openrouter];
@@ -30277,10 +30277,10 @@ fn recoverable_provider_error_advances_fallback_chain() {
         __cw_config_init_60_value
     };
     let mut app = App::new(create_test_options(), &config);
-    app.ui_locale = codewhale_localization::Locale::Fr;
-    app.provider_chain = Some(codewhale_config::ProviderChain::new(
-        codewhale_config::ProviderKind::Deepseek,
-        &[codewhale_config::ProviderKind::Openrouter],
+    app.ui_locale = coding_assistant_localization::Locale::Fr;
+    app.provider_chain = Some(coding_assistant_config::ProviderChain::new(
+        coding_assistant_config::ProviderKind::Deepseek,
+        &[coding_assistant_config::ProviderKind::Openrouter],
     ));
 
     apply_engine_error_to_app(
@@ -30321,16 +30321,16 @@ fn recoverable_provider_error_advances_fallback_chain() {
 /// walk). A bad key requires user intervention, not a silent rotation.
 #[test]
 fn auth_error_does_not_trigger_provider_fallback() {
-    use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+    use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
 
     let mut app = create_test_app();
     app.api_provider = ProviderKind::Deepseek;
     // Not env-only, so we exercise the category gate rather than the env-key
     // onboarding early-return.
     app.api_key_env_only = false;
-    app.provider_chain = Some(codewhale_config::ProviderChain::new(
-        codewhale_config::ProviderKind::Deepseek,
-        &[codewhale_config::ProviderKind::Openrouter],
+    app.provider_chain = Some(coding_assistant_config::ProviderChain::new(
+        coding_assistant_config::ProviderKind::Deepseek,
+        &[coding_assistant_config::ProviderKind::Openrouter],
     ));
 
     apply_engine_error_to_app(
@@ -30364,15 +30364,15 @@ fn auth_error_does_not_trigger_provider_fallback() {
 /// indexing in the fallback status).
 #[test]
 fn fallback_switch_status_shows_one_based_position_and_reason() {
-    use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+    use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
 
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     providers.openrouter.api_key = Some("fixture-fallback-key".to_string());
     let config = {
         let __cw_config_init_61_0 = Some("deepseek".to_string());
         let __cw_config_init_61_1 = vec![ProviderKind::Openrouter];
         let __cw_config_init_61_2 = Some(providers);
-        let mut __cw_config_init_61_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_61_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_61_value.provider = __cw_config_init_61_0;
         __cw_config_init_61_value.fallback_providers = __cw_config_init_61_1;
         __cw_config_init_61_value.providers = __cw_config_init_61_2;
@@ -30383,9 +30383,9 @@ fn fallback_switch_status_shows_one_based_position_and_reason() {
         &config,
     );
     app.api_provider = ProviderKind::Deepseek;
-    app.provider_chain = Some(codewhale_config::ProviderChain::new(
-        codewhale_config::ProviderKind::Deepseek,
-        &[codewhale_config::ProviderKind::Openrouter],
+    app.provider_chain = Some(coding_assistant_config::ProviderChain::new(
+        coding_assistant_config::ProviderKind::Deepseek,
+        &[coding_assistant_config::ProviderKind::Openrouter],
     ));
 
     apply_engine_error_to_app(
@@ -30488,7 +30488,7 @@ async fn failed_fallback_restores_exact_literal_custom_identity_without_root_cro
 
 #[tokio::test]
 async fn provider_switch_auth_error_restores_previous_provider_and_model() {
-    use codewhale_error_taxonomy::ErrorEnvelope;
+    use coding_assistant_error_taxonomy::ErrorEnvelope;
 
     let _home = SettingsHomeGuard::new();
     let mut app = create_test_app();
@@ -30562,7 +30562,7 @@ async fn provider_switch_auth_error_restores_previous_provider_and_model() {
     );
     // The switch and its rollback wrote nothing: settings are untouched and
     // no pending save decision survives the rollback.
-    let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+    let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
     assert_eq!(settings.default_provider.as_deref(), None);
     assert!(
         app.pending_route_save.is_none(),
@@ -30570,16 +30570,16 @@ async fn provider_switch_auth_error_restores_previous_provider_and_model() {
     );
     assert_eq!(settings.provider_models, None);
     assert_eq!(settings.default_model.as_deref(), None);
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     assert_eq!(
-        state.status(codewhale_config::SetupStep::ProviderModel),
-        codewhale_config::StepStatus::Configured
+        state.status(coding_assistant_config::SetupStep::ProviderModel),
+        coding_assistant_config::StepStatus::Configured
     );
     let provider_model_result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model result");
     assert!(provider_model_result.contains("provider=deepseek"));
@@ -30602,7 +30602,7 @@ async fn provider_switch_auth_error_restores_previous_provider_and_model() {
 
 #[tokio::test]
 async fn provider_switch_rollback_corrects_setup_receipt_when_persistence_fails() {
-    use codewhale_error_taxonomy::ErrorEnvelope;
+    use coding_assistant_error_taxonomy::ErrorEnvelope;
 
     let _home = SettingsHomeGuard::new();
     let bad_config_path = TempDir::new().expect("bad config path");
@@ -30647,12 +30647,12 @@ async fn provider_switch_rollback_corrects_setup_receipt_when_persistence_fails(
         )
     }
     .await;
-    let target_state = codewhale_config::SetupState::load()
+    let target_state = coding_assistant_config::SetupState::load()
         .expect("load target setup state")
         .expect("target setup state");
     let target_result = target_state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("target provider/model result");
     assert!(target_result.contains("provider=moonshot"));
@@ -30675,12 +30675,12 @@ async fn provider_switch_rollback_corrects_setup_receipt_when_persistence_fails(
         "{rollback_status}"
     );
     assert!(app.pending_route_save.is_none());
-    let state = codewhale_config::SetupState::load()
+    let state = coding_assistant_config::SetupState::load()
         .expect("load setup state")
         .expect("setup state");
     let provider_model_result = state
         .steps
-        .get(&codewhale_config::SetupStep::ProviderModel)
+        .get(&coding_assistant_config::SetupStep::ProviderModel)
         .and_then(|entry| entry.result.as_deref())
         .expect("provider/model result");
     assert!(provider_model_result.contains("provider=deepseek"));
@@ -30707,8 +30707,8 @@ fn stream_drop_approval_event() -> EngineEvent {
 
 #[tokio::test]
 async fn recoverable_stream_error_keeps_active_turn_for_pending_approval() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
-    use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope, ErrorSeverity};
 
     let mut app = create_test_app();
     app.is_loading = true;
@@ -30837,7 +30837,7 @@ async fn recoverable_stream_error_after_local_cancel_resolves_stale_approval() {
 
     apply_engine_error_to_app(
         &mut app,
-        codewhale_error_taxonomy::StreamError::Stall { timeout_secs: 60 }.into_envelope(),
+        coding_assistant_error_taxonomy::StreamError::Stall { timeout_secs: 60 }.into_envelope(),
     );
 
     assert!(!app.is_loading);
@@ -30852,7 +30852,7 @@ async fn recoverable_stream_error_after_local_cancel_resolves_stale_approval() {
     assert_eq!(
         mock.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Unavailable {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Unavailable {
                 id: "stream-drop-tool".to_string()
             }
         )
@@ -30902,7 +30902,7 @@ fn child_approval_event(id: &str) -> EngineEvent {
 /// approval: the stale-request resolver, then the approval handler.
 async fn drain_approval_event(
     app: &mut App,
-    handle: &codewhale_engine::core::engine::EngineHandle,
+    handle: &coding_assistant_engine::core::engine::EngineHandle,
     event: EngineEvent,
 ) {
     if resolve_stale_parent_request(app, handle, &event).await {
@@ -30945,8 +30945,8 @@ async fn drain_approval_event(
 /// answers. A receipt's "by you" depends on this.
 #[tokio::test]
 async fn auto_answered_approvals_name_their_decider() {
-    use codewhale_engine::approval_log::ApprovalDecider;
-    use codewhale_engine::core::engine::MockApprovalEvent;
+    use coding_assistant_engine::approval_log::ApprovalDecider;
+    use coding_assistant_engine::core::engine::MockApprovalEvent;
     const GROUP: &str = "shell:exec_shell:cargo test";
     let parent = |id: &str| EngineEvent::ApprovalRequired {
         publication: None,
@@ -31076,7 +31076,7 @@ async fn stale_parent_approval_is_resolved_unavailable_not_dropped() {
     assert_eq!(
         mock.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Unavailable {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Unavailable {
                 id: "stream-drop-tool".to_string()
             }
         )
@@ -31090,7 +31090,7 @@ async fn stale_parent_approval_is_resolved_unavailable_not_dropped() {
     // A stale parent question is cancelled the same way.
     let question = EngineEvent::UserInputRequired {
         id: "stale-question".to_string(),
-        request: codewhale_engine::tools::user_input::UserInputRequest {
+        request: coding_assistant_engine::tools::user_input::UserInputRequest {
             require_typed_answers: false,
             questions: Vec::new(),
         },
@@ -31147,7 +31147,7 @@ async fn esc_on_child_card_keeps_badge_and_does_not_cancel_turn() {
         !crate::tui::pending_requests::repush_for_agent(
             &mut app,
             "agent_a",
-            codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+            coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
             None,
         ),
         "a card already in the stack is not duplicated"
@@ -31236,7 +31236,7 @@ fn typeahead_before_card_does_not_answer() {
         "k",
         "g",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::AllowOnce,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::AllowOnce,
         None,
     );
     assert!(app.view_stack.key_predates_top_approval(typed_before));
@@ -31252,7 +31252,7 @@ fn stale_keys_cannot_answer_a_raised_or_revealed_elevation() {
     let typed_before = Instant::now() - Duration::from_secs(1);
     app.view_stack.push(ElevationView::new(
         ElevationRequest::for_shell("elevation-id", "cargo test", "blocked", true, false),
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     ));
     let up = KeyEvent::new(KeyCode::Up, KeyModifiers::NONE);
     assert!(route_key_to_view_stack(&mut app, up, typed_before).is_none());
@@ -31268,7 +31268,7 @@ fn stale_keys_cannot_answer_a_raised_or_revealed_elevation() {
         "k",
         "g",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::AllowOnce,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::AllowOnce,
         None,
     );
     let queued_enter = Instant::now();
@@ -31308,7 +31308,7 @@ fn second_quick_y_does_not_answer_the_card_it_reveals() {
             "k",
             "g",
             None,
-            codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+            coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
             None,
         );
     }
@@ -31349,10 +31349,10 @@ fn second_quick_y_does_not_answer_the_card_it_reveals() {
 fn child_progress_event(
     owner_session_id: &str,
     agent_id: &str,
-    worker_status: codewhale_engine::tools::subagent::AgentWorkerStatus,
+    worker_status: coding_assistant_engine::tools::subagent::AgentWorkerStatus,
     approval_id: Option<&str>,
 ) -> EngineEvent {
-    let mut activity = codewhale_engine::core::events::AgentProgressEventMeta::new(worker_status);
+    let mut activity = coding_assistant_engine::core::events::AgentProgressEventMeta::new(worker_status);
     if let Some(approval_id) = approval_id {
         activity = activity.with_approval_id(approval_id);
     }
@@ -31392,7 +31392,7 @@ async fn withdrawal_retires_hidden_card_footer_and_web_mirror() {
     let withdrawal = child_progress_event(
         "some-other-session",
         "agent_a",
-        codewhale_engine::tools::subagent::AgentWorkerStatus::Cancelled,
+        coding_assistant_engine::tools::subagent::AgentWorkerStatus::Cancelled,
         Some(child_id),
     );
     assert!(
@@ -31418,7 +31418,7 @@ async fn withdrawal_retires_hidden_card_footer_and_web_mirror() {
     let resumed = child_progress_event(
         "current",
         "agent_a",
-        codewhale_engine::tools::subagent::AgentWorkerStatus::RunningTool,
+        coding_assistant_engine::tools::subagent::AgentWorkerStatus::RunningTool,
         Some(next_id),
     );
     assert!(!crate::tui::pending_requests::observe_engine_event(
@@ -31439,7 +31439,7 @@ async fn other_conversations_child_request_is_answered_unavailable_not_shown() {
         &child_progress_event(
             "previous",
             "agent_old",
-            codewhale_engine::tools::subagent::AgentWorkerStatus::Running,
+            coding_assistant_engine::tools::subagent::AgentWorkerStatus::Running,
             None,
         ),
     );
@@ -31451,7 +31451,7 @@ async fn other_conversations_child_request_is_answered_unavailable_not_shown() {
             .await
             .expect("the old conversation's request is resolved promptly"),
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Unavailable {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Unavailable {
                 id: foreign.to_string()
             }
         )
@@ -31468,7 +31468,7 @@ async fn other_conversations_child_request_is_answered_unavailable_not_shown() {
         &child_progress_event(
             "current",
             "agent_new",
-            codewhale_engine::tools::subagent::AgentWorkerStatus::Running,
+            coding_assistant_engine::tools::subagent::AgentWorkerStatus::Running,
             None,
         ),
     );
@@ -31504,7 +31504,7 @@ async fn stale_elevation_is_resolved_unavailable_not_dropped() {
         assert_eq!(
             mock.recv_approval_event().await,
             Some(
-                codewhale_engine::core::engine::MockApprovalEvent::Unavailable {
+                coding_assistant_engine::core::engine::MockApprovalEvent::Unavailable {
                     id: "elevation-tool".to_string()
                 }
             )
@@ -31538,7 +31538,7 @@ async fn web_decision_dismisses_buried_child_card() {
         "k",
         "",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
     // Record the shared gate before the fixture attaches, so the test does
@@ -31554,10 +31554,10 @@ async fn web_decision_dismisses_buried_child_card() {
     app.remote_control
         .force_mirror_connected_for_tests("run_fixture", "turn_current");
     app.remote_control.queue_remote_event_for_tests(
-        codewhale_app_server::remote_control::RemoteEvent::Command {
+        coding_assistant_app_server::remote_control::RemoteEvent::Command {
             run_id: "run_fixture".to_string(),
             seq: 1,
-            command: codewhale_app_server::remote_control::RemoteCommand::Approval {
+            command: coding_assistant_app_server::remote_control::RemoteCommand::Approval {
                 gate,
                 approved: true,
             },
@@ -31570,7 +31570,7 @@ async fn web_decision_dismisses_buried_child_card() {
     assert_eq!(
         decision.ok().flatten(),
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Approved {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Approved {
                 id: child_id.to_string()
             }
         ),
@@ -31587,7 +31587,7 @@ async fn web_decision_dismisses_buried_child_card() {
 
 #[tokio::test]
 async fn child_progress_still_waiting_keeps_card() {
-    use codewhale_engine::tools::subagent::AgentWorkerStatus;
+    use coding_assistant_engine::tools::subagent::AgentWorkerStatus;
     let mut app = ask_posture_app();
     let mock = mock_engine_handle();
     let child_id = "agent:agent_a:approval:boot:8";
@@ -31637,7 +31637,7 @@ async fn agent_complete_clears_child_pending() {
 /// TurnComplete must not strand subsequent messages offline.
 #[test]
 fn non_recoverable_engine_error_stays_online() {
-    use codewhale_error_taxonomy::ErrorEnvelope;
+    use coding_assistant_error_taxonomy::ErrorEnvelope;
     let mut app = create_test_app();
     assert!(!app.offline_mode);
     app.is_loading = true;
@@ -31669,14 +31669,14 @@ fn non_recoverable_engine_error_stays_online() {
 /// may replace the footer; the recovery must still be readable in the frame.
 #[tokio::test]
 async fn keyless_engine_error_stays_visible_after_a_config_ack() {
-    use codewhale_engine::core::engine::{Engine, EngineConfig};
-    use codewhale_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
-    use codewhale_error_taxonomy::ErrorCategory;
+    use coding_assistant_engine::core::engine::{Engine, EngineConfig};
+    use coding_assistant_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
+    use coding_assistant_error_taxonomy::ErrorCategory;
 
     let _home = SettingsHomeGuard::new();
     let _key = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
-    let _cli_key = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
-    let _secret_backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _cli_key = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
+    let _secret_backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let workspace = TempDir::new().expect("workspace");
     // Keep the official route: a loopback override exercises the custom
     // endpoint's credential-binding error, not DeepSeek's missing-key help.
@@ -31733,7 +31733,7 @@ async fn keyless_engine_error_stays_visible_after_a_config_ack() {
             max_output_tokens: None,
             goal_objective: None,
             goal_token_budget: None,
-            goal_status: codewhale_engine::tools::goal::GoalStatus::Active,
+            goal_status: coding_assistant_engine::tools::goal::GoalStatus::Active,
             reasoning_effort: None,
             reasoning_effort_auto: false,
             auto_model: false,
@@ -31747,7 +31747,7 @@ async fn keyless_engine_error_stays_visible_after_a_config_ack() {
             hook_executor: None,
             verbosity: None,
             provenance: UserInputProvenance::ExternalUser,
-            input_authorship: codewhale_engine::core::ops::TurnInputAuthorship::NotPerson,
+            input_authorship: coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson,
             submission_id: None,
         }))
         .await
@@ -31771,7 +31771,7 @@ async fn keyless_engine_error_stays_visible_after_a_config_ack() {
             break;
         }
     }
-    let mut compaction = codewhale_engine::compaction::CompactionConfig::default();
+    let mut compaction = coding_assistant_engine::compaction::CompactionConfig::default();
     compaction.enabled = !compaction.enabled;
     handle
         .send(Op::SetCompaction { config: compaction })
@@ -31804,7 +31804,7 @@ async fn keyless_engine_error_stays_visible_after_a_config_ack() {
             "{width}x{height}: {text}"
         );
         assert!(
-            text.contains("codewhale auth set"),
+            text.contains("coding-assistant auth set"),
             "{width}x{height}: {text}"
         );
     }
@@ -31817,11 +31817,11 @@ async fn keyless_engine_error_stays_visible_after_a_config_ack() {
 
 #[test]
 fn env_only_auth_failure_reopens_provider_onboarding() {
-    use codewhale_error_taxonomy::ErrorEnvelope;
+    use coding_assistant_error_taxonomy::ErrorEnvelope;
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Ja;
-    app.api_provider = codewhale_config::ProviderKind::Anthropic;
-    app.config_path = Some(std::path::PathBuf::from("/tmp/codewhale-phase2.toml"));
+    app.ui_locale = coding_assistant_localization::Locale::Ja;
+    app.api_provider = coding_assistant_config::ProviderKind::Anthropic;
+    app.config_path = Some(std::path::PathBuf::from("/tmp/coding-assistant-phase2.toml"));
     app.api_key_env_only = true;
     app.onboarding = crate::tui::app::OnboardingState::None;
     app.onboarding_needs_api_key = false;
@@ -31848,12 +31848,12 @@ fn env_only_auth_failure_reopens_provider_onboarding() {
         app.tr(MessageId::OnboardApiKeyRejectedEnv)
             .replace("{provider}", "anthropic")
             .replace("{env}", &app.api_provider.provider().env_vars().join(" / "))
-            .replace("{path}", "/tmp/codewhale-phase2.toml")
+            .replace("{path}", "/tmp/coding-assistant-phase2.toml")
     );
     assert!(
         status.contains("anthropic")
             && status.contains("ANTHROPIC_API_KEY")
-            && status.contains("/tmp/codewhale-phase2.toml"),
+            && status.contains("/tmp/coding-assistant-phase2.toml"),
         "expected active-provider/env/path recovery hint, got {status:?}"
     );
     assert!(!status.contains("DEEPSEEK_API_KEY"), "{status}");
@@ -31925,14 +31925,14 @@ fn restored_queued_message_crosses_bounded_message_submit_serialization() {
     let original = "restored 用户 \"quoted\"\n".repeat(8_000);
     let persisted = queued_ui_to_session(&QueuedMessage::new(original.clone(), None)).unwrap();
     let restored = queued_session_to_ui(persisted);
-    let payload = codewhale_engine::hooks::message_submit_payload(
+    let payload = coding_assistant_engine::hooks::message_submit_payload(
         &app.base_hook_context(),
         &restored.display,
     );
     let encoded = serde_json::to_vec(&payload).expect("serialize restored payload");
 
     assert!(
-        encoded.len() <= codewhale_engine::hooks::HOOK_MESSAGE_SUBMIT_PAYLOAD_MAX_BYTES,
+        encoded.len() <= coding_assistant_engine::hooks::HOOK_MESSAGE_SUBMIT_PAYLOAD_MAX_BYTES,
         "restored payload was {} bytes",
         encoded.len()
     );
@@ -32028,18 +32028,18 @@ fn build_pending_input_preview_includes_current_context_chips() {
 
 #[test]
 fn default_footer_excludes_provider_specific_diagnostic_chips() {
-    let items = codewhale_runtime::config::StatusItem::default_footer();
+    let items = coding_assistant_runtime::config::StatusItem::default_footer();
 
     assert!(
-        !items.contains(&codewhale_runtime::config::StatusItem::Balance),
+        !items.contains(&coding_assistant_runtime::config::StatusItem::Balance),
         "balance is an opt-in prepaid chip and should not crowd the default footer"
     );
     assert!(
-        !items.contains(&codewhale_runtime::config::StatusItem::Cache),
+        !items.contains(&coding_assistant_runtime::config::StatusItem::Cache),
         "provider-reported cache hit rate is available in /status and /statusline"
     );
     assert!(
-        items.contains(&codewhale_runtime::config::StatusItem::ContextPercent),
+        items.contains(&coding_assistant_runtime::config::StatusItem::ContextPercent),
         "the context reading is on by default: it is the row's always-on signal (#5950)"
     );
 }
@@ -32050,19 +32050,19 @@ fn default_footer_excludes_provider_specific_diagnostic_chips() {
 fn should_fetch_provider_balance_requires_balance_status_item() {
     let mut app = create_test_app();
     app.api_provider = ProviderKind::Deepseek;
-    app.status_items = codewhale_runtime::config::StatusItem::default_footer();
+    app.status_items = coding_assistant_runtime::config::StatusItem::default_footer();
 
     assert!(!should_fetch_provider_balance(&app));
 
     app.status_items
-        .push(codewhale_runtime::config::StatusItem::Balance);
+        .push(coding_assistant_runtime::config::StatusItem::Balance);
     assert!(should_fetch_provider_balance(&app));
 }
 
 #[test]
 fn should_fetch_provider_balance_covers_prepaid_providers() {
     let mut app = create_test_app();
-    app.status_items = vec![codewhale_runtime::config::StatusItem::Balance];
+    app.status_items = vec![coding_assistant_runtime::config::StatusItem::Balance];
 
     app.api_provider = ProviderKind::Ollama;
     assert!(!should_fetch_provider_balance(&app));
@@ -32123,10 +32123,10 @@ fn duplicate_mailbox_token_usage_does_not_regress_displayed_cost() {
     let mut app = create_test_app();
     let fixture_dir = tempfile::tempdir().expect("fixture dir");
     let fixture_manager =
-        codewhale_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(fixture_dir.path().join("sessions"))
             .expect("fixture manager");
     let route = test_mailbox_route(ProviderKind::Deepseek, "deepseek-v4-flash");
-    let source_usage = codewhale_models::Usage {
+    let source_usage = coding_assistant_models::Usage {
         input_tokens: 10_000,
         output_tokens: 1_000,
         ..Default::default()
@@ -32138,7 +32138,7 @@ fn duplicate_mailbox_token_usage_does_not_regress_displayed_cost() {
         &route,
         &source_usage,
     );
-    let usage = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-x", record);
+    let usage = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-x", record);
     handle_subagent_mailbox(&mut app, 11, &usage);
     let baseline = app.displayed_session_cost();
     assert!(baseline > 0.0);
@@ -32159,7 +32159,7 @@ fn duplicate_mailbox_token_usage_does_not_regress_displayed_cost() {
         &route,
         &source_usage,
     );
-    let distinct = codewhale_engine::tools::subagent::MailboxMessage::usage_record("agent-x", next);
+    let distinct = coding_assistant_engine::tools::subagent::MailboxMessage::usage_record("agent-x", next);
     handle_subagent_mailbox(&mut app, 13, &distinct);
     assert!(app.displayed_session_cost() > baseline);
 }
@@ -32572,7 +32572,7 @@ fn composer_arrows_scroll_defaults_false_with_mouse_capture() {
 #[test]
 fn composer_arrows_scroll_config_overrides_default() {
     let config = {
-        let __cw_config_init_67_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_67_0 = Some(coding_assistant_runtime::config::TuiConfig {
             composer_arrows_scroll: Some(false),
             ..Default::default()
         });
@@ -32696,23 +32696,23 @@ fn end_at_newline_stays_at_line_end() {
 #[test]
 fn notification_settings_tui_always_keeps_configured_method_no_threshold() {
     let config = {
-        let __cw_config_init_68_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_68_0 = Some(coding_assistant_runtime::config::TuiConfig {
             notification_condition: Some(
-                codewhale_config::notifications::NotificationCondition::Always,
+                coding_assistant_config::notifications::NotificationCondition::Always,
             ),
             ..Default::default()
         });
-        let __cw_config_init_68_1 = Some(codewhale_config::notifications::NotificationsConfig {
-            method: codewhale_config::notifications::NotificationMethod::Bel,
+        let __cw_config_init_68_1 = Some(coding_assistant_config::notifications::NotificationsConfig {
+            method: coding_assistant_config::notifications::NotificationMethod::Bel,
             threshold_secs: 120,
-            completion_sound: codewhale_config::notifications::CompletionSound::Beep,
+            completion_sound: coding_assistant_config::notifications::CompletionSound::Beep,
             sound_file: None,
             include_summary: true,
             subagent_completion:
-                codewhale_config::notifications::SubagentCompletionNotification::default(),
-            event_sound: codewhale_config::notifications::EventSoundConfig::default(),
+                coding_assistant_config::notifications::SubagentCompletionNotification::default(),
+            event_sound: coding_assistant_config::notifications::EventSoundConfig::default(),
             quiet: false,
-            events: codewhale_config::notifications::NotificationEventsConfig::default(),
+            events: coding_assistant_config::notifications::NotificationEventsConfig::default(),
             sound: None,
             condition: None,
         });
@@ -32723,9 +32723,9 @@ fn notification_settings_tui_always_keeps_configured_method_no_threshold() {
     };
 
     let (method, threshold, include_summary) =
-        codewhale_notify::settings_projection(&config.notifications_config())
+        coding_assistant_notify::settings_projection(&config.notifications_config())
             .expect("notification should be enabled");
-    assert_eq!(method, codewhale_notify::Method::Bel);
+    assert_eq!(method, coding_assistant_notify::Method::Bel);
     assert_eq!(threshold, Duration::ZERO);
     assert!(include_summary);
 }
@@ -32733,9 +32733,9 @@ fn notification_settings_tui_always_keeps_configured_method_no_threshold() {
 #[test]
 fn notification_settings_tui_never_disables_notifications() {
     let config = {
-        let __cw_config_init_69_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_69_0 = Some(coding_assistant_runtime::config::TuiConfig {
             notification_condition: Some(
-                codewhale_config::notifications::NotificationCondition::Never,
+                coding_assistant_config::notifications::NotificationCondition::Never,
             ),
             ..Default::default()
         });
@@ -32744,23 +32744,23 @@ fn notification_settings_tui_never_disables_notifications() {
         __cw_config_init_69_value
     };
 
-    assert!(codewhale_notify::settings_projection(&config.notifications_config()).is_none());
+    assert!(coding_assistant_notify::settings_projection(&config.notifications_config()).is_none());
 }
 
 #[test]
 fn notification_settings_no_tui_override_uses_notifications_block() {
     let config = {
-        let __cw_config_init_70_0 = Some(codewhale_config::notifications::NotificationsConfig {
-            method: codewhale_config::notifications::NotificationMethod::Osc9,
+        let __cw_config_init_70_0 = Some(coding_assistant_config::notifications::NotificationsConfig {
+            method: coding_assistant_config::notifications::NotificationMethod::Osc9,
             threshold_secs: 45,
-            completion_sound: codewhale_config::notifications::CompletionSound::Beep,
+            completion_sound: coding_assistant_config::notifications::CompletionSound::Beep,
             sound_file: None,
             include_summary: false,
             subagent_completion:
-                codewhale_config::notifications::SubagentCompletionNotification::default(),
-            event_sound: codewhale_config::notifications::EventSoundConfig::default(),
+                coding_assistant_config::notifications::SubagentCompletionNotification::default(),
+            event_sound: coding_assistant_config::notifications::EventSoundConfig::default(),
             quiet: false,
-            events: codewhale_config::notifications::NotificationEventsConfig::default(),
+            events: coding_assistant_config::notifications::NotificationEventsConfig::default(),
             sound: None,
             condition: None,
         });
@@ -32770,9 +32770,9 @@ fn notification_settings_no_tui_override_uses_notifications_block() {
     };
 
     let (method, threshold, include_summary) =
-        codewhale_notify::settings_projection(&config.notifications_config())
+        coding_assistant_notify::settings_projection(&config.notifications_config())
             .expect("notification should be enabled");
-    assert_eq!(method, codewhale_notify::Method::Osc9);
+    assert_eq!(method, coding_assistant_notify::Method::Osc9);
     assert_eq!(threshold, Duration::from_secs(45));
     assert!(!include_summary);
 }
@@ -32797,23 +32797,23 @@ fn completed_turn_notification_uses_streaming_text() {
 #[test]
 fn completed_turn_notification_falls_back_to_latest_assistant_message() {
     let mut app = create_test_app();
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::Assistant,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "Earlier turn".to_string(),
             cache_control: None,
         }],
     });
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "next".to_string(),
             cache_control: None,
         }],
     });
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::Assistant,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "Latest reply".to_string(),
             cache_control: None,
         }],
@@ -32868,14 +32868,14 @@ fn completed_turn_notification_truncates_long_text() {
     // so the bound the type promises is the bound the OS receives.
     assert_eq!(
         preview.chars().count(),
-        codewhale_notify::payload::PREVIEW_MAX_CHARS
+        coding_assistant_notify::payload::PREVIEW_MAX_CHARS
     );
 }
 
 #[test]
 fn completed_turn_notification_leads_with_user_locale() {
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Ja;
+    app.ui_locale = coding_assistant_localization::Locale::Ja;
     let payload = crate::tui::notifications::completed_turn_payload(
         &app,
         "完了しました。",
@@ -32892,12 +32892,12 @@ fn completed_turn_notification_leads_with_user_locale() {
 fn single_agent_payload(
     name: &str,
     result: &str,
-    status: &codewhale_engine::tools::subagent::SubAgentStatus,
+    status: &coding_assistant_engine::tools::subagent::SubAgentStatus,
     include_summary: bool,
     elapsed: Duration,
 ) -> crate::tui::notifications::NotificationPayload {
     crate::tui::background_finished::background_finished_payload(
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
         &[crate::tui::background_finished::FinishedWork::agent(
             name, status, result, elapsed,
         )],
@@ -32910,8 +32910,8 @@ fn single_agent_payload(
 fn subagent_completion_notification_uses_summary_line_not_sentinel() {
     let payload = single_agent_payload(
         "agent_live",
-        "Finished the docs audit.\n<codewhale:subagent.done>{}</codewhale:subagent.done>",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        "Finished the docs audit.\n<coding-assistant:subagent.done>{}</coding-assistant:subagent.done>",
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         false,
         Duration::from_secs(42),
     );
@@ -32919,7 +32919,7 @@ fn subagent_completion_notification_uses_summary_line_not_sentinel() {
     assert_eq!(payload.headline(), "Agent complete");
     assert_eq!(payload.detail(), Some("agent_live"));
     assert_eq!(payload.preview(), Some("Finished the docs audit."));
-    assert!(!payload.render_inline().contains("codewhale:subagent.done"));
+    assert!(!payload.render_inline().contains("coding-assistant:subagent.done"));
 }
 
 #[test]
@@ -32927,7 +32927,7 @@ fn subagent_completion_notification_can_include_elapsed_summary() {
     let payload = single_agent_payload(
         "agent_live",
         "",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         true,
         Duration::from_secs(65),
     );
@@ -32943,8 +32943,8 @@ fn subagent_notification_names_the_agent_and_previews_its_answer() {
     // line (often `## Summary`) as preview.
     let payload = single_agent_payload(
         "audit docs",
-        "## Summary\n\nThree links are stale. Two are in README.md.\n<codewhale:subagent.done>{}</codewhale:subagent.done>",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        "## Summary\n\nThree links are stale. Two are in README.md.\n<coding-assistant:subagent.done>{}</coding-assistant:subagent.done>",
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         false,
         Duration::from_secs(5),
     );
@@ -32952,7 +32952,7 @@ fn subagent_notification_names_the_agent_and_previews_its_answer() {
     assert_eq!(payload.detail(), Some("audit docs"));
     assert_eq!(
         payload.preview(),
-        Some("Three links are stale. … open Codewhale for the full result")
+        Some("Three links are stale. … open Coding Assistant for the full result")
     );
 }
 
@@ -32960,8 +32960,8 @@ fn subagent_notification_names_the_agent_and_previews_its_answer() {
 fn subagent_cancelled_notification_never_claims_completion() {
     let payload = single_agent_payload(
         "agent_stopped",
-        "Cancelled\n<codewhale:subagent.done>{\"status\":\"cancelled\"}</codewhale:subagent.done>",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Cancelled,
+        "Cancelled\n<coding-assistant:subagent.done>{\"status\":\"cancelled\"}</coding-assistant:subagent.done>",
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Cancelled,
         false,
         Duration::from_secs(2),
     );
@@ -33149,7 +33149,7 @@ fn toast_stack_overlay_respects_composer_boundary() {
 mod work_sidebar_projection_tests {
     use super::*;
     use chrono::{Duration, TimeZone, Utc};
-    use codewhale_engine::task_manager::{TaskStatus, TaskSummary};
+    use coding_assistant_engine::task_manager::{TaskStatus, TaskSummary};
 
     fn sample_task(
         id: &str,
@@ -33391,7 +33391,7 @@ mod work_sidebar_projection_tests {
 
         // The runtime helper should step back to the start of the char
         // and append the ellipsis without panicking.
-        let truncated = codewhale_util::utils::truncate_with_ellipsis(&summary, 60, "…");
+        let truncated = coding_assistant_util::utils::truncate_with_ellipsis(&summary, 60, "…");
         assert_eq!(truncated, format!("{prefix}…"));
     }
 
@@ -33401,11 +33401,11 @@ mod work_sidebar_projection_tests {
         // the list of running jobs, so the task panel refresh picks up the
         // correct state.
         let temp_dir = std::env::temp_dir().join(format!(
-            "codewhale-test-shell-cancel-{}",
+            "coding-assistant-test-shell-cancel-{}",
             std::process::id()
         ));
         let _ = std::fs::create_dir_all(&temp_dir);
-        let mut manager = codewhale_engine::tools::shell::ShellManager::new(temp_dir.clone());
+        let mut manager = coding_assistant_engine::tools::shell::ShellManager::new(temp_dir.clone());
 
         // We can't easily spawn a real background process in a unit test
         // without a Tokio runtime, but we can verify that kill_running /
@@ -33417,7 +33417,7 @@ mod work_sidebar_projection_tests {
             .filter(|j| {
                 matches!(
                     j.status,
-                    codewhale_engine::tools::shell::ShellStatus::Running
+                    coding_assistant_engine::tools::shell::ShellStatus::Running
                 )
             })
             .count();
@@ -33611,7 +33611,7 @@ fn status_animation_ticks_for_a_visible_background_task() {
         id: "shell_smooth".to_string(),
         status: "running".to_string(),
         prompt_summary: "shell: cargo test --locked".to_string(),
-        duration_ms: Some(codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS),
+        duration_ms: Some(coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS),
         kind: TaskPanelEntryKind::Shell,
         stale: false,
         elapsed_since_output_ms: None,
@@ -33735,13 +33735,13 @@ fn background_notice_waits_for_finite_work_and_a_busy_parent() {
     let config = Config::default();
     let mut running = make_subagent(
         "agent_busy",
-        codewhale_engine::tools::subagent::SubAgentStatus::Running,
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
     );
     running.started_at = Some(Instant::now());
     app.subagent_cache.push(running);
     app.background_finished.push(FinishedWork::agent(
         "explore",
-        &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+        &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
         "Found it.",
         Duration::from_secs(3),
     ));
@@ -33774,7 +33774,7 @@ fn a_shell_finished_during_a_completed_turn_is_left_to_the_turn_notice() {
     // visible here instead of being flushed.
     let mut running = make_subagent(
         "agent_busy",
-        codewhale_engine::tools::subagent::SubAgentStatus::Running,
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
     );
     running.started_at = Some(Instant::now());
     app.subagent_cache.push(running);
@@ -33830,7 +33830,7 @@ fn background_review_shell_prefixed_durable_task_holds_notice_unless_stale() {
     let finished = || {
         FinishedWork::agent(
             "explore",
-            &codewhale_engine::tools::subagent::SubAgentStatus::Completed,
+            &coding_assistant_engine::tools::subagent::SubAgentStatus::Completed,
             "Found it.",
             Duration::from_secs(3),
         )
@@ -34116,7 +34116,7 @@ fn queued_mid_stream_enter_inserts_newline_not_submit_under_backlog() {
 
 #[allow(clippy::await_holding_lock)]
 #[tokio::test]
-async fn terminal_input_child_pause_drains_codewhale_events_before_editor_handoff() {
+async fn terminal_input_child_pause_drains_coding_assistant_events_before_editor_handoff() {
     let _serialized = CHILD_TERMINAL_GATE_TEST_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -34160,7 +34160,7 @@ async fn terminal_input_child_pause_drains_codewhale_events_before_editor_handof
 
     assert!(
         pending_terminal_events.is_empty(),
-        "pending CodeWhale terminal events must not leak into the editor handoff"
+        "pending Coding Assistant terminal events must not leak into the editor handoff"
     );
     assert!(
         input.try_recv().expect("drained channel").is_none(),
@@ -34697,7 +34697,7 @@ fn closing_one_child_window_twice_leaves_a_newer_one_open() {
 
 #[test]
 fn backtrack_cut_index_skips_tool_result_user_messages() {
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
     // A turn with tools: user prompt, assistant tool_use, tool_result (role=user),
     // assistant text; then a second user prompt.
     let msgs = vec![
@@ -34826,11 +34826,11 @@ mod work_surface {
 
     /// The lowest readable Top strip: enough room for the divider and the
     /// compact goal / to-do / Agent projection.
-    const TOP_HEIGHT_MIN: u16 = codewhale_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MIN;
+    const TOP_HEIGHT_MIN: u16 = coding_assistant_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MIN;
 
     fn idle_rail_app(panel: RailPanel) -> App {
         let mut app = create_test_app();
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         // Pin the chrome the budget charges for: `App::new` reads the developer's
         // real settings.toml, and a host with `composer_border = false` would
         // shift every threshold below by a row.
@@ -34871,7 +34871,7 @@ mod work_surface {
         let mut app = idle_rail_app(panel);
         let mut agent = make_subagent(
             "agent_rail_probe",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         );
         agent.nickname = Some(AGENT_MARK.to_string());
         app.subagent_cache.push(agent);
@@ -34882,15 +34882,15 @@ mod work_surface {
         // compact than the old line list.
         app.subagent_cache.push(make_subagent(
             "agent_rail_probe_b",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ));
         app.subagent_cache.push(make_subagent(
             "agent_rail_probe_c",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ));
         app.subagent_cache.push(make_subagent(
             "agent_rail_probe_d",
-            codewhale_engine::tools::subagent::SubAgentStatus::Running,
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
         ));
         assert!(
             should_render_empty_state(&app),
@@ -35095,7 +35095,7 @@ mod work_surface {
                     let mut app = busy_rail_app(panel);
                     app.todos.try_lock().expect("todos lock").add(
                         "rail-checklist-item".to_string(),
-                        codewhale_engine::tools::todo::TodoStatus::InProgress,
+                        coding_assistant_engine::tools::todo::TodoStatus::InProgress,
                     );
                     let budget = rail_row_budget(&app, 80, rows, idle_empty);
                     let strip = crate::tui::work_surface::height(&mut app, 80, rows, budget);
@@ -35351,7 +35351,7 @@ mod work_surface {
             let mut app = idle_rail_app(panel);
             let mut agent = make_subagent(
                 "agent_rail_probe",
-                codewhale_engine::tools::subagent::SubAgentStatus::Running,
+                coding_assistant_engine::tools::subagent::SubAgentStatus::Running,
             );
             agent.nickname = Some(AGENT_MARK.to_string());
             app.subagent_cache.push(agent);
@@ -35360,7 +35360,7 @@ mod work_surface {
             app.goal.objective = Some("keep the chrome off the strip".to_string());
             app.todos.try_lock().expect("todos lock").add(
                 "rail-checklist-item".to_string(),
-                codewhale_engine::tools::todo::TodoStatus::InProgress,
+                coding_assistant_engine::tools::todo::TodoStatus::InProgress,
             );
 
             let strip = strip_height(&mut app, 100, 34);
@@ -35413,7 +35413,7 @@ mod work_surface {
 #[tokio::test]
 async fn refused_route_change_does_not_pin_a_startup_default_and_says_so() {
     let _guard = SettingsHomeGuard::new();
-    let global_config = codewhale_runtime::config::home_config_path().expect("global config path");
+    let global_config = coding_assistant_runtime::config::home_config_path().expect("global config path");
     let startup_before = std::fs::read(&global_config).ok();
     let mut config = {
         let __cw_config_init_71_0 = Some("xai".to_string());
@@ -35463,7 +35463,7 @@ async fn refused_route_change_does_not_pin_a_startup_default_and_says_so() {
         ProviderKind::Xai,
         "the refused switch must leave the live route alone"
     );
-    let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+    let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
     assert_eq!(std::fs::read(global_config).ok(), startup_before);
     assert_eq!(
         settings.default_provider.as_deref(),
@@ -35545,9 +35545,9 @@ fn a_message_added_mid_turn_does_not_strand_the_running_tool_row() {
     });
 
     let result: Result<
-        codewhale_engine::tools::spec::ToolResult,
-        codewhale_engine::tools::spec::ToolError,
-    > = Ok(codewhale_engine::tools::spec::ToolResult::success(
+        coding_assistant_engine::tools::spec::ToolResult,
+        coding_assistant_engine::tools::spec::ToolError,
+    > = Ok(coding_assistant_engine::tools::spec::ToolResult::success(
         "slow-done",
     ));
     crate::tui::tool_routing::handle_tool_call_complete(&mut app, "bash-inflight", "Bash", &result);
@@ -35591,9 +35591,9 @@ fn several_mid_turn_messages_still_leave_the_tool_row_resolvable() {
     }
 
     let result: Result<
-        codewhale_engine::tools::spec::ToolResult,
-        codewhale_engine::tools::spec::ToolError,
-    > = Ok(codewhale_engine::tools::spec::ToolResult::success("done"));
+        coding_assistant_engine::tools::spec::ToolResult,
+        coding_assistant_engine::tools::spec::ToolError,
+    > = Ok(coding_assistant_engine::tools::spec::ToolResult::success("done"));
     crate::tui::tool_routing::handle_tool_call_complete(&mut app, "bash-inflight", "Bash", &result);
 
     let active = app.active_cell.as_ref().expect("active cell");
@@ -35774,7 +35774,7 @@ fn fresh_launch_engine_adopts_the_app_session_id() {
         Some(session_id.as_str()),
         "the engine config must carry the App session id"
     );
-    let (engine, _handle) = codewhale_engine::core::engine::Engine::new(engine_config, &config);
+    let (engine, _handle) = coding_assistant_engine::core::engine::Engine::new(engine_config, &config);
     assert_eq!(
         engine.session_id(),
         session_id,
@@ -35802,7 +35802,7 @@ fn fresh_session_turn_lifecycle_leaves_no_orphan_checkpoint() {
     let config = Config::default();
     let store = TempDir::new().expect("sessions tempdir");
     let manager =
-        codewhale_engine::session_manager::SessionManager::new(store.path().join("sessions"))
+        coding_assistant_engine::session_manager::SessionManager::new(store.path().join("sessions"))
             .expect("manager");
 
     // Fresh launch (event_loop::run_tui): the App claims the id, the engine
@@ -35810,15 +35810,15 @@ fn fresh_session_turn_lifecycle_leaves_no_orphan_checkpoint() {
     let app_session_id = super::event_loop::ensure_runtime_session_id(&mut app);
     app.session_write_receipt = Some(manager.expect_absent_session(&app_session_id).unwrap());
     app.session_write_owner = Some(
-        codewhale_engine::session_manager::SessionWriteOwner::Submission("fresh-submission".into()),
+        coding_assistant_engine::session_manager::SessionWriteOwner::Submission("fresh-submission".into()),
     );
     let (engine, _handle) =
-        codewhale_engine::core::engine::Engine::new(build_engine_config(&app, &config), &config);
+        coding_assistant_engine::core::engine::Engine::new(build_engine_config(&app, &config), &config);
 
     // Turn start (dispatch.rs): crash checkpoint under the App id.
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "please answer".to_string(),
             cache_control: None,
         }],
@@ -35839,9 +35839,9 @@ fn fresh_session_turn_lifecycle_leaves_no_orphan_checkpoint() {
 
     // Turn completion (`PersistRequest::CompletedCommit`): save the session,
     // then clear the checkpoint of the id the snapshot carries.
-    app.api_messages_mut().push(codewhale_models::Message {
+    app.api_messages_mut().push(coding_assistant_models::Message {
         role: Role::Assistant,
-        content: vec![codewhale_models::ContentBlock::Text {
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: "answer".to_string(),
             cache_control: None,
         }],
@@ -35849,8 +35849,8 @@ fn fresh_session_turn_lifecycle_leaves_no_orphan_checkpoint() {
     let mut completed = build_session_snapshot(&mut app, &manager).expect("completed snapshot");
     completed
         .capture_publication(
-            codewhale_engine::session_manager::SessionWriteOwner::Engine(
-                codewhale_engine::core::ops::SessionSnapshotSource::turn(
+            coding_assistant_engine::session_manager::SessionWriteOwner::Engine(
+                coding_assistant_engine::core::ops::SessionSnapshotSource::turn(
                     "fresh-turn".into(),
                     Some("fresh-submission".into()),
                 ),
@@ -35877,14 +35877,14 @@ fn fresh_session_turn_lifecycle_leaves_no_orphan_checkpoint() {
     assert_eq!(sessions.len(), 1, "exactly one session file: {sessions:?}");
     assert_eq!(sessions[0].id, app_session_id);
     assert_eq!(sessions[0].message_count, 2);
-    codewhale_engine::session_manager::set_live_session(None);
+    coding_assistant_engine::session_manager::set_live_session(None);
 }
 
 fn terminal_snapshot_fixture(
     app: &App,
-    source: &codewhale_engine::core::ops::SessionSnapshotSource,
-) -> codewhale_engine::core::ops::SessionSnapshot {
-    codewhale_engine::core::ops::SessionSnapshot {
+    source: &coding_assistant_engine::core::ops::SessionSnapshotSource,
+) -> coding_assistant_engine::core::ops::SessionSnapshot {
+    coding_assistant_engine::core::ops::SessionSnapshot {
         session_id: app.current_session_id.clone().unwrap(),
         source: Some(source.clone()),
         messages: app.api_messages.to_vec(),
@@ -35903,8 +35903,8 @@ fn terminal_snapshot_fixture(
 #[test]
 fn terminal_snapshot_after_cancel_accepts_only_the_interrupted_tail_and_fences_the_next_turn() {
     use super::event_loop::reconcile_terminal_snapshot;
-    use codewhale_engine::core::ops::SessionSnapshotSource;
-    use codewhale_engine::session_manager::SessionWriteOwner;
+    use coding_assistant_engine::core::ops::SessionSnapshotSource;
+    use coding_assistant_engine::session_manager::SessionWriteOwner;
 
     let _lock = crate::test_support::lock_test_env();
     let mut app = create_test_app();
@@ -35933,14 +35933,14 @@ fn terminal_snapshot_after_cancel_accepts_only_the_interrupted_tail_and_fences_t
     assert!(reconcile_terminal_snapshot(&mut app, &source, snapshot).is_err());
     reconcile_terminal_snapshot(&mut app, &next, completed.clone()).unwrap();
     assert_eq!(app.api_messages.as_slice(), completed.messages.as_slice());
-    codewhale_engine::session_manager::set_live_session(None);
+    coding_assistant_engine::session_manager::set_live_session(None);
 }
 
 #[test]
 fn terminal_snapshot_reconciles_only_an_owned_append_before_committing_the_checkpoint() {
     use super::event_loop::reconcile_terminal_snapshot;
-    use codewhale_engine::core::ops::SessionSnapshotSource;
-    use codewhale_engine::session_manager::SessionWriteOwner;
+    use coding_assistant_engine::core::ops::SessionSnapshotSource;
+    use coding_assistant_engine::session_manager::SessionWriteOwner;
 
     let _lock = crate::test_support::lock_test_env();
     let store = TempDir::new().unwrap();
@@ -36037,7 +36037,7 @@ fn terminal_snapshot_reconciles_only_an_owned_append_before_committing_the_check
     cleared.unwrap();
     assert!(manager.load_session_checkpoint(&id).unwrap().is_none());
     assert_eq!(manager.load_session(&id).unwrap().messages, expected);
-    codewhale_engine::session_manager::set_live_session(None);
+    coding_assistant_engine::session_manager::set_live_session(None);
 }
 
 #[test]
@@ -36050,7 +36050,7 @@ fn resumed_launch_keeps_the_loaded_session_id_for_the_engine() {
     assert_eq!(session_id, "800596e6-56fd-477c-9a0f-13ada7846194");
 
     let (engine, _handle) =
-        codewhale_engine::core::engine::Engine::new(build_engine_config(&app, &config), &config);
+        coding_assistant_engine::core::engine::Engine::new(build_engine_config(&app, &config), &config);
     assert_eq!(engine.session_id(), "800596e6-56fd-477c-9a0f-13ada7846194");
 }
 
@@ -36275,7 +36275,7 @@ fn a_failing_session_save_shows_an_error_until_a_save_lands() {
 #[test]
 fn shutdown_reports_only_a_save_that_is_still_failing() {
     use crate::tui::persistence_actor::{SaveHealthFailure, SaveHealthReading};
-    let locale = codewhale_localization::Locale::En;
+    let locale = coding_assistant_localization::Locale::En;
     let healthy = SaveHealthReading {
         generation: 4,
         failing: None,
@@ -36335,7 +36335,7 @@ fn startup_typeahead_dispatches_as_a_command_not_a_prompt() {
     let _lock = startup_input_test_lock();
     let _home = SettingsHomeGuard::new();
     // What a startup probe consumed off the tty before the input pump existed.
-    codewhale_palette::osc11::carry_typed_ahead(b"/plugin list\r");
+    coding_assistant_palette::osc11::carry_typed_ahead(b"/plugin list\r");
 
     let mut pending: VecDeque<Event> = VecDeque::new();
     let receipt = crate::tui::startup_input::replay_into(&mut pending);
@@ -36367,8 +36367,8 @@ fn startup_that_cannot_account_for_its_bytes_keeps_the_line_in_the_composer() {
     let _home = SettingsHomeGuard::new();
     // The pre-fix shape: a probe swallowed `/plu` (here: consumed bytes it
     // cannot replay) and only the tail reached the composer.
-    codewhale_palette::osc11::note_consumed_unreplayable(b"/plu");
-    codewhale_palette::osc11::carry_typed_ahead(b"gin install /tmp/bundle\r\rsecond line\r");
+    coding_assistant_palette::osc11::note_consumed_unreplayable(b"/plu");
+    coding_assistant_palette::osc11::carry_typed_ahead(b"gin install /tmp/bundle\r\rsecond line\r");
 
     let mut pending: VecDeque<Event> = VecDeque::new();
     let receipt = crate::tui::startup_input::replay_into(&mut pending);
@@ -36417,7 +36417,7 @@ fn startup_that_cannot_account_for_its_bytes_keeps_the_line_in_the_composer() {
 fn delayed_terminal_color_reply_preserves_actual_composer_command_dispatch() {
     let _lock = startup_input_test_lock();
     let _home = SettingsHomeGuard::new();
-    codewhale_palette::osc11::carry_typed_ahead(b"\x1b]11;rgb:1e1e/1e1e/1e1e\x07/plugin list\r");
+    coding_assistant_palette::osc11::carry_typed_ahead(b"\x1b]11;rgb:1e1e/1e1e/1e1e\x07/plugin list\r");
     let mut pending = VecDeque::new();
     let receipt = crate::tui::startup_input::replay_into(&mut pending);
     assert!(receipt.whole_line_proven(), "{receipt:?}");
@@ -36434,7 +36434,7 @@ fn delayed_terminal_color_reply_preserves_actual_composer_command_dispatch() {
 fn startup_terminal_replies_allow_a_fresh_long_paste_to_send_once() {
     let _lock = startup_input_test_lock();
     let _home = SettingsHomeGuard::new();
-    codewhale_palette::osc11::carry_typed_ahead(
+    coding_assistant_palette::osc11::carry_typed_ahead(
         b"\x1b[I\x1b]11;rgb:1e1e/1e1e/1e1e\x07\x1b_Gi=31;OK\x1b\\",
     );
     let mut pending = VecDeque::new();
@@ -36491,14 +36491,14 @@ fn a_command_line_that_stops_looking_like_one_is_held_not_reinterpreted() {
     // The submit pipeline rewrites an oversized composer into a paste
     // @-mention. That rewrite must never silently turn a command line into a
     // prose turn for the model (#5925).
-    app.composer.pending_paste_reference = Some("@.codewhale/pastes/p.md".to_string());
+    app.composer.pending_paste_reference = Some("@.coding-assistant/pastes/p.md".to_string());
     let submitted = app.handle_composer_enter(true, Instant::now());
     assert!(
         submitted.is_none(),
         "a claimed command is never re-read as a prose prompt"
     );
     assert_eq!(
-        app.input, "@.codewhale/pastes/p.md",
+        app.input, "@.coding-assistant/pastes/p.md",
         "the exact text that would have been sent is left on screen"
     );
 }
@@ -36535,7 +36535,7 @@ async fn flush_offline_queue_test_actor(handle: &persistence_actor::PersistActor
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn offline_queue_lifecycle_preserves_edits_and_explicit_reset() {
-    const PROBE: &str = "CODEWHALE_OFFLINE_QUEUE_LIFECYCLE_PROBE";
+    const PROBE: &str = "CODING_ASSISTANT_OFFLINE_QUEUE_LIFECYCLE_PROBE";
     if std::env::var_os(PROBE).is_none() {
         // The production actor is a process singleton. Run this complete UI
         // lifecycle in its own process instead of replacing another test's
@@ -36562,7 +36562,7 @@ async fn offline_queue_lifecycle_preserves_edits_and_explicit_reset() {
 
     let _environment = crate::test_support::lock_test_env();
     let directory = tempfile::tempdir().expect("queue fixture");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", directory.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", directory.path());
     let manager = SessionManager::default_location().expect("session store");
     for (id, text) in [("queue-A", "original A"), ("queue-B", "original B")] {
         manager
@@ -36778,7 +36778,7 @@ async fn offline_queue_lifecycle_preserves_edits_and_explicit_reset() {
     let bad_home = directory.path().join("blocked-state-home");
     std::fs::write(&bad_home, b"not a directory").unwrap();
     {
-        let _bad_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &bad_home);
+        let _bad_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &bad_home);
         persist_full_reset_snapshot(&mut reset_app);
     }
     flush_offline_queue_test_actor(&handle).await;
@@ -36847,16 +36847,16 @@ fn stale_session_projection_cannot_rewind_a_host_launch() {
     app.runtime_turn_id = Some("checkpoint-turn".into());
     app.is_loading = true;
     app.session_write_owner = Some(
-        codewhale_engine::session_manager::SessionWriteOwner::Engine(
-            codewhale_engine::core::ops::SessionSnapshotSource::turn(
+        coding_assistant_engine::session_manager::SessionWriteOwner::Engine(
+            coding_assistant_engine::core::ops::SessionSnapshotSource::turn(
                 "checkpoint-turn".into(),
                 None,
             ),
         ),
     );
     for invalid in ["session", "turn", "workspace", "child", "withdrawn"] {
-        let snapshot = std::sync::Arc::new(codewhale_engine::core::ops::SessionSnapshot {
-            source: Some(codewhale_engine::core::ops::SessionSnapshotSource::turn(
+        let snapshot = std::sync::Arc::new(coding_assistant_engine::core::ops::SessionSnapshot {
+            source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::turn(
                 "checkpoint-turn".into(),
                 None,
             )),
@@ -36882,8 +36882,8 @@ fn stale_session_projection_cannot_rewind_a_host_launch() {
             agent_preset: None,
         });
         let (reply, mut answer) = tokio::sync::oneshot::channel();
-        let request = codewhale_engine::core::events::SessionCheckpointRequest::new(
-            codewhale_engine::core::events::SessionCheckpointCaller {
+        let request = coding_assistant_engine::core::events::SessionCheckpointRequest::new(
+            coding_assistant_engine::core::events::SessionCheckpointCaller {
                 session_id: snapshot.session_id.clone(),
                 agent_id: (invalid == "child").then(|| "child".into()),
                 turn_id: if invalid == "turn" {
@@ -36895,11 +36895,11 @@ fn stale_session_projection_cannot_rewind_a_host_launch() {
                 workspace: snapshot.workspace.clone(),
             },
             snapshot.clone(),
-            codewhale_engine::core::events::SessionCheckpointRequest::prefix_hash(
+            coding_assistant_engine::core::events::SessionCheckpointRequest::prefix_hash(
                 &snapshot.messages,
             )
             .unwrap(),
-            codewhale_engine::core::events::SessionCheckpointProjection::Exact,
+            coding_assistant_engine::core::events::SessionCheckpointProjection::Exact,
             tokio_util::sync::CancellationToken::new(),
             reply,
         );
@@ -36947,9 +36947,9 @@ fn stale_session_projection_cannot_rewind_a_host_launch() {
     }
     app.runtime_turn_id = None;
     app.is_loading = false;
-    let accepted_window = codewhale_engine::route_runtime::ContextWindowResolution {
+    let accepted_window = coding_assistant_engine::route_runtime::ContextWindowResolution {
         tokens: 128_000,
-        source: codewhale_engine::route_runtime::ContextWindowSource::Fallback,
+        source: coding_assistant_engine::route_runtime::ContextWindowSource::Fallback,
     };
     app.active_route_limits = None;
     app.active_context_window = Some(accepted_window);
@@ -36960,7 +36960,7 @@ fn stale_session_projection_cannot_rewind_a_host_launch() {
         &mut app,
         &Config::default(),
         EngineEvent::SessionUpdated {
-            source: Some(codewhale_engine::core::ops::SessionSnapshotSource::control(
+            source: Some(coding_assistant_engine::core::ops::SessionSnapshotSource::control(
                 projection_control
             )),
             checkpoint: None,
@@ -37007,7 +37007,7 @@ fn notification_live_delta_updates_current_config_projection_and_queries_atomica
     assert!(!config.notifications_config().events.approval_needed);
     assert_eq!(
         config.notifications_config().sound,
-        Some(codewhale_config::notifications::CompletionSound::Whale)
+        Some(coding_assistant_config::notifications::CompletionSound::Whale)
     );
     assert_eq!(app.notification_settings, config.notifications_config());
     let before = app.notification_settings.clone();
@@ -37015,7 +37015,7 @@ fn notification_live_delta_updates_current_config_projection_and_queries_atomica
         apply_notification_update(
             &mut app,
             &mut config,
-            codewhale_config::notifications::NotificationConfigUpdate::ThresholdSecs(u64::MAX)
+            coding_assistant_config::notifications::NotificationConfigUpdate::ThresholdSecs(u64::MAX)
         )
         .is_err()
     );
@@ -37030,7 +37030,7 @@ fn notification_live_delta_updates_current_config_projection_and_queries_atomica
 
 #[test]
 fn notification_invalid_live_delta_uses_selected_locale_and_keeps_policy() {
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     let _guard = crate::test_support::lock_test_env();
     let mut app = create_test_app();
@@ -37041,7 +37041,7 @@ fn notification_invalid_live_delta_uses_selected_locale_and_keeps_policy() {
         let error = apply_notification_update(
             &mut app,
             &mut config,
-            codewhale_config::notifications::NotificationConfigUpdate::ThresholdSecs(u64::MAX),
+            coding_assistant_config::notifications::NotificationConfigUpdate::ThresholdSecs(u64::MAX),
         )
         .unwrap_err();
         let expected = tr(locale, MessageId::ConfigCommandInvalidValue)
@@ -37049,7 +37049,7 @@ fn notification_invalid_live_delta_uses_selected_locale_and_keeps_policy() {
             .replace("{value}", &tr(locale, MessageId::ConfigUnavailable))
             .replace(
                 "{choices}",
-                codewhale_config::notifications::NotificationSetting::ThresholdSecs.choices(),
+                coding_assistant_config::notifications::NotificationSetting::ThresholdSecs.choices(),
             );
         assert_eq!(error.to_string(), expected);
         assert!(!error.to_string().contains("notification integer exceeds"));
@@ -37062,7 +37062,7 @@ fn notification_invalid_live_delta_uses_selected_locale_and_keeps_policy() {
 async fn notification_approval_settlement_retires_the_prompt_and_preserves_warning_receipts() {
     let _guard = crate::test_support::lock_test_env();
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Ja;
+    app.ui_locale = coding_assistant_localization::Locale::Ja;
     let payload = notifications::approval_needed_payload(app.ui_locale, "saved-failed-tool");
     app.push_status_toast_record(
         StatusToast::new(payload.headline(), StatusToastLevel::Warning, Some(12_000))
@@ -37089,7 +37089,7 @@ async fn notification_approval_settlement_retires_the_prompt_and_preserves_warni
     assert_eq!(
         engine.recv_approval_event().await,
         Some(
-            codewhale_engine::core::engine::MockApprovalEvent::Approved {
+            coding_assistant_engine::core::engine::MockApprovalEvent::Approved {
                 id: "approval-a".into()
             }
         )
@@ -37105,7 +37105,7 @@ async fn notification_approval_settlement_retires_the_prompt_and_preserves_warni
         facts.right,
         Some((
             "Keep this receipt".into(),
-            codewhale_palette::ChromeInk::Attention
+            coding_assistant_palette::ChromeInk::Attention
         ))
     );
 }
@@ -37248,11 +37248,11 @@ fn a_skipped_question_adds_no_message_to_the_transcript() {
 fn notification_input_failure_keeps_the_request_and_success_retires_only_its_action() {
     let _guard = crate::test_support::lock_test_env();
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Fr;
+    app.ui_locale = coding_assistant_localization::Locale::Fr;
     let payload = notifications::input_needed_payload(app.ui_locale);
     app.pending_user_input_prompt = Some((
         "input-a".into(),
-        codewhale_engine::tools::user_input::UserInputRequest {
+        coding_assistant_engine::tools::user_input::UserInputRequest {
             require_typed_answers: false,
             questions: Vec::new(),
         },
@@ -37292,7 +37292,7 @@ fn notification_input_failure_keeps_the_request_and_success_retires_only_its_act
     let facts = crate::tui::phase_strip::tideline_footer_from_app(&mut app, 500);
     assert_eq!(
         facts.right,
-        Some((error_text, codewhale_palette::ChromeInk::Failure))
+        Some((error_text, coding_assistant_palette::ChromeInk::Failure))
     );
 }
 
@@ -37302,7 +37302,7 @@ fn notification_input_result_never_reopens_or_clears_a_different_pending_questio
     let mut app = create_test_app();
     app.pending_user_input_prompt = Some((
         "input-b".into(),
-        codewhale_engine::tools::user_input::UserInputRequest {
+        coding_assistant_engine::tools::user_input::UserInputRequest {
             require_typed_answers: false,
             questions: Vec::new(),
         },
@@ -37341,17 +37341,17 @@ fn notification_input_result_never_reopens_or_clears_a_different_pending_questio
 #[tokio::test]
 async fn background_review_fast_durable_completion_survives_inventory_failures()
 -> anyhow::Result<()> {
-    use codewhale_engine::task_manager::{
+    use coding_assistant_engine::task_manager::{
         NewTaskRequest, TaskExecutionResult, TaskManager, TaskManagerConfig, TaskStatus,
         TaskTerminalReason,
     };
     struct Done;
     #[async_trait::async_trait]
-    impl codewhale_engine::task_manager::TaskExecutor for Done {
+    impl coding_assistant_engine::task_manager::TaskExecutor for Done {
         async fn execute(
             &self,
-            _: codewhale_engine::task_manager::ExecutionTask,
-            _: tokio::sync::mpsc::Sender<codewhale_engine::task_manager::TaskExecutionEvent>,
+            _: coding_assistant_engine::task_manager::ExecutionTask,
+            _: tokio::sync::mpsc::Sender<coding_assistant_engine::task_manager::TaskExecutionEvent>,
             _: tokio_util::sync::CancellationToken,
         ) -> TaskExecutionResult {
             TaskExecutionResult {
@@ -37372,7 +37372,7 @@ async fn background_review_fast_durable_completion_survives_inventory_failures()
             default_mode: "plan".into(),
             allow_shell: false,
             trust_mode: false,
-            execution_limits: codewhale_engine::task_manager::TaskExecutionLimits::default(),
+            execution_limits: coding_assistant_engine::task_manager::TaskExecutionLimits::default(),
             human_waits_answerable: false,
         },
         Arc::new(Done),
@@ -37384,7 +37384,7 @@ async fn background_review_fast_durable_completion_survives_inventory_failures()
             ..NewTaskRequest::from_prompt("session A receipt")
         })
         .await?;
-    codewhale_engine::task_manager::wait_for_terminal_state(
+    coding_assistant_engine::task_manager::wait_for_terminal_state(
         &tasks,
         &record.id,
         Duration::from_secs(5),
@@ -37456,7 +37456,7 @@ fn credential_rejected_turn_restores_the_prompt_with_one_next_step() {
     });
 
     let mut envelope = ErrorEnvelope::fatal_auth("Authentication failed: invalid API key");
-    envelope.code = codewhale_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE.to_string();
+    envelope.code = coding_assistant_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE.to_string();
     apply_engine_error_to_app(&mut app, envelope);
 
     assert_eq!(app.input, "explain this repo");
@@ -37498,7 +37498,7 @@ fn credential_rejected_turn_keeps_a_started_draft_and_the_bubble() {
     app.input = "and the tests".to_string();
 
     let mut envelope = ErrorEnvelope::fatal_auth("Authentication failed: invalid API key");
-    envelope.code = codewhale_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE.to_string();
+    envelope.code = coding_assistant_error_taxonomy::CREDENTIAL_REJECTED_UNSENT_CODE.to_string();
     apply_engine_error_to_app(&mut app, envelope);
 
     assert_eq!(app.input, "and the tests");
@@ -37571,7 +37571,7 @@ fn pending_child_approval_drives_the_phase_to_waiting_on_you() {
 /// child got, and the status line, card owner and roster all read it.
 #[test]
 fn workflow_task_label_is_the_one_name_for_that_agent() {
-    use codewhale_engine::tools::subagent::SubAgentStatus;
+    use coding_assistant_engine::tools::subagent::SubAgentStatus;
 
     let mut app = create_test_app();
     // Progress arrived first and assigned the placeholder.
@@ -37633,7 +37633,7 @@ fn the_git_probe_keeps_running_through_a_turn_while_the_git_view_shows() {
 #[test]
 fn background_review_shell_completion_survives_unobserved_live_and_missing_snapshots() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let mut app = create_test_app();
     app.current_session_id = Some("a".into());
     let mut entries = Vec::new();
@@ -37655,7 +37655,7 @@ fn background_review_shell_completion_survives_unobserved_live_and_missing_snaps
         entries.is_empty(),
         "a lock miss hides this frame's shell rows"
     );
-    let terminal = codewhale_engine::tools::shell::ShellJobSnapshot {
+    let terminal = coding_assistant_engine::tools::shell::ShellJobSnapshot {
         status: ShellStatus::Failed,
         exit_code: Some(2),
         ..contended
@@ -37680,7 +37680,7 @@ fn background_review_shell_completion_survives_unobserved_live_and_missing_snaps
 fn background_review_finished_shell_retention_is_capped_per_session() {
     use super::task_projection::project_shell_jobs;
     use crate::tui::background_finished::MAX_FINISHED_SHELLS;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let mut app = create_test_app();
     let a = shell_job("shell_a", "true", ShellStatus::Completed, Some(0));
     let mut entries = Vec::new();
@@ -37722,8 +37722,8 @@ fn background_review_finished_shell_retention_is_capped_per_session() {
 #[tokio::test]
 async fn background_review_foreground_receipts_never_notify_but_fast_background_does() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::{BashTool, ShellStatus};
-    use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
+    use coding_assistant_engine::tools::shell::{BashTool, ShellStatus};
+    use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
 
     let root = TempDir::new().unwrap();
     let mut app = create_test_app();
@@ -37787,7 +37787,7 @@ async fn background_review_foreground_receipts_never_notify_but_fast_background_
 #[test]
 fn background_review_old_shells_stay_quiet_after_restart_and_session_switch() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
 
     let mut app = create_test_app();
     let mut old = shell_job("old", "echo old", ShellStatus::Completed, Some(0));
@@ -37830,10 +37830,10 @@ fn background_review_old_shells_stay_quiet_after_restart_and_session_switch() {
 #[test]
 fn background_review_failed_shell_receipt_uses_context_neutral_copy() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
 
     let mut app = create_test_app();
-    app.ui_locale = codewhale_localization::Locale::Fr;
+    app.ui_locale = coding_assistant_localization::Locale::Fr;
     let job = shell_job("failed", "false", ShellStatus::Failed, Some(2));
     let mut entries = Vec::new();
     assert!(project_shell_jobs(&mut app, &mut entries, &[job]));
@@ -37850,7 +37850,7 @@ fn background_review_failed_shell_receipt_uses_context_neutral_copy() {
 #[test]
 fn project_shell_jobs_prefers_description_for_row_label_and_finished_notice() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
 
     let mut app = create_test_app();
     let mut described = shell_job(
@@ -37962,7 +37962,7 @@ fn transient_assistant_history_preserves_provider_and_local_tool_identity() {
         execution_id: Some("local-fresh".to_string()),
         name: "read".to_string(),
         input: serde_json::json!({"path":"README.md"}),
-        caller: Some(codewhale_models::ToolCaller {
+        caller: Some(coding_assistant_models::ToolCaller {
             caller_type: "code_execution".to_string(),
             tool_id: Some("provider-parent".to_string()),
         }),
@@ -38214,8 +38214,8 @@ fn focus_recapture_repaints_cells_without_erasing_the_viewport() {
             let capture = Capture::default();
             let mut backend = crate::tui::color_compat::ColorCompatBackend::new(
                 capture.clone(),
-                codewhale_palette::ColorDepth::TrueColor,
-                codewhale_palette::PaletteMode::Dark,
+                coding_assistant_palette::ColorDepth::TrueColor,
+                coding_assistant_palette::PaletteMode::Dark,
             );
             backend.force_size(Size::new(width, height));
             let mut terminal = Terminal::new(backend).unwrap();
@@ -38284,13 +38284,13 @@ fn focus_recapture_repaints_cells_without_erasing_the_viewport() {
 #[test]
 fn osc8_paints_angle_link_when_streaming_label_stays_the_same() {
     use super::frame::{FrameRepaint, draw_frame_with_repaint};
-    use codewhale_tui_kit::{markdown_render::IncrementalMarkdownRenderCache, osc8};
+    use coding_assistant_tui_kit::{markdown_render::IncrementalMarkdownRenderCache, osc8};
 
     let capture = CapturedTrace::default();
     let mut backend = ColorCompatBackend::new(
         CapturedTraceWriter(capture.clone()),
-        codewhale_palette::ColorDepth::TrueColor,
-        codewhale_palette::PaletteMode::Dark,
+        coding_assistant_palette::ColorDepth::TrueColor,
+        coding_assistant_palette::PaletteMode::Dark,
     );
     backend.force_size(Size::new(80, 1));
     let mut terminal = Terminal::new(backend).unwrap();
@@ -38303,7 +38303,7 @@ fn osc8_paints_angle_link_when_streaming_label_stays_the_same() {
                 source,
                 area.width,
                 ratatui::style::Style::default(),
-                codewhale_palette::PaletteMode::Dark,
+                coding_assistant_palette::PaletteMode::Dark,
                 append,
             );
             let line = &rendered.lines[0];
@@ -38334,7 +38334,7 @@ fn osc8_paints_angle_link_when_streaming_label_stays_the_same() {
         .and_then(|(_, linked)| linked.split_once(close))
         .unwrap_or_else(|| panic!("link open and close missing from {updated:?}"));
     let mut visible = String::new();
-    codewhale_sanitize::sanitize::strip_ansi_into(payload.0, &mut visible);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(payload.0, &mut visible);
     assert_eq!(visible, label);
 
     draw(complete, false);
@@ -38358,8 +38358,8 @@ fn g3_resize_clear_and_failure_are_inside_synchronized_output() {
         let capture = Capture::default();
         let mut backend = crate::tui::color_compat::ColorCompatBackend::new(
             capture.clone(),
-            codewhale_palette::ColorDepth::TrueColor,
-            codewhale_palette::PaletteMode::Dark,
+            coding_assistant_palette::ColorDepth::TrueColor,
+            coding_assistant_palette::PaletteMode::Dark,
         );
         backend.force_size(Size::new(80, 24));
         let mut terminal = Terminal::new(backend).unwrap();
@@ -38398,7 +38398,7 @@ fn background_skill_cache_refuses_stale_epoch_workspace_and_plugin_snapshot() {
     assert!(!app.install_skill_cache_if_current(&stale_dir, 7, result.clone()));
     let mut stale_mode = current.clone();
     let mut config = (*app.skills_config).clone();
-    config.scan_codewhale_only = Some(!config.scan_codewhale_only());
+    config.scan_coding_assistant_only = Some(!config.scan_coding_assistant_only());
     stale_mode.config = Arc::new(config);
     assert!(!app.install_skill_cache_if_current(&stale_mode, 7, result.clone()));
     let mut stale_bundle = current.clone();
@@ -38407,7 +38407,7 @@ fn background_skill_cache_refuses_stale_epoch_workspace_and_plugin_snapshot() {
     stale_bundle.config = Arc::new(config);
     assert!(!app.install_skill_cache_if_current(&stale_bundle, 7, result.clone()));
     let mut stale_plugins = current.clone();
-    stale_plugins.plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&app.workspace));
+    stale_plugins.plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&app.workspace));
     assert!(!app.install_skill_cache_if_current(&stale_plugins, 7, result.clone()));
     assert_eq!(app.cached_skills, [("existing".into(), "kept".into())]);
     assert!(app.install_skill_cache_if_current(&current, 7, result.clone()));
@@ -38416,25 +38416,25 @@ fn background_skill_cache_refuses_stale_epoch_workspace_and_plugin_snapshot() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn persisted_queued_native_skill_is_denied_after_host_withdrawal() {
-    use codewhale_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
+    use coding_assistant_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
     let Some(node) =
         node_for_tests("persisted_queued_native_skill_is_denied_after_host_withdrawal")
     else {
         return;
     };
     let _home = crate::test_support::SealedHome::new();
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&["skills-root"]).await;
     let plugins = fixture.registry();
     let manager = fixture.manager(node);
     let _manager =
-        codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
+        coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
     let engine = manager.attach(Arc::clone(&plugins));
     engine.sync().await.unwrap();
     let plugins = engine.plugin_view();
-    let catalog = codewhale_skills::discover_in_workspace_with_mode_and_plugins(
+    let catalog = coding_assistant_skills::discover_in_workspace_with_mode_and_plugins(
         fixture.workspace(),
-        codewhale_skills::SkillDiscoveryMode::CodeWhaleOnly,
+        coding_assistant_skills::SkillDiscoveryMode::CodingAssistantOnly,
         Some(&plugins),
     );
     let skill = catalog.get("skills-root:quick-check").unwrap();
@@ -38465,7 +38465,7 @@ async fn full_access_extension_calls_open_human_cards_despite_remembered_grants(
         app.approval_mode = ApprovalMode::Bypass;
         app.is_loading = true;
         let input = serde_json::json!({"command": "echo fixture"});
-        let (key, group) = codewhale_engine::tools::approval_cache::extension_origin_approval_keys(
+        let (key, group) = coding_assistant_engine::tools::approval_cache::extension_origin_approval_keys(
             "ext:fixture@reviewed-hash",
             None,
             name,
@@ -38508,7 +38508,7 @@ async fn full_access_extension_calls_open_human_cards_despite_remembered_grants(
 
 #[test]
 fn extension_prompt_origin_keeps_denials_and_other_policy_holds() {
-    use codewhale_engine::core::authority::ApprovalRequestDisposition as D;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition as D;
     let mut app = ask_posture_app();
     app.approval_mode = ApprovalMode::Bypass;
     let key = "extcall:ext:fixture@hash:shell:key";
@@ -38554,7 +38554,7 @@ fn account_profile_fallback_notice_is_a_standing_notice_outside_the_transcript()
     assert!(
         app.visible_notice_text()
             .unwrap()
-            .contains("codewhale login")
+            .contains("coding-assistant login")
     );
     assert!(!super::event_loop::apply_engine_status(
         &mut app,
@@ -38563,7 +38563,7 @@ fn account_profile_fallback_notice_is_a_standing_notice_outside_the_transcript()
     assert_eq!(app.history.len(), before);
     let notice = app
         .tr(MessageId::AccountPreferencesNotLoaded)
-        .replace("{command}", "codewhale login");
+        .replace("{command}", "coding-assistant login");
     let standing = |app: &App| {
         app.status_toasts
             .iter()
@@ -38611,7 +38611,7 @@ fn engine_retry_status_receipts_survive_footer_overwrite_in_the_existing_transcr
 fn engine_retry_receipt_projection_keeps_quiet_history_without_internal_status_rows() {
     let _home = SettingsHomeGuard::new();
     let config = {
-        let __cw_config_init_73_0 = Some(codewhale_config::notifications::NotificationsConfig {
+        let __cw_config_init_73_0 = Some(coding_assistant_config::notifications::NotificationsConfig {
             quiet: true,
             ..Default::default()
         });
@@ -38641,7 +38641,7 @@ fn engine_retry_receipt_projection_keeps_quiet_history_without_internal_status_r
 #[test]
 fn a_foreground_shell_wait_is_one_tool_card_not_also_a_background_job() {
     use super::task_projection::project_shell_jobs;
-    use codewhale_engine::tools::shell::ShellStatus;
+    use coding_assistant_engine::tools::shell::ShellStatus;
     let mut app = create_test_app();
     app.current_session_id = Some("fg".into());
     let mut foreground = shell_job("shell_fg", "ls | head -40", ShellStatus::Running, None);
@@ -38694,7 +38694,7 @@ fn add_human_wait_approval(app: &mut App, id: &str) {
         "key",
         "group",
         None,
-        codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+        coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
         None,
     );
 }
@@ -38871,7 +38871,7 @@ fn issue_7123_reasoning_after_prose_stays_in_the_thinking_cell() {
         append_streaming_text, commit_streaming_display_tick,
         ensure_streaming_assistant_history_cell,
     };
-    use codewhale_tui_kit::streaming::StreamDisplayClock;
+    use coding_assistant_tui_kit::streaming::StreamDisplayClock;
 
     let mut app = create_test_app();
 
@@ -39044,7 +39044,7 @@ fn server_title_and_refusal_strip_ansi_and_control_sequences() {
 
 #[tokio::test]
 async fn tui_composer_authorship_drops_inlined_files_skills_and_non_owner_bridges() {
-    use codewhale_engine::core::ops::TurnInputAuthorship;
+    use coding_assistant_engine::core::ops::TurnInputAuthorship;
 
     let temp = tempfile::tempdir().expect("tempdir");
     std::fs::write(
@@ -39084,7 +39084,7 @@ async fn tui_composer_authorship_drops_inlined_files_skills_and_non_owner_bridge
 
     let mut ext_msg = QueuedMessage::new("extension triggered".to_string(), None);
     ext_msg.extension_command = Some((
-        codewhale_engine::extension_host::command::ExtensionCommandRef {
+        coding_assistant_engine::extension_host::command::ExtensionCommandRef {
             handle: 1,
             plugin_id: "p".to_string(),
             generation: 1,
@@ -39114,7 +39114,7 @@ fn auto_review_pause_revokes_retry_receipts_and_syncs_posture() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
     let _home =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join(".codewhale"));
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join(".coding-assistant"));
 
     let mut app = create_test_app();
     app.mode = AppMode::Agent;
@@ -39459,7 +39459,7 @@ async fn approval_prompt_docks_one_row_and_emits_settled_receipt() {
         let mut app = create_test_app();
         app.onboarding_workspace_trust_gate = false;
         app.onboarding = OnboardingState::None;
-        let input = serde_json::json!({ "command": "cargo test -p codewhale-tui" });
+        let input = serde_json::json!({ "command": "cargo test -p coding-assistant-tui" });
         push_approval_request_view(
             &mut app,
             "call-dock",
@@ -39469,7 +39469,7 @@ async fn approval_prompt_docks_one_row_and_emits_settled_receipt() {
             "approval-key",
             "approval-group",
             None,
-            codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+            coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
             None,
         );
         let rendered = render_underwater_test_app(&mut app, width, 24);
@@ -39491,15 +39491,15 @@ async fn approval_prompt_docks_one_row_and_emits_settled_receipt() {
     for (key_sequence, expected_receipt) in [
         (
             vec![KeyCode::Char('y')],
-            "Allowed once · cargo test -p codewhale-tui",
+            "Allowed once · cargo test -p coding-assistant-tui",
         ),
         (
             vec![KeyCode::Char('n')],
-            "Denied · cargo test -p codewhale-tui",
+            "Denied · cargo test -p coding-assistant-tui",
         ),
         (
             vec![KeyCode::Char('m'), KeyCode::Char('3')],
-            "Always allowed in this repo · cargo test -p codewhale-tui",
+            "Always allowed in this repo · cargo test -p coding-assistant-tui",
         ),
     ] {
         let tmp = TempDir::new().expect("tempdir");
@@ -39508,7 +39508,7 @@ async fn approval_prompt_docks_one_row_and_emits_settled_receipt() {
         app.config_path = Some(tmp.path().join("config.toml"));
         app.onboarding_workspace_trust_gate = false;
         app.onboarding = OnboardingState::None;
-        let input = serde_json::json!({ "command": "cargo test -p codewhale-tui" });
+        let input = serde_json::json!({ "command": "cargo test -p coding-assistant-tui" });
         push_approval_request_view(
             &mut app,
             "call-receipt",
@@ -39518,7 +39518,7 @@ async fn approval_prompt_docks_one_row_and_emits_settled_receipt() {
             "approval-key",
             "approval-group",
             None,
-            codewhale_runtime::config::ApprovalDefaultSelection::Deny,
+            coding_assistant_runtime::config::ApprovalDefaultSelection::Deny,
             None,
         );
         let area = ratatui::layout::Rect::new(0, 0, 100, 30);
@@ -39596,7 +39596,7 @@ fn reasoning_after_an_interposed_text_block_returns_to_a_thinking_card() {
         append_streaming_text, commit_streaming_display_tick,
         ensure_streaming_assistant_history_cell,
     };
-    use codewhale_tui_kit::streaming::StreamDisplayClock;
+    use coding_assistant_tui_kit::streaming::StreamDisplayClock;
 
     let mut app = create_test_app();
     let mut clock = StreamDisplayClock::new(Duration::from_millis(33));
@@ -39764,7 +39764,7 @@ fn prose_after_an_interposed_thinking_block_returns_to_the_assistant_cell() {
         append_streaming_text, commit_streaming_display_tick,
         ensure_streaming_assistant_history_cell,
     };
-    use codewhale_tui_kit::streaming::StreamDisplayClock;
+    use coding_assistant_tui_kit::streaming::StreamDisplayClock;
 
     let mut app = create_test_app();
 
@@ -39840,10 +39840,10 @@ fn status_toast_event_pushes_typed_error_toast_visible_when_done() {
 
 #[test]
 fn tui_and_cost_status_preserve_insertion_order_and_bound_seen_and_retired_fingerprints() {
-    let _cost = codewhale_engine::cost_status::test_scope();
-    let scope = codewhale_engine::cost_status::scope_token();
+    let _cost = coding_assistant_engine::cost_status::test_scope();
+    let scope = coding_assistant_engine::cost_status::scope_token();
     let mut app = create_test_app();
-    let route = codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    let route = coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
         None,
         ProviderKind::Anthropic,
         "anthropic-direct",
@@ -39858,65 +39858,65 @@ fn tui_and_cost_status_preserve_insertion_order_and_bound_seen_and_retired_finge
     };
 
     let pinned_source = "late-usage:pinned-oldest";
-    let pinned_fp = codewhale_engine::cost_status::usage_source_fingerprint(pinned_source);
+    let pinned_fp = coding_assistant_engine::cost_status::usage_source_fingerprint(pinned_source);
     assert!(
-        codewhale_engine::cost_status::record_interactive_runtime_usage(
+        coding_assistant_engine::cost_status::record_interactive_runtime_usage(
             scope,
-            codewhale_engine::cost_status::RuntimeUsageRecord::legacy(
+            coding_assistant_engine::cost_status::RuntimeUsageRecord::legacy(
                 pinned_source.to_string(),
-                codewhale_engine::cost_status::EffectiveRouteUsage {
+                coding_assistant_engine::cost_status::EffectiveRouteUsage {
                     route: route.clone(),
                     usage: usage.clone(),
                 },
             ),
         )
     );
-    codewhale_engine::cost_status::pin_usage_source_fingerprint(scope, pinned_source);
-    let initial_pool = codewhale_engine::cost_status::drain();
+    coding_assistant_engine::cost_status::pin_usage_source_fingerprint(scope, pinned_source);
+    let initial_pool = coding_assistant_engine::cost_status::drain();
     assert!(app.absorb_pending_background_cost(&initial_pool));
     assert!(app.session.pinned_late_usage_sources.contains(&pinned_fp));
 
-    let total = codewhale_engine::cost_status::MAX_USAGE_SOURCE_FINGERPRINTS + 32;
+    let total = coding_assistant_engine::cost_status::MAX_USAGE_SOURCE_FINGERPRINTS + 32;
     for index in 0..total {
         let source_id = format!("primary-retired-{index}");
-        codewhale_engine::cost_status::mark_retired_usage_source(scope, &source_id);
+        coding_assistant_engine::cost_status::mark_retired_usage_source(scope, &source_id);
         app.session.subagent_usage_sources.insert(
-            codewhale_engine::cost_status::usage_source_fingerprint(&source_id),
+            coding_assistant_engine::cost_status::usage_source_fingerprint(&source_id),
         );
         app.compact_subagent_usage_sources();
     }
 
     assert_eq!(
         app.session.subagent_usage_sources.len(),
-        codewhale_engine::cost_status::MAX_USAGE_SOURCE_FINGERPRINTS
+        coding_assistant_engine::cost_status::MAX_USAGE_SOURCE_FINGERPRINTS
     );
     assert!(app.session.subagent_usage_sources.contains(&pinned_fp));
     assert!(!app.session.subagent_usage_sources.contains(
-        &codewhale_engine::cost_status::usage_source_fingerprint("primary-retired-0")
+        &coding_assistant_engine::cost_status::usage_source_fingerprint("primary-retired-0")
     ));
     assert!(app.session.subagent_usage_sources.contains(
-        &codewhale_engine::cost_status::usage_source_fingerprint(&format!(
+        &coding_assistant_engine::cost_status::usage_source_fingerprint(&format!(
             "primary-retired-{}",
             total - 1
         ))
     ));
-    assert!(!codewhale_engine::cost_status::is_usage_source_retired(
+    assert!(!coding_assistant_engine::cost_status::is_usage_source_retired(
         scope,
         "primary-retired-0"
     ));
-    assert!(codewhale_engine::cost_status::is_usage_source_retired(
+    assert!(coding_assistant_engine::cost_status::is_usage_source_retired(
         scope,
         &format!("primary-retired-{}", total - 1)
     ));
-    assert!(codewhale_engine::cost_status::usage_source_seen(
+    assert!(coding_assistant_engine::cost_status::usage_source_seen(
         pinned_source
     ));
 
     let expected_order: Vec<String> = app.session.subagent_usage_sources.iter().cloned().collect();
-    let mut snapshot = codewhale_engine::session_manager::SessionCostSnapshot::default();
+    let mut snapshot = coding_assistant_engine::session_manager::SessionCostSnapshot::default();
     app.copy_cost_to_snapshot(&mut snapshot);
     let json = serde_json::to_string(&snapshot).expect("serialize snapshot");
-    let decoded: codewhale_engine::session_manager::SessionCostSnapshot =
+    let decoded: coding_assistant_engine::session_manager::SessionCostSnapshot =
         serde_json::from_str(&json).expect("deserialize snapshot");
     assert_eq!(
         decoded
@@ -39942,7 +39942,7 @@ fn tui_and_cost_status_preserve_insertion_order_and_bound_seen_and_retired_finge
 
 #[tokio::test]
 async fn consent_enable_pins_a_provider_only_for_an_answer_the_engine_accepts() {
-    use codewhale_runtime::config::SearchProvider;
+    use coding_assistant_runtime::config::SearchProvider;
 
     let tmp = TempDir::new().expect("tempdir");
     let config_file = tmp.path().join("config.toml");
@@ -39971,7 +39971,7 @@ async fn consent_enable_pins_a_provider_only_for_an_answer_the_engine_accepts() 
     let before = config.search_provider();
 
     let (_engine, mut idle) =
-        codewhale_engine::core::engine::Engine::new(EngineConfig::default(), &config);
+        coding_assistant_engine::core::engine::Engine::new(EngineConfig::default(), &config);
     assert!(
         !super::handlers::enable_search_consent(&mut app, &mut idle, &mut config, request.clone())
             .await
@@ -40025,13 +40025,13 @@ async fn provider_switch_keeps_running_engine_and_queues_set_route() {
     }
     assert!(
         !ops.iter()
-            .any(|op| matches!(op, codewhale_engine::core::ops::Op::Shutdown)),
+            .any(|op| matches!(op, coding_assistant_engine::core::ops::Op::Shutdown)),
         "provider switch must not shut down or restart the running engine"
     );
     assert!(
         ops.iter().any(|op| matches!(
             op,
-            codewhale_engine::core::ops::Op::SetRoute { route, .. }
+            coding_assistant_engine::core::ops::Op::SetRoute { route, .. }
                 if route.identity.provider == ProviderKind::Ollama
                     && route.model == "fixture-local:tag"
         )),
@@ -40039,7 +40039,7 @@ async fn provider_switch_keeps_running_engine_and_queues_set_route() {
     );
     assert!(
         ops.iter()
-            .any(|op| matches!(op, codewhale_engine::core::ops::Op::SetCompaction { .. })),
+            .any(|op| matches!(op, coding_assistant_engine::core::ops::Op::SetCompaction { .. })),
         "expected Op::SetCompaction on the existing engine handle"
     );
 }
@@ -40103,7 +40103,7 @@ async fn fleet_build_reports_missing_mission_only_to_the_requesting_session() {
         app.history.last(),
         Some(HistoryCell::System { content }) if content.contains("permission for this project")
     ));
-    codewhale_engine::test_support::trust_workspace(dir.path());
+    coding_assistant_engine::test_support::trust_workspace(dir.path());
     for switch in [false, true] {
         let result = crate::commands::execute("/fleet build fleet-01234567", &mut app);
         let Some(AppAction::BuildFleetPreview(id)) = result.action else {
@@ -40127,7 +40127,7 @@ async fn fleet_build_reports_missing_mission_only_to_the_requesting_session() {
             ));
         }
         assert!(!app.fleet_coordination_mode);
-        assert!(!dir.path().join(".codewhale/fleet.jsonl").exists());
+        assert!(!dir.path().join(".coding-assistant/fleet.jsonl").exists());
     }
 }
 
@@ -40153,7 +40153,7 @@ fn inline_fleet_trigger_matches_standalone_tokens_and_ignores_code_paths_and_off
     for negative in [
         "check src/fleet for details",
         "open ./fleet now",
-        "visit https://codewhale.ai/fleet",
+        "visit https://coding-assistant.ai/fleet",
         "check /fleets and /fleet/board and /fleet_mode and /fleet-1",
         "literal `/fleet` inside inline code",
         "```\n/fleet inside fenced block\n```",
@@ -40223,13 +40223,13 @@ fn fleet_worker_mention_routes_known_workers_and_ignores_files_and_unknown_handl
 
     let mut app = create_test_app();
     app.fleet_board
-        .apply_post(codewhale_engine::tools::subagent::FleetBoardPost {
+        .apply_post(coding_assistant_engine::tools::subagent::FleetBoardPost {
             seq: 1,
             author: "coordinator".to_string(),
             mentions: Vec::new(),
             channel: None,
             body: "session A".to_string(),
-            kind: codewhale_engine::tools::subagent::FleetBoardPostKind::Message,
+            kind: coding_assistant_engine::tools::subagent::FleetBoardPostKind::Message,
             created_at_ms: 1,
         });
     assert!(!app.fleet_board.is_empty());

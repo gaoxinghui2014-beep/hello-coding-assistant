@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ratchet for blocking calls that could land on Tokio workers (#6149).
 
-Codewhale's convention: async code must not run blocking operations inline.
+Coding Assistant's convention: async code must not run blocking operations inline.
 `std::fs`/`thread::sleep` (and friends) are fine inside `spawn_blocking`,
 on dedicated `std::thread`s, and in synchronous entry points — but every
 unprotected call site is one careless caller away from parking a runtime

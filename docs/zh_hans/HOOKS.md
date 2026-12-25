@@ -3,10 +3,10 @@
 > 英文原文：[HOOKS.md](../HOOKS.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-你添加到 Codewhale 的一切都叫插件。`config.toml` 或项目 `hooks.toml` 里的 hook 是 **Hook** 类插件；插件包也可以携带 hook。
+你添加到 Coding Assistant 的一切都叫插件。`config.toml` 或项目 `hooks.toml` 里的 hook 是 **Hook** 类插件；插件包也可以携带 hook。
 hook 仍在终端的 Plugins → Hooks 和桌面端的 Customize › Hooks 管理；把所有种类合并到单个插件列表属于后续规划，当前尚未提供。配置和 `/hooks` 命令都不变。
 
-Hooks 会在 Codewhale **TUI** 到达生命周期节点时运行一条 shell 命令。它们是普通进程：通过环境变量接收上下文，其中一些会在 stdin 上收到 JSON 载荷，还有三个可以引导 Codewhale 接下来做什么。
+Hooks 会在 Coding Assistant **TUI** 到达生命周期节点时运行一条 shell 命令。它们是普通进程：通过环境变量接收上下文，其中一些会在 stdin 上收到 JSON 载荷，还有三个可以引导 Coding Assistant 接下来做什么。
 
 本页是当前已实现内容的权威参考。与 `config.toml` 其余部分重叠的配置语法见 [CONFIGURATION.md](CONFIGURATION.md)；本文件是逐事件的约定说明。
 
@@ -16,31 +16,31 @@ Hooks 会在交互式 TUI 和引擎回合循环中触发；Runtime API 也把这
 
 | 界面 | 是否触发 hooks |
 | --- | --- |
-| `codewhale` / `codew` 交互式 TUI | 是 |
-| `codewhale exec`（无头一次性执行） | 需主动开启：`--hooks` 为根智能体的调用触发 `tool_call_before` 和 `shell_env`（不覆盖子智能体内部调用；`permissions.toml` 中的 `deny` 规则仍作用于子智能体） |
+| `coding-assistant` / `ca` 交互式 TUI | 是 |
+| `coding-assistant exec`（无头一次性执行） | 需主动开启：`--hooks` 为根智能体的调用触发 `tool_call_before` 和 `shell_env`（不覆盖子智能体内部调用；`permissions.toml` 中的 `deny` 规则仍作用于子智能体） |
 | Runtime API 线程（桌面应用、web） | 是：`tool_call_before`、`shell_env`、`tool_call_after`、`on_error`；`GET /v1/hooks` 列出这一组 |
-| `codewhale` CLI 分发器及其子命令 | 否 |
+| `coding-assistant` CLI 分发器及其子命令 | 否 |
 | app-server / ACP | 否 |
 | `workflow` 工具和子智能体 *内部机制* | 否——但 TUI 会在它们周围触发 `subagent_spawn` / `subagent_complete` |
 | 公共 API | 不存在 |
 
 本仓库中的 `crates/hooks` event-sink crate 是一个无关的内部机制。它与这里描述的 hooks 不共享任何配置、事件名称或契约。
 
-### `codewhale exec --hooks`
+### `coding-assistant exec --hooks`
 
-无头运行默认不触发任何 hook——CI 任务不应仅仅因为存在某份配置，就开始呼叫值班轮换。`codewhale exec --hooks` 让这次运行主动开启 hooks。引擎侧的事件仅对根智能体的调用触发：`tool_call_before`（退出码 2 仍会拒绝该调用；`ask` 按失败即关闭（fail-closed）处理，因为无头模式下没有任何东西可以弹出提示）和 `shell_env`。操作员 hooks 不会为子智能体或 Fleet worker 子进程的工具调用运行。由 UI 驱动的事件，例如 `session_start`、`message_submit` 和 `turn_end`，不会触发——它们属于交互式外壳，而不是回合循环。与这个标志无关，`permissions.toml` 中有类型的规则本来就适用于 `exec`——这次运行驱动的是同一个回合循环，而 `deny` 在每种模式下都会拦截（包括子智能体调用）。
+无头运行默认不触发任何 hook——CI 任务不应仅仅因为存在某份配置，就开始呼叫值班轮换。`coding-assistant exec --hooks` 让这次运行主动开启 hooks。引擎侧的事件仅对根智能体的调用触发：`tool_call_before`（退出码 2 仍会拒绝该调用；`ask` 按失败即关闭（fail-closed）处理，因为无头模式下没有任何东西可以弹出提示）和 `shell_env`。操作员 hooks 不会为子智能体或 Fleet worker 子进程的工具调用运行。由 UI 驱动的事件，例如 `session_start`、`message_submit` 和 `turn_end`，不会触发——它们属于交互式外壳，而不是回合循环。与这个标志无关，`permissions.toml` 中有类型的规则本来就适用于 `exec`——这次运行驱动的是同一个回合循环，而 `deny` 在每种模式下都会拦截（包括子智能体调用）。
 
 ## 快速开始
 
 ```toml
-# ~/.codewhale/config.toml
+# ~/.coding-assistant/config.toml
 [hooks]
 enabled = true
 
 [[hooks.hooks]]
 name = "announce"
 event = "session_start"
-command = "echo 'Codewhale session started'"
+command = "echo 'Coding Assistant session started'"
 ```
 
 在 TUI 中运行 `/hooks` 可以列出已配置的内容、全局开关是否开启，以及任何在加载时被拒绝的条目。运行 `/hooks events` 可查看事件名称。
@@ -55,7 +55,7 @@ working_dir = "/path/to/dir"   # 默认：会话工作区
 
 [[hooks.hooks]]
 event = "tool_call_before"     # 必填；下面 16 个名称之一
-command = "~/.codewhale/hooks/gate.sh"  # 必填；Unix 上是 `sh -c`，Windows 上是 `cmd /C`
+command = "~/.coding-assistant/hooks/gate.sh"  # 必填；Unix 上是 `sh -c`，Windows 上是 `cmd /C`
 name = "gate"                  # 可选；/hooks 和日志行中的标签
 timeout_secs = 30              # 可选，默认 30
 background = false             # 可选；在 hook worker 内前台运行
@@ -78,7 +78,7 @@ Hooks 以工作区（或 `working_dir`）作为当前目录运行。
 - 前台 hook 的结果为 `success = false`、`exit_code = None`、空的 `stdout`/`stderr`，以及 `error = "Hook timed out after Ns"`；
 - 后台 hook 的超时会在 `hooks` 目标下以 `warn` 级别记录日志。不会向调用方报告任何内容，因为调用方在提交 hook 的那一刻就已停止等待。
 
-**终止是尽力而为的，且被保证的边界是 Codewhale 的，而非操作系统的。** kill 可能无法落地——Unix 上进程卡在不可中断状态，Windows 上受保护进程能扛过 `TerminateJobObject`——任何用户态程序都无法承诺更多。Codewhale 保证的是它停止等待：释放 containment handle（这会重新向 Unix 进程组发信号，并关闭随关闭即杀的 Windows Job Object），回收只有一个短暂的有界窗口。如果子进程仍无法确认已死，会以 `warn` 级别记录，前台结果也会如实说明——`error = "hook could not be reaped after its timeout"` 而不是更强的超时措辞。因此，超时的 hook 永远不会阻塞回合，但请把"已杀死"视为尽力而为，而非绝对保证。
+**终止是尽力而为的，且被保证的边界是 Coding Assistant 的，而非操作系统的。** kill 可能无法落地——Unix 上进程卡在不可中断状态，Windows 上受保护进程能扛过 `TerminateJobObject`——任何用户态程序都无法承诺更多。Coding Assistant 保证的是它停止等待：释放 containment handle（这会重新向 Unix 进程组发信号，并关闭随关闭即杀的 Windows Job Object），回收只有一个短暂的有界窗口。如果子进程仍无法确认已死，会以 `warn` 级别记录，前台结果也会如实说明——`error = "hook could not be reaped after its timeout"` 而不是更强的超时措辞。因此，超时的 hook 永远不会阻塞回合，但请把"已杀死"视为尽力而为，而非绝对保证。
 
 ### 后台 hooks
 
@@ -95,7 +95,7 @@ Hooks 以工作区（或 `working_dir`）作为当前目录运行。
 
 ### hook 进程环境
 
-hook 命令继承 Codewhale 进程的环境，外加该事件对应的 `DEEPSEEK_*` 变量。Codewhale 不会过滤这种继承，所以请像对待你在启动 Codewhale 的同一个 shell 中键入的任何命令那样对待 hook：那里导出的任何内容对它都可见。
+hook 命令继承 Coding Assistant 进程的环境，外加该事件对应的 `DEEPSEEK_*` 变量。Coding Assistant 不会过滤这种继承，所以请像对待你在启动 Coding Assistant 的同一个 shell 中键入的任何命令那样对待 hook：那里导出的任何内容对它都可见。
 
 `shell_env` hook 提供的命令则*不是*这样——参见 [`shell_env`](#shell_env) 中管辖**本地** `exec_shell` 的有界 allowlist，以及改配置为外部 sandbox 后端时会发生什么变化（后端拥有自己的基础环境，你的 `shell_env` 值会被传输给它）。
 
@@ -115,11 +115,11 @@ hook 命令继承 Codewhale 进程的环境，外加该事件对应的 `DEEPSEEK
 
 - **`exit_code` 需要真实的退出码。** 它只在事件确实观察到进程退出码时匹配——`tool_call_after`，或工具失败时的 `on_error`，两种情况都针对 `bash` 这类由进程支撑的工具。以非零码退出的命令同样会报告它的退出码，尽管 `bash` 会把它作为一次失败的调用返回。超时或被杀死的命令通常没有退出码；`DEEPSEEK_TOOL_STATUS` 会说明是哪一种。不报告退出码的工具永远不会匹配 `exit_code` 条件；默认值、零或成功标志都不能满足该条件。该值是 64 位整数，因此 `3221225477`（`0xC0000005`）这样的 Windows 崩溃码也可以匹配。
 - **支持工具作用域的 `on_error` hooks。** `on_error` 会因传输和容量错误*以及*工具失败而触发；工具失败的触发会携带工具名、调用 id、结果和报告的退出码。因此，`on_error` 上的 `tool_name` / `tool_category` / `exit_code` 条件是有效的配置。背后没有工具的 `on_error` 触发只是不匹配这样的条件——它在分发时被跳过，而不是在加载时被拒绝。
-- **不支持的条件会在加载时被拒绝。** 引用其事件永远不会携带的上下文的条件永远无法匹配，带有这种条件的 hook 会静默失效——最危险的情形，是操作员以为已生效的 `deny` 拦截门实际上根本没有起作用。Codewhale 会在加载时丢弃这些 hooks，在 `hooks` tracing 目标下记录原因，并在 `/hooks list` 中显示为 `rejected:`。`all` / `any` 内的嵌套谓词也会被检查。带 `timeout_secs = 0` 或空 `command` 的 hook 也会以同样的方式被拒绝。拒绝是**逐条**的：一个坏 hook 永远不会连累另一个，即使两者共享同一个 `name` 或都未命名。
+- **不支持的条件会在加载时被拒绝。** 引用其事件永远不会携带的上下文的条件永远无法匹配，带有这种条件的 hook 会静默失效——最危险的情形，是操作员以为已生效的 `deny` 拦截门实际上根本没有起作用。Coding Assistant 会在加载时丢弃这些 hooks，在 `hooks` tracing 目标下记录原因，并在 `/hooks list` 中显示为 `rejected:`。`all` / `any` 内的嵌套谓词也会被检查。带 `timeout_secs = 0` 或空 `command` 的 hook 也会以同样的方式被拒绝。拒绝是**逐条**的：一个坏 hook 永远不会连累另一个，即使两者共享同一个 `name` 或都未命名。
 
 ### 项目本地 hooks
 
-仓库可以附带 `<workspace>/.codewhale/hooks.toml`，使用相同的结构，但只有它的 `[[hooks]]` 条目会被合并——项目文件不能更改 `enabled`、`default_timeout_secs` 或 `working_dir`，这些始终来自你自己的配置。由于 hooks 是可执行配置，项目 hooks **只有**在工作区受信任、并且在用户自有配置中对该 hooks 文件的确切内容另行批准之后才会加载。用 `/hooks review` 检查其中的命令和摘要（digest），再用 `/hooks approve <digest>` 让这些字节在下一个会话生效。命令所调用的脚本也请一并审阅。文件一旦改动，就需要重新批准。`/hooks revoke` 会阻止之后以及已排队的启动；它不会停止已经在运行的命令。仅靠会话内的 `/trust on` 不会启用项目 hooks。已批准的项目 hooks 会追加在全局 hooks 之后，因此它们最后运行，并在 `updatedInput` 平局时胜出。格式错误的受信任项目文件会记录一条警告，Codewhale 只回退到全局 hooks。校验针对合并后的集合运行，因此被拒绝的项目 hook 与被拒绝的全局 hook 报告方式相同。
+仓库可以附带 `<workspace>/.coding-assistant/hooks.toml`，使用相同的结构，但只有它的 `[[hooks]]` 条目会被合并——项目文件不能更改 `enabled`、`default_timeout_secs` 或 `working_dir`，这些始终来自你自己的配置。由于 hooks 是可执行配置，项目 hooks **只有**在工作区受信任、并且在用户自有配置中对该 hooks 文件的确切内容另行批准之后才会加载。用 `/hooks review` 检查其中的命令和摘要（digest），再用 `/hooks approve <digest>` 让这些字节在下一个会话生效。命令所调用的脚本也请一并审阅。文件一旦改动，就需要重新批准。`/hooks revoke` 会阻止之后以及已排队的启动；它不会停止已经在运行的命令。仅靠会话内的 `/trust on` 不会启用项目 hooks。已批准的项目 hooks 会追加在全局 hooks 之后，因此它们最后运行，并在 `updatedInput` 平局时胜出。格式错误的受信任项目文件会记录一条警告，Coding Assistant 只回退到全局 hooks。校验针对合并后的集合运行，因此被拒绝的项目 hook 与被拒绝的全局 hook 报告方式相同。
 
 ## 16 个事件
 
@@ -146,9 +146,9 @@ hook 命令继承 Codewhale 进程的环境，外加该事件对应的 `DEEPSEEK
 
 ### “observer”到底意味着什么
 
-Observer 意味着 Codewhale 会忽略 hook 的**结果**：stdout 被丢弃，非零退出被记录为警告，回合、工具结果、子智能体或错误都不会因它而改变。
+Observer 意味着 Coding Assistant 会忽略 hook 的**结果**：stdout 被丢弃，非零退出被记录为警告，回合、工具结果、子智能体或错误都不会因它而改变。
 
-Observer 并**不**意味着无副作用。observer hook 是以你的凭据运行的任意 shell 命令。它可以写文件、推送提交、呼叫值班轮换，或删除工作区。它唯一做不到的是改变 Codewhale 自己接下来要做的事。
+Observer 并**不**意味着无副作用。observer hook 是以你的凭据运行的任意 shell 命令。它可以写文件、推送提交、呼叫值班轮换，或删除工作区。它唯一做不到的是改变 Coding Assistant 自己接下来要做的事。
 
 引导 allowlist 恰好是三个事件——`message_submit`、`tool_call_before`、`shell_env`——并且由一个覆盖每个变体的测试断言，因此新事件默认是 observer。
 
@@ -278,7 +278,7 @@ stdin 载荷不会改变上述环境变量中的回执。`completion` 表示观�
 - 退出码 `2` 是遗留的硬拒绝，无论 stdout 是什么都胜出
 - 空 stdout、非 JSON stdout 以及没有 `decision` 的 JSON 都意味着 allow
 - 匹配 hooks 之间的优先级：无判定且 `continue_on_error = false` > deny > ask > allow
-- `background = true` 的 hooks 会被提交且从不等待，因此它们没有判定，也无法引导；Codewhale 在为此事件配置了这样的 hook 时会记录一条警告
+- `background = true` 的 hooks 会被提交且从不等待，因此它们没有判定，也无法引导；Coding Assistant 在为此事件配置了这样的 hook 时会记录一条警告
 
 **无法作答的门不是许可。** 如果前台 `tool_call_before` hook 没有产生判定——它超时了、进程无法启动，或严格进程在没有显式 JSON 判定的情况下以非零退出——并且*那个 hook* 配置了 `continue_on_error = false`，则该工具调用会被拒绝。严格性从实际运行的 hook 读取，而非从事件读取：条件未匹配 `exec_shell` 调用的严格 `write_file` 门，对该调用是否继续没有发言权；宽容 hook 的超时也绝不会仅仅因为配置中存在其他严格 hook 就拒绝。无论哪种情况，每个无判定结果都会被记录。
 
@@ -292,18 +292,18 @@ stdin 载荷不会改变上述环境变量中的回执。`completion` 表示观�
 
 shell 无法承载的条目会被丢弃，而不是放任其破坏工具调用：空名称；含空白、`=`、控制字符或 NUL 的名称；含 NUL 的值；超过 32 KiB 的值；以及单个 hook 累计输出超过 256 KiB 的任何内容。每次丢弃只按键名记录日志。`shell_env` hook 是普通进程，其 stdout 可以包含任何内容——"hook 打印了奇怪的东西"绝不能变成"`exec_shell` 调用中止了"。
 
-**shell 命令最终确切得到什么——本地执行。** 当 `exec_shell` 在本地运行命令（默认情况）时，它不继承 Codewhale 的环境。它的环境按如下方式构建：
+**shell 命令最终确切得到什么——本地执行。** 当 `exec_shell` 在本地运行命令（默认情况）时，它不继承 Coding Assistant 的环境。它的环境按如下方式构建：
 
 1. 一份净化的固定父变量 allowlist——`PATH`、`HOME`、`USER`、`LANG` 和其他 `LC_*`/locale 条目、`TERM`、`SHELL`、`TMPDIR`、`proxy` 相关变量、`NO_COLOR` 这类颜色/终端条目、`CARGO_HOME`/`RUSTUP_HOME`/`RUSTUP_TOOLCHAIN`、Windows 系统与 MSVC 工具链条目，以及其他平台相关的键（完整列表在 `crates/runtime/src/child_env.rs`）——仅此而已。allowlist 之外的变量，包括任何看起来像密钥的内容，都会被丢弃；
 2. 然后，你的 `shell_env` hooks 产生的 `KEY=VALUE` 对叠加应用在上面。这些是你配置的显式值，因此它们胜过 allowlist。
 
-因此，`shell_env` hook 是把凭据送进一次本地 `exec_shell` 调用的受支持方式。启动 Codewhale 的终端中导出的环境变量里的密钥**不会**自行转发给本地 `exec_shell`。
+因此，`shell_env` hook 是把凭据送进一次本地 `exec_shell` 调用的受支持方式。启动 Coding Assistant 的终端中导出的环境变量里的密钥**不会**自行转发给本地 `exec_shell`。
 
-**配置了外部 sandbox 后端时，上面的 allowlist 不是契约。** 如果 `exec_shell` 被路由到已配置的 sandbox/执行后端，Codewhale 根本不会构建进程环境：它把命令和你的 `shell_env` 值作为额外环境变量交给后端，**后端拥有自己的基础环境**。除了你的值之外还存在什么——镜像内置的变量、后端自己的注入、远程 runner 导出的任何内容——由该后端决定，而非由上面的列表决定。不要假定本地 allowlist 在那里适用。
+**配置了外部 sandbox 后端时，上面的 allowlist 不是契约。** 如果 `exec_shell` 被路由到已配置的 sandbox/执行后端，Coding Assistant 根本不会构建进程环境：它把命令和你的 `shell_env` 值作为额外环境变量交给后端，**后端拥有自己的基础环境**。除了你的值之外还存在什么——镜像内置的变量、后端自己的注入、远程 runner 导出的任何内容——由该后端决定，而非由上面的列表决定。不要假定本地 allowlist 在那里适用。
 
-披露说明，因为这对发出凭据的 hook 才是关键部分：**`shell_env` 值会被传输到已配置的后端。** 对远程或容器化后端而言，这意味着这些值会离开本机，并受该后端的日志记录、保留和访问控制约束。Codewhale 自己的审计日志仍然只记录键名，但这并不能说明后端会对这些值做什么。如果 `shell_env` hook 会输出密钥，请将其限定在你信任、可以托付该密钥的后端上——例如给 hook 加条件，或在这些 hooks 生效的会话中不配置外部后端。
+披露说明，因为这对发出凭据的 hook 才是关键部分：**`shell_env` 值会被传输到已配置的后端。** 对远程或容器化后端而言，这意味着这些值会离开本机，并受该后端的日志记录、保留和访问控制约束。Coding Assistant 自己的审计日志仍然只记录键名，但这并不能说明后端会对这些值做什么。如果 `shell_env` hook 会输出密钥，请将其限定在你信任、可以托付该密钥的后端上——例如给 hook 加条件，或在这些 hooks 生效的会话中不配置外部后端。
 
-解析出的**键名——绝不是值**——会写入 `~/.codewhale/audit.log`，以便事后对会话进行核对。失败或超时的 hook 不贡献任何变量，也不会中止 shell 调用。
+解析出的**键名——绝不是值**——会写入 `~/.coding-assistant/audit.log`，以便事后对会话进行核对。失败或超时的 hook 不贡献任何变量，也不会中止 shell 调用。
 
 ```toml
 [[hooks.hooks]]
@@ -423,10 +423,10 @@ condition = { type = "tool_category", category = "shell" }
 
 ## 安全说明
 
-- Hooks 是来自你自己配置的任意 shell 命令；请把 `~/.codewhale/config.toml` 当作可执行文件对待。
+- Hooks 是来自你自己配置的任意 shell 命令；请把 `~/.coding-assistant/config.toml` 当作可执行文件对待。
 - 项目提供的 hooks，除了工作区信任之外，还需要在用户自有配置中对确切文件作出批准。
-- hook 命令继承 Codewhale 自己的环境。本地 `exec_shell` 不会——见 [`shell_env`](#shell_env)。
-- `shell_env` 审计记录只包含键名。这覆盖 Codewhale 自己的日志记录；配置了外部 sandbox 后端时，值本身会被传输到该后端，之后受其处理方式约束。
+- hook 命令继承 Coding Assistant 自己的环境。本地 `exec_shell` 不会——见 [`shell_env`](#shell_env)。
+- `shell_env` 审计记录只包含键名。这覆盖 Coding Assistant 自己的日志记录；配置了外部 sandbox 后端时，值本身会被传输到该后端，之后受其处理方式约束。
 - 使用外部 sandbox 后端时，本地父变量 allowlist 不适用——后端拥有自己的基础环境。
 - 载荷预览、工具参数/结果、错误消息、捕获的 stdout 和 stderr、替换消息和引导对象都有界，因此 hook 输入或输出不可能成为 transcript 的无界副本。
-- Codewhale 在拒绝信息中持久化的任何内容都不会回显 stdin 载荷、hook 环境、原始 stdout/stderr/error、命令行或解析后的文件系统路径。`/hooks list` 显示净化后的单行命令预览，上限 60 字符；它不是逐字副本。结构化拒绝原因有界，并对类似路径、参数、命令和密钥的 token 脱敏，包括带引号或 `key=value` 的形式以及 `Authorization: Bearer …`。
+- Coding Assistant 在拒绝信息中持久化的任何内容都不会回显 stdin 载荷、hook 环境、原始 stdout/stderr/error、命令行或解析后的文件系统路径。`/hooks list` 显示净化后的单行命令预览，上限 60 字符；它不是逐字副本。结构化拒绝原因有界，并对类似路径、参数、命令和密钥的 token 脱敏，包括带引号或 `key=value` 的形式以及 `Authorization: Bearer …`。

@@ -1,7 +1,7 @@
 # Workflow experimental search
 
 Workflow remains the scheduler; Fleet and Runtime still own child routing and
-worktrees. The checked-in `.codewhale/workflows/operate_best_of_n.workflow.py` has an
+worktrees. The checked-in `.coding-assistant/workflows/operate_best_of_n.workflow.py` has an
 optional host evaluator for completed search candidates. With no `evaluator`
 argument, its existing Best-of-N generation and reviewer path runs as before.
 
@@ -46,7 +46,7 @@ public and one held-out gate must each require a nonzero number of cases.
 
 Invoke the existing `workflow` tool, or use the CLI `workflow-tool --input-json`
 equivalent. For `source_path`, place the checked-in Workflow file inside the
-active workspace or `~/.codewhale/workflows`; the host hashes the actual loaded
+active workspace or `~/.coding-assistant/workflows`; the host hashes the actual loaded
 script bytes and compares them with the SHA-256 constants compiled in for the
 two checked-in search Workflows, `operate_best_of_n.workflow.py` and
 `operate_evolution_search.workflow.py`. The evaluator spec cannot authorize a
@@ -57,14 +57,14 @@ Alternatively, pass that file's exact text as
 When a checked-in search Workflow changes, calculate its `sha256sum`, update
 `AUTHORIZED_WORKFLOW_SHA256` or `AUTHORIZED_EVOLUTION_WORKFLOW_SHA256` in
 `verified_candidate/mod.rs`, and run the
-repository-script identity test plus `cargo package -p codewhale-engine --locked`.
+repository-script identity test plus `cargo package -p coding-assistant-engine --locked`.
 The repository script paths appear only in the test source, which is excluded
 from the published crate.
 
 ```json
 {
   "action": "run",
-  "source_path": ".codewhale/workflows/operate_best_of_n.workflow.py",
+  "source_path": ".coding-assistant/workflows/operate_best_of_n.workflow.py",
   "args": {
     "strategy": "search",
     "brief": "Increment the input integer",
@@ -112,7 +112,7 @@ descriptors before the sandbox starts. Missing bubblewrap or an unsuccessful
 probe rejects the run.
 
 The private run-owned directory (mode 0700 on Unix) is reported as `run_root` and named
-`codewhale-evaluator-workflow_*` in the system temporary directory. It retains
+`coding-assistant-evaluator-workflow_*` in the system temporary directory. It retains
 the frozen baseline blobs, sealed artifact manifests and blobs, manifest,
 receipts, and bounded stdout/stderr logs so evidence remains reviewable after
 the writer worktree disappears. Fleet/Runtime own writer worktrees and their
@@ -159,7 +159,7 @@ and promotion research remain separate from this evaluator.
 
 ## Repairing a candidate over several generations
 
-`.codewhale/workflows/operate_evolution_search.workflow.py` runs the same
+`.coding-assistant/workflows/operate_evolution_search.workflow.py` runs the same
 evaluator for two or three generations. Each later candidate starts from the
 sealed files of an earlier one, together with that candidate's public gate
 feedback, and repairs or hardens it. The recipe owns ranking, planning and
@@ -168,7 +168,7 @@ review; the host only checks and copies sealed files.
 ```json
 {
   "action": "run",
-  "source_path": ".codewhale/workflows/operate_evolution_search.workflow.py",
+  "source_path": ".coding-assistant/workflows/operate_evolution_search.workflow.py",
   "args": {
     "strategy": "search",
     "brief": "Increment the input integer",
@@ -206,10 +206,10 @@ workspace, both public and held-out cases, and the real CLI entry:
 
 ```sh
 python3 scripts/e2e/verified-candidate-native-e2e.py \
-  --codewhale target/debug/codewhale \
-  --workflow-source .codewhale/workflows/operate_best_of_n.workflow.py \
+  --coding-assistant target/debug/coding-assistant \
+  --workflow-source .coding-assistant/workflows/operate_best_of_n.workflow.py \
   --source-sha "$(git rev-parse HEAD)" \
-  --output /tmp/codewhale-evaluator-native-e2e-new
+  --output /tmp/coding-assistant-evaluator-native-e2e-new
 ```
 
 The output directory must be absent before the run. Its `receipt.json`, CLI

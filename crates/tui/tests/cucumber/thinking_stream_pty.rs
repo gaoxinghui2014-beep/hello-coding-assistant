@@ -14,7 +14,7 @@ const MODEL: &str = "deepseek-v4-pro";
 const PROMPTS: [&str; 2] = ["first slow fixture prompt", "second slow fixture prompt"];
 const ANSWER: &str = "Fixture answer after thinking.";
 const REASONING_LINES: usize = 6;
-const NOTICE: &str = "Account not loaded. Run codewhale login.";
+const NOTICE: &str = "Account not loaded. Run coding-assistant login.";
 const RETIRED_TRANSCRIPT_NOTICE: &str = "could not be loaded";
 
 fn reasoning_line(index: usize) -> String {
@@ -260,7 +260,7 @@ fn respond_json(
 }
 
 fn prepare(workspace: &SealedWorkspace, provider: &PacedProvider, settings: Option<&str>) {
-    let state = workspace.home().join(".codewhale");
+    let state = workspace.home().join(".coding-assistant");
     std::fs::write(state.join(".onboarded"), "").unwrap();
     std::fs::write(
         state.join("config.toml"),
@@ -283,15 +283,15 @@ fn launch(
     session: &str,
     animated: bool,
 ) -> Harness {
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
         .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
         .env("SHELL", "/bin/sh")
-        .env("CODEWHALE_CLOUD_API_BASE", provider.account_base())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_CLOUD_API_BASE", provider.account_base())
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
         .env("NO_ANIMATIONS", if animated { "0" } else { "1" })
         .args([
             "--workspace",
@@ -508,17 +508,17 @@ fn a_saved_choice_to_hide_thinking_survives_the_new_default() {
     assert!(!frame.contains("Thought"), "{}", frame.debug_dump());
     tui.shutdown();
     let saved: toml::Value = toml::from_str(
-        &std::fs::read_to_string(workspace.home().join(".codewhale/settings.toml")).unwrap(),
+        &std::fs::read_to_string(workspace.home().join(".coding-assistant/settings.toml")).unwrap(),
     )
     .unwrap();
     assert_eq!(saved["show_thinking"].as_bool(), Some(false));
 }
 
 fn sign_in(workspace: &SealedWorkspace, provider: &PacedProvider, session: &str) {
-    let path = workspace.home().join(".codewhale/secrets/secrets.json");
+    let path = workspace.home().join(".coding-assistant/secrets/secrets.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let secrets =
-        codewhale_secrets::Secrets::new(Arc::new(codewhale_secrets::FileKeyringStore::new(path)));
+        coding_assistant_secrets::Secrets::new(Arc::new(coding_assistant_secrets::FileKeyringStore::new(path)));
     let bundle = serde_json::from_value(serde_json::json!({
         "tokenType": "Bearer",
         "accessToken": "loopback-access",
@@ -527,7 +527,7 @@ fn sign_in(workspace: &SealedWorkspace, provider: &PacedProvider, session: &str)
         "user": {"id": "loopback-account"}
     }))
     .unwrap();
-    codewhale_secrets::account::AccountSessionStore::new(secrets, None, &provider.account_base())
+    coding_assistant_secrets::account::AccountSessionStore::new(secrets, None, &provider.account_base())
         .save(bundle)
         .unwrap();
 }

@@ -1,9 +1,9 @@
 //! `/rlm` command.
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::WorkspaceTarget;
-use codewhale_command_contract::outcome::{CommandResult, CoreAction};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::WorkspaceTarget;
+use coding_assistant_command_contract::outcome::{CommandResult, CoreAction};
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "rlm",

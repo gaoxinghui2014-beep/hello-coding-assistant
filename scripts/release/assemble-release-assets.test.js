@@ -15,7 +15,7 @@ const {
   BUNDLE_CHECKSUM_MANIFEST,
   CHECKSUM_MANIFEST,
   checksummedReleaseAssetNames,
-} = require("../../npm/codewhale/scripts/artifacts");
+} = require("../../npm/coding-assistant/scripts/artifacts");
 const {
   assemble,
   parseChecksumManifest,
@@ -36,7 +36,7 @@ function sha256(filePath) {
 function createBundleInputs(input) {
   fs.mkdirSync(input, { recursive: true });
   for (const name of allReleaseAssetNames().filter((asset) =>
-    /^(codewhale|codew)-(linux|android|ohos|macos|windows)-/.test(asset) &&
+    /^(coding-assistant|ca)-(linux|android|ohos|macos|windows)-/.test(asset) &&
     !asset.endsWith(".tar.gz") &&
     !asset.endsWith(".zip"),
   )) {
@@ -61,20 +61,20 @@ function runBundle(input, output, sourceDateEpoch, restrictive = false) {
 }
 
 function makeIntermediateArtifacts(root) {
-  const generated = new Set(["codewhale.bat", CHECKSUM_MANIFEST]);
+  const generated = new Set(["coding-assistant.bat", CHECKSUM_MANIFEST]);
   const copied = allReleaseAssetNames().filter((name) => !generated.has(name));
   for (const name of copied) {
     if (name === BUNDLE_CHECKSUM_MANIFEST) {
       continue;
     }
     const artifactDirectory = BUNDLE_ASSET_NAMES.includes(name)
-      ? path.join(root, "codewhale-bundles")
+      ? path.join(root, "coding-assistant-bundles")
       : path.join(root, name);
     fs.mkdirSync(artifactDirectory, { recursive: true });
     fs.writeFileSync(path.join(artifactDirectory, name), `fixture:${name}\n`);
   }
 
-  const bundleManifestDirectory = path.join(root, "codewhale-bundles");
+  const bundleManifestDirectory = path.join(root, "coding-assistant-bundles");
   fs.mkdirSync(bundleManifestDirectory, { recursive: true });
   const rows = BUNDLE_ASSET_NAMES.map((name) => {
     const matches = fs
@@ -95,35 +95,35 @@ test("authoritative release inventory contains eight targets and 38 bridge asset
   assert.equal(assets.length, 38);
   assert.equal(checksummedReleaseAssetNames().length, 37);
   for (const required of [
-    "codewhale-android-arm64",
-    "codew-android-arm64",
-    "codewhale-ohos-arm64",
-    "codew-ohos-arm64",
-    "codewhale-ohos-arm64.tar.gz",
-    "codewhale-tui-ohos-arm64",
-    "codewhale-windows-arm64.exe",
-    "codew-windows-arm64.exe",
-    "codewhale-windows-arm64.zip",
-    "codewhale-tui-android-arm64",
-    "codewhale-tui-windows-arm64.exe",
-    "CodeWhaleSetup.exe",
+    "coding-assistant-android-arm64",
+    "ca-android-arm64",
+    "coding-assistant-ohos-arm64",
+    "ca-ohos-arm64",
+    "coding-assistant-ohos-arm64.tar.gz",
+    "coding-assistant-tui-ohos-arm64",
+    "coding-assistant-windows-arm64.exe",
+    "ca-windows-arm64.exe",
+    "coding-assistant-windows-arm64.zip",
+    "coding-assistant-tui-android-arm64",
+    "coding-assistant-tui-windows-arm64.exe",
+    "CodingAssistantSetup.exe",
   ]) {
     assert.ok(assets.includes(required), `missing ${required}`);
   }
 });
 
 test("NSIS installer ships the Windows Terminal launcher and Start Menu shortcut", () => {
-  const nsi = fs.readFileSync(path.join(repoRoot, "scripts/installer/codewhale.nsi"), "utf8");
-  const bat = fs.readFileSync(path.join(repoRoot, "scripts/installer/codewhale.bat"), "utf8");
+  const nsi = fs.readFileSync(path.join(repoRoot, "scripts/installer/coding-assistant.nsi"), "utf8");
+  const bat = fs.readFileSync(path.join(repoRoot, "scripts/installer/coding-assistant.bat"), "utf8");
 
-  assert.match(nsi, /^\s*File "codewhale\.bat"\s*$/m);
+  assert.match(nsi, /^\s*File "coding-assistant\.bat"\s*$/m);
   assert.match(
     nsi,
-    /CreateShortCut "\$SMPROGRAMS\\\$\{PRODUCT_NAME\}\\\$\{PRODUCT_NAME\}\.lnk" "\$INSTDIR\\bin\\codewhale\.bat"/,
+    /CreateShortCut "\$SMPROGRAMS\\\$\{PRODUCT_NAME\}\\\$\{PRODUCT_NAME\}\.lnk" "\$INSTDIR\\bin\\coding-assistant\.bat"/,
   );
   assert.match(
     nsi,
-    /^\s*!insertmacro RemoveOwnedFile "\$INSTDIR\\bin\\codewhale\.bat"\s*$/m,
+    /^\s*!insertmacro RemoveOwnedFile "\$INSTDIR\\bin\\coding-assistant\.bat"\s*$/m,
   );
   assert.match(
     nsi,
@@ -136,9 +136,9 @@ test("NSIS installer ships the Windows Terminal launcher and Start Menu shortcut
 
   const batNormalized = bat.replace(/\r\n/g, "\n");
   assert.match(batNormalized, /where wt >nul 2>nul/);
-  assert.match(batNormalized, /wt --title Codewhale cmd \/k "%~dp0codewhale\.exe"/);
-  assert.match(batNormalized, /"%~dp0codewhale\.exe"/);
-  assert.doesNotMatch(batNormalized, /codewhale-windows-x64\.exe/);
+  assert.match(batNormalized, /wt --title CodingAssistant cmd \/k "%~dp0coding-assistant\.exe"/);
+  assert.match(batNormalized, /"%~dp0coding-assistant\.exe"/);
+  assert.doesNotMatch(batNormalized, /coding-assistant-windows-x64\.exe/);
   assert.ok(
     batNormalized.startsWith("@echo off\n"),
     "installer launcher must start with @echo off",
@@ -146,12 +146,12 @@ test("NSIS installer ships the Windows Terminal launcher and Start Menu shortcut
   assert.match(
     windowsLauncherContents(),
     /\r\n/,
-    "the GitHub/npm codewhale.bat asset must be generated with CRLF",
+    "the GitHub/npm coding-assistant.bat asset must be generated with CRLF",
   );
 });
 
 test("assembly creates and verifies the exact release asset directory", async () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-asset-assembly-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-asset-assembly-"));
   const input = path.join(tempRoot, "input");
   const output = path.join(tempRoot, "output");
   try {
@@ -165,7 +165,7 @@ test("assembly creates and verifies the exact release asset directory", async ()
       [...allReleaseAssetNames()].sort(),
     );
     assert.equal(
-      fs.readFileSync(path.join(output, "codewhale.bat"), "utf8"),
+      fs.readFileSync(path.join(output, "coding-assistant.bat"), "utf8"),
       windowsLauncherContents(),
     );
 
@@ -180,7 +180,7 @@ test("assembly creates and verifies the exact release asset directory", async ()
 });
 
 test("bundle helper creates reproducible archives from paths with spaces under a restrictive umask", () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-bundle-assembly-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-bundle-assembly-"));
   const input = path.join(tempRoot, "input artifacts with spaces");
   const output = path.join(tempRoot, "output bundles with spaces");
   const repeatedOutput = path.join(tempRoot, "output bundles repeated with spaces");
@@ -212,40 +212,40 @@ test("bundle helper creates reproducible archives from paths with spaces under a
     );
 
     const noticeFiles = ["LICENSE", "THIRD_PARTY_NOTICES.md", "docs/THIRD_PARTY_NOTICES.md"];
-    const noticeEntries = (stem) => ["", "docs/", ...noticeFiles].map((entry) => stem + "/codewhale-notices/" + entry);
+    const noticeEntries = (stem) => ["", "docs/", ...noticeFiles].map((entry) => stem + "/coding-assistant-notices/" + entry);
     const linuxEntries = execFileSync(
       "tar",
-      ["-tzf", path.join(output, "codewhale-linux-x64.tar.gz")],
+      ["-tzf", path.join(output, "coding-assistant-linux-x64.tar.gz")],
       { encoding: "utf8" },
     ).trim().split("\n").sort();
     assert.deepEqual(linuxEntries, [
-      "codewhale-linux-x64/",
-      ...noticeEntries("codewhale-linux-x64"),
-      "codewhale-linux-x64/codew",
-      "codewhale-linux-x64/codewhale",
-      "codewhale-linux-x64/install.sh",
+      "coding-assistant-linux-x64/",
+      ...noticeEntries("coding-assistant-linux-x64"),
+      "coding-assistant-linux-x64/ca",
+      "coding-assistant-linux-x64/coding-assistant",
+      "coding-assistant-linux-x64/install.sh",
     ].sort());
     const extracted = path.join(tempRoot, "tar extracted");
     fs.mkdirSync(extracted);
     execFileSync(
       "tar",
-      ["-xzpf", path.join(output, "codewhale-linux-x64.tar.gz"), "-C", extracted],
+      ["-xzpf", path.join(output, "coding-assistant-linux-x64.tar.gz"), "-C", extracted],
       { stdio: "pipe" },
     );
-    for (const entry of ["codewhale", "codew", "install.sh"]) {
-      const mode = fs.statSync(path.join(extracted, "codewhale-linux-x64", entry)).mode & 0o777;
+    for (const entry of ["coding-assistant", "ca", "install.sh"]) {
+      const mode = fs.statSync(path.join(extracted, "coding-assistant-linux-x64", entry)).mode & 0o777;
       assert.equal(mode, 0o755, `${entry} should remain executable after artifact transport`);
       assert.equal(
-        Math.trunc(fs.statSync(path.join(extracted, "codewhale-linux-x64", entry)).mtimeMs / 1000),
+        Math.trunc(fs.statSync(path.join(extracted, "coding-assistant-linux-x64", entry)).mtimeMs / 1000),
         Number(sourceDateEpoch),
         `${entry} should retain the source commit timestamp`,
       );
     }
     for (const file of noticeFiles) {
-      assert.deepEqual(fs.readFileSync(path.join(extracted, "codewhale-linux-x64/codewhale-notices", file)), fs.readFileSync(path.join(repoRoot, file)));
+      assert.deepEqual(fs.readFileSync(path.join(extracted, "coding-assistant-linux-x64/coding-assistant-notices", file)), fs.readFileSync(path.join(repoRoot, file)));
     }
     const expectedLauncher = toCrlf(
-      fs.readFileSync(path.join(repoRoot, "scripts/installer/codewhale.bat"), "utf8"),
+      fs.readFileSync(path.join(repoRoot, "scripts/installer/coding-assistant.bat"), "utf8"),
     );
     const expectedInstallBat = toCrlf(
       fs.readFileSync(path.join(repoRoot, "scripts/release/install.bat"), "utf8"),
@@ -258,58 +258,58 @@ test("bundle helper creates reproducible archives from paths with spaces under a
     const zipFile = (archive, inner) =>
       execFileSync("unzip", ["-p", path.join(output, archive), inner]);
 
-    assert.deepEqual(zipListing("codewhale-windows-x64.zip"), [
-      "codewhale-windows-x64/",
-      ...noticeEntries("codewhale-windows-x64"),
-      "codewhale-windows-x64/codew.exe",
-      "codewhale-windows-x64/codewhale.bat",
-      "codewhale-windows-x64/codewhale.exe",
-      "codewhale-windows-x64/install.bat",
-      "codewhale-windows-x64/install.ps1",
+    assert.deepEqual(zipListing("coding-assistant-windows-x64.zip"), [
+      "coding-assistant-windows-x64/",
+      ...noticeEntries("coding-assistant-windows-x64"),
+      "coding-assistant-windows-x64/ca.exe",
+      "coding-assistant-windows-x64/coding-assistant.bat",
+      "coding-assistant-windows-x64/coding-assistant.exe",
+      "coding-assistant-windows-x64/install.bat",
+      "coding-assistant-windows-x64/install.ps1",
     ].sort());
-    assert.deepEqual(zipListing("codewhale-windows-arm64.zip"), [
-      "codewhale-windows-arm64/",
-      ...noticeEntries("codewhale-windows-arm64"),
-      "codewhale-windows-arm64/codew.exe",
-      "codewhale-windows-arm64/codewhale.bat",
-      "codewhale-windows-arm64/codewhale.exe",
-      "codewhale-windows-arm64/install.bat",
-      "codewhale-windows-arm64/install.ps1",
+    assert.deepEqual(zipListing("coding-assistant-windows-arm64.zip"), [
+      "coding-assistant-windows-arm64/",
+      ...noticeEntries("coding-assistant-windows-arm64"),
+      "coding-assistant-windows-arm64/ca.exe",
+      "coding-assistant-windows-arm64/coding-assistant.bat",
+      "coding-assistant-windows-arm64/coding-assistant.exe",
+      "coding-assistant-windows-arm64/install.bat",
+      "coding-assistant-windows-arm64/install.ps1",
     ].sort());
-    const portableEntries = zipListing("codewhale-windows-arm64-portable.zip");
+    const portableEntries = zipListing("coding-assistant-windows-arm64-portable.zip");
     assert.deepEqual(portableEntries, [
-      "codewhale-windows-arm64-portable/",
-      ...noticeEntries("codewhale-windows-arm64-portable"),
-      "codewhale-windows-arm64-portable/codew.exe",
-      "codewhale-windows-arm64-portable/codewhale.bat",
-      "codewhale-windows-arm64-portable/codewhale.exe",
+      "coding-assistant-windows-arm64-portable/",
+      ...noticeEntries("coding-assistant-windows-arm64-portable"),
+      "coding-assistant-windows-arm64-portable/ca.exe",
+      "coding-assistant-windows-arm64-portable/coding-assistant.bat",
+      "coding-assistant-windows-arm64-portable/coding-assistant.exe",
     ].sort());
-    assert.deepEqual(zipListing("codewhale-windows-x64-portable.zip"), [
-      "codewhale-windows-x64-portable/",
-      ...noticeEntries("codewhale-windows-x64-portable"),
-      "codewhale-windows-x64-portable/codew.exe",
-      "codewhale-windows-x64-portable/codewhale.bat",
-      "codewhale-windows-x64-portable/codewhale.exe",
+    assert.deepEqual(zipListing("coding-assistant-windows-x64-portable.zip"), [
+      "coding-assistant-windows-x64-portable/",
+      ...noticeEntries("coding-assistant-windows-x64-portable"),
+      "coding-assistant-windows-x64-portable/ca.exe",
+      "coding-assistant-windows-x64-portable/coding-assistant.bat",
+      "coding-assistant-windows-x64-portable/coding-assistant.exe",
     ].sort());
 
     for (const [archive, prefix, includeInstall] of [
-      ["codewhale-windows-x64.zip", "codewhale-windows-x64", true],
-      ["codewhale-windows-arm64.zip", "codewhale-windows-arm64", true],
-      ["codewhale-windows-x64-portable.zip", "codewhale-windows-x64-portable", false],
-      ["codewhale-windows-arm64-portable.zip", "codewhale-windows-arm64-portable", false],
+      ["coding-assistant-windows-x64.zip", "coding-assistant-windows-x64", true],
+      ["coding-assistant-windows-arm64.zip", "coding-assistant-windows-arm64", true],
+      ["coding-assistant-windows-x64-portable.zip", "coding-assistant-windows-x64-portable", false],
+      ["coding-assistant-windows-arm64-portable.zip", "coding-assistant-windows-arm64-portable", false],
     ]) {
       for (const file of noticeFiles) {
-        assert.deepEqual(zipFile(archive, prefix + "/codewhale-notices/" + file), fs.readFileSync(path.join(repoRoot, file)));
+        assert.deepEqual(zipFile(archive, prefix + "/coding-assistant-notices/" + file), fs.readFileSync(path.join(repoRoot, file)));
       }
-      const launcher = zipFile(archive, `${prefix}/codewhale.bat`);
+      const launcher = zipFile(archive, `${prefix}/coding-assistant.bat`);
       assert.deepEqual(
         launcher,
         Buffer.from(expectedLauncher, "utf8"),
         `${archive} must ship the NSIS launcher with CRLF`,
       );
       assert.match(launcher.toString("utf8"), /where wt >nul 2>nul/);
-      assert.match(launcher.toString("utf8"), /codewhale\.exe/);
-      assert.doesNotMatch(launcher.toString("utf8"), /codewhale-windows-x64\.exe/);
+      assert.match(launcher.toString("utf8"), /coding-assistant\.exe/);
+      assert.doesNotMatch(launcher.toString("utf8"), /coding-assistant-windows-x64\.exe/);
       if (includeInstall) {
         const installBat = zipFile(archive, `${prefix}/install.bat`);
         assert.deepEqual(
@@ -320,7 +320,7 @@ test("bundle helper creates reproducible archives from paths with spaces under a
         assert.match(installBat.toString("utf8"), /powershell\.exe -NoProfile.*install\.ps1/);
         const installPs = zipFile(archive, `${prefix}/install.ps1`);
         assert.deepEqual(installPs, Buffer.from(toCrlf(fs.readFileSync(path.join(repoRoot, "scripts/release/install.ps1"), "utf8"))));
-        assert.match(installPs.toString("utf8"), /codewhale\.bat/);
+        assert.match(installPs.toString("utf8"), /coding-assistant\.bat/);
         assert.match(installPs.toString("utf8"), /Rollback incomplete; recovery files retained/);
       }
     }
@@ -329,13 +329,13 @@ test("bundle helper creates reproducible archives from paths with spaces under a
     fs.mkdirSync(zipExtracted);
     execFileSync(
       "unzip",
-      ["-qq", path.join(output, "codewhale-windows-arm64-portable.zip"), "-d", zipExtracted],
+      ["-qq", path.join(output, "coding-assistant-windows-arm64-portable.zip"), "-d", zipExtracted],
       { env: { ...process.env, TZ: "UTC" }, stdio: "pipe" },
     );
-    for (const entry of ["codewhale.exe", "codew.exe", "codewhale.bat"]) {
+    for (const entry of ["coding-assistant.exe", "ca.exe", "coding-assistant.bat"]) {
       assert.equal(
         Math.trunc(
-          fs.statSync(path.join(zipExtracted, "codewhale-windows-arm64-portable", entry)).mtimeMs / 1000,
+          fs.statSync(path.join(zipExtracted, "coding-assistant-windows-arm64-portable", entry)).mtimeMs / 1000,
         ),
         Number(sourceDateEpoch),
         `${entry} should retain the source commit timestamp`,
@@ -347,7 +347,7 @@ test("bundle helper creates reproducible archives from paths with spaces under a
 });
 
 test("bundle helper rejects missing, malformed, and ZIP-unrepresentable release epochs", () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-bundle-input-validation-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-bundle-input-validation-"));
   const input = path.join(tempRoot, "input");
   try {
     createBundleInputs(input);
@@ -369,31 +369,31 @@ test("bundle helper rejects missing, malformed, and ZIP-unrepresentable release 
 });
 
 test("bundle helper names a missing required release artifact", () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-bundle-missing-artifact-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-bundle-missing-artifact-"));
   const input = path.join(tempRoot, "input");
   try {
     createBundleInputs(input);
-    fs.rmSync(path.join(input, "codew-linux-x64", "codew-linux-x64"));
+    fs.rmSync(path.join(input, "ca-linux-x64", "ca-linux-x64"));
     const result = runBundle(input, path.join(tempRoot, "output"), "1700000000");
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /missing required release artifact for linux-x64: .*codew-linux-x64/);
+    assert.match(result.stderr, /missing required release artifact for linux-x64: .*ca-linux-x64/);
   } finally {
     fs.rmSync(tempRoot, { force: true, recursive: true });
   }
 });
 
 test("verification rejects modified and unexpected assets", async () => {
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-asset-tamper-"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-asset-tamper-"));
   const input = path.join(tempRoot, "input");
   const output = path.join(tempRoot, "output");
   try {
     fs.mkdirSync(input, { recursive: true });
     makeIntermediateArtifacts(input);
     await assemble(input, output);
-    fs.appendFileSync(path.join(output, "codewhale-linux-x64"), "tampered\n");
+    fs.appendFileSync(path.join(output, "coding-assistant-linux-x64"), "tampered\n");
     await assert.rejects(
       () => verifyAssetDirectory(output),
-      /checksum mismatch for codewhale-linux-x64/,
+      /checksum mismatch for coding-assistant-linux-x64/,
     );
 
     fs.writeFileSync(path.join(output, "unexpected.txt"), "unexpected\n");
@@ -407,15 +407,15 @@ test("verification rejects modified and unexpected assets", async () => {
 });
 
 test("both npm packages ship the canonical release notices", () => {
-  const destination = fs.mkdtempSync(path.join(os.tmpdir(), "codewhale-npm-notices-"));
+  const destination = fs.mkdtempSync(path.join(os.tmpdir(), "coding-assistant-npm-notices-"));
   try {
-    for (const packageName of ["codewhale", "runtime-sdk"]) {
+    for (const packageName of ["coding-assistant", "runtime-sdk"]) {
       const result = execFileSync("npm", ["pack", "--offline", "--ignore-scripts", "--json", "--pack-destination", destination], {
         cwd: path.join(repoRoot, "npm", packageName), encoding: "utf8",
       });
       const archive = path.join(destination, parsePackJson(result));
       for (const document of ["LICENSE", "THIRD_PARTY_NOTICES.md", "docs/THIRD_PARTY_NOTICES.md"]) {
-        const actual = execFileSync("tar", ["-xOzf", archive, "package/codewhale-notices/" + document]);
+        const actual = execFileSync("tar", ["-xOzf", archive, "package/coding-assistant-notices/" + document]);
         assert.deepEqual(actual, fs.readFileSync(path.join(repoRoot, document)));
       }
     }

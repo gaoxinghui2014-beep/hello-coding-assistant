@@ -82,7 +82,7 @@ pub fn load_catalog_document(
     // nothing useful was parsed; do not persist it.
     if catalog.candidates.is_empty() && catalog.error_count() > 0 {
         return Err(format!(
-            "Catalog `{name}` could not be parsed as any known marketplace format (kimi, claude, codex, dsh, codewhale):\n{}",
+            "Catalog `{name}` could not be parsed as any known marketplace format (kimi, claude, codex, dsh, coding-assistant):\n{}",
             render_diagnostics_inline(&catalog.diagnostics)
         ));
     }
@@ -140,7 +140,7 @@ pub fn resolve_candidate_install<'a>(
             return CatalogInstallResolution::AlreadyPresent {
                 plugin,
                 reason: format!(
-                    "'{}' is built into Codewhale, so there is nothing to install; this catalog entry does not replace it. Review it with /plugin show {}.",
+                    "'{}' is built into Coding Assistant, so there is nothing to install; this catalog entry does not replace it. Review it with /plugin show {}.",
                     plugin.name(),
                     plugin.id.as_str()
                 ),
@@ -216,7 +216,7 @@ fn resolve_spec(
             target.push(part);
             match std::fs::symlink_metadata(&target) {
                 Ok(metadata)
-                    if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
+                    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
                 {
                     return Err(format!(
                         "Catalog path {} contains a symbolic link",
@@ -354,7 +354,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn catalog_read_refuses_fifo_without_waiting_for_a_writer() {
-        const CHILD_PATH: &str = "CODEWHALE_TEST_CATALOG_FIFO";
+        const CHILD_PATH: &str = "CODING_ASSISTANT_TEST_CATALOG_FIFO";
         if let Some(path) = std::env::var_os(CHILD_PATH) {
             assert!(read_bounded(Path::new(&path)).is_err());
             return;

@@ -70,13 +70,13 @@ async fn agent_quota_reads_nothing_until_flag_and_consent_and_never_echoes_a_tok
         "provider = \"deepseek\"\napi_key = \"runtime-api-test-key\"\nbase_url = \"http://127.0.0.1:1/v1\"\n",
     )?;
     let _home = EnvVarGuard::set("HOME", &home);
-    let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &config_file);
+    let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &config_file);
     let Some((addr, _runtime_threads, handle)) =
         spawn_test_server_with_config_path(config_file.clone()).await?
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let mut seen = String::new();
 
     let read = || {
@@ -112,7 +112,7 @@ async fn agent_quota_reads_nothing_until_flag_and_consent_and_never_echoes_a_tok
     let body: Value = serde_json::from_str(&text)?;
     assert_eq!(body["default_source"], "agent_reported");
     let initial = reasons(&body);
-    assert_eq!(initial.len(), codewhale_engine::fleet::agents::AGENTS.len());
+    assert_eq!(initial.len(), coding_assistant_engine::fleet::agents::AGENTS.len());
     assert!(
         initial.values().all(|reason| reason == "flag_off"),
         "{initial:?}"
@@ -141,7 +141,7 @@ async fn agent_quota_reads_nothing_until_flag_and_consent_and_never_echoes_a_tok
         seen.push_str(&text);
         assert_eq!(status, HttpStatus::OK, "{key}: {text}");
     }
-    let saved = codewhale_runtime::settings::Settings::load_persisted()?;
+    let saved = coding_assistant_runtime::settings::Settings::load_persisted()?;
     assert!(saved.agents.quota("claude").enabled);
     assert!(saved.agents.quota("claude").consented_at.is_some());
     let text = read().await?;

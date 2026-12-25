@@ -73,7 +73,7 @@ fn model_not_exist_rejection_is_a_terminal_invalid_input_error() {
     }
 }
 
-/// #6843: determinate rejections and Codewhale's own stops used to fall to
+/// #6843: determinate rejections and Coding Assistant's own stops used to fall to
 /// `Internal`, which `classify` renders as an amber warning. Each text below
 /// is a row of the report's measured table.
 #[test]

@@ -19,14 +19,14 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::tui::widgets::tool_card::{ToolFamily, family_glyph};
-use codewhale_agent_contract::role::public_role_label;
-use codewhale_engine::todo_snapshot::{
+use coding_assistant_agent_contract::role::public_role_label;
+use coding_assistant_engine::todo_snapshot::{
     TodoCardProjection, card_omission_line, card_todo_projection,
 };
-use codewhale_engine::tools::subagent::MailboxMessage;
-use codewhale_engine::tools::todo::TodoListSnapshot;
-use codewhale_palette as palette;
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_engine::tools::subagent::MailboxMessage;
+use coding_assistant_engine::tools::todo::TodoListSnapshot;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 use unicode_width::UnicodeWidthStr;
 
 /// Maximum number of recent actions kept on a `DelegateCard`. Older entries
@@ -57,22 +57,22 @@ impl AgentLifecycle {
     #[must_use]
     pub fn label_in(
         self,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
     ) -> std::borrow::Cow<'static, str> {
         let id = match self {
-            Self::Pending => codewhale_localization::MessageId::AgentStatusPending,
-            Self::Running => codewhale_localization::MessageId::AgentStatusRunning,
-            Self::Completed => codewhale_localization::MessageId::AgentStatusCompleted,
-            Self::Failed => codewhale_localization::MessageId::AgentStatusFailed,
-            Self::Cancelled => codewhale_localization::MessageId::AgentStatusCancelled,
-            Self::Interrupted => codewhale_localization::MessageId::AgentStatusInterrupted,
+            Self::Pending => coding_assistant_localization::MessageId::AgentStatusPending,
+            Self::Running => coding_assistant_localization::MessageId::AgentStatusRunning,
+            Self::Completed => coding_assistant_localization::MessageId::AgentStatusCompleted,
+            Self::Failed => coding_assistant_localization::MessageId::AgentStatusFailed,
+            Self::Cancelled => coding_assistant_localization::MessageId::AgentStatusCancelled,
+            Self::Interrupted => coding_assistant_localization::MessageId::AgentStatusInterrupted,
         };
-        codewhale_localization::tr(locale, id)
+        coding_assistant_localization::tr(locale, id)
     }
 
     #[must_use]
     pub fn label(self) -> &'static str {
-        match self.label_in(codewhale_localization::Locale::En) {
+        match self.label_in(coding_assistant_localization::Locale::En) {
             std::borrow::Cow::Borrowed(text) => text,
             std::borrow::Cow::Owned(_) => "",
         }
@@ -81,14 +81,14 @@ impl AgentLifecycle {
     /// Semantic status color only — never the whole-card identity tint.
     /// cyan/teal = running, amber = waiting/pending, green = done, red = failed.
     #[must_use]
-    pub fn ink(self) -> codewhale_palette::grammar::ChromeInk {
+    pub fn ink(self) -> coding_assistant_palette::grammar::ChromeInk {
         match self {
-            Self::Pending => codewhale_palette::grammar::ChromeInk::Waiting,
-            Self::Running => codewhale_palette::grammar::ChromeInk::Active,
-            Self::Completed => codewhale_palette::grammar::ChromeInk::Outcome,
-            Self::Failed => codewhale_palette::grammar::ChromeInk::Failure,
-            Self::Cancelled => codewhale_palette::grammar::ChromeInk::Metadata,
-            Self::Interrupted => codewhale_palette::grammar::ChromeInk::Attention,
+            Self::Pending => coding_assistant_palette::grammar::ChromeInk::Waiting,
+            Self::Running => coding_assistant_palette::grammar::ChromeInk::Active,
+            Self::Completed => coding_assistant_palette::grammar::ChromeInk::Outcome,
+            Self::Failed => coding_assistant_palette::grammar::ChromeInk::Failure,
+            Self::Cancelled => coding_assistant_palette::grammar::ChromeInk::Metadata,
+            Self::Interrupted => coding_assistant_palette::grammar::ChromeInk::Attention,
         }
     }
 
@@ -201,7 +201,7 @@ impl DelegateCard {
         let mut lines = Vec::with_capacity(self.actions.len() + 3);
         let content_width = usize::from(width);
         let role = public_role_label(&self.agent_type);
-        let short_id = codewhale_engine::session_manager::truncate_id(&self.agent_id).to_string();
+        let short_id = coding_assistant_engine::session_manager::truncate_id(&self.agent_id).to_string();
         let detail = if self.status.is_terminal() {
             String::new()
         } else if let Some(action) = self.actions.last() {
@@ -225,7 +225,7 @@ impl DelegateCard {
                 Span::styled(
                     truncate_action(&todo.header, line_detail_width(content_width, prefix)),
                     Style::default()
-                        .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                        .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
                 ),
             ]));
             let item_prefix = "  ";
@@ -235,7 +235,7 @@ impl DelegateCard {
                     Span::styled(
                         truncate_action(item, line_detail_width(content_width, item_prefix)),
                         Style::default()
-                            .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                            .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
                     ),
                 ]));
             }
@@ -248,7 +248,7 @@ impl DelegateCard {
                             line_detail_width(content_width, item_prefix),
                         ),
                         Style::default()
-                            .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                            .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
                     ),
                 ]));
             }
@@ -256,7 +256,7 @@ impl DelegateCard {
         if self.truncated {
             lines.push(Line::from(Span::styled(
                 "\u{2026}".to_string(), // …
-                Style::default().fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                Style::default().fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
             )));
         }
         for action in self
@@ -269,12 +269,12 @@ impl DelegateCard {
                 Span::styled(
                     prefix,
                     Style::default()
-                        .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                        .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
                 ),
                 Span::styled(
                     truncate_action(action, line_detail_width(content_width, prefix).min(200)),
                     Style::default()
-                        .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+                        .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
                 ),
             ]));
         }
@@ -282,7 +282,7 @@ impl DelegateCard {
             let mut terminal = self.status.label().to_string();
             if let (Some(started), Some(finished)) = (self.started_at, self.finished_at) {
                 terminal.push_str(" · ");
-                terminal.push_str(&codewhale_command_contract::elapsed::format_elapsed_ms(
+                terminal.push_str(&coding_assistant_command_contract::elapsed::format_elapsed_ms(
                     finished.duration_since(started).as_millis() as u64,
                 ));
             }
@@ -456,7 +456,7 @@ impl FanoutCard {
         let glyph = family_glyph(ToolFamily::Fanout);
         let count_text = format!("{count} {count_label}");
         let grid_style = Style::default()
-            .fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme))
+            .fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme))
             .add_modifier(Modifier::BOLD);
         // Every span fits the painted width, down to zero columns (U05-m6):
         // the glyph only when it fits, the count only with room after it.
@@ -476,7 +476,7 @@ impl FanoutCard {
             header.push(Span::styled(
                 truncate_action(&count_text, width - glyph_width - 1),
                 Style::default()
-                    .fg(codewhale_palette::grammar::ChromeInk::Identity.color(theme))
+                    .fg(coding_assistant_palette::grammar::ChromeInk::Identity.color(theme))
                     .add_modifier(Modifier::BOLD),
             ));
         }
@@ -560,13 +560,13 @@ fn delegate_header(
         Span::styled(
             role.to_string(),
             Style::default()
-                .fg(codewhale_palette::grammar::ChromeInk::Identity.color(theme))
+                .fg(coding_assistant_palette::grammar::ChromeInk::Identity.color(theme))
                 .add_modifier(Modifier::BOLD),
         ),
         Span::raw("  "),
         Span::styled(
             detail,
-            Style::default().fg(codewhale_palette::grammar::ChromeInk::Metadata.color(theme)),
+            Style::default().fg(coding_assistant_palette::grammar::ChromeInk::Metadata.color(theme)),
         ),
     ];
     Line::from(spans)
@@ -767,7 +767,7 @@ mod tests {
     fn delegate_card_header_does_not_duplicate_verb_as_role() {
         let card = DelegateCard::new("agent_1", "explore");
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(
             !rendered.contains("delegate"),
             "delegate must not be visible in the card: {rendered:?}"
@@ -775,7 +775,7 @@ mod tests {
         assert!(!rendered.contains("[running]"), "{rendered:?}");
         let explore = DelegateCard::new("agent_2", "scout");
         let explore_rendered =
-            render_to_strings(&explore.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&explore.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(explore_rendered.contains("explore"), "{explore_rendered:?}");
     }
 
@@ -788,7 +788,7 @@ mod tests {
         );
         card.push_action("objective: QUESTION: Add Zhipu GLM as a first-class provider-scoped route for 中文输出".to_string());
 
-        let rendered = render_to_strings(&card.render_lines(40, &codewhale_palette::UI_THEME));
+        let rendered = render_to_strings(&card.render_lines(40, &coding_assistant_palette::UI_THEME));
 
         assert!(rendered[0].contains("implement"), "{rendered:?}");
         for line in rendered {
@@ -816,7 +816,7 @@ mod tests {
             "stable steady-state size"
         );
 
-        let rendered = render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME));
+        let rendered = render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME));
         assert!(
             rendered.iter().any(|line| line.contains('\u{2026}')),
             "ellipsis indicator must render: got {rendered:?}"
@@ -850,7 +850,7 @@ mod tests {
         };
         assert!(apply_to_delegate(&mut card, &msg));
         assert_eq!(card.status, AgentLifecycle::Completed);
-        let rendered = render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME));
+        let rendered = render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME));
         assert!(
             rendered.iter().any(|line| line.contains("╰ done")),
             "terminal status row renders done: got {rendered:?}"
@@ -877,7 +877,7 @@ mod tests {
         );
 
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(!rendered.contains("step 1/100"), "{rendered}");
         assert!(
             !rendered.contains("requesting model response"),
@@ -912,7 +912,7 @@ mod tests {
         ));
 
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(rendered.contains("read_file"), "{rendered}");
         assert!(
             !rendered.contains("[7]"),
@@ -953,7 +953,7 @@ mod tests {
         card.upsert_worker("w_3", AgentLifecycle::Completed);
         card.upsert_worker("w_4", AgentLifecycle::Failed);
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(
             rendered.contains("4 agents"),
             "header should show count: {rendered}"
@@ -990,7 +990,7 @@ mod tests {
         let mut card = FanoutCard::new("fanout").with_workers(["task:a", "task:b"]);
         let started = MailboxMessage::started(
             "agent_live",
-            codewhale_agent_contract::role::FleetRole::Worker,
+            coding_assistant_agent_contract::role::FleetRole::Worker,
         );
 
         assert!(apply_to_fanout(&mut card, &started));
@@ -1012,7 +1012,7 @@ mod tests {
     fn fanout_apply_transitions_worker_through_lifecycle() {
         let mut card = FanoutCard::new("fanout").with_workers(["w_1"]);
         let started =
-            MailboxMessage::started("w_1", codewhale_agent_contract::role::FleetRole::Worker);
+            MailboxMessage::started("w_1", coding_assistant_agent_contract::role::FleetRole::Worker);
         apply_to_fanout(&mut card, &started);
         assert_eq!(card.workers[0].status, AgentLifecycle::Running);
 
@@ -1059,7 +1059,7 @@ mod tests {
             &mut card,
             &MailboxMessage::started(
                 "agent_int",
-                codewhale_agent_contract::role::FleetRole::Worker,
+                coding_assistant_agent_contract::role::FleetRole::Worker,
             ),
         );
         assert_eq!(card.status, AgentLifecycle::Running);
@@ -1073,7 +1073,7 @@ mod tests {
         assert_eq!(card.status, AgentLifecycle::Interrupted);
 
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(rendered.contains("╰ interrupted"), "{rendered}");
         assert!(rendered.contains("API call timed out"), "{rendered}");
     }
@@ -1083,11 +1083,11 @@ mod tests {
         let mut card = FanoutCard::new("fanout").with_workers(["w_1", "w_2"]);
         apply_to_fanout(
             &mut card,
-            &MailboxMessage::started("w_1", codewhale_agent_contract::role::FleetRole::Worker),
+            &MailboxMessage::started("w_1", coding_assistant_agent_contract::role::FleetRole::Worker),
         );
         apply_to_fanout(
             &mut card,
-            &MailboxMessage::started("w_2", codewhale_agent_contract::role::FleetRole::Worker),
+            &MailboxMessage::started("w_2", coding_assistant_agent_contract::role::FleetRole::Worker),
         );
 
         let msg = MailboxMessage::Interrupted {
@@ -1101,7 +1101,7 @@ mod tests {
         // Copy dedupe (Wave 5c #4): the counts line is gone — the header and
         // dot grid carry the aggregate state instead.
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(rendered.contains("2 agents"), "{rendered}");
         assert!(
             rendered.contains('\u{25D0}'),
@@ -1118,7 +1118,7 @@ mod tests {
         };
         assert!(apply_to_fanout(&mut card, &msg));
         let rendered =
-            render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(rendered.contains("2 agents"), "{rendered}");
     }
 
@@ -1131,7 +1131,7 @@ mod tests {
         }
         card.upsert_worker("w_12", AgentLifecycle::Running);
 
-        let rendered = render_to_strings(&card.render_lines(80, &codewhale_palette::UI_THEME));
+        let rendered = render_to_strings(&card.render_lines(80, &coding_assistant_palette::UI_THEME));
         assert!(
             rendered.iter().any(|line| line.contains('\u{25CF}')),
             "dot grid should remain: {rendered:?}"
@@ -1144,7 +1144,7 @@ mod tests {
 
     // === #4810: a child's own To-do on its own card ===
 
-    use codewhale_engine::tools::todo::{TodoItem, TodoStatus};
+    use coding_assistant_engine::tools::todo::{TodoItem, TodoStatus};
 
     fn todo(items: &[(u32, &str, TodoStatus)], in_progress_id: Option<u32>) -> TodoListSnapshot {
         let items: Vec<TodoItem> = items
@@ -1182,7 +1182,7 @@ mod tests {
             &mut card,
             &MailboxMessage::started(
                 "agent_child",
-                codewhale_agent_contract::role::FleetRole::Worker,
+                coding_assistant_agent_contract::role::FleetRole::Worker,
             ),
         );
         assert!(apply_to_delegate(
@@ -1200,7 +1200,7 @@ mod tests {
         ));
 
         let rendered =
-            render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(rendered.contains("To-do 1/2"), "{rendered}");
         assert!(rendered.contains("50% settled"), "{rendered}");
         assert!(
@@ -1228,7 +1228,7 @@ mod tests {
         ));
         assert!(card.todo_projection().is_none());
         let rendered =
-            render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(!rendered.contains("sibling only work"), "{rendered}");
         assert!(!rendered.contains("To-do"), "{rendered}");
     }
@@ -1272,7 +1272,7 @@ mod tests {
         );
 
         let rendered =
-            render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
         assert_eq!(card.status, AgentLifecycle::Running, "still mid-turn");
         assert!(rendered.contains("[~] #2 add the regression"), "{rendered}");
         assert!(rendered.contains("[x] #1 draft the fix"), "{rendered}");
@@ -1305,7 +1305,7 @@ mod tests {
 
         assert!(card.todo_projection().is_none());
         let rendered =
-            render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(
             !rendered.contains("To-do"),
             "an empty list states nothing: {rendered}"
@@ -1342,11 +1342,11 @@ mod tests {
         let projection = card.todo_projection().expect("projection");
         assert_eq!(
             projection.items.len(),
-            codewhale_engine::todo_snapshot::MAX_CARD_ITEM_LINES
+            coding_assistant_engine::todo_snapshot::MAX_CARD_ITEM_LINES
         );
         assert_eq!(
             projection.omitted,
-            9 - codewhale_engine::todo_snapshot::MAX_CARD_ITEM_LINES
+            9 - coding_assistant_engine::todo_snapshot::MAX_CARD_ITEM_LINES
         );
         assert!(
             projection
@@ -1356,7 +1356,7 @@ mod tests {
             "the active item is never the one dropped: {projection:?}"
         );
 
-        let rendered = render_to_strings(&card.render_lines(60, &codewhale_palette::UI_THEME));
+        let rendered = render_to_strings(&card.render_lines(60, &coding_assistant_palette::UI_THEME));
         assert!(
             rendered.iter().any(|line| line.contains("+6 more")),
             "elision must be stated: {rendered:?}"
@@ -1401,7 +1401,7 @@ mod tests {
             apply_to_delegate(&mut card, &terminal);
 
             let rendered =
-                render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+                render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
             assert!(card.status.is_terminal(), "{:?}", card.status);
             assert!(
                 rendered.contains("[~] #2 run the suite"),
@@ -1423,7 +1423,7 @@ mod tests {
             ),
         ));
         let rendered =
-            render_to_strings(&card.render_lines(100, &codewhale_palette::UI_THEME)).join("\n");
+            render_to_strings(&card.render_lines(100, &coding_assistant_palette::UI_THEME)).join("\n");
         assert!(!rendered.contains("worker one work"), "{rendered}");
         assert!(!rendered.contains("To-do"), "{rendered}");
     }
@@ -1464,7 +1464,7 @@ mod tests {
     /// the card or its fanout slot, and must not move a settled count.
     #[test]
     fn late_envelopes_never_reopen_a_settled_agent() {
-        let role = || codewhale_agent_contract::role::FleetRole::Worker;
+        let role = || coding_assistant_agent_contract::role::FleetRole::Worker;
         let mut card = DelegateCard::new("agent_late", "general");
         apply_to_delegate(&mut card, &MailboxMessage::started("agent_late", role()));
         assert!(apply_to_delegate(
@@ -1571,7 +1571,7 @@ mod tests {
         // Every width from nothing up past the header, including the ones
         // where the count is truncated and the grid wraps.
         for width in 0_u16..=16 {
-            let lines = render_to_strings(&card.render_lines(width, &codewhale_palette::UI_THEME));
+            let lines = render_to_strings(&card.render_lines(width, &coding_assistant_palette::UI_THEME));
             assert!(!lines.is_empty(), "{width}");
             for line in &lines {
                 assert!(
@@ -1587,7 +1587,7 @@ mod tests {
         let ids: Vec<String> = (0..40).map(|i| format!("w_{i}")).collect();
         let card = FanoutCard::new("rlm").with_workers(ids.iter().cloned());
         for width in [12_u16, 20, 80] {
-            let lines = render_to_strings(&card.render_lines(width, &codewhale_palette::UI_THEME));
+            let lines = render_to_strings(&card.render_lines(width, &coding_assistant_palette::UI_THEME));
             for line in &lines {
                 assert!(
                     UnicodeWidthStr::width(line.as_str()) <= usize::from(width),

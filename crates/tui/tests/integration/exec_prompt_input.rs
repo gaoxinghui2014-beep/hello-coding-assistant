@@ -76,9 +76,9 @@ fn drain<R: Read + Send + 'static>(mut reader: R) -> std::thread::JoinHandle<Vec
 async fn run_exec(server: &MockServer, exec_args: &[&str], stdin: Stdin) -> Outcome {
     let workspace = TempDir::new().expect("workspace");
     let home = TempDir::new().expect("home");
-    std::fs::create_dir_all(home.path().join(".codewhale")).expect("config dir");
+    std::fs::create_dir_all(home.path().join(".coding-assistant")).expect("config dir");
 
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     command.env_clear();
     for key in ["PATH", "TMPDIR", "TERM", "LANG", "LC_ALL"] {
         if let Some(value) = std::env::var_os(key) {
@@ -95,14 +95,14 @@ async fn run_exec(server: &MockServer, exec_args: &[&str], stdin: Stdin) -> Outc
         .env("HOME", home.path())
         .env("XDG_CONFIG_HOME", home.path().join(".config"))
         .env(
-            "CODEWHALE_CONFIG_PATH",
-            home.path().join(".codewhale").join("config.toml"),
+            "CODING_ASSISTANT_CONFIG_PATH",
+            home.path().join(".coding-assistant").join("config.toml"),
         )
         .env("DEEPSEEK_API_KEY", "ci-test-key-not-real")
         .env("DEEPSEEK_BASE_URL", server.uri())
-        .env("CODEWHALE_BASE_URL", server.uri())
+        .env("CODING_ASSISTANT_BASE_URL", server.uri())
         .env("DEEPSEEK_MODEL", TEST_MODEL)
-        .env("CODEWHALE_MODEL", TEST_MODEL)
+        .env("CODING_ASSISTANT_MODEL", TEST_MODEL)
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -116,7 +116,7 @@ async fn run_exec(server: &MockServer, exec_args: &[&str], stdin: Stdin) -> Outc
     }
 
     let started = Instant::now();
-    let mut child = command.spawn().expect("spawn codewhale exec");
+    let mut child = command.spawn().expect("spawn coding-assistant exec");
     let mut held_open = None;
     match stdin {
         Stdin::Bytes(text) => {
@@ -134,7 +134,7 @@ async fn run_exec(server: &MockServer, exec_args: &[&str], stdin: Stdin) -> Outc
             let _ = child.kill();
             let _ = child.wait();
             panic!(
-                "codewhale exec did not exit within {RUN_TIMEOUT:?}\nstderr:\n{}",
+                "coding-assistant exec did not exit within {RUN_TIMEOUT:?}\nstderr:\n{}",
                 String::from_utf8_lossy(&stderr.join().unwrap_or_default())
             );
         }

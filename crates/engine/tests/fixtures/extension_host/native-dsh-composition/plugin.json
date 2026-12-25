@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Detached closed composition fixture; global owner contributions, no preset parity claim.",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "native/index.mjs"
       }

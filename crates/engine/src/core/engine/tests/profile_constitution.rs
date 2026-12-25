@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_config::user_constitution::{ProfileConstitution, ProfileConstitutionSnapshot};
+use coding_assistant_config::user_constitution::{ProfileConstitution, ProfileConstitutionSnapshot};
 
 #[tokio::test]
 async fn profile_constitution_reaches_real_engine_requests_and_survives_history_repair() {
@@ -143,15 +143,15 @@ fn collect_events(handle: EngineHandle) -> tokio::task::JoinHandle<Vec<Event>> {
 }
 
 fn fallback_notice(engine: &Engine) -> String {
-    codewhale_localization::tr(
-        codewhale_localization::resolve_locale(&engine.config.locale_tag),
-        codewhale_localization::MessageId::ProfileConstitutionUnavailableLocal,
+    coding_assistant_localization::tr(
+        coding_assistant_localization::resolve_locale(&engine.config.locale_tag),
+        coding_assistant_localization::MessageId::ProfileConstitutionUnavailableLocal,
     )
     .to_string()
 }
 
 fn save_local_constitution() {
-    codewhale_config::UserConstitution {
+    coding_assistant_config::UserConstitution {
         about: Some("Local fallback preference.".to_string()),
         ..Default::default()
     }
@@ -248,7 +248,7 @@ async fn host_supplied_invalid_profile_refuses_the_turn_without_a_local_fallback
         account_id: "acct_fixture".into(),
         revision: 1,
         constitution: ProfileConstitution {
-            notes: "x".repeat(codewhale_config::user_constitution::MAX_NOTES_LEN + 1),
+            notes: "x".repeat(coding_assistant_config::user_constitution::MAX_NOTES_LEN + 1),
             ..ProfileConstitution::default()
         },
     });
@@ -387,9 +387,9 @@ async fn slow_account_service_does_not_delay_the_turn_and_its_read_is_used_next_
         "the second turn waited for its own account read"
     );
     assert!(account_requests(&server).await >= 2);
-    let loading = codewhale_localization::tr(
-        codewhale_localization::resolve_locale(&engine.config.locale_tag),
-        codewhale_localization::MessageId::ProfileConstitutionLoadingLocal,
+    let loading = coding_assistant_localization::tr(
+        coding_assistant_localization::resolve_locale(&engine.config.locale_tag),
+        coding_assistant_localization::MessageId::ProfileConstitutionLoadingLocal,
     )
     .to_string();
     let unavailable = fallback_notice(&engine);
@@ -438,7 +438,7 @@ async fn stop_ends_a_slow_account_read_at_once_for_interactive_and_hosted_turns(
         .unwrap()
         .unwrap();
     let pinned_voice = crate::whale_soul::capture().await.unwrap().unwrap();
-    codewhale_config::private_directory::PrivateDirectory::inspect(soul.path.parent().unwrap())
+    coding_assistant_config::private_directory::PrivateDirectory::inspect(soul.path.parent().unwrap())
         .unwrap()
         .write_owned_file("whale.toml", b"id = \"other\"\n", true)
         .unwrap();

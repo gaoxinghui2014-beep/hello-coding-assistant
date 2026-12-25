@@ -21,11 +21,11 @@ use crate::tui::{
     ocean::COMPLETION_BREATH_MS,
     views::ModalKind,
 };
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::ChromeInk;
-use codewhale_tui_kit::ui_text::{semantic_truncate, text_display_width};
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::ChromeInk;
+use coding_assistant_tui_kit::ui_text::{semantic_truncate, text_display_width};
 
 /// Responsive density tier. It changes how much truth is shown, never the
 /// underlying state grammar.
@@ -146,9 +146,9 @@ fn launch_recent_entries(app: &App) -> (Vec<LaunchRecentEntry>, bool) {
         .recent
         .iter()
         .map(|session| {
-            let raw = codewhale_engine::session_manager::extract_title(&session.title);
+            let raw = coding_assistant_engine::session_manager::extract_title(&session.title);
             let title = if raw == "Session" || raw.trim().is_empty() {
-                codewhale_engine::session_manager::truncate_id(&session.id).to_string()
+                coding_assistant_engine::session_manager::truncate_id(&session.id).to_string()
             } else {
                 raw.to_string()
             };
@@ -742,7 +742,7 @@ fn app_has_unfinished_subagents(app: &App) -> bool {
         || app.subagent_cache.iter().any(|agent| {
             matches!(
                 agent.status,
-                codewhale_engine::tools::subagent::SubAgentStatus::Running
+                coding_assistant_engine::tools::subagent::SubAgentStatus::Running
             )
         })
 }
@@ -888,7 +888,7 @@ pub(crate) fn dial_chip_for(locale: Locale, mode: AppMode, approval: ApprovalMod
         return (mode_label(locale, mode), header_mode_ink(mode));
     }
     (
-        codewhale_engine::core::authority::permission_label_for(locale, mode, approval),
+        coding_assistant_engine::core::authority::permission_label_for(locale, mode, approval),
         header_permission_ink(approval),
     )
 }
@@ -1034,10 +1034,10 @@ pub(crate) fn phase_marker_with_activity(
             // "motion is earned" delay and reduced/still fallback.
             let policy = app.motion_policy();
             let animated =
-                codewhale_tui_kit::spinner::braille_spinner_frame(app.turn_started_at, false);
+                coding_assistant_tui_kit::spinner::braille_spinner_frame(app.turn_started_at, false);
             let earned = app.turn_started_at.is_none_or(|started| {
                 started.elapsed().as_millis()
-                    >= u128::from(codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS)
+                    >= u128::from(coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS)
             });
             let frame = policy.spinner_glyph(animated, earned);
             (frame, activity.label(locale))
@@ -1047,10 +1047,10 @@ pub(crate) fn phase_marker_with_activity(
             // searching. Reduced motion holds the legible mid frame.
             let policy = app.motion_policy();
             let animated =
-                codewhale_tui_kit::spinner::verification_tick_frame(app.turn_started_at, false);
+                coding_assistant_tui_kit::spinner::verification_tick_frame(app.turn_started_at, false);
             let earned = app.turn_started_at.is_none_or(|started| {
                 started.elapsed().as_millis()
-                    >= u128::from(codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS)
+                    >= u128::from(coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS)
             });
             let frame = policy.spinner_glyph(animated, earned);
             (frame, phase.label(locale))
@@ -1061,9 +1061,9 @@ pub(crate) fn phase_marker_with_activity(
                 let index = ((elapsed / 140) as usize + 4).min(WORKING_BUBBLE_FRAMES.len() - 1);
                 (WORKING_BUBBLE_FRAMES[index], phase.label(locale))
             }
-            _ => (codewhale_tui_kit::glyphs::DONE, phase.label(locale)),
+            _ => (coding_assistant_tui_kit::glyphs::DONE, phase.label(locale)),
         },
-        ShellPhase::Failed => (codewhale_tui_kit::glyphs::FAILED, phase.label(locale)),
+        ShellPhase::Failed => (coding_assistant_tui_kit::glyphs::FAILED, phase.label(locale)),
     }
 }
 
@@ -1082,7 +1082,7 @@ pub(crate) fn mode_label(locale: Locale, mode: AppMode) -> Cow<'static, str> {
 /// earns header columns when it is worth reading — see
 /// [`filesystem_scope_notice`].
 pub(crate) fn permission_label(app: &App) -> Cow<'static, str> {
-    codewhale_engine::core::authority::permission_label_for(
+    coding_assistant_engine::core::authority::permission_label_for(
         app.ui_locale,
         app.mode,
         app.approval_mode,
@@ -1110,12 +1110,12 @@ fn filesystem_scope_notice(app: &App) -> Option<Cow<'static, str>> {
     // Spelled out because the old `fs:` prefix read as an unexplained
     // acronym (user report, 2026-07-23): this chip states which files the
     // session may write.
-    let policy = codewhale_engine::core::authority::sandbox_policy_for_turn(
+    let policy = coding_assistant_engine::core::authority::sandbox_policy_for_turn(
         app.mode,
         app.approval_mode,
         app.configured_sandbox_mode.as_deref(),
         &app.workspace,
-        codewhale_engine::core::authority::SandboxNetworkAccess::from_config(
+        coding_assistant_engine::core::authority::SandboxNetworkAccess::from_config(
             app.configured_sandbox_network,
         ),
     );
@@ -1127,14 +1127,14 @@ fn filesystem_scope_notice(app: &App) -> Option<Cow<'static, str>> {
     let unenforced = app.sandbox_backend.is_none()
         && !matches!(
             policy,
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess
-                | codewhale_sandbox::SandboxPolicy::ExternalSandbox { .. }
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess
+                | coding_assistant_sandbox::SandboxPolicy::ExternalSandbox { .. }
         );
     match policy {
-        codewhale_sandbox::SandboxPolicy::ReadOnly { .. } if unenforced => {
+        coding_assistant_sandbox::SandboxPolicy::ReadOnly { .. } if unenforced => {
             Some(Cow::Borrowed("files: read-only (unenforced)"))
         }
-        codewhale_sandbox::SandboxPolicy::ReadOnly { .. } => {
+        coding_assistant_sandbox::SandboxPolicy::ReadOnly { .. } => {
             (app.mode != AppMode::Plan).then_some(Cow::Borrowed("files: read-only"))
         }
         // `DangerFullAccess` only ever arises from the Bypass posture
@@ -1143,11 +1143,11 @@ fn filesystem_scope_notice(app: &App) -> Option<Cow<'static, str>> {
         // restating it as `files: full disk` spent columns saying it twice.
         // The scope chip speaks in this posture only when the scope is
         // *narrower* than the name implies (the WorkspaceWrite arm below).
-        codewhale_sandbox::SandboxPolicy::DangerFullAccess => None,
-        codewhale_sandbox::SandboxPolicy::ExternalSandbox { .. } => {
+        coding_assistant_sandbox::SandboxPolicy::DangerFullAccess => None,
+        coding_assistant_sandbox::SandboxPolicy::ExternalSandbox { .. } => {
             Some(Cow::Borrowed("files: external sandbox"))
         }
-        codewhale_sandbox::SandboxPolicy::WorkspaceWrite { .. } if unenforced => {
+        coding_assistant_sandbox::SandboxPolicy::WorkspaceWrite { .. } if unenforced => {
             Some(Cow::Borrowed("files: workspace (unenforced)"))
         }
         // The unremarkable case: writes are confined to the workspace and the
@@ -1160,7 +1160,7 @@ fn filesystem_scope_notice(app: &App) -> Option<Cow<'static, str>> {
         // to mean unrestricted disk writes), and that pairing is reachable:
         // Bypass with a configured `workspace-write` is clamped to this policy
         // by `sandbox_policy_for_turn`.
-        codewhale_sandbox::SandboxPolicy::WorkspaceWrite { .. } => {
+        coding_assistant_sandbox::SandboxPolicy::WorkspaceWrite { .. } => {
             (app.approval_mode == ApprovalMode::Bypass).then_some(Cow::Borrowed("files: workspace"))
         }
     }
@@ -1179,7 +1179,7 @@ fn truncate_to_width(text: &str, width: usize) -> String {
     let mut result = String::new();
     let mut used = 0;
     for grapheme in unicode_segmentation::UnicodeSegmentation::graphemes(text, true) {
-        let grapheme_width = codewhale_tui_kit::ui_text::grapheme_display_width(grapheme);
+        let grapheme_width = coding_assistant_tui_kit::ui_text::grapheme_display_width(grapheme);
         if used + grapheme_width + 1 > width {
             break;
         }
@@ -1224,7 +1224,7 @@ pub(crate) fn decorative_shell_motion_enabled(app: &App) -> bool {
 
 #[must_use]
 pub(crate) fn ambient_life_motion_enabled(app: &App) -> bool {
-    app.theme_id == codewhale_palette::ThemeId::Underwater
+    app.theme_id == coding_assistant_palette::ThemeId::Underwater
         && app.motion_policy().allows_decorative()
         && !app.attention_hold_active()
         && app.onboarding == OnboardingState::None
@@ -1233,8 +1233,8 @@ pub(crate) fn ambient_life_motion_enabled(app: &App) -> bool {
         && app.viewport.ocean_caps.is_none_or(|caps| {
             matches!(
                 caps.depth,
-                codewhale_ratatui::color::ColorDepth::TrueColor
-                    | codewhale_ratatui::color::ColorDepth::Ansi256
+                coding_assistant_ratatui::color::ColorDepth::TrueColor
+                    | coding_assistant_ratatui::color::ColorDepth::Ansi256
             )
         })
 }
@@ -1391,7 +1391,7 @@ pub fn empty_state_lines(app: &App, area: Rect) -> Vec<Line<'static>> {
         &app.workspace,
         app.workspace_context.as_deref(),
     );
-    let workspace = codewhale_util::utils::display_path(&app.workspace);
+    let workspace = coding_assistant_util::utils::display_path(&app.workspace);
     let branch = identity.branch.as_deref().map_or_else(
         || tr(app.ui_locale, MessageId::EmptyStateNoGit),
         |branch| Cow::Owned(branch.to_string()),
@@ -1408,7 +1408,7 @@ pub fn empty_state_lines(app: &App, area: Rect) -> Vec<Line<'static>> {
         app.mcp_configured_count,
         width,
     );
-    let brand = "codewhale";
+    let brand = "coding-assistant";
     let brand_inset = " ".repeat(width.saturating_sub(brand.width()) / 2);
     lines.push(Line::from(Span::styled(
         format!("{brand_inset}{brand}"),
@@ -1442,7 +1442,7 @@ fn fade_lines(lines: &mut [Line<'static>], dissolve: f32, water: Color) {
                 .into_iter()
                 .flatten()
             {
-                *ink = codewhale_tui_kit::mark::lerp_color(*ink, water, dissolve);
+                *ink = coding_assistant_tui_kit::mark::lerp_color(*ink, water, dissolve);
             }
         }
     }
@@ -1599,7 +1599,7 @@ fn whats_new_launch_lines(app: &App, text_width: usize) -> Vec<(String, bool)> {
 }
 
 pub fn launch_empty_state(app: &App, area: Rect) -> LaunchEmptyState {
-    build_launch_card(app, area, env!("CODEWHALE_BUILD_VERSION"))
+    build_launch_card(app, area, env!("CODING_ASSISTANT_BUILD_VERSION"))
 }
 
 fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyState {
@@ -1694,7 +1694,7 @@ fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyS
     // The text column, in order. `None` is a blank row.
     let mut text: Vec<Option<Line<'static>>> = Vec::new();
     if fit.brand {
-        let brand = "codewhale";
+        let brand = "coding-assistant";
         let mut spans = vec![Span::styled(
             semantic_truncate(brand, header_width),
             Style::default().fg(theme.text_body).bold(),
@@ -1727,7 +1727,7 @@ fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyS
         } else {
             header_width
         };
-        let path = codewhale_util::utils::display_path(&app.workspace);
+        let path = coding_assistant_util::utils::display_path(&app.workspace);
         let name =
             crate::tui::workspace_context::truncate_left(&shorten_workspace(&path, 2), name_budget);
         spans.push(Span::styled(name, Style::default().fg(theme.text_body)));
@@ -1746,7 +1746,7 @@ fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyS
         text.push(Some(Line::from(spans)));
     }
     if let Some(mark) = mark {
-        use codewhale_ratatui::{
+        use coding_assistant_ratatui::{
             color::{mix_oklab, specular_lift},
             whale_motion::arrival,
         };
@@ -1780,8 +1780,8 @@ fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyS
             let ink = base[i % 5];
             let light = if matches!(
                 theme.mode,
-                codewhale_palette::PaletteMode::Light
-                    | codewhale_palette::PaletteMode::SolarizedLight
+                coding_assistant_palette::PaletteMode::Light
+                    | coding_assistant_palette::PaletteMode::SolarizedLight
             ) {
                 mix_oklab(ink, theme.text_body, amount * 0.8)
             } else {
@@ -1978,9 +1978,9 @@ fn build_launch_card(app: &App, area: Rect, build_version: &str) -> LaunchEmptyS
         let selected = action.is_some_and(|i| app.launch.menu_selected == Some(i));
         let hovered = action.is_some_and(|i| app.launch.hovered_row == Some(i));
         let style = if selected {
-            codewhale_tui_kit::menu_style::theme_selected_row_style(theme)
+            coding_assistant_tui_kit::menu_style::theme_selected_row_style(theme)
         } else if hovered {
-            codewhale_tui_kit::menu_style::hovered_row_style().bg(theme.elevated_bg)
+            coding_assistant_tui_kit::menu_style::hovered_row_style().bg(theme.elevated_bg)
         } else if let Some(index) = action {
             Style::default().bg(if card_rows[index].prominent {
                 theme.elevated_bg
@@ -2051,7 +2051,7 @@ mod launch_card_tests {
         run_launch_card_row, text_display_width,
     };
     use crate::tui::app::{App, LaunchRecentSession, LaunchRowId};
-    use codewhale_localization::{Locale, MessageId, tr};
+    use coding_assistant_localization::{Locale, MessageId, tr};
     use ratatui::layout::Rect;
     use ratatui::text::Line;
     use unicode_segmentation::UnicodeSegmentation;
@@ -2082,7 +2082,7 @@ mod launch_card_tests {
 
     #[test]
     fn launch_primary_action_has_readable_ink_in_every_theme() {
-        for theme in codewhale_palette::SELECTABLE_THEMES {
+        for theme in coding_assistant_palette::SELECTABLE_THEMES {
             let mut app = app_with_recent(&["Recent proof"], 1);
             app.ui_theme = theme.ui_theme();
             app.theme_id = *theme;
@@ -2100,7 +2100,7 @@ mod launch_card_tests {
                 theme.name()
             );
             if let Some(ratio) =
-                codewhale_palette::contrast_ratio(span.style.fg.unwrap(), app.ui_theme.panel_bg)
+                coding_assistant_palette::contrast_ratio(span.style.fg.unwrap(), app.ui_theme.panel_bg)
             {
                 assert!(
                     ratio >= 4.5,
@@ -2130,7 +2130,7 @@ mod launch_card_tests {
     fn launch_reveal_stops_scheduling_after_its_endpoint() {
         let mut app = app_with_recent(&[], 0);
         app.onboarding = crate::tui::app::OnboardingState::None;
-        app.theme_id = codewhale_palette::ThemeId::Shoreline;
+        app.theme_id = coding_assistant_palette::ThemeId::Shoreline;
         app.low_motion = false;
         app.fancy_animations = true;
         app.launch.mark_reveal_started_at = Some(std::time::Instant::now());
@@ -2140,14 +2140,14 @@ mod launch_card_tests {
         assert!(!super::launch_motion_active(&app, false, true));
         app.low_motion = false;
         app.launch.mark_reveal_started_at =
-            Some(std::time::Instant::now() - codewhale_ratatui::whale_motion::arrival::DURATION);
+            Some(std::time::Instant::now() - coding_assistant_ratatui::whale_motion::arrival::DURATION);
         assert!(!super::launch_motion_active(&app, false, true));
     }
 
     /// The founder's own shape: many servers, a couple genuinely broken, a
     /// pile sitting unauthenticated, the rest fine.
     fn with_mcp(mut app: App) -> App {
-        use codewhale_engine::mcp::{
+        use coding_assistant_engine::mcp::{
             McpManagerSnapshot, McpServerCapabilityMetadata, McpServerSnapshot,
         };
         let mut servers = Vec::new();
@@ -2432,7 +2432,7 @@ mod launch_card_tests {
                 .lines
                 .iter()
                 .map(flatten)
-                .find(|line| line.contains("codewhale  v"))
+                .find(|line| line.contains("coding-assistant  v"))
                 .expect("versioned identity");
             let version = if full {
                 build
@@ -2440,7 +2440,7 @@ mod launch_card_tests {
                 env!("CARGO_PKG_VERSION")
             };
             assert!(
-                identity.ends_with(&format!("codewhale  v{version}")),
+                identity.ends_with(&format!("coding-assistant  v{version}")),
                 "{identity}"
             );
             assert!(
@@ -2561,9 +2561,9 @@ mod launch_card_tests {
 
         app.pending_user_input_prompt = Some((
             "tool-call-1".to_string(),
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
-                questions: vec![codewhale_engine::tools::user_input::UserInputQuestion {
+                questions: vec![coding_assistant_engine::tools::user_input::UserInputQuestion {
                     id: "pick".into(),
                     header: "Which provider".into(),
                     question: "Pick one".into(),
@@ -2603,9 +2603,9 @@ mod launch_card_tests {
         app.onboarding_needs_api_key = false;
         app.pending_user_input_prompt = Some((
             "tool-call-2".to_string(),
-            codewhale_engine::tools::user_input::UserInputRequest {
+            coding_assistant_engine::tools::user_input::UserInputRequest {
                 require_typed_answers: false,
-                questions: vec![codewhale_engine::tools::user_input::UserInputQuestion {
+                questions: vec![coding_assistant_engine::tools::user_input::UserInputQuestion {
                     id: "pick".into(),
                     header: "Which provider".into(),
                     question: "Pick one".into(),
@@ -2766,7 +2766,7 @@ mod launch_card_tests {
 
     /// Print the card as the renderer actually paints it, for the evidence
     /// fixture. Ignored by default; run with
-    /// `cargo test -p codewhale-tui --lib render_launch_card_fixture -- --ignored --nocapture`.
+    /// `cargo test -p coding-assistant-tui --lib render_launch_card_fixture -- --ignored --nocapture`.
     #[test]
     #[ignore = "fixture generator, not an assertion"]
     #[allow(clippy::print_stdout)] // the fixture's whole job is its stdout
@@ -2774,7 +2774,7 @@ mod launch_card_tests {
         let app = with_mcp(app_with_recent(
             &[
                 "Fix the diagnostic display",
-                "Hunter has explicitly authorized setting up Codewhale",
+                "Hunter has explicitly authorized setting up Coding Assistant",
                 "部署新的会话启动卡片并验证宽字符截断行为",
                 "👩🏽\u{200d}🚀 crew 👨\u{200d}👩\u{200d}👧\u{200d}👦 families and flags 🇯🇵",
                 "תהיה כרטיס פתיחת הפעלה",
@@ -2865,7 +2865,7 @@ mod launch_card_tests {
                 }
                 assert_eq!(
                     selected.lines[y].spans.last().unwrap().style,
-                    codewhale_tui_kit::menu_style::theme_selected_row_style(&app.ui_theme)
+                    coding_assistant_tui_kit::menu_style::theme_selected_row_style(&app.ui_theme)
                 );
                 // Neither the whale nor the leading whitespace changes color.
                 assert_eq!(selected.lines[y].spans[0].style.bg, None);
@@ -2904,9 +2904,9 @@ mod launch_card_tests {
     /// line must fit the card measure whole at a wide terminal.
     #[test]
     fn claude_notice_is_never_truncated_on_a_wide_terminal() {
-        let notice = codewhale_localization::tr(
-            codewhale_localization::Locale::En,
-            codewhale_localization::MessageId::LaunchNoticeClaude,
+        let notice = coding_assistant_localization::tr(
+            coding_assistant_localization::Locale::En,
+            coding_assistant_localization::MessageId::LaunchNoticeClaude,
         );
         assert!(
             text_display_width(&notice) <= LAUNCH_CARD_MEASURE,
@@ -2944,7 +2944,7 @@ mod launch_card_tests {
     fn whats_new_launch_lines_preserves_and_wraps_summary_at_narrow_width() {
         let mut app = app_with_recent(&["one"], 1);
         let mut notice = crate::whats_new::WhatsNewNotice::for_version(
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             "0.10.5",
         );
         notice.summary = Some(
@@ -2984,7 +2984,7 @@ mod empty_state_caption_tests {
     use super::{empty_state_caption, shorten_workspace};
     use unicode_width::UnicodeWidthStr;
 
-    const DEEP: &str = "/private/tmp/claude-501/-Volumes-WorkSSD-project-codewhale/34267917-11f4-4d15-911a-2a8acd5c49e1/scratchpad/surface/ws2";
+    const DEEP: &str = "/private/tmp/claude-501/-Volumes-WorkSSD-project-coding-assistant/34267917-11f4-4d15-911a-2a8acd5c49e1/scratchpad/surface/ws2";
 
     #[test]
     fn caption_stays_narrow_enough_to_actually_centre() {
@@ -3101,11 +3101,11 @@ pub fn launch_motion_active(app: &App, obscured: bool, ambient_settled: bool) ->
     }
     let dissolving = app.launch.dissolve_started_ms.is_some()
         && app.launch.card_dissolve_progress(now, true) < 1.0;
-    let water_alive = app.theme_id == codewhale_palette::ThemeId::Underwater && !ambient_settled;
+    let water_alive = app.theme_id == coding_assistant_palette::ThemeId::Underwater && !ambient_settled;
     let revealing = !app.launch.return_to_session
         && !crate::tui::color_compat::ascii_safe_enabled()
         && app.launch.mark_reveal_started_at.is_some_and(|started| {
-            started.elapsed() < codewhale_ratatui::whale_motion::arrival::DURATION
+            started.elapsed() < coding_assistant_ratatui::whale_motion::arrival::DURATION
         });
     revealing || dissolving || water_alive
 }

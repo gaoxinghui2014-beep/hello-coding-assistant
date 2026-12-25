@@ -1,7 +1,7 @@
 use super::{SCHEMA_RAW_PREVIEW_CHARS, WorkflowRunRecord, WorkflowRunStatus};
 use std::path::{Path, PathBuf};
 
-/// Persist a durable per-run report under `.codewhale/reports/<run_id>.md`
+/// Persist a durable per-run report under `.coding-assistant/reports/<run_id>.md`
 /// so a settled background run leaves one synthesized artifact even after
 /// the session ends. Best-effort: report IO never affects the run outcome.
 pub(super) fn write_run_report_artifact(workspace: &Path, record: &WorkflowRunRecord) {
@@ -18,20 +18,20 @@ pub(super) fn write_run_report_artifact(workspace: &Path, record: &WorkflowRunRe
         return;
     };
     let path = workspace.join(&relative);
-    // Written through the confined helper: a link in `.codewhale` (or at the
+    // Written through the confined helper: a link in `.coding-assistant` (or at the
     // report's own name) is refused instead of redirecting the write out of
     // the workspace, and missing parents are created without following links.
     if let Err(err) =
-        codewhale_util::fs_confined::write(workspace, &path, render_run_report(record).as_bytes())
+        coding_assistant_util::fs_confined::write(workspace, &path, render_run_report(record).as_bytes())
     {
-        codewhale_runtime::logging::warn(format!(
+        coding_assistant_runtime::logging::warn(format!(
             "workflow report {} not written: {err}",
             path.display()
         ));
     }
 }
 
-/// Workspace-relative path of a run's report, `.codewhale/reports/<id>.md`.
+/// Workspace-relative path of a run's report, `.coding-assistant/reports/<id>.md`.
 /// `None` when the id has no path-safe characters.
 fn run_report_relative_path(run_id: &str) -> Option<PathBuf> {
     // Run ids are generated slugs, but never trust one as a path segment.
@@ -40,7 +40,7 @@ fn run_report_relative_path(run_id: &str) -> Option<PathBuf> {
         .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
         .collect();
     (!safe_id.is_empty()).then(|| {
-        Path::new(".codewhale")
+        Path::new(".coding-assistant")
             .join("reports")
             .join(format!("{safe_id}.md"))
     })
@@ -92,15 +92,15 @@ pub(super) fn write_schema_raw_artifact(
     if safe_run.is_empty() || safe_task.is_empty() {
         return None;
     }
-    let path = workspace.join(".codewhale").join("reports").join(format!(
+    let path = workspace.join(".coding-assistant").join("reports").join(format!(
         "{safe_run}.schema.{safe_task}.attempt{attempt}.txt"
     ));
     // Confined write: no link below the workspace is followed, and the missing
-    // `.codewhale/reports` parents are created without following one.
-    match codewhale_util::fs_confined::write(workspace, &path, raw.as_bytes()) {
+    // `.coding-assistant/reports` parents are created without following one.
+    match coding_assistant_util::fs_confined::write(workspace, &path, raw.as_bytes()) {
         Ok(()) => Some(path.display().to_string()),
         Err(err) => {
-            codewhale_runtime::logging::warn(format!(
+            coding_assistant_runtime::logging::warn(format!(
                 "workflow schema artifact {} not written: {err}",
                 path.display()
             ));

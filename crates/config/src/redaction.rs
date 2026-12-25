@@ -1,6 +1,6 @@
 //! Model-bound redaction opt-out (`[redaction] model_bound`).
 //!
-//! Codewhale masks credential-looking values in tool output before it is sent
+//! Coding Assistant masks credential-looking values in tool output before it is sent
 //! to an upstream model (the "model boundary"). That masking is a security
 //! backstop: a file read by a tool can contain a configured API key, a bare
 //! provider token, or a credential-shaped opaque string, and the model must
@@ -15,7 +15,7 @@
 //! * The request takes effect only after a restart of the interactive TUI and
 //!   an explicit confirmation on the startup gate screen, which persists a
 //!   receipt next to the config file actually loaded by that launch.
-//! * Non-interactive entry points (`codewhale exec`, hooks, automation) never
+//! * Non-interactive entry points (`coding-assistant exec`, hooks, automation) never
 //!   confirm anything; as long as no confirmation receipt exists they resolve
 //!   to the safe default (`Enabled`), whatever the config file says.
 //! * Dismissing the gate (choosing "keep masking on") leaves the config field
@@ -23,7 +23,7 @@
 //!   confirms or edits the field back to `"enabled"`.
 //!
 //! A confirmation receipt is bound to the loaded config file, including an
-//! explicit `--config` or `CODEWHALE_CONFIG_PATH`. Different config filenames
+//! explicit `--config` or `CODING_ASSISTANT_CONFIG_PATH`. Different config filenames
 //! have independent receipts. A receipt is honored only while the canonical
 //! path, contents and modification time still match and the config requests
 //! `"disabled"`.
@@ -38,7 +38,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Name of the confirmation-receipt file, stored next to `config.toml` in the
-/// Codewhale home directory.
+/// Coding Assistant home directory.
 pub const MODEL_BOUND_STATE_FILE_NAME: &str = "redaction-state.json";
 
 /// Whether credential-shaped values are masked at the model boundary.

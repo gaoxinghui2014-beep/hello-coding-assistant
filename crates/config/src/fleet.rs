@@ -44,7 +44,7 @@ pub struct FleetExecConfig {
     #[serde(default = "default_fleet_max_turns")]
     pub max_turns: u32,
     /// Recursive child-agent budget for headless fleet workers.
-    /// Defaults to [`codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH`].
+    /// Defaults to [`coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH`].
     /// Set zero to block child delegation while preserving the root worker.
     #[serde(default = "default_fleet_max_spawn_depth")]
     pub max_spawn_depth: u32,
@@ -69,7 +69,7 @@ pub(crate) fn default_fleet_max_turns() -> u32 {
 }
 
 pub(crate) fn default_fleet_max_spawn_depth() -> u32 {
-    codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH
+    coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH
 }
 
 pub(crate) fn default_fleet_output_format() -> String {

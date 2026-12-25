@@ -10,8 +10,8 @@ use crate::client::system_one::DecisionRouterRoute;
 use crate::provider_lake::models_for_provider;
 use crate::provider_lake::provider_capability;
 use crate::provider_readiness::has_api_key_for;
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::{AutoRouterKind, Config, ProviderIdentity};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::{AutoRouterKind, Config, ProviderIdentity};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -51,7 +51,7 @@ pub struct ExactRouteInventory {
     pub fetched_at: Option<u64>,
     pub binding_id: String,
     pub revision: String,
-    pub status: codewhale_config::catalog::CatalogStatus,
+    pub status: coding_assistant_config::catalog::CatalogStatus,
     pub discovery_supported: bool,
     pub models: Vec<ExactRouteModel>,
 }
@@ -76,7 +76,7 @@ pub fn exact_route_inventory(
     health: &crate::provider_readiness::ProviderReadinessSnapshot,
     retained: &[String],
 ) -> Result<ExactRouteInventory, String> {
-    use codewhale_config::catalog::{CatalogRefreshError, CatalogStatus};
+    use coding_assistant_config::catalog::{CatalogRefreshError, CatalogStatus};
     config.verify_provider_identity(identity)?;
     let (binding_id, generation) = crate::provider_catalog_live::inventory_scope(config, identity)?;
     let observation_revision =
@@ -94,9 +94,9 @@ pub fn exact_route_inventory(
         .map(|entry| {
             if matches!(entry.status, CatalogStatus::Failed { .. }) {
                 entry.status.clone()
-            } else if entry.is_stale(codewhale_config::catalog::now_unix()) {
+            } else if entry.is_stale(coding_assistant_config::catalog::now_unix()) {
                 CatalogStatus::Stale {
-                    age_secs: entry.age_secs(codewhale_config::catalog::now_unix()),
+                    age_secs: entry.age_secs(coding_assistant_config::catalog::now_unix()),
                 }
             } else {
                 CatalogStatus::Fresh
@@ -106,7 +106,7 @@ pub fn exact_route_inventory(
     let codex = (identity.provider == ProviderKind::OpenaiCodex)
         .then(|| crate::codex_model_cache::model_roster_for(config));
     if let Some(roster) = &codex {
-        use codewhale_runtime::codex_model_roster::CodexModelCacheFreshness;
+        use coding_assistant_runtime::codex_model_roster::CodexModelCacheFreshness;
         status = match roster.freshness {
             CodexModelCacheFreshness::Fresh => CatalogStatus::Fresh,
             CodexModelCacheFreshness::Stale => CatalogStatus::Stale { age_secs: 0 },
@@ -159,7 +159,7 @@ pub fn exact_route_inventory(
             .unwrap_or_default()
             .iter()
             .filter(|model| {
-                codewhale_runtime::config::configured_model_for_route(
+                coding_assistant_runtime::config::configured_model_for_route(
                     config,
                     identity.provider,
                     identity.key.as_str(),
@@ -175,7 +175,7 @@ pub fn exact_route_inventory(
         !id.is_empty()
             && (literal_auto || !id.eq_ignore_ascii_case("auto"))
             && (identity.provider != ProviderKind::Ollama
-                || !codewhale_runtime::config::is_unresolved_local_ollama_model(id))
+                || !coding_assistant_runtime::config::is_unresolved_local_ollama_model(id))
     });
     let mut seen = std::collections::HashSet::new();
     ids.retain(|id| seen.insert(id.clone()));
@@ -196,7 +196,7 @@ pub fn exact_route_inventory(
                 || codex
                     .as_ref()
                     .is_some_and(|roster| roster.models.iter().any(|row| row.id == model));
-            let configured_model = codewhale_runtime::config::configured_model_for_route(
+            let configured_model = coding_assistant_runtime::config::configured_model_for_route(
                 config,
                 identity.provider,
                 identity.key.as_str(),
@@ -232,7 +232,7 @@ pub fn exact_route_inventory(
             } else {
                 InventoryEvidence::MetadataOnly
             };
-            let route_id = codewhale_runtime::hashing::sha256_hex(
+            let route_id = coding_assistant_runtime::hashing::sha256_hex(
                 serde_json::to_vec(&(
                     identity.persisted_kind(),
                     identity.persisted_id(),
@@ -304,7 +304,7 @@ pub fn exact_route_inventory(
     } else {
         status.clone()
     };
-    let revision = codewhale_runtime::hashing::sha256_hex(
+    let revision = coding_assistant_runtime::hashing::sha256_hex(
         serde_json::to_vec(&(
             &binding_id,
             generation,
@@ -528,7 +528,7 @@ pub struct ModelInventory {
 impl Serialize for ModelInventory {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let active = codewhale_config::descriptors::tui_wire_tag_for_route(
+        let active = coding_assistant_config::descriptors::tui_wire_tag_for_route(
             self.active_provider,
             self.active_identity.key.as_str(),
         )
@@ -539,12 +539,12 @@ impl Serialize for ModelInventory {
             .map_or_else(
                 || {
                     Some(
-                        codewhale_config::descriptors::compatibility_for_kind(self.router_provider)
+                        coding_assistant_config::descriptors::compatibility_for_kind(self.router_provider)
                             .tui_wire_tag,
                     )
                 },
                 |identity| {
-                    codewhale_config::descriptors::tui_wire_tag_for_route(
+                    coding_assistant_config::descriptors::tui_wire_tag_for_route(
                         self.router_provider,
                         identity.key.as_str(),
                     )
@@ -634,7 +634,7 @@ impl ModelInventory {
                 push_model(&mut models, provider, &model, literal_auto);
             }
             for declaration in config.custom_models.as_deref().unwrap_or_default() {
-                if codewhale_runtime::config::configured_model_for_route(
+                if coding_assistant_runtime::config::configured_model_for_route(
                     config,
                     provider,
                     identity.key.as_str(),
@@ -681,22 +681,22 @@ impl ModelInventory {
                         .iter()
                         .any(|entry| {
                             entry.source
-                                == codewhale_config::route::OverrideSource::UserModelMetadata
+                                == coding_assistant_config::route::OverrideSource::UserModelMetadata
                         });
                     if user_declared {
                         capability.thinking_supported = route.candidate.capabilities().reasoning
-                            == codewhale_config::route::CapabilityState::Supported;
+                            == coding_assistant_config::route::CapabilityState::Supported;
                     }
                     // Do not promote bare `k3` into the global capability
                     // catalog. Its thinking trace contract — shared by the
                     // K3.1 family spellings — belongs only to Kimi Code's
                     // exact membership-plan route.
                     if !user_declared
-                        && (codewhale_runtime::config::is_exact_kimi_code_k3_route(
+                        && (coding_assistant_runtime::config::is_exact_kimi_code_k3_route(
                             provider,
                             &route.candidate.endpoint().base_url,
                             route.candidate.wire_model_id().as_str(),
-                        ) || codewhale_runtime::config::is_kimi_code_k31_route(
+                        ) || coding_assistant_runtime::config::is_kimi_code_k31_route(
                             provider,
                             &route.candidate.endpoint().base_url,
                             route.candidate.wire_model_id().as_str(),
@@ -732,7 +732,7 @@ impl ModelInventory {
 
                 candidates.push(ModelRouteCandidate {
                     provider,
-                    provider_tag: codewhale_config::descriptors::tui_wire_tag_for_route(
+                    provider_tag: coding_assistant_config::descriptors::tui_wire_tag_for_route(
                         provider,
                         identity.key.as_str(),
                     )
@@ -818,7 +818,7 @@ impl ModelInventory {
                     // cannot serve would 404 every classifier call and fall
                     // back to local routing on every turn.
                     if route.as_ref().is_some_and(|(identity, model)| {
-                        codewhale_runtime::config::validate_route(identity.provider, model).is_err()
+                        coding_assistant_runtime::config::validate_route(identity.provider, model).is_err()
                     }) {
                         router_setup_issue = Some(AutoRouterSetupIssue::InvalidModel);
                         None
@@ -1034,11 +1034,11 @@ impl ModelInventory {
 
 fn push_model(models: &mut Vec<String>, provider: ProviderKind, model: &str, literal_auto: bool) {
     if provider == ProviderKind::Ollama
-        && codewhale_runtime::config::is_unresolved_local_ollama_model(model)
+        && coding_assistant_runtime::config::is_unresolved_local_ollama_model(model)
     {
         return;
     }
-    let Some(model) = codewhale_config::route::resolve_model_with_literal_auto(
+    let Some(model) = coding_assistant_config::route::resolve_model_with_literal_auto(
         provider,
         model,
         None,
@@ -1046,7 +1046,7 @@ fn push_model(models: &mut Vec<String>, provider: ProviderKind, model: &str, lit
     )
     .ok()
     .map(|resolved| resolved.wire_id)
-    .or_else(|| codewhale_runtime::config::normalize_custom_model_id(model)) else {
+    .or_else(|| coding_assistant_runtime::config::normalize_custom_model_id(model)) else {
         return;
     };
     if !models
@@ -1076,7 +1076,7 @@ pub fn provider_default_model(config: &Config, identity: &ProviderIdentity) -> S
     let selector = configured.as_deref().filter(|model| {
         (literal_auto || !model.trim().eq_ignore_ascii_case("auto"))
             && !(provider == ProviderKind::Ollama
-                && codewhale_runtime::config::is_unresolved_local_ollama_model(model))
+                && coding_assistant_runtime::config::is_unresolved_local_ollama_model(model))
     });
     // Inventory labels must use the executable route's exact endpoint default,
     // not whichever provider-wide snapshot happened to refresh most recently.
@@ -1128,9 +1128,9 @@ fn auth_source_for_provider(
             return Some(ModelAuthSource::Env);
         }
         return (configured.api_key.as_deref().is_some_and(|value| {
-            codewhale_config::classify_config_api_key_value(value)
-                == codewhale_config::ConfigApiKeyValueKind::Literal
-        }) || codewhale_runtime::config::explicit_cli_api_key_override().is_some())
+            coding_assistant_config::classify_config_api_key_value(value)
+                == coding_assistant_config::ConfigApiKeyValueKind::Literal
+        }) || coding_assistant_runtime::config::explicit_cli_api_key_override().is_some())
         .then_some(ModelAuthSource::Config);
     }
     if provider_uses_oauth_cli(config, identity) {
@@ -1161,7 +1161,7 @@ fn provider_uses_oauth_cli(config: &Config, identity: &ProviderIdentity) -> bool
         ProviderKind::Xai => config
             .provider_config_for(identity)
             .and_then(|entry| entry.auth_mode.as_deref())
-            .is_some_and(codewhale_runtime::oauth::auth_mode_uses_xai_oauth),
+            .is_some_and(coding_assistant_runtime::oauth::auth_mode_uses_xai_oauth),
         _ => false,
     }
 }
@@ -1185,14 +1185,14 @@ mod tests {
         use crate::provider_catalog_live::{
             begin_refresh_for_identity, record_failure_if_current, record_success_if_current,
         };
-        use codewhale_config::catalog::{
+        use coding_assistant_config::catalog::{
             CatalogOffering, CatalogRefreshError, CatalogStatus, ProviderCatalogDelta,
             base_url_fingerprint, now_unix,
         };
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
         let mut config: Config = toml::from_str(
             r#"
@@ -1251,9 +1251,9 @@ model = "Same"
             assert_eq!(
                 route.candidate.capabilities().image_input,
                 if identity == &alpha {
-                    codewhale_config::route::CapabilityState::Supported
+                    coding_assistant_config::route::CapabilityState::Supported
                 } else {
-                    codewhale_config::route::CapabilityState::Unsupported
+                    coding_assistant_config::route::CapabilityState::Unsupported
                 },
                 "executable image capability for {identity:?}"
             );
@@ -1366,21 +1366,21 @@ model = "Same"
             begin_refresh_for_identity, inventory_scope, record_failure_if_current,
             record_success_if_current,
         };
-        use codewhale_config::catalog::{
+        use coding_assistant_config::catalog::{
             CatalogRefreshError, ProviderCatalogDelta, base_url_fingerprint, now_unix,
         };
-        use codewhale_runtime::credentials::Credential;
+        use coding_assistant_runtime::credentials::Credential;
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
         let home_path = home.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home_path);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home_path);
         crate::provider_catalog_live::reset_cache_for_test();
         let mut config = Config::default();
         config.session_provider_keys_only = true;
-        config.provider = Some("codewhale".to_string());
+        config.provider = Some("coding-assistant".to_string());
         let identity = config
-            .builtin_provider_identity(ProviderKind::Codewhale)
+            .builtin_provider_identity(ProviderKind::CodingAssistant)
             .unwrap();
         let base = config.base_url_for_route(&identity);
         let attach = |account: &str, key: &str| {
@@ -1394,7 +1394,7 @@ model = "Same"
                 None,
             );
             *config.account_model_access.write() =
-                Some(codewhale_runtime::config::AccountModelAccess {
+                Some(coding_assistant_runtime::config::AccountModelAccess {
                     session_id: account.to_string(),
                     credential,
                     expires_at: i64::MAX,
@@ -1410,7 +1410,7 @@ model = "Same"
             provider: identity.key.to_string(),
             base_url_fingerprint: base_url_fingerprint(&base),
             fetched_at: now_unix(),
-            offerings: vec![codewhale_config::catalog::CatalogOffering {
+            offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                 provider: identity.key.to_string(),
                 wire_model_id: "account-a-only".to_string(),
                 endpoint_key: "chat".to_string(),
@@ -1465,7 +1465,7 @@ model = "Same"
                 .all(|row| row.evidence != InventoryEvidence::Advertised)
         );
         let mut codex = Config::default();
-        codewhale_runtime::oauth::install_test_chatgpt_registration_for(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration_for(
             &mut codex,
             "fixture-oauth-account",
             "oaiapp_fixture_workspace",
@@ -1474,7 +1474,7 @@ model = "Same"
         let codex_identity = codex
             .builtin_provider_identity(ProviderKind::OpenaiCodex)
             .unwrap();
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster(
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster(
             &codex,
             &["first-model"],
         )
@@ -1482,7 +1482,7 @@ model = "Same"
         let first =
             exact_route_inventory(&codex, &codex_identity, &Default::default(), &[]).unwrap();
         let metadata_revision = crate::provider_lake::catalog_revision();
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster(
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster(
             &codex,
             &["second-model"],
         )
@@ -1505,7 +1505,7 @@ model = "Same"
             exact_route_inventory(&codex, &codex_identity, &Default::default(), &[]).unwrap();
         assert!(matches!(
             failed_codex.status,
-            codewhale_config::catalog::CatalogStatus::Failed { .. }
+            coding_assistant_config::catalog::CatalogStatus::Failed { .. }
         ));
         assert!(failed_codex.models.iter().any(
             |row| row.model == "second-model" && row.evidence == InventoryEvidence::Advertised
@@ -1525,14 +1525,14 @@ model = "Same"
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
         let root = home.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let mut config = Config::default();
         config.provider = Some(ProviderKind::OpenaiCodex.as_str().to_string());
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config).unwrap();
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
             &config,
             vec![
-                codewhale_runtime::codex_model_roster::CodexModelMetadata {
+                coding_assistant_runtime::codex_model_roster::CodexModelMetadata {
                     id: "gpt-6.2-sol".into(),
                     display_name: Some("GPT-6.2-Sol".into()),
                     context_window: Some(500_000),
@@ -1547,7 +1547,7 @@ model = "Same"
                         "ultra".into(),
                     ],
                 },
-                codewhale_runtime::codex_model_roster::CodexModelMetadata {
+                coding_assistant_runtime::codex_model_roster::CodexModelMetadata {
                     id: "gpt-unlisted-window".into(),
                     display_name: Some("GPT Unlisted".into()),
                     context_window: None,
@@ -1614,7 +1614,7 @@ model = "Same"
             inventory
                 .candidate(
                     ProviderKind::Zai.as_str(),
-                    codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
+                    coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL
                 )
                 .is_some()
         );
@@ -1656,8 +1656,8 @@ model = "Same"
         let _official_env = crate::test_support::EnvVarGuard::remove("OLLAMA_API_KEY");
         let config = {
             let __cw_config_init_1_0 = Some("ollama-cloud".to_string());
-            let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama_cloud: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama_cloud: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("cloud-key".to_string()),
                     ..Default::default()
                 },
@@ -1673,7 +1673,7 @@ model = "Same"
         let candidate = inventory
             .candidate(
                 ProviderKind::OllamaCloud.as_str(),
-                codewhale_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OLLAMA_CLOUD_MODEL,
             )
             .expect("authenticated Ollama Cloud candidate");
         assert_eq!(candidate.auth_source, ModelAuthSource::Config);
@@ -1706,8 +1706,8 @@ model = "Same"
         );
         let config = {
             let __cw_config_init_2_0 = Some("moonshot".to_string());
-            let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("kimi_oauth".to_string()),
                     ..Default::default()
                 },
@@ -1737,15 +1737,15 @@ model = "Same"
     fn inventory_uses_kimi_code_k3_route_context_not_generic_fallback() {
         let config = {
             let __cw_config_init_3_0 = Some("moonshot".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("test-kimi-key".to_string()),
                     base_url: Some(
-                        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+                        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                             .to_string(),
                     ),
                     model: Some(
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
                             .to_string(),
                     ),
                     ..Default::default()
@@ -1762,7 +1762,7 @@ model = "Same"
         let candidate = inventory
             .candidate(
                 ProviderKind::Moonshot.as_str(),
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             )
             .expect("configured Kimi Code K3 route");
 
@@ -1779,8 +1779,8 @@ model = "Same"
     fn router_inventory_marks_name_suffix_windows_unverified() {
         let config = {
             let __cw_config_init_4_0 = Some("vllm".to_string());
-            let __cw_config_init_4_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                vllm: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_4_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                vllm: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("http://localhost:8000/v1".to_string()),
                     model: Some("qwen3-32b-256k".to_string()),
                     ..Default::default()
@@ -1816,10 +1816,10 @@ model = "Same"
         let _custom_key = crate::test_support::EnvVarGuard::set("ACME_CUSTOM_KEY", "custom-key");
         let config = {
             let __cw_config_init_5_0 = Some("acme".to_string());
-            let __cw_config_init_5_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_5_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "acme".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("https://api.acme.test/v1".to_string()),
                         model: Some("acme-coder".to_string()),
@@ -1861,8 +1861,8 @@ model = "Same"
 
         // Explicit value is honored.
         let config = {
-            let __cw_config_init_7_0 = Some(codewhale_runtime::config::AutoConfig {
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+            let __cw_config_init_7_0 = Some(coding_assistant_runtime::config::AutoConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("custom".to_string()),
                     model: Some("local-router".to_string()),
                     thinking: None,
@@ -1884,8 +1884,8 @@ model = "Same"
 
         // Out-of-range values clamp to the safety ceiling, never to zero.
         let config = {
-            let __cw_config_init_8_0 = Some(codewhale_runtime::config::AutoConfig {
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+            let __cw_config_init_8_0 = Some(coding_assistant_runtime::config::AutoConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("custom".to_string()),
                     model: Some("local-router".to_string()),
                     thinking: None,
@@ -1902,13 +1902,13 @@ model = "Same"
             ModelInventory::from_config(&config)
                 .unwrap()
                 .router_timeout_secs,
-            codewhale_runtime::config::MAX_AUTO_ROUTER_TIMEOUT_SECS
+            coding_assistant_runtime::config::MAX_AUTO_ROUTER_TIMEOUT_SECS
         );
 
         // Zero means "use the default", not an instant timeout.
         let config = {
-            let __cw_config_init_9_0 = Some(codewhale_runtime::config::AutoConfig {
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+            let __cw_config_init_9_0 = Some(coding_assistant_runtime::config::AutoConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("custom".to_string()),
                     model: Some("local-router".to_string()),
                     thinking: None,
@@ -1933,23 +1933,23 @@ model = "Same"
     fn inventory_ignores_unresolved_command_and_secret_auth_metadata() {
         let _env_lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
         let _openai = crate::test_support::EnvVarGuard::remove("OPENAI_API_KEY");
         let _xai = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
-        providers.openai.auth = Some(codewhale_config::ProviderAuthSourceToml {
-            source: codewhale_config::AuthSourceKind::Command,
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
+        providers.openai.auth = Some(coding_assistant_config::ProviderAuthSourceToml {
+            source: coding_assistant_config::AuthSourceKind::Command,
             command: vec!["secret-tool".to_string(), "lookup".to_string()],
             timeout_ms: Some(2000),
             secret_id: None,
         });
-        providers.xai.auth = Some(codewhale_config::ProviderAuthSourceToml {
-            source: codewhale_config::AuthSourceKind::Secret,
+        providers.xai.auth = Some(coding_assistant_config::ProviderAuthSourceToml {
+            source: coding_assistant_config::AuthSourceKind::Secret,
             command: Vec::new(),
             timeout_ms: None,
-            secret_id: Some("codewhale/xai".to_string()),
+            secret_id: Some("coding-assistant/xai".to_string()),
         });
         let config = {
             let __cw_config_init_10_0 = Some("openai".to_string());
@@ -1970,10 +1970,10 @@ model = "Same"
     #[test]
     fn auto_router_config_overrides_default_classifier_route() {
         let config = {
-            let __cw_config_init_11_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_11_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: None,
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("zai".to_string()),
                     model: Some("glm-5-turbo".to_string()),
                     thinking: Some("low".to_string()),
@@ -2024,9 +2024,9 @@ model = "Same"
         let _env_lock = crate::test_support::lock_test_env();
         let _zai = crate::test_support::EnvVarGuard::set("ZAI_API_KEY", "zai-key");
         let config = {
-            let __cw_config_init_13_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_13_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("zai".to_string()),
                     model: Some("glm-5-turbo".to_string()),
                     thinking: None,
@@ -2049,7 +2049,7 @@ model = "Same"
 
     #[test]
     fn inventory_marks_explicit_no_auth_separately_from_keyless_local() {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.vllm.auth_mode = Some("none".to_string());
         providers.vllm.model = Some("local-model".to_string());
         let config = {
@@ -2163,7 +2163,7 @@ model = "Same"
             .expect("DeepSeek inventory candidate");
         candidate.readiness =
             crate::provider_readiness::ResolvedProviderReadiness::SavedLastCheckFailed {
-                category: codewhale_error_taxonomy::ErrorCategory::Authentication,
+                category: coding_assistant_error_taxonomy::ErrorCategory::Authentication,
                 message: "Bearer super-secret-router-token".to_string(),
             };
         inventory.candidates.push(ModelRouteCandidate {
@@ -2244,7 +2244,7 @@ model = "Same"
         let _zai = crate::test_support::EnvVarGuard::set("ZAI_API_KEY", "zai-key");
         let config = {
             let __cw_config_init_16_0 = Some("zai".to_string());
-            let __cw_config_init_16_1 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_16_1 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: Some(true),
                 router: None,
@@ -2284,7 +2284,7 @@ model = "Same"
         // removed, no network classifier runs without an explicit
         // `[auto.router]` route — a scope opt-in alone stays local/free.
         let opted_in = {
-            let __cw_config_init_18_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_18_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: Some(true),
                 router: None,
@@ -2300,10 +2300,10 @@ model = "Same"
         // An explicitly configured `[auto.router]` is itself a persisted
         // opt-in for that classifier route.
         let explicit_router = {
-            let __cw_config_init_19_0 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_19_0 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: None,
-                router: Some(codewhale_runtime::config::AutoRouterConfig {
+                router: Some(coding_assistant_runtime::config::AutoRouterConfig {
                     provider: Some("deepseek".to_string()),
                     model: Some("deepseek-v4-flash".to_string()),
                     thinking: None,
@@ -2341,7 +2341,7 @@ model = "Same"
     fn declared_inventory_ids_remain_case_distinct() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let mut config: Config = toml::from_str(include_str!(
             "../../config/tests/fixtures/custom_models.toml"
         ))
@@ -2376,7 +2376,7 @@ model = "Same"
 
     #[test]
     fn ollama_inventory_default_uses_only_the_fresh_exact_endpoint_roster() {
-        use codewhale_config::catalog::{
+        use coding_assistant_config::catalog::{
             CatalogOffering, CatalogRefreshError, CatalogSource, ProviderCatalogDelta,
             base_url_fingerprint, now_unix,
         };
@@ -2384,7 +2384,7 @@ model = "Same"
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let mut config = {
@@ -2499,19 +2499,19 @@ mod decision_router_inventory_tests {
     use super::*;
 
     fn with_router(
-        router: codewhale_runtime::config::AutoRouterConfig,
+        router: coding_assistant_runtime::config::AutoRouterConfig,
         openrouter_key: bool,
     ) -> Config {
         {
             let __cw_config_init_22_0 = Some("deepseek".to_string());
-            let __cw_config_init_22_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openrouter: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_22_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: openrouter_key.then(|| "or-test-key".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let __cw_config_init_22_2 = Some(codewhale_runtime::config::AutoConfig {
+            let __cw_config_init_22_2 = Some(coding_assistant_runtime::config::AutoConfig {
                 cost_saving: None,
                 cross_provider: None,
                 router: Some(router),
@@ -2524,8 +2524,8 @@ mod decision_router_inventory_tests {
         }
     }
 
-    fn decision(provider: &str) -> codewhale_runtime::config::AutoRouterConfig {
-        codewhale_runtime::config::AutoRouterConfig {
+    fn decision(provider: &str) -> coding_assistant_runtime::config::AutoRouterConfig {
+        coding_assistant_runtime::config::AutoRouterConfig {
             kind: Some("decision".to_string()),
             provider: Some(provider.to_string()),
             model: Some("typesafe/jev-1.13".to_string()),
@@ -2579,7 +2579,7 @@ mod decision_router_inventory_tests {
     #[test]
     fn unknown_kind_or_unsupported_decision_provider_is_not_configured() {
         let _env = hermetic();
-        let bogus = codewhale_runtime::config::AutoRouterConfig {
+        let bogus = coding_assistant_runtime::config::AutoRouterConfig {
             kind: Some("bogus".to_string()),
             ..decision("openrouter")
         };
@@ -2602,7 +2602,7 @@ mod decision_router_inventory_tests {
     #[test]
     fn a_chat_router_with_an_unknown_thinking_tier_is_not_configured() {
         let _env = hermetic();
-        let chat = |thinking: &str| codewhale_runtime::config::AutoRouterConfig {
+        let chat = |thinking: &str| coding_assistant_runtime::config::AutoRouterConfig {
             kind: Some("chat".to_string()),
             provider: Some("openrouter".to_string()),
             model: Some("openai/gpt-5-mini".to_string()),
@@ -2626,7 +2626,7 @@ mod decision_router_inventory_tests {
     #[test]
     fn a_chat_router_whose_provider_cannot_serve_the_model_is_not_configured() {
         let _env = hermetic();
-        let chat = |provider: &str, model: &str| codewhale_runtime::config::AutoRouterConfig {
+        let chat = |provider: &str, model: &str| coding_assistant_runtime::config::AutoRouterConfig {
             kind: Some("chat".to_string()),
             provider: Some(provider.to_string()),
             model: Some(model.to_string()),
@@ -2658,19 +2658,19 @@ mod decision_router_inventory_tests {
     fn a_router_table_with_only_tuning_keys_is_declared_and_incomplete() {
         let _env = hermetic();
         let tuning_only = [
-            codewhale_runtime::config::AutoRouterConfig {
+            coding_assistant_runtime::config::AutoRouterConfig {
                 timeout_secs: Some(3),
                 ..Default::default()
             },
-            codewhale_runtime::config::AutoRouterConfig {
+            coding_assistant_runtime::config::AutoRouterConfig {
                 min_confidence: Some(0.6),
                 ..Default::default()
             },
-            codewhale_runtime::config::AutoRouterConfig {
+            coding_assistant_runtime::config::AutoRouterConfig {
                 thinking: Some("off".to_string()),
                 ..Default::default()
             },
-            codewhale_runtime::config::AutoRouterConfig {
+            coding_assistant_runtime::config::AutoRouterConfig {
                 base_url: Some("https://api.typesafe.ai/v1".to_string()),
                 ..Default::default()
             },
@@ -2696,7 +2696,7 @@ mod decision_router_inventory_tests {
             (Some(0.35), 3_500),
             (None, 5_000),
         ] {
-            let router = codewhale_runtime::config::AutoRouterConfig {
+            let router = coding_assistant_runtime::config::AutoRouterConfig {
                 min_confidence: configured,
                 ..decision("openrouter")
             };

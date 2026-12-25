@@ -1,4 +1,4 @@
-//! Unified inventory for Codewhale extensions.
+//! Unified inventory for Coding Assistant extensions.
 //!
 //! This is deliberately a projection over the existing owners of Hooks,
 //! Plugins, Marketplace catalogs, Skills, and MCP. It has no registry, trust
@@ -7,7 +7,7 @@
 //! The skills mutation manager remains at `/skills manage`; MCP setup is a
 //! read-only suggestions handoff, not an inline installer or credential editor.
 
-use codewhale_engine::mcp::McpServerConfigExt;
+use coding_assistant_engine::mcp::McpServerConfigExt;
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -33,9 +33,9 @@ use crate::tui::app::App;
 use crate::tui::views::rounded::{
     render_hairline, render_rounded_surface_themed, resolved_surface_bg,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 
 fn localize(locale: Locale, id: MessageId, replacements: &[(&str, &str)]) -> String {
     let mut value = tr(locale, id).into_owned();
@@ -201,8 +201,8 @@ pub enum ExtensionTone {
 }
 
 impl ExtensionTone {
-    fn ink(self) -> codewhale_palette::ChromeInk {
-        use codewhale_palette::ChromeInk;
+    fn ink(self) -> coding_assistant_palette::ChromeInk {
+        use coding_assistant_palette::ChromeInk;
         match self {
             Self::Ready => ChromeInk::Outcome,
             Self::Attention => ChromeInk::Attention,
@@ -344,7 +344,7 @@ impl ExtensionsSnapshot {
     }
 
     fn with_recommended_actions(mut self, app: &App) -> Self {
-        let configured = codewhale_engine::mcp::load_config_with_workspace_and_plugins(
+        let configured = coding_assistant_engine::mcp::load_config_with_workspace_and_plugins(
             &app.mcp_config_path,
             &app.workspace,
             app.plugin_registry.as_ref(),
@@ -353,12 +353,12 @@ impl ExtensionsSnapshot {
         let computer_use = self.tabs[ExtensionsTab::Marketplace.index()]
             .groups
             .iter()
-            .find(|group| group.id == "codewhale")
+            .find(|group| group.id == "coding-assistant")
             .and_then(|group| {
                 group
                     .items
                     .iter()
-                    .find(|item| item.id == "codewhale:computer-use")
+                    .find(|item| item.id == "coding-assistant:computer-use")
             })
             .cloned();
         let Some(group) = self.tabs[ExtensionsTab::Marketplace.index()]
@@ -379,7 +379,7 @@ impl ExtensionsSnapshot {
         }
 
         for item in &mut group.items {
-            if item.id == "codewhale-computer-use" {
+            if item.id == "coding-assistant-computer-use" {
                 if let Some(catalog_item) = &computer_use {
                     item.state = catalog_item.state.clone();
                     item.tone = catalog_item.tone;
@@ -451,21 +451,21 @@ impl ExtensionsSnapshot {
 /// [`ExtensionsSnapshot::with_recommended_actions`]. Rows that could only
 /// ever render `unavailable` — Browser Use, the sandbox runtime — were
 /// removed: a recommendation a person cannot act on is an advertisement, and
-/// it made the tab read as a list of things Codewhale would not do.
+/// it made the tab read as a list of things Coding Assistant would not do.
 fn reviewed_product_catalog(locale: Locale) -> Vec<PluginProduct> {
     vec![
         // First-party computer use. This is the only computer-use product
         // row: third-party desktop-control MCPs are not recommended here.
         PluginProduct {
-            id: "codewhale-computer-use".into(),
+            id: "coding-assistant-computer-use".into(),
             name: "Computer Use".into(),
             description: tr(
                 locale,
-                MessageId::ExtensionsProductCodewhaleComputerUseDescription,
+                MessageId::ExtensionsProductCodingAssistantComputerUseDescription,
             )
             .into_owned(),
-            publisher: "Codewhale".into(),
-            source_reference: "https://github.com/codewhale-hq/codewhale-cu-plugin".into(),
+            publisher: "CodingAssistant".into(),
+            source_reference: "https://github.com/coding-assistant-hq/coding-assistant-cu-plugin".into(),
             components: vec![
                 PluginProductComponent {
                     kind: PluginProductComponentKind::Mcp,
@@ -574,7 +574,7 @@ fn hooks_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                 tr(locale, MessageId::ExtensionsStateWarning)
             }
             .into_owned(),
-            detail: codewhale_engine::hooks::config::problem_summary(problem),
+            detail: coding_assistant_engine::hooks::config::problem_summary(problem),
             action: Some(ExtensionAction::Command {
                 label: tr(locale, MessageId::ExtensionsActionEdit).into_owned(),
                 command: "/hooks edit".into(),
@@ -612,7 +612,7 @@ fn hooks_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                 label: tr(locale, MessageId::ExtensionsHooksAddLabel).into_owned(),
                 description: tr(locale, MessageId::ExtensionsHooksAddDescription).into_owned(),
                 state: tr(locale, MessageId::ExtensionsStateAvailable).into_owned(),
-                detail: ".codewhale/hooks.toml".into(),
+                detail: ".coding-assistant/hooks.toml".into(),
                 action: Some(ExtensionAction::Command {
                     label: tr(locale, MessageId::ExtensionsActionEdit).into_owned(),
                     command: "/hooks edit".into(),
@@ -630,7 +630,7 @@ fn hooks_model(app: &App, locale: Locale) -> ExtensionsTabModel {
 }
 
 fn inventory_summary(
-    inventory: &codewhale_plugins::manifest::PluginInventory,
+    inventory: &coding_assistant_plugins::manifest::PluginInventory,
     locale: Locale,
 ) -> String {
     let mut parts = Vec::new();
@@ -715,8 +715,8 @@ fn localized_plugin_state(locale: Locale, state: &str) -> String {
 /// review`, so turning it on is visibly a two-part step rather than a dead
 /// `disabled` with no explanation — the exact row (`computer-use`) the
 /// founder could not enable.
-fn plugin_row_state(locale: Locale, plugin: &codewhale_plugins::types::LoadedPlugin) -> String {
-    use codewhale_plugins::host_services::{PluginApprover, workspace_folder_name};
+fn plugin_row_state(locale: Locale, plugin: &coding_assistant_plugins::types::LoadedPlugin) -> String {
+    use coding_assistant_plugins::host_services::{PluginApprover, workspace_folder_name};
     let state = localized_plugin_state(locale, plugin.state_label());
     if !plugin.trusted() && plugin.approved_by.is_none() {
         if plugin.enabled {
@@ -773,9 +773,9 @@ fn plugin_row_state(locale: Locale, plugin: &codewhale_plugins::types::LoadedPlu
 
 fn plugin_attribution_parts(
     locale: Locale,
-    plugin: &codewhale_plugins::types::LoadedPlugin,
+    plugin: &coding_assistant_plugins::types::LoadedPlugin,
 ) -> Vec<String> {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         PluginApprover, PluginCohort, cohort_of, short_review_date, workspace_folder_name,
     };
     let mut parts = Vec::new();
@@ -855,14 +855,14 @@ fn localized_tier(locale: Locale, tier: &str) -> String {
     tr(locale, id).into_owned()
 }
 
-fn localized_skill_root(locale: Locale, kind: codewhale_skills::roots::SkillRootKind) -> String {
-    use codewhale_skills::roots::SkillRootKind;
+fn localized_skill_root(locale: Locale, kind: coding_assistant_skills::roots::SkillRootKind) -> String {
+    use coding_assistant_skills::roots::SkillRootKind;
 
     match kind {
-        SkillRootKind::CodeWhaleProject => {
+        SkillRootKind::CodingAssistantProject => {
             tr(locale, MessageId::ExtensionsSkillRootProject).into_owned()
         }
-        SkillRootKind::CodeWhaleGlobal => {
+        SkillRootKind::CodingAssistantGlobal => {
             tr(locale, MessageId::ExtensionsSkillRootGlobal).into_owned()
         }
         SkillRootKind::CompatibleProject(harness) => localize(
@@ -895,10 +895,10 @@ fn localized_skill_root(locale: Locale, kind: codewhale_skills::roots::SkillRoot
 /// how the marketplace ends up offering `Enable` for something already active.
 fn plugin_row_action(
     locale: Locale,
-    plugin: &codewhale_plugins::types::LoadedPlugin,
+    plugin: &coding_assistant_plugins::types::LoadedPlugin,
 ) -> ExtensionAction {
     let has_error_diagnostics = plugin.diagnostics.iter().any(|diagnostic| {
-        diagnostic.level == codewhale_plugins::types::PluginDiagnosticLevel::Error
+        diagnostic.level == coding_assistant_plugins::types::PluginDiagnosticLevel::Error
     });
     if has_error_diagnostics {
         ExtensionAction::Command {
@@ -945,7 +945,7 @@ fn plugin_row_action(
 /// the affordance without widening what runs unreviewed.
 fn plugin_row_toggle(
     locale: Locale,
-    plugin: &codewhale_plugins::types::LoadedPlugin,
+    plugin: &coding_assistant_plugins::types::LoadedPlugin,
 ) -> Option<ExtensionAction> {
     Some(if plugin.enabled {
         ExtensionAction::Command {
@@ -963,11 +963,11 @@ fn plugin_row_toggle(
 }
 
 /// How a plugin row reads, using the same ladder as [`plugin_row_action`].
-fn plugin_row_tone(plugin: &codewhale_plugins::types::LoadedPlugin) -> ExtensionTone {
-    use codewhale_plugins::host_services::PluginApprover;
+fn plugin_row_tone(plugin: &coding_assistant_plugins::types::LoadedPlugin) -> ExtensionTone {
+    use coding_assistant_plugins::host_services::PluginApprover;
 
     let has_error_diagnostics = plugin.diagnostics.iter().any(|diagnostic| {
-        diagnostic.level == codewhale_plugins::types::PluginDiagnosticLevel::Error
+        diagnostic.level == coding_assistant_plugins::types::PluginDiagnosticLevel::Error
     });
     if has_error_diagnostics {
         ExtensionTone::Failure
@@ -991,9 +991,9 @@ fn plugins_model(app: &App, locale: Locale) -> ExtensionsTabModel {
     let mut by_scope = [Vec::new(), Vec::new(), Vec::new()];
     for plugin in app.plugin_registry.list() {
         let scope = match plugin.scope {
-            codewhale_plugins::types::PluginScope::Builtin => 0,
-            codewhale_plugins::types::PluginScope::User => 1,
-            codewhale_plugins::types::PluginScope::Workspace => 2,
+            coding_assistant_plugins::types::PluginScope::Builtin => 0,
+            coding_assistant_plugins::types::PluginScope::User => 1,
+            coding_assistant_plugins::types::PluginScope::Workspace => 2,
         };
         let diagnostic_count = plugin.diagnostics.len();
         let action = plugin_row_action(locale, plugin);
@@ -1013,13 +1013,13 @@ fn plugins_model(app: &App, locale: Locale) -> ExtensionsTabModel {
             // An unreviewed bundle's detail line is the one place with room
             // to say what the review *is*. `trust: not reviewed` restated
             // the state word and taught nobody anything; the sentence says
-            // what Codewhale withholds and which key ends the wait.
+            // what Coding Assistant withholds and which key ends the wait.
             detail: if plugin.trusted() {
                 let trust_key = if matches!(
                     plugin.approved_by,
                     Some(
-                        codewhale_plugins::host_services::PluginApprover::Agent(_)
-                            | codewhale_plugins::host_services::PluginApprover::CommandLine
+                        coding_assistant_plugins::host_services::PluginApprover::Agent(_)
+                            | coding_assistant_plugins::host_services::PluginApprover::CommandLine
                     )
                 ) {
                     "not-reviewed"
@@ -1092,7 +1092,7 @@ fn plugins_model(app: &App, locale: Locale) -> ExtensionsTabModel {
             tone: ExtensionTone::Failure,
             label: diagnostic.code.to_string(),
             description: diagnostic.message.clone(),
-            state: if diagnostic.level == codewhale_plugins::types::PluginDiagnosticLevel::Error {
+            state: if diagnostic.level == coding_assistant_plugins::types::PluginDiagnosticLevel::Error {
                 tr(locale, MessageId::ExtensionsStateInvalid)
             } else {
                 tr(locale, MessageId::ExtensionsStateWarning)
@@ -1126,10 +1126,10 @@ fn plugins_model(app: &App, locale: Locale) -> ExtensionsTabModel {
 }
 
 fn marketplace_model(app: &App, locale: Locale) -> ExtensionsTabModel {
-    use codewhale_plugins::marketplace::document::{
+    use coding_assistant_plugins::marketplace::document::{
         CatalogInstallResolution, resolve_candidate_install,
     };
-    let Some(store) = codewhale_plugins::marketplace::store::MarketplaceStore::open(
+    let Some(store) = coding_assistant_plugins::marketplace::store::MarketplaceStore::open(
         app.plugin_registry.state_path(),
     ) else {
         return ExtensionsTabModel {
@@ -1181,7 +1181,7 @@ fn marketplace_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                                     })
                                     .unwrap_or_default(),
                                 state: if plugin.scope
-                                    == codewhale_plugins::types::PluginScope::Builtin
+                                    == coding_assistant_plugins::types::PluginScope::Builtin
                                 {
                                     tr(locale, MessageId::ExtensionsStateFirstParty).into_owned()
                                 } else {
@@ -1294,9 +1294,9 @@ fn marketplace_model(app: &App, locale: Locale) -> ExtensionsTabModel {
 }
 
 fn skills_model(app: &App, locale: Locale) -> ExtensionsTabModel {
-    use codewhale_skills::audit::{ParserState, SkillAuditMode, scan_with_configured};
+    use coding_assistant_skills::audit::{ParserState, SkillAuditMode, scan_with_configured};
 
-    let home = codewhale_paths::user_home();
+    let home = coding_assistant_paths::user_home();
     let audit = scan_with_configured(
         &app.workspace,
         home.as_deref(),
@@ -1324,7 +1324,7 @@ fn skills_model(app: &App, locale: Locale) -> ExtensionsTabModel {
             detail: skill.safe_display_path,
             // Enter opens the skills manager, which is where install, update,
             // remove and trust already live (`views/skills_manager.rs`, 1,000
-            // lines, driving `codewhale_skills::mutation::SkillMutationRequest`). This
+            // lines, driving `coding_assistant_skills::mutation::SkillMutationRequest`). This
             // tab used to dead-end on `action: None` — founder live-test:
             // "skills - no way to delete them or edit or anything either" —
             // even though the manager it needed was one command away. Routing
@@ -1368,7 +1368,7 @@ fn mcp_row_is_mutable(owned: Option<&BTreeSet<String>>, name: &str) -> bool {
 }
 
 fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
-    let configured = codewhale_engine::mcp::load_config_with_workspace_and_plugins(
+    let configured = coding_assistant_engine::mcp::load_config_with_workspace_and_plugins(
         &app.mcp_config_path,
         &app.workspace,
         app.plugin_registry.as_ref(),
@@ -1382,14 +1382,14 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
     // loading the same config without plugin contributions and taking the
     // difference, rather than parsing the shape of the synthesized name.
     let user_owned: Option<BTreeSet<String>> =
-        codewhale_engine::mcp::load_config_with_workspace(&app.mcp_config_path, &app.workspace)
+        coding_assistant_engine::mcp::load_config_with_workspace(&app.mcp_config_path, &app.workspace)
             .ok()
             .map(|config| config.servers.keys().cloned().collect());
     // Where each row lives. A person asked to "say if they should be global
     // or in a certain project"; the panel could not answer because nothing
     // on the row carried its origin. Resolved once here, not per row.
     let project_owned =
-        codewhale_engine::mcp::project_server_names(&app.mcp_config_path, &app.workspace);
+        coding_assistant_engine::mcp::project_server_names(&app.mcp_config_path, &app.workspace);
     let snapshot = app.mcp_snapshot.as_ref();
     // Configured names are the count authority used by the surrounding shell.
     // Snapshot data enriches those exact rows; it must never independently
@@ -1418,7 +1418,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
             // — a disabled server offered "reconnect" instead of "enable".
             // When the two disagree, the observation belongs to a config the
             // user already changed, so it is not shown as this row's state.
-            let config_enabled = config.map(codewhale_mcp::config::McpServerConfig::is_enabled);
+            let config_enabled = config.map(coding_assistant_mcp::config::McpServerConfig::is_enabled);
             let stale = observed
                 .zip(config_enabled)
                 .is_some_and(|(server, enabled)| server.enabled != enabled);
@@ -1466,7 +1466,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                 tr(locale, MessageId::ExtensionsStateNotInspected)
             } else if observed.is_some_and(|server| !server.started()) {
                 // Nothing in this session has needed it yet. "Not started"
-                // read as a failure to someone whose `codewhale mcp tools`
+                // read as a failure to someone whose `coding-assistant mcp tools`
                 // had just listed its tools from the shell, which is a
                 // separate process with its own connection.
                 tr(locale, MessageId::McpStateDisconnected)
@@ -1483,10 +1483,10 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                 && !initializing
                 && !stale
                 && observed.is_some_and(|server| !server.started());
-            let oauth_capable = config.is_some_and(codewhale_engine::mcp::mcp_server_oauth_capable);
+            let oauth_capable = config.is_some_and(coding_assistant_engine::mcp::mcp_server_oauth_capable);
             let recovery = match observed {
                 Some(server) => server.recovery_kind(oauth_capable),
-                None => codewhale_engine::mcp::mcp_recovery_kind(
+                None => coding_assistant_engine::mcp::mcp_recovery_kind(
                     enabled,
                     false,
                     false,
@@ -1513,13 +1513,13 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                     label: state.clone(),
                 },
                 (false, Some(recovery))
-                    if codewhale_engine::mcp::mcp_name_is_command_safe(&name)
+                    if coding_assistant_engine::mcp::mcp_name_is_command_safe(&name)
                         || matches!(
                             recovery,
-                            codewhale_engine::mcp::McpRecoveryKind::Connect
-                                | codewhale_engine::mcp::McpRecoveryKind::Reconnect
-                                | codewhale_engine::mcp::McpRecoveryKind::Diagnose
-                                | codewhale_engine::mcp::McpRecoveryKind::AwsLogin
+                            coding_assistant_engine::mcp::McpRecoveryKind::Connect
+                                | coding_assistant_engine::mcp::McpRecoveryKind::Reconnect
+                                | coding_assistant_engine::mcp::McpRecoveryKind::Diagnose
+                                | coding_assistant_engine::mcp::McpRecoveryKind::AwsLogin
                         ) =>
                 {
                     ExtensionAction::Command {
@@ -1529,7 +1529,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                         // other recovery runs against live state the panel
                         // re-reads when it lands.
                         disposition: match recovery {
-                            codewhale_engine::mcp::McpRecoveryKind::Reauth => {
+                            coding_assistant_engine::mcp::McpRecoveryKind::Reauth => {
                                 RowActionDisposition::LeavePanel
                             }
                             _ => RowActionDisposition::InPlace,
@@ -1562,7 +1562,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                     )
                     .into_owned()
                 });
-            let command_safe = codewhale_engine::mcp::mcp_name_is_command_safe(&name);
+            let command_safe = coding_assistant_engine::mcp::mcp_name_is_command_safe(&name);
             let mutable = command_safe && mcp_row_is_mutable(user_owned.as_ref(), &name);
             let toggle = mutable.then(|| {
                 if enabled {
@@ -1594,7 +1594,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                     (true, false, None) => ExtensionTone::Ready,
                     // A server that reports an error is broken; one that only
                     // wants a login or a reconnect is waiting on a person.
-                    (true, false, Some(codewhale_engine::mcp::McpRecoveryKind::Diagnose)) => {
+                    (true, false, Some(coding_assistant_engine::mcp::McpRecoveryKind::Diagnose)) => {
                         ExtensionTone::Failure
                     }
                     (true, false, Some(_)) => ExtensionTone::Attention,
@@ -1603,7 +1603,7 @@ fn mcp_model(app: &App, locale: Locale) -> ExtensionsTabModel {
                 // wire key `plugin-25-<plugin>-<server>`. The length-prefixed
                 // form is how the config layer keeps the name unambiguous; it
                 // was never meant to be read by a person.
-                label: codewhale_engine::mcp::split_qualified_plugin_server_name(&name)
+                label: coding_assistant_engine::mcp::split_qualified_plugin_server_name(&name)
                     .map_or_else(
                         || name.clone(),
                         |(plugin, server)| format!("{plugin}/{server}"),
@@ -1884,7 +1884,7 @@ pub struct ExtensionsView {
     folded_groups: BTreeSet<String>,
     /// The live theme, captured at open so row ink resolves through the same
     /// grammar the rest of the chrome uses instead of raw palette constants.
-    theme: codewhale_palette::UiTheme,
+    theme: coding_assistant_palette::UiTheme,
     hits: RefCell<HitAreas>,
     hovered_row: Option<usize>,
     hovered_tab: Option<ExtensionsTab>,
@@ -1919,7 +1919,7 @@ impl ExtensionsView {
             selected: [0; 6],
             scroll: [0; 6],
             folded_groups: BTreeSet::new(),
-            theme: codewhale_palette::UI_THEME,
+            theme: coding_assistant_palette::UI_THEME,
             hits: RefCell::new(HitAreas::default()),
             hovered_row: None,
             hovered_tab: None,
@@ -2715,7 +2715,7 @@ impl ModalView for ExtensionsView {
             } else {
                 Style::default().fg(palette::TEXT_PRIMARY)
             };
-            let mut parts: Vec<(String, Option<codewhale_palette::ChromeInk>)> = Vec::new();
+            let mut parts: Vec<(String, Option<coding_assistant_palette::ChromeInk>)> = Vec::new();
             match entry {
                 VisibleEntry::Group(group) => {
                     let folded = self.folded_groups.contains(&self.fold_key(group));
@@ -2728,7 +2728,7 @@ impl ModalView for ExtensionsView {
                     };
                     parts.push((
                         format!("{chevron} {} ({})", group.label, group.items.len()),
-                        Some(codewhale_palette::ChromeInk::Identity),
+                        Some(coding_assistant_palette::ChromeInk::Identity),
                     ));
                 }
                 VisibleEntry::Item(_, item) => {
@@ -2762,7 +2762,7 @@ impl ModalView for ExtensionsView {
                             format!("{} · ", action.label()),
                             Some(match action {
                                 ExtensionAction::Command { .. } => {
-                                    codewhale_palette::ChromeInk::Identity
+                                    coding_assistant_palette::ChromeInk::Identity
                                 }
                                 ExtensionAction::Status { .. } => item.tone.ink(),
                             }),
@@ -2773,11 +2773,11 @@ impl ModalView for ExtensionsView {
                 }
                 VisibleEntry::Problem(problem) => parts.push((
                     format!("! {problem}"),
-                    Some(codewhale_palette::ChromeInk::Failure),
+                    Some(coding_assistant_palette::ChromeInk::Failure),
                 )),
                 VisibleEntry::Empty => parts.push((
                     self.empty_message(),
-                    Some(codewhale_palette::ChromeInk::MetadataHint),
+                    Some(coding_assistant_palette::ChromeInk::MetadataHint),
                 )),
             }
 
@@ -2918,7 +2918,7 @@ fn sentence_case(label: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::mcp::McpRecoveryKind;
+    use coding_assistant_engine::mcp::McpRecoveryKind;
 
     #[test]
     fn passive_rows_open_details_without_recovery_or_mutation() {
@@ -2941,8 +2941,8 @@ mod tests {
         connected: bool,
         error: Option<&str>,
         auth_required: bool,
-    ) -> codewhale_engine::mcp::McpServerSnapshot {
-        codewhale_engine::mcp::McpServerSnapshot {
+    ) -> coding_assistant_engine::mcp::McpServerSnapshot {
+        coding_assistant_engine::mcp::McpServerSnapshot {
             name: name.into(),
             enabled,
             required: false,
@@ -2955,9 +2955,9 @@ mod tests {
             error: error.map(str::to_string),
             auth_required,
             capability_metadata: if connected {
-                codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
+                coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
             } else {
-                codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved
+                coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved
             },
             tools: Vec::new(),
             resources: Vec::new(),
@@ -2973,12 +2973,12 @@ mod tests {
     fn mcp_rows_show_real_state_with_the_action_that_state_needs() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let mut app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(root.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         app.mcp_config_path = root.path().join("mcp.json");
@@ -2994,7 +2994,7 @@ mod tests {
             }}"#,
         )
         .unwrap();
-        app.mcp_snapshot = Some(codewhale_engine::mcp::McpManagerSnapshot {
+        app.mcp_snapshot = Some(coding_assistant_engine::mcp::McpManagerSnapshot {
             config_path: app.mcp_config_path.clone(),
             config_exists: true,
             reload_required: false,
@@ -3102,12 +3102,12 @@ mod tests {
     fn empty_mcp_opens_suggestions_without_installing_and_skills_manage_does_not_loop() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(root.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let model = mcp_model(&app, Locale::En);
@@ -3308,7 +3308,7 @@ mod tests {
         assert!(mcp_row_is_mutable(Some(&owned), "github"));
         assert!(!mcp_row_is_mutable(
             Some(&owned),
-            "plugin-25-codewhale-account-plugins-codewhale-plugins"
+            "plugin-25-coding-assistant-account-plugins-coding-assistant-plugins"
         ));
     }
 
@@ -3325,7 +3325,7 @@ mod tests {
     fn an_installed_bundle_says_what_it_needs_and_carries_a_switch() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let plugin_dir = root.path().join("plugins/computer-use");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         #[cfg(unix)]
@@ -3339,11 +3339,11 @@ mod tests {
             r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"computer-use","version":"1.0.0","description":"Locally installed fixture"}"#,
         )
         .unwrap();
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(root.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let plugin = app.plugin_registry.get("computer-use").unwrap();
@@ -3393,7 +3393,7 @@ mod tests {
     fn space_runs_the_selected_rows_switch() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let plugin_dir = root.path().join("plugins/computer-use");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         #[cfg(unix)]
@@ -3407,11 +3407,11 @@ mod tests {
             r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"computer-use","version":"1.0.0","description":"Locally installed fixture"}"#,
         )
         .unwrap();
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(root.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let mut view = ExtensionsView::new(&app, ExtensionsTab::Plugins);
@@ -3446,7 +3446,7 @@ mod tests {
     fn marketplace_installed_bundle_uses_local_metadata_and_review_action() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let plugin_dir = root.path().join("plugins/computer-use");
         std::fs::create_dir_all(&plugin_dir).unwrap();
         #[cfg(unix)]
@@ -3460,18 +3460,18 @@ mod tests {
             r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"computer-use","version":"1.0.0","description":"Locally installed fixture"}"#,
         )
         .unwrap();
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(root.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let model = marketplace_model(&app, Locale::En);
         let group = model
             .groups
             .iter()
-            .find(|group| group.id == "codewhale")
+            .find(|group| group.id == "coding-assistant")
             .unwrap();
         let row = group
             .items
@@ -3500,7 +3500,7 @@ mod tests {
             group.items.iter().any(|row| matches!(
                 &row.action,
                 Some(ExtensionAction::Command { command, .. })
-                    if command == "/plugin marketplace install codewhale whalewiki"
+                    if command == "/plugin marketplace install coding-assistant whalewiki"
             )),
             "an absent catalog bundle should still offer installation"
         );
@@ -3518,7 +3518,7 @@ mod tests {
                 matches!(
                     &item.action,
                     Some(ExtensionAction::Command { command, .. })
-                        if command == "/plugin marketplace install codewhale whalewiki"
+                        if command == "/plugin marketplace install coding-assistant whalewiki"
                 )
             })
             .expect("installable marketplace row");
@@ -3547,7 +3547,7 @@ mod tests {
 
     #[test]
     fn mcp_item_action_for_stale_oauth_is_login() {
-        let recovery = codewhale_engine::mcp::mcp_recovery_kind(
+        let recovery = coding_assistant_engine::mcp::mcp_recovery_kind(
             true,
             true,
             false,
@@ -3566,14 +3566,14 @@ mod tests {
         // lol". Enabled, inspected, connected and erroring on nothing is not
         // a state anything repairs.
         assert_eq!(
-            codewhale_engine::mcp::mcp_recovery_kind(true, true, true, None, false),
+            coding_assistant_engine::mcp::mcp_recovery_kind(true, true, true, None, false),
             None
         );
     }
 
     #[test]
     fn mcp_item_action_for_disconnected_server_is_reconnect() {
-        let recovery = codewhale_engine::mcp::mcp_recovery_kind(true, true, false, None, false)
+        let recovery = coding_assistant_engine::mcp::mcp_recovery_kind(true, true, false, None, false)
             .expect("a disconnected server needs recovery");
         assert_eq!(recovery, McpRecoveryKind::Reconnect);
         // The row names one server, so the command it runs must name it too:
@@ -3591,8 +3591,8 @@ mod tests {
     /// is not coloured.
     #[test]
     fn every_tone_paints_a_distinct_ink() {
-        use codewhale_palette::ChromeInk;
-        let theme = codewhale_palette::ThemeId::Whale.ui_theme();
+        use coding_assistant_palette::ChromeInk;
+        let theme = coding_assistant_palette::ThemeId::Whale.ui_theme();
         let inks: Vec<ChromeInk> = [
             ExtensionTone::Ready,
             ExtensionTone::Attention,
@@ -4096,32 +4096,32 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
         let home = root.path().join("home");
-        let codewhale_home = home.join(".codewhale");
+        let coding_assistant_home = home.join(".coding-assistant");
         let workspace = root.path().join("workspace");
-        std::fs::create_dir_all(codewhale_home.join("commands")).unwrap();
-        std::fs::create_dir_all(workspace.join(".codewhale/commands")).unwrap();
+        std::fs::create_dir_all(coding_assistant_home.join("commands")).unwrap();
+        std::fs::create_dir_all(workspace.join(".coding-assistant/commands")).unwrap();
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
-        let _cw_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+        let _cw_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
         crate::test_support::trust_workspace(&workspace);
 
         std::fs::write(
-            codewhale_home.join("commands/personal.md"),
+            coding_assistant_home.join("commands/personal.md"),
             "---\ndescription: Personal checklist\nusage: /personal <target>\naliases: pcheck\n---\nCheck $ARGUMENTS\n",
         )
         .unwrap();
         std::fs::write(
-            workspace.join(".codewhale/commands/deploy.md"),
+            workspace.join(".coding-assistant/commands/deploy.md"),
             "---\ndescription: Project deploy helper\n---\nDeploy now\n",
         )
         .unwrap();
         std::fs::write(
-            workspace.join(".codewhale/commands/secret.md"),
+            workspace.join(".coding-assistant/commands/secret.md"),
             "---\nhidden: true\n---\nHidden\n",
         )
         .unwrap();
 
-        let plugin_dir = workspace.join(".codewhale/plugins/bundle");
+        let plugin_dir = workspace.join(".coding-assistant/plugins/bundle");
         std::fs::create_dir_all(plugin_dir.join("commands")).unwrap();
         std::fs::write(
             plugin_dir.join("plugin.toml"),
@@ -4134,7 +4134,7 @@ mod tests {
         )
         .unwrap();
 
-        let mut registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let mut registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(&workspace);
         let registry_mut = std::sync::Arc::make_mut(&mut registry);
         registry_mut.trust("bundle").unwrap();
@@ -4143,7 +4143,7 @@ mod tests {
 
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(&workspace),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let mut view = ExtensionsView::new(&app, ExtensionsTab::Command);
@@ -4183,7 +4183,7 @@ mod tests {
 
     #[test]
     fn plugins_screen_row_says_turned_on_by_the_agent() {
-        use codewhale_plugins::host_services::{
+        use coding_assistant_plugins::host_services::{
             AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
         };
 
@@ -4195,11 +4195,11 @@ mod tests {
             std::fs::create_dir_all(dir).unwrap();
         }
         let _home = crate::test_support::SealedHome::at(&home);
-        let ctx = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+        let ctx = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
         for (dir_root, name) in [
-            (workspace.join(".codewhale/plugins"), "ag"),
-            (workspace.join(".codewhale/plugins"), "cmd"),
-            (workspace.join(".codewhale/plugins"), "pers"),
+            (workspace.join(".coding-assistant/plugins"), "ag"),
+            (workspace.join(".coding-assistant/plugins"), "cmd"),
+            (workspace.join(".coding-assistant/plugins"), "pers"),
             (ctx.user_plugins_dir().to_path_buf(), "other"),
         ] {
             let skill = dir_root.join(name).join("skills/hello");
@@ -4305,7 +4305,7 @@ mod tests {
         }
         let app = App::new_with_plugin_registry(
             crate::tui::test_support::test_tui_options(&workspace),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             registry,
         );
         let model = plugins_model(&app, Locale::En);
@@ -4336,7 +4336,7 @@ mod tests {
         );
         assert!(
             ag.detail
-                .contains(codewhale_plugins::host_services::AGENT_PROCESS_NOTE),
+                .contains(coding_assistant_plugins::host_services::AGENT_PROCESS_NOTE),
             "{}",
             ag.detail
         );

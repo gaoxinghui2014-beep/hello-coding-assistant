@@ -3,15 +3,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use codewhale_config::{AppMode, OwnerRef};
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_config::{AppMode, OwnerRef};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     AgentApproval, AgentPosture, HostService, PersonVia, PluginApprover, ReviewApproval, TestOffer,
 };
-use codewhale_skill_install::install::INSTALLED_FROM_MARKER;
+use coding_assistant_skill_install::install::INSTALLED_FROM_MARKER;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -51,7 +51,7 @@ impl PluginsFixture {
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("project");
         let user_plugins_dir = temp.path().join("user");
-        let workspace_plugins_dir = workspace.join(".codewhale/plugins");
+        let workspace_plugins_dir = workspace.join(".coding-assistant/plugins");
         let builtin_dir = temp.path().join("builtin");
         fs::create_dir_all(&workspace).unwrap();
         fs::create_dir_all(&user_plugins_dir).unwrap();
@@ -374,14 +374,14 @@ async fn list_has_one_entry_per_plugin_and_says_who_approved() {
             "entryId": "alpha/skills",
         }])
     );
-    assert_eq!(alpha["codewhale"]["plugin"], "alpha");
-    assert_eq!(alpha["codewhale"]["scope"], "user");
-    assert_eq!(alpha["codewhale"]["trust"], "trusted");
-    assert_eq!(alpha["codewhale"]["active"], true);
-    assert_eq!(alpha["codewhale"]["approved_by"]["kind"], "person");
-    assert_eq!(alpha["codewhale"]["approved_by"]["via"], "terminal");
-    assert_eq!(alpha["codewhale"]["approved_by"]["this_project"], true);
-    let services = alpha["codewhale"]["services"].as_array().unwrap();
+    assert_eq!(alpha["coding-assistant"]["plugin"], "alpha");
+    assert_eq!(alpha["coding-assistant"]["scope"], "user");
+    assert_eq!(alpha["coding-assistant"]["trust"], "trusted");
+    assert_eq!(alpha["coding-assistant"]["active"], true);
+    assert_eq!(alpha["coding-assistant"]["approved_by"]["kind"], "person");
+    assert_eq!(alpha["coding-assistant"]["approved_by"]["via"], "terminal");
+    assert_eq!(alpha["coding-assistant"]["approved_by"]["this_project"], true);
+    let services = alpha["coding-assistant"]["services"].as_array().unwrap();
     assert_eq!(services.len(), 2, "{services:?}");
     assert!(services.contains(&json!({"service": "network", "state": "can use"})));
     assert!(services.contains(&json!({
@@ -392,26 +392,26 @@ async fn list_has_one_entry_per_plugin_and_says_who_approved() {
     let beta = find("beta");
     assert_eq!(beta["removable"], false);
     assert_eq!(beta["availability"], "profile");
-    assert_eq!(beta["codewhale"]["scope"], "workspace");
-    assert_eq!(beta["codewhale"]["approved_by"]["kind"], "agent");
-    assert_eq!(beta["codewhale"]["approved_by"]["posture"], "auto_review");
-    assert_eq!(beta["codewhale"]["approved_by"]["this_project"], true);
-    assert_eq!(beta["codewhale"]["enabled_by"]["kind"], "agent");
-    assert_eq!(beta["codewhale"]["enabled_by"]["posture"], "auto_review");
-    assert_eq!(beta["codewhale"]["enabled_by"]["this_project"], true);
+    assert_eq!(beta["coding-assistant"]["scope"], "workspace");
+    assert_eq!(beta["coding-assistant"]["approved_by"]["kind"], "agent");
+    assert_eq!(beta["coding-assistant"]["approved_by"]["posture"], "auto_review");
+    assert_eq!(beta["coding-assistant"]["approved_by"]["this_project"], true);
+    assert_eq!(beta["coding-assistant"]["enabled_by"]["kind"], "agent");
+    assert_eq!(beta["coding-assistant"]["enabled_by"]["posture"], "auto_review");
+    assert_eq!(beta["coding-assistant"]["enabled_by"]["this_project"], true);
 
     let gamma = find("gamma");
     assert_eq!(gamma["enabled"], false);
     assert_eq!(gamma["removable"], false);
-    assert_eq!(gamma["codewhale"]["trust"], "not-reviewed");
-    assert_eq!(gamma["codewhale"]["approved_by"], json!(null));
-    assert_eq!(gamma["codewhale"]["enabled_by"], json!(null));
+    assert_eq!(gamma["coding-assistant"]["trust"], "not-reviewed");
+    assert_eq!(gamma["coding-assistant"]["approved_by"], json!(null));
+    assert_eq!(gamma["coding-assistant"]["enabled_by"], json!(null));
 
     let builtin = find("core-pack");
     assert_eq!(builtin["availability"], "installation");
     assert_eq!(builtin["removable"], false);
     assert_eq!(builtin["readOnlyReason"], "management-required");
-    assert_eq!(builtin["codewhale"]["scope"], "builtin");
+    assert_eq!(builtin["coding-assistant"]["scope"], "builtin");
 
     let status = f
         .call_broker(
@@ -496,14 +496,14 @@ async fn an_agent_record_of_another_project_shows_no_path_and_no_conversation() 
     assert!(!wire.contains(foreign_call), "{wire}");
 
     let entry = &listed["entries"][0];
-    assert_eq!(entry["codewhale"]["approved_by"]["kind"], "agent");
-    assert_eq!(entry["codewhale"]["approved_by"]["posture"], "full_access");
-    assert_eq!(entry["codewhale"]["approved_by"]["this_project"], false);
-    assert!(entry["codewhale"]["approved_by"].get("workspace").is_none());
-    assert!(entry["codewhale"]["approved_by"].get("thread_id").is_none());
-    assert!(entry["codewhale"]["approved_by"].get("turn_id").is_none());
+    assert_eq!(entry["coding-assistant"]["approved_by"]["kind"], "agent");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["posture"], "full_access");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["this_project"], false);
+    assert!(entry["coding-assistant"]["approved_by"].get("workspace").is_none());
+    assert!(entry["coding-assistant"]["approved_by"].get("thread_id").is_none());
+    assert!(entry["coding-assistant"]["approved_by"].get("turn_id").is_none());
     assert!(
-        entry["codewhale"]["approved_by"]
+        entry["coding-assistant"]["approved_by"]
             .get("tool_call_id")
             .is_none()
     );
@@ -1108,13 +1108,13 @@ async fn a_state_error_lists_plugins_as_disabled_with_scrubbed_top_diagnostic() 
         .await
         .unwrap();
     assert_eq!(listed["entries"][0]["enabled"], false);
-    assert_eq!(listed["entries"][0]["codewhale"]["active"], false);
+    assert_eq!(listed["entries"][0]["coding-assistant"]["active"], false);
     assert_eq!(
-        listed["entries"][0]["codewhale"]["approved_by"],
+        listed["entries"][0]["coding-assistant"]["approved_by"],
         json!(null)
     );
-    assert_eq!(listed["entries"][0]["codewhale"]["enabled_by"], json!(null));
-    assert_eq!(listed["entries"][0]["codewhale"]["services"], json!([]));
+    assert_eq!(listed["entries"][0]["coding-assistant"]["enabled_by"], json!(null));
+    assert_eq!(listed["entries"][0]["coding-assistant"]["services"], json!([]));
     let diag = listed["diagnostic"].as_str().unwrap();
     assert!(
         !diag.contains(f._temp.path().to_string_lossy().as_ref()),
@@ -1774,10 +1774,10 @@ async fn full_access_installs_a_folder_in_the_project_and_records_the_agent() {
         .iter()
         .find(|row| row["name"] == "agent-skill")
         .unwrap();
-    assert_eq!(entry["codewhale"]["approved_by"]["kind"], "agent");
-    assert_eq!(entry["codewhale"]["approved_by"]["posture"], "full_access");
-    assert_eq!(entry["codewhale"]["approved_by"]["this_project"], true);
-    assert_eq!(entry["codewhale"]["enabled_by"]["this_project"], true);
+    assert_eq!(entry["coding-assistant"]["approved_by"]["kind"], "agent");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["posture"], "full_access");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["this_project"], true);
+    assert_eq!(entry["coding-assistant"]["enabled_by"]["this_project"], true);
 
     let receipt = read_install_receipt(&f.config.user_plugins_dir.join("agent-skill"));
     let recorded_spec = receipt["spec"].as_str().unwrap();
@@ -2175,8 +2175,8 @@ async fn ask_asks_once_and_records_the_person() {
         .iter()
         .find(|row| row["name"] == "ext-ask")
         .unwrap();
-    assert_eq!(entry["codewhale"]["approved_by"]["kind"], "person");
-    assert_eq!(entry["codewhale"]["approved_by"]["via"], "approval_card");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["kind"], "person");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["via"], "approval_card");
     drop(guard);
 
     let disabled_src = write_skill_bundle(f._temp.path(), "ext-off-src", "ext-off", "0.1.0");
@@ -2282,8 +2282,8 @@ async fn auto_review_records_the_agent_with_its_posture() {
         .iter()
         .find(|row| row["name"] == "auto-in")
         .unwrap();
-    assert_eq!(entry["codewhale"]["approved_by"]["kind"], "agent");
-    assert_eq!(entry["codewhale"]["approved_by"]["posture"], "auto_review");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["kind"], "agent");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["posture"], "auto_review");
     drop(guard);
 
     let out_input = json!({"target": out_ws.to_string_lossy()});
@@ -2516,7 +2516,7 @@ async fn an_install_whose_tree_differs_from_its_receipt_fails() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn the_act_names_the_full_hash_before_the_path() {
-    use codewhale_plugins::manifest::PluginManifest;
+    use coding_assistant_plugins::manifest::PluginManifest;
 
     let mut f = PluginsFixture::new();
     let src = write_skill_bundle(f._temp.path(), "hash-src", "hash-plug", "1.0.0");
@@ -2707,7 +2707,7 @@ async fn the_dial_moved_during_the_card_decides_who_is_recorded() {
     let reg = discover_with_config(&f.config);
     assert!(matches!(
         reg.get("move-in").unwrap().approved_by,
-        Some(codewhale_plugins::host_services::PluginApprover::Person { .. })
+        Some(coding_assistant_plugins::host_services::PluginApprover::Person { .. })
     ));
 
     let out_plan = plan_change_async(
@@ -2950,7 +2950,7 @@ async fn removal_keeps_the_data_folder_and_says_where() {
     assert!(
         removed["warnings"].as_array().unwrap().iter().any(|w| {
             w.as_str().is_some_and(|line| {
-                line.contains("~/.codewhale/extension-host/data/plugins/")
+                line.contains("~/.coding-assistant/extension-host/data/plugins/")
                     && line.contains(&expected_leaf)
             })
         }),
@@ -3032,7 +3032,7 @@ async fn no_second_store() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn the_agent_cannot_turn_off_or_remove_a_record_not_its_own_and_a_person_can() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AgentApproval, AgentPosture as PluginAgentPosture, PersonVia, PluginApprover,
         ReviewApproval,
     };
@@ -3134,7 +3134,7 @@ async fn the_agent_cannot_turn_off_or_remove_a_record_not_its_own_and_a_person_c
         .unwrap();
     let mut reg_other = DiscoveryConfig {
         workspace: f._temp.path().join("other-project"),
-        workspace_plugins_dir: f._temp.path().join("other-project/.codewhale/plugins"),
+        workspace_plugins_dir: f._temp.path().join("other-project/.coding-assistant/plugins"),
         ..f.config.clone()
     };
     let mut other_reg = discover_with_config(&reg_other);
@@ -3361,7 +3361,7 @@ async fn an_agent_approved_plugin_with_code_runs_in_agent_cohort_and_promotes_on
     let _policy = TestPolicyGuard::extension_host(true);
     let mut f = PluginsFixture::new();
     f.manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(f._temp.path().join("host-root")),
         ..Default::default()
@@ -3461,8 +3461,8 @@ async fn a_plugin_without_code_is_applied() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn a_remote_source_is_not_fetched_before_the_gate() {
-    use codewhale_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
-    use codewhale_skill_install::bounded_tar::test_archives::archive_from_entries;
+    use coding_assistant_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_skill_install::bounded_tar::test_archives::archive_from_entries;
 
     let mut f = PluginsFixture::new();
     f.reload_registry();
@@ -3693,7 +3693,7 @@ async fn a_row_that_is_not_the_only_row_is_refused_and_a_sole_row_switches_the_p
         assert_eq!(with_row["changed"], false);
         assert_eq!(
             with_row["error"]["diagnostic"],
-            "Codewhale switches a plugin as a whole; use set_bundle"
+            "Coding Assistant switches a plugin as a whole; use set_bundle"
         );
 
         let slash_payload = json!({"target": "two/skills"});
@@ -3723,7 +3723,7 @@ async fn a_row_that_is_not_the_only_row_is_refused_and_a_sole_row_switches_the_p
         assert_eq!(slash_res["changed"], false);
         assert_eq!(
             slash_res["error"]["diagnostic"],
-            "Codewhale switches a plugin as a whole; use set_bundle"
+            "Coding Assistant switches a plugin as a whole; use set_bundle"
         );
 
         let missing_row = f
@@ -3830,7 +3830,7 @@ async fn approved_builds_answers_stale_approval_and_invalid_specs_fail() {
     assert_eq!(reg_warn["application"], "applied", "{reg_warn}");
     assert!(
         reg_warn["warnings"].as_array().unwrap().iter().any(|w| {
-            w == "registry was ignored; Codewhale installs from the configured source"
+            w == "registry was ignored; Coding Assistant installs from the configured source"
         }),
         "{reg_warn}"
     );
@@ -3937,7 +3937,7 @@ async fn cancellation_half_done_removal_missing_identity_and_oversized_bundle() 
     let big_src = write_skill_bundle(&f.config.workspace, "big-src", "big-plug", "1.0.0");
     fs::write(
         big_src.join("payload.bin"),
-        vec![b'x'; (codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES as usize) + 1024],
+        vec![b'x'; (coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES as usize) + 1024],
     )
     .unwrap();
 
@@ -4200,9 +4200,9 @@ async fn fresh_home_without_user_plugins_dir_installs_local_project_plugin() {
         .iter()
         .find(|row| row["name"] == "fresh-home")
         .unwrap();
-    assert_eq!(entry["codewhale"]["approved_by"]["kind"], "agent");
-    assert_eq!(entry["codewhale"]["approved_by"]["posture"], "full_access");
-    assert_eq!(entry["codewhale"]["approved_by"]["this_project"], true);
+    assert_eq!(entry["coding-assistant"]["approved_by"]["kind"], "agent");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["posture"], "full_access");
+    assert_eq!(entry["coding-assistant"]["approved_by"]["this_project"], true);
 }
 
 #[cfg(unix)]
@@ -4407,7 +4407,7 @@ async fn ask_defers_external_non_bundle_and_symlink_ancestor_until_after_write_g
 #[tokio::test(flavor = "current_thread")]
 async fn local_dsh_with_unresolved_npm_deps_gates_reach_refuses_agent_and_denies_prompt_policy_without_network()
  {
-    use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
     let mut f = PluginsFixture::new();
     let dsh_src = f.config.workspace.join("dsh-npm-src");
@@ -4798,11 +4798,11 @@ async fn disable_and_remove_synchronously_revoke_tickets_and_cross_workspace_use
     let _policy = TestPolicyGuard::extension_host(true);
     let mut f = PluginsFixture::new();
     let ws_b = f._temp.path().join("project-b");
-    fs::create_dir_all(ws_b.join(".codewhale/plugins")).unwrap();
+    fs::create_dir_all(ws_b.join(".coding-assistant/plugins")).unwrap();
     let config_b = DiscoveryConfig {
         workspace: ws_b.clone(),
         user_plugins_dir: f.config.user_plugins_dir.clone(),
-        workspace_plugins_dir: ws_b.join(".codewhale/plugins"),
+        workspace_plugins_dir: ws_b.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: f.config.builtin_plugin_dirs.clone(),
         state_path: f.config.state_path.clone(),
     };
@@ -4936,8 +4936,8 @@ async fn disable_and_remove_synchronously_revoke_tickets_and_cross_workspace_use
 
 #[tokio::test(flavor = "current_thread")]
 async fn remote_dsh_with_external_npm_deps_discloses_npm_reach_before_npm_access() {
-    use codewhale_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
-    use codewhale_skill_install::bounded_tar::test_archives::archive_from_entries;
+    use coding_assistant_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_skill_install::bounded_tar::test_archives::archive_from_entries;
 
     let pkg_json = serde_json::json!({
         "name": "@demo/remote-dsh",
@@ -5091,11 +5091,11 @@ async fn plugins_install_prefers_dsh_package_when_plugin_json_also_present() {
 
     let dsh_dual = f.config.workspace.join("dsh-dual-clean");
     copy_dir_tree(&dsh_template_dir("decoration"), &dsh_dual);
-    let (conversion, _) = codewhale_plugins::install::preview_dsh(&dsh_dual).unwrap();
+    let (conversion, _) = coding_assistant_plugins::install::preview_dsh(&dsh_dual).unwrap();
     let mut sibling = serde_json::Map::new();
     sibling.insert(
         "$schema".to_string(),
-        Value::String(codewhale_plugins::agent_plugin::PLUGIN_SCHEMA_URL.to_string()),
+        Value::String(coding_assistant_plugins::agent_plugin::PLUGIN_SCHEMA_URL.to_string()),
     );
     sibling.insert(
         "name".to_string(),
@@ -5132,11 +5132,11 @@ async fn plugins_install_prefers_dsh_package_when_plugin_json_also_present() {
 
     let dsh_dual_npm = f.config.workspace.join("dsh-dual-npm");
     copy_dir_tree(&dsh_template_dir("decoration"), &dsh_dual_npm);
-    let (npm_conv, _) = codewhale_plugins::install::preview_dsh(&dsh_dual_npm).unwrap();
+    let (npm_conv, _) = coding_assistant_plugins::install::preview_dsh(&dsh_dual_npm).unwrap();
     let mut npm_sibling = serde_json::Map::new();
     npm_sibling.insert(
         "$schema".to_string(),
-        Value::String(codewhale_plugins::agent_plugin::PLUGIN_SCHEMA_URL.to_string()),
+        Value::String(coding_assistant_plugins::agent_plugin::PLUGIN_SCHEMA_URL.to_string()),
     );
     npm_sibling.insert(
         "name".to_string(),
@@ -5168,8 +5168,8 @@ async fn plugins_install_prefers_dsh_package_when_plugin_json_also_present() {
     f.reload_registry();
     f.posture.switch_for_tests(ApprovalMode::Suggest);
     let blocked_ctx = f.context.clone().with_network_policy(
-        codewhale_net::network_policy::NetworkPolicyDecider::new(
-            codewhale_net::network_policy::NetworkPolicy::default(),
+        coding_assistant_net::network_policy::NetworkPolicyDecider::new(
+            coding_assistant_net::network_policy::NetworkPolicy::default(),
             None,
         ),
     );
@@ -5655,7 +5655,7 @@ fn fixture_mcp_pool(f: &PluginsFixture) -> Arc<tokio::sync::Mutex<crate::mcp::Mc
     }
     let pool = crate::mcp::McpPool::from_config_path_with_workspace(&mcp_path, &f.config.workspace)
         .unwrap()
-        .with_backend(codewhale_config::McpBackend::Rust);
+        .with_backend(coding_assistant_config::McpBackend::Rust);
     Arc::new(tokio::sync::Mutex::new(pool))
 }
 
@@ -6027,7 +6027,7 @@ async fn plugins_pool_fork_leaves_session_live_connections_untouched() {
     let mut raw_pool =
         crate::mcp::McpPool::from_config_path_with_workspace(&mcp_path, &f.config.workspace)
             .unwrap()
-            .with_backend(codewhale_config::McpBackend::Rust);
+            .with_backend(coding_assistant_config::McpBackend::Rust);
     assert!(
         raw_pool
             .get_or_connect("existing")
@@ -6384,7 +6384,7 @@ async fn plugins_attempt_stops_at_the_deadline_and_on_cancel() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn plugins_required_connector_blocked_by_network_policy_fails_without_card() {
-    use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
     for policy in [
         NetworkPolicy {
@@ -6401,7 +6401,7 @@ async fn plugins_required_connector_blocked_by_network_policy_fails_without_card
         let pool =
             crate::mcp::McpPool::from_config_path_with_workspace(&mcp_path, &f.config.workspace)
                 .unwrap()
-                .with_backend(codewhale_config::McpBackend::Rust)
+                .with_backend(coding_assistant_config::McpBackend::Rust)
                 .with_network_policy(NetworkPolicyDecider::new(policy, None));
         let gate_calls = install_gate_with_pool(
             &mut f,
@@ -6525,7 +6525,7 @@ async fn plugins_multiple_required_connectors_bounded_together_and_report_all_fa
 
 #[tokio::test(flavor = "current_thread")]
 async fn plugins_live_turn_network_policy_overrides_pool_and_ignores_dynamic_servers() {
-    use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
     let dyn_off_server = McpStubServer::spawn(McpStubBehavior::Fail500).await;
     let req_ok_server = McpStubServer::spawn(McpStubBehavior::Ready(vec![json!({
@@ -6554,9 +6554,9 @@ async fn plugins_live_turn_network_policy_overrides_pool_and_ignores_dynamic_ser
         &f_deny.config.workspace,
     )
     .unwrap()
-    .with_backend(codewhale_config::McpBackend::Rust)
+    .with_backend(coding_assistant_config::McpBackend::Rust)
     .with_network_policy(NetworkPolicyDecider::new(allow_policy.clone(), None));
-    let spoof_cfg: codewhale_mcp::config::McpServerConfig =
+    let spoof_cfg: coding_assistant_mcp::config::McpServerConfig =
         serde_json::from_value(json!({ "url": dyn_off_server.url() })).unwrap();
     pool_deny.dynamic_servers.write().insert(
         crate::mcp::qualified_plugin_server_name("mixed-dyn", "dyn-off"),
@@ -6614,7 +6614,7 @@ async fn plugins_live_turn_network_policy_overrides_pool_and_ignores_dynamic_ser
         &f_allow.config.workspace,
     )
     .unwrap()
-    .with_backend(codewhale_config::McpBackend::Rust)
+    .with_backend(coding_assistant_config::McpBackend::Rust)
     .with_network_policy(NetworkPolicyDecider::new(deny_policy, None));
     pool_allow.dynamic_servers.write().insert(
         crate::mcp::qualified_plugin_server_name("mixed-dyn", "dyn-off"),
@@ -6893,7 +6893,7 @@ async fn plugins_mixed_dsh_bundle_qualifies_required_native_mcp_connector() {
     let _policy = TestPolicyGuard::extension_host(true);
     let mut f = PluginsFixture::new();
     f.manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(f._temp.path().join("host-root")),
         ..Default::default()
@@ -7075,7 +7075,7 @@ async fn plugins_enable_waits_out_a_host_recycle_during_connector_verification()
     let _policy = TestPolicyGuard::extension_host(true);
     let mut f = PluginsFixture::new();
     f.manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(f._temp.path().join("host-root")),
         ..Default::default()

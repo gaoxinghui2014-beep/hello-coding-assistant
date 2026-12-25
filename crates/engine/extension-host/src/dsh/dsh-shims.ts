@@ -409,15 +409,15 @@ export function getDshRuntimeVersion(): string {
 }
 
 export function loadProfileDirectory(): never {
-  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot profile directory loading is not available in Codewhale')
+  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot profile directory loading is not available in CodingAssistant')
 }
 
 export function resolveBundleDir(): never {
-  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot bundle resolution is not available in Codewhale')
+  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot bundle resolution is not available in CodingAssistant')
 }
 
 export async function createRuntimeResolution(): Promise<never> {
-  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot runtime resolution is not available in Codewhale')
+  throw new RpcError(ErrorCode.NotAvailable, 'dsh-app-boot runtime resolution is not available in CodingAssistant')
 }
 
 export const dshAppBootModule = Object.freeze({

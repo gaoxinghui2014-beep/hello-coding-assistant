@@ -38,8 +38,8 @@ impl StatusToastLevel {
     }
 
     /// Resolve every toast surface through the same semantic theme slots.
-    pub(crate) fn ink(self) -> codewhale_palette::ChromeInk {
-        use codewhale_palette::ChromeInk;
+    pub(crate) fn ink(self) -> coding_assistant_palette::ChromeInk {
+        use coding_assistant_palette::ChromeInk;
         match self {
             Self::Info => ChromeInk::Info,
             Self::Success => ChromeInk::Outcome,
@@ -81,7 +81,7 @@ pub(crate) enum StatusToastKind {
     RedactionGate(RedactionGateNotice),
     BehavioralTip(crate::tui::behavioral_tips::BehavioralTip),
     PluginSuggestion,
-    ContextPressure(codewhale_runtime::context_budget::PressureLevel),
+    ContextPressure(coding_assistant_runtime::context_budget::PressureLevel),
     /// A condition that holds until its owner retires it by event id (a
     /// session save that keeps failing). It never times out: expiring it
     /// would report recovery that has not happened.
@@ -157,7 +157,7 @@ impl StatusToast {
     #[must_use]
     pub(crate) fn context_pressure(
         text: impl Into<String>,
-        level: codewhale_runtime::context_budget::PressureLevel,
+        level: coding_assistant_runtime::context_budget::PressureLevel,
     ) -> Self {
         Self {
             text: text.into(),
@@ -440,7 +440,7 @@ impl App {
                 "{id}",
                 self.current_session_id
                     .as_deref()
-                    .map(codewhale_engine::session_manager::truncate_id)
+                    .map(coding_assistant_engine::session_manager::truncate_id)
                     .unwrap_or("—"),
             )
             .replace("{error}", error);
@@ -686,9 +686,9 @@ impl App {
                 if matches!(
                     sticky.kind,
                     StatusToastKind::ContextPressure(
-                        codewhale_runtime::context_budget::PressureLevel::High
+                        coding_assistant_runtime::context_budget::PressureLevel::High
                     ) | StatusToastKind::ContextPressure(
-                        codewhale_runtime::context_budget::PressureLevel::Medium
+                        coding_assistant_runtime::context_budget::PressureLevel::Medium
                     )
                 ) =>
             {
@@ -708,7 +708,7 @@ mod tests {
     fn app() -> App {
         App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         )
     }
 

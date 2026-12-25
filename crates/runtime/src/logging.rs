@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use colored::Colorize;
 
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 static VERBOSE: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static VERBOSE_SNAPSHOT: AtomicBool = AtomicBool::new(false);
@@ -18,7 +18,7 @@ impl PhaseTimer {
     pub fn start(phase: &'static str) -> Option<Self> {
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         ENABLED
-            .get_or_init(|| std::env::var("CODEWHALE_TIMING").is_ok_and(|value| value == "1"))
+            .get_or_init(|| std::env::var("CODING_ASSISTANT_TIMING").is_ok_and(|value| value == "1"))
             .then(|| Self {
                 phase,
                 started: std::time::Instant::now(),
@@ -61,7 +61,7 @@ pub fn restore_verbose_state() {
     set_verbose(VERBOSE_SNAPSHOT.load(Ordering::SeqCst));
 }
 
-/// Return true when `CODEWHALE_LOG_LEVEL` (legacy alias: `DEEPSEEK_LOG_LEVEL`)
+/// Return true when `CODING_ASSISTANT_LOG_LEVEL` (legacy alias: `DEEPSEEK_LOG_LEVEL`)
 /// requests verbose output.
 ///
 /// Note: `RUST_LOG` is intentionally NOT checked here — it controls the
@@ -71,7 +71,7 @@ pub fn restore_verbose_state() {
 /// messages to leak into the TUI alt-screen.
 #[must_use]
 pub fn env_requests_verbose_logging() -> bool {
-    std::env::var("CODEWHALE_LOG_LEVEL")
+    std::env::var("CODING_ASSISTANT_LOG_LEVEL")
         .or_else(|_| std::env::var("DEEPSEEK_LOG_LEVEL"))
         .ok()
         .is_some_and(|value| log_value_enables_verbose(&value))
@@ -122,12 +122,12 @@ mod tests {
     #[test]
     fn log_value_parser_accepts_common_rust_log_directives() {
         assert!(log_value_enables_verbose("debug"));
-        assert!(log_value_enables_verbose("codewhale_cli=debug"));
+        assert!(log_value_enables_verbose("coding_assistant_cli=debug"));
         assert!(log_value_enables_verbose(
-            "warn,codewhale_runtime::client=trace"
+            "warn,coding_assistant_runtime::client=trace"
         ));
         assert!(!log_value_enables_verbose("warn"));
-        assert!(!log_value_enables_verbose("codewhale_runtime=off"));
+        assert!(!log_value_enables_verbose("coding_assistant_runtime=off"));
     }
 
     #[test]

@@ -1,7 +1,7 @@
-//! Herdr agent-state reporting for the Codewhale TUI.
+//! Herdr agent-state reporting for the Coding Assistant TUI.
 //!
 //! Inside a Herdr pane (`HERDR_ENV=1` plus `HERDR_PANE_ID`, `HERDR_BIN_PATH`
-//! and `HERDR_SOCKET_PATH`) Codewhale reports its state (`idle` / `working` /
+//! and `HERDR_SOCKET_PATH`) Coding Assistant reports its state (`idle` / `working` /
 //! `blocked`), the command that reopens the current session, and releases the
 //! pane when the user quits. See <https://herdr.dev/docs/add-herdr-support/>.
 //!
@@ -20,9 +20,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use crate::tui::underwater::ShellPhase;
 
 /// Stable integration id. Must not start with `herdr:`.
-const SOURCE: &str = "codewhale";
+const SOURCE: &str = "coding-assistant";
 /// Agent name shown in Herdr's sidebar and `herdr agent list`.
-const AGENT: &str = "codewhale";
+const AGENT: &str = "coding-assistant";
 /// Upper bound on a single Herdr CLI call.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(2);
 /// Herdr's resume argv limits.
@@ -210,7 +210,7 @@ pub fn sync(phase: ShellPhase, session_id: Option<&str>) {
 
 /// Release the pane because the user is quitting. The worker sends the release
 /// and this waits for it off the runtime, bounded by [`COMMAND_TIMEOUT`]. Do
-/// not call this when Codewhale is about to replace itself in the pane, since
+/// not call this when Coding Assistant is about to replace itself in the pane, since
 /// the same agent keeps running there.
 pub async fn release() {
     let Some(reporter) = reporter() else {
@@ -390,7 +390,7 @@ fn valid_resume_argv(argv: &[String]) -> bool {
 /// model, provider and permission posture live with the saved session.
 fn resume_argv_for_session(session_id: &str) -> Option<Vec<String>> {
     let argv = vec![
-        "codewhale".to_string(),
+        "coding-assistant".to_string(),
         "resume".to_string(),
         session_id.to_string(),
     ];

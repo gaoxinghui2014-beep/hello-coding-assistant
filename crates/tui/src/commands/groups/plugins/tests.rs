@@ -2,8 +2,8 @@ use super::*;
 // `fs` was a cfg(test) import on the parent, and `Path` is now only used by
 // the legacy/render seams. Both belong here.
 use crate::tui::app::{App, TuiOptions};
-use codewhale_localization::{Locale, MessageId};
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::{Locale, MessageId};
+use coding_assistant_runtime::config::Config;
 use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
@@ -14,7 +14,7 @@ fn extension_owner_report_escapes_every_plugin_controlled_field() {
     impl CommandPresentationContext for Presentation {
         fn translate(&self, key: &str, replacements: &[(&str, &str)]) -> Result<String, String> {
             let id = crate::commands::contract::key_to_plugin_message_id(key).unwrap();
-            let mut output = codewhale_localization::tr(self.0, id).to_string();
+            let mut output = coding_assistant_localization::tr(self.0, id).to_string();
             for (name, value) in replacements {
                 output = output.replace(&format!("{{{name}}}"), value);
             }
@@ -25,10 +25,10 @@ fn extension_owner_report_escapes_every_plugin_controlled_field() {
     append_host_owner_report(
         &Presentation(Locale::En),
         &mut output,
-        &codewhale_engine::extension_host::OwnerReport {
+        &coding_assistant_engine::extension_host::OwnerReport {
             cohort: None,
             state: Some(
-                codewhale_engine::extension_host::registry::OwnerState::Failed(
+                coding_assistant_engine::extension_host::registry::OwnerState::Failed(
                     "\u{1b}[31m<script>".into(),
                 ),
             ),
@@ -49,7 +49,7 @@ fn extension_owner_report_escapes_every_plugin_controlled_field() {
     append_host_owner_report(
         &Presentation(Locale::ZhHans),
         &mut localized,
-        &codewhale_engine::extension_host::OwnerReport {
+        &coding_assistant_engine::extension_host::OwnerReport {
             cohort: None,
             state: None,
             tools: vec![],
@@ -110,7 +110,7 @@ fn create_test_app(root: &Path) -> (App, TempDir) {
         ..crate::tui::test_support::test_tui_options(root)
     };
     let config = {
-        let __cw_config_init_0_0 = Some(codewhale_runtime::config::ToolsConfig {
+        let __cw_config_init_0_0 = Some(coding_assistant_runtime::config::ToolsConfig {
             plugin_dir: Some(tools_dir.to_string_lossy().into_owned()),
             ..Default::default()
         });
@@ -118,7 +118,7 @@ fn create_test_app(root: &Path) -> (App, TempDir) {
         __cw_config_init_0_value.tools = __cw_config_init_0_0;
         __cw_config_init_0_value
     };
-    let discovery = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+    let discovery = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
     let registry = discovery.registry_for_workspace(root);
     let mut app = App::new_with_plugin_registry(options, &config, registry);
     app.ui_locale = Locale::En;
@@ -126,7 +126,7 @@ fn create_test_app(root: &Path) -> (App, TempDir) {
 }
 
 fn write_bundle(root: &Path) {
-    let bundle = root.join(".codewhale/plugins/demo");
+    let bundle = root.join(".coding-assistant/plugins/demo");
     fs::create_dir_all(bundle.join("skills/hello")).unwrap();
     fs::write(
         bundle.join("plugin.toml"),
@@ -141,7 +141,7 @@ fn write_bundle(root: &Path) {
 }
 
 fn write_mcp_review_bundle(root: &Path) {
-    let bundle = root.join(".codewhale/plugins/review-mcp");
+    let bundle = root.join(".coding-assistant/plugins/review-mcp");
     fs::create_dir_all(&bundle).unwrap();
     fs::write(bundle.join("server.js"), "// reviewed entrypoint\n").unwrap();
     fs::write(
@@ -176,7 +176,7 @@ network_hosts = ["example.invalid"]
 fn bare_plugin_command_opens_unified_extensions_modal() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
 
     let result = plugins_with_kimi_home_override(&mut app, None, None);
@@ -194,11 +194,11 @@ fn bare_plugin_command_opens_unified_extensions_modal() {
 fn list_show_validate_are_read_only_and_label_legacy_tools() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
+    let coding_assistant_home = root.path().join("home");
     // A configured user has a home; that is the state in which the built-in
     // bundle is materialized and listed.
-    fs::create_dir_all(&codewhale_home).unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    fs::create_dir_all(&coding_assistant_home).unwrap();
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     write_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
     fs::write(
@@ -214,7 +214,7 @@ fn list_show_validate_are_read_only_and_label_legacy_tools() {
         "api_key = [\"must-not-be-re-read\"\n",
     )
     .unwrap();
-    let state_path = codewhale_home.join("plugins/state.json");
+    let state_path = coding_assistant_home.join("plugins/state.json");
 
     for arg in [Some("list"), Some("show demo"), Some("validate")] {
         let result = plugins_with_kimi_home_override(&mut app, arg, None);
@@ -235,7 +235,7 @@ fn list_show_validate_are_read_only_and_label_legacy_tools() {
 fn list_preserves_the_one_shot_on_disk_reload_nudge() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
 
     // Mutate the on-disk catalog after discovery. Listing must report the
@@ -245,7 +245,7 @@ fn list_preserves_the_one_shot_on_disk_reload_nudge() {
         .message
         .unwrap();
     assert!(
-        first.contains(codewhale_plugins::PLUGIN_RELOAD_NUDGE),
+        first.contains(coding_assistant_plugins::PLUGIN_RELOAD_NUDGE),
         "{first}"
     );
 
@@ -253,7 +253,7 @@ fn list_preserves_the_one_shot_on_disk_reload_nudge() {
         .message
         .unwrap();
     assert!(
-        !second.contains(codewhale_plugins::PLUGIN_RELOAD_NUDGE),
+        !second.contains(coding_assistant_plugins::PLUGIN_RELOAD_NUDGE),
         "nudge must appear once per catalog stamp: {second}"
     );
 }
@@ -262,8 +262,8 @@ fn list_preserves_the_one_shot_on_disk_reload_nudge() {
 fn suggest_ranks_installed_plugins_without_trusting_or_enabling_them() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     write_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
 
@@ -288,7 +288,7 @@ fn suggest_ranks_installed_plugins_without_trusting_or_enabling_them() {
         "{message}"
     );
     assert!(message.contains("Nothing was installed, trusted, or enabled."));
-    assert!(!codewhale_home.join("plugins/state.json").exists());
+    assert!(!coding_assistant_home.join("plugins/state.json").exists());
     let plugin = app.plugin_registry.get("demo").expect("demo plugin");
     assert!(!plugin.enabled && !plugin.trusted());
 }
@@ -297,9 +297,9 @@ fn suggest_ranks_installed_plugins_without_trusting_or_enabling_them() {
 fn suggest_matches_manifest_keywords_for_a_named_integration() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
-    let bundle = root.path().join(".codewhale/plugins/supabase");
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
+    let bundle = root.path().join(".coding-assistant/plugins/supabase");
     fs::create_dir_all(&bundle).unwrap();
     fs::write(
         bundle.join("plugin.toml"),
@@ -320,7 +320,7 @@ fn suggest_matches_manifest_keywords_for_a_named_integration() {
 fn trust_requires_content_and_capability_bound_review_token() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
     let enable_review = plugins_with_kimi_home_override(&mut app, Some("enable demo"), None);
@@ -386,7 +386,7 @@ fn trust_requires_content_and_capability_bound_review_token() {
 }
 
 fn write_mixed_bundle(root: &Path) {
-    let bundle = root.join(".codewhale/plugins/mixed");
+    let bundle = root.join(".coding-assistant/plugins/mixed");
     fs::create_dir_all(bundle.join("skills/hello")).unwrap();
     fs::create_dir_all(bundle.join("commands")).unwrap();
     fs::create_dir_all(bundle.join("hooks")).unwrap();
@@ -407,7 +407,7 @@ fn write_mixed_bundle(root: &Path) {
 fn mixed_bundle_review_and_enable_keep_supported_components_active() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mixed_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
 
@@ -465,7 +465,7 @@ fn mixed_bundle_review_and_enable_keep_supported_components_active() {
 fn mcp_review_discloses_host_authority_and_names_without_secret_values() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mcp_review_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
     let review = plugins_with_kimi_home_override(&mut app, Some("trust review-mcp"), None)
@@ -498,7 +498,7 @@ fn mcp_review_discloses_host_authority_and_names_without_secret_values() {
 fn legacy_tool_detail_remains_available_under_tools_namespace() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
     fs::write(
         root.path().join("tools/greet.sh"),
@@ -518,7 +518,7 @@ fn legacy_tool_detail_remains_available_under_tools_namespace() {
 fn legacy_tools_report_ignored_auto_approval() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
     fs::write(
         root.path().join("tools/greet.sh"),
@@ -557,7 +557,7 @@ fn legacy_tools_report_ignored_auto_approval() {
 fn install_update_uninstall_verbs_validate_arguments() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
     for arg in ["install", "update", "uninstall"] {
         let result = plugins_with_kimi_home_override(&mut app, Some(arg), None);
@@ -578,8 +578,8 @@ fn install_update_uninstall_verbs_validate_arguments() {
 fn install_update_uninstall_verbs_drive_the_guided_trust_flow() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
 
     let source = root.path().join("source/installed-demo");
     fs::create_dir_all(&source).unwrap();
@@ -612,7 +612,7 @@ fn install_update_uninstall_verbs_drive_the_guided_trust_flow() {
         let plugin = app.plugin_registry.get("installed-demo").unwrap();
         assert!(!plugin.enabled && !plugin.trusted());
         assert!(
-            codewhale_home
+            coding_assistant_home
                 .join("plugins/installed-demo/.installed-from")
                 .exists()
         );
@@ -658,7 +658,7 @@ fn install_update_uninstall_verbs_drive_the_guided_trust_flow() {
         let refused =
             plugins_with_kimi_home_override(&mut app, Some("uninstall installed-demo"), None);
         assert!(refused.is_error);
-        assert!(codewhale_home.join("plugins/installed-demo").exists());
+        assert!(coding_assistant_home.join("plugins/installed-demo").exists());
         assert!(
             !plugins_with_kimi_home_override(&mut app, Some("disable installed-demo"), None)
                 .is_error
@@ -666,9 +666,9 @@ fn install_update_uninstall_verbs_drive_the_guided_trust_flow() {
         let removed =
             plugins_with_kimi_home_override(&mut app, Some("uninstall installed-demo"), None);
         assert!(!removed.is_error, "{:?}", removed.message);
-        assert!(!codewhale_home.join("plugins/installed-demo").exists());
+        assert!(!coding_assistant_home.join("plugins/installed-demo").exists());
         assert!(app.plugin_registry.get("installed-demo").is_none());
-        let raw = fs::read_to_string(codewhale_home.join("plugins/state.json")).unwrap();
+        let raw = fs::read_to_string(coding_assistant_home.join("plugins/state.json")).unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert!(
             parsed["plugins"].as_object().unwrap().is_empty(),
@@ -681,8 +681,8 @@ fn install_update_uninstall_verbs_drive_the_guided_trust_flow() {
 fn dsh_import_reviews_without_installing_then_installs_the_exact_bundle() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("codewhale-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("coding-assistant-home");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let package = root.path().join("dsh-package");
     fs::create_dir_all(package.join("pack-skills/guide")).unwrap();
     fs::write(
@@ -733,7 +733,7 @@ fn dsh_import_reviews_without_installing_then_installs_the_exact_bundle() {
         .find_map(|line| line.trim().strip_prefix("/plugin "))
         .expect("review renders an exact approval command")
         .to_string();
-    assert!(!codewhale_home.join("plugins/docs-dsh").exists());
+    assert!(!coding_assistant_home.join("plugins/docs-dsh").exists());
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -753,7 +753,7 @@ fn dsh_import_reviews_without_installing_then_installs_the_exact_bundle() {
     let plugin = app.plugin_registry.get("docs-dsh").unwrap();
     assert!(!plugin.enabled && !plugin.trusted());
     assert!(
-        codewhale_home
+        coding_assistant_home
             .join("plugins/docs-dsh/CONVERSION.md")
             .is_file()
     );
@@ -763,8 +763,8 @@ fn dsh_import_reviews_without_installing_then_installs_the_exact_bundle() {
 fn dsh_import_review_surfaces_sibling_plugin_json_hooks_commands_and_agents() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("codewhale-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("coding-assistant-home");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let package = root.path().join("combo-dsh-package");
     fs::create_dir_all(package.join("commands")).unwrap();
     fs::create_dir_all(package.join("agents")).unwrap();
@@ -794,7 +794,7 @@ fn dsh_import_review_surfaces_sibling_plugin_json_hooks_commands_and_agents() {
             "version": "1.0.0",
             "description": "ignored sibling description",
             "extensions": {
-                "net.codewhale": {
+                "net.coding-assistant": {
                     "commands": {"path": "commands"},
                     "agents": {"path": "agents"},
                     "hooks": {"path": "hooks"}
@@ -828,7 +828,7 @@ fn dsh_import_review_surfaces_sibling_plugin_json_hooks_commands_and_agents() {
             "{fact}: {message}"
         );
     }
-    assert!(!codewhale_home.join("plugins/combo-dsh").exists());
+    assert!(!coding_assistant_home.join("plugins/combo-dsh").exists());
 
     let approval = message
         .lines()
@@ -845,7 +845,7 @@ fn dsh_import_review_surfaces_sibling_plugin_json_hooks_commands_and_agents() {
         assert!(!installed.is_error, "{:?}", installed.message);
     });
     assert!(
-        codewhale_home
+        coding_assistant_home
             .join("plugins/combo-dsh/hooks/hooks.toml")
             .is_file()
     );
@@ -855,8 +855,8 @@ fn dsh_import_review_surfaces_sibling_plugin_json_hooks_commands_and_agents() {
 fn kimi_managed_import_is_read_only_until_hash_bound_approval() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("codewhale-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("coding-assistant-home");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let managed = root.path().join(".kimi-code/plugins/managed/kimi-demo");
     fs::create_dir_all(managed.join("skills/kimi-demo")).unwrap();
     fs::write(
@@ -901,8 +901,8 @@ fn kimi_managed_import_is_read_only_until_hash_bound_approval() {
         .expect("listing must render an exact approval command")
         .to_string();
     assert!(app.plugin_registry.get("kimi-demo").is_none());
-    assert!(!codewhale_home.join("plugins/kimi-demo").exists());
-    assert!(!codewhale_home.join("plugins/state.json").exists());
+    assert!(!coding_assistant_home.join("plugins/kimi-demo").exists());
+    assert!(!coding_assistant_home.join("plugins/state.json").exists());
 
     // The approval token is tied to the bytes that were inspected.
     fs::write(
@@ -913,7 +913,7 @@ fn kimi_managed_import_is_read_only_until_hash_bound_approval() {
     let changed = plugins_with_kimi_home(&mut app, Some(&approval), root.path());
     assert!(changed.is_error);
     assert!(changed.message.unwrap().contains("changed since review"));
-    assert!(!codewhale_home.join("plugins/kimi-demo").exists());
+    assert!(!coding_assistant_home.join("plugins/kimi-demo").exists());
 
     let refreshed = plugins_with_kimi_home(&mut app, Some("import kimi"), root.path())
         .message
@@ -941,7 +941,7 @@ fn kimi_managed_import_is_read_only_until_hash_bound_approval() {
     let plugin = app.plugin_registry.get("kimi-demo").unwrap();
     assert!(!plugin.enabled && !plugin.trusted());
     assert!(
-        codewhale_home
+        coding_assistant_home
             .join("plugins/kimi-demo/kimi.plugin.json")
             .is_file()
     );
@@ -995,8 +995,8 @@ fn kimi_managed_import_refuses_linked_children() {
 fn export_verb_writes_agent_plugins_bundle() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     write_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
 
@@ -1014,7 +1014,7 @@ fn export_verb_writes_agent_plugins_bundle() {
     let bundle = root.path().join("exported/demo");
     let plugin_json: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(bundle.join("plugin.json")).unwrap()).unwrap();
-    codewhale_plugins::agent_plugin::validate_plugin_json(&plugin_json).unwrap();
+    coding_assistant_plugins::agent_plugin::validate_plugin_json(&plugin_json).unwrap();
     assert_eq!(plugin_json["name"], "demo");
     assert_eq!(plugin_json["description"], "Import spreadsheet data safely");
     assert!(bundle.join("skills/hello/SKILL.md").is_file());
@@ -1024,7 +1024,7 @@ fn export_verb_writes_agent_plugins_bundle() {
     // The installed bundle keeps its legacy manifest and stays untouched.
     assert!(
         root.path()
-            .join(".codewhale/plugins/demo/plugin.toml")
+            .join(".coding-assistant/plugins/demo/plugin.toml")
             .exists()
     );
 }
@@ -1033,11 +1033,11 @@ fn export_verb_writes_agent_plugins_bundle() {
 fn plugin_dismissals_list_and_reset_both_kinds() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    fs::create_dir_all(&codewhale_home).unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    fs::create_dir_all(&coding_assistant_home).unwrap();
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
-    codewhale_runtime::settings::Settings::transact_opt(|settings| {
+    coding_assistant_runtime::settings::Settings::transact_opt(|settings| {
         Ok(settings
             .dismissed_plugin_suggestions
             .insert("keptaway".to_string())
@@ -1063,7 +1063,7 @@ fn plugin_dismissals_list_and_reset_both_kinds() {
         .expect("reset receipt");
     assert!(reset.contains("keptaway"), "{reset}");
     assert!(
-        codewhale_runtime::settings::Settings::load()
+        coding_assistant_runtime::settings::Settings::load()
             .unwrap()
             .dismissed_plugin_suggestions
             .is_empty(),
@@ -1105,7 +1105,7 @@ fn doctor_reports_read_only_then_fix_retires_stale_records_with_a_backup() {
                 "review_history": [{
                     "content_hash": "c",
                     "capability_hash": "k",
-                    "reviewed_capabilities": codewhale_plugins::manifest::PluginInventory::default(),
+                    "reviewed_capabilities": coding_assistant_plugins::manifest::PluginInventory::default(),
                     "reviewed_at": "2026-01-01T00:00:00+00:00"
                 }]
             }
@@ -1117,7 +1117,7 @@ fn doctor_reports_read_only_then_fix_retires_stale_records_with_a_backup() {
         use std::os::unix::fs::PermissionsExt as _;
         fs::set_permissions(&state_path, fs::Permissions::from_mode(0o600)).unwrap();
     }
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let (mut app, _temp) = create_test_app(root.path());
 
     let report = plugins_with_kimi_home_override(&mut app, Some("doctor"), None);
@@ -1211,7 +1211,7 @@ fn mark_installed_from(bundle: &Path, source: &Path) {
 }
 
 fn write_skill_bundle(root: &Path, name: &str, asks: &str) -> std::path::PathBuf {
-    let bundle = root.join(".codewhale/plugins").join(name);
+    let bundle = root.join(".coding-assistant/plugins").join(name);
     fs::create_dir_all(bundle.join("skills/hello")).unwrap();
     fs::write(
         bundle.join("plugin.toml"),
@@ -1229,7 +1229,7 @@ fn write_skill_bundle(root: &Path, name: &str, asks: &str) -> std::path::PathBuf
 }
 
 fn headless_trust(
-    registry: &mut std::sync::Arc<codewhale_plugins::PluginRegistry>,
+    registry: &mut std::sync::Arc<coding_assistant_plugins::PluginRegistry>,
     review_token: Option<&str>,
     yes: bool,
     json: bool,
@@ -1239,7 +1239,7 @@ fn headless_trust(
 }
 
 fn headless_trust_named(
-    registry: &mut std::sync::Arc<codewhale_plugins::PluginRegistry>,
+    registry: &mut std::sync::Arc<coding_assistant_plugins::PluginRegistry>,
     name: &str,
     review_token: Option<&str>,
     yes: bool,
@@ -1263,7 +1263,7 @@ fn headless_trust_named(
 fn headless_review_is_the_terminal_review_and_a_terminal_asks_once() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mcp_review_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
     let Some(AppAction::OpenCommandReview { content, .. }) =
@@ -1355,23 +1355,23 @@ fn headless_review_is_the_terminal_review_and_a_terminal_asks_once() {
 
 #[test]
 fn headless_trust_records_the_command_line_the_person_or_the_marked_agent() {
-    use codewhale_plugins::host_services::{PersonVia, PluginApprover};
+    use coding_assistant_plugins::host_services::{PersonVia, PluginApprover};
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mcp_review_bundle(root.path());
     mark_installed_from(
-        &root.path().join(".codewhale/plugins/review-mcp"),
+        &root.path().join(".coding-assistant/plugins/review-mcp"),
         &root.path().join("src/review-mcp"),
     );
     let (app, _temp) = create_test_app(root.path());
     let mut registry = app.plugin_registry.clone();
     let token = registry.get("review-mcp").unwrap().review_token();
     let marked_agent = PluginApprover::command_line(Some(registry.workspace()));
-    let approved_by = |registry: &codewhale_plugins::PluginRegistry| {
+    let approved_by = |registry: &coding_assistant_plugins::PluginRegistry| {
         registry.get("review-mcp").unwrap().approved_by.clone()
     };
-    let enabled_by = |registry: &codewhale_plugins::PluginRegistry| {
+    let enabled_by = |registry: &coding_assistant_plugins::PluginRegistry| {
         registry.get("review-mcp").unwrap().enabled_by.clone()
     };
 
@@ -1451,11 +1451,11 @@ fn headless_trust_records_the_command_line_the_person_or_the_marked_agent() {
 
 #[test]
 fn headless_trust_passes_the_host_service_token_only_for_the_marked_agent() {
-    use codewhale_plugins::host_services::{HostService, PluginApprover, TestOffer};
+    use coding_assistant_plugins::host_services::{HostService, PluginApprover, TestOffer};
     let _lock = crate::test_support::lock_test_env();
     let _offer = TestOffer::only(&[HostService::Network]);
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let bundle = write_skill_bundle(
         root.path(),
         "asks-network",
@@ -1539,11 +1539,11 @@ fn headless_trust_passes_the_host_service_token_only_for_the_marked_agent() {
 
 #[test]
 fn headless_marked_trust_needs_an_install_from_a_folder_in_the_project() {
-    use codewhale_plugins::host_services::PluginApprover;
+    use coding_assistant_plugins::host_services::PluginApprover;
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
     let elsewhere = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_skill_bundle(root.path(), "hand-placed", "");
     let outside = write_skill_bundle(root.path(), "from-outside", "");
     mark_installed_from(&outside, &elsewhere.path().join("src"));
@@ -1617,7 +1617,7 @@ fn install_temp_home_plugin(
     version: &str,
 ) -> (
     std::path::PathBuf,
-    std::sync::Arc<codewhale_plugins::PluginRegistry>,
+    std::sync::Arc<coding_assistant_plugins::PluginRegistry>,
 ) {
     let source = root.join("src").join(name);
     fs::create_dir_all(source.join("skills/hello")).unwrap();
@@ -1635,12 +1635,12 @@ fn install_temp_home_plugin(
     .unwrap();
     let (app, _temp) = create_test_app(root);
     let mut registry = app.plugin_registry.clone();
-    let network = codewhale_net::network_policy::NetworkPolicy::default();
-    let ctx = codewhale_plugins::mutation::PluginMutationContext {
+    let network = coding_assistant_net::network_policy::NetworkPolicy::default();
+    let ctx = coding_assistant_plugins::mutation::PluginMutationContext {
         network: &network,
-        max_size: codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        max_size: coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
     };
-    let parsed = codewhale_plugins::install::PluginInstallSource::parse(
+    let parsed = coding_assistant_plugins::install::PluginInstallSource::parse(
         source.to_str().expect("utf-8 path"),
     )
     .unwrap();
@@ -1648,8 +1648,8 @@ fn install_temp_home_plugin(
         .enable_all()
         .build()
         .unwrap()
-        .block_on(codewhale_plugins::mutation::execute(
-            codewhale_plugins::mutation::PluginMutationRequest::Install { source: parsed },
+        .block_on(coding_assistant_plugins::mutation::execute(
+            coding_assistant_plugins::mutation::PluginMutationRequest::Install { source: parsed },
             &ctx,
             std::sync::Arc::make_mut(&mut registry),
         ))
@@ -1662,7 +1662,7 @@ fn install_temp_home_plugin(
 fn headless_show_prints_review_without_prompting_or_trusting() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mcp_review_bundle(root.path());
     let (mut app, _temp) = create_test_app(root.path());
     let Some(AppAction::OpenCommandReview { content, .. }) =
@@ -1697,9 +1697,9 @@ fn headless_update_reports_current_or_new_version_and_network_approval() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
     let home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let (source, mut registry) = install_temp_home_plugin(root.path(), "demo", "1.0.0");
-    let network = codewhale_net::network_policy::NetworkPolicy::default();
+    let network = coding_assistant_net::network_policy::NetworkPolicy::default();
 
     let mut console = ScriptedConsole::default();
     headless::update(
@@ -1776,7 +1776,7 @@ fn headless_uninstall_disables_enabled_plugin_first_and_removes_it() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
     let home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let (_source, mut registry) = install_temp_home_plugin(root.path(), "demo", "1.0.0");
     let token = registry.get("demo").unwrap().review_token();
     let mut console = ScriptedConsole::default();
@@ -1868,13 +1868,13 @@ fn headless_uninstall_disables_enabled_plugin_first_and_removes_it() {
 
 #[test]
 fn headless_trust_and_enable_record_auto_review_posture_with_provenance() {
-    use codewhale_plugins::host_services::{AgentPosture, PluginApprover};
+    use coding_assistant_plugins::host_services::{AgentPosture, PluginApprover};
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     write_mcp_review_bundle(root.path());
     mark_installed_from(
-        &root.path().join(".codewhale/plugins/review-mcp"),
+        &root.path().join(".coding-assistant/plugins/review-mcp"),
         &root.path().join("src/review-mcp"),
     );
     let (app, _temp) = create_test_app(root.path());
@@ -1982,10 +1982,10 @@ fn headless_trust_and_enable_record_auto_review_posture_with_provenance() {
 }
 
 #[cfg(test)]
-fn user_message(text: &str) -> codewhale_models::Message {
-    codewhale_models::Message {
-        role: codewhale_models::Role::User,
-        content: vec![codewhale_models::ContentBlock::Text {
+fn user_message(text: &str) -> coding_assistant_models::Message {
+    coding_assistant_models::Message {
+        role: coding_assistant_models::Role::User,
+        content: vec![coding_assistant_models::ContentBlock::Text {
             text: text.to_string(),
             cache_control: None,
         }],
@@ -1996,10 +1996,10 @@ fn user_message(text: &str) -> codewhale_models::Message {
 fn fixture_snapshot(
     app: &App,
     session_id: &str,
-    source: Option<codewhale_engine::core::ops::SessionSnapshotSource>,
-) -> codewhale_engine::core::ops::SessionSnapshot {
+    source: Option<coding_assistant_engine::core::ops::SessionSnapshotSource>,
+) -> coding_assistant_engine::core::ops::SessionSnapshot {
     let identity = app.admitted_provider_identity().unwrap();
-    codewhale_engine::core::ops::SessionSnapshot {
+    coding_assistant_engine::core::ops::SessionSnapshot {
         source,
         session_id: session_id.to_string(),
         messages: Vec::new(),
@@ -2018,8 +2018,8 @@ fn fixture_snapshot(
 #[test]
 fn plugin_create_starts_a_creator_conversation_with_the_idea_as_a_draft() {
     use crate::tui::widgets::Renderable;
-    use codewhale_engine::conversation_modes::CreatorAvailabilityGuard;
-    use codewhale_engine::core::ops::{Op, SessionSnapshotSource};
+    use coding_assistant_engine::conversation_modes::CreatorAvailabilityGuard;
+    use coding_assistant_engine::core::ops::{Op, SessionSnapshotSource};
     use ratatui::{buffer::Buffer, layout::Rect};
 
     let _available = CreatorAvailabilityGuard::set(None);
@@ -2107,7 +2107,7 @@ fn plugin_create_starts_a_creator_conversation_with_the_idea_as_a_draft() {
     assert_eq!(special_draft, special_idea);
 
     let initial_source = SessionSnapshotSource::control(special_app.session_sync_control());
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     crate::tui::ui::begin_fresh_session(
         &mut special_app,
         &engine.handle,
@@ -2187,7 +2187,7 @@ fn plugin_create_starts_a_creator_conversation_with_the_idea_as_a_draft() {
 
 #[test]
 fn plugin_create_without_an_idea_starts_creator_with_an_empty_composer() {
-    use codewhale_engine::conversation_modes::CreatorAvailabilityGuard;
+    use coding_assistant_engine::conversation_modes::CreatorAvailabilityGuard;
 
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -2228,7 +2228,7 @@ fn plugin_create_without_an_idea_starts_creator_with_an_empty_composer() {
 
 #[test]
 fn plugin_create_says_why_when_creator_is_unavailable_and_changes_nothing() {
-    use codewhale_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
+    use coding_assistant_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
 
     let _home = crate::test_support::SealedHome::new();
     let root = TempDir::new().unwrap();
@@ -2270,7 +2270,7 @@ fn plugin_create_says_why_when_creator_is_unavailable_and_changes_nothing() {
 
 #[test]
 fn plugin_create_is_blocked_like_new_while_messages_are_queued() {
-    use codewhale_engine::conversation_modes::CreatorAvailabilityGuard;
+    use coding_assistant_engine::conversation_modes::CreatorAvailabilityGuard;
 
     let _available = CreatorAvailabilityGuard::set(None);
     let _home = crate::test_support::SealedHome::new();
@@ -2304,11 +2304,11 @@ fn plugin_create_is_blocked_like_new_while_messages_are_queued() {
 fn plugin_named_create_is_still_shown_by_plugin_show() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    fs::create_dir_all(&codewhale_home).unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    fs::create_dir_all(&coding_assistant_home).unwrap();
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
 
-    let bundle = root.path().join(".codewhale/plugins/create");
+    let bundle = root.path().join(".coding-assistant/plugins/create");
     fs::create_dir_all(bundle.join("skills/hello")).unwrap();
     fs::write(
         bundle.join("plugin.toml"),
@@ -2355,12 +2355,12 @@ fn plugin_named_create_is_still_shown_by_plugin_show() {
 fn plugin_help_lists_create() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _temp) = create_test_app(root.path());
 
-    let localized_usage = codewhale_localization::tr(
+    let localized_usage = coding_assistant_localization::tr(
         Locale::En,
-        codewhale_localization::MessageId::CmdPluginBundleUsage,
+        coding_assistant_localization::MessageId::CmdPluginBundleUsage,
     );
     assert!(
         localized_usage.contains("create [idea]"),
@@ -2382,7 +2382,7 @@ fn plugin_help_lists_create() {
 
 #[test]
 fn plugin_create_and_new_creator_give_the_same_refusal() {
-    use codewhale_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
+    use coding_assistant_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
 
     let _home = crate::test_support::SealedHome::new();
     let root = TempDir::new().unwrap();
@@ -2412,8 +2412,8 @@ fn plugin_create_and_new_creator_give_the_same_refusal() {
 
 #[test]
 fn a_failed_fresh_session_drops_the_draft_and_restores_the_earlier_input() {
-    use codewhale_engine::conversation_modes::CreatorAvailabilityGuard;
-    use codewhale_engine::core::ops::{Op, SessionSnapshotSource};
+    use coding_assistant_engine::conversation_modes::CreatorAvailabilityGuard;
+    use coding_assistant_engine::core::ops::{Op, SessionSnapshotSource};
 
     let _available = CreatorAvailabilityGuard::set(None);
     let _home = crate::test_support::SealedHome::new();
@@ -2452,7 +2452,7 @@ fn a_failed_fresh_session_drops_the_draft_and_restores_the_earlier_input() {
     };
 
     let initial_source = SessionSnapshotSource::control(app.session_sync_control());
-    let mut engine = codewhale_engine::core::engine::mock_engine_handle();
+    let mut engine = coding_assistant_engine::core::engine::mock_engine_handle();
     crate::tui::ui::begin_fresh_session(&mut app, &engine.handle, sync, force, Some(draft), None)
         .unwrap();
     app.input = "earlier composer draft".to_string();
@@ -2504,8 +2504,8 @@ fn a_failed_fresh_session_drops_the_draft_and_restores_the_earlier_input() {
 fn plugin_show_lists_added_commands_and_profiles() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
-    let bundle = root.path().join(".codewhale/plugins/toolkit");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
+    let bundle = root.path().join(".coding-assistant/plugins/toolkit");
     fs::create_dir_all(bundle.join("commands")).unwrap();
     fs::create_dir_all(bundle.join("agents")).unwrap();
     fs::write(
@@ -2550,7 +2550,7 @@ fn write_native_service_bundle(
     name: &str,
     host_services: &[&str],
 ) -> std::path::PathBuf {
-    let bundle = root.join(".codewhale/plugins").join(name);
+    let bundle = root.join(".coding-assistant/plugins").join(name);
     fs::create_dir_all(bundle.join("native")).unwrap();
     fs::create_dir_all(bundle.join("skills/hello")).unwrap();
     fs::write(
@@ -2587,7 +2587,7 @@ fn write_native_service_bundle(
 
 #[test]
 fn plugin_list_and_show_name_the_approver_and_who_turned_it_on() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AGENT_PROCESS_NOTE, AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
     };
 
@@ -2602,13 +2602,13 @@ fn plugin_list_and_show_name_the_approver_and_who_turned_it_on() {
     write_native_service_bundle(root.path(), "peer-plain", &[]);
     write_skill_bundle(root.path(), "personplug", "");
     write_skill_bundle(root.path(), "preplug", "");
-    let other_bundle = sealed.codewhale_home().join("plugins/otherproj");
+    let other_bundle = sealed.coding_assistant_home().join("plugins/otherproj");
     fs::create_dir_all(other_bundle.join("skills/hello")).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt as _;
         fs::set_permissions(
-            sealed.codewhale_home().join("plugins"),
+            sealed.coding_assistant_home().join("plugins"),
             fs::Permissions::from_mode(0o700),
         )
         .unwrap();
@@ -2625,7 +2625,7 @@ fn plugin_list_and_show_name_the_approver_and_who_turned_it_on() {
     .unwrap();
 
     {
-        let mut other_reg = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let mut other_reg = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(&other_project);
         let other_ws_str = other_reg.workspace().to_string_lossy().into_owned();
         let agent_elsewhere = PluginApprover::Agent(AgentApproval {
@@ -2940,7 +2940,7 @@ fn command_line_trust_never_reads_as_reviewed_by_you() {
 
 #[test]
 fn an_agent_approved_plugin_a_person_turned_on_still_reads_not_reviewed() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AGENT_PROCESS_NOTE, AgentApproval, AgentPosture, PersonVia, PluginApprover, ReviewApproval,
     };
 
@@ -3012,7 +3012,7 @@ fn an_agent_approved_plugin_a_person_turned_on_still_reads_not_reviewed() {
 
 #[test]
 fn the_approval_date_is_never_shown_as_the_turned_on_date() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AgentApproval, AgentPosture, PluginApprover, ReviewApproval,
     };
 
@@ -3115,7 +3115,7 @@ fn the_approval_date_is_never_shown_as_the_turned_on_date() {
 
 #[test]
 fn english_approver_strings_match_the_plugins_crate_labels() {
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::host_services::{
         AGENT_PROCESS_NOTE, AgentApproval, AgentPosture, PersonVia, PluginApprover, approver_label,
     };
 
@@ -3170,21 +3170,21 @@ fn english_approver_strings_match_the_plugins_crate_labels() {
     ];
     for (approver, id) in cases {
         assert_eq!(
-            codewhale_localization::tr(Locale::En, id).as_ref(),
+            coding_assistant_localization::tr(Locale::En, id).as_ref(),
             approver_label(approver.as_ref()),
             "{id:?}"
         );
     }
     assert_eq!(
-        codewhale_localization::tr(Locale::En, MessageId::CmdPluginAuditAgentProcessNote).as_ref(),
+        coding_assistant_localization::tr(Locale::En, MessageId::CmdPluginAuditAgentProcessNote).as_ref(),
         AGENT_PROCESS_NOTE
     );
 }
 
 #[test]
 fn a_manifest_cannot_forge_an_approver_line() {
-    use codewhale_plugins::PluginRegistry;
-    use codewhale_plugins::host_services::{
+    use coding_assistant_plugins::PluginRegistry;
+    use coding_assistant_plugins::host_services::{
         AgentApproval, AgentPosture, PluginApprover, ReviewApproval,
     };
 
@@ -3232,7 +3232,7 @@ fn a_manifest_cannot_forge_an_approver_line() {
     ));
     let mut app = crate::tui::app::App::new_with_plugin_registry(
         crate::tui::test_support::test_tui_options(&workspace),
-        &codewhale_runtime::config::Config::default(),
+        &coding_assistant_runtime::config::Config::default(),
         registry,
     );
 

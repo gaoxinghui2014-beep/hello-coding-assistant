@@ -2,12 +2,12 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use codewhale_dependencies::ExternalTool as _;
+use coding_assistant_dependencies::ExternalTool as _;
 
 use super::repo::{io_other, run_bounded_git};
 
 pub(super) fn git_command(git_dir: &Path, work_tree: &Path) -> io::Result<Command> {
-    let mut cmd = codewhale_dependencies::Git::command()
+    let mut cmd = coding_assistant_dependencies::Git::command()
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "git not found on PATH"))?;
     cmd.arg("--git-dir")
         .arg(git_dir)
@@ -127,7 +127,7 @@ pub(super) fn add_work_tree(
 mod tests {
     use std::os::unix::fs::PermissionsExt as _;
 
-    use codewhale_dependencies::{ExternalTool as _, Git};
+    use coding_assistant_dependencies::{ExternalTool as _, Git};
 
     use crate::SnapshotRepo;
     use crate::repo::tests::make_repo;

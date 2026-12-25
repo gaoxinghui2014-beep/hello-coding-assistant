@@ -8,16 +8,16 @@ use std::{
 
 fn run(root: &Path, args: &[&str]) -> Output {
     Command::new(
-        std::env::var_os("CARGO_BIN_EXE_codewhale")
+        std::env::var_os("CARGO_BIN_EXE_coding-assistant")
             .filter(|value| !value.is_empty())
             .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_codewhale"))),
+            .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant"))),
     )
     .env_clear()
     .env("HOME", root)
     .env("USERPROFILE", root)
-    .env("CODEWHALE_HOME", root.join("state"))
-    .env("CODEWHALE_SECRET_BACKEND", "file")
+    .env("CODING_ASSISTANT_HOME", root.join("state"))
+    .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
     .current_dir(root)
     .arg("--config")
     .arg(root.join("config.toml"))

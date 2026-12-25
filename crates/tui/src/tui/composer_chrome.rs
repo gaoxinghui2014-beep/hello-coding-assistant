@@ -1,6 +1,6 @@
 //! Compatibility policy facade over the adopted kit composer plan.
 use crate::tui::app::ComposerDensity;
-use codewhale_ratatui::{NativeComposerDensity, native_composer_height};
+use coding_assistant_ratatui::{NativeComposerDensity, native_composer_height};
 fn density(value: ComposerDensity) -> NativeComposerDensity {
     match value {
         ComposerDensity::Compact => NativeComposerDensity::Compact,
@@ -21,13 +21,13 @@ pub fn desired_height(
 pub(super) fn paint_waterline(
     area: ratatui::layout::Rect,
     buf: &mut ratatui::buffer::Buffer,
-    theme: &codewhale_palette::UiTheme,
+    theme: &coding_assistant_palette::UiTheme,
 ) {
     let area = area.intersection(buf.area);
     if area.width < 4 || area.height < 2 {
         return;
     }
-    use codewhale_ratatui::{
+    use coding_assistant_ratatui::{
         color::{blend, mix_oklab},
         ocean::ocean_volumetric_caustic,
     };
@@ -52,7 +52,7 @@ pub(super) fn paint_waterline(
 }
 
 #[cfg(test)]
-pub use codewhale_ratatui::native_composer_top_padding as top_padding;
+pub use coding_assistant_ratatui::native_composer_top_padding as top_padding;
 
 #[cfg(test)]
 mod tests {
@@ -60,7 +60,7 @@ mod tests {
 
     #[test]
     fn waterline_only_lights_the_native_neutral_outline() {
-        use codewhale_palette::UNDERWATER_UI_THEME as theme;
+        use coding_assistant_palette::UNDERWATER_UI_THEME as theme;
         use ratatui::{buffer::Buffer, layout::Rect};
         let area = Rect::new(3, 4, 106, 4);
         let mut buf = Buffer::empty(area);

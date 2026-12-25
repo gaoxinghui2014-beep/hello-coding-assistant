@@ -54,13 +54,13 @@ if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
 }
 
 $smokeHome = [System.IO.Path]::Combine($deliveryRoot, 'data/smoke-home')
-$previousHome = $env:CODEWHALE_HOME
+$previousHome = $env:CODING_ASSISTANT_HOME
 try {
     New-Item -ItemType Directory -Force -Path $smokeHome | Out-Null
-    $env:CODEWHALE_HOME = $smokeHome
+    $env:CODING_ASSISTANT_HOME = $smokeHome
     $versionOutput = (& $binary --version | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) { Stop-Smoke "`"$binary --version`" exited with code $LASTEXITCODE" }
-    if ($versionOutput -notmatch ('codewhale\s+' + [regex]::Escape([string]$manifest.version))) {
+    if ($versionOutput -notmatch ('coding-assistant\s+' + [regex]::Escape([string]$manifest.version))) {
         Stop-Smoke "unexpected version output: $versionOutput"
     }
     Write-Host "Binary starts: $versionOutput"
@@ -68,7 +68,7 @@ try {
     if ($LASTEXITCODE -ne 0) { Stop-Smoke "`"$binary --help`" exited with code $LASTEXITCODE" }
     Write-Host 'Binary help: exit 0.'
 } finally {
-    $env:CODEWHALE_HOME = $previousHome
+    $env:CODING_ASSISTANT_HOME = $previousHome
     if (Test-Path -LiteralPath $smokeHome) {
         Remove-Item -LiteralPath $smokeHome -Recurse -Force -ErrorAction SilentlyContinue
     }

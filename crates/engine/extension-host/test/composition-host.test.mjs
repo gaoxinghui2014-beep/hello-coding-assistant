@@ -46,7 +46,7 @@ function counterComposition(t, id) {
   const spec = { version: 1, layers: [{ path: 'base.yml', sha256: hash(layer), source: layer }], modules: [{ name: './row.mjs', path: 'row.mjs', sha256: hash(source) }], files: { 'row.mjs': hash(source) } }
   writeFileSync(join(root, 'composition.json'), JSON.stringify(spec))
   const entry = join(root, 'index.mjs')
-  writeFileSync(entry, `import {mountReviewedComposition} from '@codewhale/dsh-composition'; import spec from './composition.json' with {type:'json'}; export async function apply(ctx) {await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
+  writeFileSync(entry, `import {mountReviewedComposition} from '@coding-assistant/dsh-composition'; import spec from './composition.json' with {type:'json'}; export async function apply(ctx) {await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
   return entry
 }
 
@@ -89,7 +89,7 @@ function moduleClosureComposition(t, rowSource, files, extraRows = {}, rowConfig
   const spec={version:1,layers:[{path:'base.json',sha256:hash(layer),source:layer}],modules:Object.entries(rows).map(([name,source])=>({name:`./${name}`,path:name,sha256:hash(source)})),files:closure}
   writeFileSync(join(root,'composition.json'),JSON.stringify(spec))
   const entry=join(root,'index.mjs')
-  writeFileSync(entry,`import {mountReviewedComposition} from '@codewhale/dsh-composition';import spec from './composition.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
+  writeFileSync(entry,`import {mountReviewedComposition} from '@coding-assistant/dsh-composition';import spec from './composition.json' with {type:'json'};export async function apply(ctx){await mountReviewedComposition(ctx,new URL('./source/',import.meta.url).href,spec)}`)
   return {root,entry}
 }
 
@@ -114,14 +114,14 @@ test('a failed composition row names its import error, and a waiting row names o
   const web=moduleClosureComposition(t,"export const inject=['tools','@deepseek-ai/dsh-client-panel'];export function apply(){}",{})
   const waiting=(await activate(host,'row-web',web.entry)).result
   assert.equal(waiting.status,'failed')
-  assert.match(waiting.diagnostic,/composition row "row-0" requires `@deepseek-ai\/dsh-client-panel`, not provided by the Codewhale plugin host in this phase \(DSH client UI services\)/)
+  assert.match(waiting.diagnostic,/composition row "row-0" requires `@deepseek-ai\/dsh-client-panel`, not provided by the CodingAssistant plugin host in this phase \(DSH client UI services\)/)
   assert.doesNotMatch(waiting.diagnostic,/`tools`/)
   const webOk=moduleClosureComposition(t,"export const inject=['tools','webServer','connection'];export function apply(){}",{})
   assert.equal((await activate(host,'row-web-ok',webOk.entry)).result.status,'ok')
   const spawn=moduleClosureComposition(t,"export const inject=['subprocess'];export function apply(){}",{})
   const owned=(await activate(host,'row-subprocess',spawn.entry)).result
   assert.equal(owned.status,'failed')
-  assert.match(owned.diagnostic,/composition row "row-0" requires `subprocess`, not provided .*; `subprocess` belongs to the Codewhale core and no reviewed bridge exposes it yet/)
+  assert.match(owned.diagnostic,/composition row "row-0" requires `subprocess`, not provided .*; `subprocess` belongs to the CodingAssistant core and no reviewed bridge exposes it yet/)
 })
 
 test('a transitive reviewed relative helper executes but an undeclared helper never does',async t=>{

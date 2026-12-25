@@ -2,22 +2,22 @@
 setlocal EnableExtensions
 
 rem ================================================================
-rem  Hello Coding Assistant (Codewhale) - Package All
+rem  Hello Coding Assistant (Coding Assistant) - Package All
 rem  Targets: all / runtime / cli / npm / bridges / extension
 rem  Usage  : package-all.bat [target] [-o <output-root>]
 rem           target   : all / runtime / cli / npm / bridges / extension (default all)
 rem                      runtime   = cli + docs + release launchers + SHA256SUMS
-rem                      cli       = codewhale.exe + cod.exe only
-rem                      npm       = npm/codewhale + npm/runtime-sdk wrappers
+rem                      cli       = coding-assistant.exe + cod.exe only
+rem                      npm       = npm/coding-assistant + npm/runtime-sdk wrappers
 rem                      bridges   = integrations/* chat bridges (prod node_modules)
 rem                      extension = VS Code extension compile + VSIX
 rem                      all       = runtime + npm + bridges + extension
 rem           -o dir   : custom output root (default <repo>\release)
-rem  Output : <output-root>\codewhale-<timestamp>\
+rem  Output : <output-root>\coding-assistant-<timestamp>\
 rem  Logs   : <repo>\logs\package-<timestamp>-<target>.log
 rem
-rem  Env    : CODEWHALE_PROFILE=release|dist (default release)
-rem           CODEWHALE_PACKAGE_BIN=path to a prebuilt codewhale.exe (skips cargo build)
+rem  Env    : CODING_ASSISTANT_PROFILE=release|dist (default release)
+rem           CODING_ASSISTANT_PACKAGE_BIN=path to a prebuilt coding-assistant.exe (skips cargo build)
 rem           SKIP_GATES=1 skips cargo fmt gate
 rem           SKIP_NPM=1 skips npm wrappers (all)
 rem           SKIP_BRIDGES=1 skips chat bridges (all)
@@ -45,14 +45,14 @@ if "%OUTROOT%"=="" set "OUTROOT=%ROOT%\release"
 for %%i in ("%OUTROOT%") do set "OUTROOT=%%~fi"
 
 set "PROFILE=release"
-if defined CODEWHALE_PROFILE set "PROFILE=%CODEWHALE_PROFILE%"
+if defined CODING_ASSISTANT_PROFILE set "PROFILE=%CODING_ASSISTANT_PROFILE%"
 if /i not "%PROFILE%"=="release" if /i not "%PROFILE%"=="dist" (
-    echo [package][ERROR] invalid CODEWHALE_PROFILE=%PROFILE% ^(expected release or dist^)
+    echo [package][ERROR] invalid CODING_ASSISTANT_PROFILE=%PROFILE% ^(expected release or dist^)
     exit /b 2
 )
 
 for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "TS=%%i"
-set "OUT=%OUTROOT%\codewhale-%TS%"
+set "OUT=%OUTROOT%\coding-assistant-%TS%"
 set "LOGDIR=%ROOT%\logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%"
 set "CLILOG=%LOGDIR%\package-%TS%-cli.log"
@@ -71,7 +71,7 @@ if errorlevel 1 goto :fail_root
 >> "%OUT%\package-build.log" echo root=%ROOT%
 
 echo ================================================================
-echo  Codewhale package-all  target=%PART%  profile=%PROFILE%
+echo  Coding Assistant package-all  target=%PART%  profile=%PROFILE%
 echo  output: %OUT%
 echo ================================================================
 
@@ -156,22 +156,22 @@ if errorlevel 1 goto :fail
 goto :done
 
 rem ----------------------------------------------------------------
-rem  cli: codewhale.exe + cod.exe shim
+rem  cli: coding-assistant.exe + cod.exe shim
 rem ----------------------------------------------------------------
 :build_cli
-if defined CODEWHALE_PACKAGE_BIN goto :build_cli_prebuilt
-echo [cli] cargo build --profile %PROFILE% --locked -p codewhale-cli ...
+if defined CODING_ASSISTANT_PACKAGE_BIN goto :build_cli_prebuilt
+echo [cli] cargo build --profile %PROFILE% --locked -p coding-assistant-cli ...
 echo [cli] live output is also written to: %CLILOG%
-powershell -NoProfile -Command "$log='%CLILOG%'; $enc=New-Object System.Text.UTF8Encoding($false); cargo build --profile %PROFILE% --locked -p codewhale-cli 2>&1 | ForEach-Object { if ($_.Exception) { $line = $_.Exception.Message } else { $line = [string]$_ }; Write-Host $line; [System.IO.File]::AppendAllText($log, $line + [Environment]::NewLine, $enc) }; exit $LASTEXITCODE"
+powershell -NoProfile -Command "$log='%CLILOG%'; $enc=New-Object System.Text.UTF8Encoding($false); cargo build --profile %PROFILE% --locked -p coding-assistant-cli 2>&1 | ForEach-Object { if ($_.Exception) { $line = $_.Exception.Message } else { $line = [string]$_ }; Write-Host $line; [System.IO.File]::AppendAllText($log, $line + [Environment]::NewLine, $enc) }; exit $LASTEXITCODE"
 if errorlevel 1 (
     call :step_failed "%CLILOG%" "cli cargo build"
     exit /b 1
 )
-set "BIN=target\%PROFILE%\codewhale.exe"
+set "BIN=target\%PROFILE%\coding-assistant.exe"
 goto :build_cli_copy
 
 :build_cli_prebuilt
-set "BIN=%CODEWHALE_PACKAGE_BIN%"
+set "BIN=%CODING_ASSISTANT_PACKAGE_BIN%"
 echo [cli] using prebuilt binary: %BIN%
 
 :build_cli_copy
@@ -180,9 +180,9 @@ if not exist "%BIN%" (
     call :step_failed "%CLILOG%" "cli binary missing"
     exit /b 1
 )
-copy /y "%BIN%" "%OUT%\codewhale.exe" >nul
+copy /y "%BIN%" "%OUT%\coding-assistant.exe" >nul
 if errorlevel 1 (
-    call :step_failed "%CLILOG%" "copy codewhale.exe"
+    call :step_failed "%CLILOG%" "copy coding-assistant.exe"
     exit /b 1
 )
 copy /y "%BIN%" "%OUT%\cod.exe" >nul
@@ -206,7 +206,7 @@ for /f %%i in ('git rev-parse --short HEAD 2^>nul') do set "GIT_SHA=%%i"
 for %%f in (README.md LICENSE THIRD_PARTY_NOTICES.md CHANGELOG.md config.example.toml .env.example) do (
     if exist "%%f" copy /y "%%f" "%OUT%\%%f" >nul
 )
-if exist "scripts\installer\codewhale.bat" copy /y "scripts\installer\codewhale.bat" "%OUT%\codewhale.bat" >nul
+if exist "scripts\installer\coding-assistant.bat" copy /y "scripts\installer\coding-assistant.bat" "%OUT%\coding-assistant.bat" >nul
 if not exist "%OUT%\docs" mkdir "%OUT%\docs"
 for %%f in (INSTALL.md RUNTIME_API.md WEB.md OPERATIONS_RUNBOOK.md CONFIGURATION.md PROVIDERS.md MCP.md SKILLS.md PLUGINS.md DOCKER.md) do (
     if exist "docs\%%f" copy /y "docs\%%f" "%OUT%\docs\%%f" >nul
@@ -236,25 +236,25 @@ rem  README-package.txt (after all components are assembled)
 rem ----------------------------------------------------------------
 :write_readme
 (
-echo Codewhale package
+echo Coding Assistant package
 echo.
-echo   codewhale.exe  interactive TUI / CLI
-echo   codew.exe      short command alias of codewhale.exe
-echo   codewhale.bat  Windows Terminal launcher for codewhale.exe
+echo   coding-assistant.exe  interactive TUI / CLI
+echo   ca.exe      short command alias of coding-assistant.exe
+echo   coding-assistant.bat  Windows Terminal launcher for coding-assistant.exe
 echo   start.bat      start local Runtime API server on 127.0.0.1:7878
-echo   stop.bat       stop Runtime API server recorded by .codewhale-server.pid
+echo   stop.bat       stop Runtime API server recorded by .coding-assistant-server.pid
 echo   docs           core documentation
-if exist "%OUT%\npm\codewhale\package.json" echo   npm            npm wrapper + runtime SDK sources
+if exist "%OUT%\npm\coding-assistant\package.json" echo   npm            npm wrapper + runtime SDK sources
 if exist "%OUT%\integrations\feishu-bridge\package.json" echo   integrations   chat bridges with production dependencies
 if exist "%OUT%\extension" echo   extension      VS Code extension VSIX
 echo.
 echo Try:
-echo   codewhale.exe --help
-echo   codewhale.exe web
-echo   codewhale.exe app-server --http --host 127.0.0.1 --port 7878
+echo   coding-assistant.exe --help
+echo   coding-assistant.exe web
+echo   coding-assistant.exe app-server --http --host 127.0.0.1 --port 7878
 echo.
-echo start.bat reads .codewhale-runtime-token or generates one and writes
-echo .codewhale-server.pid plus logs\server.log.
+echo start.bat reads .coding-assistant-runtime-token or generates one and writes
+echo .coding-assistant-server.pid plus logs\server.log.
 ) > "%OUT%\README-package.txt"
 exit /b 0
 
@@ -262,12 +262,12 @@ rem ----------------------------------------------------------------
 rem  npm wrappers
 rem ----------------------------------------------------------------
 :build_npm
-echo [npm] copy npm/codewhale + npm/runtime-sdk ...
-if not exist "%OUT%\npm\codewhale" mkdir "%OUT%\npm\codewhale"
+echo [npm] copy npm/coding-assistant + npm/runtime-sdk ...
+if not exist "%OUT%\npm\coding-assistant" mkdir "%OUT%\npm\coding-assistant"
 if not exist "%OUT%\npm\runtime-sdk" mkdir "%OUT%\npm\runtime-sdk"
-robocopy "npm\codewhale" "%OUT%\npm\codewhale" /E /XD node_modules /NFL /NDL /NJH /NJS /NP >> "%NPMLOG%" 2>&1
+robocopy "npm\coding-assistant" "%OUT%\npm\coding-assistant" /E /XD node_modules /NFL /NDL /NJH /NJS /NP >> "%NPMLOG%" 2>&1
 if errorlevel 8 (
-    call :step_failed "%NPMLOG%" "npm/codewhale copy"
+    call :step_failed "%NPMLOG%" "npm/coding-assistant copy"
     exit /b 1
 )
 robocopy "npm\runtime-sdk" "%OUT%\npm\runtime-sdk" /E /XD node_modules /NFL /NDL /NJH /NJS /NP >> "%NPMLOG%" 2>&1
@@ -372,7 +372,7 @@ rem ----------------------------------------------------------------
 rem  helpers
 rem ----------------------------------------------------------------
 :check_tools
-if defined CODEWHALE_PACKAGE_BIN goto :check_tools_skip_cargo
+if defined CODING_ASSISTANT_PACKAGE_BIN goto :check_tools_skip_cargo
 where cargo >nul 2>&1
 if errorlevel 1 (
     echo [package][ERROR] cargo not found in PATH
@@ -473,13 +473,13 @@ echo Usage: package-all.bat [target] [-o ^<output-root^>]
 echo.
 echo   target : all / runtime / cli / npm / bridges / extension   (default all)
 echo            runtime   = cli + docs + release launchers + SHA256SUMS
-echo            cli       = codewhale.exe + cod.exe only
-echo            npm       = npm/codewhale + npm/runtime-sdk wrappers
+echo            cli       = coding-assistant.exe + cod.exe only
+echo            npm       = npm/coding-assistant + npm/runtime-sdk wrappers
 echo            bridges   = integrations/* chat bridges with prod node_modules
 echo            extension = VS Code extension compile + VSIX
 echo   -o dir : output root, default ^<repo^>\release
-echo   env    : CODEWHALE_PROFILE=release^|dist (default release)
-echo            CODEWHALE_PACKAGE_BIN=prebuilt codewhale.exe (skips cargo build)
+echo   env    : CODING_ASSISTANT_PROFILE=release^|dist (default release)
+echo            CODING_ASSISTANT_PACKAGE_BIN=prebuilt coding-assistant.exe (skips cargo build)
 echo            SKIP_GATES=1 skips cargo fmt gate
 echo            SKIP_NPM=1 skips npm wrappers (all)
 echo            SKIP_BRIDGES=1 skips chat bridges (all)
@@ -491,7 +491,7 @@ echo Examples:
 echo   package-all.bat all
 echo   package-all.bat runtime
 echo   package-all.bat all -o "D:\packages"
-echo   set CODEWHALE_PROFILE=dist ^&^& package-all.bat runtime
+echo   set CODING_ASSISTANT_PROFILE=dist ^&^& package-all.bat runtime
 exit /b 0
 
 :usage_error

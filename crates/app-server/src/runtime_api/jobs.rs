@@ -14,13 +14,13 @@ use axum::http::StatusCode;
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 
-use codewhale_engine::runtime_threads::RuntimeThreadStore;
-use codewhale_engine::runtime_threads::job_operations::{
+use coding_assistant_engine::runtime_threads::RuntimeThreadStore;
+use coding_assistant_engine::runtime_threads::job_operations::{
     JobOperation, JobOperationRecord, JobOperationTransaction, JobOperationsBusy,
     request_fingerprint, validate_key,
 };
-use codewhale_engine::tools::shell::SharedShellManager;
-use codewhale_engine::tools::shell::{
+use coding_assistant_engine::tools::shell::SharedShellManager;
+use coding_assistant_engine::tools::shell::{
     PtyDimensions, ShellHoldError, ShellJobHold, ShellJobSnapshot, ShellLaunchNotStarted,
     ShellManager, ShellOutputChunk, ShellOutputStream, ShellResult, ShellStatus,
 };
@@ -172,7 +172,7 @@ async fn thread_manager(
     state: &RuntimeApiState,
     thread_id: &str,
     create: bool,
-) -> Result<codewhale_engine::tools::shell::SharedShellManager, ApiError> {
+) -> Result<coding_assistant_engine::tools::shell::SharedShellManager, ApiError> {
     state
         .runtime_threads
         .thread_shell_manager(thread_id, create)
@@ -322,7 +322,7 @@ pub(super) fn project_operation(
 fn observe_operation(
     store: RuntimeThreadStore,
     runtime_owner: std::sync::Weak<
-        codewhale_engine::runtime_threads::manager::RuntimeThreadManager,
+        coding_assistant_engine::runtime_threads::manager::RuntimeThreadManager,
     >,
     manager: std::sync::Weak<std::sync::Mutex<ShellManager>>,
     thread_id: String,
@@ -778,14 +778,14 @@ pub(super) async fn create_thread_job(
         )
         .await
         .map_err(|error| ApiError::forbidden(error.to_string()))?;
-    let external_backend = codewhale_sandbox::backend::SandboxKind::parse(
+    let external_backend = coding_assistant_sandbox::backend::SandboxKind::parse(
         state
             .runtime_threads
             .read_config()
             .sandbox_backend
             .as_deref()
             .unwrap_or("none"),
-    ) != Some(codewhale_sandbox::backend::SandboxKind::None);
+    ) != Some(coding_assistant_sandbox::backend::SandboxKind::None);
     if external_backend {
         return Err(ApiError::forbidden(
             "this server runs commands in an external sandbox backend, and a thread job starts a local process; run the command through the thread's shell tool instead",

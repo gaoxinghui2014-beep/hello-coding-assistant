@@ -41,7 +41,7 @@ use super::spec::{
 };
 #[cfg(unix)]
 use super::spec::{optional_u64, required_str};
-use codewhale_tools::names::{
+use coding_assistant_tools::names::{
     TERMINAL_CANCEL_NAME, TERMINAL_RESET_NAME, TERMINAL_RUN_NAME, TERMINAL_SEND_NAME,
     TERMINAL_WAIT_NAME,
 };
@@ -83,7 +83,7 @@ pub struct TerminalSession {
     /// A later narrowed posture must not reuse an unsandboxed shell.
     sandbox_confined: bool,
     /// A running process cannot adopt changed roots or network restrictions.
-    sandbox_policy: codewhale_sandbox::SandboxPolicy,
+    sandbox_policy: coding_assistant_sandbox::SandboxPolicy,
 }
 
 #[cfg(unix)]
@@ -300,9 +300,9 @@ fn durable_path(owner: &str, name: &str, workspace: &Path) -> Result<PathBuf, St
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     #[cfg(any(test, feature = "test-support"))]
-    let state_dir = workspace.join(".codewhale-test-terminal-sessions");
+    let state_dir = workspace.join(".coding-assistant-test-terminal-sessions");
     #[cfg(not(any(test, feature = "test-support")))]
-    let state_dir = codewhale_config::ensure_state_dir("terminal-sessions")
+    let state_dir = coding_assistant_config::ensure_state_dir("terminal-sessions")
         .map_err(|error| format!("failed to resolve terminal session state directory: {error}"))?;
     std::fs::create_dir_all(&state_dir)
         .map_err(|error| format!("failed to create terminal session state directory: {error}"))?;
@@ -333,22 +333,22 @@ fn load_durable(path: &Path) -> Result<Option<DurableTerminalRecord>, String> {
 fn persist_durable(path: &Path, record: &DurableTerminalRecord) -> Result<(), String> {
     let payload = serde_json::to_vec_pretty(record)
         .map_err(|error| format!("failed to encode terminal session state: {error}"))?;
-    codewhale_util::utils::write_atomic(path, &payload)
+    coding_assistant_util::utils::write_atomic(path, &payload)
         .map_err(|error| format!("failed to persist terminal session state: {error}"))
 }
 
 #[cfg(unix)]
 fn pty_lacks_required_sandbox(
-    policy: &codewhale_sandbox::SandboxPolicy,
-    applied: codewhale_sandbox::SandboxType,
+    policy: &coding_assistant_sandbox::SandboxPolicy,
+    applied: coding_assistant_sandbox::SandboxType,
 ) -> bool {
-    policy.should_sandbox() && matches!(applied, codewhale_sandbox::SandboxType::None)
+    policy.should_sandbox() && matches!(applied, coding_assistant_sandbox::SandboxType::None)
 }
 
 #[cfg(unix)]
 fn pty_sandbox_policy(
     context: &ToolContext,
-) -> Result<codewhale_sandbox::SandboxPolicy, ToolError> {
+) -> Result<coding_assistant_sandbox::SandboxPolicy, ToolError> {
     if context.sandbox_backend.is_some() {
         return Err(ToolError::not_available(
             "terminal PTY tools start a local shell, and this session runs commands in an external sandbox; run the command through the shell tool instead",
@@ -362,9 +362,9 @@ fn prepare_pty_shell(
     shell: &str,
     workspace: &std::path::Path,
     project: &std::path::Path,
-    policy: codewhale_sandbox::SandboxPolicy,
+    policy: coding_assistant_sandbox::SandboxPolicy,
     shell_manager: &crate::tools::shell::SharedShellManager,
-) -> Result<(codewhale_sandbox::ExecEnv, bool), String> {
+) -> Result<(coding_assistant_sandbox::ExecEnv, bool), String> {
     let prepared = shell_manager
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -385,7 +385,7 @@ fn prepare_pty_shell(
     if prepared.command.is_empty() {
         return Err("sandbox prepare returned an empty PTY command".to_string());
     }
-    let confined = !matches!(prepared.sandbox_type, codewhale_sandbox::SandboxType::None);
+    let confined = !matches!(prepared.sandbox_type, coding_assistant_sandbox::SandboxType::None);
     Ok((prepared, confined))
 }
 
@@ -394,7 +394,7 @@ fn create_session(
     owner: &str,
     name: &str,
     workspace: &std::path::Path,
-    policy: codewhale_sandbox::SandboxPolicy,
+    policy: coding_assistant_sandbox::SandboxPolicy,
     shell_manager: &crate::tools::shell::SharedShellManager,
 ) -> Result<SharedSession, String> {
     // Unit tests exercise the persistent-PTY contract, not a developer's
@@ -503,7 +503,7 @@ pub fn get_or_create(
     owner: &str,
     name: &str,
     workspace: &std::path::Path,
-    policy: codewhale_sandbox::SandboxPolicy,
+    policy: coding_assistant_sandbox::SandboxPolicy,
     shell_manager: &crate::tools::shell::SharedShellManager,
 ) -> Result<SharedSession, String> {
     let key = session_key(owner, name, workspace);
@@ -566,7 +566,7 @@ fn replace_registered(key: SessionKey, session: &SharedSession) -> Result<String
 #[cfg(unix)]
 fn can_reuse_under_policy(
     session: &TerminalSession,
-    policy: &codewhale_sandbox::SandboxPolicy,
+    policy: &coding_assistant_sandbox::SandboxPolicy,
 ) -> bool {
     !policy.should_sandbox() || (session.sandbox_confined && session.sandbox_policy == *policy)
 }
@@ -948,7 +948,7 @@ impl std::fmt::Display for HumanInputError {
 pub fn write_human_input(
     handle: &SharedSession,
     bytes: &[u8],
-    policy: &codewhale_sandbox::SandboxPolicy,
+    policy: &coding_assistant_sandbox::SandboxPolicy,
 ) -> Result<(), HumanInputError> {
     let mut session = handle
         .lock()
@@ -986,7 +986,7 @@ pub fn write_dock_input(
     name: &str,
     id: &str,
     bytes: &[u8],
-    policy: &codewhale_sandbox::SandboxPolicy,
+    policy: &coding_assistant_sandbox::SandboxPolicy,
 ) -> Result<(), String> {
     let handle = registered(workspace, None, Some(name), id)
         .ok_or_else(|| HumanInputError::Gone.to_string())?;
@@ -1109,7 +1109,7 @@ fn collapse_carriage_returns(line: &str) -> String {
 fn normalize_pty_text(raw: &str) -> String {
     let without_zsh = strip_zsh_prompt_marks(raw);
     let mut stripped = String::with_capacity(without_zsh.len());
-    codewhale_sanitize::sanitize::strip_ansi_into(&without_zsh, &mut stripped);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(&without_zsh, &mut stripped);
     let lf = stripped.replace("\r\n", "\n");
     let mut out = String::with_capacity(lf.len());
     for (idx, line) in lf.split('\n').enumerate() {
@@ -1146,7 +1146,7 @@ fn parse_completion_marker(raw: &str, marker: &str) -> Option<(i32, String)> {
 #[cfg(unix)]
 fn is_internal_sentinel_line(line: &str) -> bool {
     let trimmed = line.trim();
-    let Some(rest) = trimmed.strip_prefix("__CODEWHALE_TERM_") else {
+    let Some(rest) = trimmed.strip_prefix("__CODING_ASSISTANT_TERM_") else {
         return false;
     };
     if let Some((prefix, tail)) = rest.split_once("__:") {
@@ -1162,7 +1162,7 @@ fn is_internal_sentinel_line(line: &str) -> bool {
 
 #[cfg(unix)]
 fn strip_internal_scaffolding(input: &str) -> String {
-    if !input.contains("__CODEWHALE_TERM_") {
+    if !input.contains("__CODING_ASSISTANT_TERM_") {
         return input.to_string();
     }
     let has_trailing_nl = input.ends_with('\n');
@@ -1174,9 +1174,9 @@ fn strip_internal_scaffolding(input: &str) -> String {
     let mut start = 0usize;
     if let Some(wrapper_idx) = lines
         .iter()
-        .position(|line| line.contains(". /dev/fd/9 9<<'__CODEWHALE_TERM_"))
+        .position(|line| line.contains(". /dev/fd/9 9<<'__CODING_ASSISTANT_TERM_"))
         && let Some(rel_end) = lines[wrapper_idx + 1..].iter().position(|line| {
-            line.contains("__CODEWHALE_TERM_") && line.trim_end().ends_with("SOURCE")
+            line.contains("__CODING_ASSISTANT_TERM_") && line.trim_end().ends_with("SOURCE")
         })
     {
         start = wrapper_idx + 1 + rel_end + 1;
@@ -1184,7 +1184,7 @@ fn strip_internal_scaffolding(input: &str) -> String {
     let mut end = lines.len();
     if let Some(rel_sentinel) = lines[start..].iter().rposition(|line| {
         let trimmed = line.trim();
-        trimmed.starts_with("__CODEWHALE_TERM_")
+        trimmed.starts_with("__CODING_ASSISTANT_TERM_")
             && trimmed.contains("__:")
             && is_internal_sentinel_line(trimmed)
     }) {
@@ -1194,9 +1194,9 @@ fn strip_internal_scaffolding(input: &str) -> String {
         .iter()
         .copied()
         .filter(|line| {
-            !(line.contains(". /dev/fd/9 9<<'__CODEWHALE_TERM_")
-                || (line.contains("__cw_status=") && line.contains("__CODEWHALE_TERM_"))
-                || (line.contains("heredoc>") && line.contains("__CODEWHALE_TERM_"))
+            !(line.contains(". /dev/fd/9 9<<'__CODING_ASSISTANT_TERM_")
+                || (line.contains("__cw_status=") && line.contains("__CODING_ASSISTANT_TERM_"))
+                || (line.contains("heredoc>") && line.contains("__CODING_ASSISTANT_TERM_"))
                 || is_internal_sentinel_line(line))
         })
         .collect();
@@ -1247,11 +1247,11 @@ fn start_command(session: &mut TerminalSession, command: &str) -> Result<(), Str
         return Err("terminal session already has a running foreground command".to_string());
     }
     let id = Uuid::new_v4().simple().to_string();
-    let marker = format!("__CODEWHALE_TERM_{id}__");
+    let marker = format!("__CODING_ASSISTANT_TERM_{id}__");
     let start_marker = format!("{marker}START");
     let delimiter = format!("{marker}SOURCE");
     let wrapped = format!(
-        "printf '\\n__CODEWHALE_TERM_%s__START\\n' '{id}'; . /dev/fd/9 9<<'{delimiter}'; __cw_status=$?; printf '\\n__CODEWHALE_TERM_%s__:%s:%s\\n' '{id}' \"$__cw_status\" \"$PWD\"\n{command}\n{delimiter}\n"
+        "printf '\\n__CODING_ASSISTANT_TERM_%s__START\\n' '{id}'; . /dev/fd/9 9<<'{delimiter}'; __cw_status=$?; printf '\\n__CODING_ASSISTANT_TERM_%s__:%s:%s\\n' '{id}' \"$__cw_status\" \"$PWD\"\n{command}\n{delimiter}\n"
     );
     write_bytes(session, wrapped.as_bytes())
         .map_err(|error| format!("PTY write failed: {error}"))?;
@@ -1273,7 +1273,7 @@ fn write_completion_sentinel(
     status: i32,
 ) -> Result<(), String> {
     let sentinel = format!(
-        "__cw_status={status}; printf '\\n__CODEWHALE_TERM_%s__:%s:%s\\n' '{id}' \"$__cw_status\" \"$PWD\"\n"
+        "__cw_status={status}; printf '\\n__CODING_ASSISTANT_TERM_%s__:%s:%s\\n' '{id}' \"$__cw_status\" \"$PWD\"\n"
     );
     write_bytes(session, sentinel.as_bytes()).map_err(|error| format!("PTY write failed: {error}"))
 }
@@ -1490,7 +1490,7 @@ fn shell_allowed(context: &ToolContext, name: &str) -> Result<(), ToolError> {
     if matches!(
         name,
         TERMINAL_RUN_NAME | TERMINAL_SEND_NAME | TERMINAL_RESET_NAME
-    ) && context.shell_policy != codewhale_agent_contract::worker_profile::ShellPolicy::Full
+    ) && context.shell_policy != coding_assistant_agent_contract::worker_profile::ShellPolicy::Full
     {
         return Err(ToolError::permission_denied(
             "Persistent terminal execution and input require full shell permission.",
@@ -1818,7 +1818,7 @@ mod tests {
                 OWNER,
                 name,
                 self.path(),
-                codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
                 &test_shell_manager(),
             )
             .unwrap()
@@ -1869,7 +1869,7 @@ mod tests {
                 OWNER,
                 name,
                 std::path::Path::new("/tmp"),
-                codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
                 &test_shell_manager(),
             )
         });
@@ -1881,7 +1881,7 @@ mod tests {
                 OWNER,
                 name,
                 std::path::Path::new("/tmp"),
-                codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
                 &test_shell_manager(),
             )
         });
@@ -2028,7 +2028,7 @@ mod tests {
             OWNER,
             "test-reset",
             std::path::Path::new("/tmp"),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .unwrap();
@@ -2120,12 +2120,12 @@ mod tests {
     #[test]
     fn narrowed_posture_without_a_backend_fails_closed() {
         assert!(pty_lacks_required_sandbox(
-            &codewhale_sandbox::SandboxPolicy::read_only(),
-            codewhale_sandbox::SandboxType::None,
+            &coding_assistant_sandbox::SandboxPolicy::read_only(),
+            coding_assistant_sandbox::SandboxType::None,
         ));
         assert!(!pty_lacks_required_sandbox(
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
-            codewhale_sandbox::SandboxType::None,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxType::None,
         ));
     }
 
@@ -2135,7 +2135,7 @@ mod tests {
             "/bin/sh",
             Path::new("/tmp"),
             Path::new("/tmp"),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .expect("full access may start a PTY");
@@ -2155,7 +2155,7 @@ mod tests {
             "another-thread",
             "shared-name",
             first_workspace.path(),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .unwrap();
@@ -2211,7 +2211,7 @@ mod tests {
             "shared-name",
             &first_id,
             b"printf wrong-workspace\n",
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap_err();
         assert!(error.contains("reset"), "{error}");
@@ -2231,7 +2231,7 @@ mod tests {
             OWNER,
             "replaceable",
             workspace.path(),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .unwrap();
@@ -2248,7 +2248,7 @@ mod tests {
             "replaceable",
             &old_id,
             b"touch stale-input-must-not-run\n",
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap_err();
         assert!(
@@ -2272,7 +2272,7 @@ mod tests {
 
     #[test]
     fn dock_and_model_reuse_refuse_changed_restricted_policies() {
-        use codewhale_sandbox::SandboxPolicy;
+        use coding_assistant_sandbox::SandboxPolicy;
         let workspace = DockWorkspace::new();
         let shell = workspace.session("posture");
         let id = shell.lock().unwrap().durable.session_id.clone();
@@ -2352,7 +2352,7 @@ mod tests {
             "exited",
             &id,
             b"must-not-run\n",
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap_err();
         assert!(error.contains("has exited"), "{error}");
@@ -2385,7 +2385,7 @@ mod tests {
             "paste-guard",
             &id,
             &[b'x'; 1024],
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap_err();
         assert!(error.contains("no input was sent"), "{error}");
@@ -2394,7 +2394,7 @@ mod tests {
             "paste-guard",
             &id,
             b"human-answer\n",
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap();
         let (done, timed_out) = wait_shared_session(&shell, Duration::from_secs(10)).unwrap();
@@ -2454,7 +2454,7 @@ mod tests {
                 "send-wait",
                 &id,
                 b"human\n",
-                &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             )?;
             Ok::<_, String>(snapshot)
         });
@@ -2496,7 +2496,7 @@ mod tests {
             "interactive",
             &id,
             b"human-answer\n",
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap();
         let (done, timed_out) = wait_shared_session(&shell, Duration::from_secs(10)).unwrap();
@@ -2547,7 +2547,7 @@ mod tests {
             "waiting",
             &id,
             &[3],
-            &codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            &coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
         )
         .unwrap();
         let (done, timed_out) = waiter.join().unwrap();
@@ -2570,7 +2570,7 @@ mod tests {
             OWNER,
             &name,
             workspace.path(),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .unwrap();
@@ -2596,7 +2596,7 @@ mod tests {
             OWNER,
             &name,
             workspace.path(),
-            codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+            coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             &test_shell_manager(),
         )
         .unwrap();
@@ -2619,7 +2619,7 @@ mod tests {
                 OWNER,
                 &name,
                 workspace.path(),
-                codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
                 &test_shell_manager(),
             )
             .unwrap();
@@ -2652,20 +2652,20 @@ mod tests {
     fn pty_run_strips_wrapper_heredoc_ansi_and_sentinel_into_clean_json() {
         let state = CommandState {
             id: "deadbeef1234".to_string(),
-            marker: "__CODEWHALE_TERM_deadbeef1234__".to_string(),
-            start_marker: "__CODEWHALE_TERM_deadbeef1234__START".to_string(),
+            marker: "__CODING_ASSISTANT_TERM_deadbeef1234__".to_string(),
+            start_marker: "__CODING_ASSISTANT_TERM_deadbeef1234__START".to_string(),
         };
         let raw_zsh = concat!(
             "\x1b]2;zsh\x07\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m     \r \r",
-            "user@host CW % \x1b[?2004hprintf '\\n__CODEWHALE_TERM_%s__START\\n' 'deadbeef1234'; ",
-            ". /dev/fd/9 9<<'__CODEWHALE_TERM_deadbeef1234__SOURCE'; __cw_status=$?; ",
-            "printf '\\n__CODEWHALE_TERM_%s__:%s:%s\\n' 'deadbeef1234' \"$__cw_status\" \"$PWD\"\x1b[?2004l\r\n",
+            "user@host CW % \x1b[?2004hprintf '\\n__CODING_ASSISTANT_TERM_%s__START\\n' 'deadbeef1234'; ",
+            ". /dev/fd/9 9<<'__CODING_ASSISTANT_TERM_deadbeef1234__SOURCE'; __cw_status=$?; ",
+            "printf '\\n__CODING_ASSISTANT_TERM_%s__:%s:%s\\n' 'deadbeef1234' \"$__cw_status\" \"$PWD\"\x1b[?2004l\r\n",
             "heredoc> \x1b[?2004hpwd && echo ok\x1b[?2004l\r\n",
-            "heredoc> \x1b[?2004h__CODEWHALE_TERM_deadbeef1234__SOURCE\x1b[?2004l\r\n",
-            "\r\n__CODEWHALE_TERM_deadbeef1234__START\r\n",
+            "heredoc> \x1b[?2004h__CODING_ASSISTANT_TERM_deadbeef1234__SOURCE\x1b[?2004l\r\n",
+            "\r\n__CODING_ASSISTANT_TERM_deadbeef1234__START\r\n",
             "\x1b]0;running\x07\x1b[32m/tmp/work\x1b[0m\r\n",
             "col1\t\x1b[1mok\x1b[0m\r\n",
-            "\r\n__CODEWHALE_TERM_deadbeef1234__:0:/tmp/work\r\n",
+            "\r\n__CODING_ASSISTANT_TERM_deadbeef1234__:0:/tmp/work\r\n",
             "\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m     \r \ruser@host CW % \x1b[?2004h"
         );
         assert_eq!(
@@ -2675,17 +2675,17 @@ mod tests {
         assert_eq!(strip_zsh_prompt_marks("é\x1b[0m🐳"), "é\x1b[0m🐳");
         let cleaned = clean_pty_output(raw_zsh, Some(&state));
         assert_eq!(cleaned, "/tmp/work\ncol1\tok\n");
-        assert!(!cleaned.contains("__CODEWHALE_TERM_"));
+        assert!(!cleaned.contains("__CODING_ASSISTANT_TERM_"));
         assert!(!cleaned.contains("heredoc>"));
         assert!(!cleaned.contains("/dev/fd/9"));
         assert!(!cleaned.contains('\x1b'));
 
         let legacy_without_start = concat!(
-            "user@host % . /dev/fd/9 9<<'__CODEWHALE_TERM_abcd__SOURCE'; __cw_status=$?; printf '\\n__CODEWHALE_TERM_abcd__:%s:%s\\n' \"$__cw_status\" \"$PWD\"\r\n",
+            "user@host % . /dev/fd/9 9<<'__CODING_ASSISTANT_TERM_abcd__SOURCE'; __cw_status=$?; printf '\\n__CODING_ASSISTANT_TERM_abcd__:%s:%s\\n' \"$__cw_status\" \"$PWD\"\r\n",
             "heredoc> pwd && echo ok\r\n",
-            "heredoc> __CODEWHALE_TERM_abcd__SOURCE\r\n",
+            "heredoc> __CODING_ASSISTANT_TERM_abcd__SOURCE\r\n",
             "/tmp/work\r\nok\r\n",
-            "\r\n__CODEWHALE_TERM_abcd__:0:/tmp/work\r\n",
+            "\r\n__CODING_ASSISTANT_TERM_abcd__:0:/tmp/work\r\n",
             "\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \ruser@host % "
         );
         assert_eq!(
@@ -2711,7 +2711,7 @@ mod tests {
         let stdout = parsed["stdout"].as_str().expect("stdout");
         assert!(stdout.contains("a\tok"), "{stdout:?}");
         assert!(stdout.contains(cwd), "{stdout:?} vs {cwd:?}");
-        assert!(!stdout.contains("__CODEWHALE_TERM_"), "{stdout:?}");
+        assert!(!stdout.contains("__CODING_ASSISTANT_TERM_"), "{stdout:?}");
         assert!(!stdout.contains("/dev/fd/9"), "{stdout:?}");
         assert!(!stdout.contains("heredoc>"), "{stdout:?}");
         assert!(!stdout.contains('\x1b'), "{stdout:?}");
@@ -2869,11 +2869,11 @@ mod tests {
     fn new_session_does_not_inherit_parent_secret_env() {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env_lock = lock_test_env();
-        let _secret = EnvVarGuard::set("CODEWHALE_TEST_PTY_SECRET", "pty-secret-value");
+        let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_PTY_SECRET", "pty-secret-value");
         let session = fresh("test-env-scrub");
         let result = run(
             &session,
-            "printf 'se''cret=%s ho''me=%s' \"${CODEWHALE_TEST_PTY_SECRET-unset}\" \"${HOME-none}\"",
+            "printf 'se''cret=%s ho''me=%s' \"${CODING_ASSISTANT_TEST_PTY_SECRET-unset}\" \"${HOME-none}\"",
             Duration::from_secs(10),
         );
         assert!(
@@ -2902,7 +2902,7 @@ mod tests {
         let workspace = DockWorkspace::new();
         let path = workspace.path();
         let manager = test_shell_manager();
-        let policy = codewhale_sandbox::SandboxPolicy::DangerFullAccess;
+        let policy = coding_assistant_sandbox::SandboxPolicy::DangerFullAccess;
         let thread = format!("thread-named-{}", Uuid::new_v4());
         let suffix = Uuid::new_v4().simple().to_string();
         let plugin_a = format!("plug-a-{suffix}");

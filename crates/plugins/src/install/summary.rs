@@ -444,7 +444,7 @@ pub fn build_summary(input: &SummaryInput<'_>) -> PluginSummary {
                 &mut clauses,
                 MSG_SERVICES_UNOFFERED,
                 format!(
-                    "this Codewhale does not offer {} to plugins",
+                    "this Coding Assistant does not offer {} to plugins",
                     and_list(&unoffered)
                 ),
             );
@@ -807,7 +807,7 @@ mod tests {
         );
         assert_eq!(
             text_of(&summary, MSG_SERVICES_UNOFFERED).unwrap(),
-            "this Codewhale does not offer remote to plugins"
+            "this Coding Assistant does not offer remote to plugins"
         );
         assert_eq!(
             text_of(&summary, MSG_SERVICES_PAUSE).unwrap(),

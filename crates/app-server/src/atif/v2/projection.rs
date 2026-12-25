@@ -1,8 +1,8 @@
 use super::{Recorder, actions, document};
-use codewhale_config::persistence::{redact_json_model_bound_secrets, redact_model_bound_secrets};
-use codewhale_core::prefix_cache::is_context_update_envelope;
-use codewhale_engine::client::CodewhaleClient;
-use codewhale_models::{
+use coding_assistant_config::persistence::{redact_json_model_bound_secrets, redact_model_bound_secrets};
+use coding_assistant_core::prefix_cache::is_context_update_envelope;
+use coding_assistant_engine::client::CodingAssistantClient;
+use coding_assistant_models::{
     ContentBlock, Message, Role,
     turn_classify::{
         is_runtime_owned_user_message, is_wire_compaction_checkpoint_message, turn_metadata_text,
@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 #[derive(Default)]
 pub(super) struct Redactor {
-    pub(super) client: Option<CodewhaleClient>,
+    pub(super) client: Option<CodingAssistantClient>,
 }
 
 impl Redactor {

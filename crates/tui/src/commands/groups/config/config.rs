@@ -3,24 +3,24 @@
 //! Every handler consumes only the `CONFIG`/`PET`/`TRUST` capability facets and
 //! returns a contract-owned `CommandResult<ConfigAction>`. No handler names
 //! `App`, `AppAction` or any concrete host type, so the whole group compiles
-//! without `codewhale-tui` and can move into `codewhale-commands` without a
+//! without `coding-assistant-tui` and can move into `coding-assistant-commands` without a
 //! circular dependency. The concrete implementations live in
 //! `crate::commands::config_main_host`, reached only through the host adapters.
 
 #[cfg(test)]
-use codewhale_command_contract::config::CommandWorkflowSummary;
-use codewhale_command_contract::config::{
+use coding_assistant_command_contract::config::CommandWorkflowSummary;
+use coding_assistant_command_contract::config::{
     CommandAccountState, CommandPetContext, CommandPetLabel, CommandWorkSurfaceContext,
     ConfigMessage, ConfigReply, TrustPathError,
 };
-use codewhale_command_contract::facets::CommandModeSelection;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts};
-use codewhale_command_contract::outcome::{ConfigAction, ConfigCommandResult};
-use codewhale_command_contract::types::{
+use coding_assistant_command_contract::facets::CommandModeSelection;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts};
+use coding_assistant_command_contract::outcome::{ConfigAction, ConfigCommandResult};
+use coding_assistant_command_contract::types::{
     CommandMode, CommandRailPanel, CommandWorkSurfacePlacement,
 };
-use codewhale_command_contract::whale_identity::{normalize_whale_color, normalize_whale_name};
-use codewhale_command_contract::workflow::render_workflow_summary;
+use coding_assistant_command_contract::whale_identity::{normalize_whale_color, normalize_whale_name};
+use coding_assistant_command_contract::workflow::render_workflow_summary;
 
 /// `/config` only: config authority plus `PRESENTATION` for its keyed messages
 /// and `PERMISSIONS` because `ask-rules` forwards to the permission-rules editor.
@@ -51,7 +51,7 @@ pub const WORK_SURFACE_CAPS: CommandCapabilities = CommandCapabilities::WORK_SUR
 /// substituted while the reply keeps `is_error == false`).
 fn to_result(
     reply: ConfigReply,
-    parts: &mut codewhale_command_contract::handler::ContextParts<'_>,
+    parts: &mut coding_assistant_command_contract::handler::ContextParts<'_>,
     prepared: &PreparedTemplates,
 ) -> ConfigCommandResult {
     let message = match reply.message {
@@ -221,7 +221,7 @@ fn render_message(message: ConfigMessage, prepared: &PreparedTemplates) -> Resul
 
 /// The complete effect-reply contract, validated before every mutation.
 const REQUIRED_TEMPLATES: &[(&str, &[&str])] =
-    codewhale_command_contract::config::EFFECT_REPLY_TEMPLATES;
+    coding_assistant_command_contract::config::EFFECT_REPLY_TEMPLATES;
 
 /// Templates `/settings` renders through the presentation shape.
 const SETTINGS_TEMPLATES: &[(&str, &[&str])] =
@@ -237,7 +237,7 @@ const AUDIT_TEMPLATES: &[(&str, &[&str])] = &[
 /// Validate required capabilities and translation templates before any effect.
 #[allow(clippy::result_large_err)]
 fn preflight(
-    parts: &mut codewhale_command_contract::handler::ContextParts<'_>,
+    parts: &mut coding_assistant_command_contract::handler::ContextParts<'_>,
 ) -> Result<PreparedTemplates, ConfigCommandResult> {
     preflight_with(parts, REQUIRED_TEMPLATES)
 }
@@ -246,7 +246,7 @@ fn preflight(
 /// validated templates so rendering cannot translate again after an effect.
 #[allow(clippy::result_large_err)]
 fn preflight_with(
-    parts: &mut codewhale_command_contract::handler::ContextParts<'_>,
+    parts: &mut coding_assistant_command_contract::handler::ContextParts<'_>,
     templates: &[(&str, &[&str])],
 ) -> Result<PreparedTemplates, ConfigCommandResult> {
     let Some(presentation) = parts.presentation.as_deref_mut() else {
@@ -671,7 +671,7 @@ pub fn connect(contexts: CommandContexts<'_>, arg: Option<&str>) -> ConfigComman
     if raw.is_empty() {
         return ConfigCommandResult::action(ConfigAction::OpenModelConnectionSetup);
     }
-    if matches!(raw, "account" | "codewhale") {
+    if matches!(raw, "account" | "coding-assistant") {
         return ConfigCommandResult::action(ConfigAction::StartAccountConnect);
     }
     let provider = (!raw.is_empty()).then_some(raw);
@@ -978,15 +978,15 @@ pub fn login(contexts: CommandContexts<'_>, arg: Option<&str>) -> ConfigCommandR
                 CommandAccountState::Unavailable(error) => format!("unavailable ({error})"),
             };
             let sign_in = if status.sign_in_open {
-                "Sign in: `codewhale login`\n"
+                "Sign in: `coding-assistant login`\n"
             } else {
                 ""
             };
             ConfigCommandResult::message(format!(
-                "Codewhale login\nAccount: {account}\nActive provider: {}\n\n\
+                "Coding Assistant login\nAccount: {account}\nActive provider: {}\n\n\
                  {sign_in}\
-                 Provider key: `codewhale auth set --provider <id>` or `/provider`\n\
-                 Sign out: `/logout` or `codewhale logout`",
+                 Provider key: `coding-assistant auth set --provider <id>` or `/provider`\n\
+                 Sign out: `/logout` or `coding-assistant logout`",
                 status.provider
             ))
         }
@@ -1092,7 +1092,7 @@ pub fn import_claude(contexts: CommandContexts<'_>, arg: Option<&str>) -> Config
     }
     if artifacts.wrote_bundle {
         message.push_str(&format!(
-            "\nPortable bundle (review, then `codewhale config import {}`): apply it there for the consent/rollback path.",
+            "\nPortable bundle (review, then `coding-assistant config import {}`): apply it there for the consent/rollback path.",
             facet.display_path(&artifacts.bundle_path)
         ));
     } else if bundle.is_some() {
@@ -1308,8 +1308,8 @@ pub fn auth(arg: Option<&str>) -> ConfigCommandResult {
 }
 
 /// Compose the `/import-claude --apply` follow-up sentence for a typed fact.
-fn render_follow_up(item: &codewhale_command_contract::config::CommandImportFollowUp) -> String {
-    use codewhale_command_contract::config::CommandImportFollowUp as FollowUp;
+fn render_follow_up(item: &coding_assistant_command_contract::config::CommandImportFollowUp) -> String {
+    use coding_assistant_command_contract::config::CommandImportFollowUp as FollowUp;
     match item {
         FollowUp::InstructionsCopied { destination } => {
             format!("Standing instructions copied to {destination}.")
@@ -1325,7 +1325,7 @@ fn render_follow_up(item: &codewhale_command_contract::config::CommandImportFoll
             destination,
         } => format!("Could not copy {source} — copy it to {destination} by hand."),
         FollowUp::HomeUnresolved => {
-            "Could not resolve the Codewhale home, so standing instructions were not copied."
+            "Could not resolve the Coding Assistant home, so standing instructions were not copied."
                 .to_string()
         }
         FollowUp::McpBlocked { name } => {
@@ -1436,10 +1436,10 @@ fn parse_notifications_rest(rest: &str) -> (NotificationsOp<'_>, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::config::{
+    use coding_assistant_command_contract::config::{
         CommandClaudeApplyOutcome, CommandClaudeArtifacts, CommandClaudePlan, CommandConfigContext,
     };
-    use codewhale_command_contract::facets::CommandPresentationContext;
+    use coding_assistant_command_contract::facets::CommandPresentationContext;
 
     #[test]
     fn missing_facets_fail_safely_with_the_inherited_error_contract() {
@@ -1698,7 +1698,7 @@ mod tests {
         }
         fn audit(
             &mut self,
-        ) -> Result<codewhale_command_contract::config::CommandConfigAuditReport, String> {
+        ) -> Result<coding_assistant_command_contract::config::CommandConfigAuditReport, String> {
             panic!("config facet touched")
         }
         fn workflow_summary(&mut self) -> CommandWorkflowSummary {
@@ -1706,7 +1706,7 @@ mod tests {
         }
         fn subagents_status(
             &mut self,
-        ) -> Result<codewhale_command_contract::config::CommandSubagentsReport, String> {
+        ) -> Result<coding_assistant_command_contract::config::CommandSubagentsReport, String> {
             panic!("config facet touched")
         }
         fn subagent(&mut self, _key: &str) -> ConfigReply {
@@ -1744,7 +1744,7 @@ mod tests {
         }
         fn show_settings(
             &mut self,
-        ) -> Result<codewhale_command_contract::config::CommandSettingsReport, String> {
+        ) -> Result<coding_assistant_command_contract::config::CommandSettingsReport, String> {
             panic!("config facet touched")
         }
         fn theme_schema(&self) -> String {
@@ -1905,37 +1905,37 @@ mod tests {
     /// Work-surface facet that rejects every setter.
     struct RejectingWorkSurface;
 
-    impl codewhale_command_contract::config::CommandWorkSurfaceContext for RejectingWorkSurface {
-        fn placement(&self) -> codewhale_command_contract::types::CommandWorkSurfacePlacement {
-            codewhale_command_contract::types::CommandWorkSurfacePlacement::Bottom
+    impl coding_assistant_command_contract::config::CommandWorkSurfaceContext for RejectingWorkSurface {
+        fn placement(&self) -> coding_assistant_command_contract::types::CommandWorkSurfacePlacement {
+            coding_assistant_command_contract::types::CommandWorkSurfacePlacement::Bottom
         }
-        fn panel(&self) -> codewhale_command_contract::types::CommandRailPanel {
-            codewhale_command_contract::types::CommandRailPanel::Tasks
+        fn panel(&self) -> coding_assistant_command_contract::types::CommandRailPanel {
+            coding_assistant_command_contract::types::CommandRailPanel::Tasks
         }
         fn effective_placement(
             &self,
-        ) -> codewhale_command_contract::types::CommandWorkSurfacePlacement {
-            codewhale_command_contract::types::CommandWorkSurfacePlacement::Bottom
+        ) -> coding_assistant_command_contract::types::CommandWorkSurfacePlacement {
+            coding_assistant_command_contract::types::CommandWorkSurfacePlacement::Bottom
         }
         fn area_present(&self) -> bool {
             true
         }
         fn panel_title(
             &self,
-            _panel: codewhale_command_contract::types::CommandRailPanel,
+            _panel: coding_assistant_command_contract::types::CommandRailPanel,
         ) -> String {
             "Tasks".to_string()
         }
         fn set_placement(
             &mut self,
-            _placement: codewhale_command_contract::types::CommandWorkSurfacePlacement,
+            _placement: coding_assistant_command_contract::types::CommandWorkSurfacePlacement,
             _persist: bool,
         ) -> ConfigReply {
             ConfigReply::error("workbar placement rejected")
         }
         fn set_panel(
             &mut self,
-            _panel: codewhale_command_contract::types::CommandRailPanel,
+            _panel: coding_assistant_command_contract::types::CommandRailPanel,
             _persist: bool,
         ) -> ConfigReply {
             ConfigReply::error("workbar panel rejected")

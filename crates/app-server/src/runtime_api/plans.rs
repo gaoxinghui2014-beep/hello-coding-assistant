@@ -26,9 +26,9 @@ use axum::extract::{Path, Query, State};
 use serde::Serialize;
 use serde_json::Value;
 
-use codewhale_engine::runtime_threads::{TurnItemLifecycleStatus, TurnItemRecord};
-use codewhale_engine::tools::plan::{PlanItemArg, PlanSnapshot};
-use codewhale_engine::tools::todo::TodoStatus;
+use coding_assistant_engine::runtime_threads::{TurnItemLifecycleStatus, TurnItemRecord};
+use coding_assistant_engine::tools::plan::{PlanItemArg, PlanSnapshot};
+use coding_assistant_engine::tools::todo::TodoStatus;
 
 use super::{ApiError, RuntimeApiState, ThreadsQuery, map_thread_err, resolve_thread_filter};
 
@@ -419,7 +419,7 @@ pub(super) async fn list_todos(
 mod tests {
     use super::*;
     use chrono::Utc;
-    use codewhale_engine::runtime_threads::TurnItemKind;
+    use coding_assistant_engine::runtime_threads::TurnItemKind;
     use serde_json::json;
 
     fn receipt(id: &str, tool: &str, input: &Value) -> TurnItemRecord {
@@ -477,7 +477,7 @@ mod tests {
         assert_eq!(revisions[1].steps.len(), 2);
         assert_eq!(
             revisions[1].steps[1].status,
-            codewhale_engine::tools::plan::StepStatus::InProgress
+            coding_assistant_engine::tools::plan::StepStatus::InProgress
         );
     }
 

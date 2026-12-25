@@ -16,22 +16,22 @@ use tempfile::TempDir;
 /// Run `model resolve` against a sealed HOME containing `config`.
 ///
 /// `env_clear` plus a temporary HOME keeps this off the real
-/// `~/.codewhale/config.toml`; the suite has written to real user state before
+/// `~/.coding-assistant/config.toml`; the suite has written to real user state before
 /// (#4831) and this test must never be the one that does it again.
 fn resolve_with_config(config: &str, args: &[&str]) -> BTreeMap<String, String> {
     let fixture = TempDir::new().expect("fixture root");
     let home = fixture.path().join("sealed-home");
-    fs::create_dir_all(home.join(".codewhale")).expect("sealed config dir");
-    fs::write(home.join(".codewhale").join("config.toml"), config).expect("seed config");
+    fs::create_dir_all(home.join(".coding-assistant")).expect("sealed config dir");
+    fs::write(home.join(".coding-assistant").join("config.toml"), config).expect("seed config");
 
-    let mut command = Command::new(codewhale_binary());
+    let mut command = Command::new(coding_assistant_binary());
     command.arg("model").arg("resolve").args(args);
     let output = command
         .env_clear()
         .env("HOME", &home)
         .env("USERPROFILE", &home)
-        .env("CODEWHALE_HOME", home.join(".codewhale"))
-        .env("CODEWHALE_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
         .output()
         .expect("run model resolve");
 
@@ -91,7 +91,7 @@ fn resolve_reports_a_provider_scoped_model_as_explicitly_configured() {
         Some("config [providers.*].model"),
         "{report:?}"
     );
-    let base = codewhale_config::ProviderKind::Zai
+    let base = coding_assistant_config::ProviderKind::Zai
         .provider()
         .default_base_url();
     let configured = format!(
@@ -136,22 +136,22 @@ fn resolve_admits_when_nothing_was_configured() {
 fn a_foreign_model_argument_cannot_switch_the_configured_provider() {
     let fixture = TempDir::new().expect("fixture root");
     let home = fixture.path().join("sealed-home");
-    fs::create_dir_all(home.join(".codewhale")).expect("sealed config dir");
+    fs::create_dir_all(home.join(".coding-assistant")).expect("sealed config dir");
     fs::write(
-        home.join(".codewhale").join("config.toml"),
+        home.join(".coding-assistant").join("config.toml"),
         "provider = \"zai\"\n\n[providers.zai]\napi_key = \"k\"\n",
     )
     .expect("seed config");
 
-    let output = Command::new(codewhale_binary())
+    let output = Command::new(coding_assistant_binary())
         .arg("model")
         .arg("resolve")
         .arg("deepseek-v4-flash")
         .env_clear()
         .env("HOME", &home)
         .env("USERPROFILE", &home)
-        .env("CODEWHALE_HOME", home.join(".codewhale"))
-        .env("CODEWHALE_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
         .output()
         .expect("run failing model resolve");
 
@@ -263,17 +263,17 @@ fn resolve_with_global_flags(
 ) -> BTreeMap<String, String> {
     let fixture = TempDir::new().expect("fixture root");
     let home = fixture.path().join("sealed-home");
-    fs::create_dir_all(home.join(".codewhale")).expect("sealed config dir");
-    fs::write(home.join(".codewhale").join("config.toml"), config).expect("seed config");
+    fs::create_dir_all(home.join(".coding-assistant")).expect("sealed config dir");
+    fs::write(home.join(".coding-assistant").join("config.toml"), config).expect("seed config");
 
-    let mut command = Command::new(codewhale_binary());
+    let mut command = Command::new(coding_assistant_binary());
     command.args(global).arg("model").arg("resolve").args(args);
     let output = command
         .env_clear()
         .env("HOME", &home)
         .env("USERPROFILE", &home)
-        .env("CODEWHALE_HOME", home.join(".codewhale"))
-        .env("CODEWHALE_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
         .output()
         .expect("run model resolve");
 
@@ -291,7 +291,7 @@ fn resolve_with_global_flags(
         .collect()
 }
 
-/// v0.9.1 kimi-k3 dogfood report: `codewhale --provider moonshot --model kimi-k3 model resolve`
+/// v0.9.1 kimi-k3 dogfood report: `coding-assistant --provider moonshot --model kimi-k3 model resolve`
 /// reported `kimi-k2.7-code`. The top-level flags are the route this process
 /// is on, not a hypothetical, so the diagnostic has to answer with the runtime
 /// resolution instead of re-deriving a registry default and ignoring `--model`.
@@ -499,11 +499,11 @@ fn explicit_glm_5_2_selection_survives_the_default_move() {
     );
 }
 
-fn codewhale_binary() -> PathBuf {
-    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_codewhale").filter(|v| !v.is_empty()) {
+fn coding_assistant_binary() -> PathBuf {
+    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_coding-assistant").filter(|v| !v.is_empty()) {
         return PathBuf::from(path);
     }
-    if let Some(path) = option_env!("CARGO_BIN_EXE_codewhale") {
+    if let Some(path) = option_env!("CARGO_BIN_EXE_coding-assistant") {
         return PathBuf::from(path);
     }
 
@@ -512,7 +512,7 @@ fn codewhale_binary() -> PathBuf {
     if path.ends_with("deps") {
         path.pop();
     }
-    path.push(format!("codewhale{}", std::env::consts::EXE_SUFFIX));
+    path.push(format!("coding-assistant{}", std::env::consts::EXE_SUFFIX));
     path
 }
 

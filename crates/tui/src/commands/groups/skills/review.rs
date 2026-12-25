@@ -4,9 +4,9 @@
 //! discovery + side effects (`CommandSkillGroupContext::run_review`); the
 //! portable handler composes the exact error text and the `SendMessage` action.
 
-use codewhale_command_contract::facets::{CommandSkillGroupContext, ReviewOutcome};
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::facets::{CommandSkillGroupContext, ReviewOutcome};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 use crate::tui::app::AppAction;
@@ -36,7 +36,7 @@ impl RegisterCommand<CommandResult> for ReviewCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP,
             handler: review_contextual,
         }
     }
@@ -76,7 +76,7 @@ fn review(group: &mut dyn CommandSkillGroupContext, arg: Option<&str>) -> Comman
         }) => {
             let warnings = warnings_suffix(&warnings);
             CommandResult::error(format!(
-                "Review skill not found in {} or {}. Create ~/.codewhale/skills/review/SKILL.md.{}",
+                "Review skill not found in {} or {}. Create ~/.coding-assistant/skills/review/SKILL.md.{}",
                 skills_dir, global_dir, warnings
             ))
         }
@@ -87,7 +87,7 @@ fn review(group: &mut dyn CommandSkillGroupContext, arg: Option<&str>) -> Comman
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::{
+    use coding_assistant_command_contract::facets::{
         CommandApprovalState, RemoteRegistryOutcome, SkillActivationError, SkillMutationReceipt,
         SkillRecommendation, SkillSyncOutcome, SkillTargetScope, SnapshotEntry,
     };
@@ -110,13 +110,13 @@ mod tests {
     impl CommandSkillGroupContext for FakeSkillGroup {
         fn skill_registry_projection(
             &self,
-        ) -> codewhale_command_contract::facets::SkillRegistryProjection {
+        ) -> coding_assistant_command_contract::facets::SkillRegistryProjection {
             unimplemented!("not used by review tests")
         }
         fn activate_skill(
             &mut self,
             _name: &str,
-        ) -> Result<codewhale_command_contract::facets::SkillActivationOutcome, SkillActivationError>
+        ) -> Result<coding_assistant_command_contract::facets::SkillActivationOutcome, SkillActivationError>
         {
             unimplemented!("not used by review tests")
         }
@@ -196,7 +196,7 @@ mod tests {
         let mut group = FakeSkillGroup::ready();
         group.review = Ok(ReviewOutcome::NotFound {
             skills_dir: "/ws/skills".to_string(),
-            global_dir: "/home/u/.codewhale/skills".to_string(),
+            global_dir: "/home/u/.coding-assistant/skills".to_string(),
             warnings: vec!["one warning".to_string()],
         });
         let result = review(&mut group, Some("file.rs"));
@@ -204,7 +204,7 @@ mod tests {
         let msg = result.message.unwrap();
         assert!(
             msg.contains(
-                "Review skill not found in /ws/skills or /home/u/.codewhale/skills. Create ~/.codewhale/skills/review/SKILL.md."
+                "Review skill not found in /ws/skills or /home/u/.coding-assistant/skills. Create ~/.coding-assistant/skills/review/SKILL.md."
             ),
             "{msg}"
         );

@@ -5,7 +5,7 @@
   "description": "Test fixture: tries to provide the core approval service and must fail activation.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

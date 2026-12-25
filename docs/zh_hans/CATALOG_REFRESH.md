@@ -5,7 +5,7 @@
 > 2026-10-06 补齐 reviewed 元数据的唯一 owner 与退役缓存边界。
 > 2026-11-06 补齐运行期间刷新、Runtime API 和模型选择器更新路径。
 
-Codewhale 如何让模型元数据保持最新：哪些部分已经自动更新，哪些要人工维护，
+Coding Assistant 如何让模型元数据保持最新：哪些部分已经自动更新，哪些要人工维护，
 以及定时目录任务该做什么、不该做什么。
 
 相关文档：[`MODELS_AND_PROVIDERS.md`](../MODELS_AND_PROVIDERS.md)（模型 ID 解析、各提供商 `models` 命名规则与签名 `registry.json` 更新的唯一 owner 文档）、[`PROVIDERS.md`](./PROVIDERS.md)、
@@ -18,7 +18,7 @@ RFC [`rfcs/UNIFIED_PROVIDER_LOGIN.md`](../rfcs/UNIFIED_PROVIDER_LOGIN.md)。
 | 问题 | 回答 |
 |---|---|
 | 用户想刷新模型，需要一个专门的模型吗？ | **不需要。** |
-| Codewhale 会自动更新公开的模型目录吗？ | **会，在运行时更新**，数据来自 [Models.dev](https://models.dev/catalog.json)，TTL 约 24 小时。 |
+| Coding Assistant 会自动更新公开的模型目录吗？ | **会，在运行时更新**，数据来自 [Models.dev](https://models.dev/catalog.json)，TTL 约 24 小时。 |
 | 离线内置种子会自动刷新吗？ | **会，通过 PR。** `.github/workflows/catalog-refresh.yml` 每天运行，重新生成种子并打开一个 PR，由维护者审阅合并，不会直接推送到 `main`。手工改动仍会被 CI 拒绝（`seed render --check`）。 |
 | 应该让 LLM 重写目录 JSON 吗？ | **不要。** 数据摄取是确定性的公开 JSON。LLM 能*审阅* PR，不能当事实来源。 |
 
@@ -31,24 +31,24 @@ RFC [`rfcs/UNIFIED_PROVIDER_LOGIN.md`](../rfcs/UNIFIED_PROVIDER_LOGIN.md)。
 ```
 0 bundled Models.dev
 10 live Models.dev
-12 Codewhale corrections (applied to layers 0 and 10 as they load)
+12 Coding Assistant corrections (applied to layers 0 and 10 as they load)
 15 verified cloud facts (optional, off by default)
 20 exact provider-owned live roster
-25 Codewhale account roster
+25 Coding Assistant account roster
 30 config.toml
 40 user overrides
 policy DENY (final)
 ```
 
-Codewhale 修正（corrections）存放在 `crates/config/assets/catalog_corrections.json`。
+Coding Assistant 修正（corrections）存放在 `crates/config/assets/catalog_corrections.json`。
 它们是云事实 `ModelFact` 形状的字段补丁，由同一套补丁代码应用到每一行
 Models.dev 数据上——离线种子和实时刷新都一样——所以修正在每个安装上都成立。
-当某条上游事实本身正确、但对某条 Codewhale 路由有误导性时，就用修正：
+当某条上游事实本身正确、但对某条 Coding Assistant 路由有误导性时，就用修正：
 `pricing_withheld`（填写原因）会清除价格，让该路由把价格报告为未知，用于
 目录无法区分的分级费率、套餐配额和计费表面；`max_output` 等其他字段用于修补
 上限。每一条都带有原因。修正只修补已存在的行，从不新增或隐藏行，已签名的
 云事实仍然可以覆盖它们。被修正的行保留自己的来源；由修正决定的价格，其价格
-来源报告为 `CatalogSource::CodewhaleBundled`。不要为了压住某个值而手改离线
+来源报告为 `CatalogSource::CodingAssistantBundled`。不要为了压住某个值而手改离线
 种子：实时刷新会替换种子里的那一行，这样的压制只在离线时有效。
 
 云事实沿用现有的编译器和 provider lake，详见
@@ -75,7 +75,7 @@ Models.dev 数据上——离线种子和实时刷新都一样——所以修正
 | 编译 + 来源 | `crates/config/src/catalog.rs` | 有序来源、独立的价格来源、policy deny、id 归一化 |
 | provider lake 合并 | `crates/engine/src/provider_lake.rs` | 共享目录投影，提供商权威严格限定在路由范围内 |
 | 离线种子资产 | `crates/config/assets/models_dev.bundled.json` | 仅作紧凑的离线兜底（`_meta.role` 已注明） |
-| Codewhale 修正 | `crates/config/assets/catalog_corrections.json` | 应用到每一行 Models.dev 数据的字段补丁（`crates/config/src/catalog/corrections.rs`） |
+| Coding Assistant 修正 | `crates/config/assets/catalog_corrections.json` | 应用到每一行 Models.dev 数据的字段补丁（`crates/config/src/catalog/corrections.rs`） |
 | 校验脚本 | `scripts/catalog/catalog_models_dev.py` | 不含密钥的抓取/校验试运行（#4117） |
 | 脚本测试 | `scripts/catalog/catalog_models_dev_test.py` | 离线结构/脱敏检查 |
 
@@ -87,8 +87,8 @@ TUI/运行时启动时（且未被禁用）：
 
 1. 若**磁盘缓存**存在，先用它预填模型选择器（哪怕缓存已过期）。
 2. 缓存缺失或超过 **24 小时**时，在**后台抓取** Models.dev
-   （15 秒超时、显式的 Codewhale user-agent、**不带任何凭据**）。
-3. 成功时：原子写入 `~/.codewhale/catalog/models-dev-catalog.json`，
+   （15 秒超时、显式的 Coding Assistant user-agent、**不带任何凭据**）。
+3. 成功时：原子写入 `~/.coding-assistant/catalog/models-dev-catalog.json`，
    并把结果行以 `CatalogSource::ModelsDevLive` 发布到 ProviderLake——第 10 层，
    不带端点指纹。Models.dev 是描述模型的公开目录，所以刷新出来的行，和它
    取代的第 0 层种子一视同仁，仍然可以被第 15 层修正。`CatalogSource::Live`
@@ -138,15 +138,15 @@ POST /v1/providers/{id}/models/refresh?force_catalog=true
 
 | 变量 | 作用 |
 |---|---|
-| `CODEWHALE_MODELS_DEV_URL` | 覆盖基础 URL 或完整的 `*.json` 目录 URL |
-| `CODEWHALE_MODELS_DEV_PATH` | 从本地文件加载目录；跳过网络 |
-| `CODEWHALE_DISABLE_MODELS_DEV_FETCH` | 真值 → 永不访问网络（`1` / `true` / `yes` / `on`） |
+| `CODING_ASSISTANT_MODELS_DEV_URL` | 覆盖基础 URL 或完整的 `*.json` 目录 URL |
+| `CODING_ASSISTANT_MODELS_DEV_PATH` | 从本地文件加载目录；跳过网络 |
+| `CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH` | 真值 → 永不访问网络（`1` / `true` / `yes` / `on`） |
 
 默认值：
 
 - 目录 URL：`https://models.dev/catalog.json`
 - TTL：`24 * 60 * 60` 秒（`DEFAULT_MODELS_DEV_TTL_SECS`）
-- 缓存文件名：Codewhale `catalog` 状态目录下的 `models-dev-catalog.json`
+- 缓存文件名：Coding Assistant `catalog` 状态目录下的 `models-dev-catalog.json`
 
 暴露给界面 / 状态标签的新鲜度取值：`bundled` | `live` | `stale` | `failed`。
 
@@ -201,14 +201,14 @@ CI 会运行 `seed render --check`，出现任何差异都会失败。
 
 | 文件 | 内容 | 由谁编辑 |
 |---|---|---|
-| `scripts/catalog/models_dev_seed.toml` | 要携带哪些上游行，以及它们的 Codewhale 提供商 id、线协议 id、默认值、规范关联，还有少数上游没有列出的人工整理行 | 人工，经审阅 |
+| `scripts/catalog/models_dev_seed.toml` | 要携带哪些上游行，以及它们的 Coding Assistant 提供商 id、线协议 id、默认值、规范关联，还有少数上游没有列出的人工整理行 | 人工，经审阅 |
 | `scripts/catalog/models_dev_seed.lock.json` | 被引用的上游行（已按允许列表过滤），以及来源 URL、抓取时间和 sha256 | 只由 `seed lock` 写入 |
 | `crates/config/assets/catalog_corrections.json` | 有意的压制：扣留的价格、收紧的上限、推理控制 | 人工，经审阅；在线时同样生效 |
 | `crates/config/assets/catalog_corrections.json` 的 `reviewed` | 保留来源的固有事实、限定范围别名、补全引用、公开标签/源码支持日期、纯路由事实与参考价格 | 人工审查；保留来源回执 |
 | `crates/config/assets/models_dev.bundled.json` | 渲染种子（不含 reviewed 事实，它们只在 `catalog_corrections.json` 中） | 只由 `seed render` 写入 |
 
 spec 只负责选择和映射；它不能写出与上游不一致的值（未知的键会被拒绝）。
-如果某个上游值对某条 Codewhale 路由不对，就加一条修正。修正对种子和实时行都生效；
+如果某个上游值对某条 Coding Assistant 路由不对，就加一条修正。修正对种子和实时行都生效；
 仅靠手改种子实现的压制，会在第一次实时刷新时消失。
 
 1. `python3 scripts/catalog/catalog_models_dev.py seed lock --dry-run` 打印审阅报告：
@@ -243,8 +243,8 @@ cron 或手动触发
   → 推送 `catalog-refresh` 分支，并打开或更新唯一的 PR
 ```
 
-PR 用 GitHub App 安装令牌创建，凭据来自 `vars.CODEWHALE_APP_ID` 和
-`secrets.CODEWHALE_APP_PRIVATE_KEY`（与 `codewhale-review.yml` 相同）。
+PR 用 GitHub App 安装令牌创建，凭据来自 `vars.CODING_ASSISTANT_APP_ID` 和
+`secrets.CODING_ASSISTANT_APP_PRIVATE_KEY`（与 `coding-assistant-review.yml` 相同）。
 PR 上不会运行测试套件：请在 `catalog-refresh` 分支的最新提交上手动触发 `ci.yml`，
 再把该提交快进到 `main`。令牌只有 contents 和 pull-request 写权限。工作流只由 `schedule` 和
 `workflow_dispatch` 触发，不使用 `pull_request_target`，也不在 fork 上运行。
@@ -277,7 +277,7 @@ stepfun。符合条件的行需要有 `release_date`、上下文上限、工具�
 
 - 网站不会自行部署。PR 合入 `main` 后，Worker 每 6 小时的 facts-drift 任务会读到新数据
   （生产环境需要 `GITHUB_TOKEN`），部署仍是手动触发 `web.yml`。
-- 需要在本仓库安装 GitHub App（`CODEWHALE_APP_ID`、`CODEWHALE_APP_PRIVATE_KEY`），并授予
+- 需要在本仓库安装 GitHub App（`CODING_ASSISTANT_APP_ID`、`CODING_ASSISTANT_APP_PRIVATE_KEY`），并授予
   contents 与 pull-request 写权限；否则第一步就会失败，不会有任何提议。
 - 发现只依据 id 和 models.dev 元数据，无法判断厂商是否已向 API 用户开放；上游错误的
   日期或上限会变成我们的行，需要人对照厂商文档审阅。`/model` 选择别名、参考价格、
@@ -324,7 +324,7 @@ LLM 至多是目录 PR 的可选**审阅者**，不适合当目录 JSON 的**事
 ## 认证说明（Claude / Anthropic）
 
 刷新 Anthropic 的模型**目录**不需要 Claude Pro/Max OAuth。Models.dev 是公开的。
-Codewhale 的 Anthropic 路由在推理时仍**基于 API 密钥**（`ANTHROPIC_API_KEY`）。
+Coding Assistant 的 Anthropic 路由在推理时仍**基于 API 密钥**（`ANTHROPIC_API_KEY`）。
 不要把目录自动化和订阅制 OAuth 或 Claude Code 的身份请求头绑在一起。
 
 ---
@@ -333,8 +333,8 @@ Codewhale 的 Anthropic 路由在推理时仍**基于 API 密钥**（`ANTHROPIC_
 
 - [ ] 正在运行的安装：确认网络未被阻断；厂商大发布后可选执行
       `/model refresh`。
-- [ ] 离线 / CI 封闭环境：设置 `CODEWHALE_DISABLE_MODELS_DEV_FETCH=1`，
-      或把 `CODEWHALE_MODELS_DEV_PATH` 指向测试夹具。
+- [ ] 离线 / CI 封闭环境：设置 `CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH=1`，
+      或把 `CODING_ASSISTANT_MODELS_DEV_PATH` 指向测试夹具。
 - [ ] 发布前：运行 `seed lock --dry-run`，看离线种子与 Models.dev 漂移了多少；
       如有必要，通过 PR 重新 lock。扫一眼 `PROVIDERS.md` 里已知的漂移。
 - [ ] Models.dev 新增了某个你默认发布的主要系列之后：把种子 PR 和
@@ -349,7 +349,7 @@ Codewhale 的 Anthropic 路由在推理时仍**基于 API 密钥**（`ANTHROPIC_
 - 内置种子降级（不再与实时数据争夺权威）：#4188
 - 目录自动化脚本（校验 / 试运行）：#4117
 - 生成的离线种子与运行时修正：#6396
-- 更细的元数据清单与漂移列表：`codewhale-ops` 仓库
+- 更细的元数据清单与漂移列表：`coding-assistant-ops` 仓库
 
 ### 已退役的无范围元数据读取器
 

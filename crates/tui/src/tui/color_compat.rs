@@ -16,11 +16,11 @@ use ratatui::{
     layout::{Position, Size},
 };
 
-use codewhale_palette::{self as palette, ColorDepth, PaletteMode, ThemeId, UiTheme};
-use codewhale_tui_kit::osc8;
+use coding_assistant_palette::{self as palette, ColorDepth, PaletteMode, ThemeId, UiTheme};
+use coding_assistant_tui_kit::osc8;
 
-const RENDER_DEBUG_ENV: &str = "CODEWHALE_TUI_DEBUG";
-const ASCII_SAFE_ENV: &str = "CODEWHALE_ASCII_SAFE";
+const RENDER_DEBUG_ENV: &str = "CODING_ASSISTANT_TUI_DEBUG";
+const ASCII_SAFE_ENV: &str = "CODING_ASSISTANT_ASCII_SAFE";
 const RENDER_DEBUG_SAMPLE_LIMIT: usize = 24;
 
 #[derive(Debug)]
@@ -100,8 +100,8 @@ impl<W: Write> ColorCompatBackend<W> {
     /// Immutable frame input from this backend's already negotiated facts.
     /// Unknown terminal background stays unknown; an explicitly painted pane
     /// may separately establish its own known ground at the finishing boundary.
-    pub(crate) fn native_ocean_caps(&self) -> codewhale_ratatui::Caps {
-        use codewhale_ratatui::{Caps, color::ColorDepth as NativeDepth, detect::Appearance};
+    pub(crate) fn native_ocean_caps(&self) -> coding_assistant_ratatui::Caps {
+        use coding_assistant_ratatui::{Caps, color::ColorDepth as NativeDepth, detect::Appearance};
         Caps {
             depth: match self.depth {
                 ColorDepth::Monochrome => NativeDepth::Monochrome,
@@ -112,7 +112,7 @@ impl<W: Write> ColorCompatBackend<W> {
             ascii: self.ascii_safe,
             appearance: self
                 .detected_background
-                .and_then(codewhale_ratatui::detect::appearance_for_background)
+                .and_then(coding_assistant_ratatui::detect::appearance_for_background)
                 .unwrap_or(Appearance::Unknown),
         }
     }
@@ -310,7 +310,7 @@ impl RenderDebugLog {
             return None;
         }
 
-        let log_dir = codewhale_runtime::runtime_log::log_directory()?;
+        let log_dir = coding_assistant_runtime::runtime_log::log_directory()?;
         if let Err(err) = fs::create_dir_all(&log_dir) {
             tracing::debug!(?err, "failed to create TUI render debug log directory");
             return None;
@@ -360,7 +360,7 @@ pub(crate) fn ascii_safe_enabled() -> bool {
     env_flag_enabled(std::env::var(ASCII_SAFE_ENV).ok().as_deref())
 }
 
-/// Narrow every CodeWhale-authored decorative glyph to a semantic ASCII
+/// Narrow every CodingAssistant-authored decorative glyph to a semantic ASCII
 /// alternative. Scope is deliberate: box drawing, block elements (whale
 /// mark, meters, rails), braille state markers, geometric role/state marks,
 /// arrows, and typographic chrome. Language text — CJK labels, accented
@@ -371,12 +371,12 @@ pub(crate) fn adapt_cell_symbol_for_ascii(cell: &mut Cell) {
     // working/verifying frame to one glyph.
     let mut chars = cell.symbol().chars();
     if let (Some(ch), None) = (chars.next(), chars.next())
-        && let Some(replacement) = codewhale_tui_kit::glyphs::braille_ascii_fallback(ch)
+        && let Some(replacement) = coding_assistant_tui_kit::glyphs::braille_ascii_fallback(ch)
     {
         cell.set_symbol(replacement);
         return;
     }
-    if let Some(replacement) = codewhale_tui_kit::glyphs::ascii_fallback(cell.symbol()) {
+    if let Some(replacement) = coding_assistant_tui_kit::glyphs::ascii_fallback(cell.symbol()) {
         cell.set_symbol(replacement);
     }
 }
@@ -503,10 +503,10 @@ pub(crate) fn adapt_cell_colors(
 pub(crate) fn project_ocean_ink(
     cell: &Cell,
     water: ratatui::style::Color,
-    depth: codewhale_ratatui::color::ColorDepth,
+    depth: coding_assistant_ratatui::color::ColorDepth,
     theme: &UiTheme,
 ) -> ratatui::style::Color {
-    use codewhale_ratatui::color::ColorDepth as NativeDepth;
+    use coding_assistant_ratatui::color::ColorDepth as NativeDepth;
     let depth = match depth {
         NativeDepth::Monochrome => ColorDepth::Monochrome,
         NativeDepth::Ansi16 => ColorDepth::Ansi16,
@@ -1021,7 +1021,7 @@ mod tests {
 
         let log_path = tmp
             .path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("logs")
             .join("tui-render.log");
         let body = fs::read_to_string(log_path).expect("render debug log");
@@ -1076,7 +1076,7 @@ mod tests {
 
     #[test]
     fn osc8_open_close_bracket_only_their_region_cells() {
-        use codewhale_tui_kit::osc8::LinkRegion;
+        use coding_assistant_tui_kit::osc8::LinkRegion;
 
         // Baseline: identical cells, no link regions.
         let baseline_writer = SharedWriter::default();
@@ -1090,7 +1090,7 @@ mod tests {
         let baseline_out = String::from_utf8_lossy(&baseline_capture.borrow()).to_string();
 
         // Linked render: columns 2..=3 ("CD") carry one link region.
-        codewhale_tui_kit::osc8::set_frame_links(vec![LinkRegion {
+        coding_assistant_tui_kit::osc8::set_frame_links(vec![LinkRegion {
             row: 0,
             col_start: 2,
             col_end: 3,
@@ -1126,9 +1126,9 @@ mod tests {
 
         // Visible glyph stream is unchanged by link insertion.
         let mut baseline_visible = String::new();
-        codewhale_sanitize::sanitize::strip_ansi_into(&baseline_out, &mut baseline_visible);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(&baseline_out, &mut baseline_visible);
         let mut linked_visible = String::new();
-        codewhale_sanitize::sanitize::strip_ansi_into(&out, &mut linked_visible);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(&out, &mut linked_visible);
         assert_eq!(
             baseline_visible, linked_visible,
             "link emission must not move or alter visible cells"
@@ -1137,9 +1137,9 @@ mod tests {
 
     #[test]
     fn osc8_two_regions_link_to_their_own_targets() {
-        use codewhale_tui_kit::osc8::LinkRegion;
+        use coding_assistant_tui_kit::osc8::LinkRegion;
 
-        codewhale_tui_kit::osc8::set_frame_links(vec![
+        coding_assistant_tui_kit::osc8::set_frame_links(vec![
             LinkRegion {
                 row: 0,
                 col_start: 0,
@@ -1190,7 +1190,7 @@ mod tests {
     /// altering the visible byte stream.
     #[test]
     fn osc8_metadata_feeds_backend_for_every_wrapped_url_chunk() {
-        use codewhale_tui_kit::{markdown_render, osc8};
+        use coding_assistant_tui_kit::{markdown_render, osc8};
         use ratatui::buffer::Buffer;
         use ratatui::layout::Rect;
         use ratatui::style::Style;
@@ -1286,9 +1286,9 @@ mod tests {
 
         let baseline_out = String::from_utf8_lossy(&baseline_capture.borrow()).to_string();
         let mut baseline_visible = String::new();
-        codewhale_sanitize::sanitize::strip_ansi_into(&baseline_out, &mut baseline_visible);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(&baseline_out, &mut baseline_visible);
         let mut linked_visible = String::new();
-        codewhale_sanitize::sanitize::strip_ansi_into(&out, &mut linked_visible);
+        coding_assistant_sanitize::sanitize::strip_ansi_into(&out, &mut linked_visible);
         assert_eq!(
             linked_visible, baseline_visible,
             "OSC 8 insertion must not move or alter any rendered cell"

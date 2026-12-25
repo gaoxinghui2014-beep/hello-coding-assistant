@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
-use codewhale_models::{ContentBlock, Message, Role};
-use codewhale_util::files::WorkspaceFile;
+use coding_assistant_models::{ContentBlock, Message, Role};
+use coding_assistant_util::files::WorkspaceFile;
 use serde::Deserialize;
 use serde_json::Value;
 use std::io::Read;
@@ -27,8 +27,8 @@ pub(super) struct RequestNudge {
 }
 
 pub(super) fn relative_path(agent_id: &str) -> PathBuf {
-    let digest = codewhale_runtime::hashing::sha256_hex(agent_id.as_bytes());
-    Path::new(".codewhale/state/subagent-transcripts").join(format!("{digest}.jsonl"))
+    let digest = coding_assistant_runtime::hashing::sha256_hex(agent_id.as_bytes());
+    Path::new(".coding-assistant/state/subagent-transcripts").join(format!("{digest}.jsonl"))
 }
 
 pub(super) async fn load(state_root: &Path, id: &str) -> Result<Transcript> {
@@ -38,10 +38,10 @@ pub(super) async fn load(state_root: &Path, id: &str) -> Result<Transcript> {
         let relative = relative_path(&id);
         #[cfg(windows)]
         {
-            let app_dir = codewhale_config::CODEWHALE_APP_DIR;
+            let app_dir = coding_assistant_config::CODING_ASSISTANT_APP_DIR;
             let state_dir = state_root.join(app_dir);
             if std::fs::symlink_metadata(&state_dir).is_ok_and(|metadata| {
-                codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+                coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
             }) {
                 let file = WorkspaceFile::open_resolved_root(
                     &state_dir,
@@ -116,7 +116,7 @@ fn read(file: WorkspaceFile, id: &str) -> Result<Transcript> {
 }
 
 fn fingerprint(messages: &[Message]) -> Result<String> {
-    Ok(codewhale_runtime::hashing::sha256_hex(serde_json::to_vec(
+    Ok(coding_assistant_runtime::hashing::sha256_hex(serde_json::to_vec(
         messages,
     )?))
 }
@@ -131,15 +131,15 @@ fn fork_prefix(messages: &[Message]) -> Option<usize> {
     let context = messages.iter().rposition(|message| {
         system_block(
             message,
-            codewhale_engine::tools::subagent::SUBAGENT_CONTEXT_OPEN,
-            "</codewhale:subagent_context>",
+            coding_assistant_engine::tools::subagent::SUBAGENT_CONTEXT_OPEN,
+            "</coding-assistant:subagent_context>",
         )
     })?;
     let has_fork_state = context.checked_sub(1).is_some_and(|index| {
         system_block(
             &messages[index],
-            "<codewhale:fork_state>",
-            "</codewhale:fork_state>",
+            "<coding-assistant:fork_state>",
+            "</coding-assistant:fork_state>",
         )
     });
     Some(context - usize::from(has_fork_state))
@@ -212,9 +212,9 @@ mod tests {
             "worker",
             &[Message::interrupted_assistant("do not read")],
         );
-        std::os::unix::fs::symlink(external.join(".codewhale"), root.join(".codewhale")).unwrap();
+        std::os::unix::fs::symlink(external.join(".coding-assistant"), root.join(".coding-assistant")).unwrap();
         assert!(load(&root, "worker").await.is_err());
-        fs::remove_file(root.join(".codewhale")).unwrap();
+        fs::remove_file(root.join(".coding-assistant")).unwrap();
         let path = root.join(relative_path("worker"));
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::os::unix::fs::symlink(external.join(relative_path("worker")), path).unwrap();
@@ -241,11 +241,11 @@ mod tests {
             "worker",
             &[Message::interrupted_assistant("relocated transcript")],
         );
-        let app = relocated.path().join(".codewhale");
-        junction(&root.path().join(".codewhale"), &app);
+        let app = relocated.path().join(".coding-assistant");
+        junction(&root.path().join(".coding-assistant"), &app);
         assert_eq!(load(root.path(), "worker").await.unwrap().messages.len(), 1);
-        fs::remove_dir(root.path().join(".codewhale")).unwrap();
-        let inner = root.path().join(".codewhale").join("state");
+        fs::remove_dir(root.path().join(".coding-assistant")).unwrap();
+        let inner = root.path().join(".coding-assistant").join("state");
         fs::create_dir_all(inner.parent().unwrap()).unwrap();
         junction(&inner, &app.join("state"));
         assert!(load(root.path(), "worker").await.is_err());

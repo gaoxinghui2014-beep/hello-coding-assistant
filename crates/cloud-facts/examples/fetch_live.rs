@@ -1,17 +1,17 @@
 //! Dogfood/proof harness: run the cloud facts client once against a real
-//! endpoint with an isolated `CODEWHALE_HOME` and print the resulting status.
+//! endpoint with an isolated `CODING_ASSISTANT_HOME` and print the resulting status.
 //!
 //! ```sh
-//! CODEWHALE_HOME=$(mktemp -d) CODEWHALE_CLOUD_FACTS=1 \
-//!   CODEWHALE_CLOUD_FACTS_URL=http://localhost:3000/api/facts/v1/{channel} \
-//!   cargo run -p codewhale-cloud-facts --example fetch_live
+//! CODING_ASSISTANT_HOME=$(mktemp -d) CODING_ASSISTANT_CLOUD_FACTS=1 \
+//!   CODING_ASSISTANT_CLOUD_FACTS_URL=http://localhost:3000/api/facts/v1/{channel} \
+//!   cargo run -p coding-assistant-cloud-facts --example fetch_live
 //! ```
 //!
 //! The flag stays off by default; this example only honours the env override.
 
-use codewhale_cloud_facts::{Settings, maybe_load_persisted_cache, refresh, status};
-use codewhale_config::catalog::now_unix;
-use codewhale_config::cloud_facts::overlay;
+use coding_assistant_cloud_facts::{Settings, maybe_load_persisted_cache, refresh, status};
+use coding_assistant_config::catalog::now_unix;
+use coding_assistant_config::cloud_facts::overlay;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -22,7 +22,7 @@ async fn main() {
         settings.channel,
         settings.url()
     );
-    codewhale_cloud_facts::configure(&settings);
+    coding_assistant_cloud_facts::configure(&settings);
     let seeded = maybe_load_persisted_cache(&settings);
     println!("seeded_from_disk={seeded:?}");
     println!("before: {}", status().label(now_unix()));

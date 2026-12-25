@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-use codewhale_protocol::request::{ContentBlock, Message, SystemPrompt};
-use codewhale_protocol::role::Role;
+use coding_assistant_protocol::request::{ContentBlock, Message, SystemPrompt};
+use coding_assistant_protocol::role::Role;
 
 use crate::*;
 
@@ -1575,9 +1575,9 @@ impl CommandPluginContext for FakePlugin {
                 source_path: None,
                 display_name: None,
                 description: Some("Built into this release".to_string()),
-                format: "codewhale".to_string(),
+                format: "coding-assistant".to_string(),
                 tier: "official".to_string(),
-                publisher: Some("Codewhale".to_string()),
+                publisher: Some("CodingAssistant".to_string()),
                 total_candidates: 1,
                 warning_count: 0,
                 candidates: Vec::new(),
@@ -1594,7 +1594,7 @@ impl CommandPluginContext for FakePlugin {
     ) -> Result<PluginMarketplaceAddReceipt, String> {
         if name == "official" {
             return Err(
-                "`official` is the catalog built into Codewhale; pick another name.".to_string(),
+                "`official` is the catalog built into Coding Assistant; pick another name.".to_string(),
             );
         }
         Ok(PluginMarketplaceAddReceipt {
@@ -1726,7 +1726,7 @@ fn plugin_managed_and_marketplace_values_are_portable() {
     let err = plugin
         .marketplace_add("official", Path::new("/x.json"))
         .unwrap_err();
-    assert!(err.contains("built into Codewhale"));
+    assert!(err.contains("built into Coding Assistant"));
 }
 
 #[test]
@@ -1823,16 +1823,16 @@ impl FakeSkillGroup {
         Self {
             projection: SkillRegistryProjection {
                 workspace: "/ws".into(),
-                skills_dir: "/ws/.codewhale/skills".into(),
+                skills_dir: "/ws/.coding-assistant/skills".into(),
                 mode_label: "compatible".into(),
                 bundled_status: vec![],
-                dirs: vec!["/ws/.codewhale/skills".into()],
+                dirs: vec!["/ws/.coding-assistant/skills".into()],
                 entries: vec![SkillEntry {
                     index_note: None,
                     name: "demo".into(),
                     description: "Demo skill".into(),
                     source: SkillSourceKind::Native,
-                    path: Some("/ws/.codewhale/skills/demo/SKILL.md".into()),
+                    path: Some("/ws/.coding-assistant/skills/demo/SKILL.md".into()),
                     bundled_tier: None,
                 }],
                 warnings: vec!["one warning".into()],
@@ -1844,7 +1844,7 @@ impl FakeSkillGroup {
             }),
             receipt: SkillMutationReceipt {
                 name: "demo".into(),
-                safe_target_path: "/ws/.codewhale/skills/demo".into(),
+                safe_target_path: "/ws/.coding-assistant/skills/demo".into(),
                 outcome: SkillMutationOutcome::Installed,
             },
             remote: Ok(RemoteRegistryOutcome::Loaded {
@@ -1977,9 +1977,9 @@ fn skill_registry_projection_preserves_semantic_values() {
     let group = FakeSkillGroup::new();
     let projection = group.skill_registry_projection();
     assert_eq!(projection.workspace, "/ws");
-    assert_eq!(projection.skills_dir, "/ws/.codewhale/skills");
+    assert_eq!(projection.skills_dir, "/ws/.coding-assistant/skills");
     assert_eq!(projection.mode_label, "compatible");
-    assert_eq!(projection.dirs, vec!["/ws/.codewhale/skills"]);
+    assert_eq!(projection.dirs, vec!["/ws/.coding-assistant/skills"]);
     assert_eq!(projection.warnings, vec!["one warning"]);
     assert_eq!(projection.entries.len(), 1);
     let entry = &projection.entries[0];
@@ -1988,7 +1988,7 @@ fn skill_registry_projection_preserves_semantic_values() {
     assert_eq!(entry.source, SkillSourceKind::Native);
     assert_eq!(
         entry.path.as_deref(),
-        Some("/ws/.codewhale/skills/demo/SKILL.md")
+        Some("/ws/.coding-assistant/skills/demo/SKILL.md")
     );
     assert_eq!(entry.bundled_tier, None);
 }
@@ -2169,7 +2169,7 @@ fn review_outcome_variants_are_distinguishable() {
     let mut group = FakeSkillGroup::new();
     group.review = Ok(ReviewOutcome::NotFound {
         skills_dir: "/ws/skills".into(),
-        global_dir: "/home/u/.codewhale/skills".into(),
+        global_dir: "/home/u/.coding-assistant/skills".into(),
         warnings: vec!["w".into()],
     });
     let outcome = group.run_review().unwrap();
@@ -2180,7 +2180,7 @@ fn review_outcome_variants_are_distinguishable() {
             warnings,
         } => {
             assert_eq!(skills_dir, "/ws/skills");
-            assert_eq!(global_dir, "/home/u/.codewhale/skills");
+            assert_eq!(global_dir, "/home/u/.coding-assistant/skills");
             assert_eq!(warnings, vec!["w".to_string()]);
         }
         _ => panic!("expected NotFound"),
@@ -2740,7 +2740,7 @@ impl CommandSessionControlContext for FakeControl {
 fn control_relay_projection() -> RelayProjection {
     RelayProjection {
         compact_template: "# Session relay".to_string(),
-        handoff_path: ".codewhale/handoff.md".to_string(),
+        handoff_path: ".coding-assistant/handoff.md".to_string(),
         workspace: "/workspace/control".to_string(),
         mode: "operate".to_string(),
         model: "control-model".to_string(),
@@ -2799,7 +2799,7 @@ fn control_facet_is_object_safe_and_transports_every_outcome() {
         start_info: Some(RemoteStartInfo { connecting: true }),
         stop_refusal: Some(None),
         hosted: Some(Some(HostedWorkTarget {
-            url: "https://app.codewhale.net/work?repo=A%2FB".to_string(),
+            url: "https://app.coding-assistant.net/work?repo=A%2FB".to_string(),
             repo: "A/B".to_string(),
             branch: "main".to_string(),
         })),
@@ -3289,7 +3289,7 @@ fn export_facet_is_object_safe_and_transports_every_outcome() {
         }),
         terminal_paste: true,
         recovery: Some(Some(PathBuf::from(
-            "/home/u/.codewhale/exports/last-copy.md",
+            "/home/u/.coding-assistant/exports/last-copy.md",
         ))),
         clipboard: Some(Ok(())),
         resolved: Some(Ok(PathBuf::from("/workspace/example/out.md"))),
@@ -3353,7 +3353,7 @@ fn export_facet_is_object_safe_and_transports_every_outcome() {
     assert!(fake.clipboard_requires_terminal_paste());
     assert_eq!(
         fake.write_recovery_copy("# md"),
-        Some(PathBuf::from("/home/u/.codewhale/exports/last-copy.md"))
+        Some(PathBuf::from("/home/u/.coding-assistant/exports/last-copy.md"))
     );
     assert!(fake.write_clipboard("# md").is_ok());
     assert_eq!(

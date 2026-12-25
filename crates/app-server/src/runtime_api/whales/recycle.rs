@@ -1,6 +1,6 @@
 use super::*;
-use codewhale_config::private_directory::PrivateDirectory;
-use codewhale_runtime::hashing::sha256_hex;
+use coding_assistant_config::private_directory::PrivateDirectory;
+use coding_assistant_runtime::hashing::sha256_hex;
 use std::sync::Arc;
 
 #[derive(Deserialize)]
@@ -37,12 +37,12 @@ impl Journal {
             id == "default" || saved_whales::valid_id(id),
             "Invalid whale ID"
         );
-        let whale = codewhale_config::codewhale_home()?.join("whales").join(id);
+        let whale = coding_assistant_config::coding_assistant_home()?.join("whales").join(id);
         PrivateDirectory::admit(&whale)?;
         let dir = PrivateDirectory::admit(&whale.join("home-operations"))?;
         let lock = dir.open_internal_file("lock")?;
         anyhow::ensure!(
-            codewhale_util::lock::try_lock_file_exclusive(&lock)?,
+            coding_assistant_util::lock::try_lock_file_exclusive(&lock)?,
             "Whale home operation in progress. Retry the same action."
         );
         anyhow::ensure!(dir.is_at_selected_path()?, "Whale home directory changed");
@@ -93,7 +93,7 @@ fn prepare(
         ..Default::default()
     };
     let (prior_home, instance) = if id == "default" {
-        let soul = codewhale_engine::whale_soul::load()?;
+        let soul = coding_assistant_engine::whale_soul::load()?;
         anyhow::ensure!(soul.writable, "The account owns this whale");
         if !soul.text.is_empty() {
             request.system_prompt = Some(soul.text);
@@ -125,14 +125,14 @@ fn prepare(
     };
     if let Some(child) = request.child_posture.as_deref() {
         let parse = |value| {
-            codewhale_runtime::runtime_policy::RuntimePolicyProjection::from_request(
+            coding_assistant_runtime::runtime_policy::RuntimePolicyProjection::from_request(
                 "agent", value, None,
             )
         };
         let parent = parse(request.permission_posture.as_deref())?.permission;
         let effective = parse(Some(child))?.permission.capped_at(parent);
         request.child_posture =
-            Some(codewhale_runtime::runtime_policy::approval_wire(effective).into());
+            Some(coding_assistant_runtime::runtime_policy::approval_wire(effective).into());
     }
     Ok(HomeAction {
         store: store.to_owned(),
@@ -360,10 +360,10 @@ mod tests {
     #[test]
     fn unavailable_reservations_leave_a_terminal_receipt_and_release_the_pending_slot()
     -> anyhow::Result<()> {
-        let _env = codewhale_engine::test_support::lock_test_env();
+        let _env = coding_assistant_engine::test_support::lock_test_env();
         let root = tempfile::tempdir()?;
-        let _home = codewhale_engine::test_support::EnvVarGuard::set(
-            "CODEWHALE_HOME",
+        let _home = coding_assistant_engine::test_support::EnvVarGuard::set(
+            "CODING_ASSISTANT_HOME",
             root.path().join("home"),
         );
         let journal = Journal::open("default")?;

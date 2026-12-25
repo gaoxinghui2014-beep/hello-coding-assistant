@@ -9,7 +9,7 @@
 //! `HookExecutor::execute`. Each hook command records its stdin and
 //! environment under `{{capture}}`; the golden pins the verdict (or the
 //! observer results), the schema-1 stdin document, and the documented
-//! `DEEPSEEK_*` / `CODEWHALE_*` environment contract.
+//! `DEEPSEEK_*` / `CODING_ASSISTANT_*` environment contract.
 //!
 //! POSIX shell fixtures: Unix only. The hook session id and temp paths are
 //! masked.
@@ -19,20 +19,20 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use codewhale_config::AppMode;
+use coding_assistant_config::AppMode;
 
 use super::golden::{self, Failures, Sandbox};
-use codewhale_config::hooks::{HookEvent, HooksConfig};
-use codewhale_engine::hooks::{HookContext, HookExecutor};
-use codewhale_engine::tools::spec::{ToolError, ToolResult};
+use coding_assistant_config::hooks::{HookEvent, HooksConfig};
+use coding_assistant_engine::hooks::{HookContext, HookExecutor};
+use coding_assistant_engine::tools::spec::{ToolError, ToolResult};
 
 const FAMILY: &str = "hooks";
 
 /// The environment keys `HookContext::to_env_vars` documents. Anything else a
 /// hook child sees is inherited process state, not contract.
 const HOOK_ENV_CONTRACT: &[&str] = &[
-    "CODEWHALE_SESSION_ID",
-    "CODEWHALE_TOOL_CALL_ID",
+    "CODING_ASSISTANT_SESSION_ID",
+    "CODING_ASSISTANT_TOOL_CALL_ID",
     "DEEPSEEK_ERROR",
     "DEEPSEEK_MESSAGE",
     "DEEPSEEK_MODE",
@@ -152,7 +152,7 @@ fn run_case(name: &str, case: &Value, failures: &mut Failures) {
                 .build()
                 .expect("runtime");
             let verdict = runtime.block_on(
-                codewhale_engine::core::engine::turn_loop::run_tool_call_before_hooks(
+                coding_assistant_engine::core::engine::turn_loop::run_tool_call_before_hooks(
                     Some(&executor),
                     None, // This surface has no TypeScript host attachment.
                     tool_name,

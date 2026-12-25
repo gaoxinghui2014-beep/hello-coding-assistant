@@ -4,7 +4,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 
 use crate::llm_client::{LlmClient, StreamEventBox, ToolWireMeasurement};
-use codewhale_models::{MessageRequest, MessageResponse};
+use coding_assistant_models::{MessageRequest, MessageResponse};
 
 /// Object-safe model boundary for Engine dependency injection.
 ///
@@ -27,7 +27,7 @@ pub trait ModelClient: Send + Sync {
     fn billing_base_url(&self) -> Option<&str> {
         None
     }
-    fn route_limits(&self) -> Option<codewhale_config::route::RouteLimits> {
+    fn route_limits(&self) -> Option<coding_assistant_config::route::RouteLimits> {
         None
     }
     fn effective_context_window(&self, _model: &str) -> Option<u32> {
@@ -49,8 +49,8 @@ pub trait ModelClient: Send + Sync {
         requested_model: &str,
         dispatched_at: chrono::DateTime<chrono::Utc>,
     ) -> crate::cost_status::EffectiveRouteEnvelope {
-        let provider = codewhale_config::ProviderKind::parse(self.provider_name())
-            .unwrap_or(codewhale_config::ProviderKind::Custom);
+        let provider = coding_assistant_config::ProviderKind::parse(self.provider_name())
+            .unwrap_or(coding_assistant_config::ProviderKind::Custom);
         crate::cost_status::EffectiveRouteEnvelope::capture_observed(
             provider,
             self.provider_name(),
@@ -60,11 +60,11 @@ pub trait ModelClient: Send + Sync {
         )
     }
     fn supports_catalog_reviewer_model(&self, _candidate: &str) -> bool {
-        let Some(provider) = codewhale_config::ProviderKind::parse(self.provider_name()) else {
+        let Some(provider) = coding_assistant_config::ProviderKind::parse(self.provider_name()) else {
             return false;
         };
         self.billing_base_url()
-            .is_some_and(|url| codewhale_config::provider_base_url_is_official(provider, url))
+            .is_some_and(|url| coding_assistant_config::provider_base_url_is_official(provider, url))
     }
     async fn create_message(&self, request: MessageRequest) -> Result<MessageResponse>;
     /// Fresh authorization evidence; cache-owning adapters must bypass it.
@@ -104,7 +104,7 @@ where
         LlmClient::billing_base_url(self)
     }
 
-    fn route_limits(&self) -> Option<codewhale_config::route::RouteLimits> {
+    fn route_limits(&self) -> Option<coding_assistant_config::route::RouteLimits> {
         LlmClient::route_limits(self)
     }
 

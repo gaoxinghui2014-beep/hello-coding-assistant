@@ -101,15 +101,15 @@ fn read_workflow_source_path(
         let workspace = workspace
             .canonicalize()
             .unwrap_or_else(|_| workspace.to_path_buf());
-        let home_store = codewhale_paths::user_home()
-            .map(|home| home.join(".codewhale").join("workflows"))
+        let home_store = coding_assistant_paths::user_home()
+            .map(|home| home.join(".coding-assistant").join("workflows"))
             .and_then(|dir| dir.canonicalize().ok());
         let inside_home_store = home_store
             .as_deref()
             .is_some_and(|dir| canonical.starts_with(dir));
         if !canonical.starts_with(&workspace) && !inside_home_store {
             return Err(ToolError::permission_denied(format!(
-                "workflow source_path must stay inside the workspace or ~/.codewhale/workflows: {}",
+                "workflow source_path must stay inside the workspace or ~/.coding-assistant/workflows: {}",
                 canonical.display()
             )));
         }
@@ -150,7 +150,7 @@ fn workflow_source_from_raw(
     source: String,
     path: Option<PathBuf>,
 ) -> Result<WorkflowSource, ToolError> {
-    codewhale_workflow_py::validate_workflow_source(&source).map_err(|err| {
+    coding_assistant_workflow_py::validate_workflow_source(&source).map_err(|err| {
         ToolError::invalid_input(format!("Invalid Python workflow source: {err}"))
     })?;
     Ok(WorkflowSource { source, path })

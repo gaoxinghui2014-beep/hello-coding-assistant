@@ -1,5 +1,5 @@
 use crate::{DispatchError, params_or_object, parse_params};
-use codewhale_app_server_protocol::lifecycle::{InitializeParams, InitializeResponse};
+use coding_assistant_app_server_protocol::lifecycle::{InitializeParams, InitializeResponse};
 use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -65,13 +65,13 @@ impl ConnectionSession {
                 "Requested initialization capability is not implemented",
             ));
         }
-        let home = codewhale_paths::codewhale_home()
+        let home = coding_assistant_paths::coding_assistant_home()
             .map_err(|error| DispatchError::internal(error.to_string()))?
             .filter(|path| path.is_absolute())
-            .ok_or_else(|| DispatchError::internal("absolute Codewhale home unavailable"))?;
+            .ok_or_else(|| DispatchError::internal("absolute Coding Assistant home unavailable"))?;
         let response = InitializeResponse {
             user_agent: format!(
-                "Codewhale/{} ({}; {})",
+                "CodingAssistant/{} ({}; {})",
                 env!("CARGO_PKG_VERSION"),
                 params.client_info.name,
                 params.client_info.version

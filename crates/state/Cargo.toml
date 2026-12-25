@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-state"
+name = "coding-assistant-state"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Session/thread persistence and recovery model for Codewhale"
+description = "Session/thread persistence and recovery model for Coding Assistant"
 
 [lints]
 workspace = true
@@ -13,8 +13,8 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 chrono.workspace = true
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-protocol = { path = "../protocol", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-protocol = { path = "../protocol", version = "0.10.6" }
 fd-lock = "4.0.4"
 rusqlite.workspace = true
 serde.workspace = true

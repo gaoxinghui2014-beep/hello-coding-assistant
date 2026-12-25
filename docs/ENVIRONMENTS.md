@@ -19,7 +19,7 @@ they do not cost context on machines that will never hit them.
   "rustup could not choose a version of rustc to run". The update script runs
   `rustup default 1.100.0` to fix this.
 - **Known env-specific test failures at `/workspace` (not code bugs):** because
-  the checkout sits directly under `/`, two `codewhale-tui` subagent tests fail
+  the checkout sits directly under `/`, two `coding-assistant-tui` subagent tests fail
   here — `git_repo_root_reports_attempted_paths_when_no_repo_found` (cannot
   create a temp dir in the unwritable parent `/`) and
   `create_isolated_worktree_reports_friendly_error_when_no_repo_found` (walking
@@ -28,29 +28,29 @@ they do not cost context on machines that will never hit them.
 
 ## Running the agent without provider API keys
 
-Point Codewhale at any local OpenAI-compatible endpoint via the keyless
+Point Coding Assistant at any local OpenAI-compatible endpoint via the keyless
 `vllm`/`ollama`/`sglang` providers:
 
 ```sh
-CODEWHALE_PROVIDER=vllm VLLM_BASE_URL=http://127.0.0.1:8000/v1 VLLM_MODEL=<id> \
-  codewhale exec --auto "..."
+CODING_ASSISTANT_PROVIDER=vllm VLLM_BASE_URL=http://127.0.0.1:8000/v1 VLLM_MODEL=<id> \
+  coding-assistant exec --auto "..."
 ```
 
-`codewhale exec` (add `--auto` for tool use) is the non-interactive path to
+`coding-assistant exec` (add `--auto` for tool use) is the non-interactive path to
 exercise the full agent loop. `--auto` enables Full Access by default: no
-Codewhale shell sandbox, with trust mode on. Add `--sandbox workspace-write`
+Coding Assistant shell sandbox, with trust mode on. Add `--sandbox workspace-write`
 to keep the shell sandbox and file-tool workspace restrictions, with trust
 mode off.
 
 ## Keeping the host awake during a turn
 
-While an interactive TUI turn is in flight, Codewhale holds the platform's
+While an interactive TUI turn is in flight, Coding Assistant holds the platform's
 idle-sleep assertion, so an unattended machine does not idle into sleep
 mid-turn and lose the work:
 
 - macOS: `caffeinate -i`
-- Linux: `systemd-inhibit --what=idle --why="Codewhale turn in flight" --mode=block cat`,
-  where `cat` reads a pipe Codewhale holds for the turn
+- Linux: `systemd-inhibit --what=idle --why="Coding Assistant turn in flight" --mode=block cat`,
+  where `cat` reads a pipe Coding Assistant holds for the turn
 
 The assertion is released the moment the turn ends — on Linux by closing that
 pipe, so `cat` exits and `systemd-inhibit` follows without leaving a process
@@ -68,7 +68,7 @@ request instead of failing the turn (#2990).
 ## Linux sandboxed terminals
 
 Sandboxed PTYs require bubblewrap and util-linux `setsid` at `/usr/bin/setsid`
-or `/bin/setsid`. Codewhale assigns the controlling terminal inside bubblewrap's
+or `/bin/setsid`. Coding Assistant assigns the controlling terminal inside bubblewrap's
 PID namespace so Ctrl-C reaches the foreground program without killing its
 wrapper. A program that handles SIGINT can continue accepting input. Both
 `exec_shell` PTY jobs and persistent terminal sessions use this path. Missing
@@ -87,7 +87,7 @@ alone does not prove it. Required Visual C++ runtime DLLs must also be present.
 | Surface | Compatibility target or platform requirement | Qualification boundary |
 | --- | --- | --- |
 | Native x64 CLI/TUI | Windows 10 x64 1607, build 14393 | Final release bytes need an actual oldest-OS startup receipt |
-| ConPTY API | Windows 10 1809, build 17763; Windows Server 2019 | This is Microsoft's API minimum; Codewhale's terminal-session routes remain Unix-only and return 501 on Windows |
+| ConPTY API | Windows 10 1809, build 17763; Windows Server 2019 | This is Microsoft's API minimum; Coding Assistant's terminal-session routes remain Unix-only and return 501 on Windows |
 | Current Windows Terminal | Windows 10 2004, build 19041, or later | This terminal has a newer prerequisite than the ConPTY API; use the legacy console for the x64 compatibility target |
 | Native ARM64 CLI/TUI | Windows 11 ARM64 is the target | Exports observed on build 26300 (debug candidate) and build 26200 (release build, hosted probe); no minimum Windows 11 build or Windows 10 ARM64 support is inferred from those runs |
 | NSIS installer | x86 setup/plugins under WOW64, installing x64 runtime bytes | Native ARM64 installation uses its archive/npm assets; generated Uninstall.exe and actual install behavior need separate receipts |
@@ -121,7 +121,7 @@ statically and does not launch the executables.
 ### Recorded 0.10.2 candidate evidence
 
 The 2026-10-13 qualification snapshot is source
-[`cf7199b52e`](https://github.com/codewhale-hq/Codewhale/commit/cf7199b52ecb9147e4670ae7874924ffc30a6a67).
+[`cf7199b52e`](https://github.com/coding-assistant-hq/CodingAssistant/commit/cf7199b52ecb9147e4670ae7874924ffc30a6a67).
 A default-feature debug ARM64 build on Windows 11 build 26300 produced executable
 SHA256 `ca51f91562a0569ee43855715856e1cfee74e8a834bd6206183a3175373fdb2d`.
 All 453 imported symbols resolved in a native ARM64 process using system-only
@@ -131,7 +131,7 @@ This is neither a dist-profile release artifact nor installer acceptance, and
 it establishes no oldest supported Windows 11 build.
 
 The x64 profile comes from @LmeSzinc's
-[#6953 export investigation](https://github.com/codewhale-hq/Codewhale/issues/6953)
+[#6953 export investigation](https://github.com/coding-assistant-hq/CodingAssistant/issues/6953)
 on build 14393.447: all 411 v0.10.0 imports and 453 of 454 v0.10.1 imports resolved.
 The missing DeriveCapabilitySidsFromName pair is excluded; the conservative
 allowed union has 456 pairs. The x86 NSIS profile has 189 named Microsoft API
@@ -204,29 +204,29 @@ The shell tool runs PowerShell with `-ExecutionPolicy Bypass`. That sets only
 the policy of the child process it launches: nothing is persisted, no
 administrator rights are needed, and your own PowerShell windows keep their
 policy. Without it, a machine whose local policy is `Restricted` (the Windows
-client default) or `AllSigned` refuses the temporary `.ps1` script Codewhale
+client default) or `AllSigned` refuses the temporary `.ps1` script Coding Assistant
 writes for multiline commands (#6745).
 
 A policy set by Group Policy (the `MachinePolicy` or `UserPolicy` rows of
 `Get-ExecutionPolicy -List`) outranks the process scope. On such a machine,
 multiline commands are still refused and PowerShell's refusal is returned as
-the command's error; Codewhale does not work around an administrator-enforced
+the command's error; Coding Assistant does not work around an administrator-enforced
 policy. Single-line commands run through `-Command`, which the execution
 policy does not govern. Scripts that a command itself calls run under the same
 process scope; the shell tool's approval and sandbox settings, not the
 execution policy, decide what may run.
 
 To let the machine or user policy apply instead, set
-`CODEWHALE_POWERSHELL_EXECUTION_POLICY=inherit` before starting Codewhale: the
+`CODING_ASSISTANT_POWERSHELL_EXECUTION_POLICY=inherit` before starting Coding Assistant: the
 shell tool then omits `-ExecutionPolicy` entirely, so a `Restricted` or
 `AllSigned` policy refuses multiline commands that need the temporary `.ps1`
 script. Unset, `bypass`, or any other value keeps the default `Bypass`.
 
 ## Consolidated runtime commands
 
-The current `codewhale` binary runs the TUI in-process. Release installers copy
-the same bytes to the optional `codew` short command; no sibling
-`codewhale-tui` executable is required. `DEEPSEEK_TUI_BIN` remains a legacy
+The current `coding-assistant` binary runs the TUI in-process. Release installers copy
+the same bytes to the optional `ca` short command; no sibling
+`coding-assistant-tui` executable is required. `DEEPSEEK_TUI_BIN` remains a legacy
 replay/migration setting, not a current install requirement.
 
 ## Environment-aware Fleet placement (preview)
@@ -265,7 +265,7 @@ reservations, OS quotas or billing quotes. Data handles do not copy files or
 credentials. A remote working directory must already contain the intended data.
 Hourly rate matching does not replace task budgets or the platform's spend gate.
 
-For CLI invocation, use `codewhale fleet run tasks.json --require-placement`
+For CLI invocation, use `coding-assistant fleet run tasks.json --require-placement`
 (and add `--check` to validate without creating a run). Placement is always
 enforced by supporting Engines; the flag makes older binaries refuse the
 invocation instead of silently ignoring new fields. API clients must check
@@ -318,7 +318,7 @@ An operator-authored Fleet worker can use this host declaration:
     "node_id": "NODE_ID_FROM_INVENTORY",
     "user": "worker",
     "working_directory": "/srv/example",
-    "codewhale_binary": "/usr/local/bin/codewhale"
+    "coding_assistant_binary": "/usr/local/bin/coding-assistant"
   },
   "environment": {
     "id": "builder",
@@ -358,7 +358,7 @@ The rate and hardware above are example declarations, not an offer. Put workers
 and tasks in the document's `workers` and `tasks` arrays. A local candidate
 declaring only 4096 MiB would be refused for this task even if listed first.
 
-Before each dispatch batch, Codewhale refreshes inventory on the blocking pool,
+Before each dispatch batch, Coding Assistant refreshes inventory on the blocking pool,
 so a slow Tailscale client does not block the async runtime. At launch it resolves
 the exact node ID again from that snapshot and refuses snapshots older than 30
 seconds. It requires an online

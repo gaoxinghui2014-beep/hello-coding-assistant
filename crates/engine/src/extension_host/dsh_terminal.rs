@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use codewhale_agent_contract::worker_profile::ShellPolicy;
-use codewhale_workflow_py::ToolCallResponse;
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_workflow_py::ToolCallResponse;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ const MAX_INPUT_BYTES: usize = 64 * 1024;
 const MAX_TIMEOUT_SECS: u64 = 600;
 const MAX_SETTLE_MS: u64 = 60_000;
 pub(crate) const MAX_TERMINALS: usize = 8;
-const LOG: &str = "codewhale::dsh_terminal";
+const LOG: &str = "coding-assistant::dsh_terminal";
 
 static REGISTRY_GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
@@ -122,7 +122,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
         }
         match method {
             TerminalMethod::List(NoInput {}) => {
-                let live = live(&call, codewhale_tools::names::TERMINAL_WAIT_NAME).await?;
+                let live = live(&call, coding_assistant_tools::names::TERMINAL_WAIT_NAME).await?;
                 call.context.act("list", BrokerEffect::Read, None).await?;
                 tracing::info!(target: LOG, plugin = %call.owner.plugin_id, terminals = live.terminals.len(), "terminals listed");
                 Ok(json!({
@@ -146,7 +146,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
                     )));
                 }
                 let timeout_secs = timeout(timeout_secs)?;
-                let live = live(&call, codewhale_tools::names::TERMINAL_RUN_NAME).await?;
+                let live = live(&call, coding_assistant_tools::names::TERMINAL_RUN_NAME).await?;
                 if !live.holds(session) && live.terminals.len() >= MAX_TERMINALS {
                     tracing::info!(target: LOG, plugin = %call.owner.plugin_id, "terminal limit reached");
                     return Err(refused(
@@ -160,7 +160,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
                 }
                 nested(
                     &call,
-                    codewhale_tools::names::TERMINAL_RUN_NAME,
+                    coding_assistant_tools::names::TERMINAL_RUN_NAME,
                     session,
                     input,
                 )
@@ -180,7 +180,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
                 if wait_ms.is_some_and(|wait_ms| wait_ms > MAX_SETTLE_MS) {
                     return Err(invalid(format!("wait_ms is at most {MAX_SETTLE_MS}")));
                 }
-                live(&call, codewhale_tools::names::TERMINAL_SEND_NAME)
+                live(&call, coding_assistant_tools::names::TERMINAL_SEND_NAME)
                     .await?
                     .existing(session)?;
                 let mut input = json!({ "session": owned_name(&call, session), "text": text });
@@ -189,7 +189,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
                 }
                 nested(
                     &call,
-                    codewhale_tools::names::TERMINAL_SEND_NAME,
+                    coding_assistant_tools::names::TERMINAL_SEND_NAME,
                     session,
                     input,
                 )
@@ -201,7 +201,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
             }) => {
                 let session = session_name(&session)?;
                 let timeout_secs = timeout(timeout_secs)?;
-                live(&call, codewhale_tools::names::TERMINAL_WAIT_NAME)
+                live(&call, coding_assistant_tools::names::TERMINAL_WAIT_NAME)
                     .await?
                     .existing(session)?;
                 let mut input = json!({ "session": owned_name(&call, session) });
@@ -210,7 +210,7 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
                 }
                 nested(
                     &call,
-                    codewhale_tools::names::TERMINAL_WAIT_NAME,
+                    coding_assistant_tools::names::TERMINAL_WAIT_NAME,
                     session,
                     input,
                 )
@@ -218,13 +218,13 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
             }
             TerminalMethod::Cancel(SessionInput { session }) => {
                 let session = session_name(&session)?;
-                live(&call, codewhale_tools::names::TERMINAL_CANCEL_NAME)
+                live(&call, coding_assistant_tools::names::TERMINAL_CANCEL_NAME)
                     .await?
                     .existing(session)?;
                 let input = json!({ "session": owned_name(&call, session) });
                 nested(
                     &call,
-                    codewhale_tools::names::TERMINAL_CANCEL_NAME,
+                    coding_assistant_tools::names::TERMINAL_CANCEL_NAME,
                     session,
                     input,
                 )
@@ -232,13 +232,13 @@ pub(super) fn serve(call: BrokerCall) -> BrokerFuture {
             }
             TerminalMethod::Reset(SessionInput { session }) => {
                 let session = session_name(&session)?;
-                live(&call, codewhale_tools::names::TERMINAL_RESET_NAME)
+                live(&call, coding_assistant_tools::names::TERMINAL_RESET_NAME)
                     .await?
                     .existing(session)?;
                 let input = json!({ "session": owned_name(&call, session) });
                 nested(
                     &call,
-                    codewhale_tools::names::TERMINAL_RESET_NAME,
+                    coding_assistant_tools::names::TERMINAL_RESET_NAME,
                     session,
                     input,
                 )
@@ -323,9 +323,9 @@ async fn live(call: &BrokerCall, tool_name: &'static str) -> Result<Live, Broker
     let _ = tool.refresh_live_posture();
     let needs_full = matches!(
         tool_name,
-        codewhale_tools::names::TERMINAL_RUN_NAME
-            | codewhale_tools::names::TERMINAL_SEND_NAME
-            | codewhale_tools::names::TERMINAL_RESET_NAME
+        coding_assistant_tools::names::TERMINAL_RUN_NAME
+            | coding_assistant_tools::names::TERMINAL_SEND_NAME
+            | coding_assistant_tools::names::TERMINAL_RESET_NAME
     );
     if !tool.shell_policy.allows_shell()
         || (needs_full && tool.shell_policy != ShellPolicy::Full)
@@ -455,7 +455,7 @@ fn outcome(session: &str, response: ToolCallResponse) -> Value {
 mod tests {
     use super::super::dsh_broker::BrokerContext;
     use super::*;
-    use codewhale_config::OwnerRef;
+    use coding_assistant_config::OwnerRef;
 
     fn call(owner: &OwnerRef, method: &str, input: Value) -> BrokerCall {
         BrokerCall {

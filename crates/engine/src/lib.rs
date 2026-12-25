@@ -1,4 +1,4 @@
-//! Codewhale's engine: the one turn loop, tools, agents, context, the
+//! Coding Assistant's engine: the one turn loop, tools, agents, context, the
 //! session store and thread manager, model clients and the extension host.
 #![recursion_limit = "512"]
 #![allow(
@@ -91,7 +91,7 @@ pub mod whale_soul;
 pub mod work_graph;
 pub mod worker_model_pool;
 
-pub use codewhale_workflow_py::{
+pub use coding_assistant_workflow_py::{
     ReplyDecodeError, compile_schema as compile_response_schema,
     decode_reply as decode_schema_reply, repair_prompt as schema_repair_prompt,
 };
@@ -110,12 +110,12 @@ pub use session_visibility::{
 /// selected call sites, keeps those clients on the same proxy rules. Reviewed
 /// plugin remotes, guarded fetches and model clients for registry-admitted
 /// custom providers do not come through here: they use
-/// `codewhale_net::guard::guarded_reqwest_client_builder`, which disables
+/// `coding_assistant_net::guard::guarded_reqwest_client_builder`, which disables
 /// ambient proxies on purpose.
 pub(crate) fn platform_client_builder() -> reqwest::ClientBuilder {
-    codewhale_net::proxy::install_loopback_proxy(codewhale_release::tls::reqwest_client_builder())
+    coding_assistant_net::proxy::install_loopback_proxy(coding_assistant_release::tls::reqwest_client_builder())
 }
 
 pub fn install_lane_git() {
-    codewhale_lane::set_git_command(codewhale_dependencies::Git::workspace_command);
+    coding_assistant_lane::set_git_command(coding_assistant_dependencies::Git::workspace_command);
 }

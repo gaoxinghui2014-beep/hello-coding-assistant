@@ -5,7 +5,7 @@
   "description": "Test fixture: programmable monotonic admission listeners.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

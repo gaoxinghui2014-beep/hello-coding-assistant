@@ -12,7 +12,7 @@ const {
   allReleaseAssetNames,
   BUNDLE_ASSET_NAMES,
   LEGACY_TUI_BRIDGE_ASSET_NAMES,
-} = require(path.join(repoRoot, "npm", "codewhale", "scripts", "artifacts"));
+} = require(path.join(repoRoot, "npm", "coding-assistant", "scripts", "artifacts"));
 
 function read(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
@@ -140,17 +140,17 @@ assert.match(jobBlock(ci, "test-macos"), /^      self_hosted: \$\{\{ needs\.chan
 
 const macosRunnerStep = namedStep(ci, "Choose the macOS suite runner").match(/        run: \|\n([\s\S]*)/)[1].replace(/^ {10}/gm, "");
 for (const [event, repo, requested, variable, expected] of [
-  ["pull_request", "codewhale-hq/Codewhale", "", "true", "false"],
-  ["pull_request", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["push", "codewhale-hq/Codewhale", "", "true", "false"],
-  ["schedule", "codewhale-hq/Codewhale", "", "true", "false"],
-  ["pull_request_target", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["workflow_dispatch", "someone/Codewhale", "self-hosted", "true", "false"],
-  ["workflow_dispatch", "codewhale-hq/Codewhale", "", "", "false"],
-  ["workflow_dispatch", "codewhale-hq/Codewhale", "default", "false", "false"],
-  ["workflow_dispatch", "codewhale-hq/Codewhale", "default", "true", "true"],
-  ["workflow_dispatch", "codewhale-hq/Codewhale", "hosted", "true", "false"],
-  ["workflow_dispatch", "codewhale-hq/Codewhale", "self-hosted", "false", "true"],
+  ["pull_request", "coding-assistant-hq/CodingAssistant", "", "true", "false"],
+  ["pull_request", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["push", "coding-assistant-hq/CodingAssistant", "", "true", "false"],
+  ["schedule", "coding-assistant-hq/CodingAssistant", "", "true", "false"],
+  ["pull_request_target", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["workflow_dispatch", "someone/CodingAssistant", "self-hosted", "true", "false"],
+  ["workflow_dispatch", "coding-assistant-hq/CodingAssistant", "", "", "false"],
+  ["workflow_dispatch", "coding-assistant-hq/CodingAssistant", "default", "false", "false"],
+  ["workflow_dispatch", "coding-assistant-hq/CodingAssistant", "default", "true", "true"],
+  ["workflow_dispatch", "coding-assistant-hq/CodingAssistant", "hosted", "true", "false"],
+  ["workflow_dispatch", "coding-assistant-hq/CodingAssistant", "self-hosted", "false", "true"],
 ]) {
   const out = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cw-macos-runner-")), "out");
   execFileSync("bash", ["-c", macosRunnerStep], {
@@ -160,11 +160,11 @@ for (const [event, repo, requested, variable, expected] of [
 }
 for (const [file, source] of fs.readdirSync(path.join(repoRoot, ".github/workflows")).map((f) => [f, read(`.github/workflows/${f}`)])) {
   for (const [, value] of source.matchAll(/^[ \t]*runs-on:[ \t]*(.+)$/gm)) {
-    if (!/self-hosted|codewhale-mac/.test(value)) continue;
+    if (!/self-hosted|coding-assistant-mac/.test(value)) continue;
     assert.ok(["ci-test-suite.yml", "release-artifacts.yml"].includes(file), `${file}: only the CI suite and the release build may name the self-hosted runner`);
     const gate = file === "ci-test-suite.yml"
-      ? /^\$\{\{ inputs\.self_hosted && fromJSON\('\["self-hosted","macOS","ARM64","codewhale-mac"\]'\) \|\| /
-      : /^\$\{\{ startsWith\(matrix\.os, 'macos-'\) && needs\.pin\.outputs\.macos_self_hosted == 'true' && fromJSON\('\["self-hosted","macOS","ARM64","codewhale-mac"\]'\) \|\| /;
+      ? /^\$\{\{ inputs\.self_hosted && fromJSON\('\["self-hosted","macOS","ARM64","coding-assistant-mac"\]'\) \|\| /
+      : /^\$\{\{ startsWith\(matrix\.os, 'macos-'\) && needs\.pin\.outputs\.macos_self_hosted == 'true' && fromJSON\('\["self-hosted","macOS","ARM64","coding-assistant-mac"\]'\) \|\| /;
     assert.match(value, gate, `${file}: the self-hosted label must be gated by its trusted-run decision`);
   }
 }
@@ -242,7 +242,7 @@ assert.equal(cancelOf(dispatch("refs/heads/ci/x", "a")), true);
 assert.notEqual(groupOf(dispatch("refs/heads/main", "a")), groupOf(dispatch("refs/heads/main", "b")), "runs on main never share a group");
 assert.equal(cancelOf(dispatch("refs/heads/main", "a")), false, "runs on main never cancel");
 assert.notEqual(
-  groupOf(dispatch("refs/heads/ci/x", "a", { crate: "codewhale-tui" })),
+  groupOf(dispatch("refs/heads/ci/x", "a", { crate: "coding-assistant-tui" })),
   groupOf(dispatch("refs/heads/ci/x", "a")),
   "a scoped dispatch never shares the full run's group",
 );
@@ -262,7 +262,7 @@ const npmSmokeJob = ci.match(/^  npm-wrapper-smoke:\n([\s\S]*?)(?=^  \S)/m)?.[1]
 assert.ok(npmSmokeJob, "CI must retain the npm-wrapper job");
 assert.match(
   namedStep(npmSmokeJob, "Build wrapper binaries"),
-  /run: cargo build --release --locked -p codewhale-cli --bin codewhale/,
+  /run: cargo build --release --locked -p coding-assistant-cli --bin coding-assistant/,
 );
 assert.match(
   namedStep(npmSmokeJob, "Smoke wrapper install and delegated entrypoints"),
@@ -332,23 +332,23 @@ assert.deepEqual(
     ...valuesForKey(nightly, "alias_artifact"),
   ].sort(),
   [
-    "codewhale-linux-x64",
-    "codew-linux-x64",
-    "codewhale-linux-arm64",
-    "codew-linux-arm64",
-    "codewhale-macos-x64",
-    "codew-macos-x64",
-    "codewhale-macos-arm64",
-    "codew-macos-arm64",
-    "codewhale-windows-x64.exe",
-    "codew-windows-x64.exe",
-    "codewhale-windows-arm64.exe",
-    "codew-windows-arm64.exe",
+    "coding-assistant-linux-x64",
+    "ca-linux-x64",
+    "coding-assistant-linux-arm64",
+    "ca-linux-arm64",
+    "coding-assistant-macos-x64",
+    "ca-macos-x64",
+    "coding-assistant-macos-arm64",
+    "ca-macos-arm64",
+    "coding-assistant-windows-x64.exe",
+    "ca-windows-x64.exe",
+    "coding-assistant-windows-arm64.exe",
+    "ca-windows-arm64.exe",
   ].sort(),
 );
 assert.match(
   nightly,
-  /cargo build --release --locked --target \$\{\{ matrix\.target \}\} -p codewhale-cli/,
+  /cargo build --release --locked --target \$\{\{ matrix\.target \}\} -p coding-assistant-cli/,
 );
 assert.match(nightly, /startsWith\(matrix\.target, 'x86_64-'\).*runner\.arch == 'X64'/s);
 assert.match(nightly, /startsWith\(matrix\.target, 'aarch64-'\).*runner\.arch == 'ARM64'/s);
@@ -367,8 +367,8 @@ assert.match(
 assert.match(nightlyArmStaticSmoke, /readelf -l "\$\{bin_path\}"/);
 assert.match(nightlyArmStaticSmoke, /grep -Fq 'INTERP'/);
 assert.match(nightlyArmStaticSmoke, /"\$\{bin_path\}" --version/);
-assert.doesNotMatch(nightly, /codewhale-tui/);
-assert.doesNotMatch(nightly, /target\/[^\n]*\/codew(?:\.exe)?/);
+assert.doesNotMatch(nightly, /coding-assistant-tui/);
+assert.doesNotMatch(nightly, /target\/[^\n]*\/ca(?:\.exe)?/);
 assert.match(nightly, /cp "\$\{bin_path\}" "\$\{dir\}\/\$\{artifact\}"/);
 assert.match(nightly, /cmp -s[\s\S]*nightly-primary[\s\S]*nightly-alias/);
 assert.equal((nightly.match(/retention-days: 14/g) || []).length, 2);
@@ -461,7 +461,7 @@ assert.doesNotMatch(
   "Homebrew recovery must not resurrect release-tag infrastructure",
 );
 assert.match(republishHomebrewJob[0], /gh release download "\$\{\{ needs\.resolve\.outputs\.tag \}\}"/);
-assert.match(republishHomebrewJob[0], /MANIFEST: \/tmp\/codewhale-artifacts-sha256\.txt/);
+assert.match(republishHomebrewJob[0], /MANIFEST: \/tmp\/coding-assistant-artifacts-sha256\.txt/);
 
 assert.match(artifacts, /^  workflow_call:/m);
 assert.match(artifacts, /^permissions:\n  contents: read$/m);
@@ -483,7 +483,7 @@ assert.match(releaseMuslBuild, /apt-get install -y binutils musl-tools/);
 assert.match(releaseMuslBuild, /rustup target add \$\{\{ matrix\.target \}\}/);
 assert.match(
   releaseMuslBuild,
-  /cargo build --profile dist --locked --target \$\{\{ matrix\.target \}\} -p codewhale-cli/,
+  /cargo build --profile dist --locked --target \$\{\{ matrix\.target \}\} -p coding-assistant-cli/,
 );
 const releaseStaticSmoke = namedStep(
   artifacts,
@@ -507,31 +507,31 @@ assert.equal(builtAssetNames.length, 24);
 assert.deepEqual(
   [...new Set(builtAssetNames)].sort(),
   [
-    ...allAssetNames().filter((name) => name !== "codewhale.bat"),
+    ...allAssetNames().filter((name) => name !== "coding-assistant.bat"),
     ...LEGACY_TUI_BRIDGE_ASSET_NAMES,
   ].sort(),
 );
 assert.match(
   artifacts,
   /stage_binary "\$\{\{ matrix\.cli_binary \}\}" "\$\{\{ matrix\.compat_tui_artifact \}\}"/,
-  "legacy TUI bridge assets must be staged from the one compiled codewhale binary",
+  "legacy TUI bridge assets must be staged from the one compiled coding-assistant binary",
 );
 const bundleInvocations = [...bundles.matchAll(
   /^bundle (\S+) \\\n\s+\S+ \S+ (tar\.gz|zip) (""|portable)$/gm,
 )].map((match) => {
   const variant = match[3] === "portable" ? "-portable" : "";
-  return `codewhale-${match[1]}${variant}.${match[2]}`;
+  return `coding-assistant-${match[1]}${variant}.${match[2]}`;
 });
 assert.deepEqual(bundleInvocations.sort(), [...BUNDLE_ASSET_NAMES].sort());
 assert.match(artifacts, /aarch64-pc-windows-msvc/);
 assert.match(artifacts, /aarch64-linux-android/);
 const androidLayout = namedStep(artifacts, "Check Android arm64 ELF layout");
 assert.match(androidLayout, /if: matrix\.target == 'aarch64-linux-android'/);
-assert.ok(artifacts.indexOf(androidLayout) < artifacts.indexOf("      - name: Materialize codew command alias"));
+assert.ok(artifacts.indexOf(androidLayout) < artifacts.indexOf("      - name: Materialize ca command alias"));
 const layoutScript = androidLayout.split("        run: |\n")[1].replace(/^ {10}/gm, "");
 function checkAndroidLayout(report) {
   execFileSync("bash", ["-c", "readelf() { cat; }\n" + layoutScript], {
-    env: { ...process.env, BINARY: "codewhale" },
+    env: { ...process.env, BINARY: "coding-assistant" },
     input: report,
     stdio: "pipe",
   });
@@ -591,10 +591,10 @@ assert.ok(
     ohosBuild.indexOf("binary-sign-tool.jar") < ohosBuild.indexOf("display-sign"),
   "the signature must be applied before it is verified",
 );
-assert.match(artifacts, /codew-windows-arm64\.exe/);
-assert.match(artifacts, /CodeWhaleSetup\.exe/);
+assert.match(artifacts, /ca-windows-arm64\.exe/);
+assert.match(artifacts, /CodingAssistantSetup\.exe/);
 assert.match(artifacts, /assemble-release-assets\.js --verify release-assets/);
-assert.match(artifacts, /CODEWHALE_SMOKE_ASSETS_DIR/);
+assert.match(artifacts, /CODING_ASSISTANT_SMOKE_ASSETS_DIR/);
 assert.match(artifacts, /^  pin:\n/m);
 assert.match(artifacts, /Require source_sha equals github\.sha/);
 assert.doesNotMatch(
@@ -673,7 +673,7 @@ assert.equal(allReleaseAssetNames().length, 38);
 assert.match(release, /^  artifacts:\n/m);
 assert.match(release, /uses: \.\/\.github\/workflows\/release-artifacts\.yml/);
 assert.doesNotMatch(release, /^  (build|bundle|windows-installer):/m);
-assert.match(release, /name: codewhale-release-assets\n\s+path: artifacts/);
+assert.match(release, /name: coding-assistant-release-assets\n\s+path: artifacts/);
 assert.match(release, /files: artifacts\/\*/);
 assert.equal(
   (release.match(/ensure-release-assets-absent\.js/g) || []).length,
@@ -692,11 +692,11 @@ assert.match(
 );
 assert.match(
   draftVerifyStep,
-  /--verify-signature-bin artifacts\/codewhale-linux-x64/,
+  /--verify-signature-bin artifacts\/coding-assistant-linux-x64/,
 );
 assert.match(
   namedStep(artifacts, "Sign the checksum manifest when the release key is configured"),
-  /release-assets\/codewhale-linux-x64 update \\\n\s+--verify-manifest release-assets\/codewhale-artifacts-sha256\.txt \\\n\s+--signature release-assets\/codewhale-artifacts-sha256\.txt\.sig \\\n\s+--release-version "\$\{VERSION\}"/,
+  /release-assets\/coding-assistant-linux-x64 update \\\n\s+--verify-manifest release-assets\/coding-assistant-artifacts-sha256\.txt \\\n\s+--signature release-assets\/coding-assistant-artifacts-sha256\.txt\.sig \\\n\s+--release-version "\$\{VERSION\}"/,
 );
 const releaseJob = release.match(/\n  release:\n([\s\S]*?)\n  npm:\n/);
 assert.ok(releaseJob, "public release must retain its release job");
@@ -728,10 +728,10 @@ assert.match(release, /^  docker-build:\n/m);
 assert.match(release, /^  docker:\n/m);
 assert.match(release, /runner: ubuntu-latest\n\s+platform: linux\/amd64/);
 assert.match(release, /runner: ubuntu-24\.04-arm\n\s+platform: linux\/arm64/);
-assert.match(release, /cli_artifact: codewhale-linux-x64/);
-assert.match(release, /cli_artifact: codewhale-linux-arm64/);
-assert.match(release, /shim_artifact: codew-linux-x64/);
-assert.match(release, /shim_artifact: codew-linux-arm64/);
+assert.match(release, /cli_artifact: coding-assistant-linux-x64/);
+assert.match(release, /cli_artifact: coding-assistant-linux-arm64/);
+assert.match(release, /shim_artifact: ca-linux-x64/);
+assert.match(release, /shim_artifact: ca-linux-arm64/);
 assert.doesNotMatch(
   release,
   /docker\/setup-qemu-action/,
@@ -742,13 +742,13 @@ assert.match(releaseDockerBytes, /CLI_ARTIFACT: \$\{\{ matrix\.cli_artifact \}\}
 assert.match(releaseDockerBytes, /SHIM_ARTIFACT: \$\{\{ matrix\.shim_artifact \}\}/);
 assert.match(
   releaseDockerBytes,
-  /mv -- "docker-context\/bin\/\$\{CLI_ARTIFACT\}" docker-context\/bin\/codewhale/,
+  /mv -- "docker-context\/bin\/\$\{CLI_ARTIFACT\}" docker-context\/bin\/coding-assistant/,
 );
 assert.match(
   releaseDockerBytes,
-  /mv -- "docker-context\/bin\/\$\{SHIM_ARTIFACT\}" docker-context\/bin\/codew/,
+  /mv -- "docker-context\/bin\/\$\{SHIM_ARTIFACT\}" docker-context\/bin\/ca/,
 );
-assert.match(releaseDockerBytes, /cmp docker-context\/bin\/codewhale docker-context\/bin\/codew/);
+assert.match(releaseDockerBytes, /cmp docker-context\/bin\/coding-assistant docker-context\/bin\/ca/);
 const releaseDockerBuild = namedStep(release, "Assemble and push native image by digest");
 assert.match(releaseDockerBuild, /context: docker-context/);
 assert.match(releaseDockerBuild, /file: infra\/packaging\/docker\/Dockerfile\.release/);
@@ -762,8 +762,8 @@ assert.match(releaseDockerManifest, /docker buildx imagetools create/);
 const releaseDockerSmoke = namedStep(release, "Verify and smoke published container");
 assert.match(releaseDockerSmoke, /linux\/amd64/);
 assert.match(releaseDockerSmoke, /linux\/arm64/);
-assert.match(releaseDockerSmoke, /--entrypoint codewhale/);
-assert.match(releaseDockerSmoke, /--entrypoint codew/);
+assert.match(releaseDockerSmoke, /--entrypoint coding-assistant/);
+assert.match(releaseDockerSmoke, /--entrypoint ca/);
 
 const npmJob = release.match(/\n  npm:\n([\s\S]*?)\n  crates:\n/);
 assert.ok(npmJob, "public release must retain a dedicated npm publication job");
@@ -788,7 +788,7 @@ assert.match(npmAssetGate, /GH_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(npmCheckoutGate, /require-release-tag-checkout\.sh/);
 assert.match(npmPackVerify, /npm-wrapper-smoke\.js \\\n\s+--pack-and-verify/);
 assert.match(npmPackVerify, /--write-tarball-path "\$\{RUNNER_TEMP\}\/npm-tarball\.txt"/);
-assert.match(npmPublish, /working-directory: npm\/codewhale/);
+assert.match(npmPublish, /working-directory: npm\/coding-assistant/);
 assert.match(npmPublish, /GH_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(npmPublish, /npm publish "\$\{tarball\}" --access public/);
 assert.doesNotMatch(npmJob[1], /NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./);
@@ -813,7 +813,7 @@ assert.match(cratesJob, /persist-credentials: false/);
 assert.doesNotMatch(cratesJob, /uses: (?:Swatinem\/rust-cache|mozilla-actions\/sccache-action)|RUSTC_WRAPPER/, "the token-holding job must not restore shared build caches");
 assert.doesNotMatch(cratesJob, /set -x/);
 const cratesGuard = jobIf(release, "crates").replace(/^\$\{\{\s*(.*?)\s*\}\}$/, "$1");
-const cratesRuns = ({ repo = "codewhale-hq/Codewhale", ref = "refs/tags/v1.2.3", prerelease = "false", release: rel = "success", npm = "success" } = {}) =>
+const cratesRuns = ({ repo = "coding-assistant-hq/CodingAssistant", ref = "refs/tags/v1.2.3", prerelease = "false", release: rel = "success", npm = "success" } = {}) =>
   evaluate(cratesGuard, {
     cancelled: () => false,
     format: (template, ...args) => template.replace(/\{(\d+)\}/g, (_, i) => args[Number(i)]),
@@ -821,7 +821,7 @@ const cratesRuns = ({ repo = "codewhale-hq/Codewhale", ref = "refs/tags/v1.2.3",
     needs: { release: { result: rel }, npm: { result: npm }, resolve: { outputs: { tag: "v1.2.3", prerelease } } },
   });
 assert.equal(cratesRuns(), true, "crates.io publication must run for a stable release of this repository");
-assert.equal(cratesRuns({ repo: "someone/Codewhale" }), false, "a fork must never reach the crates.io job");
+assert.equal(cratesRuns({ repo: "someone/CodingAssistant" }), false, "a fork must never reach the crates.io job");
 assert.equal(cratesRuns({ ref: "refs/heads/main" }), false, "a dispatch from a branch must never reach the crates.io job");
 assert.equal(cratesRuns({ ref: "refs/tags/v9.9.9" }), false, "the ref must be the resolved release tag");
 assert.equal(cratesRuns({ prerelease: "true" }), false, "prereleases publish no crates");
@@ -851,9 +851,9 @@ assert.match(read("scripts/release/publish-crates.sh"), /env -u CARGO_REGISTRY_T
 assert.match(releaseDockerfile, /^FROM debian:bookworm-slim$/m);
 assert.match(releaseDockerfile, /ca-certificates/);
 assert.match(releaseDockerfile, /libdbus-1-3/);
-assert.match(releaseDockerfile, /COPY .*bin\/codewhale \/usr\/local\/bin\/codewhale/);
-assert.match(releaseDockerfile, /COPY .*bin\/codew \/usr\/local\/bin\/codew/);
-assert.match(releaseDockerfile, /^USER codewhale$/m);
+assert.match(releaseDockerfile, /COPY .*bin\/coding-assistant \/usr\/local\/bin\/coding-assistant/);
+assert.match(releaseDockerfile, /COPY .*bin\/ca \/usr\/local\/bin\/ca/);
+assert.match(releaseDockerfile, /^USER coding-assistant$/m);
 assert.doesNotMatch(
   releaseDockerfile,
   /\bcargo\s+build\b|^FROM\s+rust:/m,
@@ -879,7 +879,7 @@ assert.match(
 );
 assert.doesNotMatch(
   cnbRustGates[1],
-  /export (?:HOME|USERPROFILE|CODEWHALE_HOME)=/,
+  /export (?:HOME|USERPROFILE|CODING_ASSISTANT_HOME)=/,
   "CNB must reuse the shared test-home boundary without overriding legacy migration fixtures",
 );
 
@@ -914,12 +914,12 @@ for (const [label, workflow, expected] of [
 console.log(`Hermetic Rust workflow invocations OK: ${hermeticInvocations} checks passed.`);
 
 const nextest = read(".config/nextest.toml");
-const integrationGroup = nextest.search(/^filter = 'package\(codewhale-tui\) & binary\(integration\)'$/m);
+const integrationGroup = nextest.search(/^filter = 'package\(coding-assistant-tui\) & binary\(integration\)'$/m);
 const telemetryGroup = nextest.indexOf(
-  "filter = 'package(codewhale-tui) & binary(integration) & test(/^telemetry_contract::/)'",
+  "filter = 'package(coding-assistant-tui) & binary(integration) & test(/^telemetry_contract::/)'",
 );
 const execGroup = nextest.indexOf(
-  "filter = 'package(codewhale-tui) & binary(integration) & test(/^exec_persistent_service::/)'",
+  "filter = 'package(coding-assistant-tui) & binary(integration) & test(/^exec_persistent_service::/)'",
 );
 assert.ok(integrationGroup >= 0, "nextest must bound the integration binary");
 assert.ok(
@@ -942,20 +942,20 @@ const cnbPreflight = cnb.match(
 );
 assert.ok(cnbPreflight, "CNB must retain a dedicated release preflight");
 const cnbBuild = cnbPreflight[1].indexOf(
-  "cargo build --jobs 2 --release --locked -p codewhale-cli",
+  "cargo build --jobs 2 --release --locked -p coding-assistant-cli",
 );
 const cnbAlias = cnbPreflight[1].indexOf(
-  "cp target/release/codewhale target/release/codew",
+  "cp target/release/coding-assistant target/release/ca",
 );
 const cnbSmoke = cnbPreflight[1].indexOf("node scripts/release/npm-wrapper-smoke.js");
 assert.ok(cnbBuild >= 0, "CNB release preflight must build the consolidated runtime");
-assert.ok(cnbAlias > cnbBuild, "CNB release preflight must materialize codew after the build");
-assert.ok(cnbSmoke > cnbAlias, "CNB release preflight must materialize codew before smoke");
+assert.ok(cnbAlias > cnbBuild, "CNB release preflight must materialize ca after the build");
+assert.ok(cnbSmoke > cnbAlias, "CNB release preflight must materialize ca before smoke");
 
 const cnbTagRelease = cnb.match(/\$:\n  tag_push:\n([\s\S]*)$/);
 assert.ok(cnbTagRelease, "CNB must retain a tag release pipeline");
 const cnbTagStamp = cnbTagRelease[1].indexOf(
-  'export CODEWHALE_BUILD_SHA="$commit_sha"',
+  'export CODING_ASSISTANT_BUILD_SHA="$commit_sha"',
 );
 const cnbTagBuild = cnbTagRelease[1].indexOf(
   "cargo build --jobs 2 --release --locked \\",
@@ -980,22 +980,22 @@ assert.ok(cnbTagBuild > cnbTagStamp, "CNB tag releases must stamp before compili
 
 assert.doesNotMatch(
   archiveInstaller,
-  /cargo install codewhale --locked/,
-  "glibc recovery must name the published codewhale-cli crate",
+  /cargo install coding-assistant --locked/,
+  "glibc recovery must name the published coding-assistant-cli crate",
 );
 assert.equal(
-  (archiveInstaller.match(/cargo install codewhale-cli --locked/g) || []).length,
+  (archiveInstaller.match(/cargo install coding-assistant-cli --locked/g) || []).length,
   2,
-  "both glibc recovery branches must name codewhale-cli",
+  "both glibc recovery branches must name coding-assistant-cli",
 );
 assert.doesNotMatch(
   archiveInstaller,
-  /install_binary "\$SCRIPT_DIR\/[^"]+" "\$BIN_DIR\/codewhale-tui"/,
-  "archive installs must not write the retired codewhale-tui command",
+  /install_binary "\$SCRIPT_DIR\/[^"]+" "\$BIN_DIR\/coding-assistant-tui"/,
+  "archive installs must not write the retired coding-assistant-tui command",
 );
 assert.doesNotMatch(
   cliDispatcher,
-  /codewhale_config::auto_model::classify/,
+  /coding_assistant_config::auto_model::classify/,
   "the CLI dispatcher must leave auto routing to the provider-aware runtime",
 );
 
@@ -1206,18 +1206,18 @@ for (const [label, source] of [
 
 const releaseMacosStep = namedStep(artifacts, "Choose the macOS build runner").match(/        run: \|\n([\s\S]*)/)[1].replace(/^ {10}/gm, "");
 for (const [event, ref, repo, requested, variable, expected] of [
-  ["pull_request", "refs/pull/1/merge", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["pull_request_target", "refs/heads/main", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["push", "refs/heads/main", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["push", "refs/tags/nightly", "codewhale-hq/Codewhale", "self-hosted", "true", "false"],
-  ["schedule", "refs/heads/main", "codewhale-hq/Codewhale", "default", "true", "false"],
-  ["workflow_dispatch", "refs/heads/ci/x", "someone/Codewhale", "self-hosted", "true", "false"],
-  ["push", "refs/tags/v0.10.4", "someone/Codewhale", "default", "true", "false"],
-  ["push", "refs/tags/v0.10.4", "codewhale-hq/Codewhale", "default", "false", "false"],
-  ["push", "refs/tags/v0.10.4", "codewhale-hq/Codewhale", "default", "true", "true"],
-  ["push", "refs/tags/v0.10.4", "codewhale-hq/Codewhale", "hosted", "true", "false"],
-  ["workflow_dispatch", "refs/heads/ci/x", "codewhale-hq/Codewhale", "", "", "false"],
-  ["workflow_dispatch", "refs/heads/ci/x", "codewhale-hq/Codewhale", "self-hosted", "false", "true"],
+  ["pull_request", "refs/pull/1/merge", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["pull_request_target", "refs/heads/main", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["push", "refs/heads/main", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["push", "refs/tags/nightly", "coding-assistant-hq/CodingAssistant", "self-hosted", "true", "false"],
+  ["schedule", "refs/heads/main", "coding-assistant-hq/CodingAssistant", "default", "true", "false"],
+  ["workflow_dispatch", "refs/heads/ci/x", "someone/CodingAssistant", "self-hosted", "true", "false"],
+  ["push", "refs/tags/v0.10.4", "someone/CodingAssistant", "default", "true", "false"],
+  ["push", "refs/tags/v0.10.4", "coding-assistant-hq/CodingAssistant", "default", "false", "false"],
+  ["push", "refs/tags/v0.10.4", "coding-assistant-hq/CodingAssistant", "default", "true", "true"],
+  ["push", "refs/tags/v0.10.4", "coding-assistant-hq/CodingAssistant", "hosted", "true", "false"],
+  ["workflow_dispatch", "refs/heads/ci/x", "coding-assistant-hq/CodingAssistant", "", "", "false"],
+  ["workflow_dispatch", "refs/heads/ci/x", "coding-assistant-hq/CodingAssistant", "self-hosted", "false", "true"],
 ]) {
   const out = path.join(fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cw-release-macos-")), "out");
   execFileSync("bash", ["-c", releaseMacosStep], {
@@ -1228,13 +1228,13 @@ for (const [event, ref, repo, requested, variable, expected] of [
 const releaseBuildRunsOn = jobBlock(artifacts, "build").match(/^    runs-on: (.+)$/m)[1];
 assert.equal(
   releaseBuildRunsOn,
-  `\${{ startsWith(matrix.os, 'macos-') && needs.pin.outputs.macos_self_hosted == 'true' && fromJSON('["self-hosted","macOS","ARM64","codewhale-mac"]') || (matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os) }}`,
+  `\${{ startsWith(matrix.os, 'macos-') && needs.pin.outputs.macos_self_hosted == 'true' && fromJSON('["self-hosted","macOS","ARM64","coding-assistant-mac"]') || (matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os) }}`,
   "only macOS release builds may use the self-hosted Mac, and only when pin chose it",
 );
 const releaseBuild = jobBlock(artifacts, "build");
 const freshReleaseHome = namedStep(releaseBuild, "Fresh rustup, Cargo home and temp for a self-hosted release build");
 assert.match(freshReleaseHome, /rm -rf "\$\{fresh\}"/);
-for (const remap of [/"\$\{CARGO_HOME\}=\/cargo"/, /"\$\(cd "\$\{fresh\}" && pwd -P\)\/\.cargo=\/cargo"/, /"\$\{GITHUB_WORKSPACE\}=\/codewhale"/, /"\$\(cd "\$\{GITHUB_WORKSPACE\}" && pwd -P\)=\/codewhale"/]) {
+for (const remap of [/"\$\{CARGO_HOME\}=\/cargo"/, /"\$\(cd "\$\{fresh\}" && pwd -P\)\/\.cargo=\/cargo"/, /"\$\{GITHUB_WORKSPACE\}=\/coding-assistant"/, /"\$\(cd "\$\{GITHUB_WORKSPACE\}" && pwd -P\)=\/coding-assistant"/]) {
   assert.match(freshReleaseHome, remap, "self-hosted shipping binaries must not embed the build machine's home or workspace paths");
 }
 assert.match(freshReleaseHome, /CARGO_ENCODED_RUSTFLAGS=/);
@@ -1284,8 +1284,8 @@ assert.match(verifyCrates, /\.\/scripts\/release\/publish-crates\.sh dry-run /);
 const verifyWindows = jobBlock(packagePreflight, "windows");
 assert.deepEqual(valuesForKey(verifyWindows, "target"), ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]);
 assert.match(verifyWindows, /test "\$EXPECTED_ARCH" = "\$RUNNER_ARCH"/);
-assert.match(verifyWindows, /build --profile dist --locked --target "\$TARGET" -p codewhale-cli/);
-assert.match(verifyWindows, /cp "\$bin_dir\/codewhale\.exe" "\$bin_dir\/codew\.exe"\s+cmp "\$bin_dir\/codewhale\.exe" "\$bin_dir\/codew\.exe"\s+for binary in codewhale codew/);
+assert.match(verifyWindows, /build --profile dist --locked --target "\$TARGET" -p coding-assistant-cli/);
+assert.match(verifyWindows, /cp "\$bin_dir\/coding-assistant\.exe" "\$bin_dir\/ca\.exe"\s+cmp "\$bin_dir\/coding-assistant\.exe" "\$bin_dir\/ca\.exe"\s+for binary in coding-assistant ca/);
 assert.match(verifyWindows, /check-windows-imports\.py --expected-machine \$env:PLATFORM/);
 assert.match(verifyWindows, /windows-terminal-clipboard\.mjs/);
 assert.deepEqual([...packagePreflight.matchAll(/^ +path: (.+)$/gm)].map((match) => match[1]), [
@@ -1317,17 +1317,17 @@ assert.match(
 );
 assert.match(
   candidate,
-  /CODEWHALE_RELEASE_SIGNING_KEY: \$\{\{ !inputs\.nightly && secrets\.CODEWHALE_RELEASE_SIGNING_KEY \|\| '' \}\}/,
+  /CODING_ASSISTANT_RELEASE_SIGNING_KEY: \$\{\{ !inputs\.nightly && secrets\.CODING_ASSISTANT_RELEASE_SIGNING_KEY \|\| '' \}\}/,
   "a nightly candidate must never receive the release signing key",
 );
 assert.match(
   release,
-  /retention_days: 14\n\s+require_signature: true\n\s+secrets:\n\s+CODEWHALE_RELEASE_SIGNING_KEY: \$\{\{ secrets\.CODEWHALE_RELEASE_SIGNING_KEY \}\}/,
+  /retention_days: 14\n\s+require_signature: true\n\s+secrets:\n\s+CODING_ASSISTANT_RELEASE_SIGNING_KEY: \$\{\{ secrets\.CODING_ASSISTANT_RELEASE_SIGNING_KEY \}\}/,
   "the tag release must require a signed checksum manifest",
 );
 assert.match(
   namedStep(artifacts, "Sign the checksum manifest when the release key is configured"),
-  /if \[\[ -z "\$\{CODEWHALE_RELEASE_SIGNING_KEY\}" \]\]; then\n\s+if \[\[ "\$\{REQUIRE_SIGNATURE\}" == "true" \]\]; then\n[^\n]+\n\s+exit 1\n/,
+  /if \[\[ -z "\$\{CODING_ASSISTANT_RELEASE_SIGNING_KEY\}" \]\]; then\n\s+if \[\[ "\$\{REQUIRE_SIGNATURE\}" == "true" \]\]; then\n[^\n]+\n\s+exit 1\n/,
   "a release that requires a signature must fail when the key is absent",
 );
 assert.match(
@@ -1473,9 +1473,9 @@ const mustTriggerWebGates = [
     "CONTRIBUTING.md",
     "LICENSE",
     "README.md",
-    "npm/codewhale/package.json",
-    "npm/codewhale/README.md",
-    "npm/codewhale/scripts/artifacts.js",
+    "npm/coding-assistant/package.json",
+    "npm/coding-assistant/README.md",
+    "npm/coding-assistant/scripts/artifacts.js",
     "crates/config/assets/provider_descriptors.json",
     "crates/config/assets/models_dev.bundled.json",
     "crates/config/src/cloud_facts/keys.rs",
@@ -1493,7 +1493,7 @@ const mustTriggerWebGates = [
     "crates/tui/src/tui/app.rs",
     "crates/tui/src/tui/app/init.rs",
     "scripts/export-design-tokens.py",
-    "vendor/codewhale-design/tokens.json",
+    "vendor/coding-assistant-design/tokens.json",
     "telemetry-ingest/src/schema.ts",
     ".github/workflows/web.yml",
     ".github/workflows/main-landing.yml",
@@ -1547,7 +1547,7 @@ assert.equal(
   }),
   false,
 );
-assert.match(webDeployBlock, /^    concurrency:\n      group: deploy-codewhale-web\n      cancel-in-progress: false$/m);
+assert.match(webDeployBlock, /^    concurrency:\n      group: deploy-coding-assistant-web\n      cancel-in-progress: false$/m);
 assert.match(webDeployBlock, /ref: \$\{\{ github\.sha \}\}\n\s+fetch-depth: 0/);
 assert.ok(webDeployBlock.indexOf("actions/checkout@") < webDeployBlock.indexOf("Verify expected commit"));
 assert.ok(webDeployBlock.indexOf("Verify expected commit") < webDeployBlock.indexOf("actions/setup-node@"));
@@ -1582,7 +1582,7 @@ assert.match(
 );
 const webDeployGuard = jobIf(release, "web_deploy").replace(/^\$\{\{\s*(.*?)\s*\}\}$/, "$1");
 const webDeployRuns = ({
-  repo = "codewhale-hq/Codewhale",
+  repo = "coding-assistant-hq/CodingAssistant",
   ref = "refs/tags/v1.2.3",
   prerelease = "false",
   release: rel = "success",
@@ -1596,7 +1596,7 @@ const webDeployRuns = ({
     needs: { release: { result: rel }, npm: { result: npm }, resolve: { outputs: { tag: "v1.2.3", prerelease } } },
   });
 assert.equal(webDeployRuns(), true, "release website deploy must run for a stable release of this repository");
-assert.equal(webDeployRuns({ repo: "someone/Codewhale" }), false, "a fork must never trigger the website deploy");
+assert.equal(webDeployRuns({ repo: "someone/CodingAssistant" }), false, "a fork must never trigger the website deploy");
 assert.equal(webDeployRuns({ prerelease: "true" }), false, "a prerelease must never trigger the website deploy");
 assert.equal(webDeployRuns({ ref: "refs/heads/main" }), false, "a branch ref must never trigger the website deploy");
 assert.equal(webDeployRuns({ ref: "refs/tags/v9.9.9" }), false, "a mismatched tag ref must never trigger the website deploy");
@@ -1621,7 +1621,7 @@ assert.match(
 assert.doesNotMatch(webLiveVerifyStep.split("run: |")[1], /\$\{\{/, "live version check must pass VERSION via env");
 assert.match(webLiveVerifyStep, /VERSION: \$\{\{ needs\.resolve\.outputs\.version \}\}/);
 assert.match(webLiveVerifyStep, /expected="Version \$\{VERSION\} is released"/);
-assert.match(webLiveVerifyStep, /https:\/\/codewhale\.net\/en/);
+assert.match(webLiveVerifyStep, /https:\/\/coding-assistant\.net\/en/);
 assert.match(webLiveVerifyStep, /grep -Fq "\$\{expected\}"/);
 assert.match(webLiveVerifyStep, /for attempt in \$\(seq 1 24\); do/);
 assert.match(webLiveVerifyStep, /exit 1\s*$/);

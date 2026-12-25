@@ -6,7 +6,7 @@ use axum::{
     extract::State,
     http::{HeaderMap, StatusCode},
 };
-use codewhale_engine::mcp::external_import::{
+use coding_assistant_engine::mcp::external_import::{
     ImportContext, ImportDecision, ImportPreview, ImportReceipt, apply_reviewed_import,
     preview_imports,
 };
@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 fn import_error(error: anyhow::Error) -> ApiError {
     ApiError {
-        status: if error.is::<codewhale_engine::mcp::McpRevisionConflict>() {
+        status: if error.is::<coding_assistant_engine::mcp::McpRevisionConflict>() {
             StatusCode::PRECONDITION_FAILED
         } else {
             StatusCode::CONFLICT
@@ -28,10 +28,10 @@ pub(super) async fn preview(
     State(state): State<RuntimeApiState>,
 ) -> Result<Json<ImportPreview>, ApiError> {
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         let path = state.config.read().mcp_config_path();
         let plugins = state
             .plugin_discovery
@@ -75,10 +75,10 @@ pub(super) async fn apply(
     let expected = mcp_expected_revision(&headers)?;
     request.validate()?;
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         let path = state.config.read().mcp_config_path();
         let plugins = state
             .plugin_discovery

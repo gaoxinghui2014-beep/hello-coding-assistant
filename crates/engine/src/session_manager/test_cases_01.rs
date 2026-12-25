@@ -1,15 +1,15 @@
 
     use super::*;
     use crate::approval_log::ApprovalOutcome;
-    use codewhale_models::ContentBlock;
-    use codewhale_models::Role;
+    use coding_assistant_models::ContentBlock;
+    use coding_assistant_models::Role;
     use std::fs;
     use tempfile::tempdir;
 
     fn make_test_message(role: &str, text: &str) -> Message {
         Message {
             role: Role::from(role),
-            content: vec![codewhale_models::ContentBlock::Text {
+            content: vec![coding_assistant_models::ContentBlock::Text {
                 text: text.to_string(),
                 cache_control: None,
             }],
@@ -92,10 +92,10 @@
                     ProviderKind::Deepseek,
                     "deepseek",
                     "deepseek-v4-flash",
-                    Some(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
+                    Some(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
                     Utc::now(),
                 ),
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 1,
                     ..Default::default()
                 },
@@ -972,7 +972,7 @@
     #[ignore = "subprocess helper for the late usage deletion regression"]
     fn late_usage_callback_subprocess() {
         let directory = PathBuf::from(
-            std::env::var_os("CODEWHALE_LATE_USAGE_TEST_DIR").expect("fixture directory"),
+            std::env::var_os("CODING_ASSISTANT_LATE_USAGE_TEST_DIR").expect("fixture directory"),
         );
         let manager = SessionManager::new(directory.join("sessions")).expect("manager");
         manager
@@ -1014,7 +1014,7 @@
                     "session_manager::tests::late_usage_callback_subprocess",
                     "--ignored",
                 ])
-                .env("CODEWHALE_LATE_USAGE_TEST_DIR", tmp.path())
+                .env("CODING_ASSISTANT_LATE_USAGE_TEST_DIR", tmp.path())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .spawn()
@@ -1092,13 +1092,13 @@
             ProviderKind::Deepseek,
             "deepseek",
             "deepseek-v4-flash",
-            Some(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
             Utc::now(),
         );
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 17,
             output_tokens: 5,
-            ..codewhale_models::Usage::default()
+            ..coding_assistant_models::Usage::default()
         };
         let usage_record = crate::cost_status::RuntimeUsageRecord::legacy(
             "translation:old-turn:assistant:1".to_string(),
@@ -1173,7 +1173,7 @@
         .expect("late ledger");
         assert!(!ledger.contains("translation:old-turn"));
         assert!(
-            !ledger.contains(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL)
+            !ledger.contains(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL)
         );
         #[cfg(unix)]
         {
@@ -1278,16 +1278,16 @@
             ProviderKind::Deepseek,
             "deepseek",
             "deepseek-v4-flash",
-            Some(codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL),
             Utc::now(),
         );
         let record = crate::cost_status::RuntimeUsageRecord::legacy(
             "linked-sidecar-response".to_string(),
             crate::cost_status::EffectiveRouteUsage {
                 route,
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 1,
-                    ..codewhale_models::Usage::default()
+                    ..coding_assistant_models::Usage::default()
                 },
             },
         );
@@ -1555,7 +1555,7 @@
         );
         let record = source.reported(
             &route,
-            &codewhale_models::Usage {
+            &coding_assistant_models::Usage {
                 input_tokens: 20,
                 output_tokens: 22,
                 ..Default::default()
@@ -1629,7 +1629,7 @@
         let revise = |source: &NativeUsageSource, input_tokens, coverage| {
             source.prepare(
                 &route,
-                &codewhale_models::Usage {
+                &coding_assistant_models::Usage {
                     input_tokens,
                     ..Default::default()
                 },
@@ -1838,7 +1838,7 @@
             "attempt-0",
             crate::cost_status::EffectiveRouteUsage {
                 route: changed,
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 1,
                     output_tokens: 1,
                     ..Default::default()
@@ -1857,7 +1857,7 @@
                 format!("attempt-{index}"),
                 crate::cost_status::EffectiveRouteUsage {
                     route: route.clone(),
-                    usage: codewhale_models::Usage {
+                    usage: coding_assistant_models::Usage {
                         input_tokens: 1,
                         output_tokens: 1,
                         ..Default::default()
@@ -1918,7 +1918,7 @@
             source_fingerprint: crate::cost_status::usage_source_fingerprint("retained"),
             turn_fingerprint: crate::cost_status::usage_source_fingerprint("turn"),
             route: route.clone(),
-            usage: Some(codewhale_models::Usage {
+            usage: Some(coding_assistant_models::Usage {
                 input_tokens: 1,
                 ..Default::default()
             }),
@@ -1950,7 +1950,7 @@
             "must-not-be-marked-handled",
             crate::cost_status::EffectiveRouteUsage {
                 route,
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 1,
                     ..Default::default()
                 },
@@ -2003,7 +2003,7 @@
             source_fingerprint: crate::cost_status::usage_source_fingerprint("spend"),
             turn_fingerprint: crate::cost_status::usage_source_fingerprint("turn"),
             route,
-            usage: Some(codewhale_models::Usage {
+            usage: Some(coding_assistant_models::Usage {
                 input_tokens: 1,
                 ..Default::default()
             }),
@@ -2097,7 +2097,7 @@
             source_fingerprint: crate::cost_status::usage_source_fingerprint("retained"),
             turn_fingerprint: crate::cost_status::usage_source_fingerprint("turn"),
             route,
-            usage: Some(codewhale_models::Usage {
+            usage: Some(coding_assistant_models::Usage {
                 input_tokens: 1,
                 ..Default::default()
             }),

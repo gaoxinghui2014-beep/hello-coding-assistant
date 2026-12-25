@@ -1,6 +1,6 @@
 //! Settings system - Persistent user preferences
 //!
-//! Settings are stored at ~/.codewhale/settings.toml, with legacy fallbacks.
+//! Settings are stored at ~/.coding-assistant/settings.toml, with legacy fallbacks.
 //!
 //! There is one persisted settings store. The historical `tui.toml` second
 //! store is folded into it on load and moved aside with a receipt — see
@@ -11,15 +11,15 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use codewhale_config::resolve::Layer;
-use codewhale_localization::normalize_configured_locale;
-use codewhale_palette::{normalize_hex_rgb_color, normalize_theme_setting};
+use coding_assistant_config::resolve::Layer;
+use coding_assistant_localization::normalize_configured_locale;
+use coding_assistant_palette::{normalize_hex_rgb_color, normalize_theme_setting};
 
 const SETTINGS_FILE_NAME: &str = "settings.toml";
 static LAUNCH_CONFIG: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
 /// Fresh terminal installs and explicit theme resets share one default.
-use codewhale_config::settings_schema::DEFAULT_TUI_THEME;
+use coding_assistant_config::settings_schema::DEFAULT_TUI_THEME;
 
 /// Smallest Top work surface that can show its divider plus the compact
 /// goal / to-do / Agent projection without turning the rail into invisible
@@ -106,8 +106,8 @@ impl TuiPrefsMigration {
     /// One localized line per outcome, in the order a reader needs them:
     /// what moved, what did not, and what was parked.
     #[must_use]
-    pub fn lines(&self, locale: codewhale_localization::Locale) -> Vec<String> {
-        use codewhale_localization::{MessageId, tr};
+    pub fn lines(&self, locale: coding_assistant_localization::Locale) -> Vec<String> {
+        use coding_assistant_localization::{MessageId, tr};
 
         let backup = self
             .backup
@@ -477,7 +477,7 @@ pub struct Settings {
     pub pinned_models: Vec<PinnedModel>,
     /// Header status indicator next to the effort chip. Cycles through a
     /// per-turn animation keyed off `App::turn_started_at`:
-    /// - `"cw"` (default): static typographic Codewhale mark.
+    /// - `"cw"` (default): static typographic Coding Assistant mark.
     /// - `"whale"`: historical `🐳 → 🐋` 12-frame sequence
     ///   originally shipped in v0.3.5, removed in v0.8.x's "smoother TUI
     ///   streaming" pass, restored in v0.8.30. Idle frame is a steady `🐳`.
@@ -873,7 +873,7 @@ enum ObservedOverride<'a> {
 impl Settings {
     /// Get the canonical settings file path.
     ///
-    /// New writes should target `~/.codewhale/settings.toml`. Legacy
+    /// New writes should target `~/.coding-assistant/settings.toml`. Legacy
     /// DeepSeek-branded paths remain readable as fallbacks during load, but we
     /// no longer surface them as the primary path in `/config`.
     pub fn path() -> Result<PathBuf> {
@@ -889,10 +889,10 @@ impl Settings {
     }
 
     pub fn select_launch_config(path: &Path) -> Result<()> {
-        let path = codewhale_config::resolve_config_path(Some(path.to_owned()))?;
+        let path = coding_assistant_config::resolve_config_path(Some(path.to_owned()))?;
         let (primary, _, _) = settings_path_candidates_for_config(&path);
         if let Some(primary) = primary {
-            codewhale_config::resolve_config_path(Some(primary))?;
+            coding_assistant_config::resolve_config_path(Some(primary))?;
         }
         anyhow::ensure!(
             LAUNCH_CONFIG.get_or_init(|| path.clone()) == &path,
@@ -912,7 +912,7 @@ impl Settings {
     ///
     /// This preserves the same candidate precedence, parser normalization, and
     /// environment overlays as [`Settings::load`]. Unlike an interactive
-    /// startup, diagnostics must not create `~/.codewhale/settings.toml` just
+    /// startup, diagnostics must not create `~/.coding-assistant/settings.toml` just
     /// because they inspected a legacy `~/.deepseek/settings.toml` file.
     pub fn load_read_only() -> Result<Self> {
         let mut settings = Self::load_persisted_read_only()?;
@@ -1043,10 +1043,10 @@ impl Settings {
             let mut s: Settings = match toml::from_str(&content) {
                 Ok(s) => s,
                 Err(e) => {
-                    let path = codewhale_config::quote_os_path(&read_path);
+                    let path = coding_assistant_config::quote_os_path(&read_path);
                     let location = e.span().map_or_else(
                         || "position unknown".to_owned(),
-                        |span| codewhale_config::masked_toml_location(&content, span.start),
+                        |span| coding_assistant_config::masked_toml_location(&content, span.start),
                     );
                     let diagnostic = format!("{path}: invalid settings at {location}");
                     tracing::warn!("{diagnostic} (using defaults)");
@@ -1159,8 +1159,8 @@ impl Settings {
             s.theme = normalize_settings_theme(&s.theme);
             s.default_model = s.default_model.as_deref().and_then(|value| {
                 let trimmed = value.trim();
-                codewhale_config::route::resolve_model(
-                    codewhale_config::ProviderKind::Deepseek,
+                coding_assistant_config::route::resolve_model(
+                    coding_assistant_config::ProviderKind::Deepseek,
                     trimmed,
                     None,
                 )
@@ -1523,7 +1523,7 @@ impl Settings {
     /// never share an object — a background startup-default drain and a
     /// synchronous Shift+Tab permission write, the concrete pair that lost
     /// `default_mode` / `permission_posture` against each other — and a
-    /// cross-process file lock, which covers a second Codewhale process on the
+    /// cross-process file lock, which covers a second Coding Assistant process on the
     /// same home directory.
     ///
     /// The closure must not call `transact`, [`with_settings_transaction`],
@@ -1631,7 +1631,7 @@ impl Settings {
         let mut serialized =
             toml::to_string_pretty(self).context("Failed to serialize settings")?;
         let inherited_default_mode = self.default_mode
-            == codewhale_config::AppMode::Agent.as_setting()
+            == coding_assistant_config::AppMode::Agent.as_setting()
             && self.provenance("default_mode") == Layer::Default;
         if !self.auto_compact_explicit || inherited_default_mode {
             let mut document = serialized
@@ -1649,7 +1649,7 @@ impl Settings {
         let body = if path.exists() {
             let raw = std::fs::read_to_string(path)
                 .with_context(|| format!("Failed to read settings at {}", path.display()))?;
-            codewhale_config::merge_and_preserve_comments(&serialized, &raw).unwrap_or_else(|e| {
+            coding_assistant_config::merge_and_preserve_comments(&serialized, &raw).unwrap_or_else(|e| {
                 tracing::warn!("failed to merge settings comments, saving without them: {e:#}");
                 serialized
             })
@@ -1791,33 +1791,33 @@ impl Settings {
                 settings.set(key, input)?;
                 let values = toml::to_string(&settings)?.parse::<toml_edit::DocumentMut>()?;
                 if let Some(value) = values.get(field).and_then(toml_edit::Item::as_value) {
-                    codewhale_config::set_config_document_value(&mut doc, &[field], value.clone())?;
+                    coding_assistant_config::set_config_document_value(&mut doc, &[field], value.clone())?;
                 } else {
-                    codewhale_config::unset_config_document_value(&mut doc, &[field])?;
+                    coding_assistant_config::unset_config_document_value(&mut doc, &[field])?;
                 }
                 if canonical == "work_surface_placement" {
-                    codewhale_config::set_config_document_value(
+                    coding_assistant_config::set_config_document_value(
                         &mut doc,
                         &["work_surface_bottom_migrated"],
                         true,
                     )?;
                 }
                 if canonical == "theme" {
-                    codewhale_config::unset_config_document_value(&mut doc, &["ocean_treatment"])?;
+                    coding_assistant_config::unset_config_document_value(&mut doc, &["ocean_treatment"])?;
                 }
                 if canonical == "auto_compact_threshold_percent" && doc.contains_key("auto_compact")
                 {
-                    codewhale_config::set_config_document_value(
+                    coding_assistant_config::set_config_document_value(
                         &mut doc,
                         &["auto_compact"],
                         settings.auto_compact,
                     )?;
                 }
             } else {
-                codewhale_config::unset_config_document_value(&mut doc, &[field])?;
+                coding_assistant_config::unset_config_document_value(&mut doc, &[field])?;
             }
             if canonical == "auto_compact_threshold_percent" {
-                codewhale_config::unset_config_document_value(
+                coding_assistant_config::unset_config_document_value(
                     &mut doc,
                     &["auto_compact_threshold"],
                 )?;
@@ -1981,7 +1981,7 @@ impl Settings {
                 let Some(locale) = normalize_configured_locale(value) else {
                     anyhow::bail!(
                         "Failed to update setting: invalid locale '{value}'. Expected: {}.",
-                        codewhale_localization::configured_locale_values(", ")
+                        coding_assistant_localization::configured_locale_values(", ")
                     );
                 };
                 self.locale = locale.to_string();
@@ -2078,15 +2078,15 @@ impl Settings {
                 self.session_auto_resume = parse_bool(value)?;
             }
             "cost_currency" | "currency" => {
-                let Some(currency) = codewhale_config::pricing::CostCurrency::from_setting(value)
+                let Some(currency) = coding_assistant_config::pricing::CostCurrency::from_setting(value)
                 else {
                     anyhow::bail!(
                         "Failed to update setting: invalid cost currency '{value}'. Expected: usd, cny, rmb, yuan."
                     );
                 };
                 self.cost_currency = match currency {
-                    codewhale_config::pricing::CostCurrency::Usd => "usd",
-                    codewhale_config::pricing::CostCurrency::Cny => "cny",
+                    coding_assistant_config::pricing::CostCurrency::Usd => "usd",
+                    coding_assistant_config::pricing::CostCurrency::Cny => "cny",
                 }
                 .to_string();
             }
@@ -2124,12 +2124,12 @@ impl Settings {
             }
             "whale_name" => {
                 self.whale_name =
-                    codewhale_command_contract::whale_identity::normalize_whale_name(value)
+                    coding_assistant_command_contract::whale_identity::normalize_whale_name(value)
                         .map_err(|error| anyhow::anyhow!("Failed to update setting: {error}."))?;
             }
             "whale_color" | "whale_colour" => {
                 self.whale_color =
-                    codewhale_command_contract::whale_identity::normalize_whale_color(value)
+                    coding_assistant_command_contract::whale_identity::normalize_whale_color(value)
                         .map_err(|error| anyhow::anyhow!("Failed to update setting: {error}"))?;
             }
             quota if quota.starts_with(AGENT_QUOTA_KEY_PREFIX) => {
@@ -2173,8 +2173,8 @@ impl Settings {
     /// Get all settings as a displayable string
     /// Test-only whole-report renderer; the command renders from [`Self::command_report`].
     #[cfg(any(test, feature = "test-support"))]
-    pub fn display(&self, locale: codewhale_localization::Locale) -> String {
-        use codewhale_localization::{MessageId, tr};
+    pub fn display(&self, locale: coding_assistant_localization::Locale) -> String {
+        use coding_assistant_localization::{MessageId, tr};
         let report = self.command_report();
         let mut lines = Vec::new();
         lines.push(tr(locale, MessageId::SettingsTitle).to_string());
@@ -2213,149 +2213,149 @@ impl Settings {
 
     /// Typed `/settings text` report: the command owns the frame and joining.
     #[must_use]
-    pub fn command_report(&self) -> codewhale_command_contract::config::CommandSettingsReport {
+    pub fn command_report(&self) -> coding_assistant_command_contract::config::CommandSettingsReport {
         let mut rows = Vec::new();
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "auto_compact:".to_string(),
             value: self.auto_compact.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "auto_compact_pct:".to_string(),
             value: format!("{:.0}", self.auto_compact_threshold_percent),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "calm_mode:".to_string(),
             value: self.calm_mode.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "pet_mode:".to_string(),
             value: self.pet_mode.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "tool_collapse:".to_string(),
             value: self.tool_collapse_mode.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "low_motion:".to_string(),
             value: self.low_motion.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "fancy_animations:".to_string(),
             value: self.fancy_animations.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "focus_texture:".to_string(),
             value: self.focus_texture.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "work_surface:".to_string(),
             value: self.work_surface_placement.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "work_top_height:".to_string(),
             value: self.work_surface_top_height.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "work_side_width:".to_string(),
             value: self.work_surface_side_width.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "rail_panel:".to_string(),
             value: self.rail_panel.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "bracketed_paste:".to_string(),
             value: self.bracketed_paste.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "paste_burst_detect:".to_string(),
             value: self.paste_burst_detection.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "mention_menu_limit:".to_string(),
             value: self.mention_menu_limit.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "mention_walk_depth:".to_string(),
             value: self.mention_walk_depth.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "mention_behavior:".to_string(),
             value: self.mention_menu_behavior.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "show_thinking:".to_string(),
             value: self.show_thinking.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "thinking_expanded:".to_string(),
             value: self.thinking_default_expanded.to_string(),
             label_width: 21,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "thinking_preview:".to_string(),
             value: self.thinking_preview_lines.to_string(),
             label_width: 21,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "thinking_highlight:".to_string(),
             value: self.thinking_highlight.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "help_expand_groups:".to_string(),
             value: self.help_expand_groups.to_string(),
             label_width: 21,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "pin_last_prompt:".to_string(),
             value: self.pin_last_prompt.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "contextual_tips:".to_string(),
             value: self.contextual_tips.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "show_tool_details:".to_string(),
             value: self.show_tool_details.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "inline_diffs:".to_string(),
             value: self.inline_diffs.to_string(),
             label_width: 19,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "locale:".to_string(),
             value: self.locale.to_string(),
             label_width: 19,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "theme:".to_string(),
             value: self.theme.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "background_color:".to_string(),
             value: self
                 .background_color
@@ -2364,77 +2364,77 @@ impl Settings {
                 .to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "chrome_density:".to_string(),
             value: self.chrome_density.as_str().to_owned(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "composer_density:".to_string(),
             value: self.composer_density.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "composer_border:".to_string(),
             value: self.composer_border.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "composer_multiline_mode:".to_string(),
             value: self.composer_multiline_mode.to_string(),
             label_width: 25,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "composer_vim_mode:".to_string(),
             value: self.composer_vim_mode.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "transcript_spacing:".to_string(),
             value: self.transcript_spacing.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "status_indicator:".to_string(),
             value: self.status_indicator.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "synchronized_output:".to_string(),
             value: self.synchronized_output.to_string(),
             label_width: 21,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "workspace_follow_symlinks:".to_string(),
             value: self.workspace_follow_symlinks.to_string(),
             label_width: 27,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "default_mode:".to_string(),
             value: self.default_mode.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "context_panel:".to_string(),
             value: self.context_panel.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "cost_currency:".to_string(),
             value: self.cost_currency.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "max_history:".to_string(),
             value: self.max_input_history.to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "model defaults:".to_string(),
             value: "config.toml (use /config)".to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "reasoning_effort:".to_string(),
             value: self
                 .reasoning_effort
@@ -2443,7 +2443,7 @@ impl Settings {
                 .to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "permission_posture:".to_string(),
             value: self
                 .permission_posture
@@ -2452,7 +2452,7 @@ impl Settings {
                 .to_string(),
             label_width: 20,
         });
-        rows.push(codewhale_command_contract::config::CommandSettingsRow {
+        rows.push(coding_assistant_command_contract::config::CommandSettingsRow {
             label: "sandbox_mode:".to_string(),
             value: format!(
                 "{}  # filesystem scope (not approval)",
@@ -2475,7 +2475,7 @@ impl Settings {
                 Layer::ManagedPolicy | Layer::CliFlag | Layer::ProjectConfig | Layer::Default => {}
             }
         }
-        codewhale_command_contract::config::CommandSettingsReport {
+        coding_assistant_command_contract::config::CommandSettingsReport {
             rows,
             config_file: Self::path()
                 .map_or_else(|_| "(unknown)".to_string(), |p| p.display().to_string()),
@@ -2614,8 +2614,8 @@ impl SettingsTransaction {
 ///    and a synchronous Shift+Tab permission write, the concrete pair that lost
 ///    `default_mode` / `permission_posture` against each other.
 /// 2. An **advisory file lock on an adjacent `settings.toml.lock`**, following
-///    the `codewhale_config::config_document` pattern. The process mutex says
-///    nothing about a second Codewhale process (a second TUI, `codewhale exec`,
+///    the `coding_assistant_config::config_document` pattern. The process mutex says
+///    nothing about a second Coding Assistant process (a second TUI, `coding-assistant exec`,
 ///    the runtime HTTP surface in another instance) doing its own
 ///    load/modify/save. Without a cross-process lock those two interleave and
 ///    the later save reverts the earlier one's field — last-save-wins across
@@ -2659,7 +2659,7 @@ pub fn with_settings_transaction<T>(
 /// The lock file is opened (not followed) with owner-only permissions and is
 /// created if absent. Dropping the `fd_lock` guard — including on an unwind —
 /// releases it, and the OS releases it if the process dies, so a crash cannot
-/// wedge another Codewhale instance out of its settings.
+/// wedge another Coding Assistant instance out of its settings.
 fn with_settings_file_lock<T>(path: &Path, operation: impl FnOnce() -> Result<T>) -> Result<T> {
     use std::fs;
 
@@ -2740,7 +2740,7 @@ fn reject_settings_lock_symlink(lock_path: &Path) -> Result<()> {
 /// renaming it into place.
 ///
 /// A direct `fs::write` truncates first, so any concurrent reader — another
-/// Codewhale process, an editor, a `cat` — can observe a half-written file and
+/// Coding Assistant process, an editor, a `cat` — can observe a half-written file and
 /// parse it as truncated TOML, silently losing every key past the tear. A
 /// same-directory temp file plus the platform's replace primitive makes the
 /// swap atomic for readers: they see either the whole previous file or the
@@ -2754,7 +2754,7 @@ fn atomically_replace_settings_file(path: &Path, body: &[u8]) -> Result<()> {
     atomically_replace_settings_file_with_dir_sync(
         path,
         body,
-        codewhale_config::persistence::sync_parent_dir,
+        coding_assistant_config::persistence::sync_parent_dir,
     )
 }
 
@@ -2818,7 +2818,7 @@ fn atomically_replace_settings_file_with_dir_sync(
                 sync_settings_dir_best_effort(dir, sync_dir);
                 return Ok(());
             }
-            // A directory that refuses every rename — Codewhale's own home is
+            // A directory that refuses every rename — Coding Assistant's own home is
             // one of them on this machine — will refuse this call forever, so a
             // save that only ever replaces can never land. Rewrite in place
             // instead: not atomic, but a settings file that saves is worth more
@@ -2886,7 +2886,7 @@ const SETTINGS_REPLACE_RETRY_STEP_MS: u64 = 50;
 
 /// Whether a refused `ReplaceFileW` is worth retrying.
 ///
-/// The destination being held open — by another Codewhale instance's reader, a
+/// The destination being held open — by another Coding Assistant instance's reader, a
 /// virus scanner, or an editor's preview pane — is momentary, and every code
 /// below says exactly that: 5 `ERROR_ACCESS_DENIED`, 32
 /// `ERROR_SHARING_VIOLATION`, 33 `ERROR_LOCK_VIOLATION` and 1175
@@ -3051,11 +3051,11 @@ fn settings_path_candidates_for_scope(
         crate::test_support::with_test_env_lock(|| {
             // A project-path guard cannot authorize a reader that deliberately
             // ignores that path. Likewise, a guarded HOME must not expose an
-            // ambient CODEWHALE_HOME that takes precedence over it.
+            // ambient CODING_ASSISTANT_HOME that takes precedence over it.
             let home_is_guarded = || {
                 let present = |var| std::env::var_os(var).is_some_and(|value| !value.is_empty());
-                if present("CODEWHALE_HOME") {
-                    crate::test_support::env_var_currently_guarded("CODEWHALE_HOME")
+                if present("CODING_ASSISTANT_HOME") {
+                    crate::test_support::env_var_currently_guarded("CODING_ASSISTANT_HOME")
                 } else {
                     ["HOME", "USERPROFILE"].iter().any(|var| {
                         crate::test_support::env_var_currently_guarded(var) && present(var)
@@ -3083,7 +3083,7 @@ fn settings_path_candidates_from_environment() -> (Option<PathBuf>, Option<PathB
     if let Some(path) = LAUNCH_CONFIG.get() {
         return settings_path_candidates_for_config(path);
     }
-    if let Ok(Some(path)) = codewhale_paths::config_path_override() {
+    if let Ok(Some(path)) = coding_assistant_paths::config_path_override() {
         return settings_path_candidates_for_config(&path);
     }
     home_settings_path_candidates_from_environment()
@@ -3092,7 +3092,7 @@ fn settings_path_candidates_from_environment() -> (Option<PathBuf>, Option<PathB
 fn settings_path_candidates_for_config(
     config: &Path,
 ) -> (Option<PathBuf>, Option<PathBuf>, Option<PathBuf>) {
-    if codewhale_config::config_path_is_workspace_scoped(config) {
+    if coding_assistant_config::config_path_is_workspace_scoped(config) {
         return home_settings_path_candidates_from_environment();
     }
     if config.file_name().is_some_and(|name| name == "config.toml") {
@@ -3121,13 +3121,13 @@ fn settings_path_candidates_for_config(
 
 fn home_settings_path_candidates_from_environment()
 -> (Option<PathBuf>, Option<PathBuf>, Option<PathBuf>) {
-    let primary = codewhale_config::codewhale_home()
+    let primary = coding_assistant_config::coding_assistant_home()
         .ok()
         .map(|home| home.join(SETTINGS_FILE_NAME));
-    if codewhale_config::codewhale_home_is_explicit() {
+    if coding_assistant_config::coding_assistant_home_is_explicit() {
         return (primary, None, None);
     }
-    let legacy_home = codewhale_config::legacy_deepseek_home()
+    let legacy_home = coding_assistant_config::legacy_deepseek_home()
         .ok()
         .map(|home| home.join(SETTINGS_FILE_NAME));
     let legacy_config_dir =
@@ -3252,7 +3252,7 @@ fn normalize_reasoning_effort_setting(value: &str) -> Result<Option<String>> {
         return Ok(None);
     }
 
-    codewhale_config::settings_schema::canonical_reasoning_effort(trimmed)
+    coding_assistant_config::settings_schema::canonical_reasoning_effort(trimmed)
         .map(|effort| Some(effort.to_string()))
         .map_err(|err| anyhow::anyhow!("Failed to update setting: {err}"))
 }

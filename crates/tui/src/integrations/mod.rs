@@ -1,7 +1,7 @@
-//! Third-party harness integrations owned by Codewhale.
+//! Third-party harness integrations owned by Coding Assistant.
 //!
 //! Every integration here is an adapter around another tool's *documented*
-//! seams. Codewhale keeps ownership of provider/model selection, permissions,
+//! seams. Coding Assistant keeps ownership of provider/model selection, permissions,
 //! credentials, and lifecycle authority; the integrated surface never becomes
 //! a second scheduler or an authority bypass.
 

@@ -3,7 +3,7 @@
   "name": "raw-dsh-mcp",
   "version": "1.0.0",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "paths": [
           "native/a.mjs",

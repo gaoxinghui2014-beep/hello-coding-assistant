@@ -2,12 +2,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
-use codewhale_config::extension_host::PluginSettings;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_runtime::config_persistence::{
+use coding_assistant_config::extension_host::PluginSettings;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_runtime::config_persistence::{
     mutate_config_document, set_document_value, unset_document_value,
 };
-use codewhale_sandbox::SandboxPolicy;
+use coding_assistant_sandbox::SandboxPolicy;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
@@ -24,7 +24,7 @@ const MAX_OPS: usize = 64;
 const MAX_PATH_DEPTH: usize = 16;
 const MAX_KEY_CHARS: usize = 128;
 const APPLIES: &str = "reload";
-const LOG: &str = "codewhale::dsh_settings";
+const LOG: &str = "coding-assistant::dsh_settings";
 
 static TURN: LazyLock<Arc<tokio::sync::Mutex<()>>> =
     LazyLock::new(|| Arc::new(tokio::sync::Mutex::new(())));
@@ -205,7 +205,7 @@ async fn describe(
     let name = authority.plugin_name.clone();
     let saved = tokio::task::spawn_blocking(move || {
         let _turn = turn;
-        let settings = codewhale_runtime::config::read_plugin_settings(&source)?;
+        let settings = coding_assistant_runtime::config::read_plugin_settings(&source)?;
         plugin_config::convert(&name, &settings.get(&name).cloned().unwrap_or_default())
     })
     .await;
@@ -655,7 +655,7 @@ pub async fn read_plugin_config_settings(
     let turn = Arc::clone(&TURN).lock_owned().await;
     let saved = tokio::task::spawn_blocking(move || {
         let _turn = turn;
-        let settings = codewhale_runtime::config::read_plugin_settings(&source)?;
+        let settings = coding_assistant_runtime::config::read_plugin_settings(&source)?;
         plugin_config::convert(
             &plugin_name,
             &settings.get(&plugin_name).cloned().unwrap_or_default(),
@@ -762,8 +762,8 @@ pub async fn write_plugin_config_settings(
 mod tests {
     use std::cell::RefCell;
 
-    use codewhale_config::OwnerRef;
-    use codewhale_runtime::config::read_plugin_settings;
+    use coding_assistant_config::OwnerRef;
+    use coding_assistant_runtime::config::read_plugin_settings;
 
     use super::super::core_call::InvocationGuard;
     use super::super::dsh_broker::{Arm, BrokerActTool, TABLE, TestGrants};

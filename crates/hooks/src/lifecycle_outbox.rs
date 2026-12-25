@@ -9,7 +9,7 @@
 //!
 //! # Line schema
 //!
-//! Every line is a `codewhale_app_server_protocol::runtime::RuntimeEventEnvelope`:
+//! Every line is a `coding_assistant_app_server_protocol::runtime::RuntimeEventEnvelope`:
 //!
 //! ```json
 //! {"schema_version": 1, "seq": 3, "event": "turn_start", "kind": "turn.started",
@@ -48,7 +48,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use chrono::Utc;
-use codewhale_app_server_protocol::runtime::{
+use coding_assistant_app_server_protocol::runtime::{
     RUNTIME_EVENT_ENVELOPE_SCHEMA_VERSION, RuntimeEventEnvelope,
 };
 use serde_json::{Value, json};
@@ -434,8 +434,8 @@ fn acquire_outbox_lock_sync(outbox_path: &Path) -> Result<Option<OutboxLockGuard
         Ok(()) => Ok(Some(OutboxLockGuard(lock_file))),
         #[cfg(unix)]
         Err(error)
-            if !codewhale_util::lock::is_contention(&error)
-                && codewhale_util::lock::advisory_locking_unavailable(&error) =>
+            if !coding_assistant_util::lock::is_contention(&error)
+                && coding_assistant_util::lock::advisory_locking_unavailable(&error) =>
         {
             tracing::debug!(
                 target: "lifecycle_outbox",
@@ -467,7 +467,7 @@ fn build_batch_envelopes(
     nonce: &str,
     include_webhooks: bool,
 ) -> Result<BuiltBatch> {
-    let path_hash = codewhale_paths::stable_hex(path);
+    let path_hash = coding_assistant_paths::stable_hex(path);
     let mut next_seq = start_seq;
     let mut lines = Vec::with_capacity(events.len());
     let mut webhook_posts = Vec::new();

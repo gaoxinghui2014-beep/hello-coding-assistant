@@ -64,13 +64,13 @@ impl crate::core::model_client::ModelClient for ScriptedStreamClient {
     }
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("scripted fixture only streams")
     }
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         let call = self.calls.fetch_add(1, Ordering::SeqCst);
         Ok(Box::pin(futures_util::stream::iter((self.script)(call))))
@@ -422,7 +422,7 @@ fn oversized_tool_errors_are_bounded_before_fanout() {
                     assert!(published.contains("FIRST"), "the head survives");
                     assert!(published.contains("LAST"), "the tail survives");
                     assert!(
-                        published.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT),
+                        published.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT),
                         "the omitted range stays recoverable"
                     );
                 }

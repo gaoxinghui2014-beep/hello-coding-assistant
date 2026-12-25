@@ -2,7 +2,7 @@ import type { Env, SqlRunner } from "./types";
 
 export const ROW_LIMIT = 10_001;
 
-const DATASET = "codewhale_telemetry";
+const DATASET = "coding_assistant_telemetry";
 
 export function tableName(source: SqlRunner["source"]): string {
   return source === "binding" ? `events.analyticsEngine."${DATASET}"` : DATASET;

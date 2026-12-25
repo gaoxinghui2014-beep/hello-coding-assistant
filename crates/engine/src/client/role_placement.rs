@@ -14,7 +14,7 @@
 //!
 //! Now each adapter asks [`role_placement`] which channel to render into, and
 //! [`reject_unsupported_roles`] runs at the outbound seam
-//! (`CodewhaleClient::prepare_outbound_request`) so an unrepresentable pair is
+//! (`CodingAssistantClient::prepare_outbound_request`) so an unrepresentable pair is
 //! refused locally, before any transport serialization, instead of being
 //! discovered by the provider.
 //!
@@ -27,7 +27,7 @@
 //!   bytes, never how much the model should trust them.
 
 use super::prepared::WireDialect;
-use codewhale_models::{Message, Role};
+use coding_assistant_models::{Message, Role};
 
 /// Which channel of a wire body a message renders into.
 ///
@@ -142,7 +142,7 @@ pub struct UnsupportedRoleForDialect {
 /// Refuse an outbound transcript that a dialect cannot represent.
 ///
 /// This is the validation seam: it runs inside
-/// `CodewhaleClient::prepare_outbound_request`, before any dialect builds a
+/// `CodingAssistantClient::prepare_outbound_request`, before any dialect builds a
 /// body, so no rejected pair ever reaches transport serialization.
 pub fn reject_unsupported_roles(
     messages: &[Message],
@@ -168,7 +168,7 @@ pub fn validate_latest_reminder_messages(messages: &[Message]) -> anyhow::Result
         let mut has_text = false;
         for block in &message.content {
             match block {
-                codewhale_models::ContentBlock::Text { text, .. } => {
+                coding_assistant_models::ContentBlock::Text { text, .. } => {
                     if !text.trim().is_empty() {
                         has_text = true;
                     }
@@ -194,7 +194,7 @@ pub fn validate_latest_reminder_messages(messages: &[Message]) -> anyhow::Result
         if next
             .content
             .iter()
-            .any(|block| matches!(block, codewhale_models::ContentBlock::ToolResult { .. }))
+            .any(|block| matches!(block, coding_assistant_models::ContentBlock::ToolResult { .. }))
         {
             anyhow::bail!(
                 "latest_reminder message at index {index} cannot be placed before a tool_result message"
@@ -205,7 +205,7 @@ pub fn validate_latest_reminder_messages(messages: &[Message]) -> anyhow::Result
             && messages[index - 1]
                 .content
                 .iter()
-                .any(|block| matches!(block, codewhale_models::ContentBlock::ToolUse { .. }))
+                .any(|block| matches!(block, coding_assistant_models::ContentBlock::ToolUse { .. }))
         {
             anyhow::bail!(
                 "latest_reminder message at index {index} cannot be placed between tool_use and tool_result"
@@ -218,7 +218,7 @@ pub fn validate_latest_reminder_messages(messages: &[Message]) -> anyhow::Result
 #[cfg(test)]
 mod tests {
     use super::{RolePlacement, WireDialect, reject_unsupported_roles, role_placement};
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_models::{ContentBlock, Message, Role};
 
     const DIALECTS: [WireDialect; 3] = [
         WireDialect::ChatCompletions,
@@ -356,8 +356,8 @@ mod adapter_agreement_tests {
     use serde_json::{Value, json};
 
     use super::super::{anthropic, chat, responses};
-    use codewhale_config::ProviderKind;
-    use codewhale_models::{
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_models::{
         ContentBlock, INTERRUPTED_ASSISTANT_CONTEXT_PREFIX, Message, MessageRequest, Role,
     };
 

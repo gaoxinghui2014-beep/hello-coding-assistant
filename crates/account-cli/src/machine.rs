@@ -1,4 +1,4 @@
-//! Codewhale-account machine tokens (`CODEWHALE_API_KEY`).
+//! CodingAssistant-account machine tokens (`CODING_ASSISTANT_API_KEY`).
 //!
 //! This is the CI path. A machine token authenticates as the account with no
 //! local session file and no browser, and it is deliberately weaker than the
@@ -23,8 +23,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Subcommand};
-use codewhale_config::ProviderKind;
-use codewhale_config::route::parse_route_kind;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::route::parse_route_kind;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -33,11 +33,11 @@ use super::{
 };
 
 /// The only environment variable that carries a machine token.
-pub(crate) const MACHINE_KEY_ENV: &str = "CODEWHALE_API_KEY";
+pub(crate) const MACHINE_KEY_ENV: &str = "CODING_ASSISTANT_API_KEY";
 /// Machine-token API origin override, checked before the device-flow origin.
-pub(crate) const MACHINE_API_BASE_ENV: &str = "CODEWHALE_API_BASE";
+pub(crate) const MACHINE_API_BASE_ENV: &str = "CODING_ASSISTANT_API_BASE";
 
-/// Fixed literal no other Codewhale credential uses, so `grep -r cwc_key_`
+/// Fixed literal no other Coding Assistant credential uses, so `grep -r cwc_key_`
 /// finds every leaked key.
 const TOKEN_PREFIX: &str = "cwc_key_";
 /// `cwc_key_` + 24 hex + `_` + 43 base64url.
@@ -50,7 +50,7 @@ const KEY_ID_LEN: usize = 24;
 
 /// The closed scope set. Widening it is a control-plane change, not a CLI one.
 ///
-/// `models:infer` is what lets a key reach the Codewhale API's model routes
+/// `models:infer` is what lets a key reach the Coding Assistant API's model routes
 /// (`/v1/models`, `/v1/chat/completions`, `/v1/messages`); the other two stay
 /// the account and agent read/run scopes.
 const SCOPES: [&str; 3] = ["account:read", "agent:run", "models:infer"];
@@ -96,10 +96,10 @@ impl MachineKey {
         let value = unwrap_quoted(raw);
         if !token_is_well_formed(value) {
             bail!(
-                "{MACHINE_KEY_ENV} is not a well-formed Codewhale API key, so it was not sent. \
+                "{MACHINE_KEY_ENV} is not a well-formed Coding Assistant API key, so it was not sent. \
 Expected {TOKEN_LEN} characters shaped `cwc_key_<24 hex>_<43 chars>`; got {} characters. \
 That is almost always a truncated or shell-mangled paste — re-copy the value, or create a \
-new key with `codewhale account api-keys create`.",
+new key with `coding-assistant account api-keys create`.",
                 value.chars().count()
             );
         }
@@ -159,7 +159,7 @@ fn token_is_well_formed(value: &str) -> bool {
         .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-/// Deferred read of `CODEWHALE_API_KEY`.
+/// Deferred read of `CODING_ASSISTANT_API_KEY`.
 ///
 /// Presence and validity are separate questions: a management command must
 /// refuse locally when a key is *present* (rule: a key cannot manage keys)
@@ -202,9 +202,9 @@ impl MachineKeyEnv {
     pub(crate) fn require(&self) -> Result<MachineKey> {
         self.resolve()?.ok_or_else(|| {
             anyhow!(
-                "This command authenticates with a Codewhale account API key. \
-Set {MACHINE_KEY_ENV}, or create one with `codewhale account api-keys create` after \
-`codewhale login`."
+                "This command authenticates with a Coding Assistant account API key. \
+Set {MACHINE_KEY_ENV}, or create one with `coding-assistant account api-keys create` after \
+`coding-assistant login`."
             )
         })
     }
@@ -216,7 +216,7 @@ Set {MACHINE_KEY_ENV}, or create one with `codewhale account api-keys create` af
 
 /// Resolve the account API origin.
 ///
-/// Order: explicit `--api-base`, then `CODEWHALE_API_BASE`, then whatever the
+/// Order: explicit `--api-base`, then `CODING_ASSISTANT_API_BASE`, then whatever the
 /// device flow already uses, then the production default. The flag outranks
 /// the variable for the same reason `--api-key` would outrank the environment:
 /// the nearer, more deliberate signal wins.
@@ -323,15 +323,15 @@ pub(crate) fn classify(response: &CloudResponse) -> MachineError {
         "api_key_invalid" => MachineError::new(
             status,
             &code,
-            "That Codewhale API key is not valid. It may have been mistyped, truncated, or \
-deleted. Create a new one with `codewhale account api-keys create`.",
+            "That Coding Assistant API key is not valid. It may have been mistyped, truncated, or \
+deleted. Create a new one with `coding-assistant account api-keys create`.",
             EXIT_AUTH,
         ),
         "api_key_revoked" => MachineError::new(
             status,
             &code,
             format!(
-                "This Codewhale API key was revoked. Create a new one and update {MACHINE_KEY_ENV}."
+                "This Coding Assistant API key was revoked. Create a new one and update {MACHINE_KEY_ENV}."
             ),
             EXIT_AUTH,
         ),
@@ -339,15 +339,15 @@ deleted. Create a new one with `codewhale account api-keys create`.",
             status,
             &code,
             format!(
-                "This Codewhale API key expired. Create a new one and update {MACHINE_KEY_ENV}."
+                "This Coding Assistant API key expired. Create a new one and update {MACHINE_KEY_ENV}."
             ),
             EXIT_AUTH,
         ),
         "api_key_required" => MachineError::new(
             status,
             &code,
-            "This Codewhale route accepts only an account API key, but the CLI sent an \
-interactive session token. That is a Codewhale CLI bug, not a problem with your \
+            "This Coding Assistant route accepts only an account API key, but the CLI sent an \
+interactive session token. That is a Coding Assistant CLI bug, not a problem with your \
 credentials — please report it.",
             EXIT_AUTH,
         ),
@@ -355,16 +355,16 @@ credentials — please report it.",
             status,
             &code,
             format!(
-                "No Codewhale credential reached the server. Set {MACHINE_KEY_ENV}, or run \
-`codewhale login`."
+                "No Coding Assistant credential reached the server. Set {MACHINE_KEY_ENV}, or run \
+`coding-assistant login`."
             ),
             EXIT_AUTH,
         ),
         "api_key_route_denied" => MachineError::new(
             status,
             &code,
-            "A Codewhale API key cannot be used for this command. Managing API keys needs an \
-interactive login. Run `codewhale login`.",
+            "A Coding Assistant API key cannot be used for this command. Managing API keys needs an \
+interactive login. Run `coding-assistant login`.",
             EXIT_AUTH,
         ),
         "api_key_scope_denied" => MachineError::new(
@@ -373,15 +373,15 @@ interactive login. Run `codewhale login`.",
             join_message(
                 &server_message,
                 "This key does not have the scope this command needs. Create a new key with it \
-using `codewhale account api-keys create --scope <scope>`.",
+using `coding-assistant account api-keys create --scope <scope>`.",
             ),
             EXIT_AUTH,
         ),
         "account_agent_model_unconfigured" => MachineError::new(
             status,
             &code,
-            "This Codewhale account has no agent model configured. Choose one in the Codewhale \
-app, or run `codewhale account keys set <provider>`.",
+            "This Coding Assistant account has no agent model configured. Choose one in the Coding Assistant \
+app, or run `coding-assistant account keys set <provider>`.",
             EXIT_AGENT_UNCONFIGURED,
         ),
         "api_key_limit_reached" => MachineError::new(
@@ -389,7 +389,7 @@ app, or run `codewhale account keys set <provider>`.",
             &code,
             format!(
                 "This account already has {MAX_LIVE_KEYS} active API keys. Revoke one first with \
-`codewhale account api-keys revoke <id>`."
+`coding-assistant account api-keys revoke <id>`."
             ),
             EXIT_LIMIT,
         ),
@@ -432,21 +432,21 @@ app, or run `codewhale account keys set <provider>`.",
             // An unknown id, a malformed id, and another account's id are
             // deliberately indistinguishable, so revoke cannot probe for
             // foreign key ids. The message must not pretend otherwise.
-            "No such Codewhale API key. Run `codewhale account api-keys list` to see the ids \
+            "No such Coding Assistant API key. Run `coding-assistant account api-keys list` to see the ids \
 this account owns.",
             EXIT_INPUT,
         ),
         "api_key_unavailable" => MachineError::new(
             status,
             &code,
-            "This Codewhale deployment does not support API keys yet. Retrying will not help; \
+            "This Coding Assistant deployment does not support API keys yet. Retrying will not help; \
 the deployment needs a control-plane upgrade.",
             EXIT_UNAVAILABLE,
         ),
         "control_plane_not_attached" => MachineError::new(
             status,
             &code,
-            "This Codewhale edge deployment has not been attached to the account control plane, \
+            "This Coding Assistant edge deployment has not been attached to the account control plane, \
 so the API key routes are not reachable from it. This is a routing/deployment fix, not a \
 missing feature and not a bad key.",
             EXIT_UNAVAILABLE,
@@ -459,9 +459,9 @@ missing feature and not a bad key.",
 fn classify_by_status(status: u16, code: &str, server_message: &str) -> MachineError {
     let code = if code.is_empty() { "unknown" } else { code };
     let context = if server_message.is_empty() {
-        format!("The Codewhale service returned HTTP {status}.")
+        format!("The Coding Assistant service returned HTTP {status}.")
     } else {
-        format!("The Codewhale service returned HTTP {status}: {server_message}")
+        format!("The Coding Assistant service returned HTTP {status}: {server_message}")
     };
     match status {
         401 | 403 => MachineError::new(status, code, context, EXIT_AUTH),
@@ -717,7 +717,7 @@ fn send_with_retry<T: CloudTransport>(
             }
             Err(err) => (
                 MachineError::transport(format!(
-                    "Could not reach the Codewhale service: {}",
+                    "Could not reach the Coding Assistant service: {}",
                     printable(&err.to_string())
                 )),
                 None,
@@ -733,19 +733,19 @@ fn send_with_retry<T: CloudTransport>(
 
 fn decode_json<R: serde::de::DeserializeOwned>(response: CloudResponse) -> Result<R> {
     serde_json::from_slice(&response.body)
-        .context("The Codewhale service returned an invalid JSON response")
+        .context("The Coding Assistant service returned an invalid JSON response")
 }
 
 // ---------------------------------------------------------------------------
 // Management (interactive session only)
 // ---------------------------------------------------------------------------
 
-/// `codewhale account api-keys …` — machine tokens.
+/// `coding-assistant account api-keys …` — machine tokens.
 ///
-/// Deliberately a different noun from `codewhale account keys`, which manages
+/// Deliberately a different noun from `coding-assistant account keys`, which manages
 /// the BYOK provider vault. Those are opposite directions of trust: a provider
-/// key is what Codewhale presents *to* DeepSeek, while a machine token is what
-/// a customer presents *to* Codewhale. Merging them would let one typo revoke
+/// key is what Coding Assistant presents *to* DeepSeek, while a machine token is what
+/// a customer presents *to* Coding Assistant. Merging them would let one typo revoke
 /// the wrong credential.
 #[derive(Debug, Args)]
 pub(crate) struct ApiKeysArgs {
@@ -777,11 +777,11 @@ pub(crate) struct ApiKeyCreateArgs {
     /// Repeatable. Omit for all of `account:read`, `agent:run`, `models:infer`.
     #[arg(long = "scope", value_name = "SCOPE")]
     scopes: Vec<String>,
-    /// Also save the new secret as this machine's local `codewhale` provider
-    /// credential, so the CLI can immediately use Codewhale API models.
+    /// Also save the new secret as this machine's local `coding-assistant` provider
+    /// credential, so the CLI can immediately use Coding Assistant API models.
     ///
     /// The key never leaves this machine: it goes to the same secret store
-    /// `codewhale auth` writes, and nothing is uploaded anywhere.
+    /// `coding-assistant auth` writes, and nothing is uploaded anywhere.
     #[arg(long = "use", default_value_t = false)]
     use_locally: bool,
 }
@@ -828,7 +828,7 @@ pub(crate) fn validate_scopes(scopes: &[String]) -> Result<Option<Vec<String>>> 
         let scope = scope.trim();
         if !SCOPES.contains(&scope) {
             bail!(
-                "unknown scope `{}`; Codewhale API keys accept only {}",
+                "unknown scope `{}`; Coding Assistant API keys accept only {}",
                 printable(scope),
                 SCOPES.join(", ")
             );
@@ -854,7 +854,7 @@ pub(crate) fn validate_key_id(id: &str) -> Result<&str> {
     {
         bail!(
             "API key id must be {KEY_ID_LEN} lowercase hex characters — the part after `cwc_key_` \
-in the display prefix. Run `codewhale account api-keys list` to see them."
+in the display prefix. Run `coding-assistant account api-keys list` to see them."
         );
     }
     Ok(id)
@@ -873,20 +873,20 @@ pub(crate) fn reject_machine_key_for_management(
 ) -> Result<()> {
     if machine.is_present() && !has_session {
         bail!(
-            "Managing API keys needs an interactive login. Run `codewhale login`.\n\
-{MACHINE_KEY_ENV} is set, but a Codewhale API key deliberately cannot create, list, or \
+            "Managing API keys needs an interactive login. Run `coding-assistant login`.\n\
+{MACHINE_KEY_ENV} is set, but a Coding Assistant API key deliberately cannot create, list, or \
 revoke keys — that is what stops a leaked key from minting a replacement for itself."
         );
     }
     Ok(())
 }
 
-/// Run `codewhale account api-keys …` against the interactive session.
+/// Run `coding-assistant account api-keys …` against the interactive session.
 pub(crate) fn run_api_keys<T: CloudTransport, W: Write>(
     args: ApiKeysArgs,
     client: &CloudClient<'_, T>,
     machine: &MachineKeyEnv,
-    provider_secrets: &codewhale_secrets::Secrets,
+    provider_secrets: &coding_assistant_secrets::Secrets,
     out: &mut W,
     sleeper: &mut dyn FnMut(Duration),
 ) -> Result<()> {
@@ -900,7 +900,7 @@ pub(crate) fn run_api_keys<T: CloudTransport, W: Write>(
                 expires_in_days: create.expires_in_days,
                 scopes,
             })
-            .context("failed to encode the Codewhale API key request")?;
+            .context("failed to encode the Coding Assistant API key request")?;
             // `Retry::Never` is the whole point of the enum here: a POST that
             // actually succeeded server-side would mint a second key whose
             // one-time secret the caller never saw, and therefore can never
@@ -918,7 +918,7 @@ pub(crate) fn run_api_keys<T: CloudTransport, W: Write>(
             let created: ApiKeyCreateResponse = decode_json(response)?;
             write_created_key(out, &created)?;
             if create.use_locally {
-                save_key_as_local_codewhale_credential(provider_secrets, &created.secret, out)?;
+                save_key_as_local_coding_assistant_credential(provider_secrets, &created.secret, out)?;
             }
             Ok(())
         }
@@ -952,7 +952,7 @@ pub(crate) fn run_api_keys<T: CloudTransport, W: Write>(
             let revoked: ApiKeyRevokeResponse = decode_json(response)?;
             writeln!(
                 out,
-                "Revoked Codewhale API key {}.",
+                "Revoked Coding Assistant API key {}.",
                 printable(&revoked.api_key.id)
             )?;
             if let Some(revoked_at) = revoked.api_key.revoked_at.as_deref() {
@@ -988,14 +988,14 @@ fn write_created_key<W: Write>(out: &mut W, created: &ApiKeyCreateResponse) -> R
             printable(&metadata.id)
         };
         bail!(
-            "Codewhale answered the API key request without a well-formed secret, so no usable \
-key was created. The server may still have recorded key {id}: run `codewhale account api-keys \
-list` and revoke it with `codewhale account api-keys revoke <id>`, then create another."
+            "Coding Assistant answered the API key request without a well-formed secret, so no usable \
+key was created. The server may still have recorded key {id}: run `coding-assistant account api-keys \
+list` and revoke it with `coding-assistant account api-keys revoke <id>`, then create another."
         );
     }
     writeln!(
         out,
-        "Created Codewhale API key {}.",
+        "Created Coding Assistant API key {}.",
         printable(&metadata.id)
     )?;
     writeln!(out, "Name: {}", printable(&metadata.name))?;
@@ -1020,27 +1020,27 @@ list` and revoke it with `codewhale account api-keys revoke <id>`, then create a
     )?;
     writeln!(
         out,
-        "Codewhale stores only a hash of it and cannot show it again. Copy it now into \
+        "Coding Assistant stores only a hash of it and cannot show it again. Copy it now into \
 {MACHINE_KEY_ENV}. If you lose it, revoke this key and create another."
     )?;
     Ok(())
 }
 
-/// Save a freshly minted key as this machine's local `codewhale` credential.
+/// Save a freshly minted key as this machine's local `coding-assistant` credential.
 ///
-/// `--use` is the one place a Codewhale API key is written to disk by this
-/// surface, and it writes only locally: the same secret store `codewhale auth`
-/// uses, under the `codewhale` provider's own slot. Nothing is uploaded, and
+/// `--use` is the one place a Coding Assistant API key is written to disk by this
+/// surface, and it writes only locally: the same secret store `coding-assistant auth`
+/// uses, under the `coding-assistant` provider's own slot. Nothing is uploaded, and
 /// no other provider's credential is touched.
-fn save_key_as_local_codewhale_credential<W: Write>(
-    secrets: &codewhale_secrets::Secrets,
+fn save_key_as_local_coding_assistant_credential<W: Write>(
+    secrets: &coding_assistant_secrets::Secrets,
     secret: &str,
     out: &mut W,
 ) -> Result<()> {
     // Refuse to store a value this CLI would not accept as a key: a truncated
     // response is better caught here than as a 401 on the next model call.
     let key = MachineKey::parse(secret)?;
-    let slot = ProviderKind::Codewhale.secret_store_slot();
+    let slot = ProviderKind::CodingAssistant.secret_store_slot();
     secrets.set(slot, secret).map_err(|error| {
         anyhow!(
             "The key was created, but saving it to the local secret store ({slot}) failed: {error}. Copy the secret above into {MACHINE_KEY_ENV} instead."
@@ -1049,22 +1049,22 @@ fn save_key_as_local_codewhale_credential<W: Write>(
     writeln!(out)?;
     writeln!(
         out,
-        "Saved {} as this machine's local `codewhale` provider credential.",
+        "Saved {} as this machine's local `coding-assistant` provider credential.",
         key.head()
     )?;
     writeln!(
         out,
-        "Select it with `codewhale config set provider codewhale`; models come from the account's own connected providers."
+        "Select it with `coding-assistant config set provider coding-assistant`; models come from the account's own connected providers."
     )?;
     Ok(())
 }
 
 fn write_key_listing<W: Write>(out: &mut W, keys: &[ApiKeyMetadata]) -> Result<()> {
     if keys.is_empty() {
-        writeln!(out, "This Codewhale account has no API keys.")?;
+        writeln!(out, "This Coding Assistant account has no API keys.")?;
         writeln!(
             out,
-            "Create one with `codewhale account api-keys create --name <name>`."
+            "Create one with `coding-assistant account api-keys create --name <name>`."
         )?;
         return Ok(());
     }
@@ -1121,7 +1121,7 @@ pub(crate) fn write_whoami<W: Write>(
     api_base: &str,
     key_head: &str,
 ) -> Result<()> {
-    writeln!(out, "Authenticated to Codewhale with an account API key.")?;
+    writeln!(out, "Authenticated to Coding Assistant with an account API key.")?;
     writeln!(out, "Account ID: {}", printable(&who.account.id))?;
     if !who.account.display_name.trim().is_empty() {
         writeln!(out, "Name: {}", printable(&who.account.display_name))?;
@@ -1154,7 +1154,7 @@ pub(crate) fn write_whoami<W: Write>(
         writeln!(
             out,
             "Agent model: not configured — this key authenticates, but agent work will refuse \
-until a model is chosen in the Codewhale app or with `codewhale account keys set <provider>`."
+until a model is chosen in the Coding Assistant app or with `coding-assistant account keys set <provider>`."
         )?;
     }
     Ok(())
@@ -1164,7 +1164,7 @@ until a model is chosen in the Codewhale app or with `codewhale account keys set
 pub(crate) fn write_agent<W: Write>(out: &mut W, agent: &AgentState) -> Result<()> {
     writeln!(
         out,
-        "Codewhale agent model: {}",
+        "Coding Assistant agent model: {}",
         printable(&agent.model_provider)
     )?;
     if let Some(account_id) = agent.account_id.as_deref() {
@@ -1180,7 +1180,7 @@ pub(crate) fn write_agent<W: Write>(out: &mut W, agent: &AgentState) -> Result<(
 
 /// Map the account's configured provider identifier onto a local route.
 ///
-/// `codewhale review` hard-errors when a model resolves to several configured
+/// `coding-assistant review` hard-errors when a model resolves to several configured
 /// routes. When CI authenticates with a machine key the account has already
 /// answered that question, so the account's own provider is the disambiguator
 /// — no new flag, and no guess.
@@ -1189,16 +1189,16 @@ pub(crate) fn review_provider_from_agent(agent: &AgentState) -> Result<ProviderK
         return Err(anyhow::Error::new(MachineError::new(
             409,
             "account_agent_model_unconfigured",
-            "This Codewhale account has no agent model configured. Choose one in the Codewhale \
-app, or run `codewhale account keys set <provider>`.",
+            "This Coding Assistant account has no agent model configured. Choose one in the Coding Assistant \
+app, or run `coding-assistant account keys set <provider>`.",
             EXIT_AGENT_UNCONFIGURED,
         )));
     }
     let provider = agent.model_provider.trim();
     parse_route_kind(provider).ok_or_else(|| {
         anyhow!(
-            "This Codewhale account is configured for agent provider `{}`, which this CLI build \
-does not know. Upgrade `codewhale`, or choose a supported provider in the Codewhale app.",
+            "This Coding Assistant account is configured for agent provider `{}`, which this CLI build \
+does not know. Upgrade `coding-assistant`, or choose a supported provider in the Coding Assistant app.",
             printable(provider)
         )
     })

@@ -2,9 +2,9 @@
 
 use crate::commands::CommandResult;
 use crate::tui::app::AppAction;
-use codewhale_commands::debug::change::*;
-use codewhale_localization::{MessageId, tr};
-const CODEWHALE_CHANGELOG: &str = include_str!("../../CHANGELOG.md");
+use coding_assistant_commands::debug::change::*;
+use coding_assistant_localization::{MessageId, tr};
+const CODING_ASSISTANT_CHANGELOG: &str = include_str!("../../CHANGELOG.md");
 fn change(app: &mut App, version: Option<&str>) -> CommandResult {
     crate::commands::execute(
         &version.map_or_else(|| "/change".to_string(), |arg| format!("/change {arg}")),
@@ -13,8 +13,8 @@ fn change(app: &mut App, version: Option<&str>) -> CommandResult {
 }
 use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::tui::app::{App, TuiOptions};
-use codewhale_localization::Locale;
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::Locale;
+use coding_assistant_runtime::config::Config;
 fn make_app(tmpdir: &tempfile::TempDir, locale: Locale, has_api_key: bool) -> App {
     let mut config = Config::default();
     if has_api_key {
@@ -30,7 +30,7 @@ fn make_app(tmpdir: &tempfile::TempDir, locale: Locale, has_api_key: bool) -> Ap
         &config,
     );
     app.ui_locale = locale;
-    app.api_provider = codewhale_config::ProviderKind::Deepseek;
+    app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     app.model_ids_passthrough = false;
     app.onboarding_needs_api_key = !has_api_key;
     app
@@ -123,7 +123,7 @@ fn change_uses_bundled_release_notes_without_workspace_changelog() {
     let result = change(&mut app, None);
     assert!(!result.is_error);
     let msg = result.message.expect("should have a message");
-    let expected = extract_latest_changelog_section(CODEWHALE_CHANGELOG)
+    let expected = extract_latest_changelog_section(CODING_ASSISTANT_CHANGELOG)
         .expect("bundled changelog should have a release section");
     assert!(msg.contains(expected.lines().next().unwrap()));
 }
@@ -151,7 +151,7 @@ fn change_in_english_returns_message_without_action() {
     let result = change(&mut app, None);
     assert!(!result.is_error);
     let msg = result.message.expect("should have a message");
-    let expected = extract_latest_changelog_section(CODEWHALE_CHANGELOG)
+    let expected = extract_latest_changelog_section(CODING_ASSISTANT_CHANGELOG)
         .expect("bundled changelog should have a release section");
     assert!(msg.contains(expected.lines().next().unwrap()));
     assert!(
@@ -179,10 +179,10 @@ fn change_in_non_english_also_sends_translation_action() {
             result.action
         );
         if let Some(AppAction::SendMessage(prompt)) = &result.action {
-            let expected = extract_latest_changelog_section(CODEWHALE_CHANGELOG)
+            let expected = extract_latest_changelog_section(CODING_ASSISTANT_CHANGELOG)
                 .expect("bundled changelog should have a release section");
             assert!(prompt.contains(expected.lines().next().unwrap()));
-            let prev_ver = extract_previous_version_number(CODEWHALE_CHANGELOG)
+            let prev_ver = extract_previous_version_number(CODING_ASSISTANT_CHANGELOG)
                 .expect("bundled changelog should have a previous release");
             assert!(
                 prompt.contains(&prev_ver),
@@ -199,7 +199,7 @@ fn change_in_non_english_without_api_key_uses_explicit_fallback() {
     let _config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", tmp.path().join("config.toml"));
     let _deepseek_key = EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _deepseek_provider = EnvVarGuard::remove("DEEPSEEK_PROVIDER");
-    let _codewhale_provider = EnvVarGuard::remove("CODEWHALE_PROVIDER");
+    let _coding_assistant_provider = EnvVarGuard::remove("CODING_ASSISTANT_PROVIDER");
     let mut app = make_app(&tmp, Locale::ZhHans, false);
     let result = change(&mut app, None);
     assert!(!result.is_error);
@@ -557,10 +557,10 @@ fn change_with_explicit_version_includes_previous_hint() {
     let mut app = make_app(&tmp, Locale::En, false);
     // Derive versions from the bundled changelog: it only embeds a recent
     // slice of releases, so hardcoded versions would age out of it.
-    let explicit = extract_previous_version_number(CODEWHALE_CHANGELOG)
+    let explicit = extract_previous_version_number(CODING_ASSISTANT_CHANGELOG)
         .expect("bundled changelog should have a previous release");
     let expected_prev =
-        extract_previous_version_number_after_version(CODEWHALE_CHANGELOG, &explicit)
+        extract_previous_version_number_after_version(CODING_ASSISTANT_CHANGELOG, &explicit)
             .expect("bundled changelog should have at least three releases");
     let result = change(&mut app, Some(&explicit));
     assert!(!result.is_error);

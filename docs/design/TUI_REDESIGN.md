@@ -15,7 +15,7 @@ useful action: start work, resume a session, or inspect connected tools.
 The founder delegated the visual direction and explicitly allowed replacing
 the previous appearance when it improved the experience.
 
-The launch screen centers the canonical braille whale beside the codewhale
+The launch screen centers the canonical braille whale beside the coding-assistant
 wordmark, build version, workspace and branch. The mark grows with the space
 left after the controls fit. New session, recent work and setup actions use
 tonal rows below the identity. The full-width composer uses the same input

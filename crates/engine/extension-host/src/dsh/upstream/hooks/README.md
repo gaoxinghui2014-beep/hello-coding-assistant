@@ -7,5 +7,5 @@ Packages: `@deepseek-ai/dsh-hook-protocol`, `@deepseek-ai/dsh-hooks-claude-code`
 `UPSTREAM.json` records every original and adapted hash. Matcher, codec and merge
 are verbatim. Types remove session-writer declaration merging; the two parsers
 use local imports. These are six pure source files, not the upstream agent/session
-runtime. The Codewhale bridge reuses the existing Rust hook catalog, per-call
+runtime. The Coding Assistant bridge reuses the existing Rust hook catalog, per-call
 receipts, Execution grants, Engine scheduler, process driver and final steering.

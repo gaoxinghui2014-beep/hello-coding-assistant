@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-use codewhale_config::cloud_facts::{CloudFactsState, KeyStatus, TrustedKey, overlay};
+use coding_assistant_config::cloud_facts::{CloudFactsState, KeyStatus, TrustedKey, overlay};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;
 
@@ -46,7 +46,7 @@ fn test_keys() -> &'static [TrustedKey] {
                 62, 48, 131, 121, 35, 42, 55, 216, 23, 50, 219, 39, 181,
             ],
             status: KeyStatus::Active,
-            role: codewhale_config::cloud_facts::KeyRole::Founder,
+            role: coding_assistant_config::cloud_facts::KeyRole::Founder,
         }]
     })
 }
@@ -246,7 +246,7 @@ fn network_200_verifies_installs_caches_and_304_keeps_it() {
     for req in requests.iter() {
         assert!(
             req.contains(&format!("User-Agent: {USER_AGENT}"))
-                || req.to_lowercase().contains("user-agent: codewhale/")
+                || req.to_lowercase().contains("user-agent: coding-assistant/")
         );
         assert!(!req.to_lowercase().contains("cookie"));
         assert!(
@@ -431,7 +431,7 @@ fn settings_resolve_url_template_and_channel_validation() {
         channel: "beta".into(),
         ..Settings::default()
     };
-    assert_eq!(s.url(), "https://codewhale.net/api/facts/v1/beta");
+    assert_eq!(s.url(), "https://coding-assistant.net/api/facts/v1/beta");
     assert!(valid_channel("stable"));
     assert!(valid_channel("beta-2"));
     assert!(!valid_channel("-bad"));
@@ -440,7 +440,7 @@ fn settings_resolve_url_template_and_channel_validation() {
     assert_eq!(
         Settings::default().cache_path.as_deref(),
         None::<&std::path::Path>,
-        "default settings resolve the cache under CODEWHALE_HOME"
+        "default settings resolve the cache under CODING_ASSISTANT_HOME"
     );
     let _ = PathBuf::new();
 }
@@ -772,7 +772,7 @@ fn forged_cache_timestamps_cannot_make_facts_fresh_or_block_refresh() {
 
 #[test]
 fn cache_restart_recovers_authenticated_floor_before_source_switch() {
-    const CHILD_CACHE: &str = "CODEWHALE_TEST_CLOUD_RESTART_CACHE";
+    const CHILD_CACHE: &str = "CODING_ASSISTANT_TEST_CLOUD_RESTART_CACHE";
     let _lock = lock();
     if let Some(path) = std::env::var_os(CHILD_CACHE) {
         // This child runs only this test, so there is no inherited process

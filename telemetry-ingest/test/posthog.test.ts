@@ -183,10 +183,10 @@ describe("bounded optional PostHog delivery", () => {
     const captured = JSON.parse(init.body).batch;
     expect(captured).toHaveLength(1);
     expect(captured[0]).toMatchObject({
-      event: "codewhale_product_usage", timestamp: browser().sent_at,
+      event: "coding_assistant_product_usage", timestamp: browser().sent_at,
       properties: {
         schema_version: 3, notice_version: 5, surface: "website",
-        distinct_id: `codewhale:${browser().install_id}`,
+        distinct_id: `coding-assistant:${browser().install_id}`,
         $process_person_profile: false, $geoip_disable: true, $ip: null,
         counters: browser().events[0].counters,
       },
@@ -225,7 +225,7 @@ describe("bounded optional PostHog delivery", () => {
     await Promise.all([browser(), second].map((batch) => worker.fetch(postJson(batch), configured())));
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch.mock.calls.map(([, init]) => JSON.parse(init.body).batch.map((event: any) => event.properties.distinct_id))).toEqual([
-      [`codewhale:${browser().install_id}`], [`codewhale:${second.install_id}`],
+      [`coding-assistant:${browser().install_id}`], [`coding-assistant:${second.install_id}`],
     ]);
   });
 });

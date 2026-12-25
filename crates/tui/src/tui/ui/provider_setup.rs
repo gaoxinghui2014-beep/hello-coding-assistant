@@ -22,7 +22,7 @@ impl ProviderKeyVerifier for LiveProviderKeyVerifier {
         api_key: &'a str,
         base_url: &'a str,
     ) -> ProviderKeyVerification<'a> {
-        Box::pin(codewhale_engine::client::verify_provider_api_key(
+        Box::pin(coding_assistant_engine::client::verify_provider_api_key(
             provider, api_key, base_url,
         ))
     }
@@ -46,16 +46,16 @@ impl ProviderKeyVerifier for LiveProviderKeyVerifier {
 /// ids, or the route already has a roster, the probe's roster is kept whole.
 ///
 /// Does not: list a served chat model the catalog does not know yet (until
-/// the catalog or `codewhale models --update` lists it — the same as before
+/// the catalog or `coding-assistant models --update` lists it — the same as before
 /// this probe was read), refresh on its own schedule, or remove the roster if
 /// the user abandons setup. The rows are secret-free facts about this
 /// endpoint; account-scoped endpoints are re-fenced by
 /// `begin_scoped_refresh`.
 pub(crate) fn publish_verified_roster(
     config: &Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     base_url: &str,
-    roster: Option<codewhale_config::catalog::ProviderCatalogDelta>,
+    roster: Option<coding_assistant_config::catalog::ProviderCatalogDelta>,
 ) {
     if identity.provider == ProviderKind::Ollama {
         return;
@@ -64,12 +64,12 @@ pub(crate) fn publish_verified_roster(
         return;
     };
     let Ok(ticket) =
-        codewhale_engine::provider_catalog_live::begin_scoped_refresh(config, identity, base_url)
+        coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(config, identity, base_url)
     else {
         return;
     };
     let key = identity.key.as_str();
-    let has_route_roster = codewhale_engine::provider_catalog_live::cached_entry_for_route(
+    let has_route_roster = coding_assistant_engine::provider_catalog_live::cached_entry_for_route(
         identity.provider,
         key,
         base_url,
@@ -80,7 +80,7 @@ pub(crate) fn publish_verified_roster(
     if !has_route_roster {
         // Without a route roster this is the catalog view: bundled, Models.dev
         // and signed rows for this provider.
-        let offered = codewhale_engine::provider_lake::catalog_models_for_route(
+        let offered = coding_assistant_engine::provider_lake::catalog_models_for_route(
             identity.provider,
             key,
             base_url,
@@ -106,7 +106,7 @@ pub(crate) fn publish_verified_roster(
     roster.provider = owner;
     // `None` means a newer refresh for this route superseded the probe; its
     // rows win, which is the failure-preserving outcome we want.
-    let _ = codewhale_engine::provider_catalog_live::record_success_if_current(&ticket, roster);
+    let _ = coding_assistant_engine::provider_catalog_live::record_success_if_current(&ticket, roster);
 }
 
 pub(crate) struct RuntimePresetFileSnapshot {
@@ -129,7 +129,7 @@ impl RuntimePresetFileSnapshot {
 
     fn restore(&self) -> Result<()> {
         match &self.contents {
-            Some(contents) => codewhale_util::utils::write_atomic(&self.path, contents)
+            Some(contents) => coding_assistant_util::utils::write_atomic(&self.path, contents)
                 .with_context(|| format!("failed to restore {}", self.path.display())),
             None => match std::fs::remove_file(&self.path) {
                 Ok(()) => Ok(()),

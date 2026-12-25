@@ -39,8 +39,8 @@ export function createHarnessModule(rpc: BrokerRpc, reference: OwnerRef) {
       if (!params.execution_id || !params.ticket || !Number.isSafeInteger(params.deadline_ms) || params.deadline_ms < 1 || params.deadline_ms > (params.hook ? 2147483647 : 120_000) || pending.size >= MAX_PENDING || pending.has(params.execution_id)) throw new Error('execution is not admitted')
       if(params.hook) {
         const {event,dialect,point,matcher,query}=params.hook
-        if(typeof event!=='string' || typeof point!=='string' || typeof query!=='string' || query.length>1024 || (matcher!==undefined && (typeof matcher!=='string' || matcher.length>1024)) || !['codewhale','claude-code','codex'].includes(dialect))throw new Error('invalid hook projection')
-        if(dialect!=='codewhale' && !matchesMatcher(matcher,query,dialect as 'claude-code'|'codex'))return {ok:true,hook_skipped:true}
+        if(typeof event!=='string' || typeof point!=='string' || typeof query!=='string' || query.length>1024 || (matcher!==undefined && (typeof matcher!=='string' || matcher.length>1024)) || !['coding-assistant','claude-code','codex'].includes(dialect))throw new Error('invalid hook projection')
+        if(dialect!=='coding-assistant' && !matchesMatcher(matcher,query,dialect as 'claude-code'|'codex'))return {ok:true,hook_skipped:true}
       }
       const abort = new AbortController()
       const cancel = () => abort.abort()
@@ -57,7 +57,7 @@ export function createHarnessModule(rpc: BrokerRpc, reference: OwnerRef) {
             if('stdout' in out || 'stderr' in out || Object.keys(out).some(key=>!['kind','event','success','exit_code','keys'].includes(key)))throw new Error('ShellEnv projection contains private process data')
             return {ok:true,hook_completed:true}
           }
-          if(params.hook.dialect==='codewhale')return {ok:true,hook_completed:true}
+          if(params.hook.dialect==='coding-assistant')return {ok:true,hook_completed:true}
           if(typeof out.stdout!=='string' || typeof out.stderr!=='string' || Buffer.byteLength(out.stdout)>65536 || Buffer.byteLength(out.stderr)>65536)throw new Error('invalid dialect hook output')
           const decoded=parseHookOutput(out.exit_code===null?undefined:out.exit_code,out.stdout,out.stderr,params.hook.point)
           const merged=mergeHookOutputs([decoded])

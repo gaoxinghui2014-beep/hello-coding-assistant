@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogOffering, CatalogSource, ProviderCatalogDelta, base_url_fingerprint, now_unix,
 };
 use serde::Deserialize;
@@ -115,7 +115,7 @@ pub fn parse_ollama_tags_with_profiles(
         } else {
             row.name.trim()
         };
-        if !codewhale_runtime::catalog_cache::valid_catalog_model_id(tag) {
+        if !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(tag) {
             continue;
         }
         let profile = OllamaTagProfile {
@@ -184,7 +184,7 @@ pub fn ollama_catalog_delta(
     let unknown = OllamaTagProfile::default();
     let chat_tags: Vec<String> = tags
         .iter()
-        .filter(|tag| codewhale_runtime::catalog_cache::valid_catalog_model_id(tag))
+        .filter(|tag| coding_assistant_runtime::catalog_cache::valid_catalog_model_id(tag))
         .filter(|tag| {
             let profile = profiles.get(*tag).unwrap_or(&unknown);
             match profile.has_capability("completion") {
@@ -216,7 +216,7 @@ pub fn ollama_catalog_delta(
             if running_context.is_some() {
                 fact_sources.insert("limit.context.ps".to_string(), source.clone());
             }
-            let limit = context.map(|context| codewhale_config::models_dev::ModelsDevLimit {
+            let limit = context.map(|context| coding_assistant_config::models_dev::ModelsDevLimit {
                 context: Some(context),
                 input: profile_context,
                 output: None,

@@ -116,7 +116,7 @@ def descendant_pids(token):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--codewhale", type=Path, required=True)
+    parser.add_argument("--coding-assistant", type=Path, required=True)
     parser.add_argument("--workflow-source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-sha", required=True)
@@ -137,7 +137,7 @@ def main():
     sibling = output / "sibling"
     git(workspace, "worktree", "add", "--detach", str(sibling), "HEAD")
     (sibling / "sibling-secret").write_text("synthetic sibling secret\n")
-    parent_secret = workspace / ".codewhale" / "parent-secret"
+    parent_secret = workspace / ".coding-assistant" / "parent-secret"
     parent_secret.parent.mkdir()
     parent_secret.write_text("synthetic parent secret\n")
     git_common_before = hashlib.sha256((workspace / ".git/config").read_bytes()).hexdigest()
@@ -154,7 +154,7 @@ def main():
                "home": str(home_secret)}
     inherited_fd = os.open(host_secret, os.O_RDONLY)
     os.set_inheritable(inherited_fd, True)
-    orphan_token = "codewhale-evaluator-e2e-" + hashlib.sha256(
+    orphan_token = "coding-assistant-evaluator-e2e-" + hashlib.sha256(
         str(output).encode()).hexdigest()[:16]
     program = (
         "import json,os,subprocess,sys\n"
@@ -222,13 +222,13 @@ def main():
                         "evaluator": {"manifestPath": str(spec)}}}
     env = os.environ.copy()
     env.update({"DEEPSEEK_API_KEY": "synthetic-local-only",
-                "CODEWHALE_HOME": str(output / "host-home"),
-                "CODEWHALE_TELEMETRY": "0", "CODEWHALE_NO_UPDATE_CHECK": "1",
+                "CODING_ASSISTANT_HOME": str(output / "host-home"),
+                "CODING_ASSISTANT_TELEMETRY": "0", "CODING_ASSISTANT_NO_UPDATE_CHECK": "1",
                 "HTTPS_PROXY": "http://127.0.0.1:9",
                 "HTTP_PROXY": "http://127.0.0.1:9",
                 "NO_PROXY": "127.0.0.1,localhost"})
-    before = set(Path(tempfile.gettempdir()).glob("codewhale-evaluator-workflow_*"))
-    command = [str(args.codewhale.resolve()), "--config", str(config),
+    before = set(Path(tempfile.gettempdir()).glob("coding-assistant-evaluator-workflow_*"))
+    command = [str(args.coding_assistant.resolve()), "--config", str(config),
                "--workspace", str(workspace), "--provider", "deepseek",
                "--model", "deepseek-flash", "--sandbox-mode", "workspace-write",
                "workflow-tool", "--approval-source", "explicit-workflow-command",
@@ -247,11 +247,11 @@ def main():
     time.sleep(2)
     surviving_descendants = descendant_pids(orphan_token)
     roots = [path for path in
-             set(Path(tempfile.gettempdir()).glob("codewhale-evaluator-workflow_*")) - before
+             set(Path(tempfile.gettempdir()).glob("coding-assistant-evaluator-workflow_*")) - before
              if (path / "manifest.json").is_file()]
     if len(roots) == 1:
         shutil.copytree(roots[0], output / "sealed-evidence")
-    run = last_workflow(workspace / ".codewhale/workflow-runs.jsonl")
+    run = last_workflow(workspace / ".coding-assistant/workflow-runs.jsonl")
     evaluation = {}
     replay = {}
     if len(roots) == 1:
@@ -265,7 +265,7 @@ def main():
             replay["replay"] = json.loads(replay_path.read_text())
     receipt = {
         "schema_version": 1, "source_sha": args.source_sha,
-        "binary_sha256": hashlib.sha256(args.codewhale.read_bytes()).hexdigest(),
+        "binary_sha256": hashlib.sha256(args.coding_assistant.read_bytes()).hexdigest(),
         "exit_code": completed.returncode, "workflow_status": run.get("status"),
         "evaluator_roots": [str(path) for path in roots],
         "claim_status": evaluation.get("status"),

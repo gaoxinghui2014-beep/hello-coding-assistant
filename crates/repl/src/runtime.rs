@@ -165,7 +165,7 @@ struct StderrCapture {
 
 /// Long-lived Python REPL.
 pub struct PythonRuntime {
-    tree: Option<codewhale_runtime::process_tree::ProcessTree>,
+    tree: Option<coding_assistant_runtime::process_tree::ProcessTree>,
     child: Child,
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
@@ -198,7 +198,7 @@ impl std::fmt::Debug for PythonRuntime {
     }
 }
 
-pub const AGENT_PROJECT_ENV: &str = "CODEWHALE_AGENT_PROJECT";
+pub const AGENT_PROJECT_ENV: &str = "CODING_ASSISTANT_AGENT_PROJECT";
 
 pub const INLINE_ROUND_TIMEOUT: Duration = ROUND_TIMEOUT;
 
@@ -225,7 +225,7 @@ impl PythonRuntime {
         let mut child = cmd
             .spawn()
             .map_err(|e| format!("failed to spawn Python interpreter: {e}"))?;
-        let tree = codewhale_runtime::process_tree::ProcessTree::attach_tokio(&child).ok();
+        let tree = coding_assistant_runtime::process_tree::ProcessTree::attach_tokio(&child).ok();
 
         let stdin = child
             .stdin
@@ -325,13 +325,13 @@ impl PythonRuntime {
         context: Option<&str>,
         project: &std::path::Path,
     ) -> Result<Self, String> {
-        use codewhale_dependencies::ExternalTool as _;
+        use coding_assistant_dependencies::ExternalTool as _;
         let round_timeout = context.is_none().then_some(ROUND_TIMEOUT);
         Self::spawn(context, round_timeout, |args| {
-            let mut cmd = codewhale_dependencies::Python::tokio_command()
+            let mut cmd = coding_assistant_dependencies::Python::tokio_command()
                 .ok_or_else(|| "no Python interpreter found".to_string())?;
             cmd.args(args);
-            codewhale_runtime::child_env::apply_to_tokio_command(
+            coding_assistant_runtime::child_env::apply_to_tokio_command(
                 &mut cmd,
                 [(AGENT_PROJECT_ENV, project.as_os_str())],
             );
@@ -1338,7 +1338,7 @@ mod tests {
             .execute(
                 "import subprocess, sys\n\
                  out = subprocess.run([sys.executable, '-c', \
-                 'import os; print(\"MARK=\" + os.environ.get(\"CODEWHALE_AGENT_PROJECT\", \"unset\"))'], \
+                 'import os; print(\"MARK=\" + os.environ.get(\"CODING_ASSISTANT_AGENT_PROJECT\", \"unset\"))'], \
                  capture_output=True, text=True).stdout\n\
                  print(out)",
             )
@@ -1454,7 +1454,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_workspace_module_named_like_the_standard_library_does_not_run_at_start() {
-        use codewhale_dependencies::ExternalTool as _;
+        use coding_assistant_dependencies::ExternalTool as _;
         let workspace =
             std::env::temp_dir().join(format!("repl-planted-{}", Uuid::new_v4().simple()));
         std::fs::create_dir_all(&workspace).expect("workspace");
@@ -1468,10 +1468,10 @@ mod tests {
         )
         .expect("planted module");
         let mut rt = PythonRuntime::spawn(None, Some(INLINE_ROUND_TIMEOUT), |args| {
-            let mut cmd = codewhale_dependencies::Python::tokio_command()
+            let mut cmd = coding_assistant_dependencies::Python::tokio_command()
                 .ok_or_else(|| "no Python interpreter found".to_string())?;
             cmd.args(args).current_dir(&workspace);
-            codewhale_runtime::child_env::apply_to_tokio_command(
+            coding_assistant_runtime::child_env::apply_to_tokio_command(
                 &mut cmd,
                 [(AGENT_PROJECT_ENV, workspace.as_os_str())],
             );
@@ -1702,7 +1702,7 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn timed_out_round_kills_a_process_the_interpreter_started() {
-        use codewhale_runtime::process_tree::{read_pid_file, wait_for_pid_exit};
+        use coding_assistant_runtime::process_tree::{read_pid_file, wait_for_pid_exit};
         let dir = std::env::temp_dir().join(format!("repl-tree-{}", Uuid::new_v4().simple()));
         std::fs::create_dir_all(&dir).expect("tempdir");
         let pid_file = dir.join("grandchild.pid");

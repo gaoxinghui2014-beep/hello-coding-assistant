@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use codewhale_engine::core::engine::mock_engine_handle;
-use codewhale_palette::{ThemeId, render_user_theme_json};
-use codewhale_runtime::config::Config;
+use coding_assistant_engine::core::engine::mock_engine_handle;
+use coding_assistant_palette::{ThemeId, render_user_theme_json};
+use coding_assistant_runtime::config::Config;
 use ratatui::style::Color;
 
 use super::*;

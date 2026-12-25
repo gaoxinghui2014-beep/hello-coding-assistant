@@ -92,14 +92,14 @@ async fn scenario(tool: &'static str, deny: bool) {
         })
         .mount(&server)
         .await;
-    let config = home.path().join(".codewhale/config.toml");
+    let config = home.path().join(".coding-assistant/config.toml");
     std::fs::create_dir_all(config.parent().unwrap()).unwrap();
     std::fs::write(
         &config,
         "allow_shell = true\ntelemetry = false\n[retry]\nenabled = false\n",
     )
     .unwrap();
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     command.env_clear();
     for key in ["PATH", "LANG", "TMPDIR"] {
         if let Some(value) = std::env::var_os(key) {
@@ -122,14 +122,14 @@ async fn scenario(tool: &'static str, deny: bool) {
             "stream-json",
         ])
         .env("HOME", home.path())
-        .env("CODEWHALE_HOME", config.parent().unwrap())
-        .env("CODEWHALE_CONFIG_PATH", &config)
+        .env("CODING_ASSISTANT_HOME", config.parent().unwrap())
+        .env("CODING_ASSISTANT_CONFIG_PATH", &config)
         .env("DEEPSEEK_API_KEY", "fixture-key-not-real")
         .env("DEEPSEEK_BASE_URL", server.uri())
-        .env("CODEWHALE_BASE_URL", server.uri())
+        .env("CODING_ASSISTANT_BASE_URL", server.uri())
         .env("DEEPSEEK_MODEL", MODEL)
-        .env("CODEWHALE_MODEL", MODEL)
-        .env("CODEWHALE_TELEMETRY", "0")
+        .env("CODING_ASSISTANT_MODEL", MODEL)
+        .env("CODING_ASSISTANT_TELEMETRY", "0")
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

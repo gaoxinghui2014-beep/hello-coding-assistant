@@ -19,10 +19,10 @@
 #
 # Over a device connection, run it inside the device shell:
 #
-#   hdc file send target/aarch64-unknown-linux-ohos/release/codewhale /data/local/tmp/codewhale
+#   hdc file send target/aarch64-unknown-linux-ohos/release/coding-assistant /data/local/tmp/coding-assistant
 #   hdc file send scripts/ohos/ohos-secrets-store-smoke.sh /data/local/tmp/smoke.sh
-#   hdc shell "chmod +x /data/local/tmp/codewhale /data/local/tmp/smoke.sh; \
-#     CODEWHALE_BIN=/data/local/tmp/codewhale sh /data/local/tmp/smoke.sh /data/local/tmp"
+#   hdc shell "chmod +x /data/local/tmp/coding-assistant /data/local/tmp/smoke.sh; \
+#     CODING_ASSISTANT_BIN=/data/local/tmp/coding-assistant sh /data/local/tmp/smoke.sh /data/local/tmp"
 #
 # Exit status:
 #   0  every check passed
@@ -37,18 +37,18 @@ usage: scripts/ohos/ohos-secrets-store-smoke.sh <directory> [binary]
 
   <directory>  an existing, writable directory. The script creates and removes
                its own subdirectory there; nothing else is touched.
-  [binary]     the binary to test. Defaults to $CODEWHALE_BIN, then
-               target/debug/codewhale, then target/release/codewhale.
+  [binary]     the binary to test. Defaults to $CODING_ASSISTANT_BIN, then
+               target/debug/coding-assistant, then target/release/coding-assistant.
 USAGE
   exit 2
 }
 
 [ $# -ge 1 ] || usage
 dir=${1%/}
-bin=${2:-${CODEWHALE_BIN:-}}
+bin=${2:-${CODING_ASSISTANT_BIN:-}}
 
 if [ -z "$bin" ]; then
-  for candidate in target/debug/codewhale target/release/codewhale; do
+  for candidate in target/debug/coding-assistant target/release/coding-assistant; do
     if [ -x "$candidate" ]; then
       bin=$candidate
       break
@@ -65,12 +65,12 @@ mode_of() {
   stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1" 2>/dev/null || echo '?'
 }
 
-[ -n "$bin" ] || fail "no binary found; pass one or set CODEWHALE_BIN"
+[ -n "$bin" ] || fail "no binary found; pass one or set CODING_ASSISTANT_BIN"
 [ -x "$bin" ] || fail "binary is not executable: $bin"
 [ -d "$dir" ] || fail "not a directory: $dir"
 
-home=$dir/codewhale-secrets-smoke.$$
-log=$dir/codewhale-secrets-smoke.$$.log
+home=$dir/coding-assistant-secrets-smoke.$$
+log=$dir/coding-assistant-secrets-smoke.$$.log
 trap 'rm -rf "$home"; rm -f "$log"' EXIT HUP INT TERM
 
 mkdir -p "$home" || fail "cannot create $home"
@@ -106,7 +106,7 @@ echo
 api_key='[redacted]'
 
 echo '--- 1. auth set writes the key'
-if ! printf '%s\n' "$api_key" | CODEWHALE_HOME="$home" "$bin" auth set --provider deepseek >"$log" 2>&1; then
+if ! printf '%s\n' "$api_key" | CODING_ASSISTANT_HOME="$home" "$bin" auth set --provider deepseek >"$log" 2>&1; then
   if grep -q 'config lock' "$log"; then
     cat "$log" >&2
     echo 'BLOCKED: the config layer refused before the secret store was reached.' >&2
@@ -125,7 +125,7 @@ echo 'ok: key accepted'
 echo '--- 2. the key is readable back through the store'
 # `auth status` names the layer that answered, so this proves the store supplied
 # the key rather than the environment or config.toml.
-if ! CODEWHALE_HOME="$home" "$bin" auth status --provider deepseek >"$log" 2>&1; then
+if ! CODING_ASSISTANT_HOME="$home" "$bin" auth status --provider deepseek >"$log" 2>&1; then
   cat "$log" >&2
   fail 'auth status failed'
 fi

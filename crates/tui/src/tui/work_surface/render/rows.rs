@@ -6,7 +6,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::tui::app::App;
 use crate::tui::work_surface::model::{AgentRowFacts, WorkRow, WorkTone};
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 
 /// Gap between the agent-type column and the objective.
 pub(super) const AGENT_ROLE_GUTTER: usize = 2;
@@ -73,7 +73,7 @@ pub(super) fn agent_receipt(facts: &AgentRowFacts, tier: AgentRowTier) -> String
     let elapsed = facts
         .elapsed_secs
         .filter(|_| matches!(tier, AgentRowTier::Full | AgentRowTier::NoTokens))
-        .map(codewhale_command_contract::elapsed::format_elapsed_secs);
+        .map(coding_assistant_command_contract::elapsed::format_elapsed_secs);
     let tokens = facts
         .tokens
         .filter(|_| tier == AgentRowTier::Full)
@@ -275,7 +275,7 @@ pub(super) fn agent_row_styles(
 /// Headings (group headers like `▾ Subagents 2`) are muted structure, not
 /// interaction — accent_primary is reserved for selection/focus. GrokBuild
 /// uses the same gray-on-header treatment.
-pub(super) fn tone_color(tone: WorkTone, theme: &codewhale_palette::UiTheme) -> Color {
+pub(super) fn tone_color(tone: WorkTone, theme: &coding_assistant_palette::UiTheme) -> Color {
     match tone {
         WorkTone::Heading | WorkTone::Muted => theme.text_muted,
         WorkTone::Live => theme.status_working,
@@ -307,7 +307,7 @@ pub(super) fn row_style(
     }
     if selected {
         style = style
-            .fg(codewhale_palette::enforce_contrast(
+            .fg(coding_assistant_palette::enforce_contrast(
                 fg,
                 app.ui_theme.selection_bg,
                 4.5,
@@ -330,7 +330,7 @@ mod tests {
     /// which spent the loudest ink in the palette on the routine case.
     #[test]
     fn tone_color_reserves_failure_red() {
-        for theme_id in codewhale_palette::SELECTABLE_THEMES {
+        for theme_id in coding_assistant_palette::SELECTABLE_THEMES {
             let theme = theme_id.ui_theme();
             for tone in [
                 WorkTone::Heading,

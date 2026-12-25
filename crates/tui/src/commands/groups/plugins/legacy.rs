@@ -9,7 +9,7 @@
 //! plugin facet; no concrete `App` or `PluginMetadata` crosses the boundary.
 
 use super::render::ReviewTextContext;
-use codewhale_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
+use coding_assistant_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
 use std::fmt::Write as _;
 
 use crate::commands::CommandResult;
@@ -36,7 +36,7 @@ pub(super) fn legacy_tools(
 
 fn list_legacy_tools(
     presentation: &mut dyn CommandPresentationContext,
-    scan: &codewhale_command_contract::facets::PluginLegacyScan,
+    scan: &coding_assistant_command_contract::facets::PluginLegacyScan,
 ) -> CommandResult {
     if scan.tools.is_empty() {
         return CommandResult::message(
@@ -79,7 +79,7 @@ fn list_legacy_tools(
 fn show_legacy_tool_detail(
     presentation: &mut dyn CommandPresentationContext,
     name: &str,
-    scan: &codewhale_command_contract::facets::PluginLegacyScan,
+    scan: &coding_assistant_command_contract::facets::PluginLegacyScan,
 ) -> CommandResult {
     let Some(tool) = scan.tools.iter().find(|tool| tool.name == name) else {
         return CommandResult::error(

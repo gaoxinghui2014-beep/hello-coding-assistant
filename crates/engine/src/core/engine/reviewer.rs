@@ -18,8 +18,8 @@ use crate::core::authority::auto_review::{
 };
 use crate::core::model_client::ModelClient;
 use crate::tools::spec::ToolError;
-use codewhale_models::Role;
-use codewhale_models::{
+use coding_assistant_models::Role;
+use coding_assistant_models::{
     ContentBlock, Message, MessageRequest, MessageResponse, SystemPrompt, Usage,
     is_incomplete_stop_reason,
 };
@@ -344,7 +344,7 @@ async fn consult_reviewer_inner_with_timeout(
             0,
         );
     }
-    let deepseek = client.provider_name() == codewhale_config::ProviderKind::Deepseek.as_str();
+    let deepseek = client.provider_name() == coding_assistant_config::ProviderKind::Deepseek.as_str();
     let reasoning_effort = deepseek.then(|| "low".to_string());
     let temperature = reasoning_effort.is_none().then_some(0.0);
     let request = MessageRequest {
@@ -508,8 +508,8 @@ mod tests {
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
         let server = MockServer::start().await;
-        let client = crate::client::CodewhaleClient::new(
-            &<codewhale_runtime::config::Config as Default>::default().with_legacy_root(
+        let client = crate::client::CodingAssistantClient::new(
+            &<coding_assistant_runtime::config::Config as Default>::default().with_legacy_root(
                 Some("test-guardian-cache-key".to_string()),
                 Some(server.uri()),
             ),

@@ -45,11 +45,11 @@ export function rightLines(patch) {
 }
 
 export function planPublication(artifact, files, reviews, reviewer) {
-  const marker = `<!-- codewhale-action-review:v1:${fingerprint([artifact.repository, artifact.pr_number,
+  const marker = `<!-- coding-assistant-action-review:v1:${fingerprint([artifact.repository, artifact.pr_number,
     artifact.base_sha, artifact.head_sha, artifact.review])} -->`;
   const authored = reviews.filter(item => item.user?.login === reviewer && item.state === 'COMMENTED');
   if (authored.some(item => item.body?.includes(marker))) return null;
-  const known = new Set(authored.flatMap(item => [...(item.body || '').matchAll(/<!-- codewhale-action-finding:v1:([a-f0-9]{64}) -->/g)].map(match => match[1])));
+  const known = new Set(authored.flatMap(item => [...(item.body || '').matchAll(/<!-- coding-assistant-action-finding:v1:([a-f0-9]{64}) -->/g)].map(match => match[1])));
   const byPath = new Map(files.map(file => [file.filename, file]));
   const normalized = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
   const selected = [];
@@ -65,7 +65,7 @@ export function planPublication(artifact, files, reviews, reviewer) {
   if (eligible.length && selected.length === 0) return null;
   const body = [renderSummary(artifact, selected.map(item => item.issue), eligible.length - selected.length,
     artifact.review.issues.length - eligible.length),
-    marker, ...selected.map(item => `<!-- codewhale-action-finding:v1:${item.id} -->`)].join('\n\n');
+    marker, ...selected.map(item => `<!-- coding-assistant-action-finding:v1:${item.id} -->`)].join('\n\n');
   const comments = selected.filter(({ issue, file }) => file && issue.line && issue.inline_anchorable !== false
     && issue.authorship === 'introduced'
     && rightLines(file.patch).includes(issue.line)).slice(0, 50)
@@ -82,7 +82,7 @@ function command(program, args, options) {
 }
 
 export function publish(env = process.env, execute = command) {
-  const root = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'codewhale-publish-'));
+  const root = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'coding-assistant-publish-'));
   const receiptPath = join(root, 'publication.json');
   let receipt = { schema_version: 1, outcome: 'failed', reason: 'setup_failed', publication: 'not_attempted' };
   try {
@@ -158,9 +158,9 @@ export function publish(env = process.env, execute = command) {
   writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `outcome=${receipt.outcome}\nreceipt=${receiptPath}\n`);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
-    `### Codewhale publication\n\nOutcome: **${receipt.outcome}**. ${receipt.reason ? `Reason: \`${receipt.reason}\`.` : ''}\n`);
+    `### Coding Assistant publication\n\nOutcome: **${receipt.outcome}**. ${receipt.reason ? `Reason: \`${receipt.reason}\`.` : ''}\n`);
   const ok = ['published', 'already_published', 'superseded', 'not_eligible'].includes(receipt.outcome);
-  console.log(`${ok ? '::notice::' : '::error::'}Codewhale publication: ${receipt.outcome} (${receipt.reason || 'complete'}).`);
+  console.log(`${ok ? '::notice::' : '::error::'}CodingAssistant publication: ${receipt.outcome} (${receipt.reason || 'complete'}).`);
   return { exitCode: ok ? 0 : 1, receipt, receiptPath };
 }
 

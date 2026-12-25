@@ -11,12 +11,12 @@ use super::cache_format::{
     format_first_divergence, format_static_prefix_status, format_verbose_diff,
     format_warmup_status, session_cache_rates_line,
 };
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandDebugDiagnosticsContext, CommandPresentationContext, DebugCacheInspectionObservation,
     DebugCacheInspectionUnavailable,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 

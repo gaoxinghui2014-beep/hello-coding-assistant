@@ -3,7 +3,7 @@
 > 英文原文：[AUTO_REVIEW.md](../AUTO_REVIEW.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-21。
 
-Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用，而不是来问你。安全的调用直接运行，危险的调用被阻断并给出原因，拿不准的调用交给第二个模型单独判断这一次调用。只有少数确实需要人来决定的事才会问你。
+Auto-Review 是一种权限设置：Coding Assistant 自己审查每一次工具调用，而不是来问你。安全的调用直接运行，危险的调用被阻断并给出原因，拿不准的调用交给第二个模型单独判断这一次调用。只有少数确实需要人来决定的事才会问你。
 
 它是[模式与权限姿态](MODES.md#权限姿态)中所述权限拨盘的一档，也是[授权顺序](AUTHORIZATION_ORDER.md)中的一层。它不会绕过工具准入、仓库保护规则或[沙箱](SANDBOX.md)。
 
@@ -36,7 +36,7 @@ Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用�
 - 对隐藏文件或文件夹的 `cp` 和 `mv`，以及递归复制到当前文件夹或已有同名内容的文件夹。
 - 同一行中跟在 `cp`、`mv` 或 Git 写入之后的写入、`cd` 或其他 Git 命令，例如 `git switch topic && git status`；以及跟在 `mkdir` 之后的 Git 命令。
 
-底线接受的 Git 读取，无论单独运行还是与其他已接受的命令同在一行，都不会启动仓库自身设置中指定的程序，也会忽略你的全局与系统 Git 设置。如果 Codewhale 无法对某次读取做到这一点，例如 `cd` 到无法确定的目录之后，它会拒绝整行，并要求单独运行该读取。在 `sh`、`bash`、`zsh`、`dash`、`ksh` 以外的 shell 中，这也包括把 Git 读取与 Git 写入混在一起的行。底线接受的 Git 写入（`git switch`、`git checkout -b`、`git merge`、`git rebase`、`git cherry-pick` 和 `git reset --soft`）保留你自己的 Git 设置，并像在终端中一样运行仓库自己的钩子和已配置的程序。
+底线接受的 Git 读取，无论单独运行还是与其他已接受的命令同在一行，都不会启动仓库自身设置中指定的程序，也会忽略你的全局与系统 Git 设置。如果 Coding Assistant 无法对某次读取做到这一点，例如 `cd` 到无法确定的目录之后，它会拒绝整行，并要求单独运行该读取。在 `sh`、`bash`、`zsh`、`dash`、`ksh` 以外的 shell 中，这也包括把 Git 读取与 Git 写入混在一起的行。底线接受的 Git 写入（`git switch`、`git checkout -b`、`git merge`、`git rebase`、`git cherry-pick` 和 `git reset --soft`）保留你自己的 Git 设置，并像在终端中一样运行仓库自己的钩子和已配置的程序。
 
 **直接阻断**：
 
@@ -49,7 +49,7 @@ Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用�
 - 交互式会话中向仓库远端推送。
 - 命名的软规则：`force-push`、`git-tag`、`deploy-branch`、`git-discard`、`infra-destroy`、`ci-or-pr-bypass`、`print-credentials`、`secret-commit` 和 `deploy-wrapper`。其中 `print-credentials` 规则包括 `.claude.json` 和 `.config/gh/hosts.yml`。
 - 针对 `AGENTS.md`、`CLAUDE.md` 或已加载指令文件的写入、编辑、删除或移动。
-- 针对受保护的仓库、凭据、IDE 或智能体、工作流、shell 启动或自启动路径的文件或 shell 写入：`.git`、`.codewhale/`、`.vscode/`、`.claude/`、`.mcp.json`、`.claude.json`、`.github/workflows/`、`.gitconfig`、`.config/gh/hosts.yml`、shell rc 与 profile 文件、`Library/LaunchAgents/`、`.config/autostart/`、`.cargo/config.toml`、`.config/fish/`、`.config/systemd/user/`，以及 Windows 的 `Startup` 文件夹，包括符号链接与路径别名指向的目标。这些同样优先于窄精确放行规则与例行检查。
+- 针对受保护的仓库、凭据、IDE 或智能体、工作流、shell 启动或自启动路径的文件或 shell 写入：`.git`、`.coding-assistant/`、`.vscode/`、`.claude/`、`.mcp.json`、`.claude.json`、`.github/workflows/`、`.gitconfig`、`.config/gh/hosts.yml`、shell rc 与 profile 文件、`Library/LaunchAgents/`、`.config/autostart/`、`.cargo/config.toml`、`.config/fish/`、`.config/systemd/user/`，以及 Windows 的 `Startup` 文件夹，包括符号链接与路径别名指向的目标。这些同样优先于窄精确放行规则与例行检查。
 - 出站网络请求，以及底线无法证明安全的任何调用。
 
 还有三条规则属于底线：
@@ -75,7 +75,7 @@ Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用�
 | 确定性观察 | 包括 `person_approved_retry` 与任何触发的 `soft_rule`。 |
 | `recent_actions` | 当前回合此前经脱敏的非只读动作。 |
 | `approved_plan` | 有已批准计划时。 |
-| `environment` | 来自用户或受管配置的范围条目。项目级 `.codewhale/config.toml` 不能设置或修改 `auto_review.environment`。 |
+| `environment` | 来自用户或受管配置的范围条目。项目级 `.coding-assistant/config.toml` 不能设置或修改 `auto_review.environment`。 |
 | `project_instructions` | 在会话开始时捕获，用户级与仓库级分开标注并附 SHA-256 哈希；会话期间不再从磁盘重读。 |
 | `person_messages` | 对话所有者输入的内容，最新在前。在子智能体回合中，这些来自根对话，而不是子智能体的简报。由智能体创建的后台线程中为空。在运行时线程上，所有者输入框是已登录的 web 客户端，或在回合或引导请求中声明 `"client": "desktop"`（或 `tui`／`web`）的 runtime-token 调用方；其他 Runtime API 调用方不记录任何内容。 |
 
@@ -85,7 +85,7 @@ Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用�
 
 ## 调用被阻断时
 
-每次阻断都会点名规则与原因。随后 Codewhale 会改走别的路径，或者在有你在场的交互式会话中，提供这次确切调用的一次性批准：
+每次阻断都会点名规则与原因。随后 Coding Assistant 会改走别的路径，或者在有你在场的交互式会话中，提供这次确切调用的一次性批准：
 
 - 运行 `/permissions blocked approve`（最新一条）或 `/permissions blocked approve <receipt-id>`，或
 - 调用 Runtime API：`POST /v1/threads/{id}/auto-review/approve`。
@@ -116,7 +116,7 @@ Auto-Review 是一种权限设置：Codewhale 自己审查每一次工具调用�
 
 **无头 `exec`** 对非破坏性的拦截咨询模型守护者，对破坏性工作应用确定性的无人值守规则。
 
-**ACP** 回合只使用确定性规则，并拒绝只有守护者才能决定的调用。见 [Runtime API：ACP stdio 适配器](RUNTIME_API.md#acp-stdio-适配器codewhale-serve---acp)。
+**ACP** 回合只使用确定性规则，并拒绝只有守护者才能决定的调用。见 [Runtime API：ACP stdio 适配器](RUNTIME_API.md#acp-stdio-适配器coding-assistant-serve---acp)。
 
 **插件调用**被拦下时会带着宿主铸造的插件身份交给守护者。它们绝不会被例行档位或允许规则清除。独立的带类型规则、钩子拦截与安全底线阻断仍然生效。
 
@@ -144,8 +144,8 @@ Auto-Review 父级下的 worker 遵循同一策略：
 
 ## 设计参考
 
-LLM 守护者最接近 OpenAI Codex 在提交 [`6fc6b9d6d2580d62622fc9884b5f5707f6505a5e`](https://github.com/openai/codex/tree/6fc6b9d6d2580d62622fc9884b5f5707f6505a5e) 中的实验性 Auto-Review。Codex 的[守护者入口点](https://github.com/openai/codex/blob/6fc6b9d6d2580d62622fc9884b5f5707f6505a5e/codex-rs/core/src/guardian/mod.rs)会重建完整对话记录并运行一个专门的审查会话。Codewhale 只传入 Rust 记录的所有者 `person_messages`、可选的已批准计划文本、经脱敏的此前非只读动作、会话固定的指令、确定性观察，以及在 64 KiB 上限内的确切 `proposed_tool_call`，并配套 90 秒截止时间、失败关闭的结果与按回合的拒绝熔断。它排除助手散文与工具输出，也不复制 Codex 的对话记录重建、用户授权评分、守护者工具、重试、持久审查会话或拒绝台账。
+LLM 守护者最接近 OpenAI Codex 在提交 [`6fc6b9d6d2580d62622fc9884b5f5707f6505a5e`](https://github.com/openai/codex/tree/6fc6b9d6d2580d62622fc9884b5f5707f6505a5e) 中的实验性 Auto-Review。Codex 的[守护者入口点](https://github.com/openai/codex/blob/6fc6b9d6d2580d62622fc9884b5f5707f6505a5e/codex-rs/core/src/guardian/mod.rs)会重建完整对话记录并运行一个专门的审查会话。CodingAssistant 只传入 Rust 记录的所有者 `person_messages`、可选的已批准计划文本、经脱敏的此前非只读动作、会话固定的指令、确定性观察，以及在 64 KiB 上限内的确切 `proposed_tool_call`，并配套 90 秒截止时间、失败关闭的结果与按回合的拒绝熔断。它排除助手散文与工具输出，也不复制 Codex 的对话记录重建、用户授权评分、守护者工具、重试、持久审查会话或拒绝台账。
 
-Kimi Code 在提交 [`1414d4602898f406e540b23342cb18db23ff9efc`](https://github.com/MoonshotAI/kimi-code/tree/1414d4602898f406e540b23342cb18db23ff9efc) 中同样没有 LLM 守护者。它按序的[权限策略](https://github.com/MoonshotAI/kimi-code/blob/1414d4602898f406e540b23342cb18db23ff9efc/packages/agent-core-v2/src/agent/permissionPolicy/permissionPolicyService.ts)先应用显式拒绝规则，然后由其 [Auto 策略](https://github.com/MoonshotAI/kimi-code/blob/1414d4602898f406e540b23342cb18db23ff9efc/packages/agent-core-v2/src/agent/permissionPolicy/policies/auto-mode-approve.ts)直接返回 `approve`。Codewhale 使用上文所述的确定性底线与守护者，同时保留有意的用户提问。
+Kimi Code 在提交 [`1414d4602898f406e540b23342cb18db23ff9efc`](https://github.com/MoonshotAI/kimi-code/tree/1414d4602898f406e540b23342cb18db23ff9efc) 中同样没有 LLM 守护者。它按序的[权限策略](https://github.com/MoonshotAI/kimi-code/blob/1414d4602898f406e540b23342cb18db23ff9efc/packages/agent-core-v2/src/agent/permissionPolicy/permissionPolicyService.ts)先应用显式拒绝规则，然后由其 [Auto 策略](https://github.com/MoonshotAI/kimi-code/blob/1414d4602898f406e540b23342cb18db23ff9efc/packages/agent-core-v2/src/agent/permissionPolicy/policies/auto-mode-approve.ts)直接返回 `approve`。Coding Assistant 使用上文所述的确定性底线与守护者，同时保留有意的用户提问。
 
-沙箱与升级基线以 DeepSeek Harness `0.1.0-rc.5`（提交 [`47f943859bef60e4160492346772ded9b24f765a`](https://github.com/deepseek-ai/deepseek-harness/tree/47f943859bef60e4160492346772ded9b24f765a)）为基础：它的[沙箱契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/docs/subsystems/sandbox.md)按调用定义 `read-only`、`workspace-write` 与 `danger-full-access` 边界，并禁止静默的无约束回退；它的[审批契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/docs/subsystems/approval.md)只授予 `allowed-once`，并在拒绝、取消或应答方不可用时失败关闭；它的[沙箱结果契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/packages/shell/bash-sandbox/README.md)要求模型在被拒绝的命令上，只以最窄的更宽模式加一条理由重试一次。DeepSeek Harness 没有在这条路径上加入 LLM 守护者。Codewhale 的自主姿态只增加上文所述的那一次无状态守护者请求；确定性的硬阻断在会审查的姿态中仍然不可绕过。
+沙箱与升级基线以 DeepSeek Harness `0.1.0-rc.5`（提交 [`47f943859bef60e4160492346772ded9b24f765a`](https://github.com/deepseek-ai/deepseek-harness/tree/47f943859bef60e4160492346772ded9b24f765a)）为基础：它的[沙箱契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/docs/subsystems/sandbox.md)按调用定义 `read-only`、`workspace-write` 与 `danger-full-access` 边界，并禁止静默的无约束回退；它的[审批契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/docs/subsystems/approval.md)只授予 `allowed-once`，并在拒绝、取消或应答方不可用时失败关闭；它的[沙箱结果契约](https://github.com/deepseek-ai/deepseek-harness/blob/47f943859bef60e4160492346772ded9b24f765a/packages/shell/bash-sandbox/README.md)要求模型在被拒绝的命令上，只以最窄的更宽模式加一条理由重试一次。DeepSeek Harness 没有在这条路径上加入 LLM 守护者。Coding Assistant 的自主姿态只增加上文所述的那一次无状态守护者请求；确定性的硬阻断在会审查的姿态中仍然不可绕过。

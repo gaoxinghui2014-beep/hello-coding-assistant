@@ -8,15 +8,15 @@
 //! [`restore_point_snapshot`] (`pre-turn:`, `tool:`, `post-tool:`) and
 //! [`post_turn_snapshot`] book-end a turn and its tool calls by
 //! taking a workspace-level snapshot into a side git repo (see
-//! `codewhale_snapshot`). They are intentionally non-blocking and
+//! `coding_assistant_snapshot`). They are intentionally non-blocking and
 //! non-fatal: any IO error is logged at WARN and swallowed so a busted
 //! filesystem or missing `git` binary never derails the agent loop.
 //! `/restore N` and the `revert_turn` tool both consume these
 //! snapshots.
 
 use crate::core::events::TurnRoute;
-use codewhale_models::Usage;
-use codewhale_snapshot::{SnapshotRepo, TakenSnapshot};
+use coding_assistant_models::Usage;
+use coding_assistant_snapshot::{SnapshotRepo, TakenSnapshot};
 use std::path::Path;
 use std::time::Instant;
 
@@ -392,8 +392,8 @@ impl TurnContext {
     #[must_use]
     pub fn live_input_tokens_for_compaction(
         &self,
-        messages: &[codewhale_models::Message],
-        system_prompt: Option<&codewhale_models::SystemPrompt>,
+        messages: &[coding_assistant_models::Message],
+        system_prompt: Option<&coding_assistant_models::SystemPrompt>,
         session_billed: Option<u32>,
     ) -> Option<u64> {
         let billed = self.billed_input_tokens_for_compaction(session_billed);
@@ -438,7 +438,7 @@ fn add_optional_usage(total: Option<u32>, delta: Option<u32>) -> Option<u32> {
 #[cfg(test)]
 mod usage_tests {
     use super::*;
-    use codewhale_models::ServerToolUsage;
+    use coding_assistant_models::ServerToolUsage;
 
     #[test]
     fn add_usage_preserves_replay_and_saturates_server_tool_counters() {
@@ -468,7 +468,7 @@ mod usage_tests {
         assert_eq!(server.tool_search_requests, Some(5));
     }
 
-    fn below_threshold(messages: &[codewhale_models::Message], turn: &TurnContext) -> bool {
+    fn below_threshold(messages: &[coding_assistant_models::Message], turn: &TurnContext) -> bool {
         let config = crate::compaction::CompactionConfig {
             enabled: true,
             token_threshold: 100_000,
@@ -558,9 +558,9 @@ mod usage_tests {
             input_tokens: 70_000,
             ..Usage::default()
         });
-        let prompt = vec![codewhale_models::Message {
-            role: codewhale_models::Role::User,
-            content: vec![codewhale_models::ContentBlock::Text {
+        let prompt = vec![coding_assistant_models::Message {
+            role: coding_assistant_models::Role::User,
+            content: vec![coding_assistant_models::ContentBlock::Text {
                 text: "do the work".to_string(),
                 cache_control: None,
             }],
@@ -568,9 +568,9 @@ mod usage_tests {
         turn.note_parent_prompt_len(prompt.len(), 70_000);
 
         let mut with_tool = prompt;
-        with_tool.push(codewhale_models::Message {
-            role: codewhale_models::Role::User,
-            content: vec![codewhale_models::ContentBlock::ToolResult {
+        with_tool.push(coding_assistant_models::Message {
+            role: coding_assistant_models::Role::User,
+            content: vec![coding_assistant_models::ContentBlock::ToolResult {
                 execution: None,
                 execution_id: None,
                 tool_use_id: "call-1".to_string(),
@@ -741,7 +741,7 @@ pub fn restore_point_snapshot(
     label: &str,
     cap_bytes: u64,
     session_id: Option<&str>,
-    since: Option<&codewhale_snapshot::SnapshotId>,
+    since: Option<&coding_assistant_snapshot::SnapshotId>,
 ) -> Option<(TakenSnapshot, Option<Vec<std::path::PathBuf>>)> {
     snapshot_with_label_since(workspace, label, cap_bytes, session_id, since)
 }
@@ -777,7 +777,7 @@ fn snapshot_with_label_since(
     label: &str,
     cap_bytes: u64,
     session_id: Option<&str>,
-    since: Option<&codewhale_snapshot::SnapshotId>,
+    since: Option<&coding_assistant_snapshot::SnapshotId>,
 ) -> Option<(TakenSnapshot, Option<Vec<std::path::PathBuf>>)> {
     match SnapshotRepo::open_or_init_with_cap(workspace, cap_bytes) {
         Ok(repo) => {
@@ -840,7 +840,7 @@ fn snapshot_with_label_since(
 }
 
 /// The count cap [`SnapshotRepo::prune_keep_last_n`] applies after each
-/// snapshot: [`codewhale_snapshot::DEFAULT_MAX_SNAPSHOTS`], which tests can
+/// snapshot: [`coding_assistant_snapshot::DEFAULT_MAX_SNAPSHOTS`], which tests can
 /// lower per workspace to exercise pruning without taking fifty snapshots.
 fn max_snapshots_for(workspace: &Path) -> usize {
     #[cfg(any(test, feature = "test-support"))]
@@ -848,7 +848,7 @@ fn max_snapshots_for(workspace: &Path) -> usize {
         return max;
     }
     let _ = workspace;
-    codewhale_snapshot::DEFAULT_MAX_SNAPSHOTS
+    coding_assistant_snapshot::DEFAULT_MAX_SNAPSHOTS
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -884,18 +884,18 @@ pub mod test_max_snapshots {
 
 // Shared snapshot data; host localization and session retention stay here.
 #[cfg(test)]
-pub use codewhale_command_contract::config_policy::SNAPSHOTS_CAP_CONFIG_KEY;
-pub use codewhale_command_contract::config_policy::{
+pub use coding_assistant_command_contract::config_policy::SNAPSHOTS_CAP_CONFIG_KEY;
+pub use coding_assistant_command_contract::config_policy::{
     StatusSnapshotNotice as SnapshotsDisabledNotice, StatusSnapshotScope as SnapshotsDisabledScope,
 };
 
 /// Host localization of the shared semantic notice, including the toast surface.
 pub trait SnapshotsDisabledNoticeUi {
-    fn localize(&self, locale: codewhale_localization::Locale) -> String;
+    fn localize(&self, locale: coding_assistant_localization::Locale) -> String;
 }
 impl SnapshotsDisabledNoticeUi for SnapshotsDisabledNotice {
-    fn localize(&self, locale: codewhale_localization::Locale) -> String {
-        use codewhale_localization::MessageId;
+    fn localize(&self, locale: coding_assistant_localization::Locale) -> String {
+        use coding_assistant_localization::MessageId;
         let id = match self.scope {
             SnapshotsDisabledScope::WorkspaceTooLarge => MessageId::SnapshotsDisabledTooLarge,
             SnapshotsDisabledScope::TooManyFiles => MessageId::SnapshotsDisabledTooManyFiles,
@@ -903,7 +903,7 @@ impl SnapshotsDisabledNoticeUi for SnapshotsDisabledNotice {
             SnapshotsDisabledScope::HistoryRepaired => MessageId::SnapshotsHistoryRepaired,
             SnapshotsDisabledScope::Failing => MessageId::SnapshotsFailing,
         };
-        self.render(&codewhale_localization::tr(locale, id))
+        self.render(&coding_assistant_localization::tr(locale, id))
     }
 }
 
@@ -1001,8 +1001,8 @@ pub fn take_snapshots_resumed_notice(workspace: &Path, session_id: Option<&str>)
         .is_some_and(|state| std::mem::take(&mut state.resumed))
 }
 
-pub fn snapshots_resumed_line(workspace: &Path, locale: codewhale_localization::Locale) -> String {
-    codewhale_localization::tr(locale, codewhale_localization::MessageId::SnapshotsResumed)
+pub fn snapshots_resumed_line(workspace: &Path, locale: coding_assistant_localization::Locale) -> String {
+    coding_assistant_localization::tr(locale, coding_assistant_localization::MessageId::SnapshotsResumed)
         .replace("{workspace}", &workspace.to_string_lossy())
 }
 
@@ -1015,11 +1015,11 @@ fn maybe_notify_snapshots_disabled_once(
     let message = error.to_string();
     // The gate markers are declared by the snapshot policy that produces them,
     // so this stays one classifier rather than a second copy of the rules.
-    let scope = if message.contains(codewhale_snapshot::GATE_TOO_LARGE_MARKER) {
+    let scope = if message.contains(coding_assistant_snapshot::GATE_TOO_LARGE_MARKER) {
         SnapshotsDisabledScope::WorkspaceTooLarge
-    } else if message.contains(codewhale_snapshot::GATE_TOO_MANY_ENTRIES_MARKER) {
+    } else if message.contains(coding_assistant_snapshot::GATE_TOO_MANY_ENTRIES_MARKER) {
         SnapshotsDisabledScope::TooManyFiles
-    } else if message.contains(codewhale_snapshot::GATE_UNSAFE_LOCATION_MARKER) {
+    } else if message.contains(coding_assistant_snapshot::GATE_UNSAFE_LOCATION_MARKER) {
         SnapshotsDisabledScope::UnsafeLocation
     } else {
         // A real snapshot/data-loss error, not a gate: say snapshots are
@@ -1034,7 +1034,7 @@ fn maybe_notify_snapshots_disabled_once(
     let limit = match scope {
         SnapshotsDisabledScope::WorkspaceTooLarge => format_cap_bytes(cap_bytes),
         SnapshotsDisabledScope::TooManyFiles => {
-            codewhale_snapshot::SIZE_WALK_MAX_ENTRIES.to_string()
+            coding_assistant_snapshot::SIZE_WALK_MAX_ENTRIES.to_string()
         }
         _ => String::new(),
     };
@@ -1114,7 +1114,7 @@ mod snapshot_notice_tests {
     fn oversized_workspace_warns_once_per_session_and_retains_status_after_delivery() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -1143,7 +1143,7 @@ mod snapshot_notice_tests {
             let notices = take_snapshots_disabled_notices(&workspace, Some(session));
             assert_eq!(notices.len(), 1, "each session receives its own notice");
             assert_eq!(notices[0].scope, SnapshotsDisabledScope::WorkspaceTooLarge);
-            let line = notices[0].localize(codewhale_localization::Locale::En);
+            let line = notices[0].localize(coding_assistant_localization::Locale::En);
             assert_eq!(line.lines().count(), 1, "one line, not a stacked notice");
             assert_eq!(
                 line.matches(&workspace.display().to_string()).count(),
@@ -1172,7 +1172,7 @@ mod snapshot_notice_tests {
     fn small_workspace_snapshots_with_no_notice_at_all() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -1187,7 +1187,7 @@ mod snapshot_notice_tests {
     fn successful_snapshot_clears_disabled_status_and_pending_notice() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -1204,7 +1204,7 @@ mod snapshot_notice_tests {
     fn gate_is_announced_once_then_again_only_when_its_state_changes() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -1227,7 +1227,7 @@ mod snapshot_notice_tests {
         assert!(!take_snapshots_resumed_notice(&workspace, Some("s")));
         assert!(snapshots_disabled_status(&workspace, Some("s")).is_none());
         assert!(
-            snapshots_resumed_line(&workspace, codewhale_localization::Locale::En)
+            snapshots_resumed_line(&workspace, coding_assistant_localization::Locale::En)
                 .contains("back on")
         );
 
@@ -1235,7 +1235,7 @@ mod snapshot_notice_tests {
             std::io::ErrorKind::InvalidInput,
             format!(
                 "{}: over x bytes in y",
-                codewhale_snapshot::GATE_TOO_LARGE_MARKER
+                coding_assistant_snapshot::GATE_TOO_LARGE_MARKER
             ),
         );
         assert!(
@@ -1251,7 +1251,7 @@ mod snapshot_notice_tests {
             std::io::ErrorKind::InvalidInput,
             format!(
                 "{}: over 2 bytes in y",
-                codewhale_snapshot::GATE_TOO_MANY_ENTRIES_MARKER
+                coding_assistant_snapshot::GATE_TOO_MANY_ENTRIES_MARKER
             ),
         );
         assert!(
@@ -1313,7 +1313,7 @@ mod snapshot_notice_tests {
         let notices = take_snapshots_disabled_notices(workspace.path(), Some("session"));
         assert_eq!(notices.len(), 1);
         assert_eq!(notices[0].scope, SnapshotsDisabledScope::Failing);
-        let line = notices[0].localize(codewhale_localization::Locale::En);
+        let line = notices[0].localize(coding_assistant_localization::Locale::En);
         assert!(
             line.contains("failing") && line.contains("disk full"),
             "{line}"
@@ -1333,7 +1333,7 @@ mod snapshot_notice_tests {
     fn broken_snapshot_history_is_repaired_and_the_user_is_told() {
         let _env = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -1355,7 +1355,7 @@ mod snapshot_notice_tests {
         let notices = take_snapshots_disabled_notices(&workspace, Some("session"));
         assert_eq!(notices.len(), 1, "{notices:?}");
         assert_eq!(notices[0].scope, SnapshotsDisabledScope::HistoryRepaired);
-        let line = notices[0].localize(codewhale_localization::Locale::En);
+        let line = notices[0].localize(coding_assistant_localization::Locale::En);
         assert!(line.contains("restarted"), "{line}");
         assert!(line.contains(&workspace.display().to_string()), "{line}");
         assert!(pre_turn_snapshot(&workspace, 2, 0, None, Some("session")).is_some());
@@ -1375,7 +1375,7 @@ mod snapshot_notice_tests {
             (
                 format!(
                     "{}: over 2 bytes in x",
-                    codewhale_snapshot::GATE_TOO_MANY_ENTRIES_MARKER
+                    coding_assistant_snapshot::GATE_TOO_MANY_ENTRIES_MARKER
                 ),
                 SnapshotsDisabledScope::TooManyFiles,
                 0,
@@ -1383,7 +1383,7 @@ mod snapshot_notice_tests {
             (
                 format!(
                     "{} for home directory: x",
-                    codewhale_snapshot::GATE_UNSAFE_LOCATION_MARKER
+                    coding_assistant_snapshot::GATE_UNSAFE_LOCATION_MARKER
                 ),
                 SnapshotsDisabledScope::UnsafeLocation,
                 2 * 1024 * 1024 * 1024,
@@ -1400,7 +1400,7 @@ mod snapshot_notice_tests {
             let notice = snapshots_disabled_status(workspace.path(), Some(&session))
                 .expect("gated error must be retained for /status");
             assert_eq!(notice.scope, scope);
-            let line = notice.localize(codewhale_localization::Locale::En);
+            let line = notice.localize(coding_assistant_localization::Locale::En);
             assert_eq!(line.lines().count(), 1, "one line, not a stacked notice");
             assert!(
                 !line.contains(SNAPSHOTS_CAP_CONFIG_KEY),
@@ -1412,7 +1412,7 @@ mod snapshot_notice_tests {
                 // Nothing else asserts it reaches the user, so a dropped
                 // placeholder would render "more than  files" silently.
                 assert!(
-                    line.contains(&codewhale_snapshot::SIZE_WALK_MAX_ENTRIES.to_string()),
+                    line.contains(&coding_assistant_snapshot::SIZE_WALK_MAX_ENTRIES.to_string()),
                     "the entry ceiling must be stated, not left as a blank limit: {line}"
                 );
             }
@@ -1426,7 +1426,7 @@ mod snapshot_notice_tests {
             std::io::ErrorKind::InvalidInput,
             format!(
                 "{}: over x bytes in y",
-                codewhale_snapshot::GATE_TOO_LARGE_MARKER
+                coding_assistant_snapshot::GATE_TOO_LARGE_MARKER
             ),
         );
         assert!(maybe_notify_snapshots_disabled_once(
@@ -1437,7 +1437,7 @@ mod snapshot_notice_tests {
         ));
         let notice =
             snapshots_disabled_status(workspace.path(), Some("session")).expect("retained");
-        let line = notice.localize(codewhale_localization::Locale::En);
+        let line = notice.localize(coding_assistant_localization::Locale::En);
         assert!(line.contains("2.0 GB"), "{line}");
         assert!(line.contains(SNAPSHOTS_CAP_CONFIG_KEY), "{line}");
     }

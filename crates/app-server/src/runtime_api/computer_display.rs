@@ -28,7 +28,7 @@
 //! Human keystrokes are never logged or put in events: events carry time
 //! spans and counts only. Frames are never events.
 
-use codewhale_core::secret_eq::constant_time_eq;
+use coding_assistant_core::secret_eq::constant_time_eq;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -50,8 +50,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-const DISPLAY_SOCKET_ENV: &str = "CODEWHALE_COMPUTER_DISPLAY_SOCKET";
-const DISPLAY_IDLE_ENV: &str = "CODEWHALE_COMPUTER_DISPLAY_IDLE_SECS";
+const DISPLAY_SOCKET_ENV: &str = "CODING_ASSISTANT_COMPUTER_DISPLAY_SOCKET";
+const DISPLAY_IDLE_ENV: &str = "CODING_ASSISTANT_COMPUTER_DISPLAY_IDLE_SECS";
 const DEFAULT_DISPLAY_SOCKET: &str = "/run/cw/vnc.sock";
 /// §5: the Engine closes idle displays after 10 minutes.
 const DEFAULT_IDLE: Duration = Duration::from_secs(600);
@@ -226,7 +226,7 @@ impl ComputerState {
                 let checked = validated_socket_path(&raw);
                 if checked.is_none() && !raw.trim().is_empty() {
                     tracing::warn!(
-                        target: "codewhale::computer",
+                        target: "coding-assistant::computer",
                         "{DISPLAY_SOCKET_ENV} must be an absolute path with no `.`/`..` \
                          components; using {DEFAULT_DISPLAY_SOCKET}"
                     );
@@ -252,7 +252,7 @@ impl ComputerState {
             at: Utc::now(),
             data,
         };
-        tracing::info!(target: "codewhale::computer", seq, kind, "computer event");
+        tracing::info!(target: "coding-assistant::computer", seq, kind, "computer event");
         if events.len() >= EVENT_LOG_CAP {
             events.pop_front();
         }
@@ -975,7 +975,7 @@ async fn run_session<U>(
                 reason: "rfb handshake failed".into(),
             })))
             .await;
-        tracing::info!(target: "codewhale::computer", %detail, "display handshake failed");
+        tracing::info!(target: "coding-assistant::computer", %detail, "display handshake failed");
         return;
     }
 
@@ -1109,7 +1109,7 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .and_then(|raw| raw.strip_prefix("Bearer "))
         .or_else(|| {
             headers
-                .get("x-codewhale-runtime-token")
+                .get("x-coding-assistant-runtime-token")
                 .and_then(|v| v.to_str().ok())
         })
 }
@@ -1308,7 +1308,7 @@ async fn display_ws(
         },
     };
     tracing::info!(
-        target: "codewhale::computer",
+        target: "coding-assistant::computer",
         uri = %redact_query_secrets(&uri.to_string()),
         holder = %principal.holder(),
         "computer display attach"
@@ -1320,7 +1320,7 @@ async fn display_ws(
     let upstream = match connect_upstream(&state.computer).await {
         Ok(upstream) => upstream,
         Err(detail) => {
-            tracing::warn!(target: "codewhale::computer", %detail, "computer display unavailable");
+            tracing::warn!(target: "coding-assistant::computer", %detail, "computer display unavailable");
             return ApiErr::new(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "computer display unavailable",

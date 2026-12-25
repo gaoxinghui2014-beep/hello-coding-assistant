@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const hosts = require('../../npm/codewhale/scripts/compiled-hosts.js')
+const hosts = require('../../npm/coding-assistant/scripts/compiled-hosts.js')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const args = process.argv.slice(2)
 const option = (name) => {
@@ -37,7 +37,7 @@ if (args.includes('--collect')) {
   const output = resolve(option('--output-dir'))
   const catalogs = []
   for (const target of Object.keys(hosts.TARGETS)) {
-    const directory = join(input, `codewhale-compiled-host-${target}`)
+    const directory = join(input, `coding-assistant-compiled-host-${target}`)
     const file = join(directory, hosts.HOST_CATALOG)
     if (!existsSync(file)) continue
     const catalog = hosts.parseCatalog(json(file))
@@ -67,7 +67,7 @@ if (args.includes('--collect')) {
   const closure = json(closureFile)
   const version = option('--version')
   const sourceSha = option('--source-sha')
-  const bundle = join(root, 'crates/engine/extension-host/dist/codewhale-extension-host.mjs')
+  const bundle = join(root, 'crates/engine/extension-host/dist/coding-assistant-extension-host.mjs')
   const digest = hosts.sha256(readFileSync(bundle))
   const runtimeHash = hosts.sha256(readFileSync(bun))
   const revision = run(bun, ['--revision']).trim()
@@ -105,8 +105,8 @@ if (args.includes('--collect')) {
   if (closure.source_inputs.find((entry) => entry.name === 'bun').revision !== closure.runtime_revision || closure.source_inputs.find((entry) => entry.name === 'webkit').revision !== closure.webkit_revision) throw new Error('corresponding source revisions differ from the actual runtime')
   const selectedImage = regular(option('--compiled-image'))
   const imageHash = hosts.sha256(readFileSync(selectedImage))
-  const selectedInfo = JSON.parse(run(selectedImage, ['--codewhale-host-info']))
-  if (selectedInfo.kind !== 'codewhale-extension-host' || selectedInfo.runtime !== 'bun' || selectedInfo.bundle_sha256 !== digest || selectedInfo.version !== closure.runtime_version || selectedInfo.platform !== runtimeInfo.platform || selectedInfo.arch !== runtimeInfo.arch) throw new Error('executed compiled image identity differs from selected Bun/native qualification target')
+  const selectedInfo = JSON.parse(run(selectedImage, ['--coding-assistant-host-info']))
+  if (selectedInfo.kind !== 'coding-assistant-extension-host' || selectedInfo.runtime !== 'bun' || selectedInfo.bundle_sha256 !== digest || selectedInfo.version !== closure.runtime_version || selectedInfo.platform !== runtimeInfo.platform || selectedInfo.arch !== runtimeInfo.arch) throw new Error('executed compiled image identity differs from selected Bun/native qualification target')
   const native = json(regular(option('--native-receipt')))
   if (typeof native.log !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(native.log) || native.log === '.' || native.log === '..') throw new Error('Native qualification log must be a contained basename')
   const nativeLog = regular(resolve(dirname(option('--native-receipt')), native.log))
@@ -119,17 +119,17 @@ if (args.includes('--collect')) {
   if (selectedImage !== binary) copyFileSync(selectedImage, binary)
   if (hosts.sha256(readFileSync(binary)) !== imageHash) throw new Error('compiled image changed during staging')
   if (process.platform !== 'win32') chmodSync(binary, 0o755)
-  const testLog = run(process.execPath, ['--test', '--test-reporter=tap', 'test/compiled-host.test.mjs'], { cwd: join(root, 'crates/engine/extension-host'), env: { ...cleanEnv, CODEWHALE_COMPILED_HOST_TEST_BINARY: binary, CODEWHALE_BUN_TEST_BINARY: bun } })
+  const testLog = run(process.execPath, ['--test', '--test-reporter=tap', 'test/compiled-host.test.mjs'], { cwd: join(root, 'crates/engine/extension-host'), env: { ...cleanEnv, CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY: binary, CODING_ASSISTANT_BUN_TEST_BINARY: bun } })
   writeFileSync(join(output, 'compiled-host-qualification.log'), testLog)
   const count = (name) => Number(testLog.match(new RegExp(`^# ${name} (\\d+)$`, 'm'))?.[1] ?? -1)
   if (count('pass') !== hosts.compiledMinimum(target) || count('fail') !== 0 || count('skipped') !== 0) throw new Error('compiled-image suite did not run every required case successfully')
-  const info = JSON.parse(run(binary, ['--codewhale-host-info']))
-  if (info.kind !== 'codewhale-extension-host' || info.bundle_sha256 !== digest || info.version !== closure.runtime_version || info.runtime !== 'bun' || info.platform !== runtimeInfo.platform || info.arch !== runtimeInfo.arch) throw new Error('compiled identity differs after actual image qualification')
+  const info = JSON.parse(run(binary, ['--coding-assistant-host-info']))
+  if (info.kind !== 'coding-assistant-extension-host' || info.bundle_sha256 !== digest || info.version !== closure.runtime_version || info.runtime !== 'bun' || info.platform !== runtimeInfo.platform || info.arch !== runtimeInfo.arch) throw new Error('compiled identity differs after actual image qualification')
   if (hosts.sha256(readFileSync(binary)) !== imageHash) throw new Error('qualified image changed during the acceptance probes')
   copyFileSync(binary, join(output, names.binary))
   // These are complete runtime + canonical JS dependency notices and complete
   // corresponding source, not a URL-only promise or a fabricated MIT label.
-  writeFileSync(join(output, names.notices), Buffer.concat([readFileSync(notices), Buffer.from('\n\nCodewhale extension host dependencies:\n'), readFileSync(join(root, 'crates/engine/extension-host/dist/LICENSES.txt'))]))
+  writeFileSync(join(output, names.notices), Buffer.concat([readFileSync(notices), Buffer.from('\n\nCodingAssistant extension host dependencies:\n'), readFileSync(join(root, 'crates/engine/extension-host/dist/LICENSES.txt'))]))
   copyFileSync(source, join(output, names.source))
   const catalog = { schema: 1, version, source_sha: sourceSha, bundle_sha256: digest, hosts: [{
     target, asset: names.binary, sha256: hosts.sha256(readFileSync(binary)),

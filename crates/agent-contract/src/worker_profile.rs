@@ -1,4 +1,4 @@
-//! Worker runtime profile — the per-role capability contract for a CodeWhale
+//! Worker runtime profile — the per-role capability contract for a Coding Assistant
 //! worker (#3217, #3211, #3213, and the child-permission-intersection issues
 //! #414 / #426 / #1186).
 //!
@@ -178,7 +178,7 @@ pub enum ToolSurface {
 /// `ChildAuthority` /
 /// `ToolAuthorityEnvelope`
 /// remain the transports that carry the same authority across the durable
-/// Fleet and `codewhale exec` subprocess boundaries. What this object retires
+/// Fleet and `coding-assistant exec` subprocess boundaries. What this object retires
 /// is the *semantic* duplication — posture sentinel entries read back off a
 /// deny list, and role-keyed re-derivation inside the registry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -273,7 +273,7 @@ impl ChildGrant {
         // `exec_shell` (raw shell gone) is deliberately *not* folded: a
         // write-denied verifier installs it while keeping shell authority.
         let denied = |name: &str| {
-            codewhale_execpolicy::tool_rules::tool_denied(
+            coding_assistant_execpolicy::tool_rules::tool_denied(
                 Some(profile.denied_tools.as_slice()),
                 name,
             )
@@ -463,7 +463,7 @@ impl WorkerRuntimeProfile {
             // wins via `derive_child`, same as every other role.
             reasoning_effort: matches!(role, FleetRole::Consultant).then(|| "high".to_string()),
             denied_tools: Vec::new(),
-            max_spawn_depth: codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH,
+            max_spawn_depth: coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH,
             spawn_depth: 0,
             wall_time_secs: None,
             wall_deadline_ms: None,

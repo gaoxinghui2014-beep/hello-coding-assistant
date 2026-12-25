@@ -10,8 +10,8 @@
 //! `Rlm` / `RlmBatch` requests it submits an admitted Core turn at depth-1.
 //! Python and its persistent session never retain this borrowed dispatcher.
 
-use codewhale_models::Usage;
-use codewhale_repl::runtime::{BatchResp, RpcDispatcher, RpcRequest, RpcResponse, SingleResp};
+use coding_assistant_models::Usage;
+use coding_assistant_repl::runtime::{BatchResp, RpcDispatcher, RpcRequest, RpcResponse, SingleResp};
 use futures_util::future::join_all;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -545,7 +545,7 @@ mod tests {
     use crate::core::engine::tests::rlm_host::{BridgeFixture, Replies};
     use crate::llm_client::mock::MockLlmClient;
     use anyhow::Result;
-    use codewhale_models::{ContentBlock, MessageRequest, MessageResponse};
+    use coding_assistant_models::{ContentBlock, MessageRequest, MessageResponse};
     use std::future::Future;
     use std::pin::Pin;
 
@@ -770,7 +770,7 @@ mod tests {
     async fn oversized_batch_guard_surfaces_batch_too_large_text_in_python_repl() {
         let mock = Arc::new(MockLlmClient::new(Vec::new()));
         let bridge = bridge_for(Arc::clone(&mock), 1);
-        let mut rt = codewhale_repl::PythonRuntime::unconfined(&std::env::temp_dir())
+        let mut rt = coding_assistant_repl::PythonRuntime::unconfined(&std::env::temp_dir())
             .await
             .expect("spawn python runtime");
         let round = rt

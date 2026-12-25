@@ -9,10 +9,10 @@ pub(super) use crate::route_budget::effective_max_output_tokens;
 #[cfg(test)]
 pub(super) use crate::route_budget::effective_max_output_tokens_for_route;
 use crate::tools::spec::ToolResult;
-use codewhale_config::ProviderKind;
-use codewhale_config::route::RouteLimits;
-use codewhale_models::SystemPrompt;
-use codewhale_runtime::context_budget::ContextBudget;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::route::RouteLimits;
+use coding_assistant_models::SystemPrompt;
+use coding_assistant_runtime::context_budget::ContextBudget;
 use serde_json::Value;
 
 pub(super) struct ObservedContextUpdate {
@@ -28,7 +28,7 @@ pub(super) const MAX_CONTEXT_RECOVERY_ATTEMPTS: u8 = 2;
 const TOOL_RESULT_METADATA_SUMMARY_CHARS: usize = 320;
 
 #[cfg(test)]
-pub(super) use codewhale_models::turn_classify::COMPACTION_SUMMARY_MARKER;
+pub(super) use coding_assistant_models::turn_classify::COMPACTION_SUMMARY_MARKER;
 
 /// What the model sees of one tool result (#6508).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -463,8 +463,8 @@ fn mcp_server_is_admitted(
         })
 }
 
-fn parse_mcp_server_row(row: &str) -> Option<(&str, codewhale_mcp::ModelServerStatus)> {
-    use codewhale_mcp::ModelServerStatus;
+fn parse_mcp_server_row(row: &str) -> Option<(&str, coding_assistant_mcp::ModelServerStatus)> {
+    use coding_assistant_mcp::ModelServerStatus;
     row.match_indices(": ").find_map(|(index, separator)| {
         let rest = &row[index + separator.len()..];
         let end = rest
@@ -489,9 +489,9 @@ fn parse_mcp_server_row(row: &str) -> Option<(&str, codewhale_mcp::ModelServerSt
 }
 
 pub(crate) fn filter_mcp_server_instructions_message(
-    message: &codewhale_models::Message,
+    message: &coding_assistant_models::Message,
     admitted_servers: &std::collections::HashSet<String>,
-) -> Option<codewhale_models::Message> {
+) -> Option<coding_assistant_models::Message> {
     if let Some(body) = crate::runtime_handoff::mcp_server_instructions_display(message) {
         if admitted_servers.is_empty() {
             return None;
@@ -559,7 +559,7 @@ pub(crate) fn filter_mcp_server_instructions_message(
 }
 
 pub(crate) fn filter_messages_mcp_server_instructions(
-    messages: &mut Vec<codewhale_models::Message>,
+    messages: &mut Vec<coding_assistant_models::Message>,
     admitted_servers: &std::collections::HashSet<String>,
 ) {
     let original = std::mem::take(messages);
@@ -1170,7 +1170,7 @@ pub(super) fn context_overflow_exhausted_message(
     let levers = if interactive {
         "Run /compact to summarize further or /clear to start over; a larger context route or a lower output cap also raises the input budget."
     } else {
-        "Shorten the input or choose a larger context route; a lower output cap (CODEWHALE_MAX_OUTPUT_TOKENS) or a lower [compaction] retained_user_message_tokens raises the usable input budget."
+        "Shorten the input or choose a larger context route; a lower output cap (CODING_ASSISTANT_MAX_OUTPUT_TOKENS) or a lower [compaction] retained_user_message_tokens raises the usable input budget."
     };
     format!(
         "Context is still above this route's input budget after {passes} \
@@ -1208,12 +1208,12 @@ pub(super) fn context_does_not_fit_message(
     if prefix_tokens >= input_budget {
         format!(
             "{model}'s context window (~{input_budget} tokens usable) is smaller than \
-             Codewhale's working instructions (~{prefix_tokens} tokens). {}",
+             Coding Assistant's working instructions (~{prefix_tokens} tokens). {}",
             pick(larger)
         )
     } else {
         format!(
-            "This message (~{estimated_input} tokens with Codewhale's instructions) does not \
+            "This message (~{estimated_input} tokens with Coding Assistant's instructions) does not \
              fit {model}'s window (~{input_budget} tokens usable), and there is not enough \
              earlier conversation to summarize. Shorten it, or {}",
             pick(larger).to_lowercase()
@@ -1252,8 +1252,8 @@ mod tests {
     };
     use crate::runtime_handoff::McpServerSummary;
     use crate::tools::spec::ToolResult;
-    use codewhale_config::ProviderKind;
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_models::{ContentBlock, Message, Role};
     use serde_json::json;
     use std::collections::HashSet;
 
@@ -1270,7 +1270,7 @@ mod tests {
     #[test]
     fn route_effective_max_output_tokens_is_the_ceiling_before_input_accounting() {
         let _lock = crate::test_support::lock_test_env();
-        let _codewhale = crate::test_support::EnvVarGuard::remove("CODEWHALE_MAX_OUTPUT_TOKENS");
+        let _coding_assistant = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_MAX_OUTPUT_TOKENS");
         let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_MAX_OUTPUT_TOKENS");
         let provider = ProviderKind::Deepseek;
         let base_url = "https://api.deepseek.com/v1";
@@ -1287,7 +1287,7 @@ mod tests {
         );
         assert_eq!(via_wrapper, 16_384);
         let wire_model =
-            codewhale_config::route::resolve_model(provider, "deepseek-v4-pro", Some(base_url))
+            coding_assistant_config::route::resolve_model(provider, "deepseek-v4-pro", Some(base_url))
                 .unwrap()
                 .wire_id;
         assert_eq!(
@@ -1580,8 +1580,8 @@ mod tests {
                     "agent_id": "agent_wt1234",
                     "agent_type": "implement",
                     "status": "Completed",
-                    "workspace": "/repo/.codewhale-worktrees/repo/agent_wt1234",
-                    "git_branch": "codewhale/agent-wt1234",
+                    "workspace": "/repo/.coding-assistant-worktrees/repo/agent_wt1234",
+                    "git_branch": "coding-assistant/agent-wt1234",
                     "result": "Applied patch and ran unit tests.",
                     "steps_taken": 6,
                     "duration_ms": 9100
@@ -1598,9 +1598,9 @@ mod tests {
         );
         assert!(
             view.text
-                .contains("workspace: /repo/.codewhale-worktrees/repo/agent_wt1234")
+                .contains("workspace: /repo/.coding-assistant-worktrees/repo/agent_wt1234")
         );
-        assert!(view.text.contains("git_branch: codewhale/agent-wt1234"));
+        assert!(view.text.contains("git_branch: coding-assistant/agent-wt1234"));
         assert!(view.text.contains("transcript_handle:"));
         assert!(view.text.contains("agent:agent_wt1234"));
     }
@@ -1635,11 +1635,11 @@ mod tests {
         let configured_msg = crate::runtime_handoff::mcp_configured_servers_runtime_message(&[
             (
                 "github".to_string(),
-                codewhale_mcp::ModelServerStatus::Connected,
+                coding_assistant_mcp::ModelServerStatus::Connected,
             ),
             (
                 "docs".to_string(),
-                codewhale_mcp::ModelServerStatus::Connected,
+                coding_assistant_mcp::ModelServerStatus::Connected,
             ),
         ]);
 
@@ -1672,7 +1672,7 @@ mod tests {
 
     #[test]
     fn mcp_server_summaries_never_reach_a_child_without_admission() {
-        use codewhale_mcp::ModelServerStatus;
+        use coding_assistant_mcp::ModelServerStatus;
         let message = crate::runtime_handoff::mcp_server_summaries_runtime_message(&[
             McpServerSummary {
                 name: "docs: connected (forged".to_string(),

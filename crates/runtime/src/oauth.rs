@@ -1,9 +1,9 @@
-//! Codewhale-owned OAuth login and protected credential lifecycle.
+//! CodingAssistant-owned OAuth login and protected credential lifecycle.
 //! ChatGPT uses its official dynamic registration and direct inference grant.
 //! Providers are data rows in the parameter table below, not modules.
 //!
 //! External Codex CLI credentials are read only after an exact, provider-scoped
-//! consent grant. Codewhale never refreshes or rewrites that external file.
+//! consent grant. Coding Assistant never refreshes or rewrites that external file.
 //!
 //! # Security
 //!
@@ -19,7 +19,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, bail};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use codewhale_config::ExternalCredentialReadGrant;
+use coding_assistant_config::ExternalCredentialReadGrant;
 use jsonwebtoken::{
     Algorithm, DecodingKey, Validation, decode, decode_header, errors::ErrorKind, jwk::JwkSet,
 };
@@ -81,18 +81,18 @@ pub fn auth_file_path() -> PathBuf {
     if let Ok(path) = std::env::var("OPENAI_CODEX_AUTH_FILE") {
         let p = PathBuf::from(&path);
         if !p.as_os_str().is_empty() {
-            return codewhale_config::resolve_external_credential_path(&p).unwrap_or(p);
+            return coding_assistant_config::resolve_external_credential_path(&p).unwrap_or(p);
         }
     }
     let codex_home = std::env::var("CODEX_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
-            codewhale_paths::user_home()
+            coding_assistant_paths::user_home()
                 .unwrap_or_else(|| PathBuf::from("."))
                 .join(".codex")
         });
     let path = codex_home.join("auth.json");
-    codewhale_config::resolve_external_credential_path(&path).unwrap_or(path)
+    coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path)
 }
 
 /// Try to extract `exp` (epoch seconds) from a JWT without verifying
@@ -120,7 +120,7 @@ fn token_is_expired(access_token: &str) -> bool {
             now + 60 >= exp
         }
         // If we can't prove freshness, fail closed. External credentials are
-        // never refreshed by Codewhale.
+        // never refreshed by Coding Assistant.
         None => true,
     }
 }
@@ -136,7 +136,7 @@ fn load_credentials(grant: &ExternalCredentialReadGrant) -> Result<Option<CodexC
     let auth: CodexAuthFile = serde_json::from_str(&contents).map_err(|_| {
         anyhow::anyhow!(
             "Codex credential file {} is not valid credential JSON",
-            codewhale_config::quote_os_path(grant.path())
+            coding_assistant_config::quote_os_path(grant.path())
         )
     })?;
     let tokens = match auth.tokens {
@@ -178,12 +178,12 @@ pub fn get_credentials(grant: &ExternalCredentialReadGrant) -> Result<CodexCrede
     }
 
     bail!(
-        "Codex access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Use `codewhale auth chatgpt` for the official ChatGPT plan route. To inspect this legacy credential file again, renew its login with `codex login`.",
-        codewhale_config::quote_os_path(grant.path())
+        "Codex access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Use `coding-assistant auth chatgpt` for the official ChatGPT plan route. To inspect this legacy credential file again, renew its login with `codex login`.",
+        coding_assistant_config::quote_os_path(grant.path())
     )
 }
 
-/// Providers with an OAuth login Codewhale can own.
+/// Providers with an OAuth login Coding Assistant can own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OAuthProvider {
     Xai,
@@ -261,7 +261,7 @@ pub const XAI_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderParams {
         issuer_vars: &["GROK_OIDC_ISSUER", "XAI_OIDC_ISSUER"],
         client_id_vars: &["GROK_OIDC_CLIENT_ID", "XAI_OIDC_CLIENT_ID"],
         scope_vars: &["GROK_OIDC_SCOPES", "XAI_OIDC_SCOPES"],
-        no_browser_var: "CODEWHALE_XAI_OAUTH_NO_BROWSER",
+        no_browser_var: "CODING_ASSISTANT_XAI_OAUTH_NO_BROWSER",
         no_account_prompt_var: None,
     },
     device_code_path: Some("oauth2/device/code"),
@@ -274,7 +274,7 @@ pub const XAI_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderParams {
     revoke_path: None,
     callback_path: "",
     loopback_ports: &[],
-    relogin_hint: "codewhale auth xai-device",
+    relogin_hint: "coding-assistant auth xai-device",
     session_login_hint: "/auth xai-device",
     callback_conflict_hint: "",
 };
@@ -286,11 +286,11 @@ pub const CHATGPT_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderPara
     default_client_id: CHATGPT_OAUTH_CLIENT_ID,
     default_scopes: CHATGPT_OAUTH_SCOPE,
     env: OAuthEnvOverrides {
-        issuer_vars: &["CODEWHALE_CHATGPT_OAUTH_ISSUER"],
-        client_id_vars: &["CODEWHALE_CHATGPT_OAUTH_CLIENT_ID"],
+        issuer_vars: &["CODING_ASSISTANT_CHATGPT_OAUTH_ISSUER"],
+        client_id_vars: &["CODING_ASSISTANT_CHATGPT_OAUTH_CLIENT_ID"],
         scope_vars: &[],
-        no_browser_var: "CODEWHALE_CHATGPT_OAUTH_NO_BROWSER",
-        no_account_prompt_var: Some("CODEWHALE_CHATGPT_OAUTH_NO_PROMPT"),
+        no_browser_var: "CODING_ASSISTANT_CHATGPT_OAUTH_NO_BROWSER",
+        no_account_prompt_var: Some("CODING_ASSISTANT_CHATGPT_OAUTH_NO_PROMPT"),
     },
     device_code_path: None,
     authorize_path: Some("api/accounts/authorize"),
@@ -303,15 +303,15 @@ pub const CHATGPT_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderPara
     // already signed into. Returning registrations still require the same
     // verified account; a new account explicitly starts dynamic registration.
     // Every browser login here is user-initiated; refresh
-    // never visits the authorize endpoint. CODEWHALE_CHATGPT_OAUTH_NO_PROMPT
+    // never visits the authorize endpoint. CODING_ASSISTANT_CHATGPT_OAUTH_NO_PROMPT
     // drops it should the issuer ever refuse it.
     account_choice_extras: &[("prompt", "login")],
     revoke_path: Some("api/accounts/oauth/revoke"),
     callback_path: "/auth/callback",
     loopback_ports: &[1455, 1457, 0],
-    relogin_hint: "codewhale auth chatgpt",
+    relogin_hint: "coding-assistant auth chatgpt",
     session_login_hint: "/auth chatgpt",
-    callback_conflict_hint: "Close the process holding the callback port and retry `codewhale auth chatgpt`.",
+    callback_conflict_hint: "Close the process holding the callback port and retry `coding-assistant auth chatgpt`.",
 };
 
 /// The parameter table. A provider login looks its row up here; adding a
@@ -333,9 +333,9 @@ pub const ORCAROUTER_API_BASE: &str = "https://api.orcarouter.ai/v1";
 /// OrcaRouter's authorize contract carries no client id: this public label is
 /// a constant, not a secret. PKCE — not a client secret — binds the auth code
 /// to this process.
-pub const ORCAROUTER_CLIENT_ID: &str = "codewhale";
+pub const ORCAROUTER_CLIENT_ID: &str = "coding-assistant";
 /// Shown on the OrcaRouter consent screen.
-pub const ORCAROUTER_APP_NAME: &str = "Codewhale";
+pub const ORCAROUTER_APP_NAME: &str = "CodingAssistant";
 /// Consent endpoint path. Not an API route: the browser is pointed at it.
 pub const ORCAROUTER_AUTHORIZE_PATH: &str = "auth";
 /// Code-for-key exchange path under the **auth** origin. The relay's
@@ -357,7 +357,7 @@ pub const ORCAROUTER_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderP
         issuer_vars: &["ORCA_AUTH_BASE_URL", "ORCAROUTER_AUTH_BASE_URL"],
         client_id_vars: &["ORCAROUTER_OAUTH_CLIENT_ID"],
         scope_vars: &["ORCAROUTER_OAUTH_SCOPE"],
-        no_browser_var: "CODEWHALE_ORCAROUTER_OAUTH_NO_BROWSER",
+        no_browser_var: "CODING_ASSISTANT_ORCAROUTER_OAUTH_NO_BROWSER",
         no_account_prompt_var: None,
     },
     device_code_path: None,
@@ -378,9 +378,9 @@ pub const ORCAROUTER_OAUTH_PARAMS: OAuthProviderParams<'static> = OAuthProviderP
     // OrcaRouter validates `callback_url` per request and accepts any
     // loopback port, so ask the OS for a free one rather than guessing.
     loopback_ports: &[0],
-    relogin_hint: "codewhale auth orcarouter",
+    relogin_hint: "coding-assistant auth orcarouter",
     session_login_hint: "/auth orcarouter",
-    callback_conflict_hint: "Close the process holding the OrcaRouter callback port and retry `codewhale auth orcarouter`.",
+    callback_conflict_hint: "Close the process holding the OrcaRouter callback port and retry `coding-assistant auth orcarouter`.",
 };
 
 /// Resolve the OrcaRouter **authentication** origin.
@@ -399,7 +399,7 @@ pub fn resolve_orcarouter_auth_base() -> String {
         .find(|value| {
             reqwest::Url::parse(value).is_ok_and(|url| {
                 url.scheme() == "http"
-                    && codewhale_config::device_code::validate_browser_verification_uri(
+                    && coding_assistant_config::device_code::validate_browser_verification_uri(
                         url.as_str(),
                         "OrcaRouter auth base",
                     )
@@ -425,7 +425,7 @@ pub fn resolve_orcarouter_api_base() -> String {
         .unwrap_or_else(|| ORCAROUTER_API_BASE.to_string())
 }
 
-/// The credential the rest of Codewhale consumes for OrcaRouter.
+/// The credential the rest of Coding Assistant consumes for OrcaRouter.
 ///
 /// Both authentication adapters produce **this same value**: the hand-typed
 /// API-key adapter wraps the pasted `sk-orca-…` string, and the PKCE adapter
@@ -471,7 +471,7 @@ impl OrcaCredential {
     /// prefix is not proof the credential is valid, and no billing request is
     /// sent from a settings form to find out.
     pub fn from_api_key(raw: &str) -> Result<Self> {
-        let key = codewhale_secrets::normalize_api_key(raw);
+        let key = coding_assistant_secrets::normalize_api_key(raw);
         anyhow::ensure!(!key.is_empty(), "OrcaRouter API key must not be empty");
         anyhow::ensure!(
             key.starts_with("sk-orca-"),
@@ -643,14 +643,14 @@ pub fn exchange_orcarouter_code(
         // expired, or already used, or verifier mismatch. Both are terminal
         // for this attempt; neither is retried.
         bail!(
-            "OrcaRouter sign-in could not exchange the authorization code (HTTP {status}, {err}). Run `codewhale auth orcarouter` again."
+            "OrcaRouter sign-in could not exchange the authorization code (HTTP {status}, {err}). Run `coding-assistant auth orcarouter` again."
         );
     }
     let key = parsed
         .key
         .filter(|key| !key.trim().is_empty())
         .context("OrcaRouter sign-in returned no API key")?;
-    let key = codewhale_secrets::normalize_api_key(&key);
+    let key = coding_assistant_secrets::normalize_api_key(&key);
     anyhow::ensure!(
         key.starts_with("sk-orca-"),
         "OrcaRouter sign-in returned a key this client cannot use"
@@ -745,12 +745,12 @@ pub fn activate_orcarouter_credential(
     route_config: &Config,
 ) -> Result<crate::config::SavedCredential> {
     let identity = route_config
-        .builtin_provider_identity(codewhale_config::ProviderKind::Orcarouter)
+        .builtin_provider_identity(coding_assistant_config::ProviderKind::Orcarouter)
         .map_err(anyhow::Error::msg)?;
     // Audit only the adapter, never the key: `api_key` or `pkce`. Both
     // adapters reach this seam and nothing downstream distinguishes them.
     tracing::info!(
-        target: "codewhale::oauth",
+        target: "coding-assistant::oauth",
         source = credential.source().as_str(),
         "OrcaRouter credential activated"
     );
@@ -884,7 +884,7 @@ const OAUTH_ERROR_DETAIL_LIMIT: usize = 256;
 /// identical; an issuer override does not authorize remote plaintext forms.
 fn oauth_endpoint_url(raw: &str) -> Result<reqwest::Url> {
     let url = reqwest::Url::parse(raw).context("OAuth endpoint is not a valid URL")?;
-    codewhale_config::device_code::validate_browser_verification_uri(
+    coding_assistant_config::device_code::validate_browser_verification_uri(
         url.as_str(),
         "OAuth endpoint",
     )
@@ -893,7 +893,7 @@ fn oauth_endpoint_url(raw: &str) -> Result<reqwest::Url> {
 }
 
 fn oauth_http_client(endpoint: &reqwest::Url, purpose: &str) -> Result<reqwest::blocking::Client> {
-    let builder = codewhale_release::tls::reqwest_blocking_client_builder()
+    let builder = coding_assistant_release::tls::reqwest_blocking_client_builder()
         // An issuer-approved endpoint cannot delegate credential-bearing forms
         // to a redirect destination, including HTTPS-to-HTTP downgrades.
         .redirect(reqwest::redirect::Policy::none())
@@ -1007,7 +1007,7 @@ fn resolve_oauth_endpoints(params: &OAuthProviderParams, issuer: &str) -> OAuthE
         Ok(endpoints) => endpoints,
         Err(err) => {
             tracing::warn!(
-                target: "codewhale::oauth",
+                target: "coding-assistant::oauth",
                 error = %err,
                 "{} OIDC discovery failed; using documented endpoint fallback",
                 params.display_name
@@ -1159,8 +1159,8 @@ fn poll_device_grant(
     token_endpoint: &str,
     client_id: &str,
     device_code: &str,
-) -> Result<codewhale_config::device_code::DevicePollOutcome<OAuthTokenMaterial>> {
-    use codewhale_config::device_code::DevicePollOutcome;
+) -> Result<coding_assistant_config::device_code::DevicePollOutcome<OAuthTokenMaterial>> {
+    use coding_assistant_config::device_code::DevicePollOutcome;
     let token_endpoint = oauth_endpoint_url(token_endpoint)?;
     let client = oauth_http_client(&token_endpoint, "device-code poll")?;
     let params = [
@@ -1212,7 +1212,7 @@ fn oauth_challenge_stream(
         Ok(OAuthChallengeStream::Stdout)
     } else {
         bail!(
-            "Sign-in requires a terminal for the private login challenge; run codewhale auth in an interactive terminal without redirecting both output streams"
+            "Sign-in requires a terminal for the private login challenge; run coding-assistant auth in an interactive terminal without redirecting both output streams"
         );
     }
 }
@@ -1287,7 +1287,7 @@ fn device_code_login_with(
         .unwrap_or_else(|| format!("{}/device", inputs.issuer.trim_end_matches('/')));
     // Off the wire, headed for `webbrowser::open`: must be a bare
     // navigation, never a scheme or credential smuggle.
-    let verify = codewhale_config::device_code::validate_browser_verification_uri(
+    let verify = coding_assistant_config::device_code::validate_browser_verification_uri(
         &verify,
         &format!("{display_name} device-code request"),
     )?;
@@ -1323,7 +1323,7 @@ fn device_code_login_with(
             .unwrap_or(DEVICE_POLL_MAX_SECS)
             .max(poll_floor_secs),
     );
-    let token = codewhale_config::device_code::DeviceCodePoll::new(
+    let token = coding_assistant_config::device_code::DeviceCodePoll::new(
         lifetime,
         format!(
             "{display_name} device-code authorization timed out. Re-run device login \
@@ -1543,7 +1543,7 @@ fn compact_form_error(body: &str) -> String {
 
 /// Refresh an owned token through the seam at an explicit token URL —
 /// discovered when the provider row demands it, pinned otherwise. Refresh is
-/// a Codewhale-owned credential operation only: external imports never
+/// a CodingAssistant-owned credential operation only: external imports never
 /// refresh.
 pub(crate) fn refresh_access_token_via(
     client: &dyn OAuthFormClient,
@@ -1811,7 +1811,7 @@ fn validate_callback_state(expected_state: &str, outcome: &CallbackOutcome) -> R
         CallbackOutcome::Error { state, .. } => state.as_deref(),
     };
     anyhow::ensure!(
-        state.is_some_and(|state| codewhale_core::secret_eq::constant_time_eq(
+        state.is_some_and(|state| coding_assistant_core::secret_eq::constant_time_eq(
             state.as_bytes(),
             expected_state.as_bytes(),
         )),
@@ -1948,7 +1948,7 @@ pub(crate) fn start_auth_request_on(
         if inputs.client_id == CHATGPT_OAUTH_CLIENT_ID {
             authorize_url
                 .query_pairs_mut()
-                .append_pair("agent_name_hint", "Codewhale");
+                .append_pair("agent_name_hint", "CodingAssistant");
         }
     }
     Ok(BrowserAuthRequest {
@@ -1962,8 +1962,8 @@ pub(crate) fn start_auth_request_on(
 
 // Allow time for browser authentication and 2FA, as in the MCP OAuth flow.
 pub const CALLBACK_TIMEOUT: Duration = Duration::from_secs(900);
-const CALLBACK_HTML_OK: &str = "<!doctype html><html><body><p>Signed in to Codewhale. You can close this tab.</p></body></html>";
-const CALLBACK_HTML_ERR: &str = "<!doctype html><html><body><p>Sign-in did not complete. You can close this tab and retry in Codewhale.</p></body></html>";
+const CALLBACK_HTML_OK: &str = "<!doctype html><html><body><p>Signed in to Coding Assistant. You can close this tab.</p></body></html>";
+const CALLBACK_HTML_ERR: &str = "<!doctype html><html><body><p>Sign-in did not complete. You can close this tab and retry in Coding Assistant.</p></body></html>";
 
 fn wait_for_callback(
     listeners: &[TcpListener],
@@ -2189,7 +2189,7 @@ pub(crate) fn exchange_authorization_code(
 }
 
 /// Terminal-or-stdout challenge writer for shell commands that drive a login
-/// outside the TUI (`codewhale auth ...`).
+/// outside the TUI (`coding-assistant auth ...`).
 pub fn cli_challenge_writer() -> Result<Box<dyn std::io::Write + Send>> {
     oauth_challenge_writer()
 }
@@ -2229,7 +2229,7 @@ pub async fn pkce_login(provider: OAuthProvider) -> Result<PendingOAuthLogin> {
 }
 
 fn effective_chatgpt_login_mode(mode: ChatgptLoginMode) -> ChatgptLoginMode {
-    if std::env::var("CODEWHALE_CHATGPT_NEW_ACCOUNT").is_ok_and(|value| value == "1") {
+    if std::env::var("CODING_ASSISTANT_CHATGPT_NEW_ACCOUNT").is_ok_and(|value| value == "1") {
         ChatgptLoginMode::FreshAccount
     } else {
         mode
@@ -2369,7 +2369,7 @@ fn pkce_login_with_selected(
 
 // ── owned credential storage (one shared store) ───────────────
 //
-// Codewhale-owned OAuth generations live in the config crate's credential
+// CodingAssistant-owned OAuth generations live in the config crate's credential
 // store under per-provider generation prefixes. xAI historically stored the
 // access token as `key` (Grok CLI shape); ChatGPT as `access_token`. One
 // entry type reads both; new generations write the unified shape.
@@ -2455,8 +2455,8 @@ fn validate_chatgpt_host(host: &ChatgptHost) -> Result<()> {
 }
 
 fn prepare_chatgpt_host_for_mode(mode: ChatgptLoginMode) -> Result<ChatgptHost> {
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
-        let name = codewhale_config::CHATGPT_HOST_FILE_NAME;
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
+        let name = coding_assistant_config::CHATGPT_HOST_FILE_NAME;
         let mut host: ChatgptHost = match store.read_to_string(name)? {
             Some(raw) => {
                 serde_json::from_str(&raw).context("Saved ChatGPT host metadata is invalid")?
@@ -2770,7 +2770,7 @@ fn issued_callback_client_id(pending_id: &str, callback_id: Option<&str>) -> Res
 fn registration_from_entry(entry: &OwnedAuthEntry) -> Result<ChatgptRegistration> {
     let registration: ChatgptRegistration =
         serde_json::from_value(entry.extra.get("siwc_registration").cloned().context(
-            "Existing ChatGPT credentials need reauthorization; run `codewhale auth chatgpt`",
+            "Existing ChatGPT credentials need reauthorization; run `coding-assistant auth chatgpt`",
         )?)
         .context("Saved official ChatGPT registration is invalid; sign in again")?;
     anyhow::ensure!(
@@ -2805,10 +2805,10 @@ pub fn official_chatgpt_registration(config: &Config) -> Result<ChatgptRegistrat
             .provider_config_for(&identity)
             .and_then(|entry| entry.auth_mode.as_deref())
             == Some("oauth"),
-        "Sign in with ChatGPT using `codewhale auth chatgpt`; the selected route has no official OAuth grant"
+        "Sign in with ChatGPT using `coding-assistant auth chatgpt`; the selected route has no official OAuth grant"
     );
     let path = configured_owned_auth_file_path(OAuthProvider::Chatgpt, config)?
-        .context("Sign in with ChatGPT using `codewhale auth chatgpt`")?;
+        .context("Sign in with ChatGPT using `coding-assistant auth chatgpt`")?;
     let mut file = load_owned_auth_file(&path)?.context("Saved ChatGPT credentials are missing")?;
     let (_, entry) = select_entry(OAuthProvider::Chatgpt, &mut file)
         .context("Saved ChatGPT credentials are missing")?;
@@ -2818,45 +2818,45 @@ pub fn official_chatgpt_registration(config: &Config) -> Result<ChatgptRegistrat
 impl OAuthProvider {
     /// The engine provider this OAuth row belongs to.
     #[must_use]
-    pub fn api(self) -> codewhale_config::ProviderKind {
+    pub fn api(self) -> coding_assistant_config::ProviderKind {
         match self {
-            OAuthProvider::Xai => codewhale_config::ProviderKind::Xai,
-            OAuthProvider::Chatgpt => codewhale_config::ProviderKind::OpenaiCodex,
+            OAuthProvider::Xai => coding_assistant_config::ProviderKind::Xai,
+            OAuthProvider::Chatgpt => coding_assistant_config::ProviderKind::OpenaiCodex,
         }
     }
 
     /// `[providers.<key>]` table this provider's auth state lives under.
     fn config_key(self) -> &'static str {
-        codewhale_config::descriptors::compatibility_for_kind(self.api()).config_key
+        coding_assistant_config::descriptors::compatibility_for_kind(self.api()).config_key
     }
 
     fn legacy_file_name(self) -> &'static str {
         match self {
-            OAuthProvider::Xai => codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME,
-            OAuthProvider::Chatgpt => codewhale_config::LEGACY_CHATGPT_OAUTH_FILE_NAME,
+            OAuthProvider::Xai => coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME,
+            OAuthProvider::Chatgpt => coding_assistant_config::LEGACY_CHATGPT_OAUTH_FILE_NAME,
         }
     }
 
     #[must_use]
     pub fn is_valid_generation(self, name: &str) -> bool {
         match self {
-            OAuthProvider::Xai => codewhale_config::is_valid_xai_oauth_generation(name),
-            OAuthProvider::Chatgpt => codewhale_config::is_valid_chatgpt_oauth_generation(name),
+            OAuthProvider::Xai => coding_assistant_config::is_valid_xai_oauth_generation(name),
+            OAuthProvider::Chatgpt => coding_assistant_config::is_valid_chatgpt_oauth_generation(name),
         }
     }
 
     fn validate_generation(self, name: &str) -> Result<()> {
         match self {
-            OAuthProvider::Xai => codewhale_config::validate_xai_oauth_generation(name),
-            OAuthProvider::Chatgpt => codewhale_config::validate_chatgpt_oauth_generation(name),
+            OAuthProvider::Xai => coding_assistant_config::validate_xai_oauth_generation(name),
+            OAuthProvider::Chatgpt => coding_assistant_config::validate_chatgpt_oauth_generation(name),
         }
         .map(|_| ())
     }
 
     fn generation_path(self, name: &str) -> Result<PathBuf> {
         match self {
-            OAuthProvider::Xai => codewhale_config::xai_oauth_generation_path(name),
-            OAuthProvider::Chatgpt => codewhale_config::chatgpt_oauth_generation_path(name),
+            OAuthProvider::Xai => coding_assistant_config::xai_oauth_generation_path(name),
+            OAuthProvider::Chatgpt => coding_assistant_config::chatgpt_oauth_generation_path(name),
         }
     }
 
@@ -2864,19 +2864,19 @@ impl OAuthProvider {
     fn new_generation(self) -> String {
         let (prefix, suffix) = match self {
             OAuthProvider::Xai => (
-                codewhale_config::XAI_OAUTH_GENERATION_PREFIX,
-                codewhale_config::XAI_OAUTH_GENERATION_SUFFIX,
+                coding_assistant_config::XAI_OAUTH_GENERATION_PREFIX,
+                coding_assistant_config::XAI_OAUTH_GENERATION_SUFFIX,
             ),
             OAuthProvider::Chatgpt => (
-                codewhale_config::CHATGPT_OAUTH_GENERATION_PREFIX,
-                codewhale_config::CHATGPT_OAUTH_GENERATION_SUFFIX,
+                coding_assistant_config::CHATGPT_OAUTH_GENERATION_PREFIX,
+                coding_assistant_config::CHATGPT_OAUTH_GENERATION_SUFFIX,
             ),
         };
         format!("{prefix}{}{suffix}", uuid::Uuid::new_v4().simple())
     }
 }
 
-/// One entry in a Codewhale-owned auth generation. Reads both historical
+/// One entry in a CodingAssistant-owned auth generation. Reads both historical
 /// on-disk shapes; `key` was the xAI/Grok field name for the access token.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct OwnedAuthEntry {
@@ -2937,7 +2937,7 @@ pub struct OwnedOAuthCredentials {
     pub client_id: String,
 }
 
-/// Receipt for a committed Codewhale-owned OAuth generation.
+/// Receipt for a committed CodingAssistant-owned OAuth generation.
 pub struct OAuthActivation {
     pub credentials: OwnedOAuthCredentials,
     pub config_path: PathBuf,
@@ -2945,7 +2945,7 @@ pub struct OAuthActivation {
     pub provider: OAuthProvider,
     /// Non-secret label (email, plan) of the account just signed in.
     pub account_label: Option<String>,
-    /// `Some` when this login replaced an existing Codewhale-owned sign-in;
+    /// `Some` when this login replaced an existing CodingAssistant-owned sign-in;
     /// the inner value is that account's label when it had one.
     pub replaced: Option<Option<String>>,
 }
@@ -2953,11 +2953,11 @@ pub struct OAuthActivation {
 impl OAuthActivation {
     /// "Signed in to ChatGPT as you@example.com (plus)." plus, on its own
     /// line, which sign-in this login replaced. Never token material. Shell
-    /// commands pass [`Locale::En`](codewhale_localization::Locale::En); the
+    /// commands pass [`Locale::En`](coding_assistant_localization::Locale::En); the
     /// TUI passes its UI locale.
     #[must_use]
-    pub fn summary(&self, locale: codewhale_localization::Locale) -> String {
-        use codewhale_localization::{MessageId, tr};
+    pub fn summary(&self, locale: coding_assistant_localization::Locale) -> String {
+        use coding_assistant_localization::{MessageId, tr};
         let name = oauth_provider_params(self.provider).display_name;
         let signed_in = match self.account_label.as_deref() {
             Some(label) => tr(locale, MessageId::AuthSignedInAs)
@@ -2987,7 +2987,7 @@ impl OAuthActivation {
 
     /// Official ChatGPT sign-in never uses an ambient process token.
     #[must_use]
-    pub fn env_override_warning(&self, _locale: codewhale_localization::Locale) -> Option<String> {
+    pub fn env_override_warning(&self, _locale: coding_assistant_localization::Locale) -> Option<String> {
         None
     }
 }
@@ -3008,14 +3008,14 @@ impl std::fmt::Debug for OAuthActivation {
 type AuthFile = BTreeMap<String, OwnedAuthEntry>;
 
 fn load_owned_auth_file(path: &Path) -> Result<Option<AuthFile>> {
-    let Some(raw) = crate::external_credentials::read_codewhale_owned_to_string(path)? else {
+    let Some(raw) = crate::external_credentials::read_coding_assistant_owned_to_string(path)? else {
         return Ok(None);
     };
     parse_auth_file(&raw, path).map(Some)
 }
 
 fn load_owned_auth_file_from_store(
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
     name: &str,
 ) -> Result<Option<AuthFile>> {
     let Some(raw) = store.read_to_string(name)? else {
@@ -3028,13 +3028,13 @@ fn parse_auth_file(raw: &str, path: &Path) -> Result<AuthFile> {
     let value: Value = serde_json::from_str(raw).map_err(|_| {
         anyhow::anyhow!(
             "credential file {} is not valid credential JSON",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         )
     })?;
     let obj = value.as_object().ok_or_else(|| {
         anyhow::anyhow!(
             "credential file {} must be a JSON object of entries",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         )
     })?;
     let mut out = BTreeMap::new();
@@ -3045,7 +3045,7 @@ fn parse_auth_file(raw: &str, path: &Path) -> Result<AuthFile> {
             }
             Err(_) => {
                 tracing::warn!(
-                    target: "codewhale::oauth",
+                    target: "coding-assistant::oauth",
                     "skipping unreadable owned auth entry"
                 );
             }
@@ -3055,7 +3055,7 @@ fn parse_auth_file(raw: &str, path: &Path) -> Result<AuthFile> {
 }
 
 fn write_auth_file_to_store(
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
     name: &str,
     file: &AuthFile,
     allow_replace: bool,
@@ -3067,7 +3067,7 @@ fn write_auth_file_to_store(
         .with_context(|| {
             format!(
                 "writing owned OAuth credentials to {}",
-                codewhale_config::quote_os_path(&store.directory().join(name))
+                coding_assistant_config::quote_os_path(&store.directory().join(name))
             )
         })?;
     #[cfg(any(test, feature = "test-support"))]
@@ -3077,12 +3077,12 @@ fn write_auth_file_to_store(
 
 /// Read-only parse of another CLI's granted credential file.
 fn load_external_auth_file(
-    grant: &codewhale_config::ExternalCredentialReadGrant,
+    grant: &coding_assistant_config::ExternalCredentialReadGrant,
 ) -> Result<AuthFile> {
     let Some(raw) = crate::external_credentials::read_to_string(grant)? else {
         bail!(
             "external credential file not found at {}",
-            codewhale_config::quote_os_path(grant.path())
+            coding_assistant_config::quote_os_path(grant.path())
         );
     };
     parse_auth_file(&raw, grant.path())
@@ -3395,7 +3395,7 @@ fn owned_entry_is_usable(entry: &OwnedAuthEntry) -> bool {
             .is_some_and(|token| !token.trim().is_empty())
 }
 
-/// Account label of the Codewhale-owned sign-in stored in one generation
+/// Account label of the CodingAssistant-owned sign-in stored in one generation
 /// file. Reads only that file; never refreshes, writes, or touches the
 /// network. `Ok(None)` when the usable entry's ID token carries no email;
 /// `Err` (a fixed, token-free reason) when the generation name is invalid,
@@ -3433,10 +3433,10 @@ pub fn usage_limit_guidance(provider: OAuthProvider, account_label: Option<&str>
     let params = oauth_provider_params(provider);
     let name = params.display_name;
     let switch = if provider == OAuthProvider::Chatgpt {
-        "To continue with a different ChatGPT account, run `/auth chatgpt` in Codewhale, or `codewhale auth chatgpt` in a shell and then restart open Codewhale sessions.".to_string()
+        "To continue with a different ChatGPT account, run `/auth chatgpt` in Coding Assistant, or `coding-assistant auth chatgpt` in a shell and then restart open Coding Assistant sessions.".to_string()
     } else {
         format!(
-            "To continue with a different {name} account, run `{}` in Codewhale, or `{}` in a shell and then restart open Codewhale sessions.",
+            "To continue with a different {name} account, run `{}` in Coding Assistant, or `{}` in a shell and then restart open Coding Assistant sessions.",
             params.session_login_hint, params.relogin_hint
         )
     };
@@ -3451,12 +3451,12 @@ pub fn usage_limit_guidance(provider: OAuthProvider, account_label: Option<&str>
 fn account_choice_hint(display_name: &str, mode: ChatgptLoginMode) -> String {
     if display_name == "ChatGPT" {
         return match mode {
-            ChatgptLoginMode::FreshAccount => "Approve with the ChatGPT account and workspace Codewhale should use. If the page is already signed in to a different account, sign out there first or open the URL above in a private window.".to_string(),
-            ChatgptLoginMode::ReauthorizeCurrent => "Returning sign-in must use the selected ChatGPT account. To sign in with a different account instead, run `codewhale auth chatgpt` (without `--reauth`) or `/auth chatgpt`. If the browser shows a different account, sign out there first or open the login URL in a private window.".to_string(),
+            ChatgptLoginMode::FreshAccount => "Approve with the ChatGPT account and workspace Coding Assistant should use. If the page is already signed in to a different account, sign out there first or open the URL above in a private window.".to_string(),
+            ChatgptLoginMode::ReauthorizeCurrent => "Returning sign-in must use the selected ChatGPT account. To sign in with a different account instead, run `coding-assistant auth chatgpt` (without `--reauth`) or `/auth chatgpt`. If the browser shows a different account, sign out there first or open the login URL in a private window.".to_string(),
         };
     }
     format!(
-        "Approve with the {display_name} account Codewhale should use. If the page is already \
+        "Approve with the {display_name} account Coding Assistant should use. If the page is already \
          signed in to a different account, sign out there first or open the URL above in a \
          private window."
     )
@@ -3567,7 +3567,7 @@ pub fn credentials_valid(provider: OAuthProvider, config: &Config) -> bool {
 }
 
 /// [`credentials_valid`], also naming the account of the entry that passed:
-/// the configured Codewhale-owned generation, else (xAI) the legacy owned
+/// the configured CodingAssistant-owned generation, else (xAI) the legacy owned
 /// file or the consented Grok CLI import — the credential the route would
 /// send. Readiness surfaces take the label from here so naming the account
 /// costs no second credential read.
@@ -3577,7 +3577,7 @@ pub fn usable_sign_in(provider: OAuthProvider, config: &Config) -> Option<Usable
     let usable = |entry: &OwnedAuthEntry| UsableSignIn {
         account_label: entry.account_label(),
     };
-    // Codewhale-owned OAuth bytes are inert until the provider route
+    // CodingAssistant-owned OAuth bytes are inert until the provider route
     // explicitly selects OAuth. A failed post-login config finalization can
     // therefore never make a newly written token silently ready on the next
     // launch.
@@ -3616,7 +3616,7 @@ pub fn usable_sign_in(provider: OAuthProvider, config: &Config) -> Option<Usable
     }
     if provider == OAuthProvider::Xai {
         // The pre-generation legacy file is the last owned location.
-        if let Ok(path) = codewhale_config::legacy_xai_oauth_path()
+        if let Ok(path) = coding_assistant_config::legacy_xai_oauth_path()
             && let Ok(Some(mut file)) = load_owned_auth_file(&path)
             && let Some((_, entry)) = select_entry(provider, &mut file)
             && owned_entry_is_usable(&entry)
@@ -3631,7 +3631,7 @@ pub fn usable_sign_in(provider: OAuthProvider, config: &Config) -> Option<Usable
             .map(|consent| consent.path.clone())
             && let Ok(grant) = config.external_credential_read_grant(
                 &identity,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 &consent_path,
             )
             && let Ok(mut file) = load_external_auth_file(&grant)
@@ -3656,45 +3656,45 @@ pub fn credentials_present(provider: OAuthProvider, config: &Config) -> bool {
 /// request. Consent is persisted only after this succeeds, so a consent
 /// record can never be written for a file that holds nothing usable.
 pub fn validate_grok_external_credentials(
-    grant: &codewhale_config::ExternalCredentialReadGrant,
+    grant: &coding_assistant_config::ExternalCredentialReadGrant,
 ) -> Result<()> {
     let mut file = load_external_auth_file(grant)?;
     let (_, entry) = select_entry(OAuthProvider::Xai, &mut file).ok_or_else(|| {
         anyhow::anyhow!(
-            "xAI OAuth credentials at {} have no usable entry. Run `grok login` again or use `codewhale auth xai-device` for Codewhale-owned storage.",
-            codewhale_config::quote_os_path(grant.path())
+            "xAI OAuth credentials at {} have no usable entry. Run `grok login` again or use `coding-assistant auth xai-device` for CodingAssistant-owned storage.",
+            coding_assistant_config::quote_os_path(grant.path())
         )
     })?;
     if !entry_access_token_is_fresh(&entry) {
         bail!(
-            "xAI OAuth access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Run `grok login` again or use `codewhale auth xai-device`.",
-            codewhale_config::quote_os_path(grant.path())
+            "xAI OAuth access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Run `grok login` again or use `coding-assistant auth xai-device`.",
+            coding_assistant_config::quote_os_path(grant.path())
         );
     }
     Ok(())
 }
 
 /// Load xAI OAuth credentials with full precedence: configured generation,
-/// legacy owned file, then the consented Grok CLI import. Codewhale-owned
-/// credentials may refresh and rewrite Codewhale-owned storage; external
+/// legacy owned file, then the consented Grok CLI import. CodingAssistant-owned
+/// credentials may refresh and rewrite CodingAssistant-owned storage; external
 /// credentials are read-only.
 pub fn get_xai_credentials(config: &Config) -> Result<OwnedOAuthCredentials> {
     let identity = config
         .active_provider_identity()
         .map_err(anyhow::Error::msg)?;
     anyhow::ensure!(
-        identity.provider == codewhale_config::ProviderKind::Xai
-            && identity.key.as_str() == codewhale_config::ProviderKind::Xai.as_str()
+        identity.provider == coding_assistant_config::ProviderKind::Xai
+            && identity.key.as_str() == coding_assistant_config::ProviderKind::Xai.as_str()
             && config
                 .provider_config_for(&identity)
                 .and_then(|entry| entry.auth_mode.as_deref())
                 .is_some_and(auth_mode_uses_xai_oauth),
-        "Codewhale-owned xAI OAuth credentials are inactive until the xAI route explicitly selects OAuth"
+        "CodingAssistant-owned xAI OAuth credentials are inactive until the xAI route explicitly selects OAuth"
     );
     if let Some(owned_path) = configured_owned_auth_file_path(OAuthProvider::Xai, config)? {
         return get_owned_credentials_at(OAuthProvider::Xai, &owned_path);
     }
-    let owned_path = codewhale_config::legacy_xai_oauth_path()?;
+    let owned_path = coding_assistant_config::legacy_xai_oauth_path()?;
     if load_owned_auth_file(&owned_path)?.is_some() {
         return get_owned_credentials_at(OAuthProvider::Xai, &owned_path);
     }
@@ -3702,20 +3702,20 @@ pub fn get_xai_credentials(config: &Config) -> Result<OwnedOAuthCredentials> {
     let external_path = grok_auth_file_path();
     let grant = config.external_credential_read_grant(
         &identity,
-        codewhale_config::ExternalCredentialSource::GrokCli,
+        coding_assistant_config::ExternalCredentialSource::GrokCli,
         &external_path,
     )?;
     let mut file = load_external_auth_file(&grant)?;
     let (scope, entry) = select_entry(OAuthProvider::Xai, &mut file).ok_or_else(|| {
         anyhow::anyhow!(
-            "xAI OAuth credentials at {} have no usable entry. Run `grok login` again or use `codewhale auth xai-device` for Codewhale-owned storage.",
-            codewhale_config::quote_os_path(grant.path())
+            "xAI OAuth credentials at {} have no usable entry. Run `grok login` again or use `coding-assistant auth xai-device` for CodingAssistant-owned storage.",
+            coding_assistant_config::quote_os_path(grant.path())
         )
     })?;
     if !entry_access_token_is_fresh(&entry) {
         bail!(
-            "xAI OAuth access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Run `grok login` again or use `codewhale auth xai-device`.",
-            codewhale_config::quote_os_path(grant.path())
+            "xAI OAuth access token in {} is expired. Read-only consent never refreshes or rewrites another CLI's credentials. Run `grok login` again or use `coding-assistant auth xai-device`.",
+            coding_assistant_config::quote_os_path(grant.path())
         );
     }
     let token = entry
@@ -3788,15 +3788,15 @@ fn get_owned_credentials_with(
 ) -> Result<OwnedOAuthCredentials> {
     let Some(path) = configured_owned_auth_file_path(provider, config)? else {
         bail!(
-            "Codewhale-owned {} OAuth credentials are not configured",
+            "CodingAssistant-owned {} OAuth credentials are not configured",
             oauth_provider_params(provider).display_name
         );
     };
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
-        .context("Codewhale-owned OAuth path must have a UTF-8 basename")?;
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        .context("CodingAssistant-owned OAuth path must have a UTF-8 basename")?;
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
         get_owned_credentials_locked(
             provider,
             store,
@@ -3810,20 +3810,20 @@ fn get_owned_credentials_with(
 }
 
 fn get_owned_credentials_at(provider: OAuthProvider, path: &Path) -> Result<OwnedOAuthCredentials> {
-    let directory = codewhale_config::xai_oauth_credentials_dir()?;
+    let directory = coding_assistant_config::xai_oauth_credentials_dir()?;
     anyhow::ensure!(
         path.parent() == Some(directory.as_path()),
-        "Codewhale-owned OAuth path escaped the credentials directory"
+        "CodingAssistant-owned OAuth path escaped the credentials directory"
     );
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
-        .context("Codewhale-owned OAuth path must have a UTF-8 basename")?;
+        .context("CodingAssistant-owned OAuth path must have a UTF-8 basename")?;
     anyhow::ensure!(
         name == provider.legacy_file_name() || provider.is_valid_generation(name),
-        "Codewhale-owned OAuth path has an invalid basename"
+        "CodingAssistant-owned OAuth path has an invalid basename"
     );
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
         get_owned_credentials_locked(
             provider,
             store,
@@ -3844,7 +3844,7 @@ fn get_owned_credentials_at(provider: OAuthProvider, path: &Path) -> Result<Owne
 
 fn get_owned_credentials_locked<F>(
     provider: OAuthProvider,
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
     name: &str,
     client: &dyn OAuthFormClient,
     refresh_access: F,
@@ -3856,14 +3856,14 @@ where
     let path = store.path_for(name)?;
     let mut file = load_owned_auth_file_from_store(store, name)?.ok_or_else(|| {
         anyhow::anyhow!(
-            "Codewhale-owned OAuth credentials were not found at {}. Run `{hint}` again.",
-            codewhale_config::quote_os_path(&path)
+            "CodingAssistant-owned OAuth credentials were not found at {}. Run `{hint}` again.",
+            coding_assistant_config::quote_os_path(&path)
         )
     })?;
     let (scope, mut entry) = select_entry(provider, &mut file).ok_or_else(|| {
         anyhow::anyhow!(
-            "Codewhale-owned OAuth credentials at {} have no usable entry. Run `{hint}` again.",
-            codewhale_config::quote_os_path(&path)
+            "CodingAssistant-owned OAuth credentials at {} have no usable entry. Run `{hint}` again.",
+            coding_assistant_config::quote_os_path(&path)
         )
     })?;
     let registration = if provider == OAuthProvider::Chatgpt {
@@ -3971,7 +3971,7 @@ pub fn activate_login(
     config_path: Option<&Path>,
     live_config: Option<&mut Config>,
 ) -> Result<OAuthActivation> {
-    codewhale_config::with_xai_oauth_lifecycle_lock(move |store| {
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(move |store| {
         activate_login_locked(pending, config_path, live_config, store)
     })
 }
@@ -3980,7 +3980,7 @@ fn activate_login_locked(
     pending: PendingOAuthLogin,
     config_path: Option<&Path>,
     live_config: Option<&mut Config>,
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
 ) -> Result<OAuthActivation> {
     let provider = pending.provider;
     let display_name = oauth_provider_params(provider).display_name;
@@ -3991,7 +3991,7 @@ fn activate_login_locked(
     let key_inside = provider.config_key();
     let mut stage_written = false;
 
-    let activation = codewhale_config::mutate_config_document(&config_path, |document| {
+    let activation = coding_assistant_config::mutate_config_document(&config_path, |document| {
         let previous_generation_item = document
             .get("providers")
             .and_then(toml_edit::Item::as_table_like)
@@ -4030,7 +4030,7 @@ fn activate_login_locked(
         let mut previous_file = match previous_owned_name.as_deref() {
             Some(name) => load_owned_auth_file_from_store(store, name)?.unwrap_or_else(|| {
                 tracing::warn!(
-                    target: "codewhale::oauth",
+                    target: "coding-assistant::oauth",
                     generation = name,
                     "config pointed at a missing owned OAuth generation; starting a fresh credential file"
                 );
@@ -4079,17 +4079,17 @@ fn activate_login_locked(
         write_auth_file_to_store(store, &generation, &file, false)?;
         stage_written = true;
 
-        codewhale_config::set_config_document_value(
+        coding_assistant_config::set_config_document_value(
             document,
             &["providers", key_inside, "auth_mode"],
             "oauth",
         )?;
-        codewhale_config::set_config_document_value(
+        coding_assistant_config::set_config_document_value(
             document,
             &["providers", key_inside, "oauth_credential_generation"],
             generation.clone(),
         )?;
-        codewhale_config::unset_config_document_value(
+        coding_assistant_config::unset_config_document_value(
             document,
             &["providers", key_inside, "external_credentials"],
         )?;
@@ -4107,7 +4107,7 @@ fn activate_login_locked(
             if stage_written && let Err(cleanup_error) = store.remove(&generation) {
                 return Err(error).context(format!(
                     "{display_name} login was not activated; also failed to remove unreferenced staged credentials at {}: {cleanup_error}",
-                    codewhale_config::quote_os_path(&auth_path)
+                    coding_assistant_config::quote_os_path(&auth_path)
                 ));
             }
             return Err(error).context(format!(
@@ -4122,17 +4122,17 @@ fn activate_login_locked(
         };
         if let Err(error) = serde_json::to_vec(&host)
             .map_err(anyhow::Error::from)
-            .and_then(|bytes| store.write(codewhale_config::CHATGPT_HOST_FILE_NAME, &bytes, true))
+            .and_then(|bytes| store.write(coding_assistant_config::CHATGPT_HOST_FILE_NAME, &bytes, true))
         {
-            tracing::warn!(target: "codewhale::oauth", error = %error, "ChatGPT grant activated; retaining its signed-out registration failed");
+            tracing::warn!(target: "coding-assistant::oauth", error = %error, "ChatGPT grant activated; retaining its signed-out registration failed");
         }
     }
 
     if let Some(config) = live_config {
         match provider {
-            OAuthProvider::Xai => config.mark_codewhale_owned_xai_oauth(generation.clone())?,
+            OAuthProvider::Xai => config.mark_coding_assistant_owned_xai_oauth(generation.clone())?,
             OAuthProvider::Chatgpt => {
-                config.mark_codewhale_owned_chatgpt_oauth(generation.clone())?;
+                config.mark_coding_assistant_owned_chatgpt_oauth(generation.clone())?;
             }
         }
     }
@@ -4141,7 +4141,7 @@ fn activate_login_locked(
         && let Err(error) = store.remove(&previous)
     {
         tracing::warn!(
-            target: "codewhale::oauth",
+            target: "coding-assistant::oauth",
             error = %error,
             "new OAuth generation committed but superseded generation cleanup failed"
         );
@@ -4156,7 +4156,7 @@ fn activate_login_locked(
     })
 }
 
-/// Remove Codewhale-owned tokens and the config pointer for one provider.
+/// Remove CodingAssistant-owned tokens and the config pointer for one provider.
 ///
 /// ChatGPT's remote revoke is best-effort against the row's pinned revoke
 /// path (see [`OAuthProviderParams::revoke_path`]): a failed or unreachable
@@ -4167,7 +4167,7 @@ pub fn revoke_owned_login(
     config_path: Option<&Path>,
     live_config: Option<&mut Config>,
 ) -> Result<()> {
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
         revoke_owned_login_locked(provider, config_path, live_config, store)
     })
 }
@@ -4176,7 +4176,7 @@ fn revoke_owned_login_locked(
     provider: OAuthProvider,
     config_path: Option<&Path>,
     live_config: Option<&mut Config>,
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
 ) -> Result<()> {
     revoke_owned_login_locked_with(
         provider,
@@ -4191,12 +4191,12 @@ fn revoke_owned_login_locked_with(
     provider: OAuthProvider,
     config_path: Option<&Path>,
     live_config: Option<&mut Config>,
-    store: &codewhale_config::XaiOAuthCredentialStore,
+    store: &coding_assistant_config::XaiOAuthCredentialStore,
     client: &dyn OAuthFormClient,
 ) -> Result<()> {
     let config_path = crate::config_persistence::config_toml_path(config_path)?;
     let key_inside = provider.config_key();
-    let previous = codewhale_config::mutate_config_document(&config_path, |document| {
+    let previous = coding_assistant_config::mutate_config_document(&config_path, |document| {
         let previous = document
             .get("providers")
             .and_then(toml_edit::Item::as_table_like)
@@ -4205,7 +4205,7 @@ fn revoke_owned_login_locked_with(
             .and_then(|provider| provider.get("oauth_credential_generation"))
             .and_then(toml_edit::Item::as_str)
             .map(ToOwned::to_owned);
-        codewhale_config::unset_config_document_value(
+        coding_assistant_config::unset_config_document_value(
             document,
             &["providers", key_inside, "oauth_credential_generation"],
         )?;
@@ -4218,7 +4218,7 @@ fn revoke_owned_login_locked_with(
             .and_then(toml_edit::Item::as_str)
             == Some("oauth");
         if auth_mode_is_oauth {
-            codewhale_config::unset_config_document_value(
+            coding_assistant_config::unset_config_document_value(
                 document,
                 &["providers", key_inside, "auth_mode"],
             )?;
@@ -4227,7 +4227,7 @@ fn revoke_owned_login_locked_with(
     })?;
     let live_config_clear = match live_config {
         Some(config) if provider == OAuthProvider::Chatgpt => {
-            config.clear_codewhale_owned_chatgpt_oauth()
+            config.clear_coding_assistant_owned_chatgpt_oauth()
         }
         _ => Ok(()),
     };
@@ -4266,7 +4266,7 @@ fn revoke_owned_login_locked_with(
                     ) {
                         remote_unconfirmed |= provider == OAuthProvider::Chatgpt;
                         tracing::warn!(
-                            target: "codewhale::oauth",
+                            target: "coding-assistant::oauth",
                             error = %error,
                             "remote OAuth revoke failed; local credentials will still be removed"
                         );
@@ -4279,7 +4279,7 @@ fn revoke_owned_login_locked_with(
             .context("OAuth sign-out could not clear local credential storage")?;
     }
     if provider == OAuthProvider::Chatgpt {
-        let host_name = codewhale_config::CHATGPT_HOST_FILE_NAME;
+        let host_name = coding_assistant_config::CHATGPT_HOST_FILE_NAME;
         if let Ok(Some(raw)) = store.read_to_string(host_name)
             && let Ok(mut host) = serde_json::from_str::<ChatgptHost>(&raw)
             && host.registration.is_some()
@@ -4298,7 +4298,7 @@ fn revoke_owned_login_locked_with(
         return live_config_clear.context(
             "Signed out locally, but the live route could not be refreshed and remote revocation was not confirmed.",
         ).and_then(|()| anyhow::bail!(
-            "Signed out locally, but remote revocation was not confirmed. Disconnect Codewhale in ChatGPT Settings to end the renewable session."
+            "Signed out locally, but remote revocation was not confirmed. Disconnect Coding Assistant in ChatGPT Settings to end the renewable session."
         ));
     }
     live_config_clear.context("Signed out locally, but the live route could not be refreshed")?;
@@ -4306,7 +4306,7 @@ fn revoke_owned_login_locked_with(
 }
 
 /// Detect the [#5032] bricked-launch state: the provider's config selects
-/// OAuth and points `oauth_credential_generation` at a Codewhale-owned
+/// OAuth and points `oauth_credential_generation` at a CodingAssistant-owned
 /// credential file that no longer exists. This is a distinct, more specific
 /// failure than "unconfigured" — the pointer is present and authoritative,
 /// so [`credentials_valid`] returns false and cannot fall through to a
@@ -4317,7 +4317,7 @@ fn revoke_owned_login_locked_with(
 /// configured, a malformed generation pointer (a different, already
 /// fail-closed failure), or a generation whose owned file is present.
 ///
-/// [#5032]: https://github.com/codewhale-hq/Codewhale/issues/5032
+/// [#5032]: https://github.com/coding-assistant-hq/CodingAssistant/issues/5032
 #[must_use]
 pub fn owned_generation_is_dangling(provider: OAuthProvider, config: &Config) -> bool {
     let Ok(identity) = config.builtin_provider_identity(provider.api()) else {
@@ -4351,15 +4351,15 @@ pub fn owned_generation_is_dangling(provider: OAuthProvider, config: &Config) ->
 /// error as non-fatal — log a warning and continue. Returns `Ok(())` when
 /// the stale pointer was removed (or was already absent).
 ///
-/// [#5032]: https://github.com/codewhale-hq/Codewhale/issues/5032
+/// [#5032]: https://github.com/coding-assistant-hq/CodingAssistant/issues/5032
 pub fn clear_dangling_generation(
     provider: OAuthProvider,
     config_path: Option<&Path>,
 ) -> Result<()> {
     let config_path = crate::config_persistence::config_toml_path(config_path)?;
     let key_inside = provider.config_key();
-    codewhale_config::mutate_config_document(&config_path, |document| {
-        codewhale_config::unset_config_document_value(
+    coding_assistant_config::mutate_config_document(&config_path, |document| {
+        coding_assistant_config::unset_config_document_value(
             document,
             &["providers", key_inside, "oauth_credential_generation"],
         )?;
@@ -4400,7 +4400,7 @@ pub fn grok_auth_file_path() -> PathBuf {
         if let Ok(path) = std::env::var(key) {
             let p = PathBuf::from(path.trim());
             if !p.as_os_str().is_empty() {
-                return codewhale_config::resolve_external_credential_path(&p).unwrap_or(p);
+                return coding_assistant_config::resolve_external_credential_path(&p).unwrap_or(p);
             }
         }
     }
@@ -4408,14 +4408,14 @@ pub fn grok_auth_file_path() -> PathBuf {
         let p = PathBuf::from(home.trim());
         if !p.as_os_str().is_empty() {
             let path = p.join("auth.json");
-            return codewhale_config::resolve_external_credential_path(&path).unwrap_or(path);
+            return coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path);
         }
     }
-    let path = codewhale_paths::user_home()
+    let path = coding_assistant_paths::user_home()
         .unwrap_or_else(|| PathBuf::from("."))
         .join(".grok")
         .join("auth.json");
-    codewhale_config::resolve_external_credential_path(&path).unwrap_or(path)
+    coding_assistant_config::resolve_external_credential_path(&path).unwrap_or(path)
 }
 
 #[must_use]
@@ -4424,20 +4424,20 @@ pub fn missing_auth_message(provider: OAuthProvider) -> String {
         OAuthProvider::Xai => format!(
             "xAI OAuth credentials not found.\n\
              Options:\n\
-             1. Run `codewhale auth xai-device` for Codewhale-owned OAuth storage\n\
+             1. Run `coding-assistant auth xai-device` for CodingAssistant-owned OAuth storage\n\
              2. To read an existing Grok CLI login without changing it, run \
-             `codewhale auth external-consent --provider xai --mode read-only --path {}`\n\
+             `coding-assistant auth external-consent --provider xai --mode read-only --path {}`\n\
              3. Or use API-key auth: export XAI_API_KEY=... / \
-             codewhale auth set --provider xai",
-            codewhale_config::quote_os_path(&grok_auth_file_path())
+             coding-assistant auth set --provider xai",
+            coding_assistant_config::quote_os_path(&grok_auth_file_path())
         ),
         OAuthProvider::Chatgpt => "Official ChatGPT credentials are unavailable.
 \
-             Run `codewhale auth chatgpt` or /provider setup openai-codex.
+             Run `coding-assistant auth chatgpt` or /provider setup openai-codex.
 \
              Authorize ChatGPT plan usage to use your plan allowance.
 \
-             Revoke Codewhale-owned tokens with `codewhale auth chatgpt-revoke`.
+             Revoke CodingAssistant-owned tokens with `coding-assistant auth chatgpt-revoke`.
 \
              The openai API-key route uses separate API billing."
             .to_string(),
@@ -4531,7 +4531,7 @@ impl PluginOAuthConfig {
                 issuer_vars: &[],
                 client_id_vars: &[],
                 scope_vars: &[],
-                no_browser_var: "CODEWHALE_PLUGIN_OAUTH_NO_BROWSER",
+                no_browser_var: "CODING_ASSISTANT_PLUGIN_OAUTH_NO_BROWSER",
                 no_account_prompt_var: None,
             },
             device_code_path: None,
@@ -4544,7 +4544,7 @@ impl PluginOAuthConfig {
             revoke_path: None,
             callback_path: &self.callback_path,
             loopback_ports: &[],
-            relogin_hint: "codewhale auth plugin-login --provider <provider>",
+            relogin_hint: "coding-assistant auth plugin-login --provider <provider>",
             session_login_hint: "/connect <provider>",
             callback_conflict_hint: "",
         }
@@ -4691,7 +4691,7 @@ pub fn plugin_oauth_credentials_present(
     descriptor: &PluginOAuthConfig,
 ) -> Result<bool> {
     let slot = plugin_oauth_slot(provider, base_url, descriptor)?;
-    let secrets = codewhale_secrets::Secrets::auto_detect_read_only();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect_read_only();
     let Some(raw) = secrets.get(&slot)? else {
         return Ok(false);
     };
@@ -4730,9 +4730,9 @@ pub fn plugin_oauth_access_token_for_grant(
 ) -> Result<String> {
     let slot = plugin_oauth_slot(provider, base_url, descriptor)?;
     let secrets = if read_only {
-        codewhale_secrets::Secrets::auto_detect_read_only()
+        coding_assistant_secrets::Secrets::auto_detect_read_only()
     } else {
-        codewhale_secrets::Secrets::auto_detect()
+        coding_assistant_secrets::Secrets::auto_detect()
     };
     resolve_plugin_oauth_access_token(&slot, descriptor, read_only, &secrets, expected_grant)
 }
@@ -4743,12 +4743,12 @@ pub fn pin_plugin_oauth_grant(
     descriptor: &PluginOAuthConfig,
 ) -> Result<uuid::Uuid> {
     let slot = plugin_oauth_slot(provider, base_url, descriptor)?;
-    pin_plugin_oauth_grant_with_store(&slot, &codewhale_secrets::Secrets::auto_detect())
+    pin_plugin_oauth_grant_with_store(&slot, &coding_assistant_secrets::Secrets::auto_detect())
 }
 
 fn read_plugin_oauth_grant(raw: Option<&str>) -> Result<PluginOAuthTokens> {
     let stored = raw.context(
-        "Plugin OAuth login missing; use /connect <provider> in Codewhale or codewhale auth plugin-login --provider <provider> in a terminal",
+        "Plugin OAuth login missing; use /connect <provider> in Coding Assistant or coding-assistant auth plugin-login --provider <provider> in a terminal",
     )?;
     serde_json::from_str(stored)
         .map_err(|_| anyhow::anyhow!("Plugin OAuth credential store contains invalid data"))
@@ -4756,7 +4756,7 @@ fn read_plugin_oauth_grant(raw: Option<&str>) -> Result<PluginOAuthTokens> {
 
 fn pin_plugin_oauth_grant_with_store(
     slot: &str,
-    secrets: &codewhale_secrets::Secrets,
+    secrets: &coding_assistant_secrets::Secrets,
 ) -> Result<uuid::Uuid> {
     if let Some(raw) = secrets.get(slot)?
         && let Some(id) = read_plugin_oauth_grant(Some(&raw))?.grant_id
@@ -4766,14 +4766,14 @@ fn pin_plugin_oauth_grant_with_store(
     secrets
         .with_entry_transaction(slot, |raw| {
             let mut token = read_plugin_oauth_grant(raw.as_deref())
-                .map_err(|error| codewhale_secrets::SecretsError::Keyring(error.to_string()))?;
+                .map_err(|error| coding_assistant_secrets::SecretsError::Keyring(error.to_string()))?;
             let id = match token.grant_id {
                 Some(id) => id,
                 None => {
                     let id = uuid::Uuid::new_v4();
                     token.grant_id = Some(id);
                     *raw = Some(serde_json::to_string(&token).map_err(|error| {
-                        codewhale_secrets::SecretsError::Keyring(error.to_string())
+                        coding_assistant_secrets::SecretsError::Keyring(error.to_string())
                     })?);
                     id
                 }
@@ -4788,7 +4788,7 @@ fn plugin_oauth_access_token_with_store(
     slot: &str,
     descriptor: &PluginOAuthConfig,
     read_only: bool,
-    secrets: &codewhale_secrets::Secrets,
+    secrets: &coding_assistant_secrets::Secrets,
 ) -> Result<String> {
     resolve_plugin_oauth_access_token(slot, descriptor, read_only, secrets, None)
 }
@@ -4797,7 +4797,7 @@ fn resolve_plugin_oauth_access_token(
     slot: &str,
     descriptor: &PluginOAuthConfig,
     read_only: bool,
-    secrets: &codewhale_secrets::Secrets,
+    secrets: &coding_assistant_secrets::Secrets,
     expected_grant: Option<uuid::Uuid>,
 ) -> Result<String> {
     let resolve = |raw: &mut Option<String>| -> Result<String> {
@@ -4845,7 +4845,7 @@ fn resolve_plugin_oauth_access_token(
     secrets
         .with_entry_transaction(slot, |raw| {
             resolve(raw)
-                .map_err(|error| codewhale_secrets::SecretsError::Keyring(error.to_string()))
+                .map_err(|error| coding_assistant_secrets::SecretsError::Keyring(error.to_string()))
         })
         .map_err(Into::into)
 }
@@ -4858,7 +4858,7 @@ pub fn plugin_oauth_logout(
     descriptor: &PluginOAuthConfig,
 ) -> Result<()> {
     let slot = plugin_oauth_slot(provider, base_url, descriptor)?;
-    codewhale_secrets::Secrets::auto_detect().delete(&slot)?;
+    coding_assistant_secrets::Secrets::auto_detect().delete(&slot)?;
     Ok(())
 }
 
@@ -4881,7 +4881,7 @@ pub fn pending_login_with_id_token_for_test(
 ) -> PendingOAuthLogin {
     let registration = (provider == OAuthProvider::Chatgpt).then(|| ChatgptRegistration {
         issuer: CHATGPT_OAUTH_ISSUER.to_string(),
-        client_id: "oaiapp_codewhale_test".to_string(),
+        client_id: "oaiapp_coding_assistant_test".to_string(),
         subject: id_token
             .and_then(account_id_from_id_token)
             .unwrap_or_else(|| "test-sub".to_string()),
@@ -4918,10 +4918,10 @@ pub fn pending_login_with_id_token_for_test(
 }
 
 /// Local stored-proof fixture only; signature verification has separate tests.
-/// The caller must isolate CODEWHALE_HOME before using this helper.
+/// The caller must isolate CODING_ASSISTANT_HOME before using this helper.
 #[cfg(any(test, feature = "test-support"))]
 pub fn install_test_chatgpt_registration(config: &mut Config) -> Result<String> {
-    install_test_chatgpt_registration_for(config, "test-sub", "oaiapp_codewhale_test")
+    install_test_chatgpt_registration_for(config, "test-sub", "oaiapp_coding_assistant_test")
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -4964,10 +4964,10 @@ pub fn install_test_chatgpt_registration_for(
         &pending.token,
     )?;
     let file = BTreeMap::from([(format!("{}::{}", pending.issuer, pending.client_id), entry)]);
-    codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+    coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
         write_auth_file_to_store(store, &generation, &file, false)
     })?;
-    config.mark_codewhale_owned_chatgpt_oauth(generation)?;
+    config.mark_coding_assistant_owned_chatgpt_oauth(generation)?;
     Ok("siwc-test-access".to_string())
 }
 
@@ -4977,7 +4977,7 @@ mod tests {
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
-    use codewhale_config::ProviderKind;
+    use coding_assistant_config::ProviderKind;
 
     use std::fs;
 
@@ -5071,14 +5071,14 @@ mod tests {
     }
 
     fn grant(path: &std::path::Path) -> ExternalCredentialReadGrant {
-        codewhale_config::ExternalCredentialConsentToml::read_only(
-            codewhale_config::ProviderKind::OpenaiCodex,
-            codewhale_config::ExternalCredentialSource::CodexCli,
+        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+            coding_assistant_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ExternalCredentialSource::CodexCli,
             path.to_path_buf(),
         )
         .read_grant(
-            codewhale_config::ProviderKind::OpenaiCodex,
-            codewhale_config::ExternalCredentialSource::CodexCli,
+            coding_assistant_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ExternalCredentialSource::CodexCli,
             path,
         )
         .expect("test read grant")
@@ -5253,7 +5253,7 @@ mod tests {
     fn missing_auth_message_guides_official_sign_in() {
         let message = missing_auth_message(OAuthProvider::Chatgpt);
         assert!(message.contains("Official ChatGPT credentials"));
-        assert!(message.contains("codewhale auth chatgpt"));
+        assert!(message.contains("coding-assistant auth chatgpt"));
         assert!(message.contains("ChatGPT plan usage"));
         assert!(message.contains("openai API-key"));
         assert!(message.contains("chatgpt-revoke"));
@@ -5282,7 +5282,7 @@ mod tests {
             "XAI_OIDC_CLIENT_ID",
             "GROK_OIDC_SCOPES",
             "XAI_OIDC_SCOPES",
-            "CODEWHALE_XAI_OAUTH_NO_BROWSER",
+            "CODING_ASSISTANT_XAI_OAUTH_NO_BROWSER",
         ]
         .into_iter()
         .map(crate::test_support::EnvVarGuard::remove)
@@ -5347,7 +5347,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn poll_device_grant_classifies_rfc8628_states() {
-        use codewhale_config::device_code::DevicePollOutcome;
+        use coding_assistant_config::device_code::DevicePollOutcome;
         use wiremock::matchers::{method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
         async fn outcome(
@@ -5434,7 +5434,7 @@ mod tests {
 
     #[test]
     fn oauth_loopback_forms_bypass_ambient_proxies() {
-        const PROBE_ENDPOINT: &str = "CODEWHALE_TEST_OAUTH_PROXY_ENDPOINT";
+        const PROBE_ENDPOINT: &str = "CODING_ASSISTANT_TEST_OAUTH_PROXY_ENDPOINT";
         if let Ok(endpoint) = std::env::var(PROBE_ENDPOINT) {
             let (status, _) = ReqwestOAuthFormClient
                 .post_form(&endpoint, &[("refresh_token", "synthetic-refresh")])
@@ -5737,7 +5737,7 @@ mod tests {
         let _issuer =
             crate::test_support::EnvVarGuard::set("GROK_OIDC_ISSUER", server.uri().as_str());
         let _no_browser =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_XAI_OAUTH_NO_BROWSER", "1");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_XAI_OAUTH_NO_BROWSER", "1");
 
         let result = device_code_login_on_worker(
             OAuthProvider::Xai,
@@ -5821,7 +5821,7 @@ mod tests {
     /// The shared poll loop walks pending and slow_down to completion.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn device_login_polls_through_pending_and_slow_down() {
-        use codewhale_config::device_code::DeviceCodePoll;
+        use coding_assistant_config::device_code::DeviceCodePoll;
         use wiremock::matchers::{method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
         let server = MockServer::start().await;
@@ -6127,7 +6127,7 @@ mod tests {
         )
         .expect_err("malformed issuer must not produce an authorize URL");
         assert!(
-            format!("{err:#}").contains("CODEWHALE_CHATGPT_OAUTH_ISSUER"),
+            format!("{err:#}").contains("CODING_ASSISTANT_CHATGPT_OAUTH_ISSUER"),
             "{err:#}"
         );
     }
@@ -6135,7 +6135,7 @@ mod tests {
     #[test]
     fn authorize_url_uses_documented_chatgpt_parameters_and_pkce() {
         let _lock = crate::test_support::lock_test_env();
-        let _prompt = crate::test_support::EnvVarGuard::remove("CODEWHALE_CHATGPT_OAUTH_NO_PROMPT");
+        let _prompt = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CHATGPT_OAUTH_NO_PROMPT");
         let pkce = PkceChallenge {
             verifier: "verifier".into(),
             challenge: "challenge".into(),
@@ -6169,7 +6169,7 @@ mod tests {
 
         // Opt-out, should the issuer ever refuse the parameter.
         let _opt_out =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_CHATGPT_OAUTH_NO_PROMPT", "1");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_CHATGPT_OAUTH_NO_PROMPT", "1");
         let url = build_authorize_url(
             chatgpt(),
             CHATGPT_OAUTH_ISSUER,
@@ -6273,15 +6273,15 @@ mod tests {
             "usage guidance must name the in-session command"
         );
         assert!(
-            chatgpt.contains("`codewhale auth chatgpt`"),
+            chatgpt.contains("`coding-assistant auth chatgpt`"),
             "usage guidance must name the shell command"
         );
         assert!(
-            chatgpt.contains("restart open Codewhale sessions"),
+            chatgpt.contains("restart open Coding Assistant sessions"),
             "{chatgpt}"
         );
         let xai = usage_limit_guidance(OAuthProvider::Xai, None);
-        assert!(xai.contains("`codewhale auth xai-device`"), "{xai}");
+        assert!(xai.contains("`coding-assistant auth xai-device`"), "{xai}");
         assert!(xai.contains("`/auth xai-device`"), "{xai}");
         assert!(!xai.contains("None"), "{xai}");
     }
@@ -6291,7 +6291,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").expect("empty config");
         let token_a = id_token(&serde_json::json!({
@@ -6312,7 +6312,7 @@ mod tests {
         assert_eq!(first.account_label.as_deref(), Some("a@example.com (plus)"));
         assert_eq!(first.replaced, None);
         assert_eq!(
-            first.summary(codewhale_localization::Locale::En),
+            first.summary(coding_assistant_localization::Locale::En),
             "Signed in to ChatGPT as a@example.com (plus)."
         );
 
@@ -6331,14 +6331,14 @@ mod tests {
             second.replaced,
             Some(Some("a@example.com (plus)".to_string()))
         );
-        let summary = second.summary(codewhale_localization::Locale::En);
+        let summary = second.summary(coding_assistant_localization::Locale::En);
         assert_eq!(
             summary,
-            "Signed in to ChatGPT as b@example.com.\nReplaced the previous Codewhale ChatGPT sign-in (a@example.com (plus))."
+            "Signed in to ChatGPT as b@example.com.\nReplaced the previous Coding Assistant ChatGPT sign-in (a@example.com (plus))."
         );
         assert!(!summary.contains("access-"), "{summary}");
         // The TUI transcript renders the same facts in the UI locale.
-        let localized = second.summary(codewhale_localization::Locale::Ja);
+        let localized = second.summary(coding_assistant_localization::Locale::Ja);
         assert_ne!(localized, summary);
         assert!(localized.contains("b@example.com"), "{localized}");
         assert!(localized.contains("a@example.com (plus)"), "{localized}");
@@ -6360,7 +6360,7 @@ mod tests {
         );
         let mut config = Config::default();
         config
-            .mark_codewhale_owned_chatgpt_oauth(generation.to_string())
+            .mark_coding_assistant_owned_chatgpt_oauth(generation.to_string())
             .expect("admitted OAuth fixture");
         assert_eq!(
             usable_sign_in(OAuthProvider::Chatgpt, &config),
@@ -6382,7 +6382,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").expect("empty config");
         let token_a = id_token(&serde_json::json!({"email": "a@example.com"}));
@@ -6419,7 +6419,7 @@ mod tests {
             .expect("generation name");
         let mut config = Config::default();
         config
-            .mark_codewhale_owned_xai_oauth(generation.to_string())
+            .mark_coding_assistant_owned_xai_oauth(generation.to_string())
             .expect("admitted OAuth fixture");
         assert_eq!(
             usable_sign_in(OAuthProvider::Xai, &config)
@@ -6439,7 +6439,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").expect("empty config");
         let mut config = {
@@ -6514,7 +6514,7 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let generation = "chatgpt-auth-0123456789abcdef0123456789abcdef.json";
         let token_a = id_token(&serde_json::json!({"email": "a@example.com"}));
         let file = serde_json::json!({
@@ -6524,13 +6524,13 @@ mod tests {
                 "id_token": token_a,
             }
         });
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             store.write(generation, file.to_string().as_bytes(), false)
         })
         .expect("seed stale generation");
         let mut config = Config::default();
         config
-            .mark_codewhale_owned_chatgpt_oauth(generation.to_string())
+            .mark_coding_assistant_owned_chatgpt_oauth(generation.to_string())
             .expect("admitted OAuth fixture");
         assert!(!credentials_valid(OAuthProvider::Chatgpt, &config));
         assert_eq!(usable_sign_in(OAuthProvider::Chatgpt, &config), None);
@@ -6816,7 +6816,7 @@ mod tests {
             }
         });
         fs::write(&path, serde_json::to_vec_pretty(&file).unwrap()).unwrap();
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let _path_guard = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &path);
         let config = {
             let __cw_config_init_1_0 = Some(ProviderKind::Xai.as_str().to_string());
@@ -6824,9 +6824,9 @@ mod tests {
                 xai: crate::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::Xai,
-                            codewhale_config::ExternalCredentialSource::GrokCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::Xai,
+                            coding_assistant_config::ExternalCredentialSource::GrokCli,
                             path.clone(),
                         ),
                     ),
@@ -6866,8 +6866,8 @@ mod tests {
         })
         .to_string();
         fs::write(&path, &raw).unwrap();
-        let owned_home = root.join("codewhale-owned");
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &owned_home);
+        let owned_home = root.join("coding-assistant-owned");
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &owned_home);
         let _path_guard = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &path);
         let config = {
             let __cw_config_init_2_0 = Some(ProviderKind::Xai.as_str().to_string());
@@ -6923,8 +6923,8 @@ mod tests {
         })
         .to_string();
         fs::write(&path, &raw).unwrap();
-        let owned_home = root.join("codewhale-owned");
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &owned_home);
+        let owned_home = root.join("coding-assistant-owned");
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &owned_home);
         let _path_guard = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &path);
         let config = {
             let __cw_config_init_3_0 = Some(ProviderKind::Xai.as_str().to_string());
@@ -6932,9 +6932,9 @@ mod tests {
                 xai: crate::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     external_credentials: Some(
-                        codewhale_config::ExternalCredentialConsentToml::read_only(
-                            codewhale_config::ProviderKind::Xai,
-                            codewhale_config::ExternalCredentialSource::GrokCli,
+                        coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                            coding_assistant_config::ProviderKind::Xai,
+                            coding_assistant_config::ExternalCredentialSource::GrokCli,
                             path.clone(),
                         ),
                     ),
@@ -6980,14 +6980,14 @@ mod tests {
     }
 
     #[test]
-    fn native_login_storage_is_codewhale_owned() {
+    fn native_login_storage_is_coding_assistant_owned() {
         let _guard = crate::test_support::lock_test_env();
         let dir = TempDir::new().unwrap();
         let grok_path = dir.path().join("external-grok-auth.json");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
         let _grok = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &grok_path);
 
-        let owned = codewhale_config::legacy_xai_oauth_path().expect("Codewhale-owned auth path");
+        let owned = coding_assistant_config::legacy_xai_oauth_path().expect("CodingAssistant-owned auth path");
         assert_eq!(owned, dir.path().join("credentials/xai-auth.json"));
         assert_ne!(owned, grok_auth_file_path());
     }
@@ -7007,7 +7007,7 @@ mod tests {
             .expect("canonical temp root")
             .join("owned-home");
         fs::create_dir_all(&home).unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         let generation = "xai-auth-fedcba9876543210fedcba9876543210.json";
         let expires_at = rfc3339_from_now(3600);
@@ -7025,7 +7025,7 @@ mod tests {
 }}"#
         );
 
-        let credentials = codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        let credentials = coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             store.write(generation, stored.as_bytes(), false)?;
             // A fresh stored token must be used as-is: refreshing here would
             // mean an existing login stopped working offline.
@@ -7094,7 +7094,7 @@ mod tests {
 
     fn seed_expired_owned_generation() -> String {
         let generation = "xai-auth-0123456789abcdef0123456789abcdef.json".to_string();
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             let scope = format!("{}::{}", XAI_OIDC_ISSUER, GROK_OIDC_CLIENT_ID);
             let mut file = AuthFile::new();
             file.insert(
@@ -7119,7 +7119,7 @@ mod tests {
     }
 
     fn seed_legacy_owned_credentials() -> PathBuf {
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             let scope = format!("{}::{}", XAI_OIDC_ISSUER, GROK_OIDC_CLIENT_ID);
             let mut legacy = AuthFile::new();
             legacy.insert(
@@ -7139,11 +7139,11 @@ mod tests {
             );
             write_auth_file_to_store(
                 store,
-                codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME,
+                coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME,
                 &legacy,
                 false,
             )?;
-            store.path_for(codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME)
+            store.path_for(coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME)
         })
         .expect("seed legacy credentials")
     }
@@ -7157,7 +7157,7 @@ mod tests {
             .canonicalize()
             .expect("canonical temp root")
             .join("owned-home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let generation = seed_expired_owned_generation();
         let refreshes = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (entered_tx, entered_rx) = std::sync::mpsc::channel();
@@ -7166,7 +7166,7 @@ mod tests {
         let first_generation = generation.clone();
         let first_refreshes = refreshes.clone();
         let first = std::thread::spawn(move || {
-            codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+            coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
                 get_owned_credentials_locked(
                     OAuthProvider::Xai,
                     store,
@@ -7201,7 +7201,7 @@ mod tests {
         let (attempt_tx, attempt_rx) = std::sync::mpsc::channel();
         let second = std::thread::spawn(move || {
             attempt_tx.send(()).unwrap();
-            codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+            coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
                 get_owned_credentials_locked(
                     OAuthProvider::Xai,
                     store,
@@ -7222,7 +7222,7 @@ mod tests {
         assert_eq!(first.access_token, "rotated-access");
         assert_eq!(second.access_token, "rotated-access");
         assert_eq!(refreshes.load(std::sync::atomic::Ordering::SeqCst), 1);
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             let mut file = load_owned_auth_file_from_store(store, &generation)?
                 .context("generation must remain active")?;
             let (_, entry) = select_entry(OAuthProvider::Xai, &mut file).context("stored entry")?;
@@ -7242,7 +7242,7 @@ mod tests {
             .expect("canonical temp root")
             .join("owned-home");
         fs::create_dir_all(&home).unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let generation = seed_expired_owned_generation();
         fs::write(
             home.join("config.toml"),
@@ -7256,7 +7256,7 @@ mod tests {
 
         let refresh_generation = generation.clone();
         let refresh = std::thread::spawn(move || {
-            codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+            coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
                 get_owned_credentials_locked(
                     OAuthProvider::Xai,
                     store,
@@ -7288,13 +7288,13 @@ mod tests {
         let config_path = home.join("config.toml");
         let logout = std::thread::spawn(move || {
             attempt_tx.send(()).unwrap();
-            codewhale_config::with_xai_oauth_revocation_transaction(|| {
-                codewhale_config::mutate_config_document(&config_path, |document| {
-                    codewhale_config::unset_config_document_value(
+            coding_assistant_config::with_xai_oauth_revocation_transaction(|| {
+                coding_assistant_config::mutate_config_document(&config_path, |document| {
+                    coding_assistant_config::unset_config_document_value(
                         document,
                         &["providers", "xai", "oauth_credential_generation"],
                     )?;
-                    codewhale_config::unset_config_document_value(
+                    coding_assistant_config::unset_config_document_value(
                         document,
                         &["providers", "xai", "auth_mode"],
                     )?;
@@ -7351,10 +7351,10 @@ consent_version = 1
             ),
         )
         .unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
-        let consent = codewhale_config::ExternalCredentialConsentToml::read_only(
-            codewhale_config::ProviderKind::Xai,
-            codewhale_config::ExternalCredentialSource::GrokCli,
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+        let consent = coding_assistant_config::ExternalCredentialConsentToml::read_only(
+            coding_assistant_config::ProviderKind::Xai,
+            coding_assistant_config::ExternalCredentialSource::GrokCli,
             external_path.clone(),
         );
         let mut live = {
@@ -7385,7 +7385,7 @@ consent_version = 1
             .file_name()
             .and_then(|name| name.to_str())
             .expect("generation basename");
-        assert!(codewhale_config::is_valid_xai_oauth_generation(generation));
+        assert!(coding_assistant_config::is_valid_xai_oauth_generation(generation));
         let persisted = fs::read_to_string(&config_path).unwrap();
         assert!(persisted.contains("# operator note"));
         assert!(persisted.contains("model = \"grok-code-fast-1\" # model note"));
@@ -7436,7 +7436,7 @@ consent_version = 1
             .join("owned-home");
         let config_path = dir.path().join("config.toml");
         fs::write(&config_path, "[providers.xai]\nmodel = \"grok-4.5\"\n").unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let legacy_path = seed_legacy_owned_credentials();
         assert!(legacy_path.exists());
 
@@ -7467,7 +7467,7 @@ consent_version = 1
             .join("owned-home");
         let config_path = dir.path().join("config.toml");
         fs::write(&config_path, "[providers.xai]\nmodel = \"grok-4.5\"\n").unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let mut live = Config::default();
 
         let first = activate_login(
@@ -7527,7 +7527,7 @@ consent_version = 1
             ),
         )
         .unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let mut live = Config::default();
 
         let activation = activate_login(
@@ -7571,7 +7571,7 @@ consent_version = 1
             ),
         )
         .unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         let config = {
             let __cw_config_init_5_0 = Some(ProviderKind::Xai.as_str().to_string());
@@ -7640,7 +7640,7 @@ consent_version = 1
         let config_path = dir.path().join("config.toml");
         let original = "[providers.xai]\noauth_credential_generation = { path = \"attacker\" }\n";
         fs::write(&config_path, original).unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         let error = activate_login(
             pending_login("must-not-stage", "must-not-persist"),
@@ -7655,8 +7655,8 @@ consent_version = 1
         assert!(fs::read_dir(credentials).unwrap().all(|entry| {
             let name = entry.unwrap().file_name();
             let name = name.to_string_lossy();
-            name != codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME
-                && !codewhale_config::is_valid_xai_oauth_generation(&name)
+            name != coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME
+                && !coding_assistant_config::is_valid_xai_oauth_generation(&name)
         }));
     }
 
@@ -7675,7 +7675,7 @@ consent_version = 1
         let config_path = config_dir.join("config.toml");
         fs::write(&config_path, "[providers.xai]\nauth_mode = \"api_key\"\n").unwrap();
         fs::create_dir(config_dir.join("config.toml.bak")).unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let legacy_path = seed_legacy_owned_credentials();
         let legacy_before = fs::read(&legacy_path).unwrap();
         let mut live = {
@@ -7715,8 +7715,8 @@ consent_version = 1
                 fs::read_dir(credentials).unwrap().all(|entry| {
                     let name = entry.unwrap().file_name();
                     let name = name.to_string_lossy();
-                    name == codewhale_config::LEGACY_XAI_OAUTH_FILE_NAME
-                        || !codewhale_config::is_valid_xai_oauth_generation(&name)
+                    name == coding_assistant_config::LEGACY_XAI_OAUTH_FILE_NAME
+                        || !coding_assistant_config::is_valid_xai_oauth_generation(&name)
                 }),
                 "failed activation must remove every unreferenced generation but retain legacy"
             );
@@ -7734,7 +7734,7 @@ consent_version = 1
         let msg = missing_auth_message(OAuthProvider::Xai);
         assert!(msg.contains("xAI OAuth credentials not found"), "{msg}");
         assert!(msg.contains("external-consent"), "{msg}");
-        assert!(msg.contains("Codewhale-owned OAuth storage"), "{msg}");
+        assert!(msg.contains("CodingAssistant-owned OAuth storage"), "{msg}");
         assert!(msg.contains("XAI_API_KEY"), "{msg}");
     }
 
@@ -7984,7 +7984,7 @@ consent_version = 1
             ),
         )
         .unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         // The login half runs through the unified flow; only activation is
         // still legacy here (3b-ii unifies it).
@@ -8161,7 +8161,7 @@ consent_version = 1
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").expect("empty config");
 
@@ -8190,7 +8190,7 @@ consent_version = 1
             __cw_config_init_8_value
         };
         config
-            .mark_codewhale_owned_chatgpt_oauth(generation.clone())
+            .mark_coding_assistant_owned_chatgpt_oauth(generation.clone())
             .expect("admitted OAuth fixture");
         assert!(credentials_valid(OAuthProvider::Chatgpt, &config));
 
@@ -8204,10 +8204,10 @@ consent_version = 1
                 "expires_at": rfc3339_from_now(3600),
                 "oidc_issuer": CHATGPT_OAUTH_ISSUER,
                 "oidc_client_id": CHATGPT_OAUTH_CLIENT_ID,
-                "originator": "codewhale"
+                "originator": "coding-assistant"
             }
         });
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             store.write(
                 &generation,
                 serde_json::to_vec_pretty(&raw).unwrap().as_slice(),
@@ -8236,7 +8236,7 @@ consent_version = 1
         );
 
         let revoke_mock = MockTokenClient::new(vec![(200, String::new())]);
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             revoke_owned_login_locked_with(
                 OAuthProvider::Chatgpt,
                 Some(&config_path),
@@ -8250,7 +8250,7 @@ consent_version = 1
         assert!(!after.contains("chatgpt-auth-"), "{after}");
         let host_path = root
             .join("credentials")
-            .join(codewhale_config::CHATGPT_HOST_FILE_NAME);
+            .join(coding_assistant_config::CHATGPT_HOST_FILE_NAME);
         assert!(host_path.exists(), "signout retains host metadata");
         let host_after: ChatgptHost = serde_json::from_str(
             &std::fs::read_to_string(&host_path).expect("read host after revoke"),
@@ -8276,7 +8276,7 @@ consent_version = 1
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").expect("empty config");
         let pending = pending_login_with_id_token_for_test(
@@ -8299,9 +8299,9 @@ consent_version = 1
                     ..Default::default()
                 },
             );
-        assert!(live.clear_codewhale_owned_chatgpt_oauth().is_err());
+        assert!(live.clear_coding_assistant_owned_chatgpt_oauth().is_err());
         let mock = MockTokenClient::new(vec![(200, String::new())]);
-        let error = codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        let error = coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             revoke_owned_login_locked_with(
                 OAuthProvider::Chatgpt,
                 Some(&config_path),
@@ -8333,7 +8333,7 @@ consent_version = 1
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("temp home");
         let root = home.path().canonicalize().expect("canonical home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
 
         let initial_host =
             prepare_chatgpt_host_for_mode(ChatgptLoginMode::FreshAccount).expect("initial host");
@@ -8347,12 +8347,12 @@ consent_version = 1
             email: Some("old@example.com".to_string()),
             host_id: host_id.clone(),
         };
-        codewhale_config::with_xai_oauth_lifecycle_lock(|store| {
+        coding_assistant_config::with_xai_oauth_lifecycle_lock(|store| {
             let bytes = serde_json::to_vec(&ChatgptHost {
                 host_id: host_id.clone(),
                 registration: Some(saved_reg.clone()),
             })?;
-            store.write(codewhale_config::CHATGPT_HOST_FILE_NAME, &bytes, true)
+            store.write(coding_assistant_config::CHATGPT_HOST_FILE_NAME, &bytes, true)
         })
         .expect("persist saved registration");
 
@@ -8383,7 +8383,7 @@ consent_version = 1
             "{reauth_url}"
         );
 
-        let _override = crate::test_support::EnvVarGuard::set("CODEWHALE_CHATGPT_NEW_ACCOUNT", "1");
+        let _override = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_CHATGPT_NEW_ACCOUNT", "1");
         let overridden_host = prepare_chatgpt_host_for_mode(ChatgptLoginMode::ReauthorizeCurrent)
             .expect("overridden host");
         assert_eq!(overridden_host.host_id, host_id);
@@ -8451,7 +8451,7 @@ consent_version = 1
                 token,
                 &signer.keys,
                 CHATGPT_OAUTH_ISSUER,
-                "oaiapp_codewhale_test",
+                "oaiapp_coding_assistant_test",
                 Some("pending-nonce"),
                 Some("test-sub"),
                 "urn:uuid:00000000-0000-4000-8000-000000000001",
@@ -8497,7 +8497,7 @@ consent_version = 1
             ("aud", Value::from("oaiapp_other"), "audience"),
             (
                 "aud",
-                serde_json::json!(["oaiapp_codewhale_test", "another-audience"]),
+                serde_json::json!(["oaiapp_coding_assistant_test", "another-audience"]),
                 "audience",
             ),
             ("exp", Value::from(1), "expired"),
@@ -8526,7 +8526,7 @@ consent_version = 1
                 token,
                 keys,
                 CHATGPT_OAUTH_ISSUER,
-                "oaiapp_codewhale_test",
+                "oaiapp_coding_assistant_test",
                 Some("pending-nonce"),
                 Some("test-sub"),
                 "urn:uuid:00000000-0000-4000-8000-000000000001",
@@ -8666,7 +8666,7 @@ consent_version = 1
             &signer.token(signer.id_claims()),
             &signer.keys,
             CHATGPT_OAUTH_ISSUER,
-            "oaiapp_codewhale_test",
+            "oaiapp_coding_assistant_test",
             Some("pending-nonce"),
             None,
             "host",
@@ -8689,7 +8689,7 @@ consent_version = 1
             ("client_id", "oaiapp_other"),
             ("scope", "openid resource.invoke"),
         ] {
-            let mut claims = serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": "test-sub", "client_id": "oaiapp_codewhale_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600});
+            let mut claims = serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": "test-sub", "client_id": "oaiapp_coding_assistant_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600});
             claims[field] = Value::from(wrong);
             let token = signer.token(claims);
             assert!(
@@ -8706,7 +8706,7 @@ consent_version = 1
                 "invalid scope claim format",
             ),
         ] {
-            let mut claims = serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": "test-sub", "client_id": "oaiapp_codewhale_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600});
+            let mut claims = serde_json::json!({"iss": CHATGPT_OAUTH_ISSUER, "aud": CHATGPT_OAUTH_RESOURCE, "sub": "test-sub", "client_id": "oaiapp_coding_assistant_test", "scope": CHATGPT_OAUTH_SCOPE, "exp": now_unix_secs().unwrap() + 3600});
             match broken {
                 Some(value) => claims[claim] = value,
                 None => {
@@ -8726,7 +8726,7 @@ consent_version = 1
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
         let root = home.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
         let config_path = root.join("config.toml");
         std::fs::write(&config_path, "").unwrap();
         let mut config = Config::default();
@@ -8901,7 +8901,7 @@ consent_version = 1
             Err(err) => err.to_string(),
         };
         assert!(err.contains("invalid_grant"), "{err}");
-        assert!(err.contains("codewhale auth orcarouter"), "{err}");
+        assert!(err.contains("coding-assistant auth orcarouter"), "{err}");
         assert!(!err.contains("secret-must-not-leak"), "{err}");
         assert!(!err.contains(ORCA_FAKE_KEY), "{err}");
     }
@@ -9504,8 +9504,8 @@ mod plugin_oauth_tests {
 
     #[test]
     fn plugin_oauth_diagnostics_do_not_refresh_or_mutate_expired_credentials() {
-        let secrets = codewhale_secrets::Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::default(),
+        let secrets = coding_assistant_secrets::Secrets::new(std::sync::Arc::new(
+            coding_assistant_secrets::InMemoryKeyringStore::default(),
         ));
         let config = descriptor();
         let raw = serde_json::to_string(&PluginOAuthTokens {
@@ -9565,8 +9565,8 @@ mod plugin_oauth_tests {
             assert!(
                 token.expires_at > now_unix_secs().context("test clock before UNIX epoch")? as u64
             );
-            let secrets = codewhale_secrets::Secrets::new(std::sync::Arc::new(
-                codewhale_secrets::InMemoryKeyringStore::default(),
+            let secrets = coding_assistant_secrets::Secrets::new(std::sync::Arc::new(
+                coding_assistant_secrets::InMemoryKeyringStore::default(),
             ));
             let raw = serde_json::to_string(&token)?;
             secrets.set("short-lifetime", &raw)?;
@@ -9639,8 +9639,8 @@ mod plugin_oauth_tests {
         config.issuer = server.uri();
         config.authorization_endpoint = format!("{}/authorize", server.uri());
         config.token_endpoint = format!("{}/token", server.uri());
-        let secrets = std::sync::Arc::new(codewhale_secrets::Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::default(),
+        let secrets = std::sync::Arc::new(coding_assistant_secrets::Secrets::new(std::sync::Arc::new(
+            coding_assistant_secrets::InMemoryKeyringStore::default(),
         )));
         secrets
             .set(
@@ -9718,8 +9718,8 @@ mod plugin_oauth_tests {
             config.issuer = server.uri();
             config.authorization_endpoint = format!("{}/authorize", server.uri());
             config.token_endpoint = format!("{}/token", server.uri());
-            let secrets = codewhale_secrets::Secrets::new(std::sync::Arc::new(
-                codewhale_secrets::InMemoryKeyringStore::default(),
+            let secrets = coding_assistant_secrets::Secrets::new(std::sync::Arc::new(
+                coding_assistant_secrets::InMemoryKeyringStore::default(),
             ));
             let raw = serde_json::to_string(&PluginOAuthTokens {
                 grant_id: None,
@@ -9746,18 +9746,18 @@ mod plugin_oauth_tests {
     }
 }
 
-/// Non-secret account label (email, plan) of the Codewhale-owned
-/// subscription sign-in stored in `generation`, for `codewhale auth status`
-/// and `auth list`. Reads only that Codewhale-owned file: no refresh, no
+/// Non-secret account label (email, plan) of the CodingAssistant-owned
+/// subscription sign-in stored in `generation`, for `coding-assistant auth status`
+/// and `auth list`. Reads only that CodingAssistant-owned file: no refresh, no
 /// network, no external CLI file. `Err` carries a fixed, token-free reason
 /// the sign-in is unusable (missing, unreadable, no usable entry).
 pub fn owned_oauth_account_label(
-    provider: codewhale_config::ProviderKind,
+    provider: coding_assistant_config::ProviderKind,
     generation: &str,
 ) -> Result<Option<String>> {
     let provider = match provider {
-        codewhale_config::ProviderKind::OpenaiCodex => OAuthProvider::Chatgpt,
-        codewhale_config::ProviderKind::Xai => OAuthProvider::Xai,
+        coding_assistant_config::ProviderKind::OpenaiCodex => OAuthProvider::Chatgpt,
+        coding_assistant_config::ProviderKind::Xai => OAuthProvider::Xai,
         _ => bail!("provider has no subscription sign-in"),
     };
     owned_account_label_for_generation(provider, generation)

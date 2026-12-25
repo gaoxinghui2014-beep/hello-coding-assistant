@@ -6,7 +6,7 @@ upgrade. Upstream later split preset discovery and mounting into other
 packages; those runtime packages are not imported by this upgrade. The
 loader/include/group composition underneath it now uses the rc.1 pin in
 `../UPSTREAM.json`.
-Codewhale delta: discovery and metadata require receipt-backed IO; no ambient
+Coding Assistant delta: discovery and metadata require receipt-backed IO; no ambient
 filesystem, home root, Node package walk, Agent, Session, settings store or
 standing-mount graph is introduced. Include/Loader algorithms are the existing
 pinned upstream implementations. Group/layer/conditional semantics stay there.

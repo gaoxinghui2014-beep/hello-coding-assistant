@@ -9,10 +9,10 @@
 use crate::workspace_discovery::{
     DISCOVERY_ALWAYS_DIRS, path_is_excluded_from_discovery, should_skip_unignored_discovery_entry,
 };
-use codewhale_models::turn_classify::{
+use coding_assistant_models::turn_classify::{
     UserTurnPromptKind, classify_user_turn_prompt, turn_metadata_text,
 };
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_models::{ContentBlock, Message};
 use ignore::WalkBuilder;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -1079,7 +1079,7 @@ impl WorkingSet {
     ) -> Option<String> {
         // Only stat-verified paths reach the model. Prose observation happily
         // records tokens that merely look like paths ("120x40",
-        // "codewhale-hq/Codewhale"), and a fabricated Active-paths line teaches the
+        // "coding-assistant-hq/CodingAssistant"), and a fabricated Active-paths line teaches the
         // model false workspace facts it then spends turns disproving.
         // Re-statting at render time also drops files deleted mid-session.
         // Bytes only change when the filesystem genuinely changed — the same
@@ -1145,14 +1145,14 @@ impl WorkingSet {
     }
 
     /// Whether cache-maximal context mode is active: explicit config, or the
-    /// `CODEWHALE_CACHE_MAXIMAL` env toggle (`1`/`true`/`on`/`yes`). The env
+    /// `CODING_ASSISTANT_CACHE_MAXIMAL` env toggle (`1`/`true`/`on`/`yes`). The env
     /// value is constant for the process, so the rendered block stays
     /// byte-stable turn-over-turn.
     fn cache_maximal_enabled(&self) -> bool {
         if self.config.cache_maximal {
             return true;
         }
-        match std::env::var("CODEWHALE_CACHE_MAXIMAL") {
+        match std::env::var("CODING_ASSISTANT_CACHE_MAXIMAL") {
             Ok(v) => matches!(
                 v.trim().to_ascii_lowercase().as_str(),
                 "1" | "true" | "on" | "yes"
@@ -1437,7 +1437,7 @@ fn extract_paths_from_message<'a>(
             ContentBlock::Text { text, .. }
                 if prompt_kind == UserTurnPromptKind::Editable
                     && metadata_index != Some(index)
-                    && !codewhale_core::prefix_cache::is_context_update_envelope(text.trim()) =>
+                    && !coding_assistant_core::prefix_cache::is_context_update_envelope(text.trim()) =>
             {
                 paths.extend(extract_paths_from_text(text));
             }
@@ -1699,7 +1699,7 @@ fn read_resident_prefix(path: &Path, cap: u64) -> std::io::Result<(String, u64)>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
     use tempfile::TempDir;
 
     #[cfg(unix)]
@@ -1853,7 +1853,7 @@ mod tests {
     #[test]
     fn summary_block_renders_only_paths_that_stat_verify() {
         // Prose observation records tokens that merely look like paths
-        // ("120x40", "codewhale-hq/Codewhale"); the rendered Active-paths list must
+        // ("120x40", "coding-assistant-hq/CodingAssistant"); the rendered Active-paths list must
         // never teach the model a workspace fact the filesystem contradicts.
         let tmp = TempDir::new().expect("tempdir");
         let src = tmp.path().join("src");
@@ -1862,14 +1862,14 @@ mod tests {
 
         let mut ws = WorkingSet::default();
         ws.observe_user_message(
-            "Fix src/real.rs, test at 120x40/80x24, and check codewhale-hq/Codewhale",
+            "Fix src/real.rs, test at 120x40/80x24, and check coding-assistant-hq/CodingAssistant",
             tmp.path(),
         );
 
         let block = ws.summary_block(tmp.path(), &|_| true).expect("block");
         assert!(block.contains("- src/real.rs (file)"), "{block}");
         assert!(!block.contains("120x40"), "{block}");
-        assert!(!block.contains("codewhale-hq/Codewhale"), "{block}");
+        assert!(!block.contains("coding-assistant-hq/CodingAssistant"), "{block}");
 
         // A file deleted mid-session falls out on the next render — the same
         // filesystem-changed exception #280 makes for newly observed paths.
@@ -1917,7 +1917,7 @@ mod tests {
 
     // ── Cache-maximal context mode (#528) ──
     // Tests drive the flag through `config.cache_maximal` directly so they
-    // don't touch the process-wide `CODEWHALE_CACHE_MAXIMAL` env var (which
+    // don't touch the process-wide `CODING_ASSISTANT_CACHE_MAXIMAL` env var (which
     // would race with parallel tests).
 
     fn cache_maximal_ws() -> WorkingSet {

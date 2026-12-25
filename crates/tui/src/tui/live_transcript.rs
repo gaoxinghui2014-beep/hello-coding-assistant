@@ -39,7 +39,7 @@ use crate::tui::transcript_cache::{CachedTranscriptLine, CellId, TranscriptCache
 use crate::tui::views::{
     ActionHint, ModalKind, ModalView, ViewAction, ViewEvent, render_modal_footer,
 };
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 /// Render mode for the overlay. `Tail` is the original sticky-tail
 /// behaviour (#94). `BacktrackPreview` (#133) highlights the Nth-from-tail
@@ -67,7 +67,7 @@ struct CellSnapshot {
 
 struct FlattenedTranscript {
     lines: Vec<Line<'static>>,
-    line_links: Vec<Vec<codewhale_tui_kit::osc8::LineLink>>,
+    line_links: Vec<Vec<coding_assistant_tui_kit::osc8::LineLink>>,
     highlighted_range: Option<(usize, usize)>,
 }
 
@@ -298,7 +298,7 @@ impl LiveTranscriptOverlay {
     fn flatten(&self, width: u16) -> FlattenedTranscript {
         let width = width.max(1);
         let mut out: Vec<Line<'static>> = Vec::new();
-        let mut out_links: Vec<Vec<codewhale_tui_kit::osc8::LineLink>> = Vec::new();
+        let mut out_links: Vec<Vec<coding_assistant_tui_kit::osc8::LineLink>> = Vec::new();
         let mut highlighted_range = None;
 
         // Pre-compute which cell index (in `self.snapshots`) is the one
@@ -765,7 +765,7 @@ impl ModalView for LiveTranscriptOverlay {
             line_links[scroll..end].to_vec()
         };
 
-        let mut viewport = codewhale_ratatui::TranscriptViewport::new(&visible_lines);
+        let mut viewport = coding_assistant_ratatui::TranscriptViewport::new(&visible_lines);
         viewport.wrap = true;
         let plan = viewport.render(content, buf);
 
@@ -773,8 +773,8 @@ impl ModalView for LiveTranscriptOverlay {
         // escape payload into the buffer. Replace the opaque popup's portion
         // of the frame map so links in the obscured transcript cannot leak
         // through unrelated modal text.
-        let regions = codewhale_tui_kit::osc8::link_regions_for_plan(&plan, &visible_line_links);
-        codewhale_tui_kit::osc8::overlay_frame_links(popup_area, regions);
+        let regions = coding_assistant_tui_kit::osc8::link_regions_for_plan(&plan, &visible_line_links);
+        coding_assistant_tui_kit::osc8::overlay_frame_links(popup_area, regions);
     }
 }
 
@@ -854,9 +854,9 @@ mod tests {
 
         let area = Rect::new(0, 0, 32, 16);
         let mut buf = Buffer::empty(area);
-        let _ = codewhale_tui_kit::osc8::take_frame_links();
+        let _ = coding_assistant_tui_kit::osc8::take_frame_links();
         view.render(area, &mut buf);
-        let regions = codewhale_tui_kit::osc8::take_frame_links();
+        let regions = coding_assistant_tui_kit::osc8::take_frame_links();
 
         assert!(view.scroll_offset() > 0, "fixture must render a tail slice");
         assert!(regions.len() > 1, "narrow overlay should wrap: {regions:?}");

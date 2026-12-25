@@ -6,11 +6,11 @@
 use crate::compaction::CompactionConfig;
 use crate::route_runtime::ResolvedRuntimeRoute;
 use crate::tools::goal::GoalStatus;
-use codewhale_app_server_protocol::runtime::DynamicToolSpec;
-use codewhale_config::AppMode;
-use codewhale_config::ProviderKind;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::{Message, SystemPrompt};
+use coding_assistant_app_server_protocol::runtime::DynamicToolSpec;
+use coding_assistant_config::AppMode;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::{Message, SystemPrompt};
 use std::path::PathBuf;
 
 /// Prefix used for tool-call ids created by local composer shell shortcuts.
@@ -258,16 +258,16 @@ pub enum TurnInputAuthorship {
 
 /// Per-turn authority payload carried by [`Op::SendMessage`]. Extracted from
 /// the enum arm so new per-turn fields accrete here instead of widening the
-/// variant; the serializable twin is `codewhale_protocol::op::TurnSpec`.
+/// variant; the serializable twin is `coding_assistant_protocol::op::TurnSpec`.
 #[derive(Debug)]
 pub struct TurnSpec {
     pub profile_constitution:
-        Option<codewhale_config::user_constitution::ProfileConstitutionSnapshot>,
+        Option<coding_assistant_config::user_constitution::ProfileConstitutionSnapshot>,
     /// Admitted allowance for this turn only; never changes session settings.
     pub max_output_tokens: Option<std::num::NonZeroU32>,
     pub content: String,
     /// Inline image bytes validated by Runtime admission; no file references.
-    pub images: Vec<codewhale_app_server_protocol::runtime::RuntimeImageInput>,
+    pub images: Vec<coding_assistant_app_server_protocol::runtime::RuntimeImageInput>,
     pub mode: AppMode,
     /// Exact, structurally resolved route authority for this turn. The
     /// engine activates its client before mutating turn state; injected
@@ -329,7 +329,7 @@ pub struct TurnSpec {
 pub enum Op {
     Review {
         turn: Box<TurnSpec>,
-        request: codewhale_protocol::op::ReviewOperation,
+        request: coding_assistant_protocol::op::ReviewOperation,
     },
     /// Send a message to the AI
     SendMessage(TurnSpec),
@@ -443,7 +443,7 @@ pub enum Op {
     SetModel {
         model: String,
         mode: AppMode,
-        route_limits: Option<codewhale_config::route::RouteLimits>,
+        route_limits: Option<coding_assistant_config::route::RouteLimits>,
     },
 
     SetRoute {
@@ -477,7 +477,7 @@ pub enum Op {
 
     /// Update the web-search backend for subsequent tool calls.
     SetSearchProvider {
-        provider: codewhale_runtime::config::SearchProvider,
+        provider: coding_assistant_runtime::config::SearchProvider,
     },
 
     /// Replace the engine's merged Fleet roster after the setup wizard saves a

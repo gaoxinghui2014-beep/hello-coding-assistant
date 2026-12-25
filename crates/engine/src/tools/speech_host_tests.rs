@@ -3,8 +3,8 @@ use super::test_support::*;
 use super::*;
 use crate::extension_host::TestManagerGuard;
 use crate::extension_host::test_support::node_for_tests;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::sync::Arc;
 use wiremock::MockServer;
 
@@ -29,7 +29,7 @@ fn speech_host_is_independent_and_defaults_to_rust() {
     let flags = Features::with_defaults();
     assert!(!flags.enabled(Feature::SpeechHost));
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("speech_host"),
+        coding_assistant_runtime::features::feature_from_key("speech_host"),
         Some(Feature::SpeechHost)
     );
     let mut flags = flags;
@@ -120,7 +120,7 @@ async fn real_host_speech_options_and_formats_match_both_legacy_surfaces() {
             );
         }
     }
-    assert!(!codewhale_plugins::activation::extension_host_policy_enabled());
+    assert!(!coding_assistant_plugins::activation::extension_host_policy_enabled());
     manager.shutdown().await;
 }
 
@@ -135,7 +135,7 @@ async fn real_host_speech_tool_matches_requests_results_and_audio() {
     let manager = manager(node, home.path());
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let server = MockServer::start().await;
-    let client = CodewhaleClient::new(&config(&server.uri(), false)).unwrap();
+    let client = CodingAssistantClient::new(&config(&server.uri(), false)).unwrap();
     std::fs::write(
         home.path().join("sample.wav"),
         b"RIFF\x24\x00\x00\x00WAVEfmt ",
@@ -181,7 +181,7 @@ async fn speech_host_refusal_and_cancel_never_fallback_or_write() {
     let _policy = TestPolicyGuard::extension_host(false);
     let home = tempfile::tempdir().unwrap();
     let server = MockServer::start().await;
-    let client = CodewhaleClient::new(&config(&server.uri(), false)).unwrap();
+    let client = CodingAssistantClient::new(&config(&server.uri(), false)).unwrap();
     let manager = manager(home.path().join("missing-node"), home.path());
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let tool = SpeechTool::new(Some(client), None);
@@ -216,7 +216,7 @@ async fn speech_tool_preserves_validation_and_file_error_order() {
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let server = MockServer::start().await;
     let tool = SpeechTool::new(
-        Some(CodewhaleClient::new(&config(&server.uri(), false)).unwrap()),
+        Some(CodingAssistantClient::new(&config(&server.uri(), false)).unwrap()),
         None,
     );
     for input in [
@@ -240,7 +240,7 @@ async fn speech_tool_preserves_validation_and_file_error_order() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn real_host_speech_retains_core_network_policy_before_provider_calls() {
-    use codewhale_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_net::network_policy::{NetworkPolicy, NetworkPolicyDecider};
     let _home = crate::test_support::SealedHome::new();
     let _policy = TestPolicyGuard::extension_host(false);
     let Some(node) = node_for_tests("speech_network_policy") else {
@@ -251,7 +251,7 @@ async fn real_host_speech_retains_core_network_policy_before_provider_calls() {
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let server = MockServer::start().await;
     let tool = SpeechTool::new(
-        Some(CodewhaleClient::new(&config(&server.uri(), false)).unwrap()),
+        Some(CodingAssistantClient::new(&config(&server.uri(), false)).unwrap()),
         None,
     );
     for decision in [Decision::Deny, Decision::Prompt] {

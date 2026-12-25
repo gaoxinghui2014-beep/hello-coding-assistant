@@ -55,7 +55,7 @@ impl OpenSandboxBackend {
     /// `Authorization: Bearer <key>` when set. `timeout_secs` controls the
     /// HTTP request timeout.
     pub fn new(base_url: String, api_key: Option<String>, timeout_secs: u64) -> Result<Self> {
-        let client = codewhale_release::tls::reqwest_client_builder()
+        let client = coding_assistant_release::tls::reqwest_client_builder()
             .timeout(Duration::from_secs(timeout_secs))
             .build()
             .context("failed to construct HTTP client for OpenSandbox backend")?;
@@ -97,7 +97,7 @@ impl SandboxBackend for OpenSandboxBackend {
             .context("Failed to reach OpenSandbox endpoint")?;
 
         let status = response.status();
-        let body = codewhale_release::read_http_response(response, RESPONSE_MAX_BYTES)
+        let body = coding_assistant_release::read_http_response(response, RESPONSE_MAX_BYTES)
             .await
             .context("Failed to read OpenSandbox response")?;
         if !status.is_success() {

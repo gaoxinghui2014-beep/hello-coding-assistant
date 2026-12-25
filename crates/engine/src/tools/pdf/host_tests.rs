@@ -4,8 +4,8 @@ use super::*;
 use crate::extension_host::test_support::node_for_tests;
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
 use crate::tools::spec::{ToolContext, ToolResult, ToolSpec};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::sync::Arc;
 
 fn context(root: &Path, host: bool) -> ToolContext {
@@ -17,7 +17,7 @@ fn context(root: &Path, host: bool) -> ToolContext {
 }
 fn new_manager(node: PathBuf, root: &Path) -> Arc<ExtensionHostManager> {
     Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(root.join("host")),
         ..ExtensionHostOptions::default()
@@ -45,7 +45,7 @@ fn pdf_host_is_independent_and_defaults_to_rust() {
     let mut flags = Features::with_defaults();
     assert!(!flags.enabled(Feature::PdfHost));
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("pdf_host"),
+        coding_assistant_runtime::features::feature_from_key("pdf_host"),
         Some(Feature::PdfHost)
     );
     flags.enable(Feature::PdfHost);
@@ -113,7 +113,7 @@ async fn real_host_pdf_matches_default_stdout_page_arguments_and_faults() {
         .await,
         Err(PdfTextError::BinaryUnavailable)
     );
-    assert!(!codewhale_plugins::activation::extension_host_policy_enabled());
+    assert!(!coding_assistant_plugins::activation::extension_host_policy_enabled());
     manager.shutdown().await;
 }
 

@@ -245,7 +245,7 @@ fn budget_partial_handback_is_bounded_and_keeps_unknown_usage_honest() {
     ));
     let result = budget_partial_result(
         snapshot,
-        Some(codewhale_protocol::agent_run::AgentLimitKind::WallTime),
+        Some(coding_assistant_protocol::agent_run::AgentLimitKind::WallTime),
         "child wall-time budget exhausted",
         None,
         str::to_owned,
@@ -473,7 +473,7 @@ async fn root_fork_of_depth_two_leaf_cannot_regain_a_generation() {
     runtime.cancel_token.cancel();
     let mut guard = manager.write().await;
     let (canonical, directory) =
-        codewhale_util::workspace_dir::open_workspace_directory(tmp.path()).unwrap();
+        coding_assistant_util::workspace_dir::open_workspace_directory(tmp.path()).unwrap();
     guard
         .admit_coordination_workspace(tmp.path().to_path_buf(), canonical, Arc::new(directory))
         .unwrap();

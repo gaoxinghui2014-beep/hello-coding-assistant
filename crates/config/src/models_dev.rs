@@ -1,6 +1,6 @@
 //! Models.dev catalog schema and helpers.
 //!
-//! Models.dev is the upstream taxonomy CodeWhale should use for model facts,
+//! Models.dev is the upstream taxonomy Coding Assistant should use for model facts,
 //! provider offerings, pricing, limits, and capabilities. This module is
 //! intentionally network-free: callers provide JSON from a bundled snapshot,
 //! live refresh, or tests. Runtime fetch/cache policy belongs above this layer.
@@ -10,7 +10,7 @@
 //! - `providers.*.models` are provider-scoped wire offerings.
 //!
 //! A provider row may inline inherited facts without exposing a canonical
-//! `canonical_model_id` or legacy `base_model` link. CodeWhale must preserve that
+//! `canonical_model_id` or legacy `base_model` link. Coding Assistant must preserve that
 //! distinction instead of inferring canonical ownership from wire IDs or prefixes.
 
 use std::collections::BTreeMap;
@@ -309,7 +309,7 @@ pub struct ModelsDevProviderModel {
     pub release_date: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_updated: Option<String>,
-    /// Whether this is the provider's default model in a CodeWhale snapshot.
+    /// Whether this is the provider's default model in a Coding Assistant snapshot.
     #[serde(default, alias = "default")]
     pub default_for_provider: bool,
     /// Whether attachments are accepted.

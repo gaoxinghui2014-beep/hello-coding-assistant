@@ -31,9 +31,9 @@
 
 ## 这些片段遵守的隔离规则
 
-1. `env -i` 清空继承来的环境，所以你周围的 `HOME`、`CODEWHALE_HOME` 和 `*_API_KEY` 值不会被带进来。
+1. `env -i` 清空继承来的环境，所以你周围的 `HOME`、`CODING_ASSISTANT_HOME` 和 `*_API_KEY` 值不会被带进来。
    只有显式列在 `env` 行上的变量才会存活。
-2. 只有 `CODEWHALE_HOME` 指向该任务专用的一次性目录，因此 Codewhale 配置、会话，以及随包安装的
+2. 只有 `CODING_ASSISTANT_HOME` 指向该任务专用的一次性目录，因此 Coding Assistant 配置、会话，以及随包安装的
    技能都落在临时状态里。`HOME` 被有意留空；冒烟运行绝不会改用它。
 3. 凭据变量名由你自己指定（`CW_SMOKE_CRED_VAR`）。不会从提供商那里猜测任何东西。
 4. 隔离出的子进程在关闭回显的情况下读取密钥，在 `EXIT`、`INT`、`HUP` 或 `TERM` 时恢复先前的终端
@@ -45,14 +45,14 @@
 ## 第 1 步——创建一次性状态（两次运行都要）
 
 ```sh
-CW_SMOKE_CODEWHALE_HOME="$(mktemp -d)" || exit 1
-mkdir -p "$CW_SMOKE_CODEWHALE_HOME/tmp"
-echo "scratch Codewhale state: $CW_SMOKE_CODEWHALE_HOME"
+CW_SMOKE_CODING_ASSISTANT_HOME="$(mktemp -d)" || exit 1
+mkdir -p "$CW_SMOKE_CODING_ASSISTANT_HOME/tmp"
+echo "scratch Coding Assistant state: $CW_SMOKE_CODING_ASSISTANT_HOME"
 ```
 
 ## 第 2 步——指定凭据变量
 
-`CW_SMOKE_CRED_VAR` 必须是提供商所期望的那个变量名。Codewhale 为 Moonshot/Kimi 路由读取
+`CW_SMOKE_CRED_VAR` 必须是提供商所期望的那个变量名。Coding Assistant 为 Moonshot/Kimi 路由读取
 `MOONSHOT_API_KEY`（或 `KIMI_API_KEY`），为 DeepSeek 路由读取 `DEEPSEEK_API_KEY`。
 
 ```sh
@@ -77,8 +77,8 @@ CW_SMOKE_PROMPT="Reply with exactly: SMOKE OK"
 
 env -i \
   PATH="$PATH" \
-  TMPDIR="$CW_SMOKE_CODEWHALE_HOME/tmp" \
-  CODEWHALE_HOME="$CW_SMOKE_CODEWHALE_HOME" \
+  TMPDIR="$CW_SMOKE_CODING_ASSISTANT_HOME/tmp" \
+  CODING_ASSISTANT_HOME="$CW_SMOKE_CODING_ASSISTANT_HOME" \
   CW_SMOKE_CRED_VAR="$CW_SMOKE_CRED_VAR" \
   sh -c '
     CW_SMOKE_STTY_STATE="$(stty -g)" || exit 1
@@ -103,7 +103,7 @@ env -i \
 
     export "$CW_SMOKE_CRED_VAR=$CW_SMOKE_CRED"
     unset CW_SMOKE_CRED
-    exec codewhale exec \
+    exec coding-assistant exec \
       --provider "$1" --model "$2" --reasoning-effort "$3" --no-tools --json "$4"
   ' sh "$CW_SMOKE_PROVIDER" "$CW_SMOKE_MODEL" "$CW_SMOKE_EFFORT" "$CW_SMOKE_PROMPT"
 ```
@@ -129,7 +129,7 @@ CW_SMOKE_MODEL="deepseek-v4-pro"
 替换掉 `exec` 那一行）：
 
 ```sh
-    exec codewhale exec --auto --max-turns 3 \
+    exec coding-assistant exec --auto --max-turns 3 \
       --output-format stream-json \
       --provider "$1" --model "$2" --reasoning-effort "$3" "$4"
 ```
@@ -155,7 +155,7 @@ CW_SMOKE_MODEL="deepseek-v4-pro"
 | `reasoning_tokens` | 当回执报告推理时出现；缺失可能反映模型/提供商行为、配置，或 harness 的遗漏，需要旁证 |
 | `tool_catalog_sha256` | 当提供了工具表面（tool surface）时出现 |
 | `approval_posture` | 上面的 `--auto` 命令应为 `auto_tools` |
-| `sandbox_posture` | 沙箱策略及其执行情况：`--auto` 默认是 Full Access；受限策略会标明 `local OS sandbox applied` 或 `policy only; no execution sandbox available`；外部执行后端会标明文件系统/网络隔离未经 Codewhale 验证 |
+| `sandbox_posture` | 沙箱策略及其执行情况：`--auto` 默认是 Full Access；受限策略会标明 `local OS sandbox applied` 或 `policy only; no execution sandbox available`；外部执行后端会标明文件系统/网络隔离未经 Coding Assistant 验证 |
 | `duration_ms`、`input_tokens`、`output_tokens` | 一次完成的运行中会出现 |
 
 报告回执字段。**不要**粘贴凭据、密钥文件，或提供商的原始错误正文
@@ -164,8 +164,8 @@ CW_SMOKE_MODEL="deepseek-v4-pro"
 ## 第 6 步——清理
 
 ```sh
-rm -rf "$CW_SMOKE_CODEWHALE_HOME"
-unset CW_SMOKE_CODEWHALE_HOME CW_SMOKE_CRED_VAR \
+rm -rf "$CW_SMOKE_CODING_ASSISTANT_HOME"
+unset CW_SMOKE_CODING_ASSISTANT_HOME CW_SMOKE_CRED_VAR \
       CW_SMOKE_PROVIDER CW_SMOKE_MODEL CW_SMOKE_EFFORT CW_SMOKE_PROMPT
 ```
 

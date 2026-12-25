@@ -127,7 +127,7 @@ pub struct ToolArtifactContext<'a> {
 
 /// The stable ref id for a workspace file path.
 pub fn file_artifact_id(path: &str) -> String {
-    let digest = codewhale_runtime::hashing::sha256_hex(path.as_bytes());
+    let digest = coding_assistant_runtime::hashing::sha256_hex(path.as_bytes());
     format!("file_{}", &digest[..32])
 }
 
@@ -146,7 +146,7 @@ pub fn is_sha256_hex(value: &str) -> bool {
 pub fn confined_workspace_path(workspace_roots: &[PathBuf], raw: &str) -> Option<String> {
     let rel = workspace_roots
         .iter()
-        .find_map(|root| codewhale_snapshot::workspace_relative_path(root, raw))?;
+        .find_map(|root| coding_assistant_snapshot::workspace_relative_path(root, raw))?;
     relative_display(&rel)
 }
 
@@ -156,7 +156,7 @@ fn relative_display(rel: &Path) -> Option<String> {
         let Component::Normal(name) = component else {
             return None;
         };
-        if codewhale_util::git_metadata::is_git_metadata_name(name) {
+        if coding_assistant_util::git_metadata::is_git_metadata_name(name) {
             return None;
         }
         parts.push(name.to_str()?);
@@ -178,7 +178,7 @@ pub fn confined_session_artifact_path(raw: &str) -> Option<String> {
     display
         .split('/')
         .next()
-        .is_some_and(|first| first == codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME)
+        .is_some_and(|first| first == coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME)
         .then_some(display)
 }
 
@@ -244,7 +244,7 @@ pub fn artifact_refs_from_tool_metadata(
     // turn — never from the tool's result metadata, which a tool controls.
     let restore_snapshot_id = context
         .restore_snapshot_id
-        .filter(|id| codewhale_snapshot::SnapshotId::is_well_formed(id))
+        .filter(|id| coding_assistant_snapshot::SnapshotId::is_well_formed(id))
         .map(str::to_owned);
 
     if let Some(mutation) = metadata.get("mutation") {
@@ -318,7 +318,7 @@ pub fn artifact_refs_from_tool_metadata(
         metadata
             .get("artifact_session_id")
             .and_then(Value::as_str)
-            .filter(|id| codewhale_runtime::artifacts::is_valid_session_id(id)),
+            .filter(|id| coding_assistant_runtime::artifacts::is_valid_session_id(id)),
         metadata
             .get("artifact_relative_path")
             .and_then(Value::as_str)
@@ -356,7 +356,7 @@ pub fn artifact_refs_from_tool_metadata(
         let Some(session_id) = media
             .get("session_id")
             .and_then(Value::as_str)
-            .filter(|id| codewhale_runtime::artifacts::is_valid_session_id(id))
+            .filter(|id| coding_assistant_runtime::artifacts::is_valid_session_id(id))
         else {
             continue;
         };
@@ -365,7 +365,7 @@ pub fn artifact_refs_from_tool_metadata(
             TurnArtifactKind::Media,
             format!(
                 "{}/{handle}.image",
-                codewhale_runtime::artifacts::ARTIFACTS_DIR_NAME
+                coding_assistant_runtime::artifacts::ARTIFACTS_DIR_NAME
             ),
             TurnArtifactSource::ToolMedia,
         );
@@ -500,11 +500,11 @@ pub struct WorkspaceDelta {
 /// pre-turn restore point recorded on the turn, which file-revert accepts
 /// for this thread.
 pub fn delta_refs(
-    delta: &codewhale_snapshot::SnapshotDelta,
+    delta: &coding_assistant_snapshot::SnapshotDelta,
     restore_snapshot_id: Option<&str>,
     recorded_at: DateTime<Utc>,
 ) -> Vec<TurnArtifactRef> {
-    use codewhale_snapshot::DeltaChange;
+    use coding_assistant_snapshot::DeltaChange;
     delta
         .entries
         .iter()
@@ -692,7 +692,7 @@ mod tests {
     #[test]
     fn mutation_receipt_yields_confined_file_refs_with_written_facts() {
         let workspace = tempfile::tempdir().unwrap();
-        let digest = codewhale_runtime::hashing::sha256_hex(b"new\n");
+        let digest = coding_assistant_runtime::hashing::sha256_hex(b"new\n");
         let absolute = workspace.path().join("src/abs.rs");
         let metadata = json!({
             "mutation": {
@@ -780,7 +780,7 @@ mod tests {
     #[test]
     fn spill_and_media_receipts_yield_session_refs_and_forgeries_yield_none() {
         let workspace = tempfile::tempdir().unwrap();
-        let digest = codewhale_runtime::hashing::sha256_hex(b"output");
+        let digest = coding_assistant_runtime::hashing::sha256_hex(b"output");
         let handle = format!("art_image_{digest}");
         let metadata = json!({
             "artifact_id": "art_call_1",

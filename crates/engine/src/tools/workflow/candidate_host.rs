@@ -1,4 +1,4 @@
-use codewhale_workflow_py::{DriverError, TaskRequest};
+use coding_assistant_workflow_py::{DriverError, TaskRequest};
 use serde_json::Value;
 
 use super::{IrWorkflowRunStatus, SubAgentWorkflowDriver};

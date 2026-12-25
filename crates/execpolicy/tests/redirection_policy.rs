@@ -1,4 +1,4 @@
-use codewhale_execpolicy::{
+use coding_assistant_execpolicy::{
     AskForApproval, ExecApprovalRequirement, ExecPolicyContext, ExecPolicyEngine, PermissionAction,
     Ruleset, ToolAskRule,
     command_safety::{SafetyLevel, analyze_command},

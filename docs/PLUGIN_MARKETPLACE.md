@@ -2,17 +2,17 @@
 
 > 阅读简体中文版：[zh_hans/PLUGIN_MARKETPLACE.md](zh_hans/PLUGIN_MARKETPLACE.md)
 
-Codewhale includes an offline snapshot of the `codewhale` catalog in the same
+Coding Assistant includes an offline snapshot of the `coding-assistant` catalog in the same
 marketplace store consumed by the terminal screen, recommendations, and
-Runtime API. Browse the [public first-party marketplace](https://github.com/codewhale-hq/codewhale-plugin-marketplace)
+Runtime API. Browse the [public first-party marketplace](https://github.com/coding-assistant-hq/coding-assistant-plugin-marketplace)
 for current entries and their prerequisites. Its contents can be newer than
 the snapshot in your installed CLI. Browsing a catalog does not fetch or
 execute a plugin.
 
 ```text
 /plugin marketplace list
-/plugin marketplace show codewhale
-/plugin marketplace install codewhale whalewiki
+/plugin marketplace show coding-assistant
+/plugin marketplace install coding-assistant whalewiki
 /plugin show whalewiki
 /plugin trust whalewiki
 ```
@@ -24,7 +24,7 @@ uses the existing size-limited, traversal-safe installer and starts disabled
 and untrusted. An update with changed bytes requires review again. Official
 catalog provenance grants no execution or network permission. Removing the
 catalog persists the choice and leaves installed plugins untouched; a locally
-added catalog named `codewhale` takes precedence over the bundled snapshot.
+added catalog named `coding-assistant` takes precedence over the bundled snapshot.
 
 The bundle source uses a gzip tarball URL with `#path=plugins/whalewiki` (or
 `#path=skills`). The fragment selects exactly one bundle inside the shared
@@ -36,20 +36,20 @@ so `/plugin update` retains the same bundle selector and reviewed revision.
 ## Catalog freshness and pinned installs
 
 The bundled catalog is a build-time snapshot and can trail the public
-marketplace. Use `/plugin marketplace show codewhale` to inspect the catalog
+marketplace. Use `/plugin marketplace show coding-assistant` to inspect the catalog
 your session actually has.
 
 It does not poll the public repository. To use a separately reviewed catalog revision, obtain a local copy
 of the public marketplace, inspect its changes, then add its local document:
 
 ```text
-/plugin marketplace add codewhale /absolute/path/codewhale-plugin-marketplace/marketplace.json
-/plugin marketplace show codewhale
+/plugin marketplace add coding-assistant /absolute/path/coding-assistant-plugin-marketplace/marketplace.json
+/plugin marketplace show coding-assistant
 ```
 
-Re-adding the same document refreshes its saved contents. If `codewhale` already
+Re-adding the same document refreshes its saved contents. If `coding-assistant` already
 names a different local source, remove that catalog first with
-`/plugin marketplace remove codewhale`, then add the intended document. Catalog
+`/plugin marketplace remove coding-assistant`, then add the intended document. Catalog
 removal does not remove installed plugins or change their trust.
 
 Repository entries in the bundled snapshot pin an immutable marketplace commit.
@@ -61,7 +61,7 @@ select a new source from a refreshed catalog.
 
 ### Changing an installed pin
 
-For a user-scope bundle installed by Codewhale, retain its original source and
+For a user-scope bundle installed by Coding Assistant, retain its original source and
 any local changes before replacing it: uninstall deletes the installed copy.
 After refreshing and reviewing the catalog, this example selects its current
 WhaleWiki entry:
@@ -70,7 +70,7 @@ WhaleWiki entry:
 /plugin show whalewiki
 /plugin disable whalewiki
 /plugin uninstall whalewiki
-/plugin marketplace install codewhale whalewiki
+/plugin marketplace install coding-assistant whalewiki
 /plugin trust whalewiki
 ```
 
@@ -83,28 +83,28 @@ silently inherit an earlier receipt.
 
 ## Computer Use across versions
 
-Current Codewhale installs `computer-use` from the catalog as an ordinary user
+Current Coding Assistant installs `computer-use` from the catalog as an ordinary user
 plugin, then reviews, trusts, and enables it. It no longer creates or discovers
 an embedded built-in copy; any old built-in snapshots and receipts remain
 intact, and a built-in receipt cannot authorize a downloaded bundle.
 
 Older CLI releases (such as `v0.10.2`) embedded an older built-in copy of
 Computer Use. On those older releases, follow the
-[direct MCP setup](https://github.com/codewhale-hq/codewhale-cu-plugin#codewhale-cli-setup)
-(disabling any enabled built-in first) or upgrade Codewhale to install the
+[direct MCP setup](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin#coding-assistant-cli-setup)
+(disabling any enabled built-in first) or upgrade Coding Assistant to install the
 catalog bundle. Built-in bundles cannot be updated or uninstalled through the
 user-plugin commands.
 
-Computer Use has its own [published releases](https://github.com/codewhale-hq/codewhale-cu-plugin/releases)
-and [contribution guide](https://github.com/codewhale-hq/codewhale-cu-plugin/blob/main/CONTRIBUTING.md).
+Computer Use has its own [published releases](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin/releases)
+and [contribution guide](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin/blob/main/CONTRIBUTING.md).
 Install the native Mac helper separately using the
-[setup guide](https://codewhale.net/computer-use) for system permissions and
+[setup guide](https://coding-assistant.net/computer-use) for system permissions and
 Pause/Stop controls. A helper release, a plugin bundle and an Engine release
 have separate versions; their presence alone does not qualify a combination.
 
 ## Chromewhale
 
-Chromewhale (listed as "Codewhale for Chrome") is in the catalog bundled with
+Chromewhale (listed as "Coding Assistant for Chrome") is in the catalog bundled with
 Core from marketplace revision `ae3dd22` on, where its checks pass on macOS,
 Linux and Windows. It is a developer preview: installing the plugin does not
 install the browser side, so you load its bundled Chrome extension unpacked
@@ -116,10 +116,10 @@ until you review it.
 
 | Content | Authoritative source | Copies to check |
 | --- | --- | --- |
-| Catalog, WhaleWiki, Whalesong, Cloudflare Docs | `codewhale-hq/codewhale-plugin-marketplace` | Core catalog snapshot |
+| Catalog, WhaleWiki, Whalesong, Cloudflare Docs | `coding-assistant-hq/coding-assistant-plugin-marketplace` | Core catalog snapshot |
 | Six starter skills | Engine `crates/skills/assets/skills` | Shared marketplace copies listed in `skills/upstream.json` |
 | Optional skills | Marketplace `skills/` and plugin skill directories | Engine marketplace catalog snapshot |
-| Computer Use | `codewhale-hq/codewhale-cu-plugin` | Versioned release archive and checksum in the catalog; no current runtime mirror |
+| Computer Use | `coding-assistant-hq/coding-assistant-cu-plugin` | Versioned release archive and checksum in the catalog; no current runtime mirror |
 
 The `Marketplace connection` workflow validates the exact catalog revision on
 catalog changes. Its weekly and manual runs compare the current public
@@ -131,10 +131,10 @@ For each intentional update, review the upstream diff, synchronize the
 source-owned copies, and run the marketplace checks:
 
 ```sh
-# From codewhale-plugin-marketplace, with sibling source checkouts:
+# From coding-assistant-plugin-marketplace, with sibling source checkouts:
 # After committing canonical skill changes, when intentionally updating skills:
 npm run sync:skills
-npm run check -- --core ../codewhale
+npm run check -- --core ../coding-assistant
 npm test && npm run check:web
 ```
 
@@ -142,9 +142,9 @@ Commit the reviewed marketplace changes, then update Core from that committed
 revision (the generator never copies an uncommitted marketplace document):
 
 ```sh
-# From codewhale:
-python3 scripts/sync-marketplace.py --marketplace ../codewhale-plugin-marketplace
-python3 scripts/sync-marketplace.py --marketplace ../codewhale-plugin-marketplace --check
+# From coding-assistant:
+python3 scripts/sync-marketplace.py --marketplace ../coding-assistant-plugin-marketplace
+python3 scripts/sync-marketplace.py --marketplace ../coding-assistant-plugin-marketplace --check
 npm test && npm run check:web
 ```
 

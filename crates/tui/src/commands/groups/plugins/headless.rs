@@ -3,22 +3,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Result, anyhow, bail};
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::host_services::{
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::host_services::{
     AgentPosture, PersonVia, PluginApprover, ReviewApproval, approver_label,
 };
-use codewhale_plugins::types::LoadedPlugin;
+use coding_assistant_plugins::types::LoadedPlugin;
 
 use super::render::{ReviewTextContext, escape_review_text, render_bundle_detail};
 use crate::commands::contract::{apply_named_replacements, portable_detail, resolve_message_id};
 
-const AGENT_MARK: &str = "CODEWHALE_AGENT_PROJECT";
-const AGENT_POSTURE: &str = "CODEWHALE_AGENT_POSTURE";
-const AGENT_THREAD_ID: &str = "CODEWHALE_AGENT_THREAD_ID";
-const AGENT_TURN_ID: &str = "CODEWHALE_AGENT_TURN_ID";
-const AGENT_TOOL_CALL_ID: &str = "CODEWHALE_AGENT_TOOL_CALL_ID";
+const AGENT_MARK: &str = "CODING_ASSISTANT_AGENT_PROJECT";
+const AGENT_POSTURE: &str = "CODING_ASSISTANT_AGENT_POSTURE";
+const AGENT_THREAD_ID: &str = "CODING_ASSISTANT_AGENT_THREAD_ID";
+const AGENT_TURN_ID: &str = "CODING_ASSISTANT_AGENT_TURN_ID";
+const AGENT_TOOL_CALL_ID: &str = "CODING_ASSISTANT_AGENT_TOOL_CALL_ID";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct AgentRunProvenance {
@@ -131,8 +131,8 @@ fn agent_approver(registry: &PluginRegistry, console: &dyn Console) -> Result<Pl
         return Ok(PluginApprover::CommandLine);
     }
     if let Some(env_path) = agent_project() {
-        let norm_env = codewhale_config::normalize_project_workspace(&env_path)?;
-        let norm_reg = codewhale_config::normalize_project_workspace(registry.workspace())?;
+        let norm_env = coding_assistant_config::normalize_project_workspace(&env_path)?;
+        let norm_reg = coding_assistant_config::normalize_project_workspace(registry.workspace())?;
         if norm_env != norm_reg {
             bail!(
                 "Agent environment workspace `{}` does not match current workspace `{}`",
@@ -198,7 +198,7 @@ fn review_text(
 
 fn trust_command(plugin: &LoadedPlugin) -> String {
     format!(
-        "codewhale plugins trust {} --review-token {} --yes",
+        "coding-assistant plugins trust {} --review-token {} --yes",
         shell_word(&text(plugin.name())),
         plugin.review_token()
     )
@@ -234,9 +234,9 @@ fn trust_as(
 ) -> Result<()> {
     let host_services = if let PluginApprover::Agent(ref agent) = approver {
         if let Some(env_project) = agent_project() {
-            let norm_env = codewhale_config::normalize_project_workspace(&env_project)?;
+            let norm_env = coding_assistant_config::normalize_project_workspace(&env_project)?;
             let norm_agent =
-                codewhale_config::normalize_project_workspace(Path::new(&agent.workspace))?;
+                coding_assistant_config::normalize_project_workspace(Path::new(&agent.workspace))?;
             if norm_env != norm_agent {
                 bail!(
                     "Agent approval workspace `{}` does not match environment `{}`",
@@ -264,9 +264,9 @@ fn trust_as(
 }
 
 fn installed_by_the_agent(plugin: &LoadedPlugin, project: &Path) -> Result<()> {
-    if !codewhale_plugins::install::installed_by_the_agent(&plugin.canonical_root, project) {
+    if !coding_assistant_plugins::install::installed_by_the_agent(&plugin.canonical_root, project) {
         bail!(
-            "The agent may approve only a plugin it installed with `codewhale install` from a folder inside its project, and `{}` was not installed that way. Nothing was changed; ask the person to review it.",
+            "The agent may approve only a plugin it installed with `coding-assistant install` from a folder inside its project, and `{}` was not installed that way. Nothing was changed; ask the person to review it.",
             text(plugin.name())
         );
     }
@@ -341,8 +341,8 @@ fn block_on_mutation<F: std::future::Future>(future: F) -> Result<F::Output> {
 }
 
 fn manifest_version_at(path: &Path) -> Option<String> {
-    let manifest_path = codewhale_plugins::agent_plugin::resolve_manifest_path(path)?;
-    codewhale_plugins::manifest::PluginManifest::validate_from_path(&manifest_path)
+    let manifest_path = coding_assistant_plugins::agent_plugin::resolve_manifest_path(path)?;
+    coding_assistant_plugins::manifest::PluginManifest::validate_from_path(&manifest_path)
         .ok()
         .map(|validated| validated.manifest.plugin.version)
 }
@@ -388,7 +388,7 @@ pub(crate) fn trust(
     let resolved_agent_approver = agent_approver(registry, console)?;
     let plugin = find(registry, locale, &name)?;
     let review_again = format!(
-        "run `codewhale plugins trust {}` and read the new review",
+        "run `coding-assistant plugins trust {}` and read the new review",
         shell_word(&text(&name))
     );
     let prompted = if resolved_agent_approver.agent_workspace().is_some() {
@@ -459,11 +459,11 @@ pub(crate) fn update(
     registry: &mut Arc<PluginRegistry>,
     locale: Locale,
     name: &str,
-    network: &codewhale_net::network_policy::NetworkPolicy,
+    network: &coding_assistant_net::network_policy::NetworkPolicy,
     json: bool,
     console: &mut dyn Console,
 ) -> Result<()> {
-    use codewhale_plugins::mutation::{
+    use coding_assistant_plugins::mutation::{
         PluginMutationContext, PluginMutationOutcome, PluginMutationRequest, check_network_outcome,
         execute,
     };
@@ -471,7 +471,7 @@ pub(crate) fn update(
     let selector = before.name().to_string();
     let ctx = PluginMutationContext {
         network,
-        max_size: codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        max_size: coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
     };
     let receipt = block_on_mutation(execute(
         PluginMutationRequest::Update { selector },
@@ -546,8 +546,8 @@ pub(crate) fn uninstall(
     json: bool,
     console: &mut dyn Console,
 ) -> Result<()> {
-    use codewhale_plugins::mutation::{PluginMutationContext, PluginMutationRequest, execute};
-    use codewhale_plugins::types::PluginScope;
+    use coding_assistant_plugins::mutation::{PluginMutationContext, PluginMutationRequest, execute};
+    use coding_assistant_plugins::types::PluginScope;
     let plugin = find(registry, locale, name)?.clone();
     let plugin_name = plugin.name().to_string();
     let version = plugin.manifest.plugin.version.clone();
@@ -570,10 +570,10 @@ pub(crate) fn uninstall(
             .disable(&plugin_name)
             .map_err(|error| failed(locale, &error))?;
     }
-    let network = codewhale_net::network_policy::NetworkPolicy::default();
+    let network = coding_assistant_net::network_policy::NetworkPolicy::default();
     let ctx = PluginMutationContext {
         network: &network,
-        max_size: codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        max_size: coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
     };
     let receipt = block_on_mutation(execute(
         PluginMutationRequest::Uninstall {
@@ -617,7 +617,7 @@ pub(crate) fn enable(
             );
         }
         bail!(
-            "Plugin bundle `{}` is not trusted (trust: {}), so it cannot be enabled. Review it first with `codewhale plugins trust {}`.",
+            "Plugin bundle `{}` is not trusted (trust: {}), so it cannot be enabled. Review it first with `coding-assistant plugins trust {}`.",
             text(name),
             plugin.trust_status.as_str(),
             shell_word(&text(name))

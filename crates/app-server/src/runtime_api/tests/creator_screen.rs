@@ -25,8 +25,8 @@ fn copy_dir_all(src: &Path, dst: &Path) -> Result<()> {
 
 #[tokio::test]
 async fn creator_screen_template_seat_is_admitted_and_served() -> Result<()> {
-    let _home = codewhale_engine::test_support::SealedHome::new();
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _home = coding_assistant_engine::test_support::SealedHome::new();
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let root = tempdir()?;
     let workspace = root.path().join("workspace");
     std::fs::create_dir_all(&workspace)?;
@@ -36,7 +36,7 @@ async fn creator_screen_template_seat_is_admitted_and_served() -> Result<()> {
     let (addr, handle) = spawn_plugin_api_server(root.path().to_path_buf(), workspace.clone())
         .await?
         .expect("loopback runtime server must bind");
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let installed =
         plugin_ui::install_active(&client, &base, format!("dsh:{}", src.display())).await?;
@@ -54,7 +54,7 @@ async fn creator_screen_template_seat_is_admitted_and_served() -> Result<()> {
     assert_eq!(ui["slot"], "conversation.composer.dock");
     assert_eq!(ui["dsh_slot"], "conversation.composer.dock");
     assert_eq!(ui["bridge"]["kind"], "dsh-client");
-    assert_eq!(ui["entry"], "__codewhale_dsh_bootstrap.js");
+    assert_eq!(ui["entry"], "__coding_assistant_dsh_bootstrap.js");
 
     let asset_base = ui["base"].as_str().expect("plugin ui base");
     let entry = ui["entry"].as_str().expect("plugin ui entry");

@@ -23,7 +23,7 @@
 //! call that share provider id, name and input are one entry because
 //! `execution_id` and `caller` stay out of the hash. Each message is masked
 //! whole, before search or paging, with the credential shapes and the
-//! currently configured secret values that `codewhale sessions scrub-secrets`
+//! currently configured secret values that `coding-assistant sessions scrub-secrets`
 //! uses, so a page boundary or snippet marker cannot split a credential past
 //! the mask; a bare secret absent from current configuration is not masked.
 //! A `/fork` starts a new session namespace, so the fork cannot read the
@@ -33,7 +33,7 @@ use std::io::{self, Read};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 
-use codewhale_models::{ContentBlock, Message};
+use coding_assistant_models::{ContentBlock, Message};
 use sha2::{Digest, Sha256};
 
 pub const TRANSFER_DIR_NAME: &str = "artifacts";
@@ -306,10 +306,10 @@ fn is_transfer_snapshot(name: &str) -> bool {
 }
 
 fn snapshot_dir(session_id: &str) -> Option<std::path::PathBuf> {
-    if !codewhale_runtime::artifacts::is_valid_session_id(session_id) {
+    if !coding_assistant_runtime::artifacts::is_valid_session_id(session_id) {
         return None;
     }
-    codewhale_runtime::artifacts::artifact_sessions_root()
+    coding_assistant_runtime::artifacts::artifact_sessions_root()
         .map(|root| root.join(session_id).join(TRANSFER_DIR_NAME))
 }
 
@@ -355,7 +355,7 @@ fn list_snapshots(session_id: &str) -> io::Result<(Vec<Snapshot>, bool)> {
 
 fn read_snapshot(session_id: &str, name: &str) -> io::Result<Vec<Message>> {
     let relative = Path::new(TRANSFER_DIR_NAME).join(name);
-    let file = codewhale_runtime::artifacts::open_session_relative(session_id, &relative, false)?;
+    let file = coding_assistant_runtime::artifacts::open_session_relative(session_id, &relative, false)?;
     let mut body = Vec::new();
     file.open_file()?.read_to_end(&mut body)?;
     serde_json::from_slice::<Vec<Message>>(&body).map_err(io::Error::other)

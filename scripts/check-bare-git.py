@@ -4,10 +4,10 @@
 Repository config can make even a read such as `git status` run a program the
 workspace chose (core.fsmonitor, clean and smudge filters, hooks), and a bare
 command hands that program the parent's whole environment. Every product git
-spawn therefore starts from `codewhale_dependencies::Git` (`command`,
+spawn therefore starts from `coding_assistant_dependencies::Git` (`command`,
 `review_base`, `review_command`, `status_command`, `workspace_command`), which
 scrubs the environment and disables those helpers. Crates below that owner
-receive their command from the caller (see `codewhale_lane::set_git_command`).
+receive their command from the caller (see `coding_assistant_lane::set_git_command`).
 
 Test code is exempt, and it is found structurally, never by file name: a file
 under a `tests` or `benches` directory, a file only reachable through
@@ -348,7 +348,7 @@ def main() -> int:
     if violations:
         print(
             'bare Command::new("git") in product code (start from '
-            "codewhale_dependencies::Git instead):",
+            "coding_assistant_dependencies::Git instead):",
             file=sys.stderr,
         )
         for violation in violations:

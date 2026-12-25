@@ -9,10 +9,10 @@ use anyhow::{Context, Result, bail};
 use reqwest::header::{HeaderName, HeaderValue};
 use serde_json::{Value, json};
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 use super::wire::read_bounded_response_bytes;
-use super::{CodewhaleClient, api_url, responses_api_url};
+use super::{CodingAssistantClient, api_url, responses_api_url};
 
 mod zai;
 
@@ -20,7 +20,7 @@ mod kimi;
 
 #[derive(Clone)]
 pub struct ProviderNativeSearchClient {
-    pub(super) inner: CodewhaleClient,
+    pub(super) inner: CodingAssistantClient,
 }
 
 #[derive(Clone)]
@@ -62,7 +62,7 @@ const NATIVE_SEARCH_MAX_OUTPUT_TOKENS: u32 = 8_192;
 
 impl ProviderNativeSearchClient {
     #[must_use]
-    pub fn new(inner: CodewhaleClient) -> Option<Self> {
+    pub fn new(inner: CodingAssistantClient) -> Option<Self> {
         matches!(
             inner.api_provider,
             ProviderKind::Openai
@@ -163,7 +163,7 @@ impl ProviderNativeSearchClient {
         request: &ProviderNativeSearchRequest,
     ) -> Result<ProviderNativeSearchResponse> {
         // This adapter performs model-backed inference directly instead of
-        // calling `CodewhaleClient::create_message*`. It must therefore join
+        // calling `CodingAssistantClient::create_message*`. It must therefore join
         // the same attached-run ownership boundary explicitly. The guard is
         // retained through response decode so a relay writer cannot start
         // while this result is still able to feed the interactive turn.
@@ -222,12 +222,12 @@ impl ProviderNativeSearchClient {
             ProviderKind::Openai | ProviderKind::Xai | ProviderKind::ModelstudioTokenPlan => {
                 responses_api_url(
                     &self.inner.base_url,
-                    codewhale_config::responses_dialect::ResponsesPathPolicy::VersionedResponses,
+                    coding_assistant_config::responses_dialect::ResponsesPathPolicy::VersionedResponses,
                 )
             }
             ProviderKind::Deepseek => responses_api_url(
                 &self.inner.base_url,
-                codewhale_config::responses_dialect::bound_responses_path(
+                coding_assistant_config::responses_dialect::bound_responses_path(
                     ProviderKind::Deepseek,
                     &self.inner.base_url,
                 ),
@@ -549,7 +549,7 @@ pub(crate) struct SearchRefused;
 
 fn parse_deepseek_messages_search(payload: &Value) -> Result<ProviderNativeSearchResponse> {
     let stop = payload["stop_reason"].as_str();
-    if codewhale_models::is_refusal_stop_reason(stop) || payload["refusal"].is_string() {
+    if coding_assistant_models::is_refusal_stop_reason(stop) || payload["refusal"].is_string() {
         return Err(SearchRefused.into());
     }
     if !matches!(stop, Some("end_turn" | "max_tokens")) || !payload["error"].is_null() {
@@ -575,8 +575,8 @@ fn parse_deepseek_messages_search(payload: &Value) -> Result<ProviderNativeSearc
 }
 
 fn parse_deepseek_search(payload: &Value) -> Result<ProviderNativeSearchResponse> {
-    if codewhale_models::is_refusal_stop_reason(payload["incomplete_details"]["reason"].as_str())
-        || codewhale_models::is_refusal_stop_reason(payload["error"]["code"].as_str())
+    if coding_assistant_models::is_refusal_stop_reason(payload["incomplete_details"]["reason"].as_str())
+        || coding_assistant_models::is_refusal_stop_reason(payload["error"]["code"].as_str())
         || payload["refusal"].is_string()
     {
         return Err(SearchRefused.into());
@@ -899,7 +899,7 @@ fn joined_answer(parts: Vec<String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+    use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
     use wiremock::matchers::{body_partial_json, header, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -953,7 +953,7 @@ mod tests {
             __cw_config_init_0_value.runtime_thread_inference_unrelated = __cw_config_init_0_3;
             __cw_config_init_0_value
         };
-        ProviderNativeSearchClient::new(CodewhaleClient::new(&config).expect("test xAI client"))
+        ProviderNativeSearchClient::new(CodingAssistantClient::new(&config).expect("test xAI client"))
             .expect("xAI native adapter")
     }
 
@@ -1124,7 +1124,7 @@ mod tests {
             __cw_config_init_1_value.providers = __cw_config_init_1_1;
             __cw_config_init_1_value
         };
-        ProviderNativeSearchClient::new(CodewhaleClient::new(&config).expect("Anthropic client"))
+        ProviderNativeSearchClient::new(CodingAssistantClient::new(&config).expect("Anthropic client"))
             .expect("Anthropic native adapter")
     }
 
@@ -1261,14 +1261,14 @@ mod tests {
                     "type": "web_search_call",
                     "action": {
                         "type": "open_page",
-                        "url": "https://github.com/codewhale-hq/Codewhale"
+                        "url": "https://github.com/coding-assistant-hq/CodingAssistant"
                     }
                 },
                 {
                     "type": "message",
                     "content": [{
                         "type": "output_text",
-                        "text": "Official repository: https://github.com/codewhale-hq/Codewhale",
+                        "text": "Official repository: https://github.com/coding-assistant-hq/CodingAssistant",
                         "annotations": []
                     }]
                 }
@@ -1279,12 +1279,12 @@ mod tests {
 
         assert_eq!(
             parsed.answer.as_deref(),
-            Some("Official repository: https://github.com/codewhale-hq/Codewhale")
+            Some("Official repository: https://github.com/coding-assistant-hq/CodingAssistant")
         );
         assert_eq!(parsed.citations.len(), 1);
         assert_eq!(
             parsed.citations[0].url,
-            "https://github.com/codewhale-hq/Codewhale"
+            "https://github.com/coding-assistant-hq/CodingAssistant"
         );
     }
 
@@ -1422,7 +1422,7 @@ mod tests {
             __cw_config_init_2_value.providers = __cw_config_init_2_1;
             __cw_config_init_2_value
         };
-        let inner = CodewhaleClient::new(&config).expect("test xAI client");
+        let inner = CodingAssistantClient::new(&config).expect("test xAI client");
         let client = ProviderNativeSearchClient::new(inner).expect("xAI native adapter");
         let cache_identity = client.cache_identity();
         assert!(cache_identity.contains("provider-native://xai/"));
@@ -1477,7 +1477,7 @@ mod tests {
             __cw_config_init_3_value.providers = __cw_config_init_3_1;
             __cw_config_init_3_value
         };
-        let inner = CodewhaleClient::new(&config).expect("test ModelStudio client");
+        let inner = CodingAssistantClient::new(&config).expect("test ModelStudio client");
         let client = ProviderNativeSearchClient::new(inner).expect("Qwen native adapter");
 
         let response = client.search(&request()).await.expect("native search");
@@ -1538,7 +1538,7 @@ mod tests {
             __cw_config_init_4_value.providers = __cw_config_init_4_1;
             __cw_config_init_4_value
         };
-        let inner = CodewhaleClient::new(&config).expect("test DeepSeek client");
+        let inner = CodingAssistantClient::new(&config).expect("test DeepSeek client");
         let client = ProviderNativeSearchClient::new(inner).expect("DeepSeek native adapter");
 
         let response = client

@@ -23,7 +23,7 @@
 use serde::Serialize;
 
 use crate::session_manager::SavedSession;
-use codewhale_models::ContentBlock;
+use coding_assistant_models::ContentBlock;
 
 /// Most entries a peek carries. The dashboard shows a tail, so this is "the
 /// last N exchanges", which is what a peek is for.
@@ -138,7 +138,7 @@ pub fn build_peek(session: &SavedSession, max_entries: usize) -> SessionPeek {
 
 fn entry_for_message(
     default_kind: PeekEntryKind,
-    message: &codewhale_models::Message,
+    message: &coding_assistant_models::Message,
 ) -> PeekEntry {
     let mut kind = default_kind;
     let mut parts: Vec<String> = Vec::new();
@@ -227,7 +227,7 @@ pub const REDACTED_PLACEHOLDER: &str = "[redacted]";
 
 /// Mask credential-shaped substrings.
 ///
-/// The shared export sanitizer ([`codewhale_sanitize::sanitize::sanitize_text`],
+/// The shared export sanitizer ([`coding_assistant_sanitize::sanitize::sanitize_text`],
 /// also used by `/export`) runs first: it covers `Bearer <token>`, JWTs,
 /// URL credentials, PEM blocks, and quoted JSON/TOML keyed secrets. A
 /// token-level pass then masks the extra bare prefixes (AWS, Google, Hugging
@@ -235,7 +235,7 @@ pub const REDACTED_PLACEHOLDER: &str = "[redacted]";
 /// peek line is cheap; leaking a key over a LAN is not.
 #[must_use]
 pub fn redact(text: &str) -> (String, bool) {
-    let sanitized = codewhale_sanitize::sanitize::sanitize_text(text);
+    let sanitized = coding_assistant_sanitize::sanitize::sanitize_text(text);
     // The sanitizer also strips control bytes and normalises URLs, so compare
     // placeholder counts rather than bytes to decide whether it redacted.
     let mut redacted = redaction_marks(&sanitized) > redaction_marks(text);
@@ -340,8 +340,8 @@ fn mask_assignment(token: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::session_manager::create_saved_session_with_id_and_mode;
-    use codewhale_models::Message;
-    use codewhale_models::Role;
+    use coding_assistant_models::Message;
+    use coding_assistant_models::Role;
 
     fn text_block(text: &str) -> ContentBlock {
         ContentBlock::Text {
@@ -579,12 +579,12 @@ mod tests {
             assert_eq!(peek.entries[0].text, "ship the release");
             for entry in &peek.entries {
                 assert!(
-                    !entry.text.contains("<codewhale:runtime_event"),
+                    !entry.text.contains("<coding-assistant:runtime_event"),
                     "{kind} leaked its envelope into a peek entry: {}",
                     entry.text
                 );
                 assert!(
-                    !entry.text.contains("[Codewhale restored"),
+                    !entry.text.contains("[Coding Assistant restored"),
                     "{kind} leaked a restore checkpoint into a peek entry: {}",
                     entry.text
                 );
@@ -614,7 +614,7 @@ mod tests {
         // its metadata carries no provenance line — which is what keeps the
         // second shape here visible even though it is block-for-block what a
         // handoff looks like.
-        let question = "why did I get <codewhale:runtime_event \
+        let question = "why did I get <coding-assistant:runtime_event \
                         kind=\"waiting_for_subagents\" visibility=\"internal\"> \
                         in my transcript?";
         let pastes = [
@@ -660,7 +660,7 @@ mod tests {
                 text_block(envelope),
                 text_block("<image path=\"/tmp/shot.png\">"),
                 ContentBlock::ImageUrl {
-                    image_url: codewhale_models::ImageUrlContent {
+                    image_url: coding_assistant_models::ImageUrlContent {
                         url: "data:image/png;base64,iVBORw0KGgo=".to_string(),
                     },
                 },

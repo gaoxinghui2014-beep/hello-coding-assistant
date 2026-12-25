@@ -5,7 +5,7 @@ In the terminal, `/mcp` (also `/mcps`) opens **Plugins → Connectors**. Enter o
 
 > 阅读简体中文版：[zh_hans/MCP.md](zh_hans/MCP.md)
 
-Everything you add to Codewhale is a plugin. An MCP server you configure is a
+Everything you add to Coding Assistant is a plugin. An MCP server you configure is a
 plugin of the kind **Connector**, and a plugin bundle can also carry connectors.
 Connectors are managed under Plugins → Connectors in the terminal and
 Customize › Connectors on the desktop. The configuration
@@ -13,7 +13,7 @@ files, sign-in and the `/mcp` commands are unchanged. "Connection" on this page
 means the live link to a server; as a product noun it is the word for a model
 provider or another agent.
 
-Codewhale can load additional tools via MCP (Model Context Protocol). MCP servers can be local stdio processes that Codewhale starts, or remote URL-based servers that speak Streamable HTTP with legacy SSE fallback.
+Coding Assistant can load additional tools via MCP (Model Context Protocol). MCP servers can be local stdio processes that Coding Assistant starts, or remote URL-based servers that speak Streamable HTTP with legacy SSE fallback.
 
 ## Version scope
 
@@ -28,7 +28,7 @@ unless overridden per server.
 The default SDK host needs a supported Node runtime (`^22.19 || >=24`);
 Bun 1.4.0 or newer is opt-in. See [plugin runtime requirements](EXTENSIONS.md).
 An MCP server's own executable, dependencies, authentication and OS requirements
-remain separate from Codewhale's transport support.
+remain separate from Coding Assistant's transport support.
 
 Browsing note:
 - `Web` is the canonical, deferred built-in browsing tool; it provides
@@ -37,9 +37,9 @@ Browsing note:
   aliases. New prompts and integrations should use `Web`.
 
 Server mode note:
-- `codewhale serve --mcp` runs the MCP stdio server.
-- `codewhale serve --http` runs the runtime HTTP/SSE API (separate mode).
-- `codewhale mcp-server` is an equivalent stdio entrypoint on the same
+- `coding-assistant serve --mcp` runs the MCP stdio server.
+- `coding-assistant serve --http` runs the runtime HTTP/SSE API (separate mode).
+- `coding-assistant mcp-server` is an equivalent stdio entrypoint on the same
   consolidated runtime.
 
 The legacy child-server aggregation proxy has been removed. `mcp-server`
@@ -56,12 +56,12 @@ revision. It also supports the explicit legacy revisions **2024-11-05**,
 Initialization never selects a modern revision; unsupported initialization
 versions fall back to 2025-11-25. Legacy callers should send
 `notifications/initialized`, but calls may proceed after a valid initialize
-response. This describes Codewhale as a server; outbound MCP client version
+response. This describes Coding Assistant as a server; outbound MCP client version
 support is configured separately.
 
 `resources/list` pages through the effective native skill instruction catalog,
 and `resources/read` returns the accepted instruction body for an exact listed
-`codewhale://skills/...` URI. Discovery follows the configured skill roots,
+`coding-assistant://skills/...` URI. Discovery follows the configured skill roots,
 precedence and workspace trust; disabled skills are omitted. Reads supply inert
 Markdown and never activate a skill. These are instruction-body resources, not
 original SKILL.md files or complete skill packages. Plugin skills, arbitrary
@@ -87,8 +87,8 @@ step. That step is discovery/readiness only:
 | --- | --- |
 | Show configured servers as `healthy` / `needs_config` / `off` | Start or connect MCP servers |
 | Report config path presence (global + project) | Write or edit `mcp.json` contents |
-| Safe static health probe (missing command/url, broken absolute path, missing bearer env) | `codewhale mcp validate`, live connect, OAuth login |
-| Point at safe on-ramps (`/mcp`, `codewhale mcp init`, `codewhale doctor`) | Install community skills, trust skills, enable plugins |
+| Safe static health probe (missing command/url, broken absolute path, missing bearer env) | `coding-assistant mcp validate`, live connect, OAuth login |
+| Point at safe on-ramps (`/mcp`, `coding-assistant mcp init`, `coding-assistant doctor`) | Install community skills, trust skills, enable plugins |
 | Share Hotbar source counts from the same skill/MCP adapters (#3399) | Bind Hotbar slots (Hotbar step / `H`) |
 | Record optional/`needs_action` setup_state without blocking first-run | Anything that spawns processes or installs packages |
 
@@ -98,7 +98,7 @@ yet, that’s fine.” Failing or incomplete configured servers surface as
 Enumeration never executes MCP/plugin commands beyond the static probe.
 Summaries redact commands, args, env, headers, and tokens.
 
-`codewhale doctor --full` reports MCP/skills/tools/plugins health with the same
+`coding-assistant doctor --full` reports MCP/skills/tools/plugins health with the same
 optional-surface intent (paths, counts, static checks) so wizard and doctor
 stay consistent.
 
@@ -144,7 +144,7 @@ staged snapshot to the current workspace's MCP pool. Disable, revoke, and other
 cross-process generation changes remove catalog entries, cancel in-flight
 operations, and terminate plugin stdio children. Source or staged-tree drift is
 fully revalidated before each dispatch/catalogue boundary and fails the next
-boundary closed; Codewhale does not continuously hash mutable trees during an
+boundary closed; Coding Assistant does not continuously hash mutable trees during an
 already-running call and therefore does not promise drift-triggered mid-call
 cancellation. MCP subscriptions are not exposed through plugin bundles. See
 [Plugin bundles](PLUGIN_BUNDLES.md) for the complete lifecycle contract.
@@ -154,36 +154,36 @@ cancellation. MCP subscriptions are not exposed through plugin bundles. See
 Create a starter MCP config at your resolved MCP path:
 
 ```bash
-codewhale mcp init
+coding-assistant mcp init
 ```
 
-`codewhale setup --mcp` performs the same MCP bootstrap alongside skills setup.
+`coding-assistant setup --mcp` performs the same MCP bootstrap alongside skills setup.
 
 Common management commands:
 
 ```bash
-codewhale mcp list
-codewhale mcp tools [server]
-codewhale mcp add <name> --command "<cmd>" --arg "<arg>"
-codewhale mcp add <name> --url "http://localhost:3000/mcp"
-codewhale mcp add <name> --url "https://example.com/mcp" --bearer-token-env-var MCP_TOKEN
-codewhale mcp login <name>
-codewhale mcp logout <name>
-codewhale mcp enable <name>
-codewhale mcp disable <name>
-codewhale mcp remove <name>
-codewhale mcp validate
+coding-assistant mcp list
+coding-assistant mcp tools [server]
+coding-assistant mcp add <name> --command "<cmd>" --arg "<arg>"
+coding-assistant mcp add <name> --url "http://localhost:3000/mcp"
+coding-assistant mcp add <name> --url "https://example.com/mcp" --bearer-token-env-var MCP_TOKEN
+coding-assistant mcp login <name>
+coding-assistant mcp logout <name>
+coding-assistant mcp enable <name>
+coding-assistant mcp disable <name>
+coding-assistant mcp remove <name>
+coding-assistant mcp validate
 ```
 
 Shell commands inspect their own process's MCP pool. In particular,
-`codewhale mcp validate` starts and connects enabled, allowed servers and reports
+`coding-assistant mcp validate` starts and connects enabled, allowed servers and reports
 connection/discovery failures; it is not a static configuration check and does
 not attach those connections to a running TUI. In the TUI, `/mcp validate`
 reports the last recorded snapshot without reconnecting; `/mcp reload` rebuilds
-that session's live pool. `codewhale doctor` is the static diagnostic path
+that session's live pool. `coding-assistant doctor` is the static diagnostic path
 unless an explicit probe is requested.
 
-`codewhale mcp logout <name>` (and `/mcp logout`) clears locally stored
+`coding-assistant mcp logout <name>` (and `/mcp logout`) clears locally stored
 OAuth credentials only — the provider may keep its standing grant. The next
 login forces the consent screen, so the authorized account/workspace can
 change; to sever the grant remotely, revoke the app from the provider's
@@ -219,7 +219,7 @@ Supported in-TUI actions:
 
 ### Suggested plugins and companion integrations
 
-`/mcp recommendations` is Codewhale's native, curated suggestions surface.
+`/mcp recommendations` is Coding Assistant's native, curated suggestions surface.
 The entries are described as product plugins, with their component type and
 provenance, but `/mcp add recommended <id>` still writes only the named MCP
 server component. Viewing recommendations never fetches, installs, trusts, or
@@ -235,21 +235,21 @@ diagnostic surfaces:
 | --- | --- | --- | --- | --- |
 | Chrome DevTools | MCP server (stdio) | `npx -y chrome-devtools-mcp@1.7.0` (`npx.cmd` on Windows) | [Official ChromeDevTools project](https://github.com/ChromeDevTools/chrome-devtools-mcp) | npm may download the pinned package when the user restarts MCP. |
 | Playwright | MCP server (stdio) | `npx -y @playwright/mcp@0.0.79 --isolated` (`npx.cmd` on Windows) | [Official Microsoft project](https://github.com/microsoft/playwright-mcp) | `--isolated` starts a fresh browser profile; npm may download the pinned package only after an explicit restart. |
-| Computer Use | First-party plugin (MCP + skill) | Install `computer-use` from the first-party catalog; updates independently | Codewhale; install, review and enable through Connectors or `/plugin` | This is the only computer-use integration Codewhale recommends. Third-party desktop-control MCPs are not listed here. |
-| Browser Use | Skill plus separately installed Python runtime | Skill/runtime release `0.13.8` | [Official browser-use project](https://github.com/browser-use/browser-use) | Optional companion: not an MCP server. Codewhale does not auto-run the upstream Skill installer or install its browser/runtime dependencies. |
-| Anthropic Sandbox Runtime | Sandbox adapter companion | `@anthropic-ai/sandbox-runtime@0.0.73` | [Official anthropic-experimental project](https://github.com/anthropic-experimental/sandbox-runtime); beta | Documentation-only adapter candidate: not an MCP server and not an active Codewhale plugin adapter. It does not replace Codewhale's sandbox policy. |
+| Computer Use | First-party plugin (MCP + skill) | Install `computer-use` from the first-party catalog; updates independently | Coding Assistant; install, review and enable through Connectors or `/plugin` | This is the only computer-use integration Coding Assistant recommends. Third-party desktop-control MCPs are not listed here. |
+| Browser Use | Skill plus separately installed Python runtime | Skill/runtime release `0.13.8` | [Official browser-use project](https://github.com/browser-use/browser-use) | Optional companion: not an MCP server. Coding Assistant does not auto-run the upstream Skill installer or install its browser/runtime dependencies. |
+| Anthropic Sandbox Runtime | Sandbox adapter companion | `@anthropic-ai/sandbox-runtime@0.0.73` | [Official anthropic-experimental project](https://github.com/anthropic-experimental/sandbox-runtime); beta | Documentation-only adapter candidate: not an MCP server and not an active Coding Assistant plugin adapter. It does not replace Coding Assistant's sandbox policy. |
 
 [Container Use](https://github.com/dagger/container-use) remains an additional
 experimental suggestion with an MCP server component (`container-use stdio`).
 The binary must be installed separately; `/mcp add recommended container-use`
-only writes config and Codewhale never downloads it.
+only writes config and Coding Assistant never downloads it.
 
 This presentation follows the same useful boundary found in the local
 Grokbuild extensions view (one product plugin may expose MCP or Skill
 components while component tabs stay inspectable), the Kimi marketplace's
 explicit display name/tier/source fields, and the Codex marketplace's explicit
 source and install-policy fields.
-Codewhale keeps its stricter rule: provenance and foreign policy are display
+Coding Assistant keeps its stricter rule: provenance and foreign policy are display
 metadata only, never inherited trust or automatic installation. For full
 bundle and marketplace semantics, see [Plugin bundles](PLUGIN_BUNDLES.md).
 
@@ -348,24 +348,24 @@ For bearer-token auth, prefer env-backed config:
 For generic remote MCP OAuth, add the URL server and run login:
 
 ```bash
-codewhale mcp add remote --url "https://example.com/mcp"
-codewhale mcp login remote
+coding-assistant mcp add remote --url "https://example.com/mcp"
+coding-assistant mcp login remote
 ```
 
-Codewhale discovers the server OAuth metadata, opens the authorization URL in
+Coding Assistant discovers the server OAuth metadata, opens the authorization URL in
 your browser, listens on a local callback, exchanges the code, and stores the
-token response through the Codewhale secrets backend. Stored OAuth tokens are
+token response through the Coding Assistant secrets backend. Stored OAuth tokens are
 looked up by server name plus URL and refreshed when possible before requests.
 Each saved credential also records the exact discovered authorization issuer
 and resource. Reload compares both before installing credentials; a changed
 issuer or resource requires a new login. Existing records without this binding
-are preserved but cannot be reused: run `codewhale mcp login <name>` to replace
+are preserved but cannot be reused: run `coding-assistant mcp login <name>` to replace
 them after authorization.
 During login, the CLI prints the authorization URL and a waiting status while
 the local callback listener is active. If a URL-based server returns 401 or
-Unauthorized during connect/discovery, `codewhale mcp connect <name>` reports
+Unauthorized during connect/discovery, `coding-assistant mcp connect <name>` reports
 that OAuth authentication is required and points to
-`codewhale mcp login <name>`. Resource helper listings also surface an
+`coding-assistant mcp login <name>`. Resource helper listings also surface an
 `authentication_required` entry for auth-shaped failures instead of silently
 looking empty.
 
@@ -394,18 +394,18 @@ append or override a second audience value.
 
 Alternatively, configure `oauth.client_metadata_url` (CLI:
 `--oauth-client-metadata-url`) with the HTTPS URL of an operator-hosted client
-metadata document. Codewhale uses it when the authorization server advertises
+metadata document. Coding Assistant uses it when the authorization server advertises
 CIMD support, otherwise tries advertised dynamic registration. Pre-registration
-takes priority. Codewhale identifies this desktop/CLI client as `native`; a
+takes priority. Coding Assistant identifies this desktop/CLI client as `native`; a
 hosted document must describe that client and its actual callback URLs. No
-Codewhale-hosted metadata document is supplied by this setting. Servers must
+CodingAssistant-hosted metadata document is supplied by this setting. Servers must
 publish discoverable authorization metadata; guessed legacy OAuth endpoints
 are not used for login or credential reload.
 
 Discovered OAuth endpoints (authorization, token, registration, issuer and
 JWKS, plus revocation and userinfo before use) must be HTTPS, or HTTP only on
 an explicit loopback host, without embedded credentials or a fragment.
-Codewhale also validates the authorization URL before opening the browser: it
+Coding Assistant also validates the authorization URL before opening the browser: it
 must be HTTPS or loopback HTTP and contain no credentials, fragment, whitespace
 or control characters.
 
@@ -422,19 +422,19 @@ These callback fields are ignored from project-scope config overlays.
 ## Hugging Face MCP
 
 Hugging Face provides a hosted MCP server for Hub resources, documentation,
-datasets, Spaces, and community tools. Codewhale does not call Hugging Face's
+datasets, Spaces, and community tools. Coding Assistant does not call Hugging Face's
 Hub HTTP APIs from `/hf`; it only helps you inspect and set up the MCP config
 that the regular MCP manager will load.
 
 The recommended setup path is Hugging Face's settings-generated configuration:
 
 1. Visit <https://huggingface.co/settings/mcp> while signed in.
-2. Choose the MCP client closest to your Codewhale config shape and copy the
+2. Choose the MCP client closest to your Coding Assistant config shape and copy the
    generated server snippet.
 3. Paste the Hugging Face server entry into your resolved MCP config file.
 4. Run `/mcp reload` to rebuild the live model-visible tool pool.
 
-Codewhale reads both `servers` and `mcpServers`, so settings-generated snippets
+Coding Assistant reads both `servers` and `mcpServers`, so settings-generated snippets
 can be adapted without changing the rest of the MCP file. A placeholder-only
 shape looks like this:
 
@@ -449,7 +449,7 @@ shape looks like this:
 }
 ```
 
-Set `HF_TOKEN` in the environment that launches Codewhale; the example contains
+Set `HF_TOKEN` in the environment that launches Coding Assistant; the example contains
 only its variable name. Literal `headers` values do not expand `${HF_TOKEN}`.
 Adapt the settings-generated server entry and never commit real tokens.
 
@@ -471,7 +471,7 @@ Official docs: <https://huggingface.co/docs/hub/hf-mcp-server>
 
 [OpenDesign](https://github.com/nexu-io/open-design) ships a stdio MCP server
 (`od mcp`) that lets an agent read files from local OpenDesign projects and
-create project-scoped artifacts. Its `od mcp install` has no Codewhale target,
+create project-scoped artifacts. Its `od mcp install` has no Coding Assistant target,
 so add the entry by hand:
 
 1. Start OpenDesign so its daemon is running.
@@ -483,11 +483,11 @@ so add the entry by hand:
    daemon runs as a sidecar) and an `env` map that pins `OD_DATA_DIR`.
 3. Put those three fields under one server name in your resolved MCP config,
    inside the server map the file already has. Files written by
-   `codewhale mcp init` and `codewhale mcp add` use `servers`; OpenDesign's
+   `coding-assistant mcp init` and `coding-assistant mcp add` use `servers`; OpenDesign's
    generic snippet uses `mcpServers`. Keep exactly one of the two keys: a file
    with both fails to parse.
 4. Run `/mcp reload`, or check from a shell with
-   `codewhale mcp tools open-design`.
+   `coding-assistant mcp tools open-design`.
 
 A placeholder-only shape:
 
@@ -505,19 +505,19 @@ A placeholder-only shape:
 
 Copy every `env` entry the snippet gives you; a packaged app adds more, such
 as `ELECTRON_RUN_AS_NODE=1` when `command` is the app's own binary.
-`codewhale mcp add` cannot set `env`, so edit the file instead. By default the
+`coding-assistant mcp add` cannot set `env`, so edit the file instead. By default the
 `od mcp` process exits after 30 idle minutes; set `OD_MCP_STDIO_IDLE_EXIT_MS`
-to `"0"` in `env` to keep it running until Codewhale disconnects.
+to `"0"` in `env` to keep it running until Coding Assistant disconnects.
 
-OpenDesign can also launch Codewhale as its agent. Its "DeepSeek TUI" runtime
-adapter runs `deepseek`, falling back to `codewhale`, as
+OpenDesign can also launch Coding Assistant as its agent. Its "DeepSeek TUI" runtime
+adapter runs `deepseek`, falling back to `coding-assistant`, as
 `exec --auto [--model <id>] <prompt>`, reads plain-text output, and caps the
 prompt at 30,000 bytes of argv. A dedicated adapter could instead pipe the
-prompt into `codewhale exec --auto --output-format stream-json --prompt-file -`,
-list models with `codewhale models --json`, and continue a run with
-`codewhale exec --resume <id>`, taking the id from the `saved_session_id` field
+prompt into `coding-assistant exec --auto --output-format stream-json --prompt-file -`,
+list models with `coding-assistant models --json`, and continue a run with
+`coding-assistant exec --resume <id>`, taking the id from the `saved_session_id` field
 of the `session_capture` event; the terminal `metadata` event carries only a
-fingerprint. `--auto` enables Full Access by default (no Codewhale shell
+fingerprint. `--auto` enables Full Access by default (no Coding Assistant shell
 sandbox, trust mode on); adding `--sandbox workspace-write` keeps the shell
 sandbox and file-tool workspace restrictions, with trust mode off. These
 tool-offering exec runs are saved with either plain-text or streaming output.
@@ -527,34 +527,34 @@ tool-offering exec runs are saved with either plain-text or streaming output.
 
 Default path:
 
-- `~/.codewhale/mcp.json` (`~/.deepseek/mcp.json` is still read when the Codewhale file is absent)
+- `~/.coding-assistant/mcp.json` (`~/.deepseek/mcp.json` is still read when the Coding Assistant file is absent)
 
 Overrides:
 
 - Config: `mcp_config_path = "/path/to/mcp.json"`
-- Env: `CODEWHALE_MCP_CONFIG=/absolute/path/to/mcp.json` (takes precedence over
+- Env: `CODING_ASSISTANT_MCP_CONFIG=/absolute/path/to/mcp.json` (takes precedence over
   the legacy `DEEPSEEK_MCP_CONFIG` spelling)
 
 Custom paths must be absolute; a relative `mcp_config_path` falls back to the
 user-global path rather than changing with the launch directory.
 
-If Codewhale cannot find your home directory, `codewhale mcp` does not fall back to
+If Coding Assistant cannot find your home directory, `coding-assistant mcp` does not fall back to
 an `mcp.json` in the current folder.
 
-Codewhale also reads `<workspace>/.codewhale/mcp.json`, but only after the
+Coding Assistant also reads `<workspace>/.coding-assistant/mcp.json`, but only after the
 workspace is trusted in user-owned configuration **and** you have approved the
 exact contents of that file. A stdio entry is a command line and a server that
 is not `lazy` starts at session start, so the project file is executable
 configuration, like project hooks. Use `/mcp review` to see the file and its
 digest, then `/mcp approve <digest>` to load those bytes. The approval is stored
 in user-owned configuration under the workspace's `projects` entry
-(`mcp_sha256`), never in the repository, and a symlinked `.codewhale` or
+(`mcp_sha256`), never in the repository, and a symlinked `.coding-assistant` or
 `mcp.json` is refused. Any later change to the file, such as a pull or a branch
 switch, loads none of its servers until you review and approve again.
 `/mcp revoke` removes the approval. `/mcp disable`, `/mcp enable` and
 `/mcp remove` on a project server edit the file and keep its approval. Review
 any scripts a server command runs as well: the approval covers the file, not
-the files it points to. `codewhale doctor --full` and `/mcp validate` report a project
+the files it points to. `coding-assistant doctor --full` and `/mcp validate` report a project
 file that is waiting for approval. Project entries override same-named global
 servers; project-local files cannot grant trust or approval themselves or
 redirect the global `mcp_config_path`. Global and approved-project entries take
@@ -563,7 +563,7 @@ their working directory to the workspace. In the main candidate,
 `always_allow_tools` is accepted only from the global server configuration,
 not from project or plugin declarations.
 
-`codewhale mcp init` (and `codewhale setup --mcp`) writes to this resolved path.
+`coding-assistant mcp init` (and `coding-assistant setup --mcp`) writes to this resolved path.
 
 #### Delegated connector reads
 
@@ -651,17 +651,17 @@ You can also use `mcpServers` instead of `servers` for compatibility with other
 clients. Use exactly one map key in a file: a file containing both fails to
 parse.
 
-## Running Codewhale as an MCP Server
+## Running Coding Assistant as an MCP Server
 
-You can register your local Codewhale binary as a stdio MCP server for another
-Codewhale session or a client supporting one of its advertised protocol
-revisions. This exposes native tools; it is separate from connecting Codewhale
+You can register your local Coding Assistant binary as a stdio MCP server for another
+Coding Assistant session or a client supporting one of its advertised protocol
+revisions. This exposes native tools; it is separate from connecting Coding Assistant
 to external servers.
 
 ### Client configuration vs server configuration
 
 `mcp.json` tells a client which servers to launch or contact. The native
-`codewhale serve --mcp` process separately reads `[server]` from the retained
+`coding-assistant serve --mcp` process separately reads `[server]` from the retained
 legacy path `~/.deepseek/mcp_server.toml`. By default it exposes only
 `file_read` and `search`. Writing files or running commands requires naming
 those tools in `expose_tools` and explicitly setting `require_approval = false`
@@ -671,27 +671,27 @@ with approval required, writing/executing tools are withheld and refused.
 ### Quick Setup
 
 ```bash
-codewhale mcp add-self
+coding-assistant mcp add-self
 ```
 
 This resolves the current binary path, generates a config entry that runs
-`codewhale serve --mcp`, and writes it to your MCP config file. The default
-server name is `codewhale`.
+`coding-assistant serve --mcp`, and writes it to your MCP config file. The default
+server name is `coding-assistant`.
 
 Options:
 
-- `--name <NAME>` — custom server name (default: `codewhale`)
+- `--name <NAME>` — custom server name (default: `coding-assistant`)
 - `--workspace <PATH>` — workspace directory for the server
 
 ### Manual Config
 
-Equivalent manual entry in `~/.codewhale/mcp.json`:
+Equivalent manual entry in `~/.coding-assistant/mcp.json`:
 
 ```json
 {
   "servers": {
-    "codewhale": {
-      "command": "/path/to/codewhale",
+    "coding-assistant": {
+      "command": "/path/to/coding-assistant",
       "args": ["serve", "--mcp"],
       "env": {}
     }
@@ -699,9 +699,9 @@ Equivalent manual entry in `~/.codewhale/mcp.json`:
 }
 ```
 
-The consolidated `codewhale` runtime supports `serve --mcp` directly and also
-offers the equivalent `codewhale mcp-server` stdio entrypoint. Release
-installers expose the same runtime as `codew`; `mcp add-self` automatically
+The consolidated `coding-assistant` runtime supports `serve --mcp` directly and also
+offers the equivalent `coding-assistant mcp-server` stdio entrypoint. Release
+installers expose the same runtime as `ca`; `mcp add-self` automatically
 resolves the command that invoked it.
 
 ### Prerequisites
@@ -716,34 +716,34 @@ Tools from an MCP server follow the standard naming convention:
 
 - `mcp_<server>_<tool>`
 
-For example, the `shell` tool from the default server (named `codewhale`)
-becomes `mcp_codewhale_shell`.
+For example, the `shell` tool from the default server (named `coding-assistant`)
+becomes `mcp_coding_assistant_shell`.
 
 ### MCP Server vs HTTP/SSE API vs ACP
 
-| | `codewhale serve --mcp` | `codewhale serve --http` | `codewhale serve --acp` |
+| | `coding-assistant serve --mcp` | `coding-assistant serve --http` | `coding-assistant serve --acp` |
 |---|---|---|---|
 | **Protocol** | MCP stdio | HTTP/SSE JSON-RPC | ACP stdio |
 | **Use case** | Tool server for MCP clients | Runtime API for apps | Editor agent for Zed/custom ACP clients |
-| **Config** | `~/.codewhale/mcp.json` entry | Direct URL connection | Editor `agent_servers` custom command |
+| **Config** | `~/.coding-assistant/mcp.json` entry | Direct URL connection | Editor `agent_servers` custom command |
 | **Lifecycle** | Spawned per client session | Long-running daemon | Spawned per editor agent session |
 
-Use `mcp add-self` when you want Codewhale tools available to other MCP clients.
+Use `mcp add-self` when you want Coding Assistant tools available to other MCP clients.
 Use `serve --http` when building applications that consume the API directly.
-Use `serve --acp` when an editor wants to talk to Codewhale as an ACP agent.
+Use `serve --acp` when an editor wants to talk to Coding Assistant as an ACP agent.
 
 ### Verification
 
 After adding, test the connection:
 
 ```bash
-codewhale mcp validate
-codewhale mcp tools codewhale
+coding-assistant mcp validate
+coding-assistant mcp tools coding-assistant
 ```
 
 ## Connection Lifecycle
 
-As a client, Codewhale connects servers through the official MCP SDK (2.4)
+As a client, Coding Assistant connects servers through the official MCP SDK (2.4)
 behind its Rust broker by default (`[extension_host] mcp_backend = "host"` in
 your user config; `"rust"` selects the previous Rust client and stays available
 for one release, and a host refusal never falls back to it). Servers that speak
@@ -767,8 +767,8 @@ names, a model call that resolves to one of its tools, or an explicit
 `lazy`, so their failure surfaces before the first turn. A server that has not
 connected yet shows as `not connected` in `/mcp`, never `connecting`; the
 connecting label only describes handshakes actually in flight. After an OAuth
-login finishes, that one server reconnects automatically. `codewhale mcp tools`
-and `codewhale mcp connect` run in their own process, so a server they just
+login finishes, that one server reconnects automatically. `coding-assistant mcp tools`
+and `coding-assistant mcp connect` run in their own process, so a server they just
 reached from the shell still reads `not connected` inside a running session
 until that session connects it.
 
@@ -846,7 +846,7 @@ acquire new discovery authority from these notes. Observations happen at request
 boundaries; this is not continuous monitoring or semantic verification of server
 claims. The existing MCP manager owns configuration and authorization recovery.
 
-`codewhale mcp connect`, `validate`, and `tools` inspect their own process's
+`coding-assistant mcp connect`, `validate`, and `tools` inspect their own process's
 pool. They do not attach transports to a running TUI or exec session. Use
 in-session discovery or explicit tool selection. In the TUI,
 `/mcp retry <name>` connects through the current session's pool;
@@ -904,15 +904,15 @@ activation.
 
 ### MCP Apps
 
-Codewhale's MCP client and Runtime API support SEP-1865 MCP Apps (`ui://`) for
-interactive tool views in Codewhale Desktop and `codewhale web`:
+Coding Assistant's MCP client and Runtime API support SEP-1865 MCP Apps (`ui://`) for
+interactive tool views in Coding Assistant Desktop and `coding-assistant web`:
 
 - **Metadata and visibility:** Tools may carry `_meta.ui` (`resourceUri`,
   `visibility`, `entrypoints`) or legacy `_meta["ui/resourceUri"]`. Tools with
   `visibility: ["app"]` stay hidden from the model's tool catalog while
   remaining callable from the owning server's rendered UI frame.
 - **Sandboxed rendering:** UI resources must use the `ui://` scheme and return
-  `text/html;profile=mcp-app`. Desktop and `codewhale web` render the HTML
+  `text/html;profile=mcp-app`. Desktop and `coding-assistant web` render the HTML
   inside a dedicated `sandbox="allow-scripts"` iframe (`mcp-app-host.html`) with
   a zero-network Content Security Policy, both inline in chat and in the side
   panel.
@@ -922,12 +922,12 @@ interactive tool views in Codewhale Desktop and `codewhale web`:
   or ask rules, and refuse user-gated Computer Use consent or script actions.
 - **Computer Use viewport:** On `main`, the first-party Computer Use plugin
   serves its live background container view at
-  `ui://codewhale-cu/viewport.html`, with app-only `ui_live_frame` and
+  `ui://coding-assistant-cu/viewport.html`, with app-only `ui_live_frame` and
   `ui_control` tools for live frames and `Return window` (`unpark`) or `Stop`
   (`stop`) actions alongside viewport `Live` / `Refresh` feed controls (`Pause`
   and `Stop Sharing` remain in the macOS menu bar).
 
-Codewhale as an outbound MCP *server* (`codewhale serve --mcp`) does not
+Coding Assistant as an outbound MCP *server* (`coding-assistant serve --mcp`) does not
 advertise MCP Apps.
 
 ## Server Fields
@@ -942,7 +942,7 @@ Per-server settings:
   - `connect_timeout` (default 30) covers spawn, `initialize` and the first `tools/list`, so a cold `uvx`/`npx` package download counts against it. A server launched through `npx`, `pnpx`, `bunx` or `uvx` without its own `connect_timeout` gets at least 120 seconds for that first download.
   - `execute_timeout` (default 1800) is the budget for each `tools/call` and `prompts/get`. An explicit shorter value is respected, and `read_timeout` never cuts a running tool short.
   - `read_timeout` (default 120) bounds each reply wait during the handshake and tool discovery, and is the budget for `resources/read`.
-  - A request that runs out of budget fails with a timeout. The connection is kept, and a reply that arrives later is discarded instead of being handed to another call. Interrupting the turn stops the wait at once, but Codewhale does not send `notifications/cancelled` yet, so a server that handles one request at a time finishes the abandoned call before it answers the next one.
+  - A request that runs out of budget fails with a timeout. The connection is kept, and a reply that arrives later is discarded instead of being handed to another call. Interrupting the turn stops the wait at once, but Coding Assistant does not send `notifications/cancelled` yet, so a server that handles one request at a time finishes the abandoned call before it answers the next one.
   - Streamable HTTP servers return the reply inside the POST itself; the request's own budget bounds that POST too. A request that expires while still sending closes the connection, which is rebuilt before the next call.
 - `disabled` (bool, optional)
 - `enabled` (bool, optional, default `true`)
@@ -983,7 +983,7 @@ must pass the same rule; unsafe entries are skipped. Reserved `_meta` and
 model sees them.
 
 A local stdio MCP server is started as an ordinary child process with a
-scrubbed environment and no OS sandbox wrapper. Codewhale does not check MCP
+scrubbed environment and no OS sandbox wrapper. Coding Assistant does not check MCP
 tool arguments against the workspace boundary, the read deny-list
 (`sandbox_denied_read_paths`), or repository law.
 
@@ -993,12 +993,12 @@ Avoid committing literal `Authorization` headers. Prefer `env_headers`,
 
 ## Troubleshooting
 
-- Run `codewhale doctor --full` to confirm the MCP config path it resolved and whether it exists.
+- Run `coding-assistant doctor --full` to confirm the MCP config path it resolved and whether it exists.
 - In the TUI, run `/mcp validate` to see each server's state from the last
   recorded MCP snapshot, plus any config load error and configured servers that
   have not connected.
 - If tools are missing from the model's catalog after a config or credential
   change, run `/mcp reload` — `/mcp validate` only reports the last recorded
   snapshot and never reconnects.
-- If the MCP config is missing, run `codewhale mcp init --force` to regenerate it.
+- If the MCP config is missing, run `coding-assistant mcp init --force` to regenerate it.
 - If tools don’t appear, verify the server command works from your shell and that the server supports MCP `tools/list`.

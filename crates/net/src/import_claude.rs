@@ -6,7 +6,7 @@
 //! - **MCP servers** are surfaced through the existing external-import consent
 //!   flow (`/mcp import <name> --approve`); nothing merges automatically.
 //! - **Env vars** that are known-safe (timeouts, output caps, editor choices)
-//!   are proposed as a portable bundle file for `codewhale config import`,
+//!   are proposed as a portable bundle file for `coding-assistant config import`,
 //!   which carries its own plan/consent/rollback. Secret-shaped or unknown
 //!   keys are named but never imported or echoed.
 //! - **Permissions** become approval-policy recommendations in a written
@@ -17,7 +17,7 @@
 //! The plan model and all rendering live in the contract and the portable
 //! group; this module only reads the Claude sources and builds the plan.
 
-use codewhale_command_contract::config::{
+use coding_assistant_command_contract::config::{
     CommandClaudePlan, CommandMcpCandidate, CommandSourceStatus,
 };
 use serde_json::Value;
@@ -116,7 +116,7 @@ fn safe_env_value(value: &Value) -> Option<String> {
         Value::Bool(flag) => Some(flag.to_string()),
         _ => None,
     }?;
-    (codewhale_config::persistence::redact_secrets(&text) == text).then_some(text)
+    (coding_assistant_config::persistence::redact_secrets(&text) == text).then_some(text)
 }
 
 /// Build the plan from already-read sources plus MCP candidates discovered by
@@ -176,7 +176,7 @@ pub fn build_plan(
                 if let Some(rules) = permissions.get(key).and_then(Value::as_array) {
                     for rule in rules {
                         if let Some(text) = rule.as_str() {
-                            target.push(codewhale_config::persistence::redact_secrets(text));
+                            target.push(coding_assistant_config::persistence::redact_secrets(text));
                         }
                     }
                 }

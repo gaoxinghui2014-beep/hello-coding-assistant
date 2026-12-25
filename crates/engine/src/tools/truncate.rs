@@ -10,8 +10,8 @@
 //!    process-global filesystem path.
 //!
 //! The opt-in adaptive path writes immutable artifacts under
-//! `~/.codewhale/sessions/<session>/artifacts/`. The historical
-//! `~/.codewhale/tool_outputs/<sanitised-id>.txt` directory remains only for
+//! `~/.coding-assistant/sessions/<session>/artifacts/`. The historical
+//! `~/.coding-assistant/tool_outputs/<sanitised-id>.txt` directory remains only for
 //! classic-routing compatibility, protected by a digest-bound origin sidecar.
 //!
 //! Boot prune drops files whose mtime is older than [`SPILLOVER_MAX_AGE`]
@@ -33,7 +33,7 @@
 //! it exposes a calm expand affordance and the tool-details shortcut opens the
 //! full retained output.
 
-use codewhale_tools::names::SPILLOVER_RECOVERY_HINT;
+use coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::tools::spec::ToolResult;
 
-/// Name of the spillover directory under the CodeWhale home.
+/// Name of the spillover directory under the Coding Assistant home.
 pub const SPILLOVER_DIR_NAME: &str = "tool_outputs";
 
 const LEGACY_SPILLOVER_OWNER_SCHEMA_VERSION: u32 = 1;
@@ -69,7 +69,7 @@ pub struct LegacySpilloverOwnership {
 pub const SPILLOVER_THRESHOLD_BYTES: usize = 100 * 1024; // 100 KiB
 
 /// Default boot-prune age. Older spillover files are deleted on
-/// startup to keep `~/.codewhale/tool_outputs/` from growing without
+/// startup to keep `~/.coding-assistant/tool_outputs/` from growing without
 /// bound. Mirrors the workspace-snapshot 7-day default.
 pub const SPILLOVER_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
@@ -79,7 +79,7 @@ static TEST_SPILLOVER_ROOT: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex
 #[cfg(any(test, feature = "test-support"))]
 pub static TEST_SPILLOVER_GUARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// Resolve `~/.codewhale/tool_outputs/`. Returns `None` if the home
+/// Resolve `~/.coding-assistant/tool_outputs/`. Returns `None` if the home
 /// directory can't be determined (CI containers occasionally hit
 /// this). Callers should treat `None` as "spillover unavailable" and
 /// degrade gracefully rather than fail the tool call.
@@ -94,8 +94,8 @@ pub fn spillover_root() -> Option<PathBuf> {
         return Some(root);
     }
 
-    let home = codewhale_paths::user_home()?;
-    let primary = home.join(".codewhale").join(SPILLOVER_DIR_NAME);
+    let home = coding_assistant_paths::user_home()?;
+    let primary = home.join(".coding-assistant").join(SPILLOVER_DIR_NAME);
     let legacy = home.join(".deepseek").join(SPILLOVER_DIR_NAME);
     if primary.exists() || !legacy.exists() {
         return Some(primary);
@@ -146,13 +146,13 @@ pub fn publish_legacy_spillover_ownership(
     let ownership = LegacySpilloverOwnership {
         schema_version: LEGACY_SPILLOVER_OWNER_SCHEMA_VERSION,
         origin_session: session_id.to_string(),
-        digest: codewhale_runtime::hashing::sha256_hex(bytes),
+        digest: coding_assistant_runtime::hashing::sha256_hex(bytes),
         size_bytes: bytes.len().try_into().unwrap_or(u64::MAX),
     };
     let sidecar = legacy_spillover_ownership_path(payload_path);
     let encoded = serde_json::to_vec_pretty(&ownership)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    codewhale_util::utils::write_atomic(&sidecar, &encoded)?;
+    coding_assistant_util::utils::write_atomic(&sidecar, &encoded)?;
     Ok(sidecar)
 }
 
@@ -177,7 +177,7 @@ pub fn read_legacy_spillover_ownership(
     let filename = sidecar
         .file_name()
         .ok_or_else(|| io::Error::other("missing ownership filename"))?;
-    let file = codewhale_util::files::WorkspaceFile::open_delivery(parent, Path::new(filename))?;
+    let file = coding_assistant_util::files::WorkspaceFile::open_delivery(parent, Path::new(filename))?;
     let mut raw = Vec::new();
     file.open_file()?
         .take(MAX_OWNERSHIP_BYTES + 1)
@@ -239,7 +239,7 @@ pub fn write_sha_spillover(sha: &str, content: &str) -> io::Result<PathBuf> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    codewhale_util::utils::write_atomic(&path, content.as_bytes())?;
+    coding_assistant_util::utils::write_atomic(&path, content.as_bytes())?;
     Ok(path)
 }
 
@@ -260,7 +260,7 @@ pub fn write_spillover(id: &str, content: &str) -> io::Result<PathBuf> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    codewhale_util::utils::write_atomic(&path, content.as_bytes())?;
+    coding_assistant_util::utils::write_atomic(&path, content.as_bytes())?;
     Ok(path)
 }
 
@@ -372,7 +372,7 @@ pub const SPILLOVER_PREVIEW_HINT: &str = "view full output in the tool details v
 /// is), and otherwise leaned on reaching the artifact by path. Reaching it by
 /// path is *conditional*: `ToolContext::resolve_path` short-circuits under
 /// trust mode, so `File action="read"` on an artifact under
-/// `~/.codewhale/sessions/` succeeds in a trusted/auto session and is refused
+/// `~/.coding-assistant/sessions/` succeeds in a trusted/auto session and is refused
 /// as a path escape otherwise — and even when it succeeds it pages the file
 /// rather than seeking the omitted range. Meanwhile `retrieve_tool_result` —
 /// model-visible, purpose-built, unconditional, and already named correctly by
@@ -425,7 +425,7 @@ fn spillover_preview_footer(
 ) -> String {
     format!(
         "… {} of output omitted ({omitted_lines} lines) — full output at {recovery_path}; {}",
-        codewhale_runtime::artifacts::format_byte_size(
+        coding_assistant_runtime::artifacts::format_byte_size(
             omitted_bytes.try_into().unwrap_or(u64::MAX)
         ),
         spillover_recovery_instruction_for(retrieval_ref, Some(omitted_lines))
@@ -475,7 +475,7 @@ fn truncated_preview(
 
 /// Apply spillover to a tool result in place. If the result's
 /// content exceeds [`SPILLOVER_THRESHOLD_BYTES`], writes the full
-/// content to a sibling file under `~/.codewhale/tool_outputs/`,
+/// content to a sibling file under `~/.coding-assistant/tool_outputs/`,
 /// replaces `result.content` with a [`SPILLOVER_HEAD_BYTES`] head
 /// plus a footer naming the spillover path and how to read the
 /// omitted range back, and stamps `metadata.spillover_path` so the
@@ -501,7 +501,7 @@ pub fn apply_spillover(result: &mut ToolResult, tool_id: &str) -> Option<PathBuf
 /// and replaces oversized content with a bounded head/tail preview whose
 /// footer names the artifact path and how to read the omitted range back.
 /// The adaptive evidence lane is reachable only through the explicit
-/// `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` opt-in.
+/// `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` opt-in.
 pub fn apply_spillover_with_artifact(
     result: &mut ToolResult,
     tool_id: &str,
@@ -589,7 +589,7 @@ fn apply_spillover_inner(
         SPILLOVER_HEAD_BYTES,
         SPILLOVER_TAIL_BYTES,
     );
-    let digest = codewhale_runtime::hashing::sha256_hex(original_content.as_bytes());
+    let digest = coding_assistant_runtime::hashing::sha256_hex(original_content.as_bytes());
     let path_str = path.display().to_string();
 
     // Keep publishing the legacy ownership proof even though the model-facing
@@ -612,7 +612,7 @@ fn apply_spillover_inner(
 
     let mut artifact_path = None;
     if let Some(context) = artifact_context {
-        let artifact_id = codewhale_runtime::artifacts::artifact_id_for_tool_call(tool_id);
+        let artifact_id = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(tool_id);
         let persisted = if let Some(existing) =
             pre_persisted_session_artifact(result, &artifact_id, context.session_id)
         {
@@ -622,7 +622,7 @@ fn apply_spillover_inner(
                 Some(existing.byte_size),
             ))
         } else {
-            codewhale_runtime::artifacts::write_session_artifact_immutable(
+            coding_assistant_runtime::artifacts::write_session_artifact_immutable(
                 context.session_id,
                 &artifact_id,
                 original_content.as_bytes(),
@@ -633,7 +633,7 @@ fn apply_spillover_inner(
             Ok((absolute_path, relative_path, existing_byte_size)) => {
                 let record = match existing_byte_size {
                     Some(byte_size) => {
-                        codewhale_runtime::artifacts::record_tool_output_artifact_with_size(
+                        coding_assistant_runtime::artifacts::record_tool_output_artifact_with_size(
                             context.session_id,
                             tool_id,
                             context.tool_name,
@@ -642,7 +642,7 @@ fn apply_spillover_inner(
                             &original_content,
                         )
                     }
-                    None => codewhale_runtime::artifacts::record_tool_output_artifact(
+                    None => coding_assistant_runtime::artifacts::record_tool_output_artifact(
                         context.session_id,
                         tool_id,
                         context.tool_name,
@@ -654,7 +654,7 @@ fn apply_spillover_inner(
                     head,
                     tail,
                     &original_content,
-                    &codewhale_runtime::artifacts::format_artifact_relative_path(&absolute_path),
+                    &coding_assistant_runtime::artifacts::format_artifact_relative_path(&absolute_path),
                     Some(artifact_id.as_str()),
                 );
                 artifact_path = Some((absolute_path, relative_path, record));
@@ -759,7 +759,7 @@ fn bound_unpersisted_output(result: &mut ToolResult, head_bytes: usize, tail_byt
     let omitted_lines = original[head_len..original_bytes - tail_len]
         .lines()
         .count();
-    let digest = codewhale_runtime::hashing::sha256_hex(original.as_bytes());
+    let digest = coding_assistant_runtime::hashing::sha256_hex(original.as_bytes());
     result.content = format!(
         "{head}\n\n{}\n\n…\n{tail}",
         preview_footer(omitted, omitted_lines, None, None)
@@ -799,7 +799,7 @@ fn stamp_artifact_metadata(
     obj: &mut serde_json::Map<String, serde_json::Value>,
     absolute_path: &Path,
     relative_path: &Path,
-    record: &codewhale_runtime::artifacts::ArtifactRecord,
+    record: &coding_assistant_runtime::artifacts::ArtifactRecord,
 ) {
     let absolute = serde_json::Value::String(absolute_path.display().to_string());
     obj.insert("spillover_path".into(), absolute.clone());
@@ -811,7 +811,7 @@ fn stamp_artifact_metadata(
     );
     obj.insert(
         "artifact_relative_path".into(),
-        codewhale_runtime::artifacts::format_artifact_relative_path(relative_path).into(),
+        coding_assistant_runtime::artifacts::format_artifact_relative_path(relative_path).into(),
     );
     obj.insert("artifact_byte_size".into(), record.byte_size.into());
     obj.insert("artifact_preview".into(), record.preview.clone().into());
@@ -853,21 +853,21 @@ pub fn preserve_full_output_for_model_context(
     {
         return true;
     }
-    let artifact_id = codewhale_runtime::artifacts::artifact_id_for_tool_call(tool_id);
-    match codewhale_runtime::artifacts::write_session_artifact_immutable(
+    let artifact_id = coding_assistant_runtime::artifacts::artifact_id_for_tool_call(tool_id);
+    match coding_assistant_runtime::artifacts::write_session_artifact_immutable(
         session_id,
         &artifact_id,
         result.content.as_bytes(),
     ) {
         Ok((absolute_path, relative_path)) => {
-            let record = codewhale_runtime::artifacts::record_tool_output_artifact(
+            let record = coding_assistant_runtime::artifacts::record_tool_output_artifact(
                 session_id,
                 tool_id,
                 tool_name,
                 relative_path.clone(),
                 &result.content,
             );
-            let digest = codewhale_runtime::hashing::sha256_hex(result.content.as_bytes());
+            let digest = coding_assistant_runtime::hashing::sha256_hex(result.content.as_bytes());
             let obj = metadata_object_mut(result);
             stamp_artifact_metadata(obj, &absolute_path, &relative_path, &record);
             obj.insert("content_digest".into(), format!("sha256:{digest}").into());
@@ -901,7 +901,7 @@ fn preview_footer(
         Some(path) => spillover_preview_footer(omitted_bytes, omitted_lines, path, retrieval_ref),
         None => format!(
             "… {} of output omitted ({omitted_lines} lines) — the full output could not be saved; {}",
-            codewhale_runtime::artifacts::format_byte_size(
+            coding_assistant_runtime::artifacts::format_byte_size(
                 omitted_bytes.try_into().unwrap_or(u64::MAX)
             ),
             spillover_recovery_instruction(None)
@@ -1100,7 +1100,7 @@ fn apply_adaptive_evidence_inner(
             )
         })
         .map(str::to_owned)
-        .unwrap_or_else(|| codewhale_runtime::artifacts::artifact_id_for_tool_call(tool_id));
+        .unwrap_or_else(|| coding_assistant_runtime::artifacts::artifact_id_for_tool_call(tool_id));
     let pre_persisted = pre_persisted_session_artifact(result, &artifact_id, context.session_id);
 
     let estimated_tokens = estimate_tokens(&result.content);
@@ -1148,8 +1148,8 @@ fn apply_adaptive_evidence_inner(
             "text/plain".to_string(),
         ),
         None => (
-            codewhale_runtime::artifacts::session_artifact_relative_path(&artifact_id),
-            codewhale_runtime::hashing::sha256_hex(original.as_bytes()),
+            coding_assistant_runtime::artifacts::session_artifact_relative_path(&artifact_id),
+            coding_assistant_runtime::hashing::sha256_hex(original.as_bytes()),
             original.len().try_into().unwrap_or(u64::MAX),
             if serde_json::from_str::<serde_json::Value>(&original).is_ok() {
                 "application/json".to_string()
@@ -1215,7 +1215,7 @@ fn apply_adaptive_evidence_inner(
 
     let (absolute_path, relative_path) = match pre_persisted {
         Some(existing) => (existing.absolute_path, existing.relative_path),
-        None => match codewhale_runtime::artifacts::write_session_artifact_immutable(
+        None => match coding_assistant_runtime::artifacts::write_session_artifact_immutable(
             context.session_id,
             &artifact_id,
             original.as_bytes(),
@@ -1229,7 +1229,7 @@ fn apply_adaptive_evidence_inner(
         },
     };
 
-    let mut record = codewhale_runtime::artifacts::record_tool_output_artifact_with_size(
+    let mut record = coding_assistant_runtime::artifacts::record_tool_output_artifact_with_size(
         context.session_id,
         tool_id,
         context.tool_name,
@@ -1243,7 +1243,7 @@ fn apply_adaptive_evidence_inner(
             head,
             tail,
             &original,
-            &codewhale_runtime::artifacts::format_artifact_relative_path(&absolute_path),
+            &coding_assistant_runtime::artifacts::format_artifact_relative_path(&absolute_path),
             Some(artifact_id.as_str()),
         );
     }
@@ -1257,7 +1257,7 @@ fn apply_adaptive_evidence_inner(
         object.insert("artifact_session_id".into(), context.session_id.into());
         object.insert(
             "artifact_relative_path".into(),
-            codewhale_runtime::artifacts::format_artifact_relative_path(&relative_path).into(),
+            coding_assistant_runtime::artifacts::format_artifact_relative_path(&relative_path).into(),
         );
         object.insert("artifact_byte_size".into(), artifact.size_bytes.into());
         object.insert("artifact_digest".into(), digest.into());
@@ -1410,7 +1410,7 @@ fn shrink_json_inner(
 }
 
 /// Override the storage roots for tests so they don't pollute the
-/// user's real `~/.codewhale/` directory. This uses explicit test hooks instead
+/// user's real `~/.coding-assistant/` directory. This uses explicit test hooks instead
 /// of `$HOME` because Windows home-dir resolution can ignore environment
 /// overrides and return the runner profile directory.
 #[cfg(any(test, feature = "test-support"))]
@@ -1418,7 +1418,7 @@ pub fn with_test_home<F, R>(home: &Path, f: F) -> R
 where
     F: FnOnce() -> R,
 {
-    let _artifact_guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _artifact_guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|err| err.into_inner());
 
@@ -1430,7 +1430,7 @@ where
     impl Drop for StorageRootOverride {
         fn drop(&mut self) {
             set_test_spillover_root(self.prior_spillover.take());
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(
                 self.prior_artifacts.take(),
             );
         }
@@ -1440,9 +1440,9 @@ where
     // artifact guard above protects the session-artifact root shared with
     // artifacts.rs tests.
     let prior_spillover =
-        set_test_spillover_root(Some(home.join(".codewhale").join(SPILLOVER_DIR_NAME)));
-    let prior_artifacts = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
-        home.join(".codewhale").join("sessions"),
+        set_test_spillover_root(Some(home.join(".coding-assistant").join(SPILLOVER_DIR_NAME)));
+    let prior_artifacts = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        home.join(".coding-assistant").join("sessions"),
     ));
     let _restore = StorageRootOverride {
         prior_spillover,
@@ -1503,7 +1503,7 @@ mod tests {
         let _guard = setup();
         let home = tempdir().unwrap();
         with_test_home(home.path(), || {
-            let provider = codewhale_config::ProviderKind::Deepseek;
+            let provider = coding_assistant_config::ProviderKind::Deepseek;
             let model = "deepseek-v3.2-128k";
             let budget =
                 crate::route_budget::route_inline_char_budget_for_route(provider, model, None);
@@ -1570,7 +1570,7 @@ mod tests {
     }
 
     /// Run the adaptive evidence lane directly. These cases exercise it
-    /// without the `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` process opt-in so
+    /// without the `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` process opt-in so
     /// parallel tests keep a deterministic routing decision.
     fn adaptive_spillover(
         result: &mut ToolResult,
@@ -1615,7 +1615,7 @@ mod tests {
             metadata["content_digest"],
             format!(
                 "sha256:{}",
-                codewhale_runtime::hashing::sha256_hex(original.as_bytes())
+                coding_assistant_runtime::hashing::sha256_hex(original.as_bytes())
             )
         );
         assert!(metadata.get("artifact_id").is_none());
@@ -1664,7 +1664,7 @@ mod tests {
                     let session = format!("{failure}-{success}");
                     let directory = tmp
                         .path()
-                        .join(".codewhale/sessions")
+                        .join(".coding-assistant/sessions")
                         .join(&session)
                         .join("artifacts");
                     fs::create_dir_all(directory.parent().unwrap()).unwrap();
@@ -1711,7 +1711,7 @@ mod tests {
             }
             assert!(
                 !tmp.path()
-                    .join(".codewhale/sessions/retry-session")
+                    .join(".coding-assistant/sessions/retry-session")
                     .exists()
             );
         });
@@ -1779,17 +1779,17 @@ mod tests {
         with_test_home(tmp.path(), || {
             assert_eq!(
                 spillover_root().as_deref(),
-                Some(tmp.path().join(".codewhale").join("tool_outputs").as_path())
+                Some(tmp.path().join(".coding-assistant").join("tool_outputs").as_path())
             );
             assert_eq!(
-                codewhale_runtime::artifacts::session_artifact_absolute_path(
+                coding_assistant_runtime::artifacts::session_artifact_absolute_path(
                     "session-123",
                     &PathBuf::from("artifacts").join("art_call-big.txt")
                 )
                 .as_deref(),
                 Some(
                     tmp.path()
-                        .join(".codewhale")
+                        .join(".coding-assistant")
                         .join("sessions")
                         .join("session-123")
                         .join("artifacts")
@@ -1820,7 +1820,7 @@ mod tests {
             assert!(path.exists(), "{path:?} missing");
             let body = fs::read_to_string(&path).unwrap();
             assert_eq!(body, "hello world");
-            // Directory landed under `<HOME>/.codewhale/tool_outputs/`.
+            // Directory landed under `<HOME>/.coding-assistant/tool_outputs/`.
             // Compare components instead of a substring on `to_string_lossy`
             // — Windows uses `\` as the separator so a `/` substring match
             // would falsely fail there.
@@ -1829,8 +1829,8 @@ mod tests {
                 .filter_map(|c| c.as_os_str().to_str())
                 .collect();
             assert!(
-                components.contains(&".codewhale") && components.contains(&"tool_outputs"),
-                "spillover path missing expected `.codewhale/tool_outputs/...` segments: {path:?}"
+                components.contains(&".coding-assistant") && components.contains(&"tool_outputs"),
+                "spillover path missing expected `.coding-assistant/tool_outputs/...` segments: {path:?}"
             );
         });
     }
@@ -2067,7 +2067,7 @@ mod tests {
 
             let session_artifact = tmp
                 .path()
-                .join(".codewhale")
+                .join(".coding-assistant")
                 .join("sessions")
                 .join("session-123")
                 .join("artifacts")
@@ -2076,7 +2076,7 @@ mod tests {
             assert_eq!(fs::read_to_string(&session_artifact).unwrap(), big);
             assert!(
                 !tmp.path()
-                    .join(".codewhale/tool_outputs/call-big.txt")
+                    .join(".coding-assistant/tool_outputs/call-big.txt")
                     .exists(),
                 "adaptive evidence stores one exact origin-session copy"
             );
@@ -2194,7 +2194,7 @@ mod tests {
         with_test_home(tmp.path(), || {
             let session_dir = tmp
                 .path()
-                .join(".codewhale")
+                .join(".coding-assistant")
                 .join("sessions")
                 .join("session-blocked");
             std::fs::create_dir_all(&session_dir).unwrap();
@@ -2247,7 +2247,7 @@ mod tests {
         with_test_home(tmp.path(), || {
             let artifact_dir = tmp
                 .path()
-                .join(".codewhale")
+                .join(".coding-assistant")
                 .join("sessions")
                 .join("session-metadata-blocked")
                 .join("artifacts");
@@ -2432,7 +2432,7 @@ mod tests {
             assert!(!result.content.contains("of output omitted"));
             assert!(
                 !tmp.path()
-                    .join(".codewhale/sessions/session-covered/artifacts/art_call-covered.txt")
+                    .join(".coding-assistant/sessions/session-covered/artifacts/art_call-covered.txt")
                     .exists()
             );
         });
@@ -2458,7 +2458,7 @@ mod tests {
             assert!(
                 result
                     .content
-                    .contains(&codewhale_runtime::artifacts::format_artifact_relative_path(&path))
+                    .contains(&coding_assistant_runtime::artifacts::format_artifact_relative_path(&path))
             );
             assert!(result.content.contains(SPILLOVER_RECOVERY_HINT));
             assert!(!result.content.contains(SPILLOVER_PREVIEW_HINT));
@@ -2474,7 +2474,7 @@ mod tests {
     #[test]
     fn apply_spillover_with_artifact_defaults_to_classic_head_tail_spillover() {
         // 120_000 bytes exceeds the 100 KiB classic threshold. Without the
-        // `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` opt-in the public entry point
+        // `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` opt-in the public entry point
         // keeps a 32 KiB head + 8 KiB tail and writes the session artifact —
         // the adaptive handle-only windows and evidence metadata are opt-in.
         let _g = setup();
@@ -2498,7 +2498,7 @@ mod tests {
             assert!(
                 !tmp.path()
                     .join(
-                        ".codewhale/sessions/session-classic/artifacts/art_call-classic.evidence.json"
+                        ".coding-assistant/sessions/session-classic/artifacts/art_call-classic.evidence.json"
                     )
                     .exists(),
                 "classic lane publishes no adaptive evidence metadata"
@@ -2508,11 +2508,11 @@ mod tests {
             // lane, so a turn artifact ref can carry a revision.
             assert_eq!(
                 metadata["artifact_digest"],
-                codewhale_runtime::hashing::sha256_hex(raw.as_bytes())
+                coding_assistant_runtime::hashing::sha256_hex(raw.as_bytes())
             );
             let artifact = tmp
                 .path()
-                .join(".codewhale/sessions/session-classic/artifacts/art_call-classic.txt");
+                .join(".coding-assistant/sessions/session-classic/artifacts/art_call-classic.txt");
             assert_eq!(std::fs::read_to_string(&artifact).unwrap(), raw);
 
             // The published handle is immutable: a different payload under

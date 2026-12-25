@@ -14,11 +14,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::time::timeout as tokio_timeout;
 
-use codewhale_config::catalog::reviewed::constants::{
+use coding_assistant_config::catalog::reviewed::constants::{
     KIMI_CODE_HIGHSPEED_MODEL, MOONSHOT_KIMI_K2_6_MODEL, TOGETHER_INKLING_MODEL,
 };
-use codewhale_config::descriptors::defaults::{DEFAULT_KIMI_CODE_MODEL, DEFAULT_MOONSHOT_MODEL};
-use codewhale_runtime::config::{
+use coding_assistant_config::descriptors::defaults::{DEFAULT_KIMI_CODE_MODEL, DEFAULT_MOONSHOT_MODEL};
+use coding_assistant_runtime::config::{
     KIMI_CODE_MEMBERSHIP_MODELS, MOONSHOT_DIRECT_PLATFORM_MODELS,
     is_exact_direct_moonshot_k3_route, is_exact_kimi_code_k3_route, is_exact_zai_chat_route,
     is_exact_zai_forced_thinking_route, is_exact_zai_tiered_effort_route, is_kimi_code_k31_route,
@@ -28,19 +28,19 @@ use codewhale_runtime::config::{
 };
 
 use crate::llm_client::StreamEventBox;
-use codewhale_config::ProviderKind;
-use codewhale_models::tool_projection::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::tool_projection::{
     RouteToolProjection, ToolSchemaProjection, description_with_constraint_note, forced_tool_name,
     project_tool_schema,
 };
-use codewhale_models::{
+use coding_assistant_models::{
     ContentBlock, ContentBlockStart, Delta, Message, MessageDelta, MessageRequest, MessageResponse,
     StreamEvent, SystemPrompt, Tool, ToolCaller, Usage, is_openai_gpt_56_api_model,
     model_is_openai_reasoning_family, model_supports_reasoning,
 };
-use codewhale_runtime::logging;
+use coding_assistant_runtime::logging;
 
-use super::CodewhaleClient;
+use super::CodingAssistantClient;
 use super::deepseek_tools::{
     deepseek_web_tool_kind, validate_and_apply_safety_check_and_title,
     validate_deepseek_web_tool_choice, validate_deepseek_web_tools,
@@ -55,8 +55,8 @@ use super::wire::{
     to_api_tool_name, tool_name_exceeds_limit, tool_name_limit,
 };
 use super::wire::{extract_sse_data_value, flush_sse_line, push_sse_event_data, take_sse_line};
-use codewhale_config::route::RouteLimits;
-use codewhale_models::Role;
+use coding_assistant_config::route::RouteLimits;
+use coding_assistant_models::Role;
 
 fn apply_provider_token_limit(
     body: &mut Value,
@@ -118,8 +118,8 @@ fn apply_xai_grok_reasoning_effort(
     effort: Option<&str>,
 ) {
     if provider != ProviderKind::Xai
-        || !codewhale_config::provider::is_exact_xai_platform_route(
-            codewhale_config::ProviderKind::Xai,
+        || !coding_assistant_config::provider::is_exact_xai_platform_route(
+            coding_assistant_config::ProviderKind::Xai,
             base_url,
         )
     {
@@ -129,7 +129,7 @@ fn apply_xai_grok_reasoning_effort(
         return;
     };
     let model = model.trim().to_ascii_lowercase();
-    // The bundled row with Codewhale's corrections applied (#6396): the raw
+    // The bundled row with Coding Assistant's corrections applied (#6396): the raw
     // seed row carries Models.dev's ladder, which lists an effort control for
     // grok-4.3 that xAI does not document.
     let Some(row) =
@@ -310,7 +310,7 @@ fn apply_zai_route_reasoning_controls(
             return;
         }
     }
-    if !codewhale_runtime::config::is_exact_known_zai_reasoning_route(provider, base_url, model) {
+    if !coding_assistant_runtime::config::is_exact_known_zai_reasoning_route(provider, base_url, model) {
         if let Some(object) = body.as_object_mut() {
             object.remove("thinking");
         }
@@ -424,10 +424,10 @@ fn apply_minimax_route_reasoning_controls(
     let effective_options =
         reasoning_options.or_else(|| offering.map(|row| row.reasoning_options.as_slice()));
     let catalog_supported =
-        codewhale_config::provider::is_exact_minimax_chat_route(provider, base_url)
+        coding_assistant_config::provider::is_exact_minimax_chat_route(provider, base_url)
             && effective_options.is_some_and(|options| !options.is_empty())
             && offering.is_none_or(|row| row.reasoning != Some(false));
-    if !codewhale_runtime::config::is_exact_minimax_m3_route(provider, base_url, model)
+    if !coding_assistant_runtime::config::is_exact_minimax_m3_route(provider, base_url, model)
         && !catalog_supported
     {
         return;
@@ -715,7 +715,7 @@ pub(super) fn apply_route_reasoning_controls_with_options(
         reasoning_provider,
         reasoning_options,
     );
-    codewhale_config::local_reasoning::apply_local_reasoning_controls(
+    coding_assistant_config::local_reasoning::apply_local_reasoning_controls(
         body, provider, model, effort,
     );
     apply_modelstudio_route_reasoning_controls(body, provider, base_url, model, effort);
@@ -793,7 +793,7 @@ fn is_google_openai_compat_chat_route(base_url: &str) -> bool {
 }
 
 fn resolve_google_route_model(model: &str) -> Option<String> {
-    codewhale_config::route::resolve_model(ProviderKind::Google, model, None)
+    coding_assistant_config::route::resolve_model(ProviderKind::Google, model, None)
         .ok()
         .filter(|resolved| !resolved.is_auto)
         .map(|resolved| resolved.wire_id)
@@ -802,7 +802,7 @@ fn resolve_google_route_model(model: &str) -> Option<String> {
 fn google_model_requires_thought_signatures(model: &str) -> bool {
     resolve_google_route_model(model)
         .as_deref()
-        .is_some_and(codewhale_models::model_requires_thought_signatures)
+        .is_some_and(coding_assistant_models::model_requires_thought_signatures)
 }
 
 fn apply_google_reasoning_effort(
@@ -820,7 +820,7 @@ fn apply_google_reasoning_effort(
     let resolved = resolve_google_route_model(model);
     let can_disable = resolved
         .as_deref()
-        .is_some_and(codewhale_models::model_can_disable_thinking);
+        .is_some_and(coding_assistant_models::model_can_disable_thinking);
     let offering = resolved.as_deref().and_then(|wire_id| {
         crate::provider_lake::bundled_catalog_offering_for_model(ProviderKind::Google, wire_id)
     });
@@ -1265,7 +1265,7 @@ fn mirror_minimax_reasoning_details_for_body(
     base_url: &str,
 ) {
     if provider != ProviderKind::Minimax
-        || codewhale_config::provider::is_exact_minimax_chat_route(provider, base_url)
+        || coding_assistant_config::provider::is_exact_minimax_chat_route(provider, base_url)
     {
         return;
     }
@@ -1305,7 +1305,7 @@ fn chat_route_tool_projection(
 /// leading-character ban and no length cap. The mint is therefore a
 /// defensive consistency measure, not a documented-requirement fix: the
 /// stricter `^[a-zA-Z_]` leading-character convention is common across
-/// OpenAI-compatible serving stacks, and CodeWhale's own dispatch side
+/// OpenAI-compatible serving stacks, and Coding Assistant's own dispatch side
 /// recognizes exactly `_<digit>` spellings for wire recovery. Minting keeps
 /// the advertised wire name and the dispatch-resolvable name in one
 /// coherent spelling — and it is fail-closed: when any safety predicate
@@ -1475,7 +1475,7 @@ fn prefix_digit_led_tool_call_names_for_moonshot(messages: &mut [Value]) {
 ///
 /// Produced by [`build_chat_wire_body`], the single place where a
 /// `MessageRequest` becomes Chat-shaped JSON. It is reached only through
-/// [`super::CodewhaleClient::prepare_outbound_request`], the shared outbound
+/// [`super::CodingAssistantClient::prepare_outbound_request`], the shared outbound
 /// seam that the blocking transport, the streaming transport, and
 /// `/preview-request` all consume — so a preview cannot drift from what would
 /// be sent, and no other dialect is projected through this builder.
@@ -1543,7 +1543,7 @@ pub fn build_chat_wire_body_with_window_and_options(
         effective_window,
     );
     let model = {
-        let wire = codewhale_config::route::resolve_model_with_literal_auto(
+        let wire = coding_assistant_config::route::resolve_model_with_literal_auto(
             provider,
             &request.model,
             Some(base_url),
@@ -1553,7 +1553,7 @@ pub fn build_chat_wire_body_with_window_and_options(
             |_| request.model.trim().to_string(),
             |resolved| resolved.wire_id,
         );
-        codewhale_models::effective_muse_wire_id(&wire).to_string()
+        coding_assistant_models::effective_muse_wire_id(&wire).to_string()
     };
     validate_google_thought_signature_replay(base_url, &model, &messages)?;
     let mut body = if stream {
@@ -1757,7 +1757,7 @@ pub fn build_chat_wire_body_with_window_and_options(
     })
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub(super) async fn create_message_chat(
         &self,
         prepared: &super::PreparedOutboundRequest,
@@ -1768,14 +1768,14 @@ impl CodewhaleClient {
         let response_cache_key = if cacheable && self.plugin_provider.is_none() {
             let wire_body =
                 serde_json::to_vec(&body).context("Failed to serialize Chat API cache key")?;
-            let key = codewhale_runtime::llm_response_cache::ResponseCache::make_key(
+            let key = coding_assistant_runtime::llm_response_cache::ResponseCache::make_key(
                 self.api_provider.as_str(),
                 &self.base_url,
                 self.path_suffix.as_deref(),
                 &self.api_key,
                 &wire_body,
             );
-            if let Some(cached) = codewhale_runtime::llm_response_cache::response_cache().get(&key)
+            if let Some(cached) = coding_assistant_runtime::llm_response_cache::response_cache().get(&key)
             {
                 return Ok(cached);
             }
@@ -1787,8 +1787,7 @@ impl CodewhaleClient {
         // The endpoint was resolved by the shared seam alongside the body, so
         // a route-shape decision (e.g. DeepSeek's strict-tools `/beta` path)
         // cannot be made twice with two different answers.
-        let url = prepared.endpoint.url.as_str();
-        let response = self.send_json_with_retry(url, body).await?;
+        let response = self.send_prepared_json(prepared, body).await?;
 
         let status = response.status();
         crate::client::record_provider_response(self.api_provider, status.as_u16());
@@ -1813,35 +1812,9 @@ impl CodewhaleClient {
             serde_json::from_str(&response_text).context("Failed to parse Chat API JSON")?;
         let parsed = parse_chat_message_for_route(&value, self.api_provider, &self.base_url)?;
         if let Some(key) = response_cache_key {
-            codewhale_runtime::llm_response_cache::response_cache().put(key, parsed.clone());
+            coding_assistant_runtime::llm_response_cache::response_cache().put(key, parsed.clone());
         }
         Ok(parsed)
-    }
-}
-
-impl CodewhaleClient {
-    async fn open_chat_stream_response(
-        &self,
-        url: &str,
-        body: &Value,
-    ) -> Result<(reqwest::Response, Duration)> {
-        let request_body =
-            serde_json::to_vec(body).context("Failed to serialize JSON request body")?;
-        let open_req = self.stream_open_request();
-        let idle_timeout = open_req.idle_timeout;
-        let response = self
-            .send_stream_open_with_retry(|policy| {
-                super::stream_entry::client_for_policy(
-                    &self.http_client,
-                    self.http1_fallback_client(),
-                    policy,
-                )
-                .post(url)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(request_body.clone())
-            })
-            .await?;
-        Ok((response, idle_timeout))
     }
 
     pub(super) async fn handle_chat_completion_stream(
@@ -1855,11 +1828,10 @@ impl CodewhaleClient {
         let body = &prepared.body;
         let model = prepared.wire_model.clone();
         let replay_input_tokens = prepared.replay_input_tokens;
-        let url = &prepared.endpoint.url;
 
-        let (response, stream_idle_timeout) = match self.open_chat_stream_response(url, body).await
-        {
-            Ok(opened) => opened,
+        let (response, stream_idle_timeout) =
+            match self.open_chat_stream_response(prepared).await {
+                Ok(opened) => opened,
             Err(error) => {
                 // If DeepSeek rejected for missing reasoning_content despite the
                 // sanitizer, dump the offending indices so we can diagnose where
@@ -1998,7 +1970,7 @@ impl CodewhaleClient {
                             error_chain.push_str(&format!(" -> {source}"));
                             current = std::error::Error::source(source);
                         }
-                        codewhale_runtime::logging::warn(format!(
+                        coding_assistant_runtime::logging::warn(format!(
                             "Stream read error: {error_chain} \
                              (elapsed: {}ms, bytes_received: {}, ms_since_last_event: {}, headers: {})",
                             stream_start.elapsed().as_millis(),
@@ -2324,7 +2296,7 @@ impl<'a> PromptBuilder<'a> {
         // MiniMax's first-party endpoints no longer document the request-side
         // field, so they receive plain `reasoning_content` replay alone.
         if provider == ProviderKind::Minimax
-            && !codewhale_config::provider::is_exact_minimax_chat_route(provider, base_url)
+            && !coding_assistant_config::provider::is_exact_minimax_chat_route(provider, base_url)
         {
             mirror_minimax_reasoning_details_for_messages(&mut messages);
         }
@@ -2408,9 +2380,9 @@ impl<'a> PromptBuilder<'a> {
     }
 }
 
-const SYSTEM_PROMPT_DUMP_ENV: &str = "CODEWHALE_DUMP_SYSTEM_PROMPT";
-const SYSTEM_PROMPT_DUMP_BEGIN: &str = "<<<CODEWHALE_SYSTEM_PROMPT_BEGIN>>>";
-const SYSTEM_PROMPT_DUMP_END: &str = "<<<CODEWHALE_SYSTEM_PROMPT_END>>>";
+const SYSTEM_PROMPT_DUMP_ENV: &str = "CODING_ASSISTANT_DUMP_SYSTEM_PROMPT";
+const SYSTEM_PROMPT_DUMP_BEGIN: &str = "<<<CODING_ASSISTANT_SYSTEM_PROMPT_BEGIN>>>";
+const SYSTEM_PROMPT_DUMP_END: &str = "<<<CODING_ASSISTANT_SYSTEM_PROMPT_END>>>";
 const ARCEE_WAF_TEXT_SPLIT_TRIGGERS: &[(&str, &str, &str)] = &[("python -c", "python ", "-c")];
 
 fn dump_system_prompt_if_requested(messages: &[Value]) {
@@ -2513,7 +2485,7 @@ pub const CACHE_WARMUP_MAX_TOKENS: u32 = 8;
 /// uses the catalog window; outbound requests pass their resolved route budget.
 /// Results with an engine recovery footer remain intact.
 fn tool_result_sent_char_budget(model: &str) -> usize {
-    crate::route_budget::route_inline_char_budget(codewhale_models::context_window_for_model(model))
+    crate::route_budget::route_inline_char_budget(coding_assistant_models::context_window_for_model(model))
 }
 /// Characters of an excerpted wire result spent on its labelled header.
 const TOOL_RESULT_EXCERPT_FRAME_CHARS: usize = 1_024;
@@ -2925,7 +2897,7 @@ fn prompt_layer(
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    codewhale_runtime::hashing::sha256_hex(bytes)
+    coding_assistant_runtime::hashing::sha256_hex(bytes)
 }
 
 #[derive(Clone)]
@@ -3085,7 +3057,7 @@ fn compact_tool_result_for_wire(
     // recovery instruction. Truncating it again here would destroy that
     // recovery contract and falsely report that no session-owned artifact
     // was recorded, so pass it through untouched.
-    if content.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT) {
+    if content.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT) {
         return WireToolResult {
             content: content.to_string(),
             original_chars,
@@ -3232,7 +3204,7 @@ fn build_chat_messages_with_reasoning(
         .rev()
         .find_map(|(index, message)| {
             (index > 0
-                && codewhale_models::turn_classify::is_wire_compaction_checkpoint_message(message)
+                && coding_assistant_models::turn_classify::is_wire_compaction_checkpoint_message(message)
                 && messages[index - 1]
                     .content
                     .iter()
@@ -3243,8 +3215,8 @@ fn build_chat_messages_with_reasoning(
         messages[..summary_index]
             .iter()
             .rposition(|message| {
-                codewhale_models::turn_classify::classify_user_turn_prompt(message)
-                    != codewhale_models::turn_classify::UserTurnPromptKind::NotPrompt
+                coding_assistant_models::turn_classify::classify_user_turn_prompt(message)
+                    != coding_assistant_models::turn_classify::UserTurnPromptKind::NotPrompt
             })
             .or_else(|| {
                 messages[..summary_index]
@@ -3373,7 +3345,7 @@ fn build_chat_messages_with_reasoning(
             let content = if placement == RolePlacement::InterruptedAssistant {
                 format!(
                     "{}{}",
-                    codewhale_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX,
+                    coding_assistant_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX,
                     text_parts.join("\n")
                 )
             } else {
@@ -3508,7 +3480,7 @@ fn build_chat_messages_with_reasoning(
                 }
                 if (Some(message_index) == summary_index
                     || Some(message_index) == summary_target
-                    || codewhale_models::turn_classify::is_wire_compaction_checkpoint_message(
+                    || coding_assistant_models::turn_classify::is_wire_compaction_checkpoint_message(
                         message,
                     )
                     || crate::runtime_handoff::is_agent_topology_checkpoint(message)
@@ -3555,7 +3527,7 @@ fn build_chat_messages_with_reasoning(
                             Some(&content_blocks),
                         );
                         let content =
-                            codewhale_models::image_window::tool_result_text_with_omission(
+                            coding_assistant_models::image_window::tool_result_text_with_omission(
                                 &content, omitted,
                             );
                         let wire_result = compact_tool_result_for_wire(
@@ -3951,7 +3923,7 @@ fn reasoning_effort_enables_thinking(effort: Option<&str>) -> bool {
 /// reasoning can stay omitted once a later user text turn begins.
 ///
 /// Also tallies the size of all replayed `reasoning_content` and logs it, so
-/// users on `RUST_LOG=codewhale_tui=debug` can see how much of their input
+/// users on `RUST_LOG=coding_assistant_tui=debug` can see how much of their input
 /// budget is being spent re-sending prior thinking traces.
 #[cfg(test)]
 pub(super) fn sanitize_thinking_mode_messages(
@@ -4383,7 +4355,7 @@ fn reasoning_stream_style_for_route(
     // Ollama, ...), and the non-streaming parser already treats them that way
     // unconditionally. Gating the stream on a provider allowlist AND a
     // per-model catalog row meant every unlisted provider (xAI, StepFun,
-    // Together, Ollama, the Codewhale gateway, ...) and every model id newer
+    // Together, Ollama, the Coding Assistant gateway, ...) and every model id newer
     // than the offline catalog (grok-4.7, a fresh MiMo id) rendered its
     // reasoning as answer prose. Surfacing a field that never arrives costs
     // nothing; a gateway that really puts its answer in `reasoning_content`
@@ -5806,14 +5778,14 @@ mod minimax_reasoning_replay_tests {
         build_chat_messages_for_request_and_provider,
         build_chat_messages_for_request_and_provider_and_route, build_chat_wire_body,
     };
-    use codewhale_config::ProviderKind;
-    use codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL;
-    use codewhale_config::descriptors::defaults::{
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL;
+    use coding_assistant_config::descriptors::defaults::{
         DEFAULT_KIMI_CODE_BASE_URL, DEFAULT_MINIMAX_BASE_URL, DEFAULT_MINIMAX_MODEL,
         DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL, DEFAULT_MOONSHOT_BASE_URL,
     };
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, Message, MessageRequest};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, Message, MessageRequest};
 
     fn request_with_assistant_thinking() -> MessageRequest {
         MessageRequest {
@@ -6332,7 +6304,7 @@ mod alias_thinking_detection_tests {
         should_replay_reasoning_content_for_provider,
         should_replay_reasoning_content_for_provider_on_route,
     };
-    use codewhale_config::ProviderKind;
+    use coding_assistant_config::ProviderKind;
     use serde_json::json;
 
     #[test]
@@ -6456,7 +6428,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn modelstudio_hybrid_routes_send_documented_thinking_controls() {
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for (effort, enabled) in [
             (None, true),
             (Some("low"), true),
@@ -6483,7 +6455,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn modelstudio_deepseek_v4_maps_effort_to_documented_values() {
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for (requested, expected) in [("low", "high"), ("high", "high"), ("xhigh", "max")] {
             let mut body = json!({});
             apply_route_reasoning_controls(
@@ -6530,8 +6502,8 @@ mod alias_thinking_detection_tests {
             ProviderKind::ModelstudioCodingPlanAnthropic,
         ] {
             for base_url in [
-                codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
-                codewhale_config::descriptors::defaults::MODELSTUDIO_TOKEN_PLAN_ANTHROPIC_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
+                coding_assistant_config::descriptors::defaults::MODELSTUDIO_TOKEN_PLAN_ANTHROPIC_BASE_URL,
             ] {
                 let mut body = json!({ "enable_thinking": true });
                 apply_route_reasoning_controls(
@@ -6549,7 +6521,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn modelstudio_qwen38_route_streams_reasoning_without_replaying_history() {
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for model in ["qwen3.8-max", "qwen3.8-max-preview"] {
             // qwen3.8 is thinking-only. Effort selection must never hide its
             // separate reasoning stream, including the stale `off` state
@@ -6604,7 +6576,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn modelstudio_hybrid_route_classifies_reasoning_and_replays_history() {
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         assert_eq!(
             reasoning_stream_style_for_route(
                 ProviderKind::ModelstudioTokenPlan,
@@ -6636,7 +6608,7 @@ mod alias_thinking_detection_tests {
         // input messages. deepseek-v4* is unaffected — it replays through
         // `requires_reasoning_content` on every provider.
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for model in ["glm-5.2", "deepseek-v3.2", "deepseek-v3.1"] {
             assert!(
                 !should_replay_reasoning_content_for_provider_on_route(
@@ -6663,7 +6635,7 @@ mod alias_thinking_detection_tests {
         // ModelstudioTokenPlan with the Coding Plan URL. Direct configuration
         // also retains the legacy ModelstudioCodingPlan identity.
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_CODING_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_CODING_PLAN_BASE_URL;
         for provider in [
             ProviderKind::ModelstudioTokenPlan,
             ProviderKind::ModelstudioCodingPlan,
@@ -6750,7 +6722,7 @@ mod alias_thinking_detection_tests {
         // `-thinking`/`reasoner` heuristics prove nothing about DashScope's
         // request dialect.
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for model in [
             "foo-thinking",
             "foo-reasoner",
@@ -6792,7 +6764,7 @@ mod alias_thinking_detection_tests {
         // models. Keep positive coverage so any future narrowing of the
         // preserve list has to remove it deliberately.
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for model in ["qwen3.6-flash", "qwen3.6-flash-2026-04-16"] {
             assert!(should_replay_reasoning_content_for_provider_on_route(
                 ProviderKind::ModelstudioTokenPlan,
@@ -6853,7 +6825,7 @@ mod alias_thinking_detection_tests {
         // PR #5233 rather than corroborated by models_dev.bundled.json, which
         // lists kimi-k2.7-code with `reasoning: true` and no `always_on`.
         let base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL;
         for model in [
             "kimi-k2.7-code",
             "kimi/kimi-k2.7-code",
@@ -6938,20 +6910,20 @@ mod alias_thinking_detection_tests {
 
     #[test]
     fn bare_k3_reasoning_semantics_are_scoped_to_exact_kimi_code_route() {
-        let kimi_code = codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL;
-        let direct_moonshot = codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
+        let kimi_code = coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL;
+        let direct_moonshot = coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
 
         assert!(should_replay_reasoning_content_for_provider_on_route(
             ProviderKind::Moonshot,
             kimi_code,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some("high"),
         ));
         assert_eq!(
             reasoning_stream_style_for_route(
                 ProviderKind::Moonshot,
                 kimi_code,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 None,
             ),
             ReasoningStreamStyle::SeparateField
@@ -6960,7 +6932,7 @@ mod alias_thinking_detection_tests {
         assert!(!should_replay_reasoning_content_for_provider_on_route(
             ProviderKind::Moonshot,
             direct_moonshot,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some("high"),
         ));
         // Display is not replay: a reasoning field that arrives on the
@@ -6970,7 +6942,7 @@ mod alias_thinking_detection_tests {
             reasoning_stream_style_for_route(
                 ProviderKind::Moonshot,
                 direct_moonshot,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 None,
             ),
             ReasoningStreamStyle::SeparateField
@@ -6979,7 +6951,7 @@ mod alias_thinking_detection_tests {
             should_replay_reasoning_content_for_provider_on_route(
                 ProviderKind::Moonshot,
                 kimi_code,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 Some("off"),
             ),
             "exact membership K3 stays always-thinking even for a stale raw Off caller"
@@ -6988,8 +6960,8 @@ mod alias_thinking_detection_tests {
 
     #[test]
     fn direct_moonshot_k3_is_always_thinking_and_replays_reasoning() {
-        let direct = codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
-        let model = codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL;
+        let direct = coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL;
+        let model = coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL;
 
         for effort in [Some("off"), Some("low"), Some("high"), Some("max"), None] {
             assert!(should_replay_reasoning_content_for_provider_on_route(
@@ -7116,8 +7088,8 @@ mod alias_thinking_detection_tests {
         // Both catalog rows document low/medium/high/xhigh; reasoning cannot
         // be disabled, so `off` is the documented default `high`.
         for model in [
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_7_MODEL,
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_7_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
         ] {
             for (requested, expected) in [
                 ("off", "high"),
@@ -7131,7 +7103,7 @@ mod alias_thinking_detection_tests {
                 apply_route_reasoning_controls(
                     &mut body,
                     ProviderKind::Xai,
-                    codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+                    coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
                     model,
                     Some(requested),
                 );
@@ -7146,14 +7118,14 @@ mod alias_thinking_detection_tests {
         // A row without a documented effort option (grok-4.3) and an id the
         // catalog does not know send nothing.
         for model in [
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_3_MODEL,
             "grok-9-unknown",
         ] {
             let mut body = json!({});
             apply_route_reasoning_controls(
                 &mut body,
                 ProviderKind::Xai,
-                codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
                 model,
                 Some("medium"),
             );
@@ -7164,8 +7136,8 @@ mod alias_thinking_detection_tests {
         apply_route_reasoning_controls(
             &mut provider_default,
             ProviderKind::Xai,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
             Some("auto"),
         );
         assert_eq!(provider_default, json!({}));
@@ -7175,7 +7147,7 @@ mod alias_thinking_detection_tests {
             &mut custom,
             ProviderKind::Xai,
             "https://gateway.example/v1",
-            codewhale_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_6_MODEL,
             Some("medium"),
         );
         assert_eq!(custom, json!({}));
@@ -7195,8 +7167,8 @@ mod alias_thinking_detection_tests {
             apply_route_reasoning_controls(
                 &mut body,
                 ProviderKind::Xai,
-                codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::XAI_GROK_4_5_MODEL,
                 Some(requested),
             );
             assert_eq!(body, json!({ "reasoning_effort": expected }), "{requested}");
@@ -7272,8 +7244,8 @@ mod alias_thinking_detection_tests {
             apply_kimi_code_k3_reasoning_effort(
                 &mut body,
                 ProviderKind::Moonshot,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 Some(requested),
             );
 
@@ -7290,7 +7262,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn kimi_k31_membership_uses_the_k3_nested_thinking_dialect() {
         for base_url in [
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
             "https://api.kimi.ai/coding/v1",
         ] {
             for model in ["k3.1-pro", "k3.1-pro-highspeed"] {
@@ -7343,15 +7315,15 @@ mod alias_thinking_detection_tests {
         apply_kimi_code_k3_reasoning_effort(
             &mut body,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
             Some("max"),
         );
         apply_kimi_code_fixed_sampling(
             &mut body,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
         );
 
         assert_eq!(
@@ -7368,17 +7340,17 @@ mod alias_thinking_detection_tests {
         for (provider, base_url, model) in [
             (
                 ProviderKind::Moonshot,
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
             ),
             (
                 ProviderKind::Openrouter,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
             ),
             (
                 ProviderKind::Moonshot,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
                 "k3-256k-preview",
             ),
         ] {
@@ -7401,14 +7373,14 @@ mod alias_thinking_detection_tests {
             ("max", "max"),
         ] {
             let mut body = json!({
-                "model": codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                "model": coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
                 "thinking": { "type": "disabled" },
             });
             apply_route_reasoning_controls(
                 &mut body,
                 ProviderKind::Moonshot,
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
                 Some(requested),
             );
 
@@ -7420,8 +7392,8 @@ mod alias_thinking_detection_tests {
         apply_route_reasoning_controls(
             &mut provider_default,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             Some("auto"),
         );
         assert!(provider_default.get("thinking").is_none());
@@ -7436,7 +7408,7 @@ mod alias_thinking_detection_tests {
     #[test]
     fn direct_moonshot_k31_uses_top_level_effort_and_never_disables_thinking() {
         for base_url in [
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             "https://api.moonshot.cn/v1",
         ] {
             for model in ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed"] {
@@ -7502,15 +7474,15 @@ mod alias_thinking_detection_tests {
         apply_provider_token_limit(
             &mut direct,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             64,
         );
         apply_direct_moonshot_k3_fixed_sampling(
             &mut direct,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         );
         assert_eq!(direct["max_completion_tokens"], json!(64));
         assert!(direct.get("max_tokens").is_none());
@@ -7526,14 +7498,14 @@ mod alias_thinking_detection_tests {
             &mut neighbor,
             ProviderKind::Moonshot,
             "https://proxy.example/v1",
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             64,
         );
         apply_direct_moonshot_k3_fixed_sampling(
             &mut neighbor,
             ProviderKind::Moonshot,
             "https://proxy.example/v1",
-            codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
         );
         assert_eq!(neighbor["max_tokens"], json!(64));
         assert!(neighbor.get("max_completion_tokens").is_none());
@@ -7547,8 +7519,8 @@ mod alias_thinking_detection_tests {
         apply_route_reasoning_controls(
             &mut membership,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             Some("max"),
         );
         assert_eq!(
@@ -7559,16 +7531,16 @@ mod alias_thinking_detection_tests {
 
         for (base_url, model) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             ),
             (
                 "https://proxy.example/v1",
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             ),
         ] {
             let mut neighbor = json!({});
@@ -7593,15 +7565,15 @@ mod alias_thinking_detection_tests {
     fn kimi_code_k3_effort_override_never_leaks_to_neighbor_routes() {
         for (base_url, model) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
                 "kimi-k3",
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
                 "k3",
             ),
         ] {
@@ -7831,15 +7803,15 @@ mod alias_thinking_detection_tests {
 
     #[test]
     fn zai_tiered_effort_applies_to_glm_5_2_and_glm_5_3_but_not_5_1() {
-        let zai = codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL;
+        let zai = coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL;
         // GLM-5.3 and GLM-5.3-Flash inherit GLM-5.2's reasoning_options
         // (effort high/max), so they must take the same tiered wire path.
         for base_url in [zai, "https://open.bigmodel.cn/api/coding/paas/v4"] {
             for model in [
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL,
             ] {
                 let mut body = json!({});
                 apply_route_reasoning_controls(
@@ -7867,7 +7839,7 @@ mod alias_thinking_detection_tests {
             &mut glm54_off,
             ProviderKind::Zai,
             "https://open.bigmodel.cn/api/coding/paas/v4",
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_4_MODEL,
             Some("off"),
         );
         assert_eq!(glm54_off["thinking"]["type"], json!("disabled"));
@@ -7875,8 +7847,8 @@ mod alias_thinking_detection_tests {
 
         // GLM-5.1 and GLM-5-Turbo keep only the generic thinking control.
         for model in [
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_1_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_TURBO_MODEL,
         ] {
             let mut body = json!({});
             apply_route_reasoning_controls(&mut body, ProviderKind::Zai, zai, model, Some("max"));
@@ -7893,7 +7865,7 @@ mod alias_thinking_detection_tests {
             &mut body,
             ProviderKind::Zai,
             "https://gateway.example.com/v1",
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
             Some("max"),
         );
         assert!(body.get("reasoning_effort").is_none());
@@ -7908,12 +7880,12 @@ mod alias_thinking_detection_tests {
         // `enabled` + `reasoning_effort: "low"`. Both hosts of the first-party
         // open platform — api.z.ai and open.bigmodel.cn — get the rewrite.
         for zai in [
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_BASE_URL,
             "https://open.bigmodel.cn/api/paas/v4",
         ] {
             for model in [
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_FLASH_MODEL,
             ] {
                 let mut body = json!({});
                 apply_route_reasoning_controls(
@@ -8002,7 +7974,7 @@ mod alias_thinking_detection_tests {
                 &mut body,
                 ProviderKind::Zai,
                 zai,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL,
                 Some("off"),
             );
             assert_eq!(body["thinking"]["type"], json!("disabled"));
@@ -8024,7 +7996,7 @@ mod alias_thinking_detection_tests {
                 &mut body,
                 ProviderKind::Zai,
                 neighboring_route,
-                codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL,
                 Some("max"),
             );
             assert!(
@@ -8089,7 +8061,7 @@ mod alias_thinking_detection_tests {
             (ProviderKind::Stepfun, "step-3.5"),
             (ProviderKind::Together, "any/model"),
             (ProviderKind::Ollama, "gpt-oss:20b"),
-            (ProviderKind::Codewhale, "grok-4.7"),
+            (ProviderKind::CodingAssistant, "grok-4.7"),
         ] {
             assert!(
                 is_reasoning_model_for_stream(provider, model),
@@ -8143,7 +8115,7 @@ mod image_block_wire_tests {
     //! The OpenAI-compatible projection of [`ContentBlock::ImageUrl`].
     //!
     //! Chat Completions is the wire format behind the large majority of
-    //! CodeWhale's provider routes, so a regression here is a regression for
+    //! Coding Assistant's provider routes, so a regression here is a regression for
     //! most of them at once. The shape is fixed by OpenAI's spec: a `user`
     //! message whose `content` is an array of parts, with the image as
     //! `{"type":"image_url","image_url":{"url":…}}`.
@@ -8151,8 +8123,8 @@ mod image_block_wire_tests {
         ChatWireBody, ProviderKind, build_chat_messages, build_chat_wire_body, from_api_tool_name,
         map_tool_choice_for_chat, to_api_tool_name,
     };
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, ImageUrlContent, Message, MessageRequest, Tool};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, ImageUrlContent, Message, MessageRequest, Tool};
     use serde_json::{Value, json};
 
     const DATA_URL: &str = "data:image/png;base64,QUJD";
@@ -8166,7 +8138,7 @@ mod image_block_wire_tests {
             {"role":"assistant","content":[{"type":"tool_use","id":"call_2","name":"read","input":{"path":"b.txt"}}]},
             {"role":"user","content":[{"type":"tool_result","tool_use_id":"call_2","content":"done"}]}
         ])).unwrap();
-        let summary = codewhale_models::SystemPrompt::Text(
+        let summary = coding_assistant_models::SystemPrompt::Text(
             crate::compaction::build_compaction_summary_block_text("Compacted summary", ""),
         );
         messages.push(crate::compaction::compaction_checkpoint_message(&summary));
@@ -8185,7 +8157,7 @@ mod image_block_wire_tests {
         let prompt = wire[0]["content"].as_str().unwrap();
         assert!(prompt.contains("Compacted summary"));
         assert!(prompt.contains("Analyze the data"));
-        assert!(prompt.contains("codewhale.agent_topology.v1"));
+        assert!(prompt.contains("coding-assistant.agent_topology.v1"));
         assert_eq!(wire[1]["tool_calls"][0]["id"], "call_1");
         assert_eq!(wire[2]["tool_call_id"], "call_1");
         assert_eq!(wire[3]["tool_calls"][0]["id"], "call_2");
@@ -8250,7 +8222,7 @@ mod image_block_wire_tests {
         // place reaches the wire as `tool -> user` — the shape strict paired
         // chat templates reject with HTTP 400. Restore relocates the sidecar
         // to its placement anchor, and the first request is wire-legal again.
-        let summary = codewhale_models::SystemPrompt::Text(
+        let summary = coding_assistant_models::SystemPrompt::Text(
             crate::compaction::build_compaction_summary_block_text("Compacted summary", ""),
         );
         let mut messages: Vec<Message> = serde_json::from_value(serde_json::json!([
@@ -8318,8 +8290,8 @@ mod image_block_wire_tests {
     fn quoted_compaction_marker_does_not_reorder_user_wire_messages() {
         // The current marker, and the legacy one older sessions still carry.
         for marker in [
-            codewhale_models::turn_classify::COMPACTION_SUMMARY_MARKER,
-            codewhale_models::turn_classify::LEGACY_V2_COMPACTION_SUMMARY_MARKER,
+            coding_assistant_models::turn_classify::COMPACTION_SUMMARY_MARKER,
+            coding_assistant_models::turn_classify::LEGACY_V2_COMPACTION_SUMMARY_MARKER,
         ] {
             let quote = format!("Please explain: {marker}");
             let messages: Vec<Message> = serde_json::from_value(serde_json::json!([
@@ -8426,7 +8398,7 @@ mod image_block_wire_tests {
             {"role":"assistant","content":[{"type":"tool_use","id":"call_1","name":"read","input":{"path":"a.txt"}}]},
             {"role":"user","content":[{"type":"tool_result","tool_use_id":"call_1","content":"contents"}]}
         ])).unwrap();
-        let summary = codewhale_models::SystemPrompt::Text(
+        let summary = coding_assistant_models::SystemPrompt::Text(
             crate::compaction::build_compaction_summary_block_text("Summary", ""),
         );
         messages.push(crate::compaction::compaction_checkpoint_message(&summary));
@@ -8449,7 +8421,7 @@ mod image_block_wire_tests {
             {"role":"user","content":[{"type":"text","text":"Please continue"}]}
         ]))
         .unwrap();
-        let summary = codewhale_models::SystemPrompt::Text(
+        let summary = coding_assistant_models::SystemPrompt::Text(
             crate::compaction::build_compaction_summary_block_text("Earlier work", ""),
         );
         messages.push(crate::compaction::compaction_checkpoint_message(&summary));
@@ -8509,7 +8481,7 @@ mod image_block_wire_tests {
         // the defensive consistency measure: it keeps digit-led names inside
         // the stricter `^[a-zA-Z_]` convention common across
         // OpenAI-compatible serving stacks and inside the one spelling
-        // CodeWhale's dispatch recovery recognizes. The Moonshot path gives
+        // Coding Assistant's dispatch recovery recognizes. The Moonshot path gives
         // such a name a `_` prefix; every other provider keeps the name
         // unmodified.
         let mut request = request_with_image();
@@ -8522,7 +8494,7 @@ mod image_block_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -8583,7 +8555,7 @@ mod image_block_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -8625,7 +8597,7 @@ mod image_block_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -8653,24 +8625,24 @@ mod image_block_wire_tests {
     fn moonshot_k2_routes_drop_required_and_keep_any_on_auto() {
         for (base_url, model) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
                 "kimi-k2.7-code-highspeed",
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_HIGHSPEED_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_HIGHSPEED_MODEL,
             ),
         ] {
             let mut request = moonshot_choice_request(model);
@@ -8706,32 +8678,32 @@ mod image_block_wire_tests {
     fn moonshot_k3_series_routes_carry_required_and_map_any_onto_it() {
         for (base_url, model) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_HIGHSPEED_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_HIGHSPEED_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_HIGHSPEED_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_HIGHSPEED_MODEL,
             ),
         ] {
             let mut request = moonshot_choice_request(model);
@@ -8770,8 +8742,8 @@ mod image_block_wire_tests {
     #[test]
     fn moonshot_membership_k3_wire_carries_thinking_and_tool_choice_together() {
         for model in [
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_256K_MODEL,
         ] {
             for (choice, wire_choice) in [
                 (json!("required"), Some(json!("required"))),
@@ -8786,7 +8758,7 @@ mod image_block_wire_tests {
                 let body = build_chat_wire_body(
                     &request,
                     ProviderKind::Moonshot,
-                    codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                    coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
                     false,
                     None,
                 )
@@ -8813,7 +8785,7 @@ mod image_block_wire_tests {
                 let body = build_chat_wire_body(
                     &request,
                     ProviderKind::Moonshot,
-                    codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                    coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
                     false,
                     None,
                 )
@@ -8835,43 +8807,43 @@ mod image_block_wire_tests {
     fn moonshot_named_choice_follows_effective_thinking() {
         for (base_url, model, effort) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K31_PRO_MODEL,
                 Some("off"),
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
                 Some("off"),
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_MODEL,
                 None,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL,
                 Some("high"),
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K31_PRO_MODEL,
                 Some("off"),
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 Some("off"),
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
                 None,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
                 None,
             ),
         ] {
@@ -8890,12 +8862,12 @@ mod image_block_wire_tests {
 
         for (base_url, model) in [
             (
-                codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-                codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+                coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K2_6_MODEL,
             ),
             (
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-                codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_MODEL,
             ),
         ] {
             let mut request = moonshot_choice_request(model);
@@ -8930,7 +8902,7 @@ mod image_block_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -8960,7 +8932,7 @@ mod image_block_wire_tests {
         let error = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -8989,7 +8961,7 @@ mod image_block_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Moonshot,
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
             false,
             None,
         )
@@ -9923,7 +9895,7 @@ mod mistral_reasoning_tests {
     }
 
     #[test]
-    fn mistral_effort_wire_value_covers_codewhale_tiers() {
+    fn mistral_effort_wire_value_covers_coding_assistant_tiers() {
         assert_eq!(mistral_reasoning_effort_wire_value("off"), Some("none"));
         assert_eq!(
             mistral_reasoning_effort_wire_value("disabled"),
@@ -9968,7 +9940,7 @@ mod mistral_reasoning_tests {
         apply_mistral_route_reasoning_controls(
             &mut body,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             "mistral-medium-latest",
             Some("high"),
         );
@@ -9978,7 +9950,7 @@ mod mistral_reasoning_tests {
         apply_mistral_route_reasoning_controls(
             &mut body,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             "mistral-code-latest",
             Some("high"),
         );
@@ -9991,7 +9963,7 @@ mod mistral_reasoning_tests {
         apply_mistral_route_reasoning_controls(
             &mut body,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             "mistral-medium-latest",
             Some("low"),
         );
@@ -10005,7 +9977,7 @@ mod mistral_reasoning_tests {
         apply_mistral_route_reasoning_controls(
             &mut body,
             ProviderKind::Deepseek,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             "deepseek-v4-pro",
             Some("high"),
         );
@@ -10030,7 +10002,7 @@ mod mistral_reasoning_tests {
         apply_mistral_route_reasoning_controls(
             &mut native,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             "magistral-small-latest",
             Some("off"),
         );
@@ -10062,12 +10034,12 @@ mod mistral_reasoning_tests {
         }
         assert!(!is_exact_mistral_chat_route(
             ProviderKind::Openai,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
         ));
         assert_eq!(
             reasoning_stream_style_for_route(
                 ProviderKind::Mistral,
-                codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
                 "mistral-medium-latest",
                 None,
             ),
@@ -10179,7 +10151,7 @@ mod mistral_reasoning_tests {
         let exact = build_chat_messages_for_request_and_provider_and_route(
             &request,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
         );
         let assistant = &exact[0];
         assert!(assistant.get("reasoning_content").is_none());
@@ -10199,7 +10171,7 @@ mod mistral_reasoning_tests {
             (ProviderKind::Mistral, "https://gateway.example.test/v1"),
             (
                 ProviderKind::Openai,
-                codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             ),
         ] {
             let neighbor = build_chat_messages_for_request_and_provider_and_route(
@@ -10220,7 +10192,7 @@ mod mistral_reasoning_tests {
         let wire = build_chat_wire_body(
             &request,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
             true,
             None,
         )
@@ -10252,7 +10224,7 @@ mod mistral_reasoning_tests {
         let mistral = parse_chat_message_for_route(
             &payload,
             ProviderKind::Mistral,
-            codewhale_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MISTRAL_BASE_URL,
         )
         .expect("Mistral payload parses");
         assert!(matches!(
@@ -10281,11 +10253,11 @@ mod mistral_reasoning_tests {
             "mistral-small-latest",
             "magistral-small-latest",
         ] {
-            assert!(codewhale_models::model_supports_reasoning(model), "{model}");
+            assert!(coding_assistant_models::model_supports_reasoning(model), "{model}");
         }
         for model in ["mistral-code-latest", "mistral-large-latest"] {
             assert!(
-                !codewhale_models::model_supports_reasoning(model),
+                !coding_assistant_models::model_supports_reasoning(model),
                 "{model}"
             );
         }
@@ -10297,7 +10269,7 @@ mod google_thought_signature_tests {
     use super::*;
 
     // ── Google thought signatures (#v0.9.8 Google backend) ──────────────
-    use codewhale_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
+    use coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_BASE_URL;
     const DEFAULT_GOOGLE_BASE_URL: &str =
         "https://generativelanguage.googleapis.com/v1beta/openai/";
 
@@ -10410,19 +10382,19 @@ mod google_thought_signature_tests {
                     .mount(&server)
                     .await;
 
-                let mut client = CodewhaleClient::new(&{
+                let mut client = CodingAssistantClient::new(&{
                     let __cw_config_init_0_0 = Some("openai".to_string());
-                    let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                        openai: codewhale_runtime::config::ProviderConfig {
+                    let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                        openai: coding_assistant_runtime::config::ProviderConfig {
                             api_key: Some("gateway-test-key".to_string()),
                             base_url: Some(format!("{}/v1", server.uri())),
                             model: Some("gemini-3.1-pro-preview".to_string()),
-                            ..codewhale_runtime::config::ProviderConfig::default()
+                            ..coding_assistant_runtime::config::ProviderConfig::default()
                         },
-                        ..codewhale_runtime::config::ProvidersConfig::default()
+                        ..coding_assistant_runtime::config::ProvidersConfig::default()
                     });
-                    let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
-                        codewhale_runtime::config::Config::default();
+                    let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
+                        coding_assistant_runtime::config::Config::default();
                     __cw_config_init_0_value.provider = __cw_config_init_0_0;
                     __cw_config_init_0_value.providers = __cw_config_init_0_1;
                     __cw_config_init_0_value
@@ -11085,7 +11057,7 @@ mod xai_tool_union_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Xai,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
             false,
             None,
         )
@@ -11126,7 +11098,7 @@ mod xai_tool_union_wire_tests {
         let body = build_chat_wire_body(
             &request,
             ProviderKind::Xai,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
             false,
             None,
         )

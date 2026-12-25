@@ -3,7 +3,7 @@ use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
 use async_trait::async_trait;
-use codewhale_runtime::native_memory::{MemoryHit, NativeMemoryStore};
+use coding_assistant_runtime::native_memory::{MemoryHit, NativeMemoryStore};
 use serde_json::{Value, json};
 fn store(context: &ToolContext) -> Result<NativeMemoryStore, ToolError> {
     context

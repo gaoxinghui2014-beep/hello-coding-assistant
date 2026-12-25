@@ -11,14 +11,14 @@ use ratatui::widgets::{Block, Borders, Padding, Paragraph, Widget};
 use crate::tui::approval::{ENTER_ARMING_DELAY, ENTER_QUIET_GAP};
 use crate::tui::pager::PagerRows;
 use crate::tui::views::{ModalKind, ModalView, ViewAction, ViewEvent, render_modal_surface};
-use codewhale_engine::purge::PREVIEW_APPLY_LABEL;
-use codewhale_engine::tools::user_input::{
+use coding_assistant_engine::purge::PREVIEW_APPLY_LABEL;
+use coding_assistant_engine::tools::user_input::{
     UserInputAnswer, UserInputAnswerKind, UserInputIntent, UserInputQuestion, UserInputRequest,
     UserInputResponse,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 
 fn modal_block(title: &str) -> Block<'static> {
     Block::default()
@@ -111,7 +111,7 @@ pub(crate) fn answer_transcript_text(
 fn localized_request(request: &UserInputRequest, locale: Locale) -> Option<UserInputRequest> {
     match request.questions.first()?.intent.as_ref()? {
         UserInputIntent::PurgePreview { preview } => Some(
-            codewhale_engine::purge::localized_preview_request(preview, locale),
+            coding_assistant_engine::purge::localized_preview_request(preview, locale),
         ),
         UserInputIntent::PlanReview { .. } => None,
     }
@@ -147,7 +147,7 @@ pub(crate) fn delivered_answer_text(
 
 pub(crate) fn recorded_answer(
     input: serde_json::Value,
-    answers: &[codewhale_protocol::UserInputAnswerEvent],
+    answers: &[coding_assistant_protocol::UserInputAnswerEvent],
 ) -> Option<(UserInputRequest, UserInputResponse)> {
     let request: UserInputRequest = serde_json::from_value(input).ok()?;
     request.validate_transport().ok()?;
@@ -191,7 +191,7 @@ fn push_option_lines(
     } else {
         Style::default().fg(palette::TEXT_MUTED)
     };
-    let prefix = codewhale_tui_kit::glyphs::selection_marker(selected);
+    let prefix = coding_assistant_tui_kit::glyphs::selection_marker(selected);
     // Multi-select rows get a check-mark gutter when toggled into the pending
     // set, mirroring the affordance used in other multi-option pickers.
     let mark = if ticked { "✔ " } else { "  " };
@@ -1024,7 +1024,7 @@ impl ModalView for UserInputView {
         let mut visible: Vec<_> = rows.styled.into_iter().take(inner_h).collect();
         if let Some(notice) = notice {
             visible.push(Line::from(Span::styled(
-                codewhale_tui_kit::ui_text::truncate_line_to_width(&notice, usize::from(width)),
+                coding_assistant_tui_kit::ui_text::truncate_line_to_width(&notice, usize::from(width)),
                 Style::default().fg(palette::TEXT_MUTED),
             )));
         }
@@ -1104,7 +1104,7 @@ fn scroll_to_keep_range_visible(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::user_input::{
+    use coding_assistant_engine::tools::user_input::{
         UserInputOption, UserInputQuestion, UserInputRequest,
     };
 
@@ -1714,7 +1714,7 @@ mod tests {
                 };
                 let focused = format!(
                     "{}  {}) {label}",
-                    codewhale_tui_kit::glyphs::selection_marker(true),
+                    coding_assistant_tui_kit::glyphs::selection_marker(true),
                     selected + 1
                 );
                 let rendered = render_view(&view, width, height);

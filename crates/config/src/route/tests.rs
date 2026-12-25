@@ -65,7 +65,7 @@ fn models_dev_route_resolver() -> RouteResolver {
 /// Concentrate ids pass through verbatim (plain catalog id, upstream
 /// `provider/model` pin) and only the gateway's own `concentrate/` namespace
 /// is stripped, so `concentrate/auto` reaches the gateway's `auto` router
-/// while Codewhale's bare `auto` stays the resolver sentinel (provider
+/// while Coding Assistant's bare `auto` stays the resolver sentinel (provider
 /// default). Every selector rides the Responses protocol.
 #[test]
 fn concentrate_passes_ids_through_and_strips_only_its_own_namespace() {
@@ -94,7 +94,7 @@ fn concentrate_passes_ids_through_and_strips_only_its_own_namespace() {
         );
     }
 
-    // Codewhale's own `auto` sentinel resolves to the provider default, never
+    // Coding Assistant's own `auto` sentinel resolves to the provider default, never
     // to a literal "auto" wire id.
     let out = r
         .resolve(&req(Some(ProviderKind::Concentrate), Some("auto")))
@@ -331,7 +331,7 @@ fn descriptor_protocol_matches_provider_wire() {
             ProviderKind::Deepseek
                 | ProviderKind::OpencodeZen
                 | ProviderKind::OpencodeGo
-                | ProviderKind::Codewhale
+                | ProviderKind::CodingAssistant
         ) {
             assert_eq!(d.wire_policy(), crate::provider::WirePolicy::ModelAware);
             assert_eq!(
@@ -1577,15 +1577,15 @@ fn opencode_go_protocol_cannot_be_downgraded_by_stale_catalog_metadata() {
 }
 
 #[test]
-fn codewhale_route_picks_its_wire_per_model_and_stays_open_to_the_account_catalog() {
-    use super::CODEWHALE_FALLBACK_MODELS;
+fn coding_assistant_route_picks_its_wire_per_model_and_stays_open_to_the_account_catalog() {
+    use super::CODING_ASSISTANT_FALLBACK_MODELS;
 
     let resolver = RouteResolver::new();
-    for model in CODEWHALE_FALLBACK_MODELS {
+    for model in CODING_ASSISTANT_FALLBACK_MODELS {
         let route = resolver
-            .resolve(&req(Some(ProviderKind::Codewhale), Some(model)))
+            .resolve(&req(Some(ProviderKind::CodingAssistant), Some(model)))
             .unwrap_or_else(|error| panic!("{model} should resolve: {error}"));
-        assert_eq!(route.provider_kind(), ProviderKind::Codewhale);
+        assert_eq!(route.provider_kind(), ProviderKind::CodingAssistant);
         // Ids pass through exactly as the account catalog returns them.
         assert_eq!(route.wire_model_id().as_str(), *model);
         let expected = if model.starts_with("anthropic/") {
@@ -1597,8 +1597,8 @@ fn codewhale_route_picks_its_wire_per_model_and_stays_open_to_the_account_catalo
     }
 
     let automatic = resolver
-        .resolve(&req(Some(ProviderKind::Codewhale), Some("auto")))
-        .expect("the Codewhale route has a bootstrap default");
+        .resolve(&req(Some(ProviderKind::CodingAssistant), Some("auto")))
+        .expect("the Coding Assistant route has a bootstrap default");
     assert_eq!(
         automatic.wire_model_id().as_str(),
         "deepseek/deepseek-v4-pro"
@@ -1608,13 +1608,13 @@ fn codewhale_route_picks_its_wire_per_model_and_stays_open_to_the_account_catalo
     // A provider the account connected after this build shipped must still
     // resolve: the account catalog, not a compiled roster, owns the list.
     let unseen = resolver
-        .resolve(&req(Some(ProviderKind::Codewhale), Some("xai/grok-4.6")))
+        .resolve(&req(Some(ProviderKind::CodingAssistant), Some("xai/grok-4.6")))
         .expect("an account-connected provider this build never heard of");
     assert_eq!(unseen.wire_model_id().as_str(), "xai/grok-4.6");
     assert_eq!(unseen.protocol(), RequestProtocol::ChatCompletions);
     let unseen_anthropic = resolver
         .resolve(&req(
-            Some(ProviderKind::Codewhale),
+            Some(ProviderKind::CodingAssistant),
             Some("anthropic/claude-opus-4-8"),
         ))
         .expect("the Anthropic namespace routes to the Messages passthrough");
@@ -1625,27 +1625,27 @@ fn codewhale_route_picks_its_wire_per_model_and_stays_open_to_the_account_catalo
 }
 
 #[test]
-fn codewhale_api_base_env_refuses_cleartext_off_loopback() {
-    use crate::provider::codewhale_api_base;
+fn coding_assistant_api_base_env_refuses_cleartext_off_loopback() {
+    use crate::provider::coding_assistant_api_base;
 
     assert_eq!(
-        codewhale_api_base("https://api.codewhale.net/v1/").as_deref(),
-        Some("https://api.codewhale.net/v1")
+        coding_assistant_api_base("https://api.coding-assistant.net/v1/").as_deref(),
+        Some("https://api.coding-assistant.net/v1")
     );
     assert_eq!(
-        codewhale_api_base("http://127.0.0.1:8787/v1").as_deref(),
+        coding_assistant_api_base("http://127.0.0.1:8787/v1").as_deref(),
         Some("http://127.0.0.1:8787/v1")
     );
-    assert!(codewhale_api_base("http://localhost:8787/v1").is_some());
+    assert!(coding_assistant_api_base("http://localhost:8787/v1").is_some());
     for refused in [
         "",
         "   ",
-        "http://api.codewhale.net/v1",
-        "https://user:pass@api.codewhale.net/v1",
-        "ftp://api.codewhale.net/v1",
+        "http://api.coding-assistant.net/v1",
+        "https://user:pass@api.coding-assistant.net/v1",
+        "ftp://api.coding-assistant.net/v1",
         "not a url",
     ] {
-        assert!(codewhale_api_base(refused).is_none(), "{refused:?}");
+        assert!(coding_assistant_api_base(refused).is_none(), "{refused:?}");
     }
 }
 

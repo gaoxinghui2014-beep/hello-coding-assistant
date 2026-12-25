@@ -1,7 +1,7 @@
 //! Task commands: add/list/show/cancel
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 use crate::tui::app::AppAction;
@@ -37,7 +37,7 @@ fn task_contextual(contexts: CommandContexts<'_>, arg: Option<&str>) -> CommandR
 }
 
 fn task(
-    workspace: &mut dyn codewhale_command_contract::facets::CommandWorkspaceContext,
+    workspace: &mut dyn coding_assistant_command_contract::facets::CommandWorkspaceContext,
     args: Option<&str>,
 ) -> CommandResult {
     let raw = args.unwrap_or("").trim();
@@ -85,14 +85,14 @@ mod tests {
     use std::path::PathBuf;
 
     struct FakeWorkspace;
-    impl codewhale_command_contract::facets::CommandWorkspaceContext for FakeWorkspace {
+    impl coding_assistant_command_contract::facets::CommandWorkspaceContext for FakeWorkspace {
         fn effective_home_dir(&self) -> Option<std::path::PathBuf> {
             unreachable!("navigation is not used by task")
         }
         fn inspect_workspace_target(
             &self,
             _: &std::path::Path,
-        ) -> codewhale_command_contract::navigation::WorkspaceTarget {
+        ) -> coding_assistant_command_contract::navigation::WorkspaceTarget {
             unreachable!("navigation is not used by task")
         }
         fn read_anchor_document(&self) -> Result<Option<String>, String> {
@@ -101,7 +101,7 @@ mod tests {
         fn append_anchor_bytes(
             &mut self,
             _: &[&[u8]],
-        ) -> Result<std::path::PathBuf, codewhale_command_contract::navigation::AnchorWriteError>
+        ) -> Result<std::path::PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError>
         {
             unreachable!("anchors are not used by task")
         }
@@ -120,14 +120,14 @@ mod tests {
     }
 
     struct FailingWorkspace;
-    impl codewhale_command_contract::facets::CommandWorkspaceContext for FailingWorkspace {
+    impl coding_assistant_command_contract::facets::CommandWorkspaceContext for FailingWorkspace {
         fn effective_home_dir(&self) -> Option<std::path::PathBuf> {
             unreachable!("navigation is not used by task")
         }
         fn inspect_workspace_target(
             &self,
             _: &std::path::Path,
-        ) -> codewhale_command_contract::navigation::WorkspaceTarget {
+        ) -> coding_assistant_command_contract::navigation::WorkspaceTarget {
             unreachable!("navigation is not used by task")
         }
         fn read_anchor_document(&self) -> Result<Option<String>, String> {
@@ -136,7 +136,7 @@ mod tests {
         fn append_anchor_bytes(
             &mut self,
             _: &[&[u8]],
-        ) -> Result<std::path::PathBuf, codewhale_command_contract::navigation::AnchorWriteError>
+        ) -> Result<std::path::PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError>
         {
             unreachable!("anchors are not used by task")
         }

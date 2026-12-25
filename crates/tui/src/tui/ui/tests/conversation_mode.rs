@@ -1,7 +1,7 @@
 use super::*;
-use codewhale_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
-use codewhale_engine::core::engine::Engine;
-use codewhale_engine::core::ops::Op;
+use coding_assistant_engine::conversation_modes::{CREATOR_KEY_OFF_REASON, CreatorAvailabilityGuard};
+use coding_assistant_engine::core::engine::Engine;
+use coding_assistant_engine::core::ops::Op;
 
 fn creator_app() -> App {
     let mut app = create_test_app();
@@ -237,7 +237,7 @@ async fn a_resync_of_the_open_conversation_keeps_its_mode() {
     app.set_current_session_id(Some(uuid::Uuid::new_v4().to_string()));
 
     let (engine, mut handle) = Engine::new_with_model_client(
-        codewhale_engine::core::engine::EngineConfig {
+        coding_assistant_engine::core::engine::EngineConfig {
             workspace: workspace.path().to_path_buf(),
             model: app.model.clone(),
             snapshots_enabled: false,
@@ -246,22 +246,22 @@ async fn a_resync_of_the_open_conversation_keeps_its_mode() {
             ..Default::default()
         },
         &config,
-        Arc::new(codewhale_engine::llm_client::mock::MockLlmClient::new(
+        Arc::new(coding_assistant_engine::llm_client::mock::MockLlmClient::new(
             Vec::new(),
         )),
     );
     let run = tokio::spawn(engine.run());
     let tasks = {
-        use codewhale_engine::task_manager::{
+        use coding_assistant_engine::task_manager::{
             TaskExecutionResult, TaskManagerConfig, TaskStatus, TaskTerminalReason,
         };
         struct Idle;
         #[async_trait::async_trait]
-        impl codewhale_engine::task_manager::TaskExecutor for Idle {
+        impl coding_assistant_engine::task_manager::TaskExecutor for Idle {
             async fn execute(
                 &self,
-                _: codewhale_engine::task_manager::ExecutionTask,
-                _: tokio::sync::mpsc::Sender<codewhale_engine::task_manager::TaskExecutionEvent>,
+                _: coding_assistant_engine::task_manager::ExecutionTask,
+                _: tokio::sync::mpsc::Sender<coding_assistant_engine::task_manager::TaskExecutionEvent>,
                 _: tokio_util::sync::CancellationToken,
             ) -> TaskExecutionResult {
                 TaskExecutionResult {
@@ -281,7 +281,7 @@ async fn a_resync_of_the_open_conversation_keeps_its_mode() {
                 default_mode: "plan".into(),
                 allow_shell: false,
                 trust_mode: false,
-                execution_limits: codewhale_engine::task_manager::TaskExecutionLimits::default(),
+                execution_limits: coding_assistant_engine::task_manager::TaskExecutionLimits::default(),
                 human_waits_answerable: false,
             },
             Arc::new(Idle),
@@ -292,8 +292,8 @@ async fn a_resync_of_the_open_conversation_keeps_its_mode() {
     app.runtime_services.task_manager = Some(tasks.clone());
     let mut backend = ColorCompatBackend::new(
         std::io::stdout(),
-        codewhale_palette::ColorDepth::Monochrome,
-        codewhale_palette::PaletteMode::Dark,
+        coding_assistant_palette::ColorDepth::Monochrome,
+        coding_assistant_palette::PaletteMode::Dark,
     );
     backend.set_terminal_size(ratatui::layout::Size::new(80, 24));
     let mut terminal = Terminal::new(backend).unwrap();
@@ -346,9 +346,9 @@ async fn set_in_place_returns_err_and_rolls_back_when_engine_channel_is_closed()
 
     assert_eq!(
         err,
-        codewhale_localization::tr(
+        coding_assistant_localization::tr(
             app.ui_locale,
-            codewhale_localization::MessageId::ConversationModeSyncFailed,
+            coding_assistant_localization::MessageId::ConversationModeSyncFailed,
         )
         .as_ref()
     );

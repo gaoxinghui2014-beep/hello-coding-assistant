@@ -1,11 +1,11 @@
 //! `/home` command.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::NavigationOverview;
-use codewhale_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
-use codewhale_command_contract::types::CommandMode;
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::NavigationOverview;
+use coding_assistant_command_contract::outcome::CoreNavigationCommandResult as CommandResult;
+use coding_assistant_command_contract::types::CommandMode;
 use std::fmt::Write;
 
 pub const COMMAND_INFO: CommandInfo = CommandInfo {

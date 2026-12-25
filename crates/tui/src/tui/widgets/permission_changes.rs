@@ -1,5 +1,5 @@
 use crate::tui::history::HistoryCell;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 pub(super) fn groups(
     history: &[HistoryCell],

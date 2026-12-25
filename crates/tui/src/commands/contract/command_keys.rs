@@ -1,4 +1,4 @@
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 
 /// Bridge a portable metadata description key onto the TUI localization id.
 ///

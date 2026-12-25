@@ -4,9 +4,9 @@
 // `supported_endpoint_types` to every row. These tests use synthetic ids
 // only; they never touch the network.
 
-pub(super) fn orcarouter_client_for(server: &MockServer) -> CodewhaleClient {
+pub(super) fn orcarouter_client_for(server: &MockServer) -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_0_0 = Some("orcarouter".to_string());
         let __cw_config_init_0_1 = Some(ProvidersConfig {
             orcarouter: ProviderConfig {
@@ -192,13 +192,13 @@ async fn orcarouter_catalog_skips_malformed_rows_and_types_auth_failure() {
 // halves go through the client this PR wired — the `/v1/models` refresh and
 // a `/v1/chat/completions` request — never a side channel.
 
-fn live_orcarouter_client() -> Option<CodewhaleClient> {
+fn live_orcarouter_client() -> Option<CodingAssistantClient> {
     let key = std::env::var("ORCAROUTER_API_KEY").ok()?;
-    if key.trim().is_empty() || std::env::var_os("CODEWHALE_SKIP_LIVE").is_some() {
+    if key.trim().is_empty() || std::env::var_os("CODING_ASSISTANT_SKIP_LIVE").is_some() {
         return None;
     }
     let _ = rustls::crypto::ring::default_provider().install_default();
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_1_0 = Some("orcarouter".to_string());
         let __cw_config_init_1_1 = Some(ProvidersConfig {
             orcarouter: ProviderConfig {

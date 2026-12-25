@@ -4,9 +4,9 @@ use super::*;
 use crate::extension_host::test_support::{FixturePlugins, node_for_tests};
 use crate::extension_host::{HostTier, TestManagerGuard};
 use crate::mcp::McpPool;
-use codewhale_config::McpBackend;
-use codewhale_mcp::config::McpConfig;
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_config::McpBackend;
+use coding_assistant_mcp::config::McpConfig;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 

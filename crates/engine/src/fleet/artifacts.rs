@@ -7,11 +7,11 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use codewhale_util::files::WorkspaceFile;
-pub use codewhale_util::files::path_is_confined;
+use coding_assistant_util::files::WorkspaceFile;
+pub use coding_assistant_util::files::path_is_confined;
 
 use anyhow::{Context, Result, ensure};
-use codewhale_protocol::fleet::FleetArtifactRef;
+use coding_assistant_protocol::fleet::FleetArtifactRef;
 use sha2::{Digest, Sha256};
 
 // The HTTP preview stays small; verifying a larger artifact streams its digest
@@ -88,7 +88,7 @@ pub fn read_verified(
     ensure!(
         format!(
             "sha256:{}",
-            codewhale_runtime::hashing::hex_bytes(hasher.finalize())
+            coding_assistant_runtime::hashing::hex_bytes(hasher.finalize())
         ) == checksum,
         "Fleet artifact checksum does not match the recorded receipt"
     );
@@ -98,7 +98,7 @@ pub fn read_verified(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_protocol::fleet::FleetArtifactKind;
+    use coding_assistant_protocol::fleet::FleetArtifactKind;
 
     fn reference(path: &str, bytes: &[u8]) -> FleetArtifactRef {
         FleetArtifactRef {
@@ -106,7 +106,7 @@ mod tests {
             path: path.into(),
             checksum: Some(format!(
                 "sha256:{}",
-                codewhale_runtime::hashing::sha256_hex(bytes)
+                coding_assistant_runtime::hashing::sha256_hex(bytes)
             )),
             mime_type: None,
             size_bytes: Some(bytes.len() as u64),
@@ -117,7 +117,7 @@ mod tests {
     fn publication_is_immutable_and_verifies_beyond_the_preview() {
         let workspace = tempfile::tempdir().unwrap();
         let bytes = vec![b'a'; 128 * 1024];
-        let artifact = reference(".codewhale/fleet/receipt.json", &bytes);
+        let artifact = reference(".coding-assistant/fleet/receipt.json", &bytes);
         write(workspace.path(), &artifact.path, &bytes).unwrap();
         write(workspace.path(), &artifact.path, &bytes).unwrap();
         assert!(write(workspace.path(), &artifact.path, b"replacement").is_err());
@@ -176,32 +176,32 @@ mod tests {
         let secret = b"OUTSIDE_SYNTHETIC_RECEIPT_CANARY";
         let outside_file = outside.path().join("private.txt");
         std::fs::write(&outside_file, secret).unwrap();
-        std::fs::create_dir_all(workspace.path().join(".codewhale/fleet")).unwrap();
+        std::fs::create_dir_all(workspace.path().join(".coding-assistant/fleet")).unwrap();
 
-        let final_link = reference(".codewhale/fleet/final.json", secret);
+        let final_link = reference(".coding-assistant/fleet/final.json", secret);
         symlink(&outside_file, workspace.path().join(&final_link.path)).unwrap();
         assert!(read_verified(workspace.path(), &final_link, 64).is_err());
         assert!(write(workspace.path(), &final_link.path, b"overwrite").is_err());
 
         symlink(
             outside.path(),
-            workspace.path().join(".codewhale/fleet/parent"),
+            workspace.path().join(".coding-assistant/fleet/parent"),
         )
         .unwrap();
-        let parent_link = reference(".codewhale/fleet/parent/private.txt", secret);
+        let parent_link = reference(".coding-assistant/fleet/parent/private.txt", secret);
         assert!(read_verified(workspace.path(), &parent_link, 64).is_err());
         assert!(write(workspace.path(), &parent_link.path, b"overwrite").is_err());
         assert!(
             write(
                 workspace.path(),
-                Path::new(".codewhale/fleet/parent/new.json"),
+                Path::new(".coding-assistant/fleet/parent/new.json"),
                 b"new"
             )
             .is_err()
         );
         assert!(!outside.path().join("new.json").exists());
 
-        let hard_link = reference(".codewhale/fleet/hard.json", secret);
+        let hard_link = reference(".coding-assistant/fleet/hard.json", secret);
         std::fs::hard_link(&outside_file, workspace.path().join(&hard_link.path)).unwrap();
         assert!(read_verified(workspace.path(), &hard_link, 64).is_err());
         assert!(write(workspace.path(), &hard_link.path, b"overwrite").is_err());

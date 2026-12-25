@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{DateTime, SecondsFormat, Utc};
-use codewhale_protocol::fleet::*;
+use coding_assistant_protocol::fleet::*;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -31,7 +31,7 @@ use super::task_spec::{
 };
 use super::worker_runtime;
 use crate::tools::subagent::{AgentWorkerSpec, SharedSubAgentManager, SubAgentManager};
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 const DEFAULT_STALE_AFTER_SECONDS: u64 = 300;
 
@@ -48,11 +48,11 @@ pub struct FleetManager {
     workspace: PathBuf,
     ledger: std::sync::Arc<FleetLedger>,
     stale_after: Duration,
-    exec_config: codewhale_config::FleetExecConfig,
+    exec_config: coding_assistant_config::FleetExecConfig,
     /// `[fleet]` table used to build the agent roster for dispatch
     /// (#fleet-roster cutover (v0.8.67)). Defaults keep built-in + workspace
     /// members resolvable even when the caller has no parsed config.
-    fleet_config: codewhale_config::FleetConfigToml,
+    fleet_config: coding_assistant_config::FleetConfigToml,
     /// Optional sub-agent manager for headless worker execution.
     /// When set, fleet workers spawn real sub-agents; when None,
     /// the manager falls back to local simulation.
@@ -110,11 +110,11 @@ pub struct PreparedFleetDocument {
     workspace: PathBuf,
     document: FleetTaskSpecDocument,
     roster: super::roster::FleetRoster,
-    catalog_routes: Vec<codewhale_runtime::config::ProviderIdentity>,
+    catalog_routes: Vec<coding_assistant_runtime::config::ProviderIdentity>,
 }
 
 impl PreparedFleetDocument {
-    pub fn catalog_routes(&self) -> &[codewhale_runtime::config::ProviderIdentity] {
+    pub fn catalog_routes(&self) -> &[coding_assistant_runtime::config::ProviderIdentity] {
         &self.catalog_routes
     }
 }
@@ -131,7 +131,7 @@ fn normalize_session_model(model: String) -> Option<String> {
 /// refuse.
 fn validate_run_document_with(
     workspace: &Path,
-    fleet_config: &codewhale_config::FleetConfigToml,
+    fleet_config: &coding_assistant_config::FleetConfigToml,
     session_model: Option<&str>,
     route_config: Option<&Config>,
     doc: &mut FleetTaskSpecDocument,
@@ -180,7 +180,7 @@ fn validate_run_routes(
 
 fn prepare_run_members(
     workspace: &Path,
-    fleet_config: &codewhale_config::FleetConfigToml,
+    fleet_config: &coding_assistant_config::FleetConfigToml,
     route_config: Option<&Config>,
     doc: &mut FleetTaskSpecDocument,
 ) -> Result<super::roster::FleetRoster> {
@@ -494,8 +494,8 @@ struct FleetExecutorTaskContext {
 impl FleetManager {
     pub fn require_workspace_trust(workspace: &Path) -> Result<()> {
         anyhow::ensure!(
-            workspace.is_dir() && codewhale_runtime::config::is_workspace_trusted(workspace),
-            "Fleet needs permission for this project. Review this folder in Desktop and choose Trust folder, or open Codewhale here and run /trust on --save."
+            workspace.is_dir() && coding_assistant_runtime::config::is_workspace_trusted(workspace),
+            "Fleet needs permission for this project. Review this folder in Desktop and choose Trust folder, or open Coding Assistant here and run /trust on --save."
         );
         Ok(())
     }
@@ -507,8 +507,8 @@ impl FleetManager {
             workspace,
             ledger,
             stale_after: Duration::from_secs(DEFAULT_STALE_AFTER_SECONDS),
-            exec_config: codewhale_config::FleetExecConfig::default(),
-            fleet_config: codewhale_config::FleetConfigToml::default(),
+            exec_config: coding_assistant_config::FleetExecConfig::default(),
+            fleet_config: coding_assistant_config::FleetConfigToml::default(),
             sub_agent_manager: None,
             session_model: None,
             route_config: None,
@@ -552,14 +552,14 @@ impl FleetManager {
     }
 
     /// Apply fleet headless-worker execution policy from config.
-    pub fn with_exec_config(mut self, exec_config: codewhale_config::FleetExecConfig) -> Self {
+    pub fn with_exec_config(mut self, exec_config: coding_assistant_config::FleetExecConfig) -> Self {
         self.exec_config = exec_config;
         self
     }
 
     /// Apply the parsed `[fleet]` table so `[fleet.profiles]` members join
     /// the dispatch roster (#fleet-roster cutover (v0.8.67)).
-    pub fn with_fleet_config(mut self, fleet_config: codewhale_config::FleetConfigToml) -> Self {
+    pub fn with_fleet_config(mut self, fleet_config: coding_assistant_config::FleetConfigToml) -> Self {
         self.fleet_config = fleet_config;
         self
     }
@@ -588,7 +588,7 @@ impl FleetManager {
     }
 
     fn manager_lock_relative_path(run_id: &FleetRunId) -> PathBuf {
-        PathBuf::from(".codewhale")
+        PathBuf::from(".coding-assistant")
             .join("fleet")
             .join(format!("manager-{}.lock", safe_path_segment(&run_id.0)))
     }
@@ -786,7 +786,7 @@ impl FleetManager {
         );
         format!(
             "thr_{}",
-            codewhale_runtime::hashing::sha256_hex(binding.as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex(binding.as_bytes())
         )
     }
 
@@ -803,7 +803,7 @@ impl FleetManager {
         );
         format!(
             "thr_{}",
-            codewhale_runtime::hashing::sha256_hex(binding.as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex(binding.as_bytes())
         )
     }
 
@@ -811,7 +811,7 @@ impl FleetManager {
         let binding = format!("subagent\u{1f}{}\u{1f}{}", workspace.display(), agent_id);
         format!(
             "thr_{}",
-            codewhale_runtime::hashing::sha256_hex(binding.as_bytes())
+            coding_assistant_runtime::hashing::sha256_hex(binding.as_bytes())
         )
     }
 
@@ -827,7 +827,7 @@ impl FleetManager {
         // here, so counting at either of those would double-count a plain
         // `fleet run`. Count only after author input, member selection, and
         // route validation succeed; a rejected spec is not a dispatch.
-        codewhale_telemetry::session_counters().bump(codewhale_telemetry::Counter::FleetDispatch);
+        coding_assistant_telemetry::session_counters().bump(coding_assistant_telemetry::Counter::FleetDispatch);
         let max_workers = max_workers.clamp(1, 128);
         let run_id = FleetRunId::from(format!(
             "fleet-{}",
@@ -888,7 +888,7 @@ impl FleetManager {
     /// no worker starts, nothing is spent.
     pub fn check_task_spec_path_in(
         workspace: &Path,
-        fleet_config: codewhale_config::FleetConfigToml,
+        fleet_config: coding_assistant_config::FleetConfigToml,
         session_model: impl Into<String>,
         route_config: Config,
         path: &Path,
@@ -899,7 +899,7 @@ impl FleetManager {
 
     pub fn check_task_document_in(
         workspace: &Path,
-        fleet_config: codewhale_config::FleetConfigToml,
+        fleet_config: coding_assistant_config::FleetConfigToml,
         session_model: impl Into<String>,
         route_config: Config,
         mut doc: FleetTaskSpecDocument,
@@ -1331,7 +1331,7 @@ impl FleetManager {
         run_id: &FleetRunId,
         max_workers: usize,
         executor: FleetExecutor,
-        codewhale_binary: &str,
+        coding_assistant_binary: &str,
         model: Option<&str>,
         tick_interval: Duration,
     ) -> Result<(FleetStatusSnapshot, FleetExecutor)> {
@@ -1339,7 +1339,7 @@ impl FleetManager {
             run_id,
             max_workers,
             executor,
-            codewhale_binary,
+            coding_assistant_binary,
             model,
             tick_interval,
         )
@@ -1351,7 +1351,7 @@ impl FleetManager {
         run_id: &FleetRunId,
         max_workers: usize,
         mut executor: E,
-        codewhale_binary: &str,
+        coding_assistant_binary: &str,
         model: Option<&str>,
         tick_interval: Duration,
     ) -> Result<(FleetStatusSnapshot, E)> {
@@ -1364,10 +1364,10 @@ impl FleetManager {
             let path = manager_lock_path.clone();
             let workspace = self.workspace.clone();
             let relative = Self::manager_lock_relative_path(run_id);
-            codewhale_runtime::runtime_control::owner_work(move || -> Result<std::fs::File> {
+            coding_assistant_runtime::runtime_control::owner_work(move || -> Result<std::fs::File> {
                 // Created and opened through the pinned no-follow handle, so a
-                // linked `.codewhale` or lock name is refused, not followed.
-                codewhale_util::files::WorkspaceFile::open(&workspace, &relative, true)
+                // linked `.coding-assistant` or lock name is refused, not followed.
+                coding_assistant_util::files::WorkspaceFile::open(&workspace, &relative, true)
                     .and_then(|file| file.open_update(true, false))
                     .with_context(|| format!("opening Fleet manager lock {}", path.display()))
             })
@@ -1380,7 +1380,7 @@ impl FleetManager {
             .max(Duration::from_millis(10));
         let mut observed_owner = false;
         loop {
-            let acquired = codewhale_util::lock::try_lock_file_exclusive(&manager_guard)
+            let acquired = coding_assistant_util::lock::try_lock_file_exclusive(&manager_guard)
                 .with_context(|| {
                     format!(
                         "locking Fleet manager ownership {}",
@@ -1394,7 +1394,7 @@ impl FleetManager {
             let manager = self.clone();
             let owned_run_id = run_id.clone();
             let guard = std::sync::Arc::clone(&manager_guard);
-            let (open, status) = codewhale_runtime::runtime_control::owner_work(move || {
+            let (open, status) = coding_assistant_runtime::runtime_control::owner_work(move || {
                 let _guard = guard;
                 let open = manager.run_has_open_work(&owned_run_id)?;
                 let status = if open {
@@ -1419,7 +1419,7 @@ impl FleetManager {
         let manager = self.clone();
         let owned_run_id = run_id.clone();
         let guard = std::sync::Arc::clone(&manager_guard);
-        let tailnet_workers = codewhale_runtime::runtime_control::owner_work(move || {
+        let tailnet_workers = coding_assistant_runtime::runtime_control::owner_work(move || {
             let _guard = guard;
             Ok(manager
                 .ledger
@@ -1437,10 +1437,10 @@ impl FleetManager {
             let manager = self.clone();
             let run_id = run_id.clone();
             let guard = std::sync::Arc::clone(&manager_guard);
-            let codewhale_binary = codewhale_binary.to_string();
+            let coding_assistant_binary = coding_assistant_binary.to_string();
             let model = model.map(str::to_string);
             let tailnet_workers = tailnet_workers.clone();
-            let (returned_executor, returned_guard, outcome) = codewhale_runtime::runtime_control::owner_work(move || {
+            let (returned_executor, returned_guard, outcome) = coding_assistant_runtime::runtime_control::owner_work(move || {
                 let outcome = (|| -> Result<Option<FleetStatusSnapshot>> {
                     let unavailable_workers = executor.worker_ids().into_iter().collect();
                     let scheduling_error = manager.schedule_run_excluding(&run_id, max_workers, &unavailable_workers).err();
@@ -1451,7 +1451,7 @@ impl FleetManager {
                         }
                     }
                     let execution_error = manager
-                        .drive_launcher_tick(&run_id, &mut executor, &codewhale_binary, model.as_deref())
+                        .drive_launcher_tick(&run_id, &mut executor, &coding_assistant_binary, model.as_deref())
                         .err();
                     if let Some(error) = execution_error.or(scheduling_error) {
                         if executor.worker_ids().is_empty() {
@@ -1480,17 +1480,17 @@ impl FleetManager {
         &self,
         run_id: &FleetRunId,
         executor: &mut FleetExecutor,
-        codewhale_binary: &str,
+        coding_assistant_binary: &str,
         model: Option<&str>,
     ) -> Result<FleetExecutorTickReport> {
-        self.drive_launcher_tick(run_id, executor, codewhale_binary, model)
+        self.drive_launcher_tick(run_id, executor, coding_assistant_binary, model)
     }
 
     pub fn drive_launcher_tick<E: FleetWorkerLauncher + ?Sized>(
         &self,
         run_id: &FleetRunId,
         executor: &mut E,
-        codewhale_binary: &str,
+        coding_assistant_binary: &str,
         model: Option<&str>,
     ) -> Result<FleetExecutorTickReport> {
         let mut report = FleetExecutorTickReport::default();
@@ -1527,7 +1527,7 @@ impl FleetManager {
         }
         let mut launch_error = reconciliation_error;
         if reconciled {
-            match self.start_leased_workers(run_id, executor, codewhale_binary, model) {
+            match self.start_leased_workers(run_id, executor, coding_assistant_binary, model) {
                 Ok(count) => report.started += count,
                 Err(error) => launch_error = Some(error),
             }
@@ -2065,7 +2065,7 @@ impl FleetManager {
         entry: &FleetInboxEntry,
         task_spec: &FleetTaskSpec,
         max_active_for_run: Option<usize>,
-        decision: &codewhale_protocol::placement::PlacementDecision,
+        decision: &coding_assistant_protocol::placement::PlacementDecision,
     ) -> Result<bool> {
         let run = self
             .ledger
@@ -2216,7 +2216,7 @@ impl FleetManager {
         &self,
         run_id: &FleetRunId,
         executor: &mut E,
-        codewhale_binary: &str,
+        coding_assistant_binary: &str,
         model: Option<&str>,
     ) -> Result<usize> {
         self.ensure_external_worker_credentials()?;
@@ -2328,7 +2328,7 @@ impl FleetManager {
                     &health,
                 )?;
                 let command = build_worker_exec_command_for_runtime(
-                    codewhale_binary,
+                    coding_assistant_binary,
                     &runtime,
                     &self.exec_config,
                 );
@@ -2874,7 +2874,7 @@ impl FleetManager {
         worker_id: &str,
         task_spec: &FleetTaskSpec,
     ) -> Result<FleetArtifactRef> {
-        let rel_path = PathBuf::from(".codewhale")
+        let rel_path = PathBuf::from(".coding-assistant")
             .join("fleet")
             .join(safe_path_segment(&run_id.0))
             .join(safe_path_segment(&task_spec.id))
@@ -2884,7 +2884,7 @@ impl FleetManager {
             run_id.0, task_spec.id, task_spec.name, worker_id
         );
         // The same pinned, no-follow writer as every other Fleet artifact: a
-        // link in `.codewhale` cannot send the log outside the workspace.
+        // link in `.coding-assistant` cannot send the log outside the workspace.
         super::artifacts::write(&self.workspace, &rel_path, contents.as_bytes())
             .with_context(|| format!("writing Fleet worker log {}", rel_path.display()))?;
         let size_bytes = Some(contents.len() as u64);
@@ -3128,7 +3128,7 @@ fn next_enqueued_task_for_run(
 ) -> Option<(
     FleetInboxEntry,
     FleetTaskSpec,
-    codewhale_protocol::placement::PlacementDecision,
+    coding_assistant_protocol::placement::PlacementDecision,
 )> {
     let run = state.runs.get(&run_id.0)?;
     let mut queued: Vec<_> = state
@@ -3261,7 +3261,7 @@ fn receipt_summary(receipt: &FleetReceipt) -> String {
         // summary is a one-line status surface.
         summary.push_str(&format!(
             " notes={}",
-            codewhale_util::utils::truncate_with_ellipsis(
+            coding_assistant_util::utils::truncate_with_ellipsis(
                 notes,
                 RECEIPT_SUMMARY_NOTES_BYTES,
                 "..."
@@ -3574,7 +3574,7 @@ mod tests {
         assert!(manager.rebuild_state()?.runs.is_empty());
         crate::test_support::trust_workspace(&workspace);
         let report = manager.create_queued_run(document(), 1)?;
-        codewhale_runtime::config::set_workspace_trust(&workspace, false)?;
+        coding_assistant_runtime::config::set_workspace_trust(&workspace, false)?;
         let before = std::fs::read(manager.ledger_path())?;
         assert!(manager.activate_run(&report.run_id).is_err());
         assert!(manager.schedule_run(&report.run_id, 1).is_err());
@@ -3728,7 +3728,7 @@ mod tests {
     }
 
     fn test_route_config() -> Config {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.deepseek.api_key = Some("test-key".to_string());
         providers.xai.api_key = Some("test-key".to_string());
         providers.zai.api_key = Some("test-key".to_string());
@@ -3821,7 +3821,7 @@ mod tests {
             let mut owner = coordination.try_write().unwrap();
             for workspace in [&original, &selected] {
                 let (canonical, held) =
-                    codewhale_util::workspace_dir::open_workspace_directory(workspace).unwrap();
+                    coding_assistant_util::workspace_dir::open_workspace_directory(workspace).unwrap();
                 owner
                     .admit_coordination_workspace(
                         workspace.clone(),
@@ -3915,9 +3915,9 @@ mod tests {
             identity: None,
             known_hosts: None,
             host_key_fingerprint: None,
-            working_directory: Some(PathBuf::from("/srv/codewhale")),
+            working_directory: Some(PathBuf::from("/srv/coding-assistant")),
             env_allowlist: Vec::new(),
-            codewhale_binary: Some("/usr/local/bin/codewhale".to_string()),
+            coding_assistant_binary: Some("/usr/local/bin/coding-assistant".to_string()),
         };
 
         let error = validate_task_cwd_for_host(tmp.path(), &ssh, &nested_cwd)
@@ -3969,9 +3969,9 @@ mod tests {
                 identity: None,
                 known_hosts: None,
                 host_key_fingerprint: None,
-                working_directory: Some(PathBuf::from("/srv/codewhale")),
+                working_directory: Some(PathBuf::from("/srv/coding-assistant")),
                 env_allowlist: Vec::new(),
-                codewhale_binary: Some("/usr/local/bin/codewhale".to_string()),
+                coding_assistant_binary: Some("/usr/local/bin/coding-assistant".to_string()),
             },
             trust_level: None,
             labels: BTreeMap::new(),
@@ -4386,10 +4386,10 @@ mod tests {
 
         let mut executor = FleetExecutor::new(tmp.path());
         manager
-            .drive_executor_tick(&report.run_id, &mut executor, "unused-codewhale", None)
+            .drive_executor_tick(&report.run_id, &mut executor, "unused-coding-assistant", None)
             .expect("missing restored launch state must become a durable task failure");
         manager
-            .drive_executor_tick(&report.run_id, &mut executor, "unused-codewhale", None)
+            .drive_executor_tick(&report.run_id, &mut executor, "unused-coding-assistant", None)
             .expect("the next scheduler tick must not remain poisoned");
 
         let state = manager.rebuild_state().unwrap();
@@ -4474,7 +4474,7 @@ mod tests {
     #[test]
     fn configured_policy_prompt_keeps_registered_launch_spec_consistent() {
         let tmp = TempDir::new().unwrap();
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             append_system_prompt: "never push to main".to_string(),
             ..Default::default()
         };
@@ -4540,10 +4540,10 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn fake_codewhale(dir: &TempDir, body: &str) -> PathBuf {
+    fn fake_coding_assistant(dir: &TempDir, body: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
 
-        let path = dir.path().join("fake-codewhale");
+        let path = dir.path().join("fake-coding-assistant");
         std::fs::write(&path, body).unwrap();
         let mut permissions = std::fs::metadata(&path).unwrap().permissions();
         permissions.set_mode(0o755);
@@ -4552,7 +4552,7 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn complete_with_fake_codewhale(
+    fn complete_with_fake_coding_assistant(
         manager: &FleetManager,
         run_id: &FleetRunId,
         max_workers: usize,
@@ -4965,7 +4965,7 @@ mod tests {
 
         let check = FleetManager::check_task_spec_path_in(
             tmp.path(),
-            codewhale_config::FleetConfigToml::default(),
+            coding_assistant_config::FleetConfigToml::default(),
             "auto",
             route_config.clone(),
             &path,
@@ -4978,7 +4978,7 @@ mod tests {
         let bad_path = task_spec_file(&tmp, vec![bad]);
         let err = FleetManager::check_task_spec_path_in(
             tmp.path(),
-            codewhale_config::FleetConfigToml::default(),
+            coding_assistant_config::FleetConfigToml::default(),
             "auto",
             route_config,
             &bad_path,
@@ -5037,7 +5037,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let tmp = TempDir::new().unwrap();
         let home = tmp.path().join("state");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         std::fs::create_dir_all(home.join("agents")).unwrap();
         std::fs::write(
             home.join("agents/scout.toml"),
@@ -5145,7 +5145,7 @@ mod tests {
         let mut spec = task("task-a");
         spec.timeout_seconds = Some(1);
         let path = task_spec_file(&tmp, vec![spec]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '{"type":"content","content":"running"}\n'
@@ -5196,7 +5196,7 @@ sleep 30
         spec.timeout_seconds = Some(1);
         spec.scorer = Some(FleetScorerSpec::ExitCode);
         let path = task_spec_file(&tmp, vec![spec]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 sleep 0.8
@@ -5240,7 +5240,7 @@ exit 0
         let mut spec = task("task-a");
         spec.timeout_seconds = Some(1);
         let path = task_spec_file(&tmp, vec![spec]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 sleep 0.8
@@ -5301,7 +5301,7 @@ exit 0
         let pid_path = tmp.path().join("live-worker.pid");
         let first_worker_marker = tmp.path().join("first-worker-started");
         let stopped_marker = tmp.path().join("first-worker-stopped");
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             &format!(
                 r#"#!/bin/sh
@@ -5394,7 +5394,7 @@ sleep 30
         let path = task_spec_file(&tmp, vec![task("task-a")]);
         let first_worker_marker = tmp.path().join("first-attempt-started");
         let stopped_marker = tmp.path().join("first-attempt-stopped");
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             &format!(
                 r#"#!/bin/sh
@@ -5444,7 +5444,7 @@ while :; do sleep 1; done
                             let restarting = controller.clone();
                             let target = worker_id.clone();
                             let (before, result, after) =
-                                codewhale_runtime::runtime_control::owner_work(move || {
+                                coding_assistant_runtime::runtime_control::owner_work(move || {
                                     let before = restarting.rebuild_state()?;
                                     let result = restarting.restart_worker(&target);
                                     let after = restarting.rebuild_state()?;
@@ -5539,7 +5539,7 @@ while :; do sleep 1; done
             .with_sub_agent_manager(coordination.clone());
         let path = task_spec_file(&tmp, vec![task("task-a")]);
         let marker = tmp.path().join("replacement-attempt-ran");
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             &format!(
                 r#"#!/bin/sh
@@ -5835,7 +5835,7 @@ exit 0
         let report = manager.create_run_from_task_spec_path(&path, 1).unwrap();
         let worker_id = report.worker_ids[0].clone();
         let marker = tmp.path().join("resumed-attempt-ran");
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             &format!(
                 r#"#!/bin/sh
@@ -5880,7 +5880,7 @@ exit 0
             2
         );
 
-        let status = complete_with_fake_codewhale(&reloaded, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&reloaded, &report.run_id, 1, &fake);
         assert!(marker.is_file(), "the recovered replacement never launched");
         assert_eq!(status.completed, 1);
         assert_eq!(status.restarted, 1);
@@ -5899,7 +5899,7 @@ exit 0
         let standby = test_manager(tmp.path()).unwrap();
         let path = task_spec_file(&tmp, vec![task("task-a")]);
         let starts = tmp.path().join("worker-starts");
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             &format!(
                 r#"#!/bin/sh
@@ -5968,7 +5968,7 @@ exit 0
         let tmp = TempDir::new().unwrap();
         let manager = test_manager(tmp.path()).unwrap();
         let path = task_spec_file(&tmp, vec![task("task-a"), task("task-b"), task("task-c")]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '{"type":"tool_use","name":"read_file","id":"fake","input":{}}\n'
@@ -5981,7 +5981,7 @@ exit 0
 
         assert_eq!(report.leased, 1);
         assert_eq!(report.queued, 2);
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
         assert_eq!(status.completed, 3);
         assert_eq!(status.running, 0);
         let state = manager.ledger.rebuild_state().unwrap();
@@ -6033,7 +6033,7 @@ exit 0
         let mut completed = task("task-a");
         completed.scorer = Some(FleetScorerSpec::ExitCode);
         let path = task_spec_file(&tmp, vec![completed]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '{"type":"done"}\n'
@@ -6042,7 +6042,7 @@ exit 0
         );
 
         let report = manager.create_run_from_task_spec_path(&path, 1).unwrap();
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
 
         assert_eq!(status.completed, 1);
         assert_eq!(status.failed, 0);
@@ -6070,7 +6070,7 @@ exit 0
         let tmp = TempDir::new().unwrap();
         let manager = test_manager(tmp.path()).unwrap();
         let path = task_spec_file(&tmp, vec![task("task-a")]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '{"type":"done"}\n'
@@ -6080,7 +6080,7 @@ exit 0
 
         let report = manager.create_run_from_task_spec_path(&path, 1).unwrap();
         let worker_id = report.worker_ids[0].clone();
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
 
         assert_eq!(status.completed, 1);
         assert_eq!(status.partial, 1);
@@ -6119,7 +6119,7 @@ exit 0
         let tmp = TempDir::new().unwrap();
         let manager = test_manager(tmp.path()).unwrap();
         let path = task_spec_file(&tmp, vec![task("task-a")]);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '{"type":"error","error":"tool failed"}\n'
@@ -6128,7 +6128,7 @@ exit 7
         );
 
         let report = manager.create_run_from_task_spec_path(&path, 1).unwrap();
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
 
         assert_eq!(status.completed, 0);
         assert_eq!(status.partial, 0);
@@ -6156,7 +6156,7 @@ exit 7
             path: PathBuf::from("missing.log"),
             pattern: "[".to_string(),
         });
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 case "$*" in
@@ -6190,7 +6190,7 @@ esac
                         host_key_fingerprint: None,
                         working_directory: None,
                         env_allowlist: Vec::new(),
-                        codewhale_binary: None,
+                        coding_assistant_binary: None,
                     },
                     trust_level: None,
                     labels: BTreeMap::new(),
@@ -6204,7 +6204,7 @@ esac
         };
 
         let report = manager.create_run(doc, 3).unwrap();
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 3, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 3, &fake);
 
         assert_eq!(status.failed, 3);
         assert_eq!(status.transport_failed, 1);
@@ -6220,10 +6220,10 @@ esac
         select_test_fleet(tmp.path(), &[("reviewer", "reviewer")]);
         let manager_config = {
             let __cw_config_init_1_0 = Some("manager-y".to_string());
-            let __cw_config_init_1_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_1_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "manager-y".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("https://manager-y.invalid/v1".to_string()),
                         model: Some("manager-model-y".to_string()),
@@ -6242,7 +6242,7 @@ esac
             .unwrap()
             .with_session_model("manager-model-y")
             .with_route_config(manager_config);
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '%s\n' '{"type":"metadata","meta":{"receipt_kind":"terminal","provider":"custom","provider_id":"remote-x","model":"worker-model-x","base_url":"https://remote-x.invalid/v1","api_key":"sk-remote-x-must-not-leak"}}'
@@ -6263,7 +6263,7 @@ printf '%s\n' '{"type":"done"}'
             )
             .unwrap();
 
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
         assert_eq!(status.completed, 1);
         let state = manager.ledger.rebuild_state().unwrap();
         let receipt = &state.receipts[&format!("{}:route-drift", report.run_id.0)];
@@ -6306,10 +6306,10 @@ printf '%s\n' '{"type":"done"}'
             .with_session_model("manager-model-y")
             .with_route_config({
                 let __cw_config_init_2_0 = Some("manager-y".to_string());
-                let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
+                let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                     custom: std::collections::HashMap::from([(
                         "manager-y".to_string(),
-                        codewhale_runtime::config::ProviderConfig {
+                        coding_assistant_runtime::config::ProviderConfig {
                             kind: Some("openai-compatible".to_string()),
                             base_url: Some("https://manager-y.invalid/v1".to_string()),
                             model: Some("manager-model-y".to_string()),
@@ -6324,7 +6324,7 @@ printf '%s\n' '{"type":"done"}'
                 __cw_config_init_2_value.providers = __cw_config_init_2_1;
                 __cw_config_init_2_value
             });
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 printf '%s\n' '{"type":"metadata","meta":{"receipt_kind":"terminal","provider":"deepseek","provider_id":"custom-x","model":"deepseek-v4-pro"}}'
@@ -6345,7 +6345,7 @@ printf '%s\n' '{"type":"done"}'
             )
             .unwrap();
 
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 1, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 1, &fake);
         assert_eq!(status.completed, 1);
         let state = manager.ledger.rebuild_state().unwrap();
         let receipt = &state.receipts[&format!("{}:invalid-route", report.run_id.0)];
@@ -6361,7 +6361,7 @@ printf '%s\n' '{"type":"done"}'
     fn fleet_smoke_runs_three_roles_ten_tasks_with_receipts_and_failure() {
         let tmp = TempDir::new().unwrap();
         let manager = test_manager(tmp.path()).unwrap();
-        let fake = fake_codewhale(
+        let fake = fake_coding_assistant(
             &tmp,
             r#"#!/bin/sh
 case "$*" in
@@ -6403,7 +6403,7 @@ esac
             if role == "builder" {
                 task.workspace = Some(FleetWorkspaceRequirements {
                     placement: None,
-                    writable_paths: vec![PathBuf::from(".codewhale/fleet")],
+                    writable_paths: vec![PathBuf::from(".coding-assistant/fleet")],
                     ..FleetWorkspaceRequirements::default()
                 });
             }
@@ -6486,7 +6486,7 @@ esac
         #[cfg(target_os = "linux")]
         let rss_baseline_kb = rss_kb();
 
-        let status = complete_with_fake_codewhale(&manager, &report.run_id, 3, &fake);
+        let status = complete_with_fake_coding_assistant(&manager, &report.run_id, 3, &fake);
 
         // #3885 / item 3: RSS after fleet completes — logged so memory
         // regressions produce numbers, not user reports.
@@ -6806,7 +6806,7 @@ esac
                     placement: None,
                     root: None,
                     required_files: vec![PathBuf::from("Cargo.toml")],
-                    writable_paths: vec![PathBuf::from(".codewhale/fleet")],
+                    writable_paths: vec![PathBuf::from(".coding-assistant/fleet")],
                     environment: Some(FleetEnvironmentRequirements {
                         required: vec!["PATH".to_string()],
                         allowlist: vec![],
@@ -6935,7 +6935,7 @@ esac
     #[test]
     fn invalid_explicit_fleet_selection_blocks_run_creation() {
         let tmp = TempDir::new().unwrap();
-        let fleets = tmp.path().join(".codewhale/fleets");
+        let fleets = tmp.path().join(".coding-assistant/fleets");
         std::fs::create_dir_all(&fleets).unwrap();
         crate::test_support::trust_workspace(tmp.path());
         std::fs::write(fleets.join("selected"), "Broken\n").unwrap();

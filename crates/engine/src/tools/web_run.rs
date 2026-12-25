@@ -16,7 +16,7 @@ use super::web::overflow::bound_text as bound_web_text;
 use super::web::overflow::inline_char_budget;
 use async_trait::async_trait;
 #[cfg(test)]
-use codewhale_net::guard::DnsPin;
+use coding_assistant_net::guard::DnsPin;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -1167,7 +1167,7 @@ async fn run_image_search(
             .await
             .map_err(ToolError::from)?
     } else {
-        let bytes = codewhale_util::utils::read_response_body_capped(seed_resp, HARD_MAX_BYTES)
+        let bytes = coding_assistant_util::utils::read_response_body_capped(seed_resp, HARD_MAX_BYTES)
             .await
             .map_err(|e| {
                 ToolError::execution_failed(format!("Failed to read image seed response: {e}"))
@@ -1203,7 +1203,7 @@ async fn run_image_search(
             .await
             .map_err(ToolError::from)?
     } else {
-        let bytes = codewhale_util::utils::read_response_body_capped(api_resp, HARD_MAX_BYTES)
+        let bytes = coding_assistant_util::utils::read_response_body_capped(api_resp, HARD_MAX_BYTES)
             .await
             .map_err(|e| {
                 ToolError::execution_failed(format!("Failed to read image response: {e}"))
@@ -1496,9 +1496,9 @@ fn page_from_document(
         }
         DocumentKind::Media => {
             let extension = document.media_extension.unwrap_or("bin");
-            let digest = codewhale_runtime::hashing::sha256_hex(&*payload.bytes);
+            let digest = coding_assistant_runtime::hashing::sha256_hex(&*payload.bytes);
             let artifact_id = format!("web_media_{}", &digest[..16]);
-            let (_absolute, relative) = codewhale_runtime::artifacts::write_session_artifact_bytes(
+            let (_absolute, relative) = coding_assistant_runtime::artifacts::write_session_artifact_bytes(
                 &context.state_namespace,
                 &artifact_id,
                 extension,
@@ -1509,7 +1509,7 @@ fn page_from_document(
                     "failed to preserve fetched media artifact: {error}"
                 ))
             })?;
-            let path = codewhale_runtime::artifacts::format_artifact_relative_path(&relative);
+            let path = coding_assistant_runtime::artifacts::format_artifact_relative_path(&relative);
             Ok(WebPage {
                 url: payload.url,
                 title: Some("Media artifact".to_string()),
@@ -1534,7 +1534,7 @@ fn bounded_web_run_result(
         full,
         context,
         |body| {
-            let digest = codewhale_runtime::hashing::sha256_hex(body.as_bytes());
+            let digest = coding_assistant_runtime::hashing::sha256_hex(body.as_bytes());
             format!("web_run_{}", &digest[..16])
         },
         "web.run result",
@@ -1543,7 +1543,7 @@ fn bounded_web_run_result(
         json!({
             "spillover_path": artifact.absolute_path.display().to_string(),
             "artifact_session_id": artifact.session_id,
-            "artifact_relative_path": codewhale_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path),
+            "artifact_relative_path": coding_assistant_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path),
             "artifact_byte_size": artifact.byte_size,
             "artifact_preview": artifact.preview,
             // The overflow footer points at `retrieve_tool_result`; flag the
@@ -1885,7 +1885,7 @@ fn wrap_line(text: &str, width: usize) -> Vec<String> {
 }
 
 fn url_encode(input: &str) -> String {
-    codewhale_util::utils::url_encode(input)
+    coding_assistant_util::utils::url_encode(input)
 }
 
 // === Tests ===
@@ -1903,7 +1903,7 @@ mod tests {
 
     impl Drop for ArtifactRootRestore {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
 
@@ -1974,11 +1974,11 @@ mod tests {
 
     #[test]
     fn oversized_web_run_output_round_trips_through_session_artifact() {
-        let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let tmp = tempfile::tempdir().unwrap();
-        let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         ));
         let _restore = ArtifactRootRestore(prior);
@@ -2064,7 +2064,7 @@ mod tests {
     #[tokio::test]
     async fn text_search_uses_configured_shared_backend_and_exposes_receipt() {
         use crate::tools::spec::ToolSpec;
-        use codewhale_runtime::config::SearchProvider;
+        use coding_assistant_runtime::config::SearchProvider;
         use wiremock::matchers::{method, path, query_param};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -2120,7 +2120,7 @@ mod tests {
     #[tokio::test]
     async fn search_ref_ids_resolve_to_their_source_urls_for_open() {
         use crate::tools::spec::ToolSpec;
-        use codewhale_runtime::config::SearchProvider;
+        use coding_assistant_runtime::config::SearchProvider;
         use wiremock::matchers::{method, path, query_param};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -2461,7 +2461,7 @@ mod tests {
 
     #[tokio::test]
     async fn network_policy_denies_direct_open_url() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
         let policy = NetworkPolicy {
             default: Decision::Deny.into(),
@@ -2611,7 +2611,7 @@ mod tests {
                     .get("user-agent")
                     .and_then(|value| value.to_str().ok())
                     .unwrap_or_default();
-                if agent.contains("codewhale") {
+                if agent.contains("coding-assistant") {
                     ResponseTemplate::new(403)
                 } else {
                     ResponseTemplate::new(200)

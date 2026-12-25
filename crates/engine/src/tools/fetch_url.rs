@@ -285,7 +285,7 @@ impl ToolSpec for FetchUrlTool {
             context,
         )?;
         let artifact = artifact_write.as_ref().map(|write| {
-            codewhale_runtime::artifacts::format_artifact_relative_path(&write.relative_path)
+            coding_assistant_runtime::artifacts::format_artifact_relative_path(&write.relative_path)
         });
 
         let citation = super::web::citations::register(
@@ -367,7 +367,7 @@ fn render_deepseek_page(
             "source": "tools/fetch",
             "note": "Untrusted Markdown extracted by DeepSeek. Origin status and redirects are unavailable."
         },
-        "artifact": artifact.as_ref().map(|write| codewhale_runtime::artifacts::format_artifact_relative_path(&write.relative_path)),
+        "artifact": artifact.as_ref().map(|write| coding_assistant_runtime::artifacts::format_artifact_relative_path(&write.relative_path)),
     });
     Ok(ToolResult {
         content: output.to_string(),
@@ -490,7 +490,7 @@ fn render_extracted(
             });
         let artifact = write_binary_artifact(url, extension, bytes, context)?;
         let relative =
-            codewhale_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path);
+            coding_assistant_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path);
         let label = if document.kind == DocumentKind::Pdf {
             "PDF"
         } else {
@@ -542,7 +542,7 @@ fn write_binary_artifact(
 ) -> Result<ArtifactWrite, ToolError> {
     let artifact_id = fetch_artifact_id(url, bytes);
     let (absolute_path, relative_path) =
-        codewhale_runtime::artifacts::write_session_artifact_bytes(
+        coding_assistant_runtime::artifacts::write_session_artifact_bytes(
             &context.state_namespace,
             &artifact_id,
             extension,
@@ -566,7 +566,7 @@ fn fetch_artifact_id(url: &str, bytes: &[u8]) -> String {
     let mut identity = Vec::with_capacity(url.len() + bytes.len());
     identity.extend_from_slice(url.as_bytes());
     identity.extend_from_slice(bytes);
-    let digest = codewhale_runtime::hashing::sha256_hex(&identity);
+    let digest = coding_assistant_runtime::hashing::sha256_hex(&identity);
     format!("fetch_{}", &digest[..16])
 }
 
@@ -574,7 +574,7 @@ fn artifact_metadata(write: ArtifactWrite) -> Value {
     json!({
         "spillover_path": write.absolute_path.display().to_string(),
         "artifact_session_id": write.session_id,
-        "artifact_relative_path": codewhale_runtime::artifacts::format_artifact_relative_path(&write.relative_path),
+        "artifact_relative_path": coding_assistant_runtime::artifacts::format_artifact_relative_path(&write.relative_path),
         "artifact_byte_size": write.byte_size,
         "artifact_preview": write.preview,
         // Every artifact this tool writes is retrievable evidence, so flag it
@@ -642,7 +642,7 @@ fn project_json_fields(
         if out.contains_key(field) {
             continue;
         }
-        let mut counter = codewhale_util::utils::CountingWriter::new();
+        let mut counter = coding_assistant_util::utils::CountingWriter::new();
         serde_json::to_writer(&mut counter, field).map_err(|error| {
             ToolError::execution_failed(format!("JSON projection measurement failed: {error}"))
         })?;
@@ -680,7 +680,7 @@ mod tests {
 
     impl Drop for ArtifactRootRestore {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
 
@@ -722,8 +722,8 @@ mod tests {
         // Under the default Ask posture that requirement resolves to a prompt,
         // and only full access (or an explicit bypass) lets it through.
         use crate::core::authority::{ToolPermission, TurnAuthority, resolve_tool_permission};
-        use codewhale_config::AppMode;
-        use codewhale_execpolicy::ApprovalMode;
+        use coding_assistant_config::AppMode;
+        use coding_assistant_execpolicy::ApprovalMode;
         let requirement = FetchUrlTool.approval_requirement();
         let ask = TurnAuthority::from_effective_fields(
             AppMode::Agent,
@@ -805,11 +805,11 @@ mod tests {
 
     #[test]
     fn route_budget_overflow_round_trips_through_session_artifact() {
-        let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let tmp = tempfile::tempdir().unwrap();
-        let prior = codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        let prior = coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         ));
         let _restore = ArtifactRootRestore(prior);
@@ -900,7 +900,7 @@ mod tests {
 
     #[tokio::test]
     async fn network_policy_denies_blocked_host() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
         let policy = NetworkPolicy {
             default: Decision::Deny.into(),
             allow: vec!["api.deepseek.com".to_string()],
@@ -921,7 +921,7 @@ mod tests {
 
     #[tokio::test]
     async fn proxy_opt_in_does_not_allow_restricted_ip_literal() {
-        use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
 
         let policy = NetworkPolicy {
             default: Decision::Allow.into(),

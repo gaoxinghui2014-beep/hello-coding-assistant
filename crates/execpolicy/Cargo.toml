@@ -1,19 +1,19 @@
 [package]
-name = "codewhale-execpolicy"
+name = "coding-assistant-execpolicy"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Execution policy and approval model for Codewhale"
+description = "Execution policy and approval model for Coding Assistant"
 
 [lints]
 workspace = true
 
 [dependencies]
 anyhow.workspace = true
-codewhale-paths = { path = "../paths", version = "0.10.6" }
-codewhale-protocol = { path = "../protocol", version = "0.10.6" }
+coding-assistant-paths = { path = "../paths", version = "0.10.6" }
+coding-assistant-protocol = { path = "../protocol", version = "0.10.6" }
 regex = "1.11"
 serde.workspace = true
 serde_json.workspace = true

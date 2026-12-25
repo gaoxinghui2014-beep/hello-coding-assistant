@@ -2,7 +2,7 @@
 //! Route resolution, pricing classes and elapsed observation stay host-owned.
 
 use crate::diagnostics_reports::format_cost_amount_precise;
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, DebugCacheCallCoverage, DebugCacheCallOwner, DebugCacheTelemetry,
     DebugCacheTurn, DebugCostProjection, DebugPromptInspection, DebugWarmupKey,
 };
@@ -476,8 +476,8 @@ pub(crate) fn format_cache_calls(telemetry: &DebugCacheTelemetry, count: usize) 
         .iter()
         .skip(telemetry.calls.len().saturating_sub(count));
     let currency = match telemetry.calls_currency {
-        codewhale_command_contract::types::CommandCurrency::Usd => "USD",
-        codewhale_command_contract::types::CommandCurrency::Cny => "CNY",
+        coding_assistant_command_contract::types::CommandCurrency::Usd => "USD",
+        coding_assistant_command_contract::types::CommandCurrency::Cny => "CNY",
     };
     let mut out = format!(
         "Cache model-call receipts: {count} of {} retained sources ({currency})\n",
@@ -554,7 +554,7 @@ pub(crate) fn format_cache_calls(telemetry: &DebugCacheTelemetry, count: usize) 
             "\n{}  {owner}  {}  {coverage}\n  input {input} / output {output} / cache read {hit} / miss {miss} / write {write} / hit {ratio} / cost {amount} / quote age {}\n",
             call.source_fingerprint,
             format_turn_cache_route(row),
-            codewhale_command_contract::elapsed::format_elapsed_secs(row.age_seconds),
+            coding_assistant_command_contract::elapsed::format_elapsed_secs(row.age_seconds),
         ));
     }
     if telemetry.calls_total == 0 {
@@ -623,7 +623,7 @@ pub(crate) fn format_cache_history(
         totals_reasoning += u64::from(rec.reasoning_tokens.unwrap_or(0));
         let cost_cell = turn_cost_cell(rec, cost, &mut unpriced_reasons, &mut unpriced_classes);
         let route_cell = format_turn_cache_route(rec);
-        let age = codewhale_command_contract::elapsed::format_elapsed_secs(rec.age_seconds);
+        let age = coding_assistant_command_contract::elapsed::format_elapsed_secs(rec.age_seconds);
 
         // No cache telemetry → render `—` everywhere and don't pollute totals
         // with inferred zeros. Some providers (and some routes inside DeepSeek)

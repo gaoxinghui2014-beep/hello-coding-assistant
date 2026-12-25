@@ -3,7 +3,7 @@
 //! Listing is read-only and only considers immediate, canonical child
 //! directories of `~/.kimi-code/plugins/managed`. Import requires the exact
 //! content hash shown by listing, then routes the local directory through the
-//! ordinary reviewed installer. The resulting Codewhale plugin still starts
+//! ordinary reviewed installer. The resulting Coding Assistant plugin still starts
 //! disabled and untrusted; this module never launches or probes an external
 //! Kimi application, daemon, MCP binary, or permission grant.
 //!
@@ -14,7 +14,7 @@ use super::render::ReviewTextContext;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use codewhale_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
+use coding_assistant_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
 
 use crate::commands::CommandResult;
 

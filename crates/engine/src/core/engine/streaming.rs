@@ -5,7 +5,7 @@
 //! and scrubbers for text that looks like a forged tool-call wrapper.
 
 use crate::core::events::TurnOutcomeStatus;
-use codewhale_models::ToolCaller;
+use coding_assistant_models::ToolCaller;
 
 /// A send that did not enter the existing event queue. Cancellation is not
 /// evidence that the consumer closed, and neither is user-visible delivery.
@@ -107,9 +107,9 @@ impl super::Engine {
             TurnOutcomeStatus::Interrupted => ("Retry interrupted", "turn interrupted"),
         };
         let reasoning_kind = if self.config.reasoning_only_on_output_limit {
-            codewhale_localization::tr(
-                codewhale_localization::resolve_locale(&self.config.locale_tag),
-                codewhale_localization::MessageId::AnswerRetryCounter,
+            coding_assistant_localization::tr(
+                coding_assistant_localization::resolve_locale(&self.config.locale_tag),
+                coding_assistant_localization::MessageId::AnswerRetryCounter,
             )
             .into_owned()
         } else {
@@ -225,10 +225,10 @@ impl ToolUseState {
 /// configured per-turn tool budget remains authoritative at execution.
 pub(super) const MAX_TOOL_CALLS_PER_RESPONSE: usize = 256;
 
-pub(super) fn tool_call_limit_error() -> codewhale_error_taxonomy::ErrorEnvelope {
-    codewhale_error_taxonomy::ErrorEnvelope::new(
-        codewhale_error_taxonomy::ErrorCategory::InvalidInput,
-        codewhale_error_taxonomy::ErrorSeverity::Error,
+pub(super) fn tool_call_limit_error() -> coding_assistant_error_taxonomy::ErrorEnvelope {
+    coding_assistant_error_taxonomy::ErrorEnvelope::new(
+        coding_assistant_error_taxonomy::ErrorCategory::InvalidInput,
+        coding_assistant_error_taxonomy::ErrorSeverity::Error,
         false,
         "response_tool_call_limit",
         format!(
@@ -261,7 +261,7 @@ pub(super) struct StreamRetryBudget {
 
 impl Default for StreamRetryBudget {
     fn default() -> Self {
-        Self::with_limit(codewhale_runtime::turn_budget::DEFAULT_STREAM_MAX_RESUMES)
+        Self::with_limit(coding_assistant_runtime::turn_budget::DEFAULT_STREAM_MAX_RESUMES)
     }
 }
 
@@ -324,12 +324,12 @@ fn is_excluded_from_unknown_outcome_retry(error: &anyhow::Error, message: &str) 
     let full_chain = format!("{error:#}");
     for text in [message, full_chain.as_str()] {
         if matches!(
-            codewhale_error_taxonomy::classify_error_message(text),
-            codewhale_error_taxonomy::ErrorCategory::Authentication
-                | codewhale_error_taxonomy::ErrorCategory::Authorization
-                | codewhale_error_taxonomy::ErrorCategory::Budget
-                | codewhale_error_taxonomy::ErrorCategory::RateLimit
-                | codewhale_error_taxonomy::ErrorCategory::InvalidInput
+            coding_assistant_error_taxonomy::classify_error_message(text),
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication
+                | coding_assistant_error_taxonomy::ErrorCategory::Authorization
+                | coding_assistant_error_taxonomy::ErrorCategory::Budget
+                | coding_assistant_error_taxonomy::ErrorCategory::RateLimit
+                | coding_assistant_error_taxonomy::ErrorCategory::InvalidInput
         ) {
             return true;
         }
@@ -558,9 +558,9 @@ pub(super) fn stream_read_error_user_message(message: &str, any_content_received
     }
 
     let retry_note = if any_content_received {
-        "Some output had already streamed, so Codewhale is surfacing the warning instead of replaying the request and risking duplicated output."
+        "Some output had already streamed, so Coding Assistant is surfacing the warning instead of replaying the request and risking duplicated output."
     } else {
-        "No output had streamed yet; the provider request outcome is unknown and Codewhale will not replay it automatically."
+        "No output had streamed yet; the provider request outcome is unknown and Coding Assistant will not replay it automatically."
     };
     format!(
         "Provider stream connection dropped while reading the response body. {retry_note} Details: {message}"
@@ -577,7 +577,7 @@ pub(super) fn stream_read_error_user_message(message: &str, any_content_received
 /// 2. DSML wrappers, in fullwidth `｜` (U+FF5C) and ASCII `|` delimiters, upper
 ///    and lower case. DeepSeek also emits a doubled-delimiter form
 ///    (`<｜｜DSML｜｜ calls>`) when a request offers no tools; one-shot
-///    `codewhale exec` printed it verbatim as the answer.
+///    `coding-assistant exec` printed it verbatim as the answer.
 /// 3. **DeepSeek's native tool-call tokens** (#3880). DeepSeek's chat template
 ///    separates words with `▁` (U+2581 LOWER ONE EIGHTH BLOCK), not a space or
 ///    underscore, so `<｜tool▁calls▁begin｜>` does not match any DSML entry and
@@ -589,7 +589,7 @@ pub(super) fn stream_read_error_user_message(message: &str, any_content_received
 /// `marker_tables_are_consistent` enforces that they agree.
 pub const TOOL_CALL_MARKER_PAIRS: [(&str, &str); 30] = [
     ("[TOOL_CALL]", "[/TOOL_CALL]"),
-    ("<codewhale:tool_call", "</codewhale:tool_call>"),
+    ("<coding-assistant:tool_call", "</coding-assistant:tool_call>"),
     ("<tool_call", "</tool_call>"),
     ("<invoke ", "</invoke>"),
     ("<function_calls>", "</function_calls>"),
@@ -625,7 +625,7 @@ pub const TOOL_CALL_MARKER_PAIRS: [(&str, &str); 30] = [
 
 pub const TOOL_CALL_START_MARKERS: [&str; 30] = [
     "[TOOL_CALL]",
-    "<codewhale:tool_call",
+    "<coding-assistant:tool_call",
     "<tool_call",
     "<invoke ",
     "<function_calls>",
@@ -658,7 +658,7 @@ pub const TOOL_CALL_START_MARKERS: [&str; 30] = [
 
 pub const TOOL_CALL_END_MARKERS: [&str; 30] = [
     "[/TOOL_CALL]",
-    "</codewhale:tool_call>",
+    "</coding-assistant:tool_call>",
     "</tool_call>",
     "</invoke>",
     "</function_calls>",

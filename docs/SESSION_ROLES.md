@@ -25,15 +25,15 @@ A conversation without a role records nothing.
 
 ## Where roles come from
 
-Codewhale uses the first source that exists:
+Coding Assistant uses the first source that exists:
 
-1. `<workspace>/.codewhale/roles/<id>.md`: a project role.
-2. `<workspace>/.codewhale/agents/<id>.toml`: a project agent profile. Starting
+1. `<workspace>/.coding-assistant/roles/<id>.md`: a project role.
+2. `<workspace>/.coding-assistant/agents/<id>.toml`: a project agent profile. Starting
    with `--no-project-config` leaves this source out, as it does for Fleet.
-3. `$CODEWHALE_HOME/roles/<id>.md`: a personal role.
-4. `$CODEWHALE_HOME/agents/<id>.toml`: a personal agent profile.
+3. `$CODING_ASSISTANT_HOME/roles/<id>.md`: a personal role.
+4. `$CODING_ASSISTANT_HOME/agents/<id>.toml`: a personal agent profile.
 
-From an agent profile, Codewhale reads only `display_name` (or `name`) and the
+From an agent profile, Coding Assistant reads only `display_name` (or `name`) and the
 text in `instructions.text` (or `persona`). It ignores the profile's model,
 tool and permission fields. A Runtime API client can also send the text itself
 as `role_text`, which needs no file.
@@ -50,7 +50,7 @@ Rules:
 - A project role is repository content, like `AGENTS.md`. It loads whether or
   not you have trusted the workspace, but only when you name it, and it comes
   before a personal role with the same id. `/role` shows which file was used.
-- A file that exists but cannot be read or parsed is refused. Codewhale does
+- A file that exists but cannot be read or parsed is refused. Coding Assistant does
   not fall back to the next source.
 - The resolved role is saved with the conversation. Editing the file later does
   not change a conversation that already has it.
@@ -68,11 +68,11 @@ The first `# Heading` becomes the display name.
 ## In the terminal
 
 ```bash
-codewhale --role reviewer -C /work/repo
+coding-assistant --role reviewer -C /work/repo
 ```
 
-Codewhale resolves the role before the interface opens. A missing or invalid
-role stops the launch with an explanation. `codewhale exec --role reviewer "…"`
+Coding Assistant resolves the role before the interface opens. A missing or invalid
+role stops the launch with an explanation. `coding-assistant exec --role reviewer "…"`
 works the same way. `--role` is for new conversations: it cannot be combined
 with `--resume`, `--continue` or `--agent`, and it skips automatic resume.
 
@@ -128,7 +128,7 @@ lists, workspace trust, network policy or credentials. If a reviewer must not
 edit files, say so in the role and enforce it:
 
 ```bash
-codewhale --role reviewer --permission-mode plan -C /work/repo
+coding-assistant --role reviewer --permission-mode plan -C /work/repo
 ```
 
 ## One repository, several roles
@@ -136,10 +136,10 @@ codewhale --role reviewer --permission-mode plan -C /work/repo
 ```text
 /work/repo/
   AGENTS.md                        # shared rules
-  .codewhale/roles/reviewer.md     # read-only stance and report format
-  .codewhale/roles/implementer.md  # make changes, run tests, report results
+  .coding-assistant/roles/reviewer.md     # read-only stance and report format
+  .coding-assistant/roles/implementer.md  # make changes, run tests, report results
 ```
 
 An editor can open one thread per role while someone runs
-`codewhale --role implementer` in a terminal. Every conversation follows
+`coding-assistant --role implementer` in a terminal. Every conversation follows
 `AGENTS.md`, and each has its own role and history.

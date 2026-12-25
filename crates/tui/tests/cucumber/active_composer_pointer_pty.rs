@@ -54,15 +54,15 @@ fn active_composer_pointer_submit_queues_without_provider() {
 fn run_pointer_submit_case(rows: u16, cols: u16) {
     let size = format!("{cols}x{rows}");
     let workspace = make_sealed_workspace().expect("sealed workspace");
-    std::fs::write(workspace.home().join(".codewhale/.onboarded"), "").expect("onboarded marker");
+    std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "").expect("onboarded marker");
     workspace.trust_workspace().expect("trust workspace");
 
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
         .args([
@@ -271,7 +271,7 @@ fn assert_startup_contract(frame: &Frame, rows: u16, cols: u16, size: &str) {
     // new-session entry, and the focused composer. The posture bar and
     // metrics line appear only once a session exists, so `context` is NOT
     // asserted here any more (SHELL-DESIGN-20260901 Round 5).
-    for needle in ["codewhale", "❯"] {
+    for needle in ["coding-assistant", "❯"] {
         assert!(
             text.contains(needle),
             "{size}: startup misses {needle:?}\n{}",

@@ -1,6 +1,6 @@
 use super::{McpServerConfigExt, qualified_plugin_server_name, split_qualified_plugin_server_name};
-use codewhale_mcp::config::McpServerConfig;
-use codewhale_runtime::credentials::AuthContext;
+use coding_assistant_mcp::config::McpServerConfig;
+use coding_assistant_runtime::credentials::AuthContext;
 
 #[derive(Debug, serde::Serialize)]
 pub struct PluginBearerReview {
@@ -69,7 +69,7 @@ fn identity(
     }
     let owner = context.plugin_mcp_owner(&authority.workspace)?;
     let bytes = serde_json::to_vec(&(
-        "codewhale-plugin-bearer-v1",
+        "coding-assistant-plugin-bearer-v1",
         owner,
         authority,
         &authority.managed_policy_source,
@@ -78,7 +78,7 @@ fn identity(
         env,
     ))
     .ok()?;
-    Some((codewhale_runtime::hashing::sha256_hex(bytes), owner))
+    Some((coding_assistant_runtime::hashing::sha256_hex(bytes), owner))
 }
 
 pub fn review(

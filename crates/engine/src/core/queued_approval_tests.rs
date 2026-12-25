@@ -12,8 +12,8 @@
 
 use std::time::Duration;
 
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
 use tempfile::tempdir;
 
 use crate::compaction::CompactionConfig;
@@ -21,7 +21,7 @@ use crate::core::engine::{Engine, EngineConfig};
 use crate::core::events::Event;
 use crate::core::ops::{Op, TurnSpec, UserInputProvenance};
 use crate::test_support::lock_test_env;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 const CALLS: [&str; 3] = ["call_e2_first", "call_e2_second", "call_e2_third"];
 
@@ -100,12 +100,12 @@ async fn approving_the_first_of_three_queued_calls_cancels_none_of_them() {
     let route = crate::route_runtime::resolve_runtime_route(
         &api_config,
         api_config.active_provider_identity().unwrap().provider,
-        Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL),
+        Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL),
     )
     .expect("resolve test route");
     let (engine, handle) = Engine::new(
         EngineConfig {
-            model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+            model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
             workspace: workspace.path().to_path_buf(),
             snapshots_enabled: false,
             subagents_enabled: false,

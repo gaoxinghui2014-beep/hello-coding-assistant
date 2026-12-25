@@ -1,2 +1,2 @@
 //! Compatibility path for the shared protocol role types.
-pub use codewhale_protocol::role::*;
+pub use coding_assistant_protocol::role::*;

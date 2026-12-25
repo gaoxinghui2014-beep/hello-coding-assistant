@@ -13,8 +13,8 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use crate::tui::app::App;
-use codewhale_localization::MessageId;
-use codewhale_palette as palette;
+use coding_assistant_localization::MessageId;
+use coding_assistant_palette as palette;
 use unicode_width::UnicodeWidthStr;
 
 /// Locale options shown in the picker. Order matches the keyboard hotkeys.
@@ -159,7 +159,7 @@ fn compact_option_spans(
     let prefix = format!("[{hotkey}]");
     let prefix_width = UnicodeWidthStr::width(prefix.as_str());
     let label_width = width.saturating_sub(prefix_width);
-    let label = codewhale_tui_kit::ui_text::semantic_truncate(native, label_width);
+    let label = coding_assistant_tui_kit::ui_text::semantic_truncate(native, label_width);
     let style = if current == tag {
         Style::default().fg(accent).add_modifier(Modifier::BOLD)
     } else {
@@ -184,9 +184,9 @@ fn option_spans_inner(
     let (hotkey, tag, native, english) = *option;
     let is_current = current == tag;
     let bullet = if is_current {
-        codewhale_tui_kit::glyphs::CURRENT
+        coding_assistant_tui_kit::glyphs::CURRENT
     } else {
-        codewhale_tui_kit::glyphs::AVAILABLE
+        coding_assistant_tui_kit::glyphs::AVAILABLE
     };
     let bullet_color = if is_current { accent } else { muted_fg };
     let label_style = if is_current {
@@ -217,8 +217,8 @@ fn option_spans_inner(
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_localization::Locale;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_localization::Locale;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn app() -> App {

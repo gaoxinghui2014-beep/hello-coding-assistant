@@ -1,8 +1,8 @@
 // Checked by npm test (or npm run test:types).
-import { CodeWhaleRuntimeClient, isThreadStreamEnd } from '../index.js';
+import { CodingAssistantRuntimeClient, isThreadStreamEnd } from '../index.js';
 import type { ThreadRuntimeEvent, ThreadStreamEnd } from '../index.js';
 
-async function checkThreadEvents(client: CodeWhaleRuntimeClient, includeProgress: boolean) {
+async function checkThreadEvents(client: CodingAssistantRuntimeClient, includeProgress: boolean) {
   for await (const item of client.threadEvents('thread')) {
     if (isThreadStreamEnd(item)) {
       const end: ThreadStreamEnd = item;

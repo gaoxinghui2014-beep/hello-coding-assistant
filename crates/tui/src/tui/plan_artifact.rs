@@ -5,11 +5,11 @@ use std::io::{Stdout, Write};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::Result;
-use codewhale_config::AppMode;
-use codewhale_engine::core::engine::EngineHandle;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_palette as palette;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::core::engine::EngineHandle;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::Config;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use ratatui::{
     Terminal,
@@ -109,7 +109,7 @@ pub(crate) fn validate_session_id(session_id: &str) -> Result<&str, String> {
 
 pub(crate) fn plan_artifact_dir(session_id: &str) -> Result<PathBuf, String> {
     let valid = validate_session_id(session_id)?;
-    let home = codewhale_config::codewhale_home().map_err(|err| err.to_string())?;
+    let home = coding_assistant_config::coding_assistant_home().map_err(|err| err.to_string())?;
     Ok(home.join("sessions").join(valid))
 }
 

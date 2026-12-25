@@ -18,7 +18,7 @@ pub(crate) fn reset_conversation_state(app: &mut App) -> bool {
     // Atomically retire background accounting before zeroing the session.
     // Late reports retain the old scope token and are discarded instead of
     // appearing in the new conversation.
-    let _settled_old_cost_scope = codewhale_engine::cost_status::close_current_scope();
+    let _settled_old_cost_scope = coding_assistant_engine::cost_status::close_current_scope();
     app.clear_history();
     app.mark_history_updated();
     app.clear_api_messages();
@@ -30,7 +30,7 @@ pub(crate) fn reset_conversation_state(app: &mut App) -> bool {
         .push_back(crate::tui::app::PendingGoalControl {
             goal_id: None,
             intent: crate::tui::app::GoalControlIntent::SetStatus {
-                status: codewhale_engine::tools::goal::GoalStatus::Active,
+                status: coding_assistant_engine::tools::goal::GoalStatus::Active,
                 clear: true,
             },
             dispatched: false,

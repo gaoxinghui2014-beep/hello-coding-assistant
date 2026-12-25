@@ -2,15 +2,19 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use anyhow::Result;
-use codewhale_config::provider::WireFormat;
-use codewhale_models::MessageRequest;
+use coding_assistant_config::provider::WireFormat;
+use coding_assistant_models::MessageRequest;
 
 use super::prepared::{PreparedOutboundRequest, WireDialect};
-use super::{CodewhaleClient, anthropic};
+use super::{CodingAssistantClient, anthropic};
 use crate::llm_client::{LlmError, RequestTransmission};
 use crate::llm_gateway::{COOLDOWN, TransportGateway};
 
-impl CodewhaleClient {
+/// Header that names the provider endpoint a gateway request was bound for
+/// before its transport moved to the gateway.
+pub const UPSTREAM_HEADER: &str = "x-coding-assistant-upstream";
+
+impl CodingAssistantClient {
     /// Transport destination for Chat Completions requests when no gateway
     /// applies: the semantic route base URL, or a local capture server that a
     /// unit test substituted.
@@ -64,7 +68,7 @@ impl CodewhaleClient {
         )
     }
 
-    fn active_transport_gateway(&self) -> Option<Arc<TransportGateway>> {
+    pub(super) fn active_transport_gateway(&self) -> Option<Arc<TransportGateway>> {
         self.transport_gateway()
             .filter(|gateway| self.gateway_serves_wire_format() && gateway.is_available())
     }
@@ -73,6 +77,88 @@ impl CodewhaleClient {
         match self.active_transport_gateway() {
             Some(gateway) => Cow::Owned(gateway.url().to_string()),
             None => Cow::Borrowed(self.chat_transport_base_url()),
+        }
+    }
+
+    /// Transport URL for a prepared Anthropic-compatible request, with the
+    /// provider endpoint it replaces so the gateway can be told where to relay.
+    pub(super) fn messages_transport(&self, prepared_url: &str) -> (String, Option<&str>) {
+        let transport = self.messages_transport_url(prepared_url);
+        let upstream = (transport != prepared_url).then_some(prepared_url);
+        (transport, upstream)
+    }
+
+    /// The provider endpoint a prepared request travels to when no gateway
+    /// applies, for a request whose transport the gateway took over.
+    pub(super) fn chat_upstream_url(&self, body: &serde_json::Value) -> Option<String> {
+        self.active_transport_gateway().map(|_| {
+            super::chat_completions_url(
+                self.chat_transport_base_url(),
+                &self.base_url,
+                self.api_provider,
+                self.path_suffix.as_deref(),
+                body,
+            )
+        })
+    }
+
+    /// Non-streaming Chat Completions send through the transport in use.
+    pub(super) async fn send_prepared_json(
+        &self,
+        prepared: &PreparedOutboundRequest,
+        body: &serde_json::Value,
+    ) -> Result<reqwest::Response> {
+        let request_body =
+            serde_json::to_vec(body).context("Failed to serialize JSON request body")?;
+        let url = prepared.endpoint.url.as_str();
+        let upstream = prepared.upstream_url.as_deref();
+        self.send_with_retry(|| {
+            json_request(&self.http_client, url, upstream).body(request_body.clone())
+        })
+        .await
+    }
+
+    /// Open a streaming Chat Completions response through the transport in use.
+    pub(super) async fn open_chat_stream_response(
+        &self,
+        prepared: &PreparedOutboundRequest,
+    ) -> Result<(reqwest::Response, std::time::Duration)> {
+        let request_body =
+            serde_json::to_vec(&prepared.body).context("Failed to serialize JSON request body")?;
+        let open_req = self.stream_open_request();
+        let idle_timeout = open_req.idle_timeout;
+        let url = prepared.endpoint.url.as_str();
+        let upstream = prepared.upstream_url.as_deref();
+        let response = self
+            .send_stream_open_with_retry(|policy| {
+                json_request(
+                    &super::stream_entry::client_for_policy(
+                        &self.http_client,
+                        self.http1_fallback_client(),
+                        policy,
+                    ),
+                    url,
+                    upstream,
+                )
+                .body(request_body.clone())
+            })
+            .await?;
+        Ok((response, idle_timeout))
+    }
+
+    /// Anthropic Messages request builder for the transport in use.
+    pub(super) fn anthropic_request(
+        &self,
+        client: &reqwest::Client,
+        url: &str,
+        needs_files_beta: bool,
+        upstream: Option<&str>,
+    ) -> reqwest::RequestBuilder {
+        let request = json_request(client, url, upstream).header("Accept", "text/event-stream");
+        if needs_files_beta {
+            request.header("anthropic-beta", "files-api-2025-04-14")
+        } else {
+            request
         }
     }
 
@@ -138,10 +224,24 @@ impl CodewhaleClient {
     }
 }
 
+fn json_request(
+    client: &reqwest::Client,
+    url: &str,
+    upstream: Option<&str>,
+) -> reqwest::RequestBuilder {
+    let request = client
+        .post(url)
+        .header(reqwest::header::CONTENT_TYPE, "application/json");
+    match upstream {
+        Some(upstream) => request.header(UPSTREAM_HEADER, upstream),
+        None => request,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use codewhale_models::{ContentBlock, Message, Role};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_models::{ContentBlock, Message, Role};
+    use coding_assistant_runtime::config::Config;
     use futures_util::StreamExt;
     use wiremock::matchers::{method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -151,7 +251,7 @@ mod tests {
 
     const DONE_ONLY_STREAM: &str = "data: [DONE]\n\n";
 
-    fn chat_client(route: &str) -> CodewhaleClient {
+    fn chat_client(route: &str) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let mut config = Config::default();
         config.provider = Some("deepseek".to_string());
@@ -160,25 +260,25 @@ mod tests {
             Some("gateway-test-key".to_string()),
             Some(route.to_string()),
         );
-        let mut client = CodewhaleClient::new(&config).expect("chat client");
+        let mut client = CodingAssistantClient::new(&config).expect("chat client");
         client.retry.enabled = false;
         client.retry.max_retries = 0;
         client
     }
 
-    fn messages_client(route: &str) -> CodewhaleClient {
+    fn messages_client(route: &str) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let mut config = Config::default();
         config.provider = Some("deepseek-anthropic".to_string());
-        config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-            deepseek_anthropic: codewhale_runtime::config::ProviderConfig {
+        config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+            deepseek_anthropic: coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("gateway-test-key".to_string()),
                 base_url: Some(route.to_string()),
                 ..Default::default()
             },
             ..Default::default()
         });
-        CodewhaleClient::new(&config).expect("messages client")
+        CodingAssistantClient::new(&config).expect("messages client")
     }
 
     fn chat_request() -> MessageRequest {
@@ -258,6 +358,15 @@ mod tests {
         assert_eq!(requests.len(), 1);
         assert_eq!(client.base_url, "https://api.deepseek.com");
         assert!(!gateway.needs_probe());
+        let upstream = requests[0]
+            .headers
+            .get(UPSTREAM_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .expect("a gateway request names the provider endpoint it was bound for");
+        assert!(
+            upstream.starts_with("https://api.deepseek.com/") && upstream.ends_with("chat/completions"),
+            "{upstream}"
+        );
     }
 
     #[test]
@@ -273,12 +382,27 @@ mod tests {
             "http://127.0.0.1:8001/v1/chat/completions"
         );
         assert_eq!(chat.base_url, "https://api.deepseek.com");
+        let upstream = prepared
+            .upstream_url
+            .as_deref()
+            .expect("a gateway request remembers its provider endpoint");
+        assert!(
+            upstream.starts_with("https://api.deepseek.com/") && upstream.ends_with("chat/completions"),
+            "{upstream}"
+        );
 
         let mut messages = messages_client("https://api.deepseek.com/anthropic");
         messages.test_transport_gateway = Some(Arc::clone(&gateway));
         assert_eq!(
             messages.messages_transport_url("https://api.deepseek.com/anthropic/v1/messages"),
             anthropic::anthropic_messages_url("http://127.0.0.1:8001")
+        );
+        assert_eq!(
+            messages.messages_transport("https://api.deepseek.com/anthropic/v1/messages"),
+            (
+                anthropic::anthropic_messages_url("http://127.0.0.1:8001"),
+                Some("https://api.deepseek.com/anthropic/v1/messages"),
+            )
         );
         assert_eq!(messages.base_url, "https://api.deepseek.com/anthropic");
     }
@@ -376,5 +500,13 @@ mod tests {
             client.messages_transport_url("https://api.deepseek.com/v1/messages"),
             "https://api.deepseek.com/v1/messages"
         );
+        assert_eq!(
+            client.messages_transport("https://api.deepseek.com/v1/messages"),
+            ("https://api.deepseek.com/v1/messages".to_string(), None)
+        );
+        let prepared = client
+            .prepare_outbound_request(chat_request(), true)
+            .expect("chat request prepares");
+        assert_eq!(prepared.upstream_url, None);
     }
 }

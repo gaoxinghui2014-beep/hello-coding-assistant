@@ -1,6 +1,6 @@
 //! Truthful auto-resume of the last valid session (#2934).
 //!
-//! Plain `codewhale` has always started fresh. Issue #2934 asked for the
+//! Plain `coding-assistant` has always started fresh. Issue #2934 asked for the
 //! previous conversation to come back automatically; the review that followed
 //! (see the 2026-07-16 comment) landed on a firm constraint: **no surprise
 //! resume**. So this is an explicit, opt-in setting, and when it is on it
@@ -296,8 +296,8 @@ fn describe_load_error(err: &std::io::Error) -> String {
 mod tests {
     use super::*;
     use crate::session_manager::{SavedSession, create_saved_session_with_id_and_mode};
-    use codewhale_models::Role;
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::Role;
+    use coding_assistant_models::{ContentBlock, Message};
     use std::path::PathBuf;
     use tempfile::TempDir;
 

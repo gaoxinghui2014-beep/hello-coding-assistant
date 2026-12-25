@@ -3,8 +3,8 @@ use super::*;
 use crate::extension_host::test_support::node_for_tests;
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
 use crate::tools::spec::ToolContext;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::sync::Arc;
 #[tokio::test(flavor = "current_thread")]
 async fn real_host_complete_html_region_selection_preserves_all_document_bytes() {
@@ -15,7 +15,7 @@ async fn real_host_complete_html_region_selection_preserves_all_document_bytes()
     };
     let root = tempfile::tempdir().unwrap();
     let manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(root.path().join("host")),
         ..ExtensionHostOptions::default()

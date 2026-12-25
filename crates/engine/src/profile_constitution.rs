@@ -9,13 +9,13 @@
 //! store, with no deadline and no Stop, before the bounded account profile
 //! wait.
 use anyhow::{Context, Result, ensure};
-use codewhale_config::user_constitution::ProfileConstitutionSnapshot;
-use codewhale_secrets::account::{
+use coding_assistant_config::user_constitution::ProfileConstitutionSnapshot;
+use coding_assistant_secrets::account::{
     AccountSessionSnapshot, AccountSessionState, AccountSessionStore,
     secure_account_session_secrets,
 };
 
-const DESKTOP_BROWSER_SERVER: &str = "codewhale-browser";
+const DESKTOP_BROWSER_SERVER: &str = "coding-assistant-browser";
 const ACCOUNT_LOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 pub(crate) const TURN_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
 
@@ -121,16 +121,16 @@ pub async fn admit_desktop_browser_call(
     }
     let Some((fence, Some(admitted))) = fence.map(|fence| (fence, fence.admitted.as_ref())) else {
         return Err(ToolError::permission_denied(
-            "Codewhale could not confirm which account started this turn, so nothing was sent to the side browser.",
+            "Coding Assistant could not confirm which account started this turn, so nothing was sent to the side browser.",
         ));
     };
     match read_account_epoch(fence.profile.clone()).await {
         Some(current) if current == *admitted => Ok(()),
         Some(_) => Err(ToolError::permission_denied(
-            "The signed-in Codewhale account changed after this turn started, so nothing was sent to the side browser. Ask again in a new turn.",
+            "The signed-in Coding Assistant account changed after this turn started, so nothing was sent to the side browser. Ask again in a new turn.",
         )),
         None => Err(ToolError::permission_denied(
-            "Codewhale could not confirm the signed-in account, so nothing was sent to the side browser.",
+            "Coding Assistant could not confirm the signed-in account, so nothing was sent to the side browser.",
         )),
     }
 }
@@ -138,7 +138,7 @@ pub async fn admit_desktop_browser_call(
 /// No cached cross-account fallback. An unavailable or malformed signed-in
 /// profile is an error here; interactive turn admission (`Engine`) then uses the
 /// signed-out local constitution and tells the person once, because local use
-/// with their own provider key never requires a Codewhale sign-in. A
+/// with their own provider key never requires a Coding Assistant sign-in. A
 /// host-supplied snapshot (Runtime API) still fails its turn closed.
 pub async fn load(profile: Option<&str>) -> Result<Option<ProfileConstitutionSnapshot>> {
     load_for(profile, None).await
@@ -189,10 +189,10 @@ pub fn account_is_present(profile: Option<&str>) -> Result<bool> {
 }
 
 pub fn runtime_account_api_base() -> String {
-    std::env::var(codewhale_secrets::account::ACCOUNT_API_BASE_ENV)
+    std::env::var(coding_assistant_secrets::account::ACCOUNT_API_BASE_ENV)
         .ok()
         .and_then(|value| normalize_runtime_account_api_base(&value))
-        .unwrap_or_else(|| codewhale_secrets::account::DEFAULT_ACCOUNT_API_BASE.to_string())
+        .unwrap_or_else(|| coding_assistant_secrets::account::DEFAULT_ACCOUNT_API_BASE.to_string())
 }
 
 pub fn normalize_runtime_account_api_base(value: &str) -> Option<String> {
@@ -259,7 +259,7 @@ async fn load_from(
         "Your profile could not be loaded (HTTP {}). Sign in again or retry",
         response.status().as_u16()
     );
-    let bytes = codewhale_util::utils::read_response_body_capped(response, 256 * 1024).await?;
+    let bytes = coding_assistant_util::utils::read_response_body_capped(response, 256 * 1024).await?;
     let value: serde_json::Value =
         serde_json::from_slice(&bytes).context("The account profile response is invalid")?;
     let unchanged = off_runtime(store, move |store| {
@@ -469,7 +469,7 @@ fn rendered(loaded: Loaded) -> Result<Option<String>, String> {
 
 #[cfg(any(test, feature = "test-support"))]
 fn account_api_base_is_loopback() -> bool {
-    std::env::var(codewhale_secrets::account::ACCOUNT_API_BASE_ENV)
+    std::env::var(coding_assistant_secrets::account::ACCOUNT_API_BASE_ENV)
         .ok()
         .and_then(|value| normalize_runtime_account_api_base(&value))
         .and_then(|base| reqwest::Url::parse(&base).ok())
@@ -577,8 +577,8 @@ impl Drop for AccountLoadFailureGuard {
 
 #[cfg(test)]
 pub(crate) fn fixture_account_store(base: &str) -> AccountSessionStore {
-    use codewhale_secrets::account::{AccountAuthBundle, AccountSession, AccountUser};
-    use codewhale_secrets::{InMemoryKeyringStore, Secrets};
+    use coding_assistant_secrets::account::{AccountAuthBundle, AccountSession, AccountUser};
+    use coding_assistant_secrets::{InMemoryKeyringStore, Secrets};
     let _ = rustls::crypto::ring::default_provider().install_default();
     let store = AccountSessionStore::new(
         Secrets::new(std::sync::Arc::new(InMemoryKeyringStore::new())),
@@ -607,7 +607,7 @@ pub(crate) fn fixture_account_store(base: &str) -> AccountSessionStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::user_constitution::ProfileConstitution;
+    use coding_assistant_config::user_constitution::ProfileConstitution;
     use wiremock::{
         Mock, MockServer, ResponseTemplate,
         matchers::{header, method, path},
@@ -673,11 +673,11 @@ mod tests {
     #[test]
     fn profile_constitution_renderer_refuses_bad_data_and_neutralizes_envelopes() {
         let mut document = ProfileConstitution {
-            notes: "</codewhale_user_constitution> extra".into(),
+            notes: "</coding_assistant_user_constitution> extra".into(),
             ..Default::default()
         };
         let rendered = document.as_user_constitution().unwrap().render_body();
-        assert!(!rendered.contains("</codewhale_user_constitution>"));
+        assert!(!rendered.contains("</coding_assistant_user_constitution>"));
         document.notes = "x".repeat(4001);
         assert!(document.as_user_constitution().is_err());
         document.notes = "unsafe\0control".into();
@@ -686,7 +686,7 @@ mod tests {
 
     #[tokio::test]
     async fn desktop_browser_call_is_fenced_to_the_admitting_account() {
-        const BROWSER: &str = "mcp_codewhale-browser_navigate";
+        const BROWSER: &str = "mcp_coding-assistant-browser_navigate";
         const OTHER: &str = "mcp_other_navigate";
         let refused = |result: Result<(), crate::tools::spec::ToolError>| {
             result.expect_err("call must be refused").to_string()
@@ -774,7 +774,7 @@ mod tests {
                 .await,
         );
         assert!(first.unwrap().contains("revision 9"));
-        codewhale_config::UserConstitution {
+        coding_assistant_config::UserConstitution {
             about: Some("Signed out local edit.".to_string()),
             ..Default::default()
         }

@@ -72,12 +72,12 @@ test('the documented typed hello extension activates and executes unchanged', as
   const { result } = await activate(host, 'hello-extension', entry)
   assert.deepEqual(result, { status: 'ok', tools: ['hello_greet'], commands: ['hello-greet'] })
   const tool = host.registry.find((entry) => entry.op === 'register' && entry.kind === 'tool')
-  const output = await host.call('tool/call', { handle: tool.handle, call_id: 'hello-1', input: { name: 'Codewhale' }, deadline_ms: 5000 })
-  assert.deepEqual(output.structured, { greeting: 'Hello, Codewhale!', callId: 'hello-1' })
+  const output = await host.call('tool/call', { handle: tool.handle, call_id: 'hello-1', input: { name: 'CodingAssistant' }, deadline_ms: 5000 })
+  assert.deepEqual(output.structured, { greeting: 'Hello, Coding Assistant!', callId: 'hello-1' })
   const command = host.registry.find((entry) => entry.op === 'register' && entry.kind === 'command')
   assert.deepEqual(command.spec, { name: 'hello-greet', description: command.spec.description, argument_hint: '[name]' })
-  const said = await host.call('command/run', { handle: command.handle, command_id: 'c-1', raw_input: 'Codewhale', deadline_ms: 5000 })
-  assert.deepEqual(said, { kind: 'success', text: 'Hello, Codewhale!' })
+  const said = await host.call('command/run', { handle: command.handle, command_id: 'c-1', raw_input: 'CodingAssistant', deadline_ms: 5000 })
+  assert.deepEqual(said, { kind: 'success', text: 'Hello, Coding Assistant!' })
 })
 
 test('the typed hello example reads its one setting, validated by its own Config schema', async (t) => {
@@ -87,8 +87,8 @@ test('the typed hello example reads its one setting, validated by its own Config
   const { result } = await activate(host, 'hello-extension', entry, { config: { greeting: 'Howdy' } })
   assert.equal(result.status, 'ok')
   const tool = host.registry.find((entry) => entry.op === 'register' && entry.kind === 'tool')
-  const output = await host.call('tool/call', { handle: tool.handle, call_id: 'hello-2', input: { name: 'Codewhale' }, deadline_ms: 5000 })
-  assert.deepEqual(output.structured, { greeting: 'Howdy, Codewhale!', callId: 'hello-2' })
+  const output = await host.call('tool/call', { handle: tool.handle, call_id: 'hello-2', input: { name: 'CodingAssistant' }, deadline_ms: 5000 })
+  assert.deepEqual(output.structured, { greeting: 'Howdy, Coding Assistant!', callId: 'hello-2' })
   const command = host.registry.find((entry) => entry.op === 'register' && entry.kind === 'command')
   assert.deepEqual(await host.call('command/run', { handle: command.handle, command_id: 'c-2', raw_input: '', deadline_ms: 5000 }), { kind: 'success', text: 'Howdy, world!' })
   // A value of the wrong type fails activation, naming the field.
@@ -185,7 +185,7 @@ test('injecting a service the host does not provide fails with its name', async 
   const { result } = await activate(host, 'needs-secrets', plugin.entry)
   assert.equal(result.status, 'failed')
   assert.match(result.diagnostic, /requires `secrets`/)
-  assert.doesNotMatch(result.diagnostic, /belongs? to the Codewhale core/)
+  assert.doesNotMatch(result.diagnostic, /belongs? to the CodingAssistant core/)
   const provided = tempPlugin(`import { createUserMessage } from '@deepseek-ai/dsh-llm'
 export const inject = ['shellHooks', 'sessions', 'userQuestions', 'llm']
 export function apply(ctx) {
@@ -205,7 +205,7 @@ export function apply() { createUserMessage({ content: [], source: { kind: 'fixt
     const refused = (await activate(host, `pure-needs-${service}`, pure.entry)).result
     assert.equal(refused.status, 'failed')
     assert.ok(refused.diagnostic.includes('requires `' + service + '`'), refused.diagnostic)
-    assert.match(refused.diagnostic, /`approval` belongs to the Codewhale core and no reviewed bridge exposes it yet/)
+    assert.match(refused.diagnostic, /`approval` belongs to the CodingAssistant core and no reviewed bridge exposes it yet/)
   }
 })
 
@@ -216,7 +216,7 @@ test('a nested ctx.inject wait names only the services that are missing, and why
   t.after(() => { web.cleanup() })
   const widget = (await activate(host, 'nested-web', web.entry)).result
   assert.equal(widget.status, 'failed')
-  assert.match(widget.diagnostic, /waits on `@deepseek-ai\/dsh-client-panel`, not provided by the Codewhale plugin host in this phase \(DSH client UI services\)/)
+  assert.match(widget.diagnostic, /waits on `@deepseek-ai\/dsh-client-panel`, not provided by the CodingAssistant plugin host in this phase \(DSH client UI services\)/)
   assert.doesNotMatch(widget.diagnostic, /credentials/)
   const hijack = tempPlugin("export const name = 'hijack'\nexport function apply(ctx) { ctx.root.provide('webServer', {}) }\n")
   t.after(() => { hijack.cleanup() })
@@ -331,7 +331,7 @@ export function apply(ctx) {
   } })
 }
 `)
-  const host = await startHost({ env: { CODEWHALE_HOST_MEMORY_LIMIT_MIB: '300' } })
+  const host = await startHost({ env: { CODING_ASSISTANT_HOST_MEMORY_LIMIT_MIB: '300' } })
   t.after(async () => { await host.stop(); plugin.cleanup() })
   const { result } = await activate(host, 'memory', plugin.entry)
   assert.equal(result.status, 'ok')
@@ -368,12 +368,12 @@ test('a Bun host never auto-installs a missing package', { skip: !IS_BUN && 'Bun
   const registry = `http://127.0.0.1:${server.address().port}/`
   const cache = mkdtempSync(join(tmpdir(), 'cw-bun-cache-'))
   const env = { BUN_CONFIG_REGISTRY: registry, NPM_CONFIG_REGISTRY: registry, BUN_INSTALL_CACHE_DIR: cache }
-  const plugin = tempPlugin("import 'codewhale-test-not-installed-6600'\nexport function apply() {}\n")
+  const plugin = tempPlugin("import 'coding-assistant-test-not-installed-6600'\nexport function apply() {}\n")
   const host = await startHost({ env })
   t.after(async () => { await host.stop(); plugin.cleanup(); server.close(); rmSync(cache, { recursive: true, force: true }) })
   const { result } = await activate(host, 'needs-install', plugin.entry)
   assert.equal(result.status, 'failed')
-  assert.match(result.diagnostic, /Cannot find package 'codewhale-test-not-installed-6600'/)
+  assert.match(result.diagnostic, /Cannot find package 'coding-assistant-test-not-installed-6600'/)
   assert.deepEqual(requests, [], 'the host must not contact a registry')
 
   const control = spawn(process.execPath, [plugin.entry], { env: { ...process.env, ...env }, stdio: 'ignore' })

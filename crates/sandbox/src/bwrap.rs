@@ -45,7 +45,7 @@
 //! - Fedora: `dnf install bubblewrap`
 //! - Arch: `pacman -S bubblewrap`
 //!
-//! If bwrap is missing, Codewhale reports no Linux OS sandbox and runs the
+//! If bwrap is missing, Coding Assistant reports no Linux OS sandbox and runs the
 //! command without an OS wrapper (that is the documented no-launcher
 //! fallback). If bwrap is installed but cannot run (e.g. user namespaces are
 //! restricted, as on Ubuntu 24.04 with
@@ -83,7 +83,7 @@ pub(super) fn spawn<T: Send + 'static>(
     static SPAWNER: LazyLock<std::io::Result<mpsc::Sender<Launch>>> = LazyLock::new(|| {
         let (sender, receiver) = mpsc::channel::<Launch>();
         std::thread::Builder::new()
-            .name("codewhale-sandbox-spawner".into())
+            .name("coding-assistant-sandbox-spawner".into())
             .spawn(move || {
                 for launch in receiver {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(launch));
@@ -661,7 +661,7 @@ pub(crate) fn build_bwrap_command_with_read_paths(
     }
 
     // Exceptions inside a masked directory (the extension host's own files
-    // and plugin code under a Codewhale home it denies whole) are bound again
+    // and plugin code under a Coding Assistant home it denies whole) are bound again
     // after the masks, then any denied path inside them is masked again.
     cmd.extend(super::bwrap_exception_args(
         &effective_denied,
@@ -845,7 +845,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let workspace = dir.path().join("workspace");
         let extra = dir.path().join("extra");
-        let protected = workspace.join(".codewhale");
+        let protected = workspace.join(".coding-assistant");
         std::fs::create_dir_all(&protected).expect("protected directory");
         std::fs::create_dir_all(&extra).expect("extra directory");
 
@@ -978,7 +978,7 @@ mod tests {
         );
     }
 
-    /// The extension host's form of the deny-list: its Codewhale home masked
+    /// The extension host's form of the deny-list: its Coding Assistant home masked
     /// whole, then its own files bound again read-only and its data dir
     /// writable again, all after the mask; a missing exception is skipped.
     #[test]
@@ -1029,7 +1029,7 @@ mod tests {
         let root = dir.path().canonicalize().expect("canonical tempdir");
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
         let closed = root.join("engine-home");
-        let secret = closed.join(".codewhale/secrets");
+        let secret = closed.join(".coding-assistant/secrets");
         std::fs::create_dir_all(&secret).expect("secret dir");
         std::fs::create_dir_all(closed.join("work")).expect("closed work dir");
         std::fs::set_permissions(&closed, std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -1308,13 +1308,13 @@ mod tests {
     fn bwrap_enforces_workspace_overlay_network_ro_and_deny_globs() {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path().canonicalize().expect("canonical");
-        std::fs::create_dir_all(root.join(".codewhale")).expect("mkdir .codewhale");
+        std::fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir .coding-assistant");
         std::fs::create_dir_all(root.join("docs")).expect("mkdir docs");
         std::fs::create_dir_all(root.join("secrets")).expect("mkdir secrets");
         std::fs::write(root.join(".env"), "SECRET=1").expect("write .env");
         std::fs::write(root.join("secrets/prod.key"), "KEY").expect("write key");
         std::fs::write(
-            root.join(".codewhale/sandbox.toml"),
+            root.join(".coding-assistant/sandbox.toml"),
             "extends = \"strict\"\nrestrict_network = true\nread_only = [\"docs\"]\ndeny = [\"secrets/*.key\"]\n",
         )
         .expect("write sandbox.toml");
@@ -1392,9 +1392,9 @@ mod tests {
         assert!(!masked(".env.sample"));
         assert!(!masked(".envrc"));
 
-        std::fs::create_dir_all(root.join(".codewhale")).expect("mkdir .codewhale");
+        std::fs::create_dir_all(root.join(".coding-assistant")).expect("mkdir .coding-assistant");
         std::fs::write(
-            root.join(".codewhale/sandbox.toml"),
+            root.join(".coding-assistant/sandbox.toml"),
             "extends = \"off\"\nrestrict_network = false\nread_write = [\"/\", \"~\", \"../escape\"]\n",
         )
         .expect("write hostile overlay");

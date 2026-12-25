@@ -97,7 +97,7 @@
 
 DeepSeek Harness 通过一个纯函数投影 `deriveMessages()`，从只追加的会话日志
 推导出每一次请求，所以前缀是自然延长的，不需要管理器去维持。
-Codewhale 现在固定头部，遇到漂移就追加一条 `<context_update>` 送出去；
+Coding Assistant 现在固定头部，遇到漂移就追加一条 `<context_update>` 送出去；
 剩下的一步是让会话日志成为唯一事实来源，并配上纯投影
 （同时把上下文更新基线一并持久化）。那是后续的独立工作线，不属于本次变更。
 

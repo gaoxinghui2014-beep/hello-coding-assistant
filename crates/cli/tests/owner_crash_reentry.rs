@@ -41,10 +41,10 @@ impl Fixture {
 
     fn command(&self) -> Command {
         let mut command = Command::new(
-            std::env::var_os("CARGO_BIN_EXE_codewhale")
+            std::env::var_os("CARGO_BIN_EXE_coding-assistant")
                 .filter(|value| !value.is_empty())
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_codewhale"))),
+                .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_coding-assistant"))),
         );
         command.current_dir(self.path("work")).env_clear();
         for name in ["PATH", "SystemRoot", "WINDIR"] {
@@ -57,10 +57,10 @@ impl Fixture {
         command
             .env("HOME", &home)
             .env("USERPROFILE", &home)
-            .env("CODEWHALE_HOME", self.path("state"))
-            .env("CODEWHALE_SECRET_BACKEND", "file")
-            .env("CODEWHALE_TELEMETRY", "0")
-            .env("CODEWHALE_RUNTIME_TOKEN", TOKEN)
+            .env("CODING_ASSISTANT_HOME", self.path("state"))
+            .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+            .env("CODING_ASSISTANT_TELEMETRY", "0")
+            .env("CODING_ASSISTANT_RUNTIME_TOKEN", TOKEN)
             .env("TEMP", &tmp)
             .env("TMP", &tmp)
             .env("TMPDIR", &tmp)
@@ -72,10 +72,10 @@ impl Fixture {
 
     fn receipt(&self) -> (Vec<u8>, Value) {
         #[cfg(unix)]
-        let path = codewhale_paths::daemon_socket::resolve_socket_path(
-            &codewhale_paths::daemon_socket::SocketPathInputs {
+        let path = coding_assistant_paths::daemon_socket::resolve_socket_path(
+            &coding_assistant_paths::daemon_socket::SocketPathInputs {
                 explicit: None,
-                codewhale_home_override: Some(self.path("state")),
+                coding_assistant_home_override: Some(self.path("state")),
                 xdg_runtime_dir: None,
                 user_home: Some(self.path("home")),
                 macos: cfg!(target_os = "macos"),
@@ -117,7 +117,7 @@ fn spawn_owner(fixture: &Fixture, label: &str) -> Owner {
         .stdout(Stdio::piped())
         .stderr(Stdio::from(stderr))
         .spawn()
-        .expect("spawn codewhale app-server");
+        .expect("spawn coding-assistant app-server");
     let stdout = child.stdout.take().expect("owner stdout");
     let (ready, listening) = mpsc::channel();
     std::thread::spawn(move || {
@@ -150,7 +150,7 @@ fn spawn_owner(fixture: &Fixture, label: &str) -> Owner {
 }
 
 fn http() -> reqwest::blocking::Client {
-    codewhale_release::tls::reqwest_blocking_client_builder()
+    coding_assistant_release::tls::reqwest_blocking_client_builder()
         .no_proxy()
         .timeout(Duration::from_secs(30))
         .build()
@@ -219,7 +219,7 @@ fn killed_owner_is_replaced_by_the_next_app_server() {
         .args(["thread", "list"])
         .stdin(Stdio::null())
         .output()
-        .expect("run codewhale thread list");
+        .expect("run coding-assistant thread list");
     let stdout = String::from_utf8_lossy(&attached.stdout);
     assert!(
         attached.status.success() && stdout.contains(&thread_id),

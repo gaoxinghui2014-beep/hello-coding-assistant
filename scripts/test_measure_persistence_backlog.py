@@ -56,7 +56,7 @@ class PersistenceBacklogMeasurementTests(unittest.TestCase):
                 "--locked",
                 "--all-features",
                 "-p",
-                "codewhale-tui-persistence",
+                "coding-assistant-tui-persistence",
                 "--lib",
                 mod.TEST_NAME,
                 "--",

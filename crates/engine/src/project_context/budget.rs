@@ -24,7 +24,7 @@
 //!   but a CJK- or emoji-heavy file can still be off by a comparable margin;
 //!   the notice says "estimated" for that reason.
 //! - Opted-in foreign *fragments* (`.cursorrules`, `.clinerules`, …) are
-//!   loaded by `codewhale_core::fragments` into the world-state block with
+//!   loaded by `coding_assistant_core::fragments` into the world-state block with
 //!   their own cap. They are reported in `/context` but are not charged
 //!   against the project scope here; only the instruction chain and the rules
 //!   block are.
@@ -40,11 +40,11 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use codewhale_config::instruction_budget::{
+use coding_assistant_config::instruction_budget::{
     DEFAULT_FILE_MAX_BYTES, DEFAULT_SCOPE_BUDGET_PERCENT, DEFAULT_SCOPE_BUDGET_TOKENS,
     DEFAULT_STATIC_PREFIX_GUARD_PERCENT,
 };
-pub use codewhale_config::instruction_budget::{InstructionBudgetConfig, InstructionBudgetPolicy};
+pub use coding_assistant_config::instruction_budget::{InstructionBudgetConfig, InstructionBudgetPolicy};
 /// Share of the window kept free for the response and estimator drift.
 const SAFETY_RESERVE_PERCENT: usize = 10;
 /// Floor for [`SAFETY_RESERVE_PERCENT`] so small windows keep real headroom.
@@ -76,7 +76,7 @@ pub enum InstructionOrigin {
     Agents,
     /// A `CLAUDE.md` / `.claude/CLAUDE.md` / `.claude/instructions.md`.
     Claude,
-    /// Codewhale's own `.codewhale/instructions.md` or legacy
+    /// Coding Assistant's own `.coding-assistant/instructions.md` or legacy
     /// `.deepseek/instructions.md`.
     Instructions,
     /// The assembled rules block.
@@ -221,12 +221,12 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
 impl InstructionDetail {
     pub fn unreadable(error: &dyn std::fmt::Display) -> Self {
         Self::Unreadable {
-            reason: codewhale_runtime::safe_label::safe_error_text(&error.to_string()),
+            reason: coding_assistant_runtime::safe_label::safe_error_text(&error.to_string()),
         }
     }
 
-    fn render(&self, locale: codewhale_localization::Locale) -> String {
-        use codewhale_localization::{MessageId, tr};
+    fn render(&self, locale: coding_assistant_localization::Locale) -> String {
+        use coding_assistant_localization::{MessageId, tr};
         match self {
             Self::DroppedBroadest => {
                 tr(locale, MessageId::InstructionDetailDroppedBroadest).into_owned()
@@ -364,17 +364,17 @@ impl InstructionNotice {
     /// are always present with their unit so "trimmed" never hides how much
     /// was dropped.
     #[must_use]
-    pub fn render(&self, locale: codewhale_localization::Locale) -> String {
+    pub fn render(&self, locale: coding_assistant_localization::Locale) -> String {
         self.render_at_root(locale, None)
     }
 
     #[must_use]
     pub fn render_at_root(
         &self,
-        locale: codewhale_localization::Locale,
+        locale: coding_assistant_localization::Locale,
         root: Option<&Path>,
     ) -> String {
-        use codewhale_localization::{MessageId, tr};
+        use coding_assistant_localization::{MessageId, tr};
         if self.limit == InstructionLimit::StaticGuard {
             let tokens = self.tokens_dropped.to_string();
             return if self.action == InstructionAction::Skipped {
@@ -452,7 +452,7 @@ impl InstructionNotice {
 
 impl std::fmt::Display for InstructionNotice {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.render(codewhale_localization::Locale::En))
+        f.write_str(&self.render(coding_assistant_localization::Locale::En))
     }
 }
 
@@ -481,7 +481,7 @@ impl InstructionRefusal {
     }
 
     fn render_at_root(&self, locale_tag: &str, root: Option<&Path>) -> String {
-        use codewhale_localization::{MessageId, resolve_locale, tr};
+        use coding_assistant_localization::{MessageId, resolve_locale, tr};
         let locale = resolve_locale(locale_tag);
         let reason = match self {
             Self::Loss(notice) => notice.render_at_root(locale, root),
@@ -524,7 +524,7 @@ fn render_notice_body_at_root(
     locale_tag: &str,
     root: Option<&Path>,
 ) -> Option<String> {
-    use codewhale_localization::{MessageId, resolve_locale, tr};
+    use coding_assistant_localization::{MessageId, resolve_locale, tr};
     let losses: Vec<&InstructionNotice> = notices.iter().filter(|n| n.is_loss()).collect();
     if losses.is_empty() {
         return None;

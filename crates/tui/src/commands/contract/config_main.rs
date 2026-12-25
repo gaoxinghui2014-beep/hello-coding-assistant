@@ -7,13 +7,13 @@
 //! `CommandConfigContext`/`CommandPetContext`/`CommandTrustContext` facets.
 
 use super::SharedCommandHost;
-use codewhale_command_contract::config::{
+use coding_assistant_command_contract::config::{
     CommandAccountState, CommandClaudeApplyOutcome, CommandClaudeArtifacts, CommandClaudePlan,
     CommandConfigContext, CommandLoginContext, CommandLoginStatus, CommandPetContext,
     CommandPetLabel, CommandTrustContext, CommandWorkSurfaceContext, CommandWorkflowSummary,
     ConfigReply, TrustPathError,
 };
-use codewhale_command_contract::types::{CommandRailPanel, CommandWorkSurfacePlacement};
+use coding_assistant_command_contract::types::{CommandRailPanel, CommandWorkSurfacePlacement};
 use std::path::PathBuf;
 
 pub(crate) struct ConfigAdapter<'a> {
@@ -26,7 +26,7 @@ impl CommandConfigContext for ConfigAdapter<'_> {
     }
 
     fn hugging_face_mcp_server_name(&self) -> Result<Option<String>, String> {
-        let config = codewhale_engine::mcp::load_config(&self.mcp_config_path())
+        let config = coding_assistant_engine::mcp::load_config(&self.mcp_config_path())
             .map_err(|error| error.to_string())?;
         Ok(configured_hf_mcp_server(&config).map(str::to_owned))
     }
@@ -45,7 +45,7 @@ impl CommandConfigContext for ConfigAdapter<'_> {
 
     fn audit(
         &mut self,
-    ) -> Result<codewhale_command_contract::config::CommandConfigAuditReport, String> {
+    ) -> Result<coding_assistant_command_contract::config::CommandConfigAuditReport, String> {
         let app = self.host.app.borrow();
         crate::commands::config_main_host::config_editability_audit(&app)
     }
@@ -57,7 +57,7 @@ impl CommandConfigContext for ConfigAdapter<'_> {
 
     fn subagents_status(
         &mut self,
-    ) -> Result<codewhale_command_contract::config::CommandSubagentsReport, String> {
+    ) -> Result<coding_assistant_command_contract::config::CommandSubagentsReport, String> {
         let app = self.host.app.borrow();
         crate::commands::config_main_host::subagents_status(&app)
     }
@@ -78,7 +78,7 @@ impl CommandConfigContext for ConfigAdapter<'_> {
     }
 
     fn search_provider_names(&self) -> &'static str {
-        codewhale_runtime::config::SearchProvider::names_hint()
+        coding_assistant_runtime::config::SearchProvider::names_hint()
     }
 
     fn set_search_provider(&mut self, value: &str, persist: bool) -> ConfigReply {
@@ -118,17 +118,17 @@ impl CommandConfigContext for ConfigAdapter<'_> {
 
     fn show_settings(
         &mut self,
-    ) -> Result<codewhale_command_contract::config::CommandSettingsReport, String> {
+    ) -> Result<coding_assistant_command_contract::config::CommandSettingsReport, String> {
         let mut app = self.host.app.borrow_mut();
         crate::commands::config_main_host::show_settings(&mut app)
     }
 
     fn theme_schema(&self) -> String {
-        codewhale_palette::user_theme_schema_json().to_string()
+        coding_assistant_palette::user_theme_schema_json().to_string()
     }
 
     fn themes_dir(&self) -> Result<String, String> {
-        codewhale_palette::user_themes_dir().map(|path| path.display().to_string())
+        coding_assistant_palette::user_themes_dir().map(|path| path.display().to_string())
     }
 
     fn import_theme(
@@ -176,7 +176,7 @@ impl CommandConfigContext for ConfigAdapter<'_> {
     }
 
     fn display_path(&self, path: &std::path::Path) -> String {
-        codewhale_util::utils::display_path(path).to_string()
+        coding_assistant_util::utils::display_path(path).to_string()
     }
 }
 
@@ -231,7 +231,7 @@ impl CommandPetContext for PetAdapter<'_> {
     }
 
     fn label(&self, which: CommandPetLabel) -> String {
-        use codewhale_localization::MessageId;
+        use coding_assistant_localization::MessageId;
         let app = self.host.app.borrow();
         let id = match which {
             CommandPetLabel::ModeOn => MessageId::PetModeOn,
@@ -242,7 +242,7 @@ impl CommandPetContext for PetAdapter<'_> {
             CommandPetLabel::Colored => MessageId::WhaleColored,
             CommandPetLabel::ColorReset => MessageId::WhaleColorReset,
         };
-        codewhale_localization::tr(app.ui_locale, id).into_owned()
+        coding_assistant_localization::tr(app.ui_locale, id).into_owned()
     }
 }
 
@@ -257,7 +257,7 @@ impl CommandTrustContext for TrustAdapter<'_> {
 
     fn trusted_paths(&self) -> Vec<PathBuf> {
         let workspace = self.host.app.borrow().workspace.clone();
-        codewhale_runtime::workspace_trust::WorkspaceTrust::load_for(&workspace)
+        coding_assistant_runtime::workspace_trust::WorkspaceTrust::load_for(&workspace)
             .paths()
             .to_vec()
     }
@@ -268,23 +268,23 @@ impl CommandTrustContext for TrustAdapter<'_> {
         if !path.exists() {
             return Err(TrustPathError::NotFound(path));
         }
-        codewhale_runtime::workspace_trust::add(&workspace, &path)
+        coding_assistant_runtime::workspace_trust::add(&workspace, &path)
             .map_err(|err| TrustPathError::UpdateFailed(err.to_string()))
     }
 
     fn remove_trusted_path(&mut self, raw: &str) -> Result<(PathBuf, bool), TrustPathError> {
         let workspace = self.host.app.borrow().workspace.clone();
         let path = PathBuf::from(crate::commands::config_main_host::expand_tilde(raw));
-        codewhale_runtime::workspace_trust::remove(&workspace, &path)
+        coding_assistant_runtime::workspace_trust::remove(&workspace, &path)
             .map(|removed| (path, removed))
             .map_err(|err| TrustPathError::UpdateFailed(err.to_string()))
     }
 
     fn usage_label(&self) -> String {
         let app = self.host.app.borrow();
-        codewhale_localization::tr(
+        coding_assistant_localization::tr(
             app.ui_locale,
-            codewhale_localization::MessageId::HelpUsageLabel,
+            coding_assistant_localization::MessageId::HelpUsageLabel,
         )
         .into_owned()
     }
@@ -303,11 +303,11 @@ fn is_enabled_plugin_provider(app: &crate::tui::app::App, provider: &str) -> boo
 
 impl CommandLoginContext for LoginAdapter<'_> {
     fn login_status(&self) -> CommandLoginStatus {
-        use codewhale_secrets::account::{
+        use coding_assistant_secrets::account::{
             AccountSessionState, AccountSessionStore, secure_account_session_secrets,
         };
         let app = self.host.app.borrow();
-        let api_base = match codewhale_account_cli::account_api_base(None) {
+        let api_base = match coding_assistant_account_cli::account_api_base(None) {
             Ok(base) => base,
             Err(error) => {
                 return CommandLoginStatus {
@@ -346,22 +346,22 @@ impl CommandLoginContext for LoginAdapter<'_> {
     fn connect(
         &mut self,
         provider: Option<&str>,
-    ) -> codewhale_command_contract::config::ConfigReply {
-        use codewhale_command_contract::config::ConfigReply;
+    ) -> coding_assistant_command_contract::config::ConfigReply {
+        use coding_assistant_command_contract::config::ConfigReply;
         let app = self.host.app.borrow();
         match provider {
             None => ConfigReply::action(
-                codewhale_command_contract::outcome::ConfigAction::OpenProviderPicker,
+                coding_assistant_command_contract::outcome::ConfigAction::OpenProviderPicker,
             ),
             Some(provider) if is_enabled_plugin_provider(&app, provider) => ConfigReply::action(
-                codewhale_command_contract::outcome::ConfigAction::StartPluginLogin {
+                coding_assistant_command_contract::outcome::ConfigAction::StartPluginLogin {
                     provider: provider.to_owned(),
                 },
             ),
             Some(other) => ConfigReply::error(format!(
                 "Usage: /connect [account|<provider>]\nUnknown or inactive plugin provider: {other}{}",
                 if crate::tui::account_login::ACCOUNT_SIGN_IN_ENABLED {
-                    "\nCodewhale account sign-in is `/login`."
+                    "\nCodingAssistant account sign-in is `/login`."
                 } else {
                     ""
                 }
@@ -369,18 +369,18 @@ impl CommandLoginContext for LoginAdapter<'_> {
         }
     }
 
-    fn disconnect(&mut self, provider: &str) -> codewhale_command_contract::config::ConfigReply {
-        use codewhale_command_contract::config::ConfigReply;
+    fn disconnect(&mut self, provider: &str) -> coding_assistant_command_contract::config::ConfigReply {
+        use coding_assistant_command_contract::config::ConfigReply;
         let app = self.host.app.borrow();
         if is_enabled_plugin_provider(&app, provider) {
             ConfigReply::action(
-                codewhale_command_contract::outcome::ConfigAction::StartPluginLogout {
+                coding_assistant_command_contract::outcome::ConfigAction::StartPluginLogout {
                     provider: provider.to_owned(),
                 },
             )
         } else {
             ConfigReply::error(format!(
-                "Usage: /disconnect <provider>\nUnknown or inactive plugin provider: {provider}\nSigning out of Codewhale is `/logout`."
+                "Usage: /disconnect <provider>\nUnknown or inactive plugin provider: {provider}\nSigning out of Coding Assistant is `/logout`."
             ))
         }
     }
@@ -507,7 +507,7 @@ impl CommandWorkSurfaceContext for WorkSurfaceAdapter<'_> {
     }
 }
 
-fn configured_hf_mcp_server(config: &codewhale_mcp::config::McpConfig) -> Option<&str> {
+fn configured_hf_mcp_server(config: &coding_assistant_mcp::config::McpConfig) -> Option<&str> {
     config
         .servers
         .iter()
@@ -515,7 +515,7 @@ fn configured_hf_mcp_server(config: &codewhale_mcp::config::McpConfig) -> Option
         .map(|(name, _)| name.as_str())
 }
 
-fn looks_like_hf_mcp_server(name: &str, server: &codewhale_mcp::config::McpServerConfig) -> bool {
+fn looks_like_hf_mcp_server(name: &str, server: &coding_assistant_mcp::config::McpServerConfig) -> bool {
     let compact_name: String = name
         .chars()
         .filter(|ch| ch.is_ascii_alphanumeric())
@@ -537,7 +537,7 @@ fn looks_like_hf_mcp_server(name: &str, server: &codewhale_mcp::config::McpServe
 #[cfg(test)]
 mod hf_tests {
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::{fs, path::PathBuf};
     use tempfile::tempdir;
     fn app_with_mcp_path(mcp_config_path: PathBuf) -> App {

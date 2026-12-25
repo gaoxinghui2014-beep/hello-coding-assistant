@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use codewhale_memory::{import, protocol::ToolServer, workspace, *};
+use coding_assistant_memory::{import, protocol::ToolServer, workspace, *};
 use serde::de::DeserializeOwned;
 use std::{
     fs::File,
@@ -11,7 +11,7 @@ use std::{
 #[command(
     name = "cw-memory",
     version,
-    about = "CodeWhale local memory: evidence, review, recall and checkpoints"
+    about = "Coding Assistant local memory: evidence, review, recall and checkpoints"
 )]
 struct Args {
     /// A NEW database, never the existing native index.sqlite3.

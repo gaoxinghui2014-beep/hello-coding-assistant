@@ -10,8 +10,8 @@
 //! `r` re-reads the journal.
 //!
 //! This view never asks the model anything: it reads
-//! [`codewhale_engine::tools::workflow::host_workflow_run_details`] and writes only
-//! through [`codewhale_engine::tools::workflow::host_cancel_workflow`].
+//! [`coding_assistant_engine::tools::workflow::host_workflow_run_details`] and writes only
+//! through [`coding_assistant_engine::tools::workflow::host_cancel_workflow`].
 
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -28,11 +28,11 @@ use ratatui::{
 
 use super::{ActionHint, ModalKind, ModalView, ViewAction, render_modal_footer};
 use crate::tui::app::App;
-use codewhale_engine::tools::workflow::{
+use coding_assistant_engine::tools::workflow::{
     HostWorkflowChildRow, HostWorkflowRunDetail, host_cancel_workflow, host_workflow_run_details,
 };
-use codewhale_palette as palette;
-use codewhale_tui_kit::list_nav::wrap_index;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::list_nav::wrap_index;
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -301,7 +301,7 @@ impl WorkflowsManagerView {
                 Span::styled(
                     format!(
                         "  ·  {}  ·  {} children",
-                        codewhale_command_contract::elapsed::format_elapsed_secs(elapsed),
+                        coding_assistant_command_contract::elapsed::format_elapsed_secs(elapsed),
                         detail.line.child_count
                     ),
                     Style::default().fg(palette::TEXT_DIM),
@@ -341,7 +341,7 @@ impl WorkflowsManagerView {
                 format!(
                     "  run {}  ·  {}  ·  {} children",
                     detail.line.run_id,
-                    codewhale_command_contract::elapsed::format_elapsed_secs(elapsed),
+                    coding_assistant_command_contract::elapsed::format_elapsed_secs(elapsed),
                     detail.line.child_count
                 ),
                 Style::default().fg(palette::TEXT_DIM),
@@ -393,7 +393,7 @@ impl WorkflowsManagerView {
         }
         lines.push(Line::from(Span::styled(
             if detail.has_result {
-                "  Result retained in the run journal (.codewhale/workflow-runs.jsonl)."
+                "  Result retained in the run journal (.coding-assistant/workflow-runs.jsonl)."
             } else {
                 "  No result recorded yet."
             },
@@ -627,7 +627,7 @@ mod tests {
 
     fn run_detail(run_id: &str) -> HostWorkflowRunDetail {
         HostWorkflowRunDetail {
-            line: codewhale_engine::tools::workflow::HostWorkflowRunLine {
+            line: coding_assistant_engine::tools::workflow::HostWorkflowRunLine {
                 run_id: run_id.to_string(),
                 label: run_id.to_string(),
                 status: "completed",

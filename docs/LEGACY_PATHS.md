@@ -13,9 +13,9 @@ that still requires it; new production code must use a current path.
 | DELETE | Retired underwater build-version test override | Removed in `1cc4d1d1b`; the owner test was already deleted and the production-only build version remains authoritative. |
 | MIGRATE | Cross-task Agent Mail | `bd998495a` and managed-app `4ff7bc50d` replace guessed event aliases and same-session mailbox conflation with one durable typed runtime protocol. |
 | MIGRATE | TUI `status_message` writes | Active residue; touched flows must move to the typed toast/current-state owner. No new writes are allowed. |
-| COMPATIBILITY | `.deepseek/` state and stored provider aliases | Read fallback for upgraded installations and stored provider identity; writes remain Codewhale-only. Details are below. |
+| COMPATIBILITY | `.deepseek/` state and stored provider aliases | Read fallback for upgraded installations and stored provider identity; writes remain CodingAssistant-only. Details are below. |
 | COMPATIBILITY | `agent_message` transcript/protocol decoding | Persisted transcripts and tool wire values require decoding; it is not the cross-task Agent Mail transport. |
-| COMPATIBILITY | Managed runtime envelope schema 1 | Previously persisted/enrolled runner replay; current local Codewhale Agent Mail producer is schema 2 and both normalize to the managed envelope. |
+| COMPATIBILITY | Managed runtime envelope schema 1 | Previously persisted/enrolled runner replay; current local Coding Assistant Agent Mail producer is schema 2 and both normalize to the managed envelope. |
 | CURRENT | DeepSeek provider support | A real selectable provider, not product branding; provider-scoped names and configuration remain. |
 | CURRENT | Same-session subagent mailbox | Start/status/peek/message/followup/interrupt/wait/cancel stays scoped to a parent runtime session. |
 | CURRENT | Web locale dictionaries | The application and documentation routes have no page-local `isZh` branches; new copy continues through dictionaries. |
@@ -26,22 +26,22 @@ Snapshot on 2026-08-19: `10,954` Rust `#[test]` attributes under
 `isZh` files under `apps/web/app` in the paired managed-app candidate. Counts
 are inventory signals, not deletion targets.
 
-Codewhale was renamed from DeepSeek-TUI. To avoid breaking existing installs, the runtime reads
-state from the new `~/.codewhale/` location but **falls back** to the legacy `~/.deepseek/` location,
-and always **writes** to `~/.codewhale/`. This doc audits each legacy reference and records a
+Coding Assistant was renamed from DeepSeek-TUI. To avoid breaking existing installs, the runtime reads
+state from the new `~/.coding-assistant/` location but **falls back** to the legacy `~/.deepseek/` location,
+and always **writes** to `~/.coding-assistant/`. This doc audits each legacy reference and records a
 keep / deprecate / remove decision so the migration is auditable.
 
 ## The canonical resolver (use this for new code)
 
-State-dir APIs are exported by `codewhale-config`; their implementation is
+State-dir APIs are exported by `coding-assistant-config`; their implementation is
 `crates/config/src/state_dirs.rs`, with root selection in `crates/paths/src/lib.rs`.
-The paths in this audit show defaults. `CODEWHALE_HOME` selects the primary
+The paths in this audit show defaults. `CODING_ASSISTANT_HOME` selects the primary
 home and prevents fallback outside that root.
 
 | Symbol | Purpose |
 |---|---|
-| `CODEWHALE_APP_DIR` / `LEGACY_APP_DIR` | Default directory names from `codewhale-paths`. |
-| `codewhale_home()` | Selected primary home, defaulting to `~/.codewhale`. |
+| `CODING_ASSISTANT_APP_DIR` / `LEGACY_APP_DIR` | Default directory names from `coding-assistant-paths`. |
+| `coding_assistant_home()` | Selected primary home, defaulting to `~/.coding-assistant`. |
 | `legacy_deepseek_home()` | Selected legacy home, defaulting to `~/.deepseek`. |
 | `resolve_state_dir(subdir)` | Read the primary directory; fall back only if it is absent and no explicit primary home was selected. |
 | `ensure_state_dir(subdir)` | Write under the primary home; guarded migration can relocate owned legacy state and reports what moved. |
@@ -53,7 +53,7 @@ or deletion targets.
 
 **Decision for all legacy references below: keep-as-fallback.** Removing the `.deepseek` fallback
 would strand users who upgraded in place and never re-ran onboarding. Revisit only after a release
-that actively migrates `~/.deepseek/` → `~/.codewhale/` on first run and a deprecation window.
+that actively migrates `~/.deepseek/` → `~/.coding-assistant/` on first run and a deprecation window.
 
 | Reference | Routed through `resolve_state_dir`? | Decision |
 |---|---|---|

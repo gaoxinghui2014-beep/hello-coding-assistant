@@ -11,7 +11,7 @@ esac
 cd "$(dirname "$0")/../.."
 source scripts/release/crates.sh
 metadata="$(cargo metadata --offline --locked --format-version 1 --no-deps)"
-packages=(npm/codewhale npm/runtime-sdk)
+packages=(npm/coding-assistant npm/runtime-sdk)
 for name in "${release_crates[@]}"; do
   manifest="$(jq -er --arg name "$name" '.packages[] | select(.name == $name) | .manifest_path' <<< "$metadata")"
   packages+=("$(dirname "$manifest")")
@@ -20,7 +20,7 @@ done
 stale=()
 for package in "${packages[@]}"; do
   for document in LICENSE THIRD_PARTY_NOTICES.md docs/THIRD_PARTY_NOTICES.md; do
-    copy="$package/codewhale-notices/$document"
+    copy="$package/coding-assistant-notices/$document"
     if cmp -s "$document" "$copy"; then
       continue
     fi

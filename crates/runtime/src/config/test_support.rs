@@ -8,15 +8,15 @@ pub struct EnvGuard {
     // this fixture instead of the isolated test root (#5355, #5359).
     _sealed_home: EnvVarGuard,
     _sealed_userprofile: EnvVarGuard,
-    _sealed_codewhale_home: EnvVarGuard,
-    _sealed_codewhale_config_path: EnvVarGuard,
+    _sealed_coding_assistant_home: EnvVarGuard,
+    _sealed_coding_assistant_config_path: EnvVarGuard,
     _sealed_deepseek_config_path: EnvVarGuard,
     home: Option<OsString>,
     userprofile: Option<OsString>,
-    codewhale_home: Option<OsString>,
-    codewhale_config_path: Option<OsString>,
+    coding_assistant_home: Option<OsString>,
+    coding_assistant_config_path: Option<OsString>,
     deepseek_config_path: Option<OsString>,
-    codewhale_secret_backend: Option<OsString>,
+    coding_assistant_secret_backend: Option<OsString>,
     deepseek_secret_backend: Option<OsString>,
     deepseek_provider: Option<OsString>,
     active_route_api_key: Option<OsString>,
@@ -24,9 +24,9 @@ pub struct EnvGuard {
     deepseek_http_headers: Option<OsString>,
     deepseek_model: Option<OsString>,
     deepseek_default_text_model: Option<OsString>,
-    codewhale_provider: Option<OsString>,
-    codewhale_model: Option<OsString>,
-    codewhale_base_url: Option<OsString>,
+    coding_assistant_provider: Option<OsString>,
+    coding_assistant_model: Option<OsString>,
+    coding_assistant_base_url: Option<OsString>,
     nvidia_api_key: Option<OsString>,
     nvidia_nim_api_key: Option<OsString>,
     nim_base_url: Option<OsString>,
@@ -118,10 +118,10 @@ impl EnvGuard {
         let config_str = OsString::from(config_path.as_os_str());
         let home_prev = env::var_os("HOME");
         let userprofile_prev = env::var_os("USERPROFILE");
-        let codewhale_home_prev = env::var_os("CODEWHALE_HOME");
-        let codewhale_config_prev = env::var_os("CODEWHALE_CONFIG_PATH");
+        let coding_assistant_home_prev = env::var_os("CODING_ASSISTANT_HOME");
+        let coding_assistant_config_prev = env::var_os("CODING_ASSISTANT_CONFIG_PATH");
         let deepseek_config_prev = env::var_os("DEEPSEEK_CONFIG_PATH");
-        let codewhale_secret_backend_prev = env::var_os("CODEWHALE_SECRET_BACKEND");
+        let coding_assistant_secret_backend_prev = env::var_os("CODING_ASSISTANT_SECRET_BACKEND");
         let deepseek_secret_backend_prev = env::var_os("DEEPSEEK_SECRET_BACKEND");
         let deepseek_provider_prev = env::var_os("DEEPSEEK_PROVIDER");
         let api_key_prev = env::var_os("DEEPSEEK_API_KEY");
@@ -129,9 +129,9 @@ impl EnvGuard {
         let http_headers_prev = env::var_os("DEEPSEEK_HTTP_HEADERS");
         let model_prev = env::var_os("DEEPSEEK_MODEL");
         let default_text_model_prev = env::var_os("DEEPSEEK_DEFAULT_TEXT_MODEL");
-        let codewhale_provider_prev = env::var_os("CODEWHALE_PROVIDER");
-        let codewhale_model_prev = env::var_os("CODEWHALE_MODEL");
-        let codewhale_base_url_prev = env::var_os("CODEWHALE_BASE_URL");
+        let coding_assistant_provider_prev = env::var_os("CODING_ASSISTANT_PROVIDER");
+        let coding_assistant_model_prev = env::var_os("CODING_ASSISTANT_MODEL");
+        let coding_assistant_base_url_prev = env::var_os("CODING_ASSISTANT_BASE_URL");
         let nvidia_api_key_prev = env::var_os("NVIDIA_API_KEY");
         let nvidia_nim_api_key_prev = env::var_os("NVIDIA_NIM_API_KEY");
         let nim_base_url_prev = env::var_os("NIM_BASE_URL");
@@ -216,12 +216,12 @@ impl EnvGuard {
         let hf_model_prev = env::var_os("HF_MODEL");
         let sealed_home = EnvVarGuard::set("HOME", &home_str);
         let sealed_userprofile = EnvVarGuard::set("USERPROFILE", &home_str);
-        let sealed_codewhale_home = EnvVarGuard::remove("CODEWHALE_HOME");
-        let sealed_codewhale_config_path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let sealed_coding_assistant_home = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+        let sealed_coding_assistant_config_path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let sealed_deepseek_config_path = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &config_str);
         // Safety: test-only environment mutation guarded by a global mutex.
         unsafe {
-            env::remove_var("CODEWHALE_SECRET_BACKEND");
+            env::remove_var("CODING_ASSISTANT_SECRET_BACKEND");
             env::remove_var("DEEPSEEK_SECRET_BACKEND");
             env::remove_var("DEEPSEEK_PROVIDER");
             env::remove_var("DEEPSEEK_API_KEY");
@@ -229,9 +229,9 @@ impl EnvGuard {
             env::remove_var("DEEPSEEK_HTTP_HEADERS");
             env::remove_var("DEEPSEEK_MODEL");
             env::remove_var("DEEPSEEK_DEFAULT_TEXT_MODEL");
-            env::remove_var("CODEWHALE_PROVIDER");
-            env::remove_var("CODEWHALE_MODEL");
-            env::remove_var("CODEWHALE_BASE_URL");
+            env::remove_var("CODING_ASSISTANT_PROVIDER");
+            env::remove_var("CODING_ASSISTANT_MODEL");
+            env::remove_var("CODING_ASSISTANT_BASE_URL");
             env::remove_var("NVIDIA_API_KEY");
             env::remove_var("NVIDIA_NIM_API_KEY");
             env::remove_var("NIM_BASE_URL");
@@ -318,15 +318,15 @@ impl EnvGuard {
         Self {
             _sealed_home: sealed_home,
             _sealed_userprofile: sealed_userprofile,
-            _sealed_codewhale_home: sealed_codewhale_home,
-            _sealed_codewhale_config_path: sealed_codewhale_config_path,
+            _sealed_coding_assistant_home: sealed_coding_assistant_home,
+            _sealed_coding_assistant_config_path: sealed_coding_assistant_config_path,
             _sealed_deepseek_config_path: sealed_deepseek_config_path,
             home: home_prev,
             userprofile: userprofile_prev,
-            codewhale_home: codewhale_home_prev,
-            codewhale_config_path: codewhale_config_prev,
+            coding_assistant_home: coding_assistant_home_prev,
+            coding_assistant_config_path: coding_assistant_config_prev,
             deepseek_config_path: deepseek_config_prev,
-            codewhale_secret_backend: codewhale_secret_backend_prev,
+            coding_assistant_secret_backend: coding_assistant_secret_backend_prev,
             deepseek_secret_backend: deepseek_secret_backend_prev,
             deepseek_provider: deepseek_provider_prev,
             active_route_api_key: api_key_prev,
@@ -334,9 +334,9 @@ impl EnvGuard {
             deepseek_http_headers: http_headers_prev,
             deepseek_model: model_prev,
             deepseek_default_text_model: default_text_model_prev,
-            codewhale_provider: codewhale_provider_prev,
-            codewhale_model: codewhale_model_prev,
-            codewhale_base_url: codewhale_base_url_prev,
+            coding_assistant_provider: coding_assistant_provider_prev,
+            coding_assistant_model: coding_assistant_model_prev,
+            coding_assistant_base_url: coding_assistant_base_url_prev,
             nvidia_api_key: nvidia_api_key_prev,
             nvidia_nim_api_key: nvidia_nim_api_key_prev,
             nim_base_url: nim_base_url_prev,
@@ -429,12 +429,12 @@ impl Drop for EnvGuard {
         unsafe {
             Self::restore_var("HOME", self.home.take());
             Self::restore_var("USERPROFILE", self.userprofile.take());
-            Self::restore_var("CODEWHALE_HOME", self.codewhale_home.take());
-            Self::restore_var("CODEWHALE_CONFIG_PATH", self.codewhale_config_path.take());
+            Self::restore_var("CODING_ASSISTANT_HOME", self.coding_assistant_home.take());
+            Self::restore_var("CODING_ASSISTANT_CONFIG_PATH", self.coding_assistant_config_path.take());
             Self::restore_var("DEEPSEEK_CONFIG_PATH", self.deepseek_config_path.take());
             Self::restore_var(
-                "CODEWHALE_SECRET_BACKEND",
-                self.codewhale_secret_backend.take(),
+                "CODING_ASSISTANT_SECRET_BACKEND",
+                self.coding_assistant_secret_backend.take(),
             );
             Self::restore_var(
                 "DEEPSEEK_SECRET_BACKEND",
@@ -449,9 +449,9 @@ impl Drop for EnvGuard {
                 "DEEPSEEK_DEFAULT_TEXT_MODEL",
                 self.deepseek_default_text_model.take(),
             );
-            Self::restore_var("CODEWHALE_PROVIDER", self.codewhale_provider.take());
-            Self::restore_var("CODEWHALE_MODEL", self.codewhale_model.take());
-            Self::restore_var("CODEWHALE_BASE_URL", self.codewhale_base_url.take());
+            Self::restore_var("CODING_ASSISTANT_PROVIDER", self.coding_assistant_provider.take());
+            Self::restore_var("CODING_ASSISTANT_MODEL", self.coding_assistant_model.take());
+            Self::restore_var("CODING_ASSISTANT_BASE_URL", self.coding_assistant_base_url.take());
             Self::restore_var("NVIDIA_API_KEY", self.nvidia_api_key.take());
             Self::restore_var("NVIDIA_NIM_API_KEY", self.nvidia_nim_api_key.take());
             Self::restore_var("NIM_BASE_URL", self.nim_base_url.take());
@@ -594,5 +594,5 @@ pub fn session_custom_provider_config(name: &str, kind: &str, base_url: &str) ->
 pub fn no_managed_config(root: &std::path::Path) -> EnvVarGuard {
     let path = root.join("empty-managed.toml");
     std::fs::write(&path, "").expect("write empty managed config");
-    EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", path)
+    EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", path)
 }

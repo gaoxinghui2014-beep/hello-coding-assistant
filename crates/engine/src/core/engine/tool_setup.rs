@@ -5,7 +5,7 @@
 use super::*;
 use crate::core::authority::shell_policy_for_mode;
 use crate::tools::AgentToolSurfaceOptions;
-use codewhale_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
 
 fn should_register_remember_tool(memory_enabled: bool) -> bool {
     memory_enabled
@@ -15,7 +15,7 @@ impl Engine {
     pub(super) async fn report_missing_mcp_config_path(&self) {
         if self.child_host.is_none()
             && self.session.mcp_config_path.as_os_str().is_empty()
-            && codewhale_config::codewhale_home().is_err()
+            && coding_assistant_config::coding_assistant_home().is_err()
         {
             let _ = self
                 .send_event(Event::status(format!(
@@ -59,7 +59,7 @@ impl Engine {
     /// list names it.
     fn request_plugin_install_allowed(&self) -> bool {
         self.config.terminal_chrome_enabled
-            && codewhale_runtime::settings::Settings::load_read_only()
+            && coding_assistant_runtime::settings::Settings::load_read_only()
                 .map(|settings| settings.contextual_tips)
                 .unwrap_or(true)
     }
@@ -73,7 +73,7 @@ impl Engine {
         self.build_turn_tool_registry_builder_for_route(
             mode,
             self.session.allow_shell,
-            self.codewhale_client.clone(),
+            self.coding_assistant_client.clone(),
             &self.session.model,
             todo_list,
         )
@@ -88,7 +88,7 @@ impl Engine {
         &self,
         mode: AppMode,
         allow_shell: bool,
-        client: Option<CodewhaleClient>,
+        client: Option<CodingAssistantClient>,
         model: &str,
         todo_list: SharedTodoList,
     ) -> ToolRegistryBuilder {
@@ -207,8 +207,8 @@ impl Engine {
 mod tests {
     use super::should_register_remember_tool;
     use crate::core::engine::{Config, Engine, EngineConfig};
-    use codewhale_config::AppMode;
-    use codewhale_runtime::features::Feature;
+    use coding_assistant_config::AppMode;
+    use coding_assistant_runtime::features::Feature;
 
     #[test]
     fn shell_tool_feature_suppresses_agent_and_plan_registration_and_execution() {

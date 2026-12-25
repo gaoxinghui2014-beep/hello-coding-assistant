@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """gen-command-reference.py — render the localized slash-command quick reference.
 
-`codewhale docs-manifest` is the source of truth: the CLI prints every listed
+`coding-assistant docs-manifest` is the source of truth: the CLI prints every listed
 built-in command with its name, aliases, usage, English description, the
 MessageId key of that description and the group that registers it. This script
 joins each entry with a locale pack and writes one Markdown table per command
@@ -31,7 +31,7 @@ REQUIRED_FIELDS = ("name", "aliases", "usage", "description", "description_key",
 
 TEXT = {
     "zh-Hans": {
-        "title": "Codewhale 命令速查表",
+        "title": "Coding Assistant 命令速查表",
         "columns": ["命令", "别名", "用法", "说明", "级别"],
         "levels": {"primary": "常用", "advanced": "进阶"},
         "groups": {
@@ -49,7 +49,7 @@ TEXT = {
         "untranslated": "（暂无译文）",
     },
     "zh-Hant": {
-        "title": "Codewhale 指令速查表",
+        "title": "Coding Assistant 指令速查表",
         "columns": ["指令", "別名", "用法", "說明", "等級"],
         "levels": {"primary": "常用", "advanced": "進階"},
         "groups": {
@@ -68,7 +68,7 @@ TEXT = {
     },
 }
 FALLBACK = {
-    "title": "Codewhale command reference",
+    "title": "Coding Assistant command reference",
     "columns": ["Command", "Aliases", "Usage", "Description", "Level"],
     "levels": {"primary": "primary", "advanced": "advanced"},
     "groups": {},
@@ -82,7 +82,7 @@ def load_manifest(args):
         return json.loads(Path(args.manifest).read_text(encoding="utf-8"))
     binary = Path(args.binary) if args.binary else find_binary()
     if binary is None:
-        raise SystemExit("codewhale binary not found; build it or pass --binary/--manifest")
+        raise SystemExit("coding-assistant binary not found; build it or pass --binary/--manifest")
     result = subprocess.run(
         [str(binary), "docs-manifest"], capture_output=True, text=True, encoding="utf-8", check=False
     )
@@ -93,7 +93,7 @@ def load_manifest(args):
 
 def find_binary():
     for profile in ("release", "debug"):
-        for name in ("codewhale.exe", "codewhale"):
+        for name in ("coding-assistant.exe", "coding-assistant"):
             candidate = ROOT / "target" / profile / name
             if candidate.is_file():
                 return candidate
@@ -112,7 +112,7 @@ def render(manifest, locale):
         missing = [field for field in REQUIRED_FIELDS if field not in command]
         if missing:
             raise SystemExit(
-                "docs-manifest entry %r lacks %s; rebuild codewhale from the current source"
+                "docs-manifest entry %r lacks %s; rebuild coding-assistant from the current source"
                 % (command.get("name"), ", ".join(missing))
             )
 
@@ -127,7 +127,7 @@ def render(manifest, locale):
     lines = [
         "# %s（%s）" % (text["title"], locale),
         "",
-        "> 本文件由 `scripts/gen-command-reference.py` 从 `codewhale docs-manifest` 和 "
+        "> 本文件由 `scripts/gen-command-reference.py` 从 `coding-assistant docs-manifest` 和 "
         "`crates/localization/locales/%s.json` 自动生成，请勿手工修改。" % locale,
         "> 重新生成：`python scripts/gen-command-reference.py`；漂移检查：`python scripts/gen-command-reference.py --check`。",
         "> 数据源：命令注册表（含拼音别名）与语言包，共 %d 条命令。" % len(commands),
@@ -165,8 +165,8 @@ def render(manifest, locale):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--binary", help="codewhale binary to run `docs-manifest` on")
-    parser.add_argument("--manifest", help="read a saved `codewhale docs-manifest` JSON instead of running the binary")
+    parser.add_argument("--binary", help="coding-assistant binary to run `docs-manifest` on")
+    parser.add_argument("--manifest", help="read a saved `coding-assistant docs-manifest` JSON instead of running the binary")
     parser.add_argument("--locale", default="zh-Hans")
     parser.add_argument("--output", help="output file, `-` for stdout")
     parser.add_argument("--check", action="store_true", help="compare with the output file and exit 1 on drift")

@@ -3,11 +3,11 @@
 //! The host owns counting, route pricing, pressure classification and prompt
 //! construction; these handlers compose only declared semantic projections.
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, DebugCostProjection, DebugSystemPrompt, DebugTokenProjection,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -228,7 +228,7 @@ pub fn cost(contexts: CommandContexts<'_>, arg: Option<&str>) -> CommandResult {
     }
 }
 
-pub const SUBSCRIPTION_ONLY_COST_NOTE: &str = "These routes use subscription billing. Codewhale does not know the amount charged by your provider.";
+pub const SUBSCRIPTION_ONLY_COST_NOTE: &str = "These routes use subscription billing. Coding Assistant does not know the amount charged by your provider.";
 
 pub fn cost_is_subscription_only(projection: &DebugCostProjection) -> bool {
     projection.total == 0.0
@@ -506,7 +506,7 @@ pub fn context(contexts: CommandContexts<'_>, arg: Option<&str>) -> CommandResul
             if raw.eq_ignore_ascii_case("reset") || raw.eq_ignore_ascii_case("auto") {
                 CommandResult::action(AppAction::SetModelContextWindow { tokens: None })
             } else {
-                match codewhale_command_contract::outcome::parse_context_window_limit(raw) {
+                match coding_assistant_command_contract::outcome::parse_context_window_limit(raw) {
                     Ok(tokens) => CommandResult::action(AppAction::SetModelContextWindow {
                         tokens: Some(tokens),
                     }),

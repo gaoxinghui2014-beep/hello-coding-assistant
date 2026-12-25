@@ -5,8 +5,8 @@ use crate::{
     owner_calls, thread_control,
 };
 use anyhow::{Context as _, Result, anyhow};
-use codewhale_app_server_protocol::runtime::RuntimeImageInput;
-use codewhale_protocol::{
+use coding_assistant_app_server_protocol::runtime::RuntimeImageInput;
+use coding_assistant_protocol::{
     EventFrame, PromptRequest, PromptResponse, ResponseChannel, ThreadRequest, ThreadResponse,
 };
 use futures_util::StreamExt;

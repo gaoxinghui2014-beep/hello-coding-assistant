@@ -14,24 +14,24 @@ use super::tier::HostCohort;
 use super::{ExtensionHostManager, ExtensionHostOptions};
 use crate::tools::codemode::{ExtensionCaller, NestedCallGate};
 use crate::tools::spec::ToolContext;
-use codewhale_config::OwnerRef;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_config::OwnerRef;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     HostService, PersonVia, PluginApprover, ReviewApproval, TestOffer,
 };
 
 const HOST: u64 = 7;
 
 struct Plugins {
-    _temp: codewhale_plugins::test_fixture::PluginTempDir,
+    _temp: coding_assistant_plugins::test_fixture::PluginTempDir,
     config: DiscoveryConfig,
 }
 
 impl Plugins {
     fn new(plugins: &[(&str, &[&str])]) -> Self {
-        let temp = codewhale_plugins::test_fixture::PluginTempDir::new().unwrap();
+        let temp = coding_assistant_plugins::test_fixture::PluginTempDir::new().unwrap();
         let root = temp.path();
         let config = DiscoveryConfig {
             workspace: root.join("project"),
@@ -138,7 +138,7 @@ fn host(workspace: &Path) -> Host {
 impl Host {
     fn load(&self, plugins: &Plugins, name: &str) -> OwnerRef {
         let authority = plugins.registry().authority_for(name).unwrap();
-        let services = codewhale_plugins::registry::granted_host_services(&authority)
+        let services = coding_assistant_plugins::registry::granted_host_services(&authority)
             .unwrap()
             .into_iter()
             .filter_map(|service| DshService::parse(service.name()))
@@ -321,9 +321,9 @@ fn a_record_that_cannot_be_read_at_the_scan_loads_no_owner() {
     let _policy = TestPolicyGuard::extension_host(true);
     let plugins = Plugins::new(&[("alpha", &[])]);
     let registry = plugins.registry();
-    let (sources, errors) = codewhale_plugins::runtime::active_component_sources(
+    let (sources, errors) = coding_assistant_plugins::runtime::active_component_sources(
         &registry,
-        codewhale_plugins::activation::PluginActivationCapability::Native,
+        coding_assistant_plugins::activation::PluginActivationCapability::Native,
     );
     assert_eq!(sources.len(), 1, "{errors:?}");
     plugins.registry().disable("alpha").unwrap();

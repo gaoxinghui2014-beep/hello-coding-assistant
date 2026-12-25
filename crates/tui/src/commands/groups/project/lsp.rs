@@ -5,9 +5,9 @@
 //! status, approve and revoke delegates; the TUI adapter owns all host-side
 //! LSP behavior.
 
-use codewhale_command_contract::facets::CommandProjectContext;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::facets::CommandProjectContext;
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 
@@ -27,7 +27,7 @@ impl RegisterCommand<CommandResult> for LspCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::PROJECT,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::PROJECT,
             handler: lsp_contextual,
         }
     }
@@ -71,7 +71,7 @@ fn lsp(project: &mut dyn CommandProjectContext, arg: Option<&str>) -> CommandRes
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::{ProjectGoalState, ProjectGoalStatus};
+    use coding_assistant_command_contract::facets::{ProjectGoalState, ProjectGoalStatus};
 
     #[derive(Default)]
     struct FakeProject {

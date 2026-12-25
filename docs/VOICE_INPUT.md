@@ -2,26 +2,26 @@
 
 > 阅读简体中文版：[zh_hans/VOICE_INPUT.md](zh_hans/VOICE_INPUT.md)。
 
-Dictate into the composer instead of typing. Codewhale records from your
+Dictate into the composer instead of typing. Coding Assistant records from your
 microphone with a command-line recorder, sends the audio to one speech-to-text
 backend, and puts the text at the cursor. Nothing is recorded until you run a
 voice command.
 
-This page covers the terminal. How Codewhale writes its own messages is in the
+This page covers the terminal. How Coding Assistant writes its own messages is in the
 [voice and terminal charter](VOICE.md). Speech synthesis and the other media
 routes are in [Media models](MEDIA_MODELS.md).
 
 ## Before you start
 
-Run `codewhale voice setup` to see which speech (TTS) and transcription
+Run `coding-assistant voice setup` to see which speech (TTS) and transcription
 (ASR) backends the Engine can use. It can reuse existing provider credentials
 without changing your chat provider or storing any voice-specific keys.
 Use `--print-only` to preview, or `--yes` to save without a prompt. With
 redirected input or output, setup only prints unless you pass `--yes`.
 
 ```sh
-codewhale voice setup --print-only
-codewhale voice setup --tts os --asr local-whisper --yes
+coding-assistant voice setup --print-only
+coding-assistant voice setup --tts os --asr local-whisper --yes
 ```
 
 The shared config table is `[voice]`. Both `tts` and `asr` default to
@@ -31,7 +31,7 @@ ASR choices are `auto`, `deepseek`, `xiaomi-mimo`, `groq`, and
 `local-whisper`. Existing explicit settings are kept unless you override
 them. Saved `auto` settings keep detecting what's available.
 
-Install one recorder. Codewhale uses the first one it finds:
+Install one recorder. Coding Assistant uses the first one it finds:
 
 | System | Recorders tried, in order |
 | --- | --- |
@@ -84,21 +84,21 @@ never see the draft and return a plain transcription.
 
 ## Where the audio goes
 
-One backend handles each recording. Codewhale picks it in this order and does
+One backend handles each recording. Coding Assistant picks it in this order and does
 not change your chat provider:
 
-1. The backend named in `CODEWHALE_ASR_MODEL`, when set.
+1. The backend named in `CODING_ASSISTANT_ASR_MODEL`, when set.
 2. An explicit `[voice].asr` selection, if set.
 3. Local whisper.cpp, when an installed `whisper-cli`, `whisper.cpp` or
    `whisper-cpp` and a model file are both available. The audio stays on your
-   machine. Use `models/ggml-tiny.bin` under the Codewhale home, or set
-   `CODEWHALE_WHISPER_MODEL` or `[voice].asr_model` to an absolute path.
+   machine. Use `models/ggml-tiny.bin` under the Coding Assistant home, or set
+   `CODING_ASSISTANT_WHISPER_MODEL` or `[voice].asr_model` to an absolute path.
 4. Groq, when `GROQ_API_KEY` is set (defaults to `whisper-large-v3-turbo`).
 5. Authenticated active Xiaomi MiMo, then DeepSeek, then Xiaomi MiMo on
    its official route. Without a usable selection, setup reports the missing
    local Whisper dependency. No model is installed or downloaded automatically.
 
-`CODEWHALE_ASR_MODEL` accepts:
+`CODING_ASSISTANT_ASR_MODEL` accepts:
 
 | Value | Backend |
 | --- | --- |
@@ -129,12 +129,12 @@ plays 24 kHz mono PCM as it arrives. Cancellation stops playback and closes the
 request. The provider may have processed the submitted text already. Older
 engines and custom routes keep buffered playback.
 
-If the selected backend fails, Codewhale reports the failure. It does not
+If the selected backend fails, Coding Assistant reports the failure. It does not
 upload the audio to a different backend.
 
 ## Turn the microphone off
 
-Set `CODEWHALE_DISABLE_VOICE=1` to disable microphone capture on this machine.
+Set `CODING_ASSISTANT_DISABLE_VOICE=1` to disable microphone capture on this machine.
 `/voice` then behaves as if no recorder were installed. Audio that a client
 uploads through the Runtime API is not affected; see
 [Runtime API](RUNTIME_API.md).
@@ -144,7 +144,7 @@ uploads through the Runtime API is not affected; see
 | Message | Meaning |
 | --- | --- |
 | `Voice: no recording tool found. Install sox, arecord, or rec.` | No recorder on `PATH`, or the microphone is disabled. |
-| `Voice: no API key configured for the active provider` | The backend that would run needs a key you have not set. Set the key, or choose another backend with `CODEWHALE_ASR_MODEL`. |
+| `Voice: no API key configured for the active provider` | The backend that would run needs a key you have not set. Set the key, or choose another backend with `CODING_ASSISTANT_ASR_MODEL`. |
 | `Voice: no speech detected, recording too short` | The recorder heard nothing above the speech threshold. |
 | `Voice: transcription request failed` | The backend returned an error; the reason follows the message. |
 | `Voice: nothing to send` | The transcript was empty, or you said "send it" with an empty composer. |

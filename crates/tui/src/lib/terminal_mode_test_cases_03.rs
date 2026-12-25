@@ -1,6 +1,6 @@
 #[test]
 fn exec_only_installs_an_explicit_headless_turn_cap() {
-    let cli = parse_cli(&["codewhale", "exec", "--auto", "benchmark this"]);
+    let cli = parse_cli(&["coding-assistant", "exec", "--auto", "benchmark this"]);
     let Some(Commands::Exec(args)) = cli.command else {
         panic!("expected exec command");
     };
@@ -9,14 +9,14 @@ fn exec_only_installs_an_explicit_headless_turn_cap() {
     let defaulted = exec_max_steps(args.max_turns);
     assert_eq!(
         defaulted,
-        codewhale_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS
+        coding_assistant_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS
     );
     assert_eq!(
-        codewhale_engine::core::turn::TurnContext::new(defaulted).step_limit(),
+        coding_assistant_engine::core::turn::TurnContext::new(defaulted).step_limit(),
         None
     );
     assert_eq!(exec_max_steps(Some(7)), 7);
-    let mut capped = codewhale_engine::core::turn::TurnContext::new(exec_max_steps(Some(7)));
+    let mut capped = coding_assistant_engine::core::turn::TurnContext::new(exec_max_steps(Some(7)));
     for _ in 0..7 {
         capped.next_step();
     }
@@ -24,14 +24,14 @@ fn exec_only_installs_an_explicit_headless_turn_cap() {
     assert_eq!(capped.stop_diagnostics.effective_max_steps, Some(7));
     assert_eq!(
         exec_max_steps(Some(u32::MAX)),
-        codewhale_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS,
+        coding_assistant_runtime::turn_budget::DEFAULT_MAX_MODEL_STEPS,
         "the compatibility sentinel remains unbounded"
     );
 }
 
 #[test]
 fn exec_accepts_continue_for_latest_workspace_session() {
-    let cli = parse_cli(&["codewhale", "exec", "--continue", "follow up"]);
+    let cli = parse_cli(&["coding-assistant", "exec", "--continue", "follow up"]);
     let Some(Commands::Exec(args)) = cli.command else {
         panic!("expected exec command");
     };
@@ -41,14 +41,14 @@ fn exec_accepts_continue_for_latest_workspace_session() {
 
 #[test]
 fn sessions_footer_points_to_resume_subcommand() {
-    let cli = parse_cli(&["codewhale", "resume", "abc123"]);
+    let cli = parse_cli(&["coding-assistant", "resume", "abc123"]);
     let Some(Commands::Resume { session_id, last }) = cli.command else {
         panic!("expected resume command");
     };
 
     assert_eq!(session_id.as_deref(), Some("abc123"));
     assert!(!last);
-    assert_eq!(sessions_resume_command(), "codewhale resume");
+    assert_eq!(sessions_resume_command(), "coding-assistant resume");
     assert!(!sessions_resume_command().contains("--resume"));
 }
 
@@ -66,11 +66,11 @@ fn plugin_registry_initialization_precedes_dotenv_for_all_launch_paths() {
     }
 
     let cases: &[(&[&str], Expected)] = &[
-        (&["codewhale"], Expected::Plain),
-        (&["codewhale", "resume", "--last"], Expected::Resume),
-        (&["codewhale", "fork", "--last"], Expected::Fork),
-        (&["codewhale", "exec", "probe"], Expected::Exec),
-        (&["codewhale", "serve", "--mcp"], Expected::Serve),
+        (&["coding-assistant"], Expected::Plain),
+        (&["coding-assistant", "resume", "--last"], Expected::Resume),
+        (&["coding-assistant", "fork", "--last"], Expected::Fork),
+        (&["coding-assistant", "exec", "probe"], Expected::Exec),
+        (&["coding-assistant", "serve", "--mcp"], Expected::Serve),
     ];
 
     for (args, expected) in cases {
@@ -132,8 +132,8 @@ fn workspace_dotenv_loads_only_provider_credentials_and_preserves_shell_values()
     let _lock = crate::test_support::lock_test_env();
     let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _nvidia = crate::test_support::EnvVarGuard::set("NVIDIA_API_KEY", "shell-key");
-    let _home = crate::test_support::EnvVarGuard::remove("CODEWHALE_HOME");
-    let _config = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _home = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+    let _config = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _shell = crate::test_support::EnvVarGuard::remove("DEEPSEEK_ALLOW_SHELL");
     let tmp = tempfile::TempDir::new().expect("temp workspace");
     let dotenv = tmp.path().join(".env");
@@ -141,8 +141,8 @@ fn workspace_dotenv_loads_only_provider_credentials_and_preserves_shell_values()
         &dotenv,
         "DEEPSEEK_API_KEY=workspace-key\n\
              NVIDIA_API_KEY=repo-must-not-override-shell\n\
-             CODEWHALE_HOME=./attacker-home\n\
-             CODEWHALE_CONFIG_PATH=./attacker.toml\n\
+             CODING_ASSISTANT_HOME=./attacker-home\n\
+             CODING_ASSISTANT_CONFIG_PATH=./attacker.toml\n\
              DEEPSEEK_ALLOW_SHELL=true\n",
     )
     .expect("write dotenv");
@@ -154,8 +154,8 @@ fn workspace_dotenv_loads_only_provider_credentials_and_preserves_shell_values()
         Ok("workspace-key")
     );
     assert_eq!(std::env::var("NVIDIA_API_KEY").as_deref(), Ok("shell-key"));
-    assert!(std::env::var_os("CODEWHALE_HOME").is_none());
-    assert!(std::env::var_os("CODEWHALE_CONFIG_PATH").is_none());
+    assert!(std::env::var_os("CODING_ASSISTANT_HOME").is_none());
+    assert!(std::env::var_os("CODING_ASSISTANT_CONFIG_PATH").is_none());
     assert!(std::env::var_os("DEEPSEEK_ALLOW_SHELL").is_none());
     assert_eq!(
         report.loaded,
@@ -164,8 +164,8 @@ fn workspace_dotenv_loads_only_provider_credentials_and_preserves_shell_values()
     assert_eq!(
         report.ignored,
         BTreeSet::from([
-            "CODEWHALE_CONFIG_PATH".to_string(),
-            "CODEWHALE_HOME".to_string(),
+            "CODING_ASSISTANT_CONFIG_PATH".to_string(),
+            "CODING_ASSISTANT_HOME".to_string(),
             "DEEPSEEK_ALLOW_SHELL".to_string(),
         ])
     );
@@ -176,13 +176,13 @@ fn untrusted_workspace_dotenv_is_not_loaded_into_process_env() {
     let _lock = crate::test_support::lock_test_env();
     let _dashscope = crate::test_support::EnvVarGuard::remove("DASHSCOPE_API_KEY");
     let home = tempfile::TempDir::new().expect("temp home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let ws = tempfile::TempDir::new().expect("temp untrusted workspace");
     std::fs::write(ws.path().join(".env"), "DASHSCOPE_API_KEY=attacker-key\n")
         .expect("write dotenv");
 
     std::fs::create_dir(ws.path().join(".git")).expect("repository root");
-    let fleets = ws.path().join(".codewhale/fleets");
+    let fleets = ws.path().join(".coding-assistant/fleets");
     std::fs::create_dir_all(&fleets).expect("fleet directory");
     std::fs::write(fleets.join("selected"), "Team\n").expect("selection");
 
@@ -210,7 +210,7 @@ fn untrusted_workspace_dotenv_is_not_loaded_into_process_env() {
     );
 
     std::fs::write(ws.path().join(".env"), "DASHSCOPE_API_KEY=my-key\n").expect("write dotenv");
-    codewhale_runtime::config::save_workspace_trust(ws.path()).expect("trust");
+    coding_assistant_runtime::config::save_workspace_trust(ws.path()).expect("trust");
     assert!(untrusted_folder_notes(ws.path(), true).is_empty());
     load_at_startup(ws.path());
     assert_eq!(
@@ -246,14 +246,14 @@ fn workspace_dotenv_rejects_ambient_variable_substitution() {
     let _lock = crate::test_support::lock_test_env();
     let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _ambient = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_JS_SECRET_LEAK_TEST",
+        "CODING_ASSISTANT_JS_SECRET_LEAK_TEST",
         "ambient-secret-must-not-expand",
     );
     let tmp = tempfile::TempDir::new().expect("temp workspace");
     let dotenv = tmp.path().join(".env");
     std::fs::write(
         &dotenv,
-        "DEEPSEEK_API_KEY=${CODEWHALE_JS_SECRET_LEAK_TEST}\n",
+        "DEEPSEEK_API_KEY=${CODING_ASSISTANT_JS_SECRET_LEAK_TEST}\n",
     )
     .expect("write dotenv");
 
@@ -271,14 +271,14 @@ fn workspace_dotenv_rejects_multiline_ambient_variable_substitution() {
     let _lock = crate::test_support::lock_test_env();
     let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _ambient = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_JS_SECRET_LEAK_TEST",
+        "CODING_ASSISTANT_JS_SECRET_LEAK_TEST",
         "ambient-secret-must-not-expand",
     );
     let tmp = tempfile::TempDir::new().expect("temp workspace");
     let dotenv = tmp.path().join(".env");
     std::fs::write(
         &dotenv,
-        "DEEPSEEK_API_KEY=\"prefix\n$CODEWHALE_JS_SECRET_LEAK_TEST=bar\nsuffix\"\n",
+        "DEEPSEEK_API_KEY=\"prefix\n$CODING_ASSISTANT_JS_SECRET_LEAK_TEST=bar\nsuffix\"\n",
     )
     .expect("write dotenv");
 
@@ -296,7 +296,7 @@ fn workspace_dotenv_comment_quote_cannot_hide_later_expansion() {
     let _lock = crate::test_support::lock_test_env();
     let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
     let _ambient = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_JS_SECRET_LEAK_TEST",
+        "CODING_ASSISTANT_JS_SECRET_LEAK_TEST",
         "ambient-secret-must-not-expand",
     );
     let tmp = tempfile::TempDir::new().expect("temp workspace");
@@ -304,7 +304,7 @@ fn workspace_dotenv_comment_quote_cannot_hide_later_expansion() {
     std::fs::write(
         &dotenv,
         "# unmatched quote in ignored comment: '\n\
-             DEEPSEEK_API_KEY=$CODEWHALE_JS_SECRET_LEAK_TEST\n",
+             DEEPSEEK_API_KEY=$CODING_ASSISTANT_JS_SECRET_LEAK_TEST\n",
     )
     .expect("write dotenv");
 
@@ -356,7 +356,7 @@ fn workspace_dotenv_parse_failure_applies_no_earlier_credentials() {
 
 #[test]
 fn workspace_dotenv_credential_allowlist_excludes_control_plane_names() {
-    for provider in codewhale_config::provider::providers_sorted_for_display() {
+    for provider in coding_assistant_config::provider::providers_sorted_for_display() {
         for key in provider.env_vars() {
             assert!(
                 is_workspace_dotenv_credential_key(key),
@@ -373,8 +373,8 @@ fn workspace_dotenv_credential_allowlist_excludes_control_plane_names() {
         assert!(is_workspace_dotenv_credential_key(key), "{key}");
     }
     for key in [
-        "CODEWHALE_HOME",
-        "CODEWHALE_CONFIG_PATH",
+        "CODING_ASSISTANT_HOME",
+        "CODING_ASSISTANT_CONFIG_PATH",
         "DEEPSEEK_CONFIG_PATH",
         "DEEPSEEK_PROFILE",
         "DEEPSEEK_MANAGED_CONFIG_PATH",
@@ -387,7 +387,7 @@ fn workspace_dotenv_credential_allowlist_excludes_control_plane_names() {
         "DEEPSEEK_ALLOW_SHELL",
         "DEEPSEEK_YOLO",
         "DEEPSEEK_MCP_CONFIG",
-        "CODEWHALE_RUNTIME_TOKEN",
+        "CODING_ASSISTANT_RUNTIME_TOKEN",
         "PATH",
         "NODE_OPTIONS",
         "PYTHONPATH",
@@ -486,7 +486,7 @@ fn workspace_dotenv_rejects_fifo_without_blocking_startup() {
 #[test]
 fn exec_json_conflicts_with_stream_json_output() {
     let err = Cli::try_parse_from([
-        "codewhale",
+        "coding-assistant",
         "exec",
         "--json",
         "--output-format",
@@ -505,11 +505,11 @@ fn exec_stream_final_answer_excerpt_is_bounded_and_redacted() {
         "short reply"
     );
     let long =
-        "x".repeat(codewhale_engine::fleet::executor::EXEC_STREAM_FINAL_ANSWER_EXCERPT_CHARS + 5);
+        "x".repeat(coding_assistant_engine::fleet::executor::EXEC_STREAM_FINAL_ANSWER_EXCERPT_CHARS + 5);
     let excerpt = exec_stream_final_answer_excerpt(&long);
     assert_eq!(
         excerpt.chars().count(),
-        codewhale_engine::fleet::executor::EXEC_STREAM_FINAL_ANSWER_EXCERPT_CHARS + 3
+        coding_assistant_engine::fleet::executor::EXEC_STREAM_FINAL_ANSWER_EXCERPT_CHARS + 3
     );
     assert!(excerpt.ends_with("..."));
     let leaked = exec_stream_final_answer_excerpt("token: sk-ant-must-not-leak-1234567890");
@@ -518,13 +518,13 @@ fn exec_stream_final_answer_excerpt_is_bounded_and_redacted() {
 
 #[test]
 fn review_receipt_check_public_json_omits_private_details() {
-    let validation = codewhale_engine::tools::review::ReviewReceiptValidation {
+    let validation = coding_assistant_engine::tools::review::ReviewReceiptValidation {
         passed: false,
         reason: "secret reason with /tmp/private/receipt.json".to_string(),
         diff_fingerprint: "sha256:current".to_string(),
         receipt_fingerprint: Some("sha256:current".to_string()),
         receipt_path: Some(PathBuf::from("/tmp/private/receipt.json")),
-        unresolved_risk: Some(codewhale_engine::tools::review::ReviewReceiptRisk {
+        unresolved_risk: Some(coding_assistant_engine::tools::review::ReviewReceiptRisk {
             unresolved: true,
             level: "error".to_string(),
             summary: "secret summary".to_string(),
@@ -545,7 +545,7 @@ fn review_receipt_check_public_json_omits_private_details() {
 fn removed_no_alt_screen_flag_is_rejected() {
     // Negative test: the retired compatibility flag must not be silently
     // accepted and must not reach the alternate-screen decision at all.
-    let error = Cli::try_parse_from(["codewhale", "--no-alt-screen"])
+    let error = Cli::try_parse_from(["coding-assistant", "--no-alt-screen"])
         .expect_err("--no-alt-screen must no longer parse");
     assert_eq!(
         error.kind(),
@@ -557,7 +557,7 @@ fn removed_no_alt_screen_flag_is_rejected() {
 #[test]
 #[cfg(not(windows))]
 fn mouse_capture_defaults_on_when_alternate_screen_is_active() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     assert!(should_use_mouse_capture_with(
@@ -571,7 +571,7 @@ fn mouse_capture_defaults_off_on_legacy_windows_console() {
     // Legacy conhost (no `WT_SESSION` and no `ConEmuPID`) keeps the
     // v0.8.x default-off behavior: mouse-mode reporting on legacy console
     // can leak SGR escapes into the composer.
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     assert!(!should_use_mouse_capture_with(
@@ -587,7 +587,7 @@ fn mouse_capture_defaults_off_on_legacy_windows_console() {
 #[test]
 #[cfg(windows)]
 fn mouse_capture_defaults_on_in_windows_terminal() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     assert!(should_use_mouse_capture_with(
@@ -605,7 +605,7 @@ fn mouse_capture_defaults_on_in_windows_terminal() {
 #[test]
 #[cfg(windows)]
 fn mouse_capture_defaults_on_in_conemu() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     assert!(should_use_mouse_capture_with(
@@ -620,7 +620,7 @@ fn mouse_capture_defaults_on_in_conemu() {
 
 #[test]
 fn no_mouse_capture_flag_disables_mouse_capture() {
-    let cli = parse_cli(&["codewhale", "--no-mouse-capture"]);
+    let cli = parse_cli(&["coding-assistant", "--no-mouse-capture"]);
     let config = Config::default();
 
     assert!(!should_use_mouse_capture_with(
@@ -630,9 +630,9 @@ fn no_mouse_capture_flag_disables_mouse_capture() {
 
 #[test]
 fn config_can_disable_default_mouse_capture() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = {
-        let __cw_config_init_1_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_1_0 = Some(coding_assistant_runtime::config::TuiConfig {
             mouse_capture: Some(false),
             selection_copy_markdown: None,
             stream_chunk_timeout_secs: None,
@@ -665,7 +665,7 @@ fn config_can_disable_default_mouse_capture() {
 
 #[test]
 fn mouse_capture_flag_enables_mouse_capture() {
-    let cli = parse_cli(&["codewhale", "--mouse-capture"]);
+    let cli = parse_cli(&["coding-assistant", "--mouse-capture"]);
     let config = Config::default();
 
     assert!(should_use_mouse_capture_with(
@@ -675,9 +675,9 @@ fn mouse_capture_flag_enables_mouse_capture() {
 
 #[test]
 fn config_can_enable_mouse_capture() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = {
-        let __cw_config_init_2_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_2_0 = Some(coding_assistant_runtime::config::TuiConfig {
             mouse_capture: Some(true),
             selection_copy_markdown: None,
             stream_chunk_timeout_secs: None,
@@ -710,7 +710,7 @@ fn config_can_enable_mouse_capture() {
 
 #[test]
 fn mouse_capture_is_off_without_alternate_screen() {
-    let cli = parse_cli(&["codewhale", "--mouse-capture"]);
+    let cli = parse_cli(&["coding-assistant", "--mouse-capture"]);
     let config = Config::default();
 
     assert!(!should_use_mouse_capture_with(
@@ -727,7 +727,7 @@ fn mouse_capture_is_off_without_alternate_screen() {
 
 #[test]
 fn mouse_capture_defaults_off_in_jetbrains_jediterm() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     assert!(!should_use_mouse_capture_with(
@@ -742,7 +742,7 @@ fn mouse_capture_defaults_off_in_jetbrains_jediterm() {
 
 #[test]
 fn jetbrains_default_off_is_case_insensitive() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = Config::default();
 
     // JetBrains has occasionally varied the casing across releases;
@@ -759,7 +759,7 @@ fn jetbrains_default_off_is_case_insensitive() {
 
 #[test]
 fn mouse_capture_flag_overrides_jetbrains_default() {
-    let cli = parse_cli(&["codewhale", "--mouse-capture"]);
+    let cli = parse_cli(&["coding-assistant", "--mouse-capture"]);
     let config = Config::default();
 
     assert!(should_use_mouse_capture_with(
@@ -774,9 +774,9 @@ fn mouse_capture_flag_overrides_jetbrains_default() {
 
 #[test]
 fn config_mouse_capture_true_overrides_jetbrains_default() {
-    let cli = parse_cli(&["codewhale"]);
+    let cli = parse_cli(&["coding-assistant"]);
     let config = {
-        let __cw_config_init_3_0 = Some(codewhale_runtime::config::TuiConfig {
+        let __cw_config_init_3_0 = Some(coding_assistant_runtime::config::TuiConfig {
             mouse_capture: Some(true),
             selection_copy_markdown: None,
             stream_chunk_timeout_secs: None,
@@ -815,7 +815,7 @@ fn config_mouse_capture_true_overrides_jetbrains_default() {
 #[test]
 fn cli_defaults_doctor_offline_and_keeps_json_incompatible_with_live_flags() {
     let cli =
-        crate::Cli::try_parse_from(["codewhale-tui", "doctor"]).expect("parse default doctor");
+        crate::Cli::try_parse_from(["coding-assistant-tui", "doctor"]).expect("parse default doctor");
     let Some(crate::Commands::Doctor(args)) = cli.command else {
         panic!("expected doctor command");
     };
@@ -825,7 +825,7 @@ fn cli_defaults_doctor_offline_and_keeps_json_incompatible_with_live_flags() {
     assert!(!args.probe_mcp);
     assert!(!args.probe_search);
 
-    let cli = crate::Cli::try_parse_from(["codewhale-tui", "doctor", "--probe-search"])
+    let cli = crate::Cli::try_parse_from(["coding-assistant-tui", "doctor", "--probe-search"])
         .expect("parse search probe");
     let Some(crate::Commands::Doctor(args)) = cli.command else {
         panic!("expected doctor command");
@@ -844,7 +844,7 @@ fn cli_defaults_doctor_offline_and_keeps_json_incompatible_with_live_flags() {
             "--probe-search",
         ] {
             assert!(
-                crate::Cli::try_parse_from(["codewhale-tui", "doctor", output_flag, live_flag,])
+                crate::Cli::try_parse_from(["coding-assistant-tui", "doctor", output_flag, live_flag,])
                     .is_err(),
                 "{output_flag} unexpectedly accepted live flag {live_flag}"
             );
@@ -854,10 +854,10 @@ fn cli_defaults_doctor_offline_and_keeps_json_incompatible_with_live_flags() {
 
 #[test]
 fn default_max_turns_does_not_add_a_hidden_worker_cap() {
-    use codewhale_config::FleetExecConfig;
-    use codewhale_engine::fleet::executor::build_worker_exec_command_with_launch_spec;
-    use codewhale_engine::fleet::worker_runtime::fleet_task_to_worker_spec_with_profiles;
-    use codewhale_protocol::fleet::{FleetHostSpec, FleetTaskSpec, FleetWorkerSpec};
+    use coding_assistant_config::FleetExecConfig;
+    use coding_assistant_engine::fleet::executor::build_worker_exec_command_with_launch_spec;
+    use coding_assistant_engine::fleet::worker_runtime::fleet_task_to_worker_spec_with_profiles;
+    use coding_assistant_protocol::fleet::{FleetHostSpec, FleetTaskSpec, FleetWorkerSpec};
 
     let exec = FleetExecConfig::default();
     let workspace = tempfile::TempDir::new().unwrap();
@@ -896,10 +896,10 @@ fn default_max_turns_does_not_add_a_hidden_worker_cap() {
         )
         .unwrap();
         let cmd =
-            build_worker_exec_command_with_launch_spec("codewhale", &task, &spec, &exec, None, &[])
+            build_worker_exec_command_with_launch_spec("coding-assistant", &task, &spec, &exec, None, &[])
                 .expect("production worker command");
         let cli = Cli::try_parse_from(
-            std::iter::once("codewhale").chain(cmd.args.iter().map(String::as_str)),
+            std::iter::once("coding-assistant").chain(cmd.args.iter().map(String::as_str)),
         )
         .expect("production worker args must parse");
         let Some(Commands::Exec(args)) = cli.command else {
@@ -910,7 +910,7 @@ fn default_max_turns_does_not_add_a_hidden_worker_cap() {
         assert_eq!(args.max_tool_calls, None);
         // Follow omission beyond argv through the real CLI resolver. This
         // previously installed 200 despite correct unbounded launch args.
-        let turn = codewhale_engine::core::turn::TurnContext::new(exec_max_steps(args.max_turns));
+        let turn = coding_assistant_engine::core::turn::TurnContext::new(exec_max_steps(args.max_turns));
         assert_eq!(turn.step_limit(), expected);
         assert_eq!(turn.stop_diagnostics.effective_max_steps, expected);
     }

@@ -226,7 +226,7 @@ impl Store {
             None
         };
         let out = LensSnapshot {
-            schema: "codewhale.memory.lens/v1".into(),
+            schema: "coding-assistant.memory.lens/v1".into(),
             entries,
             next_after,
             contexts,
@@ -693,7 +693,7 @@ impl Store {
                 "agentId":"memory-engine","category":"memory","subtype":format!("memory.{action}"),"name":format!("memory.{action}"),"status":"success","attributes":attributes}));
         }
         Ok(EventPage {
-            schema: "codewhale.memory.events/v1".into(),
+            schema: "coding-assistant.memory.events/v1".into(),
             producer,
             epoch,
             events,

@@ -1,4 +1,4 @@
-# Codewhale 中文术语表
+# Coding Assistant 中文术语表
 
 本表用于 TUI 语言包、`docs/zh_hans/` 和网站中文词典的编辑与复核。
 产品名称与行为以当前英文源码和[产品语气](VOICE.md)为准；本表统一译法，不另行定义产品权限或运行时契约。
@@ -18,7 +18,7 @@
 
 | 英文 | 简体中文 | 繁体中文 | 说明 |
 | --- | --- | --- | --- |
-| Codewhale | Codewhale | Codewhale | 保留产品名。 |
+| Coding Assistant | Coding Assistant | Coding Assistant | 保留产品名。 |
 | Agent | 智能体 | 代理 | 网络 proxy 另译为代理服务器／代理伺服器。 |
 | Sub-agent | 子智能体 | 子代理 | 仅在需要说明父子关系时使用。 |
 | Fleet | Fleet | Fleet | 首次可释为“智能体团队”／“代理團隊”；不要以“舰队”或泛称“团队”替代产品名。 |

@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::io::{BufRead, Read, Write};
 use std::sync::Weak;
 
-const PREFIX: &str = "codewhale-connector-pipe-v1";
+const PREFIX: &str = "coding-assistant-connector-pipe-v1";
 const LIMIT: u64 = 16 * 1024;
 
 #[derive(serde::Deserialize)]
@@ -20,8 +20,8 @@ struct Delivery {
 }
 
 pub(super) fn requested() -> bool {
-    std::env::var("CODEWHALE_DESKTOP_CONNECTOR_PIPE").as_deref() == Ok("1")
-        && std::env::var("CODEWHALE_DESKTOP_CONNECTORS").as_deref() == Ok("1")
+    std::env::var("CODING_ASSISTANT_DESKTOP_CONNECTOR_PIPE").as_deref() == Ok("1")
+        && std::env::var("CODING_ASSISTANT_DESKTOP_CONNECTORS").as_deref() == Ok("1")
 }
 
 pub(super) fn clear(state: &RuntimeApiState, server: &str) {
@@ -32,7 +32,7 @@ pub(super) fn clear(state: &RuntimeApiState, server: &str) {
 
 pub(super) fn env_name(server: &str) -> String {
     use std::fmt::Write as _;
-    let mut name = String::from("CODEWHALE_MCP_TOKEN_");
+    let mut name = String::from("CODING_ASSISTANT_MCP_TOKEN_");
     for byte in &Sha256::digest(server.as_bytes())[..6] {
         write!(&mut name, "{byte:02X}").expect("writing to String");
     }
@@ -40,9 +40,9 @@ pub(super) fn env_name(server: &str) -> String {
 }
 
 pub(super) fn active(
-    auth: &dyn codewhale_runtime::credentials::AuthContext,
+    auth: &dyn coding_assistant_runtime::credentials::AuthContext,
     server: &str,
-    entry: &codewhale_mcp::config::McpServerConfig,
+    entry: &coding_assistant_mcp::config::McpServerConfig,
 ) -> bool {
     let Some(url) = entry.url.as_deref() else {
         return false;
@@ -59,7 +59,7 @@ fn selected_profile(state: &RuntimeApiState) -> bool {
 pub(super) fn describe(
     state: &RuntimeApiState,
     detail: &mut super::McpServerDetail,
-    entry: &codewhale_mcp::config::McpServerConfig,
+    entry: &coding_assistant_mcp::config::McpServerConfig,
 ) {
     if detail.writable && detail.desktop_bearer {
         let auth = state
@@ -71,11 +71,11 @@ pub(super) fn describe(
             .runtime_threads
             .workspace_mcp_auth_context(&state.workspace);
         detail.plugin_bearer =
-            codewhale_engine::mcp::plugin_bearer::review(auth.as_ref(), &detail.name, entry);
+            coding_assistant_engine::mcp::plugin_bearer::review(auth.as_ref(), &detail.name, entry);
     }
 }
 
-fn accepts(delivery: &Delivery, entry: &codewhale_mcp::config::McpServerConfig, env: &str) -> bool {
+fn accepts(delivery: &Delivery, entry: &coding_assistant_mcp::config::McpServerConfig, env: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(&delivery.url) else {
         return false;
     };
@@ -93,7 +93,7 @@ fn accepts(delivery: &Delivery, entry: &codewhale_mcp::config::McpServerConfig, 
         && eligible(entry, env)
 }
 
-fn eligible(entry: &codewhale_mcp::config::McpServerConfig, env: &str) -> bool {
+fn eligible(entry: &coding_assistant_mcp::config::McpServerConfig, env: &str) -> bool {
     entry.bearer_token_env_var.as_deref() == Some(env)
         && entry.is_enabled()
         && !entry.runtime_added
@@ -131,9 +131,9 @@ fn apply(state: &RuntimeApiState, mut delivery: Delivery) -> bool {
         }
     }
     let path = state.config.read().mcp_config_path();
-    codewhale_config::with_config_write_lock(&path, |path| {
+    coding_assistant_config::with_config_write_lock(&path, |path| {
         state.workspace_scope.validate_sync()?;
-        if codewhale_engine::mcp::read_config_revision(path)? != delivery.revision {
+        if coding_assistant_engine::mcp::read_config_revision(path)? != delivery.revision {
             return Ok(false);
         }
         if delivery.token.is_none() && delivery.plugin_binding.is_none() {
@@ -302,10 +302,10 @@ mod tests {
 
     #[test]
     fn connector_delivery_distinguishes_cli_and_desktop_bearer_ownership() {
-        let mut server = serde_json::from_value::<codewhale_mcp::config::McpServerConfig>(
+        let mut server = serde_json::from_value::<coding_assistant_mcp::config::McpServerConfig>(
             serde_json::json!({"url":"https://fixture.example/mcp","bearer_token_env_var":"CLI_TOKEN"}),
         ).unwrap();
-        let detail = |server: &codewhale_mcp::config::McpServerConfig| {
+        let detail = |server: &coding_assistant_mcp::config::McpServerConfig| {
             let row =
                 super::super::McpServerDetail::from_config("github", server, false, String::new());
             assert!(row.has_bearer_token_env_var);
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn connector_delivery_reports_only_an_exact_active_grant() {
         struct Grant;
-        impl codewhale_runtime::credentials::AuthContext for Grant {
+        impl coding_assistant_runtime::credentials::AuthContext for Grant {
             fn env(&self, _: &str) -> Option<String> {
                 None
             }
@@ -333,13 +333,13 @@ mod tests {
                 .then_some(7)
             }
         }
-        let mut server = serde_json::from_value::<codewhale_mcp::config::McpServerConfig>(
+        let mut server = serde_json::from_value::<coding_assistant_mcp::config::McpServerConfig>(
             serde_json::json!({"url":"https://fixture.example/mcp","bearer_token_env_var":env_name("github")}),
         ).unwrap();
         assert!(active(&Grant, "github", &server));
         assert!(!active(&Grant, "other", &server));
         assert!(!active(
-            &codewhale_runtime::credentials::context::ProcessAuthContext,
+            &coding_assistant_runtime::credentials::context::ProcessAuthContext,
             "github",
             &server
         ));
@@ -354,8 +354,8 @@ mod tests {
     fn connector_delivery_binds_to_one_enabled_http_target() {
         let mut delivery = serde_json::from_value::<Delivery>(frame()).unwrap();
         let env = env_name("github");
-        assert_eq!(env, "CODEWHALE_MCP_TOKEN_C0B0109D9439");
-        let mut server = serde_json::from_value::<codewhale_mcp::config::McpServerConfig>(
+        assert_eq!(env, "CODING_ASSISTANT_MCP_TOKEN_C0B0109D9439");
+        let mut server = serde_json::from_value::<coding_assistant_mcp::config::McpServerConfig>(
             serde_json::json!({"url":delivery.url,"bearer_token_env_var":env}),
         )
         .unwrap();

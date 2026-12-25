@@ -3,7 +3,7 @@
 //! Unit tests (protocol corpus, registry rules, tool gating) need no Node.
 //! Integration tests spawn the *committed* bundle under a real Node ≥22.19:
 //! they skip with a printed reason when none is found, unless
-//! `CODEWHALE_EXT_HOST_TESTS=1` is set (CI), where a missing Node fails.
+//! `CODING_ASSISTANT_EXT_HOST_TESTS=1` is set (CI), where a missing Node fails.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -21,15 +21,15 @@ use super::tier::{HostCohort, HostTier};
 use super::{ExtensionHostManager, ExtensionHostOptions, HostAttachment, HostStatus};
 use crate::command_catalog::CatalogGuard;
 use crate::tools::spec::{ApprovalRequirement, ToolContext, ToolError, ToolSpec};
-use codewhale_config::OwnerRef;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_config::OwnerRef;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
 
 /// The integration tests below run the host on Node unless they say
 /// otherwise; the Bun ones pin Bun (`bun_for_tests`).
-const NODE: codewhale_config::extension_host::ExtensionHostRuntime =
-    codewhale_config::extension_host::ExtensionHostRuntime::Node;
+const NODE: coding_assistant_config::extension_host::ExtensionHostRuntime =
+    coding_assistant_config::extension_host::ExtensionHostRuntime::Node;
 
 // ---------------------------------------------------------------------------
 // Protocol
@@ -96,7 +96,7 @@ async fn route_service_moves_to_the_next_workspace_after_the_first_attachment_re
     let workspace = fixture.workspace().with_file_name("workspace-b");
     std::fs::create_dir_all(&workspace).unwrap();
     let b = Arc::new(discover_with_config(&DiscoveryConfig {
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         workspace,
         ..fixture.config.clone()
     }));
@@ -640,7 +640,7 @@ fn materialized_bundle_directory_carries_its_licence_notices() {
     names.sort();
     assert_eq!(
         names,
-        ["LICENSES.txt", "builtin", "codewhale-extension-host.mjs"]
+        ["LICENSES.txt", "builtin", "coding-assistant-extension-host.mjs"]
     );
     assert_eq!(
         std::fs::read_dir(dir.join("builtin")).unwrap().count(),
@@ -939,10 +939,10 @@ async fn a_plugin_with_two_native_entries_activates_both_under_one_owner() {
 fn plugin_settings(
     name: &str,
     config: &str,
-) -> std::collections::BTreeMap<String, codewhale_config::extension_host::PluginSettings> {
+) -> std::collections::BTreeMap<String, coding_assistant_config::extension_host::PluginSettings> {
     std::collections::BTreeMap::from([(
         name.to_string(),
-        codewhale_config::extension_host::PluginSettings {
+        coding_assistant_config::extension_host::PluginSettings {
             config: Some(toml::from_str(config).expect("config TOML")),
         },
     )])
@@ -978,7 +978,7 @@ fn plugin_settings_are_read_from_the_user_config_and_bounded() {
         "model = \"x\"\n[plugins.\"greeter\".config]\ngreeting = \"Hi\"\nlimit = 3\n[plugins.\"greeter\".config.nested]\ntags = [\"a\", \"b\"]\n[plugins.\"quiet\"]\n",
     )
     .unwrap();
-    let settings = codewhale_runtime::config::read_plugin_settings(&path).unwrap();
+    let settings = coding_assistant_runtime::config::read_plugin_settings(&path).unwrap();
     let mut configs = PluginConfigs::default();
     configs.replace(&settings, Some(path.clone()));
     assert_eq!(configs.source(), Some(path.clone()));
@@ -1013,13 +1013,13 @@ fn plugin_settings_are_read_from_the_user_config_and_bounded() {
 
     // A missing file has no settings; an unreadable shape or a stray key fails loudly.
     assert!(
-        codewhale_runtime::config::read_plugin_settings(&dir.path().join("absent.toml"))
+        coding_assistant_runtime::config::read_plugin_settings(&dir.path().join("absent.toml"))
             .unwrap()
             .is_empty()
     );
     std::fs::write(&path, "[plugins.\"greeter\"]\nenabled = true\n").unwrap();
     assert!(
-        codewhale_runtime::config::read_plugin_settings(&path)
+        coding_assistant_runtime::config::read_plugin_settings(&path)
             .unwrap_err()
             .contains("cannot parse")
     );
@@ -1461,7 +1461,7 @@ async fn approval_providing_plugin_fails_activation_and_leaves_nothing_registere
     manager.shutdown().await;
 }
 
-/// Stands in for a `~/.codewhale/tools` script tool.
+/// Stands in for a `~/.coding-assistant/tools` script tool.
 struct FakeScriptTool;
 
 #[async_trait::async_trait]
@@ -1551,7 +1551,7 @@ async fn probe(tool: &Arc<dyn ToolSpec>, path: &Path, context: &ToolContext) -> 
 }
 
 #[tokio::test]
-async fn sandboxed_host_cannot_read_codewhale_secrets_or_write_outside_its_data_dir() {
+async fn sandboxed_host_cannot_read_coding_assistant_secrets_or_write_outside_its_data_dir() {
     let Some(node) = node_for_tests("sandboxed_host") else {
         return;
     };
@@ -1567,7 +1567,7 @@ async fn compiled_native_host_cannot_read_secrets_or_write_outside_its_data_dir(
         return;
     };
     sandboxed_host_boundary(
-        codewhale_config::extension_host::ExtensionHostRuntime::Bun,
+        coding_assistant_config::extension_host::ExtensionHostRuntime::Bun,
         binary,
     )
     .await;
@@ -1584,17 +1584,17 @@ async fn compiled_native_host_cannot_read_secrets_or_write_outside_its_data_dir(
 /// admission for every compiled Native scenario. Required inputs cannot skip.
 #[cfg(any(target_os = "linux", target_os = "macos", windows))]
 fn compiled_image_for_tests() -> Option<PathBuf> {
-    let Some(binary) = std::env::var_os("CODEWHALE_COMPILED_HOST_TEST_BINARY") else {
+    let Some(binary) = std::env::var_os("CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY") else {
         assert!(
-            std::env::var_os("CODEWHALE_EXT_HOST_TESTS").is_none(),
+            std::env::var_os("CODING_ASSISTANT_EXT_HOST_TESTS").is_none(),
             "required compiled Native image input is missing"
         );
         eprintln!("compiled Native receipt unavailable: name a matching canonical compiled image");
         return None;
     };
     let binary = PathBuf::from(binary);
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
-        codewhale_config::extension_host::ExtensionHostRuntime::Bun,
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
+        coding_assistant_config::extension_host::ExtensionHostRuntime::Bun,
         None,
         Some(&binary),
         crate::extension_host::bundle_sha256(),
@@ -1611,7 +1611,7 @@ fn compiled_image_for_tests() -> Option<PathBuf> {
 }
 
 async fn sandboxed_host_boundary(
-    choice: codewhale_config::extension_host::ExtensionHostRuntime,
+    choice: coding_assistant_config::extension_host::ExtensionHostRuntime,
     runtime_path: PathBuf,
 ) {
     let _policy = TestPolicyGuard::extension_host(true);
@@ -1621,7 +1621,7 @@ async fn sandboxed_host_boundary(
     std::fs::create_dir_all(&secrets).unwrap();
     let token = secrets.join("token");
     std::fs::write(&token, "s3cret-value").unwrap();
-    // Any other entry of the Codewhale home is denied too (config backups,
+    // Any other entry of the Coding Assistant home is denied too (config backups,
     // OAuth tokens, state), not only the named stores.
     let backup = fixture.root.join("config.toml.bak-20260925");
     std::fs::write(&backup, "api_key = \"s3cret-backup\"").unwrap();
@@ -1657,7 +1657,7 @@ async fn sandboxed_host_boundary(
     let manager = Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
         runtime: choice,
         node_override: (choice == NODE).then_some(runtime_path.clone()),
-        bun_override: (choice == codewhale_config::extension_host::ExtensionHostRuntime::Bun)
+        bun_override: (choice == coding_assistant_config::extension_host::ExtensionHostRuntime::Bun)
             .then_some(runtime_path.clone()),
         root: Some(fixture.root.clone()),
         ..Default::default()
@@ -1715,9 +1715,9 @@ async fn sandboxed_host_boundary(
     std::fs::write(&history, "\"private synthetic prompt\"\n").unwrap();
     let late_history = probe(&read, &history, &context).await;
     assert_eq!(late_history["ok"], false, "new history was readable");
-    // The Codex credential file Codewhale itself reads, when this machine has
+    // The Codex credential file Coding Assistant itself reads, when this machine has
     // one. Only `ok` is reported, never the content.
-    let codex_auth = codewhale_runtime::oauth::auth_file_path();
+    let codex_auth = coding_assistant_runtime::oauth::auth_file_path();
     if codex_auth.is_file() {
         let codex = probe(&read, &codex_auth, &context).await;
         assert_eq!(codex["ok"], false, "code: {}", codex["code"]);
@@ -1785,7 +1785,7 @@ async fn sandboxed_host_boundary(
     // Its UDP adapter retains the OS errno, so use a real bound datagram
     // receiver there; every other runtime/platform keeps the TCP control.
     let (denied, accepted_count, protocol) = if cfg!(target_os = "macos")
-        && choice == codewhale_config::extension_host::ExtensionHostRuntime::Bun
+        && choice == coding_assistant_config::extension_host::ExtensionHostRuntime::Bun
     {
         let listener = tokio::net::UdpSocket::bind(("127.0.0.1", 0)).await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -1887,7 +1887,7 @@ async fn sandboxed_host_boundary(
         accepted_count, 1,
         "only the controller reached the listener"
     );
-    if choice == codewhale_config::extension_host::ExtensionHostRuntime::Bun {
+    if choice == coding_assistant_config::extension_host::ExtensionHostRuntime::Bun {
         eprintln!(
             "compiled-native-network=passed controller_accepts=1 host_errno={} platform={} arch={} protocol={protocol}",
             denied["code"].as_str().unwrap(),
@@ -2015,7 +2015,7 @@ fn native_bundle(user: &Path, name: &str, native_path: &str, files: &[&str]) {
             "version": "0.1.0",
             "description": "native entry rule fixture",
             "license": "MIT",
-            "extensions": {"net.codewhale": {"native": {"path": native_path}}}
+            "extensions": {"net.coding-assistant": {"native": {"path": native_path}}}
         }))
         .unwrap(),
     )
@@ -2036,7 +2036,7 @@ fn native_entry_rule_fails_validation_when_the_host_is_enabled() {
     let config = DiscoveryConfig {
         workspace: temp.path().join("project"),
         user_plugins_dir: user,
-        workspace_plugins_dir: temp.path().join("project/.codewhale/plugins"),
+        workspace_plugins_dir: temp.path().join("project/.coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
@@ -2050,7 +2050,7 @@ fn native_entry_rule_fails_validation_when_the_host_is_enabled() {
             .map(|diagnostic| {
                 assert_eq!(
                     diagnostic.level,
-                    codewhale_plugins::types::PluginDiagnosticLevel::Error
+                    coding_assistant_plugins::types::PluginDiagnosticLevel::Error
                 );
                 diagnostic.message.clone()
             })
@@ -2181,7 +2181,7 @@ fn owner_reports_keep_bounded_attributed_logs_and_ignore_stale_hosts() {
 
 #[tokio::test]
 async fn typed_author_example_is_reviewed_before_its_tool_can_execute() {
-    use codewhale_plugins::install::{DEFAULT_MAX_SIZE_BYTES, PluginInstallSource, install};
+    use coding_assistant_plugins::install::{DEFAULT_MAX_SIZE_BYTES, PluginInstallSource, install};
 
     let Some(node) = node_for_tests("typed author example") else {
         return;
@@ -2194,7 +2194,7 @@ async fn typed_author_example_is_reviewed_before_its_tool_can_execute() {
         PluginInstallSource::LocalPath(example),
         &fixture.config.user_plugins_dir,
         DEFAULT_MAX_SIZE_BYTES,
-        &codewhale_net::network_policy::NetworkPolicy::default(),
+        &coding_assistant_net::network_policy::NetworkPolicy::default(),
         false,
         &|_| None,
     )
@@ -2218,13 +2218,13 @@ async fn typed_author_example_is_reviewed_before_its_tool_can_execute() {
     assert_eq!(tool.approval_requirement(), ApprovalRequirement::Required);
     let result = tool
         .execute(
-            json!({"name": "Codewhale"}),
+            json!({"name": "CodingAssistant"}),
             &ToolContext::new(fixture.workspace()).with_plugin_registry(engine.plugin_view()),
         )
         .await
         .unwrap();
     let payload: Value = serde_json::from_str(&result.content).unwrap();
-    assert_eq!(payload["greeting"], "Hello, Codewhale!");
+    assert_eq!(payload["greeting"], "Hello, Coding Assistant!");
     assert!(payload["callId"].as_str().is_some_and(|id| !id.is_empty()));
 
     // The example registers a plain object whose schema says
@@ -2233,7 +2233,7 @@ async fn typed_author_example_is_reviewed_before_its_tool_can_execute() {
     // call reaches the host.
     let sent = manager.host_requests_started();
     for input in [
-        json!({"name": "Codewhale", "surprise": true}),
+        json!({"name": "CodingAssistant", "surprise": true}),
         json!({"name": 7}),
     ] {
         let error = tool
@@ -2374,7 +2374,7 @@ async fn engines_in_one_process_never_revoke_each_others_plugins() {
         assert!(
             matches!(manager.owner_state(&late_id), Some(OwnerState::Failed(ref reason))
                 if reason.contains("Native snapshot store was not granted to this host")
-                    && reason.contains("restart Codewhale")),
+                    && reason.contains("restart Coding Assistant")),
             "{:?}",
             manager.owner_state(&late_id)
         );
@@ -3460,18 +3460,18 @@ async fn explicit_retry_refreshes_same_byte_authority_without_inheriting_old_han
 // ---------------------------------------------------------------------------
 
 /// A Bun >= 1.4.0 for the Bun integration tests, or `None` (skip) unless
-/// `CODEWHALE_EXT_HOST_BUN_TESTS` requires one.
+/// `CODING_ASSISTANT_EXT_HOST_BUN_TESTS` requires one.
 fn bun_for_tests(test: &str) -> Option<PathBuf> {
-    let resolution = codewhale_dependencies::resolve_extension_host_runtime(
-        codewhale_config::extension_host::ExtensionHostRuntime::Bun,
+    let resolution = coding_assistant_dependencies::resolve_extension_host_runtime(
+        coding_assistant_config::extension_host::ExtensionHostRuntime::Bun,
         None,
         None,
         crate::extension_host::bundle_sha256(),
     );
     match resolution.selected {
         Some(runtime) => Some(runtime.path),
-        None if std::env::var_os("CODEWHALE_EXT_HOST_BUN_TESTS").is_some() => panic!(
-            "{test}: CODEWHALE_EXT_HOST_BUN_TESTS is set but {}",
+        None if std::env::var_os("CODING_ASSISTANT_EXT_HOST_BUN_TESTS").is_some() => panic!(
+            "{test}: CODING_ASSISTANT_EXT_HOST_BUN_TESTS is set but {}",
             resolution.failure()
         ),
         None => {
@@ -3487,7 +3487,7 @@ fn bun_manager(
     supervision: super::SupervisionOptions,
 ) -> Arc<ExtensionHostManager> {
     Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Bun,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Bun,
         node_override: None,
         bun_override: Some(bun),
         root: Some(fixture.root.clone()),
@@ -3497,7 +3497,7 @@ fn bun_manager(
 
 #[test]
 fn node_is_the_default_runtime_and_bun_is_an_opt_in() {
-    use codewhale_config::extension_host::{ExtensionHostConfig, ExtensionHostRuntime as Choice};
+    use coding_assistant_config::extension_host::{ExtensionHostConfig, ExtensionHostRuntime as Choice};
     let parse = |text: &str| toml::from_str::<ExtensionHostConfig>(text).unwrap();
     // Bun is not the default until it is qualified on every platform.
     assert_eq!(parse("").effective_runtime(), Choice::Node);
@@ -3532,9 +3532,9 @@ fn node_is_the_default_runtime_and_bun_is_an_opt_in() {
 
 #[test]
 fn launch_plan_gives_each_runtime_its_own_flags() {
-    use codewhale_dependencies::{HostRuntime, HostRuntimeKind};
+    use coding_assistant_dependencies::{HostRuntime, HostRuntimeKind};
     let home = tempfile::tempdir().unwrap();
-    let bundle = home.path().join("codewhale-extension-host.mjs");
+    let bundle = home.path().join("coding-assistant-extension-host.mjs");
     for (kind, expected) in [
         (
             HostRuntimeKind::Bun,
@@ -3565,7 +3565,7 @@ fn launch_plan_gives_each_runtime_its_own_flags() {
             compiled: false,
             native_code_flags: match kind {
                 HostRuntimeKind::Bun => Vec::new(),
-                HostRuntimeKind::Node => codewhale_dependencies::NODE_NATIVE_CODE_FLAGS.to_vec(),
+                HostRuntimeKind::Node => coding_assistant_dependencies::NODE_NATIVE_CODE_FLAGS.to_vec(),
             },
         };
         let launch = super::supervisor::plan_launch(
@@ -3643,11 +3643,11 @@ async fn handshake_refuses_a_runtime_or_version_mismatch_and_an_unapplied_kernel
     let Some(node) = node_for_tests("handshake_refuses_a_runtime_or_version_mismatch") else {
         return;
     };
-    use codewhale_dependencies::HostRuntimeKind;
+    use coding_assistant_dependencies::HostRuntimeKind;
     let home = tempfile::tempdir().unwrap();
     let bundle = super::materialize_bundle(home.path()).unwrap();
     // Resolved, so the Node gets the native-code flags it accepts.
-    let runtime = codewhale_dependencies::resolve_extension_host_runtime(
+    let runtime = coding_assistant_dependencies::resolve_extension_host_runtime(
         NODE,
         Some(node.as_path()),
         None,
@@ -3737,7 +3737,7 @@ async fn handshake_refuses_a_tier_or_built_in_module_digest_mismatch() {
     }
     let home = tempfile::tempdir().unwrap();
     let bundle = super::materialize_bundle(home.path()).unwrap();
-    let runtime = codewhale_dependencies::resolve_extension_host_runtime(
+    let runtime = coding_assistant_dependencies::resolve_extension_host_runtime(
         NODE,
         Some(node.as_path()),
         None,
@@ -3929,7 +3929,7 @@ async fn auto_uses_node_for_the_session_when_the_bun_host_fails_to_start() {
         }))
     };
 
-    let manager = manager_for(codewhale_config::extension_host::ExtensionHostRuntime::Auto);
+    let manager = manager_for(coding_assistant_config::extension_host::ExtensionHostRuntime::Auto);
     let engine = manager.attach(fixture.registry());
     engine.sync().await.unwrap();
     assert!(
@@ -3964,7 +3964,7 @@ async fn auto_uses_node_for_the_session_when_the_bun_host_fails_to_start() {
     assert_eq!(manager.spawn_attempts(), 2);
     manager.shutdown().await;
 
-    let explicit = manager_for(codewhale_config::extension_host::ExtensionHostRuntime::Bun);
+    let explicit = manager_for(coding_assistant_config::extension_host::ExtensionHostRuntime::Bun);
     let engine = explicit.attach(fixture.registry());
     let _ = engine.sync().await;
     assert!(
@@ -3984,7 +3984,7 @@ async fn auto_uses_node_for_the_session_when_the_bun_host_fails_to_start() {
 async fn memory_hog_is_stopped(
     manager: Arc<ExtensionHostManager>,
     fixture: &FixturePlugins,
-    kind: codewhale_dependencies::HostRuntimeKind,
+    kind: coding_assistant_dependencies::HostRuntimeKind,
 ) {
     use super::supervisor::MemoryEnforcement;
     let engine = manager.attach(fixture.registry());
@@ -4023,7 +4023,7 @@ async fn memory_hog_is_stopped(
             assert!(
                 message.contains("allocation failed")
                     || message.ends_with("RangeError: Failed to allocate memory")
-                    || (kind == codewhale_dependencies::HostRuntimeKind::Bun
+                    || (kind == coding_assistant_dependencies::HostRuntimeKind::Bun
                         && message.ends_with("RangeError: Out of memory")),
                 "{message}"
             );
@@ -4089,7 +4089,7 @@ async fn memory_cap_stops_a_node_host() {
     memory_hog_is_stopped(
         manager,
         &fixture,
-        codewhale_dependencies::HostRuntimeKind::Node,
+        coding_assistant_dependencies::HostRuntimeKind::Node,
     )
     .await;
 }
@@ -4106,7 +4106,7 @@ async fn memory_cap_stops_a_bun_host() {
     memory_hog_is_stopped(
         manager,
         &fixture,
-        codewhale_dependencies::HostRuntimeKind::Bun,
+        coding_assistant_dependencies::HostRuntimeKind::Bun,
     )
     .await;
 }
@@ -4125,7 +4125,7 @@ async fn compiled_native_host_memory_cap_is_enforced() {
     memory_hog_is_stopped(
         manager,
         &fixture,
-        codewhale_dependencies::HostRuntimeKind::Bun,
+        coding_assistant_dependencies::HostRuntimeKind::Bun,
     )
     .await;
     eprintln!(
@@ -4417,7 +4417,7 @@ async fn command_output_is_stripped_bounded_and_oversized_prompts_are_refused() 
     std::fs::create_dir_all(&plugin).unwrap();
     std::fs::write(
         plugin.join("plugin.json"),
-        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"canned","version":"0.1.0","description":"canned results","license":"MIT","extensions":{"net.codewhale":{"native":{"path":"index.mjs"}}}}"#,
+        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"canned","version":"0.1.0","description":"canned results","license":"MIT","extensions":{"net.coding-assistant":{"native":{"path":"index.mjs"}}}}"#,
     )
     .unwrap();
     std::fs::write(
@@ -4439,11 +4439,11 @@ export function apply(ctx) {{
     .unwrap();
     let _policy = TestPolicyGuard::extension_host(true);
     let fixture = FixturePlugins::new(&[]).await;
-    codewhale_plugins::install::install(
-        codewhale_plugins::install::PluginInstallSource::LocalPath(plugin),
+    coding_assistant_plugins::install::install(
+        coding_assistant_plugins::install::PluginInstallSource::LocalPath(plugin),
         &fixture.config.user_plugins_dir,
-        codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
-        &codewhale_net::network_policy::NetworkPolicy::default(),
+        coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        &coding_assistant_net::network_policy::NetworkPolicy::default(),
         false,
         &|_| None,
     )
@@ -4992,7 +4992,7 @@ fn a_plugin_named_like_a_tier_zero_owner_fails_validation_and_never_reaches_the_
     let config = DiscoveryConfig {
         workspace: temp.path().join("project"),
         user_plugins_dir: user,
-        workspace_plugins_dir: temp.path().join("project/.codewhale/plugins"),
+        workspace_plugins_dir: temp.path().join("project/.coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
@@ -5023,15 +5023,15 @@ fn a_plugin_named_like_a_tier_zero_owner_fails_validation_and_never_reaches_the_
 #[test]
 fn launch_plans_carry_their_tier_and_use_a_data_directory_each() {
     #[cfg(not(windows))]
-    use codewhale_dependencies::{HostRuntime, HostRuntimeKind};
+    use coding_assistant_dependencies::{HostRuntime, HostRuntimeKind};
     let home = tempfile::tempdir().unwrap();
     #[cfg(windows)]
     let bundle = super::materialize_bundle(home.path()).unwrap();
     #[cfg(not(windows))]
-    let bundle = home.path().join("codewhale-extension-host.mjs");
+    let bundle = home.path().join("coding-assistant-extension-host.mjs");
     // Windows admission verifies the real copied runtime and exact bundle.
     #[cfg(windows)]
-    let runtime = codewhale_dependencies::resolve_extension_host_runtime(
+    let runtime = coding_assistant_dependencies::resolve_extension_host_runtime(
         NODE,
         None,
         None,
@@ -5720,18 +5720,18 @@ async fn all_fifteen_project_hook_events_use_the_pinned_runner_and_reject_change
     };
     let home = tempfile::tempdir().unwrap();
     let workspace = home.path().join("workspace");
-    std::fs::create_dir_all(workspace.join(".codewhale")).unwrap();
+    std::fs::create_dir_all(workspace.join(".coding-assistant")).unwrap();
     let workspace = workspace.canonicalize().unwrap();
     let _config = crate::test_support::EnvVarGuard::set(
-        "CODEWHALE_CONFIG_PATH",
+        "CODING_ASSISTANT_CONFIG_PATH",
         home.path().join("config.toml"),
     );
-    let mut config = codewhale_config::hooks::HooksConfig {
+    let mut config = coding_assistant_config::hooks::HooksConfig {
         enabled: true,
-        ..codewhale_config::hooks::HooksConfig::default()
+        ..coding_assistant_config::hooks::HooksConfig::default()
     };
-    for event in codewhale_config::hooks::ALL_HOOK_EVENTS {
-        config.hooks.push(codewhale_config::hooks::Hook::new(
+    for event in coding_assistant_config::hooks::ALL_HOOK_EVENTS {
+        config.hooks.push(coding_assistant_config::hooks::Hook::new(
             event,
             &format!(
                 "printf '%s|%s|%s' '{}' \"$DEEPSEEK_SESSION_ID\" \"$DEEPSEEK_TOOL_CALL_ID\"",
@@ -5739,15 +5739,15 @@ async fn all_fifteen_project_hook_events_use_the_pinned_runner_and_reject_change
             ),
         ));
     }
-    let hook_path = workspace.join(".codewhale/hooks.toml");
+    let hook_path = workspace.join(".coding-assistant/hooks.toml");
     std::fs::write(&hook_path, toml::to_string(&config).unwrap()).unwrap();
-    codewhale_runtime::config::save_workspace_trust(&workspace).unwrap();
+    coding_assistant_runtime::config::save_workspace_trust(&workspace).unwrap();
     let (reviewed, _) = crate::hooks::authority::review_project_hooks(&workspace).unwrap();
     crate::hooks::authority::approve_project_hooks(&workspace, &reviewed.digest).unwrap();
     let admitted = crate::hooks::config::load_with_project(
-        codewhale_config::hooks::HooksConfig {
+        coding_assistant_config::hooks::HooksConfig {
             enabled: true,
-            ..codewhale_config::hooks::HooksConfig::default()
+            ..coding_assistant_config::hooks::HooksConfig::default()
         },
         &workspace,
     );
@@ -5774,8 +5774,8 @@ async fn all_fifteen_project_hook_events_use_the_pinned_runner_and_reject_change
     let env_scope = crate::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         let _env = crate::test_support::join_env_scope(env_scope);
-        let _policy = codewhale_plugins::activation::PolicyScope::propagate(true);
-        for event in codewhale_config::hooks::ALL_HOOK_EVENTS {
+        let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(true);
+        for event in coding_assistant_config::hooks::ALL_HOOK_EVENTS {
             let results = executor.execute(event, &context);
             assert_eq!(results.len(), 1, "{event:?}");
             assert!(results[0].success, "{event:?}: {:?}", results[0]);
@@ -5786,7 +5786,7 @@ async fn all_fifteen_project_hook_events_use_the_pinned_runner_and_reject_change
             );
         }
         std::fs::write(hook_path, "# changed after admission\n").unwrap();
-        let rejected = executor.execute(codewhale_config::hooks::HookEvent::SessionStart, &context);
+        let rejected = executor.execute(coding_assistant_config::hooks::HookEvent::SessionStart, &context);
         assert_eq!(rejected.len(), 1);
         assert!(!rejected[0].success);
         assert!(rejected[0].stdout.is_empty());

@@ -352,7 +352,7 @@ function transformWebSnapshot(operation, value) {
 }
 
 // src/builtin/shared/github-adapter.ts
-var REPOSITORY = "codewhale-hq/Codewhale";
+var REPOSITORY = "coding-assistant-hq/CodingAssistant";
 function row2(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid GitHub snapshot");
   return value;
@@ -406,7 +406,7 @@ ${text2(fields[key])}
   out += `
 ## Runtime context
 
-- Codewhale: ${text2(report2.version)}
+- Coding Assistant: ${text2(report2.version)}
 - Platform: ${text2(report2.platform)}
 - Active model: ${text2(report2.model)}
 `;
@@ -633,7 +633,7 @@ function location(value) {
 function report(input) {
   if (input.review === null) return text3(input.output);
   const review = row3(input.review), posted = bool(input.posted);
-  let out = "## Codewhale review\n\n";
+  let out = "## Coding Assistant review\n\n";
   const summary2 = text3(review.summary), assessment = text3(review.overall_assessment);
   if (summary2.length) out += trim(summary2) + "\n\n";
   const issues = list(review.issues), suggestions = list(review.suggestions);
@@ -679,7 +679,7 @@ function report(input) {
     if (optional(issue.authorship) === "preexisting") tally.preexisting += 1;
     else tally.introduced += 1;
   }
-  out += `<!-- codewhale-review: {"blocker":${tally.blocker},"concern":${tally.concern},"nit":${tally.nit},"introduced":${tally.introduced},"preexisting":${tally.preexisting}} -->
+  out += `<!-- coding-assistant-review: {"blocker":${tally.blocker},"concern":${tally.concern},"nit":${tally.nit},"introduced":${tally.introduced},"preexisting":${tally.preexisting}} -->
 `;
   return out;
 }
@@ -833,7 +833,7 @@ function ocrProjection(input) {
     }
     if (input.next_ticket !== void 0) throw new Error("OCR fallback is not admitted");
     if (status === "error") return decision("native_error");
-    return decision("no_backend", false, "image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart codewhale.");
+    return decision("no_backend", false, "image_ocr: no local OCR backend is available. On macOS, update to a version with the Vision framework; on Linux/Windows install tesseract and restart coding-assistant.");
   }
   if (state !== "tesseract") throw new Error("invalid OCR process stage");
   if (status === "fault") {

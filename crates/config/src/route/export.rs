@@ -1,7 +1,7 @@
 //! Owned, serializable sibling of [`super::ProviderDescriptor`].
 //!
 //! `ProviderDescriptor` holds `&'static dyn Provider` and is deliberately not
-//! `Serialize`. This module is the export seam: `codewhale providers export
+//! `Serialize`. This module is the export seam: `coding-assistant providers export
 //! --json` and the cwc generated catalog both consume [`ProvidersExport`].
 
 use serde::{Deserialize, Serialize};
@@ -16,7 +16,7 @@ use super::ids::RouteId;
 /// Schema version of the providers export document.
 pub const PROVIDERS_EXPORT_SCHEMA_VERSION: u32 = 1;
 
-/// Top-level `codewhale providers export --json` document.
+/// Top-level `coding-assistant providers export --json` document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProvidersExport {
@@ -263,8 +263,8 @@ mod tests {
 
     /// Runtime version stamped into every golden fixture.
     ///
-    /// `codewhale providers export --json` stamps the real build version
-    /// (`env!("CODEWHALE_BUILD_VERSION")` at the call site in `crates/cli`).
+    /// `coding-assistant providers export --json` stamps the real build version
+    /// (`env!("CODING_ASSISTANT_BUILD_VERSION")` at the call site in `crates/cli`).
     /// The fixture tracks this crate's version so the committed golden can
     /// never disagree with the tree it ships in. The route ids are the
     /// contract; the stamped version only has to be true.
@@ -283,7 +283,7 @@ mod tests {
             actual, expected,
             "Route IDs are a committed contract. Do not remove or respell an ID. \
              After reviewing additions, regenerate with \
-             WRITE_GOLDEN=1 scripts/dev-cargo.sh test -p codewhale-config --lib -- \
+             WRITE_GOLDEN=1 scripts/dev-cargo.sh test -p coding-assistant-config --lib -- \
              --ignored write_golden_route_ids_when_requested"
         );
     }
@@ -356,7 +356,7 @@ mod tests {
         assert_eq!(
             golden.runtime_version, GOLDEN_RUNTIME_VERSION,
             "providers-export.golden.json is stamped {}; regenerate with: \
-             WRITE_GOLDEN=1 cargo test -p codewhale-config --lib -- --ignored \
+             WRITE_GOLDEN=1 cargo test -p coding-assistant-config --lib -- --ignored \
              write_golden_providers_export_when_requested",
             golden.runtime_version
         );

@@ -62,24 +62,24 @@ cat <<EOF
 New macOS/Linux install (checksummed binaries from this release):
 
 \`\`\`bash
-curl -fsSL https://codewhale.net/install.sh | CODEWHALE_VERSION="${tag}" sh
-"\$HOME/.local/bin/codewhale" --version
+curl -fsSL https://coding-assistant.net/install.sh | CODING_ASSISTANT_VERSION="${tag}" sh
+"\$HOME/.local/bin/coding-assistant" --version
 \`\`\`
 
 For Windows, use the matching installer or archive below. For an existing
-direct install, run \`codewhale update\`; it prints the executable path and
+direct install, run \`coding-assistant update\`; it prints the executable path and
 keeps newer builds. If the install directory is occupied by a different build,
-use the fresh-directory migration in [the installation guide](https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md).
+use the fresh-directory migration in [the installation guide](https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md).
 
 ### Secondary packaging — npm and Cargo
 
 \`\`\`bash
-npm install -g codewhale
+npm install -g coding-assistant
 # or build from source
-cargo install codewhale-cli --locked
+cargo install coding-assistant-cli --locked
 \`\`\`
 
-The wrapper downloads the matched \`codewhale\` and \`codew\` command assets
+The wrapper downloads the matched \`coding-assistant\` and \`ca\` command assets
 from this Release. Both contain the same compiled runtime.
 
 ### Docker / GHCR
@@ -87,66 +87,66 @@ from this Release. Both contain the same compiled runtime.
 \`\`\`bash
 docker run --rm -it \\
   -e DEEPSEEK_API_KEY="\$DEEPSEEK_API_KEY" \\
-  -v codewhale-home:/home/codewhale/.codewhale \\
-  ghcr.io/codewhale-hq/codewhale:${tag}
+  -v coding-assistant-home:/home/coding-assistant/.coding-assistant \\
+  ghcr.io/coding-assistant-hq/coding-assistant:${tag}
 \`\`\`
 
-The image exposes the same runtime as both \`codewhale\` and \`codew\`. The
+The image exposes the same runtime as both \`coding-assistant\` and \`ca\`. The
 \`latest\` tag is also updated on release.
 
 ### Cargo (Linux / macOS)
 
 \`\`\`bash
-cargo install codewhale-cli --locked
+cargo install coding-assistant-cli --locked
 \`\`\`
 
-The Cargo package installs \`codewhale\`. Cargo cannot create a second command
+The Cargo package installs \`coding-assistant\`. Cargo cannot create a second command
 alias from one binary target; users who want the shorter spelling can add a
-\`codew\` symlink to that installed executable. The npm, Homebrew, archive,
+\`ca\` symlink to that installed executable. The npm, Homebrew, archive,
 shell-installer, and container channels install both command names directly.
 
 ### Manual download — platform archives (recommended)
 
-Each archive below contains the same runtime under the \`codewhale\` and
-\`codew\` command names, plus an install script:
+Each archive below contains the same runtime under the \`coding-assistant\` and
+\`ca\` command names, plus an install script:
 
 | Platform | Archive | Install script |
 |---|---|---|
-| Linux x64 | \`codewhale-linux-x64.tar.gz\` | \`install.sh\` |
-| Linux ARM64 | \`codewhale-linux-arm64.tar.gz\` | \`install.sh\` |
-| Android ARM64 (Termux) | \`codewhale-android-arm64.tar.gz\` | \`install.sh\` |
-| HarmonyOS ARM64 (native) | \`codewhale-ohos-arm64.tar.gz\` | \`install.sh\` |
-| macOS x64 | \`codewhale-macos-x64.tar.gz\` | \`install.sh\` |
-| macOS ARM | \`codewhale-macos-arm64.tar.gz\` | \`install.sh\` |
-| Windows x64 (installer) | \`CodeWhaleSetup.exe\` | NSIS setup |
-| Windows x64 | \`codewhale-windows-x64.zip\` | \`install.bat\` |
-| Windows x64 (portable) | \`codewhale-windows-x64-portable.zip\` | — |
-| Windows ARM64 | \`codewhale-windows-arm64.zip\` | \`install.bat\` |
-| Windows ARM64 (portable) | \`codewhale-windows-arm64-portable.zip\` | — |
+| Linux x64 | \`coding-assistant-linux-x64.tar.gz\` | \`install.sh\` |
+| Linux ARM64 | \`coding-assistant-linux-arm64.tar.gz\` | \`install.sh\` |
+| Android ARM64 (Termux) | \`coding-assistant-android-arm64.tar.gz\` | \`install.sh\` |
+| HarmonyOS ARM64 (native) | \`coding-assistant-ohos-arm64.tar.gz\` | \`install.sh\` |
+| macOS x64 | \`coding-assistant-macos-x64.tar.gz\` | \`install.sh\` |
+| macOS ARM | \`coding-assistant-macos-arm64.tar.gz\` | \`install.sh\` |
+| Windows x64 (installer) | \`CodingAssistantSetup.exe\` | NSIS setup |
+| Windows x64 | \`coding-assistant-windows-x64.zip\` | \`install.bat\` |
+| Windows x64 (portable) | \`coding-assistant-windows-x64-portable.zip\` | — |
+| Windows ARM64 | \`coding-assistant-windows-arm64.zip\` | \`install.bat\` |
+| Windows ARM64 (portable) | \`coding-assistant-windows-arm64-portable.zip\` | — |
 
 **Unix (Linux / macOS):**
 \`\`\`bash
-tar xzf codewhale-<platform>.tar.gz
-cd codewhale-<platform>
+tar xzf coding-assistant-<platform>.tar.gz
+cd coding-assistant-<platform>
 ./install.sh
 \`\`\`
 
 **Windows:**
-- For the installer path, run \`CodeWhaleSetup.exe\`; it installs
-  \`codewhale.exe\`, \`codew.exe\`, and \`codewhale.bat\` under
-  \`%LOCALAPPDATA%\\Programs\\CodeWhale\\bin\`, adds that directory to the
+- For the installer path, run \`CodingAssistantSetup.exe\`; it installs
+  \`coding-assistant.exe\`, \`ca.exe\`, and \`coding-assistant.bat\` under
+  \`%LOCALAPPDATA%\\Programs\\CodingAssistant\\bin\`, adds that directory to the
   current-user PATH, and creates a Start Menu shortcut that prefers
   Windows Terminal (\`wt.exe\`) when it is installed.
-- Extract the archive for your machine: \`codewhale-windows-x64.zip\` or
-  \`codewhale-windows-arm64.zip\`
-- Double-click \`codewhale.bat\` (not the raw \`.exe\`) to launch
+- Extract the archive for your machine: \`coding-assistant-windows-x64.zip\` or
+  \`coding-assistant-windows-arm64.zip\`
+- Double-click \`coding-assistant.bat\` (not the raw \`.exe\`) to launch
 - Run \`install.bat\` to copy the binaries and launcher to \`%USERPROFILE%\\bin\`
 - Add \`%USERPROFILE%\\bin\` to your PATH
 
-The **portable** Windows archive skips the install script — extract and run \`codewhale.bat\` from any directory. The NSIS installer is currently unsigned and may trigger Windows SmartScreen until a signing certificate is wired into the release pipeline.
+The **portable** Windows archive skips the install script — extract and run \`coding-assistant.bat\` from any directory. The NSIS installer is currently unsigned and may trigger Windows SmartScreen until a signing certificate is wired into the release pipeline.
 
-Each platform also has **bare, unarchived** \`codewhale-<platform>\` and
-\`codew-<platform>\` assets. The seven \`codewhale-tui-<platform>\` filenames
+Each platform also has **bare, unarchived** \`coding-assistant-<platform>\` and
+\`ca-<platform>\` assets. The seven \`coding-assistant-tui-<platform>\` filenames
 attached to v0.9.5 are byte-identical compatibility copies used only to let
 already-installed v0.9.4 clients discover and cross this single-binary
 transition; current installers do not expose a third runtime. The legacy npm
@@ -159,14 +159,14 @@ Download the checksum manifests from this Release and verify:
 
 \`\`\`bash
 # Linux — archive bundles
-sha256sum -c codewhale-bundles-sha256.txt --ignore-missing
+sha256sum -c coding-assistant-bundles-sha256.txt --ignore-missing
 
 # Linux — individual binaries
-sha256sum -c codewhale-artifacts-sha256.txt --ignore-missing
+sha256sum -c coding-assistant-artifacts-sha256.txt --ignore-missing
 
 # macOS
-shasum -a 256 -c codewhale-bundles-sha256.txt --ignore-missing
-shasum -a 256 -c codewhale-artifacts-sha256.txt --ignore-missing
+shasum -a 256 -c coding-assistant-bundles-sha256.txt --ignore-missing
+shasum -a 256 -c coding-assistant-artifacts-sha256.txt --ignore-missing
 \`\`\`
 
 EOF
@@ -189,7 +189,7 @@ fi
 
 cat <<EOF
 
-See [CHANGELOG.md](https://github.com/codewhale-hq/Codewhale/blob/main/CHANGELOG.md) for full notes and [docs/CHANGELOG_ARCHIVE.md](https://github.com/codewhale-hq/Codewhale/blob/main/docs/CHANGELOG_ARCHIVE.md) for older releases.
+See [CHANGELOG.md](https://github.com/coding-assistant-hq/CodingAssistant/blob/main/CHANGELOG.md) for full notes and [docs/CHANGELOG_ARCHIVE.md](https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/CHANGELOG_ARCHIVE.md) for older releases.
 EOF
 }
 
@@ -198,7 +198,7 @@ if (( ${#body} >= 125000 )); then
   if [[ -z "${details}" ]]; then
     summary=""
   fi
-  details="The full notes exceed GitHub's release-description limit. Read the [complete changelog for ${tag}](https://github.com/codewhale-hq/Codewhale/blob/${tag}/CHANGELOG.md)."
+  details="The full notes exceed GitHub's release-description limit. Read the [complete changelog for ${tag}](https://github.com/coding-assistant-hq/CodingAssistant/blob/${tag}/CHANGELOG.md)."
   body="$(render_body)"
 fi
 if (( ${#body} >= 125000 )); then

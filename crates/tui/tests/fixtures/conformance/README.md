@@ -14,9 +14,9 @@ The Rust runner is `crates/tui/src/conformance/` (one golden test per family,
 plus hardening controls):
 
 ```sh
-cargo test -p codewhale-tui --lib -- conformance::
+cargo test -p coding-assistant-tui --lib -- conformance::
 # Re-record after an intended change, then review the diff like source:
-CODEWHALE_CONFORMANCE_UPDATE=1 cargo test -p codewhale-tui --lib -- conformance::
+CODING_ASSISTANT_CONFORMANCE_UPDATE=1 cargo test -p coding-assistant-tui --lib -- conformance::
 ```
 
 Default is compare-only. Update mode rewrites drifted goldens and refuses to
@@ -56,7 +56,7 @@ more `<name>.golden.*` files (output, recorded).
 
 | family | input | production path | proves |
 |---|---|---|---|
-| `sse/` | `<name>.sse` recorded bytes + route | `CodewhaleClient::create_message_stream` via a loopback HTTP server | wire adapter: bytes → normalized stream events, incl. tool-call deltas, reasoning, usage, mid-stream errors, truncation |
+| `sse/` | `<name>.sse` recorded bytes + route | `CodingAssistantClient::create_message_stream` via a loopback HTTP server | wire adapter: bytes → normalized stream events, incl. tool-call deltas, reasoning, usage, mid-stream errors, truncation |
 | `responses/` | route, request, or `.sse` bytes | `RouteResolver`, `prepare_outbound_request`, and the same loopback stream | profile id, Responses request body, and termination differences |
 | `events/` | scripted provider + host driver | `Engine::run` → `Engine::run_turn` | one turn → protocol `EventMsg` sequence + provider request count + workspace side effects |
 | `mcp/` | scripted MCP server transcript + host steps | `McpPool` behind `Engine::execute_mcp_tool_with_pool` | catalog normalization and call results for one dispatch |
@@ -71,7 +71,7 @@ already lives in `../extension_host/protocol/`; it is not duplicated here.
 ### Stream events (`sse` goldens, `events` provider scripts)
 
 One JSON object per event in exactly the serde shape of
-`codewhale_models::StreamEvent` — the Anthropic Messages event vocabulary:
+`coding_assistant_models::StreamEvent` — the Anthropic Messages event vocabulary:
 `message_start`, `content_block_start` (`text` / `thinking` / `tool_use` /
 `server_tool_use`), `content_block_delta` (`text_delta` / `thinking_delta` /
 `input_json_delta` / `signature_delta` / `reasoning_state_delta`),
@@ -87,7 +87,7 @@ stream yields `{"type": "open_failure", "detail": …}`.
 
 ### Turn events (`events` goldens)
 
-Each line is `codewhale_protocol::EventMsg` as serialized (`"event"` tag), with:
+Each line is `coding_assistant_protocol::EventMsg` as serialized (`"event"` tag), with:
 
 - the per-session `thread_id` / `session_id` envelope removed;
 - `tool_call_heartbeat` dropped (a liveness pulse, timing-dependent);
@@ -130,7 +130,7 @@ Notifications get `202`, a `GET` gets `405`, unknown methods get `-32601`.
 
 `steps` are what a host does: `catalog`, or `call` a model-facing tool name
 with `input` (optionally `"cancel": "after_server_holds"`). The golden records
-`boot`, the catalog (`codewhale_models::Tool` list), each call as
+`boot`, the catalog (`coding_assistant_models::Tool` list), each call as
 `{"ok": {success, content, metadata, content_blocks}}` (JSON content parsed) or
 `{"err": {kind, detail}}`, and `server_received`: every `tools/call`,
 `resources/read` and `prompts/get` the server actually saw. The server URL is
@@ -154,7 +154,7 @@ runner also fails if two identical sessions produce different prefixes.
 
 `hooks` is user configuration in the `[[hooks.hooks]]` shape. `{{capture}} NAME`
 in a command runs a helper that saves the hook's stdin and every documented
-environment variable (`CODEWHALE_*` / `DEEPSEEK_*`, see `HOOK_ENV_CONTRACT`).
+environment variable (`CODING_ASSISTANT_*` / `DEEPSEEK_*`, see `HOOK_ENV_CONTRACT`).
 The golden records the outcome — `{"admit": {requires_approval, updated_input,
 additional_context}}` or `{"refuse": {kind, detail}}` for `tool_call_before`,
 the observer results (including exact stdout, stderr and error) for

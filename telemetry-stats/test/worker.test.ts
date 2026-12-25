@@ -4,7 +4,7 @@ import { handleFetch } from "../src/index";
 import { createRunner } from "../src/sql";
 import { answer, FakeD1, INSTALL_A } from "./support";
 
-const TEAM = "codewhale";
+const TEAM = "coding-assistant";
 const AUD = "aud-123";
 const NOW = new Date("2026-11-12T10:00:00Z");
 
@@ -107,8 +107,8 @@ describe("worker", () => {
 
 describe("teamName", () => {
   it("accepts the bare team name or the full cloudflareaccess.com host, and refuses anything else", () => {
-    expect(teamName({ ACCESS_TEAM_DOMAIN: "codewhale" })).toBe("codewhale");
-    expect(teamName({ ACCESS_TEAM_DOMAIN: "https://CodeWhale.cloudflareaccess.com/" })).toBe("codewhale");
+    expect(teamName({ ACCESS_TEAM_DOMAIN: "coding-assistant" })).toBe("coding-assistant");
+    expect(teamName({ ACCESS_TEAM_DOMAIN: "https://CodingAssistant.cloudflareaccess.com/" })).toBe("coding-assistant");
     expect(teamName({ ACCESS_TEAM_DOMAIN: "evil.example.com" })).toBe("");
   });
 });

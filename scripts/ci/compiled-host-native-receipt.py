@@ -103,7 +103,7 @@ def main() -> None:
         raise ValueError("actual image/compiler identity differs from native runner; emulation/cross-target proof does not transfer")
     if len(args.source_sha) != 40 or any(char not in "0123456789abcdef" for char in args.source_sha):
         raise ValueError("source SHA must identify the exact 40-hex CI checkout")
-    canonical = "codewhale-extension-host" + (".exe" if native_platform == "win32" else "")
+    canonical = "coding-assistant-extension-host" + (".exe" if native_platform == "win32" else "")
     if args.compiled_image.name != canonical:
         raise ValueError("compiled Native receipt requires the canonical image basename")
     for path, expected in [(args.compiled_image, args.host_sha256), (args.bundle, args.bundle_sha256), (args.bun, args.runtime_sha256)]:

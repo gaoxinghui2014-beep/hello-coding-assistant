@@ -5,8 +5,8 @@
 //! a second widget system.
 
 use crate::tui::app::{App, SidebarRowAction};
-use codewhale_engine::agent_roster::format_tokens;
-use codewhale_localization::{MessageId, tr};
+use coding_assistant_engine::agent_roster::format_tokens;
+use coding_assistant_localization::{MessageId, tr};
 
 use super::model::{RailPanel, WorkRow, WorkRowId, WorkTone};
 
@@ -143,7 +143,7 @@ pub(super) fn notepad_rows(app: &mut App) -> Vec<WorkRow> {
             WorkRow {
                 id: WorkRowId(format!("notes:{number}")),
                 mark: "▪",
-                label: codewhale_engine::agent_roster::one_line(first_line.unwrap_or_default()),
+                label: coding_assistant_engine::agent_roster::one_line(first_line.unwrap_or_default()),
                 detail: format!("/note show {number}"),
                 tone: WorkTone::Live,
                 selectable: true,
@@ -241,7 +241,7 @@ pub(super) fn context_rows(app: &mut App) -> Vec<WorkRow> {
     // estimate the footer meter uses and the per-message token cache. No
     // text is re-scanned here; a message is tool output when every block in
     // it is a tool result.
-    let system_tokens = codewhale_engine::compaction::estimate_input_tokens_conservative(
+    let system_tokens = coding_assistant_engine::compaction::estimate_input_tokens_conservative(
         &[],
         app.system_prompt.as_ref(),
     );
@@ -328,11 +328,11 @@ fn message_split(app: &App) -> (u64, u64, usize) {
             && message.content.iter().all(|block| {
                 matches!(
                     block,
-                    codewhale_models::ContentBlock::ToolResult { .. }
-                        | codewhale_models::ContentBlock::ToolSearchToolResult { .. }
-                        | codewhale_models::ContentBlock::CodeExecutionToolResult { .. }
-                        | codewhale_models::ContentBlock::WebSearchToolResult { .. }
-                        | codewhale_models::ContentBlock::WebFetchToolResult { .. }
+                    coding_assistant_models::ContentBlock::ToolResult { .. }
+                        | coding_assistant_models::ContentBlock::ToolSearchToolResult { .. }
+                        | coding_assistant_models::ContentBlock::CodeExecutionToolResult { .. }
+                        | coding_assistant_models::ContentBlock::WebSearchToolResult { .. }
+                        | coding_assistant_models::ContentBlock::WebFetchToolResult { .. }
                 )
             });
         if all_tool_results {
@@ -351,7 +351,7 @@ fn message_split(app: &App) -> (u64, u64, usize) {
 /// probe found none, and a git failure is named (#6565).
 pub(super) fn git_rows(app: &mut App) -> Vec<WorkRow> {
     let out = git_rows_for(
-        &codewhale_engine::git_status::cached_status(),
+        &coding_assistant_engine::git_status::cached_status(),
         &app.workspace,
     );
     app.work_surface.latest_rows = out.clone();
@@ -359,7 +359,7 @@ pub(super) fn git_rows(app: &mut App) -> Vec<WorkRow> {
 }
 
 fn git_rows_for(
-    snap: &codewhale_engine::git_status::GitStatusSnapshot,
+    snap: &coding_assistant_engine::git_status::GitStatusSnapshot,
     workspace: &std::path::Path,
 ) -> Vec<WorkRow> {
     let probed_here = snap.probed_workspace.as_deref() == Some(workspace);
@@ -385,7 +385,7 @@ fn note_row(id: &str, text: &str) -> WorkRow {
     }
 }
 
-fn git_state_rows(snap: &codewhale_engine::git_status::GitStatusSnapshot) -> Vec<WorkRow> {
+fn git_state_rows(snap: &coding_assistant_engine::git_status::GitStatusSnapshot) -> Vec<WorkRow> {
     let mut out = Vec::new();
     let branch = match (snap.branch.as_deref(), snap.detached) {
         (Some(id), true) => format!("detached at {id}"),
@@ -574,7 +574,7 @@ pub(super) fn price_rows(app: &mut App) -> Vec<WorkRow> {
             agent: None,
         });
     }
-    if let Some(rate) = codewhale_engine::pricing::model_rate_label(
+    if let Some(rate) = coding_assistant_engine::pricing::model_rate_label(
         app.api_provider,
         &app.model,
         app.cost_display_currency(app.cost_currency),
@@ -597,7 +597,7 @@ pub(super) fn price_rows(app: &mut App) -> Vec<WorkRow> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::git_status::{
+    use coding_assistant_engine::git_status::{
         ChangeCounts, ChangedPath, GitStatusSnapshot, RecentCommit, WorktreeEntry,
     };
     use std::path::{Path, PathBuf};
@@ -606,7 +606,7 @@ mod tests {
     fn app() -> App {
         crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(PathBuf::from("/repo")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         )
     }
 
@@ -747,7 +747,7 @@ mod tests {
 
     #[test]
     fn git_more_means_unlisted_paths() {
-        use codewhale_engine::git_status::{MAX_CHANGED_PATHS, parse_porcelain_v2};
+        use coding_assistant_engine::git_status::{MAX_CHANGED_PATHS, parse_porcelain_v2};
         for count in [1, MAX_CHANGED_PATHS, MAX_CHANGED_PATHS + 1] {
             let mut raw = "# branch.head main\0".to_string();
             for index in 0..count {
@@ -775,7 +775,7 @@ mod tests {
 
     fn record_file(app: &mut App, id: &str, action: &str, path: &str, diff: Option<String>) {
         use crate::tui::tool_routing::{handle_tool_call_complete, handle_tool_call_started};
-        use codewhale_engine::tools::spec::ToolResult;
+        use coding_assistant_engine::tools::spec::ToolResult;
         let input = serde_json::json!({"action": action, "path": path, "content": "new"});
         handle_tool_call_started(app, id, "File", &input);
         let mut result = ToolResult::success("ok");
@@ -829,7 +829,7 @@ mod tests {
 
     #[test]
     fn failed_git_status_reports_the_error_in_the_view_and_composer() {
-        use codewhale_engine::git_status::{context_line, probe_status};
+        use coding_assistant_engine::git_status::{context_line, probe_status};
         let dir = tempfile::tempdir().unwrap();
         let workspace = dir.path();
         let init = std::process::Command::new("git")
@@ -860,7 +860,7 @@ mod tests {
     #[test]
     fn files_include_successful_writes_without_receipts() {
         use crate::tui::tool_routing::{handle_tool_call_complete, handle_tool_call_started};
-        use codewhale_engine::tools::spec::ToolResult;
+        use coding_assistant_engine::tools::spec::ToolResult;
         let mut app = app();
         for (id, action, path) in [("write", "write", "new.rs"), ("edit", "edit", "edited.rs")] {
             let input = serde_json::json!({"action": action, "path": path, "content": "new"});

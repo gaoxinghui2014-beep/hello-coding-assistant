@@ -11,7 +11,7 @@ use super::render::ReviewTextContext;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use codewhale_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
+use coding_assistant_command_contract::facets::{CommandPluginContext, CommandPresentationContext};
 
 use super::{escape_review_path, escape_review_text};
 use crate::commands::CommandResult;
@@ -90,7 +90,7 @@ fn review(plugin: &dyn CommandPluginContext, path: &str) -> CommandResult {
             "Native host code (JavaScript; runs in the experimental plugin host)",
             &preview.native_rows,
         );
-        if !codewhale_plugins::activation::extension_host_policy_enabled() {
+        if !coding_assistant_plugins::activation::extension_host_policy_enabled() {
             output.push_str(
                 "  Requires: [features] extension_host = true (off now, so this bundle cannot be enabled)\n",
             );

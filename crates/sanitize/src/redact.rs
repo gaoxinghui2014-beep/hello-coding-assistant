@@ -1,9 +1,9 @@
 //! Pure secret-redaction primitives (FEAT-025 D4).
 //!
-//! Relocated verbatim from `codewhale-config::persistence` so the portable
+//! Relocated verbatim from `coding-assistant-config::persistence` so the portable
 //! command sanitizer and the config diagnostic path share exactly one
 //! implementation. The algorithm, ordering, sensitive-key vocabulary, and
-//! byte-for-byte results are unchanged; `codewhale-config::persistence`
+//! byte-for-byte results are unchanged; `coding-assistant-config::persistence`
 //! re-exports these items to keep its public API stable.
 
 use std::sync::OnceLock;

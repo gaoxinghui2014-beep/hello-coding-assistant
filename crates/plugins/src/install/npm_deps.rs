@@ -8,13 +8,13 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use base64::Engine as _;
-use codewhale_net::guard::{GuardedGet, PrivateTargets};
-use codewhale_net::network_policy::{Decision, NetworkPolicy};
-use codewhale_skill_install::bounded_tar::{
+use coding_assistant_net::guard::{GuardedGet, PrivateTargets};
+use coding_assistant_net::network_policy::{Decision, NetworkPolicy};
+use coding_assistant_skill_install::bounded_tar::{
     entry_names_within_bound, map_stream_limit, open_bounded_tarball,
 };
-use codewhale_skill_install::install::is_safe_path;
-use codewhale_util::utils::read_response_body_capped;
+use coding_assistant_skill_install::install::is_safe_path;
+use coding_assistant_util::utils::read_response_body_capped;
 use regex::Regex;
 use semver::{Version, VersionReq};
 use serde::Deserialize;
@@ -515,7 +515,7 @@ async fn fetch_verified_tarball(
 }
 
 fn read_capped_scan_text(path: &Path, max_bytes: usize) -> Result<String> {
-    let file = codewhale_util::bundle_file::open_bundle_file(path)
+    let file = coding_assistant_util::bundle_file::open_bundle_file(path)
         .with_context(|| format!("failed to open DSH file `{}`", path.display()))?;
     let mut buf = Vec::new();
     let mut limited = std::io::Read::take(file, (max_bytes + 1) as u64);
@@ -566,7 +566,7 @@ fn has_clean_bundled_package_json(root: &Path, dep_name: &str) -> Result<bool> {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
             Err(err) => return Err(err.into()),
         };
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&meta) {
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta) {
             if idx == 0 {
                 return Ok(false);
             }
@@ -583,15 +583,15 @@ fn has_clean_bundled_package_json(root: &Path, dep_name: &str) -> Result<bool> {
     }
     let pkg_json = cur.join("package.json");
     if let Ok(meta) = fs::symlink_metadata(&pkg_json)
-        && codewhale_util::path_identity::metadata_is_link_or_reparse(&meta)
+        && coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta)
     {
         let Ok(target) = fs::canonicalize(&pkg_json) else {
             return Ok(false);
         };
         return Ok(target.starts_with(&canonical_root)
-            && codewhale_util::bundle_file::open_bundle_file(&target).is_ok());
+            && coding_assistant_util::bundle_file::open_bundle_file(&target).is_ok());
     }
-    Ok(codewhale_util::bundle_file::open_bundle_file(&pkg_json).is_ok())
+    Ok(coding_assistant_util::bundle_file::open_bundle_file(&pkg_json).is_ok())
 }
 
 struct ScanState<'a> {
@@ -610,7 +610,7 @@ fn scan_dir(cur: &Path, depth: usize, state: &mut ScanState<'_>) -> Result<()> {
     }
     if depth == 0 {
         let root_meta = fs::symlink_metadata(cur)?;
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&root_meta)
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&root_meta)
             || !root_meta.is_dir()
         {
             bail!("symlinks and reparse points are not permitted in DSH packages");
@@ -620,7 +620,7 @@ fn scan_dir(cur: &Path, depth: usize, state: &mut ScanState<'_>) -> Result<()> {
         let entry = entry?;
         let path = entry.path();
         let meta = fs::symlink_metadata(&path)?;
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&meta) {
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta) {
             bail!("symlinks and reparse points are not permitted in DSH packages");
         }
         let Ok(rel) = path.strip_prefix(state.base) else {
@@ -714,7 +714,7 @@ fn node_modules_has_symlinks(package_root: &Path) -> Result<bool> {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(err) => return Err(err.into()),
     };
-    if codewhale_util::path_identity::metadata_is_link_or_reparse(&meta) {
+    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta) {
         return Ok(true);
     }
     if !meta.is_dir() {
@@ -728,7 +728,7 @@ fn node_modules_has_symlinks(package_root: &Path) -> Result<bool> {
             let entry = entry?;
             let path = entry.path();
             let meta = fs::symlink_metadata(&path)?;
-            if codewhale_util::path_identity::metadata_is_link_or_reparse(&meta) {
+            if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta) {
                 return Ok(true);
             }
             if meta.is_dir() && walk(&path, depth + 1)? {
@@ -752,8 +752,8 @@ fn copy_regular_file(
         bail!("DSH package exceeds the {MAX_UNPACKED_FILES}-file budget");
     }
     let mut src_file = match canonical_root.filter(|root| src_path.starts_with(root)) {
-        Some(root) => codewhale_util::fs_confined::open_read(root, src_path)?,
-        None => codewhale_util::bundle_file::open_bundle_file(src_path)?,
+        Some(root) => coding_assistant_util::fs_confined::open_read(root, src_path)?,
+        None => coding_assistant_util::bundle_file::open_bundle_file(src_path)?,
     };
     let mut dst_file = fs::OpenOptions::new()
         .write(true)
@@ -785,7 +785,7 @@ fn copy_dir_no_symlinks(
     total_bytes: &mut u64,
 ) -> Result<()> {
     let root_meta = fs::symlink_metadata(src)?;
-    if codewhale_util::path_identity::metadata_is_link_or_reparse(&root_meta) || !root_meta.is_dir()
+    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&root_meta) || !root_meta.is_dir()
     {
         bail!("symlinks and reparse points are not permitted in DSH packages");
     }
@@ -825,7 +825,7 @@ fn copy_dir_inner(
         let name = entry.file_name();
         let dst_path = dst.join(&name);
         let meta = fs::symlink_metadata(&src_path)?;
-        let is_link = codewhale_util::path_identity::metadata_is_link_or_reparse(&meta);
+        let is_link = coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta);
         if is_link {
             if !in_node_modules {
                 bail!("symlinks and reparse points are not permitted in DSH packages");
@@ -1088,7 +1088,7 @@ pub(crate) fn maybe_stage_with_dependencies(
     }
     if materialize_only {
         let stage = tempfile::Builder::new()
-            .prefix("codewhale-dsh-npm-")
+            .prefix("coding-assistant-dsh-npm-")
             .tempdir()?;
         let mut file_count = 0usize;
         let mut total_bytes = 0u64;
@@ -1109,7 +1109,7 @@ pub(crate) fn maybe_stage_with_dependencies(
     let network = network.clone();
     std::thread::spawn(move || -> Result<Option<NpmStage>> {
         let stage = tempfile::Builder::new()
-            .prefix("codewhale-dsh-npm-")
+            .prefix("coding-assistant-dsh-npm-")
             .tempdir()?;
         let staged_root = stage.path().to_path_buf();
         let mut package_count = 0usize;

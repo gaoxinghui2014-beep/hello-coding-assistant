@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { FrameDecoder, encodeFrame, validateMessage } from '../dist/protocol.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-export const BUNDLE = join(here, '..', 'dist', 'codewhale-extension-host.mjs')
+export const BUNDLE = join(here, '..', 'dist', 'coding-assistant-extension-host.mjs')
 export const FIXTURES = join(here, '..', '..', 'tests', 'fixtures', 'extension_host')
 
 export function sha256File(path) {
@@ -58,7 +58,7 @@ export async function startHost({ admit, env, ownGroup = false, tier = 'plugin',
   const child = spawn(compiledHost ?? process.execPath, [...(compiledHost ? [] : [...HOST_ARGS, BUNDLE]), ...(tier === null ? [] : [`--tier=${tier}`])], {
     stdio: ['pipe', 'pipe', 'pipe'],
     cwd,
-    env: { ...process.env, ...HOST_ENV, ...env, ...(compiledHost ? { NODE_OPTIONS: '', BUN_OPTIONS: '', BUN_BE_BUN: '0', BUN_JSC_useShadowRealm: '0' } : {}), ...(ownGroup ? { CODEWHALE_HOST_PROCESS_GROUP: '1' } : {}) },
+    env: { ...process.env, ...HOST_ENV, ...env, ...(compiledHost ? { NODE_OPTIONS: '', BUN_OPTIONS: '', BUN_BE_BUN: '0', BUN_JSC_useShadowRealm: '0' } : {}), ...(ownGroup ? { CODING_ASSISTANT_HOST_PROCESS_GROUP: '1' } : {}) },
     detached: ownGroup,
   })
   const decoder = new FrameDecoder()

@@ -12,7 +12,7 @@
 //!    with **deny-wins precedence**: a host that matches an entry in `deny`
 //!    is denied even if it also matches `allow`.
 //! 3. [`NetworkAuditor`] — appends one plaintext line per outbound call to
-//!    `~/.codewhale/audit.log` in the format described below.
+//!    `~/.coding-assistant/audit.log` in the format described below.
 //!
 //! In addition, [`NetworkSessionCache`] holds in-process "approve once for
 //! this session" state for the `Prompt` flow, and [`NetworkDenied`] is the
@@ -36,10 +36,10 @@
 //! ```
 //!
 //! Plaintext, one line per call, appended to `<audit_path>` (defaults to
-//! `~/.codewhale/audit.log`). Best-effort: write failures are logged but do
+//! `~/.coding-assistant/audit.log`). Best-effort: write failures are logged but do
 //! not block the call.
 
-use codewhale_release::http_guard::{host_matches, normalize_host};
+use coding_assistant_release::http_guard::{host_matches, normalize_host};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::net::{IpAddr, Ipv4Addr};
@@ -183,8 +183,8 @@ impl From<Decision> for DecisionToml {
     }
 }
 
-impl From<codewhale_config::NetworkPolicyToml> for NetworkPolicy {
-    fn from(toml: codewhale_config::NetworkPolicyToml) -> Self {
+impl From<coding_assistant_config::NetworkPolicyToml> for NetworkPolicy {
+    fn from(toml: coding_assistant_config::NetworkPolicyToml) -> Self {
         Self {
             default: Decision::parse(&toml.default).into(),
             allow: toml.allow,
@@ -217,7 +217,7 @@ pub fn network_policy_from_document(path: &Path) -> Option<NetworkPolicy> {
 
     #[derive(Deserialize)]
     struct NetworkTable {
-        network: Option<codewhale_config::NetworkPolicyToml>,
+        network: Option<coding_assistant_config::NetworkPolicyToml>,
     }
 
     const MAX_POLICY_DOCUMENT_BYTES: u64 = 4 * 1024 * 1024;
@@ -431,14 +431,14 @@ impl NetworkAuditor {
     }
 
     /// Auditor pointing at the same `audit.log` every other audit event uses:
-    /// `$CODEWHALE_HOME/audit.log`, else `~/.codewhale/audit.log`. It used to
-    /// join `$HOME/.codewhale` itself, which ignored `CODEWHALE_HOME` and let
+    /// `$CODING_ASSISTANT_HOME/audit.log`, else `~/.coding-assistant/audit.log`. It used to
+    /// join `$HOME/.coding-assistant` itself, which ignored `CODING_ASSISTANT_HOME` and let
     /// test processes append to the developer's real log. Returns `None` if
-    /// no Codewhale home resolves.
+    /// no Coding Assistant home resolves.
     #[must_use]
     pub fn default_path(enabled: bool) -> Option<Self> {
         Some(Self::new(
-            codewhale_runtime::audit::audit_log_path()?,
+            coding_assistant_runtime::audit::audit_log_path()?,
             enabled,
         ))
     }
@@ -451,7 +451,7 @@ impl NetworkAuditor {
         }
         if let Err(err) = self.try_record(host, tool, decision_label) {
             // Routed through tracing so it lands in
-            // `~/.codewhale/logs/tui-YYYY-MM-DD.log` rather than the
+            // `~/.coding-assistant/logs/tui-YYYY-MM-DD.log` rather than the
             // alt-screen — see `runtime_log` for the scroll-demon
             // rationale.
             tracing::warn!(target: "network_policy", ?err, host, tool, "network audit write failed");
@@ -651,7 +651,7 @@ impl NetworkPolicyDecider {
     }
 
     /// Convenience: build a decider with default audit logging at
-    /// `~/.codewhale/audit.log`, if `policy.audit` is true.
+    /// `~/.coding-assistant/audit.log`, if `policy.audit` is true.
     #[must_use]
     pub fn with_default_audit(policy: NetworkPolicy) -> Self {
         let audit_enabled = policy.audit_enabled();
@@ -848,12 +848,12 @@ mod tests {
     }
 
     /// The network auditor writes to the one `audit.log` (which follows
-    /// `CODEWHALE_HOME`); it used to join `$HOME/.codewhale` itself.
+    /// `CODING_ASSISTANT_HOME`); it used to join `$HOME/.coding-assistant` itself.
     #[test]
     fn default_auditor_writes_to_the_shared_audit_log() {
         assert_eq!(
             NetworkAuditor::default_path(true).map(|auditor| auditor.path),
-            codewhale_runtime::audit::audit_log_path()
+            coding_assistant_runtime::audit::audit_log_path()
         );
     }
 

@@ -6,13 +6,13 @@
 //! tools, TUI surfaces, sub-agents, and the API. Plugin trust/enablement stays
 //! a separate bundle lifecycle gate.
 //!
-//! Storage shape (TOML at `~/.codewhale/skills_state.toml`, legacy `~/.deepseek/skills_state.toml`):
+//! Storage shape (TOML at `~/.coding-assistant/skills_state.toml`, legacy `~/.deepseek/skills_state.toml`):
 //!
 //! ```toml
 //! disabled = ["skill-name-1", "skill-name-2"]
 //! ```
 //!
-//! Reserved `!codewhale-skill-state:1:*` entries retain legacy vetoes and
+//! Reserved `!coding-assistant-skill-state:1:*` entries retain legacy vetoes and
 //! exact enables in that same set. The leading `!` cannot be a discovered
 //! skill name. v0.10.0 writers preserve these strings, unlike unknown TOML
 //! fields. This preserves new-reader policy through their serialization;
@@ -34,9 +34,9 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 const STATE_FILE_NAME: &str = "skills_state.toml";
-const MARKER_PREFIX: &str = "!codewhale-skill-state:";
-const ENABLED_PREFIX: &str = "!codewhale-skill-state:1:enabled:";
-const HISTORY_PREFIX: &str = "!codewhale-skill-state:1:history:";
+const MARKER_PREFIX: &str = "!coding-assistant-skill-state:";
+const ENABLED_PREFIX: &str = "!coding-assistant-skill-state:1:enabled:";
+const HISTORY_PREFIX: &str = "!coding-assistant-skill-state:1:history:";
 
 static SKILL_STATE_GENERATION: AtomicU64 = AtomicU64::new(0);
 
@@ -101,7 +101,7 @@ impl SkillStateStore {
     }
 
     /// Refresh the in-memory snapshot under the same shared lock used by
-    /// other Codewhale processes. Long-running Runtime API servers call this
+    /// other Coding Assistant processes. Long-running Runtime API servers call this
     /// before listing Skills so an external toggle becomes visible without a
     /// restart.
     pub fn refresh(&mut self) -> Result<()> {
@@ -183,8 +183,8 @@ impl SkillStateStore {
 fn default_state_path() -> Result<PathBuf> {
     // Listing, prompt construction, and doctor are read-only. The explicit
     // mutation path creates the parent from `persist` when needed.
-    Ok(codewhale_config::codewhale_home()
-        .context("could not resolve Codewhale state directory")?
+    Ok(coding_assistant_config::coding_assistant_home()
+        .context("could not resolve Coding Assistant state directory")?
         .join(STATE_FILE_NAME))
 }
 
@@ -233,7 +233,7 @@ fn persist_disabled(path: &Path, disabled: &BTreeSet<String>) -> Result<()> {
         disabled: disabled.iter().cloned().collect(),
     };
     let body = toml::to_string_pretty(&on_disk).context("serialize skill state")?;
-    codewhale_config::persistence::atomic_write(path, body.as_bytes())
+    coding_assistant_config::persistence::atomic_write(path, body.as_bytes())
         .with_context(|| format!("atomically persist skill state at {}", path.display()))
 }
 
@@ -467,10 +467,10 @@ mod tests {
         let path = dir.path().join(STATE_FILE_NAME);
         store.set_enabled("kept", false).unwrap();
         for marker in [
-            "!codewhale-skill-state:1:enabled:",
-            "!codewhale-skill-state:2:enabled:kept",
-            "!codewhale-skill-state:1:unknown:kept",
-            "!codewhale-skill-state:1:history:!codewhale-skill-state:1:enabled:kept",
+            "!coding-assistant-skill-state:1:enabled:",
+            "!coding-assistant-skill-state:2:enabled:kept",
+            "!coding-assistant-skill-state:1:unknown:kept",
+            "!coding-assistant-skill-state:1:history:!coding-assistant-skill-state:1:enabled:kept",
         ] {
             let bytes = format!("disabled = [\"{marker}\"]\n");
             fs::write(&path, &bytes).unwrap();
@@ -591,8 +591,8 @@ mod tests {
 
     #[test]
     fn cross_process_toggles_serialize_and_merge() {
-        const CHILD_PATH: &str = "CODEWHALE_TEST_SKILL_STATE_PATH";
-        const CHILD_NAME: &str = "CODEWHALE_TEST_SKILL_STATE_NAME";
+        const CHILD_PATH: &str = "CODING_ASSISTANT_TEST_SKILL_STATE_PATH";
+        const CHILD_NAME: &str = "CODING_ASSISTANT_TEST_SKILL_STATE_NAME";
         const TEST_NAME: &str = "skill_state::tests::cross_process_toggles_serialize_and_merge";
 
         if let (Some(path), Some(name)) =

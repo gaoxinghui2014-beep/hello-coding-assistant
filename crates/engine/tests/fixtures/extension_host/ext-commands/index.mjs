@@ -1,6 +1,6 @@
 // Slash commands for the extension-host tests: text, a submitted prompt, an
 // error, escape sequences in output, a wait that honours cancellation, and
-// both the Codewhale-native and the DSH-compatible registration shapes.
+// both the CodingAssistant-native and the DSH-compatible registration shapes.
 export const name = 'ext-commands'
 export const inject = ['commands']
 

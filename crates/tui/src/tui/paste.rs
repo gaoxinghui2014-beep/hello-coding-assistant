@@ -13,8 +13,8 @@ use super::app::{App, looks_like_slash_command_input};
 use super::clipboard::{ClipboardContent, ClipboardRead};
 use super::shell_key_routing::Focus;
 use super::views::ModalKind;
-use codewhale_localization::MessageId;
-use codewhale_tui_kit::paste_burst::CharDecision;
+use coding_assistant_localization::MessageId;
+use coding_assistant_tui_kit::paste_burst::CharDecision;
 
 /// Terminals known to deliver `Event::Paste` for a real paste.
 ///
@@ -196,11 +196,11 @@ pub(crate) enum PasteSource<'a> {
     /// bracketed paste even if the clipboard was empty"), which is the only
     /// signal a TUI gets that the person pasted.
     Terminal(&'a str),
-    /// Cmd/Ctrl+V reached Codewhale, or the mouse menu's Paste: read the
+    /// Cmd/Ctrl+V reached Coding Assistant, or the mouse menu's Paste: read the
     /// clipboard.
     Shortcut,
     /// Only the release of Ctrl+V arrived: the terminal took the chord and
-    /// delivers any text itself, so only an image is Codewhale's to attach.
+    /// delivers any text itself, so only an image is Coding Assistant's to attach.
     ReleaseOnly,
     /// Middle-click on the composer under X11/Wayland: `text` is the PRIMARY
     /// selection, inserted at the pointer's char index `position` and never
@@ -333,7 +333,7 @@ pub(crate) fn poll_pending_paste(app: &mut App) {
         }
         Err(_) => {
             tracing::warn!(
-                target: "codewhale_tui::clipboard",
+                target: "coding_assistant_tui::clipboard",
                 "clipboard read did not answer; abandoned"
             );
             app.pending_paste = None;
@@ -462,7 +462,7 @@ mod bracketed_paste_trust_tests {
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
@@ -893,7 +893,7 @@ mod tests {
         assert!(app.input.is_empty(), "paste remains buffered until idle");
         assert!(app.flush_paste_burst_if_due(
             t0 + Duration::from_millis(3)
-                + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
+                + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
         ));
         assert_eq!(app.input, "abc\n");
     }
@@ -991,7 +991,7 @@ mod tests {
         let last_char = t0 + Duration::from_millis(2);
         assert!(app.flush_paste_burst_if_due(
             last_char
-                + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
+                + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay()
         ));
         assert_eq!(app.input, "abc");
 
@@ -1027,7 +1027,7 @@ mod tests {
         assert!(app.input.is_empty(), "shortcut char stays buffered first");
         assert!(app.view_stack.is_empty(), "help modal must not open");
         assert!(app.flush_paste_burst_if_due(
-            t0 + codewhale_tui_kit::paste_burst::PasteBurst::recommended_flush_delay()
+            t0 + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_flush_delay()
         ));
         assert_eq!(app.input, "?");
     }
@@ -1057,7 +1057,7 @@ mod tests {
         // Past the active-flush delay so any buffered burst commits.
         let after = t0
             + Duration::from_millis(50 * 4)
-            + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay();
+            + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay();
         let _ = app.flush_paste_burst_if_due(after);
 
         assert_eq!(
@@ -1130,7 +1130,7 @@ mod tests {
 
     #[test]
     fn oversized_raw_and_bracketed_pastes_preserve_every_char_and_newline() {
-        use codewhale_tui_kit::paste_burst::{FlushResult, PasteBurst};
+        use coding_assistant_tui_kit::paste_burst::{FlushResult, PasteBurst};
 
         // The 31-byte line is deliberate. Chunk boundaries drift against the
         // 64 KiB cap instead of landing on it, so the "does this character
@@ -1218,7 +1218,7 @@ mod tests {
     /// to the next plain character, and an assertion placed between the two
     /// sees it. What was untestable was content equality, not the behaviour.
     fn feed_raw_paste(app: &mut App, payload: &str) {
-        use codewhale_tui_kit::paste_burst::{FlushResult, PasteBurst};
+        use coding_assistant_tui_kit::paste_burst::{FlushResult, PasteBurst};
 
         let probe_at = payload.chars().count() * 3 / 5;
         let mut now = Instant::now();
@@ -1356,7 +1356,7 @@ mod tests {
     /// no content assertion could see this site, which was wrong.
     #[test]
     fn pasted_newline_crossing_the_chunk_cap_flushes_immediately() {
-        // Mirrors `PASTE_BURST_MAX_BYTES`, which is private to `codewhale-tui-kit`.
+        // Mirrors `PASTE_BURST_MAX_BYTES`, which is private to `coding-assistant-tui-kit`.
         const CAP: usize = 64 * 1024;
 
         let mut app = test_app();
@@ -1427,8 +1427,8 @@ mod tests {
             assert!(handle_paste_burst_key(&mut app, &key, now));
         }
         let flush_at =
-            now + codewhale_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay();
-        if let codewhale_tui_kit::paste_burst::FlushResult::Paste(rest) =
+            now + coding_assistant_tui_kit::paste_burst::PasteBurst::recommended_active_flush_delay();
+        if let coding_assistant_tui_kit::paste_burst::FlushResult::Paste(rest) =
             app.paste_burst.flush_if_due(flush_at)
         {
             app.insert_str(&rest);

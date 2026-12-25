@@ -6,7 +6,7 @@
 //! Help lead with commands, while keyboard shortcuts lead with the key
 //! reference that the footer promises. The command list is sourced from
 //! [`crate::commands::command_infos()`] and the keybinding list from
-//! [`codewhale_engine::keybinding_table::KEYBINDINGS`] so neither can drift from the
+//! [`coding_assistant_engine::keybinding_table::KEYBINDINGS`] so neither can drift from the
 //! wired-up handlers.
 //!
 //! Keys: any printable character extends the filter, `Backspace` (or `Ctrl+H`)
@@ -38,10 +38,10 @@ use crate::tui::views::rounded::{
     pad_selected_line, render_rounded_footer, render_rounded_surface,
 };
 use crate::tui::views::{ActionHint, ModalKind, ModalView, ViewAction, render_panel_scroll_rail};
-use codewhale_engine::keybinding_table::KEYBINDINGS;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_engine::keybinding_table::KEYBINDINGS;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 
 mod keycaps;
 
@@ -201,8 +201,8 @@ impl HelpView {
             && app.viewport.ocean_caps.is_some_and(|caps| {
                 matches!(
                     caps.depth,
-                    codewhale_ratatui::color::ColorDepth::TrueColor
-                        | codewhale_ratatui::color::ColorDepth::Ansi256
+                    coding_assistant_ratatui::color::ColorDepth::TrueColor
+                        | coding_assistant_ratatui::color::ColorDepth::Ansi256
                 )
             });
         if shortcuts && app.focus() == crate::tui::shell_key_routing::Focus::Composer {
@@ -369,7 +369,7 @@ impl HelpView {
             .iter()
             .position(|candidate| self.focus.as_ref() == Some(candidate))
             .unwrap_or(0);
-        let next = codewhale_tui_kit::list_nav::wrap_index(pos, focusable.len(), delta);
+        let next = coding_assistant_tui_kit::list_nav::wrap_index(pos, focusable.len(), delta);
         self.set_focus(focusable[next].clone());
     }
 
@@ -502,7 +502,7 @@ impl HelpView {
         let entry = &self.entries[*self.filtered.get(*slot)?];
         (entry.binding.is_some()
             && entry.sub_rank
-                != codewhale_engine::keybinding_table::KeybindingSection::Pointer.rank()
+                != coding_assistant_engine::keybinding_table::KeybindingSection::Pointer.rank()
             && entry.label.split(" / ").any(keycaps::is_shortcut))
         .then_some(entry)
     }
@@ -620,7 +620,7 @@ fn build_entries(
 
     // Workspace commands (#3912). The registry was already consulted above to
     // suppress shadowed built-ins; until now it never contributed a row of its
-    // own, so `.codewhale/commands/*.md` authors could not find their own work
+    // own, so `.coding-assistant/commands/*.md` authors could not find their own work
     // in the surface that teaches the product. `hidden` entries stay out.
     for command in registry.iter().filter(|command| !command.hidden) {
         let label = format!("/{}", command.name);
@@ -841,14 +841,14 @@ fn group_label(entry: &HelpEntry, locale: Locale) -> String {
 
 fn keybinding_section_for_rank(
     rank: u8,
-) -> Option<codewhale_engine::keybinding_table::KeybindingSection> {
-    codewhale_engine::keybinding_table::KeybindingSection::ALL
+) -> Option<coding_assistant_engine::keybinding_table::KeybindingSection> {
+    coding_assistant_engine::keybinding_table::KeybindingSection::ALL
         .into_iter()
         .find(|section| section.rank() == rank)
 }
 
 fn default_collapsed(ordering: HelpOrdering) -> HashSet<String> {
-    use codewhale_engine::keybinding_table::KeybindingSection;
+    use coding_assistant_engine::keybinding_table::KeybindingSection;
     let kb_keys = KeybindingSection::ALL
         .into_iter()
         .map(|section| format!("kb:{}", section.rank()));
@@ -1396,7 +1396,7 @@ impl ModalView for HelpView {
                         let is_selected = self.focus.as_ref() == Some(&HelpHit::Entry(slot));
                         let cursor = format!(
                             "{} ",
-                            codewhale_tui_kit::glyphs::selection_marker(is_selected)
+                            coding_assistant_tui_kit::glyphs::selection_marker(is_selected)
                         );
                         let label_width = label_widths
                             .get(&group_key(entry))
@@ -1487,7 +1487,7 @@ mod tests {
         let workspace = tempfile::TempDir::new().unwrap();
         let mut app = App::new(
             crate::tui::test_support::test_tui_options(workspace.path()),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         app.onboarding = OnboardingState::None;
         app.launch.visible = false;
@@ -1562,7 +1562,7 @@ mod tests {
         // from the surface that teaches the product.
         let tmp = tempfile::TempDir::new().unwrap();
         crate::test_support::trust_workspace(tmp.path());
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
             commands_dir.join("shipit.md"),
@@ -2289,7 +2289,7 @@ mod tests {
     fn a_workspace_command_states_its_declared_usage() {
         let tmp = tempfile::TempDir::new().unwrap();
         crate::test_support::trust_workspace(tmp.path());
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
             commands_dir.join("shipit.md"),

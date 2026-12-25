@@ -4,17 +4,17 @@ use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use codewhale_engine::fleet::ledger::{
+use coding_assistant_engine::fleet::ledger::{
     FleetLedger, FleetLedgerState, FleetTaskLedgerStatus, fleet_ledger_path,
 };
-use codewhale_engine::session_manager::{SessionManager, SessionMetadata};
-use codewhale_engine::tools::subagent::{SubAgentResult, SubAgentStatus};
-use codewhale_palette as palette;
-use codewhale_protocol::fleet::FleetRunStatus;
-use codewhale_ratatui::{
+use coding_assistant_engine::session_manager::{SessionManager, SessionMetadata};
+use coding_assistant_engine::tools::subagent::{SubAgentResult, SubAgentStatus};
+use coding_assistant_palette as palette;
+use coding_assistant_protocol::fleet::FleetRunStatus;
+use coding_assistant_ratatui::{
     Caps, MeterSegment, Paint, Role, SegmentedMeter, State, StatusMark, Theme,
 };
-use codewhale_tui_kit::ui_text::{semantic_truncate, truncate_line_to_width};
+use coding_assistant_tui_kit::ui_text::{semantic_truncate, truncate_line_to_width};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{
     buffer::Buffer,
@@ -159,7 +159,7 @@ impl AgentBoardView {
 
         if let Ok(manager) = SessionManager::default_location()
             && let Ok((sessions, recovery_ids, _)) =
-                codewhale_engine::visible_sessions_with_recovery(&manager)
+                coding_assistant_engine::visible_sessions_with_recovery(&manager)
         {
             for metadata in sessions {
                 if metadata.archived {
@@ -1396,7 +1396,7 @@ pub(crate) fn item_from_workflow(workflow: &WorkflowPanel) -> BoardItem {
 }
 
 pub(crate) fn default_pin_store_path() -> Option<PathBuf> {
-    codewhale_paths::codewhale_home()
+    coding_assistant_paths::coding_assistant_home()
         .ok()
         .flatten()
         .map(|home| home.join("agent_board_pins.json"))

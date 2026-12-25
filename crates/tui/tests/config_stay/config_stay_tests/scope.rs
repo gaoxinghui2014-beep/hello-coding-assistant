@@ -2,13 +2,13 @@ use std::path::Path;
 
 use std::path::PathBuf;
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
-use codewhale_engine::provider_readiness::ResolvedProviderReadiness;
+use coding_assistant_engine::provider_readiness::ResolvedProviderReadiness;
 
-use codewhale_engine::provider_readiness::resolve_for_model;
+use coding_assistant_engine::provider_readiness::resolve_for_model;
 
 struct HomeGuard {
     prev_home: Option<std::ffi::OsString>,
@@ -20,12 +20,12 @@ impl Drop for HomeGuard {
         // SAFETY: serialised by lock_test_env held by the caller.
         unsafe {
             match &self.prev_home {
-                Some(v) => std::env::set_var("CODEWHALE_HOME", v),
-                None => std::env::remove_var("CODEWHALE_HOME"),
+                Some(v) => std::env::set_var("CODING_ASSISTANT_HOME", v),
+                None => std::env::remove_var("CODING_ASSISTANT_HOME"),
             }
             match &self.prev_config_path {
-                Some(v) => std::env::set_var("CODEWHALE_CONFIG_PATH", v),
-                None => std::env::remove_var("CODEWHALE_CONFIG_PATH"),
+                Some(v) => std::env::set_var("CODING_ASSISTANT_CONFIG_PATH", v),
+                None => std::env::remove_var("CODING_ASSISTANT_CONFIG_PATH"),
             }
         }
     }
@@ -36,11 +36,11 @@ impl Drop for HomeGuard {
 fn sealed_home() -> &'static Path {
     static HOME: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     HOME.get_or_init(|| {
-        let dir = crate::test_support::test_scratch_dir("codewhale-config-stay-home");
+        let dir = crate::test_support::test_scratch_dir("coding-assistant-config-stay-home");
         std::fs::create_dir_all(&dir).expect("temp home");
         // Seed the user-global config: DeepSeek is the authorized provider.
-        // The config lives at $CODEWHALE_HOME/config.toml (the primary path
-        // when CODEWHALE_HOME is explicit).
+        // The config lives at $CODING_ASSISTANT_HOME/config.toml (the primary path
+        // when CODING_ASSISTANT_HOME is explicit).
         std::fs::write(
             dir.join("config.toml"),
             r#"provider = "deepseek"
@@ -53,17 +53,17 @@ api_key = "sk-test-scope-deepseek"
     })
 }
 
-/// Point `CODEWHALE_HOME` at the sealed home (optionally also pinning
-/// `CODEWHALE_CONFIG_PATH`). Caller must hold `lock_test_env`.
+/// Point `CODING_ASSISTANT_HOME` at the sealed home (optionally also pinning
+/// `CODING_ASSISTANT_CONFIG_PATH`). Caller must hold `lock_test_env`.
 fn sealed_env(config_path: Option<&Path>) -> HomeGuard {
-    let prev_home = std::env::var_os("CODEWHALE_HOME");
-    let prev_config_path = std::env::var_os("CODEWHALE_CONFIG_PATH");
+    let prev_home = std::env::var_os("CODING_ASSISTANT_HOME");
+    let prev_config_path = std::env::var_os("CODING_ASSISTANT_CONFIG_PATH");
     // SAFETY: serialised by lock_test_env held by the caller.
     unsafe {
-        std::env::set_var("CODEWHALE_HOME", sealed_home());
+        std::env::set_var("CODING_ASSISTANT_HOME", sealed_home());
         match config_path {
-            Some(path) => std::env::set_var("CODEWHALE_CONFIG_PATH", path),
-            None => std::env::remove_var("CODEWHALE_CONFIG_PATH"),
+            Some(path) => std::env::set_var("CODING_ASSISTANT_CONFIG_PATH", path),
+            None => std::env::remove_var("CODING_ASSISTANT_CONFIG_PATH"),
         }
     }
     HomeGuard {
@@ -77,15 +77,15 @@ fn deepseek_readiness(config: &Config) -> ResolvedProviderReadiness {
         config,
         &(config).test_identity_for_kind(ProviderKind::Deepseek),
         "deepseek-v4-pro",
-        &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+        &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
     )
 }
 
 fn workspace_with_config(dir: &Path, provider: &str) -> PathBuf {
     let ws = dir.join(provider);
-    std::fs::create_dir_all(ws.join(".codewhale")).expect("workspace dir");
+    std::fs::create_dir_all(ws.join(".coding-assistant")).expect("workspace dir");
     std::fs::write(
-        ws.join(".codewhale").join("config.toml"),
+        ws.join(".coding-assistant").join("config.toml"),
         format!(
             r#"provider = "{provider}"
 
@@ -111,8 +111,8 @@ fn readiness_is_identical_across_unrelated_workspaces() {
     std::fs::create_dir_all(&ws_b).expect("ws b");
 
     // Same user-global home, two unrelated folders, no workspace overrides.
-    let config_a = codewhale_plugins::providers::load_config(None, None).expect("load from A");
-    let config_b = codewhale_plugins::providers::load_config(None, None).expect("load from B");
+    let config_a = coding_assistant_plugins::providers::load_config(None, None).expect("load from A");
+    let config_b = coding_assistant_plugins::providers::load_config(None, None).expect("load from B");
 
     let readiness_a = deepseek_readiness(&config_a);
     let readiness_b = deepseek_readiness(&config_b);
@@ -143,10 +143,10 @@ fn explicit_workspace_config_selects_its_route_without_locking_user_global() {
     let ws_a = workspace_with_config(base.path(), "zai");
     // The explicit config path is the workspace file — this is the
     // "launched from that folder with --config" shape.
-    let config_path = ws_a.join(".codewhale").join("config.toml");
+    let config_path = ws_a.join(".coding-assistant").join("config.toml");
     let _home = sealed_env(Some(&config_path));
 
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .expect("load workspace config");
     // The workspace selection IS honored for the session route.
     assert_eq!(
@@ -171,7 +171,7 @@ fn explicit_workspace_config_selects_its_route_without_locking_user_global() {
         &config,
         &(config).test_identity_for_kind(ProviderKind::Zai),
         "GLM-5.2",
-        &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+        &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
     );
     assert!(
         !zai.can_attempt(),
@@ -187,9 +187,9 @@ fn explicit_workspace_config_selects_its_route_without_locking_user_global() {
 
 fn write_nested_zai_config(base: &std::path::Path) -> std::path::PathBuf {
     let nested = base.join("parent-repo").join("nested-repo");
-    std::fs::create_dir_all(nested.join(".codewhale")).expect("nested dir");
+    std::fs::create_dir_all(nested.join(".coding-assistant")).expect("nested dir");
     std::fs::write(
-        nested.join(".codewhale").join("config.toml"),
+        nested.join(".coding-assistant").join("config.toml"),
         r#"provider = "zai"
 
 [providers.zai]
@@ -201,7 +201,7 @@ fn write_nested_zai_config(base: &std::path::Path) -> std::path::PathBuf {
 
 fn assert_user_global_survives_workspace(label: &str, config_path: std::path::PathBuf) {
     let _home = sealed_env(Some(&config_path));
-    let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+    let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
         .unwrap_or_else(|err| panic!("load from {label}: {err}"));
     let deepseek = deepseek_readiness(&config);
     assert!(
@@ -216,7 +216,7 @@ fn nested_repo_does_not_change_readiness() {
     let _lock = crate::test_support::lock_test_env();
     let base = tempfile::TempDir::new().expect("temp base");
     let nested = write_nested_zai_config(base.path());
-    assert_user_global_survives_workspace("nested", nested.join(".codewhale/config.toml"));
+    assert_user_global_survives_workspace("nested", nested.join(".coding-assistant/config.toml"));
 }
 
 #[cfg(unix)]
@@ -227,7 +227,7 @@ fn symlinked_worktree_does_not_change_readiness() {
     let nested = write_nested_zai_config(base.path());
     let symlinked = base.path().join("symlink-worktree");
     std::os::unix::fs::symlink(&nested, &symlinked).expect("symlink");
-    assert_user_global_survives_workspace("symlinked", symlinked.join(".codewhale/config.toml"));
+    assert_user_global_survives_workspace("symlinked", symlinked.join(".coding-assistant/config.toml"));
 }
 
 #[test]
@@ -235,13 +235,13 @@ fn unavailable_truly_means_unavailable_with_a_reason() {
     let _lock = crate::test_support::lock_test_env();
     let _home = sealed_env(None);
 
-    let config = codewhale_plugins::providers::load_config(None, None).expect("load config");
+    let config = coding_assistant_plugins::providers::load_config(None, None).expect("load config");
     // Moonshot has no key anywhere in the sealed fixtures.
     let moonshot = resolve_for_model(
         &config,
         &(config).test_identity_for_kind(ProviderKind::Moonshot),
         "kimi-k2.6",
-        &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+        &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
     );
     assert!(!moonshot.can_attempt());
     let reason = moonshot.blocked_reason().map(|r| r.into_owned());
@@ -265,7 +265,7 @@ fn repeated_readers_never_rewrite_configuration() {
     // would contend on the process-wide test env lock; the property under
     // test is that loading is side-effect-free, which a second load proves.)
     for _ in 0..2 {
-        let config = codewhale_plugins::providers::load_config(Some(config_path.clone()), None)
+        let config = coding_assistant_plugins::providers::load_config(Some(config_path.clone()), None)
             .expect("load");
         let readiness = deepseek_readiness(&config);
         assert!(readiness.can_attempt());
@@ -280,7 +280,7 @@ fn repeated_readers_never_rewrite_configuration() {
 /// Fleet selection files behave the same way as the config path above.
 #[test]
 fn workspace_fleet_selection_affects_only_that_workspace() {
-    use codewhale_engine::fleet::store::{
+    use coding_assistant_engine::fleet::store::{
         FleetFile, FleetScope, save_fleet, selected_fleet, set_selected,
     };
     let _lock = crate::test_support::lock_test_env();
@@ -288,9 +288,9 @@ fn workspace_fleet_selection_affects_only_that_workspace() {
     // the parallel personal-selection test's writes.
     let home = tempfile::TempDir::new().expect("temp home");
     std::fs::create_dir_all(home.path().join("fleets")).expect("fleets dir");
-    let prev = std::env::var_os("CODEWHALE_HOME");
+    let prev = std::env::var_os("CODING_ASSISTANT_HOME");
     // SAFETY: serialised by lock_test_env.
-    unsafe { std::env::set_var("CODEWHALE_HOME", home.path()) };
+    unsafe { std::env::set_var("CODING_ASSISTANT_HOME", home.path()) };
 
     let base = tempfile::TempDir::new().expect("temp base");
     let ws_a = base.path().join("ws-a");
@@ -318,14 +318,14 @@ fn workspace_fleet_selection_affects_only_that_workspace() {
     let sel = selected_fleet(&ws_a).expect("selected in A");
     assert_eq!(sel.scope, FleetScope::Personal);
     assert!(
-        !ws_a.join(".codewhale/fleets/team-a.toml").exists(),
+        !ws_a.join(".coding-assistant/fleets/team-a.toml").exists(),
         "a workspace selection must not copy the fleet file"
     );
     // SAFETY: serialised by lock_test_env.
     unsafe {
         match prev {
-            Some(v) => std::env::set_var("CODEWHALE_HOME", v),
-            None => std::env::remove_var("CODEWHALE_HOME"),
+            Some(v) => std::env::set_var("CODING_ASSISTANT_HOME", v),
+            None => std::env::remove_var("CODING_ASSISTANT_HOME"),
         }
     }
 }
@@ -334,16 +334,16 @@ fn workspace_fleet_selection_affects_only_that_workspace() {
 /// same sealed home still resolves the selection.
 #[test]
 fn personal_fleet_selection_persists_across_restart() {
-    use codewhale_engine::fleet::store::{
+    use coding_assistant_engine::fleet::store::{
         FleetFile, FleetScope, save_fleet, selected_fleet, set_selected,
     };
     let _lock = crate::test_support::lock_test_env();
     // Fresh personal home per test (see the workspace-selection test).
     let home = tempfile::TempDir::new().expect("temp home");
     std::fs::create_dir_all(home.path().join("fleets")).expect("fleets dir");
-    let prev = std::env::var_os("CODEWHALE_HOME");
+    let prev = std::env::var_os("CODING_ASSISTANT_HOME");
     // SAFETY: serialised by lock_test_env.
-    unsafe { std::env::set_var("CODEWHALE_HOME", home.path()) };
+    unsafe { std::env::set_var("CODING_ASSISTANT_HOME", home.path()) };
 
     let ws = tempfile::TempDir::new().expect("temp ws");
     let fleet = FleetFile::new("My Default".to_string(), None).expect("fleet");
@@ -357,8 +357,8 @@ fn personal_fleet_selection_persists_across_restart() {
     // SAFETY: serialised by lock_test_env.
     unsafe {
         match prev {
-            Some(v) => std::env::set_var("CODEWHALE_HOME", v),
-            None => std::env::remove_var("CODEWHALE_HOME"),
+            Some(v) => std::env::set_var("CODING_ASSISTANT_HOME", v),
+            None => std::env::remove_var("CODING_ASSISTANT_HOME"),
         }
     }
 }

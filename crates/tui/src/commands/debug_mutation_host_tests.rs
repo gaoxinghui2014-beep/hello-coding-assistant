@@ -56,9 +56,9 @@ fn retry(app: &mut App) -> CommandResult {
 }
 use crate::tui::app::{App, AppAction, TuiOptions};
 use crate::tui::history::HistoryCell;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, Tool};
-use codewhale_runtime::config::Config;
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, Tool};
+use coding_assistant_runtime::config::Config;
 use std::path::PathBuf;
 
 pub(in crate::commands) fn create_test_app() -> App {
@@ -67,9 +67,9 @@ pub(in crate::commands) fn create_test_app() -> App {
         ..crate::tui::test_support::test_tui_options(PathBuf::from("/tmp/test-workspace"))
     };
     let mut app = App::new(options, &Config::default());
-    app.ui_locale = codewhale_localization::Locale::En;
-    app.cost_currency = codewhale_config::pricing::CostCurrency::Usd;
-    app.api_provider = codewhale_config::ProviderKind::Deepseek;
+    app.ui_locale = coding_assistant_localization::Locale::En;
+    app.cost_currency = coding_assistant_config::pricing::CostCurrency::Usd;
+    app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
     app
 }
 
@@ -472,7 +472,7 @@ fn test_undo_reports_that_files_were_not_reverted_when_the_repo_is_unavailable()
 
 struct UndoFixture {
     workspace: PathBuf,
-    repo: codewhale_snapshot::SnapshotRepo,
+    repo: coding_assistant_snapshot::SnapshotRepo,
     _home: crate::test_support::SealedHome,
     _tmp: tempfile::TempDir,
 }
@@ -483,7 +483,7 @@ impl UndoFixture {
         let home = crate::test_support::SealedHome::at(tmp.path());
         let workspace = tmp.path().join("ws");
         std::fs::create_dir_all(&workspace).unwrap();
-        let repo = codewhale_snapshot::SnapshotRepo::open_or_init(&workspace).unwrap();
+        let repo = coding_assistant_snapshot::SnapshotRepo::open_or_init(&workspace).unwrap();
         Self {
             workspace,
             repo,
@@ -515,7 +515,7 @@ impl UndoFixture {
         complete: bool,
     ) -> Vec<Message> {
         self.snapshot(
-            &codewhale_engine::core::turn::format_snapshot_label("pre-turn", seq, Some(prompt)),
+            &coding_assistant_engine::core::turn::format_snapshot_label("pre-turn", seq, Some(prompt)),
             session,
         );
         let mut messages = vec![Message {
@@ -545,7 +545,7 @@ impl UndoFixture {
         }
         if complete {
             self.snapshot(
-                &codewhale_engine::core::turn::format_snapshot_label(
+                &coding_assistant_engine::core::turn::format_snapshot_label(
                     "post-turn",
                     seq,
                     Some(prompt),
@@ -1025,11 +1025,11 @@ fn undo_matches_unique_truncated_and_multiline_prompt_snippets() {
         push_recorded_turn(&mut app, first);
         push_recorded_turn(&mut app, second);
         app.session_turn_outcomes = vec![
-            codewhale_engine::session_manager::SavedTurnOutcome::failed(
+            coding_assistant_engine::session_manager::SavedTurnOutcome::failed(
                 "first failure",
                 first_count,
             ),
-            codewhale_engine::session_manager::SavedTurnOutcome::failed("second failure", total),
+            coding_assistant_engine::session_manager::SavedTurnOutcome::failed("second failure", total),
         ];
         let result = patch_undo(&mut app);
         assert!(!result.is_error, "{:?}", result.message);
@@ -1076,7 +1076,7 @@ fn undo_refuses_missing_or_legacy_execution_identity_for_multipart_requests() {
                 }
             } else {
                 ContentBlock::ImageUrl {
-                    image_url: codewhale_models::ImageUrlContent {
+                    image_url: coding_assistant_models::ImageUrlContent {
                         url: "data:image/png;base64,AAAA".into(),
                     },
                 }
@@ -1236,7 +1236,7 @@ fn patch_undo_restores_turns_a_fork_inherited() {
     let messages = fx.record_turn("source", 1, "edit a.txt", &[("a.txt", "a1")], true);
     let fork = |created_at: chrono::DateTime<chrono::Utc>| {
         let mut app = fx.app("fork");
-        let mut metadata = codewhale_engine::session_manager::create_saved_session(
+        let mut metadata = coding_assistant_engine::session_manager::create_saved_session(
             &[],
             "model",
             &fx.workspace,
@@ -1266,8 +1266,8 @@ fn patch_undo_waits_for_a_pending_post_turn_snapshot() {
     let fx = UndoFixture::new();
     fx.write("a.txt", "a0");
     let messages = fx.record_turn("s1", 1, "edit a.txt", &[("a.txt", "a1")], false);
-    let pending = codewhale_snapshot::PendingPostTurnSnapshot::reserve();
-    let repo = codewhale_snapshot::SnapshotRepo::open_or_init(&fx.workspace).unwrap();
+    let pending = coding_assistant_snapshot::PendingPostTurnSnapshot::reserve();
+    let repo = coding_assistant_snapshot::SnapshotRepo::open_or_init(&fx.workspace).unwrap();
     let writer = std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(500));
         let taken = repo
@@ -1458,11 +1458,11 @@ fn receipts_command_is_registered_and_reads_the_transcript() {
 
 #[test]
 fn whole_debug_registry_matches_portable_inventory_and_exact_host_authority() {
-    use codewhale_command_contract::handler::{
+    use coding_assistant_command_contract::handler::{
         CommandCapabilities as Caps, CommandHandler, ContextParts,
     };
     let mut app = create_test_app();
-    let portable = codewhale_commands::debug::portable_handlers();
+    let portable = coding_assistant_commands::debug::portable_handlers();
     assert_eq!(portable.len(), 14);
     for (info, portable_handler) in portable {
         for spelling in std::iter::once(info.name).chain(info.aliases.iter().copied()) {

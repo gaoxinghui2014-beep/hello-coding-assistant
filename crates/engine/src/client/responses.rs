@@ -1,8 +1,8 @@
 //! OpenAI Responses API bridge for the OpenAI Codex / ChatGPT provider.
 //!
-//! Implements a dedicated Responses API client that maps CodeWhale's internal
+//! Implements a dedicated Responses API client that maps Coding Assistant's internal
 //! message/tool types to the Responses wire format and parses streaming SSE
-//! events back into CodeWhale's `StreamEvent` / `MessageResponse` types.
+//! events back into Coding Assistant's `StreamEvent` / `MessageResponse` types.
 //!
 //! This is intentionally separate from the Chat Completions path
 //! (`client/chat.rs`) to avoid protocol hacks.
@@ -11,8 +11,8 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
 use crate::llm_client::StreamEventBox;
-use codewhale_config::ProviderKind;
-use codewhale_config::responses_dialect::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::responses_dialect::{
     AudioUsageFieldPolicy, CacheUsageFieldPolicy, CompletionPolicy, DoneMarkerPolicy,
     EncryptedReasoningReplayPolicy, IncludePolicy, IncompleteResponsePolicy, InstructionsPlacement,
     MalformedEventPolicy, OutputTokenFieldPolicy, ParallelToolCallPolicy,
@@ -20,17 +20,17 @@ use codewhale_config::responses_dialect::{
     ReasoningUsageFieldPolicy, ResponsesDialectProfile, SamplingPolicy, StorePolicy,
     SystemRoleReplayPolicy, ToolEnvelopePolicy,
 };
-use codewhale_models::tool_projection::{
+use coding_assistant_models::tool_projection::{
     RouteToolProjection, ToolSchemaProjection, description_with_constraint_note, forced_tool_name,
     project_tool_schema,
 };
-use codewhale_models::{
+use coding_assistant_models::{
     ContentBlock, ContentBlockStart, Delta, MessageDelta, MessageRequest, MessageResponse,
     OpaqueReasoningState, StreamEvent, Tool, Usage,
 };
-use codewhale_runtime::logging;
+use coding_assistant_runtime::logging;
 
-use super::CodewhaleClient;
+use super::CodingAssistantClient;
 use super::chat::REASONING_REPLAY_PLACEHOLDER;
 use super::deepseek_tools::{
     deepseek_web_tool_kind, validate_and_apply_safety_check_and_title,
@@ -62,7 +62,7 @@ fn profile_for_provider(provider: ProviderKind) -> &'static ResponsesDialectProf
         ProviderKind::Deepseek => "deepseek_stateless_plain_reasoning",
         _ => "standard",
     };
-    codewhale_config::responses_dialect::profile(profile_id)
+    coding_assistant_config::responses_dialect::profile(profile_id)
         .unwrap_or_else(|| panic!("responses profile {profile_id}"))
 }
 
@@ -161,7 +161,7 @@ pub(super) fn build_responses_wire_body(
     if request
         .messages
         .iter()
-        .any(|m| m.role == codewhale_models::Role::LatestReminder)
+        .any(|m| m.role == coding_assistant_models::Role::LatestReminder)
     {
         bail!("latest_reminder is not supported in the Responses API");
     }
@@ -251,7 +251,7 @@ pub(super) fn build_responses_wire_body(
                         );
                     };
                     json!([{ "type": "namespace", "name": namespace,
-                        "description": "Codewhale tools running under the user's local permissions.",
+                        "description": "Coding Assistant tools running under the user's local permissions.",
                         "tools": responses_tools }])
                 }
                 ToolEnvelopePolicy::NamespaceWrapped | ToolEnvelopePolicy::FunctionArray => {
@@ -295,7 +295,7 @@ pub(super) fn build_responses_wire_body(
     Ok((body, omitted_tool_names))
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     /// Handle a streaming Responses request for the resolved provider route.
     pub(super) async fn handle_responses_stream(
         &self,
@@ -310,7 +310,7 @@ impl CodewhaleClient {
                 self.api_provider.as_str()
             );
         };
-        let Some(profile) = codewhale_config::responses_dialect::profile(profile_id.as_str())
+        let Some(profile) = coding_assistant_config::responses_dialect::profile(profile_id.as_str())
         else {
             bail!(
                 "responses profile {} is not in the dialect table",
@@ -554,7 +554,7 @@ impl CodewhaleClient {
                                                 && item.get("namespace").and_then(Value::as_str)
                                                     != Some(namespace)
                                             {
-                                                yield Err(LlmError::ParseError("ChatGPT returned a function outside the Codewhale tool namespace".into()).into());
+                                                yield Err(LlmError::ParseError("ChatGPT returned a function outside the Coding Assistant tool namespace".into()).into());
                                                 return;
                                             }
                                             let call_id = item
@@ -984,7 +984,7 @@ impl CodewhaleClient {
         .map_err(|_| {
             let error = LlmError::Timeout(budget);
             if !self.isolated_request_state {
-                codewhale_runtime::retry_status::failed(error.to_string());
+                coding_assistant_runtime::retry_status::failed(error.to_string());
             }
             error
         })?
@@ -1251,7 +1251,7 @@ impl CodewhaleClient {
 
 pub(super) fn responses_tool_output(content: &str, content_blocks: Option<&[Value]>) -> Value {
     let (image, omitted) = crate::image_attach::provider_tool_result_image_refs(content_blocks);
-    let content = codewhale_models::image_window::tool_result_text_with_omission(content, omitted);
+    let content = coding_assistant_models::image_window::tool_result_text_with_omission(content, omitted);
     let Some((mime_type, data)) = image else {
         return json!(content);
     };
@@ -1267,7 +1267,7 @@ pub(super) fn responses_tool_output(content: &str, content_blocks: Option<&[Valu
     json!(output)
 }
 
-/// Convert Codewhale messages to Responses API input items.
+/// Convert Coding Assistant messages to Responses API input items.
 pub(super) fn convert_messages_to_responses_input(
     request: &MessageRequest,
     profile: &ResponsesDialectProfile,
@@ -1414,7 +1414,7 @@ pub(super) fn convert_messages_to_responses_input(
                             let text = if placement == RolePlacement::InterruptedAssistant {
                                 format!(
                                     "{}{}",
-                                    codewhale_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX,
+                                    coding_assistant_models::INTERRUPTED_ASSISTANT_CONTEXT_PREFIX,
                                     text
                                 )
                             } else {

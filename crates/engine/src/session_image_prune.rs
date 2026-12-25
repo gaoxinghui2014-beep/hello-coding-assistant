@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::session_secret_scrub::{directory_entries, entry_has_type};
 
-pub const PRUNE_IMAGES_COMMAND: &str = "codewhale sessions prune-images";
+pub const PRUNE_IMAGES_COMMAND: &str = "coding-assistant sessions prune-images";
 
 const NAME_PREFIX: &[u8] = b"clipboard-";
 const NAME_SUFFIX: &[u8] = b".png";

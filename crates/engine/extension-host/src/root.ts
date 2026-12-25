@@ -62,7 +62,7 @@ import {
 } from './shims/commands.ts'
 
 /** Context key carrying the owner record; inherited by every nested fiber. */
-export const OWNER = Symbol.for('codewhale.extension-host.owner')
+export const OWNER = Symbol.for('coding-assistant.extension-host.owner')
 
 const CORDIS_SERVICES = new Set(compatibility.provided_services.cordis)
 const CREATOR_SERVICES = new Set(['pluginManager', 'sandboxPolicy', 'approval'])
@@ -266,7 +266,7 @@ export class HostRoot {
         const hostShim = shim !== undefined && !shimsProvided.has(name) && value instanceof (shim as any)
         const reviewedPreset = name === 'agentPresets' && value !== null && typeof value === 'object' && (value as any)[REVIEWED_AGENT_PRESETS_BRAND] === true
         if (!hostShim && !reviewedPreset) {
-          throw new Error(`plugin may not provide core service \`${name}\`: the Codewhale core owns it`)
+          throw new Error(`plugin may not provide core service \`${name}\`: the Coding Assistant core owns it`)
         }
         if (hostShim) shimsProvided.add(name)
       }
@@ -327,7 +327,7 @@ export class HostRoot {
         const owner: OwnerRecord | undefined = ctx[OWNER]
         if (!owner) throw new Error('tools.register called outside a plugin owner')
         if (options !== undefined && (!options || typeof options !== 'object' || Array.isArray(options) || Reflect.ownKeys(options).length !== 0)) {
-          throw new TypeError(`tools.register options are unsupported by the Codewhale DSH ${compatibility.target_dsh_version} definition adapter`)
+          throw new TypeError(`tools.register options are unsupported by the Coding Assistant DSH ${compatibility.target_dsh_version} definition adapter`)
         }
         validateDefinition(definition)
         return ctx.effect(() => host.addTool(owner, definition), `tools.register(${JSON.stringify(definition.name)})`)

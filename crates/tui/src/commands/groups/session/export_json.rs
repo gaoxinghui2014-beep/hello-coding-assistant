@@ -9,18 +9,18 @@
 
 use std::collections::HashMap;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     ConversationExportProjection, ExportBlock, ExportMessage, ExportTurnOutcome, HistoryEntry,
     TranscriptProjection,
 };
-use codewhale_sanitize::sanitize::{
+use coding_assistant_sanitize::sanitize::{
     is_internal_role, redact_json, redact_url_for_display, sanitize_text,
 };
 use serde_json::{Value, json};
 
 use super::export::{OMISSION_NOTE, format_export_time, tool_names};
 
-const FORMAT_NAME: &str = "codewhale-conversation-export";
+const FORMAT_NAME: &str = "coding-assistant-conversation-export";
 const FORMAT_VERSION: u32 = 1;
 
 pub(super) fn render(projection: ConversationExportProjection) -> String {
@@ -54,7 +54,7 @@ pub(super) fn render(projection: ConversationExportProjection) -> String {
         "format": FORMAT_NAME,
         "format_version": FORMAT_VERSION,
         "generator": {
-            "name": "codewhale",
+            "name": "coding-assistant",
             "version": env!("CARGO_PKG_VERSION"),
         },
         "exported_at": format_export_time(metadata.exported_at_unix),

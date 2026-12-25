@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for app-server-smoke.sh: drive it against a fake `codewhale` binary so
+# Tests for app-server-smoke.sh: drive it against a fake `coding-assistant` binary so
 # the stdio-probe assertions, auth-list matrix parser, cheap-model mapping, and
 # secret redaction are all exercised without a real build or any model tokens.
 
@@ -13,12 +13,12 @@ FAILED=0
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-FAKE="$WORK/codewhale"
+FAKE="$WORK/coding-assistant"
 cat >"$FAKE" <<'FAKE_EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" == "app-server" ]]; then
-    [[ "$HOME" == "$CODEWHALE_HOME" && -d "$HOME" && -z "${OPENAI_API_KEY:-}" ]] || exit 4
+    [[ "$HOME" == "$CODING_ASSISTANT_HOME" && -d "$HOME" && -z "${OPENAI_API_KEY:-}" ]] || exit 4
     if [[ -f "$(dirname "$0")/stall" ]]; then
         sleep 30
     fi

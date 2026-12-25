@@ -1,12 +1,12 @@
 //! One `/memory` surface for the authoritative native store. Never edits the
 //! old Markdown anchor or reports an index-cache deletion as memory erasure.
 use crate::commands::CommandResult;
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandMemoryContext, MemoryDeleteScope, MemoryGetOutcome, MemoryImportOutcome,
     MemoryRememberTarget,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 use std::path::Path;
 const HELP: &str = "Memory is reviewed context, not another instruction layer.\n\n/memory [status|path|search <query>|get <numeric-id>|remember [global|workspace] <note>|import|export|reindex|clear <scope> --confirm|help]\n\nThe `native` prefix is a compatibility alias. `show` shows store status.\nCaptures, including legacy # entry points, become candidates; review in Context Lens.\nCorrect, approve, pin and exclude through Context Lens or the operator CLI.\n`clear` scopes: global, workspace, all. Confirmation removes tracked revision families and dependent checkpoints. Backups, exports and previously sent model context are not erased.\nThe database is authoritative. Never open it in a text editor or delete it as a cache.";
 fn split(input: &str) -> (&str, &str) {

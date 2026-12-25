@@ -539,7 +539,7 @@ export function approvalCardCopy(approval) {
   if (summary) {
     return { lead: summary, detail: description && description !== summary ? description : "" };
   }
-  if (!description) return { lead: "Codewhale is waiting for permission.", detail: "" };
+  if (!description) return { lead: "Coding Assistant is waiting for permission.", detail: "" };
   const sentence = description.match(/^[\s\S]*?[.!?](?=\s|$)/);
   let lead = sentence ? sentence[0] : description;
   if (lead.length > 160) lead = `${lead.slice(0, 159).trimEnd()}…`;
@@ -579,7 +579,7 @@ export function headerTitleFor({ thread, summary, target, peek }) {
 }
 
 export function createWebSessionFetch({ location, history, storage, fetch }) {
-  const key = "codewhale_web_request_proof";
+  const key = "coding_assistant_web_request_proof";
   const fragmentProof = new URLSearchParams(location.hash.slice(1)).get("p");
   if (fragmentProof) history.replaceState(null, "", location.pathname + location.search);
   let proof = fragmentProof || "";
@@ -590,7 +590,7 @@ export function createWebSessionFetch({ location, history, storage, fetch }) {
   }
   return (path, options = {}) => {
     const headers = new Headers(options.headers || {});
-    headers.set("x-codewhale-web-request", proof);
+    headers.set("x-coding-assistant-web-request", proof);
     if (options.body != null && !headers.has("content-type")) {
       headers.set("content-type", "application/json");
     }
@@ -636,7 +636,7 @@ export function createStreamConnector({
     };
     let ticket;
     try {
-      ({ stream_ticket: ticket } = await api("/__codewhale/web/stream-ticket", { method: "POST" }));
+      ({ stream_ticket: ticket } = await api("/__coding-assistant/web/stream-ticket", { method: "POST" }));
     } catch (error) {
       if (!isCurrent()) return;
       showStatus(error.message);
@@ -1187,7 +1187,7 @@ function startBrowserClient() {
         // The status line is enough when the response is not JSON.
       }
       if (response.status === 401) {
-        message = "This browser session is not authenticated. Restart `codewhale web` to open a fresh one-time session.";
+        message = "This browser session is not authenticated. Restart `coding-assistant web` to open a fresh one-time session.";
       }
       throw Object.assign(new Error(message), { status: response.status });
     }
@@ -1404,7 +1404,7 @@ function startBrowserClient() {
     for (const entry of peek.entries || []) {
       const row = element("div", `peek-entry peek-${entry.kind}`);
       if (entry.kind !== "tool") {
-        row.append(element("span", "peek-kind", entry.kind === "assistant" ? "Codewhale" : entry.kind === "user" ? "You" : entry.kind));
+        row.append(element("span", "peek-kind", entry.kind === "assistant" ? "CodingAssistant" : entry.kind === "user" ? "You" : entry.kind));
       }
       // `element()` assigns via textContent. Peek text is recorded user/model
       // content and must never reach an HTML sink; this is the XSS boundary.
@@ -1651,7 +1651,7 @@ function startBrowserClient() {
     const empty = element("div", "empty-state");
     const mark = document.createElement("img");
     mark.className = "empty-mark";
-    mark.src = "/assets/codewhale-192.png";
+    mark.src = "/assets/coding-assistant-192.png";
     mark.alt = "";
     empty.append(mark);
     empty.append(element("h2", "", title));
@@ -1701,7 +1701,7 @@ function startBrowserClient() {
     if (item.kind === "user_message" || item.kind === "agent_message") {
       const role = item.kind === "user_message" ? "user" : "agent";
       card.className = `message ${role} ${item.status === "in_progress" ? "in-progress" : ""}`.trim();
-      setTextIfChanged(card.querySelector('[data-item-part="label"]'), role === "user" ? "You" : "Codewhale");
+      setTextIfChanged(card.querySelector('[data-item-part="label"]'), role === "user" ? "You" : "CodingAssistant");
       setTextIfChanged(card.querySelector('[data-item-part="body"]'), detail);
       return true;
     }
@@ -1915,7 +1915,7 @@ function startBrowserClient() {
     card.setAttribute("role", "group");
     card.setAttribute("aria-labelledby", titleId);
     card.append(element("p", "eyebrow", "Input required"));
-    const title = element("h2", "", "Codewhale has a question");
+    const title = element("h2", "", "Coding Assistant has a question");
     title.id = titleId;
     card.append(title);
     const questions = Array.isArray(envelope.request?.questions) ? envelope.request.questions : [];
@@ -2516,9 +2516,9 @@ export function modeLabel(mode) {
 
 export function formatRuntimeProvenance(runtimeInfo) {
   const version = String(
-    runtimeInfo?.codewhale_version || runtimeInfo?.version || "",
+    runtimeInfo?.coding_assistant_version || runtimeInfo?.version || "",
   ).trim() || "version unknown";
-  const commit = String(runtimeInfo?.codewhale_commit || "").trim();
+  const commit = String(runtimeInfo?.coding_assistant_commit || "").trim();
   const source = /^[0-9a-f]{40}$/i.test(commit)
     ? commit.slice(0, 12)
     : "source unknown";

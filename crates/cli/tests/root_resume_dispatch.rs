@@ -1,4 +1,4 @@
-//! `codewhale --resume <id>`, `--resume=<id>`, `-r <id>` and `--session-id <id>`
+//! `coding-assistant --resume <id>`, `--resume=<id>`, `-r <id>` and `--session-id <id>`
 //! are root dispatcher flags (the operations runbook advertises the first)
 //! that forward to the in-process TUI's `--resume`. They used to be swallowed
 //! by the trailing prompt positional and forwarded as `--prompt "--resume
@@ -16,11 +16,11 @@ use std::process::{Command, Stdio};
 
 use tempfile::TempDir;
 
-fn codewhale_binary() -> PathBuf {
-    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_codewhale").filter(|v| !v.is_empty()) {
+fn coding_assistant_binary() -> PathBuf {
+    if let Some(path) = std::env::var_os("CARGO_BIN_EXE_coding-assistant").filter(|v| !v.is_empty()) {
         return PathBuf::from(path);
     }
-    if let Some(path) = option_env!("CARGO_BIN_EXE_codewhale") {
+    if let Some(path) = option_env!("CARGO_BIN_EXE_coding-assistant") {
         return PathBuf::from(path);
     }
     let mut path = std::env::current_exe().expect("current test executable path");
@@ -28,21 +28,21 @@ fn codewhale_binary() -> PathBuf {
     if path.ends_with("deps") {
         path.pop();
     }
-    path.push(format!("codewhale{}", std::env::consts::EXE_SUFFIX));
+    path.push(format!("coding-assistant{}", std::env::consts::EXE_SUFFIX));
     path
 }
 
-fn isolated_command(home: &Path, codewhale_home: &Path, workspace: &Path) -> Command {
-    let mut command = Command::new(codewhale_binary());
+fn isolated_command(home: &Path, coding_assistant_home: &Path, workspace: &Path) -> Command {
+    let mut command = Command::new(coding_assistant_binary());
     command
         .env_clear()
         .env("HOME", home)
         .env("USERPROFILE", home)
-        .env("CODEWHALE_HOME", codewhale_home)
-        .env("CODEWHALE_SECRET_BACKEND", "file")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_TELEMETRY", "0")
+        .env("CODING_ASSISTANT_HOME", coding_assistant_home)
+        .env("CODING_ASSISTANT_SECRET_BACKEND", "file")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_TELEMETRY", "0")
         .env("NO_COLOR", "1")
         .current_dir(workspace)
         .stdin(Stdio::null())
@@ -64,17 +64,17 @@ fn root_session_flags_reach_the_tui_launch_contract_without_touching_state() {
     ] {
         let fixture = TempDir::new().expect("fixture root");
         let home = fixture.path().join("sealed-home");
-        let codewhale_home = fixture.path().join("sealed-codewhale-home");
+        let coding_assistant_home = fixture.path().join("sealed-coding-assistant-home");
         let workspace = fixture.path().join("workspace with spaces");
         std::fs::create_dir_all(&home).expect("home");
         std::fs::create_dir_all(&workspace).expect("workspace");
 
-        let output = isolated_command(&home, &codewhale_home, &workspace)
+        let output = isolated_command(&home, &coding_assistant_home, &workspace)
             .arg("--workspace")
             .arg(&workspace)
             .args(argv)
             .output()
-            .expect("run codewhale");
+            .expect("run coding-assistant");
         let stderr = String::from_utf8_lossy(&output.stderr);
         let stdout = String::from_utf8_lossy(&output.stdout);
 
@@ -99,7 +99,7 @@ fn root_session_flags_reach_the_tui_launch_contract_without_touching_state() {
             !stderr.contains("Recovered interrupted session"),
             "{argv:?} must not consume a checkpoint when the TUI cannot start:\n{stderr}"
         );
-        let sessions_dir = codewhale_home.join("sessions");
+        let sessions_dir = coding_assistant_home.join("sessions");
         let persisted: Vec<_> = std::fs::read_dir(&sessions_dir)
             .into_iter()
             .flatten()

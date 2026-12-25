@@ -11,7 +11,7 @@
 use anyhow::{Context, Result, anyhow};
 use base64::Engine as _;
 #[cfg(unix)]
-use codewhale_runtime::process_tree::wait_leader_exit_until;
+use coding_assistant_runtime::process_tree::wait_leader_exit_until;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -62,9 +62,9 @@ use crate::work_graph::{
     EvidenceKind, EvidenceRef, OperationIntent, OperationOwnerSnapshot, OwnerState,
     SharedWorkRuntime,
 };
-use codewhale_agent_contract::worker_profile::ShellPolicy;
-use codewhale_runtime::child_env;
-use codewhale_sandbox::{
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_runtime::child_env;
+use coding_assistant_sandbox::{
     CommandSpec, ExecEnv, SandboxManager, SandboxPolicy as ExecutionSandboxPolicy, SandboxType,
 };
 use git_reads::{
@@ -81,8 +81,8 @@ use output::{
     tail_from_bytes, tail_text, take_delta_from_buffer,
 };
 
-const READONLY_ENV_MARKER: &str = "CODEWHALE_INTERNAL_READONLY_ARGV";
-const GIT_HARDENING_ENV_MARKER: &str = "CODEWHALE_INTERNAL_GIT_HARDENING";
+const READONLY_ENV_MARKER: &str = "CODING_ASSISTANT_INTERNAL_READONLY_ARGV";
+const GIT_HARDENING_ENV_MARKER: &str = "CODING_ASSISTANT_INTERNAL_GIT_HARDENING";
 
 #[derive(Clone, Copy)]
 pub(super) enum ReadonlyCommandHardening<'a> {
@@ -94,11 +94,11 @@ pub(super) enum ReadonlyCommandHardening<'a> {
     },
     GitReadScript(&'a str),
 }
-pub const AGENT_PROJECT_ENV: &str = "CODEWHALE_AGENT_PROJECT";
-pub const AGENT_POSTURE_ENV: &str = "CODEWHALE_AGENT_POSTURE";
-pub const AGENT_THREAD_ID_ENV: &str = "CODEWHALE_AGENT_THREAD_ID";
-pub const AGENT_TURN_ID_ENV: &str = "CODEWHALE_AGENT_TURN_ID";
-pub const AGENT_TOOL_CALL_ID_ENV: &str = "CODEWHALE_AGENT_TOOL_CALL_ID";
+pub const AGENT_PROJECT_ENV: &str = "CODING_ASSISTANT_AGENT_PROJECT";
+pub const AGENT_POSTURE_ENV: &str = "CODING_ASSISTANT_AGENT_POSTURE";
+pub const AGENT_THREAD_ID_ENV: &str = "CODING_ASSISTANT_AGENT_THREAD_ID";
+pub const AGENT_TURN_ID_ENV: &str = "CODING_ASSISTANT_AGENT_TURN_ID";
+pub const AGENT_TOOL_CALL_ID_ENV: &str = "CODING_ASSISTANT_AGENT_TOOL_CALL_ID";
 
 pub fn insert_agent_mark_env(
     env: &mut std::collections::HashMap<String, String>,
@@ -108,7 +108,7 @@ pub fn insert_agent_mark_env(
         AGENT_PROJECT_ENV.to_string(),
         context.workspace.to_string_lossy().into_owned(),
     );
-    if context.approval_mode == codewhale_execpolicy::ApprovalMode::Auto {
+    if context.approval_mode == coding_assistant_execpolicy::ApprovalMode::Auto {
         env.insert(AGENT_POSTURE_ENV.to_string(), "auto_review".to_string());
         let thread_id = context.state_namespace.trim();
         if !thread_id.is_empty() {
@@ -174,7 +174,7 @@ pub fn abort_pending_persistent_process_groups_for_exit() {
         if let Ok(process_group_id) = i32::try_from(process_group_id) {
             // SAFETY: the id was captured from a child spawned with
             // `process_group(0)`. A negative pid targets that child's process
-            // group, never Codewhale's own group.
+            // group, never Coding Assistant's own group.
             unsafe {
                 libc::kill(-process_group_id, libc::SIGKILL);
             }
@@ -507,7 +507,7 @@ impl ShellCompletionEvidence {
         }
 
         let mut payload = serde_json::json!({
-            "schema": "codewhale.shell_completion.evidence.v1",
+            "schema": "coding-assistant.shell_completion.evidence.v1",
             "task_id": self.event.task_id,
             "command": self.event.command,
             "status": format!("{:?}", self.event.status),
@@ -847,7 +847,7 @@ fn watch_process_group_for_parent_death(
     cmd.args([
         "-c",
         PROCESS_GROUP_WATCHER_SCRIPT,
-        "codewhale-bg-watch",
+        "coding-assistant-bg-watch",
         &process_group_id.to_string(),
     ])
     .stdin(Stdio::from(reader))
@@ -1114,7 +1114,7 @@ impl ShellChild {
         #[cfg(unix)]
         match self {
             Self::Process(child) => {
-                match codewhale_runtime::process_tree::leader_exited_unreaped(child.id()) {
+                match coding_assistant_runtime::process_tree::leader_exited_unreaped(child.id()) {
                     Ok(false) => return Ok(None),
                     Ok(true) => {
                         let _ = kill_child_process_group(child);
@@ -1523,7 +1523,7 @@ pub struct BackgroundShell {
     /// small-contract-compatible accumulator while persisting the complete output.
     bounded_output: Option<Arc<Mutex<BoundedOutputAccumulator>>>,
     heavy_permit: Option<HeavyCommandPermit>,
-    scratch: Option<codewhale_sandbox::ScratchDir>,
+    scratch: Option<coding_assistant_sandbox::ScratchDir>,
     stdout_cursor: usize,
     stderr_cursor: usize,
     /// Per-stream decode state: buffers an incomplete trailing UTF-8 sequence
@@ -2171,7 +2171,7 @@ impl BackgroundShell {
     }
 
     fn publish_raw_output(&self) -> Result<Option<PersistedShellArtifact>> {
-        if !codewhale_runtime::artifacts::is_valid_session_id(&self.owner_session_id) {
+        if !coding_assistant_runtime::artifacts::is_valid_session_id(&self.owner_session_id) {
             return Ok(None);
         }
         let mut stdout = self.stdout_buffer.lock().unwrap_or_else(|e| e.into_inner());
@@ -2751,7 +2751,7 @@ impl ShellManager {
 
     /// Set user-configured bwrap mount extensions (#5410): extra read-only
     /// roots and writable device nodes such as `/dev/null`.
-    pub fn set_bwrap_extensions(&mut self, extensions: codewhale_sandbox::BwrapMountExtensions) {
+    pub fn set_bwrap_extensions(&mut self, extensions: coding_assistant_sandbox::BwrapMountExtensions) {
         self.sandbox_manager.set_bwrap_extensions(extensions);
     }
 
@@ -3062,7 +3062,7 @@ impl ShellManager {
         timeout_bounds_ms: (u64, u64),
     ) -> Result<ShellResult> {
         // Log execution via ShellDispatcher when SHELL_DISPATCHER_LOG is set.
-        codewhale_sandbox::shell_dispatcher::ShellDispatcher::log_exec(command);
+        coding_assistant_sandbox::shell_dispatcher::ShellDispatcher::log_exec(command);
 
         let work_dir = working_dir.map_or_else(|| self.default_workspace.clone(), PathBuf::from);
         validate_shell_working_dir(&work_dir, working_dir.is_none()).map_err(|error| {
@@ -3213,11 +3213,11 @@ impl ShellManager {
         policy_override: Option<ExecutionSandboxPolicy>,
         extra_env: HashMap<String, String>,
     ) -> Result<ShellResult> {
-        codewhale_sandbox::shell_dispatcher::ShellDispatcher::log_exec(command);
+        coding_assistant_sandbox::shell_dispatcher::ShellDispatcher::log_exec(command);
 
         // A new Unix process group that inherits the terminal is not its
         // foreground owner. Letting it read stdin triggers SIGTTIN; sharing
-        // Codewhale's group instead would make cooked-mode Ctrl+C terminate
+        // Coding Assistant's group instead would make cooked-mode Ctrl+C terminate
         // both parent and child. Until this path owns a complete POSIX job-
         // control lease, fail closed before spawning. Persistent PTY tools
         // already provide a safe interactive lane without taking over the
@@ -3264,7 +3264,7 @@ impl ShellManager {
         let args = exec_env.args();
 
         let mut cmd = Command::new(program);
-        codewhale_util::utils::suppress_console_window(&mut cmd);
+        coding_assistant_util::utils::suppress_console_window(&mut cmd);
         push_shell_args(&mut cmd, program, args);
         cmd.current_dir(working_dir)
             .stdout(Stdio::piped())
@@ -3285,9 +3285,9 @@ impl ShellManager {
 
         // Leave raw mode before spawn; the guard restores it only if raw mode
         // was active on entry (issue #1690).
-        let _raw_mode = codewhale_runtime::host_terminal::suspend_raw_mode();
+        let _raw_mode = coding_assistant_runtime::host_terminal::suspend_raw_mode();
 
-        let (mut child, tree) = codewhale_runtime::process_tree::spawn_contained_std(&mut cmd)
+        let (mut child, tree) = coding_assistant_runtime::process_tree::spawn_contained_std(&mut cmd)
             .with_context(|| format!("Failed to execute: {original_command}"))?;
 
         let run = (|| -> Result<_> {
@@ -3386,7 +3386,7 @@ impl ShellManager {
         let args = exec_env.args();
 
         let mut cmd = Command::new(program);
-        codewhale_util::utils::suppress_console_window(&mut cmd);
+        coding_assistant_util::utils::suppress_console_window(&mut cmd);
         push_shell_args(&mut cmd, program, args);
         cmd.current_dir(working_dir)
             .stdin(Stdio::inherit())
@@ -3400,7 +3400,7 @@ impl ShellManager {
 
         // Leave raw mode before spawn; the guard restores it only if raw mode
         // was active on entry (issue #1690).
-        let _raw_mode = codewhale_runtime::host_terminal::suspend_raw_mode();
+        let _raw_mode = coding_assistant_runtime::host_terminal::suspend_raw_mode();
 
         child_env::apply_to_command(&mut cmd, child_env::string_map_env(&exec_env.env));
 
@@ -3520,7 +3520,7 @@ impl ShellManager {
 
         let spool = !small_contract_mode
             && !persist_pending
-            && codewhale_runtime::artifacts::is_valid_session_id(&owner_session_id);
+            && coding_assistant_runtime::artifacts::is_valid_session_id(&owner_session_id);
         let stdout_buffer = RawOutputBuffer::for_job(
             if small_contract_mode {
                 RAW_STREAM_SETTLED_TAIL_BYTES
@@ -3536,12 +3536,12 @@ impl ShellManager {
         };
         let bounded_output =
             small_contract_mode.then(|| {
-                let session_artifact = codewhale_runtime::artifacts::is_valid_session_id(
+                let session_artifact = coding_assistant_runtime::artifacts::is_valid_session_id(
                     &owner_session_id,
                 )
                 .then(|| SessionArtifactSpec {
                     session_id: owner_session_id.clone(),
-                    artifact_id: codewhale_runtime::artifacts::artifact_id_for_tool_call(&task_id),
+                    artifact_id: coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&task_id),
                 });
                 Arc::new(Mutex::new(BoundedOutputAccumulator::new_in(
                     self.output_spill_dir.as_deref(),
@@ -3615,7 +3615,7 @@ impl ShellManager {
             }
         } else if persist_pending {
             let mut cmd = Command::new(program);
-            codewhale_util::utils::suppress_console_window(&mut cmd);
+            coding_assistant_util::utils::suppress_console_window(&mut cmd);
             push_shell_args(&mut cmd, program, args);
             cmd.current_dir(working_dir)
                 .stdin(Stdio::null())
@@ -3645,7 +3645,7 @@ impl ShellManager {
             )
         } else {
             let mut cmd = Command::new(program);
-            codewhale_util::utils::suppress_console_window(&mut cmd);
+            coding_assistant_util::utils::suppress_console_window(&mut cmd);
             push_shell_args(&mut cmd, program, args);
             cmd.current_dir(working_dir).stdin(Stdio::piped());
             let combined_reader = if small_contract_mode {
@@ -4317,7 +4317,7 @@ impl ShellManager {
         Ok(results)
     }
 
-    /// Transfer every still-running `persist:true` process out of Codewhale's
+    /// Transfer every still-running `persist:true` process out of Coding Assistant's
     /// ownership. This is called only by the real headless exec host after the
     /// enclosing turn has completed successfully.
     #[cfg(unix)]
@@ -4910,19 +4910,19 @@ use crate::tools::spec::{
     optional_bool, optional_str, optional_u64, required_str, type_mismatch,
 };
 use async_trait::async_trait;
-use codewhale_execpolicy::command_safety::{
+use coding_assistant_execpolicy::command_safety::{
     NetworkRead, ReadonlyRejection, SafetyAnalysis, SafetyLevel, agent_readonly_verdict,
     analyze_command, extract_primary_command, is_parallel_readonly_command,
     normalize_windows_command_paths, readonly_network_reads, split_leading_cd,
 };
-use codewhale_execpolicy::toml_rules::{ExecPolicyConfig, RuleDecision};
-use codewhale_runtime::features::Feature;
+use coding_assistant_execpolicy::toml_rules::{ExecPolicyConfig, RuleDecision};
+use coding_assistant_runtime::features::Feature;
 use serde_json::json;
 
 /// The TOML execpolicy file lives in the user config home; the rule engine
-/// itself is `codewhale_execpolicy::toml_rules`.
+/// itself is `coding_assistant_execpolicy::toml_rules`.
 fn default_execpolicy_path() -> Option<std::path::PathBuf> {
-    codewhale_paths::user_home().map(|home| home.join(".deepseek").join("execpolicy.toml"))
+    coding_assistant_paths::user_home().map(|home| home.join(".deepseek").join("execpolicy.toml"))
 }
 
 fn load_default_policy() -> anyhow::Result<Option<ExecPolicyConfig>> {
@@ -5323,7 +5323,7 @@ fn readonly_denied_hint_for_os(
     {
         return None;
     }
-    if result.sandbox_denied && codewhale_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
+    if result.sandbox_denied && coding_assistant_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
         return None;
     }
     let output = format!("{}\n{}", result.stdout, result.stderr).to_ascii_lowercase();
@@ -5351,7 +5351,7 @@ fn readonly_denied_hint_for_os(
 }
 
 fn readonly_offline_network_hint(command: &str, result: &ShellResult) -> Option<&'static str> {
-    if result.sandbox_denied && codewhale_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
+    if result.sandbox_denied && coding_assistant_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
         return None;
     }
     let output = format!("{}\n{}", result.stdout, result.stderr).to_ascii_lowercase();
@@ -5370,7 +5370,7 @@ fn shell_network_restricted_hint<'a>(
     command: &str,
     result: &ShellResult,
 ) -> Option<&'a str> {
-    if result.sandbox_denied && codewhale_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
+    if result.sandbox_denied && coding_assistant_sandbox::bwrap_setup_failure(&result.stderr).is_some() {
         return None;
     }
     let hint = context.shell_network_denied_hint.as_deref()?;
@@ -5396,7 +5396,7 @@ fn shell_sandbox_denied_hint(context: &ToolContext, result: &ShellResult) -> Opt
     if !result.sandbox_denied {
         return None;
     }
-    if let Some(error) = codewhale_sandbox::bwrap_setup_failure(&result.stderr) {
+    if let Some(error) = coding_assistant_sandbox::bwrap_setup_failure(&result.stderr) {
         return Some(format!(
             "The Linux sandbox (bubblewrap) could not be set up, so this command did not run and nothing ran outside the sandbox: {error}. Every sandboxed command fails the same way until the cause it names is fixed or removed, or `prefer_bwrap = false` is set to run without the OS sandbox. [sandbox: Ask-only escalation — to run only this command without the sandbox, retry it once with sandbox_permissions \"danger-full-access\" + justification; the approval prompt asks the user]"
         ));
@@ -5480,7 +5480,7 @@ fn enforce_readonly_network_reads(command: &str, context: &ToolContext) -> Resul
         let lone = agent_readonly_verdict(command).is_ok_and(|segments| segments.len() == 1);
         reads.retain(|read| lone && *read == NetworkRead::GitHub);
     }
-    use codewhale_net::network_policy::Decision;
+    use coding_assistant_net::network_policy::Decision;
     for read in reads {
         let host = read.host();
         match decider.evaluate(host, "Bash") {
@@ -5586,15 +5586,15 @@ pub fn sandboxed_runner_command(
             .map_err(|error| ToolError::permission_denied(error.to_string()))?;
     }
     let mut cmd = tokio::process::Command::new(exec_env.program());
-    codewhale_util::utils::suppress_tokio_console_window(&mut cmd);
+    coding_assistant_util::utils::suppress_tokio_console_window(&mut cmd);
     cmd.args(exec_env.args())
         .current_dir(&exec_env.cwd)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
     // Workspace code never inherits parent credentials.
-    codewhale_runtime::child_env::apply_to_tokio_command(
+    coding_assistant_runtime::child_env::apply_to_tokio_command(
         &mut cmd,
-        codewhale_runtime::child_env::string_map_env(&exec_env.env),
+        coding_assistant_runtime::child_env::string_map_env(&exec_env.env),
     );
     Ok(cmd)
 }
@@ -5614,7 +5614,7 @@ fn require_native_readonly_execution(exec_env: &ExecEnv) -> Result<()> {
 /// `exec_shell_input_is_parallel_readonly` with the agent-posture classifier:
 /// same input-shape restrictions (run action only, no background/tty/stdin),
 /// but commands are judged by
-/// [`codewhale_execpolicy::command_safety::agent_readonly_verdict`] so
+/// [`coding_assistant_execpolicy::command_safety::agent_readonly_verdict`] so
 /// `ShellPolicy::ReadOnly` agents keep a usable inspection surface
 /// (pipelines and chains of reads, globs, `git -C`, `find`, `sed -n`,
 /// `npm view`). Callers pass input already through [`normalize_readonly_cd`].
@@ -5699,7 +5699,7 @@ pub fn readonly_enforced_lane_available(context: &ToolContext) -> bool {
 }
 
 pub fn readonly_lane_network_access(context: &ToolContext) -> bool {
-    (context.auto_approve || context.approval_mode == codewhale_execpolicy::ApprovalMode::Bypass)
+    (context.auto_approve || context.approval_mode == coding_assistant_execpolicy::ApprovalMode::Bypass)
         && context
             .elevated_sandbox_policy
             .as_ref()
@@ -5809,9 +5809,9 @@ fn readonly_command_needs_shell(command: &str) -> bool {
 }
 
 fn hardened_readonly_script(command: &str, workspace: &std::path::Path) -> Result<String> {
-    use codewhale_sandbox::shell_dispatcher::ShellKind;
+    use coding_assistant_sandbox::shell_dispatcher::ShellKind;
     // POSIX quoting must never be passed to a different command interpreter.
-    let supported = match codewhale_sandbox::shell_dispatcher::global_dispatcher().kind() {
+    let supported = match coding_assistant_sandbox::shell_dispatcher::global_dispatcher().kind() {
         ShellKind::Bash => true,
         ShellKind::Custom { binary, .. } => matches!(
             std::path::Path::new(binary)
@@ -6304,7 +6304,7 @@ async fn execute_foreground_via_background(
             && !rewritten_argv
             && !spawned.sandboxed
             && !spawned.sandbox_denied
-            && !codewhale_sandbox::shell_dispatcher::global_dispatcher()
+            && !coding_assistant_sandbox::shell_dispatcher::global_dispatcher()
                 .kind()
                 .is_powershell()
         {
@@ -6675,7 +6675,7 @@ pub(crate) fn completed_bash_artifact_handle<'a>(
             .as_str()
             .is_some_and(|path| {
                 Path::new(path)
-                    == codewhale_runtime::artifacts::session_artifact_relative_path(handle)
+                    == coding_assistant_runtime::artifacts::session_artifact_relative_path(handle)
             })
         && metadata["artifact_origin_tool_call_id"].as_str() == Some(tool_id)
         && metadata["artifact_session_id"].as_str() == Some(session_id)
@@ -6719,7 +6719,7 @@ fn stamp_persisted_shell_artifact_metadata(
     };
     let absolute = serde_json::Value::String(artifact.absolute_path.display().to_string());
     let relative =
-        codewhale_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path);
+        coding_assistant_runtime::artifacts::format_artifact_relative_path(&artifact.relative_path);
     let mut preview: String = preview_source.chars().take(200).collect();
     if preview_source.chars().count() > 200 {
         preview.push_str("...");
@@ -7402,7 +7402,7 @@ impl ToolSpec for BashTool {
         // `action` as absent and fell through to the branch that runs
         // arbitrary code: `Bash{action: 3, command: "…"}` executed the
         // command. Every sibling family refuses a non-string action
-        // (`codewhale_tools::required_action`), and `Bash` cannot be the
+        // (`coding_assistant_tools::required_action`), and `Bash` cannot be the
         // lenient one. `optional_str` is the type-strictness lane's extractor:
         // absent or `null` takes the documented `run` default, anything else
         // is a `type_mismatch` naming the field and the type it needed.
@@ -7688,11 +7688,11 @@ impl ToolSpec for BashTool {
                 .with_tool_name("exec_shell")
                 .with_tool_args(&input);
             let executor = Arc::clone(hook_executor);
-            let policy = codewhale_plugins::activation::extension_host_policy_enabled();
+            let policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
             #[cfg(any(test, feature = "test-support"))]
             let env_scope = crate::test_support::env_scope_ticket();
             tokio::task::spawn_blocking(move || {
-                let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
+                let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
                 #[cfg(any(test, feature = "test-support"))]
                 let _env_scope = crate::test_support::join_env_scope(env_scope);
                 executor.collect_shell_env(&hook_ctx)
@@ -7980,8 +7980,8 @@ impl ToolSpec for BashTool {
         // registered it would only ride along in tool metadata, which the
         // Runtime API persists and emits for every call.
         let wants_receipt = context.runtime.hook_executor.as_ref().is_some_and(|hooks| {
-            hooks.has_hooks_for_event(codewhale_config::hooks::HookEvent::ToolCallAfter)
-                || hooks.has_hooks_for_event(codewhale_config::hooks::HookEvent::OnError)
+            hooks.has_hooks_for_event(coding_assistant_config::hooks::HookEvent::ToolCallAfter)
+                || hooks.has_hooks_for_event(coding_assistant_config::hooks::HookEvent::OnError)
         });
         let result = if interactive {
             let mut manager = context
@@ -8202,7 +8202,7 @@ impl ToolSpec for BashTool {
                     }
                 } else if persist && result.status == ShellStatus::Running {
                     format!(
-                        "Persistent service staged: {task_id_str}. Probe readiness with a separate command. Codewhale will transfer ownership only if this exec finishes successfully."
+                        "Persistent service staged: {task_id_str}. Probe readiness with a separate command. Coding Assistant will transfer ownership only if this exec finishes successfully."
                     )
                 } else if result.status == ShellStatus::Running {
                     let completion_contract = if context.owner_agent_id.is_some() {
@@ -8233,7 +8233,7 @@ impl ToolSpec for BashTool {
                         )
                     } else {
                         format!(
-                            "Background task started: {task_id_str}\n\nReturns immediately; {completion_contract} Codewhale terminates this task when the session exits. If a service must survive a successful headless exec, start it with background=true and persist=true. Keep working; call `task_shell_wait` directly with task_id=\"{task_id_str}\" at a true dependency to block until completion or timeout. Do not sleep-poll with bash."
+                            "Background task started: {task_id_str}\n\nReturns immediately; {completion_contract} Coding Assistant terminates this task when the session exits. If a service must survive a successful headless exec, start it with background=true and persist=true. Keep working; call `task_shell_wait` directly with task_id=\"{task_id_str}\" at a true dependency to block until completion or timeout. Do not sleep-poll with bash."
                         )
                     }
                 } else if result.status == ShellStatus::Killed && was_cancelled {

@@ -19,14 +19,14 @@
 //! - **Drafting is not ratifying.** The caller shows the rendered preview and
 //!   still requires the explicit ratify keypress before anything persists.
 
-use codewhale_config::{UntrustedDraftParse, UserConstitution, user_constitution::MAX_NOTES_LEN};
+use coding_assistant_config::{UntrustedDraftParse, UserConstitution, user_constitution::MAX_NOTES_LEN};
 
-use codewhale_engine::llm_client::LlmClient;
-use codewhale_localization::Locale;
-use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
+use coding_assistant_engine::llm_client::LlmClient;
+use coding_assistant_localization::Locale;
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
 
 use super::{GuidedConstitutionDraft, autonomy_label};
-use codewhale_models::Role;
+use coding_assistant_models::Role;
 
 /// Output budget for the one-shot draft. Roomy enough for a full constitution
 /// (bounds cap the persisted form far below this), small enough to be a real
@@ -38,7 +38,7 @@ pub(crate) const DRAFT_MAX_TOKENS: u32 = 1600;
 /// tests can pin the guardrails.
 fn drafting_system_prompt() -> String {
     concat!(
-        "You are helping a new Codewhale user draft their user constitution: durable, ",
+        "You are helping a new Coding Assistant user draft their user constitution: durable, ",
         "advisory standing preferences for how an AI coding agent should work with them ",
         "across all their projects.\n\n",
         "Return ONLY one JSON object — no markdown fences, no commentary — with exactly ",
@@ -180,10 +180,10 @@ pub(crate) async fn draft_constitution_with_model<C: LlmClient>(
         .create_message(request)
         .await
         .map_err(|err| format!("request failed: {err:#}"))?;
-    if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+    if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
         return Err(format!(
             "the draft reply was incomplete (provider stop reason `{}`)",
-            codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+            coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
         ));
     }
     let text = draft_response_text(&response.content);
@@ -199,10 +199,10 @@ pub(crate) async fn draft_constitution_with_model<C: LlmClient>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::AutonomyPreference;
-    use codewhale_config::user_constitution::MAX_NOTES_LEN;
-    use codewhale_engine::llm_client::mock::MockLlmClient;
-    use codewhale_models::{MessageResponse, Usage};
+    use coding_assistant_config::AutonomyPreference;
+    use coding_assistant_config::user_constitution::MAX_NOTES_LEN;
+    use coding_assistant_engine::llm_client::mock::MockLlmClient;
+    use coding_assistant_models::{MessageResponse, Usage};
 
     fn text_response(text: &str) -> MessageResponse {
         MessageResponse {

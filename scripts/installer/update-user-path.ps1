@@ -246,7 +246,7 @@ function Assert-RegistrationValue {
     if ($MayBeMissing -and ($null -eq $Key -or $Key.GetValueNames() -notcontains $Name)) { return }
     if ($Key.GetValueKind($Name) -ne [Microsoft.Win32.RegistryValueKind]::String -or
         -not [string]::Equals($Key.GetValue($Name), $Expected, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Cannot verify Codewhale installation ownership for $Name."
+        throw "Cannot verify Coding Assistant installation ownership for $Name."
     }
 }
 
@@ -270,8 +270,8 @@ function Assert-HostOwner {
         Assert-RegistrationValue $Product 'PendingCompiledHostDir' $Bin
         Assert-RegistrationValue $Product 'InstallDir' (Split-Path -Parent $Bin)
     }
-    $files = @('codewhale-extension-host.exe','codewhale-extension-host.LICENSES.txt',
-        'codewhale-extension-host.relink-source.tar.gz','codewhale-extension-host.release.json')
+    $files = @('coding-assistant-extension-host.exe','coding-assistant-extension-host.LICENSES.txt',
+        'coding-assistant-extension-host.relink-source.tar.gz','coding-assistant-extension-host.release.json')
     $collision = $false
     foreach ($name in $files) {
         $destination = Join-Path $Bin $name
@@ -310,7 +310,7 @@ function Assert-InstallOwner {
     param($Product, $Apps, [string] $Bin, [string] $Link, [bool] $AllowFresh)
     if (-not [IO.Path]::IsPathRooted($Bin) -or $Bin.Contains(';') -or
         (Split-Path -Leaf $Bin) -ine 'bin' -or -not [IO.Path]::IsPathRooted($Link)) {
-        throw 'Invalid Codewhale installation or shortcut path.'
+        throw 'Invalid Coding Assistant installation or shortcut path.'
     }
     $root = Split-Path -Parent $Bin
     $hasLink = Test-Path -LiteralPath $Link -ErrorAction Stop
@@ -323,24 +323,24 @@ function Assert-InstallOwner {
         if ($otherValues.Count -eq 0 -and $Product.SubKeyCount -eq 0 -and
             $Product.GetValue('CompiledHostDir') -ine $Bin) { return }
     }
-    if ($null -eq $Product -or [IO.File]::ReadAllText((Join-Path $root '.codewhale-install')) -cne 'CodeWhale') {
-        throw 'Cannot verify the Codewhale installation marker and registration.'
+    if ($null -eq $Product -or [IO.File]::ReadAllText((Join-Path $root '.coding-assistant-install')) -cne 'CodingAssistant') {
+        throw 'Cannot verify the Coding Assistant installation marker and registration.'
     }
     $pending = $Product.GetValueNames() -contains 'PendingInstallDir'
     if ($pending) { Assert-RegistrationValue $Product 'PendingInstallDir' $root }
     $resume = $AllowFresh -and $pending
     if ($null -eq $Apps -and -not $resume) { throw 'Cannot verify the Apps registration.' }
     Assert-RegistrationValue $Product 'InstallDir' $root $resume
-    Assert-RegistrationValue $Product 'NoticesDir' (Join-Path $root 'codewhale-notices') $resume
-    Assert-RegistrationValue $Apps 'DisplayName' 'CodeWhale' $resume
+    Assert-RegistrationValue $Product 'NoticesDir' (Join-Path $root 'coding-assistant-notices') $resume
+    Assert-RegistrationValue $Apps 'DisplayName' 'CodingAssistant' $resume
     Assert-RegistrationValue $Apps 'UninstallString' ('"{0}\Uninstall.exe"' -f $root) $resume
     Assert-RegistrationValue $Apps 'QuietUninstallString' ('"{0}\Uninstall.exe" /S' -f $root) $resume
     if ($hasLink) {
         $shell = New-Object -ComObject WScript.Shell
         try {
             $target = $shell.CreateShortcut($Link).TargetPath
-            if (-not [string]::Equals($target, (Join-Path $Bin 'codewhale.bat'), [StringComparison]::OrdinalIgnoreCase)) {
-                throw 'The Codewhale shortcut belongs to a different installation.'
+            if (-not [string]::Equals($target, (Join-Path $Bin 'coding-assistant.bat'), [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'The Coding Assistant shortcut belongs to a different installation.'
             }
         }
         finally {
@@ -358,8 +358,8 @@ if ($MyInvocation.InvocationName -ne '.') {
     $environmentKey = $null
     try {
         $edit = $Operation -in @('Add','Remove')
-        $product = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\CodeWhale', $edit)
-        $apps = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeWhale')
+        $product = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\CodingAssistant', $edit)
+        $apps = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Uninstall\CodingAssistant')
         Assert-InstallOwner $product $apps $Entry $Shortcut ($Operation -in @('CheckInstall','CheckHost'))
         if ($Operation -in @('CheckInstall','Remove','CheckRemove') -and $null -ne $product -and
             $product.GetValueNames() -contains 'PendingCompiledHostDir') {
@@ -369,7 +369,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             if ($product.GetValueNames() -contains 'PendingInstallDir') {
                 throw 'Finish setup in this folder before uninstalling.'
             }
-            $marker = Join-Path (Split-Path -Parent $Entry) '.codewhale-install'
+            $marker = Join-Path (Split-Path -Parent $Entry) '.coding-assistant-install'
             if ([IO.File]::GetAttributes($marker) -band [IO.FileAttributes]::ReadOnly) {
                 throw 'The installation marker is read-only.'
             }

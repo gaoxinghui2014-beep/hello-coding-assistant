@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub use codewhale_util::test_env_lock::{
+pub use coding_assistant_util::test_env_lock::{
     EnvScopeMembership, EnvScopeTicket, EnvVarGuard, TestEnvLock, current_env_scope_generation,
     current_thread_holds_test_env_lock, env_scope_ticket, env_var_currently_guarded,
     join_env_scope, lock_test_env, register_guarded_env_key, resolve_state_from_environment,
@@ -65,7 +65,7 @@ pub fn isolated_test_state_root() -> &'static Path {
             .unwrap_or_default()
             .as_nanos();
         let root = std::env::temp_dir().join(format!(
-            "codewhale-tui-test-state-{}-{nonce}",
+            "coding-assistant-tui-test-state-{}-{nonce}",
             std::process::id()
         ));
         std::fs::create_dir_all(&root).unwrap_or_else(|error| {
@@ -88,7 +88,7 @@ pub fn test_scratch_dir(prefix: &str) -> PathBuf {
             .unwrap_or_default()
             .as_nanos();
         let root = std::env::temp_dir().join(format!(
-            "codewhale-test-scratch-{}-{nonce}",
+            "coding-assistant-test-scratch-{}-{nonce}",
             std::process::id()
         ));
         std::fs::create_dir_all(&root).unwrap_or_else(|error| {
@@ -195,7 +195,7 @@ thread_local! {
 /// `None` when one has and the resolver should follow the environment as
 /// production does.
 ///
-/// Every resolver that reaches `~/.codewhale` and is reachable from a test
+/// Every resolver that reaches `~/.coding-assistant` and is reachable from a test
 /// needs this fence, because incidental callers (an `App` constructor, a
 /// command dispatch) never think about the home at all. Call it first, under
 /// `#[cfg(test)]`, so the production path stays byte-for-byte unchanged.
@@ -303,7 +303,7 @@ where
 /// Holding [`lock_test_env`] alone is not that: many tests hold the lock only
 /// to serialize access to unrelated variables (`TERM_PROGRAM`, API keys) and
 /// have provided no temporary paths at all. Trusting the lock routed those
-/// tests to the developer's real `~/.codewhale` state, which is exactly the
+/// tests to the developer's real `~/.coding-assistant` state, which is exactly the
 /// leak the isolated root exists to prevent (#5359). A test earns environment
 /// resolution by holding the lock *and* either setting one of the explicit
 /// override variables or redirecting `HOME`/`USERPROFILE` through
@@ -321,8 +321,8 @@ pub fn guarded_environment_provides_state_paths() -> bool {
                 .is_some_and(|value| value.to_str().is_none_or(|text| !text.trim().is_empty()))
     };
     [
-        "CODEWHALE_HOME",
-        "CODEWHALE_CONFIG_PATH",
+        "CODING_ASSISTANT_HOME",
+        "CODING_ASSISTANT_CONFIG_PATH",
         "DEEPSEEK_CONFIG_PATH",
         "HOME",
         "USERPROFILE",
@@ -343,9 +343,9 @@ pub fn guarded_environment_provides_state_paths() -> bool {
 ///
 /// Stricter than [`guarded_environment_provides_state_paths`], which also
 /// accepts a guarded config-path override: such a test still resolves
-/// `~/.codewhale` for everything else. `CODEWHALE_HOME` outranks `HOME` when it
+/// `~/.coding-assistant` for everything else. `CODING_ASSISTANT_HOME` outranks `HOME` when it
 /// is set, so a guarded `HOME` seals nothing while an unguarded
-/// `CODEWHALE_HOME` is in the ambient environment.
+/// `CODING_ASSISTANT_HOME` is in the ambient environment.
 pub fn home_is_sealed() -> bool {
     if state_from_environment() {
         return true;
@@ -357,8 +357,8 @@ pub fn home_is_sealed() -> bool {
         std::env::var_os(var)
             .is_some_and(|value| value.to_str().is_none_or(|text| !text.trim().is_empty()))
     };
-    if present("CODEWHALE_HOME") {
-        return env_var_currently_guarded("CODEWHALE_HOME");
+    if present("CODING_ASSISTANT_HOME") {
+        return env_var_currently_guarded("CODING_ASSISTANT_HOME");
     }
     ["HOME", "USERPROFILE"]
         .iter()
@@ -369,12 +369,12 @@ pub fn home_is_sealed() -> bool {
 /// test.
 ///
 /// This is the one way a test takes the user's state out of play. It pins
-/// `HOME`, `USERPROFILE` and `CODEWHALE_HOME` through [`EnvVarGuard`] — so
+/// `HOME`, `USERPROFILE` and `CODING_ASSISTANT_HOME` through [`EnvVarGuard`] — so
 /// [`guarded_environment_provides_state_paths`] recognises the seal — and
 /// removes the aliases that would otherwise route around them
-/// (`HOMEDRIVE`/`HOMEPATH`, `CODEWHALE_CONFIG_PATH`, `DEEPSEEK_CONFIG_PATH`,
+/// (`HOMEDRIVE`/`HOMEPATH`, `CODING_ASSISTANT_CONFIG_PATH`, `DEEPSEEK_CONFIG_PATH`,
 /// `DEEPSEEK_HOME`). Pinning `HOME` alone is not a seal: an ambient
-/// `CODEWHALE_HOME` takes precedence over it, so a test that "scoped" only
+/// `CODING_ASSISTANT_HOME` takes precedence over it, so a test that "scoped" only
 /// `HOME` still wrote the developer's real profile.
 ///
 /// It holds the process-wide environment lock, which is not reentrant: keep
@@ -388,49 +388,49 @@ pub struct SealedHome {
     _vars: Vec<EnvVarGuard>,
     _dir: Option<tempfile::TempDir>,
     home: PathBuf,
-    codewhale_home: PathBuf,
+    coding_assistant_home: PathBuf,
     _lock: TestEnvLock,
 }
 
 #[expect(clippy::new_without_default)]
 impl SealedHome {
     /// Seal onto fresh, empty directories: `<tmp>/home` and
-    /// `<tmp>/codewhale-home`.
+    /// `<tmp>/coding-assistant-home`.
     pub fn new() -> Self {
         let lock = lock_test_env();
         let dir = tempfile::TempDir::new().expect("sealed home tempdir");
         let home = dir.path().join("home");
-        let codewhale_home = dir.path().join("codewhale-home");
+        let coding_assistant_home = dir.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("sealed home dir");
-        std::fs::create_dir_all(&codewhale_home).expect("sealed codewhale home dir");
-        Self::pin(lock, Some(dir), home, codewhale_home)
+        std::fs::create_dir_all(&coding_assistant_home).expect("sealed coding-assistant home dir");
+        Self::pin(lock, Some(dir), home, coding_assistant_home)
     }
 
     /// Seal onto a home the test already owns: `HOME` is `home` and the
-    /// Codewhale home is `home/.codewhale`, the layout an unset
-    /// `CODEWHALE_HOME` resolves to. For tests whose fixtures are built under
+    /// Coding Assistant home is `home/.coding-assistant`, the layout an unset
+    /// `CODING_ASSISTANT_HOME` resolves to. For tests whose fixtures are built under
     /// one tempdir that also plays the home.
     pub fn at(home: &Path) -> Self {
         let lock = lock_test_env();
-        let codewhale_home = home.join(".codewhale");
-        Self::pin(lock, None, home.to_path_buf(), codewhale_home)
+        let coding_assistant_home = home.join(".coding-assistant");
+        Self::pin(lock, None, home.to_path_buf(), coding_assistant_home)
     }
 
     fn pin(
         lock: TestEnvLock,
         dir: Option<tempfile::TempDir>,
         home: PathBuf,
-        codewhale_home: PathBuf,
+        coding_assistant_home: PathBuf,
     ) -> Self {
-        // `CODEWHALE_HOME` first: it is dropped first, so the seal never
+        // `CODING_ASSISTANT_HOME` first: it is dropped first, so the seal never
         // outlives the override that outranks `HOME`.
         let vars = vec![
-            EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home),
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home),
             EnvVarGuard::set("HOME", &home),
             EnvVarGuard::set("USERPROFILE", &home),
             EnvVarGuard::remove("HOMEDRIVE"),
             EnvVarGuard::remove("HOMEPATH"),
-            EnvVarGuard::remove("CODEWHALE_CONFIG_PATH"),
+            EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH"),
             EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH"),
             EnvVarGuard::remove("DEEPSEEK_HOME"),
         ];
@@ -438,7 +438,7 @@ impl SealedHome {
             _vars: vars,
             _dir: dir,
             home,
-            codewhale_home,
+            coding_assistant_home,
             _lock: lock,
         }
     }
@@ -448,9 +448,9 @@ impl SealedHome {
         &self.home
     }
 
-    /// The sealed `CODEWHALE_HOME`.
-    pub fn codewhale_home(&self) -> &Path {
-        &self.codewhale_home
+    /// The sealed `CODING_ASSISTANT_HOME`.
+    pub fn coding_assistant_home(&self) -> &Path {
+        &self.coding_assistant_home
     }
 }
 
@@ -531,8 +531,8 @@ mod tests {
 
     #[test]
     fn test_scratch_dirs_are_distinct_under_the_process_root_and_removable() {
-        let first = test_scratch_dir("codewhale-scratch-probe");
-        let second = test_scratch_dir("codewhale-scratch-probe");
+        let first = test_scratch_dir("coding-assistant-scratch-probe");
+        let second = test_scratch_dir("coding-assistant-scratch-probe");
         let root = TEST_SCRATCH_ROOT.get().expect("scratch root initialized");
 
         assert_ne!(first, second);
@@ -559,14 +559,14 @@ mod tests {
     }
 
     #[test]
-    fn ambient_codewhale_home_is_not_a_test_seal() {
+    fn ambient_coding_assistant_home_is_not_a_test_seal() {
         let _lock = lock_test_env();
-        let _ambient = EnvVarGuard::set("CODEWHALE_HOME", "/tmp/ambient-codewhale-home");
-        unregister_guarded_env_key("CODEWHALE_HOME");
+        let _ambient = EnvVarGuard::set("CODING_ASSISTANT_HOME", "/tmp/ambient-coding-assistant-home");
+        unregister_guarded_env_key("CODING_ASSISTANT_HOME");
 
         let sealed = guarded_environment_provides_state_paths();
 
-        register_guarded_env_key("CODEWHALE_HOME");
+        register_guarded_env_key("CODING_ASSISTANT_HOME");
         assert!(!sealed, "ambient developer state must remain confined");
     }
 
@@ -575,24 +575,24 @@ mod tests {
         let _lock = lock_test_env();
         let dir = tempfile::tempdir().expect("tempdir");
         {
-            // Redirecting the config file leaves `~/.codewhale` in play.
-            let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", dir.path().join("config.toml"));
-            let _no_home_override = EnvVarGuard::remove("CODEWHALE_HOME");
+            // Redirecting the config file leaves `~/.coding-assistant` in play.
+            let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", dir.path().join("config.toml"));
+            let _no_home_override = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
             assert!(guarded_environment_provides_state_paths());
             assert!(!home_is_sealed());
         }
         {
-            // `CODEWHALE_HOME` outranks `HOME`: guarding only `HOME` while an
-            // ambient `CODEWHALE_HOME` is set seals nothing.
-            let _ambient = EnvVarGuard::set("CODEWHALE_HOME", dir.path().join("ambient"));
-            unregister_guarded_env_key("CODEWHALE_HOME");
+            // `CODING_ASSISTANT_HOME` outranks `HOME`: guarding only `HOME` while an
+            // ambient `CODING_ASSISTANT_HOME` is set seals nothing.
+            let _ambient = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path().join("ambient"));
+            unregister_guarded_env_key("CODING_ASSISTANT_HOME");
             let _home = EnvVarGuard::set("HOME", dir.path());
             let sealed = home_is_sealed();
-            register_guarded_env_key("CODEWHALE_HOME");
-            assert!(!sealed, "an ambient CODEWHALE_HOME shadows a guarded HOME");
+            register_guarded_env_key("CODING_ASSISTANT_HOME");
+            assert!(!sealed, "an ambient CODING_ASSISTANT_HOME shadows a guarded HOME");
         }
         {
-            let _no_home_override = EnvVarGuard::remove("CODEWHALE_HOME");
+            let _no_home_override = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
             let _home = EnvVarGuard::set("HOME", dir.path());
             assert!(home_is_sealed());
         }
@@ -601,8 +601,8 @@ mod tests {
     #[test]
     fn removing_overrides_does_not_seal_the_ambient_home() {
         let _lock = lock_test_env();
-        let _codewhale_home = EnvVarGuard::remove("CODEWHALE_HOME");
-        let _codewhale_config = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home = EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+        let _coding_assistant_config = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _deepseek_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         assert!(

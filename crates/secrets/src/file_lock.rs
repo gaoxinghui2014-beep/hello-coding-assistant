@@ -184,8 +184,8 @@ fn classify_store_mode(
 /// it, the cost is one create, one stat, at most one `chmod` and one unlink.
 ///
 /// The same rule, with the same reasoning, lives in
-/// `codewhale_config::private_directory::private_footing`. This crate is below
-/// `codewhale-config` in the graph, so it cannot call it; the probe is a dozen
+/// `coding_assistant_config::private_directory::private_footing`. This crate is below
+/// `coding-assistant-config` in the graph, so it cannot call it; the probe is a dozen
 /// lines and the alternative is a dependency cycle. `scripts/ohos/ohos-secrets-store-smoke.sh`
 /// covers the synthesising branch end to end against a real mount; the tests
 /// here cover everything a portable filesystem can produce.
@@ -197,7 +197,7 @@ fn mount_ignores_unix_modes(path: &Path) -> bool {
         return false;
     };
     let Ok(probe) = tempfile::Builder::new()
-        .prefix(".codewhale-mode-probe-")
+        .prefix(".coding-assistant-mode-probe-")
         .tempfile_in(parent)
     else {
         return false;
@@ -247,7 +247,7 @@ pub(crate) fn with_write_lock<T>(
         // every file, so the cross-process guard cannot be taken there. Fall
         // back to serialising this process's own writers and say so: refusing
         // outright would leave no way to store a credential on that mount at
-        // all. The tradeoff is real and narrow — two Codewhale processes whose
+        // all. The tradeoff is real and narrow — two Coding Assistant processes whose
         // snapshots of `secrets.json` overlap can lose one of the two writes,
         // which needs both to rewrite the same store in the same instant.
         Err(error) if advisory_locking_unavailable(&error) => {

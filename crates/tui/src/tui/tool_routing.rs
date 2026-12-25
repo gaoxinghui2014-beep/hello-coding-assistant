@@ -24,15 +24,15 @@ use crate::tui::history::WebSearchCell;
 use crate::tui::history::output_looks_like_diff;
 use crate::tui::history::summarize_mcp_output;
 use crate::tui::workspace_context;
-use codewhale_app_server::exec_agent::summarize_tool_args;
-use codewhale_app_server::exec_agent::summarize_tool_output;
-use codewhale_config::hooks::HookEvent;
-use codewhale_engine::tools::ReviewOutput;
-use codewhale_engine::tools::plan::PlanSnapshot;
-use codewhale_engine::tools::spec::{ToolError, ToolResult};
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_tools::patch_preflight::{NormalizedApplyPatchInput, normalize_apply_patch_input};
+use coding_assistant_app_server::exec_agent::summarize_tool_args;
+use coding_assistant_app_server::exec_agent::summarize_tool_output;
+use coding_assistant_config::hooks::HookEvent;
+use coding_assistant_engine::tools::ReviewOutput;
+use coding_assistant_engine::tools::plan::PlanSnapshot;
+use coding_assistant_engine::tools::spec::{ToolError, ToolResult};
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_tools::patch_preflight::{NormalizedApplyPatchInput, normalize_apply_patch_input};
 
 #[allow(clippy::too_many_lines)]
 pub(super) fn handle_tool_call_started(
@@ -639,9 +639,9 @@ fn accrue_child_token_cost_if_any(app: &mut App, result: &Result<ToolResult, Too
     let Some(metadata) = tool_result.metadata.as_ref() else {
         return;
     };
-    if let Some(batch) = codewhale_engine::cost_status::child_usage_records_from_metadata(metadata)
+    if let Some(batch) = coding_assistant_engine::cost_status::child_usage_records_from_metadata(metadata)
     {
-        let pending = codewhale_engine::cost_status::drain();
+        let pending = coding_assistant_engine::cost_status::drain();
         app.absorb_pending_background_cost(&pending);
         for record in &batch.records {
             if record.settlement.is_some() {
@@ -653,7 +653,7 @@ fn accrue_child_token_cost_if_any(app: &mut App, result: &Result<ToolResult, Too
             }
         }
         for record in &batch.drop_records {
-            let pending = codewhale_engine::cost_status::background_cost_for_runtime_drop(record);
+            let pending = coding_assistant_engine::cost_status::background_cost_for_runtime_drop(record);
             app.absorb_pending_background_cost(&pending);
         }
         let residual_dropped_records = batch
@@ -674,8 +674,8 @@ fn accrue_child_token_cost_if_any(app: &mut App, result: &Result<ToolResult, Too
         }
         return;
     }
-    if codewhale_engine::cost_status::child_route_envelope_from_metadata(metadata).is_some()
-        && codewhale_engine::cost_status::child_usage_from_metadata(metadata).is_some()
+    if coding_assistant_engine::cost_status::child_route_envelope_from_metadata(metadata).is_some()
+        && coding_assistant_engine::cost_status::child_usage_from_metadata(metadata).is_some()
     {
         app.mark_usage_uncertain("legacy_usage_unverified");
     }
@@ -728,7 +728,7 @@ fn record_spillover_artifact_if_any(
         return;
     }
     app.session_artifacts.push(
-        codewhale_runtime::artifacts::record_tool_output_artifact_with_size(
+        coding_assistant_runtime::artifacts::record_tool_output_artifact_with_size(
             session_id,
             id,
             name,
@@ -808,7 +808,7 @@ fn visible_tool_output(content: &str) -> Option<String> {
 ///
 /// Both are observer events: their stdout is ignored and neither can change
 /// the result that goes back to the model. That is a statement about
-/// Codewhale's control flow only — the commands themselves are arbitrary
+/// Coding Assistant's control flow only — the commands themselves are arbitrary
 /// shells and may have any external side effect.
 fn fire_tool_completion_hooks(
     app: &mut App,
@@ -820,7 +820,7 @@ fn fire_tool_completion_hooks(
     let wants_after = app.hooks.has_hooks_for_event(HookEvent::ToolCallAfter);
     let wants_error = app
         .hooks
-        .has_hooks_for_event(codewhale_config::hooks::HookEvent::OnError);
+        .has_hooks_for_event(coding_assistant_config::hooks::HookEvent::OnError);
     if !wants_after && !wants_error {
         // Fast path: skip the result clone and HookContext allocation when
         // the user has configured neither event.
@@ -858,7 +858,7 @@ fn fire_tool_completion_hooks(
     }
 
     if let Some(context) = error_context
-        && let Err(error) = app.submit_hooks(codewhale_config::hooks::HookEvent::OnError, context)
+        && let Err(error) = app.submit_hooks(coding_assistant_config::hooks::HookEvent::OnError, context)
     {
         app.surface_observer_hook_submission_failure(error);
     }
@@ -927,7 +927,7 @@ pub(super) fn handle_tool_call_complete(
     let result = match result {
         Ok(tool_result) => {
             let shown_content =
-                codewhale_engine::core::engine::content_without_approval_note(tool_result);
+                coding_assistant_engine::core::engine::content_without_approval_note(tool_result);
             if shown_content.len() == tool_result.content.len() {
                 result
             } else {
@@ -1062,7 +1062,7 @@ pub(super) fn handle_tool_call_complete(
                         exec.output_summary = exec
                             .output
                             .as_deref()
-                            .map(codewhale_app_server::exec_agent::summarize_tool_output);
+                            .map(coding_assistant_app_server::exec_agent::summarize_tool_output);
                         exec.live_output = None;
                     } else if status == ToolStatus::Running && exec.interaction.is_none() {
                         moved_to_jobs = !explicit_background;
@@ -1072,7 +1072,7 @@ pub(super) fn handle_tool_call_complete(
                 {
                     exec.output = Some(err.to_string());
                     exec.output_summary = Some(
-                        codewhale_app_server::exec_agent::summarize_tool_output(&err.to_string()),
+                        coding_assistant_app_server::exec_agent::summarize_tool_output(&err.to_string()),
                     );
                 }
                 app.mark_history_updated();
@@ -1203,7 +1203,7 @@ pub(super) fn handle_tool_call_complete(
     }
     if moved_to_jobs {
         let notice = app
-            .tr(codewhale_localization::MessageId::ShellWaitReleased)
+            .tr(coding_assistant_localization::MessageId::ShellWaitReleased)
             .replace("{jobs}", "/jobs");
         app.push_status_toast(notice, crate::tui::app::StatusToastLevel::Info, Some(6_000));
     }
@@ -1431,7 +1431,7 @@ fn apply_workflow_run_record(app: &mut App, value: &serde_json::Value, may_creat
         panel.merge_dispatch_failures_from_run_json(value);
         if let Some(summary) = value
             .get("result")
-            .and_then(codewhale_engine::tools::workflow::workflow_result_preview)
+            .and_then(coding_assistant_engine::tools::workflow::workflow_result_preview)
         {
             panel.result_summary = Some(summary);
         }
@@ -1824,7 +1824,7 @@ fn is_exec_tool(name: &str) -> bool {
 fn plain_shell_poll_task_id(input: &serde_json::Value) -> Option<&str> {
     if input.get("task_ids").is_some()
         || input.get("gate").is_some_and(|gate| !gate.is_null())
-        || codewhale_engine::tools::tasks::task_shell_wait_requests_cancel(input)
+        || coding_assistant_engine::tools::tasks::task_shell_wait_requests_cancel(input)
     {
         return None;
     }
@@ -1872,7 +1872,7 @@ pub(super) fn exploring_label(
     let path = || {
         obj.and_then(|o| o.get("path"))
             .and_then(|v| v.as_str())
-            .map(|path| codewhale_util::utils::workspace_relative(path, workspace))
+            .map(|path| coding_assistant_util::utils::workspace_relative(path, workspace))
     };
     match name {
         "read_file" => path().map_or(fallback, |path| {
@@ -2113,7 +2113,7 @@ fn exec_interaction_summary(name: &str, input: &serde_json::Value) -> Option<(St
         .and_then(|v| v.as_str());
 
     let cancels_task_shell = name == "task_shell_wait"
-        && codewhale_engine::tools::tasks::task_shell_wait_requests_cancel(input);
+        && coding_assistant_engine::tools::tasks::task_shell_wait_requests_cancel(input);
     let polls_task_shell =
         name == "task_shell_wait" && input.get("gate").is_none_or(serde_json::Value::is_null);
     let is_wait_tool = matches!(name, "exec_shell_wait" | "exec_wait") || polls_task_shell;
@@ -2181,7 +2181,7 @@ fn exec_is_background(input: &serde_json::Value) -> bool {
 /// The persisted result that pairs with a replayed tool call.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct RestoredToolResult<'a> {
-    pub execution: Option<&'a codewhale_protocol::ToolExecutionRecord>,
+    pub execution: Option<&'a coding_assistant_protocol::ToolExecutionRecord>,
     pub content: &'a str,
     pub is_error: Option<bool>,
 }
@@ -2339,7 +2339,7 @@ pub(super) fn restored_tool_cell(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::plan::StepStatus;
+    use coding_assistant_engine::tools::plan::StepStatus;
     use serde_json::json;
 
     #[test]
@@ -2851,8 +2851,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn ignored_tool_calls_still_fire_after_and_error_hooks_once() {
-        use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
-        use codewhale_engine::hooks::HookExecutor;
+        use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
+        use coding_assistant_engine::hooks::HookExecutor;
 
         let dir = tempfile::tempdir().expect("tempdir");
         let after_log = dir.path().join("after.log");
@@ -2918,9 +2918,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn bash_completion_hooks_get_exit_code_and_status_for_failures() {
-        use codewhale_config::hooks::{Hook, HookEvent, HooksConfig};
-        use codewhale_engine::hooks::HookExecutor;
-        use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
+        use coding_assistant_config::hooks::{Hook, HookEvent, HooksConfig};
+        use coding_assistant_engine::hooks::HookExecutor;
+        use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
 
         let dir = tempfile::tempdir().expect("tempdir");
         let after_log = dir.path().join("after.log");
@@ -2954,7 +2954,7 @@ mod tests {
             ("call-exit-1", json!({"command": "exit 1"})),
             (
                 "call-exit-127",
-                json!({"command": "codewhale-no-such-command-6582"}),
+                json!({"command": "coding-assistant-no-such-command-6582"}),
             ),
             (
                 "call-timeout",
@@ -2963,7 +2963,7 @@ mod tests {
         ];
         for (id, input) in cases {
             let result = runtime.block_on(
-                codewhale_engine::tools::shell::LowercaseBashTool.execute(input, &context),
+                coding_assistant_engine::tools::shell::LowercaseBashTool.execute(input, &context),
             );
             handle_tool_call_complete(&mut app, id, "bash", &result);
         }
@@ -3226,7 +3226,7 @@ mod tests {
     fn oldest_tool_outputs_are_released_once_the_budget_is_exceeded() {
         let mut app = crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         // 200 records x 64 KiB = 12.8 MiB, well past the 8 MiB budget.
         let record_count = 200usize;
@@ -3281,7 +3281,7 @@ mod tests {
     fn execute_tools_nested_span_updates_running_card_and_bumps_revision() {
         let mut app = crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         super::handle_tool_call_started(
             &mut app,
@@ -3330,7 +3330,7 @@ mod tests {
     fn announced_tools_start_queued_and_flip_to_running_on_execution_started() {
         let mut app = crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         super::handle_tool_call_started(
             &mut app,

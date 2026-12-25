@@ -6,8 +6,8 @@ set -eu
 cd "$(dirname "$0")/.."
 graph=$(mktemp)
 trap 'rm -f "$graph"' EXIT HUP INT TERM
-cargo tree --locked -p codewhale-portable-config --edges normal --target all --prefix none > "$graph"
+cargo tree --locked -p coding-assistant-portable-config --edges normal --target all --prefix none > "$graph"
 cat "$graph"
 python3 -B scripts/check-command-config-proof.py --graph "$graph"
-cargo check --locked -p codewhale-portable-config --lib --no-default-features
-env CARGO_TERM_COLOR=always CARGO_INCREMENTAL=0 RUSTFLAGS=-Dwarnings RUST_MIN_STACK=16777216 CODEWHALE_EXT_HOST_TESTS=1 sh scripts/with-hermetic-test-home.sh cargo nextest run -p codewhale-portable-config --lib --all-features --locked --profile ci --no-tests=fail
+cargo check --locked -p coding-assistant-portable-config --lib --no-default-features
+env CARGO_TERM_COLOR=always CARGO_INCREMENTAL=0 RUSTFLAGS=-Dwarnings RUST_MIN_STACK=16777216 CODING_ASSISTANT_EXT_HOST_TESTS=1 sh scripts/with-hermetic-test-home.sh cargo nextest run -p coding-assistant-portable-config --lib --all-features --locked --profile ci --no-tests=fail

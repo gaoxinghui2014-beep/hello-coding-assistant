@@ -6,9 +6,9 @@
 //! with the handler while host mutation ordering cannot drift.
 
 use super::CommandResult;
-use codewhale_command_contract::facets::CommandSessionControlContext;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::CommandSessionControlContext;
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -27,7 +27,7 @@ impl ContractRegisterCommand<CommandResult> for RenameCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL,
             handler: rename_contextual,
         }
     }
@@ -72,7 +72,7 @@ pub(in crate::commands) fn rename_portable(
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::SessionTitleReceipt;
+    use coding_assistant_command_contract::facets::SessionTitleReceipt;
 
     fn control_fake() -> super::super::control_test_support::FakeControl {
         super::super::control_test_support::FakeControl::default()
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn rename_missing_control_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = rename_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(

@@ -10,8 +10,8 @@ use super::contract::{BackendId, BackendSearch, DegradedReason, QueryCapabilitie
 use super::contract::{CapabilityState as QueryCapabilityState, SearchResult};
 use crate::client::ProviderNativeSearchRequest;
 use crate::tools::spec::{ToolContext, ToolError};
-use codewhale_net::network_policy::Decision;
-use codewhale_runtime::config::SearchProvider;
+use coding_assistant_net::network_policy::Decision;
+use coding_assistant_runtime::config::SearchProvider;
 
 const SEARCH_BACKEND_CONFIGURATION_HINT: &str = concat!(
     "Check network access, or configure `[search] provider` and `[search] api_key` in ",
@@ -904,7 +904,7 @@ mod tests {
 
     #[tokio::test]
     async fn zero_domain_native_providers_decline_without_failing_the_chain() {
-        use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+        use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
 
         let moonshot_config = {
             let __cw_config_init_0_0 = Some("moonshot".to_string());
@@ -925,10 +925,10 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         let mut context = ToolContext::new(tmp.path().to_path_buf());
         context.route_capabilities.server_side_web_search =
-            codewhale_config::route::CapabilityState::Supported;
+            coding_assistant_config::route::CapabilityState::Supported;
         context.provider_native_search = Some(
             crate::client::ProviderNativeSearchClient::new(
-                crate::client::CodewhaleClient::new(&moonshot_config)
+                crate::client::CodingAssistantClient::new(&moonshot_config)
                     .expect("test Moonshot client"),
             )
             .expect("Moonshot native adapter"),
@@ -969,10 +969,10 @@ mod tests {
         };
         let mut xai_context = ToolContext::new(tmp.path().to_path_buf());
         xai_context.route_capabilities.server_side_web_search =
-            codewhale_config::route::CapabilityState::Supported;
+            coding_assistant_config::route::CapabilityState::Supported;
         xai_context.provider_native_search = Some(
             crate::client::ProviderNativeSearchClient::new(
-                crate::client::CodewhaleClient::new(&xai_config).expect("test xAI client"),
+                crate::client::CodingAssistantClient::new(&xai_config).expect("test xAI client"),
             )
             .expect("xAI native adapter"),
         );

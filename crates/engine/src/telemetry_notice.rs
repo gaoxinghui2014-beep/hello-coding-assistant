@@ -9,10 +9,10 @@ use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow};
-use codewhale_config::{SetupState, TELEMETRY_NOTICE_VERSION};
-use codewhale_telemetry::SessionSource;
+use coding_assistant_config::{SetupState, TELEMETRY_NOTICE_VERSION};
+use coding_assistant_telemetry::SessionSource;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Marker for a nonblocking disclosure of default-on usage and Settings opt-out.
 #[derive(Debug, Clone)]
@@ -117,7 +117,7 @@ pub fn plan_if_due(
         return TelemetryNoticePlan::NotDue;
     }
 
-    let store = match codewhale_config::ConfigStore::load(config_path) {
+    let store = match coding_assistant_config::ConfigStore::load(config_path) {
         Ok(store) => store,
         Err(error) => {
             // A config we cannot read is a config we must not write.
@@ -136,13 +136,13 @@ pub fn plan_if_due(
 }
 
 fn plan_for_store_and_state(
-    store: codewhale_config::ConfigStore,
+    store: coding_assistant_config::ConfigStore,
     setup_state_path: PathBuf,
     _session_source: SessionSource,
 ) -> TelemetryNoticePlan {
     let resolved = store
         .config
-        .resolve_runtime_options(&codewhale_config::CliRuntimeOverrides::default());
+        .resolve_runtime_options(&coding_assistant_config::CliRuntimeOverrides::default());
     let state = match load_notice_state_at(&setup_state_path) {
         Ok(state) => state,
         Err(error) => {
@@ -157,7 +157,7 @@ fn plan_for_store_and_state(
         needs_notice: state.needs_telemetry_notice(TELEMETRY_NOTICE_VERSION),
         persisted_off: resolved.telemetry_explicit_off,
         recorded_opt_out: state.telemetry_opted_out(),
-        floor_in_force: codewhale_config::telemetry_floor_in_force(),
+        floor_in_force: coding_assistant_config::telemetry_floor_in_force(),
     };
     if gate.may_ask() {
         TelemetryNoticePlan::Due(PendingTelemetryNotice)
@@ -184,7 +184,7 @@ pub fn record_presented() {
 /// A missing preference defaults on. An existing
 /// unreadable record may contain an opt-out, so the Settings row fails closed
 /// and shows Off rather than guessing.
-pub fn saved_preference_enabled(config: &codewhale_runtime::config::Config) -> bool {
+pub fn saved_preference_enabled(config: &coding_assistant_runtime::config::Config) -> bool {
     let Ok(path) = SetupState::path() else {
         return false;
     };
@@ -192,13 +192,13 @@ pub fn saved_preference_enabled(config: &codewhale_runtime::config::Config) -> b
 }
 
 fn saved_preference_enabled_at(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     setup_state_path: &Path,
 ) -> bool {
     if config.telemetry == Some(false) {
         return false;
     }
-    match codewhale_telemetry::load_setup_state_for_decision_at(setup_state_path) {
+    match coding_assistant_telemetry::load_setup_state_for_decision_at(setup_state_path) {
         // The telemetry owner returns a fresh default state for a genuinely
         // absent sidecar. `None` therefore means an existing record was
         // unreadable (or the path could not be inspected) and must fail closed.
@@ -231,9 +231,9 @@ pub fn apply_persistent_preference(
             };
         }
     };
-    let telemetry_root = codewhale_config::codewhale_home()
+    let telemetry_root = coding_assistant_config::coding_assistant_home()
         .ok()
-        .map(|home| home.join(codewhale_telemetry::TELEMETRY_DIR));
+        .map(|home| home.join(coding_assistant_telemetry::TELEMETRY_DIR));
     apply_persistent_preference_at(config_path, setup_state_path, telemetry_root, enabled)
 }
 
@@ -304,7 +304,7 @@ fn apply_persistent_preference_at(
     // Wipe even if both durable writes fail: a successful tombstone stops the
     // already-armed process for the remainder of this session.
     let wipe_result = match telemetry_root.as_deref().filter(|root| root.is_dir()) {
-        Some(root) => codewhale_telemetry::buffer::wipe(root),
+        Some(root) => coding_assistant_telemetry::buffer::wipe(root),
         None => Ok(()),
     };
     let durable = config_result.is_ok() || state_result.is_ok();
@@ -366,7 +366,7 @@ fn bounded_failure_detail(detail: String) -> String {
 }
 
 fn write_config_preference(config_path: Option<PathBuf>, enabled: bool) -> Result<()> {
-    let mut store = codewhale_config::ConfigStore::load(config_path)?;
+    let mut store = coding_assistant_config::ConfigStore::load(config_path)?;
     store
         .config
         .set_value("telemetry", if enabled { "true" } else { "false" })?;
@@ -433,7 +433,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let config_path = dir.path().join("config.toml");
         std::fs::write(&config_path, "").unwrap();
-        let store = codewhale_config::ConfigStore::load(Some(config_path)).unwrap();
+        let store = coding_assistant_config::ConfigStore::load(Some(config_path)).unwrap();
         let plan = plan_for_store_and_state(
             store,
             dir.path().join("setup_state.json"),
@@ -456,7 +456,7 @@ mod tests {
         std::fs::write(&state_path, "not-json").expect("seed corrupt state");
 
         assert!(load_notice_state_at(&state_path).is_err());
-        let store = codewhale_config::ConfigStore::load(Some(config_path)).expect("load config");
+        let store = coding_assistant_config::ConfigStore::load(Some(config_path)).expect("load config");
         let plan = plan_for_store_and_state(store, state_path.clone(), SessionSource::Interactive);
         assert!(matches!(&plan, TelemetryNoticePlan::SuppressArming));
         assert!(
@@ -475,8 +475,8 @@ mod tests {
         let state_path = dir.path().join("setup_state.json");
         let config = {
             let __cw_config_init_0_0 = Some(true);
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
-                codewhale_runtime::config::Config::default();
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
+                coding_assistant_runtime::config::Config::default();
             __cw_config_init_0_value.telemetry = __cw_config_init_0_0;
             __cw_config_init_0_value
         };
@@ -497,7 +497,7 @@ mod tests {
         state.save_to(&state_path).expect("seed current acceptance");
         assert!(saved_preference_enabled_at(&config, &state_path));
         assert!(saved_preference_enabled_at(
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
             &state_path
         ));
 
@@ -509,8 +509,8 @@ mod tests {
 
         let explicitly_off = {
             let __cw_config_init_1_0 = Some(false);
-            let mut __cw_config_init_1_value: codewhale_runtime::config::Config =
-                codewhale_runtime::config::Config::default();
+            let mut __cw_config_init_1_value: coding_assistant_runtime::config::Config =
+                coding_assistant_runtime::config::Config::default();
             __cw_config_init_1_value.telemetry = __cw_config_init_1_0;
             __cw_config_init_1_value
         };
@@ -526,7 +526,7 @@ mod tests {
         std::fs::write(&config_path, "telemetry = true\n").expect("seed config");
         std::fs::create_dir_all(&telemetry_root).expect("seed telemetry root");
         std::fs::write(
-            codewhale_telemetry::buffer::buffer_path(&telemetry_root),
+            coding_assistant_telemetry::buffer::buffer_path(&telemetry_root),
             "queued-event\n",
         )
         .expect("seed buffer");
@@ -549,11 +549,11 @@ mod tests {
                 .expect("saved state")
                 .telemetry_opted_out()
         );
-        assert!(codewhale_telemetry::buffer::tombstone_present(
+        assert!(coding_assistant_telemetry::buffer::tombstone_present(
             &telemetry_root
         ));
         assert_eq!(
-            std::fs::read_to_string(codewhale_telemetry::buffer::buffer_path(&telemetry_root))
+            std::fs::read_to_string(coding_assistant_telemetry::buffer::buffer_path(&telemetry_root))
                 .expect("read wiped buffer"),
             ""
         );
@@ -597,22 +597,22 @@ mod tests {
                 .telemetry_accepted(TELEMETRY_NOTICE_VERSION)
         );
         assert!(
-            codewhale_telemetry::buffer::tombstone_present(&telemetry_root),
+            coding_assistant_telemetry::buffer::tombstone_present(&telemetry_root),
             "the already-running process stays off; the next launch clears this after a fresh permission check"
         );
 
-        let store = codewhale_config::ConfigStore::load(Some(config_path))
+        let store = coding_assistant_config::ConfigStore::load(Some(config_path))
             .expect("reload enabled config for the next launch");
         let resolved = store
             .config
-            .resolve_runtime_options(&codewhale_config::CliRuntimeOverrides::default());
+            .resolve_runtime_options(&coding_assistant_config::CliRuntimeOverrides::default());
         let reloaded_state = SetupState::load_from(&state_path).expect("reload enabled state");
         assert!(
-            codewhale_telemetry::decide_in_home(
+            coding_assistant_telemetry::decide_in_home(
                 Some(dir.path()),
                 &resolved,
                 &reloaded_state,
-                codewhale_telemetry::Surface::Tui,
+                coding_assistant_telemetry::Surface::Tui,
             )
             .is_enabled(),
             "a fresh launch may clear the prior tombstone only after both saved registers resolve enabled"
@@ -662,7 +662,7 @@ mod tests {
             applied.outcome,
             TelemetryPreferenceOutcome::DisabledForSession(_)
         ));
-        assert!(codewhale_telemetry::buffer::tombstone_present(
+        assert!(coding_assistant_telemetry::buffer::tombstone_present(
             &telemetry_root
         ));
     }

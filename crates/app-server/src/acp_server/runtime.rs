@@ -1,6 +1,6 @@
 //! Projection of the existing Runtime owner; no direct provider/tool authority.
 use super::*;
-use codewhale_engine::runtime_threads::{
+use coding_assistant_engine::runtime_threads::{
     RuntimeEventRecord, RuntimeTurnStatus, RuntimeTurnStopReason, TurnRecord,
     manager::ExternalApprovalDecision, manager::StartTurnRequest,
 };
@@ -241,7 +241,7 @@ impl PromptRun {
         let mut eof = false;
         let mut cancelled = false;
         let mut cancel_deadline: Option<tokio::time::Instant> = None;
-        let mut replay: Option<codewhale_engine::runtime_threads::RuntimeEventReplay> = None;
+        let mut replay: Option<coding_assistant_engine::runtime_threads::RuntimeEventReplay> = None;
         let mut replay_batch = VecDeque::new();
         loop {
             if cancel_deadline.is_some_and(|deadline| tokio::time::Instant::now() >= deadline) {
@@ -313,7 +313,7 @@ impl PromptRun {
                 } else {
                     ExternalApprovalDecision::Deny { remember: false }
                 },
-                Some(codewhale_engine::runtime_threads::manager::ApprovalResponder::Acp),
+                Some(coding_assistant_engine::runtime_threads::manager::ApprovalResponder::Acp),
             )
             .await?;
         Ok(())
@@ -409,7 +409,7 @@ impl PromptRun {
                         .and_then(Value::as_str)
                     && let Some(call) = calls.remove(id)
                 {
-                    let blocks: Vec<codewhale_tools::ToolResultContentBlock> = item
+                    let blocks: Vec<coding_assistant_tools::ToolResultContentBlock> = item
                         .pointer("/metadata/acp_result_content")
                         .cloned()
                         .map(serde_json::from_value)
@@ -552,7 +552,7 @@ impl PromptRun {
                     permissions.retain(|_, permission| permission.approval_id != id);
                 }
             }
-            codewhale_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT
+            coding_assistant_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT
                 if p.get("terminal").and_then(Value::as_bool) == Some(true) =>
             {
                 return Err(anyhow!(
@@ -606,9 +606,9 @@ mod tests {
     #[tokio::test(flavor = "current_thread")]
     async fn acp_full_access_projects_runtime_policy_holds_and_extension_permissions() -> Result<()>
     {
-        use codewhale_engine::core::engine::{MockApprovalEvent, mock_engine_handle};
-        use codewhale_engine::core::events::{Event, TurnOutcomeStatus};
-        use codewhale_engine::core::ops::Op;
+        use coding_assistant_engine::core::engine::{MockApprovalEvent, mock_engine_handle};
+        use coding_assistant_engine::core::events::{Event, TurnOutcomeStatus};
+        use coding_assistant_engine::core::ops::Op;
 
         for (forced, extension) in [(false, false), (true, false), (true, true)] {
             let mut config = fixture_config();
@@ -704,7 +704,7 @@ mod tests {
                 );
                 assert_eq!(
                     by,
-                    Some(codewhale_engine::approval_log::ApprovalDecider::Posture)
+                    Some(coding_assistant_engine::approval_log::ApprovalDecider::Posture)
                 );
                 assert_eq!(rig.server.runtime.pending_approvals_count(), 0);
             }
@@ -821,11 +821,11 @@ mod tests {
                     model_call: None,
                     name: "write".into(),
                     result: if forced && !extension {
-                        Err(codewhale_engine::tools::spec::ToolError::permission_denied(
+                        Err(coding_assistant_engine::tools::spec::ToolError::permission_denied(
                             "fixture forced policy hold",
                         ))
                     } else {
-                        Ok(codewhale_engine::tools::spec::ToolResult::success(
+                        Ok(coding_assistant_engine::tools::spec::ToolResult::success(
                             "fixture allowed",
                         ))
                     },
@@ -840,8 +840,8 @@ mod tests {
                     turn_id: None,
                     submission_id: None,
                     compaction_id: None,
-                    usage: codewhale_models::Usage::default(),
-                    parent_route_usage: codewhale_models::Usage::default(),
+                    usage: coding_assistant_models::Usage::default(),
+                    parent_route_usage: coding_assistant_models::Usage::default(),
                     routed_usage_dropped_records: 0,
                     status: TurnOutcomeStatus::Completed,
                     error: None,
@@ -1078,7 +1078,7 @@ mod tests {
             1,
             &thread,
             p.turn,
-            codewhale_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT,
+            coding_assistant_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT,
             json!({"terminal":true,"message":"fixture store fault"}),
         );
         let error = rig

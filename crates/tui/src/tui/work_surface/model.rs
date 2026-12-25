@@ -3,7 +3,7 @@ use std::fmt::Write as _;
 use std::path::{Component, Path};
 use std::time::Instant;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 use ratatui::layout::Rect;
 
 use crate::tui::app::{
@@ -15,14 +15,14 @@ use crate::tui::history::{
     FileActivityKind, FileActivitySummary, FileMutationReceipt, HistoryCell, SubAgentCell, ToolCell,
 };
 use crate::tui::widgets::agent_card::AgentLifecycle;
-use codewhale_engine::tools::subagent::{AgentWorkerStatus, SubAgentResult, SubAgentStatus};
-use codewhale_engine::work_graph::{
+use coding_assistant_engine::tools::subagent::{AgentWorkerStatus, SubAgentResult, SubAgentStatus};
+use coding_assistant_engine::work_graph::{
     AcceptanceRequirement, EdgeKind, EvidenceKind, EvidenceKindTag, NodeKind, NodeState,
     OperationBinding, OwnerState, Provenance, WorkGraphSnapshot, WorkNode,
 };
-use codewhale_execpolicy::canonical_action::canonical_action_alias;
-use codewhale_runtime::settings::InlineDiffMode;
-use codewhale_tui_kit::menu_style::{StatusKind, status_mark};
+use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
+use coding_assistant_runtime::settings::InlineDiffMode;
+use coding_assistant_tui_kit::menu_style::{StatusKind, status_mark};
 
 /// Persisted Ocean work-surface placement. `Off` hides the rail outright.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -68,7 +68,7 @@ pub enum RailPanel {
     Terminal,
     /// Files edited this session (`+/−`) and files read into context.
     Files,
-    /// Per-workspace plain-text notes (`.codewhale/notes.md`).
+    /// Per-workspace plain-text notes (`.coding-assistant/notes.md`).
     Notepad,
     /// The context budget: used/limit, compaction threshold, breakdown.
     Context,
@@ -312,10 +312,10 @@ impl WorkSourceState {
 pub(super) const RECENT_ONLY_TTL_MS: u64 = 4_000;
 /// Settled file/search/write receipt lifetime in the live strip (#4690).
 pub(super) const ACTIVITY_RECEIPT_TTL_MS: u64 = 3_000;
-pub(super) const TOP_HEIGHT_MIN: u16 = codewhale_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MIN;
-pub(super) const TOP_HEIGHT_MAX: u16 = codewhale_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MAX;
-pub(super) const SIDE_WIDTH_MIN: u16 = codewhale_runtime::settings::WORK_SURFACE_SIDE_WIDTH_MIN;
-pub(super) const SIDE_WIDTH_MAX: u16 = codewhale_runtime::settings::WORK_SURFACE_SIDE_WIDTH_MAX;
+pub(super) const TOP_HEIGHT_MIN: u16 = coding_assistant_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MIN;
+pub(super) const TOP_HEIGHT_MAX: u16 = coding_assistant_runtime::settings::WORK_SURFACE_TOP_HEIGHT_MAX;
+pub(super) const SIDE_WIDTH_MIN: u16 = coding_assistant_runtime::settings::WORK_SURFACE_SIDE_WIDTH_MIN;
+pub(super) const SIDE_WIDTH_MAX: u16 = coding_assistant_runtime::settings::WORK_SURFACE_SIDE_WIDTH_MAX;
 
 /// Which restored work rows belong to a prior session instance (#4416).
 ///
@@ -807,7 +807,7 @@ fn agents_view_rows(app: &mut App) -> Vec<WorkRow> {
             retained.push(agents.remove(index));
             continue;
         }
-        let parked = receipt.state == codewhale_engine::agent_roster::RosterState::Parked;
+        let parked = receipt.state == coding_assistant_engine::agent_roster::RosterState::Parked;
         let status = if parked {
             current_activity_status_label(AgentCurrentActivityStatus::Parked, app.ui_locale)
         } else {
@@ -978,27 +978,27 @@ fn transcript_agent_row(
     let (worker_status, state) = match lifecycle {
         AgentLifecycle::Pending => (
             AgentWorkerStatus::Queued,
-            codewhale_engine::agent_roster::RosterState::Running,
+            coding_assistant_engine::agent_roster::RosterState::Running,
         ),
         AgentLifecycle::Running => (
             AgentWorkerStatus::Running,
-            codewhale_engine::agent_roster::RosterState::Running,
+            coding_assistant_engine::agent_roster::RosterState::Running,
         ),
         AgentLifecycle::Completed => (
             AgentWorkerStatus::Completed,
-            codewhale_engine::agent_roster::RosterState::Done,
+            coding_assistant_engine::agent_roster::RosterState::Done,
         ),
         AgentLifecycle::Failed => (
             AgentWorkerStatus::Failed,
-            codewhale_engine::agent_roster::RosterState::Failed,
+            coding_assistant_engine::agent_roster::RosterState::Failed,
         ),
         AgentLifecycle::Cancelled => (
             AgentWorkerStatus::Cancelled,
-            codewhale_engine::agent_roster::RosterState::Cancelled,
+            coding_assistant_engine::agent_roster::RosterState::Cancelled,
         ),
         AgentLifecycle::Interrupted => (
             AgentWorkerStatus::Interrupted,
-            codewhale_engine::agent_roster::RosterState::Cancelled,
+            coding_assistant_engine::agent_roster::RosterState::Cancelled,
         ),
     };
     let status = worker_status_label(worker_status);
@@ -1016,7 +1016,7 @@ fn transcript_agent_row(
         .or_else(|| app.agent_label_map.get(agent_id).cloned())
         .unwrap_or_else(|| "agent".to_string());
     let objective = summary
-        .map(codewhale_engine::agent_roster::one_line)
+        .map(coding_assistant_engine::agent_roster::one_line)
         .filter(|text| !text.is_empty())
         .unwrap_or_default();
     WorkRow {
@@ -1226,9 +1226,9 @@ fn finished_background_rows(app: &App) -> Vec<WorkRow> {
                 WorkTone::Muted
             };
             let mark = match entry.status.as_str() {
-                "completed" => codewhale_tui_kit::glyphs::DONE,
-                _ if failed => codewhale_tui_kit::glyphs::ATTENTION,
-                _ => codewhale_tui_kit::glyphs::NEUTRAL,
+                "completed" => coding_assistant_tui_kit::glyphs::DONE,
+                _ if failed => coding_assistant_tui_kit::glyphs::ATTENTION,
+                _ => coding_assistant_tui_kit::glyphs::NEUTRAL,
             };
             if is_shell_entry(entry) {
                 let command = shell_command(entry);
@@ -1255,7 +1255,7 @@ fn finished_background_rows(app: &App) -> Vec<WorkRow> {
             } else {
                 let took = entry
                     .duration_ms
-                    .map(|ms| format!(" · {}", codewhale_engine::agent_roster::format_duration(ms)))
+                    .map(|ms| format!(" · {}", coding_assistant_engine::agent_roster::format_duration(ms)))
                     .unwrap_or_default();
                 WorkRow {
                     id: WorkRowId(format!("task:{}", entry.id)),
@@ -1294,7 +1294,7 @@ fn shell_command(entry: &TaskPanelEntry) -> String {
     if command.is_empty() {
         entry.id.clone()
     } else {
-        codewhale_app_server::exec_agent::summarize_tool_output(command).replace(['\n', '\r'], " ")
+        coding_assistant_app_server::exec_agent::summarize_tool_output(command).replace(['\n', '\r'], " ")
     }
 }
 
@@ -1307,7 +1307,7 @@ fn finished_shell_outcome(locale: Locale, entry: &TaskPanelEntry) -> String {
         "completed" => {
             let took = entry
                 .duration_ms
-                .map(|ms| format!(" · {}", codewhale_engine::agent_roster::format_duration(ms)))
+                .map(|ms| format!(" · {}", coding_assistant_engine::agent_roster::format_duration(ms)))
                 .unwrap_or_default();
             format!(
                 "{}{took}",
@@ -1411,8 +1411,8 @@ fn update_session_instance_scope(app: &mut App) {
 
 fn session_record_from_prior_instance(surface: &WorkSurfaceState, session_id: &str) -> bool {
     let manager = match surface.session_owner_probe_dir.as_ref() {
-        Some(dir) => codewhale_engine::session_manager::SessionManager::new(dir.clone()),
-        None => codewhale_engine::session_manager::SessionManager::default_location(),
+        Some(dir) => coding_assistant_engine::session_manager::SessionManager::new(dir.clone()),
+        None => coding_assistant_engine::session_manager::SessionManager::default_location(),
     };
     manager.is_ok_and(|manager| manager.session_from_prior_instance(session_id))
 }
@@ -1830,7 +1830,7 @@ fn coordination_row(app: &App) -> Option<RankedWorkRow> {
         WorkBucket::Recent
     };
     let title = app
-        .tr(codewhale_localization::MessageId::CoordinationWorkTitle)
+        .tr(coding_assistant_localization::MessageId::CoordinationWorkTitle)
         .into_owned();
     Some(RankedWorkRow {
         bucket,
@@ -1841,9 +1841,9 @@ fn coordination_row(app: &App) -> Option<RankedWorkRow> {
         row: WorkRow {
             id: WorkRowId("coordination".to_string()),
             mark: if attention {
-                codewhale_tui_kit::glyphs::ATTENTION
+                coding_assistant_tui_kit::glyphs::ATTENTION
             } else {
-                codewhale_tui_kit::glyphs::DONE
+                coding_assistant_tui_kit::glyphs::DONE
             },
             label: title.clone(),
             detail: crate::tui::coordination_detail::summary(app.ui_locale, projection),
@@ -1911,7 +1911,7 @@ fn agent_nesting_indent(depth: usize) -> String {
 /// and `(+N)` when that agent has spawned children of its own.
 ///
 /// `who` is the agent's nickname when it has one and its fleet role when it
-/// does not. A nickname is identity that CodeWhale actually has, so it leads;
+/// does not. A nickname is identity that Coding Assistant actually has, so it leads;
 /// the role is the honest fallback. The raw agent-id hash is never a name and
 /// is never rendered (#36).
 fn agent_strip_label(indent: &str, who: &str, children: usize) -> String {
@@ -2219,7 +2219,7 @@ fn agent_rows(app: &App) -> Vec<RankedWorkRow> {
 fn summarize_assignment(value: &str) -> String {
     // Flatten newlines the way the goal-title path does: a multi-line
     // objective must not break the one-line work-bar row (2026-08-04 review).
-    let summary = codewhale_app_server::exec_agent::summarize_tool_output(value);
+    let summary = coding_assistant_app_server::exec_agent::summarize_tool_output(value);
     if summary.contains(['\n', '\r']) {
         summary.replace(['\n', '\r'], " ")
     } else {
@@ -2392,13 +2392,13 @@ fn freeze_terminal_agent_elapsed(app: &mut App) {
 }
 
 /// Frozen elapsed for a finished agent, live elapsed for a running one.
-fn agent_elapsed_ms(app: &App, agent: &codewhale_engine::tools::subagent::SubAgentResult) -> u64 {
+fn agent_elapsed_ms(app: &App, agent: &coding_assistant_engine::tools::subagent::SubAgentResult) -> u64 {
     // Live ticking (4b): derive from start timestamp at render when running,
     // otherwise use frozen snapshot. The redraw already happens; stale cached
     // duration is the bug.
     if matches!(
         agent.status,
-        codewhale_engine::tools::subagent::SubAgentStatus::Running
+        coding_assistant_engine::tools::subagent::SubAgentStatus::Running
     ) && let Some(started_at) = agent.started_at
     {
         return u64::try_from(started_at.elapsed().as_millis()).unwrap_or(agent.duration_ms);
@@ -2434,15 +2434,15 @@ fn current_activity_status_bucket(status: AgentCurrentActivityStatus) -> WorkBuc
 
 fn current_activity_status_label(
     status: AgentCurrentActivityStatus,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) -> std::borrow::Cow<'static, str> {
     // `parked` is the one word here that has to be translated: it is new
     // vocabulary a reader has never seen on this row, and the whole point is
     // that it does not read as "waiting for input" (#5906).
     if status == AgentCurrentActivityStatus::Parked {
-        return codewhale_localization::tr(
+        return coding_assistant_localization::tr(
             locale,
-            codewhale_localization::MessageId::AgentStatusParked,
+            coding_assistant_localization::MessageId::AgentStatusParked,
         );
     }
     std::borrow::Cow::Borrowed(match status {
@@ -2531,10 +2531,10 @@ const fn bucket_tone(bucket: WorkBucket) -> WorkTone {
 
 const fn agent_mark(bucket: WorkBucket) -> &'static str {
     match bucket {
-        WorkBucket::Active => codewhale_tui_kit::glyphs::SELECTION,
-        WorkBucket::Attention => codewhale_tui_kit::glyphs::ATTENTION,
-        WorkBucket::Ready => codewhale_tui_kit::glyphs::READY,
-        WorkBucket::Recent => codewhale_tui_kit::glyphs::DONE,
+        WorkBucket::Active => coding_assistant_tui_kit::glyphs::SELECTION,
+        WorkBucket::Attention => coding_assistant_tui_kit::glyphs::ATTENTION,
+        WorkBucket::Ready => coding_assistant_tui_kit::glyphs::READY,
+        WorkBucket::Recent => coding_assistant_tui_kit::glyphs::DONE,
     }
 }
 
@@ -2685,7 +2685,7 @@ fn aggregate_activity_row(activity: &SettledFileActivity) -> Option<RankedWorkRo
         is_plan_step: false,
         row: WorkRow {
             id: WorkRowId("activity:aggregate".to_string()),
-            mark: codewhale_tui_kit::glyphs::DONE,
+            mark: coding_assistant_tui_kit::glyphs::DONE,
             label,
             detail,
             tone: WorkTone::Success,
@@ -2743,7 +2743,7 @@ fn activity_target(
     kind: FileActivityKind,
 ) -> Option<String> {
     if tool_name == "apply_patch"
-        && let Ok(preflight) = codewhale_tools::patch_preflight::preflight_apply_patch(input)
+        && let Ok(preflight) = coding_assistant_tools::patch_preflight::preflight_apply_patch(input)
     {
         let targets = preflight
             .touched_files
@@ -2954,10 +2954,10 @@ fn shells_section_heading(shells: &[WorkRow]) -> WorkRow {
 
 fn graph_node_row(snapshot: &WorkGraphSnapshot, node: &WorkNode) -> WorkRow {
     let (mark, tone) = match node.state {
-        NodeState::Ready => (codewhale_tui_kit::glyphs::READY, WorkTone::Muted),
-        NodeState::Initializing => (codewhale_tui_kit::glyphs::SELECTION, WorkTone::Live),
-        NodeState::Active => (codewhale_tui_kit::glyphs::SELECTION, WorkTone::Live),
-        NodeState::Waiting => (codewhale_tui_kit::glyphs::ATTENTION, WorkTone::Attention),
+        NodeState::Ready => (coding_assistant_tui_kit::glyphs::READY, WorkTone::Muted),
+        NodeState::Initializing => (coding_assistant_tui_kit::glyphs::SELECTION, WorkTone::Live),
+        NodeState::Active => (coding_assistant_tui_kit::glyphs::SELECTION, WorkTone::Live),
+        NodeState::Waiting => (coding_assistant_tui_kit::glyphs::ATTENTION, WorkTone::Attention),
         NodeState::Blocked => (
             status_mark(StatusKind::Attention).glyph,
             WorkTone::Attention,
@@ -2972,7 +2972,7 @@ fn graph_node_row(snapshot: &WorkGraphSnapshot, node: &WorkNode) -> WorkRow {
         NodeState::Verified => (status_mark(StatusKind::Done).glyph, WorkTone::Success),
         NodeState::Stale => ("?", WorkTone::Attention),
         NodeState::Superseded | NodeState::Cancelled => ("−", WorkTone::Muted),
-        NodeState::Failed => (codewhale_tui_kit::glyphs::FAILED, WorkTone::Failure),
+        NodeState::Failed => (coding_assistant_tui_kit::glyphs::FAILED, WorkTone::Failure),
     };
     let state = state_label(node);
     let kind = kind_label(node.kind);
@@ -3349,7 +3349,7 @@ fn last_output_ref(snapshot: &WorkGraphSnapshot, node: &WorkNode) -> Option<Stri
         })
 }
 
-fn format_evidence_ref(evidence: &codewhale_engine::work_graph::EvidenceRef) -> String {
+fn format_evidence_ref(evidence: &coding_assistant_engine::work_graph::EvidenceRef) -> String {
     let kind = match evidence.kind() {
         EvidenceKind::ToolRun => "tool run".to_string(),
         EvidenceKind::Artifact { .. } => "artifact".to_string(),
@@ -3396,8 +3396,8 @@ fn section_list(out: &mut String, title: &str, items: Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::spec::ToolResult;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_engine::tools::spec::ToolResult;
+    use coding_assistant_runtime::config::Config;
 
     /// #6565: a fact is dropped from a dock row only when the detail names
     /// that exact fact, never a longer one that contains it.
@@ -3415,7 +3415,7 @@ mod tests {
     }
     use crate::tui::app::TuiOptions;
     use crate::tui::tool_routing::{handle_tool_call_complete, handle_tool_call_started};
-    use codewhale_engine::work_graph::{CompatTodoBinding, OperationBinding, WorkNodeId};
+    use coding_assistant_engine::work_graph::{CompatTodoBinding, OperationBinding, WorkNodeId};
 
     fn test_app() -> App {
         App::new(
@@ -3465,15 +3465,15 @@ mod tests {
             fork_context: false,
             workspace: None,
             git_branch: None,
-            agent_type: codewhale_agent_contract::role::FleetRole::Worker,
-            assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+            agent_type: coding_assistant_agent_contract::role::FleetRole::Worker,
+            assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
                 native_preset: None,
                 objective: "sweep the lane".to_string(),
                 role: Some("builder".to_string()),
             },
             model: "test-model".to_string(),
             nickname: Some(
-                codewhale_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
+                coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
             ),
             status: SubAgentStatus::Running,
             worker_status: None,
@@ -3496,9 +3496,9 @@ mod tests {
     fn retained_agent_receipt(
         id: &str,
         status: AgentWorkerStatus,
-        state: codewhale_engine::agent_roster::RosterState,
-    ) -> codewhale_engine::agent_roster::AgentRosterRow {
-        codewhale_engine::agent_roster::AgentRosterRow {
+        state: coding_assistant_engine::agent_roster::RosterState,
+    ) -> coding_assistant_engine::agent_roster::AgentRosterRow {
+        coding_assistant_engine::agent_roster::AgentRosterRow {
             worker_id: id.to_string(),
             display_name: format!("retained {id}"),
             model: "test-model".to_string(),
@@ -3522,7 +3522,7 @@ mod tests {
     /// expires (or a session restore filters it out of `subagent_cache`).
     #[test]
     fn a_roster_only_waiting_worker_opens_the_dock() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.current_session_id = Some("roster-owner".to_string());
@@ -3543,7 +3543,7 @@ mod tests {
     /// A parked husk counts as settled too — nothing will answer it (#5906).
     #[test]
     fn retained_settled_receipts_do_not_hold_the_dock_open() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.current_session_id = Some("roster-owner".to_string());
@@ -3612,7 +3612,7 @@ mod tests {
     /// degrades symmetrically: see the sibling test below.
     #[test]
     fn a_retained_child_renders_flat_under_a_retained_parent() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.current_session_id = Some("roster-owner".to_string());
@@ -3646,7 +3646,7 @@ mod tests {
     /// stamped on one half of one.
     #[test]
     fn a_live_child_flattens_once_its_parent_has_expired_to_a_receipt() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.current_session_id = Some("roster-owner".to_string());
@@ -3682,7 +3682,7 @@ mod tests {
     #[test]
     fn agents_register_retains_expired_receipts_alongside_fresh_live_rows() {
         use crate::tui::subagent_routing::reconcile_subagent_activity_state_at;
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
         use std::time::Duration;
 
         let mut app = test_app();
@@ -3738,7 +3738,7 @@ mod tests {
 
     #[test]
     fn retained_agents_register_is_bound_to_the_exact_parent_session() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.agent_roster_session_id = Some("original-session".to_string());
@@ -3775,7 +3775,7 @@ mod tests {
 
     #[test]
     fn retained_agents_register_distinguishes_parked_from_waiting_for_input() {
-        use codewhale_engine::agent_roster::RosterState;
+        use coding_assistant_engine::agent_roster::RosterState;
 
         let mut app = test_app();
         app.current_session_id = Some("roster-owner".to_string());
@@ -3827,7 +3827,7 @@ mod tests {
         assert_eq!(label("agent_named_lane"), "branch-triage");
         assert_eq!(
             label("agent_plain_lane"),
-            codewhale_engine::tools::subagent::whale_name_for_id_in_locale(
+            coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(
                 "agent_plain_lane",
                 "en"
             )
@@ -3838,7 +3838,7 @@ mod tests {
     fn agent_identity_column_prefers_resolved_profile_over_generated_whale() {
         let mut app = test_app();
         let mut agent = running_agent("agent_flash_lane");
-        agent.child_route = Some(codewhale_engine::tools::subagent::ChildRouteReceipt {
+        agent.child_route = Some(coding_assistant_engine::tools::subagent::ChildRouteReceipt {
             requested_type: "custom".to_string(),
             requested_profile: Some("DeepSeek V4 Flash".to_string()),
             resolved_profile_id: Some("flash-scout".to_string()),
@@ -4029,11 +4029,11 @@ mod tests {
     /// rail must follow the projection, not every plan step ever written.
     #[tokio::test]
     async fn cleared_todo_list_leaves_no_plan_step_rows() {
-        use codewhale_engine::tools::todo::{TodoList, TodoStatus};
+        use coding_assistant_engine::tools::todo::{TodoList, TodoStatus};
 
-        let todos = codewhale_engine::tools::todo::new_shared_todo_list();
-        let plan = codewhale_engine::tools::plan::new_shared_plan_state();
-        let work = codewhale_engine::work_graph::new_shared_work_runtime(todos.clone(), plan);
+        let todos = coding_assistant_engine::tools::todo::new_shared_todo_list();
+        let plan = coding_assistant_engine::tools::plan::new_shared_plan_state();
+        let work = coding_assistant_engine::work_graph::new_shared_work_runtime(todos.clone(), plan);
         let mut written = TodoList::new();
         written.add("stale finished item".to_string(), TodoStatus::Completed);
         work.apply_todo_update("session-6546", "todo_write", &written.snapshot())
@@ -4948,8 +4948,8 @@ mod tests {
             apply_subagent_terminal_projection, reconcile_subagent_activity_state_at,
             upsert_roster_progress, upsert_roster_spawn, upsert_roster_terminal,
         };
-        use codewhale_engine::core::events::AgentProgressEventMeta;
-        use codewhale_engine::tools::subagent::AgentRunUsage;
+        use coding_assistant_engine::core::events::AgentProgressEventMeta;
+        use coding_assistant_engine::tools::subagent::AgentRunUsage;
         use std::time::Duration;
 
         let mut app = test_app();

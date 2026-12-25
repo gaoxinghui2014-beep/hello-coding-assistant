@@ -10,7 +10,7 @@ name: CI test suite
 # (rust-cache and sccache save only on main) or uses a write permission. The
 # artifacts passed between jobs live inside one run. With self_hosted, which
 # ci.yml sets only for a dispatch in this repository, the macOS build and its
-# one shard run on the codewhale-mac runner and keep a local target, Cargo and
+# one shard run on the coding-assistant-mac runner and keep a local target, Cargo and
 # rustup home under the runner's work directory between those trusted runs.
 
 on:
@@ -21,7 +21,7 @@ on:
         required: true
         type: string
       self_hosted:
-        description: Run on the self-hosted codewhale-mac runner instead of the hosted label (ci.yml sets it only for dispatches in this repository)
+        description: Run on the self-hosted coding-assistant-mac runner instead of the hosted label (ci.yml sets it only for dispatches in this repository)
         required: false
         default: false
         type: boolean
@@ -58,7 +58,7 @@ jobs:
     # 43216596942) and the old one-job cap was 210; this job only compiles, so
     # it keeps real margin without the test run in it.
     timeout-minutes: 150
-    runs-on: ${{ inputs.self_hosted && fromJSON('["self-hosted","macOS","ARM64","codewhale-mac"]') || (inputs.os == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.os) }}
+    runs-on: ${{ inputs.self_hosted && fromJSON('["self-hosted","macOS","ARM64","coding-assistant-mac"]') || (inputs.os == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.os) }}
     env:
       # Test builds compile all features of the whole workspace. One Cargo job
       # kept hosted runners inside memory (exit 143 on 2026-10-19 with four);
@@ -162,8 +162,8 @@ jobs:
         if: runner.environment == 'self-hosted'
         shell: bash
         run: |
-          if [ -z "${CODEWHALE_BUILD_LOCK_FILE:-}" ]; then
-            echo "CODEWHALE_BUILD_LOCK_FILE is not set on this runner; building without the machine lock."
+          if [ -z "${CODING_ASSISTANT_BUILD_LOCK_FILE:-}" ]; then
+            echo "CODING_ASSISTANT_BUILD_LOCK_FILE is not set on this runner; building without the machine lock."
             exit 0
           fi
           hold="$RUNNER_TEMP/cw-build-lock.hold"
@@ -172,7 +172,7 @@ jobs:
           touch "$hold"
           rm -f "$ready"
           # shellcheck disable=SC2016
-          nohup python3 scripts/build-lock.py "$CODEWHALE_BUILD_LOCK_FILE" -- \
+          nohup python3 scripts/build-lock.py "$CODING_ASSISTANT_BUILD_LOCK_FILE" -- \
             sh -c 'touch "$1"; while [ -e "$2" ]; do sleep 2; done' _ "$ready" "$hold" \
             >"$log" 2>&1 &
           shown=0
@@ -181,7 +181,7 @@ jobs:
             sleep 2
           done
           cat "$log"
-          echo "CODEWHALE_BUILD_LOCK_HELD=1" >> "$GITHUB_ENV"
+          echo "CODING_ASSISTANT_BUILD_LOCK_HELD=1" >> "$GITHUB_ENV"
       - name: Build canonical executable for acceptance tests
         shell: bash
         run: sh scripts/with-hermetic-test-home.sh cargo test --workspace --all-features --locked --no-run --test help_dispatch
@@ -192,14 +192,14 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: native-engine-macos-latest
-          path: ${{ env.CARGO_TARGET_DIR || 'target' }}/debug/codewhale
+          path: ${{ env.CARGO_TARGET_DIR || 'target' }}/debug/coding-assistant
           if-no-files-found: error
           retention-days: 1
       - name: Windows Terminal clipboard-to-draft acceptance
         if: inputs.os == 'windows-latest'
         timeout-minutes: 5
         shell: pwsh
-        run: node scripts/release/windows-terminal-clipboard.mjs target/debug/codewhale.exe "${{ runner.temp }}/windows-clipboard"
+        run: node scripts/release/windows-terminal-clipboard.mjs target/debug/coding-assistant.exe "${{ runner.temp }}/windows-clipboard"
       - name: Retain Windows Terminal clipboard-to-draft evidence
         if: ${{ !cancelled() && inputs.os == 'windows-latest' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -219,8 +219,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/test-archive" "$RUNNER_TEMP/test-expected"
           cargo nextest archive --workspace --all-features --locked --profile ci \
             --archive-file "$RUNNER_TEMP/test-archive/nextest-archive.tar.zst"
-          exe=codewhale
-          if [ "$RUNNER_OS" = Windows ]; then exe=codewhale.exe; fi
+          exe=coding-assistant
+          if [ "$RUNNER_OS" = Windows ]; then exe=coding-assistant.exe; fi
           cp "${CARGO_TARGET_DIR:-target}/debug/$exe" "$RUNNER_TEMP/test-archive/$exe"
         env:
           RUSTC_WRAPPER: ${{ inputs.os != 'windows-latest' && env.RUSTC_WRAPPER || '' }}
@@ -276,7 +276,7 @@ jobs:
     name: Shard ${{ matrix.shard }}/${{ inputs.shards }}
     needs: build
     timeout-minutes: 60
-    runs-on: ${{ inputs.self_hosted && fromJSON('["self-hosted","macOS","ARM64","codewhale-mac"]') || (inputs.os == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.os) }}
+    runs-on: ${{ inputs.self_hosted && fromJSON('["self-hosted","macOS","ARM64","coding-assistant-mac"]') || (inputs.os == 'ubuntu-latest' && 'ubuntu-24.04' || inputs.os) }}
     strategy:
       # A failure in one shard must not erase the others' results; the suite
       # gate needs every conclusion.
@@ -284,8 +284,8 @@ jobs:
       matrix:
         shard: ${{ fromJSON(inputs.shard_list) }}
     env:
-      CODEWHALE_EXT_HOST_TESTS: '1'
-      CODEWHALE_EXT_HOST_BUN_TESTS: '1'
+      CODING_ASSISTANT_EXT_HOST_TESTS: '1'
+      CODING_ASSISTANT_EXT_HOST_BUN_TESTS: '1'
       # Give test threads the stack the product gives itself; the reasoning is
       # on the shared-process step above and in scripts/dev-cargo.sh.
       RUST_MIN_STACK: '16777216'
@@ -296,7 +296,7 @@ jobs:
       # still runs exactly once. release-workflows.test.js keeps this list equal
       # to the script's.
       NATIVE_FILTER: >-
-        package(codewhale-engine) & kind(lib) & (
+        package(coding-assistant-engine) & kind(lib) & (
         test(=extension_host::tests::compiled_native_host_cannot_read_secrets_or_write_outside_its_data_dir) |
         test(=extension_host::tests::compiled_native_host_memory_cap_is_enforced) |
         test(=extension_host::windows::tests::windows_native_lpac_node_owner_boundary) |
@@ -338,7 +338,7 @@ jobs:
           tool: cargo-nextest@0.9.151
       - uses: actions/setup-node@v7.2.0
         # The extension-host integration tests spawn the real bundle under
-        # Node >= 22.19; CODEWHALE_EXT_HOST_TESTS makes a missing Node a
+        # Node >= 22.19; CODING_ASSISTANT_EXT_HOST_TESTS makes a missing Node a
         # failure instead of a silent skip.
         with:
           node-version: 22
@@ -357,13 +357,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p target/debug
-          cp "$RUNNER_TEMP"/test-archive/codewhale* target/debug/
-          if [ "$RUNNER_OS" != Windows ]; then chmod +x target/debug/codewhale; fi
+          cp "$RUNNER_TEMP"/test-archive/coding-assistant* target/debug/
+          if [ "$RUNNER_OS" != Windows ]; then chmod +x target/debug/coding-assistant; fi
           # The archive extracts test binaries to a different layout than a
           # one-job build, so acceptance tests would not find the executable
           # beside them; QA_TUI_BIN names it explicitly.
-          exe=codewhale
-          if [ "$RUNNER_OS" = Windows ]; then exe=codewhale.exe; fi
+          exe=coding-assistant
+          if [ "$RUNNER_OS" = Windows ]; then exe=coding-assistant.exe; fi
           echo "QA_TUI_BIN=${GITHUB_WORKSPACE}/target/debug/${exe}" >> "${GITHUB_ENV}"
       - name: Run native containment tests
         if: matrix.shard == 1
@@ -387,7 +387,7 @@ jobs:
             --archive-file "$RUNNER_TEMP/test-archive/nextest-archive.tar.zst" \
             --extract-to "$RUNNER_TEMP/nextest-extract" --extract-overwrite \
             --workspace-remap . --profile ci \
-            -E 'package(codewhale-engine) & kind(lib) & test(=extension_host::windows::tests::windows_native_lpac_node_owner_boundary)'
+            -E 'package(coding-assistant-engine) & kind(lib) & test(=extension_host::windows::tests::windows_native_lpac_node_owner_boundary)'
           rm -f target/nextest/ci/junit.xml
       - name: Run tests
         # Same test binaries as `cargo test`, run by cargo-nextest: one
@@ -456,13 +456,13 @@ jobs:
           git diff --cached --exit-code
           python3 scripts/ci/compiled-host-native-receipt.py \
             --junit "$RUNNER_TEMP/native-junit.xml" \
-            --compiled-image "$CODEWHALE_COMPILED_HOST_TEST_BINARY" \
-            --bundle crates/engine/extension-host/dist/codewhale-extension-host.mjs \
-            --bun "$CODEWHALE_COMPILED_HOST_TEST_BUN" --source-sha "$GITHUB_SHA" \
-            --image-platform "$CODEWHALE_COMPILED_HOST_TEST_PLATFORM" --image-arch "$CODEWHALE_COMPILED_HOST_TEST_ARCH" \
-            --host-sha256 "$CODEWHALE_COMPILED_HOST_TEST_SHA256" \
-            --runtime-sha256 "$CODEWHALE_COMPILED_HOST_TEST_RUNTIME_SHA256" \
-            --bundle-sha256 "$CODEWHALE_COMPILED_HOST_TEST_BUNDLE_SHA256" \
+            --compiled-image "$CODING_ASSISTANT_COMPILED_HOST_TEST_BINARY" \
+            --bundle crates/engine/extension-host/dist/coding-assistant-extension-host.mjs \
+            --bun "$CODING_ASSISTANT_COMPILED_HOST_TEST_BUN" --source-sha "$GITHUB_SHA" \
+            --image-platform "$CODING_ASSISTANT_COMPILED_HOST_TEST_PLATFORM" --image-arch "$CODING_ASSISTANT_COMPILED_HOST_TEST_ARCH" \
+            --host-sha256 "$CODING_ASSISTANT_COMPILED_HOST_TEST_SHA256" \
+            --runtime-sha256 "$CODING_ASSISTANT_COMPILED_HOST_TEST_RUNTIME_SHA256" \
+            --bundle-sha256 "$CODING_ASSISTANT_COMPILED_HOST_TEST_BUNDLE_SHA256" \
             --output "$RUNNER_TEMP/native-compiled-host"
       - name: Retain exact compiled image and Native receipt
         if: matrix.shard == 1

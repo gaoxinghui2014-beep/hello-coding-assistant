@@ -92,7 +92,7 @@ jobs:
         shell: bash
         run: bash scripts/ci/prepare-ubuntu-build-headroom.sh
       - name: Build canonical executable for acceptance tests
-        run: cargo build -p codewhale-cli --bin codewhale --all-features --locked
+        run: cargo build -p coding-assistant-cli --bin coding-assistant --all-features --locked
       - name: Workspace tests
         # Same test binaries as `cargo test`, run by cargo-nextest: one process
         # per test. This gate used libtest, where every test shares one process,
@@ -120,7 +120,7 @@ jobs:
         env:
           CARGO_BUILD_JOBS: '1'
           # Match the CI test lane: test threads get the same stack the product
-          # gives itself (main.rs CODEWHALE_MAIN_STACK_BYTES). See the note in
+          # gives itself (main.rs CODING_ASSISTANT_MAIN_STACK_BYTES). See the note in
           # ci-test-suite.yml's "Run tests" step. Without it this gate runs the deep
           # engine/runtime futures on a stack that never ships.
           RUST_MIN_STACK: '16777216'
@@ -129,8 +129,8 @@ jobs:
         env:
           RUST_MIN_STACK: '16777216'
       - name: Protocol schema parity
-        run: sh scripts/with-hermetic-test-home.sh cargo test -p codewhale-protocol --test parity_protocol --locked
+        run: sh scripts/with-hermetic-test-home.sh cargo test -p coding-assistant-protocol --test parity_protocol --locked
       - name: State persistence parity
-        run: sh scripts/with-hermetic-test-home.sh cargo test -p codewhale-state --test parity_state --locked
+        run: sh scripts/with-hermetic-test-home.sh cargo test -p coding-assistant-state --test parity_state --locked
       - name: Lockfile drift guard
         run: git diff --exit-code -- Cargo.lock

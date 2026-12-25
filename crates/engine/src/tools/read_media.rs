@@ -10,7 +10,7 @@
 //! longest-edge halving) until the payload fits the budget. Results carry a
 //! delivery note stating exactly how the image was delivered (untouched /
 //! downsampled / crop / full) with zoom guidance, and the pre-compression
-//! original is persisted in the content-addressed [`codewhale_runtime::media_originals`]
+//! original is persisted in the content-addressed [`coding_assistant_runtime::media_originals`]
 //! store so a later crop read can pull the full-resolution source. When no
 //! ladder result fits the budget the tool fails closed — nothing is sent —
 //! with the exact conversion command to retry with.
@@ -22,7 +22,7 @@ use std::io::Cursor;
 
 use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use codewhale_config::route::CapabilityState;
+use coding_assistant_config::route::CapabilityState;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder};
 use image::imageops::FilterType;
@@ -660,7 +660,7 @@ fn process_media_plan(
     let degraded = detail_resized || outcome.resized || outcome.quality_reduced;
     let original_path = if degraded && !crop_applied {
         originals_dir.and_then(|dir| {
-            codewhale_runtime::media_originals::persist_original_image(&raw_bytes, mime_type, &dir)
+            coding_assistant_runtime::media_originals::persist_original_image(&raw_bytes, mime_type, &dir)
         })
     } else {
         None
@@ -978,9 +978,9 @@ fn over_budget_error(
         "read_media: {path} could not be compressed under the {budget} delivery budget ({smallest_desc}). \
          Nothing was sent to the model; do not retry the same file unchanged. \
          Create a smaller copy and read that instead: \
-         `sips -Z 1024 \"{path}\" --out /tmp/codewhale-smaller.png` (macOS) or \
-         `magick \"{path}\" -resize 1024x1024 /tmp/codewhale-smaller.png` (ImageMagick); \
-         for a photo-like image, JPEG output (`--out /tmp/codewhale-smaller.jpg` / `-quality 70`) \
+         `sips -Z 1024 \"{path}\" --out /tmp/coding-assistant-smaller.png` (macOS) or \
+         `magick \"{path}\" -resize 1024x1024 /tmp/coding-assistant-smaller.png` (ImageMagick); \
+         for a photo-like image, JPEG output (`--out /tmp/coding-assistant-smaller.jpg` / `-quality 70`) \
          compresses further. Then call read_media on the smaller copy.",
         path = path.display(),
         budget = human_bytes(budget),
@@ -1000,7 +1000,7 @@ fn human_bytes(bytes: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
     use image::ImageFormat;
     use tempfile::tempdir;
 
@@ -1306,8 +1306,8 @@ mod tests {
     async fn read_media_credential_path_is_denied() {
         let _env_lock = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
-        let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
+        let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         std::fs::write(tmp.path().join("config.toml"), "api_key = \"secret\"\n")
@@ -1319,7 +1319,7 @@ mod tests {
         let err = tool.execute_rich(input, &ctx).await.unwrap_err();
         assert!(
             err.to_string()
-                .contains("cannot read Codewhale configuration or credential-store"),
+                .contains("cannot read Coding Assistant configuration or credential-store"),
             "{}",
             err
         );
@@ -1332,9 +1332,9 @@ mod tests {
         let _env_lock = crate::test_support::lock_test_env();
         let home_tmp = tempdir().expect("home tempdir");
         let ws_tmp = tempdir().expect("workspace tempdir");
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home_tmp.path());
-        let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home_tmp.path());
+        let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         let real_config = home_tmp.path().join("config.toml");
@@ -1366,7 +1366,7 @@ mod tests {
             assert!(
                 err_follow
                     .to_string()
-                    .contains("cannot read Codewhale configuration or credential-store"),
+                    .contains("cannot read Coding Assistant configuration or credential-store"),
                 "follow_symlinks policy must catch canonical credential path: {}",
                 err_follow
             );
@@ -1482,9 +1482,9 @@ mod tests {
 
         // 3. Check Chat Completions provider request body wiring
         let messages = vec![
-            codewhale_models::Message {
+            coding_assistant_models::Message {
                 role: Role::Assistant,
-                content: vec![codewhale_models::ContentBlock::ToolUse {
+                content: vec![coding_assistant_models::ContentBlock::ToolUse {
                     execution_id: None,
                     id: "call_read_media".to_string(),
                     name: "read_media".to_string(),
@@ -1493,9 +1493,9 @@ mod tests {
                     thought_signature: None,
                 }],
             },
-            codewhale_models::Message {
+            coding_assistant_models::Message {
                 role: Role::User,
-                content: vec![codewhale_models::ContentBlock::ToolResult {
+                content: vec![coding_assistant_models::ContentBlock::ToolResult {
                     execution: None,
                     execution_id: None,
                     tool_use_id: "call_read_media".to_string(),
@@ -1982,12 +1982,12 @@ mod tests {
         std::fs::remove_dir_all(&sub).unwrap();
         std::os::unix::fs::symlink(denied.path(), &sub).unwrap();
 
-        let denylist = codewhale_sandbox::read_guard::ReadDenylist::build(
+        let denylist = coding_assistant_sandbox::read_guard::ReadDenylist::build(
             true,
             &[denied.path().to_path_buf()],
             &[],
         );
-        codewhale_sandbox::read_guard::with_test_active_denylist(denylist, || {
+        coding_assistant_sandbox::read_guard::with_test_active_denylist(denylist, || {
             let Err(err) = process_media_plan(&plan, None, DetailMode::Auto, None) else {
                 panic!("swapped parent symlink must be refused on open");
             };

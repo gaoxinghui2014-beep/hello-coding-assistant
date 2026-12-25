@@ -13,7 +13,7 @@ fn read_aloud_chunks(text: &str, limit: usize) -> impl Iterator<Item = &str> {
         }
         let mut billed = 0;
         let end = remaining.char_indices().find_map(|(index, ch)| {
-            billed += codewhale_engine::deepseek_media::deepseek_tts_billed_characters(
+            billed += coding_assistant_engine::deepseek_media::deepseek_tts_billed_characters(
                 ch.encode_utf8(&mut [0; 4]),
             );
             (billed > limit).then_some(index)
@@ -43,12 +43,12 @@ fn start_read_aloud(app: &mut App, config: &Config, text: String) {
     app.read_aloud_task = Some(tokio::spawn(async move {
         for chunk in read_aloud_chunks(
             &text,
-            codewhale_engine::deepseek_media::DEEPSEEK_TTS_MAX_CHARS,
+            coding_assistant_engine::deepseek_media::DEEPSEEK_TTS_MAX_CHARS,
         ) {
             let speech =
-                codewhale_engine::voice::synthesize_voice_tts(&config, chunk, None, Some("wav"))
+                coding_assistant_engine::voice::synthesize_voice_tts(&config, chunk, None, Some("wav"))
                     .await?;
-            codewhale_engine::voice::play_voice_wav(&speech.audio_bytes).await?;
+            coding_assistant_engine::voice::play_voice_wav(&speech.audio_bytes).await?;
         }
         Ok(())
     }));
@@ -127,7 +127,7 @@ pub(super) fn start_fleet_review(
                     content: preview.summary(),
                 }),
                 Ok(Err(error)) => app.show_command_result(
-                    codewhale_lane::control::sanitize_label(&error.to_string(), 220),
+                    coding_assistant_lane::control::sanitize_label(&error.to_string(), 220),
                     StatusToastLevel::Error,
                 ),
                 Err(_) => app.show_command_result(
@@ -192,7 +192,7 @@ const FLEET_TOGGLE_TOAST_TTL_MS: u64 = 6_000;
 /// takes: the saved-fleet views call it directly, and `/fleet add|remove`,
 /// ⇧F, and auto-enroll reach it through `App::fleet_roster_stale`.
 pub(crate) fn sync_fleet_roster(app: &mut App, config: &Config, engine_handle: &EngineHandle) {
-    let roster = codewhale_engine::fleet::identity::load_effective_roster(
+    let roster = coding_assistant_engine::fleet::identity::load_effective_roster(
         &config.fleet_config(),
         &app.workspace,
         Some(app.extension_plugin_view().as_ref()),
@@ -281,7 +281,7 @@ pub(super) fn toggle_model_picker_pin(
 ) {
     let locale = app.ui_locale;
     let route = format!("{provider_key}/{model}");
-    let (receipt, level) = match codewhale_runtime::settings::Settings::transact(|settings| {
+    let (receipt, level) = match coding_assistant_runtime::settings::Settings::transact(|settings| {
         Ok(settings.toggle_pinned_model(provider_key, model))
     }) {
         Ok(true) => (
@@ -297,7 +297,7 @@ pub(super) fn toggle_model_picker_pin(
             StatusToastLevel::Error,
         ),
     };
-    if let Ok(settings) = codewhale_runtime::settings::Settings::load_persisted() {
+    if let Ok(settings) = coding_assistant_runtime::settings::Settings::load_persisted() {
         app.pinned_models = settings.pinned_models;
     }
     app.show_command_result(receipt.clone(), level);
@@ -313,7 +313,7 @@ pub(super) fn toggle_model_picker_fleet(
     provider_key: &str,
     model: &str,
 ) {
-    use codewhale_engine::fleet::members::{FleetModelChange, change_receipt, toggle_fleet_model};
+    use coding_assistant_engine::fleet::members::{FleetModelChange, change_receipt, toggle_fleet_model};
     let locale = app.ui_locale;
     let (receipt, level) = if let Some(rejection) =
         crate::commands::fleet_provider_rejection(app, config, provider_key)
@@ -384,12 +384,12 @@ pub(crate) fn flush_stale_fleet_roster(
 pub(crate) fn handle_memory_quick_add(app: &mut App, input: &str, config: &Config) {
     let path = config.memory_path();
     let note = input.trim_start_matches('#').trim();
-    let result = codewhale_runtime::native_memory::NativeMemoryStore::from_global_path(&path)
+    let result = coding_assistant_runtime::native_memory::NativeMemoryStore::from_global_path(&path)
         .ok_or_else(|| format!("{} is not a native memory path", path.display()))
         .and_then(|store| {
             store
                 .remember(
-                    codewhale_runtime::native_memory::MemoryScope::Global,
+                    coding_assistant_runtime::native_memory::MemoryScope::Global,
                     None,
                     note,
                 )
@@ -474,7 +474,7 @@ pub(crate) async fn handle_setup_constitution_model_draft(
     config: &Config,
     draft: crate::tui::setup::GuidedConstitutionDraft,
     freeform_note: Option<String>,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) {
     // Spawn the draft off the event loop (same pattern as the fleet drafter,
     // #3757 review): awaiting it inline parked the whole TUI for up to the
@@ -499,7 +499,7 @@ pub(crate) async fn handle_setup_constitution_model_draft(
     let request_gen = app.next_draft_gen();
     app.show_command_result(
         match locale {
-            codewhale_localization::Locale::ZhHans => {
+            coding_assistant_localization::Locale::ZhHans => {
                 format!(
                     "{model_label} 正在生成宪章草案……（最多 {}s）",
                     DRAFT_TIMEOUT.as_secs()
@@ -545,7 +545,7 @@ pub(crate) async fn handle_fleet_profile_model_draft(
     model: String,
     provider: Option<String>,
     reasoning_effort: Option<String>,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) {
     // The route the operator actually picked at `m`-press time (#4093). A
     // model draft always comes back `provider: None` (the untrusted gate
@@ -581,7 +581,7 @@ pub(crate) async fn handle_fleet_profile_model_draft(
     let workspace = app.workspace.clone();
     app.show_command_result(
         match locale {
-            codewhale_localization::Locale::ZhHans => {
+            coding_assistant_localization::Locale::ZhHans => {
                 format!(
                     "{model_label} 正在起草配置……（最多 {}s）",
                     DRAFT_TIMEOUT.as_secs()
@@ -691,7 +691,7 @@ fn mcp_scoped_config_path(
     global_path: &std::path::Path,
     name: &str,
 ) -> anyhow::Result<std::path::PathBuf> {
-    let scope = codewhale_engine::mcp::resolve_server_scope(global_path, &app.workspace, name);
+    let scope = coding_assistant_engine::mcp::resolve_server_scope(global_path, &app.workspace, name);
     scope.config_path(global_path).ok_or_else(|| {
         anyhow::anyhow!(
             "MCP server '{name}' is provided by a plugin, not by a config file. \
@@ -746,7 +746,7 @@ pub(crate) fn start_mcp_retry(app: &mut App, engine_handle: &EngineHandle, name:
             let outcome = handle
                 .retry_mcp_server(server)
                 .await
-                .map_err(|error| codewhale_engine::mcp::format_mcp_error_for_display(&error));
+                .map_err(|error| coding_assistant_engine::mcp::format_mcp_error_for_display(&error));
             if let Ok(mut cell) = result.lock() {
                 *cell = Some(outcome);
             }
@@ -819,7 +819,7 @@ pub(crate) fn poll_mcp_retries(app: &mut App) {
 fn mcp_retry_receipt(
     app: &App,
     server: &str,
-    snapshot: &codewhale_engine::mcp::McpManagerSnapshot,
+    snapshot: &coding_assistant_engine::mcp::McpManagerSnapshot,
 ) -> (String, StatusToastLevel) {
     let Some(observed) = snapshot.servers.iter().find(|row| row.name == server) else {
         return (
@@ -846,7 +846,7 @@ fn mcp_retry_receipt(
                 .replace("{server}", server)
                 .replace(
                     "{command}",
-                    &codewhale_engine::mcp::McpRecoveryKind::Reauth.slash_command(server),
+                    &coding_assistant_engine::mcp::McpRecoveryKind::Reauth.slash_command(server),
                 ),
             StatusToastLevel::Warning,
         )
@@ -870,7 +870,7 @@ pub(crate) async fn handle_mcp_ui_action(
     config: &Config,
     action: crate::tui::app::McpUiAction,
 ) {
-    use codewhale_engine::mcp::{self, McpWriteStatus, project_authority};
+    use coding_assistant_engine::mcp::{self, McpWriteStatus, project_authority};
     let path = app.mcp_config_path.clone();
     let mut changed = false;
     let mut message = None;
@@ -899,7 +899,7 @@ pub(crate) async fn handle_mcp_ui_action(
             config,
             engine_handle,
             name.clone(),
-            codewhale_engine::mcp::oauth::McpOAuthIntent::Reconnect,
+            coding_assistant_engine::mcp::oauth::McpOAuthIntent::Reconnect,
         );
         return;
     }
@@ -909,7 +909,7 @@ pub(crate) async fn handle_mcp_ui_action(
             config,
             engine_handle,
             name.clone(),
-            codewhale_engine::mcp::oauth::McpOAuthIntent::SwitchAccount,
+            coding_assistant_engine::mcp::oauth::McpOAuthIntent::SwitchAccount,
         );
         return;
     }
@@ -990,7 +990,7 @@ pub(crate) async fn handle_mcp_ui_action(
                 Ok(reviewed) => {
                     message = Some(format!(
                         "Project MCP servers start processes and open connections as you. Review this file and any scripts it runs before approval.\n\n{}\n\nTo approve these exact contents: /mcp approve {}",
-                        codewhale_engine::hooks::sanitize_hook_text(
+                        coding_assistant_engine::hooks::sanitize_hook_text(
                             &reviewed.contents,
                             reviewed.contents.chars().count()
                         ),
@@ -1019,7 +1019,7 @@ pub(crate) async fn handle_mcp_ui_action(
         }
         crate::tui::app::McpUiAction::ProjectRevoke => {
             changed = true;
-            codewhale_engine::mcp::project_authority::revoke_project_mcp(&app.workspace)
+            coding_assistant_engine::mcp::project_authority::revoke_project_mcp(&app.workspace)
                 .map_err(anyhow::Error::msg)
                 .map(|()| {
                     message = Some(
@@ -1272,8 +1272,8 @@ pub(crate) async fn handle_mcp_ui_action(
         }
     } else if discover {
         let network_policy = config.network.clone().map(|toml_cfg| {
-            codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(
-                codewhale_net::network_policy::NetworkPolicy::from(toml_cfg),
+            coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(
+                coding_assistant_net::network_policy::NetworkPolicy::from(toml_cfg),
             )
         });
         mcp::discover_manager_snapshot_with_workspace_and_plugins(
@@ -1339,7 +1339,7 @@ pub(crate) fn handle_shell_job_action(app: &mut App, action: crate::tui::app::Sh
         Err(_) => {
             add_shell_job_message(
                 app,
-                "Shell tracking hit an internal error — restart Codewhale to recover.".to_string(),
+                "Shell tracking hit an internal error — restart Coding Assistant to recover.".to_string(),
             );
             return;
         }
@@ -1412,10 +1412,10 @@ pub(crate) fn handle_shell_job_action(app: &mut App, action: crate::tui::app::Sh
 
 pub(crate) async fn handle_skill_mutation_requested(
     app: &mut App,
-    request: codewhale_skills::mutation::SkillMutationRequest,
+    request: coding_assistant_skills::mutation::SkillMutationRequest,
 ) {
-    use codewhale_skill_install::install::{DEFAULT_MAX_SIZE_BYTES, DEFAULT_REGISTRY_URL};
-    use codewhale_skills::mutation::{MutationContext, SkillMutationOutcome, SkillMutationRequest};
+    use coding_assistant_skill_install::install::{DEFAULT_MAX_SIZE_BYTES, DEFAULT_REGISTRY_URL};
+    use coding_assistant_skills::mutation::{MutationContext, SkillMutationOutcome, SkillMutationRequest};
 
     let focus = match &request {
         SkillMutationRequest::ImportExternal { source_id, .. } => Some(source_id.clone()),
@@ -1429,8 +1429,8 @@ pub(crate) async fn handle_skill_mutation_requested(
     };
 
     let workspace = app.workspace.clone();
-    let home = codewhale_paths::user_home();
-    let cfg = match codewhale_plugins::providers::load_config(None, None) {
+    let home = coding_assistant_paths::user_home();
+    let cfg = match coding_assistant_plugins::providers::load_config(None, None) {
         Ok(cfg) => cfg,
         Err(err) => {
             tracing::warn!(error = %err, "skills config unavailable; refusing skill mutation");
@@ -1444,7 +1444,7 @@ pub(crate) async fn handle_skill_mutation_requested(
     let network = cfg
         .network
         .clone()
-        .map(codewhale_net::network_policy::NetworkPolicy::from)
+        .map(coding_assistant_net::network_policy::NetworkPolicy::from)
         .unwrap_or_default();
     let skills_cfg = cfg.skills.as_ref();
     let max_size = skills_cfg
@@ -1464,7 +1464,7 @@ pub(crate) async fn handle_skill_mutation_requested(
             max_size,
             registry_url: &registry_url,
         };
-        codewhale_skills::mutation::execute(request, &ctx).await
+        coding_assistant_skills::mutation::execute(request, &ctx).await
     };
 
     let (status, level) = match result {
@@ -1680,7 +1680,7 @@ async fn seed_plan_handoff_todos(
         return if todos.items.iter().any(|item| {
             item.id == id
                 && item.content == content
-                && item.status == codewhale_engine::tools::todo::TodoStatus::Pending
+                && item.status == coding_assistant_engine::tools::todo::TodoStatus::Pending
         }) {
             Ok(())
         } else {
@@ -1695,10 +1695,10 @@ async fn seed_plan_handoff_todos(
         .unwrap_or(0)
         .checked_add(1)
         .ok_or_else(|| "To-do item IDs are exhausted".to_string())?;
-    todos.items.push(codewhale_engine::tools::todo::TodoItem {
+    todos.items.push(coding_assistant_engine::tools::todo::TodoItem {
         id,
         content,
-        status: codewhale_engine::tools::todo::TodoStatus::Pending,
+        status: coding_assistant_engine::tools::todo::TodoStatus::Pending,
     });
     work.apply_todo_update(&plan.session_id, "todo_write", &todos)
         .await?;
@@ -1726,7 +1726,7 @@ async fn rollback_plan_handoff_seed(
     let mut todos = work.current_todos().await?;
     if let Some(item) = todos.items.iter().find(|item| item.id == id) {
         if item.content != plan_handoff_seed_title(plan)
-            || item.status != codewhale_engine::tools::todo::TodoStatus::Pending
+            || item.status != coding_assistant_engine::tools::todo::TodoStatus::Pending
         {
             return Err(
                 "The approved plan's To-do changed; review it before continuing".to_string(),
@@ -1805,7 +1805,7 @@ pub(crate) async fn apply_plan_handoff_with_checkpoint(
     let _ = crate::tui::plan_handoff::auto_save_plan_if_ready(
         &plan.session_id,
         AppMode::Plan,
-        codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
         Some(&plan.text),
     );
     if !matches!(&choice, PlanHandoffChoice::Work(_))
@@ -1925,11 +1925,11 @@ pub(crate) async fn enable_search_consent(
 ) -> bool {
     let chosen = request
         .chosen_provider()
-        .and_then(codewhale_runtime::config::SearchProvider::parse)
+        .and_then(coding_assistant_runtime::config::SearchProvider::parse)
         .filter(|_| engine_handle.approval_is_pending(&request.tool_id));
     let mut pin = None;
     if let Some(provider) = chosen {
-        match codewhale_runtime::config_persistence::persist_table_string_key_undoable(
+        match coding_assistant_runtime::config_persistence::persist_table_string_key_undoable(
             app.config_path.as_deref(),
             "search",
             "provider",
@@ -2100,14 +2100,14 @@ pub(crate) async fn handle_view_events(
                 let result = tokio::task::spawn_blocking(move || -> Result<bool> {
                     anyhow::ensure!(
                         api_base
-                            == codewhale_config::descriptors::defaults::DEFAULT_CODEWHALE_BASE_URL,
-                        "Account models require the first-party Codewhale endpoint"
+                            == coding_assistant_config::descriptors::defaults::DEFAULT_CODING_ASSISTANT_BASE_URL,
+                        "Account models require the first-party Coding Assistant endpoint"
                     );
                     let client =
-                        codewhale_account_cli::AccountClient::new(profile.as_deref(), None)?;
+                        coding_assistant_account_cli::AccountClient::new(profile.as_deref(), None)?;
                     let status = client.status()?;
                     anyhow::ensure!(
-                        status.api_base == codewhale_secrets::account::DEFAULT_ACCOUNT_API_BASE,
+                        status.api_base == coding_assistant_secrets::account::DEFAULT_ACCOUNT_API_BASE,
                         "Account models require the first-party account endpoint"
                     );
                     if status.revision != expected_revision
@@ -2117,10 +2117,10 @@ pub(crate) async fn handle_view_events(
                     {
                         return Ok(false);
                     }
-                    codewhale_app_server::runtime_api::install_account_model_access(
+                    coding_assistant_app_server::runtime_api::install_account_model_access(
                         &config_for_install,
                         profile.as_deref(),
-                        codewhale_app_server::runtime_api::SetAccountModelAccessRequest {
+                        coding_assistant_app_server::runtime_api::SetAccountModelAccessRequest {
                             api_base,
                             session_id: access.session_id,
                             expected_session_id,
@@ -2137,7 +2137,7 @@ pub(crate) async fn handle_view_events(
                 match result {
                     Ok(true) => {
                         let identity = config
-                            .builtin_provider_identity(ProviderKind::Codewhale)
+                            .builtin_provider_identity(ProviderKind::CodingAssistant)
                             .map_err(anyhow::Error::msg)?;
                         let switched = Box::pin(switch_provider(
                             app,
@@ -2149,7 +2149,7 @@ pub(crate) async fn handle_view_events(
                         .await;
                         if switched {
                             if app.onboarding == OnboardingState::Provider {
-                                complete_provider_picker_onboarding(app, ProviderKind::Codewhale);
+                                complete_provider_picker_onboarding(app, ProviderKind::CodingAssistant);
                                 if app.onboarding_needs_api_key {
                                     continue;
                                 }
@@ -2424,7 +2424,7 @@ pub(crate) async fn handle_view_events(
                         let message_count = session.metadata.message_count;
                         // Keep the saved-store confinement check a pure
                         // comparison on this runtime (#6522).
-                        codewhale_engine::runtime_threads::prepare_canonical_sessions_root().await;
+                        coding_assistant_engine::runtime_threads::prepare_canonical_sessions_root().await;
                         // Adoption happens inside the load call, as
                         // preflight. A refusal or a failed open lands in the
                         // `Err` arm below with the previous session still
@@ -2483,7 +2483,7 @@ pub(crate) async fn handle_view_events(
                         // no findable record that the resume happened.
                         let loaded_message = format!(
                             "Session loaded (ID: {}, {} messages)",
-                            codewhale_engine::session_manager::truncate_id(&session_id),
+                            coding_assistant_engine::session_manager::truncate_id(&session_id),
                             message_count
                         );
                         app.add_message(HistoryCell::System {
@@ -2498,7 +2498,7 @@ pub(crate) async fn handle_view_events(
                             app,
                             format!(
                                 "Failed to load session {}: {err}",
-                                codewhale_engine::session_manager::truncate_id(&session_id)
+                                coding_assistant_engine::session_manager::truncate_id(&session_id)
                             ),
                         );
                     }
@@ -2553,7 +2553,7 @@ pub(crate) async fn handle_view_events(
                     work_snapshot_warning.unwrap_or_else(|| {
                         format!(
                             "Renamed session {} to \"{}\"",
-                            codewhale_engine::session_manager::truncate_id(&session_id),
+                            coding_assistant_engine::session_manager::truncate_id(&session_id),
                             title
                         )
                     }),
@@ -2579,7 +2579,7 @@ pub(crate) async fn handle_view_events(
                         } else {
                             "Restored"
                         },
-                        codewhale_engine::session_manager::truncate_id(&metadata.id),
+                        coding_assistant_engine::session_manager::truncate_id(&metadata.id),
                         metadata.title
                     ),
                     StatusToastLevel::Success,
@@ -2589,7 +2589,7 @@ pub(crate) async fn handle_view_events(
                 app.show_command_result(
                     format!(
                         "Deleted session {} ({})",
-                        codewhale_engine::session_manager::truncate_id(&session_id),
+                        coding_assistant_engine::session_manager::truncate_id(&session_id),
                         title
                     ),
                     StatusToastLevel::Success,
@@ -2665,7 +2665,7 @@ pub(crate) async fn handle_view_events(
                 app.status_items = items.clone();
                 app.needs_redraw = true;
                 if final_save {
-                    match codewhale_runtime::config_persistence::persist_status_items(&items) {
+                    match coding_assistant_runtime::config_persistence::persist_status_items(&items) {
                         Ok(path) => {
                             app.show_command_result(
                                 format!("Status line saved to {}", path.display()),
@@ -2900,9 +2900,9 @@ pub(crate) async fn handle_view_events(
                     }
                 } else {
                     app.set_sticky_status(
-                        codewhale_localization::tr(
+                        coding_assistant_localization::tr(
                             app.ui_locale,
-                            codewhale_localization::MessageId::FleetRoutePickUnavailable,
+                            coding_assistant_localization::MessageId::FleetRoutePickUnavailable,
                         )
                         .into_owned(),
                         StatusToastLevel::Error,
@@ -2973,7 +2973,7 @@ pub(crate) async fn handle_view_events(
                 let mut scoped = config.clone();
                 let validation = match scoped.scope_to_provider_identity(&identity) {
                     Ok(()) => {
-                        match codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+                        match coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
                             &scoped,
                             &identity,
                             Some(&model),
@@ -3071,8 +3071,8 @@ pub(crate) async fn handle_view_events(
                     // A project-scope save is refused (never silently redirected)
                     // when project profiles are disabled for this launch: the file
                     // would be written where nothing loads it.
-                    if scope == codewhale_engine::fleet::profile::FleetProfileScope::Project
-                        && !codewhale_engine::fleet::roster::project_agent_profiles_enabled()
+                    if scope == coding_assistant_engine::fleet::profile::FleetProfileScope::Project
+                        && !coding_assistant_engine::fleet::roster::project_agent_profiles_enabled()
                     {
                         return Err(
                             tr(app.ui_locale, MessageId::FleetDestProjectDisabledSave).into_owned()
@@ -3082,7 +3082,7 @@ pub(crate) async fn handle_view_events(
                     // draft and written atomically; the target path is derived
                     // from the sanitized id, never model-chosen.
                     let profile_dir =
-                        match codewhale_engine::fleet::profile::agent_profile_dir_for_scope(
+                        match coding_assistant_engine::fleet::profile::agent_profile_dir_for_scope(
                             scope,
                             &app.workspace,
                         ) {
@@ -3108,7 +3108,7 @@ pub(crate) async fn handle_view_events(
                             .resolve_provider_pin_identity(provider_id)
                             .and_then(|identity| {
                                 let active = app.admitted_provider_identity()?;
-                                if codewhale_engine::provider_readiness::provider_is_configured_for_active(
+                                if coding_assistant_engine::provider_readiness::provider_is_configured_for_active(
                                     config, &identity, active,
                                 ) {
                                     Ok(())
@@ -3126,7 +3126,7 @@ pub(crate) async fn handle_view_events(
                             });
                         checked?;
                     }
-                    codewhale_engine::fleet::profile::save_agent_profile_document(
+                    coding_assistant_engine::fleet::profile::save_agent_profile_document(
                         scope,
                         &app.workspace,
                         &target,
@@ -3135,18 +3135,18 @@ pub(crate) async fn handle_view_events(
                         &draft.render_toml(),
                     )
                     .map_err(|err| {
-                        if let Some(conflict) = err.downcast_ref::<codewhale_engine::fleet::profile::AgentProfileIdentityConflict>() {
+                        if let Some(conflict) = err.downcast_ref::<coding_assistant_engine::fleet::profile::AgentProfileIdentityConflict>() {
                             tr(app.ui_locale, MessageId::FleetProfileIdConflict)
                                 .replace("{id}", &conflict.id)
                                 .replace("{path}", &conflict.path.display().to_string())
-                        } else if app.ui_locale == codewhale_localization::Locale::ZhHans {
+                        } else if app.ui_locale == coding_assistant_localization::Locale::ZhHans {
                             format!("无法保存团队配置：{err:#}")
                         } else {
                             format!("Team profile could not be saved: {err:#}")
                         }
                     })?;
                     let roster = std::sync::Arc::new(
-                        codewhale_engine::fleet::identity::load_effective_roster(
+                        coding_assistant_engine::fleet::identity::load_effective_roster(
                             &config.fleet_config(),
                             &app.workspace,
                             Some(app.extension_plugin_view().as_ref()),
@@ -3155,7 +3155,7 @@ pub(crate) async fn handle_view_events(
                     let roster_refresh_failed = engine_handle
                         .try_send(Op::SetFleetRoster { roster })
                         .is_err();
-                    let zh = app.ui_locale == codewhale_localization::Locale::ZhHans;
+                    let zh = app.ui_locale == coding_assistant_localization::Locale::ZhHans;
                     app.add_message(HistoryCell::System {
                         content: if zh {
                             format!("已保存团队配置：{}", target.display())
@@ -3396,7 +3396,7 @@ pub(crate) async fn handle_view_events(
                 }
                 if let (Some(selection), Some(identity)) = (route_selection, identity.as_ref())
                     && let Err(error) =
-                        codewhale_engine::model_inventory::validate_inventory_selection(
+                        coding_assistant_engine::model_inventory::validate_inventory_selection(
                             config, identity, &model, &selection,
                         )
                         .await
@@ -3503,7 +3503,7 @@ pub(crate) async fn handle_view_events(
                 delta,
             } => {
                 let provider_key = provider_id.unwrap_or_else(|| provider.as_str().to_string());
-                let reordered = codewhale_runtime::settings::Settings::transact_opt(|settings| {
+                let reordered = coding_assistant_runtime::settings::Settings::transact_opt(|settings| {
                     if !settings.move_pinned_model(&provider_key, &model, delta) {
                         return Ok(None);
                     }

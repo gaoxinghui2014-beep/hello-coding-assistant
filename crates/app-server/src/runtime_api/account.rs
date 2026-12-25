@@ -4,8 +4,8 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use codewhale_account_cli::{AccountClient, AccountStatus};
-use codewhale_secrets::account::AccountAuthBundle;
+use coding_assistant_account_cli::{AccountClient, AccountStatus};
+use coding_assistant_secrets::account::AccountAuthBundle;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -38,9 +38,9 @@ async fn no_store(request: axum::extract::Request, next: Next) -> Response {
 pub(super) fn client(state: &RuntimeApiState) -> Result<AccountClient, ApiError> {
     AccountClient::new(
         state.config_profile.as_deref(),
-        Some(&codewhale_engine::profile_constitution::runtime_account_api_base()),
+        Some(&coding_assistant_engine::profile_constitution::runtime_account_api_base()),
     )
-    .map_err(|_| ApiError::internal("Codewhale account storage is unavailable"))
+    .map_err(|_| ApiError::internal("Coding Assistant account storage is unavailable"))
 }
 
 fn receipt(status: AccountStatus) -> Value {
@@ -72,7 +72,7 @@ fn read_status(client: &AccountClient) -> Result<Value, ApiError> {
     client
         .status()
         .map(receipt)
-        .map_err(|_| ApiError::internal("Codewhale account storage could not be read"))
+        .map_err(|_| ApiError::internal("Coding Assistant account storage could not be read"))
 }
 
 async fn blocking(
@@ -80,14 +80,14 @@ async fn blocking(
 ) -> Result<Response, ApiError> {
     tokio::task::spawn_blocking(operation)
         .await
-        .map_err(|_| ApiError::internal("Codewhale account operation failed"))?
+        .map_err(|_| ApiError::internal("Coding Assistant account operation failed"))?
         .map(|body| Json(body).into_response())
 }
 
 pub(super) async fn status_receipt(state: RuntimeApiState) -> Result<Value, ApiError> {
     tokio::task::spawn_blocking(move || read_status(&client(&state)?))
         .await
-        .map_err(|_| ApiError::internal("Codewhale account operation failed"))?
+        .map_err(|_| ApiError::internal("Coding Assistant account operation failed"))?
 }
 
 async fn status(State(state): State<RuntimeApiState>) -> Result<Response, ApiError> {
@@ -115,7 +115,7 @@ async fn lease(
         let client = client(&state)?;
         let lease = client
             .fresh_auth(request.rejected_access_token.as_deref())
-            .map_err(|_| ApiError::conflict("Reconnect your Codewhale account and try again"))?;
+            .map_err(|_| ApiError::conflict("Reconnect your Coding Assistant account and try again"))?;
         let mut status = read_status(&client)?;
         if let Some(lease) = lease {
             if status["revision"].as_str() != Some(lease.snapshot.fingerprint().as_str())
@@ -131,7 +131,7 @@ async fn lease(
                 || status["sessionId"].as_str().is_none()
             {
                 return Err(ApiError::conflict(
-                    "The Codewhale account changed; try again",
+                    "The Coding Assistant account changed; try again",
                 ));
             }
             status["accessToken"] = json!(lease.bundle.access_token);
@@ -166,7 +166,7 @@ async fn import(
                 ApiError::internal("The account connection could not be confirmed; try again")
             })?
             .ok_or_else(|| {
-                ApiError::conflict("The Codewhale account changed; try again")
+                ApiError::conflict("The Coding Assistant account changed; try again")
                     .with_code("account_import_superseded")
             })?;
         let stored = committed
@@ -175,7 +175,7 @@ async fn import(
             .ok_or_else(|| ApiError::internal("The account connection could not be confirmed"))?;
         let revision = committed.fingerprint();
         let mut status = receipt(AccountStatus {
-            profile: codewhale_secrets::account::normalize_account_profile(
+            profile: coding_assistant_secrets::account::normalize_account_profile(
                 state.config_profile.as_deref(),
             ),
             api_base: stored.api_base,
@@ -202,11 +202,11 @@ async fn claim(
         let claimed = client
             .claim_if_unchanged(&request.expected_revision)
             .map_err(|_| ApiError::internal("The account connection could not be started"))?
-            .ok_or_else(|| ApiError::conflict("The Codewhale account changed; try again"))?;
+            .ok_or_else(|| ApiError::conflict("The Coding Assistant account changed; try again"))?;
         let status = read_status(&client)?;
         if status["revision"].as_str() != Some(claimed.fingerprint().as_str()) {
             return Err(ApiError::conflict(
-                "The Codewhale account changed; try again",
+                "The Coding Assistant account changed; try again",
             ));
         }
         state.provider_connect.forget_claude_org_availability();
@@ -245,10 +245,10 @@ async fn logout(
         let client = client(&state)?;
         let expected = client
             .snapshot()
-            .map_err(|_| ApiError::internal("Codewhale account storage could not be read"))?;
+            .map_err(|_| ApiError::internal("Coding Assistant account storage could not be read"))?;
         if expected.fingerprint() != request.expected_revision {
             return Err(ApiError::conflict(
-                "The Codewhale account changed; try again",
+                "The Coding Assistant account changed; try again",
             ));
         }
         let expected_session = expected
@@ -258,16 +258,16 @@ async fn logout(
             .and_then(|stored| stored.bundle.session)
             .map(|session| session.id);
         let expected_profile =
-            codewhale_secrets::account::normalize_account_profile(state.config_profile.as_deref());
+            coding_assistant_secrets::account::normalize_account_profile(state.config_profile.as_deref());
         let revoked = client
             .logout_if_unchanged(&expected)
-            .map_err(|_| ApiError::internal("The Codewhale account could not be signed out"))?;
+            .map_err(|_| ApiError::internal("The Coding Assistant account could not be signed out"))?;
         {
             let config = state.config.read();
             let mut access = config.account_model_access.write();
             if access.as_ref().is_some_and(|access| {
                 expected_session.as_deref() == Some(access.session_id.as_str())
-                    && codewhale_secrets::account::normalize_account_profile(
+                    && coding_assistant_secrets::account::normalize_account_profile(
                         access.profile.as_deref(),
                     ) == expected_profile
             }) {

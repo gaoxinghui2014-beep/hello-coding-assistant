@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use codewhale_palette::UiTheme;
+use coding_assistant_palette::UiTheme;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -85,7 +85,7 @@ pub(super) fn paint(
     }
     let style = Style::new()
         .bg(theme.elevated_bg)
-        .fg(codewhale_palette::enforce_contrast(
+        .fg(coding_assistant_palette::enforce_contrast(
             theme.text_body,
             theme.elevated_bg,
             4.5,
@@ -105,7 +105,7 @@ pub(super) fn paint(
         buf.set_string(x, area.y, &chord, style);
         if !ascii && let Some(age) = elapsed.filter(|age| *age < PULSE) {
             let ink =
-                codewhale_palette::enforce_contrast(theme.accent_secondary, theme.elevated_bg, 4.5);
+                coding_assistant_palette::enforce_contrast(theme.accent_secondary, theme.elevated_bg, 4.5);
             let mut press = fx::fade_from_fg(ink, (PULSE, Interpolation::QuadOut));
             buf.render_effect(&mut press, Rect::new(x, area.y, width as u16, 1), age);
         }
@@ -141,7 +141,7 @@ mod tests {
                 "Ctrl+Home / Ctrl+End",
                 area,
                 &mut buf,
-                &codewhale_palette::UI_THEME,
+                &coding_assistant_palette::UI_THEME,
                 age,
                 ascii,
             );

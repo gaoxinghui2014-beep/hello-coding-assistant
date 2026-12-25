@@ -1,4 +1,4 @@
-//! Tool specification traits for the CodeWhale agent system.
+//! Tool specification traits for the Coding Assistant agent system.
 //!
 //! This module defines the core abstractions for tools:
 //! - `ToolSpec`: The main trait that all tools must implement
@@ -18,19 +18,19 @@ use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 use unicode_normalization::UnicodeNormalization;
 
-use codewhale_execpolicy::ApprovalMode;
+use coding_assistant_execpolicy::ApprovalMode;
 
 use crate::rlm::session::SessionObjectSnapshot;
 use crate::rlm::session::{SharedRlmSessionStore, new_shared_rlm_session_store};
 use crate::tools::handle::{SharedHandleStore, new_shared_handle_store};
 use crate::tools::shell::{SharedShellManager, new_shared_shell_manager};
-use codewhale_agent_contract::worker_profile::ShellPolicy;
-use codewhale_lsp::LspManager;
-use codewhale_net::network_policy::NetworkPolicyDecider;
-use codewhale_runtime::features::Features;
-use codewhale_sandbox::backend::SandboxBackend;
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_lsp::LspManager;
+use coding_assistant_net::network_policy::NetworkPolicyDecider;
+use coding_assistant_runtime::features::Features;
+use coding_assistant_sandbox::backend::SandboxBackend;
 #[allow(unused_imports)]
-pub use codewhale_tools::{
+pub use coding_assistant_tools::{
     ApprovalRequirement, PreparedToolCall, ResourceClaim, ToolCapability, ToolError,
     ToolExecutionOutcome, ToolResult, ToolResultContentBlock, ToolTerminalStatus, optional_bool,
     optional_bool_opt, optional_str, optional_u64, required_str, required_u64,
@@ -130,7 +130,7 @@ pub struct RuntimeToolServices {
     /// Directory for `read_media`'s content-addressed store of
     /// pre-compression image originals. `None` (tests and one-off contexts)
     /// disables persistence so unit tests never touch the real state dir;
-    /// production wiring points it at `<codewhale home>/media-originals`.
+    /// production wiring points it at `<coding-assistant home>/media-originals`.
     pub media_originals_dir: Option<PathBuf>,
 }
 
@@ -214,7 +214,7 @@ fn file_read_snapshot(path: &Path) -> Result<FileReadSnapshot, ToolError> {
 
 /// Machine-readable mutation boundary for a headless worker process.
 ///
-/// Fleet serializes this envelope onto the exact `codewhale exec` argv. The
+/// Fleet serializes this envelope onto the exact `coding-assistant exec` argv. The
 /// child installs it before constructing its engine, and every ToolContext in
 /// that process inherits the same outer cap. Nested agents may narrow this
 /// boundary, but cannot remove or expand it.
@@ -563,7 +563,7 @@ pub fn resolve_strict_authority_path(
             current.push(segment);
             match fs::symlink_metadata(&current) {
                 Ok(metadata)
-                    if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
+                    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata) =>
                 {
                     return Err(ToolError::permission_denied(format!(
                         "machine-readable authority paths must not traverse symlinks: {}",
@@ -615,7 +615,7 @@ pub struct ToolExecutionState {
     /// Effective session/ancestor tool ceiling, carried to MCP dispatch and runtime registration.
     pub disallowed_tools: Vec<String>,
     /// Trusted local host narrowing; inherited by every alias/nested context.
-    pub acp_host: Option<codewhale_config::AppMode>,
+    pub acp_host: Option<coding_assistant_config::AppMode>,
     /// Captured child grant; retained through aliases and context overrides.
     pub child_host: Option<Arc<crate::tools::subagent::engine::ChildAuthority>>,
     /// Set only on the context of one call a person approved on a card.
@@ -649,13 +649,13 @@ pub struct ToolExecutionState {
     /// Explicit skills directory used for model-visible skill discovery.
     pub skills_dir: Option<PathBuf>,
     /// Session-pinned skill discovery, bundle policy and ambient index limits.
-    pub skills_config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+    pub skills_config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
     /// Immutable registry snapshot for this workspace/engine context.
-    pub plugin_registry: Option<Arc<codewhale_plugins::PluginRegistry>>,
+    pub plugin_registry: Option<Arc<coding_assistant_plugins::PluginRegistry>>,
     /// Elevated sandbox policy override (used when retrying after sandbox denial).
     /// This overrides the default sandbox behavior for shell commands.
-    pub elevated_sandbox_policy: Option<codewhale_sandbox::SandboxPolicy>,
-    /// Whether the enclosing host is the real headless `codewhale exec`
+    pub elevated_sandbox_policy: Option<coding_assistant_sandbox::SandboxPolicy>,
+    /// Whether the enclosing host is the real headless `coding-assistant exec`
     /// process. `persist:true` background services are only permitted there;
     /// interactive TUI, desktop/app-server, and hosted runtime-thread engines
     /// leave this false so the feature fails closed.
@@ -668,7 +668,7 @@ pub struct ToolExecutionState {
     pub auto_approve: bool,
     /// Effective approval posture for this execution context. A turn stamps the
     /// posture it resolved here; a context built from the legacy bit alone
-    /// folds it with [`codewhale_execpolicy::ApprovalMode::from_auto_approve`].
+    /// folds it with [`coding_assistant_execpolicy::ApprovalMode::from_auto_approve`].
     /// Tools that create work of their own (a durable task) pin it, so the work
     /// inherits the authority the caller was granted rather than re-deriving
     /// one from a legacy bit.
@@ -728,7 +728,7 @@ pub struct ToolExecutionState {
     pub lsp_manager: Option<Arc<LspManager>>,
 
     /// Adaptive evidence router (#4619). Consulted only when
-    /// `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` opts the process in; under the
+    /// `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` opts the process in; under the
     /// default classic lane this field is inert and bounding happens at the
     /// engine/subagent completion boundary. `None` in sub-agents and test
     /// contexts.
@@ -736,7 +736,7 @@ pub struct ToolExecutionState {
 
     /// Which search backend `web_search` should use. Default: Firecrawl. Set via
     /// `[search] provider` in config.toml.
-    pub search_provider: codewhale_runtime::config::SearchProvider,
+    pub search_provider: coding_assistant_runtime::config::SearchProvider,
     /// Optional Firecrawl key, or required key for other API search providers.
     /// Metaso also falls back to the `METASO_API_KEY` env var.
     /// Baidu also falls back to `BAIDU_SEARCH_API_KEY`.
@@ -749,7 +749,7 @@ pub struct ToolExecutionState {
     /// when the exact route capability says server-side search is supported.
     pub provider_native_search: Option<crate::client::ProviderNativeSearchClient>,
     /// Exact active route capability facts. Unknown stays fail-closed.
-    pub route_capabilities: codewhale_config::route::RouteCapabilities,
+    pub route_capabilities: coding_assistant_config::route::RouteCapabilities,
     /// Engine-served gate for calls nested inside an `execute_tools` program.
     /// Set only on the context of one `execute_tools` call by the turn loop;
     /// every nested call is planned and approved through the same gate a
@@ -853,12 +853,12 @@ impl ToolContext {
                 memory_path: None,
                 lsp_manager: None,
                 large_output_router: None,
-                search_provider: codewhale_runtime::config::SearchProvider::default(),
+                search_provider: coding_assistant_runtime::config::SearchProvider::default(),
                 search_api_key: None,
                 search_base_url: None,
                 third_party_search: crate::tools::web::consent::ThirdPartySearchPermit::default(),
                 provider_native_search: None,
-                route_capabilities: codewhale_config::route::RouteCapabilities::default(),
+                route_capabilities: coding_assistant_config::route::RouteCapabilities::default(),
                 nested_call_gate: None,
                 live_posture: None,
                 browser_tool: None,
@@ -879,7 +879,7 @@ impl ToolContext {
         // The bit stands for a posture, so fold it here rather than leaving the
         // two fields to disagree. A turn-level builder overwrites this with the
         // session's resolved posture, which is the authority that counts.
-        context.approval_mode = codewhale_execpolicy::ApprovalMode::from_auto_approve(auto_approve);
+        context.approval_mode = coding_assistant_execpolicy::ApprovalMode::from_auto_approve(auto_approve);
         context
     }
 
@@ -961,7 +961,7 @@ impl ToolContext {
     pub fn with_skills_config(
         mut self,
         skills_dir: impl Into<PathBuf>,
-        config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+        config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
     ) -> Self {
         self.skills_dir = Some(skills_dir.into());
         self.skills_config = config;
@@ -971,7 +971,7 @@ impl ToolContext {
     #[must_use]
     pub fn with_plugin_registry(
         mut self,
-        registry: Arc<codewhale_plugins::PluginRegistry>,
+        registry: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> Self {
         self.plugin_registry = Some(registry);
         self
@@ -1008,7 +1008,7 @@ impl ToolContext {
     fn authority_clamped_shell_policy(&self, policy: ShellPolicy) -> ShellPolicy {
         if !self
             .features
-            .enabled(codewhale_runtime::features::Feature::ShellTool)
+            .enabled(coding_assistant_runtime::features::Feature::ShellTool)
         {
             return ShellPolicy::None;
         }
@@ -1438,7 +1438,7 @@ impl ToolContext {
     /// with elevated permissions.
     pub fn with_elevated_sandbox_policy(
         mut self,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
     ) -> Self {
         self.elevated_sandbox_policy = Some(policy);
         self
@@ -1481,7 +1481,7 @@ impl ToolContext {
     }
 
     /// Attach the adaptive evidence router (#4619). Consulted only under the
-    /// `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING` opt-in.
+    /// `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING` opt-in.
     #[must_use]
     pub fn with_large_output_router(
         mut self,
@@ -1671,7 +1671,7 @@ pub(crate) fn has_windows_trailing_dot_or_space(segment: &str, windows: bool) ->
 }
 
 pub(crate) fn is_protected_workspace_metadata_segment(segment: &str, windows: bool) -> bool {
-    if codewhale_util::git_metadata::git_metadata_name(segment, windows) {
+    if coding_assistant_util::git_metadata::git_metadata_name(segment, windows) {
         return true;
     }
     let trimmed = if windows {
@@ -1683,7 +1683,7 @@ pub(crate) fn is_protected_workspace_metadata_segment(segment: &str, windows: bo
     } else {
         segment
     };
-    if trimmed.eq_ignore_ascii_case(".codewhale") {
+    if trimmed.eq_ignore_ascii_case(".coding-assistant") {
         return true;
     }
     if windows {
@@ -1694,7 +1694,7 @@ pub(crate) fn is_protected_workspace_metadata_segment(segment: &str, windows: bo
         {
             let prefix = prefix.strip_prefix('.').unwrap_or(prefix);
             let upper = prefix.to_ascii_uppercase();
-            if !upper.is_empty() && "CODEWHALE".starts_with(&upper) {
+            if !upper.is_empty() && "CODING_ASSISTANT".starts_with(&upper) {
                 return true;
             }
         }
@@ -1933,7 +1933,7 @@ pub(crate) fn resolve_confined_target(
 /// - `Ok(None)` if `raw` does not have an exact home prefix.
 /// - `Err(ToolError)` if `raw` has an exact home prefix but user home could not be determined.
 pub fn resolve_home_path(raw: &str) -> Result<Option<PathBuf>, ToolError> {
-    resolve_home_path_with(raw, codewhale_paths::user_home)
+    resolve_home_path_with(raw, coding_assistant_paths::user_home)
 }
 
 pub fn resolve_home_path_with(

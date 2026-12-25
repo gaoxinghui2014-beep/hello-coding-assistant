@@ -1,8 +1,8 @@
 //! Existing public status regressions, moved out of the portable closure.
 use crate::commands::CommandResult;
 use crate::tui::app::App;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_localization::{Locale, MessageId, tr};
 fn status(app: &mut App) -> CommandResult {
     crate::commands::config_policy_host::status(app, None)
 }
@@ -11,7 +11,7 @@ fn format_status(app: &mut App) -> String {
 }
 
 mod tests {
-    use codewhale_models::Role;
+    use coding_assistant_models::Role;
     use std::path::PathBuf;
 
     use tempfile::TempDir;
@@ -19,16 +19,16 @@ mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
     use crate::tui::history::HistoryCell;
-    use codewhale_config::AppMode;
-    use codewhale_config::ProviderKind;
-    use codewhale_models::{ContentBlock, Message};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::AppMode;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_models::{ContentBlock, Message};
+    use coding_assistant_runtime::config::Config;
 
     #[test]
     fn status_keeps_current_session_snapshot_remedy_after_notice_delivery() {
         let _env = crate::test_support::lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
         let workspace = root.path().join("workspace");
@@ -37,7 +37,7 @@ mod tests {
         let mut app = create_test_app(workspace.clone());
         app.current_session_id = Some("session-a".into());
         assert!(
-            codewhale_engine::core::turn::pre_turn_snapshot(
+            coding_assistant_engine::core::turn::pre_turn_snapshot(
                 &workspace,
                 1,
                 1024,
@@ -47,7 +47,7 @@ mod tests {
             .is_none()
         );
         assert_eq!(
-            codewhale_engine::core::turn::take_snapshots_disabled_notices(
+            coding_assistant_engine::core::turn::take_snapshots_disabled_notices(
                 &workspace,
                 Some("session-a")
             )
@@ -61,7 +61,7 @@ mod tests {
             // Stated once, not doubled by a raw reason plus a template.
             assert_eq!(
                 report
-                    .matches(codewhale_command_contract::config_policy::SNAPSHOTS_CAP_CONFIG_KEY)
+                    .matches(coding_assistant_command_contract::config_policy::SNAPSHOTS_CAP_CONFIG_KEY)
                     .count(),
                 1,
                 "{report}"
@@ -76,7 +76,7 @@ mod tests {
         );
         app.current_session_id = Some("session-a".into());
         assert!(
-            codewhale_engine::core::turn::pre_turn_snapshot(
+            coding_assistant_engine::core::turn::pre_turn_snapshot(
                 &workspace,
                 2,
                 0,
@@ -98,12 +98,12 @@ mod tests {
         // #6035: warning only. The pin is never rewritten, and a route with
         // no fresh roster proves nothing, so it stays silent.
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let root = TempDir::new().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let _user_home = crate::test_support::EnvVarGuard::set("HOME", root.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", root.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
         let workspace = root.path().join("workspace");
         std::fs::create_dir(&workspace).unwrap();
         let mut app = create_test_app(workspace);
@@ -115,7 +115,7 @@ mod tests {
             "no fresh roster, no claim"
         );
 
-        let config = codewhale_plugins::providers::load_config(
+        let config = coding_assistant_plugins::providers::load_config(
             app.config_path.clone(),
             app.config_profile.as_deref(),
         )
@@ -125,18 +125,18 @@ mod tests {
                 .resolve_provider_selection_identity("deepseek")
                 .unwrap(),
         );
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(&base_url);
-        let fetched_at = codewhale_config::catalog::now_unix();
-        codewhale_engine::provider_catalog_live::record_success(
-            codewhale_config::catalog::ProviderCatalogDelta {
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(&base_url);
+        let fetched_at = coding_assistant_config::catalog::now_unix();
+        coding_assistant_engine::provider_catalog_live::record_success(
+            coding_assistant_config::catalog::ProviderCatalogDelta {
                 provider: "deepseek".to_string(),
                 base_url_fingerprint: fingerprint.clone(),
                 fetched_at,
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
                     provider: "deepseek".to_string(),
                     wire_model_id: "deepseek-flash".to_string(),
                     endpoint_key: "chat".to_string(),
-                    source: codewhale_config::catalog::CatalogSource::Live {
+                    source: coding_assistant_config::catalog::CatalogSource::Live {
                         base_url_fingerprint: fingerprint,
                         fetched_at,
                     },
@@ -155,7 +155,7 @@ mod tests {
         app.model = "deepseek-v4-flash".to_string();
         app.auto_model = true;
         assert!(!status(&mut app).message.unwrap().contains(notice));
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
     }
 
     fn create_test_app(workspace: PathBuf) -> App {
@@ -192,7 +192,7 @@ mod tests {
 
         let result = status(&mut app);
         let msg = result.message.expect("status message");
-        assert!(msg.starts_with(&format!("codewhale {}", env!("CARGO_PKG_VERSION"))));
+        assert!(msg.starts_with(&format!("coding-assistant {}", env!("CARGO_PKG_VERSION"))));
         assert!(msg.contains("Route:"));
         assert!(msg.contains("Directory:"));
         assert!(msg.contains("AGENTS.md"));
@@ -333,7 +333,7 @@ mod tests {
         let tmpdir = TempDir::new().expect("temp dir");
         let mut app = create_test_app(tmpdir.path().to_path_buf());
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::Moonshot.as_str())
                 .expect("captured fixture provider"),
         );
@@ -364,12 +364,12 @@ mod tests {
         // A user override reads as a statement of fact, not as advice to set
         // something that is already set.
         app.active_context_window =
-            Some(codewhale_engine::route_runtime::ContextWindowResolution {
+            Some(coding_assistant_engine::route_runtime::ContextWindowResolution {
                 tokens: 262_144,
-                source: codewhale_engine::route_runtime::ContextWindowSource::Configured,
+                source: coding_assistant_engine::route_runtime::ContextWindowSource::Configured,
             });
         app.active_context_window_source =
-            codewhale_engine::route_runtime::ContextWindowSource::Configured;
+            coding_assistant_engine::route_runtime::ContextWindowSource::Configured;
         let msg = status(&mut app).message.expect("status message");
         let row = msg
             .lines()
@@ -501,9 +501,9 @@ mod tests {
             }],
         });
         app.session_artifacts
-            .push(codewhale_runtime::artifacts::ArtifactRecord {
+            .push(coding_assistant_runtime::artifacts::ArtifactRecord {
                 id: "art_call-big".to_string(),
-                kind: codewhale_runtime::artifacts::ArtifactKind::ToolOutput,
+                kind: coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput,
                 session_id: "session-123".to_string(),
                 tool_call_id: "call-big".to_string(),
                 tool_name: "exec_shell".to_string(),
@@ -562,12 +562,12 @@ mod tests {
         // field, so a fixture that only sets the source keeps whatever window
         // the test app resolved and the status reports that source instead.
         app.active_context_window =
-            Some(codewhale_engine::route_runtime::ContextWindowResolution {
+            Some(coding_assistant_engine::route_runtime::ContextWindowResolution {
                 tokens: 200_000,
-                source: codewhale_engine::route_runtime::ContextWindowSource::ProviderReported,
+                source: coding_assistant_engine::route_runtime::ContextWindowSource::ProviderReported,
             });
         app.active_context_window_source =
-            codewhale_engine::route_runtime::ContextWindowSource::ProviderReported;
+            coding_assistant_engine::route_runtime::ContextWindowSource::ProviderReported;
 
         let msg = format_status(&mut app);
 
@@ -650,7 +650,7 @@ mod tests {
         let tmpdir = TempDir::new().expect("temp dir");
         let mut app = create_test_app(tmpdir.path().to_path_buf());
         app.billing_presentation =
-            codewhale_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
+            coding_assistant_engine::route_billing::BillingPresentation::Subscription("Codex OAuth quota");
         let sub_report = format_status(&mut app);
         let sub_cost_line = sub_report
             .lines()
@@ -663,7 +663,7 @@ mod tests {
         );
         assert!(!sub_cost_line.contains('$'), "{sub_cost_line}");
 
-        app.billing_presentation = codewhale_engine::route_billing::BillingPresentation::Local;
+        app.billing_presentation = coding_assistant_engine::route_billing::BillingPresentation::Local;
         let local_report = format_status(&mut app);
         let local_cost_line = local_report
             .lines()

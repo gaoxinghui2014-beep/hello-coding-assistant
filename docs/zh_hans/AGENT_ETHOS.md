@@ -3,7 +3,7 @@
 > 英文原文：[AGENT_ETHOS.md](../AGENT_ETHOS.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-01。
 
-Codewhale 是用智能体（agent）来维护的，但并不只靠自动化维护。把社区的报告和补丁
+Coding Assistant 是用智能体（agent）来维护的，但并不只靠自动化维护。把社区的报告和补丁
 当作真正的协作：人们给我们带来了靠自己覆盖不到的机器、提供商（provider）、
 地区、shell、软件包和边界情况。
 
@@ -35,6 +35,6 @@ Codewhale 是用智能体（agent）来维护的，但并不只靠自动化维�
 
 ## 产品语气
 
-Codewhale 应该让人感觉是一个能力扎实、社区公开的编码工具（harness），而不是一条
+Coding Assistant 应该让人感觉是一个能力扎实、社区公开的编码工具（harness），而不是一条
 封闭的队列。自动化应当减轻维护者负担，同时让贡献者感到被看见、被致谢，
 并且能继续帮上忙。

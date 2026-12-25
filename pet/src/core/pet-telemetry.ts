@@ -40,7 +40,7 @@ export function decodePetJSONL(text: string): PetBucket[] {
 const order = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const keyOf = (e: WhaleEvent) => JSON.stringify([e.traceId, e.id]);
 const isContainer = (e: WhaleEvent) => e.attributes['whalesong.container'] === true
-  || e.attributes['codewhale.container'] === true;
+  || e.attributes['coding-assistant.container'] === true;
 
 /** Compile a single trace. Unknown-duration spans provide onsets, not occupancy.
  * Updates of the same trace/id replace earlier snapshots rather than double count.

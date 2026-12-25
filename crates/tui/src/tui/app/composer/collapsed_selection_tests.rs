@@ -1,6 +1,6 @@
 use super::*;
 use crate::tui::test_support::test_tui_options;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 fn app_with_collapsed_selection(text: &str) -> App {
     let mut app = App::new(test_tui_options("."), &Config::default());

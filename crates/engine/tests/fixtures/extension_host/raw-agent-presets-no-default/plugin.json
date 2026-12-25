@@ -3,7 +3,7 @@
   "name": "raw-agent-presets-no-default",
   "version": "1.0.0",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "paths": [
           "native/presets/a.mjs",

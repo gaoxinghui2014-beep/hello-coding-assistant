@@ -6,8 +6,8 @@
 //! need to scroll past their bodies, and so the labels can be unit
 //! tested in isolation.
 
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_models::{ToolProjectionWarning, Usage};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_models::{ToolProjectionWarning, Usage};
 
 pub(super) fn tool_projection_warning(
     locale: Locale,
@@ -15,7 +15,7 @@ pub(super) fn tool_projection_warning(
     omitted_tool_names: &[String],
     omitted_tool_count: usize,
 ) -> String {
-    let tools = codewhale_engine::core::events::tool_projection_warning_tool_list(
+    let tools = coding_assistant_engine::core::events::tool_projection_warning_tool_list(
         omitted_tool_names,
         omitted_tool_count,
     );
@@ -61,13 +61,13 @@ pub(super) fn cache_warmup_result(
 /// Render the response body for `/models` / `models list` — the current
 /// model is starred and other available models follow underneath.
 pub(super) fn available_models_message(
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     current_provider: &str,
     current_model: &str,
     models: &[String],
     fleet: &Result<
-        Vec<codewhale_engine::fleet::members::FleetModel>,
-        codewhale_engine::fleet::store::FleetStoreError,
+        Vec<coding_assistant_engine::fleet::members::FleetModel>,
+        coding_assistant_engine::fleet::store::FleetStoreError,
     >,
 ) -> String {
     let mut lines = Vec::new();
@@ -124,7 +124,7 @@ mod tests {
             "deepseek-v4-flash".to_string(),
         ];
         let msg = available_models_message(
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             "deepseek",
             "deepseek-v4-pro",
             &models,
@@ -143,11 +143,11 @@ mod tests {
     /// "the session model only".
     #[test]
     fn available_models_message_names_a_broken_fleet_selection() {
-        let broken = Err(codewhale_engine::fleet::store::FleetStoreError::NotFound(
+        let broken = Err(coding_assistant_engine::fleet::store::FleetStoreError::NotFound(
             "selected fleet `Ops`".to_string(),
         ));
         let msg = available_models_message(
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             "deepseek",
             "deepseek-v4-pro",
             &[],
@@ -165,13 +165,13 @@ mod tests {
     #[test]
     fn fleet_current_marker_matches_the_exact_route_not_the_bare_id() {
         let fleet = vec![
-            codewhale_engine::fleet::members::FleetModel {
+            coding_assistant_engine::fleet::members::FleetModel {
                 provider: "openrouter".to_string(),
                 model: "deepseek/deepseek-v4-flash".to_string(),
                 roles: vec!["scout".to_string()],
                 fleet: "Ops".to_string(),
             },
-            codewhale_engine::fleet::members::FleetModel {
+            coding_assistant_engine::fleet::members::FleetModel {
                 provider: "novita".to_string(),
                 model: "deepseek/deepseek-v4-flash".to_string(),
                 roles: Vec::new(),
@@ -179,7 +179,7 @@ mod tests {
             },
         ];
         let msg = available_models_message(
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
             "novita",
             "deepseek/deepseek-v4-flash",
             &[],

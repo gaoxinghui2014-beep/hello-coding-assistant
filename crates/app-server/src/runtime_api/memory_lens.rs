@@ -1,22 +1,22 @@
 //! Merged inside the existing Runtime API auth layer. No new listener, token,
 //! CORS policy, or client-constructed capability grant is introduced here.
 use super::*;
-use codewhale_memory::{
+use coding_assistant_memory::{
     Access, Capability, Draft, Evidence, MemoryBackend, Scope, SourceKind, Status,
     ValidationReceipt,
 };
-use codewhale_runtime::native_memory::NativeMemoryStore;
+use coding_assistant_runtime::native_memory::NativeMemoryStore;
 
 type LensError = (StatusCode, Json<Value>);
-fn fail(error: codewhale_memory::Error) -> LensError {
+fn fail(error: coding_assistant_memory::Error) -> LensError {
     let status = match &error {
-        codewhale_memory::Error::Denied => StatusCode::FORBIDDEN,
-        codewhale_memory::Error::NotFound => StatusCode::NOT_FOUND,
-        codewhale_memory::Error::RevisionConflict
-        | codewhale_memory::Error::IdempotencyConflict
-        | codewhale_memory::Error::KeyConflict => StatusCode::CONFLICT,
-        codewhale_memory::Error::Disabled => StatusCode::SERVICE_UNAVAILABLE,
-        codewhale_memory::Error::Sql(_) | codewhale_memory::Error::Io(_) => {
+        coding_assistant_memory::Error::Denied => StatusCode::FORBIDDEN,
+        coding_assistant_memory::Error::NotFound => StatusCode::NOT_FOUND,
+        coding_assistant_memory::Error::RevisionConflict
+        | coding_assistant_memory::Error::IdempotencyConflict
+        | coding_assistant_memory::Error::KeyConflict => StatusCode::CONFLICT,
+        coding_assistant_memory::Error::Disabled => StatusCode::SERVICE_UNAVAILABLE,
+        coding_assistant_memory::Error::Sql(_) | coding_assistant_memory::Error::Io(_) => {
             StatusCode::INTERNAL_SERVER_ERROR
         }
         _ => StatusCode::UNPROCESSABLE_ENTITY,
@@ -30,7 +30,7 @@ fn internal() -> LensError {
     )
 }
 fn invalid() -> LensError {
-    fail(codewhale_memory::Error::Invalid("invalid request".into()))
+    fail(coding_assistant_memory::Error::Invalid("invalid request".into()))
 }
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -99,16 +99,16 @@ fn valid_revision(revision: i64) -> Result<(), LensError> {
 }
 // This object is created exclusively by the authenticated server, not deserialized.
 struct BoundMemory {
-    store: codewhale_memory::Store,
+    store: coding_assistant_memory::Store,
     access: Access,
     workspace_scope: Option<Scope>,
-    snapshot: codewhale_memory::Snapshot,
+    snapshot: coding_assistant_memory::Snapshot,
 }
 fn bind(state: &RuntimeApiState, thread_id: Option<&str>) -> Result<BoundMemory, LensError> {
     let anchor = {
         let config = state.config.read();
         if !config.memory_enabled() {
-            return Err(fail(codewhale_memory::Error::Disabled));
+            return Err(fail(coding_assistant_memory::Error::Disabled));
         }
         config.memory_path()
     };
@@ -139,7 +139,7 @@ fn bind(state: &RuntimeApiState, thread_id: Option<&str>) -> Result<BoundMemory,
     }
     let access = Access::operator(scopes).map_err(fail)?;
     let store = native.open_structured().map_err(|_| internal())?;
-    let snapshot = codewhale_memory::workspace::snapshot(
+    let snapshot = coding_assistant_memory::workspace::snapshot(
         &state.workspace,
         store.dependency_paths(&access).map_err(fail)?,
     )
@@ -222,7 +222,7 @@ async fn act(
             Action::Forget{id,revision}=>{
                 valid_revision(revision)?;
                 match b.store.forget(&b.access,&id,revision) {
-                    Ok(_)|Err(codewhale_memory::Error::NotFound)=>{},
+                    Ok(_)|Err(coding_assistant_memory::Error::NotFound)=>{},
                     Err(error)=>return Err(fail(error)),
                 }
             },
@@ -232,7 +232,7 @@ async fn act(
                 // Explicit human operation: candidate capture followed by trusted
                 // review. observation=0 makes retry identity stable; created_at is
                 // the actual local receipt time, not an invented source timestamp.
-                let draft=Draft::note(scope,title,body,Evidence{kind:SourceKind::User,uri:"codewhale:context-lens".into(),locator:"Explicit remember action".into(),sha256:None,observed_at:0});
+                let draft=Draft::note(scope,title,body,Evidence{kind:SourceKind::User,uri:"coding-assistant:context-lens".into(),locator:"Explicit remember action".into(),sha256:None,observed_at:0});
                 let receipt=b.store.capture(&b.access,&request_key,draft).map_err(fail)?;
                 if receipt.memory.status==Status::Candidate {b.store.approve(&b.access,&receipt.memory.id,receipt.memory.revision,None,&b.snapshot).map_err(fail)?;}
             },
@@ -240,11 +240,11 @@ async fn act(
                 valid_revision(revision)?;
                 let old=b.store.get(&b.access,&id).map_err(fail)?;
                 let mut draft=old.draft.clone();draft.title=title;draft.body=body;
-                draft.evidence=vec![Evidence{kind:SourceKind::User,uri:format!("codewhale:memory:{id}"),locator:"Explicit correction".into(),sha256:None,observed_at:0}];
+                draft.evidence=vec![Evidence{kind:SourceKind::User,uri:format!("coding-assistant:memory:{id}"),locator:"Explicit correction".into(),sha256:None,observed_at:0}];
                 draft.parent_ids.clear();
                 let captured=b.store.capture(&b.access,&request_key,draft).map_err(fail)?;
                 if let Some(replacement)=b.store.replacement_of(&b.access,&id).map_err(fail)? {
-                    if replacement.id!=captured.memory.id {return Err(fail(codewhale_memory::Error::RevisionConflict));}
+                    if replacement.id!=captured.memory.id {return Err(fail(coding_assistant_memory::Error::RevisionConflict));}
                 } else {
                     b.store.supersede(&b.access,(&id,revision),(&captured.memory.id,captured.memory.revision),validation.as_ref(),&b.snapshot).map_err(fail)?;
                 }

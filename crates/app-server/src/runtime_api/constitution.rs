@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_config::user_constitution::ProfileConstitution;
+use coding_assistant_config::user_constitution::ProfileConstitution;
 
 fn model_guidance(document: &ProfileConstitution) -> Result<String, ApiError> {
     Ok(document
@@ -11,7 +11,7 @@ fn model_guidance(document: &ProfileConstitution) -> Result<String, ApiError> {
 pub(super) async fn get_constitution(
     State(state): State<RuntimeApiState>,
 ) -> Result<Json<Value>, ApiError> {
-    let snapshot = codewhale_engine::profile_constitution::load(state.config_profile.as_deref())
+    let snapshot = coding_assistant_engine::profile_constitution::load(state.config_profile.as_deref())
         .await
         .map_err(|error| ApiError::conflict(error.to_string()))?;
     match snapshot {
@@ -25,11 +25,11 @@ pub(super) async fn get_constitution(
         }
         None => {
             #[cfg(any(test, feature = "test-support"))]
-            let env_ticket = codewhale_engine::test_support::env_scope_ticket();
+            let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
             let rendered = tokio::task::spawn_blocking(move || {
                 #[cfg(any(test, feature = "test-support"))]
-                let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
-                codewhale_engine::prompts::load_active_user_constitution()
+                let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
+                coding_assistant_engine::prompts::load_active_user_constitution()
                     .map(|document| document.render_body())
             })
             .await

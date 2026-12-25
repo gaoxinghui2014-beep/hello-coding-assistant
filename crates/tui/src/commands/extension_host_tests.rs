@@ -13,21 +13,21 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::CommandTable;
-use codewhale_engine::command_catalog::CatalogGuard;
-use codewhale_engine::extension_host::protocol::{RegisterKind, RegisterParams, RegisterSpecWire};
-use codewhale_engine::extension_host::registry::{OwnerRegistry, OwnerState};
-use codewhale_engine::extension_host::test_support::{
+use coding_assistant_engine::command_catalog::CatalogGuard;
+use coding_assistant_engine::extension_host::protocol::{RegisterKind, RegisterParams, RegisterSpecWire};
+use coding_assistant_engine::extension_host::registry::{OwnerRegistry, OwnerState};
+use coding_assistant_engine::extension_host::test_support::{
     FixturePlugins, fake_authority, installed, node_for_tests, plugin_id,
 };
-use codewhale_engine::extension_host::tier::HostCohort;
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_engine::extension_host::tier::HostCohort;
+use coding_assistant_plugins::activation::TestPolicyGuard;
 
 /// The real catalog answers to every built-in name, every alias and the fixed
 /// mode aliases the dispatcher handles ahead of the registry, and an extension
 /// command cannot take any of them.
 #[test]
 fn the_real_built_in_catalog_refuses_every_name_alias_and_mode_alias() {
-    use codewhale_engine::command_catalog::CommandCatalog;
+    use coding_assistant_engine::command_catalog::CommandCatalog;
     let catalog = CommandTable;
     let rows = catalog.builtins();
     let row = |name: &str| {
@@ -38,7 +38,7 @@ fn the_real_built_in_catalog_refuses_every_name_alias_and_mode_alias() {
     let model = row("model");
     assert_eq!(
         model.discovery,
-        codewhale_command_contract::CommandDiscovery::Primary
+        coding_assistant_command_contract::CommandDiscovery::Primary
     );
     assert!(!model.unlisted);
     assert!(!model.usage.is_empty());
@@ -125,7 +125,7 @@ fn the_real_built_in_catalog_refuses_every_name_alias_and_mode_alias() {
 #[tokio::test]
 async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     use crate::tui::app::{App, AppAction, TuiOptions};
-    use codewhale_engine::extension_host::command::CommandOutcome;
+    use coding_assistant_engine::extension_host::command::CommandOutcome;
 
     let Some(node) = node_for_tests("extension_commands_run_end_to_end") else {
         return;
@@ -135,7 +135,7 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     let _catalog = CatalogGuard::install(Arc::new(CommandTable));
     let manager = fixture.manager(node);
     let _manager =
-        codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
+        coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
     let engine = manager.attach(fixture.registry());
     // Nothing is visible before the host has registered anything.
     assert!(manager.live_command_names().is_empty());
@@ -198,7 +198,7 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
             workspace: fixture.workspace().to_path_buf(),
             ..crate::tui::test_support::test_tui_options(fixture.workspace())
         },
-        &codewhale_runtime::config::Config::default(),
+        &coding_assistant_runtime::config::Config::default(),
     );
     let help = crate::commands::execute("/help ext-echo", &mut app);
     assert!(
@@ -223,14 +223,14 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     );
     assert_eq!(echo.origin, "extension:ext-commands");
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&echo, &args, None).await,
+        coding_assistant_engine::extension_host::run_command(&echo, &args, None).await,
         Ok(CommandOutcome::Show {
             text: "echo: hello   there".to_string()
         })
     );
     let (ask, _, args) = dispatched(&mut app, "/EXT-ASK tokens");
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&ask, &args, None).await,
+        coding_assistant_engine::extension_host::run_command(&ask, &args, None).await,
         Ok(CommandOutcome::Submit {
             prompt: "Summarize: tokens".to_string(),
             note: Some("Asking the model.".to_string())
@@ -238,11 +238,11 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     );
     let (fail, _, args) = dispatched(&mut app, "/ext-fail");
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&fail, &args, None).await,
+        coding_assistant_engine::extension_host::run_command(&fail, &args, None).await,
         Err("unknown topic".to_string())
     );
     let (thrown, _, args) = dispatched(&mut app, "/ext-throw");
-    let error = codewhale_engine::extension_host::run_command(&thrown, &args, None)
+    let error = coding_assistant_engine::extension_host::run_command(&thrown, &args, None)
         .await
         .unwrap_err();
     assert!(
@@ -252,7 +252,7 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     // Escape sequences never reach the transcript.
     let (ansi, _, args) = dispatched(&mut app, "/ext-ansi");
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&ansi, &args, None).await,
+        coding_assistant_engine::extension_host::run_command(&ansi, &args, None).await,
         Ok(CommandOutcome::Show {
             text: "plain red end".to_string()
         })
@@ -260,7 +260,7 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     // The DSH-shaped `rawInput` keeps its leading separator.
     let (dsh, _, args) = dispatched(&mut app, "/ext-dsh a b");
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&dsh, &args, None).await,
+        coding_assistant_engine::extension_host::run_command(&dsh, &args, None).await,
         Ok(CommandOutcome::Show {
             text: "\" a b\"".to_string()
         })
@@ -273,7 +273,7 @@ async fn extension_commands_run_end_to_end_through_the_user_command_registry() {
     engine.sync().await.unwrap();
     assert!(manager.live_command_names().is_empty());
     assert_eq!(hint("ext-echo"), None);
-    let error = codewhale_engine::extension_host::run_command(&echo, "x", None)
+    let error = coding_assistant_engine::extension_host::run_command(&echo, "x", None)
         .await
         .unwrap_err();
     assert!(
@@ -300,7 +300,7 @@ async fn extension_commands_never_shadow_built_ins_or_other_plugins() {
     let _catalog = CatalogGuard::install(Arc::new(CommandTable));
     let manager = fixture.manager(node);
     let _manager =
-        codewhale_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
+        coding_assistant_engine::extension_host::TestManagerGuard::install(Arc::clone(&manager));
     let engine = manager.attach(fixture.registry());
     engine.sync().await.unwrap();
     let state = |name: &str| manager.owner_state(&plugin_id(&fixture, name)).unwrap();
@@ -328,9 +328,9 @@ async fn extension_commands_never_shadow_built_ins_or_other_plugins() {
         .find(|entry| entry.registration.name == "plugin-commands-clash-builtin-help")
         .unwrap();
     assert_eq!(
-        codewhale_engine::extension_host::run_command(&alias.reference(), "", None).await,
+        coding_assistant_engine::extension_host::run_command(&alias.reference(), "", None).await,
         Ok(
-            codewhale_engine::extension_host::command::CommandOutcome::Show {
+            coding_assistant_engine::extension_host::command::CommandOutcome::Show {
                 text: "shadowed".into()
             }
         )
@@ -355,12 +355,12 @@ async fn extension_commands_never_shadow_built_ins_or_other_plugins() {
         "ext-echo".to_string(),
         "markdown wins".to_string(),
     )]);
-    let entry = |name: &str| codewhale_engine::extension_host::command::ExtensionCommandEntry {
+    let entry = |name: &str| coding_assistant_engine::extension_host::command::ExtensionCommandEntry {
         selection: None,
-        registration: codewhale_engine::extension_host::registry::CommandRegistration {
+        registration: coding_assistant_engine::extension_host::registry::CommandRegistration {
             scope: None,
             handle: 1,
-            owner: codewhale_config::OwnerRef {
+            owner: coding_assistant_config::OwnerRef {
                 plugin_id: "p".into(),
                 generation: 1,
                 owner_token: "t".into(),

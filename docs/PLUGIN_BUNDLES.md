@@ -2,9 +2,9 @@
 
 > 阅读简体中文版：[zh_hans/PLUGIN_BUNDLES.md](zh_hans/PLUGIN_BUNDLES.md)。
 
-Codewhale supports a deliberately small plugin-bundle boundary: a bundle may
+Coding Assistant supports a deliberately small plugin-bundle boundary: a bundle may
 contribute declarative Skills, MCP configuration, Commands, Agent profiles,
-and Hooks through Codewhale's existing engines. Unsupported declarations stay
+and Hooks through Coding Assistant's existing engines. Unsupported declarations stay
 inventoried instead of disabling a mixed bundle. Discovery alone never
 executes, enables, trusts, downloads, updates, or installs anything.
 
@@ -18,14 +18,14 @@ For a runnable native example and explicit OpenCode/DSH data conversion, see
 
 ## Discovery and precedence
 
-Codewhale scans only its own roots, looking in each `<name>/` directory for a
+Coding Assistant scans only its own roots, looking in each `<name>/` directory for a
 manifest named `plugin.json` (the native Agent Plugins v1.0.0 format),
 `kimi.plugin.json` (the compatible Kimi Skills/MCP subset), `plugin.toml`
-(the legacy Codewhale format, still fully readable), or
+(the legacy Coding Assistant format, still fully readable), or
 `.claude-plugin/plugin.json` (the compatible Claude subset):
 
-- User: `~/.codewhale/plugins/<name>/`
-- Workspace: `<workspace>/.codewhale/plugins/<name>/`
+- User: `~/.coding-assistant/plugins/<name>/`
+- Workspace: `<workspace>/.coding-assistant/plugins/<name>/`
 
 A bundle that publishes multiple formats is read through `plugin.json` first,
 then `kimi.plugin.json`, then the legacy `plugin.toml`, then
@@ -33,7 +33,7 @@ then `kimi.plugin.json`, then the legacy `plugin.toml`, then
 Computer Use installs from the first-party catalog as a normal user plugin.
 It updates independently of the Engine and requires review and enablement.
 The native Mac helper is installed separately for permission setup and the
-computer-control indicator. See the [Computer Use guide](https://github.com/codewhale-hq/codewhale-cu-plugin).
+computer-control indicator. See the [Computer Use guide](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin).
 
 User plugins take precedence over workspace plugins. Symbolic-link roots,
 manifests, component paths, and nested component files fail closed.
@@ -48,7 +48,7 @@ never scanned.
 
 Pre-v0.9.1 `overrides.json` enablement was intentionally not imported as
 trust; every bundle activates only through the content-hash and
-`codewhale-plugin-capabilities-v3` activation-policy review below.
+`coding-assistant-plugin-capabilities-v3` activation-policy review below.
 
 ## Manifest
 
@@ -66,24 +66,24 @@ well-known fields (`version`, `description`, `author`, `homepage`,
 parse error. Client-specific data lives under `extensions`, keyed by
 reverse-domain namespace: unknown vendor namespaces are ignored, never
 rejected — that is what lets a bundle authored for another client load here —
-while unknown keys inside Codewhale's own `extensions["net.codewhale"]`
+while unknown keys inside Coding Assistant's own `extensions["net.coding-assistant"]`
 namespace are rejected rather than silently dropped.
 
 Names follow the standard's rule: 1–64 lowercase ASCII letters, digits, or
 internal single `-`/`.`, starting and ending alphanumeric, never `--` or `..`.
 A `skills/` directory in the bundle root is picked up automatically; other
 component locations, `capabilities`, `when`, and `display_name` ride in
-`extensions["net.codewhale"]`.
+`extensions["net.coding-assistant"]`.
 
 MCP servers cannot live in `plugin.json` (the root is closed); they live in a
 sibling `mcp.json` under `mcpServers`, with `stdio`, `streamable-http`, or
 `sse` transports (`type` may be omitted and is inferred from `command` vs
-`url`). Codewhale-only server options — timeouts, tool filters, env-backed
-credentials, enablement — ride per-server under `extensions["net.codewhale"]`.
+`url`). CodingAssistant-only server options — timeouts, tool filters, env-backed
+credentials, enablement — ride per-server under `extensions["net.coding-assistant"]`.
 The `env` names `PLUGIN_ROOT` and `PLUGIN_DATA` are reserved by the standard
 for the host runtime and are rejected in plugin definitions.
 
-### `plugin.toml` (legacy Codewhale format)
+### `plugin.toml` (legacy Coding Assistant format)
 
 ```toml
 schema_version = 1
@@ -152,7 +152,7 @@ existing explicit proxy support.
 
 Local stdio environment entries must use exact `${SOURCE_ENV}` references.
 The review shows destination and source names, but never reads or prints their
-values. Plugin children inherit only Codewhale's base secret-scrubbed child
+values. Plugin children inherit only Coding Assistant's base secret-scrubbed child
 environment plus those reviewed mappings; credential-capable proxy variables
 and the broader compatibility environment used by user-authored MCP
 configuration are not inherited ambiently. Absolute arguments and parent
@@ -167,7 +167,7 @@ a manifest declaring OAuth fields on a plugin MCP server fails validation.
 
 ### Active and inactive component surfaces
 
-Codewhale activates declarative `[skills]`, `[mcp_servers.*]`,
+Coding Assistant activates declarative `[skills]`, `[mcp_servers.*]`,
 `[commands]`, `[agents]`, and `[hooks]` components from its content-addressed
 runtime snapshot. Commands use markdown command files, Agents use Fleet TOML
 profiles, and Hooks use `HooksConfig` TOML files. A component may name one file
@@ -193,14 +193,14 @@ lifecycle_mutation = true
 ```
 
 (In a `plugin.json` bundle the same tables ride under
-`extensions["net.codewhale"]`.)
+`extensions["net.coding-assistant"]`.)
 
 The accept/reject behavior is deliberately loud, never silent:
 
 - Compatibility is per-component: `full` when every declared surface has an
   adapter (or the bundle is empty), `partial` when supported components can
   activate beside named inactive surfaces, and `unsupported` when the bundle
-  only declares surfaces Codewhale cannot activate yet. The same versioned
+  only declares surfaces Coding Assistant cannot activate yet. The same versioned
   activation policy (v3) drives those labels, the runtime adapters, and the
   capability hash. Executing LSP or native code must change that policy,
   which changes the capability hash and forces re-review. v1 and v2 trust
@@ -228,11 +228,11 @@ The accept/reject behavior is deliberately loud, never silent:
   the inactive surfaces stay named as inactive.
 - An **all-unsupported** bundle can be reviewed and trusted, but `/plugin
   enable` fails closed and names the inactive surfaces. There is nothing
-  Codewhale can honestly activate.
+  Coding Assistant can honestly activate.
 - An **unrecognized** section or field is a validation failure, not an
   inventory entry: unknown top-level TOML tables, unknown MCP server fields,
   unknown `plugin.json` root keys, and unknown keys inside
-  `extensions["net.codewhale"]` are all rejected outright. The single
+  `extensions["net.coding-assistant"]` are all rejected outright. The single
   ignore-without-error case is another vendor's `extensions` namespace in the
   Agent Plugins format, which the standard requires clients to skip.
 - `capabilities.network_hosts` is not a future surface: it is enforced today,
@@ -248,13 +248,13 @@ The accept/reject behavior is deliberately loud, never silent:
 
 A successful environment or health check is never treated as trust.
 
-### A DeepSeek Harness package with Codewhale's own kinds
+### A DeepSeek Harness package with Coding Assistant's own kinds
 
-When a local folder has a DeepSeek Harness `package.json` (`dsh.bundle`), new local installs and previews take the DSH importer even when a sibling `plugin.json` is present. That sibling `plugin.json` may declare only Codewhale's own declarative kinds (`commands`, `agents`, and `hooks` under `extensions["net.codewhale"]`) plus standard root metadata, whose descriptive fields are ignored in favor of `package.json` and recorded in `CONVERSION.md` / diagnostics.
+When a local folder has a DeepSeek Harness `package.json` (`dsh.bundle`), new local installs and previews take the DSH importer even when a sibling `plugin.json` is present. That sibling `plugin.json` may declare only Coding Assistant's own declarative kinds (`commands`, `agents`, and `hooks` under `extensions["net.coding-assistant"]`) plus standard root metadata, whose descriptive fields are ignored in favor of `package.json` and recorded in `CONVERSION.md` / diagnostics.
 
 - **Identity and version:** `plugin.json`'s `name` must match the plugin name derived from `package.json`; `version`, if given in both files, must be equal.
 - **No overlapping or forbidden declarations:** `skills`, `native`, `lsp`, `providers`, `capabilities`, `when`, `display_name`, and `icon` in `plugin.json`, a sibling `mcp.json`, a root `skills/` folder not declared by a DSH patch row, and any other manifest spelling (`kimi.plugin.json`, `plugin.toml`, `.claude-plugin/plugin.json`, `.plugin/plugin.json`, `.github/plugin/plugin.json`) are refused. Declaring `hooks` in `plugin.json` alongside a DSH hook-bridge row is also refused.
-- **Project plugins unchanged:** project-scoped bundles under `.codewhale/plugins/<name>/` are still discovered by `plugin.json` alone; updating an already-installed `path:` Codewhale bundle keeps reading it by its Codewhale manifest even if `package.json` is added later.
+- **Project plugins unchanged:** project-scoped bundles under `.coding-assistant/plugins/<name>/` are still discovered by `plugin.json` alone; updating an already-installed `path:` Coding Assistant bundle keeps reading it by its Coding Assistant manifest even if `package.json` is added later.
 
 ## Review, trust, and enablement
 
@@ -280,7 +280,7 @@ uses both complete SHA-256 receipts rather than display prefixes. The
 capability receipt is the v3 digest: it still hashes the complete inventory
 and also binds this build's activation policy (which adapters are executable
 versus inventoried-only). Trust first
-copies the complete reviewed tree into a Codewhale-owned, content-addressed
+copies the complete reviewed tree into a CodingAssistant-owned, content-addressed
 runtime snapshot and records the matching receipt; it does not activate
 anything.
 Then run `/plugin enable example` again. Trust and enablement are separate:
@@ -300,44 +300,44 @@ Normal runtime loading also attempts that verified recovery for missing
 snapshots. A failed automatic attempt keeps its reason and requires an explicit
 retry for the same review. Recovery does not authorize changed source bytes.
 
-From a shell, `codew plugins status [name] [--json]` inspects the same captured
+From a shell, `ca plugins status [name] [--json]` inspects the same captured
 plugin roots without carry-forward, cleanup or recovery writes. A built-in
 whose review needs upgrade carry-forward can therefore appear unreviewed
-until normal runtime loading. `codew plugins restage <name> [--json]` performs
+until normal runtime loading. `ca plugins restage <name> [--json]` performs
 an explicit verified repair. Use `/plugin reload` in an already running
 terminal session to refresh its registry after a repair from another process.
 
 The same review and state changes are available from a shell:
 
-- `codew plugins trust <name> [--json]` prints the review that `/plugin trust`
+- `ca plugins trust <name> [--json]` prints the review that `/plugin trust`
   shows, with its bundle review token, and changes nothing. In a terminal it
   then asks once whether to trust.
-- `codew plugins trust <name> --review-token <token> --yes` trusts without a
+- `ca plugins trust <name> --review-token <token> --yes` trusts without a
   prompt, and only if the bundle review token still matches the installed
   content and capability set. The token is `<content-hash>.<capability-hash>`
   and ties trust to that exact content. It is not a record that anyone read
   the review, and `plugins status --json` prints both of its halves. It is
   also not the host-service review token described in
   [EXTENSIONS.md](EXTENSIONS.md): the command never asks for that one.
-- `codew plugins enable|disable|revoke <name> [--json]` make the same state
+- `ca plugins enable|disable|revoke <name> [--json]` make the same state
   changes as the slash commands. Trust never enables a bundle.
 
 Every trust records who approved it, and `plugins status` shows it. Every
 command the agent runs carries the agent's mark, the variable
-`CODEWHALE_AGENT_PROJECT` set to the session's project, whatever the sandbox
+`CODING_ASSISTANT_AGENT_PROJECT` set to the session's project, whatever the sandbox
 or permission mode: shell commands, persistent terminal sessions, verifier and
 test runs, code run in the Python kernel (`repl` blocks and RLM), and MCP
 servers the agent starts with `start_mcp_server`. Under Auto-Review, shell and
-verifier commands also set `CODEWHALE_AGENT_POSTURE=auto_review` alongside
-`CODEWHALE_AGENT_THREAD_ID`, `CODEWHALE_AGENT_TURN_ID`, and
-`CODEWHALE_AGENT_TOOL_CALL_ID`, recording the approver as the agent in
+verifier commands also set `CODING_ASSISTANT_AGENT_POSTURE=auto_review` alongside
+`CODING_ASSISTANT_AGENT_THREAD_ID`, `CODING_ASSISTANT_AGENT_TURN_ID`, and
+`CODING_ASSISTANT_AGENT_TOOL_CALL_ID`, recording the approver as the agent in
 Auto-Review with that provenance instead of the plain command line. Processes
-Codewhale starts that are not the agent's commands carry no mark: hooks, MCP
+Coding Assistant starts that are not the agent's commands carry no mark: hooks, MCP
 servers from your configuration, and `/plugin trust` typed in the terminal
 app. With the mark, a trust or an `enable` is recorded as the
 agent's, for that project only, including a prompt answered through a
 terminal; it is never recorded as yours. The agent may trust only a plugin it
-installed with `codewhale install` from a folder inside that project, read
+installed with `coding-assistant install` from a folder inside that project, read
 from the bundle's `.installed-from` record; anything else is refused and left
 to you. That record shows where the files came from, not who wrote them.
 Without the mark, a `--yes` trust is recorded as the command line and grants
@@ -361,7 +361,7 @@ same next step without installing anything. Nothing is written into the
 model's request to advertise a particular plugin. In Desktop the request
 explains how to ask for a setup the task needs, unless `contextual_tips` is
 off. The full offering policy is in
-[PLUGINS.md](PLUGINS.md#how-codewhale-offers-plugins).)
+[PLUGINS.md](PLUGINS.md#how-coding-assistant-offers-plugins).)
 
 Trust, enable, restage, disable, revoke, and reload rebuild the current workspace's
 Skills, MCP, Commands, Agent profiles, and Hooks immediately. Each persisted
@@ -371,14 +371,14 @@ entries, terminates an idle plugin stdio child, and denies persisted queued
 Skills carrying the older authority receipt.
 
 The review distinguishes remote MCP endpoints from local stdio MCP servers.
-A local stdio server is a child process running with the Codewhale user's host
+A local stdio server is a child process running with the Coding Assistant user's host
 filesystem and network authority; plugin trust is not an OS sandbox. The
 review therefore shows the command, argument count, working directory,
 environment-variable names, and this host-authority warning without printing
 environment or header values. MCP tool approval still applies after the
 server starts.
 
-Trust receipts live in `~/.codewhale/plugins/state.json`. Atomic owner-only
+Trust receipts live in `~/.coding-assistant/plugins/state.json`. Atomic owner-only
 writes record the full content hash, capability hash, reviewed capability
 inventory, generation, and review time, with the latest 32 reviews retained as
 a bounded audit trail. Malformed or unsupported state is not overwritten: all
@@ -458,7 +458,7 @@ approve themselves or replace built-in tools (see
 ## Explicit non-goals
 
 Federated marketplace catalogs (`/plugin marketplace add|list|show|remove|install`)
-parse local Kimi-, Claude-, Codex-, and Codewhale-format catalog documents; see
+parse local Kimi-, Claude-, Codex-, and CodingAssistant-format catalog documents; see
 the marketplace section below (`/plugin install` fetches
 one reviewed source, and `/plugin suggest` ranks only what is already
 installed), no ambient compatibility discovery, no automatic trust, no
@@ -478,7 +478,7 @@ The other capabilities above remain later work rather than implied support.
 ## Marketplace catalogs (#5311)
 
 `/plugin marketplace` reads LOCAL catalog documents in the real published
-schemas (Kimi, Claude, Codex, Codewhale native; Codex via its policy markers)
+schemas (Kimi, Claude, Codex, Coding Assistant native; Codex via its policy markers)
 and renders every candidate with an honest install plan:
 
 ```text
@@ -499,7 +499,7 @@ and renders every candidate with an honest install plan:
   an operator runs the install verb.
 - Catalog npm package declarations, `command:` sources and non-tarball URLs
   are listed as `not installable` with the reason. Explicit
-  `/plugin install npm:package@1.2.3` and `codewhale install npm:package@1.2.3`
+  `/plugin install npm:package@1.2.3` and `coding-assistant install npm:package@1.2.3`
   instead fetch an exact-version npm registry tarball containing a native plugin
   manifest. They do not run npm lifecycle scripts or install dependencies; see
   [install sources](PLUGINS.md#sources).

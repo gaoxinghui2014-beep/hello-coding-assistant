@@ -20,9 +20,9 @@ use ratatui::{
     widgets::{Paragraph, Widget},
 };
 
-use codewhale_config::catalog::{CatalogSource, CatalogStatus};
-use codewhale_config::model_reference::ModelReferenceCard;
-use codewhale_config::pricing::OfferingPricing;
+use coding_assistant_config::catalog::{CatalogSource, CatalogStatus};
+use coding_assistant_config::model_reference::ModelReferenceCard;
+use coding_assistant_config::pricing::OfferingPricing;
 
 use crate::tui::app::{App, StatusToastLevel};
 use crate::tui::provider_picker::{
@@ -34,25 +34,25 @@ use crate::tui::views::{
     active_modal_accent_color, active_modal_border_color, render_modal_footer, render_modal_rule,
     render_panel_scroll_rail, render_surface_frame,
 };
-use codewhale_config::ProviderKind;
-use codewhale_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT;
-use codewhale_engine::codex_model_cache::{self};
-use codewhale_engine::model_profile::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT;
+use coding_assistant_engine::codex_model_cache::{self};
+use coding_assistant_engine::model_profile::{
     CapabilityOverride, SupportState, resolved_capability_profile_for_route_with_overrides,
     resolved_capability_profile_with_overrides,
 };
-use codewhale_engine::models_dev_live::{self, ModelsDevFreshness};
-use codewhale_engine::provider_lake::{catalog_offering_for_model_identity, configured_providers};
-use codewhale_engine::reasoning_preference::ReasoningEffort;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::codex_model_roster::{
+use coding_assistant_engine::models_dev_live::{self, ModelsDevFreshness};
+use coding_assistant_engine::provider_lake::{catalog_offering_for_model_identity, configured_providers};
+use coding_assistant_engine::reasoning_preference::ReasoningEffort;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::codex_model_roster::{
     CodexModelCacheFreshness, CodexModelMetadata, CodexModelRoster,
 };
-use codewhale_runtime::config::Config;
-use codewhale_runtime::settings::PinnedModel;
-use codewhale_tui_kit::menu_style;
-use codewhale_util::utils::format_context_window;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_runtime::settings::PinnedModel;
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_util::utils::format_context_window;
 
 /// Thinking-effort rows shown for DeepSeek-style providers, in the order
 /// DeepSeek behaviorally distinguishes them.
@@ -250,7 +250,7 @@ pub struct ModelPickerView {
     previous_model: String,
     initial_provider: ProviderKind,
     initial_provider_identity: String,
-    initial_identity: Option<codewhale_runtime::config::ProviderIdentity>,
+    initial_identity: Option<coding_assistant_runtime::config::ProviderIdentity>,
     initial_external_agent_id: Option<String>,
     /// Raw preference before the picker opened. An absent explicit preference
     /// is represented by Auto so applying a visible fixed-route tier is still
@@ -279,18 +279,18 @@ pub struct ModelPickerView {
     route_config: Config,
     /// Session-local provider checks used by custom/current rows. Catalog rows
     /// resolve the same snapshot during construction.
-    provider_health: codewhale_engine::provider_readiness::ProviderReadinessSnapshot,
+    provider_health: coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot,
     view: ModelListView,
     /// Other providers considered "configured" (#3830), shown by default
     /// alongside `initial_provider`'s own rows without requiring the user to
     /// type a search query first. Uses the same definition as the
     /// `/provider` manager's default view
-    /// (`codewhale_engine::provider_readiness::provider_is_configured_for_active`): active
+    /// (`coding_assistant_engine::provider_readiness::provider_is_configured_for_active`): active
     /// provider, working credentials/OAuth, or an explicit
     /// `[providers.<name>]` entry. Self-hosted providers (Ollama/Sglang/
     /// Vllm) don't qualify just because routing to them doesn't require a
     /// key.
-    configured_providers: Vec<codewhale_runtime::config::ProviderIdentity>,
+    configured_providers: Vec<coding_assistant_runtime::config::ProviderIdentity>,
     row_hitboxes: RefCell<Vec<(Rect, Pane, usize)>>,
     last_mouse_selected: Option<(Pane, usize)>,
     hovered_row: Option<(Pane, usize)>,
@@ -316,7 +316,7 @@ pub struct ModelPickerView {
     /// actions can confirm or refuse (#6500). Cleared by the next key.
     notice: Option<(String, StatusToastLevel)>,
     /// Theme the notice resolves its semantic ink through.
-    theme: codewhale_palette::UiTheme,
+    theme: coding_assistant_palette::UiTheme,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -345,7 +345,7 @@ struct ModelPickerProjection {
     sort: Option<ModelSort>,
     indices: Vec<usize>,
     rows: Vec<PaneRow>,
-    custom: Option<(String, codewhale_runtime::config::ProviderIdentity)>,
+    custom: Option<(String, coding_assistant_runtime::config::ProviderIdentity)>,
 }
 
 struct VisibleModelRows<'a> {
@@ -397,8 +397,8 @@ struct ModelPickerRow {
     /// Concrete persistence identity. `Custom` alone cannot identify a named
     /// custom route, so pins must carry this exact key when present.
     provider_identity: Option<String>,
-    admitted_identity: Option<codewhale_runtime::config::ProviderIdentity>,
-    route_selection: Option<codewhale_engine::model_inventory::RouteSelection>,
+    admitted_identity: Option<coding_assistant_runtime::config::ProviderIdentity>,
+    route_selection: Option<coding_assistant_engine::model_inventory::RouteSelection>,
     hint: String,
     metadata: EffectivePickerMetadata,
     selectable: bool,
@@ -776,8 +776,8 @@ impl ModelPickerView {
             locale: app.ui_locale,
             pinned_models: pins,
             personal_pins: app.pinned_models.clone(),
-            startup_route: codewhale_runtime::config::home_config_path().and_then(|path| {
-                match codewhale_engine::route_preferences::selected_route(&path) {
+            startup_route: coding_assistant_runtime::config::home_config_path().and_then(|path| {
+                match coding_assistant_engine::route_preferences::selected_route(&path) {
                     Ok((provider, model, _)) => Some((provider, model)),
                     Err(error) => {
                         tracing::debug!(%error, "could not read the saved model picker startup route");
@@ -1194,7 +1194,7 @@ impl ModelPickerView {
                 });
         }
         self.custom_model_row().is_some_and(|(model, provider)| {
-            codewhale_engine::provider_readiness::resolve_for_model(
+            coding_assistant_engine::provider_readiness::resolve_for_model(
                 &self.route_config,
                 &provider,
                 &model,
@@ -1309,7 +1309,7 @@ impl ModelPickerView {
             .map(|identity| identity.key.to_string())
     }
 
-    fn resolved_admitted_identity(&self) -> Option<codewhale_runtime::config::ProviderIdentity> {
+    fn resolved_admitted_identity(&self) -> Option<coding_assistant_runtime::config::ProviderIdentity> {
         let rows = self.visible_model_rows();
         let identity = if let Some(row) = rows.get(self.selected_model_idx) {
             row.admitted_identity.clone()
@@ -1385,7 +1385,7 @@ impl ModelPickerView {
         let Some(identity) = self.resolved_admitted_identity() else {
             return String::new();
         };
-        codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+        coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
             &self.route_config,
             &identity,
             Some(model),
@@ -1394,7 +1394,7 @@ impl ModelPickerView {
         .unwrap_or_else(|_| self.route_config.base_url_for_route(&identity))
     }
 
-    fn custom_model_row(&self) -> Option<(String, codewhale_runtime::config::ProviderIdentity)> {
+    fn custom_model_row(&self) -> Option<(String, coding_assistant_runtime::config::ProviderIdentity)> {
         self.ensure_projection();
         self.projection.borrow().as_ref().unwrap().custom.clone()
     }
@@ -1402,7 +1402,7 @@ impl ModelPickerView {
     fn custom_model_row_for_visible(
         &self,
         visible_rows: &[&ModelPickerRow],
-    ) -> Option<(String, codewhale_runtime::config::ProviderIdentity)> {
+    ) -> Option<(String, coding_assistant_runtime::config::ProviderIdentity)> {
         let query = self.query.trim();
         if query.is_empty() {
             return self
@@ -1438,7 +1438,7 @@ impl ModelPickerView {
     fn provider_qualified_custom_query(
         &self,
         query: &str,
-    ) -> Option<(codewhale_runtime::config::ProviderIdentity, String)> {
+    ) -> Option<(coding_assistant_runtime::config::ProviderIdentity, String)> {
         for (provider_key, model) in provider_query_splits(query) {
             let Ok(provider) = self.route_config.legacy_selection_identity(provider_key) else {
                 continue;
@@ -1460,7 +1460,7 @@ impl ModelPickerView {
 
     fn provider_accepts_custom_model(
         &self,
-        identity: &codewhale_runtime::config::ProviderIdentity,
+        identity: &coding_assistant_runtime::config::ProviderIdentity,
         model: &str,
     ) -> bool {
         (Some(identity) == self.initial_identity.as_ref() && self.active_accepts_custom_model_ids)
@@ -1468,7 +1468,7 @@ impl ModelPickerView {
                 && self
                     .route_config
                     .model_ids_pass_through_for_provider(identity))
-            || codewhale_config::route::resolve_model(identity.provider, model, None).is_ok()
+            || coding_assistant_config::route::resolve_model(identity.provider, model, None).is_ok()
     }
 
     fn clamp_model_selection(&mut self) {
@@ -1574,7 +1574,7 @@ impl ModelPickerView {
                 Ok(self.initial_context_override)
             }
             ContextChoice::Custom => {
-                codewhale_command_contract::outcome::parse_context_window_limit(
+                coding_assistant_command_contract::outcome::parse_context_window_limit(
                     &self.custom_context_input,
                 )
                 .map(Some)
@@ -1668,11 +1668,11 @@ impl ModelPickerView {
         }
     }
 
-    /// Apply one [`list_nav`](codewhale_tui_kit::list_nav) motion (#6290), returning
+    /// Apply one [`list_nav`](coding_assistant_tui_kit::list_nav) motion (#6290), returning
     /// whether it was consumed. Steps wrap; pages travel [`MODEL_PAGE`] rows
     /// and clamp. The region axis toggles between the model and effort panes.
-    fn apply_motion(&mut self, motion: codewhale_tui_kit::list_nav::Motion) -> bool {
-        use codewhale_tui_kit::list_nav::Motion;
+    fn apply_motion(&mut self, motion: coding_assistant_tui_kit::list_nav::Motion) -> bool {
+        use coding_assistant_tui_kit::list_nav::Motion;
         if matches!(motion, Motion::RegionPrev | Motion::RegionNext) {
             if self.can_edit_effort() || self.can_edit_context() {
                 if motion == Motion::RegionPrev {
@@ -1691,7 +1691,7 @@ impl ModelPickerView {
         if len == 0 {
             return false;
         }
-        let Some(next) = codewhale_tui_kit::list_nav::apply(current, len, MODEL_PAGE, motion)
+        let Some(next) = coding_assistant_tui_kit::list_nav::apply(current, len, MODEL_PAGE, motion)
         else {
             return false;
         };
@@ -1953,7 +1953,7 @@ impl ModelPickerView {
 
     pub(crate) fn intended_model(
         &self,
-        identity: &codewhale_runtime::config::ProviderIdentity,
+        identity: &coding_assistant_runtime::config::ProviderIdentity,
     ) -> Option<String> {
         let rows = self.visible_model_rows();
         let row = rows.get(self.selected_model_idx)?;
@@ -1964,7 +1964,7 @@ impl ModelPickerView {
 
     pub(crate) fn browse_provider(
         &mut self,
-        identity: &codewhale_runtime::config::ProviderIdentity,
+        identity: &coding_assistant_runtime::config::ProviderIdentity,
         preferred: Option<&str>,
     ) {
         self.view = ModelListView::Catalog;
@@ -2076,7 +2076,7 @@ impl ModelPickerView {
                 || title.to_string(),
                 |row| format!("{title}: {}", row.primary),
             );
-            Paragraph::new(codewhale_tui_kit::ui_text::semantic_truncate(
+            Paragraph::new(coding_assistant_tui_kit::ui_text::semantic_truncate(
                 &summary,
                 usize::from(area.width),
             ))
@@ -2188,7 +2188,7 @@ impl ModelPickerView {
         let mut title_spans = vec![
             Span::styled(
                 if state.focused {
-                    format!(" {} ", codewhale_tui_kit::glyphs::SELECTION)
+                    format!(" {} ", coding_assistant_tui_kit::glyphs::SELECTION)
                 } else {
                     "   ".to_string()
                 },
@@ -2243,11 +2243,11 @@ impl ModelPickerView {
             let is_selected = idx == state.selected;
             let locked = row.locked;
             let focused = is_selected && state.focused;
-            let pointer = codewhale_tui_kit::glyphs::selection_marker(focused);
+            let pointer = coding_assistant_tui_kit::glyphs::selection_marker(focused);
             let status_glyph = if locked {
-                codewhale_tui_kit::glyphs::ATTENTION
+                coding_assistant_tui_kit::glyphs::ATTENTION
             } else if row.active {
-                codewhale_tui_kit::glyphs::CURRENT
+                coding_assistant_tui_kit::glyphs::CURRENT
             } else {
                 " "
             };
@@ -2695,7 +2695,7 @@ fn picker_row_spans<'a>(
 
     let columns = columns.resolve(width);
     let accent = active_modal_accent_color();
-    let pointer_style = if pointer == codewhale_tui_kit::glyphs::SELECTION {
+    let pointer_style = if pointer == coding_assistant_tui_kit::glyphs::SELECTION {
         label_style.fg(accent)
     } else {
         label_style
@@ -2822,7 +2822,7 @@ fn pin_names_row(pin: &PinnedModel, row: &ModelPickerRow) -> bool {
 fn picker_pins_for_app(app: &App) -> Vec<PinnedModel> {
     // A selected fleet that cannot be read contributes no pins; ⇧F on any
     // row then surfaces that store error instead of writing past it.
-    codewhale_engine::fleet::members::fleet_models(&app.workspace)
+    coding_assistant_engine::fleet::members::fleet_models(&app.workspace)
         .unwrap_or_default()
         .into_iter()
         .map(|member| PinnedModel {
@@ -3187,7 +3187,7 @@ fn assign_default_sections(
 ) {
     let now = chrono::Utc::now();
     let guard = app.route_usage.read().ok();
-    let empty = codewhale_engine::model_relevance::RouteUsageIndex::default();
+    let empty = coding_assistant_engine::model_relevance::RouteUsageIndex::default();
     let usage = guard.as_deref().unwrap_or(&empty);
     let find = |rows: &[ModelPickerRow], identity: &str, model: &str| {
         rows.iter()
@@ -3261,7 +3261,7 @@ fn assign_default_sections(
         let default = if in_use || *provider == ProviderKind::Custom {
             configured()
         } else {
-            codewhale_config::descriptors::compatibility_for_id(identity)
+            coding_assistant_config::descriptors::compatibility_for_id(identity)
                 .filter(|row| row.kind == *provider)
                 .map(|row| row.default_model.to_string())
         };
@@ -3358,7 +3358,7 @@ fn push_inactive_route_rows(
     rows: &mut Vec<ModelPickerRow>,
     app: &App,
     config: &Config,
-    admitted: &codewhale_runtime::config::ProviderIdentity,
+    admitted: &coding_assistant_runtime::config::ProviderIdentity,
     codex_roster: &CodexModelRoster,
 ) {
     if config.verify_provider_identity(admitted).is_err() {
@@ -3408,7 +3408,7 @@ fn route_provider_config<'a>(
     config: &'a Config,
     provider: ProviderKind,
     key: &str,
-) -> Option<&'a codewhale_runtime::config::ProviderConfig> {
+) -> Option<&'a coding_assistant_runtime::config::ProviderConfig> {
     let identity = config.legacy_selection_identity(key).ok()?;
     (identity.provider == provider).then_some(())?;
     config.provider_config_for(&identity)
@@ -3416,19 +3416,19 @@ fn route_provider_config<'a>(
 
 fn push_provider_model_rows(
     rows: &mut Vec<ModelPickerRow>,
-    admitted: &codewhale_runtime::config::ProviderIdentity,
+    admitted: &coding_assistant_runtime::config::ProviderIdentity,
     model_ids: Vec<String>,
     active_provider: ProviderKind,
     config: &Config,
     codex_roster: &CodexModelRoster,
-    provider_health: &codewhale_engine::provider_readiness::ProviderReadinessSnapshot,
+    provider_health: &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot,
 ) {
     if config.verify_provider_identity(admitted).is_err() {
         return;
     }
     let provider = admitted.provider;
     let identity = admitted.key.to_string();
-    let inventory = match codewhale_engine::model_inventory::exact_route_inventory(
+    let inventory = match coding_assistant_engine::model_inventory::exact_route_inventory(
         config,
         admitted,
         provider_health,
@@ -3459,8 +3459,8 @@ fn push_provider_model_rows(
     };
     let base_url = config.base_url_for_route(admitted);
     let live_catalog_fingerprint =
-        codewhale_engine::provider_catalog_live::provider_owns_live_catalog(provider, &base_url)
-            .then(|| codewhale_config::catalog::base_url_fingerprint(&base_url));
+        coding_assistant_engine::provider_catalog_live::provider_owns_live_catalog(provider, &base_url)
+            .then(|| coding_assistant_config::catalog::base_url_fingerprint(&base_url));
     let checked = inventory
         .fetched_at
         .and_then(|time| i64::try_from(time).ok())
@@ -3516,16 +3516,16 @@ fn push_provider_model_rows(
         let blocked_reason = (!selectable).then(|| readiness_label.to_string());
         let credentialed = matches!(
             readiness,
-            codewhale_engine::provider_readiness::ResolvedProviderReadiness::SavedUnchecked
-                | codewhale_engine::provider_readiness::ResolvedProviderReadiness::ImportedTokenUnchecked
-                | codewhale_engine::provider_readiness::ResolvedProviderReadiness::Ready
-                | codewhale_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked
-                | codewhale_engine::provider_readiness::ResolvedProviderReadiness::SavedLastCheckFailed { .. }
+            coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::SavedUnchecked
+                | coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::ImportedTokenUnchecked
+                | coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::Ready
+                | coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::ConnectionCheckedModelUnchecked
+                | coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::SavedLastCheckFailed { .. }
         );
         let not_listed = checked
             .as_ref()
             .filter(|_| {
-                route.evidence == codewhale_engine::model_inventory::InventoryEvidence::Absent
+                route.evidence == coding_assistant_engine::model_inventory::InventoryEvidence::Absent
             })
             .map(|checked| NotListed {
                 provider: if provider == ProviderKind::Custom {
@@ -3560,9 +3560,9 @@ fn push_provider_model_rows(
 fn push_auto_model_row(rows: &mut Vec<ModelPickerRow>, app: &App, config: &Config, hint: &str) {
     let captured = app.admitted_provider_identity().ok();
     let readiness = captured.map_or(
-        codewhale_engine::provider_readiness::ResolvedProviderReadiness::Legacy,
+        coding_assistant_engine::provider_readiness::ResolvedProviderReadiness::Legacy,
         |identity| {
-            codewhale_engine::provider_readiness::resolve_for_model(
+            coding_assistant_engine::provider_readiness::resolve_for_model(
                 config,
                 identity,
                 "auto",
@@ -3590,7 +3590,7 @@ fn push_auto_model_row(rows: &mut Vec<ModelPickerRow>, app: &App, config: &Confi
 
 fn auto_picker_hint(app: &App, config: &Config) -> String {
     let inventory =
-        match codewhale_engine::model_inventory::ModelInventory::auto_router_only(config) {
+        match coding_assistant_engine::model_inventory::ModelInventory::auto_router_only(config) {
             Ok(inventory) => inventory,
             Err(reason) => {
                 return format!("{} · {reason}", app.tr(MessageId::ModelPickerAutoLocalHint));
@@ -3668,7 +3668,7 @@ fn provider_catalog_model_ids(
 ) -> Vec<String> {
     let mut models = Vec::new();
     for id in
-        codewhale_engine::provider_lake::catalog_models_for_route(provider, identity, base_url)
+        coding_assistant_engine::provider_lake::catalog_models_for_route(provider, identity, base_url)
     {
         // Cached IDs belong to this exact endpoint. The configured/current
         // model is appended separately so users can still select saved IDs.
@@ -3693,7 +3693,7 @@ fn provider_scoped_model_ids_for_app(app: &App, include_current_model: bool) -> 
     }
 
     if app.api_provider != ProviderKind::OpenaiCodex
-        && codewhale_config::catalog::configured::validate_configured_models(&app.configured_models)
+        && coding_assistant_config::catalog::configured::validate_configured_models(&app.configured_models)
             .is_ok()
     {
         for declaration in app.configured_models.iter().filter(|declaration| {
@@ -4429,7 +4429,7 @@ fn external_agent_order(agent: &ExternalAgentRowInfo) -> (u8, usize) {
     } else {
         2
     };
-    let registry_rank = codewhale_engine::fleet::agents::AGENTS
+    let registry_rank = coding_assistant_engine::fleet::agents::AGENTS
         .iter()
         .position(|entry| entry.id == agent.agent_id)
         .unwrap_or(usize::MAX);
@@ -4562,7 +4562,7 @@ fn row_provider_label(row: &ModelPickerRow) -> &str {
     {
         return label;
     }
-    codewhale_config::descriptors::compatibility_for_id(key)
+    coding_assistant_config::descriptors::compatibility_for_id(key)
         .filter(|metadata| Some(metadata.kind) == row.provider)
         .map_or(key, |metadata| metadata.label)
 }
@@ -4573,7 +4573,7 @@ fn row_provider_filter_key(row: &ModelPickerRow) -> Option<String> {
 }
 
 fn provider_filter_label(key: &str) -> String {
-    codewhale_config::descriptors::compatibility_for_id(key).map_or_else(
+    coding_assistant_config::descriptors::compatibility_for_id(key).map_or_else(
         || key.to_string(),
         |metadata| {
             model_connection_name(metadata.kind, key)
@@ -4591,7 +4591,7 @@ fn row_provider_identity(row: &ModelPickerRow) -> Option<&str> {
     })
 }
 
-fn offering_for_row(row: &ModelPickerRow) -> Option<codewhale_config::catalog::CatalogOffering> {
+fn offering_for_row(row: &ModelPickerRow) -> Option<coding_assistant_config::catalog::CatalogOffering> {
     let provider = row.provider?;
     catalog_offering_for_model_identity(provider, row.provider_identity.as_deref(), &row.id)
 }
@@ -4694,7 +4694,7 @@ fn effective_picker_metadata_with_codex(
     }
     let offering = captured.as_ref().and_then(|identity| {
         let base_url = config.base_url_for_route(identity);
-        codewhale_engine::provider_lake::configured_catalog_offering_for_route(
+        coding_assistant_engine::provider_lake::configured_catalog_offering_for_route(
             config,
             identity.provider,
             identity.key.as_str(),
@@ -4703,7 +4703,7 @@ fn effective_picker_metadata_with_codex(
         )
     });
     let card = offering.as_ref().map(ModelReferenceCard::from_offering);
-    let registry = codewhale_config::catalog::reviewed::intrinsic_model(id);
+    let registry = coding_assistant_config::catalog::reviewed::intrinsic_model(id);
 
     let Some(provider) = provider else {
         return EffectivePickerMetadata {
@@ -4718,7 +4718,7 @@ fn effective_picker_metadata_with_codex(
                 .as_ref()
                 .is_some_and(|meta| meta.reasoning == Some(true)),
             vision: SupportState::Unknown,
-            pricing: if codewhale_engine::pricing::has_pricing_for_model(id) {
+            pricing: if coding_assistant_engine::pricing::has_pricing_for_model(id) {
                 PickerPricing::Known("priced".to_string())
             } else {
                 PickerPricing::Unknown
@@ -4746,7 +4746,7 @@ fn effective_picker_metadata_with_codex(
         .and_then(|windows| windows.get(id).copied())
         .or_else(|| config.context_window_for_provider_config(admitted));
     let base_url = config.base_url_for_route(admitted);
-    if let Some(declared) = codewhale_runtime::config::configured_model_for_route(
+    if let Some(declared) = coding_assistant_runtime::config::configured_model_for_route(
         config, provider, identity, &base_url, id,
     ) {
         let (wire_model_id, canonical_model) = picker_offering_identity(offering.as_ref(), id);
@@ -4774,7 +4774,7 @@ fn effective_picker_metadata_with_codex(
             tool_calls: declared.tool_call,
             reasoning: declared.reasoning.unwrap_or(false),
             reasoning_unknown: declared.reasoning.is_none(),
-            vision: codewhale_config::models_dev::image_input_support(declared.modalities.as_ref()),
+            vision: coding_assistant_config::models_dev::image_input_support(declared.modalities.as_ref()),
             pricing: card
                 .as_ref()
                 .filter(|card| card.price_label() != "unknown")
@@ -4790,7 +4790,7 @@ fn effective_picker_metadata_with_codex(
     }
     if offering.is_none()
         && provider != ProviderKind::OpenaiCodex
-        && codewhale_config::provider_preserves_custom_base_url_model(provider, &base_url)
+        && coding_assistant_config::provider_preserves_custom_base_url_model(provider, &base_url)
     {
         return EffectivePickerMetadata {
             context_window: context_override,
@@ -4823,7 +4823,7 @@ fn effective_picker_metadata_with_codex(
     let preserves_unknown_limits = offering.is_some()
         || (provider == ProviderKind::Together
             && id.eq_ignore_ascii_case(
-                codewhale_config::catalog::reviewed::constants::TOGETHER_INKLING_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::TOGETHER_INKLING_MODEL,
             ));
     let context_window = if context_override.is_some() {
         profile.context_window
@@ -4883,14 +4883,14 @@ fn effective_picker_metadata_with_codex(
     let pricing_status = card
         .as_ref()
         .and_then(|card| card.pricing.as_ref())
-        .map(|pricing| pricing.status_label_at(codewhale_config::catalog::now_unix()));
+        .map(|pricing| pricing.status_label_at(coding_assistant_config::catalog::now_unix()));
     let pricing = if provider == ProviderKind::OpenaiCodex {
         PickerPricing::Unavailable
     } else if let Some(status @ ("stale" | "unverified" | "unavailable")) = pricing_status {
         PickerPricing::Status(status)
     } else if let Some(label) = card_price {
         PickerPricing::Known(label)
-    } else if codewhale_engine::pricing::has_pricing_for_provider(provider, id) {
+    } else if coding_assistant_engine::pricing::has_pricing_for_provider(provider, id) {
         PickerPricing::Known("priced".to_string())
     } else {
         PickerPricing::Unknown
@@ -4914,7 +4914,7 @@ fn effective_picker_metadata_with_codex(
         && context_override.is_none()
         && provider != ProviderKind::OpenaiCodex
         && !preserves_unknown_limits
-        && codewhale_config::catalog::reviewed::intrinsic_model(id)
+        && coding_assistant_config::catalog::reviewed::intrinsic_model(id)
             .and_then(|row| row.context_window)
             .is_none();
     let max_output_unverified = max_output.is_some()
@@ -4923,7 +4923,7 @@ fn effective_picker_metadata_with_codex(
             ProviderKind::Anthropic | ProviderKind::MinimaxAnthropic | ProviderKind::Openmodel
         )
         && !preserves_unknown_limits
-        && codewhale_models::max_output_tokens_for_model(id).is_none();
+        && coding_assistant_models::max_output_tokens_for_model(id).is_none();
 
     EffectivePickerMetadata {
         context_window,
@@ -4961,7 +4961,7 @@ fn effective_picker_metadata_with_codex(
 
 fn picker_price_basis(pricing: Option<&OfferingPricing>) -> Option<PriceBasis> {
     let pricing = pricing?;
-    let now = codewhale_config::catalog::now_unix();
+    let now = coding_assistant_config::catalog::now_unix();
     let (short, noun) = match pricing.status_label_at(now) {
         "live_estimate" => ("live", "live estimate"),
         "bundled_estimate" => ("cached", "cached estimate"),
@@ -5004,7 +5004,7 @@ fn format_price_span(secs: u64) -> String {
 }
 
 fn picker_offering_identity(
-    offering: Option<&codewhale_config::catalog::CatalogOffering>,
+    offering: Option<&coding_assistant_config::catalog::CatalogOffering>,
     id: &str,
 ) -> (Option<String>, Option<String>) {
     let Some(offering) = offering else {
@@ -5056,7 +5056,7 @@ fn render_picker_model_hint(
             ));
         } else if provider == Some(ProviderKind::Moonshot)
             && id.trim().eq_ignore_ascii_case("k3")
-            && context_window == codewhale_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
+            && context_window == coding_assistant_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
         {
             // The membership route's real window is plan-tier dependent
             // (256K on lower tiers, up to 1M on higher ones); this default
@@ -5137,7 +5137,7 @@ fn render_picker_model_hint(
             parts.push(provider_catalog_source_label(provider_catalog_receipt))
         }
         Some(CatalogSource::ModelsDevLive { fetched_at }) => {
-            let now = codewhale_config::catalog::now_unix();
+            let now = coding_assistant_config::catalog::now_unix();
             let age_secs = now.saturating_sub(*fetched_at);
             if models_dev_live::status().freshness == ModelsDevFreshness::Failed {
                 parts.push("refresh failed; cached catalog".to_string());
@@ -5152,7 +5152,7 @@ fn render_picker_model_hint(
                 parts.push(provider_catalog_source_label(Some(&(status, true))));
             }
         }
-        Some(CatalogSource::Bundled | CatalogSource::CodewhaleBundled { .. }) => {
+        Some(CatalogSource::Bundled | CatalogSource::CodingAssistantBundled { .. }) => {
             parts.push("bundled".to_string())
         }
         Some(CatalogSource::CloudFacts { .. }) => parts.push("signed facts".to_string()),
@@ -5324,7 +5324,7 @@ impl ModalView for ModelPickerView {
         // Movement keys come from the shared vocabulary (#6290); the match
         // below owns only the picker's own verbs. The live filter means the
         // typing-safe set — no letter aliases to eat the query.
-        if let Some(motion) = codewhale_tui_kit::list_nav::motion_while_typing(&key)
+        if let Some(motion) = coding_assistant_tui_kit::list_nav::motion_while_typing(&key)
             && self.apply_motion(motion)
         {
             return ViewAction::None;
@@ -5936,7 +5936,7 @@ impl ModelPickerView {
                 Paragraph::new(Line::from(vec![
                     Span::styled(label, Style::default().fg(palette::TEXT_SOFT)),
                     Span::styled(
-                        codewhale_tui_kit::ui_text::semantic_truncate(&value, available),
+                        coding_assistant_tui_kit::ui_text::semantic_truncate(&value, available),
                         Style::default().fg(palette::TEXT_PRIMARY),
                     ),
                 ]))
@@ -6247,15 +6247,15 @@ pub(crate) fn effective_tier_for_route(
     base_url: &str,
     wire_model: &str,
 ) -> ReasoningEffort {
-    match codewhale_engine::work_graph::constrained_effective_reasoning_for_route(
+    match coding_assistant_engine::work_graph::constrained_effective_reasoning_for_route(
         effort.into(),
         provider,
         base_url,
         wire_model,
     )
-    .map(codewhale_engine::reasoning_preference::EffectiveReasoningEffort::from)
+    .map(coding_assistant_engine::reasoning_preference::EffectiveReasoningEffort::from)
     {
-        Some(codewhale_engine::reasoning_preference::EffectiveReasoningEffort::Tier(tier)) => tier,
+        Some(coding_assistant_engine::reasoning_preference::EffectiveReasoningEffort::Tier(tier)) => tier,
         _ => effort.normalize_for_route(provider, base_url, wire_model),
     }
 }
@@ -6306,8 +6306,8 @@ fn route_picker_efforts(
     // (including the K3.1 family spellings, which inherit the K3 contracts on
     // the same membership endpoints) and OpenAI Codex have wire dialects the
     // generic Models.dev shape does not fully describe.
-    if codewhale_runtime::config::is_exact_kimi_code_k3_route(provider, base_url, wire_model)
-        || codewhale_runtime::config::is_kimi_code_k31_route(provider, base_url, wire_model)
+    if coding_assistant_runtime::config::is_exact_kimi_code_k3_route(provider, base_url, wire_model)
+        || coding_assistant_runtime::config::is_kimi_code_k31_route(provider, base_url, wire_model)
     {
         return KIMI_CODE_K3_PICKER_EFFORTS.to_vec();
     }
@@ -6323,7 +6323,7 @@ fn route_picker_efforts(
         return OLLAMA_CLOUD_PICKER_EFFORTS.to_vec();
     }
     if provider == ProviderKind::Vllm
-        && let Some(spec) = codewhale_config::local_reasoning::local_reasoning_spec(wire_model)
+        && let Some(spec) = coding_assistant_config::local_reasoning::local_reasoning_spec(wire_model)
     {
         return std::iter::once(ReasoningEffort::Auto)
             .chain(
@@ -6346,7 +6346,7 @@ fn route_picker_efforts(
     {
         return vec![ReasoningEffort::Auto];
     }
-    if matches!(provider, codewhale_config::ProviderKind::Deepseek) {
+    if matches!(provider, coding_assistant_config::ProviderKind::Deepseek) {
         return DEEPSEEK_PICKER_EFFORTS.to_vec();
     }
     DEFAULT_PICKER_EFFORTS.to_vec()
@@ -6361,7 +6361,7 @@ fn route_picker_efforts(
 /// skipped. Returns `None` when the catalog has no usable effort list so the
 /// caller can keep the provider default rather than inventing tiers.
 fn catalog_picker_efforts(
-    offering: &codewhale_config::catalog::CatalogOffering,
+    offering: &coding_assistant_config::catalog::CatalogOffering,
 ) -> Option<Vec<ReasoningEffort>> {
     if let Some(mut efforts) = ReasoningEffort::catalog_effort_values_for_offering(offering) {
         if !efforts.contains(&ReasoningEffort::Auto) {
@@ -6473,7 +6473,7 @@ fn default_picker_effort_idx(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::catalog::CatalogRefreshError;
+    use coding_assistant_config::catalog::CatalogRefreshError;
 
     /// The K3.1 membership route must offer the K3 ladder — without the arm
     /// the generic default list hides the documented Low/Medium rungs the
@@ -6483,7 +6483,7 @@ mod tests {
     #[test]
     fn kimi_k31_membership_route_offers_the_k3_effort_ladder() {
         for base_url in [
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
             "https://api.kimi.ai/coding/v1",
         ] {
             for model in ["k3.1-pro", "k3.1-pro-highspeed"] {
@@ -6492,7 +6492,7 @@ mod tests {
                     picker_efforts_for_route(
                         ProviderKind::Moonshot,
                         base_url,
-                        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                         false,
                     ),
                     "{base_url} {model}: the K3.1 membership route must offer bare k3's ladder"
@@ -6511,7 +6511,7 @@ mod tests {
             picker_efforts_for_route(
                 ProviderKind::Moonshot,
                 "https://gateway.example/v1",
-                codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+                coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
                 false,
             ),
         );
@@ -6527,7 +6527,7 @@ mod tests {
             distinct_effective_efforts(
                 vec![Auto, Off, Minimal, Low, Medium, High, XHigh, Ultra, Max],
                 ProviderKind::Deepseek,
-                codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
                 "deepseek-v4.1-flash",
             ),
             vec![Auto, Off, Low, High, Max]
@@ -6537,7 +6537,7 @@ mod tests {
             distinct_effective_efforts(
                 vec![Auto, Medium, High, Max],
                 ProviderKind::Deepseek,
-                codewhale_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_DEEPSEEK_BASE_URL,
                 "deepseek-v4.1-flash",
             ),
             vec![Auto, High, Max]
@@ -6547,7 +6547,7 @@ mod tests {
     #[test]
     fn configured_model_picker_and_runtime_share_exact_persisted_metadata() {
         let _env = crate::test_support::lock_test_env();
-        let _catalog = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _catalog = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let mut config: Config = toml::from_str(include_str!(
             "../../../config/tests/fixtures/custom_models.toml"
         ))
@@ -6572,7 +6572,7 @@ mod tests {
                 .contains("user declared")
         );
         assert!(
-            codewhale_engine::provider_lake::configured_catalog_models_for_route(
+            coding_assistant_engine::provider_lake::configured_catalog_models_for_route(
                 &config,
                 ProviderKind::Deepseek,
                 "deepseek",
@@ -6581,7 +6581,7 @@ mod tests {
             .iter()
             .any(|model| model == id)
         );
-        let route = codewhale_engine::route_runtime::resolve_runtime_route(
+        let route = coding_assistant_engine::route_runtime::resolve_runtime_route(
             &config,
             ProviderKind::Deepseek,
             Some(id),
@@ -6591,7 +6591,7 @@ mod tests {
         assert_eq!(Some(route.context_window.tokens), metadata.context_window);
         assert_eq!(
             route.context_window.source,
-            codewhale_engine::route_runtime::ContextWindowSource::UserDeclared
+            coding_assistant_engine::route_runtime::ContextWindowSource::UserDeclared
         );
         assert!(!route.context_window.source.is_verified());
         assert_eq!(
@@ -6603,7 +6603,7 @@ mod tests {
             SupportState::Unknown
         );
         assert_eq!(
-            codewhale_engine::route_budget::route_output_limit_tokens(Some(
+            coding_assistant_engine::route_budget::route_output_limit_tokens(Some(
                 route.candidate.limits()
             )),
             metadata.max_output
@@ -6820,7 +6820,7 @@ mod tests {
             purpose: ModelPickerPurpose::Session,
             assignment_context: None,
             notice: None,
-            theme: codewhale_palette::UI_THEME,
+            theme: coding_assistant_palette::UI_THEME,
         }
     }
 
@@ -7167,12 +7167,12 @@ mod tests {
     #[test]
     fn fleet_picker_keeps_the_rows_exact_pin_and_effort_after_refresh() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, mut app, home, _workspace) =
             resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
         app.model_picker_memory = Some(crate::tui::app::ModelPickerMemory {
             catalog_view: true,
             view: Some("catalog".to_string()),
@@ -7240,9 +7240,9 @@ mod tests {
     #[test]
     fn fleet_shortlist_picker_has_no_inherit_or_reasoning_edits() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, app, home, _workspace) = resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let mut picker = ModelPickerView::new_for_fleet_route(
             &app,
             &config,
@@ -7291,9 +7291,9 @@ mod tests {
     #[test]
     fn fleet_inherited_route_is_selectable_and_named_without_session_autorouting_claims() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, app, home, _workspace) = resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let mut picker = ModelPickerView::new_for_fleet_route(
             &app,
             &config,
@@ -7408,10 +7408,10 @@ mod tests {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("tempdir");
         let home = temp.path().join("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let workspace = temp.path().join("repo");
         std::fs::create_dir_all(&workspace).expect("workspace");
-        codewhale_engine::fleet::members::add_fleet_model(
+        coding_assistant_engine::fleet::members::add_fleet_model(
             &workspace,
             "openrouter",
             "z-ai/glm-5.3-flash",
@@ -7446,7 +7446,7 @@ mod tests {
                 let _lock = crate::test_support::lock_test_env();
                 let root = tempfile::tempdir().unwrap();
                 let _home = crate::test_support::EnvVarGuard::set(
-                    "CODEWHALE_HOME",
+                    "CODING_ASSISTANT_HOME",
                     root.path().join("home"),
                 );
                 let workspace = root.path().join("workspace");
@@ -7474,14 +7474,14 @@ mod tests {
                 let mut second = config.custom_models.as_ref().unwrap()[0].clone();
                 second.id = upper.into();
                 config.custom_models.as_mut().unwrap().push(second);
-                codewhale_engine::fleet::members::add_fleet_model(
+                coding_assistant_engine::fleet::members::add_fleet_model(
                     &workspace,
                     "deepseek",
                     lower,
                     &["scout".into()],
                 )
                 .unwrap();
-                codewhale_engine::fleet::members::add_fleet_model(
+                coding_assistant_engine::fleet::members::add_fleet_model(
                     &workspace,
                     "deepseek",
                     upper,
@@ -7596,7 +7596,7 @@ mod tests {
 
     #[test]
     fn full_catalog_navigation_sort_refresh_and_mouse_stay_coherent() {
-        const PROBE: &str = "CODEWHALE_PICKER_CATALOG_PROBE";
+        const PROBE: &str = "CODING_ASSISTANT_PICKER_CATALOG_PROBE";
         if std::env::var_os(PROBE).is_none() {
             let fixture = tempfile::tempdir().expect("picker fixture");
             let home = fixture.path().join("home");
@@ -7612,10 +7612,10 @@ mod tests {
                 .env("XDG_CONFIG_HOME", home.join("config"))
                 .env("XDG_CACHE_HOME", home.join("cache"))
                 .env("XDG_DATA_HOME", home.join("data"))
-                .env("CODEWHALE_HOME", home.join(".codewhale"))
-                .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-                .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-                .env("CODEWHALE_TELEMETRY", "0")
+                .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
+                .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+                .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+                .env("CODING_ASSISTANT_TELEMETRY", "0")
                 .current_dir(&workspace)
                 .output().expect("isolated picker test");
             assert!(
@@ -7808,17 +7808,17 @@ mod tests {
         );
 
         // A real catalog/readiness refresh replaces cached presentation facts.
-        let mut offering = codewhale_engine::provider_lake::catalog_offering_for_model(
+        let mut offering = coding_assistant_engine::provider_lake::catalog_offering_for_model(
             ProviderKind::Deepseek,
             "deepseek-v4-pro",
         )
         .unwrap();
         offering.limit.as_mut().unwrap().context = Some(777_000);
-        codewhale_engine::provider_lake::set_live_snapshot(
-            codewhale_config::catalog::CatalogSnapshot {
+        coding_assistant_engine::provider_lake::set_live_snapshot(
+            coding_assistant_config::catalog::CatalogSnapshot {
                 offerings: vec![offering],
             },
-            codewhale_engine::provider_lake::LiveSource::ModelsDev,
+            coding_assistant_engine::provider_lake::LiveSource::ModelsDev,
         );
         picker.re_resolve_from_app(&app, &config);
         let visible = picker.visible_model_rows();
@@ -7868,34 +7868,34 @@ mod tests {
     #[test]
     fn baseten_picker_models_use_exact_identity_and_direct_provider_label() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         // No compiled seeds: a custom route offers nothing until a live
         // listing lands for its exact endpoint (#6289).
         assert!(
             provider_catalog_model_ids(
                 ProviderKind::Custom,
-                codewhale_config::catalog::BASETEN_PROVIDER_ID,
-                codewhale_config::catalog::BASETEN_BASE_URL,
+                coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
+                coding_assistant_config::catalog::BASETEN_BASE_URL,
             )
             .is_empty()
         );
 
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(
-            codewhale_config::catalog::BASETEN_BASE_URL,
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
         );
-        codewhale_engine::provider_catalog_live::record_success(
-            codewhale_config::catalog::ProviderCatalogDelta {
-                provider: codewhale_config::catalog::BASETEN_PROVIDER_ID.to_string(),
+        coding_assistant_engine::provider_catalog_live::record_success(
+            coding_assistant_config::catalog::ProviderCatalogDelta {
+                provider: coding_assistant_config::catalog::BASETEN_PROVIDER_ID.to_string(),
                 base_url_fingerprint: fingerprint.clone(),
                 fetched_at: 1,
-                offerings: vec![codewhale_config::catalog::CatalogOffering {
-                    provider: codewhale_config::catalog::BASETEN_PROVIDER_ID.to_string(),
-                    wire_model_id: codewhale_config::catalog::BASETEN_DEFAULT_MODEL.to_string(),
+                offerings: vec![coding_assistant_config::catalog::CatalogOffering {
+                    provider: coding_assistant_config::catalog::BASETEN_PROVIDER_ID.to_string(),
+                    wire_model_id: coding_assistant_config::catalog::BASETEN_DEFAULT_MODEL.to_string(),
                     endpoint_key: "chat".to_string(),
                     source: CatalogSource::Live {
                         base_url_fingerprint: fingerprint,
@@ -7908,18 +7908,18 @@ mod tests {
 
         let models = provider_catalog_model_ids(
             ProviderKind::Custom,
-            codewhale_config::catalog::BASETEN_PROVIDER_ID,
-            codewhale_config::catalog::BASETEN_BASE_URL,
+            coding_assistant_config::catalog::BASETEN_PROVIDER_ID,
+            coding_assistant_config::catalog::BASETEN_BASE_URL,
         );
         assert_eq!(
             models,
-            vec![codewhale_config::catalog::BASETEN_DEFAULT_MODEL.to_string()]
+            vec![coding_assistant_config::catalog::BASETEN_DEFAULT_MODEL.to_string()]
         );
 
         let row = ModelPickerRow {
-            id: codewhale_config::catalog::BASETEN_DEFAULT_MODEL.to_string(),
+            id: coding_assistant_config::catalog::BASETEN_DEFAULT_MODEL.to_string(),
             provider: Some(ProviderKind::Custom),
-            provider_identity: Some(codewhale_config::catalog::BASETEN_PROVIDER_ID.to_string()),
+            provider_identity: Some(coding_assistant_config::catalog::BASETEN_PROVIDER_ID.to_string()),
             admitted_identity: None,
             route_selection: None,
             hint: String::new(),
@@ -7964,11 +7964,11 @@ mod tests {
     #[test]
     fn first_provider_catalog_failure_is_visible_on_bundled_fallback_rows() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().expect("test home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         let config = {
             let __cw_config_init_0_0 = Some("openrouter".to_string());
@@ -7978,13 +7978,13 @@ mod tests {
         };
         let identity = config.test_identity_for_kind(ProviderKind::Openrouter);
         let base_url = config.base_url_for_route(&identity);
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(&base_url);
-        let ticket = codewhale_engine::provider_catalog_live::begin_scoped_refresh(
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(&base_url);
+        let ticket = coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(
             &config, &identity, &base_url,
         )
         .expect("bind the OpenRouter refresh");
         assert_eq!(
-            codewhale_engine::provider_catalog_live::record_failure_if_current(
+            coding_assistant_engine::provider_catalog_live::record_failure_if_current(
                 &ticket,
                 identity.key.as_str(),
                 &fingerprint,
@@ -8015,7 +8015,7 @@ mod tests {
             ProviderKind::Openrouter,
             &config,
             &codex_roster,
-            &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+            &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
         );
         let row = rows.iter().find(|row| row.id == model).unwrap();
         assert!(row.hint.contains("bundled"), "{}", row.hint);
@@ -8025,18 +8025,18 @@ mod tests {
             row.hint
         );
 
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
     }
 
     #[test]
     fn same_model_on_distinct_custom_routes_keeps_readiness_and_applied_identity() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, app, home, _workspace) = resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         const MODEL: &str = "deepseek/deepseek-v4-flash";
         let mut picker = ModelPickerView::new(&app, &config);
@@ -8086,8 +8086,8 @@ mod tests {
             }
         }
 
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
     }
 
     #[test]
@@ -8148,7 +8148,7 @@ model = "deepseek/deepseek-v4-flash"
         );
         app.model = "z-ai/glm-5.3".to_string();
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_BASE_URL.to_string();
         (config, app, home, workspace)
     }
 
@@ -8159,11 +8159,11 @@ model = "deepseek/deepseek-v4-flash"
     #[test]
     fn a_custom_relays_live_roster_reaches_the_default_view() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, app, home, _workspace) = resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         // The listing the relay answered, recorded the way the probe records
         // it. `command_code` is not the session's route, so the row can only
@@ -8172,15 +8172,15 @@ model = "deepseek/deepseek-v4-flash"
             .resolve_provider_selection_identity("command_code")
             .expect("custom relay route");
         let base_url = config.base_url_for_route(&identity);
-        let fingerprint = codewhale_config::catalog::base_url_fingerprint(&base_url);
-        let ticket = codewhale_engine::provider_catalog_live::begin_scoped_refresh(
+        let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(&base_url);
+        let ticket = coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(
             &config, &identity, &base_url,
         )
         .expect("bind the relay refresh");
-        let offering = |id: &str| codewhale_config::catalog::CatalogOffering {
+        let offering = |id: &str| coding_assistant_config::catalog::CatalogOffering {
             provider: "command_code".to_string(),
             wire_model_id: id.to_string(),
-            source: codewhale_config::catalog::CatalogSource::Live {
+            source: coding_assistant_config::catalog::CatalogSource::Live {
                 base_url_fingerprint: fingerprint.clone(),
                 fetched_at: 7,
             },
@@ -8189,9 +8189,9 @@ model = "deepseek/deepseek-v4-flash"
         let roster: Vec<_> = (0..ROUTE_ROSTER_ROWS_IN_DEFAULT_VIEW + 5)
             .map(|index| offering(&format!("relay-{index}")))
             .collect();
-        codewhale_engine::provider_catalog_live::record_success_if_current(
+        coding_assistant_engine::provider_catalog_live::record_success_if_current(
             &ticket,
-            codewhale_config::catalog::ProviderCatalogDelta {
+            coding_assistant_config::catalog::ProviderCatalogDelta {
                 provider: "command_code".to_string(),
                 base_url_fingerprint: fingerprint,
                 fetched_at: 7,
@@ -8226,11 +8226,11 @@ model = "deepseek/deepseek-v4-flash"
     #[test]
     fn resumed_session_lists_every_configured_custom_route_by_identity() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (config, app, home, _workspace) = resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         let rows = picker_model_rows_for_app(&app, &config);
         let custom: Vec<_> = rows
@@ -8266,19 +8266,19 @@ model = "deepseek/deepseek-v4-flash"
             );
         }
 
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
     }
 
     #[test]
     fn shared_custom_model_opens_on_exact_active_route_despite_other_route_pin() {
         let _env = crate::test_support::lock_test_env();
-        let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+        let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
         let (mut config, mut app, home, _workspace) =
             resumed_openrouter_session_with_named_custom_routes();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
 
         const MODEL: &str = "deepseek/deepseek-v4-flash";
         config.provider = Some("other_code".to_string());
@@ -8344,8 +8344,8 @@ model = "deepseek/deepseek-v4-flash"
                 ..
             } if identity.persisted_id() == Some("other_code")
         ));
-        codewhale_engine::provider_catalog_live::reset_cache_for_test();
-        codewhale_engine::provider_lake::clear_live_snapshot();
+        coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+        coding_assistant_engine::provider_lake::clear_live_snapshot();
     }
 
     #[test]
@@ -8381,7 +8381,7 @@ model = "deepseek/deepseek-v4-flash"
     /// use of models no config names, and a Fleet pin on a provider with no
     /// configured model.
     fn founder_shaped_app(home: &std::path::Path, workspace: &std::path::Path) -> (Config, App) {
-        let settings_path = codewhale_runtime::settings::Settings::path().expect("settings path");
+        let settings_path = coding_assistant_runtime::settings::Settings::path().expect("settings path");
         std::fs::create_dir_all(settings_path.parent().unwrap()).unwrap();
         std::fs::write(
             &settings_path,
@@ -8389,7 +8389,7 @@ model = "deepseek/deepseek-v4-flash"
         )
         .unwrap();
         assert!(settings_path.starts_with(home));
-        codewhale_engine::fleet::members::add_fleet_model(
+        coding_assistant_engine::fleet::members::add_fleet_model(
             workspace,
             "xai",
             "grok-4.6",
@@ -8462,14 +8462,14 @@ api_key = "fixture-xai-key"
             .stack_size(16 * 1024 * 1024)
             .spawn(|| {
                 let _env = crate::test_support::lock_test_env();
-                let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+                let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
                 let root = tempfile::tempdir().unwrap();
                 let home = root.path().join("home");
                 let workspace = root.path().join("repo");
                 std::fs::create_dir_all(&workspace).unwrap();
-                let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
-                codewhale_engine::provider_catalog_live::reset_cache_for_test();
-                codewhale_engine::provider_lake::clear_live_snapshot();
+                let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+                coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+                coding_assistant_engine::provider_lake::clear_live_snapshot();
                 let (config, app) = founder_shaped_app(&home, &workspace);
 
                 let mut picker = ModelPickerView::new(&app, &config);
@@ -8607,8 +8607,8 @@ api_key = "fixture-xai-key"
                     "the session's own route is ordinary recent use here: {fleet_rows:#?}"
                 );
 
-                codewhale_engine::provider_catalog_live::reset_cache_for_test();
-                codewhale_engine::provider_lake::clear_live_snapshot();
+                coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+                coding_assistant_engine::provider_lake::clear_live_snapshot();
             })
             .unwrap()
             .join()
@@ -8621,14 +8621,14 @@ api_key = "fixture-xai-key"
             .stack_size(16 * 1024 * 1024)
             .spawn(|| {
                 let _env = crate::test_support::lock_test_env();
-                let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+                let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
                 let root = tempfile::tempdir().unwrap();
                 let home = root.path().join("home");
                 let workspace = root.path().join("repo");
                 std::fs::create_dir_all(&workspace).unwrap();
-                let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
-                codewhale_engine::provider_catalog_live::reset_cache_for_test();
-                codewhale_engine::provider_lake::clear_live_snapshot();
+                let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+                coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+                coding_assistant_engine::provider_lake::clear_live_snapshot();
                 let (config, mut app) = founder_shaped_app(&home, &workspace);
                 // OpenRouter was used recently, so its leftover model is its
                 // default row and reaches the default view.
@@ -8637,20 +8637,20 @@ api_key = "fixture-xai-key"
                 let roster = |provider: ProviderKind, ids: &[&str], fetched_at: u64| {
                     let identity = config.test_identity_for_kind(provider);
                     let base_url = config.base_url_for_route(&identity);
-                    let fingerprint = codewhale_config::catalog::base_url_fingerprint(&base_url);
-                    let ticket = codewhale_engine::provider_catalog_live::begin_scoped_refresh(
+                    let fingerprint = coding_assistant_config::catalog::base_url_fingerprint(&base_url);
+                    let ticket = coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(
                         &config, &identity, &base_url,
                     )
                     .expect("bind the fixture roster refresh");
-                    codewhale_engine::provider_catalog_live::record_success_if_current(
+                    coding_assistant_engine::provider_catalog_live::record_success_if_current(
                         &ticket,
-                        codewhale_config::catalog::ProviderCatalogDelta {
+                        coding_assistant_config::catalog::ProviderCatalogDelta {
                             provider: identity.key.to_string(),
                             base_url_fingerprint: fingerprint.clone(),
                             fetched_at,
                             offerings: ids
                                 .iter()
-                                .map(|id| codewhale_config::catalog::CatalogOffering {
+                                .map(|id| coding_assistant_config::catalog::CatalogOffering {
                                     provider: identity.key.to_string(),
                                     wire_model_id: (*id).to_string(),
                                     endpoint_key: "chat".to_string(),
@@ -8664,7 +8664,7 @@ api_key = "fixture-xai-key"
                         },
                     )
                     .expect("publish the fixture roster");
-                    codewhale_engine::provider_catalog_live::status_for_route(
+                    coding_assistant_engine::provider_catalog_live::status_for_route(
                         provider,
                         identity.key.as_str(),
                         &base_url,
@@ -8733,8 +8733,8 @@ api_key = "fixture-xai-key"
                     "config is never rewritten"
                 );
 
-                codewhale_engine::provider_catalog_live::reset_cache_for_test();
-                codewhale_engine::provider_lake::clear_live_snapshot();
+                coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+                coding_assistant_engine::provider_lake::clear_live_snapshot();
             })
             .unwrap()
             .join()
@@ -8743,7 +8743,7 @@ api_key = "fixture-xai-key"
 
     #[test]
     fn external_agents_appear_in_model_picker_with_runnable_and_blocked_reasons() {
-        use codewhale_app_server::runtime_api::ExternalAgentDiscoveryRow;
+        use coding_assistant_app_server::runtime_api::ExternalAgentDiscoveryRow;
         let temp = tempfile::tempdir().unwrap();
         let config: Config = toml::from_str(
             r#"[providers.openai_codex]
@@ -8969,7 +8969,7 @@ model = "gpt-5-codex"
         config
             .providers
             .get_or_insert_with(Default::default)
-            .stepfun = codewhale_runtime::config::ProviderConfig {
+            .stepfun = coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("test-stepfun-key".to_string()),
             model: Some("step-5".to_string()),
             ..Default::default()
@@ -9007,7 +9007,7 @@ model = "gpt-5-codex"
         config
             .providers
             .get_or_insert_with(Default::default)
-            .stepfun = codewhale_runtime::config::ProviderConfig {
+            .stepfun = coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("test-stepfun-key".to_string()),
             model: Some("step-5".to_string()),
             ..Default::default()
@@ -9236,7 +9236,7 @@ model = "gpt-5-codex"
 
     #[test]
     fn external_agent_rows_surface_cached_model_count_and_thinking_levels() {
-        use codewhale_app_server::runtime_api::ExternalAgentDiscoveryRow;
+        use coding_assistant_app_server::runtime_api::ExternalAgentDiscoveryRow;
         let roster = CodexModelRoster {
             models: vec![
                 CodexModelMetadata {

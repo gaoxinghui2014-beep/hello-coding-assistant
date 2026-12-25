@@ -1,7 +1,7 @@
 //! Portable debug command group. Real host registration, event conversion and
 //! I/O adapters live outside this movable source closure.
 
-pub use codewhale_command_contract::outcome::{DebugAction, DebugCommandResult as CommandResult};
+pub use coding_assistant_command_contract::outcome::{DebugAction, DebugCommandResult as CommandResult};
 
 pub mod balance;
 pub mod cache;
@@ -20,10 +20,10 @@ mod portable_tests;
 
 /// Complete group inventory, shared by extraction proof and host parity tests.
 pub fn portable_handlers() -> [(
-    &'static codewhale_command_contract::metadata::CommandInfo,
-    codewhale_command_contract::handler::CommandHandler<CommandResult>,
+    &'static coding_assistant_command_contract::metadata::CommandInfo,
+    coding_assistant_command_contract::handler::CommandHandler<CommandResult>,
 ); 14] {
-    use codewhale_command_contract::metadata::RegisterCommand;
+    use coding_assistant_command_contract::metadata::RegisterCommand;
     [
         (tokens::TokensCmd::info(), tokens::TokensCmd::handler()),
         (tokens::CostCmd::info(), tokens::CostCmd::handler()),

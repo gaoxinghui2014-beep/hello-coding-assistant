@@ -2,7 +2,7 @@
 //!
 //! This mirrors the CLI `speech` / `tts` command as a first-class API tool so
 //! the TUI model can generate narrated audio without shelling out to a nested
-//! CodeWhale process.
+//! Coding Assistant process.
 
 use std::path::{Path, PathBuf};
 
@@ -11,9 +11,9 @@ use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose};
 use serde_json::{Value, json};
 
-use crate::client::{CodewhaleClient, SpeechSynthesisRequest, minimax_speech};
-use codewhale_config::ProviderKind;
-use codewhale_net::network_policy::{Decision, host_from_url};
+use crate::client::{CodingAssistantClient, SpeechSynthesisRequest, minimax_speech};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_net::network_policy::{Decision, host_from_url};
 
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
@@ -41,13 +41,13 @@ pub const SPEECH_MODEL_EXAMPLES: &[&str] = &[
 ];
 
 pub struct SpeechTool {
-    client: Option<CodewhaleClient>,
+    client: Option<CodingAssistantClient>,
     output_dir: Option<PathBuf>,
 }
 
 impl SpeechTool {
     #[must_use]
-    pub fn new(client: Option<CodewhaleClient>, output_dir: Option<PathBuf>) -> Self {
+    pub fn new(client: Option<CodingAssistantClient>, output_dir: Option<PathBuf>) -> Self {
         Self { client, output_dir }
     }
 
@@ -74,7 +74,7 @@ impl ToolSpec for SpeechTool {
         if self
             .client
             .as_ref()
-            .is_some_and(CodewhaleClient::uses_minimax_speech)
+            .is_some_and(CodingAssistantClient::uses_minimax_speech)
         {
             return "Generate speech/audio (TTS) with MiniMax using a voice ID and write the audio to the workspace. Use this when the user asks for speech, TTS, narration or read-aloud.";
         }
@@ -152,7 +152,7 @@ impl ToolSpec for SpeechTool {
         if self
             .client
             .as_ref()
-            .is_some_and(CodewhaleClient::uses_minimax_speech)
+            .is_some_and(CodingAssistantClient::uses_minimax_speech)
         {
             let properties = schema["properties"].as_object_mut().expect("schema object");
             properties.insert("model".into(), json!({"type":"string","enum":minimax_speech::MODELS,"default":minimax_speech::DEFAULT_MODEL}));
@@ -451,7 +451,7 @@ async fn prepare_speech_format_for_route(
 ) -> Result<String, ToolError> {
     if context
         .features
-        .enabled(codewhale_runtime::features::Feature::SpeechHost)
+        .enabled(coding_assistant_runtime::features::Feature::SpeechHost)
     {
         let metadata = speech_projection(
             crate::extension_host::StockOperation::SpeechFormat,
@@ -548,7 +548,7 @@ async fn prepare_speech_options_for_route(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(|value| {
-                codewhale_config::route::resolve_model(ProviderKind::XiaomiMimo, value, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::XiaomiMimo, value, None)
                     .map_or_else(|_| value.into(), |resolved| resolved.wire_id)
             })
     };
@@ -557,7 +557,7 @@ async fn prepare_speech_options_for_route(
         .is_some_and(|value| value.starts_with("data:audio/"));
     if context
         .features
-        .enabled(codewhale_runtime::features::Feature::SpeechHost)
+        .enabled(coding_assistant_runtime::features::Feature::SpeechHost)
     {
         let metadata = speech_projection(
             crate::extension_host::StockOperation::SpeechOptions,
@@ -682,7 +682,7 @@ pub fn infer_speech_model(
 ) -> String {
     match model.map(str::trim).filter(|value| !value.is_empty()) {
         Some(value) => {
-            codewhale_config::route::resolve_model(ProviderKind::XiaomiMimo, value, None)
+            coding_assistant_config::route::resolve_model(ProviderKind::XiaomiMimo, value, None)
                 .map_or_else(|_| value.into(), |resolved| resolved.wire_id)
         }
         None if has_clone_voice => "mimo-v2.5-tts-voiceclone".to_string(),
@@ -802,7 +802,7 @@ async fn encode_voice_clone_data_uri(
 pub fn encode_voice_clone_sample_data_uri(path: &Path) -> anyhow::Result<String> {
     use std::io::Read as _;
 
-    let file = codewhale_util::fs_confined::open_user_read(path)
+    let file = coding_assistant_util::fs_confined::open_user_read(path)
         .with_context(|| format!("Failed to read voice clone sample {}", path.display()))?;
     let metadata = file
         .metadata()
@@ -1022,12 +1022,12 @@ mod tests {
         let _home = crate::test_support::SealedHome::new();
         let server = MockServer::start().await;
         let workspace = tempfile::tempdir().unwrap();
-        let config: codewhale_runtime::config::Config = toml::from_str(&format!(
+        let config: coding_assistant_runtime::config::Config = toml::from_str(&format!(
             "provider = 'minimax'\n[providers.minimax]\napi_key = 'test-key'\nbase_url = '{}/v1'",
             server.uri()
         ))
         .unwrap();
-        let tool = SpeechTool::new(Some(CodewhaleClient::new(&config).unwrap()), None);
+        let tool = SpeechTool::new(Some(CodingAssistantClient::new(&config).unwrap()), None);
         let ctx = ToolContext::new(workspace.path());
         let schema = tool.input_schema();
         assert_eq!(schema["properties"]["model"]["default"], "speech-2.8-hd");
@@ -1103,17 +1103,17 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
 
         let _lock = lock_test_env();
-        let _cli_source = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_SOURCE_ENV);
+        let _cli_source = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_SOURCE_ENV);
         let _legacy_cli_source =
-            EnvVarGuard::remove(codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
-        let _cli_key = EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+            EnvVarGuard::remove(coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV);
+        let _cli_key = EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
 
-        let config: codewhale_runtime::config::Config = toml::from_str(&format!(
+        let config: coding_assistant_runtime::config::Config = toml::from_str(&format!(
             "provider = \"deepseek\"\n\n[providers.deepseek]\napi_key = \"ds-speech-key\"\nbase_url = \"{}/v1\"\nmodel = \"deepseek-v4\"\n",
             server.uri()
         ))
         .expect("deepseek config parses");
-        let client = CodewhaleClient::new(&config).expect("client");
+        let client = CodingAssistantClient::new(&config).expect("client");
         let ctx = ToolContext::new(tmp.path().to_path_buf());
         let tool = SpeechTool::new(Some(client), None);
 
@@ -1183,8 +1183,8 @@ mod tests {
         let ws_canon = workspace.path().canonicalize().expect("canon ws");
         let cw_home = ws_canon.join("cw-home");
         std::fs::create_dir_all(&cw_home).expect("mkdir cw-home");
-        let _cw_home_guard = EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _cfg_guard = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _cw_home_guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _cfg_guard = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_cfg_guard = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         let valid_wav = b"RIFF\x24\x00\x00\x00WAVEfmt ";

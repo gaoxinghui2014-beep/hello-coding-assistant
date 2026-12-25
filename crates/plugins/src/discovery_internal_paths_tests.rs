@@ -15,7 +15,7 @@ fn config(root: &Path) -> DiscoveryConfig {
     DiscoveryConfig {
         workspace: root.join("project"),
         user_plugins_dir: root.join("plugins"),
-        workspace_plugins_dir: root.join("project/.codewhale/plugins"),
+        workspace_plugins_dir: root.join("project/.coding-assistant/plugins"),
         builtin_plugin_dirs: vec![],
         state_path: root.join("state.json"),
     }

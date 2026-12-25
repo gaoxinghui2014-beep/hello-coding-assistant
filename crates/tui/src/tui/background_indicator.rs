@@ -30,7 +30,7 @@
 use std::collections::HashSet;
 
 use crate::tui::app::{App, TaskPanelEntry, TaskPanelEntryKind};
-use codewhale_localization::truncate_to_width;
+use coding_assistant_localization::truncate_to_width;
 
 /// Per-item label cap so one long command or objective cannot eat the whole
 /// row before the whole-line truncation kicks in.
@@ -163,7 +163,7 @@ fn collect_pending_work(app: &App) -> PendingWork {
     for agent in app.subagent_cache.iter().filter(|agent| {
         matches!(
             agent.status,
-            codewhale_engine::tools::subagent::SubAgentStatus::Running
+            coding_assistant_engine::tools::subagent::SubAgentStatus::Running
         )
     }) {
         if !seen.insert(agent.agent_id.as_str()) {
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn long_labels_are_pre_truncated() {
-        let long = "cargo test -p codewhale-tui --lib background_indicator -- --exact this is long";
+        let long = "cargo test -p coding-assistant-tui --lib background_indicator -- --exact this is long";
         let work = PendingWork {
             items: vec![shell(long)],
         };
@@ -340,7 +340,7 @@ mod tests {
             exit_code: None,
             id: "shell_a1b2c3d4".to_string(),
             status: "running".to_string(),
-            prompt_summary: "shell: cargo test -p codewhale-tui".to_string(),
+            prompt_summary: "shell: cargo test -p coding-assistant-tui".to_string(),
             duration_ms: Some(42_000),
             kind: TaskPanelEntryKind::Shell,
             stale: true,
@@ -508,8 +508,8 @@ mod tests {
 
     #[test]
     fn pending_agents_are_labelled_by_the_name_they_were_dispatched_under() {
-        use codewhale_agent_contract::role::FleetRole;
-        use codewhale_engine::tools::subagent::{
+        use coding_assistant_agent_contract::role::FleetRole;
+        use coding_assistant_engine::tools::subagent::{
             SubAgentAssignment, SubAgentResult, SubAgentStatus,
         };
         let options = crate::tui::test_support::test_tui_options(std::path::PathBuf::from("."));
@@ -530,7 +530,7 @@ mod tests {
             },
             model: "test-model".to_string(),
             nickname: Some(
-                codewhale_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
+                coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(agent_id, "en"),
             ),
             status: SubAgentStatus::Running,
             worker_status: None,
@@ -557,7 +557,7 @@ mod tests {
 
         let work = pending_work_from_app(&app);
         let labels: Vec<&str> = work.items.iter().map(|item| item.label.as_str()).collect();
-        let whale = codewhale_engine::tools::subagent::whale_name_for_id_in_locale(
+        let whale = coding_assistant_engine::tools::subagent::whale_name_for_id_in_locale(
             "agent_plain_lane",
             "en",
         );

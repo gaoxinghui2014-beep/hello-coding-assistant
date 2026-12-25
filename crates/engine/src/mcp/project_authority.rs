@@ -2,7 +2,7 @@ use super::account_connector::{SERVER, validate_definition};
 use crate::hooks::authority::{
     MCP_FILE, ReviewedProjectFile, approve_project_file, approved_project_file, review_project_file,
 };
-use codewhale_account_cli::AccountClient;
+use coding_assistant_account_cli::AccountClient;
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
@@ -15,17 +15,17 @@ pub(crate) fn connector_digest(
     nonce: &str,
 ) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"codewhale-workspace-account-connector-v1\0");
+    hash.update(b"coding-assistant-workspace-account-connector-v1\0");
     hash.update(workspace.as_os_str().as_encoded_bytes());
     hash.update([0]);
     hash.update(digest.as_bytes());
     hash.update(owner_id.as_bytes());
     hash.update(nonce.as_bytes());
-    codewhale_runtime::hashing::hex_bytes(hash.finalize())
+    coding_assistant_runtime::hashing::hex_bytes(hash.finalize())
 }
 
 pub(crate) fn opted_in() -> bool {
-    std::env::var_os("CODEWHALE_DEVICE_ENROLLMENT").as_deref() == Some(std::ffi::OsStr::new("1"))
+    std::env::var_os("CODING_ASSISTANT_DEVICE_ENROLLMENT").as_deref() == Some(std::ffi::OsStr::new("1"))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,7 +57,7 @@ pub async fn approve_project_mcp_for_profile(
     let workspace = workspace.to_owned();
     let digest = reviewed_digest.to_owned();
     let profile = profile.map(str::to_owned);
-    codewhale_runtime::runtime_control::owner_work(move || {
+    coding_assistant_runtime::runtime_control::owner_work(move || {
         Ok(approve_with_profile(
             &workspace,
             &digest,
@@ -79,7 +79,7 @@ fn approve_with_profile(
         if workspace != reviewed.workspace {
             return Err("Workspace changed during approval.".into());
         }
-        let config: codewhale_mcp::config::McpConfig = serde_json::from_str(&reviewed.contents)
+        let config: coding_assistant_mcp::config::McpConfig = serde_json::from_str(&reviewed.contents)
             .map_err(|_| "Invalid MCP JSON; correct it before approval".to_string())?;
         for server in config.servers.values() {
             if server.command.is_some() && server.url.is_none() {
@@ -111,10 +111,10 @@ fn approve_with_profile(
 }
 
 pub fn revoke_project_mcp(workspace: &Path) -> Result<(), String> {
-    codewhale_runtime::config::save_workspace_project_receipts(
+    coding_assistant_runtime::config::save_workspace_project_receipts(
         workspace,
         &[
-            (codewhale_runtime::config::MCP_RECEIPT_KEY, ""),
+            (coding_assistant_runtime::config::MCP_RECEIPT_KEY, ""),
             (CONNECTOR_RECEIPT, ""),
         ],
     )
@@ -127,22 +127,22 @@ pub fn project_mcp_status(workspace: &Path) -> ProjectMcpStatus {
     let Ok(workspace) = super::checked_workspace_path(workspace) else {
         return ProjectMcpStatus::Absent;
     };
-    let path = workspace.join(".codewhale").join("mcp.json");
+    let path = workspace.join(".coding-assistant").join("mcp.json");
     if path
         .symlink_metadata()
         .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
     {
         return ProjectMcpStatus::Absent;
     }
-    if !codewhale_runtime::config::is_workspace_trusted(&workspace) {
+    if !coding_assistant_runtime::config::is_workspace_trusted(&workspace) {
         return ProjectMcpStatus::Untrusted;
     }
     match review_project_mcp(&workspace) {
         Err(error) => ProjectMcpStatus::Unreadable(error),
         Ok(reviewed) => {
-            let approved = codewhale_runtime::config::project_receipt_for_workspace(
+            let approved = coding_assistant_runtime::config::project_receipt_for_workspace(
                 &reviewed.workspace,
-                codewhale_runtime::config::MCP_RECEIPT_KEY,
+                coding_assistant_runtime::config::MCP_RECEIPT_KEY,
             )
             .as_deref()
                 == Some(&reviewed.digest);
@@ -173,7 +173,7 @@ pub(super) fn carry_approval_across_product_edit(
     let Some(dir) = path.parent() else {
         return Ok(());
     };
-    if dir.file_name() != Some(std::ffi::OsStr::new(".codewhale")) {
+    if dir.file_name() != Some(std::ffi::OsStr::new(".coding-assistant")) {
         return Ok(());
     }
     let Some(workspace) = dir.parent().map(super::normalize_workspace_path) else {
@@ -185,18 +185,18 @@ pub(super) fn carry_approval_across_product_edit(
             .map(|byte| format!("{byte:02x}"))
             .collect()
     };
-    let receipt = codewhale_runtime::config::project_receipt_for_workspace(
+    let receipt = coding_assistant_runtime::config::project_receipt_for_workspace(
         &workspace,
-        codewhale_runtime::config::MCP_RECEIPT_KEY,
+        coding_assistant_runtime::config::MCP_RECEIPT_KEY,
     );
     if receipt.as_deref() != Some(digest(original).as_str())
-        || !codewhale_runtime::config::is_workspace_trusted(&workspace)
+        || !coding_assistant_runtime::config::is_workspace_trusted(&workspace)
     {
         return Ok(());
     }
-    codewhale_runtime::config::save_workspace_project_receipt(
+    coding_assistant_runtime::config::save_workspace_project_receipt(
         &workspace,
-        codewhale_runtime::config::MCP_RECEIPT_KEY,
+        coding_assistant_runtime::config::MCP_RECEIPT_KEY,
         &digest(written),
     )
     .map_err(|_| {

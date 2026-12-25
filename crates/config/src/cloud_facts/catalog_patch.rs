@@ -55,7 +55,7 @@ pub fn apply_model_patches(
 
 /// Apply field patches under `source`.
 ///
-/// Shared by the signed cloud layer and Codewhale's bundled corrections
+/// Shared by the signed cloud layer and Coding Assistant's bundled corrections
 /// ([`crate::catalog::corrections`]), so both correct a row the same way.
 /// `materialize` lets an `Upsert` create a row that no lower layer listed;
 /// corrections pass `false` because they only ever fix rows that exist.
@@ -72,7 +72,7 @@ pub(crate) fn apply_patches(
             !matches!(
                 row.source,
                 CatalogSource::Bundled
-                    | CatalogSource::CodewhaleBundled { .. }
+                    | CatalogSource::CodingAssistantBundled { .. }
                     | CatalogSource::ModelsDevLive { .. }
                     | CatalogSource::CloudFacts { .. }
             )
@@ -90,7 +90,7 @@ pub(crate) fn apply_patches(
                     if matches!(
                         row.source,
                         CatalogSource::Bundled
-                            | CatalogSource::CodewhaleBundled { .. }
+                            | CatalogSource::CodingAssistantBundled { .. }
                             | CatalogSource::ModelsDevLive { .. }
                     ) =>
                 {

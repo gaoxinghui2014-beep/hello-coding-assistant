@@ -1,15 +1,15 @@
-# Codewhale documentation
+# Coding Assistant documentation
 
 Start with the [user guide](GUIDE.md). The website renders a subset of these
-pages at [codewhale.net/docs](https://codewhale.net/en/docs); the Markdown here
+pages at [coding-assistant.net/docs](https://coding-assistant.net/en/docs); the Markdown here
 is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 
 ## Get started
 
-- [Installing Codewhale](INSTALL.md): the desktop app and the terminal app,
+- [Installing Coding Assistant](INSTALL.md): the desktop app and the terminal app,
   including PATH help and shell completions
 - [User guide](GUIDE.md): first run, sessions, commands, everyday workflows
-- [Sign in to a Codewhale account](ACCOUNT.md)
+- [Sign in to a Coding Assistant account](ACCOUNT.md)
 - [Keybindings](KEYBINDINGS.md)
 - [The whale view](PET_MODE.md): `/whale` shows a glanceable whale per terminal, with replies and agents on demand
 - [Modes and permission postures](MODES.md), [Auto-Review](AUTO_REVIEW.md), and [Creator mode](CREATOR_MODE.md)
@@ -21,12 +21,12 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
   [HarmonyOS](HarmonyOS.md), [environment caveats](ENVIRONMENTS.md),
   [classroom and lab installs](CLASSROOM_INSTALL.md)
 
-## Using Codewhale
+## Using Coding Assistant
 
-- [Local browser client](WEB.md) (`codewhale web`)
+- [Local browser client](WEB.md) (`coding-assistant web`)
 - [Cloud computer dispatch (preview)](CLOUD_DISPATCH.md)
-- [Use Codewhale from your editor](ACP.md) (`codewhale serve --acp`)
-- [Run other agents in Codewhale](OTHER_AGENTS.md)
+- [Use Coding Assistant from your editor](ACP.md) (`coding-assistant serve --acp`)
+- [Run other agents in Coding Assistant](OTHER_AGENTS.md)
 - [Agent fleet](FLEET.md), [sub-agents](SUBAGENTS.md), and the
   [fleet and workflow tutorial](FLEET_WORKFLOW_TUTORIAL.md)
 - [Session roles](SESSION_ROLES.md): tell a conversation which work it owns
@@ -37,7 +37,7 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 - [User memory](MEMORY.md)
 - [`read_media`](READ_MEDIA.md), [voice input](VOICE_INPUT.md), [speech, translation and video models](MEDIA_MODELS.md), and [`/preview-request`](PREVIEW_REQUEST.md)
 
-## Extending Codewhale
+## Extending Coding Assistant
 
 - [MCP servers](MCP.md)
 - [Hooks](HOOKS.md)
@@ -66,7 +66,7 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 ## Architecture
 
 - [Product](PRODUCT.md), [architecture overview](ARCHITECTURE.md), and [workspace crates](reference/crates.md)
-- [Agent runtime](AGENT_RUNTIME.md) and [Codewhale Agent](CODEWHALE_AGENT.md)
+- [Agent runtime](AGENT_RUNTIME.md) and [Coding Assistant Agent](CODING_ASSISTANT_AGENT.md)
 - [Command and control-plane contract](COMMAND_CONTROL_PLANE.md)
 - [Tool surface](TOOL_SURFACE.md)
 - [Runtime HTTP route inventory](RUNTIME_ROUTES.md) and [exact route inventory](ROUTE_INVENTORY.md)
@@ -98,7 +98,7 @@ is the source. Translations live in [`id/`](id) and [`zh_hans/`](zh_hans).
 - [Contributors](CONTRIBUTORS.md)
 - [Changelog archive](CHANGELOG_ARCHIVE.md) and the
   [lifecycle outbox changelog](design/changelog-lifecycle-outbox.md)
-- [Rebrand: DeepSeek TUI to Codewhale](REBRAND.md) and
+- [Rebrand: DeepSeek TUI to Coding Assistant](REBRAND.md) and
   [legacy `.deepseek/` paths](LEGACY_PATHS.md)
 - Third-party notices for [adapted designs](THIRD_PARTY_NOTICES.md) and
   [vendored sources](../THIRD_PARTY_NOTICES.md)

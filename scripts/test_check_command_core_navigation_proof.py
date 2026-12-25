@@ -98,7 +98,7 @@ class NavigationProofTests(unittest.TestCase):
             source = root / proof.ROOTS[0]
             source.write_text(re.sub(r'#\[path = "voice\.rs"\]\s*pub mod voice;', '', source.read_text()))
             leaf = root / proof.GROUP / "voice.rs"
-            leaf.write_text(leaf.read_text() + "\nuse codewhale_runtime::Runtime;\n")
+            leaf.write_text(leaf.read_text() + "\nuse coding_assistant_runtime::Runtime;\n")
             errors = proof.violations(root)
             self.assertTrue(any("host/service in declared movable source" in error for error in errors))
 
@@ -111,10 +111,10 @@ class NavigationProofTests(unittest.TestCase):
             self.assertTrue(proof.violations(root))
 
     def test_direct_and_transitive_runtime_or_storage_edges_are_rejected(self):
-        allowed = "codewhale-portable-core-navigation v0.10.2\ncodewhale-command-contract v0.10.2\ncodewhale-protocol v0.10.2\nserde v1.0.0\n"
+        allowed = "coding-assistant-portable-core-navigation v0.10.2\ncoding-assistant-command-contract v0.10.2\ncoding-assistant-protocol v0.10.2\nserde v1.0.0\n"
         self.assertEqual(proof.graph_violations(allowed), [])
-        for package in ["codewhale-tui", "codewhale-core", "codewhale-runtime", "codewhale-config",
-                        "codewhale-secrets", "codewhale-state", "codewhale-localization", "tokio",
+        for package in ["coding-assistant-tui", "coding-assistant-core", "coding-assistant-runtime", "coding-assistant-config",
+                        "coding-assistant-secrets", "coding-assistant-state", "coding-assistant-localization", "tokio",
                         "reqwest", "rusqlite", "keyring", "ratatui", "crossterm", "unreviewed-helper"]:
             with self.subTest(package=package):
                 self.assertEqual(len(proof.graph_violations(allowed + f"{package} v1.0.0\n")), 1)

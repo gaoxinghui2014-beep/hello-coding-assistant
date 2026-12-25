@@ -2,7 +2,7 @@
 
 use crate::tools::plan::{PlanSnapshot, PlanState, StepStatus};
 use crate::tools::todo::{TodoList, TodoListSnapshot, TodoStatus};
-use codewhale_runtime::hashing::sha256_hex;
+use coding_assistant_runtime::hashing::sha256_hex;
 
 use super::{
     ChangeCtx, CompatPlanMetadata, CompatProjectionState, CompatTodoBinding, EdgeKind, NodeKind,

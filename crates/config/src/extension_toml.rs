@@ -61,7 +61,7 @@ pub struct HermesToml {
     /// accepted for loopback hosts only.
     #[serde(default)]
     pub url: Option<String>,
-    /// Program Codewhale starts and keeps running while the mode is `hermes`,
+    /// Program Coding Assistant starts and keeps running while the mode is `hermes`,
     /// for example the bundled `hermes-agent-server`. Unset: nothing starts,
     /// and the gateway at `url` is used as it is.
     #[serde(default)]
@@ -84,7 +84,7 @@ pub struct SkillsToml {
     /// uses 5 MiB.
     #[serde(default)]
     pub max_install_size_bytes: Option<u64>,
-    /// Keys owned by the TUI runtime (for example `scan_codewhale_only`) or
+    /// Keys owned by the TUI runtime (for example `scan_coding_assistant_only`) or
     /// added by newer releases must survive dispatcher reads and typed saves.
     #[serde(flatten)]
     pub extras: BTreeMap<String, toml::Value>,

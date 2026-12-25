@@ -1,8 +1,8 @@
 use super::*;
-use crate::client::{CodewhaleClient, WireDialect};
+use crate::client::{CodingAssistantClient, WireDialect};
 use crate::llm_client::mock::{MockLlmClient, canned};
-use codewhale_models::MessageRequest;
-use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+use coding_assistant_models::MessageRequest;
+use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
 
 const ROUTES: [(&str, &str, &str, WireDialect); 4] = [
     (
@@ -60,7 +60,7 @@ fn wire_body(
     let mut config = Config::default();
     config.provider = Some(provider.to_string());
     config.providers = Some(providers);
-    let prepared = CodewhaleClient::new(&config)
+    let prepared = CodingAssistantClient::new(&config)
         .expect("route client")
         .prepare_outbound_request(
             MessageRequest {
@@ -184,7 +184,7 @@ async fn captured_tool_turns() -> (Vec<MessageRequest>, Vec<Message>) {
 
 #[tokio::test]
 async fn tool_steps_end_on_the_tool_result_and_extend_the_previous_request() {
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let (requests, history) = captured_tool_turns().await;
     assert_eq!(requests.len(), 6);
     for (index, request) in requests.iter().enumerate() {
@@ -291,7 +291,7 @@ fn notice_config(options: &NoticeTurns) -> Config {
 }
 
 fn active_scope() -> String {
-    CodewhaleClient::new(&notice_config(&NoticeTurns::default()))
+    CodingAssistantClient::new(&notice_config(&NoticeTurns::default()))
         .expect("route client")
         .rate_limit_scope()
 }
@@ -357,7 +357,7 @@ async fn notice_turns(options: NoticeTurns) -> NoticeRun {
                     messages: parent.messages,
                     system_prompt: None,
                     system_prompt_override: false,
-                    model: codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
+                    model: coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL.to_string(),
                     workspace: workspace.path().to_path_buf(),
                     mode: options.mode,
                     agent_preset: None,
@@ -445,7 +445,7 @@ fn context_notices(messages: &[Message]) -> usize {
 
 #[tokio::test]
 async fn passing_half_the_window_keeps_the_pinned_tools_and_sends_one_notice() {
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let run = notice_turns(NoticeTurns {
         half_full: true,
         prompts: &["Read both notes.", "Read them again."],
@@ -474,7 +474,7 @@ async fn passing_half_the_window_keeps_the_pinned_tools_and_sends_one_notice() {
 
 #[tokio::test]
 async fn plan_mode_gets_no_notice_for_a_prune_it_cannot_apply() {
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let run = notice_turns(NoticeTurns {
         half_full: true,
         mode: AppMode::Plan,
@@ -486,7 +486,7 @@ async fn plan_mode_gets_no_notice_for_a_prune_it_cannot_apply() {
 
 #[tokio::test]
 async fn disabling_prune_context_removes_the_tool_and_every_mention_of_it() {
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let run = notice_turns(NoticeTurns {
         half_full: true,
         disable_prune: true,
@@ -523,8 +523,8 @@ async fn disabling_prune_context_removes_the_tool_and_every_mention_of_it() {
 #[tokio::test]
 async fn rate_limit_notice_is_for_the_active_provider_and_sent_once_per_burst() {
     const TURNS: &[&str] = &["First.", "Second.", "Third."];
-    codewhale_runtime::retry_status::clear_rate_limit();
-    codewhale_runtime::retry_status::note_rate_limit(
+    coding_assistant_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::note_rate_limit(
         "openrouter@openrouter.ai",
         Duration::from_secs(3_600),
     );
@@ -539,13 +539,13 @@ async fn rate_limit_notice_is_for_the_active_provider_and_sent_once_per_burst() 
         "another provider's pause says nothing about this one"
     );
 
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
     let own = notice_turns(NoticeTurns {
         prompts: TURNS,
         ..Default::default()
     })
     .await;
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let notices = rate_limit_notices(&own.history);
     assert_eq!(notices.len(), 1, "{notices:?}");
     assert!(notices[0].contains("1 recent 429."), "{notices:?}");
@@ -556,14 +556,14 @@ async fn rate_limit_notice_is_for_the_active_provider_and_sent_once_per_burst() 
 #[tokio::test]
 async fn a_burst_that_outlives_its_notice_is_announced_once_more() {
     const TURNS: &[&str] = &["First.", "Second.", "Third."];
-    codewhale_runtime::retry_status::clear_rate_limit();
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
+    coding_assistant_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
     let first = notice_turns(NoticeTurns::default()).await;
     let announced = rate_limit_notices(&first.history);
     assert_eq!(announced.len(), 1, "{announced:?}");
     assert!(announced[0].contains("seconds)"), "{announced:?}");
 
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
     let valid = notice_turns(NoticeTurns {
         history: first.history.clone(),
         prompts: TURNS,
@@ -582,7 +582,7 @@ async fn a_burst_that_outlives_its_notice_is_announced_once_more() {
         ..Default::default()
     })
     .await;
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     let notices = rate_limit_notices(&outlived.history);
     assert_eq!(notices.len(), 2, "{notices:?}");
     assert!(notices[1].contains("(about 60 minutes)"), "{notices:?}");
@@ -590,12 +590,12 @@ async fn a_burst_that_outlives_its_notice_is_announced_once_more() {
 
 #[tokio::test]
 async fn a_new_burst_after_a_natural_expiry_gets_its_own_notice() {
-    codewhale_runtime::retry_status::clear_rate_limit();
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
+    coding_assistant_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
     let first = notice_turns(NoticeTurns::default()).await;
     assert_eq!(rate_limit_notices(&first.history).len(), 1);
 
-    codewhale_runtime::retry_status::age_rate_limits(Duration::from_secs(61));
+    coding_assistant_runtime::retry_status::age_rate_limits(Duration::from_secs(61));
     let quiet = notice_turns(NoticeTurns {
         history: after_rate_limit_notices_expire(first.history),
         ..Default::default()
@@ -607,20 +607,20 @@ async fn a_new_burst_after_a_natural_expiry_gets_its_own_notice() {
         "no limit, no notice"
     );
 
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(4));
     let second = notice_turns(NoticeTurns {
         history: quiet.history,
         ..Default::default()
     })
     .await;
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     assert_eq!(rate_limit_notices(&second.history).len(), 2);
 }
 
 #[tokio::test]
 async fn chats_without_tools_and_isolated_chats_get_no_harness_notice() {
-    codewhale_runtime::retry_status::clear_rate_limit();
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
+    coding_assistant_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
     for (isolated, toolless) in [(true, false), (false, true)] {
         let run = notice_turns(NoticeTurns {
             half_full: true,
@@ -636,13 +636,13 @@ async fn chats_without_tools_and_isolated_chats_get_no_harness_notice() {
             "isolated={isolated} toolless={toolless}"
         );
     }
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 }
 
 #[tokio::test]
 async fn resumed_and_forked_sessions_replay_notices_without_repeating_them() {
-    codewhale_runtime::retry_status::clear_rate_limit();
-    codewhale_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
+    coding_assistant_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::note_rate_limit(&active_scope(), Duration::from_secs(3_600));
     let first = notice_turns(NoticeTurns {
         half_full: true,
         ..Default::default()
@@ -681,7 +681,7 @@ async fn resumed_and_forked_sessions_replay_notices_without_repeating_them() {
         ..Default::default()
     })
     .await;
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
     assert_eq!(forked.session_id, "forked-session");
     assert_eq!(forked.requests.len(), 6);
     assert_eq!(context_notices(&forked.history), 1);
@@ -698,7 +698,7 @@ fn older_receipts_that_carry_a_harness_meter_still_load() {
         "outcome": "completed",
         "harness_meter": "[harness] step 2 | ctx 12.1k/1.0M (1%)",
     });
-    let event: codewhale_protocol::event_msg::EventMsg = serde_json::from_value(json!({
+    let event: coding_assistant_protocol::event_msg::EventMsg = serde_json::from_value(json!({
         "event": "provider_request_receipt",
         "thread_id": "thread",
         "session_id": "session",

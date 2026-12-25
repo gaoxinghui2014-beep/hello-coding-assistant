@@ -3,7 +3,7 @@ import { ErrorCode } from '../protocol.ts'
 import { RpcError } from '../rpc.ts'
 import type { AdapterHost, DshAdapter } from './adapters.ts'
 
-export const CREDENTIAL_HANDLE_PREFIX = 'codewhale-credential:'
+export const CREDENTIAL_HANDLE_PREFIX = 'coding-assistant-credential:'
 
 interface BrokeredResponse {
   status: number

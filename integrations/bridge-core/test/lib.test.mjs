@@ -76,12 +76,12 @@ test("stripGroupPrefix accepts prompts after a line break or tab", () => {
 });
 
 test("commands map common actions while menu/start stay opt in", () => {
-  assert.deepEqual(parseCommand("/allow@CodeWhaleBot ap_1 remember", { stripBotMention: true }), {
+  assert.deepEqual(parseCommand("/allow@CodingAssistantBot ap_1 remember", { stripBotMention: true }), {
     name: "allow",
     args: "ap_1 remember"
   });
-  assert.deepEqual(parseCommand("/allow@CodeWhaleBot ap_1 remember"), {
-    name: "allow@codewhalebot",
+  assert.deepEqual(parseCommand("/allow@CodingAssistantBot ap_1 remember"), {
+    name: "allow@codingassistantbot",
     args: "ap_1 remember"
   });
   assert.deepEqual(commandAction(parseCommand("/status")), { kind: "status" });
@@ -194,7 +194,7 @@ test("splitMessage keeps the original text when there is no room to wrap a wide 
 });
 
 test("ThreadStore supports chat state, message dedupe, and action tokens", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-core-"));
   try {
     const statePath = path.join(dir, "thread-map.json");
     const store = await ThreadStore.open(statePath, {
@@ -226,7 +226,7 @@ test("ThreadStore supports chat state, message dedupe, and action tokens", async
 });
 
 test("action tokens remain distinct when clock and legacy randomness repeat", async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-action-tokens-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-action-tokens-"));
   try {
     const store = await ThreadStore.open(path.join(dir, "state.json"), { actions: true });
     t.mock.method(Date, "now", () => 1);
@@ -300,7 +300,7 @@ test("createRuntimeClient sends bearer auth and surfaces runtime errors", async 
 });
 
 test("ThreadStore batches rapid saves into coalesced durable writes", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-core-"));
   try {
     const statePath = path.join(dir, "thread-map.json");
     const store = await ThreadStore.open(statePath);
@@ -327,7 +327,7 @@ test("ThreadStore batches rapid saves into coalesced durable writes", async () =
 });
 
 test("ThreadStore persists numeric cursors", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-core-"));
   try {
     const statePath = path.join(dir, "thread-map.json");
     const store = await ThreadStore.open(statePath);
@@ -344,7 +344,7 @@ test("ThreadStore persists numeric cursors", async () => {
 });
 
 test("writeFileDurable replaces the file through unique temp names and leaves none behind", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-core-"));
   try {
     const target = path.join(dir, "sync-buf.txt");
     // Concurrent writers used to share one fixed `.tmp` path and race on it.
@@ -357,13 +357,13 @@ test("writeFileDurable replaces the file through unique temp names and leaves no
 });
 
 test("Windows sharing locks retry replacement and preserve old bytes on refusal", { skip: process.platform !== "win32", timeout: 30000 }, async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-lock-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-lock-"));
   const target = path.join(dir, "state.txt");
   const lockers = [];
   async function lock() {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-      '$file = [System.IO.File]::Open($env:CODEWHALE_TEST_LOCK_FILE, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read); try { [Console]::WriteLine("LOCKED"); [Console]::Out.Flush(); [Console]::ReadLine() | Out-Null } finally { $file.Dispose() }'],
-    { env: { ...process.env, CODEWHALE_TEST_LOCK_FILE: target }, stdio: ["pipe", "pipe", "pipe"] });
+      '$file = [System.IO.File]::Open($env:CODING_ASSISTANT_TEST_LOCK_FILE, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read); try { [Console]::WriteLine("LOCKED"); [Console]::Out.Flush(); [Console]::ReadLine() | Out-Null } finally { $file.Dispose() }'],
+    { env: { ...process.env, CODING_ASSISTANT_TEST_LOCK_FILE: target }, stdio: ["pipe", "pipe", "pipe"] });
     lockers.push(child);
     // The child may already have exited when failure cleanup releases its pipe.
     child.stdin.on("error", () => {});
@@ -407,7 +407,7 @@ test("Windows sharing locks retry replacement and preserve old bytes on refusal"
 });
 
 test("ThreadStore claims survive a restart: finished messages skip, an in-flight one is reported", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-bridge-core-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-bridge-core-"));
   try {
     const statePath = path.join(dir, "thread-map.json");
     const store = await ThreadStore.open(statePath, { messageLimit: 10 });

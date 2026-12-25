@@ -1,9 +1,9 @@
-//! Configuration loading and defaults for codewhale.
+//! Configuration loading and defaults for coding-assistant.
 
-use codewhale_config::extension_host::{ExtensionHostConfig, PluginSettings};
-use codewhale_config::opencode_go_models;
-use codewhale_config::provider_preserves_custom_base_url_model;
-use codewhale_config::{
+use coding_assistant_config::extension_host::{ExtensionHostConfig, PluginSettings};
+use coding_assistant_config::opencode_go_models;
+use coding_assistant_config::provider_preserves_custom_base_url_model;
+use coding_assistant_config::{
     base_url_host, default_snapshots_enabled, resolve_xiaomi_mimo_base_url,
     xiaomi_mimo_base_url_for_mode, xiaomi_mimo_mode_uses_standard_endpoint,
 };
@@ -15,8 +15,8 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use anyhow::{Context, Result};
-use codewhale_execpolicy::ExecPolicyEngine;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_execpolicy::ExecPolicyEngine;
+use coding_assistant_localization::{Locale, MessageId, tr};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 #[cfg(unix)]
@@ -25,7 +25,7 @@ use std::os::unix::fs::PermissionsExt;
 use crate::audit::log_sensitive_event;
 use crate::credentials::CredentialStore;
 use crate::features::{Feature, Features, FeaturesToml, is_known_feature_key};
-use codewhale_config::hooks::HooksConfig;
+use coding_assistant_config::hooks::HooksConfig;
 
 // Sub-agent concurrency/timeout limit constants and their clamp resolvers live
 // in the `subagent_limits` leaf module. The constants are re-exported (keeping
@@ -48,7 +48,7 @@ pub const XIAOMI_MIMO_TOKEN_PLAN_CN_BASE_URL: &str = "https://token-plan-cn.xiao
 pub const XIAOMI_MIMO_TOKEN_PLAN_SGP_BASE_URL: &str = DEFAULT_XIAOMI_MIMO_BASE_URL;
 pub const XIAOMI_MIMO_TOKEN_PLAN_AMS_BASE_URL: &str = "https://token-plan-ams.xiaomimimo.com/v1";
 pub const KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL: &str =
-    codewhale_config::provider::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL;
+    coding_assistant_config::provider::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL;
 /// True when `model` is the pre-refresh local-Ollama placeholder, not a tag.
 #[must_use]
 pub fn is_unresolved_local_ollama_model(model: &str) -> bool {
@@ -59,8 +59,8 @@ pub fn is_unresolved_local_ollama_model(model: &str) -> bool {
 pub const OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS: u32 = 128_000;
 
 #[cfg(test)]
-use codewhale_config::API_KEYRING_SENTINEL;
-use codewhale_config::{ConfigApiKeyValueKind, classify_config_api_key_value};
+use coding_assistant_config::API_KEYRING_SENTINEL;
+use coding_assistant_config::{ConfigApiKeyValueKind, classify_config_api_key_value};
 
 pub const DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY: usize = 3;
 pub const MAX_PROVIDER_REQUEST_CONCURRENCY: usize = 64;
@@ -84,11 +84,11 @@ pub fn default_stop_words() -> Vec<String> {
         .collect()
 }
 
-use codewhale_config::ProviderKind;
-use codewhale_config::catalog::reviewed::constants::*;
-use codewhale_config::descriptors::defaults::*;
-use codewhale_config::descriptors::{compatibility_for_id, compatibility_for_selector};
-use codewhale_config::route::ProviderId;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::catalog::reviewed::constants::*;
+use coding_assistant_config::descriptors::defaults::*;
+use coding_assistant_config::descriptors::{compatibility_for_id, compatibility_for_selector};
+use coding_assistant_config::route::ProviderId;
 
 /// Exact, non-secret provider identity resolved from live configuration.
 ///
@@ -111,7 +111,7 @@ pub struct ProviderIdentity {
     pub(crate) migrated_legacy_ollama_cloud_route: bool,
     /// Parse-scoped, redacted proof for the id-less migrated root route.
     pub(crate) legacy_root_custom_generation:
-        Option<codewhale_config::credentials::CredentialGeneration>,
+        Option<coding_assistant_config::credentials::CredentialGeneration>,
 }
 
 impl ProviderIdentity {
@@ -139,8 +139,8 @@ impl std::hash::Hash for ProviderIdentity {
 }
 
 pub fn is_legacy_antigravity_identity(value: &str) -> bool {
-    codewhale_config::ProviderKind::parse_config_identity(value)
-        == Some(codewhale_config::ProviderKind::Antigravity)
+    coding_assistant_config::ProviderKind::parse_config_identity(value)
+        == Some(coding_assistant_config::ProviderKind::Antigravity)
 }
 
 impl ProviderIdentity {
@@ -152,7 +152,7 @@ impl ProviderIdentity {
     /// Released kind spelling, retaining the China table's explicit provenance.
     pub fn persisted_kind(&self) -> &str {
         if self.provider == ProviderKind::Deepseek
-            && self.key.as_str() == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id
+            && self.key.as_str() == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id
         {
             self.key.as_str()
         } else {
@@ -177,7 +177,7 @@ impl ProviderIdentity {
     /// Pure descriptor view after admission; a custom key never borrows a brand.
     pub fn compatibility(
         &self,
-    ) -> Option<&'static codewhale_config::descriptors::ProviderCompatibility> {
+    ) -> Option<&'static coding_assistant_config::descriptors::ProviderCompatibility> {
         if self.provider == ProviderKind::Custom {
             return None;
         }
@@ -199,7 +199,7 @@ fn normalize_subagent_provider_key(value: &str) -> String {
 
 pub const DEEPSEEK_ALIAS_RETIREMENT_DATE: &str = "2026-07-24";
 pub const DEEPSEEK_ALIAS_RETIREMENT_UTC: &str = "2026-07-24T15:59:00Z";
-use codewhale_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT;
+use coding_assistant_config::catalog::reviewed::constants::DEEPSEEK_ALIAS_REPLACEMENT;
 
 /// Upstream retirement metadata for a model alias that remains compatible.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -217,13 +217,13 @@ pub fn configured_model_for_route<'a>(
     identity: &str,
     base_url: &str,
     model: &str,
-) -> Option<&'a codewhale_config::catalog::configured::ConfiguredModel> {
+) -> Option<&'a coding_assistant_config::catalog::configured::ConfiguredModel> {
     // Account-owned OAuth rosters retain their separate authority.
     if provider == ProviderKind::OpenaiCodex {
         return None;
     }
     let models = config.custom_models.as_deref()?;
-    codewhale_config::catalog::configured::validate_configured_models(models).ok()?;
+    coding_assistant_config::catalog::configured::validate_configured_models(models).ok()?;
     models
         .iter()
         .find(|row| row.id == model && row.matches_route(identity, base_url))
@@ -237,7 +237,7 @@ pub fn deepseek_alias_deprecation(model_lower: &str) -> Option<ModelAliasDepreca
             retirement_date: DEEPSEEK_ALIAS_RETIREMENT_DATE.to_string(),
             retirement_utc: DEEPSEEK_ALIAS_RETIREMENT_UTC.to_string(),
             notice: format!(
-                "DeepSeek retired {model_lower} on {DEEPSEEK_ALIAS_RETIREMENT_DATE}; Codewhale sends {DEEPSEEK_ALIAS_REPLACEMENT} instead."
+                "DeepSeek retired {model_lower} on {DEEPSEEK_ALIAS_RETIREMENT_DATE}; Coding Assistant sends {DEEPSEEK_ALIAS_REPLACEMENT} instead."
             ),
         }),
         _ => None,
@@ -278,12 +278,12 @@ pub fn validate_route(provider: ProviderKind, model: &str) -> Result<(), String>
         };
     }
 
-    if codewhale_config::descriptors::provider_passes_model_through(provider) {
+    if coding_assistant_config::descriptors::provider_passes_model_through(provider) {
         return Ok(());
     }
 
     if matches!(provider, ProviderKind::Deepseek) {
-        if codewhale_config::route::resolve_model(ProviderKind::Deepseek, trimmed, None).is_ok() {
+        if coding_assistant_config::route::resolve_model(ProviderKind::Deepseek, trimmed, None).is_ok() {
             return Ok(());
         }
         return Err(format!(
@@ -306,7 +306,7 @@ pub fn validate_route(provider: ProviderKind, model: &str) -> Result<(), String>
 }
 
 fn legacy_deepseek_alias_reasoning_effort(model: &str) -> Option<&'static str> {
-    codewhale_config::legacy_deepseek_alias_reasoning_effort(model)
+    coding_assistant_config::legacy_deepseek_alias_reasoning_effort(model)
 }
 
 fn is_live_go_model_selector(provider: ProviderKind, model: &str) -> bool {
@@ -315,7 +315,7 @@ fn is_live_go_model_selector(provider: ProviderKind, model: &str) -> bool {
 }
 
 pub fn opencode_go_model_id(model: &str) -> Option<&'static str> {
-    codewhale_config::opencode_go_model_id(model)
+    coding_assistant_config::opencode_go_model_id(model)
 }
 
 /// Reconcile a remembered `/model` pick with the model the config file names.
@@ -355,7 +355,7 @@ pub fn legacy_deepseek_alias_effort_for_route(
         return None;
     }
     let effort = legacy_deepseek_alias_reasoning_effort(model)?;
-    codewhale_config::route::resolve_model(provider, model, Some(base_url))
+    coding_assistant_config::route::resolve_model(provider, model, Some(base_url))
         .is_ok_and(|resolved| resolved.wire_id != model.trim())
         .then_some(effort)
 }
@@ -365,12 +365,12 @@ pub fn legacy_deepseek_alias_effort_for_route(
 ///
 /// Preferred sources are the live Models.dev catalog and the offline bundled
 /// snapshot via `crate::provider_lake`. Call this directly only for
-/// Codewhale-only / local providers Models.dev does not represent, or when
+/// CodingAssistant-only / local providers Models.dev does not represent, or when
 /// probing the fallback table in tests. Picker, inventory, and subagent
 /// surfaces must go through the provider lake.
 #[must_use]
 pub fn model_completion_names_for_provider(provider: ProviderKind) -> Vec<&'static str> {
-    codewhale_config::catalog::reviewed::constants::completion_names(provider.as_str()).to_vec()
+    coding_assistant_config::catalog::reviewed::constants::completion_names(provider.as_str()).to_vec()
 }
 
 /// The `[plugins]` table of the user config file at `path`, read on its own so
@@ -574,14 +574,14 @@ pub struct TuiConfig {
     /// stream error; omitted/zero defaults to5 and other values clamp to1..=50.
     pub stream_max_errors: Option<u32>,
     /// #6700: wait for SSE response headers, in seconds. Omitted or `0`
-    /// fall back to `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`, then 180; values
+    /// fall back to `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`, then 180; values
     /// clamp to `5..=600`.
     pub stream_open_timeout_secs: Option<u64>,
     /// #6700: TCP/TLS connect timeout for the model HTTP client, in seconds.
     /// Omitted or `0` resolve to the default (30); values clamp to `1..=300`.
     pub connect_timeout_secs: Option<u64>,
     /// #6700: pin the model HTTP client to HTTP/1.1 (config form of
-    /// `CODEWHALE_FORCE_HTTP1`). Omitted or `false` leaves HTTP/2 on unless
+    /// `CODING_ASSISTANT_FORCE_HTTP1`). Omitted or `false` leaves HTTP/2 on unless
     /// the env var is truthy; either one pins.
     pub force_http1: Option<bool>,
     /// Ordered list of footer items the user wants visible. `None` (the field
@@ -686,20 +686,20 @@ impl ChromeRowPreset {
 }
 
 #[cfg(test)]
-use codewhale_config::notifications::{EventSoundConfig, NotificationEventsConfig};
+use coding_assistant_config::notifications::{EventSoundConfig, NotificationEventsConfig};
 
 #[cfg(test)]
-use codewhale_config::notifications::{
+use coding_assistant_config::notifications::{
     CompletionSound, NotificationConfigUpdate, NotificationMethod,
 };
-use codewhale_config::notifications::{NotificationCondition, NotificationsConfig};
+use coding_assistant_config::notifications::{NotificationCondition, NotificationsConfig};
 
 fn default_snapshot_max_age_days() -> u64 {
-    codewhale_config::DEFAULT_SNAPSHOT_MAX_AGE.as_secs() / (24 * 60 * 60)
+    coding_assistant_config::DEFAULT_SNAPSHOT_MAX_AGE.as_secs() / (24 * 60 * 60)
 }
 
 fn default_snapshot_max_workspace_gb() -> u64 {
-    codewhale_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT / (1024 * 1024 * 1024)
+    coding_assistant_config::DEFAULT_MAX_WORKSPACE_BYTES_FOR_SNAPSHOT / (1024 * 1024 * 1024)
 }
 
 /// Workspace side-git snapshot configuration (#137).
@@ -791,7 +791,7 @@ pub struct ToolsConfig {
     /// frontmatter header (`# name:`, `# description:`, `# schema:`) are
     /// auto-discovered and registered as tools.
     ///
-    /// Defaults to `~/.codewhale/tools/` when `None`.
+    /// Defaults to `~/.coding-assistant/tools/` when `None`.
     #[serde(default)]
     pub plugin_dir: Option<String>,
 
@@ -816,7 +816,7 @@ pub struct ToolsConfig {
     #[serde(default)]
     pub user_input_max_options: Option<u32>,
 
-    /// Seconds Codewhale waits for a `request_user_input` answer before
+    /// Seconds Coding Assistant waits for a `request_user_input` answer before
     /// cancelling it (#6003). Absent, or an explicit `0`, waits until the
     /// person answers or cancels — the same as an approval. A positive
     /// value bounds that one wait. Values above 86,400 (24h) are clamped
@@ -843,7 +843,7 @@ pub struct GoalConfig {
     /// `enforce_token_budget` is set.
     ///
     /// `None` uses the built-in default
-    /// (`codewhale_runtime::goal_loop::DEFAULT_MAX_GOAL_CONTINUATIONS`, currently `0`);
+    /// (`coding_assistant_runtime::goal_loop::DEFAULT_MAX_GOAL_CONTINUATIONS`, currently `0`);
     /// `0` disables the backstop entirely so only terminal status or user
     /// control ends the run.
     #[serde(default)]
@@ -1106,7 +1106,7 @@ impl StatusItem {
     }
 }
 
-/// Prepaid providers that publish a remaining-credit endpoint Codewhale
+/// Prepaid providers that publish a remaining-credit endpoint Coding Assistant
 /// can fetch. Local runtimes and invoice-only vendors stay out.
 #[must_use]
 pub fn provider_has_balance_api(provider: ProviderKind) -> bool {
@@ -1228,7 +1228,7 @@ pub struct SubagentsConfig {
     /// spawn. `0` blocks the model-facing `agent` tool at this runtime depth;
     /// use `[subagents] enabled = false` for the clearer durable off switch.
     /// `1` allows one level, `2` two, and so on. When unset, defaults to
-    /// [`codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH`].
+    /// [`coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH`].
     /// Fleet workers are governed separately by `[fleet.exec] max_spawn_depth`;
     /// both use the same default.
     #[serde(default)]
@@ -1464,7 +1464,7 @@ fn default_update_check_for_updates() -> bool {
 }
 
 fn default_update_check_interval_hours() -> u64 {
-    codewhale_release::check::DEFAULT_CHECK_INTERVAL_HOURS
+    coding_assistant_release::check::DEFAULT_CHECK_INTERVAL_HOURS
 }
 
 /// Startup update-check configuration (`[update]` table in config.toml).
@@ -1518,12 +1518,12 @@ fn default_cloud_facts_channel() -> String {
 }
 
 fn default_cloud_facts_ttl_hours() -> u64 {
-    codewhale_cloud_facts::DEFAULT_TTL_SECS / 3600
+    coding_assistant_cloud_facts::DEFAULT_TTL_SECS / 3600
 }
 
 /// Cloud facts overlay (`[cloud_facts]` table in config.toml). Off by default;
-/// see `docs/CLOUD_FACTS.md`. Env: `CODEWHALE_CLOUD_FACTS=1|0` overrides
-/// `enabled`, `CODEWHALE_DISABLE_CLOUD_FACTS=1` is a hard kill switch.
+/// see `docs/CLOUD_FACTS.md`. Env: `CODING_ASSISTANT_CLOUD_FACTS=1|0` overrides
+/// `enabled`, `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1` is a hard kill switch.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct CloudFactsConfig {
     /// When false (default), no cloud facts are read or fetched; the binary
@@ -1555,11 +1555,11 @@ impl Default for CloudFactsConfig {
 impl CloudFactsConfig {
     /// Runtime settings with env overrides applied.
     #[must_use]
-    pub fn settings(&self) -> codewhale_cloud_facts::Settings {
+    pub fn settings(&self) -> coding_assistant_cloud_facts::Settings {
         let channel = self.channel.trim();
-        codewhale_cloud_facts::Settings {
+        coding_assistant_cloud_facts::Settings {
             enabled: self.enabled,
-            channel: if codewhale_cloud_facts::valid_channel(channel) {
+            channel: if coding_assistant_cloud_facts::valid_channel(channel) {
                 channel.to_string()
             } else {
                 default_cloud_facts_channel()
@@ -1571,7 +1571,7 @@ impl CloudFactsConfig {
                 .filter(|u| !u.is_empty())
                 .map(str::to_string),
             ttl_secs: self.ttl_hours.max(1).saturating_mul(3600),
-            ..codewhale_cloud_facts::Settings::default()
+            ..coding_assistant_cloud_facts::Settings::default()
         }
         .resolve()
     }
@@ -1734,15 +1734,15 @@ pub struct Config {
     #[serde(skip)]
     pub required_account_model_owner: Option<String>,
     /// Runtime-only extra roots the tool layer may read and write outside the
-    /// workspace, set by `codewhale exec --add-dir`.
+    /// workspace, set by `coding-assistant exec --add-dir`.
     #[serde(skip)]
     pub extra_trusted_paths: Vec<std::path::PathBuf>,
     /// Persisted exact-route declarations, separate from provider credentials.
     #[serde(
         default,
-        deserialize_with = "codewhale_config::catalog::configured::deserialize_configured_models"
+        deserialize_with = "coding_assistant_config::catalog::configured::deserialize_configured_models"
     )]
-    pub custom_models: Option<Vec<codewhale_config::catalog::configured::ConfiguredModel>>,
+    pub custom_models: Option<Vec<coding_assistant_config::catalog::configured::ConfiguredModel>>,
     /// Single-token inputs that cancel the active turn before dispatch.
     #[serde(default)]
     pub stop_words: Option<Vec<String>>,
@@ -1754,7 +1754,7 @@ pub struct Config {
     #[serde(alias = "httpHeaders")]
     pub http_headers: Option<HashMap<String, String>>,
     /// Optional user-facing tab/window title shown as `[title] …` in front of
-    /// the terminal window title (the `Codewhale` / `reasoning…` / `done.`
+    /// the terminal window title (the `Coding Assistant` / `reasoning…` / `done.`
     /// states). This is the default for every session in this config scope;
     /// the `/title` command overrides it per session, and `/config title …
     /// --save` persists a new default here. Multi-window setups can point each
@@ -1870,7 +1870,7 @@ pub struct Config {
     /// cannot set it, so a cloned repository cannot shrink the user's global
     /// budget or force `policy = "refuse"`.
     #[serde(default, alias = "instructionBudget")]
-    pub instruction_budget: Option<codewhale_config::instruction_budget::InstructionBudgetConfig>,
+    pub instruction_budget: Option<coding_assistant_config::instruction_budget::InstructionBudgetConfig>,
     /// `telemetry` as written to the config file, before environment and
     /// default resolution. Kept so doctor and config displays can state the
     /// *resolved* consent with its source (default | env | config) instead of
@@ -1880,7 +1880,7 @@ pub struct Config {
     #[serde(default)]
     pub catalog: Option<CatalogConfig>,
     #[serde(default, alias = "fallbackProviders")]
-    pub fallback_providers: Vec<codewhale_config::ProviderKind>,
+    pub fallback_providers: Vec<coding_assistant_config::ProviderKind>,
     pub yolo: Option<bool>,
     pub verbosity: Option<String>,
     /// External sandbox backend: `"none"` or `"opensandbox"`.
@@ -1931,7 +1931,7 @@ pub struct Config {
     pub sandbox_denied_read_paths: Vec<std::path::PathBuf>,
     /// Apply the built-in credential-store read deny-list (S1). Defaults to
     /// `true`: `~/.ssh`, cloud credential dirs, keychains, browser profiles,
-    /// `.env` files, and Codewhale's own secret stores are unreadable by the
+    /// `.env` files, and Coding Assistant's own secret stores are unreadable by the
     /// file-reading tools and by sandboxed shell commands. Set to `false` to
     /// restore the pre-S1 full-disk-read behavior. See
     /// `sandbox::read_guard` for the exact list and its honest limits — it is
@@ -1979,30 +1979,30 @@ pub struct Config {
 
     /// Lifecycle event outbox (`[lifecycle_outbox]`). Opt-in: an unset or
     /// empty `path` disables the feature and leaves behavior unchanged.
-    /// Fires for interactive TUI sessions and headless `codewhale exec` runs.
+    /// Fires for interactive TUI sessions and headless `coding-assistant exec` runs.
     #[serde(default)]
-    pub lifecycle_outbox: Option<codewhale_config::LifecycleOutboxToml>,
+    pub lifecycle_outbox: Option<coding_assistant_config::LifecycleOutboxToml>,
 
     /// Per-session control socket (`[control_socket]`). Opt-in: an absent
     /// table or `enabled = false` (the default) leaves the feature off.
     /// When enabled, the interactive TUI binds a unix socket per running
     /// session (see `crate::tui::control_socket`).
     #[serde(default)]
-    pub control_socket: Option<codewhale_config::ControlSocketToml>,
+    pub control_socket: Option<coding_assistant_config::ControlSocketToml>,
 
     /// LLM transport mode and gateway (`[hermes]`). An absent table keeps
     /// every model request on the direct provider route.
     #[serde(default)]
-    pub hermes: Option<codewhale_config::HermesToml>,
+    pub hermes: Option<coding_assistant_config::HermesToml>,
 
-    /// Provider-specific credentials and defaults shared with the `codewhale` facade.
+    /// Provider-specific credentials and defaults shared with the `coding-assistant` facade.
     #[serde(default)]
     pub providers: Option<ProvidersConfig>,
 
     /// Desktop notification settings (OSC 9 / BEL on long turn completion).
     #[serde(default)]
     pub notifications: Option<NotificationsConfig>,
-    pub voice: Option<codewhale_config::voice::VoiceConfig>,
+    pub voice: Option<coding_assistant_config::voice::VoiceConfig>,
     /// Approval-card presentation (`[approval]`). Absent defaults to
     /// `ApprovalDefaultSelection::AllowOnce` preselection.
     #[serde(default)]
@@ -2011,22 +2011,22 @@ pub struct Config {
     /// Per-domain network policy (#135). When absent, network tools fall back
     /// to a permissive default that mirrors pre-v0.7.0 behavior.
     #[serde(default)]
-    pub network: Option<codewhale_config::NetworkPolicyToml>,
+    pub network: Option<coding_assistant_config::NetworkPolicyToml>,
 
     /// Verifier-preview behavior (#2093). When absent, automatic verifier
     /// preview stays off and verifier verdicts use the hunt policy.
     #[serde(default)]
-    pub verifier: Option<codewhale_config::VerifierConfigToml>,
+    pub verifier: Option<coding_assistant_config::VerifierConfigToml>,
 
     /// Background advisor watcher (#3982). When absent, the advisor is off
     /// by default. Enable with `[advisor] enabled = true` or `/advisor on`.
     #[serde(default)]
-    pub advisor: Option<codewhale_config::AdvisorConfigToml>,
+    pub advisor: Option<coding_assistant_config::AdvisorConfigToml>,
 
     /// Community skill installer settings (#140). When absent, installer
     /// commands fall back to the bundled defaults
-    /// (`codewhale_skill_install::install::DEFAULT_REGISTRY_URL` +
-    /// `codewhale_skill_install::install::DEFAULT_MAX_SIZE_BYTES`).
+    /// (`coding_assistant_skill_install::install::DEFAULT_REGISTRY_URL` +
+    /// `coding_assistant_skill_install::install::DEFAULT_MAX_SIZE_BYTES`).
     #[serde(default)]
     pub skills: Option<SkillsConfig>,
 
@@ -2070,9 +2070,9 @@ pub struct Config {
     pub auto: Option<AutoConfig>,
 
     /// Optional 1-8 hotbar slot bindings (#2064). When absent, hotbar UI and
-    /// dispatch layers use the built-in defaults from `codewhale_config`.
+    /// dispatch layers use the built-in defaults from `coding_assistant_config`.
     #[serde(default)]
-    pub hotbar: Option<Vec<codewhale_config::HotbarBindingToml>>,
+    pub hotbar: Option<Vec<coding_assistant_config::HotbarBindingToml>>,
 
     /// Startup update-check behavior. When absent, the TUI keeps the default
     /// fire-and-forget latest-release check.
@@ -2084,9 +2084,9 @@ pub struct Config {
     pub cloud_facts: Option<CloudFactsConfig>,
 
     /// Post-edit LSP diagnostics injection (#136). When absent, the engine
-    /// applies the defaults documented in [`codewhale_config::LspConfigToml`].
+    /// applies the defaults documented in [`coding_assistant_config::LspConfigToml`].
     #[serde(default)]
-    pub lsp: Option<codewhale_config::LspConfigToml>,
+    pub lsp: Option<coding_assistant_config::LspConfigToml>,
 
     /// Context configuration (project context pack; legacy seam keys are
     /// parsed but ignored since the 2026-07-23 removal).
@@ -2100,20 +2100,20 @@ pub struct Config {
 
     /// Agent Fleet trust/security/role/exec config.
     #[serde(default)]
-    pub fleet: Option<codewhale_config::FleetConfigToml>,
+    pub fleet: Option<coding_assistant_config::FleetConfigToml>,
 
     /// Workflow automatic-launch, approval, isolation, and activity
     /// persistence knobs (#4128). When absent, consumers use
-    /// [`codewhale_config::WorkflowConfigToml::default`] via
+    /// [`coding_assistant_config::WorkflowConfigToml::default`] via
     /// [`Self::workflow_config`].
     #[serde(default)]
-    pub workflow: Option<codewhale_config::WorkflowConfigToml>,
+    pub workflow: Option<coding_assistant_config::WorkflowConfigToml>,
 
     /// Sub-agent model overrides.
     #[serde(default)]
     pub subagents: Option<SubagentsConfig>,
 
-    /// Runtime API server tuning (`codewhale serve --http`). Currently only
+    /// Runtime API server tuning (`coding-assistant serve --http`). Currently only
     /// hosts the CORS allow-list extension (whalescale#255 / #561). When the
     /// table is absent, the daemon ships with localhost:3000 / localhost:1420
     /// as the only allowed dev origins.
@@ -2123,7 +2123,7 @@ pub struct Config {
     /// Workshop / large-tool-output routing (#548). When absent, the global
     /// default threshold of 4 096 tokens applies and routing is active.
     #[serde(default)]
-    pub workshop: Option<codewhale_config::WorkshopConfig>,
+    pub workshop: Option<coding_assistant_config::WorkshopConfig>,
 
     /// Vision model configuration for the `image_analyze` tool.
     #[serde(default)]
@@ -2133,12 +2133,12 @@ pub struct Config {
     /// masking is enabled — the shipped security default. A `"disabled"`
     /// request only takes effect after a TUI restart and an explicit
     /// confirmation on the startup gate; see
-    /// [`codewhale_config::redaction`].
+    /// [`coding_assistant_config::redaction`].
     #[serde(default)]
-    pub redaction: Option<codewhale_config::redaction::RedactionToml>,
+    pub redaction: Option<coding_assistant_config::redaction::RedactionToml>,
 
     /// Local provenance of the config actually loaded, including --config and
-    /// CODEWHALE_CONFIG_PATH. Consent must not borrow another config's receipt.
+    /// CODING_ASSISTANT_CONFIG_PATH. Consent must not borrow another config's receipt.
     #[serde(skip)]
     pub loaded_config_path: Option<PathBuf>,
     #[serde(skip)]
@@ -2197,11 +2197,11 @@ pub struct Config {
     /// What loading moved in memory from legacy top-level `base_url` /
     /// `api_key` keys (#6394). Reported by doctor; never rewrites the file.
     #[serde(skip)]
-    pub legacy_root: codewhale_config::legacy_root::LegacyRootMigration,
+    pub legacy_root: coding_assistant_config::legacy_root::LegacyRootMigration,
 
     /// Bound at parse time, never reconstructed from later diagnostic notes.
     #[serde(skip)]
-    legacy_root_custom_generation: Option<codewhale_config::credentials::CredentialGeneration>,
+    legacy_root_custom_generation: Option<coding_assistant_config::credentials::CredentialGeneration>,
 
     /// Mini-window (pinned, always-on-top) mode layout preferences
     /// (`[mini_window]` in config.toml). When the host terminal window is
@@ -2272,7 +2272,7 @@ fn mini_default_keep_input() -> bool {
 }
 
 /// What the environment layer decided about the generic
-/// `CODEWHALE_BASE_URL` / `DEEPSEEK_BASE_URL` override.
+/// `CODING_ASSISTANT_BASE_URL` / `DEEPSEEK_BASE_URL` override.
 ///
 /// The distinction that matters is between "no receipt" and "a receipt saying
 /// nobody owns it". They are not the same state and must not collapse: a
@@ -2448,7 +2448,7 @@ pub enum ToolOverride {
     /// Run a local script file. The script receives the tool's JSON input
     /// on stdin and must return a JSON `ToolResult` on stdout.
     Script {
-        /// Path to the script (absolute, or relative to `~/.codewhale/tools/`).
+        /// Path to the script (absolute, or relative to `~/.coding-assistant/tools/`).
         path: String,
         /// Optional static arguments prepended before the tool's JSON input.
         #[serde(default)]
@@ -2510,18 +2510,18 @@ pub struct SkillsConfig {
     #[serde(default)]
     pub listing_budget_fraction: Option<f64>,
     /// Curated registry index. `/skill install <name>` looks up the spec here.
-    /// Defaults to `codewhale_skill_install::install::DEFAULT_REGISTRY_URL`.
+    /// Defaults to `coding_assistant_skill_install::install::DEFAULT_REGISTRY_URL`.
     #[serde(default)]
     pub registry_url: Option<String>,
     /// Per-skill maximum *uncompressed* size in bytes. Tarballs that exceed
     /// this limit are rejected during validation. Defaults to 5 MiB.
     #[serde(default)]
     pub max_install_size_bytes: Option<u64>,
-    /// When true, skill discovery scans only Codewhale-owned skill roots
+    /// When true, skill discovery scans only CodingAssistant-owned skill roots
     /// (plus any explicit `skills_dir`) instead of importing compatible
     /// directories from other AI tools such as Claude, OpenCode, or Cursor.
-    #[serde(default, alias = "scanCodewhaleOnly")]
-    pub scan_codewhale_only: Option<bool>,
+    #[serde(default, alias = "scanCodingAssistantOnly")]
+    pub scan_coding_assistant_only: Option<bool>,
     /// Opt in to discovery from `<workspace>/skills` after workspace trust.
     /// Otherwise the flat root is visible only to compatible audit.
     #[serde(default)]
@@ -2570,8 +2570,8 @@ impl SkillsConfig {
     /// Resolve whether session-time discovery should ignore cross-tool skill
     /// directories. Defaults to the compatibility-preserving broad scan.
     #[must_use]
-    pub fn scan_codewhale_only(&self) -> bool {
-        self.scan_codewhale_only.unwrap_or(false)
+    pub fn scan_coding_assistant_only(&self) -> bool {
+        self.scan_coding_assistant_only.unwrap_or(false)
     }
 }
 
@@ -2623,8 +2623,8 @@ pub struct ProviderConfig {
     /// Core-owned public-client OAuth descriptor for a named plugin provider.
     #[serde(default)]
     pub oauth: Option<crate::oauth::PluginOAuthConfig>,
-    /// Validated basename of the active Codewhale-owned xAI OAuth generation.
-    /// The file always lives below Codewhale's private credentials directory.
+    /// Validated basename of the active CodingAssistant-owned xAI OAuth generation.
+    /// The file always lives below Coding Assistant's private credentials directory.
     #[serde(default, alias = "oauthCredentialGeneration")]
     pub oauth_credential_generation: Option<String>,
     #[serde(alias = "insecureSkipTlsVerify")]
@@ -2646,11 +2646,11 @@ pub struct ProviderConfig {
         alias = "concurrency"
     )]
     pub max_concurrency: Option<usize>,
-    pub auth: Option<codewhale_config::ProviderAuthSourceToml>,
+    pub auth: Option<coding_assistant_config::ProviderAuthSourceToml>,
     /// Explicit, provider-scoped consent for one credential file owned by
     /// another CLI. Absence is the disabled default.
     #[serde(default, alias = "externalCredentials")]
-    pub external_credentials: Option<codewhale_config::ExternalCredentialConsentToml>,
+    pub external_credentials: Option<coding_assistant_config::ExternalCredentialConsentToml>,
     /// Wire-protocol selector for a custom `[providers.<name>]` entry (#1519).
     ///
     /// Only `"openai-compatible"` is accepted for now; any other value is
@@ -2660,7 +2660,7 @@ pub struct ProviderConfig {
     pub kind: Option<String>,
     /// Runtime-only receipt; a config file cannot manufacture plugin authority.
     #[serde(skip)]
-    pub plugin_authority: Option<codewhale_config::PluginAuthority>,
+    pub plugin_authority: Option<coding_assistant_config::PluginAuthority>,
     /// Name of the environment variable holding this custom provider's API key
     /// (#1519), e.g. `api_key_env = "EXAMPLE_API_KEY"`. The key value itself is
     /// never stored in config; only the env var name is.
@@ -2872,15 +2872,16 @@ pub struct ProvidersConfig {
         alias = "concentrateai"
     )]
     pub concentrate: ProviderConfig,
-    /// Codewhale API — account-backed model access over connected provider keys.
+    /// Coding Assistant API — account-backed model access over connected provider keys.
     #[serde(
         default,
-        alias = "codewhale-api",
-        alias = "codewhale_api",
-        alias = "cw-api",
-        alias = "codewhale-cloud"
+        rename = "coding-assistant",
+        alias = "coding-assistant-api",
+        alias = "coding_assistant_api",
+        alias = "ca-api",
+        alias = "coding-assistant-cloud"
     )]
-    pub codewhale: ProviderConfig,
+    pub coding_assistant: ProviderConfig,
     /// Alibaba Cloud Model Studio — Token Plan (OpenAI-compatible Chat Completions).
     #[serde(default, alias = "modelstudio-token-plan")]
     pub modelstudio_token_plan: ProviderConfig,
@@ -2994,7 +2995,7 @@ struct ConfigFile {
     base: Box<Config>,
     profiles: Option<HashMap<String, Config>>,
     #[serde(skip)]
-    legacy_root: codewhale_config::legacy_root::LegacyRootMigration,
+    legacy_root: coding_assistant_config::legacy_root::LegacyRootMigration,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -3081,12 +3082,12 @@ impl ShellAccessControl {
     }
 }
 
-const APPROVAL_POLICY_ENV: [&str; 2] = ["CODEWHALE_APPROVAL_POLICY", "DEEPSEEK_APPROVAL_POLICY"];
-const ALLOW_SHELL_ENV: [&str; 2] = ["CODEWHALE_ALLOW_SHELL", "DEEPSEEK_ALLOW_SHELL"];
+const APPROVAL_POLICY_ENV: [&str; 2] = ["CODING_ASSISTANT_APPROVAL_POLICY", "DEEPSEEK_APPROVAL_POLICY"];
+const ALLOW_SHELL_ENV: [&str; 2] = ["CODING_ASSISTANT_ALLOW_SHELL", "DEEPSEEK_ALLOW_SHELL"];
 
-/// The variable of a `[CODEWHALE_*, legacy DEEPSEEK_*]` pair that is set,
-/// in the precedence the config readers use (the `CODEWHALE_*` name wins).
-/// The dispatcher only exports `CODEWHALE_*` (#6516), so a `DEEPSEEK_*` hit
+/// The variable of a `[CODING_ASSISTANT_*, legacy DEEPSEEK_*]` pair that is set,
+/// in the precedence the config readers use (the `CODING_ASSISTANT_*` name wins).
+/// The dispatcher only exports `CODING_ASSISTANT_*` (#6516), so a `DEEPSEEK_*` hit
 /// means the user set the legacy name themselves; naming it keeps the
 /// settings editor pointing at the variable that actually owns the value.
 fn set_env_var_name(names: [&'static str; 2]) -> Option<&'static str> {
@@ -3116,10 +3117,10 @@ fn allow_shell_env_is_set() -> bool {
 fn project_config_root_bool(workspace: &Path, key: &str) -> Option<bool> {
     [
         workspace
-            .join(codewhale_config::CODEWHALE_APP_DIR)
+            .join(coding_assistant_config::CODING_ASSISTANT_APP_DIR)
             .join("config.toml"),
         workspace
-            .join(codewhale_config::LEGACY_APP_DIR)
+            .join(coding_assistant_config::LEGACY_APP_DIR)
             .join("config.toml"),
     ]
     .into_iter()
@@ -3176,31 +3177,31 @@ impl Config {
     pub fn external_credential_consent_status(
         &self,
         identity: &ProviderIdentity,
-    ) -> Option<codewhale_config::ExternalCredentialConsentStatus> {
-        if identity.key.as_str() == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id {
+    ) -> Option<coding_assistant_config::ExternalCredentialConsentStatus> {
+        if identity.key.as_str() == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id {
             return None;
         }
         let provider = identity.provider;
         let (kind, source, path) = match provider {
             ProviderKind::OpenaiCodex => (
-                codewhale_config::ProviderKind::OpenaiCodex,
-                codewhale_config::ExternalCredentialSource::CodexCli,
+                coding_assistant_config::ProviderKind::OpenaiCodex,
+                coding_assistant_config::ExternalCredentialSource::CodexCli,
                 crate::oauth::auth_file_path(),
             ),
             ProviderKind::Xai => (
-                codewhale_config::ProviderKind::Xai,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ProviderKind::Xai,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
                 crate::oauth::grok_auth_file_path(),
             ),
             ProviderKind::Deepseek => (
-                codewhale_config::ProviderKind::Deepseek,
-                codewhale_config::ExternalCredentialSource::DshCli,
-                codewhale_config::default_dsh_credentials_path(),
+                coding_assistant_config::ProviderKind::Deepseek,
+                coding_assistant_config::ExternalCredentialSource::DshCli,
+                coding_assistant_config::default_dsh_credentials_path(),
             ),
             ProviderKind::DeepseekAnthropic => (
-                codewhale_config::ProviderKind::DeepseekAnthropic,
-                codewhale_config::ExternalCredentialSource::DshCli,
-                codewhale_config::default_dsh_credentials_path(),
+                coding_assistant_config::ProviderKind::DeepseekAnthropic,
+                coding_assistant_config::ExternalCredentialSource::DshCli,
+                coding_assistant_config::default_dsh_credentials_path(),
             ),
             _ => return None,
         };
@@ -3209,7 +3210,7 @@ impl Config {
         let consent = self
             .provider_config_for(identity)
             .and_then(|entry| entry.external_credentials.as_ref());
-        let mut status = codewhale_config::external_credential_consent_status(
+        let mut status = coding_assistant_config::external_credential_consent_status(
             consent,
             kind,
             source,
@@ -3253,7 +3254,7 @@ impl Config {
             }
         }
 
-        let workspace_is_home = codewhale_paths::user_home().is_some_and(|home| {
+        let workspace_is_home = coding_assistant_paths::user_home().is_some_and(|home| {
             let workspace = workspace
                 .canonicalize()
                 .unwrap_or_else(|_| workspace.to_path_buf());
@@ -3268,17 +3269,17 @@ impl Config {
                     approval_policy_baseline_from_permission_posture(Some(&posture))
                 });
             let approval_baseline = self.approval_policy.as_deref().or(saved_approval_baseline);
-            let parsed_controls = match codewhale_config::load_project_config_outcome(workspace) {
-                codewhale_config::ProjectConfigOutcome::Missing => false,
-                codewhale_config::ProjectConfigOutcome::Invalid { .. } => true,
-                codewhale_config::ProjectConfigOutcome::Loaded(project) => {
+            let parsed_controls = match coding_assistant_config::load_project_config_outcome(workspace) {
+                coding_assistant_config::ProjectConfigOutcome::Missing => false,
+                coding_assistant_config::ProjectConfigOutcome::Invalid { .. } => true,
+                coding_assistant_config::ProjectConfigOutcome::Loaded(project) => {
                     project.approval_policy.as_deref().is_some_and(|policy| {
-                        codewhale_config::project_approval_policy_is_allowed(
+                        coding_assistant_config::project_approval_policy_is_allowed(
                             approval_baseline,
                             policy,
                         )
                     }) || project.sandbox_mode.as_deref().is_some_and(|sandbox| {
-                        codewhale_config::project_sandbox_mode_is_allowed(
+                        coding_assistant_config::project_sandbox_mode_is_allowed(
                             self.sandbox_mode.as_deref(),
                             sandbox,
                         )
@@ -3310,7 +3311,7 @@ impl Config {
         let env_controls_runtime = || {
             approval_policy_env_is_set()
                 || allow_shell_env_is_set()
-                || std::env::var_os("CODEWHALE_SANDBOX_MODE").is_some()
+                || std::env::var_os("CODING_ASSISTANT_SANDBOX_MODE").is_some()
                 || std::env::var_os("DEEPSEEK_SANDBOX_MODE").is_some()
         };
         #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
@@ -3365,7 +3366,7 @@ impl Config {
             return ApprovalPolicyControl::Requirements;
         }
 
-        let workspace_is_home = codewhale_paths::user_home().is_some_and(|home| {
+        let workspace_is_home = coding_assistant_paths::user_home().is_some_and(|home| {
             let workspace = workspace
                 .canonicalize()
                 .unwrap_or_else(|_| workspace.to_path_buf());
@@ -3380,7 +3381,7 @@ impl Config {
                     approval_policy_baseline_from_permission_posture(Some(&posture))
                 });
             let approval_baseline = self.approval_policy.as_deref().or(saved_approval_baseline);
-            let project = codewhale_config::load_project_config_outcome(workspace);
+            let project = coding_assistant_config::load_project_config_outcome(workspace);
             if project.invalid().is_some() {
                 return ApprovalPolicyControl::Ambiguous;
             }
@@ -3388,7 +3389,7 @@ impl Config {
                 .into_config()
                 .and_then(|project| project.approval_policy)
                 .is_some_and(|policy| {
-                    codewhale_config::project_approval_policy_is_allowed(approval_baseline, &policy)
+                    coding_assistant_config::project_approval_policy_is_allowed(approval_baseline, &policy)
                 })
             {
                 return ApprovalPolicyControl::ProjectConfig;
@@ -3459,7 +3460,7 @@ impl Config {
         profile: Option<&str>,
         workspace: &Path,
     ) -> ShellAccessControl {
-        let workspace_is_home = codewhale_paths::user_home().is_some_and(|home| {
+        let workspace_is_home = coding_assistant_paths::user_home().is_some_and(|home| {
             let workspace = workspace
                 .canonicalize()
                 .unwrap_or_else(|_| workspace.to_path_buf());
@@ -3884,7 +3885,7 @@ impl Config {
         let notification_owner = profile_table
             .filter(|table| table.get("notifications").is_some())
             .unwrap_or(document);
-        for setting in codewhale_config::notifications::NotificationSetting::ALL {
+        for setting in coding_assistant_config::notifications::NotificationSetting::ALL {
             if let Some(value) = setting
                 .segments()
                 .iter()
@@ -3919,7 +3920,7 @@ impl Config {
                     Self::from_saved_document(&contents, profile).with_context(|| {
                         format!(
                             "Failed to load config file {}",
-                            codewhale_config::quote_os_path(path)
+                            coding_assistant_config::quote_os_path(path)
                         )
                     })?;
                 if let Some(msg) = warn_on_misplaced_top_level_keys(&contents) {
@@ -3936,7 +3937,7 @@ impl Config {
                         }
                     }
                     parsed.record_removable_preference_values(&document, profile);
-                    codewhale_config::reject_unmanaged_tool_launcher(&document, path)?;
+                    coding_assistant_config::reject_unmanaged_tool_launcher(&document, path)?;
                 }
                 parsed
             } else {
@@ -4022,7 +4023,7 @@ impl Config {
         if let Some(model) = settings.default_model.as_ref() {
             for key in [
                 ProviderKind::Deepseek.as_str(),
-                codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id,
+                coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id,
             ] {
                 choices.entry(key.into()).or_insert_with(|| model.clone());
             }
@@ -4144,7 +4145,7 @@ impl Config {
         if let Some(provider) = self.provider.as_deref()
             && !is_legacy_antigravity_identity(provider)
             && compatibility_for_selector(provider).is_none()
-            && codewhale_config::descriptors::bundled_provider_descriptor(provider).is_none()
+            && coding_assistant_config::descriptors::bundled_provider_descriptor(provider).is_none()
             && self
                 .providers
                 .as_ref()
@@ -4157,7 +4158,7 @@ impl Config {
             .active_provider_identity()
             .map_err(anyhow::Error::msg)?;
         let active_provider = identity.provider;
-        codewhale_config::catalog::configured::validate_configured_models(
+        coding_assistant_config::catalog::configured::validate_configured_models(
             self.custom_models.as_deref().unwrap_or_default(),
         )?;
         self.openrouter_vendor()?;
@@ -4166,7 +4167,7 @@ impl Config {
             .as_deref()
             .is_some_and(is_legacy_antigravity_identity)
         {
-            anyhow::bail!(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
+            anyhow::bail!(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
         }
         match validate_kimi_code_api_model_id(
             active_provider,
@@ -4191,7 +4192,7 @@ impl Config {
         if let Some(model) = configured_model.as_deref()
             && !model.trim().eq_ignore_ascii_case("auto")
             && !is_live_go_model_selector(active_provider, model)
-            && !codewhale_config::descriptors::provider_passes_model_through(active_provider)
+            && !coding_assistant_config::descriptors::provider_passes_model_through(active_provider)
             && !self.active_provider_preserves_custom_base_url_model()
             && configured_model_for_route(
                 self,
@@ -4201,7 +4202,7 @@ impl Config {
                 model,
             )
             .is_none()
-            && codewhale_config::route::resolve_model(active_provider, model, None).is_err()
+            && coding_assistant_config::route::resolve_model(active_provider, model, None).is_err()
         {
             let provider = active_provider;
             let known = model_completion_names_for_provider(provider);
@@ -4221,24 +4222,24 @@ impl Config {
             )
             .into());
         }
-        // One vocabulary with `codewhale config set`, which refuses the same
-        // values before writing them (`codewhale_config::config_toml_choices`).
+        // One vocabulary with `coding-assistant config set`, which refuses the same
+        // values before writing them (`coding_assistant_config::config_toml_choices`).
         for (key, value, replacement, env_var) in [
             (
                 "approval_policy",
                 self.approval_policy.as_deref(),
                 "on-request",
-                Some("CODEWHALE_APPROVAL_POLICY"),
+                Some("CODING_ASSISTANT_APPROVAL_POLICY"),
             ),
             ("verbosity", self.verbosity.as_deref(), "normal", None),
             (
                 "sandbox_mode",
                 self.sandbox_mode.as_deref(),
                 "workspace-write",
-                Some("CODEWHALE_SANDBOX_MODE"),
+                Some("CODING_ASSISTANT_SANDBOX_MODE"),
             ),
         ] {
-            let (Some(value), Some(choices)) = (value, codewhale_config::config_toml_choices(key))
+            let (Some(value), Some(choices)) = (value, coding_assistant_config::config_toml_choices(key))
             else {
                 continue;
             };
@@ -4249,7 +4250,7 @@ impl Config {
                     Some((last, rest)) => format!("{}, or {last}", rest.join(", ")),
                     None => String::new(),
                 };
-                let displayed_value = codewhale_sanitize::redact::redact_secrets(value);
+                let displayed_value = coding_assistant_sanitize::redact::redact_secrets(value);
                 return Err(SafeConfigDiagnostic::invalid_value(
                     key,
                     &displayed_value,
@@ -4270,8 +4271,8 @@ impl Config {
                 && self
                     .approval_policy
                     .as_deref()
-                    .and_then(codewhale_execpolicy::ApprovalMode::from_config_value)
-                    == Some(codewhale_execpolicy::ApprovalMode::Auto)
+                    .and_then(coding_assistant_execpolicy::ApprovalMode::from_config_value)
+                    == Some(coding_assistant_execpolicy::ApprovalMode::Auto)
             {
                 anyhow::bail!(
                     "approval_policy = \"auto\" is disabled by managed configuration (`auto_review.disabled = true`)"
@@ -4323,8 +4324,8 @@ impl Config {
             .map(str::to_string)
             .or_else(|| first_nonempty_env(&["OLLAMA_BASE_URL"]));
         base_url.is_some_and(|base_url| {
-            codewhale_config::provider::migrates_legacy_ollama_cloud_route(
-                codewhale_config::ProviderKind::Ollama,
+            coding_assistant_config::provider::migrates_legacy_ollama_cloud_route(
+                coding_assistant_config::ProviderKind::Ollama,
                 &base_url,
             )
         })
@@ -4381,7 +4382,7 @@ impl Config {
     pub fn provider_identities(&self) -> Vec<ProviderIdentity> {
         let active = self.active_provider_identity().ok();
         let mut identities = Vec::new();
-        for row in codewhale_config::descriptors::provider_compatibility() {
+        for row in coding_assistant_config::descriptors::provider_compatibility() {
             if row.kind == ProviderKind::Custom {
                 continue;
             }
@@ -4507,7 +4508,7 @@ impl Config {
                 // endpoint there (#6394). Without that table there is no
                 // route to resume.
                 return Err(
-                    "`provider = \"custom\"` requires a `[providers.custom]` table with a `base_url`; Codewhale will not use the custom-provider placeholder or fall back"
+                    "`provider = \"custom\"` requires a `[providers.custom]` table with a `base_url`; Coding Assistant will not use the custom-provider placeholder or fall back"
                         .to_string(),
                 );
             }
@@ -4540,7 +4541,7 @@ impl Config {
                     return self.resolve_provider_identity(name);
                 }
                 return Err(format!(
-                    "legacy session records only the generic `custom` provider kind, but the live config does not select exactly one valid named custom route (selected '{}', valid named routes: {}). Restore the original single `[providers.<name>]` route or repair the saved provider identity; Codewhale will not guess or fall back",
+                    "legacy session records only the generic `custom` provider kind, but the live config does not select exactly one valid named custom route (selected '{}', valid named routes: {}). Restore the original single `[providers.<name>]` route or repair the saved provider identity; Coding Assistant will not guess or fall back",
                     if selected.is_empty() {
                         "<unset>"
                     } else {
@@ -4554,7 +4555,7 @@ impl Config {
         let exact_key = key;
         let bundled = compatibility_for_selector(exact_key)
             .is_none()
-            .then(|| codewhale_config::descriptors::bundled_provider_descriptor(exact_key))
+            .then(|| coding_assistant_config::descriptors::bundled_provider_descriptor(exact_key))
             .flatten();
 
         let Some(entry) = self
@@ -4564,7 +4565,7 @@ impl Config {
         else {
             if let Some(canonical_id) = compatibility_for_selector(exact_key)
                 .is_none()
-                .then(|| codewhale_config::descriptors::bundled_provider_canonical_id(exact_key))
+                .then(|| coding_assistant_config::descriptors::bundled_provider_canonical_id(exact_key))
                 .flatten()
             {
                 if canonical_id != exact_key
@@ -4585,18 +4586,18 @@ impl Config {
                 });
             }
             return Err(format!(
-                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` is missing from the live config. Restore that exact table and retry; Codewhale will not fall back"
+                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` is missing from the live config. Restore that exact table and retry; Coding Assistant will not fall back"
             ));
         };
         if entry.kind.is_some() {
             if !entry.is_openai_compatible_custom() {
                 return Err(format!(
-                    "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` must set `kind = \"openai-compatible\"`. Fix the live config and retry; Codewhale will not fall back"
+                    "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` must set `kind = \"openai-compatible\"`. Fix the live config and retry; Coding Assistant will not fall back"
                 ));
             }
         } else if bundled.is_none() {
             return Err(format!(
-                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` must set `kind = \"openai-compatible\"`. Fix the live config and retry; Codewhale will not fall back"
+                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` must set `kind = \"openai-compatible\"`. Fix the live config and retry; Coding Assistant will not fall back"
             ));
         }
         let base_url = match entry.base_url.as_deref() {
@@ -4604,25 +4605,25 @@ impl Config {
                 let trimmed = raw.trim();
                 if trimmed.is_empty() {
                     return Err(format!(
-                        "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` has no `base_url`. Fix the live config and retry; Codewhale will not fall back"
+                        "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` has no `base_url`. Fix the live config and retry; Coding Assistant will not fall back"
                     ));
                 }
                 trimmed
             }
             None => bundled.map(|desc| desc.base_url.as_str()).ok_or_else(|| {
                 format!(
-                    "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` has no `base_url`. Fix the live config and retry; Codewhale will not fall back"
+                    "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}]` has no `base_url`. Fix the live config and retry; Coding Assistant will not fall back"
                 )
             })?,
         };
         let parsed = reqwest::Url::parse(base_url).map_err(|err| {
             format!(
-                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}].base_url` is invalid: {err}. Fix the live config and retry; Codewhale will not fall back"
+                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}].base_url` is invalid: {err}. Fix the live config and retry; Coding Assistant will not fall back"
             )
         })?;
         if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
             return Err(format!(
-                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}].base_url` must be an http(s) URL with a host. Fix the live config and retry; Codewhale will not fall back"
+                "saved session requires custom provider '{exact_key}', but `[providers.{exact_key}].base_url` must be an http(s) URL with a host. Fix the live config and retry; Coding Assistant will not fall back"
             ));
         }
 
@@ -4670,7 +4671,7 @@ impl Config {
         Ok(identity)
     }
 
-    /// Resolve a provider a user is selecting now (`codewhale config set
+    /// Resolve a provider a user is selecting now (`coding-assistant config set
     /// provider <name>`). A name that is neither a built-in provider nor a
     /// configured table is a typo, not a saved session missing its route, so
     /// it gets config validation's wording instead of the resume wording.
@@ -4681,7 +4682,7 @@ impl Config {
         let requested = provider_id.trim();
         if !requested.is_empty()
             && compatibility_for_selector(requested).is_none()
-            && codewhale_config::descriptors::bundled_provider_descriptor(requested).is_none()
+            && coding_assistant_config::descriptors::bundled_provider_descriptor(requested).is_none()
             && !requested.eq_ignore_ascii_case(ProviderKind::Custom.as_str())
             && self
                 .providers
@@ -4706,7 +4707,7 @@ impl Config {
         let id = persisted.trim();
         if id.is_empty() {
             return Err(
-                "persisted provider route has an empty exact provider id; Codewhale will not guess or fall back"
+                "persisted provider route has an empty exact provider id; Coding Assistant will not guess or fall back"
                     .to_string(),
             );
         }
@@ -4717,14 +4718,14 @@ impl Config {
             .is_some();
         if id.eq_ignore_ascii_case(ProviderKind::Custom.as_str()) && !has_exact_custom_table {
             return Err(format!(
-                "persisted provider route requires exact custom provider '{id}', but `[providers.{id}]` is missing from the live config. Restore that exact table and retry; Codewhale will not fall back"
+                "persisted provider route requires exact custom provider '{id}', but `[providers.{id}]` is missing from the live config. Restore that exact table and retry; Coding Assistant will not fall back"
             ));
         }
 
         let identity = self.resolve_provider_identity(id)?;
         if identity.provider == ProviderKind::Custom && identity.persisted_id() != Some(id) {
             return Err(format!(
-                "persisted provider route requires exact custom provider '{id}', but the live config does not provide that exact table. Restore `[providers.{id}]` and retry; Codewhale will not fall back"
+                "persisted provider route requires exact custom provider '{id}', but the live config does not provide that exact table. Restore `[providers.{id}]` and retry; Coding Assistant will not fall back"
             ));
         }
         Ok(identity)
@@ -4758,7 +4759,7 @@ impl Config {
             return id.map_or_else(
                 || {
                     Err(
-                        "persisted provider route has neither a provider kind nor an exact provider id; Codewhale will not guess or fall back"
+                        "persisted provider route has neither a provider kind nor an exact provider id; Coding Assistant will not guess or fall back"
                             .to_string(),
                     )
                 },
@@ -4776,7 +4777,7 @@ impl Config {
                 && id != kind
             {
                 return Err(format!(
-                    "persisted provider route has legacy identity '{kind}' but exact provider id '{id}'; repair the mismatched fields because Codewhale will not guess or fall back"
+                    "persisted provider route has legacy identity '{kind}' but exact provider id '{id}'; repair the mismatched fields because Coding Assistant will not guess or fall back"
                 ));
             }
             return match id {
@@ -4798,7 +4799,7 @@ impl Config {
                 let identity = self.resolve_exact_provider_identity(id)?;
                 if identity.provider != ProviderKind::Custom {
                     return Err(format!(
-                        "persisted provider route declares generic kind 'custom' but exact provider id '{id}' resolves as built-in '{}'; use the matching built-in kind or restore `[providers.{id}]`. Codewhale will not guess or fall back",
+                        "persisted provider route declares generic kind 'custom' but exact provider id '{id}' resolves as built-in '{}'; use the matching built-in kind or restore `[providers.{id}]`. Coding Assistant will not guess or fall back",
                         identity.provider.as_str()
                     ));
                 }
@@ -4808,7 +4809,7 @@ impl Config {
             // A table is not evidence for a released id-less root record.
             // Only the root-scope canonicalizer's parse-bound receipt admits it.
             let generation = self.current_legacy_root_custom_generation().filter(|_| self.selects_literal_custom_provider()).ok_or_else(|| {
-                "legacy id-less `custom` route requires the unchanged root-scope migrated `base_url`; a table-only, conflicting, changed, or profile-only route cannot supply that provenance. Repair the saved exact provider id; Codewhale will not guess or fall back".to_string()
+                "legacy id-less `custom` route requires the unchanged root-scope migrated `base_url`; a table-only, conflicting, changed, or profile-only route cannot supply that provenance. Repair the saved exact provider id; Coding Assistant will not guess or fall back".to_string()
             })?;
             let mut identity =
                 self.resolve_exact_provider_identity(ProviderKind::Custom.as_str())?;
@@ -4827,7 +4828,7 @@ impl Config {
                 && ProviderKind::parse(id) == Some(ProviderKind::Ollama))
         {
             return Err(format!(
-                "persisted provider route declares built-in kind '{}' but exact provider id '{id}' names a different route; repair the mismatched fields because Codewhale will not guess or fall back",
+                "persisted provider route declares built-in kind '{}' but exact provider id '{id}' names a different route; repair the mismatched fields because Coding Assistant will not guess or fall back",
                 provider.as_str()
             ));
         }
@@ -4850,7 +4851,7 @@ impl Config {
             .is_some()
         {
             return Err(format!(
-                "persisted provider route requires built-in '{}', but an exact `[providers.{}]` custom route shadows the same selector. Rename the custom route or update the saved provider kind/id pair; Codewhale will not guess or fall back",
+                "persisted provider route requires built-in '{}', but an exact `[providers.{}]` custom route shadows the same selector. Rename the custom route or update the saved provider kind/id pair; Coding Assistant will not guess or fall back",
                 provider.as_str(),
                 provider.as_str()
             ));
@@ -4883,17 +4884,17 @@ impl Config {
 
     fn legacy_root_custom_table_generation(
         &self,
-    ) -> Option<codewhale_config::credentials::CredentialGeneration> {
+    ) -> Option<coding_assistant_config::credentials::CredentialGeneration> {
         let entry = self.providers.as_ref()?.custom.get("custom")?;
         let value = serde_json::to_value(entry).ok()?;
-        Some(codewhale_config::credentials::CredentialGeneration::derive(
-            "codewhale/legacy-root-custom-table/v1",
+        Some(coding_assistant_config::credentials::CredentialGeneration::derive(
+            "coding-assistant/legacy-root-custom-table/v1",
             &crate::hashing::canonical_json(&value),
         ))
     }
 
     fn bind_legacy_root_custom_generation(&mut self) {
-        use codewhale_config::legacy_root::{LegacyRootField, LegacyRootNote};
+        use coding_assistant_config::legacy_root::{LegacyRootField, LegacyRootNote};
         let moved = self.legacy_root.notes.iter().any(|note| {
             matches!(note,
                 LegacyRootNote::Moved { scope: None, field: LegacyRootField::BaseUrl, to }
@@ -4922,7 +4923,7 @@ impl Config {
 
     fn current_legacy_root_custom_generation(
         &self,
-    ) -> Option<codewhale_config::credentials::CredentialGeneration> {
+    ) -> Option<coding_assistant_config::credentials::CredentialGeneration> {
         let captured = self.legacy_root_custom_generation.as_ref()?;
         let current = self.legacy_root_custom_table_generation()?;
         (captured == &current).then_some(current)
@@ -4997,7 +4998,7 @@ impl Config {
         } else {
             identity.key.as_str()
         };
-        codewhale_config::provider_config_table!(@read providers, table)
+        coding_assistant_config::provider_config_table!(@read providers, table)
     }
 
     /// Resolve the pin from the selected provider only, before any request.
@@ -5013,7 +5014,7 @@ impl Config {
         else {
             return Ok(None);
         };
-        let vendor = codewhale_config::validate_openrouter_vendor(vendor)?;
+        let vendor = coding_assistant_config::validate_openrouter_vendor(vendor)?;
         if vendor.is_some() && provider != ProviderKind::Openrouter {
             anyhow::bail!("vendor is only supported by providers.openrouter");
         }
@@ -5049,7 +5050,7 @@ impl Config {
         let providers = self.providers.get_or_insert_with(ProvidersConfig::default);
         if identity.provider == ProviderKind::Custom {
             if !providers.custom.contains_key(identity.key.as_str())
-                && codewhale_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
+                && coding_assistant_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
                     .is_some()
             {
                 providers.custom.insert(
@@ -5070,7 +5071,7 @@ impl Config {
         } else {
             identity.key.as_str()
         };
-        codewhale_config::provider_config_table!(@write providers, table)
+        coding_assistant_config::provider_config_table!(@write providers, table)
             .context("provider has no generated typed config table")
     }
 
@@ -5111,8 +5112,8 @@ impl Config {
     }
 
     /// Mirror a successful native xAI login into the live route config.
-    /// Codewhale-owned OAuth storage supersedes any dormant Grok CLI consent.
-    pub(crate) fn mark_codewhale_owned_xai_oauth(&mut self, generation: String) -> Result<()> {
+    /// CodingAssistant-owned OAuth storage supersedes any dormant Grok CLI consent.
+    pub(crate) fn mark_coding_assistant_owned_xai_oauth(&mut self, generation: String) -> Result<()> {
         let identity = self
             .builtin_provider_identity(ProviderKind::Xai)
             .map_err(anyhow::Error::msg)?;
@@ -5124,8 +5125,8 @@ impl Config {
     }
 
     /// Mirror a successful native ChatGPT PKCE login into the live Codex route.
-    /// Codewhale-owned OAuth storage supersedes any dormant Codex CLI consent.
-    pub(crate) fn mark_codewhale_owned_chatgpt_oauth(&mut self, generation: String) -> Result<()> {
+    /// CodingAssistant-owned OAuth storage supersedes any dormant Codex CLI consent.
+    pub(crate) fn mark_coding_assistant_owned_chatgpt_oauth(&mut self, generation: String) -> Result<()> {
         let identity = self
             .builtin_provider_identity(ProviderKind::OpenaiCodex)
             .map_err(anyhow::Error::msg)?;
@@ -5136,7 +5137,7 @@ impl Config {
         Ok(())
     }
 
-    pub fn clear_codewhale_owned_chatgpt_oauth(&mut self) -> Result<()> {
+    pub fn clear_coding_assistant_owned_chatgpt_oauth(&mut self) -> Result<()> {
         let identity = self
             .builtin_provider_identity(ProviderKind::OpenaiCodex)
             .map_err(anyhow::Error::msg)?;
@@ -5144,7 +5145,7 @@ impl Config {
         if entry
             .oauth_credential_generation
             .as_deref()
-            .is_some_and(codewhale_config::is_valid_chatgpt_oauth_generation)
+            .is_some_and(coding_assistant_config::is_valid_chatgpt_oauth_generation)
         {
             entry.oauth_credential_generation = None;
             if entry.auth_mode.as_deref() == Some("oauth") {
@@ -5253,7 +5254,7 @@ impl Config {
         if let Some(value) = self.provider_config_string_with_runtime_fallback(identity, &get) {
             return Some(value);
         }
-        if identity.key.as_str() == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id
+        if identity.key.as_str() == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id
             && !matches!(
                 &self.base_url_env_receipt,
                 BaseUrlEnvReceipt::Route(ProviderKind::Deepseek, key) if key == ProviderKind::Deepseek.as_str()
@@ -5395,7 +5396,7 @@ impl Config {
         }
         headers.retain(|name, value| !name.trim().is_empty() && !value.trim().is_empty());
         if auth_mode_disables_api_key(self.auth_mode_for_provider(&identity).as_deref()) {
-            headers.retain(|name, _| !codewhale_config::is_upstream_auth_header(name));
+            headers.retain(|name, _| !coding_assistant_config::is_upstream_auth_header(name));
         }
         headers
     }
@@ -5497,7 +5498,7 @@ impl Config {
     fn select_configured_model(
         &self,
         identity: &ProviderIdentity,
-    ) -> codewhale_config::ConfiguredModelSelection {
+    ) -> coding_assistant_config::ConfiguredModelSelection {
         let provider = identity.provider;
         let base_url = self.base_url_for_route(identity);
         let auth_mode = self.auth_mode_for_provider(identity);
@@ -5510,12 +5511,12 @@ impl Config {
         };
         let descriptor_default = Some(identity.compatibility().map_or_else(
             || {
-                codewhale_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
+                coding_assistant_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
                     .map_or("", |desc| desc.default_model.as_str())
             },
             |row| row.default_model,
         ));
-        codewhale_config::resolve_configured_model(&codewhale_config::ConfiguredModelInputs {
+        coding_assistant_config::resolve_configured_model(&coding_assistant_config::ConfiguredModelInputs {
             provider,
             provider_identity: identity.key.as_str(),
             base_url: &base_url,
@@ -5557,8 +5558,8 @@ impl Config {
         selection.resolved.is_ok()
             && matches!(
                 selection.source,
-                codewhale_config::ModelSource::RootDefaultTextModel
-                    | codewhale_config::ModelSource::RootModel
+                coding_assistant_config::ModelSource::RootDefaultTextModel
+                    | coding_assistant_config::ModelSource::RootModel
             )
     }
 
@@ -5570,7 +5571,7 @@ impl Config {
             Ok(_) => None,
             Err(_) if !selection.source.is_explicit() && selection.raw.is_empty() => None,
             Err(_) if is_live_go_model_selector(identity.provider, &selection.raw) => None,
-            Err(error) => Some(codewhale_config::format_configured_model_error(
+            Err(error) => Some(coding_assistant_config::format_configured_model_error(
                 identity.key.as_str(),
                 &selection.raw,
                 &error,
@@ -5596,12 +5597,12 @@ impl Config {
     /// 2. its provider-specific environment contract (`MOONSHOT_BASE_URL`,
     ///    `OPENAI_BASE_URL`, ...), which names exactly one provider and is
     ///    therefore sound to read for a route that is not the session's;
-    /// 3. the generic `CODEWHALE_BASE_URL` / `DEEPSEEK_BASE_URL` override, but
+    /// 3. the generic `CODING_ASSISTANT_BASE_URL` / `DEEPSEEK_BASE_URL` override, but
     ///    only when this config is still the route that override selected;
     /// 4. the provider's canonical default endpoint.
     ///
     /// Step 3 is why this is identity-aware instead of a bare env read.
-    /// `CODEWHALE_BASE_URL` is documented as "base URL for the active
+    /// `CODING_ASSISTANT_BASE_URL` is documented as "base URL for the active
     /// provider", and `apply_env_overrides` writes it onto exactly one
     /// provider entry. Every cross-provider construction seam — a pinned
     /// subagent/fleet child, the per-turn auto-router, tool routing, a picker
@@ -5682,7 +5683,7 @@ impl Config {
                     } else {
                         identity.compatibility().map_or_else(
                             || {
-                                codewhale_config::descriptors::bundled_provider_descriptor(
+                                coding_assistant_config::descriptors::bundled_provider_descriptor(
                                     identity.key.as_str(),
                                 )
                                 .map_or("", |desc| desc.base_url.as_str())
@@ -5696,7 +5697,7 @@ impl Config {
         normalize_base_url(&base)
     }
 
-    /// The generic `CODEWHALE_BASE_URL` / `DEEPSEEK_BASE_URL` override, but
+    /// The generic `CODING_ASSISTANT_BASE_URL` / `DEEPSEEK_BASE_URL` override, but
     /// only for the route that override actually selected.
     ///
     /// [`apply_env_overrides`] records the owning `(provider, identity)` in
@@ -5822,7 +5823,7 @@ impl Config {
     /// longer risks attributing the session's endpoint to another provider.
     pub fn model_ids_pass_through_for_provider(&self, identity: &ProviderIdentity) -> bool {
         let provider = identity.provider;
-        codewhale_config::descriptors::provider_passes_model_through(provider)
+        coding_assistant_config::descriptors::provider_passes_model_through(provider)
             || self.provider_uses_custom_endpoint(identity)
     }
 
@@ -5853,11 +5854,11 @@ impl Config {
     pub(crate) fn external_credential_read_grant(
         &self,
         identity: &ProviderIdentity,
-        source: codewhale_config::ExternalCredentialSource,
+        source: coding_assistant_config::ExternalCredentialSource,
         suggested_path: &Path,
-    ) -> Result<codewhale_config::ExternalCredentialReadGrant> {
+    ) -> Result<coding_assistant_config::ExternalCredentialReadGrant> {
         anyhow::ensure!(
-            identity.key.as_str() != codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id,
+            identity.key.as_str() != coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id,
             "external credentials are unsupported for the legacy DeepSeek China route"
         );
         let provider = identity.provider;
@@ -5876,11 +5877,11 @@ impl Config {
             .and_then(|entry| entry.external_credentials.as_ref())
             .with_context(|| {
                 format!(
-                    "External credentials owned by {} are disabled for {}. To allow read-only access to this exact file, run:\n  codewhale auth external-consent --provider {} --mode read-only --path {}",
+                    "External credentials owned by {} are disabled for {}. To allow read-only access to this exact file, run:\n  coding-assistant auth external-consent --provider {} --mode read-only --path {}",
                     source.as_str(),
                     provider.provider().display_name(),
                     kind.as_str(),
-                    codewhale_config::quote_os_path(suggested_path)
+                    coding_assistant_config::quote_os_path(suggested_path)
                 )
             })?;
         consent
@@ -5899,9 +5900,9 @@ impl Config {
     pub fn external_credential_read_consent_configured(
         &self,
         identity: &ProviderIdentity,
-        source: codewhale_config::ExternalCredentialSource,
+        source: coding_assistant_config::ExternalCredentialSource,
     ) -> bool {
-        if identity.key.as_str() == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id {
+        if identity.key.as_str() == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id {
             return false;
         }
         let provider = identity.provider;
@@ -5960,11 +5961,11 @@ impl Config {
             return false;
         }
 
-        // The Codewhale API is authenticated on every origin it is allowed to
-        // reach. A loopback `CODEWHALE_API_BASE` is a test origin for that
+        // The Coding Assistant API is authenticated on every origin it is allowed to
+        // reach. A loopback `CODING_ASSISTANT_API_BASE` is a test origin for that
         // same contract, not a keyless local runtime, so it must not suppress
         // the route's saved or exported key.
-        if provider == ProviderKind::Codewhale {
+        if provider == ProviderKind::CodingAssistant {
             return false;
         }
 
@@ -5986,15 +5987,15 @@ impl Config {
             .account_model_access
             .read()
             .clone()
-            .context("Connect account model access before running the Codewhale agent")?;
+            .context("Connect account model access before running the Coding Assistant agent")?;
         self.account_model_access = std::sync::Arc::new(parking_lot::RwLock::new(Some(access)));
         self.required_account_model_owner = Some(owner.to_string());
         let identity = self
-            .resolve_persisted_provider_identity(Some("codewhale"), Some("codewhale"))
+            .resolve_persisted_provider_identity(Some("coding-assistant"), Some("coding-assistant"))
             .map_err(anyhow::Error::msg)?;
         anyhow::ensure!(
             self.account_model_api_key(&identity).is_some(),
-            "Codewhale agent model access must belong to the signed-in account"
+            "Coding Assistant agent model access must belong to the signed-in account"
         );
         Ok(())
     }
@@ -6018,7 +6019,7 @@ impl Config {
             return Some(CredentialSource::AuthModeNone);
         }
         let endpoint = self.base_url_for_route(identity);
-        if identity.provider != ProviderKind::Codewhale
+        if identity.provider != ProviderKind::CodingAssistant
             && !auth_mode_requires_api_key(mode.as_deref())
             && !provider_uses_oauth_credentials(self, identity)
             && !self
@@ -6044,10 +6045,10 @@ impl Config {
 
     fn account_model_key_and_owner(&self, identity: &ProviderIdentity) -> Option<(String, String)> {
         let provider = identity.provider;
-        // Exact endpoint binding, including path. A custom Codewhale route
+        // Exact endpoint binding, including path. A custom Coding Assistant route
         // must never inherit the account's credential, even on the same host.
-        if provider != ProviderKind::Codewhale
-            || self.base_url_for_route(identity).trim_end_matches('/') != DEFAULT_CODEWHALE_BASE_URL
+        if provider != ProviderKind::CodingAssistant
+            || self.base_url_for_route(identity).trim_end_matches('/') != DEFAULT_CODING_ASSISTANT_BASE_URL
             || auth_mode_disables_api_key(self.auth_mode_for_provider(identity).as_deref())
             || self
                 .provider_config_for(identity)
@@ -6055,12 +6056,12 @@ impl Config {
         {
             return None;
         }
-        if std::env::var(codewhale_secrets::account::ACCOUNT_API_BASE_ENV)
+        if std::env::var(coding_assistant_secrets::account::ACCOUNT_API_BASE_ENV)
             .ok()
             .filter(|base| !base.trim().is_empty())
             .is_some_and(|base| {
                 base.trim().trim_end_matches('/')
-                    != codewhale_secrets::account::DEFAULT_ACCOUNT_API_BASE
+                    != coding_assistant_secrets::account::DEFAULT_ACCOUNT_API_BASE
             })
         {
             return None;
@@ -6068,18 +6069,18 @@ impl Config {
         let access = self.account_model_access.read().clone();
         let profile = self.account_profile.as_deref();
         if access.as_ref().is_some_and(|access| {
-            codewhale_secrets::account::normalize_account_profile(access.profile.as_deref())
-                != codewhale_secrets::account::normalize_account_profile(profile)
+            coding_assistant_secrets::account::normalize_account_profile(access.profile.as_deref())
+                != coding_assistant_secrets::account::normalize_account_profile(profile)
         }) {
             return None;
         }
         // Check the shared session again at use, so a late install cannot
         // resurrect a session removed by another local process.
-        let secrets = codewhale_secrets::account::secure_account_session_secrets().ok()?;
-        let snapshot = codewhale_secrets::account::AccountSessionStore::new(
+        let secrets = coding_assistant_secrets::account::secure_account_session_secrets().ok()?;
+        let snapshot = coding_assistant_secrets::account::AccountSessionStore::new(
             secrets,
             profile,
-            codewhale_secrets::account::DEFAULT_ACCOUNT_API_BASE,
+            coding_assistant_secrets::account::DEFAULT_ACCOUNT_API_BASE,
         )
         .snapshot()
         .ok()?;
@@ -6101,8 +6102,8 @@ impl Config {
         if !self.session_provider_keys_only
             && matches!(
                 account.state,
-                codewhale_secrets::account::AccountSessionState::Authenticated
-                    | codewhale_secrets::account::AccountSessionState::OfflineCached
+                coding_assistant_secrets::account::AccountSessionState::Authenticated
+                    | coding_assistant_secrets::account::AccountSessionState::OfflineCached
             )
             && let Some(cached) = snapshot.device_access().ok()?
             && cached.expires_at > now.timestamp()
@@ -6113,7 +6114,7 @@ impl Config {
         }
         let access = access.filter(|access| access.expires_at > now.timestamp())?;
         let owner = account.account_id?;
-        (account.state == codewhale_secrets::account::AccountSessionState::Authenticated
+        (account.state == coding_assistant_secrets::account::AccountSessionState::Authenticated
             && account.session_id.as_deref() == Some(access.session_id.as_str()))
         .then(|| (access.credential.expose_secret().to_string(), owner))
     }
@@ -6124,7 +6125,7 @@ impl Config {
     pub fn readonly_health_credential_generation(
         &self,
         identity: &ProviderIdentity,
-    ) -> Option<codewhale_config::credentials::CredentialGeneration> {
+    ) -> Option<coding_assistant_config::credentials::CredentialGeneration> {
         if self.required_account_model_owner.is_some() {
             return None;
         }
@@ -6134,9 +6135,9 @@ impl Config {
         let endpoint = scoped.base_url_for_route(identity);
         let mode = scoped.auth_mode_for_provider(identity);
         let generation = |value: &str| {
-            codewhale_config::credentials::CredentialGeneration::derive(
+            coding_assistant_config::credentials::CredentialGeneration::derive(
                 &endpoint,
-                &codewhale_secrets::normalize_api_key(value),
+                &coding_assistant_secrets::normalize_api_key(value),
             )
         };
         if let Some(key) = scoped.session_provider_api_key(identity) {
@@ -6188,7 +6189,7 @@ impl Config {
         }
         if !auth_mode_requires_api_key(mode.as_deref())
             && scoped.should_skip_secret_store_for_provider(identity)
-            && identity.provider != ProviderKind::Codewhale
+            && identity.provider != ProviderKind::CodingAssistant
             && scoped
                 .provider_config_for(identity)
                 .is_none_or(|entry| entry.external_credentials.is_none())
@@ -6216,7 +6217,7 @@ impl Config {
     /// The active route's key with a display label naming its source
     /// (secret store slot, config file, env var name, CLI, OAuth, …) for
     /// authentication diagnostics. The key is normalized with
-    /// [`codewhale_secrets::normalize_api_key`] (#6528).
+    /// [`coding_assistant_secrets::normalize_api_key`] (#6528).
     pub fn active_route_api_key_with_source(&self) -> Result<(String, String)> {
         self.active_route_api_key_with_secret_store_mode(false)
     }
@@ -6232,7 +6233,7 @@ impl Config {
         let mut owner = None;
         let (key, source) =
             self.resolve_active_route_api_key(false, &mut owner, Some(admission))?;
-        Ok(((codewhale_secrets::normalize_api_key(&key), source), owner))
+        Ok(((coding_assistant_secrets::normalize_api_key(&key), source), owner))
     }
 
     /// The resolver's xAI OAuth step: `Some` when the active route is xAI on
@@ -6286,7 +6287,7 @@ impl Config {
         account_owner: &mut Option<String>,
     ) -> Result<ResolvedApiKey> {
         self.resolve_active_route_api_key(read_only, account_owner, None)
-            .map(|(key, source)| (codewhale_secrets::normalize_api_key(&key), source))
+            .map(|(key, source)| (coding_assistant_secrets::normalize_api_key(&key), source))
     }
 
     /// Clone this route with a diagnostic-only credential in its in-memory
@@ -6346,7 +6347,7 @@ impl Config {
             return self.account_model_key_and_owner(&identity)
                 .map(|(key, owner)| {
                     *account_owner = Some(owner);
-                    (key, "Codewhale account".to_string())
+                    (key, "Coding Assistant account".to_string())
                 })
                 .context("The selected account model access is unavailable; no credential fallback is allowed");
         }
@@ -6373,7 +6374,7 @@ impl Config {
         let keyless = || (String::new(), "none (keyless route)".to_string());
 
         if provider == ProviderKind::Antigravity {
-            anyhow::bail!(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
+            anyhow::bail!(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE);
         }
         let auth_mode = self.auth_mode_for_provider(&identity);
         if provider == ProviderKind::Custom
@@ -6399,7 +6400,7 @@ impl Config {
             return Ok((String::new(), "host-managed plugin OAuth".to_string()));
         }
 
-        if codewhale_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref()) {
+        if coding_assistant_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref()) {
             anyhow::ensure!(
                 provider == ProviderKind::Anthropic
                     && !self.provider_uses_custom_endpoint(&identity),
@@ -6408,14 +6409,14 @@ impl Config {
             );
             return Ok((
                 String::new(),
-                codewhale_config::credentials::CLAUDE_ORG_KEY_SOURCE.to_string(),
+                coding_assistant_config::credentials::CLAUDE_ORG_KEY_SOURCE.to_string(),
             ));
         }
         if auth_mode_disables_api_key(auth_mode.as_deref()) {
             return Ok(keyless());
         }
         if provider == ProviderKind::Anthropic && auth_mode.as_deref() == Some("oauth") {
-            anyhow::bail!(codewhale_config::credentials::CLAUDE_SIGN_IN_REMOVED);
+            anyhow::bail!(coding_assistant_config::credentials::CLAUDE_SIGN_IN_REMOVED);
         }
         let custom_endpoint = self.provider_uses_custom_endpoint(&identity);
         let explicit_cli_key = explicit_cli_api_key_override();
@@ -6425,7 +6426,7 @@ impl Config {
         // intentional override must win over the saved root key. This is
         // essential for DeepSeek-compatible subscription endpoints where the
         // user runs something like:
-        //   codewhale --provider deepseek --api-key ark-... --base-url ... --model auto
+        //   coding-assistant --provider deepseek --api-key ark-... --base-url ... --model auto
         if matches!(provider, ProviderKind::Deepseek)
             && cli_api_key_source().as_deref() == Some("cli")
             && let Some((env_key, source)) = explicit_cli_key
@@ -6450,14 +6451,14 @@ impl Config {
             let credential_help =
                 credential_help_for_provider_route(provider, &self.active_route_base_url());
             anyhow::bail!(
-                "Kimi CLI credential import is unsupported. Codewhale does not impersonate or reuse Kimi OAuth clients; configure an API key from {} instead.",
+                "Kimi CLI credential import is unsupported. Coding Assistant does not impersonate or reuse Kimi OAuth clients; configure an API key from {} instead.",
                 credential_help
                     .credential_url
                     .unwrap_or("the selected provider's API-key console")
             );
         }
 
-        // xAI OAuth prefers Codewhale-owned device-login storage. An existing
+        // xAI OAuth prefers CodingAssistant-owned device-login storage. An existing
         // Grok CLI file is considered only with provider/path-scoped read-only
         // consent. Activated by [providers.xai] auth_mode = "oauth". No
         // earlier step applies to xAI.
@@ -6488,7 +6489,7 @@ impl Config {
         }
 
         // 1. Config file (provider-scoped slot). This intentionally wins
-        // over ambient env so `codewhale auth set` fixes stale shell exports.
+        // over ambient env so `coding-assistant auth set` fixes stale shell exports.
         if self.config_credentials_are_bound_to_provider_endpoint(&identity)
             && let Some(configured) = self
                 .provider_route_string_with_deepseek_fallback(&identity, |entry| {
@@ -6540,7 +6541,7 @@ impl Config {
         }
 
         // 2. The dispatcher resolves this same provider slot before launching
-        // the TUI. Standalone `codewhale-tui` launches must see the identical
+        // the TUI. Standalone `coding-assistant-tui` launches must see the identical
         // durable credential. Auto-detection is file-backed and prompt-free by
         // default; the OS keyring is queried only when the user explicitly
         // selects the system backend.
@@ -6585,13 +6586,13 @@ impl Config {
         if matches!(
             provider,
             ProviderKind::Deepseek | ProviderKind::DeepseekAnthropic
-        ) && identity.key.as_str() != codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id
+        ) && identity.key.as_str() != coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id
             && !custom_endpoint
         {
-            let path = codewhale_config::default_dsh_credentials_path();
+            let path = coding_assistant_config::default_dsh_credentials_path();
             if let Ok(grant) = self.external_credential_read_grant(
                 &identity,
-                codewhale_config::ExternalCredentialSource::DshCli,
+                coding_assistant_config::ExternalCredentialSource::DshCli,
                 &path,
             ) && let Some(value) = crate::dsh_credentials::deepseek_api_key_from_grant(&grant)?
             {
@@ -6606,15 +6607,15 @@ impl Config {
         // environment, config-file, or durable provider credential.
         if let Some((key, owner)) = self.account_model_key_and_owner(&identity) {
             *account_owner = Some(owner);
-            return Ok((key, "Codewhale account".to_string()));
+            return Ok((key, "Coding Assistant account".to_string()));
         }
 
-        // The Codewhale API always authenticates. It is not a self-hosted
-        // runtime, and a loopback `CODEWHALE_API_BASE` is a test origin for
+        // The Coding Assistant API always authenticates. It is not a self-hosted
+        // runtime, and a loopback `CODING_ASSISTANT_API_BASE` is a test origin for
         // the same authenticated contract — never a keyless one. Without this
         // the loopback arm below returned an empty key and the request went
         // out with no `Authorization` header at all.
-        if provider != ProviderKind::Codewhale
+        if provider != ProviderKind::CodingAssistant
             && !auth_mode_requires_api_key(auth_mode.as_deref())
             && (provider_route_is_keyless_self_hosted(provider, &self.active_route_base_url())
                 || base_url_uses_local_host(&self.active_route_base_url()))
@@ -6634,31 +6635,31 @@ impl Config {
         }
 
         match provider {
-            ProviderKind::Codewhale => anyhow::bail!(
-                "Codewhale API key not found, so no request was sent.\n\
+            ProviderKind::CodingAssistant => anyhow::bail!(
+                "Coding Assistant API key not found, so no request was sent.\n\
                  \n\
-                 The Codewhale API authenticates every model with one account \
+                 The Coding Assistant API authenticates every model with one account \
                  API key carrying the `models:infer` scope.\n\
                  \n\
                  1. Create one and save it on this machine:\n\
-                        codewhale account api-keys create --name <name> --scope models:infer --use\n\
+                        coding-assistant account api-keys create --name <name> --scope models:infer --use\n\
                  2. Or export it for this shell:\n\
-                        export CODEWHALE_API_KEY=cwc_key_...\n\
+                        export CODING_ASSISTANT_API_KEY=cwc_key_...\n\
                  \n\
                  You can also create a key at {} and put it in \
-                 [providers.codewhale] api_key (or api_key_env).",
+                 [providers.coding-assistant] api_key (or api_key_env).",
                 provider
                     .provider()
                     .credential_help()
                     .credential_url
-                    .unwrap_or("https://app.codewhale.net/settings?section=api")
+                    .unwrap_or("https://app.coding-assistant.net/settings?section=api")
             ),
             ProviderKind::Deepseek => {
                 anyhow::bail!(deepseek_missing_key_message())
             }
             ProviderKind::SiliconflowCN => anyhow::bail!(
-                "SiliconFlow China API key not found. Get a key: {}. Run 'codewhale auth set --provider siliconflow-CN', \
-                 set {}, or add [{}] api_key in ~/.codewhale/config.toml. \
+                "SiliconFlow China API key not found. Get a key: {}. Run 'coding-assistant auth set --provider siliconflow-CN', \
+                 set {}, or add [{}] api_key in ~/.coding-assistant/config.toml. \
                  [providers.siliconflow] remains a fallback when the CN table omits api_key.",
                 provider
                     .provider()
@@ -6673,7 +6674,7 @@ impl Config {
                     credential_help_for_provider_route(provider, &self.active_route_base_url());
                 if moonshot_base_url_is_exact_kimi_code(&self.active_route_base_url()) {
                     anyhow::bail!(
-                        "Kimi Code membership-plan API key not found. Get a plan key: {}. This route uses an official Kimi Code coding endpoint (api.kimi.com/coding/v1 or api.kimi.ai/coding/v1) and does not import Kimi CLI credentials. Run 'codewhale auth set --provider moonshot', set {}, or add [{}] api_key.",
+                        "Kimi Code membership-plan API key not found. Get a plan key: {}. This route uses an official Kimi Code coding endpoint (api.kimi.com/coding/v1 or api.kimi.ai/coding/v1) and does not import Kimi CLI credentials. Run 'coding-assistant auth set --provider moonshot', set {}, or add [{}] api_key.",
                         credential_help
                             .credential_url
                             .unwrap_or(KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL),
@@ -6682,7 +6683,7 @@ impl Config {
                     );
                 }
                 anyhow::bail!(
-                    "Moonshot/Kimi API key not found. Get a key: {}. Run 'codewhale auth set --provider moonshot', \
+                    "Moonshot/Kimi API key not found. Get a key: {}. Run 'coding-assistant auth set --provider moonshot', \
                      set {}, or add [{}] api_key. \
                      For a Kimi Code plan key, set [providers.moonshot] base_url = \
                      \"https://api.kimi.com/coding/v1\" (or api.kimi.ai/coding/v1) and model = \"kimi-for-coding\".",
@@ -6718,10 +6719,10 @@ impl Config {
                 }
                 anyhow::bail!(
                     "xAI API key not found. Get a key: https://console.x.ai/\n\
-                     Run 'codewhale auth set --provider xai', set XAI_API_KEY, or add \
+                     Run 'coding-assistant auth set --provider xai', set XAI_API_KEY, or add \
                      [providers.xai] api_key.\n\
-                     OAuth alternative: run `codewhale auth xai-device` for \
-                     Codewhale-owned storage and set [providers.xai] auth_mode = \"oauth\"."
+                     OAuth alternative: run `coding-assistant auth xai-device` for \
+                     CodingAssistant-owned storage and set [providers.xai] auth_mode = \"oauth\"."
                 );
             }
             // Self-hosted deployments commonly run without auth on localhost.
@@ -6739,9 +6740,9 @@ impl Config {
                 let help =
                     credential_help_for_provider_route(provider, &self.active_route_base_url());
                 anyhow::bail!(
-                    "Ollama Cloud API key not found. Get a key: {}. Run 'codewhale auth set --provider ollama', set OLLAMA_API_KEY, or add [providers.ollama] api_key in ~/.codewhale/config.toml.",
+                    "Ollama Cloud API key not found. Get a key: {}. Run 'coding-assistant auth set --provider ollama', set OLLAMA_API_KEY, or add [providers.ollama] api_key in ~/.coding-assistant/config.toml.",
                     help.credential_url
-                        .unwrap_or(codewhale_config::provider::OLLAMA_CLOUD_API_KEY_URL)
+                        .unwrap_or(coding_assistant_config::provider::OLLAMA_CLOUD_API_KEY_URL)
                 )
             }
             // Custom OpenAI-compatible endpoints (#1519): the key comes from the
@@ -6763,7 +6764,7 @@ impl Config {
                     None => anyhow::bail!(
                         "Custom provider '{provider_name}' has no auth configured.\n\
                          Add api_key_env = \"YOUR_ENV_VAR\" (or api_key) to \
-                         [providers.{provider_name}] in ~/.codewhale/config.toml."
+                         [providers.{provider_name}] in ~/.coding-assistant/config.toml."
                     ),
                 }
             }
@@ -6832,7 +6833,7 @@ impl Config {
             .unwrap_or_else(|| PathBuf::from("./memory.md"));
         if self.memory_backend() == MemoryBackend::Native {
             // The configured value is historically a *legacy single-file*
-            // path (`$CODEWHALE_HOME/memory.md`), and the native store lives
+            // path (`$CODING_ASSISTANT_HOME/memory.md`), and the native store lives
             // beside it. Deriving from the parent is therefore right for the
             // default and for anyone still carrying the old setting.
             //
@@ -7223,7 +7224,7 @@ impl Config {
 
     /// How many levels of nested sub-agents the interactive `agent` tool may
     /// spawn. Reads `[subagents] max_depth`; when unset it defaults to
-    /// [`codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH`]. `0` is a valid value that
+    /// [`coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH`]. `0` is a valid value that
     /// blocks the `agent` tool at this runtime depth. Positive owner choices
     /// are preserved without another product ceiling.
     #[must_use]
@@ -7231,7 +7232,7 @@ impl Config {
         self.subagents
             .as_ref()
             .and_then(|cfg| cfg.max_depth)
-            .unwrap_or(codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH)
+            .unwrap_or(coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH)
     }
 
     /// Return the provider-specific maximum sub-agent recursion depth.
@@ -7388,7 +7389,7 @@ impl Config {
     /// Resolved per-SSE-chunk idle timeout in seconds.
     ///
     /// Reads `[stream].chunk_timeout_secs`, then legacy `[tui]`, then the
-    /// `CODEWHALE_STREAM_IDLE_TIMEOUT_SECS` env var (legacy alias:
+    /// `CODING_ASSISTANT_STREAM_IDLE_TIMEOUT_SECS` env var (legacy alias:
     /// `DEEPSEEK_STREAM_IDLE_TIMEOUT_SECS`) when the config key is
     /// omitted. `None` or `0` resolve to the default 900 seconds; explicit
     /// values are clamped to `1..=3600`.
@@ -7419,7 +7420,7 @@ impl Config {
     /// Resolved optional ceiling on model steps in a single turn.
     ///
     /// Reads `[tui].max_model_steps`, falling back to the
-    /// `CODEWHALE_MAX_MODEL_STEPS` env var, then to the uncapped default.
+    /// `CODING_ASSISTANT_MAX_MODEL_STEPS` env var, then to the uncapped default.
     /// `0` from either source also selects the uncapped default.
     #[must_use]
     pub fn max_model_steps(&self) -> u32 {
@@ -7438,7 +7439,7 @@ impl Config {
     /// R1: resolved cumulative per-turn wall-clock budget.
     ///
     /// Reads `[tui].turn_wall_clock_secs`, falling back to the
-    /// `CODEWHALE_TURN_WALL_CLOCK_SECS` env var, then to no limit. `0`
+    /// `CODING_ASSISTANT_TURN_WALL_CLOCK_SECS` env var, then to no limit. `0`
     /// also means no limit.
     #[must_use]
     pub fn turn_wall_clock(&self) -> std::time::Duration {
@@ -7503,7 +7504,7 @@ impl Config {
     /// #6700: resolved wait for SSE response headers.
     #[must_use]
     pub fn stream_open_timeout(&self) -> std::time::Duration {
-        codewhale_config::resolve_stream_open_timeout(
+        coding_assistant_config::resolve_stream_open_timeout(
             self.stream
                 .as_ref()
                 .and_then(|cfg| cfg.open_timeout_secs)
@@ -7524,7 +7525,7 @@ impl Config {
             .and_then(|cfg| cfg.force_http1)
             .or_else(|| self.tui.as_ref().and_then(|cfg| cfg.force_http1))
             .unwrap_or(false)
-            || codewhale_config::force_http1_from_env()
+            || coding_assistant_config::force_http1_from_env()
     }
 
     /// #6700: resolved TCP/TLS connect timeout for the model HTTP client.
@@ -7646,7 +7647,7 @@ impl Config {
                 if key == "default" {
                     key
                 } else {
-                    codewhale_protocol::fleet::migrate_legacy_role_token(&key)
+                    coding_assistant_protocol::fleet::migrate_legacy_role_token(&key)
                         .unwrap_or(&key)
                         .to_string()
                 }
@@ -7675,7 +7676,7 @@ impl Config {
             if raw == "default" {
                 raw
             } else {
-                codewhale_protocol::fleet::migrate_legacy_role_token(&raw)
+                coding_assistant_protocol::fleet::migrate_legacy_role_token(&raw)
                     .unwrap_or(&raw)
                     .to_string()
             }
@@ -7696,15 +7697,15 @@ impl Config {
     /// Parsed `[fleet]` table, or defaults when the table is absent
     /// (#fleet-roster cutover (v0.8.67)).
     #[must_use]
-    pub fn fleet_config(&self) -> codewhale_config::FleetConfigToml {
+    pub fn fleet_config(&self) -> coding_assistant_config::FleetConfigToml {
         self.fleet.clone().unwrap_or_default()
     }
 
     #[must_use]
-    pub fn mcp_backend(&self) -> codewhale_config::McpBackend {
+    pub fn mcp_backend(&self) -> coding_assistant_config::McpBackend {
         self.extension_host
             .as_ref()
-            .map_or(codewhale_config::McpBackend::default(), |host| {
+            .map_or(coding_assistant_config::McpBackend::default(), |host| {
                 host.mcp_backend
             })
     }
@@ -7714,26 +7715,26 @@ impl Config {
     /// activity-persistence consumers should read through this accessor so
     /// omitted keys share one model.
     #[must_use]
-    pub fn workflow_config(&self) -> codewhale_config::WorkflowConfigToml {
+    pub fn workflow_config(&self) -> coding_assistant_config::WorkflowConfigToml {
         self.workflow.clone().unwrap_or_default()
     }
 
     /// The requested model-bound masking mode (`[redaction] model_bound`),
     /// defaulting to enabled. This is the user's *request*; the effective mode
     /// also depends on the startup-gate confirmation receipt, see
-    /// [`codewhale_config::redaction::effective_masking`].
+    /// [`coding_assistant_config::redaction::effective_masking`].
     #[must_use]
-    pub fn model_bound_redaction(&self) -> codewhale_config::redaction::ModelBoundMasking {
+    pub fn model_bound_redaction(&self) -> coding_assistant_config::redaction::ModelBoundMasking {
         self.redaction
             .as_ref()
-            .map(codewhale_config::redaction::RedactionToml::model_bound_masking)
+            .map(coding_assistant_config::redaction::RedactionToml::model_bound_masking)
             .unwrap_or_default()
     }
 
     /// Whether the startup gate must ask before the current config's
     /// `[redaction] model_bound` request can take effect.
     pub fn redaction_confirmation_required(&self) -> bool {
-        codewhale_config::redaction::confirmation_required(
+        coding_assistant_config::redaction::confirmation_required(
             self.model_bound_redaction(),
             self.loaded_config_path.as_deref(),
         )
@@ -7745,7 +7746,7 @@ impl Config {
         let path = self.loaded_config_path.as_deref().ok_or_else(|| {
             anyhow::anyhow!("No loaded config file can receive this confirmation")
         })?;
-        codewhale_config::redaction::record_model_bound_disabled_confirmation(path)
+        coding_assistant_config::redaction::record_model_bound_disabled_confirmation(path)
             .map_err(anyhow::Error::from)
     }
 
@@ -7831,8 +7832,8 @@ impl Config {
     pub fn resolve_hotbar_bindings(
         &self,
         known_action_ids: &[&str],
-    ) -> codewhale_config::HotbarConfigResolution {
-        codewhale_config::resolve_hotbar_bindings(self.hotbar.as_deref(), known_action_ids)
+    ) -> coding_assistant_config::HotbarConfigResolution {
+        coding_assistant_config::resolve_hotbar_bindings(self.hotbar.as_deref(), known_action_ids)
     }
 
     /// Resolve enabled features from defaults and config entries.
@@ -7915,7 +7916,7 @@ fn root_deepseek_model_is_foreign_to_direct_provider(provider: ProviderKind, mod
     if matches!(
         provider,
         ProviderKind::Deepseek | ProviderKind::DeepseekAnthropic
-    ) || codewhale_config::descriptors::provider_passes_model_through(provider)
+    ) || coding_assistant_config::descriptors::provider_passes_model_through(provider)
     {
         return false;
     }
@@ -7942,7 +7943,7 @@ fn root_deepseek_model_is_foreign_to_direct_provider(provider: ProviderKind, mod
     ) {
         return false;
     }
-    codewhale_config::route::resolve_model(ProviderKind::Deepseek, model, None)
+    coding_assistant_config::route::resolve_model(ProviderKind::Deepseek, model, None)
         .is_ok_and(|resolved| !resolved.is_auto)
 }
 
@@ -7956,7 +7957,7 @@ mod paths;
 #[cfg(any(test, feature = "test-support"))]
 pub use paths::clipboard_images_dir_for_home;
 use paths::{
-    canonicalize_or_keep, codewhale_home_dir, default_config_path, default_managed_config_path,
+    canonicalize_or_keep, coding_assistant_home_dir, default_config_path, default_managed_config_path,
     default_mcp_config_path, default_memory_path, default_requirements_path, default_skills_dir,
     env_config_path, expand_pathbuf, try_default_config_path, workspace_config_key,
 };
@@ -7968,10 +7969,10 @@ pub use paths::{
 /// Identical settings preserve the shared ticket; readers track its generation.
 pub fn initialize_cloud_facts(config: &Config) {
     let settings = config.cloud_facts_config().settings();
-    codewhale_cloud_facts::configure(&settings);
-    codewhale_cloud_facts::maybe_load_persisted_cache(&settings);
+    coding_assistant_cloud_facts::configure(&settings);
+    coding_assistant_cloud_facts::maybe_load_persisted_cache(&settings);
     if tokio::runtime::Handle::try_current().is_ok() {
-        codewhale_cloud_facts::spawn_background_refresh(settings, None);
+        coding_assistant_cloud_facts::spawn_background_refresh(settings, None);
     }
 }
 
@@ -7981,7 +7982,7 @@ pub fn workspace_trust_config_candidate_paths() -> Vec<PathBuf> {
         if !crate::test_support::guarded_environment_provides_state_paths() {
             return vec![
                 crate::test_support::unsealed_test_state_root()
-                    .join(codewhale_config::CONFIG_FILE_NAME),
+                    .join(coding_assistant_config::CONFIG_FILE_NAME),
             ];
         }
     }
@@ -7998,23 +7999,23 @@ pub fn workspace_trust_config_candidate_paths() -> Vec<PathBuf> {
         }
     }
 
-    match codewhale_home_dir() {
-        Ok(Some(codewhale_home)) => return vec![codewhale_home.join("config.toml")],
+    match coding_assistant_home_dir() {
+        Ok(Some(coding_assistant_home)) => return vec![coding_assistant_home.join("config.toml")],
         Ok(None) => {}
         Err(error) => {
             tracing::error!(
                 error = %error,
-                "invalid Codewhale home override; refusing workspace-trust fallback"
+                "invalid Coding Assistant home override; refusing workspace-trust fallback"
             );
             return Vec::new();
         }
     }
 
-    let Some(home) = codewhale_paths::user_home() else {
+    let Some(home) = coding_assistant_paths::user_home() else {
         return Vec::new();
     };
     vec![
-        home.join(".codewhale").join("config.toml"),
+        home.join(".coding-assistant").join("config.toml"),
         home.join(".deepseek").join("config.toml"),
     ]
 }
@@ -8155,7 +8156,7 @@ pub fn resolve_load_config_path(path: Option<PathBuf>) -> Result<Option<PathBuf>
 
 /// Create an inspectable config file on first interactive launch.
 ///
-/// The file intentionally omits `api_key`; onboarding or `codewhale auth set`
+/// The file intentionally omits `api_key`; onboarding or `coding-assistant auth set`
 /// writes that field after the user supplies a key.
 pub fn ensure_config_file_exists(path: Option<PathBuf>) -> Result<Option<PathBuf>> {
     let config_path = match path {
@@ -8168,9 +8169,9 @@ pub fn ensure_config_file_exists(path: Option<PathBuf>) -> Result<Option<PathBuf
 
     ensure_parent_dir(&config_path)?;
     let content = format!(
-        r#"# codewhale Configuration
+        r#"# coding-assistant Configuration
 # Get your API key from https://platform.deepseek.com
-# Save it with: codewhale auth set --provider deepseek
+# Save it with: coding-assistant auth set --provider deepseek
 
 # Base URL (default: https://api.deepseek.com/beta)
 # Set https://api.deepseek.com to opt out of beta features.
@@ -8188,7 +8189,7 @@ reasoning_effort = "auto"
 [update]
 check_for_updates = true
 # check_interval_hours = 1
-# update_uri = "https://internal.mirror.example/codewhale/releases/latest"
+# update_uri = "https://internal.mirror.example/coding-assistant/releases/latest"
 "#
     );
     write_config_file_secure(&config_path, &content)
@@ -8198,11 +8199,11 @@ check_for_updates = true
 
 // === Environment Overrides ===
 
-/// Read the `CODEWHALE_BASE_URL` env var that the CLI dispatcher forwards from
+/// Read the `CODING_ASSISTANT_BASE_URL` env var that the CLI dispatcher forwards from
 /// `--base-url`, or the user-set legacy `DEEPSEEK_BASE_URL` alias.  Returns `None` when the var is
 /// absent or empty so that provider-specific defaults still apply.
 fn env_base_url_override() -> Option<String> {
-    codewhale_env_var("CODEWHALE_BASE_URL", "DEEPSEEK_BASE_URL")
+    coding_assistant_env_var("CODING_ASSISTANT_BASE_URL", "DEEPSEEK_BASE_URL")
         .ok()
         .filter(|v| !v.trim().is_empty())
 }
@@ -8273,7 +8274,7 @@ fn provider_env_base_url_override(provider: ProviderKind) -> Option<String> {
         ProviderKind::Zenmux => &["ZENMUX_BASE_URL"],
         ProviderKind::Csdn => &["CSDN_BASE_URL"],
         ProviderKind::Concentrate => &["CONCENTRATE_BASE_URL"],
-        ProviderKind::Codewhale => &["CODEWHALE_API_BASE"],
+        ProviderKind::CodingAssistant => &["CODING_ASSISTANT_API_BASE"],
         ProviderKind::ModelstudioTokenPlan | ProviderKind::ModelstudioTokenPlanAnthropic => {
             &["MODELSTUDIO_TOKEN_PLAN_BASE_URL"]
         }
@@ -8298,28 +8299,28 @@ fn provider_env_base_url_override(provider: ProviderKind) -> Option<String> {
         | ProviderKind::LongCat
         | ProviderKind::Custom => &[],
     };
-    // `CODEWHALE_API_BASE` carries a `cwc_key_…` bearer, which has no replay
+    // `CODING_ASSISTANT_API_BASE` carries a `cwc_key_…` bearer, which has no replay
     // protection, so it is a trust boundary rather than a plain string: an
     // origin the account surface would refuse is dropped here instead of
     // becoming a route, and the workspace-wide insecure-HTTP escape hatch
     // deliberately does not reopen it.
-    if provider == ProviderKind::Codewhale {
+    if provider == ProviderKind::CodingAssistant {
         return first_nonempty_env(names)
             .as_deref()
-            .and_then(codewhale_config::provider::codewhale_api_base);
+            .and_then(coding_assistant_config::provider::coding_assistant_api_base);
     }
     first_nonempty_env(names)
 }
 
-/// Resolve an env var, preferring the `CODEWHALE_*` form over the
+/// Resolve an env var, preferring the `CODING_ASSISTANT_*` form over the
 /// legacy `DEEPSEEK_*` form. Empty values are ignored so a blank shell export
 /// does not erase configured provider settings.
-fn codewhale_env_var(
-    codewhale_name: &str,
+fn coding_assistant_env_var(
+    coding_assistant_name: &str,
     legacy_name: &str,
 ) -> Result<String, std::env::VarError> {
     let read = || {
-        std::env::var(codewhale_name)
+        std::env::var(coding_assistant_name)
             .ok()
             .filter(|value| !value.trim().is_empty())
             .or_else(|| {
@@ -8360,7 +8361,7 @@ fn parse_env_bool(value: &str) -> bool {
 }
 
 fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPolicy) {
-    if let Ok(value) = codewhale_env_var("CODEWHALE_PROVIDER", "DEEPSEEK_PROVIDER") {
+    if let Ok(value) = coding_assistant_env_var("CODING_ASSISTANT_PROVIDER", "DEEPSEEK_PROVIDER") {
         config.provider = Some(value);
         config.route_provenance.provider_from_env = true;
         config.route_provenance.provider_from_saved_selection = false;
@@ -8401,7 +8402,7 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
                     && first_nonempty_env(&["OLLAMA_BASE_URL"]).is_some());
             let changes_root_authority = active_base_url_from_env
                 || (policy.permits_secret_bearing_values()
-                    && std::env::var("CODEWHALE_HTTP_HEADERS")
+                    && std::env::var("CODING_ASSISTANT_HTTP_HEADERS")
                         .or_else(|_| std::env::var("DEEPSEEK_HTTP_HEADERS"))
                         .is_ok());
             if identity.legacy_root_custom_generation.is_some() && changes_root_authority {
@@ -8434,7 +8435,7 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             base_url_env_receipt =
                 BaseUrlEnvReceipt::Route(active_provider, identity.key.to_string());
         }
-        if let Ok(value) = codewhale_env_var("CODEWHALE_BASE_URL", "DEEPSEEK_BASE_URL")
+        if let Ok(value) = coding_assistant_env_var("CODING_ASSISTANT_BASE_URL", "DEEPSEEK_BASE_URL")
             && let Ok(entry) = config.provider_config_for_mut(&identity)
         {
             entry.base_url = Some(value);
@@ -8643,7 +8644,7 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             entry.base_url = Some(value);
         }
         if policy.permits_secret_bearing_values()
-            && let Ok(value) = std::env::var("CODEWHALE_HTTP_HEADERS")
+            && let Ok(value) = std::env::var("CODING_ASSISTANT_HTTP_HEADERS")
                 .or_else(|_| std::env::var("DEEPSEEK_HTTP_HEADERS"))
             && let Ok(headers) = parse_http_headers(&value)
             && !headers.is_empty()
@@ -8958,7 +8959,7 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
                 .unwrap();
             config.environment_model_applied = true;
         }
-        if let Some(value) = codewhale_env_var("CODEWHALE_MODEL", "DEEPSEEK_MODEL")
+        if let Some(value) = coding_assistant_env_var("CODING_ASSISTANT_MODEL", "DEEPSEEK_MODEL")
             .ok()
             .or_else(|| {
                 std::env::var("DEEPSEEK_DEFAULT_TEXT_MODEL")
@@ -8979,11 +8980,11 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
         }
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_SKILLS_DIR").or_else(|_| std::env::var("DEEPSEEK_SKILLS_DIR"))
+        std::env::var("CODING_ASSISTANT_SKILLS_DIR").or_else(|_| std::env::var("DEEPSEEK_SKILLS_DIR"))
     {
         config.skills_dir = Some(value);
     }
-    if let Some((name, value)) = ["CODEWHALE_MCP_CONFIG", "DEEPSEEK_MCP_CONFIG"]
+    if let Some((name, value)) = ["CODING_ASSISTANT_MCP_CONFIG", "DEEPSEEK_MCP_CONFIG"]
         .into_iter()
         .find_map(|name| std::env::var(name).ok().map(|value| (name, value)))
     {
@@ -8994,12 +8995,12 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
         );
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_MEMORY_PATH").or_else(|_| std::env::var("DEEPSEEK_MEMORY_PATH"))
+        std::env::var("CODING_ASSISTANT_MEMORY_PATH").or_else(|_| std::env::var("DEEPSEEK_MEMORY_PATH"))
     {
         config.memory_path = Some(value);
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_MEMORY").or_else(|_| std::env::var("DEEPSEEK_MEMORY"))
+        std::env::var("CODING_ASSISTANT_MEMORY").or_else(|_| std::env::var("DEEPSEEK_MEMORY"))
     {
         let on = matches!(
             value.trim().to_ascii_lowercase().as_str(),
@@ -9011,26 +9012,26 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             .enabled = Some(on);
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_ALLOW_SHELL").or_else(|_| std::env::var("DEEPSEEK_ALLOW_SHELL"))
+        std::env::var("CODING_ASSISTANT_ALLOW_SHELL").or_else(|_| std::env::var("DEEPSEEK_ALLOW_SHELL"))
     {
         config.allow_shell = Some(parse_env_bool(&value));
     }
-    if let Ok(value) = std::env::var("CODEWHALE_APPROVAL_POLICY")
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_APPROVAL_POLICY")
         .or_else(|_| std::env::var("DEEPSEEK_APPROVAL_POLICY"))
     {
         config.approval_policy = Some(value);
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_SANDBOX_MODE").or_else(|_| std::env::var("DEEPSEEK_SANDBOX_MODE"))
+        std::env::var("CODING_ASSISTANT_SANDBOX_MODE").or_else(|_| std::env::var("DEEPSEEK_SANDBOX_MODE"))
     {
         config.sandbox_mode = Some(value);
     }
-    if let Ok(value) = std::env::var("CODEWHALE_SANDBOX_NETWORK_ACCESS")
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_SANDBOX_NETWORK_ACCESS")
         .or_else(|_| std::env::var("DEEPSEEK_SANDBOX_NETWORK_ACCESS"))
     {
         config.sandbox_network_access = Some(parse_env_bool(&value));
     }
-    if let Ok(value) = std::env::var("CODEWHALE_PROJECT_INSTRUCTION_IMPORTS") {
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_PROJECT_INSTRUCTION_IMPORTS") {
         config.project_instruction_imports = value
             .split(',')
             .map(str::trim)
@@ -9038,24 +9039,24 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             .map(str::to_string)
             .collect();
     }
-    // `DEEPSEEK_YOLO` is a read-only deprecated alias of `CODEWHALE_YOLO`
-    // (removable in 0.10 per issue #5443); `CODEWHALE_YOLO` wins when both
+    // `DEEPSEEK_YOLO` is a read-only deprecated alias of `CODING_ASSISTANT_YOLO`
+    // (removable in 0.10 per issue #5443); `CODING_ASSISTANT_YOLO` wins when both
     // are set.
-    if let Ok(value) = std::env::var("CODEWHALE_YOLO").or_else(|_| std::env::var("DEEPSEEK_YOLO")) {
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_YOLO").or_else(|_| std::env::var("DEEPSEEK_YOLO")) {
         config.yolo = Some(parse_env_bool(&value));
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_VERBOSITY").or_else(|_| std::env::var("DEEPSEEK_VERBOSITY"))
+        std::env::var("CODING_ASSISTANT_VERBOSITY").or_else(|_| std::env::var("DEEPSEEK_VERBOSITY"))
     {
         config.verbosity = Some(value);
     }
-    if let Ok(value) = std::env::var("CODEWHALE_SANDBOX_BACKEND")
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_SANDBOX_BACKEND")
         .or_else(|_| std::env::var("DEEPSEEK_SANDBOX_BACKEND"))
     {
         config.sandbox_backend = Some(value);
     }
-    if let Ok(value) = codewhale_env_var("CODEWHALE_PREFER_BWRAP", "DEEPSEEK_PREFER_BWRAP") {
-        let primary_is_set = std::env::var("CODEWHALE_PREFER_BWRAP")
+    if let Ok(value) = coding_assistant_env_var("CODING_ASSISTANT_PREFER_BWRAP", "DEEPSEEK_PREFER_BWRAP") {
+        let primary_is_set = std::env::var("CODING_ASSISTANT_PREFER_BWRAP")
             .ok()
             .is_some_and(|value| !value.trim().is_empty());
         let legacy_is_set = std::env::var("DEEPSEEK_PREFER_BWRAP")
@@ -9063,24 +9064,24 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             .is_some_and(|value| !value.trim().is_empty());
         if !primary_is_set && legacy_is_set {
             tracing::warn!(
-                "DEEPSEEK_PREFER_BWRAP is deprecated; use CODEWHALE_PREFER_BWRAP (the legacy alias is removed in 0.10.0)"
+                "DEEPSEEK_PREFER_BWRAP is deprecated; use CODING_ASSISTANT_PREFER_BWRAP (the legacy alias is removed in 0.10.0)"
             );
         }
         config.prefer_bwrap = Some(parse_env_bool(&value));
     }
     if let Ok(value) =
-        std::env::var("CODEWHALE_SANDBOX_URL").or_else(|_| std::env::var("DEEPSEEK_SANDBOX_URL"))
+        std::env::var("CODING_ASSISTANT_SANDBOX_URL").or_else(|_| std::env::var("DEEPSEEK_SANDBOX_URL"))
     {
         config.sandbox_url = Some(value);
     }
     if policy.permits_secret_bearing_values()
-        && let Ok(value) = std::env::var("CODEWHALE_SANDBOX_API_KEY")
+        && let Ok(value) = std::env::var("CODING_ASSISTANT_SANDBOX_API_KEY")
             .or_else(|_| std::env::var("DEEPSEEK_SANDBOX_API_KEY"))
     {
         config.sandbox_api_key = Some(value);
     }
-    if let Ok(value) = codewhale_env_var(
-        "CODEWHALE_MANAGED_CONFIG_PATH",
+    if let Ok(value) = coding_assistant_env_var(
+        "CODING_ASSISTANT_MANAGED_CONFIG_PATH",
         "DEEPSEEK_MANAGED_CONFIG_PATH",
     ) {
         config.managed_config_path = Some(value);
@@ -9093,18 +9094,18 @@ fn apply_env_overrides_unlocked(config: &mut Config, policy: ConfigEnvironmentPo
             .get_or_insert_with(SearchConfig::default)
             .api_key = Some(value);
     }
-    if let Ok(value) = codewhale_env_var("CODEWHALE_SEARCH_BASE_URL", "DEEPSEEK_SEARCH_BASE_URL") {
+    if let Ok(value) = coding_assistant_env_var("CODING_ASSISTANT_SEARCH_BASE_URL", "DEEPSEEK_SEARCH_BASE_URL") {
         config
             .search
             .get_or_insert_with(SearchConfig::default)
             .base_url = Some(value);
     }
-    if let Ok(value) = std::env::var("CODEWHALE_REQUIREMENTS_PATH")
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_REQUIREMENTS_PATH")
         .or_else(|_| std::env::var("DEEPSEEK_REQUIREMENTS_PATH"))
     {
         config.requirements_path = Some(value);
     }
-    if let Ok(value) = std::env::var("CODEWHALE_MAX_SUBAGENTS")
+    if let Ok(value) = std::env::var("CODING_ASSISTANT_MAX_SUBAGENTS")
         .or_else(|_| std::env::var("DEEPSEEK_MAX_SUBAGENTS"))
         && let Ok(parsed) = value.trim().parse::<usize>()
     {
@@ -9127,7 +9128,7 @@ fn normalize_model_config(config: &mut Config) {
     let provider = identity.provider;
     let base_url = config.active_route_base_url();
     let mut declared = Vec::new();
-    for row in codewhale_config::descriptors::provider_compatibility() {
+    for row in coding_assistant_config::descriptors::provider_compatibility() {
         let Ok(candidate) = config.resolve_persisted_provider_identity(Some(row.id), Some(row.id))
         else {
             continue;
@@ -9161,7 +9162,7 @@ fn normalize_model_config(config: &mut Config) {
             .map(str::to_ascii_lowercase)
             .filter(|model| deepseek_alias_deprecation(model).is_some())
             .filter(|model| {
-                codewhale_config::route::resolve_model(provider, model, Some(&base_url))
+                coding_assistant_config::route::resolve_model(provider, model, Some(&base_url))
                     .is_ok_and(|resolved| resolved.wire_id != model.as_str())
             })
     } else {
@@ -9181,9 +9182,9 @@ fn normalize_model_config(config: &mut Config) {
 
     if let Some(model) = config.default_text_model.as_deref()
         && !is_declared(identity.key.as_str(), model)
-        && !codewhale_config::descriptors::provider_passes_model_through(provider)
+        && !coding_assistant_config::descriptors::provider_passes_model_through(provider)
         && !config.active_provider_preserves_custom_base_url_model()
-        && let Ok(resolved) = codewhale_config::route::resolve_model(provider, model, None)
+        && let Ok(resolved) = coding_assistant_config::route::resolve_model(provider, model, None)
     {
         config.default_text_model = Some(resolved.wire_id);
     }
@@ -9193,15 +9194,15 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Deepseek, &providers.deepseek)
             && !is_declared(ProviderKind::Deepseek.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Deepseek, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Deepseek, model, None)
         {
             providers.deepseek.model = Some(resolved.wire_id);
         }
         if let Some(model) = providers.deepseek_cn.model.as_deref()
             && !provider_entry_uses_custom_base_url(ProviderKind::Deepseek, &providers.deepseek_cn)
-            && !is_declared(codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id, model)
+            && !is_declared(coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id, model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Deepseek, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Deepseek, model, None)
         {
             providers.deepseek_cn.model = Some(resolved.wire_id);
         }
@@ -9212,7 +9213,7 @@ fn normalize_model_config(config: &mut Config) {
             )
             && !is_declared(ProviderKind::DeepseekAnthropic.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::DeepseekAnthropic, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::DeepseekAnthropic, model, None)
         {
             providers.deepseek_anthropic.model = Some(resolved.wire_id);
         }
@@ -9220,7 +9221,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::NvidiaNim, &providers.nvidia_nim)
             && !is_declared(ProviderKind::NvidiaNim.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::NvidiaNim, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::NvidiaNim, model, None)
         {
             providers.nvidia_nim.model = Some(resolved.wire_id);
         }
@@ -9228,7 +9229,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Openrouter, &providers.openrouter)
             && !is_declared(ProviderKind::Openrouter.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Openrouter, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Openrouter, model, None)
         {
             providers.openrouter.model = Some(resolved.wire_id);
         }
@@ -9236,7 +9237,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Novita, &providers.novita)
             && !is_declared(ProviderKind::Novita.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Novita, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Novita, model, None)
         {
             providers.novita.model = Some(resolved.wire_id);
         }
@@ -9244,7 +9245,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Fireworks, &providers.fireworks)
             && !is_declared(ProviderKind::Fireworks.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Fireworks, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Fireworks, model, None)
         {
             providers.fireworks.model = Some(resolved.wire_id);
         }
@@ -9255,7 +9256,7 @@ fn normalize_model_config(config: &mut Config) {
             )
             && !is_declared(ProviderKind::Siliconflow.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Siliconflow, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Siliconflow, model, None)
         {
             providers.siliconflow.model = Some(resolved.wire_id);
         }
@@ -9266,7 +9267,7 @@ fn normalize_model_config(config: &mut Config) {
             )
             && !is_declared(ProviderKind::SiliconflowCN.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::SiliconflowCN, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::SiliconflowCN, model, None)
         {
             providers.siliconflow_cn.model = Some(resolved.wire_id);
         }
@@ -9274,7 +9275,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Moonshot, &providers.moonshot)
             && !is_declared(ProviderKind::Moonshot.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Moonshot, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Moonshot, model, None)
         {
             providers.moonshot.model = Some(resolved.wire_id);
         }
@@ -9282,7 +9283,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Sglang, &providers.sglang)
             && !is_declared(ProviderKind::Sglang.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Sglang, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Sglang, model, None)
         {
             providers.sglang.model = Some(resolved.wire_id);
         }
@@ -9290,7 +9291,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Vllm, &providers.vllm)
             && !is_declared(ProviderKind::Vllm.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Vllm, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Vllm, model, None)
         {
             providers.vllm.model = Some(resolved.wire_id);
         }
@@ -9298,7 +9299,7 @@ fn normalize_model_config(config: &mut Config) {
             && !provider_entry_uses_custom_base_url(ProviderKind::Deepinfra, &providers.deepinfra)
             && !is_declared(ProviderKind::Deepinfra.as_str(), model)
             && let Ok(resolved) =
-                codewhale_config::route::resolve_model(ProviderKind::Deepinfra, model, None)
+                coding_assistant_config::route::resolve_model(ProviderKind::Deepinfra, model, None)
         {
             providers.deepinfra.model = Some(resolved.wire_id);
         }
@@ -9363,7 +9364,7 @@ fn xiaomi_mimo_env_api_key_for_runtime(
 }
 
 fn wire_config_prefers_anthropic(wire: Option<&str>) -> bool {
-    codewhale_config::provider::wire_dialect_prefers_anthropic(wire)
+    coding_assistant_config::provider::wire_dialect_prefers_anthropic(wire)
 }
 
 fn modelstudio_mode_is_coding_plan(provider: ProviderKind, mode: Option<&str>) -> bool {
@@ -9443,7 +9444,7 @@ fn xiaomi_mimo_base_url_is_pay_as_you_go(base_url: &str) -> bool {
 }
 
 fn base_url_is_custom_for_provider(provider: ProviderKind, base_url: &str) -> bool {
-    codewhale_config::provider_preserves_custom_base_url_model(provider, base_url)
+    coding_assistant_config::provider_preserves_custom_base_url_model(provider, base_url)
 }
 
 /// Whether this concrete route is a self-hosted endpoint whose credentials
@@ -9468,8 +9469,8 @@ pub fn provider_route_is_keyless_self_hosted(provider: ProviderKind, base_url: &
 /// route-specific K3 capability and request shaping are not safe for arbitrary
 /// Kimi-hosted paths.
 pub fn moonshot_base_url_is_exact_kimi_code(base_url: &str) -> bool {
-    codewhale_config::provider::is_exact_kimi_code_route(
-        codewhale_config::ProviderKind::Moonshot,
+    coding_assistant_config::provider::is_exact_kimi_code_route(
+        coding_assistant_config::ProviderKind::Moonshot,
         base_url,
     )
 }
@@ -9478,8 +9479,8 @@ pub fn moonshot_base_url_is_exact_kimi_code(base_url: &str) -> bool {
 /// insignificant trailing slash. Custom gateways must retain their own wire
 /// contract even when they expose a `kimi-k3` model id.
 pub fn moonshot_base_url_is_exact_direct_platform(base_url: &str) -> bool {
-    codewhale_config::provider::is_exact_moonshot_platform_route(
-        codewhale_config::ProviderKind::Moonshot,
+    coding_assistant_config::provider::is_exact_moonshot_platform_route(
+        coding_assistant_config::ProviderKind::Moonshot,
         base_url,
     )
 }
@@ -9576,8 +9577,8 @@ pub fn is_kimi_k31_on_direct_platform_route(
 #[must_use]
 pub fn is_exact_zai_chat_route(provider: ProviderKind, base_url: &str) -> bool {
     provider == ProviderKind::Zai
-        && codewhale_config::provider::is_exact_zai_chat_route(
-            codewhale_config::ProviderKind::Zai,
+        && coding_assistant_config::provider::is_exact_zai_chat_route(
+            coding_assistant_config::ProviderKind::Zai,
             base_url,
         )
 }
@@ -9656,11 +9657,11 @@ pub fn is_exact_known_zai_reasoning_route(
 /// `.io` and `.com` hosts are first-party; anything else is a gateway.
 #[must_use]
 pub fn minimax_base_url_is_supported_direct(base_url: &str) -> bool {
-    codewhale_config::provider::is_exact_minimax_chat_route(
-        codewhale_config::ProviderKind::Minimax,
+    coding_assistant_config::provider::is_exact_minimax_chat_route(
+        coding_assistant_config::ProviderKind::Minimax,
         base_url,
-    ) || codewhale_config::provider::is_exact_minimax_anthropic_route(
-        codewhale_config::ProviderKind::MinimaxAnthropic,
+    ) || coding_assistant_config::provider::is_exact_minimax_anthropic_route(
+        coding_assistant_config::ProviderKind::MinimaxAnthropic,
         base_url,
     )
 }
@@ -9671,8 +9672,8 @@ pub fn minimax_base_url_is_supported_direct(base_url: &str) -> bool {
 #[must_use]
 pub fn is_exact_minimax_m3_route(provider: ProviderKind, base_url: &str, model: &str) -> bool {
     provider == ProviderKind::Minimax
-        && codewhale_config::provider::is_exact_minimax_chat_route(
-            codewhale_config::ProviderKind::Minimax,
+        && coding_assistant_config::provider::is_exact_minimax_chat_route(
+            coding_assistant_config::ProviderKind::Minimax,
             base_url,
         )
         && model.trim().eq_ignore_ascii_case(DEFAULT_MINIMAX_MODEL)
@@ -9688,8 +9689,8 @@ pub fn is_exact_minimax_anthropic_m3_route(
     model: &str,
 ) -> bool {
     provider == ProviderKind::MinimaxAnthropic
-        && codewhale_config::provider::is_exact_minimax_anthropic_route(
-            codewhale_config::ProviderKind::MinimaxAnthropic,
+        && coding_assistant_config::provider::is_exact_minimax_anthropic_route(
+            coding_assistant_config::ProviderKind::MinimaxAnthropic,
             base_url,
         )
         && model.trim().eq_ignore_ascii_case(DEFAULT_MINIMAX_MODEL)
@@ -9735,8 +9736,8 @@ pub fn is_kimi_code_membership_model(model: &str) -> bool {
 /// advice is conditional prose: producing an error must not inspect PATH or
 /// another application's credential file on the runtime thread.
 fn deepseek_missing_key_message() -> &'static str {
-    "DeepSeek API key not found. Run `codewhale auth set --provider deepseek` or `codewhale login`.\n\
-     Or export DEEPSEEK_API_KEY=<your-key> (or grant DeepSeek Harness access with `codewhale auth external-consent --provider deepseek --mode read-only`)."
+    "DeepSeek API key not found. Run `coding-assistant auth set --provider deepseek` or `coding-assistant login`.\n\
+     Or export DEEPSEEK_API_KEY=<your-key> (or grant DeepSeek Harness access with `coding-assistant auth external-consent --provider deepseek --mode read-only`)."
 }
 
 /// The Moonshot direct-platform roster, as one fact. Mirror of
@@ -9750,7 +9751,7 @@ pub const MOONSHOT_DIRECT_PLATFORM_MODELS: [&str; 3] = [
 pub(crate) const KIMI_CODE_CLAUDE_ALIAS_GUIDANCE: &str = "Kimi Code model `k3[1m]` is a Claude Code environment convention, not an API model id. Use model = \"k3\". If your Kimi Code plan includes 1M context, also set context_window = 1048576; otherwise keep the 262144 safe default.";
 
 /// Configuration errors whose text is safe to show in diagnostics such as
-/// `codewhale doctor`. Everything else stays suppressed there because parse
+/// `coding-assistant doctor`. Everything else stays suppressed there because parse
 /// errors and credential fields can echo secret material.
 #[derive(Debug, thiserror::Error)]
 pub enum SafeConfigDiagnostic {
@@ -9763,7 +9764,7 @@ pub enum SafeConfigDiagnostic {
     InvalidValue {
         message: String,
         shareable: String,
-        /// A `codewhale config set <key> <valid>` command, when one fixes it.
+        /// A `coding-assistant config set <key> <valid>` command, when one fixes it.
         fix: Option<String>,
     },
 }
@@ -9777,14 +9778,14 @@ impl SafeConfigDiagnostic {
         }
     }
 
-    /// The diagnostic text for reports such as `codewhale doctor`, without
+    /// The diagnostic text for reports such as `coding-assistant doctor`, without
     /// the rejected value and redacted defensively.
     pub fn display_message(&self) -> String {
         let text = match self {
             Self::KimiCodeClaudeAlias => self.to_string(),
             Self::InvalidValue { shareable, .. } => shareable.clone(),
         };
-        codewhale_sanitize::redact::redact_secrets(&text)
+        coding_assistant_sanitize::redact::redact_secrets(&text)
     }
 
     pub fn fix(&self) -> Option<&str> {
@@ -9810,7 +9811,7 @@ fn user_config_fix(key: &str, valid: &str, env_var: Option<&str>) -> String {
         Some((table, field)) => {
             format!("set {field} = \"{valid}\" in the [{table}] table of config.toml")
         }
-        None => format!("codewhale config set {key} {valid}"),
+        None => format!("coding-assistant config set {key} {valid}"),
     };
     let layers = match env_var {
         Some(env_var) => format!("{env_var}, a profile, or managed config"),
@@ -9827,7 +9828,7 @@ fn invalid_provider_diagnostic(provider: &str) -> SafeConfigDiagnostic {
         user_config_fix(
             "provider",
             ProviderKind::Deepseek.as_str(),
-            Some("CODEWHALE_PROVIDER"),
+            Some("CODING_ASSISTANT_PROVIDER"),
         ),
     )
 }
@@ -9908,15 +9909,15 @@ pub fn moonshot_k3_route_display_name(base_url: &str, model: &str) -> Option<&'s
 /// Credential help for a concrete provider route.
 ///
 /// `ProviderKind::Moonshot` intentionally retains its generic direct-API
-/// metadata in `codewhale-config`: that remains correct for Moonshot's own
+/// metadata in `coding-assistant-config`: that remains correct for Moonshot's own
 /// platform route. The Kimi Code membership endpoint is a distinct route and
 /// must not send its users to the generic API console or imply CLI credential
 /// import support.
 pub fn credential_help_for_provider_route(
     provider: ProviderKind,
     base_url: &str,
-) -> codewhale_config::provider::CredentialHelp {
-    codewhale_config::provider::credential_help_for_route(provider, base_url)
+) -> coding_assistant_config::provider::CredentialHelp {
+    coding_assistant_config::provider::credential_help_for_route(provider, base_url)
 }
 
 pub fn provider_config_uses_kimi_imported_token(config: &ProviderConfig) -> bool {
@@ -9926,7 +9927,7 @@ pub fn provider_config_uses_kimi_imported_token(config: &ProviderConfig) -> bool
         .is_some_and(auth_mode_uses_kimi_imported_token)
 }
 
-use codewhale_config::{
+use coding_assistant_config::{
     auth_mode_disables_api_key, auth_mode_requires_api_key, auth_mode_uses_kimi_imported_token,
 };
 
@@ -10258,7 +10259,7 @@ fn merge_config(base: Config, override_cfg: Config) -> Config {
         extension_host: override_cfg.extension_host.or(base.extension_host),
         plugins: override_cfg.plugins.or(base.plugins),
         notifications: override_cfg.notifications.or(base.notifications),
-        voice: codewhale_config::voice::VoiceConfig::layer(base.voice, override_cfg.voice),
+        voice: coding_assistant_config::voice::VoiceConfig::layer(base.voice, override_cfg.voice),
         approval: override_cfg.approval.or(base.approval),
         network: override_cfg.network.or(base.network),
         network_layer_is_managed: override_cfg.network_layer_is_managed
@@ -10335,7 +10336,7 @@ fn load_sibling_exec_policy_engine(config_path: Option<&Path>) -> Result<ExecPol
     let Some(config_path) = config_path else {
         return Ok(ExecPolicyEngine::new(Vec::new(), Vec::new()));
     };
-    let permissions_path = codewhale_config::permissions_path_for_config_path(config_path);
+    let permissions_path = coding_assistant_config::permissions_path_for_config_path(config_path);
     if !permissions_path.exists() {
         return Ok(ExecPolicyEngine::new(Vec::new(), Vec::new()));
     }
@@ -10346,18 +10347,18 @@ fn load_sibling_exec_policy_engine(config_path: Option<&Path>) -> Result<ExecPol
             permissions_path.display()
         )
     })?;
-    let permissions: codewhale_config::PermissionsToml = toml::from_str(&raw).map_err(|err| {
+    let permissions: coding_assistant_config::PermissionsToml = toml::from_str(&raw).map_err(|err| {
         format_config_parse_error(
             &format!(
                 "Failed to parse permissions file {}",
-                codewhale_config::quote_os_path(&permissions_path)
+                coding_assistant_config::quote_os_path(&permissions_path)
             ),
             &raw,
             &err,
             false,
         )
     })?;
-    let _ = codewhale_config::collect_unreachable_rule_warnings(&permissions_path, &permissions);
+    let _ = coding_assistant_config::collect_unreachable_rule_warnings(&permissions_path, &permissions);
     if permissions.is_empty() {
         Ok(ExecPolicyEngine::new(Vec::new(), Vec::new()))
     } else {
@@ -10394,9 +10395,9 @@ fn merge_skills_config(
             max_install_size_bytes: override_cfg
                 .max_install_size_bytes
                 .or(base.max_install_size_bytes),
-            scan_codewhale_only: override_cfg
-                .scan_codewhale_only
-                .or(base.scan_codewhale_only),
+            scan_coding_assistant_only: override_cfg
+                .scan_coding_assistant_only
+                .or(base.scan_coding_assistant_only),
             flat_workspace_root: override_cfg
                 .flat_workspace_root
                 .or(base.flat_workspace_root),
@@ -10525,7 +10526,7 @@ fn merge_providers(
             zenmux: merge_provider_config(base.zenmux, override_cfg.zenmux),
             csdn: merge_provider_config(base.csdn, override_cfg.csdn),
             concentrate: merge_provider_config(base.concentrate, override_cfg.concentrate),
-            codewhale: merge_provider_config(base.codewhale, override_cfg.codewhale),
+            coding_assistant: merge_provider_config(base.coding_assistant, override_cfg.coding_assistant),
             modelstudio_token_plan: merge_provider_config(
                 base.modelstudio_token_plan,
                 override_cfg.modelstudio_token_plan,
@@ -10554,7 +10555,7 @@ fn load_single_config_file(path: &Path) -> Result<Config> {
         format_config_parse_error(
             &format!(
                 "Failed to parse config file {}",
-                codewhale_config::quote_os_path(path)
+                coding_assistant_config::quote_os_path(path)
             ),
             &contents,
             &err,
@@ -10630,9 +10631,9 @@ impl Config {
         };
         let mut providers = toml::Table::new();
         if let Some(configured) = self.providers.as_ref() {
-            for row in codewhale_config::descriptors::provider_compatibility() {
+            for row in coding_assistant_config::descriptors::provider_compatibility() {
                 if let Some(entry) =
-                    codewhale_config::provider_config_table!(@read configured, row.id)
+                    coding_assistant_config::provider_config_table!(@read configured, row.id)
                 {
                     providers.insert(row.config_key.to_string(), Value::Table(entry_table(entry)));
                 }
@@ -10650,7 +10651,7 @@ impl Config {
             root.insert("vision_model".into(), Value::Table(table));
         }
 
-        self.legacy_root = codewhale_config::legacy_root::apply_to_table(&mut root);
+        self.legacy_root = coding_assistant_config::legacy_root::apply_to_table(&mut root);
 
         if let Some(provider) = root.get("provider").and_then(Value::as_str) {
             self.provider = Some(provider.to_string());
@@ -10670,13 +10671,13 @@ impl Config {
             let Some(table) = table.as_table() else {
                 continue;
             };
-            let entry = if let Some(row) = codewhale_config::descriptors::provider_compatibility()
+            let entry = if let Some(row) = coding_assistant_config::descriptors::provider_compatibility()
                 .iter()
                 .find(|row| row.config_key == key && row.kind != ProviderKind::Custom)
             {
                 let configured = self.providers.get_or_insert_with(ProvidersConfig::default);
                 let Some(entry) =
-                    codewhale_config::provider_config_table!(@write configured, row.id)
+                    coding_assistant_config::provider_config_table!(@write configured, row.id)
                 else {
                     continue;
                 };
@@ -10718,7 +10719,7 @@ pub fn parse_config_base_diagnosed(prefix: &str, contents: &str) -> Result<Confi
 /// complete current table generation against the previously captured identity.
 pub fn parse_config_after_locked_migration(
     contents: &str,
-    moved: &codewhale_config::legacy_root::LegacyRootMigration,
+    moved: &coding_assistant_config::legacy_root::LegacyRootMigration,
 ) -> std::result::Result<Config, toml::de::Error> {
     let mut config = parse_config_base(contents)?;
     config.legacy_root.notes.extend(moved.notes.iter().cloned());
@@ -10729,7 +10730,7 @@ pub fn parse_config_after_locked_migration(
 pub fn parse_config_after_locked_migration_diagnosed(
     prefix: &str,
     contents: &str,
-    moved: &codewhale_config::legacy_root::LegacyRootMigration,
+    moved: &coding_assistant_config::legacy_root::LegacyRootMigration,
 ) -> Result<Config> {
     parse_config_after_locked_migration(contents, moved)
         .map_err(|err| format_config_parse_error(prefix, contents, &err, true))
@@ -10739,7 +10740,7 @@ pub fn parse_config_after_locked_migration_diagnosed(
 /// `api_key` move into their `[providers.<name>]` tables first (#6394), so no
 /// reader here ever sees them; this is the only way a `ConfigFile` is parsed.
 fn parse_config_file(contents: &str) -> std::result::Result<ConfigFile, toml::de::Error> {
-    let (text, legacy_root) = codewhale_config::legacy_root::canonicalize_text(contents)?;
+    let (text, legacy_root) = coding_assistant_config::legacy_root::canonicalize_text(contents)?;
     let mut parsed = toml::from_str::<ConfigFile>(&text)?;
     parsed.base.legacy_root = legacy_root.clone();
     parsed.base.bind_legacy_root_custom_generation();
@@ -10748,7 +10749,7 @@ fn parse_config_file(contents: &str) -> std::result::Result<ConfigFile, toml::de
 }
 
 fn raw_toml_key_path(err: &toml::de::Error) -> Option<String> {
-    let location = codewhale_config::toml_error_location(None, err);
+    let location = coding_assistant_config::toml_error_location(None, err);
     location
         .strip_prefix("in `")
         .and_then(|rest| rest.strip_suffix('`'))
@@ -10763,7 +10764,7 @@ fn is_safe_setting_segment(segment: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
         && segment.split(['_', '-']).all(|word| word.len() <= 16)
         && !(segment.len() >= 16 && segment.chars().all(|c| c.is_ascii_hexdigit()))
-        && codewhale_sanitize::redact::redact_secrets(segment) == segment
+        && coding_assistant_sanitize::redact::redact_secrets(segment) == segment
 }
 
 fn is_safe_setting_path(path: &str) -> bool {
@@ -10798,7 +10799,7 @@ fn format_config_parse_error(
     let Ok(raw_table) = toml::from_str::<toml::Table>(contents) else {
         let location = err.span().map_or_else(
             || "position unknown".to_owned(),
-            |span| codewhale_config::masked_toml_location(contents, span.start),
+            |span| coding_assistant_config::masked_toml_location(contents, span.start),
         );
         return anyhow::anyhow!(
             "{prefix}: TOML syntax error; file contents were omitted; {location}"
@@ -10806,7 +10807,7 @@ fn format_config_parse_error(
     };
 
     let (effective_err, table) = if retry_as_config && raw_toml_key_path(err).is_none() {
-        match codewhale_config::legacy_root::canonicalize_text(contents) {
+        match coding_assistant_config::legacy_root::canonicalize_text(contents) {
             Ok((text, _)) => match toml::from_str::<Box<Config>>(&text) {
                 Err(direct_err) => {
                     let table = toml::from_str::<toml::Table>(&text).unwrap_or(raw_table);
@@ -10833,10 +10834,10 @@ fn format_config_parse_error(
     {
         path.push(field);
     }
-    let offset = codewhale_config::toml_field_offset(contents, &path).or_else(|| {
+    let offset = coding_assistant_config::toml_field_offset(contents, &path).or_else(|| {
         let rewritten = retry_as_config
             && matches!(
-                codewhale_config::legacy_root::canonicalize_text(contents),
+                coding_assistant_config::legacy_root::canonicalize_text(contents),
                 Ok((Cow::Owned(_), _))
             );
         (!rewritten)
@@ -10849,7 +10850,7 @@ fn format_config_parse_error(
         |offset| {
             format!(
                 "file contents were omitted; {}",
-                codewhale_config::masked_toml_location(contents, offset)
+                coding_assistant_config::masked_toml_location(contents, offset)
             )
         },
     );
@@ -10886,7 +10887,7 @@ fn format_config_parse_error(
 }
 
 /// Build a one-line warning when top-level-only keys are nested under a section
-/// Codewhale does not define (`[general]` / `[sandbox]`). TOML silently drops
+/// Coding Assistant does not define (`[general]` / `[sandbox]`). TOML silently drops
 /// those keys, so e.g. `[general]\nallow_shell = true` never takes effect and
 /// the shell tools (`exec_shell`, `task_shell_start`, …) are absent from the
 /// catalog with no explanation. Returns `None` when nothing is misplaced.
@@ -10895,7 +10896,7 @@ fn format_config_parse_error(
 /// belong at the top of the file, above any `[section]` header.
 fn warn_on_misplaced_top_level_keys(raw: &str) -> Option<String> {
     let doc = toml::from_str::<toml::Value>(raw).ok()?;
-    // Sections Codewhale does not recognize but users nest settings under.
+    // Sections Coding Assistant does not recognize but users nest settings under.
     const UNKNOWN_SECTIONS: &[&str] = &["general", "sandbox"];
     // Keys that are only ever read from the top level of the config.
     const TOP_LEVEL_KEYS: &[&str] = &[
@@ -10920,7 +10921,7 @@ fn warn_on_misplaced_top_level_keys(raw: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Ignoring {} — Codewhale has no `[general]` or `[sandbox]` section, so these \
+        "Ignoring {} — Coding Assistant has no `[general]` or `[sandbox]` section, so these \
          keys are silently dropped. Move them to the TOP of the config file (above any \
          `[section]` header), e.g. `allow_shell = true`. Until then, shell tools stay \
          disabled. (#2589)",
@@ -10934,8 +10935,8 @@ fn apply_managed_overrides(config: &mut Config) -> Result<()> {
     };
     let mut managed = load_single_config_file(&path).with_context(|| {
         format!(
-            "the managed configuration {} cannot be loaded, and Codewhale does not start without a managed configuration it was told to use",
-            codewhale_config::quote_os_path(&path)
+            "the managed configuration {} cannot be loaded, and Coding Assistant does not start without a managed configuration it was told to use",
+            coding_assistant_config::quote_os_path(&path)
         )
     })?;
     strip_external_credential_consent(&mut managed);
@@ -11007,7 +11008,7 @@ fn apply_managed_overrides(config: &mut Config) -> Result<()> {
         // Record that as an explicit "nobody owns it" rather than clearing the
         // receipt. Clearing it would read as "this config never met the
         // environment layer", which re-enables the generic
-        // `CODEWHALE_BASE_URL` fallback for every route — including pinned
+        // `CODING_ASSISTANT_BASE_URL` fallback for every route — including pinned
         // cross-provider children, which would then borrow an ambient host
         // that managed routing had just taken authority over.
         //
@@ -11047,7 +11048,7 @@ fn apply_managed_overrides(config: &mut Config) -> Result<()> {
     {
         anyhow::bail!(
             "`tool_launcher` in the managed configuration {} needs `sandbox_mode = \"workspace-write\"` or `\"read-only\"` beside it: commands run through the launcher only inside the sandbox",
-            codewhale_config::quote_os_path(&path)
+            coding_assistant_config::quote_os_path(&path)
         );
     }
     *config = merged;
@@ -11060,10 +11061,10 @@ fn managed_tool_launcher(path: &Path) -> Result<Option<Vec<String>>> {
     let Ok(document) = toml::from_str::<toml::Value>(&raw) else {
         return Ok(None);
     };
-    if codewhale_config::tool_launcher_in_profiles(&document) {
+    if coding_assistant_config::tool_launcher_in_profiles(&document) {
         anyhow::bail!(
             "`tool_launcher` in {} belongs at the top level of the managed configuration, not in a profile",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         );
     }
     let Some(value) = document.get("tool_launcher") else {
@@ -11072,7 +11073,7 @@ fn managed_tool_launcher(path: &Path) -> Result<Option<Vec<String>>> {
     if !cfg!(all(target_os = "linux", not(target_env = "ohos"))) {
         anyhow::bail!(
             "`tool_launcher` in {} is supported only on Linux",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         );
     }
     let argv = value
@@ -11091,27 +11092,27 @@ fn managed_tool_launcher(path: &Path) -> Result<Option<Vec<String>>> {
         .ok_or_else(|| {
             anyhow::anyhow!(
                 "`tool_launcher` in {} must be a list of strings whose first entry is an absolute program path",
-                codewhale_config::quote_os_path(path)
+                coding_assistant_config::quote_os_path(path)
             )
         })?;
     if !managed_path_is_named_by_host(path) {
         anyhow::bail!(
-            "`tool_launcher` in {} is not accepted: that file is not CODEWHALE_MANAGED_CONFIG_PATH or the default managed path, and a launcher is read only from one of those",
-            codewhale_config::quote_os_path(path)
+            "`tool_launcher` in {} is not accepted: that file is not CODING_ASSISTANT_MANAGED_CONFIG_PATH or the default managed path, and a launcher is read only from one of those",
+            coding_assistant_config::quote_os_path(path)
         );
     }
     if managed_file_is_replaceable(path) {
         anyhow::bail!(
             "`tool_launcher` in {} is not accepted: the Engine's own user can change that file or its directory, so it is not a managed configuration",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         );
     }
     Ok(Some(argv))
 }
 
 fn managed_path_from_env() -> Option<PathBuf> {
-    codewhale_env_var(
-        "CODEWHALE_MANAGED_CONFIG_PATH",
+    coding_assistant_env_var(
+        "CODING_ASSISTANT_MANAGED_CONFIG_PATH",
         "DEEPSEEK_MANAGED_CONFIG_PATH",
     )
     .ok()
@@ -11138,9 +11139,9 @@ fn managed_config_file(configured: Option<&str>) -> Result<Option<PathBuf>> {
         && default != configured
     {
         anyhow::bail!(
-            "`managed_config_path` names {}, but the default managed configuration {} exists, and a config file cannot replace it; name another managed file with CODEWHALE_MANAGED_CONFIG_PATH instead",
-            codewhale_config::quote_os_path(&configured),
-            codewhale_config::quote_os_path(&default)
+            "`managed_config_path` names {}, but the default managed configuration {} exists, and a config file cannot replace it; name another managed file with CODING_ASSISTANT_MANAGED_CONFIG_PATH instead",
+            coding_assistant_config::quote_os_path(&configured),
+            coding_assistant_config::quote_os_path(&default)
         );
     }
     Ok(Some(configured))
@@ -11150,7 +11151,7 @@ fn managed_route_error(config: &Config, path: &Path, error: String) -> anyhow::E
     let selected = config.provider.as_deref().unwrap_or_default();
     let undeclared = !selected.is_empty()
         && ProviderKind::parse(selected).is_none()
-        && codewhale_config::descriptors::bundled_provider_descriptor(selected).is_none()
+        && coding_assistant_config::descriptors::bundled_provider_descriptor(selected).is_none()
         && config
             .providers
             .as_ref()
@@ -11159,12 +11160,12 @@ fn managed_route_error(config: &Config, path: &Path, error: String) -> anyhow::E
     if undeclared {
         anyhow::anyhow!(
             "provider '{selected}' has no `[providers.{selected}]` table in the configuration, and the managed configuration {} applies: a provider that only a plugin declares cannot be used under a managed configuration. Declare `[providers.{selected}]` in the config file, or select a built-in provider",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         )
     } else {
         anyhow::anyhow!(
             "{error} (while applying the managed configuration {})",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         )
     }
 }
@@ -11238,7 +11239,7 @@ fn strip_external_credential_consent(config: &mut Config) {
     if config.providers.is_none() {
         return;
     }
-    for row in codewhale_config::descriptors::provider_compatibility() {
+    for row in coding_assistant_config::descriptors::provider_compatibility() {
         if row.kind == ProviderKind::Custom {
             continue;
         }
@@ -11250,7 +11251,7 @@ fn strip_external_credential_consent(config: &mut Config) {
             continue;
         };
         if entry.external_credentials.as_ref().is_some_and(|consent| {
-            consent.access != codewhale_config::ExternalCredentialAccess::Disabled
+            consent.access != coding_assistant_config::ExternalCredentialAccess::Disabled
         }) {
             entry.external_credentials = None;
         }
@@ -11261,7 +11262,7 @@ fn strip_external_credential_consent(config: &mut Config) {
                 .external_credentials
                 .as_ref()
                 .is_some_and(|consent| {
-                    consent.access != codewhale_config::ExternalCredentialAccess::Disabled
+                    consent.access != coding_assistant_config::ExternalCredentialAccess::Disabled
                 })
             {
                 provider.external_credentials = None;
@@ -11301,7 +11302,7 @@ fn apply_requirements(config: &mut Config) -> Result<()> {
         format_config_parse_error(
             &format!(
                 "Failed to parse requirements file {}",
-                codewhale_config::quote_os_path(&path)
+                coding_assistant_config::quote_os_path(&path)
             ),
             &contents,
             &err,
@@ -11310,7 +11311,7 @@ fn apply_requirements(config: &mut Config) -> Result<()> {
     })?;
 
     if !requirements.allowed_approval_policies.is_empty() {
-        use codewhale_execpolicy::ApprovalMode;
+        use coding_assistant_execpolicy::ApprovalMode;
 
         let policy = config
             .approval_policy
@@ -11342,7 +11343,7 @@ fn apply_requirements(config: &mut Config) -> Result<()> {
             .as_deref()
             .map(str::to_ascii_lowercase)
             .unwrap_or_else(|| {
-                use codewhale_execpolicy::ApprovalMode;
+                use coding_assistant_execpolicy::ApprovalMode;
 
                 // Sandbox requirements lock approval posture at startup,
                 // excluding saved preferences and every YOLO override.
@@ -11407,7 +11408,7 @@ pub fn ensure_parent_dir(path: &Path) -> Result<()> {
                     perms.set_mode(mode & !0o077);
                     if let Err(err) = fs::set_permissions(parent, perms) {
                         tracing::warn!(
-                            target: "codewhale::config",
+                            target: "coding-assistant::config",
                             path = %parent.display(),
                             error = %err,
                             "could not tighten parent dir permissions; \
@@ -11426,7 +11427,7 @@ pub fn ensure_parent_dir(path: &Path) -> Result<()> {
 /// Write content to a config file with restrictive permissions (owner-only read/write).
 /// On Unix this sets mode 0o600 before writing.
 fn write_config_file_secure(path: &Path, content: &str) -> Result<()> {
-    codewhale_config::create_config_document(path, content)
+    coding_assistant_config::create_config_document(path, content)
 }
 
 /// Where a saved credential ended up. Returned by [`save_api_key`] so
@@ -11436,16 +11437,16 @@ pub enum SavedCredential {
     /// Stored in the durable secret store. The config file contains only
     /// non-secret provider metadata and has any matching plaintext `api_key`
     /// entry removed. The `backend` label is the value of
-    /// [`codewhale_secrets::Secrets::backend_name`] at write time so the toast
+    /// [`coding_assistant_secrets::Secrets::backend_name`] at write time so the toast
     /// text can name the actual backend (`"system keyring"`,
-    /// `"file-based (~/.codewhale/secrets/)"`).
+    /// `"file-based (~/.coding-assistant/secrets/)"`).
     KeyringAndConfigFile {
         /// `Secrets::backend_name()` at write time.
         backend: String,
         /// Absolute path to the credential-free config metadata file.
         path: PathBuf,
     },
-    /// Stored in the Codewhale config file only under `cfg(test)` so unit tests
+    /// Stored in the Coding Assistant config file only under `cfg(test)` so unit tests
     /// without an explicitly isolated secret backend do not pollute the host
     /// credential store. Production save flows never automatically downgrade
     /// a failed secret-store write to plaintext.
@@ -11474,8 +11475,8 @@ impl SavedCredential {
 ///
 /// Credentials are user-global — a key saved while working in one repo must be
 /// visible from every other repo (#5045, #5193). The ambient
-/// `CODEWHALE_CONFIG_PATH`/`DEEPSEEK_CONFIG_PATH` override can point at a
-/// workspace-scoped document (`<repo>/.codewhale/config.toml`, plaintext and
+/// `CODING_ASSISTANT_CONFIG_PATH`/`DEEPSEEK_CONFIG_PATH` override can point at a
+/// workspace-scoped document (`<repo>/.coding-assistant/config.toml`, plaintext and
 /// easy to commit by accident), so credential writes that would land there are
 /// rescoped to the user-global config instead. Non-credential settings keep
 /// the ambient scoping, and callers that pass an explicit config path never
@@ -11483,7 +11484,7 @@ impl SavedCredential {
 /// that kind of explicit opt-in.
 pub fn credential_config_path() -> anyhow::Result<PathBuf> {
     let resolved = try_default_config_path()?;
-    if !codewhale_config::config_path_is_workspace_scoped(&resolved) {
+    if !coding_assistant_config::config_path_is_workspace_scoped(&resolved) {
         return Ok(resolved);
     }
     let global = home_config_path()
@@ -11505,7 +11506,7 @@ pub fn credential_config_path() -> anyhow::Result<PathBuf> {
 /// the key to plaintext `config.toml`.
 ///
 /// Under `cfg(test)` the secret-store path is enabled only when the test sets
-/// both an isolated `CODEWHALE_HOME` and an explicit backend, preventing unit
+/// both an isolated `CODING_ASSISTANT_HOME` and an explicit backend, preventing unit
 /// tests from touching the developer's real credential store.
 pub fn save_api_key(api_key: &str) -> Result<SavedCredential> {
     save_root_api_key_for_secret_slot(api_key, "deepseek", "deepseek")
@@ -11517,7 +11518,7 @@ fn save_root_api_key_for_secret_slot(
     table: &str,
 ) -> Result<SavedCredential> {
     // #6528: strip pasted invisible characters and whitespace in one place.
-    let normalized = codewhale_secrets::normalize_api_key(api_key);
+    let normalized = coding_assistant_secrets::normalize_api_key(api_key);
     let trimmed = normalized.as_str();
     if trimmed.is_empty() {
         anyhow::bail!("Refusing to save an empty API key.");
@@ -11554,7 +11555,7 @@ fn save_root_api_key_for_secret_slot(
                             }
                             return Err(error);
                         }
-                        codewhale_config::scrub_plaintext_api_keys_from_config_backup(&path)?;
+                        coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(&path)?;
                         let backend = secrets.backend_name().to_string();
                         log_sensitive_event(
                             "credential.save",
@@ -11576,7 +11577,7 @@ fn save_root_api_key_for_secret_slot(
     }
 
     let path = save_api_key_to_config_file(trimmed, table)?;
-    codewhale_config::scrub_plaintext_api_keys_from_config_backup(&path)?;
+    coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(&path)?;
     Ok(SavedCredential::ConfigFile(path))
 }
 
@@ -11586,29 +11587,29 @@ fn plaintext_credential_fallback_refused(
     failure: &dyn std::fmt::Display,
 ) -> anyhow::Error {
     anyhow::anyhow!(
-        "Secret storage {operation} failed: {failure}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Codewhale did not change that file.",
-        codewhale_config::quote_os_path(config_path)
+        "Secret storage {operation} failed: {failure}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Coding Assistant did not change that file.",
+        coding_assistant_config::quote_os_path(config_path)
     )
 }
 
 /// The durable secret store for credential saves and logout-time deletes.
 ///
 /// Under `cfg(test)` the store is only exposed when the test set both an
-/// isolated `CODEWHALE_HOME` and an explicit backend, so unit tests can never
+/// isolated `CODING_ASSISTANT_HOME` and an explicit backend, so unit tests can never
 /// touch the developer's real credential store.
 #[cfg(not(any(test, all(feature = "test-thread-scoped-state", debug_assertions))))]
-pub fn credential_secret_store() -> Option<codewhale_secrets::Secrets> {
-    Some(codewhale_secrets::Secrets::auto_detect())
+pub fn credential_secret_store() -> Option<coding_assistant_secrets::Secrets> {
+    Some(coding_assistant_secrets::Secrets::auto_detect())
 }
 
 #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
-pub fn credential_secret_store() -> Option<codewhale_secrets::Secrets> {
-    let isolated_home = codewhale_paths::codewhale_home_is_explicit();
-    let explicit_backend = std::env::var_os("CODEWHALE_SECRET_BACKEND")
+pub fn credential_secret_store() -> Option<coding_assistant_secrets::Secrets> {
+    let isolated_home = coding_assistant_paths::coding_assistant_home_is_explicit();
+    let explicit_backend = std::env::var_os("CODING_ASSISTANT_SECRET_BACKEND")
         .or_else(|| std::env::var_os("DEEPSEEK_SECRET_BACKEND"))
         .is_some_and(|value| !value.is_empty());
     (crate::test_support::state_from_environment() || (isolated_home && explicit_backend))
-        .then(codewhale_secrets::Secrets::auto_detect)
+        .then(coding_assistant_secrets::Secrets::auto_detect)
 }
 
 fn save_root_api_key_metadata_without_plaintext(config_path: &Path, table: &str) -> Result<()> {
@@ -11616,7 +11617,7 @@ fn save_root_api_key_metadata_without_plaintext(config_path: &Path, table: &str)
     crate::config_persistence::mutate_config_document(config_path, |doc| {
         crate::config_persistence::set_document_value(doc, &["auth_mode"], "api_key")?;
         // Saving a key never pins a model (see
-        // `codewhale_config::credentials::prepare_provider_api_key_metadata`).
+        // `coding_assistant_config::credentials::prepare_provider_api_key_metadata`).
         if !doc.contains_key("reasoning_effort") {
             crate::config_persistence::set_document_value(doc, &["reasoning_effort"], "auto")?;
         }
@@ -11665,7 +11666,7 @@ fn save_api_key_to_config_file(api_key: &str, table: &str) -> Result<PathBuf> {
     } else {
         // Create new minimal config
         let content = format!(
-            r#"# codewhale Configuration
+            r#"# coding-assistant Configuration
 # Set provider credentials in this file or via environment variables.
 # See /links in the TUI for provider-specific credential pages.
 
@@ -11735,7 +11736,7 @@ fn bound_provider_api_key_env_name(config: &Config, identity: &ProviderIdentity)
     }
     if identity.provider == ProviderKind::Custom
         && let Some(desc) =
-            codewhale_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
+            coding_assistant_config::descriptors::bundled_provider_descriptor(identity.key.as_str())
         && normalize_base_url(&config.base_url_for_route(identity))
             == normalize_base_url(&desc.base_url)
     {
@@ -11871,7 +11872,7 @@ struct UserGlobalConfigCache {
 
 fn user_global_config_json() -> Option<serde_json::Value> {
     static CACHE: Mutex<Option<UserGlobalConfigCache>> = Mutex::new(None);
-    let path = codewhale_config::default_config_path().ok()?;
+    let path = coding_assistant_config::default_config_path().ok()?;
     let meta = fs::metadata(&path).ok()?;
     let modified = meta.modified().ok();
     let len = meta.len();
@@ -11884,7 +11885,7 @@ fn user_global_config_json() -> Option<serde_json::Value> {
         return Some(cached.json.clone());
     }
     let text = fs::read_to_string(&path).ok()?;
-    let doc = codewhale_config::parse_config_toml(&text).ok()?;
+    let doc = coding_assistant_config::parse_config_toml(&text).ok()?;
     let json = serde_json::to_value(&doc).ok()?;
     *guard = Some(UserGlobalConfigCache {
         path,
@@ -11924,7 +11925,7 @@ pub type ResolvedApiKey = (String, String);
 pub const XAI_OAUTH_KEY_SOURCE: &str = "xAI OAuth login";
 
 impl Config {
-    /// Resolve Codewhale's verified ChatGPT grant. Credential refresh remains
+    /// Resolve Coding Assistant's verified ChatGPT grant. Credential refresh remains
     /// serialized by the owned-store lifecycle transaction.
     pub fn codex_credentials(&self) -> Result<crate::oauth::OwnedOAuthCredentials> {
         anyhow::ensure!(
@@ -11943,7 +11944,7 @@ impl Config {
         crate::oauth::get_owned_credentials(crate::oauth::OAuthProvider::Chatgpt, self)
     }
 
-    /// Account identifier from the selected Codewhale-owned ChatGPT grant.
+    /// Account identifier from the selected CodingAssistant-owned ChatGPT grant.
     #[cfg(any(test, feature = "test-support"))]
     pub fn codex_account_id(&self) -> Option<String> {
         self.codex_credentials()
@@ -11956,7 +11957,7 @@ impl Config {
 /// and `/model` manager views (#3830). Shared by both pickers so "what shows
 /// up without browsing the full catalog" stays a single definition.
 /// Self-hosted providers (Ollama/Sglang/Vllm) report `has_key = true`
-/// unconditionally in `codewhale_tui::provider_readiness::has_api_key_for` since they don't require auth to
+/// unconditionally in `coding_assistant_tui::provider_readiness::has_api_key_for` since they don't require auth to
 /// route to — that's correct for routing, but wrong for "did the user set
 /// this up," so a self-hosted provider only qualifies via an explicit
 /// `[providers.<name>]` entry or being active, never via `has_key` alone
@@ -12030,7 +12031,7 @@ fn provider_config_is_explicit(entry: &ProviderConfig) -> bool {
 
 /// Save an API key to the appropriate place for the given provider.
 /// DeepSeek goes through [`save_api_key`]. Other providers write
-/// `[providers.<name>] api_key = "..."` to `~/.codewhale/config.toml`.
+/// `[providers.<name>] api_key = "..."` to `~/.coding-assistant/config.toml`.
 /// Returns the config file path.
 #[cfg(any(test, feature = "test-support"))]
 pub fn save_api_key_for(provider: ProviderKind, api_key: &str) -> Result<PathBuf> {
@@ -12067,7 +12068,7 @@ pub fn save_api_key_for_identity(
         .verify_provider_identity(identity)
         .map_err(anyhow::Error::msg)?;
     if identity.provider == ProviderKind::Xai {
-        return codewhale_config::with_xai_oauth_revocation_transaction(|| {
+        return coding_assistant_config::with_xai_oauth_revocation_transaction(|| {
             save_api_key_for_identity_unlocked(identity, route_config, api_key)
         });
     }
@@ -12084,7 +12085,7 @@ fn save_api_key_for_identity_unlocked(
         .map_err(anyhow::Error::msg)?;
     let provider = identity.provider;
     if provider == ProviderKind::OpenaiCodex {
-        anyhow::bail!(codewhale_config::credentials::OPENAI_CODEX_API_KEY_REFUSAL);
+        anyhow::bail!(coding_assistant_config::credentials::OPENAI_CODEX_API_KEY_REFUSAL);
     }
     let is_legacy_literal_custom = provider == ProviderKind::Custom
         && identity.key.as_str().trim() == ProviderKind::Custom.as_str()
@@ -12096,7 +12097,7 @@ fn save_api_key_for_identity_unlocked(
         return save_root_api_key_for_secret_slot(api_key, "custom", "custom");
     }
 
-    let normalized = codewhale_secrets::normalize_api_key(api_key);
+    let normalized = coding_assistant_secrets::normalize_api_key(api_key);
     let api_key = normalized.as_str();
     anyhow::ensure!(!api_key.is_empty(), "Refusing to save an empty API key.");
 
@@ -12136,7 +12137,7 @@ fn save_api_key_for_identity_unlocked(
         // so a concurrent save or logout on the same slot cannot interleave and
         // leave the secret store and the config document disagreeing. This is
         // the `modify`-is-the-only-write-path rule ported from pi-mono; see
-        // `codewhale_runtime::credentials::store`.
+        // `coding_assistant_runtime::credentials::store`.
         return crate::credentials::store::with_provider_write_lock(secret_slot, || {
             let prior_secret = secrets.get(secret_slot);
             match prior_secret.as_ref() {
@@ -12196,7 +12197,7 @@ fn save_api_key_for_identity_unlocked(
                             }
                             return Err(error);
                         }
-                        codewhale_config::scrub_plaintext_api_keys_from_config_backup(
+                        coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(
                             &config_path,
                         )?;
                         let backend = secrets.backend_name().to_string();
@@ -12269,7 +12270,7 @@ fn save_api_key_for_identity_unlocked(
             "config_path": config_path.display().to_string(),
         }),
     );
-    codewhale_config::scrub_plaintext_api_keys_from_config_backup(&config_path)?;
+    coding_assistant_config::scrub_plaintext_api_keys_from_config_backup(&config_path)?;
 
     Ok(SavedCredential::ConfigFile(config_path))
 }
@@ -12371,34 +12372,34 @@ pub fn save_provider_context_window_for_identity(
 /// downstream would then have to trust it. Nothing here refreshes, rewrites,
 /// or makes a network request, and no credential value escapes this function.
 fn validate_external_credential_before_consent(
-    consent_provider: codewhale_config::ProviderKind,
-    source: codewhale_config::ExternalCredentialSource,
+    consent_provider: coding_assistant_config::ProviderKind,
+    source: coding_assistant_config::ExternalCredentialSource,
     path: &Path,
 ) -> Result<()> {
-    let grant = codewhale_config::ExternalCredentialConsentToml::read_only(
+    let grant = coding_assistant_config::ExternalCredentialConsentToml::read_only(
         consent_provider,
         source,
         path.to_path_buf(),
     )
     .read_grant(consent_provider, source, path)?;
     match source {
-        codewhale_config::ExternalCredentialSource::CodexCli => {
+        coding_assistant_config::ExternalCredentialSource::CodexCli => {
             crate::oauth::get_credentials(&grant).map(|_| ())
         }
-        codewhale_config::ExternalCredentialSource::GrokCli => {
+        coding_assistant_config::ExternalCredentialSource::GrokCli => {
             crate::oauth::validate_grok_external_credentials(&grant)
         }
-        codewhale_config::ExternalCredentialSource::DshCli => {
+        coding_assistant_config::ExternalCredentialSource::DshCli => {
             crate::dsh_credentials::deepseek_api_key_from_grant(&grant)?
                 .map(|_| ())
                 .context("the DeepSeek Harness credentials file holds no DEEPSEEK_API_KEY")
         }
         // Retired: the reader is gone, so a legacy consent record validates
         // to nothing rather than resolving a route (PRD §4.4 PROD-002).
-        codewhale_config::ExternalCredentialSource::AgyCli => {
-            anyhow::bail!(codewhale_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE)
+        coding_assistant_config::ExternalCredentialSource::AgyCli => {
+            anyhow::bail!(coding_assistant_config::LEGACY_ANTIGRAVITY_TOMBSTONE_MESSAGE)
         }
-        codewhale_config::ExternalCredentialSource::KimiCodeCli => anyhow::bail!(
+        coding_assistant_config::ExternalCredentialSource::KimiCodeCli => anyhow::bail!(
             "Kimi CLI credentials are never imported; configure a Kimi API key instead"
         ),
     }
@@ -12416,8 +12417,8 @@ pub fn persist_external_credential_consent_for_at(
     config_path: Option<&Path>,
     live_config: &mut Config,
     identity: &ProviderIdentity,
-    consent_provider: codewhale_config::ProviderKind,
-    source: codewhale_config::ExternalCredentialSource,
+    consent_provider: coding_assistant_config::ProviderKind,
+    source: coding_assistant_config::ExternalCredentialSource,
     path: &Path,
 ) -> Result<PathBuf> {
     live_config
@@ -12426,12 +12427,12 @@ pub fn persist_external_credential_consent_for_at(
     let provider = identity.provider;
     let expected = match provider {
         ProviderKind::OpenaiCodex => (
-            codewhale_config::ProviderKind::OpenaiCodex,
-            codewhale_config::ExternalCredentialSource::CodexCli,
+            coding_assistant_config::ProviderKind::OpenaiCodex,
+            coding_assistant_config::ExternalCredentialSource::CodexCli,
         ),
         ProviderKind::Xai => (
-            codewhale_config::ProviderKind::Xai,
-            codewhale_config::ExternalCredentialSource::GrokCli,
+            coding_assistant_config::ProviderKind::Xai,
+            coding_assistant_config::ExternalCredentialSource::GrokCli,
         ),
         _ => anyhow::bail!(
             "{} has no supported external credential owner",
@@ -12443,7 +12444,7 @@ pub fn persist_external_credential_consent_for_at(
         "external credential owner does not match provider {}",
         provider.as_str()
     );
-    let path = codewhale_config::resolve_external_credential_path(path)?;
+    let path = coding_assistant_config::resolve_external_credential_path(path)?;
     let path_value = path.to_str().context(
         "external credential path cannot be persisted losslessly because it is not valid UTF-8",
     )?;
@@ -12492,13 +12493,13 @@ pub fn persist_external_credential_consent_for_at(
         crate::config_persistence::set_document_value(
             doc,
             &[prefix[0], prefix[1], prefix[2], "consent_version"],
-            i64::from(codewhale_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION),
+            i64::from(coding_assistant_config::EXTERNAL_CREDENTIAL_CONSENT_VERSION),
         )
     })
     .with_context(|| {
         format!(
             "Failed to write config to {}",
-            codewhale_config::quote_os_path(&config_path)
+            coding_assistant_config::quote_os_path(&config_path)
         )
     })?;
     live_config
@@ -12506,7 +12507,7 @@ pub fn persist_external_credential_consent_for_at(
         .get_or_insert_with(ProvidersConfig::default);
     let entry = live_config.provider_config_for_mut(identity)?;
     entry.auth_mode = Some("oauth".to_string());
-    entry.external_credentials = Some(codewhale_config::ExternalCredentialConsentToml::read_only(
+    entry.external_credentials = Some(coding_assistant_config::ExternalCredentialConsentToml::read_only(
         consent_provider,
         source,
         path,
@@ -12546,7 +12547,7 @@ pub fn revoke_external_credential_consent_for_at(
     .with_context(|| {
         format!(
             "Failed to write config to {}",
-            codewhale_config::quote_os_path(&config_path)
+            coding_assistant_config::quote_os_path(&config_path)
         )
     })?;
     live_config
@@ -12575,21 +12576,21 @@ pub fn provider_env_api_key_var(provider: ProviderKind) -> Option<&'static str> 
 }
 
 /// The provider's ambient env key and the variable that supplied it,
-/// normalized with [`codewhale_secrets::normalize_api_key`] (#6528).
+/// normalized with [`coding_assistant_secrets::normalize_api_key`] (#6528).
 fn provider_env_api_key_named(provider: ProviderKind) -> Option<(&'static str, String)> {
     let read = || {
         let names = provider.provider().env_vars();
         names.iter().find_map(|name| {
             std::env::var(name)
                 .ok()
-                .map(|value| codewhale_secrets::normalize_api_key(&value))
+                .map(|value| coding_assistant_secrets::normalize_api_key(&value))
                 .filter(|value| !value.is_empty())
                 .map(|value| (*name, value))
         })
     };
     #[cfg(any(test, feature = "test-support"))]
     {
-        codewhale_util::test_env_lock::with_test_env_lock(read)
+        coding_assistant_util::test_env_lock::with_test_env_lock(read)
     }
     #[cfg(not(any(test, feature = "test-support")))]
     {
@@ -12611,7 +12612,7 @@ pub fn provider_secret_store_slot(provider: ProviderKind) -> &'static str {
 /// table; the sibling variants must still treat the family slot as saved.
 fn secret_slot_save_marker_on_shared_slot(config: &Config, identity: &ProviderIdentity) -> bool {
     let slot = provider_secret_store_slot(identity.provider);
-    codewhale_config::descriptors::provider_compatibility()
+    coding_assistant_config::descriptors::provider_compatibility()
         .iter()
         .filter(|row| provider_secret_store_slot(row.kind) == slot)
         .filter_map(|row| {
@@ -12652,23 +12653,23 @@ fn provider_secret_store_api_key_with_mode(
     }
 
     // Unit tests must never inspect the developer's real credential store.
-    // Secret-store regressions opt in with an isolated CODEWHALE_HOME and an
+    // Secret-store regressions opt in with an isolated CODING_ASSISTANT_HOME and an
     // explicit backend, matching the secrets crate's own test discipline.
     #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
     if !crate::test_support::state_from_environment()
-        && (!codewhale_paths::codewhale_home_is_explicit()
-            || std::env::var_os("CODEWHALE_SECRET_BACKEND").is_none())
+        && (!coding_assistant_paths::coding_assistant_home_is_explicit()
+            || std::env::var_os("CODING_ASSISTANT_SECRET_BACKEND").is_none())
     {
         return None;
     }
 
     let secrets = if read_only {
-        codewhale_secrets::Secrets::auto_detect_read_only()
+        coding_assistant_secrets::Secrets::auto_detect_read_only()
     } else {
-        codewhale_secrets::Secrets::auto_detect()
+        coding_assistant_secrets::Secrets::auto_detect()
     };
     // Read through the credential-store trait so every read of a durable slot
-    // goes through one adapter (`codewhale_runtime::credentials::store`), and the value is
+    // goes through one adapter (`coding_assistant_runtime::credentials::store`), and the value is
     // carried as a type-tagged `Credential` rather than a bare String that can
     // drift into a log line.
     let store =
@@ -12697,14 +12698,14 @@ fn provider_secret_store_api_key_with_mode(
         .flatten()
 }
 
-/// Every durable credential slot CodeWhale knows how to write.
+/// Every durable credential slot Coding Assistant knows how to write.
 ///
 /// The backing keyring exposes no key enumeration, so
-/// [`codewhale_runtime::credentials::store::SecretStoreCredentials::list`] is given the
+/// [`coding_assistant_runtime::credentials::store::SecretStoreCredentials::list`] is given the
 /// slot names to probe. Deduplicated because shared-account families collapse
 /// several providers onto one slot.
 fn known_secret_store_slots() -> Vec<String> {
-    let mut slots: Vec<String> = codewhale_config::descriptors::provider_compatibility()
+    let mut slots: Vec<String> = coding_assistant_config::descriptors::provider_compatibility()
         .iter()
         .map(|row| provider_secret_store_slot(row.kind).to_string())
         .collect();
@@ -12718,7 +12719,7 @@ fn known_secret_store_slots() -> Vec<String> {
 ///
 /// The config file intentionally outranks the secret store in the read
 /// chain, but a shadowed slot is invisible: the user rotates the key with
-/// `codewhale auth set` and nothing changes, because the stale plaintext
+/// `coding-assistant auth set` and nothing changes, because the stale plaintext
 /// copy still wins. Mirror the fleet-roster shadowing rule (#5098):
 /// precedence is normal, but it must be VISIBLE. The message names both
 /// sources, which one won, and the command that resolves the shadow.
@@ -12739,7 +12740,7 @@ fn config_api_key_shadow_warning(
         format!(
             "both {config_source} in the config file and secret-store slot \"{slot}\" \
              hold a credential for provider {id}; the config-file key won. Run \
-             `codewhale auth set --provider {id}` to move the key into the secret store \
+             `coding-assistant auth set --provider {id}` to move the key into the secret store \
              and strip the plaintext copy, or remove the config-file api_key."
         )
     })
@@ -12773,15 +12774,15 @@ fn warn_on_config_api_key_shadowing(
 
 /// The model this launch was explicitly asked for, if any.
 ///
-/// The `codewhale` dispatcher forwards `--model` to this binary as
-/// `CODEWHALE_MODEL` (with the legacy `DEEPSEEK_MODEL` alias), so an explicit
+/// The `coding-assistant` dispatcher forwards `--model` to this binary as
+/// `CODING_ASSISTANT_MODEL` (with the legacy `DEEPSEEK_MODEL` alias), so an explicit
 /// flag and an explicit shell export are the same signal here: *the user named
 /// a model for this run*. That has to outrank the remembered per-provider
 /// selection in `settings.toml`, which is a convenience memory of the last
 /// `/model` pick — never a reason to run something the user did not ask for
 /// (v0.9.1 kimi-k3 dogfood report).
 pub fn explicit_launch_model_override() -> Option<String> {
-    codewhale_env_var("CODEWHALE_MODEL", "DEEPSEEK_MODEL")
+    coding_assistant_env_var("CODING_ASSISTANT_MODEL", "DEEPSEEK_MODEL")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -12793,7 +12794,7 @@ pub fn explicit_launch_model_override() -> Option<String> {
 /// user's saved startup default. A provider merely named in config.toml is a
 /// seed instead: the user can deliberately replace that seed from `/model`.
 pub fn explicit_launch_provider_override() -> Option<String> {
-    codewhale_env_var("CODEWHALE_PROVIDER", "DEEPSEEK_PROVIDER")
+    coding_assistant_env_var("CODING_ASSISTANT_PROVIDER", "DEEPSEEK_PROVIDER")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -12803,7 +12804,7 @@ pub fn explicit_cli_api_key_override() -> Option<String> {
     let read = || {
         (cli_api_key_source().as_deref() == Some("cli"))
             .then(|| {
-                std::env::var(codewhale_config::CLI_API_KEY_ENV)
+                std::env::var(coding_assistant_config::CLI_API_KEY_ENV)
                     .ok()
                     .filter(|value| !value.trim().is_empty())
             })
@@ -12811,7 +12812,7 @@ pub fn explicit_cli_api_key_override() -> Option<String> {
     };
     #[cfg(any(test, feature = "test-support"))]
     {
-        codewhale_util::test_env_lock::with_test_env_lock(read)
+        coding_assistant_util::test_env_lock::with_test_env_lock(read)
     }
     #[cfg(not(any(test, feature = "test-support")))]
     {
@@ -12820,9 +12821,9 @@ pub fn explicit_cli_api_key_override() -> Option<String> {
 }
 
 pub fn cli_api_key_source() -> Option<String> {
-    codewhale_env_var(
-        codewhale_config::CLI_API_KEY_SOURCE_ENV,
-        codewhale_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
+    coding_assistant_env_var(
+        coding_assistant_config::CLI_API_KEY_SOURCE_ENV,
+        coding_assistant_config::LEGACY_CLI_API_KEY_SOURCE_ENV,
     )
     .ok()
 }
@@ -12839,7 +12840,7 @@ fn missing_provider_api_key_message(identity: &ProviderIdentity) -> Result<Strin
         .compatibility()
         .map_or_else(|| provider.provider().display_name(), |row| row.label);
     Ok(format!(
-        "{} API key not found.{} Run 'codewhale auth set --provider {}', set {}, or add [{}] api_key in ~/.codewhale/config.toml.",
+        "{} API key not found.{} Run 'coding-assistant auth set --provider {}', set {}, or add [{}] api_key in ~/.coding-assistant/config.toml.",
         label,
         credential_hint,
         identity.key,
@@ -12851,7 +12852,7 @@ fn missing_provider_api_key_message(identity: &ProviderIdentity) -> Result<Strin
 /// Clear every saved API key from config-file storage AND the durable
 /// secret store.
 ///
-/// The full-wipe logout path (`codewhale-tui --logout`, `auth logout`)
+/// The full-wipe logout path (`coding-assistant-tui --logout`, `auth logout`)
 /// calls this to remove credentials so the next request can't
 /// silently use a stale config key (#343). The function removes the legacy
 /// root `api_key` entry *and* every `api_key` entry nested in a
@@ -12868,7 +12869,7 @@ fn missing_provider_api_key_message(identity: &ProviderIdentity) -> Result<Strin
 /// (Path 0) ensures a freshly-entered key still wins over a stale env
 /// var that lingers from a previous session.
 pub fn clear_api_key() -> Result<()> {
-    codewhale_config::with_xai_oauth_revocation_transaction(clear_api_key_unlocked)
+    coding_assistant_config::with_xai_oauth_revocation_transaction(clear_api_key_unlocked)
 }
 
 fn clear_api_key_unlocked() -> Result<()> {
@@ -12945,7 +12946,7 @@ fn clear_api_key_under_slot_locks() -> Result<()> {
 /// the caller can fail loudly instead of claiming a clean logout while
 /// credentials linger in the store (#5196).
 fn clear_all_provider_api_keys_from_secret_store(
-    secrets: codewhale_secrets::Secrets,
+    secrets: coding_assistant_secrets::Secrets,
 ) -> Vec<String> {
     let mut failures = Vec::new();
     let store = crate::credentials::store::SecretStoreCredentials::new(
@@ -12980,7 +12981,7 @@ fn clear_all_provider_api_keys_from_secret_store(
 /// legacy top-level `api_key` for DeepSeek or the literal custom route).
 pub fn clear_active_provider_api_key(provider: &str) -> Result<()> {
     if provider == ProviderKind::Xai.as_str() {
-        return codewhale_config::with_xai_oauth_revocation_transaction(|| {
+        return coding_assistant_config::with_xai_oauth_revocation_transaction(|| {
             clear_active_provider_api_key_unlocked(provider)
         });
     }
@@ -13008,7 +13009,7 @@ fn clear_active_provider_api_key_under_lock(provider: &str) -> Result<()> {
                 // The write itself moved any older top-level `api_key` into its
                 // provider table (#6394); clear a conflicting leftover too.
                 let deepseek_family = provider == ProviderKind::Deepseek.as_str()
-                    || provider == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id;
+                    || provider == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id;
                 if deepseek_family || provider == ProviderKind::Custom.as_str() {
                     crate::config_persistence::unset_document_value(doc, &["api_key"])?;
                 }
@@ -13029,7 +13030,7 @@ fn clear_active_provider_api_key_under_lock(provider: &str) -> Result<()> {
                 // moved the top-level key there. A DeepSeek key the user saved
                 // for DeepSeek itself stays.
                 let clears_shared_deepseek_key = provider
-                    == codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id
+                    == coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id
                     && (!has_own_key(doc) || moved.moved_root_api_key_to("deepseek"));
                 crate::config_persistence::unset_document_value(
                     doc,
@@ -13109,16 +13110,16 @@ mod tests;
 mod model_resolution_golden;
 
 /// #5045 regression coverage: credential writes must never land in a
-/// workspace-scoped `.codewhale/config.toml`.
+/// workspace-scoped `.coding-assistant/config.toml`.
 #[cfg(test)]
 mod credential_scope_tests {
     use super::*;
     use crate::test_support::{EnvVarGuard, lock_test_env};
 
     /// With the ambient config path pointing at a workspace-local
-    /// `.codewhale/config.toml` (a checkout the user works in), saving an
+    /// `.coding-assistant/config.toml` (a checkout the user works in), saving an
     /// API key must write the user-global config under the isolated
-    /// `CODEWHALE_HOME`, never the project file. The `.git` marker stands in
+    /// `CODING_ASSISTANT_HOME`, never the project file. The `.git` marker stands in
     /// for cwd-inside-the-workspace: chdir is process-global and unsafe in a
     /// parallel test binary, and production classifies on either signal.
     #[test]
@@ -13127,19 +13128,19 @@ mod credential_scope_tests {
         let temp = tempfile::tempdir()?;
         let workspace = temp.path().join("repo");
         fs::create_dir_all(workspace.join(".git"))?;
-        let project_dir = workspace.join(".codewhale");
+        let project_dir = workspace.join(".coding-assistant");
         fs::create_dir_all(&project_dir)?;
         let project_config = project_dir.join("config.toml");
         fs::write(&project_config, "approval_policy = \"never\"\n")?;
 
         let user_home = temp.path().join("user-global-home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", user_home.as_os_str());
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", project_config.as_os_str());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", user_home.as_os_str());
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", project_config.as_os_str());
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
         // No explicit secret backend: under cfg(test) the save takes the
         // plaintext config-file path, which is exactly the surface this
         // regression guards.
-        let _backend = EnvVarGuard::remove("CODEWHALE_SECRET_BACKEND");
+        let _backend = EnvVarGuard::remove("CODING_ASSISTANT_SECRET_BACKEND");
         let _legacy_backend = EnvVarGuard::remove("DEEPSEEK_SECRET_BACKEND");
 
         let saved = save_api_key("workspace-rescope-test-key")?;
@@ -13185,16 +13186,16 @@ mod credential_scope_tests {
         let temp = tempfile::tempdir()?;
         let workspace = temp.path().join("repo");
         fs::create_dir_all(workspace.join(".git"))?;
-        let project_dir = workspace.join(".codewhale");
+        let project_dir = workspace.join(".coding-assistant");
         fs::create_dir_all(&project_dir)?;
         let project_config = project_dir.join("config.toml");
         fs::write(&project_config, "approval_policy = \"never\"\n")?;
 
         let user_home = temp.path().join("user-global-home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", user_home.as_os_str());
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", project_config.as_os_str());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", user_home.as_os_str());
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", project_config.as_os_str());
         let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let _backend = EnvVarGuard::remove("CODEWHALE_SECRET_BACKEND");
+        let _backend = EnvVarGuard::remove("CODING_ASSISTANT_SECRET_BACKEND");
         let _legacy_backend = EnvVarGuard::remove("DEEPSEEK_SECRET_BACKEND");
 
         let path = save_api_key_for(ProviderKind::Openrouter, "workspace-rescope-openrouter-key")?;
@@ -13221,12 +13222,12 @@ mod credential_scope_tests {
         let temp = tempfile::tempdir()?;
         let home = temp.path().join("home");
         fs::create_dir_all(&home)?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let user_config = home.join("config.toml");
         let managed_config = temp.path().join("managed.toml");
         let _managed =
-            EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", managed_config.as_os_str());
-        let _policy = EnvVarGuard::remove("CODEWHALE_APPROVAL_POLICY");
+            EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", managed_config.as_os_str());
+        let _policy = EnvVarGuard::remove("CODING_ASSISTANT_APPROVAL_POLICY");
         let _legacy_policy = EnvVarGuard::remove("DEEPSEEK_APPROVAL_POLICY");
 
         fs::write(
@@ -13264,13 +13265,13 @@ disabled = true
         );
 
         fs::write(&user_config, "")?;
-        let _env_policy = EnvVarGuard::set("CODEWHALE_APPROVAL_POLICY", "auto");
+        let _env_policy = EnvVarGuard::set("CODING_ASSISTANT_APPROVAL_POLICY", "auto");
         let env_err = Config::load(Some(user_config), None).expect_err(
-            "CODEWHALE_APPROVAL_POLICY=auto must fail when auto_review.disabled = true",
+            "CODING_ASSISTANT_APPROVAL_POLICY=auto must fail when auto_review.disabled = true",
         );
         assert!(
             env_err.to_string().contains("auto_review.disabled = true"),
-            "unexpected error for CODEWHALE_APPROVAL_POLICY: {env_err:#}"
+            "unexpected error for CODING_ASSISTANT_APPROVAL_POLICY: {env_err:#}"
         );
         Ok(())
     }
@@ -13281,8 +13282,8 @@ disabled = true
         let temp = tempfile::tempdir()?;
         let home = temp.path().join("home");
         fs::create_dir_all(&home)?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
-        let _managed = EnvVarGuard::remove("CODEWHALE_MANAGED_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
+        let _managed = EnvVarGuard::remove("CODING_ASSISTANT_MANAGED_CONFIG_PATH");
         let user_config = home.join("config.toml");
 
         fs::write(
@@ -13352,7 +13353,7 @@ reviewer_model = "gpt-5.6"
 
         let managed_config = temp.path().join("managed.toml");
         let _managed_set =
-            EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", managed_config.as_os_str());
+            EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", managed_config.as_os_str());
         fs::write(
             &managed_config,
             r#"
@@ -13427,7 +13428,7 @@ environment = ["user remote: github.com/acme/repo"]
 "#,
         )?;
         let _managed_env_set =
-            EnvVarGuard::set("CODEWHALE_MANAGED_CONFIG_PATH", managed_config.as_os_str());
+            EnvVarGuard::set("CODING_ASSISTANT_MANAGED_CONFIG_PATH", managed_config.as_os_str());
         fs::write(
             &managed_config,
             r#"
@@ -13444,7 +13445,7 @@ environment = ["managed remote: github.internal/corp/repo"]
         let review_shell_dir = tempfile::tempdir()?;
         let review_shell_user = review_shell_dir.path().join("config.toml");
         let review_shell_managed = review_shell_dir.path().join("managed.toml");
-        let _managed_unset = EnvVarGuard::remove("CODEWHALE_MANAGED_CONFIG_PATH");
+        let _managed_unset = EnvVarGuard::remove("CODING_ASSISTANT_MANAGED_CONFIG_PATH");
         fs::write(
             &review_shell_user,
             r#"
@@ -13458,7 +13459,7 @@ review_all_shell = true
         assert!(loaded_review_shell.auto_review_review_all_shell());
 
         let _managed_override = EnvVarGuard::set(
-            "CODEWHALE_MANAGED_CONFIG_PATH",
+            "CODING_ASSISTANT_MANAGED_CONFIG_PATH",
             review_shell_managed.as_os_str(),
         );
         fs::write(

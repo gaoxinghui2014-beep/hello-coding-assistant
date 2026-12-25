@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_engine::mcp::oauth::{
+use coding_assistant_engine::mcp::oauth::{
     McpOAuthAccount, McpOAuthIntent, begin_oauth_switch_for_server_with_auth_context,
     mask_oauth_secrets, oauth_account_for_server,
 };
@@ -39,7 +39,7 @@ fn drop_mcp_connection_after_auth_change(
     dropped: &AtomicBool,
 ) {
     if dropped.swap(true, Ordering::SeqCst)
-        || !codewhale_engine::mcp::mcp_name_is_command_safe(server)
+        || !coding_assistant_engine::mcp::mcp_name_is_command_safe(server)
     {
         return;
     }
@@ -74,8 +74,8 @@ pub(crate) fn start_mcp_login(
     let workspace = app.workspace.clone();
     let plugin_registry = Arc::clone(&app.plugin_registry);
     let network_policy = config.network.clone().map(|network| {
-        codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(
-            codewhale_net::network_policy::NetworkPolicy::from(network),
+        coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(
+            coding_assistant_net::network_policy::NetworkPolicy::from(network),
         )
     });
     let callback_port = config.mcp_oauth_callback_port;
@@ -102,18 +102,18 @@ pub(crate) fn start_mcp_login(
 
     tokio::spawn(async move {
         let handshake = async {
-            let cfg = codewhale_engine::mcp::load_config_with_workspace_and_plugins(
+            let cfg = coding_assistant_engine::mcp::load_config_with_workspace_and_plugins(
                 &path,
                 &workspace,
                 plugin_registry.as_ref(),
             )?;
             let server = cfg.servers.get(&name).ok_or_else(|| {
                 anyhow::anyhow!(
-                    codewhale_localization::tr(locale, MessageId::McpLoginServerNotFound)
+                    coding_assistant_localization::tr(locale, MessageId::McpLoginServerNotFound)
                         .replace("{server}", &name)
                 )
             })?;
-            codewhale_engine::mcp::oauth::begin_oauth_login_for_server_tool_with_auth_context(
+            coding_assistant_engine::mcp::oauth::begin_oauth_login_for_server_tool_with_auth_context(
                 &name,
                 server,
                 (!scopes.is_empty()).then_some(scopes),
@@ -128,7 +128,7 @@ pub(crate) fn start_mcp_login(
             let login = tokio::time::timeout(Duration::from_secs(15), handshake)
                 .await
                 .with_context(|| {
-                    codewhale_localization::tr(locale, MessageId::McpLoginHandshakeTimeout)
+                    coding_assistant_localization::tr(locale, MessageId::McpLoginHandshakeTimeout)
                         .into_owned()
                 })??;
             if let Ok(mut cell) = progress.lock() {
@@ -172,8 +172,8 @@ pub(crate) fn start_mcp_account_switch(
     let workspace = app.workspace.clone();
     let plugin_registry = Arc::clone(&app.plugin_registry);
     let network_policy = config.network.clone().map(|network| {
-        codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(
-            codewhale_net::network_policy::NetworkPolicy::from(network),
+        coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(
+            coding_assistant_net::network_policy::NetworkPolicy::from(network),
         )
     });
     let callback_port = config.mcp_oauth_callback_port;
@@ -203,14 +203,14 @@ pub(crate) fn start_mcp_account_switch(
 
     tokio::spawn(async move {
         let operation = async {
-            let cfg = codewhale_engine::mcp::load_config_with_workspace_and_plugins(
+            let cfg = coding_assistant_engine::mcp::load_config_with_workspace_and_plugins(
                 &path,
                 &workspace,
                 plugin_registry.as_ref(),
             )?;
             let server = cfg.servers.get(&name).ok_or_else(|| {
                 anyhow::anyhow!(
-                    codewhale_localization::tr(locale, MessageId::McpLoginServerNotFound)
+                    coding_assistant_localization::tr(locale, MessageId::McpLoginServerNotFound)
                         .replace("{server}", &name)
                 )
             })?;
@@ -241,7 +241,7 @@ pub(crate) fn start_mcp_account_switch(
             )
             .await
             .with_context(|| {
-                codewhale_localization::tr(locale, MessageId::McpLoginHandshakeTimeout).into_owned()
+                coding_assistant_localization::tr(locale, MessageId::McpLoginHandshakeTimeout).into_owned()
             })??;
             cleared.store(begin.previous_grant_cleared, Ordering::SeqCst);
             if let Ok(mut cell) = progress.lock() {
@@ -294,7 +294,7 @@ pub(crate) fn poll_mcp_login(app: &mut App) {
         McpLoginProgress::Finished(outcome) => {
             app.mcp_login = None;
             match outcome {
-                Ok(()) if codewhale_engine::mcp::mcp_name_is_command_safe(&server) => {
+                Ok(()) if coding_assistant_engine::mcp::mcp_name_is_command_safe(&server) => {
                     app.mcp_login_reconnect = Some(server);
                     return;
                 }
@@ -319,7 +319,7 @@ pub(crate) fn poll_mcp_login(app: &mut App) {
                 .is_some_and(|pending| pending.cleared.load(Ordering::SeqCst));
             app.mcp_login = None;
             match outcome {
-                Ok(account) if codewhale_engine::mcp::mcp_name_is_command_safe(&server) => {
+                Ok(account) if coding_assistant_engine::mcp::mcp_name_is_command_safe(&server) => {
                     app.mcp_login_reconnect = Some(server.clone());
                     if let Some(account) = account {
                         let label = match account.workspace {

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use codewhale_config::private_directory::PrivateDirectory;
+use coding_assistant_config::private_directory::PrivateDirectory;
 use serde::{Deserialize, Serialize};
 
 const ID: &str = "default";
@@ -24,7 +24,7 @@ struct LocalWhale {
 }
 
 fn directory() -> Result<PathBuf> {
-    Ok(codewhale_config::codewhale_home()?.join("whales").join(ID))
+    Ok(coding_assistant_config::coding_assistant_home()?.join("whales").join(ID))
 }
 
 fn read_file(dir: &PrivateDirectory, name: &str) -> Result<Option<String>> {
@@ -58,7 +58,7 @@ fn snapshot(path: &Path, dir: Option<&PrivateDirectory>) -> Result<Soul> {
     );
     let revision = text.as_ref().map_or_else(
         || "new".to_owned(),
-        |text| codewhale_runtime::hashing::sha256_hex(text.as_bytes()),
+        |text| coding_assistant_runtime::hashing::sha256_hex(text.as_bytes()),
     );
     Ok(Soul {
         path: path.join(FILE),
@@ -133,7 +133,7 @@ impl Voice {
 }
 
 pub(crate) async fn capture() -> Result<Option<Arc<Voice>>> {
-    codewhale_runtime::runtime_control::owner_work(|| {
+    coding_assistant_runtime::runtime_control::owner_work(|| {
         let soul = load().context("Could not read the local whale identity and SOUL.md safely")?;
         Ok((soul.writable && !soul.text.trim().is_empty()).then(|| {
             Arc::new(Voice {

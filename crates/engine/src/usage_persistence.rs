@@ -4,7 +4,7 @@ use crate::cost_status::{
     pin_usage_source_fingerprint, record_interactive_runtime_usage_drop,
     record_interactive_runtime_usage_pinned,
 };
-use codewhale_models::Usage;
+use coding_assistant_models::Usage;
 
 pub(crate) fn report_runtime_usage_record_for_origin_with_manager(
     scope: CostScopeToken,

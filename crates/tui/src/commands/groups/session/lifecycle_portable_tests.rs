@@ -5,14 +5,14 @@
 //! byte-for-byte. The public dispatch seam integration (real bundle) is
 //! exercised in Phase 6 and the end-to-end parity matrix in Phase 7.
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     SessionArchiveReceipt, SessionBranchOutcome, SessionForkFromReceipt, SessionForkReceipt,
     SessionNewReceipt, SessionSaveReceipt, TreeBodyProjection,
 };
-use codewhale_command_contract::handler::CommandContexts;
+use coding_assistant_command_contract::handler::CommandContexts;
 use std::path::PathBuf;
 
-use codewhale_command_contract::outcome::SessionAction;
+use coding_assistant_command_contract::outcome::SessionAction;
 
 use super::lifecycle_test_support::{CannedLifecycle, sync_payload};
 
@@ -106,7 +106,7 @@ fn branch_composes_exact_baseline_messages() {
         )
     );
     assert!(
-        matches!(result.action, Some(SessionAction::SyncSession(codewhale_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. })) if id == "branched-session")
+        matches!(result.action, Some(SessionAction::SyncSession(coding_assistant_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. })) if id == "branched-session")
     );
     assert_eq!(canned.branch_entries, ["entry-3"]);
 
@@ -178,7 +178,7 @@ fn fork_composes_exact_baseline_messages_and_actions() {
     );
     assert!(matches!(
         result.action,
-        Some(SessionAction::SyncSession(codewhale_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. })) if id == "child2"
+        Some(SessionAction::SyncSession(coding_assistant_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. })) if id == "child2"
     ));
     assert_eq!(canned.transition_checks.get(), 1);
 
@@ -324,7 +324,7 @@ fn new_composes_exact_baseline_outcomes() {
     assert!(result.message.is_none());
     assert!(matches!(
         result.action,
-        Some(SessionAction::NewSession { sync: codewhale_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. }, force: true, .. }) if id == "new-123"
+        Some(SessionAction::NewSession { sync: coding_assistant_command_contract::facets::SessionSyncPayload { session_id: Some(ref id), .. }, force: true, .. }) if id == "new-123"
     ));
     assert_eq!(canned.fresh_forces, [true]);
     assert_eq!(canned.fresh_modes, [None]);

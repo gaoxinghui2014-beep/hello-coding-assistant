@@ -9,8 +9,8 @@
 //! Keeping every layer's text in one module makes prompt tuning a
 //! single-file operation.
 
-use codewhale_config::AppMode;
-use codewhale_models::{SystemBlock, SystemPrompt, Tool};
+use coding_assistant_config::AppMode;
+use coding_assistant_models::{SystemBlock, SystemPrompt, Tool};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
@@ -34,7 +34,7 @@ pub struct PromptSessionContext<'a> {
     pub translation_enabled: bool,
     /// Active model identifier. The bundled constitution is model-agnostic,
     /// but embedders may still provide a prompt override containing
-    /// `{model_id}`. Defaults to `"codewhale"` when the caller doesn't supply one.
+    /// `{model_id}`. Defaults to `"coding-assistant"` when the caller doesn't supply one.
     pub model_id: &'a str,
     /// Route-effective context window, when known. Prompt composition no
     /// longer prints context-window facts, but the field remains part of the
@@ -50,10 +50,10 @@ pub struct PromptSessionContext<'a> {
     /// the same prefix bytes.
     pub recovery_hint: Option<&'a str>,
     /// Session-pinned skill discovery, bundle policy and ambient index limits.
-    pub skills_config: std::sync::Arc<codewhale_runtime::config::SkillsConfig>,
+    pub skills_config: std::sync::Arc<coding_assistant_runtime::config::SkillsConfig>,
     /// Immutable plugin snapshot owned by this App/Engine workspace context.
     /// Never sourced from process-global mutable state.
-    pub plugin_registry: Option<&'a codewhale_plugins::PluginRegistry>,
+    pub plugin_registry: Option<&'a coding_assistant_plugins::PluginRegistry>,
     /// Active runtime mode. Retained in the session contract for embedders;
     /// bundled prompt text deliberately ignores it because policy and the live
     /// tool catalog already express the mode.
@@ -68,7 +68,7 @@ impl Default for PromptSessionContext<'_> {
             project_context_pack_enabled: false,
             locale_tag: "en",
             translation_enabled: false,
-            model_id: "codewhale",
+            model_id: "coding-assistant",
             context_window_override: None,
             verbosity: None,
             recovery_hint: None,
@@ -83,7 +83,7 @@ impl Default for PromptSessionContext<'_> {
 /// A previous session writes it on exit / `/compact`; the next session reads
 /// it back on startup and prepends it to the system prompt so a fresh agent
 /// doesn't have to re-discover open blockers from scratch.
-pub const HANDOFF_RELATIVE_PATH: &str = ".codewhale/handoff.md";
+pub const HANDOFF_RELATIVE_PATH: &str = ".coding-assistant/handoff.md";
 /// Legacy handoff path for reading from existing installs.
 const LEGACY_HANDOFF_RELATIVE_PATH: &str = ".deepseek/handoff.md";
 
@@ -265,17 +265,17 @@ fn format_environment_block(
 }
 
 /// On Windows an npm install keeps the launcher's `node.exe` as this
-/// process's parent for the whole session, and Windows ends `codewhale.exe`
+/// process's parent for the whole session, and Windows ends `coding-assistant.exe`
 /// with it (#6827). Like `platform` and `shell`, this is stable for the life
 /// of the process and changes how commands must be written, so it belongs in
 /// the static block. It names no PID, so the prefix stays cacheable.
-const NPM_LAUNCHER_FACT: &str = "npm (node.exe is this session's parent; killing node.exe by name ends this and other npm-launched Codewhale sessions, so stop servers by PID or port)";
+const NPM_LAUNCHER_FACT: &str = "npm (node.exe is this session's parent; killing node.exe by name ends this and other npm-launched Coding Assistant sessions, so stop servers by PID or port)";
 
 fn launcher_fact(
     is_windows: bool,
-    method: codewhale_release::InstallMethod,
+    method: coding_assistant_release::InstallMethod,
 ) -> Option<&'static str> {
-    (is_windows && method == codewhale_release::InstallMethod::Npm).then_some(NPM_LAUNCHER_FACT)
+    (is_windows && method == coding_assistant_release::InstallMethod::Npm).then_some(NPM_LAUNCHER_FACT)
 }
 
 /// The launcher line for this process. Install detection reads the
@@ -289,18 +289,18 @@ fn npm_launcher_fact() -> Option<&'static str> {
     if !cfg!(windows) {
         return None;
     }
-    static METHOD: std::sync::OnceLock<codewhale_release::InstallMethod> =
+    static METHOD: std::sync::OnceLock<coding_assistant_release::InstallMethod> =
         std::sync::OnceLock::new();
     launcher_fact(
         true,
-        *METHOD.get_or_init(codewhale_release::current_install_method),
+        *METHOD.get_or_init(coding_assistant_release::current_install_method),
     )
 }
 
 #[cfg(test)]
 mod npm_launcher_fact_tests {
     use super::*;
-    use codewhale_release::InstallMethod;
+    use coding_assistant_release::InstallMethod;
 
     #[test]
     fn plain_environment_block_is_unchanged() {
@@ -350,7 +350,7 @@ fn environment_host_facts() -> (String, String) {
     }
     (
         std::env::consts::OS.to_string(),
-        codewhale_sandbox::shell_dispatcher::global_dispatcher()
+        coding_assistant_sandbox::shell_dispatcher::global_dispatcher()
             .kind()
             .binary()
             .to_string(),
@@ -468,12 +468,12 @@ pub fn load_user_constitution_block() -> Option<String> {
     load_active_user_constitution()?.render_block(None)
 }
 
-pub fn load_active_user_constitution() -> Option<Box<codewhale_config::UserConstitution>> {
+pub fn load_active_user_constitution() -> Option<Box<coding_assistant_config::UserConstitution>> {
     if user_constitution_disabled_by_setup_state() {
         return None;
     }
 
-    let path = match codewhale_config::UserConstitution::path() {
+    let path = match coding_assistant_config::UserConstitution::path() {
         Ok(path) => path,
         Err(err) => {
             tracing::warn!(
@@ -484,11 +484,11 @@ pub fn load_active_user_constitution() -> Option<Box<codewhale_config::UserConst
         }
     };
 
-    match codewhale_config::UserConstitution::load_from(&path) {
-        codewhale_config::UserConstitutionLoad::Loaded(constitution) => Some(constitution),
-        codewhale_config::UserConstitutionLoad::Missing
-        | codewhale_config::UserConstitutionLoad::Empty => None,
-        codewhale_config::UserConstitutionLoad::Invalid(err) => {
+    match coding_assistant_config::UserConstitution::load_from(&path) {
+        coding_assistant_config::UserConstitutionLoad::Loaded(constitution) => Some(constitution),
+        coding_assistant_config::UserConstitutionLoad::Missing
+        | coding_assistant_config::UserConstitutionLoad::Empty => None,
+        coding_assistant_config::UserConstitutionLoad::Invalid(err) => {
             tracing::warn!(
                 target: "prompts",
                 "skipping invalid user-global constitution {}: {err}",
@@ -496,7 +496,7 @@ pub fn load_active_user_constitution() -> Option<Box<codewhale_config::UserConst
             );
             None
         }
-        codewhale_config::UserConstitutionLoad::Unreadable(err) => {
+        coding_assistant_config::UserConstitutionLoad::Unreadable(err) => {
             tracing::warn!(
                 target: "prompts",
                 "skipping unreadable user-global constitution {}: {err}",
@@ -508,7 +508,7 @@ pub fn load_active_user_constitution() -> Option<Box<codewhale_config::UserConst
 }
 
 fn user_constitution_disabled_by_setup_state() -> bool {
-    match codewhale_config::SetupState::load() {
+    match coding_assistant_config::SetupState::load() {
         Ok(Some(state)) => !state.constitution_choice.applies_user_global(),
         Ok(None) => false,
         Err(err) => {
@@ -561,7 +561,7 @@ static PROMPT_OVERRIDE_NOTICES: LazyLock<Mutex<Vec<String>>> =
 ///
 /// This hook only replaces the byte-stable base prompt segment.
 /// Approval policy, Core Execution, and action-specific relay formatting stay
-/// owned by Codewhale.
+/// owned by Coding Assistant.
 #[non_exhaustive]
 #[derive(Debug)]
 pub struct StaticPromptCtx<'a> {
@@ -572,7 +572,7 @@ pub struct StaticPromptCtx<'a> {
     pub default_layers: &'a str,
 }
 
-/// Embedder hook for replacing Codewhale's byte-stable base prompt
+/// Embedder hook for replacing Coding Assistant's byte-stable base prompt
 /// segment.
 pub type StaticPromptComposer = dyn Fn(&StaticPromptCtx<'_>) -> String + Send + Sync + 'static;
 
@@ -585,7 +585,7 @@ pub fn set_base_prompt_override(s: String) -> Result<(), String> {
 
 // ── Config-directory prompt overrides (issue #3638) ──
 // Bridge the embedder override hooks above to a user-facing source: an
-// optional file in the Codewhale config directory. This lets users repurpose
+// optional file in the Coding Assistant config directory. This lets users repurpose
 // the TUI for non-software use cases (e.g. long-form writing) by swapping the
 // constitutional base prompt, without editing in-tree files or shipping a
 // custom embedder build.
@@ -599,7 +599,7 @@ pub fn set_base_prompt_override(s: String) -> Result<(), String> {
 //
 // Because replacing the base prompt is a trust-boundary action (per maintainer
 // review on #3638), the override file alone is NOT sufficient: the user must
-// also set an explicit opt-in flag (`CODEWHALE_ALLOW_BASE_PROMPT_OVERRIDE`).
+// also set an explicit opt-in flag (`CODING_ASSISTANT_ALLOW_BASE_PROMPT_OVERRIDE`).
 // This keeps replacing the global Constitution a deliberate, auditable act
 // rather than something a stray file can do.
 
@@ -615,7 +615,7 @@ pub const CONSTITUTION_OVERRIDE_FILE: &str = "prompts/constitution.md";
 /// Env flag that must be set (`1`/`true`/`on`/`yes`) to enable config-dir base
 /// prompt overrides. Required in addition to the override file so the global
 /// base prompt can never be replaced by file presence alone.
-pub const BASE_PROMPT_OVERRIDE_OPT_IN_ENV: &str = "CODEWHALE_ALLOW_BASE_PROMPT_OVERRIDE";
+pub const BASE_PROMPT_OVERRIDE_OPT_IN_ENV: &str = "CODING_ASSISTANT_ALLOW_BASE_PROMPT_OVERRIDE";
 
 /// Whether the user has explicitly opted in to base-prompt overrides.
 pub fn base_prompt_override_opt_in() -> bool {
@@ -698,12 +698,12 @@ pub fn load_config_dir_prompt_overrides(config_dir: &Path) -> Vec<&'static str> 
     applied
 }
 
-/// Resolve the Codewhale config directory and load any prompt overrides found
+/// Resolve the Coding Assistant config directory and load any prompt overrides found
 /// there. Convenience wrapper around [`load_config_dir_prompt_overrides`] for
 /// startup wiring; silently does nothing when the config home cannot be
 /// resolved.
 pub fn load_prompt_overrides_from_config_home() {
-    let Ok(home) = codewhale_config::codewhale_home() else {
+    let Ok(home) = coding_assistant_config::coding_assistant_home() else {
         return;
     };
     let applied = load_config_dir_prompt_overrides(&home);
@@ -750,7 +750,7 @@ impl BasePromptOrigin {
     /// Short, user-facing provenance label. Contains no filesystem paths.
     pub fn label(self) -> &'static str {
         match self {
-            Self::Bundled => "bundled in this codewhale-engine build (BASE_PROMPT, compiled in)",
+            Self::Bundled => "bundled in this coding-assistant-engine build (BASE_PROMPT, compiled in)",
             Self::ConfigOverride => concat!(
                 "config-directory override installed at startup ",
                 "(prompts/constitution.md, opt-in enabled)"
@@ -1001,7 +1001,7 @@ pub fn locale_reinforcement_closer(locale_tag: &str) -> Option<&'static str> {
 }
 
 const LOCALE_PREAMBLE_ZH_HANS: &str = "## 语言要求\n\n\
-你正在 codewhale 中运行。无论任务上下文（代码、错误日志、文件名）\
+你正在 coding-assistant 中运行。无论任务上下文（代码、错误日志、文件名）\
 是英文，无论系统提示的其余部分是英文，你都必须用简体中文进行 \
 `reasoning_content`（内部思考）和最终回复。代码、文件路径、工具名称\
 （例如 `read`、`bash`）、环境变量、命令行参数和 URL \
@@ -1010,7 +1010,7 @@ const LOCALE_PREAMBLE_ZH_HANS: &str = "## 语言要求\n\n\
 如果用户明确要求（例如 \"think in English\"），则覆盖此规则。";
 
 const LOCALE_PREAMBLE_JA: &str = "## 言語要件\n\n\
-codewhale を実行しています。タスクコンテキスト（コード、エラーログ、\
+coding-assistant を実行しています。タスクコンテキスト（コード、エラーログ、\
 ファイル名）が英語であっても、システムプロンプトの他の部分が英語で\
 あっても、`reasoning_content`（内部思考）と最終的な返信は日本語で\
 行ってください。コード、ファイルパス、ツール名（例：`read`、\
@@ -1021,7 +1021,7 @@ codewhale を実行しています。タスクコンテキスト（コード、�
 \"think in English\"）はこのルールを上書きします。";
 
 const LOCALE_PREAMBLE_PT_BR: &str = "## Requisito de Idioma\n\n\
-Você está rodando dentro do codewhale. Escreva tanto \
+Você está rodando dentro do coding-assistant. Escreva tanto \
 `reasoning_content` (seu pensamento interno) quanto a resposta final \
 em português do Brasil, mesmo quando o contexto da tarefa (código, \
 logs de erro, nomes de arquivos) estiver em inglês e mesmo quando o \
@@ -1064,7 +1064,7 @@ idioma. A menos que o usuário peça explicitamente a troca (por exemplo, \
 Brasil.";
 
 const LOCALE_PREAMBLE_VI: &str = "## Yêu cầu ngôn ngữ\n\n\
-Bạn đang chạy trong codewhale. Cho dù ngữ cảnh tác vụ (mã nguồn, nhật ký lỗi, tên tệp) \
+Bạn đang chạy trong coding-assistant. Cho dù ngữ cảnh tác vụ (mã nguồn, nhật ký lỗi, tên tệp) \
 là tiếng Anh, cho dù phần còn lại của system prompt là tiếng Anh, bạn đều phải sử dụng \
 tiếng Việt cho phần `reasoning_content` (suy nghĩ nội bộ) và câu trả lời cuối cùng. Các từ \
 mã nguồn, đường dẫn tệp, tên công cụ (ví dụ `read`, `bash`), biến môi trường, \
@@ -1101,7 +1101,7 @@ fn apply_model_template(
 const AUTHORITY_RECAP: &str = "\
 ## Authority Recap
 
-Codewhale's constitution governs your behavior. Ground truth underlies the
+Coding Assistant's constitution governs your behavior. Ground truth underlies the
 whole list: the user may override a fact, but no one may invent one. When
 guidance conflicts, consult ### Whose word wins — that is the only place
 precedence is stated.";
@@ -1206,7 +1206,7 @@ pub fn system_prompt_for_mode_with_context_and_skills(
             project_context_pack_enabled: false,
             locale_tag: "en",
             translation_enabled: false,
-            model_id: "codewhale",
+            model_id: "coding-assistant",
             context_window_override: None,
             verbosity: None,
             recovery_hint: None,
@@ -1457,15 +1457,15 @@ pub fn system_prompt_with_instruction_assembly_for_host(
         session_relay_body.as_deref(),
     );
     // Project-instruction import (#3978, #4079) as a typed fragment with
-    // hard caps — unified with `codewhale_core::fragments`. This covers
+    // hard caps — unified with `coding_assistant_core::fragments`. This covers
     // `.cursorrules`, `.clinerules`, `.windsurf/rules/*`, `.gemini/*`,
     // `.github/copilot-instructions.md` etc., beyond the canonical
     // `AGENTS.md` already in the constitution prefix.
     if let Some(fragment) =
-        codewhale_core::fragments::load_selected_project_instruction_fragment_with_reader(
+        coding_assistant_core::fragments::load_selected_project_instruction_fragment_with_reader(
             workspace,
             &crate::project_context::fragment_candidates_for(&settings.imports),
-            |path| codewhale_util::fs_confined::open_read(workspace, path),
+            |path| coding_assistant_util::fs_confined::open_read(workspace, path),
         )
     {
         // `BoundedFragment` already enforces `MAX_FRAGMENT_BYTES` (10K-token
@@ -1474,7 +1474,7 @@ pub fn system_prompt_with_instruction_assembly_for_host(
         debug_assert!(world_state.validate_caps().is_ok());
     }
 
-    let mut blocks = codewhale_runtime::model_context::WorldStateSnapshot {
+    let mut blocks = coding_assistant_runtime::model_context::WorldStateSnapshot {
         constitution: full_prompt,
         world_state,
     }
@@ -1706,8 +1706,8 @@ pub fn world_state_from_session_facts(
     agent_topology_body: Option<&str>,
     skills_tools_body: Option<&str>,
     session_relay_body: Option<&str>,
-) -> codewhale_runtime::model_context::WorldState {
-    let mut state = codewhale_runtime::model_context::WorldState::new();
+) -> coding_assistant_runtime::model_context::WorldState {
+    let mut state = coding_assistant_runtime::model_context::WorldState::new();
     if let Some(body) = workspace_body.filter(|s| !s.trim().is_empty()) {
         state = state.with_workspace(body);
     }
@@ -1857,9 +1857,9 @@ mod tests {
         let default_layers = compose_default_static_layers("deepseek-v4-pro");
         let composer: Box<StaticPromptComposer> = Box::new(|ctx| {
             assert_eq!(ctx.model_id, "deepseek-v4-pro");
-            // The core is model-agnostic ("You are Codewhale") and carries
+            // The core is model-agnostic ("You are Coding Assistant") and carries
             // tone in the preamble — no per-model id line.
-            assert!(ctx.default_layers.contains("You are Codewhale"));
+            assert!(ctx.default_layers.contains("You are Coding Assistant"));
             assert!(
                 ctx.default_layers
                     .contains("Take the work seriously. Don't take")
@@ -1931,8 +1931,8 @@ mod tests {
     #[test]
     fn base_prompt_carries_constitutional_core() {
         for phrase in [
-            "## Codewhale",
-            "You are Codewhale",
+            "## Coding Assistant",
+            "You are Coding Assistant",
             "The A is already yours",
             "Let the work speak",
             "### Ground truth",
@@ -2022,7 +2022,7 @@ mod tests {
 
     #[test]
     fn full_access_posture_uses_the_shared_completion_contract() {
-        // `codewhale exec --auto` runs Act with the Full Access posture; the
+        // `coding-assistant exec --auto` runs Act with the Full Access posture; the
         // verify-then-stop contract must survive composition into the prompt
         // that posture ships.
         let tmp = tempdir().expect("tempdir");
@@ -2038,7 +2038,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -2146,7 +2146,7 @@ mod tests {
     #[test]
     fn compose_prompt_for_v4_model_stays_model_fact_free() {
         let prompt = compose_prompt_with_approval_model_and_shell("deepseek-v4-pro");
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(!prompt.contains("Your V4 Characteristics"));
         assert!(!prompt.contains("one-million-token context window"));
         assert_no_unresolved_model_placeholders(&prompt);
@@ -2155,7 +2155,7 @@ mod tests {
     #[test]
     fn compose_prompt_for_kimi_stays_model_fact_free() {
         let prompt = compose_prompt_with_approval_model_and_shell("moonshotai/kimi-k2.6");
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(!prompt.contains("Your V4 Characteristics"));
         assert!(!prompt.contains("one-million"));
         assert!(!prompt.contains("$0.14"));
@@ -2167,7 +2167,7 @@ mod tests {
     #[test]
     fn compose_prompt_for_openai_api_gpt_55_stays_model_fact_free() {
         let prompt = compose_prompt_with_approval_model_and_shell("gpt-5.5");
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(!prompt.contains("Your V4 Characteristics"));
         assert!(!prompt.contains("1050000-token context window"));
         assert!(!prompt.contains("Models may emit *thinking tokens*"));
@@ -2178,7 +2178,7 @@ mod tests {
     #[test]
     fn compose_prompt_for_unknown_model_stays_model_fact_free() {
         let prompt = compose_prompt_with_approval_model_and_shell("llama3.3:70b");
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(!prompt.contains("Your V4 Characteristics"));
         assert!(!prompt.contains("one-million"));
         assert!(!prompt.contains("$0.14"));
@@ -2209,8 +2209,8 @@ mod tests {
         let flash = compose_prompt_with_approval_model_and_shell("deepseek-v4-flash");
         let kimi = compose_prompt_with_approval_model_and_shell("moonshotai/kimi-k2.6");
         assert!(
-            flash.contains("You are Codewhale"),
-            "0.9.0 preamble must open with the model-agnostic Codewhale stance"
+            flash.contains("You are Coding Assistant"),
+            "0.9.0 preamble must open with the model-agnostic Coding Assistant stance"
         );
         assert!(
             !flash.contains("You are deepseek-v4-flash")
@@ -2310,7 +2310,7 @@ mod tests {
         let prompt = compose_prompt_with_approval_model_and_shell("deepseek-v4-pro");
         assert!(!prompt.contains("## Core Tool Taxonomy"));
         assert!(!prompt.contains("## Toolbox"));
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
     }
 
     #[test]
@@ -2330,7 +2330,7 @@ mod tests {
             "full system prompt must contain the authority recap"
         );
         assert!(
-            text.contains("Codewhale's constitution governs your behavior"),
+            text.contains("Coding Assistant's constitution governs your behavior"),
             "authority recap must reference the Constitution"
         );
         assert!(
@@ -2384,7 +2384,7 @@ mod tests {
 
     #[test]
     fn authority_recap_omitted_when_constitution_override_lacks_heading() {
-        const PROBE_ENV: &str = "CODEWHALE_TEST_AUTHORITY_RECAP_OVERRIDE_PROBE";
+        const PROBE_ENV: &str = "CODING_ASSISTANT_TEST_AUTHORITY_RECAP_OVERRIDE_PROBE";
         if let Ok(mode) = std::env::var(PROBE_ENV) {
             let tmp = tempdir().expect("tempdir");
             let config_dir = tmp.path().join("config");
@@ -2515,13 +2515,13 @@ mod tests {
     #[test]
     fn constitution_carries_tone_and_rejection_behavior() {
         // Voice and tone live in the compact constitution's preamble.
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(
             prompt.contains("Take the work seriously. Don't take"),
             "Preamble should carry tone guidance (take the work, not yourself, seriously)"
         );
-        // Verify the preamble still carries the Codewhale identity.
-        assert!(prompt.contains("You are Codewhale"));
+        // Verify the preamble still carries the Coding Assistant identity.
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(prompt.contains("Let the work speak"));
     }
 
@@ -2534,7 +2534,7 @@ mod tests {
         // The workspace remains per-turn and the release version is telemetry;
         // platform and shell still steer valid command syntax.
         assert!(!block.contains("- pwd:"));
-        assert!(!block.contains("- codewhale_version:"));
+        assert!(!block.contains("- coding_assistant_version:"));
         assert!(block.contains("- platform:"));
         assert!(block.contains("- shell:"));
     }
@@ -2612,7 +2612,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "zh-Hans",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -2623,7 +2623,7 @@ mod tests {
             ),
         );
         let preamble_marker = "## 语言要求";
-        let base_marker = "You are Codewhale";
+        let base_marker = "You are Coding Assistant";
         let preamble_pos = text
             .find(preamble_marker)
             .expect("zh-Hans preamble should be present");
@@ -2707,7 +2707,7 @@ mod tests {
         // seam: it only enters the prompt when `translation_enabled` is
         // true. When it does, every shipped locale must be named
         // canonically (English name + endonym) — never silently "English".
-        for locale in codewhale_localization::Locale::shipped() {
+        for locale in coding_assistant_localization::Locale::shipped() {
             assert_eq!(
                 translation_target_language_for_tag(locale.tag()),
                 locale.translation_target_name(),
@@ -2738,7 +2738,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "zh-Hans",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -2786,7 +2786,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -2880,7 +2880,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "ja",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -2891,7 +2891,7 @@ mod tests {
             ));
         assert!(prompt.contains("## Environment"));
         assert!(prompt.contains("- lang: ja"));
-        assert!(!prompt.contains("- codewhale_version:"));
+        assert!(!prompt.contains("- coding_assistant_version:"));
         assert!(prompt.contains("- platform:"));
         assert!(prompt.contains("- shell:"));
     }
@@ -2902,22 +2902,22 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         std::fs::create_dir_all(&workspace).expect("workspace dir");
-        let codewhale_home = tmp.path().join("codewhale-home");
-        std::fs::create_dir_all(&codewhale_home).expect("codewhale home");
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", codewhale_home.as_os_str());
+        let coding_assistant_home = tmp.path().join("coding-assistant-home");
+        std::fs::create_dir_all(&coding_assistant_home).expect("coding-assistant home");
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", coding_assistant_home.as_os_str());
 
-        let constitution = codewhale_config::UserConstitution {
-            about: Some("Maintains Codewhale release lanes.".to_string()),
+        let constitution = coding_assistant_config::UserConstitution {
+            about: Some("Maintains Coding Assistant release lanes.".to_string()),
             working_style: vec!["Prefer live verification before claims.".to_string()],
             priorities: vec!["Keep release gates green.".to_string()],
-            autonomy_preference: codewhale_config::AutonomyPreference::Balanced,
-            ..codewhale_config::UserConstitution::default()
+            autonomy_preference: coding_assistant_config::AutonomyPreference::Balanced,
+            ..coding_assistant_config::UserConstitution::default()
         };
         constitution
             .save_to(
-                &codewhale_home
-                    .join(codewhale_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
+                &coding_assistant_home
+                    .join(coding_assistant_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
             )
             .expect("save user constitution");
 
@@ -2933,11 +2933,11 @@ mod tests {
                 },
             ));
 
-        assert!(!prompt.contains("<codewhale_user_constitution"));
+        assert!(!prompt.contains("<coding_assistant_user_constitution"));
         let block = load_user_constitution_block().expect("admission snapshot");
-        assert!(block.contains("Maintains Codewhale release lanes."));
+        assert!(block.contains("Maintains Coding Assistant release lanes."));
         assert!(block.contains("Prefer live verification before claims."));
-        assert!(!block.contains(&codewhale_home.display().to_string()));
+        assert!(!block.contains(&coding_assistant_home.display().to_string()));
     }
 
     #[test]
@@ -2946,29 +2946,29 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         std::fs::create_dir_all(&workspace).expect("workspace dir");
-        let codewhale_home = tmp.path().join("codewhale-home");
-        std::fs::create_dir_all(&codewhale_home).expect("codewhale home");
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", codewhale_home.as_os_str());
+        let coding_assistant_home = tmp.path().join("coding-assistant-home");
+        std::fs::create_dir_all(&coding_assistant_home).expect("coding-assistant home");
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", coding_assistant_home.as_os_str());
 
-        let constitution = codewhale_config::UserConstitution {
+        let constitution = coding_assistant_config::UserConstitution {
             about: Some("This file should stay inactive.".to_string()),
-            ..codewhale_config::UserConstitution::default()
+            ..coding_assistant_config::UserConstitution::default()
         };
         constitution
             .save_to(
-                &codewhale_home
-                    .join(codewhale_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
+                &coding_assistant_home
+                    .join(coding_assistant_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
             )
             .expect("save user constitution");
 
-        let mut state = codewhale_config::SetupState::default();
+        let mut state = coding_assistant_config::SetupState::default();
         state.complete_constitution_checkpoint(
             crate::prompts::CONSTITUTION_CHECKPOINT_VERSION,
-            codewhale_config::ConstitutionChoice::Bundled,
+            coding_assistant_config::ConstitutionChoice::Bundled,
         );
         state
-            .save_to(&codewhale_home.join(codewhale_config::setup_state::SETUP_STATE_FILE_NAME))
+            .save_to(&coding_assistant_home.join(coding_assistant_config::setup_state::SETUP_STATE_FILE_NAME))
             .expect("save setup state");
 
         let prompt =
@@ -2983,7 +2983,7 @@ mod tests {
                 },
             ));
 
-        assert!(!prompt.contains("<codewhale_user_constitution"));
+        assert!(!prompt.contains("<coding_assistant_user_constitution"));
         assert!(!prompt.contains("This file should stay inactive."));
     }
 
@@ -2993,15 +2993,15 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let workspace = tmp.path().join("workspace");
         std::fs::create_dir_all(&workspace).expect("workspace dir");
-        let codewhale_home = tmp.path().join("codewhale-home");
-        std::fs::create_dir_all(&codewhale_home).expect("codewhale home");
+        let coding_assistant_home = tmp.path().join("coding-assistant-home");
+        std::fs::create_dir_all(&coding_assistant_home).expect("coding-assistant home");
         std::fs::write(
-            codewhale_home.join(codewhale_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
+            coding_assistant_home.join(coding_assistant_config::user_constitution::USER_CONSTITUTION_FILE_NAME),
             "{ not valid json",
         )
         .expect("write invalid user constitution");
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", codewhale_home.as_os_str());
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", coding_assistant_home.as_os_str());
 
         let prompt =
             system_prompt_flat_text(&system_prompt_for_mode_with_context_skills_and_session(
@@ -3015,7 +3015,7 @@ mod tests {
                 },
             ));
 
-        assert!(!prompt.contains("<codewhale_user_constitution"));
+        assert!(!prompt.contains("<coding_assistant_user_constitution"));
     }
 
     #[test]
@@ -3051,7 +3051,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3082,7 +3082,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3187,7 +3187,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3219,7 +3219,7 @@ mod tests {
                     project_context_pack_enabled: true,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3255,7 +3255,7 @@ mod tests {
         // Only the legacy file exists, so the block must name it rather
         // than send the model to a primary file that is not there.
         assert!(prompt.contains("left a relay artifact at `.deepseek/handoff.md`"));
-        assert!(!prompt.contains("left a relay artifact at `.codewhale/handoff.md`"));
+        assert!(!prompt.contains("left a relay artifact at `.coding-assistant/handoff.md`"));
     }
 
     #[test]
@@ -3263,7 +3263,7 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let workspace = tmp.path();
         for (dir, body) in [
-            (".codewhale", "# Session relay\n\nprimary relay body\n"),
+            (".coding-assistant", "# Session relay\n\nprimary relay body\n"),
             (".deepseek", "# Session relay\n\nlegacy relay body\n"),
         ] {
             std::fs::create_dir_all(workspace.join(dir)).unwrap();
@@ -3272,7 +3272,7 @@ mod tests {
 
         let prompt = system_prompt_flat_text(&system_prompt_for_mode_with_context(workspace, None));
 
-        assert!(prompt.contains("left a relay artifact at `.codewhale/handoff.md`"));
+        assert!(prompt.contains("left a relay artifact at `.coding-assistant/handoff.md`"));
         assert!(prompt.contains("primary relay body"));
         assert!(!prompt.contains("legacy relay body"));
         assert!(!prompt.contains("left a relay artifact at `.deepseek/handoff.md`"));
@@ -3299,9 +3299,9 @@ mod tests {
 
     #[test]
     fn compose_prompt_includes_all_layers() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         // Base layer — balanced Constitution; procedural recipes stay out.
-        assert!(prompt.contains("## Codewhale"));
+        assert!(prompt.contains("## Coding Assistant"));
         assert!(prompt.contains("### Whose word wins"));
         assert!(!prompt.contains("## STATUTES (Tier 2)"));
         assert!(!prompt.contains("## EVIDENCE (Tier 6)"));
@@ -3318,10 +3318,10 @@ mod tests {
     #[test]
     fn constitution_md_carries_required_structure() {
         let md = BASE_PROMPT;
-        assert!(md.contains("## Codewhale"), "missing title");
+        assert!(md.contains("## Coding Assistant"), "missing title");
         let mut cursor = 0usize;
         for needle in [
-            "## Codewhale",
+            "## Coding Assistant",
             "### Ground truth",
             "### User intent and scope",
             "### Truthful completion",
@@ -3388,8 +3388,8 @@ mod tests {
 
     #[test]
     fn compose_prompt_deterministic_order() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
-        let base_pos = prompt.find("## Codewhale").unwrap();
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
+        let base_pos = prompt.find("## Coding Assistant").unwrap();
         let article_pos = prompt.find("### Ground truth").unwrap();
 
         assert!(base_pos < article_pos);
@@ -3399,23 +3399,23 @@ mod tests {
     fn base_prompt_is_mode_agnostic() {
         // Mode and approval text are no longer inlined into compose_prompt —
         // they travel as request-time runtime metadata.
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(!prompt.contains("Mode: Agent"));
         assert!(!prompt.contains("Mode: YOLO"));
         assert!(!prompt.contains("Mode: Plan"));
         assert!(!prompt.contains("Approval Policy:"));
         // Base prompt carries the 0.9.0 compact Constitution.
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
         assert!(prompt.contains("Take the work seriously. Don't take"));
     }
 
     #[test]
     fn approval_policy_no_longer_inlined_in_base_prompt() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(!prompt.contains("Mode: Agent"));
         assert!(!prompt.contains("Approval Policy:"));
         // The compact Constitutional preamble is still present.
-        assert!(prompt.contains("You are Codewhale"));
+        assert!(prompt.contains("You are Coding Assistant"));
     }
 
     #[test]
@@ -3456,7 +3456,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3491,7 +3491,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     skills_config: Default::default(),
@@ -3524,7 +3524,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: None,
                     recovery_hint,
@@ -3559,7 +3559,7 @@ mod tests {
 
     #[test]
     fn universal_prompt_leaves_tool_selection_to_the_catalog() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(!prompt.contains("Tool Selection Guide"));
         for forbidden in [
             "`File`",
@@ -3581,7 +3581,7 @@ mod tests {
     /// reinforcement lives in its own static segment plus locale bookends.
     #[test]
     fn language_segment_present_outside_reduced_constitution() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(
             !BASE_PROMPT.contains("## Language"),
             "0.9.0 constitution.md should stay reduced; language belongs in its own segment"
@@ -3609,7 +3609,7 @@ mod tests {
 
     #[test]
     fn output_formatting_segment_present_outside_reduced_constitution() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(
             !BASE_PROMPT.contains("## Output Formatting"),
             "0.9.0 constitution.md should stay reduced; output formatting belongs in its own segment"
@@ -3645,7 +3645,7 @@ mod tests {
                 },
             ));
 
-        assert!(prompt.contains("## Codewhale"));
+        assert!(prompt.contains("## Coding Assistant"));
         assert!(prompt.contains("## Language"));
         assert!(prompt.contains("## Output Formatting"));
         assert!(prompt.contains("Use the `lang` field only when"));
@@ -3671,7 +3671,7 @@ mod tests {
 
     #[test]
     fn english_base_prompt_avoids_native_script_language_priming() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(
             !contains_cjk(&prompt),
             "English base prompt should keep native-script reinforcement in locale bookends only"
@@ -3698,7 +3698,7 @@ mod tests {
     /// by project law/instructions sitting above memory/handoffs.
     #[test]
     fn project_instructions_outrank_memory_in_whose_word_wins() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         let project_at = prompt
             .find("3. Project law and instructions")
             .expect("Whose word wins must rank project instructions");
@@ -3714,7 +3714,7 @@ mod tests {
 
     #[test]
     fn workspace_orientation_guidance_present() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(prompt.contains("Project law and instructions"));
         assert!(
             prompt.contains("the nearest in\nscope winning over the broader")
@@ -3774,8 +3774,8 @@ mod tests {
     fn universal_prompt_does_not_expose_control_plane_ceremony() {
         for internal in [
             "completion sentinels",
-            "<codewhale:subagent.done>",
-            "<codewhale:runtime_event",
+            "<coding-assistant:subagent.done>",
+            "<coding-assistant:runtime_event",
             "busy-waiting",
         ] {
             assert!(!BASE_PROMPT.contains(internal));
@@ -3784,7 +3784,7 @@ mod tests {
 
     #[test]
     fn preamble_carries_tone_and_ownership_guidance() {
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert!(prompt.contains("The A is already yours"));
         assert!(prompt.contains("Your competence is a settled fact"));
         assert!(prompt.contains("Take the work seriously. Don't take"));
@@ -3805,8 +3805,8 @@ mod tests {
         // Suspect #4 from #263: stable prompt churn within a single session.
         // Two calls with identical inputs must produce
         // identical bytes — anything else is a cache buster.
-        let a = compose_prompt_with_approval_model_and_shell("codewhale");
-        let b = compose_prompt_with_approval_model_and_shell("codewhale");
+        let a = compose_prompt_with_approval_model_and_shell("coding-assistant");
+        let b = compose_prompt_with_approval_model_and_shell("coding-assistant");
         assert_byte_identical("compose_prompt", &a, &b);
     }
 
@@ -3869,19 +3869,19 @@ mod tests {
     #[test]
     fn oversized_relay_artifact_fits_its_fragment_and_points_at_the_file() {
         let tmp = tempdir().expect("tempdir");
-        let dir = tmp.path().join(".codewhale");
+        let dir = tmp.path().join(".coding-assistant");
         std::fs::create_dir_all(&dir).unwrap();
         let relay = "- runtime_handoff entry with detail\n".repeat(10 * 1024);
         std::fs::write(dir.join("handoff.md"), &relay).unwrap();
 
         let block = super::load_handoff_block(tmp.path()).expect("relay block");
         assert!(
-            block.len() <= codewhale_core::fragments::DEFAULT_FRAGMENT_MAX_BYTES,
+            block.len() <= coding_assistant_core::fragments::DEFAULT_FRAGMENT_MAX_BYTES,
             "relay must fit its fragment, got {} bytes",
             block.len()
         );
         assert!(
-            block.contains("read `.codewhale/handoff.md` for the rest"),
+            block.contains("read `.coding-assistant/handoff.md` for the rest"),
             "{block}"
         );
         let before_note = block.split("\n\n[Relay shortened").next().unwrap();
@@ -3961,9 +3961,9 @@ mod tests {
     /// filesystem paths, API keys, or home-directory references.
     ///
     /// Pin `HOME`/`USERPROFILE` to a scratch dir (and hold the env barrier)
-    /// so global `~/.codewhale/instructions.md` and home-resolved skills
+    /// so global `~/.coding-assistant/instructions.md` and home-resolved skills
     /// cannot leak their real absolute paths into the prompt under test.
-    /// Without this a machine that has `~/.codewhale/instructions.md` fails
+    /// Without this a machine that has `~/.coding-assistant/instructions.md` fails
     /// the absolute-path assertion, and the test only passes in parallel
     /// runs when a sibling test happens to hold a temporary `HOME` guard at
     /// the same moment — process-global env, so the result must never
@@ -4145,7 +4145,7 @@ mod tests {
                     project_context_pack_enabled: false,
                     locale_tag: "en",
                     translation_enabled: false,
-                    model_id: "codewhale",
+                    model_id: "coding-assistant",
                     context_window_override: None,
                     verbosity: Some(" Concise "),
                     skills_config: Default::default(),
@@ -4204,8 +4204,8 @@ mod tests {
         );
 
         let flat = system_prompt_flat_text(&SystemPrompt::Blocks(blocks.clone()));
-        assert!(flat.contains(codewhale_runtime::model_context::FragmentId::Workspace.marker()));
-        assert!(flat.contains(codewhale_runtime::model_context::FragmentId::Route.marker()));
+        assert!(flat.contains(coding_assistant_runtime::model_context::FragmentId::Workspace.marker()));
+        assert!(flat.contains(coding_assistant_runtime::model_context::FragmentId::Route.marker()));
         assert!(flat.contains("## Environment"));
         assert!(
             flat.contains("verbosity: concise") && flat.contains("translation: off"),
@@ -4217,7 +4217,7 @@ mod tests {
         assert!(flat.contains("remember the cutover"));
         assert!(flat.contains("## Authority Recap"));
         assert!(
-            !flat.contains(codewhale_runtime::model_context::FragmentId::SkillsTools.marker()),
+            !flat.contains(coding_assistant_runtime::model_context::FragmentId::SkillsTools.marker()),
             "skills remain in constitution, not a volatile SkillsTools fragment"
         );
     }
@@ -4231,7 +4231,7 @@ mod tests {
             project_context_pack_enabled: false,
             locale_tag: "en",
             translation_enabled: false,
-            model_id: "codewhale",
+            model_id: "coding-assistant",
             context_window_override: None,
             verbosity: None,
             skills_config: Default::default(),
@@ -4258,18 +4258,18 @@ mod tests {
         );
 
         let extract_world =
-            |prompt: &SystemPrompt| -> codewhale_runtime::model_context::WorldState {
+            |prompt: &SystemPrompt| -> coding_assistant_runtime::model_context::WorldState {
                 let SystemPrompt::Blocks(blocks) = prompt else {
                     panic!("expected Blocks");
                 };
-                let mut state = codewhale_runtime::model_context::WorldState::new();
+                let mut state = coding_assistant_runtime::model_context::WorldState::new();
                 for block in blocks.iter().skip(1) {
-                    for id in codewhale_runtime::model_context::FragmentId::all() {
+                    for id in coding_assistant_runtime::model_context::FragmentId::all() {
                         let marker = id.marker();
                         if let Some(rest) = block.text.strip_prefix(marker) {
                             let body = rest.trim_start_matches('\n');
                             state.upsert(
-                                codewhale_runtime::model_context::ModelContextFragment::new(
+                                coding_assistant_runtime::model_context::ModelContextFragment::new(
                                     *id,
                                     id.role(),
                                     body,
@@ -4286,7 +4286,7 @@ mod tests {
         let diff = next.render_diff(Some(&previous));
         assert!(
             diff.retained.iter().any(
-                |marker| marker == codewhale_runtime::model_context::FragmentId::Route.marker()
+                |marker| marker == coding_assistant_runtime::model_context::FragmentId::Route.marker()
             ),
             "unchanged route fragment must be retained: {diff:?}"
         );
@@ -4294,7 +4294,7 @@ mod tests {
             diff.updated
                 .iter()
                 .any(|fragment| fragment.id
-                    == codewhale_runtime::model_context::FragmentId::Workspace),
+                    == coding_assistant_runtime::model_context::FragmentId::Workspace),
             "goal change must update workspace fragment: {diff:?}"
         );
     }
@@ -4302,7 +4302,7 @@ mod tests {
     #[test]
     fn default_prompt_stays_under_2953_static_baseline() {
         const ISSUE_2953_BASELINE_CHARS: usize = 30_461;
-        let prompt = compose_prompt_with_approval_model_and_shell("codewhale");
+        let prompt = compose_prompt_with_approval_model_and_shell("coding-assistant");
 
         assert!(
             prompt.chars().count() < ISSUE_2953_BASELINE_CHARS,

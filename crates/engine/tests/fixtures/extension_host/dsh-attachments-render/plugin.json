@@ -5,7 +5,7 @@
   "description": "Real-host fixture exercising renderResult { type: 'image', attachment } wire projection while attachments adapter stays unregistered.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

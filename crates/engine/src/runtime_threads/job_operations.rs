@@ -99,7 +99,7 @@ impl JobOperationTransaction<'_> {
     pub fn operation_id(&self, thread_id: &str, key: &str) -> Result<String> {
         validated_record_id(thread_id, "job operation thread")?;
         validate_key(key)?;
-        Ok(codewhale_runtime::hashing::sha256_hex(format!(
+        Ok(coding_assistant_runtime::hashing::sha256_hex(format!(
             "runtime-job-operation\u{1f}{}\u{1f}{thread_id}\u{1f}{key}",
             self.store.owner_id
         )))
@@ -281,7 +281,7 @@ pub fn member_request_fingerprint(
     prompt: &str,
     fleet: &impl Serialize,
 ) -> Result<String> {
-    Ok(codewhale_runtime::hashing::sha256_hex(serde_json::to_vec(
+    Ok(coding_assistant_runtime::hashing::sha256_hex(serde_json::to_vec(
         &(
             "runtime-member-request-v1",
             thread_id,
@@ -312,7 +312,7 @@ impl JobOperationTransaction<'_> {
     pub fn member_operation_id(&self, thread_id: &str, key: &str) -> Result<String> {
         validated_record_id(thread_id, "member operation thread")?;
         anyhow::ensure!(valid_member_key(key), "invalid member operation key");
-        Ok(codewhale_runtime::hashing::sha256_hex(format!(
+        Ok(coding_assistant_runtime::hashing::sha256_hex(format!(
             "runtime-member-operation\u{1f}{}\u{1f}{thread_id}\u{1f}{key}",
             self.store.owner_id
         )))

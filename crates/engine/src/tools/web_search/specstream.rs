@@ -191,8 +191,8 @@ mod tests {
     use crate::tools::web::consent::{DECLINED_MESSAGE, ThirdPartySearch, WITHHELD_MESSAGE};
     use crate::tools::web::contract::{Recency, SearchQuery};
     use crate::tools::web_search::WebSearchTool;
-    use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
-    use codewhale_runtime::config::SearchProvider;
+    use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_runtime::config::SearchProvider;
     use serde_json::json;
     use wiremock::matchers::{header, method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};

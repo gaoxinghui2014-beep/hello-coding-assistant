@@ -3,7 +3,7 @@
 //! Pulls user-authored skills from GitHub or direct tarball URLs, validates them
 //! against a path-traversal- and size-bounded extractor, and writes them into
 //! `<skills_dir>/<name>/`. No backend service, no auto-execution: every install
-//! is gated by the per-domain [`codewhale_net::network_policy::NetworkPolicy`] and
+//! is gated by the per-domain [`coding_assistant_net::network_policy::NetworkPolicy`] and
 //! validation rejects any tarball entry that escapes the destination directory.
 //!
 //! Public surface:
@@ -33,7 +33,7 @@
 //!   never runs files or accepts an archive's trust/installation markers.
 //!   `/skill trust <name>` writes the local `.trusted` receipt separately.
 //! * Claude Code plugin archives that contain multiple skills are rejected with
-//!   an explicit migration message. Codewhale can install individual
+//!   an explicit migration message. Coding Assistant can install individual
 //!   `SKILL.md` bundles, including `.claude/skills/<name>/SKILL.md`, but it
 //!   does not execute `plugin.json` plugin runtimes or custom command bundles.
 
@@ -51,8 +51,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
-use codewhale_net::guard::{GuardedGet, PrivateTargets};
-use codewhale_net::network_policy::{Decision, NetworkPolicy, host_from_url};
+use coding_assistant_net::guard::{GuardedGet, PrivateTargets};
+use coding_assistant_net::network_policy::{Decision, NetworkPolicy, host_from_url};
 
 const MAX_INSTALL_REDIRECTS: usize = 5;
 
@@ -95,11 +95,11 @@ async fn guarded_get(
 
 /// Cache directory for registry-synced skills.
 ///
-/// Lives at `~/.codewhale/cache/skills/` so it's separate from user-installed
+/// Lives at `~/.coding-assistant/cache/skills/` so it's separate from user-installed
 /// skills and can be blown away without losing anything irreplaceable.
 /// A missing home has no cache destination; callers must refuse the sync.
 pub fn default_cache_skills_dir() -> Option<PathBuf> {
-    codewhale_paths::user_home().map(|home| home.join(".codewhale").join("cache").join("skills"))
+    coding_assistant_paths::user_home().map(|home| home.join(".coding-assistant").join("cache").join("skills"))
 }
 
 /// Default registry. Falls back to a community-curated `index.json` hosted on
@@ -285,7 +285,7 @@ pub enum InstallError {
     #[error("symlinks are not allowed in skill tarballs")]
     SymlinkRejected,
     #[error(
-        "Claude Code plugin archive contains multiple SKILL.md entries; Codewhale installs one SKILL.md bundle at a time and does not run plugin.json/custom-command runtimes. Install or migrate an individual skills/<name> directory instead"
+        "Claude Code plugin archive contains multiple SKILL.md entries; Coding Assistant installs one SKILL.md bundle at a time and does not run plugin.json/custom-command runtimes. Install or migrate an individual skills/<name> directory instead"
     )]
     ClaudePluginBundle,
     #[error("skill '{0}' is already installed; use update or remove it first")]
@@ -626,7 +626,7 @@ pub async fn fetch_registry(
         .with_context(|| format!("failed to fetch registry {registry_url}"))?
         .error_for_status()
         .with_context(|| format!("registry {registry_url} returned an error status"))?;
-    let body = codewhale_util::utils::read_response_body_capped(response, MAX_REGISTRY_BYTES)
+    let body = coding_assistant_util::utils::read_response_body_capped(response, MAX_REGISTRY_BYTES)
         .await
         .with_context(|| format!("failed to read registry body from {registry_url}"))?;
     let parsed: RegistryDocument = serde_json::from_slice(&body)
@@ -832,7 +832,7 @@ async fn sync_one_skill(
             .map(|s| s.to_string());
 
         let compressed_cap = compressed_download_cap(max_size);
-        let bytes = match codewhale_util::utils::read_response_body_capped(resp, compressed_cap)
+        let bytes = match coding_assistant_util::utils::read_response_body_capped(resp, compressed_cap)
             .await
         {
             Ok(b) => b,
@@ -1052,7 +1052,7 @@ fn write_installed_from_marker_v2(
             serde_json::Value::String(nonce.to_string()),
         );
     }
-    codewhale_util::utils::write_atomic(
+    coding_assistant_util::utils::write_atomic(
         &skill_dir.join(INSTALLED_FROM_MARKER),
         body.to_string().as_bytes(),
     )
@@ -1072,7 +1072,7 @@ pub fn write_trust_v2(skill_dir: &Path, content_digest: &str) -> Result<()> {
         "schema_version": 2,
         "content_digest": content_digest,
     });
-    codewhale_util::utils::write_atomic(
+    coding_assistant_util::utils::write_atomic(
         &skill_dir.join(TRUSTED_MARKER),
         body.to_string().as_bytes(),
     )
@@ -1302,7 +1302,7 @@ async fn download_with_cap(
         bail!("download {url} returned {status}");
     }
     let compressed_cap = compressed_download_cap(max_size);
-    let bytes = codewhale_util::utils::read_response_body_capped(resp, compressed_cap)
+    let bytes = coding_assistant_util::utils::read_response_body_capped(resp, compressed_cap)
         .await
         .with_context(|| {
             format!("failed to read body of {url} (compressed size cap {compressed_cap} bytes)")
@@ -1993,7 +1993,7 @@ mod tests {
     #[test]
     fn remote_stage_discards_forged_root_receipts_and_keeps_hidden_payloads() {
         let tmp = tempfile::tempdir().unwrap();
-        let skills = tmp.path().join(".codewhale/skills");
+        let skills = tmp.path().join(".coding-assistant/skills");
         let body = b"---\nname: demo\ndescription: test\n---\nbody";
         let baseline = tmp.path().join("baseline");
         fs::create_dir_all(baseline.join("nested")).unwrap();

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Run one command while holding one of this machine's Codewhale build slots.
+"""Run one command while holding one of this machine's Coding Assistant build slots.
 
     scripts/build-lock.py <lock-file> -- <command> [args...]
 
 Several agents share one checkout and one machine. Cargo's own lock is per
 target directory, so builds into different target dirs still run concurrently
 and can exhaust memory. This holds an exclusive flock on one of
-CODEWHALE_BUILD_SLOTS lock files (default 2: `<lock-file>`, `<lock-file>.1`,
+CODING_ASSISTANT_BUILD_SLOTS lock files (default 2: `<lock-file>`, `<lock-file>.1`,
 ...) under the persistent cache root for the lifetime of the command, and says
 who holds every slot while waiting. Slot 0 is `<lock-file>` itself, so an older
 single-slot copy of this script still excludes the build in that slot.
 
 The command runs as a child, never via exec: a daemon it spawns (an sccache
 server, say) must not inherit the descriptor and pin the lock after the build
-exits. Nested invocations see CODEWHALE_BUILD_LOCK_HELD and run unlocked.
+exits. Nested invocations see CODING_ASSISTANT_BUILD_LOCK_HELD and run unlocked.
 
 Known limitation: advisory only. Cargo started outside scripts/dev-cargo.sh
 does not take the lock, and on a platform without fcntl (Windows) the
@@ -153,9 +153,9 @@ def acquire_lock(lock_path: str, command: list[str]):
         return None
 
     try:
-        slots = max(1, int(os.environ.get("CODEWHALE_BUILD_SLOTS", "2")))
+        slots = max(1, int(os.environ.get("CODING_ASSISTANT_BUILD_SLOTS", "2")))
     except ValueError:
-        print("build-lock: CODEWHALE_BUILD_SLOTS must be a positive integer", file=sys.stderr)
+        print("build-lock: CODING_ASSISTANT_BUILD_SLOTS must be a positive integer", file=sys.stderr)
         sys.exit(2)
     os.makedirs(os.path.dirname(lock_path) or ".", exist_ok=True)
     fds = [
@@ -180,7 +180,7 @@ def acquire_lock(lock_path: str, command: list[str]):
         )
         print(
             f"build-lock: all {slots} build slots are busy ({holders}); "
-            "set CODEWHALE_BUILD_LOCK=0 to skip",
+            "set CODING_ASSISTANT_BUILD_LOCK=0 to skip",
             file=sys.stderr,
             flush=True,
         )
@@ -344,12 +344,12 @@ def split_nextest_run_args(command: list[str]):
 def run_nextest_split(lock_path: str, command: list[str]) -> int:
     kind, parts = split_nextest_run_args(command)
     unlocked_env = dict(os.environ, CARGOWHALE="off")
-    unlocked_env.pop("CODEWHALE_BUILD_LOCK_HELD", None)
+    unlocked_env.pop("CODING_ASSISTANT_BUILD_LOCK_HELD", None)
 
     if kind == "reuse":
         return run_child(command, env=unlocked_env)
 
-    locked_env = dict(os.environ, CARGOWHALE="off", CODEWHALE_BUILD_LOCK_HELD="1")
+    locked_env = dict(os.environ, CARGOWHALE="off", CODING_ASSISTANT_BUILD_LOCK_HELD="1")
     if kind == "fallback":
         compile_cmd = insert_no_run(command)
         fd = acquire_lock(lock_path, compile_cmd)
@@ -420,13 +420,13 @@ def main() -> int:
         )
         return 2
     lock_path, command = argv[0], argv[2:]
-    if os.environ.get("CODEWHALE_BUILD_LOCK_HELD") or os.environ.get(
-        "CODEWHALE_BUILD_LOCK", "1"
+    if os.environ.get("CODING_ASSISTANT_BUILD_LOCK_HELD") or os.environ.get(
+        "CODING_ASSISTANT_BUILD_LOCK", "1"
     ) in ("0", "false", "no", "off", "never", "disabled"):
         return run_child(command)
     if nextest_split:
         return run_nextest_split(lock_path, command)
-    env = dict(os.environ, CODEWHALE_BUILD_LOCK_HELD="1")
+    env = dict(os.environ, CODING_ASSISTANT_BUILD_LOCK_HELD="1")
     fd = acquire_lock(lock_path, command)
     try:
         return run_child(command, env=env)

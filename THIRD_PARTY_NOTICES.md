@@ -86,7 +86,7 @@ The full Apache License 2.0 text ships in this repository at
 ## Cordis, schemastery and cosmokit (Shigma, via DeepSeek Harness) — MIT
 
 The embedded extension host bundle
-(`crates/engine/extension-host/dist/codewhale-extension-host.mjs`) contains these
+(`crates/engine/extension-host/dist/coding-assistant-extension-host.mjs`) contains these
 packages, as published by DeepSeek Harness:
 
 - `@deepseek-ai/cordis` 4.1.0
@@ -161,12 +161,12 @@ SOFTWARE.
 ```
 
 The host bundle's own copy of these notices is `dist/LICENSES.txt`, generated
-from the bundler's metafile; Codewhale writes it beside the bundle it
-materialises (`~/.codewhale/extension-host/<sha256>/LICENSES.txt`).
+from the bundler's metafile; Coding Assistant writes it beside the bundle it
+materialises (`~/.coding-assistant/extension-host/<sha256>/LICENSES.txt`).
 
 ## DeepSeek Harness Creator files (`dsh-agent-preset` skills, `dsh-plugin-manager`, `dsh-tool-cordis`, `dsh-sandbox`) — MIT
 
-Codewhale ships, unmodified, the four authoring skills of
+Coding Assistant ships, unmodified, the four authoring skills of
 `@deepseek-ai/dsh-agent-preset` 0.2.2-rc.1
 (`crates/skills/assets/dsh-creator/`), and keeps byte-for-byte copies of
 `@deepseek-ai/dsh-plugin-manager` 0.2.2-rc.1 `lib/types/tools.js` and
@@ -1024,9 +1024,9 @@ SOFTWARE.
 ## Optional compiled extension host
 
 Node remains the default extension-host runtime. An explicitly installed
-`codewhale-extension-host` compiled Bun image carries its exact-build runtime
-notices in `codewhale-extension-host.LICENSES.txt` and its corresponding source
-and relinking inputs in `codewhale-extension-host.relink-source.tar.gz`. These
+`coding-assistant-extension-host` compiled Bun image carries its exact-build runtime
+notices in `coding-assistant-extension-host.LICENSES.txt` and its corresponding source
+and relinking inputs in `coding-assistant-extension-host.relink-source.tar.gz`. These
 are required companions, separate from this repository's Rust/JavaScript
 dependency notices. No image is eligible for release delivery until both the
 matching-native containment evidence and the exact runtime notice/source

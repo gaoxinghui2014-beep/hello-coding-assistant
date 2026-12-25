@@ -1,14 +1,14 @@
 # DingTalk bridge (advanced self-hosted integration)
 
 This source adapter connects a DingTalk enterprise robot using Stream mode to an
-existing `codewhale serve --http` Engine. It forwards tasks, approvals, answers,
+existing `coding-assistant serve --http` Engine. It forwards tasks, approvals, answers,
 stop requests and Engine events; the Engine owns prompts, tools, permissions,
 turns and conversation history. No second agent runtime is started.
 
-Codewhale-hosted bots are the intended default product experience. This optional
+CodingAssistant-hosted bots are the intended default product experience. This optional
 operator-managed adapter is for an enterprise's own DingTalk application and
 Engine; its credential and Node.js setup is not the default user onboarding flow.
-It does not implement hosted installation, Codewhale account linking, enterprise
+It does not implement hosted installation, Coding Assistant account linking, enterprise
 ISV authorization or a tenant credential service.
 
 The adapter is source-ready for offline verification. No DingTalk application,
@@ -42,10 +42,10 @@ any connection. The normal entry point is `node --env-file=.env src/index.mjs`.
 | `DINGTALK_ACTOR_ALLOWLIST` | Comma-separated exact `senderCorpId:senderStaffId` pairs |
 | `DINGTALK_ALLOW_GROUPS` | `false` by default; only literal `true` or `false` is accepted |
 | `DINGTALK_CONVERSATION_ALLOWLIST` | Required for groups; exact `chatbotCorpId:conversationId` pairs |
-| `CODEWHALE_RUNTIME_URL`, `CODEWHALE_RUNTIME_TOKEN` | Existing authenticated Engine HTTP endpoint; HTTPS or loopback HTTP |
-| `CODEWHALE_MODEL` | Existing Engine model or route, defaults to `auto` |
-| `CODEWHALE_WORKSPACE` | Optional workspace passed to Engine thread creation |
-| `CODEWHALE_ALLOW_SHELL` | Defaults to `false`; enabling shell availability still requires Engine approval |
+| `CODING_ASSISTANT_RUNTIME_URL`, `CODING_ASSISTANT_RUNTIME_TOKEN` | Existing authenticated Engine HTTP endpoint; HTTPS or loopback HTTP |
+| `CODING_ASSISTANT_MODEL` | Existing Engine model or route, defaults to `auto` |
+| `CODING_ASSISTANT_WORKSPACE` | Optional workspace passed to Engine thread creation |
+| `CODING_ASSISTANT_ALLOW_SHELL` | Defaults to `false`; enabling shell availability still requires Engine approval |
 | `DINGTALK_STATE_PATH` | Defaults to `.state/dingtalk.json` relative to the working directory |
 
 Tenant and actor allowlists are mandatory; there is no allow-unlisted option.

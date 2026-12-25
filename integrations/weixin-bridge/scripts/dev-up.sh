@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Start a local Codewhale runtime and the Weixin bridge in one terminal.
+# Start a local Coding Assistant runtime and the Weixin bridge in one terminal.
 #
-# Generates a shared CODEWHALE_RUNTIME_TOKEN, starts `codewhale serve --http` in
+# Generates a shared CODING_ASSISTANT_RUNTIME_TOKEN, starts `coding-assistant serve --http` in
 # the background, waits for it to answer /health, then runs the bridge in the
 # foreground. Both processes share the generated token, so no copy/paste.
 #
 # Ctrl-C stops both. Override defaults with the env vars below:
-#   CODEWHALE_RUNTIME_PORT   runtime port            (default 7878)
-#   CODEWHALE_RUNTIME_TOKEN  reuse an existing token (default: generated)
+#   CODING_ASSISTANT_RUNTIME_PORT   runtime port            (default 7878)
+#   CODING_ASSISTANT_RUNTIME_TOKEN  reuse an existing token (default: generated)
 #   WEIXIN_ALLOW_UNLISTED    allow any WeChat user   (default false: only the scanner)
 #   WEIXIN_STATE_DIR         state directory         (default: ./.state)
 
@@ -16,16 +16,16 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bridge_dir="$(cd "$script_dir/.." && pwd)"
 
-port="${CODEWHALE_RUNTIME_PORT:-7878}"
+port="${CODING_ASSISTANT_RUNTIME_PORT:-7878}"
 runtime_url="http://127.0.0.1:${port}"
 
-if [[ -z "${CODEWHALE_RUNTIME_TOKEN:-}" ]]; then
-  CODEWHALE_RUNTIME_TOKEN="$(openssl rand -hex 32)"
-  echo "Generated CODEWHALE_RUNTIME_TOKEN for this session."
+if [[ -z "${CODING_ASSISTANT_RUNTIME_TOKEN:-}" ]]; then
+  CODING_ASSISTANT_RUNTIME_TOKEN="$(openssl rand -hex 32)"
+  echo "Generated CODING_ASSISTANT_RUNTIME_TOKEN for this session."
 fi
-export CODEWHALE_RUNTIME_TOKEN
+export CODING_ASSISTANT_RUNTIME_TOKEN
 
-export CODEWHALE_RUNTIME_URL="$runtime_url"
+export CODING_ASSISTANT_RUNTIME_URL="$runtime_url"
 export WEIXIN_ALLOW_UNLISTED="${WEIXIN_ALLOW_UNLISTED:-false}"
 export WEIXIN_STATE_DIR="${WEIXIN_STATE_DIR:-$bridge_dir/.state}"
 
@@ -42,7 +42,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "Starting runtime on $runtime_url ..."
-codewhale serve --http \
+coding-assistant serve --http \
   --host 127.0.0.1 \
   --port "$port" &
 runtime_pid=$!

@@ -11,7 +11,7 @@ use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use codewhale_protocol::{AppRequest, PromptRequest, PromptResponse};
+use coding_assistant_protocol::{AppRequest, PromptRequest, PromptResponse};
 use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::fs;
@@ -90,7 +90,7 @@ async fn captured_owner_bridge_is_retained_and_never_spawns_a_replacement() {
     let config = tmp.path().join("config.toml");
     fs::write(&config, "").unwrap();
     let mut state = build_state(Some(config), None).unwrap();
-    state.captured_owner = Some(codewhale_protocol::RuntimeOwnerReceipt {
+    state.captured_owner = Some(coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: tmp.path().join("runtime"),
         execution_scope: "fixture".into(),
@@ -103,7 +103,7 @@ async fn captured_owner_bridge_is_retained_and_never_spawns_a_replacement() {
     });
     let captured = Arc::new(Mutex::new(RuntimeBridge {
         base_url: "http://127.0.0.1:1".into(),
-        client: codewhale_release::tls::reqwest_client(),
+        client: coding_assistant_release::tls::reqwest_client(),
         auth_token: None,
         child: None,
         last_seq_by_thread: HashMap::new(),
@@ -300,7 +300,7 @@ async fn bound_owner_config_reload_uses_private_auth_and_preserves_rejected_owne
         axum::serve(listener, app).await.unwrap();
     });
     let (mut state, root) = capability_test_state();
-    state.captured_owner = Some(codewhale_protocol::RuntimeOwnerReceipt {
+    state.captured_owner = Some(coding_assistant_protocol::RuntimeOwnerReceipt {
         version: 1,
         data_dir: root.path().join("runtime"),
         execution_scope: "fixture".into(),
@@ -634,7 +634,7 @@ async fn config_set_propagates_to_runtime_config() {
 fn sentinel_bridge() -> SharedRuntimeBridge {
     Arc::new(Mutex::new(RuntimeBridge {
         base_url: "http://127.0.0.1:0".to_string(),
-        client: codewhale_release::tls::reqwest_client(),
+        client: coding_assistant_release::tls::reqwest_client(),
         auth_token: None,
         child: None,
         last_seq_by_thread: HashMap::new(),
@@ -819,7 +819,7 @@ async fn thread_runtime_link_survives_an_app_server_restart() {
     let workspace = state.frontend_workspace.clone().unwrap();
     let owner = state.captured_owner.clone();
     let store = state.runtime.read().await.state_store().clone();
-    let mut metadata = codewhale_state::ThreadMetadata {
+    let mut metadata = coding_assistant_state::ThreadMetadata {
         cwd: workspace.clone(),
         ..test_client_metadata("client-1")
     };
@@ -869,7 +869,7 @@ async fn unreceipted_cache_cannot_replace_the_native_thread_receipt() {
     let store = state.runtime.read().await.state_store().clone();
     restore_test_thread_archive(
         &store,
-        &codewhale_state::ThreadMetadata {
+        &coding_assistant_state::ThreadMetadata {
             cwd: state.frontend_workspace.clone().unwrap(),
             ..test_client_metadata("client-1")
         },
@@ -917,7 +917,7 @@ async fn a_thread_messaged_after_a_restart_starts_in_its_stored_workspace() {
     let store = state.runtime.read().await.state_store().clone();
     restore_test_thread_archive(
         &store,
-        &codewhale_state::ThreadMetadata {
+        &coding_assistant_state::ThreadMetadata {
             cwd: workspace.clone(),
             ..test_client_metadata("client-1")
         },
@@ -952,7 +952,7 @@ async fn a_link_to_a_runtime_thread_that_is_gone_is_replaced() {
     let store = state.runtime.read().await.state_store().clone();
     restore_test_thread_archive(
         &store,
-        &codewhale_state::ThreadMetadata {
+        &coding_assistant_state::ThreadMetadata {
             cwd: state.frontend_workspace.clone().unwrap(),
             ..test_client_metadata("client-1")
         },
@@ -996,7 +996,7 @@ async fn restored_thread_link_retries_validation_after_a_transient_failure() {
     let store = state.runtime.read().await.state_store().clone();
     restore_test_thread_archive(
         &store,
-        &codewhale_state::ThreadMetadata {
+        &coding_assistant_state::ThreadMetadata {
             cwd: state.frontend_workspace.clone().unwrap(),
             ..test_client_metadata("client-1")
         },
@@ -1768,7 +1768,7 @@ async fn stdio_thread_goal_methods_refuse_execution_and_read_existing_goal() {
         let bridge = shared.lock().await;
         (bridge.base_url.clone(), bridge.auth_token.clone().unwrap())
     };
-    codewhale_release::tls::reqwest_client()
+    coding_assistant_release::tls::reqwest_client()
         .put(format!("{endpoint}/v1/threads/{id}/goal"))
         .bearer_auth(token)
         .json(&json!({"objective":"Release 0.10.1","token_budget":59000}))
@@ -2780,7 +2780,7 @@ async fn stdio_runtime_bridge_interrupts_a_turn_whose_stream_breaks() {
 async fn stdio_runtime_bridge_applies_thread_start_hints() {
     async fn create_thread(Json(body): Json<Value>) -> Json<Value> {
         assert_eq!(body["model"], "deepseek-v4");
-        assert_eq!(body["workspace"], "/tmp/codewhale-stdio");
+        assert_eq!(body["workspace"], "/tmp/coding-assistant-stdio");
         Json(json!({
             "id": "thr_runtime",
             "model": body["model"].clone(),
@@ -2808,7 +2808,7 @@ async fn stdio_runtime_bridge_applies_thread_start_hints() {
             "legacy_thread",
             Some(RuntimeThreadHint {
                 model: Some("deepseek-v4".to_string()),
-                workspace: Some(PathBuf::from("/tmp/codewhale-stdio")),
+                workspace: Some(PathBuf::from("/tmp/coding-assistant-stdio")),
             }),
         )
         .await
@@ -3245,8 +3245,8 @@ fn capability_test_state() -> (AppState, tempfile::TempDir) {
 
 /// Persist a client thread under a fixed id, as `thread/create` would,
 /// so `thread/message` accepts it.
-fn test_client_metadata(thread_id: &str) -> codewhale_state::ThreadMetadata {
-    codewhale_state::ThreadMetadata {
+fn test_client_metadata(thread_id: &str) -> coding_assistant_state::ThreadMetadata {
+    coding_assistant_state::ThreadMetadata {
         id: thread_id.to_string(),
         rollout_path: None,
         preview: String::new(),
@@ -3254,11 +3254,11 @@ fn test_client_metadata(thread_id: &str) -> codewhale_state::ThreadMetadata {
         model_provider: "deepseek".to_string(),
         created_at: 1,
         updated_at: 1,
-        status: codewhale_state::ThreadStatus::Idle,
+        status: coding_assistant_state::ThreadStatus::Idle,
         path: None,
-        cwd: PathBuf::from("/tmp/codewhale"),
+        cwd: PathBuf::from("/tmp/coding-assistant"),
         cli_version: "0.0.0-test".to_string(),
-        source: codewhale_state::SessionSource::Api,
+        source: coding_assistant_state::SessionSource::Api,
         name: None,
         sandbox_policy: None,
         approval_mode: None,
@@ -3272,9 +3272,9 @@ fn test_client_metadata(thread_id: &str) -> codewhale_state::ThreadMetadata {
     }
 }
 
-fn restore_test_thread_archive(store: &StateStore, metadata: &codewhale_state::ThreadMetadata) {
+fn restore_test_thread_archive(store: &StateStore, metadata: &coding_assistant_state::ThreadMetadata) {
     store
-        .restore_legacy_thread_archive(&codewhale_state::LegacyThreadArchive {
+        .restore_legacy_thread_archive(&coding_assistant_state::LegacyThreadArchive {
             thread: metadata.clone(),
             messages: Vec::new(),
             goal: None,
@@ -3456,8 +3456,8 @@ fn runtime_bridge_command_keeps_auth_token_out_of_argv() {
         .collect();
     assert!(
         envs.iter()
-            .any(|(k, v)| k == "CODEWHALE_RUNTIME_TOKEN" && v == token),
-        "token must be carried via CODEWHALE_RUNTIME_TOKEN: {envs:?}"
+            .any(|(k, v)| k == "CODING_ASSISTANT_RUNTIME_TOKEN" && v == token),
+        "token must be carried via CODING_ASSISTANT_RUNTIME_TOKEN: {envs:?}"
     );
     assert!(
         envs.iter()
@@ -3472,7 +3472,7 @@ fn generated_auth_status_does_not_render_token() {
 
     assert!(!rendered.contains("Authorization: Bearer"));
     assert!(rendered.contains("not printed"));
-    assert!(rendered.contains("CODEWHALE_APP_SERVER_TOKEN"));
+    assert!(rendered.contains("CODING_ASSISTANT_APP_SERVER_TOKEN"));
 }
 
 #[test]
@@ -3756,7 +3756,7 @@ async fn stdio_initialize_gates_requests_and_notifications_never_mint_calls() {
     assert_eq!(frames[0]["error"]["code"], -32600);
     assert_eq!(frames[0]["error"]["message"], "Not initialized");
     assert_eq!(frames[1]["id"], "init");
-    let initialized: codewhale_app_server_protocol::lifecycle::InitializeResponse =
+    let initialized: coding_assistant_app_server_protocol::lifecycle::InitializeResponse =
         serde_json::from_value(frames[1]["result"].clone()).unwrap();
     assert!(initialized.codex_home.is_absolute());
     assert_eq!(frames[2]["id"], 1);
@@ -4132,8 +4132,8 @@ impl RuntimeOwnerFrontend for MockRuntimeFrontend {
                     decision,
                 } => {
                     let (decision, remember) = match decision {
-                        codewhale_engine::runtime_threads::manager::ExternalApprovalDecision::Allow { remember } => ("allow", remember),
-                        codewhale_engine::runtime_threads::manager::ExternalApprovalDecision::Deny { remember } => ("deny", remember),
+                        coding_assistant_engine::runtime_threads::manager::ExternalApprovalDecision::Allow { remember } => ("allow", remember),
+                        coding_assistant_engine::runtime_threads::manager::ExternalApprovalDecision::Deny { remember } => ("deny", remember),
                     };
                     (
                         Method::POST,

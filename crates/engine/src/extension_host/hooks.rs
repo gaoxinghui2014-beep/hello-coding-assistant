@@ -281,7 +281,7 @@ fn serialized_exceeds(value: &Value, limit: usize) -> bool {
 fn sanitize_verdict_text(text: &str) -> String {
     let mut stripped =
         String::with_capacity(text.len().min(crate::hooks::HOOK_TEXT_FIELD_MAX_CHARS));
-    codewhale_sanitize::sanitize::strip_ansi_into(text, &mut stripped);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(text, &mut stripped);
     crate::hooks::sanitize_hook_text(&stripped, crate::hooks::HOOK_TEXT_FIELD_MAX_CHARS)
 }
 
@@ -376,7 +376,7 @@ mod tests {
     use super::*;
     use crate::core::engine::turn_loop::run_tool_call_before_hooks;
     use crate::extension_host::test_support::{FixturePlugins, node_for_tests};
-    use codewhale_config::AppMode;
+    use coding_assistant_config::AppMode;
     use std::sync::Arc;
 
     #[test]
@@ -409,11 +409,11 @@ mod tests {
         let Some(node) = node_for_tests("real_host_hook_timeout_and_revocation") else {
             return;
         };
-        let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+        let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
         let fixture = FixturePlugins::new(&["hook-policy"]).await;
         let manager = Arc::new(super::super::ExtensionHostManager::new(
             super::super::ExtensionHostOptions {
-                runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+                runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
                 node_override: Some(node),
                 root: Some(fixture.root.clone()),
                 supervision: super::super::SupervisionOptions {
@@ -444,7 +444,7 @@ mod tests {
         );
 
         let other_workspace = tempfile::tempdir().unwrap();
-        let other = manager.attach(Arc::new(codewhale_plugins::PluginRegistry::empty(
+        let other = manager.attach(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
             other_workspace.path(),
         )));
         other.sync().await.unwrap();

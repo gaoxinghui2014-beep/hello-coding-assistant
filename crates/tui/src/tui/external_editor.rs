@@ -265,7 +265,7 @@ fn with_suspended_tui(
     // #6165: suspending crossterm state is not enough. The input pump runs on
     // its own thread and keeps calling `event::read()` whatever mode the
     // terminal is in, so a child launched without this pause competes with
-    // Codewhale for every keystroke — the editor cannot be quit and the
+    // Coding Assistant for every keystroke — the editor cannot be quit and the
     // fragments land in the composer. Pausing here, rather than at each call
     // site, is what makes `/hooks edit` and the composer editor correct by
     // the same construction. Fail closed: a pump that will not stop means the
@@ -472,7 +472,7 @@ mod tests {
     fn run_editor_cancelled_when_editor_missing() {
         let _lock = lock_test_env();
         let _visual = EnvVarGuard::remove("VISUAL");
-        let _editor = EnvVarGuard::set("EDITOR", "/nonexistent/codewhale-test-editor");
+        let _editor = EnvVarGuard::set("EDITOR", "/nonexistent/coding-assistant-test-editor");
         let out = run_editor_raw("seed").expect("call ok");
         assert_eq!(out, EditorOutcome::Cancelled);
     }

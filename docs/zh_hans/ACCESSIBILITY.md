@@ -3,7 +3,7 @@
 > 英文原文：[ACCESSIBILITY.md](../ACCESSIBILITY.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-09-29。
 
-Codewhale 运行在终端里，所以平台自带的无障碍栈（屏幕阅读器、放大镜、终端级主题）
+Coding Assistant 运行在终端里，所以平台自带的无障碍栈（屏幕阅读器、放大镜、终端级主题）
 承担了大部分工作。TUI 提供少量开关，让屏幕阅读器用户和低动效用户降低视觉动效
 和信息密度。
 
@@ -12,7 +12,7 @@ Codewhale 运行在终端里，所以平台自带的无障碍栈（屏幕阅读�
 | 开关 | 默认值 | 效果 |
 | --- | --- | --- |
 | `NO_ANIMATIONS=1` 环境变量 | 未设置 | 启动时强制 `low_motion = true` 和 `fancy_animations = false`。覆盖 `settings.toml` 里保存的任何设置。 |
-| `CODEWHALE_ASCII_SAFE=1` 环境变量 | 未设置 | 在终端后端把装饰性 Unicode 和制表符号换成窄 ASCII。标签、焦点、状态和控件仍然可用。 |
+| `CODING_ASSISTANT_ASCII_SAFE=1` 环境变量 | 未设置 | 在终端后端把装饰性 Unicode 和制表符号换成窄 ASCII。标签、焦点、状态和控件仍然可用。 |
 | `low_motion` 设置 | `false` | 冻结装饰性和状态动画，但不改变模型文本的送达方式。页脚的水条由 `fancy_animations` 单独控制。 |
 | `fancy_animations` 设置 | `true` | 启用表现力强的实时状态装饰。设为 `false` 可让实时回合的装饰保持静止。 |
 | `ocean_treatment` 设置 | `ombre` | 选择背景外观：`ombre` 绘制随状态变化的水柱；`flat` 使用普通的主题表面。两者保留相同的状态标记和空闲环境动效；外观与动效设置相互独立。 |
@@ -43,7 +43,7 @@ Codewhale 运行在终端里，所以平台自带的无障碍栈（屏幕阅读�
   而不是宣称它们通过了检查（`theme_uses_terminal_owned_surfaces` 把这项豁免写明）。
 * **Grayscale** 主题“极简配色、高对比”的标语，代码确实强制执行：它的各层级正文文本
   在每个表面上对比度都超过 4.5:1。
-* ASCII 档位（`CODEWHALE_ASCII_SAFE=1`）就算没有装饰字形，也保留标签、焦点和状态，
+* ASCII 档位（`CODING_ASSISTANT_ASCII_SAFE=1`）就算没有装饰字形，也保留标签、焦点和状态，
   所以上面那套不依赖颜色的冗余在最朴素的渲染模式下依然成立。
 
 ## 标准环境变量接口
@@ -55,7 +55,7 @@ Codewhale 运行在终端里，所以平台自带的无障碍栈（屏幕阅读�
 export NO_ANIMATIONS=1
 
 # Force the terminal-safe ASCII rendering tier.
-export CODEWHALE_ASCII_SAFE=1
+export CODING_ASSISTANT_ASCII_SAFE=1
 
 # Optional: respect the wider terminal-color convention.
 export NO_COLOR=1            # terminal-owned colors; bold/underline remain
@@ -80,7 +80,7 @@ export NO_COLOR=1            # terminal-owned colors; bold/underline remain
 * `/config calm_mode on --save`
 * `/config status_indicator off --save`
 
-这样写入的设置，在新安装上会保存到 `~/.codewhale/settings.toml`。旧版的
+这样写入的设置，在新安装上会保存到 `~/.coding-assistant/settings.toml`。旧版的
 `~/.deepseek/settings.toml` 和平台配置目录里的设置则保留下来，作为兼容回退。只要设了
 `NO_ANIMATIONS` 环境变量，它在启动时依然优先，所以想让保存的选择生效，
 就得取消这个环境变量。
@@ -98,12 +98,12 @@ Tilix 和 Terminator 的会话会自动以低动效模式启动，因为这类�
   无障碍服务的终端（例如 macOS Terminal.app、iTerm2、Ghostty、Windows Terminal）
   都会把渲染后的内容原样透传。
 * 如果 `low_motion = true` 时仍有界面元素产生动效，请针对
-  [`PRIOR: Screen-reader / accessibility flag`](https://github.com/codewhale-hq/Codewhale/issues/450)
+  [`PRIOR: Screen-reader / accessibility flag`](https://github.com/coding-assistant-hq/CodingAssistant/issues/450)
   提一个 issue，并附上截图或终端录制。
 
 ## 相关 issue / 历史
 
-* [#450](https://github.com/codewhale-hq/Codewhale/issues/450) ——
+* [#450](https://github.com/coding-assistant-hq/CodingAssistant/issues/450) ——
   记录已有的开关，加入 `NO_ANIMATIONS` 启动覆盖，并撰写本页。
-* [#449](https://github.com/codewhale-hq/Codewhale/issues/449) ——
+* [#449](https://github.com/coding-assistant-hq/CodingAssistant/issues/449) ——
   页脚状态栏现在使用当前主题的对比配色对，而不再用单独定制的调色板。

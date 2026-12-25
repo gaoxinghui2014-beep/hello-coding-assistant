@@ -118,7 +118,7 @@ impl Request {
             other => {
                 return Err(ToolError::invalid_input(format!(
                     "github: unknown action {}; nothing was run. Pass one of: issue_context, pr_context, comment, close_issue, close_pr, report_draft, report_read.",
-                    codewhale_tools::value_preview(&Value::String(other.to_string()))
+                    coding_assistant_tools::value_preview(&Value::String(other.to_string()))
                 )));
             }
         })
@@ -835,7 +835,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
         let binary = recorder(temp.path());
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", &binary);
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", &binary);
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "approved.example/owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -914,7 +914,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -960,12 +960,12 @@ exit "${CW_GH_TEST_EXIT:-0}"
     #[cfg(unix)]
     #[tokio::test(flavor = "current_thread")]
     async fn deny_or_prompt_policy_and_dry_run_never_invoke_gh() {
-        use codewhale_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
+        use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy, NetworkPolicyDecider};
         let _home = crate::test_support::SealedHome::new();
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -1110,7 +1110,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -1156,7 +1156,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -1206,7 +1206,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);
@@ -1275,7 +1275,7 @@ exit "${CW_GH_TEST_EXIT:-0}"
         let log = temp.path().join("args");
         let input = temp.path().join("stdin");
         let started = temp.path().join("started");
-        let _bin = crate::test_support::EnvVarGuard::set("CODEWHALE_GH_BIN", recorder(temp.path()));
+        let _bin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_GH_BIN", recorder(temp.path()));
         let _repo = crate::test_support::EnvVarGuard::set("GH_REPO", "owner/name");
         let _log = crate::test_support::EnvVarGuard::set("CW_GH_TEST_LOG", &log);
         let _input = crate::test_support::EnvVarGuard::set("CW_GH_TEST_STDIN", &input);

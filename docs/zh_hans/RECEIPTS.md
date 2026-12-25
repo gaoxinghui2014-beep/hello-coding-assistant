@@ -3,7 +3,7 @@
 > 英文原文：[RECEIPTS.md](../RECEIPTS.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-11-14。
 
-回执（receipt）用 Codewhale 已经保存的记录回答“这个会话做了什么？”。它按顺序列出改动的文件、运行的命令、Web 与 MCP 调用、启动的智能体、审批（以及每一项由谁决定）和失败，并在顶部给出汇总。它还会统计哪些操作未经询问就运行了，并写明放行它们的权限姿态。汇总下方还会给出提供商报告的 token 数；终端会话的回执另有 `/cost` 打印的同一条费用说明，Runtime 线程的回执只给 token 数（见[Token 与费用](#token-与费用)）。
+回执（receipt）用 Coding Assistant 已经保存的记录回答“这个会话做了什么？”。它按顺序列出改动的文件、运行的命令、Web 与 MCP 调用、启动的智能体、审批（以及每一项由谁决定）和失败，并在顶部给出汇总。它还会统计哪些操作未经询问就运行了，并写明放行它们的权限姿态。汇总下方还会给出提供商报告的 token 数；终端会话的回执另有 `/cost` 打印的同一条费用说明，Runtime 线程的回执只给 token 数（见[Token 与费用](#token-与费用)）。
 
 ```text
 # Receipt: Fix the parser
@@ -41,14 +41,14 @@ Runtime 回执端点接受 `?format=md`，返回与终端相同的 Engine Markdo
 | 入口 | 读取的内容 |
 | --- | --- |
 | 终端中的 `/receipts [json] [<turn>]` | 当前会话的对话记录、审批日志和保留下来的终态失败记录。`json` 会把对象打印在代码块中，复制出来就是合法的 JSON |
-| `codewhale receipts [ID\|--last] [--turn T] [--format md\|json]` | 一个已保存的会话（id 或唯一前缀，包括它保留的终态失败记录），或一个 Runtime 线程（`thr_…`）；不给 id 时读取最近更新的那一个。`receipt` 是别名 |
-| `GET /v1/threads/{id}/receipt`、`GET /v1/threads/{id}/turns/{turn_id}/receipt` | 一个 Runtime 线程（app、`codewhale serve`），位于常规 `/v1` bearer 认证边界之后 |
+| `coding-assistant receipts [ID\|--last] [--turn T] [--format md\|json]` | 一个已保存的会话（id 或唯一前缀，包括它保留的终态失败记录），或一个 Runtime 线程（`thr_…`）；不给 id 时读取最近更新的那一个。`receipt` 是别名 |
+| `GET /v1/threads/{id}/receipt`、`GET /v1/threads/{id}/turns/{turn_id}/receipt` | 一个 Runtime 线程（app、`coding-assistant serve`），位于常规 `/v1` bearer 认证边界之后 |
 
 三者都只读。它们从不调用提供商、运行工具、写文件或改变运行时状态。
 
-提供工具的 exec 运行（包括 `exec --auto`）在任何输出格式下都会保存会话，所以结束后可以用 `codewhale receipts --last` 读取它们的回执。恢复的会话和 `--output-format stream-json` 运行也会保存。其他只输出回答的文本运行和 `--json` 运行，只有在开始对话压缩时才会保存；如果想始终保留会话，请使用 `--output-format stream-json`。
+提供工具的 exec 运行（包括 `exec --auto`）在任何输出格式下都会保存会话，所以结束后可以用 `coding-assistant receipts --last` 读取它们的回执。恢复的会话和 `--output-format stream-json` 运行也会保存。其他只输出回答的文本运行和 `--json` 运行，只有在开始对话压缩时才会保存；如果想始终保留会话，请使用 `--output-format stream-json`。
 
-`codewhale receipts` 从本机的默认存储（`tasks/runtime/` 或 `$CODEWHALE_RUNTIME_DIR`）读取 Runtime 线程。保存在某个终端会话自己的存储（`sessions/<id>/runtime/`）中的线程无法按 id 找到；API 读取的是它所在服务器拥有的存储。
+`coding-assistant receipts` 从本机的默认存储（`tasks/runtime/` 或 `$CODING_ASSISTANT_RUNTIME_DIR`）读取 Runtime 线程。保存在某个终端会话自己的存储（`sessions/<id>/runtime/`）中的线程无法按 id 找到；API 读取的是它所在服务器拥有的存储。
 
 ## 事实从哪里来
 
@@ -69,7 +69,7 @@ Runtime 回执端点接受 `?format=md`，返回与终端相同的 Engine Markdo
 | … by session rule | 由一条记住的“本次会话”规则作答 | `decided_by: "session_rule"`；Runtime 事件带 `auto` 和 `grant_id` |
 | … by posture | 由模式或权限姿态直接作答，没有弹出提示 | `decided_by: "posture"`；Runtime 事件带 `auto` 或 `posture` |
 | approval timed out | 卡片无人应答而过期 | 结果为 `timeout` |
-| turn stopped while waiting / nobody could be asked | Codewhale 无人可问：回合已经结束或停止，或者请求始终没有送达任何人。计为未应答，绝不计为拒绝，即使记录写的是 `denied` | `decided_by: "host"` |
+| turn stopped while waiting / nobody could be asked | Coding Assistant 无人可问：回合已经结束或停止，或者请求始终没有送达任何人。计为未应答，绝不计为拒绝，即使记录写的是 `denied` | `decided_by: "host"` |
 | approved / denied，没有“by” | 0.10.1 之前写入的记录，或子智能体的请求。汇总行会写“(decider not recorded)” | 没有 `decided_by` |
 
 汇总行按决定者分别统计批准和拒绝：`1 approved by you · 1 denied by you` 是两次决定。
@@ -80,10 +80,10 @@ Runtime 回执端点接受 `?format=md`，返回与终端相同的 Engine Markdo
 
 ### 运行前被拦截
 
-对于它拒绝运行的调用，Codewhale 会返回一条错误结果，方式与工具报告失败相同：Auto-Review 或 guardian 拦截、工具策略或允许列表拒绝、当前权限姿态无法授予的沙箱提权、无法解析的输入，或不可用的工具。这些情况都不会写入审批，所以回执读取的是结果本身：
+对于它拒绝运行的调用，Coding Assistant 会返回一条错误结果，方式与工具报告失败相同：Auto-Review 或 guardian 拦截、工具策略或允许列表拒绝、当前权限姿态无法授予的沙箱提权、无法解析的输入，或不可用的工具。这些情况都不会写入审批，所以回执读取的是结果本身：
 
-- **被拦截：** 结果是 Codewhale 自己的拒绝文本（`Tool 'x' was denied: …`、`Invalid input for tool …`、`BLOCKED: …`、带有 `"side_effect_status":"not_started"` 的校验反馈行，或 Runtime 线程的 `Failed to authorize tool execution: …`）。列为 `did not run … — blocked: <reason>`，状态为 `blocked`，计入 `blocked`（汇总行中的 `N blocked before running`），绝不计为已运行、失败或未经询问即运行。引擎写出的每条权限拒绝都以 `Tool 'x' was denied:` 开头，包括那些自带解决办法的拒绝（Plan 模式、`allow_shell`）；0.10.1 之前保存的会话写出其中一些拒绝时没有这个开头，这样的调用会被读作失败。
-- **只认 Codewhale 自己的话。** MCP 服务器或 GitHub 的回复、抓取的网页、程序的输出（代码工具）以及子智能体的话可能写任何内容，所以对这些来源的失败调用，只按 Codewhale 为它写下的元数据判断，绝不看其文本：一个回答 `BLOCKED: …` 或 `{"side_effect_status":"not_started"}` 的 MCP 服务器，会被列为一次已运行但失败的调用。`BLOCKED:` 只在来自 shell 工具时才算数，校验反馈行也只在它是结果的最后一行时才算数。
+- **被拦截：** 结果是 Coding Assistant 自己的拒绝文本（`Tool 'x' was denied: …`、`Invalid input for tool …`、`BLOCKED: …`、带有 `"side_effect_status":"not_started"` 的校验反馈行，或 Runtime 线程的 `Failed to authorize tool execution: …`）。列为 `did not run … — blocked: <reason>`，状态为 `blocked`，计入 `blocked`（汇总行中的 `N blocked before running`），绝不计为已运行、失败或未经询问即运行。引擎写出的每条权限拒绝都以 `Tool 'x' was denied:` 开头，包括那些自带解决办法的拒绝（Plan 模式、`allow_shell`）；0.10.1 之前保存的会话写出其中一些拒绝时没有这个开头，这样的调用会被读作失败。
+- **只认 Coding Assistant 自己的话。** MCP 服务器或 GitHub 的回复、抓取的网页、程序的输出（代码工具）以及子智能体的话可能写任何内容，所以对这些来源的失败调用，只按 Coding Assistant 为它写下的元数据判断，绝不看其文本：一个回答 `BLOCKED: …` 或 `{"side_effect_status":"not_started"}` 的 MCP 服务器，会被列为一次已运行但失败的调用。`BLOCKED:` 只在来自 shell 工具时才算数，校验反馈行也只在它是结果的最后一行时才算数。
 - **停在审批提示、但没有审批记录**（子智能体，或早于审批日志的会话）：结果写的是 `Tool 'x' denied by user`，而引擎在无人可问时也会写这句话。列为 `did not run …`，不写决定者，因为这段文本无法证明是谁说了不。
 - **运行后失败：** 结果中有退出码，或有 shell 只会在进程运行之后才写出的行（`Command exited with code N`、`Command failed (exit code N)`、超时或取消行）。计为一条命令和一次失败。
 - **两者都看不出：** 命令的错误中两样都没有。列为 `tried to run … — error, no exit code: <error>`，状态为 `unknown`，不计为已运行，并附一条 `not_recorded` 说明。其他返回错误的工具计为失败，因为错误来自工具本身。
@@ -123,7 +123,7 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 - **费用**是 `/cost` 打印的报告，由同一个格式化器、依据同一份已保存的覆盖信息生成，措辞与数字不会漂移。当路线没有已知价格时，回执写明“unknown”及原因，绝不估算。JSON 中的 `usage.cost.state` 为 `priced`、`partial`（小计：部分回合没有价格）或 `unknown`；只有至少一个回合有价格时才会有 `amount`。
 - 针对单个回合的回执（`/receipts 2`、`--turn 2`）会省略 `usage` 并说明原因，因为 token 与费用是按整个会话保存的。
 - Runtime 线程的回执只带有来自其回合记录的 token 数，不含费用；`GET /v1/threads/{id}/usage` 会报告线程的费用及其覆盖范围。
-- `codewhale metrics` 会在单独一行统计已保存终端会话中的同类用量，与 Runtime 的 `turn.usage` 事件分开，因为会话范围的 Runtime 存储可能从自己的一侧描述同一次调用。
+- `coding-assistant metrics` 会在单独一行统计已保存终端会话中的同类用量，与 Runtime 的 `turn.usage` 事件分开，因为会话范围的 Runtime 存储可能从自己的一侧描述同一次调用。
 
 0.10.3 之前的构建写出的回执没有 `usage` 部分；读取方应把该字段视为可选。
 
@@ -131,7 +131,7 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 
 回执会如实说明，而不是猜测：
 
-- **Runtime 线程中 shell 的文件改动。** 终端会话根据 Codewhale 在每个回合前后拍下的工作区快照（在快照侧仓库内对两次快照做 `git diff`；每个回合最多 50 个路径）读取命令改动的文件。Runtime 线程的快照没有标记所属线程，所以它的回执只列出文件工具的改动。没有快照对的终端回合（快照已关闭、工作区太大无法快照，或快照已被清理：只保留最新的 50 个）会说明这一点。快照差异涵盖回合期间写入工作区的一切，包括你或其他程序，而不只是这条命令。它不包含快照不跟踪的内容：被忽略和跳过的路径（`.gitignore` 条目、`.env`、`node_modules`、`target` 等），以及工作区之外的任何内容（`~/.ssh`、`/tmp`），所以列表为空并不代表命令什么都没写。回合按提示与快照匹配；当另一个回合的提示相同（例如“continue”）时，快照的回合编号也必须一致，否则该回合计为没有快照对，而不会拿到另一个回合的文件。路径打印时会转义控制字符（`\n`、`\u{1b}`），所以文件名无法在回执中多加一行，也无法向终端发送转义序列。
+- **Runtime 线程中 shell 的文件改动。** 终端会话根据 Coding Assistant 在每个回合前后拍下的工作区快照（在快照侧仓库内对两次快照做 `git diff`；每个回合最多 50 个路径）读取命令改动的文件。Runtime 线程的快照没有标记所属线程，所以它的回执只列出文件工具的改动。没有快照对的终端回合（快照已关闭、工作区太大无法快照，或快照已被清理：只保留最新的 50 个）会说明这一点。快照差异涵盖回合期间写入工作区的一切，包括你或其他程序，而不只是这条命令。它不包含快照不跟踪的内容：被忽略和跳过的路径（`.gitignore` 条目、`.env`、`node_modules`、`target` 等），以及工作区之外的任何内容（`~/.ssh`、`/tmp`），所以列表为空并不代表命令什么都没写。回合按提示与快照匹配；当另一个回合的提示相同（例如“continue”）时，快照的回合编号也必须一致，否则该回合计为没有快照对，而不会拿到另一个回合的文件。路径打印时会转义控制字符（`\n`、`\u{1b}`），所以文件名无法在回执中多加一行，也无法向终端发送转义序列。
 - **终端会话的退出码、耗时和时间戳。** 终端会话保存的是每次调用及其结果文本，而不是结构化结果。失败的 shell 调用的退出码，从 shell 工具自己的结尾行（`Command exited with code N`）读取；成功的调用不显示退出码。
 - 终端会话中**整文件写入的行数**，以及文件此前是否存在。
 - 0.10.1 之前记录的审批和子智能体审批的**决定者**。
@@ -150,7 +150,7 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 
 ```json
 {
-  "schema_id": "codewhale.receipt/v1",
+  "schema_id": "coding-assistant.receipt/v1",
   "source": {
     "kind": "thread",
     "id": "thr_19a0141a",
@@ -206,13 +206,13 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 
 ## `audit.log` 不是回执
 
-`~/.codewhale/audit.log` 是安全事件日志：凭据的保存与清除、钩子环境变量的键名、压缩过程、目标完成、终端自身的审批路由、Auto-Review 裁决（`tool.gate.decision`，自 0.10.1 起），以及开启 `[network]` 审计时的出站网络决定。它从未保存过命令或文件改动，app 或 `codewhale serve` 运行的回合也不会在这里写入审批。这些回合的审批在会话的 `approval_receipts.jsonl` 和线程的事件日志中，回执正是从那里读取它们。
+`~/.coding-assistant/audit.log` 是安全事件日志：凭据的保存与清除、钩子环境变量的键名、压缩过程、目标完成、终端自身的审批路由、Auto-Review 裁决（`tool.gate.decision`，自 0.10.1 起），以及开启 `[network]` 审计时的出站网络决定。它从未保存过命令或文件改动，app 或 `coding-assistant serve` 运行的回合也不会在这里写入审批。这些回合的审批在会话的 `approval_receipts.jsonl` 和线程的事件日志中，回执正是从那里读取它们。
 
 `audit.log` 安静并不代表什么都没运行。只有当终端路由一条审批请求时，它才会写入一行审批记录。自 0.8.66（`1c68e3bb32`，2026-06-29）起，引擎自己决定自动放行的调用，所以它们根本不会变成请求；Full Access 下几乎没有调用会变成请求。在一台开发者机器上，最后一行 `tool.approval.*` 写于 2026-08-19，最后一行 `tool.approval.auto_approve` 写于 2026-06-30，此后的写入都来自测试运行，而自 `244368675b` 起测试运行写入的是一个临时日志。要查看运行了什么，请使用回执。
 
 ## 审查回执
 
-`codewhale review --write-receipt` 会为被审查的 diff 写一份本地 JSON 回执，默认存放在 Codewhale 状态目录下（`review-receipts/`），提供 `--receipt-path <path>` 时则写到指定路径。这是一份推送前的交接产物：它记录审查了哪个 diff、审查报告了什么，但不会推送、打标签、开 PR，也不声称可以取代维护者审查。
+`coding-assistant review --write-receipt` 会为被审查的 diff 写一份本地 JSON 回执，默认存放在 Coding Assistant 状态目录下（`review-receipts/`），提供 `--receipt-path <path>` 时则写到指定路径。这是一份推送前的交接产物：它记录审查了哪个 diff、审查报告了什么，但不会推送、打标签、开 PR，也不声称可以取代维护者审查。
 
 当前的回执包括：
 
@@ -225,9 +225,9 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 - `review_content_sha256`：审查文本的 SHA-256。
 - `coverage`（PR 回执）：确切的 base/head 和完整 diff 指纹、按顺序排列的每轮 diff 指纹／文件数，以及每个已完成轮次的一个响应内容哈希。基于清单（manifest）的 PR 回执使用 schema 版本 2，这样旧的读取方会直接拒绝，而不是误读它们。
 
-回执刻意不包含原始 diff 内容。改动 diff 之后，请重新运行 `codewhale review --write-receipt`；审查者在 PR 交接中复用回执之前，应先比对 `diff_fingerprint`。
+回执刻意不包含原始 diff 内容。改动 diff 之后，请重新运行 `coding-assistant review --write-receipt`；审查者在 PR 交接中复用回执之前，应先比对 `diff_fingerprint`。
 
-`codewhale review --check-receipt` 是本地的推送前门禁。它不调用模型；它把当前 diff 指纹与提供的回执（`--receipt-path <path>`）或最新匹配的本地回执进行比较。当 diff 不再匹配、回执 schema 不受支持、回执存在未解决的风险，或某项附加检查未通过时，检查以非零状态退出。普通 diff 的回执如果没有记录回复可以读取（例如 0.10.6 之前写入的回执），检查也会失败：请重新运行 `--write-receipt`。
+`coding-assistant review --check-receipt` 是本地的推送前门禁。它不调用模型；它把当前 diff 指纹与提供的回执（`--receipt-path <path>`）或最新匹配的本地回执进行比较。当 diff 不再匹配、回执 schema 不受支持、回执存在未解决的风险，或某项附加检查未通过时，检查以非零状态退出。普通 diff 的回执如果没有记录回复可以读取（例如 0.10.6 之前写入的回执），检查也会失败：请重新运行 `--write-receipt`。
 
 默认情况下，如果一个 PR 需要不止一轮 `--max-chars`，回执生成会在调用模型之前拒绝它。显式指定 `--max-passes N` 时，最多接受 N 个完整且有序的 PR 轮次；任何缺失、格式错误、顺序错乱或过期的轮次都会阻止生成回执。回执检查不需要提供商，它校验存储的确切清单，而不授权再次运行。两种模式都不会对截断后的前缀做指纹。`review --base <base-sha> --path <path>` 的回执只覆盖已检出版本中选定的那个路径；校验时请使用相同的 base、路径和输入上限。它不覆盖拉取请求的其余部分，也不能证明分别审查的改动能够协同工作。使用 `--base` 时，审查者还会读取 `base..HEAD` 的提交信息（不含合并提交，上限 16,000 个字符），作为作者陈述的意图；回执对 diff 做指纹，而不对这些提交信息做指纹。
 
@@ -239,4 +239,4 @@ JSON 中同一部分是 `usage`，费用是一个对象：
 2. 会话回执从对话记录中读取 `tool_use`/`tool_result` 对，并重放审批日志；无法重放的日志会被报告出来，而不是只用一半。
 3. 审批按工具调用 id 关联到对应的调用。没有对应调用的审批单独列出。
 4. 如果保存了工具的结构化变更记录（实际应用的 diff），文件改动就取自这份记录；否则取自调用本身的输入（编辑的替换文本、补丁的 hunk）。失败的调用没有改动任何内容，也不带计数。
-5. 不从模型的文字中推导任何内容。只读取 Codewhale 自己写出的两类固定文本：shell 的状态行（用于获取退出码）和它的拒绝文本（用于识别被它拦截的调用）；见“运行前被拦截”。
+5. 不从模型的文字中推导任何内容。只读取 Coding Assistant 自己写出的两类固定文本：shell 的状态行（用于获取退出码）和它的拒绝文本（用于识别被它拦截的调用）；见“运行前被拦截”。

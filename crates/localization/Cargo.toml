@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-localization"
+name = "coding-assistant-localization"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Localization registry for Codewhale's user-facing strings."
+description = "Localization registry for Coding Assistant's user-facing strings."
 
 [lints]
 workspace = true
@@ -17,7 +17,7 @@ unicode-width = "0.2"
 
 [build-dependencies]
 rust-i18n-support = { version = "=4.2.4", features = ["codegen"] }
-codewhale-build-support = { path = "../build-support", version = "0.10.6" }
+coding-assistant-build-support = { path = "../build-support", version = "0.10.6" }
 
 [dev-dependencies]
 serde_json = { workspace = true, features = ["preserve_order", "raw_value"] }

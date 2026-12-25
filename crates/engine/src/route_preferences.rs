@@ -6,9 +6,9 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::{BaseUrlEnvReceipt, Config, ProviderIdentity};
-use codewhale_runtime::config_persistence as persistence;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::{BaseUrlEnvReceipt, Config, ProviderIdentity};
+use coding_assistant_runtime::config_persistence as persistence;
 
 /// Whether a config key names a provider or model selection.
 pub fn is_route_key(key: &str) -> bool {
@@ -25,7 +25,7 @@ fn provider_model_id(key: &str) -> Option<&str> {
 }
 
 fn parse_config(body: &str) -> Result<Config> {
-    codewhale_runtime::config::parse_config_base_diagnosed(
+    coding_assistant_runtime::config::parse_config_base_diagnosed(
         "Could not parse route configuration",
         body,
     )
@@ -33,7 +33,7 @@ fn parse_config(body: &str) -> Result<Config> {
 
 fn model_identity(config: &Config, key: &str) -> Result<ProviderIdentity> {
     let identity = if key == "default_model" {
-        let china = codewhale_config::descriptors::LEGACY_DEEPSEEK_CN.id;
+        let china = coding_assistant_config::descriptors::LEGACY_DEEPSEEK_CN.id;
         let selector = if config
             .active_provider_identity()
             .is_ok_and(|identity| identity.key.as_str() == china)
@@ -52,7 +52,7 @@ fn model_identity(config: &Config, key: &str) -> Result<ProviderIdentity> {
         let selector = if custom {
             id
         } else {
-            codewhale_config::descriptors::provider_compatibility()
+            coding_assistant_config::descriptors::provider_compatibility()
                 .iter()
                 .find(|row| row.config_key == id)
                 .map_or(id, |row| row.id)
@@ -190,7 +190,7 @@ pub fn scrub_root_model_aliases_for_export(document: &mut toml::value::Table) ->
             scoped.set_provider_model_override(&identity, None)?;
             scoped.legacy_model = None;
             scoped.default_text_model = Some(value.to_string());
-            let wire_model = codewhale_config::route::resolve_model(
+            let wire_model = coding_assistant_config::route::resolve_model(
                 identity.provider,
                 &value,
                 Some(&scoped.active_route_base_url()),
@@ -200,7 +200,7 @@ pub fn scrub_root_model_aliases_for_export(document: &mut toml::value::Table) ->
                 document.remove(root_key);
                 continue;
             }
-            if !codewhale_config::route::resolve_model(ProviderKind::Deepseek, &value, None)
+            if !coding_assistant_config::route::resolve_model(ProviderKind::Deepseek, &value, None)
                 .is_ok_and(|resolved| !resolved.is_auto)
             {
                 document.remove(root_key);
@@ -249,12 +249,12 @@ pub fn scrub_root_model_aliases_for_export(document: &mut toml::value::Table) ->
 }
 
 fn project_root_key<'a>(path: &Path, key: &'a str) -> Option<&'a str> {
-    (codewhale_config::config_path_is_workspace_scoped(path)
+    (coding_assistant_config::config_path_is_workspace_scoped(path)
         && matches!(key, "model" | "default_text_model"))
     .then_some(key)
 }
 
-fn saved_config(store: &codewhale_config::ConfigStore) -> Result<Config> {
+fn saved_config(store: &coding_assistant_config::ConfigStore) -> Result<Config> {
     let rendered;
     let body = if let Some(original) = store.original_body() {
         original
@@ -264,10 +264,10 @@ fn saved_config(store: &codewhale_config::ConfigStore) -> Result<Config> {
     };
     let mut config = parse_config(body)?;
     if config.route_preferences_version.is_none()
-        && codewhale_runtime::config::is_home_config_path(store.path())
+        && coding_assistant_runtime::config::is_home_config_path(store.path())
     {
         config.apply_saved_selection(
-            &codewhale_runtime::settings::Settings::load_legacy_route_preferences_read_only()?,
+            &coding_assistant_runtime::settings::Settings::load_legacy_route_preferences_read_only()?,
         );
     }
     Ok(config)
@@ -276,7 +276,7 @@ fn saved_config(store: &codewhale_config::ConfigStore) -> Result<Config> {
 /// Read the saved route without applying launch overrides or credentials.
 pub fn get(path: &Path, key: &str) -> Result<Option<String>> {
     ensure!(is_route_key(key), "Not a route preference key: {key}");
-    let store = codewhale_config::ConfigStore::load(Some(path.to_path_buf()))?;
+    let store = coding_assistant_config::ConfigStore::load(Some(path.to_path_buf()))?;
     if let Some(key) = project_root_key(store.path(), key) {
         return Ok(store.config.get_value(key));
     }
@@ -312,8 +312,8 @@ pub fn get(path: &Path, key: &str) -> Result<Option<String>> {
 
 /// One saved snapshot for CLI route reports, including exact legacy identities.
 /// The source distinguishes an explicit model from the provider default.
-pub fn selected_route(path: &Path) -> Result<(String, String, codewhale_config::ModelSource)> {
-    let store = codewhale_config::ConfigStore::load(Some(path.to_path_buf()))?;
+pub fn selected_route(path: &Path) -> Result<(String, String, coding_assistant_config::ModelSource)> {
+    let store = coding_assistant_config::ConfigStore::load(Some(path.to_path_buf()))?;
     let config = saved_config(&store)?;
     let identity = config
         .active_provider_identity()
@@ -324,21 +324,21 @@ pub fn selected_route(path: &Path) -> Result<(String, String, codewhale_config::
         .and_then(|entry| entry.model.as_ref())
         .is_some()
     {
-        codewhale_config::ModelSource::ProviderConfig
+        coding_assistant_config::ModelSource::ProviderConfig
     } else if config.default_text_model.is_some() || config.legacy_model.is_some() {
         if store.config.default_text_model.is_none() && store.config.model.is_some() {
-            codewhale_config::ModelSource::RootModel
+            coding_assistant_config::ModelSource::RootModel
         } else {
-            codewhale_config::ModelSource::RootDefaultTextModel
+            coding_assistant_config::ModelSource::RootDefaultTextModel
         }
     } else {
-        codewhale_config::ModelSource::ProviderDefault
+        coding_assistant_config::ModelSource::ProviderDefault
     };
     Ok((provider, config.default_model(), source))
 }
 
 pub fn list_models(
-    store: &codewhale_config::ConfigStore,
+    store: &coding_assistant_config::ConfigStore,
     filter: Option<ProviderKind>,
 ) -> Result<Vec<(String, Vec<String>)>> {
     crate::models_dev_live::maybe_load_persisted_cache();
@@ -384,9 +384,9 @@ pub fn resolve_model(
     provider_identity: &str,
     base_url: &str,
     model: Option<&str>,
-) -> Result<codewhale_config::route::ReadyRouteCandidate> {
+) -> Result<coding_assistant_config::route::ReadyRouteCandidate> {
     crate::models_dev_live::maybe_load_persisted_cache();
-    let store = codewhale_config::ConfigStore::load(Some(path.to_path_buf()))?;
+    let store = coding_assistant_config::ConfigStore::load(Some(path.to_path_buf()))?;
     let mut config = saved_config(&store)?;
     let identity = config
         .resolve_provider_selection_identity(provider_identity)
@@ -512,7 +512,7 @@ pub fn unset(path: &Path, key: &str) -> Result<()> {
                     continue;
                 };
                 scoped.default_text_model = Some(model.to_string());
-                let wire_model = codewhale_config::route::resolve_model(
+                let wire_model = coding_assistant_config::route::resolve_model(
                     identity.provider,
                     model,
                     Some(&scoped.active_route_base_url()),
@@ -534,11 +534,11 @@ pub fn set_provider_model_document(
     identity: &ProviderIdentity,
     model: &str,
 ) -> anyhow::Result<()> {
-    let mut config = codewhale_runtime::config::parse_config_base_diagnosed(
+    let mut config = coding_assistant_runtime::config::parse_config_base_diagnosed(
         "Could not parse destination route identity",
         &doc.to_string(),
     )?;
-    codewhale_plugins::providers::apply_startup_providers(&mut config)?;
+    coding_assistant_plugins::providers::apply_startup_providers(&mut config)?;
     persistence::set_verified_provider_model_document(doc, &config, identity, model)
 }
 
@@ -551,18 +551,18 @@ pub fn persist_provider_selection(
     config_path: Option<&Path>,
     identity: &ProviderIdentity,
     model: Option<&str>,
-) -> anyhow::Result<(std::path::PathBuf, codewhale_config::ConfigDocumentUndo)> {
+) -> anyhow::Result<(std::path::PathBuf, coding_assistant_config::ConfigDocumentUndo)> {
     let path = persistence::config_toml_path(config_path)?;
     let ((), undo) =
-        codewhale_config::mutate_config_document_undoable_with_migration(&path, |doc, moved| {
+        coding_assistant_config::mutate_config_document_undoable_with_migration(&path, |doc, moved| {
             persistence::migrate_legacy_route_preferences(&path, doc)?;
             let mut config =
-                codewhale_runtime::config::parse_config_after_locked_migration_diagnosed(
+                coding_assistant_runtime::config::parse_config_after_locked_migration_diagnosed(
                     "Could not parse destination route",
                     &doc.to_string(),
                     moved,
                 )?;
-            codewhale_plugins::providers::apply_startup_providers(&mut config)?;
+            coding_assistant_plugins::providers::apply_startup_providers(&mut config)?;
             config
                 .verify_provider_identity(identity)
                 .map_err(anyhow::Error::msg)?;
@@ -605,8 +605,8 @@ pub fn persist_provider_selection(
 /// keep a private rule about which route owns the root alias.
 pub fn reconcile_root_model_aliases(
     doc: &mut toml_edit::DocumentMut,
-    previous: &codewhale_runtime::config::Config,
-    incoming: &codewhale_runtime::config::ProviderIdentity,
+    previous: &coding_assistant_runtime::config::Config,
+    incoming: &coding_assistant_runtime::config::ProviderIdentity,
 ) -> anyhow::Result<()> {
     // A freshly admitted id-less root keeps its legacy alias as a receipt.
     // Its effective model is written to the canonical leaf created by this
@@ -637,11 +637,11 @@ pub fn reconcile_root_model_aliases(
     else {
         return Ok(());
     };
-    let mut switched = codewhale_runtime::config::parse_config_base_diagnosed(
+    let mut switched = coding_assistant_runtime::config::parse_config_base_diagnosed(
         "Could not parse switched route",
         &doc.to_string(),
     )?;
-    codewhale_plugins::providers::apply_startup_providers(&mut switched)?;
+    coding_assistant_plugins::providers::apply_startup_providers(&mut switched)?;
     // `Config::validate` is the single authority on what the incoming route can
     // serve, so a writer cannot disagree with the loader. Act only when this
     // alias is what the loader rejects: a document already broken for an
@@ -734,8 +734,8 @@ mod tests {
     fn route_edits_adopt_legacy_selection_once_and_preserve_settings() -> Result<()> {
         let _env = lock_test_env();
         let home = tempfile::tempdir()?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
         std::fs::write(
@@ -785,7 +785,7 @@ mod tests {
         assert_eq!(get(&path, "provider")?.as_deref(), Some("deepseek"));
         assert_eq!(std::fs::read_to_string(settings_path)?, settings);
         // An unrelated typed store write must preserve the migration receipt.
-        let mut store = codewhale_config::ConfigStore::load(Some(path.clone()))?;
+        let mut store = coding_assistant_config::ConfigStore::load(Some(path.clone()))?;
         store.config.set_value("verbosity", "concise")?;
         store.save()?;
         assert_eq!(
@@ -799,8 +799,8 @@ mod tests {
     fn route_edits_keep_exact_named_provider_keys_and_reject_unknown_routes() -> Result<()> {
         let _env = lock_test_env();
         let home = tempfile::tempdir()?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
         let path = home.path().join("config.toml");
         std::fs::write(
@@ -839,19 +839,19 @@ model = "Other-X"
     fn cli_provider_edits_share_the_runtime_writer_root_alias_authority() -> Result<()> {
         let _env = lock_test_env();
         let home = tempfile::tempdir()?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let _cloud = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
+        let _cloud = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
         let _overrides: Vec<_> = [
-            "CODEWHALE_MODEL",
+            "CODING_ASSISTANT_MODEL",
             "DEEPSEEK_MODEL",
             "DEEPSEEK_DEFAULT_TEXT_MODEL",
-            "CODEWHALE_PROVIDER",
+            "CODING_ASSISTANT_PROVIDER",
             "DEEPSEEK_PROVIDER",
-            "CODEWHALE_BASE_URL",
+            "CODING_ASSISTANT_BASE_URL",
             "DEEPSEEK_BASE_URL",
-            "CODEWHALE_PROFILE",
+            "CODING_ASSISTANT_PROFILE",
             "DEEPSEEK_PROFILE",
             "ZAI_MODEL",
             "ZAI_BASE_URL",
@@ -885,7 +885,7 @@ base_url = "https://second.example.test/v1"
         assert!(doc["providers"]["second-relay"].get("model").is_none());
         set(&path, "provider", "first-relay")?;
         assert_eq!(
-            codewhale_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
+            coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
             "Auto"
         );
 
@@ -900,7 +900,7 @@ base_url = "https://second.example.test/v1"
         let doc = document(&path);
         assert!(doc.get("default_text_model").is_none());
         assert_eq!(doc["providers"]["zai"]["model"].as_str(), Some("GLM-4.6"));
-        let switched = codewhale_plugins::providers::load_config(Some(path.clone()), None)
+        let switched = coding_assistant_plugins::providers::load_config(Some(path.clone()), None)
             .expect("a CLI provider switch must remain loadable");
         assert_eq!(
             switched.active_provider_identity().unwrap().provider,
@@ -909,7 +909,7 @@ base_url = "https://second.example.test/v1"
         assert_eq!(switched.default_model(), "deepseek-v4-pro");
         set(&path, "provider", "zai")?;
         assert_eq!(
-            codewhale_plugins::providers::load_config(Some(path.clone()), None)
+            coding_assistant_plugins::providers::load_config(Some(path.clone()), None)
                 .expect("switching back must remain loadable")
                 .default_model(),
             "GLM-4.6"
@@ -928,11 +928,11 @@ base_url = "https://second.example.test/v1"
             doc["providers"]["volcengine"]["model"].as_str(),
             Some("ark-private-id")
         );
-        codewhale_plugins::providers::load_config(Some(path.clone()), None)
+        coding_assistant_plugins::providers::load_config(Some(path.clone()), None)
             .expect("a CLI switch must not commit an unloadable config");
         set(&path, "provider", "volcengine")?;
         assert_eq!(
-            codewhale_plugins::providers::load_config(Some(path), None)
+            coding_assistant_plugins::providers::load_config(Some(path), None)
                 .expect("switching back must remain loadable")
                 .default_model(),
             "ark-private-id"
@@ -946,14 +946,14 @@ base_url = "https://second.example.test/v1"
         let root = tempfile::tempdir()?;
         let home = root.path().join("home");
         std::fs::create_dir_all(&home)?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
-        let _path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
+        let _path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
         std::fs::write(home.join("settings.toml"), "default_provider = \"zai\"\n")?;
-        let project = root.path().join("project/.codewhale");
+        let project = root.path().join("project/.coding-assistant");
         std::fs::create_dir_all(&project)?;
         // An absolute config outside the process workspace is project-scoped
-        // only when its parent is a checkout, not merely named `.codewhale`.
+        // only when its parent is a checkout, not merely named `.coding-assistant`.
         std::fs::create_dir(root.path().join("project/.git"))?;
         let path = project.join("config.toml");
         std::fs::write(&path, "model = \"project-old\"\n")?;
@@ -970,19 +970,19 @@ base_url = "https://second.example.test/v1"
     fn saved_routes_preserve_regional_and_legacy_table_identity() -> Result<()> {
         let _env = lock_test_env();
         let home = tempfile::tempdir()?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _path = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _path = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_path = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let _cloud = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
+        let _cloud = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
         let _overrides: Vec<_> = [
-            "CODEWHALE_MODEL",
+            "CODING_ASSISTANT_MODEL",
             "DEEPSEEK_MODEL",
             "DEEPSEEK_DEFAULT_TEXT_MODEL",
-            "CODEWHALE_PROVIDER",
+            "CODING_ASSISTANT_PROVIDER",
             "DEEPSEEK_PROVIDER",
-            "CODEWHALE_BASE_URL",
+            "CODING_ASSISTANT_BASE_URL",
             "DEEPSEEK_BASE_URL",
-            "CODEWHALE_PROFILE",
+            "CODING_ASSISTANT_PROFILE",
             "DEEPSEEK_PROFILE",
             "ZAI_MODEL",
             "ZAI_BASE_URL",
@@ -1032,7 +1032,7 @@ base_url = "https://second.example.test/v1"
                     }
                     .to_string(),
                     model.to_string(),
-                    codewhale_config::ModelSource::ProviderConfig
+                    coding_assistant_config::ModelSource::ProviderConfig
                 )
             );
             unset(&path, "model")?;
@@ -1041,7 +1041,7 @@ base_url = "https://second.example.test/v1"
             set(&path, &leaf, model)?;
             assert_eq!(get(&path, &leaf)?.as_deref(), Some(model));
             assert_eq!(
-                codewhale_plugins::providers::load_config(Some(path.clone()), None)?
+                coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?
                     .default_model(),
                 model
             );
@@ -1057,22 +1057,22 @@ base_url = "https://second.example.test/v1"
         )?;
         assert_eq!(get(&path, "model")?.as_deref(), Some("GLM-5.3"));
         assert_eq!(
-            codewhale_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
+            coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
             "GLM-5.3"
         );
         assert_eq!(
             selected_route(&path)?.2,
-            codewhale_config::ModelSource::RootModel
+            coding_assistant_config::ModelSource::RootModel
         );
         // A foreign active-route root must never become the DeepSeek default.
         assert_eq!(
             get(&path, "default_model")?.as_deref(),
-            Some(codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL)
+            Some(coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL)
         );
         unset(&path, "providers.zai.model")?;
         assert!(document(&path).get("model").is_none());
         assert_eq!(
-            codewhale_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
+            coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?.default_model(),
             selected_route(&path)?.1
         );
 
@@ -1095,7 +1095,7 @@ base_url = "https://second.example.test/v1"
                 ),
             )?;
             assert_eq!(
-                codewhale_plugins::providers::load_config(Some(path.clone()), None)?
+                coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?
                     .default_model(),
                 leaf
             );
@@ -1104,7 +1104,7 @@ base_url = "https://second.example.test/v1"
             assert!(doc.get("model").is_none());
             assert!(doc.get("default_text_model").is_none());
             assert!(doc["providers"][provider].get("model").is_none());
-            let loaded = codewhale_plugins::providers::load_config(Some(path.clone()), None)?;
+            let loaded = coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?;
             assert_eq!(loaded.default_model(), selected_route(&path)?.1);
             assert!(loaded.legacy_model.is_none());
         }
@@ -1120,7 +1120,7 @@ base_url = "https://second.example.test/v1"
             Some("deepseek-v4-flash")
         );
         assert!(document(&path).get("model").is_none());
-        let loaded = codewhale_plugins::providers::load_config(Some(path.clone()), None)?;
+        let loaded = coding_assistant_plugins::providers::load_config(Some(path.clone()), None)?;
         assert_ne!(loaded.default_model(), "GLM-5.1");
         assert_eq!(loaded.default_model(), selected_route(&path)?.1);
         Ok(())
@@ -1136,7 +1136,7 @@ base_url = "https://second.example.test/v1"
             &path,
             format!("[providers.deepseek]\napi_key = \"{secret}\"\n\n[skills]\nbogus = 1\n"),
         )?;
-        let store = codewhale_config::ConfigStore::load(Some(path.clone()))?;
+        let store = coding_assistant_config::ConfigStore::load(Some(path.clone()))?;
         let err = list_models(&store, None).expect_err("unknown [skills] key must fail");
         let message = format!("{err:#}");
         assert!(

@@ -5,13 +5,13 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use codewhale_agent_contract::role::NETWORK_DENIAL_SENTINEL;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_execpolicy::tool_rules::tool_denied;
-use codewhale_net::guard::{
+use coding_assistant_agent_contract::role::NETWORK_DENIAL_SENTINEL;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_execpolicy::tool_rules::tool_denied;
+use coding_assistant_net::guard::{
     PrivateTargets, guarded_reqwest_client_builder, validate_fetch_destination,
 };
-use codewhale_secrets::{FileKeyringStore, Secrets};
+use coding_assistant_secrets::{FileKeyringStore, Secrets};
 use reqwest::header::{HeaderName, HeaderValue};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -28,7 +28,7 @@ use crate::tools::spec::{
 use crate::tools::web::fetch::network_authorized;
 use crate::tools::web::guard::validate_network_policy;
 
-pub const CREDENTIAL_HANDLE_PREFIX: &str = "codewhale-credential:";
+pub const CREDENTIAL_HANDLE_PREFIX: &str = "coding-assistant-credential:";
 pub const SEND_TOOL: &str = "plugin_network_send";
 const MAX_REF_LEN: usize = 128;
 const MIN_SECRET_BYTES: usize = 8;
@@ -49,7 +49,7 @@ const AUDIT_LABEL: &str = "dsh_network";
 const AUDIT_EVENT: &str = "plugin_network_send";
 const VAULT_ENTRY: &str = "plugin-credentials";
 const VAULT_FILE: &str = "plugin-credentials.json";
-const LOG: &str = "codewhale::dsh_network";
+const LOG: &str = "coding-assistant::dsh_network";
 const FORBIDDEN_HEADERS: &[&str] = &[
     "host",
     "connection",
@@ -219,8 +219,8 @@ pub(super) struct Vault {
     plaintext_for_test: bool,
 }
 
-pub(super) fn vault_path(codewhale_home: &Path) -> PathBuf {
-    codewhale_home.join("secrets").join(VAULT_FILE)
+pub(super) fn vault_path(coding_assistant_home: &Path) -> PathBuf {
+    coding_assistant_home.join("secrets").join(VAULT_FILE)
 }
 
 impl Vault {
@@ -237,7 +237,7 @@ impl Vault {
     }
 
     fn open() -> Option<Self> {
-        let home = codewhale_config::codewhale_home().ok()?;
+        let home = coding_assistant_config::coding_assistant_home().ok()?;
         Some(Self::at(vault_path(&home)))
     }
 
@@ -382,7 +382,7 @@ pub(super) struct NetworkAuthority {
 
 fn reviewed_sites(
     _plugin_id: &str,
-    _plugins: &codewhale_plugins::PluginRegistry,
+    _plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> BTreeSet<Origin> {
     BTreeSet::new()
 }
@@ -544,7 +544,7 @@ fn caller_allows_network(tool: &ToolContext) -> bool {
     network_authorized(&live)
         && !matches!(live.approval_mode, ApprovalMode::Never | ApprovalMode::Auto)
         && live.shell_network_denied_hint.is_none()
-        && live.acp_host != Some(codewhale_config::AppMode::Plan)
+        && live.acp_host != Some(coding_assistant_config::AppMode::Plan)
         && !denied(NETWORK_DENIAL_SENTINEL)
         && !denied(SEND_TOOL)
 }
@@ -1021,7 +1021,7 @@ impl Receipt {
             event["bytes_in"] = json!(bytes_in);
             event["outcome"] = json!(outcome);
             let _ = tokio::task::spawn_blocking(move || {
-                codewhale_runtime::audit::log_sensitive_event(AUDIT_EVENT, event);
+                coding_assistant_runtime::audit::log_sensitive_event(AUDIT_EVENT, event);
             })
             .await;
         }
@@ -1034,7 +1034,7 @@ impl Drop for Receipt {
             && let Ok(runtime) = tokio::runtime::Handle::try_current()
         {
             runtime.spawn_blocking(move || {
-                codewhale_runtime::audit::log_sensitive_event(AUDIT_EVENT, event);
+                coding_assistant_runtime::audit::log_sensitive_event(AUDIT_EVENT, event);
             });
         }
     }

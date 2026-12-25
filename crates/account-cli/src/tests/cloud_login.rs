@@ -1,6 +1,6 @@
 use super::*;
-use codewhale_config::credentials::prepare_provider_api_key_metadata;
-use codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
+use coding_assistant_config::credentials::prepare_provider_api_key_metadata;
+use coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
 
 fn step_plan(config: &mut ConfigStore) {
     prepare_provider_api_key_metadata(config, ProviderKind::Stepfun);
@@ -249,7 +249,7 @@ fn normal_provider_saves_round_trip_without_a_custom_auth_source() {
     config.config.providers.stepfun.base_url = Some(DEFAULT_STEPFUN_PLAN_BASE_URL.into());
     for kind in [ProviderKind::Stepfun, ProviderKind::OpencodeGo] {
         assert!(
-            codewhale_config::credentials::set_provider_api_key(
+            coding_assistant_config::credentials::set_provider_api_key(
                 &mut config,
                 &secrets,
                 kind,
@@ -289,7 +289,7 @@ fn login_requires_interactive_input_and_authenticated_account_before_setup() {
         let mut input = "1\nsave\n".as_bytes();
         run_with(
             interactive.then_some(&mut input),
-            command(&["codewhale", "account", "login", "--no-open"]),
+            command(&["coding-assistant", "account", "login", "--no-open"]),
             "default",
             DEFAULT_API_BASE,
             &mut config,
@@ -304,7 +304,7 @@ fn login_requires_interactive_input_and_authenticated_account_before_setup() {
         )
         .unwrap();
         let text = String::from_utf8(output).unwrap();
-        assert!(text.contains("Signed in to Codewhale."));
+        assert!(text.contains("Signed in to Coding Assistant."));
         assert!(!text.contains("secret-step") && !text.contains("never-print"));
         assert_eq!(
             text.contains("Your account now has a saved Step Plan key."),
@@ -346,7 +346,7 @@ fn revoked_key_advances_retry_generation() {
 
 #[test]
 fn clear_requires_thread_and_excludes_other_actions() {
-    let base = ["codewhale", "account", "session", "--clear-key", "stepfun"];
+    let base = ["coding-assistant", "account", "session", "--clear-key", "stepfun"];
     assert!(Cli::try_parse_from(base).is_err());
     for flag in [
         "--stop",
@@ -414,12 +414,12 @@ fn clear_only_accepts_bound_running_owner_and_exact_memory_receipt() {
             response(200, read),
             response(200, reply),
         ]);
-        CloudClient::new(&transport, &secrets, "default", "https://api.codewhale.net")
+        CloudClient::new(&transport, &secrets, "default", "https://api.coding-assistant.net")
             .save_auth(auth("secret-access", "secret-refresh", "acct-123"))
             .unwrap();
         let (result, text) = run_account(
             &[
-                "codewhale",
+                "coding-assistant",
                 "account",
                 "session",
                 "--thread",
@@ -455,11 +455,11 @@ fn clear_only_accepts_bound_running_owner_and_exact_memory_receipt() {
 #[test]
 fn unified_sign_in_binds_the_device_and_version_without_a_silent_downgrade() {
     let (secrets, _) = test_secrets();
-    let base = "https://api.codewhale.net";
+    let base = "https://api.coding-assistant.net";
     let profile = "test";
     let store = AccountSessionStore::new(secrets.clone(), Some(profile), base);
     let id = store.device_id().unwrap();
-    let url = "https://app.codewhale.net/cli/authorize";
+    let url = "https://app.coding-assistant.net/cli/authorize";
     let code = "ABCD-EFGH-JKLM";
     for (enroll, version, device, suffix, ok) in [
         (true, Some(1), Some(id.as_str()), "&enrollment=1", true),
@@ -513,8 +513,8 @@ const MODEL_KEY: &str = "0123456789abcdef01234567";
 fn scoped_start(id: &str) -> serde_json::Value {
     json!({
         "deviceCode": "d".repeat(43), "userCode": "ABCD-EFGH-JKLM",
-        "verificationUri": "https://app.codewhale.net/cli/authorize",
-        "verificationUriComplete": "https://app.codewhale.net/cli/authorize?user_code=ABCD-EFGH-JKLM&enrollment=1",
+        "verificationUri": "https://app.coding-assistant.net/cli/authorize",
+        "verificationUriComplete": "https://app.coding-assistant.net/cli/authorize?user_code=ABCD-EFGH-JKLM&enrollment=1",
         "expiresIn": 600, "interval": 5, "enrollmentVersion": 1, "deviceId": id
     })
 }
@@ -547,13 +547,13 @@ fn scoped_receipt(id: &str, now: chrono::DateTime<chrono::Utc>, ttl: i64) -> ser
     encoded.push(alphabet[((n << (6 - bits)) & 63) as usize] as char);
     json!({
         "secret":format!("cwc_key_{MODEL_KEY}_{encoded}"),
-        "sessionBound":true, "audience":"codewhale.device.v1", "capability":"models",
+        "sessionBound":true, "audience":"coding-assistant.device.v1", "capability":"models",
         "apiKey":{
             "id":MODEL_KEY, "expiresAt":expires.to_rfc3339(), "scopes":["models:infer"], "revokedAt":null,
             "context":{"kind":"device","sessionId":"session-1","deviceId":id}
         },
         "enrollment":{
-            "id":ENROLLMENT_ID,"deviceId":id,"deviceName":"Codewhale",
+            "id":ENROLLMENT_ID,"deviceId":id,"deviceName":"CodingAssistant",
             "approvedAt":now.to_rfc3339(),"lastUsedAt":now.to_rfc3339(),
             "expiresAt":(now + chrono::Duration::days(30)).to_rfc3339(),"revokedAt":null
         },
@@ -616,7 +616,7 @@ fn scoped_login_links_models_with_the_approved_bearer_and_keeps_consent_across_l
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(requests[2].body.as_ref().unwrap()).unwrap(),
         json!({"action":"access","enrollmentVersion":1,"capability":"models",
-            "deviceId":id,"deviceName":"Codewhale","expectedAccountId":"acct-one"})
+            "deviceId":id,"deviceName":"CodingAssistant","expectedAccountId":"acct-one"})
     );
     for request in &requests[3..] {
         assert_eq!(request.body, requests[0].body);
@@ -1156,7 +1156,7 @@ const DEVICE_ID: &str = "53462187-c2d2-4b2f-b866-3f792871ab23";
 
 fn legacy_runner_fixture() -> serde_json::Value {
     json!({
-        "schemaVersion":1, "controlPlaneBase":"https://api.codewhale.net/",
+        "schemaVersion":1, "controlPlaneBase":"https://api.coding-assistant.net/",
         "accountRef":"acct-one", "runnerEnrollmentId":RUNNER_ID, "deviceId":"device-old",
         "targetRef":"folder-a", "targetGrantRef":"grant-a", "runtimeVersion":"0.10.5",
         "runtimeCommit":"a".repeat(40), "bootstrapSecret":"A".repeat(43),
@@ -1168,10 +1168,10 @@ fn scoped_login_migrates_runner_once_and_recovers_the_exact_receipt() {
     let now = chrono::Utc::now();
     let (secrets, _) = test_secrets();
     let store = AccountSessionStore::new(secrets.clone(), None, DEFAULT_API_BASE);
-    let slot = codewhale_secrets::account::account_auth_slot("default", DEFAULT_API_BASE);
+    let slot = coding_assistant_secrets::account::account_auth_slot("default", DEFAULT_API_BASE);
     secrets
         .set(
-            &slot.replace("codewhale-cloud-auth-v1-", "codewhale-device-id-v1-"),
+            &slot.replace("coding-assistant-cloud-auth-v1-", "coding-assistant-device-id-v1-"),
             DEVICE_ID,
         )
         .unwrap();

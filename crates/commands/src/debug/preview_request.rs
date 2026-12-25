@@ -43,8 +43,8 @@
 
 use super::CommandResult;
 use super::DebugAction as AppAction;
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 

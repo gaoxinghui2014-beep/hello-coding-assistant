@@ -672,7 +672,7 @@ async fn queued_not_started_turn_cancels_older_goal_continuation() {
     );
     let goal_state = engine.config.goal_state.clone();
     engine.model_client = None;
-    engine.codewhale_client_error = Some("deterministic missing model client".to_string());
+    engine.coding_assistant_client_error = Some("deterministic missing model client".to_string());
 
     handle
         .send(active_goal_message_op(
@@ -1269,7 +1269,7 @@ async fn cross_turn_token_budget_exhaustion_does_not_pause_goal() {
             mode: AppMode::Agent,
             route: resolved_route_for_test(
                 &config,
-                codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
             ),
             compaction: Box::new(CompactionConfig::default()),
             initial_routed_usage: Box::default(),

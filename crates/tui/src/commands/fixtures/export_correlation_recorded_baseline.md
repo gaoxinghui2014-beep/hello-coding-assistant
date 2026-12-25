@@ -1,4 +1,4 @@
-# Codewhale conversation export
+# Coding Assistant conversation export
 
 - Exported: 2026-09-11T14:39:58Z
 - Session: session-

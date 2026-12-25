@@ -1,8 +1,8 @@
 use crate::config::CommandWorkflowSummary;
 use serde::Serialize;
 
-pub const WORKFLOW_DRAFT_INSTRUCTION_PREFIX: &str = "[codewhale.workflow-draft.v1]";
-pub const WORKFLOW_CONFIRM_INSTRUCTION_PREFIX: &str = "[codewhale.workflow-confirm.v1]";
+pub const WORKFLOW_DRAFT_INSTRUCTION_PREFIX: &str = "[coding-assistant.workflow-draft.v1]";
+pub const WORKFLOW_CONFIRM_INSTRUCTION_PREFIX: &str = "[coding-assistant.workflow-confirm.v1]";
 pub const WORKFLOW_OBJECTIVE_MAX_CHARS: usize = 1_000;
 pub const WORKFLOW_DISPLAY_MAX_CHARS: usize = 160;
 

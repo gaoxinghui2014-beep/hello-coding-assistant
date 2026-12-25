@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_util::files::WorkspaceFile;
+use coding_assistant_util::files::WorkspaceFile;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::io::{self, Read};
@@ -15,7 +15,7 @@ struct Marker {
 }
 
 fn read_optional(root: &Path, relative: &Path, limit: usize) -> io::Result<Option<String>> {
-    let result = codewhale_util::fs_confined::open_read(root, &root.join(relative));
+    let result = coding_assistant_util::fs_confined::open_read(root, &root.join(relative));
     let file = match result {
         Ok(file) => file,
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -86,7 +86,7 @@ fn legacy_tree(
             let digest = COMPANIONS
                 .lines()
                 .find_map(|line| line.strip_prefix(&reference));
-            let file = codewhale_util::fs_confined::open_read(root, &path)?;
+            let file = coding_assistant_util::fs_confined::open_read(root, &path)?;
             if file.metadata()?.len() > 1024 * 1024 {
                 return Ok(false);
             }
@@ -121,7 +121,7 @@ pub(super) fn legacy_tree_is_shipped(root: &Path, name: &str) -> io::Result<bool
     let Ok(metadata) = fs::symlink_metadata(&dir) else {
         return Ok(false);
     };
-    if !metadata.is_dir() || codewhale_util::files::reject_linked_path(root, &dir).is_err() {
+    if !metadata.is_dir() || coding_assistant_util::files::reject_linked_path(root, &dir).is_err() {
         return Ok(false);
     }
     let prefix = format!("{name}/");
@@ -189,7 +189,7 @@ fn migration_stage(root: &Path) -> io::Result<PathBuf> {
         Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
         Err(err) => return Err(err),
     }
-    codewhale_util::files::reject_linked_path(root, &dir).map_err(io::Error::other)?;
+    coding_assistant_util::files::reject_linked_path(root, &dir).map_err(io::Error::other)?;
     Ok(dir)
 }
 
@@ -209,13 +209,13 @@ fn retire_legacy(
         if !complete_shipped_copy(root, dir_name, shipped_name) {
             return Ok(());
         }
-        codewhale_plugins::builtin::publish_snapshot(&source, &target)?;
+        coding_assistant_plugins::builtin::publish_snapshot(&source, &target)?;
     }
     if complete_shipped_copy(staging, dir_name, shipped_name) {
-        codewhale_plugins::builtin::publish_snapshot(&target, &deleting)?;
+        coding_assistant_plugins::builtin::publish_snapshot(&target, &deleting)?;
         fs::remove_dir_all(&deleting)?;
     } else {
-        codewhale_plugins::builtin::publish_snapshot(&target, &source)?;
+        coding_assistant_plugins::builtin::publish_snapshot(&target, &source)?;
     }
     Ok(())
 }

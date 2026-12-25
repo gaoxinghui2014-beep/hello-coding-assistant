@@ -1,6 +1,6 @@
 //! Process hardening for Linux sandbox defense-in-depth (#2183).
 //!
-//! This module applies kernel-level restrictions to the codewhale-tui process
+//! This module applies kernel-level restrictions to the coding-assistant-tui process
 //! itself. These hardening measures protect the *parent* TUI process and its
 //! descendants from information leaks and privilege-escalation vectors; they
 //! are not a filesystem or network sandbox for child commands.
@@ -20,9 +20,9 @@
 //!    irreversible and must be applied before executing any helper binaries or
 //!    subprocesses that might (incorrectly) rely on privilege boundaries.
 //!    Because this also blocks intentional privilege gains — `sudo`, `su`,
-//!    setuid helpers — a user who runs Codewhale as a wheel/wheel-equivalent
+//!    setuid helpers — a user who runs Coding Assistant as a wheel/wheel-equivalent
 //!    administrator and wants the model to be able to escalate can opt out of
-//!    exactly this one measure with `CODEWHALE_NO_NEW_PRIVS=0` (#5413), and a
+//!    exactly this one measure with `CODING_ASSISTANT_NO_NEW_PRIVS=0` (#5413), and a
 //!    session whose startup sandbox mode resolves to `danger-full-access`
 //!    skips it by default so full access means what it says (#5723). The
 //!    other two measures stay on in every posture.
@@ -41,16 +41,16 @@
 ///
 /// `PR_SET_NO_NEW_PRIVS` is an irreversible, inherited-by-children kernel
 /// flag, so applying it by default breaks workflows where the user *wants*
-/// Codewhale to be able to escalate: `sudo`, `su`, setuid/fscaps helpers run
+/// Coding Assistant to be able to escalate: `sudo`, `su`, setuid/fscaps helpers run
 /// by a wheel-group administrator (#5413). Setting this variable to any
 /// falsey value (`0`, `false`, `no`, `off`, `disabled`, or empty) skips
 /// exactly this one measure; any other set value forces it on, and leaving it
 /// unset lets the startup sandbox posture decide (#5723). `PR_SET_DUMPABLE`
 /// and `RLIMIT_CORE` are never skipped.
 #[cfg(any(test, all(target_os = "linux", not(target_env = "ohos"))))]
-pub(crate) const NO_NEW_PRIVS_ENV: &str = "CODEWHALE_NO_NEW_PRIVS";
+pub(crate) const NO_NEW_PRIVS_ENV: &str = "CODING_ASSISTANT_NO_NEW_PRIVS";
 
-/// Whether a `CODEWHALE_NO_NEW_PRIVS` value requests skipping the
+/// Whether a `CODING_ASSISTANT_NO_NEW_PRIVS` value requests skipping the
 /// no-new-privileges flag. Falsey per the workspace env convention — the same
 /// value set (`""`, `0`, `false`, `no`, `off`, `disabled`) that
 /// `docs/CONFIGURATION.md` treats as "not set".
@@ -62,7 +62,7 @@ fn is_no_new_privs_opt_out(value: &str) -> bool {
     )
 }
 
-/// The explicit `CODEWHALE_NO_NEW_PRIVS` decision as the tri-state
+/// The explicit `CODING_ASSISTANT_NO_NEW_PRIVS` decision as the tri-state
 /// `should_apply_no_new_privs` consumes: `Some(false)` opts out (falsey
 /// value), `Some(true)` forces the flag on (any other set value), and `None`
 /// leaves the decision to the startup posture.
@@ -74,7 +74,7 @@ fn no_new_privs_env_override() -> Option<bool> {
 
 /// Whether startup should set the kernel's irreversible no-new-privileges
 /// flag, given the resolved startup sandbox mode and the explicit
-/// `CODEWHALE_NO_NEW_PRIVS` override.
+/// `CODING_ASSISTANT_NO_NEW_PRIVS` override.
 ///
 /// Precedence (#5723):
 ///
@@ -129,15 +129,15 @@ pub fn no_new_privs_active() -> Option<bool> {
 /// - Sets `PR_SET_DUMPABLE` to 0 (prevents ptrace, core dumps)
 /// - Sets `PR_SET_NO_NEW_PRIVS` to 1 (irreversible no-new-privileges), unless
 ///   `should_apply_no_new_privs` skips it: an explicit falsey
-///   `CODEWHALE_NO_NEW_PRIVS` (#5413), or a startup sandbox mode resolved to
+///   `CODING_ASSISTANT_NO_NEW_PRIVS` (#5413), or a startup sandbox mode resolved to
 ///   `danger-full-access` (#5723)
 /// - Sets `RLIMIT_CORE` to 0 (disables core dumps)
 ///
 /// On non-Linux platforms this is a no-op.
 ///
 /// `resolved_startup_mode` is the narrow pre-parse read of the startup sandbox
-/// mode (`CODEWHALE_SANDBOX_MODE`, else the config file's `sandbox_mode` key);
-/// see `run_with_args` in the `codewhale-tui` crate root for the seam and its limits.
+/// mode (`CODING_ASSISTANT_SANDBOX_MODE`, else the config file's `sandbox_mode` key);
+/// see `run_with_args` in the `coding-assistant-tui` crate root for the seam and its limits.
 ///
 /// # Panics
 ///
@@ -189,12 +189,12 @@ fn apply_linux_hardening(resolved_startup_mode: Option<&str>) {
     // offers.
     //
     // That strength is also the flag's one legitimate break: a wheel-group
-    // administrator running Codewhale over ssh loses `sudo`/`su`/setuid
+    // administrator running Coding Assistant over ssh loses `sudo`/`su`/setuid
     // helpers for the whole process tree (#5413). Two startup-level paths skip
     // exactly this measure, before any thread exists — the same point in
     // startup where the flag itself is applied:
     //
-    // - `CODEWHALE_NO_NEW_PRIVS` with a falsey value (#5413). A truthy value
+    // - `CODING_ASSISTANT_NO_NEW_PRIVS` with a falsey value (#5413). A truthy value
     //   is the opposite explicit decision: it forces the flag on even under a
     //   `danger-full-access` startup.
     // - A startup sandbox mode resolved to `danger-full-access` (#5723):
@@ -311,7 +311,7 @@ mod tests {
         // name, and the reader is a pure projection of var_os over that
         // constant. Setting/removing the variable here would race every other
         // test in the process.
-        assert_eq!(NO_NEW_PRIVS_ENV, "CODEWHALE_NO_NEW_PRIVS");
+        assert_eq!(NO_NEW_PRIVS_ENV, "CODING_ASSISTANT_NO_NEW_PRIVS");
         let projected = std::env::var_os(NO_NEW_PRIVS_ENV)
             .map(|value| !is_no_new_privs_opt_out(&value.to_string_lossy()));
         assert_eq!(projected, no_new_privs_env_override());
@@ -391,12 +391,12 @@ mod tests {
 mod linux_flag_tests {
     use super::*;
 
-    const CHILD_ENV: &str = "CODEWHALE_NNP_TEST_CHILD";
-    const CHILD_MODE_ENV: &str = "CODEWHALE_NNP_TEST_MODE";
+    const CHILD_ENV: &str = "CODING_ASSISTANT_NNP_TEST_CHILD";
+    const CHILD_MODE_ENV: &str = "CODING_ASSISTANT_NNP_TEST_MODE";
 
     /// Child-process entry point. Run directly (child env marker unset) it is
     /// a trivial pass; run under the parent tests below it applies hardening
-    /// with the posture named by `CODEWHALE_NNP_TEST_MODE` and prints the
+    /// with the posture named by `CODING_ASSISTANT_NNP_TEST_MODE` and prints the
     /// kernel-recorded flag as `NNP=0|1`.
     #[test]
     fn no_new_privs_child_reports_kernel_flag() {

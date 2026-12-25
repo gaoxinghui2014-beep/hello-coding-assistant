@@ -14,7 +14,7 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use codewhale_dependencies::ExternalTool;
+use coding_assistant_dependencies::ExternalTool;
 
 use super::shell::{ShellResult, ShellStatus};
 use super::spec::{
@@ -1091,8 +1091,8 @@ fn python_module_gate<const N: usize>(
 }
 
 fn python_command_parts() -> Option<(String, Vec<String>)> {
-    let spec = codewhale_dependencies::Python::resolve()?;
-    Some(codewhale_dependencies::split_interpreter_spec(&spec))
+    let spec = coding_assistant_dependencies::Python::resolve()?;
+    Some(coding_assistant_dependencies::split_interpreter_spec(&spec))
 }
 
 const PYTHON_SYNTAX_SCRIPT: &str = r#"
@@ -1302,7 +1302,7 @@ async fn run_gate(gate: VerifierGate, context: &ToolContext) -> GateResult {
             .map(|(key, value)| (key.as_str(), value.as_str())),
     );
 
-    let (mut child, tree) = match codewhale_runtime::process_tree::spawn_contained_tokio(&mut cmd) {
+    let (mut child, tree) = match coding_assistant_runtime::process_tree::spawn_contained_tokio(&mut cmd) {
         Ok(contained) => contained,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
             return GateResult {
@@ -1527,7 +1527,7 @@ impl GateCapture {
             tail: std::collections::VecDeque::new(),
             total: 0,
             session_id: session_id.to_string(),
-            artifact_id: codewhale_runtime::artifacts::artifact_id_for_tool_call(&format!(
+            artifact_id: coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&format!(
                 "gate_{gate_name}_{stream}_{}",
                 &id[..12]
             )),
@@ -1583,8 +1583,8 @@ impl GateCapture {
 
     async fn open_log(&self) -> Option<tokio::fs::File> {
         let relative =
-            codewhale_runtime::artifacts::session_artifact_relative_path(&self.artifact_id);
-        let path = codewhale_runtime::artifacts::session_artifact_absolute_path(
+            coding_assistant_runtime::artifacts::session_artifact_relative_path(&self.artifact_id);
+        let path = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
             &self.session_id,
             &relative,
         )?;
@@ -1678,9 +1678,9 @@ mod tests {
             assert!(captured.text.ends_with("LAST LINE: test result: FAILED\n"));
             let reference = captured.log_ref.expect("full log ref");
             assert!(captured.text.contains(&reference));
-            let path = codewhale_runtime::artifacts::session_artifact_absolute_path(
+            let path = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
                 "session-6508",
-                &codewhale_runtime::artifacts::session_artifact_relative_path(&reference),
+                &coding_assistant_runtime::artifacts::session_artifact_relative_path(&reference),
             )
             .expect("artifact path");
             let log = fs::read(path).expect("full log");
@@ -1894,7 +1894,7 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let ctx = ToolContext::new(tmp.path());
         let marked = format!("MARK={}", tmp.path().display());
-        let script = "printf 'MARK=%s' \"${CODEWHALE_AGENT_PROJECT-unset}\"";
+        let script = "printf 'MARK=%s' \"${CODING_ASSISTANT_AGENT_PROJECT-unset}\"";
 
         let foreground = run_gate(shell_gate("agent-mark", tmp.path(), script), &ctx).await;
         assert!(foreground.stdout.contains(&marked), "{foreground:?}");
@@ -2136,7 +2136,7 @@ mod tests {
     async fn run_gate_does_not_inherit_parent_secret_env_but_keeps_gate_env() {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env_lock = lock_test_env();
-        let _secret = EnvVarGuard::set("CODEWHALE_TEST_VERIFIER_SECRET", "verifier-secret-value");
+        let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_VERIFIER_SECRET", "verifier-secret-value");
         let tmp = tempdir().expect("tempdir");
         let gate = VerifierGate {
             name: "env-probe".to_string(),
@@ -2145,7 +2145,7 @@ mod tests {
             program: Some("/bin/sh".to_string()),
             args: vec![
                 "-c".to_string(),
-                "printf '%s|%s' \"${CODEWHALE_TEST_VERIFIER_SECRET-unset}\" \"${GATE_DECLARED-missing}\""
+                "printf '%s|%s' \"${CODING_ASSISTANT_TEST_VERIFIER_SECRET-unset}\" \"${GATE_DECLARED-missing}\""
                     .to_string(),
             ],
             env: vec![("GATE_DECLARED".to_string(), "declared".to_string())],
@@ -2296,7 +2296,7 @@ mod tests {
             .args(["fmt", "--version"])
             .output()
             .is_ok_and(|output| output.status.success());
-        if !codewhale_dependencies::Cargo::available() || !rustfmt_available {
+        if !coding_assistant_dependencies::Cargo::available() || !rustfmt_available {
             return;
         }
         let tmp = tempdir().expect("tempdir");

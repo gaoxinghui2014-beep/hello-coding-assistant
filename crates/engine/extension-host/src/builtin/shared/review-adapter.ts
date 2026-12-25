@@ -66,7 +66,7 @@ function location(value: Row): string {
 function report(input: Row): string {
   if (input.review === null) return text(input.output)
   const review = row(input.review), posted = bool(input.posted)
-  let out = '## Codewhale review\n\n'
+  let out = '## Coding Assistant review\n\n'
   const summary = text(review.summary), assessment = text(review.overall_assessment)
   if (summary.length) out += trim(summary) + '\n\n'
   const issues = list(review.issues), suggestions = list(review.suggestions)
@@ -105,7 +105,7 @@ function report(input: Row): string {
     if (optional(issue.authorship) === 'preexisting') tally.preexisting += 1
     else tally.introduced += 1
   }
-  out += `<!-- codewhale-review: {"blocker":${tally.blocker},"concern":${tally.concern},"nit":${tally.nit},"introduced":${tally.introduced},"preexisting":${tally.preexisting}} -->\n`
+  out += `<!-- coding-assistant-review: {"blocker":${tally.blocker},"concern":${tally.concern},"nit":${tally.nit},"introduced":${tally.introduced},"preexisting":${tally.preexisting}} -->\n`
   return out
 }
 export function transformReviewSnapshot(operation: string, value: unknown): Result {

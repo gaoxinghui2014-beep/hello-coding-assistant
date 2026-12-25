@@ -4,11 +4,11 @@
 //! Parsing, document rendering, redaction, operation sequencing, and result
 //! composition are portable: this module depends only on the external command
 //! contract, `chrono`, the shared pure sanitizer in
-//! [`codewhale_sanitize::sanitize`], and the shared session `CommandResult`.
+//! [`coding_assistant_sanitize::sanitize`], and the shared session `CommandResult`.
 //! Concrete `App`, clipboard, filesystem, snapshot, history, and turn-handoff
 //! access stays behind `CommandSessionExportContext` (D1). Helpers, tests, and
 //! this handler therefore carry no TUI, client, configuration, or filesystem
-//! dependency, so the slice can move to `codewhale-commands` unchanged (D8/D10).
+//! dependency, so the slice can move to `coding-assistant-commands` unchanged (D8/D10).
 //!
 //! A conversation renders to Markdown here, or to a self-contained HTML page
 //! or a structured JSON document in the sibling `export_html` and
@@ -24,16 +24,16 @@ use std::collections::HashMap;
 use std::fmt::Write as FmtWrite;
 use std::path::{Path, PathBuf};
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSessionExportContext, ConversationExportProjection, ExportBlock, ExportMessage,
     ExportMetadata, ExportTurnOutcome, HistoryEntry, RestorePointProjection, RestoreSnapshot,
     TranscriptProjection, TurnHandoffProjection,
 };
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
-use codewhale_sanitize::sanitize::{
+use coding_assistant_sanitize::sanitize::{
     inline_text, is_internal_role, redact_json, redact_url_for_display, sanitize_text,
 };
 use serde_json::Value;
@@ -94,7 +94,7 @@ pub(in crate::commands) fn export_portable(
         ExportScope::Turn => (
             "Turn handoff",
             format!(
-                "codewhale-turn-{}",
+                "coding-assistant-turn-{}",
                 file_timestamp(chrono::Utc::now().timestamp())
             ),
             sanitize_turn_handoff(&export.turn_handoff_projection()),
@@ -226,7 +226,7 @@ fn export_file_stem(metadata: &ExportMetadata) -> String {
     .find(|slug| !slug.is_empty())
     .unwrap_or_else(|| "session".to_string());
     format!(
-        "codewhale-{slug}-{}",
+        "coding-assistant-{slug}-{}",
         file_timestamp(metadata.exported_at_unix)
     )
 }
@@ -581,7 +581,7 @@ pub(in crate::commands) fn render_conversation(projection: ConversationExportPro
     } = projection;
     let names = tool_names(&transcript);
     let mut out = String::new();
-    out.push_str("# Codewhale conversation export\n\n");
+    out.push_str("# Coding Assistant conversation export\n\n");
     let _ = writeln!(
         out,
         "- Exported: {}",
@@ -1099,7 +1099,7 @@ mod tests {
 
     fn conversation_projection(messages: Vec<ExportMessage>) -> ConversationExportProjection {
         ConversationExportProjection {
-            metadata: codewhale_command_contract::facets::ExportMetadata {
+            metadata: coding_assistant_command_contract::facets::ExportMetadata {
                 session_label: "sess12345678".to_string(),
                 title: None,
                 provider: "deepseek".to_string(),
@@ -1245,7 +1245,7 @@ mod tests {
                 },
                 user_message("Please inspect this"),
             ]),
-            recovery: Some(PathBuf::from("/home/.codewhale/exports/last-copy.md")),
+            recovery: Some(PathBuf::from("/home/.coding-assistant/exports/last-copy.md")),
             ..FakeExport::default()
         };
 
@@ -1262,7 +1262,7 @@ mod tests {
             "{message}"
         );
         assert!(
-            message.ends_with("; a copy is at /home/.codewhale/exports/last-copy.md"),
+            message.ends_with("; a copy is at /home/.coding-assistant/exports/last-copy.md"),
             "{message}"
         );
         let read = fake.calls.borrow();
@@ -1281,7 +1281,7 @@ mod tests {
             recovery_payload, markdown,
             "both writes receive identical Markdown"
         );
-        assert!(markdown.starts_with("# Codewhale conversation export\n\n"));
+        assert!(markdown.starts_with("# Coding Assistant conversation export\n\n"));
         assert!(markdown.contains("## 1. system\n\n[internal context omitted]\n\n"));
         assert!(markdown.contains("## 2. user\n\nPlease inspect this\n\n"));
         assert!(!markdown.contains("hidden policy must never export"));
@@ -1301,7 +1301,7 @@ mod tests {
             user_message("Please inspect this"),
         ]);
 
-        let expected = "# Codewhale conversation export\n\n\
+        let expected = "# Coding Assistant conversation export\n\n\
 - Exported: 2023-11-14T22:13:20Z\n\
 - Session: sess12345678\n\
 - Provider: deepseek\n\
@@ -1799,7 +1799,7 @@ No workspace restore points are recorded for this workspace, so nothing in this 
     #[test]
     fn header_metadata_keeps_unsaved_and_workspace_fallbacks() {
         let projection = ConversationExportProjection {
-            metadata: codewhale_command_contract::facets::ExportMetadata {
+            metadata: coding_assistant_command_contract::facets::ExportMetadata {
                 session_label: "unsaved".to_string(),
                 title: None,
                 provider: "unknown".to_string(),
@@ -1871,7 +1871,7 @@ No workspace restore points are recorded for this workspace, so nothing in this 
             ExportBlock::ToolCall {
                 id: "call-1".to_string(),
                 name: "fetch_url".to_string(),
-                caller: Some(codewhale_command_contract::facets::ToolCallerProjection {
+                caller: Some(coding_assistant_command_contract::facets::ToolCallerProjection {
                     caller_type: "code_execution_20250825".to_string(),
                     tool_id: Some("server-tool-1".to_string()),
                 }),

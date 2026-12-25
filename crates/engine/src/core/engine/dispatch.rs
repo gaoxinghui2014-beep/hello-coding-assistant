@@ -19,8 +19,8 @@ use crate::tools::spec::{
     ResourceClaim, ToolError, ToolExecutionOutcome, ToolResult, ToolResultContentBlock,
     ToolTerminalStatus, schedule_non_conflicting,
 };
-use codewhale_models::{Tool, ToolCaller};
-use codewhale_tools::names::REQUEST_USER_INPUT_NAME;
+use coding_assistant_models::{Tool, ToolCaller};
+use coding_assistant_tools::names::REQUEST_USER_INPUT_NAME;
 
 use super::ToolUseState;
 
@@ -116,7 +116,7 @@ impl FleetDenialGuard {
         output: &ToolResult,
     ) -> Option<[u8; 32]> {
         use sha2::{Digest, Sha256};
-        let action = codewhale_execpolicy::canonical_action::canonical_action_alias(name, input);
+        let action = coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input);
         (output.success
             && matches!(
                 action,
@@ -126,7 +126,7 @@ impl FleetDenialGuard {
     }
 
     pub fn admission_error(&self, name: &str, input: &serde_json::Value) -> Option<ToolError> {
-        let action = codewhale_execpolicy::canonical_action::canonical_action_alias(name, input);
+        let action = coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input);
         if self.report_only {
             Some(ToolError::permission_denied(
                 "Fleet no-progress final report: no tools may execute in this response. Report completed work, evidence and the remaining blocker; do not change permission mode or retry tools.",
@@ -151,7 +151,7 @@ impl FleetDenialGuard {
     ) {
         use crate::tools::spec::ToolTerminalStatus;
 
-        let action = codewhale_execpolicy::canonical_action::canonical_action_alias(name, input);
+        let action = coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input);
         if status == ToolTerminalStatus::Denied
             && matches!(result, Err(ToolError::PermissionDenied { .. }))
         {
@@ -176,7 +176,7 @@ impl FleetDenialGuard {
             let mut hash = Sha256::new();
             hash.update(action.as_bytes());
             hash.update([0]);
-            hash.update(codewhale_runtime::hashing::canonical_json(input).as_bytes());
+            hash.update(coding_assistant_runtime::hashing::canonical_json(input).as_bytes());
             batch.failed.insert(hash.finalize().into());
             return;
         }
@@ -226,7 +226,7 @@ impl FleetDenialGuard {
             hasher.update([0]);
             // Tool JSON preserves insertion order; reordered equivalent keys
             // must not manufacture a new read request.
-            hasher.update(codewhale_runtime::hashing::canonical_json(&semantic_input).as_bytes());
+            hasher.update(coding_assistant_runtime::hashing::canonical_json(&semantic_input).as_bytes());
             let key: [u8; 32] = hasher.finalize().into();
             let contents = original_content_digest
                 .unwrap_or_else(|| Sha256::digest(output.content.as_bytes()).into());
@@ -383,7 +383,7 @@ pub(super) fn stamp_tool_result_approval(result: &mut ToolResult, approval: Tool
     }
 }
 
-/// The tool output a person reads: a result recorded by an earlier Codewhale
+/// The tool output a person reads: a result recorded by an earlier Coding Assistant
 /// without the approval note those versions put in front of it for the model
 /// (#6566).
 ///

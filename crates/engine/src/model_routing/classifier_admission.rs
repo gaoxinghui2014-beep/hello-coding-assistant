@@ -1,7 +1,7 @@
 use anyhow::Result;
-use codewhale_models::MessageRequest;
+use coding_assistant_models::MessageRequest;
 
-use crate::client::CodewhaleClient;
+use crate::client::CodingAssistantClient;
 
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
@@ -20,7 +20,7 @@ pub(super) fn enabled_for_test() -> bool {
     false
 }
 
-pub(super) async fn admit(client: &CodewhaleClient, request: &MessageRequest) -> Result<()> {
+pub(super) async fn admit(client: &CodingAssistantClient, request: &MessageRequest) -> Result<()> {
     client.prepare_outbound_request(request.clone(), false)?;
     #[cfg(test)]
     if let Ok(Some(paused)) = AFTER_PREFLIGHT.try_with(|hook| {

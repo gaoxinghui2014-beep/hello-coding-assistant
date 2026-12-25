@@ -20,7 +20,7 @@ impl PluginRefresh {
 impl Engine {
     pub(super) fn current_extension_plugin_view(
         &self,
-    ) -> Option<Arc<codewhale_plugins::PluginRegistry>> {
+    ) -> Option<Arc<coding_assistant_plugins::PluginRegistry>> {
         self.extension_host
             .as_ref()
             .filter(|_| {
@@ -33,7 +33,7 @@ impl Engine {
     pub(super) async fn replace_runtime_plugin_tools(
         &mut self,
         tool_policy: &mut ToolSurfacePolicy,
-        tool_catalog: &mut Vec<codewhale_models::Tool>,
+        tool_catalog: &mut Vec<coding_assistant_models::Tool>,
         active_tool_names: &mut std::collections::HashSet<String>,
         desktop_plugin: Option<&str>,
     ) -> PluginRefresh {
@@ -42,7 +42,7 @@ impl Engine {
         };
         let mut fresh_plugins = attachment.plugin_view();
         if let Some(name) = desktop_plugin {
-            use codewhale_plugins::types::PluginScope;
+            use coding_assistant_plugins::types::PluginScope;
 
             if self.child_host.is_some()
                 || self.rlm_host.is_some()
@@ -55,7 +55,7 @@ impl Engine {
             {
                 return PluginRefresh::default();
             }
-            let reviewed = |plugins: &codewhale_plugins::PluginRegistry| {
+            let reviewed = |plugins: &coding_assistant_plugins::PluginRegistry| {
                 let mut matches = plugins
                     .list()
                     .into_iter()
@@ -190,7 +190,7 @@ impl Engine {
                     .tools_for_model(&tool_policy.registry, &child.authority.agent_type)
             },
         );
-        let mut refreshed: Vec<codewhale_models::Tool> = candidate_tools
+        let mut refreshed: Vec<coding_assistant_models::Tool> = candidate_tools
             .into_iter()
             .filter(|tool| {
                 (tool_policy.extension_tool_names.contains(&tool.name)

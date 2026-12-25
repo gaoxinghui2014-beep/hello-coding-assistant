@@ -54,7 +54,7 @@ pub enum HookEvent {
 }
 
 /// Every event name the runtime actually fires, in the order `/hooks events`
-/// and `codewhale docs-manifest` list them. Tests assert this is exhaustive so
+/// and `coding-assistant docs-manifest` list them. Tests assert this is exhaustive so
 /// a new variant cannot ship without a documented firing point.
 pub const ALL_HOOK_EVENTS: [HookEvent; 16] = [
     HookEvent::SessionStart,
@@ -75,10 +75,10 @@ pub const ALL_HOOK_EVENTS: [HookEvent; 16] = [
     HookEvent::PreCompact,
 ];
 
-/// How much a hook's result can change what Codewhale does next.
+/// How much a hook's result can change what Coding Assistant does next.
 ///
 /// This is the steering allowlist. "Observer" is a statement about
-/// Codewhale's control flow only — an observer hook is still an arbitrary
+/// Coding Assistant's control flow only — an observer hook is still an arbitrary
 /// shell command and can have any external side effect it likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HookSteering {
@@ -88,7 +88,7 @@ pub enum HookSteering {
     DecidesToolCall,
     /// stdout contributes `KEY=VALUE` pairs to one `exec_shell` invocation.
     ContributesShellEnv,
-    /// stdout is ignored and the result cannot change Codewhale's behavior.
+    /// stdout is ignored and the result cannot change Coding Assistant's behavior.
     Observer,
 }
 
@@ -139,7 +139,7 @@ impl HookEvent {
         }
     }
 
-    /// Whether a hook result for this event can change Codewhale's own
+    /// Whether a hook result for this event can change Coding Assistant's own
     /// behavior. Never read this as "side-effect free" — see [`HookSteering`].
     #[must_use]
     pub fn can_steer(self) -> bool {

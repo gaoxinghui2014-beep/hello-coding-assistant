@@ -3,7 +3,7 @@
 > 英文原文：[READ_MEDIA.md](../READ_MEDIA.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-`read_media` 是 Codewhale 中安全的一等图像读取与预处理工具。它让具备视觉能力的编程模型在严格的安全边界、内存限制和隐私防护下检查视觉资产（架构图、UI 原型、截图、渲染图表）。
+`read_media` 是 Coding Assistant 中安全的一等图像读取与预处理工具。它让具备视觉能力的编程模型在严格的安全边界、内存限制和隐私防护下检查视觉资产（架构图、UI 原型、截图、渲染图表）。
 
 ---
 
@@ -18,30 +18,30 @@
 - 在输入框（composer）按 `Ctrl+V` 粘贴剪贴板中的图像，或对已有的 PNG、JPEG、GIF、WebP 运行 `/attach <path>`。
 - 将图像文件拖入终端，或粘贴其绝对路径（纯路径、带引号、shell 转义格式或 `file://` URL），也会以同样方式附加。只有当粘贴内容中的每一个路径都指向已存在的图像文件时，才会转为附件；否则仍作为普通文本处理。仅支持文本的模型会收到一条提示，而不会收到图像本身。
 - 每张已附加的图像都会在输入框上方以真彩色字符单元格缩略图形式绘制，按从左到右排列并共享同一行，下方显示文件名（单张图像时）或数量（多张图像时）。图像采用普通字符输出（`▀` 半块字符，上方像素作前景色、下方像素作背景色），而不依赖特定图形协议，因此在 Windows Terminal、iTerm2、Terminal.app、GNOME Terminal、Konsole 和 WezTerm 上均可渲染。仅声明支持 256 色或 16 色的终端（包括 Terminal.app）会收到降采样调色板。在 ASCII 安全模式下会跳过缩略图渲染，且图像仍在解码期间不占用终端行数。
-- macOS 临时的 `NSIRD_screencaptureui` 路径在导入时会被复制到 Codewhale 的稳定附件存储中。
+- macOS 临时的 `NSIRD_screencaptureui` 路径在导入时会被复制到 Coding Assistant 的稳定附件存储中。
 - 请显式要求智能体检查该截图。图像只会在该显式回合操作中发送；仅仅存在截图路径或产物文件不会触发后台分析。
 
 ### 粘贴图像的存储
 
-通过剪贴板粘贴的图像会以 `clipboard-<number>.png` 的形式保存在 `~/.codewhale/clipboard-images/`（当没有可用主目录时保存在 `<workspace>/clipboard-images/`），附件记录该绝对路径。图像字节会在构建请求消息时写入请求体，因此后续即使文件丢失也不会导致会话恢复失败；但如果编辑并重新发送一条旧消息，则会按路径重新附加，若图像已缺失则报错而不会发送。
+通过剪贴板粘贴的图像会以 `clipboard-<number>.png` 的形式保存在 `~/.coding-assistant/clipboard-images/`（当没有可用主目录时保存在 `<workspace>/clipboard-images/`），附件记录该绝对路径。图像字节会在构建请求消息时写入请求体，因此后续即使文件丢失也不会导致会话恢复失败；但如果编辑并重新发送一条旧消息，则会按路径重新附加，若图像已缺失则报错而不会发送。
 
-Codewhale 不会自动删除这些文件。如需回收磁盘空间：
+Coding Assistant 不会自动删除这些文件。如需回收磁盘空间：
 
 ```sh
-codewhale sessions prune-images                 # report only
-codewhale sessions prune-images --apply         # delete what the report lists
-codewhale sessions prune-images --older-than-days 30
+coding-assistant sessions prune-images                 # report only
+coding-assistant sessions prune-images --apply         # delete what the report lists
+coding-assistant sessions prune-images --older-than-days 30
 ```
 
-该命令只会列出在 Codewhale 状态目录、会话目录和运行时任务存储下已不再被任何文件引用（包括已保存会话、检查点、归档、运行时线程、输入框暂存与历史记录）且超过宽限期（默认 7 天）的图像，从而确保草稿或正在运行的回合仍能保留其图片。如果上述目录中有任何文件无法读取，该命令只会报告发现的情况而不执行删除。若某个文件仍被其他进程占用（在 Windows 上较常见），会报告并跳过。执行 `--apply` 前请先关闭打开中的 Codewhale 会话。
+该命令只会列出在 Coding Assistant 状态目录、会话目录和运行时任务存储下已不再被任何文件引用（包括已保存会话、检查点、归档、运行时线程、输入框暂存与历史记录）且超过宽限期（默认 7 天）的图像，从而确保草稿或正在运行的回合仍能保留其图片。如果上述目录中有任何文件无法读取，该命令只会报告发现的情况而不执行删除。若某个文件仍被其他进程占用（在 Windows 上较常见），会报告并跳过。执行 `--apply` 前请先关闭打开中的 Coding Assistant 会话。
 
-### `Ctrl+V` 如何传给 Codewhale
+### `Ctrl+V` 如何传给 Coding Assistant
 
-大多数终端会自行接管粘贴快捷键，而 Windows Terminal 会把 `Ctrl+V` 转换为粘贴剪贴板中的*文本*。当剪贴板中只有图片时没有文本内容——但 Windows Terminal 仍会发送一次**空的**括号粘贴（bracketed paste）事件。这是刻意设计的行为（其粘贴处理代码注释为 `// LOAD BEARING: Send an empty bracketed paste even if the clipboard was empty`）：应用程序正是借此得知用户执行了粘贴，即便剪贴板里没有终端可读的内容。Codewhale 会把空粘贴视为“自行向剪贴板查询”，并将图片附加进来。
+大多数终端会自行接管粘贴快捷键，而 Windows Terminal 会把 `Ctrl+V` 转换为粘贴剪贴板中的*文本*。当剪贴板中只有图片时没有文本内容——但 Windows Terminal 仍会发送一次**空的**括号粘贴（bracketed paste）事件。这是刻意设计的行为（其粘贴处理代码注释为 `// LOAD BEARING: Send an empty bracketed paste even if the clipboard was empty`）：应用程序正是借此得知用户执行了粘贴，即便剪贴板里没有终端可读的内容。Coding Assistant 会把空粘贴视为“自行向剪贴板查询”，并将图片附加进来。
 
 如果粘贴完全没有反应：
 
-- 终端可能不支持或未响应括号粘贴。Codewhale 在启动时会启用该模式，但忽略该请求的终端不会发送对应事件。
+- 终端可能不支持或未响应括号粘贴。Coding Assistant 在启动时会启用该模式，但忽略该请求的终端不会发送对应事件。
 - 在未转发图形显示的 SSH 会话中，远端主机无法读取你的本机剪贴板；粘贴仍由终端接管，只能传送文本。
 
 `read_media` 是对应的智能体侧路径，用于在任务后续阶段检查另一张图像，无需操作者再次手动附加。日常使用的 `read` 工具同样会把 PNG、JPEG、GIF 或 WebP 作为图像内容返回（超过内联限制时会自动缩小）。这两个工具都可以打开用户从工作区外附加的图像——但仅限该确切文件本身，而不开放其所在目录。
@@ -88,7 +88,7 @@ always_load = ["read_media"]
 
 ### 4.1. 工作区边界与凭据保护
 - **工作区隔离：** 路径必须解析在工作区或用户批准的受信任外部路径（`/trust`）之内。指向受信任根目录之外的符号链接逃逸会被拒绝。
-- **凭据保护：** Codewhale 配置文件与敏感目录（`config.toml`、`.codewhale/`、`.deepseek/`、secrets 目录）不能通过 `read_media` 读取，调用时会以 `PermissionDenied` 失败。
+- **凭据保护：** Coding Assistant 配置文件与敏感目录（`config.toml`、`.coding-assistant/`、`.deepseek/`、secrets 目录）不能通过 `read_media` 读取，调用时会以 `PermissionDenied` 失败。
 
 ### 4.2. 解压炸弹与内存限制
 - **源文件字节上限：** 解码前允许的最大源文件大小为 **20 MiB**（`MAX_SOURCE_IMAGE_BYTES`）。超大文件在分配内存前即被拒绝。

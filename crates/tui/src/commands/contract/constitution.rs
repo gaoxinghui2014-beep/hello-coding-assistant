@@ -6,14 +6,14 @@ use std::path::PathBuf;
 use super::SharedCommandHost;
 use crate::tui::app::{App, AppAction};
 use crate::tui::pager::PagerView;
-use codewhale_command_contract::constitution::{
+use coding_assistant_command_contract::constitution::{
     CommandConstitutionContext, ConstitutionAction, ConstitutionLocale,
 };
-use codewhale_config::{
+use coding_assistant_config::{
     ConstitutionChoice, ConstitutionSource, ConstitutionValidity, RuntimePostureSource, SetupState,
     SetupStep, UserConstitution, UserConstitutionLoad,
 };
-use codewhale_localization::{Locale, MessageId};
+use coding_assistant_localization::{Locale, MessageId};
 
 pub(crate) struct ConstitutionAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -54,7 +54,7 @@ impl CommandConstitutionContext for ConstitutionAdapter<'_> {
     }
 
     fn repo_constitution_block(&self) -> Option<String> {
-        codewhale_engine::project_context::load_repo_constitution_block(
+        coding_assistant_engine::project_context::load_repo_constitution_block(
             &self.host.app.borrow().workspace,
         )
         .0
@@ -237,16 +237,16 @@ fn ratify_text(locale: Locale, reviewed: Option<&str>, ids: &[String]) -> (Strin
 
 /// Explicit schema migration with a receipt (#4782). A rejection writes nothing.
 fn migrate_text(locale: Locale) -> String {
-    let path = match codewhale_config::UserConstitution::path() {
+    let path = match coding_assistant_config::UserConstitution::path() {
         Ok(path) => path,
         Err(err) => return path_error_preview_text(locale, &err.to_string()),
     };
-    match codewhale_config::UserConstitution::migrate_file(&path) {
+    match coding_assistant_config::UserConstitution::migrate_file(&path) {
         Err(err) => match locale {
             Locale::ZhHans => format!("迁移失败，文件未更改：{err:#}"),
             _ => format!("Migration failed; the file is unchanged: {err:#}"),
         },
-        Ok(codewhale_config::MigrationOutcome::AlreadyCurrent {
+        Ok(coding_assistant_config::MigrationOutcome::AlreadyCurrent {
             preserved_unknown_keys,
             ..
         }) => {
@@ -260,7 +260,7 @@ fn migrate_text(locale: Locale) -> String {
                 ),
             }
         }
-        Ok(codewhale_config::MigrationOutcome::Migrated { receipt, .. }) => {
+        Ok(coding_assistant_config::MigrationOutcome::Migrated { receipt, .. }) => {
             let preserved = format_preserved(&receipt.preserved_unknown_keys, locale);
             let backup = receipt
                 .backup_path
@@ -294,7 +294,7 @@ fn migrate_text(locale: Locale) -> String {
                 ),
             }
         }
-        Ok(codewhale_config::MigrationOutcome::Rejected(rejection)) => match locale {
+        Ok(coding_assistant_config::MigrationOutcome::Rejected(rejection)) => match locale {
             Locale::ZhHans => format!(
                 "未迁移，文件保持原样。\n{}\n请手动修正后重试，或用 /constitution bundled 改用内置准则。",
                 rejection.receipt()
@@ -308,11 +308,11 @@ fn migrate_text(locale: Locale) -> String {
 }
 
 fn rollback_text(locale: Locale) -> String {
-    let path = match codewhale_config::UserConstitution::path() {
+    let path = match coding_assistant_config::UserConstitution::path() {
         Ok(path) => path,
         Err(err) => return path_error_preview_text(locale, &err.to_string()),
     };
-    match codewhale_config::UserConstitution::rollback_file(&path) {
+    match coding_assistant_config::UserConstitution::rollback_file(&path) {
         Ok(backup) => match locale {
             Locale::ZhHans => format!("已从 {} 恢复迁移前的内容。备份已消耗。", backup.display()),
             _ => format!(
@@ -360,7 +360,7 @@ fn format_status(app: &App, locale: Locale, account: &Result<bool, String>) -> S
                 assembly.warnings.clone(),
             ),
             None => {
-                let context = codewhale_engine::project_context::load_project_context_with_parents(
+                let context = coding_assistant_engine::project_context::load_project_context_with_parents(
                     &app.workspace,
                 );
                 (
@@ -384,12 +384,12 @@ fn format_status(app: &App, locale: Locale, account: &Result<bool, String>) -> S
     let _ = writeln!(out, "{}", copy.active_stack_header);
     let _ = writeln!(out, "- {}", copy.bundled_active);
     let account_status = match account {
-        Ok(true) => codewhale_localization::tr(locale, MessageId::CmdConstitutionAccountApplies)
+        Ok(true) => coding_assistant_localization::tr(locale, MessageId::CmdConstitutionAccountApplies)
             .into_owned(),
-        Ok(false) => codewhale_localization::tr(locale, MessageId::CmdConstitutionAccountSignedOut)
+        Ok(false) => coding_assistant_localization::tr(locale, MessageId::CmdConstitutionAccountSignedOut)
             .into_owned(),
         Err(error) => {
-            codewhale_localization::tr(locale, MessageId::CmdConstitutionAccountCheckFailed)
+            coding_assistant_localization::tr(locale, MessageId::CmdConstitutionAccountCheckFailed)
                 .replace("{error}", error)
         }
     };
@@ -442,7 +442,7 @@ fn format_status(app: &App, locale: Locale, account: &Result<bool, String>) -> S
     }
     let handoff_path = app
         .workspace
-        .join(codewhale_engine::prompts::HANDOFF_RELATIVE_PATH);
+        .join(coding_assistant_engine::prompts::HANDOFF_RELATIVE_PATH);
     let _ = writeln!(
         out,
         "- {}: {} {}, {} {}",
@@ -590,7 +590,7 @@ enum UserConstitutionStatus {
     },
     Loaded {
         path: PathBuf,
-        constitution: Box<codewhale_config::UserConstitution>,
+        constitution: Box<coding_assistant_config::UserConstitution>,
     },
     PathError {
         error: String,
@@ -651,7 +651,7 @@ fn user_constitution_stack_status(
         && user_constitution_is_active(state)
         && matches!(load, UserConstitutionStatus::Loaded { .. })
     {
-        return codewhale_localization::tr(locale, MessageId::CmdConstitutionLocalStandby)
+        return coding_assistant_localization::tr(locale, MessageId::CmdConstitutionLocalStandby)
             .into_owned();
     }
     let text = match load {
@@ -681,8 +681,8 @@ fn user_constitution_stack_status(
             _ => "unreadable; repair recommended",
         },
         UserConstitutionStatus::PathError { .. } => match locale {
-            Locale::ZhHans => "不可用；CODEWHALE_HOME 错误",
-            _ => "unavailable; CODEWHALE_HOME error",
+            Locale::ZhHans => "不可用；CODING_ASSISTANT_HOME 错误",
+            _ => "unavailable; CODING_ASSISTANT_HOME error",
         },
     };
     text.to_string()
@@ -952,9 +952,9 @@ fn unreadable_preview_text(locale: Locale, path: &std::path::Path, error: &str) 
 
 fn path_error_preview_text(locale: Locale, error: &str) -> String {
     match locale {
-        Locale::ZhHans => format!("无法为用户全局宪章解析 CODEWHALE_HOME：\n\n{error}"),
+        Locale::ZhHans => format!("无法为用户全局宪章解析 CODING_ASSISTANT_HOME：\n\n{error}"),
         _ => {
-            format!("Could not resolve CODEWHALE_HOME for the user-global constitution:\n\n{error}")
+            format!("Could not resolve CODING_ASSISTANT_HOME for the user-global constitution:\n\n{error}")
         }
     }
 }
@@ -1020,7 +1020,7 @@ impl ConstitutionManagerCopy {
                 checkpoint_label: "准则检查点代次",
                 preview_header: "预览",
                 preview_action: "/constitution preview 会在存在时打开精确渲染的用户全局块。",
-                repo_action: "/constitution repo 会在存在时显示 .codewhale/constitution.json 本地准则。",
+                repo_action: "/constitution repo 会在存在时显示 .coding-assistant/constitution.json 本地准则。",
                 maintenance_header: "维护",
                 maintenance_actions: &[
                     "编辑引导式宪章：/constitution edit",
@@ -1068,7 +1068,7 @@ impl ConstitutionManagerCopy {
                 checkpoint_label: "Constitution checkpoint generation",
                 preview_header: "Preview",
                 preview_action: "/constitution preview opens the exact rendered user-global block when present.",
-                repo_action: "/constitution repo shows .codewhale/constitution.json local law when present.",
+                repo_action: "/constitution repo shows .coding-assistant/constitution.json local law when present.",
                 maintenance_header: "Maintenance",
                 maintenance_actions: &[
                     "Edit guided constitution: /constitution edit",
@@ -1122,8 +1122,8 @@ mod tests {
     use crate::tui::app::{App, AppAction, TuiOptions};
     use crate::tui::pager::PagerView;
     use crate::tui::views::ModalKind;
-    use codewhale_config::SetupStep;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::SetupStep;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
     use tempfile::tempdir;
 
@@ -1219,10 +1219,10 @@ mod tests {
     fn constitution_repair_explains_invalid_file_and_opens_setup() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
         std::fs::write(home.join("constitution.json"), "{not valid json").expect("invalid file");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let mut app = test_app();
         app.ui_locale = Locale::En;
 
@@ -1247,9 +1247,9 @@ mod tests {
     fn constitution_preview_renders_structured_block() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let constitution = UserConstitution {
             about: Some("Maintains release lanes.".to_string()),
             ..UserConstitution::default()
@@ -1261,18 +1261,18 @@ mod tests {
 
         assert!(result.message.is_none());
         let body = pop_pager_body(&mut app);
-        assert!(body.contains("<codewhale_user_constitution"));
+        assert!(body.contains("<coding_assistant_user_constitution"));
         assert!(body.contains("Maintains release lanes."));
     }
 
-    /// Seal `CODEWHALE_HOME` to a temp dir and write a constitution there.
+    /// Seal `CODING_ASSISTANT_HOME` to a temp dir and write a constitution there.
     fn sealed_home(
         tmp: &tempfile::TempDir,
         constitution: &UserConstitution,
     ) -> crate::test_support::EnvVarGuard {
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         constitution
             .save_to(&home.join("constitution.json"))
             .expect("save constitution");
@@ -1284,8 +1284,8 @@ mod tests {
             about: Some("Maintains release lanes.".to_string()),
             ..UserConstitution::default()
         }
-        .with_recommendation(&codewhale_config::ConstitutionRecommendation {
-            clauses: vec![codewhale_config::ConstitutionClause::suggested(
+        .with_recommendation(&coding_assistant_config::ConstitutionRecommendation {
+            clauses: vec![coding_assistant_config::ConstitutionClause::suggested(
                 "c1",
                 "Always run the focused suite before claiming green.",
             )],
@@ -1322,7 +1322,7 @@ mod tests {
         // The same clause must be absent from the injected preview.
         crate::commands::execute("/constitution preview", &mut app);
         let preview = pop_pager_body(&mut app);
-        assert!(preview.contains("<codewhale_user_constitution"));
+        assert!(preview.contains("<coding_assistant_user_constitution"));
         assert!(
             !preview.contains("focused suite"),
             "unratified advice reached the model-facing block: {preview}"
@@ -1370,9 +1370,9 @@ mod tests {
     fn migrate_reports_a_receipt_and_rollback_restores() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let path = home.join("constitution.json");
         let v1 = r#"{"schema_version":1,"about":"Legacy user."}"#;
         std::fs::write(&path, v1).expect("write v1");
@@ -1403,9 +1403,9 @@ mod tests {
     fn migrate_rejects_a_runtime_policy_key_and_changes_nothing() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let _home_guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home_guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let path = home.join("constitution.json");
         let raw = r#"{"about":"x","approval_policy":"bypass"}"#;
         std::fs::write(&path, raw).expect("write file");
@@ -1444,11 +1444,11 @@ mod tests {
     fn constitution_manager_uses_zh_hans_copy() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let mut app = test_app();
-        app.ui_locale = codewhale_localization::Locale::ZhHans;
+        app.ui_locale = coding_assistant_localization::Locale::ZhHans;
 
         open_manager(&mut app, false, Ok(false));
         let body = pop_pager_body(&mut app);
@@ -1464,11 +1464,11 @@ mod tests {
     fn constitution_preview_missing_uses_zh_hans_copy() {
         let _env_guard = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let home = tmp.path().join("codewhale-home");
+        let home = tmp.path().join("coding-assistant-home");
         std::fs::create_dir_all(&home).expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let mut app = test_app();
-        app.ui_locale = codewhale_localization::Locale::ZhHans;
+        app.ui_locale = coding_assistant_localization::Locale::ZhHans;
 
         let result = crate::commands::execute("/constitution preview", &mut app);
 
@@ -1484,14 +1484,14 @@ mod tests {
     #[test]
     fn constitution_explanation_uses_zh_hans_copy() {
         let mut app = test_app();
-        app.ui_locale = codewhale_localization::Locale::ZhHans;
+        app.ui_locale = coding_assistant_localization::Locale::ZhHans;
 
         let result = crate::commands::execute("/constitution explain", &mut app);
 
         assert!(result.message.is_none());
         let body = pop_pager_body(&mut app);
         assert!(body.contains("AGENTS.md 与宪章"));
-        assert!(body.contains(".codewhale/constitution.json"));
+        assert!(body.contains(".coding-assistant/constitution.json"));
         assert!(body.contains("运行时姿态是独立设置"));
         assert!(!body.contains("宪法"));
         assert!(!body.contains("项目法律"));

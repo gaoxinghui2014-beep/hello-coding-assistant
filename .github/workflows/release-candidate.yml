@@ -16,7 +16,7 @@ on:
         default: false
         type: boolean
       macos_runner:
-        description: macOS shipping-build runner (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the codewhale-mac runner)
+        description: macOS shipping-build runner (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the coding-assistant-mac runner)
         type: choice
         default: default
         options:
@@ -69,8 +69,8 @@ jobs:
           fi
 
           workspace_version="$(grep -E '^version = "' Cargo.toml | head -n1 | sed -E 's/^version = "([^"]+)".*/\1/')"
-          npm_version="$(node -p "require('./npm/codewhale/package.json').version")"
-          binary_version="$(node -p "require('./npm/codewhale/package.json').codewhaleBinaryVersion")"
+          npm_version="$(node -p "require('./npm/coding-assistant/package.json').version")"
+          binary_version="$(node -p "require('./npm/coding-assistant/package.json').CodingAssistantBinaryVersion")"
           if [[ "${workspace_version}" != "${npm_version}" ]]; then
             echo "::error::Candidate version drift: workspace=${workspace_version}, npm=${npm_version}, binary=${binary_version}." >&2
             exit 1
@@ -198,10 +198,10 @@ jobs:
     with:
       source_sha: ${{ needs.resolve.outputs.sha }}
       version: ${{ needs.resolve.outputs.version }}
-      compiled_host_delivery: ${{ vars.CODEWHALE_COMPILED_HOST_DELIVERY == '1' }}
-      compiled_host_run_id: ${{ vars.CODEWHALE_COMPILED_HOST_QUALIFICATION_RUN_ID || '' }}
-      compiled_host_targets: ${{ vars.CODEWHALE_COMPILED_HOST_TARGETS || 'linux-x64,macos-arm64,windows-x64' }}
+      compiled_host_delivery: ${{ vars.CODING_ASSISTANT_COMPILED_HOST_DELIVERY == '1' }}
+      compiled_host_run_id: ${{ vars.CODING_ASSISTANT_COMPILED_HOST_QUALIFICATION_RUN_ID || '' }}
+      compiled_host_targets: ${{ vars.CODING_ASSISTANT_COMPILED_HOST_TARGETS || 'linux-x64,macos-arm64,windows-x64' }}
       retention_days: 7
       macos_runner: ${{ inputs.macos_runner }}
     secrets:
-      CODEWHALE_RELEASE_SIGNING_KEY: ${{ !inputs.nightly && secrets.CODEWHALE_RELEASE_SIGNING_KEY || '' }}
+      CODING_ASSISTANT_RELEASE_SIGNING_KEY: ${{ !inputs.nightly && secrets.CODING_ASSISTANT_RELEASE_SIGNING_KEY || '' }}

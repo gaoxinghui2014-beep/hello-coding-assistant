@@ -1,6 +1,6 @@
 //! Transport. One POST, or — with no endpoint — a local file.
 //!
-//! The shipped default endpoint is `codewhale_config::DEFAULT_TELEMETRY_ENDPOINT`,
+//! The shipped default endpoint is `coding_assistant_config::DEFAULT_TELEMETRY_ENDPOINT`,
 //! the first-party ingest service documented in `docs/TELEMETRY.md`. That
 //! default decides only *where* a batch goes, never *whether* one exists: this
 //! module is reached only by a session that resolved telemetry on after every
@@ -54,7 +54,7 @@ pub(crate) fn send_for_config(
         let Ok(url) = crate::decision::endpoint_url(endpoint) else {
             return SendOutcome::Dropped;
         };
-        let Ok(store) = codewhale_config::ConfigStore::load(config_path.map(Path::to_path_buf))
+        let Ok(store) = coding_assistant_config::ConfigStore::load(config_path.map(Path::to_path_buf))
         else {
             return SendOutcome::Dropped;
         };
@@ -71,16 +71,16 @@ fn managed_path(value: &str) -> Option<PathBuf> {
     if let Some(rest) = value.strip_prefix('~')
         && (rest.is_empty() || rest.starts_with(['/', '\\']))
     {
-        return Some(codewhale_paths::user_home()?.join(rest.trim_start_matches(['/', '\\'])));
+        return Some(coding_assistant_paths::user_home()?.join(rest.trim_start_matches(['/', '\\'])));
     }
     Some(PathBuf::from(value))
 }
 
 fn managed_network_allows(
     url: &reqwest::Url,
-    config: &codewhale_config::ConfigToml,
+    config: &coding_assistant_config::ConfigToml,
 ) -> Option<bool> {
-    let explicit = std::env::var_os("CODEWHALE_MANAGED_CONFIG_PATH")
+    let explicit = std::env::var_os("CODING_ASSISTANT_MANAGED_CONFIG_PATH")
         .or_else(|| std::env::var_os("DEEPSEEK_MANAGED_CONFIG_PATH"));
     let path = if let Some(path) = explicit {
         managed_path(path.to_str()?)?
@@ -89,8 +89,8 @@ fn managed_network_allows(
         let default = PathBuf::from("/etc/deepseek/managed_config.toml");
         #[cfg(not(unix))]
         let default = {
-            let home = codewhale_paths::user_home()?;
-            let primary = home.join(".codewhale/managed_config.toml");
+            let home = coding_assistant_paths::user_home()?;
+            let primary = home.join(".coding-assistant/managed_config.toml");
             if primary.try_exists().ok()? {
                 primary
             } else {
@@ -114,16 +114,16 @@ fn managed_network_allows(
             _ => return None,
         }
     };
-    let raw = codewhale_config::read_checked_config_file(&path).ok()?;
-    let managed = codewhale_config::parse_config_toml(&raw).ok()?;
+    let raw = coding_assistant_config::read_checked_config_file(&path).ok()?;
+    let managed = coding_assistant_config::parse_config_toml(&raw).ok()?;
     Some(network_allows(url, managed.network.as_ref()))
 }
 
 pub(crate) fn network_allows(
     url: &reqwest::Url,
-    policy: Option<&codewhale_config::NetworkPolicyToml>,
+    policy: Option<&coding_assistant_config::NetworkPolicyToml>,
 ) -> bool {
-    use codewhale_release::http_guard::{host_matches, normalize_host};
+    use coding_assistant_release::http_guard::{host_matches, normalize_host};
     let Some(host) = url.host_str() else {
         return false;
     };
@@ -167,7 +167,7 @@ pub(crate) fn send_with_transport(
 
 /// A single first-party POST.
 ///
-/// The client is built through `codewhale_release::platform_blocking_http_client_builder`,
+/// The client is built through `coding_assistant_release::platform_blocking_http_client_builder`,
 /// never by hand: `reqwest` is pinned workspace-wide with `rustls-no-provider`,
 /// so a construction that skips the provider install silently never connects on
 /// some platforms — indistinguishable from fail-open, which means no test that
@@ -178,17 +178,17 @@ pub(crate) fn send_with_transport(
 /// body is discarded and only the status class is read: this client must never
 /// be made to depend on a server response.
 fn post(endpoint: reqwest::Url, app_version: &str, body: String) -> SendOutcome {
-    let client = codewhale_release::platform_blocking_http_client_builder()
+    let client = coding_assistant_release::platform_blocking_http_client_builder()
         .no_proxy()
         .dns_resolver(Arc::new(
-            codewhale_release::http_guard::PublicAddressResolver,
+            coding_assistant_release::http_guard::PublicAddressResolver,
         ))
         .timeout(SEND_TIMEOUT)
         // No cookie store exists to disable: `reqwest` is pinned workspace-wide
         // without the `cookies` feature, so there is no jar to carry state
         // between batches even if a server tried to set one.
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent(format!("codewhale-telemetry/{app_version}"))
+        .user_agent(format!("coding-assistant-telemetry/{app_version}"))
         .build();
     let Ok(client) = client else {
         return SendOutcome::Dropped;

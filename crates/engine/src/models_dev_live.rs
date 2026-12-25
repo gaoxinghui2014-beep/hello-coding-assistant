@@ -10,23 +10,23 @@
 //! - falls back to the prior cache or the bundled snapshot on any failure.
 //!
 //! Override knobs (tests / dogfood):
-//! - `CODEWHALE_MODELS_DEV_URL` — base URL (appends `/catalog.json`) or a full
+//! - `CODING_ASSISTANT_MODELS_DEV_URL` — base URL (appends `/catalog.json`) or a full
 //!   `*.json` URL.
-//! - `CODEWHALE_MODELS_DEV_PATH` — local file path; skips the network.
-//! - `CODEWHALE_DISABLE_MODELS_DEV_FETCH` — when truthy, never hits the network.
+//! - `CODING_ASSISTANT_MODELS_DEV_PATH` — local file path; skips the network.
+//! - `CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH` — when truthy, never hits the network.
 
 #[cfg(test)]
-use codewhale_runtime::catalog_cache::CACHE_FILE;
-use codewhale_runtime::catalog_cache::cache_path;
+use coding_assistant_runtime::catalog_cache::CACHE_FILE;
+use coding_assistant_runtime::catalog_cache::cache_path;
 use std::path::Path;
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogSnapshot, base_url_fingerprint, live_offerings_from_models_dev, now_unix,
 };
-use codewhale_config::models_dev::{MODELS_DEV_CATALOG_URL, ModelsDevCatalog};
-use codewhale_config::persistence::atomic_write;
+use coding_assistant_config::models_dev::{MODELS_DEV_CATALOG_URL, ModelsDevCatalog};
+use coding_assistant_config::persistence::atomic_write;
 use serde::{Deserialize, Serialize};
 
 /// Default TTL for a live Models.dev snapshot (24h, #4187 / #4114).
@@ -36,14 +36,14 @@ pub const DEFAULT_MODELS_DEV_TTL_SECS: u64 = 24 * 60 * 60;
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Explicit user-agent; no credentials, no session cookies.
-pub const USER_AGENT: &str = concat!("CodeWhale/", env!("CARGO_PKG_VERSION"), " (+models-dev)");
+pub const USER_AGENT: &str = concat!("CodingAssistant/", env!("CARGO_PKG_VERSION"), " (+models-dev)");
 
 /// Env: override Models.dev base URL or full catalog URL.
-pub const ENV_MODELS_DEV_URL: &str = "CODEWHALE_MODELS_DEV_URL";
+pub const ENV_MODELS_DEV_URL: &str = "CODING_ASSISTANT_MODELS_DEV_URL";
 /// Env: load catalog JSON from a local path (skips network).
-pub const ENV_MODELS_DEV_PATH: &str = "CODEWHALE_MODELS_DEV_PATH";
+pub const ENV_MODELS_DEV_PATH: &str = "CODING_ASSISTANT_MODELS_DEV_PATH";
 /// Env: disable network fetch entirely (`1`/`true`/`yes`/`on`).
-pub const ENV_DISABLE_FETCH: &str = "CODEWHALE_DISABLE_MODELS_DEV_FETCH";
+pub const ENV_DISABLE_FETCH: &str = "CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH";
 
 struct RefreshAttempt {
     source: String,
@@ -191,7 +191,7 @@ pub fn status() -> ModelsDevStatus {
     }
     honor_bundled_staleness(
         current,
-        codewhale_config::catalog::reviewed::bundled_source_fetched_at()
+        coding_assistant_config::catalog::reviewed::bundled_source_fetched_at()
             .is_none_or(|fetched_at| !within_ttl(fetched_at, now_unix())),
     )
 }
@@ -280,7 +280,7 @@ pub fn maybe_load_persisted_cache() {
     }
 }
 
-/// Force a refresh: prefer `CODEWHALE_MODELS_DEV_PATH`, else network fetch.
+/// Force a refresh: prefer `CODING_ASSISTANT_MODELS_DEV_PATH`, else network fetch.
 ///
 /// On success, publishes to ProviderLake and updates the disk cache. On
 /// failure, keeps any prior live/bundled rows and records a quiet Failed
@@ -380,7 +380,7 @@ fn within_ttl(fetched_at: u64, now: u64) -> bool {
 }
 
 /// Fingerprint of the source a refresh would read right now: the override
-/// file when `CODEWHALE_MODELS_DEV_PATH` is set, else the catalog URL. Same
+/// file when `CODING_ASSISTANT_MODELS_DEV_PATH` is set, else the catalog URL. Same
 /// derivation `refresh` stores in the cache.
 fn current_source_fingerprint() -> String {
     match std::env::var(ENV_MODELS_DEV_PATH) {
@@ -425,7 +425,7 @@ pub fn background_fetch_disabled(auto_refresh: bool) -> bool {
     !auto_refresh
         || env_truthy(ENV_DISABLE_FETCH)
         || is_ci_env()
-        || codewhale_config::do_not_track()
+        || coding_assistant_config::do_not_track()
 }
 
 pub fn spawn_background_refresh() {
@@ -691,7 +691,7 @@ fn save_cache_file(
 #[cfg(any(test, feature = "test-support"))]
 pub fn offerings_from_json_for_test(
     body: &str,
-) -> Result<Vec<codewhale_config::catalog::CatalogOffering>, String> {
+) -> Result<Vec<coding_assistant_config::catalog::CatalogOffering>, String> {
     let catalog = ModelsDevCatalog::parse_json(body).map_err(|e| e.to_string())?;
     Ok(live_offerings_from_models_dev(&catalog, 1_700_000_000))
 }
@@ -703,8 +703,8 @@ mod tests {
         all_catalog_models_for_provider, clear_live_snapshot, lock_live_snapshot,
     };
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_config::ProviderKind;
-    use codewhale_config::catalog::CatalogSource;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_config::catalog::CatalogSource;
 
     const FIXTURE: &str = r#"{
       "models": {},
@@ -745,7 +745,7 @@ mod tests {
 
     /// An unguarded test must not resolve the developer's catalog cache.
     ///
-    /// `resolve_state_dir` lives in `codewhale-config`, which is a plain
+    /// `resolve_state_dir` lives in `coding-assistant-config`, which is a plain
     /// dependency here and cannot see this crate's isolated test root, so this
     /// path had no equivalent of the settings confinement (#5359). A picker
     /// test then rendered against whatever models the developer last fetched.
@@ -767,13 +767,13 @@ mod tests {
     fn guarded_cache_path_follows_the_sealed_home() {
         let _lock = lock_test_env();
         let home = tempfile::tempdir().expect("tempdir");
-        let _guard = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
 
         let path = cache_path().expect("cache path");
 
         assert!(
             path.starts_with(home.path()),
-            "sealed CODEWHALE_HOME was ignored: {}",
+            "sealed CODING_ASSISTANT_HOME was ignored: {}",
             path.display()
         );
     }
@@ -818,7 +818,7 @@ mod tests {
         let path = dir.path().join("catalog.json");
         std::fs::write(&path, FIXTURE).expect("write fixture");
 
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path().join("home"));
         let _disable = EnvVarGuard::set(ENV_DISABLE_FETCH, "1");
         let _path = EnvVarGuard::set(ENV_MODELS_DEV_PATH, &path);
 
@@ -891,7 +891,7 @@ mod tests {
         let path = dir.path().join("bad.json");
         std::fs::write(&path, "{not-json").expect("write");
 
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path().join("home"));
         let _path = EnvVarGuard::set(ENV_MODELS_DEV_PATH, &path);
 
         let before = all_catalog_models_for_provider(ProviderKind::Together);
@@ -919,7 +919,7 @@ mod tests {
         clear_live_snapshot();
         let dir = tempfile::tempdir().expect("tempdir");
         let home = dir.path().join("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         let cache_dir = home.join("catalog");
         std::fs::create_dir_all(&cache_dir).expect("mkdir");
@@ -958,7 +958,7 @@ mod tests {
         clear_live_snapshot();
         let dir = tempfile::tempdir().expect("tempdir");
         let home = dir.path().join("home");
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
         let _path = EnvVarGuard::remove(ENV_MODELS_DEV_PATH);
         let _url = EnvVarGuard::remove(ENV_MODELS_DEV_URL);
         let cache_dir = home.join("catalog");
@@ -1025,7 +1025,7 @@ mod tests {
         let path = dir.path().join("catalog.json");
         std::fs::write(&path, FIXTURE).expect("write");
 
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path().join("home"));
         let _path = EnvVarGuard::set(ENV_MODELS_DEV_PATH, &path);
 
         let rt = tokio::runtime::Builder::new_current_thread()

@@ -9,8 +9,8 @@ use crate::fleet::worker_runtime::{
     resolve_fleet_worker_runtime,
 };
 use crate::tools::spec::{FleetToolAuthority, ToolShellAuthority};
-use codewhale_agent_contract::worker_profile::ToolScope;
-use codewhale_protocol::fleet::FleetWorkerStatus;
+use coding_assistant_agent_contract::worker_profile::ToolScope;
+use coding_assistant_protocol::fleet::FleetWorkerStatus;
 
 pub(super) struct NativeAssignment {
     pub(super) runtime: ResolvedFleetWorkerRuntime,
@@ -324,7 +324,7 @@ impl RuntimeThreadManager {
         let workspace = self.workspace.clone();
         let cfg = self.config.read().clone();
         let health = self.provider_health.lock().clone();
-        let assignment = codewhale_runtime::runtime_control::owner_work(move || {
+        let assignment = coding_assistant_runtime::runtime_control::owner_work(move || {
             NativeAssignment::derive_from_ledger(
                 &workspace,
                 &thread,
@@ -346,7 +346,7 @@ impl RuntimeThreadManager {
         let workspace = self.workspace.clone();
         let thread = self.get_thread(thread_id).await?;
         let checked = assignment.clone();
-        let title = codewhale_runtime::runtime_control::owner_work(move || {
+        let title = coding_assistant_runtime::runtime_control::owner_work(move || {
             checked.validate_with_mode(&workspace, &thread, allow_completed)
         })
         .await?;

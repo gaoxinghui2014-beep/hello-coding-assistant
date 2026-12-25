@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# CodeWhale Unix installer
-# Copies codewhale and codew to ~/.local/bin (or $PREFIX/bin)
+# Coding Assistant Unix installer
+# Copies coding-assistant and ca to ~/.local/bin (or $PREFIX/bin)
 
 modify_path=1
-case "${CODEWHALE_NO_MODIFY_PATH:-}" in
+case "${CODING_ASSISTANT_NO_MODIFY_PATH:-}" in
     1|true|yes) modify_path=0 ;;
 esac
 for arg in "$@"; do
     case "$arg" in
         -h|--help)
             echo "Usage: ./install.sh [--no-modify-path]"
-            echo "  Installs codewhale and codew to \$PREFIX/bin (default ~/.local/bin)."
+            echo "  Installs coding-assistant and ca to \$PREFIX/bin (default ~/.local/bin)."
             echo "  --no-modify-path  Do not add that directory to your shell profile."
             exit 0
             ;;
         --no-modify-path) modify_path=0 ;;
-        *) echo "codewhale install: unknown option: $arg (see --help)" >&2; exit 2 ;;
+        *) echo "coding-assistant install: unknown option: $arg (see --help)" >&2; exit 2 ;;
     esac
 done
 
@@ -83,7 +83,7 @@ preflight_glibc() {
     if [[ "$(uname -s)" != "Linux" ]]; then
         return 0
     fi
-    if [[ "${role}" != "compiled host" && ( "${CODEWHALE_SKIP_GLIBC_CHECK:-}" == "1" || "${DEEPSEEK_TUI_SKIP_GLIBC_CHECK:-}" == "1" || "${DEEPSEEK_SKIP_GLIBC_CHECK:-}" == "1" ) ]]; then
+    if [[ "${role}" != "compiled host" && ( "${CODING_ASSISTANT_SKIP_GLIBC_CHECK:-}" == "1" || "${DEEPSEEK_TUI_SKIP_GLIBC_CHECK:-}" == "1" || "${DEEPSEEK_SKIP_GLIBC_CHECK:-}" == "1" ) ]]; then
         return 0
     fi
 
@@ -95,36 +95,36 @@ preflight_glibc() {
     local host
     if ! host="$(detect_host_glibc)" || [[ -z "$host" ]]; then
         echo "ERROR: $(basename "$bin") requires GLIBC_$required, but no GNU libc was detected." >&2
-        if [[ "$(basename "$bin")" == codewhale-extension-host ]]; then
-            echo "The optional compiled Bun image has a separate libc floor; use Node on this installation. The Codewhale CLI remains static musl." >&2
+        if [[ "$(basename "$bin")" == coding-assistant-extension-host ]]; then
+            echo "The optional compiled Bun image has a separate libc floor; use Node on this installation. The Coding Assistant CLI remains static musl." >&2
         else
-            echo "Official Codewhale Linux release assets (x64 and arm64) are static musl builds" >&2
+            echo "Official Coding Assistant Linux release assets (x64 and arm64) are static musl builds" >&2
             echo "with no glibc dependency, so this binary is not an official release asset." >&2
         fi
         echo "Check where it came from, or build from source on this host." >&2
-        echo "Build from source instead: cargo install codewhale-cli --locked" >&2
-        if [[ "$role" != "compiled host" ]]; then echo "Set CODEWHALE_SKIP_GLIBC_CHECK=1 to bypass this check at your own risk." >&2; fi
+        echo "Build from source instead: cargo install coding-assistant-cli --locked" >&2
+        if [[ "$role" != "compiled host" ]]; then echo "Set CODING_ASSISTANT_SKIP_GLIBC_CHECK=1 to bypass this check at your own risk." >&2; fi
         return 1
     fi
 
     if [[ "$(version_code "$host")" -lt "$(version_code "$required")" ]]; then
         echo "ERROR: $(basename "$bin") requires GLIBC_$required, but this system has glibc $host." >&2
-        if [[ "$(basename "$bin")" == codewhale-extension-host ]]; then
-            echo "The optional compiled Bun image has a separate libc floor; use Node on this installation. The Codewhale CLI remains static musl." >&2
+        if [[ "$(basename "$bin")" == coding-assistant-extension-host ]]; then
+            echo "The optional compiled Bun image has a separate libc floor; use Node on this installation. The Coding Assistant CLI remains static musl." >&2
         else
-            echo "Official Codewhale Linux release assets (x64 and arm64) are static musl builds" >&2
+            echo "Official Coding Assistant Linux release assets (x64 and arm64) are static musl builds" >&2
             echo "with no glibc dependency, so this binary is not an official release asset." >&2
         fi
         echo "Check where it came from, or build from source on this host." >&2
-        echo "Build from source instead: cargo install codewhale-cli --locked" >&2
-        if [[ "$role" != "compiled host" ]]; then echo "Set CODEWHALE_SKIP_GLIBC_CHECK=1 to bypass this check at your own risk." >&2; fi
+        echo "Build from source instead: cargo install coding-assistant-cli --locked" >&2
+        if [[ "$role" != "compiled host" ]]; then echo "Set CODING_ASSISTANT_SKIP_GLIBC_CHECK=1 to bypass this check at your own risk." >&2; fi
         return 1
     fi
 }
 
 # This script installs an already checksum-verified archive. An earlier
-# Codewhale in BIN_DIR is upgraded: its files move to the recovery folder
-# (~/.codewhale/recovery, kept 30 days), never beside the commands on PATH.
+# Coding Assistant in BIN_DIR is upgraded: its files move to the recovery folder
+# (~/.coding-assistant/recovery, kept 30 days), never beside the commands on PATH.
 case "$BIN_DIR" in
     /*) ;;
     *) echo "ERROR: PREFIX must be an absolute user path" >&2; exit 1 ;;
@@ -165,11 +165,11 @@ for cargo_receipt in "$(dirname "$BIN_DIR")/.crates.toml" "$(dirname "$BIN_DIR")
             *) (( cargo_size <= 4194304 )) || cargo_owned=1 ;;
         esac
         cargo_grep=0
-        grep -F -q -e '"codewhale"' -e '"codew"' "$cargo_receipt" 2>/dev/null || cargo_grep=$?
+        grep -F -q -e '"coding-assistant"' -e '"ca"' "$cargo_receipt" 2>/dev/null || cargo_grep=$?
         [[ "$cargo_grep" -eq 1 ]] || cargo_owned=1
     fi
     if [[ "$cargo_owned" -eq 1 ]]; then
-        echo "ERROR: Cargo installed Codewhale beside this directory, or its record $cargo_receipt cannot be read; manage it with cargo install or cargo uninstall, or choose a fresh PREFIX" >&2
+        echo "ERROR: Cargo installed Coding Assistant beside this directory, or its record $cargo_receipt cannot be read; manage it with cargo install or cargo uninstall, or choose a fresh PREFIX" >&2
         exit 1
     fi
 done
@@ -189,30 +189,30 @@ check_destination() {
         local upgradable=0
         if [[ ! -L "$dst" && -f "$dst" && -O "$dst" ]]; then
             case "$(basename "$dst")" in
-                codewhale|codew) grep -aq -e 'codewhale-updater' -e 'deepseek-tui' "$dst" 2>/dev/null && upgradable=1 ;;
-                .codewhale-install.sha256) upgradable=1 ;;
+                coding-assistant|ca) grep -aq -e 'coding-assistant-updater' -e 'deepseek-tui' "$dst" 2>/dev/null && upgradable=1 ;;
+                .coding-assistant-install.sha256) upgradable=1 ;;
             esac
-            [[ "${CODEWHALE_FORCE_REINSTALL:-}" != 1 ]] || upgradable=1
+            [[ "${CODING_ASSISTANT_FORCE_REINSTALL:-}" != 1 ]] || upgradable=1
         fi
         if [[ "$upgradable" == 1 ]]; then
             move_to_recovery "$dst"
             echo "Upgrading $dst (previous file kept in $recovery_dir for 30 days)"
             return 0
         fi
-        echo "ERROR: $dst is not a Codewhale release file this installer can upgrade; it was not changed." >&2
+        echo "ERROR: $dst is not a Coding Assistant release file this installer can upgrade; it was not changed." >&2
         echo "It is a symlink, belongs to another user, or is a different program." >&2
         echo "Install into a fresh prefix instead:" >&2
-        echo '  PREFIX="$HOME/.local/codewhale" ./install.sh' >&2
+        echo '  PREFIX="$HOME/.local/coding-assistant" ./install.sh' >&2
         echo "Or move a regular file you own to the recovery folder and install anyway:" >&2
-        echo '  CODEWHALE_FORCE_REINSTALL=1 ./install.sh' >&2
+        echo '  CODING_ASSISTANT_FORCE_REINSTALL=1 ./install.sh' >&2
         return 1
     fi
 }
 
-if [[ -n "${CODEWHALE_HOME:-}" && "$CODEWHALE_HOME" == /* ]]; then
-    recovery_root="$CODEWHALE_HOME/recovery"
+if [[ -n "${CODING_ASSISTANT_HOME:-}" && "$CODING_ASSISTANT_HOME" == /* ]]; then
+    recovery_root="$CODING_ASSISTANT_HOME/recovery"
 else
-    recovery_root="$HOME/.codewhale/recovery"
+    recovery_root="$HOME/.coding-assistant/recovery"
 fi
 recovery_dir=""
 recovery_seq=0
@@ -244,8 +244,8 @@ move_to_recovery() {
 
 # The image is an explicit installer choice; presence never changes Core's
 # Node default. Archives carry notices/source beside any qualified image.
-receipt_tmp="$(mktemp -d "$BIN_DIR/.codewhale-receipt.XXXXXX")"
-receipt_name=".codewhale-install.sha256"
+receipt_tmp="$(mktemp -d "$BIN_DIR/.coding-assistant-receipt.XXXXXX")"
+receipt_name=".coding-assistant-install.sha256"
 forced_backups=()
 stage=""
 stage_dir=""
@@ -284,9 +284,9 @@ on_exit() {
     rmdir "$receipt_tmp"
 }
 trap on_exit EXIT
-payloads=(codewhale codew)
-if [[ "${CODEWHALE_INSTALL_COMPILED_HOST:-}" == 1 ]]; then
-    for file in codewhale-extension-host codewhale-extension-host.LICENSES.txt codewhale-extension-host.relink-source.tar.gz codewhale-extension-host.release.json; do
+payloads=(coding-assistant ca)
+if [[ "${CODING_ASSISTANT_INSTALL_COMPILED_HOST:-}" == 1 ]]; then
+    for file in coding-assistant-extension-host coding-assistant-extension-host.LICENSES.txt coding-assistant-extension-host.relink-source.tar.gz coding-assistant-extension-host.release.json; do
         [[ -f "$SCRIPT_DIR/$file" && ! -L "$SCRIPT_DIR/$file" ]] || { echo "ERROR: compiled host requested but archive has no complete qualified payload ($file); use Node" >&2; exit 1; }
         payloads+=("$file")
     done
@@ -296,11 +296,11 @@ for bin in "${payloads[@]}"; do
     src="$SCRIPT_DIR/$bin"
     [[ -f "$src" ]] || { echo "ERROR: $src not found in archive" >&2; exit 1; }
     mode=0644
-    case "$bin" in codewhale|codew|codewhale-extension-host) mode=0755; preflight_glibc "$src" "${bin/codewhale-extension-host/compiled host}" ;; esac
+    case "$bin" in coding-assistant|ca|coding-assistant-extension-host) mode=0755; preflight_glibc "$src" "${bin/coding-assistant-extension-host/compiled host}" ;; esac
     check_destination "$src" "$BIN_DIR/$bin" "$mode"
 done
 
-for command_name in codewhale codew; do
+for command_name in coding-assistant ca; do
     command_digest="$(sha256_file "$SCRIPT_DIR/$command_name" | tr '[:upper:]' '[:lower:]')"
     [[ "$command_digest" =~ ^[0-9a-f]{64}$ ]] || { echo "ERROR: invalid command digest for $command_name" >&2; exit 1; }
     printf '%s  %s\n' "$command_digest" "$command_name"
@@ -314,10 +314,10 @@ install_binary() {
         echo "  $dst (already installed)"
         return
     fi
-    stage_dir="$(mktemp -d "$BIN_DIR/.codewhale-install.XXXXXX")"
+    stage_dir="$(mktemp -d "$BIN_DIR/.coding-assistant-install.XXXXXX")"
     stage="$stage_dir/$(basename "$dst")"
-    if [[ "$(basename "$dst")" == "codew" && ! -L "$BIN_DIR/codewhale" && -f "$BIN_DIR/codewhale" && -x "$BIN_DIR/codewhale" ]] && cmp -s "$src" "$BIN_DIR/codewhale"; then
-        if ! ln "$BIN_DIR/codewhale" "$stage" 2>/dev/null; then
+    if [[ "$(basename "$dst")" == "ca" && ! -L "$BIN_DIR/coding-assistant" && -f "$BIN_DIR/coding-assistant" && -x "$BIN_DIR/coding-assistant" ]] && cmp -s "$src" "$BIN_DIR/coding-assistant"; then
+        if ! ln "$BIN_DIR/coding-assistant" "$stage" 2>/dev/null; then
             rm -f "$stage"
             cp "$src" "$stage"
             chmod "$mode" "$stage"
@@ -349,10 +349,10 @@ install_binary() {
     echo "  $dst"
 }
 
-echo "Installing codewhale to $BIN_DIR ..."
+echo "Installing coding-assistant to $BIN_DIR ..."
 for bin in "${payloads[@]}"; do
     mode=0644
-    case "$bin" in codewhale|codew|codewhale-extension-host) mode=0755 ;; esac
+    case "$bin" in coding-assistant|ca|coding-assistant-extension-host) mode=0755 ;; esac
     install_binary "$SCRIPT_DIR/$bin" "$BIN_DIR/$bin" "$mode"
 done
 
@@ -360,24 +360,24 @@ echo ""
 install_binary "$receipt_tmp/$receipt_name" "$BIN_DIR/$receipt_name" 0644
 echo "Done. Commands installed to $BIN_DIR."
 supports_uninstall=0
-installed_help="$("$BIN_DIR/codewhale" --help </dev/null 2>/dev/null || true)"
+installed_help="$("$BIN_DIR/coding-assistant" --help </dev/null 2>/dev/null || true)"
 if printf '%s\n' "$installed_help" | grep -E '^[[:space:]]+uninstall([[:space:]]|$)' >/dev/null; then
     supports_uninstall=1
 fi
 if [[ "$supports_uninstall" == 1 ]]; then
-    echo "Uninstall this receipted copy: \"$BIN_DIR/codewhale\" uninstall --yes"
+    echo "Uninstall this receipted copy: \"$BIN_DIR/coding-assistant\" uninstall --yes"
 else
-    echo "Uninstall: this release has no uninstall command. Remove the files: rm \"$BIN_DIR/codewhale\" \"$BIN_DIR/codew\" \"$BIN_DIR/.codewhale-install.sha256\""
-    echo "Your data in ~/.codewhale is separate; delete it only if you want it gone."
+    echo "Uninstall: this release has no uninstall command. Remove the files: rm \"$BIN_DIR/coding-assistant\" \"$BIN_DIR/ca\" \"$BIN_DIR/.coding-assistant-install.sha256\""
+    echo "Your data in ~/.coding-assistant is separate; delete it only if you want it gone."
 fi
 if [[ -n "$recovery_dir" ]]; then
-    echo "Previous files are kept in $recovery_dir for 30 days. Undo: \"$BIN_DIR/codewhale\" doctor --restore $(basename "$recovery_dir")"
+    echo "Previous files are kept in $recovery_dir for 30 days. Undo: \"$BIN_DIR/coding-assistant\" doctor --restore $(basename "$recovery_dir")"
 fi
-CODEWHALE_TELEMETRY=0 CODEWHALE_NO_UPDATE_CHECK=1 "$BIN_DIR/codewhale" doctor --installs --brief 2>/dev/null || true
-echo "Usage reporting is on by default (counts only, never your code or conversations). Turn it off: \"$BIN_DIR/codewhale\" config set telemetry false"
-echo "Future updates: \"$BIN_DIR/codewhale\" update"
+CODING_ASSISTANT_TELEMETRY=0 CODING_ASSISTANT_NO_UPDATE_CHECK=1 "$BIN_DIR/coding-assistant" doctor --installs --brief 2>/dev/null || true
+echo "Usage reporting is on by default (counts only, never your code or conversations). Turn it off: \"$BIN_DIR/coding-assistant\" config set telemetry false"
+echo "Future updates: \"$BIN_DIR/coding-assistant\" update"
 path_selected=1
-for bin in codewhale codew; do
+for bin in coding-assistant ca; do
     resolved="$(command -v "$bin" || true)"
     if [[ "$resolved" != "$BIN_DIR/$bin" ]]; then
         echo "PATH selects ${resolved:-no $bin command}; this install is $BIN_DIR/$bin"
@@ -387,8 +387,8 @@ done
 say() { printf '%s\n' "$*"; }
 install_dir="$BIN_DIR"
 case "$(uname -s)" in Darwin) target=macos-host ;; *) target=other ;; esac
-path_marker_start="# >>> codewhale PATH >>>"
-path_marker_end="# <<< codewhale PATH <<<"
+path_marker_start="# >>> coding-assistant PATH >>>"
+path_marker_end="# <<< coding-assistant PATH <<<"
 
 install_dir_on_path() {
   case ":${PATH:-}:" in
@@ -475,12 +475,12 @@ add_path_block() {
 }
 
 undo_path_block_command() {
-  printf '%s' "cw_tmp=\"\$(mktemp)\" && sed -e '/^# >>> codewhale PATH >>>\$/{\$!N;\$!N;/\\n# <<< codewhale PATH <<<\$/d;}' $profile_shown > \"\$cw_tmp\" && cat \"\$cw_tmp\" > $profile_shown; rm -f \"\$cw_tmp\""
+  printf '%s' "cw_tmp=\"\$(mktemp)\" && sed -e '/^# >>> coding-assistant PATH >>>\$/{\$!N;\$!N;/\\n# <<< coding-assistant PATH <<<\$/d;}' $profile_shown > \"\$cw_tmp\" && cat \"\$cw_tmp\" > $profile_shown; rm -f \"\$cw_tmp\""
 }
 
 if [ "$path_selected" -eq 1 ]; then
   say ""
-  say "Next: codewhale --version"
+  say "Next: coding-assistant --version"
 else
   path_dir="$install_dir"
   if [ -n "${HOME:-}" ] && [ "$install_dir" = "$(cd -P "$HOME/.local/bin" 2>/dev/null && pwd)" ]; then
@@ -497,20 +497,20 @@ else
       ;;
   esac
   say ""
-  if [ -z "$(command -v codewhale 2>/dev/null || true)" ]; then
-    say "codewhale is not on your PATH in this shell yet."
+  if [ -z "$(command -v coding-assistant 2>/dev/null || true)" ]; then
+    say "coding-assistant is not on your PATH in this shell yet."
   else
-    say "A different codewhale comes first on your PATH in this shell."
+    say "A different coding-assistant comes first on your PATH in this shell."
   fi
   case "$shell_name" in
     fish)
       say "This installer does not edit fish's configuration. Put $install_dir first on PATH in future shells (run once):"
       say "  fish_add_path \"$path_dir\""
       say "It takes effect in this fish shell and in new ones (fish 3.2 or newer)."
-      say "PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md#put-it-on-your-path"
+      say "PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md#put-it-on-your-path"
       say ""
       say "Then check it:"
-      say "  codewhale --version"
+      say "  coding-assistant --version"
       ;;
     zsh|bash|sh|dash|ksh|mksh|ash)
       pick_profile "$shell_name"
@@ -526,9 +526,9 @@ else
         say "  $persist_line"
       elif add_path_block; then
         if [ "$path_state" = present ]; then
-          say "$profile_shown already has the codewhale PATH block; it was left as is."
+          say "$profile_shown already has the coding-assistant PATH block; it was left as is."
         else
-          say "Added to $profile_shown so new shells find codewhale (skip this with --no-modify-path):"
+          say "Added to $profile_shown so new shells find coding-assistant (skip this with --no-modify-path):"
           say "  $path_marker_start"
           say "  export PATH=\"$path_dir:\$PATH\""
           say "  $path_marker_end"
@@ -537,30 +537,30 @@ else
         say "To undo, run:"
         say "  $(undo_path_block_command)"
         if [ "$supports_uninstall" -eq 1 ]; then
-          say "The marker lines let codewhale uninstall remove exactly this block; a bare export line is yours and is never touched."
+          say "The marker lines let coding-assistant uninstall remove exactly this block; a bare export line is yours and is never touched."
         fi
       else
         say "Did not edit your shell profile: $path_note. To keep it in future shells, run once:"
         say "  $persist_line"
         say "To undo that later, delete the three lines between and including the marker lines."
       fi
-      say "PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md#put-it-on-your-path"
+      say "PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md#put-it-on-your-path"
       say ""
       say "Run this now, in this shell:"
       say "  export PATH=\"$path_dir:\$PATH\"; hash -r"
       say "Then check it:"
-      say "  codewhale --version"
+      say "  coding-assistant --version"
       ;;
     unsafe-path)
       say "Add $install_dir first to PATH in your shell's startup file; its name contains shell-special characters, so no command line is printed for it and nothing was edited."
-      say "PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md#put-it-on-your-path"
+      say "PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md#put-it-on-your-path"
       ;;
     *)
       say "Add $install_dir first to PATH in your shell's startup file; this installer has no PATH line for ${shell_name:-an unknown shell} and edited nothing."
-      say "PATH help: https://github.com/codewhale-hq/Codewhale/blob/main/docs/INSTALL.md#put-it-on-your-path"
+      say "PATH help: https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/INSTALL.md#put-it-on-your-path"
       say ""
       say "Until then, run it by its full path:"
-      say "  \"$install_dir/codewhale\" --version"
+      say "  \"$install_dir/coding-assistant\" --version"
       ;;
   esac
 fi

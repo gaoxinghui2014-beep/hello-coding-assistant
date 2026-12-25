@@ -1,5 +1,5 @@
 /**
- * codewhale-extension-host entry point.
+ * coding-assistant-extension-host entry point.
  *
  * Boot order matters: stdout is the protocol channel, so it is captured and
  * every other writer is rebound to stderr *before* any plugin code can load.
@@ -35,7 +35,7 @@ const TIER = (() => {
   try {
     return parseTier(process.argv.slice(2))
   } catch (error) {
-    process.stderr.write(`codewhale-extension-host: ${(error as Error).message}\n`)
+    process.stderr.write(`coding-assistant-extension-host: ${(error as Error).message}\n`)
     return process.exit(64)
   }
 })()
@@ -98,10 +98,10 @@ installResolveHooks({
 
 // Only the release compiler defines this constant. Runtime environments never
 // supply it: the compiled image still identifies the canonical embedded source.
-declare const CODEWHALE_COMPILED_BUNDLE_SHA256: string | undefined
+declare const CODING_ASSISTANT_COMPILED_BUNDLE_SHA256: string | undefined
 
 function bundleDigest(): string {
-  if (typeof CODEWHALE_COMPILED_BUNDLE_SHA256 === 'string') return CODEWHALE_COMPILED_BUNDLE_SHA256
+  if (typeof CODING_ASSISTANT_COMPILED_BUNDLE_SHA256 === 'string') return CODING_ASSISTANT_COMPILED_BUNDLE_SHA256
   try {
     return createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex')
   } catch {
@@ -114,7 +114,7 @@ function bundleDigest(): string {
 //     and says so; killing the group reaches plugin children (not ones that
 //     called `setsid`). On Windows the core's Job Object does this when the
 //     core's handle closes.
-const OWN_GROUP = process.platform !== 'win32' && process.env.CODEWHALE_HOST_PROCESS_GROUP === '1'
+const OWN_GROUP = process.platform !== 'win32' && process.env.CODING_ASSISTANT_HOST_PROCESS_GROUP === '1'
 
 function killHostTree(): never {
   if (OWN_GROUP) {
@@ -167,7 +167,7 @@ let initialized = false
 
 rpc.onRequest('host/initialize', (params: any) => {
   if (params.protocol !== PROTOCOL_VERSION) {
-    stderrWrite(`codewhale-extension-host: core speaks protocol ${params.protocol}, host speaks ${PROTOCOL_VERSION}\n`)
+    stderrWrite(`coding-assistant-extension-host: core speaks protocol ${params.protocol}, host speaks ${PROTOCOL_VERSION}\n`)
     setImmediate(() => realExit(78))
     throw new RpcError(ErrorCode.InvalidParams, `unsupported protocol ${params.protocol}`)
   }
@@ -248,7 +248,7 @@ process.stdin.on('data', (chunk: Buffer) => {
   try {
     messages = decoder.push(chunk)
   } catch (error) {
-    stderrWrite(`codewhale-extension-host: ${(error as Error).message}\n`)
+    stderrWrite(`coding-assistant-extension-host: ${(error as Error).message}\n`)
     realExit(65)
     return
   }
@@ -256,7 +256,7 @@ process.stdin.on('data', (chunk: Buffer) => {
     try {
       rpc.handle(message)
     } catch (error) {
-      stderrWrite(`codewhale-extension-host: protocol error: ${(error as Error).message}\n`)
+      stderrWrite(`coding-assistant-extension-host: protocol error: ${(error as Error).message}\n`)
       realExit(65)
       return
     }

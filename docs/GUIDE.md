@@ -1,20 +1,20 @@
-# Codewhale User Guide
+# Coding Assistant User Guide
 
-This guide is for your first hour with Codewhale. It explains the main
+This guide is for your first hour with Coding Assistant. It explains the main
 workflow, the important safety controls, and where to go next when you need a
 complete reference.
 
-Codewhale has deeper reference documents for installation, configuration,
+Coding Assistant has deeper reference documents for installation, configuration,
 providers, modes, keybindings, tools, and operations. Use this page as a guided
 walkthrough, then follow the "Next" links when you need every option.
 
-## 1. Welcome to Codewhale
+## 1. Welcome to Coding Assistant
 
-Codewhale is a coding agent you use from the desktop app or the terminal. You
+Coding Assistant is a coding agent you use from the desktop app or the terminal. You
 run it in a workspace, give it a task, and it can use structured tools to
 inspect files, run commands, edit code, and report back with evidence.
 
-The important difference from a normal chat model is that Codewhale is built
+The important difference from a normal chat model is that Coding Assistant is built
 around a harness:
 
 - It keeps the active workspace and session visible.
@@ -23,7 +23,7 @@ around a harness:
 - It can preserve sessions, fork conversations, and continue later.
 - It can run sub-agents for focused background work.
 
-You can use Codewhale for small questions:
+You can use Coding Assistant for small questions:
 
 ```text
 Explain the authentication flow in this repository.
@@ -36,7 +36,7 @@ Find the failing validation path, propose a fix, and wait for my approval
 before editing files.
 ```
 
-For a new repository, start conservatively. Ask Codewhale to explore and plan
+For a new repository, start conservatively. Ask Coding Assistant to explore and plan
 before asking it to change files. That gives you a reviewable path and makes it
 easier to catch wrong assumptions early.
 
@@ -50,45 +50,45 @@ of the installation guide; the rest of this guide covers the terminal app.
 
 For a new macOS or Linux installation, use the official GitHub release.
 The installer verifies the release checksums and provides the same runtime
-under the `codewhale` and `codew` command names:
+under the `coding-assistant` and `ca` command names:
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | sh
+curl -fsSL https://coding-assistant.net/install.sh | sh
 ```
 
 Windows users should choose the matching installer or archive from
-[GitHub Releases](https://github.com/codewhale-hq/Codewhale/releases/latest).
-For an existing direct install, use `codewhale update --check`, then
-`codewhale update`. npm and Cargo remain secondary packaging routes; Cargo
+[GitHub Releases](https://github.com/coding-assistant-hq/CodingAssistant/releases/latest).
+For an existing direct install, use `coding-assistant update --check`, then
+`coding-assistant update`. npm and Cargo remain secondary packaging routes; Cargo
 also supports source builds where a compatible prebuilt is unavailable.
 For occupied directories, package-managed installs, and PATH setup, follow
 [the installation and migration guide](INSTALL.md#recommended-official-github-releases).
 Android/Termux uses its own [preview archive or source-build path](INSTALL.md#android--termux-arm64).
 
 Docker is also available when you want an isolated runtime. Pull
-`ghcr.io/codewhale-hq/codewhale:latest` or [build it from source](DOCKER.md#building-locally).
+`ghcr.io/coding-assistant-hq/coding-assistant:latest` or [build it from source](DOCKER.md#building-locally).
 
 ```bash
-docker volume create codewhale-home
+docker volume create coding-assistant-home
 docker run --rm -it \
   -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
-  -v codewhale-home:/home/codewhale/.codewhale \
+  -v coding-assistant-home:/home/coding-assistant/.coding-assistant \
   -v "$PWD:/workspace" \
   -w /workspace \
-  ghcr.io/codewhale-hq/codewhale:latest
+  ghcr.io/coding-assistant-hq/coding-assistant:latest
 ```
 
-Once the install directory is on PATH, launch Codewhale from the repository or
+Once the install directory is on PATH, launch Coding Assistant from the repository or
 directory you want it to work in:
 
 ```bash
-codewhale
+coding-assistant
 ```
 
 For the default GitHub installer destination, you can use
-`"$HOME/.local/bin/codewhale"` until that directory is on PATH.
+`"$HOME/.local/bin/coding-assistant"` until that directory is on PATH.
 
-On first launch, Codewhale opens the composer, even with no key or route.
+On first launch, Coding Assistant opens the composer, even with no key or route.
 With no key or route, workspace trust is asked once a provider is connected;
 otherwise only when the folder requires a decision. A provider is asked for
 when you send your first message: the message stays in the box while you sign
@@ -105,17 +105,17 @@ DeepSeek is the default provider. If you want to configure its key before or
 after the first launch, the most direct setup path is:
 
 ```bash
-codewhale auth set --provider deepseek
+coding-assistant auth set --provider deepseek
 ```
 
 You can also provide a key through the environment:
 
 ```bash
 export DEEPSEEK_API_KEY="your-key"
-codewhale
+coding-assistant
 ```
 
-New Codewhale config is stored under `~/.codewhale/config.toml`. Legacy
+New Coding Assistant config is stored under `~/.coding-assistant/config.toml`. Legacy
 `~/.deepseek/config.toml` files are still supported for users migrating from
 the old name.
 
@@ -123,16 +123,16 @@ Use `/constitution` to review or change standing guidance. After setup, run a
 doctor check:
 
 ```bash
-codewhale doctor
+coding-assistant doctor
 ```
 
-It prints a short verdict: whether Codewhale is ready, what works, what needs
-attention and the next step. `codewhale doctor --full` prints every check.
+It prints a short verdict: whether Coding Assistant is ready, what works, what needs
+attention and the next step. `coding-assistant doctor --full` prints every check.
 
 Use the JSON form when you need a machine-readable report for an issue:
 
 ```bash
-codewhale doctor --json
+coding-assistant doctor --json
 ```
 
 Both forms are offline by default. They report structural configuration and
@@ -155,8 +155,8 @@ that compares legacy session filenames against the current store and reports
 one of `isolated`, `no_legacy_sessions`, `migration_pending`,
 `migration_incomplete`, `migration_complete`, or `scan_failed`; it never reads
 session contents. Use `migration_pending` or `migration_incomplete` as your
-cue to finish moving sessions from `~/.deepseek` to `~/.codewhale`, the same
-legacy-path migration described above. Setting an explicit `CODEWHALE_HOME`
+cue to finish moving sessions from `~/.deepseek` to `~/.coding-assistant`, the same
+legacy-path migration described above. Setting an explicit `CODING_ASSISTANT_HOME`
 suppresses this ambient inspection.
 
 Next: [INSTALL.md](INSTALL.md) covers platform-specific install paths,
@@ -165,11 +165,11 @@ Next: [INSTALL.md](INSTALL.md) covers platform-specific install paths,
 
 ## 3. Your First Task
 
-For a bounded first task, open an existing project folder and launch Codewhale:
+For a bounded first task, open an existing project folder and launch Coding Assistant:
 
 ```bash
 cd /path/to/your/project
-codewhale
+coding-assistant
 ```
 
 Replace `/path/to/your/project` with your folder. Choose Plan, then paste this
@@ -226,11 +226,11 @@ provider registry. Add a regression test and run only the config crate tests.
 If you are not sure where the bug is, say that:
 
 ```text
-Investigate why `codewhale doctor` reports the wrong provider. Do not edit
+Investigate why `coding-assistant doctor` reports the wrong provider. Do not edit
 files yet. Return the likely cause, evidence, and a proposed patch plan.
 ```
 
-Codewhale works best when you let investigation and implementation happen in
+Coding Assistant works best when you let investigation and implementation happen in
 separate steps for unfamiliar code. For small, well-understood changes, a
 single implementation request is fine.
 
@@ -343,7 +343,7 @@ estimated. On narrow rows the pair sheds before cost and context.
 
 Every file read, command, and edit appears in the transcript as it happens.
 `/receipts` lists what the session did, one line per action; see
-[What Codewhale records](#what-codewhale-records). If a command fails, use the
+[What Coding Assistant records](#what-coding-assistant-records). If a command fails, use the
 visible failure output as part of your next instruction instead of starting
 over.
 
@@ -362,7 +362,7 @@ Next: [KEYBINDINGS.md](KEYBINDINGS.md) is the complete shortcut reference.
 
 ## 5. Modes
 
-Codewhale has two visible TUI modes:
+Coding Assistant has two visible TUI modes:
 
 | Mode | Use it for | Default posture |
 | --- | --- | --- |
@@ -386,17 +386,17 @@ Or switch directly:
 
 Plan mode is the safest place to start in an unfamiliar repository. It is for
 inspection and decision-making, not file edits.
-When a Plan turn successfully finishes a nonempty response, Codewhale asks
+When a Plan turn successfully finishes a nonempty response, Coding Assistant asks
 how to continue, including when the plan is plain text. **Work (Ask)**,
 **Work (Accept Edits)** and **Work (Auto-Review)** switch to Work with that
 permission and send the exact approved response as the next message. Existing To-dos from that turn are
 preserved; a prose-only plan adds one pending item without replacing unrelated
-work. If Codewhale cannot prepare the work state, it stays in Plan without
+work. If Coding Assistant cannot prepare the work state, it stays in Plan without
 starting the task. **Keep planning**, or `Esc`, stays in Plan. You can also
 type feedback there to have the plan revised. The question appears only when
 the composer is empty and no other view is open; `/mode work` always works.
 
-Work mode is the default for most contribution work. It lets Codewhale read,
+Work mode is the default for most contribution work. It lets Coding Assistant read,
 run checks, and edit files while keeping risky actions behind approval gates.
 
 Work keeps that direct tool surface and its approval, sandbox, shell,
@@ -405,20 +405,20 @@ direct. Multi-step delegation uses a compact Workflow plan with dependencies,
 bounded scopes, and completion evidence passed between steps. Fleet configures
 and manages those same sub-agents and their roles. One bounded, independent
 task can use a direct agent; continued work reuses it through `followup`.
-`codewhale dispatch "<task>"` runs work on a Codewhale cloud computer when
+`coding-assistant dispatch "<task>"` runs work on a Coding Assistant cloud computer when
 your account has access. Cloud availability and admission come from the account
 service.
 
-Local work needs no Codewhale account. In 0.10.6,
-`codewhale account status` shows the [account](ACCOUNT.md) for this profile.
+Local work needs no Coding Assistant account. In 0.10.6,
+`coding-assistant account status` shows the [account](ACCOUNT.md) for this profile.
 `/login` opens account sign-in inside the
 TUI, with a browser link and code, Copy, and Cancel. `/connect` connects a model provider or local model. Signing in
 preserves your selected model and unsent message. An account connection is
 separate from usable model access.
 
-`/logout`, `codewhale logout` and `codewhale account logout` sign out of
-Codewhale while keeping local model connections and conversations. To remove
-all saved provider credentials as well, use `codewhale logout --all`; that
+`/logout`, `coding-assistant logout` and `coding-assistant account logout` sign out of
+Coding Assistant while keeping local model connections and conversations. To remove
+all saved provider credentials as well, use `coding-assistant logout --all`; that
 operation asks for confirmation (`--all --yes` confirms non-interactively).
 
 For trusted workspaces where you intentionally want actions to proceed without
@@ -438,7 +438,7 @@ reference.
 ## 6. Slash Commands
 
 Slash commands are typed into the composer. They are useful when you want to
-change Codewhale state directly instead of asking the model in natural
+change Coding Assistant state directly instead of asking the model in natural
 language.
 
 Common commands for first-time users:
@@ -463,7 +463,7 @@ Common commands for first-time users:
 | `/config` | Edit runtime and provider settings |
 | `/settings` | Open the typed settings editor; `/settings text` prints the resolved values |
 | `/statusline` | Choose which footer status chips are visible |
-| `/anchor` | Pin a fact that stays when Codewhale makes room; `/anchor list` and `/anchor remove <n>` manage pins |
+| `/anchor` | Pin a fact that stays when Coding Assistant makes room; `/anchor list` and `/anchor remove <n>` manage pins |
 | `/structcopy` | Copy one session object (`turn <n>`, `tool <call-id>`, `plan`, `workflow <run-id>`) as redacted JSON |
 | `/remote-env` | Show hosted Work options; `/remote-env open` opens new hosted Work from a GitHub or CNB branch tip |
 | `/color` | Give this chat's composer box its own color: bare `/color` cycles red, orange, amber, green, cyan, blue, purple and pink, `/color blue` picks one, `/color off` returns to the theme |
@@ -476,7 +476,7 @@ Common commands for first-time users:
 | `/memory` | Inspect or manage memory when enabled |
 | `/mcp` | Configure or inspect MCP server integration |
 | `/plugin` | Review and manage disabled-by-default local plugin bundles |
-| `/rc` | Hand this exact session to the signed-in Codewhale web app |
+| `/rc` | Hand this exact session to the signed-in Coding Assistant web app |
 
 Toolbox commands stay searchable when you type them directly: `/models`
 fetches live endpoint IDs, `/modeldb` opens the bundled model reference, and
@@ -489,19 +489,19 @@ kept in the provider registry document.
 
 Soft-auto multi-agent work: [AUTOMATIC_WORKFLOWS.md](AUTOMATIC_WORKFLOWS.md).
 
-Posting Codewhale PR reviews as a bot identity:
+Posting Coding Assistant PR reviews as a bot identity:
 [GITHUB_APP.md](GITHUB_APP.md).
 
 Next for durable multi-worker work: [FLEET_WORKFLOW_TUTORIAL.md](FLEET_WORKFLOW_TUTORIAL.md)
 walks through fleet task specs, monitoring, and Workflow authoring.
 
-Fleet is the public noun for the durable roster. `codewhale fleet …` is
+Fleet is the public noun for the durable roster. `coding-assistant fleet …` is
 the command and `/fleet` the slash command. The Fleet name is
 shared by what has to stay stable across versions: the durable ledger
-`.codewhale/fleet.jsonl`, saved rosters `fleets/<name>.toml`, the `[fleet]`
-config table, and the `codewhale workflow run --fleet` flag.
+`.coding-assistant/fleet.jsonl`, saved rosters `fleets/<name>.toml`, the `[fleet]`
+config table, and the `coding-assistant workflow run --fleet` flag.
 
-Use `/model auto` when you want Codewhale to choose the model and thinking
+Use `/model auto` when you want Coding Assistant to choose the model and thinking
 level per turn. When the DeepSeek routing model is available, Auto may select
 any runnable provider/model pair in the redacted inventory. That classification
 sends the latest request (capped at 4,000 characters) plus a bounded summary of
@@ -544,7 +544,7 @@ following. Press `End` to return to the latest output and resume following, or
 it instead, and the file format follows the extension:
 
 ```text
-/export file                     auto-named Markdown under the Codewhale exports folder
+/export file                     auto-named Markdown under the Coding Assistant exports folder
 /export file notes.html          a self-contained HTML page (light and dark, no scripts)
 /export file notes.json          structured JSON with typed message blocks
 /export file notes.md --no-tools Markdown without tool calls and results
@@ -555,7 +555,7 @@ it instead, and the file format follows the extension:
 `--format md|html|json` overrides the extension, and `--format html` or
 `--format json` on its own writes an auto-named file. HTML and JSON are
 file-only because a clipboard paste would lose their structure. Auto-named
-files are `codewhale-<title>-<timestamp>.<ext>` in `<codewhale home>/exports`.
+files are `coding-assistant-<title>-<timestamp>.<ext>` in `<coding-assistant home>/exports`.
 `~` is expanded, quotes keep a path with spaces together, and an existing file
 is never replaced without `--force`.
 
@@ -575,7 +575,7 @@ inventory, capability review, and namespaced Skill/MCP activation boundary.
 
 ## 7. Working with Tools
 
-Codewhale tools are structured actions. Instead of only producing prose, the
+Coding Assistant tools are structured actions. Instead of only producing prose, the
 model can call tools to inspect and change the workspace.
 
 Examples of tool-backed work include:
@@ -591,7 +591,7 @@ depends on the current mode and config, but the basic rule is simple: start in
 Plan for read-only exploration, use Work for normal changes, and reserve Full
 Access for trusted automation.
 
-The workspace boundary matters. Codewhale is expected to work in the directory
+The workspace boundary matters. Coding Assistant is expected to work in the directory
 you launched it from or the workspace you configured. Be explicit when a task
 should stay inside a repo:
 
@@ -617,16 +617,16 @@ the transcript easier to review and the final diff easier to merge.
 Next: [TOOL_SURFACE.md](TOOL_SURFACE.md) lists the tool surface and
 [SANDBOX.md](SANDBOX.md) explains sandbox behavior.
 
-### What Codewhale records
+### What Coding Assistant records
 
-Codewhale keeps these records on your machine, under `~/.codewhale/`:
+Coding Assistant keeps these records on your machine, under `~/.coding-assistant/`:
 
 - **The session.** `sessions/<id>.json` holds the full conversation,
-  including every tool call and its result text. App and `codewhale serve`
+  including every tool call and its result text. App and `coding-assistant serve`
   threads keep each call as a turn item under `tasks/runtime/`, with its
   input, status, start and end time, and structured result.
 - **Approvals.** `sessions/<id>/approval_receipts.jsonl` records every
-  approval Codewhale asked for, the decision, and who made it: you, a
+  approval Coding Assistant asked for, the decision, and who made it: you, a
   session rule, or the active posture. App threads also record each decision
   in their event log. A call that ran without asking (Full Access, an allow
   rule, a remembered grant) has no approval record; the posture each turn
@@ -650,14 +650,14 @@ Codewhale keeps these records on your machine, under `~/.codewhale/`:
 To see what a session did, run `/receipts`, or from a shell:
 
 ```bash
-codewhale receipts --last
-codewhale receipts <session-id> --format json
+coding-assistant receipts --last
+coding-assistant receipts <session-id> --format json
 ```
 
 A receipt says what it cannot show. A terminal session's receipt lists the
 files a command changed from each turn's workspace snapshots; a Runtime
 thread's lists only file tools. Terminal sessions do not save a passing
-command's exit code or how long each call took. A call Codewhale blocked
+command's exit code or how long each call took. A call Coding Assistant blocked
 before it started (Auto-Review, a policy, invalid input) is listed as
 blocked, with the reason, and is not counted as run. [RECEIPTS.md](RECEIPTS.md) has the full contract.
 
@@ -719,7 +719,7 @@ output contracts.
 ## 9. Skills
 
 Skills are reusable instruction packs. A skill is usually a `SKILL.md` file
-that teaches Codewhale how to perform a recurring workflow, use a tool family,
+that teaches Coding Assistant how to perform a recurring workflow, use a tool family,
 or follow a project convention.
 
 Use skills when a task has a repeatable process:
@@ -755,19 +755,19 @@ paths and project authority.
 Start with doctor output:
 
 ```bash
-codewhale doctor
+coding-assistant doctor
 ```
 
 Add `--full` for every check. Use JSON when filing a detailed issue:
 
 ```bash
-codewhale doctor --json
+coding-assistant doctor --json
 ```
 
 For authentication problems, use the structural source state in
-`codewhale doctor --full` to identify what is declared. Doctor deliberately does not inspect environment, secret-store,
+`coding-assistant doctor --full` to identify what is declared. Doctor deliberately does not inspect environment, secret-store,
 keyring, or OAuth token values. When a live check is appropriate, opt in with
-`codewhale doctor --probe-api` (or `--probe-local` for a local endpoint).
+`coding-assistant doctor --probe-api` (or `--probe-local` for a local endpoint).
 
 For provider problems, confirm the active provider and model:
 
@@ -781,7 +781,7 @@ start a fresh session in the same workspace and summarize what you need.
 
 When reporting an issue, include:
 
-- Codewhale version.
+- Coding Assistant version.
 - Install method.
 - Operating system and terminal.
 - Provider and model.
@@ -796,11 +796,11 @@ recovery steps.
 
 ## FAQ
 
-### Is Codewhale only for DeepSeek?
+### Is Coding Assistant only for DeepSeek?
 
-DeepSeek is the default and first-class route, but Codewhale also supports
+DeepSeek is the default and first-class route, but Coding Assistant also supports
 other hosted and local OpenAI-compatible providers. Use `/provider` or
-`codewhale --provider <id>` to choose a provider. Keep the provider registry
+`coding-assistant --provider <id>` to choose a provider. Keep the provider registry
 open when configuring a non-default route.
 
 ### Which mode should I use first?
@@ -808,7 +808,7 @@ open when configuring a non-default route.
 Use Plan for unfamiliar code, Work for normal implementation, and Full Access
 only for trusted repositories where automatic execution is acceptable.
 
-### Why does Codewhale ask before running commands?
+### Why does Coding Assistant ask before running commands?
 
 Approvals are part of the safety model. Shell commands, paid tools, writes, and
 actions outside the expected workspace can have side effects. Approval prompts
@@ -829,7 +829,7 @@ If macOS says `python3` is missing, install Python from
 brew install python
 ```
 
-Inside Codewhale, ask the agent to inspect the file and run it with
+Inside Coding Assistant, ask the agent to inspect the file and run it with
 `python3 your_file.py`. If the script needs packages, install them in a virtual
 environment first:
 
@@ -842,29 +842,29 @@ python3 your_file.py
 
 ### Where is my config stored?
 
-New Codewhale config uses `~/.codewhale/config.toml`. Legacy
+New Coding Assistant config uses `~/.coding-assistant/config.toml`. Legacy
 `~/.deepseek/config.toml` remains supported for compatibility. Project overlays
 can also affect behavior when a workspace config exists.
 
 ### How do I keep costs predictable?
 
 Use `/model auto` for routing, choose a fixed model when you need a strict
-profile, and compact long sessions. For larger tasks, ask Codewhale to plan
+profile, and compact long sessions. For larger tasks, ask Coding Assistant to plan
 before implementing so you do not spend tokens on the wrong path.
 
 ### How do I continue previous work?
 
-Codewhale saves sessions. Use the session picker or resume/continue CLI paths
+Coding Assistant saves sessions. Use the session picker or resume/continue CLI paths
 documented in the README and modes guide. For a risky experiment, fork the
 session before changing direction.
 
 The `/sessions` picker starts scoped to the current workspace so resumes stay
 attached to the project you opened. Press `a` in the picker to show sessions
-from every workspace, or run `codewhale sessions` to list all saved sessions
+from every workspace, or run `coding-assistant sessions` to list all saved sessions
 with last-updated timestamps before resuming a specific id.
 
-Sessions saved by `codewhale exec` and `--output-format stream-json` are
-hidden from `codewhale sessions`, the session picker, and the default
+Sessions saved by `coding-assistant exec` and `--output-format stream-json` are
+hidden from `coding-assistant sessions`, the session picker, and the default
 `/v1/sessions` list until you resume one interactively; `--resume <id>` still
 opens it by id and makes it visible. Pass `include_non_interactive=true` to
 list the hidden sessions through the Runtime API.
@@ -878,7 +878,7 @@ If you move or rename a project folder, update saved sessions, recovery
 checkpoints, and Runtime thread bindings together before resuming:
 
 ```sh
-codewhale sessions migrate --old-path /path/to/old-project --new-path /path/to/new-project
+coding-assistant sessions migrate --old-path /path/to/old-project --new-path /path/to/new-project
 ```
 
 Pass `--dry-run` to preview affected records, or `--session <id>` to migrate
@@ -887,7 +887,7 @@ one session.
 To archive the durable record and its artifacts, run:
 
 ```sh
-codewhale sessions export <id-or-unique-prefix> --output session.tar.xz
+coding-assistant sessions export <id-or-unique-prefix> --output session.tar.xz
 ```
 
 The archive contains `session.json`, a portable `container.json`, a manifest,
@@ -915,21 +915,21 @@ the oldest journal entries into `.journal-archive/<id>.jsonl` while keeping the
 recent working tail:
 
 ```sh
-codewhale sessions trim <id-or-unique-prefix>                  # dry run
-codewhale sessions trim <id-or-unique-prefix> --apply          # trim to 7.0 MiB
-codewhale sessions trim <id-or-unique-prefix> --keep-mib 6 --apply
+coding-assistant sessions trim <id-or-unique-prefix>                  # dry run
+coding-assistant sessions trim <id-or-unique-prefix> --apply          # trim to 7.0 MiB
+coding-assistant sessions trim <id-or-unique-prefix> --keep-mib 6 --apply
 ```
 
 Close any open session before running `--apply`. Export first with
-`codewhale sessions export <id>` if you also want a standalone `.tar.xz`
+`coding-assistant sessions export <id>` if you also want a standalone `.tar.xz`
 backup.
 
 To continue the exact running session from the web app, type `/rc` or launch
-with `codewhale rc`. Approve the one-time code in the system browser. While the
+with `coding-assistant rc`. Approve the one-time code in the system browser. While the
 lease is active, the browser owns new prompts and approvals and the terminal is
 a readable safety surface. Once connected, the banner and a transcript note
 show the live session link; `/rc open` opens it in your browser and `/rc link`
-prints it. The hosted browser app at app.codewhale.net is not open yet. `/rc status`
+prints it. The hosted browser app at app.coding-assistant.net is not open yet. `/rc status`
 shows ownership, `/rc stop` returns it to the terminal, and interrupt remains
 available. A dropped connection keeps local input locked until the last web
 lease expires so two controllers never race. Every folder you enroll from one
@@ -940,15 +940,15 @@ If remote control fails, the reason remains in the current terminal transcript
 and TUI log after the error toast expires. The footer then shows `/rc status`;
 run it to inspect the failure and whether retrying must wait for a prior lease.
 
-> Note: the hosted browser app at app.codewhale.net is not open yet. The
-> desktop app is released, and `codewhale.net/app` lists its downloads. The
-> local browser client, `codewhale web`, is released and needs no account.
+> Note: the hosted browser app at app.coding-assistant.net is not open yet. The
+> desktop app is released, and `coding-assistant.net/app` lists its downloads. The
+> local browser client, `coding-assistant web`, is released and needs no account.
 
 ### What should I do when the model gets confused?
 
 Stop and restate the goal, constraints, and current evidence. If the transcript
 is long, use `/compact` or start a fresh session with a short handoff. If the
-problem is operational, run `codewhale doctor` and inspect the reported config
+problem is operational, run `coding-assistant doctor` and inspect the reported config
 and provider state.
 
 ### Should I put project rules in prompts or files?
@@ -957,7 +957,7 @@ Use repository files for durable project rules and prompts for turn-specific
 intent. If a workflow repeats across projects, consider turning it into a
 skill.
 
-### Can Codewhale edit files outside the current repository?
+### Can Coding Assistant edit files outside the current repository?
 
 That depends on workspace boundaries, sandbox settings, trust mode, and
 approval policy. For contribution work, keep instructions scoped to the current

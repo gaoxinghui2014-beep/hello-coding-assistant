@@ -1,4 +1,4 @@
-use codewhale_app_server_protocol::rpc::{
+use coding_assistant_app_server_protocol::rpc::{
     RequestId, RpcCall, RpcErrorDetails, RpcErrorResponse, RpcMessage, RpcResponse,
 };
 use serde_json::{Value, json};
@@ -119,7 +119,7 @@ fn rpc_call_preserves_notification_absence_and_refuses_non_ids() {
 
 #[test]
 fn initialization_contract_matches_pinned_stable_schema() {
-    use codewhale_app_server_protocol::lifecycle::{InitializeParams, InitializeResponse};
+    use coding_assistant_app_server_protocol::lifecycle::{InitializeParams, InitializeResponse};
     let params_schema: Value =
         serde_json::from_str(include_str!("pinned/InitializeParams.json")).unwrap();
     let result_schema: Value =
@@ -131,8 +131,8 @@ fn initialization_contract_matches_pinned_stable_schema() {
             .is_valid(&serde_json::to_value(params).unwrap())
     );
     let result = InitializeResponse {
-        user_agent: "Codewhale/fixture".into(),
-        codex_home: std::path::PathBuf::from("/fixture/codewhale"),
+        user_agent: "CodingAssistant/fixture".into(),
+        codex_home: std::path::PathBuf::from("/fixture/coding-assistant"),
         platform_family: "unix".into(),
         platform_os: "macos".into(),
     };
@@ -142,5 +142,5 @@ fn initialization_contract_matches_pinned_stable_schema() {
             .unwrap()
             .is_valid(&value)
     );
-    assert_eq!(value["codexHome"], "/fixture/codewhale");
+    assert_eq!(value["codexHome"], "/fixture/coding-assistant");
 }

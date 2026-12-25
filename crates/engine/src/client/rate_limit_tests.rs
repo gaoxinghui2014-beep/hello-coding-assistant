@@ -23,7 +23,7 @@ async fn rate_limit_unknown_quota_sender_and_billing_boundary() {
             },
             ..Default::default()
         });
-        let mut client = CodewhaleClient::new(
+        let mut client = CodingAssistantClient::new(
             &config.with_legacy_root(Some("unknown-quota-fixture".into()), Some(server.uri())),
         )
         .unwrap();
@@ -51,7 +51,7 @@ async fn rate_limit_unknown_quota_sender_and_billing_boundary() {
                 Some(LlmError::QuotaExhausted(_))
             ));
         }
-        codewhale_runtime::retry_status::clear_rate_limit();
+        coding_assistant_runtime::retry_status::clear_rate_limit();
     }
 }
 
@@ -60,7 +60,7 @@ async fn rate_limit_inherited_minimum_parks_before_wire() {
     let server = MockServer::start().await;
     let client = deepseek_request_boundary_client(&server.uri(), server.uri());
     let scope = client.rate_limit_scope();
-    codewhale_runtime::retry_status::note_rate_limit(&scope, Duration::from_secs(3600));
+    coding_assistant_runtime::retry_status::note_rate_limit(&scope, Duration::from_secs(3600));
     let calls = std::sync::atomic::AtomicU32::new(0);
     let error = client
         .send_retry_loop(
@@ -86,7 +86,7 @@ async fn rate_limit_inherited_minimum_parks_before_wire() {
         })
     ));
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 }
 
 #[tokio::test]
@@ -107,7 +107,7 @@ async fn rate_limit_guarded_native_json_uses_actual_disclosure_boundary() {
     ));
     assert!(!error.to_string().contains("minimax-request-boundary-key"));
     assert!(!error.to_string().contains("request-fixture"));
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 }
 
 #[tokio::test]
@@ -139,10 +139,10 @@ async fn rate_limit_extreme_header_parks_without_instant_overflow() {
         Some(Duration::from_secs(u64::MAX))
     );
     let remaining =
-        codewhale_runtime::retry_status::rate_limit_remaining(&client.rate_limit_scope()).unwrap();
+        coding_assistant_runtime::retry_status::rate_limit_remaining(&client.rate_limit_scope()).unwrap();
     assert!(remaining <= Duration::from_secs(3600));
     assert!(remaining > Duration::from_secs(3598));
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 }
 
 #[tokio::test]
@@ -151,7 +151,7 @@ async fn rate_limit_inherited_wait_is_outside_actual_nonstream_active_envelope()
     let _envelope = NonStreamingEnvelopeGuard::millis(2000);
     let server = MockServer::start().await;
     let client = deepseek_request_boundary_client(&server.uri(), server.uri());
-    codewhale_runtime::retry_status::note_rate_limit(
+    coding_assistant_runtime::retry_status::note_rate_limit(
         &client.rate_limit_scope(),
         Duration::from_millis(1200),
     );
@@ -171,7 +171,7 @@ async fn rate_limit_inherited_wait_is_outside_actual_nonstream_active_envelope()
         )
         .await;
     assert!(result.is_ok(), "{result:?}");
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 }
 
 #[tokio::test]
@@ -179,7 +179,7 @@ async fn rate_limit_isolated_unknown_quota_uses_route_classification() {
     let server = MockServer::start().await;
     let mut config = Config::default();
     config.provider = Some("custom".into());
-    let mut client = CodewhaleClient::new(
+    let mut client = CodingAssistantClient::new(
         &config.with_legacy_root(Some("isolated-quota-fixture".into()), Some(server.uri())),
     )
     .unwrap();
@@ -253,7 +253,7 @@ async fn rate_limit_native_envelope_settles_both_sender_attempts() {
         assert_eq!(attempts.len(), 1);
         assert_eq!(attempts[0].http_status, Some(status));
         assert_eq!(attempts[0].transmission, RequestTransmission::Rejected);
-        codewhale_runtime::retry_status::clear_rate_limit();
+        coding_assistant_runtime::retry_status::clear_rate_limit();
     }
 }
 
@@ -323,7 +323,7 @@ async fn rate_limit_official_quota_retains_route_guidance_in_both_senders() {
                 },
                 ..Default::default()
             });
-            let mut client = CodewhaleClient::new(&config).unwrap();
+            let mut client = CodingAssistantClient::new(&config).unwrap();
             client.isolated_request_state = isolated;
             client.subscription_limit_guidance = Some("fixture-owned-account-guidance".into());
             let error = client
@@ -342,7 +342,7 @@ async fn rate_limit_official_quota_retains_route_guidance_in_both_senders() {
                 "{typed}"
             );
             assert_eq!(server.received_requests().await.unwrap().len(), 1);
-            codewhale_runtime::retry_status::clear_rate_limit();
+            coding_assistant_runtime::retry_status::clear_rate_limit();
         }
     }
 }
@@ -373,7 +373,7 @@ async fn recovery_probe_never_holds_back_the_request_error() {
         },
         ..Default::default()
     });
-    let mut client = CodewhaleClient::new(
+    let mut client = CodingAssistantClient::new(
         &config.with_legacy_root(Some("probe-fixture".into()), Some(base_url)),
     )
     .unwrap();

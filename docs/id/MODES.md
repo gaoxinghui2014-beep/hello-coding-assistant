@@ -2,7 +2,7 @@
 
 > Terjemahan ini belum mencakup pembaruan Auto-Review (konteks maksud pemilik dan instruksi proyek pada penjaga model, perlindungan `AGENTS.md`/`CLAUDE.md` pada Auto-Review, serta `auto_review.reviewer_model`), asal giliran (*run origin*), dan kehadiran pemilik terkini; rujuk [docs/MODES.md](../MODES.md) untuk spesifikasi terbaru.
 
-Codewhale memiliki tiga konsep yang saling berhubungan:
+Coding Assistant memiliki tiga konsep yang saling berhubungan:
 
 - **Mode TUI**: jenis interaksi yang terlihat (Plan / Work / Operate).
 - **Postur Izin**: seberapa ketat antarmuka meminta persetujuan sebelum mengeksekusi alat.

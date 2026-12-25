@@ -1,14 +1,14 @@
 //! Portable numbered, confirmation-gated permission editor.
 use super::interpolate;
 use super::policy_messages::{PermissionsMessages as Messages, PermissionsText as Text};
-use codewhale_command_contract::config_policy::*;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::{
+use coding_assistant_command_contract::config_policy::*;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::{
     ConfigPolicyAction, ConfigPolicyCommandResult as CommandResult,
 };
-use codewhale_command_contract::types::CommandApprovalMode;
-use codewhale_protocol::display::quote_os_path;
+use coding_assistant_command_contract::types::CommandApprovalMode;
+use coding_assistant_protocol::display::quote_os_path;
 
 pub const CAPABILITIES: CommandCapabilities =
     CommandCapabilities::PERMISSIONS.union(CommandCapabilities::PRESENTATION);
@@ -231,7 +231,7 @@ fn format_snapshot(m: &Messages, view: &PermissionsView) -> String {
         .audit_path
         .as_deref()
         .map(quote_os_path)
-        .unwrap_or_else(|| "$CODEWHALE_HOME/audit.log".into());
+        .unwrap_or_else(|| "$CODING_ASSISTANT_HOME/audit.log".into());
     output.push_str(&render(m, Text::ReceiptsNote, &[("{audit_path}", &path)]));
     output
 }
@@ -320,7 +320,7 @@ fn escape_field(value: &str) -> String {
             '\t' => escaped.push_str("\\t"),
             character
                 if character.is_control()
-                    || codewhale_sanitize::sanitize::is_bidi_control(character)
+                    || coding_assistant_sanitize::sanitize::is_bidi_control(character)
                     || matches!(character, '\u{2028}' | '\u{2029}') =>
             {
                 escaped.extend(character.escape_unicode());

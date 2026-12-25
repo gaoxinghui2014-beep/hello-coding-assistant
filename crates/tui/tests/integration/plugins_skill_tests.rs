@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use codewhale_plugins::activation::PluginActivationCapability;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::manifest::{PluginCompatibility, capability_hash_v1, capability_hash_v2};
-use codewhale_plugins::types::{PluginDiagnosticLevel, PluginTrustStatus};
+use coding_assistant_plugins::activation::PluginActivationCapability;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::manifest::{PluginCompatibility, capability_hash_v1, capability_hash_v2};
+use coding_assistant_plugins::types::{PluginDiagnosticLevel, PluginTrustStatus};
 
 fn config(root: &Path) -> DiscoveryConfig {
     DiscoveryConfig {
@@ -107,7 +107,7 @@ fn mixed_supported_and_unsupported_components_activate_only_supported_surfaces()
     assert!(plugin.component_active(PluginActivationCapability::Hooks));
     assert!(!plugin.component_active(PluginActivationCapability::Lsp));
 
-    let skills = codewhale_skills::discover_from_directories_with_plugins(
+    let skills = coding_assistant_skills::discover_from_directories_with_plugins(
         Vec::<PathBuf>::new(),
         Some(&registry),
     );
@@ -131,7 +131,7 @@ fn mixed_bundle_revocation_and_trust_changes_deactivate_supported_surfaces() {
     assert!(!revoked.trusted());
     assert!(!revoked.active());
     assert_eq!(revoked.compatibility(), PluginCompatibility::Partial);
-    let skills = codewhale_skills::discover_from_directories_with_plugins(
+    let skills = coding_assistant_skills::discover_from_directories_with_plugins(
         Vec::<PathBuf>::new(),
         Some(&registry),
     );
@@ -158,7 +158,7 @@ fn mixed_bundle_revocation_and_trust_changes_deactivate_supported_surfaces() {
     assert_eq!(plugin.trust_status, PluginTrustStatus::ContentChanged);
     assert!(plugin.enabled);
     assert!(!plugin.active());
-    let skills = codewhale_skills::discover_from_directories_with_plugins(
+    let skills = coding_assistant_skills::discover_from_directories_with_plugins(
         Vec::<PathBuf>::new(),
         Some(&changed),
     );
@@ -212,7 +212,7 @@ fn legacy_trust_receipts_fail_closed_as_needs_review_under_v3() {
         assert!(!plugin.trusted());
         assert!(!plugin.active());
         assert!(restarted.authority_for("demo").is_some());
-        let skills = codewhale_skills::discover_from_directories_with_plugins(
+        let skills = coding_assistant_skills::discover_from_directories_with_plugins(
             Vec::<PathBuf>::new(),
             Some(&restarted),
         );
@@ -244,11 +244,11 @@ fn workspace_scoped_registries_do_not_cross_load_skills() {
     right.trust("demo").unwrap();
     right.enable("demo").unwrap();
 
-    let left_skills = codewhale_skills::discover_from_directories_with_plugins(
+    let left_skills = coding_assistant_skills::discover_from_directories_with_plugins(
         Vec::<PathBuf>::new(),
         Some(&left),
     );
-    let right_skills = codewhale_skills::discover_from_directories_with_plugins(
+    let right_skills = coding_assistant_skills::discover_from_directories_with_plugins(
         Vec::<PathBuf>::new(),
         Some(&right),
     );
@@ -283,9 +283,9 @@ fn write_dsh_package(root: &Path, url: &str) -> PathBuf {
     package
 }
 
-fn allow_all_network() -> codewhale_net::network_policy::NetworkPolicy {
-    codewhale_net::network_policy::NetworkPolicy {
-        default: codewhale_net::network_policy::DecisionToml::Allow,
+fn allow_all_network() -> coding_assistant_net::network_policy::NetworkPolicy {
+    coding_assistant_net::network_policy::NetworkPolicy {
+        default: coding_assistant_net::network_policy::DecisionToml::Allow,
         ..Default::default()
     }
 }
@@ -305,13 +305,13 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
 /// installed against a stale review or keep its trust.
 #[test]
 fn dsh_packages_import_through_the_reviewed_install_and_update_flow() {
-    codewhale_engine::extension_host::install_ports();
+    coding_assistant_engine::extension_host::install_ports();
     let tmp = tempfile::tempdir().unwrap();
-    let _home = codewhale_runtime::test_support::SealedHome::at(tmp.path());
+    let _home = coding_assistant_runtime::test_support::SealedHome::at(tmp.path());
     let config = config(tmp.path());
     let network = allow_all_network();
     let package = write_dsh_package(tmp.path(), "https://docs.example.invalid/mcp");
-    let (conversion, reviewed) = codewhale_plugins::install::preview_dsh(&package).unwrap();
+    let (conversion, reviewed) = coding_assistant_plugins::install::preview_dsh(&package).unwrap();
     assert_eq!(conversion.plugin_name, "docs-dsh");
     assert_eq!(conversion.remote_servers, ["docs"]);
     assert_eq!(conversion.skills, ["guide"]);
@@ -323,26 +323,26 @@ fn dsh_packages_import_through_the_reviewed_install_and_update_flow() {
     );
 
     let source =
-        codewhale_plugins::install::PluginInstallSource::parse(package.to_str().unwrap()).unwrap();
+        coding_assistant_plugins::install::PluginInstallSource::parse(package.to_str().unwrap()).unwrap();
     assert!(
         matches!(
             source,
-            codewhale_plugins::install::PluginInstallSource::Dsh(_)
+            coding_assistant_plugins::install::PluginInstallSource::Dsh(_)
         ),
         "{source:?}"
     );
     let outcome = block_on(
-        codewhale_plugins::install::install_with_expected_content_hash(
+        coding_assistant_plugins::install::install_with_expected_content_hash(
             source,
             &config.user_plugins_dir,
-            codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+            coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
             &network,
             &|_| None,
             &reviewed,
         ),
     )
     .unwrap();
-    let codewhale_plugins::install::PluginInstallOutcome::Installed(installed) = outcome else {
+    let coding_assistant_plugins::install::PluginInstallOutcome::Installed(installed) = outcome else {
         panic!("DSH import must install");
     };
     assert_eq!(installed.content_hash, reviewed);
@@ -350,7 +350,7 @@ fn dsh_packages_import_through_the_reviewed_install_and_update_flow() {
         config
             .user_plugins_dir
             .join("docs-dsh")
-            .join(codewhale_skill_install::install::INSTALLED_FROM_MARKER),
+            .join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER),
     )
     .unwrap();
     assert!(marker.contains("dsh:"), "{marker}");
@@ -362,25 +362,25 @@ fn dsh_packages_import_through_the_reviewed_install_and_update_flow() {
     registry.enable("docs-dsh").unwrap();
     assert!(registry.is_active("docs-dsh"));
 
-    let unchanged = block_on(codewhale_plugins::install::update(
+    let unchanged = block_on(coding_assistant_plugins::install::update(
         "docs-dsh",
         &config.user_plugins_dir,
-        codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
         &network,
     ))
     .unwrap();
     assert!(matches!(
         unchanged,
-        codewhale_plugins::install::PluginUpdateResult::NoChange
+        coding_assistant_plugins::install::PluginUpdateResult::NoChange
     ));
 
     fs::remove_dir_all(&package).unwrap();
     write_dsh_package(tmp.path(), "https://docs-v2.example.invalid/mcp");
     let stale = block_on(
-        codewhale_plugins::install::install_with_expected_content_hash(
-            codewhale_plugins::install::PluginInstallSource::Dsh(package.clone()),
+        coding_assistant_plugins::install::install_with_expected_content_hash(
+            coding_assistant_plugins::install::PluginInstallSource::Dsh(package.clone()),
             &tmp.path().join("other-plugins"),
-            codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+            coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
             &network,
             &|_| None,
             &reviewed,
@@ -392,16 +392,16 @@ fn dsh_packages_import_through_the_reviewed_install_and_update_flow() {
         "{stale:#}"
     );
 
-    let updated = block_on(codewhale_plugins::install::update(
+    let updated = block_on(coding_assistant_plugins::install::update(
         "docs-dsh",
         &config.user_plugins_dir,
-        codewhale_plugins::install::DEFAULT_MAX_SIZE_BYTES,
+        coding_assistant_plugins::install::DEFAULT_MAX_SIZE_BYTES,
         &network,
     ))
     .unwrap();
     assert!(matches!(
         updated,
-        codewhale_plugins::install::PluginUpdateResult::Updated(_)
+        coding_assistant_plugins::install::PluginUpdateResult::Updated(_)
     ));
     let registry = discover_with_config(&config);
     assert!(

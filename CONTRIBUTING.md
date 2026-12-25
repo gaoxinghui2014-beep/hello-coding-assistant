@@ -1,25 +1,25 @@
-# Contributing to Codewhale
+# Contributing to Coding Assistant
 
-Codewhale is what it is because of the people who used it, reported what broke,
+Coding Assistant is what it is because of the people who used it, reported what broke,
 translated it, added their providers and sent fixes. Thank you for being here.
 Everyone is welcome, in English or 中文, with or without code.
 
 All feedback is a gift to this project, including "this looked wrong" or "I got
 lost here" with no fix attached. The [roadmap](docs/ROADMAP.md) says where
-Codewhale is going and where help counts most.
+Coding Assistant is going and where help counts most.
 
 ## Where things go
 
 | You have | Best place |
 | --- | --- |
-| A bug, a crash, or behavior that surprised you | [Bug report](https://github.com/codewhale-hq/Codewhale/issues/new?template=bug_report.yml) |
-| An idea or a feature you want | [Feature request](https://github.com/codewhale-hq/Codewhale/issues/new?template=feature_request.yml), or [Ideas](https://github.com/codewhale-hq/Codewhale/discussions/categories/ideas) to talk it through first |
-| Feedback on how something looks, reads or feels | [Feedback](https://github.com/codewhale-hq/Codewhale/issues/new?template=feedback.yml) |
-| A question | [Q&A](https://github.com/codewhale-hq/Codewhale/discussions/categories/q-a) or [Discord](https://discord.gg/37gfS3ksug) |
-| A security problem | A [private advisory](https://github.com/codewhale-hq/Codewhale/security/advisories/new), never a public issue ([policy](.github/SECURITY.md)) |
-| A fix, a branch, a patch, a translation, a provider or model, a docs or website change | [Contribution](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml) ([how it lands](#how-your-contribution-lands)) |
-| A design, a failing test, or an audit of a platform or provider | [Contribution](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml) |
-| A plugin catalog entry | [codewhale-plugin-marketplace](https://github.com/codewhale-hq/codewhale-plugin-marketplace) |
+| A bug, a crash, or behavior that surprised you | [Bug report](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=bug_report.yml) |
+| An idea or a feature you want | [Feature request](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=feature_request.yml), or [Ideas](https://github.com/coding-assistant-hq/CodingAssistant/discussions/categories/ideas) to talk it through first |
+| Feedback on how something looks, reads or feels | [Feedback](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=feedback.yml) |
+| A question | [Q&A](https://github.com/coding-assistant-hq/CodingAssistant/discussions/categories/q-a) or [Discord](https://discord.gg/37gfS3ksug) |
+| A security problem | A [private advisory](https://github.com/coding-assistant-hq/CodingAssistant/security/advisories/new), never a public issue ([policy](.github/SECURITY.md)) |
+| A fix, a branch, a patch, a translation, a provider or model, a docs or website change | [Contribution](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml) ([how it lands](#how-your-contribution-lands)) |
+| A design, a failing test, or an audit of a platform or provider | [Contribution](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml) |
+| A plugin catalog entry | [coding-assistant-plugin-marketplace](https://github.com/coding-assistant-hq/coding-assistant-plugin-marketplace) |
 
 If you are not sure, open an issue. Nothing is filed in the wrong place for
 long: a maintainer moves it.
@@ -34,7 +34,7 @@ them in an issue costs you a few sentences.
 
 So for a new feature:
 
-1. Open a [feature request](https://github.com/codewhale-hq/Codewhale/issues/new?template=feature_request.yml).
+1. Open a [feature request](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=feature_request.yml).
    Say what you are trying to do and what gets in the way. A proposed design is
    welcome and optional.
 2. Tick "I would like to work on this" if you want to build it.
@@ -42,18 +42,18 @@ So for a new feature:
    undecided. Then share a branch on the same issue.
 
 If you already have a working branch or patch, share it through the
-[Contribution form](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml) and we will have the same conversation there.
+[Contribution form](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml) and we will have the same conversation there.
 
 ## Standing projects
 
-These are always open. Send work through the [Contribution form](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml);
+These are always open. Send work through the [Contribution form](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml);
 no earlier issue is needed:
 
 - **Translations.** You can improve the terminal language packs, the translated
   READMEs in `docs/i18n/`, the website, and the translated docs in
   `docs/zh_hans/` and `docs/id/`. The [localization matrix](docs/LOCALIZATION.md)
   shows what each language has and how to add one, and the
-  [Chinese localization group](https://github.com/codewhale-hq/Codewhale/issues/6804)
+  [Chinese localization group](https://github.com/coding-assistant-hq/CodingAssistant/issues/6804)
   is recruiting.
 - **Providers and models.** You can add a missing provider or a new model, or
   correct a price, a context size or a provider quirk.
@@ -69,7 +69,7 @@ no earlier issue is needed:
   what you ran, what happened and what you expected.
 - **Planned work.** You can take anything in a
   [milestone](docs/ROADMAP.md#releases) or anything labelled
-  [help wanted](https://github.com/codewhale-hq/Codewhale/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+  [help wanted](https://github.com/coding-assistant-hq/CodingAssistant/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
   Comment on the issue to claim it so two people do not build the same thing.
 
 Large changes to planned work are easier in layers; see
@@ -111,13 +111,13 @@ If an issue for planned work is missing one of these, say so on it. That is a bu
 
 1. Fork and clone the repository:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/Codewhale.git
-   cd Codewhale
+   git clone https://github.com/YOUR_USERNAME/CodingAssistant.git
+   cd Coding Assistant
    ```
 
 2. Build the current engine and terminal:
    ```bash
-   CODEWHALE_BUILD_SHA="$(git rev-parse HEAD)" cargo build --locked -p codewhale-cli
+   CODING_ASSISTANT_BUILD_SHA="$(git rev-parse HEAD)" cargo build --locked -p coding-assistant-cli
    ```
 
 3. Run the tests near your change (see [Fast local loop](#fast-local-loop)):
@@ -127,13 +127,13 @@ If an issue for planned work is missing one of these, say so on it. That is a bu
 
 4. Run with development settings:
    ```bash
-   ./target/debug/codewhale --version
-   ./target/debug/codewhale
+   ./target/debug/coding-assistant --version
+   ./target/debug/coding-assistant
    ```
 
 ### Testing the latest source
 
-The canonical source is [`codewhale-hq/Codewhale`'s `main` branch](https://github.com/codewhale-hq/Codewhale/tree/main).
+The canonical source is [`coding-assistant-hq/CodingAssistant`'s `main` branch](https://github.com/coding-assistant-hq/CodingAssistant/tree/main).
 Release candidates land there after their CI gates pass, so contributors can
 test and build on the same source. Tagged downloads remain the latest published
 release; their version can lag the development version on `main`.
@@ -141,11 +141,11 @@ release; their version can lag the development version on `main`.
 For a fresh checkout of the current source:
 
 ```bash
-git clone --branch main https://github.com/codewhale-hq/Codewhale.git
-cd Codewhale
-CODEWHALE_BUILD_SHA="$(git rev-parse HEAD)" cargo build --release --locked -p codewhale-cli
-./target/release/codewhale --version
-./target/release/codewhale
+git clone --branch main https://github.com/coding-assistant-hq/CodingAssistant.git
+cd Coding Assistant
+CODING_ASSISTANT_BUILD_SHA="$(git rev-parse HEAD)" cargo build --release --locked -p coding-assistant-cli
+./target/release/coding-assistant --version
+./target/release/coding-assistant
 ```
 
 Include the commit shown by `--version` when reporting a problem. If you work
@@ -202,7 +202,7 @@ reasoning are in [`docs/BUILD_PERFORMANCE.md`](docs/BUILD_PERFORMANCE.md)):
 
 ```bash
 # 1. Type-check first (seconds after the first build; no codegen, no link).
-scripts/dev-cargo.sh check -p codewhale-tui
+scripts/dev-cargo.sh check -p coding-assistant-tui
 
 # 2. Run only the tests near your change (one crate, one filter).
 scripts/dev-test.sh tui fleet_setup
@@ -238,12 +238,12 @@ If you work in several worktrees, do **not** share one `CARGO_TARGET_DIR`
 by default: two cargos on the same target flock and serialize. Use
 `scripts/dev-cargo.sh` / `scripts/dev-test.sh`, which give each workspace
 its own Cargo `build-dir` (`{workspace-path-hash}` under
-`${CODEWHALE_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/codewhale}`).
-`CODEWHALE_DEV_CACHE=local` keeps `./target` if you want that.
+`${CODING_ASSISTANT_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/coding-assistant}`).
+`CODING_ASSISTANT_DEV_CACHE=local` keeps `./target` if you want that.
 `sccache` wraps rustc only when incremental compilation is already off
-(`CARGO_INCREMENTAL=0` or `CODEWHALE_SCCACHE=1`) and `sccache` is on
+(`CARGO_INCREMENTAL=0` or `CODING_ASSISTANT_SCCACHE=1`) and `sccache` is on
 `PATH`; a missing binary is a printed fallback, not an error. Override
-the cache root with `CODEWHALE_CACHE_ROOT` — there is no machine-specific
+the cache root with `CODING_ASSISTANT_CACHE_ROOT` — there is no machine-specific
 default. A single shared `CARGO_TARGET_DIR` remains valid only for
 serialized trunk work. See
 [`docs/BUILD_PERFORMANCE.md`](docs/BUILD_PERFORMANCE.md).
@@ -360,7 +360,7 @@ Co-author a *person* freely; the address must be their GitHub-linked one
 
 ## How Your Contribution Lands
 
-Open a [Contribution](https://github.com/codewhale-hq/Codewhale/issues/new?template=contribution.yml) and describe the change. A branch on your fork, a
+Open a [Contribution](https://github.com/coding-assistant-hq/CodingAssistant/issues/new?template=contribution.yml) and describe the change. A branch on your fork, a
 commit, a gist or a pasted patch is optional, and so is finishing it. Name anyone
 else whose commits are in the branch.
 
@@ -450,8 +450,8 @@ Release targeting uses milestones, not version labels.
 
 ## Working with an agent
 
-Using an AI assistant is welcome and needs no disclosure. Codewhale is used to
-work on Codewhale, and many fixes here began as a person pointing an agent at
+Using an AI assistant is welcome and needs no disclosure. Coding Assistant is used to
+work on Coding Assistant, and many fixes here began as a person pointing an agent at
 an issue.
 
 What makes agent-assisted work easy to land is the same as for any other: a
@@ -486,8 +486,8 @@ Contributed work lands the same way, as described in
 
 ## Project Structure
 
-Codewhale is a Cargo workspace with one Engine implementation in
-`crates/engine/src/core/engine/`. The public `codewhale` executable links the
+Coding Assistant is a Cargo workspace with one Engine implementation in
+`crates/engine/src/core/engine/`. The public `coding-assistant` executable links the
 TUI/runtime library; interactive sessions, noninteractive runs and the Runtime
 API share that Engine.
 
@@ -504,7 +504,7 @@ API share that Engine.
 | `extensions/`, `integrations/` | Editor integration and external-service bridges |
 | `npm/`, `packaging/` | npm wrappers/SDK and platform installation definitions (AUR, Docker, FreeBSD, Nix, WinGet) |
 | `deploy/` | Deployment templates consumed by setup scripts, including Tencent Lighthouse services |
-| `.codewhale/` | Repository authority policy, project hooks, Fleet definitions and checked-in workflow examples |
+| `.coding-assistant/` | Repository authority policy, project hooks, Fleet definitions and checked-in workflow examples |
 | `brand/`, `pet/` | Source artwork, brand variants and whale companion sources used by the README, website and terminal |
 | `docs/` | User/developer documentation, schemas, fixtures and referenced release material |
 | `scripts/`, `.github/`, `.cnb.yml` | Development, validation, CI and release tooling |
@@ -513,10 +513,10 @@ API share that Engine.
 ### Desktop, shared web UI, and hosted service
 
 This repository accepts code contributions to the Engine, CLI/TUI, Runtime API,
-the embedded `codewhale web` client, and the public `web/` website and docs.
+the embedded `coding-assistant web` client, and the public `web/` website and docs.
 The Desktop app and shared React web UI are developed in the separate
-`codewhale-app` repository, and the hosted platform is developed in
-`codewhale-platform`. Those repositories and their workflow artifacts may
+`coding-assistant-app` repository, and the hosted platform is developed in
+`coding-assistant-platform`. Those repositories and their workflow artifacts may
 require access that external contributors do not have.
 
 For Desktop or shared-web integration work that belongs in this repository,
@@ -548,12 +548,12 @@ experience levels. See [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md).
 
 ## License
 
-By contributing to Codewhale, you agree that your contributions will be
+By contributing to Coding Assistant, you agree that your contributions will be
 licensed under the MIT License.
 
 ## Questions?
 
-Ask in [Discussions](https://github.com/codewhale-hq/Codewhale/discussions) or
+Ask in [Discussions](https://github.com/coding-assistant-hq/CodingAssistant/discussions) or
 on [Discord](https://discord.gg/37gfS3ksug), or add the maintainer, Hunter, on
 WeChat (`hunterbown`) and ask to join the Whale Brothers group. Everyone is
 welcome.

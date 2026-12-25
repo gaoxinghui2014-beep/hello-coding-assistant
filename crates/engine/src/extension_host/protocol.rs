@@ -39,7 +39,7 @@
 //! to show or submit it. The authority lint in `protocol/tests.rs` keeps
 //! [`METHODS`] that way.
 
-use codewhale_config::{EntryRef, OwnerRef};
+use coding_assistant_config::{EntryRef, OwnerRef};
 use std::time::Duration;
 
 use serde::de::DeserializeOwned;

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, bail};
 use clap::Args;
-use codewhale_config::ConfigStore;
+use coding_assistant_config::ConfigStore;
 
 #[derive(Debug, Args)]
 pub struct DispatchArgs {
@@ -44,7 +44,7 @@ pub struct DispatchArgs {
 }
 
 fn unknown_job(id: &str) -> anyhow::Error {
-    anyhow::anyhow!("Unknown job {id}: it is not a Codewhale account job ID.")
+    anyhow::anyhow!("Unknown job {id}: it is not a Coding Assistant account job ID.")
 }
 
 pub fn run(args: DispatchArgs, profile: Option<&str>, config: &mut ConfigStore) -> Result<()> {
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn parses_the_obvious_dispatch_command() {
         let parsed = args(&[
-            "codewhale",
+            "coding-assistant",
             "dispatch",
             "fix",
             "the",
@@ -164,7 +164,7 @@ mod tests {
         ]);
         assert_eq!(parsed.prompt, ["fix", "the", "flake"]);
         assert_eq!(parsed.seconds, Some(600));
-        assert!(Cli::try_parse_from(["codewhale", "dispatch", "--remote", "github"]).is_err());
+        assert!(Cli::try_parse_from(["coding-assistant", "dispatch", "--remote", "github"]).is_err());
     }
 
     #[test]

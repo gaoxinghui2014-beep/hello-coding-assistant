@@ -1,5 +1,5 @@
-name: Codewhale
-description: Review pull requests automatically or on an authorized @codewhale review request, using your chosen model.
+name: Coding Assistant
+description: Review pull requests automatically or on an authorized @coding-assistant review request, using your chosen model.
 branding:
   icon: code
   color: blue
@@ -8,7 +8,7 @@ inputs:
     description: Exact released CLI tag (vX.Y.Z). Must support review --json.
     required: true
   provider:
-    description: Explicit BYOK provider (orcarouter, deepseek, anthropic, openrouter, zai, modelstudio-token-plan), or codewhale for a separately verified account machine key.
+    description: Explicit BYOK provider (orcarouter, deepseek, anthropic, openrouter, zai, modelstudio-token-plan), or coding-assistant for a separately verified account machine key.
     required: true
   model:
     description: Exact model ID. Account mode requires provider/model from the account catalog.
@@ -22,7 +22,7 @@ inputs:
     description: PR number for workflow_dispatch; pull_request events use the event snapshot.
   trigger-phrase:
     description: Bot mention used for a standalone @name review line in a new PR comment.
-    default: '@codewhale'
+    default: '@coding-assistant'
   allow-forks:
     description: Allow inert fork review only on a write-authorized issue_comment or manual run from the default branch.
     default: 'false'

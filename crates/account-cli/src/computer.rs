@@ -125,7 +125,7 @@ impl<'a, 'b, T: CloudTransport> SessionClient<'a, 'b, T> {
         let user = client.me()?;
         let stored = client
             .load_auth()?
-            .context("Sign in with `codewhale login` first")?;
+            .context("Sign in with `coding-assistant login` first")?;
         let session = stored
             .bundle
             .session
@@ -155,7 +155,7 @@ impl<'a, 'b, T: CloudTransport> SessionClient<'a, 'b, T> {
         let snapshot = self.client.account_store.snapshot()?;
         let stored = snapshot
             .load()?
-            .context("Sign in with `codewhale login` first")?;
+            .context("Sign in with `coding-assistant login` first")?;
         if stored.bundle.user.as_ref().map(|user| &user.id) != Some(&self.account)
             || stored.bundle.session.as_ref().map(|session| &session.id) != Some(&self.session)
         {
@@ -179,7 +179,7 @@ impl<'a, 'b, T: CloudTransport> SessionClient<'a, 'b, T> {
         Ok(self
             .snapshot()?
             .load()?
-            .context("Sign in with `codewhale login` first")?
+            .context("Sign in with `coding-assistant login` first")?
             .bundle
             .access_token)
     }
@@ -259,7 +259,7 @@ pub(super) fn run<T: CloudTransport, W: Write>(
     secrets: &Secrets,
 ) -> Result<()> {
     let mut local = config.config.resolve_runtime_options_with_secrets(
-        &codewhale_config::CliRuntimeOverrides::default(),
+        &coding_assistant_config::CliRuntimeOverrides::default(),
         secrets,
     );
     if args.options.configured_model {
@@ -289,7 +289,7 @@ pub(super) fn run<T: CloudTransport, W: Write>(
     }
     if machine.is_present() {
         bail!(
-            "Cloud conversations require an account login; unset CODEWHALE_API_KEY and run `codewhale login`."
+            "Cloud conversations require an account login; unset CODING_ASSISTANT_API_KEY and run `coding-assistant login`."
         );
     }
     let mut options = args.options;
@@ -423,7 +423,7 @@ pub(super) fn run<T: CloudTransport, W: Write>(
                     Some((provider.to_string(), model.to_string()))
                 }
                 _ => bail!(
-                    "This whale has no saved model. Give it a configured model in Codewhale before dispatching."
+                    "This whale has no saved model. Give it a configured model in Coding Assistant before dispatching."
                 ),
             }
         }
@@ -432,13 +432,13 @@ pub(super) fn run<T: CloudTransport, W: Write>(
     if let Some((provider, model)) = &whale_route
         && (use_local_model || options.prepare_model)
     {
-        let kind = codewhale_config::ProviderKind::parse(provider).with_context(|| {
+        let kind = coding_assistant_config::ProviderKind::parse(provider).with_context(|| {
             format!(
-                "Configure the {provider} provider in Codewhale before dispatching to this whale."
+                "Configure the {provider} provider in Coding Assistant before dispatching to this whale."
             )
         })?;
         local = config.config.resolve_runtime_options_with_secrets(
-            &codewhale_config::CliRuntimeOverrides {
+            &coding_assistant_config::CliRuntimeOverrides {
                 provider: Some(kind),
                 model: Some(model.clone()),
                 ..Default::default()
@@ -464,10 +464,10 @@ pub(super) fn run<T: CloudTransport, W: Write>(
         match running.as_slice() {
             [computer] => computer["id"].as_str().map(str::to_string),
             [] => bail!(
-                "No cloud computer is running. Start one with `codewhale account computers start ID` or in Codewhale Computers, then dispatch your task."
+                "No cloud computer is running. Start one with `coding-assistant account computers start ID` or in Coding Assistant Computers, then dispatch your task."
             ),
             _ => bail!(
-                "More than one computer is running. Choose --computer <id>; `codewhale account computers list` shows their IDs."
+                "More than one computer is running. Choose --computer <id>; `coding-assistant account computers list` shows their IDs."
             ),
         }
     } else {
@@ -496,11 +496,11 @@ pub(super) fn run<T: CloudTransport, W: Write>(
         }
         if machine["actions"]["start"]["reason"] == "computer_host_unavailable" {
             bail!(
-                "This computer is not running, and the service no longer runs computers where it is, so it cannot start again. `codewhale account computers list` shows your others, and `codewhale dispatch --computer ID \"your task\"` starts a conversation there."
+                "This computer is not running, and the service no longer runs computers where it is, so it cannot start again. `coding-assistant account computers list` shows your others, and `coding-assistant dispatch --computer ID \"your task\"` starts a conversation there."
             );
         }
         bail!(
-            "Start this computer with `codewhale account computers start {computer}`, then retry the same session."
+            "Start this computer with `coding-assistant account computers start {computer}`, then retry the same session."
         );
     }
     if !prompt.is_empty() {
@@ -649,7 +649,7 @@ pub(super) fn run<T: CloudTransport, W: Write>(
             let (Some(member_provider), Some(member_model)) =
                 (route["provider"].as_str(), route["model"].as_str())
             else {
-                bail!("{name} has no saved model. Give it a configured model in Codewhale.");
+                bail!("{name} has no saved model. Give it a configured model in Coding Assistant.");
             };
             if agent["agent"]["id"].as_str() != Some(id) {
                 bail!("The account returned a different whale for {name}.");
@@ -659,11 +659,11 @@ pub(super) fn run<T: CloudTransport, W: Write>(
                 continue;
             }
             let kind =
-                codewhale_config::ProviderKind::parse(member_provider).with_context(|| {
-                    format!("Configure the {member_provider} provider in Codewhale for {name}.")
+                coding_assistant_config::ProviderKind::parse(member_provider).with_context(|| {
+                    format!("Configure the {member_provider} provider in Coding Assistant for {name}.")
                 })?;
             let member_local = config.config.resolve_runtime_options_with_secrets(
-                &codewhale_config::CliRuntimeOverrides {
+                &coding_assistant_config::CliRuntimeOverrides {
                     provider: Some(kind),
                     model: Some(member_model.to_string()),
                     ..Default::default()
@@ -819,20 +819,20 @@ pub(super) fn run<T: CloudTransport, W: Write>(
         }
         writeln!(
             out,
-            "Inspect: codewhale dispatch --thread {thread_id}\nContinue: codewhale dispatch --thread {thread_id} \"your next task\"\nStop: codewhale dispatch --thread {thread_id} --stop"
+            "Inspect: coding-assistant dispatch --thread {thread_id}\nContinue: coding-assistant dispatch --thread {thread_id} \"your next task\"\nStop: coding-assistant dispatch --thread {thread_id} --stop"
         )?;
     }
     Ok(())
 }
 
 fn portable_model(
-    local: &codewhale_config::ResolvedRuntimeOptions,
+    local: &coding_assistant_config::ResolvedRuntimeOptions,
     config: &ConfigStore,
 ) -> Result<()> {
     local
         .route
         .as_ref()
-        .map_err(|_| anyhow!("Choose a valid model in Codewhale before dispatching."))?;
+        .map_err(|_| anyhow!("Choose a valid model in Coding Assistant before dispatching."))?;
     let endpoint =
         Url::parse(&local.base_url).context("The configured model endpoint is invalid")?;
     let local_host = endpoint.host_str().is_some_and(|host| {
@@ -856,7 +856,7 @@ fn portable_model(
             "Cloud dispatch needs a model endpoint reachable over HTTPS from the cloud computer. A model running only on this computer cannot continue after it disconnects."
         );
     }
-    if codewhale_config::auth_mode_disables_api_key(local.auth_mode.as_deref())
+    if coding_assistant_config::auth_mode_disables_api_key(local.auth_mode.as_deref())
         || config
             .config
             .providers
@@ -872,7 +872,7 @@ fn portable_model(
         || !local.http_headers.is_empty()
         || matches!(
             local.provider,
-            codewhale_config::ProviderKind::OpenaiCodex | codewhale_config::ProviderKind::Custom
+            coding_assistant_config::ProviderKind::OpenaiCodex | coding_assistant_config::ProviderKind::Custom
         )
         || local
             .auth_mode
@@ -883,6 +883,6 @@ fn portable_model(
             "This configured connection cannot be copied to the cloud computer. Use a portable API-key model connection. Device-bound sign-ins stay on the original device."
         );
     }
-    validate_api_key(local.api_key.as_deref().context("Configure a model API key in Codewhale before dispatching. Cloud computers require your own model credentials.")?)?;
+    validate_api_key(local.api_key.as_deref().context("Configure a model API key in Coding Assistant before dispatching. Cloud computers require your own model credentials.")?)?;
     Ok(())
 }

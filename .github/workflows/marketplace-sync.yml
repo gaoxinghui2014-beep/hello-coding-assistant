@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: codewhale-hq/codewhale-plugin-marketplace
+          repository: coding-assistant-hq/coding-assistant-plugin-marketplace
           ref: ${{ steps.source.outputs.revision }}
           path: marketplace
           persist-credentials: false

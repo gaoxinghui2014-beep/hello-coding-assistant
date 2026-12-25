@@ -76,7 +76,7 @@ fn run_with_model(
         .for_provider_mut(config.config.provider);
     settings.api_key = Some(MODEL_KEY.into());
     settings.model = Some(model.into());
-    let mut args = vec!["codewhale", "account"];
+    let mut args = vec!["coding-assistant", "account"];
     args.extend_from_slice(argv);
     let mut output = Vec::new();
     let result = run_with(
@@ -320,7 +320,7 @@ fn the_older_eu_flag_works_for_an_eu_offer_and_explains_itself_for_a_us_offer() 
         assert!(ran.sent().is_empty());
     }
     let mixed = [
-        "codewhale",
+        "coding-assistant",
         "account",
         "computers",
         "create",
@@ -632,7 +632,7 @@ fn a_lost_answer_is_unknown_and_is_not_sent_again() {
             let ran = run(&argv, None, vec![me(), read, answer, created("us")]);
             let refusal = ran.refusal();
             assert!(refusal.contains("did not confirm"), "{refusal}");
-            assert!(refusal.contains("Check `codewhale account computers"));
+            assert!(refusal.contains("Check `coding-assistant account computers"));
             assert_eq!(ran.sent().len(), 1);
             assert!(!ran.output.contains("Computer:"));
         }
@@ -648,9 +648,9 @@ fn a_refused_sign_in_is_unknown_and_is_not_sent_again() {
             let refusal = ran.refusal();
             assert!(
                 refusal.contains(if argv[1] == "create" {
-                    "it may already exist. Check `codewhale account computers list`"
+                    "it may already exist. Check `coding-assistant account computers list`"
                 } else {
-                    "may already be starting. Check `codewhale account computers show"
+                    "may already be starting. Check `coding-assistant account computers show"
                 }),
                 "{refusal}"
             );
@@ -728,7 +728,7 @@ fn a_pause_still_being_confirmed_or_unreadable_says_the_computer_may_still_run()
         for words in [
             words,
             "may still be running and using computer time",
-            &format!("Check `codewhale account computers show {ID}`"),
+            &format!("Check `coding-assistant account computers show {ID}`"),
         ] {
             assert!(refusal.contains(words), "{refusal}");
         }
@@ -769,7 +769,7 @@ fn a_delete_without_a_clear_answer_is_unknown_and_is_not_sent_again() {
             "did not confirm this deletion",
             "may already be deleted",
             "may still be running",
-            "Check `codewhale account computers list`",
+            "Check `coding-assistant account computers list`",
         ] {
             assert!(refusal.contains(words), "{refusal}");
         }
@@ -1125,17 +1125,17 @@ fn a_stopped_computer_names_a_next_step_that_can_work() {
     for (machine, words, wrong) in [
         (
             saved("us"),
-            format!("`codewhale account computers start {ID}`"),
+            format!("`coding-assistant account computers start {ID}`"),
             "--computer ID",
         ),
         (
             waiting,
-            format!("`codewhale account computers start {ID}`"),
+            format!("`coding-assistant account computers start {ID}`"),
             "--computer ID",
         ),
         (
             closed,
-            "cannot start again. `codewhale account computers list` shows your others, and `codewhale dispatch --computer ID \"your task\"` starts".to_string(),
+            "cannot start again. `coding-assistant account computers list` shows your others, and `coding-assistant dispatch --computer ID \"your task\"` starts".to_string(),
             "computers start",
         ),
     ] {
@@ -1203,8 +1203,8 @@ fn reading_and_stopping_a_conversation_never_need_a_region() {
 fn agent_work_refuses_a_us_offer_and_points_at_an_earlier_send() {
     let mut recovery = LAUNCH_ARGV[2..].to_vec();
     recovery.extend(["--recovery-from", "workspace-1"]);
-    let work = format!("`codewhale account agents work-status {WORK_ID}`");
-    let any = "`codewhale dispatch --show ID`";
+    let work = format!("`coding-assistant account agents work-status {WORK_ID}`");
+    let any = "`coding-assistant dispatch --show ID`";
     for (argv, check) in [
         (&QUOTE_ARGV[2..], work.as_str()),
         (&LAUNCH_ARGV[2..], &work),
@@ -1226,7 +1226,7 @@ fn agent_work_refuses_a_us_offer_and_points_at_an_earlier_send() {
         assert_eq!(
             refusal,
             format!(
-                "Agent Work can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with {check}. For a new task, use `codewhale dispatch \"your task\"` on a running cloud computer."
+                "Agent Work can only run in the EU or the UK, and this account's cloud computers now run in the United States, so this request was not sent. If you sent it before that change, check it with {check}. For a new task, use `coding-assistant dispatch \"your task\"` on a running cloud computer."
             )
         );
         assert_eq!(ran.requests.len(), 1);
@@ -1355,17 +1355,17 @@ fn only_a_start_a_pause_a_delete_or_a_launch_may_take_ten_minutes() {
 #[test]
 fn help_names_both_places_and_what_a_start_does() {
     for argv in [
-        &["codewhale", "account", "computers", "create", "--help"][..],
-        &["codewhale", "account", "computers", "start", "--help"],
-        &["codewhale", "account", "session", "--help"],
-        &["codewhale", "dispatch", "--help"],
+        &["coding-assistant", "account", "computers", "create", "--help"][..],
+        &["coding-assistant", "account", "computers", "start", "--help"],
+        &["coding-assistant", "account", "session", "--help"],
+        &["coding-assistant", "dispatch", "--help"],
     ] {
         let help = Cli::try_parse_from(argv).unwrap_err().to_string();
         for words in ["--region", "The United States", "The EU or the UK"] {
             assert!(help.contains(words), "missing {words:?} in:\n{help}");
         }
     }
-    let start = ["codewhale", "account", "computers", "start"];
+    let start = ["coding-assistant", "account", "computers", "start"];
     let help = Cli::try_parse_from(start.iter().copied().chain(["--help"]))
         .unwrap_err()
         .to_string();

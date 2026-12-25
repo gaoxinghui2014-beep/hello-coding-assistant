@@ -3,8 +3,8 @@
 
 crates.io answers an oversized upload with HTTP 413 only when the upload
 happens, which can strand a release half-published: v0.10.1 uploaded 26
-crates, then codewhale-tui was refused at 11.93 MiB compressed before its
-dependent codewhale-cli could follow. The packaging step already builds
+crates, then coding-assistant-tui was refused at 11.93 MiB compressed before its
+dependent coding-assistant-cli could follow. The packaging step already builds
 every tarball (`cargo publish --dry-run` stages them under
 Cargo's build-directory `package/tmp-registry/`, `cargo package` writes
 `package/` there); this checks those files so the refusal happens before the
@@ -23,7 +23,7 @@ from pathlib import Path
 
 # crates.io's own number, verbatim: "max upload size is: 10485760".
 LIMIT_BYTES = 10 * 1024 * 1024
-# Notice before the wall: codewhale-tui went from 8.94 MiB (0.10.0) to
+# Notice before the wall: coding-assistant-tui went from 8.94 MiB (0.10.0) to
 # 11.93 MiB (0.10.1, refused) in one cycle. Warn at 90% so a release has a
 # cycle to act instead of a failed publish.
 WARN_BYTES = LIMIT_BYTES * 90 // 100
@@ -72,7 +72,7 @@ def main() -> int:
             continue
         with tarfile.open(tarball, "r:gz") as archive:
             for document, expected in notices.items():
-                member = f"{name}-{version}/codewhale-notices/{document}"
+                member = f"{name}-{version}/coding-assistant-notices/{document}"
                 try:
                     packed = archive.getmember(member)
                 except KeyError:

@@ -10,9 +10,9 @@ use crate::client::ollama_catalog::{
     OllamaTagProfile, fetch_tag_profile, fetch_tag_profiles, fetch_text, ollama_catalog_delta,
     ollama_native_origin, parse_ollama_tags_with_profiles,
 };
-use codewhale_config::ProviderKind;
-use codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
+use coding_assistant_runtime::config::Config;
 
 /// Result of a successful local Ollama tags/models probe.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,8 +70,8 @@ pub fn startup_route_configured(config: &Config) -> bool {
     config.provider.is_some()
         || (config.default_text_model.is_some() && !generated_default_model)
         || config.legacy_model.is_some()
-        || codewhale_runtime::config::explicit_launch_provider_override().is_some()
-        || codewhale_runtime::config::explicit_launch_model_override().is_some()
+        || coding_assistant_runtime::config::explicit_launch_provider_override().is_some()
+        || coding_assistant_runtime::config::explicit_launch_model_override().is_some()
         || config
             .active_provider_identity()
             .ok()
@@ -131,7 +131,7 @@ fn record_ollama_tags_into_lake(
         .map(|offering| offering.wire_model_id.clone());
     if matches!(
         crate::provider_catalog_live::record_success_if_current(ticket, delta),
-        Some(codewhale_config::catalog::CatalogStatus::Fresh)
+        Some(coding_assistant_config::catalog::CatalogStatus::Fresh)
     ) {
         chat_tag
     } else {
@@ -261,7 +261,7 @@ pub async fn probe_live_local_ollama_catalog(config: &Config) -> Option<LiveLoca
 /// wait for launch text fail on their machine while CI stays green. Sealing the
 /// HOME is not enough, because this leak arrives over the loopback network
 /// rather than through the filesystem.
-pub const DISABLE_LOCAL_OLLAMA_PROBE_ENV: &str = "CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE";
+pub const DISABLE_LOCAL_OLLAMA_PROBE_ENV: &str = "CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE";
 
 fn local_ollama_probe_disabled() -> bool {
     std::env::var_os(DISABLE_LOCAL_OLLAMA_PROBE_ENV).is_some_and(|value| !value.is_empty())
@@ -535,7 +535,7 @@ mod tests {
         let _lock = lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
 

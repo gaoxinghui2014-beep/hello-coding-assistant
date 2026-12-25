@@ -81,7 +81,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use codewhale_workflow_py::ToolCallResponse;
+use coding_assistant_workflow_py::ToolCallResponse;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -100,7 +100,7 @@ use crate::tools::codemode::{
     CodemodeInvoker, ExtensionCaller, NestedCallGate, NestedDecision, NestedFailure, PauseClock,
 };
 use crate::tools::spec::{ToolCapability, ToolContext, ToolSpec};
-use codewhale_config::OwnerRef;
+use coding_assistant_config::OwnerRef;
 
 /// The protocol method an invocation ticket is good for.
 pub const METHOD: &str = "core/call";
@@ -154,11 +154,11 @@ const FORCED_PROMPT_NAMES: &[&str] = &["web.run", "git_fetch", "run_tests", "run
 fn canonical(name: &str, input: &Value) -> String {
     // Preserve the family's registered spelling until its action is resolved.
     // Lowercasing `Git` first would hide `Git{action:"fetch"}` from policy.
-    let family = codewhale_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES
+    let family = coding_assistant_execpolicy::canonical_action::CANONICAL_ACTION_ALIASES
         .iter()
         .find(|(family, _, _)| family.eq_ignore_ascii_case(name))
         .map_or(name, |(family, _, _)| *family);
-    codewhale_execpolicy::canonical_action::canonical_action_alias(family, input)
+    coding_assistant_execpolicy::canonical_action::canonical_action_alias(family, input)
         .to_ascii_lowercase()
 }
 
@@ -191,7 +191,7 @@ pub fn refusal(specs: &[Arc<dyn ToolSpec>], name: &str, input: &Value) -> Option
     }
     let family = |candidate: &str| {
         REFUSED_NAMES.contains(&candidate)
-            || codewhale_tools::names::is_tool_search_tool(candidate)
+            || coding_assistant_tools::names::is_tool_search_tool(candidate)
             || candidate.starts_with("automation_")
     };
     if family(&lower) || family(&resolved) {
@@ -298,8 +298,8 @@ pub struct Invocation {
     pub cohort: HostCohort,
     host_generation: u64,
     owner: OwnerRef,
-    scope: Option<codewhale_config::EntryRef>,
-    plugins: Option<Arc<codewhale_plugins::PluginRegistry>>,
+    scope: Option<coding_assistant_config::EntryRef>,
+    plugins: Option<Arc<coding_assistant_plugins::PluginRegistry>>,
     content_hash: String,
     calls: CodemodeInvoker,
     gate: NestedCallGate,
@@ -795,7 +795,7 @@ impl CoreCalls {
         expected: &ExtensionCaller,
         context: &ToolContext,
         gate: &NestedCallGate,
-        scope: Option<codewhale_config::EntryRef>,
+        scope: Option<coding_assistant_config::EntryRef>,
         content_hash: String,
         broker_services: &[DshService],
     ) -> Option<InvocationGuard> {
@@ -1057,7 +1057,7 @@ impl CoreCalls {
         self.team_members.revoke(|key| key.owner() == plugin_id);
     }
 
-    pub fn revoke_scope(&self, plugin_id: &str, scope: &codewhale_config::EntryRef) {
+    pub fn revoke_scope(&self, plugin_id: &str, scope: &coding_assistant_config::EntryRef) {
         self.revoke_where(|invocation| {
             invocation.owner.plugin_id == plugin_id && invocation.scope.as_ref() == Some(scope)
         });
@@ -1386,7 +1386,7 @@ impl CoreCalls {
         use crate::tools::subagent::{
             ChildActivationRequest, dispose_child_activation, resolve_child_activation_output,
         };
-        use codewhale_agent_contract::worker_profile::{
+        use coding_assistant_agent_contract::worker_profile::{
             ChildActivationDelivery, FrozenChildConfiguration,
         };
         let refuse = |code, message: String| RpcErrorWire {
@@ -1464,7 +1464,7 @@ impl CoreCalls {
                     biased;
                     () = cx.cancel.cancelled() => return Err(refuse(error_code::CANCELLED, "child prompt was cancelled by its host".into())),
                     () = withdraw.cancelled() => return Err(refuse(error_code::CANCELLED, "child prompt invocation ended".into())),
-                    delivery = codewhale_runtime::runtime_control::owner_work(move || {
+                    delivery = coding_assistant_runtime::runtime_control::owner_work(move || {
                         let mut guard = manager_owned.blocking_write();
                         guard.try_followup_running_activation(&identity_owned, prompt_owned)
                     }) => delivery,
@@ -1765,7 +1765,7 @@ impl CoreCalls {
                                     let output: Vec<Value> = blocks
                                         .into_iter()
                                         .filter_map(|block| match block {
-                                            codewhale_models::ContentBlock::Text {
+                                            coding_assistant_models::ContentBlock::Text {
                                                 text, ..
                                             } => Some(json!({"type": "text", "text": text})),
                                             _ => None,
@@ -1878,7 +1878,7 @@ impl CoreCalls {
                         biased;
                         () = cx.cancel.cancelled() => return Err(refuse(error_code::CANCELLED, "child prompt was cancelled by its host".into())),
                         () = withdraw.cancelled() => return Err(refuse(error_code::CANCELLED, "child prompt invocation ended".into())),
-                        delivery = codewhale_runtime::runtime_control::owner_work(move || {
+                        delivery = coding_assistant_runtime::runtime_control::owner_work(move || {
                             let mut guard = manager_owned.blocking_write();
                             guard.followup_activation(&identity_owned, prompt_owned)
                         }) => delivery,

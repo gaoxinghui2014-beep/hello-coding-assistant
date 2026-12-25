@@ -117,7 +117,7 @@ impl<T: Clone> SettingFact<T> {
 
 /// The narrow, read-only workbench projection available in this slice.
 ///
-/// `App` intentionally does not retain a resident [`codewhale_runtime::settings::Settings`]
+/// `App` intentionally does not retain a resident [`coding_assistant_runtime::settings::Settings`]
 /// value. Consequently this projection never reloads disk or guesses startup
 /// defaults: those lanes remain `None` until the settings owner supplies them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,50 +184,50 @@ pub enum InteractionAction {
 }
 
 impl InteractionAction {
-    pub(crate) fn hover_label(self, locale: codewhale_localization::Locale) -> String {
+    pub(crate) fn hover_label(self, locale: coding_assistant_localization::Locale) -> String {
         match self {
             Self::InspectContext => format!(
                 "{} · {}",
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::CtxMenuContextInspector,
+                    coding_assistant_localization::MessageId::CtxMenuContextInspector,
                 ),
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::CtxMenuContextInspectorDesc,
+                    coding_assistant_localization::MessageId::CtxMenuContextInspectorDesc,
                 ),
             ),
             Self::OpenProviderPicker => format!(
                 "{} · {}",
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::RoutePanelHeader
+                    coding_assistant_localization::MessageId::RoutePanelHeader
                 ),
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::CmdProviderDescription,
+                    coding_assistant_localization::MessageId::CmdProviderDescription,
                 ),
             ),
             // `/model` is a command name, not prose, so it stays verbatim in
             // every locale; only the description is translated.
             Self::OpenModelPicker => format!(
                 "/model · {}",
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::CmdModelDescription,
+                    coding_assistant_localization::MessageId::CmdModelDescription,
                 ),
             ),
             Self::OpenUpdate => format!(
                 "/update · {}",
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::CmdUpdateDescription,
+                    coding_assistant_localization::MessageId::CmdUpdateDescription,
                 ),
             ),
             Self::ShowDockPanel(panel) => panel.title().to_string(),
             Self::OpenAutomations => "/automation".to_string(),
             Self::DismissDock => {
-                codewhale_localization::tr(locale, codewhale_localization::MessageId::KbCloseMenu)
+                coding_assistant_localization::tr(locale, coding_assistant_localization::MessageId::KbCloseMenu)
                     .into_owned()
             }
         }
@@ -303,7 +303,7 @@ mod tests {
         InteractionRegistry, InteractionTarget, InteractionTargetId, SettingApplySemantics,
         SettingAuthority, SettingFact, UiSnapshot,
     };
-    use codewhale_config::ProviderKind;
+    use coding_assistant_config::ProviderKind;
     use ratatui::layout::Rect;
 
     fn target(area: Rect, used_tokens: u32) -> InteractionTarget {

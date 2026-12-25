@@ -15,7 +15,7 @@ use crate::mcp::McpPool;
 use crate::tools::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
-use codewhale_mcp::config::McpServerConfig;
+use coding_assistant_mcp::config::McpServerConfig;
 
 // === Parsing Functions ===
 
@@ -375,7 +375,7 @@ fn connected_result(
         .into_iter()
         .filter(|(name, _)| {
             owners.get(name).map(String::as_str) == Some(server_name)
-                && !codewhale_execpolicy::tool_rules::tool_matches_any_rule(
+                && !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(
                     &context.disallowed_tools,
                     name,
                 )
@@ -393,7 +393,7 @@ fn connected_result(
         "transport": transport,
         "server": server_name,
         "new_tools": tools_list.len(),
-        "total_mcp_tools": pool.all_tools().iter().filter(|(name, _)| !codewhale_execpolicy::tool_rules::tool_matches_any_rule(&context.disallowed_tools, name)).count(),
+        "total_mcp_tools": pool.all_tools().iter().filter(|(name, _)| !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(&context.disallowed_tools, name)).count(),
         "message": format!(
             "MCP server '{}' connected via {}. {} tools discovered.\n\nCallable tools (use these exact names):\n{}",
             server_name, transport, tools_list.len(), tools_list.join("\n")
@@ -503,7 +503,7 @@ mod tests {
     async fn mcp_ceiling_runtime_registration_respects_child_policy_before_connection() {
         let directory = tempfile::tempdir().unwrap();
         let pool = Arc::new(AsyncMutex::new(McpPool::new(
-            codewhale_mcp::config::McpConfig::default(),
+            coding_assistant_mcp::config::McpConfig::default(),
         )));
         let tool = StartRuntimeMcpServer::new(Arc::clone(&pool));
         let mut context = ToolContext::new(directory.path());
@@ -875,7 +875,7 @@ mod tests {
         // with the engine's non-bypassable gate (see engine tests), this
         // guarantees an unapproved start is rejected before `execute` runs.
         let pool = Arc::new(AsyncMutex::new(McpPool::new(
-            codewhale_mcp::config::McpConfig::default(),
+            coding_assistant_mcp::config::McpConfig::default(),
         )));
         let tool = StartRuntimeMcpServer::new(pool);
         assert_eq!(tool.name(), "start_mcp_server");
@@ -889,7 +889,7 @@ mod tests {
     async fn start_mcp_server_rejects_name_sanitizing_to_empty() {
         let directory = tempfile::tempdir().unwrap();
         let pool = Arc::new(AsyncMutex::new(McpPool::new(
-            codewhale_mcp::config::McpConfig::default(),
+            coding_assistant_mcp::config::McpConfig::default(),
         )));
         let tool = StartRuntimeMcpServer::new(Arc::clone(&pool));
         let context = ToolContext::new(directory.path());
@@ -915,7 +915,7 @@ mod tests {
 
     #[test]
     fn add_runtime_server_config_rejects_empty_name() {
-        let pool = McpPool::new(codewhale_mcp::config::McpConfig::default());
+        let pool = McpPool::new(coding_assistant_mcp::config::McpConfig::default());
         let parsed = parse_mcp_command("node nonexistent-mcp.js").expect("parses");
         for bad in ["", "   "] {
             let err = pool

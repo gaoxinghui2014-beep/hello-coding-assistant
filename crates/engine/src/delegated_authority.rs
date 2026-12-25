@@ -1,5 +1,5 @@
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_runtime::runtime_policy::RuntimePolicyProjection;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_runtime::runtime_policy::RuntimePolicyProjection;
 
 use crate::automation_manager::{AutomationRecord, UpdateAutomationRequest};
 use crate::runtime_threads::ThreadRecord;

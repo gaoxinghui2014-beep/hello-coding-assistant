@@ -6,10 +6,10 @@
 
 use std::borrow::Cow;
 
-use codewhale_config::ProviderKind;
-use codewhale_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
-use codewhale_error_taxonomy::{ErrorCategory, ErrorEnvelope};
-use codewhale_runtime::config::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
+use coding_assistant_error_taxonomy::{ErrorCategory, ErrorEnvelope};
+use coding_assistant_runtime::config::{
     Config, ProviderIdentity, provider_is_configured, resolve_credential_source,
 };
 
@@ -103,18 +103,18 @@ pub struct ProviderRouteIdentity {
     endpoint: String,
     model: String,
     auth_class: ProviderAuthClass,
-    credential_generation: Option<codewhale_config::credentials::CredentialGeneration>,
+    credential_generation: Option<coding_assistant_config::credentials::CredentialGeneration>,
 }
 
 impl ProviderRouteIdentity {
     pub(crate) fn has_keyless_credential(&self, base_url: &str) -> bool {
         self.credential_generation.as_ref()
-            == Some(&codewhale_config::credentials::CredentialGeneration::derive(base_url, ""))
+            == Some(&coding_assistant_config::credentials::CredentialGeneration::derive(base_url, ""))
     }
 }
 
 pub fn route_identity_for_model(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
     model: &str,
 ) -> ProviderRouteIdentity {
@@ -142,7 +142,7 @@ pub fn inventory_observation_for_route(
                     .active_route_api_key_read_only()
                     .ok()
                     .map(|credential| {
-                        codewhale_config::credentials::CredentialGeneration::derive(
+                        coding_assistant_config::credentials::CredentialGeneration::derive(
                             &scoped.base_url_for_route(identity),
                             &credential,
                         )
@@ -153,7 +153,7 @@ pub fn inventory_observation_for_route(
 }
 
 pub fn auth_class_for_provider(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
 ) -> ProviderAuthClass {
     let provider = identity.provider;
@@ -180,7 +180,7 @@ pub fn auth_class_for_provider(
     {
         return ProviderAuthClass::OAuth;
     }
-    if codewhale_config::auth_mode_disables_api_key(auth_mode.as_deref()) {
+    if coding_assistant_config::auth_mode_disables_api_key(auth_mode.as_deref()) {
         return ProviderAuthClass::NoAuth;
     }
     let official_endpoint = !config.provider_uses_custom_endpoint(identity);
@@ -191,7 +191,7 @@ pub fn auth_class_for_provider(
         && official_endpoint
         && auth_mode
             .as_deref()
-            .is_some_and(codewhale_config::auth_mode_uses_kimi_imported_token)
+            .is_some_and(coding_assistant_config::auth_mode_uses_kimi_imported_token)
     {
         return ProviderAuthClass::ImportedToken;
     }
@@ -199,7 +199,7 @@ pub fn auth_class_for_provider(
         && official_endpoint
         && auth_mode
             .as_deref()
-            .is_some_and(codewhale_runtime::oauth::auth_mode_uses_xai_oauth)
+            .is_some_and(coding_assistant_runtime::oauth::auth_mode_uses_xai_oauth)
     {
         return ProviderAuthClass::OAuth;
     }
@@ -213,7 +213,7 @@ pub fn auth_class_for_provider(
 }
 
 pub fn credential_state_for_provider(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
 ) -> CredentialState {
     let provider = identity.provider;
@@ -235,10 +235,10 @@ pub fn credential_state_for_provider(
     }
     if let Some(source) = config.session_policy_without_key(identity) {
         return match source {
-            codewhale_runtime::credentials::CredentialSource::AuthModeNone => {
+            coding_assistant_runtime::credentials::CredentialSource::AuthModeNone => {
                 CredentialState::NoAuth
             }
-            codewhale_runtime::credentials::CredentialSource::KeylessRoute { .. } => {
+            coding_assistant_runtime::credentials::CredentialSource::KeylessRoute { .. } => {
                 CredentialState::Local
             }
             _ => CredentialState::MissingKey,
@@ -249,7 +249,7 @@ pub fn credential_state_for_provider(
         return CredentialState::MissingKey;
     }
     if provider == ProviderKind::Anthropic
-        && codewhale_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref())
+        && coding_assistant_config::credentials::auth_mode_is_claude_org(auth_mode.as_deref())
     {
         return if config.provider_uses_custom_endpoint(identity) {
             CredentialState::MissingKey
@@ -269,15 +269,15 @@ pub fn credential_state_for_provider(
             let Some(authority) = entry.plugin_authority.as_ref() else {
                 return false;
             };
-            if codewhale_plugins::registry::verify_plugin_component_authority(
+            if coding_assistant_plugins::registry::verify_plugin_component_authority(
                 authority,
-                codewhale_plugins::activation::PluginActivationCapability::Providers,
+                coding_assistant_plugins::activation::PluginActivationCapability::Providers,
             )
             .is_err()
             {
                 return false;
             }
-            codewhale_runtime::oauth::plugin_oauth_credentials_present(
+            coding_assistant_runtime::oauth::plugin_oauth_credentials_present(
                 identity.key.as_str(),
                 &config.base_url_for_route(identity),
                 entry.oauth.as_ref().unwrap(),
@@ -290,10 +290,10 @@ pub fn credential_state_for_provider(
             CredentialState::MissingLogin
         };
     }
-    if codewhale_config::auth_mode_disables_api_key(auth_mode.as_deref()) {
+    if coding_assistant_config::auth_mode_disables_api_key(auth_mode.as_deref()) {
         return CredentialState::NoAuth;
     }
-    let api_key_required = codewhale_config::auth_mode_requires_api_key(auth_mode.as_deref());
+    let api_key_required = coding_assistant_config::auth_mode_requires_api_key(auth_mode.as_deref());
     let official_endpoint = !config.provider_uses_custom_endpoint(identity);
 
     // A built-in provider can intentionally target a local OpenAI-compatible
@@ -306,7 +306,7 @@ pub fn credential_state_for_provider(
         .active_provider_identity()
         .is_ok_and(|active| active == *identity)
         && !official_endpoint
-        && codewhale_runtime::config::base_url_uses_local_host(&config.active_route_base_url())
+        && coding_assistant_runtime::config::base_url_uses_local_host(&config.active_route_base_url())
     {
         return if api_key_required {
             if has_api_key_for(config, identity) {
@@ -329,7 +329,7 @@ pub fn credential_state_for_provider(
         let auth_optional = configured
             .base_url
             .as_deref()
-            .is_some_and(codewhale_runtime::config::base_url_uses_local_host)
+            .is_some_and(coding_assistant_runtime::config::base_url_uses_local_host)
             && !api_key_required;
         if auth_optional {
             return CredentialState::Local;
@@ -339,11 +339,11 @@ pub fn credential_state_for_provider(
         let has_auth = (config
             .active_provider_identity()
             .is_ok_and(|active| active == *identity)
-            && codewhale_runtime::config::explicit_cli_api_key_override().is_some())
+            && coding_assistant_runtime::config::explicit_cli_api_key_override().is_some())
             || (config.selects_literal_custom_provider() && has_api_key_for(config, identity))
             || configured.api_key.as_deref().is_some_and(|value| {
-                codewhale_config::classify_config_api_key_value(value)
-                    == codewhale_config::ConfigApiKeyValueKind::Literal
+                coding_assistant_config::classify_config_api_key_value(value)
+                    == coding_assistant_config::ConfigApiKeyValueKind::Literal
             })
             || configured
                 .api_key_env
@@ -359,7 +359,7 @@ pub fn credential_state_for_provider(
             CredentialState::MissingKey
         };
     }
-    if codewhale_runtime::config::provider_route_is_keyless_self_hosted(
+    if coding_assistant_runtime::config::provider_route_is_keyless_self_hosted(
         provider,
         &config.base_url_for_route(identity),
     ) {
@@ -378,9 +378,9 @@ pub fn credential_state_for_provider(
         && official_endpoint
         && auth_mode
             .as_deref()
-            .is_some_and(codewhale_config::auth_mode_uses_kimi_imported_token);
+            .is_some_and(coding_assistant_config::auth_mode_uses_kimi_imported_token);
     if uses_kimi_imported_token {
-        // Kimi remains API-key-only until Codewhale has its own registered
+        // Kimi remains API-key-only until Coding Assistant has its own registered
         // OAuth client identity. Never inspect Kimi CLI storage here.
         return CredentialState::MissingKey;
     }
@@ -392,7 +392,7 @@ pub fn credential_state_for_provider(
             .is_ok_and(|active| active != *identity)
             && config.external_credential_read_consent_configured(
                 identity,
-                codewhale_config::ExternalCredentialSource::CodexCli,
+                coding_assistant_config::ExternalCredentialSource::CodexCli,
             )
         {
             CredentialState::ExternalConsent
@@ -404,13 +404,13 @@ pub fn credential_state_for_provider(
         && official_endpoint
         && auth_mode
             .as_deref()
-            .is_some_and(codewhale_runtime::oauth::auth_mode_uses_xai_oauth);
+            .is_some_and(coding_assistant_runtime::oauth::auth_mode_uses_xai_oauth);
     if xai_oauth_selected {
         // #5772: `Saved` means a credential was actually found. A surviving
         // consent record whose file is gone or expired resolves below as
         // `ExternalConsent` (dormant) or `MissingLogin`, never as `Saved`.
-        return if codewhale_runtime::oauth::credentials_valid(
-            codewhale_runtime::oauth::OAuthProvider::Xai,
+        return if coding_assistant_runtime::oauth::credentials_valid(
+            coding_assistant_runtime::oauth::OAuthProvider::Xai,
             config,
         ) || explicit_provider_credential_present(config, identity)
         {
@@ -420,7 +420,7 @@ pub fn credential_state_for_provider(
             .is_ok_and(|active| active != *identity)
             && config.external_credential_read_consent_configured(
                 identity,
-                codewhale_config::ExternalCredentialSource::GrokCli,
+                coding_assistant_config::ExternalCredentialSource::GrokCli,
             )
         {
             CredentialState::ExternalConsent
@@ -446,7 +446,7 @@ pub fn credential_state_for_provider(
             .is_ok_and(|active| active != *identity)
         && config.external_credential_read_consent_configured(
             identity,
-            codewhale_config::ExternalCredentialSource::DshCli,
+            coding_assistant_config::ExternalCredentialSource::DshCli,
         )
     {
         CredentialState::ExternalConsent
@@ -456,7 +456,7 @@ pub fn credential_state_for_provider(
 }
 
 fn explicit_provider_credential_present(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
 ) -> bool {
     let provider = identity.provider;
@@ -466,7 +466,7 @@ fn explicit_provider_credential_present(
     (config
         .active_provider_identity()
         .is_ok_and(|active| active == *identity)
-        && codewhale_runtime::config::explicit_cli_api_key_override().is_some())
+        && coding_assistant_runtime::config::explicit_cli_api_key_override().is_some())
         || (!config.provider_uses_custom_endpoint(identity)
             && provider
                 .provider()
@@ -476,8 +476,8 @@ fn explicit_provider_credential_present(
         || (config.config_credentials_are_bound_to_provider_endpoint(identity)
             && config.provider_config_for(identity).is_some_and(|entry| {
                 entry.api_key.as_deref().is_some_and(|value| {
-                    codewhale_config::classify_config_api_key_value(value)
-                        == codewhale_config::ConfigApiKeyValueKind::Literal
+                    coding_assistant_config::classify_config_api_key_value(value)
+                        == coding_assistant_config::ConfigApiKeyValueKind::Literal
                 }) || entry
                     .api_key_env
                     .as_deref()
@@ -493,7 +493,7 @@ fn explicit_provider_credential_present(
 /// network request. This is shared by model inventory, `/model`, and Fleet so
 /// none of them can mark a route selectable when `/provider` would reject it.
 pub fn route_is_valid_for_model(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
     model: Option<&str>,
 ) -> bool {
@@ -529,13 +529,13 @@ pub fn route_is_valid_for_model(
         // table's wire dialect rides here exactly as it does at runtime.
         wire_override: (kind == ProviderKind::Custom)
             .then(|| {
-                codewhale_config::provider::wire_dialect_override(
+                coding_assistant_config::provider::wire_dialect_override(
                     identity.key.as_str(),
                     config.provider_wire_dialect(identity),
                 )
             })
             .flatten(),
-        responses_profile_override: match codewhale_config::provider::responses_profile_override(
+        responses_profile_override: match coding_assistant_config::provider::responses_profile_override(
             kind,
             identity.key.as_str(),
             config.provider_wire_dialect(identity),
@@ -737,7 +737,7 @@ impl ProviderReadinessSnapshot {
 
     pub fn record_success(
         &mut self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         receipt: &crate::route_receipt::TurnRouteReceipt,
         model: &str,
     ) {
@@ -756,10 +756,10 @@ impl ProviderReadinessSnapshot {
     /// stuck `not checked` row.
     pub fn record_models_probe_failure(
         &mut self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         identity: &ProviderIdentity,
         model: &str,
-        generation: codewhale_config::credentials::CredentialGeneration,
+        generation: coding_assistant_config::credentials::CredentialGeneration,
         category: ErrorCategory,
         message: &str,
     ) {
@@ -777,10 +777,10 @@ impl ProviderReadinessSnapshot {
     /// Records a 2xx `/models` probe as connection-checked, never `Ready`.
     pub fn record_models_probe_success(
         &mut self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         identity: &ProviderIdentity,
         model: &str,
-        generation: codewhale_config::credentials::CredentialGeneration,
+        generation: coding_assistant_config::credentials::CredentialGeneration,
     ) {
         let mut route = route_identity_for_model(config, identity, model);
         route.credential_generation = Some(generation);
@@ -789,7 +789,7 @@ impl ProviderReadinessSnapshot {
 
     pub fn record_failure(
         &mut self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         receipt: &crate::route_receipt::TurnRouteReceipt,
         model: &str,
         envelope: &ErrorEnvelope,
@@ -828,7 +828,7 @@ impl ProviderReadinessSnapshot {
     #[cfg(any(test, feature = "test-support"))]
     pub fn record_failure_message(
         &mut self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         identity: &ProviderIdentity,
         model: &str,
         category: ErrorCategory,
@@ -904,7 +904,7 @@ pub fn resolve_with_identity(
 }
 
 pub fn resolve_for_model(
-    config: &codewhale_runtime::config::Config,
+    config: &coding_assistant_runtime::config::Config,
     identity: &ProviderIdentity,
     model: &str,
     checks: &ProviderReadinessSnapshot,
@@ -924,12 +924,12 @@ pub struct RouteReadinessScope {
     endpoint: String,
     credentials: CredentialState,
     auth_class: ProviderAuthClass,
-    credential_generation: Option<codewhale_config::credentials::CredentialGeneration>,
+    credential_generation: Option<coding_assistant_config::credentials::CredentialGeneration>,
 }
 
 impl RouteReadinessScope {
     pub fn for_route(
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         identity: &ProviderIdentity,
     ) -> Self {
         Self {
@@ -944,7 +944,7 @@ impl RouteReadinessScope {
     /// The single-model answer, with the route-scoped facts reused.
     pub fn resolve(
         &self,
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         model: &str,
         checks: &ProviderReadinessSnapshot,
     ) -> ResolvedProviderReadiness {
@@ -976,7 +976,7 @@ fn provider_owned_failure(envelope: &ErrorEnvelope) -> bool {
 }
 
 fn sanitize_message(message: &str) -> String {
-    codewhale_util::utils::truncate_with_ellipsis(message.trim(), 120, "…")
+    coding_assistant_util::utils::truncate_with_ellipsis(message.trim(), 120, "…")
 }
 
 #[cfg(test)]
@@ -987,7 +987,7 @@ mod tests {
     fn plugin_oauth_readiness_requires_login_even_on_a_local_custom_route() {
         let mut config = {
             let __cw_config_init_0_0 = Some("plugin-test".into());
-            let mut __cw_config_init_0_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_0_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_0_value.provider = __cw_config_init_0_0;
             __cw_config_init_0_value
@@ -1001,7 +1001,7 @@ mod tests {
         entry.kind = Some("openai-compatible".into());
         entry.base_url = Some("http://127.0.0.1:12345/api".into());
         entry.auth_mode = Some("oauth".into());
-        entry.oauth = Some(codewhale_runtime::oauth::PluginOAuthConfig {
+        entry.oauth = Some(coding_assistant_runtime::oauth::PluginOAuthConfig {
             issuer: "http://127.0.0.1:12345".into(),
             authorization_endpoint: "http://127.0.0.1:12345/authorize".into(),
             token_endpoint: "http://127.0.0.1:12345/token".into(),
@@ -1027,12 +1027,12 @@ mod tests {
         );
     }
 
-    use codewhale_error_taxonomy::ErrorSeverity;
+    use coding_assistant_error_taxonomy::ErrorSeverity;
 
-    fn literal_health_config(kind: ProviderKind) -> codewhale_runtime::config::Config {
+    fn literal_health_config(kind: ProviderKind) -> coding_assistant_runtime::config::Config {
         let mut config = {
             let __cw_config_init_1_0 = Some(kind.as_str().into());
-            let mut __cw_config_init_1_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_1_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_1_value.provider = __cw_config_init_1_0;
             __cw_config_init_1_value
@@ -1044,7 +1044,7 @@ mod tests {
     }
 
     fn resolve_test_route(
-        config: &codewhale_runtime::config::Config,
+        config: &coding_assistant_runtime::config::Config,
         provider: ProviderKind,
         model: &str,
         credentials: CredentialState,
@@ -1061,7 +1061,7 @@ mod tests {
 
     #[test]
     fn saved_credentials_are_never_ready_without_observed_success() {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let checks = ProviderReadinessSnapshot::default();
         assert_eq!(
             resolve_test_route(
@@ -1082,7 +1082,7 @@ mod tests {
         let _key = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY");
         let missing = {
             let __cw_config_init_2_0 = Some("deepseek-cn".to_string());
-            let mut __cw_config_init_2_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_2_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_2_value.provider = __cw_config_init_2_0;
             __cw_config_init_2_value
@@ -1099,14 +1099,14 @@ mod tests {
 
         let configured = {
             let __cw_config_init_3_0 = Some("deepseek-cn".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek_cn: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek_cn: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("deepseek-cn-test-key".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_3_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_3_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_3_value.provider = __cw_config_init_3_0;
             __cw_config_init_3_value.providers = __cw_config_init_3_1;
@@ -1128,7 +1128,7 @@ mod tests {
         let custom = std::collections::HashMap::from([
             (
                 "CUSTOM".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("https://example.test/TenantA/v1".to_string()),
                     model: Some("Vendor/ModelA".to_string()),
@@ -1138,7 +1138,7 @@ mod tests {
             ),
             (
                 "custom".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     base_url: Some("https://example.test/tenanta/v1".to_string()),
                     model: Some("vendor/modela".to_string()),
@@ -1149,11 +1149,11 @@ mod tests {
         ]);
         let upper = {
             let __cw_config_init_4_0 = Some("CUSTOM".to_string());
-            let __cw_config_init_4_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_4_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: custom.clone(),
                 ..Default::default()
             });
-            let mut __cw_config_init_4_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_4_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_4_value.provider = __cw_config_init_4_0;
             __cw_config_init_4_value.providers = __cw_config_init_4_1;
@@ -1161,11 +1161,11 @@ mod tests {
         };
         let lower = {
             let __cw_config_init_5_0 = Some("custom".to_string());
-            let __cw_config_init_5_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_5_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom,
                 ..Default::default()
             });
-            let mut __cw_config_init_5_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_5_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_5_value.provider = __cw_config_init_5_0;
             __cw_config_init_5_value.providers = __cw_config_init_5_1;
@@ -1210,22 +1210,22 @@ mod tests {
 
     #[test]
     fn external_consent_cached_turn_cannot_prove_current_opaque_generation() {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let mut checks = ProviderReadinessSnapshot::default();
         checks.record_success(
             &config,
             &crate::route_receipt::TurnRouteReceipt::for_test_fixture(
                 &config,
                 ProviderKind::OpenaiCodex,
-                codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
             ),
-            codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
         );
         assert_eq!(
             resolve_test_route(
                 &config,
                 ProviderKind::OpenaiCodex,
-                codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
                 CredentialState::ExternalConsent,
                 true,
                 &checks,
@@ -1236,7 +1236,7 @@ mod tests {
 
     #[test]
     fn external_consent_cached_failure_cannot_prove_current_opaque_generation() {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let mut checks = ProviderReadinessSnapshot::default();
         checks.record_failure_message(
             &config,
@@ -1260,13 +1260,13 @@ mod tests {
 
     #[test]
     fn external_consent_without_check_stays_pending_selection() {
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
         let checks = ProviderReadinessSnapshot::default();
         assert_eq!(
             resolve_test_route(
                 &config,
                 ProviderKind::OpenaiCodex,
-                codewhale_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENAI_CODEX_MODEL,
                 CredentialState::ExternalConsent,
                 true,
                 &checks,
@@ -1278,7 +1278,7 @@ mod tests {
     #[test]
     fn models_probe_success_marks_connection_checked_not_ready() {
         let _lock = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
         let config = literal_health_config(ProviderKind::Deepseek);
         let mut checks = ProviderReadinessSnapshot::default();
@@ -1315,7 +1315,7 @@ mod tests {
     #[test]
     fn success_and_provider_failure_replace_session_evidence() {
         let _lock = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
         let config = literal_health_config(ProviderKind::Zai);
         let mut checks = ProviderReadinessSnapshot::default();
@@ -1377,7 +1377,7 @@ mod tests {
     #[test]
     fn tool_failures_do_not_poison_provider_health() {
         let _lock = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
         let config = literal_health_config(ProviderKind::Deepseek);
         let mut checks = ProviderReadinessSnapshot::default();
@@ -1423,7 +1423,7 @@ mod tests {
     fn route_and_missing_auth_states_dominate_health() {
         let config = {
             let __cw_config_init_6_0 = Some("openai-codex".to_string());
-            let mut __cw_config_init_6_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_6_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_6_value.provider = __cw_config_init_6_0;
             __cw_config_init_6_value
@@ -1484,15 +1484,15 @@ mod tests {
 
         let api_key_config = {
             let __cw_config_init_7_0 = Some("xai".to_string());
-            let __cw_config_init_7_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_7_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("xai-test-key".to_string()),
                     auth_mode: Some("api_key".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_7_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_7_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_7_value.provider = __cw_config_init_7_0;
             __cw_config_init_7_value.providers = __cw_config_init_7_1;
@@ -1540,7 +1540,7 @@ mod tests {
 
     #[test]
     fn observed_success_is_scoped_to_exact_model_endpoint_and_custom_provider() {
-        let deepseek = <codewhale_runtime::config::Config as Default>::default()
+        let deepseek = <coding_assistant_runtime::config::Config as Default>::default()
             .with_legacy_root(Some("deepseek-test-key".to_string()), None);
         let mut checks = ProviderReadinessSnapshot::default();
         checks.record_success(
@@ -1565,10 +1565,10 @@ mod tests {
 
         let custom_config = |id: &str, endpoint: &str| {
             let __cw_config_init_9_0 = Some(id.to_string());
-            let __cw_config_init_9_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_9_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     id.to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some(endpoint.to_string()),
                         model: Some("private-coder".to_string()),
@@ -1578,7 +1578,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let mut __cw_config_init_9_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_9_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_9_value.provider = __cw_config_init_9_0;
             __cw_config_init_9_value.providers = __cw_config_init_9_1;
@@ -1622,7 +1622,7 @@ mod tests {
 
     #[test]
     fn auto_model_readiness_follows_the_route_not_the_literal_identity() {
-        let config = <codewhale_runtime::config::Config as Default>::default()
+        let config = <coding_assistant_runtime::config::Config as Default>::default()
             .with_legacy_root(Some("test-key".to_string()), None);
         let mut checks = ProviderReadinessSnapshot::default();
 
@@ -1665,7 +1665,7 @@ mod tests {
             &config,
             &(config).test_identity_for_kind(ProviderKind::Deepseek),
             "deepseek-v4-pro",
-            codewhale_error_taxonomy::ErrorCategory::Authentication,
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication,
             "401 unauthorized",
         );
         assert!(
@@ -1686,10 +1686,10 @@ mod tests {
     fn auto_readiness_does_not_leak_across_providers_or_endpoints() {
         let custom_config = |id: &str, endpoint: &str| {
             let __cw_config_init_11_0 = Some(id.to_string());
-            let __cw_config_init_11_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_11_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     id.to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some(endpoint.to_string()),
                         model: Some("private-coder".to_string()),
@@ -1699,7 +1699,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let mut __cw_config_init_11_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_11_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_11_value.provider = __cw_config_init_11_0;
             __cw_config_init_11_value.providers = __cw_config_init_11_1;
@@ -1748,7 +1748,7 @@ mod tests {
     fn disabled_external_imports_are_not_probed_by_readiness() {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("oauth fixture root");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
         let kimi_home = temp.path().join("kimi");
         std::fs::create_dir_all(kimi_home.join("credentials")).expect("kimi credentials dir");
         std::fs::write(kimi_home.join("credentials/kimi-code.json"), "{not-json")
@@ -1765,24 +1765,24 @@ mod tests {
         );
 
         let config = {
-            let __cw_config_init_12_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                moonshot: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_12_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                moonshot: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("kimi_oauth".to_string()),
                     ..Default::default()
                 },
-                xai: codewhale_runtime::config::ProviderConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_12_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_12_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_12_value.providers = __cw_config_init_12_0;
             __cw_config_init_12_value
         };
 
-        codewhale_runtime::external_credentials::reset_side_effect_trap();
+        coding_assistant_runtime::external_credentials::reset_side_effect_trap();
         assert_eq!(
             credential_state_for_provider(
                 &config,
@@ -1799,7 +1799,7 @@ mod tests {
             CredentialState::MissingLogin
         );
         assert_eq!(
-            codewhale_runtime::external_credentials::side_effect_trap_counts(),
+            coding_assistant_runtime::external_credentials::side_effect_trap_counts(),
             (0, 0),
             "readiness must not inspect external OAuth files without consent"
         );
@@ -1814,14 +1814,14 @@ mod tests {
         );
 
         let api_key_config = {
-            let __cw_config_init_13_0 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_13_0 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("explicit-xai-key".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_13_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_13_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_13_value.providers = __cw_config_init_13_0;
             __cw_config_init_13_value
@@ -1836,8 +1836,8 @@ mod tests {
         );
         assert_eq!(
             credential_state_for_provider(
-                &codewhale_runtime::config::Config::default(),
-                &(codewhale_runtime::config::Config::default())
+                &coding_assistant_runtime::config::Config::default(),
+                &(coding_assistant_runtime::config::Config::default())
                     .test_identity_for_kind(ProviderKind::Xai)
             ),
             CredentialState::MissingKey,
@@ -1845,7 +1845,7 @@ mod tests {
         );
         let stale_root_config = {
             let __cw_config_init_14_0 = Some("xai".to_string());
-            let mut __cw_config_init_14_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_14_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_14_value.provider = __cw_config_init_14_0;
             __cw_config_init_14_value
@@ -1862,10 +1862,10 @@ mod tests {
 
         let _cli_source = crate::test_support::EnvVarGuard::set("DEEPSEEK_API_KEY_SOURCE", "cli");
         let _cli_key =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_CLI_API_KEY", "explicit-cli-key");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_CLI_API_KEY", "explicit-cli-key");
         let cli_config = {
             let __cw_config_init_15_0 = Some("xai".to_string());
-            let mut __cw_config_init_15_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_15_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_15_value.provider = __cw_config_init_15_0;
             __cw_config_init_15_value
@@ -1886,10 +1886,10 @@ mod tests {
         let _custom_key = crate::test_support::EnvVarGuard::set("ACME_CUSTOM_KEY", "custom-secret");
         let remote = {
             let __cw_config_init_16_0 = Some("acme".to_string());
-            let __cw_config_init_16_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_16_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "acme".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("https://api.acme.test/v1".to_string()),
                         model: Some("acme-coder".to_string()),
@@ -1899,7 +1899,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let mut __cw_config_init_16_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_16_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_16_value.provider = __cw_config_init_16_0;
             __cw_config_init_16_value.providers = __cw_config_init_16_1;
@@ -1915,10 +1915,10 @@ mod tests {
 
         let local = {
             let __cw_config_init_17_0 = Some("local-acme".to_string());
-            let __cw_config_init_17_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_17_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "local-acme".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("http://127.0.0.1:8080/v1".to_string()),
                         model: Some("local-model".to_string()),
@@ -1928,7 +1928,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let mut __cw_config_init_17_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_17_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_17_value.provider = __cw_config_init_17_0;
             __cw_config_init_17_value.providers = __cw_config_init_17_1;
@@ -1956,15 +1956,15 @@ mod tests {
     fn no_auth_has_distinct_readiness_and_cache_identity_from_implicit_local() {
         let local = {
             let __cw_config_init_18_0 = Some("vllm".to_string());
-            let __cw_config_init_18_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                vllm: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_18_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                vllm: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("http://127.0.0.1:8000/v1".to_string()),
                     model: Some("local-model".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_18_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_18_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_18_value.provider = __cw_config_init_18_0;
             __cw_config_init_18_value.providers = __cw_config_init_18_1;
@@ -2035,16 +2035,16 @@ mod tests {
     fn ollama_readiness_distinguishes_local_from_cloud_credentials() {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _ollama_cloud_key = crate::test_support::EnvVarGuard::remove("OLLAMA_CLOUD_API_KEY");
         let _ollama_key = crate::test_support::EnvVarGuard::remove("OLLAMA_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let local = {
             let __cw_config_init_19_0 = Some("ollama".to_string());
-            let mut __cw_config_init_19_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_19_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_19_value.provider = __cw_config_init_19_0;
             __cw_config_init_19_value
@@ -2066,14 +2066,14 @@ mod tests {
 
         let mut cloud = {
             let __cw_config_init_20_0 = Some("ollama".to_string());
-            let __cw_config_init_20_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                ollama: codewhale_runtime::config::ProviderConfig {
-                    base_url: Some(codewhale_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
+            let __cw_config_init_20_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                ollama: coding_assistant_runtime::config::ProviderConfig {
+                    base_url: Some(coding_assistant_config::provider::OLLAMA_CLOUD_BASE_URL.to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_20_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_20_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_20_value.provider = __cw_config_init_20_0;
             __cw_config_init_20_value.providers = __cw_config_init_20_1;
@@ -2113,16 +2113,16 @@ mod tests {
     fn explicit_api_key_mode_on_loopback_requires_a_real_credential() {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _vllm_key = crate::test_support::EnvVarGuard::remove("VLLM_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let missing = {
             let __cw_config_init_21_0 = Some("vllm".to_string());
-            let __cw_config_init_21_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                vllm: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_21_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                vllm: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("http://127.0.0.1:8000/v1".to_string()),
                     model: Some("local-model".to_string()),
                     auth_mode: Some("api_key".to_string()),
@@ -2130,7 +2130,7 @@ mod tests {
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_21_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_21_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_21_value.provider = __cw_config_init_21_0;
             __cw_config_init_21_value.providers = __cw_config_init_21_1;
@@ -2166,10 +2166,10 @@ mod tests {
 
         let named_custom = {
             let __cw_config_init_22_0 = Some("protected-local".to_string());
-            let __cw_config_init_22_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_22_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "protected-local".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("http://127.0.0.1:9000/v1".to_string()),
                         model: Some("private-model".to_string()),
@@ -2179,7 +2179,7 @@ mod tests {
                 )]),
                 ..Default::default()
             });
-            let mut __cw_config_init_22_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_22_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_22_value.provider = __cw_config_init_22_0;
             __cw_config_init_22_value.providers = __cw_config_init_22_1;
@@ -2199,19 +2199,19 @@ mod tests {
     fn provider_auth_metadata_is_not_a_runtime_credential() {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::tempdir().expect("isolated credential home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _openai_key = crate::test_support::EnvVarGuard::remove("OPENAI_API_KEY");
         let _xai_key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
         let _cli_source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
 
         let command = {
             let __cw_config_init_23_0 = Some("openai".to_string());
-            let __cw_config_init_23_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai: codewhale_runtime::config::ProviderConfig {
-                    auth: Some(codewhale_config::ProviderAuthSourceToml {
-                        source: codewhale_config::AuthSourceKind::Command,
+            let __cw_config_init_23_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai: coding_assistant_runtime::config::ProviderConfig {
+                    auth: Some(coding_assistant_config::ProviderAuthSourceToml {
+                        source: coding_assistant_config::AuthSourceKind::Command,
                         command: vec!["secret-tool".to_string(), "lookup".to_string()],
                         timeout_ms: Some(2_000),
                         secret_id: None,
@@ -2220,7 +2220,7 @@ mod tests {
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_23_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_23_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_23_value.provider = __cw_config_init_23_0;
             __cw_config_init_23_value.providers = __cw_config_init_23_1;
@@ -2236,19 +2236,19 @@ mod tests {
 
         let secret = {
             let __cw_config_init_24_0 = Some("xai".to_string());
-            let __cw_config_init_24_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
-                    auth: Some(codewhale_config::ProviderAuthSourceToml {
-                        source: codewhale_config::AuthSourceKind::Secret,
+            let __cw_config_init_24_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
+                    auth: Some(coding_assistant_config::ProviderAuthSourceToml {
+                        source: coding_assistant_config::AuthSourceKind::Secret,
                         command: Vec::new(),
                         timeout_ms: None,
-                        secret_id: Some("codewhale/xai".to_string()),
+                        secret_id: Some("coding-assistant/xai".to_string()),
                     }),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_24_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_24_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_24_value.provider = __cw_config_init_24_0;
             __cw_config_init_24_value.providers = __cw_config_init_24_1;
@@ -2276,15 +2276,15 @@ mod tests {
 
         let custom_xai = {
             let __cw_config_init_25_0 = Some("xai".to_string());
-            let __cw_config_init_25_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_25_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://gateway.example.test/v1".to_string()),
                     auth_mode: Some("oauth".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_25_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_25_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_25_value.provider = __cw_config_init_25_0;
             __cw_config_init_25_value.providers = __cw_config_init_25_1;
@@ -2307,14 +2307,14 @@ mod tests {
 
         let official_xai = {
             let __cw_config_init_26_0 = Some("xai".to_string());
-            let __cw_config_init_26_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_26_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     auth_mode: Some("oauth".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_26_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_26_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_26_value.provider = __cw_config_init_26_0;
             __cw_config_init_26_value.providers = __cw_config_init_26_1;
@@ -2337,14 +2337,14 @@ mod tests {
 
         let custom_codex = {
             let __cw_config_init_27_0 = Some("openai-codex".to_string());
-            let __cw_config_init_27_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai_codex: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_27_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai_codex: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://gateway.example.test/v1".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_27_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_27_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_27_value.provider = __cw_config_init_27_0;
             __cw_config_init_27_value.providers = __cw_config_init_27_1;
@@ -2370,19 +2370,19 @@ mod tests {
     fn xai_custom_endpoint_does_not_count_ambient_official_key() {
         let _lock = crate::test_support::lock_test_env();
         let _source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let _ambient = crate::test_support::EnvVarGuard::set("XAI_API_KEY", "ambient-xai-key");
         let config = {
             let __cw_config_init_28_0 = Some("xai".to_string());
-            let __cw_config_init_28_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                xai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_28_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                xai: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("https://unrelated-gateway.example.test/v1".to_string()),
                     model: Some("private-grok-model".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_28_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_28_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_28_value.provider = __cw_config_init_28_0;
             __cw_config_init_28_value.providers = __cw_config_init_28_1;
@@ -2404,7 +2404,7 @@ mod tests {
 
     #[test]
     fn active_deepseek_routes_validate_models_against_effective_custom_base_url() {
-        let official = codewhale_runtime::config::Config::default();
+        let official = coding_assistant_runtime::config::Config::default();
         assert!(!route_is_valid_for_model(
             &official,
             &(official).test_identity_for_kind(ProviderKind::Deepseek),
@@ -2415,7 +2415,7 @@ mod tests {
             let config = {
                 let __cw_config_init_29_0 = Some(provider_name.to_string());
                 let __cw_config_init_29_1 = Some("anthropic/private-model".to_string());
-                let mut __cw_config_init_29_value: codewhale_runtime::config::Config =
+                let mut __cw_config_init_29_value: coding_assistant_runtime::config::Config =
                     Default::default();
                 __cw_config_init_29_value.provider = __cw_config_init_29_0;
                 __cw_config_init_29_value.default_text_model = __cw_config_init_29_1;
@@ -2448,21 +2448,21 @@ default_text_model = "deepseek-chat"
 "#,
         )
         .expect("write config");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", temp.path());
-        let _provider = crate::test_support::EnvVarGuard::set("CODEWHALE_PROVIDER", "deepseek");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
+        let _provider = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_PROVIDER", "deepseek");
         let _legacy_provider = crate::test_support::EnvVarGuard::remove("DEEPSEEK_PROVIDER");
         let _base = crate::test_support::EnvVarGuard::set(
-            "CODEWHALE_BASE_URL",
+            "CODING_ASSISTANT_BASE_URL",
             "https://tenant-gateway.example.test/v1",
         );
         let _legacy_base = crate::test_support::EnvVarGuard::remove("DEEPSEEK_BASE_URL");
         let _model =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_MODEL", "anthropic/private-model");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MODEL", "anthropic/private-model");
         let _source = crate::test_support::EnvVarGuard::set("DEEPSEEK_API_KEY_SOURCE", "cli");
         let _cli_key =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_CLI_API_KEY", "explicit-cli-key");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_CLI_API_KEY", "explicit-cli-key");
 
-        let config = codewhale_plugins::providers::load_config(Some(config_path), None)
+        let config = coding_assistant_plugins::providers::load_config(Some(config_path), None)
             .expect("load config");
         assert_eq!(config.default_model(), "anthropic/private-model");
         assert_eq!(
@@ -2481,18 +2481,18 @@ default_text_model = "deepseek-chat"
         let _lock = crate::test_support::lock_test_env();
         let _openai_key = crate::test_support::EnvVarGuard::remove("OPENAI_API_KEY");
         let _source = crate::test_support::EnvVarGuard::remove("DEEPSEEK_API_KEY_SOURCE");
-        let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+        let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
         let local = {
             let __cw_config_init_30_0 = Some("openai".to_string());
-            let __cw_config_init_30_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                openai: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_30_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                openai: coding_assistant_runtime::config::ProviderConfig {
                     base_url: Some("http://127.0.0.1:8080/v1".to_string()),
                     model: Some("local-model".to_string()),
                     ..Default::default()
                 },
                 ..Default::default()
             });
-            let mut __cw_config_init_30_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_30_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_30_value.provider = __cw_config_init_30_0;
             __cw_config_init_30_value.providers = __cw_config_init_30_1;
@@ -2567,7 +2567,7 @@ default_text_model = "deepseek-chat"
         let deepseek_cn_local = {
             let __cw_config_init_31_0 = Some("deepseek-cn".to_string());
             let __cw_config_init_31_1 = Some("local-cn-model".to_string());
-            let mut __cw_config_init_31_value: codewhale_runtime::config::Config =
+            let mut __cw_config_init_31_value: coding_assistant_runtime::config::Config =
                 Default::default();
             __cw_config_init_31_value.provider = __cw_config_init_31_0;
             __cw_config_init_31_value.default_text_model = __cw_config_init_31_1;
@@ -2587,8 +2587,8 @@ default_text_model = "deepseek-chat"
     #[test]
     fn captured_key_rotation_cannot_reuse_ready_or_failure_evidence() {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
-        let mut config = codewhale_runtime::config::Config::from_saved_document(
+        let _cli = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
+        let mut config = coding_assistant_runtime::config::Config::from_saved_document(
             r#"provider = "openai"
             [providers.openai]
             api_key = "captured-key"
@@ -2643,8 +2643,8 @@ default_text_model = "deepseek-chat"
     #[test]
     fn opaque_command_credentials_do_not_execute_or_inherit_cached_readiness() {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
-        let mut config = codewhale_runtime::config::Config::from_saved_document(
+        let _cli = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
+        let mut config = coding_assistant_runtime::config::Config::from_saved_document(
             r#"provider = "openai"
             [providers.openai]
             api_key = "captured-key"
@@ -2664,8 +2664,8 @@ default_text_model = "deepseek-chat"
         let mut checks = ProviderReadinessSnapshot::default();
         checks.record_success(&config, &receipt, "gpt-5.5");
         config.provider_config_for_mut(&identity).unwrap().auth =
-            Some(codewhale_config::ProviderAuthSourceToml {
-                source: codewhale_config::AuthSourceKind::Command,
+            Some(coding_assistant_config::ProviderAuthSourceToml {
+                source: coding_assistant_config::AuthSourceKind::Command,
                 command: vec!["this-command-must-never-run".into()],
                 timeout_ms: None,
                 secret_id: None,
@@ -2684,34 +2684,34 @@ default_text_model = "deepseek-chat"
     #[test]
     fn bound_environment_rotation_and_keyless_endpoint_scope_are_exact() {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
-        let config = codewhale_runtime::config::Config::from_saved_document(
+        let _cli = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
+        let config = coding_assistant_runtime::config::Config::from_saved_document(
             r#"provider = "CustomA"
             [providers.CustomA]
             kind = "openai-compatible"
             base_url = "http://127.0.0.1:18180/v1"
             model = "private-model"
-            api_key_env = "CODEWHALE_HEALTH_FIXTURE_KEY"
+            api_key_env = "CODING_ASSISTANT_HEALTH_FIXTURE_KEY"
         "#,
             None,
         )
         .unwrap();
         let identity = config.active_provider_identity().unwrap();
         let first =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HEALTH_FIXTURE_KEY", "first-key");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HEALTH_FIXTURE_KEY", "first-key");
         let generation = config
             .readonly_health_credential_generation(&identity)
             .unwrap();
         drop(first);
         let _second =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HEALTH_FIXTURE_KEY", "second-key");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HEALTH_FIXTURE_KEY", "second-key");
         assert_ne!(
             config
                 .readonly_health_credential_generation(&identity)
                 .unwrap(),
             generation
         );
-        let local = codewhale_runtime::config::Config::from_saved_document(
+        let local = coding_assistant_runtime::config::Config::from_saved_document(
             r#"provider = "CustomA"
             [providers.CustomA]
             kind = "openai-compatible"
@@ -2736,8 +2736,8 @@ default_text_model = "deepseek-chat"
     #[test]
     fn last_for_provider_follows_chronological_checks_across_rotations_and_endpoints() {
         let _env = crate::test_support::lock_test_env();
-        let _cli = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
-        let mut config = codewhale_runtime::config::Config::from_saved_document(
+        let _cli = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
+        let mut config = coding_assistant_runtime::config::Config::from_saved_document(
             r#"provider = "openai"
             [providers.openai]
             api_key = "key-1"

@@ -2,12 +2,12 @@ use super::{SharedCommandHost, to_command_mode};
 use crate::tui::app::AppModeUi;
 use crate::tui::app::StatusToastLevel;
 use crate::tui::views::{HelpView, ModalKind};
-use codewhale_command_contract::navigation::{
+use coding_assistant_command_contract::navigation::{
     CommandNavigationContext, NavigationBuiltinHelp, NavigationHelpTopic, NavigationLinks,
     NavigationOverview, NavigationProviderKind, NavigationProviderLinks, NavigationSkill,
     NavigationUserHelp, SubagentRosterDisplay,
 };
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 
 pub(super) struct NavigationAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -145,7 +145,7 @@ impl CommandNavigationContext for NavigationAdapter<'_> {
         NavigationLinks {
             active_provider: app.api_provider.as_str().to_owned(),
             locale_tag: app.ui_locale.tag().to_owned(),
-            providers: codewhale_config::provider::providers_sorted_for_display()
+            providers: coding_assistant_config::provider::providers_sorted_for_display()
                 .into_iter()
                 .map(|provider| {
                     let links = provider.credential_help();
@@ -160,7 +160,7 @@ impl CommandNavigationContext for NavigationAdapter<'_> {
                             .iter()
                             .map(|name| (*name).to_owned())
                             .collect(),
-                        kind: if provider.kind() == codewhale_config::ProviderKind::Moonshot {
+                        kind: if provider.kind() == coding_assistant_config::ProviderKind::Moonshot {
                             NavigationProviderKind::Moonshot
                         } else {
                             NavigationProviderKind::Other
@@ -168,10 +168,10 @@ impl CommandNavigationContext for NavigationAdapter<'_> {
                     }
                 })
                 .collect(),
-            kimi_route: codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
+            kimi_route: coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL
                 .to_owned(),
             kimi_console:
-                codewhale_config::descriptors::defaults::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL
+                coding_assistant_config::descriptors::defaults::KIMI_CODE_MEMBERSHIP_PLAN_CONSOLE_URL
                     .to_owned(),
         }
     }
@@ -181,9 +181,9 @@ pub(super) struct VoiceInputAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
 }
 
-impl codewhale_command_contract::navigation::CommandVoiceInputContext for VoiceInputAdapter<'_> {
+impl coding_assistant_command_contract::navigation::CommandVoiceInputContext for VoiceInputAdapter<'_> {
     fn recorder_available(&self) -> bool {
-        codewhale_engine::voice::is_available()
+        coding_assistant_engine::voice::is_available()
     }
     fn voice_enabled(&self) -> bool {
         self.host.app.borrow().voice_enabled
@@ -206,15 +206,15 @@ impl codewhale_command_contract::navigation::CommandVoiceInputContext for VoiceI
 }
 
 pub(super) fn anchors_path(workspace: &std::path::Path) -> std::path::PathBuf {
-    let primary = workspace.join(".codewhale").join("anchors.md");
-    if primary.symlink_metadata().is_ok() || workspace.join(".codewhale").is_symlink() {
+    let primary = workspace.join(".coding-assistant").join("anchors.md");
+    if primary.symlink_metadata().is_ok() || workspace.join(".coding-assistant").is_symlink() {
         return primary;
     }
     workspace.join(".deepseek").join("anchors.md")
 }
 
 pub(super) fn read_anchor_document(workspace: &std::path::Path) -> Result<Option<String>, String> {
-    match codewhale_util::fs_confined::read_to_string(workspace, &anchors_path(workspace)) {
+    match coding_assistant_util::fs_confined::read_to_string(workspace, &anchors_path(workspace)) {
         Ok(content) => Ok(Some(content)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
@@ -224,11 +224,11 @@ pub(super) fn read_anchor_document(workspace: &std::path::Path) -> Result<Option
 pub(super) fn append_anchor_bytes(
     workspace: &std::path::Path,
     parts: &[&[u8]],
-) -> Result<std::path::PathBuf, codewhale_command_contract::navigation::AnchorWriteError> {
-    use codewhale_command_contract::navigation::AnchorWriteError;
+) -> Result<std::path::PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError> {
+    use coding_assistant_command_contract::navigation::AnchorWriteError;
     use std::io::Write;
     let path = anchors_path(workspace);
-    let mut file = codewhale_util::fs_confined::open_append(workspace, &path)
+    let mut file = coding_assistant_util::fs_confined::open_append(workspace, &path)
         .map_err(|error| AnchorWriteError::Open(error.to_string()))?;
     for bytes in parts {
         file.write_all(bytes)
@@ -241,7 +241,7 @@ pub(super) fn replace_anchor_document(
     workspace: &std::path::Path,
     bytes: &[u8],
 ) -> Result<(), String> {
-    codewhale_util::fs_confined::write(workspace, &anchors_path(workspace), bytes)
+    coding_assistant_util::fs_confined::write(workspace, &anchors_path(workspace), bytes)
         .map_err(|error| error.to_string())
 }
 

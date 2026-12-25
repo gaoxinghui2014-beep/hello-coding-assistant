@@ -8,19 +8,19 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use codewhale_command_contract::facets::*;
-use codewhale_models::{MessageRequest, SystemPrompt, Usage};
+use coding_assistant_command_contract::facets::*;
+use coding_assistant_models::{MessageRequest, SystemPrompt, Usage};
 
 use super::SharedCommandHost;
 use crate::context_report::project_source_map as source_map;
 use crate::tui::app::App;
-use codewhale_config::pricing::CostCurrency;
-use codewhale_engine::client::{
+use coding_assistant_config::pricing::CostCurrency;
+use coding_assistant_engine::client::{
     CacheWarmupKey, PromptInspection, PromptLayerStability, inspect_prompt_for_request,
 };
-use codewhale_engine::pricing::token_usage_for_pricing;
-use codewhale_engine::tool_inspection::project_snapshot as tool_snapshot;
-use codewhale_runtime::config::provider_has_balance_api;
+use coding_assistant_engine::pricing::token_usage_for_pricing;
+use coding_assistant_engine::tool_inspection::project_snapshot as tool_snapshot;
+use coding_assistant_runtime::config::provider_has_balance_api;
 
 pub(super) struct DebugDiagnosticsAdapter<'a> {
     pub(super) host: SharedCommandHost<'a>,
@@ -60,7 +60,7 @@ impl CommandDebugDiagnosticsContext for DebugDiagnosticsAdapter<'_> {
     fn token_projection(&self) -> DebugTokenProjection {
         let app = self.host.app.borrow();
         let window = app.effective_context_window();
-        let estimated = codewhale_engine::compaction::estimate_input_tokens_conservative(
+        let estimated = coding_assistant_engine::compaction::estimate_input_tokens_conservative(
             &app.api_messages,
             app.system_prompt.as_ref(),
         );
@@ -169,12 +169,12 @@ impl CommandDebugDiagnosticsContext for DebugDiagnosticsAdapter<'_> {
                 let display_route = route.sanitized_for_persistence();
                 let valid = contribution.validate().is_ok()
                     && source.as_str()
-                        == codewhale_engine::cost_status::usage_source_fingerprint(
+                        == coding_assistant_engine::cost_status::usage_source_fingerprint(
                             &record.source_id,
                         );
                 let revision = record.settlement.as_ref().filter(|_| valid);
                 let coverage = revision.map_or(DebugCacheCallCoverage::Unknown, |revision| {
-                    use codewhale_engine::llm_client::ProviderUsageCoverage;
+                    use coding_assistant_engine::llm_client::ProviderUsageCoverage;
                     match revision.coverage {
                         ProviderUsageCoverage::Reported => DebugCacheCallCoverage::Reported,
                         ProviderUsageCoverage::Incomplete => DebugCacheCallCoverage::Incomplete,
@@ -208,18 +208,18 @@ impl CommandDebugDiagnosticsContext for DebugDiagnosticsAdapter<'_> {
                     .then_some(amount);
                 let usage = &record.usage.usage;
                 let cache_consistent =
-                    codewhale_engine::pricing::usage_cache_partition_is_consistent(usage);
+                    coding_assistant_engine::pricing::usage_cache_partition_is_consistent(usage);
                 let classes = token_usage_for_pricing(usage);
                 let audit = route.audit_frozen(usage);
                 DebugCacheCall {
-                    source_fingerprint: codewhale_engine::cost_status::usage_source_fingerprint(
+                    source_fingerprint: coding_assistant_engine::cost_status::usage_source_fingerprint(
                         &record.source_id,
                     ),
                     owner: revision.map(|revision| match revision.owner {
-                        codewhale_engine::cost_status::UsageSpendOwner::Primary => {
+                        coding_assistant_engine::cost_status::UsageSpendOwner::Primary => {
                             DebugCacheCallOwner::Primary
                         }
-                        codewhale_engine::cost_status::UsageSpendOwner::Auxiliary => {
+                        coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary => {
                             DebugCacheCallOwner::Auxiliary
                         }
                     }),
@@ -594,7 +594,7 @@ fn prompt_inspection(inspection: PromptInspection) -> DebugPromptInspection {
 }
 
 fn host_inspection(inspection: DebugPromptInspection) -> PromptInspection {
-    use codewhale_engine::client::{
+    use coding_assistant_engine::client::{
         PromptLayerInspection, ToolResultInspection, TurnMetaInspection,
     };
     PromptInspection {

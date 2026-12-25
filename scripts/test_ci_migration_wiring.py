@@ -247,14 +247,14 @@ class CiWiringTests(unittest.TestCase):
         block = ci[start:next_step]
         self.assertIn(
             "sh scripts/with-hermetic-test-home.sh cargo nextest run "
-            "-p codewhale-engine -p codewhale-tui -p codewhale-runtime --lib --locked --no-tests=fail "
+            "-p coding-assistant-engine -p coding-assistant-tui -p coding-assistant-runtime --lib --locked --no-tests=fail "
             "-E 'test(auto_review) | test(authority) | test(sandbox)'", block
         )
         self.assertIn(
-            "sh scripts/with-hermetic-test-home.sh cargo test -p codewhale-execpolicy --locked",
+            "sh scripts/with-hermetic-test-home.sh cargo test -p coding-assistant-execpolicy --locked",
             block,
         )
-        self.assertNotIn("CODEWHALE_HOME:", block)
+        self.assertNotIn("CODING_ASSISTANT_HOME:", block)
         self.assertIn("sh scripts/with-hermetic-test-home.test.sh", ci)
 
     def test_ci_runs_only_on_dispatch(self) -> None:

@@ -4,7 +4,7 @@
 
 #![cfg(test)]
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSessionControlContext, HostedWorkTarget, PlanProjection, RelayProjection, RemoteLink,
     RemoteOpenOutcome, RemoteStartInfo, ResumeImportReceipt, ResumeSource, SessionTitleReceipt,
     TitleReport, TodoProjection,
@@ -163,7 +163,7 @@ impl CommandSessionControlContext for FakeControl {
 pub(crate) fn relay_projection_fixture() -> RelayProjection {
     RelayProjection {
         compact_template: "# Session relay".to_string(),
-        handoff_path: ".codewhale/handoff.md".to_string(),
+        handoff_path: ".coding-assistant/handoff.md".to_string(),
         workspace: "/work".to_string(),
         mode: "operate".to_string(),
         model: "model-x".to_string(),

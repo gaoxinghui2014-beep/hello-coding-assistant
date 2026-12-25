@@ -2,8 +2,8 @@
 use super::*;
 use crate::extension_host::test_support::node_for_tests;
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::sync::Arc;
 
 fn host_context(root: &std::path::Path) -> ToolContext {
@@ -13,7 +13,7 @@ fn host_context(root: &std::path::Path) -> ToolContext {
 }
 fn new_manager(node: std::path::PathBuf, root: &std::path::Path) -> Arc<ExtensionHostManager> {
     Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(root.join("host")),
         ..ExtensionHostOptions::default()
@@ -28,11 +28,11 @@ fn web_flags_are_separate_and_default_to_rust() {
     assert!(!flags.enabled(Feature::ExtensionHost));
     assert!(!flags.enabled(Feature::WebExtractHost));
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("web_search_host"),
+        coding_assistant_runtime::features::feature_from_key("web_search_host"),
         Some(Feature::WebSearchHost)
     );
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("web_extract_host"),
+        coding_assistant_runtime::features::feature_from_key("web_extract_host"),
         Some(Feature::WebExtractHost)
     );
 }
@@ -146,7 +146,7 @@ async fn real_host_all_nine_provider_decoders_match_current_rust_semantics() {
             assert!(result.unwrap().unwrap().is_empty());
         }
     }
-    assert!(!codewhale_plugins::activation::extension_host_policy_enabled());
+    assert!(!coding_assistant_plugins::activation::extension_host_policy_enabled());
     manager.shutdown().await;
 }
 #[tokio::test(flavor = "current_thread")]

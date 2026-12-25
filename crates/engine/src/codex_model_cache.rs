@@ -1,11 +1,11 @@
 use chrono::Utc;
-use codewhale_config::ProviderKind;
-use codewhale_runtime::codex_model_roster::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::codex_model_roster::{
     CatalogSnapshot, CodexModelCacheFreshness, CodexModelMetadata, CodexModelRoster,
     MAX_MODEL_CACHE_BYTES, cached_roster_for, invalidate_roster_cache, load_snapshot,
     snapshot_path,
 };
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 #[must_use]
 pub fn model_roster_for(config: &Config) -> CodexModelRoster {
@@ -45,7 +45,7 @@ fn enrich_reasoning_from_catalog(roster: &mut CodexModelRoster) {
 
 fn prepare_chatgpt_refresh(
     config: &Config,
-) -> Result<(std::path::PathBuf, crate::client::CodewhaleClient, Config), &'static str> {
+) -> Result<(std::path::PathBuf, crate::client::CodingAssistantClient, Config), &'static str> {
     let mut selected = config.clone();
     let identity = selected
         .builtin_provider_identity(ProviderKind::OpenaiCodex)
@@ -54,7 +54,7 @@ fn prepare_chatgpt_refresh(
         .scope_to_provider_identity(&identity)
         .map_err(|_| "chatgpt_plan_permission_required")?;
     let path = snapshot_path(&selected).ok_or("chatgpt_plan_permission_required")?;
-    let client = crate::client::CodewhaleClient::for_catalog_refresh(&selected)
+    let client = crate::client::CodingAssistantClient::for_catalog_refresh(&selected)
         .map_err(|_| "chatgpt_plan_credentials_unavailable")?;
     Ok((path, client, selected))
 }
@@ -102,19 +102,19 @@ pub async fn update_from_chatgpt(config: &Config) -> Result<CodexModelRoster, &'
         .map_err(|_| {
             crate::provider_catalog_live::record_inventory_error(
                 &refresh_ticket,
-                Some(codewhale_config::catalog::CatalogRefreshError::Network),
+                Some(coding_assistant_config::catalog::CatalogRefreshError::Network),
             );
             "chatgpt_models_timeout"
         })?
         .map_err(|_| {
             crate::provider_catalog_live::record_inventory_error(
                 &refresh_ticket,
-                Some(codewhale_config::catalog::CatalogRefreshError::Network),
+                Some(coding_assistant_config::catalog::CatalogRefreshError::Network),
             );
             "chatgpt_models_unavailable"
         })?;
     if available.iter().any(|model| {
-        !codewhale_runtime::catalog_cache::valid_catalog_model_id(&model.id)
+        !coding_assistant_runtime::catalog_cache::valid_catalog_model_id(&model.id)
             || model
                 .display_name
                 .as_ref()
@@ -122,7 +122,7 @@ pub async fn update_from_chatgpt(config: &Config) -> Result<CodexModelRoster, &'
     }) {
         crate::provider_catalog_live::record_inventory_error(
             &refresh_ticket,
-            Some(codewhale_config::catalog::CatalogRefreshError::InvalidResponse),
+            Some(coding_assistant_config::catalog::CatalogRefreshError::InvalidResponse),
         );
         return Err("chatgpt_models_invalid_response");
     }
@@ -165,7 +165,7 @@ pub async fn update_from_chatgpt(config: &Config) -> Result<CodexModelRoster, &'
             identity.key.as_str(),
             &config.base_url_for_route(&identity),
             || {
-                codewhale_config::persistence::atomic_write(&path, &encoded)
+                coding_assistant_config::persistence::atomic_write(&path, &encoded)
                     .map_err(|_| "cache_write_failed")?;
                 invalidate_roster_cache();
                 Ok(load_snapshot(&path, Utc::now()))
@@ -180,7 +180,7 @@ pub async fn update_from_chatgpt(config: &Config) -> Result<CodexModelRoster, &'
         result
             .as_ref()
             .err()
-            .map(|_| codewhale_config::catalog::CatalogRefreshError::Network),
+            .map(|_| coding_assistant_config::catalog::CatalogRefreshError::Network),
     );
     if let Ok(ref roster) = result {
         let missing_context_windows: Vec<&str> = roster
@@ -245,17 +245,17 @@ pub fn spawn_refresh_if_stale(config: &Config) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::codex_model_roster::install_test_chatgpt_roster;
+    use coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster;
 
     #[test]
     fn own_roster_follows_selected_registration_and_disappears_after_sign_out() {
         let _env = crate::test_support::lock_test_env();
         let directory = tempfile::tempdir().unwrap();
         let directory_path = directory.path().canonicalize().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &directory_path);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &directory_path);
         let mut account_a = Config::default();
         account_a.provider = Some(ProviderKind::Deepseek.as_str().to_string());
-        codewhale_runtime::oauth::install_test_chatgpt_registration_for(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration_for(
             &mut account_a,
             "account-a",
             "oaiapp_workspace_a",
@@ -279,7 +279,7 @@ mod tests {
                 efforts: Vec::new(),
             }],
         };
-        codewhale_config::persistence::atomic_write(
+        coding_assistant_config::persistence::atomic_write(
             &legacy_path,
             &serde_json::to_vec(&legacy).unwrap(),
         )
@@ -312,7 +312,7 @@ mod tests {
         assert!(legacy_path.exists());
 
         let mut account_b = Config::default();
-        codewhale_runtime::oauth::install_test_chatgpt_registration_for(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration_for(
             &mut account_b,
             "account-b",
             "oaiapp_workspace_a",
@@ -331,7 +331,7 @@ mod tests {
         );
 
         let mut workspace_b = Config::default();
-        codewhale_runtime::oauth::install_test_chatgpt_registration_for(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration_for(
             &mut workspace_b,
             "account-a",
             "oaiapp_workspace_b",
@@ -345,13 +345,13 @@ mod tests {
             .as_ref()
             .unwrap()
             .clone();
-        let path = codewhale_config::chatgpt_oauth_generation_path(&generation).unwrap();
+        let path = coding_assistant_config::chatgpt_oauth_generation_path(&generation).unwrap();
         std::fs::remove_file(path).unwrap();
         assert!(model_roster_for(&account_a).models.is_empty());
         assert!(path_a.exists());
         assert_eq!(model_roster_for(&account_b).model_ids(), ["b-only"]);
         assert!(roster_needs_refresh(&model_roster_for(&account_b)));
-        codewhale_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
+        coding_assistant_runtime::codex_model_roster::install_test_chatgpt_roster_with_metadata(
             &account_b,
             vec![CodexModelMetadata {
                 id: "gpt-6.2-sol".to_string(),

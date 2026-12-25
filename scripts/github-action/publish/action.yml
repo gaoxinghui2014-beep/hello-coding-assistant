@@ -1,5 +1,5 @@
-name: Publish Codewhale review
-description: Validate and publish a completed Codewhale findings artifact in a separate job without model credentials.
+name: Publish Coding Assistant review
+description: Validate and publish a completed Coding Assistant findings artifact in a separate job without model credentials.
 inputs:
   findings:
     description: Path to findings.json from this workflow run and attempt.
@@ -11,12 +11,12 @@ inputs:
     description: PR number for workflow_dispatch; pull_request events use the event snapshot.
   trigger-phrase:
     description: Same bot mention as the analysis job.
-    default: '@codewhale'
+    default: '@coding-assistant'
   allow-forks:
     description: Same trusted-event fork policy as the analysis job.
     default: 'false'
   reviewer-login:
-    description: Exact GitHub login used by github-token; only this author's Codewhale markers deduplicate reviews.
+    description: Exact GitHub login used by github-token; only this author's Coding Assistant markers deduplicate reviews.
     default: github-actions[bot]
 outputs:
   outcome:

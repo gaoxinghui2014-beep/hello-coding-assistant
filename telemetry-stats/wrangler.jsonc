@@ -1,13 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "codewhale-telemetry-stats",
+  "name": "coding-assistant-telemetry-stats",
   "main": "src/index.ts",
   "compatibility_date": "2025-04-01",
   "workers_dev": false,
   "preview_urls": false,
 
   "routes": [
-    { "pattern": "telemetry-stats.codewhale.net", "custom_domain": true }
+    { "pattern": "telemetry-stats.coding-assistant.net", "custom_domain": true }
   ],
 
   "assets": {
@@ -23,7 +23,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "codewhale-telemetry-stats",
+      "database_name": "coding-assistant-telemetry-stats",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }

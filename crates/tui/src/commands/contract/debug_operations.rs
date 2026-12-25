@@ -7,8 +7,8 @@ use super::SharedCommandHost;
 use crate::tui::app::App;
 use crate::tui::app::StatusToastLevel;
 use crate::tui::history::HistoryCell;
-use codewhale_command_contract::facets::*;
-use codewhale_dependencies::{ExternalTool, Git};
+use coding_assistant_command_contract::facets::*;
+use coding_assistant_dependencies::{ExternalTool, Git};
 use std::path::PathBuf;
 
 pub(super) struct DebugOperationsAdapter<'a> {
@@ -19,7 +19,7 @@ impl CommandDebugReceiptsContext for DebugOperationsAdapter<'_> {
     fn receipt(&self, turn: Option<&str>) -> Result<Receipt, DebugReceiptError> {
         let app = self.host.app.borrow();
         let approvals = match app.current_session_id.as_deref() {
-            Some(id) => codewhale_engine::approval_log::ApprovalReceiptStore::default_location()
+            Some(id) => coding_assistant_engine::approval_log::ApprovalReceiptStore::default_location()
                 .and_then(|store| store.load(id))
                 .map_err(|error| DebugReceiptError::ApprovalLog(error.to_string()))?,
             None => Vec::new(),
@@ -36,7 +36,7 @@ impl CommandDebugReceiptsContext for DebugOperationsAdapter<'_> {
             started_at: Some(app.session_started_at),
             updated_at: None,
         };
-        let receipt = codewhale_engine::receipts::session_receipt(
+        let receipt = coding_assistant_engine::receipts::session_receipt(
             source,
             &app.api_messages,
             &approvals,
@@ -44,12 +44,12 @@ impl CommandDebugReceiptsContext for DebugOperationsAdapter<'_> {
             turn,
         )
         .map_err(|error| DebugReceiptError::Build(error.to_string()))?;
-        let usage = codewhale_engine::receipts::session_usage(
+        let usage = coding_assistant_engine::receipts::session_usage(
             &super::debug_diagnostics::cost_projection(&app),
             &app.session.accounted_usage_sources,
             u64::from(app.session.displayed_total_tokens()),
         );
-        Ok(codewhale_engine::receipts::with_usage(receipt, usage))
+        Ok(coding_assistant_engine::receipts::with_usage(receipt, usage))
     }
 }
 
@@ -58,7 +58,7 @@ impl CommandDebugChangeContext for DebugOperationsAdapter<'_> {
         let app = self.host.app.borrow();
         DebugChangeProjection {
             changelog: crate::whats_new::BUNDLED_CHANGELOG,
-            is_english: app.ui_locale == codewhale_localization::Locale::En,
+            is_english: app.ui_locale == coding_assistant_localization::Locale::En,
             translation_available: !app.offline_mode && !app.onboarding_needs_api_key,
             translation_target: app.ui_locale.translation_target_name(),
         }
@@ -130,7 +130,7 @@ fn session_diff(app: &App) -> std::io::Result<Option<DebugDiffObservation>> {
     let Some(session_id) = app.current_session_id.as_deref() else {
         return Ok(None);
     };
-    let Some(repo) = codewhale_snapshot::SnapshotRepo::open_existing(&app.workspace)? else {
+    let Some(repo) = coding_assistant_snapshot::SnapshotRepo::open_existing(&app.workspace)? else {
         return Ok(None);
     };
     // Newest first, so the session's first restore point is the last match.
@@ -177,7 +177,7 @@ fn workspace_git_diff(workspace: &std::path::Path) -> DebugDiffObservation {
     let patch = git(&["diff", "--no-color"]);
     match (names, stat, patch) {
         (Ok(names), Ok(stat), Ok(patch)) => {
-            let (patch, patch_truncated) = codewhale_snapshot::repo::truncate_at_char_boundary(
+            let (patch, patch_truncated) = coding_assistant_snapshot::repo::truncate_at_char_boundary(
                 &String::from_utf8_lossy(&patch.stdout),
                 MAX_DIFF_PATCH_BYTES,
             );
@@ -240,7 +240,7 @@ pub(in crate::commands) struct SnapshotOwner {
 }
 
 impl SnapshotOwner {
-    fn owns(&self, snapshot: &codewhale_snapshot::Snapshot) -> bool {
+    fn owns(&self, snapshot: &coding_assistant_snapshot::Snapshot) -> bool {
         snapshot.session_id.as_deref() == Some(self.session_id.as_str())
             && self.until.is_none_or(|until| snapshot.timestamp <= until)
     }
@@ -256,12 +256,12 @@ impl SnapshotOwner {
 /// means fewer restorable steps, never someone else's.
 fn snapshot_owners_from(
     session_id: Option<String>,
-    current_metadata: Option<codewhale_engine::session_manager::SessionMetadata>,
+    current_metadata: Option<coding_assistant_engine::session_manager::SessionMetadata>,
 ) -> Vec<SnapshotOwner> {
     let Some(current) = session_id else {
         return Vec::new();
     };
-    let manager = codewhale_engine::session_manager::SessionManager::default_location().ok();
+    let manager = coding_assistant_engine::session_manager::SessionManager::default_location().ok();
     let load = |id: &str| {
         manager
             .as_ref()
@@ -300,9 +300,9 @@ fn snapshot_owners_from(
 pub(crate) struct UndoRangeInput {
     workspace: PathBuf,
     session_id: Option<String>,
-    metadata: Option<codewhale_engine::session_manager::SessionMetadata>,
+    metadata: Option<coding_assistant_engine::session_manager::SessionMetadata>,
     requests: Vec<Option<String>>,
-    messages: std::sync::Arc<Vec<codewhale_models::Message>>,
+    messages: std::sync::Arc<Vec<coding_assistant_models::Message>>,
     boundaries: Vec<usize>,
     first_request: usize,
     delegated_writes: std::collections::BTreeMap<u64, Vec<String>>,
@@ -310,7 +310,7 @@ pub(crate) struct UndoRangeInput {
 
 pub(crate) struct UndoRangePlan {
     workspace: PathBuf,
-    turns: Vec<codewhale_engine::runtime_threads::manager::DroppedTurnSnapshots>,
+    turns: Vec<coding_assistant_engine::runtime_threads::manager::DroppedTurnSnapshots>,
     pub(crate) undone_turn_seqs: Vec<u64>,
 }
 
@@ -336,7 +336,7 @@ pub(crate) fn undo_range_input(app: &App, cut: usize) -> anyhow::Result<UndoRang
         .iter()
         .map(|index| {
             let message = &app.api_messages[*index];
-            let metadata = codewhale_models::turn_classify::turn_metadata_text(message)
+            let metadata = coding_assistant_models::turn_classify::turn_metadata_text(message)
                 .map(|(index, _)| index);
             let mut content = message
                 .content
@@ -344,7 +344,7 @@ pub(crate) fn undo_range_input(app: &App, cut: usize) -> anyhow::Result<UndoRang
                 .enumerate()
                 .filter(|(index, _)| Some(*index) != metadata);
             match (content.next(), content.next()) {
-                (Some((_, codewhale_models::ContentBlock::Text { text, .. })), None) => {
+                (Some((_, coding_assistant_models::ContentBlock::Text { text, .. })), None) => {
                     Some(text.clone())
                 }
                 _ => None,
@@ -374,10 +374,10 @@ pub(crate) fn undo_range_input(app: &App, cut: usize) -> anyhow::Result<UndoRang
 }
 
 pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRangePlan> {
-    use codewhale_engine::core::turn::{parse_snapshot_label, snapshot_label_prompt_snippet};
-    use codewhale_engine::tools::spec::ToolSpec;
-    use codewhale_models::{ContentBlock, ToolCallKey};
-    use codewhale_snapshot::{WorkspaceSnapshotKind, WorkspaceSnapshotRef};
+    use coding_assistant_engine::core::turn::{parse_snapshot_label, snapshot_label_prompt_snippet};
+    use coding_assistant_engine::tools::spec::ToolSpec;
+    use coding_assistant_models::{ContentBlock, ToolCallKey};
+    use coding_assistant_snapshot::{WorkspaceSnapshotKind, WorkspaceSnapshotRef};
     let owners = snapshot_owners_from(input.session_id, input.metadata);
     let mut repo = None;
     let mut snapshots = Vec::new();
@@ -412,7 +412,7 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
             });
         if !has_tools {
             turns.push(
-                codewhale_engine::runtime_threads::manager::DroppedTurnSnapshots {
+                coding_assistant_engine::runtime_threads::manager::DroppedTurnSnapshots {
                     turn_id: format!("conversation-{}", boundaries[turn_index]),
                     may_change_files: false,
                     snapshots: Vec::new(),
@@ -443,16 +443,16 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
                     );
                     all_readonly &= match name.as_str() {
                         "read" => {
-                            codewhale_engine::tools::file_tool::ReadTool.is_read_only_for(input)
+                            coding_assistant_engine::tools::file_tool::ReadTool.is_read_only_for(input)
                         }
                         "read_file" => {
-                            codewhale_engine::tools::file::ReadFileTool.is_read_only_for(input)
+                            coding_assistant_engine::tools::file::ReadFileTool.is_read_only_for(input)
                         }
                         "list_dir" => {
-                            codewhale_engine::tools::file::ListDirTool.is_read_only_for(input)
+                            coding_assistant_engine::tools::file::ListDirTool.is_read_only_for(input)
                         }
                         "File" => matches!(
-                            codewhale_execpolicy::canonical_action::canonical_action_alias(
+                            coding_assistant_execpolicy::canonical_action::canonical_action_alias(
                                 name, input
                             ),
                             "read_file" | "list_dir" | "file_search" | "grep_files"
@@ -460,7 +460,7 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
                         _ => false,
                     };
                     let writes =
-                        codewhale_engine::core::engine::file_write_tool_target_paths(name, input);
+                        coding_assistant_engine::core::engine::file_write_tool_target_paths(name, input);
                     declared_writes.extend(writes.iter().flatten().cloned());
                     calls.insert(id, writes);
                 }
@@ -487,7 +487,7 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
         }
         if all_readonly && !calls.is_empty() && completed.len() == calls.len() {
             turns.push(
-                codewhale_engine::runtime_threads::manager::DroppedTurnSnapshots {
+                coding_assistant_engine::runtime_threads::manager::DroppedTurnSnapshots {
                     turn_id: format!("read-only-{}", boundaries[turn_index]),
                     may_change_files: false,
                     snapshots: Vec::new(),
@@ -504,10 +504,10 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
         );
         if repo.is_none() {
             anyhow::ensure!(
-                codewhale_snapshot::wait_for_pending_post_turn_snapshots(POST_TURN_SNAPSHOT_WAIT),
+                coding_assistant_snapshot::wait_for_pending_post_turn_snapshots(POST_TURN_SNAPSHOT_WAIT),
                 "A restore point is still being saved; nothing was undone. Try again when it finishes."
             );
-            let opened = codewhale_snapshot::SnapshotRepo::open_existing(&input.workspace)?
+            let opened = coding_assistant_snapshot::SnapshotRepo::open_existing(&input.workspace)?
                 .ok_or_else(|| anyhow::anyhow!("This request has no recorded file restore points; nothing was undone. Use /restore or conversation backtracking."))?;
             snapshots = opened.list(usize::MAX)?;
             repo = Some(opened);
@@ -639,7 +639,7 @@ pub(crate) fn plan_undo_range(input: UndoRangeInput) -> anyhow::Result<UndoRange
             undone_turn_seqs.push(seq);
         }
         turns.push(
-            codewhale_engine::runtime_threads::manager::DroppedTurnSnapshots {
+            coding_assistant_engine::runtime_threads::manager::DroppedTurnSnapshots {
                 turn_id: before.id.as_str().to_string(),
                 may_change_files: true,
                 snapshots: receipts,
@@ -665,7 +665,7 @@ pub(crate) fn restore_undo_range(plan: UndoRangePlan) -> anyhow::Result<String> 
         return Ok("Workspace files were left unchanged.".to_string());
     }
     let result =
-        codewhale_app_server::runtime_api::patch_undo_workspace_files(&plan.workspace, &plan.turns)
+        coding_assistant_app_server::runtime_api::patch_undo_workspace_files(&plan.workspace, &plan.turns)
             .map_err(|error| anyhow::anyhow!(error.message))?;
     Ok(result
         .summary

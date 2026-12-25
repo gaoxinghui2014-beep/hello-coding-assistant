@@ -11,15 +11,15 @@ use crate::runtime_threads::manager::{
 };
 use crate::tools::approval_cache::CREATOR_HUMAN_APPROVAL_KEY_PREFIX;
 use crate::tools::spec::{ToolError, ToolResult};
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_models::{MessageRequest, Tool};
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::host_services::{
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_models::{MessageRequest, Tool};
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::host_services::{
     AgentPosture, PersonVia, PluginApprover, ReviewApproval, approver_label,
 };
-use codewhale_runtime::config::BundledSkillsConfig;
+use coding_assistant_runtime::config::BundledSkillsConfig;
 use std::collections::BTreeSet;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -49,14 +49,14 @@ impl LoopFixture {
             .expect("node runtime required");
         let policy = TestPolicyGuard::extension_host(ext_host_on);
         let available = CreatorAvailabilityGuard::set(None);
-        let skills_dir = codewhale_runtime::config::owned_skills_dir().expect("owned skills dir");
-        codewhale_skills::install_system_skills(&skills_dir, &BundledSkillsConfig::default())
+        let skills_dir = coding_assistant_runtime::config::owned_skills_dir().expect("owned skills dir");
+        coding_assistant_skills::install_system_skills(&skills_dir, &BundledSkillsConfig::default())
             .expect("install system skills");
 
         let temp = tempfile::tempdir().expect("tempdir");
         let workspace = temp.path().join("ws");
         let user_plugins_dir = temp.path().join("user-plugins");
-        let workspace_plugins_dir = workspace.join(".codewhale/plugins");
+        let workspace_plugins_dir = workspace.join(".coding-assistant/plugins");
         let builtin_dir = temp.path().join("builtin-plugins");
         let state_path = temp.path().join("state/plugin-state.json");
         let ext_root = temp.path().join("ext-root");
@@ -744,8 +744,8 @@ async fn creator_full_access_loads_reads_writes_installs_and_calls_its_tool() {
         PluginApprover::Agent(agent) => {
             assert_eq!(agent.posture, AgentPosture::FullAccess);
             assert_eq!(
-                codewhale_plugins::host_services::PluginCohort::agent(&agent.workspace),
-                codewhale_plugins::host_services::PluginCohort::agent(&f.workspace)
+                coding_assistant_plugins::host_services::PluginCohort::agent(&agent.workspace),
+                coding_assistant_plugins::host_services::PluginCohort::agent(&f.workspace)
             );
             assert!(agent.thread_id.is_some());
             assert!(agent.turn_id.is_some());
@@ -1757,7 +1757,7 @@ async fn creator_auto_review_reviewer_yes_installs_and_records_the_agent_auto_re
     let pkg_dir = f.workspace.join("my-plugin");
     write_tool_package(&pkg_dir, "ar-echo");
     let (_, expected_review_hash) =
-        codewhale_plugins::install::preview_dsh(&pkg_dir).expect("preview_dsh");
+        coding_assistant_plugins::install::preview_dsh(&pkg_dir).expect("preview_dsh");
 
     let config = Config::default();
     let mock = Arc::new(MockLlmClient::new(vec![

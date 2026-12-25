@@ -7,7 +7,7 @@
 use anyhow::Result;
 use std::{borrow::Cow, collections::HashSet};
 
-use codewhale_models::{ContentBlock, Message, SystemPrompt};
+use coding_assistant_models::{ContentBlock, Message, SystemPrompt};
 
 use super::{
     compaction_checkpoint_message, is_checkpoint_for_compaction, is_orphaned_result_block,
@@ -109,16 +109,16 @@ pub fn inspect_compaction_keep(messages: &[Message]) -> CompactionKeep {
 #[must_use]
 pub fn pinned_anchors_text(workspace: Option<&std::path::Path>) -> Option<String> {
     let workspace = workspace?;
-    if !codewhale_runtime::config::is_workspace_trusted(workspace) {
+    if !coding_assistant_runtime::config::is_workspace_trusted(workspace) {
         return None;
     }
-    let primary = workspace.join(".codewhale").join("anchors.md");
-    let path = if primary.symlink_metadata().is_ok() || workspace.join(".codewhale").is_symlink() {
+    let primary = workspace.join(".coding-assistant").join("anchors.md");
+    let path = if primary.symlink_metadata().is_ok() || workspace.join(".coding-assistant").is_symlink() {
         primary
     } else {
         workspace.join(".deepseek").join("anchors.md")
     };
-    codewhale_util::fs_confined::read_to_string(workspace, &path)
+    coding_assistant_util::fs_confined::read_to_string(workspace, &path)
         .ok()
         .map(|contents| contents.trim().to_string())
         .filter(|contents| !contents.is_empty())
@@ -126,7 +126,7 @@ pub fn pinned_anchors_text(workspace: Option<&std::path::Path>) -> Option<String
 
 fn is_plain_user_text(message: &Message) -> bool {
     !is_checkpoint_for_compaction(message)
-        && !codewhale_models::turn_classify::is_runtime_owned_user_message(message)
+        && !coding_assistant_models::turn_classify::is_runtime_owned_user_message(message)
         && user_text_of(message).is_some()
 }
 
@@ -345,7 +345,7 @@ fn bound_last_round(mut round: Vec<Message>) -> Vec<Message> {
     round
 }
 
-fn tool_result_ids(message: &Message) -> Vec<(codewhale_models::ToolCallKey<'_>, &str)> {
+fn tool_result_ids(message: &Message) -> Vec<(coding_assistant_models::ToolCallKey<'_>, &str)> {
     message
         .content
         .iter()
@@ -358,7 +358,7 @@ fn tool_result_ids(message: &Message) -> Vec<(codewhale_models::ToolCallKey<'_>,
         .collect()
 }
 
-fn has_tool_result_id(message: &Message, id: &(codewhale_models::ToolCallKey<'_>, &str)) -> bool {
+fn has_tool_result_id(message: &Message, id: &(coding_assistant_models::ToolCallKey<'_>, &str)) -> bool {
     if id.0.as_str().trim().is_empty() {
         return false;
     }
@@ -370,7 +370,7 @@ fn has_tool_result_id(message: &Message, id: &(codewhale_models::ToolCallKey<'_>
     })
 }
 
-fn tool_use_ids(message: &Message) -> Vec<(codewhale_models::ToolCallKey<'_>, &str)> {
+fn tool_use_ids(message: &Message) -> Vec<(coding_assistant_models::ToolCallKey<'_>, &str)> {
     message
         .content
         .iter()
@@ -381,7 +381,7 @@ fn tool_use_ids(message: &Message) -> Vec<(codewhale_models::ToolCallKey<'_>, &s
         .collect()
 }
 
-fn has_tool_use_id(message: &Message, id: &(codewhale_models::ToolCallKey<'_>, &str)) -> bool {
+fn has_tool_use_id(message: &Message, id: &(coding_assistant_models::ToolCallKey<'_>, &str)) -> bool {
     if id.0.as_str().trim().is_empty() {
         return false;
     }
@@ -393,12 +393,12 @@ fn has_tool_use_id(message: &Message, id: &(codewhale_models::ToolCallKey<'_>, &
     })
 }
 
-fn tool_call_identity_label(id: &(codewhale_models::ToolCallKey<'_>, &str)) -> String {
+fn tool_call_identity_label(id: &(coding_assistant_models::ToolCallKey<'_>, &str)) -> String {
     match id.0 {
-        codewhale_models::ToolCallKey::Execution(execution_id) => {
+        coding_assistant_models::ToolCallKey::Execution(execution_id) => {
             format!("execution {execution_id} (provider call {})", id.1)
         }
-        codewhale_models::ToolCallKey::LegacyProvider(provider_id) => provider_id.to_string(),
+        coding_assistant_models::ToolCallKey::LegacyProvider(provider_id) => provider_id.to_string(),
     }
 }
 
@@ -587,10 +587,10 @@ pub(super) fn build_replacement_history(
 mod tests {
     use super::*;
     use crate::compaction::compaction_checkpoint_message;
-    use codewhale_models::turn_classify::{
+    use coding_assistant_models::turn_classify::{
         COMPACTION_SUMMARY_MARKER, LEGACY_V2_COMPACTION_SUMMARY_MARKER,
     };
-    use codewhale_models::{ContentBlock, Role};
+    use coding_assistant_models::{ContentBlock, Role};
     use serde_json::json;
 
     #[test]
@@ -643,7 +643,7 @@ mod tests {
         let _lock = lock_test_env();
         let workspace = tempfile::tempdir().unwrap();
         let config = tempfile::tempdir().unwrap();
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", config.path().join("config.toml"));
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", config.path().join("config.toml"));
         let legacy = workspace.path().join(".deepseek");
         std::fs::create_dir(&legacy).unwrap();
         std::fs::write(legacy.join("anchors.md"), " legacy anchor \n").unwrap();
@@ -651,15 +651,15 @@ mod tests {
         assert_eq!(pinned_anchors_text(None), None);
         assert_eq!(pinned_anchors_text(Some(workspace.path())), None);
 
-        codewhale_runtime::config::save_workspace_trust(workspace.path()).unwrap();
-        assert!(codewhale_runtime::config::is_workspace_trusted(
+        coding_assistant_runtime::config::save_workspace_trust(workspace.path()).unwrap();
+        assert!(coding_assistant_runtime::config::is_workspace_trusted(
             workspace.path()
         ));
         assert_eq!(
             pinned_anchors_text(Some(workspace.path())).as_deref(),
             Some("legacy anchor")
         );
-        let primary = workspace.path().join(".codewhale");
+        let primary = workspace.path().join(".coding-assistant");
         std::fs::create_dir(&primary).unwrap();
         std::fs::write(primary.join("anchors.md"), " primary anchor \n").unwrap();
         assert_eq!(
@@ -677,13 +677,13 @@ mod tests {
         use std::os::unix::fs::symlink;
         let _lock = lock_test_env();
         let config = tempfile::tempdir().unwrap();
-        let _config = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", config.path().join("config.toml"));
-        for directory in [".codewhale", ".deepseek"] {
+        let _config = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", config.path().join("config.toml"));
+        for directory in [".coding-assistant", ".deepseek"] {
             for linked_directory in [false, true] {
                 let workspace = tempfile::tempdir().unwrap();
                 let outside = tempfile::tempdir().unwrap();
-                codewhale_runtime::config::save_workspace_trust(workspace.path()).unwrap();
-                assert!(codewhale_runtime::config::is_workspace_trusted(
+                coding_assistant_runtime::config::save_workspace_trust(workspace.path()).unwrap();
+                assert!(coding_assistant_runtime::config::is_workspace_trusted(
                     workspace.path()
                 ));
                 let target = outside.path().join("anchors.md");
@@ -697,7 +697,7 @@ mod tests {
                 }
                 assert_eq!(pinned_anchors_text(Some(workspace.path())), None);
                 // A dangling preferred path must not select legacy content.
-                if directory == ".codewhale" {
+                if directory == ".coding-assistant" {
                     let legacy = workspace.path().join(".deepseek");
                     std::fs::create_dir(&legacy).unwrap();
                     std::fs::write(legacy.join("anchors.md"), "legacy anchor").unwrap();
@@ -1138,14 +1138,14 @@ mod tests {
         assert!(second.iter().any(|message| has_tool_use_id(
             message,
             &(
-                codewhale_models::ToolCallKey::LegacyProvider("call_1"),
+                coding_assistant_models::ToolCallKey::LegacyProvider("call_1"),
                 "call_1"
             )
         )));
         assert!(second.iter().any(|message| has_tool_result_id(
             message,
             &(
-                codewhale_models::ToolCallKey::LegacyProvider("call_1"),
+                coding_assistant_models::ToolCallKey::LegacyProvider("call_1"),
                 "call_1"
             )
         )));

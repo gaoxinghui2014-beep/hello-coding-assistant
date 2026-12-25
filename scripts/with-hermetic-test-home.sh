@@ -10,8 +10,8 @@ fi
 
 real_cargo_home=${CARGO_HOME:-${HOME}/.cargo}
 real_rustup_home=${RUSTUP_HOME:-${HOME}/.rustup}
-real_build_cache=${CODEWHALE_CACHE_ROOT:-${XDG_CACHE_HOME:-${HOME}/.cache}/codewhale}
-real_build_lock=${CODEWHALE_BUILD_LOCK_FILE:-${real_build_cache}/build.lock}
+real_build_cache=${CODING_ASSISTANT_CACHE_ROOT:-${XDG_CACHE_HOME:-${HOME}/.cache}/coding-assistant}
+real_build_lock=${CODING_ASSISTANT_BUILD_LOCK_FILE:-${real_build_cache}/build.lock}
 # Git Bash hands MSYS paths to native Windows processes, which cannot
 # resolve them. `-m` keeps forward slashes, so MSYS tools still work.
 if command -v cygpath >/dev/null 2>&1; then
@@ -32,7 +32,7 @@ toolchain_bin=${rustc_bin_norm%/*}
 
 test_parent=${TMPDIR:-/tmp}
 while [ "${test_parent%/}" != "$test_parent" ]; do test_parent=${test_parent%/}; done
-test_home_root=$(mktemp -d "$test_parent/codewhale-test-home.XXXXXX")
+test_home_root=$(mktemp -d "$test_parent/coding-assistant-test-home.XXXXXX")
 test_home_root_raw=$test_home_root
 if command -v cygpath >/dev/null 2>&1; then
   test_home_root=$(cygpath -m "$test_home_root")
@@ -45,7 +45,7 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-mkdir -p "$test_home_root/home/.codewhale" "$test_home_root/xdg"
+mkdir -p "$test_home_root/home/.coding-assistant" "$test_home_root/xdg"
 # Windows tools and known-folder resolvers (e.g. sccache / directories crate)
 # expand %USERPROFILE%\AppData\Roaming and Local, and SHGetKnownFolderPath
 # verifies directory existence before returning success.
@@ -55,11 +55,11 @@ mkdir -p "$test_home_root/kimi-share" "$test_home_root/claude"
 
 # Use the isolated HOME default, while allowing each test to choose its own
 # home or config fixture. Canonical overrides would shadow legacy fixtures.
-unset CODEWHALE_HOME CODEWHALE_CONFIG_PATH DEEPSEEK_CONFIG_PATH DEEPSEEK_HOME
+unset CODING_ASSISTANT_HOME CODING_ASSISTANT_CONFIG_PATH DEEPSEEK_CONFIG_PATH DEEPSEEK_HOME
 
 env \
-  CODEWHALE_CACHE_ROOT="$real_build_cache" \
-  CODEWHALE_BUILD_LOCK_FILE="$real_build_lock" \
+  CODING_ASSISTANT_CACHE_ROOT="$real_build_cache" \
+  CODING_ASSISTANT_BUILD_LOCK_FILE="$real_build_lock" \
   HOME="$test_home_root/home" \
   USERPROFILE="$test_home_root/home" \
   APPDATA="$test_home_root/home/AppData/Roaming" \

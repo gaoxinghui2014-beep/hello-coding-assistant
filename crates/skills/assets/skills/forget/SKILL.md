@@ -1,6 +1,6 @@
 ---
 name: forget
-description: Help the user remove a stored fact using Codewhale's Context Lens when they ask to forget or delete a memory.
+description: Help the user remove a stored fact using Coding Assistant's Context Lens when they ask to forget or delete a memory.
 invocation: model+user
 ---
 

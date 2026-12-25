@@ -1,4 +1,4 @@
-//! Lifecycle hooks for the Codewhale TUI and Runtime API threads.
+//! Lifecycle hooks for the Coding Assistant TUI and Runtime API threads.
 //!
 //! Hooks fire in the interactive TUI (`crates/tui/src/tui/`), the engine turn
 //! loop, and Runtime API threads (`runtime_threads.rs`). Which surface fires

@@ -12,7 +12,7 @@ const SECOND = "3f2a9c1e-0000-4000-8000-000000000002";
 function counts(values: Record<string, number> = {}) { return { ...Object.fromEntries(FUNNEL_COUNTER_FIELDS.map((field) => [field, 0])), ...values }; }
 function native(event: string, at: string, id = ID) { return { install_id: id, event, surface: "tui", install_kind: "install", session_source: "interactive", received_at: at, schema_version: 4, turns_ok: 1, weight: 1 }; }
 function receipt() {
-  return { format: "codewhale-funnel-receipt-v1", source: "synthetic", coverage: { from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z", complete: true, accepted_only: true }, website_rows: [{ day: "2026-10-04", counters: counts({ install_intent: 3, install_confirmed: 2, quickstart_confirmed: 1 }), weight: 2 }], native_rows: [native("install_or_upgrade", "2026-10-02T00:00:00Z"), native("model_usage", "2026-10-03T00:00:00Z"), native("install_or_upgrade", "2026-10-30T00:00:00Z", SECOND)] };
+  return { format: "coding-assistant-funnel-receipt-v1", source: "synthetic", coverage: { from: "2026-10-01T00:00:00Z", to: "2026-11-01T00:00:00Z", complete: true, accepted_only: true }, website_rows: [{ day: "2026-10-04", counters: counts({ install_intent: 3, install_confirmed: 2, quickstart_confirmed: 1 }), weight: 2 }], native_rows: [native("install_or_upgrade", "2026-10-02T00:00:00Z"), native("model_usage", "2026-10-03T00:00:00Z"), native("install_or_upgrade", "2026-10-30T00:00:00Z", SECOND)] };
 }
 
 describe("existing-pipeline owner funnel report", () => {
@@ -102,7 +102,7 @@ describe("existing-pipeline owner funnel report", () => {
 
 function publicSnapshot() {
   const user = (login: string) => ({ id: login.toLowerCase() === "alice" ? 1 : 2, login, type: "User" });
-  return { format: "codewhale-public-contributions-v1", repository: "codewhale-hq/CodeWhale", source: "synthetic", coverage: { issues_complete: true, pulls_complete: true }, issues: [
+  return { format: "coding-assistant-public-contributions-v1", repository: "coding-assistant-hq/CodingAssistant", source: "synthetic", coverage: { issues_complete: true, pulls_complete: true }, issues: [
     { number: 1, created_at: "2026-10-01T00:00:00Z", user: user("Alice") },
     { number: 2, created_at: "2026-10-04T00:00:00Z", user: user("alice") },
     { number: 3, created_at: "2026-10-05T00:00:00Z", user: user("Bob"), pull_request: {} },

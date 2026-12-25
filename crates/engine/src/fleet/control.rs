@@ -1,6 +1,6 @@
 //! Shared Fleet control-plane surface (#1888, #4022).
 //!
-//! `codewhale fleet …` and the `/fleet …` slash command (and therefore its
+//! `coding-assistant fleet …` and the `/fleet …` slash command (and therefore its
 //! hotbar action) run the *same* verbs against the *same* durable ledger and
 //! render the *same* [`ControlReceipt`]. Nothing here formats twice: the CLI's
 //! `print_status` / `print_inspection` delegate to the renderers below.
@@ -11,13 +11,13 @@
 
 use std::path::{Path, PathBuf};
 
-use codewhale_lane::control::{
+use coding_assistant_lane::control::{
     Availability, ControlContext, ControlDomain, ControlFailure, ControlFailureKind,
     ControlOperation, ControlReceipt, ControlSurface, DEFAULT_RUN_LIST_LIMIT, Known, RunListPage,
     RunRouteDto, RunSummaryDto, RunUsageDto, UnknownReason, parse_target, redact_path,
     sanitize_label, sanitize_line,
 };
-use codewhale_protocol::fleet::{
+use coding_assistant_protocol::fleet::{
     FleetArtifactKind, FleetReceipt, FleetRun, FleetRunId, FleetRunStatus, FleetWorkerEventPayload,
     FleetWorkerStatus,
 };
@@ -34,7 +34,7 @@ pub const MAX_INSPECTION_ARTIFACT_ROWS: usize = 24;
 /// The durable Fleet ledger for `workspace`, without creating it.
 #[must_use]
 pub fn fleet_ledger_path(workspace: &Path) -> PathBuf {
-    workspace.join(".codewhale").join("fleet.jsonl")
+    workspace.join(".coding-assistant").join("fleet.jsonl")
 }
 
 /// Read-only availability probe for the Fleet domain.
@@ -207,7 +207,7 @@ pub fn status_lines(status: &FleetStatusSnapshot) -> Vec<String> {
     lines
 }
 
-/// Compatibility renderer shared by `codewhale fleet status` and `/fleet status`.
+/// Compatibility renderer shared by `coding-assistant fleet status` and `/fleet status`.
 ///
 /// The invocation names are public Fleet wording; the returned detail stays in
 /// the durable Fleet receipt spelling by way of [`status_lines`].
@@ -364,7 +364,7 @@ pub fn render_inspection(inspection: &FleetWorkerInspection) -> String {
     inspection_lines(inspection).join("\n")
 }
 
-/// Artifact listing lines for `codewhale fleet artifacts`.
+/// Artifact listing lines for `coding-assistant fleet artifacts`.
 #[must_use]
 pub fn artifact_lines(inspection: &FleetWorkerInspection) -> Vec<String> {
     if inspection.artifacts.is_empty() {
@@ -522,7 +522,7 @@ fn instant_of(value: &Known<String>) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 // ---------------------------------------------------------------------------
-// Executor — the one code path behind `codewhale fleet …` and `/fleet …`
+// Executor — the one code path behind `coding-assistant fleet …` and `/fleet …`
 // ---------------------------------------------------------------------------
 
 /// Run a Fleet control verb against the durable workspace ledger, using a
@@ -783,7 +783,7 @@ pub fn execute_fleet_control_with(
             descriptor,
             surface,
             Availability::Unavailable {
-                reason: codewhale_lane::UnavailableReason::SurfaceNotSupported,
+                reason: coding_assistant_lane::UnavailableReason::SurfaceNotSupported,
                 hint: sanitize_line(descriptor.cli_invocation),
             },
         ),
@@ -805,9 +805,9 @@ pub fn execute_project_context_command(
         None | Some("list") => {
             let notes = store.list_notes().map_err(|err| err.to_string())?;
             if notes.is_empty() {
-                return Ok("No shared project context notes in .codewhale/context/.".to_string());
+                return Ok("No shared project context notes in .coding-assistant/context/.".to_string());
             }
-            let mut lines = vec!["Shared project context (.codewhale/context/):".to_string()];
+            let mut lines = vec!["Shared project context (.coding-assistant/context/):".to_string()];
             for note in notes {
                 lines.push(format!("  {} ({} bytes)", note.name, note.size_bytes));
             }
@@ -836,10 +836,10 @@ pub fn execute_project_board_command(
             let tasks = store.list_tasks().map_err(|err| err.to_string())?;
             if tasks.is_empty() {
                 return Ok(
-                    "Project task board is empty (.codewhale/context/board.json).".to_string(),
+                    "Project task board is empty (.coding-assistant/context/board.json).".to_string(),
                 );
             }
-            let mut lines = vec!["Project task board (.codewhale/context/board.json):".to_string()];
+            let mut lines = vec!["Project task board (.coding-assistant/context/board.json):".to_string()];
             for task in tasks {
                 let owner = task
                     .owner
@@ -900,8 +900,8 @@ pub fn execute_project_board_command(
 mod tests {
     use super::*;
     use crate::fleet::ledger::FleetLedger;
-    use codewhale_lane::{ControlAuthority, LifecycleOutcome, PersistenceScope, UnavailableReason};
-    use codewhale_protocol::fleet::{FleetResolvedRoute, FleetTaskResult};
+    use coding_assistant_lane::{ControlAuthority, LifecycleOutcome, PersistenceScope, UnavailableReason};
+    use coding_assistant_protocol::fleet::{FleetResolvedRoute, FleetTaskResult};
     use std::collections::BTreeMap;
 
     fn run(id: &str) -> FleetRun {
@@ -1057,8 +1057,8 @@ mod tests {
         );
     }
 
-    fn output(kind: FleetArtifactKind, path: &str) -> codewhale_protocol::fleet::FleetArtifactRef {
-        codewhale_protocol::fleet::FleetArtifactRef {
+    fn output(kind: FleetArtifactKind, path: &str) -> coding_assistant_protocol::fleet::FleetArtifactRef {
+        coding_assistant_protocol::fleet::FleetArtifactRef {
             kind,
             path: path.into(),
             checksum: None,
@@ -1091,7 +1091,7 @@ mod tests {
 
     #[test]
     fn result_filenames_come_from_the_attempt_outcome_when_recorded() {
-        use codewhale_protocol::fleet::{FleetCompletion, FleetOutcome, FleetVerification};
+        use coding_assistant_protocol::fleet::{FleetCompletion, FleetOutcome, FleetVerification};
         let mut receipt = receipt_with_route("r");
         receipt
             .artifacts
@@ -1125,7 +1125,7 @@ mod tests {
     #[test]
     fn fleet_status_shows_five_latest_matching_results_in_time_order() {
         use crate::fleet::ledger::FleetTaskLedgerStatus;
-        use codewhale_protocol::fleet::FleetInboxEntry;
+        use coding_assistant_protocol::fleet::FleetInboxEntry;
         let dir = tempfile::tempdir().unwrap();
         let ledger = FleetLedger::open(dir.path()).unwrap();
         let run = run("demo");
@@ -1205,7 +1205,7 @@ mod tests {
         FleetManager::open(dir.path()).unwrap();
         assert_eq!(
             ControlOperation::FleetStatus.descriptor().cli_invocation,
-            "codewhale fleet status",
+            "coding-assistant fleet status",
             "fleet remains the canonical public command"
         );
         let mut rendered = std::collections::BTreeSet::new();
@@ -1283,7 +1283,7 @@ mod tests {
                 receipt
                     .availability
                     .hint()
-                    .is_some_and(|hint| hint.contains("codewhale fleet restart"))
+                    .is_some_and(|hint| hint.contains("coding-assistant fleet restart"))
             );
         }
     }

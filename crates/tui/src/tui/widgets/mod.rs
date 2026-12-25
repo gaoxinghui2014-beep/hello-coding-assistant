@@ -23,17 +23,17 @@ use crate::tui::color_compat::ascii_safe_enabled;
 use crate::tui::history::{GenericToolCell, HistoryCell, ToolCell, ToolRun, ToolStatus};
 use crate::tui::underwater::ShellPhase;
 #[cfg(test)]
-use codewhale_config::ProviderKind;
-use codewhale_engine::core::authority::{RiskLevel, ToolCategory};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::core::authority::{RiskLevel, ToolCategory};
 #[cfg(test)]
-use codewhale_engine::provider_lake::all_catalog_models_for_provider;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_ratatui::{decision_wrapped_rows as measure_wrapped_rows, visible_text};
-use codewhale_tui_kit::menu_style;
-use codewhale_tui_kit::scrolling::TranscriptLineMeta;
-use codewhale_tui_kit::ui_text::grapheme_display_width;
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_engine::provider_lake::all_catalog_models_for_provider;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_ratatui::{decision_wrapped_rows as measure_wrapped_rows, visible_text};
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_tui_kit::scrolling::TranscriptLineMeta;
+use coding_assistant_tui_kit::ui_text::grapheme_display_width;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -53,8 +53,8 @@ pub struct ChatWidget {
     /// intentionally outside transcript hit-testing.
     transcript_area: Rect,
     lines: Vec<Line<'static>>,
-    line_links: Vec<Vec<codewhale_tui_kit::osc8::LineLink>>,
-    scrollbar: Option<codewhale_ratatui::TranscriptScrollFacts>,
+    line_links: Vec<Vec<coding_assistant_tui_kit::osc8::LineLink>>,
+    scrollbar: Option<coding_assistant_ratatui::TranscriptScrollFacts>,
     jump_to_latest_button: Option<Rect>,
     background: Color,
     ocean_column: Option<crate::tui::ocean::OceanColumn>,
@@ -127,7 +127,7 @@ impl ChatWidget {
         // The ordinary shell inherits its host/theme surface. Underwater life
         // is earned by the underwater theme, never painted over a user's
         // terminal simply because the app happens to be active.
-        let underwater_atmosphere = app.theme_id == codewhale_palette::ThemeId::Underwater;
+        let underwater_atmosphere = app.theme_id == coding_assistant_palette::ThemeId::Underwater;
         let ocean_ramp = underwater_atmosphere
             .then(|| crate::tui::ocean::OceanRamp::for_theme(&app.ui_theme))
             .flatten();
@@ -245,7 +245,7 @@ impl ChatWidget {
             app.viewport.jump_to_latest_button_area = None;
             app.viewport.pinned_prompt_area = None;
             app.viewport.pinned_prompt_message = None;
-            let ocean_protected = codewhale_ratatui::ocean::ocean_semantic_surfaces(
+            let ocean_protected = coding_assistant_ratatui::ocean::ocean_semantic_surfaces(
                 &lines,
                 content_area,
                 grapheme_display_width,
@@ -780,7 +780,7 @@ impl ChatWidget {
         app.viewport.last_transcript_padding_top = 0;
 
         let scrollbar = (total_lines > visible_lines && transcript_area.width > 1).then_some(
-            codewhale_ratatui::TranscriptScrollFacts {
+            coding_assistant_ratatui::TranscriptScrollFacts {
                 top,
                 visible: visible_lines,
                 total: total_lines,
@@ -788,13 +788,13 @@ impl ChatWidget {
         );
         let jump_to_latest_button =
             if app.use_mouse_capture && !app.viewport.transcript_scroll.is_at_tail() {
-                codewhale_ratatui::transcript_jump_rect(transcript_area, scrollbar.is_some())
+                coding_assistant_ratatui::transcript_jump_rect(transcript_area, scrollbar.is_some())
             } else {
                 None
             };
         app.viewport.jump_to_latest_button_area = jump_to_latest_button;
 
-        let ocean_protected = codewhale_ratatui::ocean::ocean_semantic_surfaces(
+        let ocean_protected = coding_assistant_ratatui::ocean::ocean_semantic_surfaces(
             &lines,
             content_area,
             grapheme_display_width,
@@ -888,7 +888,7 @@ fn receipt_is_settling(receipt_order: usize, elapsed_ms: u128) -> bool {
     elapsed_ms < delay + 140
 }
 
-fn tool_run_summary_cell(run: &ToolRun, locale: codewhale_localization::Locale) -> HistoryCell {
+fn tool_run_summary_cell(run: &ToolRun, locale: coding_assistant_localization::Locale) -> HistoryCell {
     HistoryCell::Tool(ToolCell::Generic(GenericToolCell {
         name: "activity_group".to_string(),
         status: ToolStatus::Success,
@@ -903,15 +903,15 @@ fn tool_run_summary_cell(run: &ToolRun, locale: codewhale_localization::Locale) 
 
 fn turn_fold_summary_cell(
     turn: &crate::tui::history::TurnFold,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) -> HistoryCell {
     let changes = crate::tui::history::turn_fold_changes_in(turn, locale, ascii_safe_enabled())
         .map(|changes| {
             format!(
                 "{changes} \u{00B7} {}",
-                codewhale_localization::tr(
+                coding_assistant_localization::tr(
                     locale,
-                    codewhale_localization::MessageId::TurnReviewChanges
+                    coding_assistant_localization::MessageId::TurnReviewChanges
                 )
             )
         });
@@ -929,7 +929,7 @@ fn turn_fold_summary_cell(
 
 fn agent_line_summary_cell(
     agent: &crate::tui::history::SubAgentCell,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
 ) -> HistoryCell {
     use crate::tui::history::SubAgentCell;
     let (tag, rest) = match agent {
@@ -937,7 +937,7 @@ fn agent_line_summary_cell(
             let mut rest = format!(" \u{00B7} {}", card.status.label_in(locale));
             if let (Some(started), Some(finished)) = (card.started_at, card.finished_at) {
                 rest.push_str(" \u{00B7} ");
-                rest.push_str(&codewhale_command_contract::elapsed::format_elapsed_ms(
+                rest.push_str(&coding_assistant_command_contract::elapsed::format_elapsed_ms(
                     finished.duration_since(started).as_millis() as u64,
                 ));
             }
@@ -951,7 +951,7 @@ fn agent_line_summary_cell(
                 rest.push_str(summary.lines().next().unwrap_or(summary));
             }
             (
-                codewhale_agent_contract::role::public_role_label(&card.agent_type),
+                coding_assistant_agent_contract::role::public_role_label(&card.agent_type),
                 rest,
             )
         }
@@ -1134,7 +1134,7 @@ fn scrolled_user_prompt_pin(
     Some((
         Line::from(vec![
             Span::styled(
-                format!("{} ", codewhale_tui_kit::glyphs::USER),
+                format!("{} ", coding_assistant_tui_kit::glyphs::USER),
                 Style::default()
                     .fg(palette::WHALE_HUMAN)
                     .add_modifier(Modifier::BOLD),
@@ -1146,8 +1146,8 @@ fn scrolled_user_prompt_pin(
 }
 
 impl ChatWidget {
-    fn viewport(&self) -> codewhale_ratatui::TranscriptViewport<'_> {
-        use codewhale_ratatui::{TranscriptViewport, TranscriptViewportStyles};
+    fn viewport(&self) -> coding_assistant_ratatui::TranscriptViewport<'_> {
+        use coding_assistant_ratatui::{TranscriptViewport, TranscriptViewportStyles};
         let background = Style::default().bg(self.background);
         TranscriptViewport {
             rows: &self.lines,
@@ -1179,7 +1179,7 @@ impl Renderable for ChatWidget {
         // The kit guarded background pass stays between content and chrome.
         self.render_underwater_field(plan.area, buf);
         plan.paint_chrome(buf);
-        let regions = codewhale_tui_kit::osc8::link_regions_for_plan(&plan, &self.line_links);
+        let regions = coding_assistant_tui_kit::osc8::link_regions_for_plan(&plan, &self.line_links);
         for region in &regions {
             let hit = Rect::new(
                 region.col_start,
@@ -1197,7 +1197,7 @@ impl Renderable for ChatWidget {
                 true,
             );
         }
-        codewhale_tui_kit::osc8::set_frame_links(regions);
+        coding_assistant_tui_kit::osc8::set_frame_links(regions);
     }
     fn desired_height(&self, _width: u16) -> u16 {
         1
@@ -1221,7 +1221,7 @@ impl ChatWidget {
                 phase_tag,
                 fingerprint,
             );
-            let facts = codewhale_ratatui::ocean::OceanPaintFacts {
+            let facts = coding_assistant_ratatui::ocean::OceanPaintFacts {
                 ground: self.background,
                 sample_top: area.y,
                 samples: &ramp,
@@ -1279,7 +1279,7 @@ fn fish_heading(previous_x: u16, current_x: u16, next_x: u16, fallback_right: bo
 }
 
 #[cfg(test)]
-const COMPOSER_PANEL_MIN_WIDTH: u16 = codewhale_ratatui::NATIVE_COMPOSER_PANEL_MIN_WIDTH;
+const COMPOSER_PANEL_MIN_WIDTH: u16 = coding_assistant_ratatui::NATIVE_COMPOSER_PANEL_MIN_WIDTH;
 
 /// Existing configuration remains host authority; all geometry is kit-owned.
 pub(crate) fn composer_enclosure_enabled(app: &App) -> bool {
@@ -1289,17 +1289,17 @@ pub(crate) fn active_composer_submit_rect(app: &App, area: Rect) -> Option<Rect>
     if !app.composer_shows_send() {
         return None;
     }
-    codewhale_ratatui::native_composer_geometry(area, composer_enclosure_enabled(app), false).submit
+    coding_assistant_ratatui::native_composer_geometry(area, composer_enclosure_enabled(app), false).submit
 }
 #[cfg(test)]
 fn enclosed_composer_panel_fits(enclosed: bool, width: u16, height: u16) -> bool {
-    codewhale_ratatui::native_composer_geometry(Rect::new(0, 0, width, height), enclosed, false)
+    coding_assistant_ratatui::native_composer_geometry(Rect::new(0, 0, width, height), enclosed, false)
         .submit
         .is_some()
 }
 #[cfg(test)]
 fn composer_inner_area(area: Rect, panel: bool) -> Rect {
-    codewhale_ratatui::native_composer_geometry(area, panel, false).inner
+    coding_assistant_ratatui::native_composer_geometry(area, panel, false).inner
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ComposerContentGeometry {
@@ -1314,18 +1314,18 @@ impl ComposerContentGeometry {
 }
 pub(crate) fn composer_content_geometry(inner: Rect, history: bool) -> ComposerContentGeometry {
     let (text_area, _prompt_inset) =
-        codewhale_ratatui::native_composer_content_geometry(inner, history);
+        coding_assistant_ratatui::native_composer_content_geometry(inner, history);
     ComposerContentGeometry {
         text_area,
         #[cfg(test)]
         prompt_inset: _prompt_inset,
     }
 }
-fn composer_native_density(density: ComposerDensity) -> codewhale_ratatui::NativeComposerDensity {
+fn composer_native_density(density: ComposerDensity) -> coding_assistant_ratatui::NativeComposerDensity {
     match density {
-        ComposerDensity::Compact => codewhale_ratatui::NativeComposerDensity::Compact,
-        ComposerDensity::Comfortable => codewhale_ratatui::NativeComposerDensity::Comfortable,
-        ComposerDensity::Spacious => codewhale_ratatui::NativeComposerDensity::Spacious,
+        ComposerDensity::Compact => coding_assistant_ratatui::NativeComposerDensity::Compact,
+        ComposerDensity::Comfortable => coding_assistant_ratatui::NativeComposerDensity::Comfortable,
+        ComposerDensity::Spacious => coding_assistant_ratatui::NativeComposerDensity::Spacious,
     }
 }
 
@@ -1421,8 +1421,8 @@ impl<'a> ComposerWidget<'a> {
     }
     /// Project host semantics, menu filtering and styles; the kit owns every
     /// row, source index, caret, viewport and pointer rectangle below them.
-    fn frame(&self, clipped: bool) -> codewhale_ratatui::NativeComposerFrame<'_> {
-        use codewhale_ratatui::{
+    fn frame(&self, clipped: bool) -> coding_assistant_ratatui::NativeComposerFrame<'_> {
+        use coding_assistant_ratatui::{
             NativeComposerFrame, NativeComposerMenu, NativeComposerMenuItem, NativeComposerStyles,
         };
         let history = self.app.is_history_search_active();
@@ -1493,7 +1493,7 @@ impl<'a> ComposerWidget<'a> {
             };
             NativeComposerMenuItem::Line(Line::from(vec![
                 Span::raw(" "),
-                Span::styled(codewhale_tui_kit::glyphs::selection_marker(selected), style),
+                Span::styled(coding_assistant_tui_kit::glyphs::selection_marker(selected), style),
                 Span::styled(" ", style),
                 Span::styled(label, style),
             ]))
@@ -1563,7 +1563,7 @@ impl<'a> ComposerWidget<'a> {
                         description: entry.description.clone(),
                         prefix: Span::styled(if entry.is_skill { "✦" } else { " " }, name_style),
                         marker: Span::styled(
-                            codewhale_tui_kit::glyphs::selection_marker(selected),
+                            coding_assistant_tui_kit::glyphs::selection_marker(selected),
                             style,
                         ),
                         name_style,
@@ -1632,7 +1632,7 @@ impl<'a> ComposerWidget<'a> {
         }
     }
 
-    pub(crate) fn plan(&self, area: Rect) -> codewhale_ratatui::NativeComposerPlan {
+    pub(crate) fn plan(&self, area: Rect) -> coding_assistant_ratatui::NativeComposerPlan {
         let frame = self.frame(false);
         let source = frame.source_plan(area);
         if source.rows.len() > frame.input_rows_budget(area)
@@ -1648,11 +1648,11 @@ impl<'a> ComposerWidget<'a> {
 
     fn paint_ocean_composer_surface(
         &self,
-        plan: &codewhale_ratatui::NativeComposerPlan,
+        plan: &coding_assistant_ratatui::NativeComposerPlan,
         buf: &mut Buffer,
     ) {
         let area = plan.area;
-        use codewhale_ratatui::color::{ColorDepth, blend, mix_oklab};
+        use coding_assistant_ratatui::color::{ColorDepth, blend, mix_oklab};
         let Some(caps) = self.app.viewport.ocean_caps else {
             return;
         };
@@ -1718,7 +1718,7 @@ impl<'a> ComposerWidget<'a> {
         &self,
         area: Rect,
         buf: &mut Buffer,
-    ) -> codewhale_ratatui::NativeComposerPlan {
+    ) -> coding_assistant_ratatui::NativeComposerPlan {
         let plan = self.plan(area.intersection(buf.area));
         plan.paint(buf);
         self.paint_ocean_composer_surface(&plan, buf);
@@ -1868,7 +1868,7 @@ impl<'a> ApprovalWidget<'a> {
             } else {
                 Style::default().fg(shortcut_color)
             };
-            let marker = codewhale_tui_kit::glyphs::selection_marker(is_selected);
+            let marker = coding_assistant_tui_kit::glyphs::selection_marker(is_selected);
             rows.push(ScopeMenuRow {
                 option: Some(option),
                 is_save_preview: false,
@@ -1897,11 +1897,11 @@ impl<'a> ApprovalWidget<'a> {
                     let pattern = preview.pattern_text();
                     let full_preview = if preview.rule_count > 1 && preview.entries.len() > 1 {
                         format!(
-                            "{pattern} (.codewhale/permissions.toml · {})",
+                            "{pattern} (.coding-assistant/permissions.toml · {})",
                             preview.summary(locale)
                         )
                     } else {
-                        format!("{pattern} (.codewhale/permissions.toml)")
+                        format!("{pattern} (.coding-assistant/permissions.toml)")
                     };
                     let wrapped = wrap_text(&full_preview, avail);
                     let continuation_pad = " ".repeat(indent.width() + arrow.width());
@@ -2143,7 +2143,7 @@ impl<'a> ApprovalWidget<'a> {
                         .add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
-                    "Ask again next time (.codewhale/permissions.toml)",
+                    "Ask again next time (.coding-assistant/permissions.toml)",
                     Style::default().fg(palette::TEXT_HINT),
                 ),
             ]));
@@ -2707,7 +2707,7 @@ fn push_detail_line(lines: &mut Vec<Line<'static>>, label: &str, value: &str) {
         Span::styled(
             format!(
                 "{} ",
-                codewhale_tui_kit::ui_text::pad_to_display_width(label, 7)
+                coding_assistant_tui_kit::ui_text::pad_to_display_width(label, 7)
             ),
             Style::default()
                 .fg(palette::WHALE_ACTION)
@@ -2977,8 +2977,8 @@ impl<'a> ElevationWidget<'a> {
 
 impl Renderable for ElevationWidget<'_> {
     fn render(&self, area: Rect, buf: &mut Buffer) {
-        use codewhale_localization::MessageId;
-        use codewhale_localization::tr;
+        use coding_assistant_localization::MessageId;
+        use coding_assistant_localization::tr;
 
         let popup_width = 70.min(area.width.saturating_sub(4));
 
@@ -3087,7 +3087,7 @@ impl Renderable for ElevationWidget<'_> {
                 Span::styled(
                     format!(
                         "{} ",
-                        codewhale_tui_kit::glyphs::selection_marker(is_selected)
+                        coding_assistant_tui_kit::glyphs::selection_marker(is_selected)
                     ),
                     style,
                 ),
@@ -3283,7 +3283,7 @@ fn apply_selection(lines: &mut [Line<'static>], top: usize, app: &App) {
             continue;
         }
 
-        line.spans = codewhale_ratatui::transcript_selected_spans_measured(
+        line.spans = coding_assistant_ratatui::transcript_selected_spans_measured(
             line,
             col_start,
             col_end,
@@ -3389,7 +3389,7 @@ pub(crate) fn apply_activity_sweep(
 }
 
 const SETTLE_FLASH_DURATION: Duration =
-    Duration::from_millis((codewhale_ratatui::tokens::MOTION_DURATION_PANEL_MS * 2.0) as u64);
+    Duration::from_millis((coding_assistant_ratatui::tokens::MOTION_DURATION_PANEL_MS * 2.0) as u64);
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_settle_flash(
@@ -3446,8 +3446,8 @@ pub(crate) fn apply_settle_flash(
         }
         let settle_spans = crate::tui::history::tool_header_settle_spans(tool, line);
         let progress = since.as_secs_f32() / SETTLE_FLASH_DURATION.as_secs_f32();
-        let strength = codewhale_ratatui::ACTIVITY_SWEEP_PEAK
-            * (1.0 - codewhale_ratatui::MotionEasing::EaseOut.apply(progress));
+        let strength = coding_assistant_ratatui::ACTIVITY_SWEEP_PEAK
+            * (1.0 - coding_assistant_ratatui::MotionEasing::EaseOut.apply(progress));
         for index in settle_spans {
             let Some(span) = line.spans.get_mut(index) else {
                 continue;
@@ -3479,7 +3479,7 @@ pub(crate) fn apply_settle_flash(
             } else {
                 ink
             };
-            let next = codewhale_ratatui::activity_sweep_ink(mapped, ground, target, strength);
+            let next = coding_assistant_ratatui::activity_sweep_ink(mapped, ground, target, strength);
             if next != mapped {
                 span.style = span.style.fg(next);
                 visible = true;
@@ -3528,22 +3528,22 @@ fn sweep_span_extent(
                     ground,
                     ui_theme.mode,
                 );
-                if codewhale_ratatui::activity_sweep_ink(
+                if coding_assistant_ratatui::activity_sweep_ink(
                     mapped_fg,
                     ground,
                     highlight,
-                    codewhale_ratatui::ACTIVITY_SWEEP_PEAK,
+                    coding_assistant_ratatui::ACTIVITY_SWEEP_PEAK,
                 ) != mapped_fg
                 {
                     sweepable = true;
                 }
-                let strength = codewhale_ratatui::activity_sweep_strength(
+                let strength = coding_assistant_ratatui::activity_sweep_strength(
                     elapsed,
                     width,
                     offset as f32 + (cells.saturating_sub(1)) as f32 / 2.0,
                 );
                 if strength > 0.0 {
-                    let next = codewhale_ratatui::activity_sweep_ink(
+                    let next = coding_assistant_ratatui::activity_sweep_ink(
                         mapped_fg, ground, highlight, strength,
                     );
                     if next != mapped_fg {
@@ -3571,7 +3571,7 @@ fn apply_selection_to_line(
     end: usize,
     style: Style,
 ) -> Vec<Span<'static>> {
-    codewhale_ratatui::transcript_selected_spans_measured(
+    coding_assistant_ratatui::transcript_selected_spans_measured(
         line,
         start,
         end,
@@ -3618,7 +3618,7 @@ fn build_empty_state_lines(app: &App, area: Rect) -> Vec<Line<'static>> {
 
 #[cfg(test)]
 fn composer_top_padding(content_lines: usize, rows_budget: usize) -> usize {
-    codewhale_ratatui::native_composer_top_padding(content_lines, rows_budget)
+    coding_assistant_ratatui::native_composer_top_padding(content_lines, rows_budget)
 }
 
 /// Placeholder text shown when the composer input is empty.
@@ -3837,7 +3837,7 @@ pub(crate) fn slash_completion_hints(
     input: &str,
     limit: usize,
     cached_skills: &[(String, String)],
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     workspace: Option<&std::path::Path>,
     api_provider: ProviderKind,
 ) -> Vec<SlashMenuEntry> {
@@ -3922,7 +3922,7 @@ pub(crate) fn slash_completion_hints_with_model_candidates(
     input: &str,
     limit: usize,
     cached_skills: &[(String, String)],
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     workspace: Option<&std::path::Path>,
     model_candidates: &[String],
 ) -> Vec<SlashMenuEntry> {
@@ -3940,10 +3940,10 @@ pub(crate) fn slash_completion_hints_for_plugins(
     input: &str,
     limit: usize,
     cached_skills: &[(String, String)],
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     workspace: Option<&std::path::Path>,
     model_candidates: &[String],
-    plugins: Option<&codewhale_plugins::PluginRegistry>,
+    plugins: Option<&coding_assistant_plugins::PluginRegistry>,
 ) -> Vec<SlashMenuEntry> {
     if !super::app::looks_like_slash_command_input(input) {
         return Vec::new();
@@ -4327,7 +4327,7 @@ fn push_command_entry(
     name: &str,
     command_key: &str,
     prefix_lower: &str,
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     user_commands: &[&commands::user_registry::UserCommandMetadata],
 ) {
     let user_command = user_commands
@@ -4431,7 +4431,7 @@ pub fn layout_input_with_scroll(
     width: usize,
     height: usize,
 ) -> (Vec<String>, usize, usize, usize) {
-    let plan = codewhale_ratatui::native_composer_source_plan(input, cursor, width, height);
+    let plan = coding_assistant_ratatui::native_composer_source_plan(input, cursor, width, height);
     (
         plan.visible.into_iter().map(|(_, text)| text).collect(),
         plan.cursor_row,
@@ -4441,8 +4441,8 @@ pub fn layout_input_with_scroll(
 }
 #[cfg(test)]
 fn cursor_row_col(input: &str, cursor: usize, width: usize) -> (usize, usize) {
-    codewhale_ratatui::native_composer_source_cursor(
-        &codewhale_ratatui::native_composer_source_rows(input, width.max(1)),
+    coding_assistant_ratatui::native_composer_source_cursor(
+        &coding_assistant_ratatui::native_composer_source_rows(input, width.max(1)),
         cursor,
     )
 }
@@ -4451,15 +4451,15 @@ fn wrap_input_lines(input: &str, width: usize) -> Vec<String> {
     if input.is_empty() {
         Vec::new()
     } else {
-        codewhale_ratatui::native_composer_source_rows(input, width.max(1))
+        coding_assistant_ratatui::native_composer_source_rows(input, width.max(1))
             .into_iter()
             .map(|(_, text)| text)
             .collect()
     }
 }
 #[cfg(test)]
-pub use codewhale_ratatui::native_composer_source_rows as wrap_input_lines_for_mouse;
-use codewhale_ratatui::native_composer_wrap_text as wrap_text;
+pub use coding_assistant_ratatui::native_composer_source_rows as wrap_input_lines_for_mouse;
+use coding_assistant_ratatui::native_composer_wrap_text as wrap_text;
 
 #[cfg(test)]
 mod tests {
@@ -4486,11 +4486,11 @@ mod tests {
         ExecCell, ExecSource, GenericToolCell, HistoryCell, ToolCell, ToolRun, ToolStatus,
     };
     use crate::tui::views::ModalView;
-    use codewhale_config::ProviderKind;
-    use codewhale_localization::Locale;
-    use codewhale_palette as palette;
-    use codewhale_runtime::config::Config;
-    use codewhale_tui_kit::scrolling::{TranscriptLineMeta, TranscriptScroll};
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_localization::Locale;
+    use coding_assistant_palette as palette;
+    use coding_assistant_runtime::config::Config;
+    use coding_assistant_tui_kit::scrolling::{TranscriptLineMeta, TranscriptScroll};
     use crossterm::event::{
         KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
     };
@@ -4519,7 +4519,7 @@ mod tests {
         // Most widget fixtures exercise the underwater theme's field. Other
         // themes keep the terminal-owned shell; keep tests that inspect fish
         // and caustics intentional rather than coupled to that choice.
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app
@@ -4760,7 +4760,7 @@ mod tests {
             cell_index: 0,
             line_in_cell: 0,
             copy_prefix_width: 0,
-            copy_separator_after: codewhale_tui_kit::ui_text::CopyLineSeparator::Newline,
+            copy_separator_after: coding_assistant_tui_kit::ui_text::CopyLineSeparator::Newline,
         }];
         let original_index_map = vec![2];
 
@@ -4805,10 +4805,10 @@ mod tests {
             cell_index: 0,
             line_in_cell: 0,
             copy_prefix_width: 0,
-            copy_separator_after: codewhale_tui_kit::ui_text::CopyLineSeparator::Newline,
+            copy_separator_after: coding_assistant_tui_kit::ui_text::CopyLineSeparator::Newline,
         }];
         let theme = palette::UNDERWATER_UI_THEME;
-        let earn = Duration::from_millis(codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS);
+        let earn = Duration::from_millis(coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS);
         let sweep = |elapsed: Duration| {
             let mut lines = vec![header()];
             let visible = apply_activity_sweep(
@@ -4877,7 +4877,7 @@ mod tests {
         };
         let exec = |status| {
             HistoryCell::Tool(ToolCell::Exec(ExecCell {
-                command: "cargo test -p codewhale-tui".to_string(),
+                command: "cargo test -p coding-assistant-tui".to_string(),
                 description: None,
                 status,
                 output: None,
@@ -4904,7 +4904,7 @@ mod tests {
                     cell_index: 0,
                     line_in_cell,
                     copy_prefix_width: 0,
-                    copy_separator_after: codewhale_tui_kit::ui_text::CopyLineSeparator::Newline,
+                    copy_separator_after: coding_assistant_tui_kit::ui_text::CopyLineSeparator::Newline,
                 })
                 .collect();
             let mut flashed = rendered.clone();
@@ -5014,18 +5014,18 @@ mod tests {
         app.turn_started_at = Some(std::time::Instant::now());
         assert!(crate::tui::ui::motion::composer_border_breathes(&app));
 
-        app.viewport.transcript_scroll = codewhale_tui_kit::scrolling::TranscriptScroll::at_line(0);
+        app.viewport.transcript_scroll = coding_assistant_tui_kit::scrolling::TranscriptScroll::at_line(0);
         assert!(!crate::tui::ui::motion::composer_border_breathes(&app));
 
         app.viewport.transcript_scroll =
-            codewhale_tui_kit::scrolling::TranscriptScroll::to_bottom();
+            coding_assistant_tui_kit::scrolling::TranscriptScroll::to_bottom();
         assert!(crate::tui::ui::motion::composer_border_breathes(&app));
     }
 
     #[test]
     fn activity_sweep_real_renders_whale_and_remapped_themes() {
         let exec = HistoryCell::Tool(ToolCell::Exec(ExecCell {
-            command: "cargo test -p codewhale-tui".to_string(),
+            command: "cargo test -p coding-assistant-tui".to_string(),
             description: None,
             status: ToolStatus::Running,
             output: None,
@@ -5051,7 +5051,7 @@ mod tests {
             output_summary: None,
             is_diff: false,
         }));
-        let earn = Duration::from_millis(codewhale_tui_kit::spinner::LIVE_MARKER_DELAY_MS);
+        let earn = Duration::from_millis(coding_assistant_tui_kit::spinner::LIVE_MARKER_DELAY_MS);
         let mid_sweep = earn + Duration::from_millis(900);
 
         let adapt_fg = |fg: Option<Color>,
@@ -5090,7 +5090,7 @@ mod tests {
                     cell_index: 0,
                     line_in_cell,
                     copy_prefix_width: 0,
-                    copy_separator_after: codewhale_tui_kit::ui_text::CopyLineSeparator::Newline,
+                    copy_separator_after: coding_assistant_tui_kit::ui_text::CopyLineSeparator::Newline,
                 })
                 .collect();
             let mut swept = rendered.clone();
@@ -5279,7 +5279,7 @@ mod tests {
     #[test]
     fn detail_target_text_keeps_the_painted_surface() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.add_message(HistoryCell::User {
@@ -5287,7 +5287,7 @@ mod tests {
         });
         app.add_message(HistoryCell::Error {
             message: "验证失败 detail target".to_string(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         });
 
@@ -5618,7 +5618,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         ChatWidget::new(&mut app, area).render(area, &mut buf);
         let rendered = buffer_text(&buf, area);
-        let role = codewhale_agent_contract::role::public_role_label("reviewer");
+        let role = coding_assistant_agent_contract::role::public_role_label("reviewer");
         let agent_row = rendered
             .lines()
             .find(|line| line.contains(&role))
@@ -5681,7 +5681,7 @@ mod tests {
         app.scroll_up(3);
         let _ = ChatWidget::new(&mut app, area);
         assert_eq!(app.tool_run_cache.projection_builds, 1);
-        app.ui_locale = codewhale_localization::Locale::ZhHans;
+        app.ui_locale = coding_assistant_localization::Locale::ZhHans;
         let mut localized = Buffer::empty(area);
         ChatWidget::new(&mut app, area).render(area, &mut localized);
         assert_eq!(app.tool_run_cache.projection_builds, 2);
@@ -5698,7 +5698,7 @@ mod tests {
         assert!(!buffer_text(&localized, area).contains("Explored"));
         let _ = ChatWidget::new(&mut app, area);
         assert_eq!(app.tool_run_cache.projection_builds, 2);
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         let mut english = Buffer::empty(area);
         ChatWidget::new(&mut app, area).render(area, &mut english);
         assert_eq!(app.tool_run_cache.projection_builds, 3);
@@ -6327,7 +6327,7 @@ mod tests {
     fn slash_completion_hints_exclude_set_and_deepseek_commands() {
         let hints = slash_completion_hints("/", 128, &[], Locale::En, None, ProviderKind::Deepseek);
         assert!(!hints.iter().any(|hint| hint.name == "/set"));
-        assert!(!hints.iter().any(|hint| hint.name == "/codewhale"));
+        assert!(!hints.iter().any(|hint| hint.name == "/coding-assistant"));
     }
 
     #[test]
@@ -6433,7 +6433,7 @@ mod tests {
     #[test]
     fn slash_completion_uses_frontmatter_name_and_usage() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6462,7 +6462,7 @@ mod tests {
     #[test]
     fn slash_completion_uses_arguments_when_usage_and_legacy_hint_are_absent() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6608,7 +6608,7 @@ mod tests {
     #[test]
     fn slash_completion_hints_exclude_hidden_user_commands() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6632,7 +6632,7 @@ mod tests {
     #[test]
     fn hidden_name_override_filters_shadowed_builtin_from_slash_completion() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6656,7 +6656,7 @@ mod tests {
     #[test]
     fn slash_completion_hints_match_user_command_aliases() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6701,7 +6701,7 @@ mod tests {
     #[test]
     fn slash_completion_omits_rejected_user_alias_collisions() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6734,7 +6734,7 @@ mod tests {
     #[test]
     fn slash_completion_hints_keep_builtin_canonical_when_only_builtin_alias_is_shadowed() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6788,7 +6788,7 @@ mod tests {
         // canonical token must own that token in completion: the built-in
         // suggestion is absent and the user command appears for the alias.
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -6819,7 +6819,7 @@ mod tests {
     #[test]
     fn slash_completion_hints_prefer_user_metadata_for_shadowed_builtin() {
         let tmp = tempfile::TempDir::new().unwrap();
-        let commands_dir = tmp.path().join(".codewhale").join("commands");
+        let commands_dir = tmp.path().join(".coding-assistant").join("commands");
         crate::test_support::trust_workspace(tmp.path());
         std::fs::create_dir_all(&commands_dir).unwrap();
         std::fs::write(
@@ -7698,7 +7698,7 @@ mod tests {
         assert!(!normal_rendered.contains("Draft"));
         assert!(
             !normal_rendered
-                .contains(&*normal_app.tr(codewhale_localization::MessageId::HistorySearchTitle))
+                .contains(&*normal_app.tr(coding_assistant_localization::MessageId::HistorySearchTitle))
         );
 
         let mut draft_app = create_test_app();
@@ -7721,7 +7721,7 @@ mod tests {
         search_widget.render(area, &mut search_buf);
         assert!(
             buffer_text(&search_buf, area)
-                .contains(&*search_app.tr(codewhale_localization::MessageId::HistorySearchTitle))
+                .contains(&*search_app.tr(coding_assistant_localization::MessageId::HistorySearchTitle))
         );
     }
 
@@ -7774,9 +7774,9 @@ mod tests {
             if ready {
                 assert_eq!(
                     buf[(submit.x, submit.y)].fg,
-                    codewhale_palette::chrome_style(
+                    coding_assistant_palette::chrome_style(
                         &app.ui_theme,
-                        codewhale_palette::ChromeInk::Info
+                        coding_assistant_palette::ChromeInk::Info
                     )
                     .fg
                     .unwrap()
@@ -8046,9 +8046,9 @@ mod tests {
 
         let area = Rect::new(4, 2, 20, 10);
         let mut buf = Buffer::empty(area);
-        let _ = codewhale_tui_kit::osc8::take_frame_links();
+        let _ = coding_assistant_tui_kit::osc8::take_frame_links();
         ChatWidget::new(&mut app, area).render(area, &mut buf);
-        let regions = codewhale_tui_kit::osc8::take_frame_links();
+        let regions = coding_assistant_tui_kit::osc8::take_frame_links();
 
         assert!(regions.len() > 1, "narrow chat should wrap: {regions:?}");
         assert!(regions.iter().all(|region| region.target == target));
@@ -8179,7 +8179,7 @@ mod tests {
     fn empty_state_shows_startup_context() {
         let mut app = create_test_app();
         app.onboarding_needs_api_key = false;
-        app.workspace = PathBuf::from("/tmp/codewhale-test-workspace");
+        app.workspace = PathBuf::from("/tmp/coding-assistant-test-workspace");
         app.mcp_configured_count = 2;
 
         let lines = build_empty_state_lines(&app, Rect::new(0, 0, 100, 20));
@@ -8194,8 +8194,8 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
 
-        assert!(rendered.contains("codewhale"));
-        assert!(rendered.contains("/tmp/codewhale-test-workspace · no git · mcp 2"));
+        assert!(rendered.contains("coding-assistant"));
+        assert!(rendered.contains("/tmp/coding-assistant-test-workspace · no git · mcp 2"));
         assert!(rendered.contains("What do you want to accomplish?"));
         assert!(!rendered.contains("/workflow /goal /auto"));
     }
@@ -8203,7 +8203,7 @@ mod tests {
     #[test]
     fn empty_state_centers_startup_block_by_actual_text_width() {
         let mut app = create_test_app();
-        app.workspace = PathBuf::from("/tmp/codewhale-test-workspace");
+        app.workspace = PathBuf::from("/tmp/coding-assistant-test-workspace");
 
         let lines = build_empty_state_lines(&app, Rect::new(0, 0, 100, 20));
         let text_lines = lines
@@ -8215,7 +8215,7 @@ mod tests {
                     .collect::<String>()
             })
             .collect::<Vec<_>>();
-        let context = "/tmp/codewhale-test-workspace · no git · mcp 0";
+        let context = "/tmp/coding-assistant-test-workspace · no git · mcp 0";
         let context_line = text_lines
             .iter()
             .find(|line| line.trim_start() == context)
@@ -8233,12 +8233,12 @@ mod tests {
         // isolated settings home in parallel, so this visual contract must pin
         // the theme it is actually asserting instead of inheriting a transient
         // non-underwater choice from the process.
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.low_motion = false;
         app.fancy_animations = true;
-        app.workspace = PathBuf::from("codewhale-test-workspace");
+        app.workspace = PathBuf::from("coding-assistant-test-workspace");
         app.model = "deepseek-v4-pro".to_string();
 
         let area = Rect::new(0, 0, 100, 20);
@@ -8367,7 +8367,7 @@ mod tests {
     #[test]
     fn terminal_owned_theme_keeps_theme_surface_without_ambient_life() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Whale;
+        app.theme_id = coding_assistant_palette::ThemeId::Whale;
         app.ui_theme = palette::UI_THEME;
         app.low_motion = false;
         app.fancy_animations = true;
@@ -8390,8 +8390,8 @@ mod tests {
     #[test]
     fn solarized_light_keeps_canonical_surface_without_a_field() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::SolarizedLight;
-        app.ui_theme = codewhale_palette::SOLARIZED_LIGHT_UI_THEME;
+        app.theme_id = coding_assistant_palette::ThemeId::SolarizedLight;
+        app.ui_theme = coding_assistant_palette::SOLARIZED_LIGHT_UI_THEME;
         app.low_motion = false;
         app.fancy_animations = true;
         // The old cyan-tinted ramp produced the reported #e1e9da at row 16
@@ -8423,7 +8423,7 @@ mod tests {
     fn underwater_custom_background_keeps_field_depth() {
         let mut app = create_test_app();
         let custom = Color::Rgb(0x1a, 0x1b, 0x26);
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME.with_background_color(custom);
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
 
@@ -8442,8 +8442,8 @@ mod tests {
     #[test]
     fn terminal_owned_background_stays_visually_quiet_without_deepsea() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Terminal;
-        app.ui_theme = codewhale_palette::TERMINAL_UI_THEME;
+        app.theme_id = coding_assistant_palette::ThemeId::Terminal;
+        app.ui_theme = coding_assistant_palette::TERMINAL_UI_THEME;
         app.low_motion = false;
         app.fancy_animations = true;
         let area = Rect::new(0, 0, 100, 20);
@@ -8463,7 +8463,7 @@ mod tests {
         );
     }
 
-    /// #4208: `CODEWHALE_ASCII_SAFE=1` must narrow every CodeWhale-authored
+    /// #4208: `CODING_ASSISTANT_ASCII_SAFE=1` must narrow every CodingAssistant-authored
     /// decorative glyph — whale mark, fish, bubble, context meter, borders,
     /// braille state markers — across real rendered surfaces, not a
     /// hand-picked symbol list.
@@ -8533,7 +8533,7 @@ mod tests {
     #[test]
     fn reduced_motion_freezes_the_ocean_without_removing_depth() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.low_motion = true;
@@ -8560,7 +8560,7 @@ mod tests {
                 cell_index: *cell_index,
                 line_in_cell: *line_in_cell,
                 copy_prefix_width: 0,
-                copy_separator_after: codewhale_tui_kit::ui_text::CopyLineSeparator::None,
+                copy_separator_after: coding_assistant_tui_kit::ui_text::CopyLineSeparator::None,
             })
             .collect()
     }
@@ -9215,7 +9215,7 @@ mod tests {
     #[test]
     fn active_tail_life_keeps_clear_of_text() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.low_motion = false;
@@ -9262,7 +9262,7 @@ mod tests {
         }
 
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.low_motion = false;
@@ -9315,7 +9315,7 @@ mod tests {
     #[test]
     fn completed_turn_life_keeps_clear_of_text() {
         let mut app = create_test_app();
-        app.theme_id = codewhale_palette::ThemeId::Underwater;
+        app.theme_id = coding_assistant_palette::ThemeId::Underwater;
         app.ui_theme = palette::UNDERWATER_UI_THEME;
         app.viewport.ocean_caps = Some(test_native_ocean_caps());
         app.low_motion = false;
@@ -9583,7 +9583,7 @@ mod tests {
     fn chat_widget_uses_configured_surface_background() {
         let mut app = create_test_app();
         let custom = ratatui::style::Color::Rgb(26, 27, 38);
-        app.theme_id = codewhale_palette::ThemeId::Whale;
+        app.theme_id = coding_assistant_palette::ThemeId::Whale;
         app.ui_theme = palette::UI_THEME.with_background_color(custom);
         app.add_message(HistoryCell::Assistant {
             content: "ready".to_string(),
@@ -9997,7 +9997,7 @@ mod tests {
         let request = crate::tui::approval::ApprovalRequest::new(
             "approval-law",
             "edit_file",
-            "Repo law holds this write: \"manifest review\" protects Cargo.toml (matched Cargo.toml, .codewhale/constitution.json)",
+            "Repo law holds this write: \"manifest review\" protects Cargo.toml (matched Cargo.toml, .coding-assistant/constitution.json)",
             &serde_json::json!({ "path": "Cargo.toml", "old": "a", "new": "b" }),
             "edit_file:Cargo.toml",
         );
@@ -10262,7 +10262,7 @@ mod tests {
 
         let default_rendered = render_approval_request(&request, Rect::new(0, 0, 120, 40));
         assert!(
-            !default_rendered.contains(".codewhale/permissions.toml"),
+            !default_rendered.contains(".coding-assistant/permissions.toml"),
             "{default_rendered}"
         );
 
@@ -10280,7 +10280,7 @@ mod tests {
             "{menu_rendered}"
         );
         assert!(
-            menu_rendered.contains(".codewhale/permissions.toml"),
+            menu_rendered.contains(".coding-assistant/permissions.toml"),
             "{menu_rendered}"
         );
 
@@ -10355,7 +10355,7 @@ mod tests {
                 "{tool_name} should preview {expected_rule}:\n{rendered}"
             );
             assert!(
-                rendered.contains(".codewhale/permissions.toml"),
+                rendered.contains(".coding-assistant/permissions.toml"),
                 "{tool_name}:\n{rendered}"
             );
         }
@@ -10469,7 +10469,7 @@ diff --git a/src/b.rs b/src/b.rs\n\
         assert!(rendered.contains("Always allow in this repo"), "{rendered}");
         let rule_line = rendered
             .lines()
-            .find(|line| line.contains(".codewhale/permissions.toml"))
+            .find(|line| line.contains(".coding-assistant/permissions.toml"))
             .expect("rule preview line");
         assert!(rule_line.contains("src/a.rs"), "{rule_line}");
         assert!(rule_line.contains("+1 more"), "{rule_line}");
@@ -10504,7 +10504,7 @@ diff --git a/src/b.rs b/src/b.rs\n\
             let rendered = buffer_text(&buf, area);
             assert!(rendered.contains("src/a.rs"), "height {height}: {rendered}");
             assert!(
-                rendered.contains(".codewhale/permissions.toml"),
+                rendered.contains(".coding-assistant/permissions.toml"),
                 "height {height}: {rendered}"
             );
         }
@@ -10514,7 +10514,7 @@ diff --git a/src/b.rs b/src/b.rs\n\
         ApprovalWidget::new(&request, &view).render(bar_only, &mut buf);
         let rendered = buffer_text(&buf, bar_only);
         assert!(
-            !rendered.contains(".codewhale/permissions.toml"),
+            !rendered.contains(".coding-assistant/permissions.toml"),
             "{rendered}"
         );
         assert!(
@@ -10670,12 +10670,12 @@ diff --git a/src/b.rs b/src/b.rs\n\
             "exec_shell",
             "Built-in safety gate requires approval: destructive background/headless actions cannot auto-approve",
             &serde_json::json!({
-                "command": "cd /workspace/codewhale; cargo clippy -p codewhale-tui --all-targets --locked -- -D warnings 2>&1 | tee /tmp/codewhale-clippy.log",
-                "cwd": "/workspace/codewhale",
+                "command": "cd /workspace/coding-assistant; cargo clippy -p coding-assistant-tui --all-targets --locked -- -D warnings 2>&1 | tee /tmp/coding-assistant-clippy.log",
+                "cwd": "/workspace/coding-assistant",
             }),
             "exec_shell:cargo-clippy",
             Some("Confirmed - passes in isolation, so this is the documentation gate."),
-            std::path::Path::new("/workspace/codewhale"),
+            std::path::Path::new("/workspace/coding-assistant"),
         );
         let mut view = crate::tui::approval::ApprovalView::new(request.clone());
         let area = Rect::new(0, 0, 80, 20);
@@ -11221,7 +11221,7 @@ diff --git a/src/b.rs b/src/b.rs\n\
         super::push_detail_line(&mut lines, "自动批准", "允许");
 
         let label_width = |line: &Line<'_>| {
-            codewhale_tui_kit::ui_text::text_display_width(line.spans[1].content.as_ref())
+            coding_assistant_tui_kit::ui_text::text_display_width(line.spans[1].content.as_ref())
         };
         // ASCII "File" (width 4), 2-char CJK "文件" (width 4), and 3-char CJK
         // "提示词" (width 6) must all occupy the exact same 8-column label slot
@@ -11244,7 +11244,7 @@ mod mounted_composer_tests;
 mod mounted_transcript_tests;
 
 #[cfg(test)]
-fn test_native_ocean_caps() -> codewhale_ratatui::Caps {
+fn test_native_ocean_caps() -> coding_assistant_ratatui::Caps {
     crate::tui::color_compat::ColorCompatBackend::new(
         std::io::sink(),
         palette::ColorDepth::TrueColor,

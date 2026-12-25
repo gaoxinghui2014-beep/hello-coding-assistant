@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use codewhale_runtime::features::{FEATURES, FeatureSpec, Stage};
+use coding_assistant_runtime::features::{FEATURES, FeatureSpec, Stage};
 use serde::Deserialize;
 
 const STATUSES: &[&str] = &["stable", "experimental", "flagged", "planned"];

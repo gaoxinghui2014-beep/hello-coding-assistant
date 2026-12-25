@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_engine::core::authority::get_tool_category;
+use coding_assistant_engine::core::authority::get_tool_category;
 use crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::{Terminal, backend::TestBackend};
 use serde_json::json;
@@ -169,8 +169,8 @@ fn risk_writes_shell_mcp_action_unknown_route_destructive() {
 fn risk_read_only_shell_commands_route_benign() {
     let cat = ToolCategory::Shell;
     for command in [
-        "codewhale --version",
-        "codewhale --help",
+        "coding-assistant --version",
+        "coding-assistant --help",
         "git status --porcelain",
     ] {
         assert_eq!(
@@ -1365,7 +1365,7 @@ fn save_shortcuts_fail_closed_while_the_save_preview_is_off_screen() {
     view.handle_key(create_key_event(KeyCode::Char('m')));
     let menu_lines = render_lines(&view, 120, 40).join("\n");
     assert!(
-        menu_lines.contains(".codewhale/permissions.toml"),
+        menu_lines.contains(".coding-assistant/permissions.toml"),
         "{menu_lines}"
     );
     assert_eq!(saves(&mut view), [true, false, true, true]);
@@ -1374,12 +1374,12 @@ fn save_shortcuts_fail_closed_while_the_save_preview_is_off_screen() {
     assert_eq!(saves(&mut view), [true, true, true, true]);
 
     let lines = render_lines(&view, 40, 1).join("\n");
-    assert!(!lines.contains(".codewhale/permissions.toml"), "{lines}");
+    assert!(!lines.contains(".coding-assistant/permissions.toml"), "{lines}");
     assert_eq!(saves(&mut view), [false, true, true, false], "{lines}");
 
     let short_lines = render_lines(&view, 40, 5).join("\n");
     assert!(
-        !short_lines.contains(".codewhale/permissions.toml"),
+        !short_lines.contains(".coding-assistant/permissions.toml"),
         "{short_lines}"
     );
     assert_eq!(
@@ -1391,7 +1391,7 @@ fn save_shortcuts_fail_closed_while_the_save_preview_is_off_screen() {
     for width in [40u16, 60, 120] {
         let wide = render_lines(&view, width, 40).join("\n");
         assert!(
-            wide.contains(".codewhale/permissions.toml"),
+            wide.contains(".coding-assistant/permissions.toml"),
             "width={width}: {wide}"
         );
         assert_eq!(saves(&mut view), [true, true, true, true], "width={width}");
@@ -1442,7 +1442,7 @@ fn repo_law_request_does_not_build_a_persistent_allow_candidate() {
     let request = ApprovalRequest::new(
         "test-id",
         "edit_file",
-        "Repo law holds this write: protected path (matched Cargo.toml, .codewhale/constitution.json)",
+        "Repo law holds this write: protected path (matched Cargo.toml, .coding-assistant/constitution.json)",
         &json!({"path": "Cargo.toml", "old": "a", "new": "b"}),
         "tool:edit_file",
     );
@@ -2088,20 +2088,20 @@ fn deny_default_selection_preselects_deny() {
 
 #[test]
 fn approval_config_resolves_default_selection() {
-    let bare: codewhale_runtime::config::Config = toml::from_str("").expect("empty config");
+    let bare: coding_assistant_runtime::config::Config = toml::from_str("").expect("empty config");
     assert_eq!(
         bare.approval_default_selection(),
         ApprovalDefaultSelection::AllowOnce
     );
 
-    let deny: codewhale_runtime::config::Config =
+    let deny: coding_assistant_runtime::config::Config =
         toml::from_str("[approval]\ndefault_selection = \"deny\"").expect("approval table");
     assert_eq!(
         deny.approval_default_selection(),
         ApprovalDefaultSelection::Deny
     );
 
-    let opted_in: codewhale_runtime::config::Config =
+    let opted_in: coding_assistant_runtime::config::Config =
         toml::from_str("[approval]\ndefault_selection = \"allow_once\"").expect("approval table");
     assert_eq!(
         opted_in.approval_default_selection(),
@@ -2109,7 +2109,7 @@ fn approval_config_resolves_default_selection() {
     );
 
     assert!(
-        toml::from_str::<codewhale_runtime::config::Config>(
+        toml::from_str::<coding_assistant_runtime::config::Config>(
             "[approval]\ndefault_selection = \"allow_always\""
         )
         .is_err()
@@ -2468,7 +2468,7 @@ fn render_benign_includes_review_badge_and_selection_hint() {
 
 #[test]
 fn approval_footer_hints_use_muted_contrast_tier() {
-    use codewhale_palette as palette;
+    use coding_assistant_palette as palette;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
 
@@ -2846,7 +2846,7 @@ fn elevation_always_paints_every_option_including_the_safe_exit() {
         .options
         .insert(1, ElevationOption::WithWriteAccess(vec![]));
     let mut long = original.clone();
-    long.command = Some("cargo build --package codewhale-tui ".repeat(40));
+    long.command = Some("cargo build --package coding-assistant-tui ".repeat(40));
     long.denial_reason = "Network blocked; retry requires an explicit choice. ".repeat(80);
     for request in [original, long] {
         let view = ElevationView::new(request, Locale::En);
@@ -2874,7 +2874,7 @@ fn elevation_always_paints_every_option_including_the_safe_exit() {
                 );
             }
             assert!(
-                joined.contains(&format!("{}Abort", codewhale_tui_kit::glyphs::SELECTION)),
+                joined.contains(&format!("{}Abort", coding_assistant_tui_kit::glyphs::SELECTION)),
                 "{w}x{h}: Abort needs a visible marker, not only a color change:\n{joined}"
             );
             for old_hint in ["[n]", "[w]", "[f]", "[a]"] {

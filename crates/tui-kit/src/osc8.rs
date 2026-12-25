@@ -26,7 +26,7 @@
 //! defense in depth.
 //!
 //! Opening is terminal-owned: supporting terminals conventionally use
-//! Cmd-click on macOS or Ctrl-click on Linux/Windows. CodeWhale does not
+//! Cmd-click on macOS or Ctrl-click on Linux/Windows. Coding Assistant does not
 //! intercept those gestures or launch URLs itself, so mouse selection remains
 //! independent of browser-opening policy.
 //!
@@ -81,7 +81,7 @@ pub fn link_regions_for_lines(
     links: &[Vec<LineLink>],
 ) -> Vec<LinkRegion> {
     link_regions_for_plan(
-        &codewhale_ratatui::TranscriptViewport::new(&[]).plan(area),
+        &coding_assistant_ratatui::TranscriptViewport::new(&[]).plan(area),
         links,
     )
 }
@@ -89,7 +89,7 @@ pub fn link_regions_for_lines(
 /// Project targets through the final painted geometry; no target enters kit data.
 #[must_use]
 pub fn link_regions_for_plan(
-    plan: &codewhale_ratatui::TranscriptViewportPlan,
+    plan: &coding_assistant_ratatui::TranscriptViewportPlan,
     links: &[Vec<LineLink>],
 ) -> Vec<LinkRegion> {
     let mut regions = Vec::new();
@@ -259,10 +259,10 @@ pub fn take_frame_links() -> Vec<LinkRegion> {
 /// Strip ANSI/OSC/control sequences from `s` into `out`.
 ///
 /// Delegates to the single shared implementation in
-/// [`codewhale_sanitize::sanitize`] (FEAT-025 D4) so `/export`, `/structcopy`,
+/// [`coding_assistant_sanitize::sanitize`] (FEAT-025 D4) so `/export`, `/structcopy`,
 /// and the renderer cannot drift.
 pub fn strip_ansi_into(s: &str, out: &mut String) {
-    codewhale_sanitize::sanitize::strip_ansi_into(s, out);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(s, out);
 }
 
 /// Like [`strip_ansi_into`], but SGR sequences (`ESC [ … m`: colour, bold,
@@ -271,16 +271,16 @@ pub fn strip_ansi_into(s: &str, out: &mut String) {
 /// (including OSC 8 hyperlink wrappers), cursor movement, DCS, lone control
 /// bytes — is still removed; only the styling survives.
 pub fn strip_ansi_keep_sgr_into(s: &str, out: &mut String) {
-    codewhale_sanitize::sanitize::strip_ansi_keep_sgr_into(s, out);
+    coding_assistant_sanitize::sanitize::strip_ansi_keep_sgr_into(s, out);
 }
 
 /// Length in bytes of the UTF-8 sequence that starts with `lead`. Falls back
 /// to `1` for continuation bytes / invalid leads so callers always make
 /// forward progress.
 ///
-/// Delegates to the shared implementation in [`codewhale_sanitize::sanitize`].
+/// Delegates to the shared implementation in [`coding_assistant_sanitize::sanitize`].
 fn utf8_seq_len(lead: u8) -> usize {
-    codewhale_sanitize::sanitize::utf8_seq_len(lead)
+    coding_assistant_sanitize::sanitize::utf8_seq_len(lead)
 }
 
 /// Strip OSC 8 escape sequences from `s` into `out`, preserving the visible

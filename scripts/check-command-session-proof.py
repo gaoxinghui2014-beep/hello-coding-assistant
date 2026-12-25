@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 GROUP = "crates/tui/src/commands/groups/session/mod.rs"
 PROOF = "tests/portable-session/src/commands/groups/mod.rs"
 ALLOWED_WORKSPACE = {
-    "codewhale-portable-session", "codewhale-command-contract",
-    "codewhale-protocol", "codewhale-app-server-protocol", "codewhale-sanitize",
+    "coding-assistant-portable-session", "coding-assistant-command-contract",
+    "coding-assistant-protocol", "coding-assistant-app-server-protocol", "coding-assistant-sanitize",
 }
 FORBIDDEN_SERVICES = {
     "tokio", "reqwest", "hyper", "rusqlite", "sqlx", "keyring", "dbus",
@@ -25,7 +25,7 @@ FORBIDDEN_SERVICES = {
 def graph_violations(graph):
     names = {line.split()[0] for line in graph.splitlines() if line.strip()}
     return [f"unapproved normal dependency: {name}" for name in sorted(names)
-            if (name.startswith("codewhale-") and name not in ALLOWED_WORKSPACE)
+            if (name.startswith("coding-assistant-") and name not in ALLOWED_WORKSPACE)
             or name in FORBIDDEN_SERVICES]
 
 
@@ -39,7 +39,7 @@ def violations(root):
     for path in sorted((root / GROUP).parent.rglob("*.rs")):
         # Exclude comments, but retain cfg(test) code: its dependency closure matters.
         source = "\n".join(line.split("//")[0] for line in path.read_text().splitlines())
-        if re.search(r'\b(?:crate::(?:tui|remote_control|commands::(?:traits|contract|CommandResult))|AppAction|codewhale_(?:core|secrets|tui|runtime))\b', source):
+        if re.search(r'\b(?:crate::(?:tui|remote_control|commands::(?:traits|contract|CommandResult))|AppAction|coding_assistant_(?:core|secrets|tui|runtime))\b', source):
             errors.append(f"host dependency in session closure: {path.relative_to(root)}")
     return errors
 

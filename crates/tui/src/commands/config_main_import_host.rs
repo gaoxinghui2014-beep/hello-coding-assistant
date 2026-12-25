@@ -6,7 +6,7 @@
 //! renders it without any host type.
 
 use crate::tui::app::App;
-use codewhale_command_contract::config::{
+use coding_assistant_command_contract::config::{
     CommandClaudeApplyOutcome, CommandClaudeArtifacts, CommandClaudePlan, CommandMcpCandidate,
 };
 use std::path::Path;
@@ -14,13 +14,13 @@ use std::path::Path;
 /// Build the import plan from the host's home/workspace; `None` when nothing
 /// was found.
 pub(in crate::commands) fn build_plan(app: &mut App) -> Option<CommandClaudePlan> {
-    let home = codewhale_paths::user_home().unwrap_or_else(|| std::path::PathBuf::from("."));
-    let (sources, claude, settings) = codewhale_net::import_claude::read_sources(&home);
+    let home = coding_assistant_paths::user_home().unwrap_or_else(|| std::path::PathBuf::from("."));
+    let (sources, claude, settings) = coding_assistant_net::import_claude::read_sources(&home);
 
     // MCP candidates come from the same discovery the `/mcp import` consent
     // flow uses, filtered to the Claude sources: provenance stays single-sourced.
     let markets = Vec::new();
-    let mcp_candidates = codewhale_engine::mcp::external_import::discover_external_sources(
+    let mcp_candidates = coding_assistant_engine::mcp::external_import::discover_external_sources(
         &home,
         &app.workspace,
         &markets,
@@ -29,7 +29,7 @@ pub(in crate::commands) fn build_plan(app: &mut App) -> Option<CommandClaudePlan
     .filter(|candidate| {
         matches!(
             candidate.source_kind,
-            codewhale_engine::mcp::external_import::ExternalMcpSourceKind::ClaudeJson
+            coding_assistant_engine::mcp::external_import::ExternalMcpSourceKind::ClaudeJson
         )
     })
     .map(|candidate| CommandMcpCandidate {
@@ -40,7 +40,7 @@ pub(in crate::commands) fn build_plan(app: &mut App) -> Option<CommandClaudePlan
     .collect::<Vec<_>>();
 
     let plan =
-        codewhale_net::import_claude::build_plan(sources, claude, settings, &home, mcp_candidates);
+        coding_assistant_net::import_claude::build_plan(sources, claude, settings, &home, mcp_candidates);
     if plan.is_empty() && !plan.has_any_present_or_failed_source() {
         None
     } else {
@@ -53,12 +53,12 @@ pub(in crate::commands) fn write_artifacts(
     report: &str,
     bundle: Option<&str>,
 ) -> CommandClaudeArtifacts {
-    let imports_dir = codewhale_config::codewhale_home()
+    let imports_dir = coding_assistant_config::coding_assistant_home()
         .map(|home| home.join("imports"))
-        .unwrap_or_else(|_| std::path::PathBuf::from(".codewhale/imports"));
+        .unwrap_or_else(|_| std::path::PathBuf::from(".coding-assistant/imports"));
     let report_path = imports_dir.join("claude-import-report.md");
     let bundle_path = imports_dir.join("claude-portable-bundle.json");
-    let write = |path: &Path, bytes: &[u8]| match codewhale_config::persistence::atomic_write(
+    let write = |path: &Path, bytes: &[u8]| match coding_assistant_config::persistence::atomic_write(
         path, bytes,
     ) {
         Ok(_) => true,
@@ -88,22 +88,22 @@ pub(in crate::commands) fn apply_plan(
     report_path: &Path,
     wrote_report: bool,
 ) -> CommandClaudeApplyOutcome {
-    use codewhale_command_contract::config::CommandImportFollowUp;
+    use coding_assistant_command_contract::config::CommandImportFollowUp;
     let mut done: Vec<CommandImportFollowUp> = Vec::new();
     let mut manual: Vec<CommandImportFollowUp> = Vec::new();
 
     if plan.has_claude_md {
-        match codewhale_config::codewhale_home() {
+        match coding_assistant_config::coding_assistant_home() {
             Ok(home) => {
                 let destination = home.join("instructions.md");
-                let source = codewhale_paths::user_home()
+                let source = coding_assistant_paths::user_home()
                     .unwrap_or_else(|| std::path::PathBuf::from("."))
                     .join(".claude")
                     .join("CLAUDE.md");
                 if destination.exists() {
                     manual.push(CommandImportFollowUp::InstructionsKeptExisting {
-                        destination: codewhale_util::utils::display_path(&destination).to_string(),
-                        source: codewhale_util::utils::display_path(&source).to_string(),
+                        destination: coding_assistant_util::utils::display_path(&destination).to_string(),
+                        source: coding_assistant_util::utils::display_path(&source).to_string(),
                     });
                 } else {
                     let copy_source = source.clone();
@@ -120,7 +120,7 @@ pub(in crate::commands) fn apply_plan(
                                     #[cfg(test)]
                                     let _membership = crate::test_support::join_env_scope(ticket);
                                     std::fs::read(&copy_source).is_ok_and(|bytes| {
-                                        codewhale_config::private_directory::PrivateDirectory::open_trusting_mount(
+                                        coding_assistant_config::private_directory::PrivateDirectory::open_trusting_mount(
                                             &copy_home,
                                         )
                                         .and_then(|directory| {
@@ -141,7 +141,7 @@ pub(in crate::commands) fn apply_plan(
                             #[cfg(test)]
                             let _membership = crate::test_support::join_env_scope(ticket);
                             std::fs::read(&copy_source).is_ok_and(|bytes| {
-                                codewhale_config::private_directory::PrivateDirectory::open_trusting_mount(
+                                coding_assistant_config::private_directory::PrivateDirectory::open_trusting_mount(
                                     &copy_home,
                                 )
                                 .and_then(|directory| {
@@ -156,13 +156,13 @@ pub(in crate::commands) fn apply_plan(
                     };
                     if copied {
                         done.push(CommandImportFollowUp::InstructionsCopied {
-                            destination: codewhale_util::utils::display_path(&destination)
+                            destination: coding_assistant_util::utils::display_path(&destination)
                                 .to_string(),
                         });
                     } else {
                         manual.push(CommandImportFollowUp::InstructionsCopyFailed {
-                            source: codewhale_util::utils::display_path(&source).to_string(),
-                            destination: codewhale_util::utils::display_path(&destination)
+                            source: coding_assistant_util::utils::display_path(&source).to_string(),
+                            destination: coding_assistant_util::utils::display_path(&destination)
                                 .to_string(),
                         });
                     }
@@ -211,7 +211,7 @@ mod tests {
     use super::*;
     use crate::commands::CommandResult;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::fs;
     use tempfile::TempDir;
 
@@ -232,7 +232,7 @@ mod tests {
         }
     }
 
-    /// A home with a Claude `CLAUDE.md`, plus a Codewhale home to import into.
+    /// A home with a Claude `CLAUDE.md`, plus a Coding Assistant home to import into.
     fn sandbox() -> (TempDir, App) {
         let temp = TempDir::new().expect("tempdir");
         let home = temp.path().join("home");
@@ -263,7 +263,7 @@ mod tests {
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
         let _profile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
         let cw_home = temp.path().join("cw");
-        let _cw = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
+        let _cw = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
 
         let result = import_claude_command(&mut app, None);
         let message = result.message.expect("a plan");
@@ -285,7 +285,7 @@ mod tests {
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
         let _profile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
         let cw_home = temp.path().join("cw");
-        let _cw = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
+        let _cw = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
 
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -335,7 +335,7 @@ mod tests {
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
         let _profile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
         let cw_home = temp.path().join("cw");
-        let _cw = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
+        let _cw = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
 
         let missing = import_claude_command(&mut app, None)
             .message
@@ -369,7 +369,7 @@ mod tests {
         let blocker_dir = temp.path().join("cw-blocked");
         fs::create_dir_all(&blocker_dir).expect("blocked cw home");
         fs::write(blocker_dir.join("imports"), b"not-a-dir").expect("block imports dir");
-        let _cw_blocked = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &blocker_dir);
+        let _cw_blocked = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &blocker_dir);
         let apply_msg = import_claude_command(&mut app, Some("--apply"))
             .message
             .expect("apply fallback message");

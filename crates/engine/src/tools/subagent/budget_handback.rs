@@ -1,4 +1,4 @@
-use codewhale_protocol::request::ToolCallKey;
+use coding_assistant_protocol::request::ToolCallKey;
 
 use super::*;
 
@@ -23,7 +23,7 @@ pub(super) fn repair_stopped_tool_calls(messages: &mut Vec<Message>, cause: &str
         .map(|message| message.content.clone())
         .unwrap_or_default();
     let repair =
-        codewhale_runtime::tool_history_repair::repair_tool_call_pairs_for_provider(messages);
+        coding_assistant_runtime::tool_history_repair::repair_tool_call_pairs_for_provider(messages);
     let final_message = messages
         .iter()
         .rposition(|message| message.role == Role::Assistant);
@@ -48,8 +48,8 @@ const HANDBACK_DIGEST_DIR: &str = "subagent-results";
 /// Private state-root path of a child's budget-death result artifact
 /// (#6536). Derived from `agent_id`, never accepted from input.
 fn digest_artifact_relative_path(agent_id: &str) -> PathBuf {
-    let digest = codewhale_runtime::hashing::sha256_hex(agent_id.as_bytes());
-    Path::new(".codewhale")
+    let digest = coding_assistant_runtime::hashing::sha256_hex(agent_id.as_bytes());
+    Path::new(".coding-assistant")
         .join("state")
         .join(HANDBACK_DIGEST_DIR)
         .join(format!("{digest}.md"))
@@ -296,7 +296,7 @@ const BUDGET_REPAIR_PREFIX: &str =
     "Tool call not executed: task execution stopped at its budget boundary.";
 
 fn is_synthetic_result(content: &str) -> bool {
-    use codewhale_runtime::tool_history_repair::CRASH_REPAIR_CONTENT;
+    use coding_assistant_runtime::tool_history_repair::CRASH_REPAIR_CONTENT;
 
     content == CRASH_REPAIR_CONTENT
         || [
@@ -314,7 +314,7 @@ fn tool_label_and_target<'a>(
     name: &str,
     input: &'a serde_json::Value,
 ) -> (&'static str, Option<&'a str>) {
-    let label = match codewhale_execpolicy::canonical_action::canonical_action_alias(name, input) {
+    let label = match coding_assistant_execpolicy::canonical_action::canonical_action_alias(name, input) {
         "read_file" | "Read" => "Read",
         "list_files" | "Glob" => "List files",
         "grep_files" | "Grep" => "Search files",

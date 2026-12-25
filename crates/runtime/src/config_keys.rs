@@ -1,4 +1,4 @@
-//! Which file owns a `codewhale config set` key, and which config.toml keys
+//! Which file owns a `coding-assistant config set` key, and which config.toml keys
 //! nothing reads (#6563).
 //!
 //! `config set` used to write any key it did not recognise into config.toml,
@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use codewhale_config::ConfigToml;
-use codewhale_config::settings_schema::SETTINGS_SCHEMA;
+use coding_assistant_config::ConfigToml;
+use coding_assistant_config::settings_schema::SETTINGS_SCHEMA;
 
 use crate::config::Config;
 use crate::settings::Settings;
@@ -27,7 +27,7 @@ use crate::settings::Settings;
 /// (`config_persistence`), the MCP stdio dispatcher's literal JSON key, the
 /// stream-timeout fallbacks in `ConfigToml::stream_chunk_timeout_secs`, and
 /// the legacy top-level `base_url` / `api_key`, which
-/// `codewhale_config::legacy_root` moves into `[providers.<name>]` (#6394).
+/// `coding_assistant_config::legacy_root` moves into `[providers.<name>]` (#6394).
 const OTHER_READER_ROOT_KEYS: &[&str] = &[
     "profiles",
     "base_url",
@@ -61,7 +61,7 @@ pub enum ConfigKeyHome {
     Unknown,
 }
 
-/// Classify `key` for `codewhale config set`. config.toml wins when both
+/// Classify `key` for `coding-assistant config set`. config.toml wins when both
 /// files know a spelling (`sandbox_mode`, `reasoning_effort`), which keeps
 /// every key that already took effect writing where it did before.
 #[must_use]
@@ -147,7 +147,7 @@ fn settable_keys() -> impl Iterator<Item = &'static str> {
         .iter()
         .map(|def| def.key)
         .filter(|key| {
-            codewhale_config::notifications::in_namespace(key)
+            coding_assistant_config::notifications::in_namespace(key)
                 || key.starts_with("stream.")
                 || (!key.contains('.') && config_key_home(key) != ConfigKeyHome::Unknown)
         })
@@ -175,7 +175,7 @@ pub fn nearest_key<'a>(
     candidates
         .into_iter()
         .filter_map(|candidate| {
-            codewhale_config::suggest::best_suggestion_score(query, [candidate])
+            coding_assistant_config::suggest::best_suggestion_score(query, [candidate])
                 .map(|score| (score, candidate))
         })
         .min_by_key(|(score, _)| *score)
@@ -242,7 +242,7 @@ pub fn unknown_config_key_message(key: &str) -> String {
         .unwrap_or_default();
     format!(
         "unknown config key `{key}`: nothing reads it, so it was not saved.{hint} \
-         Run `codewhale config list` for config.toml keys or `/settings text` for settings."
+         Run `coding-assistant config list` for config.toml keys or `/settings text` for settings."
     )
 }
 
@@ -288,7 +288,7 @@ pub fn settings_toml_keys() -> impl Iterator<Item = &'static str> {
 }
 
 pub fn settings_editor_schema() -> serde_json::Value {
-    use codewhale_config::settings_schema::{SettingKind, setting};
+    use coding_assistant_config::settings_schema::{SettingKind, setting};
     use serde_json::{Map, Value, json};
 
     let defaults = serde_json::to_value(Settings::default()).expect("serializable settings");
@@ -349,22 +349,22 @@ pub fn settings_editor_schema() -> serde_json::Value {
     }
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "Codewhale settings.toml",
+        "title": "Coding Assistant settings.toml",
         "type": "object",
         "properties": properties,
         "additionalProperties": true,
     })
 }
 
-/// The TOML value `codewhale config set` stores for a config.toml root key
+/// The TOML value `coding-assistant config set` stores for a config.toml root key
 /// whose reader needs more than `ConfigToml::set_value`'s string fallthrough,
 /// or `Ok(None)` when that fallthrough is already right.
 ///
 /// - `approval_policy`, `sandbox_mode` and `verbosity` are refused unless
-///   the value is one [`codewhale_config::config_toml_choices`] names, since
+///   the value is one [`coding_assistant_config::config_toml_choices`] names, since
 ///   the TUI loader rejects the whole file otherwise.
 /// - `reasoning_effort` is checked against its reader,
-///   [`codewhale_config::settings_schema::canonical_reasoning_effort`], and stored in canonical spelling.
+///   [`coding_assistant_config::settings_schema::canonical_reasoning_effort`], and stored in canonical spelling.
 /// - A root field the TUI `Config` reads but `SETTINGS_SCHEMA` does not
 ///   declare (`yolo`, `max_subagents`, `mcp_oauth_callback_port`, ...) is
 ///   typed by that field's own deserializer: a string in a boolean or
@@ -380,14 +380,14 @@ pub fn config_toml_value(key: &str, value: &str) -> Result<Option<toml::Value>> 
              them; nothing was saved. Edit the [{key}.<name>] table in config.toml instead."
         );
     }
-    codewhale_config::check_config_toml_choice(key, value)?;
+    coding_assistant_config::check_config_toml_choice(key, value)?;
     if key == "reasoning_effort" {
-        let effort = codewhale_config::settings_schema::canonical_reasoning_effort(value)
+        let effort = coding_assistant_config::settings_schema::canonical_reasoning_effort(value)
             .map_err(|error| anyhow::anyhow!("invalid value for '{key}': {error}"))?;
         return Ok(Some(toml::Value::String(effort.to_string())));
     }
     if key.contains('.')
-        || codewhale_config::setting(key).is_some()
+        || coding_assistant_config::setting(key).is_some()
         || !tui_config_fields().contains(&key)
         || is_config_toml_typed_field(key)
     {
@@ -441,8 +441,8 @@ pub fn unread_config_keys<'a>(root_keys: impl IntoIterator<Item = &'a str>) -> V
             if Settings::canonical_key(key).is_some() {
                 format!(
                     "`{key}` belongs in settings.toml; config.toml's copy is never read \
-                     (move it: `codewhale config set {key} <value>`, then \
-                     `codewhale config unset {key}`)"
+                     (move it: `coding-assistant config set {key} <value>`, then \
+                     `coding-assistant config unset {key}`)"
                 )
             } else {
                 let hint = likely_config_typo(key)
@@ -629,7 +629,7 @@ mod tests {
                 "{error}"
             );
             assert!(
-                error.contains(&format!("fix: codewhale config set {key} {fix}")),
+                error.contains(&format!("fix: coding-assistant config set {key} {fix}")),
                 "{error}"
             );
         }
@@ -719,7 +719,7 @@ mod tests {
                     .fix()
                     .expect("invalid choices keep a recovery action");
                 assert!(
-                    fix.starts_with(&format!("codewhale config set {key} {correction} (if ")),
+                    fix.starts_with(&format!("coding-assistant config set {key} {correction} (if ")),
                     "{fix}"
                 );
                 assert!(
@@ -728,7 +728,7 @@ mod tests {
                 );
                 if key != "verbosity" {
                     assert!(
-                        fix.contains(&format!("CODEWHALE_{}", key.to_ascii_uppercase())),
+                        fix.contains(&format!("CODING_ASSISTANT_{}", key.to_ascii_uppercase())),
                         "{fix}"
                     );
                 }
@@ -803,8 +803,8 @@ mod tests {
     fn stream_dump_uses_runtime_resolution_without_exposing_other_config() {
         let _env = crate::test_support::lock_test_env();
         let _open =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_STREAM_OPEN_TIMEOUT_SECS", "88");
-        let _pin = crate::test_support::EnvVarGuard::set("CODEWHALE_FORCE_HTTP1", "1");
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS", "88");
+        let _pin = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_FORCE_HTTP1", "1");
         let config: ConfigToml = toml::from_str("[providers.deepseek]\napi_key='fixture-secret'\n[tui]\nstream_max_resumes=6\n[stream]\nhttp2_keep_alive_timeout_secs=0\n").unwrap();
         let stream = resolved_stream_config(&config).unwrap();
         assert_eq!(stream["open_timeout_secs"].as_integer(), Some(88));
@@ -818,7 +818,7 @@ mod tests {
         assert!(unread_config_keys(["stream"]).is_empty());
         for key in stream.as_table().unwrap().keys() {
             assert!(
-                codewhale_config::setting(&format!("stream.{key}")).is_some(),
+                coding_assistant_config::setting(&format!("stream.{key}")).is_some(),
                 "{key}"
             );
         }

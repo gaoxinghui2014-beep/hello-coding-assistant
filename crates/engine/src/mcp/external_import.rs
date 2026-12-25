@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use codewhale_mcp::config::{McpConfig, McpServerConfig};
+use coding_assistant_mcp::config::{McpConfig, McpServerConfig};
 
 /// Where an import candidate came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -152,7 +152,7 @@ fn checked_source(
     // caches), routinely past the 1 MiB MCP config bound. Use the bound
     // `/import-claude` already reads it with.
     let max_bytes = match kind {
-        ExternalMcpSourceKind::ClaudeJson => codewhale_net::import_claude::MAX_SOURCE_BYTES,
+        ExternalMcpSourceKind::ClaudeJson => coding_assistant_net::import_claude::MAX_SOURCE_BYTES,
         _ => super::MAX_MCP_CONFIG_BYTES,
     };
     let Some(raw) = super::read_bounded_mcp_config_file(path, max_bytes)? else {
@@ -291,7 +291,7 @@ fn checked_entry(mut config: Value, from_array: bool) -> anyhow::Result<McpServe
 }
 
 /// Claude Code writes `"type": "stdio" | "http" | "sse"` on every entry. Fold
-/// it into Codewhale's shape: the target field already selects stdio versus
+/// it into Coding Assistant's shape: the target field already selects stdio versus
 /// HTTP, and only legacy SSE needs an explicit `transport`. A `type` that
 /// contradicts the entry's target or transport is refused, never guessed.
 fn translate_entry_type(map: &mut serde_json::Map<String, Value>) -> anyhow::Result<()> {
@@ -386,7 +386,7 @@ pub fn persist_decisions(
     now_unix: u64,
 ) -> anyhow::Result<()> {
     super::validate_mcp_config_path(path)?;
-    codewhale_config::with_config_write_lock(path, |path| {
+    coding_assistant_config::with_config_write_lock(path, |path| {
         let original = super::read_mcp_config_file(path)?;
         let mut raw: Value = match original.as_deref() {
             Some(raw) => serde_json::from_str(raw)
@@ -408,7 +408,7 @@ pub fn persist_decisions(
         if rendered.len() as u64 > super::MAX_MCP_CONFIG_BYTES {
             anyhow::bail!("MCP consent history exceeds size limit");
         }
-        codewhale_util::utils::write_atomic(path, &rendered)?;
+        coding_assistant_util::utils::write_atomic(path, &rendered)?;
         Ok(())
     })
 }
@@ -563,23 +563,23 @@ pub fn format_candidates_for_display(candidates: &[ImportCandidate]) -> String {
 pub struct ImportContext<'a> {
     pub workspace: &'a Path,
     pub mcp_path: &'a Path,
-    pub plugins: &'a codewhale_plugins::PluginRegistry,
+    pub plugins: &'a coding_assistant_plugins::PluginRegistry,
     pub home: PathBuf,
-    pub codewhale_home: PathBuf,
+    pub coding_assistant_home: PathBuf,
 }
 impl<'a> ImportContext<'a> {
     pub fn new(
         workspace: &'a Path,
         mcp_path: &'a Path,
-        plugins: &'a codewhale_plugins::PluginRegistry,
+        plugins: &'a coding_assistant_plugins::PluginRegistry,
     ) -> anyhow::Result<Self> {
         Ok(Self {
             workspace,
             mcp_path,
             plugins,
-            home: codewhale_paths::user_home()
+            home: coding_assistant_paths::user_home()
                 .ok_or_else(|| anyhow::anyhow!("Home directory unavailable"))?,
-            codewhale_home: codewhale_config::codewhale_home()?,
+            coding_assistant_home: coding_assistant_config::coding_assistant_home()?,
         })
     }
     fn discover(&self) -> (Vec<ImportCandidate>, Vec<ImportProblem>) {
@@ -593,7 +593,7 @@ impl<'a> ImportContext<'a> {
                 ExternalMcpSourceKind::ProjectMcpJson,
             ),
             (
-                self.codewhale_home.join("mcp-marketplace.json"),
+                self.coding_assistant_home.join("mcp-marketplace.json"),
                 ExternalMcpSourceKind::Marketplace,
             ),
         ];
@@ -671,11 +671,11 @@ fn candidate_id(candidate: &ImportCandidate) -> String {
 fn source_blocked(context: &ImportContext<'_>, candidate: &ImportCandidate) -> bool {
     candidate.hard_blocked
         || (candidate.source_kind == ExternalMcpSourceKind::ProjectMcpJson
-            && !codewhale_runtime::config::is_workspace_trusted(context.workspace))
+            && !coding_assistant_runtime::config::is_workspace_trusted(context.workspace))
 }
 
 pub fn preview_imports(context: &ImportContext<'_>) -> anyhow::Result<ImportPreview> {
-    codewhale_config::with_config_write_lock(context.mcp_path, |path| {
+    coding_assistant_config::with_config_write_lock(context.mcp_path, |path| {
         let revision = super::read_config_revision(path)?;
         let merged = context.merged()?;
         let (candidates, problems) = context.discover();
@@ -780,7 +780,7 @@ pub fn apply_reviewed_import(
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |time| time.as_secs());
     let consent_recorded = persist_decisions(
-        &context.codewhale_home.join("mcp-import-consent.json"),
+        &context.coding_assistant_home.join("mcp-import-consent.json"),
         std::slice::from_ref(&candidate),
         &decisions,
         now,
@@ -830,13 +830,13 @@ mod tests {
             fs::create_dir_all(path).unwrap();
         }
         let path = state.join("mcp.json");
-        let plugins = codewhale_plugins::PluginRegistry::empty(&workspace);
+        let plugins = coding_assistant_plugins::PluginRegistry::empty(&workspace);
         test(&ImportContext {
             workspace: &workspace,
             mcp_path: &path,
             plugins: &plugins,
             home,
-            codewhale_home: state,
+            coding_assistant_home: state,
         });
     }
 
@@ -888,7 +888,7 @@ mod tests {
             let preview = preview_imports(context).unwrap();
             let row = &preview.candidates[0];
             fs::write(
-                context.codewhale_home.join("mcp-import-consent.json"),
+                context.coding_assistant_home.join("mcp-import-consent.json"),
                 "invalid history",
             )
             .unwrap();
@@ -996,7 +996,7 @@ mod tests {
             let path = context.home.join(".claude.json");
             fs::write(
                 &path,
-                vec![b' '; codewhale_net::import_claude::MAX_SOURCE_BYTES as usize + 1],
+                vec![b' '; coding_assistant_net::import_claude::MAX_SOURCE_BYTES as usize + 1],
             )
             .unwrap();
             let preview = preview_imports(context).unwrap();

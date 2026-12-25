@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use codewhale_plugins::host_services::{AgentPosture, PersonVia, PluginApprover};
-use codewhale_runtime::config::BundledSkillsConfig;
+use coding_assistant_plugins::host_services::{AgentPosture, PersonVia, PluginApprover};
+use coding_assistant_runtime::config::BundledSkillsConfig;
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
@@ -18,7 +18,7 @@ const TEST_MODEL: &str = "acceptance-model";
 const PTY_WAIT: Duration = Duration::from_secs(30);
 
 fn discover_node_binary() -> PathBuf {
-    for var in ["NODE_BINARY", "CODEWHALE_NODE_BINARY"] {
+    for var in ["NODE_BINARY", "CODING_ASSISTANT_NODE_BINARY"] {
         if let Some(value) = std::env::var_os(var) {
             let candidate = PathBuf::from(value);
             if candidate.is_file() {
@@ -317,19 +317,19 @@ impl Respond for PtyAskResponder {
 
 fn prepare_pty_workspace(node: &Path) -> (super::qa_harness::harness::SealedWorkspace, String) {
     let workspace = make_sealed_workspace().expect("sealed workspace");
-    let codewhale_dir = workspace.home().join(".codewhale");
-    std::fs::create_dir_all(&codewhale_dir).expect("mkdir .codewhale");
-    std::fs::write(codewhale_dir.join(".onboarded"), "").expect("write .onboarded");
-    let skills_dir = codewhale_dir.join("skills");
-    codewhale_skills::install_system_skills(&skills_dir, &BundledSkillsConfig::default())
+    let coding_assistant_dir = workspace.home().join(".coding-assistant");
+    std::fs::create_dir_all(&coding_assistant_dir).expect("mkdir .coding-assistant");
+    std::fs::write(coding_assistant_dir.join(".onboarded"), "").expect("write .onboarded");
+    let skills_dir = coding_assistant_dir.join("skills");
+    coding_assistant_skills::install_system_skills(&skills_dir, &BundledSkillsConfig::default())
         .expect("install system skills");
     let node_toml = toml::Value::String(node.to_string_lossy().into_owned()).to_string();
     let config_toml = format!(
         "[notifications]\nmethod = \"off\"\ncompletion_sound = \"off\"\n\n[features]\nextension_host = true\nplugin_creator = true\n\n[extension_host]\nruntime = \"node\"\nnode = {node_toml}\n"
     );
-    std::fs::write(codewhale_dir.join("config.toml"), config_toml).expect("write config.toml");
+    std::fs::write(coding_assistant_dir.join("config.toml"), config_toml).expect("write config.toml");
     workspace.trust_workspace().expect("trust workspace");
-    codewhale_engine::test_support::install_project_cordis_skill_fixture(workspace.workspace());
+    coding_assistant_engine::test_support::install_project_cordis_skill_fixture(workspace.workspace());
 
     let mut dirs = Vec::new();
     if let Some(parent) = node.parent() {
@@ -356,19 +356,19 @@ fn spawn_creator_tui(
     server_uri: &str,
     permission_mode: &str,
 ) -> Harness {
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
         .env("PATH", path_env)
         .env("DEEPSEEK_API_KEY", "ci-pty-test-key")
         .env("DEEPSEEK_BASE_URL", server_uri)
-        .env("CODEWHALE_BASE_URL", server_uri)
+        .env("CODING_ASSISTANT_BASE_URL", server_uri)
         .env("DEEPSEEK_MODEL", TEST_MODEL)
-        .env("CODEWHALE_MODEL", TEST_MODEL)
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1")
+        .env("CODING_ASSISTANT_MODEL", TEST_MODEL)
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
         .args([
@@ -442,7 +442,7 @@ fn creator_pty_full_access_installs_and_calls_its_tool() {
     );
     tui.shutdown();
 
-    let state_raw = std::fs::read_to_string(workspace.home().join(".codewhale/plugins/state.json"))
+    let state_raw = std::fs::read_to_string(workspace.home().join(".coding-assistant/plugins/state.json"))
         .expect("read plugin state.json");
     let state: Value = serde_json::from_str(&state_raw).expect("parse state.json");
     let plugins = state["plugins"].as_object().expect("plugins map");
@@ -549,7 +549,7 @@ fn creator_pty_ask_card_yes_installs_and_calls_its_tool() {
         .unwrap_or_else(|e| panic!("ask PTY did not finish: {e}\n{}", tui.diagnostics()));
     tui.shutdown();
 
-    let state_raw = std::fs::read_to_string(workspace.home().join(".codewhale/plugins/state.json"))
+    let state_raw = std::fs::read_to_string(workspace.home().join(".coding-assistant/plugins/state.json"))
         .expect("read plugin state.json");
     let state: Value = serde_json::from_str(&state_raw).expect("parse state.json");
     let plugins = state["plugins"].as_object().expect("plugins map");

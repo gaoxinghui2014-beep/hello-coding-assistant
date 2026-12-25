@@ -10,18 +10,18 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
-use codewhale_config::ProviderKind;
-use codewhale_config::provider::WireFormat;
-use codewhale_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
-use codewhale_models::{ContentBlock, Message, MessageRequest, Role, SystemPrompt, Tool};
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_config::provider::WireFormat;
+use coding_assistant_config::route::{LogicalModelRef, RouteRequest, RouteResolver};
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, Role, SystemPrompt, Tool};
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
 
 use super::golden::{self, Failures};
 use super::sse::{Framing, LoopbackRecording};
 use super::stream_json;
 use crate::test_support::{EnvVarGuard, lock_test_env};
-use codewhale_engine::client::CodewhaleClient;
-use codewhale_engine::llm_client::LlmClient;
+use coding_assistant_engine::client::CodingAssistantClient;
+use coding_assistant_engine::llm_client::LlmClient;
 
 const FAMILY: &str = "responses";
 const STREAM_DEADLINE: Duration = Duration::from_secs(20);
@@ -143,7 +143,7 @@ async fn responses_streams_match_goldens() {
     failures.finish(FAMILY, names.len());
 }
 
-fn resolve_route(case: &Value) -> codewhale_config::route::ReadyRouteCandidate {
+fn resolve_route(case: &Value) -> coding_assistant_config::route::ReadyRouteCandidate {
     let provider = provider_kind(case);
     RouteResolver::new()
         .resolve(&RouteRequest {
@@ -167,15 +167,15 @@ fn prepare_case(case: &Value, transport_base: Option<&str>) -> Result<Value, Str
                 .path()
                 .canonicalize()
                 .map_err(|error| format!("codex home: {error}"))?;
-            let guard = EnvVarGuard::set("CODEWHALE_HOME", &root);
-            codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+            let guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
+            coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
                 .map_err(|error| format!("codex grant: {error:#}"))?;
             Some((home, guard))
         } else {
             None
         };
     let provider = provider_kind(case);
-    let resolved = codewhale_engine::route_runtime::resolve_runtime_route(
+    let resolved = coding_assistant_engine::route_runtime::resolve_runtime_route(
         &config,
         provider,
         Some(case["model"].as_str().unwrap()),
@@ -186,7 +186,7 @@ fn prepare_case(case: &Value, transport_base: Option<&str>) -> Result<Value, Str
         .responses_profile_id()
         .map(|id| id.as_str().to_string())
         .ok_or_else(|| "request case resolved without a responses profile".to_string())?;
-    let client = CodewhaleClient::from_candidate(&resolved.config, &resolved.candidate)
+    let client = CodingAssistantClient::from_candidate(&resolved.config, &resolved.candidate)
         .map_err(|error| format!("client: {error:#}"))?;
     let prepared = client
         .prepare_outbound_request(message_for_case(case), true)
@@ -214,7 +214,7 @@ async fn replay_stream(case: &Value, recording: Vec<u8>) -> Result<Vec<Value>, S
     let _ = rustls::crypto::ring::default_provider().install_default();
     let base = format!("{}/v1", server.base);
     let config = config_for(case, Some(&base));
-    let resolved = codewhale_engine::route_runtime::resolve_runtime_route(
+    let resolved = coding_assistant_engine::route_runtime::resolve_runtime_route(
         &config,
         provider_kind(case),
         Some(case["model"].as_str().unwrap()),
@@ -225,7 +225,7 @@ async fn replay_stream(case: &Value, recording: Vec<u8>) -> Result<Vec<Value>, S
         .responses_profile_id()
         .map(|id| id.as_str().to_string())
         .ok_or_else(|| "stream case resolved without a responses profile".to_string())?;
-    let client = CodewhaleClient::from_candidate(&resolved.config, &resolved.candidate)
+    let client = CodingAssistantClient::from_candidate(&resolved.config, &resolved.candidate)
         .map_err(|error| format!("client: {error:#}"))?;
     let events = golden::complete_within("Responses SSE replay", STREAM_DEADLINE, async {
         let mut events = Vec::new();

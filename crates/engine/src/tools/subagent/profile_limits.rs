@@ -1,6 +1,6 @@
 use super::{SpawnRequest, SpawnWriteAuthority, SubAgentRuntime, ToolError};
 use crate::fleet::profile::AgentProfile;
-use codewhale_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::role::FleetRole;
 
 pub(super) fn narrow_request(
     request: &mut SpawnRequest,

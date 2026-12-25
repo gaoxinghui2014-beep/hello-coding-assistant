@@ -11,7 +11,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use codewhale_error_taxonomy::{ErrorCategory, classify_error_message};
+use coding_assistant_error_taxonomy::{ErrorCategory, classify_error_message};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -159,7 +159,7 @@ fn source_handle(
     SessionFailureSource {
         line,
         event,
-        turn_ref: turn_id.map(codewhale_util::utils::redacted_identifier_for_log),
+        turn_ref: turn_id.map(coding_assistant_util::utils::redacted_identifier_for_log),
         tool_name,
         timestamp: string_field_any(value, &["timestamp", "ts", "created_at", "createdAt"]),
     }
@@ -280,7 +280,7 @@ fn classify_session_failure(value: &Value, message: &str) -> SessionFailureClass
         ErrorCategory::Authentication => SessionFailureClass::Model,
         ErrorCategory::State => SessionFailureClass::MissingDependency,
         ErrorCategory::Parse
-            if codewhale_error_taxonomy::unreadable_error_notice(line).is_some() =>
+            if coding_assistant_error_taxonomy::unreadable_error_notice(line).is_some() =>
         {
             SessionFailureClass::Unknown
         }

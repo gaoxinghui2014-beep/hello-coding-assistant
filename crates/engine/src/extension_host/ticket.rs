@@ -35,7 +35,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 use super::tier::{HostCohort, HostTier};
-use codewhale_config::OwnerRef;
+use coding_assistant_config::OwnerRef;
 
 /// What a ticket is for. A kind says how it is used up, and nothing else; the
 /// row says the rest.

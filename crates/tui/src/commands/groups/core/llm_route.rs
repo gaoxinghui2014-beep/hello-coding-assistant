@@ -2,12 +2,12 @@
 
 use std::path::PathBuf;
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
-use codewhale_config::{ConfigStore, HermesToml};
-use codewhale_engine::llm_gateway::{self, GatewayHealth, LlmMode, RoutePlan};
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
+use coding_assistant_config::{ConfigStore, HermesToml};
+use coding_assistant_engine::llm_gateway::{self, GatewayHealth, LlmMode, RoutePlan};
 
 const LLM_MODE_INFO: CommandInfo = CommandInfo {
     name: "llm-mode",
@@ -249,7 +249,7 @@ mod tests {
         let options = crate::tui::app::TuiOptions {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("."))
         };
-        crate::tui::app::App::new(options, &codewhale_runtime::config::Config::default())
+        crate::tui::app::App::new(options, &coding_assistant_runtime::config::Config::default())
     }
 
     #[test]

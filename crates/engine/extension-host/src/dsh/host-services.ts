@@ -186,15 +186,15 @@ export const workspaceRegistryAdapter: DshAdapter = {
       }
 
       create(): never {
-        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry is read-only in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry is read-only in Coding Assistant')
       }
 
       delete(): never {
-        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry is read-only in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry is read-only in Coding Assistant')
       }
 
       enqueueOperation(): never {
-        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry mutations are refused in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'workspaceRegistry mutations are refused in Coding Assistant')
       }
     }
     Object.freeze(WorkspaceRegistryService.prototype)
@@ -336,15 +336,15 @@ export const sessionPersistenceAdapter: DshAdapter = {
       }
 
       async deleteLog(): Promise<never> {
-        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Coding Assistant')
       }
 
       async removeLog(): Promise<never> {
-        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Coding Assistant')
       }
 
       async writeLog(): Promise<never> {
-        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Codewhale')
+        throw new RpcError(ErrorCode.Refused, 'sessionPersistence mutations are refused in Coding Assistant')
       }
     }
     Object.freeze(SessionPersistenceService.prototype)
@@ -613,15 +613,15 @@ export const permissionPresetsAdapter: DshAdapter = {
       }
 
       apply(): never {
-        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Codewhale; Core owns approval posture')
+        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Coding Assistant; Core owns approval posture')
       }
 
       set(): never {
-        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Codewhale; Core owns approval posture')
+        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Coding Assistant; Core owns approval posture')
       }
 
       register(): never {
-        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Codewhale; Core owns approval posture')
+        throw new RpcError(ErrorCode.Refused, 'permissionPresets is read-only in Coding Assistant; Core owns approval posture')
       }
     }
     Object.freeze(PermissionPresetsService.prototype)

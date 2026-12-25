@@ -59,7 +59,7 @@ thread_local! {
 }
 
 /// Route stall records for the current test thread into `dir` (tests never
-/// write into the real `~/.codewhale/crashes`).
+/// write into the real `~/.coding-assistant/crashes`).
 #[cfg(any(test, all(feature = "test-thread-scoped-state", debug_assertions)))]
 pub fn set_test_stall_record_dir(dir: Option<PathBuf>) {
     TEST_STALL_RECORD_DIR.with(|slot| *slot.borrow_mut() = dir);
@@ -73,7 +73,7 @@ pub fn stall_record_dir() -> Option<PathBuf> {
     }
     #[cfg(not(any(test, all(feature = "test-thread-scoped-state", debug_assertions))))]
     {
-        codewhale_config::codewhale_home()
+        coding_assistant_config::coding_assistant_home()
             .ok()
             .map(|home| home.join("crashes"))
     }

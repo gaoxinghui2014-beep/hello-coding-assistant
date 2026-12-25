@@ -1,7 +1,7 @@
 use super::*;
 use crate::tui::views::PreferenceOverride;
-use codewhale_config::notifications::NotificationSetting;
-use codewhale_runtime::settings::Settings;
+use coding_assistant_config::notifications::NotificationSetting;
+use coding_assistant_runtime::settings::Settings;
 
 pub(super) async fn apply(
     app: &mut App,
@@ -26,7 +26,7 @@ pub(super) async fn apply(
             .and_then(NotificationSetting::parse);
         if notification.is_some() || disk_key == "mcp_config_path" {
             let path =
-                codewhale_runtime::config_persistence::config_toml_path(config_path.as_deref())?;
+                coding_assistant_runtime::config_persistence::config_toml_path(config_path.as_deref())?;
             if let PreferenceOverride::Config {
                 profile: expected_profile,
                 value,
@@ -43,7 +43,7 @@ pub(super) async fn apply(
                 )?;
             }
             let inherited =
-                codewhale_plugins::providers::load_config(Some(path), profile.as_deref())?;
+                coding_assistant_plugins::providers::load_config(Some(path), profile.as_deref())?;
             let value = notification.map_or_else(
                 || inherited.mcp_config_path().to_string_lossy().into_owned(),
                 |setting| inherited.notifications_config().display(setting),
@@ -120,7 +120,7 @@ fn remove_config_leaf(
     segments: &[&str],
     value: &str,
 ) -> Result<()> {
-    codewhale_config::mutate_config_document(path, |doc| {
+    coding_assistant_config::mutate_config_document(path, |doc| {
         let raw: toml::Value = toml::from_str(&doc.to_string())?;
         let owner = profile.filter(|p| {
             raw.get("profiles")
@@ -139,7 +139,7 @@ fn remove_config_leaf(
             current.is_some_and(|v| v.to_string() == value),
             "the saved configuration changed"
         );
-        codewhale_config::unset_config_document_value(doc, &keys)?;
+        coding_assistant_config::unset_config_document_value(doc, &keys)?;
         Ok(())
     })
 }
@@ -150,14 +150,14 @@ mod tests {
 
     #[test]
     fn reasoning_reset_restores_the_inherited_owner() {
-        use codewhale_engine::reasoning_preference::ReasoningEffort;
+        use coding_assistant_engine::reasoning_preference::ReasoningEffort;
         let mut config = Config::from_saved_document("reasoning_effort = 'high'", None).unwrap();
         let resolve = |config: &Config, saved: Option<&str>| {
             App::inherited_reasoning_effort(
                 config,
                 saved,
                 true,
-                codewhale_config::ProviderKind::Deepseek,
+                coding_assistant_config::ProviderKind::Deepseek,
                 "",
                 "",
                 "auto",

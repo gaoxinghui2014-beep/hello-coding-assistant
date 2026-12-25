@@ -1,4 +1,4 @@
-# Codewhale Beginner Guide for Windows (简体中文)
+# Coding Assistant Beginner Guide for Windows (简体中文)
 
 > 本文面向**完全没接触过 AI 编程智能体、使用 Windows 系统**的初学者。命令和路径按当前实现整理；本次文档更新未重新进行 Windows 实机验证。
 >
@@ -10,10 +10,10 @@
 
 | 问题 | 一句话答案 |
 |---|---|
-| Codewhale 是什么？ | 装在你自己电脑上的"编程智能体"，能读文件、改代码、跑命令、自己验证结果 |
+| Coding Assistant 是什么？ | 装在你自己电脑上的"编程智能体"，能读文件、改代码、跑命令、自己验证结果 |
 | 要花钱吗？ | 软件开源免费，但模型要你自己带 API key（默认 DeepSeek） |
 | 在哪干活？ | 启动文件夹是工作区；具体读写范围由权限与工具检查决定。Windows 当前不提供 OS 级命令沙箱 |
-| 第一步做什么？ | 装好后建一个空文件夹 → `cd` 进去 → 运行 `codewhale` |
+| 第一步做什么？ | 装好后建一个空文件夹 → `cd` 进去 → 运行 `coding-assistant` |
 | 会不会乱动我的文件？ | 默认 Ask 会为需要审批的工具调用提问；工作区内的普通文件编辑可以直接执行并显示 diff，先提交或备份重要改动 |
 | 做小工具要用哪个模式？ | Plan（先出方案）+ Work（再动手），Ask 权限，全程足够 |
 | 用哪个模型？ | `auto` 是路由策略，不是模型：默认每回合仍用你设定的默认模型；只有你配置了路由器或 `cost_saving` 才会自动换模型（见 7.2 节） |
@@ -24,7 +24,7 @@
 | 操作问题 | 解决办法 |
 |---|---|
 | 双击运行提示找不到 VCRUNTIME140_1.dll | 装 VC++ 运行库（见 2.4 节） |
-| 终端里输入 codewhale 提示"不是命令" | 环境变量没配好或终端没重开（见 2.3 节） |
+| 终端里输入 coding-assistant 提示"不是命令" | 环境变量没配好或终端没重开（见 2.3 节） |
 | 提示"禁止运行脚本" | 先检查 PowerShell 的有效执行策略（见第 3 节） |
 | 配置了 pro 却显示在用 flash | 多半是用了 `/model auto` 并开启了 `[auto] cost_saving`，或配置了 `[auto.router]`，不是 bug（见 7.2 节） |
 | 界面停在奇怪的模式 | 按 `Shift+Tab` 切回，或输入 `/mode work` |
@@ -39,19 +39,19 @@
 ### 1.1 它不是聊天机器人，是"能干活的智能体"
 
 - **聊天机器人**：只回答你的问题，不动你电脑上的任何东西
-- **Codewhale**：给它一个任务，它能读你的文件、修改代码、在终端里运行命令、自己检查结果，做完或需要你拍板时才停下
+- **Coding Assistant**：给它一个任务，它能读你的文件、修改代码、在终端里运行命令、自己检查结果，做完或需要你拍板时才停下
 
-它运行在**你自己的电脑**上（开源，项目地址 `https://github.com/codewhale-hq/Codewhale`），所以它能动你的真实文件。
+它运行在**你自己的电脑**上（开源，项目地址 `https://github.com/coding-assistant-hq/CodingAssistant`），所以它能动你的真实文件。
 
 ### 1.2 模型由你自己带（自带 API key）
 
-Codewhale 不是开箱即用的服务，你需要一个模型提供商的 API key。**默认是 DeepSeek**，设置命令：
+Coding Assistant 不是开箱即用的服务，你需要一个模型提供商的 API key。**默认是 DeepSeek**，设置命令：
 
 ```powershell
-codewhale auth set --provider deepseek
+coding-assistant auth set --provider deepseek
 ```
 
-除 DeepSeek 外，Codewhale 还内置支持下面这些**常用提供商**（`provider` 后面的英文 ID 是配置和命令行里要用的名字，来自官方文档）。提供商列表更新很快，完整且最新的清单以 [PROVIDERS.md](PROVIDERS.md) 为准：
+除 DeepSeek 外，Coding Assistant 还内置支持下面这些**常用提供商**（`provider` 后面的英文 ID 是配置和命令行里要用的名字，来自官方文档）。提供商列表更新很快，完整且最新的清单以 [PROVIDERS.md](PROVIDERS.md) 为准：
 
 **面向中国大陆的提供商示例（可达性以实际网络和账号为准）**
 
@@ -101,13 +101,13 @@ codewhale auth set --provider deepseek
 | `edenai` | Eden AI | 模型聚合平台 |
 | `zenmux` | ZenMux | 模型聚合平台 |
 | `concentrate` | Concentrate | 聚合网关（OpenAI Responses 协议） |
-| `codewhale` | Codewhale | 使用 Codewhale 账号，按账号的模型目录选择协议 |
+| `coding-assistant` | Coding Assistant | 使用 Coding Assistant 账号，按账号的模型目录选择协议 |
 
 **本地/自建（是否需要 API key 取决于服务配置）**
 
 | Provider ID | 说明 |
 |---|---|
-| `ollama` | 本地跑开源模型（如 codewhale-coder） |
+| `ollama` | 本地跑开源模型（如 coding-assistant-coder） |
 | `sglang` | 自建推理服务（localhost:30000） |
 | `vllm` | 自建推理服务（localhost:8000） |
 
@@ -130,7 +130,7 @@ codewhale auth set --provider deepseek
 
 **第一步：改配置文件，指定中国区地址**
 
-编辑 `C:\Users\你的用户名\.codewhale\config.toml`，在文件里加入（或找到）`[providers.moonshot]` 段：
+编辑 `C:\Users\你的用户名\.coding-assistant\config.toml`，在文件里加入（或找到）`[providers.moonshot]` 段：
 
 ```toml
 [providers.moonshot]
@@ -145,12 +145,12 @@ base_url = "https://api.moonshot.cn/v1"
 在 PowerShell 里执行：
 
 ```powershell
-codewhale auth set --provider moonshot --api-key "你的中国区Kimi API key"
+coding-assistant auth set --provider moonshot --api-key "你的中国区Kimi API key"
 ```
 
 > 实测发现：添加 base_url 后，**必须重新输入一遍密钥**才能真正生效。
 
-**第三步：在 Codewhale 里切换**
+**第三步：在 Coding Assistant 里切换**
 
 1. 输入 `/provider` 打开提供商选择器 → 选 **moonshot**（可能显示 needs key，不用管，继续选）
 2. 如果提示输入 key，就粘贴你的中国区 key
@@ -173,13 +173,13 @@ codewhale auth set --provider moonshot --api-key "你的中国区Kimi API key"
 - **不要用 `/model auto`**：Kimi 没有便宜的"flash 档"，auto 只会落在默认模型上，直接固定模型更实在
 - **deepseek 不受影响**：切回用 `/provider deepseek` + `/model deepseek-v4-pro`，随时可换
 - **Kimi Code 会员模型别混用**："k3"（即 `kimi-k3` 的简写）/ `kimi-for-coding` 是 Kimi Code 会员平台专属模型（入口 `api.kimi.com/coding/v1`），与普通 API 入口的 `kimi-k3` 不同，普通中国区 API key 不要用这些 ID
-- **改动 base_url 后要重启 Codewhale** 才生效
+- **改动 base_url 后要重启 Coding Assistant** 才生效
 
 ### 1.3 工作区（workspace）概念
 
 **在哪个目录启动，它就操作哪个目录。**
 
-- 终端里 `cd` 到你的项目文件夹，再运行 `codewhale`
+- 终端里 `cd` 到你的项目文件夹，再运行 `coding-assistant`
 - 它只在这个目录里干活，目录外访问需要额外信任
 - **做小工具的第一步：先建一个空文件夹**，比如 `C:\Users\你的用户名\Desktop\my-tools`
 
@@ -192,39 +192,39 @@ codewhale auth set --provider moonshot --api-key "你的中国区Kimi API key"
 打开官方发布页：
 
 ```
-https://github.com/codewhale-hq/Codewhale/releases
+https://github.com/coding-assistant-hq/CodingAssistant/releases
 ```
 
-在最新版本的文件列表中，普通 Windows 电脑（Intel/AMD 处理器）**推荐下载 `codewhale-windows-x64-portable.zip`（Windows 便携版）**。
+在最新版本的文件列表中，普通 Windows 电脑（Intel/AMD 处理器）**推荐下载 `coding-assistant-windows-x64-portable.zip`（Windows 便携版）**。
 
 - **便携版 = 解压即用，不需要安装脚本**：不用装 npm、Scoop、Cargo，也不用双击安装程序
 - 下载后解压到一个文件夹，里面就是可直接运行的程序（本说明按当前 zip 内容列出）：
-  - `codewhale.exe` — 主程序
-  - `codew.exe` — 同一二进制的短命令名
-  - `codewhale.bat` — 启动器：已安装 Windows Terminal 时用它打开，否则回退到直接运行 exe
+  - `coding-assistant.exe` — 主程序
+  - `ca.exe` — 同一二进制的短命令名
+  - `coding-assistant.bat` — 启动器：已安装 Windows Terminal 时用它打开，否则回退到直接运行 exe
 
-文件名带 **arm64** 的是给 ARM 架构设备用的，普通电脑不要选。如果你更习惯传统安装方式，也可以下载 **`CodeWhaleSetup.exe`**（Windows 安装器）：它会安装到 `%LOCALAPPDATA%\Programs\CodeWhale\bin` 并自动加入用户 PATH，开始菜单快捷方式指向 `codewhale.bat`，无需手动配置环境变量；因为安装包未签名，双击会弹 Windows SmartScreen 提示，点"更多信息 → 仍要运行"即可。注意：发布页里的 `codewhale-windows-x64.exe` 是**纯命令行程序，不是安装器**，双击只会打开默认 cmd 窗口，请改用 zip 里的 `codewhale.bat` 或安装器的开始菜单项。
+文件名带 **arm64** 的是给 ARM 架构设备用的，普通电脑不要选。如果你更习惯传统安装方式，也可以下载 **`CodingAssistantSetup.exe`**（Windows 安装器）：它会安装到 `%LOCALAPPDATA%\Programs\CodingAssistant\bin` 并自动加入用户 PATH，开始菜单快捷方式指向 `coding-assistant.bat`，无需手动配置环境变量；因为安装包未签名，双击会弹 Windows SmartScreen 提示，点"更多信息 → 仍要运行"即可。注意：发布页里的 `coding-assistant-windows-x64.exe` 是**纯命令行程序，不是安装器**，双击只会打开默认 cmd 窗口，请改用 zip 里的 `coding-assistant.bat` 或安装器的开始菜单项。
 
 ![GitHub 发布页，选择 windows-x64 版本](../assets/windows/github-release-page.png)
 
-### 2.2 第二步：放到固定目录【codewhale-windows-x64-portable.zip】
+### 2.2 第二步：放到固定目录【coding-assistant-windows-x64-portable.zip】
 
-把便携版 zip 解压后的文件夹放到一个固定位置，比如 `D:\codewhale`（解压后里面就是 `codewhale.exe`、`codew.exe`、`codewhale.bat`，完整路径为 `D:\codewhale\codewhale.exe`）。放好后**不要再移动它**，否则下面的环境变量会失效。从资源管理器启动时请双击 `codewhale.bat`，不要双击 `codewhale.exe`。
+把便携版 zip 解压后的文件夹放到一个固定位置，比如 `D:\coding-assistant`（解压后里面就是 `coding-assistant.exe`、`ca.exe`、`coding-assistant.bat`，完整路径为 `D:\coding-assistant\coding-assistant.exe`）。放好后**不要再移动它**，否则下面的环境变量会失效。从资源管理器启动时请双击 `coding-assistant.bat`，不要双击 `coding-assistant.exe`。
 
-> 升级方法：以后出新版本，在终端运行 `codewhale update` 即可（想先看有没有新版：`codewhale update --check`），它会自动下载、校验并替换程序文件，完成后重启 Codewhale。配置和对话记录都保留。网络受限时也可以下载新版 portable zip 解压覆盖同目录下的程序文件。
+> 升级方法：以后出新版本，在终端运行 `coding-assistant update` 即可（想先看有没有新版：`coding-assistant update --check`），它会自动下载、校验并替换程序文件，完成后重启 Coding Assistant。配置和对话记录都保留。网络受限时也可以下载新版 portable zip 解压覆盖同目录下的程序文件。
 
-### 2.3 第三步：加入环境变量【codewhale-windows-x64-portable.zip】
+### 2.3 第三步：加入环境变量【coding-assistant-windows-x64-portable.zip】
 
-加了环境变量，才能在任何文件夹里直接输入 `codewhale` 启动它。
+加了环境变量，才能在任何文件夹里直接输入 `coding-assistant` 启动它。
 
 1. 打开 Windows【设置】→【系统】→【系统信息】，点击右侧的【高级系统设置】
 
 ![打开高级系统设置](../assets/windows/windows-system-info.png)
 
 2. 在弹出的【系统属性】窗口点【环境变量(N)…】
-3. 在"用户变量"里找到 **Path**，点【编辑(E)…】→【新建(N)】，填入程序所在目录 `D:\codewhale`，一路点【确定】保存
+3. 在"用户变量"里找到 **Path**，点【编辑(E)…】→【新建(N)】，填入程序所在目录 `D:\coding-assistant`，一路点【确定】保存
 
-![把 D:\codewhale 加入 Path 环境变量](../assets/windows/env-path-setting.png)
+![把 D:\coding-assistant 加入 Path 环境变量](../assets/windows/env-path-setting.png)
 
 > 注意：改完环境变量后，**已经打开的终端窗口要关掉重开**才会生效。
 
@@ -233,21 +233,21 @@ https://github.com/codewhale-hq/Codewhale/releases
 第一次双击运行如果弹出"**由于找不到 VCRUNTIME140_1.dll，无法继续执行代码**"，说明系统缺少运行库，安装微软官方运行库即可：
 
 1. 下载地址：`https://aka.ms/vs/17/release/vc_redist.x64.exe`（64 位系统选 x64，32 位选 x86）
-2. 双击安装，完成后重新启动 `codewhale.exe`
+2. 双击安装，完成后重新启动 `coding-assistant.exe`
 
 ![VCRUNTIME140_1.dll 报错及解决办法](../assets/windows/vc-runtime-dll-error.png)
 
-> 离线/内网备选：从其他已装该运行库的电脑复制 `C:\Windows\System32\VCRUNTIME140_1.dll` 到本机同目录，或放到 `codewhale.exe` 同级目录下。
+> 离线/内网备选：从其他已装该运行库的电脑复制 `C:\Windows\System32\VCRUNTIME140_1.dll` 到本机同目录，或放到 `coding-assistant.exe` 同级目录下。
 
 ### 2.5 第五步：安装 Windows Terminal（不要用 cmd）
 
-Codewhale 需要在终端里运行。**建议使用 Windows Terminal（即"终端"），不要用系统自带的 cmd（命令提示符）**。Codewhale 是 TUI（终端用户界面）软件，依赖终端渲染能力——cmd 功能有限，可能出现显示异常或崩溃；Windows Terminal 支持更多颜色、Unicode 字符和 GPU 渲染，运行 Codewhale 更稳定流畅：
+Coding Assistant 需要在终端里运行。**建议使用 Windows Terminal（即"终端"），不要用系统自带的 cmd（命令提示符）**。Coding Assistant 是 TUI（终端用户界面）软件，依赖终端渲染能力——cmd 功能有限，可能出现显示异常或崩溃；Windows Terminal 支持更多颜色、Unicode 字符和 GPU 渲染，运行 Coding Assistant 更稳定流畅：
 
 ```
 https://learn.microsoft.com/zh-cn/windows/terminal/install
 ```
 
-装好后打开 Windows Terminal，输入 `codewhale` 回车，能进入界面就说明安装成功。
+装好后打开 Windows Terminal，输入 `coding-assistant` 回车，能进入界面就说明安装成功。
 
 ---
 
@@ -279,7 +279,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ## 4. 给新手的"做小工具"最短路径
 
 1. 建一个文件夹，比如 `C:\Users\你的用户名\Desktop\my-tools`
-2. 在 Windows Terminal 里 `cd` 进去，运行 `codewhale`
+2. 在 Windows Terminal 里 `cd` 进去，运行 `coding-assistant`
 3. 保持 **Plan + Ask**，发一条："我是新手，想做一个 XX 小工具。先帮我看看这个目录，然后给我一个实现方案，先不要改任何文件。"
 4. 方案满意后，说"按方案实现，每步改动前告诉我"——它会开始写代码，你逐个批准
 5. 让它"运行并验证给我看"，确认可用后，小工具就做好了
@@ -334,7 +334,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 你可能发现：配置里明明写的是 pro，会话里却在用 flash。原因是 **`auto` 路由**：
 
-- 用 `/model auto`（或 `model = "auto"`）时，每回合默认仍用你**声明的默认模型**。Codewhale 不会再根据请求的措辞或长度去猜"该用便宜还是强的模型"（旧的关键词/长度启发式已经移除，也没有默认的分类器）
+- 用 `/model auto`（或 `model = "auto"`）时，每回合默认仍用你**声明的默认模型**。Coding Assistant 不会再根据请求的措辞或长度去猜"该用便宜还是强的模型"（旧的关键词/长度启发式已经移除，也没有默认的分类器）
 - 只有你自己配置了下面两项之一，auto 才会换模型：
   - `[auto.router]`：你指定一个分类器（提供商 + 模型），由它逐回合挑选模型；可用 `/router` 设置
   - `[auto] cost_saving = true`：优先选用当前提供商的快速版本（如 flash）
@@ -379,8 +379,8 @@ default_text_model = "deepseek-v4-pro"
 
 ## 8. 配置文件在哪
 
-- 全局配置：`C:\Users\你的用户名\.codewhale\config.toml`
-- 模式、模型、思考强度等交互式选择会另外保存到 `~/.codewhale/settings.toml`（Windows 上位于 `C:\Users\你的用户名\.codewhale\`）
+- 全局配置：`C:\Users\你的用户名\.coding-assistant\config.toml`
+- 模式、模型、思考强度等交互式选择会另外保存到 `~/.coding-assistant/settings.toml`（Windows 上位于 `C:\Users\你的用户名\.coding-assistant\`）
 - 界面编辑：输入 `/config` 打开配置编辑器
 - 查看哪些配置能改、能保存：`/config audit`
 
@@ -434,7 +434,7 @@ default_text_model = "deepseek-v4-pro"
 /export file 对话记录.md
 ```
 
-写相对路径时，文件会生成在你**当前工作目录**（启动 Codewhale 的文件夹）下。不写路径（`/export file`）时会自动命名，保存到 Codewhale 主目录的 `exports` 文件夹，并在回执里告诉你完整路径。
+写相对路径时，文件会生成在你**当前工作目录**（启动 Coding Assistant 的文件夹）下。不写路径（`/export file`）时会自动命名，保存到 Coding Assistant 主目录的 `exports` 文件夹，并在回执里告诉你完整路径。
 
 ### 基本格式
 
@@ -451,7 +451,7 @@ default_text_model = "deepseek-v4-pro"
 | `/export file 文件名.md` | 整个对话导出为 Markdown 文件 |
 | `/export file 文件名.html` | 导出为单文件 HTML 页面（自带明暗两套配色，不含脚本） |
 | `/export file 文件名.json` | 导出为带类型标记的结构化 JSON |
-| `/export file` | 不写路径，自动命名并保存到 Codewhale 主目录的 `exports` 文件夹 |
+| `/export file` | 不写路径，自动命名并保存到 Coding Assistant 主目录的 `exports` 文件夹 |
 | `/export --format html` | 同上，格式为 HTML（`--format json` 同理） |
 | `/export file 文件名.md --no-tools` | 不包含工具调用和工具结果 |
 | `/export file 文件名.md --force` | 文件已存在时强制覆盖（不加 `--force` 会拒绝覆盖） |
@@ -469,7 +469,7 @@ default_text_model = "deepseek-v4-pro"
 开头是元信息，然后是你的全部对话：
 
 ```markdown
-# Codewhale conversation export
+# Coding Assistant conversation export
 
 - Exported: 2026-08-02T...   （导出时间）
 - Title: ...                 （会话标题，没有标题时不出现）

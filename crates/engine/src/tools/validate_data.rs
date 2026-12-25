@@ -99,7 +99,7 @@ impl ToolSpec for ValidateDataTool {
             load_input_source(path, content, context).await?;
         if context
             .features
-            .enabled(codewhale_runtime::features::Feature::DataHost)
+            .enabled(coding_assistant_runtime::features::Feature::DataHost)
         {
             return validate_host(
                 &raw_content,
@@ -140,7 +140,7 @@ async fn load_input_source(
             let display_path = plan.file_path.clone();
             let data_host = context
                 .features
-                .enabled(codewhale_runtime::features::Feature::DataHost);
+                .enabled(coding_assistant_runtime::features::Feature::DataHost);
             let max_bytes = data_host.then_some(1024 * 1024 + 1);
             let (bytes, fd_path) = crate::tools::file::open_and_read_verified_bytes(
                 plan,

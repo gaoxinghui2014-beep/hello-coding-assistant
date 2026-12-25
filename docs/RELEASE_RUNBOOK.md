@@ -1,7 +1,7 @@
-# Codewhale Release Runbook
+# Coding Assistant Release Runbook
 
 This runbook is the source of truth for shipping Rust crates, GitHub release assets,
-and the `codewhale` npm wrapper.
+and the `coding-assistant` npm wrapper.
 
 Use [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) as the ordered release
 sequence: reconcile the canonical checkout, prepare and land verified slices,
@@ -22,40 +22,40 @@ CNB release tags and GHCR version/latest tags follow canonical publication;
 manual CNB tag recovery also requires a complete public GitHub asset inventory.
 
 Current packaging note:
-- `codewhale-tui` is the live runtime crate linked into the installed
-  `codewhale`/`codew` commands; it is not a third installed command.
-- `codewhale-app-server` is a supporting library crate. The shipped entrypoint
-  is `codewhale app-server`; do not add or publish a standalone app-server binary.
+- `coding-assistant-tui` is the live runtime crate linked into the installed
+  `coding-assistant`/`ca` commands; it is not a third installed command.
+- `coding-assistant-app-server` is a supporting library crate. The shipped entrypoint
+  is `coding-assistant app-server`; do not add or publish a standalone app-server binary.
 
 ## Canonical Publish Targets
 
 - End-user crates:
-  - `codewhale-tui`
-  - `codewhale-cli`
+  - `coding-assistant-tui`
+  - `coding-assistant-cli`
 
 The complete supporting-crate list and dependency order live in
 [`scripts/release/crates.sh`](../scripts/release/crates.sh), validated against
 the locked workspace graph by the publish helper. Do not maintain a second
 handwritten list here.
 
-`codewhale-ratatui` (`vendor/codewhale-ratatui`) is a workspace member with its
-own version, `0.2.2`, independent of the workspace version. It publishes right after `codewhale-protocol`, which it depends on,
+`coding-assistant-ratatui` (`vendor/coding-assistant-ratatui`) is a workspace member with its
+own version, `0.2.2`, independent of the workspace version. It publishes right after `coding-assistant-protocol`, which it depends on,
 and before the crates that depend on it. `check-versions.sh` exempts only its
-own `0.2.2` pin from the workspace-version rule; its `codewhale-protocol` pin
+own `0.2.2` pin from the workspace-version rule; its `coding-assistant-protocol` pin
 still follows the workspace version. Bumping the crate means changing its
-manifest version and the `0.2.2` pins in `codewhale-engine`,
-`codewhale-tui-kit` and `codewhale-tui`, and the exception line in
+manifest version and the `0.2.2` pins in `coding-assistant-engine`,
+`coding-assistant-tui-kit` and `coding-assistant-tui`, and the exception line in
 `check-versions.sh`, together.
 
 ## Version Coordination
 
 - Rust crates inherit the shared workspace version from [Cargo.toml](../Cargo.toml).
 - Internal path dependency versions should match the shared workspace version; stale older pins are release blockers once the workspace version moves.
-- The npm wrapper version lives in [npm/codewhale/package.json](../npm/codewhale/package.json).
-- `codewhaleBinaryVersion` controls which GitHub release binaries the npm wrapper downloads.
+- The npm wrapper version lives in [npm/coding-assistant/package.json](../npm/coding-assistant/package.json).
+- `CodingAssistantBinaryVersion` controls which GitHub release binaries the npm wrapper downloads.
 - Packaging-only npm releases are allowed:
   - bump the npm package version
-  - leave `codewhaleBinaryVersion` pinned to the previously released Rust binaries
+  - leave `CodingAssistantBinaryVersion` pinned to the previously released Rust binaries
   - rerun `npm pack` smoke checks before `npm publish`
 
 ## Release Source Timing
@@ -71,10 +71,10 @@ release anchor; later main commits cannot change its contents.
 Before tagging, verify the live queue and existing anchors:
 
 ```bash
-gh issue list --repo codewhale-hq/Codewhale --milestone "vX.Y.Z" --state open
-gh pr list --repo codewhale-hq/Codewhale --state open --limit 100
+gh issue list --repo coding-assistant-hq/CodingAssistant --milestone "vX.Y.Z" --state open
+gh pr list --repo coding-assistant-hq/CodingAssistant --state open --limit 100
 git ls-remote origin refs/heads/main refs/tags/vX.Y.Z
-gh release view vX.Y.Z --repo codewhale-hq/Codewhale
+gh release view vX.Y.Z --repo coding-assistant-hq/CodingAssistant
 ./scripts/release/check-published.sh X.Y.Z
 ```
 
@@ -122,13 +122,13 @@ a Linux test receipt. The final manual full-CI dispatch forces the real Linux,
 macOS and Windows gates; keep its exact-SHA evidence rather than substituting
 an older run.
 
-Codewhale 0.10.5 was the first signed release. `release-artifacts.yml` signs the checksum
-manifest with the `CODEWHALE_RELEASE_SIGNING_KEY` Actions secret when it is
+Coding Assistant 0.10.5 was the first signed release. `release-artifacts.yml` signs the checksum
+manifest with the `CODING_ASSISTANT_RELEASE_SIGNING_KEY` Actions secret when it is
 configured. `release.yml` sets `require_signature`, so a tag release fails
 when the key is absent. A candidate may lack a manifest signature. Builds
 that carry the release public key reject missing or invalid signatures.
 Every subsequent release must be signed. Confirm
-`codewhale-artifacts-sha256.txt.sig` is among the release assets before the
+`coding-assistant-artifacts-sha256.txt.sig` is among the release assets before the
 release is announced.
 
 After adding a published crate, or changing `LICENSE`, `THIRD_PARTY_NOTICES.md` or `docs/THIRD_PARTY_NOTICES.md`, run `scripts/release/sync-package-notices.sh` and commit the refreshed package files. CI runs it with `--check`. Cargo and npm archive checks compare their contents with these sources.
@@ -172,9 +172,9 @@ name and version, so a later run at the same version can verify an earlier
 run's code. It skips extracting a crate under `$CARGO_HOME/registry/src/` once
 `.cargo-ok` exists, and it keeps compiled units of those crates in the build
 directory because they track no source files. At 0.10.2 one dry run failed with
-`E0432 unresolved import anyhow` in codewhale-core from an older extraction;
+`E0432 unresolved import anyhow` in coding-assistant-core from an older extraction;
 after that extraction was moved aside, the next run passed while linking
-codewhale-state and codewhale-config built from older sources. Before
+coding-assistant-state and coding-assistant-config built from older sources. Before
 packaging, both modes therefore refuse to start when they find a release
 crate's `<crate>-<version>` directory under any `$CARGO_HOME/registry/src/*`
 other than crates.io's `index.crates.io-*`, or a dep-info file under the build
@@ -186,8 +186,8 @@ empty `CARGO_HOME` and build directory.
 
 ```bash
 mode=dry-run
-cache="${CODEWHALE_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/codewhale}"
-lock="${CODEWHALE_BUILD_LOCK_FILE:-${cache}/build.lock}"
+cache="${CODING_ASSISTANT_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/coding-assistant}"
+lock="${CODING_ASSISTANT_BUILD_LOCK_FILE:-${cache}/build.lock}"
 root="${cache}/release-verify-$(git rev-parse --short=10 HEAD)-${mode}-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "${cache}" && mkdir "${root}" &&
   CARGO_HOME="${root}/cargo-home" CARGO_TARGET_DIR="${root}/target" \
@@ -201,7 +201,7 @@ plain Cargo and with `scripts/dev-cargo.sh`, which honors an inherited target
 directory, and `scripts/build-lock.py` holds the machine build lock whichever
 `cargo` is on `PATH`. That lock serializes only with `scripts/dev-cargo.sh`
 and other `build-lock.py` users; a `cargo` wrapper with its own build slots
-does not take it. The 0.10.2 receipt run set `CODEWHALE_CACHE_ROOT`
+does not take it. The 0.10.2 receipt run set `CODING_ASSISTANT_CACHE_ROOT`
 instead, which only `scripts/dev-cargo.sh` reads, and kept its lock inside the
 new root. `mkdir` without `-p` refuses a root that already exists, and the
 `&&` chain stops the run there. Every run leaves state that the next run at
@@ -225,7 +225,7 @@ half-packed `package/` directory in Cargo's build directory before retrying and
 coordinate with active builds. For a run from the blocks above that is
 `${root}/target/package` with any `cargo`. Otherwise plain Cargo uses
 `target/package` and `scripts/dev-cargo.sh` moves it under
-`${CODEWHALE_CACHE_ROOT}/build/`; `cargo metadata --format-version 1
+`${CODING_ASSISTANT_CACHE_ROOT}/build/`; `cargo metadata --format-version 1
 --no-deps` reports it as `build_directory`.
 Cargo can resume against it and every unpacked tarball may then fail with
 `error: Current directory is invalid:
@@ -245,11 +245,11 @@ wrapper change needs focused local verification, reuse a valid matching runtime
 or build the single runtime once and run the cross-platform smoke harness.
 This packs the npm wrapper, installs it into a
 clean temporary project, serves local release assets over HTTP, and checks both
-published commands against that runtime: `codewhale doctor --help` and
-`codew --version`.
+published commands against that runtime: `coding-assistant doctor --help` and
+`ca --version`.
 
 ```bash
-cargo build --release --locked -p codewhale-cli --bin codewhale
+cargo build --release --locked -p coding-assistant-cli --bin coding-assistant
 node scripts/release/npm-wrapper-smoke.js
 ```
 
@@ -284,7 +284,7 @@ exactly the tests the archive lists; read that job, not only the shard jobs.
 
 `ci.yml` also takes optional scoped-run inputs for a quick answer from an agent
 or a maintainer. With `crate` (one workspace package, for example
-`codewhale-tui`) and/or `filter` (a nextest filterset such as
+`coding-assistant-tui`) and/or `filter` (a nextest filterset such as
 `test(auto_review)`) set, only the `Scoped test` job runs, on the operating
 systems named by `os` (default `ubuntu-latest`; a comma-separated list or
 `all`), and the full suite and every other gate are skipped. `expected_sha`
@@ -293,7 +293,7 @@ stays required and is still verified:
 ```bash
 gh workflow run ci.yml --ref ci/my-task \
   -f expected_sha="$(git rev-parse HEAD)" \
-  -f crate=codewhale-tui -f filter='test(auto_review)'
+  -f crate=coding-assistant-tui -f filter='test(auto_review)'
 ```
 
 A scoped run proves a slice, never a release; release evidence is a full
@@ -317,17 +317,17 @@ validated. A missing receipt stops publication; do not move the tag to conceal
 it or use a different SHA's green run.
 It invokes the same reusable artifact workflow as the
 public release, building all eight targets (including Android arm64, native
-Windows arm64 and native HarmonyOS arm64), staging `codewhale` and `codew`
+Windows arm64 and native HarmonyOS arm64), staging `coding-assistant` and `ca`
 (single binary), building the NSIS installer and ten platform archives, and
 validating the authoritative
-38-file inventory from `npm/codewhale/scripts/artifacts.js` (30 current
-artifacts and manifests plus eight compatibility-only `codewhale-tui-*`
-filenames containing the same compiled `codewhale` bytes for v0.9.4 update
+38-file inventory from `npm/coding-assistant/scripts/artifacts.js` (30 current
+artifacts and manifests plus eight compatibility-only `coding-assistant-tui-*`
+filenames containing the same compiled `coding-assistant` bytes for v0.9.4 update
 clients). The HarmonyOS leg is the one target whose bytes are post-processed:
 the binary is self-signed before staging, because a device refuses to execute
 an unsigned ELF. It then installs
 the packed npm wrapper against those assembled local assets and exercises its
-delegated entrypoints. The resulting `codewhale-release-assets` bundle is a
+delegated entrypoints. The resulting `coding-assistant-release-assets` bundle is a
 short-lived GitHub Actions artifact only.
 
 `nightly-candidate.yml` dispatches this workflow with `nightly=true` for the
@@ -374,7 +374,7 @@ directory with a full asset matrix fixture before starting the server:
 
 ```bash
 DEEPSEEK_TUI_PREPARE_ALL_ASSETS=1 node scripts/release/prepare-local-release-assets.js
-cd npm/codewhale
+cd npm/coding-assistant
 DEEPSEEK_TUI_VERSION=X.Y.Z DEEPSEEK_TUI_RELEASE_BASE_URL=http://127.0.0.1:8123/ npm run release:check
 ```
 
@@ -391,9 +391,9 @@ After publishing, prove the release is visible in both registries:
 ./scripts/release/check-published.sh X.Y.Z
 ```
 
-Do not mark a Rust release complete until that command sees `codewhale@X.Y.Z`
-on npm and every `codewhale-*` crate at `X.Y.Z` on crates.io, except
-`codewhale-ratatui`, which it checks at its own version. For a rare
+Do not mark a Rust release complete until that command sees `coding-assistant@X.Y.Z`
+on npm and every `coding-assistant-*` crate at `X.Y.Z` on crates.io, except
+`coding-assistant-ratatui`, which it checks at its own version. For a rare
 npm packaging-only release, run with `--allow-npm-binary-mismatch` and keep the
 release notes explicit that no new Rust binary version shipped.
 
@@ -416,7 +416,7 @@ Hunter approves it. It uses the protected `release` environment (Hunter is the
 required reviewer), which holds the crates.io publish token as the environment
 secret `CARGO_REGISTRY_TOKEN`; the job cannot read the secret until the
 deployment is approved. It runs only for a stable `vX.Y.Z` tag of
-`codewhale-hq/Codewhale`, after the GitHub Release and npm jobs succeed, so a
+`coding-assistant-hq/CodingAssistant`, after the GitHub Release and npm jobs succeed, so a
 crates.io failure or a long rate-limit wait never holds or half-publishes
 either of them. Users who install from crates.io see the previous version until
 the job finishes; npm and the GitHub Release are the canonical channels.
@@ -438,7 +438,7 @@ documented fallback for when the job cannot run or the secret is not stored.
 Trusted publishing is the intended replacement for the stored token: crates.io
 would then mint a short-lived token from the job's GitHub OIDC identity. It
 needs each of the 46 release crates configured on crates.io with a trusted
-publisher for `codewhale-hq/Codewhale`, workflow `release.yml` and environment
+publisher for `coding-assistant-hq/CodingAssistant`, workflow `release.yml` and environment
 `release`, plus `id-token: write` on the `crates` job and a token-exchange step.
 It is not implemented.
 
@@ -498,8 +498,8 @@ and fails branch-only release sources before assets are published.
    ```bash
    ./scripts/release/require-release-tag-checkout.sh X.Y.Z && {
      mode=publish
-     cache="${CODEWHALE_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/codewhale}"
-     lock="${CODEWHALE_BUILD_LOCK_FILE:-${cache}/build.lock}"
+     cache="${CODING_ASSISTANT_CACHE_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/coding-assistant}"
+     lock="${CODING_ASSISTANT_BUILD_LOCK_FILE:-${cache}/build.lock}"
      root="${cache}/release-verify-$(git rev-parse --short=10 HEAD)-${mode}-$(date -u +%Y%m%dT%H%M%SZ)"
      token=; while [ -z "${token}" ]; do printf 'crates.io token: ' >&2; read -rs token || break; echo >&2; done
      [ -n "${token}" ] && mkdir -p "${cache}" && mkdir "${root}" &&
@@ -541,21 +541,21 @@ real upload still builds that crate with the token present.
 
 `.github/workflows/release.yml` builds and stages these artifacts:
 
-- one `codewhale-*` runtime binary for Linux x64/arm64, Android arm64, macOS
+- one `coding-assistant-*` runtime binary for Linux x64/arm64, Android arm64, macOS
   x64/arm64, and Windows x64/arm64
-- byte-identical `codew-*` command assets copied from that runtime
-- byte-identical `codewhale-tui-*` compatibility filenames so installed v0.9.4
+- byte-identical `ca-*` command assets copied from that runtime
+- byte-identical `coding-assistant-tui-*` compatibility filenames so installed v0.9.4
   clients can discover and complete the one-runtime upgrade; current installers
   never expose those filenames as a third command
-- `codewhale.bat` for the Windows npm/GitHub x64 launcher, and the same
+- `coding-assistant.bat` for the Windows npm/GitHub x64 launcher, and the same
   filename inside Windows zip archives and the NSIS install (those copies
-  launch `codewhale.exe` and prefer Windows Terminal)
-- platform `.tar.gz` / `.zip` archives and `CodeWhaleSetup.exe`
+  launch `coding-assistant.exe` and prefer Windows Terminal)
+- platform `.tar.gz` / `.zip` archives and `CodingAssistantSetup.exe`
 
-The release job also uploads `codewhale-artifacts-sha256.txt` and
-`codewhale-bundles-sha256.txt`. The npm installer and release verification
+The release job also uploads `coding-assistant-artifacts-sha256.txt` and
+`coding-assistant-bundles-sha256.txt`. The npm installer and release verification
 script depend on those manifests. The authoritative release asset list lives in
-`npm/codewhale/scripts/artifacts.js`.
+`npm/coding-assistant/scripts/artifacts.js`.
 
 Before any Cargo or npm publish, prove that the public GitHub Release assets
 belong to the tag commit you are publishing:
@@ -574,12 +574,12 @@ publish Cargo or npm against stale assets.
 
 ## AUR / Omarchy Package
 
-`codewhale-bin` is a downstream package of the same Linux release, not a new
-Codewhale semantic version. After the public asset gate above passes, render
+`coding-assistant-bin` is a downstream package of the same Linux release, not a new
+Coding Assistant semantic version. After the public asset gate above passes, render
 its AUR metadata from the verified release directory:
 
 ```bash
-./packaging/aur/render.sh /path/to/release-assets /tmp/codewhale-bin
+./packaging/aur/render.sh /path/to/release-assets /tmp/coding-assistant-bin
 ```
 
 The renderer reads the workspace version and extracts the x64/arm64 archive
@@ -595,16 +595,16 @@ assets are public.
 
 ## npm Wrapper Release
 
-`release.yml` publishes `codewhale` through npm Trusted Publishing after the
+`release.yml` publishes `coding-assistant` through npm Trusted Publishing after the
 exact-SHA GitHub Release job succeeds. The job has only `contents: read` and
 `id-token: write`; it does not use `NPM_TOKEN`, `NODE_AUTH_TOKEN`, or a
 long-lived bypass-2FA credential.
 
-Before the first automated publish, configure the `codewhale` package's npm
+Before the first automated publish, configure the `coding-assistant` package's npm
 Trusted Publisher with these exact values:
 
-- organization or user: `codewhale-hq`
-- repository: `Codewhale`
+- organization or user: `coding-assistant-hq`
+- repository: `Coding Assistant`
 - workflow filename: `release.yml`
 - environment: leave blank (the workflow does not claim a GitHub environment)
 
@@ -614,8 +614,8 @@ fail; do not add a token fallback to make it pass.
 
 ### Steps
 
-1. Set the npm package version in [npm/codewhale/package.json](../npm/codewhale/package.json) to match the workspace `Cargo.toml`. CI's version-drift guard will catch mismatches before tag.
-2. Set `codewhaleBinaryVersion` to the GitHub release tag that should supply binaries.
+1. Set the npm package version in [npm/coding-assistant/package.json](../npm/coding-assistant/package.json) to match the workspace `Cargo.toml`. CI's version-drift guard will catch mismatches before tag.
+2. Set `CodingAssistantBinaryVersion` to the GitHub release tag that should supply binaries.
 3. Follow the single candidate/approval/tag sequence above. `release.yml` builds
    the binary matrix and publishes the GitHub Release after its artifact and
    container-build gates. CNB release-tag sync and GHCR uploads depend on that
@@ -630,7 +630,7 @@ fail; do not add a token fallback to make it pass.
    version are visible:
 
 ```bash
-npm view codewhale@X.Y.Z version codewhaleBinaryVersion --json
+npm view coding-assistant@X.Y.Z version CodingAssistantBinaryVersion --json
 ./scripts/release/check-published.sh X.Y.Z
 ```
 
@@ -638,7 +638,7 @@ For a rare packaging-only npm release where the npm package version intentionall
 points at older Rust binaries, add `--allow-npm-binary-mismatch` and keep the
 release notes explicit that no new binary version shipped. That exception is a
 separate manual release path: the normal trusted-publishing job deliberately
-does not set `CODEWHALE_ALLOW_NPM_BINARY_MISMATCH`.
+does not set `CODING_ASSISTANT_ALLOW_NPM_BINARY_MISMATCH`.
 
 Legacy `npm/deepseek-tui/` has been retired from the repository; npmjs `deepseek-tui` stays deprecated and unpublished.
 
@@ -655,7 +655,7 @@ bypass-2FA token:
 ./scripts/release/verify-release-assets.sh X.Y.Z
 npm login
 npm whoami
-cd npm/codewhale
+cd npm/coding-assistant
 npm publish --access public
 ```
 
@@ -666,7 +666,7 @@ verification.
 ## CNB Cool mirror
 
 The `Sync to CNB` workflow mirrors `main` source pushes (and existing supported
-contributor branch patterns) to `cnb.cool/codewhale.net/codewhale` for source
+contributor branch patterns) to `cnb.cool/coding-assistant.net/coding-assistant` for source
 access and Linux CI. These workflow patterns do not require an agent branch.
 Release-tag sync is called by `release.yml` after canonical GitHub publication;
 an ordinary GitHub tag push is not an independent CNB publication receipt.
@@ -674,7 +674,7 @@ After approved release publication, **verify the mirror caught the exact tag**
 before declaring that destination shipped:
 
 ```bash
-git ls-remote https://cnb.cool/codewhale.net/codewhale.git refs/tags/vX.Y.Z
+git ls-remote https://cnb.cool/coding-assistant.net/coding-assistant.git refs/tags/vX.Y.Z
 ```
 
 If the workflow failed for the release tag, use the exact-tag rerun or
@@ -683,22 +683,22 @@ If the workflow failed for the release tag, use the exact-tag rerun or
 
 ## Website Deployment
 
-For a stable (`X.Y.Z`, non-prerelease) tag of `codewhale-hq/Codewhale`,
-`.github/workflows/release.yml`'s `web_deploy` job deploys `codewhale.net`
+For a stable (`X.Y.Z`, non-prerelease) tag of `coding-assistant-hq/CodingAssistant`,
+`.github/workflows/release.yml`'s `web_deploy` job deploys `coding-assistant.net`
 automatically once both the `release` (GitHub Release) and `npm` jobs succeed.
 The job holds only `actions: write` and `contents: read` (no Cloudflare
 credentials): it resolves `main`'s current 40-character SHA, confirms `main`
 contains the tagged release commit, dispatches `.github/workflows/web.yml` on
 `main` with `-f expected_sha=<main_sha>`, waits for both `Lint & Type Check` and
-`Deploy to Cloudflare` to succeed, and then polls `https://codewhale.net/en` for
+`Deploy to Cloudflare` to succeed, and then polls `https://coding-assistant.net/en` for
 up to 120 seconds until the page prints `Version X.Y.Z is released`.
 
 `web.yml` keeps its existing `workflow_dispatch`-on-`main` contract,
-`deploy-codewhale-web` concurrency serialization, `check:deploy-env` credential
+`deploy-coding-assistant-web` concurrency serialization, `check:deploy-env` credential
 preflight, and post-deploy `check:deployed-facts` exact-SHA check. Before
 building the OpenNext bundle, `deploy` refreshes the published-release facts
 from GitHub's latest release (`sync-latest-release.mjs`, `derive-facts.mjs`,
-`derive-release-docs.mjs`) so `codewhale.net` serves `Version X.Y.Z is released`
+`derive-release-docs.mjs`) so `coding-assistant.net` serves `Version X.Y.Z is released`
 immediately without waiting for `sync-release-record`'s pull request to merge.
 Prereleases skip `web_deploy`.
 
@@ -709,9 +709,9 @@ If `web_deploy` fails or a post-release website fix lands on `main`, dispatch
 
 ```bash
 git fetch origin main
-gh workflow run web.yml --repo codewhale-hq/Codewhale --ref main \
+gh workflow run web.yml --repo coding-assistant-hq/CodingAssistant --ref main \
   -f expected_sha="$(git rev-parse origin/main)"
-curl -fsSL https://codewhale.net/en | grep -F "Version X.Y.Z is released"
+curl -fsSL https://coding-assistant.net/en | grep -F "Version X.Y.Z is released"
 ```
 
 ## Recovery and Rollback
@@ -722,7 +722,7 @@ If `vX.Y.Z` was tagged and a GitHub Release was created, but **no package was
 published** (npm still on the prior version, `check-published.sh` shows the
 crates unpublished), the tag is still recoverable — a bug found after tagging
 can be fixed and the same version recut. Confirm first that nothing consumed it:
-`npm view codewhale version` and crates.io both show the PRIOR version, no
+`npm view coding-assistant version` and crates.io both show the PRIOR version, no
 Homebrew/Winget/mirror points at it, and the GitHub Release download counts are
 only the release pipeline's own verification passes. Then, only with explicit
 Hunter approval naming the release/tag to remove and recreate, use this
@@ -731,17 +731,17 @@ exceptional recovery sequence:
 ```bash
 # 1. land the verified fix on canonical main, then freeze its new candidate
 # 2. delete the premature Release + tag
-gh release delete vX.Y.Z --repo codewhale-hq/Codewhale --yes --cleanup-tag
+gh release delete vX.Y.Z --repo coding-assistant-hq/CodingAssistant --yes --cleanup-tag
 git push origin :refs/tags/vX.Y.Z    # belt-and-suspenders
 git tag -d vX.Y.Z                    # local
 # 3. validate the fixed HEAD: full CI and RC (Parity included), same exact SHA
 candidate_sha="$(git rev-parse HEAD)"
-gh workflow run ci.yml --repo codewhale-hq/Codewhale --ref main \
+gh workflow run ci.yml --repo coding-assistant-hq/CodingAssistant --ref main \
   -f expected_sha="${candidate_sha}"
-gh workflow run release-candidate.yml --repo codewhale-hq/Codewhale --ref main \
+gh workflow run release-candidate.yml --repo coding-assistant-hq/CodingAssistant --ref main \
   -f expected_sha="${candidate_sha}"
 # 4. after both receipts and approval, recut at that same HEAD
-gh workflow run auto-tag.yml --repo codewhale-hq/Codewhale --ref main
+gh workflow run auto-tag.yml --repo coding-assistant-hq/CodingAssistant --ref main
 # 5. release.yml rebuilds assets; rebuild + reinstall locally from the new tag
 ```
 
@@ -764,7 +764,7 @@ for that version — bump to the next patch instead.
   ```bash
   {
     token=; while [ -z "${token}" ]; do printf 'crates.io token: ' >&2; read -rs token || break; echo >&2; done
-    [ -n "${token}" ] && CARGO_REGISTRY_TOKEN="${token}" cargo owner --list codewhale-tui
+    [ -n "${token}" ] && CARGO_REGISTRY_TOKEN="${token}" cargo owner --list coding-assistant-tui
     unset token
   }
   ```
@@ -775,19 +775,19 @@ for that version — bump to the next patch instead.
   build directory, which the rerun needs because the failed run's own state makes
   the guard refuse otherwise, and it keeps the token out of that root.
 - **npm:** the OIDC job publishes only if the npmjs.com Trusted Publisher for
-  `codewhale-hq` / `Codewhale` / workflow `release.yml` / blank environment is
+  `coding-assistant-hq` / `Coding Assistant` / workflow `release.yml` / blank environment is
   configured. Missing config → the `npm` job fails `E404 No match found`. Fix
   the binding (or use the manual WebAuthn recovery above), then re-run the
   failed `npm` job: `gh run rerun <release-run-id> --failed`.
 
 - User-facing rollback:
-  - npm: `npm install -g codewhale@X.Y.Z`
-  - Cargo: `cargo install codewhale-cli --version X.Y.Z --locked --force`;
-    add an optional `codew` alias as documented in
+  - npm: `npm install -g coding-assistant@X.Y.Z`
+  - Cargo: `cargo install coding-assistant-cli --version X.Y.Z --locked --force`;
+    add an optional `ca` alias as documented in
     [docs/INSTALL.md](INSTALL.md#7-build-from-source)
   - manual assets: download binaries or the platform archive plus the matching
-    `codewhale-artifacts-sha256.txt` or `codewhale-bundles-sha256.txt`
-    manifest from `https://github.com/codewhale-hq/Codewhale/releases/tag/vX.Y.Z`
+    `coding-assistant-artifacts-sha256.txt` or `coding-assistant-bundles-sha256.txt`
+    manifest from `https://github.com/coding-assistant-hq/CodingAssistant/releases/tag/vX.Y.Z`
   - workspace files: use `/restore list [N]` and `/restore <N>` for side-git
     snapshots; this does not change the installed binary version or rewrite
     conversation history
@@ -808,7 +808,7 @@ for that version — bump to the next patch instead.
     rerun; record that exception in the release packet
 - npm packaging-only problem:
   - bump only the npm package version
-  - keep `codewhaleBinaryVersion` on the last known-good Rust release
+  - keep `CodingAssistantBinaryVersion` on the last known-good Rust release
   - repack and republish the wrapper
 - A bad npm publish cannot be overwritten:
   - publish a new npm version with corrected metadata or install logic
@@ -821,8 +821,8 @@ for that version — bump to the next patch instead.
 - Website deploy (`web_deploy`) failed after release:
   - inspect the dispatched `web.yml` run URL logged by `web_deploy`
   - rerun the failed `web_deploy` job once the underlying issue is resolved, or
-    dispatch `gh workflow run web.yml --repo codewhale-hq/Codewhale --ref main -f expected_sha="$(git rev-parse origin/main)"`
-  - confirm `https://codewhale.net/en` prints `Version X.Y.Z is released`
+    dispatch `gh workflow run web.yml --repo coding-assistant-hq/CodingAssistant --ref main -f expected_sha="$(git rev-parse origin/main)"`
+  - confirm `https://coding-assistant.net/en` prints `Version X.Y.Z is released`
 - Workflow runner failure or hung release job:
   - every release-lane job carries an explicit `timeout-minutes` to contain
     unattended runs, but timeouts are containment rather than immediate recovery

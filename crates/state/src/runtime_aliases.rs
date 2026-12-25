@@ -1,7 +1,7 @@
 //! Compatibility receipts on the existing StateStore connection. These records
 //! describe committed canonical work; they never execute or own a conversation.
 use super::*;
-use codewhale_protocol::{
+use coding_assistant_protocol::{
     CanonicalThreadReceipt, LegacyThreadHistory, MAX_CANONICAL_HISTORY_BYTES,
     MAX_CANONICAL_HISTORY_ENTRIES, RuntimeOwnerReceipt,
 };
@@ -331,7 +331,7 @@ fn validate_legacy_archive(archive: &LegacyThreadArchive) -> Result<()> {
                 && goal.token_budget.is_none_or(|budget| budget >= 0),
             "invalid or foreign legacy archive goal"
         );
-        codewhale_protocol::validate_goal_stall_state(
+        coding_assistant_protocol::validate_goal_stall_state(
             goal.last_gap_fingerprint.as_deref(),
             goal.repeated_gap_count,
             goal.last_gap_pass,

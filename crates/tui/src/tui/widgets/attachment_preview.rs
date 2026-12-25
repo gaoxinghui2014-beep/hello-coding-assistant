@@ -19,7 +19,7 @@ use ratatui::style::{Color, Style};
 
 use crate::tui::app::App;
 use crate::tui::widgets::Renderable;
-use codewhale_palette as palette;
+use coding_assistant_palette as palette;
 
 /// Upper half block: foreground paints the top pixel, background the bottom.
 const UPPER_HALF: &str = "\u{2580}";
@@ -35,7 +35,7 @@ pub fn attached_image_paths(app: &App) -> Vec<PathBuf> {
     if !app.input.contains("[Attached ") {
         return Vec::new();
     }
-    codewhale_core::media_attachment_references(&app.input)
+    coding_assistant_core::media_attachment_references(&app.input)
         .into_iter()
         .filter(|reference| reference.kind == "image")
         .map(|reference| PathBuf::from(reference.path))
@@ -189,7 +189,7 @@ mod tests {
     fn app_with_attachments(paths: &[&str]) -> App {
         let mut app = App::new(
             test_tui_options("."),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         app.input = paths
             .iter()
@@ -212,7 +212,7 @@ mod tests {
     fn a_draft_without_an_attachment_has_no_widget() {
         let app = App::new(
             test_tui_options("."),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         let paths = attached_image_paths(&app);
         assert!(AttachmentPreviewWidget::for_paths(&app, &paths).is_none());

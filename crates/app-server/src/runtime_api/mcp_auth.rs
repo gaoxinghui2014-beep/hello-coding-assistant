@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_engine::mcp::oauth::{self, McpOAuthAccount, McpOAuthIntent};
+use coding_assistant_engine::mcp::oauth::{self, McpOAuthAccount, McpOAuthIntent};
 use std::collections::HashMap;
 use tokio::sync::Mutex as AsyncMutex;
 use tokio_util::sync::CancellationToken;
@@ -112,7 +112,7 @@ async fn stop_flow(flow: McpAuthFlow) {
 async fn resolve_server_cfg(
     state: &RuntimeApiState,
     name: &str,
-) -> Result<codewhale_mcp::config::McpServerConfig, ApiError> {
+) -> Result<coding_assistant_mcp::config::McpServerConfig, ApiError> {
     let ((config, _), _) = mcp_management_snapshot(state.clone()).await?;
     let runtime_cfg = state
         .workspace_scope
@@ -148,7 +148,7 @@ async fn reconnect_after_login(state: &RuntimeApiState, name: &str) -> Result<()
 
 fn stored_tokens(
     name: &str,
-    cfg: &codewhale_mcp::config::McpServerConfig,
+    cfg: &coding_assistant_mcp::config::McpServerConfig,
 ) -> Option<oauth::StoredMcpOAuthTokens> {
     let url = cfg.url.as_deref()?;
     oauth::load_oauth_tokens(name, url).ok().flatten()
@@ -212,8 +212,8 @@ async fn start_auth_flow(
             config.mcp_oauth_callback_port,
             config.mcp_oauth_callback_url.clone(),
             config.network.clone().map(|network| {
-                codewhale_net::network_policy::NetworkPolicyDecider::with_default_audit(
-                    codewhale_net::network_policy::NetworkPolicy::from(network),
+                coding_assistant_net::network_policy::NetworkPolicyDecider::with_default_audit(
+                    coding_assistant_net::network_policy::NetworkPolicy::from(network),
                 )
             }),
         )
@@ -258,7 +258,7 @@ async fn start_auth_flow(
                 drop_pool_connection(&state, &name).await;
             }
             let message = truncate_text(
-                &oauth::mask_oauth_secrets(&codewhale_engine::mcp::format_mcp_error_for_display(
+                &oauth::mask_oauth_secrets(&coding_assistant_engine::mcp::format_mcp_error_for_display(
                     &error,
                 )),
                 2048,
@@ -315,14 +315,14 @@ async fn start_auth_flow(
                 },
                 Err(error) => FlowOutcome::Failed(truncate_text(
                     &oauth::mask_oauth_secrets(
-                        &codewhale_engine::mcp::format_mcp_error_for_display(&error),
+                        &coding_assistant_engine::mcp::format_mcp_error_for_display(&error),
                     ),
                     2048,
                 )),
             },
             Err(_) if task_cancel.is_cancelled() => FlowOutcome::Cancelled,
             Err(error) => FlowOutcome::Failed(truncate_text(
-                &oauth::mask_oauth_secrets(&codewhale_engine::mcp::format_mcp_error_for_display(
+                &oauth::mask_oauth_secrets(&coding_assistant_engine::mcp::format_mcp_error_for_display(
                     &error,
                 )),
                 2048,
@@ -463,7 +463,7 @@ pub(super) async fn logout_mcp_server(
     } else {
         oauth::delete_oauth_tokens_for_server(&name, &cfg).map_err(|error| {
             ApiError::internal(truncate_text(
-                &codewhale_engine::mcp::format_mcp_error_for_display(&error),
+                &coding_assistant_engine::mcp::format_mcp_error_for_display(&error),
                 2048,
             ))
         })?
@@ -490,7 +490,7 @@ pub(super) struct McpOAuthDisplay {
 pub(super) async fn oauth_display_for(
     state: &RuntimeApiState,
     name: &str,
-    cfg: &codewhale_mcp::config::McpServerConfig,
+    cfg: &coding_assistant_mcp::config::McpServerConfig,
 ) -> McpOAuthDisplay {
     let supported = oauth::server_supports_oauth_login(cfg);
     let slot = state.mcp_auth.slot(name);
@@ -527,7 +527,7 @@ pub(super) async fn oauth_display_for(
 pub(super) async fn apply_detail(
     state: &RuntimeApiState,
     name: &str,
-    cfg: &codewhale_mcp::config::McpServerConfig,
+    cfg: &coding_assistant_mcp::config::McpServerConfig,
     detail: &mut McpServerDetail,
 ) {
     let display = oauth_display_for(state, name, cfg).await;
@@ -539,7 +539,7 @@ pub(super) async fn apply_detail(
 pub(super) async fn apply_entry(
     state: &RuntimeApiState,
     name: &str,
-    cfg: &codewhale_mcp::config::McpServerConfig,
+    cfg: &coding_assistant_mcp::config::McpServerConfig,
     entry: &mut McpServerEntry,
 ) {
     let display = oauth_display_for(state, name, cfg).await;

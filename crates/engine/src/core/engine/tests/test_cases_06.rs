@@ -128,7 +128,7 @@ fn repeated_provider_id_ask_rejects_stale_answer_and_keeps_local_artifact_origin
                             let output = result.expect("approved shell fixture succeeds");
                             assert!(output.success, "{output:?}");
                             let metadata = output.metadata.as_ref().expect("over-budget output is archived");
-                            assert_eq!(metadata["artifact_id"], codewhale_runtime::artifacts::artifact_id_for_tool_call(&id));
+                            assert_eq!(metadata["artifact_id"], coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&id));
                             let path = metadata["artifact_path"].as_str().unwrap().to_string();
                             assert_eq!(fs::read_to_string(&path).unwrap(), output.content);
                             assert!(!artifact_paths.contains(&path));
@@ -164,11 +164,11 @@ fn repeated_provider_id_ask_rejects_stale_answer_and_keeps_local_artifact_origin
                 assert_eq!(requests.len(), 3);
                 for id in &starts {
                     let pairs = requests[2].messages.iter().flat_map(|message| &message.content)
-                        .filter(|block| block.tool_call_key() == Some(codewhale_models::ToolCallKey::Execution(id)))
+                        .filter(|block| block.tool_call_key() == Some(coding_assistant_models::ToolCallKey::Execution(id)))
                         .collect::<Vec<_>>();
                     assert_eq!(pairs.len(), 2);
                     assert!(matches!(pairs[0], ContentBlock::ToolUse { id, .. } if id == "reused-ask"));
-                    assert!(matches!(pairs[1], ContentBlock::ToolResult { tool_use_id, content, .. } if tool_use_id == "reused-ask" && content.contains(&codewhale_runtime::artifacts::artifact_id_for_tool_call(id))));
+                    assert!(matches!(pairs[1], ContentBlock::ToolResult { tool_use_id, content, .. } if tool_use_id == "reused-ask" && content.contains(&coding_assistant_runtime::artifacts::artifact_id_for_tool_call(id))));
                 }
                 handle.send(Op::Shutdown).await.unwrap();
                 task.await.unwrap();
@@ -464,8 +464,8 @@ fn empty_allowed_tools_surface_is_empty_and_sends_no_tools_field() {
 fn structured_state_block_carries_stable_state_without_work() {
     let state = StructuredState {
         mode_label: "Agent".to_string(),
-        workspace: PathBuf::from("/workspace/codewhale"),
-        cwd: Some(PathBuf::from("/workspace/codewhale")),
+        workspace: PathBuf::from("/workspace/coding-assistant"),
+        cwd: Some(PathBuf::from("/workspace/coding-assistant")),
         working_set_summary: None,
         subagent_snapshots: Vec::new(),
     };
@@ -489,8 +489,8 @@ fn env_only_auth_error_gets_recovery_hint() {
 
     assert!(message.contains("DEEPSEEK_API_KEY"));
     assert!(message.contains("no saved config key is present"));
-    assert!(message.contains("codewhale auth status"));
-    assert!(message.contains("codewhale auth set --provider deepseek"));
+    assert!(message.contains("coding-assistant auth status"));
+    assert!(message.contains("coding-assistant auth set --provider deepseek"));
 }
 
 #[test]
@@ -508,8 +508,8 @@ fn config_auth_error_does_not_blame_env() {
 
 #[test]
 fn plugin_tools_dir_honors_missing_custom_directory_without_fallback() {
-    let missing = PathBuf::from("definitely-missing-codewhale-plugin-dir");
-    let tools_config = codewhale_runtime::config::ToolsConfig {
+    let missing = PathBuf::from("definitely-missing-coding-assistant-plugin-dir");
+    let tools_config = coding_assistant_runtime::config::ToolsConfig {
         plugin_dir: Some(missing.to_string_lossy().to_string()),
         ..Default::default()
     };
@@ -520,13 +520,13 @@ fn plugin_tools_dir_honors_missing_custom_directory_without_fallback() {
 #[test]
 fn script_tools_need_a_resolvable_home_directory() {
     let _lock = lock_test_env();
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", "relative-home");
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", "relative-home");
     let _home = EnvVarGuard::set("HOME", "relative-home");
     let plugin_dir = plugin_tools_dir(None);
     assert!(plugin_dir.as_os_str().is_empty());
     let existing_relative_file = "Cargo.toml";
     assert!(Path::new(existing_relative_file).is_file());
-    let script = codewhale_runtime::config::ToolOverride::Script {
+    let script = coding_assistant_runtime::config::ToolOverride::Script {
         path: existing_relative_file.into(),
         args: None,
     };
@@ -550,7 +550,7 @@ fn configure_plugin_tools_applies_overrides_after_discovered_plugins() {
     let mut overrides = HashMap::new();
     overrides.insert(
         "same_tool".to_string(),
-        codewhale_runtime::config::ToolOverride::Command {
+        coding_assistant_runtime::config::ToolOverride::Command {
             command: "configured-command".to_string(),
             args: None,
         },
@@ -559,12 +559,12 @@ fn configure_plugin_tools_applies_overrides_after_discovered_plugins() {
     // replacement for it.
     overrides.insert(
         "read".to_string(),
-        codewhale_runtime::config::ToolOverride::Command {
+        coding_assistant_runtime::config::ToolOverride::Command {
             command: "configured-file".to_string(),
             args: None,
         },
     );
-    let tools_config = codewhale_runtime::config::ToolsConfig {
+    let tools_config = coding_assistant_runtime::config::ToolsConfig {
         plugin_dir: Some(plugin_dir.to_string_lossy().to_string()),
         overrides: Some(overrides),
         ..Default::default()
@@ -648,17 +648,17 @@ fn parallel_batch_indices(batch: &ToolExecutionBatch) -> Vec<usize> {
     }
 }
 
-fn ask_rule_engine(command: &str) -> codewhale_execpolicy::ExecPolicyEngine {
-    codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-        codewhale_execpolicy::Ruleset::user(vec![], vec![])
-            .with_ask_rules(vec![codewhale_execpolicy::ToolAskRule::exec_shell(command)]),
+fn ask_rule_engine(command: &str) -> coding_assistant_execpolicy::ExecPolicyEngine {
+    coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+        coding_assistant_execpolicy::Ruleset::user(vec![], vec![])
+            .with_ask_rules(vec![coding_assistant_execpolicy::ToolAskRule::exec_shell(command)]),
     ])
 }
 
-fn file_ask_rule_engine(tool: &str, path: &str) -> codewhale_execpolicy::ExecPolicyEngine {
-    codewhale_execpolicy::ExecPolicyEngine::with_rulesets(vec![
-        codewhale_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
-            codewhale_execpolicy::ToolAskRule::file_path(tool, path),
+fn file_ask_rule_engine(tool: &str, path: &str) -> coding_assistant_execpolicy::ExecPolicyEngine {
+    coding_assistant_execpolicy::ExecPolicyEngine::with_rulesets(vec![
+        coding_assistant_execpolicy::Ruleset::user(vec![], vec![]).with_ask_rules(vec![
+            coding_assistant_execpolicy::ToolAskRule::file_path(tool, path),
         ]),
     ])
 }
@@ -744,7 +744,7 @@ fn external_user_message_op(content: &str, mode: AppMode, config: &Config) -> Op
         mode,
         route: resolved_route_for_test(
             config,
-            codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
         ),
         compaction: Box::new(CompactionConfig::default()),
         initial_routed_usage: Box::default(),
@@ -795,7 +795,7 @@ fn auto_review_message_op(content: &str, config: &Config) -> Op {
         mode: AppMode::Agent,
         route: resolved_route_for_test(
             config,
-            codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL,
         ),
         compaction: Box::new(CompactionConfig::default()),
         initial_routed_usage: Box::default(),
@@ -855,14 +855,14 @@ impl crate::core::model_client::ModelClient for FailingGuardianModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         anyhow::bail!("fixture guardian transport failure")
     }
 
     async fn create_message_stream(
         &self,
-        request: codewhale_models::MessageRequest,
+        request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         crate::core::model_client::ModelClient::create_message_stream(&self.inner, request).await
     }
@@ -884,8 +884,8 @@ impl crate::core::model_client::ModelClient for BlockingGuardianModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         let _drop_signal = DropSignal(std::sync::Arc::clone(&self.guardian_dropped));
         self.guardian_entered.notify_one();
         std::future::pending().await
@@ -893,7 +893,7 @@ impl crate::core::model_client::ModelClient for BlockingGuardianModelClient {
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         use crate::llm_client::mock::canned;
 
@@ -930,14 +930,14 @@ impl crate::core::model_client::ModelClient for BlockingModelClient {
 
     async fn create_message(
         &self,
-        _request: codewhale_models::MessageRequest,
-    ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        _request: coding_assistant_models::MessageRequest,
+    ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
         std::future::pending().await
     }
 
     async fn create_message_stream(
         &self,
-        _request: codewhale_models::MessageRequest,
+        _request: coding_assistant_models::MessageRequest,
     ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
         let _drop_signal = DropSignal(std::sync::Arc::clone(&self.request_dropped));
         self.entered.notify_one();
@@ -952,7 +952,7 @@ impl crate::core::model_client::ModelClient for BlockingModelClient {
 fn test_tool_surface(
     engine: &Engine,
     registry: crate::tools::ToolRegistry,
-    tools: Option<Vec<codewhale_models::Tool>>,
+    tools: Option<Vec<coding_assistant_models::Tool>>,
     mode: AppMode,
 ) -> ToolSurfacePolicy {
     ToolSurfacePolicy::new(
@@ -1025,7 +1025,7 @@ async fn recursive_rlm_round_waits_on_the_code_execution_gate() {
         admitted_context, fixture_config, install_fixture_route,
     };
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
 
     for (approval, should_run, read_only) in [
         (ApprovalMode::Suggest, false, false),
@@ -1063,11 +1063,11 @@ async fn recursive_rlm_round_waits_on_the_code_execution_gate() {
         let client: crate::core::model_client::SharedModelClient = mock.clone();
         let mut config = fixture_config("captured-working-model");
         if approval == ApprovalMode::Bypass && !read_only {
-            let mut block = codewhale_runtime::config::AutoReviewRuleConfig::default();
+            let mut block = coding_assistant_runtime::config::AutoReviewRuleConfig::default();
             block.id = Some("nested-note".into());
             block.tool = Some(CODE_EXECUTION_TOOL_NAME.into());
             block.reason = Some("recursive code blocked by fixture".into());
-            config.auto_review = Some(codewhale_runtime::config::AutoReviewConfig {
+            config.auto_review = Some(coding_assistant_runtime::config::AutoReviewConfig {
                 block: vec![block],
                 ..Default::default()
             });
@@ -1114,7 +1114,7 @@ async fn recursive_rlm_round_waits_on_the_code_execution_gate() {
         if read_only {
             assert!(matches!(
                 context.elevated_sandbox_policy,
-                Some(codewhale_sandbox::SandboxPolicy::ReadOnly { .. })
+                Some(coding_assistant_sandbox::SandboxPolicy::ReadOnly { .. })
             ));
         }
         let registry = crate::tools::ToolRegistryBuilder::new()
@@ -1265,7 +1265,7 @@ async fn narrowing_the_posture_discards_python_kernels() {
     );
     // Without a Python interpreter there is no kernel to discard.
     let Ok(kernel) =
-        codewhale_repl::runtime::PythonRuntime::unconfined(&std::env::temp_dir()).await
+        coding_assistant_repl::runtime::PythonRuntime::unconfined(&std::env::temp_dir()).await
     else {
         return;
     };
@@ -1311,7 +1311,7 @@ async fn narrowing_the_posture_discards_python_kernels() {
 #[tokio::test]
 async fn repl_fence_does_not_run_when_code_execution_is_not_allowed() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
 
     let fence = "```repl\nprint('fence ran')\n```";
     for (allowed, disallowed) in [
@@ -1356,7 +1356,7 @@ async fn repl_fence_does_not_run_when_code_execution_is_not_allowed() {
 #[tokio::test]
 async fn plan_mode_repl_fence_does_not_execute() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
 
     let workspace = tempdir().expect("tempdir");
     let marker = workspace.path().join("fence-ran");
@@ -1403,7 +1403,7 @@ async fn plan_mode_repl_fence_does_not_execute() {
 #[tokio::test]
 async fn prose_repl_fence_never_executes_outside_rlm() {
     use crate::llm_client::mock::{MockLlmClient, canned};
-    use codewhale_models::{ContentBlock, Message};
+    use coding_assistant_models::{ContentBlock, Message};
 
     for mode in [AppMode::Agent, AppMode::Plan] {
         let workspace = tempdir().expect("tempdir");
@@ -1459,10 +1459,10 @@ async fn any_sandbox_policy_change_discards_python_kernels() {
         &Config::default(),
         client,
     );
-    let Ok(kernel) = codewhale_repl::PythonRuntime::unconfined(&std::env::temp_dir()).await else {
+    let Ok(kernel) = coding_assistant_repl::PythonRuntime::unconfined(&std::env::temp_dir()).await else {
         return;
     };
-    let Ok(rlm_kernel) = codewhale_repl::PythonRuntime::unconfined(&std::env::temp_dir()).await
+    let Ok(rlm_kernel) = coding_assistant_repl::PythonRuntime::unconfined(&std::env::temp_dir()).await
     else {
         return;
     };

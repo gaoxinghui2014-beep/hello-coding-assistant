@@ -3,7 +3,7 @@
 //! All plugin install / update / uninstall writes go through this module.
 //! Discovery stays read-only: this controller is the only writer of the user
 //! plugins root, and every request is gated by the per-domain
-//! [`codewhale_net::network_policy::NetworkPolicy`] before any network or disk
+//! [`coding_assistant_net::network_policy::NetworkPolicy`] before any network or disk
 //! mutation happens. Trust and enablement are *not* mutations of this module —
 //! they remain the registry's hash-bound receipt flow (`PluginRegistry::trust`
 //! / `enable`), which installed bits must pass through like any other bundle.
@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 
-use codewhale_net::network_policy::NetworkPolicy;
+use coding_assistant_net::network_policy::NetworkPolicy;
 
 use super::install::{self, PluginInstallOutcome, PluginInstallSource, PluginUpdateResult};
 use super::registry::PluginRegistry;
@@ -133,7 +133,7 @@ pub fn check_network_outcome(outcome: &PluginMutationOutcome) -> Result<()> {
 
 pub async fn install_from_cli_receipt(
     source: String,
-    config: codewhale_runtime::config::Config,
+    config: coding_assistant_runtime::config::Config,
     registry: PluginRegistry,
 ) -> Result<PluginMutationReceipt> {
     install_cli_receipt_inner(source, None, config, registry).await
@@ -142,7 +142,7 @@ pub async fn install_from_cli_receipt(
 pub async fn install_exact_from_cli_receipt(
     source: String,
     expected_content_hash: String,
-    config: codewhale_runtime::config::Config,
+    config: coding_assistant_runtime::config::Config,
     registry: PluginRegistry,
 ) -> Result<PluginMutationReceipt> {
     install_cli_receipt_inner(source, Some(expected_content_hash), config, registry).await
@@ -151,7 +151,7 @@ pub async fn install_exact_from_cli_receipt(
 async fn install_cli_receipt_inner(
     source: String,
     expected_content_hash: Option<String>,
-    config: codewhale_runtime::config::Config,
+    config: coding_assistant_runtime::config::Config,
     mut registry: PluginRegistry,
 ) -> Result<PluginMutationReceipt> {
     let runtime = tokio::runtime::Handle::current();
@@ -160,7 +160,7 @@ async fn install_cli_receipt_inner(
         let _scope = crate::activation::PolicyScope::propagate(policy);
         let network = config
             .network
-            .map(codewhale_net::network_policy::NetworkPolicy::from)
+            .map(coding_assistant_net::network_policy::NetworkPolicy::from)
             .unwrap_or_default();
         let source = PluginInstallSource::parse(&source)?;
         let request = match expected_content_hash {
@@ -186,7 +186,7 @@ async fn install_cli_receipt_inner(
 
 pub async fn install_from_cli(
     source: String,
-    config: codewhale_runtime::config::Config,
+    config: coding_assistant_runtime::config::Config,
     registry: PluginRegistry,
 ) -> Result<()> {
     let receipt = install_from_cli_receipt(source, config, registry).await?;
@@ -194,7 +194,7 @@ pub async fn install_from_cli(
         PluginMutationOutcome::Installed => {
             println!("Installed {} (disabled, untrusted).", receipt.name);
             println!(
-                "Open Codewhale, review `/plugin trust {}`, then enable it with `/plugin enable {}`. Start a new session after enabling provider declarations.",
+                "Open Coding Assistant, review `/plugin trust {}`, then enable it with `/plugin enable {}`. Start a new session after enabling provider declarations.",
                 receipt.name, receipt.name
             );
             Ok(())

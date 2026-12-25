@@ -13,7 +13,7 @@
 #      `Cargo.toml`.
 #      (If legacy `npm/deepseek-tui/package.json` is present, it must stay
 #      private and unpublished.)
-#   4. Internal `codewhale-*` path dependency pins match the workspace version.
+#   4. Internal `coding-assistant-*` path dependency pins match the workspace version.
 #   5. The TUI crate's packaged changelog copy matches root `CHANGELOG.md`.
 #   6. The current version has either an explicit source-candidate entry or a
 #      dated Keep a Changelog release entry and a matching compare link.
@@ -22,8 +22,8 @@
 #   8. `.github/SECURITY.md` keeps the dedicated security contact.
 #   9. Generated website facts carry the workspace version.
 #  10. Public install and version snippets point at the current release.
-#  11. `codewhale-app-server` stays library-only; the shipped app-server
-#      entrypoint belongs to `codewhale-cli`.
+#  11. `coding-assistant-app-server` stays library-only; the shipped app-server
+#      entrypoint belongs to `coding-assistant-cli`.
 #  12. Issue-linked feature commits have a durable changelog receipt.
 #  13. `Cargo.lock` is in sync with the manifests (`cargo metadata --locked`
 #      fails if not).
@@ -83,19 +83,19 @@ fi
 
 # 3) Workspace ↔ npm package.json/version + binary pin ↔ root package lock.
 workspace_version="$(grep -E '^version = "' Cargo.toml | head -n1 | sed -E 's/^version = "([^"]+)".*/\1/')"
-npm_version="$(node -p "require('./npm/codewhale/package.json').version")"
-npm_binary_version="$(node -p "require('./npm/codewhale/package.json').codewhaleBinaryVersion ?? ''")"
+npm_version="$(node -p "require('./npm/coding-assistant/package.json').version")"
+npm_binary_version="$(node -p "require('./npm/coding-assistant/package.json').CodingAssistantBinaryVersion ?? ''")"
 if [[ "${workspace_version}" != "${npm_version}" ]]; then
-  echo "::error::npm/codewhale/package.json version (${npm_version}) does not match workspace Cargo.toml (${workspace_version})." >&2
+  echo "::error::npm/coding-assistant/package.json version (${npm_version}) does not match workspace Cargo.toml (${workspace_version})." >&2
   fail=1
 fi
 if ! ./scripts/release/check-npm-binary-version.sh \
   "${workspace_version}" "${npm_binary_version}"; then
   fail=1
 fi
-lock_npm_version="$(node -p "require('./package-lock.json').packages?.['npm/codewhale']?.version ?? ''")"
+lock_npm_version="$(node -p "require('./package-lock.json').packages?.['npm/coding-assistant']?.version ?? ''")"
 if [[ "${workspace_version}" != "${lock_npm_version}" ]]; then
-  echo "::error::package-lock.json npm/codewhale version (${lock_npm_version:-<missing>}) does not match workspace Cargo.toml (${workspace_version})." >&2
+  echo "::error::package-lock.json npm/coding-assistant version (${lock_npm_version:-<missing>}) does not match workspace Cargo.toml (${workspace_version})." >&2
   echo "Run: npm install --package-lock-only --ignore-scripts" >&2
   fail=1
 fi
@@ -132,12 +132,12 @@ fi
 
 # 4) Internal path dependency pins.
 internal_dep_drift="$(
-  grep -nE 'codewhale-[a-z-]+[[:space:]]*=[[:space:]]*\{[^}]*version[[:space:]]*=[[:space:]]*"' crates/*/Cargo.toml vendor/codewhale-ratatui/Cargo.toml \
-    | grep -vF 'codewhale-ratatui = { path = "../../vendor/codewhale-ratatui", version = "0.2.2" }' \
+  grep -nE 'coding-assistant-[a-z-]+[[:space:]]*=[[:space:]]*\{[^}]*version[[:space:]]*=[[:space:]]*"' crates/*/Cargo.toml vendor/coding-assistant-ratatui/Cargo.toml \
+    | grep -vF 'coding-assistant-ratatui = { path = "../../vendor/coding-assistant-ratatui", version = "0.2.2" }' \
     | grep -v "version[[:space:]]*=[[:space:]]*\"${workspace_version}\"" || true
 )"
 if [[ -n "${internal_dep_drift}" ]]; then
-  echo "::error::Internal codewhale-* path dependency versions must match workspace version ${workspace_version}:" >&2
+  echo "::error::Internal coding-assistant-* path dependency versions must match workspace version ${workspace_version}:" >&2
   echo "${internal_dep_drift}" >&2
   fail=1
 fi
@@ -199,7 +199,7 @@ if [[ -z "${compare_line}" ]]; then
   echo "::error::CHANGELOG.md must include a compare link for ${workspace_version}." >&2
   fail=1
 elif [[ "${require_dated_release}" == "1" ]] &&
-  ! grep -qE "^\\[${workspace_version}\\]: https://github.com/codewhale-hq/CodeWhale/compare/v[0-9]+\\.[0-9]+\\.[0-9]+\\.\\.\\.v${workspace_version}$" <<<"${compare_line}"; then
+  ! grep -qE "^\\[${workspace_version}\\]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v[0-9]+\\.[0-9]+\\.[0-9]+\\.\\.\\.v${workspace_version}$" <<<"${compare_line}"; then
   echo "::error::Publication requires the ${workspace_version} compare link to end at v${workspace_version}." >&2
   fail=1
 fi
@@ -355,16 +355,16 @@ for readme in "${readmes[@]}"; do
 done
 
 # 10b) Public install/version snippets stay on the current release (#3767).
-# `codewhale --version   # X.Y.Z` verify-your-install lines across README
+# `coding-assistant --version   # X.Y.Z` verify-your-install lines across README
 # locales and docs/INSTALL.md, plus the docs/INSTALL.md npm-wrapper publish
 # pointer ("published at vX.Y.Z"). These drifted while this gate still passed
 # on a prior lane, so guard them explicitly. Narrowly scoped to those two
 # snippet shapes to avoid flagging unrelated prose.
 for doc in "${readmes[@]}" docs/INSTALL.md; do
   [[ -f "${doc}" ]] || continue
-  stale_version_comments="$(grep -nE -- "codewhale --version[[:space:]]+#[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+" "${doc}" | grep -vE -- "#[[:space:]]*${workspace_version}([^0-9]|$)" || true)"
+  stale_version_comments="$(grep -nE -- "coding-assistant --version[[:space:]]+#[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+" "${doc}" | grep -vE -- "#[[:space:]]*${workspace_version}([^0-9]|$)" || true)"
   if [[ -n "${stale_version_comments}" ]]; then
-    echo "::error::${doc} has 'codewhale --version # X' snippet(s) not on ${workspace_version}:" >&2
+    echo "::error::${doc} has 'coding-assistant --version # X' snippet(s) not on ${workspace_version}:" >&2
     echo "${stale_version_comments}" >&2
     fail=1
   fi
@@ -389,7 +389,7 @@ app_server_bins="$(
     | node -e '
 const fs = require("fs");
 const metadata = JSON.parse(fs.readFileSync(0, "utf8"));
-const pkg = metadata.packages.find((p) => p.name === "codewhale-app-server");
+const pkg = metadata.packages.find((p) => p.name === "coding-assistant-app-server");
 if (!pkg) {
   process.exit(2);
 }
@@ -400,14 +400,14 @@ process.stdout.write(bins.join("\n"));
 '
 )"
 if [[ -n "${app_server_bins}" ]]; then
-  echo "::error::codewhale-app-server must stay library-only; use the codewhale-cli-owned 'codewhale app-server' entrypoint instead. Unexpected binary target(s):" >&2
+  echo "::error::coding-assistant-app-server must stay library-only; use the coding-assistant-cli-owned 'coding-assistant app-server' entrypoint instead. Unexpected binary target(s):" >&2
   echo "${app_server_bins}" >&2
   fail=1
 fi
 
 # 13) Cargo.lock in sync.
 if ! cargo metadata --locked --format-version 1 --no-deps >/dev/null 2>&1; then
-  echo "::error::Cargo.lock is out of sync with the manifests. Run 'cargo update -p codewhale-tui' or 'cargo build' and commit the result." >&2
+  echo "::error::Cargo.lock is out of sync with the manifests. Run 'cargo update -p coding-assistant-tui' or 'cargo build' and commit the result." >&2
   fail=1
 fi
 
@@ -419,7 +419,7 @@ golden_fixture="crates/config/src/route/providers-export.golden.json"
 if [[ -f "${golden_fixture}" ]]; then
   golden_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("runtimeVersion",""))' "${golden_fixture}" 2>/dev/null || true)"
   if [[ "${golden_version}" != "${workspace_version}" ]]; then
-    echo "::error::${golden_fixture} is stamped '${golden_version:-<missing>}', want '${workspace_version}'. Regenerate with: WRITE_GOLDEN=1 cargo test -p codewhale-config --lib -- --ignored write_golden_providers_export_when_requested" >&2
+    echo "::error::${golden_fixture} is stamped '${golden_version:-<missing>}', want '${workspace_version}'. Regenerate with: WRITE_GOLDEN=1 cargo test -p coding-assistant-config --lib -- --ignored write_golden_providers_export_when_requested" >&2
     fail=1
   fi
 else
@@ -429,8 +429,8 @@ fi
 status_fixture="crates/tui/src/commands/contract/fixtures/config_policy/status.json"
 if [[ -f "${status_fixture}" ]]; then
   status_fixture_line="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["message"].splitlines()[0])' "${status_fixture}" 2>/dev/null || true)"
-  if [[ "${status_fixture_line}" != "codewhale ${workspace_version}" ]]; then
-    echo "::error::${status_fixture} first line is '${status_fixture_line:-<missing>}', want 'codewhale ${workspace_version}'." >&2
+  if [[ "${status_fixture_line}" != "coding-assistant ${workspace_version}" ]]; then
+    echo "::error::${status_fixture} first line is '${status_fixture_line:-<missing>}', want 'coding-assistant ${workspace_version}'." >&2
     fail=1
   fi
 else

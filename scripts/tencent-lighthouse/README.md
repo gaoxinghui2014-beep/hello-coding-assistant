@@ -19,27 +19,27 @@ runtime server, using Rust 1.89 or newer.
 
 ## Upgrading from an earlier release: reinstall the runtime unit and rotate the token
 
-The runtime unit now reads `CODEWHALE_RUNTIME_TOKEN` from
-`/etc/codewhale/runtime.env` and carries no token on its command line. Earlier
-releases of `deploy/tencent-lighthouse/systemd/codewhale-runtime.service` and of
-the unit written by `codewhale remote-setup` passed the token as `--auth-token`,
+The runtime unit now reads `CODING_ASSISTANT_RUNTIME_TOKEN` from
+`/etc/coding-assistant/runtime.env` and carries no token on its command line. Earlier
+releases of `deploy/tencent-lighthouse/systemd/coding-assistant-runtime.service` and of
+the unit written by `coding-assistant remote-setup` passed the token as `--auth-token`,
 which other users on the machine could read in the process list. Upgrading the
-`codewhale` binary does not change a unit that is already installed, so on every
+`coding-assistant` binary does not change a unit that is already installed, so on every
 host that has one:
 
 1. Reinstall the unit from an updated checkout, or from a freshly generated
-   `codewhale remote-setup` bundle:
+   `coding-assistant remote-setup` bundle:
 
    ```bash
-   sudo install -m 0644 deploy/tencent-lighthouse/systemd/codewhale-runtime.service \
-     /etc/systemd/system/codewhale-runtime.service
+   sudo install -m 0644 deploy/tencent-lighthouse/systemd/coding-assistant-runtime.service \
+     /etc/systemd/system/coding-assistant-runtime.service
    sudo systemctl daemon-reload
    ```
 
-   A `codewhale remote-setup` bundle carries the same unit as
-   `codewhale-runtime.service`; install that file instead of the repository path.
+   A `coding-assistant remote-setup` bundle carries the same unit as
+   `coding-assistant-runtime.service`; install that file instead of the repository path.
 
-2. Set a new token. Put the same new value in `/etc/codewhale/runtime.env` and in
+2. Set a new token. Put the same new value in `/etc/coding-assistant/runtime.env` and in
    the bridge's env file, because the old one was readable while the unit ran:
 
    ```bash
@@ -50,12 +50,12 @@ host that has one:
    carries a token argument (the command prints `0`):
 
    ```bash
-   sudo systemctl restart codewhale-runtime
-   sudo systemctl restart codewhale-feishu-bridge   # or codewhale-telegram-bridge
-   systemctl cat codewhale-runtime | grep -c -- '--auth-token'
+   sudo systemctl restart coding-assistant-runtime
+   sudo systemctl restart coding-assistant-feishu-bridge   # or coding-assistant-telegram-bridge
+   systemctl cat coding-assistant-runtime | grep -c -- '--auth-token'
    ```
 
-4. Delete any old `codewhale remote-setup` output directory (it holds the old
+4. Delete any old `coding-assistant remote-setup` output directory (it holds the old
    token in plain files), or keep it only after replacing the token in it.
 
 ## 简体中文
@@ -71,18 +71,18 @@ OpenSSH 规则。Lighthouse 控制台防火墙也应采用一致的策略。
 
 ### 从早期版本升级：重新安装运行时单元并更换令牌
 
-运行时单元现在从 `/etc/codewhale/runtime.env` 读取 `CODEWHALE_RUNTIME_TOKEN`，
+运行时单元现在从 `/etc/coding-assistant/runtime.env` 读取 `CODING_ASSISTANT_RUNTIME_TOKEN`，
 命令行中不再带令牌。早期版本的
-`deploy/tencent-lighthouse/systemd/codewhale-runtime.service`，以及
-`codewhale remote-setup` 生成的单元，都用 `--auth-token` 传递令牌，机器上的其他
-用户可以在进程列表中看到它。升级 `codewhale` 二进制不会修改已经安装的单元，所以
+`deploy/tencent-lighthouse/systemd/coding-assistant-runtime.service`，以及
+`coding-assistant remote-setup` 生成的单元，都用 `--auth-token` 传递令牌，机器上的其他
+用户可以在进程列表中看到它。升级 `coding-assistant` 二进制不会修改已经安装的单元，所以
 每台已安装单元的主机都需要：
 
-1. 从更新后的代码库，或新生成的 `codewhale remote-setup` 输出中的
-   `codewhale-runtime.service` 重新安装单元，
+1. 从更新后的代码库，或新生成的 `coding-assistant remote-setup` 输出中的
+   `coding-assistant-runtime.service` 重新安装单元，
    然后运行 `sudo systemctl daemon-reload`。
 2. 设置新的令牌：用 `openssl rand -hex 32` 生成，并把同一个新值写入
-   `/etc/codewhale/runtime.env` 和桥接服务的环境文件。旧令牌在单元运行期间是可见的。
+   `/etc/coding-assistant/runtime.env` 和桥接服务的环境文件。旧令牌在单元运行期间是可见的。
 3. 重启运行时和桥接服务，再运行
-   `systemctl cat codewhale-runtime | grep -c -- '--auth-token'`，应输出 `0`。
-4. 删除旧的 `codewhale remote-setup` 输出目录（其中以明文文件保存旧令牌），或先替换其中的令牌。
+   `systemctl cat coding-assistant-runtime | grep -c -- '--auth-token'`，应输出 `0`。
+4. 删除旧的 `coding-assistant remote-setup` 输出目录（其中以明文文件保存旧令牌），或先替换其中的令牌。

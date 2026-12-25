@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
-use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Tool, Usage};
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt, Tool, Usage};
 
 use super::review::{ReviewEvidence, ReviewIssue, ReviewOutput};
 use super::review_hunks::DiffHunks;
@@ -207,7 +207,7 @@ impl ForgeMarkdown {
 /// The severity tally, as one HTML comment holding a JSON object.
 ///
 /// A repository that wants to gate a merge on "no blockers" should not have to
-/// scrape prose, and should not have to grant Codewhale `checks: write` to say
+/// scrape prose, and should not have to grant Coding Assistant `checks: write` to say
 /// so. Closed enums and integers only: no paths, no prose, no repository
 /// content, so the line cannot leak anything the review did not already say.
 #[must_use]
@@ -231,7 +231,7 @@ pub fn review_severity_tally(review: &ReviewOutput) -> String {
         }
     }
     format!(
-        "<!-- codewhale-review: {{\"blocker\":{blocker},\"concern\":{concern},\"nit\":{nit},\"introduced\":{introduced},\"preexisting\":{preexisting}}} -->"
+        "<!-- coding-assistant-review: {{\"blocker\":{blocker},\"concern\":{concern},\"nit\":{nit},\"introduced\":{introduced},\"preexisting\":{preexisting}}} -->"
     )
 }
 
@@ -241,7 +241,7 @@ pub fn review_severity_tally(review: &ReviewOutput) -> String {
 #[must_use]
 pub fn render_review_summary(review: &ReviewOutput, forge: ForgeMarkdown) -> String {
     let mut body = String::new();
-    body.push_str("## Codewhale review\n\n");
+    body.push_str("## Coding Assistant review\n\n");
     if let Some(risk) = review.merge_risk.as_ref() {
         let label = match risk.level.trim().to_ascii_lowercase().as_str() {
             "high" => "High",
@@ -459,7 +459,7 @@ fn leaks_tool_call_markup(text: &str) -> bool {
 
 #[derive(Debug, Clone)]
 pub struct ReviewCoreResult {
-    pub tool_projection_warnings: Vec<codewhale_models::ToolProjectionWarning>,
+    pub tool_projection_warnings: Vec<coding_assistant_models::ToolProjectionWarning>,
     pub source_records: Vec<crate::cost_status::RuntimeUsageRecord>,
     pub output: ReviewOutput,
     pub raw: String,
@@ -774,7 +774,7 @@ pub(crate) async fn accounted_model_call(
     limit: Option<Duration>,
     cancel_token: Option<&CancellationToken>,
 ) -> Result<(
-    codewhale_models::MessageResponse,
+    coding_assistant_models::MessageResponse,
     crate::cost_status::RuntimeUsageRecord,
 )> {
     let route = client.effective_route_envelope(&body.model, chrono::Utc::now());
@@ -849,7 +849,7 @@ pub async fn run_review_core(
     let tool_definitions = protocol_tools(&tools);
     let user_text = review_user_message(&request);
     let mut messages = vec![Message {
-        role: codewhale_models::Role::User,
+        role: coding_assistant_models::Role::User,
         content: vec![ContentBlock::Text {
             text: user_text,
             cache_control: None,
@@ -941,7 +941,7 @@ pub async fn run_review_core(
             break;
         }
         messages.push(Message {
-            role: codewhale_models::Role::Assistant,
+            role: coding_assistant_models::Role::Assistant,
             content: response.content.clone(),
         });
         let mut results = Vec::with_capacity(calls.len());
@@ -996,7 +996,7 @@ pub async fn run_review_core(
             });
         }
         messages.push(Message {
-            role: codewhale_models::Role::User,
+            role: coding_assistant_models::Role::User,
             content: results,
         });
     }
@@ -1122,7 +1122,7 @@ async fn refute_claims(
     tools: &[Arc<dyn ToolSpec>],
     steps_used: &u32,
     source_records: &mut Vec<crate::cost_status::RuntimeUsageRecord>,
-    tool_projection_warnings: &mut Vec<codewhale_models::ToolProjectionWarning>,
+    tool_projection_warnings: &mut Vec<coding_assistant_models::ToolProjectionWarning>,
     usage: &mut Usage,
 ) -> Result<Option<Vec<Refutation>>> {
     let Some(context) = request.workspace.as_ref().map(ToolContext::new) else {
@@ -1156,7 +1156,7 @@ async fn refute_claims(
         "claims": claims,
     });
     let mut messages = vec![Message {
-        role: codewhale_models::Role::User,
+        role: coding_assistant_models::Role::User,
         content: vec![ContentBlock::Text {
             text: document.to_string(),
             cache_control: None,
@@ -1222,7 +1222,7 @@ async fn refute_claims(
             break;
         }
         messages.push(Message {
-            role: codewhale_models::Role::Assistant,
+            role: coding_assistant_models::Role::Assistant,
             content: response.content.clone(),
         });
         let mut results = Vec::with_capacity(calls.len());
@@ -1249,7 +1249,7 @@ async fn refute_claims(
             });
         }
         messages.push(Message {
-            role: codewhale_models::Role::User,
+            role: coding_assistant_models::Role::User,
             content: results,
         });
     }
@@ -1409,7 +1409,7 @@ pub fn repository_tool_workspace(
     required_head: Option<&str>,
 ) -> Option<PathBuf> {
     let required = required_head.map(str::trim).filter(|head| !head.is_empty());
-    let mut command = codewhale_dependencies::Git::review_base(workspace).ok()?;
+    let mut command = coding_assistant_dependencies::Git::review_base(workspace).ok()?;
     command.current_dir(workspace).args(["rev-parse", "HEAD"]);
     let output = command.output().ok()?;
     if !output.status.success() {
@@ -1421,7 +1421,7 @@ pub fn repository_tool_workspace(
     {
         return None;
     }
-    let mut status = codewhale_dependencies::Git::status_command(workspace).ok()?;
+    let mut status = coding_assistant_dependencies::Git::status_command(workspace).ok()?;
     status.arg("--porcelain");
     let status = status.output().ok()?;
     if !status.status.success() || !String::from_utf8_lossy(&status.stdout).trim().is_empty() {
@@ -1468,7 +1468,7 @@ mod tests {
     use super::*;
     use crate::llm_client::StreamEventBox;
     use async_trait::async_trait;
-    use codewhale_models::MessageResponse;
+    use coding_assistant_models::MessageResponse;
     use serde_json::json;
     use std::sync::Mutex;
 
@@ -1934,10 +1934,10 @@ mod tests {
         assert!(body.contains("Read the migration; it is backward-compatible."));
 
         let tally = body.lines().last().expect("body ends with the tally");
-        assert!(tally.starts_with("<!-- codewhale-review: {"), "{tally}");
+        assert!(tally.starts_with("<!-- coding-assistant-review: {"), "{tally}");
         assert!(tally.ends_with("} -->"), "{tally}");
         let json = tally
-            .trim_start_matches("<!-- codewhale-review: ")
+            .trim_start_matches("<!-- coding-assistant-review: ")
             .trim_end_matches(" -->");
         let parsed: serde_json::Value = serde_json::from_str(json).expect("tally is valid JSON");
         assert_eq!(parsed["blocker"], 1);
@@ -1964,7 +1964,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn repository_tool_workspace_runs_no_repository_configured_filter() {
-        use codewhale_dependencies::{ExternalTool, Git};
+        use coding_assistant_dependencies::{ExternalTool, Git};
         use std::os::unix::fs::PermissionsExt;
 
         if !Git::available() {

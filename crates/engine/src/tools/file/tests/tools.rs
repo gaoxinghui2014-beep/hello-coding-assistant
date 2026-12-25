@@ -39,11 +39,11 @@ async fn test_read_file_tool() {
 // while awaiting the tool path.
 #[allow(clippy::await_holding_lock)]
 #[tokio::test]
-async fn read_file_denies_codewhale_config_backups_and_secret_store() {
+async fn read_file_denies_coding_assistant_config_backups_and_secret_store() {
     let _env_lock = crate::test_support::lock_test_env();
     let tmp = tempdir().expect("tempdir");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
     fs::write(tmp.path().join("config.toml"), "api_key = \"secret\"\n").expect("write config");
@@ -66,10 +66,10 @@ async fn read_file_denies_codewhale_config_backups_and_secret_store() {
         let err = ReadFileTool
             .execute(json!({"path": path}), &ctx)
             .await
-            .expect_err("credential-bearing CodeWhale file must be denied");
+            .expect_err("credential-bearing Coding Assistant file must be denied");
         let message = err.to_string();
-        assert!(message.contains("cannot expose Codewhale"), "{message}");
-        assert!(message.contains("codewhale config list"), "{message}");
+        assert!(message.contains("cannot expose Coding Assistant"), "{message}");
+        assert!(message.contains("coding-assistant config list"), "{message}");
     }
 
     let ordinary = ReadFileTool
@@ -642,7 +642,7 @@ fn clean_pdf_text_preserves_leading_indentation() {
 
 #[tokio::test]
 async fn read_file_pdf_path_uses_optional_pdftotext_adapter() {
-    if !sample_pdf_present() || codewhale_dependencies::resolve_pdftotext().is_none() {
+    if !sample_pdf_present() || coding_assistant_dependencies::resolve_pdftotext().is_none() {
         return;
     }
     let workspace = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../");
@@ -689,7 +689,7 @@ async fn test_write_file_tool() {
             "path": "output.txt",
             "outcome": "created",
             "size": "test content".len(),
-            "sha256": codewhale_runtime::hashing::sha256_hex(b"test content"),
+            "sha256": coding_assistant_runtime::hashing::sha256_hex(b"test content"),
         }])
     );
     assert!(
@@ -1282,7 +1282,7 @@ async fn test_edit_file_tool() {
             "path": "edit_me.txt",
             "outcome": "updated",
             "size": fs::read(tmp.path().join("edit_me.txt")).expect("edited").len(),
-            "sha256": codewhale_runtime::hashing::sha256_hex(
+            "sha256": coding_assistant_runtime::hashing::sha256_hex(
                 fs::read(tmp.path().join("edit_me.txt")).expect("edited")
             ),
         }])
@@ -2805,8 +2805,8 @@ fn read_tools_refuse_paths_under_the_default_sandbox_read_denylist() {
         return;
     };
 
-    let defaults = codewhale_sandbox::read_guard::ReadDenylist::build(true, &[], &[]);
-    let error = codewhale_sandbox::read_guard::with_test_active_denylist(defaults, || {
+    let defaults = coding_assistant_sandbox::read_guard::ReadDenylist::build(true, &[], &[]);
+    let error = coding_assistant_sandbox::read_guard::with_test_active_denylist(defaults, || {
         enforce_read_denylist(&home.join(".ssh").join("id_ed25519"), "read_file")
             .expect_err("~/.ssh must be denied by the built-in defaults")
     });
@@ -2967,7 +2967,7 @@ async fn read_file_refusal_names_the_callers_spelling_not_the_symlink_target() {
     );
 }
 
-// Reads process-global `HOME` (via `codewhale_paths::user_home`) and then resolves `~`
+// Reads process-global `HOME` (via `coding_assistant_paths::user_home`) and then resolves `~`
 // again through the tool, so it must hold the env lock for the whole span: any
 // sibling that rebinds `HOME` between those two reads makes the fixture path
 // stop matching the tilde path.
@@ -2978,7 +2978,7 @@ async fn read_and_write_file_home_path_in_allowed_real_home_fixture() {
     let home = tempfile::tempdir().expect("home tempdir");
     let _home = crate::test_support::EnvVarGuard::set("HOME", home.path());
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", home.path());
-    let real_home = codewhale_paths::user_home().expect("test home must be available");
+    let real_home = coding_assistant_paths::user_home().expect("test home must be available");
     let home_fixture = tempfile::Builder::new()
         .prefix("cw_home_tool_fixture_")
         .tempdir_in(&real_home)
@@ -3096,7 +3096,7 @@ async fn read_file_home_path_trusted_external_allowance() {
     // test needs is mutual exclusion against siblings that DO rebind `HOME`,
     // not a home of its own.
     let _env_lock = crate::test_support::lock_test_env();
-    let real_home = codewhale_paths::user_home().expect("test home must be available");
+    let real_home = coding_assistant_paths::user_home().expect("test home must be available");
     let trusted_fixture = tempfile::Builder::new()
         .prefix("cw_home_trusted_fixture_")
         .tempdir_in(&real_home)
@@ -3160,7 +3160,7 @@ async fn read_file_no_shell_expansion() {
 }
 
 // Seals `HOME` to a fixture: this test used to resolve `~` against the
-// developer's real home, so a sibling test setting `CODEWHALE_HOME` between the
+// developer's real home, so a sibling test setting `CODING_ASSISTANT_HOME` between the
 // tilde expansion and the guard's own lookup could flip it to a pass — and the
 // failure printed the developer's actual config file, credentials included.
 #[allow(clippy::await_holding_lock)]
@@ -3170,12 +3170,12 @@ async fn read_file_denies_home_credential_path() {
     let home = tempfile::tempdir().expect("home tempdir");
     let _home = crate::test_support::EnvVarGuard::set("HOME", home.path());
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", home.path());
-    let _codewhale_home = crate::test_support::EnvVarGuard::remove("CODEWHALE_HOME");
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-    fs::create_dir_all(home.path().join(".codewhale")).expect("create fixture home");
+    fs::create_dir_all(home.path().join(".coding-assistant")).expect("create fixture home");
     fs::write(
-        home.path().join(".codewhale").join("config.toml"),
+        home.path().join(".coding-assistant").join("config.toml"),
         "api_key = \"fixture-secret\"\n",
     )
     .expect("write fixture config");
@@ -3185,40 +3185,40 @@ async fn read_file_denies_home_credential_path() {
     let ctx = ToolContext::new(workspace.path().to_path_buf()).with_trust_mode(true);
 
     let error = ReadFileTool
-        .execute(json!({ "path": "~/.codewhale/config.toml" }), &ctx)
+        .execute(json!({ "path": "~/.coding-assistant/config.toml" }), &ctx)
         .await
-        .expect_err("reading ~/.codewhale/config.toml must be denied");
+        .expect_err("reading ~/.coding-assistant/config.toml must be denied");
     assert!(
         matches!(error, ToolError::PermissionDenied { .. }),
         "expected permission denied, got: {error:?}"
     );
     let message = error.to_string();
     assert!(
-        message.contains("cannot expose Codewhale configuration or credential-store files"),
+        message.contains("cannot expose Coding Assistant configuration or credential-store files"),
         "error message must protect credentials: {message}"
     );
 }
 
-/// `CODEWHALE_HOME` relocates the runtime home. It must not un-guard the user's
-/// real `~/.codewhale/config.toml`: the guard derived every root from
-/// `codewhale_home()`, which returns the override when set, so pointing that
+/// `CODING_ASSISTANT_HOME` relocates the runtime home. It must not un-guard the user's
+/// real `~/.coding-assistant/config.toml`: the guard derived every root from
+/// `coding_assistant_home()`, which returns the override when set, so pointing that
 /// variable anywhere else left the ambient config (OAuth tokens included)
 /// readable in trust mode. `sandbox::read_guard` only covers
-/// `~/.codewhale/secrets`, so nothing else was denying this file.
+/// `~/.coding-assistant/secrets`, so nothing else was denying this file.
 #[allow(clippy::await_holding_lock)]
 #[tokio::test]
-async fn read_file_denies_ambient_home_config_even_when_codewhale_home_is_relocated() {
+async fn read_file_denies_ambient_home_config_even_when_coding_assistant_home_is_relocated() {
     let _env_lock = crate::test_support::lock_test_env();
     let home = tempfile::tempdir().expect("home tempdir");
     let relocated = tempfile::tempdir().expect("relocated home tempdir");
     let _home = crate::test_support::EnvVarGuard::set("HOME", home.path());
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", home.path());
     // The override points somewhere else entirely — the ambient store must stay guarded.
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", relocated.path());
-    let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", relocated.path());
+    let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
     let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
-    let ambient = home.path().join(".codewhale");
+    let ambient = home.path().join(".coding-assistant");
     fs::create_dir_all(&ambient).expect("create ambient home");
     fs::write(
         ambient.join("config.toml"),
@@ -3241,7 +3241,7 @@ async fn read_file_denies_ambient_home_config_even_when_codewhale_home_is_reloca
             .await
             .err()
             .unwrap_or_else(|| {
-                panic!("reading the ambient {name} must be denied despite CODEWHALE_HOME")
+                panic!("reading the ambient {name} must be denied despite CODING_ASSISTANT_HOME")
             });
         assert!(
             matches!(error, ToolError::PermissionDenied { .. }),
@@ -3265,7 +3265,7 @@ async fn read_file_refusal_names_home_spelling_not_denied_symlink_target() {
     // test needs is mutual exclusion against siblings that DO rebind `HOME`,
     // not a home of its own.
     let _env_lock = crate::test_support::lock_test_env();
-    let real_home = codewhale_paths::user_home().expect("test home must be available");
+    let real_home = coding_assistant_paths::user_home().expect("test home must be available");
     let home_fixture = tempfile::Builder::new()
         .prefix("cw_home_symlink_fixture_")
         .tempdir_in(&real_home)

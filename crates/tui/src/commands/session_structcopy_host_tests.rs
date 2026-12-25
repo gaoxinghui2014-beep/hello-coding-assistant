@@ -3,10 +3,10 @@
 use super::{CommandResult, execute};
 use crate::tui::app::{App, TuiOptions};
 use crate::tui::clipboard::ClipboardHandler;
-use codewhale_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
-use codewhale_localization::{Locale, tr};
-use codewhale_models::{ContentBlock, ImageUrlContent, Message, Role, ToolCaller};
-use codewhale_runtime::config::Config;
+use coding_assistant_engine::tools::plan::{PlanItemArg, StepStatus, UpdatePlanArgs};
+use coding_assistant_localization::{Locale, tr};
+use coding_assistant_models::{ContentBlock, ImageUrlContent, Message, Role, ToolCaller};
+use coding_assistant_runtime::config::Config;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -244,10 +244,10 @@ fn baseline_observations() -> Value {
     }
     app.ui_locale = Locale::En;
     assert!(
-        !temp.path().join(".codewhale").exists(),
+        !temp.path().join(".coding-assistant").exists(),
         "missing workflow lookup created state"
     );
-    codewhale_engine::tools::workflow::structcopy_test_seed_run(
+    coding_assistant_engine::tools::workflow::structcopy_test_seed_run(
         temp.path(),
         "golden-run",
         "structcopy-baseline-session",
@@ -292,7 +292,7 @@ fn baseline_observations() -> Value {
         "description_en":tr(Locale::En,info.description_id),
         "description_zh_hans":tr(Locale::ZhHans,info.description_id),
         "session_order":super::session_group::SessionCommands.commands().iter().map(|c|c.info().name).collect::<Vec<_>>(),
-        "native_model_tool":codewhale_engine::core::engine::default_active_native_tool_names().contains(&"structcopy"),
+        "native_model_tool":coding_assistant_engine::core::engine::default_active_native_tool_names().contains(&"structcopy"),
     }));
     Value::Object(captures)
 }
@@ -332,9 +332,9 @@ fn structcopy_public_workflow_matches_frozen_baseline() {
 #[test]
 fn structcopy_host_exposes_exact_authority_and_filters_private_data_before_crossing() {
     use super::groups::session::StructcopyRegistration;
-    use codewhale_command_contract::facets::*;
-    use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler, ContextParts};
-    use codewhale_command_contract::metadata::RegisterCommand;
+    use coding_assistant_command_contract::facets::*;
+    use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler, ContextParts};
+    use coding_assistant_command_contract::metadata::RegisterCommand;
     let CommandHandler::Contextual { capabilities, .. } = StructcopyRegistration::handler() else {
         panic!("contract registration required");
     };
@@ -453,14 +453,14 @@ fn structcopy_host_exposes_exact_authority_and_filters_private_data_before_cross
 
 #[test]
 fn structcopy_public_workflow_preserves_payload_across_locales_and_transports() {
-    use codewhale_localization::MessageId;
+    use coding_assistant_localization::MessageId;
     let temp = TempDir::new().unwrap();
     let mut app = app(&temp);
     seed(&mut app);
     // This successful transport matrix needs a unique tool pair. Duplicate
     // identities are exercised by the separate refusal regressions.
     app.api_messages_mut()[2].content.clear();
-    codewhale_engine::tools::workflow::structcopy_test_seed_run(
+    coding_assistant_engine::tools::workflow::structcopy_test_seed_run(
         temp.path(),
         "transport-run",
         "structcopy-baseline-session",

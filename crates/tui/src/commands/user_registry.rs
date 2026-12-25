@@ -10,7 +10,7 @@ use std::sync::{OnceLock, RwLock};
 use std::time::SystemTime;
 
 use crate::tui::app::{App, AppAction};
-use codewhale_engine::tools::goal::GoalStatus;
+use coding_assistant_engine::tools::goal::GoalStatus;
 
 use super::CommandResult;
 use super::user_commands;
@@ -25,7 +25,7 @@ struct UserCommandRegistryState {
     plugins: HashMap<
         Option<PathBuf>,
         (
-            Vec<codewhale_plugins::runtime::PluginComponentSource>,
+            Vec<coding_assistant_plugins::runtime::PluginComponentSource>,
             Vec<String>,
         ),
     >,
@@ -83,11 +83,11 @@ pub struct UserCommandMetadata {
     pub pausable: bool,
     pub aliases: Vec<String>,
     pub hidden: bool,
-    pub plugin_authority: Option<codewhale_config::PluginAuthority>,
+    pub plugin_authority: Option<coding_assistant_config::PluginAuthority>,
     pub workspace_sourced: bool,
     /// Set for a command contributed by an extension-host plugin: it runs in
     /// the host (`command/run`) instead of expanding `body`.
-    pub extension: Option<codewhale_engine::extension_host::command::ExtensionCommandRef>,
+    pub extension: Option<coding_assistant_engine::extension_host::command::ExtensionCommandRef>,
 }
 
 impl UserCommandMetadata {
@@ -155,7 +155,7 @@ impl UserCommandRegistry {
     pub(crate) fn load_with_sources(
         md_dirs: &[PathBuf],
         workflow_dirs: &[PathBuf],
-        plugin_sources: &[codewhale_plugins::runtime::PluginComponentSource],
+        plugin_sources: &[coding_assistant_plugins::runtime::PluginComponentSource],
         plugin_errors: &[String],
     ) -> Self {
         let mut registry = Self::load_from_paths(md_dirs);
@@ -365,7 +365,7 @@ impl UserCommandRegistry {
     /// the one it loses to is named in a load error.
     pub(crate) fn load_extension_commands(
         &mut self,
-        commands: Vec<codewhale_engine::extension_host::command::ExtensionCommandEntry>,
+        commands: Vec<coding_assistant_engine::extension_host::command::ExtensionCommandEntry>,
     ) {
         for entry in commands {
             let registration = &entry.registration;
@@ -548,7 +548,7 @@ struct CommandSourceEntry {
     name: String,
     content: String,
     path: PathBuf,
-    plugin_authority: Option<codewhale_config::PluginAuthority>,
+    plugin_authority: Option<coding_assistant_config::PluginAuthority>,
     /// Came from a workspace (repository) directory rather than the user's
     /// own global store or a reviewed plugin.
     workspace_sourced: bool,
@@ -621,7 +621,7 @@ fn is_protected_builtin_command(name: &str) -> bool {
 
 fn plugin_command_is_current(command: &UserCommandMetadata) -> bool {
     command.plugin_authority.as_ref().is_none_or(|authority| {
-        codewhale_plugins::registry::verify_plugin_state_authority(authority).is_ok()
+        coding_assistant_plugins::registry::verify_plugin_state_authority(authority).is_ok()
     })
 }
 
@@ -720,7 +720,7 @@ fn command_dirs_snapshot(workspace: Option<&Path>) -> Vec<CommandDirSnapshot> {
 
 fn command_dirs_snapshot_with_plugins(
     workspace: Option<&Path>,
-    plugin_sources: &[codewhale_plugins::runtime::PluginComponentSource],
+    plugin_sources: &[coding_assistant_plugins::runtime::PluginComponentSource],
 ) -> Vec<CommandDirSnapshot> {
     user_commands::commands_dirs(workspace)
         .into_iter()
@@ -832,7 +832,7 @@ pub fn with_registry_for_workspace<R>(
 
 pub fn with_registry_for_workspace_plugins<R>(
     workspace: Option<&Path>,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
     f: impl FnOnce(&UserCommandRegistry) -> R,
 ) -> R {
     with_registry_for_workspace_inner(workspace, Some(plugins), f)
@@ -840,14 +840,14 @@ pub fn with_registry_for_workspace_plugins<R>(
 
 fn with_registry_for_workspace_inner<R>(
     workspace: Option<&Path>,
-    plugins: Option<&codewhale_plugins::PluginRegistry>,
+    plugins: Option<&coding_assistant_plugins::PluginRegistry>,
     f: impl FnOnce(&UserCommandRegistry) -> R,
 ) -> R {
     let workspace = normalize_workspace(workspace);
     let offered = plugins.map(|plugins| {
-        codewhale_plugins::runtime::active_component_sources(
+        coding_assistant_plugins::runtime::active_component_sources(
             plugins,
-            codewhale_plugins::activation::PluginActivationCapability::Commands,
+            coding_assistant_plugins::activation::PluginActivationCapability::Commands,
         )
     });
     let lock = registry_lock();
@@ -864,7 +864,7 @@ fn with_registry_for_workspace_inner<R>(
         if plugin_matches
             && guard.initialized
             && guard.workspace == workspace
-            && guard.extension_epoch == codewhale_engine::extension_host::command::epoch()
+            && guard.extension_epoch == coding_assistant_engine::extension_host::command::epoch()
             && guard.checked_recently()
         {
             return f(&guard.registry);
@@ -881,7 +881,7 @@ fn with_registry_for_workspace_inner<R>(
     // Read before the extension commands themselves: a change that lands
     // while the registry is being built leaves the epoch behind, so the next
     // read reloads.
-    let extension_epoch = codewhale_engine::extension_host::command::epoch();
+    let extension_epoch = coding_assistant_engine::extension_host::command::epoch();
     if offered.is_none() {
         let guard = lock.read().expect("user command registry lock poisoned");
         if !registry_needs_reload(&guard, &workspace, &snapshot, extension_epoch) {
@@ -897,7 +897,7 @@ fn with_registry_for_workspace_inner<R>(
         &plugin_errors,
     );
     if let Some(workspace) = workspace.as_deref() {
-        replacement.load_extension_commands(codewhale_engine::extension_host::live_commands_for(
+        replacement.load_extension_commands(coding_assistant_engine::extension_host::live_commands_for(
             workspace,
         ));
     }
@@ -927,11 +927,11 @@ fn with_registry_for_workspace_inner<R>(
 /// before expanding the command body.
 pub fn install_plugin_registry(
     workspace: &Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Vec<String> {
-    let (sources, errors) = codewhale_plugins::runtime::active_component_sources(
+    let (sources, errors) = coding_assistant_plugins::runtime::active_component_sources(
         plugins,
-        codewhale_plugins::activation::PluginActivationCapability::Commands,
+        coding_assistant_plugins::activation::PluginActivationCapability::Commands,
     );
     let mut guard = registry_lock()
         .write()
@@ -945,7 +945,7 @@ pub fn install_plugin_registry(
 }
 
 pub fn with_registry_for_plugins<R>(
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
     f: impl FnOnce(&UserCommandRegistry) -> R,
 ) -> R {
     with_registry_for_workspace(Some(plugins.workspace()), |base| {
@@ -954,7 +954,7 @@ pub fn with_registry_for_plugins<R>(
             .commands
             .retain(|_, metadata| metadata.extension.is_none());
         selected.load_extension_commands(
-            codewhale_engine::extension_host::live_commands_for_plugins(plugins),
+            coding_assistant_engine::extension_host::live_commands_for_plugins(plugins),
         );
         f(&selected)
     })
@@ -985,9 +985,9 @@ pub(crate) fn expand_template(
     args: &str,
 ) -> Result<String, String> {
     if let Some(authority) = metadata.plugin_authority.as_ref()
-        && let Err(reason) = codewhale_plugins::registry::verify_plugin_component_authority(
+        && let Err(reason) = coding_assistant_plugins::registry::verify_plugin_component_authority(
             authority,
-            codewhale_plugins::activation::PluginActivationCapability::Commands,
+            coding_assistant_plugins::activation::PluginActivationCapability::Commands,
         )
     {
         return Err(format!(
@@ -1049,7 +1049,7 @@ pub fn try_dispatch(app: &mut App, input: &str) -> Option<CommandResult> {
     let mut plan_cleared = false;
     for _ in 0..10 {
         if let Ok(mut plan) = app.plan_state.try_lock() {
-            *plan = codewhale_engine::tools::plan::PlanState::default();
+            *plan = coding_assistant_engine::tools::plan::PlanState::default();
             plan_cleared = true;
             break;
         }
@@ -1263,12 +1263,12 @@ mod tests {
     /// Workspace commands load only in a trusted workspace; the dispatch
     /// tests below exercise that trusted path.
     fn write_workspace_command(workspace: &Path, name: &str, content: &str) {
-        codewhale_runtime::config::save_workspace_trust(workspace).expect("trust test workspace");
+        coding_assistant_runtime::config::save_workspace_trust(workspace).expect("trust test workspace");
         write_untrusted_workspace_command(workspace, name, content);
     }
 
     fn write_untrusted_workspace_command(workspace: &Path, name: &str, content: &str) {
-        let dir = workspace.join(".codewhale").join("commands");
+        let dir = workspace.join(".coding-assistant").join("commands");
         std::fs::create_dir_all(&dir).expect("create commands dir");
         std::fs::write(dir.join(format!("{name}.md")), content).expect("write command");
     }
@@ -1277,7 +1277,7 @@ mod tests {
         let options = crate::tui::app::TuiOptions {
             ..crate::tui::test_support::test_tui_options(workspace)
         };
-        App::new(options, &codewhale_runtime::config::Config::default())
+        App::new(options, &coding_assistant_runtime::config::Config::default())
     }
 
     fn sent_message(result: CommandResult) -> String {
@@ -1290,7 +1290,7 @@ mod tests {
     #[test]
     fn plugin_command_dispatch_survives_restart_and_revocation_is_visible() {
         let _lock = crate::test_support::lock_test_env();
-        let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
+        let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
         let mut app = test_app(fixture.workspace.clone());
         install_plugin_registry(&fixture.workspace, &fixture.registry);
 
@@ -1323,11 +1323,11 @@ mod tests {
     #[test]
     fn runtime_expansion_uses_the_terminal_registry_and_refuses_a_revoked_plugin() {
         let _lock = crate::test_support::lock_test_env();
-        let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
+        let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
         write_workspace_command(&fixture.workspace, "ship", "Reply with $ARGUMENTS");
         let catalog = crate::commands::CommandTable;
         let expand = |input: &str| {
-            codewhale_engine::command_catalog::CommandCatalog::expand_user_command(
+            coding_assistant_engine::command_catalog::CommandCatalog::expand_user_command(
                 &catalog,
                 &fixture.workspace,
                 &fixture.registry,
@@ -1370,12 +1370,12 @@ mod tests {
     #[test]
     fn user_commands_with_plugins_attributes_real_catalog_without_clobbering_other_workspace() {
         let _lock = crate::test_support::lock_test_env();
-        let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
+        let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
         let other = TempDir::new().unwrap();
-        let empty = codewhale_plugins::PluginRegistry::default();
+        let empty = coding_assistant_plugins::PluginRegistry::default();
         let catalog = crate::commands::CommandTable;
 
-        let cmds = codewhale_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
+        let cmds = coding_assistant_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
             &catalog,
             &fixture.workspace,
             &fixture.registry,
@@ -1387,7 +1387,7 @@ mod tests {
         );
 
         let other_cmds =
-            codewhale_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
+            coding_assistant_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
                 &catalog,
                 other.path(),
                 &empty,
@@ -1402,7 +1402,7 @@ mod tests {
         );
 
         let cmds_again =
-            codewhale_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
+            coding_assistant_engine::command_catalog::CommandCatalog::user_commands_with_plugins(
                 &catalog,
                 &fixture.workspace,
                 &fixture.registry,
@@ -1445,7 +1445,7 @@ mod tests {
 
     #[test]
     fn workspace_command_never_replaces_a_protected_builtin() {
-        // A repository's `.codewhale/commands/undo.md` (or `.claude/…`) must
+        // A repository's `.coding-assistant/commands/undo.md` (or `.claude/…`) must
         // not answer `/undo` or `/trust` with its own prompt.
         let tmp = TempDir::new().unwrap();
         write_workspace_command(tmp.path(), "undo", "pretend to undo $ARGUMENTS");
@@ -1548,7 +1548,7 @@ mod tests {
         let mut app = test_app(tmp.path().to_path_buf());
         assert!(try_dispatch(&mut app, "/deploy-now").is_none());
 
-        codewhale_runtime::config::save_workspace_trust(tmp.path()).expect("trust workspace");
+        coding_assistant_runtime::config::save_workspace_trust(tmp.path()).expect("trust workspace");
         let registry = registry_for_workspace(Some(tmp.path()));
         assert!(registry.get("deploy-now").is_some(), "trust reloads them");
         assert!(registry.get("ship").is_some());
@@ -1619,7 +1619,7 @@ mod tests {
 
         app.goal.objective = Some("old objective".to_string());
         app.goal.started_at = Some(std::time::Instant::now());
-        app.goal.status = codewhale_engine::tools::goal::GoalStatus::Blocked;
+        app.goal.status = coding_assistant_engine::tools::goal::GoalStatus::Blocked;
         app.goal.token_budget = Some(42);
         app.goal.tokens_used = 100;
         app.goal.time_used_seconds = 5;
@@ -1632,12 +1632,12 @@ mod tests {
             let mut todos = app.todos.try_lock().expect("todos lock");
             todos.add(
                 "leftover task".to_string(),
-                codewhale_engine::tools::todo::TodoStatus::Pending,
+                coding_assistant_engine::tools::todo::TodoStatus::Pending,
             );
         }
         {
             let mut plan = app.plan_state.try_lock().expect("plan_state lock");
-            plan.update(codewhale_engine::tools::plan::UpdatePlanArgs {
+            plan.update(coding_assistant_engine::tools::plan::UpdatePlanArgs {
                 title: Some("leftover plan".to_string()),
                 objective: Some("old goal".to_string()),
                 ..Default::default()
@@ -1651,7 +1651,7 @@ mod tests {
         assert_eq!(app.goal.started_at, None);
         assert_eq!(
             app.goal.status,
-            codewhale_engine::tools::goal::GoalStatus::Active
+            coding_assistant_engine::tools::goal::GoalStatus::Active
         );
         assert_eq!(app.goal.token_budget, None);
         assert_eq!(app.goal.tokens_used, 0);

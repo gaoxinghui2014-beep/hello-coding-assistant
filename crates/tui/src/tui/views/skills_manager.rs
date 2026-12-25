@@ -1,7 +1,7 @@
 //! Dedicated `/skills manage` manager — audit inventory + mutation actions.
 //!
 //! This view never writes files. Keys emit [`ViewEvent::SkillMutationRequested`];
-//! the host runs [`codewhale_skills::mutation`] and rebuilds the view.
+//! the host runs [`coding_assistant_skills::mutation`] and rebuilds the view.
 
 use std::cell::Cell;
 
@@ -20,17 +20,17 @@ use super::{
     render_modal_footer, render_underwater_surface,
 };
 use crate::tui::app::App;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_skills::audit::{
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_skills::audit::{
     AuditedSkill, AuditedSkillId, DigestState, IntegrityState, ParserState, PrecedenceState,
     ProvenanceState, SkillActionKind, SkillAuditMode, SkillAuditSnapshot, SkillSourceKind,
     TrustState, expand_owned_scan_to_compatible, scan_with_configured,
 };
-use codewhale_skills::mutation::{ConflictPolicy, SkillMutationRequest, SkillTargetScope};
-use codewhale_skills::roots::SkillRootKind;
-use codewhale_tui_kit::menu_style;
-use codewhale_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
+use coding_assistant_skills::mutation::{ConflictPolicy, SkillMutationRequest, SkillTargetScope};
+use coding_assistant_skills::roots::SkillRootKind;
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_tui_kit::ui_text::{pad_to_display_width, truncate_line_to_width};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ManagerMode {
@@ -165,7 +165,7 @@ impl SkillsManagerView {
             ManagerMode::Compatible => ManagerMode::OwnedOnly,
         };
         let focus = self.selected_skill().map(|s| s.id.clone());
-        let home = codewhale_paths::user_home();
+        let home = coding_assistant_paths::user_home();
         let snap = if self.mode == ManagerMode::OwnedOnly {
             expand_owned_scan_to_compatible(
                 &app.workspace,
@@ -243,8 +243,8 @@ impl SkillsManagerView {
                     return ViewAction::None;
                 };
                 let want_kind = match self.import_scope {
-                    SkillTargetScope::Project => SkillRootKind::CodeWhaleProject,
-                    SkillTargetScope::Global => SkillRootKind::CodeWhaleGlobal,
+                    SkillTargetScope::Project => SkillRootKind::CodingAssistantProject,
+                    SkillTargetScope::Global => SkillRootKind::CodingAssistantGlobal,
                 };
                 // Only treat same-scope owned peers as replace conflicts — the
                 // mutation controller replaces inside `import_scope` alone.
@@ -407,7 +407,7 @@ impl SkillsManagerView {
             } else {
                 Style::default().fg(palette::TEXT_PRIMARY)
             };
-            let mark = codewhale_tui_kit::glyphs::selection_marker(selected);
+            let mark = coding_assistant_tui_kit::glyphs::selection_marker(selected);
             let tier = pad_to_display_width(skill_tier_label(skill), 6);
             let line = format!(
                 "{mark} {tier} {}  {}  {}",
@@ -501,7 +501,7 @@ impl SkillsManagerView {
             )));
             for w in &skill.warnings {
                 match w {
-                    codewhale_skills::audit::SkillAuditWarning::Message(msg) => {
+                    coding_assistant_skills::audit::SkillAuditWarning::Message(msg) => {
                         lines.push(Line::from(format!("• {msg}")));
                     }
                 }
@@ -530,7 +530,7 @@ impl SkillsManagerView {
 fn scan_snapshot(app: &App, mode: ManagerMode) -> SkillAuditSnapshot {
     scan_with_configured(
         &app.workspace,
-        codewhale_paths::user_home().as_deref(),
+        coding_assistant_paths::user_home().as_deref(),
         Some(&app.skills_dir),
         mode.audit_mode(),
         None,
@@ -563,8 +563,8 @@ fn action_label(kind: SkillActionKind) -> &'static str {
 
 fn source_label(kind: SkillSourceKind) -> &'static str {
     match kind {
-        SkillSourceKind::CodeWhaleManaged => "managed",
-        SkillSourceKind::CodeWhaleManual => "manual",
+        SkillSourceKind::CodingAssistantManaged => "managed",
+        SkillSourceKind::CodingAssistantManual => "manual",
         SkillSourceKind::CompatibleExternal => "external",
         SkillSourceKind::BuiltIn => "built-in",
         SkillSourceKind::ReviewedPluginSnapshot => "plugin",
@@ -576,8 +576,8 @@ fn skill_tier_label(skill: &AuditedSkill) -> &'static str {
     if skill.source_kind != SkillSourceKind::BuiltIn {
         return "custom";
     }
-    codewhale_skills::bundled_skill_tier(&skill.name)
-        .map_or("custom", codewhale_skills::BundledSkillTier::label)
+    coding_assistant_skills::bundled_skill_tier(&skill.name)
+        .map_or("custom", coding_assistant_skills::BundledSkillTier::label)
 }
 
 fn precedence_label(state: &PrecedenceState) -> String {
@@ -778,7 +778,7 @@ pub fn apply_toggle_compatible(view: &mut SkillsManagerView, app: &App) {
 mod tests {
     use super::*;
     use crate::tui::app::{App, TuiOptions};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use crossterm::event::{KeyEventKind, KeyModifiers};
     use std::fs;
     use tempfile::TempDir;
@@ -795,7 +795,7 @@ mod tests {
     struct IsolatedHome {
         _home: crate::test_support::EnvVarGuard,
         _userprofile: crate::test_support::EnvVarGuard,
-        _codewhale_home: crate::test_support::EnvVarGuard,
+        _coding_assistant_home: crate::test_support::EnvVarGuard,
         _lock: crate::test_support::TestEnvLock,
     }
 
@@ -807,9 +807,9 @@ mod tests {
             Self {
                 _home: crate::test_support::EnvVarGuard::set("HOME", &home),
                 _userprofile: crate::test_support::EnvVarGuard::set("USERPROFILE", &home),
-                _codewhale_home: crate::test_support::EnvVarGuard::set(
-                    "CODEWHALE_HOME",
-                    home.join(".codewhale"),
+                _coding_assistant_home: crate::test_support::EnvVarGuard::set(
+                    "CODING_ASSISTANT_HOME",
+                    home.join(".coding-assistant"),
                 ),
                 _lock: lock,
             }
@@ -847,15 +847,15 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let _home = IsolatedHome::new(&tmp);
         let workspace = tmp.path().join("ws");
-        let skill_dir = workspace.join(".codewhale").join("skills").join("demo");
+        let skill_dir = workspace.join(".coding-assistant").join("skills").join("demo");
         fs::create_dir_all(&skill_dir).unwrap();
         fs::write(
             skill_dir.join("SKILL.md"),
             "---\nname: demo\ndescription: d\n---\nbody\n",
         )
         .unwrap();
-        let digest = codewhale_skills::audit::compute_package_digest(&skill_dir).unwrap();
-        codewhale_skill_install::install::write_installed_from_v2(
+        let digest = coding_assistant_skills::audit::compute_package_digest(&skill_dir).unwrap();
+        coding_assistant_skill_install::install::write_installed_from_v2(
             &skill_dir,
             "github:o/r",
             None,
@@ -932,8 +932,8 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let _home = IsolatedHome::new(&tmp);
         let mut app = app_in(&tmp);
-        app.skills_dir = tmp.path().join("home").join(".codewhale").join("skills");
-        codewhale_skills::install_system_skills(&app.skills_dir, &app.skills_config.bundled)
+        app.skills_dir = tmp.path().join("home").join(".coding-assistant").join("skills");
+        coding_assistant_skills::install_system_skills(&app.skills_dir, &app.skills_config.bundled)
             .unwrap();
 
         let view = SkillsManagerView::new(&app);
@@ -954,7 +954,7 @@ mod tests {
             .map(|position| buf[position].symbol())
             .collect::<String>();
         assert!(
-            text.contains(codewhale_tui_kit::glyphs::SELECTION),
+            text.contains(coding_assistant_tui_kit::glyphs::SELECTION),
             "selected skill row must carry the charter pointer: {text}"
         );
     }
@@ -964,8 +964,8 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let _home = IsolatedHome::new(&tmp);
         let mut app = app_in(&tmp);
-        app.skills_dir = tmp.path().join("home").join(".codewhale").join("skills");
-        codewhale_skills::install_system_skills(&app.skills_dir, &app.skills_config.bundled)
+        app.skills_dir = tmp.path().join("home").join(".coding-assistant").join("skills");
+        coding_assistant_skills::install_system_skills(&app.skills_dir, &app.skills_config.bundled)
             .unwrap();
         write_skill_pkg(&app.skills_dir.join("my-workflow"), "my-workflow", "mine");
 
@@ -1001,7 +1001,7 @@ mod tests {
 
         // Project-owned conflict only — Global import must not prompt replace.
         write_skill_pkg(
-            &workspace.join(".codewhale").join("skills").join("shared"),
+            &workspace.join(".coding-assistant").join("skills").join("shared"),
             "shared",
             "owned-project",
         );
@@ -1140,7 +1140,7 @@ mod tests {
         let cjk_mid = kv_line("来源路径", "/tmp/skill");
 
         let key_width = |line: &Line<'_>| {
-            codewhale_tui_kit::ui_text::text_display_width(line.spans[0].content.as_ref())
+            coding_assistant_tui_kit::ui_text::text_display_width(line.spans[0].content.as_ref())
         };
         assert_eq!(key_width(&ascii), 11);
         assert_eq!(key_width(&cjk_short), 11);
@@ -1179,7 +1179,7 @@ mod tests {
                 while x < area.width {
                     let sym = buf[(x, y)].symbol();
                     row.push_str(sym);
-                    let w = codewhale_tui_kit::ui_text::text_display_width(sym).max(1) as u16;
+                    let w = coding_assistant_tui_kit::ui_text::text_display_width(sym).max(1) as u16;
                     x = x.saturating_add(w);
                 }
                 row

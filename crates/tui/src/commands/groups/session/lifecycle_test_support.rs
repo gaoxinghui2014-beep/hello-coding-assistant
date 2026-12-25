@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSessionLifecycleContext, SessionArchiveReceipt, SessionBranchOutcome,
     SessionForkFromReceipt, SessionForkReceipt, SessionNewReceipt, SessionSaveReceipt,
     SessionSyncPayload, TreeBodyProjection,
@@ -75,7 +75,7 @@ pub(crate) fn sync_payload(session_id: &str) -> SessionSyncPayload {
         system_prompt: None,
         model: "test-model".to_string(),
         workspace: PathBuf::from("/workspace"),
-        mode: codewhale_command_contract::types::CommandMode::Agent,
+        mode: coding_assistant_command_contract::types::CommandMode::Agent,
         agent_preset: None,
     }
 }

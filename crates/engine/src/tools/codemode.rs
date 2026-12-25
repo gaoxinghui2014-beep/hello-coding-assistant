@@ -72,8 +72,8 @@ use serde_json::{Value, json};
 use tokio::sync::{Mutex as AsyncMutex, RwLock, Semaphore, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
-use codewhale_models::Tool;
-use codewhale_workflow_py::{
+use coding_assistant_models::Tool;
+use coding_assistant_workflow_py::{
     DriverError, ProgressEvent, SpawnedTask, TaskRequest, ToolCallRequest, ToolCallResponse,
     ToolInvoker, WorkflowDriver, WorkflowRunCancel, WorkflowVm,
 };
@@ -127,7 +127,7 @@ const PROHIBITED_NESTED: &[&str] = &[
     // Recursive RLM rounds are admitted by the turn loop serving the direct
     // `rlm` call; a program has no such server for a nested one.
     "rlm",
-    codewhale_tools::names::REQUEST_USER_INPUT_NAME,
+    coding_assistant_tools::names::REQUEST_USER_INPUT_NAME,
     "multi_tool_use.parallel",
     "show_data",
     "present",
@@ -939,7 +939,7 @@ impl CodemodeInvoker {
             ));
         }
         if !self.context.auto_approve
-            && self.context.approval_mode == codewhale_execpolicy::ApprovalMode::Suggest
+            && self.context.approval_mode == coding_assistant_execpolicy::ApprovalMode::Suggest
             && crate::core::engine::tool_catalog::is_shell_tool_name(name)
         {
             return Err(format!(
@@ -1411,7 +1411,7 @@ impl CodemodeInvoker {
                     }
                 }
             }
-            None if tool == codewhale_tools::names::TOOL_SEARCH_NAME => {
+            None if tool == coding_assistant_tools::names::TOOL_SEARCH_NAME => {
                 let found = crate::core::engine::tool_catalog::describe_tools_for_program(
                     &input,
                     &self.ungated_catalog(),
@@ -1440,7 +1440,7 @@ impl CodemodeInvoker {
         });
 
         let edit_input = matches!(
-            codewhale_execpolicy::canonical_action::canonical_action_alias(&name, &input),
+            coding_assistant_execpolicy::canonical_action::canonical_action_alias(&name, &input),
             "edit_file" | "write_file" | "apply_patch"
         )
         .then(|| input.clone());
@@ -2141,7 +2141,7 @@ pub async fn execute_tools_tool(
             .execution
             .live_posture
             .as_ref()
-            .is_some_and(|posture| posture.read().mode() == codewhale_config::AppMode::Plan)
+            .is_some_and(|posture| posture.read().mode() == coding_assistant_config::AppMode::Plan)
     {
         return Err(ToolError::permission_denied(
             "execute_tools in Plan mode requires the session tool gate.",
@@ -2280,7 +2280,7 @@ mod tests {
 
     #[test]
     fn catalog_advertises_execute_tools_deferred_in_direct_mode() {
-        use codewhale_config::AppMode;
+        use coding_assistant_config::AppMode;
         use std::collections::HashSet;
         let empty = HashSet::new();
         let mut catalog = Vec::new();
@@ -2710,7 +2710,7 @@ return {'listed': 'greet' in json.dumps(listed), 'loaded': 'warmly' in json.dump
     async fn gated_nested_mcp_call_runs_through_the_session_pool() {
         let dir = tempfile::tempdir().unwrap();
         let pool = Arc::new(AsyncMutex::new(McpPool::new(
-            codewhale_mcp::config::McpConfig::default(),
+            coding_assistant_mcp::config::McpConfig::default(),
         )));
         let (context, asked) = gated_context(
             dir.path(),

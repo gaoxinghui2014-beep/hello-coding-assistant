@@ -24,7 +24,7 @@ final-status-level = "slow"
 # export 16 MiB so local nextest matches the product thread stack.
 
 [test-groups]
-# Integration tests that spawn the real `codewhale` binary and wait on
+# Integration tests that spawn the real `coding-assistant` binary and wait on
 # service start-up deadlines; bounded so a fully parallel run on a busy
 # machine cannot starve them past their 30 s budgets.
 spawns-binaries = { max-threads = 3 }
@@ -55,11 +55,11 @@ extension-host = { max-threads = 1 }
 # integration filters before binary(integration) so they are not stolen
 # by the three-thread group.
 [[profile.default.overrides]]
-filter = 'package(codewhale-tui) & binary(integration) & test(/^telemetry_contract::/)'
+filter = 'package(coding-assistant-tui) & binary(integration) & test(/^telemetry_contract::/)'
 test-group = 'telemetry-contract'
 
 # Same hazard, different binary. `telemetry_kill_switch_dispatch` is a
-# codewhale-cli integration binary, not `integration`, so none of the filters
+# coding-assistant-cli integration binary, not `integration`, so none of the filters
 # below ever matched it and it ran at full parallelism beside ~15.7k tests.
 # Each of its cases spawns the real binary, which gives a detached writer
 # thread only CLI_PERSIST_TIMEOUT (250 ms, crates/telemetry/src/lib.rs) to
@@ -73,23 +73,23 @@ filter = 'binary(telemetry_kill_switch_dispatch)'
 test-group = 'telemetry-contract'
 
 [[profile.default.overrides]]
-filter = 'package(codewhale-engine) & kind(lib) & test(/^fleet::manager::tests::/)'
+filter = 'package(coding-assistant-engine) & kind(lib) & test(/^fleet::manager::tests::/)'
 test-group = 'fleet-manager-lifecycle'
 
 [[profile.default.overrides]]
 # DSH preparation also launches the isolated host against the shared hermetic
 # home. OCR/PDF consumers also launch real hosts outside extension_host's
 # namespace. Keep their process lifecycle checks in this existing serial lane.
-filter = '(package(codewhale-engine) | package(codewhale-tui) | package(codewhale-app-server)) & kind(lib) & (test(/^extension_host::/) | test(/^tools::image_ocr::host_tests::/) | test(/^tools::pdf::host_tests::/) | test(/^tools::web_search::host_tests::real_/) | test(/^core::engine::.*extension/) | test(/^core::engine::tests::creator_/) | test(/^plugins::install::dsh::/) | test(/^plugins::tests::dsh_/) | test(/^runtime_api::tests::remote_pairing::/) | test(/^runtime_api::tests::command_catalog::/) | test(/^commands::contract::tests::plugin_adapter_dsh_preview_runs_from_live_runtime$/) | test(/^commands::groups::plugins::tests::dsh_import_reviews_without_installing_then_installs_the_exact_bundle$/)) | (package(codewhale-tui) & test(/plugin_change_/)) | (package(codewhale-app-server) & kind(lib) & (test(/^runtime_api::tests::dsh_package_preview_then_exact_install_over_http$/) | test(/^runtime_api::tests::creator_screen::/))) | binary(cucumber)'
+filter = '(package(coding-assistant-engine) | package(coding-assistant-tui) | package(coding-assistant-app-server)) & kind(lib) & (test(/^extension_host::/) | test(/^tools::image_ocr::host_tests::/) | test(/^tools::pdf::host_tests::/) | test(/^tools::web_search::host_tests::real_/) | test(/^core::engine::.*extension/) | test(/^core::engine::tests::creator_/) | test(/^plugins::install::dsh::/) | test(/^plugins::tests::dsh_/) | test(/^runtime_api::tests::remote_pairing::/) | test(/^runtime_api::tests::command_catalog::/) | test(/^commands::contract::tests::plugin_adapter_dsh_preview_runs_from_live_runtime$/) | test(/^commands::groups::plugins::tests::dsh_import_reviews_without_installing_then_installs_the_exact_bundle$/)) | (package(coding-assistant-tui) & test(/plugin_change_/)) | (package(coding-assistant-app-server) & kind(lib) & (test(/^runtime_api::tests::dsh_package_preview_then_exact_install_over_http$/) | test(/^runtime_api::tests::creator_screen::/))) | binary(cucumber)'
 test-group = 'extension-host'
 
 [[profile.default.overrides]]
-filter = 'package(codewhale-tui) & binary(integration) & test(/^exec_persistent_service::/)'
+filter = 'package(coding-assistant-tui) & binary(integration) & test(/^exec_persistent_service::/)'
 test-group = 'exec-persistent-service'
 slow-timeout = { period = "120s" }
 
 [[profile.default.overrides]]
-filter = 'package(codewhale-tui) & binary(integration)'
+filter = 'package(coding-assistant-tui) & binary(integration)'
 test-group = 'spawns-binaries'
 
 [[profile.default.overrides]]
@@ -113,8 +113,8 @@ failure-output = "immediate-final"
 # of the workspace keeps its existing output policy.
 [profile.ci.junit]
 path = "junit.xml"
-report-name = "codewhale-native-host"
+report-name = "coding-assistant-native-host"
 
 [[profile.ci.overrides]]
-filter = 'package(codewhale-engine) & kind(lib) & (test(/^extension_host::tests::compiled_native_host_cannot_read_secrets_or_write_outside_its_data_dir$/) | test(/^extension_host::tests::compiled_native_host_memory_cap_is_enforced$/))'
+filter = 'package(coding-assistant-engine) & kind(lib) & (test(/^extension_host::tests::compiled_native_host_cannot_read_secrets_or_write_outside_its_data_dir$/) | test(/^extension_host::tests::compiled_native_host_memory_cap_is_enforced$/))'
 junit.store-success-output = true

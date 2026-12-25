@@ -38,7 +38,7 @@ use agent_client_protocol::v1::schema::{
     SelectedPermissionOutcome, SetSessionConfigOptionRequest, SetSessionModeRequest,
 };
 use agent_client_protocol::{Client, ErrorCode, Lines, UntypedMessage};
-use codewhale_util::bounded_lines::{BoundedLines, MAX_FRAME_BYTES, is_frame_refusal};
+use coding_assistant_util::bounded_lines::{BoundedLines, MAX_FRAME_BYTES, is_frame_refusal};
 use futures_util::{Sink, Stream};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -48,7 +48,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::AgentIo;
 
-const CLIENT_NAME: &str = "codewhale";
+const CLIENT_NAME: &str = "coding-assistant";
 pub const MAX_MESSAGE_BYTES: usize = MAX_FRAME_BYTES;
 pub const AUTH_REQUIRED: i64 = -32000;
 const ABORT_POLL: Duration = Duration::from_millis(25);
@@ -360,32 +360,32 @@ fn action_support(capabilities: &AgentCapabilities, offer: &SessionOffer) -> Vec
         ),
         refused(
             "compaction",
-            "Codewhale cannot compact another agent's context.",
+            "Coding Assistant cannot compact another agent's context.",
             None,
         ),
         refused(
             "fork",
-            "Codewhale does not fork another agent's session.",
+            "Coding Assistant does not fork another agent's session.",
             Some(capabilities.fork_session),
         ),
         refused(
             "images",
-            "Codewhale sends text prompts to another agent only.",
+            "Coding Assistant sends text prompts to another agent only.",
             Some(capabilities.prompt_image),
         ),
         refused(
             "dynamic_tools",
-            "The agent uses its own tools; Codewhale tools cannot be added.",
+            "The agent uses its own tools; Coding Assistant tools cannot be added.",
             None,
         ),
         refused(
             "output_limit",
-            "Codewhale cannot cap another agent's output tokens.",
+            "Coding Assistant cannot cap another agent's output tokens.",
             None,
         ),
         refused(
             "provider_override",
-            "Codewhale providers do not apply; choose the agent's own model.",
+            "Coding Assistant providers do not apply; choose the agent's own model.",
             None,
         ),
         refused(
@@ -562,7 +562,7 @@ impl SessionOffer {
             let unavailable = if !is_select {
                 Some(ControlRefusal {
                     code: refusal::CONTROL_TYPE_UNSUPPORTED,
-                    reason: "Codewhale can only write select-type agent options.".to_string(),
+                    reason: "Coding Assistant can only write select-type agent options.".to_string(),
                 })
             } else if choices.is_empty() {
                 Some(ControlRefusal {
@@ -1610,7 +1610,7 @@ mod tests {
         let mut host = LocalProcessFleetHostAdapter::new(workspace.path());
         let mut request = json_rpc_request(
             BTreeMap::from([(
-                "CODEWHALE_TEST_SECRET".to_string(),
+                "CODING_ASSISTANT_TEST_SECRET".to_string(),
                 "must-not-travel".to_string(),
             )]),
             BTreeSet::from(["PATH".to_string()]),
@@ -1690,7 +1690,7 @@ mod tests {
 
         let dumped = std::fs::read_to_string(workspace.path().join("fixture-env.json")).unwrap();
         assert!(
-            !dumped.contains("CODEWHALE_TEST_SECRET"),
+            !dumped.contains("CODING_ASSISTANT_TEST_SECRET"),
             "an unlisted variable never reached the agent"
         );
 

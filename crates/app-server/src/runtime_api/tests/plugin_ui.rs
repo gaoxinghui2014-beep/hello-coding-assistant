@@ -220,19 +220,19 @@ fn assert_consumer_contract(name: &str, minted: &serde_json::Value, seat: &str, 
 #[tokio::test]
 async fn bundled_agent_teams_reviews_and_opens_the_current_thread() -> Result<()> {
     let Some(node) =
-        codewhale_engine::extension_host::test_support::node_for_tests("cold_plugin_route")
+        coding_assistant_engine::extension_host::test_support::node_for_tests("cold_plugin_route")
     else {
         return Ok(());
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let mut fixture =
-        codewhale_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
+        coding_assistant_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
     let manager = fixture.manager(node);
     let _manager_guard =
-        codewhale_engine::extension_host::TestManagerGuard::install(manager.clone());
+        coding_assistant_engine::extension_host::TestManagerGuard::install(manager.clone());
     let temp = tempfile::tempdir()?;
     fixture.config.builtin_plugin_dirs = vec![
-        codewhale_plugins::builtin::materialize_at_home(temp.path())?
+        coding_assistant_plugins::builtin::materialize_at_home(temp.path())?
             .context("bundled Agent Teams")?,
     ];
     let mut config = Config::default().with_legacy_root(
@@ -249,9 +249,9 @@ async fn bundled_agent_teams_reviews_and_opens_the_current_thread() -> Result<()
         TestServerOverrides {
             config: Some(config),
             plugin_discovery: Some(
-                codewhale_plugins::PluginDiscoveryContext::from_config_and_environment(
+                coding_assistant_plugins::PluginDiscoveryContext::from_config_and_environment(
                     &fixture.config,
-                    codewhale_plugins::HostEnvironment::from_entries(Vec::new()),
+                    coding_assistant_plugins::HostEnvironment::from_entries(Vec::new()),
                 ),
             ),
             ..TestServerOverrides::default()
@@ -259,7 +259,7 @@ async fn bundled_agent_teams_reviews_and_opens_the_current_thread() -> Result<()
     )
     .await?
     .context("cold plugin route requires loopback")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let plugin = format!("{base}/agent-teams");
     let query = "slot=workpane.panel&dsh_slot=sidebar.right.pane.tab";
@@ -328,15 +328,15 @@ async fn bundled_agent_teams_reviews_and_opens_the_current_thread() -> Result<()
 #[tokio::test]
 async fn cold_plugin_route_activates_only_the_granted_service() -> Result<()> {
     let Some(node) =
-        codewhale_engine::extension_host::test_support::node_for_tests("cold_plugin_route")
+        coding_assistant_engine::extension_host::test_support::node_for_tests("cold_plugin_route")
     else {
         return Ok(());
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
-    let fixture = codewhale_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
+    let fixture = coding_assistant_engine::extension_host::test_support::FixturePlugins::new(&[]).await;
     let manager = fixture.manager(node);
     let _manager_guard =
-        codewhale_engine::extension_host::TestManagerGuard::install(manager.clone());
+        coding_assistant_engine::extension_host::TestManagerGuard::install(manager.clone());
     let temp = tempfile::tempdir()?;
     let mut config = Config::default().with_legacy_root(
         Some("route-fixture".into()),
@@ -352,9 +352,9 @@ async fn cold_plugin_route_activates_only_the_granted_service() -> Result<()> {
         TestServerOverrides {
             config: Some(config),
             plugin_discovery: Some(
-                codewhale_plugins::PluginDiscoveryContext::from_config_and_environment(
+                coding_assistant_plugins::PluginDiscoveryContext::from_config_and_environment(
                     &fixture.config,
-                    codewhale_plugins::HostEnvironment::from_entries(Vec::new()),
+                    coding_assistant_plugins::HostEnvironment::from_entries(Vec::new()),
                 ),
             ),
             ..TestServerOverrides::default()
@@ -362,7 +362,7 @@ async fn cold_plugin_route_activates_only_the_granted_service() -> Result<()> {
     )
     .await?
     .context("cold plugin route requires loopback")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let mut installed_names = Vec::new();
     for (name, backend) in [
@@ -506,7 +506,7 @@ async fn plugin_ui_dsh_client_serves_admitted_seats_and_denies_and_revokes() -> 
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let installed = install_active(&client, &base, format!("dsh:{}", package.display())).await?;
     let name = installed["name"].as_str().unwrap().to_string();
@@ -524,7 +524,7 @@ async fn plugin_ui_dsh_client_serves_admitted_seats_and_denies_and_revokes() -> 
     let (status, panel) = ui(&client, &base, &name, "slot=workpane.panel").await?;
     assert_eq!(status, 200, "{panel}");
     assert_consumer_contract(&name, &panel, "workpane.panel", "sidebar.right.pane.tab");
-    assert_eq!(panel["entry"], "__codewhale_dsh_bootstrap.js");
+    assert_eq!(panel["entry"], "__coding_assistant_dsh_bootstrap.js");
     let (status, detail) = ui(&client, &base, &name, "slot=customize.plugins.detail").await?;
     assert_eq!(status, 200, "{detail}");
     assert_consumer_contract(
@@ -727,7 +727,7 @@ async fn plugin_ui_dsh_bootstrap_resolves_relative_requires_from_a_root_entry() 
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let installed = install_active(&client, &base, format!("dsh:{}", package.display())).await?;
     let name = installed["name"].as_str().unwrap().to_string();
@@ -787,7 +787,7 @@ async fn plugin_ui_dsh_client_with_unprovided_modules_or_ambient_dependencies_is
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     for package in [host_module, esm, ambient] {
         let installed =
@@ -816,14 +816,14 @@ async fn plugin_ui_native_client_serves_only_the_detail_seat_and_is_revoked() ->
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let installed = install_active(&client, &base, format!("path:{}", bundle.display())).await?;
     let name = installed["name"].as_str().unwrap().to_string();
     let recorded =
         isolated_plugin_discovery(&root, &workspace).inspect_registry_for_workspace(&workspace);
-    let by_app = codewhale_plugins::host_services::PluginApprover::person(
-        codewhale_plugins::host_services::PersonVia::App,
+    let by_app = coding_assistant_plugins::host_services::PluginApprover::person(
+        coding_assistant_plugins::host_services::PersonVia::App,
     );
     let plugin = recorded.get(&name).unwrap();
     assert_eq!(plugin.approved_by.as_ref(), Some(&by_app));
@@ -927,7 +927,7 @@ exports.apply = function (ctx) {
     let Some((addr, handle)) = spawn_plugin_api_server(root, workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
     let installed = install_active(&client, &base, format!("dsh:{}", package.display())).await?;
     let name = installed["name"].as_str().unwrap().to_string();
@@ -1038,7 +1038,7 @@ exports.apply = function (ctx) {
 
 #[tokio::test]
 async fn plugin_settings_round_trip_conflicts_and_security_boundaries() -> Result<()> {
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let tmp = tempfile::tempdir()?;
     let root = tmp.path().join("runtime");
     let workspace = tmp.path().join("ws");
@@ -1118,7 +1118,7 @@ async fn plugin_settings_round_trip_conflicts_and_security_boundaries() -> Resul
     let Some((addr, handle)) = spawn_plugin_api_server(root.clone(), workspace).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     // 1. Active plugin WITHOUT `settings` host-service grant is refused (403).
@@ -1253,19 +1253,19 @@ async fn plugin_settings_round_trip_conflicts_and_security_boundaries() -> Resul
 #[tokio::test]
 async fn bundled_agent_teams_authorizes_workpane_ui_on_fresh_profile_and_revokes_on_disable()
 -> Result<()> {
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(true);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(true);
     let temp = tempfile::tempdir()?;
     let home = temp.path().join("home");
     let workspace = temp.path().join("workspace");
     fs::create_dir_all(&home)?;
     fs::create_dir_all(&workspace)?;
 
-    let snapshot = codewhale_plugins::builtin::materialize_at_home(&home)?
+    let snapshot = coding_assistant_plugins::builtin::materialize_at_home(&home)?
         .context("bundled agent-teams snapshot")?;
-    let discovery_config = codewhale_plugins::discovery::DiscoveryConfig {
+    let discovery_config = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: home.join("plugins"),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: vec![snapshot],
         state_path: home.join("plugins/state.json"),
     };
@@ -1283,9 +1283,9 @@ async fn bundled_agent_teams_authorizes_workpane_ui_on_fresh_profile_and_revokes
         TestServerOverrides {
             config: Some(config),
             plugin_discovery: Some(
-                codewhale_plugins::PluginDiscoveryContext::from_config_and_environment(
+                coding_assistant_plugins::PluginDiscoveryContext::from_config_and_environment(
                     &discovery_config,
-                    codewhale_plugins::HostEnvironment::from_entries(Vec::new()),
+                    coding_assistant_plugins::HostEnvironment::from_entries(Vec::new()),
                 ),
             ),
             ..TestServerOverrides::default()
@@ -1294,7 +1294,7 @@ async fn bundled_agent_teams_authorizes_workpane_ui_on_fresh_profile_and_revokes
     .await?
     .context("bundled plugin UI test requires loopback")?;
 
-    let client = codewhale_release::tls::reqwest_client_builder()
+    let client = coding_assistant_release::tls::reqwest_client_builder()
         .no_proxy()
         .build()?;
     let base = format!("http://{addr}/v1/apps/plugins");
@@ -1313,13 +1313,13 @@ async fn bundled_agent_teams_authorizes_workpane_ui_on_fresh_profile_and_revokes
     assert_eq!(status, 200, "{grant}");
     assert_eq!(grant["slot"], "workpane.panel");
     assert_eq!(grant["dsh_slot"], "sidebar.right.pane.tab");
-    assert_eq!(grant["entry"], "__codewhale_dsh_bootstrap.js");
+    assert_eq!(grant["entry"], "__coding_assistant_dsh_bootstrap.js");
     assert_eq!(grant["bridge"]["kind"], "dsh-client");
     let revision = grant["revision"].as_str().context("grant revision")?;
 
     let bootstrap = client
         .get(format!(
-            "{base}/agent-teams/ui/__codewhale_dsh_bootstrap.js"
+            "{base}/agent-teams/ui/__coding_assistant_dsh_bootstrap.js"
         ))
         .header("If-Match", revision)
         .send()

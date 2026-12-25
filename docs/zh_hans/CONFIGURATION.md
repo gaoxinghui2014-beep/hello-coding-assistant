@@ -5,17 +5,17 @@
 > 2026-10-06 补齐流传输、脚本工具及用户等待契约；其余段落保留原同步日期。
 > ChatGPT 登录相关内容于 2026-10-01 按当前实现更新。
 
-Codewhale 从 TOML 文件加环境变量读取配置。进程启动时，它还可能从工作区本地的 `.env` 文件加载字面(literal)的内置提供商凭据。请以受跟踪的 `.env.example` 为模板；把它复制为 `.env`，然后只添加凭据值。
+Coding Assistant 从 TOML 文件加环境变量读取配置。进程启动时，它还可能从工作区本地的 `.env` 文件加载字面(literal)的内置提供商凭据。请以受跟踪的 `.env.example` 为模板；把它复制为 `.env`，然后只添加凭据值。
 
-工作区不具备配置权威性。因此 Codewhale 会忽略 config/profile/home 路径、提供商/模型/base-URL 路由、MCP/插件状态、审批/沙箱/shell 姿态、可执行文件路径、运行时设置，以及 `.env` 里每一个其他非凭据条目。变量展开被拒绝，所以仓库不能把环境中的机密替换进凭据值。请用 `config.toml`、CLI 标志或启动 shell 导出的值来设置这些显式的控制面设置。`.env` 通过稳定的常规文件句柄读取，上限 1 MiB，符号链接、重解析点和多链接文件都会被拒绝。
+工作区不具备配置权威性。因此 Coding Assistant 会忽略 config/profile/home 路径、提供商/模型/base-URL 路由、MCP/插件状态、审批/沙箱/shell 姿态、可执行文件路径、运行时设置，以及 `.env` 里每一个其他非凭据条目。变量展开被拒绝，所以仓库不能把环境中的机密替换进凭据值。请用 `config.toml`、CLI 标志或启动 shell 导出的值来设置这些显式的控制面设置。`.env` 通过稳定的常规文件句柄读取，上限 1 MiB，符号链接、重解析点和多链接文件都会被拒绝。
 
-`codewhale config doctor` 也检查当前配置作用域所选的设置文件。TOML 语法或类型错误会标出文件、行号、列号，并在遮蔽后的片段中用脱字符标记位置。每个星号表示一个源字符，诊断不会显示配置值或无效端点的 URL。
+`coding-assistant config doctor` 也检查当前配置作用域所选的设置文件。TOML 语法或类型错误会标出文件、行号、列号，并在遮蔽后的片段中用脱字符标记位置。每个星号表示一个源字符，诊断不会显示配置值或无效端点的 URL。
 
 在终端 `/settings` 中选中一行，按 **F2** 可查看当前生效值、保存值、来源和存储路径。对于可移除的偏好设置，**Ctrl+R** 会先清除当前会话的覆盖值。再次重置可以删除当前设置文件中的相应字段。显式保存的默认值也可以移除。受策略、环境或终端控制的设置会标明来源。更改安全设置请使用专用的权限和沙箱控件。重置思考偏好后，将恢复当前配置或路由的默认强度。若由 Fleet 操作员控制，设置会显示所选 Fleet 为来源。
 
 ## 从 CLI 读取和检查配置
 
-`codewhale config get <key>` 可以读取标量键、`tools` 这样的整张表，以及 `tools.user_input_timeout_seconds` 这样的嵌套路径。显示出的表和嵌套值与 `config dump` 一样，应用相同的递归凭据脱敏。
+`coding-assistant config get <key>` 可以读取标量键、`tools` 这样的整张表，以及 `tools.user_input_timeout_seconds` 这样的嵌套路径。显示出的表和嵌套值与 `config dump` 一样，应用相同的递归凭据脱敏。
 
 `config set` 支持它已命名的标量键，以及提供商、route 和通知命令。它会拒绝没有任何代码读取的键，并给出最接近的真实键作为建议（`config set calm_mod on` 会指出 `calm_mode`）。像 `calm_mode` 或 `tool_collapse` 这样的 settings.toml 键会被校验并写入用户全局的 settings.toml，而不是 config.toml；`config get` 会从那里读回它，即使仍留有一份旧的 config.toml 副本（没有任何代码读取它），并指出那份副本，方便你用 `config unset` 清掉。settings 键没有项目作用域，所以 `--project` 会拒绝它们。config.toml 的键会按其读取方所期望的类型检查，并在读取方需要时存为 TOML 布尔值或数字（`yolo = true`、`max_subagents = 4`）；`reasoning_effort` 接受与 `/effort` 相同的别名（#6563）。其他带点号的写入会在修改文件之前失败，并指出应当编辑的 TOML 表。例如，要在文件中设置工具超时，写成：
 
@@ -24,16 +24,16 @@ Codewhale 从 TOML 文件加环境变量读取配置。进程启动时，它还�
 user_input_timeout_seconds = 0
 ```
 
-`codewhale config doctor` 会检查凭据是否存在和端点形态，并对 config.toml 中每个没有任何代码读取的根键给出警告：留在 config.toml 里的 settings.toml 键会被指出放错了位置，任何其他未被读取的键会得到一个“你是不是想输入……”的建议。任何运行时读取方读取的键都不会被报告。这些警告不会使检查失败，而干净的结果也不代表已校验每个运行时设置的取值（#6083、#6563）。
+`coding-assistant config doctor` 会检查凭据是否存在和端点形态，并对 config.toml 中每个没有任何代码读取的根键给出警告：留在 config.toml 里的 settings.toml 键会被指出放错了位置，任何其他未被读取的键会得到一个“你是不是想输入……”的建议。任何运行时读取方读取的键都不会被报告。这些警告不会使检查失败，而干净的结果也不代表已校验每个运行时设置的取值（#6083、#6563）。
 
 ## 用量和执行统计
 
-`codewhale stats` 是 `codewhale metrics` 的别名，两者使用同一个本地只读后端。
+`coding-assistant stats` 是 `coding-assistant metrics` 的别名，两者使用同一个本地只读后端。
 `--json` 输出结构化的 `stats` 报告，例如：
 
 ```sh
-codewhale stats --days 7 --models 10 --tools 20 --roles 10
-codewhale metrics --project /path/to/workspace --json
+coding-assistant stats --days 7 --models 10 --tools 20 --roles 10
+coding-assistant metrics --project /path/to/workspace --json
 ```
 
 `--days N` 接受正数天数，不能与 `--since` 同时使用；原有的 `--since 24h` 等时长语法继续有效。
@@ -67,12 +67,12 @@ TUI 中的 `/cache calls [count]` 显示最近保留的原生来源回执，默�
 
 ## 宪章、项目指令与仓库权威
 
-Codewhale 有多个指令层级（instruction surfaces）。它们刻意保持分离，这样个人宪章、仓库策略、项目指令和运行时安全控制就不会被混淆。
+Coding Assistant 有多个指令层级（instruction surfaces）。它们刻意保持分离，这样个人宪章、仓库策略、项目指令和运行时安全控制就不会被混淆。
 
 - **内置全局宪章(Bundled global Constitution)**——编译进二进制的基础规则。它是每个会话的默认底线。
-- **用户全局宪章(User-global constitution)**——常规引导式设置的产物。用 `/constitution` 或 `/setup` 管理；Codewhale 把结构化数据存放在 `$CODEWHALE_HOME/constitution.json`(默认 `~/.codewhale/constitution.json`)，并渲染成独立的 `<codewhale_user_constitution>` 散文块（prose block）。它可以表达偏好和停止条件，但不会改变运行时审批策略、沙箱、shell、网络、信任或 MCP 权限。
-- **仓库本地宪章(Repo-local constitution)**——可选的 `.codewhale/constitution.json` 项目策略，见下文。
-- **`AGENTS.md`**——跨智能体**项目指令**(散文)。这是"智能体应如何在这个仓库工作"的规范文件。运行 `/init` 生成一份。为其他工具编写的指令文件(`CLAUDE.md`、`.claude/instructions.md`、`.cursorrules`、`.github/copilot-instructions.md` 等)默认不读取；通过顶层配置项 `project_instruction_imports` 选择导入，例如 `["claude"]`、`["cursor"]` 或 `["all"]`(见 `config.example.toml`)；发现未加载的此类文件时，Codewhale 会给出提示。**可选(`#6526`)**：设置 `claude_fallback = true` 后，某目录没有 `AGENTS.md`(也没有 Codewhale 自己的 `instructions.md`)时会回退读取该目录的 `CLAUDE.md`；默认关闭。
+- **用户全局宪章(User-global constitution)**——常规引导式设置的产物。用 `/constitution` 或 `/setup` 管理；Coding Assistant 把结构化数据存放在 `$CODING_ASSISTANT_HOME/constitution.json`(默认 `~/.coding-assistant/constitution.json`)，并渲染成独立的 `<coding_assistant_user_constitution>` 散文块（prose block）。它可以表达偏好和停止条件，但不会改变运行时审批策略、沙箱、shell、网络、信任或 MCP 权限。
+- **仓库本地宪章(Repo-local constitution)**——可选的 `.coding-assistant/constitution.json` 项目策略，见下文。
+- **`AGENTS.md`**——跨智能体**项目指令**(散文)。这是"智能体应如何在这个仓库工作"的规范文件。运行 `/init` 生成一份。为其他工具编写的指令文件(`CLAUDE.md`、`.claude/instructions.md`、`.cursorrules`、`.github/copilot-instructions.md` 等)默认不读取；通过顶层配置项 `project_instruction_imports` 选择导入，例如 `["claude"]`、`["cursor"]` 或 `["all"]`(见 `config.example.toml`)；发现未加载的此类文件时，Coding Assistant 会给出提示。**可选(`#6526`)**：设置 `claude_fallback = true` 后，某目录没有 `AGENTS.md`(也没有 Coding Assistant 自己的 `instructions.md`)时会回退读取该目录的 `CLAUDE.md`；默认关闭。
 
 > **指令预算 `[instruction_budget]`(#6526)**：`global` 与 `project` 两个作用域分别用**估算 token** 设上限，取「绝对 token 上限」与「可用窗口百分比」中较小者(默认各 100,000 token、25%)；可用窗口 = 上下文窗口 − 本次请求实际预留的输出 − 10% 安全余量。每个文件最多保留前 100 KiB，超过 `file_max_bytes`(默认且最大 8 MiB)的文件会被跳过。每一次裁剪、跳过或拒绝都会作为运行时消息告知模型，并出现在 `/context report` 中；`policy = "refuse"` 会在请求发出前停止。该表只能写在用户配置中，仓库内的项目配置会被忽略。完整说明和示例见英文版 `docs/CONFIGURATION.md` 与 `config.example.toml`。
 - **记忆与交接(Memory and handoffs)**——被召回的状态。有用，但权威低于宪章和项目指令。
@@ -93,7 +93,7 @@ Codewhale 有多个指令层级（instruction surfaces）。它们刻意保持�
 每个仓库可以携带两个不同且互补的文件：
 
 - **`AGENTS.md`**——普通的项目工作指令。
-- **`.codewhale/constitution.json`**——Codewhale 特有的**仓库权威/优先级策略**：当本地来源冲突时，Codewhale 应该先信任谁，以及在声称任务完成之前要验证什么。`.codewhale/` 位于仓库内部(像 `.github/` 一样)。例如：
+- **`.coding-assistant/constitution.json`**——Coding Assistant 特有的**仓库权威/优先级策略**：当本地来源冲突时，Coding Assistant 应该先信任谁，以及在声称任务完成之前要验证什么。`.coding-assistant/` 位于仓库内部(像 `.github/` 一样)。例如：
 
   ```json
   {
@@ -125,7 +125,7 @@ Codewhale 有多个指令层级（instruction surfaces）。它们刻意保持�
 
   这是**仓库本地宪章**层。指引发生冲突时，以当前生效的基础宪章中 **Whose word wins** 一节为准；内置版本的源代码位于 [`BASE_PROMPT`](../../crates/engine/src/prompts/text.rs)。使用 `/constitution base` 可查看实际生效的基础提示词，包括明确启用的专家覆盖版本。这里介绍文件的顺序、以及提示词的组装顺序，都不代表权威排序。运行时策略（代码强制执行的权限、沙箱和成本上限）独立于提示词指引；编辑宪章不会授予权限。
 
-> **`WHALE.md` 已弃用。** 它与 `AGENTS.md` 混淆重叠。Codewhale 不再把 `WHALE.md` 作为项目或全局上下文读取。如果存在，setup/上下文诊断会报告它被忽略，以便你迁移它。把普通指令移到 `AGENTS.md`，把 Codewhale 特有的权威策略移到 `.codewhale/constitution.json`。个人常驻指引属于 `/constitution` / `$CODEWHALE_HOME/constitution.json`。(随模型提示一起提供的全局 Codewhale 宪章是另一回事，不受影响。)
+> **`WHALE.md` 已弃用。** 它与 `AGENTS.md` 混淆重叠。Coding Assistant 不再把 `WHALE.md` 作为项目或全局上下文读取。如果存在，setup/上下文诊断会报告它被忽略，以便你迁移它。把普通指令移到 `AGENTS.md`，把 Coding Assistant 特有的权威策略移到 `.coding-assistant/constitution.json`。个人常驻指引属于 `/constitution` / `$CODING_ASSISTANT_HOME/constitution.json`。(随模型提示一起提供的全局 Coding Assistant 宪章是另一回事，不受影响。)
 
 ### 强制执行的仓库保护规则
 
@@ -160,7 +160,7 @@ Codewhale 有多个指令层级（instruction surfaces）。它们刻意保持�
 
 - **只收紧(Tighten-only)。** schema 没有 allow/widen 形态，所以规则只能*增加*拦阻——精心构造的宪章永远不能授予权威或削弱其上的门禁。
 - **模式不能绕过。** 与内置安全底线一样，`ask` 拦阻在 Ask 和 Auto-Review 中强制弹窗。Full Access 从不打开审批弹窗，所以同样的拦阻按失败即阻断(fail closed)处理为硬阻断；`block` 总是拒绝。模式无法关掉拦阻。
-- **仅仓库本地。** 只有仓库的 `.codewhale/constitution.json` 参与。用户全局宪章保持建议性散文，永远不进入这个机制。
+- **仅仓库本地。** 只有仓库的 `.coding-assistant/constitution.json` 参与。用户全局宪章保持建议性散文，永远不进入这个机制。
 - **失败安全。** 文件缺失、解析错误或无效 glob 会退化为更少或零规则——绝不会在未受保护的路径上产生拦阻，也绝不会让门禁中毒。跨匹配时最强的动作胜出，所以 `block` 高于 `ask`。
 - **留下回执(receipt)。** 每次拦阻都会发出 `tool.repo_law_decision` 工具审计事件，指名不变项、匹配的路径和源文件；批准/拒绝理由也会指名不变项。
 
@@ -170,32 +170,32 @@ Codewhale 有多个指令层级（instruction surfaces）。它们刻意保持�
 
 全局宪章(基础系统提示，通常从 `crates/engine/src/prompts/text.rs` 编译为 `BASE_PROMPT`)可以不重新构建就按用户替换。这是专家逃生舱，不是常规 `/constitution` 引导式设置的产物。因为这是一个提示信任边界，它需要**两个刻意的步骤**——单靠文件不够：
 
-1. 把替换文件放到 `~/.codewhale/prompts/constitution.md`(设置了 `$CODEWHALE_HOME` 时在其下)。
-2. 设置显式的选择加入标志 `CODEWHALE_ALLOW_BASE_PROMPT_OVERRIDE=1`(也接受 `true`/`on`/`yes`)。
+1. 把替换文件放到 `~/.coding-assistant/prompts/constitution.md`(设置了 `$CODING_ASSISTANT_HOME` 时在其下)。
+2. 设置显式的选择加入标志 `CODING_ASSISTANT_ALLOW_BASE_PROMPT_OVERRIDE=1`(也接受 `true`/`on`/`yes`)。
 
 如果文件存在但标志未设置，覆盖会被**忽略**(有一条指向该标志的日志行)，内置宪章保持不变。这用于把 TUI 重新用于软件工程之外的场景——例如长文写作或文档审查——此时面向工程的基座提示不合适。它在启动时加载一次；**缺失或空文件是空操作**，所以现有安装会保留内置提示。
 
-范围刻意很窄：只有字节稳定的**基础提示段**可被覆盖。模式增量、审批策略、工具分类、上下文管理和压缩中继仍由 Codewhale 的运行时组装拥有，所以覆盖**无法移除安全相关指引**(沙箱、审批)——它只替换任务/语气框架。要定制普通的个人行为，优先用 `/constitution`；要定制按仓库行为，优先用上面的 `AGENTS.md` + `.codewhale/constitution.json`。
+范围刻意很窄：只有字节稳定的**基础提示段**可被覆盖。模式增量、审批策略、工具分类、上下文管理和压缩中继仍由 Coding Assistant 的运行时组装拥有，所以覆盖**无法移除安全相关指引**(沙箱、审批)——它只替换任务/语气框架。要定制普通的个人行为，优先用 `/constitution`；要定制按仓库行为，优先用上面的 `AGENTS.md` + `.coding-assistant/constitution.json`。
 
 ### 终端底栏密度
 
-在设置的工作页中选择“底栏密度”。默认的“舒适”显示已选择的状态项。“简洁”保留模型和上下文控件，隐藏空闲的工作区与性能指标，并在空间足够时显示所选的费用和实时性能数据。活动栏、输入框和记录间距各有独立设置。可执行 `codewhale config set chrome_density quiet` 保存偏好。
+在设置的工作页中选择“底栏密度”。默认的“舒适”显示已选择的状态项。“简洁”保留模型和上下文控件，隐藏空闲的工作区与性能指标，并在空间足够时显示所选的费用和实时性能数据。活动栏、输入框和记录间距各有独立设置。可执行 `coding-assistant config set chrome_density quiet` 保存偏好。
 
 ### settings.toml 编辑器补全
 
-执行 `codewhale config schema > settings.schema.json` 生成编辑器架构。在启用 Taplo 的编辑器中，将 `#:schema ./settings.schema.json` 加到同目录下 `settings.toml` 的首行。架构提供可编辑偏好的磁盘字段名、类型、默认值和可选值。升级 Codewhale 后请重新生成。配置文件存在语法错误时也可生成架构。
+执行 `coding-assistant config schema > settings.schema.json` 生成编辑器架构。在启用 Taplo 的编辑器中，将 `#:schema ./settings.schema.json` 加到同目录下 `settings.toml` 的首行。架构提供可编辑偏好的磁盘字段名、类型、默认值和可选值。升级 Coding Assistant 后请重新生成。配置文件存在语法错误时也可生成架构。
 
 ## 配置在哪里读取(Where It Looks)
 
 默认配置路径：
 
-- `~/.codewhale/config.toml`
+- `~/.coding-assistant/config.toml`
 - 旧版回退：`~/.deepseek/config.toml`
 
 覆盖：
 
-- CLI：`codewhale --config /path/to/config.toml`
-- 环境：`CODEWHALE_CONFIG_PATH=/path/to/config.toml`
+- CLI：`coding-assistant --config /path/to/config.toml`
+- 环境：`CODING_ASSISTANT_CONFIG_PATH=/path/to/config.toml`
 - 旧环境别名：`DEEPSEEK_CONFIG_PATH=/path/to/config.toml`
 
 如果两者都设置，`--config` 胜出。环境变量覆盖在文件加载后应用。
@@ -217,64 +217,64 @@ allow_shell = true
 
 该条目仅在启动的工作区路径匹配表键时生效。旧版 `[projects."/absolute/path/to/project"]` 表也接受用于这种用户自有的覆盖。
 
-在交互模式下，按项目覆盖 `<workspace>/.codewhale/config.toml` 会在这个用户条目之后应用。项目级的 `allow_shell = false` 仍可收紧会话；项目级的 `allow_shell = true` 会被忽略。
+在交互模式下，按项目覆盖 `<workspace>/.coding-assistant/config.toml` 会在这个用户条目之后应用。项目级的 `allow_shell = false` 仍可收紧会话；项目级的 `allow_shell = true` 会被忽略。
 
 ### 按项目覆盖(#485)
 
-当 TUI 在一个包含常规文件 `<workspace>/.codewhale/config.toml` 的工作区启动时，该文件中声明的安全值会合并到全局配置之上。旧的 `<workspace>/.deepseek/config.toml` 文件在 Codewhale 路径不存在时仍会被读取。符号链接的项目配置文件会被拒绝。这让仓库可以建议模型或收紧本地安全档位，而不触碰用户的 `~/.codewhale/config.toml`。传 `--no-project-config` 可跳过单次启动的覆盖。
+当 TUI 在一个包含常规文件 `<workspace>/.coding-assistant/config.toml` 的工作区启动时，该文件中声明的安全值会合并到全局配置之上。旧的 `<workspace>/.deepseek/config.toml` 文件在 Coding Assistant 路径不存在时仍会被读取。符号链接的项目配置文件会被拒绝。这让仓库可以建议模型或收紧本地安全档位，而不触碰用户的 `~/.coding-assistant/config.toml`。传 `--no-project-config` 可跳过单次启动的覆盖。
 
 项目覆盖中支持的键(仅顶层字段):
 
 | 键 | 效果 |
 |---|---|
-| `model` | 覆盖 `default_text_model`，`codewhale model resolve` 会把来源显示为 `project config model` |
+| `model` | 覆盖 `default_text_model`，`coding-assistant model resolve` 会把来源显示为 `project config model` |
 | `reasoning_effort` | 为复杂仓库强制 `"high"` / `"max"` |
 | `approval_policy` | 只接受收紧用户当前权限姿态的值 |
 | `sandbox_mode` | 只接受收紧用户当前沙箱姿态的值 |
 | `max_subagents` | 为受限仓库限制子智能体并发(钳制到 `1..=128`) |
 | `allow_shell` | `false` 可禁用 shell 访问；`true` 被忽略 |
 
-在 `/model` 选择器中，高亮模型即可看到操作。点击固定或按 `Shift+P` 将它固定在列表上方，再次操作即可取消个人固定。按 `Enter` 只切换本次会话的模型和思考级别。点击设为启动默认或按 `Shift+D` 会同时应用所选路由，并将它保存到 `~/.codewhale/config.toml` 和 `settings.toml` 供以后启动使用。输入筛选词时，可用 `Ctrl+P` 切换固定状态，用 `Alt+D` 设置启动默认值。
+在 `/model` 选择器中，高亮模型即可看到操作。点击固定或按 `Shift+P` 将它固定在列表上方，再次操作即可取消个人固定。按 `Enter` 只切换本次会话的模型和思考级别。点击设为启动默认或按 `Shift+D` 会同时应用所选路由，并将它保存到 `~/.coding-assistant/config.toml` 和 `settings.toml` 供以后启动使用。输入筛选词时，可用 `Ctrl+P` 切换固定状态，用 `Alt+D` 设置启动默认值。
 
 如果选中的模型由当前项目指定，`Shift+D` 会保留原有的全局默认值。保存其他模型时，界面会提示当前项目仍使用自己指定的模型。
 
-覆盖刻意很窄——它覆盖仓库维护者最可能想要跨贡献者标准化的字段。凭据、端点、提供商选择、MCP 配置、hooks、skills、重试、热栏绑定和 `instructions = [...]` 设置保持用户全局。如果仓库本地配置声明了 `api_key`、`base_url`、`providers`、`provider`、`mcp_config_path`、`hotbar`、`allow_shell = true` 或 `instructions`，Codewhale 会忽略该键并保留用户的全局设置。
+覆盖刻意很窄——它覆盖仓库维护者最可能想要跨贡献者标准化的字段。凭据、端点、提供商选择、MCP 配置、hooks、skills、重试、热栏绑定和 `instructions = [...]` 设置保持用户全局。如果仓库本地配置声明了 `api_key`、`base_url`、`providers`、`provider`、`mcp_config_path`、`hotbar`、`allow_shell = true` 或 `instructions`，Coding Assistant 会忽略该键并保留用户的全局设置。
 
-合并的 `codewhale` 运行时使用 `~/.codewhale/config.toml` 保存提供商和模型设置。
-`codewhale auth set --provider deepseek` 把密钥保存在本地机密存储中（默认是
-`~/.codewhale/secrets/` 下的私有文件；OS 钥匙串需显式选择），而不是写入该配置文件。
+合并的 `coding-assistant` 运行时使用 `~/.coding-assistant/config.toml` 保存提供商和模型设置。
+`coding-assistant auth set --provider deepseek` 把密钥保存在本地机密存储中（默认是
+`~/.coding-assistant/secrets/` 下的私有文件；OS 钥匙串需显式选择），而不是写入该配置文件。
 需要时，首次启动会迁移旧 `~/.deepseek/config.toml`。
-`codewhale --model deepseek-v4-flash` 作为 `CODEWHALE_MODEL` 转发给 TUI。
-分发器不再写入对应的 `DEEPSEEK_*` 变量；用户自己设置的值在 `CODEWHALE_*`
+`coding-assistant --model deepseek-v4-flash` 作为 `CODING_ASSISTANT_MODEL` 转发给 TUI。
+分发器不再写入对应的 `DEEPSEEK_*` 变量；用户自己设置的值在 `CODING_ASSISTANT_*`
 未设置时仍作为旧别名读取。
 
 ### 账号提供商密钥
 
-`/connect` 提供“在此电脑上连接”；在 0.10.6 中还提供“使用 Codewhale 继续”（见[账号](ACCOUNT.md)）。
+`/connect` 提供“在此电脑上连接”；在 0.10.6 中还提供“使用 Coding Assistant 继续”（见[账号](ACCOUNT.md)）。
 账号方式会登录，并列出账号服务报告的可用模型连接。没有就绪的连接时，可以重试或改为在本机设置。
 仅登录账号不会提供模型访问权限，也不会更改已选择的模型。使用本地提供商密钥或本地模型从不需要账号；
-请用 `/provider` 或 `codewhale auth set --provider <provider>` 管理它们。
+请用 `/provider` 或 `coding-assistant auth set --provider <provider>` 管理它们。
 
 对于支持保存提供商密钥的账号，以下命令用于管理这些密钥：
 
 ```bash
-codewhale account keys list              # configured status, never secret values
-codewhale account keys remove deepseek   # remove the account's saved key
+coding-assistant account keys list              # configured status, never secret values
+coding-assistant account keys remove deepseek   # remove the account's saved key
 ```
 
 登录绝不会上传本地密钥；移除账号中的密钥不会改变本地副本，也不会撤销提供商侧的密钥。
 
-账号会话与提供商密钥分开保存。在 0.10.6 中，`/login` 在 TUI 内登录，`codewhale login` 从 shell 登录。
-`codewhale account status` 查看会话。`/logout`、`codewhale logout` 和 `codewhale account logout`
-只移除所选 `--profile` 的账号会话。明确执行的 `codewhale logout --all` 还会清除已保存的模型凭据。
-账号会话使用私有 `0600` Codewhale secrets 文件，按 profile 和账号 API 来源隔离，
-不使用 OS 钥匙串。旧的 `codewhale cloud ...` 仍是账号命令的别名。
+账号会话与提供商密钥分开保存。在 0.10.6 中，`/login` 在 TUI 内登录，`coding-assistant login` 从 shell 登录。
+`coding-assistant account status` 查看会话。`/logout`、`coding-assistant logout` 和 `coding-assistant account logout`
+只移除所选 `--profile` 的账号会话。明确执行的 `coding-assistant logout --all` 还会清除已保存的模型凭据。
+账号会话使用私有 `0600` Coding Assistant secrets 文件，按 profile 和账号 API 来源隔离，
+不使用 OS 钥匙串。旧的 `coding-assistant cloud ...` 仍是账号命令的别名。
 
 ### 可移植配置包（Portable config bundles）
 
-`codewhale config export --portable [--project] [--out FILE]` 写出一份可移植、不含机密的配置包：排序后的 TOML，其中凭据和机器特有的键（API key、base URL、socket 路径）会被丢弃，绝不会用脱敏占位符顶替。不带 `--out` 时，配置包输出到 stdout。类型化的表、数组、数字、布尔值和日期时间保持其类型。与机器绑定的权限刻意设为不可移植：项目信任覆盖、凭据读取器、会自动运行的 hooks、可执行的 LSP 定义和本地路径绑定都会被省略，而不是复制到新主机。信任相关设置（`yolo`、`allow_shell`、`approval_policy`、`sandbox_mode`、`sandbox_network_access` 以及沙箱读取拒绝列表路径）以及本地端点或可执行文件（`[lifecycle_outbox]`、`[extension_host]`、`[control_socket]`）同样如此。带有凭据的 URL——含 userinfo、含名称表明它携带令牌的查询参数，或 Slack/Discord/Teams webhook 路径——按凭据处理。
+`coding-assistant config export --portable [--project] [--out FILE]` 写出一份可移植、不含机密的配置包：排序后的 TOML，其中凭据和机器特有的键（API key、base URL、socket 路径）会被丢弃，绝不会用脱敏占位符顶替。不带 `--out` 时，配置包输出到 stdout。类型化的表、数组、数字、布尔值和日期时间保持其类型。与机器绑定的权限刻意设为不可移植：项目信任覆盖、凭据读取器、会自动运行的 hooks、可执行的 LSP 定义和本地路径绑定都会被省略，而不是复制到新主机。信任相关设置（`yolo`、`allow_shell`、`approval_policy`、`sandbox_mode`、`sandbox_network_access` 以及沙箱读取拒绝列表路径）以及本地端点或可执行文件（`[lifecycle_outbox]`、`[extension_host]`、`[control_socket]`）同样如此。带有凭据的 URL——含 userinfo、含名称表明它携带令牌的查询参数，或 Slack/Discord/Teams webhook 路径——按凭据处理。
 
-`codewhale config import <FILE|HTTPS_URL|-> [--dry-run] [--yes] [--project]` 应用一份配置包。信封是严格的（`schema_version = 1`，kind 为 `codewhale.portable-config`；未知字段会失败）。导入会打印一份确定性的计划——新增 / 更改 / 跳过 / 冲突 / 拒绝——然后征求同意，除非给了 `--yes`；无头使用则必须带它。形似凭据的条目会按键名和值的形态被拒绝；拒绝信息会指出字段，绝不会指出值。远程配置包只允许来自 HTTPS（loopback 的 http 除外），上限 5 MiB。首次请求和每一次重定向都遵守 `[network]` 策略，并拒绝 loopback、私有、链路本地和云元数据地址（包括解析到这些地址的主机名）；仅有的例外是你自己输入的 loopback URL，以及你在 `network.allow` 中列出的 `localhost` 名称或私有 IP 地址（重定向到其他主机时不适用）。当设置了 `HTTPS_PROXY`（或 `HTTP_PROXY`，且未被 `NO_PROXY` 命中）时，非本地跳转会将解析交给代理服务器，并跳过本地 DNS 解析检查。应用时会把目标文档备份到 `<config>.bundle-backup-<timestamp>-<random>`，任何失败都会回滚，并且重新导入已应用过的配置包不会改变任何东西。
+`coding-assistant config import <FILE|HTTPS_URL|-> [--dry-run] [--yes] [--project]` 应用一份配置包。信封是严格的（`schema_version = 1`，kind 为 `coding-assistant.portable-config`；未知字段会失败）。导入会打印一份确定性的计划——新增 / 更改 / 跳过 / 冲突 / 拒绝——然后征求同意，除非给了 `--yes`；无头使用则必须带它。形似凭据的条目会按键名和值的形态被拒绝；拒绝信息会指出字段，绝不会指出值。远程配置包只允许来自 HTTPS（loopback 的 http 除外），上限 5 MiB。首次请求和每一次重定向都遵守 `[network]` 策略，并拒绝 loopback、私有、链路本地和云元数据地址（包括解析到这些地址的主机名）；仅有的例外是你自己输入的 loopback URL，以及你在 `network.allow` 中列出的 `localhost` 名称或私有 IP 地址（重定向到其他主机时不适用）。当设置了 `HTTPS_PROXY`（或 `HTTP_PROXY`，且未被 `NO_PROXY` 命中）时，非本地跳转会将解析交给代理服务器，并跳过本地 DNS 解析检查。应用时会把目标文档备份到 `<config>.bundle-backup-<timestamp>-<random>`，任何失败都会回滚，并且重新导入已应用过的配置包不会改变任何东西。
 
 导入还会拒绝导出所省略的那些不可移植的权限类别，包括嵌套/驼峰/点号形式的凭据键和 cookie 头。这样，手工编写的或远程的配置包就无法重新引入机器信任、本地凭据访问，或本地导出会拒绝携带的可自动执行命令。结构化的表会被深度合并：可移植的模型或偏好更新不会抹掉目标本地的提供商凭据、端点、hooks 或可执行定义——这些是刻意从配置包中省略的。数组和标量值仍会替换对应的可移植值。
 
@@ -282,27 +282,27 @@ codewhale account keys remove deepseek   # remove the account's saved key
 
 ### 凭据读取优先级(#5197)
 
-凭据读取**默认与文件夹无关**：下面的每一层都是用户全局或进程作用域，所以在一个仓库保存的 key 会在每个其他仓库以相同方式解析。仓库本地配置从不携带凭据材料——上面的项目覆盖只读取其 allowlist 键并忽略 `api_key`，而针对工作区作用域配置的凭据写入会被重新定位到用户全局 `~/.codewhale/config.toml`(#5045、#5193)。
+凭据读取**默认与文件夹无关**：下面的每一层都是用户全局或进程作用域，所以在一个仓库保存的 key 会在每个其他仓库以相同方式解析。仓库本地配置从不携带凭据材料——上面的项目覆盖只读取其 allowlist 键并忽略 `api_key`，而针对工作区作用域配置的凭据写入会被重新定位到用户全局 `~/.coding-assistant/config.toml`(#5045、#5193)。
 
 对于活动提供商，运行时按以下精确顺序解析 API key(首个匹配胜出):
 
-1. **路由专用认证。** `auth_mode` 禁用 API 密钥的路由在此停止，不携带凭据。官方 `openai-codex` 套餐路由只接受 `codewhale auth chatgpt` 获取的、由 Codewhale 自己保管的授权；签发的注册信息、已验证的账号和套餐权限必须匹配。Codex CLI 导入令牌、旧版进程令牌、API 密钥和机密存储槽位都不能替代这项授权。`[providers.xai] auth_mode = "oauth"` 使用 Codewhale 自有的 xAI 设备登录存储，或经精确路径只读授权的 Grok CLI 文件。
+1. **路由专用认证。** `auth_mode` 禁用 API 密钥的路由在此停止，不携带凭据。官方 `openai-codex` 套餐路由只接受 `coding-assistant auth chatgpt` 获取的、由 Coding Assistant 自己保管的授权；签发的注册信息、已验证的账号和套餐权限必须匹配。Codex CLI 导入令牌、旧版进程令牌、API 密钥和机密存储槽位都不能替代这项授权。`[providers.xai] auth_mode = "oauth"` 使用 Coding Assistant 自有的 xAI 设备登录存储，或经精确路径只读授权的 Grok CLI 文件。
 2. **显式 CLI key。** `--api-key` 连同其来源标记转发，胜过每一个已保存的槽位。
 3. **配置文件 `api_key`。** 活动提供商的 `[providers.<name>] api_key` 表槽位。`deepseek-CN` 也读取 `[providers.deepseek]`。较早的顶层 `api_key` 会被当作 `[providers.deepseek] api_key` 来读取（见[旧版顶层 `base_url` 与 `api_key`](#旧版顶层-base_url-与-api_key)）。文件拥有的 key 保持绑定到它们文件拥有的端点：当环境用自定义主机替换路由的 base URL 时，已保存的 key 不会被发送到那里。
 4. **`api_key_env` 绑定。** `[providers.<name>] api_key_env = "VAR"` 命名环境变量。对于自定义提供商，未设置或空绑定是响亮错误，而不是静默回退(#5104)。
-5. **Secret store。** 由 `codewhale auth set` 写入的持久按提供商槽位(默认文件型位于 `~/.codewhale/secrets/` 下；只有显式选择时才用 OS 钥匙串)。对命名的自定义路由、自托管提供商、除显式认证的 loopback 之外的自定义端点，以及其 `auth_mode` 不需要 key 的路由，跳过。
+5. **Secret store。** 由 `coding-assistant auth set` 写入的持久按提供商槽位(默认文件型位于 `~/.coding-assistant/secrets/` 下；只有显式选择时才用 OS 钥匙串)。对命名的自定义路由、自托管提供商、除显式认证的 loopback 之外的自定义端点，以及其 `auth_mode` 不需要 key 的路由，跳过。
 6. **周围环境(Ambient environment)。** 提供商自己的变量(`DEEPSEEK_API_KEY`、`OPENROUTER_API_KEY`、`MOONSHOT_API_KEY`……)。环境 key 只会被发送到提供商的官方端点，并且在与 secret store 相同的条件下被跳过。
 7. **无 key 回退。** 自托管提供商和 loopback 端点可以在没有凭据的情况下运行；其他每条路由都会以提供商特有的设置指引失败。
 
-旧版兼容：`~/.deepseek/config.toml` 在首次启动时迁移进 `~/.codewhale/config.toml`，`DEEPSEEK_*` 环境变量仍作为 `CODEWHALE_*` 形式的别名被接受，`DEEPSEEK_SECRET_BACKEND` 是 `CODEWHALE_SECRET_BACKEND` 的旧别名。
+旧版兼容：`~/.deepseek/config.toml` 在首次启动时迁移进 `~/.coding-assistant/config.toml`，`DEEPSEEK_*` 环境变量仍作为 `CODING_ASSISTANT_*` 形式的别名被接受，`DEEPSEEK_SECRET_BACKEND` 是 `CODING_ASSISTANT_SECRET_BACKEND` 的旧别名。
 
-运行 `codewhale auth status` 检查活动提供商的配置文件、OS 钥匙串后端、环境变量、胜出来源和末四位标签，而不打印 key 本身。该命令只探测活动提供商的钥匙串条目。
+运行 `coding-assistant auth status` 检查活动提供商的配置文件、OS 钥匙串后端、环境变量、胜出来源和末四位标签，而不打印 key 本身。该命令只探测活动提供商的钥匙串条目。
 
-对于托管、通用 OpenAI 兼容、自托管、OpenAI Responses 或原生 Anthropic 提供商，设置 `provider = "<id>"` 或传 `codewhale --provider <id>`。规范的提供商 ID 是 `deepseek`、`nvidia-nim`、`openai`、`atlascloud`、`wanjie-ark`、`volcengine`、`openrouter`、`orcarouter`、`xiaomi-mimo`、`novita`、`fireworks`、`siliconflow`、`arcee`、`siliconflow-CN`、`moonshot`、`sglang`、`vllm`、`ollama`、`ollama-cloud`、`huggingface`、`modelscope`、`together`、`qianfan`、`openai-codex`、`anthropic`、`openmodel`、`zai`、`stepfun`、`minimax`、`deepinfra`、`sakana`、`longcat`、`opencode-go`、`opencode-zen`、`meta`、`xai`、`mistral`、`telecomjs`、`modelstudio-token-plan`、`google`、`edenai`、`concentrate`、`codewhale` 和 `custom`(通过 `[providers.<name>]` 定义的用户自定义 OpenAI 兼容端点)。逐提供商的 registry，包括线协议、认证变量、默认 base URL、模型 ID 和能力元数据，见 [PROVIDERS.md](PROVIDERS.md)。facade 把提供商凭据保存到本地机密存储，并把解析后的 key、base URL、提供商和模型转发给 TUI 进程。使用 `codewhale auth set --provider nvidia-nim --api-key "YOUR_NVIDIA_API_KEY"` 或 `codewhale auth set --provider openai --api-key "YOUR_OPENAI_COMPATIBLE_API_KEY"` 或 `codewhale auth set --provider atlascloud --api-key "YOUR_ATLASCLOUD_API_KEY"` 或 `codewhale auth set --provider wanjie-ark --api-key "YOUR_WANJIE_API_KEY"` 或 `codewhale auth set --provider xiaomi-mimo --api-key "YOUR_XIAOMI_KEY"` 或 `codewhale auth set --provider fireworks --api-key "YOUR_FIREWORKS_API_KEY"` 或 `codewhale auth set --provider siliconflow --api-key "YOUR_SILICONFLOW_API_KEY"` 或 `codewhale auth set --provider arcee --api-key "YOUR_ARCEE_API_KEY"` 或 [PROVIDERS.md](PROVIDERS.md) 中匹配的提供商 ID，通过 facade 保存提供商 key。通用 `openai` 提供商默认 `https://api.openai.com/v1`,接受 `OPENAI_BASE_URL`，默认 `gpt-5.6`。自定义 OpenAI 兼容网关仍可显式选择自己的模型。`atlascloud` 默认 `https://api.atlascloud.ai/v1`,接受 `ATLASCLOUD_BASE_URL`，默认模型是 `deepseek-ai/deepseek-v4-flash`。`wanjie-ark` 指向 Wanjie Ark 的 OpenAI 兼容端点 `https://maas-openapi.wanjiedata.com/api/v1`,默认 `deepseek-reasoner`，并原样透传模型 ID，因为 Wanjie 模型访问按账号作用域。SGLang、vLLM 和 Ollama 是自托管的，默认可以不用 API key 运行。Ollama 默认 `http://localhost:11434/v1`,并原样发送 `codewhale-coder:1.3b` 或 `qwen2.5-coder:7b` 这样的模型标签。自托管提供商和 loopback 自定义 URL(`localhost`、`127.0.0.1`、`[::1]`、`0.0.0.0`)不读取 secret store，除非显式请求 API key 认证；当本地服务器确实需要 bearer 认证时，用环境变量或配置文件 key。Ollama Cloud 是独立的托管 `ollama-cloud` 提供商。它默认 `https://ollama.com/v1` 和 `gpt-oss:120b`；用 `codewhale auth set --provider ollama-cloud` 保存它的 key。环境认证先读 `OLLAMA_CLOUD_API_KEY`，然后是 Ollama 官方的 `OLLAMA_API_KEY`。SiliconFlow 默认 `https://api.siliconflow.com/v1`,接受 `SILICONFLOW_BASE_URL`，默认用 `deepseek-ai/DeepSeek-V4-Pro`。`provider = "siliconflow-CN"` 选择中国区域默认 `https://api.siliconflow.cn/v1`,配 `[providers.siliconflow_cn]` 表和 `SILICONFLOW_API_KEY` 凭据槽位。Arcee AI 默认 `https://api.arcee.ai/api/v1`,接受 `ARCEE_BASE_URL`，对 Codewhale 智能体工作默认用 `trinity-large-thinking`。`trinity-large-preview` 也作为直接的 Arcee API 模型列出；OpenRouter 的 `arcee-ai/trinity-large-thinking` 仍是 OpenRouter 命名空间形式，而直接 Arcee 提供商用裸的 `trinity-large-thinking` ID。直接的 Arcee 大模型 API 调用按 256K 上下文 BF16 服务跟踪；Thinking 具备推理能力，而 Preview 未标记为推理模型。
+对于托管、通用 OpenAI 兼容、自托管、OpenAI Responses 或原生 Anthropic 提供商，设置 `provider = "<id>"` 或传 `coding-assistant --provider <id>`。规范的提供商 ID 是 `deepseek`、`nvidia-nim`、`openai`、`atlascloud`、`wanjie-ark`、`volcengine`、`openrouter`、`orcarouter`、`xiaomi-mimo`、`novita`、`fireworks`、`siliconflow`、`arcee`、`siliconflow-CN`、`moonshot`、`sglang`、`vllm`、`ollama`、`ollama-cloud`、`huggingface`、`modelscope`、`together`、`qianfan`、`openai-codex`、`anthropic`、`openmodel`、`zai`、`stepfun`、`minimax`、`deepinfra`、`sakana`、`longcat`、`opencode-go`、`opencode-zen`、`meta`、`xai`、`mistral`、`telecomjs`、`modelstudio-token-plan`、`google`、`edenai`、`concentrate`、`coding-assistant` 和 `custom`(通过 `[providers.<name>]` 定义的用户自定义 OpenAI 兼容端点)。逐提供商的 registry，包括线协议、认证变量、默认 base URL、模型 ID 和能力元数据，见 [PROVIDERS.md](PROVIDERS.md)。facade 把提供商凭据保存到本地机密存储，并把解析后的 key、base URL、提供商和模型转发给 TUI 进程。使用 `coding-assistant auth set --provider nvidia-nim --api-key "YOUR_NVIDIA_API_KEY"` 或 `coding-assistant auth set --provider openai --api-key "YOUR_OPENAI_COMPATIBLE_API_KEY"` 或 `coding-assistant auth set --provider atlascloud --api-key "YOUR_ATLASCLOUD_API_KEY"` 或 `coding-assistant auth set --provider wanjie-ark --api-key "YOUR_WANJIE_API_KEY"` 或 `coding-assistant auth set --provider xiaomi-mimo --api-key "YOUR_XIAOMI_KEY"` 或 `coding-assistant auth set --provider fireworks --api-key "YOUR_FIREWORKS_API_KEY"` 或 `coding-assistant auth set --provider siliconflow --api-key "YOUR_SILICONFLOW_API_KEY"` 或 `coding-assistant auth set --provider arcee --api-key "YOUR_ARCEE_API_KEY"` 或 [PROVIDERS.md](PROVIDERS.md) 中匹配的提供商 ID，通过 facade 保存提供商 key。通用 `openai` 提供商默认 `https://api.openai.com/v1`,接受 `OPENAI_BASE_URL`，默认 `gpt-5.6`。自定义 OpenAI 兼容网关仍可显式选择自己的模型。`atlascloud` 默认 `https://api.atlascloud.ai/v1`,接受 `ATLASCLOUD_BASE_URL`，默认模型是 `deepseek-ai/deepseek-v4-flash`。`wanjie-ark` 指向 Wanjie Ark 的 OpenAI 兼容端点 `https://maas-openapi.wanjiedata.com/api/v1`,默认 `deepseek-reasoner`，并原样透传模型 ID，因为 Wanjie 模型访问按账号作用域。SGLang、vLLM 和 Ollama 是自托管的，默认可以不用 API key 运行。Ollama 默认 `http://localhost:11434/v1`,并原样发送 `coding-assistant-coder:1.3b` 或 `qwen2.5-coder:7b` 这样的模型标签。自托管提供商和 loopback 自定义 URL(`localhost`、`127.0.0.1`、`[::1]`、`0.0.0.0`)不读取 secret store，除非显式请求 API key 认证；当本地服务器确实需要 bearer 认证时，用环境变量或配置文件 key。Ollama Cloud 是独立的托管 `ollama-cloud` 提供商。它默认 `https://ollama.com/v1` 和 `gpt-oss:120b`；用 `coding-assistant auth set --provider ollama-cloud` 保存它的 key。环境认证先读 `OLLAMA_CLOUD_API_KEY`，然后是 Ollama 官方的 `OLLAMA_API_KEY`。SiliconFlow 默认 `https://api.siliconflow.com/v1`,接受 `SILICONFLOW_BASE_URL`，默认用 `deepseek-ai/DeepSeek-V4-Pro`。`provider = "siliconflow-CN"` 选择中国区域默认 `https://api.siliconflow.cn/v1`,配 `[providers.siliconflow_cn]` 表和 `SILICONFLOW_API_KEY` 凭据槽位。Arcee AI 默认 `https://api.arcee.ai/api/v1`,接受 `ARCEE_BASE_URL`，对 Coding Assistant 智能体工作默认用 `trinity-large-thinking`。`trinity-large-preview` 也作为直接的 Arcee API 模型列出；OpenRouter 的 `arcee-ai/trinity-large-thinking` 仍是 OpenRouter 命名空间形式，而直接 Arcee 提供商用裸的 `trinity-large-thinking` ID。直接的 Arcee 大模型 API 调用按 256K 上下文 BF16 服务跟踪；Thinking 具备推理能力，而 Preview 未标记为推理模型。
 
 ### OpenRouter 提供商固定
 
-OpenRouter 通过多个上游提供商（vendor）提供每个模型，Codewhale 可以用 `[providers.openrouter] vendor` 把请求固定到某个提供商（#6007）：
+OpenRouter 通过多个上游提供商（vendor）提供每个模型，Coding Assistant 可以用 `[providers.openrouter] vendor` 把请求固定到某个提供商（#6007）：
 
 ```toml
 provider = "openrouter"
@@ -311,11 +311,11 @@ model = "deepseek/deepseek-v4-pro"
 vendor = "deepinfra" # copy the vendor slug from the model's OpenRouter page
 ```
 
-这会在 OpenRouter 请求上发送 `"provider": {"order": ["deepinfra"], "allow_fallbacks": false}`。一个基础 slug 可能匹配多个端点变体；请复制完整的 slug，例如 `deepinfra/turbo`，以选中某个变体。不可用的固定项会在 OpenRouter 处失败。Codewhale 单独的 `fallback_providers` 设置仍可在发生可恢复错误后切换整条 route。
+这会在 OpenRouter 请求上发送 `"provider": {"order": ["deepinfra"], "allow_fallbacks": false}`。一个基础 slug 可能匹配多个端点变体；请复制完整的 slug，例如 `deepinfra/turbo`，以选中某个变体。不可用的固定项会在 OpenRouter 处失败。Coding Assistant 单独的 `fallback_providers` 设置仍可在发生可恢复错误后切换整条 route。
 
 该固定项适用于所有 OpenRouter 模型，包括该 route 上的辅助请求。设置 `vendor = ""` 可清除它。重新加载配置或重启后编辑才会生效；已在进行中的请求保留它们捕获的 route。其他提供商不继承该固定项。`/preview-request` 会显示主请求的路由字段。
 
-模型字符串仍然原样透传：`:floor` 按价格排序，`:nitro` 按吞吐量排序，`@preset/my-team-preset` 引用账号的预设。参见 OpenRouter 的[提供商路由](https://openrouter.ai/docs/guides/routing/provider-selection)和[预设](https://openrouter.ai/docs/guides/features/presets)文档。Codewhale 不获取各提供商的端点价格或可用性；被固定的用量会报告一个取决于路由的未知成本，而不是目录估算值。
+模型字符串仍然原样透传：`:floor` 按价格排序，`:nitro` 按吞吐量排序，`@preset/my-team-preset` 引用账号的预设。参见 OpenRouter 的[提供商路由](https://openrouter.ai/docs/guides/routing/provider-selection)和[预设](https://openrouter.ai/docs/guides/features/presets)文档。CodingAssistant 不获取各提供商的端点价格或可用性；被固定的用量会报告一个取决于路由的未知成本，而不是目录估算值。
 
 ### 自定义 OpenAI 兼容网关
 
@@ -357,7 +357,7 @@ base_url = "https://api.stepfun.ai/step_plan/v1"
 model = "step-3.7-flash"
 ```
 
-`/provider` 设置会问 key 属于哪个 StepFun 计费路由——按量付费(`https://api.stepfun.ai/v1`)或 Step Plan 订阅(`https://api.stepfun.ai/step_plan/v1`)——并在保存前对照你选的端点验证 key。答案被写入 `[providers.stepfun].base_url`，不会写到别处。如果该 key 已经持有 Codewhale 不识别为这两条路由之一的 base URL，问题会被跳过，你的值保持原样。
+`/provider` 设置会问 key 属于哪个 StepFun 计费路由——按量付费(`https://api.stepfun.ai/v1`)或 Step Plan 订阅(`https://api.stepfun.ai/step_plan/v1`)——并在保存前对照你选的端点验证 key。答案被写入 `[providers.stepfun].base_url`，不会写到别处。如果该 key 已经持有 Coding Assistant 不识别为这两条路由之一的 base URL，问题会被跳过，你的值保持原样。
 
 阿里云百炼 / Model Studio DashScope Qwen 路由使用同样的 OpenAI 提供商形态：
 
@@ -371,7 +371,7 @@ model = "qwen-plus"
 context_window = 1000000
 ```
 
-使用与你的 API key 区域匹配的区域 DashScope `compatible-mode/v1` base URL。Codewhale 把 `qwen-plus` 保持在 `openai` 提供商路由作用域内，不会从模型前缀推断出不同的提供商。同样的规则适用于所有提供商前缀模型字符串：`deepseek-ai/...` 或 `deepseek/...` 这样的前缀是所选提供商下的提供商拥有线 ID，不是自动切换到 DeepSeek 提供商。当网关/模型的真实总上下文窗口与 Codewhale 的静态模型元数据不同时，设置 `context_window`。完整的解析顺序以及如何检查当前生效的值，见[上下文窗口](#上下文窗口)。
+使用与你的 API key 区域匹配的区域 DashScope `compatible-mode/v1` base URL。Coding Assistant 把 `qwen-plus` 保持在 `openai` 提供商路由作用域内，不会从模型前缀推断出不同的提供商。同样的规则适用于所有提供商前缀模型字符串：`deepseek-ai/...` 或 `deepseek/...` 这样的前缀是所选提供商下的提供商拥有线 ID，不是自动切换到 DeepSeek 提供商。当网关/模型的真实总上下文窗口与 Coding Assistant 的静态模型元数据不同时，设置 `context_window`。完整的解析顺序以及如何检查当前生效的值，见[上下文窗口](#上下文窗口)。
 
 如果网关接受 `POST /chat/completions` 但拒绝 `/v1/chat/completions`，设置提供商本地的 `path_suffix`：
 
@@ -383,19 +383,19 @@ path_suffix = "/chat/completions"
 
 该后缀只应用于聊天补全请求。模型列表和 DeepSeek beta 路径保持内置路由，所以通用网关覆盖不会意外重写 `/models` 或 `/beta/completions`。
 
-对于证书损坏或被拦截的私有网关，用 `SSL_CERT_FILE` 指向受信任的 CA 包。旧提供商表键 `insecure_skip_tls_verify = true` 仍被解析，这样 `codewhale doctor` 能报告过期配置，但提供商客户端会拒绝它，而不是禁用 TLS 证书验证。
+对于证书损坏或被拦截的私有网关，用 `SSL_CERT_FILE` 指向受信任的 CA 包。旧提供商表键 `insecure_skip_tls_verify = true` 仍被解析，这样 `coding-assistant doctor` 能报告过期配置，但提供商客户端会拒绝它，而不是禁用 TLS 证书验证。
 
 Ollama、SGLang 和 vLLM 这样的本地 HTTP 端点在它们使用 localhost 或 loopback 地址时默认被允许。对于非本地的 `http://` 网关，只在受信任的网络上用 `DEEPSEEK_ALLOW_INSECURE_HTTP=1` 启动：
 
 ```bash
-DEEPSEEK_ALLOW_INSECURE_HTTP=1 codewhale
+DEEPSEEK_ALLOW_INSECURE_HTTP=1 coding-assistant
 ```
 
-需要额外请求头的第三方 OpenAI 兼容网关可以在顶层或 `[providers.deepseek]` 这样的提供商表下设置 `http_headers = { "X-Model-Provider-Id" = "your-model-provider" }`。配置后，codewhale 会在模型 API 请求上发送这些自定义头。等效的环境覆盖是 `DEEPSEEK_HTTP_HEADERS`，使用逗号分隔的 `name=value` 对，例如 `X-Model-Provider-Id=your-model-provider,X-Gateway-Route=dev`。`Authorization` 和 `Content-Type` 由客户端管理，不会被此设置覆盖。
+需要额外请求头的第三方 OpenAI 兼容网关可以在顶层或 `[providers.deepseek]` 这样的提供商表下设置 `http_headers = { "X-Model-Provider-Id" = "your-model-provider" }`。配置后，coding-assistant 会在模型 API 请求上发送这些自定义头。等效的环境覆盖是 `DEEPSEEK_HTTP_HEADERS`，使用逗号分隔的 `name=value` 对，例如 `X-Model-Provider-Id=your-model-provider,X-Gateway-Route=dev`。`Authorization` 和 `Content-Type` 由客户端管理，不会被此设置覆盖。
 
 ### 视觉模型(Vision Model)
 
-Codewhale 的聊天提供商和 `image_analyze` 工具是分开配置的。主聊天路径保持所选文本/工具提供商；图像分析在启用 `vision_model` 功能时通过 `[vision_model]` 运行。
+Coding Assistant 的聊天提供商和 `image_analyze` 工具是分开配置的。主聊天路径保持所选文本/工具提供商；图像分析在启用 `vision_model` 功能时通过 `[vision_model]` 运行。
 
 小米当前的图像理解文档包括用于图像输入的 `mimo-v2.5`。要让 MiMo 用于 `image_analyze`，显式配置视觉模型：
 
@@ -496,13 +496,13 @@ cross_provider = false  # default false
 - **`cost_saving`**（默认 `false`）。没有分类器时，Auto 会固定使用活动提供商经过验证的快速同系模型，而不是默认模型。没有可运行快速同系模型的提供商则保持默认。有分类器时，会告诉分类器：对常规或含糊的工作偏向快速档，只对明显属于智能体式、多步骤、架构、安全或调试类的工作选择强档。节省成本绝不会仅仅为了省钱而切换提供商。
 - **`cross_provider`**（默认 `false`）。Auto 停留在会话配置所用的提供商上。分类器只会看到该提供商的模型，回退也绝不会离开它。设置 `cross_provider = true` 则允许分类器在所有可运行的提供商中选择。`cross_provider` 没有交互式开关，必须在配置中设置。决策路由器始终在活动提供商之内选择。
 
-要在解析后的路径引导(bootstrap) MCP 和 skills 目录，运行 `codewhale setup`。要只搭建 MCP，运行 `codewhale mcp init`。
+要在解析后的路径引导(bootstrap) MCP 和 skills 目录，运行 `coding-assistant setup`。要只搭建 MCP，运行 `coding-assistant mcp init`。
 
-注意：`setup`、`doctor`、`mcp`、`features`、`sessions`、`resume`/`fork`、`exec`、`review` 和 `eval` 都可以从安装的 `codewhale` 命令获得。合并的调度器还提供 `auth`、`config`、`model`、`thread`、`sandbox`、`app-server`、`mcp-server`、`completions`、`login`/`logout`、`account`、`metrics`、`update`、`lane`、`workflow` 和 `web`。普通提示进入进程内 TUI 运行时。发布安装程序把同样的字节暴露为 `codew`。
+注意：`setup`、`doctor`、`mcp`、`features`、`sessions`、`resume`/`fork`、`exec`、`review` 和 `eval` 都可以从安装的 `coding-assistant` 命令获得。合并的调度器还提供 `auth`、`config`、`model`、`thread`、`sandbox`、`app-server`、`mcp-server`、`completions`、`login`/`logout`、`account`、`metrics`、`update`、`lane`、`workflow` 和 `web`。普通提示进入进程内 TUI 运行时。发布安装程序把同样的字节暴露为 `ca`。
 
 ### 启动更新检查
 
-默认情况下，TUI 启动一个后台检查，查找最新的稳定 Codewhale release，并且只在有更新版本可用且官方发布资源完整时显示一条短 toast。该检查从不阻塞启动，从不阻塞回合，离线时静默失败。
+默认情况下，TUI 启动一个后台检查，查找最新的稳定 Coding Assistant release，并且只在有更新版本可用且官方发布资源完整时显示一条短 toast。该检查从不阻塞启动，从不阻塞回合，离线时静默失败。
 
 为气隙、企业代理服务器或受管桌面环境完全禁用启动检查：
 
@@ -513,7 +513,7 @@ check_for_updates = false
 
 #### 节流
 
-答案缓存在 `~/.codewhale/update-check.json`，并在 `check_interval_hours`(默认 `1`)内复用。只有*网络请求*被节流——有更新待定时，提示仍在每次启动出现。设为 `0` 表示每次启动都检查。
+答案缓存在 `~/.coding-assistant/update-check.json`，并在 `check_interval_hours`(默认 `1`)内复用。只有*网络请求*被节流——有更新待定时，提示仍在每次启动出现。设为 `0` 表示每次启动都检查。
 
 ```toml
 [update]
@@ -528,7 +528,7 @@ check_interval_hours = 1
 
 | 变量 | 原因 |
 | --- | --- |
-| `CODEWHALE_NO_UPDATE_CHECK` | 显式选择退出。 |
+| `CODING_ASSISTANT_NO_UPDATE_CHECK` | 显式选择退出。 |
 | `NO_UPDATE_NOTIFIER` | 跨 CLI 惯例，为兼容性而遵循。 |
 | `CI`、`CONTINUOUS_INTEGRATION`、`GITHUB_ACTIONS`、`GITLAB_CI`、`BUILDKITE`、`CIRCLECI`、`JENKINS_URL`、`TEAMCITY_VERSION`、`TF_BUILD` | 自动化构建；终端前没有人。 |
 
@@ -536,43 +536,43 @@ check_interval_hours = 1
 
 #### 提供哪条更新命令
 
-Codewhale 从不会自己安装任何东西——它只告诉你存在更新。它命名的命令取决于运行中的二进制是如何安装的，从其路径检测：
+Coding Assistant 从不会自己安装任何东西——它只告诉你存在更新。它命名的命令取决于运行中的二进制是如何安装的，从其路径检测：
 
 | 安装方式 | 提供的命令 |
 | --- | --- |
-| GitHub release 二进制(包括 Termux) | `codewhale update` |
-| npm(`node_modules` 在路径上) | `npm install -g codewhale@latest` |
-| Homebrew(`Cellar` / `linuxbrew` 前缀) | `brew upgrade codewhale` |
-| `cargo install`(`~/.cargo/bin`) | `cargo install codewhale-cli --locked --force` |
+| GitHub release 二进制(包括 Termux) | `coding-assistant update` |
+| npm(`node_modules` 在路径上) | `npm install -g coding-assistant@latest` |
+| Homebrew(`Cellar` / `linuxbrew` 前缀) | `brew upgrade coding-assistant` |
+| `cargo install`(`~/.cargo/bin`) | `cargo install coding-assistant-cli --locked --force` |
 
-对于包管理器安装，提示还会警告不要用 `codewhale update`：替换 Homebrew 或 npm 拥有的二进制会让管理器描述一个磁盘上已不存在的版本，而下次升级会静默把你退回。
+对于包管理器安装，提示还会警告不要用 `coding-assistant update`：替换 Homebrew 或 npm 拥有的二进制会让管理器描述一个磁盘上已不存在的版本，而下次升级会静默把你退回。
 
-如果你把二进制移到了路径启发式无法读取的位置，用 `CODEWHALE_INSTALL_METHOD=npm|homebrew|cargo|binary` 覆盖检测。
+如果你把二进制移到了路径启发式无法读取的位置，用 `CODING_ASSISTANT_INSTALL_METHOD=npm|homebrew|cargo|binary` 覆盖检测。
 
-要重定向启动检查，把 `update_uri` 设置为返回 GitHub 兼容 latest-release JSON 的内部端点。接受带 `tag_name` 字段的最小镜像元数据；如果存在 `assets`，Codewhale 会要求与官方 release 相同的上传资源集，然后才显示 toast。
+要重定向启动检查，把 `update_uri` 设置为返回 GitHub 兼容 latest-release JSON 的内部端点。接受带 `tag_name` 字段的最小镜像元数据；如果存在 `assets`，Coding Assistant 会要求与官方 release 相同的上传资源集，然后才显示 toast。
 
 ```toml
 [update]
 check_for_updates = true
-update_uri = "https://internal.mirror.example/codewhale/releases/latest"
+update_uri = "https://internal.mirror.example/coding-assistant/releases/latest"
 ```
 
-未设置 `update_uri` 时，启动检查在回退到官方 GitHub API 端点之前，会遵循 `CODEWHALE_RELEASE_BASE_URL` 这样的 release 镜像环境变量。如果配置的 `update_uri` 无法获取或解析，且设置了 release 镜像环境变量，TUI 会回退到该镜像，而不是让启动失败。
+未设置 `update_uri` 时，启动检查在回退到官方 GitHub API 端点之前，会遵循 `CODING_ASSISTANT_RELEASE_BASE_URL` 这样的 release 镜像环境变量。如果配置的 `update_uri` 无法获取或解析，且设置了 release 镜像环境变量，TUI 会回退到该镜像，而不是让启动失败。
 
 #### 更新后的新内容提示
 
-Codewhale 版本升级后第一次启动时，会提示一次，并链接到 codewhale.net 上该版本的发布说明：
+Coding Assistant 版本升级后第一次启动时，会提示一次，并链接到 coding-assistant.net 上该版本的发布说明：
 
 ```text
 已更新到 0.10.2。包含 12 项新功能、31 项修复和 8 项其他改动。
-发布说明：https://codewhale.net/zh/changelog/0.10.2
+发布说明：https://coding-assistant.net/zh/changelog/0.10.2
 ```
 
 数量来自编译进二进制的更新日志。Added 或 New 下的条目计为新功能；Fixed、Security 和 Latest fixes 计为修复；Contributors、Thanks、Community 以及 Known limits/issues 不计入；其余各节计为其他改动。链接使用你的界面语言(中文为 `zh`)，网站没有该语言时使用英文。
 
 TUI 在启动卡片上显示该提示，卡片离开时把它移入对话记录(从 `--resume`、`--continue` 或提示词打开会话时立即移入)，并附上 `/change <version>` 以便在应用内阅读。`doctor`、`models`、`sessions`、`receipts`、`setup`、`init`、`install`、`features`、`integrations`、`mcp`、`config`、`model`、`metrics`、`providers`、`account`、`login`、`logout` 和 `update` 命令在 stdout 和 stderr 都是终端且未请求 JSON 输出时，把它打印到 stderr。`exec`、服务器、JSON 输出和非终端运行从不显示；之后第一次能显示它的启动会显示。
 
-全新安装或降级后不会显示任何内容。最近一次启动的版本记录在 `~/.codewhale/last-launch.json`。该提示只读取本地文件，所以与 `check_for_updates` 无关。要关闭它：
+全新安装或降级后不会显示任何内容。最近一次启动的版本记录在 `~/.coding-assistant/last-launch.json`。该提示只读取本地文件，所以与 `check_for_updates` 无关。要关闭它：
 
 ```toml
 [update]
@@ -583,7 +583,7 @@ show_whats_new = false
 
 默认情况下，过大的工具结果采用有界溢出：低于字节阈值的结果保持内联，更大的结果给出首尾预览和一个模型可以回读的会话产物。不存在合成子智能体，也没有逐调用的 `raw = true` 逃逸。
 
-`[workshop] large_output_threshold_tokens` 和 `[workshop.per_tool_thresholds]`(按模型可见的精确工具名，例如 `bash`)只有在进程通过 `CODEWHALE_ADAPTIVE_OUTPUT_ROUTING=1` 选择自适应证据路由时才生效。
+`[workshop] large_output_threshold_tokens` 和 `[workshop.per_tool_thresholds]`(按模型可见的精确工具名，例如 `bash`)只有在进程通过 `CODING_ASSISTANT_ADAPTIVE_OUTPUT_ROUTING=1` 选择自适应证据路由时才生效。
 
 两个可选的字节上限(#5367)在任何情况下都适用，它们提高模型可见的下限，并且永不降低：
 
@@ -592,7 +592,7 @@ show_whats_new = false
 
 ## 上下文窗口
 
-也叫上下文大小、上下文上限、最大上下文或窗口。这是 Codewhale 做预算的总 token 窗口，它驱动头部/底部上下文百分比、自动压缩触发、上下文压力检查和请求输出上限。如果 Codewhale 在你知道能服务 1M 窗口的模型上于 128K 压缩，这就是要改的设置(#5134)。
+也叫上下文大小、上下文上限、最大上下文或窗口。这是 Coding Assistant 做预算的总 token 窗口，它驱动头部/底部上下文百分比、自动压缩触发、上下文压力检查和请求输出上限。如果 Coding Assistant 在你知道能服务 1M 窗口的模型上于 128K 压缩，这就是要改的设置(#5134)。
 
 **查看当前生效的值及其来源。** 下面每一项都会打印解析后的窗口*和*它的来源：
 
@@ -611,8 +611,8 @@ context_window = 1048576
 或从 CLI:
 
 ```bash
-codewhale config set providers.moonshot.context_window 1048576
-codewhale config unset providers.moonshot.context_window   # 回到自动
+coding-assistant config set providers.moonshot.context_window 1048576
+coding-assistant config unset providers.moonshot.context_window   # 回到自动
 ```
 
 为你实际所在的提供商使用对应表(`providers.openai`、`providers.deepseek`、`providers.moonshot`……)；`/status` 会告诉你。该值是路由*总*窗口的正 token 数。
@@ -631,8 +631,8 @@ context_window = 204800
 键是该路由实际发送的确切线路模型 id（带点号和 `org/model` 的写法，加引号后都可以作为 TOML 键）；每个值必须是正的 token 数。匹配的条目只对该模型胜过提供商级的 `context_window`——该提供商上其他每个模型仍按 `context_window` 和下面的各级来解析。从 CLI 设置：
 
 ```bash
-codewhale config set 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"' 204800
-codewhale config unset 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"'
+coding-assistant config set 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"' 204800
+coding-assistant config unset 'providers.command_code.model_context_windows."MiniMaxAI/MiniMax-M2.5"'
 ```
 
 ### 有效窗口如何解析
@@ -643,9 +643,9 @@ codewhale config unset 'providers.command_code.model_context_windows."MiniMaxAI/
 2. `configured`——`config.toml` 中的 `[providers.<name>] context_window`。它对该提供商上的每个模型都是硬覆盖：它下面的任何东西都不能升高或降低结果。读取时的别名：`contextWindow`、`context_window_tokens`、`contextWindowTokens`、`context_length`、`contextLength`。
 3. `provider-reported`——提供商实际为 Kimi Code `k3` 路由报告的、限定于该路由的 1M 元数据，前提是它在最近 24 小时内被观察到。
 4. `static Kimi Code safe floor`——Kimi Code 会员为 262,144 token，因为 1M 访问受套餐限制（Allegretto 及以上）。
-5. `catalog`——内置的路由目录（先是人工维护的数据，然后是内置的 Models.dev 行）。官方 `openai-codex` 目录只提供当前账号的模型选择，不提供上下文窗口元数据。使用 `codewhale models --update --provider openai-codex` 刷新；这条路由不读取 `$CODEX_HOME`。
+5. `catalog`——内置的路由目录（先是人工维护的数据，然后是内置的 Models.dev 行）。官方 `openai-codex` 目录只提供当前账号的模型选择，不提供上下文窗口元数据。使用 `coding-assistant models --update --provider openai-codex` 刷新；这条路由不读取 `$CODEX_HOME`。
 6. `model-name hint`——从模型名本身解析出的 `_Nk` 后缀（`qwen3-32b-256k` → 256,000），与厂商无关。服务引擎可能并不遵循的命名约定，并不是关于该路由的事实，所以这一级位于 catalog *之下*：同一 id 的任何 catalog 行都胜过它（#5441）。
-7. `fallback`——当解析后的路由没有匹配任何目录条目时（见 [`MODELS_AND_PROVIDERS.md`](./MODELS_AND_PROVIDERS.md)）采用的静态按提供商能力路径：Anthropic 线路（wire）的路由为 200,000，`openai-codex` 上的 `gpt-6.3-astra` 为 272,000，其他 `openai-codex` 模型为 128,000，Ollama 为 8,192，否则用 Codewhale 审核过的按模型上限（`codewhale_models::context_window_for_model`），模型未知时最终为 128,000。
+7. `fallback`——当解析后的路由没有匹配任何目录条目时（见 [`MODELS_AND_PROVIDERS.md`](./MODELS_AND_PROVIDERS.md)）采用的静态按提供商能力路径：Anthropic 线路（wire）的路由为 200,000，`openai-codex` 上的 `gpt-6.3-astra` 为 272,000，其他 `openai-codex` 模型为 128,000，Ollama 为 8,192，否则用 Coding Assistant 审核过的按模型上限（`coding_assistant_models::context_window_for_model`），模型未知时最终为 128,000。
 
 ### “(unverified)”是什么意思
 
@@ -653,18 +653,18 @@ codewhale config unset 'providers.command_code.model_context_windows."MiniMaxAI/
 
 输出上限也遵循这一区分（#5440）：目录未描述的 Anthropic 家族模型仍按 64K Messages 基线限制输出，但回执和选择器会把该值标为 `unverified`（或“假定基线”），而不是 `documented`。官方 ChatGPT 预览路由不发送输出上限字段；保守的内部预算不代表提供商公布的输出能力。
 
-上下文窗口没有环境变量；提供商表的 `context_window` 和按模型的 `model_context_windows` 键就是用户旋钮。当网关或自托管运行时所服务的窗口是 Codewhale 目录没有建模的，它们就是该设置的正确选择——只有部分路由不同时按模型设置，全部不同时按提供商整体设置。Codewhale 不会发明一个它无法自圆其说的窗口——它会回退到保守值，标为 `fallback`，并在每个显示它的界面上标记 `(unverified)`。
+上下文窗口没有环境变量；提供商表的 `context_window` 和按模型的 `model_context_windows` 键就是用户旋钮。当网关或自托管运行时所服务的窗口是 Coding Assistant 目录没有建模的，它们就是该设置的正确选择——只有部分路由不同时按模型设置，全部不同时按提供商整体设置。Coding Assistant 不会发明一个它无法自圆其说的窗口——它会回退到保守值，标为 `fallback`，并在每个显示它的界面上标记 `(unverified)`。
 
 ### 相邻旋钮
 
 - `auto_compact_threshold_percent`（settings.toml；也接受 `auto_compact_threshold`；`10`–`100`，默认 `80`）：自动压缩触发时占完整路由上下文窗口的份额，并被钳制，确保它永远不会在输出预留和裕量之后越过可花费的输入上限。可在 `/config` 编辑。只提高窗口而不动它，会连带提高绝对压缩点。
 - `auto_compact`（settings.toml，on/off）：完全关闭自动压缩；`/compact` 和 Ctrl+L 保持可用。
 - `[compaction] summary_instructions` 和 `[compaction] retained_user_message_tokens`（config.toml）：常驻的摘要器指令，以及原样保留用户消息的预算。见下方键参考中的 `compaction.*` 条目。
-- `CODEWHALE_MAX_OUTPUT_TOKENS`（环境变量；旧别名 `DEEPSEEK_MAX_OUTPUT_TOKENS`）：覆盖请求的输出上限。没有覆盖时，Codewhale 从安全的 `65536` 请求上限开始，并与任何更小的、有文档记录的模型或路由上限取交集；catalog 的 `max_output`（如 DeepSeek V4 的 384K）仍是能力上限，而不是每个响应请求的量。显式覆盖会在解析后的路由上下文窗口和任何路由输出上限之内被保留，预检/紧急预算预留的正是能到达线路的同一个有效值。另有单独记录的路由输入上限，即使总上下文窗口更大，也会钳制预检和压缩。空白的规范变量会回落到非空的旧变量；非空但无效或为零的规范值具有权威性，会回退到安全的自动默认值，而不是启用过期的旧设置。`config.toml` 中没有 `max_output_tokens` 键。
+- `CODING_ASSISTANT_MAX_OUTPUT_TOKENS`（环境变量；旧别名 `DEEPSEEK_MAX_OUTPUT_TOKENS`）：覆盖请求的输出上限。没有覆盖时，Coding Assistant 从安全的 `65536` 请求上限开始，并与任何更小的、有文档记录的模型或路由上限取交集；catalog 的 `max_output`（如 DeepSeek V4 的 384K）仍是能力上限，而不是每个响应请求的量。显式覆盖会在解析后的路由上下文窗口和任何路由输出上限之内被保留，预检/紧急预算预留的正是能到达线路的同一个有效值。另有单独记录的路由输入上限，即使总上下文窗口更大，也会钳制预检和压缩。空白的规范变量会回落到非空的旧变量；非空但无效或为零的规范值具有权威性，会回退到安全的自动默认值，而不是启用过期的旧设置。`config.toml` 中没有 `max_output_tokens` 键。
 
-在压缩替换对话历史之前，Codewhale 会把原始消息持久地保存到会话的 `artifacts/context-transfer-<id>.json`，并在产生模型摘要时，把它的交接内容保存到对应的 `.md` 文件。这些使用现有的会话产物存储和持久化脱敏。写入失败会中止压缩，而不替换上下文。仅剪枝的执行会保存原始消息，不额外调用模型。模型可以通过 `context_archive_search` 把原文读回来：传 `query` 时做 ASCII 大小写不敏感的子串搜索，返回短片段和归档 id；传 `id` 时按 id 分页读取单条消息。交接摘要会点名这个工具，让模型知道归档存在。压力元数据显示估算的输入 token 和已配置的触发点；它是估算值，而不是对提供商剩余上下文的精确承诺。
+在压缩替换对话历史之前，Coding Assistant 会把原始消息持久地保存到会话的 `artifacts/context-transfer-<id>.json`，并在产生模型摘要时，把它的交接内容保存到对应的 `.md` 文件。这些使用现有的会话产物存储和持久化脱敏。写入失败会中止压缩，而不替换上下文。仅剪枝的执行会保存原始消息，不额外调用模型。模型可以通过 `context_archive_search` 把原文读回来：传 `query` 时做 ASCII 大小写不敏感的子串搜索，返回短片段和归档 id；传 `id` 时按 id 分页读取单条消息。交接摘要会点名这个工具，让模型知道归档存在。压力元数据显示估算的输入 token 和已配置的触发点；它是估算值，而不是对提供商剩余上下文的精确承诺。
 
-压缩历史可通过 `codewhale metrics`（或 `--json`）和 Codewhale home 中的 `audit.log` 获取。已完成的执行会记录它们的触发、摘要/剪枝路径、消息数和估算 token 数、有效阈值，以及摘要器的 token 用量。自动拒绝每回合记录一次，并附上原因。这些是本地诊断，不是提供商的账单总额；较早的产物不会被追溯计入。尝试压缩的文本模式 `exec` 会在回合完成时保存其所属会话，使其恢复产物仍可被发现。被杀死的进程可能留下没有最终会话快照的产物；审计写入器会报告 I/O 失败，而不会捏造数据。
+压缩历史可通过 `coding-assistant metrics`（或 `--json`）和 Coding Assistant home 中的 `audit.log` 获取。已完成的执行会记录它们的触发、摘要/剪枝路径、消息数和估算 token 数、有效阈值，以及摘要器的 token 用量。自动拒绝每回合记录一次，并附上原因。这些是本地诊断，不是提供商的账单总额；较早的产物不会被追溯计入。尝试压缩的文本模式 `exec` 会在回合完成时保存其所属会话，使其恢复产物仍可被发现。被杀死的进程可能留下没有最终会话快照的产物；审计写入器会报告 I/O 失败，而不会捏造数据。
 
 压缩设置见[设置文件（持久化 UI 偏好）](#设置文件持久化-ui-偏好)，每个显示的 token 数实际度量什么见 [Token 数量与驱动项](#token-数量与驱动项)。
 
@@ -746,10 +746,10 @@ model = "gpt-oss:120b"
 
 用以下方式选择 profile:
 
-- CLI：`codewhale --profile work`
+- CLI：`coding-assistant --profile work`
 - 环境：`DEEPSEEK_PROFILE=work`
 
-如果选中的 profile 缺失，codewhale 会以列出可用 profiles 的错误退出。
+如果选中的 profile 缺失，coding-assistant 会以列出可用 profiles 的错误退出。
 
 ## 旧版顶层 `base_url` 与 `api_key`
 
@@ -763,28 +763,28 @@ key 跟随 DeepSeek（或字面的 custom 路由）。只有当同一张表把 `
 
 当顶层值与它的表不一致时，使用表中的 `base_url` 和顶层的 `api_key`，这正是运行时此前所发送的。
 
-加载从不改写文件。Codewhale 的下一次保存（例如 `codewhale config set`、`/config ... --save` 或 `auth set`）会移动这些键、保留注释、把旧文件的一份一次性无凭据副本写到 `config.toml.pre-migrate.bak`，并打印一行说明移动了什么。互相不一致的一对键绝不会在文件中被自行解决；两个值会一直保留，直到你做出选择，并由 `codewhale config doctor` / `codewhale doctor` 报告（只报告来源，绝不报告值）。`codewhale config get|set|unset base_url`（以及 `api_key`）作用于活动提供商的表。
+加载从不改写文件。Coding Assistant 的下一次保存（例如 `coding-assistant config set`、`/config ... --save` 或 `auth set`）会移动这些键、保留注释、把旧文件的一份一次性无凭据副本写到 `config.toml.pre-migrate.bak`，并打印一行说明移动了什么。互相不一致的一对键绝不会在文件中被自行解决；两个值会一直保留，直到你做出选择，并由 `coding-assistant config doctor` / `coding-assistant doctor` 报告（只报告来源，绝不报告值）。`coding-assistant config get|set|unset base_url`（以及 `api_key`）作用于活动提供商的表。
 
 想自己整理文件时：
 
 ```bash
-codewhale config migrate --dry-run            # show what would move
-codewhale config migrate                      # move it (backup first)
-codewhale config migrate --prefer top-level   # resolve a conflict: keep the top-level value
-codewhale config migrate --prefer table       # resolve a conflict: keep the table value
+coding-assistant config migrate --dry-run            # show what would move
+coding-assistant config migrate                      # move it (backup first)
+coding-assistant config migrate --prefer top-level   # resolve a conflict: keep the top-level value
+coding-assistant config migrate --prefer table       # resolve a conflict: keep the table value
 ```
 
 ## 环境变量
 
 大多数运行时环境变量覆盖配置值。API key 变量在已保存配置和钥匙串凭据之后作为回退。
 
-三个面向用户的槽位——提供商、模型、base URL——暴露 `CODEWHALE_*` 别名。两种形式都设置时 `CODEWHALE_*` 值胜出；`DEEPSEEK_*` 形式为更老的 shell 保留：
+三个面向用户的槽位——提供商、模型、base URL——暴露 `CODING_ASSISTANT_*` 别名。两种形式都设置时 `CODING_ASSISTANT_*` 值胜出；`DEEPSEEK_*` 形式为更老的 shell 保留：
 
-- `CODEWHALE_PROVIDER`(首选)/ `DEEPSEEK_PROVIDER`(旧别名)——`deepseek|deepseek-anthropic|nvidia-nim|openai|atlascloud|wanjie-ark|volcengine|openrouter|xiaomi-mimo|novita|fireworks|siliconflow|arcee|siliconflow-CN|moonshot|sglang|vllm|ollama|ollama-cloud|huggingface|modelscope|together|qianfan|openai-codex|anthropic|openmodel|zai|stepfun|minimax|deepinfra|mistral`
-- `CODEWHALE_MODEL`(首选)/ `DEEPSEEK_MODEL`(旧别名)——活动提供商的默认模型
-- `CODEWHALE_BASE_URL`(首选)/ `DEEPSEEK_BASE_URL`(旧别名)——活动提供商的 base URL
+- `CODING_ASSISTANT_PROVIDER`(首选)/ `DEEPSEEK_PROVIDER`(旧别名)——`deepseek|deepseek-anthropic|nvidia-nim|openai|atlascloud|wanjie-ark|volcengine|openrouter|xiaomi-mimo|novita|fireworks|siliconflow|arcee|siliconflow-CN|moonshot|sglang|vllm|ollama|ollama-cloud|huggingface|modelscope|together|qianfan|openai-codex|anthropic|openmodel|zai|stepfun|minimax|deepinfra|mistral`
+- `CODING_ASSISTANT_MODEL`(首选)/ `DEEPSEEK_MODEL`(旧别名)——活动提供商的默认模型
+- `CODING_ASSISTANT_BASE_URL`(首选)/ `DEEPSEEK_BASE_URL`(旧别名)——活动提供商的 base URL
 
-`CODEWHALE_BASE_URL` 只应用于**活动**路由。固定到另一个提供商的请求——子智能体或 fleet 子进程、路由工具、每回合自动路由器、选择器预览——从该提供商自己的 `[providers.<table>]` 解析其端点，然后是它的提供商作用域变量(`MOONSHOT_BASE_URL`、`OPENAI_BASE_URL`……)，然后是该提供商的默认值。它从不继承活动会话的主机，而没有配置 `base_url` 的自定义路由会在 loopback 占位符上失败关闭(fail closed)，而不是借用另一个提供商的端点。环境会把该值写入活动身份自己的表：DeepSeek-CN 回退到 `[providers.deepseek]` 取其端点和 key，但绝不会回退到环境专门指向 DeepSeek 的那个 DeepSeek 值。提供或重新选择有效路由端点的受管配置覆盖，会把通用覆盖从每条路由上拿走。
+`CODING_ASSISTANT_BASE_URL` 只应用于**活动**路由。固定到另一个提供商的请求——子智能体或 fleet 子进程、路由工具、每回合自动路由器、选择器预览——从该提供商自己的 `[providers.<table>]` 解析其端点，然后是它的提供商作用域变量(`MOONSHOT_BASE_URL`、`OPENAI_BASE_URL`……)，然后是该提供商的默认值。它从不继承活动会话的主机，而没有配置 `base_url` 的自定义路由会在 loopback 占位符上失败关闭(fail closed)，而不是借用另一个提供商的端点。环境会把该值写入活动身份自己的表：DeepSeek-CN 回退到 `[providers.deepseek]` 取其端点和 key，但绝不会回退到环境专门指向 DeepSeek 的那个 DeepSeek 值。提供或重新选择有效路由端点的受管配置覆盖，会把通用覆盖从每条路由上拿走。
 
 其余变量：
 
@@ -794,7 +794,7 @@ codewhale config migrate --prefer table       # resolve a conflict: keep the tab
 - `DEEPSEEK_DEFAULT_TEXT_MODEL`(`DEEPSEEK_MODEL` 的额外旧别名)
 - `DEEPSEEK_STREAM_IDLE_TIMEOUT_SECS`(流空闲超时秒数；默认 `900`，钳制到 `1..=3600`)
 - `DEEPSEEK_STREAM_OPEN_TIMEOUT_SECS`(连接建立 + 响应头等待秒数；默认 `180`，钳制到 `5..=600`；区别于每块空闲超时；设置了 `tui.stream_open_timeout_secs` 时以它为准)
-- `CODEWHALE_CACHE_MAXIMAL`(`1`/`true`/`on`/`yes`)——缓存最大化上下文模式(#528)。开启时，Repo Working Set 块把顶层活动文件的**完整当前内容**物化(materialize)到每回合的系统提示中(确定性顺序，字节有界)，而不是只列出路径。这些文件未变化时该块保持字节稳定，这样 DeepSeek 的 KV 前缀缓存能持续命中；编辑文件会从该块开始缓存未命中。默认关闭(仅路径列表)。字节上限默认每文件 24 KB / 总计 96 KB。
+- `CODING_ASSISTANT_CACHE_MAXIMAL`(`1`/`true`/`on`/`yes`)——缓存最大化上下文模式(#528)。开启时，Repo Working Set 块把顶层活动文件的**完整当前内容**物化(materialize)到每回合的系统提示中(确定性顺序，字节有界)，而不是只列出路径。这些文件未变化时该块保持字节稳定，这样 DeepSeek 的 KV 前缀缓存能持续命中；编辑文件会从该块开始缓存未命中。默认关闭(仅路径列表)。字节上限默认每文件 24 KB / 总计 96 KB。
 - `NVIDIA_API_KEY` 或 `NVIDIA_NIM_API_KEY`（provider 为 `nvidia-nim` 时使用）
 - `NVIDIA_NIM_BASE_URL`、`NIM_BASE_URL` 或 `NVIDIA_BASE_URL`
 - `NVIDIA_NIM_MODEL`
@@ -843,7 +843,7 @@ codewhale config migrate --prefer table       # resolve a conflict: keep the tab
 - `OPENAI_CODEX_BASE_URL` 或 `CODEX_BASE_URL`
 - `OPENAI_CODEX_MODEL` 或 `CODEX_MODEL`
 - `OPENAI_CODEX_ACCOUNT_ID` 或 `CODEX_ACCOUNT_ID`（旧版身份提示；官方 ChatGPT 套餐路由忽略这些值）
-- `CODEWHALE_CHATGPT_NEW_ACCOUNT=1`：仅在浏览器登录通过验证后，显式替换当前唯一的 ChatGPT 注册
+- `CODING_ASSISTANT_CHATGPT_NEW_ACCOUNT=1`：仅在浏览器登录通过验证后，显式替换当前唯一的 ChatGPT 注册
 - `ANTHROPIC_API_KEY`
 - `ANTHROPIC_BASE_URL`
 - `ANTHROPIC_MODEL`
@@ -878,29 +878,29 @@ codewhale config migrate --prefer table       # resolve a conflict: keep the tab
 - `OLLAMA_CLOUD_MODEL`
 - `OLLAMA_CLOUD_API_KEY`(首选的 Cloud key；`OLLAMA_API_KEY` 是官方回退)
 
-对于下面每一个产品级 `CODEWHALE_*` 变量，匹配的旧 `DEEPSEEK_*` 名称仍作为兼容回退被读取；两者都设置时，`CODEWHALE_*` 值胜出。
+对于下面每一个产品级 `CODING_ASSISTANT_*` 变量，匹配的旧 `DEEPSEEK_*` 名称仍作为兼容回退被读取；两者都设置时，`CODING_ASSISTANT_*` 值胜出。
 
-- `CODEWHALE_LOG_LEVEL` 或 `RUST_LOG`(`info`/`debug`/`trace` 启用轻量详细日志)
-- `CODEWHALE_SKILLS_DIR`
-- `CODEWHALE_MCP_CONFIG`
-- `CODEWHALE_MEMORY`(`1|on|true|yes|y|enabled` 开启用户记忆)
-- `CODEWHALE_MEMORY_PATH`
-- `CODEWHALE_TELEMETRY` / `DEEPSEEK_TELEMETRY`(旧别名)——匿名使用计数在当前源码中默认开启，并附有点名 Codewhale 的告知，以及简便且持久的退出方式。此前已明确拒绝的选择继续保持关闭。接受 `0|1|true|false|yes|no|on|off|enabled|disabled`。显式 "off" 是**底线**：它胜过 `--telemetry true` 和配置里的 `telemetry = true`，而此列表无法读取的值也解析为 off，因为杀开关(kill switch)里的拼写错误绝不能解析为 "on"。见 [`TELEMETRY.md`](TELEMETRY.md)。
-- `CODEWHALE_TELEMETRY_ENDPOINT` / `DEEPSEEK_TELEMETRY_ENDPOINT`(旧别名)——`https://`,或仅对 loopback 的普通 `http://`。覆盖配置文件。未设置时选择随附默认 `https://telemetry.codewhale.net/v1/telemetry`;设置为**空字符串**会把批次路由到本地 dry-run 文件，不联系任何人。无论哪种方式，它只决定会话发送到哪里——不能覆盖选择退出。
-- `CODEWHALE_ALLOW_SHELL`(`1`/`true` 启用)
-- `CODEWHALE_APPROVAL_POLICY`(`on-request|untrusted|never`)
-- `CODEWHALE_SANDBOX_MODE`(`read-only|workspace-write|danger-full-access|external-sandbox`)
-- `CODEWHALE_NO_NEW_PRIVS`（`0`/`false`/`no`/`off`/`disabled` 选择退出）——仅 Linux。TUI 进程在启动时设置内核不可逆的 no-new-privileges 标志作为纵深防御，这会为 Codewhale 的整个进程树阻断 `sudo`/`su`/setuid 辅助程序。当启动时的沙箱模式解析为 `danger-full-access` 时，该标志已经会被跳过（#5723），所以这个变量是其余情况下的显式覆盖：如果你是 wheel 组用户，在更窄的档位下通过 Codewhale 做管理并需要提权生效，启动前把它设为假值（#5413）；或者设为真值，即使在 `danger-full-access` 下也强制开启该标志。未设置时由权限姿态决定；其他启动加固（无 ptrace、无核心转储）始终保持开启。
-- `CODEWHALE_MANAGED_CONFIG_PATH`
-- `CODEWHALE_REQUIREMENTS_PATH`
-- `CODEWHALE_MAX_SUBAGENTS`(钳制到 `1..=128`)
-- `CODEWHALE_TASKS_DIR`(运行时任务队列/产物存储，默认 `~/.codewhale/tasks`，旧 `~/.deepseek/tasks` 仅在旧目录存在时回退)
-- `CODEWHALE_RUNTIME_DIR`(覆盖运行时线程存储根目录)。交互式会话默认 `$CODEWHALE_HOME/sessions/<session-id>/runtime`，这样每个 Codewhale 进程拥有自己的存储(#5630)。存储是单所有者的：第二个进程在**同一**根目录上会在启动时失败。设置此变量以跨进程共享一个存储，或当运行时 API 服务器应使用稳定的非会话路径时。未设置时，API/服务器路径保持 `$CODEWHALE_HOME/tasks/runtime`。旧别名：`DEEPSEEK_RUNTIME_DIR`。
-- `CODEWHALE_ALLOW_INSECURE_HTTP`(`1`/`true` 允许非本地 `http://` base URL；默认拒绝)
-- `CODEWHALE_FORCE_HTTP1`(`1|true|yes|on` 把 HTTP 客户端钉到 HTTP/1.1，禁用 HTTP/2；在 Windows 或错误处理长连接 H2 流的代理服务器后面有用)
-- `CODEWHALE_HOME`(覆盖基础数据目录；默认 `~/.codewhale`)。如果你之前导出过 `DEEPSEEK_HOME`，把它改名为 `CODEWHALE_HOME`；新 Codewhale 状态路径不使用旧环境变量。
-- `CODEWHALE_RELEASE_BASE_URL`(`codewhale update` 和 TUI 启动更新检查在 `[update].update_uri` 未设置时使用的 release 资源镜像，或该配置 URI 无法获取时的回退)
-- `CODEWHALE_AUTOMATIONS_DIR`(覆盖自动化存储目录；默认 `~/.codewhale/automations`，旧 `~/.deepseek/automations` 仅在旧目录存在时回退)
+- `CODING_ASSISTANT_LOG_LEVEL` 或 `RUST_LOG`(`info`/`debug`/`trace` 启用轻量详细日志)
+- `CODING_ASSISTANT_SKILLS_DIR`
+- `CODING_ASSISTANT_MCP_CONFIG`
+- `CODING_ASSISTANT_MEMORY`(`1|on|true|yes|y|enabled` 开启用户记忆)
+- `CODING_ASSISTANT_MEMORY_PATH`
+- `CODING_ASSISTANT_TELEMETRY` / `DEEPSEEK_TELEMETRY`(旧别名)——匿名使用计数在当前源码中默认开启，并附有点名 Coding Assistant 的告知，以及简便且持久的退出方式。此前已明确拒绝的选择继续保持关闭。接受 `0|1|true|false|yes|no|on|off|enabled|disabled`。显式 "off" 是**底线**：它胜过 `--telemetry true` 和配置里的 `telemetry = true`，而此列表无法读取的值也解析为 off，因为杀开关(kill switch)里的拼写错误绝不能解析为 "on"。见 [`TELEMETRY.md`](TELEMETRY.md)。
+- `CODING_ASSISTANT_TELEMETRY_ENDPOINT` / `DEEPSEEK_TELEMETRY_ENDPOINT`(旧别名)——`https://`,或仅对 loopback 的普通 `http://`。覆盖配置文件。未设置时选择随附默认 `https://telemetry.coding-assistant.net/v1/telemetry`;设置为**空字符串**会把批次路由到本地 dry-run 文件，不联系任何人。无论哪种方式，它只决定会话发送到哪里——不能覆盖选择退出。
+- `CODING_ASSISTANT_ALLOW_SHELL`(`1`/`true` 启用)
+- `CODING_ASSISTANT_APPROVAL_POLICY`(`on-request|untrusted|never`)
+- `CODING_ASSISTANT_SANDBOX_MODE`(`read-only|workspace-write|danger-full-access|external-sandbox`)
+- `CODING_ASSISTANT_NO_NEW_PRIVS`（`0`/`false`/`no`/`off`/`disabled` 选择退出）——仅 Linux。TUI 进程在启动时设置内核不可逆的 no-new-privileges 标志作为纵深防御，这会为 Coding Assistant 的整个进程树阻断 `sudo`/`su`/setuid 辅助程序。当启动时的沙箱模式解析为 `danger-full-access` 时，该标志已经会被跳过（#5723），所以这个变量是其余情况下的显式覆盖：如果你是 wheel 组用户，在更窄的档位下通过 Coding Assistant 做管理并需要提权生效，启动前把它设为假值（#5413）；或者设为真值，即使在 `danger-full-access` 下也强制开启该标志。未设置时由权限姿态决定；其他启动加固（无 ptrace、无核心转储）始终保持开启。
+- `CODING_ASSISTANT_MANAGED_CONFIG_PATH`
+- `CODING_ASSISTANT_REQUIREMENTS_PATH`
+- `CODING_ASSISTANT_MAX_SUBAGENTS`(钳制到 `1..=128`)
+- `CODING_ASSISTANT_TASKS_DIR`(运行时任务队列/产物存储，默认 `~/.coding-assistant/tasks`，旧 `~/.deepseek/tasks` 仅在旧目录存在时回退)
+- `CODING_ASSISTANT_RUNTIME_DIR`(覆盖运行时线程存储根目录)。交互式会话默认 `$CODING_ASSISTANT_HOME/sessions/<session-id>/runtime`，这样每个 Coding Assistant 进程拥有自己的存储(#5630)。存储是单所有者的：第二个进程在**同一**根目录上会在启动时失败。设置此变量以跨进程共享一个存储，或当运行时 API 服务器应使用稳定的非会话路径时。未设置时，API/服务器路径保持 `$CODING_ASSISTANT_HOME/tasks/runtime`。旧别名：`DEEPSEEK_RUNTIME_DIR`。
+- `CODING_ASSISTANT_ALLOW_INSECURE_HTTP`(`1`/`true` 允许非本地 `http://` base URL；默认拒绝)
+- `CODING_ASSISTANT_FORCE_HTTP1`(`1|true|yes|on` 把 HTTP 客户端钉到 HTTP/1.1，禁用 HTTP/2；在 Windows 或错误处理长连接 H2 流的代理服务器后面有用)
+- `CODING_ASSISTANT_HOME`(覆盖基础数据目录；默认 `~/.coding-assistant`)。如果你之前导出过 `DEEPSEEK_HOME`，把它改名为 `CODING_ASSISTANT_HOME`；新 Coding Assistant 状态路径不使用旧环境变量。
+- `CODING_ASSISTANT_RELEASE_BASE_URL`(`coding-assistant update` 和 TUI 启动更新检查在 `[update].update_uri` 未设置时使用的 release 资源镜像，或该配置 URI 无法获取时的回退)
+- `CODING_ASSISTANT_AUTOMATIONS_DIR`(覆盖自动化存储目录；默认 `~/.coding-assistant/automations`，旧 `~/.deepseek/automations` 仅在旧目录存在时回退)
 - `NO_ANIMATIONS`(`1|true|yes|on` 在启动时强制 `low_motion = true` 和 `fancy_animations = false`，无论已保存设置如何；见 [`docs/ACCESSIBILITY.md`](./ACCESSIBILITY.md))。
 - `SSL_CERT_FILE`——企业代理服务器 / TLS 检查 MITM 用户把它指向 PEM 包(或单个 DER 证书)，证书会与平台的系统信任库一起添加。失败记录警告并继续——现有系统根仍然适用。
 
@@ -911,7 +911,7 @@ codewhale config migrate --prefer table       # resolve a conflict: keep the tab
 ```toml
 instructions = [
     "./AGENTS.md",
-    "~/.codewhale/global.md",
+    "~/.coding-assistant/global.md",
     "~/team/agents-shared.md",
 ]
 ```
@@ -921,13 +921,13 @@ instructions = [
 - 路径经过 `expand_path`，所以 `~` 和环境变量都可用。
 - 每个文件上限 100 KiB；过大的文件会被截断并带 `[…elided]` 标记，而不是跳过。
 - 缺失文件会带一条 tracing 警告被跳过，这样过期条目不会让启动失败。
-- 只有用户自有的配置、profiles 和受管配置可以设置这个数组。项目配置(`<workspace>/.codewhale/config.toml`，或旧版 `<workspace>/.deepseek/config.toml`)会忽略 `instructions`，这样克隆的仓库不能挑选任意本地文件放进提示。
+- 只有用户自有的配置、profiles 和受管配置可以设置这个数组。项目配置(`<workspace>/.coding-assistant/config.toml`，或旧版 `<workspace>/.deepseek/config.toml`)会忽略 `instructions`，这样克隆的仓库不能挑选任意本地文件放进提示。
 
 ### Hooks
 
-Hooks 是 **TUI 运行时功能**。它们从交互式 TUI 以及它驱动的引擎回合循环触发；`codewhale exec`、CLI 子命令、app-server / ACP 面和 `workflow` 工具不会触发它们。
+Hooks 是 **TUI 运行时功能**。它们从交互式 TUI 以及它驱动的引擎回合循环触发；`coding-assistant exec`、CLI 子命令、app-server / ACP 面和 `workflow` 工具不会触发它们。
 
-[`docs/HOOKS.md`](HOOKS.md) 是全部十一个 hook 事件的权威参考——它们的触发点、环境变量、stdin 负载、超时与后台语义，以及其中哪三个可以引导（steer）Codewhale。下面的章节更深入地覆盖配置面和引导契约。
+[`docs/HOOKS.md`](HOOKS.md) 是全部十一个 hook 事件的权威参考——它们的触发点、环境变量、stdin 负载、超时与后台语义，以及其中哪三个可以引导（steer）Coding Assistant。下面的章节更深入地覆盖配置面和引导契约。
 
 写 hook 之前值得在那里读两个契约点：
 
@@ -945,7 +945,7 @@ Hooks 是 **TUI 运行时功能**。它们从交互式 TUI 以及它驱动的引
 ```toml
 [[hooks.hooks]]
 event = "message_submit"
-command = "~/.codewhale/hooks/inject-context.sh"
+command = "~/.coding-assistant/hooks/inject-context.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -967,7 +967,7 @@ hook 在 stdin 上收到 JSON:
 }
 ```
 
-整个序列化文档上限 32 KiB。Codewhale 保留在 JSON 转义和有界元数据之后能容纳的最大 UTF-8 安全 `text` 前缀，三个 `text_*` 字段让截断显式化。即时消息、恢复的队列条目、合并的引导消息（steer）和先前 hook 的替换都穿过同样的序列化边界。
+整个序列化文档上限 32 KiB。Coding Assistant 保留在 JSON 转义和有界元数据之后能容纳的最大 UTF-8 安全 `text` 前缀，三个 `text_*` 字段让截断显式化。即时消息、恢复的队列条目、合并的引导消息（steer）和先前 hook 的替换都穿过同样的序列化边界。
 
 如果 hook 以 `0` 退出并打印带非空字符串 `text` 字段的 JSON，该值会替换提交的文本：
 
@@ -1028,7 +1028,7 @@ condition = { type = "tool_name", name = "mcp__*" }
 ```toml
 [[hooks.hooks]]
 event = "tool_call_before"
-command = "~/.codewhale/hooks/clamp-shell-timeout.sh"
+command = "~/.coding-assistant/hooks/clamp-shell-timeout.sh"
 condition = { type = "tool_name", name = "exec_shell" }
 ```
 
@@ -1038,10 +1038,10 @@ condition = { type = "tool_name", name = "exec_shell" }
 
 ### 项目本地 hooks
 
-仓库可以在 `<workspace>/.codewhale/hooks.toml` 中携带策略，使用与 `[hooks]` 表相同的形态(顶层字段加 `[[hooks]]` 条目)。项目 hooks 是可执行的 shell 配置，所以 Codewhale 只会在工作区通过信任提示或 `[projects."<workspace>"] trust_level = "trusted"` 条目在用户自有配置中被信任之后才加载它们。会话 `/trust on` 模式本身不启用仓库提供的 hooks。一旦受信任，项目 hooks 会追加到 `config.toml` 的全局 hooks 之后，所以它们最后运行，并且对于 `updatedInput`，在平局时胜出。格式错误的受信任项目文件记录警告，启动回退到仅全局 hooks。
+仓库可以在 `<workspace>/.coding-assistant/hooks.toml` 中携带策略，使用与 `[hooks]` 表相同的形态(顶层字段加 `[[hooks]]` 条目)。项目 hooks 是可执行的 shell 配置，所以 Coding Assistant 只会在工作区通过信任提示或 `[projects."<workspace>"] trust_level = "trusted"` 条目在用户自有配置中被信任之后才加载它们。会话 `/trust on` 模式本身不启用仓库提供的 hooks。一旦受信任，项目 hooks 会追加到 `config.toml` 的全局 hooks 之后，所以它们最后运行，并且对于 `updatedInput`，在平局时胜出。格式错误的受信任项目文件记录警告，启动回退到仅全局 hooks。
 
 ```toml
-# .codewhale/hooks.toml
+# .coding-assistant/hooks.toml
 [[hooks]]
 event = "tool_call_before"
 command = '''echo '{"decision":"deny","reason":"no shell in this repo"}' '''
@@ -1057,7 +1057,7 @@ condition = { type = "tool_name", name = "exec_shell" }
 ```toml
 [[hooks.hooks]]
 event = "turn_end"
-command = "~/.codewhale/hooks/turn-audit.sh"
+command = "~/.coding-assistant/hooks/turn-audit.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -1113,7 +1113,7 @@ continue_on_error = true
 ```toml
 [[hooks.hooks]]
 event = "subagent_complete"
-command = "~/.codewhale/hooks/subagent-audit.sh"
+command = "~/.coding-assistant/hooks/subagent-audit.sh"
 timeout_secs = 2
 continue_on_error = true
 ```
@@ -1166,24 +1166,24 @@ continue_on_error = true
 
 ### 输入框暂存(`/stash`，Ctrl+G / Ctrl+S)
 
-在输入框按 **Ctrl+G** 把当前草稿停放到 `~/.codewhale/composer_stash.jsonl`。`/stash list` 显示停放的草稿，带单行预览和时间戳；`/stash pop` 恢复最近停放的草稿(LIFO)；`/stash clear` 清空文件。上限 200 条目；多行草稿完整往返。**Ctrl+S** 在转发它的终端中仍是别名；Cursor 和 VS Code 把 Ctrl+S 保留给 Save，所以 Ctrl+G 是可移植默认。
+在输入框按 **Ctrl+G** 把当前草稿停放到 `~/.coding-assistant/composer_stash.jsonl`。`/stash list` 显示停放的草稿，带单行预览和时间戳；`/stash pop` 恢复最近停放的草稿(LIFO)；`/stash clear` 清空文件。上限 200 条目；多行草稿完整往返。**Ctrl+S** 在转发它的终端中仍是别名；Cursor 和 VS Code 把 Ctrl+S 保留给 Save，所以 Ctrl+G 是可移植默认。
 
 ## 设置文件(持久化 UI 偏好)
 
-codewhale 还把用户偏好存储在：
+coding-assistant 还把用户偏好存储在：
 
-- 新安装：`~/.codewhale/settings.toml`
+- 新安装：`~/.coding-assistant/settings.toml`
 - 存在旧设置文件时：`~/.deepseek/settings.toml` 或旧平台配置目录 `deepseek/settings.toml`
 
 值得注意的设置包括 `auto_compact`，它对已知上下文窗口(直到 1M-token V4 类)使用模型感知的默认开启策略。自动压缩在活动模型上限之前运行，并把压缩后的摘要带入下一个请求。触发默认是 `auto_compact_threshold_percent = 80`。喜欢手动连续的可以持久化 `auto_compact = false`；手动 `/compact` / Ctrl+L 保持可用。你可以用 TUI 里的 `/settings` 和 `/config`(交互式编辑器)检查或更新这些设置。
 
 常用设置键：
 
-- `theme`（`system`、`terminal`、`underwater`、`underwater-retro`、`shoreline`、`shoreline-light`、`dark`、`light`、`grayscale`、`catppuccin-mocha`、`tokyo-night`、`dracula`、`gruvbox-dark`、`claude`、`matrix`、`solarized-light`、`uwu`；默认 `underwater`）：`underwater` 是全新安装时默认的深海军蓝主题，`shoreline` 是它的暖炭色替代，`shoreline-light` 是其浅色变体，`system` 跟随终端背景检测，`dark`/`light` 使用 Codewhale Whale 配对，`terminal` 继承宿主终端，`grayscale` 是低意见的黑/白主题，命名的社区预设应用于整个 TUI。`whale`、`mono`、`black-white`、`tokyonight` 和 `gruvbox` 这样的别名被接受。在 Whale 中，钴蓝色拥有动作/焦点，海沫绿拥有实时工作，Signal Gold 拥有人类决策和鲸鱼，珊瑚色拥有警告，玫瑰色拥有危险，绿色保持已完成/已验证。文本标签、标记和动效策略在颜色不可用时携带同样的状态；颜色从来不是唯一的线索。用户创作的覆盖只存在于 `~/.codewhale/themes/<name>.json`(或 `$CODEWHALE_HOME/themes/<name>.json`)，用 `/theme custom:<name>` 选择。文件名是有界的 slug，符号链接和超过 64 KiB 的文件被拒绝，颜色必须是 `#RRGGBB`，未知字段会验证失败。`/theme schema` 打印嵌入的 JSON Schema，`/theme path` 显示确切目录。覆盖命名一个编译好的 `base` 主题，只改变列出的语义颜色；它不能包含或读取另一个文件。打开 `/theme` 可浏览有效的覆盖、实时预览它们，并且在打开选择器后没有移动选择时，保持当前活动的 `custom:<name>` 选择器。
+- `theme`（`system`、`terminal`、`underwater`、`underwater-retro`、`shoreline`、`shoreline-light`、`dark`、`light`、`grayscale`、`catppuccin-mocha`、`tokyo-night`、`dracula`、`gruvbox-dark`、`claude`、`matrix`、`solarized-light`、`uwu`；默认 `underwater`）：`underwater` 是全新安装时默认的深海军蓝主题，`shoreline` 是它的暖炭色替代，`shoreline-light` 是其浅色变体，`system` 跟随终端背景检测，`dark`/`light` 使用 Coding Assistant Whale 配对，`terminal` 继承宿主终端，`grayscale` 是低意见的黑/白主题，命名的社区预设应用于整个 TUI。`whale`、`mono`、`black-white`、`tokyonight` 和 `gruvbox` 这样的别名被接受。在 Whale 中，钴蓝色拥有动作/焦点，海沫绿拥有实时工作，Signal Gold 拥有人类决策和鲸鱼，珊瑚色拥有警告，玫瑰色拥有危险，绿色保持已完成/已验证。文本标签、标记和动效策略在颜色不可用时携带同样的状态；颜色从来不是唯一的线索。用户创作的覆盖只存在于 `~/.coding-assistant/themes/<name>.json`(或 `$CODING_ASSISTANT_HOME/themes/<name>.json`)，用 `/theme custom:<name>` 选择。文件名是有界的 slug，符号链接和超过 64 KiB 的文件被拒绝，颜色必须是 `#RRGGBB`，未知字段会验证失败。`/theme schema` 打印嵌入的 JSON Schema，`/theme path` 显示确切目录。覆盖命名一个编译好的 `base` 主题，只改变列出的语义颜色；它不能包含或读取另一个文件。打开 `/theme` 可浏览有效的覆盖、实时预览它们，并且在打开选择器后没有移动选择时，保持当前活动的 `custom:<name>` 选择器。
 - `auto_compact`(on/off，模型感知默认对已知上下文窗口开启，除非显式配置)
 - `auto_compact_threshold_percent`(10-100，默认 `80`)：仅当 `auto_compact` 启用时使用的发送前自动压缩阈值。
 - `bracketed_paste` 让终端标记粘贴的起止位置，默认为 `true`，可设为 `false`。
-  Codewhale 在旧版 Windows 控制台宿主中会自动关闭此模式。
+  Coding Assistant 在旧版 Windows 控制台宿主中会自动关闭此模式。
 - `paste_burst_detection`(on/off，默认 on)：为不发出括号粘贴事件的终端提供的快速按键粘贴回退检测。这独立于终端的括号粘贴模式。
 - `synchronized_output` 让终端一次显示完整的新画面，减少重绘时的闪烁。
   默认采用 `auto`，检测到 Ptyxis 等有兼容性问题的终端时会关闭同步输出。`on` 可覆盖这个自动判断。
@@ -1213,7 +1213,7 @@ codewhale 还把用户偏好存储在：
 - `launch_screen`（旧版，仅用于迁移）：这个历史上的 `on`/`off` 值在读取现有设置文件时仍会被接受，但不再改变任何行为，并且新保存时会被省略。全新的交互式启动总是打开 Tideline Startup；只有显式的恢复或显式的初始提示才会直接进入实时会话。
 - `sidebar_focus`(旧版，仅迁移)：这个键配置的经典右侧栏已在 0.9.4 rail 统一中移除。该键仍被读取一次，让旧设置向前迁移，然后折叠进实时键：`pinned`/`work`/`plan`/`todos` 变成 `rail_panel = "pinned"`，`agents`/`subagents` 变成 `rail_panel = "agents"`，`context`/`session` 变成 `rail_panel = "context"`，`tasks`/`auto`(旧默认)变成 `tasks` 面板，`sessions` 启用 `sessions_rail`，`hidden` 通过 `work_surface_placement = "off"` 关闭任务面板。文件中的显式 `rail_panel` 总是胜过迁移值。用 `rail_panel` 和 `work_surface_placement` 配置任务面板，不要用这个键。
 - `sessions_rail`（`on`/`off`；默认 `off`）：在任务面板中显示持久的 Sessions 列表。行列出该工作区最近的未归档会话，新的在前，并标出活动的那个；激活一行会打开预先选中它的会话选择器（`/sessions open <id>`），这样恢复功能只有一份实现。行是从缓存的会话元数据投影出来的——该列表从不逐帧读取转录，也从不联系提供商。
-- `session_auto_resume`(`on`/`off`；默认 `off`):Codewhale 启动时重新附加到该工作区最近的会话。默认关闭，所以普通的 `codewhale` 保持全新启动。`--resume`、`--continue` 和 `--fresh` 总是优先。开启时，启动仍拒绝恢复已归档、加载失败或记录在另一个工作区的会话；每个都回退到全新转录，并说明跳过了哪个会话及原因。它只适用于交互式启动——`codewhale "<prompt>"` 和 `codewhale exec` 从不被静默加上先前对话前缀。
+- `session_auto_resume`(`on`/`off`；默认 `off`):Coding Assistant 启动时重新附加到该工作区最近的会话。默认关闭，所以普通的 `coding-assistant` 保持全新启动。`--resume`、`--continue` 和 `--fresh` 总是优先。开启时，启动仍拒绝恢复已归档、加载失败或记录在另一个工作区的会话；每个都回退到全新转录，并说明跳过了哪个会话及原因。它只适用于交互式启动——`coding-assistant "<prompt>"` 和 `coding-assistant exec` 从不被静默加上先前对话前缀。
 - `max_input_history`(已提交输入历史条目数；清除的草稿也保留在本地供输入框历史搜索)。注意拼写：磁盘上的 serde 字段是 `max_input_history`(`crates/tui/src/settings.rs:426`，默认 100)。`max_history` 是 `/config set` 和 `settings.set()`(`settings.rs:1388`)接受的键名，不是 settings.toml 键——把 `max_history` 写进文件会被静默忽略。
 - `default_model`(模型名覆盖)
 
@@ -1247,7 +1247,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 如果你从更旧的版本升级：
 
-- 旧：`/codewhale` 新：`/links`(别名：`/dashboard`、`/api`)
+- 旧：`/coding-assistant` 新：`/links`(别名：`/dashboard`、`/api`)
 - 旧：`/set model deepseek-reasoner` 新：`/config` 并把 `model` 行编辑为 `deepseek-v4-pro` 或 `deepseek-flash`
 - 旧：可见 `Normal` 模式或 `default_mode = "normal"` 新：使用 `Agent` / `default_mode = "agent"`；旧 `normal` 仍映射到 `agent`
 - 旧：在斜杠 UX/帮助中发现 `/set` 新：不带参数的 `/settings` 打开类型化编辑器，`/settings text` 输出只读列表，`/config <key> <value>` 修改单个配置项
@@ -1262,30 +1262,30 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 - `provider`(字符串，可选)：`deepseek`(默认)、`deepseek-anthropic`、`nvidia-nim`、`openai`、`atlascloud`、`wanjie-ark`、`volcengine`、`openrouter`、`xiaomi-mimo`、`novita`、`fireworks`、`siliconflow`、`arcee`、`siliconflow-CN`、`moonshot`、`sglang`、`vllm`、`ollama`、`ollama-cloud`、`huggingface`、`modelscope`、`together`、`qianfan`、`openai-codex`、`anthropic`、`openmodel`、`zai`、`stepfun`、`minimax`、`deepinfra`、`sakana`、`longcat`、`opencode-go`、`meta`、`mistral`、`telecomjs`、`xai`、`orcarouter`、`modelstudio-token-plan`、`google`、`edenai` 或 `custom`。旧 `deepseek-cn` 配置仍作为 `deepseek` 的别名被接受；DeepSeek 在全球使用同一个官方主机 [`https://api.deepseek.com`](https://api-docs.deepseek.com/)。`deepseek-anthropic` 使用 `DEEPSEEK_API_KEY` 指向 DeepSeek 的 Anthropic Messages 兼容端点 `https://api.deepseek.com/anthropic`;`nvidia-nim` 通过 `https://integrate.api.nvidia.com/v1` 指向 NVIDIA NIM 托管的 DeepSeek 端点；`openai` 指向通用 OpenAI 兼容端点，默认 `https://api.openai.com/v1`;`atlascloud` 指向 AtlasCloud 的 OpenAI 兼容端点 `https://api.atlascloud.ai/v1`;`wanjie-ark` 指向 Wanjie Ark 的 OpenAI 兼容端点 `https://maas-openapi.wanjiedata.com/api/v1`;`volcengine` 指向火山方舟(Volcengine Ark)的 OpenAI 兼容编码端点 `https://ark.cn-beijing.volces.com/api/coding/v3`;`openrouter` 指向 `https://openrouter.ai/api/v1`;`xiaomi-mimo` 指向小米 MiMo 的 OpenAI 兼容端点，Token Plan key(`tp-...`)默认用 `https://token-plan-sgp.xiaomimimo.com/v1`,按量付费 key 用 `https://api.xiaomimimo.com/v1`。对于新加坡默认之外的 Token Plan 账号，显式设置 `base_url` 或对中国的账号用 `mode = "token-plan-cn"`，对欧洲/阿姆斯特丹用 `mode = "token-plan-ams"`；`novita` 指向 `https://api.novita.ai/openai/v1`;`fireworks` 指向 `https://api.fireworks.ai/inference/v1`;`siliconflow` 指向 SiliconFlow，默认 `https://api.siliconflow.com/v1`;`arcee` 指向 Arcee AI 的 OpenAI 兼容端点 `https://api.arcee.ai/api/v1`;`siliconflow-CN` 通过 `[providers.siliconflow_cn]` 指向 SiliconFlow 中国区域端点；`moonshot` 指向 Moonshot/Kimi，默认 `https://api.moonshot.ai/v1`;`sglang` 指向自托管 OpenAI 兼容端点，默认 `http://localhost:30000/v1`;`vllm` 指向自托管 vLLM OpenAI 兼容端点，默认 `http://localhost:8000/v1`;`ollama` 指向 Ollama 的 OpenAI 兼容端点，默认 `http://localhost:11434/v1`;`huggingface` 指向 Hugging Face Inference Providers `https://router.huggingface.co/v1`;`modelscope` 指向魔搭社区的 OpenAI 兼容推理 API `https://api-inference.modelscope.cn/v1`;`together` 指向 Together AI `https://api.together.xyz/v1`;`qianfan` 指向百度千帆 `https://api.baiduqianfan.ai/v1`;`openai-codex` 通过官方 ChatGPT 登录访问公共 API `https://api.openai.com/v1`；`anthropic` 指向 Claude 的原生 Messages API；`openmodel` 指向 OpenModel 的 Anthropic 兼容 Messages API `https://api.openmodel.ai`;`zai` 指向 Z.ai `https://api.z.ai/api/coding/paas/v4`;`stepfun` 指向 StepFun `https://api.stepfun.ai/v1`;`minimax` 指向 MiniMax `https://api.minimax.io/v1`;`deepinfra` 指向 DeepInfra `https://api.deepinfra.com/v1/openai`;`sakana` 指向 Sakana AI Fugu `https://api.sakana.ai/v1`;`longcat` 指向美团 LongCat `https://api.longcat.chat/openai/v1`;`opencode-go` 指向订阅支撑的、感知模型的 OpenCode Go 路由（按文档记载的模型使用 Chat Completions、Responses 或 Messages）`https://opencode.ai/zen/go/v1`;`meta` 指向 Meta Model API；`mistral` 指向 Mistral AI 的 OpenAI 兼容端点 `https://api.mistral.ai/v1`;`telecomjs` 指向 TelecomJS TokenHub `https://aigw.telecomjs.com/v1`;`xai` 指向 xAI 的 API key 或 OAuth 路由。
 
-- `opencode-zen`(字符串提供商值)：通过 `[providers.opencode_zen]` 选择模型感知的 OpenCode Zen 网关。默认 base URL 是 `https://opencode.ai/zen/v1`,默认模型 `gpt-5.6`，凭据来自 `api_key`、`OPENCODE_ZEN_API_KEY` 或回退 `OPENCODE_API_KEY`——绝不是 ChatGPT/Codex OAuth。接受 `OPENCODE_ZEN_BASE_URL` 和 `OPENCODE_ZEN_MODEL`。所选模型的线协议先取自精选的 Zen 快照，再取自其 Models.dev `opencode` 行声明的 AI SDK 包（用 `codewhale models --update` 刷新）：GPT、Grok 和 Muse Spark 用 Responses,Claude 和大多数 Qwen 行用 Anthropic Messages,DeepSeek/MiniMax/GLM/Kimi、`qwen3.8-max` 和免费行用 Chat Completions。Gemini、Models.dev 标记为 `deprecated` 的行以及任何已加载目录都未列出的模型失败关闭，因为 Codewhale 对它们没有经过验证的受支持线契约。确切当前模型组见 [`PROVIDERS.md`](PROVIDERS.md#opencode-zen-协议目录)。
+- `opencode-zen`(字符串提供商值)：通过 `[providers.opencode_zen]` 选择模型感知的 OpenCode Zen 网关。默认 base URL 是 `https://opencode.ai/zen/v1`,默认模型 `gpt-5.6`，凭据来自 `api_key`、`OPENCODE_ZEN_API_KEY` 或回退 `OPENCODE_API_KEY`——绝不是 ChatGPT/Codex OAuth。接受 `OPENCODE_ZEN_BASE_URL` 和 `OPENCODE_ZEN_MODEL`。所选模型的线协议先取自精选的 Zen 快照，再取自其 Models.dev `opencode` 行声明的 AI SDK 包（用 `coding-assistant models --update` 刷新）：GPT、Grok 和 Muse Spark 用 Responses,Claude 和大多数 Qwen 行用 Anthropic Messages,DeepSeek/MiniMax/GLM/Kimi、`qwen3.8-max` 和免费行用 Chat Completions。Gemini、Models.dev 标记为 `deprecated` 的行以及任何已加载目录都未列出的模型失败关闭，因为 Coding Assistant 对它们没有经过验证的受支持线契约。确切当前模型组见 [`PROVIDERS.md`](PROVIDERS.md#opencode-zen-协议目录)。
 
-- `minimax-anthropic`(字符串提供商值)：通过 `[providers.minimax_anthropic]` 选择 MiniMax 的 Anthropic 兼容 Messages 路由。默认 Base URL 是 `https://api.minimax.io/anthropic`;中国区域设置 `https://api.minimaxi.com/anthropic`。保留 `/anthropic` 后缀，因为 Codewhale 会追加 `/v1/messages`。该路由使用 `MINIMAX_API_KEY`，默认 `MiniMax-M3`；`MiniMax-M2.7` 也已注册。官方 M3 输入模态是文本、图像和视频，带自适应或禁用思考。M2.7 仅文本，总是保持思考启用。
+- `minimax-anthropic`(字符串提供商值)：通过 `[providers.minimax_anthropic]` 选择 MiniMax 的 Anthropic 兼容 Messages 路由。默认 Base URL 是 `https://api.minimax.io/anthropic`;中国区域设置 `https://api.minimaxi.com/anthropic`。保留 `/anthropic` 后缀，因为 Coding Assistant 会追加 `/v1/messages`。该路由使用 `MINIMAX_API_KEY`，默认 `MiniMax-M3`；`MiniMax-M2.7` 也已注册。官方 M3 输入模态是文本、图像和视频，带自适应或禁用思考。M2.7 仅文本，总是保持思考启用。
 
 - `api_key`(字符串，托管提供商必填)：对 DeepSeek/托管提供商必须非空(或设置提供商 API key 环境变量)。自托管 SGLang、vLLM 和本地 `ollama` 可省略。`ollama-cloud` 需要为该提供商保存的密钥或由 `OLLAMA_CLOUD_API_KEY` 提供，然后 `OLLAMA_API_KEY`。
 
-- `auth_mode`(字符串，可选的提供商表键)：选择提供商特有的认证契约。Kimi Code 会员使用 `auth_mode = "api_key"`(或省略该字段)，在 [Kimi Code 控制台](https://www.kimi.com/code/console) 创建的 key，`base_url = "https://api.kimi.com/coding/v1"`，K3 用裸 `model = "k3"`。Codewhale 给该路由安全的 262,144-token 基线；只有 Kimi Code 计划包含 1M 访问(Allegretto 及以上)时才设置 `context_window = 1048576`。`k3[1m]` 是仅 Claude Code 的约定，不是 API 模型 ID,Codewhale 会拒绝它，而不是静默改变线模型或假定资格。`model = "kimi-for-coding"` 仍是所有 Kimi Code 会员可用的有效 K2.7 兼容路由。旧 `auth_mode = "kimi_oauth"` 以 API key 指引失败关闭，从不探测、读取、刷新或重写 `kimi_cli`/`kimi_code_cli` 凭据文件。一等 OAuth 需要 Codewhale 自己的厂商注册客户端身份，仍在 #4417 跟踪。
+- `auth_mode`(字符串，可选的提供商表键)：选择提供商特有的认证契约。Kimi Code 会员使用 `auth_mode = "api_key"`(或省略该字段)，在 [Kimi Code 控制台](https://www.kimi.com/code/console) 创建的 key，`base_url = "https://api.kimi.com/coding/v1"`，K3 用裸 `model = "k3"`。Coding Assistant 给该路由安全的 262,144-token 基线；只有 Kimi Code 计划包含 1M 访问(Allegretto 及以上)时才设置 `context_window = 1048576`。`k3[1m]` 是仅 Claude Code 的约定，不是 API 模型 ID,Coding Assistant 会拒绝它，而不是静默改变线模型或假定资格。`model = "kimi-for-coding"` 仍是所有 Kimi Code 会员可用的有效 K2.7 兼容路由。旧 `auth_mode = "kimi_oauth"` 以 API key 指引失败关闭，从不探测、读取、刷新或重写 `kimi_cli`/`kimi_code_cli` 凭据文件。一等 OAuth 需要 Coding Assistant 自己的厂商注册客户端身份，仍在 #4417 跟踪。
 
 - `base_url`（字符串，可选，`[providers.<name>]` 键；较早的顶层写法见[旧版顶层 `base_url` 与 `api_key`](#旧版顶层-base_url-与-api_key)）：DeepSeek 的 OpenAI 兼容 Chat Completions API 默认 `https://api.deepseek.com/beta`,包括旧 `provider = "deepseek-cn"` 配置。其他默认：`deepseek-anthropic` 是 `https://api.deepseek.com/anthropic`,`nvidia-nim` 是 `https://integrate.api.nvidia.com/v1`,`openai` 是 `https://api.openai.com/v1`,`atlascloud` 是 `https://api.atlascloud.ai/v1`,`wanjie-ark` 是 `https://maas-openapi.wanjiedata.com/api/v1`,`volcengine` 是 `https://ark.cn-beijing.volces.com/api/coding/v3`,`openrouter` 是 `https://openrouter.ai/api/v1`,`xiaomi-mimo` 在 API key 以 `tp-...` 开头时是 `https://token-plan-sgp.xiaomimimo.com/v1`,否则 `https://api.xiaomimimo.com/v1`,`novita` 是 `https://api.novita.ai/openai/v1`,`fireworks` 是 `https://api.fireworks.ai/inference/v1`,`siliconflow` 是 `https://api.siliconflow.com/v1`,`siliconflow-CN` 是 `https://api.siliconflow.cn/v1`,`arcee` 是 `https://api.arcee.ai/api/v1`,`moonshot` 是 `https://api.moonshot.ai/v1`,`minimax` 是 `https://api.minimax.io/v1`,`openmodel` 是 `https://api.openmodel.ai`,`zai` 是 `https://api.z.ai/api/coding/paas/v4`,`stepfun` 是 `https://api.stepfun.ai/v1`,`deepinfra` 是 `https://api.deepinfra.com/v1/openai`,`sakana` 是 `https://api.sakana.ai/v1`,`huggingface` 是 `https://router.huggingface.co/v1`,`modelscope` 是 `https://api-inference.modelscope.cn/v1`,`together` 是 `https://api.together.xyz/v1`,`qianfan` 是 `https://api.baiduqianfan.ai/v1`,`openai-codex` 是 `https://api.openai.com/v1`,`anthropic` 是 `https://api.anthropic.com`,`mistral` 是 `https://api.mistral.ai/v1`,`sglang` 是 `http://localhost:30000/v1`,`vllm` 是 `http://localhost:8000/v1`,`ollama` 是 `http://localhost:11434/v1`,`ollama-cloud` 是 `https://ollama.com/v1`。中国区域小米 MiMo Token Plan 账号设置 `base_url = "https://token-plan-cn.xiaomimimo.com/v1"`，欧洲/阿姆斯特丹账号设置 `base_url = "https://token-plan-ams.xiaomimimo.com/v1"`。Mistral 特有的推理字段和多态重放只在记录的官方 HTTPS `/v1` 主机上启用；自定义 Mistral base URL 保持通用 Chat 语义。显式设置 `https://api.deepseek.com` 或 `https://api.deepseek.com/v1` 可选择退出 DeepSeek beta 功能。
 
-- `ollama-cloud` 路由：选择 `provider = "ollama-cloud"`，覆盖默认 `https://ollama.com/v1` / `gpt-oss:120b` 元组时配置 `[providers.ollama_cloud]`，并用 `codewhale auth set --provider ollama-cloud` 从 [Ollama 账号设置](https://ollama.com/settings/keys) 保存 key。环境优先级是 `OLLAMA_CLOUD_API_KEY`，然后 `OLLAMA_API_KEY`；任意 Ollama 模型 ID 原样透传。
+- `ollama-cloud` 路由：选择 `provider = "ollama-cloud"`，覆盖默认 `https://ollama.com/v1` / `gpt-oss:120b` 元组时配置 `[providers.ollama_cloud]`，并用 `coding-assistant auth set --provider ollama-cloud` 从 [Ollama 账号设置](https://ollama.com/settings/keys) 保存 key。环境优先级是 `OLLAMA_CLOUD_API_KEY`，然后 `OLLAMA_API_KEY`；任意 Ollama 模型 ID 原样透传。
 - 旧 Ollama Cloud 迁移：规范化的 `[providers.ollama].base_url` 恰好是 `https://ollama.com/v1` 的已发布 `provider = "ollama"` 配置，会在内存中升级为 `ollama-cloud` 运行时身份。只有那个确切元组可以读取其旧的 `ollama` 提供商表和机密槽位。配置和机密从不被重写，相邻路径、HTTP 降级、仿冒主机或显式 `ollama-cloud` 选择从不消费该回退。
 
 - `telecomjs` base URL 与目录：`[providers.telecomjs]` 默认 `https://aigw.telecomjs.com/v1`;`TELECOMJS_BASE_URL` 覆盖它。有 `TELECOMJS_API_KEY` 时，`/models` 刷新 key 作用域的目录，而不会把行混入另一个提供商。
 
 - `edenai` 网关：选择 `provider = "edenai"`；`[providers.edenai]` 默认 `https://api.edenai.run/v3` 和 `deepseek/deepseek-v4-pro`。接受 `EDENAI_API_KEY`、`EDENAI_BASE_URL` 和 `EDENAI_MODEL`。Eden AI 记录的欧盟端点用 `EDENAI_BASE_URL = "https://api.eu.edenai.run/v3"`；默认 `deepseek/deepseek-v4-pro` 只列在全局目录中，所以把欧盟端点与欧盟列表中的模型(如通过 `EDENAI_MODEL` 或 `model` 的 `qwen/deepseek-v4-pro`)配对。该提供商刷新 Eden AI 的 `/models` 目录，但保留模型特有的推理控制不动，因为网关横跨多个模型家族。
 
-- `codewhale`（Codewhale API）：选择 `provider = "codewhale"`；`[providers.codewhale]` 默认 `https://api.codewhale.net/v1` 和 `deepseek/deepseek-v4-pro`。凭据是带有 `models:infer` 作用域的 Codewhale 账号 API key（`cwc_key_…`），读取自 `CODEWHALE_API_KEY` 或 `codewhale` 机密存储槽位；`codewhale account api-keys create --name <name> --use` 会创建一个并保存到本地。`CODEWHALE_API_BASE` 覆盖源地址，除 loopback 外必须是 HTTPS。模型目录是该账号自己经认证的 `GET /v1/models`：id 形如 `provider/model`，每一行都会声明它的线协议（`chat-completions` → `/v1/chat/completions`，`anthropic-messages` → `/v1/messages`，`responses` → `/v1/responses`）。用 `codewhale account keys set <provider>` 连接底层提供商的 key。
+- `coding-assistant`（Coding Assistant API）：选择 `provider = "coding-assistant"`；`[providers.coding-assistant]` 默认 `https://api.coding-assistant.net/v1` 和 `deepseek/deepseek-v4-pro`。凭据是带有 `models:infer` 作用域的 Coding Assistant 账号 API key（`cwc_key_…`），读取自 `CODING_ASSISTANT_API_KEY` 或 `coding-assistant` 机密存储槽位；`coding-assistant account api-keys create --name <name> --use` 会创建一个并保存到本地。`CODING_ASSISTANT_API_BASE` 覆盖源地址，除 loopback 外必须是 HTTPS。模型目录是该账号自己经认证的 `GET /v1/models`：id 形如 `provider/model`，每一行都会声明它的线协议（`chat-completions` → `/v1/chat/completions`，`anthropic-messages` → `/v1/messages`，`responses` → `/v1/responses`）。用 `coding-assistant account keys set <provider>` 连接底层提供商的 key。
 
 - `concentrate` 网关：选择 `provider = "concentrate"`；`[providers.concentrate]` 默认 `https://api.concentrate.ai/v1` 和 `deepseek-v4-pro`，使用 OpenAI Responses 线协议。接受 `CONCENTRATE_API_KEY`、`CONCENTRATE_BASE_URL` 和 `CONCENTRATE_MODEL`。模型 id 原样透传（`gpt-5.6-sol`、`openai/gpt-5.6-sol`，或网关路由器用的 `concentrate/auto`）。仅支持 BYOK；见 [PROVIDERS.md](PROVIDERS.md)。
 
-- `mistral` 模型与推理契约：`[providers.mistral]` 默认 `mistral-code-latest`；`MISTRAL_MODEL` 覆盖它，两者都设置时通用 `CODEWHALE_MODEL` 覆盖胜出。当前选择器还列出 `mistral-medium-latest`、`mistral-small-latest` 和 `mistral-large-latest`。在确切的官方 HTTPS `/v1` 路由上，Medium 和 Small 只接受 `reasoning_effort = "none" | "high"` 并重放多态思考块。弃用的原生 Magistral ID 仍可显式配置，保持始终推理，绝不接收可调的强度字段。
+- `mistral` 模型与推理契约：`[providers.mistral]` 默认 `mistral-code-latest`；`MISTRAL_MODEL` 覆盖它，两者都设置时通用 `CODING_ASSISTANT_MODEL` 覆盖胜出。当前选择器还列出 `mistral-medium-latest`、`mistral-small-latest` 和 `mistral-large-latest`。在确切的官方 HTTPS `/v1` 路由上，Medium 和 Small 只接受 `reasoning_effort = "none" | "high"` 并重放多态思考块。弃用的原生 Magistral ID 仍可显式配置，保持始终推理，绝不接收可调的强度字段。
 
-- `context_window`(整数，可选的提供商表键)：当 OpenAI 兼容网关、托管模型别名或自托管运行时的上限与 Codewhale 的静态模型表不同时，覆盖活动 `[providers.<name>]` 路由的总上下文窗口。例如，`[providers.openai] context_window = 1000000` 让 OpenAI 兼容的 DashScope/Qwen 路由按 1M-token 窗口做预算，而不是保守回退。对 Kimi Code K3，保持 `model = "k3"`，只在会员计划包含 1M 访问时设置 `[providers.moonshot] context_window = 1048576`；否则省略它，以保留 262,144-token 安全基线。该值必须大于 0，影响提示上下文备注、压缩阈值、上下文压力检查和请求输出上限。完整解析顺序，以及如何看到哪一级产生了当前窗口：[上下文窗口](#上下文窗口)。
+- `context_window`(整数，可选的提供商表键)：当 OpenAI 兼容网关、托管模型别名或自托管运行时的上限与 Coding Assistant 的静态模型表不同时，覆盖活动 `[providers.<name>]` 路由的总上下文窗口。例如，`[providers.openai] context_window = 1000000` 让 OpenAI 兼容的 DashScope/Qwen 路由按 1M-token 窗口做预算，而不是保守回退。对 Kimi Code K3，保持 `model = "k3"`，只在会员计划包含 1M 访问时设置 `[providers.moonshot] context_window = 1048576`；否则省略它，以保留 262,144-token 安全基线。该值必须大于 0，影响提示上下文备注、压缩阈值、上下文压力检查和请求输出上限。完整解析顺序，以及如何看到哪一级产生了当前窗口：[上下文窗口](#上下文窗口)。
 
 - `path_suffix`(字符串，可选的提供商表键)：覆盖不为 `/v1/chat/completions` 服务的 OpenAI 兼容网关的聊天补全路径。例如，`[providers.openai] path_suffix = "/chat/completions"` 把聊天请求发送到未版本化的 base URL 加 `/chat/completions`；`models` 和 `beta/*` 请求保持正常路由。
 
@@ -1293,18 +1293,18 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 - `[providers.<name>.auth]`(表，可选):提供商作用域的认证源元数据。`source = "command"` 存储命令 argv 加可选 `timeout_ms`；`source = "secret"` 存储 `secret_id`。这个切片让提供商就绪、`/provider` 和 doctor JSON 报告认证源类别，而不暴露命令 argv 输出或机密值；执行命令和解析外部机密材料由后续的解析器工作处理。
 
-- `insecure_skip_tls_verify`(bool，可选的提供商表键)：旧兼容键，默认禁用。活动提供商表上为 true 时，提供商客户端拒绝该配置，而不是跳过 TLS 证书验证。企业或私有 CA 包用 `SSL_CERT_FILE`；`codewhale doctor` 报告此设置的过期使用。
+- `insecure_skip_tls_verify`(bool，可选的提供商表键)：旧兼容键，默认禁用。活动提供商表上为 true 时，提供商客户端拒绝该配置，而不是跳过 TLS 证书验证。企业或私有 CA 包用 `SSL_CERT_FILE`；`coding-assistant doctor` 报告此设置的过期使用。
 
-- `default_text_model`（字符串，可选）：DeepSeek 和 `deepseek-anthropic` 默认 `deepseek-flash`，OpenAI 是 `gpt-5.6`，xAI 是 `grok-4.7`，NVIDIA NIM 是 `deepseek-ai/deepseek-v4-pro`，AtlasCloud 是 `deepseek-ai/deepseek-v4-flash`，Wanjie Ark 是 `deepseek-reasoner`，火山方舟是 `DeepSeek-V4-Pro`，OpenRouter 和 Novita 是 `deepseek/deepseek-v4-pro`，小米 MiMo 是 `mimo-v2.6-pro`，Fireworks 是 `accounts/fireworks/models/deepseek-v4-pro`，SiliconFlow 和 DeepInfra 是 `deepseek-ai/DeepSeek-V4-Pro`，Arcee AI 是 `trinity-large-thinking`，Moonshot 是 `kimi-k2.7-code`，MiniMax 是 `MiniMax-M3`，Z.ai 是 `GLM-5.3`，StepFun 是 `step-3.7-flash`，千帆是 `ernie-4.0-turbo-8k`，Sakana AI 是 `fugu`，SGLang/vLLM 是 `deepseek-ai/DeepSeek-V4-Pro`，本地 Ollama 没有固定 id（Codewhale 会从实时本地目录中选用一个支持聊天的标签——优先选 coder 或支持工具的标签，然后是上下文最大的——绝不会选嵌入模型或重排序模型），Ollama Cloud 是 `gpt-oss:120b`。Hugging Face 和 Together AI 都默认 `deepseek-ai/DeepSeek-V4-Pro`；`openai-codex` 默认 `gpt-6.1-sol`；`anthropic` 默认 `claude-sonnet-4-6`；`openmodel` 默认 `deepseek-v4-flash`。当前公开的 DeepSeek ID 包括 `deepseek-v4-pro` 和 `deepseek-flash`（V4.1 Flash，以不带版本号的 id 发布），两者都是 1M 上下文窗口、384K 最大输出、默认启用思考模式。DeepSeek 的实时定价/模型页现在把 Pro 后端标为 `DeepSeek-V4-Pro-0813`；可调用的 API ID 仍是 `deepseek-v4-pro`，所以 Codewhale 不发送后端标签，也不发送 Claude Code 特有的 `deepseek-v4-pro[1m]` 选择器。DeepSeek 已于 2026 年 7 月 24 日退役 `deepseek-chat` 和 `deepseek-reasoner`；直连官方路由把两者都迁移到 `deepseek-flash`，省略推理设置时保留它们此前的不思考（`off`）和思考（`high`）意图。DeepSeek 也已退役 `deepseek-v4-flash` 和 `deepseek-v4-flash-vision-exp` 模型：两个名称仍被接受，由 V4.1 Flash 提供服务，并按 `deepseek-flash` 的价格计费；Codewhale 对 2026-09-10 04:00 UTC 起的回合采用该价格。`flash`、`deepseek-v4flash`、`flash-vision` 和 `deepseek-v4flashvisionexp` 简写选择 `deepseek-flash`。显式的 `reasoning_effort` 优先，Wanjie Ark、聚合器、自托管运行时和自定义端点上由提供商自己拥有的 id 不会被全局改写。SiliconFlow 保留自己的映射：`deepseek-reasoner` 和 `deepseek-r1` 选择其 Pro 模型，而 `deepseek-chat` 和 `deepseek-v3` 选择 Flash。各提供商特有的映射在受支持之处把 `deepseek-v4-pro` / `deepseek-v4-flash` 翻译成该提供商的模型 ID。OpenRouter 还识别最近的大模型 ID，如 `arcee-ai/trinity-large-thinking`、`minimax/minimax-m3`、`minimax/minimax-m2.7`、`xiaomi/mimo-v2.5-pro`、`qwen/qwen3.6-flash`、`qwen/qwen3.6-35b-a3b`、`qwen/qwen3.6-max-preview`、`qwen/qwen3.6-27b`、`qwen/qwen3.6-plus`、`qwen/qwen3.7-max`、`google/gemma-4-31b-it`、`moonshotai/kimi-k2.7-code`、`moonshotai/kimi-k2.6`、`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` 和 `nvidia/nemotron-3-ultra-550b-a55b`；直连 Arcee 使用 `trinity-large-thinking` 和 `trinity-large-preview` 这样的裸 ID；直连 Moonshot 识别 `kimi-k3`、`kimi-k2.7-code` 和 `kimi-k2.6`。确切的 Kimi Code 端点识别 K3 的裸 `k3` 和 K2.7 的 `kimi-for-coding`；这些会员 ID 与直连 Moonshot 的 ID 不同，绝不会跨路由改写。直连 MiniMax 识别 `MiniMax-M3` 和有文档记录的 M2.x 聊天模型 ID；直连 Z.ai 识别 `GLM-5.3`（默认）、`GLM-5.2`、`GLM-5.1` 和 `GLM-5-Turbo`，OpenRouter 识别对应的 `z-ai/glm-5.1`、`z-ai/glm-5.2`、`z-ai/glm-5.3` 和 `z-ai/glm-5-turbo` ID——`GLM-5.3` 自 2026-08-13 起已在 Z.ai Coding Plan 上线；在 Z.ai 发布独立的 5.3 数据之前，它继承 `GLM-5.2` 的目录元数据且不带价格，而显式选择 `GLM-5.2` 会保留它自己的 id；直连 Sakana 识别 `fugu` 和 `fugu-ultra-20260615`；直连小米 MiMo 识别聊天 ID `mimo-v2.6-pro`、`mimo-v2.6-flash` 和 `mimo-v2.5-pro-ultraspeed`（已停用的 `mimo-v2.5-pro` 和 `mimo-v2.5` 会以 `mimo-v2.6-pro` 和 `mimo-v2.6-flash` 发送），而 TTS ID 通过 `codewhale speech` / `tts` 选择。各提供商的模型 ID 策略（`catalog`、`strict`、`roster`、`verbatim`）、前缀剥离、别名、厂商 `wire_slugs`，以及非 `roster` 提供商在配置自定义 `base_url` 时原样保留显式模型 ID 的规则，统一由 `resolve_model` 负责，详见 [`MODELS_AND_PROVIDERS.md`](../MODELS_AND_PROVIDERS.md)。用 `/models` 或 `codewhale models` 从你配置的端点发现实时 ID。`CODEWHALE_MODEL` 为单个进程覆盖它；`DEEPSEEK_MODEL` 是旧别名。
-- TelecomJS 只把 `deepseek-v4-pro` 用作刷新前的保守回退。其 key 作用域的 `/models` 目录可用后，选择器使用那些实时行；Codewhale 在该路由上省略不受支持的推理请求字段。
+- `default_text_model`（字符串，可选）：DeepSeek 和 `deepseek-anthropic` 默认 `deepseek-flash`，OpenAI 是 `gpt-5.6`，xAI 是 `grok-4.7`，NVIDIA NIM 是 `deepseek-ai/deepseek-v4-pro`，AtlasCloud 是 `deepseek-ai/deepseek-v4-flash`，Wanjie Ark 是 `deepseek-reasoner`，火山方舟是 `DeepSeek-V4-Pro`，OpenRouter 和 Novita 是 `deepseek/deepseek-v4-pro`，小米 MiMo 是 `mimo-v2.6-pro`，Fireworks 是 `accounts/fireworks/models/deepseek-v4-pro`，SiliconFlow 和 DeepInfra 是 `deepseek-ai/DeepSeek-V4-Pro`，Arcee AI 是 `trinity-large-thinking`，Moonshot 是 `kimi-k2.7-code`，MiniMax 是 `MiniMax-M3`，Z.ai 是 `GLM-5.3`，StepFun 是 `step-3.7-flash`，千帆是 `ernie-4.0-turbo-8k`，Sakana AI 是 `fugu`，SGLang/vLLM 是 `deepseek-ai/DeepSeek-V4-Pro`，本地 Ollama 没有固定 id（Coding Assistant 会从实时本地目录中选用一个支持聊天的标签——优先选 coder 或支持工具的标签，然后是上下文最大的——绝不会选嵌入模型或重排序模型），Ollama Cloud 是 `gpt-oss:120b`。Hugging Face 和 Together AI 都默认 `deepseek-ai/DeepSeek-V4-Pro`；`openai-codex` 默认 `gpt-6.1-sol`；`anthropic` 默认 `claude-sonnet-4-6`；`openmodel` 默认 `deepseek-v4-flash`。当前公开的 DeepSeek ID 包括 `deepseek-v4-pro` 和 `deepseek-flash`（V4.1 Flash，以不带版本号的 id 发布），两者都是 1M 上下文窗口、384K 最大输出、默认启用思考模式。DeepSeek 的实时定价/模型页现在把 Pro 后端标为 `DeepSeek-V4-Pro-0813`；可调用的 API ID 仍是 `deepseek-v4-pro`，所以 Coding Assistant 不发送后端标签，也不发送 Claude Code 特有的 `deepseek-v4-pro[1m]` 选择器。DeepSeek 已于 2026 年 7 月 24 日退役 `deepseek-chat` 和 `deepseek-reasoner`；直连官方路由把两者都迁移到 `deepseek-flash`，省略推理设置时保留它们此前的不思考（`off`）和思考（`high`）意图。DeepSeek 也已退役 `deepseek-v4-flash` 和 `deepseek-v4-flash-vision-exp` 模型：两个名称仍被接受，由 V4.1 Flash 提供服务，并按 `deepseek-flash` 的价格计费；Coding Assistant 对 2026-09-10 04:00 UTC 起的回合采用该价格。`flash`、`deepseek-v4flash`、`flash-vision` 和 `deepseek-v4flashvisionexp` 简写选择 `deepseek-flash`。显式的 `reasoning_effort` 优先，Wanjie Ark、聚合器、自托管运行时和自定义端点上由提供商自己拥有的 id 不会被全局改写。SiliconFlow 保留自己的映射：`deepseek-reasoner` 和 `deepseek-r1` 选择其 Pro 模型，而 `deepseek-chat` 和 `deepseek-v3` 选择 Flash。各提供商特有的映射在受支持之处把 `deepseek-v4-pro` / `deepseek-v4-flash` 翻译成该提供商的模型 ID。OpenRouter 还识别最近的大模型 ID，如 `arcee-ai/trinity-large-thinking`、`minimax/minimax-m3`、`minimax/minimax-m2.7`、`xiaomi/mimo-v2.5-pro`、`qwen/qwen3.6-flash`、`qwen/qwen3.6-35b-a3b`、`qwen/qwen3.6-max-preview`、`qwen/qwen3.6-27b`、`qwen/qwen3.6-plus`、`qwen/qwen3.7-max`、`google/gemma-4-31b-it`、`moonshotai/kimi-k2.7-code`、`moonshotai/kimi-k2.6`、`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` 和 `nvidia/nemotron-3-ultra-550b-a55b`；直连 Arcee 使用 `trinity-large-thinking` 和 `trinity-large-preview` 这样的裸 ID；直连 Moonshot 识别 `kimi-k3`、`kimi-k2.7-code` 和 `kimi-k2.6`。确切的 Kimi Code 端点识别 K3 的裸 `k3` 和 K2.7 的 `kimi-for-coding`；这些会员 ID 与直连 Moonshot 的 ID 不同，绝不会跨路由改写。直连 MiniMax 识别 `MiniMax-M3` 和有文档记录的 M2.x 聊天模型 ID；直连 Z.ai 识别 `GLM-5.3`（默认）、`GLM-5.2`、`GLM-5.1` 和 `GLM-5-Turbo`，OpenRouter 识别对应的 `z-ai/glm-5.1`、`z-ai/glm-5.2`、`z-ai/glm-5.3` 和 `z-ai/glm-5-turbo` ID——`GLM-5.3` 自 2026-08-13 起已在 Z.ai Coding Plan 上线；在 Z.ai 发布独立的 5.3 数据之前，它继承 `GLM-5.2` 的目录元数据且不带价格，而显式选择 `GLM-5.2` 会保留它自己的 id；直连 Sakana 识别 `fugu` 和 `fugu-ultra-20260615`；直连小米 MiMo 识别聊天 ID `mimo-v2.6-pro`、`mimo-v2.6-flash` 和 `mimo-v2.5-pro-ultraspeed`（已停用的 `mimo-v2.5-pro` 和 `mimo-v2.5` 会以 `mimo-v2.6-pro` 和 `mimo-v2.6-flash` 发送），而 TTS ID 通过 `coding-assistant speech` / `tts` 选择。各提供商的模型 ID 策略（`catalog`、`strict`、`roster`、`verbatim`）、前缀剥离、别名、厂商 `wire_slugs`，以及非 `roster` 提供商在配置自定义 `base_url` 时原样保留显式模型 ID 的规则，统一由 `resolve_model` 负责，详见 [`MODELS_AND_PROVIDERS.md`](../MODELS_AND_PROVIDERS.md)。用 `/models` 或 `coding-assistant models` 从你配置的端点发现实时 ID。`CODING_ASSISTANT_MODEL` 为单个进程覆盖它；`DEEPSEEK_MODEL` 是旧别名。
+- TelecomJS 只把 `deepseek-v4-pro` 用作刷新前的保守回退。其 key 作用域的 `/models` 目录可用后，选择器使用那些实时行；Coding Assistant 在该路由上省略不受支持的推理请求字段。
 
-- `reasoning_effort`（字符串，可选）：`auto`、`off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`ultra`（`ultracode` 是 `ultra` 的别名）或 `max`；默认取已配置的 UI 档位。DeepSeek Platform 收到顶层 `thinking` / `reasoning_effort` 字段。Ollama Cloud 的 OpenAI 兼容 Chat Completions 路由保留其有文档记录的 `none` / `low` / `medium` / `high` / `max` 阶梯（`off` 作为 `none` 发送；`xhigh` 和 `ultracode` 规范化为 `max`）。确切 `https://api.x.ai/v1` 上的直连 xAI `grok-4.7` 和 `grok-4.6` 收到顶层 `reasoning_effort = "low" | "medium" | "high" | "xhigh"`（阶梯来自内置目录行；`grok-4.5` 把 `xhigh` 映射为 `high`，没有文档记录 effort 的行，如 `grok-4.3`，则不发送该字段）；Grok 的推理无法关闭，因此 `off` 规范化为 `high`，`max`/`ultracode` 规范化为 `xhigh`，`auto` 让该字段省略，从而使用 xAI 文档记录的默认值 `high`。自定义的 xAI 兼容 `base_url` 不继承该方言。确切 `https://api.moonshot.ai/v1` 上的直连 Moonshot `kimi-k3` 始终思考，只收到顶层 `reasoning_effort = "low" | "high" | "max"`；`off` 规范化为 `low`，`medium` 规范化为 `high`。确切 `https://api.kimi.com/coding/v1` 上的 Kimi Code 会员 `k3` 则收到嵌套的 `thinking.effort`，其 `off` 设置同样规范化为启用的 `low`。正常调度的 `auto` 使用 Codewhale 的自动推理选择器，发送一个具体的、按路由规范化后的档位；只有省略推理设置时，才由提供商的默认值控制。相邻的网关以及其他模型/端点组合保留通用的 Moonshot 契约。OpenAI Codex 把过期的 `off` 规范化为 `low`，并把 `max` / `ultracode` 作为 Responses 的 `xhigh` 发送。Z.ai 收到有文档记录的 `thinking` 控制，并把启用的思考视为 GLM coding 的 high/max 通道。NVIDIA NIM 通过 `chat_template_kwargs` 收到等效设置。
+- `reasoning_effort`（字符串，可选）：`auto`、`off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`ultra`（`ultracode` 是 `ultra` 的别名）或 `max`；默认取已配置的 UI 档位。DeepSeek Platform 收到顶层 `thinking` / `reasoning_effort` 字段。Ollama Cloud 的 OpenAI 兼容 Chat Completions 路由保留其有文档记录的 `none` / `low` / `medium` / `high` / `max` 阶梯（`off` 作为 `none` 发送；`xhigh` 和 `ultracode` 规范化为 `max`）。确切 `https://api.x.ai/v1` 上的直连 xAI `grok-4.7` 和 `grok-4.6` 收到顶层 `reasoning_effort = "low" | "medium" | "high" | "xhigh"`（阶梯来自内置目录行；`grok-4.5` 把 `xhigh` 映射为 `high`，没有文档记录 effort 的行，如 `grok-4.3`，则不发送该字段）；Grok 的推理无法关闭，因此 `off` 规范化为 `high`，`max`/`ultracode` 规范化为 `xhigh`，`auto` 让该字段省略，从而使用 xAI 文档记录的默认值 `high`。自定义的 xAI 兼容 `base_url` 不继承该方言。确切 `https://api.moonshot.ai/v1` 上的直连 Moonshot `kimi-k3` 始终思考，只收到顶层 `reasoning_effort = "low" | "high" | "max"`；`off` 规范化为 `low`，`medium` 规范化为 `high`。确切 `https://api.kimi.com/coding/v1` 上的 Kimi Code 会员 `k3` 则收到嵌套的 `thinking.effort`，其 `off` 设置同样规范化为启用的 `low`。正常调度的 `auto` 使用 Coding Assistant 的自动推理选择器，发送一个具体的、按路由规范化后的档位；只有省略推理设置时，才由提供商的默认值控制。相邻的网关以及其他模型/端点组合保留通用的 Moonshot 契约。OpenAI Codex 把过期的 `off` 规范化为 `low`，并把 `max` / `ultracode` 作为 Responses 的 `xhigh` 发送。Z.ai 收到有文档记录的 `thinking` 控制，并把启用的思考视为 GLM coding 的 high/max 通道。NVIDIA NIM 通过 `chat_template_kwargs` 收到等效设置。
 
-- `verbosity`(字符串，可选)：`normal` 或 `concise`。`normal` 保持默认的对话式提示。`concise` 追加一块提示纪律，用于直接、少废话的输出；CLI 非交互命令(`exec` 和 `eval`)默认 `concise`，除非 config/环境/CLI 覆盖它。用 `CODEWHALE_VERBOSITY` 或旧别名 `DEEPSEEK_VERBOSITY` 按进程覆盖。
+- `verbosity`(字符串，可选)：`normal` 或 `concise`。`normal` 保持默认的对话式提示。`concise` 追加一块提示纪律，用于直接、少废话的输出；CLI 非交互命令(`exec` 和 `eval`)默认 `concise`，除非 config/环境/CLI 覆盖它。用 `CODING_ASSISTANT_VERBOSITY` 或旧别名 `DEEPSEEK_VERBOSITY` 按进程覆盖。
 
-- `telemetry`（bool，可选）：匿名使用计数，**默认 `true`**。第 `6` 版告知列明 Codewhale，并说明退出策略；不会替默认用户虚构一次同意。此前已明确退出的选择继续保持关闭。这里的显式 `false` 是持久的*退出*：它会删除随机的安装 id、清空缓冲的和 dry-run 的事件，并留下一个只要该设置为 false 就会被重新声明的 tombstone。它是底线：`--telemetry true` 和 `CODEWHALE_TELEMETRY=1` 都会输给它。用 `/settings` 或 `codewhale config set telemetry true`，可以经由现有的隐私转换流程为新会话显式重新开启计数。`CODEWHALE_TELEMETRY`（旧别名 `DEEPSEEK_TELEMETRY`）和 `--telemetry false` 提供作用于单次运行的关闭开关，停止采集和发送，但不擦除所有者的状态。仓库本地的 `.codewhale/config.toml` 不能设置这个偏好。`codewhale config telemetry` 显示告知，`codewhale config get telemetry` 报告偏好和隐私状态。完整 schema 和退出行为：[`TELEMETRY.md`](TELEMETRY.md)。
+- `telemetry`（bool，可选）：匿名使用计数，**默认 `true`**。第 `6` 版告知列明 Coding Assistant，并说明退出策略；不会替默认用户虚构一次同意。此前已明确退出的选择继续保持关闭。这里的显式 `false` 是持久的*退出*：它会删除随机的安装 id、清空缓冲的和 dry-run 的事件，并留下一个只要该设置为 false 就会被重新声明的 tombstone。它是底线：`--telemetry true` 和 `CODING_ASSISTANT_TELEMETRY=1` 都会输给它。用 `/settings` 或 `coding-assistant config set telemetry true`，可以经由现有的隐私转换流程为新会话显式重新开启计数。`CODING_ASSISTANT_TELEMETRY`（旧别名 `DEEPSEEK_TELEMETRY`）和 `--telemetry false` 提供作用于单次运行的关闭开关，停止采集和发送，但不擦除所有者的状态。仓库本地的 `.coding-assistant/config.toml` 不能设置这个偏好。`coding-assistant config telemetry` 显示告知，`coding-assistant config get telemetry` 报告偏好和隐私状态。完整 schema 和退出行为：[`TELEMETRY.md`](TELEMETRY.md)。
 
-- `telemetry_endpoint`(字符串，可选)：批次 POST 到哪。保持未设置会选择随附默认 **`https://telemetry.codewhale.net/v1/telemetry`**——[`TELEMETRY.md`](TELEMETRY.md) 中描述的第一方接入服务，其源码在 `telemetry-ingest/`。这个键只决定*被允许的会话*发送到哪里；它不能覆盖选择退出。把它设为**空字符串**是保持启用且不联系任何人的方式：每个批次随后写入 `$CODEWHALE_HOME/telemetry/dryrun.jsonl`，完全不构造 HTTP 客户端，所以你可以读到原本会发送的确切内容。任何其他值直接替换默认值。要求 `https://`;普通 `http://` 只接受直接写出的回环 IP 地址，并且没有环境变量可以覆盖该拒绝。被拒绝的端点会让遥测在本次运行关闭，而不是回退到明文或默认值。用 `CODEWHALE_TELEMETRY_ENDPOINT`(旧别名 `DEEPSEEK_TELEMETRY_ENDPOINT`)按进程覆盖，其中空值意味着同样的"不联系任何人"。仓库本地的 `.codewhale/config.toml` 不能设置它。
+- `telemetry_endpoint`(字符串，可选)：批次 POST 到哪。保持未设置会选择随附默认 **`https://telemetry.coding-assistant.net/v1/telemetry`**——[`TELEMETRY.md`](TELEMETRY.md) 中描述的第一方接入服务，其源码在 `telemetry-ingest/`。这个键只决定*被允许的会话*发送到哪里；它不能覆盖选择退出。把它设为**空字符串**是保持启用且不联系任何人的方式：每个批次随后写入 `$CODING_ASSISTANT_HOME/telemetry/dryrun.jsonl`，完全不构造 HTTP 客户端，所以你可以读到原本会发送的确切内容。任何其他值直接替换默认值。要求 `https://`;普通 `http://` 只接受直接写出的回环 IP 地址，并且没有环境变量可以覆盖该拒绝。被拒绝的端点会让遥测在本次运行关闭，而不是回退到明文或默认值。用 `CODING_ASSISTANT_TELEMETRY_ENDPOINT`(旧别名 `DEEPSEEK_TELEMETRY_ENDPOINT`)按进程覆盖，其中空值意味着同样的"不联系任何人"。仓库本地的 `.coding-assistant/config.toml` 不能设置它。
 
 - `allow_shell`(bool，可选)：在交互式 TUI 智能体会话中，省略它会保持 shell 工具可用但带审批提示；设为 `false` 会隐藏 shell 工具。无头、持久任务和其他非交互 profiles 保持保守的省略字段默认，需要 `allow_shell = true` 才暴露 shell。Plan 模式总是隐藏 shell;Full Access 启用 shell 和自动批准。
 
@@ -1326,18 +1326,18 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 - `sandbox_mode`（字符串，可选）：`read-only`、`workspace-write`、`danger-full-access`、`external-sandbox`。配置值只能收窄权限模式选定的沙箱（Full Access 不套包装器；Ask 和 Auto-Review 使用 `workspace-write`；Plan 使用 `read-only`），因此 `danger-full-access` 和 `external-sandbox` 只在 Full Access（`yolo`）下生效。各平台的支持并不相同。macOS 在其运行时探测成功时使用 Seatbelt。Linux 默认在 `/usr/bin/bwrap` 已安装且探测证明它能限制子进程时使用 bubblewrap；`prefer_bwrap = false` 退出并报告没有 OS 命令沙箱。如果已安装的启动器未通过该探测，`workspace-write` 姿态会拒绝执行该命令而不是在无包装下运行，并在拒绝信息中给出启动器的诊断原因；`read-only` 保留现有规则：任意命令需要原生沙箱强制执行，而单独加固的允许列表命令参数可在无原生沙箱时运行。Windows 目前不宣称有 OS 沙箱；其规划中的辅助程序契约只从进程树隔离开始，在只读文件系统隔离、workspace-write 强制、网络阻断、注册表隔离或 AppContainer 隔离真正实现之前，不得被描述成这些能力。
 - 模式准入、hooks、已注册工具的要求、类型化规则、Auto-Review、仓库保护规则、人工审批和执行沙箱之间的跨层关系，定义在[授权顺序](../AUTHORIZATION_ORDER.md)中。
-- **读取拒绝列表。** 每一种沙箱姿态——包括 `read-only`——都授予对整个文件系统的读取权限；这些档位的区别在于它们可以*写入*什么，以及能否访问网络。读取拒绝列表在两个范围内收窄这一点。Codewhale 自己的文件工具（`read`、`grep`、`file_search`、`read_media`）会拒绝列表中的每一条路径。shell 命令只拒绝其中的*密钥材料和其他主体的*条目——SSH 与 GPG 密钥、`/etc/shadow`、`/etc/sudoers`、系统与登录钥匙串、浏览器配置文件、其他智能体的凭据存储、Codewhale 自己的机密存储、运行时守护进程套接字，以及 `sandbox_denied_read_paths` 中的任何路径。工具自身的认证配置对模型拒绝，但对工具本身保持可读：`gh` 没有 `~/.config/gh/hosts.yml` 就无法启动，因此对进程拒绝该文件只会让 CLI 无法运行，却并不会让它的 token 更难得手。
-  - `sandbox_read_denylist_defaults`（bool，默认 `true`）：应用内置的凭据存储集合——`~/.ssh`、`~/.gnupg`、云凭据目录（`~/.aws`、`~/.config/gcloud`、`~/.azure`、`~/.kube` 等）、`~/.netrc`、`~/.npmrc`、`~/.git-credentials`、macOS 钥匙串、浏览器配置文件、Codewhale 自己的机密存储，以及 `.env` 文件（但不包括 `.env.example` 之类）。普通源码、`Cargo.toml`、`~/.gitconfig`、`~/.cargo` 和 `~/.npm` 保持可读，因此构建和测试仍能工作。设为 `false` 可恢复 0.9.12 之前的整盘读取行为。
+- **读取拒绝列表。** 每一种沙箱姿态——包括 `read-only`——都授予对整个文件系统的读取权限；这些档位的区别在于它们可以*写入*什么，以及能否访问网络。读取拒绝列表在两个范围内收窄这一点。Coding Assistant 自己的文件工具（`read`、`grep`、`file_search`、`read_media`）会拒绝列表中的每一条路径。shell 命令只拒绝其中的*密钥材料和其他主体的*条目——SSH 与 GPG 密钥、`/etc/shadow`、`/etc/sudoers`、系统与登录钥匙串、浏览器配置文件、其他智能体的凭据存储、Coding Assistant 自己的机密存储、运行时守护进程套接字，以及 `sandbox_denied_read_paths` 中的任何路径。工具自身的认证配置对模型拒绝，但对工具本身保持可读：`gh` 没有 `~/.config/gh/hosts.yml` 就无法启动，因此对进程拒绝该文件只会让 CLI 无法运行，却并不会让它的 token 更难得手。
+  - `sandbox_read_denylist_defaults`（bool，默认 `true`）：应用内置的凭据存储集合——`~/.ssh`、`~/.gnupg`、云凭据目录（`~/.aws`、`~/.config/gcloud`、`~/.azure`、`~/.kube` 等）、`~/.netrc`、`~/.npmrc`、`~/.git-credentials`、macOS 钥匙串、浏览器配置文件、Coding Assistant 自己的机密存储，以及 `.env` 文件（但不包括 `.env.example` 之类）。普通源码、`Cargo.toml`、`~/.gitconfig`、`~/.cargo` 和 `~/.npm` 保持可读，因此构建和测试仍能工作。设为 `false` 可恢复 0.9.12 之前的整盘读取行为。
   - `sandbox_denied_read_paths`（路径列表）：额外被拒绝的子路径。`~` 会展开。这些永远不能被豁免。
   - `sandbox_read_denylist_exempt`（路径列表）：当项目确实需要时，从*内置默认值*中减去一个路径。拒绝优先于允许：这永远不会重新打开 `sandbox_denied_read_paths` 中的任何内容。
 
     豁免的粒度是**整条规则**，而不是逐个文件。只有当内置规则自身的路径位于豁免路径之上或等于它时，豁免路径才会移除该规则，所以豁免 `~/.ssh/config` 什么也不会改变：`~/.ssh` 这条规则仍然拒绝它，因为 `~/.ssh` 并不位于 `~/.ssh/config` 之内。要重新打开这一个文件，你必须豁免 `~/.ssh` 本身——这也会重新打开它旁边的私钥。这是文档中明确记录的权衡：没有提供把内置规则收窄为“除某个文件之外的一切”的办法；请把你需要的内容复制出被拒绝的目录树。唯一一条按名称匹配的规则，即 `.env` 文件，是按*名称*而不是按路径豁免的：任何文件名恰好为 `.env` 的豁免条目——裸 `.env`、`~/.env`、`some/project/.env`——都会禁用整条 `.env` 文件名规则，也就是磁盘上的每一个 `.env` 和 `.env.<name>`，而不只是某一个项目的。（`.env.example` 之类从不被拒绝，因此无需豁免。）
 
-  在两个位置强制执行，但范围不同。Codewhale 自己的进程内工具（OS 沙箱从不包裹它们）会拒绝每一条规则——用于读取内容的 `read_file` / `read` / `read_media`，以及用于*枚举*的 `list_dir` / `file_search`（列出被拒绝的目录或在其中搜索都会被拒绝，正如 Seatbelt 阻止其 readdir 一样；根在被拒绝目录树之上的名称搜索会跳过其中的条目）。沙箱内的 shell 命令（Seatbelt 采用最后匹配者胜出的 `deny file-read*` 规则；bubblewrap 屏蔽每个路径）只拒绝其中的密钥材料和其他主体规则，因此已认证的 CLI 仍能读取自己的配置。被拒绝的读取始终是显式错误，绝不是空结果，并且错误里写出的是调用方所拼写的路径，而不是符号链接目标的真实位置。
+  在两个位置强制执行，但范围不同。Coding Assistant 自己的进程内工具（OS 沙箱从不包裹它们）会拒绝每一条规则——用于读取内容的 `read_file` / `read` / `read_media`，以及用于*枚举*的 `list_dir` / `file_search`（列出被拒绝的目录或在其中搜索都会被拒绝，正如 Seatbelt 阻止其 readdir 一样；根在被拒绝目录树之上的名称搜索会跳过其中的条目）。沙箱内的 shell 命令（Seatbelt 采用最后匹配者胜出的 `deny file-read*` 规则；bubblewrap 屏蔽每个路径）只拒绝其中的密钥材料和其他主体规则，因此已认证的 CLI 仍能读取自己的配置。被拒绝的读取始终是显式错误，绝不是空结果，并且错误里写出的是调用方所拼写的路径，而不是符号链接目标的真实位置。
 
   **这是纵深防御，不是安全边界。** 工作区的 `read` / `read_file` 操作会在不跟随符号链接的前提下逐级遍历路径组件，在读取前校验已打开文件描述符的解析路径（工作区外的读取同样如此），并直接将经过校验的字节送入 PDF/OCR 提取流程而不再按文件名重新打开。但它仍然无法阻止工作区受限打开范围之外或沙箱 shell 命令中指向被拒绝文件的硬链接、已经复制进工作区的机密、间接读取（`ssh-agent`、`security find-generic-password`、`aws sts …`）、`danger-full-access` 下 shell 命令的读取、MCP 服务器或其他未被包裹的子进程的读取，也无法阻止对*已经被*读取的内容的外泄。真正起作用的仍应是最小权限的凭据和短期令牌。
 
-- `permissions.toml`(同级文件，可选)：与 `config.toml` 相邻加载的类型化权限规则记录，例如 `~/.codewhale/permissions.toml`。这个活动用户文件是今天唯一的权限规则来源；项目配置覆盖不加载项目本地的 `permissions.toml`。规则的 `workspace` 可选字段是它的仓库作用域，不是第二个来源。手工编写的 `[[rules]]` 条目接受 `tool`、可选 `command` 或 `path`、可选绝对 `workspace`、可选 `command_exact = true` 和可选 `action = "deny" | "ask" | "allow"`；省略 `action` 默认 `"ask"`。`workspace` 把规则限制到该仓库，而 `command_exact = true` 把命令规则从历史的 arity 感知前缀匹配改为完整命令匹配。`deny` 在基于模式的审批处理之前阻止匹配调用，`allow` 跳过匹配调用的审批，`ask` 只在可以提示的模式中强制审批。在 Auto-Review 中，宽泛的带类型 `allow` 规则（不带 `command` 的 `exec_shell`/`bash`、`*`/`python*`/`npm run *` 等通配命令、`python`/`node`/`npm run`/`cargo run` 等脚本运行器前缀、`agent`/`subagent`/`spawn_agent`、`*`，以及不带 `path` 的写文件/编辑/补丁规则）会在不修改 `permissions.toml` 的情况下暂停，并在离开 Auto-Review 时自动恢复；进入 Auto-Review 且存在被暂停的宽泛允许规则时会显示一行提示。窄范围带类型 `allow`（所有静态展开片段均无包装或标志参数的 `exec_shell`/`bash` 命令，或非智能体/非插件且文件工具带显式 `path` 的精确工具规则）在未命中安全底线、软规则、钩子/插件拦截或 `auto_review.review_all_shell` 时跳过 Auto-Review 审查模型。在 TUI 自动批准路径之外，`approval_policy = "never"` 下匹配的 `ask` 规则被拒绝，因为没有提示可显示。在 Full Access / 自动批准会话中，`ask` 规则不会将会话降级为提示或阻断；显式 `deny` 规则仍按当前执行策略逻辑阻断。
+- `permissions.toml`(同级文件，可选)：与 `config.toml` 相邻加载的类型化权限规则记录，例如 `~/.coding-assistant/permissions.toml`。这个活动用户文件是今天唯一的权限规则来源；项目配置覆盖不加载项目本地的 `permissions.toml`。规则的 `workspace` 可选字段是它的仓库作用域，不是第二个来源。手工编写的 `[[rules]]` 条目接受 `tool`、可选 `command` 或 `path`、可选绝对 `workspace`、可选 `command_exact = true` 和可选 `action = "deny" | "ask" | "allow"`；省略 `action` 默认 `"ask"`。`workspace` 把规则限制到该仓库，而 `command_exact = true` 把命令规则从历史的 arity 感知前缀匹配改为完整命令匹配。`deny` 在基于模式的审批处理之前阻止匹配调用，`allow` 跳过匹配调用的审批，`ask` 只在可以提示的模式中强制审批。在 Auto-Review 中，宽泛的带类型 `allow` 规则（不带 `command` 的 `exec_shell`/`bash`、`*`/`python*`/`npm run *` 等通配命令、`python`/`node`/`npm run`/`cargo run` 等脚本运行器前缀、`agent`/`subagent`/`spawn_agent`、`*`，以及不带 `path` 的写文件/编辑/补丁规则）会在不修改 `permissions.toml` 的情况下暂停，并在离开 Auto-Review 时自动恢复；进入 Auto-Review 且存在被暂停的宽泛允许规则时会显示一行提示。窄范围带类型 `allow`（所有静态展开片段均无包装或标志参数的 `exec_shell`/`bash` 命令，或非智能体/非插件且文件工具带显式 `path` 的精确工具规则）在未命中安全底线、软规则、钩子/插件拦截或 `auto_review.review_all_shell` 时跳过 Auto-Review 审查模型。在 TUI 自动批准路径之外，`approval_policy = "never"` 下匹配的 `ask` 规则被拒绝，因为没有提示可显示。在 Full Access / 自动批准会话中，`ask` 规则不会将会话降级为提示或阻断；显式 `deny` 规则仍按当前执行策略逻辑阻断。
 
   命令 `deny` 规则按静态解析的命令行（包括常见的 shell、包装器与启动器调用）进行匹配，当命令词只能在运行时确定时会失效保护（fail closed）。它们不覆盖脚本文件、内联解释器代码（如 `python -c`、`perl -e`）、重命名的二进制文件、具有相同效果的替代命令，也不覆盖远程主机或容器镜像内部超出本地命令行拼写范围的执行。请将执行沙箱作为真正的隔离控制边界。
 
@@ -1351,7 +1351,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
   这个编辑器刻意不创建或重写规则、不持久化审批卡片的拒绝选择、不展开 glob、不创建宽泛的目录/递归规则。需要时手工编写那些受支持的确切/前缀记录。
 
-- `[[hotbar]]`（表数组，可选）：TUI 热栏的用户自有 1-8 槽位绑定。每个条目有 `slot`、`action` 和可选的 `label`。热栏默认隐藏（#3807）：省略 `hotbar` 和设置 `hotbar = []` 都表示没有热栏。`/hotbar on` 会把八个默认槽位（`slash.workflow`、`slash.goal`、`slash.auto`、`mode.plan`、`mode.agent`、`mode.operate`、`palette.open`、`sidebar.toggle`）写成显式的 `[[hotbar]]` 表。存在一个或多个 `[[hotbar]]` 表时，该列表就是整个热栏；缺失的槽位保持为空。`1..=8` 之外的无效槽位会带警告被跳过，重复的槽位采用后面的条目，未知的动作 ID 会被保留，这样 UI 能显示禁用/未知的单元格，而不是悄悄删除用户配置。受信任的用户配置、profiles 和受管配置会替换整个列表；项目覆盖不能改变热栏绑定。持久化热栏绑定的 Setup 或向导流程，会把同样的 schema 写入解析出的 `~/.codewhale/config.toml` 路径，只有当旧的 `~/.deepseek/config.toml` 回退文件已经是活动配置时才保留它。
+- `[[hotbar]]`（表数组，可选）：TUI 热栏的用户自有 1-8 槽位绑定。每个条目有 `slot`、`action` 和可选的 `label`。热栏默认隐藏（#3807）：省略 `hotbar` 和设置 `hotbar = []` 都表示没有热栏。`/hotbar on` 会把八个默认槽位（`slash.workflow`、`slash.goal`、`slash.auto`、`mode.plan`、`mode.agent`、`mode.operate`、`palette.open`、`sidebar.toggle`）写成显式的 `[[hotbar]]` 表。存在一个或多个 `[[hotbar]]` 表时，该列表就是整个热栏；缺失的槽位保持为空。`1..=8` 之外的无效槽位会带警告被跳过，重复的槽位采用后面的条目，未知的动作 ID 会被保留，这样 UI 能显示禁用/未知的单元格，而不是悄悄删除用户配置。受信任的用户配置、profiles 和受管配置会替换整个列表；项目覆盖不能改变热栏绑定。持久化热栏绑定的 Setup 或向导流程，会把同样的 schema 写入解析出的 `~/.coding-assistant/config.toml` 路径，只有当旧的 `~/.deepseek/config.toml` 回退文件已经是活动配置时才保留它。
 
   ```toml
   [[hotbar]]
@@ -1364,7 +1364,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
   action = "session.compact"
   ```
 
-- `[auto_review]`(表，可选)：工具调用审查策略——确定性底线加模型守卫层。这一层位于现有权限姿态之上；它可以拦住或阻断工具调用，但不是自动推送、自动合并或托管审查服务。`auto_review.reviewer_model`(字符串，可选，亦可通过 `/config auto_review.reviewer_model <model|default> [--save]` 设置)指定守卫模型，必须留在当前会话的提供商路由内；未设置时会为主要提供商路由自动选择有能力的目录模型或回退到当前会话模型，从不跨越提供商或账号。`auto_review.environment`（字符串数组，可选，仅限用户与受管配置）记录受信任的环境范围说明（例如受信任的仓库远端、账号、主机或存储桶），在守卫审查推送与出站网络请求时作为 `environment` 字段传入上下文；条目不能为空白且不能包含控制字符，项目级 `.codewhale/config.toml` 不能设置或修改 `[auto_review]` 或 `auto_review.environment`（遇到项目级 `[auto_review]` 表会带警告忽略）。评估顺序为：先检查阻断规则，然后是内置安全底线，再是 Auto-Review 命名软规则（`force-push`、`git-tag`、`deploy-branch`、`git-discard`、`infra-destroy`、`ci-or-pr-bypass`、`print-credentials`、`secret-commit`、`deploy-wrapper`）和受保护指令文件修改，最后才检查允许规则。在 Ask 与 Accept Edits 中，安全拦阻打开审批，会话授权或 allow 规则都无法应答它；在 Auto-Review 或非交互 `never` 档位中，它作为硬阻断失败关闭。Full Access 跳过内置底线。在 Auto-Review 下，包发布与发行版发布（如 `npm publish`、`cargo publish`、`gh release` 及发布工具）、破坏性的后台/无头工作、检测到的凭据上传与隐藏 Unicode 仍由内置安全底线硬阻断；仓库远端 `git push` 在 `owner_present` 为真的交互回合交由守卫结合你的请求和 `auto_review.environment` 审查，在无人值守回合（`!owner_present`）由安全底线硬阻断。命名软规则在 `allow` 规则之前对常见的 git/shell/部署形态保持拦截，并在阻断原因与回执中写出规则名称，需要用户对当前动作提出具体请求才能放行。在 Full Access 之外，安全检查还会在每个档位拒绝含有隐藏 Unicode 字符（双向控制符、零宽及其他不可见字符、标签字符、孤立变体选择符及 shell 输入中 ASCII 控制键之外的终端控制字符）的 shell 命令或 shell 输入，并写出码位与位置。
+- `[auto_review]`(表，可选)：工具调用审查策略——确定性底线加模型守卫层。这一层位于现有权限姿态之上；它可以拦住或阻断工具调用，但不是自动推送、自动合并或托管审查服务。`auto_review.reviewer_model`(字符串，可选，亦可通过 `/config auto_review.reviewer_model <model|default> [--save]` 设置)指定守卫模型，必须留在当前会话的提供商路由内；未设置时会为主要提供商路由自动选择有能力的目录模型或回退到当前会话模型，从不跨越提供商或账号。`auto_review.environment`（字符串数组，可选，仅限用户与受管配置）记录受信任的环境范围说明（例如受信任的仓库远端、账号、主机或存储桶），在守卫审查推送与出站网络请求时作为 `environment` 字段传入上下文；条目不能为空白且不能包含控制字符，项目级 `.coding-assistant/config.toml` 不能设置或修改 `[auto_review]` 或 `auto_review.environment`（遇到项目级 `[auto_review]` 表会带警告忽略）。评估顺序为：先检查阻断规则，然后是内置安全底线，再是 Auto-Review 命名软规则（`force-push`、`git-tag`、`deploy-branch`、`git-discard`、`infra-destroy`、`ci-or-pr-bypass`、`print-credentials`、`secret-commit`、`deploy-wrapper`）和受保护指令文件修改，最后才检查允许规则。在 Ask 与 Accept Edits 中，安全拦阻打开审批，会话授权或 allow 规则都无法应答它；在 Auto-Review 或非交互 `never` 档位中，它作为硬阻断失败关闭。Full Access 跳过内置底线。在 Auto-Review 下，包发布与发行版发布（如 `npm publish`、`cargo publish`、`gh release` 及发布工具）、破坏性的后台/无头工作、检测到的凭据上传与隐藏 Unicode 仍由内置安全底线硬阻断；仓库远端 `git push` 在 `owner_present` 为真的交互回合交由守卫结合你的请求和 `auto_review.environment` 审查，在无人值守回合（`!owner_present`）由安全底线硬阻断。命名软规则在 `allow` 规则之前对常见的 git/shell/部署形态保持拦截，并在阻断原因与回执中写出规则名称，需要用户对当前动作提出具体请求才能放行。在 Full Access 之外，安全检查还会在每个档位拒绝含有隐藏 Unicode 字符（双向控制符、零宽及其他不可见字符、标签字符、孤立变体选择符及 shell 输入中 ASCII 控制键之外的终端控制字符）的 shell 命令或 shell 输入，并写出码位与位置。
 
   ```toml
   [auto_review]
@@ -1385,7 +1385,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
   reason = "Release and publish actions require maintainer review."
   ```
 
-  规则匹配器是精确 `tool` 和/或 `action_kind`。至少需要一个匹配器。`action_kind` 接受六个决策相关种类 `read`、`write`、`shell`、`external`、`publish` 和 `destructive`。无效名称让配置验证失败，而不是静默扩大到另一个策略类。在 Auto-Review 中，宽泛的 `[[auto_review.allow]]` 规则——即 `action_kind` 归一化为 `shell`、`external`、`write`、`destructive` 或 `publish`（且未指定非 shell/非智能体工具），或 `tool` 匹配 `exec_shell`、`bash`、`agent`、`*`——会被带警告忽略，仅保留具体的非 shell/非智能体工具允许规则。设置 `auto_review.review_all_shell = true`（仅限用户与受管配置，项目级 `.codewhale/config.toml` 会忽略）可在底线、阻断、命名软规则与插件拦截之后，将每一条 shell 命令（包括普通只读命令与窄带类型允许命令）送往 Auto-Review 审查模型。在阻断规则中，旧名称保持保守兼容别名：`network`、`git`、`mcp_action`、`browser` 和 `unknown` 映射到 `external`；`secret` 映射到 `destructive`；`mcp_read` 映射到 `read`。允许规则中退役的窄种类验证失败，而不是扩大到更宽类别。退役的 `text_contains` 匹配器同样验证失败，而不是静默扩大旧的意图依赖规则。Auto-Review 中的回退拦阻升级为一次 64 KiB 预算内的无状态守卫请求，作为不受信任证据的独立 JSON 字段传入：由 Rust 记录的交互式用户输入(`person_messages`，最新在前)、已批准计划(`approved_plan`)、本回合此前经脱敏的非只读动作(`recent_actions`)、会话启动时固定的用户级与仓库级指令(附哈希，回合途中不重读)、确定性观察以及确切被拦调用(保留 `description`)。工具输出、助手文本、附加 `@` 文件内容、技能正文与非所有者/自动生成的提示均排除在 `person_messages` 之外。高或严重风险即使模型说允许也不能自动运行；过大的当前请求或确切调用直接返回不可用并失败关闭而不是截断。只做一次审查请求；不完整或格式错误的输出、超时、取消、提供商失败或空理由都失败关闭。确定性底线从不被模型审查，无头适配器使用仅确定性层级。固定的 Codex、Kimi 和 DeepSeek 源边界从[权限姿态](MODES.md#权限姿态)链接。审查结果发出 `tool.auto_review` 审计事件(`gate = "guardian"`，并记录 `reviewer_model`)，对话记录回执也会显示解析出的审查模型。
+  规则匹配器是精确 `tool` 和/或 `action_kind`。至少需要一个匹配器。`action_kind` 接受六个决策相关种类 `read`、`write`、`shell`、`external`、`publish` 和 `destructive`。无效名称让配置验证失败，而不是静默扩大到另一个策略类。在 Auto-Review 中，宽泛的 `[[auto_review.allow]]` 规则——即 `action_kind` 归一化为 `shell`、`external`、`write`、`destructive` 或 `publish`（且未指定非 shell/非智能体工具），或 `tool` 匹配 `exec_shell`、`bash`、`agent`、`*`——会被带警告忽略，仅保留具体的非 shell/非智能体工具允许规则。设置 `auto_review.review_all_shell = true`（仅限用户与受管配置，项目级 `.coding-assistant/config.toml` 会忽略）可在底线、阻断、命名软规则与插件拦截之后，将每一条 shell 命令（包括普通只读命令与窄带类型允许命令）送往 Auto-Review 审查模型。在阻断规则中，旧名称保持保守兼容别名：`network`、`git`、`mcp_action`、`browser` 和 `unknown` 映射到 `external`；`secret` 映射到 `destructive`；`mcp_read` 映射到 `read`。允许规则中退役的窄种类验证失败，而不是扩大到更宽类别。退役的 `text_contains` 匹配器同样验证失败，而不是静默扩大旧的意图依赖规则。Auto-Review 中的回退拦阻升级为一次 64 KiB 预算内的无状态守卫请求，作为不受信任证据的独立 JSON 字段传入：由 Rust 记录的交互式用户输入(`person_messages`，最新在前)、已批准计划(`approved_plan`)、本回合此前经脱敏的非只读动作(`recent_actions`)、会话启动时固定的用户级与仓库级指令(附哈希，回合途中不重读)、确定性观察以及确切被拦调用(保留 `description`)。工具输出、助手文本、附加 `@` 文件内容、技能正文与非所有者/自动生成的提示均排除在 `person_messages` 之外。高或严重风险即使模型说允许也不能自动运行；过大的当前请求或确切调用直接返回不可用并失败关闭而不是截断。只做一次审查请求；不完整或格式错误的输出、超时、取消、提供商失败或空理由都失败关闭。确定性底线从不被模型审查，无头适配器使用仅确定性层级。固定的 Codex、Kimi 和 DeepSeek 源边界从[权限姿态](MODES.md#权限姿态)链接。审查结果发出 `tool.auto_review` 审计事件(`gate = "guardian"`，并记录 `reviewer_model`)，对话记录回执也会显示解析出的审查模型。
 
   Auto-Review 决策在启用工具审计日志时发出 `tool.auto_review` 审计事件，`gate = "deterministic"`。未来的 PreToolUse/PostToolUse hooks 可以在这层周围添加观察者输入，但配置的 Auto-Review 策略在工具调用被允许继续之前评估。
   在受管配置的 `[auto_review]` 下设置 `disabled = true` 可关闭 Auto-Review：`Shift+Tab` 会跳过 Auto-Review，且 `--permission-mode auto-review`、`/auto` 和 `approval_policy = "auto"` 都会被拒绝。受管 `[auto_review]` 表会整体替换用户的 `[auto_review]` 表，而不是逐键合并。
@@ -1424,30 +1424,30 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
   `/config subagents status` 打印全局值和活动提供商的解析 profile，这样限流调整在 TUI 中可见。`[subagents.models]` 接受小写的 Fleet 角色键，如 `worker`、`scout`、`planner`、`reviewer`、`builder` 和 `verifier`；旧类型键在 v0.9.x 期间仍被接受。值在派生时对照活动提供商验证；直接 DeepSeek 需要 DeepSeek ID，而 OpenAI 兼容/自定义提供商路由把显式模型 ID 透传给该提供商。要把子智能体路由到不同于父会话的提供商，保存带显式 `provider` 和 `model` 字段的 Fleet/AgentProfile(包括 `lm-studio` 这样的用户命名自定义提供商)，并调用 `agent(profile: "...")`；见 [SUBAGENTS.md](SUBAGENTS.md)。
 
-- `skills_dir`(字符串，可选)：默认 `~/.codewhale/skills`(每个技能是包含 `SKILL.md` 的目录)。工作区获得信任后，项目技能优先于全局技能，其中 `.codewhale/skills` 优先于 `.agents/skills` 等兼容目录。顶层 `./skills` 需要显式设置 `[skills] flat_workspace_root = true` 或 `skills_dir` 才会加载。运行时还发现全局 agentskills.io 兼容的 `~/.agents/skills` 和更广的 Claude 生态系统 `~/.claude/skills`。在默认捆绑策略且未设置 `skills_dir` 时，首次启动在 `skills/.system/` 中安装六个入门技能。工作流和办公文档技能可从市场选装。只有 CodeWhale 自有的根(`<workspace>/.codewhale/skills` 和 `~/.codewhale/skills`)是可写安装/导入目标；兼容 harness 根保持只读。裸 `/skills` 打开 Plugins → Skills(仅自有，零网络)；`/skills manage` 打开技能管理器。管理器、审计状态、来源标记和变更规则见 [SKILLS.md](SKILLS.md)，可移植 `SKILL.md` 包与 Claude Code 插件运行时之间的受支持边界见 [CLAUDE_PLUGIN_COMPAT.md](CLAUDE_PLUGIN_COMPAT.md)。
+- `skills_dir`(字符串，可选)：默认 `~/.coding-assistant/skills`(每个技能是包含 `SKILL.md` 的目录)。工作区获得信任后，项目技能优先于全局技能，其中 `.coding-assistant/skills` 优先于 `.agents/skills` 等兼容目录。顶层 `./skills` 需要显式设置 `[skills] flat_workspace_root = true` 或 `skills_dir` 才会加载。运行时还发现全局 agentskills.io 兼容的 `~/.agents/skills` 和更广的 Claude 生态系统 `~/.claude/skills`。在默认捆绑策略且未设置 `skills_dir` 时，首次启动在 `skills/.system/` 中安装六个入门技能。工作流和办公文档技能可从市场选装。只有 Coding Assistant 自有的根(`<workspace>/.coding-assistant/skills` 和 `~/.coding-assistant/skills`)是可写安装/导入目标；兼容 harness 根保持只读。裸 `/skills` 打开 Plugins → Skills(仅自有，零网络)；`/skills manage` 打开技能管理器。管理器、审计状态、来源标记和变更规则见 [SKILLS.md](SKILLS.md)，可移植 `SKILL.md` 包与 Claude Code 插件运行时之间的受支持边界见 [CLAUDE_PLUGIN_COMPAT.md](CLAUDE_PLUGIN_COMPAT.md)。
 
-- `[skills.bundled].install`（默认 `"auto"`，另可设 `"all"` 或 `"none"`）：独立控制捆绑安装。`auto` 保留删除即退出规则，设置 `skills_dir` 时停止安装；`all` 补装已启用的缺失技能，只写入 `$CODEWHALE_HOME/skills/.system`（通常为 `~/.codewhale/skills/.system`），不受发现目录覆盖影响；`none` 不写文件或版本标记。修改版和托管正文始终保留。 六个入门技能共用一个内容指纹。
+- `[skills.bundled].install`（默认 `"auto"`，另可设 `"all"` 或 `"none"`）：独立控制捆绑安装。`auto` 保留删除即退出规则，设置 `skills_dir` 时停止安装；`all` 补装已启用的缺失技能，只写入 `$CODING_ASSISTANT_HOME/skills/.system`（通常为 `~/.coding-assistant/skills/.system`），不受发现目录覆盖影响；`none` 不写文件或版本标记。修改版和托管正文始终保留。 六个入门技能共用一个内容指纹。
 - `[skills.bundled].selected` / `disabled` / `explicit_only`（名称数组，默认 `[]`）：空选择列表启用整个安装包，非空列表限制安装和发现。禁用优先，并允许低优先级目录的同名副本生效。显式调用保留用户调用，移除模型索引及模型加载权限。别名沿用规范名称策略；仅影响全局自有目录中可识别的发行副本，不删除文件。配置档逐字段合并，显式空列表清空继承值。`doctor` 报告未知及忽略条目，`/skills inspect` 显示路径和原因。详见 [SKILLS.md](SKILLS.md#捆绑技能)。
-- `[skills].listing_max_description_chars`（整数，默认 `120`，范围 `1..=40000`）：用于每会话一次的 `<codewhale:runtime_event kind="skills_context">` 技能目录（以及 `/context` 和 `doctor --context-json` 预览）、`/skills inspect` 的描述长度提示，以及 `load_skill` 列表中的描述长度。`[skills]` 中的未知键会被拒绝。
-- `[skills].listing_budget_fraction`（有限数值，默认 `0.002`，大于 `0` 且不大于 `1`）：有界三层 `<codewhale:runtime_event kind="skills_context">` 技能列表占路由上下文窗口的比例，按每 token 四个字符估算，并限制在 `2400..=40000` 字符。已安装的技能（受信任的项目根、`~/.codewhale/skills`、带描述的已启用插件以及兼容根，但排除 `/.cursor/` 和 `/.claude/` 下的 Cursor/Claude 厂商默认技能）会在父会话开始时通过该历史消息呈现一次——保持静态系统提示缓存稳定并在 `/compact` 后自动重新注入——而子智能体仍通过 [`load_skill`](SKILLS.md#配置项) 按需加载技能。配置档中的字段分别覆盖继承值。
+- `[skills].listing_max_description_chars`（整数，默认 `120`，范围 `1..=40000`）：用于每会话一次的 `<coding-assistant:runtime_event kind="skills_context">` 技能目录（以及 `/context` 和 `doctor --context-json` 预览）、`/skills inspect` 的描述长度提示，以及 `load_skill` 列表中的描述长度。`[skills]` 中的未知键会被拒绝。
+- `[skills].listing_budget_fraction`（有限数值，默认 `0.002`，大于 `0` 且不大于 `1`）：有界三层 `<coding-assistant:runtime_event kind="skills_context">` 技能列表占路由上下文窗口的比例，按每 token 四个字符估算，并限制在 `2400..=40000` 字符。已安装的技能（受信任的项目根、`~/.coding-assistant/skills`、带描述的已启用插件以及兼容根，但排除 `/.cursor/` 和 `/.claude/` 下的 Cursor/Claude 厂商默认技能）会在父会话开始时通过该历史消息呈现一次——保持静态系统提示缓存稳定并在 `/compact` 后自动重新注入——而子智能体仍通过 [`load_skill`](SKILLS.md#配置项) 按需加载技能。配置档中的字段分别覆盖继承值。
 - `[skills].always_load`（技能名称数组，默认 `[]`）：在会话开始时将所列技能的完整正文预加载到会话的 `skills_context` 消息中（与 `[tools] always_load` 对应）。若技能不可用或不允许模型加载，会发出状态警告，回合继续。用户的同名覆盖版本遵循自身的调用策略。预加载正文限制为单个技能 64 KiB、总计 128 KiB，超限时截断并给出警告。
 - 技能可以在 `agents/openai.yaml` 中按名称声明工具及 MCP 依赖。用户显式提及时，可以在遵守当前回合工具限制的前提下启动已启用、已批准的延迟加载服务器。
-- `[skills].scan_codewhale_only`(bool，默认 `false`)：为 `true` 时，会话技能发现忽略跨工具根，如 `.claude/skills`、`.opencode/skills`、`.cursor/skills` 和 `~/.agents/skills`。Codewhale 仍扫描 `<workspace>/.codewhale/skills`、`~/.codewhale/skills` 和任何显式 `skills_dir` 覆盖。技能管理器仍可独立于这个运行时旋钮切换本地兼容审计扫描——见 [SKILLS.md](SKILLS.md)。
+- `[skills].scan_coding_assistant_only`(bool，默认 `false`)：为 `true` 时，会话技能发现忽略跨工具根，如 `.claude/skills`、`.opencode/skills`、`.cursor/skills` 和 `~/.agents/skills`。Coding Assistant 仍扫描 `<workspace>/.coding-assistant/skills`、`~/.coding-assistant/skills` 和任何显式 `skills_dir` 覆盖。技能管理器仍可独立于这个运行时旋钮切换本地兼容审计扫描——见 [SKILLS.md](SKILLS.md)。
 
 - `[skills].registry_url` / `[skills].max_install_size_bytes`(可选)：`/skills --remote`、`/skills suggest <task>`、`/skills sync` 和 `/skill install|update` 使用。默认管理器打开路径不联系 registry。
 
 - `[verifier].enabled`(bool，默认 `false`)：该运行时触发点激活后启用自动的"已完成"声明验证器预览。`false` 时手动 `run_verifiers` 工具仍可用。
 
-- `mcp_config_path`(字符串，可选)：默认 `~/.codewhale/mcp.json`，Codewhale 路径缺失时旧 `~/.deepseek/mcp.json` 回退。自定义路径必须绝对；相对值回退到用户全局路径，这样改变启动目录不能静默改变 MCP 池。它在 `/config` 中可见，可从 TUI 更改。新路径被 `/mcp` 立即使用，但重建模型可见的 MCP 工具池需要重启 TUI。
+- `mcp_config_path`(字符串，可选)：默认 `~/.coding-assistant/mcp.json`，Coding Assistant 路径缺失时旧 `~/.deepseek/mcp.json` 回退。自定义路径必须绝对；相对值回退到用户全局路径，这样改变启动目录不能静默改变 MCP 池。它在 `/config` 中可见，可从 TUI 更改。新路径被 `/mcp` 立即使用，但重建模型可见的 MCP 工具池需要重启 TUI。
 
 - `[memory].enabled`(bool，可选)：默认 `false`。为 `true` 时，TUI 把用户记忆文件加载进 `<user_memory>` 提示块，在输入框启用 `# foo` 快速捕获，浮现 `/memory` 斜杠命令，并注册 `remember` 工具。同一开关可通过 `DEEPSEEK_MEMORY=on` 使用。
 
-- `memory_path`(字符串，可选)：锚定原生记忆存储。配置的文件名**不是**被写入的文件。在 Native 后端(唯一后端)下，存储被重新根到 `<parent-of-memory_path>/memory/global/MEMORY.md`——所以默认 `~/.codewhale/memory.md` 产生 `~/.codewhale/memory/global/MEMORY.md`(加工作区作用域文件和可重建的 SQLite FTS5 索引)。完整功能面见 [`MEMORY.md`](./MEMORY.md)(`# foo` 输入框前缀、`/memory` 斜杠命令、`remember` 工具、选择加入开关)。
+- `memory_path`(字符串，可选)：锚定原生记忆存储。配置的文件名**不是**被写入的文件。在 Native 后端(唯一后端)下，存储被重新根到 `<parent-of-memory_path>/memory/global/MEMORY.md`——所以默认 `~/.coding-assistant/memory.md` 产生 `~/.coding-assistant/memory/global/MEMORY.md`(加工作区作用域文件和可重建的 SQLite FTS5 索引)。完整功能面见 [`MEMORY.md`](./MEMORY.md)(`# foo` 输入框前缀、`/memory` 斜杠命令、`remember` 工具、选择加入开关)。
 
 - `snapshots.*`(可选)：用于文件回滚的 side-git 工作区快照：
   - `[snapshots].enabled`(bool，默认 `true`)
   - `[snapshots].max_age_days`(int，默认 `7`)
-  - 快照位于 `~/.codewhale/snapshots/<project_hash>/<worktree_hash>/.git`，旧 `~/.deepseek/snapshots/...` 仅在旧状态存在时回退，从不使用工作区自己的 `.git` 目录
+  - 快照位于 `~/.coding-assistant/snapshots/<project_hash>/<worktree_hash>/.git`，旧 `~/.deepseek/snapshots/...` 仅在旧状态存在时回退，从不使用工作区自己的 `.git` 目录
 
 - `context.*`(可选):
   - `[context].project_pack`(bool，默认 `false`)：在稳定提示前缀中包含确定性的项目上下文包(大型美化打印的目录列表)(#4781)。对弱工具调用模型有用；模型可以用一次 `File` 调用重建同样信息。
@@ -1471,7 +1471,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
   `[retry]` 安排客户端内部的 HTTP 请求重试。每次实际发出的流式请求都有独立的 `stream.open_timeout_secs` 响应头等待时间；提供商退避和 `Retry-After` 等待发生在请求之间。推理自动重试只允许普通限流，或有类型证据证明请求尚未发出时的瞬时连接故障。只有后一种故障可以切换一次 HTTP/1.1；响应头停滞不能切换 HTTP/1.1。两种推理客户端都禁止自动重定向和 reqwest 协议重试。明确的套餐周期用量耗尽会作为配额错误终止。服务器错误或在产生任何输出后中断的流会保留未知用量并停止，不会自动重新发起推理。在任何输出流式返回之前，有两个有界例外可重试：流式请求在 `stream.open_timeout_secs` 内没有收到响应头时，回合会重新发送该请求 `stream.open_retries` 次（默认一次），并在对话记录中显示一行 `Retry attempt: stream-open-timeout`；在产生输出前发生传输失败，或在 `[DONE]`/`finish_reason` 之前流关闭且结果不明时，回合会按 `stream.unknown_outcome_retries` 次（默认 `0` 禁用，需显式开启，最大 `3`）重新发送请求，并显示一行 `Retry attempt: stream-unknown-outcome`。任何部分输出都不会重放，`QuotaExhausted`、认证 `4xx` 以及计费/订阅/额度错误仍保持终止。提供商可能已经处理并计费了先前结果不明的请求，因此它的用量仍记录为未知。只读模型目录 GET 在实际方法入口保留有界重试。下面的 `[stream]` 键限制安全的发出前恢复和流读取；旧的 `tui.stream_max_*` 键仍作为配置回退。
 
-- `[notifications]`：通知的投递、注意力、类别和声音共用同一套策略。`quiet = true`、`method = "off"`、`condition = "never"` 以及被禁用的类别，会同时抑制横幅和 Codewhale 所选的声音。
+- `[notifications]`：通知的投递、注意力、类别和声音共用同一套策略。`quiet = true`、`method = "off"`、`condition = "never"` 以及被禁用的类别，会同时抑制横幅和 Coding Assistant 所选的声音。
 - `notifications.method`：`auto`（默认）、`osc9`、`kitty`、`ghostty`、`bel`、`off`。
 - `notifications.condition`：`unfocused`（默认）、`always`、`never`。省略时，旧的 `tui.notification_condition` 仍是回退。`always` 还会绕过时长阈值；`unfocused` 要求已离开两秒。
 - `notifications.threshold_secs`：非负整数，默认 `30`。
@@ -1503,11 +1503,11 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 - `tui.stream_max_errors`（int，可选，默认 `5`）：为配置兼容保留；`0` 使用默认值，正值钳制到 `1..=50`。无论该值是多少，Core 都会在第一个结果不明的读取错误或错误帧处结束流。
 
-- `tui.stream_open_timeout_secs`（int，可选，默认 `180`）：等待流式请求响应头的时间（含连接建立）。响应头停滞时会重新发送 `stream.open_retries` 次（默认一次，不会改用 HTTP/1.1），之后以结果未知结束。省略或为 `0` 时回退到 `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`，再回退到默认值；值钳制到 `5..=600`。
+- `tui.stream_open_timeout_secs`（int，可选，默认 `180`）：等待流式请求响应头的时间（含连接建立）。响应头停滞时会重新发送 `stream.open_retries` 次（默认一次，不会改用 HTTP/1.1），之后以结果未知结束。省略或为 `0` 时回退到 `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`，再回退到默认值；值钳制到 `5..=600`。
 
 - `tui.connect_timeout_secs`（int，可选，默认 `30`）：模型 HTTP 客户端的 TCP/TLS 连接超时。省略或为 `0` 使用默认值；值钳制到 `1..=300`。
 
-- `tui.force_http1`（bool，可选，默认 `false`）：将模型 HTTP 客户端固定为 HTTP/1.1，适用于无法正确处理长期 HTTP/2 流的提供商边缘服务或代理服务器。`CODEWHALE_FORCE_HTTP1=1` 的作用相同；任一项启用即可固定协议。
+- `tui.force_http1`（bool，可选，默认 `false`）：将模型 HTTP 客户端固定为 HTTP/1.1，适用于无法正确处理长期 HTTP/2 流的提供商边缘服务或代理服务器。`CODING_ASSISTANT_FORCE_HTTP1=1` 的作用相同；任一项启用即可固定协议。
 
 - `tui.stream_max_content_mb`（int，可选，默认 `10`）和 `tui.stream_max_duration_secs`（int，可选，默认 `1800`）：单条流累计内容与墙钟时长的逐步上限。`0` 选择默认值；值分别钳制到 `1..=512` MB 和 `10..=86400` 秒。
 
@@ -1520,16 +1520,16 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 ### 流与传输设置
 
 `[stream]` 是模型流策略及其 HTTP 客户端的规范配置表。
-`codewhale config dump` 和 `codewhale config get stream` 显示运行时解析后的有效值，
+`coding-assistant config dump` 和 `coding-assistant config get stream` 显示运行时解析后的有效值，
 包括环境变量回退及范围限制；查看不会把默认值写入文件。例如：
-`codewhale config set stream.open_timeout_secs 120`、
-`codewhale config unset stream.open_timeout_secs`。只读的 `codewhale config`
+`coding-assistant config set stream.open_timeout_secs 120`、
+`coding-assistant config unset stream.open_timeout_secs`。只读的 `coding-assistant config`
 查看命令（`config get`、`config dump`、`config list`）也接受
-`--set stream.open_timeout_secs=120` 并使用同一验证器；运行时命令（`codewhale`、
+`--set stream.open_timeout_secs=120` 并使用同一验证器；运行时命令（`coding-assistant`、
 `exec`、`doctor`）只接受运行时 `--set` 键（`provider`、`model`、
 `default_text_model`、`verbosity`、`approval_policy`、`sandbox_mode`、
 `telemetry`），因此单次运行的流超时覆盖请使用
-`CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`、`--profile` 或 `codewhale config set`。
+`CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`、`--profile` 或 `coding-assistant config set`。
 
 | `[stream]` 键 | 默认值 | 有效行为 | 旧 `[tui]` 回退键 |
 | --- | --- | --- | --- |
@@ -1549,10 +1549,10 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 | `http2_keep_alive_timeout_secs` | 20 | PING 确认期限；0 使用默认值，正数限制到 1–3600 秒 | 无 |
 
 每个显式规范字段都优先于旧 `[tui]` 字段，包括 `0` 与 `false`；省略规范字段则保留旧值。
-正数建连响应头等待时间优先于 `CODEWHALE_STREAM_OPEN_TIMEOUT_SECS`（再回退到
+正数建连响应头等待时间优先于 `CODING_ASSISTANT_STREAM_OPEN_TIMEOUT_SECS`（再回退到
 `DEEPSEEK_STREAM_OPEN_TIMEOUT_SECS`）；0 回退到这些变量。省略分块超时会使用
-`CODEWHALE_STREAM_IDLE_TIMEOUT_SECS`（再回退到 `DEEPSEEK_STREAM_IDLE_TIMEOUT_SECS`），
-显式 0 则使用 900。`CODEWHALE_FORCE_HTTP1`（旧名 `DEEPSEEK_FORCE_HTTP1`）
+`CODING_ASSISTANT_STREAM_IDLE_TIMEOUT_SECS`（再回退到 `DEEPSEEK_STREAM_IDLE_TIMEOUT_SECS`），
+显式 0 则使用 900。`CODING_ASSISTANT_FORCE_HTTP1`（旧名 `DEEPSEEK_FORCE_HTTP1`）
 与配置做逻辑或，所以配置 `false` 不能取消环境变量固定的 `true`。Profile 逐字段合并此表。
 
 传输设置只影响新建的模型、目录和 HTTP/1 回退客户端，不会重建活跃客户端，
@@ -1562,7 +1562,7 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 ### 工作区笔记
 
-`/note` 在当前工作区的 `.codewhale/notes.md` 管理一个简单的笔记文件(旧 `.deepseek/notes.md` 是尚不存在 `.codewhale/notes.md` 时的回退路径)。现有的 `/note <text>` 用法仍追加笔记。管理形式：
+`/note` 在当前工作区的 `.coding-assistant/notes.md` 管理一个简单的笔记文件(旧 `.deepseek/notes.md` 是尚不存在 `.coding-assistant/notes.md` 时的回退路径)。现有的 `/note <text>` 用法仍追加笔记。管理形式：
 
 | 命令 | 动作 |
 |---|---|
@@ -1583,8 +1583,8 @@ DeepSeek V4 前缀缓存让 token 标签变得重要。这些数量保持分离�
 
 ```toml
 # 只锚定存储——实际写入发生在
-# ~/.codewhale/memory/global/MEMORY.md(见 MEMORY.md)。
-memory_path = "~/.codewhale/memory.md"
+# ~/.coding-assistant/memory/global/MEMORY.md(见 MEMORY.md)。
+memory_path = "~/.coding-assistant/memory.md"
 
 [memory]
 enabled = true
@@ -1667,11 +1667,11 @@ reprompt_message = ""
 通知控制项可以在现有的 `/config` 设置视图、终端命令以及 CLI 中使用。它们写入的是同样的 `config.toml` 键。终端中的更改立即生效；加上 `--save` 才会保留。CLI 写入在下一个进程加载配置时生效。
 
 ```sh
-codewhale config set notifications.sound whale
-codewhale config set notifications.events.approval-needed false
-codewhale config set notifications.quiet true
-codewhale config get notifications
-codewhale config unset notifications.quiet
+coding-assistant config set notifications.sound whale
+coding-assistant config set notifications.events.approval-needed false
+coding-assistant config set notifications.quiet true
+coding-assistant config get notifications
+coding-assistant config unset notifications.quiet
 ```
 
 ```text
@@ -1727,7 +1727,7 @@ quiet = false
 
 #### 通知可以包含什么
 
-桌面通知是扫一眼的界面：在 macOS 上它可以出现在锁屏上，在每个平台上它对机器附近的任何人都是可见的。因此 Codewhale 是从带有固定的逐事件披露策略的类型化负载来构建通知的，而不是取手头碰巧有的文本：
+桌面通知是扫一眼的界面：在 macOS 上它可以出现在锁屏上，在每个平台上它对机器附近的任何人都是可见的。因此 Coding Assistant 是从带有固定的逐事件披露策略的类型化负载来构建通知的，而不是取手头碰巧有的文本：
 
 | 事件 | 显示 | 绝不显示 |
 |---|---|---|
@@ -1742,7 +1742,7 @@ quiet = false
 
 #### macOS：为什么横幅显示 “Script Editor”
 
-在自身不提供通知转义的 macOS 终端上——Apple Terminal、VS Code 和 JetBrains 内嵌终端、没有 `LC_TERMINAL` 的普通 tmux——`method = "auto"` 会回退到 `osascript` 的 `display notification`。该命令是代表*已打包的*宿主进程发出通知，而 `/usr/bin/osascript` 没有打包，所以 macOS 把横幅归因于 `com.apple.ScriptEditor2`。这种归属提供了 Script Editor 的图标，并拥有“系统设置 → 通知”里的条目（提醒样式、预览、勿扰）。`display notification` 没有图标参数，所以无法从通知代码里修复；这需要 Codewhale 发布真正的 `.app` 包。已在 [#4834](https://github.com/codewhale-hq/Codewhale/issues/4834) 中跟踪。在此期间，iTerm2、WezTerm、Ghostty 和 kitty 会被优先匹配，使用它们自己的通知协议，而 `method = "osc9"` / `"bel"` / `"off"` 可以显式退出 `osascript` 路径。
+在自身不提供通知转义的 macOS 终端上——Apple Terminal、VS Code 和 JetBrains 内嵌终端、没有 `LC_TERMINAL` 的普通 tmux——`method = "auto"` 会回退到 `osascript` 的 `display notification`。该命令是代表*已打包的*宿主进程发出通知，而 `/usr/bin/osascript` 没有打包，所以 macOS 把横幅归因于 `com.apple.ScriptEditor2`。这种归属提供了 Script Editor 的图标，并拥有“系统设置 → 通知”里的条目（提醒样式、预览、勿扰）。`display notification` 没有图标参数，所以无法从通知代码里修复；这需要 Coding Assistant 发布真正的 `.app` 包。已在 [#4834](https://github.com/coding-assistant-hq/CodingAssistant/issues/4834) 中跟踪。在此期间，iTerm2、WezTerm、Ghostty 和 kitty 会被优先匹配，使用它们自己的通知协议，而 `method = "osc9"` / `"bel"` / `"off"` 可以显式退出 `osascript` 路径。
 
 ## 终端中的自动化
 
@@ -1750,17 +1750,17 @@ quiet = false
 
 下一次运行的预览使用调度器的本地时区，并显示其 UTC 偏移。已启用的自动化在 **Save**（`Ctrl+S`）之后即可运行；暂停的自动化没有计划中的下一次运行。**Cancel**（`Esc`）会丢弃草稿。除非明确更改了对应的受支持字段，编辑会保留现有的权限设置、自定义调度和额外的工作区条目。
 
-调度按机器的本地时区，对照挂钟时间来计算。在春季拨快时钟的那一天里不存在的时刻会被跳过，而秋季拨回时出现两次的时刻只触发一次。Codewhale 关闭、休眠或仍在运行上一次触发期间错过的触发会被合并：下次启动时运行一次补跑，然后从下一个未来的时间点继续，绝不会重放每一个错过的时间点。当同一个自动化较早的一次运行仍在排队或运行时，新的触发绝不会开始。每次运行都会持久地记录其状态、时间和错误；需要工具审批的运行没有操作者可问，审批等待过期后就会失败。
+调度按机器的本地时区，对照挂钟时间来计算。在春季拨快时钟的那一天里不存在的时刻会被跳过，而秋季拨回时出现两次的时刻只触发一次。Coding Assistant 关闭、休眠或仍在运行上一次触发期间错过的触发会被合并：下次启动时运行一次补跑，然后从下一个未来的时间点继续，绝不会重放每一个错过的时间点。当同一个自动化较早的一次运行仍在排队或运行时，新的触发绝不会开始。每次运行都会持久地记录其状态、时间和错误；需要工具审批的运行没有操作者可问，审批等待过期后就会失败。
 
 选择一个具体模型会同时固定该模型及其确切配置的提供商，包括已命名的自定义路由。之后对活动提供商的更改不会移动该自动化的固定项。选择默认模型，以及没有提供商固定项的旧定义，则保持运行时现有的默认行为。新的自动化记录使用 schema v2，任务使用 v3，这样较旧的运行时会拒绝那些它们无法保留其提供商固定项的记录。
 
 ## 生命周期发件箱（`[lifecycle_outbox]`）
 
-生命周期发件箱（outbox）是一个选择加入的、机器可读的会话、回合和子智能体生命周期事件流。配置了路径后，Codewhale 会为每个事件向该文件追加一行 JSON——对交互式 TUI 会话*以及*无头的 `codewhale exec` 运行都是如此——这样监督者（终端复用器包装器、自动化 harness、告警设置）无需抓取屏幕，也无需安装逐个 hook 的 shell 命令，就能对发生的事情作出反应。未设置或 `path` 为空 = 该功能**关闭**，行为不变。
+生命周期发件箱（outbox）是一个选择加入的、机器可读的会话、回合和子智能体生命周期事件流。配置了路径后，Coding Assistant 会为每个事件向该文件追加一行 JSON——对交互式 TUI 会话*以及*无头的 `coding-assistant exec` 运行都是如此——这样监督者（终端复用器包装器、自动化 harness、告警设置）无需抓取屏幕，也无需安装逐个 hook 的 shell 命令，就能对发生的事情作出反应。未设置或 `path` 为空 = 该功能**关闭**，行为不变。
 
 ```toml
 [lifecycle_outbox]
-path = "~/.codewhale/notifications/outbox.jsonl" # unset/empty = OFF
+path = "~/.coding-assistant/notifications/outbox.jsonl" # unset/empty = OFF
 webhook_url = ""     # optional; POSTs events as JSON when set
 webhook_token = ""   # optional bearer token for webhook_url
 ```
@@ -1798,7 +1798,7 @@ webhook_token = ""   # optional bearer token for webhook_url
 
 ## 控制套接字（`[control_socket]`）
 
-面向受监督运行的每会话控制界面：启用该功能后，交互式 TUI 会为每个*正在运行的*会话，在 `<sessions-dir>/<session-id>/control.sock` 绑定一个 unix 域套接字（权限 `0600`；`<sessions-dir>` 与会话存储所用的目录相同，通常是 `~/.codewhale/sessions`）。该套接字会随会话的产物目录一同删除，而崩溃进程遗留的陈旧套接字会被下一次启动接管。未设置或 `enabled = false` = 该功能**关闭**（默认），行为不变。仅限 Unix；在其他平台上该键可以解析，但不会绑定任何套接字。
+面向受监督运行的每会话控制界面：启用该功能后，交互式 TUI 会为每个*正在运行的*会话，在 `<sessions-dir>/<session-id>/control.sock` 绑定一个 unix 域套接字（权限 `0600`；`<sessions-dir>` 与会话存储所用的目录相同，通常是 `~/.coding-assistant/sessions`）。该套接字会随会话的产物目录一同删除，而崩溃进程遗留的陈旧套接字会被下一次启动接管。未设置或 `enabled = false` = 该功能**关闭**（默认），行为不变。仅限 Unix；在其他平台上该键可以解析，但不会绑定任何套接字。
 
 ```toml
 [control_socket]
@@ -1821,7 +1821,7 @@ enabled = false # default: OFF
 
 ## 工具目录(Tool Catalog)
 
-Codewhale 默认加载一个小型核心原生工具目录，把不太常见的原生工具留作按需发现。`allowed_tools` 或子智能体显式工具范围中的精确（非通配符）工具名也会自动预加载。要让特定延迟工具在每个请求都加载，把它们加到 `[tools].always_load`：
+Coding Assistant 默认加载一个小型核心原生工具目录，把不太常见的原生工具留作按需发现。`allowed_tools` 或子智能体显式工具范围中的精确（非通配符）工具名也会自动预加载。要让特定延迟工具在每个请求都加载，把它们加到 `[tools].always_load`：
 
 ```toml
 [tools]
@@ -1830,7 +1830,7 @@ always_load = ["Git", "notify"]
 
 ### 脚本工具与覆盖
 
-`~/.codewhale/tools/`（或 `[tools].plugin_dir`）内以 `# name:` 头声明的脚本成为
+`~/.coding-assistant/tools/`（或 `[tools].plugin_dir`）内以 `# name:` 头声明的脚本成为
 模型可见工具，`/plugin tools` 列出它们。脚本从 stdin 读取工具 JSON 输入，
 向 stdout 写 JSON `ToolResult`，例如 `{"content":"...","success":true}`。
 
@@ -1844,7 +1844,7 @@ always_load = ["Git", "notify"]
 
 `# approval:` 支持 `suggest`（默认）或 `required`；两者都遵守会话审批设置。
 脚本不能自行批准：`approval: auto` 不再受支持，会采用默认值，并在运行时日志
-（`~/.codewhale/logs/`）及 `/plugin tools` 中说明。
+（`~/.coding-assistant/logs/`）及 `/plugin tools` 中说明。
 
 与已注册工具重名的脚本不会加载。`[tools.overrides]` 可以禁用内置工具，或以
 新名称添加 `script` / `command` 工具；不能用它们替换内置名称：
@@ -1907,14 +1907,14 @@ code_mode = true # 默认启用：由 execute_tools 组合 MCP/插件/原生调�
 
 你也可以为单次运行覆盖功能：
 
-- `codewhale --enable web_search`
-- `codewhale --disable subagents`
+- `coding-assistant --enable web_search`
+- `coding-assistant --disable subagents`
 
-用 `codewhale features list` 检查已知标志和它们的有效状态。原生 `/config` 视图还包含一个只读的**实验性(Experimental)**区，用于实验性功能开关。它显示每个标志的有效启用/禁用状态，以及该状态来自默认还是配置覆盖。在 `[features]` 或 `--enable` / `--disable` 中更改功能开关；`/config` 区是审计面，不是稳定性承诺。目标和工作流预览行可能作为保留条目出现在那里，直到那些工作流在真实门控标志后面毕业。
+用 `coding-assistant features list` 检查已知标志和它们的有效状态。原生 `/config` 视图还包含一个只读的**实验性(Experimental)**区，用于实验性功能开关。它显示每个标志的有效启用/禁用状态，以及该状态来自默认还是配置覆盖。在 `[features]` 或 `--enable` / `--disable` 中更改功能开关；`/config` 区是审计面，不是稳定性承诺。目标和工作流预览行可能作为保留条目出现在那里，直到那些工作流在真实门控标志后面毕业。
 
 ## 网页搜索提供商
 
-`web_search` 默认使用无 key 的 Firecrawl。运行时失败或耗尽无 key 配额会通过 DuckDuckGo 和 Bing 可见地降级。默认不会请求百度 HTML 搜索结果页；中国部署可以通过 `[search] provider = "baidu_html"` 显式启用无 key 的百度 HTML 搜索（或显式选择需要 API 密钥的百度、秘塔、火山引擎或受信任的 SearXNG 端点）。Codewhale 不从区域设置或模型提供商猜测地理位置。
+`web_search` 默认使用无 key 的 Firecrawl。运行时失败或耗尽无 key 配额会通过 DuckDuckGo 和 Bing 可见地降级。默认不会请求百度 HTML 搜索结果页；中国部署可以通过 `[search] provider = "baidu_html"` 显式启用无 key 的百度 HTML 搜索（或显式选择需要 API 密钥的百度、秘塔、火山引擎或受信任的 SearXNG 端点）。Coding Assistant 不从区域设置或模型提供商猜测地理位置。
 
 配置的 API 提供商先被尝试。运行时失败或空结果通过 DuckDuckGo 然后 Bing 可见地降级；结构化搜索回执记录每一步。纯汉字查询在未启用 `provider = "baidu_html"` 而从 DuckDuckGo 降级时，回执备注或错误信息会提示可以启用 `[search] provider = "baidu_html"` 或配置需要 API 密钥的搜索提供商。缺失配置和网络策略拒绝失败关闭，不把查询发送到另一个提供商。
 
@@ -1924,11 +1924,11 @@ code_mode = true # 默认启用：由 execute_tools 组合 MCP/插件/原生调�
 - `"on"`：第三方搜索直接执行，不再询问。
 - `"off"`：不联系任何第三方搜索服务；提供商原生搜索和自托管的 `base_url` 仍然可用。
 
-未设置该键但已经配置过搜索时——固定了 `provider`、设置了 `CODEWHALE_SEARCH_PROVIDER`、Tavily key、`[search] api_key` / `CODEWHALE_SEARCH_API_KEY` 或 `FIRECRAWL_API_KEY`——按 `"on"` 处理。无人值守的运行（`codewhale exec`、自动化以及其他无人作答的回合）从不弹出卡片，对它们来说 `"ask"` 按 `"on"` 处理。子智能体和 Fleet worker 也从不弹出卡片；交互会话的子智能体跟随用户的回答，在用户作答之前不联系第三方搜索服务。`"off"` 在任何地方都生效。用 `/config search.third_party ask|on|off` 修改；`ask` 会删除该键。运行中的会话在每次网页搜索前重新读取它。
+未设置该键但已经配置过搜索时——固定了 `provider`、设置了 `CODING_ASSISTANT_SEARCH_PROVIDER`、Tavily key、`[search] api_key` / `CODING_ASSISTANT_SEARCH_API_KEY` 或 `FIRECRAWL_API_KEY`——按 `"on"` 处理。无人值守的运行（`coding-assistant exec`、自动化以及其他无人作答的回合）从不弹出卡片，对它们来说 `"ask"` 按 `"on"` 处理。子智能体和 Fleet worker 也从不弹出卡片；交互会话的子智能体跟随用户的回答，在用户作答之前不联系第三方搜索服务。`"off"` 在任何地方都生效。用 `/config search.third_party ask|on|off` 修改；`ask` 会删除该键。运行中的会话在每次网页搜索前重新读取它。
 
 **提供商原生搜索。** 当路由的提供商提供自带的网页搜索工具（OpenAI、xAI、Anthropic、DeepSeek、Kimi 等）时，该搜索可以排在已配置提供商之前。它是在当前路由上的一次独立模型调用。`[search] native` 决定顺序：
 
-- 不设置（默认）：只有在没有配置搜索提供商时原生搜索才优先；通过 `[search] provider`、`CODEWHALE_SEARCH_PROVIDER` 或 Tavily key 选择的提供商优先；
+- 不设置（默认）：只有在没有配置搜索提供商时原生搜索才优先；通过 `[search] provider`、`CODING_ASSISTANT_SEARCH_PROVIDER` 或 Tavily key 选择的提供商优先；
 - `native = true`：即使固定了提供商，原生搜索也优先；
 - `native = false`：从不使用原生搜索。
 
@@ -1951,32 +1951,32 @@ code_mode = true # 默认启用：由 execute_tools 组合 MCP/插件/原生调�
 
 时效会向上取整到后端最接近的窗口（天、周、月、年），所以 `recency = 10` 会搜索最近一个月。其他后端忽略这两项，并在回执中说明。
 
-对服务 DuckDuckGo 兼容 HTML 的私有/内部搜索服务，保持 `provider = "duckduckgo"` 并设置 `base_url`；Codewhale 把 `q` 查询参数追加到该端点，并把网络策略应用到它的主机。自定义端点不回退到公共 Bing。`CODEWHALE_SEARCH_BASE_URL` 可按进程覆盖；`DEEPSEEK_SEARCH_BASE_URL` 仍作为旧别名接受。
+对服务 DuckDuckGo 兼容 HTML 的私有/内部搜索服务，保持 `provider = "duckduckgo"` 并设置 `base_url`；Coding Assistant 把 `q` 查询参数追加到该端点，并把网络策略应用到它的主机。自定义端点不回退到公共 Bing。`CODING_ASSISTANT_SEARCH_BASE_URL` 可按进程覆盖；`DEEPSEEK_SEARCH_BASE_URL` 仍作为旧别名接受。
 
-**SearXNG**([docs](https://docs.searxng.org/dev/search_api.html))使用配置实例的 JSON API。设置 `provider = "searxng"` 和 `base_url = "https://your-searxng.example"`；Codewhale 调用 `/search?q=...&format=json`。Codewhale 默认不使用公共 SearXNG 实例，因为公共实例常禁用 JSON 输出或对 API 流量限速。
+**SearXNG**([docs](https://docs.searxng.org/dev/search_api.html))使用配置实例的 JSON API。设置 `provider = "searxng"` 和 `base_url = "https://your-searxng.example"`；Coding Assistant 调用 `/search?q=...&format=json`。Coding Assistant 默认不使用公共 SearXNG 实例，因为公共实例常禁用 JSON 输出或对 API 流量限速。
 
-把它作为独立进程自托管（Docker 即可）；Codewhale 不内嵌也不管理搜索引擎本身：
+把它作为独立进程自托管（Docker 即可）；Coding Assistant 不内嵌也不管理搜索引擎本身：
 
-- 在实例上启用 JSON（`settings.yml` 的 `search.formats` 必须包含 `json`）并重启。仅 HTML 的实例会对 API 返回 HTTP 403；Codewhale 会把它作为 SearXNG 这一跳的 JSON/API 访问问题报告出来，而不是静默返回空结果。
+- 在实例上启用 JSON（`settings.yml` 的 `search.formats` 必须包含 `json`）并重启。仅 HTML 的实例会对 API 返回 HTTP 403；Coding Assistant 会把它作为 SearXNG 这一跳的 JSON/API 访问问题报告出来，而不是静默返回空结果。
 - 绑定到 loopback，或绑定到你的网络策略允许的主机和端口。实例自带引擎列表、限流器和限额。
 - 用 `[search] provider = "searxng"` 和 `base_url` 指向它（必填；根 URL 或 `/search` 端点均可）。不随任何默认实例发布，也不会自动发现实例。
-- `codewhale doctor --probe-search` 只对该 origin 发送一个传输层 `HEAD`——不带 `q=`、不带凭据、不跟随重定向、不写审计回执——所以探测通过只证明可达性和网络策略放行，不证明 JSON 已开启。
+- `coding-assistant doctor --probe-search` 只对该 origin 发送一个传输层 `HEAD`——不带 `q=`、不带凭据、不跟随重定向、不写审计回执——所以探测通过只证明可达性和网络策略放行，不证明 JSON 已开启。
 
-在假定是 Codewhale 的 bug 之前，先用直接请求确认 JSON API 本身：
+在假定是 Coding Assistant 的 bug 之前，先用直接请求确认 JSON API 本身：
 
 ```sh
-curl -sS "$BASE/search?q=codewhale&format=json" | jq '.results[0] | {title,url,score}'
+curl -sS "$BASE/search?q=coding-assistant&format=json" | jq '.results[0] | {title,url,score}'
 ```
 
-Codewhale 按 `score` 从高到低排序返回行，再对排序结果应用 `max_results`；实例未给出可用分数的行保持原始相对顺序。
+Coding Assistant 按 `score` 从高到低排序返回行，再对排序结果应用 `max_results`；实例未给出可用分数的行保持原始相对顺序。
 
-**搜索中文、日文和韩文资料。** 如果免密钥搜索找不到中文页面，可以分次尝试 `安装教程`、`安装 教程` 和 `安裝教學`。分词由搜索服务处理。Codewhale 保留原始查询，不会为拼写变体自动发送额外请求。要换用其他索引，可以把 `[search]` 中的 `provider` 设为 `"baidu"`、`"bocha"` 或 `"metaso"`，并配置相应服务的密钥。所选服务会收到查询内容。
+**搜索中文、日文和韩文资料。** 如果免密钥搜索找不到中文页面，可以分次尝试 `安装教程`、`安装 教程` 和 `安裝教學`。分词由搜索服务处理。Coding Assistant 保留原始查询，不会为拼写变体自动发送额外请求。要换用其他索引，可以把 `[search]` 中的 `provider` 设为 `"baidu"`、`"bocha"` 或 `"metaso"`，并配置相应服务的密钥。所选服务会收到查询内容。
 
 使用 Bing 或 DuckDuckGo 时，可以在 `web_search` 请求中指定地区。例如，搜索 `東京天気` 时可指定 `"locale": "ja-JP"`，搜索韩文资料时可指定 `"ko-KR"`。如果查询含常用汉字但没有日文假名或韩文字母，且未指定地区，则默认使用 `zh-CN`。搜索台湾或香港的资料时可分别指定 `zh-TW` 或 `zh-HK`。
 
-**秘塔(Metaso)**([metaso.cn](https://metaso.cn))需要用户提供的 key。设置 `METASO_API_KEY` 或 `[search] api_key`；Codewhale 不提供共享 key。
+**秘塔(Metaso)**([metaso.cn](https://metaso.cn))需要用户提供的 key。设置 `METASO_API_KEY` 或 `[search] api_key`；Coding Assistant 不提供共享 key。
 
-**Firecrawl**([docs](https://docs.firecrawl.dev/sdks/cli))用其有界的按 IP 每日配额无 key 搜索 Firecrawl Cloud。设置 `FIRECRAWL_API_KEY` 或 `[search] api_key` 用于认证限额。Codewhale 在无 key 模式不发送 `Authorization` 头。
+**Firecrawl**([docs](https://docs.firecrawl.dev/sdks/cli))用其有界的按 IP 每日配额无 key 搜索 Firecrawl Cloud。设置 `FIRECRAWL_API_KEY` 或 `[search] api_key` 用于认证限额。Coding Assistant 在无 key 模式不发送 `Authorization` 头。
 
 **百度(Baidu)**使用百度 AI 搜索 `https://qianfan.baidubce.com/v2/ai_search/web_search`。设置 `BAIDU_SEARCH_API_KEY` 或 `[search] api_key`。这只是搜索工具后端；它不添加百度模型提供商。
 
@@ -1984,15 +1984,15 @@ Codewhale 按 `score` 从高到低排序返回行，再对排序结果应用 `ma
 
 **Serply**([serply.io](https://serply.io))返回 Google 自然搜索结果，包含标题、URL 和摘要片段。把 `[search] api_key` 设为你的 Serply key，或用 `SERPLY_API_KEY` 环境变量。这只是搜索工具后端；它不添加 Serply 模型提供商。
 
-**SearchApi**([searchapi.io](https://www.searchapi.io))通过 `GET https://www.searchapi.io/api/v1/search?engine=google` 返回 Google 自然搜索结果，包含标题、URL 和摘要片段。把 `[search] api_key` 设为你的 SearchApi key，或用 `SEARCHAPI_API_KEY` 环境变量。`num` 最多生效 10 条，更大的值会被 API 截断。Google 没有返回结果时，响应是不含 `organic_results` 的 HTTP 200，Codewhale 把它视为零结果（因此照常回落到 DuckDuckGo），而不是错误。部分排名较低的行以 `google.com/goto?url=...` 重定向作为链接，原样传递。这只是搜索工具后端；它不添加 SearchApi 模型提供商。
+**SearchApi**([searchapi.io](https://www.searchapi.io))通过 `GET https://www.searchapi.io/api/v1/search?engine=google` 返回 Google 自然搜索结果，包含标题、URL 和摘要片段。把 `[search] api_key` 设为你的 SearchApi key，或用 `SEARCHAPI_API_KEY` 环境变量。`num` 最多生效 10 条，更大的值会被 API 截断。Google 没有返回结果时，响应是不含 `organic_results` 的 HTTP 200，Coding Assistant 把它视为零结果（因此照常回落到 DuckDuckGo），而不是错误。部分排名较低的行以 `google.com/goto?url=...` 重定向作为链接，原样传递。这只是搜索工具后端；它不添加 SearchApi 模型提供商。
 
 **SpecStream**([docs](https://specstream.ai/docs))通过 `GET https://api.specstream.ai/v1/web-search?speed=fast` 返回排序后的网页来源，包含标题、URL 和摘要片段。设置 `provider = "specstream"`（也接受 `spec-stream` 和 `spec_stream`），并提供 `[search] api_key` 或 `SPECSTREAM_API_KEY` 环境变量。结果从 `data.sources` 读取；摘要片段为空的来源使用拼接后的 `highlights`，没有 URL 的来源会被跳过。遇到 HTTP 错误时，搜索会回落到 DuckDuckGo，然后是 Bing，搜索回执会记录 SpecStream 不可用。这只是搜索工具后端；它不添加 SpecStream 模型提供商。
 
-在你选择 SpecStream 之前，它不会启用；仅设置 `SPECSTREAM_API_KEY` 不会选中它。Codewhale 会发送搜索文本（`q`）、结果数量（`num`）、`speed=fast`，并在指定地区时发送 `language` 和 `country`。SpecStream 会把每次计费调用保留在你的 SpecStream 账户历史记录中，[其 API 文档](https://specstream.ai/docs/search-api.md)没有说明保留期限。具有 `finds:read` 权限的账户 API 密钥可以读取这些历史记录。不要发送不应保存在那里的搜索内容。
+在你选择 SpecStream 之前，它不会启用；仅设置 `SPECSTREAM_API_KEY` 不会选中它。Coding Assistant 会发送搜索文本（`q`）、结果数量（`num`）、`speed=fast`，并在指定地区时发送 `language` 和 `country`。SpecStream 会把每次计费调用保留在你的 SpecStream 账户历史记录中，[其 API 文档](https://specstream.ai/docs/search-api.md)没有说明保留期限。具有 `finds:read` 权限的账户 API 密钥可以读取这些历史记录。不要发送不应保存在那里的搜索内容。
 
 **DeepSeek**([docs](https://api-docs.deepseek.com/guides/search))使用 `POST https://api.deepseek.com/v1/tools/search`。设置 `provider = "deepseek"`（也接受 `deep-seek` 和 `deepseek-search`），并依次从 `[search] api_key` 或 `DEEPSEEK_API_KEY` 环境变量读取 key。此搜索后端不复用已保存的 DeepSeek 模型提供商 key。查询截断为 128 个 Unicode 字符。后端把数量限制在 1–50；共享搜索工具目前每次最多请求 10 条结果。`site:`、`lang:`、`after:`、`before:` 等查询运算符原样传递；`recency` 和 `locale` 两项被忽略。结果包含标题、URL 和摘要片段；摘要片段为空时回退到 summary。
 
-**Tavily**([tavily.com](https://tavily.com))在存在 Tavily key 且没有固定提供商时自动选中：设置了 `TAVILY_API_KEY`，或 `[search] api_key` / `CODEWHALE_SEARCH_API_KEY` 属于 `tvly-` 家族。doctor 会把这种情况报告为 `source: tavily key`。自动检测只在运行时生效——Codewhale 不会为它写入 `[search] provider`，也不会把 `TAVILY_API_KEY` 合并进 `[search] api_key`。显式的 `[search] provider` 或 `CODEWHALE_SEARCH_PROVIDER` 始终优先，所以即使环境里有 Tavily key，`provider = "firecrawl"` 仍然是 Firecrawl。固定为 `tavily` 时接受任何非空的 `[search] api_key`，由该 key 或 `TAVILY_API_KEY` 提供配置；两者都为空时直接失败关闭。
+**Tavily**([tavily.com](https://tavily.com))在存在 Tavily key 且没有固定提供商时自动选中：设置了 `TAVILY_API_KEY`，或 `[search] api_key` / `CODING_ASSISTANT_SEARCH_API_KEY` 属于 `tvly-` 家族。doctor 会把这种情况报告为 `source: tavily key`。自动检测只在运行时生效——Coding Assistant 不会为它写入 `[search] provider`，也不会把 `TAVILY_API_KEY` 合并进 `[search] api_key`。显式的 `[search] provider` 或 `CODING_ASSISTANT_SEARCH_PROVIDER` 始终优先，所以即使环境里有 Tavily key，`provider = "firecrawl"` 仍然是 Firecrawl。固定为 `tavily` 时接受任何非空的 `[search] api_key`，由该 key 或 `TAVILY_API_KEY` 提供配置；两者都为空时直接失败关闭。
 
 ```toml
 [search]
@@ -2005,11 +2005,11 @@ provider = "firecrawl" # 也 duckduckgo | bing | tavily | bocha | metaso | searx
 
 ## 本地媒体附件
 
-在输入框用 `@path/to/file` 给下一条消息添加本地文本文件或目录上下文。本地图像/视频媒体路径用 `/attach <path>`，或 `Ctrl+V` 从本地剪贴板或显式转发的 X11/Wayland 剪贴板附加图像。没有转发图形显示的 SSH 终端粘贴仅文本；使用本地终端的粘贴命令(macOS 的 `Cmd+V`，Linux/Windows 的 `Ctrl+Shift+V`)，远程图像文件用 `/attach <path>`。OpenSSH loopback X11 显示自动检测。对显式转发的 Wayland 或非 loopback X11 显示，设置 `CODEWHALE_SSH_CLIPBOARD=graphical`；设为 `terminal` 强制终端传输而不是环境远程显示。DeepSeek 的公共 Chat Completions API 目前接受文本消息内容，所以媒体附件作为显式本地路径引用发送，而不是原生图像/视频负载。附件行在提交前出现在输入框上方；移到输入框开头，按 `↑` 选择附件行，然后按 `Backspace` 或 `Delete` 移除它，不用手工编辑示例文本。
+在输入框用 `@path/to/file` 给下一条消息添加本地文本文件或目录上下文。本地图像/视频媒体路径用 `/attach <path>`，或 `Ctrl+V` 从本地剪贴板或显式转发的 X11/Wayland 剪贴板附加图像。没有转发图形显示的 SSH 终端粘贴仅文本；使用本地终端的粘贴命令(macOS 的 `Cmd+V`，Linux/Windows 的 `Ctrl+Shift+V`)，远程图像文件用 `/attach <path>`。OpenSSH loopback X11 显示自动检测。对显式转发的 Wayland 或非 loopback X11 显示，设置 `CODING_ASSISTANT_SSH_CLIPBOARD=graphical`；设为 `terminal` 强制终端传输而不是环境远程显示。DeepSeek 的公共 Chat Completions API 目前接受文本消息内容，所以媒体附件作为显式本地路径引用发送，而不是原生图像/视频负载。附件行在提交前出现在输入框上方；移到输入框开头，按 `↑` 选择附件行，然后按 `Backspace` 或 `Delete` 移除它，不用手工编辑示例文本。
 
 ## 受管配置与需求(Managed Configuration and Requirements)
 
-codewhale 支持策略分层模型：
+coding-assistant 支持策略分层模型：
 
 1. 用户配置 + profile + 环境覆盖
 2. 受管配置(若存在)
@@ -2028,17 +2028,17 @@ allowed_sandbox_modes = ["read-only", "workspace-write"]
 
 如果配置值违反需求，启动以描述性错误失败。
 
-## 关于 `codewhale doctor` 的说明
+## 关于 `coding-assistant doctor` 的说明
 
-`codewhale doctor` 遵循与 TUI 其余部分相同的配置解析规则。这意味着 `--config`、`CODEWHALE_CONFIG_PATH` 和旧 `DEEPSEEK_CONFIG_PATH` 都被尊重，MCP/skills 检查使用解析出的 `mcp_config_path` / `skills_dir`(含环境覆盖)。
+`coding-assistant doctor` 遵循与 TUI 其余部分相同的配置解析规则。这意味着 `--config`、`CODING_ASSISTANT_CONFIG_PATH` 和旧 `DEEPSEEK_CONFIG_PATH` 都被尊重，MCP/skills 检查使用解析出的 `mcp_config_path` / `skills_dir`(含环境覆盖)。
 
-要引导缺失的 MCP/skills 路径，运行 `codewhale setup --all`。你也可以运行 `codewhale setup --skills --local` 创建自有的项目目录 `.codewhale/skills`。项目技能在工作区获得信任后加载。
+要引导缺失的 MCP/skills 路径，运行 `coding-assistant setup --all`。你也可以运行 `coding-assistant setup --skills --local` 创建自有的项目目录 `.coding-assistant/skills`。项目技能在工作区获得信任后加载。
 
-普通 `codewhale doctor` 和 `doctor --json` 都是结构性的，默认离线。它们不检查 release 服务、托管提供商 API、本地提供商端点或 MCP 进程，也不加载工作区凭据 `.env`。用 `--check-updates`、`--probe-api`、`--probe-local` 或 `--probe-mcp` 选择加入对应的实时边界；`--probe-local` 可能启动 Ollama 这样的桌面托管服务。只有显式 API/local 探测路径可以加载工作区凭据 `.env` 值。实时标志与 `--json` 冲突，所以机器可读 doctor 输出总是离线。顶层键包括 `version`、`paths`、`secret_backend`、`config_path`、`config_present`、`workspace`、`api_key.source`、`api_key.availability`、`base_url`、`default_text_model`、`mcp`、`skills`、`tools`、`plugins`、`sandbox`、`platform`、`api_connectivity` 和 `capability`。CI 消费者应依赖 `api_key.source`(`config_declared`/`env_declared`/`external_auth_declared`/`secret_store_unprobed`/`secret_store_unavailable`/`oauth_unprobed`/`external_consent`/`none`/`local_runtime`/`unknown`)和 `api_key.availability`(`present`/`not_required`/`not_probed`/`unavailable`/`unknown`)，而不是解析人类可读的 `doctor` 文本。Source 是声明元数据，不是凭据存在或工作的证明。只有非空、非哨兵的字面配置值才在结构上 `present`；无认证和本地路由是 `not_required`。环境、外部认证、OAuth、consent 和 secret-store 声明保持 `not_probed`，不能让结构 Setup 或 Fleet 就绪成为真。被禁止使用共享存储的命名/自定义端点上的 secret-store 哨兵是 `secret_store_unavailable`/`unavailable`，而 `unknown` 保留给缺乏受支持结构结论的情况。确切和空白包裹的旧哨兵从不被当作字面凭据。结构加载器仍遵循安全环境路由/模型/策略字段，但从不物化环境 HTTP 头、沙箱 API key 或搜索 API key；只有显式 API/local 探测切换到正常凭据加载路径。选择加入的更新检查也只发出类型化通用失败：不可信 release 元数据和传输错误不被回显。
+普通 `coding-assistant doctor` 和 `doctor --json` 都是结构性的，默认离线。它们不检查 release 服务、托管提供商 API、本地提供商端点或 MCP 进程，也不加载工作区凭据 `.env`。用 `--check-updates`、`--probe-api`、`--probe-local` 或 `--probe-mcp` 选择加入对应的实时边界；`--probe-local` 可能启动 Ollama 这样的桌面托管服务。只有显式 API/local 探测路径可以加载工作区凭据 `.env` 值。实时标志与 `--json` 冲突，所以机器可读 doctor 输出总是离线。顶层键包括 `version`、`paths`、`secret_backend`、`config_path`、`config_present`、`workspace`、`api_key.source`、`api_key.availability`、`base_url`、`default_text_model`、`mcp`、`skills`、`tools`、`plugins`、`sandbox`、`platform`、`api_connectivity` 和 `capability`。CI 消费者应依赖 `api_key.source`(`config_declared`/`env_declared`/`external_auth_declared`/`secret_store_unprobed`/`secret_store_unavailable`/`oauth_unprobed`/`external_consent`/`none`/`local_runtime`/`unknown`)和 `api_key.availability`(`present`/`not_required`/`not_probed`/`unavailable`/`unknown`)，而不是解析人类可读的 `doctor` 文本。Source 是声明元数据，不是凭据存在或工作的证明。只有非空、非哨兵的字面配置值才在结构上 `present`；无认证和本地路由是 `not_required`。环境、外部认证、OAuth、consent 和 secret-store 声明保持 `not_probed`，不能让结构 Setup 或 Fleet 就绪成为真。被禁止使用共享存储的命名/自定义端点上的 secret-store 哨兵是 `secret_store_unavailable`/`unavailable`，而 `unknown` 保留给缺乏受支持结构结论的情况。确切和空白包裹的旧哨兵从不被当作字面凭据。结构加载器仍遵循安全环境路由/模型/策略字段，但从不物化环境 HTTP 头、沙箱 API key 或搜索 API key；只有显式 API/local 探测切换到正常凭据加载路径。选择加入的更新检查也只发出类型化通用失败：不可信 release 元数据和传输错误不被回显。
 
 如果配置加载或验证失败，`doctor --json` 返回非零，并打印带 `status = "error"` 和 `error.kind = "config_validation"` 的有界 JSON 错误信封。它对无效配置不发出正常路由或能力报告——也不发出可能敏感的底层错误。
 
-除非运行显式 MCP 命令，MCP 条目是配置诊断。`mcp.probe_scope` 是 `configuration`，`mcp.live_health_checked` 为 false，每个服务器把 `checks.configuration` / `checks.command` 与 `checks.process_reachable`、`checks.protocol_initialized` 和 `checks.backend_tool_health` 分开。后三者在 doctor 输出中保持 `not_checked`。运行 `codewhale mcp validate` 显式启动启用的服务器并验证协议初始化/发现；后端健康仍需适当的显式工具调用。Doctor 只报告安全的结构性 MCP 字段：URL userinfo/path/query/fragment、原始命令参数、环境值、头值和 token 材料被省略。提供商 URL 遵循同样规则，只暴露 `scheme://host[:explicit-port]`。
+除非运行显式 MCP 命令，MCP 条目是配置诊断。`mcp.probe_scope` 是 `configuration`，`mcp.live_health_checked` 为 false，每个服务器把 `checks.configuration` / `checks.command` 与 `checks.process_reachable`、`checks.protocol_initialized` 和 `checks.backend_tool_health` 分开。后三者在 doctor 输出中保持 `not_checked`。运行 `coding-assistant mcp validate` 显式启动启用的服务器并验证协议初始化/发现；后端健康仍需适当的显式工具调用。Doctor 只报告安全的结构性 MCP 字段：URL userinfo/path/query/fragment、原始命令参数、环境值、头值和 token 材料被省略。提供商 URL 遵循同样规则，只暴露 `scheme://host[:explicit-port]`。
 
 `capability` 键包含从静态知识(release 文档、API 指南)派生的按提供商能力信息，而不是实时 API 探测。顶层子键：`resolved_provider`、`resolved_model`、`context_window`、`max_output`、`thinking_supported`、`cache_telemetry_supported` 和 `request_payload_mode`。
 
@@ -2046,23 +2046,23 @@ allowed_sandbox_modes = ["read-only", "workspace-write"]
 
 ## Setup 状态、清理与扩展目录
 
-`codewhale setup` 接受除现有 `--mcp`、`--skills`、`--local`、`--all` 和 `--force` 之外的几个标志：
+`coding-assistant setup` 接受除现有 `--mcp`、`--skills`、`--local`、`--all` 和 `--force` 之外的几个标志：
 
 - `--status`——打印紧凑的单屏状态(api key、base URL、模型、MCP/skills/tools/plugins 计数、沙箱、`.env` 存在)。只读且无网络；在 CI 中安全。如果工作区中 `.env` 缺失而 `.env.example` 存在，状态输出指向 `cp .env.example .env`。
-- `--tools`——用描述自描述 frontmatter 约定(`# name:` / `# description:` / `# usage:`)的 `README.md` 和一个遵循它的 `example.sh`，搭建 `~/.codewhale/tools/`。该目录刻意不自动加载；通过 MCP、hooks 或 skills 把单个脚本接入智能体。
-- `--plugins`——用 `README.md` 和 `example/plugin.toml` 加一个命名空间示例 Skill 搭建 `~/.codewhale/plugins/`。包被只读、不可信、禁用地发现；启用前通过 `/plugin` 审查。v0.9.1 只激活声明的 Skills 和 MCP 服务器。见 [PLUGIN_BUNDLES.md](./PLUGIN_BUNDLES.md)。
+- `--tools`——用描述自描述 frontmatter 约定(`# name:` / `# description:` / `# usage:`)的 `README.md` 和一个遵循它的 `example.sh`，搭建 `~/.coding-assistant/tools/`。该目录刻意不自动加载；通过 MCP、hooks 或 skills 把单个脚本接入智能体。
+- `--plugins`——用 `README.md` 和 `example/plugin.toml` 加一个命名空间示例 Skill 搭建 `~/.coding-assistant/plugins/`。包被只读、不可信、禁用地发现；启用前通过 `/plugin` 审查。v0.9.1 只激活声明的 Skills 和 MCP 服务器。见 [PLUGIN_BUNDLES.md](./PLUGIN_BUNDLES.md)。
 - `--all` 现在一起搭建 MCP + skills + tools + plugins。
-- `--clean`——列出 `~/.codewhale/sessions/checkpoints/latest.json` 和 `offline_queue.json`(若存在)。旧 `~/.deepseek/sessions/checkpoints/` 文件不自动扫描；一次性旧版清理设置 `CODEWHALE_HOME=~/.deepseek`。传 `--force` 才实际移除匹配文件。这从不触碰真实会话历史或任务队列。
+- `--clean`——列出 `~/.coding-assistant/sessions/checkpoints/latest.json` 和 `offline_queue.json`(若存在)。旧 `~/.deepseek/sessions/checkpoints/` 文件不自动扫描；一次性旧版清理设置 `CODING_ASSISTANT_HOME=~/.deepseek`。传 `--force` 才实际移除匹配文件。这从不触碰真实会话历史或任务队列。
 
 `--status` 和 `--clean` 与搭建标志互斥。
 
 ## 为什么引擎剥离 XML/`[TOOL_CALL]` 文本
 
-codewhale 只通过 API 工具通道(结构化 `tool_use` / `tool_call` 项)发送和接收工具调用。`crates/engine/src/core/engine.rs` 中的流循环识别一组固定的假包装开始标记——`[TOOL_CALL]`、`<codewhale:tool_call`、`<tool_call`、`<invoke `、`<function_calls>`——并把它们从可见助手文本中擦除，从不让它们变成结构化工具调用。包装被剥离时，循环每回合发出一条紧凑 `status` 通知，让用户看到可见文本为何缩小。把任何重新启用基于文本工具执行的更改视为回归；`crates/tui/tests/integration/protocol_recovery.rs` 中的协议恢复测试锁定该契约。
+coding-assistant 只通过 API 工具通道(结构化 `tool_use` / `tool_call` 项)发送和接收工具调用。`crates/engine/src/core/engine.rs` 中的流循环识别一组固定的假包装开始标记——`[TOOL_CALL]`、`<coding-assistant:tool_call`、`<tool_call`、`<invoke `、`<function_calls>`——并把它们从可见助手文本中擦除，从不让它们变成结构化工具调用。包装被剥离时，循环每回合发出一条紧凑 `status` 通知，让用户看到可见文本为何缩小。把任何重新启用基于文本工具执行的更改视为回归；`crates/tui/tests/integration/protocol_recovery.rs` 中的协议恢复测试锁定该契约。
 
 ## 面向模型的脱敏（`[redaction] model_bound`）
 
-Codewhale 会在工具输出**发送给上游模型之前**，把形似凭据的值遮蔽掉——这就是“模型边界”。工具读到的文件里可能含有已配置的 API key、裸的提供商 token，或形似凭据的不透明字符串，而模型不该看到这些字节。这一兜底与显示/导出用的擦除器是分开的：它决定模型自己能引用回来的内容，并且刻意保持保守（`CredentialShaped` 策略，见 `crates/config/src/persistence.rs`），所以普通的代码和配置保持逐字节不变，而密钥、JWT、bearer token、PEM 块和长的不透明字符串会被遮蔽。
+Coding Assistant 会在工具输出**发送给上游模型之前**，把形似凭据的值遮蔽掉——这就是“模型边界”。工具读到的文件里可能含有已配置的 API key、裸的提供商 token，或形似凭据的不透明字符串，而模型不该看到这些字节。这一兜底与显示/导出用的擦除器是分开的：它决定模型自己能引用回来的内容，并且刻意保持保守（`CredentialShaped` 策略，见 `crates/config/src/persistence.rs`），所以普通的代码和配置保持逐字节不变，而密钥、JWT、bearer token、PEM 块和长的不透明字符串会被遮蔽。
 
 把这种遮蔽**关掉**是一项安全决定，所以它不是一个普通的布尔值：
 
@@ -2076,14 +2076,14 @@ model_bound = "disabled"   # "enabled" (default) | "disabled"
 1. 你重启交互式 TUI。
 2. 启动门出现，你在它的第一阶段（“confirm and disable”）按 `1`/`Y`。这只会前进到第二个、最终确认的阶段——该门会重复红色警告，并询问“are you really sure?”。
 3. 在第二阶段，你再次按 `1`/`Y`。该门采用与工作区信任相同的显式按键规则渲染——`Enter` 绝不会凭反射确认，第二阶段的 `2`/`U` 会退回一步。
-4. 只有第二次确认才会把一份回执持久化到 `~/.codewhale/redaction-state.json`（与 `config.toml` 相邻），并在本次启动及以后的启动中，用关闭遮蔽的方式重建引擎。
+4. 只有第二次确认才会把一份回执持久化到 `~/.coding-assistant/redaction-state.json`（与 `config.toml` 相邻），并在本次启动及以后的启动中，用关闭遮蔽的方式重建引擎。
 
 回执与它所依据的那份配置绑定，只有当该配置仍然请求 `"disabled"` 时才有效。把 `model_bound` 改回 `"enabled"`——或者在确认之后以任何方式重写 `config.toml`——都会使它失效，所以之后再次请求 `"disabled"` 时，下次启动会要求重新确认。回执会同时检查配置内容和修改时间；配置缺失、不可读或格式错误，以及没有这种绑定的旧回执，都会让遮蔽保持启用。使用旧版 home 的安装会把回执存放在其解析出的配置文件旁边。
 
 在确认存在之前，有效模式始终是 `"enabled"`：
 
 - 选择 `2`/`U`（“keep masking on”）不会改动配置字段，所以下次启动会再次询问。把该字段改回 `"enabled"` 就不会再被询问。
-- 非交互入口（`codewhale exec`、hooks、自动化、无头智能体）从不确认任何事，也从不应用未经确认的请求。
+- 非交互入口（`coding-assistant exec`、hooks、自动化、无头智能体）从不确认任何事，也从不应用未经确认的请求。
 - 路由/分类摘要和持久的目标状态文本，无论该开关如何，都保持它们自己始终开启的脱敏；这个选择退出的存在，是为了让模型能引用文件字节以进行精确编辑，而不是为了放宽已存储的状态。
 
 配置值本身是宽容的：`true`/`false`、`"on"`/`"off"` 和 `"enabled"`/`"disabled"`（任意大小写）都能解析，其中 `false`/`"off"` 表示 `"disabled"`。
@@ -2092,15 +2092,15 @@ model_bound = "disabled"   # "enabled" (default) | "disabled"
 
 ### 已存储的会话
 
-遮蔽在工具输出进入转录时执行一次，所以已保存的会话文件（`~/.codewhale/sessions/*.json` 及其检查点）和运行时 API 的线程项（它们的文本和工具元数据）不会存储工具输出中形似凭据的值。启用上面已确认的选择退出后，工具输出会按模型所见的样子存储。
+遮蔽在工具输出进入转录时执行一次，所以已保存的会话文件（`~/.coding-assistant/sessions/*.json` 及其检查点）和运行时 API 的线程项（它们的文本和工具元数据）不会存储工具输出中形似凭据的值。启用上面已确认的选择退出后，工具输出会按模型所见的样子存储。
 
-尚未遮蔽的有：溢出到 `~/.codewhale/tool_outputs` 的大输出、shell 完成证据产物，以及工具调用的*输入*（例如 `curl -H "Authorization: Bearer …"` 命令行）。`doctor` 和 `scrub-secrets` 同样不检查这些。
+尚未遮蔽的有：溢出到 `~/.coding-assistant/tool_outputs` 的大输出、shell 完成证据产物，以及工具调用的*输入*（例如 `curl -H "Authorization: Bearer …"` 命令行）。`doctor` 和 `scrub-secrets` 同样不检查这些。
 
-在这一更改之前的构建所保存的会话，其工具输出里可能仍含有凭据；没有任何东西会自动改写它们。`codewhale doctor` 会在 **Stored Sessions** 下报告它们（它检查最新的 50 个文件），而下面这条命令会在每个已保存的会话中找到并遮蔽它们：
+在这一更改之前的构建所保存的会话，其工具输出里可能仍含有凭据；没有任何东西会自动改写它们。`coding-assistant doctor` 会在 **Stored Sessions** 下报告它们（它检查最新的 50 个文件），而下面这条命令会在每个已保存的会话中找到并遮蔽它们：
 
 ```sh
-codewhale sessions scrub-secrets          # report only
-codewhale sessions scrub-secrets --apply  # rewrite the affected files
+coding-assistant sessions scrub-secrets          # report only
+coding-assistant sessions scrub-secrets --apply  # rewrite the affected files
 ```
 
 `--apply` 会在保存所用的同一个逐会话锁下重写每个文件，所以它绝不会丢失并发的保存。仍处于打开状态的会话可能在下次保存时把它内存中的副本写回去，因此请先关闭打开的会话，并轮换任何曾经暴露的凭据——遮蔽一份已存储的副本并不能让泄露收回。

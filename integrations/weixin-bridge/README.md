@@ -1,6 +1,6 @@
 # Weixin Bot Bridge
 
-此 bridge 让微信个人账号通过扫码登录控制本地 `codewhale serve --http` runtime。
+此 bridge 让微信个人账号通过扫码登录控制本地 `coding-assistant serve --http` runtime。
 使用腾讯 iLink Bot 协议（参考 `@tencent-weixin/openclaw-weixin`）。
 
 此 bridge 直接使用**个人微信账号**扫码登录授权，通过长轮询 `getUpdates` 收发消息。
@@ -15,17 +15,17 @@
 第一个终端启动 runtime：
 
 ```bash
-export CODEWHALE_RUNTIME_TOKEN="$(openssl rand -hex 32)"
-codewhale serve --http --host 127.0.0.1 --port 7878
+export CODING_ASSISTANT_RUNTIME_TOKEN="$(openssl rand -hex 32)"
+coding-assistant serve --http --host 127.0.0.1 --port 7878
 ```
 
-runtime 从环境变量 `CODEWHALE_RUNTIME_TOKEN` 读取令牌。不要用 `--auth-token` 传递：命令行参数会出现在进程列表中，其他本机用户可以看到。
+runtime 从环境变量 `CODING_ASSISTANT_RUNTIME_TOKEN` 读取令牌。不要用 `--auth-token` 传递：命令行参数会出现在进程列表中，其他本机用户可以看到。
 
 第二个终端启动 bridge：
 
 ```bash
 cd integrations/weixin-bridge
-export CODEWHALE_RUNTIME_TOKEN="<与上面相同的 token>"
+export CODING_ASSISTANT_RUNTIME_TOKEN="<与上面相同的 token>"
 npm start
 ```
 
@@ -61,8 +61,8 @@ npm run bridge
 
 ## 安全模型
 
-- `codewhale serve --http` 绑定于 `127.0.0.1`。
-- `/v1/*` runtime 调用使用 `CODEWHALE_RUNTIME_TOKEN`。
+- `coding-assistant serve --http` 绑定于 `127.0.0.1`。
+- `/v1/*` runtime 调用使用 `CODING_ASSISTANT_RUNTIME_TOKEN`。
 - 默认只有扫码登录的那个微信（`ilink_user_id`）可以使用；其他聊天会收到一次带 `user_id` 的拒绝。
   设置 `WEIXIN_CHAT_ALLOWLIST` 后改用显式白名单。
 - 仅支持私聊；暂不支持群聊。
@@ -74,11 +74,11 @@ npm run bridge
 
 ## 产品边界与验证
 
-此目录是个人微信 iLink 与已有 Codewhale Engine 之间的消息适配器。
+此目录是个人微信 iLink 与已有 Coding Assistant Engine 之间的消息适配器。
 模型调用、工具执行、线程和审批仍由 Engine 管理。每个状态目录只能由一个
 bridge 进程使用；白名单与本地 Runtime token 是操作员配置，不是多租户客户账户绑定。
 
-托管助手应通过已登录的 Codewhale 账户配对微信，并恢复同一个 Agent、对话和
+托管助手应通过已登录的 Coding Assistant 账户配对微信，并恢复同一个 Agent、对话和
 工作区。正常套餐内的计算可自动启动或恢复；额外费用和有后果的操作使用已有
 授权与审批机制。账户、套餐、Computer 生命周期及计费由已有控制平面负责，
 此 bridge 不实现这些托管服务。
@@ -128,8 +128,8 @@ systemd 部署时把变量写入 env 文件并由单元引用：
 ```bash
 cd integrations/weixin-bridge
 npm install --omit=dev
-cp .env.example /etc/codewhale/weixin-bridge.env
-sudoedit /etc/codewhale/weixin-bridge.env
+cp .env.example /etc/coding-assistant/weixin-bridge.env
+sudoedit /etc/coding-assistant/weixin-bridge.env
 node src/index.mjs
 ```
 
@@ -147,7 +147,7 @@ node src/index.mjs
 - `继续`（或 `more`）：查看剩余的回复
 
 Engine 向你提问时，下一条消息就是回答：回复选项编号或文字；多个问题时每行回答一个。
-其他所有内容均作为 Codewhale 提示发送。
+其他所有内容均作为 Coding Assistant 提示发送。
 
 ## 微信的限制
 
@@ -176,18 +176,18 @@ Engine 向你提问时，下一条消息就是回答：回复选项编号或文�
 
 | 变量 | 必填 | 说明 |
 |------|------|------|
-| `CODEWHALE_RUNTIME_URL` | 否 | Runtime HTTP 地址（默认 `http://127.0.0.1:7878`） |
-| `CODEWHALE_RUNTIME_TOKEN` | **是** | Runtime Bearer 令牌 |
-| `CODEWHALE_WORKSPACE` | 否 | 工作区路径（默认 cwd） |
-| `CODEWHALE_MODEL` | 否 | 模型名称（默认 `auto`） |
-| `CODEWHALE_MODE` | 否 | 运行模式（默认 `agent`） |
+| `CODING_ASSISTANT_RUNTIME_URL` | 否 | Runtime HTTP 地址（默认 `http://127.0.0.1:7878`） |
+| `CODING_ASSISTANT_RUNTIME_TOKEN` | **是** | Runtime Bearer 令牌 |
+| `CODING_ASSISTANT_WORKSPACE` | 否 | 工作区路径（默认 cwd） |
+| `CODING_ASSISTANT_MODEL` | 否 | 模型名称（默认 `auto`） |
+| `CODING_ASSISTANT_MODE` | 否 | 运行模式（默认 `agent`） |
 | `WEIXIN_CHAT_ALLOWLIST` | 否 | 逗号分隔的允许用户 ID（默认只允许扫码的微信） |
 | `WEIXIN_ALLOW_UNLISTED` | 否 | 允许任何用户（默认 `false`，仅用于排查） |
-| `WEIXIN_STATE_DIR` | 否 | 状态持久化目录（默认 `/var/lib/codewhale-weixin-bot-bridge`） |
+| `WEIXIN_STATE_DIR` | 否 | 状态持久化目录（默认 `/var/lib/coding-assistant-weixin-bot-bridge`） |
 | `WEIXIN_THREAD_MAP_PATH` | 否 | 线程映射文件路径（默认 `<WEIXIN_STATE_DIR>/thread-map.json`） |
 | `WEIXIN_MAX_REPLY_CHARS` | 否 | 单条回复最大字符数（默认 `3500`） |
 | `WEIXIN_MAX_SENDS_PER_MESSAGE` | 否 | 每条用户消息后最多回复几条（默认 `8`，最小 `2`） |
-| `CODEWHALE_TURN_TIMEOUT_MS` | 否 | 单次事件观察连接的时限（默认 `900000`）；断开后恢复观察，不中止 Engine turn |
+| `CODING_ASSISTANT_TURN_TIMEOUT_MS` | 否 | 单次事件观察连接的时限（默认 `900000`）；断开后恢复观察，不中止 Engine turn |
 | `WEIXIN_LONGPOLL_TIMEOUT_MS` | 否 | 长轮询超时（默认 `35000`） |
 
 旧的 `WEXIN_*`（拼写错误）变量名仍作为已弃用别名被识别，启动时会打印一次弃用警告。
@@ -195,7 +195,7 @@ Engine 向你提问时，下一条消息就是回答：回复选项编号或文�
 ## 架构
 
 ```
-微信客户端 ──getUpdates 长轮询──▶ Weixin Bot Bridge ──HTTP──▶ codewhale serve --http
+微信客户端 ──getUpdates 长轮询──▶ Weixin Bot Bridge ──HTTP──▶ coding-assistant serve --http
                   ◀──sendMessage──                                  (127.0.0.1:7878)
 ```
 

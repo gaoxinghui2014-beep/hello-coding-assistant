@@ -234,7 +234,7 @@
             .filter(|entry| entry.is_fresh(now_unix()))
             .map(|entry| entry.offerings.clone())
             .unwrap_or_default();
-        let snapshot = codewhale_config::catalog::CatalogCompiler::new()
+        let snapshot = coding_assistant_config::catalog::CatalogCompiler::new()
             .with_bundled(vec![static_row])
             .with_live(fresh_live)
             .compile();
@@ -265,7 +265,7 @@
             __cw_config_init_0_value.providers = __cw_config_init_0_1;
             __cw_config_init_0_value
         };
-        let client = CodewhaleClient::new(&config).expect("MiniMax client");
+        let client = CodingAssistantClient::new(&config).expect("MiniMax client");
         let dispatched_at =
             chrono::DateTime::<chrono::Utc>::from_timestamp(1_234, 0).expect("timestamp");
         let route = client.effective_route_envelope("MiniMax-M3", dispatched_at);
@@ -645,7 +645,7 @@
                 prior_legacy: std::env::var_os(LEGACY_ALLOW_INSECURE_HTTP_ENV),
             };
             // Clear the legacy alias so ambient shell state cannot satisfy
-            // the CODEWHALE-first fallback chain behind a test's back.
+            // the CODING_ASSISTANT-first fallback chain behind a test's back.
             unsafe { std::env::remove_var(LEGACY_ALLOW_INSECURE_HTTP_ENV) };
             guard
         }
@@ -733,7 +733,7 @@
             "[stream]\nhttp2_keep_alive_interval_secs=1\nhttp2_keep_alive_timeout_secs=1\n",
         )
         .unwrap();
-        let client = CodewhaleClient::http_client_builder_with_auth_mode(
+        let client = CodingAssistantClient::http_client_builder_with_auth_mode(
             "",
             &HashMap::new(),
             ProviderKind::Deepseek,
@@ -797,7 +797,7 @@
             let _lock = crate::test_support::lock_test_env();
             let _guard = ForceHttp1EnvGuard::capture();
             unsafe { std::env::remove_var("DEEPSEEK_FORCE_HTTP1") };
-            assert!(!codewhale_config::force_http1_from_env());
+            assert!(!coding_assistant_config::force_http1_from_env());
         }
         // from force_http1_truthy_values
         {
@@ -807,7 +807,7 @@
                 // Safety: serialized by lock_test_env; reverted by guard.
                 unsafe { std::env::set_var("DEEPSEEK_FORCE_HTTP1", value) };
                 assert!(
-                    codewhale_config::force_http1_from_env(),
+                    coding_assistant_config::force_http1_from_env(),
                     "{value:?} should be parsed as truthy",
                 );
             }
@@ -819,7 +819,7 @@
             for value in ["0", "false", "no", "off", "", "garbage", "2"] {
                 unsafe { std::env::set_var("DEEPSEEK_FORCE_HTTP1", value) };
                 assert!(
-                    !codewhale_config::force_http1_from_env(),
+                    !coding_assistant_config::force_http1_from_env(),
                     "{value:?} should NOT be parsed as truthy"
                 );
             }
@@ -869,7 +869,7 @@
             let (_config, route) =
                 deepseek_route_for_test("https://route.example.com/v1", "deepseek-v4-pro");
 
-            let client = CodewhaleClient::from_candidate(&route.config, &route.candidate)
+            let client = CodingAssistantClient::from_candidate(&route.config, &route.candidate)
                 .expect("client should construct from candidate");
 
             // The transport is bound to the candidate, not re-derived from Config.
@@ -888,8 +888,8 @@
             let (_config, route) =
                 deepseek_route_for_test("https://api.deepseek.com/v1", "deepseek-v4-pro");
 
-            let from_new = CodewhaleClient::new(&route.config).expect("new client");
-            let from_candidate = CodewhaleClient::from_candidate(&route.config, &route.candidate)
+            let from_new = CodingAssistantClient::new(&route.config).expect("new client");
+            let from_candidate = CodingAssistantClient::from_candidate(&route.config, &route.candidate)
                 .expect("candidate client");
 
             assert_eq!(from_candidate.base_url, from_new.base_url);
@@ -898,7 +898,7 @@
         }
     }
 
-    fn route_cap_test_client(wire_format: WireFormat, limits: RouteLimits) -> CodewhaleClient {
+    fn route_cap_test_client(wire_format: WireFormat, limits: RouteLimits) -> CodingAssistantClient {
         let config = {
             let __cw_config_init_2_0 = Some("custom".to_string());
             let __cw_config_init_2_1 = Some("DeepSeek-V4-Flash".to_string());
@@ -912,7 +912,7 @@
             Some("https://route-cap.example/v1".to_string()),
         );
         let profile = (wire_format == WireFormat::Responses).then(crate::client::standard_responses_profile);
-        CodewhaleClient::from_parts(
+        CodingAssistantClient::from_parts(
             "https://route-cap.example/v1".to_string(),
             "DeepSeek-V4-Flash".to_string(),
             wire_format,
@@ -981,7 +981,7 @@
                     __cw_config_init_3_value
                 }
                 .with_legacy_root(Some("fixture".to_string()), Some(base_url.to_string()));
-                CodewhaleClient::from_parts(
+                CodingAssistantClient::from_parts(
                     base_url.to_string(),
                     model.to_string(),
                     wire,
@@ -1009,7 +1009,7 @@
                         execution_id: Some("local-execution-sentinel".to_string()),
                         name: "read".to_string(),
                         input: json!({"path": "shot.png"}),
-                        caller: Some(codewhale_models::ToolCaller {
+                        caller: Some(coding_assistant_models::ToolCaller {
                             caller_type: "code_execution".to_string(),
                             tool_id: Some("parent-wire".to_string()),
                         }),
@@ -1019,7 +1019,7 @@
                 Message {
                     role: Role::User,
                     content: vec![ContentBlock::ToolResult {
-                        execution: Some(Box::new(codewhale_protocol::ToolExecutionRecord {
+                        execution: Some(Box::new(coding_assistant_protocol::ToolExecutionRecord {
                             hook_input: None,
                             resolved_name: Some("local-execution-sentinel".into()),
                             native_user_input: false,
@@ -1110,7 +1110,7 @@
             }
             assert_eq!(
                 request.messages[1].content[0].tool_call_key(),
-                Some(codewhale_models::ToolCallKey::Execution(
+                Some(coding_assistant_models::ToolCallKey::Execution(
                     "local-execution-sentinel"
                 ))
             );
@@ -1119,11 +1119,11 @@
 
     #[test]
     fn unresolved_ollama_client_waits_for_catalog_but_probe_can_bootstrap() {
-        use codewhale_config::catalog::CatalogOffering;
+        use coding_assistant_config::catalog::CatalogOffering;
         let _env = crate::test_support::lock_test_env();
         let _live = crate::provider_lake::lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
         crate::provider_lake::clear_live_snapshot();
         let endpoint = "http://127.0.0.1:11452/v1";
@@ -1138,10 +1138,10 @@
             .unwrap()
             .base_url = Some(endpoint.into());
         assert!(
-            CodewhaleClient::new(&config).is_err(),
+            CodingAssistantClient::new(&config).is_err(),
             "unknown must not become a dispatch model"
         );
-        let probe = CodewhaleClient::for_catalog_refresh(&config).expect("catalog bootstrap client");
+        let probe = CodingAssistantClient::for_catalog_refresh(&config).expect("catalog bootstrap client");
         assert_eq!(probe.base_url, endpoint);
         let ticket = crate::provider_catalog_live::begin_refresh_for_identity(
             ProviderKind::Ollama,
@@ -1172,7 +1172,7 @@
                     .collect(),
             },
         );
-        let client = CodewhaleClient::new(&config).expect("fresh local model client");
+        let client = CodingAssistantClient::new(&config).expect("fresh local model client");
         assert_eq!(client.default_model, "alpha:tag");
         let route =
             crate::route_runtime::resolve_runtime_route(&config, ProviderKind::Ollama, None).unwrap();
@@ -1187,7 +1187,7 @@
             )
             .unwrap();
         assert_eq!(
-            CodewhaleClient::new(&config).unwrap().default_model,
+            CodingAssistantClient::new(&config).unwrap().default_model,
             "saved:tag"
         );
         crate::provider_catalog_live::reset_cache_for_test();
@@ -1197,7 +1197,7 @@
     #[test]
     fn provider_regression_5820_ollama_config_reaches_the_wire_with_safe_output() {
         let _lock = crate::test_support::lock_test_env();
-        let _canonical = crate::test_support::EnvVarGuard::remove("CODEWHALE_MAX_OUTPUT_TOKENS");
+        let _canonical = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_MAX_OUTPUT_TOKENS");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_MAX_OUTPUT_TOKENS");
         let config = {
             let __cw_config_init_5_0 = Some("ollama".to_string());
@@ -1215,7 +1215,7 @@
             __cw_config_init_5_value.providers = __cw_config_init_5_1;
             __cw_config_init_5_value
         };
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         assert_eq!(
             client
                 .route_limits()
@@ -1256,7 +1256,7 @@
     #[test]
     fn outbound_seam_clamps_every_dialect_to_the_exact_route_envelope() {
         let _lock = crate::test_support::lock_test_env();
-        let _canonical = crate::test_support::EnvVarGuard::set("CODEWHALE_MAX_OUTPUT_TOKENS", "384000");
+        let _canonical = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MAX_OUTPUT_TOKENS", "384000");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_MAX_OUTPUT_TOKENS");
 
         for (limits, expected) in [
@@ -1329,7 +1329,7 @@
     #[test]
     fn same_protocol_model_switch_rebinds_exact_candidate_identity_and_limits() {
         let _lock = crate::test_support::lock_test_env();
-        let _canonical = crate::test_support::EnvVarGuard::set("CODEWHALE_MAX_OUTPUT_TOKENS", "384000");
+        let _canonical = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MAX_OUTPUT_TOKENS", "384000");
         let config = {
             let __cw_config_init_6_0 = Some("openrouter".to_string());
             let __cw_config_init_6_1 = Some(ProvidersConfig {
@@ -1346,7 +1346,7 @@
             __cw_config_init_6_value.providers = __cw_config_init_6_1;
             __cw_config_init_6_value
         };
-        let client = CodewhaleClient::new(&config).expect("OpenRouter client resolves");
+        let client = CodingAssistantClient::new(&config).expect("OpenRouter client resolves");
         assert_eq!(client.wire_format, WireFormat::ChatCompletions);
         assert!(client.route_limits.is_some());
 
@@ -1403,7 +1403,7 @@
     #[tokio::test(flavor = "current_thread")]
     async fn fim_non_message_request_is_clamped_to_bound_route() {
         let _lock = crate::test_support::lock_test_env();
-        let _canonical = crate::test_support::EnvVarGuard::set("CODEWHALE_MAX_OUTPUT_TOKENS", "384000");
+        let _canonical = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_MAX_OUTPUT_TOKENS", "384000");
         let server = MockServer::start().await;
         Mock::given(method("POST"))
             .and(path("/beta/completions"))
@@ -1423,7 +1423,7 @@
             __cw_config_init_7_value
         }
         .with_legacy_root(Some("fim-cap-test".to_string()), Some(base_url.clone()));
-        let client = CodewhaleClient::from_parts(
+        let client = CodingAssistantClient::from_parts(
             base_url,
             "local-fim".to_string(),
             WireFormat::ChatCompletions,
@@ -1459,7 +1459,7 @@
             deepseek_route_for_test("https://api.deepseek.com/beta", "deepseek-v4-flash");
         assert_eq!(route.candidate.protocol(), WireFormat::Responses);
 
-        let client = CodewhaleClient::new(&route.config).expect("Flash client resolves");
+        let client = CodingAssistantClient::new(&route.config).expect("Flash client resolves");
         assert_eq!(client.wire_format, WireFormat::Responses);
 
         let prepared = client
@@ -1505,8 +1505,8 @@
         assert!(route.candidate.canonical_model().is_none());
 
         for client in [
-            CodewhaleClient::new(&route.config).expect("preview client resolves"),
-            CodewhaleClient::from_candidate(&route.config, &route.candidate)
+            CodingAssistantClient::new(&route.config).expect("preview client resolves"),
+            CodingAssistantClient::from_candidate(&route.config, &route.candidate)
                 .expect("preview client binds the admitted candidate"),
         ] {
             assert_eq!(client.wire_format, WireFormat::ChatCompletions);
@@ -1550,7 +1550,7 @@
 
     #[test]
     fn exact_catalog_deepseek_preview_binding_survives_prepare_and_same_model_rebind() {
-        use codewhale_config::route::{
+        use coding_assistant_config::route::{
             PricingSku, ProviderId, RouteCapabilities, WireModelId, offering::ProviderModelOffering,
         };
 
@@ -1572,7 +1572,7 @@
         }]);
         let candidate = resolver
             .resolve(&RouteRequest {
-                explicit_provider: Some(codewhale_config::ProviderKind::Deepseek),
+                explicit_provider: Some(coding_assistant_config::ProviderKind::Deepseek),
                 model_selector: Some(LogicalModelRef::from(model)),
                 base_url_override: Some("https://api.deepseek.com".to_string()),
                 ..Default::default()
@@ -1593,7 +1593,7 @@
             Some("ds-test".to_string()),
             Some("https://api.deepseek.com".to_string()),
         );
-        let client = CodewhaleClient::from_candidate(&config, &candidate)
+        let client = CodingAssistantClient::from_candidate(&config, &candidate)
             .expect("client binds exact synthetic catalog offering");
         assert!(
             client
@@ -1648,7 +1648,7 @@
         // instead of failing deterministically at first send.
         let (_config, route) =
             deepseek_route_for_test("https://api.deepseek.com/beta", "deepseek-v4-pro");
-        let client = CodewhaleClient::new(&route.config).expect("pro client resolves");
+        let client = CodingAssistantClient::new(&route.config).expect("pro client resolves");
         assert_eq!(client.wire_format, WireFormat::ChatCompletions);
 
         let rebound = client

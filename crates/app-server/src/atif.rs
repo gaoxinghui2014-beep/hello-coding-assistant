@@ -1,12 +1,12 @@
 use anyhow::Result;
 use chrono::Utc;
-use codewhale_engine::core::events::{Event, TurnOutcomeStatus};
-use codewhale_engine::tools::subagent::{
+use coding_assistant_engine::core::events::{Event, TurnOutcomeStatus};
+use coding_assistant_engine::tools::subagent::{
     AgentRunUsage, load_subagent_transcript_artifact, subagent_status_name,
 };
-use codewhale_engine::tools::truncate::spillover_root;
-use codewhale_models::{ContentBlock, Message, Usage};
-use codewhale_runtime::artifacts::{
+use coding_assistant_engine::tools::truncate::spillover_root;
+use coding_assistant_models::{ContentBlock, Message, Usage};
+use coding_assistant_runtime::artifacts::{
     artifact_sessions_root, is_valid_session_id, open_session_relative,
     session_artifact_relative_path,
 };
@@ -42,7 +42,7 @@ pub(crate) struct ExecExportContext<'a> {
     pub workspace: &'a Path,
     pub state_root: &'a Path,
     pub model: &'a str,
-    pub client: &'a codewhale_engine::client::CodewhaleClient,
+    pub client: &'a coding_assistant_engine::client::CodingAssistantClient,
     pub prompt: &'a str,
     pub user_content: &'a str,
 }
@@ -959,7 +959,7 @@ where
         session_id: (!snapshot.session_id.trim().is_empty()).then_some(snapshot.session_id),
         trajectory_id: None,
         agent: AtifAgent {
-            name: "codewhale".to_string(),
+            name: "coding-assistant".to_string(),
             version: snapshot.version,
             model_name: snapshot.model_name,
         },
@@ -1075,7 +1075,7 @@ fn build_subagent_trajectory(
             session_id: Some(record.id.clone()),
             trajectory_id: Some(record.id.clone()),
             agent: AtifAgent {
-                name: "codewhale".to_string(),
+                name: "coding-assistant".to_string(),
                 version: version.to_string(),
                 model_name,
             },
@@ -1605,7 +1605,7 @@ where
     let legacy_root = spillover_root().and_then(|root| canonicalize(&root));
     for root in [session_root, legacy_root].into_iter().flatten() {
         if let Ok(relative) = canonical.strip_prefix(&root) {
-            let mut file = codewhale_util::files::WorkspaceFile::open_delivery(&root, relative)
+            let mut file = coding_assistant_util::files::WorkspaceFile::open_delivery(&root, relative)
                 .ok()?
                 .open_file()
                 .ok()?;
@@ -1694,9 +1694,9 @@ pub fn write_trajectory_atomic(path: &Path, trajectory: &AtifTrajectory) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::tools::spec::ToolResult;
-    use codewhale_engine::tools::subagent::SubAgentStatus;
-    use codewhale_models::Role;
+    use coding_assistant_engine::tools::spec::ToolResult;
+    use coding_assistant_engine::tools::subagent::SubAgentStatus;
+    use coding_assistant_models::Role;
     use tempfile::tempdir;
 
     pub(super) fn write_subagent_transcript(
@@ -1704,9 +1704,9 @@ mod tests {
         agent_id: &str,
         messages: &[Message],
     ) {
-        let digest = codewhale_runtime::hashing::sha256_hex(agent_id.as_bytes());
+        let digest = coding_assistant_runtime::hashing::sha256_hex(agent_id.as_bytes());
         let dir = state_root
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("state")
             .join("subagent-transcripts");
         fs::create_dir_all(&dir).unwrap();
@@ -1738,20 +1738,20 @@ mod tests {
     impl TestArtifactRootGuard {
         pub(super) fn set(root: PathBuf) -> Self {
             Self {
-                prior: codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(root)),
+                prior: coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(root)),
             }
         }
     }
 
     impl Drop for TestArtifactRootGuard {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.prior.take());
         }
     }
 
     #[test]
     fn emits_full_untruncated_reasoning_tool_output_and_metrics() {
-        let _guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let tmp = tempdir().unwrap();
@@ -1760,7 +1760,7 @@ mod tests {
         let trajectory_path = tmp.path().join("nested").join("trajectory.json");
         let full_output = "LINE\n".repeat(4000);
         let (artifact_path, _) =
-            codewhale_runtime::artifacts::write_session_artifact("sess-1", "art-1", &full_output)
+            coding_assistant_runtime::artifacts::write_session_artifact("sess-1", "art-1", &full_output)
                 .unwrap();
 
         let mut recorder = AtifRecorder::new(
@@ -1863,7 +1863,7 @@ mod tests {
         let parsed: Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(parsed["schema_version"], "ATIF-v1.7");
         assert_eq!(parsed["session_id"], "sess-1");
-        assert_eq!(parsed["agent"]["name"], "codewhale");
+        assert_eq!(parsed["agent"]["name"], "coding-assistant");
         assert_eq!(parsed["agent"]["model_name"], "deepseek-reasoner");
         assert_eq!(parsed["steps"].as_array().unwrap().len(), 3);
         assert_eq!(parsed["steps"][0]["step_id"], 1);
@@ -2161,7 +2161,7 @@ mod tests {
 
     #[test]
     fn refuses_symlink_out_of_root_and_cross_session_artifact_reads() {
-        let _guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|err| err.into_inner());
         let tmp = tempdir().unwrap();
@@ -2171,7 +2171,7 @@ mod tests {
         let secret = tmp.path().join("secret.txt");
         fs::write(&secret, "TOP SECRET").unwrap();
 
-        let (other_path, _) = codewhale_runtime::artifacts::write_session_artifact(
+        let (other_path, _) = coding_assistant_runtime::artifacts::write_session_artifact(
             "other-sess",
             "art-other",
             "OTHER",

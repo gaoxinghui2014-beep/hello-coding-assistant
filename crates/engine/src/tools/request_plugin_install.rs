@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec, required_str,
 };
-use codewhale_plugins::recommend::{load_marketplace_candidates, lookup_reviewable_plugin};
+use coding_assistant_plugins::recommend::{load_marketplace_candidates, lookup_reviewable_plugin};
 
 pub const REQUEST_PLUGIN_INSTALL_TOOL_NAME: &str = "request_plugin_install";
 
@@ -134,7 +134,7 @@ mod tests {
     use tempfile::TempDir;
 
     fn write_keyword_bundle(root: &std::path::Path, name: &str) {
-        let bundle = root.join(".codewhale/plugins").join(name);
+        let bundle = root.join(".coding-assistant/plugins").join(name);
         fs::create_dir_all(&bundle).unwrap();
         fs::write(
             bundle.join("plugin.toml"),
@@ -149,11 +149,11 @@ mod tests {
     async fn request_plugin_install_does_not_mutate_disk() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(root.path(), "supabase");
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
-        let bundle = root.path().join(".codewhale/plugins/supabase/plugin.toml");
+        let bundle = root.path().join(".coding-assistant/plugins/supabase/plugin.toml");
         let before = fs::read(&bundle).unwrap();
         let ctx = ToolContext::new(root.path())
             .with_plugin_registry(Arc::clone(&registry))
@@ -190,9 +190,9 @@ mod tests {
     async fn request_plugin_install_is_once_per_session() {
         let _lock = lock_test_env();
         let root = TempDir::new().unwrap();
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
         write_keyword_bundle(root.path(), "supabase");
-        let registry = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv()
+        let registry = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv()
             .registry_for_workspace(root.path());
         let ctx = ToolContext::new(root.path())
             .with_plugin_registry(Arc::clone(&registry))

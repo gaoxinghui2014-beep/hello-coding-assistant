@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 #[cfg(test)]
-use codewhale_execpolicy::command_safety::SafetyLevel;
+use coding_assistant_execpolicy::command_safety::SafetyLevel;
 
 /// Determines execution restrictions for shell commands.
 ///
@@ -38,7 +38,7 @@ pub enum SandboxPolicy {
 
     /// Indicates the process is already running in an external sandbox.
     ///
-    /// Use this when CodeWhale is itself running inside a container,
+    /// Use this when Coding Assistant is itself running inside a container,
     /// VM, or other sandboxed environment. This avoids double-sandboxing
     /// which can cause issues.
     #[serde(rename = "external-sandbox")]
@@ -182,7 +182,7 @@ pub struct ResolvedSandboxOverlay {
 impl SandboxOverlay {
     pub fn load_from_workspace(cwd: &Path) -> Result<Option<Self>, String> {
         use std::io::Read as _;
-        let cw_dir = cwd.join(".codewhale");
+        let cw_dir = cwd.join(".coding-assistant");
         let dir_meta = match fs::symlink_metadata(&cw_dir) {
             Ok(meta) => meta,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -1039,7 +1039,7 @@ impl SandboxPolicy {
                 SandboxPolicy::WorkspaceWrite { .. } => "workspace-write",
             };
             return format!(
-                "{requested_policy} policy (external execution backend configured; filesystem/network isolation unverified by Codewhale)"
+                "{requested_policy} policy (external execution backend configured; filesystem/network isolation unverified by Coding Assistant)"
             );
         }
 
@@ -1167,14 +1167,14 @@ impl SandboxPolicy {
                     .map(|root| {
                         let mut read_only_subpaths = Vec::new();
 
-                        // Protect .codewhale/ and .deepseek/ from modification, and
+                        // Protect .coding-assistant/ and .deepseek/ from modification, and
                         // the git hooks and config that later run or configure
                         // commands outside the sandbox. A workspace root protects
-                        // .codewhale/ even before it exists.
+                        // .coding-assistant/ even before it exists.
                         let workspace = workspace_roots.contains(&root);
-                        let codewhale_dir = root.join(".codewhale");
-                        if workspace || codewhale_dir.is_dir() {
-                            read_only_subpaths.push(codewhale_dir);
+                        let coding_assistant_dir = root.join(".coding-assistant");
+                        if workspace || coding_assistant_dir.is_dir() {
+                            read_only_subpaths.push(coding_assistant_dir);
                         }
                         let deepseek_dir = root.join(".deepseek");
                         if deepseek_dir.is_dir() {
@@ -1448,7 +1448,7 @@ mod tests {
             "{external}"
         );
         assert!(
-            external.contains("isolation unverified by Codewhale"),
+            external.contains("isolation unverified by Coding Assistant"),
             "{external}"
         );
         assert!(
@@ -1798,8 +1798,8 @@ mod tests {
     #[test]
     fn sandbox_overlay_parses_and_preserves_default_denies() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let cw_dir = dir.path().join(".codewhale");
-        std::fs::create_dir_all(&cw_dir).expect("mkdir .codewhale");
+        let cw_dir = dir.path().join(".coding-assistant");
+        std::fs::create_dir_all(&cw_dir).expect("mkdir .coding-assistant");
         std::fs::write(
             cw_dir.join("sandbox.toml"),
             r#"
@@ -1960,8 +1960,8 @@ read_write = ["/", "~", "~/.ssh", "../escape", "sub/ok"]
             )
             .expect("write outside");
             let sym_ws = tempfile::tempdir().expect("sym_ws");
-            std::os::unix::fs::symlink(outside.path(), sym_ws.path().join(".codewhale"))
-                .expect("symlink .codewhale");
+            std::os::unix::fs::symlink(outside.path(), sym_ws.path().join(".coding-assistant"))
+                .expect("symlink .coding-assistant");
             assert!(SandboxOverlay::load_from_workspace(sym_ws.path()).is_err());
         }
     }

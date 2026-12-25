@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # Bots and the maintainer account: real authors of most commits, never
 # "contributors" in the credit sense this file guards.
 SKIP = {
-    "codewhale bot", "codewhalebot", "codewhale agent", "claude", "codex", "dependabot[bot]",
-    "codewhale-maint", "copilot",
+    "coding-assistant bot", "codingassistantbot", "coding-assistant agent", "claude", "codex", "dependabot[bot]",
+    "coding-assistant-maint", "copilot",
     "hunter bown", "hunter b", "hmbown", "deepseek-v41-flash", "devin", "gemini",
 }
 

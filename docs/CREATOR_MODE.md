@@ -5,7 +5,7 @@
 Creator mode is a conversation mode for building and testing plugins. A
 Creator mode conversation starts with the plugin tools and the plugin-writing
 skills already loaded, so you can describe the plugin you want and have
-Codewhale write it, install it in this project and try it.
+Coding Assistant write it, install it in this project and try it.
 
 The everyday mode is called Standard. A conversation is one or the other, and
 the choice is fixed after its first message.
@@ -30,7 +30,7 @@ To write a plugin by hand, start with
 | --- | --- |
 | A new conversation | `/new creator` (`--force` still combines) |
 | A blank conversation | `/mode creator`, or pick Creator mode in the first group of the `/mode` picker |
-| The shell | `codewhale --conversation-mode creator`, also on `codewhale exec` |
+| The shell | `coding-assistant --conversation-mode creator`, also on `coding-assistant exec` |
 
 After the first message the mode is locked: the picker shows the group as
 locked and `/mode creator` is refused with a note to start a new conversation.

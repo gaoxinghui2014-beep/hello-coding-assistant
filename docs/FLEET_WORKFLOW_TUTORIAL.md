@@ -25,7 +25,7 @@ one-sentence request should still not silently generate `tasks.json`; worker
 cards and permission posture make dispatch visible without exposing authoring
 mechanics.
 
-The examples use `codewhale fleet` and `/fleet`.
+The examples use `coding-assistant fleet` and `/fleet`.
 On-disk paths, config keys, and the Workflow `--fleet` flag use the Fleet name.
 
 ## 1. Prepare The Workspace
@@ -33,12 +33,12 @@ On-disk paths, config keys, and the Workflow `--fleet` flag use the Fleet name.
 Run fleet from the workspace you want workers to inspect or modify:
 
 ```sh
-codewhale fleet init
+coding-assistant fleet init
 ```
 
-This creates the workspace ledger at `.codewhale/fleet.jsonl`. Worker logs and
-bounded artifacts live under `.codewhale/fleet/`; host adapter logs live under
-`.codewhale/fleet-host/`.
+This creates the workspace ledger at `.coding-assistant/fleet.jsonl`. Worker logs and
+bounded artifacts live under `.coding-assistant/fleet/`; host adapter logs live under
+`.coding-assistant/fleet-host/`.
 
 If you want named reusable workers, open the TUI and run:
 
@@ -48,8 +48,8 @@ If you want named reusable workers, open the TUI and run:
 
 Pick a role, choose whether that profile inherits the operator route or pins a
 specific provider/model, choose where the profile lives (**This project** →
-`.codewhale/agents/<role>.toml`, or **Personal** →
-`$CODEWHALE_HOME/agents/<role>.toml`, available across repositories while a
+`.coding-assistant/agents/<role>.toml`, or **Personal** →
+`$CODING_ASSISTANT_HOME/agents/<role>.toml`, available across repositories while a
 same-id project profile remains the higher-priority override), then review the
 exact file, permissions/tools/route posture, and save. The save control names
 its effect ("Save to this project" / "Save as Personal profile"), and
@@ -58,14 +58,14 @@ specs can reference either resolved profile with `worker.agent_profile` or the
 shorter `worker.profile` alias.
 
 This makes the fleet definition cross-repository, not the authority of one
-running session. For a multi-repository operation, launch Codewhale from a
+running session. For a multi-repository operation, launch Coding Assistant from a
 shared parent workspace. Profile availability does not grant filesystem access;
 the session's workspace, explicit trusted paths, trust mode, and permission
 posture remain authoritative.
 
 ## 2. Write A fleet Task Spec
 
-`codewhale fleet run` accepts JSON or TOML. The checked-in
+`coding-assistant fleet run` accepts JSON or TOML. The checked-in
 `docs/examples/fleet-dogfood.toml` file is the realistic manual smoke example;
 the JSON below shows the same authoring shape with one read-only reviewer and
 one bounded docs-note worker. The live Runtime policy controls secrets and
@@ -134,7 +134,7 @@ trust; fleet identity carries neither.
           "docs/FLEET.md"
         ],
         "writable_paths": [
-          ".codewhale/fleet"
+          ".coding-assistant/fleet"
         ],
         "environment": {
           "allowlist": []
@@ -164,7 +164,7 @@ Common task fields:
 | `id`, `name` | Stable task identity and display name. |
 | `objective`, `instructions` | The worker goal and exact operating instructions. |
 | `worker.role` | Built-in or custom role intent, such as `reviewer`, `builder`, `read-only`, or `smoke-runner`. |
-| `worker.profile` / `worker.agent_profile` | Saved fleet roster profile resolved from project `.codewhale/agents/`, personal `$CODEWHALE_HOME/agents/`, or `[fleet.profiles]`. |
+| `worker.profile` / `worker.agent_profile` | Saved fleet roster profile resolved from project `.coding-assistant/agents/`, personal `$CODING_ASSISTANT_HOME/agents/`, or `[fleet.profiles]`. |
 | `worker.tools` | Tool names the task expects the worker to use. |
 | `worker.model` | Preferred explicit model pin. Route resolution still owns provider/model validation. |
 | `worker.model_class`, `worker.loadout` | Compatibility routing hints for older task specs; prefer `worker.profile` plus saved profile route pins for new specs. |
@@ -186,26 +186,26 @@ approvals, sandboxing, and tool authority are Runtime policy inputs.
 Launch the run:
 
 ```sh
-codewhale fleet run tasks.json --max-workers 4
+coding-assistant fleet run tasks.json --max-workers 4
 ```
 
 The command prints the run id and worker ids. In another terminal, monitor the
 ledgered state:
 
 ```sh
-codewhale fleet status
-codewhale fleet inspect <worker-id>
-codewhale fleet logs <worker-id>
-codewhale fleet artifacts <worker-id>
+coding-assistant fleet status
+coding-assistant fleet inspect <worker-id>
+coding-assistant fleet logs <worker-id>
+coding-assistant fleet artifacts <worker-id>
 ```
 
 Use typed controls when a worker needs intervention:
 
 ```sh
-codewhale fleet interrupt <worker-id>
-codewhale fleet restart <worker-id>
-codewhale fleet resume <run-id>
-codewhale fleet stop --all
+coding-assistant fleet interrupt <worker-id>
+coding-assistant fleet restart <worker-id>
+coding-assistant fleet resume <run-id>
+coding-assistant fleet stop --all
 ```
 
 `resume` is for restart recovery after a manager exit, laptop sleep, or stale
@@ -215,12 +215,12 @@ run.
 ## 4. Author A Workflow
 
 Workflow source is Python executed inside an embedded pure-Rust Monty sandbox
-(`codewhale-workflow-py`). It is not a host `python3` process: filesystem access,
+(`coding-assistant-workflow-py`). It is not a host `python3` process: filesystem access,
 shell execution, network calls, and OS environment access are denied on every
 platform.
 
 Create a checked-in file such as `workflows/docs_readiness.workflow.py`. The
-repo also includes `.codewhale/workflows/issue_audit.workflow.py` as a maintained example.
+repo also includes `.coding-assistant/workflows/issue_audit.workflow.py` as a maintained example.
 
 ```python
 async def main(args):
@@ -254,7 +254,7 @@ Workflow scripts use `await task(...)`, `await parallel(...)`, `await pipeline(.
 fleet roster profile; explicit task fields override profile defaults.
 
 The model-facing `workflow` tool can start, run, inspect, or cancel a workflow
-from inline source or a `source_path`. When Codewhale uses this path, ask it to
+from inline source or a `source_path`. When Coding Assistant uses this path, ask it to
 show the plan first if the workflow will launch multiple workers or touch files.
 
 ## 5. Natural Language Intake
@@ -269,7 +269,7 @@ them.
 ```
 
 After reviewing the generated spec, save it as `tasks.json` and run the fleet
-commands above. For workflows, ask Codewhale to draft a `.workflow.py` file,
+commands above. For workflows, ask Coding Assistant to draft a `.workflow.py` file,
 show the plan, and use the workflow tool path only after approval.
 
 This review step is intentional. It keeps provider routing, DeepSeek or other

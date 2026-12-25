@@ -18,7 +18,7 @@
 
 use std::sync::OnceLock;
 
-use codewhale_config::notifications::NotificationsConfig;
+use coding_assistant_config::notifications::NotificationsConfig;
 
 /// Terminal side effects the runtime may request from its host.
 pub trait HostTerminal: Send + Sync {

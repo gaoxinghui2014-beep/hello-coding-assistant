@@ -111,7 +111,7 @@ pub(super) fn choose(
     writeln!(out, "Optional cloud model access for account {account}")?;
     writeln!(
         out,
-        "Codewhale encrypts saved keys in your account and loads them into cloud sessions when needed."
+        "Coding Assistant encrypts saved keys in your account and loads them into cloud sessions when needed."
     )?;
     writeln!(
         out,

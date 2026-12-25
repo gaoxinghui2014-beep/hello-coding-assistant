@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use codewhale_config::PluginAuthority;
+use coding_assistant_config::PluginAuthority;
 
 use super::protocol::{
     CoreRequest, PluginRouteDispatchParams, PluginRouteDispatchResult, PluginRouteHeaderWire,
@@ -27,7 +27,7 @@ pub struct PluginRouteRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginRouteResponse {
-    stop: Option<(codewhale_config::OwnerRef, String, std::path::PathBuf, bool)>,
+    stop: Option<(coding_assistant_config::OwnerRef, String, std::path::PathBuf, bool)>,
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
@@ -69,7 +69,7 @@ pub async fn dispatch_plugin_route(
     };
     let body_base64 = (!request.body.is_empty()).then(|| BASE64_STANDARD.encode(&request.body));
     let plugin_id = owner.plugin_id.clone();
-    let teams = codewhale_plugins::builtin::is_bundled_agent_teams_id(
+    let teams = coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
         authority.plugin_id.as_str(),
         &authority.plugin_name,
     );
@@ -167,7 +167,7 @@ pub async fn dispatch_plugin_route(
 }
 
 pub struct TeamStopHandle {
-    owner: codewhale_config::OwnerRef,
+    owner: coding_assistant_config::OwnerRef,
     captain: String,
     workspace: std::path::PathBuf,
     retain: bool,

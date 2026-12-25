@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 use super::CommandResult;
 
@@ -15,7 +15,7 @@ pub struct CommandInfo {
     pub description_id: MessageId,
 }
 
-use codewhale_command_contract::CommandDiscovery;
+use coding_assistant_command_contract::CommandDiscovery;
 
 pub(crate) const ADVANCED_DISCOVERY_COMMANDS: &[&str] = &[
     "anchor",
@@ -53,8 +53,8 @@ pub(crate) const COMPATIBILITY_DISCOVERY_COMMANDS: &[&str] = &[];
 /// browses: not in slash completion, not in `/help`, not in the palette.
 ///
 /// This is for surfaces that are real but not ready to be recommended. Typing
-/// the command still works, the `codewhale <verb>` CLI is untouched, and the
-/// hotbar still registers a binding for it — `codewhale-lane` resolves its
+/// the command still works, the `coding-assistant <verb>` CLI is untouched, and the
+/// hotbar still registers a binding for it — `coding-assistant-lane` resolves its
 /// control-plane actions through that registry, so it is a substrate rather
 /// than a place to browse. The entry here only stops the product from
 /// *teaching* a route it is not standing behind yet. Founder, 2026-09-03:
@@ -340,7 +340,7 @@ pub trait Command: Send + Sync {
 
     fn contextual_handler(
         &self,
-    ) -> Option<codewhale_command_contract::handler::CommandHandler<CommandResult>>;
+    ) -> Option<coding_assistant_command_contract::handler::CommandHandler<CommandResult>>;
 }
 
 pub trait CommandGroup: Send + Sync {
@@ -350,20 +350,20 @@ pub trait CommandGroup: Send + Sync {
 
 pub(crate) struct ContextualCommand {
     info: &'static CommandInfo,
-    handler: codewhale_command_contract::handler::CommandHandler<CommandResult>,
+    handler: coding_assistant_command_contract::handler::CommandHandler<CommandResult>,
 }
 
 impl ContextualCommand {
     pub(crate) const fn contextual(
         info: &'static CommandInfo,
-        handler: codewhale_command_contract::handler::CommandHandler<CommandResult>,
+        handler: coding_assistant_command_contract::handler::CommandHandler<CommandResult>,
     ) -> Self {
         Self { info, handler }
     }
 
     pub(crate) fn from_contract<C>() -> Result<Self, String>
     where
-        C: codewhale_command_contract::metadata::RegisterCommand<CommandResult>,
+        C: coding_assistant_command_contract::metadata::RegisterCommand<CommandResult>,
     {
         let portable = C::info();
         let description_id = super::contract::key_to_message_id(portable.description_key)
@@ -389,7 +389,7 @@ impl Command for ContextualCommand {
 
     fn contextual_handler(
         &self,
-    ) -> Option<codewhale_command_contract::handler::CommandHandler<CommandResult>> {
+    ) -> Option<coding_assistant_command_contract::handler::CommandHandler<CommandResult>> {
         Some(self.handler.clone())
     }
 }

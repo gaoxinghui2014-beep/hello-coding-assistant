@@ -1,8 +1,8 @@
-//! Every Codewhale copy on this machine, who owns it, and what we may do with it.
+//! Every Coding Assistant copy on this machine, who owns it, and what we may do with it.
 //!
 //! The inventory never executes a file it finds. It reads names, metadata, the
 //! install receipt, package-manager metadata and, for candidate files, the
-//! bytes (bounded) to look for a marker compiled into every Codewhale build.
+//! bytes (bounded) to look for a marker compiled into every Coding Assistant build.
 //!
 //! What we may change is decided here once, for `doctor`, `doctor --fix`,
 //! `update`, `uninstall` and the installers:
@@ -28,30 +28,30 @@ use sha2::{Digest, Sha256};
 
 use crate::install::InstallMethod;
 
-pub const RECEIPT_FILE: &str = ".codewhale-install.sha256";
+pub const RECEIPT_FILE: &str = ".coding-assistant-install.sha256";
 #[cfg(windows)]
-pub const RECEIPT_COMMANDS: &[&str] = &["codewhale.exe", "codew.exe", "codewhale.bat"];
+pub const RECEIPT_COMMANDS: &[&str] = &["coding-assistant.exe", "ca.exe", "coding-assistant.bat"];
 #[cfg(not(windows))]
-pub const RECEIPT_COMMANDS: &[&str] = &["codewhale", "codew"];
+pub const RECEIPT_COMMANDS: &[&str] = &["coding-assistant", "ca"];
 pub const RECOVERY_DIR: &str = "recovery";
 pub const RECOVERY_MANIFEST: &str = "manifest.tsv";
 pub const RECOVERY_RETENTION_DAYS: u64 = 30;
-const VOLUME_RECOVERY_DIR: &str = ".codewhale-recovery";
+const VOLUME_RECOVERY_DIR: &str = ".coding-assistant-recovery";
 const MAX_SCAN_BYTES: u64 = 1024 * 1024 * 1024;
 const COMMAND_NAMES: &[&str] = &[
-    "codewhale-tui",
+    "coding-assistant-tui",
     "deepseek-tui",
-    "codewhale",
+    "coding-assistant",
     "deepseek",
-    "codew",
+    "ca",
 ];
 const MARKERS: &[&[u8]] = &[crate::UPDATE_USER_AGENT.as_bytes(), b"deepseek-tui"];
 const LEFTOVER_DIR_PREFIXES: &[&str] = &[
-    ".codewhale-backup-",
-    ".codewhale-uninstall-",
-    ".codewhale-update-",
-    ".codewhale-install.",
-    ".codewhale-receipt.",
+    ".coding-assistant-backup-",
+    ".coding-assistant-uninstall-",
+    ".coding-assistant-update-",
+    ".coding-assistant-install.",
+    ".coding-assistant-receipt.",
 ];
 const STALE_AFTER: Duration = Duration::from_secs(60 * 60);
 
@@ -143,7 +143,7 @@ impl Inventory {
         if brief && leftovers == 0 && others.is_empty() {
             return lines;
         }
-        match self.active("codewhale") {
+        match self.active("coding-assistant") {
             Some(active) => lines.push(format!(
                 "Your shell runs {} ({}, {}).",
                 display(&active.path),
@@ -154,11 +154,11 @@ impl Inventory {
                 },
                 active.class.label()
             )),
-            None => lines.push("No codewhale command is on PATH.".to_string()),
+            None => lines.push("No coding-assistant command is on PATH.".to_string()),
         }
         if leftovers > 0 {
             lines.push(format!(
-                "{leftovers} old Codewhale backup(s) use {}. `codewhale doctor --fix` moves them to the recovery folder (kept {RECOVERY_RETENTION_DAYS} days); nothing is deleted.",
+                "{leftovers} old Coding Assistant backup(s) use {}. `coding-assistant doctor --fix` moves them to the recovery folder (kept {RECOVERY_RETENTION_DAYS} days); nothing is deleted.",
                 human_bytes(self.leftover_bytes())
             ));
         }
@@ -168,7 +168,7 @@ impl Inventory {
             .filter(|entry| entry.class == InstallClass::OursUnreceipted && !entry.same_as_running)
         {
             lines.push(format!(
-                "{} is an older Codewhale without a receipt; `codewhale update` or `codewhale doctor --fix` brings it in line.",
+                "{} is an older Coding Assistant without a receipt; `coding-assistant update` or `coding-assistant doctor --fix` brings it in line.",
                 display(&entry.path)
             ));
         }
@@ -183,20 +183,20 @@ impl Inventory {
                     ),
                     InstallClass::AppBundle => {
                         format!(
-                            "part of the Codewhale app: {}",
+                            "part of the Coding Assistant app: {}",
                             crate::install::DESKTOP_APP_UPDATE
                         )
                     }
                     InstallClass::NotOurs(reason) => (*reason).to_string(),
                     InstallClass::ReceiptOwned => "another receipted install".to_string(),
-                    InstallClass::OursUnreceipted => "another Codewhale copy".to_string(),
+                    InstallClass::OursUnreceipted => "another Coding Assistant copy".to_string(),
                     InstallClass::BackupLeftover => unreachable!(),
                 };
                 lines.push(format!("  {}  {why}", display(&entry.path)));
             }
             if brief && others.len() > 6 {
                 lines.push(format!(
-                    "  and {} more (codewhale doctor --installs)",
+                    "  and {} more (coding-assistant doctor --installs)",
                     others.len() - 6
                 ));
             }
@@ -270,7 +270,7 @@ pub fn inventory(running: Option<&Path>) -> Inventory {
             }
         }
     }
-    for command in ["codewhale", "codew"] {
+    for command in ["coding-assistant", "ca"] {
         let file = format!("{command}{}", std::env::consts::EXE_SUFFIX);
         if let Some(first) = path_dirs
             .iter()
@@ -304,12 +304,12 @@ fn classify(
         && LEFTOVER_DIR_PREFIXES
             .iter()
             .any(|prefix| name.starts_with(prefix));
-    let host_recovery = name.starts_with(".codewhale-host-recovery-");
+    let host_recovery = name.starts_with(".coding-assistant-host-recovery-");
     let related = exact
         || leftover_name
         || leftover_dir
         || host_recovery
-        || name.starts_with("codew")
+        || name.starts_with("ca")
         || name.starts_with("deepseek");
     if !related {
         return None;
@@ -339,7 +339,7 @@ fn classify(
             .is_some_and(|age| age > STALE_AFTER);
         return Some(if !stale {
             InstallClass::NotOurs("changed within the last hour, so it may be in use; not changed")
-        } else if meta.is_dir() || name.starts_with(".codewhale-update-") {
+        } else if meta.is_dir() || name.starts_with(".coding-assistant-update-") {
             InstallClass::BackupLeftover
         } else {
             InstallClass::NotOurs("an install receipt or marker file, not a backup; not changed")
@@ -349,7 +349,7 @@ fn classify(
         return Some(if meta.is_file() && meta.len() <= 64 * 1024 {
             InstallClass::BackupLeftover
         } else {
-            InstallClass::NotOurs("not a Codewhale backup")
+            InstallClass::NotOurs("not a Coding Assistant backup")
         });
     }
     if !meta.is_file() {
@@ -362,17 +362,17 @@ fn classify(
         if running_hash.is_some() && file_sha256(path).ok().as_deref() == running_hash {
             return Some(InstallClass::OursUnreceipted);
         }
-        return Some(if is_codewhale_binary(path) {
+        return Some(if is_coding_assistant_binary(path) {
             InstallClass::OursUnreceipted
         } else {
-            InstallClass::NotOurs("not a Codewhale binary")
+            InstallClass::NotOurs("not a Coding Assistant binary")
         });
     }
     if leftover_name {
-        return Some(if is_codewhale_binary(path) {
+        return Some(if is_coding_assistant_binary(path) {
             InstallClass::BackupLeftover
         } else {
-            InstallClass::NotOurs("not a Codewhale binary")
+            InstallClass::NotOurs("not a Coding Assistant binary")
         });
     }
     Some(InstallClass::NotOurs("different program"))
@@ -444,7 +444,7 @@ fn command_stem(path: &Path) -> Option<&str> {
 }
 
 #[must_use]
-pub fn is_codewhale_binary(path: &Path) -> bool {
+pub fn is_coding_assistant_binary(path: &Path) -> bool {
     let Ok(mut file) = fs::File::open(path) else {
         return false;
     };
@@ -658,7 +658,7 @@ pub fn manager_update_command(method: InstallMethod, executable: &Path) -> Strin
 }
 
 /// One line answering "can this copy update itself, and if not, what does?"
-/// Shared by `codewhale update`, `/update`, rollback and `doctor`.
+/// Shared by `coding-assistant update`, `/update`, rollback and `doctor`.
 #[must_use]
 pub fn update_answer(method: InstallMethod, executable: &Path) -> String {
     match method {
@@ -674,7 +674,7 @@ pub fn update_answer(method: InstallMethod, executable: &Path) -> String {
             manager_update_command(method, executable)
         ),
         method if method.supports_self_update() => {
-            "This copy updates itself: `codewhale update`.".to_string()
+            "This copy updates itself: `coding-assistant update`.".to_string()
         }
         method => format!(
             "This copy belongs to {}, so it cannot update itself; update it with `{}`.",
@@ -703,10 +703,10 @@ fn owner_command(method: InstallMethod, executable: &Path, update: bool) -> Stri
     match method {
         InstallMethod::Cargo => match real.parent().and_then(Path::parent) {
             Some(root) if update => format!(
-                "cargo install codewhale-cli --locked --force --root {}",
+                "cargo install coding-assistant-cli --locked --force --root {}",
                 quoted(root)
             ),
-            Some(root) => format!("cargo uninstall codewhale-cli --root {}", quoted(root)),
+            Some(root) => format!("cargo uninstall coding-assistant-cli --root {}", quoted(root)),
             None => fallback(),
         },
         InstallMethod::Homebrew if !update => {
@@ -731,9 +731,9 @@ fn owner_command(method: InstallMethod, executable: &Path, update: bool) -> Stri
                     root.pop();
                 }
                 if update {
-                    format!("npm install -g codewhale@latest --prefix {}", quoted(&root))
+                    format!("npm install -g coding-assistant@latest --prefix {}", quoted(&root))
                 } else {
-                    format!("npm uninstall -g codewhale --prefix {}", quoted(&root))
+                    format!("npm uninstall -g coding-assistant --prefix {}", quoted(&root))
                 }
             }
             _ => fallback(),
@@ -760,32 +760,32 @@ fn npm_family(executable: &Path) -> Option<(&'static str, &'static str, &'static
         (
             "pnpm",
             "pnpm",
-            "pnpm add -g codewhale@latest",
-            "pnpm remove -g codewhale",
+            "pnpm add -g coding-assistant@latest",
+            "pnpm remove -g coding-assistant",
         ),
         (
             ".bun",
             "Bun",
-            "bun add -g codewhale@latest",
-            "bun remove -g codewhale",
+            "bun add -g coding-assistant@latest",
+            "bun remove -g coding-assistant",
         ),
         (
             "yarn",
             "Yarn",
-            "yarn global add codewhale@latest",
-            "yarn global remove codewhale",
+            "yarn global add coding-assistant@latest",
+            "yarn global remove coding-assistant",
         ),
         (
             ".volta",
             "Volta",
-            "volta install codewhale@latest",
-            "volta uninstall codewhale",
+            "volta install coding-assistant@latest",
+            "volta uninstall coding-assistant",
         ),
         (
             "mise",
             "mise",
-            "mise use -g npm:codewhale@latest",
-            "mise uninstall npm:codewhale",
+            "mise use -g npm:coding-assistant@latest",
+            "mise uninstall npm:coding-assistant",
         ),
     ]
     .into_iter()
@@ -1488,7 +1488,7 @@ pub fn adopt_receipt(directory: &Path, entries: &[(String, String)]) -> Result<b
     }
     if !directory_is_private(directory) {
         bail!(
-            "{} is writable by group or others, so a receipt there could not be trusted by `codewhale uninstall`; run `chmod go-w {}` first",
+            "{} is writable by group or others, so a receipt there could not be trusted by `coding-assistant uninstall`; run `chmod go-w {}` first",
             directory.display(),
             directory.display()
         );
@@ -1509,7 +1509,7 @@ pub fn adopt_receipt(directory: &Path, entries: &[(String, String)]) -> Result<b
         }
         text.push_str(&format!("{digest}  {name}\n"));
     }
-    let tmp = directory.join(format!(".codewhale-receipt.{}", std::process::id()));
+    let tmp = directory.join(format!(".coding-assistant-receipt.{}", std::process::id()));
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -1576,13 +1576,13 @@ mod npm_family_tests {
     #[test]
     fn npm_compatible_managers_get_their_own_command() {
         let pnpm =
-            Path::new("/home/u/.local/share/pnpm/global/5/node_modules/codewhale/bin/codewhale");
+            Path::new("/home/u/.local/share/pnpm/global/5/node_modules/coding-assistant/bin/coding-assistant");
         assert_eq!(
             update_answer(InstallMethod::Npm, pnpm),
-            "This copy belongs to pnpm, so it cannot update itself; update it with `pnpm add -g codewhale@latest`."
+            "This copy belongs to pnpm, so it cannot update itself; update it with `pnpm add -g coding-assistant@latest`."
         );
-        let bun = Path::new("/home/u/.bun/install/global/node_modules/codewhale/bin/codewhale");
-        assert!(update_answer(InstallMethod::Npm, bun).contains("`bun add -g codewhale@latest`"));
+        let bun = Path::new("/home/u/.bun/install/global/node_modules/coding-assistant/bin/coding-assistant");
+        assert!(update_answer(InstallMethod::Npm, bun).contains("`bun add -g coding-assistant@latest`"));
     }
 }
 
@@ -1596,7 +1596,7 @@ mod cargo_record_tests {
         let bin = cargo.join("bin");
         fs::create_dir_all(&bin).unwrap();
         record(&cargo);
-        let exe = bin.join("codewhale");
+        let exe = bin.join("coding-assistant");
         fs::write(&exe, b"binary").unwrap();
         (root, exe)
     }
@@ -1604,7 +1604,7 @@ mod cargo_record_tests {
     fn agree(exe: &Path) -> (InstallMethod, Option<InstallClass>) {
         (
             InstallMethod::detect(exe),
-            classify(exe, "codewhale", None, None),
+            classify(exe, "coding-assistant", None, None),
         )
     }
 
@@ -1638,17 +1638,17 @@ mod cargo_record_tests {
         let root = tempfile::tempdir().unwrap();
         let bin = root.path().join("bin");
         fs::create_dir_all(&bin).unwrap();
-        let name = format!("codewhale{}", std::env::consts::EXE_SUFFIX);
+        let name = format!("coding-assistant{}", std::env::consts::EXE_SUFFIX);
         fs::write(
             root.path().join(".crates.toml"),
             format!(
-                "[v1]\n\"codewhale-cli 0.10.5 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"{name}\"]\n"
+                "[v1]\n\"coding-assistant-cli 0.10.5 (registry+https://github.com/rust-lang/crates.io-index)\" = [\"{name}\"]\n"
             ),
         )
         .unwrap();
         let listed = bin.join(&name);
-        let backup = bin.join("codewhale.bak-1");
-        let staging = bin.join(".codewhale-update-1");
+        let backup = bin.join("coding-assistant.bak-1");
+        let staging = bin.join(".coding-assistant-update-1");
         fs::write(&listed, b"binary").unwrap();
         fs::write(&backup, b"binary").unwrap();
         fs::create_dir(&staging).unwrap();
@@ -1657,8 +1657,8 @@ mod cargo_record_tests {
             Some(InstallClass::PackageManaged(InstallMethod::Cargo))
         );
         for (path, name) in [
-            (&backup, "codewhale.bak-1"),
-            (&staging, ".codewhale-update-1"),
+            (&backup, "coding-assistant.bak-1"),
+            (&staging, ".coding-assistant-update-1"),
         ] {
             assert!(
                 !matches!(
@@ -1675,7 +1675,7 @@ mod cargo_record_tests {
         let (_root, exe) = cargo_bin(|_| {});
         assert_eq!(InstallMethod::detect(&exe), InstallMethod::Cargo);
         assert!(!matches!(
-            classify(&exe, "codewhale", None, None),
+            classify(&exe, "coding-assistant", None, None),
             Some(InstallClass::PackageManaged(_))
         ));
     }
@@ -1689,7 +1689,7 @@ mod receipt_file_tests {
     fn the_install_receipt_is_not_a_leftover() {
         let dir = tempfile::tempdir().unwrap();
         let receipt = dir.path().join(RECEIPT_FILE);
-        fs::write(&receipt, b"abc  codewhale\n").unwrap();
+        fs::write(&receipt, b"abc  coding-assistant\n").unwrap();
         assert_eq!(classify(&receipt, RECEIPT_FILE, None, None), None);
     }
 }

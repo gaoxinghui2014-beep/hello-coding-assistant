@@ -16,10 +16,10 @@
 //! - [`BoundedVec`] / [`BoundedSet`] are small deterministic FIFO containers
 //!   (oldest entry evicted first); no hashing, so iteration order is stable.
 
-use codewhale_models::reasoning_effort_tier::ReasoningEffortTier;
+use coding_assistant_models::reasoning_effort_tier::ReasoningEffortTier;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 use super::events::{ChangeReceipt, ObservationSummary, WorkGraphProposal};
 use super::ids::{BindingId, WorkEdgeId, WorkNodeId};
@@ -99,7 +99,7 @@ impl Serialize for WorkActivityEvent {
             } => {
                 let provider_kind = provider_kind
                     .map(|kind| {
-                        codewhale_config::descriptors::tui_wire_tag_for_route(kind, provider)
+                        coding_assistant_config::descriptors::tui_wire_tag_for_route(kind, provider)
                             .map(str::to_string)
                             .ok_or_else(|| {
                                 serde::ser::Error::custom(
@@ -142,7 +142,7 @@ impl<'de> Deserialize<'de> for WorkActivityEvent {
             } => {
                 let provider_kind = provider_kind
                     .map(|tag| {
-                        codewhale_config::descriptors::kind_from_tui_wire_tag(&tag, &provider)
+                        coding_assistant_config::descriptors::kind_from_tui_wire_tag(&tag, &provider)
                             .ok_or_else(|| {
                                 serde::de::Error::custom("contradictory activity provider identity")
                             })
@@ -185,10 +185,10 @@ pub fn constrained_effective_reasoning_for_route(
     };
 
     if provider == ProviderKind::Zai {
-        if !codewhale_runtime::config::is_exact_zai_chat_route(provider, endpoint_identity) {
+        if !coding_assistant_runtime::config::is_exact_zai_chat_route(provider, endpoint_identity) {
             return Some(Unavailable);
         }
-        if codewhale_runtime::config::is_exact_zai_forced_thinking_route(
+        if coding_assistant_runtime::config::is_exact_zai_forced_thinking_route(
             provider,
             endpoint_identity,
             model,
@@ -201,7 +201,7 @@ pub fn constrained_effective_reasoning_for_route(
                 other => other,
             });
         }
-        if codewhale_runtime::config::is_exact_zai_tiered_effort_route(
+        if coding_assistant_runtime::config::is_exact_zai_tiered_effort_route(
             provider,
             endpoint_identity,
             model,
@@ -211,7 +211,7 @@ pub fn constrained_effective_reasoning_for_route(
                 other => other,
             });
         }
-        if codewhale_runtime::config::is_exact_known_zai_reasoning_route(
+        if coding_assistant_runtime::config::is_exact_known_zai_reasoning_route(
             provider,
             endpoint_identity,
             model,
@@ -225,7 +225,7 @@ pub fn constrained_effective_reasoning_for_route(
     }
 
     if provider == ProviderKind::Minimax {
-        if codewhale_runtime::config::is_exact_minimax_m3_route(provider, endpoint_identity, model)
+        if coding_assistant_runtime::config::is_exact_minimax_m3_route(provider, endpoint_identity, model)
         {
             return Some(match requested {
                 Off | Auto => requested,
@@ -236,7 +236,7 @@ pub fn constrained_effective_reasoning_for_route(
     }
 
     if provider == ProviderKind::MinimaxAnthropic {
-        if codewhale_runtime::config::is_exact_minimax_anthropic_m3_route(
+        if coding_assistant_runtime::config::is_exact_minimax_anthropic_m3_route(
             provider,
             endpoint_identity,
             model,
@@ -257,19 +257,19 @@ pub fn constrained_effective_reasoning_for_route(
         return Some(Unavailable);
     }
 
-    if codewhale_runtime::config::is_exact_kimi_code_k3_route(provider, endpoint_identity, model)
-        || codewhale_runtime::config::is_kimi_code_k31_route(provider, endpoint_identity, model)
+    if coding_assistant_runtime::config::is_exact_kimi_code_k3_route(provider, endpoint_identity, model)
+        || coding_assistant_runtime::config::is_kimi_code_k31_route(provider, endpoint_identity, model)
     {
         return Some(match requested {
             Off => Low,
             other => other,
         });
     }
-    if codewhale_runtime::config::is_exact_direct_moonshot_k3_route(
+    if coding_assistant_runtime::config::is_exact_direct_moonshot_k3_route(
         provider,
         endpoint_identity,
         model,
-    ) || codewhale_runtime::config::is_kimi_k31_on_direct_platform_route(
+    ) || coding_assistant_runtime::config::is_kimi_k31_on_direct_platform_route(
         provider,
         endpoint_identity,
         model,

@@ -11,7 +11,7 @@
 //!   or authority, and it writes nothing back into App/session/plan/workflow
 //!   state (see the registry/catalog contract test).
 //! - Read-only projection over existing state. Redaction reuses the shared
-//!   sanitizer seams in `codewhale_sanitize::sanitize` (`redact_json` for
+//!   sanitizer seams in `coding_assistant_sanitize::sanitize` (`redact_json` for
 //!   values, `sanitize_text` for keys and status labels, which
 //!   `redact_json` does not reach) plus a strict pass that strips URL
 //!   userinfo/query/fragment entirely and folds the workspace and home
@@ -42,11 +42,11 @@ use std::fmt::Write as FmtWrite;
 use serde_json::{Value, json};
 use unicode_segmentation::UnicodeSegmentation;
 
-use codewhale_command_contract::facets::*;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::StructcopyCommandResult as CommandResult;
-use codewhale_sanitize::sanitize::{is_sensitive_key, redact_json, sanitize_text};
+use coding_assistant_command_contract::facets::*;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::StructcopyCommandResult as CommandResult;
+use coding_assistant_sanitize::sanitize::{is_sensitive_key, redact_json, sanitize_text};
 
 pub(in crate::commands) const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "structcopy",
@@ -71,7 +71,7 @@ impl RegisterCommand<CommandResult> for StructcopyCmd {
 }
 
 /// Versioned envelope identity carried in every receipt.
-pub(in crate::commands) const SCHEMA_ID: &str = "codewhale/structcopy/v1";
+pub(in crate::commands) const SCHEMA_ID: &str = "coding-assistant/structcopy/v1";
 /// Redaction contract label so consumers can tell which seams ran.
 pub(in crate::commands) const REDACTION_CONTRACT: &str =
     "export-sanitize/v1+typed-markers/v1+strict-url/v2+path-redact/v2";

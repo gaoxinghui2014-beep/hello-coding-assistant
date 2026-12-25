@@ -14,7 +14,7 @@ const LOOPBACK_PROXY_PROBE_INTERVAL: Duration = Duration::from_secs(2);
 /// never engage.
 const LOOPBACK_PROXY_PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 /// Keeps reqwest's snapshot behaviour when set to `0`.
-const LOOPBACK_PROXY_FALLBACK_ENV: &str = "CODEWHALE_LOCAL_PROXY_FALLBACK";
+const LOOPBACK_PROXY_FALLBACK_ENV: &str = "CODING_ASSISTANT_LOCAL_PROXY_FALLBACK";
 
 /// Redact userinfo and omit paths, queries, and fragments from proxy log labels.
 fn redact_proxy_userinfo(proxy_url: &str) -> String {
@@ -83,7 +83,7 @@ fn install_proxy_route(
 /// proxy is a network outage to report, not a boundary to route around, so
 /// those keep reqwest's own behaviour.
 ///
-/// Set `CODEWHALE_LOCAL_PROXY_FALLBACK=0` to keep reqwest's snapshot behaviour.
+/// Set `CODING_ASSISTANT_LOCAL_PROXY_FALLBACK=0` to keep reqwest's snapshot behaviour.
 ///
 /// Returns `None` when no ambient proxy is configured, when none of them is
 /// loopback, when no configured proxy is parseable, or when the fallback is
@@ -317,7 +317,7 @@ fn spawn_probe(watch: &Arc<LoopbackProxy>) {
     // stops instead of pinning a watcher is the safer default if that changes.
     let weak = Arc::downgrade(watch);
     let spawned = std::thread::Builder::new()
-        .name("codewhale-proxy-probe".to_string())
+        .name("coding-assistant-proxy-probe".to_string())
         .spawn(move || {
             loop {
                 // Probe first, then rest: one check may take seconds, and
@@ -669,7 +669,7 @@ mod tests {
             move |url| watch.route(url)
         });
         let client = install_proxy_route(
-            codewhale_release::tls::reqwest_client_builder(),
+            coding_assistant_release::tls::reqwest_client_builder(),
             Some(route),
         )
         .timeout(Duration::from_secs(5))
@@ -962,7 +962,7 @@ mod tests {
         // entry deliberately does not intercept http destinations.
         let watch = LoopbackProxy::new(Some(proxy_url(closed_port())), None, None, "")
             .expect("watched loopback proxy");
-        let client = codewhale_release::tls::reqwest_client_builder()
+        let client = coding_assistant_release::tls::reqwest_client_builder()
             .no_proxy()
             .proxy(reqwest::Proxy::custom({
                 let watch = Arc::clone(&watch);

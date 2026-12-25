@@ -5,17 +5,17 @@
 
 ## 当前源码已有能力
 
-| 任务 | Codewhale 入口 | 限制 |
+| 任务 | Coding Assistant 入口 | 限制 |
 | --- | --- | --- |
-| 文本转语音（TTS） | `speech` 工具；`codewhale --provider xiaomi-mimo speech "你好，Codewhale"`；`codewhale --provider deepseek speech "你好，Codewhale"`；CLI 别名 `tts`；Runtime `POST /v1/voice/tts` | 支持 Xiaomi MiMo（`mimo-v2.5-tts`、`mimo-v2.5-tts-voicedesign`、`mimo-v2.5-tts-voiceclone` 及旧 `mimo-v2-tts`）与 DeepSeek Tools `/v1/tools/tts`（`deepseek-tts`，音色 `stella` / `tide`，格式 `wav` / `pcm`）。音色设计与克隆仍仅支持 Xiaomi MiMo，并需对应输入。 |
+| 文本转语音（TTS） | `speech` 工具；`coding-assistant --provider xiaomi-mimo speech "你好，Coding Assistant"`；`coding-assistant --provider deepseek speech "你好，Coding Assistant"`；CLI 别名 `tts`；Runtime `POST /v1/voice/tts` | 支持 Xiaomi MiMo（`mimo-v2.5-tts`、`mimo-v2.5-tts-voicedesign`、`mimo-v2.5-tts-voiceclone` 及旧 `mimo-v2-tts`）与 DeepSeek Tools `/v1/tools/tts`（`deepseek-tts`，音色 `stella` / `tide`，格式 `wav` / `pcm`）。音色设计与克隆仍仅支持 Xiaomi MiMo，并需对应输入。 |
 | MiniMax 文本转语音 | 当前激活的 `minimax` 提供商在其标准 `/v1` 路由上使用 `speech` 工具 | 使用配置的区域端点与音色 ID。默认 `speech-2.8-hd` 与 WAV，也支持 MP3、FLAC 和 PCM。最多 9,999 个字符。WAV、PCM 与 FLAC 另限约 10 KB UTF-8 文本（约 3,500 个汉字），使音频不超过 128 MiB 响应上限；MP3 约可容纳四倍，`<#x#>` 停顿标记按其秒数计入。 |
-| 语音转文字（STT/ASR） | 终端语音输入、Runtime `/v1/voice/*`（含上传音频 `POST /v1/voice/transcribe`，WAV/OGG）；桌面应用复用该路径。参见 [Voice input](../VOICE_INPUT.md) | 显式 `CODEWHALE_ASR_MODEL` 优先，否则检测本地 Whisper → Groq → 当前激活 DeepSeek（`/v1/tools/asr`，`deepseek-asr`）→ 配置的提供商（`mimo-v2.5-asr`）。本地 `tiny`；Groq `whisper-large-v3-turbo`；DeepSeek `deepseek-asr`。聊天端点不一定支持 ASR。 |
+| 语音转文字（STT/ASR） | 终端语音输入、Runtime `/v1/voice/*`（含上传音频 `POST /v1/voice/transcribe`，WAV/OGG）；桌面应用复用该路径。参见 [Voice input](../VOICE_INPUT.md) | 显式 `CODING_ASSISTANT_ASR_MODEL` 优先，否则检测本地 Whisper → Groq → 当前激活 DeepSeek（`/v1/tools/asr`，`deepseek-asr`）→ 配置的提供商（`mimo-v2.5-asr`）。本地 `tiny`；Groq `whisper-large-v3-turbo`；DeepSeek `deepseek-asr`。聊天端点不一定支持 ASR。 |
 | 视频理解 | 媒体附件/读取及适用提供商能力 | 读取视频、翻译字幕与生成视频是不同任务。 |
 | 视频生成 | 本次核查未发现一等生成工具/客户端 | 远程目录列出模型不等于有可执行生成路由。 |
 
-`CODEWHALE_ASR_MODEL=local-whisper` 显式选择离线识别，需先安装本地程序/模型。
+`CODING_ASSISTANT_ASR_MODEL=local-whisper` 显式选择离线识别，需先安装本地程序/模型。
 `groq` 需 `GROQ_API_KEY`；`deepseek` 使用 DeepSeek Tools `/v1/tools/asr`（`deepseek-asr`）；
-`mimo` 使用当前配置的提供商端点。未设置 `CODEWHALE_ASR_MODEL` 且本机无本地 Whisper
+`mimo` 使用当前配置的提供商端点。未设置 `CODING_ASSISTANT_ASR_MODEL` 且本机无本地 Whisper
 或 `GROQ_API_KEY` 时，当前激活的 `deepseek` 或 `deepseek-anthropic` 提供商会自动选择
 `deepseek-asr`。没有配置文件 ASR 选择器或任意模型 ID 覆盖。选定本地/Groq/DeepSeek 后失败，
 不会静默上传给另一提供商；把变量设为 Qwen/Index 模型名也不会安装后端。

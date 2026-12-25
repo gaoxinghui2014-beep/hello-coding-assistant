@@ -603,7 +603,7 @@ pub enum ThreadRequest {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         allowed_tools: Option<Vec<String>>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        images: Vec<codewhale_app_server_protocol::runtime::RuntimeImageInput>,
+        images: Vec<coding_assistant_app_server_protocol::runtime::RuntimeImageInput>,
         #[serde(
             default,
             rename = "maxOutputTokens",
@@ -724,7 +724,7 @@ pub struct PromptRequest {
     /// The prompt text.
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<codewhale_app_server_protocol::runtime::RuntimeImageInput>,
+    pub images: Vec<coding_assistant_app_server_protocol::runtime::RuntimeImageInput>,
     /// Model override, or the default if omitted.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,

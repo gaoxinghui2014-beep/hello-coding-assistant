@@ -1,4 +1,4 @@
-use codewhale_models::schema_sanitize::{sanitize_for_kimi_parameters, sanitize_for_responses};
+use coding_assistant_models::schema_sanitize::{sanitize_for_kimi_parameters, sanitize_for_responses};
 use serde_json::{Value, json};
 
 fn root_one_of_apply_patch_fixture() -> Value {

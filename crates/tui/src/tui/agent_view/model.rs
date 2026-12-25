@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use codewhale_localization::MessageId;
+use coding_assistant_localization::MessageId;
 use serde::{Deserialize, Serialize};
 
 use crate::tui::agent_board::{BoardItem, BoardItemTarget, BoardState};
@@ -145,7 +145,7 @@ pub(crate) struct AgentViewMarks {
 
 impl AgentViewMarks {
     pub(crate) fn default_path() -> Option<PathBuf> {
-        codewhale_paths::codewhale_home()
+        coding_assistant_paths::coding_assistant_home()
             .ok()
             .flatten()
             .map(|home| home.join("agent_view_marks.json"))
@@ -179,7 +179,7 @@ impl AgentViewMarks {
                 );
                 return;
             }
-            if let Err(error) = codewhale_util::utils::write_atomic(&path, json.as_bytes()) {
+            if let Err(error) = coding_assistant_util::utils::write_atomic(&path, json.as_bytes()) {
                 tracing::warn!(
                     path = %path.display(),
                     %error,

@@ -31,13 +31,13 @@ const EDITOR_LEGEND: &str = "or click choose";
 const CHOICE_CURSOR: char = '▸';
 
 fn spawn(workspace: &SealedWorkspace) -> Harness {
-    Harness::builder(Harness::codewhale_binary())
+    Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_TELEMETRY", "0")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_TELEMETRY", "0")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
         .args([

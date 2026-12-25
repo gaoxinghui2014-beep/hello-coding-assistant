@@ -14,9 +14,9 @@ use std::sync::{Arc, Mutex as StdMutex};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
-use codewhale_config::AppMode;
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_models::ContentBlock;
+use coding_assistant_config::AppMode;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_models::ContentBlock;
 
 use super::approval::{ApprovalDecision, SubmittedApproval, UserInputDecision};
 use super::{
@@ -54,17 +54,17 @@ impl std::error::Error for AutoReviewRetryApprovalError {}
 const USER_INPUT_ACK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 impl EngineHandle {
-    pub fn replace_user_permission_ruleset(&self, ruleset: codewhale_execpolicy::Ruleset) {
+    pub fn replace_user_permission_ruleset(&self, ruleset: coding_assistant_execpolicy::Ruleset) {
         self.exec_policy.clone().set_ruleset(ruleset);
     }
 
     #[must_use]
-    pub fn exec_policy(&self) -> &codewhale_execpolicy::ExecPolicyEngine {
+    pub fn exec_policy(&self) -> &coding_assistant_execpolicy::ExecPolicyEngine {
         &self.exec_policy
     }
 
     #[cfg(any(test, feature = "test-support"))]
-    pub fn set_exec_policy(&mut self, exec_policy: codewhale_execpolicy::ExecPolicyEngine) {
+    pub fn set_exec_policy(&mut self, exec_policy: coding_assistant_execpolicy::ExecPolicyEngine) {
         self.exec_policy = exec_policy;
     }
 
@@ -141,7 +141,7 @@ pub struct TerminalTranscript {
     pub source: Option<crate::core::ops::SessionSnapshotSource>,
     pub session_id: String,
     pub workspace: std::path::PathBuf,
-    pub messages: Arc<Vec<codewhale_models::Message>>,
+    pub messages: Arc<Vec<coding_assistant_models::Message>>,
 }
 
 pub enum TerminalTranscriptLookup {
@@ -487,7 +487,7 @@ impl EngineHandle {
     /// following SendMessage refreshes the existing prompt/config projection.
     pub fn restore_runtime_goal(
         &self,
-        goal: Option<&codewhale_protocol::ThreadGoal>,
+        goal: Option<&coding_assistant_protocol::ThreadGoal>,
     ) -> Result<()> {
         let mut state = self
             .goal_state
@@ -510,7 +510,7 @@ impl EngineHandle {
     /// restores the new revision; it never starts a second turn here.
     pub fn sync_runtime_goal_control(
         &self,
-        goal: Option<&codewhale_protocol::ThreadGoal>,
+        goal: Option<&coding_assistant_protocol::ThreadGoal>,
     ) -> Result<()> {
         let mut state = self
             .goal_state
@@ -851,7 +851,7 @@ impl EngineHandle {
     /// the retry status and drain any pending test-support mock approval
     /// publications so their waiters observe the host cancellation.
     fn cancel_tail(&self) {
-        codewhale_runtime::retry_status::clear();
+        coding_assistant_runtime::retry_status::clear();
         #[cfg(any(test, feature = "test-support"))]
         if let Some(sources) = self.mock_approval_publications.as_ref() {
             let pending = sources.lock().drain().collect::<Vec<_>>();
@@ -1335,7 +1335,7 @@ impl EngineHandle {
     pub async fn retry_tool_with_policy(
         &self,
         id: impl Into<String>,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
     ) -> Result<()> {
         self.retry_tool_with_policy_by(id, policy, ApprovalDecider::User)
             .await
@@ -1345,7 +1345,7 @@ impl EngineHandle {
     pub async fn retry_tool_with_policy_by(
         &self,
         id: impl Into<String>,
-        policy: codewhale_sandbox::SandboxPolicy,
+        policy: coding_assistant_sandbox::SandboxPolicy,
         by: ApprovalDecider,
     ) -> Result<()> {
         self.send_approval(ApprovalDecision::RetryWithPolicy {

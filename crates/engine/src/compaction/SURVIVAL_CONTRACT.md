@@ -14,7 +14,7 @@ prevent a split across them. Original history is saved before any rewrite.
 
 Language-invariant schema for session-tree journal entry types. Compaction
 may summarize older turns; it must not drop the fields marked **survive**
-below. The B1 strategy (Rust `codewhale-tui` compaction path) enforces this
+below. The B1 strategy (Rust `coding-assistant-tui` compaction path) enforces this
 over the live journal / API transcript.
 
 Failed compact must not replace live history. A successful summary pass
@@ -63,7 +63,7 @@ work.
 
 | field | where it lives | after compact |
 | --- | --- | --- |
-| `/anchor` pin | `.codewhale/anchors.md` (legacy `.deepseek/anchors.md`) | restated verbatim on the checkpoint user message |
+| `/anchor` pin | `.coding-assistant/anchors.md` (legacy `.deepseek/anchors.md`) | restated verbatim on the checkpoint user message |
 | unfinished To-do list | live work graph or session To-do list | a summary checkpoint records a bounded snapshot with the active item first. Later updates supersede that snapshot. |
 | compaction path + coverage | `CompactionCoverage` on the result / `/context` inspector | named as `summary` or `prune-only` plus last-round counts |
 | compaction receipt | stamped `user` checkpoint with a summary block and a separate provenance block, with a TUI receipt in `HistoryCell::System` | a successful summary pass writes one new stamped checkpoint. Failed compaction preserves live history. |

@@ -94,7 +94,7 @@ impl GithubTool {
         } else {
             Err(ToolError::invalid_input(format!(
                 "github: invalid action {} (one of: {})",
-                codewhale_tools::value_preview(&input["action"]),
+                coding_assistant_tools::value_preview(&input["action"]),
                 self.allowed_actions().join(", ")
             )))
         }
@@ -113,9 +113,9 @@ impl ToolSpec for GithubTool {
 
     fn description(&self) -> &'static str {
         if self.read_only {
-            "Read GitHub issue/PR context using gh (issue_context, pr_context), or read a local current-session Codewhale issue draft with report_read. Local report publication is unavailable."
+            "Read GitHub issue/PR context using gh (issue_context, pr_context), or read a local current-session Coding Assistant issue draft with report_read. Local report publication is unavailable."
         } else {
-            "GitHub context (issue_context, pr_context) and guarded comment/close_issue/close_pr actions. Closes are rejected when the worktree is dirty unless allow_dirty=true. Also report_draft and report_read: save/revise/read a LOCAL structured Codewhale issue draft in this session, without network or publication. When you observe evidence of a likely Codewhale/runtime/tool defect, you may draft it yourself, separate observations from inferences, offer /feedback review, and continue the original task. Ordinary user-code failures alone are not Codewhale defects; avoid repeated reports. Include only bounded narrative evidence, never prompts, logs, private code, credentials or paths. report_draft revises an existing draft when revises is supplied; exact repeats converge. Draft publication and duplicate search are unavailable: do not use other tools to post the draft without separate explicit user authorization. No push/merge."
+            "GitHub context (issue_context, pr_context) and guarded comment/close_issue/close_pr actions. Closes are rejected when the worktree is dirty unless allow_dirty=true. Also report_draft and report_read: save/revise/read a LOCAL structured Coding Assistant issue draft in this session, without network or publication. When you observe evidence of a likely CodingAssistant/runtime/tool defect, you may draft it yourself, separate observations from inferences, offer /feedback review, and continue the original task. Ordinary user-code failures alone are not Coding Assistant defects; avoid repeated reports. Include only bounded narrative evidence, never prompts, logs, private code, credentials or paths. report_draft revises an existing draft when revises is supplied; exact repeats converge. Draft publication and duplicate search are unavailable: do not use other tools to post the draft without separate explicit user authorization. No push/merge."
         }
     }
 
@@ -158,7 +158,7 @@ impl ToolSpec for GithubTool {
         let action = self.resolve_action(&input)?;
         if context
             .features
-            .enabled(codewhale_runtime::features::Feature::GithubHost)
+            .enabled(coding_assistant_runtime::features::Feature::GithubHost)
         {
             let request = host::Request::capture(action, &input, context)?;
             return crate::extension_host::manager()
@@ -217,7 +217,7 @@ mod tests {
 
     #[tokio::test]
     async fn close_refuses_when_git_cannot_determine_worktree_status() {
-        use codewhale_dependencies::{ExternalTool, Git};
+        use coding_assistant_dependencies::{ExternalTool, Git};
 
         let tmp = tempfile::tempdir().expect("tempdir");
         assert!(
@@ -475,7 +475,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         // SAFETY: serialized behind the process-wide test env lock.
         unsafe {
-            std::env::set_var("CODEWHALE_GH_BIN", &bin);
+            std::env::set_var("CODING_ASSISTANT_GH_BIN", &bin);
         }
         let result = close_github_thread(
             close_input_with_dry_run(json!("true")),
@@ -485,7 +485,7 @@ mod tests {
         .await;
         // SAFETY: same lock; restores the process environment.
         unsafe {
-            std::env::remove_var("CODEWHALE_GH_BIN");
+            std::env::remove_var("CODING_ASSISTANT_GH_BIN");
         }
 
         let invocations = std::fs::read_to_string(&log).unwrap_or_default();
@@ -514,7 +514,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         // SAFETY: serialized behind the process-wide test env lock.
         unsafe {
-            std::env::set_var("CODEWHALE_GH_BIN", &bin);
+            std::env::set_var("CODING_ASSISTANT_GH_BIN", &bin);
         }
         let result = close_github_thread(
             close_input_with_dry_run(json!(true)),
@@ -524,7 +524,7 @@ mod tests {
         .await;
         // SAFETY: same lock; restores the process environment.
         unsafe {
-            std::env::remove_var("CODEWHALE_GH_BIN");
+            std::env::remove_var("CODING_ASSISTANT_GH_BIN");
         }
 
         let result = result.expect("a real bool dry_run stays a dry run");

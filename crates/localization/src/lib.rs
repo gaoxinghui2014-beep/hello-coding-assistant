@@ -730,7 +730,7 @@ pub enum MessageId {
     ExtensionsProductChromeDescription,
     ExtensionsProductDetail,
     ExtensionsProductPlaywrightDescription,
-    ExtensionsProductCodewhaleComputerUseDescription,
+    ExtensionsProductCodingAssistantComputerUseDescription,
     ExtensionsStateFirstParty,
     ExtensionsSearchLabel,
     ExtensionsSkillRootCompatibleGlobal,
@@ -3351,7 +3351,7 @@ pub fn tr(locale: Locale, id: MessageId) -> Cow<'static, str> {
 
 /// Resolve a message by its registry key — the `MessageId` variant name.
 ///
-/// The settings schema (`codewhale_config::SETTINGS_SCHEMA`) names the string
+/// The settings schema (`coding_assistant_config::SETTINGS_SCHEMA`) names the string
 /// a setting shows rather than carrying its prose, so it needs to resolve a
 /// key it holds as a `&str`. An unknown key returns the key itself, which the
 /// schema binding test in `crate::tui::views` fails on.

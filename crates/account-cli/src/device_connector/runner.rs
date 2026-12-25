@@ -90,7 +90,7 @@ impl RunnerAccount {
     pub fn runner_device_id(&self) -> Option<String> {
         let owner = self.parent.as_ref()?.approval_id();
         let digest =
-            codewhale_runtime::hashing::sha256_hex(format!("codewhale-runner-device-v1:{owner}"));
+            coding_assistant_runtime::hashing::sha256_hex(format!("coding-assistant-runner-device-v1:{owner}"));
         Some(format!("device_{}", &digest[..32]))
     }
 
@@ -154,7 +154,7 @@ impl RunnerAccount {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_secrets::{
+    use coding_assistant_secrets::{
         InMemoryKeyringStore,
         account::{AccountDeviceAccess, AccountSession},
     };
@@ -228,7 +228,7 @@ mod tests {
     fn definition(device_id: &str) -> RunnerDefinition<'_> {
         RunnerDefinition {
             device_id,
-            device_label: "Codewhale terminal",
+            device_label: "Coding Assistant terminal",
             target_ref: "target_one",
             target_label: "project",
             runtime_version: "0.10.6",
@@ -285,7 +285,7 @@ mod tests {
                 json!({
                     "action":"runner-start", "enrollmentVersion":1, "expectedAccountId":"owner",
                     "enrollmentId":ENROLLMENT, "runner":{
-                        "deviceId":device, "deviceLabel":"Codewhale terminal", "targetRef":"target_one",
+                        "deviceId":device, "deviceLabel":"Coding Assistant terminal", "targetRef":"target_one",
                         "targetLabel":"project", "runtimeVersion":"0.10.6", "runtimeCommit":"a".repeat(40),
                         "capabilities":["evidence-ledger","fim","git","shell"],
                     }

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::command_catalog::{BuiltinCommand, CommandCatalog};
 use crate::keybinding_table::KEYBINDINGS;
-use codewhale_localization::{Locale, tr};
+use coding_assistant_localization::{Locale, tr};
 
 use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
@@ -72,7 +72,7 @@ impl ToolSpec for TuiHelpTool {
     }
 
     fn description(&self) -> &'static str {
-        "Look up Codewhale slash commands and keyboard shortcuts. Pass a query to scope the answer; omit it for a compact cheatsheet."
+        "Look up Coding Assistant slash commands and keyboard shortcuts. Pass a query to scope the answer; omit it for a compact cheatsheet."
     }
 
     fn input_schema(&self) -> Value {
@@ -131,8 +131,8 @@ impl ToolSpec for TuiHelpTool {
 /// `load_read_only` keeps the lookup free of the legacy-settings migration
 /// write that `Settings::load` performs.
 fn ui_locale() -> Locale {
-    codewhale_localization::resolve_locale(
-        &codewhale_runtime::settings::Settings::load_read_only()
+    coding_assistant_localization::resolve_locale(
+        &coding_assistant_runtime::settings::Settings::load_read_only()
             .unwrap_or_default()
             .locale,
     )
@@ -330,7 +330,7 @@ mod tests {
                     usage: format!("/{name} [value]"),
                     name,
                     aliases: Vec::new(),
-                    description_id: codewhale_localization::MessageId::CmdModeDescription,
+                    description_id: coding_assistant_localization::MessageId::CmdModeDescription,
                     subcommands: Vec::new(),
                     takes_arguments: true,
                     requires_argument: true,
@@ -338,7 +338,7 @@ mod tests {
                     composer_wants_trailing_space: true,
                     palette_runs_directly: false,
                     show_in_empty_discovery: true,
-                    discovery: codewhale_command_contract::CommandDiscovery::Primary,
+                    discovery: coding_assistant_command_contract::CommandDiscovery::Primary,
                     unlisted: false,
                 })
                 .collect()
@@ -363,7 +363,7 @@ mod tests {
             mode.description,
             tr(
                 Locale::En,
-                codewhale_localization::MessageId::CmdModeDescription
+                coding_assistant_localization::MessageId::CmdModeDescription
             )
         );
 

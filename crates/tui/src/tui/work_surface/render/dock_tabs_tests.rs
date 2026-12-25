@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, style::Color};
 use std::path::PathBuf;
 
@@ -8,7 +8,7 @@ fn app() -> App {
         crate::tui::test_support::test_tui_options(PathBuf::from(".")),
         &Config::default(),
     );
-    app.ui_locale = codewhale_localization::Locale::En;
+    app.ui_locale = coding_assistant_localization::Locale::En;
     app.ui_theme.text_body = Color::Rgb(19, 41, 83);
     app.ui_theme.selection_bg = Color::Rgb(89, 31, 67);
     app.ui_theme.elevated_bg = Color::Rgb(37, 59, 23);

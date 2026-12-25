@@ -6,14 +6,14 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use crate::tools::spec::ToolError;
-use codewhale_dependencies::{ExternalTool, Git};
+use coding_assistant_dependencies::{ExternalTool, Git};
 
-use codewhale_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::role::FleetRole;
 
 use crate::core::events::Event;
 use crate::hooks::worktree_setup::{WorktreeSetupSession, run_approved_worktree_setup};
 
-const SUBAGENT_WORKTREE_ROOT_DIR: &str = ".codewhale-worktrees";
+const SUBAGENT_WORKTREE_ROOT_DIR: &str = ".coding-assistant-worktrees";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SubAgentWorktreeRequest {
@@ -113,7 +113,7 @@ fn validate_existing_child_cwd(
     let workspace_canonical = canonicalize_or_self(parent_workspace);
     let canonical = resolved.canonicalize().map_err(|e| {
         ToolError::invalid_input(format!(
-            "Invalid cwd '{}': {e}. Allowed cwd: an existing directory under {} (relative paths resolve against it), or omit cwd to use it. The path may not exist yet — use worktree=true to let Codewhale create an isolated checkout.",
+            "Invalid cwd '{}': {e}. Allowed cwd: an existing directory under {} (relative paths resolve against it), or omit cwd to use it. The path may not exist yet — use worktree=true to let Coding Assistant create an isolated checkout.",
             requested_cwd.display(),
             workspace_canonical.display()
         ))
@@ -195,7 +195,7 @@ fn create_isolated_worktree_with_setup(
     let worktree_path = resolve_worktree_path(repo_root, &branch, request.path.as_ref())?;
     ensure_worktree_path_unlinked(repo_root, &worktree_path)?;
     crate::install_lane_git();
-    let provisioned = codewhale_lane::provision_worktree(&codewhale_lane::WorktreeProvision {
+    let provisioned = coding_assistant_lane::provision_worktree(&coding_assistant_lane::WorktreeProvision {
         repo_root: repo_root.to_path_buf(),
         branch,
         path: worktree_path.clone(),
@@ -231,7 +231,7 @@ fn ensure_worktree_path_unlinked(repo_root: &Path, worktree_path: &Path) -> Resu
             base.display()
         )));
     }
-    codewhale_lane::reject_linked_below(base, worktree_path)
+    coding_assistant_lane::reject_linked_below(base, worktree_path)
         .map_err(|err| ToolError::invalid_input(format!("Invalid worktree_path: {err:#}")))
 }
 
@@ -263,7 +263,7 @@ pub(super) fn remove_unchanged_worktree(
         return false;
     }
     crate::install_lane_git();
-    if let Err(err) = codewhale_lane::remove_worktree_if_expired(worktree, Some(0), None) {
+    if let Err(err) = coding_assistant_lane::remove_worktree_if_expired(worktree, Some(0), None) {
         tracing::debug!(
             "kept unchanged sub-agent worktree {}: {err:#}",
             worktree.display()
@@ -308,7 +308,7 @@ fn holds_submodule_checkout(worktree: &Path) -> bool {
 /// linked worktree, and the branch only when merged.
 pub(super) fn remove_unstarted_worktree(worktree: &Path) {
     crate::install_lane_git();
-    let outcome = codewhale_lane::remove_worktree_if_expired(worktree, Some(0), None);
+    let outcome = coding_assistant_lane::remove_worktree_if_expired(worktree, Some(0), None);
     if outcome.is_err() || worktree.exists() {
         tracing::warn!(
             "could not remove the worktree of a refused sub-agent spawn {}: {}",
@@ -799,11 +799,11 @@ mod tests {
 
     #[test]
     fn windows_paths_under_the_root_match_across_spellings() {
-        let root = r"C:\Users\runner\.codewhale-worktrees\repo";
+        let root = r"C:\Users\runner\.coding-assistant-worktrees\repo";
         for candidate in [
-            r"\\?\C:\Users\runner\.codewhale-worktrees\repo\inside",
-            r"c:/users/RUNNER/.codewhale-worktrees/repo/inside",
-            r"C:\Users\runner\.codewhale-worktrees\repo\inside\",
+            r"\\?\C:\Users\runner\.coding-assistant-worktrees\repo\inside",
+            r"c:/users/RUNNER/.coding-assistant-worktrees/repo/inside",
+            r"C:\Users\runner\.coding-assistant-worktrees\repo\inside\",
         ] {
             assert_eq!(
                 windows_relative_to_root(candidate, root).as_deref(),
@@ -812,7 +812,7 @@ mod tests {
             );
         }
         assert_eq!(
-            windows_relative_to_root(r"\\?\C:\Users\runner\.codewhale-worktrees\repo", root)
+            windows_relative_to_root(r"\\?\C:\Users\runner\.coding-assistant-worktrees\repo", root)
                 .as_deref(),
             Some("")
         );
@@ -832,12 +832,12 @@ mod tests {
 
     #[test]
     fn windows_paths_outside_the_root_are_refused() {
-        let root = r"C:\Users\runner\.codewhale-worktrees\repo";
+        let root = r"C:\Users\runner\.coding-assistant-worktrees\repo";
         for candidate in [
-            r"C:\Users\runner\.codewhale-worktrees\repo-evil\x",
-            r"D:\Users\runner\.codewhale-worktrees\repo\x",
-            r"\\?\C:\Users\runner\.codewhale-worktrees",
-            r"C:\Users\runner\.codewhale-worktrees\repo\..\escaped",
+            r"C:\Users\runner\.coding-assistant-worktrees\repo-evil\x",
+            r"D:\Users\runner\.coding-assistant-worktrees\repo\x",
+            r"\\?\C:\Users\runner\.coding-assistant-worktrees",
+            r"C:\Users\runner\.coding-assistant-worktrees\repo\..\escaped",
             r"C:\Temp\escaped",
         ] {
             assert_eq!(
@@ -858,7 +858,7 @@ mod tests {
         let commit = std::process::Command::new("git")
             .args([
                 "-c",
-                "user.name=codewhale Tests",
+                "user.name=coding-assistant Tests",
                 "-c",
                 "user.email=tests@example.com",
                 "commit",
@@ -897,7 +897,7 @@ mod tests {
         );
 
         let relative_worktree = PathBuf::from("..")
-            .join(".codewhale-worktrees")
+            .join(".coding-assistant-worktrees")
             .join("repo")
             .join("sibling-one");
         assert_eq!(
@@ -918,7 +918,7 @@ mod tests {
         let commit = std::process::Command::new("git")
             .args([
                 "-c",
-                "user.name=codewhale Tests",
+                "user.name=coding-assistant Tests",
                 "-c",
                 "user.email=tests@example.com",
                 "commit",
@@ -991,7 +991,7 @@ mod tests {
             "git worktree add failed: {add_wt:?}"
         );
         let unmanaged_err = validate_existing_child_cwd(&repo, &unmanaged_wt)
-            .expect_err("linked worktree outside .codewhale-worktrees rejected")
+            .expect_err("linked worktree outside .coding-assistant-worktrees rejected")
             .to_string();
         assert!(
             unmanaged_err.contains("cwd must be inside the parent workspace"),
@@ -1061,12 +1061,12 @@ mod tests {
         use crate::hooks::worktree_setup::{approve_project_worktrees, review_project_worktrees};
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let harness = tempfile::tempdir().expect("harness");
         let repo = harness.path().join("repo");
-        std::fs::create_dir_all(repo.join(".codewhale")).expect("manifest dir");
+        std::fs::create_dir_all(repo.join(".coding-assistant")).expect("manifest dir");
         init_test_git_repo(&repo);
-        let manifest = repo.join(".codewhale").join("worktrees.toml");
+        let manifest = repo.join(".coding-assistant").join("worktrees.toml");
         std::fs::write(&manifest, "setup = [\"echo ok > setup_ran.txt\"]\n").expect("manifest");
         let repo_root = git_repo_root(&repo).expect("repo root");
         let mut session = WorktreeSetupSession::restricted(&repo);
@@ -1077,7 +1077,7 @@ mod tests {
             .configured_sandbox_type()
             .is_none()
         {
-            session.policy = codewhale_sandbox::SandboxPolicy::DangerFullAccess;
+            session.policy = coding_assistant_sandbox::SandboxPolicy::DangerFullAccess;
         }
         let create = |name: &str| {
             create_isolated_worktree_with_setup(
@@ -1119,17 +1119,17 @@ mod tests {
         crate::install_lane_git();
         let harness = tempfile::tempdir().expect("harness");
         let repo = harness.path().join("repo");
-        std::fs::create_dir_all(repo.join(".codewhale")).expect("manifest dir");
+        std::fs::create_dir_all(repo.join(".coding-assistant")).expect("manifest dir");
         init_test_git_repo(&repo);
         std::fs::write(
-            repo.join(".codewhale").join("worktrees.toml"),
+            repo.join(".coding-assistant").join("worktrees.toml"),
             "setup = [\"exit 7\"]\n",
         )
         .expect("write failing manifest");
 
         let repo_root = git_repo_root(&repo).expect("repo root");
         let wt_path = default_worktree_root(&repo_root).join("failing-wt");
-        let provisioned = codewhale_lane::provision_worktree(&codewhale_lane::WorktreeProvision {
+        let provisioned = coding_assistant_lane::provision_worktree(&coding_assistant_lane::WorktreeProvision {
             repo_root: repo_root.clone(),
             branch: "codex/agent-failing-setup".to_string(),
             path: wt_path.clone(),
@@ -1156,7 +1156,7 @@ mod tests {
         let output = std::process::Command::new("git")
             .args([
                 "-c",
-                "user.name=codewhale Tests",
+                "user.name=coding-assistant Tests",
                 "-c",
                 "user.email=tests@example.com",
                 "-c",

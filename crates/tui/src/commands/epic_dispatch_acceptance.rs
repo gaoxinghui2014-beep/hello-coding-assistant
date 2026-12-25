@@ -7,7 +7,7 @@ use tempfile::TempDir;
 
 use crate::commands::{self, CommandResult};
 use crate::tui::app::{App, TuiOptions};
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 // --- FEAT-011 dispatch precedence constants ---
 
@@ -37,11 +37,11 @@ fn create_dispatch_app(tmpdir: &TempDir) -> App {
 fn write_user_command(tmpdir: &TempDir, name: &str, content: &str) {
     // Workspace commands load only in a trusted workspace.
     crate::test_support::trust_workspace(tmpdir.path());
-    let commands_dir = tmpdir.path().join(".codewhale").join("commands");
+    let commands_dir = tmpdir.path().join(".coding-assistant").join("commands");
     std::fs::create_dir_all(commands_dir).expect("create commands dir");
     let path = tmpdir
         .path()
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("commands")
         .join(format!("{name}.md"));
     std::fs::write(path, content).expect("write user command");
@@ -339,7 +339,7 @@ fn at006_when_removed_and_invoked(world: &mut DispatchWorld006) {
     let tmpdir = world.tmpdir.as_ref().expect("tmpdir should exist");
     let command_path = tmpdir
         .path()
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("commands")
         .join("help.md");
 

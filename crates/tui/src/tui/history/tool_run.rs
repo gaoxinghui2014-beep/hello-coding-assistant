@@ -1,7 +1,7 @@
 //! Tool-run grouping for transcript collapse.
 
 use super::{HistoryCell, ToolCell};
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolRun {
@@ -378,7 +378,7 @@ pub(super) fn sentence_case_activity(text: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_execpolicy::canonical_action::canonical_action_alias;
+    use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
     use serde_json::json;
 
     #[test]

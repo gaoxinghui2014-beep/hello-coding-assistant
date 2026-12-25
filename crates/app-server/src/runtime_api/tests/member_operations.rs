@@ -1,6 +1,6 @@
 use super::*;
-use codewhale_engine::llm_client::mock::MockLlmClient;
-use codewhale_engine::runtime_threads::job_operations::{
+use coding_assistant_engine::llm_client::mock::MockLlmClient;
+use coding_assistant_engine::runtime_threads::job_operations::{
     MEMBER_RESERVED, MemberOperation, MemberOperationRecord,
 };
 
@@ -67,7 +67,7 @@ async fn member_starts_are_durable_replayable_and_refuse_foreign_or_mismatched_r
     let _env = lock_test_env();
     let temporary = tempfile::tempdir()?;
     let root = temporary.path().canonicalize()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", root.join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("home"));
     let workspace = root.join("workspace");
     fs::create_dir_all(&workspace)?;
     let config = Config::default().with_legacy_root(
@@ -89,7 +89,7 @@ async fn member_starts_are_durable_replayable_and_refuse_foreign_or_mismatched_r
     .context("the member fixture needs a loopback listener")?;
     let _server = AbortOnDrop(server.abort_handle());
     threads.set_test_model_client(Arc::new(MockLlmClient::new(Vec::new())));
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let url = |path: &str| format!("http://{addr}{path}");
     let create_thread = || async {
         let created: Value = client

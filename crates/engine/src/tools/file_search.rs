@@ -17,7 +17,7 @@ use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
     optional_bool, optional_str, optional_u64, required_str,
 };
-use codewhale_tools::param_alias::{PATH_ALIASES, apply_param_aliases};
+use coding_assistant_tools::param_alias::{PATH_ALIASES, apply_param_aliases};
 
 const FILE_SEARCH_TIMEOUT: Duration = Duration::from_secs(30);
 const FILE_SEARCH_BUDGET: Duration = Duration::from_secs(20);
@@ -125,9 +125,9 @@ impl ToolSpec for FileSearchTool {
             _ => {
                 let path = context.workspace.clone();
                 super::file::enforce_read_denylist(&path, "file_search")?;
-                if super::file::is_codewhale_credential_path(&path) {
+                if super::file::is_coding_assistant_credential_path(&path) {
                     return Err(ToolError::permission_denied(
-                        "file_search cannot expose Codewhale configuration or credential-store files; use `codewhale config list` or `codewhale auth status` for safe inspection",
+                        "file_search cannot expose Coding Assistant configuration or credential-store files; use `coding-assistant config list` or `coding-assistant auth status` for safe inspection",
                     ));
                 }
                 path
@@ -439,15 +439,15 @@ fn search_files(
             // Sandbox read deny-list (S1). A walk rooted above a denied tree
             // must not enumerate its names. Reject directories before descent;
             // the explicit root refusal remains at the guard above.
-            if let Err(denial) = codewhale_sandbox::read_guard::active().check(entry.path()) {
+            if let Err(denial) = coding_assistant_sandbox::read_guard::active().check(entry.path()) {
                 tracing::debug!(
-                    target: "codewhale::sandbox::read_guard",
+                    target: "coding-assistant::sandbox::read_guard",
                     requested = %denial.requested.display(),
                     "sandbox read deny-list skipped an entry during file_search"
                 );
                 return false;
             }
-            !super::file::is_codewhale_credential_path(entry.path())
+            !super::file::is_coding_assistant_credential_path(entry.path())
         });
     let match_path = |path: &Path| -> Option<FileSearchMatch> {
         let rel_path = path
@@ -1169,7 +1169,7 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    async fn test_file_search_skips_and_refuses_codewhale_credential_paths() {
+    async fn test_file_search_skips_and_refuses_coding_assistant_credential_paths() {
         use crate::test_support::{EnvVarGuard, lock_test_env};
 
         let _lock = lock_test_env();
@@ -1177,8 +1177,8 @@ mod tests {
         let root = tmp.path().canonicalize().expect("canon root");
         let cw_home = root.join("cw-home");
         std::fs::create_dir_all(cw_home.join("secrets")).expect("mkdir secrets");
-        let _cw_home_guard = EnvVarGuard::set("CODEWHALE_HOME", &cw_home);
-        let _cfg_guard = EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _cw_home_guard = EnvVarGuard::set("CODING_ASSISTANT_HOME", &cw_home);
+        let _cfg_guard = EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_cfg_guard = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
 
         std::fs::write(cw_home.join("config.toml"), "api_key = \"secret\"\n").expect("write cfg");

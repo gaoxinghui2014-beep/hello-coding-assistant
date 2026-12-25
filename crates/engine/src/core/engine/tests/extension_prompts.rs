@@ -21,7 +21,7 @@ async fn extension_prompt_changes_and_retirement_are_recorded_without_rewriting_
             .is_none()
     );
     let pinned =
-        codewhale_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref());
+        coding_assistant_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref());
     let sections: Vec<_> = (0..3)
         .map(|i| crate::extension_host::prompt::PromptSection {
             plugin_id: "user/fixture/repo-style".to_string(),
@@ -37,7 +37,7 @@ async fn extension_prompt_changes_and_retirement_are_recorded_without_rewriting_
     let block = crate::extension_host::prompt::render_prompt_sections(&sections)
         .expect("render")
         .expect("sections");
-    assert!(block.len() > codewhale_core::prefix_cache::CONTEXT_UPDATE_MAX_BYTES);
+    assert!(block.len() > coding_assistant_core::prefix_cache::CONTEXT_UPDATE_MAX_BYTES);
     engine
         .record_extension_prompt_contributions(Some(&block))
         .await;
@@ -57,7 +57,7 @@ async fn extension_prompt_changes_and_retirement_are_recorded_without_rewriting_
         display.contains(&block),
         "the entire admitted snapshot reaches the model"
     );
-    assert!(codewhale_models::turn_classify::is_runtime_owned_user_message(recorded));
+    assert!(coding_assistant_models::turn_classify::is_runtime_owned_user_message(recorded));
     assert!(
         engine
             .refresh_pinned_header_for_turn(&context)
@@ -65,7 +65,7 @@ async fn extension_prompt_changes_and_retirement_are_recorded_without_rewriting_
             .is_none()
     );
     assert_eq!(
-        codewhale_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref()),
+        coding_assistant_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref()),
         pinned
     );
 
@@ -80,7 +80,7 @@ async fn extension_prompt_changes_and_retirement_are_recorded_without_rewriting_
         .is_some_and(|text| text.contains("withdrawn"))
     );
     assert_eq!(
-        codewhale_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref()),
+        coding_assistant_core::prefix_cache::system_prompt_text(engine.session.system_prompt.as_ref()),
         pinned
     );
 

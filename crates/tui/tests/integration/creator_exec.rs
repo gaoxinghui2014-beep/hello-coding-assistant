@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use codewhale_plugins::host_services::{AgentPosture, PluginApprover};
+use coding_assistant_plugins::host_services::{AgentPosture, PluginApprover};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use wait_timeout::ChildExt;
@@ -15,7 +15,7 @@ use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 const TEST_MODEL: &str = "acceptance-model";
 
 fn discover_node_binary() -> PathBuf {
-    for var in ["NODE_BINARY", "CODEWHALE_NODE_BINARY"] {
+    for var in ["NODE_BINARY", "CODING_ASSISTANT_NODE_BINARY"] {
         if let Some(value) = std::env::var_os(var) {
             let candidate = PathBuf::from(value);
             if candidate.is_file() {
@@ -311,11 +311,11 @@ impl Respond for AskDenyResponder {
 }
 
 fn prepare_hermetic_home(home: &Path, workspace: &Path, node: &Path) {
-    let codewhale_dir = home.join(".codewhale");
-    std::fs::create_dir_all(&codewhale_dir).expect("create .codewhale");
+    let coding_assistant_dir = home.join(".coding-assistant");
+    std::fs::create_dir_all(&coding_assistant_dir).expect("create .coding-assistant");
     std::fs::create_dir_all(home.join(".deepseek")).expect("create .deepseek");
     let node_toml = toml::Value::String(node.to_string_lossy().into_owned()).to_string();
-    codewhale_engine::test_support::install_project_cordis_skill_fixture(workspace);
+    coding_assistant_engine::test_support::install_project_cordis_skill_fixture(workspace);
     let project = toml::Value::String(
         workspace
             .canonicalize()
@@ -327,7 +327,7 @@ fn prepare_hermetic_home(home: &Path, workspace: &Path, node: &Path) {
     let config_toml = format!(
         "[features]\nextension_host = true\nplugin_creator = true\n\n[extension_host]\nruntime = \"node\"\nnode = {node_toml}\n\n[projects.{project}]\ntrust_level = \"trusted\"\n"
     );
-    std::fs::write(codewhale_dir.join("config.toml"), config_toml).expect("write config.toml");
+    std::fs::write(coding_assistant_dir.join("config.toml"), config_toml).expect("write config.toml");
 }
 
 fn run_exec_binary(
@@ -338,7 +338,7 @@ fn run_exec_binary(
     permission_mode: Option<&str>,
     exec_args: &[&str],
 ) -> std::process::Output {
-    let mut command = Command::new(crate::binary::codewhale());
+    let mut command = Command::new(crate::binary::coding_assistant());
     command.env_clear();
     for key in [
         "PATHEXT",
@@ -399,10 +399,10 @@ fn run_exec_binary(
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("XDG_DATA_HOME", home.join(".local").join("share"))
         .env("XDG_CACHE_HOME", home.join(".cache"))
-        .env("CODEWHALE_HOME", home.join(".codewhale"))
+        .env("CODING_ASSISTANT_HOME", home.join(".coding-assistant"))
         .env(
-            "CODEWHALE_CONFIG_PATH",
-            home.join(".codewhale").join("config.toml"),
+            "CODING_ASSISTANT_CONFIG_PATH",
+            home.join(".coding-assistant").join("config.toml"),
         )
         .env(
             "DEEPSEEK_CONFIG_PATH",
@@ -410,18 +410,18 @@ fn run_exec_binary(
         )
         .env("DEEPSEEK_API_KEY", "ci-test-key-not-real")
         .env("DEEPSEEK_BASE_URL", server_uri)
-        .env("CODEWHALE_BASE_URL", server_uri)
+        .env("CODING_ASSISTANT_BASE_URL", server_uri)
         .env("DEEPSEEK_MODEL", TEST_MODEL)
-        .env("CODEWHALE_MODEL", TEST_MODEL)
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1")
+        .env("CODING_ASSISTANT_MODEL", TEST_MODEL)
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1")
         .env("RUST_LOG", "warn")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let mut child = command.spawn().expect("spawn codewhale exec");
+    let mut child = command.spawn().expect("spawn coding-assistant exec");
     let mut stdout_pipe = child.stdout.take().expect("stdout pipe");
     let mut stderr_pipe = child.stderr.take().expect("stderr pipe");
     let stdout_reader = std::thread::spawn(move || {
@@ -435,7 +435,7 @@ fn run_exec_binary(
 
     let status = match child
         .wait_timeout(Duration::from_secs(90))
-        .expect("wait codewhale exec")
+        .expect("wait coding-assistant exec")
     {
         Some(status) => status,
         None => {
@@ -450,7 +450,7 @@ fn run_exec_binary(
                 .expect("stderr join")
                 .unwrap_or_default();
             panic!(
-                "codewhale exec timed out\nstdout:\n{}\nstderr:\n{}",
+                "coding-assistant exec timed out\nstdout:\n{}\nstderr:\n{}",
                 String::from_utf8_lossy(&out),
                 String::from_utf8_lossy(&err)
             );
@@ -524,11 +524,11 @@ async fn creator_exec_full_access_installs_and_calls_its_tool() {
     let stderr_str = String::from_utf8_lossy(&output.stderr);
     assert!(
         output.status.success(),
-        "codewhale exec failed ({:?})\nstdout:\n{stdout_str}\nstderr:\n{stderr_str}",
+        "coding-assistant exec failed ({:?})\nstdout:\n{stdout_str}\nstderr:\n{stderr_str}",
         output.status.code()
     );
 
-    let starter_dir = home.path().join(".codewhale/skills/.system");
+    let starter_dir = home.path().join(".coding-assistant/skills/.system");
     assert!(starter_dir.join("plugin-creator/SKILL.md").is_file());
 
     let requests = captured.lock().expect("captured lock");
@@ -566,7 +566,7 @@ async fn creator_exec_full_access_installs_and_calls_its_tool() {
     assert!(echo_output.contains("exec-v1"), "{echo_output}");
     assert!(echo_output.contains("from-exec"), "{echo_output}");
 
-    let state_raw = std::fs::read_to_string(home.path().join(".codewhale/plugins/state.json"))
+    let state_raw = std::fs::read_to_string(home.path().join(".coding-assistant/plugins/state.json"))
         .expect("read plugin state.json");
     let state: Value = serde_json::from_str(&state_raw).expect("parse state.json");
     let plugins = state["plugins"].as_object().expect("plugins object");
@@ -669,7 +669,7 @@ async fn creator_exec_ask_is_denied_and_installs_nothing() {
         json!("ask"),
         "{meta_event}"
     );
-    assert!(!home.path().join(".codewhale/plugins/state.json").exists());
+    assert!(!home.path().join(".coding-assistant/plugins/state.json").exists());
 
     drop(server);
 }

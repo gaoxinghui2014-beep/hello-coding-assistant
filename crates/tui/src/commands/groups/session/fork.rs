@@ -2,9 +2,9 @@
 
 use super::{CommandResult, transition_blocked_message};
 
-use codewhale_command_contract::facets::CommandSessionLifecycleContext;
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::facets::CommandSessionLifecycleContext;
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -32,7 +32,7 @@ impl ContractRegisterCommand<CommandResult> for ForkCmd {
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
             capabilities:
-                codewhale_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
+                coding_assistant_command_contract::handler::CommandCapabilities::SESSION_LIFECYCLE,
             handler: fork_contextual,
         }
     }
@@ -78,7 +78,7 @@ pub(in crate::commands) fn fork_portable(
                     "Forked session {} -> {} (spawn_depth {})",
                     receipt.parent_label, receipt.fork_label, receipt.spawn_depth
                 ),
-                codewhale_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
+                coding_assistant_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
             ),
             Err(error) => CommandResult::error(error),
         };
@@ -95,7 +95,7 @@ pub(in crate::commands) fn fork_portable(
                 "Forked session {} -> {}",
                 receipt.parent_label, receipt.fork_label
             ),
-            codewhale_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
+            coding_assistant_command_contract::outcome::SessionAction::SyncSession(receipt.sync),
         ),
         Err(error) => CommandResult::error(error),
     }

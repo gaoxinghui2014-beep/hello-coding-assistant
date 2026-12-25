@@ -17,10 +17,10 @@ use tokio_util::sync::CancellationToken;
 
 use crate::tools::todo::TodoListSnapshot;
 #[cfg(test)]
-use codewhale_config::ProviderKind;
-use codewhale_models::Usage;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_models::Usage;
 
-use codewhale_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::role::FleetRole;
 
 /// Stable, structured progress envelope shared across the sub-agent surface.
 ///

@@ -24,8 +24,8 @@ test("a truncated DingTalk reply keeps its notice last after reopening the turn"
   const dir = await mkdtemp(join(tmpdir(), "dingtalk-reply-limit-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const config = readConfig({
-    CODEWHALE_RUNTIME_URL: "http://127.0.0.1:7878",
-    CODEWHALE_RUNTIME_TOKEN: "fixture",
+    CODING_ASSISTANT_RUNTIME_URL: "http://127.0.0.1:7878",
+    CODING_ASSISTANT_RUNTIME_TOKEN: "fixture",
     DINGTALK_CLIENT_ID: "fixture-app",
     DINGTALK_CLIENT_SECRET: "fixture",
     DINGTALK_TENANT_ALLOWLIST: "tenant",
@@ -78,8 +78,8 @@ test("DingTalk reply truncation does not split a UTF-16 surrogate pair", async (
   const dir = await mkdtemp(join(tmpdir(), "dingtalk-surrogate-limit-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const config = readConfig({
-    CODEWHALE_RUNTIME_URL: "http://127.0.0.1:7878",
-    CODEWHALE_RUNTIME_TOKEN: "fixture",
+    CODING_ASSISTANT_RUNTIME_URL: "http://127.0.0.1:7878",
+    CODING_ASSISTANT_RUNTIME_TOKEN: "fixture",
     DINGTALK_CLIENT_ID: "fixture-app",
     DINGTALK_CLIENT_SECRET: "fixture",
     DINGTALK_TENANT_ALLOWLIST: "tenant",

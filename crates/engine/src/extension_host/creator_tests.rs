@@ -3,14 +3,14 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use codewhale_config::extension_host::ExtensionHostRuntime;
-use codewhale_plugins::PluginRegistry;
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
-use codewhale_plugins::install::{
+use coding_assistant_config::extension_host::ExtensionHostRuntime;
+use coding_assistant_plugins::PluginRegistry;
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
+use coding_assistant_plugins::install::{
     DEFAULT_MAX_SIZE_BYTES, PluginInstallOutcome, PluginInstallSource, install,
 };
-use codewhale_runtime::config::ToolOverride;
+use coding_assistant_runtime::config::ToolOverride;
 use serde_json::json;
 use tokio::sync::mpsc;
 
@@ -64,7 +64,7 @@ async fn install_native_tool_plugin(user_dir: &Path, plugin_name: &str, tool_nam
         "description": "creator collision fixture",
         "license": "MIT",
         "extensions": {
-            "net.codewhale": {
+            "net.coding-assistant": {
                 "native": { "path": "index.mjs" }
             }
         }
@@ -82,7 +82,7 @@ async fn install_native_tool_plugin(user_dir: &Path, plugin_name: &str, tool_nam
         PluginInstallSource::LocalPath(src.path().to_path_buf()),
         user_dir,
         DEFAULT_MAX_SIZE_BYTES,
-        &codewhale_net::network_policy::NetworkPolicy::default(),
+        &coding_assistant_net::network_policy::NetworkPolicy::default(),
         false,
         &|_| None,
     )
@@ -360,7 +360,7 @@ async fn a_plugin_or_script_tool_named_plugin_manager_does_not_take_the_name() {
     let config = DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: user,
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
@@ -439,7 +439,7 @@ async fn disabled_plugin_manager_cannot_be_backfilled_by_plugin_or_script() {
     let config = DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: user,
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };

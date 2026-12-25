@@ -14,7 +14,7 @@ pub mod turn_classify;
 /// Context window used only for legacy DeepSeek model IDs that do not name a
 /// newer V4 alias and do not carry an explicit `*k` suffix.
 pub const LEGACY_DEEPSEEK_CONTEXT_WINDOW_TOKENS: u32 = 128_000;
-pub use codewhale_config::catalog::reviewed::constants::DEEPSEEK_V4_CONTEXT_WINDOW_TOKENS;
+pub use coding_assistant_config::catalog::reviewed::constants::DEEPSEEK_V4_CONTEXT_WINDOW_TOKENS;
 /// Conservative Kimi Code K3 context baseline. The membership route's real
 /// context is plan-tier dependent (verified 2026-07-20 from
 /// <https://www.kimi.com/code/docs/en/kimi-code/models>): Moderato gets 256K,
@@ -27,12 +27,12 @@ pub const KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS: u32 = 262_144;
 /// Verified 2026-07-20 from <https://platform.kimi.ai/docs/guide/kimi-k3-quickstart>
 /// (1,048,576 tokens). Max output is a separate fact below and must never be
 /// conflated with this window.
-pub use codewhale_config::catalog::reviewed::constants::KIMI_K3_CONTEXT_WINDOW_TOKENS;
+pub use coding_assistant_config::catalog::reviewed::constants::KIMI_K3_CONTEXT_WINDOW_TOKENS;
 /// Conservative K3 default generation ceiling. The direct Kimi API defaults
 /// `max_completion_tokens` to 131,072, while its documented route maximum is
 /// a separate exact-route fact below. Membership and neighboring routes do
 /// not inherit that direct-platform maximum.
-pub use codewhale_config::catalog::reviewed::constants::KIMI_K3_DEFAULT_MAX_COMPLETION_TOKENS;
+pub use coding_assistant_config::catalog::reviewed::constants::KIMI_K3_DEFAULT_MAX_COMPLETION_TOKENS;
 /// Documented maximum output for the exact direct Kimi K3 API route.
 ///
 /// Source: <https://platform.kimi.ai/docs/guide/kimi-k3-quickstart> (verified 2026-07-20).
@@ -46,7 +46,7 @@ pub const DIRECT_KIMI_K3_MAX_OUTPUT_TOKENS: u32 = 1_048_576;
 /// `compaction_threshold_for_model` (#664).
 pub const DEFAULT_COMPACTION_TOKEN_THRESHOLD: usize = 102_400;
 pub fn canonical_official_deepseek_model_id(model: &str) -> Option<&'static str> {
-    codewhale_config::catalog::reviewed::official_deepseek_model_id(model)
+    coding_assistant_config::catalog::reviewed::official_deepseek_model_id(model)
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -55,19 +55,19 @@ const COMPACTION_THRESHOLD_PERCENT: u32 = 80;
 // === Core Message Types ===
 
 // Keep the historical TUI path stable while the production request DTOs are
-// owned by `codewhale-core`. Existing transports and response decoders do not
+// owned by `coding-assistant-core`. Existing transports and response decoders do not
 // need a flag day, and headless callers can depend on core directly.
 // Some process-test crates include this module privately and exercise only a
 // subset of the compatibility surface, so their crate-local dead-import view
 // is not evidence that a re-export can be removed.
 #[allow(unused_imports)]
-pub use codewhale_core::request::{
+pub use coding_assistant_core::request::{
     CacheControl, ContentBlock, ConversationTitleConfig, INTERRUPTED_ASSISTANT_CONTEXT_PREFIX,
     INTERRUPTED_ASSISTANT_ROLE, ImageUrlContent, Message, MessageRequest, OpaqueReasoningState,
     SafetyCheckConfig, SystemBlock, SystemPrompt, Tool, ToolCallKey, ToolCaller,
 };
 #[allow(unused_imports)]
-pub use codewhale_core::role::Role;
+pub use coding_assistant_core::role::Role;
 
 /// Container metadata for code-execution style server tools.
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -261,13 +261,13 @@ pub fn context_window_for_model(model: &str) -> Option<u32> {
 
 fn reviewed_model_limit(
     model: &str,
-    limit: impl Fn(codewhale_config::catalog::reviewed::IntrinsicModel) -> Option<u32>,
+    limit: impl Fn(coding_assistant_config::catalog::reviewed::IntrinsicModel) -> Option<u32>,
 ) -> Option<u32> {
-    codewhale_config::catalog::reviewed::intrinsic_model(model)
+    coding_assistant_config::catalog::reviewed::intrinsic_model(model)
         .and_then(&limit)
         .or_else(|| {
             reviewed_snapshot_model(model)
-                .and_then(codewhale_config::catalog::reviewed::intrinsic_model)
+                .and_then(coding_assistant_config::catalog::reviewed::intrinsic_model)
                 .and_then(limit)
         })
 }
@@ -284,13 +284,13 @@ pub fn max_output_tokens_for_model(model: &str) -> Option<u32> {
 
 fn reviewed_model_flag(
     model: &str,
-    flag: impl Fn(codewhale_config::catalog::reviewed::IntrinsicModel) -> Option<bool>,
+    flag: impl Fn(coding_assistant_config::catalog::reviewed::IntrinsicModel) -> Option<bool>,
 ) -> Option<bool> {
-    codewhale_config::catalog::reviewed::intrinsic_model(model)
+    coding_assistant_config::catalog::reviewed::intrinsic_model(model)
         .and_then(&flag)
         .or_else(|| {
             reviewed_snapshot_model(model)
-                .and_then(codewhale_config::catalog::reviewed::intrinsic_model)
+                .and_then(coding_assistant_config::catalog::reviewed::intrinsic_model)
                 .and_then(flag)
         })
 }
@@ -332,7 +332,7 @@ pub fn effective_muse_wire_id(model: &str) -> &str {
 #[must_use]
 pub fn model_is_openai_reasoning_family(model: &str) -> bool {
     let lower = model.to_ascii_lowercase();
-    let reviewed = codewhale_config::catalog::reviewed::bundled_reviewed();
+    let reviewed = coding_assistant_config::catalog::reviewed::bundled_reviewed();
     reviewed.openai_reasoning_ids.contains_key(&lower)
         // Snapshot resolution spans every reviewed family; the resolved
         // target must itself be an OpenAI reasoning row, or a DeepSeek
@@ -342,7 +342,7 @@ pub fn model_is_openai_reasoning_family(model: &str) -> bool {
 }
 
 pub fn is_openai_gpt_56_api_model(model_lower: &str) -> bool {
-    codewhale_config::catalog::reviewed::bundled_reviewed()
+    coding_assistant_config::catalog::reviewed::bundled_reviewed()
         .openai_reasoning_ids
         .get(model_lower)
         .is_some_and(|kind| kind == "gpt_56")
@@ -378,7 +378,7 @@ pub fn has_date_snapshot_suffix(model_lower: &str, prefix: &str) -> bool {
 /// Every layer is resolved against the bundled reviewed catalog only. An
 /// unrecognized name still returns `None`: the unknown stays observable.
 fn reviewed_snapshot_model(model: &str) -> Option<&'static str> {
-    let reviewed = codewhale_config::catalog::reviewed::bundled_reviewed();
+    let reviewed = coding_assistant_config::catalog::reviewed::bundled_reviewed();
     let via_authored_contract = |candidate: &str| {
         reviewed
             .snapshot_prefixes
@@ -468,7 +468,7 @@ fn valid_month_day(month_digits: &[u8], day_digits: &[u8]) -> bool {
 /// mark it unverified.
 #[must_use]
 pub fn name_suffix_context_window_hint(model: &str) -> Option<u32> {
-    if codewhale_config::catalog::reviewed::intrinsic_model(model)
+    if coding_assistant_config::catalog::reviewed::intrinsic_model(model)
         .and_then(|row| row.context_window)
         .is_some()
         || reviewed_snapshot_model(model).is_some()
@@ -839,7 +839,7 @@ mod tests {
         ];
         for model in removed {
             assert_eq!(
-                codewhale_config::catalog::reviewed::intrinsic_model(model)
+                coding_assistant_config::catalog::reviewed::intrinsic_model(model)
                     .and_then(|row| row.reasoning),
                 Some(true),
                 "{model} no longer has a catalog row, but its heuristic arm was \
@@ -859,7 +859,7 @@ mod tests {
     /// reverting them to "reasoning not expected" (#6044).
     #[test]
     fn models_dev_bundled_asset_covers_the_arms_deleted_from_the_heuristic_pile() {
-        let catalog = codewhale_config::catalog::bundled_models_dev_catalog();
+        let catalog = coding_assistant_config::catalog::bundled_models_dev_catalog();
         let deleted = [
             "qwen/qwen3.8-flash",
             "qwen/qwen3.6-35b-a3b",
@@ -990,7 +990,7 @@ mod tests {
     fn historical_tui_request_path_is_the_core_request_type() {
         assert_eq!(
             TypeId::of::<MessageRequest>(),
-            TypeId::of::<codewhale_core::request::MessageRequest>()
+            TypeId::of::<coding_assistant_core::request::MessageRequest>()
         );
 
         let via_tui_path = MessageRequest {
@@ -1009,7 +1009,7 @@ mod tests {
             safety_check: None,
             title: None,
         };
-        let via_core_path: codewhale_core::request::MessageRequest = via_tui_path.clone();
+        let via_core_path: coding_assistant_core::request::MessageRequest = via_tui_path.clone();
         assert_eq!(
             serde_json::to_vec(&via_tui_path).expect("serialize TUI path"),
             serde_json::to_vec(&via_core_path).expect("serialize core path")
@@ -1070,7 +1070,7 @@ mod tests {
         // custom endpoint that names the model without a vendor prefix fell
         // through to the 128K window. It now carries an exact row of its own
         // (see `bundled_catalog_resolves_the_bare_deepseek_v41_flash_spelling`
-        // in `codewhale-config`), so it moved to the resolved list below. The
+        // in `coding-assistant-config`), so it moved to the resolved list below. The
         // near-miss spellings stay unresolved — an exact row documents one
         // identifier, never a family.
         for model in [
@@ -1080,7 +1080,7 @@ mod tests {
             "deepseek-v4-flash-vendor",
         ] {
             assert!(
-                codewhale_config::catalog::reviewed::intrinsic_model(model).is_none(),
+                coding_assistant_config::catalog::reviewed::intrinsic_model(model).is_none(),
                 "{model}"
             );
             assert_eq!(max_output_tokens_for_model(model), None, "{model}");
@@ -1350,9 +1350,9 @@ mod tests {
 
     #[test]
     fn model_metadata_catalog_override_flows_through_models_chokepoint() {
-        let private=codewhale_config::models_dev::ModelsDevCatalog::parse_json(r#"{"providers":{"private":{"models":{"catalog-only-model":{"limit":{"context":777000,"output":55000},"reasoning":true}}}}}"#).unwrap();
+        let private=coding_assistant_config::models_dev::ModelsDevCatalog::parse_json(r#"{"providers":{"private":{"models":{"catalog-only-model":{"limit":{"context":777000,"output":55000},"reasoning":true}}}}}"#).unwrap();
         assert!(
-            codewhale_config::catalog::reviewed::intrinsic_model_in(&private, "catalog-only-model")
+            coding_assistant_config::catalog::reviewed::intrinsic_model_in(&private, "catalog-only-model")
                 .is_none()
         );
         assert_eq!(context_window_for_model("catalog-only-model"), None);
@@ -1537,7 +1537,7 @@ mod tests {
         assert_eq!(context_window_for_model("z-ai/glm-5-turbo"), Some(202_752));
         assert!(model_supports_reasoning("z-ai/glm-5-turbo"));
         assert_eq!(
-            codewhale_config::catalog::reviewed::intrinsic_model("kimi-k2.7-code")
+            coding_assistant_config::catalog::reviewed::intrinsic_model("kimi-k2.7-code")
                 .and_then(|row| row.generation_default.or(row.max_output)),
             Some(32_768)
         );

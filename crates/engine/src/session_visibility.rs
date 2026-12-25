@@ -79,7 +79,7 @@ pub fn promote_interactive_session(
 mod tests {
     use std::path::Path;
 
-    use codewhale_models::{ContentBlock, Message, Role};
+    use coding_assistant_models::{ContentBlock, Message, Role};
 
     use super::*;
     use crate::session_manager::create_saved_session_with_mode;

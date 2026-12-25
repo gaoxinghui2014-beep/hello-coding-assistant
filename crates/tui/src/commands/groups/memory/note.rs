@@ -4,8 +4,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 
@@ -46,20 +46,20 @@ fn note(workspace: &Path, content: Option<&str>) -> CommandResult {
     }
 }
 
-/// Resolve the notes file. An existing `.codewhale` notes file is preferred;
+/// Resolve the notes file. An existing `.coding-assistant` notes file is preferred;
 /// otherwise the `.deepseek` notes path is used (D3 — the fallback stays
 /// handler-owned through standard filesystem operations). The dock's NOTES
 /// view reads the same file through this resolver (#6565).
 pub(crate) fn notes_path(workspace: &Path) -> PathBuf {
-    let primary = workspace.join(".codewhale").join("notes.md");
-    if primary.symlink_metadata().is_ok() || workspace.join(".codewhale").is_symlink() {
+    let primary = workspace.join(".coding-assistant").join("notes.md");
+    if primary.symlink_metadata().is_ok() || workspace.join(".coding-assistant").is_symlink() {
         return primary;
     }
     workspace.join(".deepseek").join("notes.md")
 }
 
 /// The notes file lives in the workspace, which may be a cloned repository:
-/// a committed `notes.md -> ~/.zshrc` or a symlinked `.codewhale/` must not
+/// a committed `notes.md -> ~/.zshrc` or a symlinked `.coding-assistant/` must not
 /// let `/note clear` empty (or `/note list` print) a file outside it. Same
 /// rule as the `note` tool.
 fn ensure_notes_target_in_workspace(notes_path: &Path, workspace: &Path) -> Result<(), String> {
@@ -203,7 +203,7 @@ fn clear_notes_command(workspace: &Path, notes_path: &Path) -> CommandResult {
 }
 
 fn append_note(workspace: &Path, notes_path: &Path, note_content: &str) -> Result<(), String> {
-    let mut file = match codewhale_util::fs_confined::open_append(workspace, notes_path) {
+    let mut file = match coding_assistant_util::fs_confined::open_append(workspace, notes_path) {
         Ok(f) => f,
         Err(e) => {
             return Err(format!("Failed to open notes file: {e}"));
@@ -219,7 +219,7 @@ fn append_note(workspace: &Path, notes_path: &Path, note_content: &str) -> Resul
 }
 
 pub(crate) fn read_notes(workspace: &Path, notes_path: &Path) -> Result<Vec<String>, String> {
-    match codewhale_util::fs_confined::read_to_string(workspace, notes_path) {
+    match coding_assistant_util::fs_confined::read_to_string(workspace, notes_path) {
         Ok(content) => Ok(parse_notes(&content)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
         Err(e) => Err(format!("Failed to read notes file: {e}")),
@@ -232,7 +232,7 @@ fn write_notes(workspace: &Path, notes_path: &Path, notes: &[String]) -> Result<
         .map(|note| format!("---\n{}", note.trim()))
         .collect::<Vec<_>>()
         .join("\n\n");
-    codewhale_util::fs_confined::write(workspace, notes_path, content.as_bytes())
+    coding_assistant_util::fs_confined::write(workspace, notes_path, content.as_bytes())
         .map_err(|e| format!("Failed to write notes file: {e}"))
 }
 
@@ -338,7 +338,7 @@ mod tests {
     use std::path::PathBuf;
     use tempfile::TempDir;
 
-    use codewhale_command_contract::facets::CommandWorkspaceContext;
+    use coding_assistant_command_contract::facets::CommandWorkspaceContext;
 
     struct FakeWorkspace {
         path: PathBuf,
@@ -351,7 +351,7 @@ mod tests {
         fn inspect_workspace_target(
             &self,
             _: &std::path::Path,
-        ) -> codewhale_command_contract::navigation::WorkspaceTarget {
+        ) -> coding_assistant_command_contract::navigation::WorkspaceTarget {
             unreachable!("navigation is not used by note")
         }
         fn read_anchor_document(&self) -> Result<Option<String>, String> {
@@ -360,7 +360,7 @@ mod tests {
         fn append_anchor_bytes(
             &mut self,
             _: &[&[u8]],
-        ) -> Result<std::path::PathBuf, codewhale_command_contract::navigation::AnchorWriteError>
+        ) -> Result<std::path::PathBuf, coding_assistant_command_contract::navigation::AnchorWriteError>
         {
             unreachable!("anchors are not used by note")
         }
@@ -399,7 +399,7 @@ mod tests {
     fn confined_notes_refuse_linked_files_and_directories() {
         use std::os::unix::fs::symlink;
 
-        for directory in [".codewhale", ".deepseek"] {
+        for directory in [".coding-assistant", ".deepseek"] {
             for linked_directory in [false, true] {
                 let workspace = TempDir::new().unwrap();
                 let outside = TempDir::new().unwrap();
@@ -435,7 +435,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn confined_notes_refuse_dangling_links() {
-        for directory in [".codewhale", ".deepseek"] {
+        for directory in [".coding-assistant", ".deepseek"] {
             let workspace = TempDir::new().unwrap();
             let outside = TempDir::new().unwrap();
             let target = outside.path().join("missing.md");
@@ -446,7 +446,7 @@ mod tests {
                 assert!(note(workspace.path(), Some(command)).is_error);
                 assert!(!target.exists());
             }
-            if directory == ".codewhale" {
+            if directory == ".coding-assistant" {
                 assert!(!workspace.path().join(".deepseek").exists());
             }
         }
@@ -603,16 +603,16 @@ mod tests {
     }
 
     #[test]
-    fn test_note_prefers_existing_codewhale_notes_file() {
+    fn test_note_prefers_existing_coding_assistant_notes_file() {
         let tmpdir = TempDir::new().unwrap();
-        let codewhale_dir = tmpdir.path().join(".codewhale");
-        std::fs::create_dir_all(&codewhale_dir).unwrap();
-        let codewhale_notes = codewhale_dir.join("notes.md");
-        std::fs::write(&codewhale_notes, "---\nexisting codewhale note").unwrap();
+        let coding_assistant_dir = tmpdir.path().join(".coding-assistant");
+        std::fs::create_dir_all(&coding_assistant_dir).unwrap();
+        let coding_assistant_notes = coding_assistant_dir.join("notes.md");
+        std::fs::write(&coding_assistant_notes, "---\nexisting coding-assistant note").unwrap();
 
         let workspace = fake_workspace(&tmpdir);
         let path = message(note(&workspace.path, Some("path")));
-        assert!(path.contains(".codewhale"));
+        assert!(path.contains(".coding-assistant"));
         assert!(path.contains("notes.md"));
         assert!(!path.contains(".deepseek"));
     }

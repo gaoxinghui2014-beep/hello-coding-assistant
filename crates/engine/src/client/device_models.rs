@@ -1,17 +1,17 @@
 use super::*;
-use codewhale_account_cli::AccountClient;
-use codewhale_config::descriptors::defaults::DEFAULT_CODEWHALE_BASE_URL;
-use codewhale_runtime::runtime_control::owner_work;
-use codewhale_secrets::account::{
+use coding_assistant_account_cli::AccountClient;
+use coding_assistant_config::descriptors::defaults::DEFAULT_CODING_ASSISTANT_BASE_URL;
+use coding_assistant_runtime::runtime_control::owner_work;
+use coding_assistant_secrets::account::{
     AccountDeviceAccess, DEFAULT_ACCOUNT_API_BASE, normalize_account_profile,
 };
 
 fn eligible(config: &Config, identity: &ProviderIdentity, base: &str) -> bool {
-    identity.provider == ProviderKind::Codewhale
-        && identity.key.as_str() == "codewhale"
+    identity.provider == ProviderKind::CodingAssistant
+        && identity.key.as_str() == "coding-assistant"
         && !config.session_provider_keys_only
-        && base.trim_end_matches('/') == DEFAULT_CODEWHALE_BASE_URL
-        && config.base_url_for_route(identity).trim_end_matches('/') == DEFAULT_CODEWHALE_BASE_URL
+        && base.trim_end_matches('/') == DEFAULT_CODING_ASSISTANT_BASE_URL
+        && config.base_url_for_route(identity).trim_end_matches('/') == DEFAULT_CODING_ASSISTANT_BASE_URL
         && !config.should_skip_secret_store_for_provider(identity)
         && !auth_mode_disables_api_key(config.auth_mode_for_provider(identity).as_deref())
         && !config.provider_config_for(identity).is_some_and(|entry| {
@@ -51,13 +51,13 @@ fn deferred_grant(
 }
 
 fn unavailable() -> anyhow::Error {
-    anyhow::anyhow!("Reconnect the signed-in Codewhale device to continue.")
+    anyhow::anyhow!("Reconnect the signed-in Coding Assistant device to continue.")
 }
 
 impl CapturedRouteCredentials {
     pub(super) fn session_key_admission(
         &self,
-    ) -> Option<codewhale_runtime::config::SessionProviderKeyAdmission> {
+    ) -> Option<coding_assistant_runtime::config::SessionProviderKeyAdmission> {
         match self {
             Self::ApiKey {
                 session_key_admission,
@@ -68,7 +68,7 @@ impl CapturedRouteCredentials {
     }
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub(super) fn refuse_revoked_session_key(&self) -> Result<()> {
         if let Some(admission) = &self.session_key_admission {
             admission.claim(|| ()).map_err(|_| {
@@ -102,7 +102,7 @@ impl CodewhaleClient {
                         return Err(error);
                     };
                     (
-                        (grant.credential, "Codewhale account".into()),
+                        (grant.credential, "Coding Assistant account".into()),
                         Some(grant.account_id),
                     )
                 }
@@ -119,7 +119,7 @@ impl CodewhaleClient {
         let owner = owner.to_owned();
         owner_work(move || {
             let identity = config
-                .builtin_provider_identity(ProviderKind::Codewhale)
+                .builtin_provider_identity(ProviderKind::CodingAssistant)
                 .map_err(anyhow::Error::msg)?;
             let pinned = config.account_model_access.read().clone();
             if let Some(installed) = pinned
@@ -203,7 +203,7 @@ fn model_endpoint(request: &reqwest::Request) -> bool {
     let path = request
         .url()
         .as_str()
-        .strip_prefix(DEFAULT_CODEWHALE_BASE_URL);
+        .strip_prefix(DEFAULT_CODING_ASSISTANT_BASE_URL);
     match *request.method() {
         reqwest::Method::GET | reqwest::Method::HEAD => path == Some("/models"),
         reqwest::Method::POST => {
@@ -221,7 +221,7 @@ impl DeviceModels {
         key: &str,
         owner: Option<&str>,
     ) -> Result<Option<Self>> {
-        if identity.provider != ProviderKind::Codewhale || config.session_provider_keys_only {
+        if identity.provider != ProviderKind::CodingAssistant || config.session_provider_keys_only {
             return Ok(None);
         }
         let (Some(owner), Some(key_id)) = (owner, proof_id(key)) else {
@@ -299,7 +299,7 @@ mod tests {
     use super::*;
     use crate::test_support::{EnvVarGuard, lock_test_env};
     use chrono::Utc;
-    use codewhale_secrets::account::{
+    use coding_assistant_secrets::account::{
         AccountAuthBundle, AccountEnrollmentReceipt, AccountSession, AccountSessionStore,
         AccountUser, secure_account_session_secrets,
     };
@@ -330,7 +330,7 @@ mod tests {
             (Method::GET, "/models/extra", false),
             (Method::POST, "/api/plugins/mcp", false),
         ] {
-            let url = format!("{DEFAULT_CODEWHALE_BASE_URL}{target}")
+            let url = format!("{DEFAULT_CODING_ASSISTANT_BASE_URL}{target}")
                 .parse()
                 .unwrap();
             assert_eq!(model_endpoint(&reqwest::Request::new(method, url)), allowed);
@@ -347,12 +347,12 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let _env = lock_test_env();
         let root = tempfile::tempdir()?;
-        let _home = EnvVarGuard::set("CODEWHALE_HOME", root.path());
-        let _api = EnvVarGuard::set("CODEWHALE_API_BASE", DEFAULT_CODEWHALE_BASE_URL);
-        let _cloud = EnvVarGuard::set("CODEWHALE_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
-        let _key = EnvVarGuard::set("CODEWHALE_API_KEY", "other-key");
+        let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
+        let _api = EnvVarGuard::set("CODING_ASSISTANT_API_BASE", DEFAULT_CODING_ASSISTANT_BASE_URL);
+        let _cloud = EnvVarGuard::set("CODING_ASSISTANT_CLOUD_API_BASE", DEFAULT_ACCOUNT_API_BASE);
+        let _key = EnvVarGuard::set("CODING_ASSISTANT_API_KEY", "other-key");
         let mut config = Config::default();
-        config.provider = Some("codewhale".into());
+        config.provider = Some("coding-assistant".into());
         config.account_profile = Some("enrollment-fixture".into());
         config.required_account_model_owner = Some("account".into());
         let store = AccountSessionStore::new(
@@ -395,7 +395,7 @@ mod tests {
             })
         })?;
         assert!(config.active_route_api_key_read_only().is_err());
-        let client = CodewhaleClient::for_catalog_refresh(&config)?;
+        let client = CodingAssistantClient::for_catalog_refresh(&config)?;
         assert_eq!(client.device_models.as_ref().unwrap().key_id, KEY_ID);
         let echo = proof(1, now.timestamp() + 240);
         for disclosure in [
@@ -415,13 +415,13 @@ mod tests {
             .map_err(anyhow::Error::msg)?;
         assert!(deferred_grant(&config, &identity, "https://other.example/v1")?.is_none());
         config.session_provider_keys_only = true;
-        assert!(CodewhaleClient::for_catalog_refresh(&config).is_err());
+        assert!(CodingAssistantClient::for_catalog_refresh(&config).is_err());
         config.session_provider_keys_only = false;
         config.required_account_model_owner = Some("different".into());
-        assert!(CodewhaleClient::for_catalog_refresh(&config).is_err());
+        assert!(CodingAssistantClient::for_catalog_refresh(&config).is_err());
         config.required_account_model_owner = Some("account".into());
         store.clear()?;
-        assert!(CodewhaleClient::for_catalog_refresh(&config).is_err());
+        assert!(CodingAssistantClient::for_catalog_refresh(&config).is_err());
         Ok(())
     }
 }

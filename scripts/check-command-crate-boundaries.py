@@ -17,11 +17,11 @@ Dependency modes:
 
 Enforces the EPIC-006 boundary contract:
 
-1. `codewhale-command-contract` and `codewhale-secrets` may not transitively
-   depend on `codewhale-tui` (normal edges, via `cargo metadata`).
-   Pure portable sanitization lives in `codewhale-sanitize`; contract, protocol
+1. `coding-assistant-command-contract` and `coding-assistant-secrets` may not transitively
+   depend on `coding-assistant-tui` (normal edges, via `cargo metadata`).
+   Pure portable sanitization lives in `coding-assistant-sanitize`; contract, protocol
    and sanitizer also reject runtime and storage dependencies through tree rules.
-2. `codewhale-command-contract` source may not import the concrete `App`,
+2. `coding-assistant-command-contract` source may not import the concrete `App`,
    widget/renderer/view/event-loop surfaces, or `ratatui`/`crossterm`.
 3. No composite `CommandContext` symbol (supertrait/struct/enum) may exist in
    the contract — the deep-dive D2 "no super-context" rule.
@@ -49,8 +49,8 @@ from typing import Callable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_DIR = REPO_ROOT / "crates" / "command-contract" / "src"
-CONTRACT_PACKAGE = "codewhale-command-contract"
-FORBIDDEN_TUI_PACKAGE = "codewhale-tui"
+CONTRACT_PACKAGE = "coding-assistant-command-contract"
+FORBIDDEN_TUI_PACKAGE = "coding-assistant-tui"
 
 
 @dataclass(frozen=True)
@@ -65,22 +65,22 @@ class BoundaryRule:
     source_scan: Callable[[str, str], list] | None = None
 
 
-RUNTIME_PACKAGE = "codewhale-runtime"
+RUNTIME_PACKAGE = "coding-assistant-runtime"
 RUNTIME_DIR = REPO_ROOT / "crates" / "runtime" / "src"
 RUNTIME_FORBIDDEN_PACKAGES = (
-    "codewhale-tui",
-    "codewhale-cli",
+    "coding-assistant-tui",
+    "coding-assistant-cli",
     "ratatui",
     "ratatui-core",
     "ratatui-widgets",
     "crossterm",
     "ansi-to-tui",
-    "codewhale-tui-kit",
-    "codewhale-ratatui",
+    "coding-assistant-tui-kit",
+    "coding-assistant-ratatui",
 )
 RUNTIME_FORBIDDEN_SOURCE = [
-    (re.compile(r"\b(ratatui|crossterm|codewhale_tui)::"), "terminal UI path"),
-    (re.compile(r"^\s*(pub\s+)?use\s+(ratatui|crossterm|codewhale_tui)\b"), "terminal UI import"),
+    (re.compile(r"\b(ratatui|crossterm|coding_assistant_tui)::"), "terminal UI path"),
+    (re.compile(r"^\s*(pub\s+)?use\s+(ratatui|crossterm|coding_assistant_tui)\b"), "terminal UI import"),
     (re.compile(r"include_(str|bytes)!\(\s*\"[^\"]*\.\./tui/"), "include reaching into crates/tui"),
 ]
 
@@ -90,7 +90,7 @@ BOUNDARY_RULES: tuple[BoundaryRule, ...] = ()
 # Import lines that must never appear in the contract (narrowly scoped: real
 # imports only, comments never match because they do not start with `use`).
 FORBIDDEN_IMPORT_PATTERNS = [
-    (re.compile(r"^\s*(pub\s+)?use\s+codewhale_tui\b"), "codewhale-tui import"),
+    (re.compile(r"^\s*(pub\s+)?use\s+coding_assistant_tui\b"), "coding-assistant-tui import"),
     (re.compile(r"^\s*(pub\s+)?use\s+ratatui\b"), "ratatui (widget) import"),
     (re.compile(r"^\s*(pub\s+)?use\s+crossterm\b"), "crossterm (terminal) import"),
     (re.compile(r"^\s*(pub\s+)?use\s+.*\bApp\b"), "concrete App import"),
@@ -318,7 +318,7 @@ def check_runtime_source_text(text: str, display_path: str) -> list[BoundaryViol
                     BoundaryViolation(
                         "source-scan",
                         f"{display_path}:{line_no}",
-                        f"forbidden {label} in codewhale-runtime: {line.strip()}",
+                        f"forbidden {label} in coding-assistant-runtime: {line.strip()}",
                     )
                 )
     return violations
@@ -413,20 +413,20 @@ BOUNDARY_RULES = (
         CONTRACT_DIR,
         check_contract_source_text,
     ),
-    # Storage remains UI-free; portable callers use codewhale-sanitize directly.
+    # Storage remains UI-free; portable callers use coding-assistant-sanitize directly.
     BoundaryRule(
-        "codewhale-secrets",
+        "coding-assistant-secrets",
         "metadata",
         (FORBIDDEN_TUI_PACKAGE,),
         "secret storage must stay UI-free",
     ),
     *(BoundaryRule(
         package, "tree",
-        ("codewhale-tui", "codewhale-core", "codewhale-runtime", "codewhale-config",
-         "codewhale-state", "codewhale-mcp", "codewhale-hooks", "codewhale-secrets",
+        ("coding-assistant-tui", "coding-assistant-core", "coding-assistant-runtime", "coding-assistant-config",
+         "coding-assistant-state", "coding-assistant-mcp", "coding-assistant-hooks", "coding-assistant-secrets",
          "reqwest", "tokio", "rusqlite", "keyring", "dbus", "zbus", "ratatui", "crossterm"),
         "portable shapes and sanitization must not import host services",
-    ) for package in ("codewhale-command-contract", "codewhale-commands", "codewhale-protocol", "codewhale-app-server-protocol", "codewhale-sanitize")),
+    ) for package in ("coding-assistant-command-contract", "coding-assistant-commands", "coding-assistant-protocol", "coding-assistant-app-server-protocol", "coding-assistant-sanitize")),
     # The headless runtime split out of the TUI (docs/design/TUI_DECONSTRUCTION.md):
     # never a terminal UI crate or library, checked with per-package feature
     # resolution because the TUI turns on palette's `ratatui` feature.

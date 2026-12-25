@@ -7,16 +7,16 @@ use anyhow::{Context, Result};
 use axum::body::Body;
 use axum::extract::ConnectInfo;
 use axum::http::{Method, Request, StatusCode, header};
-use codewhale_engine::extension_host::TestManagerGuard;
-use codewhale_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
-use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_plugins::discovery::discover_with_config;
-use codewhale_plugins::host_services::{
+use coding_assistant_engine::extension_host::TestManagerGuard;
+use coding_assistant_engine::extension_host::test_support::{FixturePlugins, node_for_tests};
+use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_plugins::discovery::discover_with_config;
+use coding_assistant_plugins::host_services::{
     HostService, PersonVia, PluginApprover, ReviewApproval, TestOffer,
 };
-use codewhale_plugins::{HostEnvironment, PluginDiscoveryContext};
-use codewhale_runtime::config::Config;
+use coding_assistant_plugins::{HostEnvironment, PluginDiscoveryContext};
+use coding_assistant_runtime::config::Config;
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::sleep;
@@ -189,7 +189,7 @@ impl NodeRemoteHarness {
         let offer = TestOffer::only(&[HostService::Remote]);
         let fixture = FixturePlugins::new(&[]).await;
         install_reviewed_remote_pair_plugin(&fixture)?;
-        let mut supervision = codewhale_engine::extension_host::SupervisionOptions::default();
+        let mut supervision = coding_assistant_engine::extension_host::SupervisionOptions::default();
         supervision.ping_timeout = ci_scaled(supervision.ping_timeout);
         supervision.hang_timeout = ci_scaled(supervision.hang_timeout);
         supervision.activate_deadline = ci_scaled(supervision.activate_deadline);
@@ -233,7 +233,7 @@ impl NodeRemoteHarness {
         let mock = Arc::new(MockLlmClient::new(Vec::new()));
         runtime_threads.set_test_model_client(mock.clone());
         let state = state_rx.await.context("capture RuntimeApiState")?;
-        let client = codewhale_release::tls::reqwest_client_builder()
+        let client = coding_assistant_release::tls::reqwest_client_builder()
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
 
@@ -619,7 +619,7 @@ async fn a_pairing_is_listed_without_a_secret_and_presented_once() -> Result<()>
     assert_eq!(first_body["grant"], grant);
     let first_url = first_body["url"].as_str().context("first url")?.to_string();
     assert!(
-        first_url.starts_with(&format!("{}/__codewhale/mobile/pair/cwrp_", harness.origin)),
+        first_url.starts_with(&format!("{}/__coding-assistant/mobile/pair/cwrp_", harness.origin)),
         "{first_url}"
     );
 
@@ -634,7 +634,7 @@ async fn a_pairing_is_listed_without_a_secret_and_presented_once() -> Result<()>
     assert!(
         device
             .cookie_pair
-            .starts_with("codewhale_mobile_session=cwms_")
+            .starts_with("coding_assistant_mobile_session=cwms_")
     );
     assert!(
         device
@@ -691,10 +691,10 @@ async fn the_three_pairing_routes_need_the_master_bearer() -> Result<()> {
         return Ok(());
     };
     let origin = format!("http://{addr}");
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
 
     let mobile_resp = client
-        .post(format!("{origin}/__codewhale/mobile/session"))
+        .post(format!("{origin}/__coding-assistant/mobile/session"))
         .bearer_auth(&token)
         .send()
         .await?
@@ -766,7 +766,7 @@ async fn the_three_pairing_routes_need_the_master_bearer() -> Result<()> {
 
         let alias_header = client
             .request(method.clone(), url)
-            .header("x-codewhale-runtime-token", &token)
+            .header("x-coding-assistant-runtime-token", &token)
             .send()
             .await?;
         assert_eq!(alias_header.status(), StatusCode::FORBIDDEN, "{url}");
@@ -789,7 +789,7 @@ async fn the_three_pairing_routes_need_the_master_bearer() -> Result<()> {
             .request(method.clone(), url)
             .header(
                 header::COOKIE,
-                format!("codewhale_web_session={web_cookie}"),
+                format!("coding_assistant_web_session={web_cookie}"),
             )
             .header(web::WEB_REQUEST_HEADER, &web_proof)
             .header(header::ORIGIN, &origin)
@@ -1059,7 +1059,7 @@ async fn a_paired_device_reaches_only_its_own_conversation() -> Result<()> {
         .authed_post(
             &harness.client,
             &harness.origin,
-            &format!("{}/__codewhale/mobile/stream-ticket", harness.origin),
+            &format!("{}/__coding-assistant/mobile/stream-ticket", harness.origin),
         )
         .send()
         .await?;
@@ -1214,7 +1214,7 @@ async fn a_paired_device_cannot_answer_an_approval_card() -> Result<()> {
 
     let owner_resp = harness
         .client
-        .post(format!("{}/__codewhale/mobile/session", harness.origin))
+        .post(format!("{}/__coding-assistant/mobile/session", harness.origin))
         .bearer_auth(&harness.token)
         .send()
         .await?
@@ -1308,7 +1308,7 @@ async fn revoking_the_plugin_ends_the_device_session_at_once() -> Result<()> {
         .authed_post(
             &harness.client,
             &harness.origin,
-            &format!("{}/__codewhale/mobile/stream-ticket", harness.origin),
+            &format!("{}/__coding-assistant/mobile/stream-ticket", harness.origin),
         )
         .send()
         .await?;
@@ -1484,9 +1484,9 @@ async fn a_replayed_expired_or_malformed_link_is_refused_alike() -> Result<()> {
     );
 
     let bad_urls = [
-        format!("{}/__codewhale/mobile/pair/not-a-secret", harness.origin),
+        format!("{}/__coding-assistant/mobile/pair/not-a-secret", harness.origin),
         format!(
-            "{}/__codewhale/mobile/pair/cwrp_{}",
+            "{}/__coding-assistant/mobile/pair/cwrp_{}",
             harness.origin,
             "00".repeat(32)
         ),
@@ -1681,7 +1681,7 @@ async fn the_device_token_appears_in_no_cookie_url_body_or_log() -> Result<()> {
     let present_json: Value = serde_json::from_slice(&present_bytes)?;
     let url = present_json["url"].as_str().context("present url")?;
     let secret = url
-        .split("/__codewhale/mobile/pair/")
+        .split("/__coding-assistant/mobile/pair/")
         .nth(1)
         .context("secret segment")?
         .to_string();
@@ -1692,7 +1692,7 @@ async fn the_device_token_appears_in_no_cookie_url_body_or_log() -> Result<()> {
     let loopback: SocketAddr = "127.0.0.1:50001".parse().unwrap();
     let mut redeem_req = Request::builder()
         .method(Method::GET)
-        .uri(format!("/__codewhale/mobile/pair/{secret}"))
+        .uri(format!("/__coding-assistant/mobile/pair/{secret}"))
         .body(Body::empty())?;
     redeem_req.extensions_mut().insert(ConnectInfo(loopback));
     let redeem_resp = router.clone().oneshot(redeem_req).await?;
@@ -2292,7 +2292,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
         return Ok(());
     };
     let origin = format!("http://{addr}");
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let threads_url = format!("{origin}/v1/threads");
 
     assert_eq!(
@@ -2304,7 +2304,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
             .get(&threads_url)
             .header(
                 header::COOKIE,
-                format!("codewhale_web_session={web_cookie}")
+                format!("coding_assistant_web_session={web_cookie}")
             )
             .header(web::WEB_REQUEST_HEADER, &web_proof)
             .header(header::ORIGIN, &origin)
@@ -2327,7 +2327,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
     assert_eq!(
         client
             .get(&threads_url)
-            .header("x-codewhale-runtime-token", "bogus")
+            .header("x-coding-assistant-runtime-token", "bogus")
             .send()
             .await?
             .status(),
@@ -2347,7 +2347,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
             .get(&threads_url)
             .header(
                 header::COOKIE,
-                format!("codewhale_web_session={web_cookie}")
+                format!("coding_assistant_web_session={web_cookie}")
             )
             .header(web::WEB_REQUEST_HEADER, &web_proof)
             .header(header::ORIGIN, "http://127.0.0.1:3000")
@@ -2370,7 +2370,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
     assert_eq!(
         client
             .get(&threads_url)
-            .header(header::COOKIE, "codewhale_mobile_session=cwms_revoked")
+            .header(header::COOKIE, "coding_assistant_mobile_session=cwms_revoked")
             .header(mobile::MOBILE_REQUEST_HEADER, "cwmr_revoked")
             .header(header::ORIGIN, "http://127.0.0.1:3000")
             .header("sec-fetch-site", "same-origin")
@@ -2394,7 +2394,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
     multi_mobile_cookies.append(header::COOKIE, "innocent=1".parse()?);
     multi_mobile_cookies.append(
         header::COOKIE,
-        "codewhale_mobile_session=cwms_revoked".parse()?,
+        "coding_assistant_mobile_session=cwms_revoked".parse()?,
     );
     assert_eq!(
         client
@@ -2410,7 +2410,7 @@ async fn insecure_no_auth_rejects_invalid_or_wrong_origin_credentials() -> Resul
     multi_web_cookies.append(header::COOKIE, "innocent=1".parse()?);
     multi_web_cookies.append(
         header::COOKIE,
-        "codewhale_web_session=cwws_revoked".parse()?,
+        "coding_assistant_web_session=cwws_revoked".parse()?,
     );
     assert_eq!(
         client

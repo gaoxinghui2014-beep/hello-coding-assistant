@@ -6,7 +6,7 @@
 //! | mode | what it actually is |
 //! |------|---------------------|
 //! | [`RemoteMode::LocalOnly`] | the default: this machine, nothing exposed |
-//! | [`RemoteMode::RuntimeApi`] | `codewhale serve --http` on loopback, token-authenticated |
+//! | [`RemoteMode::RuntimeApi`] | `coding-assistant serve --http` on loopback, token-authenticated |
 //! | [`RemoteMode::MobileLan`] | the same runtime reachable from a phone on the LAN |
 //! | [`RemoteMode::ChatBridge`] | a chat bridge (Telegram, Feishu/Lark) in front of the runtime |
 //!
@@ -22,23 +22,23 @@
 //!    with redacted placeholders.
 
 use crate::tui::app::App;
-use codewhale_app_server::remote_setup::bundle;
-use codewhale_app_server::remote_setup::registry;
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_app_server::remote_setup::bundle;
+use coding_assistant_app_server::remote_setup::registry;
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Env var carrying the runtime API bearer token, plus the legacy alias the
 /// runtime still honors. Only presence is ever inspected.
-const RUNTIME_TOKEN_VARS: [&str; 2] = ["CODEWHALE_RUNTIME_TOKEN", "DEEPSEEK_RUNTIME_TOKEN"];
+const RUNTIME_TOKEN_VARS: [&str; 2] = ["CODING_ASSISTANT_RUNTIME_TOKEN", "DEEPSEEK_RUNTIME_TOKEN"];
 
 /// Env var a user sets to bind the runtime somewhere other than loopback. The
 /// shipped systemd unit hardcodes `127.0.0.1`, so without this the LAN/mobile
 /// mode is genuinely unavailable rather than merely unconfigured.
-const RUNTIME_HOST_VARS: [&str; 2] = ["CODEWHALE_RUNTIME_HOST", "DEEPSEEK_RUNTIME_HOST"];
+const RUNTIME_HOST_VARS: [&str; 2] = ["CODING_ASSISTANT_RUNTIME_HOST", "DEEPSEEK_RUNTIME_HOST"];
 
 /// Placeholder substituted for every secret in the generated plan preview.
 const REDACTED: &str = "<redacted>";
 
-/// The four ways a Codewhale runtime can be reached.
+/// The four ways a Coding Assistant runtime can be reached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RemoteMode {
     LocalOnly,
@@ -148,7 +148,7 @@ pub(super) struct SetupRemoteFacts {
 
 impl SetupRemoteFacts {
     pub(super) fn from_app(app: &App) -> Self {
-        Self::from_app_with_env(app, &codewhale_app_server::runtime_api::runtime_env_var)
+        Self::from_app_with_env(app, &coding_assistant_app_server::runtime_api::runtime_env_var)
     }
 
     /// Test seam: the env lookup is injected so the hostile-token and
@@ -163,7 +163,7 @@ impl SetupRemoteFacts {
             .iter()
             .map(|bridge| bridge.slug)
             .collect::<Vec<_>>();
-        let provider_count = codewhale_config::ProviderKind::all().len();
+        let provider_count = coding_assistant_config::ProviderKind::all().len();
         // Keep the exact route identity. Named custom routes are not yet
         // representable by the remote bundle registry, so the generated CLI
         // command must fail explicitly for that name instead of silently
@@ -333,7 +333,7 @@ fn observe_modes(lookup: &dyn Fn(&str) -> Option<String>) -> Vec<RemoteModeFact>
 ///
 /// This deliberately goes through the same `remote_setup::bundle` planning
 /// contract the CLI uses, so the preview cannot drift from what
-/// `codewhale remote-setup --generate-only` would produce. It calls
+/// `coding-assistant remote-setup --generate-only` would produce. It calls
 /// [`bundle::render_bundle`] (a pure function) and never
 /// [`bundle::write_bundle`]: no file is created, no command is run, and no
 /// cloud resource is provisioned.
@@ -373,7 +373,7 @@ so no plan can be generated for it."
 
     let mut out = String::from(
         "Preview only. Nothing below has been written, applied, or provisioned.\n\
-Every secret is shown as <redacted>; Codewhale never reads their values here.\n\n",
+Every secret is shown as <redacted>; Coding Assistant never reads their values here.\n\n",
     );
     for file in bundle::render_bundle(&inputs) {
         out.push_str(&format!("── {} ──\n", file.relative_path));
@@ -395,7 +395,7 @@ pub(super) fn on_ramp_text(
     command_provider: &str,
 ) -> String {
     let command = format!(
-        "codewhale remote-setup --generate-only --cloud lighthouse --bridge telegram --provider {command_provider} --out ./codewhale-deploy/lighthouse-telegram"
+        "coding-assistant remote-setup --generate-only --cloud lighthouse --bridge telegram --provider {command_provider} --out ./coding-assistant-deploy/lighthouse-telegram"
     );
     let base = tr(locale, MessageId::SetupRemoteOnRampText);
     let mut out = base
@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn a_lan_bind_without_a_token_asks_for_action_rather_than_claiming_ready() {
-        let modes = observe_modes(&env(&[("CODEWHALE_RUNTIME_HOST", "0.0.0.0")]));
+        let modes = observe_modes(&env(&[("CODING_ASSISTANT_RUNTIME_HOST", "0.0.0.0")]));
         let lan = modes
             .iter()
             .find(|fact| fact.mode == RemoteMode::MobileLan)
@@ -468,8 +468,8 @@ mod tests {
         assert_eq!(lan.status, RemoteModeStatus::NeedsAction);
 
         let both = observe_modes(&env(&[
-            ("CODEWHALE_RUNTIME_HOST", "0.0.0.0"),
-            ("CODEWHALE_RUNTIME_TOKEN", "t-secret-value"),
+            ("CODING_ASSISTANT_RUNTIME_HOST", "0.0.0.0"),
+            ("CODING_ASSISTANT_RUNTIME_TOKEN", "t-secret-value"),
         ]));
         assert_eq!(
             both.iter()
@@ -498,8 +498,8 @@ mod tests {
         let hostile_token = "t-\u{202e}AKIAIOSFODNN7EXAMPLE/../../etc/passwd";
         let hostile_bot = "999:AAsuper-secret-bot-token";
         let modes = observe_modes(&env(&[
-            ("CODEWHALE_RUNTIME_TOKEN", hostile_token),
-            ("CODEWHALE_RUNTIME_HOST", "10.0.0.5"),
+            ("CODING_ASSISTANT_RUNTIME_TOKEN", hostile_token),
+            ("CODING_ASSISTANT_RUNTIME_HOST", "10.0.0.5"),
             ("TELEGRAM_BOT_TOKEN", hostile_bot),
             ("FEISHU_APP_ID", "cli_hostile"),
             ("FEISHU_APP_SECRET", "shh"),
@@ -517,7 +517,7 @@ mod tests {
             );
         }
         // Names are fine and are what makes the status explainable.
-        assert!(rendered.contains("CODEWHALE_RUNTIME_TOKEN"));
+        assert!(rendered.contains("CODING_ASSISTANT_RUNTIME_TOKEN"));
         // A LAN address is host configuration the user typed, not a secret,
         // but it is still not echoed back.
         assert!(!rendered.contains("10.0.0.5"));
@@ -535,7 +535,7 @@ mod tests {
             "secrets must render as the redaction placeholder"
         );
         // The generated token slot must be the placeholder, not a real token.
-        assert!(preview.contains(&format!("CODEWHALE_RUNTIME_TOKEN={REDACTED}")));
+        assert!(preview.contains(&format!("CODING_ASSISTANT_RUNTIME_TOKEN={REDACTED}")));
     }
 
     #[test]
@@ -547,7 +547,7 @@ mod tests {
 
         let after = std::fs::read_dir(tmp.path()).expect("read tempdir").count();
         assert_eq!(before, after, "the preview must not create any file");
-        assert!(!std::path::Path::new("./codewhale-deploy").exists());
+        assert!(!std::path::Path::new("./coding-assistant-deploy").exists());
     }
 
     #[test]

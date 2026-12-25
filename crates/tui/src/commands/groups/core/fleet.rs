@@ -2,10 +2,10 @@
 mod tests {
     use crate::commands::fleet_host::{fleet_catalog_rejection, fleet_provider_rejection};
     use crate::tui::app::{App, AppAction, TuiOptions};
-    use codewhale_lane::control::operations_for_domain;
-    use codewhale_lane::{ControlDomain, ControlSurface};
-    use codewhale_localization::Locale;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_lane::control::operations_for_domain;
+    use coding_assistant_lane::{ControlDomain, ControlSurface};
+    use coding_assistant_localization::Locale;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_app() -> App {
@@ -27,7 +27,7 @@ mod tests {
     fn isolated_workspace() -> (tempfile::TempDir, crate::test_support::EnvVarGuard, PathBuf) {
         let temp = tempfile::tempdir().expect("tempdir");
         let home = temp.path().join("home");
-        let guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.as_os_str());
+        let guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.as_os_str());
         let workspace = temp.path().join("repo");
         std::fs::create_dir_all(&workspace).expect("workspace");
         (temp, guard, workspace)
@@ -88,7 +88,7 @@ mod tests {
             "got: {empty:?}"
         );
 
-        codewhale_engine::fleet::members::add_fleet_model(
+        coding_assistant_engine::fleet::members::add_fleet_model(
             &workspace,
             "openrouter",
             "z-ai/glm-5.3-flash",
@@ -107,7 +107,7 @@ mod tests {
             "got: {listed}"
         );
 
-        let selected = codewhale_engine::fleet::store::resolve_selected_fleet(&workspace)
+        let selected = coding_assistant_engine::fleet::store::resolve_selected_fleet(&workspace)
             .expect("ok")
             .expect("selected");
         std::fs::remove_file(&selected.path).expect("remove");
@@ -128,7 +128,7 @@ mod tests {
         );
         assert!(fleet_provider_rejection(&app, &live, "openrouter").is_some());
         live.provider_config_for_mut(
-            &live.test_identity_for_kind(codewhale_config::ProviderKind::Openrouter),
+            &live.test_identity_for_kind(coding_assistant_config::ProviderKind::Openrouter),
         )
         .unwrap()
         .api_key = Some("test-key".to_string());
@@ -261,7 +261,7 @@ mod tests {
         assert!(
             !workspace
                 .path()
-                .join(".codewhale")
+                .join(".coding-assistant")
                 .join("fleet.jsonl")
                 .exists(),
             "a read verb must not create the durable ledger"
@@ -311,13 +311,13 @@ mod tests {
             "no retired alias may be documented: {message}"
         );
         assert!(
-            !message.contains("codewhale pod"),
+            !message.contains("coding-assistant pod"),
             "no retired CLI spelling may be documented: {message}"
         );
         for truth in [
             "current TUI session",
-            "codewhale fleet status",
-            ".codewhale/fleet.jsonl",
+            "coding-assistant fleet status",
+            ".coding-assistant/fleet.jsonl",
         ] {
             assert!(message.contains(truth), "help must distinguish {truth}");
         }
@@ -499,10 +499,10 @@ mod tests {
                 .unwrap_or_default()
                 .contains("No shared project context notes")
         );
-        assert!(!workspace.path().join(".codewhale").join("context").exists());
+        assert!(!workspace.path().join(".coding-assistant").join("context").exists());
 
         let store =
-            codewhale_engine::fleet::project_context::ProjectContextStore::new(workspace.path());
+            coding_assistant_engine::fleet::project_context::ProjectContextStore::new(workspace.path());
         store
             .write_note("decisions", "# Decisions\nKeep state local.")
             .expect("write note");

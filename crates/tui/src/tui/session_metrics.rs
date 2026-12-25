@@ -42,7 +42,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 
 /// Runtime accumulators behind the strip. Lives on [`crate::tui::app::App`],
 /// resets with the token breakdown when a session is loaded, so the numbers
@@ -154,16 +154,16 @@ impl SessionMetrics {
     }
 }
 
-pub use codewhale_command_contract::config_policy::StatusMetrics as MetricsSnapshot;
+pub use coding_assistant_command_contract::config_policy::StatusMetrics as MetricsSnapshot;
 #[cfg(test)]
-use codewhale_command_contract::metrics::{MetricGroupCells, RenderedStrip, Separators};
-pub use codewhale_command_contract::metrics::{format_duration, format_rate, format_tokens};
+use coding_assistant_command_contract::metrics::{MetricGroupCells, RenderedStrip, Separators};
+pub use coding_assistant_command_contract::metrics::{format_duration, format_rate, format_tokens};
 
 #[cfg(test)]
 fn build_groups(snapshot: MetricsSnapshot, locale: Locale) -> Vec<MetricGroupCells> {
-    codewhale_command_contract::metrics::build_groups(
+    coding_assistant_command_contract::metrics::build_groups(
         snapshot,
-        &codewhale_command_contract::metrics::MetricLabels {
+        &coding_assistant_command_contract::metrics::MetricLabels {
             cache: tr(locale, MessageId::SessionMetricsCache).into_owned(),
             input: tr(locale, MessageId::SessionMetricsInput).into_owned(),
             llm: tr(locale, MessageId::SessionMetricsLlm).into_owned(),
@@ -178,7 +178,7 @@ fn build_groups(snapshot: MetricsSnapshot, locale: Locale) -> Vec<MetricGroupCel
     )
 }
 
-pub use codewhale_command_contract::facets::DebugCacheRates as CacheRates;
+pub use coding_assistant_command_contract::facets::DebugCacheRates as CacheRates;
 
 fn hit_percent(hit: u64, miss: u64, write: u64) -> Option<u8> {
     let total = hit.saturating_add(miss).saturating_add(write);
@@ -445,7 +445,7 @@ mod tests {
     fn cache_rates_count_writes_in_agent_and_combined_input() {
         let mut app = crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         assert_eq!(cache_rates(&app), CacheRates::default());
         app.session.total_cache_hit_tokens = 800;
@@ -492,7 +492,7 @@ mod tests {
         // agents and the token-weighted combination are labelled beside it.
         let mut app = crate::tui::app::App::new(
             crate::tui::test_support::test_tui_options(std::path::PathBuf::from(".")),
-            &codewhale_runtime::config::Config::default(),
+            &coding_assistant_runtime::config::Config::default(),
         );
         assert_eq!(cache_rates(&app), CacheRates::default());
         assert_eq!(

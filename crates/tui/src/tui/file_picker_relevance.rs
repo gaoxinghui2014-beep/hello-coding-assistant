@@ -14,7 +14,7 @@
 //! make path discovery resilient to quoting, leading `./`, and
 //! trailing `:line` markers.
 
-use codewhale_dependencies::Git;
+use coding_assistant_dependencies::Git;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -22,7 +22,7 @@ use crate::tui::app::App;
 use crate::tui::app::ToolDetailRecord;
 use crate::tui::file_picker::FilePickerRelevance;
 use crate::tui::file_picker::FilePickerView;
-use codewhale_core::{ContextReferenceKind, ContextReferenceSource};
+use coding_assistant_core::{ContextReferenceKind, ContextReferenceSource};
 
 /// Push the `/files` picker onto the view stack, pre-populated with
 /// per-session relevance ranks (modified, @-mentioned, tool-touched).
@@ -254,7 +254,7 @@ fn workspace_path_to_picker_string(path: &Path) -> Option<String> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use codewhale_dependencies::ExternalTool;
+    use coding_assistant_dependencies::ExternalTool;
     use std::os::unix::fs::PermissionsExt;
 
     #[test]

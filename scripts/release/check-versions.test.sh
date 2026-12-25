@@ -17,11 +17,11 @@ mkdir -p \
   "${root}/crates/tui/src/commands/contract/fixtures/config_policy" \
   "${root}/docs/i18n" \
   "${root}/extensions/vscode" \
-  "${root}/npm/codewhale" \
+  "${root}/npm/coding-assistant" \
   "${root}/npm/deepseek-tui" \
   "${root}/npm/runtime-sdk" \
   "${root}/scripts/release" \
-  "${root}/vendor/codewhale-ratatui" \
+  "${root}/vendor/coding-assistant-ratatui" \
   "${root}/web/lib"
 
 cp "${repo_root}/scripts/release/check-versions.sh" "${root}/scripts/release/check-versions.sh"
@@ -34,7 +34,7 @@ cat >"${root}/bin/cargo" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" == "metadata" ]]; then
-  printf '%s\n' '{"packages":[{"name":"codewhale-app-server","targets":[{"kind":["lib"],"name":"codewhale_app_server"}]}]}'
+  printf '%s\n' '{"packages":[{"name":"coding-assistant-app-server","targets":[{"kind":["lib"],"name":"coding_assistant_app_server"}]}]}'
   exit 0
 fi
 exit 0
@@ -55,48 +55,48 @@ EOF
 
 cat >"${root}/crates/example/Cargo.toml" <<'EOF'
 [package]
-name = "codewhale-example"
+name = "coding-assistant-example"
 version.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-codewhale-core = { path = "../core", version = "0.10.3" }
+coding-assistant-core = { path = "../core", version = "0.10.3" }
 EOF
 
-cat >"${root}/vendor/codewhale-ratatui/Cargo.toml" <<'EOF'
+cat >"${root}/vendor/coding-assistant-ratatui/Cargo.toml" <<'EOF'
 [package]
-name = "codewhale-ratatui"
+name = "coding-assistant-ratatui"
 version = "0.2.0"
 
 [dependencies]
-codewhale-protocol = { path = "../../crates/protocol", version = "0.10.3" }
+coding-assistant-protocol = { path = "../../crates/protocol", version = "0.10.3" }
 EOF
 
-cat >"${root}/npm/codewhale/package.json" <<'EOF'
-{"name":"codewhale","version":"0.10.3","codewhaleBinaryVersion":"0.10.3"}
+cat >"${root}/npm/coding-assistant/package.json" <<'EOF'
+{"name":"coding-assistant","version":"0.10.3","CodingAssistantBinaryVersion":"0.10.3"}
 EOF
 cat >"${root}/npm/runtime-sdk/package.json" <<'EOF'
-{"name":"@codewhale/runtime-sdk","version":"0.10.3"}
+{"name":"@coding-assistant/runtime-sdk","version":"0.10.3"}
 EOF
 cat >"${root}/npm/deepseek-tui/package.json" <<'EOF'
 {"name":"deepseek-tui","version":"0.8.49","private":true}
 EOF
 cat >"${root}/extensions/vscode/package.json" <<'EOF'
-{"name":"codewhale-vscode","version":"0.10.3"}
+{"name":"coding-assistant-vscode","version":"0.10.3"}
 EOF
 cat >"${root}/extensions/vscode/package-lock.json" <<'EOF'
-{"name":"codewhale-vscode","version":"0.10.3","packages":{"":{"version":"0.10.3"}}}
+{"name":"coding-assistant-vscode","version":"0.10.3","packages":{"":{"version":"0.10.3"}}}
 EOF
 cat >"${root}/package-lock.json" <<'EOF'
-{"name":"fixture","packages":{"npm/codewhale":{"version":"0.10.3"},"npm/runtime-sdk":{"version":"0.10.3"}}}
+{"name":"fixture","packages":{"npm/coding-assistant":{"version":"0.10.3"},"npm/runtime-sdk":{"version":"0.10.3"}}}
 EOF
 printf 'Security: hunter@shannonlabs.dev\n' >"${root}/.github/SECURITY.md"
 printf 'export const FACTS = { "version": "0.10.3" };\n' >"${root}/web/lib/facts.generated.ts"
-printf 'Install Codewhale.\n' >"${root}/README.md"
-printf 'Install Codewhale.\n' >"${root}/docs/i18n/README.de.md"
+printf 'Install Coding Assistant.\n' >"${root}/README.md"
+printf 'Install Coding Assistant.\n' >"${root}/docs/i18n/README.de.md"
 printf 'Install guide for v0.10.3 source candidate.\n' >"${root}/docs/INSTALL.md"
 printf '{"runtimeVersion":"0.10.3"}\n' >"${root}/crates/config/src/route/providers-export.golden.json"
-printf '{"message":"codewhale 0.10.3\\n"}\n' >"${root}/crates/tui/src/commands/contract/fixtures/config_policy/status.json"
+printf '{"message":"coding-assistant 0.10.3\\n"}\n' >"${root}/crates/tui/src/commands/contract/fixtures/config_policy/status.json"
 printf 'Old archive\n' >"${root}/docs/CHANGELOG_ARCHIVE.md"
 
 cat >"${root}/CHANGELOG.md" <<'EOF'
@@ -108,7 +108,7 @@ cat >"${root}/CHANGELOG.md" <<'EOF'
 
 ## [0.10.3] - 2026-11-08
 
-This is the Codewhale v0.10.3 source candidate. It is not a published release.
+This is the CodingAssistant v0.10.3 source candidate. It is not a published release.
 
 ### Work in progress and known limits
 
@@ -118,8 +118,8 @@ This source candidate is not the final 0.10.3 tag.
 
 - Initial 0.10.3 item.
 
-[Unreleased]: https://github.com/codewhale-hq/CodeWhale/compare/v0.10.2...HEAD
-[0.10.3]: https://github.com/codewhale-hq/CodeWhale/compare/v0.10.2...v0.10.3
+[Unreleased]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.10.2...HEAD
+[0.10.3]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.10.2...v0.10.3
 EOF
 
 cat >"${root}/docs/CONTRIBUTORS.md" <<'EOF'
@@ -173,15 +173,15 @@ cat >"${root}/CHANGELOG.md" <<'EOF'
 
 ## [0.10.3] - 2026-11-18
 
-Codewhale v0.10.3 ships the new slice and initial item.
+CodingAssistant v0.10.3 ships the new slice and initial item.
 
 ### Added
 
 - **New slice (#101):** shipped in 0.10.3.
 - Initial 0.10.3 item.
 
-[Unreleased]: https://github.com/codewhale-hq/CodeWhale/compare/v0.10.3...HEAD
-[0.10.3]: https://github.com/codewhale-hq/CodeWhale/compare/v0.10.2...v0.10.3
+[Unreleased]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/coding-assistant-hq/CodingAssistant/compare/v0.10.2...v0.10.3
 EOF
 
 cat >"${root}/docs/CONTRIBUTORS.md" <<'EOF'
@@ -203,7 +203,7 @@ EOF
 "${root}/scripts/sync-changelog.sh" >/dev/null
 PATH="${root}/bin:${PATH}" "${root}/scripts/release/check-versions.sh" --require-dated-release >/dev/null
 
-printf 'docker run ghcr.io/hmbown/codewhale:v0.10.0\n' >"${root}/docs/DOCKER.md"
+printf 'docker run ghcr.io/hmbown/coding-assistant:v0.10.0\n' >"${root}/docs/DOCKER.md"
 set +e
 drift_err="$(PATH="${root}/bin:${PATH}" "${root}/scripts/release/check-versions.sh" --require-dated-release 2>&1)"
 drift_rc=$?

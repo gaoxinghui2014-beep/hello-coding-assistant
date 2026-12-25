@@ -75,7 +75,7 @@ test('a market plugin asking to install gets the reviewed-install answer, and no
   const review = {
     status: 'review_required', package: '@acme/review', version: '1.10.0', plugin: 'review', spec: 'npm:@acme/review@1.10.0',
     command: '/plugin install npm:@acme/review@1.10.0',
-    message: 'Codewhale installs a plugin only through its reviewed install flow; nothing was installed. Review and install @acme/review@1.10.0 with `/plugin install npm:@acme/review@1.10.0`.',
+    message: 'Coding Assistant installs a plugin only through its reviewed install flow; nothing was installed. Review and install @acme/review@1.10.0 with `/plugin install npm:@acme/review@1.10.0`.',
   }
   const answers = { 'install.plan': review }
   const { host, calls } = brokerHost(answers)
@@ -93,7 +93,7 @@ test('a market plugin asking to install gets the reviewed-install answer, and no
   answers['install.plan'] = { status: 'already_present', package: 'dsh-demo', version: '1.2.3', plugin: 'dsh-demo', command: '/plugin trust dsh-demo', message: 'A plugin named `dsh-demo` is already present; nothing was installed.' }
   assert.equal((await manager.installBundle('dsh-demo@1.2.3')).error.code, 'already-installed')
 
-  answers['install.plan'] = brokerRefusal(-32002, 'refused', '`dsh-demo@^1.2.3` is not an exact npm package version Codewhale can fetch')
+  answers['install.plan'] = brokerRefusal(-32002, 'refused', '`dsh-demo@^1.2.3` is not an exact npm package version Coding Assistant can fetch')
   const range = await manager.installBundle('dsh-demo@^1.2.3')
   assert.equal(range.error.code, 'invalid-spec')
   assert.match(range.error.diagnostic, /not an exact npm package version/)
@@ -107,7 +107,7 @@ test('a market plugin asking to install gets the reviewed-install answer, and no
   assert.equal((await manager.installBundle('dsh-demo@1.2.3', { registry: 7 })).error.code, 'invalid-spec')
   assert.deepEqual(await manager.removeBundle('dsh-demo'), {
     changed: false, application: 'failed', stage: 'remove', target: 'dsh-demo',
-    error: { code: 'management-required', diagnostic: 'Codewhale removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall', message: 'Codewhale removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall' },
+    error: { code: 'management-required', diagnostic: 'Coding Assistant removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall', message: 'Coding Assistant removes a plugin only from its own plugin manager, after you disable it: /plugin uninstall' },
   })
   assert.deepEqual(await manager.cancelInstall('r1'), { status: 'not-running' })
   assert.equal(calls.length, sent, 'a spec that is not name@exact-version, a removal and a cancel never reach the broker')

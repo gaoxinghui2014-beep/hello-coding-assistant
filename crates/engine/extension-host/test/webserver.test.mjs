@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 import { Context } from '@deepseek-ai/cordis'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const OWNER = Symbol.for('codewhale.extension-host.owner')
+const OWNER = Symbol.for('coding-assistant.extension-host.owner')
 
 let tmpDir
 let DSH_WEBSERVER_ADAPTERS
@@ -287,7 +287,7 @@ test('connection.fetch, connection.rpc, requestRejection, sessionTitle, and prof
     assert.deepEqual(observed, [['sess-1', 'My Session']])
     disposeTitle()
 
-    assert.equal(ctx.profileContext.name, 'codewhale')
+    assert.equal(ctx.profileContext.name, 'coding-assistant')
     assert.equal(ctx.profileContext.dir, extrasDir)
     assert.equal(ctx.profileContext.installAnchor, extrasDir)
   } finally {

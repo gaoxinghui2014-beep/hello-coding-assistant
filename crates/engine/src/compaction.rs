@@ -6,18 +6,18 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use crate::core::model_client::ModelClient;
-use codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
-use codewhale_models::Role;
+use coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL;
+use coding_assistant_models::Role;
 #[cfg(test)]
-use codewhale_models::turn_classify::COMPACTION_SUMMARY_MARKER;
-use codewhale_models::turn_classify::{
+use coding_assistant_models::turn_classify::COMPACTION_SUMMARY_MARKER;
+use coding_assistant_models::turn_classify::{
     COMPACTION_CHECKPOINT_PROVENANCE, LEGACY_V2_COMPACTION_SUMMARY_MARKER,
     is_wire_compaction_checkpoint_message,
 };
-use codewhale_models::{
+use coding_assistant_models::{
     CacheControl, ContentBlock, Message, MessageRequest, SystemBlock, SystemPrompt, Tool, Usage,
 };
-use codewhale_runtime::logging;
+use coding_assistant_runtime::logging;
 
 mod checkpoint;
 #[path = "compaction/last_round.rs"]
@@ -86,7 +86,7 @@ pub struct CompactionConfig {
 pub trait CompactionNoticeSink: Send + Sync + std::fmt::Debug {
     /// Deliver one already-rendered, user-visible sentence.
     fn notice(&self, message: String);
-    fn tool_projection_warning(&self, warning: codewhale_models::ToolProjectionWarning) {
+    fn tool_projection_warning(&self, warning: coding_assistant_models::ToolProjectionWarning) {
         self.notice(crate::core::events::render_tool_projection_warning(
             &warning,
         ));
@@ -240,7 +240,7 @@ const RETAINED_TOOL_RESULT_MAX_CHARS: usize = 64 * 1024;
 /// overrides it per session (#5956). Aliased to the config default so the two
 /// names cannot drift apart.
 pub const COMPACT_RETAINED_USER_MESSAGE_MAX_TOKENS: usize =
-    codewhale_runtime::config::DEFAULT_COMPACTION_RETAINED_USER_MESSAGE_TOKENS;
+    coding_assistant_runtime::config::DEFAULT_COMPACTION_RETAINED_USER_MESSAGE_TOKENS;
 /// Handoff summarization prompt, appended to the live conversation as the
 /// final user message. The headings are requested, not enforced:
 /// `validate_compaction_summary` only rejects corrupt output, so a provider
@@ -276,7 +276,7 @@ needed to continue. Keep proposed actions distinct from completed work.",
 const HANDOFF_FOLD_IN_RULE: &str = "If the history already holds an earlier handoff note, fold \
 it in: carry forward what is still true, update what later work changed, and drop what is \
 finished or superseded. Keep quoted user wording exact rather than paraphrasing it again. Do not \
-copy the note's opening or closing lines or the user-pinned anchors; Codewhale adds those itself.";
+copy the note's opening or closing lines or the user-pinned anchors; Coding Assistant adds those itself.";
 
 const HANDOFF_CLOSING_RULE: &str = "Write about the task, not about condensing context. Be \
 specific and brief. Copy commands, paths, commit IDs and numeric results exactly from the \
@@ -304,7 +304,7 @@ live tool state; anything left out is gone.\n\n{}\n\n{HANDOFF_FOLD_IN_RULE}\n\n{
     )
 }
 
-/// First line of every handoff note Codewhale writes. It must describe what
+/// First line of every handoff note Coding Assistant writes. It must describe what
 /// `last_round::replacement_messages` actually keeps (see the
 /// `summary_header_matches_what_replacement_history_keeps` test). It opens the
 /// checkpoint message, so together with [`COMPACTION_CHECKPOINT_PROVENANCE`]
@@ -313,7 +313,7 @@ live tool state; anything left out is gone.\n\n{}\n\n{HANDOFF_FOLD_IN_RULE}\n\n{
 /// A history rebuilt from turn records has to recognise the checkpoint
 /// messages a document carries, so the header is crate-visible
 /// (`runtime_threads`' recovery projection tests, #6664).
-pub const SUMMARY_HEADER: &str = "Codewhale handoff note. Earlier turns of this session were \
+pub const SUMMARY_HEADER: &str = "Coding Assistant handoff note. Earlier turns of this session were \
 condensed to make room. Kept above are the current user instructions and a recent conversation \
 tail selected by token budget, including complete tool exchanges. Long tool output there is \
 shortened, with a marker where it was cut, and the \
@@ -1082,14 +1082,14 @@ fn tool_use_key(name: &str, input: &serde_json::Value) -> String {
 }
 
 fn tool_args_preview(input: &serde_json::Value) -> String {
-    let redacted = codewhale_config::persistence::redact_json_secrets(input);
+    let redacted = coding_assistant_config::persistence::redact_json_secrets(input);
     let raw = serde_json::to_string(&redacted).unwrap_or_else(|_| redacted.to_string());
     truncate_chars(&raw, 120).to_string()
 }
 
 fn collect_tool_uses(
     messages: &[Message],
-) -> HashMap<codewhale_models::ToolCallKey<'_>, Option<(&str, ToolUseInfo)>> {
+) -> HashMap<coding_assistant_models::ToolCallKey<'_>, Option<(&str, ToolUseInfo)>> {
     let mut tool_uses = HashMap::new();
     for message in messages {
         for block in &message.content {
@@ -1388,7 +1388,7 @@ pub fn report_compaction_failure(
     error: &anyhow::Error,
 ) -> String {
     let raw = error.to_string();
-    let safe_raw = codewhale_runtime::safe_label::safe_error_text(&raw);
+    let safe_raw = coding_assistant_runtime::safe_label::safe_error_text(&raw);
     tracing::warn!(
         compaction_id = %id,
         auto,
@@ -1413,16 +1413,16 @@ pub fn report_compaction_failure(
             "provider authorization rejected making room — verify account access or switch provider/model"
                 .to_string()
         }
-        _ => match codewhale_error_taxonomy::classify_error_message(&raw) {
-            codewhale_error_taxonomy::ErrorCategory::RateLimit => {
+        _ => match coding_assistant_error_taxonomy::classify_error_message(&raw) {
+            coding_assistant_error_taxonomy::ErrorCategory::RateLimit => {
                 "provider rate limit blocked making room — retry after the limit resets or switch provider/model"
                     .to_string()
             }
-            codewhale_error_taxonomy::ErrorCategory::Authentication => {
+            coding_assistant_error_taxonomy::ErrorCategory::Authentication => {
                 "provider authentication failed — sign in or replace the credential, then retry"
                     .to_string()
             }
-            codewhale_error_taxonomy::ErrorCategory::Authorization => {
+            coding_assistant_error_taxonomy::ErrorCategory::Authorization => {
                 "provider authorization rejected making room — verify account access or switch provider/model"
                     .to_string()
             }
@@ -1530,7 +1530,7 @@ pub(crate) async fn compact_messages_with_todos(
             last_round::validate_retained_coverage(messages, &kept, recent_tokens)?;
             let anchors_chars = match config.workspace.clone() {
                 Some(workspace) => {
-                    codewhale_runtime::runtime_control::owner_work(move || {
+                    coding_assistant_runtime::runtime_control::owner_work(move || {
                         Ok(pinned_anchors_text(Some(&workspace))
                             .map(|text| text.chars().count())
                             .unwrap_or(0))
@@ -1651,7 +1651,7 @@ fn retain_user_messages(
             break;
         }
         if msg.role != Role::User
-            || codewhale_models::turn_classify::is_runtime_owned_user_message(msg)
+            || coding_assistant_models::turn_classify::is_runtime_owned_user_message(msg)
             || is_checkpoint(msg)
             || (user_text_of(msg).is_none()
                 && !msg
@@ -1700,7 +1700,7 @@ fn retain_user_messages(
     selected
 }
 
-/// User-pinned facts from `/anchor` (`.codewhale/anchors.md`). These are the
+/// User-pinned facts from `/anchor` (`.coding-assistant/anchors.md`). These are the
 /// user's own words, re-stated after the summary because the command promises
 /// they survive compaction.
 fn anchors_section_text(anchors: Option<&str>) -> String {
@@ -1775,24 +1775,24 @@ async fn compact_messages_with_metadata(
         }
         summary_messages
     } else if let Some(cap) = prepared.image_cap
-        && codewhale_models::image_window::count_request_images(messages) > cap
+        && coding_assistant_models::image_window::count_request_images(messages) > cap
     {
         let images_before_cap: usize = selected_indices
             .iter()
             .map(|&idx| {
-                codewhale_models::image_window::count_request_images(std::slice::from_ref(
+                coding_assistant_models::image_window::count_request_images(std::slice::from_ref(
                     &messages[idx],
                 ))
             })
             .sum();
         let mut capped_messages = messages.to_vec();
-        let window = codewhale_models::image_window::cap_request_images(&mut capped_messages, cap);
+        let window = coding_assistant_models::image_window::cap_request_images(&mut capped_messages, cap);
         let summary_messages = selected_indices
             .into_iter()
             .map(|idx| capped_messages[idx].clone())
             .collect::<Vec<_>>();
         let images_after_cap =
-            codewhale_models::image_window::count_request_images(&summary_messages);
+            coding_assistant_models::image_window::count_request_images(&summary_messages);
         let summary_elided = images_before_cap.saturating_sub(images_after_cap);
         if summary_elided > 0 {
             let message = format!(
@@ -1820,7 +1820,7 @@ async fn compact_messages_with_metadata(
     .await?;
     let pinned_anchors = match config.workspace.clone() {
         Some(workspace) => {
-            codewhale_runtime::runtime_control::owner_work(move || {
+            coding_assistant_runtime::runtime_control::owner_work(move || {
                 Ok(pinned_anchors_text(Some(&workspace)))
             })
             .await?
@@ -1885,7 +1885,7 @@ fn operator_instructions_section(instructions: Option<&str>) -> Option<String> {
     let text = instructions
         .map(str::trim)
         .filter(|text| !text.is_empty())?;
-    let max_chars = codewhale_runtime::config::COMPACTION_SUMMARY_INSTRUCTIONS_MAX_CHARS;
+    let max_chars = coding_assistant_runtime::config::COMPACTION_SUMMARY_INSTRUCTIONS_MAX_CHARS;
     let text = if text.chars().count() > max_chars {
         logging::warn(format!(
             "[compaction] summary_instructions is longer than {max_chars} characters; \
@@ -2118,7 +2118,7 @@ async fn create_summary(
             accounting_origin
         } else if let Some(session_id) = prepared.session_id.as_ref() {
             let session_id = session_id.clone();
-            match codewhale_runtime::runtime_control::owner_work(move || {
+            match coding_assistant_runtime::runtime_control::owner_work(move || {
                 let manager = crate::session_manager::SessionManager::default_location()?;
                 Ok(crate::cost_status::NativeUsageOrigin::session(
                     cost_scope,
@@ -2264,10 +2264,10 @@ async fn create_summary(
         // Usage above is already billed; a provider-declared incomplete
         // summary must still fail rather than replace the session history
         // with a fragment.
-        if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+        if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
             anyhow::bail!(
                 "The summary for making room was incomplete: provider stop reason `{}`; the partial summary was not accepted.",
-                codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+                coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
             );
         }
         let returned_tool_call = response
@@ -2412,7 +2412,7 @@ mod quota_tests;
 
 #[cfg(test)]
 mod tests {
-    use codewhale_models::{ImageUrlContent, Message};
+    use coding_assistant_models::{ImageUrlContent, Message};
     use std::time::Duration;
 
     #[test]
@@ -2428,7 +2428,7 @@ mod tests {
         for text in [
             "Explain: ## 📋 Conversation Summary (Auto-Generated)",
             "## Pinned Facts (User Anchors)\nsee Conversation Summary (Auto-Generated) above",
-            "Codewhale handoff note\nnot structural",
+            "Coding Assistant handoff note\nnot structural",
         ] {
             assert!(!is_legacy_compaction_summary_text(text), "{text}");
         }
@@ -3271,7 +3271,7 @@ mod tests {
     #[tokio::test]
     async fn context_window_errors_are_detected_for_summary_fallback() {
         let _environment = crate::test_support::lock_test_env();
-        let _canonical = crate::test_support::EnvVarGuard::remove("CODEWHALE_MAX_OUTPUT_TOKENS");
+        let _canonical = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_MAX_OUTPUT_TOKENS");
         let _legacy = crate::test_support::EnvVarGuard::remove("DEEPSEEK_MAX_OUTPUT_TOKENS");
         for msg in [
             "HTTP 400 Bad Request: maximum context length is 1000000 tokens",
@@ -3339,7 +3339,7 @@ mod tests {
         assert_eq!(original, before);
 
         let mut limited = ScriptedSummaryClient::new(vec![summary_content()]);
-        limited.limits = Some(codewhale_config::route::RouteLimits {
+        limited.limits = Some(coding_assistant_config::route::RouteLimits {
             context_tokens: Some(4_096),
             output_tokens: Some(8_192),
             output_declared: true,
@@ -3370,7 +3370,7 @@ mod tests {
 
         let preview: serde_json::Value = serde_json::from_str(&tool_args_preview(&input)).unwrap();
 
-        assert_eq!(preview["api_key"], codewhale_config::persistence::REDACTED);
+        assert_eq!(preview["api_key"], coding_assistant_config::persistence::REDACTED);
         assert_eq!(preview["command"], "cargo test -p auth");
     }
 
@@ -3383,7 +3383,7 @@ mod tests {
         let preview: serde_json::Value = serde_json::from_str(&tool_args_preview(&input)).unwrap();
 
         assert_eq!(preview["command"], "cargo test");
-        assert_eq!(preview["api_key"], codewhale_config::persistence::REDACTED);
+        assert_eq!(preview["api_key"], coding_assistant_config::persistence::REDACTED);
     }
 
     #[test]
@@ -3397,12 +3397,12 @@ mod tests {
 
         assert_eq!(
             preview["meta"]["token"],
-            codewhale_config::persistence::REDACTED
+            coding_assistant_config::persistence::REDACTED
         );
         assert_eq!(preview["meta"]["keep"], "yes");
         assert_eq!(
             preview["steps"][0]["password"],
-            codewhale_config::persistence::REDACTED
+            coding_assistant_config::persistence::REDACTED
         );
         assert_eq!(preview["steps"][0]["name"], "a");
     }
@@ -3417,7 +3417,7 @@ mod tests {
         let preview: serde_json::Value = serde_json::from_str(&serialized).unwrap();
 
         assert_eq!(preview["command"], "run this");
-        assert_eq!(preview["password"], codewhale_config::persistence::REDACTED);
+        assert_eq!(preview["password"], coding_assistant_config::persistence::REDACTED);
         assert!(!serialized.contains("hunter"));
         assert!(!serialized.contains("two words"));
     }
@@ -3802,7 +3802,7 @@ mod tests {
         responses: std::sync::Mutex<std::collections::VecDeque<anyhow::Result<Vec<ContentBlock>>>>,
         requests: std::sync::Mutex<Vec<MessageRequest>>,
         retry_started: Option<std::sync::Arc<tokio::sync::Notify>>,
-        limits: Option<codewhale_config::route::RouteLimits>,
+        limits: Option<coding_assistant_config::route::RouteLimits>,
     }
 
     impl ScriptedSummaryClient {
@@ -3830,14 +3830,14 @@ mod tests {
             "test-model"
         }
 
-        fn route_limits(&self) -> Option<codewhale_config::route::RouteLimits> {
+        fn route_limits(&self) -> Option<coding_assistant_config::route::RouteLimits> {
             self.limits
         }
 
         async fn create_message(
             &self,
             request: MessageRequest,
-        ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
             self.requests
                 .lock()
                 .expect("capture scripted summary request")
@@ -3855,7 +3855,7 @@ mod tests {
             }
             let content = outcome
                 .ok_or_else(|| anyhow::anyhow!("scripted summary responses exhausted"))??;
-            Ok(codewhale_models::MessageResponse {
+            Ok(coding_assistant_models::MessageResponse {
                 tool_projection_warning: None,
                 id: "summary-scripted".to_string(),
                 r#type: "message".to_string(),
@@ -3903,9 +3903,9 @@ mod tests {
         async fn create_message(
             &self,
             request: MessageRequest,
-        ) -> anyhow::Result<codewhale_models::MessageResponse> {
+        ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
             *self.request.lock().expect("capture summary request") = Some(request);
-            Ok(codewhale_models::MessageResponse {
+            Ok(coding_assistant_models::MessageResponse {
                 tool_projection_warning: None,
                 id: "summary-fixture".to_string(),
                 r#type: "message".to_string(),
@@ -3918,7 +3918,7 @@ mod tests {
                 stop_reason: None,
                 stop_sequence: None,
                 container: None,
-                usage: codewhale_models::Usage::default(),
+                usage: coding_assistant_models::Usage::default(),
                 title: None,
                 stop_details: None,
                 refusal: None,
@@ -3941,7 +3941,7 @@ mod tests {
     async fn compaction_persists_original_and_model_handoff_before_returning_replacement() {
         let _environment = crate::test_support::lock_test_env();
         let root = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path());
         let original = (0..12)
             .map(|i| {
                 msg(
@@ -4037,7 +4037,7 @@ mod tests {
         assert_eq!(
             request.max_tokens,
             crate::route_budget::effective_max_output_tokens_for_route(
-                codewhale_config::ProviderKind::Custom,
+                coding_assistant_config::ProviderKind::Custom,
                 "test-model",
                 None,
             )
@@ -4473,7 +4473,7 @@ mod tests {
     fn compaction_keeps_a_hook_rewritten_prompt_and_its_notice() {
         let text = format!(
             "Build a focus timer\n\n{}",
-            codewhale_models::turn_classify::SUBMIT_REWRITE_NOTE
+            coding_assistant_models::turn_classify::SUBMIT_REWRITE_NOTE
         );
         let mut rewritten = msg("user", &text);
         rewritten.content.push(ContentBlock::Text {
@@ -4483,12 +4483,12 @@ mod tests {
         let history = [rewritten.clone(), msg("assistant", "Building the timer.")];
 
         assert_eq!(
-            codewhale_models::turn_classify::classify_user_turn_prompt(&rewritten),
-            codewhale_models::turn_classify::UserTurnPromptKind::Editable,
+            coding_assistant_models::turn_classify::classify_user_turn_prompt(&rewritten),
+            coding_assistant_models::turn_classify::UserTurnPromptKind::Editable,
         );
         assert_eq!(retained_user_messages(&history, 3_000), vec![rewritten]);
         assert_eq!(
-            codewhale_models::turn_classify::submit_rewrite_text(&text),
+            coding_assistant_models::turn_classify::submit_rewrite_text(&text),
             Some("Build a focus timer")
         );
         assert_eq!(
@@ -4516,8 +4516,8 @@ mod tests {
         let retained = retained_user_messages(std::slice::from_ref(&user), usize::MAX);
         assert_eq!(retained, vec![user]);
         assert_eq!(
-            codewhale_models::turn_classify::classify_user_turn_prompt(&retained[0]),
-            codewhale_models::turn_classify::UserTurnPromptKind::Editable,
+            coding_assistant_models::turn_classify::classify_user_turn_prompt(&retained[0]),
+            coding_assistant_models::turn_classify::UserTurnPromptKind::Editable,
         );
         assert_eq!(
             crate::session_manager::conversation_title_prompt(&retained),
@@ -4883,16 +4883,16 @@ mod tests {
             last_round::recent_tail_start(&messages, envelope.retained_recent_tokens(None));
         assert!(summary_end > 0 && summary_end < messages.len());
         let older_images =
-            codewhale_models::image_window::count_request_images(&messages[..summary_end]);
+            coding_assistant_models::image_window::count_request_images(&messages[..summary_end]);
         let tail_images =
-            codewhale_models::image_window::count_request_images(&messages[summary_end..]);
+            coding_assistant_models::image_window::count_request_images(&messages[summary_end..]);
         assert!(
             older_images > 0 && older_images <= 4 && older_images + tail_images > 4,
             "fixture must exceed cap only when the dropped tail is counted: older={older_images}, tail={tail_images}"
         );
 
         let mut parent_messages = messages.clone();
-        codewhale_models::image_window::cap_request_images(&mut parent_messages, 4);
+        coding_assistant_models::image_window::cap_request_images(&mut parent_messages, 4);
 
         let client = FixedSummaryClient::default();
         let result =
@@ -4913,8 +4913,8 @@ mod tests {
             "summary prefix must match the parent turn's full-history image elision"
         );
         assert_eq!(
-            codewhale_models::image_window::count_request_images(&request.messages[..summary_end]),
-            codewhale_models::image_window::count_request_images(&parent_messages[..summary_end]),
+            coding_assistant_models::image_window::count_request_images(&request.messages[..summary_end]),
+            coding_assistant_models::image_window::count_request_images(&parent_messages[..summary_end]),
         );
         for retained_tail_msg in &messages[summary_end..] {
             assert!(
@@ -4951,7 +4951,7 @@ mod tests {
             "checkpoint at {checkpoint_idx} must sit inside the retained tail starting at {checkpoint_summary_end}"
         );
         let mut parent_with_checkpoint = with_tail_checkpoint.clone();
-        codewhale_models::image_window::cap_request_images(&mut parent_with_checkpoint, 4);
+        coding_assistant_models::image_window::cap_request_images(&mut parent_with_checkpoint, 4);
         let checkpoint_client = FixedSummaryClient::default();
         compact_messages_safe(
             &checkpoint_client,
@@ -5123,12 +5123,12 @@ mod tests {
         for (route_label, provider, model) in [
             (
                 "thinking-default route",
-                codewhale_config::ProviderKind::Deepseek,
+                coding_assistant_config::ProviderKind::Deepseek,
                 "deepseek-v4-flash",
             ),
             (
                 "fixed-sampling route",
-                codewhale_config::ProviderKind::Moonshot,
+                coding_assistant_config::ProviderKind::Moonshot,
                 "k3",
             ),
         ] {
@@ -5173,8 +5173,8 @@ mod tests {
         async fn create_message(
             &self,
             _request: MessageRequest,
-        ) -> anyhow::Result<codewhale_models::MessageResponse> {
-            Ok(codewhale_models::MessageResponse {
+        ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
+            Ok(coding_assistant_models::MessageResponse {
                 tool_projection_warning: None,
                 id: "summary-truncated".to_string(),
                 r#type: "message".to_string(),
@@ -5187,7 +5187,7 @@ mod tests {
                 stop_reason: Some("max_tokens".to_string()),
                 stop_sequence: None,
                 container: None,
-                usage: codewhale_models::Usage::default(),
+                usage: coding_assistant_models::Usage::default(),
                 title: None,
                 stop_details: None,
                 refusal: None,
@@ -5559,7 +5559,7 @@ mod tests {
             (1_000_000, 65_536),
         ] {
             let budget =
-                codewhale_runtime::context_budget::ContextBudget::new(window, 0, output_reserve);
+                coding_assistant_runtime::context_budget::ContextBudget::new(window, 0, output_reserve);
             let threshold = usize::try_from(budget.compaction_trigger_for_percent(80.0))
                 .expect("test threshold fits usize");
             let raw_target = threshold.saturating_mul(7) / 10;

@@ -1,20 +1,20 @@
-//! `codewhale metrics` / `stats` — reads native and legacy stores and prints
+//! `coding-assistant metrics` / `stats` — reads native and legacy stores and prints
 //! a human-readable usage rollup.
 //!
-//! Legacy receipt sources, resolved through the shared Codewhale state resolvers so
+//! Legacy receipt sources, resolved through the shared Coding Assistant state resolvers so
 //! the reader lands on the same files the writers use:
-//! - `~/.codewhale/audit.log`   — one JSON line per event (approvals, credentials)
-//! - `~/.codewhale/sessions/`   — saved session JSON files (tool call history)
-//! - `~/.codewhale/tasks/runtime/events/` — runtime thread JSONL event streams
-//! - `~/.codewhale/sessions/<id>/runtime/events/` — session-scoped runtime
+//! - `~/.coding-assistant/audit.log`   — one JSON line per event (approvals, credentials)
+//! - `~/.coding-assistant/sessions/`   — saved session JSON files (tool call history)
+//! - `~/.coding-assistant/tasks/runtime/events/` — runtime thread JSONL event streams
+//! - `~/.coding-assistant/sessions/<id>/runtime/events/` — session-scoped runtime
 //!   stores (`default_runtime_store_root` in `crates/engine/src/runtime_threads.rs`)
 //!
-//! `CODEWHALE_RUNTIME_DIR` / `DEEPSEEK_RUNTIME_DIR` is an *exclusive* store root
+//! `CODING_ASSISTANT_RUNTIME_DIR` / `DEEPSEEK_RUNTIME_DIR` is an *exclusive* store root
 //! for every Runtime store in the writing process, so when it is set the reader
 //! uses it alone. Mixing it with the default roots would count one call twice.
 //!
 //! Default-root audit history includes retained rotations and legacy receipts,
-//! excluding records copied across roots. An explicit `CODEWHALE_HOME` never
+//! excluding records copied across roots. An explicit `CODING_ASSISTANT_HOME` never
 //! reads outside that root.
 //!
 //! The three legacy views overlap and are deliberately not de-duplicated against
@@ -23,9 +23,9 @@
 //! vantage point, and collapsing them would assert an identity the data does
 //! not carry. Cross-reference with `--json` when an exact count matters.
 //!
-//! The opt-in tool audit file behind `CODEWHALE_TOOL_AUDIT_LOG` /
+//! The opt-in tool audit file behind `CODING_ASSISTANT_TOOL_AUDIT_LOG` /
 //! `DEEPSEEK_TOOL_AUDIT_LOG` (`emit_tool_audit`) is separate from
-//! `~/.codewhale/audit.log`; the legacy receipt projection does not discover
+//! `~/.coding-assistant/audit.log`; the legacy receipt projection does not discover
 //! it. Because that variable can be pointed at the audit log itself, and
 //! because `emit_tool_audit` puts `tool_name` and `success` at the JSON top
 //! level rather than under `details`, the audit reader accepts both shapes.
@@ -45,7 +45,7 @@ use sha2::{Digest, Sha256};
 // Public entry-point
 // ──────────────────────────────────────────────────────────────────────────────
 
-/// Arguments accepted by `codewhale metrics`.
+/// Arguments accepted by `coding-assistant metrics`.
 #[derive(Debug, Default)]
 pub struct MetricsArgs {
     /// Emit machine-readable JSON instead of human text.
@@ -65,9 +65,9 @@ pub fn run(args: MetricsArgs) -> Result<()> {
     // rollup of zeros is indistinguishable from real emptiness, so a home we
     // cannot resolve is an error rather than a silent all-zero report.
     let audit_roots = resolve_audit_roots()?;
-    let sessions = codewhale_config::resolve_state_dir("sessions")?;
-    let tasks = codewhale_config::resolve_state_dir("tasks")?;
-    let state_dir = codewhale_config::resolve_state_dir("state")?;
+    let sessions = coding_assistant_config::resolve_state_dir("sessions")?;
+    let tasks = coding_assistant_config::resolve_state_dir("tasks")?;
+    let state_dir = coding_assistant_config::resolve_state_dir("state")?;
     let runtime_events = runtime_event_dirs(&tasks, &sessions);
     anyhow::ensure!(
         [args.models, args.tools, args.roles]
@@ -573,7 +573,7 @@ impl Rollup {
         let next = self.receipt_inspection_bytes.checked_add(bytes);
         match next {
             Some(next)
-                if next <= codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT =>
+                if next <= coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT =>
             {
                 self.receipt_inspection_bytes = next;
                 true
@@ -625,13 +625,13 @@ fn open_diagnostic_file(path: &Path) -> io::Result<std::fs::File> {
             "diagnostic record has no filename",
         )
     })?;
-    codewhale_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)?
+    coding_assistant_util::files::WorkspaceFile::open_resolved_root(parent, Path::new(name), false)?
         .open_file_shared()
 }
 
 fn read_diagnostic_text(path: &Path) -> io::Result<String> {
     let mut raw = Vec::new();
-    let limit = codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT;
+    let limit = coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT;
     open_diagnostic_file(path)?
         .take(limit as u64 + 1)
         .read_to_end(&mut raw)?;
@@ -662,7 +662,7 @@ impl Iterator for DiagnosticLines {
             return None;
         }
         let mut raw = Vec::new();
-        let limit = codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT;
+        let limit = coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT;
         let result = self
             .reader
             .by_ref()
@@ -993,7 +993,7 @@ fn read_session_file(path: &Path, since: Option<DateTime<Utc>>, rollup: &mut Rol
     }
     if let Some(cutoff) = since
         && let Ok(metadata) =
-            codewhale_engine::session_manager::SessionManager::load_session_metadata(path)
+            coding_assistant_engine::session_manager::SessionManager::load_session_metadata(path)
         && metadata.updated_at < cutoff
     {
         return;
@@ -1143,7 +1143,7 @@ fn read_subagent_state_files(
         dirs.push(state_dir.to_path_buf());
     }
     for workspace in workspace_ids {
-        let dir = PathBuf::from(workspace).join(".codewhale").join("state");
+        let dir = PathBuf::from(workspace).join(".coding-assistant").join("state");
         if seen_dirs.insert(dir.clone()) {
             dirs.push(dir);
         }
@@ -1313,7 +1313,7 @@ fn read_subagent_state_file(path: &Path, since: Option<DateTime<Utc>>, rollup: &
 /// Mirrors `default_runtime_store_root` / `runtime_dir_override` in
 /// `crates/engine/src/runtime_threads.rs`: the task-scoped store lives at
 /// `<tasks>/runtime`, a session-scoped store at `<sessions>/<id>/runtime`, and
-/// an explicit `CODEWHALE_RUNTIME_DIR` replaces both. Missing directories are
+/// an explicit `CODING_ASSISTANT_RUNTIME_DIR` replaces both. Missing directories are
 /// simply empty; the walk stays inside the resolved state roots.
 fn runtime_event_dirs(tasks: &Path, sessions: &Path) -> Vec<PathBuf> {
     if let Some(root) = runtime_dir_override() {
@@ -1337,7 +1337,7 @@ fn runtime_event_dirs(tasks: &Path, sessions: &Path) -> Vec<PathBuf> {
 
 /// The writer's exclusive store-root override (`runtime_dir_override`).
 fn runtime_dir_override() -> Option<PathBuf> {
-    std::env::var("CODEWHALE_RUNTIME_DIR")
+    std::env::var("CODING_ASSISTANT_RUNTIME_DIR")
         .or_else(|_| std::env::var("DEEPSEEK_RUNTIME_DIR"))
         .ok()
         .filter(|dir| !dir.trim().is_empty())
@@ -2042,10 +2042,10 @@ fn print_human(rollup: &Rollup, since: Option<DateTime<Utc>>) {
 /// An explicit home is an isolation boundary. Default installs can have
 /// distinct audit histories in both roots, even after a copied migration.
 fn resolve_audit_roots() -> Result<Vec<PathBuf>> {
-    let primary = codewhale_config::codewhale_home()?;
+    let primary = coding_assistant_config::coding_assistant_home()?;
     let mut roots = vec![primary];
-    if !codewhale_config::codewhale_home_is_explicit() {
-        let legacy = codewhale_config::legacy_deepseek_home()?;
+    if !coding_assistant_config::coding_assistant_home_is_explicit() {
+        let legacy = coding_assistant_config::legacy_deepseek_home()?;
         if !roots.contains(&legacy) {
             roots.push(legacy);
         }
@@ -2055,8 +2055,8 @@ fn resolve_audit_roots() -> Result<Vec<PathBuf>> {
 
 /// Resolve the tool a durable audit record is about.
 ///
-/// `~/.codewhale/audit.log` nests its payload under `details`; the opt-in
-/// `CODEWHALE_TOOL_AUDIT_LOG` file writes `tool_name` at the top level.
+/// `~/.coding-assistant/audit.log` nests its payload under `details`; the opt-in
+/// `CODING_ASSISTANT_TOOL_AUDIT_LOG` file writes `tool_name` at the top level.
 fn audit_tool_name(v: &Value) -> &str {
     v.pointer("/details/tool_name")
         .or_else(|| v.pointer("/payload/tool_name"))
@@ -3129,7 +3129,7 @@ mod tests {
         std::fs::write(sessions.join("loose.json"), "{}").unwrap();
 
         let _lock = crate::tests::env_lock();
-        let _override = crate::tests::ScopedEnvVar::remove("CODEWHALE_RUNTIME_DIR");
+        let _override = crate::tests::ScopedEnvVar::remove("CODING_ASSISTANT_RUNTIME_DIR");
         let _legacy = crate::tests::ScopedEnvVar::remove("DEEPSEEK_RUNTIME_DIR");
         assert_eq!(
             runtime_event_dirs(&tasks, &sessions),
@@ -3147,7 +3147,7 @@ mod tests {
         let override_dir = dir.path().join("elsewhere");
         let _lock = crate::tests::env_lock();
         let _override = crate::tests::ScopedEnvVar::set(
-            "CODEWHALE_RUNTIME_DIR",
+            "CODING_ASSISTANT_RUNTIME_DIR",
             &override_dir.to_string_lossy(),
         );
         assert_eq!(
@@ -3161,7 +3161,7 @@ mod tests {
     //
     // These pin *which* files the rollup reads. Before the fix the reader
     // resolved `$HOME/.deepseek`, which nothing has written since the v0.8.44
-    // rename, so `codewhale metrics` printed an all-zero rollup as truth.
+    // rename, so `coding-assistant metrics` printed an all-zero rollup as truth.
 
     /// Isolate the ambient home so the resolver sees a clean, empty install.
     ///
@@ -3179,7 +3179,7 @@ mod tests {
         let vars = vec![
             crate::tests::ScopedEnvVar::set("HOME", &home.path().to_string_lossy()),
             crate::tests::ScopedEnvVar::set("USERPROFILE", &home.path().to_string_lossy()),
-            crate::tests::ScopedEnvVar::remove("CODEWHALE_HOME"),
+            crate::tests::ScopedEnvVar::remove("CODING_ASSISTANT_HOME"),
             crate::tests::ScopedEnvVar::remove("DEEPSEEK_HOME"),
         ];
         (home, guard, vars)
@@ -3191,7 +3191,7 @@ mod tests {
         assert_eq!(
             resolve_audit_roots().expect("resolves"),
             vec![
-                home.path().join(".codewhale"),
+                home.path().join(".coding-assistant"),
                 home.path().join(".deepseek")
             ],
         );
@@ -3254,14 +3254,14 @@ mod tests {
     }
 
     #[test]
-    fn an_explicit_codewhale_home_is_an_audit_isolation_boundary() {
+    fn an_explicit_coding_assistant_home_is_an_audit_isolation_boundary() {
         let (home, _lock, _env) = isolated_home();
         let legacy = home.path().join(".deepseek");
         std::fs::create_dir_all(&legacy).unwrap();
         std::fs::write(legacy.join("audit.log"), r#"{"event":"credential.save"}"#).unwrap();
         let explicit = tempfile::TempDir::new().unwrap();
         let _pin =
-            crate::tests::ScopedEnvVar::set("CODEWHALE_HOME", &explicit.path().to_string_lossy());
+            crate::tests::ScopedEnvVar::set("CODING_ASSISTANT_HOME", &explicit.path().to_string_lossy());
         let roots = resolve_audit_roots().unwrap();
         assert_eq!(roots, vec![explicit.path().to_path_buf()]);
         let mut rollup = Rollup::default();
@@ -3278,7 +3278,7 @@ mod tests {
         assert_eq!(
             resolve_audit_roots().unwrap(),
             vec![
-                home.path().join(".codewhale"),
+                home.path().join(".coding-assistant"),
                 home.path().join(".deepseek")
             ],
         );
@@ -3562,7 +3562,7 @@ mod tests {
         });
         let raw = format!(
             r#"{{"schema_version":{},"metadata":{metadata},"messages":[not-valid-json"#,
-            codewhale_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION
+            coding_assistant_engine::session_manager::CURRENT_SESSION_SCHEMA_VERSION
         );
         std::fs::write(&path, raw).unwrap();
 
@@ -3582,7 +3582,7 @@ mod tests {
         );
 
         rollup.receipt_inspection_bytes =
-            codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT;
+            coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT;
         assert!(!rollup.admit_receipt_inspection(&serde_json::json!({"event": "x"})));
         assert!(rollup.receipt_inspection_exhausted);
         let exhausted_json = serde_json::to_value(&rollup).unwrap();
@@ -3639,7 +3639,7 @@ mod tests {
         std::fs::write(&path, state_json.to_string()).unwrap();
 
         let mut filtered = Rollup {
-            receipt_inspection_bytes: codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT
+            receipt_inspection_bytes: coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT
                 - 1024,
             ..Default::default()
         };
@@ -3651,7 +3651,7 @@ mod tests {
         assert_eq!(filtered.agents.successes, 2);
 
         let mut unfiltered = Rollup {
-            receipt_inspection_bytes: codewhale_engine::session_manager::SESSION_METADATA_READ_LIMIT
+            receipt_inspection_bytes: coding_assistant_engine::session_manager::SESSION_METADATA_READ_LIMIT
                 - 1024,
             ..Default::default()
         };

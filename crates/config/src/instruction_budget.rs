@@ -55,7 +55,7 @@ pub struct InstructionBudgetConfig {
     pub file_max_bytes: Option<u64>,
     /// `trim` (default) or `refuse`.
     pub policy: Option<InstructionBudgetPolicy>,
-    /// Read `CLAUDE.md` when no `AGENTS.md`/codewhale file is present.
+    /// Read `CLAUDE.md` when no `AGENTS.md`/coding-assistant file is present.
     pub claude_fallback: Option<bool>,
 }
 

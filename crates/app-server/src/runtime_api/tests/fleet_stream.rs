@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_engine::fleet::ledger::FleetLedger;
+use coding_assistant_engine::fleet::ledger::FleetLedger;
 
 #[tokio::test]
 async fn an_event_saved_while_frames_are_sent_does_not_wait_for_the_fallback() -> Result<()> {

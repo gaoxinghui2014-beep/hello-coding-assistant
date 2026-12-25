@@ -11,7 +11,7 @@
 //! ```text
 //! bundled Models.dev snapshot         (legacy seed, not competing truth)
 //!   < live Models.dev                 (public catalog, external enrichment)
-//!   < Codewhale corrections           (bundled field patches, see [`corrections`])
+//!   < Coding Assistant corrections           (bundled field patches, see [`corrections`])
 //!   < signed cloud facts              (curated correction, off by default)
 //!   < live provider `/v1/models`      (credential-scoped workspace list)
 //!   < config.toml / user overrides
@@ -90,15 +90,15 @@ pub enum CatalogSource {
     ModelsDevLive { fetched_at: u64 },
     /// `config.toml` `[providers.*]` override (layer 30).
     ConfigOverride,
-    /// A Codewhale correction ([`corrections`]) owns this price (set or
+    /// A Coding Assistant correction ([`corrections`]) owns this price (set or
     /// withheld). Corrections rank above both Models.dev layers, bundled and
     /// live, and below signed cloud facts, which may still correct them. Used
     /// as a `cost_source`: a corrected row keeps its own `source`.
-    CodewhaleBundled { revision: String },
+    CodingAssistantBundled { revision: String },
     /// Signed field patch, below provider-owned rows and explicit overrides.
     ///
     /// This is the only online catalog authority in the client. A second one
-    /// (`CodewhaleLive`, a layer-25 "signed CWC catalog" declared in #5783 and
+    /// (`CodingAssistantLive`, a layer-25 "signed CWC catalog" declared in #5783 and
     /// never given a fetcher) was removed once signed cloud facts shipped as
     /// the implemented signed layer: two signed catalogs on opposite sides of
     /// the provider roster is exactly the split this product exists not to be.
@@ -114,7 +114,7 @@ pub enum CatalogSource {
 /// One catalog-layer offering row.
 ///
 /// This carries the routing identity (provider + wire id + optional canonical
-/// model + endpoint) plus the offering-owned Models.dev facts CodeWhale wants to
+/// model + endpoint) plus the offering-owned Models.dev facts Coding Assistant wants to
 /// preserve (family, limits, cost, reasoning support/options). It is a superset
 /// of [`ProviderModelOffering`]; use [`CatalogOffering::to_offering`] to project
 /// the minimal routing identity the resolver consumes.
@@ -335,7 +335,7 @@ impl CatalogOffering {
                 CatalogSource::Bundled
                 | CatalogSource::ModelsDevLive { .. }
                 | CatalogSource::CloudFacts { .. }
-                | CatalogSource::CodewhaleBundled { .. },
+                | CatalogSource::CodingAssistantBundled { .. },
             ) if base_url.is_none_or(|url| base_url_fingerprint(url) == *current) => {
                 published_base.is_some_and(|url| base_url_fingerprint(url) == *current)
             }
@@ -344,7 +344,7 @@ impl CatalogOffering {
                 CatalogSource::Bundled
                 | CatalogSource::ModelsDevLive { .. }
                 | CatalogSource::CloudFacts { .. }
-                | CatalogSource::CodewhaleBundled { .. },
+                | CatalogSource::CodingAssistantBundled { .. },
             ) if base_url
                 .zip(published_base)
                 .is_some_and(|(current, prior)| {
@@ -532,7 +532,7 @@ impl CatalogOffering {
 ///
 /// This is **not** a competing curated source of truth. Preferred metadata comes
 /// from the live Models.dev catalog (#4187). The bundled asset is a compact
-/// network-free projection of the Models.dev rows Codewhale ships, generated
+/// network-free projection of the Models.dev rows Coding Assistant ships, generated
 /// by `scripts/catalog/catalog_models_dev.py seed render` from a reviewed spec and a
 /// pinned lock (#6396), so [`crate::route::RouteResolver::new`] and pickers
 /// still work offline or after a failed refresh. Deliberate holds (withheld
@@ -575,7 +575,7 @@ pub fn bundled_models_dev_catalog() -> &'static ModelsDevCatalog {
 ///
 /// Lowest-precedence catalog layer: every text-chat row from
 /// [`BUNDLED_MODELS_DEV_JSON`], tagged [`CatalogSource::Bundled`], with
-/// Codewhale's [`corrections`] applied. Live Models.dev rows override these on
+/// Coding Assistant's [`corrections`] applied. Live Models.dev rows override these on
 /// `(provider, wire_model_id)` when available.
 static SEED_CATALOG_OFFERINGS: OnceLock<Vec<CatalogOffering>> = OnceLock::new();
 
@@ -758,9 +758,9 @@ fn offering_regresses(pin: &CatalogOffering, next: &CatalogOffering) -> bool {
 /// fill missing offerings, retaining their map key as the canonical identity.
 ///
 /// Provider-row ids are kept verbatim from the Models.dev payload (the
-/// committed bundled asset already uses CodeWhale ids). Namespaced canonical
+/// committed bundled asset already uses Coding Assistant ids). Namespaced canonical
 /// keys (`xiaomi/mimo-v2.6-pro`) name an upstream vendor, so their namespace is
-/// normalized onto the CodeWhale provider id here too (#6396). Live refresh
+/// normalized onto the Coding Assistant provider id here too (#6396). Live refresh
 /// also normalizes provider-row aliases via [`live_offerings_from_models_dev`].
 #[must_use]
 pub fn bundled_offerings_from_models_dev(catalog: &ModelsDevCatalog) -> Vec<CatalogOffering> {
@@ -773,9 +773,9 @@ pub fn bundled_offerings_from_models_dev(catalog: &ModelsDevCatalog) -> Vec<Cata
 /// is tagged [`CatalogSource::ModelsDevLive`] with the fetch timestamp, so a
 /// refresh lands on layer 10: above the bundled seed it supersedes, below the
 /// signed cloud layer that may correct it, and far below a provider roster.
-/// Codewhale's [`corrections`] are applied here as they are to the seed, so a
+/// Coding Assistant's [`corrections`] are applied here as they are to the seed, so a
 /// refresh cannot undo one.
-/// Provider keys are normalized onto CodeWhale [`crate::ProviderKind`] ids when
+/// Provider keys are normalized onto Coding Assistant [`crate::ProviderKind`] ids when
 /// an alias match exists (`moonshotai` → `moonshot`, `togetherai` → `together`,
 /// `zhipuai` → `zai`, …); unknown Models.dev providers keep their upstream id so
 /// they stay discoverable without becoming executable routes.
@@ -903,7 +903,7 @@ fn offerings_from_models_dev(
 
     // Namespaced model facts fill gaps without overriding provider-owned rows,
     // including their non-chat exclusions. The namespace is always the
-    // upstream vendor id (`xiaomi`, `moonshotai`), never a CodeWhale provider
+    // upstream vendor id (`xiaomi`, `moonshotai`), never a Coding Assistant provider
     // id, so it is normalized in both modes: that is what lets an
     // upstream-shaped offline seed land on the same route as live refresh
     // (#6396). Bare keys cannot name a provider and are skipped.
@@ -1280,7 +1280,7 @@ impl CatalogSnapshot {
 /// ```text
 ///  0 bundled              committed models.dev-shaped snapshot
 /// 10 live models.dev      models.dev refresh
-/// 12 codewhale            bundled corrections, applied as rows 0 and 10
+/// 12 coding-assistant            bundled corrections, applied as rows 0 and 10
 ///                         are hydrated (see [`corrections`])
 /// 15 cloud facts          verified field patches (default off)
 /// 20 provider             per-provider /v1/models refresh
@@ -1289,7 +1289,7 @@ impl CatalogSnapshot {
 ///    policy DENY          last, never overridden
 /// ```
 ///
-/// Layer 25 in `docs/CATALOG_REFRESH.md` — the Codewhale account roster — is
+/// Layer 25 in `docs/CATALOG_REFRESH.md` — the Coding Assistant account roster — is
 /// deliberately absent here: an account-scoped roster is entitlement, not a
 /// public catalog layer, so it is enforced where the credential is known
 /// (`provider_lake`'s endpoint-authoritative path) and never compiled into a

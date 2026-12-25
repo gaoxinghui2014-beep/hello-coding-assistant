@@ -1,9 +1,9 @@
 use super::*;
 
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_agent_contract::worker_profile::WorkerRuntimeProfile;
-use codewhale_engine::agent_roster::{RosterState, build_agent_roster};
-use codewhale_engine::tools::subagent::{
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile;
+use coding_assistant_engine::agent_roster::{RosterState, build_agent_roster};
+use coding_assistant_engine::tools::subagent::{
     AgentRunUsage, AgentWorkerEvent, AgentWorkerRecord, AgentWorkerSpec, AgentWorkerStatus,
     AgentWorkerToolProfile,
 };
@@ -497,10 +497,10 @@ fn a_re_dispatched_record_stops_reading_as_parked() {
 
 #[test]
 fn result_headline_skips_scaffolding_and_returns_the_first_sentence() {
-    use codewhale_engine::agent_roster::result_headline;
+    use coding_assistant_engine::agent_roster::result_headline;
     // #6565: the first line of a report is usually a heading or a rule, and
     // showing it hid the answer.
-    let report = "\n## Summary\n\n---\n```text\nThe docs audit found 3 stale links. Two are in README.md.\n```\n<codewhale:subagent.done>{\"event\":\"subagent.completed\"}</codewhale:subagent.done>";
+    let report = "\n## Summary\n\n---\n```text\nThe docs audit found 3 stale links. Two are in README.md.\n```\n<coding-assistant:subagent.done>{\"event\":\"subagent.completed\"}</coding-assistant:subagent.done>";
     assert_eq!(
         result_headline(report).as_deref(),
         Some("The docs audit found 3 stale links.")
@@ -521,7 +521,7 @@ fn result_headline_skips_scaffolding_and_returns_the_first_sentence() {
     );
     assert_eq!(result_headline(""), None);
     assert_eq!(
-        result_headline("  \n***\n<codewhale:subagent.done>{}</codewhale:subagent.done>"),
+        result_headline("  \n***\n<coding-assistant:subagent.done>{}</coding-assistant:subagent.done>"),
         None
     );
 }
@@ -544,7 +544,7 @@ fn a_finished_worker_shows_its_result_not_its_last_tool() {
     rec.status = AgentWorkerStatus::Completed;
     rec.completed_at_ms = Some(1_900);
     rec.result_summary = Some(format!(
-        "## Summary\n\nThe docs audit found 3 stale links.\n\n{long_tail}\n<codewhale:subagent.done>{{}}</codewhale:subagent.done>"
+        "## Summary\n\nThe docs audit found 3 stale links.\n\n{long_tail}\n<coding-assistant:subagent.done>{{}}</coding-assistant:subagent.done>"
     ));
     let rows = build_agent_roster(&[rec.clone()], 2_000);
     assert_eq!(

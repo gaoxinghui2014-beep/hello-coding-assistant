@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
-use codewhale_protocol::fleet::{
+use coding_assistant_protocol::fleet::{
     FleetEffectivePermissions, FleetResolvedRoute, FleetTaskSpec, FleetTaskWorkerProfile,
     FleetWorkerSpec,
 };
@@ -29,22 +29,22 @@ use super::profile::{
 };
 use crate::route_runtime::resolve_route_candidate;
 use crate::tools::subagent::{AgentWorkerSpec, AgentWorkerToolProfile};
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_agent_contract::role::runtime_role_for_member;
-use codewhale_agent_contract::worker_profile::{
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_agent_contract::role::runtime_role_for_member;
+use coding_assistant_agent_contract::worker_profile::{
     ChildLaunchManifest, ModelRoute, ToolScope, WorkerPoolAdmission, WorkerRuntimeProfile,
     WorkerWriteScope,
 };
-use codewhale_config::ProviderKind;
-use codewhale_protocol::fleet::FleetHostSpec;
-use codewhale_runtime::config::Config;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_protocol::fleet::FleetHostSpec;
+use coding_assistant_runtime::config::Config;
 
 /// Reserved durable task metadata written after author input is validated.
 ///
 /// Keeping the selected identity snapshot inside the already-durable task
 /// record prevents a queued run or retry from silently changing member/model
 /// when a profile file is edited after run creation.
-pub const FROZEN_FLEET_MEMBER_METADATA_KEY: &str = "_codewhale.frozen_fleet_member.v1";
+pub const FROZEN_FLEET_MEMBER_METADATA_KEY: &str = "_coding-assistant.frozen_fleet_member.v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct FrozenFleetMember {
@@ -70,7 +70,7 @@ struct FrozenFleetMember {
     permissions: FleetProfilePermissions,
     origin: ProfileOrigin,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    native_preset: Option<codewhale_plugins::composition_scope::NativePresetRef>,
+    native_preset: Option<coding_assistant_plugins::composition_scope::NativePresetRef>,
 }
 
 impl FrozenFleetMember {
@@ -327,7 +327,7 @@ pub(super) fn worker_inventory_for_tasks(
     tasks: &[FleetTaskSpec],
     profiles: &[AgentProfile],
     config: &Config,
-) -> Result<Vec<codewhale_runtime::config::ProviderIdentity>> {
+) -> Result<Vec<coding_assistant_runtime::config::ProviderIdentity>> {
     let mut identities = Vec::new();
     for task in tasks {
         let profile = resolve_task_agent_profile(task, profiles)?;
@@ -726,7 +726,7 @@ pub fn fleet_task_to_worker_spec_with_profiles(
             .is_some_and(|workspace| workspace.placement.is_some())
         || matches!(
             worker_spec.host,
-            codewhale_protocol::fleet::FleetHostSpec::Tailscale { .. }
+            coding_assistant_protocol::fleet::FleetHostSpec::Tailscale { .. }
         )
     {
         objective.push_str("\n\nExecution environment (operator-declared context; runtime permissions still apply):\n");
@@ -734,7 +734,7 @@ pub fn fleet_task_to_worker_spec_with_profiles(
             worker_spec,
         ))?);
     }
-    let max_spawn_depth = codewhale_config::FleetExecConfig::default().max_spawn_depth;
+    let max_spawn_depth = coding_assistant_config::FleetExecConfig::default().max_spawn_depth;
     let loadout = effective_fleet_loadout(worker_profile, agent_profile);
     let (effective_model, model_source) =
         effective_fleet_model_with_source(model, worker_profile, agent_profile);
@@ -1070,7 +1070,7 @@ pub fn resolve_fleet_route_with_config(
         )
     } else {
         let provider_id = explicit_provider_id.as_deref()?;
-        let metadata = codewhale_config::descriptors::compatibility_for_selector(provider_id)?;
+        let metadata = coding_assistant_config::descriptors::compatibility_for_selector(provider_id)?;
         let provider = metadata.kind;
         if provider == ProviderKind::Custom {
             return None;
@@ -1221,8 +1221,8 @@ pub fn resolve_fleet_route_from_worker_report(
 }
 
 /// Plain-string label for a resolved wire protocol (no config type leaks).
-fn route_protocol_label(protocol: codewhale_config::route::RequestProtocol) -> &'static str {
-    use codewhale_config::route::RequestProtocol;
+fn route_protocol_label(protocol: coding_assistant_config::route::RequestProtocol) -> &'static str {
+    use coding_assistant_config::route::RequestProtocol;
     match protocol {
         RequestProtocol::ChatCompletions => "chat_completions",
         RequestProtocol::Responses => "responses",
@@ -1232,8 +1232,8 @@ fn route_protocol_label(protocol: codewhale_config::route::RequestProtocol) -> &
 }
 
 /// Collapse an `inherit` (no-op) loadout to `None` for the receipt.
-fn loadout_intent_label(loadout: &codewhale_config::FleetLoadout) -> Option<String> {
-    if *loadout == codewhale_config::FleetLoadout::Inherit {
+fn loadout_intent_label(loadout: &coding_assistant_config::FleetLoadout) -> Option<String> {
+    if *loadout == coding_assistant_config::FleetLoadout::Inherit {
         None
     } else {
         Some(loadout.as_str().to_string())
@@ -1271,7 +1271,7 @@ fn fleet_task_prompt_with_profile(
     let role = effective_fleet_role(task_spec.worker.as_ref(), agent_profile)
         .unwrap_or_else(|| "general".to_string());
     let mut prompt = String::new();
-    prompt.push_str("You have been summoned as a Codewhale Fleet member (");
+    prompt.push_str("You have been summoned as a Coding Assistant Fleet member (");
     prompt.push_str(&role);
     prompt.push_str(") by the Fleet orchestrator.\n\n");
     prompt.push_str("Fleet operating contract:\n");
@@ -1561,20 +1561,20 @@ fn effective_fleet_role_with_source(
 fn effective_fleet_loadout(
     worker_profile: Option<&FleetTaskWorkerProfile>,
     agent_profile: Option<&AgentProfile>,
-) -> codewhale_config::FleetLoadout {
+) -> coding_assistant_config::FleetLoadout {
     effective_fleet_loadout_with_source(worker_profile, agent_profile).0
 }
 
 fn effective_fleet_loadout_with_source(
     worker_profile: Option<&FleetTaskWorkerProfile>,
     agent_profile: Option<&AgentProfile>,
-) -> (codewhale_config::FleetLoadout, Option<&'static str>) {
+) -> (coding_assistant_config::FleetLoadout, Option<&'static str>) {
     if let Some(model_class) = worker_profile
         .and_then(|worker| worker.model_class.as_deref())
         .and_then(non_empty_trimmed)
     {
         return (
-            codewhale_config::FleetLoadout::from_name(model_class),
+            coding_assistant_config::FleetLoadout::from_name(model_class),
             Some("task.model_class"),
         );
     }
@@ -1583,17 +1583,17 @@ fn effective_fleet_loadout_with_source(
         .and_then(non_empty_trimmed)
     {
         return (
-            codewhale_config::FleetLoadout::from_name(loadout),
+            coding_assistant_config::FleetLoadout::from_name(loadout),
             Some("task.loadout"),
         );
     }
     if let Some(loadout) = agent_profile
         .map(|profile| profile.profile.loadout.clone())
-        .filter(|loadout| *loadout != codewhale_config::FleetLoadout::Inherit)
+        .filter(|loadout| *loadout != coding_assistant_config::FleetLoadout::Inherit)
     {
         return (loadout, Some("agent_profile.loadout"));
     }
-    (codewhale_config::FleetLoadout::Inherit, None)
+    (coding_assistant_config::FleetLoadout::Inherit, None)
 }
 
 fn effective_fleet_model(
@@ -1654,7 +1654,7 @@ fn resolve_fleet_provider_identity(
     config: &Config,
     worker: Option<&FleetTaskWorkerProfile>,
     agent_profile: Option<&AgentProfile>,
-) -> std::result::Result<codewhale_runtime::config::ProviderIdentity, String> {
+) -> std::result::Result<coding_assistant_runtime::config::ProviderIdentity, String> {
     if let Some(provider) = worker.and_then(|profile| profile.provider.as_deref()) {
         return config.resolve_provider_pin_identity(provider);
     }
@@ -1711,7 +1711,7 @@ pub fn fleet_worker_launch_reasoning_effort(
 }
 
 /// The route (model selector + optional explicit provider id) that a fleet
-/// worker's actual `codewhale exec` subprocess should launch on (#4093 AC #4).
+/// worker's actual `coding-assistant exec` subprocess should launch on (#4093 AC #4).
 ///
 /// This is the launch-side twin of [`resolve_fleet_route`] (the receipt): both
 /// read the worker's model from the same task/profile/run precedence
@@ -1727,7 +1727,7 @@ pub fn fleet_worker_launch_reasoning_effort(
 ///   caller omits `--provider` and the worker keeps its own session default,
 ///   preserving today's behavior for profile-less workers. Built-ins use their
 ///   canonical ids; user-named custom providers preserve the profile's id so
-///   `codewhale exec --provider <id>` can resolve `[providers.<id>]`.
+///   `coding-assistant exec --provider <id>` can resolve `[providers.<id>]`.
 pub fn fleet_worker_launch_route(
     task_spec: &FleetTaskSpec,
     agent_profiles: &[AgentProfile],
@@ -1861,7 +1861,7 @@ fn fleet_worker_runtime_profile_for_loadout(
     model: &str,
     spawn_depth: u32,
     max_spawn_depth: u32,
-    loadout: &codewhale_config::FleetLoadout,
+    loadout: &coding_assistant_config::FleetLoadout,
     model_source: &'static str,
 ) -> WorkerRuntimeProfile {
     let mut profile = fleet_worker_runtime_profile(
@@ -1872,7 +1872,7 @@ fn fleet_worker_runtime_profile_for_loadout(
         max_spawn_depth,
     );
     profile.model = if matches!(model_source, "task.model" | "agent_profile.model") {
-        fleet_model_route_for_loadout(model, &codewhale_config::FleetLoadout::Inherit)
+        fleet_model_route_for_loadout(model, &coding_assistant_config::FleetLoadout::Inherit)
     } else {
         fleet_model_route_for_loadout("auto", loadout)
     };
@@ -1886,14 +1886,14 @@ fn non_empty_trimmed(value: &str) -> Option<&str> {
 
 pub fn fleet_model_route_for_loadout(
     model: &str,
-    loadout: &codewhale_config::FleetLoadout,
+    loadout: &coding_assistant_config::FleetLoadout,
 ) -> ModelRoute {
     let model = model.trim();
     if !model.is_empty() && !model.eq_ignore_ascii_case("auto") {
         return ModelRoute::Fixed(model.to_string());
     }
     match loadout {
-        codewhale_config::FleetLoadout::Inherit => ModelRoute::Inherit,
+        coding_assistant_config::FleetLoadout::Inherit => ModelRoute::Inherit,
         // `Fast` used to mean "cheap sibling" — silently route the child to a
         // different, cheaper model than the parent turn. That is a routing
         // decision the operator never made and cannot see: the child's model
@@ -1906,8 +1906,8 @@ pub fn fleet_model_route_for_loadout(
         // authority to re-price it. `Fast` now inherits the parent's route
         // like every other default; a genuinely different model stays
         // available, but only when someone pins it explicitly.
-        codewhale_config::FleetLoadout::Fast => ModelRoute::Inherit,
-        codewhale_config::FleetLoadout::Custom(_) => ModelRoute::Auto,
+        coding_assistant_config::FleetLoadout::Fast => ModelRoute::Inherit,
+        coding_assistant_config::FleetLoadout::Custom(_) => ModelRoute::Auto,
     }
 }
 
@@ -1920,7 +1920,7 @@ pub fn fleet_model_route_for_loadout(
 /// persisted launch manifest prompt.
 pub fn apply_exec_hardening(
     mut spec: AgentWorkerSpec,
-    exec: &codewhale_config::FleetExecConfig,
+    exec: &coding_assistant_config::FleetExecConfig,
 ) -> AgentWorkerSpec {
     // Cap max_steps to config max_turns (0 means no cap).
     if exec.max_turns > 0 {
@@ -1967,7 +1967,7 @@ pub fn fleet_effective_permissions_for_task(
     let agent_profile = resolve_task_agent_profile(task_spec, agent_profiles)
         .ok()
         .flatten();
-    codewhale_agent_contract::role::fleet_effective_permissions(
+    coding_assistant_agent_contract::role::fleet_effective_permissions(
         &spec.agent_type,
         &spec.runtime_profile,
         agent_profile.as_ref().map(|profile| profile.id.as_str()),
@@ -2030,7 +2030,7 @@ pub fn network_posture_warning_for_task(
         &tool_profile,
         &model,
         0,
-        codewhale_config::FleetExecConfig::default().max_spawn_depth,
+        coding_assistant_config::FleetExecConfig::default().max_spawn_depth,
         &loadout,
         model_source,
     );
@@ -2058,19 +2058,19 @@ fn profile_origin_label(origin: crate::fleet::roster::ProfileOrigin) -> &'static
 }
 
 fn shell_policy_label(
-    shell: codewhale_agent_contract::worker_profile::ShellPolicy,
+    shell: coding_assistant_agent_contract::worker_profile::ShellPolicy,
 ) -> &'static str {
     match shell {
-        codewhale_agent_contract::worker_profile::ShellPolicy::None => "none",
-        codewhale_agent_contract::worker_profile::ShellPolicy::ReadOnly => "read_only",
-        codewhale_agent_contract::worker_profile::ShellPolicy::Full => "full",
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::None => "none",
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::ReadOnly => "read_only",
+        coding_assistant_agent_contract::worker_profile::ShellPolicy::Full => "full",
     }
 }
 
 /// Filter a tool profile against allowed/disallowed lists.
 fn filter_tool_profile(
     profile: &AgentWorkerToolProfile,
-    exec: &codewhale_config::FleetExecConfig,
+    exec: &coding_assistant_config::FleetExecConfig,
 ) -> AgentWorkerToolProfile {
     match profile {
         AgentWorkerToolProfile::Explicit(tools) => {
@@ -2099,7 +2099,7 @@ fn filter_tool_profile(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_protocol::fleet::{FleetHostSpec, FleetTaskBudget, FleetWorkspaceRequirements};
+    use coding_assistant_protocol::fleet::{FleetHostSpec, FleetTaskBudget, FleetWorkspaceRequirements};
     use std::path::{Path, PathBuf};
 
     fn explicit_deepseek_config() -> Config {
@@ -2114,9 +2114,9 @@ mod tests {
 
     #[test]
     fn read_only_roles_report_the_narrowed_shell_they_actually_run_under() {
-        use codewhale_agent_contract::role;
-        use codewhale_agent_contract::role::FleetRole;
-        use codewhale_agent_contract::worker_profile::ShellPolicy;
+        use coding_assistant_agent_contract::role;
+        use coding_assistant_agent_contract::role::FleetRole;
+        use coding_assistant_agent_contract::worker_profile::ShellPolicy;
         let mut requested = WorkerRuntimeProfile {
             shell: ShellPolicy::Full,
             ..WorkerRuntimeProfile::default()
@@ -2410,7 +2410,7 @@ mod tests {
         id: &str,
         role: &str,
         instructions: Option<&str>,
-        loadout: codewhale_config::FleetLoadout,
+        loadout: coding_assistant_config::FleetLoadout,
     ) -> AgentProfile {
         AgentProfile {
             native_preset: None,
@@ -2418,9 +2418,9 @@ mod tests {
             display_name: Some(format!("{role} profile")),
             description: Some(format!("{role} description")),
             requires: Vec::new(),
-            profile: codewhale_config::FleetProfile {
-                slot: codewhale_config::FleetSlot::from_name(role),
-                role: codewhale_config::FleetRole {
+            profile: coding_assistant_config::FleetProfile {
+                slot: coding_assistant_config::FleetSlot::from_name(role),
+                role: coding_assistant_config::FleetRole {
                     name: role.to_string(),
                     description: Some(format!("{role} role")),
                     instructions: instructions.map(str::to_string),
@@ -2431,8 +2431,8 @@ mod tests {
                 reasoning_effort: None,
                 external_agent: None,
                 external_agent_transport: None,
-                permissions: codewhale_config::FleetProfilePermissions::default(),
-                delegation: codewhale_config::FleetDelegationHints::default(),
+                permissions: coding_assistant_config::FleetProfilePermissions::default(),
+                delegation: coding_assistant_config::FleetDelegationHints::default(),
             },
             source: std::path::PathBuf::from(format!("{id}.toml")),
             origin: crate::fleet::roster::ProfileOrigin::Workspace,
@@ -2494,7 +2494,7 @@ mod tests {
             "reviewer",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let task = fleet_task(
             "conflict",
@@ -2554,7 +2554,7 @@ mod tests {
             "alice",
             "implement",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let mut task = fleet_task(
             "mirror-conflict",
@@ -2597,7 +2597,7 @@ mod tests {
             "reader",
             "general",
             Some("Use the workspace profile"),
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let mut task = fleet_task(
             "personal",
@@ -2699,7 +2699,7 @@ mod tests {
             "reviewer",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let mut task = fleet_task(
             "conflict",
@@ -2732,7 +2732,7 @@ mod tests {
             "reviewer",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let mut task = fleet_task(
             "alias",
@@ -2793,7 +2793,7 @@ mod tests {
             "synthesizer",
             "synthesizer",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         assert_eq!(roster_member_agent_type(&member), FleetRole::Planner);
 
@@ -2801,12 +2801,12 @@ mod tests {
             "custom-summarizer",
             "summarizer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         slot_only.profile.role.name = String::new();
         assert_eq!(
             slot_only.profile.slot,
-            codewhale_config::FleetSlot::Summarizer
+            coding_assistant_config::FleetSlot::Summarizer
         );
         assert_eq!(roster_member_agent_type(&slot_only), FleetRole::Planner);
     }
@@ -2869,10 +2869,10 @@ mod tests {
     /// one of them into write-capable `custom`.
     #[test]
     fn the_two_fleet_drivers_agree_on_every_member_role_alias() {
-        let session = codewhale_protocol::fleet::PermissionCeiling {
+        let session = coding_assistant_protocol::fleet::PermissionCeiling {
             write: true,
             network_tool: true,
-            shell: codewhale_protocol::fleet::ShellCeiling::Full,
+            shell: coding_assistant_protocol::fleet::ShellCeiling::Full,
             delegation_depth: 2,
             tools: true,
         };
@@ -2889,7 +2889,7 @@ mod tests {
             assert_eq!(runtime_role_for_member(role), expected, "role {role}");
             // The exact driver's authority comes from the same mapper.
             assert_eq!(
-                codewhale_agent_contract::role::ChildAuthority::from_runtime_role(role, session)
+                coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(role, session)
                     .write_authority,
                 expected_write,
                 "role {role} must resolve the same authority on the exact driver"
@@ -3035,7 +3035,7 @@ mod tests {
             "audit",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         let task = fleet_task(
@@ -3190,7 +3190,7 @@ mod tests {
 
         let prompt = fleet_task_prompt(&task);
 
-        assert!(prompt.contains("summoned as a Codewhale Fleet member (general)"));
+        assert!(prompt.contains("summoned as a Coding Assistant Fleet member (general)"));
         assert!(prompt.contains("Fleet operating contract:"));
         assert!(prompt.contains("keep sibling or topology assumptions out of your answer"));
         assert!(prompt.contains("Review protocol"));
@@ -3206,7 +3206,7 @@ mod tests {
             "reviewer",
             "reviewer",
             Some("Focus on regressions and missing tests."),
-            codewhale_config::FleetLoadout::Custom("balanced".to_string()),
+            coding_assistant_config::FleetLoadout::Custom("balanced".to_string()),
         );
         let task = fleet_task(
             "review",
@@ -3248,7 +3248,7 @@ mod tests {
         assert_eq!(spec.agent_type, FleetRole::Reviewer);
         assert!(
             spec.objective
-                .contains("summoned as a Codewhale Fleet member (reviewer)")
+                .contains("summoned as a Coding Assistant Fleet member (reviewer)")
         );
         assert!(spec.objective.contains("Fleet profile: reviewer"));
         assert!(
@@ -3318,7 +3318,7 @@ mod tests {
                 );
                 assert_eq!(
                     spec.runtime_profile.shell,
-                    codewhale_agent_contract::worker_profile::ShellPolicy::None
+                    coding_assistant_agent_contract::worker_profile::ShellPolicy::None
                 );
                 assert_eq!(
                     fleet_worker_launch_reasoning_effort(&task, &[]).as_deref(),
@@ -3406,7 +3406,7 @@ mod tests {
             "audit",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-pro".to_string());
         let pinned_task = fleet_task(
@@ -3441,7 +3441,7 @@ mod tests {
             "builder-luna",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("gpt-5.6-luna".to_string());
         let task = fleet_task(
@@ -3472,7 +3472,7 @@ mod tests {
             "unscoped",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         let task = fleet_task(
@@ -3509,7 +3509,7 @@ mod tests {
             "grok-builder",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.provider = Some("xai".to_string());
         let task = fleet_task(
@@ -3550,7 +3550,7 @@ mod tests {
             "private-gateway-builder",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.provider = Some("private-gateway".to_string());
         let task = fleet_task(
@@ -3583,7 +3583,7 @@ mod tests {
 
     #[test]
     fn validate_fleet_task_routes_rejects_known_foreign_providerless_pin() {
-        let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+        let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
         providers.moonshot.api_key = Some("test-key".to_string());
         let config = {
             let __cw_config_init_1_0 = Some("moonshot".to_string());
@@ -3597,7 +3597,7 @@ mod tests {
             "moonshot-builder",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-pro".to_string());
         let task = fleet_task(
@@ -3636,7 +3636,7 @@ mod tests {
             "builder-ds",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         good.profile.model = Some("deepseek-v4-flash".to_string());
         good.profile.provider = Some("deepseek".to_string());
@@ -3659,7 +3659,7 @@ mod tests {
             "inherit-role",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let inherit_task = fleet_task(
             "inherit-build",
@@ -3687,7 +3687,7 @@ mod tests {
             "preview-builder",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("trinity-large-preview".to_string());
         profile.profile.provider = Some("arcee".to_string());
@@ -3717,7 +3717,7 @@ mod tests {
             "deep-builder",
             "builder",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         profile.profile.provider = Some("deepseek".to_string());
@@ -3745,7 +3745,7 @@ mod tests {
                 "preview-builder",
                 "builder",
                 None,
-                codewhale_config::FleetLoadout::Inherit,
+                coding_assistant_config::FleetLoadout::Inherit,
             );
             profile.profile.model = Some("trinity-large-preview".to_string());
             profile.profile.provider = Some("arcee".to_string());
@@ -3778,7 +3778,7 @@ mod tests {
             "cross-provider",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         profile.profile.provider = Some("openrouter".to_string());
@@ -3909,7 +3909,7 @@ mod tests {
             "local",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("qwen-2.5-7b".to_string());
         profile.profile.provider = Some("lm-studio".to_string());
@@ -3931,10 +3931,10 @@ mod tests {
         );
         let config = {
             let __cw_config_init_2_0 = Some("lm-studio".to_string());
-            let __cw_config_init_2_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_2_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "lm-studio".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("http://127.0.0.1:1234/v1".to_string()),
                         model: Some("qwen-2.5-7b".to_string()),
@@ -4059,7 +4059,7 @@ mod tests {
             "case-local",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("case-model".to_string());
         profile.profile.provider = Some("CUSTOM".to_string());
@@ -4076,10 +4076,10 @@ mod tests {
         );
         let config = {
             let __cw_config_init_3_0 = Some("CUSTOM".to_string());
-            let __cw_config_init_3_1 = Some(codewhale_runtime::config::ProvidersConfig {
+            let __cw_config_init_3_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
                 custom: std::collections::HashMap::from([(
                     "CUSTOM".to_string(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".to_string()),
                         base_url: Some("http://127.0.0.1:5678/v1".to_string()),
                         model: Some("case-model".to_string()),
@@ -4200,7 +4200,7 @@ mod tests {
             "cross",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         pinned.profile.model = Some("glm-5.2".to_string());
         pinned.profile.provider = Some("openrouter".to_string());
@@ -4227,13 +4227,13 @@ mod tests {
         );
 
         // 1b) User-named OpenAI-compatible providers are launchable too: keep
-        //     the exact provider id so `codewhale exec --provider lm-studio`
+        //     the exact provider id so `coding-assistant exec --provider lm-studio`
         //     can resolve `[providers.lm-studio]` from config (#3965).
         let mut custom = agent_profile(
             "local",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         custom.profile.model = Some("qwen-2.5-7b".to_string());
         custom.profile.provider = Some("lm-studio".to_string());
@@ -4261,7 +4261,7 @@ mod tests {
             "modelonly",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         model_only.profile.model = Some("deepseek-v4-flash".to_string());
         let model_only_task = fleet_task(
@@ -4321,7 +4321,7 @@ mod tests {
             "flash-scout",
             "scout",
             Some("Inspect the requested surface."),
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         profile.display_name = Some("Scout One".to_string());
         profile.profile.provider = Some("deepseek".to_string());
@@ -4386,7 +4386,7 @@ mod tests {
             "scout-a",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         first.profile.provider = Some("deepseek".to_string());
         first.profile.model = Some("deepseek-v4-flash".to_string());
@@ -4394,7 +4394,7 @@ mod tests {
             "scout-b",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         second.profile.provider = Some("deepseek".to_string());
         second.profile.model = Some("deepseek-v4-flash".to_string());
@@ -4451,13 +4451,13 @@ mod tests {
             "scout-a",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         let second = agent_profile(
             "scout-b",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         let mut task = fleet_task(
             "ambiguous-role",
@@ -4485,7 +4485,7 @@ mod tests {
             "flash-scout",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         let mut missing = fleet_task(
             "missing-member",
@@ -4525,7 +4525,7 @@ mod tests {
             "flash-scout",
             "scout",
             Some("Inspect the selected surface."),
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         original.display_name = Some("Scout One".to_string());
         original.profile.provider = Some("deepseek".to_string());
@@ -4560,7 +4560,7 @@ mod tests {
             "flash-scout",
             "reviewer",
             Some("This edit happened after queueing."),
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         edited.profile.provider = Some("openrouter".to_string());
         edited.profile.model = Some("gpt-5.6".to_string());
@@ -4581,7 +4581,7 @@ mod tests {
             "advisor",
             "reviewer",
             None,
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         let mut task = fleet_task(
             "advisor-selection",
@@ -4608,7 +4608,7 @@ mod tests {
             "flash-scout",
             "scout",
             None,
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         profile.profile.provider = Some("deepseek".to_string());
         profile.profile.model = Some("deepseek-v4-flash".to_string());
@@ -4873,7 +4873,7 @@ mod tests {
             "reviewer",
             "reviewer",
             Some("Focus on regressions and missing tests."),
-            codewhale_config::FleetLoadout::Inherit,
+            coding_assistant_config::FleetLoadout::Inherit,
         );
         profile.profile.model = Some("glm-5.2".to_string());
         let worker = FleetWorkerSpec {
@@ -4978,7 +4978,7 @@ mod tests {
             "scout-openrouter",
             "scout",
             Some("Use the OpenRouter scout route."),
-            codewhale_config::FleetLoadout::Fast,
+            coding_assistant_config::FleetLoadout::Fast,
         );
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         profile.profile.provider = Some("openrouter".to_string());
@@ -5051,7 +5051,7 @@ mod tests {
         let run_model = "deepseek-v4-pro";
 
         let mut profile =
-            agent_profile("scout", "scout", None, codewhale_config::FleetLoadout::Fast);
+            agent_profile("scout", "scout", None, coding_assistant_config::FleetLoadout::Fast);
         profile.profile.model = Some("deepseek-v4-flash".to_string());
         let mut unpinned_profile = profile.clone();
         unpinned_profile.profile.model = None;
@@ -5201,7 +5201,7 @@ mod tests {
         );
         assert_eq!(
             spec.runtime_profile.shell,
-            codewhale_agent_contract::worker_profile::ShellPolicy::Full
+            coding_assistant_agent_contract::worker_profile::ShellPolicy::Full
         );
         assert_eq!(
             spec.runtime_profile.tools,
@@ -5211,7 +5211,7 @@ mod tests {
         assert_eq!(spec.max_spawn_depth, 2);
         assert_eq!(spec.spawn_depth, 1);
 
-        let permissions = codewhale_agent_contract::role::fleet_effective_permissions(
+        let permissions = coding_assistant_agent_contract::role::fleet_effective_permissions(
             &spec.agent_type,
             &spec.runtime_profile,
             None,
@@ -5291,11 +5291,11 @@ mod tests {
         assert_eq!(spec.spawn_depth, 0);
         assert_eq!(
             spec.max_spawn_depth,
-            codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH
+            coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH
         );
         assert_eq!(spec.max_spawn_depth, 3);
 
-        let hardened = apply_exec_hardening(spec, &codewhale_config::FleetExecConfig::default());
+        let hardened = apply_exec_hardening(spec, &coding_assistant_config::FleetExecConfig::default());
         let would_exceed = |spawn_depth: u32| spawn_depth + 1 > hardened.max_spawn_depth;
         assert!(
             !would_exceed(0),
@@ -5412,7 +5412,7 @@ mod tests {
             )
             .expect("worker spec with empty profiles");
 
-            let public_role = codewhale_agent_contract::role::public_role_label(role);
+            let public_role = coding_assistant_agent_contract::role::public_role_label(role);
             assert_eq!(spec.role.as_deref(), Some(public_role.as_str()));
             assert_eq!(spec.agent_type, expected_type, "role {role}");
             assert_eq!(spec.tool_profile, expected_tools, "role {role}");
@@ -5442,24 +5442,24 @@ mod tests {
     #[test]
     fn fleet_route_parity_uses_shared_router_candidates() {
         use crate::model_routing::{RouterCandidates, provider_router_candidates};
-        use codewhale_config::ProviderKind;
+        use coding_assistant_config::ProviderKind;
 
         // Fleet emits the SAME `ModelRoute` seam the sub-agent assignment path
         // consumes. `Fast` no longer re-prices the child onto a cheaper
         // sibling: a loadout says how much work a role should do, not which
         // model it is billed as, so it inherits like every other default.
         assert_eq!(
-            fleet_model_route_for_loadout("auto", &codewhale_config::FleetLoadout::Fast),
+            fleet_model_route_for_loadout("auto", &coding_assistant_config::FleetLoadout::Fast),
             ModelRoute::Inherit,
         );
         assert_eq!(
-            fleet_model_route_for_loadout("auto", &codewhale_config::FleetLoadout::Inherit),
+            fleet_model_route_for_loadout("auto", &coding_assistant_config::FleetLoadout::Inherit),
             ModelRoute::Inherit,
         );
         assert_eq!(
             fleet_model_route_for_loadout(
                 "auto",
-                &codewhale_config::FleetLoadout::Custom("strong".to_string())
+                &coding_assistant_config::FleetLoadout::Custom("strong".to_string())
             ),
             ModelRoute::Auto,
         );
@@ -5467,7 +5467,7 @@ mod tests {
         assert_eq!(
             fleet_model_route_for_loadout(
                 "deepseek-v4-flash",
-                &codewhale_config::FleetLoadout::Custom("strong".to_string())
+                &coding_assistant_config::FleetLoadout::Custom("strong".to_string())
             ),
             ModelRoute::Fixed("deepseek-v4-flash".to_string()),
         );
@@ -5495,7 +5495,7 @@ mod tests {
         let deepseek = provider_router_candidates(ProviderKind::Deepseek, parent);
         assert_eq!(
             resolve(
-                &fleet_model_route_for_loadout("auto", &codewhale_config::FleetLoadout::Fast),
+                &fleet_model_route_for_loadout("auto", &coding_assistant_config::FleetLoadout::Fast),
                 &deepseek,
             ),
             parent,
@@ -5508,7 +5508,7 @@ mod tests {
         assert_eq!(no_sibling.cheap, None);
         assert_eq!(
             resolve(
-                &fleet_model_route_for_loadout("auto", &codewhale_config::FleetLoadout::Fast),
+                &fleet_model_route_for_loadout("auto", &coding_assistant_config::FleetLoadout::Fast),
                 &no_sibling,
             ),
             parent,
@@ -5540,7 +5540,7 @@ mod tests {
             child_route: None,
             launch_manifest: None,
         };
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             max_turns: 50,
             ..Default::default()
         };
@@ -5566,31 +5566,31 @@ mod tests {
             fork_context: false,
             tool_profile: AgentWorkerToolProfile::Inherited,
             runtime_profile: WorkerRuntimeProfile {
-                max_spawn_depth: codewhale_config::MAX_SPAWN_DEPTH_CEILING,
+                max_spawn_depth: coding_assistant_config::MAX_SPAWN_DEPTH_CEILING,
                 ..WorkerRuntimeProfile::for_role(FleetRole::Worker)
             },
             max_steps: 1000,
             spawn_depth: 0,
-            max_spawn_depth: codewhale_config::MAX_SPAWN_DEPTH_CEILING,
+            max_spawn_depth: coding_assistant_config::MAX_SPAWN_DEPTH_CEILING,
             child_route: None,
             launch_manifest: None,
         };
 
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             max_spawn_depth: 2,
             ..Default::default()
         };
         let hardened = apply_exec_hardening(spec.clone(), &exec);
         assert_eq!(hardened.max_spawn_depth, 2);
 
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             max_spawn_depth: 99,
             ..Default::default()
         };
         let hardened = apply_exec_hardening(spec.clone(), &exec);
         assert_eq!(hardened.max_spawn_depth, 99);
 
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             max_spawn_depth: 0,
             ..Default::default()
         };
@@ -5605,7 +5605,7 @@ mod tests {
             "exec_shell".to_string(),
             "git_diff".to_string(),
         ]);
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             disallowed_tools: vec!["exec_shell".to_string()],
             ..Default::default()
         };
@@ -5625,7 +5625,7 @@ mod tests {
             "exec_shell".to_string(),
             "git_diff".to_string(),
         ]);
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             allowed_tools: vec!["read_file".to_string(), "git_diff".to_string()],
             ..Default::default()
         };
@@ -5644,7 +5644,7 @@ mod tests {
             "read_file".to_string(),
             "exec_shell".to_string(),
         ]);
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             allowed_tools: vec!["read_file".to_string(), "exec_shell".to_string()],
             disallowed_tools: vec!["exec_shell".to_string()],
             ..Default::default()
@@ -5680,7 +5680,7 @@ mod tests {
             child_route: None,
             launch_manifest: None,
         };
-        let exec = codewhale_config::FleetExecConfig {
+        let exec = coding_assistant_config::FleetExecConfig {
             append_system_prompt: "never push to main".to_string(),
             ..Default::default()
         };
@@ -5765,7 +5765,7 @@ mod tests {
                 vec![],
             )),
         );
-        task.workspace = Some(codewhale_protocol::fleet::FleetWorkspaceRequirements {
+        task.workspace = Some(coding_assistant_protocol::fleet::FleetWorkspaceRequirements {
             writable_paths: vec![PathBuf::from("src")],
             ..Default::default()
         });
@@ -5814,7 +5814,7 @@ mod tests {
             node_id: "node-1".to_string(),
             user: "worker".to_string(),
             working_directory: PathBuf::from("/srv/work"),
-            codewhale_binary: "codewhale".to_string(),
+            coding_assistant_binary: "coding-assistant".to_string(),
         };
         let ssh_runtime = resolve_fleet_worker_runtime(
             &task,

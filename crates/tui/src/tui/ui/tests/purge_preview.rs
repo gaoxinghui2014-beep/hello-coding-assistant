@@ -1,14 +1,14 @@
 use super::*;
 
 use crate::tui::ui::approval_routing::resolve_stale_parent_request;
-use codewhale_engine::purge::{
+use coding_assistant_engine::purge::{
     PREVIEW_APPLY_LABEL, PREVIEW_CANCEL_LABEL, PREVIEW_REQUEST_ID_PREFIX, PairedPurgeChange,
     PurgeChange, PurgeMatch, PurgePreview, PurgeTarget, preview_confirmed, preview_request,
 };
-use codewhale_localization::{Locale, MessageId, tr};
+use coding_assistant_localization::{Locale, MessageId, tr};
 use ratatui::{buffer::Buffer, layout::Rect};
 
-fn preview() -> codewhale_engine::tools::user_input::UserInputRequest {
+fn preview() -> coding_assistant_engine::tools::user_input::UserInputRequest {
     let target = |message, role: &str, snippet: &str| PurgeTarget {
         message,
         role: role.to_string(),
@@ -159,7 +159,7 @@ const ENGLISH_FIXED_COPY: &[&str] = &[
 #[test]
 fn purge_preview_opens_in_the_shared_user_input_modal() {
     let mut app = create_test_app();
-    let id = "codewhale:purge-preview:display".to_string();
+    let id = "coding-assistant:purge-preview:display".to_string();
     present_user_input_request(&mut app, id.clone(), preview());
 
     assert_eq!(app.view_stack.top_kind(), Some(ModalKind::UserInput));
@@ -188,7 +188,7 @@ fn purge_preview_opens_in_the_shared_user_input_modal() {
 #[test]
 fn purge_preview_escape_emits_cancellation() {
     let mut app = create_test_app();
-    let id = "codewhale:purge-preview:escape".to_string();
+    let id = "coding-assistant:purge-preview:escape".to_string();
     present_user_input_request(&mut app, id.clone(), preview());
 
     let events = app.view_stack.handle_key(KeyEvent::from(KeyCode::Esc));
@@ -205,7 +205,7 @@ fn purge_preview_escape_emits_cancellation() {
 async fn purge_preview_confirm_reaches_the_engine_as_user_input() {
     let mut app = create_test_app();
     let mut mock = mock_engine_handle();
-    let id = "codewhale:purge-preview:confirm".to_string();
+    let id = "coding-assistant:purge-preview:confirm".to_string();
     present_user_input_request(&mut app, id.clone(), preview());
 
     let events = choose_apply(&mut app);
@@ -230,7 +230,7 @@ async fn purge_preview_confirm_reaches_the_engine_as_user_input() {
 async fn purge_preview_cancel_reaches_the_engine_as_cancellation() {
     let mut app = create_test_app();
     let mut mock = mock_engine_handle();
-    let id = "codewhale:purge-preview:cancel".to_string();
+    let id = "coding-assistant:purge-preview:cancel".to_string();
     present_user_input_request(&mut app, id.clone(), preview());
 
     let events = app.view_stack.handle_key(KeyEvent::from(KeyCode::Esc));
@@ -643,7 +643,7 @@ fn localized_locale_submits_canonical_labels_and_passes_engine_validation() {
     assert_eq!(apply_answers[0].label, PREVIEW_APPLY_LABEL);
     assert_eq!(apply_answers[0].value, PREVIEW_APPLY_LABEL);
     preview()
-        .validate_response(&codewhale_engine::tools::user_input::UserInputResponse {
+        .validate_response(&coding_assistant_engine::tools::user_input::UserInputResponse {
             answers: apply_answers,
         })
         .expect("first apply submission passes canonical engine validation");
@@ -652,7 +652,7 @@ fn localized_locale_submits_canonical_labels_and_passes_engine_validation() {
     assert_eq!(cancel_answers[0].label, PREVIEW_CANCEL_LABEL);
     assert_eq!(cancel_answers[0].value, PREVIEW_CANCEL_LABEL);
     preview()
-        .validate_response(&codewhale_engine::tools::user_input::UserInputResponse {
+        .validate_response(&coding_assistant_engine::tools::user_input::UserInputResponse {
             answers: cancel_answers,
         })
         .expect("first cancel submission passes canonical engine validation");
@@ -735,7 +735,7 @@ async fn purge_preview_localized_submission_reaches_engine_as_canonical_response
     assert_eq!(response.answers[0].value, PREVIEW_APPLY_LABEL);
     assert_eq!(
         response,
-        &codewhale_engine::tools::user_input::UserInputResponse { answers }
+        &coding_assistant_engine::tools::user_input::UserInputResponse { answers }
     );
     let (tool_id, response) = (tool_id.clone(), response.clone());
     let handle = mock.handle.clone();
@@ -822,7 +822,7 @@ fn escape_and_ctrl_c_stop_a_purge_that_is_still_planning() {
     let mock = mock_engine_handle();
     let mut streaming_text = String::new();
     let mut clock =
-        codewhale_tui_kit::streaming::StreamDisplayClock::new(std::time::Duration::from_millis(33));
+        coding_assistant_tui_kit::streaming::StreamDisplayClock::new(std::time::Duration::from_millis(33));
     assert!(escape_cancel_request(
         &mut app,
         &mock.handle,
@@ -940,7 +940,7 @@ fn ctrl_c_while_planning_stops_only_the_purge() {
     let mock = mock_engine_handle();
     let mut streaming_text = String::new();
     let mut clock =
-        codewhale_tui_kit::streaming::StreamDisplayClock::new(std::time::Duration::from_millis(33));
+        coding_assistant_tui_kit::streaming::StreamDisplayClock::new(std::time::Duration::from_millis(33));
 
     assert!(ctrl_c_cancel_turn(
         &mut app,
@@ -960,7 +960,7 @@ fn ctrl_c_while_planning_stops_only_the_purge() {
 
 #[test]
 fn only_the_completion_of_a_cancelled_purge_skips_the_turn_receipts() {
-    use codewhale_engine::core::events::TurnOutcomeStatus;
+    use coding_assistant_engine::core::events::TurnOutcomeStatus;
 
     let completion = |turn_id: Option<&str>| EngineEvent::TurnComplete {
         error_source: None,
@@ -968,8 +968,8 @@ fn only_the_completion_of_a_cancelled_purge_skips_the_turn_receipts() {
         turn_id: turn_id.map(str::to_string),
         submission_id: None,
         compaction_id: None,
-        usage: codewhale_models::Usage::default(),
-        parent_route_usage: codewhale_models::Usage::default(),
+        usage: coding_assistant_models::Usage::default(),
+        parent_route_usage: coding_assistant_models::Usage::default(),
         routed_usage_dropped_records: 0,
         status: TurnOutcomeStatus::Completed,
         error: None,

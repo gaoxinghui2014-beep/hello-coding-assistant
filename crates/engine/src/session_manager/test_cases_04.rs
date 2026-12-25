@@ -255,8 +255,8 @@
 
     #[test]
     fn offline_queue_lease_excludes_another_process_and_releases() {
-        const PROBE: &str = "CODEWHALE_QUEUE_LEASE_PROBE_DIR";
-        const HELD: &str = "CODEWHALE_QUEUE_LEASE_PROBE_HELD";
+        const PROBE: &str = "CODING_ASSISTANT_QUEUE_LEASE_PROBE_DIR";
+        const HELD: &str = "CODING_ASSISTANT_QUEUE_LEASE_PROBE_HELD";
         if let Some(directory) = std::env::var_os(PROBE) {
             let manager = SessionManager::new(PathBuf::from(directory)).expect("child store");
             let result = manager.acquire_offline_queue_lease("shared-session");
@@ -320,21 +320,21 @@
         let userprofile = tmp.path().join("userprofile");
         let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
         let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &userprofile);
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", " \t ");
-        let _config_path = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", " \t ");
+        let _config_path = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _legacy_config_path = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let primary = home.join(".codewhale");
+        let primary = home.join(".coding-assistant");
 
-        assert_eq!(codewhale_paths::user_home(), Some(home.clone()));
+        assert_eq!(coding_assistant_paths::user_home(), Some(home.clone()));
         assert_eq!(
-            codewhale_runtime::config::workspace_trust_config_candidate_paths(),
+            coding_assistant_runtime::config::workspace_trust_config_candidate_paths(),
             vec![
                 primary.join("config.toml"),
                 home.join(".deepseek").join("config.toml")
             ]
         );
         assert_eq!(
-            codewhale_runtime::runtime_log::log_directory(),
+            coding_assistant_runtime::runtime_log::log_directory(),
             Some(primary.join("logs"))
         );
         assert_eq!(
@@ -389,7 +389,7 @@
     fn migrate_workspace_updates_session_checkpoint_and_runtime_thread() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let old_dir = tmp.path().join("Project_A");
         let new_dir = tmp.path().join("Project_B");
         std::fs::create_dir_all(&old_dir).expect("mkdir old");
@@ -564,7 +564,7 @@
                 session_id: None,
                 dry_run: false,
             })
-            .expect("heal thread without CODEWHALE_HOME override");
+            .expect("heal thread without CODING_ASSISTANT_HOME override");
         assert!(applied.unreadable.is_empty(), "{:?}", applied.unreadable);
         assert!(applied.migrated_sessions.is_empty());
         assert_eq!(applied.migrated_threads, vec!["thr_half_1".to_string()]);
@@ -680,7 +680,7 @@
     fn migrate_workspace_refuses_symlinked_tasks_runtime_and_leaves_target_untouched() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let old_dir = tmp.path().join("Project_A");
         let new_dir = tmp.path().join("Project_B");
         fs::create_dir_all(&new_dir).expect("mkdir new");
@@ -773,7 +773,7 @@
     fn migrate_workspace_leaves_stale_publication_observation_for_reopen() {
         let _lock = crate::test_support::lock_test_env();
         let tmp = tempdir().expect("tempdir");
-        let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let old_dir = tmp.path().join("Project_A");
         let new_dir = tmp.path().join("Project_B");
         fs::create_dir_all(&old_dir).expect("mkdir old");

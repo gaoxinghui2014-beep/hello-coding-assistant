@@ -3,8 +3,8 @@
 //! one cue and preserves per-category repeat history across settings updates.
 
 use super::payload::NotificationKind;
-pub use codewhale_config::notifications::NotificationEvent as SoundEvent;
-use codewhale_config::notifications::{CompletionSound, NotificationsConfig};
+pub use coding_assistant_config::notifications::NotificationEvent as SoundEvent;
+use coding_assistant_config::notifications::{CompletionSound, NotificationsConfig};
 use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
 
@@ -207,7 +207,7 @@ pub fn configure(policy: EventSoundPolicy) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::notifications::EventSoundConfig;
+    use coding_assistant_config::notifications::EventSoundConfig;
 
     #[test]
     fn canonical_whale_controls_all_six_categories_over_legacy_controls() {
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn settings_refresh_preserves_repeat_history() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let config = NotificationsConfig {
             sound: Some(CompletionSound::Whale),
             ..Default::default()
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn configured_off_decision_ignores_intervening_installed_whale_policy() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let off = NotificationsConfig {
             sound: Some(CompletionSound::Off),
             ..Default::default()
@@ -367,7 +367,7 @@ mod tests {
 
     #[test]
     fn configured_sound_keeps_installed_defaults_and_suppression_keeps_history() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         let off = NotificationsConfig {
             sound: Some(CompletionSound::Off),
             ..Default::default()
@@ -412,7 +412,7 @@ mod tests {
 
     #[test]
     fn concurrent_configured_decisions_share_history_with_settings_refresh() {
-        let _lock = codewhale_runtime::test_support::lock_test_env();
+        let _lock = coding_assistant_runtime::test_support::lock_test_env();
         configure(EventSoundPolicy::default());
         let whale = NotificationsConfig {
             sound: Some(CompletionSound::Whale),

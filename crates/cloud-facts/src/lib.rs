@@ -1,14 +1,14 @@
-//! Cloud facts client: fetch `https://codewhale.net/api/facts/v1/<channel>`,
+//! Cloud facts client: fetch `https://coding-assistant.net/api/facts/v1/<channel>`,
 //! verify the Ed25519 envelope against the keys pinned in
-//! `codewhale_config::cloud_facts::keys`, cache it under
-//! `$CODEWHALE_HOME/facts/cloud-facts.json`, and install the scoped view as the
+//! `coding_assistant_config::cloud_facts::keys`, cache it under
+//! `$CODING_ASSISTANT_HOME/facts/cloud-facts.json`, and install the scoped view as the
 //! process-wide overlay. Modeled on the TUI's `models_dev_live` producer.
 //!
 //! Guarantees:
 //! - Never a startup dependency: [`maybe_load_persisted_cache`] is a bounded
 //!   synchronous disk read; all network happens in [`spawn_background_refresh`].
-//! - Off by default (`[cloud_facts].enabled = false`); `CODEWHALE_CLOUD_FACTS=1`
-//!   flips it, `CODEWHALE_DISABLE_CLOUD_FACTS=1` beats everything, CI markers
+//! - Off by default (`[cloud_facts].enabled = false`); `CODING_ASSISTANT_CLOUD_FACTS=1`
+//!   flips it, `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1` beats everything, CI markers
 //!   suppress the fetch.
 //! - The disk cache is re-verified on every load; untrusted bytes are cleared while the rollback floor is retained.
 //! - The fetch sends only a fixed user agent and `If-None-Match`; no
@@ -20,29 +20,29 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use codewhale_config::catalog::now_unix;
-use codewhale_config::cloud_facts::{
+use coding_assistant_config::catalog::now_unix;
+use coding_assistant_config::cloud_facts::{
     CloudFactsState, CloudFactsStatus, FactsOrigin, FactsRejection, TrustedKey, VerifiedFacts,
     overlay, scoped_view, verify_envelope,
 };
-use codewhale_config::persistence::atomic_write;
+use coding_assistant_config::persistence::atomic_write;
 use serde::{Deserialize, Serialize};
 
 pub mod registry;
 pub use registry::RegistrySettings;
 
 /// `{channel}` is replaced with the channel slug.
-pub const DEFAULT_URL_TEMPLATE: &str = "https://codewhale.net/api/facts/v1/{channel}";
+pub const DEFAULT_URL_TEMPLATE: &str = "https://coding-assistant.net/api/facts/v1/{channel}";
 /// Refresh interval for a verified payload (6 h).
 pub const DEFAULT_TTL_SECS: u64 = 6 * 60 * 60;
 /// Bounded HTTP budget.
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Largest response body accepted.
-pub const MAX_BODY_BYTES: usize = codewhale_config::cloud_facts::MAX_ENVELOPE_BYTES;
+pub const MAX_BODY_BYTES: usize = coding_assistant_config::cloud_facts::MAX_ENVELOPE_BYTES;
 /// Fixed, identifier-free user agent.
-pub const USER_AGENT: &str = concat!("CodeWhale/", env!("CARGO_PKG_VERSION"), " (+cloud-facts)");
-/// State subdir + file under `$CODEWHALE_HOME`.
+pub const USER_AGENT: &str = concat!("CodingAssistant/", env!("CARGO_PKG_VERSION"), " (+cloud-facts)");
+/// State subdir + file under `$CODING_ASSISTANT_HOME`.
 pub const STATE_SUBDIR: &str = "facts";
 pub const CACHE_FILE: &str = "cloud-facts.json";
 const CACHE_SCHEMA_VERSION: u32 = 2;
@@ -51,15 +51,15 @@ const MAX_CACHE_BYTES: usize = MAX_BODY_BYTES * 6 + 32 * 1024;
 const BACKOFF_BASE_SECS: u64 = 10 * 60;
 
 /// Env: `1`/`0` overrides `[cloud_facts].enabled`.
-pub const ENV_ENABLED: &str = "CODEWHALE_CLOUD_FACTS";
+pub const ENV_ENABLED: &str = "CODING_ASSISTANT_CLOUD_FACTS";
 /// Env: hard kill switch (truthy) — beats config and `ENV_ENABLED`.
-pub const ENV_DISABLE: &str = "CODEWHALE_DISABLE_CLOUD_FACTS";
+pub const ENV_DISABLE: &str = "CODING_ASSISTANT_DISABLE_CLOUD_FACTS";
 /// Env: full URL override (may contain `{channel}`).
-pub const ENV_URL: &str = "CODEWHALE_CLOUD_FACTS_URL";
+pub const ENV_URL: &str = "CODING_ASSISTANT_CLOUD_FACTS_URL";
 /// Env: channel slug override.
-pub const ENV_CHANNEL: &str = "CODEWHALE_CLOUD_FACTS_CHANNEL";
+pub const ENV_CHANNEL: &str = "CODING_ASSISTANT_CLOUD_FACTS_CHANNEL";
 /// Env: read the envelope from a local file instead of the network.
-pub const ENV_PATH: &str = "CODEWHALE_CLOUD_FACTS_PATH";
+pub const ENV_PATH: &str = "CODING_ASSISTANT_CLOUD_FACTS_PATH";
 const CI_MARKERS: &[&str] = &[
     "CI",
     "GITHUB_ACTIONS",
@@ -78,7 +78,7 @@ pub struct Settings {
     pub channel: String,
     pub url: Option<String>,
     pub ttl_secs: u64,
-    /// Explicit cache file (tests); otherwise `$CODEWHALE_HOME/facts/cloud-facts.json`.
+    /// Explicit cache file (tests); otherwise `$CODING_ASSISTANT_HOME/facts/cloud-facts.json`.
     pub cache_path: Option<PathBuf>,
     /// Local envelope path (`ENV_PATH`); skips the network.
     pub local_path: Option<PathBuf>,
@@ -178,10 +178,10 @@ pub fn fetch_suppressed() -> bool {
     })
 }
 
-/// Default cache path under the CodeWhale state root.
+/// Default cache path under the Coding Assistant state root.
 #[must_use]
 pub fn cache_path() -> Option<PathBuf> {
-    codewhale_config::resolve_state_dir(STATE_SUBDIR)
+    coding_assistant_config::resolve_state_dir(STATE_SUBDIR)
         .ok()
         .map(|dir| dir.join(CACHE_FILE))
 }
@@ -239,7 +239,7 @@ fn source_identity(settings: &Settings, keys: &[TrustedKey]) -> Result<String, R
         settings.channel,
         source(settings)?,
         settings.ttl_secs,
-        codewhale_config::cloud_facts::current_version(),
+        coding_assistant_config::cloud_facts::current_version(),
         keys
     ))
 }
@@ -247,7 +247,7 @@ fn source_identity(settings: &Settings, keys: &[TrustedKey]) -> Result<String, R
 /// Publish admitted settings synchronously, before spawning work. Refreshing
 /// an old Settings value can never re-enable or change this authority.
 pub fn configure(settings: &Settings) {
-    configure_with_keys(settings, codewhale_config::cloud_facts::TRUSTED_KEYS);
+    configure_with_keys(settings, coding_assistant_config::cloud_facts::TRUSTED_KEYS);
 }
 
 fn configure_with_keys(settings: &Settings, keys: &[TrustedKey]) {
@@ -265,7 +265,7 @@ fn configure_with_keys(settings: &Settings, keys: &[TrustedKey]) {
     if let Some(ticket) = overlay::configure(true, &identity)
         && !keys
             .iter()
-            .any(|key| key.status == codewhale_config::cloud_facts::KeyStatus::Active)
+            .any(|key| key.status == coding_assistant_config::cloud_facts::KeyStatus::Active)
     {
         overlay::publish(
             &ticket,
@@ -284,7 +284,7 @@ fn ticket(
     }
     if !keys
         .iter()
-        .any(|key| key.status == codewhale_config::cloud_facts::KeyStatus::Active)
+        .any(|key| key.status == coding_assistant_config::cloud_facts::KeyStatus::Active)
     {
         return Err(RefreshError::Inert);
     }
@@ -508,7 +508,7 @@ fn verify_with(
     verify_envelope(
         bytes,
         &settings.channel,
-        &codewhale_config::cloud_facts::current_version(),
+        &coding_assistant_config::cloud_facts::current_version(),
         highest.max(overlay::highest_seen(&settings.channel)),
         keys,
         now,
@@ -525,7 +525,7 @@ fn publish_verified(
 ) -> Result<u64, RefreshError> {
     let scoped = scoped_view(
         verified,
-        &codewhale_config::cloud_facts::current_version(),
+        &coding_assistant_config::cloud_facts::current_version(),
         now,
     );
     let (patches, defaults, announcements) = scoped.item_counts();
@@ -609,7 +609,7 @@ fn cache_for(settings: &Settings, keys: &[TrustedKey]) -> Result<PersistedCache,
 }
 
 pub fn maybe_load_persisted_cache(settings: &Settings) -> Option<u64> {
-    maybe_load_persisted_cache_with_keys(settings, codewhale_config::cloud_facts::TRUSTED_KEYS)
+    maybe_load_persisted_cache_with_keys(settings, coding_assistant_config::cloud_facts::TRUSTED_KEYS)
 }
 fn maybe_load_persisted_cache_with_keys(settings: &Settings, keys: &[TrustedKey]) -> Option<u64> {
     let ticket = ticket(settings, keys).ok()?;
@@ -684,7 +684,7 @@ async fn fetch_limited(
     etag: Option<String>,
     limit: usize,
 ) -> Result<Fetched, RefreshError> {
-    let client = codewhale_release::tls::reqwest_client_builder()
+    let client = coding_assistant_release::tls::reqwest_client_builder()
         .timeout(FETCH_TIMEOUT)
         .connect_timeout(CONNECT_TIMEOUT)
         .user_agent(USER_AGENT)
@@ -738,10 +738,10 @@ async fn fetch_limited(
 
 /// Uses only admitted settings; callers must configure synchronously first.
 pub async fn refresh(settings: &Settings, force: bool) -> Result<RefreshOutcome, RefreshError> {
-    if let Ok(admitted) = ticket(settings, codewhale_config::cloud_facts::TRUSTED_KEYS) {
+    if let Ok(admitted) = ticket(settings, coding_assistant_config::cloud_facts::TRUSTED_KEYS) {
         registry::spawn_registry_refresh(RegistrySettings::from_facts(settings), admitted, None);
     }
-    refresh_with_keys(settings, force, codewhale_config::cloud_facts::TRUSTED_KEYS).await
+    refresh_with_keys(settings, force, coding_assistant_config::cloud_facts::TRUSTED_KEYS).await
 }
 async fn refresh_with_keys(
     settings: &Settings,
@@ -872,7 +872,7 @@ where
                 verified.stale |= now.saturating_sub(cache.fetched_at) >= settings.ttl_secs;
                 scoped_view(
                     &verified,
-                    &codewhale_config::cloud_facts::current_version(),
+                    &coding_assistant_config::cloud_facts::current_version(),
                     now,
                 )
             });
@@ -989,7 +989,7 @@ pub fn spawn_background_refresh(
     settings: Settings,
     on_update: Option<Arc<dyn Fn() + Send + Sync>>,
 ) {
-    let Ok(admitted) = ticket(&settings, codewhale_config::cloud_facts::TRUSTED_KEYS) else {
+    let Ok(admitted) = ticket(&settings, coding_assistant_config::cloud_facts::TRUSTED_KEYS) else {
         return;
     };
     registry::spawn_registry_refresh(
@@ -1005,7 +1005,7 @@ pub fn spawn_background_refresh(
         let outcome = refresh_using(
             &settings,
             false,
-            codewhale_config::cloud_facts::TRUSTED_KEYS,
+            coding_assistant_config::cloud_facts::TRUSTED_KEYS,
             Some(admitted),
             fetch_suppressed(),
             fetch,

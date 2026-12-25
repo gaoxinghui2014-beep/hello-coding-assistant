@@ -2,8 +2,8 @@
 //!
 //! Fetches a plugin bundle from a local directory, a `github:owner/repo`
 //! archive, or a direct tarball URL, and places it under the user plugins
-//! root (`~/.codewhale/plugins/<name>/`). This module deliberately mirrors
-//! [`codewhale_skill_install::install`]: the download, network-gating, traversal
+//! root (`~/.coding-assistant/plugins/<name>/`). This module deliberately mirrors
+//! [`coding_assistant_skill_install::install`]: the download, network-gating, traversal
 //! rejection, and marker machinery is *reused* from there (`fetch_tarball`,
 //! `is_safe_path`, `write_installed_from_v2`, `INSTALLED_FROM_MARKER`), while
 //! the scan/extract step is plugin-shaped (a bundle is rooted at the single
@@ -43,7 +43,7 @@
 //!   containment guards shared with discovery.
 //!
 //! Fetching is not ours: remote bytes come from
-//! [`codewhale_skill_install::install::fetch_tarball`], network gating included.
+//! [`coding_assistant_skill_install::install::fetch_tarball`], network gating included.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -77,8 +77,8 @@ pub struct PluginArchiveMismatch {
 }
 
 use crate::manifest::PluginManifest;
-use codewhale_net::network_policy::NetworkPolicy;
-use codewhale_skill_install::install::{
+use coding_assistant_net::network_policy::NetworkPolicy;
+use coding_assistant_skill_install::install::{
     FetchOutcome, INSTALLED_FROM_MARKER, InstallSource, InstalledFromMarker, fetch_tarball,
     sha256_hex, source_spec_string,
 };
@@ -565,10 +565,10 @@ struct ConvertedDsh {
 /// whole package synchronously.
 async fn convert_dsh_off_runtime(package: PathBuf, network: NetworkPolicy) -> Result<ConvertedDsh> {
     #[cfg(any(test, feature = "test-support"))]
-    let env_scope = codewhale_runtime::test_support::env_scope_ticket();
+    let env_scope = coding_assistant_runtime::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _env_scope = codewhale_runtime::test_support::join_env_scope(env_scope);
+        let _env_scope = coding_assistant_runtime::test_support::join_env_scope(env_scope);
         let canonical = package
             .canonicalize()
             .with_context(|| format!("failed to resolve {}", package.display()))?;
@@ -645,10 +645,10 @@ async fn off_runtime<T: Send + 'static>(
     work: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
     #[cfg(any(test, feature = "test-support"))]
-    let env_scope = codewhale_runtime::test_support::env_scope_ticket();
+    let env_scope = coding_assistant_runtime::test_support::env_scope_ticket();
     tokio::task::spawn_blocking(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _env_scope = codewhale_runtime::test_support::join_env_scope(env_scope);
+        let _env_scope = coding_assistant_runtime::test_support::join_env_scope(env_scope);
         work()
     })
     .await
@@ -828,10 +828,10 @@ pub async fn download_remote_install_archive(
     }
     let bytes_clone = bytes.clone();
     #[cfg(any(test, feature = "test-support"))]
-    let env_scope = codewhale_runtime::test_support::env_scope_ticket();
+    let env_scope = coding_assistant_runtime::test_support::env_scope_ticket();
     let has_npm_deps = tokio::task::spawn_blocking(move || -> Result<bool> {
         #[cfg(any(test, feature = "test-support"))]
-        let _env_scope = codewhale_runtime::test_support::join_env_scope(env_scope);
+        let _env_scope = coding_assistant_runtime::test_support::join_env_scope(env_scope);
         let scan =
             tarball::scan_tarball_for_bundle(&bytes_clone, max_size, bundle_path.as_deref())?;
         if !scan.is_dsh {
@@ -862,12 +862,12 @@ pub async fn stage_downloaded_remote_install(
     let network_clone = network.cloned();
     let bytes_clone = archive.bytes.clone();
     #[cfg(any(test, feature = "test-support"))]
-    let env_scope = codewhale_runtime::test_support::env_scope_ticket();
+    let env_scope = coding_assistant_runtime::test_support::env_scope_ticket();
     let staged = tokio::task::spawn_blocking(move || -> Result<_> {
         #[cfg(any(test, feature = "test-support"))]
-        let _env_scope = codewhale_runtime::test_support::join_env_scope(env_scope);
+        let _env_scope = coding_assistant_runtime::test_support::join_env_scope(env_scope);
         let stage_root = tempfile::Builder::new()
-            .prefix("codewhale-remote-preview-")
+            .prefix("coding-assistant-remote-preview-")
             .tempdir()?;
         let staged = stage_tarball_with_network(
             &bytes_clone,
@@ -1035,10 +1035,10 @@ pub async fn update(
         let user_plugins_dir = user_plugins_dir.to_path_buf();
         let name = name.to_string();
         #[cfg(any(test, feature = "test-support"))]
-        let env_scope = codewhale_runtime::test_support::env_scope_ticket();
+        let env_scope = coding_assistant_runtime::test_support::env_scope_ticket();
         return tokio::task::spawn_blocking(move || {
             #[cfg(any(test, feature = "test-support"))]
-            let _env_scope = codewhale_runtime::test_support::join_env_scope(env_scope);
+            let _env_scope = coding_assistant_runtime::test_support::join_env_scope(env_scope);
             let staged = stage_local_copy(&path, &user_plugins_dir, max_size)?;
             let staged_path = staged.staged_path.clone();
             let result = (|| {
@@ -1177,14 +1177,14 @@ pub fn has_regular_install_marker(bundle_root: &Path) -> bool {
     let Ok(meta) = fs::symlink_metadata(&marker) else {
         return false;
     };
-    if codewhale_util::path_identity::metadata_is_link_or_reparse(&meta) || !meta.is_file() {
+    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&meta) || !meta.is_file() {
         return false;
     }
-    let Ok(file) = codewhale_util::bundle_file::open_bundle_file(&marker) else {
+    let Ok(file) = coding_assistant_util::bundle_file::open_bundle_file(&marker) else {
         return false;
     };
     file.metadata().is_ok_and(|opened| {
-        opened.is_file() && !codewhale_util::path_identity::metadata_is_link_or_reparse(&opened)
+        opened.is_file() && !coding_assistant_util::path_identity::metadata_is_link_or_reparse(&opened)
     })
 }
 
@@ -1200,7 +1200,7 @@ pub fn uninstall(name: &str, user_plugins_dir: &Path) -> Result<()> {
         bail!("plugin '{name}' is not installed at {}", target.display());
     };
     ensure_target_within_plugins_dir(&target, user_plugins_dir)?;
-    if codewhale_util::path_identity::metadata_is_link_or_reparse(&target_meta)
+    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&target_meta)
         || !target_meta.is_dir()
         || !has_regular_install_marker(&target)
     {
@@ -1306,7 +1306,7 @@ pub fn clean_dir_is_strictly_inside(folder: &Path, project: &Path) -> bool {
         let Ok(metadata) = fs::symlink_metadata(current) else {
             return false;
         };
-        if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+        if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
             || !metadata.file_type().is_dir()
         {
             return false;
@@ -1324,12 +1324,12 @@ fn read_install_marker(bundle_root: &Path) -> Option<InstalledFromMarker> {
 
     let marker_path = bundle_root.join(INSTALLED_FROM_MARKER);
     let metadata = fs::symlink_metadata(&marker_path).ok()?;
-    if codewhale_util::path_identity::metadata_is_link_or_reparse(&metadata)
+    if coding_assistant_util::path_identity::metadata_is_link_or_reparse(&metadata)
         || !metadata.file_type().is_file()
     {
         return None;
     }
-    let file = codewhale_util::bundle_file::open_bundle_file(&marker_path).ok()?;
+    let file = coding_assistant_util::bundle_file::open_bundle_file(&marker_path).ok()?;
     let mut body = String::new();
     file.take(64 * 1024 + 1).read_to_string(&mut body).ok()?;
     if body.len() > 64 * 1024 {
@@ -1367,7 +1367,7 @@ pub fn installed_from(bundle_root: &Path) -> Option<String> {
         };
         (valid(owner) && valid(name)).then(|| public.to_owned())
     } else if public.starts_with("https://") || public.starts_with("http://") {
-        Some(codewhale_sanitize::sanitize::redact_url_for_display(public))
+        Some(coding_assistant_sanitize::sanitize::redact_url_for_display(public))
     } else {
         None
     }

@@ -120,7 +120,7 @@ pub(crate) fn agent_details_closed(app: &mut App, agent_id: &str) {
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn app() -> App {

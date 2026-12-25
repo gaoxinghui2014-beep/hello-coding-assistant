@@ -266,10 +266,10 @@ def report_tombstone_runtime_contract(
         )
 
     if "for provider in doctor_api_key_providers()" not in tui_lib_rs or (
-        "*provider != codewhale_config::ProviderKind::Antigravity" not in tui_lib_rs
+        "*provider != coding_assistant_config::ProviderKind::Antigravity" not in tui_lib_rs
     ):
         errors.append(
-            "`codewhale doctor` API Keys rows must iterate doctor_api_key_providers() "
+            "`coding-assistant doctor` API Keys rows must iterate doctor_api_key_providers() "
             "with the retired Antigravity slot filtered out"
         )
     return errors
@@ -309,11 +309,11 @@ def report_antigravity_public_contract(
 
     normalized_tombstone = " ".join(tombstone.split())
     required_tombstone_copy = [
-        "not a Codewhale provider",
+        "not a Coding Assistant provider",
         "cannot be selected or run",
         "non-runnable migration tombstone",
-        "`codewhale auth clear --provider antigravity`",
-        "Codewhale-owned legacy configuration and consent metadata",
+        "`coding-assistant auth clear --provider antigravity`",
+        "CodingAssistant-owned legacy configuration and consent metadata",
         "does not sign out of, revoke, read, or otherwise alter any official Google or Antigravity session",
         "supported `google` provider",
         "`GEMINI_API_KEY`",
@@ -328,7 +328,7 @@ def report_antigravity_public_contract(
             "legacy Antigravity tombstone is missing required safety or migration copy "
             f"({len(missing_tombstone_copy)} checks failed)"
         )
-    clear_command = "`codewhale auth clear --provider antigravity`"
+    clear_command = "`coding-assistant auth clear --provider antigravity`"
     legacy_provider_forms = [
         match.lower()
         for match in re.findall(
@@ -339,13 +339,13 @@ def report_antigravity_public_contract(
         "antigravity"
     ]:
         errors.append(
-            "docs/PROVIDERS.md must contain the Codewhale-owned Antigravity "
+            "docs/PROVIDERS.md must contain the CodingAssistant-owned Antigravity "
             "clear command as its only --provider antigravity/agy form"
         )
     setup_guidance = re.search(
         r"\bagy\b|\boauth\b|\blog(?:in|\s+in)\b|\bsign\s+in\b|"
         r"\bimport\b|\bexternal-consent\b|/provider\s+(?:antigravity|agy)\b|"
-        r"CODEWHALE_PROVIDER\s*=\s*(?:antigravity|agy)\b",
+        r"CODING_ASSISTANT_PROVIDER\s*=\s*(?:antigravity|agy)\b",
         tombstone,
         flags=re.IGNORECASE,
     )

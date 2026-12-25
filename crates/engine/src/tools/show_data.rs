@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use codewhale_ratatui::{DATA_DISPLAY_SCHEMA, DataDisplay, DataWords};
+use coding_assistant_ratatui::{DATA_DISPLAY_SCHEMA, DataDisplay, DataWords};
 use serde_json::{Value, json};
 
 use super::spec::{ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec};

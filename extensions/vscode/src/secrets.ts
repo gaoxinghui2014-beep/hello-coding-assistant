@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 
-const SECRET_KEY = "codewhale.runtimeToken";
+const SECRET_KEY = "coding-assistant.runtimeToken";
 const SETTING_KEY = "runtimeToken";
 
 let warnedAboutWorkspaceToken = false;
@@ -16,11 +16,11 @@ function nonEmptyString(value: unknown): string | undefined {
 
 /**
  * Resolve the runtime bearer token. SecretStorage is authoritative; the legacy
- * `codewhale.runtimeToken` setting is a one-way migration source only, which is
+ * `coding-assistant.runtimeToken` setting is a one-way migration source only, which is
  * what `package.json`'s deprecation message and `README.md` promise.
  *
  * Only a *user-level* value is migrated. A workspace- or folder-scoped value is
- * attacker-controlled input: `codewhale.runtimeHost` is workspace-settable too,
+ * attacker-controlled input: `coding-assistant.runtimeHost` is workspace-settable too,
  * so a repo-local `.vscode/settings.json` that supplied both would make merely
  * opening the repository ship a bearer token to a host of its choosing. Such a
  * value is ignored, never adopted.
@@ -31,7 +31,7 @@ export async function resolveToken(context: vscode.ExtensionContext): Promise<st
     return stored;
   }
 
-  const config = vscode.workspace.getConfiguration("codewhale");
+  const config = vscode.workspace.getConfiguration("coding-assistant");
   const inspected = config.inspect<string>(SETTING_KEY);
   const userToken = nonEmptyString(inspected?.globalValue);
   if (!userToken) {
@@ -41,7 +41,7 @@ export async function resolveToken(context: vscode.ExtensionContext): Promise<st
     if (workspaceToken && !warnedAboutWorkspaceToken) {
       warnedAboutWorkspaceToken = true;
       void vscode.window.showWarningMessage(
-        "Ignoring codewhale.runtimeToken from workspace settings: a workspace cannot supply the runtime bearer token. Use CodeWhale: Set Runtime Token.",
+        "Ignoring coding-assistant.runtimeToken from workspace settings: a workspace cannot supply the runtime bearer token. Use Coding Assistant: Set Runtime Token.",
       );
     }
     return undefined;
@@ -64,7 +64,7 @@ export async function storeToken(context: vscode.ExtensionContext, token: string
 
 export async function promptForToken(context: vscode.ExtensionContext): Promise<string | undefined> {
   const entered = await vscode.window.showInputBox({
-    prompt: "Codewhale runtime bearer token (stored in VS Code secret storage)",
+    prompt: "Coding Assistant runtime bearer token (stored in VS Code secret storage)",
     password: true,
     ignoreFocusOut: true,
   });

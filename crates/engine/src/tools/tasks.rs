@@ -22,7 +22,7 @@ use crate::work_graph::{
     CancelOutcome, OperationIntent, OperationObservation, OperationOwnerSnapshot, OwnerState,
     task_owner_snapshot,
 };
-use codewhale_execpolicy::command_safety::{SafetyAnalysis, SafetyLevel, analyze_command};
+use coding_assistant_execpolicy::command_safety::{SafetyAnalysis, SafetyLevel, analyze_command};
 
 const MAX_SUMMARY_CHARS: usize = 900;
 const DEFAULT_GATE_TIMEOUT_MS: u64 = 120_000;
@@ -430,7 +430,7 @@ impl TasksTool {
             // and a task started from a session must not run under authority
             // that session was never granted.
             permission_posture: Some(
-                codewhale_runtime::runtime_policy::approval_wire(context.approval_mode).to_string(),
+                coding_assistant_runtime::runtime_policy::approval_wire(context.approval_mode).to_string(),
             ),
             disallowed_tools: context.disallowed_tools.clone(),
             owner_session_id: Some(context.state_namespace.clone()),
@@ -572,7 +572,7 @@ impl TasksTool {
         context: &ToolContext,
     ) -> Result<ToolResult, ToolError> {
         crate::tools::execution_envelope::enforce_tool_denial(context, "task_gate_run", input)?;
-        if context.shell_policy != codewhale_agent_contract::worker_profile::ShellPolicy::Full {
+        if context.shell_policy != coding_assistant_agent_contract::worker_profile::ShellPolicy::Full {
             return Err(ToolError::permission_denied(
                 "Gate commands require full shell permission.",
             ));
@@ -599,7 +599,7 @@ impl TasksTool {
         // Contained: when the timeout elapses the gate's whole process tree
         // is killed, instead of leaving it running behind a "timeout" result,
         // and what it wrote until then still reaches the log.
-        let output = codewhale_runtime::process_tree::contained_output_until(
+        let output = coding_assistant_runtime::process_tree::contained_output_until(
             &mut cmd,
             tokio::time::sleep(std::time::Duration::from_millis(timeout_ms)),
         )
@@ -809,7 +809,7 @@ impl TasksTool {
         let patch_path = manager.artifact_absolute_path(patch_ref);
         let workspace = context.workspace.clone();
         let out = tokio::task::spawn_blocking(move || {
-            codewhale_dependencies::Git::workspace_command(&workspace)
+            coding_assistant_dependencies::Git::workspace_command(&workspace)
                 .map_err(std::io::Error::other)?
                 .args(["apply", "--check"])
                 .arg(&patch_path)
@@ -1185,7 +1185,7 @@ fn task_id_from_input_or_context(
 /// The working-tree patch and changed paths an attempt records, read without
 /// running repository-configured diff drivers or filters.
 async fn attempt_diff(workspace: &Path) -> Result<(String, Vec<String>), ToolError> {
-    let review = codewhale_dependencies::Git::REVIEW_DIFF_ARGS;
+    let review = coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS;
     let diff = git_output(
         workspace,
         &[&["diff", "--binary", "--no-color"][..], &review[..]].concat(),
@@ -1209,7 +1209,7 @@ async fn git_output(workspace: &Path, args: &[&str]) -> Result<String, ToolError
     // Reads repository content, so repository-configured filters, fsmonitor
     // and hooks stay off.
     let out = tokio::task::spawn_blocking(move || {
-        codewhale_dependencies::Git::review_command(&cwd)
+        coding_assistant_dependencies::Git::review_command(&cwd)
             .map_err(|e| std::io::Error::other(format!("{e:#}")))?
             .args(&args_owned)
             .output()
@@ -1301,7 +1301,7 @@ mod tests {
     use super::*;
     use crate::tools::spec::ToolSpec;
     #[cfg(unix)]
-    use codewhale_dependencies::ExternalTool as _;
+    use coding_assistant_dependencies::ExternalTool as _;
 
     /// Recording an attempt reads the working-tree patch; repository diff
     /// drivers and clean filters must not run, and the patch stays a patch.
@@ -1327,7 +1327,7 @@ mod tests {
         let textconv = script("textconv.sh", "cat \"$1\"\n");
         let repo = tmp.path();
         let git = |args: &[&str]| {
-            let status = codewhale_dependencies::Git::status(args, repo).expect("git should spawn");
+            let status = coding_assistant_dependencies::Git::status(args, repo).expect("git should spawn");
             assert!(status.success(), "git {args:?} failed");
         };
         git(&["init", "-q"]);
@@ -1873,7 +1873,7 @@ mod tests {
         let workspace = tempfile::tempdir().expect("workspace");
         let manager = noop_task_manager(workspace.path()).await;
         let mut context = ToolContext::new(workspace.path());
-        context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+        context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         context.disallowed_tools = vec!["mcp_secret_*".to_string()];
         context.runtime.task_manager = Some(manager.clone());
 
@@ -1903,8 +1903,8 @@ mod tests {
         let manager = noop_task_manager(workspace.path()).await;
 
         let mut context = ToolContext::new(workspace.path());
-        context.approval_mode = codewhale_execpolicy::ApprovalMode::Auto;
-        context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+        context.approval_mode = coding_assistant_execpolicy::ApprovalMode::Auto;
+        context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         context.runtime.task_manager = Some(manager.clone());
 
         TasksTool::new("tasks")
@@ -1939,13 +1939,13 @@ mod tests {
         let turn = crate::task_manager::ExecutionTask::from(&created).turn_request();
         assert_eq!(turn.permission_posture.as_deref(), Some("auto_review"));
         assert_eq!(turn.auto_approve, None);
-        let policy = codewhale_runtime::runtime_policy::RuntimePolicyProjection::from_request(
+        let policy = coding_assistant_runtime::runtime_policy::RuntimePolicyProjection::from_request(
             turn.mode.as_deref().expect("mode"),
             turn.permission_posture.as_deref(),
             turn.auto_approve,
         )
         .expect("policy");
-        assert_eq!(policy.permission, codewhale_execpolicy::ApprovalMode::Auto);
+        assert_eq!(policy.permission, coding_assistant_execpolicy::ApprovalMode::Auto);
 
         // A workspace outside what the session can reach is refused.
         let outside = TasksTool::new("tasks")
@@ -1965,7 +1965,7 @@ mod tests {
     async fn timed_out_gate_run_kills_the_gate_process_tree() {
         let workspace = tempfile::tempdir().expect("workspace");
         let context = ToolContext::new(workspace.path())
-            .with_shell_policy(codewhale_agent_contract::worker_profile::ShellPolicy::Full);
+            .with_shell_policy(coding_assistant_agent_contract::worker_profile::ShellPolicy::Full);
         let result = TasksTool::new("tasks")
             .execute(
                 json!({
@@ -1987,12 +1987,12 @@ mod tests {
             "{}",
             result.content
         );
-        let child = codewhale_runtime::process_tree::read_pid_file(
+        let child = coding_assistant_runtime::process_tree::read_pid_file(
             &workspace.path().join("gate-child.pid"),
             std::time::Duration::from_secs(5),
         );
         assert!(
-            codewhale_runtime::process_tree::wait_for_pid_exit(
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(
                 child,
                 std::time::Duration::from_secs(5)
             ),
@@ -2005,7 +2005,7 @@ mod tests {
     async fn gate_run_reports_success_only_when_gate_passes() {
         let workspace = tempfile::tempdir().expect("workspace");
         let context = ToolContext::new(workspace.path())
-            .with_shell_policy(codewhale_agent_contract::worker_profile::ShellPolicy::Full);
+            .with_shell_policy(coding_assistant_agent_contract::worker_profile::ShellPolicy::Full);
 
         let failed = TasksTool::new("tasks")
             .execute(
@@ -2064,7 +2064,7 @@ mod tests {
         let tmp = crate::test_support::sandbox_visible_tempdir();
         let written = tmp.path().join("written-by-gate.txt");
         let mut context = ToolContext::new(tmp.path());
-        context.elevated_sandbox_policy = Some(codewhale_sandbox::SandboxPolicy::read_only());
+        context.elevated_sandbox_policy = Some(coding_assistant_sandbox::SandboxPolicy::read_only());
         let command = format!(
             "printf ran; printf x > '{}' 2>/dev/null; true",
             written.display()
@@ -2092,10 +2092,10 @@ mod tests {
     async fn gate_command_does_not_inherit_parent_secret_env() {
         use crate::test_support::{EnvVarGuard, lock_test_env};
         let _env_lock = lock_test_env();
-        let _secret = EnvVarGuard::set("CODEWHALE_TEST_GATE_SECRET", "gate-secret-value");
+        let _secret = EnvVarGuard::set("CODING_ASSISTANT_TEST_GATE_SECRET", "gate-secret-value");
         let tmp = tempfile::tempdir().expect("tempdir");
         let output = build_gate_command(
-            "printf 'secret=%s\\n' \"${CODEWHALE_TEST_GATE_SECRET-unset}\"; printf 'path-ok\\n'",
+            "printf 'secret=%s\\n' \"${CODING_ASSISTANT_TEST_GATE_SECRET-unset}\"; printf 'path-ok\\n'",
             tmp.path(),
             &ToolContext::new(tmp.path()),
             std::time::Duration::from_secs(30),

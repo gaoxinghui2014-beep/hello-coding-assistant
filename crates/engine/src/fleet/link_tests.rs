@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use codewhale_workflow::{
+use coding_assistant_workflow::{
     FleetDocument, NamedFleetError, ReasoningRouterError, ReasoningRouterProfile,
 };
 use tempfile::tempdir;
@@ -121,9 +121,9 @@ fn linked_fleet_directories_are_refused() {
     )
     .unwrap();
     let linked_state = tempdir().unwrap();
-    symlink(state.path(), linked_state.path().join(".codewhale")).unwrap();
+    symlink(state.path(), linked_state.path().join(".coding-assistant")).unwrap();
     let roots = fleet_search_roots(linked_state.path());
-    FleetDocument::load_by_name("workspace/held", &roots).expect_err("a linked .codewhale");
+    FleetDocument::load_by_name("workspace/held", &roots).expect_err("a linked .coding-assistant");
 }
 
 #[test]
@@ -131,12 +131,12 @@ fn plain_files_and_operator_owned_links_still_load() {
     let home = SealedHome::new();
     let ws = tempdir().unwrap();
     fs::create_dir_all(ws.path().join("fleets")).unwrap();
-    fs::create_dir_all(ws.path().join(".codewhale").join("fleets")).unwrap();
+    fs::create_dir_all(ws.path().join(".coding-assistant").join("fleets")).unwrap();
     fs::create_dir_all(ws.path().join("routers")).unwrap();
     fs::write(ws.path().join("fleets").join("root.toml"), legacy("root")).unwrap();
     fs::write(
         ws.path()
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("fleets")
             .join("state.toml"),
         legacy("state"),
@@ -145,14 +145,14 @@ fn plain_files_and_operator_owned_links_still_load() {
     fs::write(ws.path().join("routers").join("luna-low.toml"), ROUTER).unwrap();
     let relocated = tempdir().unwrap();
     fs::write(relocated.path().join("mine.toml"), legacy("mine")).unwrap();
-    fs::create_dir_all(home.codewhale_home()).unwrap();
-    symlink(relocated.path(), home.codewhale_home().join("fleets")).unwrap();
+    fs::create_dir_all(home.coding_assistant_home()).unwrap();
+    symlink(relocated.path(), home.coding_assistant_home().join("fleets")).unwrap();
     let roots = fleet_search_roots(ws.path());
 
     for (name, origin) in [
         ("root", "workspace_root"),
         ("state", "workspace"),
-        ("mine", "codewhale_home"),
+        ("mine", "coding_assistant_home"),
     ] {
         let (document, id) = FleetDocument::load_by_name(name, &roots).expect(name);
         assert_eq!(document.name(), name);
@@ -170,7 +170,7 @@ fn the_fleet_store_refuses_linked_workspace_files_and_directories() {
     let saved = save_fleet(&team(), FleetScope::Workspace, source.path()).expect("save");
 
     let ws = tempdir().unwrap();
-    let fleets = ws.path().join(".codewhale").join("fleets");
+    let fleets = ws.path().join(".coding-assistant").join("fleets");
     fs::create_dir_all(&fleets).unwrap();
     let linked = fleets.join(saved.file_name().expect("file name"));
     symlink(&saved, &linked).unwrap();
@@ -185,10 +185,10 @@ fn the_fleet_store_refuses_linked_workspace_files_and_directories() {
     );
 
     let dir_linked = tempdir().unwrap();
-    fs::create_dir_all(dir_linked.path().join(".codewhale")).unwrap();
+    fs::create_dir_all(dir_linked.path().join(".coding-assistant")).unwrap();
     symlink(
         saved.parent().expect("fleets dir"),
-        dir_linked.path().join(".codewhale").join("fleets"),
+        dir_linked.path().join(".coding-assistant").join("fleets"),
     )
     .unwrap();
     assert!(v2_fleet_candidates("Team", dir_linked.path()).is_empty());

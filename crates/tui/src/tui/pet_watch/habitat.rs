@@ -155,7 +155,7 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let tmp = tempfile::TempDir::new().unwrap();
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
-        let _state = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path());
+        let _state = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path());
         let mut app = crate::tui::test_support::test_app_with_options(
             crate::tui::test_support::test_tui_options("."),
         );

@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use codewhale_sandbox::SandboxPolicy;
-use codewhale_util::files::WorkspaceFile;
+use coding_assistant_sandbox::SandboxPolicy;
+use coding_assistant_util::files::WorkspaceFile;
 
 const APPROVAL_LOG_FILE: &str = "approval_receipts.jsonl";
 const APPROVAL_LOCK_FILE: &str = "approval_receipts.lock";
@@ -28,7 +28,7 @@ pub enum ApprovalOutcome {
 }
 
 // Shared data ownership; persisted approval serialization remains unchanged.
-pub use codewhale_command_contract::facets::ApprovalDecider;
+pub use coding_assistant_command_contract::facets::ApprovalDecider;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "phase", rename_all = "snake_case")]
@@ -580,7 +580,7 @@ impl ApprovalReceiptStore {
     ) -> io::Result<()> {
         let log = self.log_file(session_id, true)?;
         let lock_file = log.sibling(APPROVAL_LOCK_FILE)?.open_update(true, false)?;
-        codewhale_runtime::private_log::restrict_to_owner(&lock_file)?;
+        coding_assistant_runtime::private_log::restrict_to_owner(&lock_file)?;
         let mut lock = fd_lock::RwLock::new(lock_file);
         let _guard = lock.write()?;
         let mut loaded = Self::load_unlocked(&log)?.unwrap_or_default();
@@ -597,7 +597,7 @@ impl ApprovalReceiptStore {
         line.push(b'\n');
         // Approval receipts are owner-only and never written through a link.
         let mut file = log.open_update(true, true)?;
-        codewhale_runtime::private_log::restrict_to_owner(&file)?;
+        coding_assistant_runtime::private_log::restrict_to_owner(&file)?;
         if let Some(tail) = &loaded.torn_tail {
             // Validate the candidate and preserve evidence before touching the
             // live log. Any preservation error leaves the original intact.
@@ -609,7 +609,7 @@ impl ApprovalReceiptStore {
         }
         file.write_all(&line)?;
         file.sync_all()?;
-        codewhale_util::utils::report_directory_sync(
+        coding_assistant_util::utils::report_directory_sync(
             &self.sessions_dir.join(session_id),
             log.sync_parent(),
         );
@@ -780,7 +780,7 @@ mod tests {
             ApprovalOutcome::Cancelled,
             ApprovalOutcome::Unavailable,
             ApprovalOutcome::RetryWithPolicy {
-                policy: codewhale_sandbox::SandboxPolicy::DangerFullAccess,
+                policy: coding_assistant_sandbox::SandboxPolicy::DangerFullAccess,
             },
         ];
 

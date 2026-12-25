@@ -171,7 +171,7 @@ async fn bootstrap_and_retry_mcp_use_the_engine_owned_pool() {
         &config_path,
         // `required` keeps alpha/beta in the eager boot set under lazy boot
         // (#6033) so they carry the connection diagnoses this test checks.
-        r#"{"servers":{"disabled":{"command":"node","disabled":true},"alpha":{"command":"codewhale-mcp-missing-alpha-9f8e7d6c","required":true},"beta":{"command":"codewhale-mcp-missing-beta-9f8e7d6c","required":true}}}"#,
+        r#"{"servers":{"disabled":{"command":"node","disabled":true},"alpha":{"command":"coding-assistant-mcp-missing-alpha-9f8e7d6c","required":true},"beta":{"command":"coding-assistant-mcp-missing-beta-9f8e7d6c","required":true}}}"#,
     )
     .expect("MCP config");
     let engine_config = EngineConfig {
@@ -585,17 +585,17 @@ async fn background_completion_after_a_turn_is_delivered_once_on_the_next_turn()
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
 
-    let _artifact_lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _artifact_lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     struct ArtifactRootReset(Option<PathBuf>);
     impl Drop for ArtifactRootReset {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
     let _artifact_root = ArtifactRootReset(
-        codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         )),
     );
@@ -616,16 +616,16 @@ async fn background_completion_after_a_turn_is_delivered_once_on_the_next_turn()
         .evidence_ref
         .as_deref()
         .expect("completion evidence handle");
-    let evidence_path = codewhale_runtime::artifacts::session_artifact_absolute_path(
+    let evidence_path = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
         &engine.session.id,
-        &codewhale_runtime::artifacts::session_artifact_relative_path(evidence_ref),
+        &coding_assistant_runtime::artifacts::session_artifact_relative_path(evidence_ref),
     )
     .expect("session evidence path");
     let evidence: serde_json::Value = serde_json::from_slice(
         &std::fs::read(evidence_path).expect("read exact completion evidence"),
     )
     .expect("parse completion evidence");
-    assert_eq!(evidence["schema"], "codewhale.shell_completion.evidence.v1");
+    assert_eq!(evidence["schema"], "coding-assistant.shell_completion.evidence.v1");
     assert_eq!(evidence["stdout"]["encoding"], "utf-8");
     assert_eq!(evidence["stdout"]["content"], stdout_body);
     assert_eq!(evidence["stderr"]["encoding"], "utf-8");
@@ -633,7 +633,7 @@ async fn background_completion_after_a_turn_is_delivered_once_on_the_next_turn()
 
     // ...and it is model-visible, marked as untrusted tool data.
     let message = crate::runtime_handoff::shell_completion_runtime_message(&first);
-    let codewhale_models::ContentBlock::Text { text, .. } = &message.content[0] else {
+    let coding_assistant_models::ContentBlock::Text { text, .. } = &message.content[0] else {
         panic!("expected runtime event text");
     };
     assert!(text.contains("background_shell_completion"), "{text}");
@@ -664,19 +664,19 @@ async fn task_shell_wait_suppresses_duplicate_background_shell_completion_event(
     use crate::tools::tasks::TaskShellWaitTool;
     use crate::tools::tool_result_retrieval::RetrieveToolResultTool;
 
-    let _artifact_lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _artifact_lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     struct ArtifactRootReset(Option<PathBuf>);
     impl Drop for ArtifactRootReset {
         fn drop(&mut self) {
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
         }
     }
 
     let tmp = tempdir().expect("tempdir");
     let _artifact_root = ArtifactRootReset(
-        codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
             tmp.path().join("sessions"),
         )),
     );
@@ -759,7 +759,7 @@ async fn task_shell_wait_suppresses_duplicate_background_shell_completion_event(
         .expect("complete background output artifact");
     assert_eq!(
         artifact_id,
-        codewhale_runtime::artifacts::artifact_id_for_tool_call(&large_id)
+        coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&large_id)
     );
     assert_eq!(metadata["artifact_complete"], true);
     assert!(large_waited.content.contains(artifact_id));
@@ -867,10 +867,10 @@ async fn task_shell_wait_suppresses_duplicate_background_shell_completion_event(
     assert_eq!(delivered[0].stdout_tail, "bg-done\n");
     assert_eq!(delivered[0].stdout_len, 8);
     assert!(delivered[0].evidence_ref.is_none());
-    let expected_artifact = codewhale_runtime::artifacts::session_artifact_absolute_path(
+    let expected_artifact = coding_assistant_runtime::artifacts::session_artifact_absolute_path(
         &engine.session.id,
-        &codewhale_runtime::artifacts::session_artifact_relative_path(
-            &codewhale_runtime::artifacts::artifact_id_for_tool_call(&format!(
+        &coding_assistant_runtime::artifacts::session_artifact_relative_path(
+            &coding_assistant_runtime::artifacts::artifact_id_for_tool_call(&format!(
                 "background-shell-completion-{async_id}"
             )),
         ),
@@ -882,7 +882,7 @@ async fn task_shell_wait_suppresses_duplicate_background_shell_completion_event(
     assert!(crate::runtime_handoff::is_internal_runtime_handoff(
         &message
     ));
-    let codewhale_models::ContentBlock::Text { text, .. } = &message.content[0] else {
+    let coding_assistant_models::ContentBlock::Text { text, .. } = &message.content[0] else {
         panic!("expected runtime event text");
     };
     assert!(text.contains("background_shell_completion"), "{text}");
@@ -1451,11 +1451,11 @@ async fn turn_wall_clock_budget_stops_the_turn_before_another_model_request() {
     assert_eq!(cards.len(), 1, "one error card: {cards:?}");
     assert_eq!(
         cards[0].category,
-        codewhale_error_taxonomy::ErrorCategory::Budget
+        coding_assistant_error_taxonomy::ErrorCategory::Budget
     );
     assert_eq!(
         cards[0].severity,
-        codewhale_error_taxonomy::ErrorSeverity::Error
+        coding_assistant_error_taxonomy::ErrorSeverity::Error
     );
     assert!(cards[0].recoverable, "a spent budget must not flip offline");
     assert!(cards[0].message.contains("wall-clock budget exhausted"));

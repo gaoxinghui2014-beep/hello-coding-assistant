@@ -1,7 +1,7 @@
 //! Remote / cloud attach surface for native clients (APPS-50).
 //!
-//! A "target" is a Codewhale runtime a client talks to. This server is always
-//! the local target; remote targets are other `codewhale serve --http`
+//! A "target" is a Coding Assistant runtime a client talks to. This server is always
+//! the local target; remote targets are other `coding-assistant serve --http`
 //! endpoints, and the *client* owns that registry — a runtime never persists
 //! peer endpoints, relays sessions, or mints a second process owner. SSH
 //! workspaces and hosted cloud computers are control-plane features, so those
@@ -31,7 +31,7 @@ use super::{ApiError, RuntimeApiState};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 const PROBE_MAX_BYTES: usize = 64 * 1024;
-const CONTROL_PLANE_OWNER: &str = "codewhale-control-plane";
+const CONTROL_PLANE_OWNER: &str = "coding-assistant-control-plane";
 
 fn self_target(state: &RuntimeApiState) -> Value {
     json!({
@@ -40,8 +40,8 @@ fn self_target(state: &RuntimeApiState) -> Value {
         "current": true,
         "endpoint": format!("http://{}:{}", display_host(&state.bind_host), state.bind_port),
         "auth_required": state.auth_required,
-        "service": "codewhale-runtime-api",
-        "codewhale_version": env!("CARGO_PKG_VERSION"),
+        "service": "coding-assistant-runtime-api",
+        "coding_assistant_version": env!("CARGO_PKG_VERSION"),
         "state": "ready",
     })
 }
@@ -59,7 +59,7 @@ fn unsupported_surface(feature: &str) -> Value {
         "supported": false,
         "owner": CONTROL_PLANE_OWNER,
         "reason": format!(
-            "{feature} is owned by the Codewhale control plane (managed apps); this runtime does not broker it"
+            "{feature} is owned by the Coding Assistant control plane (managed apps); this runtime does not broker it"
         ),
     })
 }
@@ -123,7 +123,7 @@ pub(super) struct RemoteConnectRequest {
 }
 
 fn is_blocked_remote_probe_ip(ip: &IpAddr) -> bool {
-    if codewhale_net::guard::is_cloud_metadata_ip(ip) {
+    if coding_assistant_net::guard::is_cloud_metadata_ip(ip) {
         return true;
     }
     match ip {
@@ -136,7 +136,7 @@ fn is_blocked_remote_probe_ip(ip: &IpAddr) -> bool {
                 || v4.is_broadcast()
         }
         IpAddr::V6(v6) => {
-            if codewhale_net::guard::embedded_ipv4_addrs(*v6)
+            if coding_assistant_net::guard::embedded_ipv4_addrs(*v6)
                 .iter()
                 .any(|v4| is_blocked_remote_probe_ip(&IpAddr::V4(*v4)))
             {
@@ -256,7 +256,7 @@ pub(super) async fn remote_connect(
     };
     let probe_url = format!("{origin}/v1/runtime/info");
 
-    let mut builder = codewhale_net::guard::guarded_reqwest_client_builder()
+    let mut builder = coding_assistant_net::guard::guarded_reqwest_client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(PROBE_TIMEOUT);
     if let Some((pin_host, pin_ip)) = dns_pin {
@@ -300,16 +300,16 @@ pub(super) async fn remote_connect(
                 "ok": false,
                 "endpoint": origin,
                 "status": status.as_u16(),
-                "reason": "not a Codewhale runtime",
+                "reason": "not a Coding Assistant runtime",
             })));
         }
     };
-    if body.get("service").and_then(Value::as_str) != Some("codewhale-runtime-api") {
+    if body.get("service").and_then(Value::as_str) != Some("coding-assistant-runtime-api") {
         return Ok(Json(json!({
             "ok": false,
             "endpoint": origin,
             "status": status.as_u16(),
-            "reason": "not a Codewhale runtime",
+            "reason": "not a Coding Assistant runtime",
         })));
     }
     Ok(Json(json!({
@@ -318,9 +318,9 @@ pub(super) async fn remote_connect(
         "remote": {
             "kind": "remote",
             "endpoint": origin,
-            "service": "codewhale-runtime-api",
+            "service": "coding-assistant-runtime-api",
             "runtime_api_version": body.get("runtime_api_version").cloned().unwrap_or(Value::Null),
-            "codewhale_version": body.get("codewhale_version").cloned().unwrap_or(Value::Null),
+            "coding_assistant_version": body.get("coding_assistant_version").cloned().unwrap_or(Value::Null),
             "auth_required": body.get("auth_required").cloned().unwrap_or(Value::Null),
             "bind_host": body.get("bind_host").cloned().unwrap_or(Value::Null),
             "port": body.get("port").cloned().unwrap_or(Value::Null),
@@ -337,7 +337,7 @@ pub(super) async fn ssh_status(State(_state): State<RuntimeApiState>) -> Json<Va
 
 pub(super) async fn ssh_connect(State(_state): State<RuntimeApiState>) -> ApiError {
     ApiError::not_implemented(
-        "SSH remote workspaces are owned by the Codewhale control plane; this runtime does not open SSH transports",
+        "SSH remote workspaces are owned by the Coding Assistant control plane; this runtime does not open SSH transports",
     )
 }
 
@@ -347,14 +347,14 @@ pub(super) async fn cloud_status(State(_state): State<RuntimeApiState>) -> Json<
 
 pub(super) async fn cloud_attach(State(_state): State<RuntimeApiState>) -> ApiError {
     ApiError::not_implemented(
-        "hosted cloud computers are owned by the Codewhale control plane; this runtime does not provision them",
+        "hosted cloud computers are owned by the Coding Assistant control plane; this runtime does not provision them",
     )
 }
 
 pub(super) async fn tailnet_inventory(
     State(_state): State<RuntimeApiState>,
 ) -> Result<Json<Value>, ApiError> {
-    let result = tokio::task::spawn_blocking(codewhale_engine::fleet::tailnet::inventory)
+    let result = tokio::task::spawn_blocking(coding_assistant_engine::fleet::tailnet::inventory)
         .await
         .map_err(|error| ApiError::internal(format!("Tailnet inventory task failed: {error}")))?;
     Ok(Json(match result {
@@ -367,14 +367,14 @@ pub(super) async fn tailnet_inventory(
 
 pub(super) async fn placement_preview(
     State(_state): State<RuntimeApiState>,
-    Json(mut document): Json<codewhale_engine::fleet::task_spec::FleetTaskSpecDocument>,
+    Json(mut document): Json<coding_assistant_engine::fleet::task_spec::FleetTaskSpecDocument>,
 ) -> Result<Json<Value>, ApiError> {
     if document.tasks.len() > 64 {
         return Err(ApiError::bad_request(
             "Placement previews support up to 64 tasks",
         ));
     }
-    codewhale_engine::fleet::task_spec::validate_task_spec_document(&document)
+    coding_assistant_engine::fleet::task_spec::validate_task_spec_document(&document)
         .map_err(|error| ApiError::bad_request(error.to_string()))?;
     if document.workers.is_empty() {
         document.workers.push(serde_json::from_value(json!({
@@ -386,7 +386,7 @@ pub(super) async fn placement_preview(
         .tasks
         .iter()
         .map(|task| {
-            codewhale_engine::fleet::placement::decide(task, &document.workers, &unavailable)
+            coding_assistant_engine::fleet::placement::decide(task, &document.workers, &unavailable)
         })
         .collect();
     Ok(Json(

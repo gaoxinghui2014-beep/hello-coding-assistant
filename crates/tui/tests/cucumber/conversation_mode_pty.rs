@@ -19,21 +19,21 @@ fn print_frame(label: &str, tui: &mut Harness) {
 #[test]
 fn shipped_binary_lists_creator_disabled_and_refuses_new_creator_with_the_reason() {
     let workspace = make_sealed_workspace().expect("sealed workspace");
-    std::fs::write(workspace.home().join(".codewhale/.onboarded"), "").unwrap();
+    std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "").unwrap();
     std::fs::write(
-        workspace.home().join(".codewhale/config.toml"),
-        "[notifications]\nmethod = \"off\"\ncompletion_sound = \"off\"\n\n[extension_host]\nruntime = \"node\"\nnode = \"/nonexistent/codewhale-no-node\"\n",
+        workspace.home().join(".coding-assistant/config.toml"),
+        "[notifications]\nmethod = \"off\"\ncompletion_sound = \"off\"\n\n[extension_host]\nruntime = \"node\"\nnode = \"/nonexistent/coding-assistant-no-node\"\n",
     )
     .unwrap();
     workspace.trust_workspace().unwrap();
-    let mut tui = Harness::builder(Harness::codewhale_binary())
+    let mut tui = Harness::builder(Harness::coding_assistant_binary())
         .cwd(workspace.workspace())
         .clear_env()
         .seal_home(workspace.home())
         .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
-        .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-        .env("CODEWHALE_NO_UPDATE_CHECK", "1")
-        .env("CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE", "1")
+        .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+        .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
+        .env("CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE", "1")
         .env("NO_ANIMATIONS", "1")
         .env("RUST_LOG", "warn")
         .args([

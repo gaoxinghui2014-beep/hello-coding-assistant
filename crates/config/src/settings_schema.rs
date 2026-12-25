@@ -333,7 +333,7 @@ const COST_CURRENCY: &[SettingOption] = &[
 /// The canonical `ReasoningEffort::as_setting` spellings, in the order
 /// `auto, off, minimal, low, medium, high, xhigh, ultra, max`.
 ///
-/// This is the same vocabulary `codewhale_tui::reasoning_preference::
+/// This is the same vocabulary `coding_assistant_tui::reasoning_preference::
 /// ReasoningEffort::parse_strict` accepts (`/effort`), so the settings schema
 /// and the command cannot drift. Labels stay empty: an undeclared label means
 /// "show the raw value", and a capitalized literal would also have to be

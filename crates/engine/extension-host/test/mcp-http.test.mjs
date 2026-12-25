@@ -8,7 +8,7 @@ import { createMcpModule } from '../dist/builtin/mcp.mjs'
 import { validateMessage } from '../dist/protocol.mjs'
 
 const owner = { plugin_id: 'host:mcp', generation: 1, owner_token: 'builtin-test-token' }
-const initParams = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'codewhale-tui', version: '0.10.1' } }
+const initParams = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'coding-assistant-tui', version: '0.10.1' } }
 const metadata = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': initParams.clientInfo, 'io.modelcontextprotocol/clientCapabilities': {} }
 class FakeFetchProxy {
   session = randomUUID()

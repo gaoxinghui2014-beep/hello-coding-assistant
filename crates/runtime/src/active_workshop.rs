@@ -1,6 +1,6 @@
 use std::sync::{Mutex, OnceLock};
 
-use codewhale_config::WorkshopConfig;
+use coding_assistant_config::WorkshopConfig;
 
 static ACTIVE_WORKSHOP: OnceLock<Mutex<WorkshopConfig>> = OnceLock::new();
 
@@ -42,7 +42,7 @@ impl Drop for ActiveWorkshopTestGuard {
 /// environment through `test_support::with_test_env_lock`. A test that sealed
 /// the environment first and then reaches `install_active` through the very
 /// same `reload_config` takes the two locks in the opposite order, and the
-/// pair wedges the whole binary: `cargo test -p codewhale-tui --lib config`
+/// pair wedges the whole binary: `cargo test -p coding-assistant-tui --lib config`
 /// never returned, with dozens of unrelated tests queued on the barrier.
 /// Acquiring the barrier here, before the gate, makes that inversion
 /// impossible for every caller at once — the same shape as

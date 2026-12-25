@@ -1,8 +1,8 @@
 //! Actual CLI consumers share the pinned speech adapter with ToolSpecs.
-use codewhale_engine::extension_host::TestManagerGuard;
-use codewhale_engine::extension_host::test_support::node_for_tests;
-use codewhale_engine::tools::speech::test_support::{config, manager, provider};
-use codewhale_plugins::activation::TestPolicyGuard;
+use coding_assistant_engine::extension_host::TestManagerGuard;
+use coding_assistant_engine::extension_host::test_support::node_for_tests;
+use coding_assistant_engine::tools::speech::test_support::{config, manager, provider};
+use coding_assistant_plugins::activation::TestPolicyGuard;
 use std::sync::Arc;
 use wiremock::MockServer;
 
@@ -19,7 +19,7 @@ async fn real_cli_speech_and_tts_alias_share_host_plan_and_write_same_audio() {
     let _manager = TestManagerGuard::install(Arc::clone(&manager));
     let server = MockServer::start().await;
     provider(&server, 2).await;
-    let parsed = crate::Cli::try_parse_from(["codewhale", "tts", "hello"]).unwrap();
+    let parsed = crate::Cli::try_parse_from(["coding-assistant", "tts", "hello"]).unwrap();
     assert!(matches!(parsed.command, Some(crate::Commands::Speech(_))));
     let args = || crate::SpeechArgs {
         text: "hello".into(),

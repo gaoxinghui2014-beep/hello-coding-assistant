@@ -1,7 +1,7 @@
 //! One-shot model drafting for Fleet agent profiles (`/fleet setup` → `m`).
 //!
 //! Generalizes the constitution drafting contract (see `model_draft.rs`) to
-//! the `.codewhale/agents/<id>.toml` profile surface:
+//! the `.coding-assistant/agents/<id>.toml` profile surface:
 //!
 //! - **Minimal payload out.** The request carries exactly the two wizard
 //!   answers (role, target model), the UI language tag, and an optional
@@ -23,11 +23,11 @@
 
 use std::path::Path;
 
-use codewhale_engine::fleet::profile::{FleetProfileDraft, UntrustedProfileParse};
-use codewhale_engine::llm_client::LlmClient;
-use codewhale_localization::Locale;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
+use coding_assistant_engine::fleet::profile::{FleetProfileDraft, UntrustedProfileParse};
+use coding_assistant_engine::llm_client::LlmClient;
+use coding_assistant_localization::Locale;
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Message, MessageRequest, SystemPrompt};
 
 /// Output budget for the one-shot profile draft. Profiles are small; this is
 /// a real ceiling on a misbehaving provider, not a target.
@@ -76,7 +76,7 @@ fn sanitize_branch_name(branch: &str) -> String {
 
 /// Run a git query in `workspace` and return trimmed stdout on success.
 fn git_stdout(workspace: &Path, args: &[&str]) -> Option<String> {
-    let output = codewhale_dependencies::Git::workspace_command(workspace)
+    let output = coding_assistant_dependencies::Git::workspace_command(workspace)
         .ok()?
         .args(args)
         .output()
@@ -161,7 +161,7 @@ pub(crate) fn workspace_fingerprint(workspace: &Path) -> String {
 /// pin the guardrails.
 fn profile_drafting_system_prompt() -> String {
     concat!(
-        "You are helping a Codewhale user draft a Fleet agent profile: a small, ",
+        "You are helping a Coding Assistant user draft a Fleet agent profile: a small, ",
         "durable description of one worker role their agent Fleet can spawn.\n\n",
         "Return ONLY one JSON object — no markdown fences, no commentary — with these ",
         "fields (include \"model\" only when a specific target model is given below; ",
@@ -276,10 +276,10 @@ pub(crate) async fn draft_fleet_profile_with_model<C: LlmClient>(
         .create_message(request)
         .await
         .map_err(|err| format!("request failed: {err:#}"))?;
-    if codewhale_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
+    if coding_assistant_models::is_incomplete_stop_reason(response.stop_reason.as_deref()) {
         return Err(format!(
             "the draft reply was incomplete (provider stop reason `{}`)",
-            codewhale_models::stop_reason_detail(response.stop_reason.as_deref())
+            coding_assistant_models::stop_reason_detail(response.stop_reason.as_deref())
         ));
     }
     let text = profile_draft_response_text(&response.content);
@@ -295,8 +295,8 @@ pub(crate) async fn draft_fleet_profile_with_model<C: LlmClient>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::llm_client::mock::MockLlmClient;
-    use codewhale_models::{MessageResponse, Usage};
+    use coding_assistant_engine::llm_client::mock::MockLlmClient;
+    use coding_assistant_models::{MessageResponse, Usage};
 
     fn text_response(text: &str) -> MessageResponse {
         MessageResponse {

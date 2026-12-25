@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/READ_MEDIA.md](zh_hans/READ_MEDIA.md)
 
-`read_media` is a safe, first-class image reading and preprocessing tool for Codewhale. It allows vision-capable coding models to inspect visual assets (diagrams, UI mockups, screenshots, rendered graphs) with strict security, memory bounds, and privacy guards.
+`read_media` is a safe, first-class image reading and preprocessing tool for Coding Assistant. It allows vision-capable coding models to inspect visual assets (diagrams, UI mockups, screenshots, rendered graphs) with strict security, memory bounds, and privacy guards.
 
 ---
 
@@ -31,7 +31,7 @@
   receives a downsampled palette.
   It is skipped in ASCII-safe mode, and it costs no rows while the decode is
   still running.
-- Temporary macOS `NSIRD_screencaptureui` paths are copied into Codewhale's
+- Temporary macOS `NSIRD_screencaptureui` paths are copied into Coding Assistant's
   stable attachment store when ingested.
 - Ask the agent to inspect the screenshot. The image is sent only as part of
   that explicit turn action; merely having a screenshot path or artifact does
@@ -40,7 +40,7 @@
 ### Pasted image storage
 
 A pasted clipboard image is saved as `clipboard-<number>.png` under
-`~/.codewhale/clipboard-images/` (or `<workspace>/clipboard-images/` when no
+`~/.coding-assistant/clipboard-images/` (or `<workspace>/clipboard-images/` when no
 home directory is available), and the attachment names that absolute path.
 The image bytes enter the request when the message is built, so a later
 missing file never fails a resume; editing and resending an old message
@@ -49,21 +49,21 @@ reattaches from the path and reports a missing image instead of sending it.
 Nothing deletes these files on its own. To reclaim space:
 
 ```sh
-codewhale sessions prune-images                 # report only
-codewhale sessions prune-images --apply         # delete what the report lists
-codewhale sessions prune-images --older-than-days 30
+coding-assistant sessions prune-images                 # report only
+coding-assistant sessions prune-images --apply         # delete what the report lists
+coding-assistant sessions prune-images --older-than-days 30
 ```
 
-The command lists only images that no file under the Codewhale state
+The command lists only images that no file under the Coding Assistant state
 directory, the sessions directory or the Runtime task store still names
 (saved sessions, checkpoints, archives, Runtime threads, the composer stash
 and history) and that are older than the grace window (7 days by default),
 so a draft or a running turn keeps its picture. If any file there cannot be
 read, it reports what it found and deletes nothing. A file another process
 still holds open (common on Windows) is reported and skipped. Close open
-Codewhale sessions before `--apply`.
+Coding Assistant sessions before `--apply`.
 
-### How `Ctrl+V` reaches Codewhale
+### How `Ctrl+V` reaches Coding Assistant
 
 Most terminals own the paste chord, and Windows Terminal turns `Ctrl+V` into a
 paste of the clipboard's *text*. When the clipboard holds only a picture there
@@ -71,12 +71,12 @@ is no text — but Windows Terminal still sends an **empty** bracketed paste.
 That is deliberate (`// LOAD BEARING: Send an empty bracketed paste even if the
 clipboard was empty` in its paste handler): it is how an application learns
 that the person pasted even when the clipboard carried nothing the terminal
-could read. Codewhale treats an empty paste as "ask the clipboard yourself"
+could read. Coding Assistant treats an empty paste as "ask the clipboard yourself"
 and attaches the picture.
 
 If a paste does nothing at all:
 
-- The terminal may not honor bracketed paste. Codewhale enables it at startup,
+- The terminal may not honor bracketed paste. Coding Assistant enables it at startup,
   but a terminal that ignores the request never sends the event.
 - In an SSH session with no forwarded graphical display the remote host cannot
   read your clipboard; paste stays terminal-owned and delivers text only.
@@ -130,7 +130,7 @@ always_load = ["read_media"]
 
 ### 4.1. Workspace Boundary and Credential Protection
 - **Workspace Containment:** Paths must resolve within the workspace or user-approved trusted external paths (`/trust`). Symlink escapes outside trusted roots are rejected.
-- **Credential Protection:** Codewhale configuration (`config.toml`, `.codewhale/`, `.deepseek/`, secrets directory) cannot be read via `read_media` and will fail with `PermissionDenied`.
+- **Credential Protection:** Coding Assistant configuration (`config.toml`, `.coding-assistant/`, `.deepseek/`, secrets directory) cannot be read via `read_media` and will fail with `PermissionDenied`.
 
 ### 4.2. Decompression-Bomb and Memory Limits
 - **Source Byte Limit:** Maximum source file size before decoding is **20 MiB** (`MAX_SOURCE_IMAGE_BYTES`). Oversized files are rejected before allocation.

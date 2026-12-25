@@ -5,7 +5,7 @@
   "description": "Test fixture: a slow cancellable tool with an async disposer.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

@@ -14,15 +14,15 @@ fn offline_queue_late_unbracketed_submit_keeps_composer_and_commands_responsive(
     for (rows, cols) in [(24, 80), (32, 100)] {
         for delay_ms in [150, 250, 400] {
             let workspace = make_sealed_workspace().expect("sealed workspace");
-            std::fs::write(workspace.home().join(".codewhale/.onboarded"), "")
+            std::fs::write(workspace.home().join(".coding-assistant/.onboarded"), "")
                 .expect("onboarded marker");
             workspace.trust_workspace().expect("trust workspace");
-            let mut tui = Harness::builder(Harness::codewhale_binary())
+            let mut tui = Harness::builder(Harness::coding_assistant_binary())
                 .cwd(workspace.workspace())
                 .clear_env()
                 .seal_home(workspace.home())
-                .env("CODEWHALE_DISABLE_MODELS_DEV_FETCH", "1")
-                .env("CODEWHALE_NO_UPDATE_CHECK", "1")
+                .env("CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH", "1")
+                .env("CODING_ASSISTANT_NO_UPDATE_CHECK", "1")
                 .env("NO_ANIMATIONS", "1")
                 .args([
                     "--workspace",

@@ -1,18 +1,18 @@
 use super::*;
 use crate::tui::color_compat::ColorCompatBackend;
-use codewhale_ratatui::ocean::ocean_semantic_surfaces;
+use coding_assistant_ratatui::ocean::ocean_semantic_surfaces;
 use ratatui::{
     style::{Modifier, Style},
     text::{Line, Span},
 };
 
-fn caps(depth: codewhale_palette::ColorDepth) -> codewhale_ratatui::Caps {
-    ColorCompatBackend::new(std::io::sink(), depth, codewhale_palette::PaletteMode::Dark)
+fn caps(depth: coding_assistant_palette::ColorDepth) -> coding_assistant_ratatui::Caps {
+    ColorCompatBackend::new(std::io::sink(), depth, coding_assistant_palette::PaletteMode::Dark)
         .native_ocean_caps()
 }
 fn column(area: Rect, phase: ShellPhase, elapsed: u128) -> OceanColumn {
     OceanColumn::new(
-        OceanRamp::for_theme(&codewhale_palette::UNDERWATER_UI_THEME).unwrap(),
+        OceanRamp::for_theme(&coding_assistant_palette::UNDERWATER_UI_THEME).unwrap(),
         area,
         elapsed,
         None,
@@ -21,24 +21,24 @@ fn column(area: Rect, phase: ShellPhase, elapsed: u128) -> OceanColumn {
         750,
         30,
     )
-    .with_paint_caps(Some(caps(codewhale_palette::ColorDepth::TrueColor)))
+    .with_paint_caps(Some(caps(coding_assistant_palette::ColorDepth::TrueColor)))
 }
 fn ordinary(area: Rect) -> Buffer {
     let mut buf = Buffer::empty(area);
     for cell in &mut buf.content {
-        cell.set_bg(codewhale_palette::UNDERWATER_UI_THEME.surface_bg)
+        cell.set_bg(coding_assistant_palette::UNDERWATER_UI_THEME.surface_bg)
             .set_fg(Color::Rgb(255, 255, 255));
     }
     buf
 }
 #[test]
 fn guarded_ocean_backend_depth_is_forwarded_and_explicit_pane_supplies_ground_evidence() {
-    use codewhale_ratatui::{color::ColorDepth as Depth, detect::Appearance};
+    use coding_assistant_ratatui::{color::ColorDepth as Depth, detect::Appearance};
     for (host, native) in [
-        (codewhale_palette::ColorDepth::TrueColor, Depth::TrueColor),
-        (codewhale_palette::ColorDepth::Ansi256, Depth::Ansi256),
-        (codewhale_palette::ColorDepth::Ansi16, Depth::Ansi16),
-        (codewhale_palette::ColorDepth::Monochrome, Depth::Monochrome),
+        (coding_assistant_palette::ColorDepth::TrueColor, Depth::TrueColor),
+        (coding_assistant_palette::ColorDepth::Ansi256, Depth::Ansi256),
+        (coding_assistant_palette::ColorDepth::Ansi16, Depth::Ansi16),
+        (coding_assistant_palette::ColorDepth::Monochrome, Depth::Monochrome),
     ] {
         let reported = caps(host);
         assert_eq!(reported.depth, native);
@@ -54,8 +54,8 @@ fn guarded_ocean_backend_depth_is_forwarded_and_explicit_pane_supplies_ground_ev
         column.paint_matching_native(
             area,
             &mut buf,
-            codewhale_palette::UNDERWATER_UI_THEME.surface_bg,
-            &codewhale_palette::UNDERWATER_UI_THEME,
+            coding_assistant_palette::UNDERWATER_UI_THEME.surface_bg,
+            &coding_assistant_palette::UNDERWATER_UI_THEME,
             &[],
         );
         if native == Depth::TrueColor {
@@ -77,7 +77,7 @@ fn guarded_ocean_backend_depth_is_forwarded_and_explicit_pane_supplies_ground_ev
             area,
             &mut buf,
             ground,
-            &codewhale_palette::UNDERWATER_UI_THEME,
+            &coding_assistant_palette::UNDERWATER_UI_THEME,
             &[],
         );
         assert_eq!(
@@ -88,7 +88,7 @@ fn guarded_ocean_backend_depth_is_forwarded_and_explicit_pane_supplies_ground_ev
 }
 #[test]
 fn guarded_ocean_semantic_alias_reverse_unknown_ink_and_style_facts_survive_final_shell_pass() {
-    let theme = codewhale_palette::UNDERWATER_UI_THEME;
+    let theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     let area = Rect::new(7, 5, 20, 4);
     let col = column(area, ShellPhase::Idle, 0);
     let rows = vec![Line::from(vec![
@@ -103,7 +103,7 @@ fn guarded_ocean_semantic_alias_reverse_unknown_ink_and_style_facts_survive_fina
     let protected = ocean_semantic_surfaces(
         &rows,
         area,
-        codewhale_tui_kit::ui_text::grapheme_display_width,
+        coding_assistant_tui_kit::ui_text::grapheme_display_width,
     );
     assert_eq!(protected, vec![Rect::new(13, 5, 8, 1)]);
     let mut buf = ordinary(area);
@@ -137,7 +137,7 @@ fn guarded_ocean_semantic_alias_reverse_unknown_ink_and_style_facts_survive_fina
 }
 #[test]
 fn guarded_ocean_uses_backend_projected_custom_ink_and_live_supporting_floor() {
-    let mut theme = codewhale_palette::UNDERWATER_UI_THEME;
+    let mut theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     theme.text_body = Color::Rgb(255, 255, 255);
     theme.border = Color::Rgb(111, 149, 181);
     let area = Rect::new(7, 5, 8, 4);
@@ -145,7 +145,7 @@ fn guarded_ocean_uses_backend_projected_custom_ink_and_live_supporting_floor() {
     let mut buf = ordinary(area);
     buf[(7, 5)]
         .set_symbol("x")
-        .set_fg(codewhale_palette::TEXT_BODY);
+        .set_fg(coding_assistant_palette::TEXT_BODY);
     buf[(8, 5)]
         .set_symbol("|")
         .set_fg(theme.border)
@@ -155,12 +155,12 @@ fn guarded_ocean_uses_backend_projected_custom_ink_and_live_supporting_floor() {
     let projected = crate::tui::color_compat::project_ocean_ink(
         &buf[(7, 5)],
         col.color_at_y(5),
-        caps(codewhale_palette::ColorDepth::TrueColor).depth,
+        caps(coding_assistant_palette::ColorDepth::TrueColor).depth,
         &theme,
     );
     // Underwater retains its body token; custom supporting ink still follows
     // the live theme and the backend's contrast projection.
-    assert_eq!(projected, codewhale_palette::TEXT_BODY);
+    assert_eq!(projected, coding_assistant_palette::TEXT_BODY);
     col.paint_matching_native(area, &mut buf, theme.surface_bg, &theme, &[]);
     assert_eq!(buf[(7, 5)].bg, col.color_at_y(5));
     assert_eq!(
@@ -181,8 +181,8 @@ fn guarded_ocean_clip_cannot_modify_cells_outside_the_request() {
     col.paint_matching_native(
         requested,
         &mut buf,
-        codewhale_palette::UNDERWATER_UI_THEME.surface_bg,
-        &codewhale_palette::UNDERWATER_UI_THEME,
+        coding_assistant_palette::UNDERWATER_UI_THEME.surface_bg,
+        &coding_assistant_palette::UNDERWATER_UI_THEME,
         &[],
     );
     for y in area.y..area.bottom() {
@@ -196,7 +196,7 @@ fn guarded_ocean_clip_cannot_modify_cells_outside_the_request() {
 
 #[test]
 fn guarded_ocean_volumetric_caustics_shimmer_open_water_and_preserve_text() {
-    let theme = codewhale_palette::UNDERWATER_UI_THEME;
+    let theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     let area = Rect::new(0, 0, 60, 16);
     let mut animated_buf = ordinary(area);
     animated_buf[(4, 2)].set_symbol("A").set_fg(theme.text_body);
@@ -222,7 +222,7 @@ fn guarded_ocean_volumetric_caustics_shimmer_open_water_and_preserve_text() {
         0,
         30,
     )
-    .with_paint_caps(Some(caps(codewhale_palette::ColorDepth::TrueColor)));
+    .with_paint_caps(Some(caps(coding_assistant_palette::ColorDepth::TrueColor)));
     still.paint_matching_native(area, &mut still_buf, theme.surface_bg, &theme, &protected);
 
     let shimmered = (0..8)
@@ -242,7 +242,7 @@ fn guarded_ocean_volumetric_caustics_shimmer_open_water_and_preserve_text() {
 #[test]
 fn launch_light_reaches_shell_bands_at_both_color_depths_and_keeps_foreground() {
     let area = Rect::new(7, 5, 102, 40);
-    let theme = codewhale_palette::UNDERWATER_UI_THEME;
+    let theme = coding_assistant_palette::UNDERWATER_UI_THEME;
     let reserved = Rect::new(45, 20, 24, 3);
     let mut source = ordinary(area);
     source[(46, 15)].set_char('A').set_fg(theme.text_body);
@@ -250,10 +250,10 @@ fn launch_light_reaches_shell_bands_at_both_color_depths_and_keeps_foreground() 
         .set_char('B')
         .modifier
         .insert(Modifier::REVERSED);
-    let dark = codewhale_ratatui::color::relative_luminance;
+    let dark = coding_assistant_ratatui::color::relative_luminance;
     for depth in [
-        codewhale_palette::ColorDepth::TrueColor,
-        codewhale_palette::ColorDepth::Ansi256,
+        coding_assistant_palette::ColorDepth::TrueColor,
+        coding_assistant_palette::ColorDepth::Ansi256,
     ] {
         let draw = |elapsed, clips: &[Rect]| {
             let mut buf = source.clone();

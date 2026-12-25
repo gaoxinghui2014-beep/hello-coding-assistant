@@ -2,13 +2,13 @@
 
 use std::fmt::Write;
 
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandSkillGroupContext, CommandSkillsContext, RemoteRegistryOutcome, SkillActivationError,
     SkillActivationOutcome, SkillBundledTier, SkillEntry, SkillMutationOutcome,
     SkillMutationReceipt, SkillSourceKind, SkillSyncEntry, SkillSyncOutcome, SkillTargetScope,
 };
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 use crate::tui::app::AppAction;
@@ -46,7 +46,7 @@ fn skill_source_label(source: &SkillSourceKind) -> String {
 fn needs_approval_message(host: &str) -> String {
     format!(
         "Network policy requires approval for {host}.\n\
-         Add it to your allow list with `/network allow {host}` (or set [network].default = \"allow\" in ~/.codewhale/config.toml), then retry."
+         Add it to your allow list with `/network allow {host}` (or set [network].default = \"allow\" in ~/.coding-assistant/config.toml), then retry."
     )
 }
 
@@ -54,7 +54,7 @@ fn needs_approval_message(host: &str) -> String {
 fn network_denied_message(host: &str) -> String {
     format!(
         "Network policy denied access to {host}.\n\
-         Remove the deny entry from ~/.codewhale/config.toml under [network] or contact your administrator."
+         Remove the deny entry from ~/.coding-assistant/config.toml under [network] or contact your administrator."
     )
 }
 
@@ -137,7 +137,7 @@ impl RegisterCommand<CommandResult> for SkillsCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP,
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP,
             handler: skills_contextual,
         }
     }
@@ -518,8 +518,8 @@ impl RegisterCommand<CommandResult> for SkillCmd {
 
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SKILL_GROUP
-                .union(codewhale_command_contract::handler::CommandCapabilities::SKILLS),
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SKILL_GROUP
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::SKILLS),
             handler: skill_contextual,
         }
     }
@@ -756,7 +756,7 @@ fn trust_skill(group: &mut dyn CommandSkillGroupContext, args: &str) -> CommandR
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::facets::{
+    use coding_assistant_command_contract::facets::{
         CommandApprovalState, RemoteRegistryOutcome, RemoteSkillEntry, ReviewOutcome,
         SkillActivationError, SkillActivationOutcome, SkillRecommendation, SkillRegistryProjection,
         SkillSourceKind, SnapshotEntry,
@@ -819,10 +819,10 @@ mod tests {
             Self {
                 projection: SkillRegistryProjection {
                     workspace: "/ws".to_string(),
-                    skills_dir: "/ws/.codewhale/skills".to_string(),
+                    skills_dir: "/ws/.coding-assistant/skills".to_string(),
                     mode_label: "compatible".to_string(),
                     bundled_status: vec![],
-                    dirs: vec!["/ws/.codewhale/skills".to_string()],
+                    dirs: vec!["/ws/.coding-assistant/skills".to_string()],
                     entries,
                     warnings: vec![],
                     total,
@@ -834,22 +834,22 @@ mod tests {
                 activated: None,
                 install: Ok(SkillMutationReceipt {
                     name: "demo".to_string(),
-                    safe_target_path: "/ws/.codewhale/skills/demo".to_string(),
+                    safe_target_path: "/ws/.coding-assistant/skills/demo".to_string(),
                     outcome: SkillMutationOutcome::Installed,
                 }),
                 update: Ok(SkillMutationReceipt {
                     name: "demo".to_string(),
-                    safe_target_path: "/ws/.codewhale/skills/demo".to_string(),
+                    safe_target_path: "/ws/.coding-assistant/skills/demo".to_string(),
                     outcome: SkillMutationOutcome::Updated,
                 }),
                 uninstall: Ok(SkillMutationReceipt {
                     name: "demo".to_string(),
-                    safe_target_path: "/ws/.codewhale/skills/demo".to_string(),
+                    safe_target_path: "/ws/.coding-assistant/skills/demo".to_string(),
                     outcome: SkillMutationOutcome::Removed,
                 }),
                 trust: Ok(SkillMutationReceipt {
                     name: "demo".to_string(),
-                    safe_target_path: "/ws/.codewhale/skills/demo".to_string(),
+                    safe_target_path: "/ws/.coding-assistant/skills/demo".to_string(),
                     outcome: SkillMutationOutcome::Trusted,
                 }),
                 remote: Ok(RemoteRegistryOutcome::Loaded {
@@ -957,7 +957,7 @@ mod tests {
             name: "demo".to_string(),
             description: "Demo skill".to_string(),
             source: SkillSourceKind::Native,
-            path: Some("/ws/.codewhale/skills/demo".to_string()),
+            path: Some("/ws/.coding-assistant/skills/demo".to_string()),
             bundled_tier: None,
         }
     }
@@ -998,10 +998,10 @@ mod tests {
         let result = list_skills(&mut group, Some(""));
         let msg = result.message.expect("expected message");
         assert!(
-            msg.starts_with("No skills found.\n\nSkills location: /ws/.codewhale/skills\n"),
+            msg.starts_with("No skills found.\n\nSkills location: /ws/.coding-assistant/skills\n"),
             "{msg}"
         );
-        assert!(msg.contains("/ws/.codewhale/skills/my-skill/SKILL.md"));
+        assert!(msg.contains("/ws/.coding-assistant/skills/my-skill/SKILL.md"));
     }
 
     #[test]
@@ -1092,11 +1092,11 @@ mod tests {
         assert!(msg.starts_with("Skills Inspect\n"), "{msg}");
         assert!(msg.contains("Discovery mode: compatible"));
         assert!(msg.contains("Workspace: /ws"));
-        assert!(msg.contains("Configured skills dir: /ws/.codewhale/skills"));
+        assert!(msg.contains("Configured skills dir: /ws/.coding-assistant/skills"));
         assert!(msg.contains("Searched directories (1):"));
         assert!(msg.contains("Available skills (1):"));
         assert!(msg.contains("source: native"));
-        assert!(msg.contains("path: /ws/.codewhale/skills/demo"));
+        assert!(msg.contains("path: /ws/.coding-assistant/skills/demo"));
         assert!(msg.contains("Indice limité à 80 caractères"));
         assert!(msg.contains("Bundled skills: install=none"));
         assert!(msg.contains("pdf: explicit-only by config (/owned/pdf/SKILL.md)"));
@@ -1325,7 +1325,7 @@ mod tests {
             result
                 .message
                 .unwrap()
-                .starts_with("Installed skill 'demo'.\nLocation: /ws/.codewhale/skills/demo"),
+                .starts_with("Installed skill 'demo'.\nLocation: /ws/.coding-assistant/skills/demo"),
         );
         assert_eq!(
             skills.refresh_count, 1,

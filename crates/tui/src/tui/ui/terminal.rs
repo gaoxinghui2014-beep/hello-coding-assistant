@@ -35,7 +35,7 @@ pub(crate) fn try_next_terminal_event(
     Ok(event)
 }
 
-/// Drain input that Codewhale already read before releasing the terminal.
+/// Drain input that Coding Assistant already read before releasing the terminal.
 ///
 /// Ordinary buffered input is discarded so it cannot leak into the child.
 /// Escape and Ctrl+C are different: they are cancellation authority. If one
@@ -108,10 +108,10 @@ pub(crate) fn require_interactive_terminal(stdin_is_tty: bool, stdout_is_tty: bo
         return Ok(());
     }
     Err(anyhow::anyhow!(
-        "Codewhale TUI requires an interactive terminal (stdin and stdout must be a TTY).\n\
-         Open a real terminal (Terminal.app, iTerm, Windows Terminal, …) and run `codew` \
-         or `codewhale` there — not from a pipe, cron job, or non-TTY launcher.\n\
-         For headless prompts use `codewhale exec \"…\"` instead."
+        "Coding Assistant TUI requires an interactive terminal (stdin and stdout must be a TTY).\n\
+         Open a real terminal (Terminal.app, iTerm, Windows Terminal, …) and run `ca` \
+         or `coding-assistant` there — not from a pipe, cron job, or non-TTY launcher.\n\
+         For headless prompts use `coding-assistant exec \"…\"` instead."
     ))
 }
 
@@ -129,7 +129,7 @@ pub(crate) fn require_foreground_terminal_owner() -> Result<()> {
         unsafe { (libc::tcgetpgrp(libc::STDIN_FILENO), libc::getpgrp()) };
     if terminal_pgid < 0 {
         return Err(anyhow::anyhow!(
-            "Codewhale TUI could not verify foreground terminal ownership: {}",
+            "Coding Assistant TUI could not verify foreground terminal ownership: {}",
             io::Error::last_os_error()
         ));
     }
@@ -150,10 +150,10 @@ pub(crate) fn validate_foreground_process_group(
         return Ok(());
     }
     Err(anyhow::anyhow!(
-        "Codewhale TUI cannot start from a background or suspended terminal job \
-         (terminal foreground process group {terminal_pgid}, Codewhale process group {process_pgid}).\n\
-         Run `fg` to foreground the job or launch `codew` in a new terminal. \
-         For automated prompts use `codewhale exec \"…\"` instead."
+        "Coding Assistant TUI cannot start from a background or suspended terminal job \
+         (terminal foreground process group {terminal_pgid}, Coding Assistant process group {process_pgid}).\n\
+         Run `fg` to foreground the job or launch `ca` in a new terminal. \
+         For automated prompts use `coding-assistant exec \"…\"` instead."
     ))
 }
 
@@ -268,7 +268,7 @@ pub(crate) fn pause_terminal(
 ) -> Result<()> {
     // Focus reporting is about to be disabled. Fail closed to "focused" so
     // a child process or external editor cannot leave stale background state
-    // that later emits a surprise Codewhale notification.
+    // that later emits a surprise Coding Assistant notification.
     crate::tui::notifications::set_terminal_focused(true);
     // #443: pop keyboard enhancement flags before handing the terminal
     // to a child process so it doesn't inherit a half-configured input
@@ -290,7 +290,7 @@ pub(crate) fn pause_terminal(
     attempt(disable_raw_mode());
     attempt(leave_alt_screen(terminal.backend_mut()));
     #[cfg(windows)]
-    codewhale_runtime::logging::restore_verbose_state();
+    coding_assistant_runtime::logging::restore_verbose_state();
     if use_mouse_capture {
         attempt(execute!(terminal.backend_mut(), DisableMouseCapture));
     }
@@ -318,7 +318,7 @@ pub(crate) fn resume_terminal(
     // Re-entering alt-screen after mode recovery — suppress verbose
     // CLI logging again so eprintln! doesn't leak into the TUI.
     #[cfg(windows)]
-    codewhale_runtime::logging::set_verbose(false);
+    coding_assistant_runtime::logging::set_verbose(false);
     recover_terminal_modes(
         terminal.backend_mut(),
         use_mouse_capture,
@@ -457,7 +457,7 @@ pub(crate) fn disable_alternate_scroll_mode<W: Write>(writer: &mut W) {
 /// `^[[>5u` shell pollution reported in #1583.
 pub fn emergency_restore_terminal() {
     let mut stdout = std::io::stdout();
-    codewhale_tui_kit::cursor_accent::restore_cursor_accent();
+    coding_assistant_tui_kit::cursor_accent::restore_cursor_accent();
     pop_keyboard_enhancement_flags(&mut stdout);
     disable_alternate_scroll_mode(&mut stdout);
     let _ = execute!(stdout, DisableFocusChange);
@@ -1085,12 +1085,12 @@ mod screen_mode_tests {
 }
 
 /// The terminal UI's implementation of the runtime's one terminal port
-/// (`codewhale_runtime::host_terminal`). The composition root installs it for every host
+/// (`coding_assistant_runtime::host_terminal`). The composition root installs it for every host
 /// this binary launches, so runtime code (the shell tools, the dispatcher)
 /// reaches raw mode only through it and never links crossterm.
 struct TuiHostTerminal;
 
-impl codewhale_runtime::host_terminal::HostTerminal for TuiHostTerminal {
+impl coding_assistant_runtime::host_terminal::HostTerminal for TuiHostTerminal {
     fn suspend_raw_mode(&self) -> bool {
         let was_enabled = crossterm::terminal::is_raw_mode_enabled().unwrap_or(false);
         if was_enabled {
@@ -1113,29 +1113,29 @@ impl codewhale_runtime::host_terminal::HostTerminal for TuiHostTerminal {
 
     fn apply_notification_settings(
         &self,
-        config: &codewhale_config::notifications::NotificationsConfig,
+        config: &coding_assistant_config::notifications::NotificationsConfig,
     ) {
         let _ = crate::tui::notifications::apply_settings(config);
     }
 
     fn begin_turn_chrome(&self) {
         crate::tui::notifications::set_taskbar_progress_busy();
-        crate::tui::notifications::start_title_animation("codewhale");
+        crate::tui::notifications::start_title_animation("coding-assistant");
     }
 }
 
 /// Install the TUI as the process's terminal host. Idempotent: the first
 /// install wins.
 pub(crate) fn install_host_terminal() {
-    let _ = codewhale_runtime::host_terminal::install(Box::new(TuiHostTerminal));
+    let _ = coding_assistant_runtime::host_terminal::install(Box::new(TuiHostTerminal));
 }
 
 #[cfg(test)]
 mod host_terminal_tests {
     use super::TuiHostTerminal;
     use crate::tui::notifications::{configured_method, install_configured_method};
-    use codewhale_notify::DeliveryOutcome;
-    use codewhale_runtime::host_terminal::HostTerminal;
+    use coding_assistant_notify::DeliveryOutcome;
+    use coding_assistant_runtime::host_terminal::HostTerminal;
 
     /// The `notify` tool reaches delivery only through the installed host:
     /// the TUI's host must hand the model's text to the delivery path that
@@ -1144,7 +1144,7 @@ mod host_terminal_tests {
     fn tui_host_routes_the_notify_tool_through_the_installed_method() {
         let _lock = crate::test_support::lock_test_env();
         let previous_method = configured_method();
-        let config = |text: &str| -> codewhale_runtime::config::Config {
+        let config = |text: &str| -> coding_assistant_runtime::config::Config {
             toml::from_str(text).expect("notifications config should parse")
         };
         // Settings reach the host the way the composition root sends them;

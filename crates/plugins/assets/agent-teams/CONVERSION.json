@@ -1,5 +1,5 @@
 {
-  "schema": "codewhale.plugin-conversion.v1",
+  "schema": "coding-assistant.plugin-conversion.v1",
   "source": {
     "dialect": "dsh",
     "package": "@nanmicoder/dsh-agent-teams",

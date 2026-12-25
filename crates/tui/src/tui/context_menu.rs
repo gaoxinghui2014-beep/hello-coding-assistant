@@ -19,8 +19,8 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::tui::ocean;
 use crate::tui::views::{ContextMenuAction, ModalKind, ModalView, ViewAction, ViewEvent};
-use codewhale_palette as palette;
-use codewhale_tui_kit::menu_style;
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::menu_style;
 
 #[derive(Debug, Clone)]
 pub struct ContextMenuEntry {
@@ -171,7 +171,7 @@ impl ContextMenuView {
     fn move_selection(&mut self, delta: isize) {
         self.armed = None;
         self.selected =
-            codewhale_tui_kit::list_nav::wrap_index(self.selected, self.entries.len(), delta);
+            coding_assistant_tui_kit::list_nav::wrap_index(self.selected, self.entries.len(), delta);
     }
 
     /// Run entry `idx`, or arm it when it needs confirming. `confirm` is false
@@ -670,7 +670,7 @@ fn default_glyph_for(action: &ContextMenuAction) -> String {
 }
 
 fn trim_to_width(text: &str, max_width: usize) -> String {
-    codewhale_tui_kit::ui_text::truncate_line_to_width(text, max_width)
+    coding_assistant_tui_kit::ui_text::truncate_line_to_width(text, max_width)
 }
 
 #[cfg(test)]

@@ -16,9 +16,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use codewhale_config::McpBackend;
-use codewhale_runtime::credentials::AuthContext;
-use codewhale_runtime::credentials::context::ProcessAuthContext;
+use coding_assistant_config::McpBackend;
+use coding_assistant_runtime::credentials::AuthContext;
+use coding_assistant_runtime::credentials::context::ProcessAuthContext;
 use futures_util::FutureExt;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
@@ -64,12 +64,12 @@ use self::wire::{
     is_mcp_connection_lost_error, is_mcp_server_reply_unsupported_error,
     is_mcp_session_rejected_error, is_mcp_stale_session_body,
 };
-use codewhale_mcp::config::{
+use coding_assistant_mcp::config::{
     McpConfig, McpProvenance, McpServerConfig, McpServerOAuthConfig, McpTimeouts,
     is_relative_stdio_path_arg,
 };
-use codewhale_net::network_policy::{Decision, NetworkPolicyDecider, host_from_url};
-use codewhale_util::utils::write_atomic;
+use coding_assistant_net::network_policy::{Decision, NetworkPolicyDecider, host_from_url};
+use coding_assistant_util::utils::write_atomic;
 
 pub trait McpServerConfigExt {
     fn reviewed_plugin_source(&self) -> Option<&ReviewedPluginMcpSource>;
@@ -105,7 +105,7 @@ pub const MCP_CLIENT_ACCEPTED_PROTOCOL_VERSIONS: &[&str] = &[
     "2024-11-05",
 ];
 
-pub const MISSING_MCP_CONFIG_PATH: &str = "No home directory could be found for the MCP configuration. Set CODEWHALE_HOME or an absolute mcp_config_path, then restart Codewhale";
+pub const MISSING_MCP_CONFIG_PATH: &str = "No home directory could be found for the MCP configuration. Set CODING_ASSISTANT_HOME or an absolute mcp_config_path, then restart Coding Assistant";
 
 fn validate_mcp_config_path(path: &Path) -> Result<()> {
     if path.as_os_str().is_empty() {
@@ -128,23 +128,23 @@ pub fn validate_session_mcp_config_path(path: &Path) -> Result<()> {
     validate_mcp_config_path(path)
 }
 
-/// Refuse to write a workspace's `.codewhale/mcp.json` through a link: when
-/// the file lives under a `<workspace>/.codewhale`, no component from the
-/// workspace down may be a link. The user's own home config (`~/.codewhale`) is
+/// Refuse to write a workspace's `.coding-assistant/mcp.json` through a link: when
+/// the file lives under a `<workspace>/.coding-assistant`, no component from the
+/// workspace down may be a link. The user's own home config (`~/.coding-assistant`) is
 /// exempt, because users relocate it on purpose. Writers only: reading a linked
 /// file is still allowed, as before.
 fn reject_linked_workspace_state_path(path: &Path) -> Result<()> {
     let Some(root) = path
         .ancestors()
-        .find(|ancestor| ancestor.file_name() == Some(std::ffi::OsStr::new(".codewhale")))
+        .find(|ancestor| ancestor.file_name() == Some(std::ffi::OsStr::new(".coding-assistant")))
         .and_then(Path::parent)
     else {
         return Ok(());
     };
-    if codewhale_util::files::workspace_is_user_home(root) {
+    if coding_assistant_util::files::workspace_is_user_home(root) {
         return Ok(());
     }
-    codewhale_util::files::reject_linked_path(root, path)
+    coding_assistant_util::files::reject_linked_path(root, path)
         .with_context(|| format!("MCP config {} is not safe to write", path.display()))
 }
 
@@ -202,8 +202,8 @@ fn required_mcp_secret_var(
         .ok_or_else(|| {
             let message = if reviewed_plugin.is_some() {
                 "Reviewed plugin MCP credential configuration is unavailable (details suppressed)".to_string()
-            } else if name == "CODEWHALE_BROWSER_TOOLS_TOKEN" {
-                "Codewhale desktop browser tools are available only in their owning desktop window; this process has no desktop browser credential".to_string()
+            } else if name == "CODING_ASSISTANT_BROWSER_TOOLS_TOKEN" {
+                "Coding Assistant desktop browser tools are available only in their owning desktop window; this process has no desktop browser credential".to_string()
             } else {
                 format!("Required MCP environment variable {name} is missing; configure it for this process before reconnecting")
             };
@@ -317,17 +317,17 @@ fn mcp_stdio_child_env_with_auth_context(
     auth_context: &dyn AuthContext,
 ) -> Result<Vec<(OsString, OsString)>> {
     let expanded_env = expanded_mcp_stdio_env_with_auth_context(config, auth_context)?;
-    let overrides = codewhale_runtime::child_env::string_map_env(&expanded_env);
+    let overrides = coding_assistant_runtime::child_env::string_map_env(&expanded_env);
     Ok(if let Some(source) = config.reviewed_plugin_source() {
         // Plugin reviews name every extra environment source explicitly. Do
         // not silently widen that consent to the compatibility-oriented MCP
         // bootstrap namespace (for example NPM_CONFIG_*).
-        codewhale_runtime::child_env::sanitized_plugin_mcp_env_from(
+        coding_assistant_runtime::child_env::sanitized_plugin_mcp_env_from(
             source.host_environment.entries().iter().cloned(),
             overrides,
         )
     } else {
-        codewhale_runtime::child_env::sanitized_mcp_env(overrides)
+        coding_assistant_runtime::child_env::sanitized_mcp_env(overrides)
     })
 }
 
@@ -619,10 +619,10 @@ fn invalid_json_preview(bytes: &[u8]) -> String {
 
 #[derive(Debug, Clone)]
 pub struct ReviewedPluginMcpSource {
-    authority: codewhale_config::PluginAuthority,
+    authority: coding_assistant_config::PluginAuthority,
     approved_remote_endpoint: Option<String>,
     approved_remote_origin: Option<String>,
-    host_environment: Arc<codewhale_plugins::HostEnvironment>,
+    host_environment: Arc<coding_assistant_plugins::HostEnvironment>,
     native_mcp: Option<crate::extension_host::native_mcp::NativeMcpRef>,
 }
 
@@ -635,9 +635,9 @@ impl ReviewedPluginMcpSource {
     }
 
     fn from_authority(
-        authority: codewhale_config::PluginAuthority,
+        authority: coding_assistant_config::PluginAuthority,
         remote_endpoint: Option<&str>,
-        host_environment: Arc<codewhale_plugins::HostEnvironment>,
+        host_environment: Arc<coding_assistant_plugins::HostEnvironment>,
     ) -> Result<Self> {
         let (approved_remote_endpoint, approved_remote_origin) = match remote_endpoint {
             Some(endpoint) => reviewed_remote_endpoint_identity(endpoint)
@@ -665,11 +665,11 @@ impl ReviewedPluginMcpSource {
         cwd: Option<&Path>,
     ) -> Result<ReviewedStdioLaunch> {
         self.validate_before_stdio_spawn(server_name)?;
-        let staged_root = codewhale_plugins::agent_plugin::plugin_root_for_manifest(
+        let staged_root = coding_assistant_plugins::agent_plugin::plugin_root_for_manifest(
             &self.authority.staged_manifest,
         )
         .context("reviewed plugin stage manifest has no bundle root")?;
-        let validated = codewhale_plugins::manifest::PluginManifest::validate_from_path(
+        let validated = coding_assistant_plugins::manifest::PluginManifest::validate_from_path(
             &self.authority.staged_manifest,
         )
         .map_err(|_| anyhow::anyhow!("reviewed plugin stage could not be opened for launch"))?;
@@ -746,14 +746,14 @@ impl ReviewedPluginMcpSource {
         Ok(launch)
     }
 
-    fn required_capability(&self) -> codewhale_plugins::activation::PluginActivationCapability {
+    fn required_capability(&self) -> coding_assistant_plugins::activation::PluginActivationCapability {
         if self.native_mcp.is_some() {
-            return codewhale_plugins::activation::PluginActivationCapability::Native;
+            return coding_assistant_plugins::activation::PluginActivationCapability::Native;
         }
         if self.approved_remote_endpoint.is_some() {
-            codewhale_plugins::activation::PluginActivationCapability::McpRemote
+            coding_assistant_plugins::activation::PluginActivationCapability::McpRemote
         } else {
-            codewhale_plugins::activation::PluginActivationCapability::McpStdio
+            coding_assistant_plugins::activation::PluginActivationCapability::McpStdio
         }
     }
 
@@ -765,7 +765,7 @@ impl ReviewedPluginMcpSource {
             "Run `/plugin reload`, inspect `/plugin show {0}`, then repeat the displayed trust command and `/plugin enable {0}` before retrying",
             self.authority.plugin_name
         );
-        codewhale_plugins::registry::verify_plugin_component_authority(
+        coding_assistant_plugins::registry::verify_plugin_component_authority(
             &self.authority,
             self.required_capability(),
         )
@@ -803,8 +803,8 @@ impl ReviewedPluginMcpSource {
         // Catalog exposure is an authority boundary too: stale tool, prompt,
         // or resource descriptions can steer the model even when the later
         // operation would be denied. Revalidate both the mutable reviewed
-        // source and the Codewhale-owned stage before publishing any entry.
-        codewhale_plugins::registry::verify_plugin_component_authority(
+        // source and the CodingAssistant-owned stage before publishing any entry.
+        coding_assistant_plugins::registry::verify_plugin_component_authority(
             &self.authority,
             self.required_capability(),
         )
@@ -1018,7 +1018,7 @@ impl ReviewedStdioLaunch {
             .context("reviewed plugin executable is absent from its byte inventory")?;
         let mut file = open_reviewed_launch_file(path)?;
         let mut hasher = sha2::Sha256::new();
-        hasher.update(b"codewhale-plugin-file-bytes-v1\0");
+        hasher.update(b"coding-assistant-plugin-file-bytes-v1\0");
         let mut buffer = [0_u8; 64 * 1024];
         loop {
             let read = file
@@ -1100,13 +1100,13 @@ impl ReviewedStdioLaunch {
 
 #[cfg(unix)]
 fn open_reviewed_launch_file(path: &Path) -> Result<fs::File> {
-    codewhale_util::bundle_file::open_bundle_file(path)
+    coding_assistant_util::bundle_file::open_bundle_file(path)
         .context("open reviewed launch file without following links")
 }
 
 #[cfg(windows)]
 fn open_reviewed_launch_file(path: &Path) -> Result<fs::File> {
-    codewhale_util::bundle_file::open_bundle_file(path)
+    coding_assistant_util::bundle_file::open_bundle_file(path)
         .context("open reviewed launch file without links, hard links, or write/delete sharing")
 }
 
@@ -2260,7 +2260,7 @@ impl PendingAuthorityWatch {
             loop {
                 let source = Arc::clone(&source);
                 let check = tokio::task::spawn_blocking(move || {
-                    codewhale_plugins::registry::verify_plugin_state_authority(&source.authority)
+                    coding_assistant_plugins::registry::verify_plugin_state_authority(&source.authority)
                 })
                 .await;
                 let reason = match check {
@@ -2680,7 +2680,7 @@ impl McpConnection {
             "params": {
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "clientInfo": {
-                    "name": "codewhale-tui",
+                    "name": "coding-assistant-tui",
                     "version": env!("CARGO_PKG_VERSION")
                 },
                 // Client capabilities name what the *client* offers the server
@@ -2761,7 +2761,7 @@ impl McpConnection {
             .and_then(|result| result.pointer("/capabilities/extensions"))
             .and_then(|extensions| extensions.get(MCP_SKILLS_EXTENSION))
             .is_some_and(serde_json::Value::is_object);
-        self.instructions = codewhale_mcp::sanitize_server_instructions(
+        self.instructions = coding_assistant_mcp::sanitize_server_instructions(
             &self.name,
             result.and_then(|result| result.get("instructions")),
         );
@@ -3523,7 +3523,7 @@ impl McpConnection {
     }
 
     /// Usage guidance the server supplied at `initialize`, sanitized and
-    /// capped (see [`codewhale_mcp::sanitize_server_instructions`]).
+    /// capped (see [`coding_assistant_mcp::sanitize_server_instructions`]).
     pub fn instructions(&self) -> Option<&str> {
         self.instructions.as_deref()
     }
@@ -3773,7 +3773,7 @@ impl McpConnection {
             }
             if response_id_matches(value.get("id"), &expected_id) {
                 if self.name == account_connector::SERVER && value.get("error").is_some() {
-                    anyhow::bail!("The Codewhale account connector rejected the operation.");
+                    anyhow::bail!("The Coding Assistant account connector rejected the operation.");
                 }
                 // Marks the connection stale so it is rebuilt, but this is a
                 // reply to the request, so it never qualifies for a replay.
@@ -4435,7 +4435,7 @@ pub struct DelegatedMcpRead {
     route: McpToolRoute,
     lifetime: tokio_util::sync::CancellationToken,
     instance: Arc<std::sync::Mutex<Option<String>>>,
-    grant: codewhale_mcp::config::DelegatedOperation,
+    grant: coding_assistant_mcp::config::DelegatedOperation,
 }
 
 impl DelegatedMcpRead {
@@ -4476,7 +4476,7 @@ fn static_mcp_binding(server: &McpServerConfig) -> Option<String> {
         .iter()
         .collect::<std::collections::BTreeMap<_, _>>();
     let bytes = serde_json::to_vec(&(endpoint, headers)).ok()?;
-    Some(codewhale_runtime::hashing::sha256_hex(bytes))
+    Some(coding_assistant_runtime::hashing::sha256_hex(bytes))
 }
 
 /// Model-facing name suffix of the synthetic self-serve OAuth login tool
@@ -4550,7 +4550,7 @@ pub struct McpPool {
     /// either file appear or change.
     config_sources: Vec<PathBuf>,
     workspace: Option<PathBuf>,
-    plugin_registry: Option<Arc<codewhale_plugins::PluginRegistry>>,
+    plugin_registry: Option<Arc<coding_assistant_plugins::PluginRegistry>>,
     /// 64-bit content hash of the active config (`hash_mcp_config`). Compared
     /// against the freshly-loaded config after an mtime change to skip
     /// reloading when the file was merely touched.
@@ -4619,7 +4619,7 @@ pub struct McpHandoff {
     connections: Vec<(String, McpServerIdentity, McpConnection)>,
 }
 
-type McpServerIdentity = (u64, Option<codewhale_config::PluginAuthority>);
+type McpServerIdentity = (u64, Option<coding_assistant_config::PluginAuthority>);
 
 fn mcp_server_identity(config: &McpConfig, name: &str) -> Option<McpServerIdentity> {
     config
@@ -4831,21 +4831,21 @@ impl McpPool {
     }
 
     /// Create a pool from global MCP config plus workspace-local
-    /// `.codewhale/mcp.json`. Project servers override same-name global
+    /// `.coding-assistant/mcp.json`. Project servers override same-name global
     /// servers and default stdio `cwd` to the workspace root.
     #[cfg(any(test, feature = "test-support"))]
     pub fn from_config_path_with_workspace(
         path: &std::path::Path,
         workspace: &Path,
     ) -> Result<Self> {
-        let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(workspace));
+        let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(workspace));
         Self::from_config_path_with_workspace_and_plugins(path, workspace, plugins)
     }
 
     pub fn from_config_path_with_workspace_and_plugins(
         path: &std::path::Path,
         workspace: &Path,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> Result<Self> {
         Self::from_config_path_with_workspace_and_plugins_and_auth_context(
             path,
@@ -4858,7 +4858,7 @@ impl McpPool {
     pub fn from_config_path_with_workspace_and_plugins_and_auth_context(
         path: &std::path::Path,
         workspace: &Path,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
         auth_context: Arc<dyn AuthContext>,
     ) -> Result<Self> {
         if plugins.workspace() != workspace {
@@ -4872,7 +4872,7 @@ impl McpPool {
             checked_workspace_mcp_config_path(&workspace)?,
         ];
         pool.config_sources
-            .extend(codewhale_runtime::config::workspace_trust_config_candidate_paths());
+            .extend(coding_assistant_runtime::config::workspace_trust_config_candidate_paths());
         pool.last_mtimes = pool
             .config_sources
             .iter()
@@ -4886,7 +4886,7 @@ impl McpPool {
     pub fn empty_with_workspace_config_sources_and_auth_context(
         path: &std::path::Path,
         workspace: &Path,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
         auth_context: Arc<dyn AuthContext>,
     ) -> Result<Self> {
         validate_session_mcp_config_path(path)?;
@@ -4900,7 +4900,7 @@ impl McpPool {
             checked_workspace_mcp_config_path(&workspace)?,
         ];
         pool.config_sources
-            .extend(codewhale_runtime::config::workspace_trust_config_candidate_paths());
+            .extend(coding_assistant_runtime::config::workspace_trust_config_candidate_paths());
         pool.last_mtimes = pool
             .config_sources
             .iter()
@@ -4940,7 +4940,7 @@ impl McpPool {
     }
 
     pub fn tool_allowed(&self, name: &str) -> bool {
-        !codewhale_execpolicy::tool_rules::tool_matches_any_rule(&self.disallowed_tools, name)
+        !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(&self.disallowed_tools, name)
     }
 
     fn require_server(&self, server: &str) -> Result<()> {
@@ -4957,7 +4957,7 @@ impl McpPool {
 
     pub fn authorize_call(rules: &[String], name: &str, input: &serde_json::Value) -> Result<()> {
         anyhow::ensure!(
-            !codewhale_execpolicy::tool_rules::tool_matches_any_rule(rules, name),
+            !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(rules, name),
             "Unknown MCP tool name: {name}"
         );
         if matches!(
@@ -5212,7 +5212,7 @@ impl McpPool {
         &mut self,
         path: &Path,
         workspace: &Path,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> Result<()> {
         validate_session_mcp_config_path(path)?;
         if plugins.workspace() != workspace {
@@ -5225,7 +5225,7 @@ impl McpPool {
             path.to_path_buf(),
             checked_workspace_mcp_config_path(&workspace)?,
         ];
-        new_sources.extend(codewhale_runtime::config::workspace_trust_config_candidate_paths());
+        new_sources.extend(coding_assistant_runtime::config::workspace_trust_config_candidate_paths());
         let new_mtimes = new_sources
             .iter()
             .map(|source| mcp_config_mtime(source))
@@ -5251,7 +5251,7 @@ impl McpPool {
     /// parent's shared pool. No transport, credential or catalog owner changes.
     pub fn bind_caller_plugins(
         &mut self,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> Result<()> {
         let workspace = checked_workspace_path(plugins.workspace())?;
         anyhow::ensure!(
@@ -5264,7 +5264,7 @@ impl McpPool {
         let previous = self
             .plugin_registry
             .as_deref()
-            .and_then(codewhale_plugins::PluginRegistry::caller_selection);
+            .and_then(coding_assistant_plugins::PluginRegistry::caller_selection);
         if next == previous && self.workspace.as_deref() == Some(workspace.as_path()) {
             return Ok(());
         }
@@ -5304,14 +5304,14 @@ impl McpPool {
     /// receipt. Dynamic operator servers retain their owning workspace registry.
     pub fn fork_for_plugins(
         &self,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     ) -> Result<Self> {
         self.fork_for_plugins_inner(plugins, false, None)
     }
 
     pub fn fork_isolated_for_plugins(
         &self,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
         network_policy_override: Option<NetworkPolicyDecider>,
     ) -> Result<Self> {
         self.fork_for_plugins_inner(plugins, true, network_policy_override)
@@ -5319,7 +5319,7 @@ impl McpPool {
 
     fn fork_for_plugins_inner(
         &self,
-        plugins: Arc<codewhale_plugins::PluginRegistry>,
+        plugins: Arc<coding_assistant_plugins::PluginRegistry>,
         isolated: bool,
         network_policy_override: Option<NetworkPolicyDecider>,
     ) -> Result<Self> {
@@ -5369,20 +5369,20 @@ impl McpPool {
     }
     pub fn validate_native_caller(
         &self,
-        plugins: Option<&codewhale_plugins::PluginRegistry>,
+        plugins: Option<&coding_assistant_plugins::PluginRegistry>,
     ) -> Result<()> {
         if self.config.servers.values().any(|server| {
             server
                 .reviewed_plugin_source()
                 .is_some_and(|source| source.native_mcp.is_some())
         }) {
-            let selection = plugins.and_then(codewhale_plugins::PluginRegistry::caller_selection);
+            let selection = plugins.and_then(coding_assistant_plugins::PluginRegistry::caller_selection);
             anyhow::ensure!(
                 selection
                     == self
                         .plugin_registry
                         .as_deref()
-                        .and_then(codewhale_plugins::PluginRegistry::caller_selection)
+                        .and_then(coding_assistant_plugins::PluginRegistry::caller_selection)
                     && self
                         .config
                         .servers
@@ -6251,7 +6251,7 @@ impl McpPool {
         visible_tools: &HashSet<String>,
         discovery_available: bool,
         failed: &HashSet<String>,
-    ) -> Vec<(String, codewhale_mcp::ModelServerStatus)> {
+    ) -> Vec<(String, coding_assistant_mcp::ModelServerStatus)> {
         self.model_server_statuses_for(
             permitted,
             visible_tools,
@@ -6268,8 +6268,8 @@ impl McpPool {
         discovery_available: bool,
         failed: &HashSet<String>,
         routes: &std::collections::BTreeMap<String, String>,
-    ) -> Vec<(String, codewhale_mcp::ModelServerStatus)> {
-        use codewhale_mcp::ModelServerStatus;
+    ) -> Vec<(String, coding_assistant_mcp::ModelServerStatus)> {
+        use coding_assistant_mcp::ModelServerStatus;
 
         let mut names: BTreeSet<String> = if discovery_available {
             self.discoverable_configured_servers(&permitted)
@@ -6413,7 +6413,7 @@ impl McpPool {
         failed: &HashSet<String>,
         routes: &std::collections::BTreeMap<String, String>,
     ) -> Vec<crate::runtime_handoff::McpServerSummary> {
-        use codewhale_mcp::ModelServerStatus;
+        use coding_assistant_mcp::ModelServerStatus;
 
         self.model_server_statuses_for(
             permitted,
@@ -6487,7 +6487,7 @@ impl McpPool {
         const MAX_DISCOVERY_SERVERS: usize = 8;
         let regex = match match_kind {
             "regex" => {
-                Some(codewhale_runtime::regex_cache::compile_user_regex_case_insensitive(query)?)
+                Some(coding_assistant_runtime::regex_cache::compile_user_regex_case_insensitive(query)?)
             }
             "bm25" => None,
             _ => anyhow::bail!("Unsupported tool search match algorithm"),
@@ -6838,7 +6838,7 @@ impl McpPool {
         }
 
         // Already-authorized branch: a login that completed since the catalog
-        // was built (e.g. `codewhale mcp login` in another window) must not
+        // was built (e.g. `coding-assistant mcp login` in another window) must not
         // restart the browser flow — adopt the stored tokens by reconnecting.
         let ready = self
             .connections
@@ -6892,7 +6892,7 @@ impl McpPool {
                     })
                     .map(|tool| Self::mcp_model_tool_name(server_name, &tool.name))
                     .filter(|name| {
-                        !codewhale_execpolicy::tool_rules::tool_matches_any_rule(&rules, name)
+                        !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(&rules, name)
                     })
                     .collect();
                 let (status, detail) = match &outcome {
@@ -7166,7 +7166,7 @@ impl McpPool {
             }
         }
         let config: McpServerConfig = serde_json::from_value(serde_json::json!({
-            "command": "codewhale-test-idle-mcp"
+            "command": "coding-assistant-test-idle-mcp"
         }))
         .expect("minimal server config");
         let conn = McpConnection {
@@ -7557,7 +7557,7 @@ impl McpPool {
         let declaration = self.config.delegated_operations.get(server)?.get(tool)?;
         let conn = self.connections.get(server)?;
         let configured = self.config.servers.get(server)?;
-        if declaration.effect != codewhale_mcp::config::McpOperationEffect::Read
+        if declaration.effect != coding_assistant_mcp::config::McpOperationEffect::Read
             || self.config_sources.is_empty()
             || !self.server_allowed(server)
             || !self.tool_allowed(name)
@@ -7809,7 +7809,7 @@ impl McpPool {
     /// disagree if authority drifted between them (#6209).
     pub fn model_tool_names(
         &self,
-        api_tools: &[codewhale_models::Tool],
+        api_tools: &[coding_assistant_models::Tool],
     ) -> std::collections::HashSet<String> {
         let mut names: std::collections::HashSet<String> =
             api_tools.iter().map(|tool| tool.name.clone()).collect();
@@ -7857,22 +7857,22 @@ impl McpPool {
     }
 
     /// Convert discovered tools to API Tool format
-    pub fn to_api_tools(&self) -> Vec<codewhale_models::Tool> {
+    pub fn to_api_tools(&self) -> Vec<coding_assistant_models::Tool> {
         let authorized = self.authorized_connections();
         self.record_tool_approval_hints(&authorized);
         let mut api_tools = Vec::new();
         // Add regular tools
         for (name, tool) in self.tools_from(&authorized) {
             let mut input_schema = tool.input_schema.clone();
-            codewhale_models::schema_sanitize::sanitize(&mut input_schema);
-            codewhale_models::schema_canonicalize::canonicalize_schema(&mut input_schema);
+            coding_assistant_models::schema_sanitize::sanitize(&mut input_schema);
+            coding_assistant_models::schema_canonicalize::canonicalize_schema(&mut input_schema);
             // A schema-less tool deserializes to a null schema, and both
             // passes above no-op on that root; null is not a JSON Schema
             // object, so baseline the catalog on the empty object.
             if input_schema.is_null() {
                 input_schema = serde_json::json!({ "type": "object" });
             }
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name,
                 description: tool.description.clone().unwrap_or_default(),
@@ -7914,7 +7914,7 @@ impl McpPool {
                 if api_tools.iter().any(|tool| tool.name == name) {
                     continue;
                 }
-                api_tools.push(codewhale_models::Tool {
+                api_tools.push(coding_assistant_models::Tool {
                     tool_type: None,
                     name,
                     description: oauth::authenticate_tool_description(server),
@@ -7939,7 +7939,7 @@ impl McpPool {
         // the `mcp_read_resource` guard below (`!resources.is_empty()`).
         let resources = Self::resources_from(&authorized);
         if !resources.is_empty() {
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name: "list_mcp_resources".to_string(),
                 description: "List available MCP resources across servers (optionally filtered by server).".to_string(),
@@ -7957,7 +7957,7 @@ impl McpPool {
             });
         }
         if !Self::resource_templates_from(&authorized).is_empty() {
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name: "list_mcp_resource_templates".to_string(),
                 description: "List available MCP resource templates across servers (optionally filtered by server).".to_string(),
@@ -7977,7 +7977,7 @@ impl McpPool {
 
         // Add resource reading tools if resources exist
         if !resources.is_empty() {
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name: "mcp_read_resource".to_string(),
                 description: "Read a resource from an MCP server using its URI".to_string(),
@@ -7995,7 +7995,7 @@ impl McpPool {
                 strict: None,
                 cache_control: None,
             });
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name: "read_mcp_resource".to_string(),
                 description: "Alias for mcp_read_resource.".to_string(),
@@ -8018,7 +8018,7 @@ impl McpPool {
         // Add prompt getting tools if prompts exist
         let prompts = Self::prompts_from(&authorized);
         if !prompts.is_empty() {
-            api_tools.push(codewhale_models::Tool {
+            api_tools.push(coding_assistant_models::Tool {
                 tool_type: None,
                 name: "mcp_get_prompt".to_string(),
                 description: "Get a prompt from an MCP server".to_string(),
@@ -8076,7 +8076,7 @@ impl McpPool {
                     .get("authenticate_tool")
                     .and_then(serde_json::Value::as_str)
                     .is_some_and(|tool| {
-                        codewhale_execpolicy::tool_rules::tool_matches_any_rule(rules, tool)
+                        coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(rules, tool)
                     })
                 {
                     item.as_object_mut()
@@ -8107,7 +8107,7 @@ impl McpPool {
         {
             tools.retain(|name| {
                 name.as_str().is_some_and(|name| {
-                    !codewhale_execpolicy::tool_rules::tool_matches_any_rule(rules, name)
+                    !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(rules, name)
                 })
             });
         }
@@ -8363,7 +8363,7 @@ impl McpPool {
         let advertised_tool_ui = conn.tools().iter().any(|tool| {
             conn.config().is_tool_enabled(&tool.name)
                 && (tool.is_model_visible() || tool.is_app_visible())
-                && !codewhale_execpolicy::tool_rules::tool_matches_any_rule(
+                && !coding_assistant_execpolicy::tool_rules::tool_matches_any_rule(
                     &disallowed_tools,
                     &Self::mcp_model_tool_name(server_name, &tool.name),
                 )
@@ -8878,7 +8878,7 @@ impl McpPool {
         config: McpServerConfig,
         proof: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        let owner = self.auth_context.env("CODEWHALE_BROWSER_OWNER_PUBLIC_KEY");
+        let owner = self.auth_context.env("CODING_ASSISTANT_BROWSER_OWNER_PUBLIC_KEY");
         self.add_desktop_browser_server_config_for_owner(name, config, proof, owner.as_deref())
     }
 
@@ -8927,7 +8927,7 @@ impl McpPool {
                             .unwrap_or(workspace)
                             .to_owned()
                     });
-                let data = format!("codewhale-browser-v2\0{workspace}\0{url}\0{bearer}");
+                let data = format!("coding-assistant-browser-v2\0{workspace}\0{url}\0{bearer}");
                 ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key)
                     .verify(data.as_bytes(), &signature)
                     .map_err(|_| {
@@ -8942,7 +8942,7 @@ impl McpPool {
             None if url.path() == "/mcp"
                 && mcp_secret_available(
                     &config,
-                    "CODEWHALE_BROWSER_TOOLS_TOKEN",
+                    "CODING_ASSISTANT_BROWSER_TOOLS_TOKEN",
                     self.auth_context.as_ref(),
                 ) => {}
             _ => {
@@ -9231,7 +9231,7 @@ pub enum McpRecoveryKind {
     Reauth,
     Diagnose,
     /// The server's AWS credentials (an SSO session or a temporary token)
-    /// expired. The fix is outside Codewhale — `aws sso login` in a terminal
+    /// expired. The fix is outside Coding Assistant — `aws sso login` in a terminal
     /// (see [`aws_login_hint`]) — and `/mcp login` cannot help: it is an
     /// OAuth flow for HTTP servers, and a stdio AWS proxy is not one. The row
     /// action is the single-server retry to run once the login is done.
@@ -9262,19 +9262,19 @@ impl McpRecoveryKind {
     }
 
     #[must_use]
-    pub fn label_key(self) -> codewhale_localization::MessageId {
+    pub fn label_key(self) -> coding_assistant_localization::MessageId {
         match self {
-            Self::Enable => codewhale_localization::MessageId::ExtensionsActionEnable,
-            Self::Connect => codewhale_localization::MessageId::ExtensionsActionConnect,
-            Self::Reconnect => codewhale_localization::MessageId::ExtensionsActionReconnect,
-            Self::Reauth => codewhale_localization::MessageId::ExtensionsActionReauth,
+            Self::Enable => coding_assistant_localization::MessageId::ExtensionsActionEnable,
+            Self::Connect => coding_assistant_localization::MessageId::ExtensionsActionConnect,
+            Self::Reconnect => coding_assistant_localization::MessageId::ExtensionsActionReconnect,
+            Self::Reauth => coding_assistant_localization::MessageId::ExtensionsActionReauth,
             // The row action is `/mcp retry <name>` in place, not a login
             // flow, so it is labelled for what it runs. The why (run
             // `aws login` first) is carried in the row detail, which the
             // snapshot guarantees names the command (see
             // `snapshot_from_config`).
-            Self::AwsLogin => codewhale_localization::MessageId::ExtensionsActionReconnect,
-            Self::Diagnose => codewhale_localization::MessageId::ExtensionsActionDiagnose,
+            Self::AwsLogin => coding_assistant_localization::MessageId::ExtensionsActionReconnect,
+            Self::Diagnose => coding_assistant_localization::MessageId::ExtensionsActionDiagnose,
         }
     }
 }
@@ -9452,7 +9452,7 @@ pub fn load_config(path: &Path) -> Result<McpConfig> {
     let config: McpConfig = serde_json::from_str(&contents).map_err(|_| {
         anyhow::anyhow!(
             "Failed to parse MCP config {}; file contents were omitted",
-            codewhale_config::quote_os_path(path)
+            coding_assistant_config::quote_os_path(path)
         )
     })?;
     validate_config_server_names(&config)?;
@@ -9522,7 +9522,7 @@ fn open_mcp_config_file(path: &Path) -> std::io::Result<fs::File> {
 
 pub fn workspace_mcp_config_path(workspace: &Path) -> PathBuf {
     normalize_workspace_path(workspace)
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("mcp.json")
 }
 
@@ -9538,7 +9538,7 @@ pub fn workspace_mcp_config_path(workspace: &Path) -> PathBuf {
 pub enum McpServerScope {
     /// The user's own config file, shared by every workspace.
     Global,
-    /// `<workspace>/.codewhale/mcp.json`, honoured only once the workspace
+    /// `<workspace>/.coding-assistant/mcp.json`, honoured only once the workspace
     /// is trusted in user-owned config (#417) and its exact contents are approved.
     Project(PathBuf),
     /// Contributed by an installed plugin bundle. It lives in no config
@@ -9617,13 +9617,13 @@ pub const COMPUTER_USE_PLUGIN_NAME: &str = "computer-use";
 
 /// First message the host sends the reviewed Computer Use plugin: its
 /// per-connection decision key and the persisted-ledger key.
-pub const COMPUTER_USE_HOST_KEYS_METHOD: &str = "codewhale/host_keys";
+pub const COMPUTER_USE_HOST_KEYS_METHOD: &str = "coding-assistant/host_keys";
 
 /// `_meta` key carrying an attested person's decision on a `tools/call`.
-pub const COMPUTER_USE_DECISION_META: &str = "codewhale/user_decision";
+pub const COMPUTER_USE_DECISION_META: &str = "coding-assistant/user_decision";
 
 /// Secret-store slot of the key that signs remembered Computer Use grants.
-const COMPUTER_USE_LEDGER_KEY_SLOT: &str = "codewhale_cu_ledger_key";
+const COMPUTER_USE_LEDGER_KEY_SLOT: &str = "coding_assistant_cu_ledger_key";
 
 pub fn random_key() -> Result<[u8; 32]> {
     use ring::rand::SecureRandom as _;
@@ -9683,7 +9683,7 @@ pub async fn computer_use_ledger_key() -> Option<String> {
         return None;
     }
     tokio::task::spawn_blocking(|| {
-        let secrets = codewhale_secrets::Secrets::auto_detect();
+        let secrets = coding_assistant_secrets::Secrets::auto_detect();
         // Concurrent connection starts must use the same persisted key;
         // reading and replacing it share the secret store's entry authority.
         secrets
@@ -9801,12 +9801,12 @@ pub fn sign_desktop_browser_registration_for_test(
         .strip_prefix(r"\\?\UNC\")
         .map(|tail| format!(r"\\{tail}"))
         .unwrap_or_else(|| raw_ws.strip_prefix(r"\\?\").unwrap_or(raw_ws).to_owned());
-    let data = format!("codewhale-browser-v2\0{normalized_ws}\0{url}\0{bearer}");
+    let data = format!("coding-assistant-browser-v2\0{normalized_ws}\0{url}\0{bearer}");
     URL_SAFE_NO_PAD.encode(pair.sign(data.as_bytes()).as_ref())
 }
 
 pub fn is_desktop_browser_server(name: &str, server: &McpServerConfig) -> bool {
-    name == "codewhale-browser"
+    name == "coding-assistant-browser"
         && server.is_enabled()
         && !server.required
         && !server.lazy
@@ -9823,7 +9823,7 @@ pub fn is_desktop_browser_server(name: &str, server: &McpServerConfig) -> bool {
         && server.always_allow_tools.is_empty()
         && server.headers.is_empty()
         && server.env_headers.is_empty()
-        && server.bearer_token_env_var.as_deref() == Some("CODEWHALE_BROWSER_TOOLS_TOKEN")
+        && server.bearer_token_env_var.as_deref() == Some("CODING_ASSISTANT_BROWSER_TOOLS_TOKEN")
         && server.scopes.is_empty()
         && server.oauth.is_none()
         && server.oauth_resource.is_none()
@@ -9852,7 +9852,7 @@ pub fn is_desktop_browser_server(name: &str, server: &McpServerConfig) -> bool {
 }
 
 pub fn load_config_with_workspace(global_path: &Path, workspace: &Path) -> Result<McpConfig> {
-    let plugins = codewhale_plugins::PluginRegistry::empty(workspace);
+    let plugins = coding_assistant_plugins::PluginRegistry::empty(workspace);
     load_config_with_workspace_and_plugins(global_path, workspace, &plugins)
 }
 
@@ -9863,13 +9863,13 @@ fn config_is_inside_workspace(path: &Path, workspace: &Path) -> bool {
     let workspace = normalize_workspace_path(workspace);
     path.starts_with(&workspace)
         || normalize_workspace_path(path).starts_with(&workspace)
-        || paths_refer_to_same_config(path, &workspace.join(".codewhale").join("mcp.json"))
+        || paths_refer_to_same_config(path, &workspace.join(".coding-assistant").join("mcp.json"))
 }
 
 pub fn load_config_with_workspace_and_plugins(
     global_path: &Path,
     workspace: &Path,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Result<McpConfig> {
     validate_session_mcp_config_path(global_path)?;
     let mut merged = if global_path.as_os_str().is_empty() {
@@ -9900,7 +9900,7 @@ pub fn load_config_with_workspace_and_plugins(
     let mut project: McpConfig = serde_json::from_str(&reviewed.contents).map_err(|_| {
         anyhow::anyhow!(
             "Failed to parse MCP config {}; file contents were omitted",
-            codewhale_config::quote_os_path(&project_path)
+            coding_assistant_config::quote_os_path(&project_path)
         )
     })?;
     validate_config_server_names(&project)?;
@@ -9920,7 +9920,7 @@ pub fn load_config_with_workspace_and_plugins(
 
 fn merge_plugin_mcp_servers(
     config: McpConfig,
-    registry: &codewhale_plugins::PluginRegistry,
+    registry: &coding_assistant_plugins::PluginRegistry,
 ) -> Result<McpConfig> {
     if registry.state_path().is_none() {
         return Ok(config);
@@ -9952,7 +9952,7 @@ fn merge_plugin_mcp_servers(
             "Native MCP namespace collides with an existing reviewed or explicit server"
         );
         if server.command.is_some() {
-            let root = codewhale_plugins::agent_plugin::plugin_root_for_manifest(
+            let root = coding_assistant_plugins::agent_plugin::plugin_root_for_manifest(
                 &authority.staged_manifest,
             )
             .context("Native stage has no root")?;
@@ -9976,11 +9976,11 @@ fn merge_plugin_mcp_servers_from_plugins_with_environment(
     plugins: impl IntoIterator<
         Item = (
             String,
-            codewhale_plugins::types::LoadedPlugin,
-            codewhale_config::PluginAuthority,
+            coding_assistant_plugins::types::LoadedPlugin,
+            coding_assistant_config::PluginAuthority,
         ),
     >,
-    host_environment: Arc<codewhale_plugins::HostEnvironment>,
+    host_environment: Arc<coding_assistant_plugins::HostEnvironment>,
 ) -> Result<McpConfig> {
     for (plugin_name, plugin, authority) in plugins {
         // Adapter-level denial keeps headless paths fail-closed even if a
@@ -9996,9 +9996,9 @@ fn merge_plugin_mcp_servers_from_plugins_with_environment(
                 let required_capability = if server_config.command.is_some()
                     && server_config.url.is_none()
                 {
-                    codewhale_plugins::activation::PluginActivationCapability::McpStdio
+                    coding_assistant_plugins::activation::PluginActivationCapability::McpStdio
                 } else if server_config.url.is_some() && server_config.command.is_none() {
-                    codewhale_plugins::activation::PluginActivationCapability::McpRemote
+                    coding_assistant_plugins::activation::PluginActivationCapability::McpRemote
                 } else {
                     tracing::warn!(
                         target: "mcp",
@@ -10009,7 +10009,7 @@ fn merge_plugin_mcp_servers_from_plugins_with_environment(
                     continue;
                 };
                 if !plugin.component_active(required_capability)
-                    || codewhale_plugins::registry::verify_plugin_component_authority(
+                    || coding_assistant_plugins::registry::verify_plugin_component_authority(
                         &authority,
                         required_capability,
                     )
@@ -10069,15 +10069,15 @@ fn merge_plugin_mcp_servers_from_plugins(
     plugins: impl IntoIterator<
         Item = (
             String,
-            codewhale_plugins::types::LoadedPlugin,
-            codewhale_config::PluginAuthority,
+            coding_assistant_plugins::types::LoadedPlugin,
+            coding_assistant_config::PluginAuthority,
         ),
     >,
 ) -> Result<McpConfig> {
     merge_plugin_mcp_servers_from_plugins_with_environment(
         config,
         plugins,
-        Arc::new(codewhale_plugins::HostEnvironment::capture()),
+        Arc::new(coding_assistant_plugins::HostEnvironment::capture()),
     )
 }
 
@@ -10124,7 +10124,7 @@ fn resolve_plugin_mcp_cwd(plugin_path: &Path, cwd: Option<&Path>) -> Result<Path
 
 fn checked_workspace_mcp_config_path(workspace: &Path) -> Result<PathBuf> {
     Ok(checked_workspace_path(workspace)?
-        .join(".codewhale")
+        .join(".coding-assistant")
         .join("mcp.json"))
 }
 
@@ -10345,7 +10345,7 @@ fn config_revision(raw: Option<&str>) -> String {
         |raw| {
             format!(
                 "mcp-v1-{}",
-                codewhale_runtime::hashing::sha256_hex(raw.as_bytes())
+                coding_assistant_runtime::hashing::sha256_hex(raw.as_bytes())
             )
         },
     )
@@ -10398,7 +10398,7 @@ pub fn mutate_config<T>(
 ) -> Result<(T, String)> {
     validate_mcp_config_path(path)?;
     reject_linked_workspace_state_path(path)?;
-    codewhale_config::with_config_write_lock(path, |path| {
+    coding_assistant_config::with_config_write_lock(path, |path| {
         let original = read_mcp_config_file(path)?;
         let revision = config_revision(original.as_deref());
         if expected_revision.is_some_and(|expected| expected != revision) {
@@ -10491,7 +10491,7 @@ fn mcp_template_json() -> Result<String> {
 pub fn init_config(path: &Path, force: bool) -> Result<McpWriteStatus> {
     validate_mcp_config_path(path)?;
     reject_linked_workspace_state_path(path)?;
-    codewhale_config::with_config_write_lock(path, |path| {
+    coding_assistant_config::with_config_write_lock(path, |path| {
         let original = read_mcp_config_file(path)?;
         if let Some(raw) = original.as_deref() {
             let _: McpConfig = serde_json::from_str(raw)
@@ -10602,7 +10602,7 @@ pub fn manager_snapshot_from_config_with_workspace(
     workspace: &Path,
     reload_required: bool,
 ) -> Result<McpManagerSnapshot> {
-    let plugins = codewhale_plugins::PluginRegistry::empty(workspace);
+    let plugins = coding_assistant_plugins::PluginRegistry::empty(workspace);
     manager_snapshot_from_config_with_workspace_and_plugins(
         path,
         workspace,
@@ -10615,7 +10615,7 @@ pub fn manager_snapshot_from_config_with_workspace_and_plugins(
     path: &Path,
     workspace: &Path,
     reload_required: bool,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
 ) -> Result<McpManagerSnapshot> {
     let cfg = load_config_with_workspace_and_plugins(path, workspace, plugins)?;
     Ok(snapshot_from_config(
@@ -10658,7 +10658,7 @@ pub async fn discover_manager_snapshot_with_workspace_and_plugins(
     workspace: &Path,
     network_policy: Option<NetworkPolicyDecider>,
     reload_required: bool,
-    plugins: Arc<codewhale_plugins::PluginRegistry>,
+    plugins: Arc<coding_assistant_plugins::PluginRegistry>,
     backend: McpBackend,
 ) -> Result<McpManagerSnapshot> {
     let cfg = load_config_with_workspace_and_plugins(path, workspace, plugins.as_ref())?;
@@ -10684,7 +10684,7 @@ pub async fn discover_manager_snapshot_with_workspace_and_plugins(
 }
 
 pub fn format_mcp_error_for_display(error: &anyhow::Error) -> String {
-    codewhale_config::persistence::redact_secrets(&format!("{error:#}"))
+    coding_assistant_config::persistence::redact_secrets(&format!("{error:#}"))
 }
 
 impl McpPool {
@@ -10848,8 +10848,8 @@ fn snapshot_from_config(
                         // A count of connected servers and nothing else. The
                         // name, the command or URL, and the error string are
                         // user-chosen and routinely name internal infra.
-                        codewhale_telemetry::session_counters()
-                            .bump(codewhale_telemetry::Counter::McpServerConnected);
+                        coding_assistant_telemetry::session_counters()
+                            .bump(coding_assistant_telemetry::Counter::McpServerConnected);
                     }
                     snapshot.tools = conn
                         .tools()

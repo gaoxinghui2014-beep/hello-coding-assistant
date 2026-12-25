@@ -3,12 +3,12 @@
 > 英文原文：[MODELS_AND_PROVIDERS.md](../MODELS_AND_PROVIDERS.md)。
 > 最后与英文同步日期（last synced with English revision）：2026-12-06。
 
-本文档是 Codewhale 识别提供商与模型的唯一权威说明：内置提供商与模型数据存放在哪里、模型 ID 如何解析、上下文/输出限制与能力及价格如何随解析后的路由生效、签名的 `registry.json` 更新如何验证与应用，以及如何在不编写 Rust 代码的情况下新增模型或 OpenAI 兼容提供商。
+本文档是 Coding Assistant 识别提供商与模型的唯一权威说明：内置提供商与模型数据存放在哪里、模型 ID 如何解析、上下文/输出限制与能力及价格如何随解析后的路由生效、签名的 `registry.json` 更新如何验证与应用，以及如何在不编写 Rust 代码的情况下新增模型或 OpenAI 兼容提供商。
 
 整套架构遵循两条不变量：
 
 1. **单一数据模式。** 提供商元数据、模型 ID 命名规则（`ids` 策略、允许通配符、剥离前缀、别名、厂商 wire slug）以及模型的固有事实都存放在数据文件中，统一编译并校验一次。Rust 代码只保留给线协议（wire protocol）、认证流程和计费规则等真正的运行时行为。
-2. **单一解析器。** `codewhale_config::route::resolve_model`（`crates/config/src/route/resolver.rs`）是将 `(provider, raw_model_id, base_url)` 转换为逻辑模型 ID、出站 wire ID、规范 `ModelId` 以及匹配目录项（offering）的唯一函数。所有调用方——CLI（`codewhale model resolve`、`codewhale exec`）、TUI（`/model` 选择器与简写）、Runtime API（`crates/app-server`）、子智能体路由、语音与视觉模型选择、上下文/输出预算以及 token 计价——都消费这一结果。
+2. **单一解析器。** `coding_assistant_config::route::resolve_model`（`crates/config/src/route/resolver.rs`）是将 `(provider, raw_model_id, base_url)` 转换为逻辑模型 ID、出站 wire ID、规范 `ModelId` 以及匹配目录项（offering）的唯一函数。所有调用方——CLI（`coding-assistant model resolve`、`coding-assistant exec`）、TUI（`/model` 选择器与简写）、Runtime API（`crates/app-server`）、子智能体路由、语音与视觉模型选择、上下文/输出预算以及 token 计价——都消费这一结果。
 
 相关文档各自负责其专门领域，不再重复说明模型解析规则：
 
@@ -65,7 +65,7 @@
 | `catalog` | 解析已声明的 `aliases` 并匹配该提供商的目录项（精确 wire/规范 ID、无歧义的 ASCII 大小写不敏感匹配，以及除 `zai` 外针对带命名空间聚合商的无歧义 `/` 尾部匹配）。未知 ID 原样透传，目录事实为空，除非在线 `/models` 发现或 `config.toml` 提供补充。这是兼容主机描述符的默认策略。 | `google`、`anthropic`、`openrouter`、`orcarouter`、`together`、`deepinfra`、`fireworks`、`nvidia-nim`、`siliconflow`、`moonshot`、`zai`、`minimax`、`mistral`、`stepfun`、`opencode-zen`，以及所有 `descriptors[]` 条目 |
 | `strict` | 仅接受已声明的 `aliases`、该提供商的已知目录项，或匹配任一 `accept` 通配符的 ID（在 `/` 分段内按大小写不敏感匹配）。其他任何 ID 都会被拒绝并返回 `RouteError::ForeignModelForDirectProvider`。 | `deepseek`、`deepseek-anthropic`（`accept: ["deepseek*", "*/deepseek*"]`） |
 | `roster` | 仅接受已声明的 `aliases` 以及该提供商精选名册（curated roster）中的目录项。即使设置了自定义 `base_url`，也会拒绝未经验证的 ID 并返回 `RouteError::UnsupportedModelProtocol`。 | `opencode-go` |
-| `verbatim` | 在裁剪空白并剥离 `strip_prefixes` 之后，绝不改写别名或折叠未知字符串的大小写。保留调用方原始的线协议拼写，同时在存在精确目录项时仍会附带目录元数据。 | `custom`、`codewhale`、`concentrate`、`openai`、`xai`、`meta`、`ollama`、`ollama-cloud`、`modelscope`、`qianfan`、`openmodel`、`atlascloud`、`telecomjs`、`edenai`、`zenmux`、`csdn`、`modelstudio-*` |
+| `verbatim` | 在裁剪空白并剥离 `strip_prefixes` 之后，绝不改写别名或折叠未知字符串的大小写。保留调用方原始的线协议拼写，同时在存在精确目录项时仍会附带目录元数据。 | `custom`、`coding-assistant`、`concentrate`、`openai`、`xai`、`meta`、`ollama`、`ollama-cloud`、`modelscope`、`qianfan`、`openmodel`、`atlascloud`、`telecomjs`、`edenai`、`zenmux`、`csdn`、`modelstudio-*` |
 
 ### `models` 中的辅助字段
 
@@ -92,7 +92,7 @@
 
 ### `resolve_model` 执行步骤顺序
 
-`codewhale_config::route::resolve_model(provider, raw, base_url)`（`crates/config/src/route/resolver.rs`）返回 `Result<ResolvedModel, RouteError>`，其中 `ResolvedModel` 包含 `logical`（解析后的提供商作用域模型名）、`wire_id`（实际发送到线上的精确字符串）、`offering: Option<ProviderModelOffering>`、`model: Option<ModelId>`（跨提供商的规范目录关联 ID，例如 `google/gemini-4-hydrogen`）、`alias_matched` 与 `is_auto`。
+`coding_assistant_config::route::resolve_model(provider, raw, base_url)`（`crates/config/src/route/resolver.rs`）返回 `Result<ResolvedModel, RouteError>`，其中 `ResolvedModel` 包含 `logical`（解析后的提供商作用域模型名）、`wire_id`（实际发送到线上的精确字符串）、`offering: Option<ProviderModelOffering>`、`model: Option<ModelId>`（跨提供商的规范目录关联 ID，例如 `google/gemini-4-hydrogen`）、`alias_matched` 与 `is_auto`。
 
 该函数按以下顺序执行步骤：
 
@@ -108,7 +108,7 @@
 `ConfigToml::resolve_runtime_options_with_secrets`（`crates/config/src/config_resolve.rs`）和 `Config::default_model`（`crates/runtime/src/config.rs`）共同调用 `crates/config` 中的同一条已配置模型选择链：
 
 1. CLI `--model` 覆盖（`ModelSource::Cli`）。
-2. 进程环境变量覆盖（`CODEWHALE_MODEL`、旧版 `DEEPSEEK_MODEL`，或在目标为当前激活提供商的端点时使用该提供商的 `<PROVIDER>_MODEL`；`ModelSource::Env`）。
+2. 进程环境变量覆盖（`CODING_ASSISTANT_MODEL`、旧版 `DEEPSEEK_MODEL`，或在目标为当前激活提供商的端点时使用该提供商的 `<PROVIDER>_MODEL`；`ModelSource::Env`）。
 3. 提供商配置表 `[providers.<name>].model`（`ModelSource::ProviderConfig`）。
 4. 根级 `default_text_model`（当其指定了已声明的自定义模型时）；否则，仅当 `default_text_model` 未设置时，检查指定了已声明自定义模型的旧版根级 `model`。
 5. 使用 Kimi Code 端点或导入的 Kimi token 认证时的 Moonshot Kimi Code 默认值 `k3`（`ModelSource::ProviderDefault`）。
@@ -116,14 +116,14 @@
 7. 旧版根级 `model`，仅在 `default_text_model` 未设置时读取，并应用同样的保护（`ModelSource::RootModel`）。
 8. 路由默认值（`ModelSource::ProviderDefault`）：依次为已验证的 `cloud_facts` 路由默认值、ChatGPT/Codex OAuth 首选名册模型，最后是描述符的 `default_model`。
 
-选出的原始字符串随后交给 `resolve_model_for_configured_route`，先检查用户声明的自定义模型，再调用 `resolve_model(provider, raw, Some(base_url))`。当 `resolve_model` 拒绝某个 ID（例如 `deepseek` 上的未知非 DeepSeek ID、`opencode-go` 上未列出的 ID，或剥离前缀后为空的字符串）时，配置加载、`codewhale model resolve`、TUI 与 Runtime API 都会显式报错并指明提供商和模型 ID，而不会悄悄把原始字符串发出去。
+选出的原始字符串随后交给 `resolve_model_for_configured_route`，先检查用户声明的自定义模型，再调用 `resolve_model(provider, raw, Some(base_url))`。当 `resolve_model` 拒绝某个 ID（例如 `deepseek` 上的未知非 DeepSeek ID、`opencode-go` 上未列出的 ID，或剥离前缀后为空的字符串）时，配置加载、`coding-assistant model resolve`、TUI 与 Runtime API 都会显式报错并指明提供商和模型 ID，而不会悄悄把原始字符串发出去。
 
 ### 限制、能力与价格如何跟随解析后的路由（`CW-8251`、`CW-8252`）
 
 下游子系统直接读取解析后的路由和目录模型事实，不再各自重新规范化字符串或维护独立的按提供商查表：
 
 - **上下文窗口、最大输出、思考能力与请求负载模式**（`crates/engine/src/provider_lake.rs`）：由 `resolve_model` 匹配的目录项、规范目录模型事实以及提供商的 `wire_policy()` 派生（仅保留真正的路由协议规则：显式 `config.toml` 的 `model_context_windows` / `context_window` 覆盖、Kimi Code 安全下限、`openai-codex` 预览预算、Anthropic Messages 200K/64K 未知模型下限、本地 `ollama` 的 8,192 回退值以及 128,000 未知回退值）。
-- **无公开输出上限的路由预算**（`crates/engine/src/route_budget.rs`）：读取描述符和目录元数据而非硬编码的提供商白名单；当某条路由未公布输出上限时，Codewhale 省略人为的 `max_tokens` 截断，而不是凭空捏造一个数字。
+- **无公开输出上限的路由预算**（`crates/engine/src/route_budget.rs`）：读取描述符和目录元数据而非硬编码的提供商白名单；当某条路由未公布输出上限时，Coding Assistant 省略人为的 `max_tokens` 截断，而不是凭空捏造一个数字。
 - **Google Gemini 思考签名与思考开关**（`crates/engine/src/client/chat.rs`）：通过 `resolve_model(ProviderKind::Google, model, None)` 解析模型（应用 `models/` 前缀剥离与别名），并从 `catalog_corrections.json` 中已审核的固有目录事实读取 `thought_signatures_required` 和 `thinking_can_disable`，不再对原始字符串做前缀匹配。
 - **计价**（`crates/engine/src/pricing.rs`）：通过 `resolve_model` 解析逻辑模型 ID，确保别名和厂商 wire slug 按实际发送的同一模型计价。分时段与退市截止计价规则（例如 DeepSeek 时段优惠和按产品键区分的订阅路由）仍保留为显式 Rust 策略。
 - **交互式与辅助选择器**（`CW-8252`）：TUI `/model` 简写、Runtime API 配置规范化（`crates/app-server/src/runtime_api.rs`）、子智能体模型选择、语音/视觉模型选择以及 `route_preferences` 全部直接委托给 `resolve_model`。
@@ -132,21 +132,21 @@
 
 ---
 
-## 4. 签名的 `registry.json`（`codewhale.registry.v1`）更新
+## 4. 签名的 `registry.json`（`coding-assistant.registry.v1`）更新
 
-当启用 `[cloud_facts]` 时（默认 `enabled = false`；可通过 `CODEWHALE_CLOUD_FACTS=1|0` 覆盖，并可通过 `CODEWHALE_DISABLE_CLOUD_FACTS=1` 强制禁用），Codewhale 无需等待二进制发布即可拉取签名的模型与提供商注册表更新（`crates/config/src/cloud_facts/registry.rs`、`crates/cloud-facts/src/registry.rs`）。
+当启用 `[cloud_facts]` 时（默认 `enabled = false`；可通过 `CODING_ASSISTANT_CLOUD_FACTS=1|0` 覆盖，并可通过 `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1` 强制禁用），Coding Assistant 无需等待二进制发布即可拉取签名的模型与提供商注册表更新（`crates/config/src/cloud_facts/registry.rs`、`crates/cloud-facts/src/registry.rs`）。
 
 ### 通道、端点与缓存
 
 - **信封与通道：** `registry.json` 的 UTF-8 JSON 字节封装在标准 Ed25519 `facts/v1` 信封内签名（`channel: "registry"`、`envelope: 1`、`alg: "ed25519"`，最大负载 `8 MiB`）。字节级签名格式与固定信任表（`crates/config/src/cloud_facts/keys.rs` 与 `web/lib/cloud-facts/keys.ts`）见[签名云端事实（Signed cloud facts）](../CLOUD_FACTS.md)。
-- **源 URL：** 默认为 `https://codewhale.net/api/facts/v1/registry`（或包含 `{channel}` 的 `CODEWHALE_CLOUD_FACTS_URL`），可通过 `CODEWHALE_REGISTRY_URL` 或本地签名信封路径 `CODEWHALE_REGISTRY_PATH` 覆盖。CI 环境中会自动抑制网络拉取。
-- **磁盘缓存与回滚下限：** 验证通过的信封会原子写入 `$CODEWHALE_HOME/facts/registry-cache.json`；当源地址变更时缓存会重置。没有任何内置 `registry.json` 设定初始下限：下限就是本客户端曾经缓存过的最高修订号。启动时会加载已验证的本地缓存副本而不阻塞于网络；后台刷新和 `/model refresh` 负责更新。校验要求：`envelope.facts_version` 必须等于 `registry.revision`（`>= 1`），`envelope.published_at` 必须等于 `registry.generated_at`（以 `Z` 结尾的 RFC 3339 UTC 时间，且不得超出时钟容差指向未来），`sha256` 必须匹配，且 `revision` 必须大于或等于此前接受过的最高修订号。拉取失败或被拒绝时会保留当前生效副本；被拒绝的缓存文件会被清除，但仍保留其修订号下限。禁用 `[cloud_facts]`、设置 `CODEWHALE_DISABLE_CLOUD_FACTS=1`、超过 `not_after` 过期时间或配置了无效的 facts 源都会丢弃当前生效的注册表覆盖层。
+- **源 URL：** 默认为 `https://coding-assistant.net/api/facts/v1/registry`（或包含 `{channel}` 的 `CODING_ASSISTANT_CLOUD_FACTS_URL`），可通过 `CODING_ASSISTANT_REGISTRY_URL` 或本地签名信封路径 `CODING_ASSISTANT_REGISTRY_PATH` 覆盖。CI 环境中会自动抑制网络拉取。
+- **磁盘缓存与回滚下限：** 验证通过的信封会原子写入 `$CODING_ASSISTANT_HOME/facts/registry-cache.json`；当源地址变更时缓存会重置。没有任何内置 `registry.json` 设定初始下限：下限就是本客户端曾经缓存过的最高修订号。启动时会加载已验证的本地缓存副本而不阻塞于网络；后台刷新和 `/model refresh` 负责更新。校验要求：`envelope.facts_version` 必须等于 `registry.revision`（`>= 1`），`envelope.published_at` 必须等于 `registry.generated_at`（以 `Z` 结尾的 RFC 3339 UTC 时间，且不得超出时钟容差指向未来），`sha256` 必须匹配，且 `revision` 必须大于或等于此前接受过的最高修订号。拉取失败或被拒绝时会保留当前生效副本；被拒绝的缓存文件会被清除，但仍保留其修订号下限。禁用 `[cloud_facts]`、设置 `CODING_ASSISTANT_DISABLE_CLOUD_FACTS=1`、超过 `not_after` 过期时间或配置了无效的 facts 源都会丢弃当前生效的注册表覆盖层。
 
-### 负载结构（`codewhale.registry.v1`）
+### 负载结构（`coding-assistant.registry.v1`）
 
 通过验证的 `registry.json` 文档包含以下字段：
 
-- `schema`：`"codewhale.registry.v1"`
+- `schema`：`"coding-assistant.registry.v1"`
 - `revision`：单调递增的正整数（`u64 >= 1`）
 - `content_hash`：`"sha256:<64 lowercase hex>"`，对按键规范排序的 `{ dialects, engine_compat, models, offerings, providers }` 计算得到
 - `generated_at`：RFC 3339 UTC 时间戳（`...Z`）
@@ -174,8 +174,8 @@
 
 1. **纯数据 OpenAI 兼容线协议：** 不含 `kind`，且 `wire_policy`（以及存在时的 `wire`）必须为 `"openai-compatible"`。拉取提供商仅使用 OpenAI 兼容的 Chat Completions；Responses `dialects` 仍属于 `crates/config` 中编译好的线协议行为。
 2. **无冲突标识：** `id`（及 `aliases` 中的每一项）必须匹配 `^[a-z][a-z0-9-]{0,47}$` 且不以 `-` 结尾，在将 `[_.]` 规范化为 `-` 后，不得与任何内置或打包提供商 ID、配置键、机密槽位、目录 ID、`tui_wire_tag`、`legacy_tui`、选择器/子智能体别名或同一负载中更早出现的条目冲突。
-3. **防 SSRF 的公共 HTTPS 端点：** `base_url` 最长 512 个字符，使用 `https://` 与多级公共域名，使用默认端口（`443` / 省略），且不含 userinfo、query 或 fragment。IP 字面量、单标签主机名、`localhost`、`*.localhost`、`*.local` 和 `*.internal` 在准入阶段即被拒绝。该检查是静态的：解析到私有地址的公共域名不会在准入时被拦截。在发起请求时，Engine 的模型客户端（`crates/engine/src/client.rs` 中的 `http_client_builder_with_auth_mode`）对于 `base_url` 主机名与当前生效验证注册表中某提供商主机名相同的 `custom` 提供商，会基于 `codewhale_net::guard::public_address_reqwest_client_builder` 构建客户端：关闭环境代理，每次连接都通过 `PublicAddressResolver` 解析主机，拒绝包含私有、回环、链路本地、云元数据或其他受限地址（`is_restricted_ip`）的解析结果，包括 DNS 重绑定后的情况。这覆盖了该路由的聊天、HTTP/1.1 回退与 `/models` 客户端；但不覆盖注册表条目已失效（过期、禁用或移除）的已保存自定义提供商（此时会像普通用户配置端点一样使用常规平台客户端），也不覆盖不经过 Engine 模型客户端的请求。
-4. **严格凭据隔离：** `auth.secret_slot` 只能是 `<id>`，`auth.env_vars` 只能是 `["<UPPER_ID>_API_KEY"]`（`-` 替换为 `_`）。该环境变量不得以 `CODEWHALE_` 或 `DEEPSEEK_` 开头，不得与任何内置提供商的环境变量重合，也不得与产品或搜索凭据（`PRODUCT_RESERVED_ENV_VARS`，例如 `TAVILY_API_KEY`、`EXA_API_KEY`、`GEMINI_API_KEY`、`OLLAMA_API_KEY`、`ZHIPU_API_KEY`）重合。拉取提供商在用户向其专属机密槽位或派生的 `<UPPER_ID>_API_KEY` 提供密钥前处于休眠状态，绝不借用其他提供商的凭据。公共注册表条目绝不接受账号级可用性与计费覆盖数据。
+3. **防 SSRF 的公共 HTTPS 端点：** `base_url` 最长 512 个字符，使用 `https://` 与多级公共域名，使用默认端口（`443` / 省略），且不含 userinfo、query 或 fragment。IP 字面量、单标签主机名、`localhost`、`*.localhost`、`*.local` 和 `*.internal` 在准入阶段即被拒绝。该检查是静态的：解析到私有地址的公共域名不会在准入时被拦截。在发起请求时，Engine 的模型客户端（`crates/engine/src/client.rs` 中的 `http_client_builder_with_auth_mode`）对于 `base_url` 主机名与当前生效验证注册表中某提供商主机名相同的 `custom` 提供商，会基于 `coding_assistant_net::guard::public_address_reqwest_client_builder` 构建客户端：关闭环境代理，每次连接都通过 `PublicAddressResolver` 解析主机，拒绝包含私有、回环、链路本地、云元数据或其他受限地址（`is_restricted_ip`）的解析结果，包括 DNS 重绑定后的情况。这覆盖了该路由的聊天、HTTP/1.1 回退与 `/models` 客户端；但不覆盖注册表条目已失效（过期、禁用或移除）的已保存自定义提供商（此时会像普通用户配置端点一样使用常规平台客户端），也不覆盖不经过 Engine 模型客户端的请求。
+4. **严格凭据隔离：** `auth.secret_slot` 只能是 `<id>`，`auth.env_vars` 只能是 `["<UPPER_ID>_API_KEY"]`（`-` 替换为 `_`）。该环境变量不得以 `CODING_ASSISTANT_` 或 `DEEPSEEK_` 开头，不得与任何内置提供商的环境变量重合，也不得与产品或搜索凭据（`PRODUCT_RESERVED_ENV_VARS`，例如 `TAVILY_API_KEY`、`EXA_API_KEY`、`GEMINI_API_KEY`、`OLLAMA_API_KEY`、`ZHIPU_API_KEY`）重合。拉取提供商在用户向其专属机密槽位或派生的 `<UPPER_ID>_API_KEY` 提供密钥前处于休眠状态，绝不借用其他提供商的凭据。公共注册表条目绝不接受账号级可用性与计费覆盖数据。
 
 被拒绝的条目会连同原因保留在准入结果中（`AdmittedRegistry::refused`），所有引用该条目的目录项都会被丢弃。
 
@@ -198,12 +198,12 @@
    python3 scripts/check-provider-registry.py
    (cd web && node scripts/derive-facts.mjs && node scripts/check-facts.mjs)
    ```
-   随后运行 `codewhale-config` 和 `codewhale-runtime` 单元测试（包含 `config::model_resolution_golden`）。
+   随后运行 `coding-assistant-config` 和 `coding-assistant-runtime` 单元测试（包含 `config::model_resolution_golden`）。
 
 ### 新增标准 OpenAI 兼容提供商（纯数据）
 
-- **仅用于本机或当前项目（无需改仓库）：** 在 `~/.codewhale/config.toml` 中添加 `[providers.<name>]` 表，配置 `kind = "openai-compatible"`、`base_url`、`api_key_env` 和 `model`（或在 `/provider` 中直接粘贴 base URL 和密钥）。参见[配置说明](./CONFIGURATION.md#自定义-openai-兼容网关)。
-- **作为 Codewhale 内置兼容主机（仅 JSON + 文档，零 Rust）：** 在 `crates/config/assets/provider_descriptors.json` 的 `"descriptors"` 中新增一条记录，包含 `id`、`label`、`wire: "openai-compatible"`、`base_url`、`api_key_env`、`default_model`、`discovery`（`"models_endpoint"`、`"public_models_endpoint"` 或 `"none"`）、可选的 `aliases` / `docs_url` / `credential_url` / `guidance`，以及 `models` 块（`"ids": "catalog"`、`accept: []`、`strip_prefixes: []`、`aliases: {}`、`wire_slugs: {}`）。在 `docs/PROVIDERS.md`（若面向用户，也包括 `docs/features.toml`）中补充文档，运行 `(cd web && node scripts/derive-facts.mjs)` 重新生成官网事实数据，并运行 `python3 scripts/check-provider-registry.py`。**不要**为标准 OpenAI 兼容主机新增 `ProviderKind` 枚举变体。
+- **仅用于本机或当前项目（无需改仓库）：** 在 `~/.coding-assistant/config.toml` 中添加 `[providers.<name>]` 表，配置 `kind = "openai-compatible"`、`base_url`、`api_key_env` 和 `model`（或在 `/provider` 中直接粘贴 base URL 和密钥）。参见[配置说明](./CONFIGURATION.md#自定义-openai-兼容网关)。
+- **作为 Coding Assistant 内置兼容主机（仅 JSON + 文档，零 Rust）：** 在 `crates/config/assets/provider_descriptors.json` 的 `"descriptors"` 中新增一条记录，包含 `id`、`label`、`wire: "openai-compatible"`、`base_url`、`api_key_env`、`default_model`、`discovery`（`"models_endpoint"`、`"public_models_endpoint"` 或 `"none"`）、可选的 `aliases` / `docs_url` / `credential_url` / `guidance`，以及 `models` 块（`"ids": "catalog"`、`accept: []`、`strip_prefixes: []`、`aliases: {}`、`wire_slugs: {}`）。在 `docs/PROVIDERS.md`（若面向用户，也包括 `docs/features.toml`）中补充文档，运行 `(cd web && node scripts/derive-facts.mjs)` 重新生成官网事实数据，并运行 `python3 scripts/check-provider-registry.py`。**不要**为标准 OpenAI 兼容主机新增 `ProviderKind` 枚举变体。
 
 ### 何时需要修改 Rust 代码
 
@@ -215,7 +215,7 @@
 
 Engine 侧的单一解析器、统一已配置模型选择链、路由派生事实和签名 `registry.json` 拉取客户端均已入库。使 Platform 数据库成为唯一上游维护源头的跨仓库切换目前仍处于**规划阶段**（在当前检出版本中尚未部署或默认启用）：
 
-- **Platform 注册表数据库（`CW-8249`）：** 在 Codewhale Platform 上建立带审核准入与来源回执的数据库注册表，导入 Engine 的目录资产并确定性导出 `registry.json`（`codewhale.registry.v1`），同时将账号级可用性与计费覆盖数据隔离在公共导出之外。
+- **Platform 注册表数据库（`CW-8249`）：** 在 Coding Assistant Platform 上建立带审核准入与来源回执的数据库注册表，导入 Engine 的目录资产并确定性导出 `registry.json`（`coding-assistant.registry.v1`），同时将账号级可用性与计费覆盖数据隔离在公共导出之外。
 - **签名发布与快照同步（`CW-8253`）：** 负责验证并提供 `registry` 通道的官网中继（`web/app/api/facts/v1/[channel]/route.ts`）与发布脚本（`web/scripts/facts-publish.mjs`）已入库；激活公共通道记录、founder 签名以及通过 PR 定时同步更新 Engine 内置快照的任务，仍需等待签名密钥托管与部署授权。
-- **Platform 消费方迁移：** 将 Platform API（`/v1/models`）与网页/账号界面迁移至读取同一注册表，并删除各自手工维护的模型与能力列表。Engine 已经支持读取账号 `/v1/models` 中的 `codewhale.pricing` 价格（`CW-8254`）。
+- **Platform 消费方迁移：** 将 Platform API（`/v1/models`）与网页/账号界面迁移至读取同一注册表，并删除各自手工维护的模型与能力列表。Engine 已经支持读取账号 `/v1/models` 中的 `coding-assistant.pricing` 价格（`CW-8254`）。
 - **Engine 资产切换（`CW-8255`）：** 在 Models.dev 接入迁移至 Platform 之后，由 Engine 在构建/启动时直接加载打包的 `registry.json` 导出文件，并退役拆分的 Engine 种子文件（`models_dev.bundled.json`、`catalog_corrections.json`、`scripts/catalog/catalog_models_dev.py`）与 `.github/workflows/catalog-refresh.yml`。

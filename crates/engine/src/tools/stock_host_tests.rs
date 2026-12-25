@@ -3,13 +3,13 @@
 use super::*;
 use crate::extension_host::test_support::node_for_tests;
 use crate::extension_host::{ExtensionHostManager, ExtensionHostOptions, TestManagerGuard};
-use codewhale_plugins::activation::TestPolicyGuard;
-use codewhale_runtime::features::{Feature, Features};
+use coding_assistant_plugins::activation::TestPolicyGuard;
+use coding_assistant_runtime::features::{Feature, Features};
 use std::sync::Arc;
 
 fn manager(node: std::path::PathBuf, home: &std::path::Path) -> Arc<ExtensionHostManager> {
     Arc::new(ExtensionHostManager::new(ExtensionHostOptions {
-        runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+        runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
         node_override: Some(node),
         root: Some(home.join("host")),
         ..ExtensionHostOptions::default()
@@ -32,15 +32,15 @@ fn equal_tool_results(rust: &ToolResult, host: &ToolResult) {
 fn data_host_flag_defaults_to_rust_and_retired_finance_host_still_loads() {
     let defaults = Features::with_defaults();
     assert!(!defaults.enabled(Feature::DataHost));
-    assert!(codewhale_runtime::features::is_known_feature_key(
+    assert!(coding_assistant_runtime::features::is_known_feature_key(
         "finance_host"
     ));
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("finance_host"),
+        coding_assistant_runtime::features::feature_from_key("finance_host"),
         None
     );
     assert_eq!(
-        codewhale_runtime::features::feature_from_key("data_host"),
+        coding_assistant_runtime::features::feature_from_key("data_host"),
         Some(Feature::DataHost)
     );
 }
@@ -85,7 +85,7 @@ async fn real_host_data_recorded_results_match_rust_without_native_activation() 
             .unwrap(),
         &ValidateDataTool.execute(input, &host).await.unwrap(),
     );
-    assert!(!codewhale_plugins::activation::extension_host_policy_enabled());
+    assert!(!coding_assistant_plugins::activation::extension_host_policy_enabled());
     manager.shutdown().await;
 }
 

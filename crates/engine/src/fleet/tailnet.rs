@@ -66,12 +66,12 @@ pub fn parse_inventory(bytes: &[u8]) -> Result<Vec<TailnetNode>> {
 pub fn inventory() -> Result<Vec<TailnetNode>> {
     let mut command = Command::new("tailscale");
     command.args(["status", "--json"]);
-    codewhale_util::utils::suppress_console_window(&mut command);
-    codewhale_runtime::child_env::apply_to_command(
+    coding_assistant_util::utils::suppress_console_window(&mut command);
+    coding_assistant_runtime::child_env::apply_to_command(
         &mut command,
         std::iter::empty::<(&str, &str)>(),
     );
-    let output = codewhale_dependencies::probe_output_bounded(
+    let output = coding_assistant_dependencies::probe_output_bounded(
         &mut command,
         true,
         Duration::from_secs(5),
@@ -111,7 +111,7 @@ pub fn ssh_destination(node: &TailnetNode) -> Result<(String, tempfile::NamedTem
         .context("Selected tailnet node has no address")?
         .to_string();
     let mut file = tempfile::Builder::new()
-        .prefix("codewhale-tailnet-")
+        .prefix("coding-assistant-tailnet-")
         .tempfile()?;
     let mut written = 0;
     ensure!(

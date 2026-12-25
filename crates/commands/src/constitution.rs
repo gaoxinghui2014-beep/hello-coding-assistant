@@ -1,8 +1,8 @@
-use codewhale_command_contract::constitution::{ConstitutionAction, ConstitutionLocale};
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::model_setup::resolve_action;
-use codewhale_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::constitution::{ConstitutionAction, ConstitutionLocale};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::model_setup::resolve_action;
+use coding_assistant_command_contract::outcome::CommandResult;
 
 const COMMAND_INFO: CommandInfo = CommandInfo {
     name: "constitution",
@@ -150,9 +150,9 @@ fn suggestions_title(locale: ConstitutionLocale) -> &'static str {
 
 fn no_repo_law_text(locale: ConstitutionLocale) -> &'static str {
     match locale {
-        ConstitutionLocale::ZhHans => "此工作区未找到仓库本地宪章 .codewhale/constitution.json。",
+        ConstitutionLocale::ZhHans => "此工作区未找到仓库本地宪章 .coding-assistant/constitution.json。",
         ConstitutionLocale::En => {
-            "No repo-local constitution found at .codewhale/constitution.json for this workspace."
+            "No repo-local constitution found at .coding-assistant/constitution.json for this workspace."
         }
     }
 }
@@ -167,11 +167,11 @@ AGENTS.md 与宪章
 
 用户全局宪章是个人长期偏好。它是结构化数据，确定性渲染，并低于当前用户请求和内置基础准则。
 
-.codewhale/constitution.json 是仓库本地宪章。它属于某个工作区，并作为独立的仓库宪章块渲染。
+.coding-assistant/constitution.json 是仓库本地宪章。它属于某个工作区，并作为独立的仓库宪章块渲染。
 
 AGENTS.md 和项目说明是项目规则/实现指导。它们可以描述构建命令、仓库规范和本地流程；按优先级顺序，它们低于当前用户请求和内置基础准则，高于用户全局长期偏好、记忆和交接。
 
-WHALE.md 已忽略。将普通项目说明迁移到 AGENTS.md，将 Codewhale 专属权限策略迁移到 .codewhale/constitution.json。
+WHALE.md 已忽略。将普通项目说明迁移到 AGENTS.md，将 Coding Assistant 专属权限策略迁移到 .coding-assistant/constitution.json。
 
 运行时姿态是独立设置。宪章可以建议主动性，但不会改变批准策略、沙盒、Shell、网络、信任、MCP 权限或默认模式。使用 /constitution posture 查看这些控制。"
         }
@@ -183,11 +183,11 @@ The bundled Constitution is the compact global judgment contract: identity, grou
 
 The user-global constitution is personal standing preference law. It is structured, rendered deterministically, and subordinate to the current user request and the bundled Constitution.
 
-.codewhale/constitution.json is repo-local law. It belongs to a workspace and is rendered as a separate repo constitution block.
+.coding-assistant/constitution.json is repo-local law. It belongs to a workspace and is rendered as a separate repo constitution block.
 
 AGENTS.md and project instructions are project law / implementation guidance. They can describe build commands, repository norms, and local workflows. Under “Whose word wins,” they sit below the current user request and bundled Constitution, and above user-global standing preferences, memory, and handoff.
 
-WHALE.md is ignored. Move ordinary project instructions to AGENTS.md and Codewhale-specific authority policy to .codewhale/constitution.json.
+WHALE.md is ignored. Move ordinary project instructions to AGENTS.md and CodingAssistant-specific authority policy to .coding-assistant/constitution.json.
 
 Runtime posture is separate. A constitution can recommend autonomy, but it does not change approval policy, sandbox, shell, network, trust, MCP permissions, or default mode. Use /constitution posture to review those controls."
         }
@@ -205,7 +205,7 @@ fn help_text(locale: ConstitutionLocale) -> String {
 - /constitution edit：打开 /setup 的引导式宪章步骤；用 1-6 调整，按 G 预览，再按 G 保存。
 - /constitution repair：说明当前文件状态，然后打开同一个引导式修复步骤。
 - /constitution bundled：记录使用内置/默认准则，不创建自定义文件。
-- /constitution repo：查看 .codewhale/constitution.json 仓库本地准则。
+- /constitution repo：查看 .coding-assistant/constitution.json 仓库本地准则。
 - /constitution explain：解释内置基础准则、用户全局宪章、仓库宪章、AGENTS.md、记忆和交接的区别。
 - /constitution base：显示下一轮实际组装的确切基础提示词，附来源、摘要和字节/词元度量；只读，不发送请求，也不展开工具目录。
 - /constitution suggestions：查看待批准的建议条款；它们不会注入模型，也不影响提示词缓存。
@@ -222,7 +222,7 @@ Common commands:
 - /constitution edit: open the guided /setup Constitution step; tune 1-6, press G to preview, then G again to save.
 - /constitution repair: explain the current file state, then open the same guided repair step.
 - /constitution bundled: record bundled/default law without creating a custom file.
-- /constitution repo: inspect repo-local .codewhale/constitution.json law.
+- /constitution repo: inspect repo-local .coding-assistant/constitution.json law.
 - /constitution explain: compare Constitution, user-global law, repo law, AGENTS.md, memory, and handoff.
 - /constitution base: show the exact effective base prompt assembled for the next turn, with per-block provenance, digests, and byte/token measures. Read-only: no provider request, no tool-catalog expansion.
 - /constitution suggestions: review suggested clauses awaiting ratification; they are not injected and do not move the prompt-cache digest.
@@ -237,7 +237,7 @@ Common commands:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::constitution::CommandConstitutionContext;
+    use coding_assistant_command_contract::constitution::CommandConstitutionContext;
 
     struct MockConstitutionContext {
         locale: ConstitutionLocale,
@@ -265,7 +265,7 @@ mod tests {
             self.pagers.push((title.to_string(), body.to_string()));
         }
         fn preview_text(&self) -> String {
-            "<codewhale_user_constitution/>".to_string()
+            "<coding_assistant_user_constitution/>".to_string()
         }
         fn repo_constitution_block(&self) -> Option<String> {
             None

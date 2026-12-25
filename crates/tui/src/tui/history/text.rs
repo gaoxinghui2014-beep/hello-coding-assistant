@@ -1,5 +1,5 @@
 use super::HistoryCell;
-use codewhale_tui_kit::ui_text::line_to_plain;
+use coding_assistant_tui_kit::ui_text::line_to_plain;
 
 pub(crate) fn history_cell_to_text(cell: &HistoryCell, width: u16) -> String {
     // Error detail/copy is a diagnostic boundary, not a screenshot of the
@@ -47,7 +47,7 @@ pub(crate) fn history_cell_to_clipboard_text(cell: &HistoryCell, width: u16) -> 
                 }
             }
             let mut normalized = String::with_capacity(output.len());
-            codewhale_sanitize::sanitize::strip_ansi_into(&output, &mut normalized);
+            coding_assistant_sanitize::sanitize::strip_ansi_into(&output, &mut normalized);
             normalized
         }
         _ => history_cell_to_text(cell, width),

@@ -1,7 +1,7 @@
-use codewhale_command_contract::handler::{CommandCapabilities, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::outcome::CommandResult;
-use codewhale_command_contract::workflow::*;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::outcome::CommandResult;
+use coding_assistant_command_contract::workflow::*;
 
 pub struct WorkflowInstruction {
     display: String,
@@ -327,7 +327,7 @@ fn describe_run(line: &HostWorkflowRunLine, now_ms: u64) -> String {
         line.run_id,
         line.status,
         line.label,
-        codewhale_command_contract::elapsed::format_elapsed_secs(elapsed),
+        coding_assistant_command_contract::elapsed::format_elapsed_secs(elapsed),
         line.child_count
     );
     if let Some(progress) = line.last_progress.as_deref() {
@@ -372,7 +372,7 @@ fn workflow_status<A>(host: &mut dyn CommandWorkflowContext, run_id: &str) -> Co
     }
     if runs.len() > 20 {
         lines.push(format!(
-            "… {} older runs in .codewhale/workflow-runs.jsonl",
+            "… {} older runs in .coding-assistant/workflow-runs.jsonl",
             runs.len() - 20
         ));
     }
@@ -430,7 +430,7 @@ const WORKFLOWS_USAGE: &str = "/workflows — open the live run dashboard (no mo
 
 fn auto<A>(
     host: &mut dyn CommandAutoReviewContext,
-    presentation: &dyn codewhale_command_contract::facets::CommandPresentationContext,
+    presentation: &dyn coding_assistant_command_contract::facets::CommandPresentationContext,
     arg: Option<&str>,
 ) -> CommandResult<A> {
     if arg.map(str::trim).is_some_and(|value| !value.is_empty()) {
@@ -471,7 +471,7 @@ mod tests {
                 panic!("mutated before checking receipts")
             }
         }
-        impl codewhale_command_contract::facets::CommandPresentationContext for Host {
+        impl coding_assistant_command_contract::facets::CommandPresentationContext for Host {
             fn translate(&self, key: &str, _: &[(&str, &str)]) -> Result<String, String> {
                 match key {
                     "auto_receipt_broad_allows_paused" => Err(key.into()),
@@ -492,7 +492,7 @@ mod tests {
             fn cancel(&mut self, _: &str) -> Result<HostWorkflowRunLine, String> {
                 panic!("unexpected cancellation")
             }
-            fn settings(&self) -> codewhale_command_contract::config::CommandWorkflowSummary {
+            fn settings(&self) -> coding_assistant_command_contract::config::CommandWorkflowSummary {
                 panic!("unexpected settings read")
             }
             fn source_sha256(&self, _: &str) -> Result<String, String> {
@@ -508,7 +508,7 @@ mod tests {
         for input in ["confirm", "run checked-in.workflow.py"] {
             let mut host = EmptyWorkspace;
             let result = handler(
-                codewhale_command_contract::handler::CommandContexts::empty()
+                coding_assistant_command_contract::handler::CommandContexts::empty()
                     .with_workflow(&mut host),
                 Some(input),
             );
@@ -527,8 +527,8 @@ mod tests {
             fn cancel(&mut self, _: &str) -> Result<HostWorkflowRunLine, String> {
                 unreachable!()
             }
-            fn settings(&self) -> codewhale_command_contract::config::CommandWorkflowSummary {
-                codewhale_command_contract::config::CommandWorkflowSummary {
+            fn settings(&self) -> coding_assistant_command_contract::config::CommandWorkflowSummary {
+                coding_assistant_command_contract::config::CommandWorkflowSummary {
                     automatic: false,
                     auto_start_read_only: false,
                     require_approval_for_writes: true,
@@ -551,7 +551,7 @@ mod tests {
         };
         let mut host = SettingsHost;
         let result = handler(
-            codewhale_command_contract::handler::CommandContexts::empty().with_workflow(&mut host),
+            coding_assistant_command_contract::handler::CommandContexts::empty().with_workflow(&mut host),
             Some("settings"),
         );
         assert!(!result.is_error);

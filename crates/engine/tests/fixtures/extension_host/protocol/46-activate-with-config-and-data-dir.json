@@ -13,7 +13,7 @@
       },
       "plugin_name": "greeter",
       "entry": {
-        "path": "/home/u/.codewhale/plugins/.runtime/x/index.mjs",
+        "path": "/home/u/.coding-assistant/plugins/.runtime/x/index.mjs",
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
       "config": {
@@ -26,7 +26,7 @@
           ]
         }
       },
-      "data_dir": "/home/u/.codewhale/extension-host/data/plugins/greeter-0a1b2c3d4e5f"
+      "data_dir": "/home/u/.coding-assistant/extension-host/data/plugins/greeter-0a1b2c3d4e5f"
     }
   }
 }

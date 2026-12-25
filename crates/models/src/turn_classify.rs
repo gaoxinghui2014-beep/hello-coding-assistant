@@ -5,7 +5,7 @@ use crate::{ContentBlock, Message, Role};
 /// block starts with this marker and its second block is the provenance
 /// block, so a user message that merely quotes the phrase stays a user
 /// message.
-pub const COMPACTION_SUMMARY_MARKER: &str = "Codewhale handoff note";
+pub const COMPACTION_SUMMARY_MARKER: &str = "Coding Assistant handoff note";
 
 /// Legacy detection marker only. Checkpoints written before the handoff note
 /// opened with this sentence. Saved sessions that still carry it must be
@@ -14,7 +14,7 @@ pub const COMPACTION_SUMMARY_MARKER: &str = "Codewhale handoff note";
 pub const LEGACY_V2_COMPACTION_SUMMARY_MARKER: &str =
     "Another language model started to solve this problem";
 
-pub const COMPACTION_CHECKPOINT_PROVENANCE: &str = "<!-- codewhale.compaction-checkpoint.v1 -->";
+pub const COMPACTION_CHECKPOINT_PROVENANCE: &str = "<!-- coding-assistant.compaction-checkpoint.v1 -->";
 
 /// Request-time recognition: exactly the header text block plus the
 /// provenance block. User text merely quoting a marker keeps its original
@@ -47,13 +47,13 @@ pub const RESTORED_CHECKPOINT_TURN_META: &str = concat!(
     "</turn_meta>",
 );
 
-pub const RESTORED_COMPLETION_HEADER: &str = "[Codewhale restored sub-agent checkpoint]";
+pub const RESTORED_COMPLETION_HEADER: &str = "[Coding Assistant restored sub-agent checkpoint]";
 
-pub const RESTORED_COMPLETIONS_HEADER: &str = "[Codewhale restored sub-agent checkpoints]";
+pub const RESTORED_COMPLETIONS_HEADER: &str = "[Coding Assistant restored sub-agent checkpoints]";
 
-pub const RESTORED_RUNNING_HEADER: &str = "[Codewhale restored sub-agent runtime checkpoint]";
+pub const RESTORED_RUNNING_HEADER: &str = "[Coding Assistant restored sub-agent runtime checkpoint]";
 
-pub const RESTORED_TOPOLOGY_HEADER: &str = "[Codewhale restored Agent topology checkpoint]";
+pub const RESTORED_TOPOLOGY_HEADER: &str = "[Coding Assistant restored Agent topology checkpoint]";
 
 pub const SUBMIT_REWRITE_NOTE: &str = "[Runtime notice: a configured message_submit hook replaced the user's submitted message. The text above is the hook's output.]";
 

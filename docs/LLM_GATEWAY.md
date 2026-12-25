@@ -2,24 +2,24 @@
 
 > 阅读简体中文版：[zh_hans/LLM_GATEWAY.md](zh_hans/LLM_GATEWAY.md)。
 
-By default Codewhale sends each model request straight to the configured
+By default Coding Assistant sends each model request straight to the configured
 provider. In `hermes` mode the request goes through an OpenAI- and
 Anthropic-compatible gateway instead, usually a Hermes agent server on the same
 machine. The provider route — model, key and endpoint identity — does not
-change, and Codewhale keeps running its own tool loop; the gateway only carries
+change, and Coding Assistant keeps running its own tool loop; the gateway only carries
 the traffic.
 
 ## Turn it on
 
 | Scope | How |
 | --- | --- |
-| One run | `codewhale --llm-mode hermes` |
+| One run | `coding-assistant --llm-mode hermes` |
 | This session | `/llm-mode hermes` |
-| Saved in `config.toml` | `/llm-mode hermes --save`, or `codewhale config set hermes.mode hermes` |
-| Environment | `CODEWHALE_LLM_MODE=hermes` |
+| Saved in `config.toml` | `/llm-mode hermes --save`, or `coding-assistant config set hermes.mode hermes` |
+| Environment | `CODING_ASSISTANT_LLM_MODE=hermes` |
 
 The first source that names a mode wins: the `--llm-mode` flag, then
-`CODEWHALE_LLM_MODE` (or `CODING_ASSISTANT_LLM_MODE`), then the `[hermes]`
+`CODING_ASSISTANT_LLM_MODE`, then the `[hermes]`
 table. Anything else is `direct`.
 
 ```toml
@@ -30,9 +30,9 @@ url = "http://127.0.0.1:8001" # where the gateway listens
 
 ## The gateway address
 
-`--hermes-url`, `CODEWHALE_HERMES_URL` and `[hermes] url` follow the same
+`--hermes-url`, `CODING_ASSISTANT_HERMES_URL` and `[hermes] url` follow the same
 precedence. The default is `http://127.0.0.1:8001`. Plain HTTP is accepted for
-loopback hosts only; any other address has to use HTTPS, and Codewhale refuses
+loopback hosts only; any other address has to use HTTPS, and Coding Assistant refuses
 to start in `hermes` mode with one that does not.
 
 `/hermes-url` prints the address in use. `/hermes-url <URL>` switches to another
@@ -41,7 +41,7 @@ one for the session; add `--save` to write it to `config.toml`.
 ## Keep the server running
 
 When `[hermes] bin` names a program, `hermes` mode starts it and keeps it
-running; Codewhale stops it again when the session leaves `hermes` mode or
+running; Coding Assistant stops it again when the session leaves `hermes` mode or
 exits.
 
 ```toml
@@ -63,7 +63,7 @@ server's output is discarded, so point it at a log file of its own. Without
 ## When the gateway is down
 
 Before the first request through a gateway, and again after each cooldown,
-Codewhale checks that the address accepts a TCP connection (750 ms budget). If
+Coding Assistant checks that the address accepts a TCP connection (750 ms budget). If
 it does not, the request goes to the provider directly and the gateway is left
 alone for 60 seconds. A connection that fails on the way to a gateway that was
 healthy is handled the same way: that request is re-sent to the provider
@@ -79,7 +79,7 @@ the address and the gateway's state.
 
 ## Try it without a gateway
 
-`scripts/smoke-hermes-relay.ps1` runs `codewhale exec` against a local
+`scripts/smoke-hermes-relay.ps1` runs `coding-assistant exec` against a local
 stand-in. It starts a mock model server and a mock gateway, then checks that
 requests are relayed byte for byte while the gateway is up, that a stopped
 gateway is bypassed, and that `direct` mode never touches it:

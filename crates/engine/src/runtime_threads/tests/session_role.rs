@@ -4,7 +4,7 @@ use super::*;
 async fn thread_role_is_snapshotted_and_unknown_ids_refuse_creation() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
 
     let thread = manager
@@ -19,7 +19,7 @@ async fn thread_role_is_snapshotted_and_unknown_ids_refuse_creation() -> Result<
     assert_eq!(role.display_name.as_deref(), Some("Reviewer"));
     assert_eq!(
         role.sha256,
-        codewhale_runtime::hashing::sha256_hex(role.text.as_bytes())
+        coding_assistant_runtime::hashing::sha256_hex(role.text.as_bytes())
     );
 
     let refusal = manager
@@ -38,7 +38,7 @@ async fn thread_role_is_snapshotted_and_unknown_ids_refuse_creation() -> Result<
 async fn thread_role_change_is_refused_after_the_first_turn() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
 
     let mut thread = manager
@@ -78,7 +78,7 @@ async fn thread_role_change_is_refused_after_the_first_turn() -> Result<()> {
 async fn oversized_role_update_is_refused_and_leaves_the_role_intact() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
 
     let thread = manager
@@ -115,10 +115,10 @@ async fn oversized_role_update_is_refused_and_leaves_the_role_intact() -> Result
 async fn thread_role_resolves_in_the_requested_workspace_and_a_blank_one_clears_it() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let next = tempfile::tempdir()?;
-    let roles = next.path().join(".codewhale/roles");
+    let roles = next.path().join(".coding-assistant/roles");
     std::fs::create_dir_all(&roles)?;
     std::fs::write(roles.join("reviewer.md"), "Read diffs only.")?;
     let thread = manager
@@ -155,7 +155,7 @@ async fn thread_role_resolves_in_the_requested_workspace_and_a_blank_one_clears_
 async fn a_retried_create_with_another_role_is_not_answered_by_the_first() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let create = |text: &str| {
         manager.create_thread(CreateThreadRequest {
@@ -177,7 +177,7 @@ async fn a_retried_create_with_another_role_is_not_answered_by_the_first() -> Re
 async fn a_retried_create_returns_its_thread_after_the_role_file_changed() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let file = dir.path().join("roles/reviewer.md");
     std::fs::create_dir_all(file.parent().expect("roles dir"))?;
@@ -218,7 +218,7 @@ fn a_role_change_invalidates_an_engine_built_from_the_old_record() {
 async fn a_thread_bound_to_a_saved_session_takes_its_role() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let role = crate::session_roles::from_inline("reviewer", "Read diffs only.")?;
     let mut session = crate::session_manager::create_saved_session(&[], "m", dir.path(), 0, None);
@@ -260,7 +260,7 @@ async fn a_thread_bound_to_a_saved_session_takes_its_role() -> Result<()> {
 async fn a_fork_document_has_exactly_the_forked_threads_role() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let sessions = crate::session_manager::SessionManager::new(
         crate::session_manager::default_sessions_dir()?,
@@ -307,7 +307,7 @@ async fn a_fork_document_has_exactly_the_forked_threads_role() -> Result<()> {
 async fn a_role_from_a_permissive_profile_leaves_thread_permissions_unchanged() -> Result<()> {
     let _env = crate::test_support::lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let manager = test_manager(dir.path().to_path_buf())?;
     let agents = dir.path().join("agents");
     std::fs::create_dir_all(&agents)?;

@@ -21,7 +21,7 @@
 use crate::fleet::store::FleetMember;
 use crate::model_routing::provider_router_candidates;
 use crate::provider_lake::all_catalog_models_for_provider;
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
 /// Where the resolved Scout route came from. Shown before a run, never
 /// guessed.

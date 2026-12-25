@@ -1,7 +1,7 @@
 //! Shared pure receipt rendering, moved from `crate::receipts`.
 //! All data classification/redaction and I/O remain in the authoritative builder.
 
-use codewhale_command_contract::facets::debug_receipts::*;
+use coding_assistant_command_contract::facets::debug_receipts::*;
 
 pub fn bounded(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
@@ -144,7 +144,7 @@ fn decider_label(decider: ApprovalDecider) -> &'static str {
         ApprovalDecider::User => "you",
         ApprovalDecider::SessionRule => "session rule",
         ApprovalDecider::Posture => "posture",
-        ApprovalDecider::Host => "Codewhale",
+        ApprovalDecider::Host => "CodingAssistant",
     }
 }
 

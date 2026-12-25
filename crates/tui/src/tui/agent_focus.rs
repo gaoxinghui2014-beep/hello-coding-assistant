@@ -28,9 +28,9 @@ use ratatui::{
 
 use crate::tui::app::App;
 use crate::tui::history::{HistoryCell, history_cells_from_message_with_results};
-use codewhale_engine::tools::subagent::SubAgentStatus;
-use codewhale_localization::MessageId;
-use codewhale_models::Message;
+use coding_assistant_engine::tools::subagent::SubAgentStatus;
+use coding_assistant_localization::MessageId;
+use coding_assistant_models::Message;
 
 /// How often the focused transcript re-reads the child's durable artifact.
 /// The rail's live activity line already ticks per event; the full chat only
@@ -69,7 +69,7 @@ pub struct AgentFocus {
     receipt_count: usize,
     last_refresh: Instant,
     settled_refreshed: bool,
-    wrapped: Option<(u16, codewhale_palette::UiTheme, Vec<Line<'static>>)>,
+    wrapped: Option<(u16, coding_assistant_palette::UiTheme, Vec<Line<'static>>)>,
 }
 
 impl AgentFocus {
@@ -106,7 +106,7 @@ pub(crate) fn resolve_agent_transcript_messages(
     agent_id: &str,
 ) -> (Vec<Message>, usize) {
     if let Ok(display) =
-        codewhale_engine::tools::subagent::load_subagent_transcript_display_artifact(
+        coding_assistant_engine::tools::subagent::load_subagent_transcript_display_artifact(
             &app.workspace,
             agent_id,
         )
@@ -114,7 +114,7 @@ pub(crate) fn resolve_agent_transcript_messages(
     {
         return (display.messages, 0);
     }
-    use codewhale_engine::tools::handle::{HandleValue, VarHandle};
+    use coding_assistant_engine::tools::handle::{HandleValue, VarHandle};
     let lookup = VarHandle {
         kind: "var_handle".to_string(),
         session_id: format!("agent:{agent_id}"),
@@ -162,7 +162,7 @@ pub(crate) fn agent_display_label(app: &App, agent_id: &str) -> String {
 /// message that carries the tool's result (or, while the call is still
 /// running, after the tool-use block itself), so a decision reads in place.
 fn cells_for_messages(messages: &[Message], receipts: &[(String, String)]) -> Vec<HistoryCell> {
-    use codewhale_models::ContentBlock;
+    use coding_assistant_models::ContentBlock;
     let mut calls = std::collections::HashMap::new();
     let mut results = std::collections::HashMap::new();
     let mut raw_ids = std::collections::HashMap::<&str, usize>::new();
@@ -240,8 +240,8 @@ pub(crate) fn settled_result_raw(app: &App, agent_id: &str) -> Option<(String, b
         .and_then(|row| {
             let failed = matches!(
                 row.state,
-                codewhale_engine::agent_roster::RosterState::Failed
-                    | codewhale_engine::agent_roster::RosterState::Cancelled
+                coding_assistant_engine::agent_roster::RosterState::Failed
+                    | coding_assistant_engine::agent_roster::RosterState::Cancelled
             );
             row.outcome.clone().map(|text| (text, failed))
         });
@@ -269,8 +269,8 @@ pub(crate) fn settled_result_raw(app: &App, agent_id: &str) -> Option<(String, b
 /// Strip terminal escapes and redact secrets before agent text is shown.
 fn visible_agent_text(text: &str) -> String {
     let mut visible = String::with_capacity(text.len());
-    codewhale_sanitize::sanitize::strip_ansi_into(text, &mut visible);
-    codewhale_config::persistence::redact_secrets(&visible)
+    coding_assistant_sanitize::sanitize::strip_ansi_into(text, &mut visible);
+    coding_assistant_config::persistence::redact_secrets(&visible)
 }
 
 /// [`settled_result_raw`], safe to render.
@@ -285,8 +285,8 @@ pub(crate) fn settled_result(app: &App, agent_id: &str) -> Option<(String, bool)
 /// text is in the agent's focused view.
 pub(crate) fn settled_headline(app: &App, agent_id: &str) -> Option<String> {
     let (text, _) = settled_result_raw(app, agent_id)?;
-    codewhale_engine::agent_roster::result_headline(&text)
-        .map(|headline| codewhale_engine::agent_roster::one_line(&visible_agent_text(&headline)))
+    coding_assistant_engine::agent_roster::result_headline(&text)
+        .map(|headline| coding_assistant_engine::agent_roster::one_line(&visible_agent_text(&headline)))
 }
 
 /// The result block for a settled agent, unless the transcript already ends
@@ -295,7 +295,7 @@ fn result_block_for(app: &App, agent_id: &str, messages: &[Message]) -> Option<(
     let (text, failed) = settled_result(app, agent_id)?;
     let text = text
         .lines()
-        .filter(|line| !line.trim_start().starts_with("<codewhale:"))
+        .filter(|line| !line.trim_start().starts_with("<coding-assistant:"))
         .collect::<Vec<_>>()
         .join("\n");
     let text = text.trim();
@@ -308,7 +308,7 @@ fn result_block_for(app: &App, agent_id: &str, messages: &[Message]) -> Option<(
         .find(|message| message.role == "assistant")
         .map(message_plain_text)
         .is_some_and(|last| {
-            codewhale_engine::agent_roster::result_headline(text)
+            coding_assistant_engine::agent_roster::result_headline(text)
                 .is_some_and(|headline| last.contains(headline.as_str()))
         });
     (!answered || failed).then(|| (text.to_string(), failed))
@@ -380,7 +380,7 @@ pub(crate) fn focus_agent(app: &mut App, agent_id: &str) {
     }
     app.viewport.pending_scroll_delta = 0;
     app.viewport.jump_to_latest_button_area = None;
-    codewhale_engine::extension_host::command::bump_epoch();
+    coding_assistant_engine::extension_host::command::bump_epoch();
     // The composer is now the natural owner: the next keys address the
     // worker, and Esc leaves focus rather than the rail.
     crate::tui::work_surface::release_focus(app);
@@ -394,7 +394,7 @@ pub(crate) fn focus_agent(app: &mut App, agent_id: &str) {
 
 /// Return to the main conversation. Returns whether a focus was active.
 pub(crate) fn exit_focus(app: &mut App) -> bool {
-    codewhale_engine::extension_host::command::bump_epoch();
+    coding_assistant_engine::extension_host::command::bump_epoch();
     let Some(focus) = app.agent_focus.take() else {
         return false;
     };
@@ -477,7 +477,7 @@ fn message_plain_text(message: &Message) -> String {
         .content
         .iter()
         .filter_map(|block| match block {
-            codewhale_models::ContentBlock::Text { text, .. } => Some(text.as_str()),
+            coding_assistant_models::ContentBlock::Text { text, .. } => Some(text.as_str()),
             _ => None,
         })
         .collect::<Vec<_>>()
@@ -502,7 +502,7 @@ pub(crate) fn echo_user_follow_up(app: &mut App, text: &str) {
 pub(crate) fn apply_follow_up_receipt(
     app: &mut App,
     agent_id: &str,
-    outcome: &Result<codewhale_engine::tools::subagent::UserFollowUpOutcome, String>,
+    outcome: &Result<coding_assistant_engine::tools::subagent::UserFollowUpOutcome, String>,
 ) {
     let label = agent_display_label(app, agent_id);
     let note = match outcome {
@@ -523,7 +523,7 @@ pub(crate) fn apply_follow_up_receipt(
                     .map(|focus| focus.local_cells.clone())
                     .unwrap_or_default();
                 app.agent_focus = None;
-                codewhale_engine::extension_host::command::bump_epoch();
+                coding_assistant_engine::extension_host::command::bump_epoch();
                 focus_agent(app, &receipt.target_agent_id);
                 if let Some(focus) = app.agent_focus.as_mut() {
                     focus.scroll_top = None;
@@ -831,15 +831,15 @@ pub(crate) fn render_focus(app: &mut App, area: Rect, buf: &mut Buffer) {
     let top = focus.scroll_top.unwrap_or(max_top);
 
     lines.insert(0, banner_line);
-    let mut viewport = codewhale_ratatui::TranscriptViewport::new(&lines);
+    let mut viewport = coding_assistant_ratatui::TranscriptViewport::new(&lines);
     viewport.offset = top;
     viewport.pinned_rows = 1;
     viewport.style = background;
     let plan = viewport.render(area, buf);
-    app.viewport.ocean_semantic_surfaces = codewhale_ratatui::ocean::ocean_semantic_surfaces(
+    app.viewport.ocean_semantic_surfaces = coding_assistant_ratatui::ocean::ocean_semantic_surfaces(
         plan.display_rows(),
         plan.area,
-        codewhale_tui_kit::ui_text::grapheme_display_width,
+        coding_assistant_tui_kit::ui_text::grapheme_display_width,
     );
     // The focused view owns the transcript geometry for paging keys.
     app.viewport.last_transcript_area = Some(plan.body_area);
@@ -852,7 +852,7 @@ pub(crate) fn render_focus(app: &mut App, area: Rect, buf: &mut Buffer) {
 mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_runtime::config::Config;
     use serde_json::json;
     use std::path::PathBuf;
     use tempfile::tempdir;
@@ -1046,7 +1046,7 @@ mod tests {
             json!([{"role": "user", "content": [{"type": "text", "text": "look around", "cache_control": null}]}]),
         );
         app.subagent_cache
-            .push(codewhale_engine::tools::subagent::SubAgentResult {
+            .push(coding_assistant_engine::tools::subagent::SubAgentResult {
                 usage: None,
                 name: "agent_scout".to_string(),
                 agent_id: "agent_scout".to_string(),
@@ -1054,8 +1054,8 @@ mod tests {
                 fork_context: false,
                 workspace: None,
                 git_branch: None,
-                agent_type: codewhale_agent_contract::role::FleetRole::Scout,
-                assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+                agent_type: coding_assistant_agent_contract::role::FleetRole::Scout,
+                assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
                     native_preset: None,
                     objective: "look around".to_string(),
                     role: Some("explore".to_string()),
@@ -1064,7 +1064,7 @@ mod tests {
                 nickname: None,
                 status: SubAgentStatus::Running,
                 worker_status: None,
-                runtime_permissions: Some(codewhale_protocol::fleet::FleetEffectivePermissions {
+                runtime_permissions: Some(coding_assistant_protocol::fleet::FleetEffectivePermissions {
                     write: false,
                     network: true,
                     shell: "read_only".to_string(),
@@ -1123,8 +1123,8 @@ mod tests {
         agent_id: &str,
         status: SubAgentStatus,
         result: Option<&str>,
-    ) -> codewhale_engine::tools::subagent::SubAgentResult {
-        codewhale_engine::tools::subagent::SubAgentResult {
+    ) -> coding_assistant_engine::tools::subagent::SubAgentResult {
+        coding_assistant_engine::tools::subagent::SubAgentResult {
             usage: None,
             name: agent_id.to_string(),
             agent_id: agent_id.to_string(),
@@ -1132,8 +1132,8 @@ mod tests {
             fork_context: false,
             workspace: None,
             git_branch: None,
-            agent_type: codewhale_agent_contract::role::FleetRole::Scout,
-            assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+            agent_type: coding_assistant_agent_contract::role::FleetRole::Scout,
+            assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
                 native_preset: None,
                 objective: "audit the docs".to_string(),
                 role: Some("explore".to_string()),
@@ -1374,7 +1374,7 @@ mod tests {
         let mut app = test_app(tmp.path().to_path_buf());
         focus_agent(&mut app, "agent_done");
         echo_user_follow_up(&mut app, "one more thing");
-        let outcome = Ok(codewhale_engine::tools::subagent::UserFollowUpOutcome {
+        let outcome = Ok(coding_assistant_engine::tools::subagent::UserFollowUpOutcome {
             agent_id: "agent_done".to_string(),
             target_agent_id: "agent_fork".to_string(),
             delivered: true,
@@ -1397,7 +1397,7 @@ mod tests {
                 .any(|cell| matches!(cell, HistoryCell::System { .. })),
             "receipt shown in the focused view"
         );
-        let failed: Result<codewhale_engine::tools::subagent::UserFollowUpOutcome, String> =
+        let failed: Result<coding_assistant_engine::tools::subagent::UserFollowUpOutcome, String> =
             Err("status is cancelled".to_string());
         apply_follow_up_receipt(&mut app, "agent_fork", &failed);
         assert!(
@@ -1414,7 +1414,7 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let mut app = test_app(tmp.path().to_path_buf());
         focus_agent(&mut app, "agent_b");
-        let outcome = Ok(codewhale_engine::tools::subagent::UserFollowUpOutcome {
+        let outcome = Ok(coding_assistant_engine::tools::subagent::UserFollowUpOutcome {
             agent_id: "agent_a".to_string(),
             target_agent_id: "agent_a".to_string(),
             delivered: true,
@@ -1441,7 +1441,7 @@ mod tests {
         let mut app = test_app(tmp.path().to_path_buf());
         focus_agent(&mut app, "agent_original");
         echo_user_follow_up(&mut app, "message for the existing successor");
-        let outcome = Ok(codewhale_engine::tools::subagent::UserFollowUpOutcome {
+        let outcome = Ok(coding_assistant_engine::tools::subagent::UserFollowUpOutcome {
             agent_id: "agent_original".into(),
             target_agent_id: "agent_existing".into(),
             delivered: true,
@@ -1468,7 +1468,7 @@ mod tests {
         let tmp = tempdir().expect("tempdir");
         let mut app = test_app(tmp.path().to_path_buf());
         focus_agent(&mut app, "agent_original");
-        let outcome = Ok(codewhale_engine::tools::subagent::UserFollowUpOutcome {
+        let outcome = Ok(coding_assistant_engine::tools::subagent::UserFollowUpOutcome {
             agent_id: "agent_original".into(),
             target_agent_id: "agent_existing".into(),
             delivered: false,

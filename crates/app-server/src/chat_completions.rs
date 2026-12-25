@@ -106,8 +106,8 @@ pub(crate) async fn chat_completions_handler(
         "model": transcript.model,
         "choices": [{ "index": 0, "message": { "role": "assistant", "content": transcript.text }, "finish_reason": null }],
         "usage": null,
-        "codewhale_thread_id": thread_id,
-        "codewhale_turn_id": turn_id,
+        "coding_assistant_thread_id": thread_id,
+        "coding_assistant_turn_id": turn_id,
     }))).into_response()
 }
 

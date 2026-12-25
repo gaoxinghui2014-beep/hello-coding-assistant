@@ -2,7 +2,7 @@ use crate::provider;
 use crate::provider_defaults::*;
 use crate::provider_kind::ProviderKind;
 use crate::runtime_options::base_url_uses_local_host;
-use codewhale_secrets::{SecretSource, Secrets};
+use coding_assistant_secrets::{SecretSource, Secrets};
 
 pub(crate) fn default_base_url_for_provider(provider: ProviderKind) -> &'static str {
     provider.provider().default_base_url()
@@ -171,7 +171,7 @@ pub(crate) fn xiaomi_mimo_env_api_key_for_runtime(
     mode: Option<&str>,
     base_url: Option<&str>,
 ) -> Option<String> {
-    let env_value = |vars: &[&str]| codewhale_secrets::env_first(vars).map(|(_, value)| value);
+    let env_value = |vars: &[&str]| coding_assistant_secrets::env_first(vars).map(|(_, value)| value);
 
     let normalized_mode =
         mode.map(|value| value.trim().to_ascii_lowercase().replace(['_', ' '], "-"));
@@ -312,20 +312,20 @@ pub fn provider_base_url_is_official(provider: ProviderKind, base_url: &str) -> 
         ProviderKind::Zenmux => normalized == DEFAULT_ZENMUX_BASE_URL,
         ProviderKind::Csdn => normalized == DEFAULT_CSDN_BASE_URL,
         ProviderKind::Concentrate => normalized == DEFAULT_CONCENTRATE_BASE_URL,
-        // The Codewhale API's official endpoint family is its default base
-        // plus whatever the operator declared in `CODEWHALE_API_BASE` — the
+        // The Coding Assistant API's official endpoint family is its default base
+        // plus whatever the operator declared in `CODING_ASSISTANT_API_BASE` — the
         // route's own documented override, already validated as HTTPS or
-        // loopback, and the exact shape `CODEWHALE_CLOUD_API_BASE` has for the
+        // loopback, and the exact shape `CODING_ASSISTANT_CLOUD_API_BASE` has for the
         // account surface. Treating that declared origin as "custom" is what
         // silently stripped the account bearer and dispatched unauthenticated.
         // A base URL from anywhere else stays custom and keyless.
-        ProviderKind::Codewhale => {
-            normalized == DEFAULT_CODEWHALE_BASE_URL
-                || provider::codewhale_api_base_from_env().is_some_and(|declared| {
+        ProviderKind::CodingAssistant => {
+            normalized == DEFAULT_CODING_ASSISTANT_BASE_URL
+                || provider::coding_assistant_api_base_from_env().is_some_and(|declared| {
                     normalized == declared.trim_end_matches('/').to_ascii_lowercase()
                 })
         }
-        // Custom routes have no Codewhale-owned official endpoint. The
+        // Custom routes have no CodingAssistant-owned official endpoint. The
         // descriptor URL is a schema placeholder, never a credential scope.
         ProviderKind::Custom => false,
         _ => {
@@ -448,10 +448,10 @@ pub(crate) fn should_skip_secret_store_for_provider(
     if auth_mode_requires_api_key(auth_mode) {
         return false;
     }
-    // The Codewhale API authenticates on every origin it is allowed to reach,
-    // including the loopback test origin `CODEWHALE_API_BASE` may name. It is
+    // The Coding Assistant API authenticates on every origin it is allowed to reach,
+    // including the loopback test origin `CODING_ASSISTANT_API_BASE` may name. It is
     // never a keyless local runtime.
-    if provider == ProviderKind::Codewhale {
+    if provider == ProviderKind::CodingAssistant {
         return false;
     }
 
@@ -498,7 +498,7 @@ pub(crate) fn env_api_key_for_provider(provider: ProviderKind) -> Option<String>
     } else {
         provider.provider().env_vars()
     };
-    codewhale_secrets::env_first(env_vars).map(|(_, value)| value)
+    coding_assistant_secrets::env_first(env_vars).map(|(_, value)| value)
 }
 
 /// Whether an authentication mode requires API-key material.

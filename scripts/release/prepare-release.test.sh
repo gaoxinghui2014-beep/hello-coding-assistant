@@ -13,7 +13,7 @@ make_fixture() {
     "${root}/crates/tui" \
     "${root}/docs/i18n" \
     "${root}/extensions/vscode" \
-    "${root}/npm/codewhale" \
+    "${root}/npm/coding-assistant" \
     "${root}/npm/runtime-sdk" \
     "${root}/scripts/release" \
     "${root}/web/data" \
@@ -33,43 +33,43 @@ EOF
 
   cat >"${root}/crates/example/Cargo.toml" <<'EOF'
 [package]
-name = "codewhale-example"
+name = "coding-assistant-example"
 version.workspace = true
 
 [dependencies]
-codewhale-core = { path = "../core", version = "0.8.68" }
+coding-assistant-core = { path = "../core", version = "0.8.68" }
 EOF
 
-  cat >"${root}/npm/codewhale/package.json" <<'EOF'
+  cat >"${root}/npm/coding-assistant/package.json" <<'EOF'
 {
-  "name": "codewhale",
+  "name": "coding-assistant",
   "version": "0.8.68",
-  "codewhaleBinaryVersion": "0.8.68"
+  "CodingAssistantBinaryVersion": "0.8.68"
 }
 EOF
 
   cat >"${root}/npm/runtime-sdk/package.json" <<'EOF'
 {
-  "name": "@codewhale/runtime-sdk",
+  "name": "@coding-assistant/runtime-sdk",
   "version": "0.8.68"
 }
 EOF
 
   cat >"${root}/extensions/vscode/package.json" <<'EOF'
 {
-  "name": "codewhale-vscode",
+  "name": "coding-assistant-vscode",
   "version": "0.8.68"
 }
 EOF
 
   cat >"${root}/extensions/vscode/package-lock.json" <<'EOF'
 {
-  "name": "codewhale-vscode",
+  "name": "coding-assistant-vscode",
   "version": "0.8.68",
   "lockfileVersion": 3,
   "packages": {
     "": {
-      "name": "codewhale-vscode",
+      "name": "coding-assistant-vscode",
       "version": "0.8.68"
     }
   }
@@ -82,7 +82,7 @@ EOF
   "lockfileVersion": 3,
   "packages": {
     "": { "name": "fixture" },
-    "npm/codewhale": {
+    "npm/coding-assistant": {
       "version": "0.8.68",
       "license": "MIT"
     },
@@ -111,7 +111,7 @@ EOF
   cat >"${root}/docs/INSTALL.md" <<'EOF'
 The npm wrapper installs the matching published binaries.
 
-codewhale --version   # prints the published version that was installed
+coding-assistant --version   # prints the published version that was installed
 EOF
 
   cat >"${root}/docs/public-surface-facts.json" <<'EOF'
@@ -142,12 +142,12 @@ EOF
 EOF
   cat >"${root}/crates/tui/src/commands/contract/fixtures/config_policy/status.json" <<'EOF'
 {
-  "message": "codewhale 0.8.68\n\n  Route: fixture\n"
+  "message": "coding-assistant 0.8.68\n\n  Route: fixture\n"
 }
 EOF
 
   for readme in README.md docs/i18n/README.{zh-CN,ja-JP,vi,ko-KR,de}.md; do
-    printf 'Install Codewhale from the package manager.\n' >"${root}/${readme}"
+    printf 'Install Coding Assistant from the package manager.\n' >"${root}/${readme}"
   done
 
   cat >"${root}/bin/cargo" <<'EOF'
@@ -202,9 +202,9 @@ PREPARE_RELEASE_TEST_MARKERS="${success_markers}" \
 
 grep -Fq 'version = "0.9.0"' "${success_root}/Cargo.toml"
 grep -Fq 'version = "0.9.0"' "${success_root}/crates/example/Cargo.toml"
-grep -Fq '"version": "0.9.0"' "${success_root}/npm/codewhale/package.json"
-grep -Fq '"codewhaleBinaryVersion": "0.9.0"' \
-  "${success_root}/npm/codewhale/package.json"
+grep -Fq '"version": "0.9.0"' "${success_root}/npm/coding-assistant/package.json"
+grep -Fq '"CodingAssistantBinaryVersion": "0.9.0"' \
+  "${success_root}/npm/coding-assistant/package.json"
 grep -Fq '"version": "0.9.0"' "${success_root}/npm/runtime-sdk/package.json"
 grep -Fq '"version": "0.9.0"' "${success_root}/extensions/vscode/package.json"
 [[ "$(grep -Fc '"version": "0.9.0"' "${success_root}/extensions/vscode/package-lock.json")" == "2" ]]
@@ -213,7 +213,7 @@ grep -Fq '"sourceCandidate": { "version": "0.9.0" }' \
   "${success_root}/docs/public-surface-facts.json"
 grep -Fq '"runtimeVersion": "0.9.0"' \
   "${success_root}/crates/config/src/route/providers-export.golden.json"
-grep -Fq 'codewhale 0.9.0' \
+grep -Fq 'coding-assistant 0.9.0' \
   "${success_root}/crates/tui/src/commands/contract/fixtures/config_policy/status.json"
 grep -Fq '"tag": "v0.8.67"' \
   "${success_root}/docs/public-surface-facts.json"
@@ -269,7 +269,7 @@ if [[ -f "${same_markers}/cargo" ]]; then
 fi
 grep -Fq 'version = "0.8.68"' "${same_root}/Cargo.toml"
 grep -Fq 'version = "0.8.68"' "${same_root}/crates/example/Cargo.toml"
-grep -Fq '"version": "0.8.68"' "${same_root}/npm/codewhale/package.json"
+grep -Fq '"version": "0.8.68"' "${same_root}/npm/coding-assistant/package.json"
 
 same_stale_root="${tmp_dir}/same-stale"
 same_stale_markers="${tmp_dir}/same-stale-markers"
@@ -307,7 +307,7 @@ make_fixture "${legacy_root}"
 mkdir -p "${legacy_markers}"
 cat >"${legacy_root}/docs/INSTALL.md" <<'EOF'
 The npm wrapper is published at v0.8.68.
-codewhale --version   # 0.8.68
+coding-assistant --version   # 0.8.68
 EOF
 
 PREPARE_RELEASE_TEST_MARKERS="${legacy_markers}" \
@@ -315,7 +315,7 @@ PREPARE_RELEASE_TEST_MARKERS="${legacy_markers}" \
   "${legacy_root}/scripts/release/prepare-release.sh" 0.9.0 >/dev/null
 
 grep -Fq 'wrapper is published at v0.9.0' "${legacy_root}/docs/INSTALL.md"
-grep -Fq 'codewhale --version   # 0.9.0' "${legacy_root}/docs/INSTALL.md"
+grep -Fq 'coding-assistant --version   # 0.9.0' "${legacy_root}/docs/INSTALL.md"
 
 stale_root="${tmp_dir}/stale"
 stale_markers="${tmp_dir}/stale-markers"
@@ -337,7 +337,7 @@ grep -Fq \
   "${stale_log}"
 grep -Fq 'version = "0.8.68"' "${stale_root}/Cargo.toml"
 grep -Fq 'version = "0.8.68"' "${stale_root}/crates/example/Cargo.toml"
-grep -Fq '"version": "0.8.68"' "${stale_root}/npm/codewhale/package.json"
+grep -Fq '"version": "0.8.68"' "${stale_root}/npm/coding-assistant/package.json"
 if find "${stale_markers}" -type f -print -quit | grep -q .; then
   echo "stale README validation mutated downstream release state" >&2
   exit 1
@@ -351,7 +351,7 @@ failure_markers="${tmp_dir}/failure-markers"
 failure_log="${tmp_dir}/failure.log"
 make_fixture "${failure_root}"
 mkdir -p "${failure_markers}"
-printf 'Install from a release tag: --tag v0.8.68\ncodewhale --version # 0.8.68\n' \
+printf 'Install from a release tag: --tag v0.8.68\ncoding-assistant --version # 0.8.68\n' \
   >"${failure_root}/docs/i18n/README.de.md"
 cp -R "${failure_root}" "${failure_snapshot}"
 cat >"${failure_root}/bin/cargo" <<'EOF'
@@ -454,11 +454,11 @@ add_fragment_fixture "${prerelease_root}"
 mkdir -p "${prerelease_root}/tests/harness" "${prerelease_markers}"
 cat >"${prerelease_root}/tests/harness/Cargo.toml" <<'EOF'
 [package]
-name = "codewhale-fixture-harness"
+name = "coding-assistant-fixture-harness"
 version = "0.0.0"
 
 [dependencies]
-codewhale-protocol = { path = "../../crates/example", version = "0.8.68" }
+coding-assistant-protocol = { path = "../../crates/example", version = "0.8.68" }
 EOF
 cp "${prerelease_root}/CHANGELOG.md" "${tmp_dir}/prerelease-changelog-before"
 PREPARE_RELEASE_TEST_MARKERS="${prerelease_markers}" \

@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_secrets::account::AccountSessionError;
+use coding_assistant_secrets::account::AccountSessionError;
 use std::time::Instant;
 
 pub(super) fn activation_pending(error: &anyhow::Error) -> bool {
@@ -32,7 +32,7 @@ fn denied_before_activation(error: &anyhow::Error) -> bool {
 }
 
 pub(super) fn enabled() -> bool {
-    std::env::var_os("CODEWHALE_DEVICE_ENROLLMENT").as_deref() == Some(std::ffi::OsStr::new("1"))
+    std::env::var_os("CODING_ASSISTANT_DEVICE_ENROLLMENT").as_deref() == Some(std::ffi::OsStr::new("1"))
 }
 
 #[derive(Deserialize)]
@@ -50,7 +50,7 @@ pub(super) struct DeviceStart {
 
 impl<T: CloudTransport> CloudClient<'_, T> {
     pub(super) fn interactive_login_required(&self, enroll: bool) -> Result<bool> {
-        use codewhale_secrets::account::AccountSessionState;
+        use coding_assistant_secrets::account::AccountSessionState;
 
         self.resume_enrollment()?;
         let snapshot = self.account_store.snapshot()?;
@@ -92,7 +92,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             &device.user_code,
             true,
         )?;
-        writeln!(out, "Codewhale account sign-in")?;
+        writeln!(out, "Coding Assistant account sign-in")?;
         writeln!(out, "Code: {}", device.user_code)?;
         writeln!(out, "Open: {verification_uri_complete}")?;
         writeln!(out, "Profile: {}", printable(profile))?;
@@ -140,7 +140,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             || device.device_id != device_id
             || Url::parse(&device.verification_uri_complete)?.query() != Some(query.as_str())
         {
-            bail!("The Codewhale service did not confirm this device sign-in request");
+            bail!("The Coding Assistant service did not confirm this device sign-in request");
         }
         Ok(device)
     }
@@ -155,13 +155,13 @@ impl<T: CloudTransport> CloudClient<'_, T> {
         validate_device_code(&device.device_code)?;
         let server_lifetime =
             Duration::from_secs(device.expires_in.clamp(1, MAX_LOGIN_TIMEOUT_SECONDS));
-        // The Codewhale account service answers HTTP 202 while the code is
+        // The Coding Assistant account service answers HTTP 202 while the code is
         // still pending, so the first response is already meaningful: poll
         // immediately and sleep afterwards. It has no slow_down.
         let deadline = Instant::now() + timeout.min(server_lifetime);
-        let mut bundle = codewhale_config::device_code::DeviceCodePoll::new(
+        let mut bundle = coding_assistant_config::device_code::DeviceCodePoll::new(
             timeout.min(server_lifetime),
-            "Codewhale account login timed out; run `codewhale login` to try again",
+            "Coding Assistant account login timed out; run `coding-assistant login` to try again",
         )
         .interval_seconds(Some(device.interval))
         .max_interval_seconds(10)
@@ -187,7 +187,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
             }
             commit?;
             if Instant::now() >= deadline {
-                bail!("Codewhale account login timed out; run `codewhale login` to try again");
+                bail!("Coding Assistant account login timed out; run `coding-assistant login` to try again");
             }
             bail!("The signed-in account changed. Refresh and try again.");
         }
@@ -296,7 +296,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
                             })?;
                             let receipt = expect_json::<serde_json::Value>(response, &[200])?;
                             if receipt["ok"] != true {
-                                bail!("The previous session could not be disconnected. Run `codewhale login` again to finish.");
+                                bail!("The previous session could not be disconnected. Run `coding-assistant login` again to finish.");
                             }
                         }
                         transaction.complete_enrollment(access)?;
@@ -338,7 +338,7 @@ impl<T: CloudTransport> CloudClient<'_, T> {
                 bail!("The signed-in account changed. Refresh and try again.");
             }
             let next = if expires.timestamp() <= chrono::Utc::now().timestamp() + 30 {
-                self.refresh_bundle(bundle)?.ok_or_else(|| anyhow!("Device approval expired. Run `codewhale account logout` before signing in again."))?
+                self.refresh_bundle(bundle)?.ok_or_else(|| anyhow!("Device approval expired. Run `coding-assistant account logout` before signing in again."))?
             } else {
                 bundle
             };

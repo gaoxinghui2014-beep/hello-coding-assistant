@@ -66,7 +66,7 @@ fn server_minima_and_provider_codes() {
             );
             assert!(!error.is_retryable());
             assert!(!error.to_string().contains("checkpoint retained"));
-            let envelope = codewhale_error_taxonomy::ErrorEnvelope::from(
+            let envelope = coding_assistant_error_taxonomy::ErrorEnvelope::from(
                 provider_error(provider, 429, &raw, "safe", None).unwrap(),
             );
             assert!(!envelope.recoverable);

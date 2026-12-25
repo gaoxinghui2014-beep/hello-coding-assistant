@@ -5,7 +5,7 @@
   "description": "Test fixture: reports the config, workspace and data directory a plugin is given, and writes into its data directory.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

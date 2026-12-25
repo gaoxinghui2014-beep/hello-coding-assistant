@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use codewhale_config::OwnerRef;
-use codewhale_execpolicy::tool_rules::tool_denied;
+use coding_assistant_config::OwnerRef;
+use coding_assistant_execpolicy::tool_rules::tool_denied;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -28,7 +28,7 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 const MAX_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_IN_FLIGHT: u32 = 2;
 const MAX_IN_FLIGHT_ROWS: usize = 256;
-const LOG: &str = "codewhale::dsh_llm";
+const LOG: &str = "coding-assistant::dsh_llm";
 
 #[derive(Deserialize)]
 #[serde(tag = "method", content = "input", deny_unknown_fields)]
@@ -311,7 +311,7 @@ impl Observed {
             "incomplete"
         };
         let tokens = (coverage == "reported").then(|| {
-            let sum = |field: fn(&codewhale_models::Usage) -> Option<u32>| {
+            let sum = |field: fn(&coding_assistant_models::Usage) -> Option<u32>| {
                 let values: Vec<u64> = snapshot
                     .records
                     .iter()
@@ -398,7 +398,7 @@ async fn catalog(
     let context_window = caller.route_context_window().or(tool.route_context_window);
     gate.act("catalog", BrokerEffect::Read, None).await?;
     Ok(json!({
-        "providers": [{ "id": SESSION_PROVIDER, "name": "Codewhale session route" }],
+        "providers": [{ "id": SESSION_PROVIDER, "name": "Coding Assistant session route" }],
         "models": [{
             "provider": SESSION_PROVIDER,
             "id": model,
@@ -496,12 +496,12 @@ async fn complete(
         .await?;
 
     let prompt_bytes = checked.prompt.len();
-    let prompt_sha256 = codewhale_runtime::hashing::sha256_hex(checked.prompt.as_bytes());
+    let prompt_sha256 = coding_assistant_runtime::hashing::sha256_hex(checked.prompt.as_bytes());
     let system_bytes = checked.system.as_deref().map_or(0, str::len);
     let system_sha256 = checked
         .system
         .as_deref()
-        .map(|system| codewhale_runtime::hashing::sha256_hex(system.as_bytes()));
+        .map(|system| coding_assistant_runtime::hashing::sha256_hex(system.as_bytes()));
     let started = Instant::now();
     let flight = Flight::admit(
         flight_key(owner, session_id),
@@ -629,13 +629,13 @@ mod tests {
     use std::pin::Pin;
     use std::sync::Arc;
 
-    use codewhale_agent_contract::role::FleetRole;
-    use codewhale_agent_contract::worker_profile::WorkerRuntimeProfile;
-    use codewhale_models::{ContentBlock, MessageRequest, MessageResponse, Usage};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_agent_contract::role::FleetRole;
+    use coding_assistant_agent_contract::worker_profile::WorkerRuntimeProfile;
+    use coding_assistant_models::{ContentBlock, MessageRequest, MessageResponse, Usage};
+    use coding_assistant_runtime::config::Config;
 
     use super::*;
-    use crate::client::CodewhaleClient;
+    use crate::client::CodingAssistantClient;
     use crate::core::engine::tests::rlm_host::{Replies, context_for_replies, fixture_config};
     use crate::llm_client::mock::MockLlmClient;
     use crate::tools::subagent::engine::ChildAuthority;
@@ -917,7 +917,7 @@ mod tests {
         let (workspace, tool) = admitted(mock.clone(), "llm-child-session");
         let owner = owner("llm-child-plugin");
         let cancel = CancellationToken::new();
-        let client = CodewhaleClient::new(
+        let client = CodingAssistantClient::new(
             &Config::default().with_legacy_root(Some("test-key".to_string()), None),
         )
         .expect("stub client");
@@ -1036,7 +1036,7 @@ mod tests {
             at: chrono::DateTime<chrono::Utc>,
         ) -> crate::cost_status::EffectiveRouteEnvelope {
             crate::cost_status::EffectiveRouteEnvelope::capture_observed(
-                codewhale_config::ProviderKind::Custom,
+                coding_assistant_config::ProviderKind::Custom,
                 "rlm-fixture",
                 model,
                 Some("http://127.0.0.1:9/v1"),

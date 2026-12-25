@@ -1,14 +1,14 @@
-use super::CodewhaleClient;
+use super::CodingAssistantClient;
 use super::chat::{ChatToolStream, parse_chat_message, parse_sse_chunk};
 use anyhow::Result;
-use codewhale_models::Role;
-use codewhale_models::{ContentBlock, Delta, Message, MessageRequest, StreamEvent, Tool};
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig};
+use coding_assistant_models::Role;
+use coding_assistant_models::{ContentBlock, Delta, Message, MessageRequest, StreamEvent, Tool};
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig};
 use serde_json::{Value, json};
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-fn ds4_client() -> CodewhaleClient {
+fn ds4_client() -> CodingAssistantClient {
     let mut providers = ProvidersConfig::default();
     providers.custom.insert(
         "ds4".to_string(),
@@ -21,7 +21,7 @@ fn ds4_client() -> CodewhaleClient {
             ..Default::default()
         },
     );
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_0_0 = Some("ds4".to_string());
         let __cw_config_init_0_1 = Some(providers);
         let mut __cw_config_init_0_value: Config = Default::default();
@@ -35,7 +35,7 @@ fn ds4_client() -> CodewhaleClient {
 /// The same named `ds4` identity, bound to a mock endpoint. DS4 is identified by
 /// the identity key plus a local host, so a loopback mock server is a real DS4
 /// route as far as the client is concerned.
-fn ds4_client_at(server: &MockServer) -> CodewhaleClient {
+fn ds4_client_at(server: &MockServer) -> CodingAssistantClient {
     let mut providers = ProvidersConfig::default();
     providers.custom.insert(
         "ds4".to_string(),
@@ -48,7 +48,7 @@ fn ds4_client_at(server: &MockServer) -> CodewhaleClient {
             ..Default::default()
         },
     );
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_1_0 = Some("ds4".to_string());
         let __cw_config_init_1_1 = Some(providers);
         let mut __cw_config_init_1_value: Config = Default::default();

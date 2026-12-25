@@ -1,7 +1,7 @@
 use super::http_client::McpHttpClient;
 use crate::mcp::McpServerConfigExt;
-use codewhale_net::network_policy::NetworkPolicyDecider;
-use codewhale_runtime::credentials::AuthContext;
+use coding_assistant_net::network_policy::NetworkPolicyDecider;
+use coding_assistant_runtime::credentials::AuthContext;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -74,7 +74,7 @@ fn refresh_failure_context(
             receipt.map_or_else(String::new, |receipt| format!(" (it answered {receipt})"));
         format!(
             "refreshing MCP OAuth token for server {server_name}: the token endpoint did not answer the way the client expects{answered}; \
-             if this persists, run `codewhale mcp login {server_name}` (or `/mcp login {server_name}`) to re-authorize"
+             if this persists, run `coding-assistant mcp login {server_name}` (or `/mcp login {server_name}`) to re-authorize"
         )
     } else {
         format!("refreshing MCP OAuth token for server {server_name}")
@@ -428,7 +428,7 @@ pub fn text_names_http_status(text: &str, status: &str) -> bool {
 
 pub fn auth_required_login_hint(server_name: &str) -> String {
     format!(
-        "MCP server '{server_name}' requires OAuth authentication. Run `codewhale mcp login {server_name}` to authenticate."
+        "MCP server '{server_name}' requires OAuth authentication. Run `coding-assistant mcp login {server_name}` to authenticate."
     )
 }
 
@@ -473,7 +473,7 @@ pub fn auth_required_recovery_hint(server_name: &str, server: &McpServerConfig) 
 }
 
 /// TUI recovery for a stale Streamable HTTP OAuth session. `/mcp auth` is not a
-/// command; login is `/mcp login <name>` (CLI: `codewhale mcp login <name>`).
+/// command; login is `/mcp login <name>` (CLI: `coding-assistant mcp login <name>`).
 pub fn tui_reauth_hint() -> &'static str {
     "Re-authorize this server (/mcp login <name>) to continue."
 }
@@ -917,7 +917,7 @@ async fn prepare_authorization_manager(
         .ok_or_else(|| anyhow!("MCP OAuth metadata omitted its validated issuer"))?;
     let discovery = McpOAuthDiscovery::from_metadata(&resolution.metadata);
     manager.set_metadata(resolution.metadata);
-    manager.configure_client_id("codewhale-binding-preparation")?;
+    manager.configure_client_id("coding-assistant-binding-preparation")?;
     let probe_url = manager.get_authorization_url(&[]).await?;
     let resource = authorization_request_parameter(&probe_url, "resource")?;
     manager.set_state_store(InMemoryStateStore::new());
@@ -1140,7 +1140,7 @@ impl McpOAuthRuntime {
             Ok(()) => return Ok(()),
             Err(err) => err,
         };
-        // Refresh-race tolerance: another codewhale process sharing this token
+        // Refresh-race tolerance: another coding-assistant process sharing this token
         // store (a concurrent `mcp login`, or a peer session's refresh) may
         // have rotated the credential after this runtime loaded its copy, and
         // single-use refresh tokens then fail here with `invalid_grant`.
@@ -1980,7 +1980,7 @@ pub fn server_supports_oauth_login(server: &McpServerConfig) -> bool {
     server.reviewed_plugin.is_none()
         && server.url.is_some()
         && server.url.as_deref()
-            != Some(codewhale_account_cli::device_connector::ACCOUNT_CONNECTOR_URL)
+            != Some(coding_assistant_account_cli::device_connector::ACCOUNT_CONNECTOR_URL)
         && !server_has_manual_authorization(server)
 }
 
@@ -2022,7 +2022,7 @@ This server requires an OAuth login that has not yet been completed, so its \
 real tools are currently unavailable. Calling this tool starts the \
 authorization flow:\n\n\
 1. A browser window is opened for the user to sign in and approve the \
-Codewhale client, and the exact authorization URL is shown to the user in \
+Coding Assistant client, and the exact authorization URL is shown to the user in \
 the session status while this call waits. The same URL is returned in this \
 call's result; if the user reports the browser did not open, show that URL \
 to the user verbatim and ask them to complete the sign-in there.\n\
@@ -2035,7 +2035,7 @@ in this session.\n\n\
 Treat the URL as sensitive — do not modify it or strip query parameters. If \
 the flow is declined, cancelled, or times out, the call returns an error; \
 relay it truthfully and suggest `/mcp login {server_name}` in the TUI or \
-`codewhale mcp login {server_name}` from a terminal."
+`coding-assistant mcp login {server_name}` from a terminal."
     )
 }
 
@@ -2105,7 +2105,7 @@ fn normalize_scopes(scopes_supported: Option<Vec<String>>) -> Option<Vec<String>
 }
 
 pub fn load_oauth_tokens(server_name: &str, url: &str) -> Result<Option<StoredMcpOAuthTokens>> {
-    let secrets = codewhale_secrets::Secrets::auto_detect();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect();
     let key = store_key(server_name, url);
     let Some(serialized) = secrets
         .get(&key)
@@ -2132,7 +2132,7 @@ fn delete_oauth_tokens_if_held(
     url: &str,
     held: &StoredMcpOAuthTokens,
 ) -> Result<Option<StoredMcpOAuthTokens>> {
-    let secrets = codewhale_secrets::Secrets::auto_detect();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect();
     let key = store_key(server_name, url);
     secrets
         .with_entry_transaction(&key, |current| {
@@ -2161,7 +2161,7 @@ fn save_oauth_tokens_if_held(
     held: &StoredMcpOAuthTokens,
     tokens: &StoredMcpOAuthTokens,
 ) -> Result<HeldTokenSave> {
-    let secrets = codewhale_secrets::Secrets::auto_detect();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect();
     let key = store_key(&tokens.server_name, &tokens.url);
     let replacement = serde_json::to_string(tokens).context("serializing MCP OAuth token")?;
     secrets
@@ -2267,7 +2267,7 @@ fn parse_stored_oauth_tokens(serialized: &str, server_name: &str) -> Result<Stor
 }
 
 pub fn save_oauth_tokens(tokens: &StoredMcpOAuthTokens) -> Result<()> {
-    let secrets = codewhale_secrets::Secrets::auto_detect();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect();
     let key = store_key(&tokens.server_name, &tokens.url);
     let serialized = serde_json::to_string(tokens).context("serializing MCP OAuth token")?;
     secrets
@@ -2276,7 +2276,7 @@ pub fn save_oauth_tokens(tokens: &StoredMcpOAuthTokens) -> Result<()> {
 }
 
 fn delete_oauth_tokens(server_name: &str, url: &str) -> Result<bool> {
-    let secrets = codewhale_secrets::Secrets::auto_detect();
+    let secrets = coding_assistant_secrets::Secrets::auto_detect();
     let key = store_key(server_name, url);
     let existed = secrets
         .get(&key)
@@ -2508,7 +2508,7 @@ impl OauthLoginFlow {
                     let retry_hint = match announce {
                         OAuthLoginAnnounce::Terminal => "Retry from a terminal, or use a background shell (background=true) if an agent is running the login flow.".to_string(),
                         OAuthLoginAnnounce::Tool { .. } => format!(
-                            "The user can complete the sign-in directly via `/mcp login {}` or `codewhale mcp login {}`, then this tool can be called again.",
+                            "The user can complete the sign-in directly via `/mcp login {}` or `coding-assistant mcp login {}`, then this tool can be called again.",
                             self.server_name, self.server_name
                         ),
                     };
@@ -2624,7 +2624,7 @@ async fn start_authorization(
     for retried in [false, true] {
         let mut request = AuthorizationRequest::new(redirect_uri)
             .with_scopes(attempt_scopes.iter().map(String::as_str))
-            .with_client_name("Codewhale")
+            .with_client_name("CodingAssistant")
             .with_application_type("native");
         if let Some(client_id) = oauth.and_then(|oauth| oauth.client_id.as_deref()) {
             request = request.with_preregistered_client(client_id);
@@ -2740,7 +2740,7 @@ fn spawn_callback_server(
                     let _ = write_http_response(
                         &mut stream,
                         200,
-                        "Authorization response received. Return to Codewhale to finish signing in.",
+                        "Authorization response received. Return to Coding Assistant to finish signing in.",
                     )
                     .await;
                     if let Some(tx) = tx_opt.take() {
@@ -2982,7 +2982,7 @@ mod security_tests;
 mod tests {
     #[test]
     fn typed_oauth_client_requires_https_or_explicit_loopback_without_header_guessing() {
-        codewhale_release::tls::ensure_rustls_crypto_provider();
+        coding_assistant_release::tls::ensure_rustls_crypto_provider();
         let server: super::McpServerConfig = serde_json::from_value(serde_json::json!({
             "url": "https://example.invalid/mcp"
         }))
@@ -3038,7 +3038,7 @@ mod tests {
     fn a_refresh_parse_failure_names_the_login_remedy_and_the_server() {
         let text = super::refresh_failure_context("supabase", true, None);
         assert!(text.contains("server supabase"));
-        assert!(text.contains("codewhale mcp login supabase"), "{text}");
+        assert!(text.contains("coding-assistant mcp login supabase"), "{text}");
         assert!(text.contains("/mcp login supabase"), "{text}");
         assert!(!text.contains("it answered"), "{text}");
         // An auth-required failure keeps the plain context: the typed state
@@ -3069,7 +3069,7 @@ mod tests {
             ),
             "{text}"
         );
-        assert!(text.contains("codewhale mcp login supabase"), "{text}");
+        assert!(text.contains("coding-assistant mcp login supabase"), "{text}");
     }
 
     #[test]
@@ -3357,7 +3357,7 @@ mod tests {
     fn auth_required_login_hint_names_server() {
         let hint = auth_required_login_hint("nordic-mcp");
         assert!(hint.contains("nordic-mcp"));
-        assert!(hint.contains("codewhale mcp login nordic-mcp"));
+        assert!(hint.contains("coding-assistant mcp login nordic-mcp"));
         assert!(!hint.contains("/mcp auth"));
     }
 
@@ -3676,12 +3676,12 @@ mod tests {
     #[tokio::test]
     async fn guarded_oauth_network_deny_applies_to_standalone_and_synthetic_login() {
         use crate::mcp::{AuthenticateToolStart, McpPool};
-        use codewhale_mcp::config::McpConfig;
-        use codewhale_net::network_policy::{DecisionToml, NetworkPolicy};
+        use coding_assistant_mcp::config::McpConfig;
+        use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy};
         let _env = crate::test_support::lock_test_env();
         let dir = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*");
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}/mcp", listener.local_addr().unwrap());
@@ -3756,7 +3756,7 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .evaluate("127.0.0.1", "mcp"),
-            codewhale_net::network_policy::Decision::Deny
+            coding_assistant_net::network_policy::Decision::Deny
         );
         drop(login);
         task.abort();
@@ -3766,8 +3766,8 @@ mod tests {
     async fn refresh_rotation_preserves_stored_account_identity() {
         let _env = crate::test_support::lock_test_env();
         let dir = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*");
         let (url, captured, task) = guarded_oauth_fixture(None, false).await;
         let server: McpServerConfig =
@@ -3817,12 +3817,12 @@ mod tests {
     #[tokio::test]
     async fn interactive_login_forces_the_consent_screen() {
         use crate::mcp::{AuthenticateToolStart, McpPool};
-        use codewhale_mcp::config::McpConfig;
-        use codewhale_net::network_policy::{DecisionToml, NetworkPolicy};
+        use coding_assistant_mcp::config::McpConfig;
+        use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy};
         let _env = crate::test_support::lock_test_env();
         let dir = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", dir.path());
-        let _backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
+        let _backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
         let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*");
         let (url, _, task) = guarded_oauth_fixture(None, false).await;
         let server: McpServerConfig =
@@ -3860,7 +3860,7 @@ mod tests {
 
     #[tokio::test]
     async fn guarded_oauth_refresh_keeps_live_session_network_denials() {
-        use codewhale_net::network_policy::{DecisionToml, NetworkPolicy};
+        use coding_assistant_net::network_policy::{DecisionToml, NetworkPolicy};
         let _env = crate::test_support::lock_test_env();
         let _proxy = crate::test_support::EnvVarGuard::set("NO_PROXY", "*");
         let (url, captured, task) = guarded_oauth_fixture(None, false).await;

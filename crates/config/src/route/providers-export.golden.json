@@ -110,14 +110,14 @@
       "transport": "chat-completions"
     },
     {
-      "id": "codewhale",
-      "family": "codewhale",
-      "label": "Codewhale",
-      "endpoint": "https://api.codewhale.net/v1",
+      "id": "coding-assistant",
+      "family": "coding-assistant",
+      "label": "CodingAssistant",
+      "endpoint": "https://api.coding-assistant.net/v1",
       "wire": "model-aware",
       "defaultModel": "deepseek/deepseek-v4-pro",
       "envVars": [
-        "CODEWHALE_API_KEY"
+        "CODING_ASSISTANT_API_KEY"
       ],
       "auth": [
         {

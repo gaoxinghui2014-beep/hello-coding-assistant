@@ -16,15 +16,15 @@ use ratatui::{
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::tui::views::rounded::{pad_selected_line, render_rounded_surface, rounded_titled_block};
-use codewhale_engine::automation_manager::{
+use coding_assistant_engine::automation_manager::{
     AutomationManager, AutomationRecord, AutomationSchedule, AutomationStatus,
     CreateAutomationRequest, UpdateAutomationRequest,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::Config;
-use codewhale_tui_kit::menu_style;
-use codewhale_tui_kit::ui_text::{grapheme_display_width, text_display_width};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::Config;
+use coding_assistant_tui_kit::menu_style;
+use coding_assistant_tui_kit::ui_text::{grapheme_display_width, text_display_width};
 
 const DAYS: [Weekday; 7] = [
     Weekday::Mon,
@@ -369,7 +369,7 @@ impl AutomationEditor {
         for (route, model, _) in super::super::fleet_setup::cross_provider_model_routes(
             config,
             active.as_ref(),
-            &codewhale_engine::provider_readiness::ProviderReadinessSnapshot::default(),
+            &coding_assistant_engine::provider_readiness::ProviderReadinessSnapshot::default(),
         ) {
             // `auto` may use configured cross-provider routing. It is not a
             // concrete provider/model pin; legacy records remain selectable.
@@ -522,7 +522,7 @@ impl AutomationEditor {
             .iter()
             .position(|field| *field == self.focus)
             .unwrap_or(0);
-        self.focus = fields[codewhale_tui_kit::list_nav::wrap_index(row, fields.len(), delta)];
+        self.focus = fields[coding_assistant_tui_kit::list_nav::wrap_index(row, fields.len(), delta)];
     }
 
     fn text(&mut self) -> Option<&mut TextField> {
@@ -721,7 +721,7 @@ impl AutomationEditor {
             .position(|preset| *preset == self.preset)
             .unwrap();
         self.preset =
-            Preset::ALL[codewhale_tui_kit::list_nav::wrap_index(index, Preset::ALL.len(), delta)];
+            Preset::ALL[coding_assistant_tui_kit::list_nav::wrap_index(index, Preset::ALL.len(), delta)];
         self.schedule_changed = true;
     }
 
@@ -799,7 +799,7 @@ impl AutomationEditor {
                     }
                 }
                 KeyCode::Up | KeyCode::Down if !models.is_empty() => {
-                    self.model_row = codewhale_tui_kit::list_nav::wrap_index(
+                    self.model_row = coding_assistant_tui_kit::list_nav::wrap_index(
                         self.model_row,
                         models.len(),
                         if key.code == KeyCode::Up { -1 } else { 1 },
@@ -841,7 +841,7 @@ impl AutomationEditor {
                 }
             }
             KeyCode::Left | KeyCode::Right if self.focus == Field::Days => {
-                self.day_cursor = codewhale_tui_kit::list_nav::wrap_index(
+                self.day_cursor = coding_assistant_tui_kit::list_nav::wrap_index(
                     self.day_cursor,
                     7,
                     if key.code == KeyCode::Left { -1 } else { 1 },
@@ -902,7 +902,7 @@ impl AutomationEditor {
                 if self.picking_model {
                     let models = self.filtered_models();
                     if !models.is_empty() {
-                        self.model_row = codewhale_tui_kit::list_nav::wrap_index(
+                        self.model_row = coding_assistant_tui_kit::list_nav::wrap_index(
                             self.model_row,
                             models.len(),
                             delta,
@@ -1265,7 +1265,7 @@ impl AutomationEditor {
             let selected = row == self.model_row;
             let text = format!(
                 "{} {}",
-                codewhale_tui_kit::glyphs::selection_marker(selected),
+                coding_assistant_tui_kit::glyphs::selection_marker(selected),
                 super::display_text(&self.model_label(index))
             );
             if selected {
@@ -1295,7 +1295,7 @@ fn local_time(at: DateTime<Utc>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_engine::automation_manager::AutomationDeliveryMode;
+    use coding_assistant_engine::automation_manager::AutomationDeliveryMode;
 
     fn editor(root: &Path) -> AutomationEditor {
         AutomationEditor::new(&Config::default(), root, Locale::En, None)

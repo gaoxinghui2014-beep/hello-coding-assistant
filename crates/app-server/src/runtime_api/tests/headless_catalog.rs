@@ -1,10 +1,10 @@
 use super::*;
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogOffering, CatalogSource, CatalogStatus, ProviderCatalogDelta, base_url_fingerprint,
     now_unix,
 };
-use codewhale_config::models_dev::ModelsDevModalities;
-use codewhale_config::route::CapabilityState;
+use coding_assistant_config::models_dev::ModelsDevModalities;
+use coding_assistant_config::route::CapabilityState;
 
 const MODEL: &str = "fixture/vision";
 const FIRST_ENDPOINT: &str = "http://127.0.0.1:9/first/v1";
@@ -15,13 +15,13 @@ struct CatalogReset;
 impl Drop for CatalogReset {
     fn drop(&mut self) {
         cold_process();
-        codewhale_runtime::active_workshop::install_active_workshop(None);
+        coding_assistant_runtime::active_workshop::install_active_workshop(None);
     }
 }
 
 fn cold_process() {
-    codewhale_engine::provider_catalog_live::reset_cache_for_test();
-    codewhale_engine::provider_lake::clear_live_snapshot();
+    coding_assistant_engine::provider_catalog_live::reset_cache_for_test();
+    coding_assistant_engine::provider_lake::clear_live_snapshot();
 }
 
 fn persist_catalog(config: &Config, images: bool) -> Result<()> {
@@ -32,11 +32,11 @@ fn persist_catalog(config: &Config, images: bool) -> Result<()> {
     let fingerprint = base_url_fingerprint(&endpoint);
     let fetched_at = now_unix();
     let ticket =
-        codewhale_engine::provider_catalog_live::begin_scoped_refresh(config, &identity, &endpoint)
+        coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(config, &identity, &endpoint)
             .map_err(anyhow::Error::msg)?;
     let provider = identity.key.as_str();
     assert_eq!(
-        codewhale_engine::provider_catalog_live::record_success_if_current(
+        coding_assistant_engine::provider_catalog_live::record_success_if_current(
             &ticket,
             ProviderCatalogDelta {
                 provider: provider.into(),
@@ -112,7 +112,7 @@ fn open_server_manager(config: &Config, root: &Path) -> Result<SharedRuntimeThre
             sessions_dir: None,
             max_active_threads: 2,
         },
-        Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace)),
+        Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace)),
     )?;
     Ok(manager)
 }
@@ -123,11 +123,11 @@ fn headless_startup_publishes_cold_endpoint_catalog_capabilities() -> Result<()>
     // gate and holds both (#6306), so it is the whole lock acquisition. Taking
     // `lock_test_env()` again here parks this thread on a non-reentrant mutex
     // it already owns; the ordering that #6049 hand-rolled now lives in the guard.
-    let _workshop = codewhale_runtime::active_workshop::active_workshop_test_guard();
-    let _offline = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
-    let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+    let _workshop = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
+    let _offline = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
+    let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
     let home = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _reset = CatalogReset;
     cold_process();
     let config = config_for("openrouter", FIRST_ENDPOINT);
@@ -156,11 +156,11 @@ fn headless_startup_publishes_cold_endpoint_catalog_capabilities() -> Result<()>
 async fn headless_reload_publishes_only_the_accepted_identity_and_endpoint() -> Result<()> {
     // The guard owns the env barrier and the workshop gate — see the
     // headless_startup twin.
-    let _workshop = codewhale_runtime::active_workshop::active_workshop_test_guard();
-    let _offline = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
-    let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+    let _workshop = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
+    let _offline = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
+    let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
     let home = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _reset = CatalogReset;
     cold_process();
     let first = config_for("vision-one", FIRST_ENDPOINT);
@@ -226,12 +226,12 @@ fn config_with_loopback_and_unreachable_routes(loopback_endpoint: &str) -> Confi
 #[tokio::test]
 async fn startup_probe_publishes_a_cold_loopback_roster_and_survives_an_unreachable_route()
 -> Result<()> {
-    let _workshop = codewhale_runtime::active_workshop::active_workshop_test_guard();
-    let _offline = EnvVarGuard::set("CODEWHALE_DISABLE_CLOUD_FACTS", "1");
-    let _live = codewhale_engine::provider_lake::lock_live_snapshot();
+    let _workshop = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
+    let _offline = EnvVarGuard::set("CODING_ASSISTANT_DISABLE_CLOUD_FACTS", "1");
+    let _live = coding_assistant_engine::provider_lake::lock_live_snapshot();
     let home = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
-    let _probe = EnvVarGuard::set("CODEWHALE_TEST_LOOPBACK_CATALOG_PROBE", "1");
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+    let _probe = EnvVarGuard::set("CODING_ASSISTANT_TEST_LOOPBACK_CATALOG_PROBE", "1");
     let _reset = CatalogReset;
     cold_process();
 

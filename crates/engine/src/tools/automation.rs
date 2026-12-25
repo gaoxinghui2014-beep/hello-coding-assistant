@@ -704,7 +704,7 @@ mod tests {
         )
         .expect("automation manager");
         let mut context = ToolContext::new(workspace.path());
-        context.shell_policy = codewhale_agent_contract::worker_profile::ShellPolicy::None;
+        context.shell_policy = coding_assistant_agent_contract::worker_profile::ShellPolicy::None;
         context.runtime.automations = Some(std::sync::Arc::new(tokio::sync::Mutex::new(manager)));
         let tool = AutomationTool::new("automation");
 
@@ -759,7 +759,7 @@ mod tests {
         );
 
         // A session that holds the authority can still hand it on.
-        context.approval_mode = codewhale_execpolicy::ApprovalMode::Bypass;
+        context.approval_mode = coding_assistant_execpolicy::ApprovalMode::Bypass;
         context.trust_mode = true;
         let granted = tool
             .execute(
@@ -789,7 +789,7 @@ mod tests {
         )
         .expect("automation manager");
         let mut full = ToolContext::new(workspace.path());
-        full.approval_mode = codewhale_execpolicy::ApprovalMode::Bypass;
+        full.approval_mode = coding_assistant_execpolicy::ApprovalMode::Bypass;
         full.trust_mode = true;
         full.runtime.automations = Some(std::sync::Arc::new(tokio::sync::Mutex::new(manager)));
         let tool = AutomationTool::new("automation");
@@ -814,11 +814,11 @@ mod tests {
 
         // The same store, seen from a session in the default approval mode.
         let mut lesser = full.clone();
-        lesser.approval_mode = codewhale_execpolicy::ApprovalMode::default();
+        lesser.approval_mode = coding_assistant_execpolicy::ApprovalMode::default();
         lesser.trust_mode = false;
         assert_ne!(
             lesser.approval_mode,
-            codewhale_execpolicy::ApprovalMode::Bypass
+            coding_assistant_execpolicy::ApprovalMode::Bypass
         );
 
         for call in [

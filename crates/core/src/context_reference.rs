@@ -2,7 +2,7 @@
 //!
 //! Separated from composer completion and terminal-only UI so session persistence,
 //! image attachment, and engine history can reference context and attachment items
-//! without depending on `codewhale-tui`.
+//! without depending on `coding-assistant-tui`.
 
 use serde::{Deserialize, Serialize};
 

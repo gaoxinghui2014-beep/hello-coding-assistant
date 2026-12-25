@@ -7,7 +7,7 @@ use crate::provider_toml::PERMISSIONS_FILE_NAME;
 use crate::state_dirs::resolve_config_path;
 use anyhow::Context as _;
 use anyhow::{Result, bail};
-use codewhale_execpolicy::{PermissionAction, Ruleset, ToolAskRule, unreachable_rule_warning};
+use coding_assistant_execpolicy::{PermissionAction, Ruleset, ToolAskRule, unreachable_rule_warning};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use std::ffi::OsStr;
@@ -116,7 +116,7 @@ impl PermissionsToml {
                 Some(PermissionRuleWarning {
                     rule_index,
                     tool: rule.tool.clone(),
-                    message: codewhale_sanitize::redact::redact_secrets(&message)
+                    message: coding_assistant_sanitize::redact::redact_secrets(&message)
                         .chars()
                         .filter(|c| !c.is_control())
                         .collect(),
@@ -193,7 +193,7 @@ pub fn collect_unreachable_rule_warnings(
         .rule_warnings()
         .inspect(|warning| {
             tracing::warn!(
-                target: "codewhale::config::permissions",
+                target: "coding-assistant::config::permissions",
                 path = %path.display(),
                 rule_index = warning.rule_index + 1,
                 warning = %warning.message,
@@ -362,7 +362,7 @@ pub(crate) fn parse_generated_permissions(path: &Path, body: &str) -> Result<Per
 
 pub(crate) fn permission_removal_token(path: &Path, raw: &str, index: usize) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"codewhale-permission-removal-v1\0");
+    hasher.update(b"coding-assistant-permission-removal-v1\0");
     hasher.update(quote_os_path(path).as_bytes());
     hasher.update(b"\0");
     hasher.update(index.to_le_bytes());

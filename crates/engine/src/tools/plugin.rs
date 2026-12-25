@@ -1,6 +1,6 @@
 //! Plugin tool system — scripts and commands as first-class tools.
 //!
-//! Users can drop self-describing scripts in `~/.codewhale/tools/` and they
+//! Users can drop self-describing scripts in `~/.coding-assistant/tools/` and they
 //! are auto-discovered, parsed for frontmatter, and registered as model-visible
 //! tools alongside built-in implementations.
 //!
@@ -45,7 +45,7 @@ use super::spec::{
     ApprovalRequirement, ToolCapability, ToolContext, ToolError, ToolResult, ToolSpec,
 };
 
-use codewhale_runtime::config::ToolOverride;
+use coding_assistant_runtime::config::ToolOverride;
 
 /// Timeout for plugin script execution (120 seconds).
 const PLUGIN_EXECUTION_TIMEOUT: Duration = Duration::from_secs(120);
@@ -58,7 +58,7 @@ pub enum PluginExecutor {
 }
 impl PluginExecutor {
     pub fn for_engine() -> Self {
-        if codewhale_plugins::activation::extension_host_policy_enabled() {
+        if coding_assistant_plugins::activation::extension_host_policy_enabled() {
             let manager = crate::extension_host::manager();
             if let Ok(handle) = tokio::runtime::Handle::try_current() {
                 manager.bind_engine_handle(handle);
@@ -77,7 +77,7 @@ impl PluginExecutor {
         context: &ToolContext,
     ) -> Result<ToolResult, ToolError> {
         match self {
-            Self::Legacy if !codewhale_plugins::activation::extension_host_policy_enabled() => {
+            Self::Legacy if !coding_assistant_plugins::activation::extension_host_policy_enabled() => {
                 let mut command = crate::tools::shell::sandboxed_runner_command(
                     context,
                     program,
@@ -92,7 +92,7 @@ impl PluginExecutor {
             )),
             Self::Host(manager) => {
                 let mut command = tokio::process::Command::new(program);
-                codewhale_util::utils::suppress_tokio_console_window(&mut command);
+                coding_assistant_util::utils::suppress_tokio_console_window(&mut command);
                 command.args(args);
                 manager.execute_script(command, input, context).await
             }
@@ -128,7 +128,7 @@ pub const AUTO_APPROVAL_UNSUPPORTED: &str = "`approval: auto` is no longer suppo
 fn warn_auto_approval_ignored(tool_name: &str) {
     tracing::warn!(
         "Script tool '{}': {AUTO_APPROVAL_UNSUPPORTED}",
-        codewhale_runtime::safe_label::SafeLabel::identifier(tool_name)
+        coding_assistant_runtime::safe_label::SafeLabel::identifier(tool_name)
     );
 }
 
@@ -160,7 +160,7 @@ impl ToolSpec for ScriptPluginTool {
     }
 
     fn registration_origin(&self) -> std::borrow::Cow<'_, str> {
-        use codewhale_runtime::safe_label::SafeLabel;
+        use coding_assistant_runtime::safe_label::SafeLabel;
         let filename = self
             .script_path
             .file_name()
@@ -238,7 +238,7 @@ impl ToolSpec for CommandPluginTool {
     fn registration_origin(&self) -> std::borrow::Cow<'_, str> {
         format!(
             "config [tools.overrides.{}]",
-            codewhale_runtime::safe_label::SafeLabel::identifier(&self.name)
+            coding_assistant_runtime::safe_label::SafeLabel::identifier(&self.name)
         )
         .into()
     }
@@ -387,7 +387,7 @@ async fn run_plugin_child_raw(
     // down with it, not just the interpreter that `kill_on_drop` would reach.
     let output = tokio::time::timeout(
         PLUGIN_EXECUTION_TIMEOUT,
-        codewhale_runtime::process_tree::contained_output_with_input(cmd, input_bytes),
+        coding_assistant_runtime::process_tree::contained_output_with_input(cmd, input_bytes),
     )
     .await
     .map_err(|_| ToolError::Timeout {
@@ -680,7 +680,7 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    const DEADLOCK_CHILD_ENV: &str = "CODEWHALE_PLUGIN_DEADLOCK_CHILD";
+    const DEADLOCK_CHILD_ENV: &str = "CODING_ASSISTANT_PLUGIN_DEADLOCK_CHILD";
 
     #[test]
     fn test_parse_frontmatter_full() {
@@ -863,9 +863,9 @@ echo hello
             .current_dir(tmp.path());
         let run = run_plugin_child_raw(&mut cmd, "hanging plugin", serde_json::json!({}));
         let grandchild =
-            codewhale_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
+            coding_assistant_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
         assert!(
-            codewhale_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5)),
+            coding_assistant_runtime::process_tree::wait_for_pid_exit(grandchild, Duration::from_secs(5)),
             "a process started by the cancelled plugin is still running"
         );
     }

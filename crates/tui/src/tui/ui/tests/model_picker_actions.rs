@@ -81,7 +81,7 @@ fn row_line<'a>(screen: &'a str, model: &str) -> &'a str {
 fn ctrl_p_after_a_search_pins_the_highlighted_row_and_says_so_in_the_picker() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, config) = app_with_open_picker(root.path());
     let model = app.model.clone();
     type_query(&mut app, &model);
@@ -103,7 +103,7 @@ fn ctrl_p_after_a_search_pins_the_highlighted_row_and_says_so_in_the_picker() {
         .unwrap_or_else(|| provider.as_str().to_string());
     toggle_model_picker_pin(&mut app, &config, &provider_key, picked);
 
-    let saved = codewhale_runtime::settings::Settings::load_persisted().unwrap();
+    let saved = coding_assistant_runtime::settings::Settings::load_persisted().unwrap();
     assert!(
         saved
             .pinned_models
@@ -133,7 +133,7 @@ fn ctrl_p_after_a_search_pins_the_highlighted_row_and_says_so_in_the_picker() {
         [ViewEvent::ModelPickerTogglePin { model: again, .. }] if again == &model
     ));
     toggle_model_picker_pin(&mut app, &config, &provider_key, &model);
-    let saved = codewhale_runtime::settings::Settings::load_persisted().unwrap();
+    let saved = coding_assistant_runtime::settings::Settings::load_persisted().unwrap();
     assert!(saved.pinned_models.is_empty(), "{:?}", saved.pinned_models);
     let screen = render_picker(&mut app);
     assert!(
@@ -147,7 +147,7 @@ fn ctrl_p_after_a_search_pins_the_highlighted_row_and_says_so_in_the_picker() {
 fn ctrl_f_after_a_search_adds_the_highlighted_row_to_fleet_and_says_so_in_the_picker() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, config) = app_with_open_picker(root.path());
     let model = app.model.clone();
     type_query(&mut app, &model);
@@ -169,7 +169,7 @@ fn ctrl_f_after_a_search_adds_the_highlighted_row_to_fleet_and_says_so_in_the_pi
         .unwrap_or_else(|| provider.as_str().to_string());
     toggle_model_picker_fleet(&mut app, &config, &provider_key, picked);
 
-    let fleet = codewhale_engine::fleet::members::fleet_models(&app.workspace).unwrap();
+    let fleet = coding_assistant_engine::fleet::members::fleet_models(&app.workspace).unwrap();
     assert!(
         fleet
             .iter()
@@ -194,7 +194,7 @@ fn ctrl_f_after_a_search_adds_the_highlighted_row_to_fleet_and_says_so_in_the_pi
         [ViewEvent::ModelPickerToggleFleet { model: again, .. }] if again == &model
     ));
     toggle_model_picker_fleet(&mut app, &config, &provider_key, &model);
-    let fleet = codewhale_engine::fleet::members::fleet_models(&app.workspace).unwrap();
+    let fleet = coding_assistant_engine::fleet::members::fleet_models(&app.workspace).unwrap();
     assert!(
         !fleet
             .iter()
@@ -209,7 +209,7 @@ fn ctrl_f_after_a_search_adds_the_highlighted_row_to_fleet_and_says_so_in_the_pi
 fn shift_d_while_searching_is_query_text_not_a_provider_auth_detour() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _config) = app_with_open_picker(root.path());
     let model = app.model.clone();
     type_query(&mut app, &model);
@@ -234,7 +234,7 @@ fn shift_d_while_searching_is_query_text_not_a_provider_auth_detour() {
 fn picker_receipt_renders_its_semantic_level_through_the_palette() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, config) = app_with_open_picker(root.path());
     let theme = app.ui_theme;
 
@@ -286,7 +286,7 @@ fn picker_receipt_renders_its_semantic_level_through_the_palette() {
 fn pin_and_fleet_hints_hide_when_no_catalog_route_is_highlighted() {
     let _lock = crate::test_support::lock_test_env();
     let root = tempfile::tempdir().unwrap();
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.path().join("home"));
     let (mut app, _config) = app_with_open_picker(root.path());
     let model = app.model.clone();
     type_query(&mut app, &model);

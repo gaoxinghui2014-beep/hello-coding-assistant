@@ -1,15 +1,15 @@
-//! Review and approval of a checkout's `.codewhale/worktrees.toml`.
+//! Review and approval of a checkout's `.coding-assistant/worktrees.toml`.
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use codewhale_engine::hooks::worktree_setup::{
+use coding_assistant_engine::hooks::worktree_setup::{
     approve_project_worktrees, approved_project_worktrees, review_project_worktrees,
     revoke_project_worktrees,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_tui_kit::ui_text::truncate_line_to_width;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_tui_kit::ui_text::truncate_line_to_width;
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{
     buffer::Buffer,
@@ -34,7 +34,7 @@ pub(crate) struct WorktreeSetupReview {
 
 impl WorktreeSetupReview {
     pub(crate) fn open(locale: Locale, checkout: &Path) -> Result<Self, String> {
-        if !checkout.join(".codewhale").join("worktrees.toml").exists() {
+        if !checkout.join(".coding-assistant").join("worktrees.toml").exists() {
             return Err(tr(locale, MessageId::WorktreeSetupMissing).into_owned());
         }
         let reviewed = review_project_worktrees(checkout)?;
@@ -66,7 +66,7 @@ impl WorktreeSetupReview {
                 self.say(locale, MessageId::WorktreeSetupReadToEnd, true);
             }
             KeyCode::Char('a')
-                if !codewhale_runtime::config::is_workspace_trusted(&self.checkout) =>
+                if !coding_assistant_runtime::config::is_workspace_trusted(&self.checkout) =>
             {
                 self.say(locale, MessageId::WorktreeSetupNeedsTrust, true);
             }
@@ -217,17 +217,17 @@ mod tests {
     fn approval_needs_the_whole_file_shown_and_a_trusted_folder() {
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let dir = tempfile::tempdir().unwrap();
         let checkout = dir.path().canonicalize().unwrap();
         assert!(WorktreeSetupReview::open(Locale::En, &checkout).is_err());
 
-        std::fs::create_dir(checkout.join(".codewhale")).unwrap();
+        std::fs::create_dir(checkout.join(".coding-assistant")).unwrap();
         let commands = (0..30)
             .map(|index| format!("  \"echo step-{index}\",\n"))
             .collect::<String>();
         std::fs::write(
-            checkout.join(".codewhale/worktrees.toml"),
+            checkout.join(".coding-assistant/worktrees.toml"),
             format!("setup = [\n{commands}  \"echo last\u{202e}\",\n]\n"),
         )
         .unwrap();

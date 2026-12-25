@@ -1,5 +1,5 @@
 use crate::tui::app::App;
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SetupOperateFacts {
@@ -29,7 +29,7 @@ impl SetupOperateFacts {
         app: &App,
         config: &Config,
         provider_ready: bool,
-        roster: &codewhale_engine::fleet::roster::FleetRoster,
+        roster: &coding_assistant_engine::fleet::roster::FleetRoster,
     ) -> Self {
         let provider_identity = app.provider_identity_for_persistence();
         let identity = app
@@ -91,11 +91,11 @@ impl SetupOperateFacts {
                 .filter(|member| member.origin == origin)
                 .count()
         };
-        let config_members = origin_count(codewhale_engine::fleet::roster::ProfileOrigin::Config);
+        let config_members = origin_count(coding_assistant_engine::fleet::roster::ProfileOrigin::Config);
         let personal_members =
-            origin_count(codewhale_engine::fleet::roster::ProfileOrigin::Personal);
+            origin_count(coding_assistant_engine::fleet::roster::ProfileOrigin::Personal);
         let project_members =
-            origin_count(codewhale_engine::fleet::roster::ProfileOrigin::Workspace);
+            origin_count(coding_assistant_engine::fleet::roster::ProfileOrigin::Workspace);
         let custom_roster_members = config_members + personal_members + project_members;
         let roster_ready = roster.load_error().is_none() && roster_members > 0;
         let roster_result = if let Some(error) = roster.load_error() {

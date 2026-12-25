@@ -1,4 +1,4 @@
-//! Pure redaction and output sanitization, moved from codewhale-secrets.
+//! Pure redaction and output sanitization, moved from coding-assistant-secrets.
 //! No credential storage, environment observation or host I/O belongs here.
 #![deny(missing_docs)]
 

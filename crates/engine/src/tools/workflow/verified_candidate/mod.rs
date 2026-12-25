@@ -12,9 +12,9 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use artifact::{Artifact, ArtifactStore};
-use codewhale_sandbox::SandboxResourceLimits;
+use coding_assistant_sandbox::SandboxResourceLimits;
 #[cfg(all(target_os = "linux", not(target_env = "ohos")))]
-use codewhale_sandbox::{CommandSpec, SandboxManager, SandboxPolicy, SandboxType};
+use coding_assistant_sandbox::{CommandSpec, SandboxManager, SandboxPolicy, SandboxType};
 use lineage::ParentSeed;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -102,7 +102,7 @@ fn validate_scope(
             || protected.iter().any(|root| in_scope(&entry.path, root))
             || protected_git_path(&entry.path)
             || protected_test_path(&entry.path)
-            || in_scope(&entry.path, ".codewhale")
+            || in_scope(&entry.path, ".coding-assistant")
         {
             return Err(format!("protected or out-of-scope path: {}", entry.path));
         }
@@ -125,7 +125,7 @@ pub(super) fn authorized_workflow_source(source: &str) -> bool {
 }
 
 fn git(cwd: &Path, args: &[&str]) -> Result<std::process::Output, String> {
-    let output = codewhale_dependencies::Git::workspace_command(cwd)
+    let output = coding_assistant_dependencies::Git::workspace_command(cwd)
         .map_err(|error| format!("git {}: {error}", args.join(" ")))?
         .args(args)
         .output()
@@ -244,7 +244,7 @@ fn isolated_command(
     program: &str,
     args: Vec<String>,
     timeout: Duration,
-) -> Result<codewhale_sandbox::ExecEnv, String> {
+) -> Result<coding_assistant_sandbox::ExecEnv, String> {
     #[cfg(not(all(target_os = "linux", not(target_env = "ohos"))))]
     {
         let _ = (source, scratch, program, args, timeout);
@@ -290,7 +290,7 @@ fn isolated_command(
 }
 
 fn run_isolated(
-    env: &codewhale_sandbox::ExecEnv,
+    env: &coding_assistant_sandbox::ExecEnv,
     input: &[u8],
     stdout_path: &Path,
     stderr_path: &Path,
@@ -475,7 +475,7 @@ impl VerifiedCandidateEvaluator {
             &repo,
             &["status", "--porcelain", "--untracked-files=normal"],
         )?;
-        if status.lines().any(|line| line != "?? .codewhale/") {
+        if status.lines().any(|line| line != "?? .coding-assistant/") {
             return Err("evaluator requires a clean parent checkout".to_string());
         }
         let spec_path = manifest_path
@@ -562,7 +562,7 @@ impl VerifiedCandidateEvaluator {
             gate.cases_path = cases_path;
         }
         let root = std::env::temp_dir().join(format!(
-            "codewhale-evaluator-{run_id}-{}",
+            "coding-assistant-evaluator-{run_id}-{}",
             uuid::Uuid::new_v4().simple()
         ));
         #[cfg(unix)]

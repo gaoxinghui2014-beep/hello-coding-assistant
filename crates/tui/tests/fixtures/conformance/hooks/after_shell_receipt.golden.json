@@ -2,8 +2,8 @@
   "hooks": [
     {
       "env": {
-        "CODEWHALE_SESSION_ID": "<HOOK_SESSION>",
-        "CODEWHALE_TOOL_CALL_ID": "call_hook_after",
+        "CODING_ASSISTANT_SESSION_ID": "<HOOK_SESSION>",
+        "CODING_ASSISTANT_TOOL_CALL_ID": "call_hook_after",
         "DEEPSEEK_SESSION_ID": "<HOOK_SESSION>",
         "DEEPSEEK_TOOL_CALL_ID": "call_hook_after",
         "DEEPSEEK_TOOL_EXECUTION_RECEIPT": "{\"schema_version\":1,\"scope\":\"local\",\"state\":\"completed\",\"command\":\"echo hello\",\"cwd\":\"/conformance/workspace\",\"exit_code\":0,\"output_kind\":\"separate\",\"stdout\":\"hello\\n\",\"stderr\":\"\",\"stdout_truncated\":false,\"stderr_truncated\":false}",

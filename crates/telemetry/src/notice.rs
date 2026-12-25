@@ -18,7 +18,7 @@
 /// Wrapped at 72 columns so it renders unchanged in the native responsive
 /// modal and remains readable in an 80-column terminal.
 pub const NOTICE_BODY: &str = "\
-Codewhale counts: which version you run, OS and CPU family, session
+Coding Assistant counts: which version you run, OS and CPU family, session
 duration and outcome, and aggregate feature and error counters.
 
 It also counts the providers and public catalog models you use, their
@@ -30,15 +30,15 @@ per-turn or per-tool timeline of agent activity.
 
 You are identified only by a random ID stored on this machine, replaced
 every 90 days. Change your mind any time:
-                              codewhale config set telemetry false
+                              coding-assistant config set telemetry false
 
 Full schema, field by field:  docs/TELEMETRY.md
 
-Usage reporting is on by default. Codewhale processes these first-party
+Usage reporting is on by default. Coding Assistant processes these first-party
 counts when delivery is configured. No IP is collected.";
 
 /// Concise disclosure for every armed runtime surface, including headless CLI.
-pub const STARTUP_DISCLOSURE: &str = "Usage reporting is on by default: Codewhale processes aggregate version/platform, session, feature, error, model/token and built-in tool counts when delivery is configured. No content or IP. Turn off: codewhale config set telemetry false. Details: codewhale config telemetry";
+pub const STARTUP_DISCLOSURE: &str = "Usage reporting is on by default: Coding Assistant processes aggregate version/platform, session, feature, error, model/token and built-in tool counts when delivery is configured. No content or IP. Turn off: coding-assistant config set telemetry false. Details: coding-assistant config telemetry";
 
 /// Present the policy once per revision without recording human acceptance.
 /// Failure to save the display marker only causes a later repeat disclosure.
@@ -48,21 +48,21 @@ pub(crate) fn show_startup_disclosure(surface: crate::event::Surface) {
     if surface == crate::event::Surface::Tui {
         return;
     }
-    let Ok(path) = codewhale_config::SetupState::path() else {
+    let Ok(path) = coding_assistant_config::SetupState::path() else {
         return;
     };
     let Some(state) = crate::load_setup_state_for_decision_at(&path) else {
         return;
     };
     if state.telemetry_opted_out()
-        || !state.needs_telemetry_notice(codewhale_config::TELEMETRY_NOTICE_VERSION)
+        || !state.needs_telemetry_notice(coding_assistant_config::TELEMETRY_NOTICE_VERSION)
     {
         return;
     }
     use std::io::Write;
     if writeln!(std::io::stderr().lock(), "{STARTUP_DISCLOSURE}").is_ok() {
-        let _ = codewhale_config::SetupState::update_at(&path, |latest| {
-            latest.record_telemetry_notice_shown(codewhale_config::TELEMETRY_NOTICE_VERSION);
+        let _ = coding_assistant_config::SetupState::update_at(&path, |latest| {
+            latest.record_telemetry_notice_shown(coding_assistant_config::TELEMETRY_NOTICE_VERSION);
         });
     }
 }

@@ -35,11 +35,11 @@ fn resume(manager: &mut SubAgentManager, id: &str, source: &str) {
 }
 
 fn sentinel(completion: &SubAgentCompletion) -> Value {
-    let opening = "<codewhale:subagent.done>";
+    let opening = "<coding-assistant:subagent.done>";
     let start = completion.payload.rfind(opening).unwrap() + opening.len();
     let end = completion
         .payload
-        .rfind("</codewhale:subagent.done>")
+        .rfind("</coding-assistant:subagent.done>")
         .unwrap();
     serde_json::from_str(&completion.payload[start..end]).unwrap()
 }
@@ -138,7 +138,7 @@ async fn completion_usage_live_terminal_counts_grandchildren_and_continuations_o
 async fn completion_usage_recovery_restores_measured_lineage_without_recounting() {
     let dir = tempdir().unwrap();
     let base = dir.path().to_path_buf();
-    let path = base.join(".codewhale/subagents/state.json");
+    let path = base.join(".coding-assistant/subagents/state.json");
     let mut manager = SubAgentManager::new(base.clone(), 8).with_state_path(path.clone());
     let (root, _, grandchild, continued) = family(&mut manager);
     let result = terminal_result(&manager, &root);
@@ -352,7 +352,7 @@ async fn completion_usage_counts_real_manifest_only_root_fork() {
     runtime.cancel_token.cancel();
     let mut guard = manager.write().await;
     let (canonical, directory) =
-        codewhale_util::workspace_dir::open_workspace_directory(dir.path()).unwrap();
+        coding_assistant_util::workspace_dir::open_workspace_directory(dir.path()).unwrap();
     guard
         .admit_coordination_workspace(dir.path().to_path_buf(), canonical, Arc::new(directory))
         .unwrap();
@@ -551,7 +551,7 @@ fn worker_unknown_usage_promotes_exact_route_once_and_survives_serialization() {
     let id = child(&mut manager, "late-exact", None, None);
     let route = crate::cost_status::EffectiveRouteEnvelope::capture(
         None,
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek",
         "deepseek-v4-flash",
         Some("https://api.deepseek.com/v1"),
@@ -590,7 +590,7 @@ fn worker_legacy_gap_remains_after_exact_promotions() {
     manager.mark_worker_unreported_usage(&id);
     let route = crate::cost_status::EffectiveRouteEnvelope::capture(
         None,
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "deepseek",
         "deepseek-v4-flash",
         Some("https://api.deepseek.com/v1"),

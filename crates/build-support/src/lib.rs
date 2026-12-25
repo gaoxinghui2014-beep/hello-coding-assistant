@@ -1,19 +1,19 @@
-//! Shared build-script helpers for the `codewhale-cli`, `codewhale-tui`, and
-//! `codewhale-telemetry` build scripts: rerun-condition declarations, the
-//! embedded `CODEWHALE_BUILD_VERSION` metadata, and the release-only build sha.
+//! Shared build-script helpers for the `coding-assistant-cli`, `coding-assistant-tui`, and
+//! `coding-assistant-telemetry` build scripts: rerun-condition declarations, the
+//! embedded `CODING_ASSISTANT_BUILD_VERSION` metadata, and the release-only build sha.
 //! Only call these functions from a build script — they emit `cargo:`
 //! directives on stdout.
 //!
 //! Two different shas live here and they are not interchangeable.
-//! `CODEWHALE_BUILD_VERSION`/`CODEWHALE_BUILD_COMMIT` describe *the build the
-//! environment asked for* (`CODEWHALE_BUILD_SHA`/`DEEPSEEK_BUILD_SHA`/`GITHUB_SHA`,
-//! or `CODEWHALE_LOCAL_BUILD_SHA` from `scripts/dev-cargo.sh` on clean local
+//! `CODING_ASSISTANT_BUILD_VERSION`/`CODING_ASSISTANT_BUILD_COMMIT` describe *the build the
+//! environment asked for* (`CODING_ASSISTANT_BUILD_SHA`/`DEEPSEEK_BUILD_SHA`/`GITHUB_SHA`,
+//! or `CODING_ASSISTANT_LOCAL_BUILD_SHA` from `scripts/dev-cargo.sh` on clean local
 //! release builds); an unstamped local checkout renders `(dev)`; an unstamped
 //! Cargo source package displays its package version without claiming a
 //! release-binary SHA.
-//! `CODEWHALE_RELEASE_BUILD_SHA` describes a *published* binary: it reads only
+//! `CODING_ASSISTANT_RELEASE_BUILD_SHA` describes a *published* binary: it reads only
 //! the explicit release variables (never the ambient `GITHUB_SHA` or
-//! `CODEWHALE_LOCAL_BUILD_SHA`) and has no fallback at all, because it leaves
+//! `CODING_ASSISTANT_LOCAL_BUILD_SHA`) and has no fallback at all, because it leaves
 //! the machine.
 //!
 //! ## Why the stamp never reads the local checkout (#5245)
@@ -26,8 +26,8 @@
 //! would report whatever the checkout's HEAD is *now*, which breaks the
 //! dogfood-receipt identity `scripts/release/install-dogfood.sh` verifies.
 //! So the contract is: a sha appears in the version string only when the
-//! build environment supplied one (`CODEWHALE_BUILD_SHA` wins over
-//! `GITHUB_SHA`, which wins over `CODEWHALE_LOCAL_BUILD_SHA`), the build script
+//! build environment supplied one (`CODING_ASSISTANT_BUILD_SHA` wins over
+//! `GITHUB_SHA`, which wins over `CODING_ASSISTANT_LOCAL_BUILD_SHA`), the build script
 //! reruns only when those variables change, and an unstamped checkout says
 //! `(dev)`. Cargo source packages use the plain package version. CI and
 //! release builds are byte-identical to the old behavior; dogfood builds
@@ -85,18 +85,18 @@ pub fn configure_windows_main_stack(bin_name: &str) {
 /// `manifest_dir` is accepted (and ignored) so build scripts keep one call
 /// shape; it documents that the decision is per-crate, not global state.
 pub fn declare_rerun_conditions(_manifest_dir: &Path) {
-    println!("cargo:rerun-if-env-changed=CODEWHALE_BUILD_SHA");
+    println!("cargo:rerun-if-env-changed=CODING_ASSISTANT_BUILD_SHA");
     println!("cargo:rerun-if-env-changed=DEEPSEEK_BUILD_SHA");
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
-    println!("cargo:rerun-if-env-changed=CODEWHALE_LOCAL_BUILD_SHA");
+    println!("cargo:rerun-if-env-changed=CODING_ASSISTANT_LOCAL_BUILD_SHA");
 }
 
-/// Emit `cargo:rustc-env=CODEWHALE_BUILD_VERSION=...` — the package version,
+/// Emit `cargo:rustc-env=CODING_ASSISTANT_BUILD_VERSION=...` — the package version,
 /// suffixed with the short build SHA when the environment supplied one
-/// (`CODEWHALE_BUILD_SHA`, then `DEEPSEEK_BUILD_SHA`, then `GITHUB_SHA`, then
-/// `CODEWHALE_LOCAL_BUILD_SHA`).
+/// (`CODING_ASSISTANT_BUILD_SHA`, then `DEEPSEEK_BUILD_SHA`, then `GITHUB_SHA`, then
+/// `CODING_ASSISTANT_LOCAL_BUILD_SHA`).
 /// Unstamped Cargo source packages show the plain package version; unpackaged
-/// checkouts retain `(dev)`. `CODEWHALE_BUILD_COMMIT` is emitted only when stamped.
+/// checkouts retain `(dev)`. `CODING_ASSISTANT_BUILD_COMMIT` is emitted only when stamped.
 ///
 /// `package_version` is the calling build script's `CARGO_PKG_VERSION`;
 /// Cargo writes `Cargo.toml.orig` when normalizing a distributable package.
@@ -110,12 +110,12 @@ pub fn emit_build_version(manifest_dir: &Path, package_version: &str) {
         manifest_dir.join("Cargo.toml.orig").is_file(),
     );
 
-    println!("cargo:rustc-env=CODEWHALE_BUILD_VERSION={build_version}");
+    println!("cargo:rustc-env=CODING_ASSISTANT_BUILD_VERSION={build_version}");
     // Keep the pre-rebrand compile-time name through the 0.9.x compatibility
     // window for downstream crates that still use `env!` with it.
     println!("cargo:rustc-env=DEEPSEEK_BUILD_VERSION={build_version}");
     if let Some(commit) = commit {
-        println!("cargo:rustc-env=CODEWHALE_BUILD_COMMIT={commit}");
+        println!("cargo:rustc-env=CODING_ASSISTANT_BUILD_COMMIT={commit}");
     }
 }
 
@@ -138,11 +138,11 @@ fn format_build_version(
 /// make the build script rerun on every local commit, for a value that is
 /// `None` on every local build by design.
 pub fn declare_release_sha_rerun() {
-    println!("cargo:rerun-if-env-changed=CODEWHALE_BUILD_SHA");
+    println!("cargo:rerun-if-env-changed=CODING_ASSISTANT_BUILD_SHA");
     println!("cargo:rerun-if-env-changed=DEEPSEEK_BUILD_SHA");
 }
 
-/// Emit `cargo:rustc-env=CODEWHALE_RELEASE_BUILD_SHA=...` — the first 12 hex
+/// Emit `cargo:rustc-env=CODING_ASSISTANT_RELEASE_BUILD_SHA=...` — the first 12 hex
 /// characters of the build sha — **only** when the build environment supplied
 /// one.
 ///
@@ -150,12 +150,12 @@ pub fn declare_release_sha_rerun() {
 /// telemetry payload may carry. There is deliberately no fallback to the local
 /// checkout:
 ///
-/// - `CODEWHALE_BUILD_COMMIT` historically fell back to the builder's own
+/// - `CODING_ASSISTANT_BUILD_COMMIT` historically fell back to the builder's own
 ///   private `HEAD` on every local build; since #5245 it is env-only too,
 ///   but this value keeps its own name and rule because it is the only sha
 ///   a telemetry payload may carry.
 /// - The "was this a published release" gate proposed earlier cannot be built:
-///   `codewhale_release::latest_release_tag_{async,blocking}` are **network
+///   `coding_assistant_release::latest_release_tag_{async,blocking}` are **network
 ///   calls** to `api.github.com` that return *tag names*, not shas, so the only
 ///   available comparison is version-vs-version — and a private tree at the
 ///   same version compares equal.
@@ -165,27 +165,27 @@ pub fn declare_release_sha_rerun() {
 /// and `option_env!` in the consuming crate yields `None`.
 pub fn emit_release_build_sha() {
     if let Some(sha) = release_build_sha(|name| std::env::var(name).ok()) {
-        println!("cargo:rustc-env=CODEWHALE_RELEASE_BUILD_SHA={sha}");
+        println!("cargo:rustc-env=CODING_ASSISTANT_RELEASE_BUILD_SHA={sha}");
     }
 }
 
 /// The decision behind [`emit_release_build_sha`], with the environment
 /// injected so it can be tested without mutating the process.
 ///
-/// `CODEWHALE_BUILD_SHA` wins over the legacy `DEEPSEEK_BUILD_SHA`; each must
+/// `CODING_ASSISTANT_BUILD_SHA` wins over the legacy `DEEPSEEK_BUILD_SHA`; each must
 /// be a full 40-hex sha to be believed, and the result is the first 12
 /// characters.
 ///
 /// Never `GITHUB_SHA`. Every GitHub Actions job sets it — pull-request CI,
 /// forks, any workflow that happens to build — so it proves only "built on
 /// Actions", not "published release". Every release, nightly, and CNB build
-/// exports `CODEWHALE_BUILD_SHA` explicitly, so dropping the ambient fallback
+/// exports `CODING_ASSISTANT_BUILD_SHA` explicitly, so dropping the ambient fallback
 /// leaves published binaries unchanged. The display stamp
 /// ([`emit_build_version`]) still accepts `GITHUB_SHA`: it is a version
 /// string, not provenance.
 #[must_use]
 pub fn release_build_sha(read_env: impl Fn(&str) -> Option<String>) -> Option<String> {
-    read_env("CODEWHALE_BUILD_SHA")
+    read_env("CODING_ASSISTANT_BUILD_SHA")
         .and_then(full_sha)
         .or_else(|| read_env("DEEPSEEK_BUILD_SHA").and_then(full_sha))
         .and_then(short_sha)
@@ -198,11 +198,11 @@ fn build_commit() -> Option<String> {
 /// The stamping decision with the environment injected, so the no-local-
 /// fallback contract is testable without mutating the process (#5245).
 fn build_commit_with(read_env: impl Fn(&str) -> Option<String>) -> Option<String> {
-    read_env("CODEWHALE_BUILD_SHA")
+    read_env("CODING_ASSISTANT_BUILD_SHA")
         .and_then(full_sha)
         .or_else(|| read_env("DEEPSEEK_BUILD_SHA").and_then(full_sha))
         .or_else(|| read_env("GITHUB_SHA").and_then(full_sha))
-        .or_else(|| read_env("CODEWHALE_LOCAL_BUILD_SHA").and_then(full_sha))
+        .or_else(|| read_env("CODING_ASSISTANT_LOCAL_BUILD_SHA").and_then(full_sha))
 }
 
 fn full_sha(value: String) -> Option<String> {
@@ -236,16 +236,16 @@ mod tests {
         }
     }
 
-    /// Every Codewhale entrypoint must reserve its Windows main-thread stack.
+    /// Every Coding Assistant entrypoint must reserve its Windows main-thread stack.
     ///
-    /// `codewhale` shipped without it while `codewhale-tui` had it, so
-    /// `codewhale model resolve` ran `fn main` on the 1 MiB linker default and
+    /// `coding-assistant` shipped without it while `coding-assistant-tui` had it, so
+    /// `coding-assistant model resolve` ran `fn main` on the 1 MiB linker default and
     /// aborted with `thread 'main' has overflowed its stack` on hosted Windows.
     /// `cargo:rustc-link-arg-bin` reaches only the calling package's binaries,
     /// so each entrypoint needs its own directive and neither covers the other.
     #[test]
     fn every_windows_entrypoint_reserves_the_same_main_stack() {
-        for bin in ["codewhale", "codewhale-tui"] {
+        for bin in ["coding-assistant", "coding-assistant-tui"] {
             assert_eq!(
                 windows_main_stack_link_arg(bin, windows_target("msvc")),
                 Some(format!(
@@ -269,17 +269,17 @@ mod tests {
     fn no_stack_directive_is_emitted_off_windows() {
         for os in ["linux", "macos"] {
             assert_eq!(
-                windows_main_stack_link_arg("codewhale", |name| (name == "CARGO_CFG_TARGET_OS")
+                windows_main_stack_link_arg("coding-assistant", |name| (name == "CARGO_CFG_TARGET_OS")
                     .then(|| os.to_string())),
                 None
             );
         }
         // An unknown Windows ABI gets no guessed linker syntax.
         assert_eq!(
-            windows_main_stack_link_arg("codewhale", windows_target("sgx")),
+            windows_main_stack_link_arg("coding-assistant", windows_target("sgx")),
             None
         );
-        assert_eq!(windows_main_stack_link_arg("codewhale", |_| None), None);
+        assert_eq!(windows_main_stack_link_arg("coding-assistant", |_| None), None);
     }
 
     #[test]
@@ -335,11 +335,11 @@ mod tests {
             release_build_sha(|name| (name == "GITHUB_SHA").then(|| ci.to_string())),
             None
         );
-        // The canonical Codewhale variable wins over the legacy
+        // The canonical Coding Assistant variable wins over the legacy
         // DeepSeek-era one; `GITHUB_SHA` never participates.
         assert_eq!(
             release_build_sha(|name| match name {
-                "CODEWHALE_BUILD_SHA" => Some("e".repeat(40)),
+                "CODING_ASSISTANT_BUILD_SHA" => Some("e".repeat(40)),
                 "DEEPSEEK_BUILD_SHA" => Some("f".repeat(40)),
                 "GITHUB_SHA" => Some(ci.to_string()),
                 _ => None,
@@ -362,14 +362,14 @@ mod tests {
             release_build_sha(|name| (name == "DEEPSEEK_BUILD_SHA").then(|| "abc123".to_string())),
             None
         );
-        // `CODEWHALE_BUILD_COMMIT` and `CODEWHALE_LOCAL_BUILD_SHA` are display/
+        // `CODING_ASSISTANT_BUILD_COMMIT` and `CODING_ASSISTANT_LOCAL_BUILD_SHA` are display/
         // receipt stamps with a different rule and are never sources here.
         assert_eq!(
-            release_build_sha(|name| (name == "CODEWHALE_BUILD_COMMIT").then(|| ci.to_string())),
+            release_build_sha(|name| (name == "CODING_ASSISTANT_BUILD_COMMIT").then(|| ci.to_string())),
             None
         );
         assert_eq!(
-            release_build_sha(|name| (name == "CODEWHALE_LOCAL_BUILD_SHA").then(|| ci.to_string())),
+            release_build_sha(|name| (name == "CODING_ASSISTANT_LOCAL_BUILD_SHA").then(|| ci.to_string())),
             None
         );
     }
@@ -388,14 +388,14 @@ mod tests {
         let ci = "abcdef0123456789abcdef0123456789abcdef01";
         assert_eq!(
             super::build_commit_with(
-                |name| (name == "CODEWHALE_LOCAL_BUILD_SHA").then(|| "c".repeat(40))
+                |name| (name == "CODING_ASSISTANT_LOCAL_BUILD_SHA").then(|| "c".repeat(40))
             ),
             Some("c".repeat(40))
         );
         assert_eq!(
             super::build_commit_with(|name| match name {
                 "GITHUB_SHA" => Some(ci.to_string()),
-                "CODEWHALE_LOCAL_BUILD_SHA" => Some("c".repeat(40)),
+                "CODING_ASSISTANT_LOCAL_BUILD_SHA" => Some("c".repeat(40)),
                 _ => None,
             }),
             Some(ci.to_string())
@@ -410,7 +410,7 @@ mod tests {
         );
         assert_eq!(
             super::build_commit_with(|name| match name {
-                "CODEWHALE_BUILD_SHA" => Some("e".repeat(40)),
+                "CODING_ASSISTANT_BUILD_SHA" => Some("e".repeat(40)),
                 "DEEPSEEK_BUILD_SHA" => Some("f".repeat(40)),
                 _ => None,
             }),

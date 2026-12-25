@@ -1,7 +1,7 @@
 use super::*;
 use crate::mcp::{McpPool, load_config_with_workspace_and_plugins, plugin_bearer::review};
-use codewhale_mcp::config::McpConfig;
-use codewhale_plugins::{HostEnvironment, PluginDiscoveryContext, PluginRegistry, discovery};
+use coding_assistant_mcp::config::McpConfig;
+use coding_assistant_plugins::{HostEnvironment, PluginDiscoveryContext, PluginRegistry, discovery};
 use serde_json::{Value, json};
 use std::fs;
 
@@ -24,7 +24,7 @@ impl Fixture {
         let config = discovery::DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: root.path().join("plugins"),
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: root.path().join("state/state.json"),
         };
@@ -252,7 +252,7 @@ async fn plugin_bearer_ends_with_its_pipe_or_profile() -> Result<()> {
 async fn plugin_bearer_uses_only_its_grant_and_drops_a_revoked_reply() -> Result<()> {
     use crate::mcp::call_tool_unlocked;
     use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
-    codewhale_release::tls::ensure_rustls_crypto_provider();
+    coding_assistant_release::tls::ensure_rustls_crypto_provider();
     let _env = crate::test_support::lock_test_env();
     let manager = test_manager(test_runtime_dir())?;
     let server = MockServer::start().await;
@@ -268,7 +268,7 @@ async fn plugin_bearer_uses_only_its_grant_and_drops_a_revoked_reply() -> Result
     assert!(manager.set_workspace_mcp_bearer(workspace, SERVER, &url, ENV, Some("global".into())));
     let pool = || {
         McpPool::new_with_auth_context(config.clone(), auth.clone())
-            .with_backend(codewhale_config::McpBackend::Rust)
+            .with_backend(coding_assistant_config::McpBackend::Rust)
     };
     assert!(pool().get_or_connect(SERVER).await.is_err());
     assert!(server.received_requests().await.unwrap().is_empty());
@@ -345,13 +345,13 @@ async fn plugin_bearer_uses_only_its_grant_and_drops_a_revoked_reply() -> Result
 #[tokio::test]
 async fn plugin_bearer_rechecks_local_owner_without_a_desktop_poll() -> Result<()> {
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_secrets::account::{
+    use coding_assistant_secrets::account::{
         ACCOUNT_API_BASE_ENV, AccountAuthBundle, AccountSession, AccountSessionStore, AccountUser,
         secure_account_session_secrets,
     };
     let _lock = lock_test_env();
     let fixture = Fixture::new(URL, HostEnvironment::default(), false)?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", fixture.root.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", fixture.root.path());
     let api = "http://127.0.0.1:9";
     let _api = EnvVarGuard::set(ACCOUNT_API_BASE_ENV, api);
     let manager = test_manager(test_runtime_dir())?;
@@ -426,7 +426,7 @@ async fn plugin_bearer_only_retires_the_rejected_tool_grant_across_pools() -> Re
     use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
 
     let _env = crate::test_support::lock_test_env();
-    codewhale_release::tls::ensure_rustls_crypto_provider();
+    coding_assistant_release::tls::ensure_rustls_crypto_provider();
     let manager = test_manager(test_runtime_dir())?;
     let server = MockServer::start().await;
     let url = format!("{}/mcp", server.uri());
@@ -484,7 +484,7 @@ async fn plugin_bearer_only_retires_the_rejected_tool_grant_across_pools() -> Re
         .await;
     let pool = || {
         McpPool::new_with_auth_context(config.clone(), auth.clone())
-            .with_backend(codewhale_config::McpBackend::Rust)
+            .with_backend(coding_assistant_config::McpBackend::Rust)
     };
     for method in ["initialize", "tools/list"] {
         *reject.lock() = (method, 401);

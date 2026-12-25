@@ -43,7 +43,7 @@ impl ThemeImportFormat {
             Self::Ghostty => "Ghostty",
             Self::WindowsTerminal => "Windows Terminal",
             Self::Iterm2 => "iTerm2",
-            Self::Native => "Codewhale",
+            Self::Native => "CodingAssistant",
         }
     }
 }
@@ -112,7 +112,7 @@ pub fn parse_theme_import(file_name: &str, source: &str) -> Result<ParsedThemeIm
                 .map(|scheme| from_scheme(ThemeImportFormat::WindowsTerminal, scheme));
         }
         return Err(
-            "unrecognized JSON theme; expected a Codewhale theme (schema_version) or a Windows Terminal color scheme"
+            "unrecognized JSON theme; expected a Coding Assistant theme (schema_version) or a Windows Terminal color scheme"
                 .to_string(),
         );
     }
@@ -123,7 +123,7 @@ pub fn parse_theme_import(file_name: &str, source: &str) -> Result<ParsedThemeIm
         return formats::ghostty(source)
             .map(|scheme| from_scheme(ThemeImportFormat::Ghostty, scheme));
     }
-    Err("unrecognized theme format; supported formats are Base16/Base24 YAML, Ghostty, Windows Terminal JSON, iTerm2 .itermcolors and Codewhale JSON".to_string())
+    Err("unrecognized theme format; supported formats are Base16/Base24 YAML, Ghostty, Windows Terminal JSON, iTerm2 .itermcolors and Coding Assistant JSON".to_string())
 }
 
 fn looks_like_base16(source: &str) -> bool {

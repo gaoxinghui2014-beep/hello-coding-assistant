@@ -15,7 +15,7 @@ use super::task_projection::{
 };
 use super::*;
 use crate::tui::shell_key_routing::ShellBindingId;
-use codewhale_models::Role;
+use coding_assistant_models::Role;
 
 use crate::tui::control_socket::SessionControl;
 
@@ -79,9 +79,9 @@ impl TurnEndLifecycleReceipt {
             return None;
         };
         let status = match status {
-            codewhale_engine::core::events::TurnOutcomeStatus::Completed => "completed",
-            codewhale_engine::core::events::TurnOutcomeStatus::Failed => "failed",
-            codewhale_engine::core::events::TurnOutcomeStatus::Interrupted => "interrupted",
+            coding_assistant_engine::core::events::TurnOutcomeStatus::Completed => "completed",
+            coding_assistant_engine::core::events::TurnOutcomeStatus::Failed => "failed",
+            coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted => "interrupted",
         };
         Some(Self {
             turn_id: turn_id.clone(),
@@ -96,14 +96,14 @@ pub(super) fn turn_end_lifecycle_event(
     app: &App,
     receipt: TurnEndLifecycleReceipt,
     turn_elapsed: Duration,
-) -> codewhale_hooks::LifecycleEvent {
+) -> coding_assistant_hooks::LifecycleEvent {
     let kind = match receipt.status {
         "completed" => "turn.completed",
         "failed" => "turn.failed",
         "interrupted" => "turn.interrupted",
         _ => "turn.ended",
     };
-    codewhale_hooks::LifecycleEvent {
+    coding_assistant_hooks::LifecycleEvent {
         event: "turn_end".to_string(),
         kind: kind.to_string(),
         thread_id: app.hooks.session_id().to_string(),
@@ -113,9 +113,9 @@ pub(super) fn turn_end_lifecycle_event(
             "status": receipt.status,
             "duration_ms": turn_elapsed.as_millis() as u64,
             "workspace": app.workspace.display().to_string(),
-            "error": receipt.error.as_deref().map(|message| codewhale_hooks::bounded_text(
+            "error": receipt.error.as_deref().map(|message| coding_assistant_hooks::bounded_text(
                 message,
-                codewhale_hooks::OUTBOX_DETAIL_MAX_CHARS,
+                coding_assistant_hooks::OUTBOX_DETAIL_MAX_CHARS,
             )),
         }),
     }
@@ -275,7 +275,7 @@ pub(super) fn apply_engine_session_projection(
                 }
             }
         }
-        codewhale_util::utils::spawn_supervised(
+        coding_assistant_util::utils::spawn_supervised(
             "terminal-session-checkpoint",
             std::panic::Location::caller(),
             async move {
@@ -334,12 +334,12 @@ pub(super) fn apply_engine_session_projection(
 }
 
 fn current_session_fleet_workers_status(
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     count: usize,
 ) -> String {
-    codewhale_localization::tr(
+    coding_assistant_localization::tr(
         locale,
-        codewhale_localization::MessageId::SubagentsCurrentSessionFleetWorkersStatus,
+        coding_assistant_localization::MessageId::SubagentsCurrentSessionFleetWorkersStatus,
     )
     .replace("{count}", &count.to_string())
 }
@@ -377,25 +377,25 @@ pub(super) fn persist_settled_session_on_shutdown(
 
 #[derive(Debug)]
 struct TranslationAccountingContext {
-    source: codewhale_engine::cost_status::NativeUsageSource,
+    source: coding_assistant_engine::cost_status::NativeUsageSource,
 }
 
 struct SettledTranslation {
     translated: anyhow::Result<String>,
-    usage: Option<codewhale_models::Usage>,
+    usage: Option<coding_assistant_models::Usage>,
 }
 
 impl TranslationAccountingContext {
     fn capture(app: &App, kind: &str, sequence: u64) -> Self {
         let origin = app.session_write_receipt.as_ref().and_then(|receipt| {
             receipt
-                .usage_origin(codewhale_engine::cost_status::scope_token())
+                .usage_origin(coding_assistant_engine::cost_status::scope_token())
                 .ok()
         });
         Self {
-            source: codewhale_engine::cost_status::NativeUsageSource::capture_with_origin(
+            source: coding_assistant_engine::cost_status::NativeUsageSource::capture_with_origin(
                 format!("translation:{kind}:{sequence}:{}", uuid::Uuid::new_v4()),
-                codewhale_engine::cost_status::UsageSpendOwner::Auxiliary,
+                coding_assistant_engine::cost_status::UsageSpendOwner::Auxiliary,
                 origin,
             ),
         }
@@ -403,7 +403,7 @@ impl TranslationAccountingContext {
 
     fn settle(
         self,
-        response: anyhow::Result<codewhale_engine::client::TranslationProviderResponse>,
+        response: anyhow::Result<coding_assistant_engine::client::TranslationProviderResponse>,
     ) -> SettledTranslation {
         match response {
             Ok(response) => SettledTranslation {
@@ -422,7 +422,7 @@ impl TranslationAccountingContext {
     }
 }
 
-fn accrue_translation_usage(app: &mut App, usage: &codewhale_models::Usage) {
+fn accrue_translation_usage(app: &mut App, usage: &coding_assistant_models::Usage) {
     let turn_tokens = usage.input_tokens.saturating_add(usage.output_tokens);
     app.session.total_tokens = app.session.total_tokens.saturating_add(turn_tokens);
     app.session.total_conversation_tokens = app
@@ -441,7 +441,7 @@ fn accrue_translation_usage(app: &mut App, usage: &codewhale_models::Usage) {
         || usage.prompt_cache_miss_tokens.is_some()
         || usage.prompt_cache_write_tokens.is_some()
     {
-        let classes = codewhale_engine::pricing::token_usage_for_pricing(usage);
+        let classes = coding_assistant_engine::pricing::token_usage_for_pricing(usage);
         app.session.total_cache_hit_tokens = app
             .session
             .total_cache_hit_tokens
@@ -461,7 +461,7 @@ fn translation_origin(app: &App) -> (Option<String>, Option<String>) {
     // Fixed-size one-way identities avoid retaining raw imported ids in a
     // detached completion envelope without introducing truncation aliases.
     let fingerprint =
-        |value: Option<&str>| value.map(codewhale_engine::cost_status::usage_source_fingerprint);
+        |value: Option<&str>| value.map(coding_assistant_engine::cost_status::usage_source_fingerprint);
     (
         fingerprint(app.current_session_id.as_deref()),
         fingerprint(app.runtime_turn_id.as_deref()),
@@ -484,15 +484,15 @@ fn translation_session_is_current(app: &App, origin_session_fingerprint: Option<
 
 async fn exact_translation_client(
     config: &Config,
-    route: &codewhale_engine::core::events::TurnRoute,
-) -> anyhow::Result<Arc<CodewhaleClient>> {
+    route: &coding_assistant_engine::core::events::TurnRoute,
+) -> anyhow::Result<Arc<CodingAssistantClient>> {
     let identity = config
         .resolve_persisted_provider_identity(
             Some(route.provider.as_str()),
             Some(&route.provider_identity),
         )
         .map_err(anyhow::Error::msg)?;
-    let validated = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+    let validated = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
         config,
         &identity,
         Some(&route.model),
@@ -520,7 +520,7 @@ async fn exact_translation_client(
 }
 
 /// Bind the Runtime thread store to a session before the process-owner lock
-/// is taken, so a second Codewhale on the same machine does not collide on
+/// is taken, so a second Coding Assistant on the same machine does not collide on
 /// the default root (#5630). This id is only the initial store anchor; saved
 /// metadata retains the actual store binding when launch creates a new id.
 pub(crate) fn ensure_runtime_session_id(app: &mut App) -> String {
@@ -547,8 +547,8 @@ const TURN_COMPLETE_SNAPSHOT_WAIT: Duration = LAUNCH_SESSION_SYNC_WAIT;
 
 pub(super) fn reconcile_terminal_snapshot(
     app: &mut App,
-    source: &codewhale_engine::core::ops::SessionSnapshotSource,
-    snapshot: impl Into<codewhale_engine::core::engine::handle::TerminalTranscript>,
+    source: &coding_assistant_engine::core::ops::SessionSnapshotSource,
+    snapshot: impl Into<coding_assistant_engine::core::engine::handle::TerminalTranscript>,
 ) -> Result<()> {
     let snapshot = snapshot.into();
     let mismatch = if snapshot.source.as_ref() != Some(source) {
@@ -569,7 +569,7 @@ pub(super) fn reconcile_terminal_snapshot(
     } else if source.turn_id.is_none()
         || !matches!(
             app.session_write_owner,
-            Some(codewhale_engine::session_manager::SessionWriteOwner::Engine(_))
+            Some(coding_assistant_engine::session_manager::SessionWriteOwner::Engine(_))
         )
         || app.api_messages.is_empty()
         || app.dispatch_in_flight
@@ -799,7 +799,7 @@ pub(super) fn flush_paste_burst_before_composer(app: &mut App, now: Instant) -> 
         return false;
     }
     match app.take_paste_burst_flush_if_enabled(now) {
-        codewhale_tui_kit::paste_burst::FlushResult::Paste(text) => {
+        coding_assistant_tui_kit::paste_burst::FlushResult::Paste(text) => {
             // Terminals without bracketed paste deliver a dropped file the
             // same way; attach it exactly as `insert_paste_text` would.
             if !app.attach_pasted_image_paths(&text) {
@@ -807,16 +807,16 @@ pub(super) fn flush_paste_burst_before_composer(app: &mut App, now: Instant) -> 
             }
             true
         }
-        codewhale_tui_kit::paste_burst::FlushResult::TextContinuation(text) => {
+        coding_assistant_tui_kit::paste_burst::FlushResult::TextContinuation(text) => {
             app.insert_str(&text);
             true
         }
-        codewhale_tui_kit::paste_burst::FlushResult::Typed(' ')
+        coding_assistant_tui_kit::paste_burst::FlushResult::Typed(' ')
             if app.input.is_empty() && handle_transcript_space(app) =>
         {
             true
         }
-        codewhale_tui_kit::paste_burst::FlushResult::Typed(ch) => {
+        coding_assistant_tui_kit::paste_burst::FlushResult::Typed(ch) => {
             let mention_menu_limit = app.mention_menu_limit;
             if app.vim_is_normal_mode()
                 && visible_slash_menu_entries(app, SLASH_MENU_LIMIT).is_empty()
@@ -830,11 +830,11 @@ pub(super) fn flush_paste_burst_before_composer(app: &mut App, now: Instant) -> 
             }
             true
         }
-        codewhale_tui_kit::paste_burst::FlushResult::SuppressionExpired => {
+        coding_assistant_tui_kit::paste_burst::FlushResult::SuppressionExpired => {
             app.needs_redraw = true;
             true
         }
-        codewhale_tui_kit::paste_burst::FlushResult::None => false,
+        coding_assistant_tui_kit::paste_burst::FlushResult::None => false,
     }
 }
 
@@ -1005,7 +1005,7 @@ pub(crate) fn surface_session_save_failure(app: &mut App, session_id: Option<&st
         .replace(
             "{id}",
             session_id
-                .map(codewhale_engine::session_manager::truncate_id)
+                .map(coding_assistant_engine::session_manager::truncate_id)
                 .unwrap_or("—"),
         )
         .replace("{error}", error);
@@ -1048,11 +1048,11 @@ pub(crate) fn surface_session_save_health(
 /// The exit line when a session's latest save failed and was never replaced
 /// by a successful one.
 pub(crate) fn shutdown_persistence_notice(
-    locale: codewhale_localization::Locale,
+    locale: coding_assistant_localization::Locale,
     reading: &crate::tui::persistence_actor::SaveHealthReading,
 ) -> Option<String> {
     reading.failing.as_ref().map(|(session_id, kind)| {
-        codewhale_localization::tr(locale, MessageId::SessionSaveFailedAtExit)
+        coding_assistant_localization::tr(locale, MessageId::SessionSaveFailedAtExit)
             .replace("{id}", session_id)
             .replace("{error}", &kind.to_string())
     })
@@ -1063,7 +1063,7 @@ pub(crate) fn shutdown_persistence_notice(
 /// # Examples
 ///
 /// ```ignore
-/// # use codewhale_runtime::config::Config;
+/// # use coding_assistant_runtime::config::Config;
 /// # use crate::tui::TuiOptions;
 /// # async fn example(config: &Config, options: TuiOptions) -> anyhow::Result<()> {
 /// crate::tui::run_tui(config, options).await
@@ -1072,11 +1072,11 @@ pub(crate) fn shutdown_persistence_notice(
 pub async fn run_tui(
     config: &Config,
     options: TuiOptions,
-    plugin_registry: std::sync::Arc<codewhale_plugins::PluginRegistry>,
-    pending_telemetry_notice: Option<codewhale_engine::telemetry_notice::PendingTelemetryNotice>,
+    plugin_registry: std::sync::Arc<coding_assistant_plugins::PluginRegistry>,
+    pending_telemetry_notice: Option<coding_assistant_engine::telemetry_notice::PendingTelemetryNotice>,
     launch_conversation_mode: Option<String>,
-    launch_session_role: Option<codewhale_engine::session_roles::SessionRole>,
-    permission_mode: Option<codewhale_engine::runtime_options::PermissionMode>,
+    launch_session_role: Option<coding_assistant_engine::session_roles::SessionRole>,
+    permission_mode: Option<coding_assistant_engine::runtime_options::PermissionMode>,
     launch_external_agent: Option<Box<crate::tui::external_agent::ExternalAgentSession>>,
 ) -> Result<()> {
     // Install notification, sound, category, and attention policy before any
@@ -1097,7 +1097,7 @@ pub async fn run_tui(
     // mishandle the terminator, so the default stays off there; opt in via
     // `[tui] osc8_links = true` on any platform.
     let osc8_default_on = !cfg!(target_os = "windows");
-    codewhale_tui_kit::osc8::set_enabled(
+    coding_assistant_tui_kit::osc8::set_enabled(
         config
             .tui
             .as_ref()
@@ -1112,7 +1112,7 @@ pub async fn run_tui(
     require_interactive_terminal(io::stdin().is_terminal(), io::stdout().is_terminal())?;
     require_foreground_terminal_owner()?;
 
-    // The dispatcher resets SIGPIPE to SIG_DFL so `codewhale doctor | head`
+    // The dispatcher resets SIGPIPE to SIG_DFL so `coding-assistant doctor | head`
     // exits quietly (#4030). A full-screen session is the opposite case: it
     // writes to pipes whose far end it does not own — stdio MCP servers, shell
     // tools, hooks, LSP — and a peer that exits first must surface as an
@@ -1157,7 +1157,7 @@ pub async fn run_tui(
     // messages reach the user's terminal. We accept the init failing (e.g.,
     // read-only $HOME) and continue without the redirect rather than refusing
     // to start the TUI.
-    let _tui_log_guard = match codewhale_runtime::runtime_log::init() {
+    let _tui_log_guard = match coding_assistant_runtime::runtime_log::init() {
         Ok(guard) => Some(guard),
         Err(err) => {
             tracing::warn!(target: "runtime_log", ?err, "TUI log init failed; stderr leaks may render as scroll-demon");
@@ -1165,13 +1165,13 @@ pub async fn run_tui(
         }
     };
     enter_alt_screen(&mut stdout)?;
-    // Windows also suppresses Codewhale's own verbose CLI logger while
+    // Windows also suppresses Coding Assistant's own verbose CLI logger while
     // the alt-screen is active. The stderr redirect above catches raw
     // writes; this prevents the known verbose source at the origin.
     #[cfg(windows)]
-    codewhale_runtime::logging::snapshot_verbose_state();
+    coding_assistant_runtime::logging::snapshot_verbose_state();
     #[cfg(windows)]
-    codewhale_runtime::logging::set_verbose(false);
+    coding_assistant_runtime::logging::set_verbose(false);
     // Mouse capture, bracketed paste, focus events, and the Kitty
     // keyboard-protocol escape-disambiguation flag (#442). Single source
     // of truth shared with the FocusGained recovery path and
@@ -1213,10 +1213,10 @@ pub async fn run_tui(
     let background = palette::probe_terminal_background();
     // Same window, same reason: the kitty graphics capability query answers
     // on stdin, so it is asked before the input pump exists.
-    let kitty_graphics = codewhale_tui_kit::mark::probe_kitty_graphics();
+    let kitty_graphics = coding_assistant_tui_kit::mark::probe_kitty_graphics();
     // Same window again: the sixel probe is a primary-DA query whose reply
     // also arrives on stdin. Keep both capability receipts before input starts.
-    let sixel_graphics = codewhale_tui_kit::mark::probe_sixel_graphics();
+    let sixel_graphics = coding_assistant_tui_kit::mark::probe_sixel_graphics();
     crate::tui::composer_ui::probe_terminal_keyboard_enhancement();
     let palette_mode = background.mode();
     tracing::debug!(
@@ -1240,8 +1240,8 @@ pub async fn run_tui(
     // from the main draw loop onward; the one-time startup viewport reset
     // stays opt-out for them, which is the safe default because the cost is
     // at most brief tearing on the first frame.
-    let sync_output_at_init = !codewhale_runtime::settings::detected_ptyxis_terminal()
-        && !codewhale_runtime::settings::detected_legacy_windows_console_host();
+    let sync_output_at_init = !coding_assistant_runtime::settings::detected_ptyxis_terminal()
+        && !coding_assistant_runtime::settings::detected_legacy_windows_console_host();
     reset_terminal_viewport(&mut terminal, sync_output_at_init)?;
     let event_broker = EventBroker::new();
 
@@ -1265,11 +1265,11 @@ pub async fn run_tui(
         app.show_event_notice(notice, StatusToastLevel::Info);
     }
     app.apply_cli_permission_mode(permission_mode);
-    let _cursor_accent_guard = codewhale_tui_kit::cursor_accent::CursorAccentGuard::install(
+    let _cursor_accent_guard = coding_assistant_tui_kit::cursor_accent::CursorAccentGuard::install(
         app.low_motion || !app.fancy_animations,
         app.ui_theme.accent_primary,
     );
-    codewhale_runtime::startup_trace::mark("app_constructed");
+    coding_assistant_runtime::startup_trace::mark("app_constructed");
     sync_config_provider_from_app(config, &app);
     if let Err(error) = crate::tui::setup::record_configured_route(&app).await {
         app.push_status_toast(
@@ -1300,8 +1300,8 @@ pub async fn run_tui(
         // Try to load by prefix or full ID
         let load_result: std::io::Result<
             Option<(
-                codewhale_engine::session_manager::SavedSession,
-                codewhale_engine::session_manager::SessionLease,
+                coding_assistant_engine::session_manager::SavedSession,
+                coding_assistant_engine::session_manager::SessionLease,
             )>,
         > =
             // `attach_*` reserves the session's live lease first, and refuses
@@ -1337,7 +1337,7 @@ pub async fn run_tui(
                                 StatusToastKind::SessionResume,
                                 format!(
                                     "Resumed session: {}",
-                                    codewhale_engine::session_manager::truncate_id(&saved_id)
+                                    coding_assistant_engine::session_manager::truncate_id(&saved_id)
                                 ),
                             );
                         }
@@ -1437,7 +1437,7 @@ pub async fn run_tui(
     // Repair the session store in the background now that this host holds
     // its own Runtime store — and any store it resumed or recovered into — so
     // those read as in use, never as candidates (#6144).
-    codewhale_engine::session_reconcile::spawn_background_reconcile(app.current_session_id.clone());
+    coding_assistant_engine::session_reconcile::spawn_background_reconcile(app.current_session_id.clone());
     let mut automation_service = AutomationManager::default_location()?;
     automation_service.bind_task_manager(&task_manager)?;
     let automations = std::sync::Arc::new(tokio::sync::Mutex::new(automation_service));
@@ -1453,7 +1453,7 @@ pub async fn run_tui(
         .shell_manager
         .clone()
         .unwrap_or_else(|| {
-            codewhale_engine::tools::shell::new_shared_shell_manager(app.workspace.clone())
+            coding_assistant_engine::tools::shell::new_shared_shell_manager(app.workspace.clone())
         });
     // #2511: ensure hook_executor is initialized for fresh sessions — it is
     // only set by apply_workspace_runtime_state (session resume / workspace
@@ -1476,10 +1476,10 @@ pub async fn run_tui(
         hook_executor: app.runtime_services.hook_executor.clone(),
         handle_store: app.runtime_services.handle_store.clone(),
         rlm_sessions: app.runtime_services.rlm_sessions.clone(),
-        media_originals_dir: codewhale_runtime::media_originals::default_store_dir(),
+        media_originals_dir: coding_assistant_runtime::media_originals::default_store_dir(),
         ..RuntimeToolServices::default()
     };
-    codewhale_runtime::startup_trace::mark("task_manager_ready");
+    coding_assistant_runtime::startup_trace::mark("task_manager_ready");
     refresh_active_task_panel(&mut app).await;
     refresh_automation_panel_blocking(&mut app).await;
 
@@ -1492,7 +1492,7 @@ pub async fn run_tui(
     // Restore before admitting initial input, including resumed conversations.
     let engine_handle = spawn_tui_engine_with_session(&mut app, config, None).await?;
     let _ = engine_handle.try_send(Op::ListSubAgents);
-    codewhale_runtime::startup_trace::mark("engine_spawned");
+    coding_assistant_runtime::startup_trace::mark("engine_spawned");
     // The translation client is optional: it never crashes the TUI on
     // startup, even when the API key is missing, the base URL is malformed,
     // or the network is unavailable.
@@ -1530,7 +1530,7 @@ pub async fn run_tui(
         // Lifecycle outbox (`[lifecycle_outbox]`): fires alongside the
         // session_start hook, with the same session identity. No-op when
         // the feature is disabled.
-        app.lifecycle_outbox.emit(codewhale_hooks::LifecycleEvent {
+        app.lifecycle_outbox.emit(coding_assistant_hooks::LifecycleEvent {
             event: "session_start".to_string(),
             kind: "session.started".to_string(),
             thread_id: outbox_thread_id,
@@ -1572,15 +1572,15 @@ pub async fn run_tui(
     }
     submit_initial_input_if_ready(&mut app, config, &engine_handle).await?;
 
-    codewhale_runtime::startup_trace::log_summary();
+    coding_assistant_runtime::startup_trace::log_summary();
     // Pin the cold-start measurement at the same moment the summary is logged.
     // `log_summary` computes the same number into a local, emits it, clears its
     // buffer, and returns `()`, so this reads `PROCESS_START` directly rather
     // than through it. Only this path calls it, which is what keeps the
     // cold-start bucket absent on surfaces with no event loop.
-    codewhale_runtime::startup_trace::mark_cold_start();
-    if let Some(millis) = codewhale_runtime::startup_trace::cold_start_ms() {
-        codewhale_telemetry::set_cold_start_ms(millis);
+    coding_assistant_runtime::startup_trace::mark_cold_start();
+    if let Some(millis) = coding_assistant_runtime::startup_trace::cold_start_ms() {
+        coding_assistant_telemetry::set_cold_start_ms(millis);
     }
     let result = Box::pin(run_event_loop(
         &mut terminal,
@@ -1663,7 +1663,7 @@ pub async fn run_tui(
         // Lifecycle outbox (`[lifecycle_outbox]`): fires alongside the
         // session_end hook, with the same session identity. No-op when
         // the feature is disabled.
-        app.lifecycle_outbox.emit(codewhale_hooks::LifecycleEvent {
+        app.lifecycle_outbox.emit(coding_assistant_hooks::LifecycleEvent {
             event: "session_end".to_string(),
             kind: "session.ended".to_string(),
             thread_id: context.session_id.clone().unwrap_or_default(),
@@ -1742,7 +1742,7 @@ pub async fn run_tui(
         drop(task_manager);
         let _ = tokio::task::spawn_blocking(move || {
             if let Ok(manager) = SessionManager::default_location() {
-                codewhale_engine::session_reconcile::retire_unbound_store(
+                coding_assistant_engine::session_reconcile::retire_unbound_store(
                     &manager,
                     &store.data_dir,
                     "host exited without binding its store",
@@ -1753,14 +1753,14 @@ pub async fn run_tui(
     }
 
     cleanup_guard.defused = true;
-    codewhale_tui_kit::cursor_accent::restore_cursor_accent();
+    coding_assistant_tui_kit::cursor_accent::restore_cursor_accent();
     pop_keyboard_enhancement_flags(terminal.backend_mut());
     disable_alternate_scroll_mode(terminal.backend_mut());
     execute!(terminal.backend_mut(), DisableFocusChange)?;
     disable_raw_mode()?;
     leave_alt_screen(terminal.backend_mut())?;
     #[cfg(windows)]
-    codewhale_runtime::logging::restore_verbose_state();
+    coding_assistant_runtime::logging::restore_verbose_state();
     if app.use_mouse_capture {
         execute!(terminal.backend_mut(), DisableMouseCapture)?;
     }
@@ -1780,7 +1780,7 @@ pub async fn run_tui(
         // `#![deny(clippy::print_stderr)]` would otherwise refuse it.
         #[allow(clippy::print_stderr)]
         {
-            eprintln!("codewhale: {failure}");
+            eprintln!("coding-assistant: {failure}");
         }
     }
 
@@ -1795,7 +1795,7 @@ pub async fn run_tui(
         }
     }
 
-    // `codewhale resume <id>` for a document that never reached disk (every
+    // `coding-assistant resume <id>` for a document that never reached disk (every
     // save failed, or nothing was ever saved) only fails with NotFound.
     let session_document_exists = app.current_session_id.as_deref().is_some_and(|id| {
         SessionManager::default_location().is_ok_and(|manager| manager.session_document_exists(id))
@@ -1849,12 +1849,12 @@ pub(super) fn launch_submit_held(app: &mut App, protect_paste: bool, now: Instan
 /// put the message in the transcript, nothing is repeated.
 pub(super) fn present_turn_failure(
     app: &mut App,
-    status: codewhale_engine::core::events::TurnOutcomeStatus,
+    status: coding_assistant_engine::core::events::TurnOutcomeStatus,
     error: Option<&str>,
 ) {
     let failed = matches!(
         status,
-        codewhale_engine::core::events::TurnOutcomeStatus::Failed
+        coding_assistant_engine::core::events::TurnOutcomeStatus::Failed
     );
     let mut error_code = None;
     if failed
@@ -1869,7 +1869,7 @@ pub(super) fn present_turn_failure(
         && let Some(HistoryCell::Error { severity, code, .. }) =
             app.cell_at_virtual_index_mut(index)
     {
-        *severity = codewhale_error_taxonomy::ErrorSeverity::Error;
+        *severity = coding_assistant_error_taxonomy::ErrorSeverity::Error;
         error_code = code.clone();
     }
     // What the transcript shows for this turn's failure: the error cell an
@@ -1881,7 +1881,7 @@ pub(super) fn present_turn_failure(
         if failed {
             app.add_message(HistoryCell::Error {
                 message: notice.clone(),
-                severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+                severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
                 code: None,
             });
         }
@@ -1893,13 +1893,13 @@ pub(super) fn present_turn_failure(
     // Persist the failure with the session (redacted), so resume, export,
     // and the Runtime API can say why the turn stopped after the TUI closes.
     if failed && let Some(shown) = shown {
-        let outcome = codewhale_engine::session_manager::SavedTurnOutcome::failed_with_cause(
+        let outcome = coding_assistant_engine::session_manager::SavedTurnOutcome::failed_with_cause(
             &shown,
             error_code.as_deref(),
             app.turn_error_cause.take(),
             app.api_messages.len(),
         );
-        codewhale_engine::session_manager::push_turn_outcome(
+        coding_assistant_engine::session_manager::push_turn_outcome(
             &mut app.session_turn_outcomes,
             outcome,
         );
@@ -2156,7 +2156,7 @@ fn names_a_builtin_command(input: &str) -> bool {
         .strip_prefix('/')
         .and_then(|rest| rest.split_whitespace().next())
         .is_some_and(|name| {
-            codewhale_engine::command_catalog::CommandCatalog::answers_to(
+            coding_assistant_engine::command_catalog::CommandCatalog::answers_to(
                 &crate::commands::CommandTable,
                 &name.to_ascii_lowercase(),
             )
@@ -2181,9 +2181,9 @@ pub(crate) async fn run_event_loop(
     mut engine_handle: EngineHandle,
     task_manager: SharedTaskManager,
     event_broker: &EventBroker,
-    translation_client: Option<Arc<CodewhaleClient>>,
+    translation_client: Option<Arc<CodingAssistantClient>>,
     mut pending_telemetry_notice: Option<
-        codewhale_engine::telemetry_notice::PendingTelemetryNotice,
+        coding_assistant_engine::telemetry_notice::PendingTelemetryNotice,
     >,
     mut dispatch_completion_rx: tokio::sync::mpsc::Receiver<crate::tui::app::DispatchApplyFn>,
 ) -> Result<()> {
@@ -2200,7 +2200,7 @@ pub(crate) async fn run_event_loop(
     let mut telemetry_notice_awaiting_render = false;
     let mut background_commands_shown: Vec<&'static str> = Vec::new();
     let mut active_translation_client = fallback_translation_client.clone();
-    let mut active_translation_route: Option<codewhale_engine::core::events::TurnRoute> = None;
+    let mut active_translation_route: Option<coding_assistant_engine::core::events::TurnRoute> = None;
     let mut translation_sequence = 0_u64;
     let mut pending_translations = 0usize;
     // #5931: the background runtime's own store faults arrive on its event
@@ -2369,7 +2369,7 @@ pub(crate) async fn run_event_loop(
         }
 
         // The background session-store repair's one-line result (#6144).
-        if let Some(notice) = codewhale_engine::session_reconcile::take_pending_notice() {
+        if let Some(notice) = coding_assistant_engine::session_reconcile::take_pending_notice() {
             app.push_status_toast(notice, StatusToastLevel::Info, None);
             app.needs_redraw = true;
         }
@@ -2404,7 +2404,7 @@ pub(crate) async fn run_event_loop(
             if turn_unsettled_for_shutdown(app) {
                 app.cancel_in_flight_dispatch();
                 engine_handle
-                    .cancel_with_reason(codewhale_engine::core::engine::CancelReason::External);
+                    .cancel_with_reason(coding_assistant_engine::core::engine::CancelReason::External);
                 let drain = async {
                     let mut events = engine_handle.rx_event.write().await;
                     while events.recv().await.is_some() {}
@@ -2515,7 +2515,7 @@ pub(crate) async fn run_event_loop(
             // Which command to advertise depends on who owns this binary on
             // disk, so resolve that here rather than hardcoding our own
             // updater into the wording.
-            let install = codewhale_release::current_install_method();
+            let install = coding_assistant_release::current_install_method();
             app.update_available = Some(notice.chip_label());
             app.push_status_toast(
                 notice.toast_line(install),
@@ -2593,9 +2593,9 @@ pub(crate) async fn run_event_loop(
                     let text = match translated {
                         Ok(text) => {
                             app.show_event_notice(
-                                codewhale_localization::tr(
+                                coding_assistant_localization::tr(
                                     app.ui_locale,
-                                    codewhale_localization::MessageId::TranslationComplete,
+                                    coding_assistant_localization::MessageId::TranslationComplete,
                                 )
                                 .to_string(),
                                 StatusToastLevel::Success,
@@ -2607,14 +2607,14 @@ pub(crate) async fn run_event_loop(
                             app.show_event_notice(
                                 format!(
                                     "{}: {err}",
-                                    codewhale_localization::tr(
+                                    coding_assistant_localization::tr(
                                         app.ui_locale,
-                                        codewhale_localization::MessageId::TranslationFailed,
+                                        coding_assistant_localization::MessageId::TranslationFailed,
                                     )
                                 ),
                                 StatusToastLevel::Error,
                             );
-                            codewhale_localization::hidden_translation_failed(app.ui_locale)
+                            coding_assistant_localization::hidden_translation_failed(app.ui_locale)
                                 .to_string()
                         }
                     };
@@ -2667,7 +2667,7 @@ pub(crate) async fn run_event_loop(
                     let text = match translated {
                         Ok(text) => {
                             app.show_event_notice(
-                                codewhale_localization::thinking_translation_complete(
+                                coding_assistant_localization::thinking_translation_complete(
                                     app.ui_locale,
                                 )
                                 .to_string(),
@@ -2680,13 +2680,13 @@ pub(crate) async fn run_event_loop(
                             app.show_event_notice(
                                 format!(
                                     "{}: {err}",
-                                    codewhale_localization::thinking_translation_failed(
+                                    coding_assistant_localization::thinking_translation_failed(
                                         app.ui_locale
                                     )
                                 ),
                                 StatusToastLevel::Error,
                             );
-                            codewhale_localization::hidden_translation_failed(app.ui_locale)
+                            coding_assistant_localization::hidden_translation_failed(app.ui_locale)
                                 .to_string()
                         }
                     };
@@ -2984,7 +2984,7 @@ pub(crate) async fn run_event_loop(
                                 approval_key,
                                 *approval_force_prompt
                             ),
-                            codewhale_engine::core::authority::ApprovalRequestDisposition::Prompt
+                            coding_assistant_engine::core::authority::ApprovalRequestDisposition::Prompt
                         )
                     }
                     _ => true,
@@ -3099,15 +3099,15 @@ pub(crate) async fn run_event_loop(
 
                         if app.translation_enabled
                             && !current_streaming_text.is_empty()
-                            && codewhale_tui_kit::translation::needs_translation(
+                            && coding_assistant_tui_kit::translation::needs_translation(
                                 &current_streaming_text,
                             )
                             && let Some(translation_client) = active_translation_client.as_ref()
                         {
                             app.show_event_notice(
-                                codewhale_localization::tr(
+                                coding_assistant_localization::tr(
                                     app.ui_locale,
-                                    codewhale_localization::MessageId::TranslationInProgress,
+                                    coding_assistant_localization::MessageId::TranslationInProgress,
                                 )
                                 .to_string(),
                                 StatusToastLevel::Info,
@@ -3219,14 +3219,14 @@ pub(crate) async fn run_event_loop(
                                 transcript_batch_updated = true;
                             }
                             if !original_thinking.is_empty()
-                                && codewhale_tui_kit::translation::needs_translation(
+                                && coding_assistant_tui_kit::translation::needs_translation(
                                     &original_thinking,
                                 )
                                 && let Some(translation_client) = active_translation_client.as_ref()
                                 && let Some(cell_index) = cell_index
                             {
                                 app.show_event_notice(
-                                    codewhale_localization::thinking_translation_in_progress(
+                                    coding_assistant_localization::thinking_translation_in_progress(
                                         app.ui_locale,
                                     )
                                     .to_string(),
@@ -3377,12 +3377,12 @@ pub(crate) async fn run_event_loop(
                         } else {
                             app.pending_tool_uses.retain(|block| {
                                 block.tool_call_key()
-                                    != Some(codewhale_models::ToolCallKey::Execution(&id))
+                                    != Some(coding_assistant_models::ToolCallKey::Execution(&id))
                             });
                         }
                         handle_tool_call_complete(app, &id, &name, &result);
                         if name
-                            == codewhale_engine::tools::request_plugin_install::REQUEST_PLUGIN_INSTALL_TOOL_NAME
+                            == coding_assistant_engine::tools::request_plugin_install::REQUEST_PLUGIN_INSTALL_TOOL_NAME
                             && let Ok(output) = &result
                             && output.success
                             && let Some(meta) = output.metadata.as_ref()
@@ -3400,7 +3400,7 @@ pub(crate) async fn run_event_loop(
                         if flush_gate_receipts_for(app, Some(&id)) {
                             transcript_batch_updated = true;
                         }
-                        if codewhale_engine::mcp::McpPool::is_mcp_tool(&name)
+                        if coding_assistant_engine::mcp::McpPool::is_mcp_tool(&name)
                             && match &result {
                                 Ok(output) => !output.success,
                                 Err(_) => true,
@@ -3539,16 +3539,16 @@ pub(crate) async fn run_event_loop(
                         // Lifecycle outbox (`[lifecycle_outbox]`): the turn
                         // boundary the shell-hook system deliberately lacks.
                         // No-op when the feature is disabled.
-                        app.lifecycle_outbox.emit(codewhale_hooks::LifecycleEvent {
+                        app.lifecycle_outbox.emit(coding_assistant_hooks::LifecycleEvent {
                             event: "turn_start".to_string(),
                             kind: "turn.started".to_string(),
                             thread_id: app.hooks.session_id().to_string(),
                             turn_id: app.runtime_turn_id.clone(),
                             item_id: None,
                             payload: serde_json::json!({
-                                "model": codewhale_hooks::bounded_text(
+                                "model": coding_assistant_hooks::bounded_text(
                                     &app.model,
-                                    codewhale_hooks::OUTBOX_DETAIL_MAX_CHARS,
+                                    coding_assistant_hooks::OUTBOX_DETAIL_MAX_CHARS,
                                 ),
                                 "workspace": app.workspace.display().to_string(),
                             }),
@@ -3594,7 +3594,7 @@ pub(crate) async fn run_event_loop(
                         ..
                     } => {
                         let terminal_source =
-                            codewhale_engine::core::ops::SessionSnapshotSource::terminal(
+                            coding_assistant_engine::core::ops::SessionSnapshotSource::terminal(
                                 turn_id.clone(),
                                 submission_id.clone(),
                                 compaction_id.clone(),
@@ -3616,7 +3616,7 @@ pub(crate) async fn run_event_loop(
                                     "Engine session snapshot unavailable during a newer dispatch"
                                 )))
                             } else {
-                                use codewhale_engine::core::engine::handle::TerminalTranscriptLookup;
+                                use coding_assistant_engine::core::engine::handle::TerminalTranscriptLookup;
                                 match engine_handle.take_terminal_transcript(source) {
                                     TerminalTranscriptLookup::Retained(transcript) => {
                                         Some(reconcile_terminal_snapshot(app, source, transcript))
@@ -3682,8 +3682,8 @@ pub(crate) async fn run_event_loop(
                         // hanging forever.
                         if matches!(
                             status,
-                            codewhale_engine::core::events::TurnOutcomeStatus::Interrupted
-                                | codewhale_engine::core::events::TurnOutcomeStatus::Failed
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted
+                                | coding_assistant_engine::core::events::TurnOutcomeStatus::Failed
                         ) {
                             app.finalize_active_cell_as_interrupted();
                             // Also mark the streaming Assistant cell (if any)
@@ -3719,7 +3719,7 @@ pub(crate) async fn run_event_loop(
                             app.turn_durations_revision =
                                 app.turn_durations_revision.wrapping_add(1);
                         }
-                        if status == codewhale_engine::core::events::TurnOutcomeStatus::Interrupted
+                        if status == coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted
                             && !newer_dispatch_owns_turn_state
                             && !ends_cancelled_purge
                         {
@@ -3749,18 +3749,18 @@ pub(crate) async fn run_event_loop(
                         // user opts out by scrolling up.
                         app.user_scrolled_during_stream = false;
                         let turn_status_label = match status {
-                            codewhale_engine::core::events::TurnOutcomeStatus::Completed => {
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Completed => {
                                 app.ocean_completion_started_at = Some(Instant::now());
                                 app.ocean_receipt_settle_start =
                                     Some(app.ocean_turn_history_start.min(app.history.len()));
                                 "completed".to_string()
                             }
-                            codewhale_engine::core::events::TurnOutcomeStatus::Interrupted => {
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted => {
                                 app.ocean_completion_started_at = None;
                                 app.ocean_receipt_settle_start = None;
                                 "interrupted".to_string()
                             }
-                            codewhale_engine::core::events::TurnOutcomeStatus::Failed => {
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Failed => {
                                 app.ocean_completion_started_at = None;
                                 app.ocean_receipt_settle_start = None;
                                 "failed".to_string()
@@ -3771,8 +3771,8 @@ pub(crate) async fn run_event_loop(
                         }
                         if matches!(
                             status,
-                            codewhale_engine::core::events::TurnOutcomeStatus::Interrupted
-                                | codewhale_engine::core::events::TurnOutcomeStatus::Failed
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Interrupted
+                                | coding_assistant_engine::core::events::TurnOutcomeStatus::Failed
                         ) {
                             subagent_list_refresh_requested = true;
                         }
@@ -3781,17 +3781,17 @@ pub(crate) async fn run_event_loop(
                         // never fire it.
                         if matches!(
                             status,
-                            codewhale_engine::core::events::TurnOutcomeStatus::Failed
+                            coding_assistant_engine::core::events::TurnOutcomeStatus::Failed
                         ) {
                             execute_session_error_hook(app, error.as_deref());
                         }
                         crate::tui::notifications::clear_taskbar_progress();
-                        if status != codewhale_engine::core::events::TurnOutcomeStatus::Completed {
-                            codewhale_runtime::retry_status::clear();
+                        if status != coding_assistant_engine::core::events::TurnOutcomeStatus::Completed {
+                            coding_assistant_runtime::retry_status::clear();
                             crate::tui::notifications::stop_title_animation_quietly();
                         }
                         if source_accounting {
-                            let pending = codewhale_engine::cost_status::drain();
+                            let pending = coding_assistant_engine::cost_status::drain();
                             app.absorb_pending_background_cost(&pending);
                         } else {
                             let turn_tokens =
@@ -3819,7 +3819,7 @@ pub(crate) async fn run_event_loop(
                                 || usage.prompt_cache_write_tokens.is_some()
                             {
                                 let classes =
-                                    codewhale_engine::pricing::token_usage_for_pricing(&usage);
+                                    coding_assistant_engine::pricing::token_usage_for_pricing(&usage);
                                 let hit_tokens =
                                     u32::try_from(classes.cache_read).unwrap_or(u32::MAX);
                                 let miss_tokens = u32::try_from(classes.input).unwrap_or(u32::MAX);
@@ -3880,7 +3880,7 @@ pub(crate) async fn run_event_loop(
                         {
                             app.last_auto_route_receipt = None;
                         }
-                        if status == codewhale_engine::core::events::TurnOutcomeStatus::Completed
+                        if status == coding_assistant_engine::core::events::TurnOutcomeStatus::Completed
                             && let Some(receipt) = completed_turn
                                 .as_ref()
                                 .and_then(|turn| turn.route.as_ref())
@@ -3889,7 +3889,7 @@ pub(crate) async fn run_event_loop(
                                 .verify_provider_identity(receipt.admitted_identity())
                                 .is_ok()
                             && receipt.endpoint_identity()
-                                == codewhale_engine::route_receipt::endpoint_identity(
+                                == coding_assistant_engine::route_receipt::endpoint_identity(
                                     &config.base_url_for_route(receipt.admitted_identity()),
                                 )
                         {
@@ -3909,10 +3909,10 @@ pub(crate) async fn run_event_loop(
                         let cost_audit = completed_turn
                             .as_ref()
                             .and_then(|turn| turn.route.as_ref())
-                            .and_then(codewhale_engine::core::events::TurnRoute::cost_envelope)
+                            .and_then(coding_assistant_engine::core::events::TurnRoute::cost_envelope)
                             .filter(|_| {
                                 !source_accounting
-                                    && parent_route_usage != codewhale_models::Usage::default()
+                                    && parent_route_usage != coding_assistant_models::Usage::default()
                             })
                             .map(|route| route.audit(&parent_route_usage));
                         app.push_turn_cache_record(crate::tui::app::TurnCacheRecord {
@@ -3938,7 +3938,7 @@ pub(crate) async fn run_event_loop(
                         // *not* cover so `/cost` can stay honest about it.
                         //
                         // `cost_audit` above came from `cost_envelope()`, i.e.
-                        // the billing envelope frozen at CodeWhale's
+                        // the billing envelope frozen at Coding Assistant's
                         // pre-permit application-dispatch boundary and
                         // classified from this turn's frozen receipt. It
                         // is `None` for a route that was never dispatched, and
@@ -3982,12 +3982,12 @@ pub(crate) async fn run_event_loop(
                         settle_background_finished_at_turn_end(
                             app,
                             config,
-                            status == codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+                            status == coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
                         );
 
                         // Emit OSC 9 / BEL desktop notification for long turns, and
                         // always stop the title animation that began on TurnStarted.
-                        if status == codewhale_engine::core::events::TurnOutcomeStatus::Completed {
+                        if status == coding_assistant_engine::core::events::TurnOutcomeStatus::Completed {
                             if let Some((method, threshold, include_summary)) =
                                 notifications::settings(config)
                             {
@@ -4040,7 +4040,7 @@ pub(crate) async fn run_event_loop(
                             .and_then(|snapshot| {
                                 crate::tui::prompt_suggestion::plan_suggestion_launch_with_config(
                                     config,
-                                    status == codewhale_engine::core::events::TurnOutcomeStatus::Completed,
+                                    status == coding_assistant_engine::core::events::TurnOutcomeStatus::Completed,
                                     config.prompt_suggestion_enabled(),
                                     app.api_messages.len(),
                                     Some(snapshot),
@@ -4048,7 +4048,7 @@ pub(crate) async fn run_event_loop(
                             });
                         if let Some(launch) = suggestion_launch {
                             let suggestion_cell = app.prompt_suggestion_cell.clone();
-                            let messages: std::sync::Arc<Vec<codewhale_models::Message>> =
+                            let messages: std::sync::Arc<Vec<coding_assistant_models::Message>> =
                                 app.api_messages.clone();
                             let gen_token = app
                                 .prompt_suggestion_gen
@@ -4079,7 +4079,7 @@ pub(crate) async fn run_event_loop(
                         // see the outcome in the footer (not just the 8-second
                         // composer receipt), regardless of notification method
                         // or platform.
-                        if status == codewhale_engine::core::events::TurnOutcomeStatus::Completed
+                        if status == coding_assistant_engine::core::events::TurnOutcomeStatus::Completed
                             && !ends_cancelled_purge
                         {
                             let tool_count = app.tool_evidence.len();
@@ -4087,7 +4087,7 @@ pub(crate) async fn run_event_loop(
                             if tool_count > 0 {
                                 let _ = write!(receipt, " · {tool_count} tool(s) used");
                                 for evidence in &app.tool_evidence {
-                                    let summary = codewhale_util::utils::truncate_with_ellipsis(
+                                    let summary = coding_assistant_util::utils::truncate_with_ellipsis(
                                         &evidence.summary,
                                         60,
                                         "…",
@@ -4276,7 +4276,7 @@ pub(crate) async fn run_event_loop(
                                 .and_then(|route| route.receipt.as_ref())
                                 .is_some_and(|receipt| {
                                     receipt.endpoint_identity()
-                                        == codewhale_engine::route_receipt::endpoint_identity(
+                                        == coding_assistant_engine::route_receipt::endpoint_identity(
                                             &config.base_url_for_route(&identity),
                                         )
                                 })
@@ -4295,7 +4295,7 @@ pub(crate) async fn run_event_loop(
                         let rollback_after_auth_failure =
                             matches!(
                                 envelope.category,
-                                codewhale_error_taxonomy::ErrorCategory::Authentication
+                                coding_assistant_error_taxonomy::ErrorCategory::Authentication
                             ) && app.pending_provider_switch.is_some();
                         apply_engine_error_to_app(app, envelope);
                         if app.api_provider != provider_before_error
@@ -4338,12 +4338,12 @@ pub(crate) async fn run_event_loop(
                         app.push_status_toast(message, StatusToastLevel::Warning, Some(12_000));
                     }
                     EngineEvent::SnapshotsDisabled { workspace, reason } => {
-                        let scope = codewhale_engine::core::turn::snapshots_disabled_status(
+                        let scope = coding_assistant_engine::core::turn::snapshots_disabled_status(
                             std::path::Path::new(&workspace),
                             app.current_session_id.as_deref(),
                         )
                         .or_else(|| {
-                            codewhale_engine::core::turn::snapshots_disabled_status(
+                            coding_assistant_engine::core::turn::snapshots_disabled_status(
                                 &app.workspace,
                                 app.current_session_id.as_deref(),
                             )
@@ -4380,7 +4380,7 @@ pub(crate) async fn run_event_loop(
                     EngineEvent::GoalContinuationWaiting { delay_seconds } => {
                         app.goal_continuation_waiting = true;
                         let delay =
-                            codewhale_command_contract::elapsed::format_elapsed_secs(delay_seconds);
+                            coding_assistant_command_contract::elapsed::format_elapsed_secs(delay_seconds);
                         app.show_event_notice(
                             app.tr(MessageId::GoalContinuationWaiting)
                                 .replace("{delay}", &delay),
@@ -4576,7 +4576,7 @@ pub(crate) async fn run_event_loop(
                                                 "failed to restart terminal input after handoff refusal"
                                             );
                                             format!(
-                                                "Terminal input recovery also failed ({restart_err}); restart Codewhale if keys stop responding."
+                                                "Terminal input recovery also failed ({restart_err}); restart Coding Assistant if keys stop responding."
                                             )
                                         }
                                     };
@@ -4613,7 +4613,7 @@ pub(crate) async fn run_event_loop(
                                 )
                                 .with_context(|| {
                                     format!(
-                                        "terminal handoff failed ({err}) and Codewhale could not restore terminal controls"
+                                        "terminal handoff failed ({err}) and Coding Assistant could not restore terminal controls"
                                     )
                                 })?;
                                 app.push_status_toast(
@@ -4971,21 +4971,21 @@ pub(crate) async fn run_event_loop(
                     ) =>
                     {
                         let fleet_board_updated = match &message {
-                            codewhale_engine::tools::subagent::MailboxMessage::FleetBoardPost {
+                            coding_assistant_engine::tools::subagent::MailboxMessage::FleetBoardPost {
                                 post,
                                 ..
                             } => {
                                 app.fleet_board.apply_post(post.clone());
                                 true
                             }
-                            codewhale_engine::tools::subagent::MailboxMessage::FleetPlanUpdated {
+                            coding_assistant_engine::tools::subagent::MailboxMessage::FleetPlanUpdated {
                                 plan,
                                 ..
                             } => {
                                 app.fleet_board.apply_plan(plan.clone());
                                 true
                             }
-                            codewhale_engine::tools::subagent::MailboxMessage::FleetMemberState {
+                            coding_assistant_engine::tools::subagent::MailboxMessage::FleetMemberState {
                                 member,
                                 ..
                             } => {
@@ -5026,7 +5026,7 @@ pub(crate) async fn run_event_loop(
                         } else if !should_refresh_subagents
                             && matches!(
                                 message,
-                                codewhale_engine::tools::subagent::MailboxMessage::Progress { .. }
+                                coding_assistant_engine::tools::subagent::MailboxMessage::Progress { .. }
                             )
                         {
                             // Progress mailbox envelopes mirror AgentProgress.
@@ -5149,12 +5149,12 @@ pub(crate) async fn run_event_loop(
                                     .replace("{denial_reason}", denial_reason.as_str()),
                             });
                             // Auto-elevate to full access (no sandbox)
-                            let policy = codewhale_sandbox::SandboxPolicy::DangerFullAccess;
+                            let policy = coding_assistant_sandbox::SandboxPolicy::DangerFullAccess;
                             let _ = engine_handle
                                 .retry_tool_with_policy_by(
                                     tool_id,
                                     policy,
-                                    codewhale_engine::approval_log::ApprovalDecider::Posture,
+                                    coding_assistant_engine::approval_log::ApprovalDecider::Posture,
                                 )
                                 .await;
                         } else {
@@ -5210,7 +5210,7 @@ pub(crate) async fn run_event_loop(
                         {
                             let coverage = receipt.get("coverage").cloned().and_then(|value| {
                                 serde_json::from_value::<
-                                    codewhale_engine::llm_client::ProviderUsageCoverage,
+                                    coding_assistant_engine::llm_client::ProviderUsageCoverage,
                                 >(value)
                                 .ok()
                             });
@@ -5219,25 +5219,25 @@ pub(crate) async fn run_event_loop(
                             {
                                 if receipt["usage_reported"].as_bool() == Some(true) {
                                     app.session.subagent_usage_sources.insert(
-                                        codewhale_engine::cost_status::usage_source_fingerprint(
+                                        coding_assistant_engine::cost_status::usage_source_fingerprint(
                                             source,
                                         ),
                                     );
                                     app.compact_subagent_usage_sources();
-                                    codewhale_engine::cost_status::mark_retired_usage_source(
-                                        codewhale_engine::cost_status::scope_token(),
+                                    coding_assistant_engine::cost_status::mark_retired_usage_source(
+                                        coding_assistant_engine::cost_status::scope_token(),
                                         source,
                                     );
                                 }
-                                if matches!(coverage, Some(codewhale_engine::llm_client::ProviderUsageCoverage::Missing | codewhale_engine::llm_client::ProviderUsageCoverage::Incomplete))
-                                    && let Some(route) = receipt.get("route").cloned().and_then(|value| serde_json::from_value::<codewhale_engine::cost_status::EffectiveRouteEnvelope>(value).ok())
+                                if matches!(coverage, Some(coding_assistant_engine::llm_client::ProviderUsageCoverage::Missing | coding_assistant_engine::llm_client::ProviderUsageCoverage::Incomplete))
+                                    && let Some(route) = receipt.get("route").cloned().and_then(|value| serde_json::from_value::<coding_assistant_engine::cost_status::EffectiveRouteEnvelope>(value).ok())
                                 {
                                     let reason = if receipt["outcome"] == "completed" || receipt["outcome"] == "review_response" {
-                                        codewhale_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage
+                                        coding_assistant_engine::cost_status::RuntimeUsageMissingReason::SuccessWithoutUsage
                                     } else {
-                                        codewhale_engine::cost_status::RuntimeUsageMissingReason::RequestOutcomeUnknown
+                                        coding_assistant_engine::cost_status::RuntimeUsageMissingReason::RequestOutcomeUnknown
                                     };
-                                    let pool = codewhale_engine::cost_status::background_cost_for_runtime_drop(&codewhale_engine::cost_status::RuntimeUsageDropRecord {
+                                    let pool = coding_assistant_engine::cost_status::background_cost_for_runtime_drop(&coding_assistant_engine::cost_status::RuntimeUsageDropRecord {
                                         source_id: source.to_string(), route, reason,
                                     });
                                     app.absorb_pending_background_cost(&pool);
@@ -5252,7 +5252,7 @@ pub(crate) async fn run_event_loop(
                             }
                             let leaf = app.session_journal.leaf_id.clone();
                             app.session_journal.append(
-                                codewhale_runtime::session_tree::SessionEntryKind::System {
+                                coding_assistant_runtime::session_tree::SessionEntryKind::System {
                                     content: format!("Provider request receipt: {receipt}"),
                                 },
                             );
@@ -5302,7 +5302,7 @@ pub(crate) async fn run_event_loop(
                         {
                             let leaf = app.session_journal.leaf_id.clone();
                             app.session_journal.append(
-                                codewhale_runtime::session_tree::SessionEntryKind::System {
+                                coding_assistant_runtime::session_tree::SessionEntryKind::System {
                                     content: format!(
                                         "Provider request image projection: {receipt}"
                                     ),
@@ -5356,14 +5356,14 @@ pub(crate) async fn run_event_loop(
                                 .active_turn
                                 .as_ref()
                                 .and_then(|turn| turn.route.as_ref())
-                                .and_then(codewhale_engine::core::events::TurnRoute::cost_envelope)
+                                .and_then(coding_assistant_engine::core::events::TurnRoute::cost_envelope)
                                 .and_then(|route| route.audit(&usage).estimate);
                             if let Some(cost) = step_cost {
                                 app.accrue_pending_turn_cost_estimate(cost);
                             }
                             app.session.accrue_pending_turn_usage(&usage);
                         } else {
-                            let pending = codewhale_engine::cost_status::drain();
+                            let pending = coding_assistant_engine::cost_status::drain();
                             app.absorb_pending_background_cost(&pending);
                         }
                     }
@@ -5430,20 +5430,20 @@ pub(crate) async fn run_event_loop(
                         });
                         let is_block = matches!(
                             decision,
-                            codewhale_engine::core::events::ToolGateVerdict::Denied
-                                | codewhale_engine::core::events::ToolGateVerdict::Unavailable
+                            coding_assistant_engine::core::events::ToolGateVerdict::Denied
+                                | coding_assistant_engine::core::events::ToolGateVerdict::Unavailable
                         );
                         let is_auto_review_gate = matches!(
                             gate,
-                            codewhale_engine::core::events::ToolGate::AutoReviewDeterministic
-                                | codewhale_engine::core::events::ToolGate::AutoReviewGuardian
+                            coding_assistant_engine::core::events::ToolGate::AutoReviewDeterministic
+                                | coding_assistant_engine::core::events::ToolGate::AutoReviewGuardian
                         );
                         let verdict_label = match decision {
-                            codewhale_engine::core::events::ToolGateVerdict::Unavailable => {
+                            coding_assistant_engine::core::events::ToolGateVerdict::Unavailable => {
                                 "unavailable"
                             }
-                            codewhale_engine::core::events::ToolGateVerdict::Denied => "denied",
-                            codewhale_engine::core::events::ToolGateVerdict::Allowed => "allowed",
+                            coding_assistant_engine::core::events::ToolGateVerdict::Denied => "denied",
+                            coding_assistant_engine::core::events::ToolGateVerdict::Allowed => "allowed",
                         }
                         .to_string();
                         let receipt_hint_id = if agent_id.is_none() {
@@ -5547,7 +5547,7 @@ pub(crate) async fn run_event_loop(
                 .await;
             app.show_event_notice(rollback_warning, StatusToastLevel::Warning);
         }
-        let current_skill_epoch = codewhale_engine::extension_host::command::epoch();
+        let current_skill_epoch = coding_assistant_engine::extension_host::command::epoch();
         if skill_cache_refresh
             .as_ref()
             .is_some_and(|(_, job)| job.is_finished())
@@ -5562,18 +5562,18 @@ pub(crate) async fn run_event_loop(
         if skill_cache_refresh.is_none() && skill_registry_epoch != Some(current_skill_epoch) {
             let scope = app.skill_cache_scope(current_skill_epoch);
             let scan = scope.clone();
-            let policy = codewhale_plugins::activation::extension_host_policy_enabled();
+            let policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
             #[cfg(test)]
             let env_scope = crate::test_support::env_scope_ticket();
             #[cfg(test)]
-            let manager = codewhale_engine::extension_host::manager();
+            let manager = coding_assistant_engine::extension_host::manager();
             let job = tokio::task::spawn_blocking(move || {
                 #[cfg(test)]
                 let _env_scope = crate::test_support::join_env_scope(env_scope);
                 #[cfg(test)]
-                let _manager = codewhale_engine::extension_host::TestManagerGuard::install(manager);
-                let _policy = codewhale_plugins::activation::PolicyScope::propagate(policy);
-                codewhale_skills::clear_skill_discovery_cache();
+                let _manager = coding_assistant_engine::extension_host::TestManagerGuard::install(manager);
+                let _policy = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
+                coding_assistant_skills::clear_skill_discovery_cache();
                 App::discover_cached_skills(
                     &scan.workspace,
                     &scan.skills_dir,
@@ -5704,7 +5704,7 @@ pub(crate) async fn run_event_loop(
         // The ordinary terminal stays quiet. Only the underwater theme earns
         // ambient redraws; its column can breathe at any usable size and its
         // life needs the collision-safe water budget.
-        let underwater_atmosphere_enabled = app.theme_id == codewhale_palette::ThemeId::Underwater;
+        let underwater_atmosphere_enabled = app.theme_id == coding_assistant_palette::ThemeId::Underwater;
         let deepsea_field_breathes = underwater_atmosphere_enabled
             && crate::tui::ocean::OceanRamp::for_theme(&app.ui_theme).is_some();
         let browsing_history = !app.viewport.transcript_scroll.is_at_tail();
@@ -5818,8 +5818,8 @@ pub(crate) async fn run_event_loop(
             // clock, set every iteration so a stale back-off can never outlive
             // the activity that ended it (a turn does not reach the probe
             // block below).
-            codewhale_engine::git_status::set_probe_backoff(
-                codewhale_engine::git_status::probe_is_backed_off(git_probe_quiet_for(
+            coding_assistant_engine::git_status::set_probe_backoff(
+                coding_assistant_engine::git_status::probe_is_backed_off(git_probe_quiet_for(
                     app,
                     idle_clock.input_quiet_for(tick_now),
                 )),
@@ -5916,7 +5916,7 @@ pub(crate) async fn run_event_loop(
         // Money and its completeness are drained as one value, so the footer
         // total and the `/cost` coverage line can never come from different
         // observations of the pool (#4318).
-        let pending_bg = codewhale_engine::cost_status::drain();
+        let pending_bg = coding_assistant_engine::cost_status::drain();
         if !pending_bg.is_empty() {
             let runtime_usage_arrived = app.absorb_pending_background_cost(&pending_bg);
             if pending_bg.estimate.is_positive() {
@@ -5981,7 +5981,7 @@ pub(crate) async fn run_event_loop(
             let should_probe = slot
                 .lock()
                 .map(|mut last| {
-                    let due = codewhale_engine::git_status::probe_due(
+                    let due = coding_assistant_engine::git_status::probe_due(
                         last.map(|t| t.elapsed()),
                         quiet_for,
                     );
@@ -5994,7 +5994,7 @@ pub(crate) async fn run_event_loop(
             if should_probe {
                 let workspace = app.workspace.clone();
                 std::thread::spawn(move || {
-                    codewhale_engine::git_status::refresh_if_stale(&workspace);
+                    coding_assistant_engine::git_status::refresh_if_stale(&workspace);
                 });
             }
         }
@@ -6053,7 +6053,7 @@ pub(crate) async fn run_event_loop(
             frame_rate_limiter.mark_emitted(Instant::now());
             app.needs_redraw = false;
             if std::mem::take(&mut telemetry_notice_awaiting_render) {
-                codewhale_engine::telemetry_notice::record_presented();
+                coding_assistant_engine::telemetry_notice::record_presented();
             }
         }
 
@@ -6144,7 +6144,7 @@ pub(crate) async fn run_event_loop(
                     Err(err) => {
                         tracing::warn!(error = %err, "failed to restart terminal input pump");
                         app.push_status_toast(
-                            "Terminal input stalled; recovery failed. Restart Codewhale if keys stop responding.",
+                            "Terminal input stalled; recovery failed. Restart Coding Assistant if keys stop responding.",
                             StatusToastLevel::Error,
                             None,
                         );
@@ -6170,7 +6170,7 @@ pub(crate) async fn run_event_loop(
                 && matches!(&evt, Event::Key(_) | Event::Paste(_) | Event::Resize(_, _))
             {
                 app.launch.mark_reveal_started_at =
-                    Some(Instant::now() - codewhale_ratatui::whale_motion::arrival::DURATION);
+                    Some(Instant::now() - coding_assistant_ratatui::whale_motion::arrival::DURATION);
             }
             app.needs_redraw = true;
             if defer_frames_on_focus_loss {
@@ -6985,8 +6985,8 @@ pub(crate) async fn run_event_loop(
                 if app.view_stack.is_empty() && app.kill_to_end_of_line() {
                     continue;
                 }
-                codewhale_telemetry::session_counters()
-                    .bump(codewhale_telemetry::Counter::CommandPaletteOpen);
+                coding_assistant_telemetry::session_counters()
+                    .bump(coding_assistant_telemetry::Counter::CommandPaletteOpen);
                 app.view_stack.push(CommandPaletteView::new_for_locale(
                     app.ui_locale,
                     build_command_palette_entries(
@@ -7664,14 +7664,14 @@ pub(crate) async fn run_event_loop(
                     move_slash_menu_selection(
                         app,
                         slash_menu_entries.len(),
-                        codewhale_tui_kit::list_nav::Motion::PagePrev,
+                        coding_assistant_tui_kit::list_nav::Motion::PagePrev,
                     );
                 }
                 KeyCode::PageDown if key.modifiers.is_empty() && slash_menu_open => {
                     move_slash_menu_selection(
                         app,
                         slash_menu_entries.len(),
-                        codewhale_tui_kit::list_nav::Motion::PageNext,
+                        coding_assistant_tui_kit::list_nav::Motion::PageNext,
                     );
                 }
                 // Home/End deliberately stay cursor keys while the menu is open:
@@ -8185,7 +8185,7 @@ pub(crate) async fn run_event_loop(
 pub(crate) fn apply_mcp_session_boot_event(
     app: &mut App,
     generation: u64,
-    snapshot: codewhale_engine::mcp::McpManagerSnapshot,
+    snapshot: coding_assistant_engine::mcp::McpManagerSnapshot,
     connecting: Vec<String>,
     finished: bool,
 ) {
@@ -8218,7 +8218,7 @@ pub(crate) fn apply_mcp_session_boot_event(
 
 fn announce_mcp_problem_changes(
     app: &mut App,
-    snapshot: &codewhale_engine::mcp::McpManagerSnapshot,
+    snapshot: &coding_assistant_engine::mcp::McpManagerSnapshot,
 ) {
     use crate::tui::session_boot::{
         PluginBootSummary, SessionBootActivityLevel, SessionBootSurface,
@@ -8316,7 +8316,7 @@ pub(super) async fn adopt_live_local_ollama_catalog(
     app: &mut App,
     engine_handle: &mut EngineHandle,
     config: &mut Config,
-    catalog: codewhale_engine::local_ollama::LiveLocalOllamaCatalog,
+    catalog: coding_assistant_engine::local_ollama::LiveLocalOllamaCatalog,
 ) {
     if !app.should_adopt_live_local_ollama() {
         return;
@@ -8395,7 +8395,7 @@ pub(crate) async fn run_xai_device_login_from_tui(
 ) -> Result<bool> {
     pause_terminal(terminal, app.use_mouse_capture, app.use_bracketed_paste)?;
     let login_result =
-        codewhale_runtime::oauth::login(codewhale_runtime::oauth::OAuthProvider::Xai).await;
+        coding_assistant_runtime::oauth::login(coding_assistant_runtime::oauth::OAuthProvider::Xai).await;
     resume_terminal(
         terminal,
         app.use_mouse_capture,
@@ -8405,7 +8405,7 @@ pub(crate) async fn run_xai_device_login_from_tui(
 
     let switched = match login_result {
         Ok(pending) => {
-            apply_codewhale_owned_xai_login(
+            apply_coding_assistant_owned_xai_login(
                 app,
                 engine_handle,
                 config,
@@ -8434,7 +8434,7 @@ pub(crate) async fn run_plugin_oauth_from_tui(
     provider: String,
     logout: bool,
 ) -> Result<()> {
-    let entry = match codewhale_plugins::providers::plugin_auth_entry(config, &provider) {
+    let entry = match coding_assistant_plugins::providers::plugin_auth_entry(config, &provider) {
         Ok(entry) => entry,
         Err(error) => {
             app.push_status_toast(
@@ -8461,18 +8461,18 @@ pub(crate) async fn run_plugin_oauth_from_tui(
             .context("Missing plugin review")?;
         if logout {
             let provider = provider.clone();
-            let policy = codewhale_plugins::activation::extension_host_policy_enabled();
+            let policy = coding_assistant_plugins::activation::extension_host_policy_enabled();
             tokio::task::spawn_blocking(move || {
-                let _scope = codewhale_plugins::activation::PolicyScope::propagate(policy);
-                codewhale_plugins::providers::verify_provider_binding(
+                let _scope = coding_assistant_plugins::activation::PolicyScope::propagate(policy);
+                coding_assistant_plugins::providers::verify_provider_binding(
                     &authority, &provider, &base_url, &oauth, None,
                 )
                 .map_err(anyhow::Error::msg)?;
-                codewhale_runtime::oauth::plugin_oauth_logout(&provider, &base_url, &oauth)
+                coding_assistant_runtime::oauth::plugin_oauth_logout(&provider, &base_url, &oauth)
             })
             .await??;
         } else {
-            codewhale_plugins::providers::plugin_oauth_login(
+            coding_assistant_plugins::providers::plugin_oauth_login(
                 provider.clone(),
                 base_url,
                 oauth,
@@ -8481,7 +8481,7 @@ pub(crate) async fn run_plugin_oauth_from_tui(
             .await?;
         }
         let base_url = config.base_url_for_route(&identity);
-        codewhale_engine::provider_catalog_live::begin_refresh_for_identity(
+        coding_assistant_engine::provider_catalog_live::begin_refresh_for_identity(
             identity.provider,
             &provider,
             &base_url,
@@ -8491,16 +8491,16 @@ pub(crate) async fn run_plugin_oauth_from_tui(
             scoped
                 .scope_to_provider_identity(&identity)
                 .map_err(anyhow::Error::msg)?;
-            let ticket = codewhale_engine::provider_catalog_live::begin_scoped_refresh(
+            let ticket = coding_assistant_engine::provider_catalog_live::begin_scoped_refresh(
                 &scoped, &identity, &base_url,
             )
             .map_err(anyhow::Error::msg)?;
-            let client = codewhale_engine::client::CodewhaleClient::for_catalog_refresh(&scoped)?;
+            let client = coding_assistant_engine::client::CodingAssistantClient::for_catalog_refresh(&scoped)?;
             let delta = client
                 .fetch_catalog_delta()
                 .await
                 .map_err(|error| anyhow::anyhow!("{error:?}"))?;
-            codewhale_engine::provider_catalog_live::record_success_if_current(&ticket, delta)
+            coding_assistant_engine::provider_catalog_live::record_success_if_current(&ticket, delta)
                 .context("Catalog refresh superseded")?;
         }
         Ok(())
@@ -8545,8 +8545,8 @@ pub(crate) async fn run_chatgpt_pkce_login_from_tui(
     config: &mut Config,
 ) -> Result<bool> {
     pause_terminal(terminal, app.use_mouse_capture, app.use_bracketed_paste)?;
-    let login_result = codewhale_runtime::oauth::login_with_config(
-        codewhale_runtime::oauth::OAuthProvider::Chatgpt,
+    let login_result = coding_assistant_runtime::oauth::login_with_config(
+        coding_assistant_runtime::oauth::OAuthProvider::Chatgpt,
         config,
     )
     .await;
@@ -8559,7 +8559,7 @@ pub(crate) async fn run_chatgpt_pkce_login_from_tui(
 
     let switched = match login_result {
         Ok(pending) => {
-            apply_codewhale_owned_chatgpt_login(
+            apply_coding_assistant_owned_chatgpt_login(
                 app,
                 engine_handle,
                 config,
@@ -8586,7 +8586,7 @@ pub(crate) async fn run_chatgpt_pkce_login_from_tui(
 ///
 /// The TUI is suspended for the same reason as ChatGPT/Xai sign-in: the flow
 /// prints the consent URL and blocks on a loopback callback, so it must own the
-/// terminal. Unlike those flows it returns an [`codewhale_runtime::oauth::OrcaCredential`] —
+/// terminal. Unlike those flows it returns an [`coding_assistant_runtime::oauth::OrcaCredential`] —
 /// a durable API key — which is stored through the ordinary provider credential
 /// path, so the live route ends up identical to the API-key adapter's.
 pub(crate) async fn run_orcarouter_pkce_login_from_tui(
@@ -8597,9 +8597,9 @@ pub(crate) async fn run_orcarouter_pkce_login_from_tui(
 ) -> Result<bool> {
     pause_terminal(terminal, app.use_mouse_capture, app.use_bracketed_paste)?;
     let login_result = tokio::task::spawn_blocking(|| {
-        let inputs = codewhale_runtime::oauth::OrcaLoginInputs::from_env();
-        let mut challenge = codewhale_runtime::oauth::cli_challenge_writer()?;
-        codewhale_runtime::oauth::orcarouter_pkce_login(&inputs, challenge.as_mut())
+        let inputs = coding_assistant_runtime::oauth::OrcaLoginInputs::from_env();
+        let mut challenge = coding_assistant_runtime::oauth::cli_challenge_writer()?;
+        coding_assistant_runtime::oauth::orcarouter_pkce_login(&inputs, challenge.as_mut())
     })
     .await
     .context("OrcaRouter PKCE login worker failed")
@@ -8618,10 +8618,10 @@ pub(crate) async fn run_orcarouter_pkce_login_from_tui(
                 format!(
                     "OrcaRouter granted scope \"{}\" while this client asked for \"{}\"; the narrower grant is reused as-is.",
                     credential.granted_scope(),
-                    codewhale_runtime::oauth::ORCAROUTER_SCOPE
+                    coding_assistant_runtime::oauth::ORCAROUTER_SCOPE
                 )
             });
-            match codewhale_runtime::oauth::activate_orcarouter_credential(&credential, config) {
+            match coding_assistant_runtime::oauth::activate_orcarouter_credential(&credential, config) {
                 Ok(saved) => {
                     login_message = format!(
                         "OrcaRouter is ready; stored the key in {}",
@@ -8708,7 +8708,7 @@ async fn open_agents_register(app: &mut App, engine_handle: &EngineHandle) {
 #[cfg(test)]
 mod session_boot_event_tests {
     use super::*;
-    use codewhale_engine::mcp::{
+    use coding_assistant_engine::mcp::{
         McpManagerSnapshot, McpServerCapabilityMetadata, McpServerSnapshot,
     };
     use std::path::PathBuf;
@@ -8948,29 +8948,29 @@ mod session_boot_event_tests {
         assert_eq!(mcp_toasts(&app), vec!["MCP · failed: alpha · /mcp"]);
     }
 
-    fn translation_test_route() -> codewhale_engine::cost_status::EffectiveRouteEnvelope {
-        codewhale_engine::cost_status::EffectiveRouteEnvelope {
-            provider: codewhale_config::ProviderKind::Deepseek,
+    fn translation_test_route() -> coding_assistant_engine::cost_status::EffectiveRouteEnvelope {
+        coding_assistant_engine::cost_status::EffectiveRouteEnvelope {
+            provider: coding_assistant_config::ProviderKind::Deepseek,
             provider_identity: "deepseek".to_string(),
             model: "deepseek-chat".to_string(),
             openrouter_vendor: None,
-            billing_surface: codewhale_engine::pricing::billing_surface_for_route(
-                codewhale_config::ProviderKind::Deepseek,
+            billing_surface: coding_assistant_engine::pricing::billing_surface_for_route(
+                coding_assistant_config::ProviderKind::Deepseek,
                 Some("https://api.deepseek.com/v1"),
             )
             .map(str::to_string),
-            endpoint_fingerprint: codewhale_engine::cost_status::endpoint_fingerprint(
+            endpoint_fingerprint: coding_assistant_engine::cost_status::endpoint_fingerprint(
                 "https://api.deepseek.com/v1",
             ),
             provider_live_pricing: None,
-            billing_mode: codewhale_engine::cost_status::RouteBillingMode::Metered,
+            billing_mode: coding_assistant_engine::cost_status::RouteBillingMode::Metered,
             dispatched_at: chrono::Utc::now(),
         }
     }
 
     #[test]
     fn assistant_and_thinking_translation_usage_each_accrue_once() {
-        let _scope = codewhale_engine::cost_status::test_scope();
+        let _scope = coding_assistant_engine::cost_status::test_scope();
         let directory = tempfile::tempdir().unwrap();
         let manager = SessionManager::new(directory.path().to_path_buf()).unwrap();
         let mut app = test_app();
@@ -8981,12 +8981,12 @@ mod session_boot_event_tests {
                 .expect_absent_session("session-translation")
                 .unwrap(),
         );
-        let usage_a = codewhale_models::Usage {
+        let usage_a = coding_assistant_models::Usage {
             input_tokens: 5,
             output_tokens: 2,
             ..Default::default()
         };
-        let usage_b = codewhale_models::Usage {
+        let usage_b = coding_assistant_models::Usage {
             input_tokens: 3,
             output_tokens: 1,
             ..Default::default()
@@ -8999,7 +8999,7 @@ mod session_boot_event_tests {
             .persist_runtime_usage_record("session-translation", &record_a)
             .unwrap();
         let assistant =
-            assistant.settle(Ok(codewhale_engine::client::TranslationProviderResponse {
+            assistant.settle(Ok(coding_assistant_engine::client::TranslationProviderResponse {
                 accounting: Some(record_a.clone()),
                 translated: Ok("助理".to_string()),
                 route: record_a.usage.route.clone(),
@@ -9012,7 +9012,7 @@ mod session_boot_event_tests {
         manager
             .persist_runtime_usage_record("session-translation", &record_b)
             .unwrap();
-        let thinking = thinking.settle(Ok(codewhale_engine::client::TranslationProviderResponse {
+        let thinking = thinking.settle(Ok(coding_assistant_engine::client::TranslationProviderResponse {
             accounting: Some(record_b.clone()),
             translated: Err(anyhow::anyhow!("incomplete: max_tokens")),
             route: record_b.usage.route.clone(),
@@ -9037,7 +9037,7 @@ mod session_boot_event_tests {
             2
         );
         assert!(
-            codewhale_engine::cost_status::drain()
+            coding_assistant_engine::cost_status::drain()
                 .source_records
                 .is_empty()
         );
@@ -9045,7 +9045,7 @@ mod session_boot_event_tests {
 
     #[test]
     fn translation_unreceipted_success_is_marked_once_but_transport_failure_is_not() {
-        let _scope = codewhale_engine::cost_status::test_scope();
+        let _scope = coding_assistant_engine::cost_status::test_scope();
         let directory = tempfile::tempdir().unwrap();
         let manager = SessionManager::new(directory.path().to_path_buf()).unwrap();
         let mut app = test_app();
@@ -9059,7 +9059,7 @@ mod session_boot_event_tests {
         let context = TranslationAccountingContext::capture(&app, "assistant", 7);
         let record = context.source.reported(
             &translation_test_route(),
-            &codewhale_models::Usage::default(),
+            &coding_assistant_models::Usage::default(),
         );
         manager
             .persist_runtime_usage_record("session-translation-missing-usage", &record)
@@ -9068,7 +9068,7 @@ mod session_boot_event_tests {
             let settled = TranslationAccountingContext {
                 source: context.source.clone(),
             }
-            .settle(Ok(codewhale_engine::client::TranslationProviderResponse {
+            .settle(Ok(coding_assistant_engine::client::TranslationProviderResponse {
                 accounting: Some(record.clone()),
                 translated: Ok("translation remains usable".to_string()),
                 route: record.usage.route.clone(),
@@ -9126,10 +9126,10 @@ mod session_boot_event_tests {
             turn.as_deref()
         ));
 
-        let usage = codewhale_models::Usage {
+        let usage = coding_assistant_models::Usage {
             input_tokens: 4,
             output_tokens: 2,
-            ..codewhale_models::Usage::default()
+            ..coding_assistant_models::Usage::default()
         };
         if translation_session_is_current(&app, session.as_deref()) {
             accrue_translation_usage(&mut app, &usage);
@@ -9160,8 +9160,8 @@ mod session_boot_event_tests {
         use wiremock::matchers::{method, path};
         use wiremock::{Mock, MockServer, ResponseTemplate};
 
-        let _env = codewhale_engine::test_support::lock_test_env();
-        let _scope = codewhale_engine::cost_status::test_scope();
+        let _env = coding_assistant_engine::test_support::lock_test_env();
+        let _scope = coding_assistant_engine::cost_status::test_scope();
         let server = MockServer::start().await;
         Mock::given(method("POST"))
             .and(path("/v1/chat/completions"))
@@ -9185,7 +9185,7 @@ mod session_boot_event_tests {
         let providers = config.providers.get_or_insert_with(Default::default);
         providers.deepseek.api_key = Some("test-deepseek-key".to_string());
         providers.deepseek.base_url = Some(format!("{}/v1", server.uri()));
-        let client = codewhale_engine::client::CodewhaleClient::new(&config).expect("client");
+        let client = coding_assistant_engine::client::CodingAssistantClient::new(&config).expect("client");
 
         let mut app = test_app();
         app.session_write_receipt = None;
@@ -9204,16 +9204,16 @@ mod session_boot_event_tests {
 #[cfg(test)]
 mod launch_session_sync_tests {
     use super::super::session_state::await_engine_session_sync;
-    use codewhale_config::AppMode;
-    use codewhale_engine::core::engine::{Engine, EngineConfig};
-    use codewhale_engine::core::ops::Op;
-    use codewhale_engine::extension_host::{
+    use coding_assistant_config::AppMode;
+    use coding_assistant_engine::core::engine::{Engine, EngineConfig};
+    use coding_assistant_engine::core::ops::Op;
+    use coding_assistant_engine::extension_host::{
         ExtensionHostManager, ExtensionHostOptions, TestManagerGuard, caller_view,
     };
-    use codewhale_plugins::PluginRegistry;
-    use codewhale_plugins::activation::TestPolicyGuard;
-    use codewhale_runtime::config::Config;
-    use codewhale_runtime::features::Feature;
+    use coding_assistant_plugins::PluginRegistry;
+    use coding_assistant_plugins::activation::TestPolicyGuard;
+    use coding_assistant_runtime::config::Config;
+    use coding_assistant_runtime::features::Feature;
     use std::sync::Arc;
 
     /// A submit on the startup screen begins a session and runs its input in
@@ -9245,7 +9245,7 @@ mod launch_session_sync_tests {
             "the engine attaches under the session it was started with"
         );
 
-        let control = codewhale_engine::core::ops::SessionControlId::new();
+        let control = coding_assistant_engine::core::ops::SessionControlId::new();
         handle
             .send(Op::SyncSession {
                 expected: None,
@@ -9271,7 +9271,7 @@ mod launch_session_sync_tests {
             await_engine_session_sync(
                 &handle,
                 Some("launch-session"),
-                Some(&codewhale_engine::session_manager::SessionWriteOwner::Control(control)),
+                Some(&coding_assistant_engine::session_manager::SessionWriteOwner::Control(control)),
                 None,
             )
             .await
@@ -9392,7 +9392,7 @@ fn push_turn_interrupted_record(app: &mut App, worked: Duration) {
     } else {
         app.tr(MessageId::TurnInterruptedRecordWithWork).replace(
             "{duration}",
-            &codewhale_command_contract::elapsed::format_elapsed_secs(worked.as_secs()),
+            &coding_assistant_command_contract::elapsed::format_elapsed_secs(worked.as_secs()),
         )
     };
     app.add_message(HistoryCell::System { content });
@@ -9485,16 +9485,16 @@ mod plugin_change_tests {
     use super::{apply_plugin_changed_notice, reload_terminal_plugin_registry};
     use crate::commands::user_registry;
     use crate::tui::history::HistoryCell;
-    use codewhale_config::extension_host::ExtensionHostRuntime;
-    use codewhale_config::hooks::{HookEvent, HooksConfig};
-    use codewhale_engine::extension_host::{
+    use coding_assistant_config::extension_host::ExtensionHostRuntime;
+    use coding_assistant_config::hooks::{HookEvent, HooksConfig};
+    use coding_assistant_engine::extension_host::{
         ExtensionHostManager, ExtensionHostOptions, TestManagerGuard, registry::OwnerState,
     };
-    use codewhale_engine::hooks::HookExecutor;
-    use codewhale_engine::tools::spec::ToolContext;
-    use codewhale_localization::MessageId;
-    use codewhale_plugins::activation::TestPolicyGuard;
-    use codewhale_plugins::discovery::{DiscoveryConfig, discover_with_config};
+    use coding_assistant_engine::hooks::HookExecutor;
+    use coding_assistant_engine::tools::spec::ToolContext;
+    use coding_assistant_localization::MessageId;
+    use coding_assistant_plugins::activation::TestPolicyGuard;
+    use coding_assistant_plugins::discovery::{DiscoveryConfig, discover_with_config};
     use std::fs;
     use std::sync::Arc;
 
@@ -9537,13 +9537,13 @@ mod plugin_change_tests {
         let workspace = temp.path().join("ws");
         let user_plugins_dir = temp.path().join("user-plugins");
         let state_path = temp.path().join("state/plugin-state.json");
-        fs::create_dir_all(workspace.join(".codewhale/plugins")).expect("ws plugins");
+        fs::create_dir_all(workspace.join(".coding-assistant/plugins")).expect("ws plugins");
         fs::create_dir_all(&user_plugins_dir).expect("user plugins");
 
         let cfg = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: user_plugins_dir.clone(),
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path,
         };
@@ -9551,7 +9551,7 @@ mod plugin_change_tests {
             enabled: true,
             ..Default::default()
         };
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.hooks = Some(hooks_cfg.clone());
 
         let mut app = crate::tui::test_support::test_app_with_options(
@@ -9608,7 +9608,7 @@ mod plugin_change_tests {
     #[tokio::test]
     async fn plugin_change_older_registry_does_not_undo_the_agents_change() {
         let _home = crate::test_support::SealedHome::new();
-        let Some(node) = codewhale_engine::extension_host::test_support::node_for_tests(
+        let Some(node) = coding_assistant_engine::extension_host::test_support::node_for_tests(
             "plugin_change_older_registry_does_not_undo_the_agents_change",
         ) else {
             return;
@@ -9620,7 +9620,7 @@ mod plugin_change_tests {
         let agent_state = temp.path().join("agent-state/plugin-state.json");
         let stale_user_dir = temp.path().join("stale-user");
         let stale_state = temp.path().join("stale-state/plugin-state.json");
-        fs::create_dir_all(workspace.join(".codewhale/plugins")).expect("ws plugins");
+        fs::create_dir_all(workspace.join(".coding-assistant/plugins")).expect("ws plugins");
         fs::create_dir_all(&agent_user_dir).expect("agent user");
         fs::create_dir_all(&stale_user_dir).expect("stale user");
 
@@ -9640,7 +9640,7 @@ mod plugin_change_tests {
         let agent_cfg = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: agent_user_dir,
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: agent_state,
         };
@@ -9671,7 +9671,7 @@ mod plugin_change_tests {
         let stale_cfg = DiscoveryConfig {
             workspace: workspace.clone(),
             user_plugins_dir: stale_user_dir,
-            workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+            workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
             builtin_plugin_dirs: Vec::new(),
             state_path: stale_state,
         };
@@ -9679,7 +9679,7 @@ mod plugin_change_tests {
             crate::tui::test_support::test_tui_options(workspace.clone()),
         );
         app.plugin_registry = Arc::new(discover_with_config(&stale_cfg));
-        let config = codewhale_runtime::config::Config::default();
+        let config = coding_assistant_runtime::config::Config::default();
 
         apply_plugin_changed_notice(&mut app, "agent-tool", "installed", Some("approved by you"));
         reload_terminal_plugin_registry(&mut app, &config).await;
@@ -9693,7 +9693,7 @@ mod plugin_change_tests {
         );
         assert!(attachment.plugin_view().is_active("agent-tool"));
 
-        let tool = codewhale_engine::extension_host::test_support::host_tool(
+        let tool = coding_assistant_engine::extension_host::test_support::host_tool(
             &attachment,
             &workspace,
             "agent_ping",
@@ -9750,8 +9750,8 @@ mod telemetry_notice_tests {
 
 fn provisional_tool_result_is_error(
     result: &Result<
-        codewhale_engine::tools::spec::ToolResult,
-        codewhale_engine::tools::spec::ToolError,
+        coding_assistant_engine::tools::spec::ToolResult,
+        coding_assistant_engine::tools::spec::ToolError,
     >,
 ) -> bool {
     !matches!(result, Ok(output) if output.success)
@@ -9770,7 +9770,7 @@ fn observe_terminal_agent_lifecycle_event(
         } => owner_session_id.as_str(),
         _ => return false,
     };
-    codewhale_engine::tools::subagent::log_subagent_lifecycle_audit(event);
+    coding_assistant_engine::tools::subagent::log_subagent_lifecycle_audit(event);
     event_owner_is_active(current_session_id, owner_session_id)
 }
 
@@ -9780,9 +9780,9 @@ mod fleet_workers_status_tests {
         current_session_fleet_workers_status, observe_terminal_agent_lifecycle_event,
         provisional_tool_result_is_error,
     };
-    use codewhale_engine::core::events::Event as EngineEvent;
-    use codewhale_engine::tools::spec::{ToolError, ToolResult};
-    use codewhale_localization::Locale;
+    use coding_assistant_engine::core::events::Event as EngineEvent;
+    use coding_assistant_engine::tools::spec::{ToolError, ToolResult};
+    use coding_assistant_localization::Locale;
 
     #[test]
     fn current_session_fleet_worker_status_keeps_the_english_session_boundary() {
@@ -9807,7 +9807,7 @@ mod fleet_workers_status_tests {
 
     #[test]
     fn terminal_agent_completed_audit_carries_status_and_usage() {
-        let usage = codewhale_engine::tools::subagent::AgentRunUsage {
+        let usage = coding_assistant_engine::tools::subagent::AgentRunUsage {
             status: "measured".to_string(),
             input_tokens: Some(1200),
             output_tokens: Some(340),
@@ -9819,7 +9819,7 @@ mod fleet_workers_status_tests {
             owner_session_id: "sess-1".to_string(),
             id: "agent-1".to_string(),
             result: "done".to_string(),
-            outcome: Some(codewhale_engine::tools::subagent::SubAgentStatus::Completed),
+            outcome: Some(coding_assistant_engine::tools::subagent::SubAgentStatus::Completed),
             limit_kind: None,
             parent_run_id: Some("run-1".to_string()),
             spawn_depth: Some(1),
@@ -9828,7 +9828,7 @@ mod fleet_workers_status_tests {
             display_name: Some("worker".to_string()),
         };
         let (event_name, details) =
-            codewhale_engine::tools::subagent::subagent_lifecycle_audit_event(&event)
+            coding_assistant_engine::tools::subagent::subagent_lifecycle_audit_event(&event)
                 .expect("audit event");
         assert_eq!(event_name, "agent.completed");
         assert_eq!(details["agent_id"], "agent-1");
@@ -9843,19 +9843,19 @@ mod fleet_workers_status_tests {
     fn session_switched_agent_completed_still_persists_audit_without_activating_ui() {
         let _lock = crate::test_support::lock_test_env();
         let temp = tempfile::TempDir::new().expect("tempdir");
-        let home = temp.path().join(".codewhale");
-        let _guard = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+        let home = temp.path().join(".coding-assistant");
+        let _guard = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
 
         let completed = EngineEvent::AgentComplete {
             owner_session_id: "sess-original".to_string(),
             id: "agent-switched".to_string(),
             result: "done".to_string(),
-            outcome: Some(codewhale_engine::tools::subagent::SubAgentStatus::Completed),
+            outcome: Some(coding_assistant_engine::tools::subagent::SubAgentStatus::Completed),
             limit_kind: None,
             parent_run_id: Some("run-9".to_string()),
             spawn_depth: Some(1),
             continuable: Some(false),
-            usage: Some(codewhale_engine::tools::subagent::AgentRunUsage {
+            usage: Some(coding_assistant_engine::tools::subagent::AgentRunUsage {
                 status: "reported".to_string(),
                 input_tokens: Some(900),
                 output_tokens: Some(250),
@@ -9893,7 +9893,7 @@ const RUNTIME_STORE_FAILURE_DRAIN_BUDGET: usize = 64;
 fn drain_runtime_store_failures(
     app: &mut App,
     rx: &mut Option<
-        tokio::sync::broadcast::Receiver<codewhale_engine::runtime_threads::RuntimeEventRecord>,
+        tokio::sync::broadcast::Receiver<coding_assistant_engine::runtime_threads::RuntimeEventRecord>,
     >,
 ) -> bool {
     use tokio::sync::broadcast::error::TryRecvError;
@@ -9924,13 +9924,13 @@ fn drain_runtime_store_failures(
 /// line that names the file and the next action. Any other event is ignored.
 pub(crate) fn show_runtime_store_failure(
     app: &mut App,
-    event: &codewhale_engine::runtime_threads::RuntimeEventRecord,
+    event: &coding_assistant_engine::runtime_threads::RuntimeEventRecord,
 ) -> bool {
-    if event.event != codewhale_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT {
+    if event.event != coding_assistant_engine::runtime_threads::RUNTIME_STORE_FAILURE_EVENT {
         return false;
     }
     let notice = match serde_json::from_value::<
-        codewhale_engine::runtime_threads::RuntimeStoreFailureNotice,
+        coding_assistant_engine::runtime_threads::RuntimeStoreFailureNotice,
     >(event.payload.clone())
     {
         Ok(notice) => notice,
@@ -9949,9 +9949,9 @@ pub(crate) fn show_runtime_store_failure(
 /// the remedy the failed operation calls for.
 pub(crate) fn runtime_store_failure_notice(
     app: &App,
-    notice: &codewhale_engine::runtime_threads::RuntimeStoreFailureNotice,
+    notice: &coding_assistant_engine::runtime_threads::RuntimeStoreFailureNotice,
 ) -> String {
-    use codewhale_engine::runtime_threads::RuntimeStoreOperation;
+    use coding_assistant_engine::runtime_threads::RuntimeStoreOperation;
     let id = match notice.failure.operation {
         RuntimeStoreOperation::Write => MessageId::RuntimeStoreUnwritableNotice,
         RuntimeStoreOperation::Read | RuntimeStoreOperation::Parse => {
@@ -10005,7 +10005,7 @@ pub(super) async fn handle_approval_required_event(
     // A count and nothing else. The tool name, the
     // description, the input, and the matched rule are all
     // user- or model-authored strings.
-    codewhale_telemetry::session_counters().bump(codewhale_telemetry::Counter::ApprovalModalShown);
+    coding_assistant_telemetry::session_counters().bump(coding_assistant_telemetry::Counter::ApprovalModalShown);
     // Mirror semantics: the approval is always shown
     // locally. When the web mirror is attached to this
     // turn, ALSO record it so the web can answer; the
@@ -10024,7 +10024,7 @@ pub(super) async fn handle_approval_required_event(
     } else {
         false
     };
-    use codewhale_engine::core::authority::ApprovalRequestDisposition;
+    use coding_assistant_engine::core::authority::ApprovalRequestDisposition;
     // One disposition path for every ApprovalRequired (#4412):
     // session denial, Full Access policy hold, session/FA
     // auto-approve, Never posture, or modal prompt.
@@ -10054,7 +10054,7 @@ pub(super) async fn handle_approval_required_event(
             if let Err(error) = engine_handle
                 .deny_tool_call_by(
                     id.clone(),
-                    codewhale_engine::approval_log::ApprovalDecider::Posture,
+                    coding_assistant_engine::approval_log::ApprovalDecider::Posture,
                 )
                 .await
             {
@@ -10099,7 +10099,7 @@ pub(super) async fn handle_approval_required_event(
             if let Err(error) = engine_handle
                 .deny_tool_call_by(
                     id.clone(),
-                    codewhale_engine::approval_log::ApprovalDecider::Posture,
+                    coding_assistant_engine::approval_log::ApprovalDecider::Posture,
                 )
                 .await
             {
@@ -10131,7 +10131,7 @@ pub(super) async fn handle_approval_required_event(
             if let Err(error) = engine_handle
                 .deny_tool_call_by(
                     id.clone(),
-                    codewhale_engine::approval_log::ApprovalDecider::Posture,
+                    coding_assistant_engine::approval_log::ApprovalDecider::Posture,
                 )
                 .await
             {
@@ -10257,8 +10257,8 @@ pub(super) fn route_key_to_view_stack(
 /// Keep Engine retry and image request receipts in the existing transcript. Ordinary
 /// status/footer behavior and internal/model-only status projection stay intact.
 pub(super) fn apply_engine_status(app: &mut App, message: String) -> bool {
-    if codewhale_engine::core::events::is_retry_status_receipt(&message)
-        || codewhale_engine::core::events::is_request_image_status_receipt(&message)
+    if coding_assistant_engine::core::events::is_retry_status_receipt(&message)
+        || coding_assistant_engine::core::events::is_request_image_status_receipt(&message)
     {
         app.add_message(HistoryCell::System { content: message });
         return true;
@@ -10273,7 +10273,7 @@ pub(super) fn apply_engine_status(app: &mut App, message: String) -> bool {
 
 pub(super) fn sanitize_server_ui_text(raw: &str, single_line: bool) -> String {
     let mut stripped = String::new();
-    codewhale_sanitize::sanitize::strip_ansi_into(raw, &mut stripped);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(raw, &mut stripped);
     if single_line {
         stripped
             .chars()
@@ -10324,10 +10324,10 @@ pub(super) fn apply_content_filter_refusal(app: &mut App, reason: &str, refusal:
 
 fn sanitize_plugin_change_field(raw: &str, max_chars: usize) -> String {
     let mut stripped = String::new();
-    codewhale_sanitize::sanitize::strip_ansi_into(raw, &mut stripped);
+    coding_assistant_sanitize::sanitize::strip_ansi_into(raw, &mut stripped);
     let mut cleaned = String::with_capacity(stripped.len());
     for ch in stripped.chars() {
-        if codewhale_sanitize::sanitize::is_bidi_control(ch) {
+        if coding_assistant_sanitize::sanitize::is_bidi_control(ch) {
             continue;
         }
         if matches!(ch, '\n' | '\r' | '\t') {
@@ -10426,7 +10426,7 @@ pub(super) async fn reload_terminal_plugin_registry(app: &mut App, config: &Conf
     let hooks_config = config.hooks_config();
     let Ok((refreshed, loaded_hooks)) = tokio::task::spawn_blocking(move || {
         let refreshed = prior.rediscover_for_workspace(&workspace);
-        let loaded_hooks = codewhale_engine::hooks::config::load_with_project_and_plugins(
+        let loaded_hooks = coding_assistant_engine::hooks::config::load_with_project_and_plugins(
             hooks_config,
             &workspace,
             Some(refreshed.as_ref()),
@@ -10450,13 +10450,13 @@ pub(super) async fn reload_terminal_plugin_registry(app: &mut App, config: &Conf
 }
 
 fn should_toast_snapshots_disabled_scope(
-    scope: Option<codewhale_engine::core::turn::SnapshotsDisabledScope>,
+    scope: Option<coding_assistant_engine::core::turn::SnapshotsDisabledScope>,
 ) -> bool {
     matches!(
         scope,
         Some(
-            codewhale_engine::core::turn::SnapshotsDisabledScope::Failing
-                | codewhale_engine::core::turn::SnapshotsDisabledScope::HistoryRepaired
+            coding_assistant_engine::core::turn::SnapshotsDisabledScope::Failing
+                | coding_assistant_engine::core::turn::SnapshotsDisabledScope::HistoryRepaired
         )
     )
 }
@@ -10464,7 +10464,7 @@ fn should_toast_snapshots_disabled_scope(
 #[cfg(test)]
 mod snapshots_disabled_toast_tests {
     use super::should_toast_snapshots_disabled_scope;
-    use codewhale_engine::core::turn::SnapshotsDisabledScope;
+    use coding_assistant_engine::core::turn::SnapshotsDisabledScope;
 
     #[test]
     fn should_toast_snapshots_disabled_scope_only_for_failures_and_repairs() {

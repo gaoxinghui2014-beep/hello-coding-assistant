@@ -22,9 +22,9 @@ const root = await fs.mkdtemp(path.join(process.env.RUNNER_TEMP, 'cw-terminal-fi
 const qaHome = path.join(root, 'home');
 const workspace = path.join(root, 'workspace');
 const terminalRoot = path.join(root, 'terminal');
-const title = `Codewhale clipboard ${randomUUID()}`;
+const title = `Coding Assistant clipboard ${randomUUID()}`;
 const expected = Array.from({ length: 24 }, (_, n) => `cw-clipboard-${String(n + 1).padStart(2, '0')} 漢字 🐳 line ${n + 1}`).join('\n');
-const stashFile = path.join(qaHome, '.codewhale', 'composer_stash.jsonl');
+const stashFile = path.join(qaHome, '.coding-assistant', 'composer_stash.jsonl');
 const receipt = { source: process.env.GITHUB_SHA, binary, result: 'failed', scope: 'Windows Terminal clipboard-to-stashed-draft', lineCount: 24, harnessSubmitKeys: 0, title };
 let desktop;
 let desktopClosed;
@@ -46,9 +46,9 @@ const exists = async name => fs.access(path.join(evidence, name)).then(() => tru
 try {
   receipt.binarySha256 = createHash('sha256').update(await fs.readFile(binary)).digest('hex');
   receipt.version = execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim();
-  for (const dir of [workspace, path.join(qaHome, '.codewhale'), path.join(qaHome, '.deepseek'), path.join(qaHome, 'AppData', 'Roaming'), path.join(qaHome, 'AppData', 'Local')]) await fs.mkdir(dir, { recursive: true });
+  for (const dir of [workspace, path.join(qaHome, '.coding-assistant'), path.join(qaHome, '.deepseek'), path.join(qaHome, 'AppData', 'Roaming'), path.join(qaHome, 'AppData', 'Local')]) await fs.mkdir(dir, { recursive: true });
   const config = 'telemetry = false\n[notifications]\nmethod = "off"\ncompletion_sound = "off"\n';
-  for (const folder of ['.codewhale', '.deepseek']) await fs.writeFile(path.join(qaHome, folder, 'config.toml'), config);
+  for (const folder of ['.coding-assistant', '.deepseek']) await fs.writeFile(path.join(qaHome, folder, 'config.toml'), config);
   assert.equal(await fs.lstat(stashFile).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; }), false, 'fresh profile has no preexisting draft stash');
   await fs.writeFile(path.join(evidence, 'expected.txt'), expected.replaceAll('\n', '\r\n'));
   // Official Microsoft ZIP, pinned by release and GitHub's asset SHA-256.
@@ -81,18 +81,18 @@ try {
   const profile = '{9e4b713f-d69c-4206-85fb-98663b729f17}';
   await fs.writeFile(path.join(terminalDir, 'settings', 'settings.json'), JSON.stringify({
     defaultProfile: profile, initialCols: 110, initialRows: 38, confirmCloseAllTabs: false,
-    // The payload is trusted fixture text; this tests Codewhale's paste path,
+    // The payload is trusted fixture text; this tests Coding Assistant's paste path,
     // excluding Terminal's own optional multiline confirmation dialog.
     multiLinePasteWarning: false, largePasteWarning: false,
-    profiles: { defaults: { font: { size: 12 } }, list: [{ guid: profile, name: 'Codewhale fixture', commandline: 'cmd.exe' }] },
+    profiles: { defaults: { font: { size: 12 } }, list: [{ guid: profile, name: 'Coding Assistant fixture', commandline: 'cmd.exe' }] },
     actions: [{ command: 'paste', keys: 'shift+insert' }],
   }, null, 2));
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|PATHEXT|SYSTEMDRIVE|PROGRAMFILES|PROGRAMFILES\(X86\)|PROGRAMW6432|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS)$/i.test(k)));
   Object.assign(env, {
     HOME: qaHome, USERPROFILE: qaHome, APPDATA: path.join(qaHome, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(qaHome, 'AppData', 'Local'),
     XDG_CONFIG_HOME: path.join(qaHome, '.config'), XDG_DATA_HOME: path.join(qaHome, '.local', 'share'), XDG_CACHE_HOME: path.join(qaHome, '.cache'),
-    CODEWHALE_CONFIG_PATH: path.join(qaHome, '.codewhale', 'config.toml'), DEEPSEEK_CONFIG_PATH: path.join(qaHome, '.deepseek', 'config.toml'),
-    CODEWHALE_TELEMETRY: '0', CODEWHALE_NO_UPDATE_CHECK: '1', CODEWHALE_DISABLE_MODELS_DEV_FETCH: '1', CODEWHALE_DISABLE_LOCAL_OLLAMA_PROBE: '1', NO_ANIMATIONS: '1',
+    CODING_ASSISTANT_CONFIG_PATH: path.join(qaHome, '.coding-assistant', 'config.toml'), DEEPSEEK_CONFIG_PATH: path.join(qaHome, '.deepseek', 'config.toml'),
+    CODING_ASSISTANT_TELEMETRY: '0', CODING_ASSISTANT_NO_UPDATE_CHECK: '1', CODING_ASSISTANT_DISABLE_MODELS_DEV_FETCH: '1', CODING_ASSISTANT_DISABLE_LOCAL_OLLAMA_PROBE: '1', NO_ANIMATIONS: '1',
   });
   desktopEnv = env;
   receipt.terminal = { version: '1.25.2733.0', sha256: terminalHash, distribution: 'official portable x64' };
@@ -149,8 +149,8 @@ try {
     if (receipt.result !== 'passed') {
       try {
         const cleanup = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-          '$ErrorActionPreference = "Stop"; $terminal = $env:CODEWHALE_CLIPBOARD_TERMINAL; $stopped = @(); foreach ($process in @(Get-Process | Where-Object { $_.Path -eq $terminal })) { Stop-Process -InputObject $process -Force; if (!$process.WaitForExit(5000)) { throw "Owned Terminal did not exit" }; $stopped += $process.Id }; $remaining = @(Get-Process | Where-Object { $_.Path -eq $terminal }).Count; if ($remaining) { throw "Owned Terminal is still running" }; @{ terminal = $terminal; stopped = $stopped; remaining = $remaining } | ConvertTo-Json -Compress'],
-        { env: { ...desktopEnv, CODEWHALE_CLIPBOARD_TERMINAL: terminal }, encoding: 'utf8', timeout: 10_000 });
+          '$ErrorActionPreference = "Stop"; $terminal = $env:CODING_ASSISTANT_CLIPBOARD_TERMINAL; $stopped = @(); foreach ($process in @(Get-Process | Where-Object { $_.Path -eq $terminal })) { Stop-Process -InputObject $process -Force; if (!$process.WaitForExit(5000)) { throw "Owned Terminal did not exit" }; $stopped += $process.Id }; $remaining = @(Get-Process | Where-Object { $_.Path -eq $terminal }).Count; if ($remaining) { throw "Owned Terminal is still running" }; @{ terminal = $terminal; stopped = $stopped; remaining = $remaining } | ConvertTo-Json -Compress'],
+        { env: { ...desktopEnv, CODING_ASSISTANT_CLIPBOARD_TERMINAL: terminal }, encoding: 'utf8', timeout: 10_000 });
         receipt.desktop.fallbackCleanup = JSON.parse(cleanup.replace(/^\uFEFF/, ''));
         assert.equal(receipt.desktop.fallbackCleanup.terminal, terminal, 'fallback cleanup used the owned Terminal path');
         assert.equal(receipt.desktop.fallbackCleanup.remaining, 0, 'fallback cleanup retired the owned Terminal');

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use codewhale_engine::route_receipt::ExecRouteBinding;
-use codewhale_engine::session_manager::{self, SessionManager};
+use coding_assistant_engine::route_receipt::ExecRouteBinding;
+use coding_assistant_engine::session_manager::{self, SessionManager};
 
 pub(super) async fn load_exec_route_binding_key(
     manager: Result<Arc<SessionManager>>,
@@ -10,7 +10,7 @@ pub(super) async fn load_exec_route_binding_key(
 ) -> Option<[u8; 32]> {
     let result = async {
         let sessions_dir = tokio::fs::canonicalize(manager?.sessions_dir()).await?;
-        codewhale_runtime::runtime_control::owner_work(move || {
+        coding_assistant_runtime::runtime_control::owner_work(move || {
             SessionManager::exec_route_binding_key(&sessions_dir, create)
         })
         .await

@@ -23,8 +23,8 @@
     "tools": [
       {
         "type": "namespace",
-        "name": "codewhale",
-        "description": "Codewhale tools running under the user's local permissions.",
+        "name": "coding-assistant",
+        "description": "Coding Assistant tools running under the user's local permissions.",
         "tools": [
           {
             "type": "function",

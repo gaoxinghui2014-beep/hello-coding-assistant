@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-mcp"
+name = "coding-assistant-mcp"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Bounded MCP guidance normalization for Codewhale"
+description = "Bounded MCP guidance normalization for Coding Assistant"
 
 [lints]
 workspace = true

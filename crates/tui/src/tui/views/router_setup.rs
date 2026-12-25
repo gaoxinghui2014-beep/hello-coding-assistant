@@ -41,14 +41,14 @@ use crate::tui::views::{
     ActionHint, CommandPaletteAction, ModalKind, ModalView, SurfaceFrame, ViewAction, ViewEvent,
     centered_modal_area, render_modal_footer, render_modal_rule, render_rounded_modal,
 };
-use codewhale_config::ProviderKind;
-use codewhale_engine::client::system_one::DecisionRouterRoute;
-use codewhale_engine::model_inventory::ModelInventory;
-use codewhale_engine::model_routing::{AutoRouteSelection, provider_router_candidates};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::{AutoConfig, AutoRouterConfig, Config};
-use codewhale_tui_kit::menu_style;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::client::system_one::DecisionRouterRoute;
+use coding_assistant_engine::model_inventory::ModelInventory;
+use coding_assistant_engine::model_routing::{AutoRouteSelection, provider_router_candidates};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::{AutoConfig, AutoRouterConfig, Config};
+use coding_assistant_tui_kit::menu_style;
 
 /// Pinned OpenRouter id for Jev; `~typesafe/jev-latest` is also accepted.
 pub(crate) const JEV_OPENROUTER_MODEL: &str = "typesafe/jev-1.13";
@@ -57,14 +57,14 @@ pub(crate) const JEV_TYPESAFE_MODEL: &str = "jev-latest";
 /// Router timeout the Jev preset writes; Jev's p50 is ~0.1–0.2 s.
 const JEV_TIMEOUT_SECS: u64 = 2;
 
-pub(crate) type RouterPreset = codewhale_commands::router::RouterPreset<DecisionRouterRoute>;
-pub(crate) type RouterRequest = codewhale_commands::router::RouterRequest<DecisionRouterRoute>;
+pub(crate) type RouterPreset = coding_assistant_commands::router::RouterPreset<DecisionRouterRoute>;
+pub(crate) type RouterRequest = coding_assistant_commands::router::RouterRequest<DecisionRouterRoute>;
 
 pub(crate) fn parse_router_args(args: Option<&str>) -> Result<RouterRequest, String> {
-    codewhale_commands::router::parse_router_args(args, DecisionRouterRoute::parse)
+    coding_assistant_commands::router::parse_router_args(args, DecisionRouterRoute::parse)
 }
 
-impl codewhale_commands::router::RouterHost for crate::tui::app::AppAction {
+impl coding_assistant_commands::router::RouterHost for crate::tui::app::AppAction {
     type Route = DecisionRouterRoute;
     fn parse_route(name: &str) -> Option<Self::Route> {
         DecisionRouterRoute::parse(name)
@@ -107,7 +107,7 @@ pub(crate) fn preset_router_config(
                 provider: Some(route.as_str().to_string()),
                 model: Some(model.to_string()),
                 timeout_secs: Some(JEV_TIMEOUT_SECS),
-                min_confidence: Some(codewhale_runtime::config::DEFAULT_AUTO_ROUTER_MIN_CONFIDENCE),
+                min_confidence: Some(coding_assistant_runtime::config::DEFAULT_AUTO_ROUTER_MIN_CONFIDENCE),
                 shadow_gate: config
                     .auto
                     .as_ref()
@@ -162,7 +162,7 @@ pub(crate) fn persist_auto_router(
     config_path: Option<&Path>,
     router: Option<&AutoRouterConfig>,
 ) -> anyhow::Result<PathBuf> {
-    use codewhale_runtime::config_persistence::{
+    use coding_assistant_runtime::config_persistence::{
         config_toml_path, mutate_config_document, set_document_value, unset_document_value,
     };
     let path = config_toml_path(config_path)?;
@@ -222,9 +222,9 @@ pub(crate) async fn handle_router_request(
             // request has to wait for one to exist.
             let Some(task_manager) = app.task_manager() else {
                 app.add_message(HistoryCell::System {
-                    content: codewhale_localization::tr(
+                    content: coding_assistant_localization::tr(
                         app.ui_locale,
-                        codewhale_localization::MessageId::TaskInventoryUnavailable,
+                        coding_assistant_localization::MessageId::TaskInventoryUnavailable,
                     )
                     .to_string(),
                 });
@@ -256,7 +256,7 @@ async fn test_preset(app: &mut App, config: &Config, preset: RouterPreset) {
             if app.remote_control.runtime_chat_blocks_local_dispatch() {
                 app.push_status_toast(
                     tr(app.ui_locale, MessageId::SettingLockedDuringTurn)
-                        .replace("{setting}", "Codewhale Runtime"),
+                        .replace("{setting}", "Coding Assistant Runtime"),
                     StatusToastLevel::Info,
                     Some(6_000),
                 );
@@ -269,19 +269,19 @@ async fn test_preset(app: &mut App, config: &Config, preset: RouterPreset) {
                 .router = Some(router.clone());
             let mut lines = vec![router_summary(router, locale)];
             // Captured before the call, like any background provider request.
-            let cost_scope = codewhale_engine::cost_status::scope_token();
+            let cost_scope = coding_assistant_engine::cost_status::scope_token();
             let origin = app
                 .session_write_receipt
                 .as_ref()
                 .and_then(|source| source.usage_origin(cost_scope).ok());
-            match codewhale_engine::model_routing::test_auto_router(&candidate, origin).await {
+            match coding_assistant_engine::model_routing::test_auto_router(&candidate, origin).await {
                 Ok((selection, latency_ms)) => {
                     // The test call is real spend: settle it into session
                     // cost exactly as a turn's routing call is settled.
-                    codewhale_engine::cost_status::record_runtime_usage_batch(
+                    coding_assistant_engine::cost_status::record_runtime_usage_batch(
                         cost_scope,
                         None,
-                        &codewhale_engine::cost_status::RuntimeUsageBatch {
+                        &coding_assistant_engine::cost_status::RuntimeUsageBatch {
                             decisions: Vec::new(),
                             records: selection.routed_usage.clone(),
                             drop_records: selection.routed_usage_drop_records.clone(),
@@ -311,7 +311,7 @@ async fn test_preset(app: &mut App, config: &Config, preset: RouterPreset) {
 async fn save_preset(
     app: &mut App,
     config: &mut Config,
-    task_manager: &codewhale_engine::task_manager::TaskManager,
+    task_manager: &coding_assistant_engine::task_manager::TaskManager,
     preset: RouterPreset,
 ) {
     let locale = app.ui_locale;
@@ -360,14 +360,14 @@ async fn save_preset(
                 app.add_message(HistoryCell::Error {
                     message: tr(locale, MessageId::RouterRuntimeNotReloaded)
                         .replace("{error}", &error.to_string()),
-                    severity: codewhale_error_taxonomy::ErrorSeverity::Warning,
+                    severity: coding_assistant_error_taxonomy::ErrorSeverity::Warning,
                     code: None,
                 });
             }
         }
         Err(error) => app.add_message(HistoryCell::Error {
             message: tr(locale, MessageId::RouterNotSaved).replace("{error}", &error.to_string()),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         }),
     }
@@ -400,7 +400,7 @@ fn describe_test_selection(
         tr(locale, MessageId::RouterTestWouldRoute)
             .replace(
                 "{request}",
-                codewhale_engine::model_routing::ROUTER_TEST_REQUEST,
+                coding_assistant_engine::model_routing::ROUTER_TEST_REQUEST,
             )
             .replace(
                 "{provider}",
@@ -628,8 +628,8 @@ impl ModalView for RouterSetupView {
 
     fn handle_key(&mut self, key: KeyEvent) -> ViewAction {
         if matches!(self.mode, Mode::Pick)
-            && let Some(motion) = codewhale_tui_kit::list_nav::motion(&key)
-            && let Some(next) = codewhale_tui_kit::list_nav::apply(
+            && let Some(motion) = coding_assistant_tui_kit::list_nav::motion(&key)
+            && let Some(next) = coding_assistant_tui_kit::list_nav::apply(
                 self.cursor,
                 self.rows.len(),
                 self.rows.len(),
@@ -732,7 +732,7 @@ impl ModalView for RouterSetupView {
                     .min(self.rows.len().saturating_sub(visible));
                 if header > 0 && content.height > 0 {
                     Paragraph::new(Line::from(Span::styled(
-                        codewhale_tui_kit::ui_text::semantic_truncate(&self.current, width),
+                        coding_assistant_tui_kit::ui_text::semantic_truncate(&self.current, width),
                         muted,
                     )))
                     .render(Rect::new(content.x, content.y, content.width, 1), buf);
@@ -763,9 +763,9 @@ impl ModalView for RouterSetupView {
                     } else {
                         Style::default().fg(palette::TEXT_DIM)
                     };
-                    let pointer = codewhale_tui_kit::glyphs::selection_marker(is_cursor);
+                    let pointer = coding_assistant_tui_kit::glyphs::selection_marker(is_cursor);
                     let dot = if row.available {
-                        codewhale_tui_kit::glyphs::CURRENT
+                        coding_assistant_tui_kit::glyphs::CURRENT
                     } else {
                         "○"
                     };
@@ -780,7 +780,7 @@ impl ModalView for RouterSetupView {
                         Span::styled(format!("{pointer} "), label_style),
                         Span::styled(format!("{dot} "), dot_style),
                         Span::styled(
-                            codewhale_tui_kit::ui_text::semantic_truncate(&row.label, label_budget),
+                            coding_assistant_tui_kit::ui_text::semantic_truncate(&row.label, label_budget),
                             label_style,
                         ),
                     ]));
@@ -788,7 +788,7 @@ impl ModalView for RouterSetupView {
                         lines.push(Line::from(Span::styled(
                             format!(
                                 "    {}",
-                                codewhale_tui_kit::ui_text::semantic_truncate(
+                                coding_assistant_tui_kit::ui_text::semantic_truncate(
                                     &row.hint,
                                     width.saturating_sub(4)
                                 )
@@ -835,12 +835,12 @@ mod tests {
         {
             let __cw_config_init_0_0 = Some("deepseek".to_string());
             let __cw_config_init_0_1 = Some("deepseek-v4-pro".to_string());
-            let __cw_config_init_0_2 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_2 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("ds-test-key".to_string()),
                     ..Default::default()
                 },
-                openrouter: codewhale_runtime::config::ProviderConfig {
+                openrouter: coding_assistant_runtime::config::ProviderConfig {
                     api_key: openrouter_key.then(|| "or-test-key".to_string()),
                     ..Default::default()
                 },
@@ -951,7 +951,7 @@ mod tests {
         )
         .expect("seed config");
         let mut config = deepseek_with_openrouter_key(true);
-        config.auto = Some(codewhale_runtime::config::AutoConfig {
+        config.auto = Some(coding_assistant_runtime::config::AutoConfig {
             router: Some(AutoRouterConfig {
                 kind: Some("decision".to_string()),
                 shadow_gate: Some(true),

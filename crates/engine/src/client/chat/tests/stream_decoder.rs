@@ -6,7 +6,7 @@
 use super::*;
 use crate::client::wire::{SseLineDecoder, SseLineError};
 const DEFAULT_GOOGLE_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai/";
-use codewhale_models::{ContentBlockStart, Delta, StreamEvent};
+use coding_assistant_models::{ContentBlockStart, Delta, StreamEvent};
 
 /// Decode a raw SSE-data JSON chunk into our internal events, mirroring
 /// the per-event call shape used by `handle_chat_completion_stream`.
@@ -312,7 +312,7 @@ fn decoder_streams_moonshot_multi_chunk_reasoning_as_thinking() {
     ];
 
     let is_reasoning =
-        is_reasoning_model_for_stream(codewhale_config::ProviderKind::Moonshot, "kimi-k2.6");
+        is_reasoning_model_for_stream(coding_assistant_config::ProviderKind::Moonshot, "kimi-k2.6");
     let mut content_index = 0u32;
     let mut text_started = false;
     let mut thinking_started = false;
@@ -460,12 +460,12 @@ fn modelstudio_streams_reasoning_content_as_thinking() {
     for (provider, base_url, model) in [
         (
             ProviderKind::ModelstudioTokenPlan,
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
             "qwen3.8-max",
         ),
         (
             ProviderKind::ModelstudioCodingPlan,
-            codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_CODING_PLAN_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_CODING_PLAN_BASE_URL,
             "qwen3.7-plus",
         ),
     ] {
@@ -532,7 +532,7 @@ fn modelstudio_streams_reasoning_content_as_thinking() {
     // to Thinking (#6501); a model that sends no reasoning field gets none.
     let style = reasoning_stream_style_for_route(
         ProviderKind::ModelstudioTokenPlan,
-        codewhale_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_MODELSTUDIO_TOKEN_PLAN_BASE_URL,
         "qwen3.8-max-lite-unknown",
         None,
     );
@@ -637,8 +637,8 @@ fn reasoning_style_separate_field_routes_reasoning_to_thinking() {
 fn exact_kimi_code_k3_streams_reasoning_content_as_thinking() {
     let style = reasoning_stream_style_for_route(
         ProviderKind::Moonshot,
-        codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         None,
     );
     assert_eq!(style, ReasoningStreamStyle::SeparateField);
@@ -652,8 +652,8 @@ fn exact_kimi_code_k3_streams_reasoning_content_as_thinking() {
 
     let generic_style = reasoning_stream_style_for_route(
         ProviderKind::Moonshot,
-        codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
-        codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
+        coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL,
+        coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL,
         None,
     );
     assert_eq!(generic_style, ReasoningStreamStyle::SeparateField);
@@ -668,7 +668,7 @@ fn issue_6501_reasoning_field_never_leaks_into_answer_text_on_unlisted_routes() 
     for (provider, base_url, model) in [
         (
             ProviderKind::Xai,
-            codewhale_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
+            coding_assistant_config::descriptors::defaults::DEFAULT_XAI_BASE_URL,
             "grok-4.7",
         ),
         (
@@ -1008,7 +1008,7 @@ fn non_streaming_assigns_unique_fallback_ids_to_parallel_tool_calls_missing_id()
         "parallel tool calls without upstream `id` must get distinct fallback ids; got {ids:?}"
     );
     crate::client::validate_tool_call_ids_for_protocol(
-        codewhale_config::provider::WireFormat::ChatCompletions,
+        coding_assistant_config::provider::WireFormat::ChatCompletions,
         ids.iter().copied(),
     )
     .expect("distinct fallback ids pass whole-response admission");
@@ -1033,7 +1033,7 @@ fn decoder_fallback_id_does_not_collide_with_literal_call_index_id() {
     );
     assert_ne!(ids[0], ids[1]);
     crate::client::validate_tool_call_ids_for_protocol(
-        codewhale_config::provider::WireFormat::ChatCompletions,
+        coding_assistant_config::provider::WireFormat::ChatCompletions,
         ids.iter().copied(),
     )
     .expect("a literal call_1 and a synthesized call_missing_1 are distinct");
@@ -1079,7 +1079,7 @@ fn non_streaming_fallback_id_does_not_collide_with_literal_call_index_id() {
     );
     assert_ne!(ids[0], ids[1]);
     crate::client::validate_tool_call_ids_for_protocol(
-        codewhale_config::provider::WireFormat::ChatCompletions,
+        coding_assistant_config::provider::WireFormat::ChatCompletions,
         ids.iter().copied(),
     )
     .expect("a literal call_1 and a synthesized call_missing_1 are distinct");
@@ -1132,7 +1132,7 @@ fn fallback_identity_matches_non_streaming_with_late_literal_ids() {
     assert_eq!(ids, non_streaming);
     assert_eq!(ids, ["call_missing_0_1", "call_missing_0"]);
     crate::client::validate_tool_call_ids_for_protocol(
-        codewhale_config::provider::WireFormat::ChatCompletions,
+        coding_assistant_config::provider::WireFormat::ChatCompletions,
         ids.iter().copied(),
     )
     .expect("provider and generated ids pass admission");
@@ -1463,7 +1463,7 @@ fn restored_tool_results_obey_the_active_route_budget() {
     let output = "x".repeat(20_000);
     let recovery = format!(
         "{output}\n{}",
-        codewhale_tools::names::SPILLOVER_RECOVERY_HINT
+        coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT
     );
     let request = MessageRequest {
         model: "trinity-mini".into(),
@@ -1939,10 +1939,10 @@ fn deepseek_chat_web_tools_latest_reminder_replay_and_sse_parity() {
         stream: Some(true),
         temperature: None,
         top_p: None,
-        safety_check: Some(codewhale_models::SafetyCheckConfig {
+        safety_check: Some(coding_assistant_models::SafetyCheckConfig {
             level: "high".to_string(),
         }),
-        title: Some(codewhale_models::ConversationTitleConfig { enabled: true }),
+        title: Some(coding_assistant_models::ConversationTitleConfig { enabled: true }),
     };
 
     let wire = build_chat_wire_body(

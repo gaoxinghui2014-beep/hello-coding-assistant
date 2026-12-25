@@ -18,7 +18,7 @@ async fn lowercase_read_returns_a_typed_image_block() {
     assert_eq!(rich.content_blocks.len(), 1);
     assert!(matches!(
         &rich.content_blocks[0],
-        codewhale_tools::ToolResultContentBlock::Image { mime_type, data }
+        coding_assistant_tools::ToolResultContentBlock::Image { mime_type, data }
             if mime_type == "image/png" && !data.is_empty()
     ));
     let budgeted = ReadTool
@@ -707,8 +707,8 @@ fn continuation_request(path: &str, content: &str) -> Value {
 
 #[tokio::test]
 async fn read_continuations_carry_the_snapshot_and_refuse_a_same_size_edit() {
-    let _workshop_guard = codewhale_runtime::active_workshop::active_workshop_test_guard();
-    codewhale_runtime::active_workshop::install_active_workshop(None);
+    let _workshop_guard = coding_assistant_runtime::active_workshop::active_workshop_test_guard();
+    coding_assistant_runtime::active_workshop::install_active_workshop(None);
     let tmp = tempdir().expect("tempdir");
     let source = format!(
         "fn paged() {{\n{}}}\nfn sibling() {{}}\n",

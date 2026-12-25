@@ -6,19 +6,19 @@ async fn host_managed_engine_defers_idle_subagent_completion_to_explicit_turn() 
     let mut custom = HashMap::new();
     custom.insert(
         "custom-a".to_string(),
-        codewhale_runtime::config::ProviderConfig {
+        coding_assistant_runtime::config::ProviderConfig {
             kind: Some("openai-compatible".to_string()),
             base_url: Some("http://127.0.0.1:18181/v1".to_string()),
             model: Some("local-model".to_string()),
             api_key: Some("local-test-key".to_string()),
-            ..codewhale_runtime::config::ProviderConfig::default()
+            ..coding_assistant_runtime::config::ProviderConfig::default()
         },
     );
     let config = {
         let __cw_config_init_0_0 = Some("custom-a".to_string());
-        let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom,
-            ..codewhale_runtime::config::ProvidersConfig::default()
+            ..coding_assistant_runtime::config::ProvidersConfig::default()
         });
         let mut __cw_config_init_0_value: Config = Config::default();
         __cw_config_init_0_value.provider = __cw_config_init_0_0;
@@ -470,7 +470,7 @@ async fn idle_subagent_delivery_releases_claim_when_route_fails_before_recording
 #[test]
 fn subagent_mailbox_keeps_lifecycle_events_reliable() {
     use crate::tools::subagent::MailboxMessage;
-    use codewhale_models::Usage;
+    use coding_assistant_models::Usage;
 
     assert!(subagent_mailbox_message_is_best_effort(
         &MailboxMessage::progress("agent_a", "step 1")
@@ -492,7 +492,7 @@ fn subagent_mailbox_keeps_lifecycle_events_reliable() {
     ));
 
     assert!(!subagent_mailbox_message_is_best_effort(
-        &MailboxMessage::started("agent_a", codewhale_agent_contract::role::FleetRole::Scout)
+        &MailboxMessage::started("agent_a", coding_assistant_agent_contract::role::FleetRole::Scout)
     ));
     assert!(!subagent_mailbox_message_is_best_effort(
         &MailboxMessage::Completed {
@@ -582,8 +582,8 @@ fn subagent_mailbox_samples_best_effort_events_per_agent() {
 #[test]
 fn subagent_mailbox_never_samples_lifecycle_or_usage_events() {
     use crate::tools::subagent::MailboxMessage;
-    use codewhale_agent_contract::role::FleetRole;
-    use codewhale_models::Usage;
+    use coding_assistant_agent_contract::role::FleetRole;
+    use coding_assistant_models::Usage;
 
     let mut last_sent_at = HashMap::new();
     let start = Instant::now();
@@ -761,7 +761,7 @@ fn shell_denial_preserves_task_reads_and_denies_verification_actions() {
 fn shell_denial_covers_every_code_executing_action_or_names_an_exemption() {
     use crate::tools::execution_envelope::{CallClass, classify_call, tool_call_denied};
     use crate::tools::spec::ToolCapability;
-    use codewhale_agent_contract::worker_profile::ShellPolicy;
+    use coding_assistant_agent_contract::worker_profile::ShellPolicy;
 
     const EXEMPT: &[(&str, &str)] = &[
         ("automation/pause", "stops a stored automation from firing"),
@@ -801,9 +801,9 @@ fn shell_denial_covers_every_code_executing_action_or_names_an_exemption() {
     options.web_search_enabled = true;
     options.memory_tool_enabled = true;
     let pool = std::sync::Arc::new(tokio::sync::Mutex::new(crate::mcp::McpPool::new(
-        codewhale_mcp::config::McpConfig::default(),
+        coding_assistant_mcp::config::McpConfig::default(),
     )));
-    let client = CodewhaleClient::new(
+    let client = CodingAssistantClient::new(
         &Config::default().with_legacy_root(Some("test-key".to_string()), None),
     )
     .expect("stub client");
@@ -912,7 +912,7 @@ fn shell_denial_keeps_only_the_bounded_verifier_its_default_gate() {
         ToolVerificationAuthority,
     };
     let tmp = tempdir().expect("tempdir");
-    let rules: Vec<String> = codewhale_agent_contract::role::RAW_SHELL_DENYLIST
+    let rules: Vec<String> = coding_assistant_agent_contract::role::RAW_SHELL_DENYLIST
         .iter()
         .map(|rule| (*rule).to_string())
         .collect();
@@ -1280,7 +1280,7 @@ async fn user_steer_during_parent_answer_still_gets_a_reply_with_healthy_childre
 
     struct SteeredClient {
         mock: Arc<MockLlmClient>,
-        requests: StdMutex<Vec<codewhale_models::MessageRequest>>,
+        requests: StdMutex<Vec<coding_assistant_models::MessageRequest>>,
         calls: AtomicUsize,
         opening: bool,
         first_events: Vec<StreamEvent>,
@@ -1297,13 +1297,13 @@ async fn user_steer_during_parent_answer_still_gets_a_reply_with_healthy_childre
         }
         async fn create_message(
             &self,
-            request: codewhale_models::MessageRequest,
-        ) -> anyhow::Result<codewhale_models::MessageResponse> {
+            request: coding_assistant_models::MessageRequest,
+        ) -> anyhow::Result<coding_assistant_models::MessageResponse> {
             ModelClient::create_message(self.mock.as_ref(), request).await
         }
         async fn create_message_stream(
             &self,
-            request: codewhale_models::MessageRequest,
+            request: coding_assistant_models::MessageRequest,
         ) -> anyhow::Result<crate::llm_client::StreamEventBox> {
             self.requests.lock().unwrap().push(request.clone());
             if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
@@ -1341,7 +1341,7 @@ async fn user_steer_during_parent_answer_still_gets_a_reply_with_healthy_childre
                 canned::message_start("interrupted"),
                 StreamEvent::ContentBlockStart {
                     index: 0,
-                    content_block: codewhale_models::ContentBlockStart::Thinking {
+                    content_block: coding_assistant_models::ContentBlockStart::Thinking {
                         thinking: String::new(),
                     },
                 },
@@ -1482,7 +1482,7 @@ async fn user_steer_during_parent_answer_still_gets_a_reply_with_healthy_childre
 
 /// Compose one assistant turn that proposes `calls` as a single parallel
 /// tool-call batch: `(call_id, tool_name, args_json)` per block, in order.
-fn tool_batch_turn(calls: &[(&str, &str, &str)]) -> Vec<codewhale_models::StreamEvent> {
+fn tool_batch_turn(calls: &[(&str, &str, &str)]) -> Vec<coding_assistant_models::StreamEvent> {
     use crate::llm_client::mock::canned;
 
     let mut events = vec![canned::message_start("mock_tool_batch")];
@@ -1876,7 +1876,7 @@ async fn approval_timeout_is_reported_as_timeout_and_refunds_the_budget() {
     ]));
     let client: crate::core::model_client::SharedModelClient = mock.clone();
     let mut config = Config::default();
-    config.approval = Some(codewhale_runtime::config::ApprovalConfig { timeout_seconds: Some(1), ..Default::default() });
+    config.approval = Some(coding_assistant_runtime::config::ApprovalConfig { timeout_seconds: Some(1), ..Default::default() });
     let mut engine_config = deterministic_engine_config(workspace.path());
     engine_config.exec_policy_engine = ask_rule_engine("echo first");
     engine_config.max_tool_calls = Some(1);

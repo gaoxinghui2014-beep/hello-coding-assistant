@@ -1,4 +1,4 @@
-# Published DeepSeek Harness packages in Codewhale
+# Published DeepSeek Harness packages in Coding Assistant
 
 On the `0.10.5` source build (`6f093967ae3`, macOS arm64, default network
 policy, no model provider calls). Except for the first bullet, these figures
@@ -40,7 +40,7 @@ is still due for requalification before 0.10.5:
   report). Review quality with a real model was not tested.
 
 This page lists the published DeepSeek Harness (DSH) packages we qualified,
-unmodified, in Codewhale. The services and limits behind each row are in
+unmodified, in Coding Assistant. The services and limits behind each row are in
 [DSH plugin compatibility](DSH_PLUGIN_COMPAT.md).
 
 ## How this was tested
@@ -50,11 +50,11 @@ arm64, Node runtime). Two checks ran with zero model-provider calls:
 
 1. **Pinned 33-row Engine lifecycle:** `scripts/dsh-plugin-acceptance/dsh_acceptance.py`
    (`selftest` 15/15 passed; `pins` 33/33 SHA-256 verified) drove every pinned
-   row through `/v1/apps/plugins` on a throwaway `CODEWHALE_HOME` with
+   row through `/v1/apps/plugins` on a throwaway `CODING_ASSISTANT_HOME` with
    `--enable extension_host` and default network policy (no `--allow-provider`).
 2. **Direct plugin-host cold-activate:** each of the 36 SHA-256-pinned
    survey tarballs was extracted without `npm install` and activated directly
-   against `crates/engine/extension-host/dist/codewhale-extension-host.mjs`
+   against `crates/engine/extension-host/dist/coding-assistant-extension-host.mjs`
    with an isolated `data_dir`.
 
 Earlier `0.10.3` npm-approved terminal checks and the scripted local-model turn
@@ -69,7 +69,7 @@ network policy:
 - **activates**: the plugin host logs the plugin as active.
 - **fails: …**: import, review, trust and enable succeed, but the plugin does
   not activate, and the host log names what it is missing.
-- **stops at import review: …**: `codewhale plugins import dsh` refuses
+- **stops at import review: …**: `coding-assistant plugins import dsh` refuses
   before anything is installed.
 
 **Where it belongs** is our reading of the package and its failure:
@@ -77,10 +77,10 @@ network policy:
 - **terminal**: it has a headless part a terminal can host.
 - **desktop or web only**: its main purpose is a web panel or client UI that
   a terminal cannot show. This means the package was designed for a desktop or
-  web host. It does not mean it works in the Codewhale desktop app: none of
+  web host. It does not mean it works in the Coding Assistant desktop app: none of
   these packages was verified there, and the Engine's plugin web server route
   exists but no package's panel has been verified through it in those clients.
-- **refused by policy**: it needs an authority Codewhale keeps in its core,
+- **refused by policy**: it needs an authority Coding Assistant keeps in its core,
   and the policy is named.
 - **needs a host service not built yet**: it needs a service or module the
   plugin host does not provide, named in the row.
@@ -147,13 +147,13 @@ Separately installed copies retain ordinary third-party restrictions.
 | `dsh-plugin-model-proxy` | 0.1.6 | stops at import review: npm network approval (`undici` missing offline). With npm approved (0.10.3): activates and registers nothing | terminal | 0.10.5 build + 0.10.3 npm approved |
 | `@michengai/dsh-btw` | 1.3.7 | passes local Engine lifecycle; cold-activates registering 3 commands and 1 hook (`ctx.tools.guard` blocker cleared; `fork` sub-agent provider still not implemented) | terminal | 0.10.5 build |
 | `@linxin666/dsh-liangshen` | 0.4.16 | passes local Engine lifecycle; cold-activates (`agentPresets` service now provided; registers no tools/commands) | terminal | 0.10.5 build |
-| `@michengai/dsh-automation` | 1.0.22 | passes local Engine lifecycle; direct cold-activate fails on `@deepseek-ai/dsh-user-approval` (`@deepseek-ai/dsh-workspace` blocker cleared) | refused by policy: scheduled runs set approval policy to `never`, and approval authority stays with Codewhale core | 0.10.5 build |
+| `@michengai/dsh-automation` | 1.0.22 | passes local Engine lifecycle; direct cold-activate fails on `@deepseek-ai/dsh-user-approval` (`@deepseek-ai/dsh-workspace` blocker cleared) | refused by policy: scheduled runs set approval policy to `never`, and approval authority stays with Coding Assistant core | 0.10.5 build |
 | `@nanmicoder/dsh-agent-teams` | 0.1.29 | bundled first-party default plugin (enabled by default with off switch; third-party installs keep the `subagents` refusal) | terminal + desktop/web panel | 0.10.5 build |
 | `dsh-context` | 0.83.0 | stops at import review: npm network approval (`zod` missing offline). Pure `deriveEventMessage` export is now provided in `0.10.5` | needs npm approval (`zod`) | 0.10.5 build |
 | `dsh-whale-widget` | 0.4.2 | passes local Engine lifecycle; cold-activates (0 tools/commands; balance widget UI still requires desktop/web client slot) | desktop or web only | 0.10.5 build |
 | `@michengai/dsh-codex-ui` | 2.0.21 | passes local Engine lifecycle; cold-activates (0 tools/commands; UI skin requires desktop/web client slot) | desktop or web only | 0.10.5 build |
 | `@linxin666/dsh-client-ui-skill-explorer` | 0.4.16 | passes local Engine lifecycle; cold-activates (0 tools/commands; web panel requires desktop/web client slot) | desktop or web only | 0.10.5 build |
-| `@linxin666/dsh-client-ui-git-graph` | 0.4.14 | passes local Engine lifecycle; direct cold-activate fails: requires `subprocess` (core-owned) | refused by policy: `subprocess` belongs to Codewhale core | 0.10.5 build |
+| `@linxin666/dsh-client-ui-git-graph` | 0.4.14 | passes local Engine lifecycle; direct cold-activate fails: requires `subprocess` (core-owned) | refused by policy: `subprocess` belongs to Coding Assistant core | 0.10.5 build |
 | `@linxin666/dsh-client-ui-task-board` | 0.4.16 | passes local Engine lifecycle; cold-activates registering **8 tools** and **1 hook** (`ReasoningEffortId` and `typertGateway`/`workspaceRegistry` blockers cleared) | terminal + desktop/web panel | 0.10.5 build |
 | `dsh-image-gen` | 0.11.1 | passes local Engine lifecycle; cold-activates registering **6 tools** (`attachments` blocker cleared) | terminal | 0.10.5 build |
 | `dsh-cost-meter` | 1.9.62 | stops at import review: npm network approval (`acorn` missing offline) | needs npm approval | 0.10.5 build |

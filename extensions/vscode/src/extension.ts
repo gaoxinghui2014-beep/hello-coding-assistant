@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { checkConnection, listSnapshots, type ApiConfig, type ConnectionInfo } from "./api";
 import { ChatView } from "./chat";
 import {
-  openCodeWhaleTerminal,
+  openCodingAssistantTerminal,
   readRuntimeConfig,
   runtimeBaseUrl,
   startRuntimeTerminal,
@@ -12,13 +12,13 @@ import { promptForToken, resolveToken } from "./secrets";
 import { RuntimeStatusView } from "./status";
 
 export function activate(context: vscode.ExtensionContext): void {
-  const output = vscode.window.createOutputChannel("CodeWhale");
+  const output = vscode.window.createOutputChannel("CodingAssistant");
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   const statusView = new RuntimeStatusView();
   const apiConfig = async (): Promise<ApiConfig> => {
     const config = readRuntimeConfig();
     // SecretStorage is the only token source; `resolveToken` treats the
-    // deprecated `codewhale.runtimeToken` setting as a migration source and
+    // deprecated `coding-assistant.runtimeToken` setting as a migration source and
     // ignores a workspace-scoped one outright.
     const token = await resolveToken(context);
     return { baseUrl: runtimeBaseUrl(config), token };
@@ -28,11 +28,11 @@ export function activate(context: vscode.ExtensionContext): void {
   let autoRefreshInFlight = false;
   let lastConnectionKind: ConnectionInfo["kind"] | undefined;
 
-  status.command = "codewhale.checkRuntime";
+  status.command = "coding-assistant.checkRuntime";
   context.subscriptions.push(output, status);
   // The chat lives in the secondary (right) sidebar on hosts that support it,
   // and falls back to the activity bar on older ones. The manifest gates both
-  // containers on `codewhale.noSecondarySidebar`, so this key MUST be set at
+  // containers on `coding-assistant.noSecondarySidebar`, so this key MUST be set at
   // activation — an unset key is falsy, which would hide the activity-bar
   // container AND leave the secondary panel unserved. Threshold matches the
   // shipping Codex extension, which gates at runtime rather than via engines.
@@ -42,7 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const supportsSecondarySidebar = vsMajor > 1 || (vsMajor === 1 && vsMinor >= 106);
   void vscode.commands.executeCommand(
     "setContext",
-    "codewhale.noSecondarySidebar",
+    "coding-assistant.noSecondarySidebar",
     !supportsSecondarySidebar,
   );
 
@@ -66,7 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const config = readRuntimeConfig();
     const baseUrl = runtimeBaseUrl(config);
     if (showSpinner) {
-      updateStatus("$(sync~spin) CodeWhale", "Checking CodeWhale runtime...");
+      updateStatus("$(sync~spin) Coding Assistant", "Checking Coding Assistant runtime...");
     }
 
     let connection: ConnectionInfo;
@@ -87,20 +87,20 @@ export function activate(context: vscode.ExtensionContext): void {
 
     switch (connection.kind) {
       case "connected":
-        updateStatus("$(check) CodeWhale", state.detail);
+        updateStatus("$(check) Coding Assistant", state.detail);
         await chatView.refreshThreads();
         if (becameConnected) {
           await chatView.resyncAfterConnection();
         }
         break;
       case "auth-required":
-        updateStatus("$(lock) CodeWhale", state.detail);
+        updateStatus("$(lock) Coding Assistant", state.detail);
         statusView.updateThreads([], "Runtime token is required before threads can load.");
         statusView.updateSnapshots([], "Runtime token is required before restore points can load.");
         break;
       case "offline":
       case "error":
-        updateStatus("$(warning) CodeWhale", state.detail);
+        updateStatus("$(warning) Coding Assistant", state.detail);
         statusView.updateThreads([], "Connect to the runtime to load recent threads.");
         statusView.updateSnapshots([], "Connect to the runtime to load restore points.");
         break;
@@ -140,7 +140,7 @@ export function activate(context: vscode.ExtensionContext): void {
     output.appendLine(`Runtime auto-refresh scheduled every ${intervalSeconds}s.`);
   };
 
-  updateStatus("$(terminal) CodeWhale", "Check CodeWhale runtime");
+  updateStatus("$(terminal) Coding Assistant", "Check Coding Assistant runtime");
   scheduleAutoRefresh();
   context.subscriptions.push(
     new vscode.Disposable(() => {
@@ -150,10 +150,10 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (
-        event.affectsConfiguration("codewhale.agentViewRefreshIntervalSeconds") ||
-        event.affectsConfiguration("codewhale.runtimeHost") ||
-        event.affectsConfiguration("codewhale.runtimePort") ||
-        event.affectsConfiguration("codewhale.runtimeToken")
+        event.affectsConfiguration("coding-assistant.agentViewRefreshIntervalSeconds") ||
+        event.affectsConfiguration("coding-assistant.runtimeHost") ||
+        event.affectsConfiguration("coding-assistant.runtimePort") ||
+        event.affectsConfiguration("coding-assistant.runtimeToken")
       ) {
         lastConnectionKind = undefined;
         scheduleAutoRefresh();
@@ -163,11 +163,11 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("codewhale.openTerminal", () => {
-      openCodeWhaleTerminal(readRuntimeConfig());
-      output.appendLine(`Opened CodeWhale terminal using ${readRuntimeConfig().commandPath}.`);
+    vscode.commands.registerCommand("coding-assistant.openTerminal", () => {
+      openCodingAssistantTerminal(readRuntimeConfig());
+      output.appendLine(`Opened Coding Assistant terminal using ${readRuntimeConfig().commandPath}.`);
     }),
-    vscode.commands.registerCommand("codewhale.startRuntime", async () => {
+    vscode.commands.registerCommand("coding-assistant.startRuntime", async () => {
       const config = readRuntimeConfig();
       const baseUrl = runtimeBaseUrl(config);
       const token = await resolveToken(context);
@@ -189,17 +189,17 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       startRuntimeTerminal(config, token);
-      updateStatus("$(sync~spin) CodeWhale", `Runtime terminal started for ${baseUrl}`);
-      output.appendLine(`Started CodeWhale runtime terminal at ${baseUrl}.`);
-      void vscode.window.showInformationMessage(`CodeWhale runtime starting at ${baseUrl}`);
+      updateStatus("$(sync~spin) Coding Assistant", `Runtime terminal started for ${baseUrl}`);
+      output.appendLine(`Started Coding Assistant runtime terminal at ${baseUrl}.`);
+      void vscode.window.showInformationMessage(`Coding Assistant runtime starting at ${baseUrl}`);
     }),
-    vscode.commands.registerCommand("codewhale.checkRuntime", async () => {
+    vscode.commands.registerCommand("coding-assistant.checkRuntime", async () => {
       return await checkAndRefreshRuntime(true, true);
     }),
-    vscode.commands.registerCommand("codewhale.refreshAgentView", async () => {
+    vscode.commands.registerCommand("coding-assistant.refreshAgentView", async () => {
       await chatView.refreshThreads();
     }),
-    vscode.commands.registerCommand("codewhale.refreshSnapshots", async () => {
+    vscode.commands.registerCommand("coding-assistant.refreshSnapshots", async () => {
       try {
         const snapshots = await listSnapshots(await apiConfig());
         statusView.updateSnapshots(snapshots, "Showing recent restore points.");
@@ -210,19 +210,19 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.window.showWarningMessage(detail);
       }
     }),
-    vscode.commands.registerCommand("codewhale.openRuntimeDocs", () => {
+    vscode.commands.registerCommand("coding-assistant.openRuntimeDocs", () => {
       void vscode.env.openExternal(
-        vscode.Uri.parse("https://github.com/codewhale-hq/Codewhale/blob/main/docs/RUNTIME_API.md"),
+        vscode.Uri.parse("https://github.com/coding-assistant-hq/CodingAssistant/blob/main/docs/RUNTIME_API.md"),
       );
     }),
-    vscode.commands.registerCommand("codewhale.ask", async () => {
+    vscode.commands.registerCommand("coding-assistant.ask", async () => {
       await chatView.askWithSelection();
     }),
-    vscode.commands.registerCommand("codewhale.newChat", async () => {
+    vscode.commands.registerCommand("coding-assistant.newChat", async () => {
       await chatView.reveal();
       await chatView.newThread();
     }),
-    vscode.commands.registerCommand("codewhale.setRuntimeToken", async () => {
+    vscode.commands.registerCommand("coding-assistant.setRuntimeToken", async () => {
       const token = await promptForToken(context);
       if (token !== undefined) {
         await checkAndRefreshRuntime(true, true);
@@ -230,7 +230,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
   );
 
-  void vscode.commands.executeCommand("codewhale.checkRuntime");
+  void vscode.commands.executeCommand("coding-assistant.checkRuntime");
 }
 
 export function deactivate(): void {

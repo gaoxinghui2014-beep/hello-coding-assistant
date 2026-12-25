@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use codewhale_config::OwnerRef;
+use coding_assistant_config::OwnerRef;
 use serde_json::{Value, json};
 use tokio::io::BufReader;
 use tokio::sync::{Mutex as AsyncMutex, mpsc};
@@ -21,7 +21,7 @@ use super::{ExtensionHostManager, ManagerShared};
 use crate::core::engine::HumanDecision;
 use crate::mcp::process_broker::BrokerSession;
 use crate::mcp::{MAX_MCP_RESPONSE_BYTES, McpPool};
-use codewhale_mcp::config::McpServerConfig;
+use coding_assistant_mcp::config::McpServerConfig;
 
 const MAX_SESSIONS: usize = 64;
 const MAX_PENDING: usize = 256;
@@ -60,7 +60,7 @@ struct Session {
     host_generation: u64,
     name: String,
     config: McpServerConfig,
-    auth_context: Arc<dyn codewhale_runtime::credentials::AuthContext>,
+    auth_context: Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     cancel: CancellationToken,
     broker: AsyncMutex<Option<BrokerSession>>,
     frames: AsyncMutex<mpsc::Receiver<Value>>,
@@ -80,7 +80,7 @@ struct Session {
 fn modern_metadata() -> Value {
     json!({
         "io.modelcontextprotocol/protocolVersion": crate::mcp::MCP_MODERN_PROTOCOL_VERSION,
-        "io.modelcontextprotocol/clientInfo": {"name": "codewhale-tui", "version": env!("CARGO_PKG_VERSION")},
+        "io.modelcontextprotocol/clientInfo": {"name": "coding-assistant-tui", "version": env!("CARGO_PKG_VERSION")},
         "io.modelcontextprotocol/clientCapabilities": {}
     })
 }
@@ -773,7 +773,7 @@ impl SdkTransport {
         cancel: CancellationToken,
         timeout: Duration,
         client: Option<crate::mcp::http_client::McpHttpClient>,
-        auth_context: Arc<dyn codewhale_runtime::credentials::AuthContext>,
+        auth_context: Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     ) -> Result<Self> {
         if (config.url.is_some() != client.is_some())
             || (config.url.is_none() && config.command.is_none())

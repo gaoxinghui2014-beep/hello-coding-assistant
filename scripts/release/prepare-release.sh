@@ -4,8 +4,8 @@
 # Usage: ./scripts/release/prepare-release.sh <new-version>
 #
 # Touches: Cargo.toml (workspace version), crates/*/Cargo.toml (internal
-# codewhale-* dependency pins), npm/codewhale/package.json (version +
-# codewhaleBinaryVersion), npm/runtime-sdk/package.json, the VS Code extension
+# coding-assistant-* dependency pins), npm/coding-assistant/package.json (version +
+# CodingAssistantBinaryVersion), npm/runtime-sdk/package.json, the VS Code extension
 # package and lock, the root npm lock workspace records, README.md and
 # docs/i18n/README*.md install-tag examples when present, the public fact matrix's
 # source-candidate version, Cargo.lock, crates/tui/CHANGELOG.md (via
@@ -48,11 +48,11 @@ transaction_missing="${transaction_dir}/missing"
 transaction_paths=(
   Cargo.toml
   Cargo.lock
-  vendor/codewhale-ratatui/Cargo.toml
-  vendor/codewhale-ratatui/Cargo.lock
+  vendor/coding-assistant-ratatui/Cargo.toml
+  vendor/coding-assistant-ratatui/Cargo.lock
   pet/tui/Cargo.lock
   package-lock.json
-  npm/codewhale/package.json
+  npm/coding-assistant/package.json
   npm/runtime-sdk/package.json
   extensions/vscode/package.json
   extensions/vscode/package-lock.json
@@ -168,16 +168,16 @@ for readme in readmes:
 # 1) Workspace version.
 bump("Cargo.toml", rf'^version = "{old_re}"$', f'version = "{new}"', 1)
 
-# 2) Internal codewhale-* dependency pins in every crate manifest.
+# 2) Internal coding-assistant-* dependency pins in every crate manifest.
 total = 0
 manifests = list(pathlib.Path("crates").glob("*/Cargo.toml"))
-kit_manifest = pathlib.Path("vendor/codewhale-ratatui/Cargo.toml")
+kit_manifest = pathlib.Path("vendor/coding-assistant-ratatui/Cargo.toml")
 if kit_manifest.is_file():
     manifests.append(kit_manifest)
 for manifest in sorted(manifests):
     text = manifest.read_text()
     out, n = re.subn(
-        rf'(codewhale-[a-z0-9-]+\s*=\s*\{{[^}}]*version = "){old_re}(")',
+        rf'(coding-assistant-[a-z0-9-]+\s*=\s*\{{[^}}]*version = "){old_re}(")',
         rf"\g<1>{new}\g<2>",
         text,
     )
@@ -193,7 +193,7 @@ if "-" in old or "-" in new:
     for manifest in sorted(pathlib.Path("tests").glob("*/Cargo.toml")):
         text = manifest.read_text()
         out, n = re.subn(
-            r'(codewhale-[a-z0-9-]+\s*=\s*\{[^}]*version = ")[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(")',
+            r'(coding-assistant-[a-z0-9-]+\s*=\s*\{[^}]*version = ")[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(")',
             rf"\g<1>{new}\g<3>",
             text,
         )
@@ -204,19 +204,19 @@ if "-" in old or "-" in new:
     if normalized == 0:
         sys.exit("error: no test-harness internal pins were normalized — wrong workspace layout?")
 
-for lock_path in (pathlib.Path("vendor/codewhale-ratatui/Cargo.lock"), pathlib.Path("pet/tui/Cargo.lock")):
+for lock_path in (pathlib.Path("vendor/coding-assistant-ratatui/Cargo.lock"), pathlib.Path("pet/tui/Cargo.lock")):
     if not lock_path.is_file():
         continue
     text = lock_path.read_text()
-    out, count = re.subn(rf'(name = "codewhale-protocol"\nversion = "){old_re}("\n)', rf"\g<1>{new}\g<2>", text)
+    out, count = re.subn(rf'(name = "coding-assistant-protocol"\nversion = "){old_re}("\n)', rf"\g<1>{new}\g<2>", text)
     if count:
         lock_path.write_text(out)
         print(f"  {lock_path}: {count} Protocol record(s)")
 
 # 3) npm wrapper.
 bump(
-    "npm/codewhale/package.json",
-    rf'("(?:version|codewhaleBinaryVersion)": "){old_re}(")',
+    "npm/coding-assistant/package.json",
+    rf'("(?:version|CodingAssistantBinaryVersion)": "){old_re}(")',
     rf"\g<1>{new}\g<2>",
     2,
 )
@@ -254,14 +254,14 @@ version_doc_files = [*readmes, "docs/INSTALL.md"]
 for doc in version_doc_files:
     p = pathlib.Path(doc)
     text = p.read_text()
-    versions = sorted(set(re.findall(r"codewhale --version\s+#\s*([0-9]+\.[0-9]+\.[0-9]+)\b", text)))
+    versions = sorted(set(re.findall(r"coding-assistant --version\s+#\s*([0-9]+\.[0-9]+\.[0-9]+)\b", text)))
     stale = [version for version in versions if version != old]
     if stale:
         sys.exit(
             f"error: {doc} has version-comment value(s) {', '.join(stale)}; expected {old}"
         )
     out, n = re.subn(
-        rf"(codewhale --version\s+#\s*){old_re}\b", rf"\g<1>{new}", text
+        rf"(coding-assistant --version\s+#\s*){old_re}\b", rf"\g<1>{new}", text
     )
     if n:
         p.write_text(out)
@@ -305,14 +305,14 @@ if pointer_hits or candidate_hits:
 lock = pathlib.Path("package-lock.json")
 lock_text = lock.read_text()
 lock_out, wrapper_lock_hits = re.subn(
-    rf'("npm/codewhale"\s*:\s*\{{[\s\S]*?"version"\s*:\s*"){old_re}(")',
+    rf'("npm/coding-assistant"\s*:\s*\{{[\s\S]*?"version"\s*:\s*"){old_re}(")',
     rf"\g<1>{new}\g<2>",
     lock_text,
     count=1,
 )
 if wrapper_lock_hits != 1:
     sys.exit(
-        "error: expected package-lock.json packages['npm/codewhale'].version "
+        "error: expected package-lock.json packages['npm/coding-assistant'].version "
         f"to be {old}; made {wrapper_lock_hits} replacement(s)"
     )
 lock_out, sdk_lock_hits = re.subn(
@@ -386,11 +386,11 @@ if facts_hits != 1:
     sys.exit("error: failed to update sourceCandidate.version exactly once")
 # The trust matrix states the telemetry posture in prose that names the source
 # candidate, and web/lib/public-surface-contract.test.ts asserts the two agree
-# (`Codewhale ${matrix.sourceCandidate.version} counts anonymous usage by
+# (`Coding Assistant ${matrix.sourceCandidate.version} counts anonymous usage by
 # default`). Bumping the field without the sentence reddens Web Frontend on the
 # next push, which is how it broke at 0.9.14.
 facts_out, telemetry_hits = re.subn(
-    rf"(Codewhale ){old_re}( counts anonymous usage by default)",
+    rf"(Coding Assistant ){old_re}( counts anonymous usage by default)",
     rf"\g<1>{new}\g<2>",
     facts_out,
 )
@@ -422,7 +422,7 @@ status_fixture = pathlib.Path(
 )
 if status_fixture.exists():
     text = status_fixture.read_text()
-    out, n = re.subn(rf"\b(codewhale\s+){old_re}\b", rf"\g<1>{new}", text, count=1)
+    out, n = re.subn(rf"\b(coding-assistant\s+){old_re}\b", rf"\g<1>{new}", text, count=1)
     if n != 1:
         sys.exit(
             f"error: expected the {status_fixture} header to carry {old}, "

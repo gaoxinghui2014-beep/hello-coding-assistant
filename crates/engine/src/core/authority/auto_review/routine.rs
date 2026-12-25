@@ -1,7 +1,7 @@
 use super::option_values::copied_entries;
 use crate::core::authority::resolve_deepest_existing;
 use crate::tools::spec::normalize_path;
-use codewhale_execpolicy::command_safety::{
+use coding_assistant_execpolicy::command_safety::{
     FloorCommand, SafetyLevel, analyze_command, floor_command, platform_command_words,
     windows_words_stay_local,
 };
@@ -812,7 +812,7 @@ pub(super) fn shell_params_are_routine_runner(params: &Value, workspace: Option<
         return false;
     };
 
-    let expansion = codewhale_execpolicy::shell_expand::expand_command(command);
+    let expansion = coding_assistant_execpolicy::shell_expand::expand_command(command);
     if expansion.dynamic
         || expansion.nested
         || expansion.arguments_dynamic
@@ -880,7 +880,7 @@ pub(super) fn shell_params_are_routine(
     let Some(command) = super::shell_command_param(params) else {
         return false;
     };
-    if !codewhale_sandbox::shell_dispatcher::global_dispatcher()
+    if !coding_assistant_sandbox::shell_dispatcher::global_dispatcher()
         .kind()
         .splits_as_judged(command)
         || command_discards_work(command)
@@ -908,7 +908,7 @@ pub(super) fn shell_params_are_routine(
 
     // The segments below are trimmed; the shell keeps unusual spaces as text.
     let trimmed_differently = command.split(['\n', ';', '&', '|']).any(|segment| {
-        segment.trim() != codewhale_execpolicy::command_safety::trim_shell_blanks(segment)
+        segment.trim() != coding_assistant_execpolicy::command_safety::trim_shell_blanks(segment)
     });
     !trimmed_differently
         && segments_are_on_the_floor(
@@ -1176,13 +1176,13 @@ fn argv_readings(segment: &str) -> Vec<Vec<String>> {
                 .collect(),
         );
     }
-    let expansion = codewhale_execpolicy::shell_expand::expand_command(segment);
+    let expansion = coding_assistant_execpolicy::shell_expand::expand_command(segment);
     out.extend(expansion.words);
     out
 }
 
 pub(super) fn command_discards_work(command: &str) -> bool {
-    let expansion = codewhale_execpolicy::shell_expand::expand_command(command);
+    let expansion = coding_assistant_execpolicy::shell_expand::expand_command(command);
     if expansion.words.iter().any(|words| {
         words
             .split(|word| matches!(word.as_str(), ";" | "&" | "&&" | "|" | "||"))
@@ -1218,7 +1218,7 @@ pub(super) fn command_discards_work(command: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::{AutoReviewAction, AutoReviewContext, AutoReviewPolicy, RunOrigin};
-    use codewhale_execpolicy::ApprovalMode;
+    use coding_assistant_execpolicy::ApprovalMode;
     use serde_json::{Value, json};
 
     fn decide(params: &Value, workspace: &std::path::Path, mode: ApprovalMode) -> AutoReviewAction {
@@ -1256,7 +1256,7 @@ mod tests {
             "go test ./... -run TestX -count=1",
             "go build ./...",
             "go vet ./...",
-            "cargo test -p codewhale-engine -- --nocapture",
+            "cargo test -p coding-assistant-engine -- --nocapture",
             "cargo check --workspace --locked",
             "cargo build --release",
             "cargo clippy --workspace --all-targets -- -D warnings",

@@ -5,7 +5,7 @@
   "description": "Test fixture: slash commands that answer, submit a prompt, fail, and wait.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

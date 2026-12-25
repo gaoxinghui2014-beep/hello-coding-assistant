@@ -7,16 +7,16 @@ integration tests live in its own `tests/` directory; the repository-root
 ## Harness consolidation (build-time lane #5247)
 
 `crates/tui/tests/` used to ship 26 root-level `*.rs` binaries, each linking
-the full `codewhale-tui` graph plus `cucumber`/`wiremock`/`rio-vt`. That was
-~26 large link jobs per `cargo test -p codewhale-tui` and a major share of the
+the full `coding-assistant-tui` graph plus `cucumber`/`wiremock`/`rio-vt`. That was
+~26 large link jobs per `cargo test -p coding-assistant-tui` and a major share of the
 30-minute suite in #4991.
 
 Since #5247 the remaining files are consolidated into **3 directory harnesses** (plus
-the `codewhale-tui` bin unit tests):
+the `coding-assistant-tui` bin unit tests):
 
 | harness | binary | what lives there | why it stays separate |
 |---|---|---|---|
-| `tests/integration/main.rs` | `integration` | Process-level suites listed in [the harness](integration/main.rs) | The suites share fixtures and link the TUI once. Product prefix-cache tests live in [codewhale-core](../../core/src/prefix_cache.rs). |
+| `tests/integration/main.rs` | `integration` | Process-level suites listed in [the harness](integration/main.rs) | The suites share fixtures and link the TUI once. Product prefix-cache tests live in [coding-assistant-core](../../core/src/prefix_cache.rs). |
 | `tests/cucumber/main.rs` | `cucumber` | 6 Gherkin runners: `core_session_command_extraction`, `directory_listing_acceptance`, `epic_acceptance_harness`, `eval_smoke_acceptance`, `plugin_e2e_acceptance`, `tool_lifecycle_acceptance` | Each defines a distinct `cucumber::World`; steps are registered per-World via inventory, so merging is safe and cuts 6 `cucumber` link jobs to 1. `plugin_e2e`’s PTY part is `#[cfg(all(unix, feature="long-running-tests"))]` and stays dormant in the default run. |
 | `tests/config_stay/main.rs` | `config_stay` | The config stay tests (`config_stay_tests`) | These tests mutate process environment variables under `lock_test_env`; running them in their own binary keeps them out of the shared `integration` process, where suites that spawn child processes or read the environment without that lock would race them. |
 The former `tests/pty` harness was removed. It accumulated full-screen copy,
@@ -31,10 +31,10 @@ the actual binary in the terminal being changed.
 Filtering still works via the module path:
 
 ```sh
-cargo test -p codewhale-tui --tests -- --list | grep adaptive_evidence
-cargo test -p codewhale-tui --test integration adaptive_evidence_acceptance -- --nocapture
-cargo test -p codewhale-tui --test cucumber tool_lifecycle -- --nocapture
-cargo test -p codewhale-tui --test config_stay config_stay_tests -- --nocapture
+cargo test -p coding-assistant-tui --tests -- --list | grep adaptive_evidence
+cargo test -p coding-assistant-tui --test integration adaptive_evidence_acceptance -- --nocapture
+cargo test -p coding-assistant-tui --test cucumber tool_lifecycle -- --nocapture
+cargo test -p coding-assistant-tui --test config_stay config_stay_tests -- --nocapture
 ```
 
 The shared helpers in `crates/tui/tests/support/` (`qa_harness`, `llm_client`) and fixtures in `crates/tui/tests/fixtures/` are untouched — harnesses reach them via `../support`.
@@ -101,7 +101,7 @@ feed the mock in CI.
 Quick example:
 
 ```bash
-cargo run --bin codewhale -- eval --record crates/tui/tests/fixtures
+cargo run --bin coding-assistant -- eval --record crates/tui/tests/fixtures
 cat crates/tui/tests/fixtures/offline-tool-loop.jsonl | jq .
 ```
 
@@ -110,17 +110,17 @@ so unusual scenario strings stay portable across platforms.
 
 ## Canonical executable
 
-The Engine crate is a library; its acceptance suites launch `codewhale` from
-`codewhale-cli`. Build it before direct acceptance invocations:
+The Engine crate is a library; its acceptance suites launch `coding-assistant` from
+`coding-assistant-cli`. Build it before direct acceptance invocations:
 
 ```sh
-cargo build -p codewhale-cli --bin codewhale --locked
-cargo test -p codewhale-tui --test integration --locked
+cargo build -p coding-assistant-cli --bin coding-assistant --locked
+cargo test -p coding-assistant-tui --test integration --locked
 ```
 
 `scripts/dev-test.sh tui-integration` and `tui-cucumber` perform that build using
 the same cache and hermetic test boundary. Both harnesses use one resolver:
-`QA_TUI_BIN` selects an explicit QA binary, otherwise `CARGO_BIN_EXE_codewhale`
+`QA_TUI_BIN` selects an explicit QA binary, otherwise `CARGO_BIN_EXE_coding-assistant`
 or the canonical executable beside the test harness is required. A stale
-`codewhale-tui` executable is never an implicit fallback. Release aliases remain
+`coding-assistant-tui` executable is never an implicit fallback. Release aliases remain
 byte-identical copies of the canonical program.

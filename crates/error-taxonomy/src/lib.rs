@@ -1,7 +1,7 @@
 //! Shared error taxonomy across client, tools, runtime, and UI.
 use std::fmt;
 
-use codewhale_tools::ToolError;
+use coding_assistant_tools::ToolError;
 
 /// Broad category for typed error handling and policy decisions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -188,7 +188,7 @@ impl ErrorEnvelope {
         )
     }
 
-    /// A stop Codewhale applied to itself (step ceiling, per-turn wall clock).
+    /// A stop Coding Assistant applied to itself (step ceiling, per-turn wall clock).
     /// The turn failed, so the card is an error, but the session stays usable:
     /// sending another message continues, so it is `recoverable` and does not
     /// flip the session offline (#6843).
@@ -272,7 +272,7 @@ pub fn classify_error_message(message: &str) -> ErrorCategory {
     if is_unreadable_error_text(&lower) || lower.contains("unreadable error") {
         return ErrorCategory::Parse;
     }
-    // Codewhale's own ceilings (step count, per-turn wall clock) and any
+    // Coding Assistant's own ceilings (step count, per-turn wall clock) and any
     // provider text that names an exhausted budget.
     if lower.contains("maximum model steps")
         || lower.contains("step budget exhausted")
@@ -290,7 +290,7 @@ pub fn classify_error_message(message: &str) -> ErrorCategory {
         || lower.contains("prompt is too long")
         || (lower.contains("requested") && lower.contains("tokens") && lower.contains("maximum"))
         || lower.contains("context window")
-        // Codewhale's own overflow stop: the request no longer fits the
+        // Coding Assistant's own overflow stop: the request no longer fits the
         // route's context budget and automatic recovery gave up.
         || lower.contains("context budget")
         // A turn that ended on a terminal stop reason with nothing usable is

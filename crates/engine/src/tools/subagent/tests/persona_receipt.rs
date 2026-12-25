@@ -2,14 +2,14 @@
 use super::*;
 use crate::extension_host::TestManagerGuard;
 use crate::extension_host::test_support::{FixturePlugins, node_for_tests};
-use codewhale_config::EntryRef;
-use codewhale_plugins::activation::{PluginActivationCapability, TestPolicyGuard};
-use codewhale_plugins::composition_scope::NativePresetRef;
+use coding_assistant_config::EntryRef;
+use coding_assistant_plugins::activation::{PluginActivationCapability, TestPolicyGuard};
+use coding_assistant_plugins::composition_scope::NativePresetRef;
 
 #[cfg(any(test, feature = "test-support"))]
 fn preset(fixture: &FixturePlugins, tag: &str) -> NativePresetRef {
     let plugins = fixture.registry();
-    let (sources, problems) = codewhale_plugins::runtime::active_component_sources(
+    let (sources, problems) = coding_assistant_plugins::runtime::active_component_sources(
         &plugins,
         PluginActivationCapability::Native,
     );
@@ -23,7 +23,7 @@ fn preset(fixture: &FixturePlugins, tag: &str) -> NativePresetRef {
         content_hash: source.authority.content_hash,
         entry: EntryRef {
             path: source.path.to_string_lossy().into(),
-            sha256: codewhale_runtime::hashing::sha256_hex(std::fs::read(source.path).unwrap()),
+            sha256: coding_assistant_runtime::hashing::sha256_hex(std::fs::read(source.path).unwrap()),
         },
     }
 }
@@ -65,10 +65,10 @@ replacements = ["BackupRoute/fixture-backup-model"]
 "#,
     )
     .await;
-    let mut config = codewhale_plugins::providers::load_config(Some(config_path), None).unwrap();
+    let mut config = coding_assistant_plugins::providers::load_config(Some(config_path), None).unwrap();
     config.set_feature("extension_host", true).unwrap();
     let mut runtime = stub_runtime().with_api_config(config.clone());
-    runtime.client = CodewhaleClient::new(&config).unwrap();
+    runtime.client = CodingAssistantClient::new(&config).unwrap();
     runtime.context = ToolContext::new(fixture.workspace())
         .with_features(config.features())
         .with_plugin_registry(parent.plugin_view());
@@ -182,7 +182,7 @@ replacements = ["BackupRoute/fixture-backup-model"]
                 crate::runtime_handoff::is_internal_runtime_handoff(message)
                     && message.content.iter().any(|block| {
                         matches!(block, ContentBlock::Text { text, .. }
-                            if text.contains("<codewhale:subagent.done>"))
+                            if text.contains("<coding-assistant:subagent.done>"))
                     })
             }),
             "a persona child's checkpoint must not consume its root parent's sibling completions"

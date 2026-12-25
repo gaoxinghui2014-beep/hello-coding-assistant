@@ -1,10 +1,10 @@
 //! `/workspace` command.
 
-use codewhale_command_contract::facets::{CommandPresentationContext, CommandWorkspaceContext};
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
-use codewhale_command_contract::navigation::WorkspaceTarget;
-use codewhale_command_contract::outcome::{
+use coding_assistant_command_contract::facets::{CommandPresentationContext, CommandWorkspaceContext};
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::navigation::WorkspaceTarget;
+use coding_assistant_command_contract::outcome::{
     CoreNavigationAction as Action, CoreNavigationCommandResult as CommandResult,
 };
 use std::path::PathBuf;

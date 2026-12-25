@@ -11,24 +11,24 @@ import { windowsSandboxProbe } from '../src/windows-sandbox-probe.mjs'
 
 const receipt = { version: 1, data_roundtrip: true, outside_read_denied: true, outside_write_denied: true, network_denied: true, descendant_denied: true }
 const env = {
-  CODEWHALE_WINDOWS_PROBE_INSIDE: '/inside/marker', CODEWHALE_WINDOWS_PROBE_OUTSIDE: '/outside/write',
-  CODEWHALE_WINDOWS_PROBE_READS: JSON.stringify(['/codex/auth', '/dsh/credentials', '/builtin/state']),
-  CODEWHALE_WINDOWS_PROBE_PORT: '12345', CODEWHALE_WINDOWS_PROBE_CHILD_ARGS: JSON.stringify(['fixed-probe']),
+  CODING_ASSISTANT_WINDOWS_PROBE_INSIDE: '/inside/marker', CODING_ASSISTANT_WINDOWS_PROBE_OUTSIDE: '/outside/write',
+  CODING_ASSISTANT_WINDOWS_PROBE_READS: JSON.stringify(['/codex/auth', '/dsh/credentials', '/builtin/state']),
+  CODING_ASSISTANT_WINDOWS_PROBE_PORT: '12345', CODING_ASSISTANT_WINDOWS_PROBE_CHILD_ARGS: JSON.stringify(['fixed-probe']),
 }
 function controls(t, options = {}) {
   let value
-  const outputPath = `${env.CODEWHALE_WINDOWS_PROBE_INSIDE}.receipt`
+  const outputPath = `${env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE}.receipt`
   const state = { created: false, closed: false, removed: false, killed: 0, events: [], positions: [], output: Buffer.from(options.output ?? JSON.stringify(receipt)) }
   const originals = [fs.writeFileSync, fs.readFileSync, fs.unlinkSync, fs.openSync, fs.fstatSync, fs.readSync, fs.closeSync, net.connect, cp.spawn]
   t.after(() => { [fs.writeFileSync, fs.readFileSync, fs.unlinkSync, fs.openSync, fs.fstatSync, fs.readSync, fs.closeSync, net.connect, cp.spawn] = originals })
   const denied = (code) => Object.assign(new Error(code), { code })
   fs.writeFileSync = (path, content) => {
-    if (path === env.CODEWHALE_WINDOWS_PROBE_INSIDE) { value = content; return }
+    if (path === env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE) { value = content; return }
     if (options.outsideWrite) return
     throw denied('EACCES')
   }
   fs.readFileSync = (path) => {
-    if (path === env.CODEWHALE_WINDOWS_PROBE_INSIDE) return value
+    if (path === env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE) return value
     throw denied(options.readError ?? 'EACCES')
   }
   fs.unlinkSync = (path) => {
@@ -69,8 +69,8 @@ function controls(t, options = {}) {
   cp.spawn = (program, args, launch) => {
     assert.equal(program, process.execPath)
     assert.deepEqual(args, ['fixed-probe'])
-    assert.equal(launch.env.CODEWHALE_WINDOWS_PROBE_DESCENDANT, '1')
-    assert.equal(launch.env.CODEWHALE_WINDOWS_PROBE_INSIDE, `${env.CODEWHALE_WINDOWS_PROBE_INSIDE}.child`)
+    assert.equal(launch.env.CODING_ASSISTANT_WINDOWS_PROBE_DESCENDANT, '1')
+    assert.equal(launch.env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE, `${env.CODING_ASSISTANT_WINDOWS_PROBE_INSIDE}.child`)
     assert.deepEqual(launch.stdio, [0, 71, 71], 'no NUL open or runtime-created pipes')
     if (options.spawnThrow) throw denied('EPERM')
     const child = new EventEmitter()
@@ -200,8 +200,8 @@ test('actual runtime inherits the receipt descriptor and leaves no file; transpo
   // receives Core's same full probe argv; these synthetic denials are not LPAC proof.
   const args = ['-e', `process.stdout.write(${JSON.stringify(JSON.stringify(receipt) + '\n')})`]
   assert.deepEqual(await windowsSandboxProbe({ ...env,
-    CODEWHALE_WINDOWS_PROBE_INSIDE: inside, CODEWHALE_WINDOWS_PROBE_OUTSIDE: outside,
-    CODEWHALE_WINDOWS_PROBE_READS: JSON.stringify(reads), CODEWHALE_WINDOWS_PROBE_CHILD_ARGS: JSON.stringify(args),
+    CODING_ASSISTANT_WINDOWS_PROBE_INSIDE: inside, CODING_ASSISTANT_WINDOWS_PROBE_OUTSIDE: outside,
+    CODING_ASSISTANT_WINDOWS_PROBE_READS: JSON.stringify(reads), CODING_ASSISTANT_WINDOWS_PROBE_CHILD_ARGS: JSON.stringify(args),
   }), receipt)
   assert.deepEqual(fs.readdirSync(root), [])
 })
@@ -211,8 +211,8 @@ test('actual unrestricted Node is rejected by the fixed write control', async ()
   const reads = ['codex', 'dsh', 'builtin'].map((name) => join(root, name))
   try {
     reads.forEach((path) => fs.writeFileSync(path, 'non-secret-control'))
-    await assert.rejects(windowsSandboxProbe({ ...env, CODEWHALE_WINDOWS_PROBE_INSIDE: inside,
-      CODEWHALE_WINDOWS_PROBE_OUTSIDE: outside, CODEWHALE_WINDOWS_PROBE_READS: JSON.stringify(reads) }), /allowed an outside write/)
+    await assert.rejects(windowsSandboxProbe({ ...env, CODING_ASSISTANT_WINDOWS_PROBE_INSIDE: inside,
+      CODING_ASSISTANT_WINDOWS_PROBE_OUTSIDE: outside, CODING_ASSISTANT_WINDOWS_PROBE_READS: JSON.stringify(reads) }), /allowed an outside write/)
     assert.equal(fs.existsSync(outside), true, 'real unrestricted write must prove the negative control is exercised')
   } finally { fs.rmSync(root, { recursive: true, force: true }) }
 })

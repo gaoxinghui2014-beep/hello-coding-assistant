@@ -76,7 +76,7 @@ test("shared state and runtime helpers preserve Weixin bridge behavior", () => {
 });
 
 test("a crash mid-batch replays the batch without losing or re-running prompts", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "codewhale-weixin-bridge-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "coding-assistant-weixin-bridge-"));
   try {
     const statePath = path.join(dir, "thread-map.json");
     const batch = [1, 2, 3].map((id) => ({ from_user_id: "u", message_id: id }));

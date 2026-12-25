@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/GITHUB_ACTION.md](zh_hans/GITHUB_ACTION.md)
 
-The root `action.yml` runs the existing `codewhale review` command with an
+The root `action.yml` runs the existing `coding-assistant review` command with an
 exact, checksummed release. It needs Node.js 22+, `gh`, Git, and a macOS or
 Linux runner. It fetches Git objects without checking out or executing PR code.
 The Engine owns review coverage, prompts, routing and finding generation.
@@ -13,7 +13,7 @@ exports a validated findings artifact. The publisher validates its repository,
 PR, workflow run and attempt, and current base/head before submitting a
 `COMMENT` review. It never approves, requests changes, commits, or runs a model.
 
-Automatic reviews and `@codewhale review` comments use the same review path.
+Automatic reviews and `@coding-assistant review` comments use the same review path.
 The bot posts an advisory summary and validated inline findings. It never
 approves or requests changes. Coding tasks that push a branch or open a PR
 remain part of the hosted agent; this Action handles code review.
@@ -23,20 +23,20 @@ remain part of the hosted agent; this Action handles code review.
 You need a GitHub repository with Actions enabled and one model API key.
 No server or GitHub App is required.
 
-### Turnkey CLI setup (`codewhale review init`)
+### Turnkey CLI setup (`coding-assistant review init`)
 
-From the root of your repository, generate `.github/workflows/codewhale-review.yml`
-directly with the Codewhale CLI:
+From the root of your repository, generate `.github/workflows/coding-assistant-review.yml`
+directly with the Coding Assistant CLI:
 
 ```sh
-codewhale review init --provider deepseek --model deepseek-chat --with-guidelines
+coding-assistant review init --provider deepseek --model deepseek-chat --with-guidelines
 ```
 
 - Preserves the two-job split: a read-only `review` job (`pull-requests: read`,
   `post: 'false'`) with the selected provider key, and a key-free `publish` job
   (`pull-requests: write`) that posts advisory `COMMENT`-only reviews and never
   auto-approves or requests changes.
-- `--with-guidelines` also creates a `.codewhale/REVIEW.md` template for
+- `--with-guidelines` also creates a `.coding-assistant/REVIEW.md` template for
   repository-specific review focus areas.
 - `--print` prints the generated YAML (and guidelines when combined with
   `--with-guidelines`) to stdout without writing files.
@@ -47,16 +47,16 @@ codewhale review init --provider deepseek --model deepseek-chat --with-guideline
 Node.js 22+ and Git are needed only to run the standalone generator script from a
 source checkout; GitHub's Ubuntu runner provides the review tools.
 
-1. From a clean Codewhale source checkout, generate a workflow in your project:
+1. From a clean Coding Assistant source checkout, generate a workflow in your project:
 
    ```sh
-   node /path/to/Codewhale/scripts/github-action/setup.mjs \
+   node /path/to/CodingAssistant/scripts/github-action/setup.mjs \
      --directory /path/to/your-project \
      --provider deepseek --model deepseek-flash
    ```
 
    Select your own provider and exact model ID. The generator pins both
-   Codewhale actions to the source checkout's full commit and pins the CLI to a
+   Coding Assistant actions to the source checkout's full commit and pins the CLI to a
    specific released tag (override with `--version vX.Y.Z`), with a 16384-token
    output allowance for the completed review.
    It refuses to overwrite an existing workflow. Use `--print` to
@@ -71,7 +71,7 @@ source checkout; GitHub's Ubuntu runner provides the review tools.
    writes only this non-secret setting into its isolated run configuration.
    Increasing the Action allowance does not override a released CLI's smaller
    internal cap. A completed review is still required before publication.
-   The generated workflow is `.github/workflows/codewhale-review.yml`.
+   The generated workflow is `.github/workflows/coding-assistant-review.yml`.
 
 2. Store only the selected provider's API key as a repository Actions secret:
 
@@ -85,16 +85,16 @@ source checkout; GitHub's Ubuntu runner provides the review tools.
 3. Commit the workflow to your repository's default branch and push it.
    Same-repository PRs are reviewed automatically when opened or updated.
    For any open, non-draft PR, a maintainer can add exactly this comment,
-   or choose **Actions → Codewhale PR Review → Run workflow**
+   or choose **Actions → Coding Assistant PR Review → Run workflow**
    and enter its number:
 
    ```text
-   @codewhale review
+   @coding-assistant review
    ```
 
 The generated workflow uses `github-actions[bot]`. To use your own existing
 App, add `--app-login 'YOUR-APP[bot]'` when generating, set the
-`CODEWHALE_APP_ID` variable and `CODEWHALE_APP_PRIVATE_KEY` secret, and install
+`CODING_ASSISTANT_APP_ID` variable and `CODING_ASSISTANT_APP_PRIVATE_KEY` secret, and install
 the App on the repository. App workflows verify installation access in a
 separate job before making a model request. The publisher requests only contents read and pull
 requests write. A missing App configuration fails; it does not switch identity.
@@ -122,8 +122,8 @@ this setup. Source installation does not prove a live provider review.
 
 ## Account configuration
 
-Codewhale-hosted GitHub reviews use the provider and model configured in the
-Codewhale account, with any explicit saved repository override. OrcaRouter is
+CodingAssistant-hosted GitHub reviews use the provider and model configured in the
+Coding Assistant account, with any explicit saved repository override. OrcaRouter is
 an optional provider connection, not a review default. Missing usable account
 configuration requires setup; it does not select another provider.
 
@@ -144,7 +144,7 @@ Choose a provider and exact model, then pass only its key to the analysis job:
 | `orcarouter` | `ORCAROUTER_API_KEY` |
 | `zai` | `ZAI_API_KEY` |
 | `modelstudio-token-plan` | `MODELSTUDIO_API_KEY` |
-| `codewhale` | `CODEWHALE_API_KEY`, with a separately verified account machine-key route |
+| `coding-assistant` | `CODING_ASSISTANT_API_KEY`, with a separately verified account machine-key route |
 
 The Action never switches credentials after an authentication, rate-limit or
 payment failure. OrcaRouter is optional; its advertised free route still needs
@@ -162,18 +162,18 @@ Never use `pull_request_target` with these actions.
 
 ### Account machine keys
 
-The `codewhale` provider uses `CODEWHALE_API_KEY` and an exact `provider/model`
+The `coding-assistant` provider uses `CODING_ASSISTANT_API_KEY` and an exact `provider/model`
 account-catalog entry. Account sign-up availability does not establish that
 machine-key relay access is qualified for Actions. Use explicit BYOK unless
 your account's machine-key route has been separately verified. The Action runs
-`codewhale account agent` before using that route.
+`coding-assistant account agent` before using that route.
 
 ## Bounds and evidence
 
 | Analysis input | Default | Meaning |
 | --- | --- | --- |
 | `version` | Required | Exact released CLI tag, never `latest` |
-| `provider` | Required | Explicit BYOK provider, or `codewhale` for a verified account machine key |
+| `provider` | Required | Explicit BYOK provider, or `coding-assistant` for a verified account machine key |
 | `model` | Required | Exact model ID; account mode uses `provider/model` |
 | `reasoning-effort` | Engine automatic | Optional explicit reasoning level; generated workflows default to `off` |
 | `max-chars` | 200000 | Complete diff characters per pass, maximum 8388608 |
@@ -181,7 +181,7 @@ your account's machine-key route has been separately verified. The Action runs
 | `max-output-tokens` | CLI automatic | Optional per-pass ceiling, 8192–1000000 |
 | `timeout-seconds` | 600 | Model/publication deadline, 30–1200 |
 | `post` | `true` | Legacy direct publication; generated workflows use `false` |
-| `trigger-phrase` | `@codewhale` | Exact mention name, followed by a standalone `review` command |
+| `trigger-phrase` | `@coding-assistant` | Exact mention name, followed by a standalone `review` command |
 | `allow-forks` | `false` | Maintainer-triggered inert fork analysis from the default branch; set the same value on the publisher |
 
 These bounds do not guarantee a dollar cost. Model prices and reasoning

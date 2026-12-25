@@ -363,8 +363,8 @@ mod tests {
     use crate::tools::spec::{ToolContext, ToolError};
     use crate::tools::web::consent::{ChosenSearch, SearchGrant, ThirdPartySearch};
     use crate::tools::web::contract::{BackendId, DegradedReason, SearchQuery};
-    use codewhale_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
-    use codewhale_runtime::config::SearchProvider;
+    use coding_assistant_net::network_policy::{Decision, NetworkPolicy, NetworkPolicyDecider};
+    use coding_assistant_runtime::config::SearchProvider;
     use std::sync::Mutex;
     use std::time::{Duration, Instant};
     use wiremock::matchers::{method, path, query_param};

@@ -23,7 +23,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::sync::Mutex as TokioMutex;
 
 use super::McpServerConfig;
-use codewhale_runtime::child_env;
+use coding_assistant_runtime::child_env;
 
 pub struct BrokerSession {
     child: Arc<TokioMutex<Child>>,
@@ -34,7 +34,7 @@ pub struct BrokerSession {
     /// Keep the reviewed executable/script descriptors alive through cleanup.
     _reviewed_launch: Option<super::ReviewedStdioLaunch>,
     /// Owned until Drop transfers it to the bounded asynchronous cleanup.
-    process_tree: Option<Arc<codewhale_runtime::process_tree::ProcessTree>>,
+    process_tree: Option<Arc<coding_assistant_runtime::process_tree::ProcessTree>>,
 }
 
 /// How long `BrokerSession::shutdown` waits for the child to exit on SIGTERM
@@ -108,12 +108,12 @@ impl BrokerSession {
         command: &str,
         config: &McpServerConfig,
         cancel_token: tokio_util::sync::CancellationToken,
-        auth_context: Arc<dyn codewhale_runtime::credentials::AuthContext>,
+        auth_context: Arc<dyn coding_assistant_runtime::credentials::AuthContext>,
     ) -> Result<(Self, ChildStdout)> {
         let reviewed_launch = if let Some(reviewed_plugin) = config.reviewed_plugin_source() {
             // This is deliberately the last trust check before constructing
             // and spawning the lazy stdio child. It re-reads only the
-            // Codewhale-owned plugin bundle, never user MCP/provider config or
+            // CodingAssistant-owned plugin bundle, never user MCP/provider config or
             // credential files, and fails closed on any content/capability
             // drift after pool construction.
             Some(reviewed_plugin.prepare_stdio_launch(
@@ -148,7 +148,7 @@ impl BrokerSession {
                 command_process
             },
         );
-        codewhale_util::utils::suppress_tokio_console_window(&mut cmd);
+        coding_assistant_util::utils::suppress_tokio_console_window(&mut cmd);
         cmd.stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -216,7 +216,7 @@ impl BrokerSession {
                 && super::is_node_command(command)
                 && launch_cwd.is_none_or(|directory| directory.is_dir())
             {
-                format!("MCP server {server_name} could not start because Node.js was not found. Install Node.js from https://nodejs.org/ and restart Codewhale with node on PATH. Computer Use requires Node.js 20 or newer.")
+                format!("MCP server {server_name} could not start because Node.js was not found. Install Node.js from https://nodejs.org/ and restart Coding Assistant with node on PATH. Computer Use requires Node.js 20 or newer.")
             } else if config.reviewed_plugin.is_some() {
                 format!(
                     "MCP stdio spawn failed (transport=stdio server={server_name} reviewed-plugin argv_count={} env_count={})",
@@ -233,7 +233,7 @@ impl BrokerSession {
             anyhow::Error::new(error).context(message)
         })?;
 
-        let process_tree = match codewhale_runtime::process_tree::ProcessTree::attach_tokio(&child)
+        let process_tree = match coding_assistant_runtime::process_tree::ProcessTree::attach_tokio(&child)
         {
             Ok(tree) => Arc::new(tree),
             Err(error) => {
@@ -444,7 +444,7 @@ fn send_sigterm(child: &Child, contained: bool) -> bool {
 
 async fn terminate_child_for_authority_change(
     child: &Arc<TokioMutex<Child>>,
-    tree: &codewhale_runtime::process_tree::ProcessTree,
+    tree: &coding_assistant_runtime::process_tree::ProcessTree,
 ) {
     let mut child = child.lock().await;
     terminate_child(&mut child, Some(tree)).await;
@@ -457,7 +457,7 @@ async fn terminate_child_for_authority_change(
 /// is seen.
 fn observe_exit(
     child: &mut Child,
-    tree: Option<&codewhale_runtime::process_tree::ProcessTree>,
+    tree: Option<&coding_assistant_runtime::process_tree::ProcessTree>,
 ) -> Option<std::process::ExitStatus> {
     #[cfg(unix)]
     if let Some(tree) = tree
@@ -477,7 +477,7 @@ fn observe_exit(
 
 async fn terminate_child(
     child: &mut Child,
-    tree: Option<&codewhale_runtime::process_tree::ProcessTree>,
+    tree: Option<&coding_assistant_runtime::process_tree::ProcessTree>,
 ) {
     // An already-exited server is reaped here after its group was killed, so
     // the PID resolved below always belongs to an unreaped child.

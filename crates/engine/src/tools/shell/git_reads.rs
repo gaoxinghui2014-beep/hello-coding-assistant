@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
-use codewhale_dependencies::Git;
-use codewhale_execpolicy::command_safety::{
+use coding_assistant_dependencies::Git;
+use coding_assistant_execpolicy::command_safety::{
     FloorCommand, agent_readonly_verdict, exact_windows_text, floor_command,
     is_parallel_readonly_command, platform_command_words, trim_shell_blanks,
 };
-use codewhale_sandbox::shell_dispatcher::global_dispatcher;
+use coding_assistant_sandbox::shell_dispatcher::global_dispatcher;
 
 use super::{GIT_HARDENING_ENV_MARKER, Result, anyhow, normalize_windows_command_paths};
 use crate::tools::spec::ToolError;

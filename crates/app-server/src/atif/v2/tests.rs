@@ -1,9 +1,9 @@
 use super::{AtifVersion, Event, Recorder, TurnOutcomeStatus, Usage, document::EXT, json};
-use codewhale_engine::tools::{
+use coding_assistant_engine::tools::{
     spec::ToolResult,
     subagent::{AgentRunUsage, SubAgentStatus},
 };
-use codewhale_models::{ContentBlock, Message, Role};
+use coding_assistant_models::{ContentBlock, Message, Role};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -69,7 +69,7 @@ fn usage() -> Event {
 }
 
 fn terminal_snapshot(status: TurnOutcomeStatus) -> Event {
-    use codewhale_engine::tool_inspection::{ToolInspectionSnapshot, TurnStopDiagnostics};
+    use coding_assistant_engine::tool_inspection::{ToolInspectionSnapshot, TurnStopDiagnostics};
     let mut snapshot = ToolInspectionSnapshot::from_prepared_request("turn", 0, None);
     snapshot.terminal = Some(TurnStopDiagnostics {
         status: Some(status),
@@ -588,16 +588,16 @@ async fn finalized_eof_does_not_report_unsettled_compaction_as_replacement() {
 
 #[test]
 fn v2_spillover_recovers_owned_text_but_rejects_foreign_artifact() {
-    let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
     let _scope = super::super::tests::TestArtifactRootGuard::set(root.join("sessions"));
     let (owned, _) =
-        codewhale_runtime::artifacts::write_session_artifact("session-123", "art-owned", "FULL")
+        coding_assistant_runtime::artifacts::write_session_artifact("session-123", "art-owned", "FULL")
             .unwrap();
-    let (foreign, _) = codewhale_runtime::artifacts::write_session_artifact(
+    let (foreign, _) = coding_assistant_runtime::artifacts::write_session_artifact(
         "session-456",
         "art-foreign",
         "SECRET",
@@ -750,7 +750,7 @@ async fn failed_compaction_and_turn_keep_distinct_error_markers() {
         .await;
     let mut event = terminal(TurnOutcomeStatus::Failed, Some("turn aborted"));
     if let Event::TurnComplete { error_source, .. } = &mut event {
-        *error_source = Some(codewhale_engine::core::events::TurnErrorSource::Model);
+        *error_source = Some(coding_assistant_engine::core::events::TurnErrorSource::Model);
     }
     log.observe(&event).await;
     log.finalize(None, None).await.unwrap();
@@ -907,14 +907,14 @@ fn turn_started(id: &str) -> Event {
 
 #[test]
 fn credentials_are_scrubbed_in_canonical_arguments_spills_and_errors_in_both_modes() {
-    let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap();
     let temp = tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
     let _scope = super::super::tests::TestArtifactRootGuard::set(root.join("sessions"));
     let credential = "fixture-opaque-value-that-only-the-client-knows";
-    let (path, _) = codewhale_runtime::artifacts::write_session_artifact(
+    let (path, _) = coding_assistant_runtime::artifacts::write_session_artifact(
         "session-123",
         "art-full",
         &format!("full {credential}"),
@@ -925,18 +925,18 @@ fn credentials_are_scrubbed_in_canonical_arguments_spills_and_errors_in_both_mod
         .build()
         .unwrap();
     runtime.block_on(async {
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.provider = Some("vllm".to_owned());
         config.sandbox_api_key = Some(credential.to_owned());
-        config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-            vllm: codewhale_runtime::config::ProviderConfig {
+        config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+            vllm: coding_assistant_runtime::config::ProviderConfig {
                 base_url: Some("http://127.0.0.1:18183/v1".to_owned()),
                 model: Some("local-fixture".to_owned()),
                 ..Default::default()
             },
             ..Default::default()
         });
-        let client = codewhale_engine::client::CodewhaleClient::new(&config).unwrap();
+        let client = coding_assistant_engine::client::CodingAssistantClient::new(&config).unwrap();
         for version in [AtifVersion::V2, AtifVersion::V2Events] {
             let mut log = recorder(&root, version);
             log.path = root.join(format!("{version:?}.jsonl"));
@@ -956,7 +956,7 @@ fn credentials_are_scrubbed_in_canonical_arguments_spills_and_errors_in_both_mod
                 id: "failure".to_owned(),
                 name: "bash".to_owned(),
                 model_call: None,
-                result: Err(codewhale_engine::tools::spec::ToolError::execution_failed(format!("failure {credential}"))),
+                result: Err(coding_assistant_engine::tools::spec::ToolError::execution_failed(format!("failure {credential}"))),
             }).await;
             log.observe(&result("short", "bash", &format!("short {credential}"), json!({
                 "truncated": true, "evidence_routing": "inline", "artifact_complete": false,
@@ -1022,7 +1022,7 @@ async fn snapshot_projects_runtime_handoffs_before_the_next_response_without_dup
     messages.push(native(Role::Assistant, "before"));
     log.observe(&session_updated(&root, &messages)).await;
     messages.push(
-        codewhale_engine::runtime_handoff::subagent_completion_runtime_message(
+        coding_assistant_engine::runtime_handoff::subagent_completion_runtime_message(
             "in-turn completion",
         ),
     );
@@ -1035,7 +1035,7 @@ async fn snapshot_projects_runtime_handoffs_before_the_next_response_without_dup
         .await;
     log.observe(&turn_started("idle-fan-in")).await;
     messages.push(
-        codewhale_engine::runtime_handoff::subagent_failure_runtime_message("idle completion"),
+        coding_assistant_engine::runtime_handoff::subagent_failure_runtime_message("idle completion"),
     );
     log.observe(&session_updated(&root, &messages)).await;
     log.observe(&delta("after")).await;
@@ -1074,7 +1074,7 @@ async fn context_update_does_not_consume_submitted_prompt_dedup() {
     let mut log = recorder(&root, AtifVersion::V2Events);
     log.start().await.unwrap();
     log.observe(&turn_started("explicit")).await;
-    let update = codewhale_core::prefix_cache::context_update_message("old", "new").unwrap();
+    let update = coding_assistant_core::prefix_cache::context_update_message("old", "new").unwrap();
     let mut messages = vec![native(Role::User, &update)];
     log.observe(&session_updated(&root, &messages)).await;
     assert!(log.initial_prompt.is_some());
@@ -1103,11 +1103,11 @@ async fn context_update_does_not_consume_submitted_prompt_dedup() {
 }
 
 fn checkpoint() -> Message {
-    let mut message = native(Role::User, "Codewhale handoff note: replacement context");
+    let mut message = native(Role::User, "Coding Assistant handoff note: replacement context");
     message.content.extend(
         native(
             Role::User,
-            codewhale_models::turn_classify::COMPACTION_CHECKPOINT_PROVENANCE,
+            coding_assistant_models::turn_classify::COMPACTION_CHECKPOINT_PROVENANCE,
         )
         .content,
     );
@@ -1199,7 +1199,7 @@ async fn compaction_usage_is_scoped_and_child_checkpoint_uses_launch_state_root(
     assert!(child[1].get("metrics").is_none());
     assert_eq!(
         child[1]["compaction"]["summary"],
-        "Codewhale handoff note: replacement context"
+        "Coding Assistant handoff note: replacement context"
     );
     assert_eq!(child[2]["content"][0]["text"], "right workspace");
     let worker = rows
@@ -1374,11 +1374,11 @@ async fn forked_transcripts_copy_prefix_only_in_the_consolidated_document() {
         .chain([
             native(
                 Role::System,
-                "<codewhale:fork_state>\nstate\n</codewhale:fork_state>",
+                "<coding-assistant:fork_state>\nstate\n</coding-assistant:fork_state>",
             ),
             native(
                 Role::System,
-                "<codewhale:subagent_context>\nnew instructions\n</codewhale:subagent_context>",
+                "<coding-assistant:subagent_context>\nnew instructions\n</coding-assistant:subagent_context>",
             ),
             native(Role::User, "new assignment"),
             native(Role::Assistant, "native reply"),
@@ -1473,7 +1473,7 @@ async fn live_fork_without_a_matching_prefix_keeps_source_but_does_not_guess_the
             native(Role::User, "earlier source snapshot"),
             native(
                 Role::System,
-                "<codewhale:subagent_context>\nnew instructions\n</codewhale:subagent_context>",
+                "<coding-assistant:subagent_context>\nnew instructions\n</coding-assistant:subagent_context>",
             ),
             native(Role::Assistant, "native reply"),
         ],

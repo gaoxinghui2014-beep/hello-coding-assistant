@@ -5,7 +5,7 @@ use crate::owner_calls;
 use anyhow::{Context as _, bail};
 #[cfg(test)]
 use axum::Router;
-use codewhale_protocol::{
+use coding_assistant_protocol::{
     CanonicalHistoryImportRequest, CanonicalHistoryOptions, CanonicalHistorySource,
     CanonicalThreadMutation, CanonicalThreadMutationRequest, CanonicalThreadOperationKind,
     CanonicalThreadOperationLookup, CanonicalThreadOperationRecovery,
@@ -112,7 +112,7 @@ where
     T: Send + 'static,
     F: FnOnce() -> Result<T> + Send + 'static,
 {
-    codewhale_runtime::runtime_control::owner_work(work).await
+    coding_assistant_runtime::runtime_control::owner_work(work).await
 }
 #[cfg(not(any(unix, windows)))]
 async fn store_work<T, F>(_work: F) -> Result<T>
@@ -124,7 +124,7 @@ where
 }
 
 struct LegacySource {
-    metadata: codewhale_state::ThreadMetadata,
+    metadata: coding_assistant_state::ThreadMetadata,
     previous: Option<String>,
     receipt: Option<CanonicalThreadReceipt>,
     history: Option<LegacyThreadHistory>,
@@ -379,8 +379,8 @@ pub(super) async fn loaded(state: &AppState) -> Result<ThreadResponse> {
     Ok(result)
 }
 
-fn wire_thread(thread: Thread) -> codewhale_app_server_protocol::rpc::ThreadListItem {
-    use codewhale_app_server_protocol::rpc::{ThreadListItem, ThreadListSource, ThreadListStatus};
+fn wire_thread(thread: Thread) -> coding_assistant_app_server_protocol::rpc::ThreadListItem {
+    use coding_assistant_app_server_protocol::rpc::{ThreadListItem, ThreadListSource, ThreadListStatus};
     ThreadListItem {
         session_id: thread.id.clone(),
         id: thread.id,
@@ -418,8 +418,8 @@ fn wire_thread(thread: Thread) -> codewhale_app_server_protocol::rpc::ThreadList
 
 pub(super) fn list_wire(
     response: ThreadResponse,
-) -> codewhale_app_server_protocol::rpc::ThreadListResponse {
-    codewhale_app_server_protocol::rpc::ThreadListResponse {
+) -> coding_assistant_app_server_protocol::rpc::ThreadListResponse {
+    coding_assistant_app_server_protocol::rpc::ThreadListResponse {
         data: response.threads.into_iter().map(wire_thread).collect(),
         next_cursor: None,
         backwards_cursor: None,
@@ -447,8 +447,8 @@ struct WireItemRow {
     detail: Option<String>,
 }
 
-fn wire_turns(data: &Value) -> Result<Vec<codewhale_app_server_protocol::rpc::ThreadTurn>> {
-    use codewhale_app_server_protocol::rpc::{
+fn wire_turns(data: &Value) -> Result<Vec<coding_assistant_app_server_protocol::rpc::ThreadTurn>> {
+    use coding_assistant_app_server_protocol::rpc::{
         ThreadTurn, ThreadTurnError, ThreadTurnItem, ThreadTurnItemsView, ThreadTurnStatus,
         ThreadUserInput,
     };
@@ -524,8 +524,8 @@ fn wire_turns(data: &Value) -> Result<Vec<codewhale_app_server_protocol::rpc::Th
 }
 
 pub(super) fn start_params(
-    params: codewhale_app_server_protocol::rpc::ThreadStartParams,
-) -> std::result::Result<codewhale_protocol::ThreadStartParams, DispatchError> {
+    params: coding_assistant_app_server_protocol::rpc::ThreadStartParams,
+) -> std::result::Result<coding_assistant_protocol::ThreadStartParams, DispatchError> {
     let refused: Vec<&str> = [
         ("ephemeral", params.ephemeral == Some(true)),
         ("approvalPolicy", params.approval_policy.is_some()),
@@ -560,7 +560,7 @@ pub(super) fn start_params(
             transport_error: None,
         });
     }
-    Ok(codewhale_protocol::ThreadStartParams {
+    Ok(coding_assistant_protocol::ThreadStartParams {
         operation_key: Some(
             params
                 .operation_key
@@ -575,13 +575,13 @@ pub(super) fn start_params(
 
 pub(super) fn start_wire(
     response: ThreadResponse,
-) -> Result<codewhale_app_server_protocol::rpc::ThreadStartResponse> {
+) -> Result<coding_assistant_app_server_protocol::rpc::ThreadStartResponse> {
     let thread = wire_thread(
         response
             .thread
             .context("canonical start returned no thread")?,
     );
-    Ok(codewhale_app_server_protocol::rpc::ThreadStartResponse {
+    Ok(coding_assistant_app_server_protocol::rpc::ThreadStartResponse {
         model: response
             .model
             .context("canonical start returned no model")?,
@@ -589,7 +589,7 @@ pub(super) fn start_wire(
         cwd: thread.cwd.clone(),
         approval_policy: "never".to_owned(),
         approvals_reviewer: "user".to_owned(),
-        sandbox: codewhale_app_server_protocol::rpc::ThreadSandboxPolicy::ReadOnly,
+        sandbox: coding_assistant_app_server_protocol::rpc::ThreadSandboxPolicy::ReadOnly,
         thread,
     })
 }
@@ -597,7 +597,7 @@ pub(super) fn start_wire(
 pub(super) fn read_wire(
     response: ThreadResponse,
     include_turns: bool,
-) -> Result<codewhale_app_server_protocol::rpc::ThreadReadResponse> {
+) -> Result<coding_assistant_app_server_protocol::rpc::ThreadReadResponse> {
     let thread = response
         .thread
         .context("canonical read returned no thread")?;
@@ -608,17 +608,17 @@ pub(super) fn read_wire(
             .map(serde_json::to_value)
             .collect::<std::result::Result<_, _>>()?;
     }
-    Ok(codewhale_app_server_protocol::rpc::ThreadReadResponse { thread })
+    Ok(coding_assistant_app_server_protocol::rpc::ThreadReadResponse { thread })
 }
 
 async fn list(
     state: &AppState,
-    params: codewhale_protocol::ThreadListParams,
+    params: coding_assistant_protocol::ThreadListParams,
 ) -> Result<ThreadResponse> {
     let owner = owner(state)?;
     let store = state.runtime.read().await.state_store().clone();
     let legacy = store_work(move || {
-        let rows = store.list_threads(codewhale_state::ThreadListFilters {
+        let rows = store.list_threads(coding_assistant_state::ThreadListFilters {
             include_archived: true,
             limit: Some(MAX_CANONICAL_HISTORY_ENTRIES + 1),
         })?;
@@ -1321,7 +1321,7 @@ async fn handle_owned(state: &AppState, request_value: ThreadRequest) -> Result<
             result.status = "cleared".into();
         }
         if !value.is_null() {
-            let mut goal: codewhale_protocol::ThreadGoal = serde_json::from_value(value.clone())?;
+            let mut goal: coding_assistant_protocol::ThreadGoal = serde_json::from_value(value.clone())?;
             anyhow::ensure!(
                 goal.thread_id == id,
                 "canonical goal response belongs to another thread"

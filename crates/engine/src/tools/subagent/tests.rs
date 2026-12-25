@@ -2,8 +2,8 @@ use super::*;
 use crate::fleet::roster::FleetRoster;
 use crate::tools::{AgentToolSurfaceOptions, ToolRegistryBuilder};
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::post};
-use codewhale_agent_contract::worker_profile::ShellPolicy;
-use codewhale_config::ProviderKind;
+use coding_assistant_agent_contract::worker_profile::ShellPolicy;
+use coding_assistant_config::ProviderKind;
 use std::collections::HashSet;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -768,7 +768,7 @@ async fn explicit_read_only_general_can_inspect_git_but_cannot_mutate() {
     assert!(registry.unavailable_allowed_tools().is_empty());
     assert_ne!(
         registry.grant.files,
-        codewhale_agent_contract::worker_profile::FileGrant::Write
+        coding_assistant_agent_contract::worker_profile::FileGrant::Write
     );
     for command in ["pwd", "git status --short", "git log --oneline -1"] {
         let output = registry
@@ -1647,7 +1647,7 @@ fn coordination_detail_projection_reports_store_admission_and_its_retry() {
     assert!(refused.cleanup_due(Duration::ZERO));
 }
 
-/// A second Codewhale session in the same workspace is ordinary usage and
+/// A second Coding Assistant session in the same workspace is ordinary usage and
 /// must never mean "my agents are dead". Bookkeeping and liveness are separate
 /// concerns (owner report, 2026-08-04).
 #[test]
@@ -1921,7 +1921,7 @@ fn coordination_acceptance_preserves_scopes_candidates_and_replay() {
         repo.path(),
         &[
             "-c",
-            "user.name=codewhale Tests",
+            "user.name=coding-assistant Tests",
             "-c",
             "user.email=tests@example.com",
             "-c",
@@ -1943,7 +1943,7 @@ fn coordination_acceptance_preserves_scopes_candidates_and_replay() {
         repo.path(),
         &[
             "-c",
-            "user.name=codewhale Tests",
+            "user.name=coding-assistant Tests",
             "-c",
             "user.email=tests@example.com",
             "-c",
@@ -2233,7 +2233,7 @@ fn init_subagent_git_repo() -> tempfile::TempDir {
     let commit = Command::new("git")
         .args([
             "-c",
-            "user.name=codewhale Tests",
+            "user.name=coding-assistant Tests",
             "-c",
             "user.email=tests@example.com",
             "-c",
@@ -2334,10 +2334,10 @@ pub(super) async fn delayed_chat_client(
     first_delay: Duration,
     response_text: &str,
 ) -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
     Arc<std::sync::Mutex<Vec<Value>>>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let bodies = Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -2393,18 +2393,18 @@ pub(super) async fn delayed_chat_client(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake chat client");
     (client, calls, bodies, config)
 }
 
 fn freeze_usage_fixture_quote(route: &mut crate::cost_status::EffectiveRouteEnvelope) {
     let base_url = route.provider.provider().default_base_url();
     let models = serde_json::from_value::<
-        Vec<codewhale_config::catalog::configured::ConfiguredModel>,
+        Vec<coding_assistant_config::catalog::configured::ConfiguredModel>,
     >(json!([{
         "provider": &route.provider_identity,
         "base_url": base_url,
@@ -2806,7 +2806,7 @@ async fn ownerless_child_usage_crossing_new_settles_to_its_dispatch_origin_once(
     let _cost_scope = crate::cost_status::test_scope();
     let tmp = tempdir().expect("tempdir");
     let home = tmp.path().join("home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let sessions =
         crate::session_manager::SessionManager::default_location().expect("session store");
     assert!(
@@ -3096,9 +3096,9 @@ async fn always_delayed_chat_client(
     delay: Duration,
     response_text: &str,
 ) -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let response_text = response_text.to_string();
@@ -3145,11 +3145,11 @@ async fn always_delayed_chat_client(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake always-slow chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake always-slow chat client");
     (client, calls, config)
 }
 
@@ -3216,9 +3216,9 @@ async fn tool_free_subagent_omits_chat_tools_and_tool_choice() {
 async fn transient_header_timeout_then_success_chat_client(
     response_text: &str,
 ) -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let response_text = response_text.to_string();
@@ -3273,18 +3273,18 @@ async fn transient_header_timeout_then_success_chat_client(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake transient chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake transient chat client");
     (client, calls, config)
 }
 
 async fn always_rate_limited_chat_client() -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let app = Router::new().route(
@@ -3319,7 +3319,7 @@ async fn always_rate_limited_chat_client() -> (
     });
 
     let config = {
-        let __cw_config_init_3_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_3_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -3330,8 +3330,8 @@ async fn always_rate_limited_chat_client() -> (
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_3_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_3_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_3_value.retry = __cw_config_init_3_0;
         __cw_config_init_3_value
     }
@@ -3339,14 +3339,14 @@ async fn always_rate_limited_chat_client() -> (
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake rate-limited chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake rate-limited chat client");
     (client, calls, config)
 }
 
 async fn always_invalid_request_chat_client() -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let app = Router::new().route(
@@ -3382,7 +3382,7 @@ async fn always_invalid_request_chat_client() -> (
     });
 
     let config = {
-        let __cw_config_init_4_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_4_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -3393,8 +3393,8 @@ async fn always_invalid_request_chat_client() -> (
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_4_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_4_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_4_value.retry = __cw_config_init_4_0;
         __cw_config_init_4_value
     }
@@ -3402,7 +3402,7 @@ async fn always_invalid_request_chat_client() -> (
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake invalid-request chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake invalid-request chat client");
     (client, calls, config)
 }
 
@@ -4340,7 +4340,7 @@ async fn write_capable_grandchild_of_a_worktree_child_inherits_isolation() {
     let coordination_root = tmp.path().join("workspace");
     let worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-parent");
     for dir in [&coordination_root, &worktree] {
@@ -4519,7 +4519,7 @@ async fn worktree_sibling_grandchildren_contend_while_a_descendant_chain_does_no
     let coordination_root = tmp.path().join("workspace");
     let worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-parent");
     for dir in [&coordination_root, &worktree] {
@@ -4699,13 +4699,13 @@ async fn cwd_narrowed_children_of_a_worktree_serialize_against_the_worktree() {
     let coordination_root = tmp.path().join("workspace");
     let worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-parent");
     let narrowed = worktree.join("crates").join("app");
     let sibling_worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-sibling");
     for dir in [&coordination_root, &worktree, &narrowed, &sibling_worktree] {
@@ -4873,7 +4873,7 @@ async fn claim_less_worktree_child_still_confers_isolation_through_its_manifest(
     let coordination_root = tmp.path().join("workspace");
     let worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-parent");
     for dir in [&coordination_root, &worktree] {
@@ -5044,7 +5044,7 @@ async fn same_worktree_ancestor_chain_keeps_unbounded_shell_body() {
     let coordination_root = tmp.path().join("workspace");
     let worktree = tmp
         .path()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("workspace")
         .join("agent-wt-parent");
     std::fs::create_dir_all(worktree.join("c-dir")).expect("worktree layout");
@@ -5749,7 +5749,7 @@ fn test_parse_spawn_request_rejects_invalid_session_name() {
 
 #[test]
 fn test_parse_spawn_request_rejects_out_of_range_max_depth() {
-    let ceiling = codewhale_config::MAX_SPAWN_DEPTH_CEILING;
+    let ceiling = coding_assistant_config::MAX_SPAWN_DEPTH_CEILING;
     let input = json!({
         "name": "review.parser",
         "prompt": "inspect parser",
@@ -5990,7 +5990,7 @@ async fn manual_config_role_pin_refuses_task_model_and_strength_before_binding()
     let mut runtime = stub_runtime();
     runtime.model = "deepseek-v4-pro".into();
     Arc::make_mut(runtime.api_config.as_mut().unwrap()).subagents = Some(
-        toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+        toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
             "[roles.review]\nmodel = 'deepseek-v4-flash'\n",
         )
         .unwrap(),
@@ -6030,7 +6030,7 @@ async fn manual_config_role_pin_refuses_task_model_and_strength_before_binding()
 async fn manual_role_pin_accepts_only_its_exact_qualified_provider_selector() {
     let mut runtime = stub_runtime();
     Arc::make_mut(runtime.api_config.as_mut().unwrap()).subagents = Some(
-        toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+        toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
             "[roles.reviewer]\nmodel = 'deepseek/deepseek-v4-flash'\n",
         )
         .unwrap(),
@@ -6071,7 +6071,7 @@ async fn structured_role_pin_rejects_incomplete_auto_and_unknown_provider_pairs(
         let original_model = runtime.model.clone();
         let original_endpoint = runtime.client.base_url().to_string();
         Arc::make_mut(runtime.api_config.as_mut().unwrap()).subagents = Some(
-            toml::from_str::<codewhale_runtime::config::SubagentsConfig>(&format!(
+            toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(&format!(
                 "[roles.reviewer]\nmodel = '{value}'\n",
             ))
             .unwrap(),
@@ -6100,7 +6100,7 @@ async fn xai_pin_without_credentials_falls_back_to_the_session_route_loudly() {
     // substitution.
     let _env = crate::test_support::lock_test_env();
     let _xai_key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
-    let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let mut runtime = credentialless_xai_runtime();
     let member = credentialless_xai_member();
     let request = parse_spawn_request(&json!({"prompt": "fixture", "type": "reviewer"})).unwrap();
@@ -6127,7 +6127,7 @@ async fn xai_pin_without_credentials_fails_closed_without_fallback() {
     // preflighted and must not be silently replaced.
     let _env = crate::test_support::lock_test_env();
     let _xai_key = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
-    let _cli_key = crate::test_support::EnvVarGuard::remove("CODEWHALE_CLI_API_KEY");
+    let _cli_key = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CLI_API_KEY");
     let mut runtime = credentialless_xai_runtime();
     let member = credentialless_xai_member();
     let request = parse_spawn_request(&json!({"prompt": "fixture", "type": "reviewer"})).unwrap();
@@ -6145,7 +6145,7 @@ fn credentialless_xai_member() -> crate::fleet::profile::AgentProfile {
         display_name: None,
         description: None,
         requires: Vec::new(),
-        profile: codewhale_config::FleetProfile {
+        profile: coding_assistant_config::FleetProfile {
             provider: Some("xai".to_string()),
             model: Some("grok-4-6".to_string()),
             ..Default::default()
@@ -6178,11 +6178,11 @@ async fn manual_role_pin_keeps_case_distinct_custom_provider_identity() {
     let mut runtime = stub_runtime();
     let config = {
         let __cw_config_init_5_0 = Some("TeamA".into());
-        let __cw_config_init_5_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_5_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom: HashMap::from([
                 (
                     "TeamA".into(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".into()),
                         base_url: Some("http://127.0.0.1:1/v1".into()),
                         api_key: Some("fixture-upper-key".into()),
@@ -6192,7 +6192,7 @@ async fn manual_role_pin_keeps_case_distinct_custom_provider_identity() {
                 ),
                 (
                     "teama".into(),
-                    codewhale_runtime::config::ProviderConfig {
+                    coding_assistant_runtime::config::ProviderConfig {
                         kind: Some("openai-compatible".into()),
                         base_url: Some("http://127.0.0.1:2/v1".into()),
                         api_key: Some("fixture-lower-key".into()),
@@ -6204,12 +6204,12 @@ async fn manual_role_pin_keeps_case_distinct_custom_provider_identity() {
             ..Default::default()
         });
         let __cw_config_init_5_2 = Some(
-            toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+            toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
                 "[roles.reviewer]\nmodel = 'TeamA/model-x'\n",
             )
             .unwrap(),
         );
-        let mut __cw_config_init_5_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_5_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_5_value.provider = __cw_config_init_5_0;
         __cw_config_init_5_value.providers = __cw_config_init_5_1;
         __cw_config_init_5_value.subagents = __cw_config_init_5_2;
@@ -6220,7 +6220,7 @@ async fn manual_role_pin_keeps_case_distinct_custom_provider_identity() {
         config.resolve_provider_pin_identity("teama").unwrap().key,
         "the fixture represents two separately configured provider identities"
     );
-    runtime.client = CodewhaleClient::new(&config).unwrap();
+    runtime.client = CodingAssistantClient::new(&config).unwrap();
     runtime.api_config = Some(Arc::new(config));
     runtime.model = "model-x".into();
     for (selector, succeeds) in [("TeamA/model-x", true), ("teama/model-x", false)] {
@@ -6244,26 +6244,26 @@ async fn foreign_manual_role_pin_is_not_downgraded_to_an_implicit_default() {
     let mut runtime = stub_runtime();
     let config = {
         let __cw_config_init_6_0 = Some("moonshot".into());
-        let __cw_config_init_6_1 = Some(codewhale_runtime::config::ProvidersConfig {
-            moonshot: codewhale_runtime::config::ProviderConfig {
+        let __cw_config_init_6_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+            moonshot: coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("fixture-key".into()),
                 ..Default::default()
             },
             ..Default::default()
         });
         let __cw_config_init_6_2 = Some(
-            toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+            toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
                 "[roles.reviewer]\nmodel = 'deepseek-v4-flash'\n",
             )
             .unwrap(),
         );
-        let mut __cw_config_init_6_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_6_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_6_value.provider = __cw_config_init_6_0;
         __cw_config_init_6_value.providers = __cw_config_init_6_1;
         __cw_config_init_6_value.subagents = __cw_config_init_6_2;
         __cw_config_init_6_value
     };
-    runtime.client = CodewhaleClient::new(&config).unwrap();
+    runtime.client = CodingAssistantClient::new(&config).unwrap();
     runtime.api_config = Some(Arc::new(config));
     runtime.model = "kimi-k2.6".into();
     let request = parse_spawn_request(&json!({"prompt":"review", "type":"reviewer"})).unwrap();
@@ -6284,7 +6284,7 @@ async fn foreign_manual_role_pin_is_not_downgraded_to_an_implicit_default() {
 async fn structured_custom_pin_refuses_named_provider_migration_but_accepts_literal_custom() {
     let pin = || {
         Some(
-            toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+            toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
                 "[roles.reviewer]\nmodel = 'custom/model-x'\n",
             )
             .unwrap(),
@@ -6292,10 +6292,10 @@ async fn structured_custom_pin_refuses_named_provider_migration_but_accepts_lite
     };
     let named = {
         let __cw_config_init_7_0 = Some("TeamA".into());
-        let __cw_config_init_7_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_7_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom: HashMap::from([(
                 "TeamA".into(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".into()),
                     base_url: Some("http://127.0.0.1:1/v1".into()),
                     api_key: Some("fixture-named-key".into()),
@@ -6306,7 +6306,7 @@ async fn structured_custom_pin_refuses_named_provider_migration_but_accepts_lite
             ..Default::default()
         });
         let __cw_config_init_7_2 = pin();
-        let mut __cw_config_init_7_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_7_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_7_value.provider = __cw_config_init_7_0;
         __cw_config_init_7_value.providers = __cw_config_init_7_1;
         __cw_config_init_7_value.subagents = __cw_config_init_7_2;
@@ -6325,7 +6325,7 @@ async fn structured_custom_pin_refuses_named_provider_migration_but_accepts_lite
         let __cw_config_init_8_0 = Some("custom".into());
         let __cw_config_init_8_1 = Some("model-x".into());
         let __cw_config_init_8_2 = pin();
-        let mut __cw_config_init_8_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_8_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_8_value.provider = __cw_config_init_8_0;
         __cw_config_init_8_value.default_text_model = __cw_config_init_8_1;
         __cw_config_init_8_value.subagents = __cw_config_init_8_2;
@@ -6337,7 +6337,7 @@ async fn structured_custom_pin_refuses_named_provider_migration_but_accepts_lite
     );
     for (config, should_bind) in [(named, false), (literal, true)] {
         let mut runtime = stub_runtime();
-        runtime.client = CodewhaleClient::new(&config).unwrap();
+        runtime.client = CodingAssistantClient::new(&config).unwrap();
         runtime.api_config = Some(Arc::new(config));
         runtime.model = "parent-model".into();
         let endpoint = runtime.client.base_url().to_string();
@@ -6395,7 +6395,7 @@ fn saved_role_ambiguity_fails_unless_a_higher_priority_pin_selects_the_route() {
     );
 
     Arc::make_mut(runtime.api_config.as_mut().unwrap()).subagents = Some(
-        toml::from_str::<codewhale_runtime::config::SubagentsConfig>(
+        toml::from_str::<coding_assistant_runtime::config::SubagentsConfig>(
             "[roles.reviewer]\nmodel = 'deepseek-v4-pro'\n",
         )
         .unwrap(),
@@ -6529,7 +6529,7 @@ fn providerless_spawn_model_gate_rejects_known_foreign_route_before_spawn() {
     assert_eq!(
         explicit.model_route,
         ModelRoute::Fixed(
-            codewhale_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL.to_string()
+            coding_assistant_config::descriptors::defaults::DEFAULT_OPENROUTER_MODEL.to_string()
         ),
         "the child and receipt must use the provider's exact wire id"
     );
@@ -6609,7 +6609,7 @@ fn spawn_route_sources_refresh_removes_stale_pins_and_overlays_live_config() {
 
     let config = runtime.api_config.clone().expect("stub config");
     let mut live = (*config).clone();
-    live.subagents = Some(codewhale_runtime::config::SubagentsConfig {
+    live.subagents = Some(coding_assistant_runtime::config::SubagentsConfig {
         worker_model: Some("live-config-model".to_string()),
         ..Default::default()
     });
@@ -6649,7 +6649,7 @@ fn test_child_max_spawn_depth_request_only_narrows() {
     // Explicit request alone still cannot widen past the inherited budget (#5253).
     assert_eq!(child_max_spawn_depth_for_spawn(2, 0, Some(3)), 2);
     assert_eq!(
-        child_max_spawn_depth_for_spawn(2, 0, Some(codewhale_config::MAX_SPAWN_DEPTH_CEILING)),
+        child_max_spawn_depth_for_spawn(2, 0, Some(coding_assistant_config::MAX_SPAWN_DEPTH_CEILING)),
         2
     );
     // A request below the inherited budget is still honored (clamp, don't force).
@@ -6668,7 +6668,7 @@ fn test_child_max_spawn_depth_request_cannot_widen_inherited_budget() {
     // MAX_SPAWN_DEPTH_CEILING, letting the descendant keep spawning past
     // the root's chosen boundary.
     assert_eq!(
-        child_max_spawn_depth_for_spawn(2, 2, Some(codewhale_config::MAX_SPAWN_DEPTH_CEILING)),
+        child_max_spawn_depth_for_spawn(2, 2, Some(coding_assistant_config::MAX_SPAWN_DEPTH_CEILING)),
         2
     );
     // A request below the inherited budget is still honored (clamp, don't force).
@@ -7006,9 +7006,9 @@ fn forked_subagent_messages_preserve_parent_prefix_then_append_task() {
     assert_eq!(messages.first(), Some(&parent_message));
     assert_eq!(messages.len(), 4);
     assert_eq!(messages[1].role, "system");
-    assert!(message_text(&messages[1]).contains("<codewhale:fork_state>"));
+    assert!(message_text(&messages[1]).contains("<coding-assistant:fork_state>"));
     assert_eq!(messages[2].role, "system");
-    assert!(message_text(&messages[2]).contains("<codewhale:subagent_context>"));
+    assert!(message_text(&messages[2]).contains("<coding-assistant:subagent_context>"));
     assert_eq!(messages[3].role, "user");
     assert!(message_text(&messages[3]).contains("inspect parser"));
 }
@@ -7211,8 +7211,8 @@ fn test_invalid_role_error_lists_real_aliases() {
 #[test]
 fn plugin_agent_profile_resolves_from_staged_snapshot_and_rechecks_revocation() {
     let _lock = crate::test_support::lock_test_env();
-    let fixture = codewhale_plugins::test_fixture::DeclarativePluginFixture::new();
-    let config = codewhale_config::FleetConfigToml::default();
+    let fixture = coding_assistant_plugins::test_fixture::DeclarativePluginFixture::new();
+    let config = coding_assistant_config::FleetConfigToml::default();
     let roster = FleetRoster::load_with_plugins(&config, &fixture.workspace, &fixture.registry);
     let member = roster.get("plugin-scout").expect("plugin Agent is loaded");
     assert_eq!(member.origin, crate::fleet::roster::ProfileOrigin::Plugin);
@@ -7644,7 +7644,7 @@ fn agent_tool_role_schema_is_a_closed_canonical_enum() {
 
 #[test]
 fn provider_schema_sanitizers_preserve_the_closed_fleet_role_enum() {
-    use codewhale_models::schema_sanitize;
+    use coding_assistant_models::schema_sanitize;
 
     let tmp = tempdir().expect("tempdir");
     let manager = new_shared_subagent_manager(tmp.path().to_path_buf(), 1);
@@ -7895,7 +7895,7 @@ fn agent_tool_schema_bounds_fields_by_explicit_action() {
     // actual contract both before and after the generic provider sanitizer;
     // required-only `not` branches used to be pruned into an impossible schema.
     let mut generic = agent_schema.clone();
-    codewhale_models::schema_sanitize::sanitize(&mut generic);
+    coding_assistant_models::schema_sanitize::sanitize(&mut generic);
     for (provider, schema) in [("canonical", agent_schema), ("generic", generic)] {
         let validator = draft_2020_validator(&schema);
         for target in [
@@ -7938,7 +7938,7 @@ fn agent_tool_schema_bounds_fields_by_explicit_action() {
 
 #[test]
 fn agent_tool_schema_rejects_empty_input_across_provider_forms() {
-    use codewhale_models::schema_sanitize;
+    use coding_assistant_models::schema_sanitize;
 
     let tmp = tempdir().expect("tempdir");
     let manager = new_shared_subagent_manager(tmp.path().to_path_buf(), 1);
@@ -8894,7 +8894,7 @@ fn role_grants_block_writes_and_raw_shell_for_read_only_roles() {
     // never hold write authority, regardless of parent auto-approval, and the
     // bounded shell grants are exactly Inspect (evidence reads) and Verify
     // (the workspace's own checks).
-    use codewhale_agent_contract::worker_profile::{
+    use coding_assistant_agent_contract::worker_profile::{
         ChildGrant, FileGrant, ShellGrant, ToolSurface,
     };
     let full_parent = WorkerRuntimeProfile::for_role(FleetRole::Worker);
@@ -8957,7 +8957,7 @@ fn role_grants_block_writes_and_raw_shell_for_read_only_roles() {
 /// visible. Asserted against the real child registry.
 #[tokio::test]
 async fn issue_5633_catalog_and_dispatch_are_one_grant() {
-    use codewhale_agent_contract::worker_profile::{FileGrant, ShellGrant};
+    use coding_assistant_agent_contract::worker_profile::{FileGrant, ShellGrant};
     for role in FleetRole::all() {
         let tmp = tempdir().expect("tempdir");
         let mut runtime =
@@ -9541,7 +9541,7 @@ fn every_named_role_has_one_complete_capability_based_surface() {
         }
         // The converter registers only when the `pandoc` binary exists.
         if matches!(role, FleetRole::Builder | FleetRole::Worker)
-            && codewhale_dependencies::resolve_pandoc().is_some()
+            && coding_assistant_dependencies::resolve_pandoc().is_some()
         {
             expected.insert("pandoc_convert".to_string());
         }
@@ -9564,7 +9564,7 @@ fn an_explicit_parent_tool_scope_is_enforced_by_the_child_registry() {
         stub_runtime().with_agent_tool_surface_options(enabled_agent_surface_options());
     runtime.context = ToolContext::new(tmp.path().to_path_buf());
     runtime.worker_profile.tools =
-        codewhale_agent_contract::worker_profile::ToolScope::Explicit(vec![
+        coding_assistant_agent_contract::worker_profile::ToolScope::Explicit(vec![
             "read_file".to_string(),
             "grep_files".to_string(),
         ]);
@@ -9598,7 +9598,7 @@ fn an_explicit_parent_tool_scope_is_enforced_by_the_child_registry() {
 /// outside it, however it asks.
 #[test]
 fn a_child_allowlist_cannot_widen_an_explicit_parent_tool_scope() {
-    let parent = codewhale_agent_contract::worker_profile::ToolScope::Explicit(vec![
+    let parent = coding_assistant_agent_contract::worker_profile::ToolScope::Explicit(vec![
         "read_file".to_string(),
         "File".to_string(),
     ]);
@@ -9626,14 +9626,14 @@ fn a_child_allowlist_cannot_widen_an_explicit_parent_tool_scope() {
     // An unrestricted parent leaves the child's request untouched.
     assert_eq!(
         intersect_explicit_tool_scope(
-            &codewhale_agent_contract::worker_profile::ToolScope::Inherit,
+            &coding_assistant_agent_contract::worker_profile::ToolScope::Inherit,
             Some(vec!["exec_shell".to_string()])
         ),
         Some(vec!["exec_shell".to_string()]),
     );
     assert_eq!(
         intersect_explicit_tool_scope(
-            &codewhale_agent_contract::worker_profile::ToolScope::Inherit,
+            &coding_assistant_agent_contract::worker_profile::ToolScope::Inherit,
             None
         ),
         None
@@ -9969,7 +9969,7 @@ async fn small_surface_read_only_child_discovers_web_deferred() {
             "",
             &mut surface,
             "Web",
-            json!({"not_a_web_field": "codewhale"}),
+            json!({"not_a_web_field": "coding-assistant"}),
         )
         .await
         .expect_err("a missing evidence action is denied before schema hydration");
@@ -9988,7 +9988,7 @@ async fn small_surface_read_only_child_discovers_web_deferred() {
             &mut surface,
             "Web",
             // Allowed evidence action, malformed schema: hydrate without network work.
-            json!({"action": "search", "not_a_web_field": "codewhale"}),
+            json!({"action": "search", "not_a_web_field": "coding-assistant"}),
         )
         .await
         .expect("a malformed first use hydrates instead of executing");
@@ -10430,7 +10430,7 @@ fn subagent_feature_gates_match_parent_agent_surface() {
 /// deny list via `allows_bounded_readonly_bash`, so seeding the rule is what
 /// makes these tests exercise the carve-out rather than an absent denial.
 fn seed_read_only_role_deny_list(runtime: &mut SubAgentRuntime) {
-    use codewhale_agent_contract::role::{MUTATING_TOOL_DENYLIST, RAW_SHELL_DENYLIST};
+    use coding_assistant_agent_contract::role::{MUTATING_TOOL_DENYLIST, RAW_SHELL_DENYLIST};
     for rule in RAW_SHELL_DENYLIST
         .iter()
         .chain(MUTATING_TOOL_DENYLIST.iter())
@@ -10584,9 +10584,9 @@ async fn read_only_inspection_roles_execute_pwd_and_absolute_git_log() {
 #[test]
 fn machine_control_tools_are_classified_by_mcp_name() {
     for name in [
-        "mcp_codewhale-cu_type",
-        "mcp_codewhale-cu_run_actions",
-        "mcp_codewhale--cu_get_app_state",
+        "mcp_coding-assistant-cu_type",
+        "mcp_coding-assistant-cu_run_actions",
+        "mcp_coding-assistant--cu_get_app_state",
         "mcp_plugin-12-computer-use-computer_screenshot",
     ] {
         assert!(
@@ -10597,7 +10597,7 @@ fn machine_control_tools_are_classified_by_mcp_name() {
     for name in [
         "mcp_github_create_issue",
         "mcp_memory_search",
-        "mcp_codewhale-cu",
+        "mcp_coding-assistant-cu",
         "bash",
         "Web",
     ] {
@@ -10634,7 +10634,7 @@ async fn children_cannot_reach_machine_control_tools() {
         let refusal = registry
             .execute(
                 "agent_machine_control",
-                "mcp_codewhale-cu_type",
+                "mcp_coding-assistant-cu_type",
                 json!({"text": "echo VERIFY_TAB_OK"}),
             )
             .await
@@ -11940,7 +11940,7 @@ fn run_worker_fixture<F: std::future::Future<Output = ()>>(
     fixture: impl FnOnce() -> F + Send + 'static,
 ) {
     std::thread::Builder::new()
-        .stack_size(codewhale_runtime::CODEWHALE_MAIN_STACK_BYTES)
+        .stack_size(coding_assistant_runtime::CODING_ASSISTANT_MAIN_STACK_BYTES)
         .spawn(move || {
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -12120,7 +12120,7 @@ async fn spawn_duplicate_session_name_error_names_conflicting_agent() {
 async fn spawn_session_name_held_by_prior_session_agent_does_not_collide() {
     // A completed worker hydrated from an earlier session's ledger is not
     // addressable by `status`/`peek`/`followup` in this session, so it must
-    // not reserve its name either: a fresh `codewhale exec` in the same
+    // not reserve its name either: a fresh `coding-assistant exec` in the same
     // workspace has to be able to spawn `researcher` again.
     let tmp = tempdir().expect("tempdir");
     let manager = new_shared_subagent_manager(tmp.path().to_path_buf(), 5);
@@ -13244,7 +13244,7 @@ fn persist_state_rejects_state_path_outside_state_root() {
 }
 
 /// A user who keeps application state on another volume makes the workspace's
-/// `.codewhale` a junction, so `.codewhale/state/...` resolves inside that
+/// `.coding-assistant` a junction, so `.coding-assistant/state/...` resolves inside that
 /// target. That target is where the state lives; refusing it failed every
 /// child at step 0.
 #[cfg(windows)]
@@ -13255,7 +13255,7 @@ fn state_path_accepts_a_state_root_relocated_behind_a_junction() {
     let relocated = tmp.path().join("relocated-state");
     std::fs::create_dir_all(&workspace).expect("mkdir workspace");
     std::fs::create_dir_all(&relocated).expect("mkdir relocated");
-    let link = workspace.join(".codewhale");
+    let link = workspace.join(".coding-assistant");
     let output = Command::new("cmd")
         .args(["/C", "mklink", "/J"])
         .arg(&link)
@@ -13270,7 +13270,7 @@ fn state_path_accepts_a_state_root_relocated_behind_a_junction() {
 
     let state_path = checked_subagent_state_path(
         &workspace,
-        &std::path::Path::new(".codewhale")
+        &std::path::Path::new(".coding-assistant")
             .join("state")
             .join(SUBAGENT_STATE_FILE),
     )
@@ -13303,7 +13303,7 @@ fn state_path_accepts_a_state_root_relocated_behind_a_junction() {
     std::fs::create_dir_all(&dangling_workspace).expect("mkdir dangling workspace");
     let output = Command::new("cmd")
         .args(["/C", "mklink", "/J"])
-        .arg(dangling_workspace.join(".codewhale"))
+        .arg(dangling_workspace.join(".coding-assistant"))
         .arg(&dangling_target)
         .output()
         .expect("invoke Windows junction creation");
@@ -13318,7 +13318,7 @@ fn state_path_accepts_a_state_root_relocated_behind_a_junction() {
     );
     checked_subagent_state_path(
         &dangling_workspace,
-        &std::path::Path::new(".codewhale")
+        &std::path::Path::new(".coding-assistant")
             .join("state")
             .join(SUBAGENT_STATE_FILE),
     )
@@ -13336,7 +13336,7 @@ fn state_writes_follow_a_relocated_state_root() {
     let relocated = tmp.path().join("relocated-state");
     std::fs::create_dir_all(&workspace).expect("mkdir workspace");
     std::fs::create_dir_all(&relocated).expect("mkdir relocated");
-    let link = workspace.join(".codewhale");
+    let link = workspace.join(".coding-assistant");
     let output = Command::new("cmd")
         .args(["/C", "mklink", "/J"])
         .arg(&link)
@@ -13426,7 +13426,7 @@ fn store_cutover_admits_a_state_root_relocated_behind_a_junction() {
     let workspace = root.join("workspace");
     let relocated = root.join("relocated-state");
     std::fs::create_dir_all(&workspace).expect("mkdir workspace");
-    let link = workspace.join(codewhale_config::CODEWHALE_APP_DIR);
+    let link = workspace.join(coding_assistant_config::CODING_ASSISTANT_APP_DIR);
     let output = Command::new("cmd")
         .args(["/C", "mklink", "/J"])
         .arg(&link)
@@ -13508,7 +13508,7 @@ fn explicit_state_roots_isolate_managers_for_the_same_execution_workspace() {
         "a sibling state root must not see another session's transcript"
     );
     assert!(
-        !workspace.join(".codewhale").exists(),
+        !workspace.join(".coding-assistant").exists(),
         "an explicit state root must keep control-plane files out of the execution workspace"
     );
 }
@@ -13519,9 +13519,9 @@ fn persist_state_rejects_symlinked_state_directory() {
     let tmp = tempdir().expect("tempdir");
     let workspace = tmp.path().join("workspace");
     let outside = tmp.path().join("outside-state");
-    let codewhale_dir = workspace.join(".codewhale");
-    let state_dir = codewhale_dir.join("state");
-    std::fs::create_dir_all(&codewhale_dir).expect("mkdir codewhale");
+    let coding_assistant_dir = workspace.join(".coding-assistant");
+    let state_dir = coding_assistant_dir.join("state");
+    std::fs::create_dir_all(&coding_assistant_dir).expect("mkdir coding-assistant");
     std::fs::create_dir_all(&outside).expect("mkdir outside");
     std::os::unix::fs::symlink(&outside, &state_dir).expect("symlink state dir");
 
@@ -13535,14 +13535,14 @@ fn persist_state_rejects_symlinked_state_directory() {
 
 #[cfg(unix)]
 #[test]
-fn a_linked_codewhale_admission_writes_no_gitignore_through_it() {
+fn a_linked_coding_assistant_admission_writes_no_gitignore_through_it() {
     let tmp = tempdir().expect("tempdir");
     let root = tmp.path().canonicalize().expect("canonical root");
     let workspace = root.join("workspace");
     let outside = root.join("outside");
     std::fs::create_dir_all(&workspace).expect("mkdir workspace");
     std::fs::create_dir_all(&outside).expect("mkdir outside");
-    std::os::unix::fs::symlink(&outside, workspace.join(".codewhale")).expect("link .codewhale");
+    std::os::unix::fs::symlink(&outside, workspace.join(".coding-assistant")).expect("link .coding-assistant");
     let manager = new_shared_subagent_manager(workspace, 4);
     assert!(manager.blocking_read().store_authority.is_none());
     assert!(
@@ -13571,7 +13571,7 @@ fn symlinked_workspace_admits_store_and_refuses_symlinked_gitignore() {
     assert!(manager.blocking_read().store_authority.is_some());
     assert!(
         real_workspace
-            .join(".codewhale")
+            .join(".coding-assistant")
             .join("state")
             .join(".gitignore")
             .exists()
@@ -13717,7 +13717,7 @@ fn git_repo_root_finds_repo_from_direct_cwd() {
 fn git_repo_root_discovers_one_level_nested_repo_from_harness() {
     let repo = init_subagent_git_repo();
     let harness = tempdir().expect("harness dir");
-    let nested = harness.path().join("CodeWhale");
+    let nested = harness.path().join("CodingAssistant");
     Command::new("git")
         .args([
             "clone",
@@ -13740,7 +13740,7 @@ fn git_repo_root_reports_attempted_paths_when_no_repo_found() {
     // contains sibling checkouts) would otherwise make the harness itself
     // resolve to that parent repo and never exercise the no-repository path.
     let harness = TempDirBuilder::new()
-        .prefix(".codewhale-no-repo-")
+        .prefix(".coding-assistant-no-repo-")
         .tempdir_in(std::env::temp_dir())
         .expect("empty harness outside any repository");
     // Keep the probe beyond `git_repo_root`'s parent-search limit so the walk
@@ -13811,7 +13811,7 @@ fn isolated_worktree_setup_runs_no_repository_hooks_or_filters() {
         let output = Command::new("git")
             .args([
                 "-c",
-                "user.name=codewhale Tests",
+                "user.name=coding-assistant Tests",
                 "-c",
                 "user.email=tests@example.com",
             ])
@@ -13940,7 +13940,7 @@ fn unchanged_isolated_worktree_is_removed_and_changed_one_is_kept() {
 }
 
 /// A git repository at `<harness>/repo`, so its sub-agent worktree root
-/// (`<harness>/.codewhale-worktrees/repo`) is removed with the harness.
+/// (`<harness>/.coding-assistant-worktrees/repo`) is removed with the harness.
 fn git_repo_in_harness() -> (tempfile::TempDir, PathBuf) {
     let harness = tempdir().expect("harness");
     let repo = harness.path().join("repo");
@@ -13988,7 +13988,7 @@ fn create_isolated_worktree_keeps_absolute_paths_under_worktree_root() {
         .path()
         .canonicalize()
         .unwrap()
-        .join(".codewhale-worktrees")
+        .join(".coding-assistant-worktrees")
         .join("repo");
     let dotdot = root.join("..").join("..").join("walked");
     create_isolated_worktree(
@@ -14080,7 +14080,7 @@ fn create_isolated_worktree_refuses_a_worktree_root_that_passes_through_a_link()
             } else {
                 outside.path().to_path_buf()
             };
-            let worktrees = harness.path().join(".codewhale-worktrees");
+            let worktrees = harness.path().join(".coding-assistant-worktrees");
             if link_at_repo_dir {
                 std::fs::create_dir_all(&worktrees).expect("worktree root");
                 std::os::unix::fs::symlink(&target, worktrees.join("repo")).expect("symlink");
@@ -14119,7 +14119,7 @@ fn create_isolated_worktree_does_not_adopt_a_linked_repository_outside_the_works
     let worktree_roots_before = std::fs::read_dir(&outside_parent)
         .expect("outside parent")
         .flatten()
-        .filter(|entry| entry.file_name() == ".codewhale-worktrees")
+        .filter(|entry| entry.file_name() == ".coding-assistant-worktrees")
         .count();
 
     let adopted = git_repo_root(harness.path());
@@ -14146,7 +14146,7 @@ fn create_isolated_worktree_does_not_adopt_a_linked_repository_outside_the_works
     let worktree_roots_after = std::fs::read_dir(&outside_parent)
         .expect("outside parent")
         .flatten()
-        .filter(|entry| entry.file_name() == ".codewhale-worktrees")
+        .filter(|entry| entry.file_name() == ".coding-assistant-worktrees")
         .count();
     assert_eq!(
         worktree_roots_before, worktree_roots_after,
@@ -14181,7 +14181,7 @@ fn create_isolated_worktree_rejects_option_shaped_base_ref() {
         err.to_string().contains("cannot start with '-'"),
         "unexpected error: {err}"
     );
-    assert!(!harness.path().join(".codewhale-worktrees").exists());
+    assert!(!harness.path().join(".coding-assistant-worktrees").exists());
 }
 
 #[test]
@@ -14218,7 +14218,7 @@ fn init_git_repo_at(path: &std::path::Path) {
     let commit = Command::new("git")
         .args([
             "-c",
-            "user.name=codewhale Tests",
+            "user.name=coding-assistant Tests",
             "-c",
             "user.email=tests@example.com",
             "commit",
@@ -14235,7 +14235,7 @@ fn init_git_repo_at(path: &std::path::Path) {
 #[test]
 fn create_isolated_worktree_discovers_nested_repo_from_harness_parent() {
     let harness = tempdir().expect("harness");
-    let nested = harness.path().join("CodeWhale");
+    let nested = harness.path().join("CodingAssistant");
     std::fs::create_dir_all(&nested).expect("nested checkout dir");
     init_git_repo_at(&nested);
     let request = SubAgentWorktreeRequest {
@@ -14415,24 +14415,24 @@ fn native_memory_fixture(
     notes: &[&str],
 ) -> (
     std::path::PathBuf,
-    codewhale_memory::Store,
-    codewhale_memory::Access,
+    coding_assistant_memory::Store,
+    coding_assistant_memory::Access,
 ) {
     let memory_root = root.join("memory");
     std::fs::create_dir_all(memory_root.join("global")).expect("memory layout");
-    let native = codewhale_runtime::native_memory::NativeMemoryStore::new(&memory_root);
+    let native = coding_assistant_runtime::native_memory::NativeMemoryStore::new(&memory_root);
     for note in notes {
         native
             .remember_reviewed(
-                codewhale_runtime::native_memory::MemoryScope::Global,
+                coding_assistant_runtime::native_memory::MemoryScope::Global,
                 None,
                 note,
             )
             .expect("reviewed memory");
     }
-    let store = codewhale_memory::Store::open(memory_root.join("store.sqlite3")).expect("store");
-    let access = codewhale_memory::Access::operator(vec![
-        codewhale_runtime::native_memory::NativeMemoryStore::owner_scope(),
+    let store = coding_assistant_memory::Store::open(memory_root.join("store.sqlite3")).expect("store");
+    let access = coding_assistant_memory::Access::operator(vec![
+        coding_assistant_runtime::native_memory::NativeMemoryStore::owner_scope(),
     ])
     .expect("operator access");
     (memory_root.join("global/MEMORY.md"), store, access)
@@ -14440,8 +14440,8 @@ fn native_memory_fixture(
 
 /// Apply a Context Lens preference to the note whose body is `body`.
 fn set_note_preferences(
-    store: &codewhale_memory::Store,
-    access: &codewhale_memory::Access,
+    store: &coding_assistant_memory::Store,
+    access: &coding_assistant_memory::Access,
     body: &str,
     pinned: bool,
     suppressed: bool,
@@ -14471,11 +14471,11 @@ fn child_system_prompt_inherits_the_sessions_reviewed_memory_packet() {
     let assignment = SubAgentAssignment::new("deploy check".to_string(), None);
     let system = build_subagent_system_prompt_with_memory(&FleetRole::Scout, &assignment, &context);
 
-    assert!(system.contains("codewhale.memory.context.v1"), "{system}");
+    assert!(system.contains("coding-assistant.memory.context.v1"), "{system}");
     assert!(system.contains(deploy), "{system}");
     assert!(system.contains(checkout), "{system}");
     assert_eq!(
-        system.matches("codewhale.memory.context.v1").count(),
+        system.matches("coding-assistant.memory.context.v1").count(),
         1,
         "a child gets exactly one memory packet: {system}"
     );
@@ -14485,7 +14485,7 @@ fn child_system_prompt_inherits_the_sessions_reviewed_memory_packet() {
         pinned_at < regular_at,
         "explicit pins must lead the inherited packet: {system}"
     );
-    let packet_at = system.find("codewhale.memory.context.v1").expect("packet");
+    let packet_at = system.find("coding-assistant.memory.context.v1").expect("packet");
     let guidance_at = system.find("## Memory Hygiene").expect("hygiene guidance");
     assert!(
         packet_at < guidance_at,
@@ -14514,7 +14514,7 @@ fn child_system_prompt_inherits_the_sessions_reviewed_memory_packet() {
     let nested_system =
         build_subagent_system_prompt_with_memory(&FleetRole::Scout, &assignment, &nested.context);
     assert!(
-        nested_system.contains("codewhale.memory.context.v1"),
+        nested_system.contains("coding-assistant.memory.context.v1"),
         "nested children read the same memory packet: {nested_system}"
     );
     assert!(nested_system.contains(deploy), "{nested_system}");
@@ -14531,7 +14531,7 @@ fn child_system_prompt_omits_memory_when_the_session_has_none() {
     let disabled = ToolContext::new(&workspace);
     let system =
         build_subagent_system_prompt_with_memory(&FleetRole::Scout, &assignment, &disabled);
-    assert!(!system.contains("codewhale.memory.context.v1"), "{system}");
+    assert!(!system.contains("coding-assistant.memory.context.v1"), "{system}");
     assert!(!system.contains("## Memory Hygiene"), "{system}");
 
     // Memory enabled but empty: no empty envelope is injected either.
@@ -14539,7 +14539,7 @@ fn child_system_prompt_omits_memory_when_the_session_has_none() {
     let mut enabled = ToolContext::new(&workspace);
     enabled.memory_path = Some(memory_path);
     let system = build_subagent_system_prompt_with_memory(&FleetRole::Scout, &assignment, &enabled);
-    assert!(!system.contains("codewhale.memory.context.v1"), "{system}");
+    assert!(!system.contains("coding-assistant.memory.context.v1"), "{system}");
     assert!(!system.contains("## Memory Hygiene"), "{system}");
 }
 
@@ -14561,14 +14561,14 @@ fn child_system_prompt_honours_a_reviewed_off_memory() {
         !system.contains(rule),
         "a suppressed memory must not reach a child: {system}"
     );
-    assert!(!system.contains("codewhale.memory.context.v1"), "{system}");
+    assert!(!system.contains("coding-assistant.memory.context.v1"), "{system}");
 }
 
 #[test]
 fn child_system_prompt_carries_no_skill_index() {
     let _env = crate::test_support::lock_test_env();
     let tmp = tempdir().expect("tempdir");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
     let workspace = tmp.path().join("workspace");
     crate::test_support::trust_workspace(&workspace);
     let native_skill = workspace.join(".agents/skills/native-review");
@@ -14591,13 +14591,13 @@ fn child_system_prompt_carries_no_skill_index() {
 fn subagent_done_sentinel_format_is_well_formed() {
     let res = make_snapshot(SubAgentStatus::Completed);
     let sentinel = subagent_done_sentinel("agent_xyz", &res, false);
-    assert!(sentinel.starts_with("<codewhale:subagent.done>"));
-    assert!(sentinel.ends_with("</codewhale:subagent.done>"));
+    assert!(sentinel.starts_with("<coding-assistant:subagent.done>"));
+    assert!(sentinel.ends_with("</coding-assistant:subagent.done>"));
 
     // The inner JSON parses and carries the expected fields.
     let inner = sentinel
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(inner).expect("inner JSON parses");
     assert_eq!(parsed["agent_id"], "agent_xyz");
     assert_eq!(parsed["status"], "completed");
@@ -14621,8 +14621,8 @@ fn subagent_done_sentinel_keeps_large_result_out_of_metadata() {
     res.result = Some("x".repeat(2048));
     let sentinel = subagent_done_sentinel("agent_big", &res, false);
     let inner = sentinel
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(inner).expect("inner JSON parses");
     assert_eq!(parsed["agent_id"], "agent_big");
     assert_eq!(parsed["summary_location"], "previous_line");
@@ -14643,8 +14643,8 @@ fn subagent_done_sentinel_marks_truncated_summaries() {
     let res = make_snapshot(SubAgentStatus::Completed);
     let sentinel = subagent_done_sentinel("agent_trunc", &res, true);
     let inner = sentinel
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(inner).expect("inner JSON parses");
     assert_eq!(parsed["summary_kind"], "truncated");
 }
@@ -14715,7 +14715,7 @@ fn completion_priority_uses_the_terminal_receipt_not_quoted_report_text() {
             owner_session_id: "owner".to_string(),
             agent_id: "workflow_1".to_string(),
             payload: format!(
-                "Workflow result\n<codewhale:subagent.done>{}</codewhale:subagent.done>",
+                "Workflow result\n<coding-assistant:subagent.done>{}</coding-assistant:subagent.done>",
                 serde_json::json!({"event": event, "agent_id": "workflow_1"})
             ),
         };
@@ -14780,10 +14780,10 @@ fn truncated_completed_child_sentinel_names_saved_report_ref() {
 
     let sentinel_json = |payload: &str| -> serde_json::Value {
         let start = payload
-            .rfind("<codewhale:subagent.done>")
+            .rfind("<coding-assistant:subagent.done>")
             .expect("sentinel")
-            + "<codewhale:subagent.done>".len();
-        let end = payload.rfind("</codewhale:subagent.done>").expect("close");
+            + "<coding-assistant:subagent.done>".len();
+        let end = payload.rfind("</coding-assistant:subagent.done>").expect("close");
         serde_json::from_str(&payload[start..end]).expect("sentinel JSON")
     };
 
@@ -14808,8 +14808,8 @@ fn subagent_failed_sentinel_format_is_well_formed() {
     result.name = "agent_zzz".to_string();
     let sentinel = subagent_failed_sentinel(&result, "boom");
     let inner = sentinel
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(inner).expect("inner JSON parses");
     assert_eq!(parsed["agent_id"], "agent_zzz");
     assert_eq!(parsed["status"], "failed");
@@ -14838,7 +14838,7 @@ fn annotated_failure_message_composes_class_tag_and_model_hint() {
     ))
     .context("Responses API request failed");
 
-    let provider = codewhale_config::ProviderKind::OpenaiCodex;
+    let provider = coding_assistant_config::ProviderKind::OpenaiCodex;
     let route = ModelRoute::Fixed("gpt-5.5-codex".to_string());
     let annotated = annotate_child_model_error(
         &subagent_failure_message(&err),
@@ -14918,7 +14918,7 @@ fn subagent_failure_message_preserves_error_chain() {
 fn annotate_child_model_error_adds_actionable_hint() {
     // #2653: a bare provider 403 becomes actionable by naming the model and the
     // recovery path, while unrelated errors pass through unchanged.
-    let provider = codewhale_config::ProviderKind::Moonshot;
+    let provider = coding_assistant_config::ProviderKind::Moonshot;
     let inherit = ModelRoute::Inherit;
     let auth = annotate_child_model_error("403 Forbidden", "kimi-k2", provider, &inherit);
     assert!(auth.contains("kimi-k2"), "names the model: {auth}");
@@ -14955,7 +14955,7 @@ fn annotate_child_model_error_adds_actionable_hint() {
     let openai_style = annotate_child_model_error(
         "The model `gpt-5.5-nano` does not exist or you do not have access to it.",
         "gpt-5.5-nano",
-        codewhale_config::ProviderKind::OpenaiCodex,
+        coding_assistant_config::ProviderKind::OpenaiCodex,
         &ModelRoute::Fixed("gpt-5.5-nano".to_string()),
     );
     assert!(
@@ -14993,7 +14993,7 @@ fn child_runtime_capability_errors_are_not_misreported_as_model_access_errors() 
             annotate_child_model_error(
                 error,
                 "deepseek-flash",
-                codewhale_config::ProviderKind::Deepseek,
+                coding_assistant_config::ProviderKind::Deepseek,
                 &ModelRoute::Inherit,
             ),
             error,
@@ -15010,7 +15010,7 @@ fn child_launch_error_names_provider_model_and_route_source() {
     let err = anyhow::Error::new(crate::llm_client::LlmError::ModelError(
         "Model \"deepseek-v4-pro\" not found".to_string(),
     ));
-    let provider = codewhale_config::ProviderKind::Deepseek;
+    let provider = coding_assistant_config::ProviderKind::Deepseek;
     let route = ModelRoute::Fixed("deepseek-v4-pro".to_string());
     let annotated = annotate_child_model_error(
         &subagent_failure_message(&err),
@@ -15073,8 +15073,8 @@ fn subagent_completion_emits_distinct_events_for_interrupted_and_cancelled() {
         .lines()
         .last()
         .unwrap()
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(interrupted_json).unwrap();
     assert_eq!(parsed["event"], "subagent.interrupted");
     assert_eq!(parsed["status"], "interrupted");
@@ -15089,8 +15089,8 @@ fn subagent_completion_emits_distinct_events_for_interrupted_and_cancelled() {
     let truncated_interrupted_sentinel =
         subagent_stopped_sentinel(&interrupted, "subagent.interrupted", true);
     let truncated_interrupted_json = truncated_interrupted_sentinel
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed_truncated: serde_json::Value =
         serde_json::from_str(truncated_interrupted_json).unwrap();
     assert_eq!(parsed_truncated["summary_kind"], "truncated");
@@ -15104,8 +15104,8 @@ fn subagent_completion_emits_distinct_events_for_interrupted_and_cancelled() {
         .lines()
         .last()
         .unwrap()
-        .trim_start_matches("<codewhale:subagent.done>")
-        .trim_end_matches("</codewhale:subagent.done>");
+        .trim_start_matches("<coding-assistant:subagent.done>")
+        .trim_end_matches("</coding-assistant:subagent.done>");
     let parsed: serde_json::Value = serde_json::from_str(cancelled_json).unwrap();
     assert_eq!(parsed["event"], "subagent.cancelled");
     assert_eq!(parsed["status"], "cancelled");
@@ -15163,7 +15163,7 @@ fn would_exceed_depth_at_boundary() {
 
 #[test]
 fn clamp_child_max_spawn_depth_enforces_absolute_ceiling() {
-    let ceiling = codewhale_config::MAX_SPAWN_DEPTH_CEILING;
+    let ceiling = coding_assistant_config::MAX_SPAWN_DEPTH_CEILING;
     // Deep child re-supplying max_depth cannot push the cap past the ceiling —
     // this is the recursion-ring-limit bypass fix. Once at the ceiling, the
     // resulting cap equals the ceiling, so `would_exceed_depth` blocks.
@@ -15188,18 +15188,18 @@ fn clamp_child_max_spawn_depth_enforces_absolute_ceiling() {
 #[tokio::test]
 #[allow(clippy::await_holding_lock)]
 async fn rate_limit_pause_blocks_subagent_spawn() {
-    let _guard = codewhale_runtime::retry_status::test_guard();
+    let _guard = coding_assistant_runtime::retry_status::test_guard();
     // Drop-clear the window even if an assertion below panics: this state is
     // process-global, and a leaked 30s pause strands every concurrently
     // running test whose worker issues a model request.
     let _clear = ClearRateLimitOnDrop;
-    codewhale_runtime::retry_status::clear();
-    codewhale_runtime::retry_status::clear_rate_limit();
+    coding_assistant_runtime::retry_status::clear();
+    coding_assistant_runtime::retry_status::clear_rate_limit();
 
     let tmp = tempdir().expect("tempdir");
     let mut runtime = stub_runtime();
     runtime.context = ToolContext::new(tmp.path().to_path_buf());
-    codewhale_runtime::retry_status::note_rate_limit(
+    coding_assistant_runtime::retry_status::note_rate_limit(
         &runtime.client.rate_limit_scope(),
         Duration::from_secs(30),
     );
@@ -15232,7 +15232,7 @@ fn child_runtime_increments_depth_and_preserves_auto_approve() {
     let mut parent = stub_runtime();
     parent.spawn_depth = 1;
     parent.context.auto_approve = false; // parent in suggest mode
-    parent.context.approval_mode = codewhale_execpolicy::ApprovalMode::Auto;
+    parent.context.approval_mode = coding_assistant_execpolicy::ApprovalMode::Auto;
     let child = parent.child_runtime();
     assert_eq!(child.spawn_depth, 2, "child depth = parent + 1");
     assert_eq!(child.step_api_timeout, DEFAULT_STEP_API_TIMEOUT);
@@ -15244,13 +15244,13 @@ fn child_runtime_increments_depth_and_preserves_auto_approve() {
     // would run a task it creates one step stricter than the parent.
     assert_eq!(
         child.context.approval_mode,
-        codewhale_execpolicy::ApprovalMode::Auto,
+        coding_assistant_execpolicy::ApprovalMode::Auto,
         "child inherits the parent's posture"
     );
     assert!(!parent.context.auto_approve);
 
     parent.context.auto_approve = true;
-    parent.context.approval_mode = codewhale_execpolicy::ApprovalMode::Bypass;
+    parent.context.approval_mode = coding_assistant_execpolicy::ApprovalMode::Bypass;
     let auto_child = parent.child_runtime();
     assert!(
         auto_child.context.auto_approve,
@@ -15258,7 +15258,7 @@ fn child_runtime_increments_depth_and_preserves_auto_approve() {
     );
     assert_eq!(
         auto_child.context.approval_mode,
-        codewhale_execpolicy::ApprovalMode::Bypass
+        coding_assistant_execpolicy::ApprovalMode::Bypass
     );
 }
 
@@ -15679,7 +15679,7 @@ fn subagent_registry_with_mcp_action(auto_approve: bool) -> (ChildCoreProbe, tem
         Some((home.path().to_path_buf(), Default::default()));
     // Core dispatches MCP through the captured pool; the registry facade supplies its schema.
     runtime = runtime.with_mcp_pool(Some(Arc::new(tokio::sync::Mutex::new(
-        crate::mcp::McpPool::new(codewhale_mcp::config::McpConfig::default()),
+        crate::mcp::McpPool::new(coding_assistant_mcp::config::McpConfig::default()),
     ))));
     let mut registry = ChildCoreProbe::new(
         runtime,
@@ -15699,11 +15699,11 @@ fn subagent_registry_with_mcp_action(auto_approve: bool) -> (ChildCoreProbe, tem
 #[test]
 fn child_write_tool_fails_closed_outside_registered_scope() {
     std::thread::Builder::new()
-        .stack_size(codewhale_runtime::CODEWHALE_MAIN_STACK_BYTES)
+        .stack_size(coding_assistant_runtime::CODING_ASSISTANT_MAIN_STACK_BYTES)
         .spawn(|| {
             tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
-                .thread_stack_size(codewhale_runtime::CODEWHALE_MAIN_STACK_BYTES)
+                .thread_stack_size(coding_assistant_runtime::CODING_ASSISTANT_MAIN_STACK_BYTES)
                 .enable_all()
                 .build()
                 .unwrap()
@@ -15716,8 +15716,8 @@ fn child_write_tool_fails_closed_outside_registered_scope() {
 
 async fn child_write_tool_fails_closed_outside_registered_scope_body() {
     let _env_lock = crate::test_support::lock_test_env();
-    let home = tempdir().expect("isolated CODEWHALE_HOME");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let home = tempdir().expect("isolated CODING_ASSISTANT_HOME");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let tmp = tempdir().expect("tempdir");
     std::fs::create_dir_all(tmp.path().join("src")).unwrap();
     std::fs::create_dir_all(tmp.path().join("outside")).unwrap();
@@ -17121,9 +17121,9 @@ async fn verifier_child_started_without_approval_still_asks_for_built_in_verific
         "a read-only verifier start opens no approval card"
     );
 
-    let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "verifier",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     let mut runtime =
         stub_runtime().with_agent_tool_surface_options(enabled_agent_surface_options());
@@ -17853,12 +17853,12 @@ fn persisted_advisory_assignment_roles_replay_and_repersist_as_consultant() {
 pub fn stub_runtime() -> SubAgentRuntime {
     use tokio_util::sync::CancellationToken;
 
-    let workspace = std::env::temp_dir().join("codewhale-test-stub");
+    let workspace = std::env::temp_dir().join("coding-assistant-test-stub");
     let context = ToolContext::new(workspace.clone());
     // A real session always carries its config; spawn-time protocol
     // rebinding (#5042) needs it to rebuild the client for model-aware
     // routes such as deepseek-v4-flash.
-    let stub_config = codewhale_runtime::config::Config::default()
+    let stub_config = coding_assistant_runtime::config::Config::default()
         .with_legacy_root(Some("test-key".to_string()), None);
     let accounting_origin = SubAgentAccountingOrigin::capture(&context);
     SubAgentRuntime {
@@ -17908,7 +17908,7 @@ pub fn stub_runtime() -> SubAgentRuntime {
         fleet_coordination_live: None,
         parent_auto_review_state: None,
         approval_receipt_store: Some(Ok(crate::approval_log::ApprovalReceiptStore::new(
-            crate::test_support::test_scratch_dir("codewhale-child-approval-tests"),
+            crate::test_support::test_scratch_dir("coding-assistant-child-approval-tests"),
         ))),
         mcp_pool: None,
         mcp_auth_context: crate::mcp::process_mcp_auth_context(),
@@ -17928,8 +17928,8 @@ pub fn stub_runtime() -> SubAgentRuntime {
 
 /// A minimal stub client. Test helpers below only ever check struct fields
 /// (depth, cancel_token, context); they don't call the network. We need a
-/// *some* `CodewhaleClient` because `SubAgentRuntime.client` isn't
-/// `Option<...>`. `Config::default()` is enough — `CodewhaleClient::new`
+/// *some* `CodingAssistantClient` because `SubAgentRuntime.client` isn't
+/// `Option<...>`. `Config::default()` is enough — `CodingAssistantClient::new`
 /// only validates that an API key field exists, not that the key works.
 pub(super) fn stub_runtime_for_provider(provider: &str) -> SubAgentRuntime {
     let mut runtime = stub_runtime();
@@ -17941,24 +17941,24 @@ pub(super) fn stub_runtime_for_provider(provider: &str) -> SubAgentRuntime {
 
 fn stub_client_for_provider(
     provider: &str,
-) -> (CodewhaleClient, codewhale_runtime::config::Config) {
+) -> (CodingAssistantClient, coding_assistant_runtime::config::Config) {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let mut providers = codewhale_runtime::config::ProvidersConfig::default();
+    let mut providers = coding_assistant_runtime::config::ProvidersConfig::default();
     match provider {
         "moonshot" => {
-            providers.moonshot = codewhale_runtime::config::ProviderConfig {
+            providers.moonshot = coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 ..Default::default()
             };
         }
         "openrouter" => {
-            providers.openrouter = codewhale_runtime::config::ProviderConfig {
+            providers.openrouter = coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 ..Default::default()
             };
         }
         "zai" => {
-            providers.zai = codewhale_runtime::config::ProviderConfig {
+            providers.zai = coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 ..Default::default()
             };
@@ -17966,7 +17966,7 @@ fn stub_client_for_provider(
         // OpenAI Codex (ChatGPT backend). Exercises the faster-lane reasoning
         // rule: GPT-5.5 children stay on GPT-5.5 and resolve Low reasoning.
         "openai-codex" => {
-            providers.openai_codex = codewhale_runtime::config::ProviderConfig {
+            providers.openai_codex = coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 ..Default::default()
             };
@@ -17976,7 +17976,7 @@ fn stub_client_for_provider(
             providers.ollama.model = Some("fixture-local:tag".to_string());
         }
         "sakana" => {
-            providers.sakana = codewhale_runtime::config::ProviderConfig {
+            providers.sakana = coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 ..Default::default()
             };
@@ -17986,28 +17986,28 @@ fn stub_client_for_provider(
     let mut config = {
         let __cw_config_init_10_0 = Some(provider.to_string());
         let __cw_config_init_10_1 = Some(providers);
-        let mut __cw_config_init_10_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_10_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_10_value.provider = __cw_config_init_10_0;
         __cw_config_init_10_value.providers = __cw_config_init_10_1;
         __cw_config_init_10_value
     }
     .with_legacy_root(Some("test-key".to_string()), None);
     if provider == "openai-codex" {
-        codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
             .expect("owned official ChatGPT fixture grant");
     }
     (
-        CodewhaleClient::new(&config).expect("stub client should construct"),
+        CodingAssistantClient::new(&config).expect("stub client should construct"),
         config,
     )
 }
 
-fn stub_client() -> CodewhaleClient {
+fn stub_client() -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let config = codewhale_runtime::config::Config::default()
+    let config = coding_assistant_runtime::config::Config::default()
         .with_legacy_root(Some("test-key".to_string()), None);
-    CodewhaleClient::new(&config).expect("stub client should construct")
+    CodingAssistantClient::new(&config).expect("stub client should construct")
 }
 
 // ---- Role-only dispatch inherits the session client ----
@@ -18020,29 +18020,29 @@ fn stub_client() -> CodewhaleClient {
 /// exactly as the engine wires it via `with_api_config`.
 fn cross_provider_runtime() -> SubAgentRuntime {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let providers = codewhale_runtime::config::ProvidersConfig {
-        deepseek: codewhale_runtime::config::ProviderConfig {
+    let providers = coding_assistant_runtime::config::ProvidersConfig {
+        deepseek: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("session-key".to_string()),
             base_url: Some("https://session-provider.example.com/v1".to_string()),
             ..Default::default()
         },
-        zai: codewhale_runtime::config::ProviderConfig {
+        zai: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("pinned-key".to_string()),
             base_url: Some("https://pinned-provider.example.com/v1".to_string()),
             ..Default::default()
         },
-        ..codewhale_runtime::config::ProvidersConfig::default()
+        ..coding_assistant_runtime::config::ProvidersConfig::default()
     };
     let config = {
         let __cw_config_init_12_0 = Some("deepseek".to_string());
         let __cw_config_init_12_1 = Some(providers);
-        let mut __cw_config_init_12_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_12_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_12_value.provider = __cw_config_init_12_0;
         __cw_config_init_12_value.providers = __cw_config_init_12_1;
         __cw_config_init_12_value
     };
-    let client = CodewhaleClient::new(&config).expect("session client builds");
+    let client = CodingAssistantClient::new(&config).expect("session client builds");
     let mut runtime = stub_runtime().with_api_config(config);
     runtime.client = client;
     runtime
@@ -18053,7 +18053,7 @@ fn spawn_child_runtime_inherits_session_client_and_config() {
     let runtime = cross_provider_runtime();
     assert_eq!(
         runtime.client.api_provider(),
-        codewhale_config::ProviderKind::Deepseek,
+        coding_assistant_config::ProviderKind::Deepseek,
         "precondition: session is on DeepSeek"
     );
 
@@ -18062,7 +18062,7 @@ fn spawn_child_runtime_inherits_session_client_and_config() {
     for child in [runtime.child_runtime(), runtime.background_runtime()] {
         assert_eq!(
             child.client.api_provider(),
-            codewhale_config::ProviderKind::Deepseek
+            coding_assistant_config::ProviderKind::Deepseek
         );
         assert!(
             child
@@ -19343,9 +19343,9 @@ async fn cancellation_wins_task_race_but_still_fans_in_exactly_once() {
 /// Call 1 answers with a tool call (so the child banks a real step);
 /// every later call fails with a non-retryable 400.
 async fn tool_call_then_invalid_request_chat_client() -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let app = Router::new().route(
@@ -19411,7 +19411,7 @@ async fn tool_call_then_invalid_request_chat_client() -> (
     });
 
     let config = {
-        let __cw_config_init_13_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_13_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -19422,8 +19422,8 @@ async fn tool_call_then_invalid_request_chat_client() -> (
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_13_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_13_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_13_value.retry = __cw_config_init_13_0;
         __cw_config_init_13_value
     }
@@ -19431,7 +19431,7 @@ async fn tool_call_then_invalid_request_chat_client() -> (
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fatal-midrun chat client");
+    let client = CodingAssistantClient::new(&config).expect("fatal-midrun chat client");
     (client, calls, config)
 }
 
@@ -19613,9 +19613,9 @@ async fn fatal_provider_failure_mid_run_parks_a_continuable_checkpoint() {
 /// the exact stall #6015 guards: three denied rounds trigger the strategy
 /// switch, three held rounds the report-only response.
 async fn denied_call_then_report_chat_client() -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let app = Router::new().route(
@@ -19693,7 +19693,7 @@ async fn denied_call_then_report_chat_client() -> (
     });
 
     let config = {
-        let __cw_config_init_14_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_14_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -19704,8 +19704,8 @@ async fn denied_call_then_report_chat_client() -> (
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_14_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_14_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_14_value.retry = __cw_config_init_14_0;
         __cw_config_init_14_value
     }
@@ -19713,7 +19713,7 @@ async fn denied_call_then_report_chat_client() -> (
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("denial-stall chat client");
+    let client = CodingAssistantClient::new(&config).expect("denial-stall chat client");
     (client, calls, config)
 }
 
@@ -19990,7 +19990,7 @@ fn nested_tool_runtime_routes_child_completions_to_local_inbox() {
     let sent = emit_parent_completion(
         &nested_child_runtime,
         "agent_nested",
-        "nested child summary\n<codewhale:subagent.done>{}</codewhale:subagent.done>",
+        "nested child summary\n<coding-assistant:subagent.done>{}</coding-assistant:subagent.done>",
     );
 
     assert!(sent, "nested child should report to the local parent inbox");
@@ -20039,9 +20039,9 @@ fn subagent_budget_exhaustion_completion_carries_budget_exhausted_sentinel() {
     );
     let inner = completion
         .payload
-        .split("<codewhale:subagent.done>")
+        .split("<coding-assistant:subagent.done>")
         .nth(1)
-        .and_then(|chunk| chunk.split("</codewhale:subagent.done>").next())
+        .and_then(|chunk| chunk.split("</coding-assistant:subagent.done>").next())
         .expect("sentinel json");
     let parsed: serde_json::Value = serde_json::from_str(inner).expect("sentinel parses");
     assert_eq!(parsed["event"], "subagent.failed");
@@ -20063,7 +20063,7 @@ fn subagent_completion_inlines_evidence_before_sentinel() {
         .expect("evidence block");
     let sentinel_pos = completion
         .payload
-        .find("<codewhale:subagent.done>")
+        .find("<coding-assistant:subagent.done>")
         .expect("sentinel");
     assert!(evidence_pos < sentinel_pos, "evidence before sentinel");
     assert!(completion.payload.contains("src/lib.rs:1-3"));
@@ -20109,7 +20109,7 @@ fn subagent_runtime_default_step_api_timeout_matches_config_default() {
     assert_eq!(
         DEFAULT_STEP_API_TIMEOUT,
         std::time::Duration::from_secs(
-            codewhale_runtime::config::DEFAULT_SUBAGENT_API_TIMEOUT_SECS
+            coding_assistant_runtime::config::DEFAULT_SUBAGENT_API_TIMEOUT_SECS
         )
     );
     assert_eq!(
@@ -20164,7 +20164,7 @@ fn child_runtime_preserves_step_api_timeout() {
 fn subagent_completion_payload_carries_existing_sentinel_format() {
     // The payload format is the same one already documented in
     // prompts/text.rs (SUBAGENT_OUTPUT_FORMAT): human summary on line 1,
-    // `<codewhale:subagent.done>` sentinel on line 2. This test pins the
+    // `<coding-assistant:subagent.done>` sentinel on line 2. This test pins the
     // format so future refactors don't silently break the model's parsing
     // contract.
     let mut snap = make_snapshot(SubAgentStatus::Completed);
@@ -20178,14 +20178,14 @@ fn subagent_completion_payload_carries_existing_sentinel_format() {
     let first = lines.next().expect("first line is summary");
     let second = lines.next().expect("second line is sentinel");
     assert!(
-        !first.starts_with("<codewhale:subagent.done>"),
+        !first.starts_with("<coding-assistant:subagent.done>"),
         "summary should not be the sentinel itself"
     );
     assert!(
-        second.starts_with("<codewhale:subagent.done>"),
+        second.starts_with("<coding-assistant:subagent.done>"),
         "second line is the sentinel"
     );
-    assert!(second.ends_with("</codewhale:subagent.done>"));
+    assert!(second.ends_with("</coding-assistant:subagent.done>"));
     assert!(
         second.contains("\"agent_id\":\"agent_test\""),
         "sentinel JSON includes agent_id"
@@ -20315,7 +20315,7 @@ fn inherit_route_remaps_stale_deepseek_model_for_sakana_provider() {
         .expect("inherit should remap to operator route");
     assert_eq!(
         validated,
-        codewhale_config::descriptors::defaults::DEFAULT_SAKANA_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_SAKANA_MODEL
     );
     assert!(
         !validated.contains("deepseek"),
@@ -20338,7 +20338,7 @@ fn faster_route_remaps_stale_deepseek_model_for_sakana_provider() {
         .expect("faster should remap to operator route");
     assert_eq!(
         validated,
-        codewhale_config::descriptors::defaults::DEFAULT_SAKANA_MODEL
+        coding_assistant_config::descriptors::defaults::DEFAULT_SAKANA_MODEL
     );
 }
 
@@ -20362,7 +20362,7 @@ fn normalize_requested_subagent_model_rejects_cross_namespace_for_sakana() {
     let err = normalize_requested_subagent_model(
         "deepseek-v4-flash",
         "model",
-        codewhale_config::ProviderKind::Sakana,
+        coding_assistant_config::ProviderKind::Sakana,
     )
     .expect_err("Sakana must reject DeepSeek-only model ids at spawn");
     assert!(
@@ -20378,7 +20378,7 @@ fn gpt55_faster_route_stays_on_gpt55_with_low_reasoning() {
     // fabricate a DeepSeek/GLM id — and resolve Low reasoning rather than Off,
     // because the Codex adapter has no true "off" on the wire.
     //
-    // Use Codewhale's protected official grant fixture in an isolated home.
+    // Use Coding Assistant's protected official grant fixture in an isolated home.
     // Preparing this route makes no provider request.
     let home = tempdir().expect("owned official grant fixture home");
     let owned_home = home
@@ -20503,10 +20503,10 @@ fn operator_model_for_subagent_enumerates_from_catalog_facade() {
     runtime.model = "definitely-not-a-real-model".to_string();
 
     let provider = runtime.client.api_provider();
-    assert_eq!(provider, codewhale_config::ProviderKind::Deepseek);
+    assert_eq!(provider, coding_assistant_config::ProviderKind::Deepseek);
     // Sanity: the strict provider really does reject the invalid id, so
     // operator_model_for_subagent must take the enumeration branch.
-    assert!(codewhale_runtime::config::validate_route(provider, &runtime.model).is_err());
+    assert!(coding_assistant_runtime::config::validate_route(provider, &runtime.model).is_err());
 
     let facade = crate::provider_lake::all_catalog_models_for_provider(provider);
     assert!(
@@ -20527,7 +20527,7 @@ fn operator_model_for_subagent_enumerates_from_catalog_facade() {
     // id it accepted before the migration (facade ⊇ legacy for this provider).
     let facade_lower: std::collections::BTreeSet<String> =
         facade.iter().map(|m| m.to_ascii_lowercase()).collect();
-    for legacy in codewhale_runtime::config::model_completion_names_for_provider(provider) {
+    for legacy in coding_assistant_runtime::config::model_completion_names_for_provider(provider) {
         assert!(
             facade_lower.contains(&legacy.to_ascii_lowercase()),
             "catalog facade dropped legacy model {legacy:?} for {provider:?}"
@@ -20541,12 +20541,12 @@ fn operator_model_for_subagent_preserves_custom_base_url_model_without_live_cata
     let _live = crate::provider_lake::lock_live_snapshot();
     crate::provider_lake::clear_live_snapshot();
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let mut config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let mut config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some("http://127.0.0.1:8080/v1".to_string()),
     );
     config.default_text_model = Some("mock-fleet-model".to_string());
-    let client = CodewhaleClient::new(&config).expect("custom base_url client");
+    let client = CodingAssistantClient::new(&config).expect("custom base_url client");
     let mut runtime = stub_runtime();
     runtime.client = client;
     runtime.api_config = Some(std::sync::Arc::new(config));
@@ -20568,7 +20568,7 @@ fn normalize_requested_subagent_model_is_provider_aware() {
         normalize_requested_subagent_model(
             "kimi-k2.5",
             "model",
-            codewhale_config::ProviderKind::Moonshot
+            coding_assistant_config::ProviderKind::Moonshot
         )
         .expect("Moonshot accepts its own ids"),
         "kimi-k2.5"
@@ -20577,7 +20577,7 @@ fn normalize_requested_subagent_model_is_provider_aware() {
         normalize_requested_subagent_model(
             "qwen3:32b",
             "model",
-            codewhale_config::ProviderKind::Ollama
+            coding_assistant_config::ProviderKind::Ollama
         )
         .expect("Ollama tags pass through"),
         "qwen3:32b"
@@ -20586,7 +20586,7 @@ fn normalize_requested_subagent_model_is_provider_aware() {
         normalize_requested_subagent_model(
             "kimi-k2.5",
             "model",
-            codewhale_config::ProviderKind::Deepseek
+            coding_assistant_config::ProviderKind::Deepseek
         )
         .is_err(),
         "official DeepSeek API rejects foreign ids"
@@ -21145,9 +21145,9 @@ async fn token_heavy_chat_client(
     completion_tokens: u64,
     response_text: &str,
 ) -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let response_text = response_text.to_string();
@@ -21194,11 +21194,11 @@ async fn token_heavy_chat_client(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake chat client");
     (client, calls, config)
 }
 
@@ -21208,9 +21208,9 @@ async fn token_heavy_chat_client(
 async fn incomplete_then_complete_chat_client(
     first_stop_reason: &str,
 ) -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let first_stop_reason = first_stop_reason.to_string();
@@ -21273,11 +21273,11 @@ async fn incomplete_then_complete_chat_client(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake incomplete-response client");
+    let client = CodingAssistantClient::new(&config).expect("fake incomplete-response client");
     (client, calls, config)
 }
 
@@ -21636,7 +21636,7 @@ async fn spawn_budget_capped_worker_with_pause(
         _foreground_child_registration: None,
     };
     if let Some(pause) = pause {
-        codewhale_runtime::retry_status::note_rate_limit(&runtime.client.rate_limit_scope(), pause);
+        coding_assistant_runtime::retry_status::note_rate_limit(&runtime.client.rate_limit_scope(), pause);
     }
     let task_handle = tokio::spawn(run_subagent_task(task));
     (manager, agent_id, calls, task_handle)
@@ -21678,13 +21678,13 @@ async fn worker_stops_with_typed_wall_time_reason_body() {
 /// first task step after it finishes the run and records whether the request
 /// carried the compaction checkpoint instead of the replaced history.
 async fn compacting_child_chat_client() -> (
-    CodewhaleClient,
+    CodingAssistantClient,
     Arc<AtomicUsize>,
     Arc<AtomicUsize>,
     Arc<AtomicBool>,
     Arc<AtomicUsize>,
     Arc<AtomicUsize>,
-    codewhale_runtime::config::Config,
+    coding_assistant_runtime::config::Config,
 ) {
     let calls = Arc::new(AtomicUsize::new(0));
     let summaries = Arc::new(AtomicUsize::new(0));
@@ -21733,7 +21733,7 @@ async fn compacting_child_chat_client() -> (
                         }));
                     } else if summaries.load(Ordering::SeqCst) > 0 {
                         saw_checkpoint.store(
-                            wire.contains(codewhale_models::turn_classify::COMPACTION_SUMMARY_MARKER),
+                            wire.contains(coding_assistant_models::turn_classify::COMPACTION_SUMMARY_MARKER),
                             Ordering::SeqCst,
                         );
                         json!({ "role": "assistant", "content": "done after compaction" })
@@ -21783,7 +21783,7 @@ async fn compacting_child_chat_client() -> (
         let _ = axum::serve(listener, app).await;
     });
 
-    let mut config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let mut config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
@@ -21792,7 +21792,7 @@ async fn compacting_child_chat_client() -> (
         .get_or_insert_default()
         .deepseek
         .context_window = Some(300_000);
-    let client = CodewhaleClient::new(&config).expect("fake chat client");
+    let client = CodingAssistantClient::new(&config).expect("fake chat client");
     (
         client,
         calls,
@@ -21912,7 +21912,7 @@ async fn worker_compacts_past_its_context_window_and_keeps_working() {
         load_subagent_transcript_artifact(&state_root, &agent_id).expect("transcript loads");
     let checkpoint_at = transcript
         .iter()
-        .position(codewhale_models::turn_classify::is_wire_compaction_checkpoint_message)
+        .position(coding_assistant_models::turn_classify::is_wire_compaction_checkpoint_message)
         .expect("checkpoint recorded");
     assert!(checkpoint_at >= 7, "replaced history kept before it");
     assert!(
@@ -21929,7 +21929,7 @@ struct ClearRateLimitOnDrop;
 
 impl Drop for ClearRateLimitOnDrop {
     fn drop(&mut self) {
-        codewhale_runtime::retry_status::clear_rate_limit();
+        coding_assistant_runtime::retry_status::clear_rate_limit();
     }
 }
 
@@ -21947,7 +21947,7 @@ async fn worker_is_not_stranded_by_transient_global_rate_limit_window_body() {
     // re-checking, blowing the 5s timeouts in the budget tests above. The
     // pause must be re-polled so an already-cleared window releases
     // in-flight requests promptly.
-    let _guard = codewhale_runtime::retry_status::test_guard();
+    let _guard = coding_assistant_runtime::retry_status::test_guard();
     let _clear = ClearRateLimitOnDrop;
 
     let tmp = tempdir().expect("tempdir");
@@ -21965,7 +21965,7 @@ async fn worker_is_not_stranded_by_transient_global_rate_limit_window_body() {
     // after the worker's first request has already observed it.
     tokio::spawn(async {
         tokio::time::sleep(Duration::from_millis(250)).await;
-        codewhale_runtime::retry_status::clear_rate_limit();
+        coding_assistant_runtime::retry_status::clear_rate_limit();
     });
 
     tokio::time::timeout(Duration::from_secs(5), task_handle)
@@ -22135,16 +22135,16 @@ fn with_spillover_root<F: FnOnce()>(root: &std::path::Path, f: F) {
         .lock()
         .unwrap_or_else(|err| err.into_inner());
     let prior = crate::tools::truncate::set_test_spillover_root(Some(root.to_path_buf()));
-    let _artifact_guard = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+    let _artifact_guard = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
         .lock()
         .unwrap_or_else(|err| err.into_inner());
     let prior_artifacts =
-        codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(root.join("sessions")));
+        coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(root.join("sessions")));
     struct Restore(Option<std::path::PathBuf>, Option<std::path::PathBuf>);
     impl Drop for Restore {
         fn drop(&mut self) {
             crate::tools::truncate::set_test_spillover_root(self.0.take());
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.1.take());
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.1.take());
         }
     }
     let _restore = Restore(prior, prior_artifacts);
@@ -22387,10 +22387,10 @@ fn subagent_tool_results_spill_to_disk_and_stay_bounded_inline() {
         assert!(!inline.contains(crate::tools::truncate::SPILLOVER_PREVIEW_HINT));
         assert!(inline.contains("of output omitted"));
         assert!(inline.contains("full output at"));
-        assert!(inline.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+        assert!(inline.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
         assert!(inline.contains("\n…\n"));
         assert!(
-            inline.contains(&codewhale_runtime::artifacts::format_artifact_relative_path(&path))
+            inline.contains(&coding_assistant_runtime::artifacts::format_artifact_relative_path(&path))
         );
         assert!(!inline.contains("Exact evidence retained"));
         assert!(inline.contains("retrieve_tool_result"), "{inline}");
@@ -22423,7 +22423,7 @@ fn subagent_tool_results_spill_to_disk_and_stay_bounded_inline() {
         assert!(spilled.is_some());
         assert!(bounded_err.len() <= 42 * 1024);
         assert!(bounded_err.contains("of output omitted"));
-        assert!(bounded_err.contains(codewhale_tools::names::SPILLOVER_RECOVERY_HINT));
+        assert!(bounded_err.contains(coding_assistant_tools::names::SPILLOVER_RECOVERY_HINT));
         assert!(!bounded_err.contains("Exact evidence retained"));
         assert!(
             bounded_err.contains("retrieve_tool_result"),
@@ -22492,7 +22492,7 @@ fn write_json_atomic_survives_concurrent_writers() {
     // symlink); otherwise the workspace-relative path check would reject it.
     let base = dir.path().canonicalize().expect("canonicalize tempdir");
     let workspace = Arc::new(base.clone());
-    let path = Arc::new(base.join(".codewhale").join("subagents").join("state.json"));
+    let path = Arc::new(base.join(".coding-assistant").join("subagents").join("state.json"));
     let mut handles = Vec::new();
     for i in 0..16 {
         let ws = Arc::clone(&workspace);
@@ -22549,8 +22549,8 @@ fn wait_for_two_process_file(path: &Path, child: &mut std::process::Child, what:
 
 #[test]
 fn a_stale_session_never_makes_a_new_session_read_only() {
-    const ROLE_ENV: &str = "CODEWHALE_TEST_COORDINATION_ROLE";
-    const WORKSPACE_ENV: &str = "CODEWHALE_TEST_COORDINATION_WORKSPACE";
+    const ROLE_ENV: &str = "CODING_ASSISTANT_TEST_COORDINATION_ROLE";
+    const WORKSPACE_ENV: &str = "CODING_ASSISTANT_TEST_COORDINATION_WORKSPACE";
     const TEST_NAME: &str =
         "tools::subagent::tests::a_stale_session_never_makes_a_new_session_read_only";
 
@@ -22571,7 +22571,7 @@ fn a_stale_session_never_makes_a_new_session_read_only() {
                 .write(true)
                 .open(
                     workspace
-                        .join(".codewhale")
+                        .join(".coding-assistant")
                         .join("state")
                         .join("subagents.v1.lock"),
                 )
@@ -22673,7 +22673,7 @@ fn a_stale_session_never_makes_a_new_session_read_only() {
         .path()
         .canonicalize()
         .expect("canonical workspace");
-    let state_dir = legacy_workspace.join(".codewhale").join("state");
+    let state_dir = legacy_workspace.join(".coding-assistant").join("state");
     std::fs::create_dir_all(&state_dir).unwrap();
     let legacy_file = state_dir.join(LEGACY_SUBAGENT_STATE_FILE);
     std::fs::write(
@@ -23511,7 +23511,7 @@ async fn tracked_running_background_shell_keeps_its_owner_off_the_heartbeat_reap
     // Keep the platform sleep spelling local to this test rather than
     // exporting a helper out of the shell test module.
     let sleep_command = {
-        let dispatcher = codewhale_sandbox::shell_dispatcher::global_dispatcher();
+        let dispatcher = coding_assistant_sandbox::shell_dispatcher::global_dispatcher();
         if dispatcher.kind().is_powershell() {
             "Start-Sleep -Seconds 60".to_string()
         } else if cfg!(windows) {
@@ -23697,9 +23697,9 @@ async fn child_work_state_publishes_only_real_changes_from_its_own_list() {
 #[test]
 fn an_exact_member_with_tools_false_gets_no_model_tools_at_all() {
     let tmp = tempdir().expect("tempdir");
-    let authority = codewhale_agent_contract::role::ChildAuthority::clamp(
-        codewhale_protocol::fleet::PermissionCeiling::ROUTER,
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::clamp(
+        coding_assistant_protocol::fleet::PermissionCeiling::ROUTER,
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert_eq!(authority.allowed_tools.as_deref(), Some(&[] as &[String]));
 
@@ -23735,9 +23735,9 @@ fn an_exact_member_with_tools_false_gets_no_model_tools_at_all() {
 #[tokio::test]
 async fn an_exact_member_without_a_network_tool_really_loses_the_network_surface() {
     let tmp = tempdir().expect("tempdir");
-    let authority = codewhale_agent_contract::role::ChildAuthority::clamp(
-        codewhale_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::clamp(
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(authority.ceiling.tools);
     assert!(!authority.ceiling.network_tool);
@@ -23916,15 +23916,15 @@ async fn read_only_web_evidence_keeps_the_parent_approval_gate() {
 #[tokio::test]
 async fn a_read_only_inspection_member_gets_only_bounded_web_search() {
     let tmp = tempdir().expect("tempdir");
-    let parent = codewhale_protocol::fleet::PermissionCeiling {
+    let parent = coding_assistant_protocol::fleet::PermissionCeiling {
         write: true,
         network_tool: false,
-        shell: codewhale_protocol::fleet::ShellCeiling::Full,
-        delegation_depth: codewhale_protocol::fleet::DEFAULT_SPAWN_DEPTH,
+        shell: coding_assistant_protocol::fleet::ShellCeiling::Full,
+        delegation_depth: coding_assistant_protocol::fleet::DEFAULT_SPAWN_DEPTH,
         tools: true,
     };
     let authority =
-        codewhale_agent_contract::role::ChildAuthority::from_runtime_role("scout", parent);
+        coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role("scout", parent);
     assert_eq!(authority.posture_role, "explore");
     assert!(!authority.ceiling.network_tool);
 
@@ -23989,9 +23989,9 @@ async fn a_read_only_inspection_member_gets_only_bounded_web_search() {
     );
 
     // A Runtime builder under a full parent keeps the whole family.
-    let full_authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let full_authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "builder",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(full_authority.ceiling.network_tool);
     assert!(full_authority.disallowed_tools.is_empty());
@@ -24032,9 +24032,9 @@ async fn a_read_only_inspection_member_gets_only_bounded_web_search() {
 #[test]
 fn the_unified_rlm_action_cannot_bypass_a_denied_alias() {
     let tmp = tempdir().expect("tempdir");
-    let authority = codewhale_agent_contract::role::ChildAuthority::clamp(
-        codewhale_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::clamp(
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(!authority.ceiling.network_tool);
 
@@ -24201,7 +24201,7 @@ fn a_shell_capable_read_only_member_keeps_test_selection_arguments() {
     for (name, input) in [
         (
             "Run",
-            json!({"action": "tests", "args": "-p codewhale-tui"}),
+            json!({"action": "tests", "args": "-p coding-assistant-tui"}),
         ),
         (
             "Run",
@@ -24251,15 +24251,15 @@ fn a_shell_capable_read_only_member_keeps_test_selection_arguments() {
 #[tokio::test]
 async fn a_parent_read_only_session_narrows_a_full_exact_member_in_the_child_registry() {
     let tmp = tempdir().expect("tempdir");
-    let session = codewhale_protocol::fleet::PermissionCeiling {
+    let session = coding_assistant_protocol::fleet::PermissionCeiling {
         write: false,
         network_tool: false,
-        shell: codewhale_protocol::fleet::ShellCeiling::ReadOnly,
+        shell: coding_assistant_protocol::fleet::ShellCeiling::ReadOnly,
         delegation_depth: 0,
         tools: true,
     };
-    let authority = codewhale_agent_contract::role::ChildAuthority::clamp(
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::clamp(
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
         session,
     );
     assert!(!authority.ceiling.write);
@@ -24343,7 +24343,7 @@ fn the_session_ceiling_reflects_the_live_parent_posture() {
     no_shell.allow_shell = false;
     assert_ne!(
         super::session_permission_ceiling(&no_shell).shell,
-        codewhale_protocol::fleet::ShellCeiling::Full
+        coding_assistant_protocol::fleet::ShellCeiling::Full
     );
 }
 
@@ -24366,9 +24366,9 @@ fn the_session_ceiling_reflects_the_live_parent_posture() {
 /// The child registry a Runtime verifier under a full parent actually runs with.
 fn read_only_with_shell_registry() -> (tempfile::TempDir, ChildCoreProbe) {
     let tmp = tempdir().expect("tempdir");
-    let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "verifier",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(
         !authority.ceiling.write,
@@ -24376,7 +24376,7 @@ fn read_only_with_shell_registry() -> (tempfile::TempDir, ChildCoreProbe) {
     );
     assert_eq!(
         authority.ceiling.shell,
-        codewhale_protocol::fleet::ShellCeiling::Full,
+        coding_assistant_protocol::fleet::ShellCeiling::Full,
         "…that nonetheless kept `shell = full` so it can run checks"
     );
 
@@ -24438,9 +24438,9 @@ fn a_verifier_spawned_under_a_parent_shell_denial_holds_no_bounded_verification(
     use crate::tools::execution_envelope::{enforce_tool_denial, holds_bounded_verification};
     for parent_rule in ["Bash", "bash", "exec_shell*"] {
         let tmp = tempdir().expect("tempdir");
-        let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+        let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
             "verifier",
-            codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+            coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
         );
         let mut runtime =
             stub_runtime().with_agent_tool_surface_options(enabled_agent_surface_options());
@@ -24499,7 +24499,7 @@ fn shell_denial_from_parent_is_not_a_read_only_role_exception() {
             if explicit_rule.is_some() {
                 assert_eq!(
                     registry.grant.shell,
-                    codewhale_agent_contract::worker_profile::ShellGrant::None
+                    coding_assistant_agent_contract::worker_profile::ShellGrant::None
                 );
                 assert!(!registry.is_tool_allowed("bash"));
             }
@@ -24552,7 +24552,7 @@ fn a_verifier_runs_bounded_test_selections_and_nothing_else_at_dispatch() {
         ("Run", json!({"action": "tests"})),
         (
             "Run",
-            json!({"action": "tests", "args": "-p codewhale-tui exact_fleet"}),
+            json!({"action": "tests", "args": "-p coding-assistant-tui exact_fleet"}),
         ),
         ("Run", json!({"action": "tests", "args": "--lib --exact"})),
         ("Run", json!({"action": "verifiers"})),
@@ -24725,9 +24725,9 @@ fn bounded_read_only_and_verification_paths_survive_the_ceiling() {
 #[test]
 fn a_write_capable_member_keeps_every_execution_gate() {
     let tmp = tempdir().expect("tempdir");
-    let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "builder",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(authority.ceiling.write);
 
@@ -24765,7 +24765,7 @@ fn a_write_capable_member_keeps_every_execution_gate() {
 /// canonical name is simply a second spelling that nothing checks.
 #[test]
 fn the_durable_work_families_resolve_their_actions_through_the_policy_seam() {
-    use codewhale_execpolicy::canonical_action::canonical_action_alias;
+    use coding_assistant_execpolicy::canonical_action::canonical_action_alias;
 
     for (family, action, alias) in [
         ("tasks", "gate_run", "task_gate_run"),
@@ -24801,9 +24801,9 @@ fn the_durable_work_families_resolve_their_actions_through_the_policy_seam() {
 /// Legacy opt-out inputs cannot relax role or operator ceilings.
 #[test]
 fn posture_denials_survive_a_child_that_declines_to_inherit() {
-    let authority = codewhale_agent_contract::role::ChildAuthority::clamp(
-        codewhale_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::clamp(
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("read_write").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(!authority.ceiling.network_tool);
 
@@ -24836,12 +24836,12 @@ fn posture_denials_survive_a_child_that_declines_to_inherit() {
         "operator rules also remain a ceiling; got {child:?}"
     );
     assert!(
-        !codewhale_agent_contract::role::is_posture_denial("some_session_preference"),
+        !coding_assistant_agent_contract::role::is_posture_denial("some_session_preference"),
         "only ceiling-derived rules are sealed"
     );
-    for name in codewhale_agent_contract::role::NON_SHELL_EXECUTION_DENYLIST {
+    for name in coding_assistant_agent_contract::role::NON_SHELL_EXECUTION_DENYLIST {
         assert!(
-            codewhale_agent_contract::role::is_posture_denial(name),
+            coding_assistant_agent_contract::role::is_posture_denial(name),
             "{name} is installed by a ceiling and must be sealed"
         );
     }
@@ -24854,9 +24854,9 @@ fn posture_denials_survive_a_child_that_declines_to_inherit() {
 /// proves nothing.
 #[test]
 fn the_authority_fingerprint_distinguishes_every_envelope_it_names() {
-    let session = codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset");
+    let session = coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset");
     let fingerprint = |role: &str| {
-        codewhale_agent_contract::role::ChildAuthority::from_runtime_role(role, session)
+        coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(role, session)
             .fingerprint()
     };
 
@@ -24881,9 +24881,9 @@ fn the_authority_fingerprint_distinguishes_every_envelope_it_names() {
     assert_eq!(fingerprint("verifier"), fingerprint("verifier"));
     // The parent posture is part of it: the same Runtime role under a narrower
     // parent is a different envelope.
-    let narrow = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let narrow = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "builder",
-        codewhale_protocol::fleet::PermissionCeiling::preset("read_only").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("read_only").expect("preset"),
     );
     assert_ne!(narrow.fingerprint(), fingerprint("builder"));
 }
@@ -24893,9 +24893,9 @@ fn the_authority_fingerprint_distinguishes_every_envelope_it_names() {
 /// is not enforced authority.
 #[test]
 fn the_spawn_boundary_fails_closed_on_a_missing_or_mismatched_authority() {
-    let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "verifier",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     let fingerprint = authority.fingerprint();
 
@@ -24955,9 +24955,9 @@ fn the_spawn_boundary_fails_closed_on_a_missing_or_mismatched_authority() {
 /// and that fingerprint is what the spawn boundary accepts.
 #[test]
 fn the_launched_authority_is_the_one_the_spawn_boundary_accepts() {
-    let authority = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let authority = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "auditor",
-        codewhale_protocol::fleet::PermissionCeiling::preset("analyst").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("analyst").expect("preset"),
     );
     // A free-form Fleet identity is undeclared, so it now fails closed to the
     // read-only `explore` posture rather than inheriting write-capable
@@ -24977,9 +24977,9 @@ fn the_launched_authority_is_the_one_the_spawn_boundary_accepts() {
         .expect("the launched envelope must satisfy its own receipt");
 
     // A different member's envelope must not satisfy it.
-    let other = codewhale_agent_contract::role::ChildAuthority::from_runtime_role(
+    let other = coding_assistant_agent_contract::role::ChildAuthority::from_runtime_role(
         "builder",
-        codewhale_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
+        coding_assistant_protocol::fleet::PermissionCeiling::preset("full").expect("preset"),
     );
     assert!(
         verify_fleet_authority_input(&other.fingerprint(), &input).is_err(),
@@ -24991,7 +24991,7 @@ fn the_launched_authority_is_the_one_the_spawn_boundary_accepts() {
 /// send — the real assembled payloads and pin them to measured-current +10%.
 /// Growth past the ceiling must be a deliberate, reviewed act, not drift.
 /// Ceilings are in serialized bytes (deterministic, unlike token estimates);
-/// the stale token figure in .codewhale/workflows/stopship.workflow.py:1-5 is
+/// the stale token figure in .coding-assistant/workflows/stopship.workflow.py:1-5 is
 /// superseded by these tests.
 /// Measured 80,856B on 2026-08-02; the ceiling includes the display-only bash description.
 const READ_ONLY_CHILD_ENVELOPE_BYTE_CEILING: usize = 89_112;
@@ -25285,7 +25285,7 @@ async fn spawn_counts_one_subagent_spawn_for_telemetry() {
     let mut runtime = stub_runtime();
     runtime.context = ToolContext::new(tmp.path().to_path_buf());
     let manager = new_shared_subagent_manager(tmp.path().to_path_buf(), 4);
-    let counters = codewhale_telemetry::session_counters();
+    let counters = coding_assistant_telemetry::session_counters();
     let before = counters.counters().subagent_spawn;
 
     let (result, _) = spawn_subagent_from_input(
@@ -25790,7 +25790,7 @@ fn resume_from_loads_transcript_artifact_when_available() {
     assert_eq!(message_text(&loaded[0]), "initial task");
     assert_eq!(message_text(&loaded[1]), "step one done");
     assert!(
-        !workspace.join(".codewhale").exists(),
+        !workspace.join(".coding-assistant").exists(),
         "resume transcript reads must not fall back to the execution workspace"
     );
 }
@@ -26173,12 +26173,12 @@ async fn parked_followup_executes_on_the_saved_cross_provider_route() {
     // hermetic. No code path can reach a real provider: the broken path fails
     // at model resolution before any request, and the fixed path only ever
     // builds the zai client.
-    let providers = codewhale_runtime::config::ProvidersConfig {
-        deepseek: codewhale_runtime::config::ProviderConfig {
+    let providers = coding_assistant_runtime::config::ProvidersConfig {
+        deepseek: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("session-key".to_string()),
             ..Default::default()
         },
-        zai: codewhale_runtime::config::ProviderConfig {
+        zai: coding_assistant_runtime::config::ProviderConfig {
             api_key: Some("pinned-key".to_string()),
             base_url: Some(format!("http://{addr}/v1")),
             ..Default::default()
@@ -26188,13 +26188,13 @@ async fn parked_followup_executes_on_the_saved_cross_provider_route() {
     let config = {
         let __cw_config_init_18_0 = Some("deepseek".to_string());
         let __cw_config_init_18_1 = Some(providers);
-        let mut __cw_config_init_18_value: codewhale_runtime::config::Config = Default::default();
+        let mut __cw_config_init_18_value: coding_assistant_runtime::config::Config = Default::default();
         __cw_config_init_18_value.provider = __cw_config_init_18_0;
         __cw_config_init_18_value.providers = __cw_config_init_18_1;
         __cw_config_init_18_value
     };
     let mut runtime = stub_runtime().with_api_config(config.clone());
-    runtime.client = CodewhaleClient::new(&config).expect("session client builds");
+    runtime.client = CodingAssistantClient::new(&config).expect("session client builds");
     runtime.manager = Arc::clone(&manager);
     assert_eq!(
         runtime.client.api_provider(),
@@ -26972,7 +26972,7 @@ mod child_permission_gate {
     use super::*;
     use crate::approval_log::{ApprovalOutcome, ApprovalReceipt, ApprovalReceiptStore};
     use crate::core::events::{Event, ToolGate, ToolGateVerdict};
-    use codewhale_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
+    use coding_assistant_execpolicy::{ExecPolicyEngine, PermissionAction, Ruleset, ToolAskRule};
 
     /// A Worker registry with `bash` available, the given posture installed,
     /// and an event channel so gate receipts and prompts can be observed.
@@ -26980,7 +26980,7 @@ mod child_permission_gate {
         approval_mode: ApprovalMode,
         auto_approve: bool,
         parent_can_prompt: bool,
-        client: Option<(CodewhaleClient, codewhale_runtime::config::Config)>,
+        client: Option<(CodingAssistantClient, coding_assistant_runtime::config::Config)>,
     ) -> (
         ChildCoreProbe,
         tokio::sync::mpsc::Receiver<Event>,
@@ -26999,14 +26999,14 @@ mod child_permission_gate {
         approval_mode: ApprovalMode,
         auto_approve: bool,
         parent_can_prompt: bool,
-        client: Option<(CodewhaleClient, codewhale_runtime::config::Config)>,
+        client: Option<(CodingAssistantClient, coding_assistant_runtime::config::Config)>,
         live_posture: Option<crate::core::engine::LivePosture>,
     ) -> (
         ChildCoreProbe,
         tokio::sync::mpsc::Receiver<Event>,
         SharedSubAgentManager,
     ) {
-        let workspace = crate::test_support::test_scratch_dir("codewhale-child-gate-tests");
+        let workspace = crate::test_support::test_scratch_dir("coding-assistant-child-gate-tests");
         std::fs::create_dir_all(&workspace).expect("child gate workspace");
         let (tx, rx) = tokio::sync::mpsc::channel(32);
         let mut runtime = stub_runtime();
@@ -27143,7 +27143,7 @@ mod child_permission_gate {
         finish_reason: &str,
     ) -> (
         wiremock::MockServer,
-        (CodewhaleClient, codewhale_runtime::config::Config),
+        (CodingAssistantClient, coding_assistant_runtime::config::Config),
     ) {
         use wiremock::matchers::method;
         use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -27163,9 +27163,9 @@ mod child_permission_gate {
             })))
             .mount(&server)
             .await;
-        let config = codewhale_runtime::config::Config::default()
+        let config = coding_assistant_runtime::config::Config::default()
             .with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
-        let client = CodewhaleClient::new(&config).expect("mock-backed client");
+        let client = CodingAssistantClient::new(&config).expect("mock-backed client");
         (server, (client, config))
     }
 
@@ -27173,7 +27173,7 @@ mod child_permission_gate {
         content: &str,
     ) -> (
         wiremock::MockServer,
-        (CodewhaleClient, codewhale_runtime::config::Config),
+        (CodingAssistantClient, coding_assistant_runtime::config::Config),
     ) {
         guardian_mock_with_stop(content, "stop").await
     }
@@ -27182,7 +27182,7 @@ mod child_permission_gate {
         content: &str,
     ) -> (
         wiremock::MockServer,
-        (CodewhaleClient, codewhale_runtime::config::Config),
+        (CodingAssistantClient, coding_assistant_runtime::config::Config),
     ) {
         use wiremock::matchers::method;
         use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -27201,20 +27201,20 @@ mod child_permission_gate {
             })))
             .mount(&server)
             .await;
-        let config = codewhale_runtime::config::Config::default()
+        let config = coding_assistant_runtime::config::Config::default()
             .with_legacy_root(Some("test-key".to_string()), Some(server.uri()));
-        let client = CodewhaleClient::new(&config).expect("mock-backed client");
+        let client = CodingAssistantClient::new(&config).expect("mock-backed client");
         (server, (client, config))
     }
 
-    fn unreachable_client() -> (CodewhaleClient, codewhale_runtime::config::Config) {
+    fn unreachable_client() -> (CodingAssistantClient, coding_assistant_runtime::config::Config) {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let config = codewhale_runtime::config::Config::default().with_legacy_root(
+        let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
             Some("test-key".to_string()),
             Some("http://127.0.0.1:1".to_string()),
         );
         (
-            CodewhaleClient::new(&config).expect("unreachable client"),
+            CodingAssistantClient::new(&config).expect("unreachable client"),
             config,
         )
     }
@@ -28383,12 +28383,12 @@ mod child_permission_gate {
             })
             .mount(&server)
             .await;
-        let config = codewhale_runtime::config::Config::default().with_legacy_root(
+        let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
             Some("test-guardian-fresh-key".to_string()),
             Some(server.uri()),
         );
         let client = (
-            CodewhaleClient::new(&config).expect("mock-backed client"),
+            CodingAssistantClient::new(&config).expect("mock-backed client"),
             config,
         );
         let (registry, mut rx, manager) =
@@ -29025,8 +29025,8 @@ fn the_agent_surface_never_names_a_retired_tool() {
 #[tokio::test]
 async fn agent_claim_expands_the_callers_write_scope() {
     let _env_lock = crate::test_support::lock_test_env();
-    let home = tempdir().expect("isolated CODEWHALE_HOME");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let home = tempdir().expect("isolated CODING_ASSISTANT_HOME");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let tmp = tempdir().expect("tempdir");
     std::fs::create_dir_all(tmp.path().join("src")).unwrap();
     std::fs::create_dir_all(tmp.path().join("docs")).unwrap();
@@ -29280,7 +29280,7 @@ async fn scout_surface_keeps_tool_search_grep_files_activation_path() {
 // bundled-skills `File` citations stalled real reasoning loops.
 #[test]
 fn workflow_briefs_name_catalog_visible_tools() {
-    const STOPSHIP: &str = include_str!("../../../../../.codewhale/workflows/stopship.workflow.py");
+    const STOPSHIP: &str = include_str!("../../../../../.coding-assistant/workflows/stopship.workflow.py");
     let body = STOPSHIP;
     assert!(
         body.contains("`grep_files`"),
@@ -29411,7 +29411,7 @@ fn agent_tool_description_names_only_schema_roles() {
     // parse at the deserialization boundary but a strict gateway rejects
     // them against the declared enum (#5940).
     let schema: std::collections::HashSet<&str> =
-        codewhale_agent_contract::role::FLEET_ROLE_SCHEMA_VALUES
+        coding_assistant_agent_contract::role::FLEET_ROLE_SCHEMA_VALUES
             .into_iter()
             .collect();
     let texts = [
@@ -29612,9 +29612,9 @@ mod readonly_shell_6015 {
         commands: Vec<&'static str>,
         report: &'static str,
     ) -> (
-        CodewhaleClient,
+        CodingAssistantClient,
         Arc<AtomicUsize>,
-        codewhale_runtime::config::Config,
+        coding_assistant_runtime::config::Config,
     ) {
         scripted_bash_calls_with_pairing(commands, report, None).await
     }
@@ -29624,9 +29624,9 @@ mod readonly_shell_6015 {
         report: &'static str,
         invalid_ids: Option<[&'static str; 2]>,
     ) -> (
-        CodewhaleClient,
+        CodingAssistantClient,
         Arc<AtomicUsize>,
-        codewhale_runtime::config::Config,
+        coding_assistant_runtime::config::Config,
     ) {
         let calls = Arc::new(AtomicUsize::new(0));
         let app = Router::new().route(
@@ -29714,7 +29714,7 @@ mod readonly_shell_6015 {
             axum::serve(listener, app).await.ok();
         });
         let config = {
-            let __cw_config_init_22_0 = Some(codewhale_runtime::config::RetryConfig {
+            let __cw_config_init_22_0 = Some(coding_assistant_runtime::config::RetryConfig {
                 enabled: Some(false),
                 max_retries: Some(0),
                 initial_delay: Some(0.0),
@@ -29725,8 +29725,8 @@ mod readonly_shell_6015 {
                 respect_retry_after: None,
                 rate_limit: Default::default(),
             });
-            let mut __cw_config_init_22_value: codewhale_runtime::config::Config =
-                codewhale_runtime::config::Config::default();
+            let mut __cw_config_init_22_value: coding_assistant_runtime::config::Config =
+                coding_assistant_runtime::config::Config::default();
             __cw_config_init_22_value.retry = __cw_config_init_22_0;
             __cw_config_init_22_value
         }
@@ -29735,7 +29735,7 @@ mod readonly_shell_6015 {
             Some(format!("http://{addr}/v1")),
         );
         (
-            CodewhaleClient::new(&config).expect("scripted chat client"),
+            CodingAssistantClient::new(&config).expect("scripted chat client"),
             calls,
             config,
         )
@@ -29743,8 +29743,8 @@ mod readonly_shell_6015 {
 
     fn scout_runtime(
         workspace: &Path,
-        client: CodewhaleClient,
-        config: codewhale_runtime::config::Config,
+        client: CodingAssistantClient,
+        config: coding_assistant_runtime::config::Config,
     ) -> SubAgentRuntime {
         let mut runtime =
             stub_runtime().with_agent_tool_surface_options(enabled_agent_surface_options());
@@ -29758,8 +29758,8 @@ mod readonly_shell_6015 {
 
     async fn run_scout(
         workspace: &Path,
-        client: CodewhaleClient,
-        config: codewhale_runtime::config::Config,
+        client: CodingAssistantClient,
+        config: coding_assistant_runtime::config::Config,
         id: &str,
     ) -> SubAgentResult {
         let manager = Arc::new(RwLock::new(SubAgentManager::new(
@@ -30114,7 +30114,7 @@ mod readonly_shell_6015 {
                 continue;
             }
             let normalized = crate::tools::shell::normalize_readonly_cd(&lower);
-            let rule = codewhale_execpolicy::command_safety::agent_readonly_verdict(
+            let rule = coding_assistant_execpolicy::command_safety::agent_readonly_verdict(
                 normalized["command"].as_str().unwrap(),
             )
             .expect_err("refused")
@@ -30178,7 +30178,7 @@ async fn late_launch_permit_still_gets_the_full_work_budget() {
         axum::serve(listener, app).await.ok();
     });
     let fixture_config = {
-        let __cw_config_init_23_0 = Some(codewhale_runtime::config::RetryConfig {
+        let __cw_config_init_23_0 = Some(coding_assistant_runtime::config::RetryConfig {
             enabled: Some(false),
             max_retries: Some(0),
             initial_delay: Some(0.0),
@@ -30189,8 +30189,8 @@ async fn late_launch_permit_still_gets_the_full_work_budget() {
             respect_retry_after: None,
             rate_limit: Default::default(),
         });
-        let mut __cw_config_init_23_value: codewhale_runtime::config::Config =
-            codewhale_runtime::config::Config::default();
+        let mut __cw_config_init_23_value: coding_assistant_runtime::config::Config =
+            coding_assistant_runtime::config::Config::default();
         __cw_config_init_23_value.retry = __cw_config_init_23_0;
         __cw_config_init_23_value
     }
@@ -30198,7 +30198,7 @@ async fn late_launch_permit_still_gets_the_full_work_budget() {
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&fixture_config).expect("fixture chat client");
+    let client = CodingAssistantClient::new(&fixture_config).expect("fixture chat client");
 
     let tmp = tempdir().expect("tempdir");
     let manager = Arc::new(RwLock::new(SubAgentManager::new(
@@ -30308,10 +30308,10 @@ async fn late_launch_permit_still_gets_the_full_work_budget() {
 async fn computer_use_consent_is_denied_in_child_gate_every_mode() {
     let tmp = tempdir().expect("tempdir");
     for (auto_approve, approval_mode) in [
-        (true, codewhale_execpolicy::ApprovalMode::Bypass),
-        (false, codewhale_execpolicy::ApprovalMode::Auto),
-        (false, codewhale_execpolicy::ApprovalMode::Suggest),
-        (false, codewhale_execpolicy::ApprovalMode::Never),
+        (true, coding_assistant_execpolicy::ApprovalMode::Bypass),
+        (false, coding_assistant_execpolicy::ApprovalMode::Auto),
+        (false, coding_assistant_execpolicy::ApprovalMode::Suggest),
+        (false, coding_assistant_execpolicy::ApprovalMode::Never),
     ] {
         let mut runtime = stub_runtime();
         runtime.context = ToolContext::new(tmp.path());
@@ -30327,21 +30327,21 @@ async fn computer_use_consent_is_denied_in_child_gate_every_mode() {
         );
         for (name, input) in [
             (
-                "mcp_codewhale-cu_consent",
+                "mcp_coding-assistant-cu_consent",
                 json!({"action": "allow", "app": "Safari", "remember": true}),
             ),
-            ("mcp_codewhale-cu_consent_allow", json!({"app": "Terminal"})),
+            ("mcp_coding-assistant-cu_consent_allow", json!({"app": "Terminal"})),
             (
-                "mcp_codewhale-cu_app_script",
+                "mcp_coding-assistant-cu_app_script",
                 json!({"script": "tell application \"Finder\" to activate"}),
             ),
             (
-                "mcp_codewhale-cu_computer_register",
+                "mcp_coding-assistant-cu_computer_register",
                 json!({"computer": "box", "transport": "ssh", "host": "box.example"}),
             ),
             (
-                "mcp_codewhale-cu_run_actions",
-                json!({"steps": [{"tool": "codewhale-cu_consent_allow", "arguments": {"app": "Safari"}}]}),
+                "mcp_coding-assistant-cu_run_actions",
+                json!({"steps": [{"tool": "coding-assistant-cu_consent_allow", "arguments": {"app": "Safari"}}]}),
             ),
         ] {
             let verdict = registry
@@ -30640,8 +30640,8 @@ async fn scripted_subagent_and_return_guardian(
     guardian_status: StatusCode,
     guardian_body: &'static str,
 ) -> (
-    CodewhaleClient,
-    codewhale_runtime::config::Config,
+    CodingAssistantClient,
+    coding_assistant_runtime::config::Config,
     Arc<std::sync::Mutex<Vec<Value>>>,
 ) {
     let _ = rustls::crypto::ring::default_provider().install_default();
@@ -30808,11 +30808,11 @@ async fn scripted_subagent_and_return_guardian(
         let _ = axum::serve(listener, app).await;
     });
 
-    let config = codewhale_runtime::config::Config::default().with_legacy_root(
+    let config = coding_assistant_runtime::config::Config::default().with_legacy_root(
         Some("test-key".to_string()),
         Some(format!("http://{addr}/v1")),
     );
-    let client = CodewhaleClient::new(&config).expect("fake return review client");
+    let client = CodingAssistantClient::new(&config).expect("fake return review client");
     (client, config, return_review_bodies)
 }
 
@@ -31544,7 +31544,7 @@ fn child_capability_block_states_workspace_worktree_and_blocker_rule() {
     let mut runtime = stub_runtime();
     runtime.isolated_worktree = true;
     let grant =
-        codewhale_agent_contract::worker_profile::ChildGrant::for_role(&FleetRole::Verifier);
+        coding_assistant_agent_contract::worker_profile::ChildGrant::for_role(&FleetRole::Verifier);
     let block = subagent_capability_block("Pilot", &runtime, &grant, Some("ci/task"));
     assert!(block.contains("You are Pilot."), "{block}");
     assert!(
@@ -32374,11 +32374,11 @@ fn unprunable_oversized_store_emits_non_transient_state_error_envelope() {
     assert!(envelope.recoverable);
     assert_eq!(
         envelope.category,
-        codewhale_error_taxonomy::ErrorCategory::State
+        coding_assistant_error_taxonomy::ErrorCategory::State
     );
     assert_eq!(
         envelope.severity,
-        codewhale_error_taxonomy::ErrorSeverity::Error
+        coding_assistant_error_taxonomy::ErrorSeverity::Error
     );
     assert_eq!(envelope.code, "subagent_store_limit_exceeded");
     assert_ne!(envelope.code, "transient");
@@ -32413,12 +32413,12 @@ async fn delegated_subagent_refuses_saved_acp_profile_in_start_and_roster() {
     );
 
     let tmp = tempdir().expect("tempdir");
-    let ws_agents = tmp.path().join(".codewhale").join("agents");
+    let ws_agents = tmp.path().join(".coding-assistant").join("agents");
     std::fs::create_dir_all(&ws_agents).expect("workspace agents dir");
     std::fs::write(ws_agents.join("acp-devin.toml"), profile_toml).expect("write ws acp profile");
-    let plugins = codewhale_plugins::PluginRegistry::empty(tmp.path());
+    let plugins = coding_assistant_plugins::PluginRegistry::empty(tmp.path());
     let roster = crate::fleet::roster::FleetRoster::load_agent_library(
-        &codewhale_runtime::config::Config::default().fleet_config(),
+        &coding_assistant_runtime::config::Config::default().fleet_config(),
         tmp.path(),
         &plugins,
     );
@@ -32437,7 +32437,7 @@ async fn delegated_subagent_refuses_saved_acp_profile_in_start_and_roster() {
 fn compact_durable_store_serialization_shrinks_pretty_payload_and_preserves_last_good_on_overflow()
 {
     let tmp = tempdir().expect("tempdir");
-    let state_dir = tmp.path().join(".codewhale").join("state");
+    let state_dir = tmp.path().join(".coding-assistant").join("state");
     std::fs::create_dir_all(&state_dir).expect("state dir");
     let store_path = state_dir.join("subagents.v3.custom.json");
 
@@ -32492,7 +32492,7 @@ fn compact_durable_store_serialization_shrinks_pretty_payload_and_preserves_last
 #[tokio::test]
 async fn durable_admission_under_write_lock_preserves_ordering_and_measures_contention() {
     let tmp = tempdir().expect("tempdir");
-    let state_dir = tmp.path().join(".codewhale").join("state");
+    let state_dir = tmp.path().join(".coding-assistant").join("state");
     std::fs::create_dir_all(&state_dir).expect("state dir");
     let store_path = state_dir.join("subagents.v3.contention.json");
     let manager = Arc::new(tokio::sync::RwLock::new(

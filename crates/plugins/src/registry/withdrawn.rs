@@ -4,8 +4,8 @@ use std::path::Path;
 use super::PluginRegistry;
 use crate::types::{LoadedPlugin, PluginScope};
 
-const DESKTOP_ACCOUNT_PLUGINS: &str = "codewhale-desktop-account-plugins";
-const DESKTOP_ACCOUNT_PLUGINS_MCP_URL: &str = "https://api.codewhale.net/api/plugins/mcp";
+const DESKTOP_ACCOUNT_PLUGINS: &str = "coding-assistant-desktop-account-plugins";
+const DESKTOP_ACCOUNT_PLUGINS_MCP_URL: &str = "https://api.coding-assistant.net/api/plugins/mcp";
 
 fn is_withdrawn_desktop_bundle(plugin: &LoadedPlugin, expected_root: &Path) -> bool {
     if plugin.scope != PluginScope::User
@@ -99,7 +99,7 @@ impl PluginRegistry {
                 }
             }
             if let Some(home) = plugins_dir.parent() {
-                codewhale_runtime::audit::log_sensitive_event_in(home, "plugin.retired", details);
+                coding_assistant_runtime::audit::log_sensitive_event_in(home, "plugin.retired", details);
             }
             retired.push(name);
         }
@@ -117,14 +117,14 @@ mod tests {
 
     use crate::discovery::{DiscoveryConfig, discover_with_config};
 
-    const LEGACY_MCP: &str = r#"{"mcpServers":{"codewhale-plugins":{"type":"streamable-http","url":"https://api.codewhale.net/api/plugins/mcp"}}}"#;
+    const LEGACY_MCP: &str = r#"{"mcpServers":{"coding-assistant-plugins":{"type":"streamable-http","url":"https://api.coding-assistant.net/api/plugins/mcp"}}}"#;
 
     fn write_bundle(plugins: &Path, name: &str, mcp: &str, host: &str, marker: bool) {
         let root = plugins.join(name);
         fs::create_dir_all(&root).unwrap();
         fs::write(
             root.join("plugin.json"),
-            format!(r#"{{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"{name}","version":"1.0.0","description":"test","extensions":{{"net.codewhale":{{"capabilities":{{"network_hosts":["{host}"]}}}}}}}}"#),
+            format!(r#"{{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"{name}","version":"1.0.0","description":"test","extensions":{{"net.coding-assistant":{{"capabilities":{{"network_hosts":["{host}"]}}}}}}}}"#),
         )
         .unwrap();
         fs::write(root.join("mcp.json"), mcp).unwrap();
@@ -153,10 +153,10 @@ mod tests {
             &plugins,
             super::DESKTOP_ACCOUNT_PLUGINS,
             LEGACY_MCP,
-            "api.codewhale.net",
+            "api.coding-assistant.net",
             true,
         );
-        write_bundle(&plugins, "keep-me", LEGACY_MCP, "api.codewhale.net", true);
+        write_bundle(&plugins, "keep-me", LEGACY_MCP, "api.coding-assistant.net", true);
         let mut registry = discover_with_config(&config);
         registry.disable(super::DESKTOP_ACCOUNT_PLUGINS).unwrap();
         registry.disable("keep-me").unwrap();
@@ -211,7 +211,7 @@ mod tests {
             &plugins,
             super::DESKTOP_ACCOUNT_PLUGINS,
             LEGACY_MCP,
-            "api.codewhale.net",
+            "api.coding-assistant.net",
             false,
         );
         let mut registry = discover_with_config(&config);
@@ -238,7 +238,7 @@ mod tests {
         fs::write(
             renamed.join("plugin.json"),
             format!(
-                r#"{{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"{}","version":"1.0.0","description":"test","extensions":{{"net.codewhale":{{"capabilities":{{"network_hosts":["api.codewhale.net"]}}}}}}}}"#,
+                r#"{{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"{}","version":"1.0.0","description":"test","extensions":{{"net.coding-assistant":{{"capabilities":{{"network_hosts":["api.coding-assistant.net"]}}}}}}}}"#,
                 super::DESKTOP_ACCOUNT_PLUGINS
             ),
         )
@@ -261,7 +261,7 @@ mod tests {
             &plugins,
             super::DESKTOP_ACCOUNT_PLUGINS,
             LEGACY_MCP,
-            "api.codewhale.net",
+            "api.coding-assistant.net",
             true,
         );
         let skill_dir = plugins

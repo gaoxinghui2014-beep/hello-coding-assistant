@@ -11,23 +11,23 @@
 
 use std::time::Duration;
 
-use codewhale_models::MessageRequest;
+use coding_assistant_models::MessageRequest;
 use serde_json::json;
 use tempfile::tempdir;
 
 use super::{build_context_report, format_context_report, format_context_summary};
 use crate::test_support::{EnvVarGuard, lock_test_env};
 use crate::tui::app::App;
-use codewhale_engine::compaction::{
+use coding_assistant_engine::compaction::{
     CompactionConfig, compaction_pressure_reached_with_billed, estimate_input_tokens_conservative,
     estimate_input_tokens_for_pressure,
 };
-use codewhale_engine::core::engine::{Engine, EngineConfig};
-use codewhale_engine::core::events::{Event, TurnOutcomeStatus};
-use codewhale_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
-use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-use codewhale_engine::route_runtime::{ResolvedRuntimeRoute, resolve_runtime_route};
-use codewhale_runtime::config::Config;
+use coding_assistant_engine::core::engine::{Engine, EngineConfig};
+use coding_assistant_engine::core::events::{Event, TurnOutcomeStatus};
+use coding_assistant_engine::core::ops::{Op, TurnSpec, UserInputProvenance};
+use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+use coding_assistant_engine::route_runtime::{ResolvedRuntimeRoute, resolve_runtime_route};
+use coding_assistant_runtime::config::Config;
 
 const THRESHOLD: usize = 40_000;
 const PRIVATE_BASE_URL: &str = "https://private-fixture.test/v1";
@@ -37,10 +37,10 @@ const PRIVATE_WINDOW: u32 = 200_000;
 fn private_route_config() -> Config {
     {
         let __cw_config_init_0_0 = Some("custom".to_string());
-        let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
+        let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
             custom: std::collections::HashMap::from([(
                 "custom".to_string(),
-                codewhale_runtime::config::ProviderConfig {
+                coding_assistant_runtime::config::ProviderConfig {
                     kind: Some("openai-compatible".to_string()),
                     api_key: Some("test-private-key".to_string()),
                     base_url: Some(PRIVATE_BASE_URL.to_string()),
@@ -81,32 +81,32 @@ fn turn_op(content: &str, route: &ResolvedRuntimeRoute) -> Op {
         max_output_tokens: None,
         content: content.to_string(),
         images: Vec::new(),
-        mode: codewhale_config::AppMode::Agent,
+        mode: coding_assistant_config::AppMode::Agent,
         route: Box::new(route.clone()),
         compaction: Box::new(compaction),
         initial_routed_usage: Box::default(),
         goal_objective: None,
         goal_token_budget: None,
-        goal_status: codewhale_engine::tools::goal::GoalStatus::Active,
+        goal_status: coding_assistant_engine::tools::goal::GoalStatus::Active,
         reasoning_effort: None,
         reasoning_effort_auto: false,
         auto_model: false,
         allow_shell: true,
         trust_mode: false,
         auto_approve: true,
-        approval_mode: codewhale_execpolicy::ApprovalMode::Suggest,
+        approval_mode: coding_assistant_execpolicy::ApprovalMode::Suggest,
         translation_enabled: false,
         allowed_tools: None,
         dynamic_tools: Vec::new(),
         hook_executor: None,
         verbosity: None,
         provenance: UserInputProvenance::ExternalUser,
-        input_authorship: codewhale_engine::core::ops::TurnInputAuthorship::NotPerson,
+        input_authorship: coding_assistant_engine::core::ops::TurnInputAuthorship::NotPerson,
         submission_id: None,
     })
 }
 
-fn tool_step(step: usize, payload_chars: usize) -> Vec<codewhale_models::StreamEvent> {
+fn tool_step(step: usize, payload_chars: usize) -> Vec<coding_assistant_models::StreamEvent> {
     vec![
         canned::message_start(&format!("response-{step}")),
         canned::text_block_start(0),
@@ -126,7 +126,7 @@ struct TurnEvents {
     receipts: Vec<(String, Option<u64>)>,
 }
 
-async fn run_turn(handle: &codewhale_engine::core::engine::EngineHandle, op: Op) -> TurnEvents {
+async fn run_turn(handle: &coding_assistant_engine::core::engine::EngineHandle, op: Op) -> TurnEvents {
     handle.send(op).await.expect("send turn");
     let mut events = TurnEvents::default();
     let mut rx = handle.rx_event.write().await;
@@ -168,7 +168,7 @@ fn assert_one_pressure_number(
     app.api_provider = route.identity.provider;
     app.model = route.model.clone();
     app.active_route_limits =
-        codewhale_engine::route_budget::known_route_limits(route.candidate.limits());
+        coding_assistant_engine::route_budget::known_route_limits(route.candidate.limits());
     app.active_context_window_source = route.context_window.source;
     app.active_context_window = Some(route.context_window);
     // Install the transcript the way the host applies an engine session
@@ -194,7 +194,7 @@ fn assert_one_pressure_number(
     );
 
     // Compaction preflight (live input the turn loop measures).
-    let preflight = codewhale_engine::core::turn::TurnContext::new(8)
+    let preflight = coding_assistant_engine::core::turn::TurnContext::new(8)
         .live_input_tokens_for_compaction(messages, system, None)
         .expect("non-empty request");
 
@@ -253,7 +253,7 @@ fn assert_one_pressure_number(
         billed >= THRESHOLD,
         "{label}: billed gate decision"
     );
-    let billed_preflight = codewhale_engine::core::turn::TurnContext::new(8)
+    let billed_preflight = coding_assistant_engine::core::turn::TurnContext::new(8)
         .live_input_tokens_for_compaction(
             messages,
             system,
@@ -295,7 +295,7 @@ fn streaming(requests: &[MessageRequest]) -> Vec<MessageRequest> {
 fn one_pressure_number_across_mid_turn_compaction_and_route_switch() {
     let _env = lock_test_env();
     let home = tempdir().expect("home");
-    let _codewhale_home = EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _coding_assistant_home = EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     let _user_home = EnvVarGuard::set("HOME", home.path());
     let _user_profile = EnvVarGuard::set("USERPROFILE", home.path());
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -308,7 +308,7 @@ fn one_pressure_number_across_mid_turn_compaction_and_route_switch() {
             .expect("write fixture");
 
         let default_config = Config::default();
-        let route_a = resolve(&default_config, codewhale_config::descriptors::defaults::DEFAULT_TEXT_MODEL);
+        let route_a = resolve(&default_config, coding_assistant_config::descriptors::defaults::DEFAULT_TEXT_MODEL);
         let private_config = private_route_config();
         let route_b = resolve(&private_config, PRIVATE_MODEL);
         assert_ne!(

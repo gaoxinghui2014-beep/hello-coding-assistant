@@ -2,14 +2,14 @@
 mod tests {
     use crate::commands::CommandResult;
     use crate::tui::app::{App, AppAction};
-    use codewhale_commands::core_policy::{FEATURE_URL, SECURITY_POLICY_URL};
-    use codewhale_engine::tools::github::report;
+    use coding_assistant_commands::core_policy::{FEATURE_URL, SECURITY_POLICY_URL};
+    use coding_assistant_engine::tools::github::report;
     fn feedback(app: &mut App, arg: Option<&str>) -> CommandResult {
         crate::commands::execute(&format!("/feedback {}", arg.unwrap_or("")), app)
     }
-    use codewhale_engine::tools::github::GithubTool;
-    use codewhale_engine::tools::spec::{ToolContext, ToolSpec};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_engine::tools::github::GithubTool;
+    use coding_assistant_engine::tools::spec::{ToolContext, ToolSpec};
+    use coding_assistant_runtime::config::Config;
     use serde_json::json;
     use tempfile::TempDir;
 
@@ -63,32 +63,32 @@ mod tests {
     #[test]
     fn feedback_commands_use_the_active_locale() {
         let (mut app, _tmp) = test_app();
-        app.ui_locale = codewhale_localization::Locale::Ja;
+        app.ui_locale = coding_assistant_localization::Locale::Ja;
         let result = feedback(&mut app, Some("--help"));
         assert!(result.message.unwrap().contains("投稿"));
     }
 
     #[test]
     fn agent_draft_command_review_and_edit_share_one_session_artifact() {
-        let _lock = codewhale_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
+        let _lock = coding_assistant_runtime::artifacts::TEST_ARTIFACT_SESSIONS_GUARD
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let (mut app, tmp) = test_app();
         struct Restore(Option<std::path::PathBuf>);
         impl Drop for Restore {
             fn drop(&mut self) {
-                codewhale_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
+                coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(self.0.take());
             }
         }
         let _restore = Restore(
-            codewhale_runtime::artifacts::set_test_artifact_sessions_root(Some(
+            coding_assistant_runtime::artifacts::set_test_artifact_sessions_root(Some(
                 tmp.path().join("sessions"),
             )),
         );
         app.current_session_id = Some("session-a".into());
         let context = ToolContext::new(tmp.path())
             .with_state_namespace("session-a")
-            .with_session_objects(codewhale_engine::rlm::session::SessionObjectSnapshot::new(
+            .with_session_objects(coding_assistant_engine::rlm::session::SessionObjectSnapshot::new(
                 "session-a".into(),
                 "current-route-model".into(),
                 tmp.path().into(),

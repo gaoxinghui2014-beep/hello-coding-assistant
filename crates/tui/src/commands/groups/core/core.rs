@@ -1,7 +1,7 @@
 use crate::tui::app::AppAction;
 use crate::tui::views::ModalKind;
-use codewhale_config::ProviderKind;
-use codewhale_engine::reasoning_preference::ReasoningEffort;
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::reasoning_preference::ReasoningEffort;
 
 use super::CommandResult;
 
@@ -13,11 +13,11 @@ mod tests {
     }
     use crate::tui::app::{App, TuiOptions, TurnCacheRecord};
     use crate::tui::history::HistoryCell;
-    use codewhale_engine::client::PromptInspection;
-    use codewhale_localization::Locale;
-    use codewhale_models::Message;
-    use codewhale_models::Role;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_engine::client::PromptInspection;
+    use coding_assistant_localization::Locale;
+    use coding_assistant_models::Message;
+    use coding_assistant_models::Role;
+    use coding_assistant_runtime::config::Config;
     use std::ffi::OsString;
     use std::path::PathBuf;
     use std::time::Instant;
@@ -68,8 +68,8 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(PathBuf::from("/tmp/test-workspace"))
         };
         let mut app = App::new(options, &Config::default());
-        app.ui_locale = codewhale_localization::Locale::En;
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.ui_locale = coding_assistant_localization::Locale::En;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app.model = "deepseek-v4-pro".to_string();
         app.auto_model = false;
         app.model_ids_passthrough = false;
@@ -106,7 +106,7 @@ mod tests {
                 assert!(result.action.is_none(), "{locale:?}: {command:?}");
                 let message = result.message.expect("profile usage");
                 assert!(message.contains(usage), "{locale:?}: {message}");
-                assert!(message.contains("~/.codewhale/config.toml"), "{message}");
+                assert!(message.contains("~/.coding-assistant/config.toml"), "{message}");
                 assert!(message.contains("[profiles]"), "{message}");
             }
 
@@ -139,7 +139,7 @@ mod tests {
     fn effort_reports_work_receipt_failure_and_preserves_effort() {
         let _home = crate::test_support::SealedHome::new();
         let mut app = create_test_app();
-        app.runtime_services.work = Some(codewhale_engine::work_graph::new_shared_work_runtime(
+        app.runtime_services.work = Some(coding_assistant_engine::work_graph::new_shared_work_runtime(
             app.todos.clone(),
             app.plan_state.clone(),
         ));
@@ -208,9 +208,9 @@ mod tests {
         app.tool_log.push("test".to_string());
         app.current_session_id = Some("existing-session".to_string());
         app.session_artifacts
-            .push(codewhale_runtime::artifacts::ArtifactRecord {
+            .push(coding_assistant_runtime::artifacts::ArtifactRecord {
                 id: "art_call_big".to_string(),
-                kind: codewhale_runtime::artifacts::ArtifactKind::ToolOutput,
+                kind: coding_assistant_runtime::artifacts::ArtifactKind::ToolOutput,
                 session_id: "existing-session".to_string(),
                 tool_call_id: "call-big".to_string(),
                 tool_name: "exec_shell".to_string(),
@@ -315,7 +315,7 @@ mod tests {
         app.session.subagent_cost = 0.11;
         app.session.subagent_cost_cny = 0.80;
         app.session.subagent_usage_sources.insert(
-            codewhale_engine::cost_status::usage_source_fingerprint("response-test"),
+            coding_assistant_engine::cost_status::usage_source_fingerprint("response-test"),
         );
         app.session.displayed_cost_high_water = 0.53;
         app.session.displayed_cost_high_water_cny = 3.85;
@@ -400,15 +400,15 @@ mod tests {
     fn model_command_preserves_active_kimi_code_endpoint_for_bare_k3() {
         let _settings = SettingsPathGuard::new();
         let mut app = create_test_app();
-        app.set_provider_identity(codewhale_config::ProviderKind::Moonshot, "moonshot");
+        app.set_provider_identity(coding_assistant_config::ProviderKind::Moonshot, "moonshot");
         app.model_ids_passthrough = true;
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_KIMI_CODE_BASE_URL.to_string();
         app.active_context_window_override = None;
 
         let result = model(
             &mut app,
-            Some(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+            Some(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
         );
 
         assert!(
@@ -417,23 +417,23 @@ mod tests {
         );
         assert_eq!(
             app.model,
-            codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
+            coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL
         );
         assert_eq!(
             app.active_route_limits
                 .and_then(|limits| limits.context_tokens),
             Some(u64::from(
-                codewhale_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
+                coding_assistant_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
             ))
         );
 
         // Switching to the direct platform endpoint requires the direct model
         // id (`kimi-k3`); bare `k3` is fail-closed (#4687).
         app.active_route_base_url =
-            codewhale_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
+            coding_assistant_config::descriptors::defaults::DEFAULT_MOONSHOT_BASE_URL.to_string();
         let rejected = model(
             &mut app,
-            Some(codewhale_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
+            Some(coding_assistant_config::catalog::reviewed::constants::KIMI_CODE_K3_MODEL),
         );
         assert!(
             rejected.is_error,
@@ -442,7 +442,7 @@ mod tests {
 
         let direct = model(
             &mut app,
-            Some(codewhale_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
+            Some(coding_assistant_config::catalog::reviewed::constants::MOONSHOT_KIMI_K3_MODEL),
         );
         assert!(
             !direct.is_error,
@@ -452,7 +452,7 @@ mod tests {
             app.active_route_limits
                 .and_then(|limits| limits.context_tokens),
             Some(u64::from(
-                codewhale_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
+                coding_assistant_models::KIMI_CODE_K3_CONTEXT_WINDOW_TOKENS
             ))
         );
     }
@@ -478,7 +478,7 @@ mod tests {
         // NOTHING was written to settings: no scoped model, no default
         // provider, no default model. The message says the change is
         // session-only.
-        let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+        let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
         assert_eq!(
             settings
                 .provider_models
@@ -507,12 +507,12 @@ mod tests {
         // saves it via the route-save prompt.
         let _settings = SettingsPathGuard::new();
         let startup_config =
-            codewhale_runtime::config::home_config_path().expect("isolated startup config");
+            coding_assistant_runtime::config::home_config_path().expect("isolated startup config");
         let startup_before = std::fs::read(&startup_config).ok();
         {
             let seed = {
                 let __cw_config_init_0_0 = Some("deepseek".to_string());
-                let mut __cw_config_init_0_value: codewhale_runtime::settings::Settings =
+                let mut __cw_config_init_0_value: coding_assistant_runtime::settings::Settings =
                     Default::default();
                 __cw_config_init_0_value.default_provider = __cw_config_init_0_0;
                 __cw_config_init_0_value
@@ -521,19 +521,19 @@ mod tests {
         }
         let mut app = create_test_app();
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
-                .resolve_provider_identity(codewhale_config::ProviderKind::Zai.as_str())
+            coding_assistant_runtime::config::Config::default()
+                .resolve_provider_identity(coding_assistant_config::ProviderKind::Zai.as_str())
                 .expect("captured fixture provider"),
         );
         app.model_ids_passthrough = false;
-        app.model = codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
+        app.model = coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
         app.auto_model = false;
 
         let result = model(&mut app, Some("GLM-5.2"));
         assert!(result.message.is_some(), "expected a model-changed message");
         assert!(!result.is_error, "GLM-5.2 is valid on Z.ai");
 
-        let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+        let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
         // Neither canonical startup config nor the legacy archive changes.
         assert_eq!(std::fs::read(startup_config).ok(), startup_before);
         assert_eq!(settings.default_provider.as_deref(), Some("deepseek"));
@@ -556,12 +556,12 @@ mod tests {
         let _settings = SettingsPathGuard::new();
         let mut app = create_test_app();
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
-                .resolve_provider_identity(codewhale_config::ProviderKind::Zai.as_str())
+            coding_assistant_runtime::config::Config::default()
+                .resolve_provider_identity(coding_assistant_config::ProviderKind::Zai.as_str())
                 .expect("captured fixture provider"),
         );
         app.model_ids_passthrough = false;
-        app.model = codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
+        app.model = coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_2_MODEL.to_string();
         app.auto_model = false;
 
         let result = model(&mut app, Some("glm-5.3"));
@@ -569,17 +569,17 @@ mod tests {
         assert!(!result.is_error, "GLM-5.3 is valid on Z.ai: {result:?}");
         assert_eq!(
             app.model,
-            codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL
+            coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL
         );
         assert_eq!(
             app.provider_models.get("zai").map(String::as_str),
-            Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL)
+            Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL)
         );
         assert_eq!(
             app.pending_route_save
                 .as_ref()
                 .map(|pending| pending.model.as_str()),
-            Some(codewhale_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL)
+            Some(coding_assistant_config::catalog::reviewed::constants::ZAI_GLM_5_3_MODEL)
         );
     }
 
@@ -594,18 +594,18 @@ mod tests {
 
         // Terminal A: Z.ai / GLM.
         let mut app_a = create_test_app();
-        app_a.api_provider = codewhale_config::ProviderKind::Zai;
+        app_a.api_provider = coding_assistant_config::ProviderKind::Zai;
         app_a.model_ids_passthrough = false;
-        app_a.model = codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
+        app_a.model = coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
         app_a.auto_model = false;
         let result_a = model(&mut app_a, Some("GLM-5.2"));
         assert!(!result_a.is_error, "GLM-5.2 is valid on Z.ai");
-        assert_eq!(app_a.api_provider, codewhale_config::ProviderKind::Zai);
+        assert_eq!(app_a.api_provider, coding_assistant_config::ProviderKind::Zai);
         assert_eq!(app_a.model, "GLM-5.2");
 
         // Terminal B: DeepSeek / deepseek-v4-flash.
         let mut app_b = create_test_app();
-        app_b.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app_b.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app_b.model_ids_passthrough = false;
         app_b.model = "deepseek-v4-pro".to_string();
         app_b.auto_model = false;
@@ -613,17 +613,17 @@ mod tests {
         assert!(!result_b.is_error, "deepseek-v4-flash is valid on DeepSeek");
 
         // B's route is a coherent DeepSeek route — never Z.ai + a DeepSeek model.
-        assert_eq!(app_b.api_provider, codewhale_config::ProviderKind::Deepseek);
+        assert_eq!(app_b.api_provider, coding_assistant_config::ProviderKind::Deepseek);
         assert_eq!(app_b.model, "deepseek-v4-flash");
 
         // A is untouched by B's selection — still Z.ai / GLM.
-        assert_eq!(app_a.api_provider, codewhale_config::ProviderKind::Zai);
+        assert_eq!(app_a.api_provider, coding_assistant_config::ProviderKind::Zai);
         assert_eq!(app_a.model, "GLM-5.2");
 
         // Shared settings: NOTHING was written by either `/model` — both
         // changes are session-local with a pending save decision, and the
         // global default provider was never flipped.
-        let settings = codewhale_runtime::settings::Settings::load().expect("load settings");
+        let settings = coding_assistant_runtime::settings::Settings::load().expect("load settings");
         assert_eq!(settings.default_provider.as_deref(), None);
         assert_eq!(settings.provider_models, None);
         // Both sessions carry their own pending save decisions.
@@ -643,9 +643,9 @@ mod tests {
         // rejected locally with a precise diagnostic, before any network call.
         let _settings = SettingsPathGuard::new();
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Zai;
+        app.api_provider = coding_assistant_config::ProviderKind::Zai;
         app.model_ids_passthrough = false;
-        app.model = codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
+        app.model = coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL.to_string();
         app.auto_model = false;
         app.provider_models.clear();
 
@@ -656,10 +656,10 @@ mod tests {
         assert!(msg.contains("deepseek-v4-pro"), "names the model: {msg}");
         assert!(msg.contains("zai"), "names the provider: {msg}");
         // The session route is unchanged — still Z.ai / GLM.
-        assert_eq!(app.api_provider, codewhale_config::ProviderKind::Zai);
+        assert_eq!(app.api_provider, coding_assistant_config::ProviderKind::Zai);
         assert_eq!(
             app.model,
-            codewhale_config::descriptors::defaults::DEFAULT_ZAI_MODEL
+            coding_assistant_config::descriptors::defaults::DEFAULT_ZAI_MODEL
         );
     }
 
@@ -774,7 +774,7 @@ mod tests {
     fn test_model_change_accepts_custom_id_for_openai_compatible_provider() {
         let _settings = SettingsPathGuard::new();
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Openai;
+        app.api_provider = coding_assistant_config::ProviderKind::Openai;
         app.model_ids_passthrough = true;
 
         let result = model(&mut app, Some("opencode-go/glm-5.1"));
@@ -820,7 +820,7 @@ mod tests {
     #[test]
     fn model_command_rejects_saved_model_from_other_provider() {
         let mut app = create_test_app();
-        app.api_provider = codewhale_config::ProviderKind::Deepseek;
+        app.api_provider = coding_assistant_config::ProviderKind::Deepseek;
         app.provider_models
             .insert("moonshot".to_string(), "kimi-k2.6".to_string());
 
@@ -830,7 +830,7 @@ mod tests {
         assert!(message.contains("Invalid model"));
         assert!(message.contains("active provider"));
         assert!(result.action.is_none());
-        assert_eq!(app.api_provider, codewhale_config::ProviderKind::Deepseek);
+        assert_eq!(app.api_provider, coding_assistant_config::ProviderKind::Deepseek);
         assert_eq!(app.model, "deepseek-v4-pro");
     }
 
@@ -877,12 +877,12 @@ mod tests {
     #[test]
     fn provider_link_metadata_marks_custom_routes_as_configuration_owned() {
         let links =
-            codewhale_config::provider::provider_for_kind(codewhale_config::ProviderKind::Custom)
+            coding_assistant_config::provider::provider_for_kind(coding_assistant_config::ProviderKind::Custom)
                 .credential_help();
 
         assert_eq!(
             links.acquisition,
-            codewhale_config::provider::CredentialAcquisition::Configuration
+            coding_assistant_config::provider::CredentialAcquisition::Configuration
         );
         assert_eq!(links.docs_url, None);
         assert_eq!(links.credential_url, None);

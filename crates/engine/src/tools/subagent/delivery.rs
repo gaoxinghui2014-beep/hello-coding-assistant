@@ -44,7 +44,7 @@ struct GitDeliveryBaseline {
 }
 
 fn git_command(root: &Path) -> Option<Command> {
-    let mut command = codewhale_dependencies::Git::workspace_command(root).ok()?;
+    let mut command = coding_assistant_dependencies::Git::workspace_command(root).ok()?;
     command.args(["-c", "core.untrackedCache=false"]);
     Some(command)
 }
@@ -196,7 +196,7 @@ fn fingerprint(root: &Path, relative: &str) -> Option<String> {
     }
     Some(format!(
         "sha256:{}",
-        codewhale_runtime::hashing::hex_bytes(hash.finalize())
+        coding_assistant_runtime::hashing::hex_bytes(hash.finalize())
     ))
 }
 
@@ -299,7 +299,7 @@ impl DeliveryEvidence {
         candidates.extend(baseline.dirty.keys().cloned());
         if let Some(head) = baseline.head.as_deref() {
             let mut args = vec!["diff"];
-            args.extend(codewhale_dependencies::Git::REVIEW_DIFF_ARGS);
+            args.extend(coding_assistant_dependencies::Git::REVIEW_DIFF_ARGS);
             args.extend(["--name-only", "-z", head, "HEAD", "--"]);
             let output = git_bytes(&baseline.root, &args)
                 .map_err(|err| format!("git diff failed: {err}"))?;
@@ -403,7 +403,7 @@ impl DeliveryEvidence {
         if owned.is_empty() {
             return Clean;
         }
-        match codewhale_dependencies::Git::defines_repository_filters(&baseline.root) {
+        match coding_assistant_dependencies::Git::defines_repository_filters(&baseline.root) {
             Ok(false) => {}
             Ok(true) => {
                 return Failed {
@@ -447,9 +447,9 @@ impl DeliveryEvidence {
                 "-c",
                 "commit.gpgsign=false",
                 "-c",
-                "user.name=Codewhale Subagent",
+                "user.name=Coding Assistant Subagent",
                 "-c",
-                "user.email=subagent@codewhale.invalid",
+                "user.email=subagent@coding-assistant.invalid",
                 "commit",
                 "--quiet",
                 "--only",
@@ -515,7 +515,7 @@ pub(super) fn declared_paths(
         let path = normalize_claim_path(&path)?;
         if path == "."
             || path.split('/').any(|part| {
-                codewhale_util::git_metadata::is_git_metadata_name(std::ffi::OsStr::new(part))
+                coding_assistant_util::git_metadata::is_git_metadata_name(std::ffi::OsStr::new(part))
             })
         {
             return Err("deliverables must name files outside git metadata".into());

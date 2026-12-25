@@ -14,9 +14,9 @@ use crate::tui::views::{
     ActionHint, EmptyState, ListDetailLayout, ModalKind, ModalView, ViewAction, ViewEvent,
     centered_modal_area, render_modal_footer, render_modal_surface,
 };
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette as palette;
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette as palette;
+use coding_assistant_runtime::config::Config;
 
 #[cfg(test)]
 use super::actions::HotbarRecommendation;
@@ -89,8 +89,8 @@ pub struct HotbarSetupView {
     selected_source_idx: usize,
     selected_action_idx_by_source: BTreeMap<HotbarActionCategory, usize>,
     selected_slot: u8,
-    original_bindings: BTreeMap<u8, codewhale_config::HotbarBindingToml>,
-    draft_bindings: BTreeMap<u8, codewhale_config::HotbarBindingToml>,
+    original_bindings: BTreeMap<u8, coding_assistant_config::HotbarBindingToml>,
+    draft_bindings: BTreeMap<u8, coding_assistant_config::HotbarBindingToml>,
     recommended_action_ids: BTreeSet<String>,
     validation_errors: Vec<String>,
     query: String,
@@ -155,7 +155,7 @@ impl HotbarSetupView {
             .map(|binding| {
                 (
                     binding.slot,
-                    codewhale_config::HotbarBindingToml {
+                    coding_assistant_config::HotbarBindingToml {
                         slot: binding.slot,
                         action: binding.action,
                         label: binding.label,
@@ -209,7 +209,7 @@ impl HotbarSetupView {
 
     #[must_use]
     #[cfg(test)]
-    pub fn binding_for_slot(&self, slot: u8) -> Option<&codewhale_config::HotbarBindingToml> {
+    pub fn binding_for_slot(&self, slot: u8) -> Option<&coding_assistant_config::HotbarBindingToml> {
         self.draft_bindings.get(&slot)
     }
 
@@ -321,13 +321,13 @@ impl HotbarSetupView {
     }
 
     pub fn select_slot(&mut self, slot: u8) -> bool {
-        if !(1..=codewhale_config::HOTBAR_SLOT_COUNT).contains(&slot) {
+        if !(1..=coding_assistant_config::HOTBAR_SLOT_COUNT).contains(&slot) {
             self.validation_errors = vec![tr_hotbar_setup(
                 self.locale,
                 MessageId::HotbarSetupSlotOutOfRange,
                 &[
                     ("{slot}", slot.to_string()),
-                    ("{max}", codewhale_config::HOTBAR_SLOT_COUNT.to_string()),
+                    ("{max}", coding_assistant_config::HOTBAR_SLOT_COUNT.to_string()),
                 ],
             )];
             return false;
@@ -356,7 +356,7 @@ impl HotbarSetupView {
         }
         self.draft_bindings.insert(
             self.selected_slot,
-            codewhale_config::HotbarBindingToml {
+            coding_assistant_config::HotbarBindingToml {
                 slot: self.selected_slot,
                 action: row.metadata.id,
                 label: None,
@@ -389,7 +389,7 @@ impl HotbarSetupView {
     }
 
     #[must_use]
-    pub fn save_bindings(&self) -> Vec<codewhale_config::HotbarBindingToml> {
+    pub fn save_bindings(&self) -> Vec<coding_assistant_config::HotbarBindingToml> {
         self.draft_bindings.values().cloned().collect()
     }
 
@@ -458,7 +458,7 @@ impl HotbarSetupView {
     }
 
     fn move_slot(&mut self, delta: isize) {
-        let len = usize::from(codewhale_config::HOTBAR_SLOT_COUNT);
+        let len = usize::from(coding_assistant_config::HOTBAR_SLOT_COUNT);
         let next = wrap_index(usize::from(self.selected_slot - 1), len, delta) + 1;
         self.selected_slot = u8::try_from(next).expect("hotbar slot fits in u8");
         self.validation_errors.clear();
@@ -580,7 +580,7 @@ impl HotbarSetupView {
     }
 
     fn slots_line(&self) -> Line<'static> {
-        let slots = (1..=codewhale_config::HOTBAR_SLOT_COUNT)
+        let slots = (1..=coding_assistant_config::HOTBAR_SLOT_COUNT)
             .map(|slot| {
                 let label = self
                     .draft_bindings
@@ -609,7 +609,7 @@ impl HotbarSetupView {
         show_description: bool,
     ) -> Line<'static> {
         let selected = idx == self.selected_action_idx(source);
-        let marker = codewhale_tui_kit::glyphs::selection_marker(selected);
+        let marker = coding_assistant_tui_kit::glyphs::selection_marker(selected);
         let checked = if self
             .draft_bindings
             .values()
@@ -624,7 +624,7 @@ impl HotbarSetupView {
         } else {
             String::new()
         };
-        let pad = codewhale_tui_kit::ui_text::pad_to_display_width;
+        let pad = coding_assistant_tui_kit::ui_text::pad_to_display_width;
         let prefix = format!(
             "{marker}{checked} {} {} {} ",
             pad(&recommended, 3),
@@ -641,7 +641,7 @@ impl HotbarSetupView {
         } else {
             (prefix.trim_end(), "")
         };
-        let text = codewhale_tui_kit::ui_text::semantic_truncate_with_affixes(
+        let text = coding_assistant_tui_kit::ui_text::semantic_truncate_with_affixes(
             prefix,
             description,
             &suffix,
@@ -1077,7 +1077,7 @@ fn preview_line(row: &HotbarSetupActionRow) -> String {
 
 fn compact_action_id(action_id: &str) -> String {
     let suffix = action_id.rsplit('.').next().unwrap_or(action_id);
-    codewhale_tui_kit::ui_text::truncate_line_to_width(suffix, 7)
+    coding_assistant_tui_kit::ui_text::truncate_line_to_width(suffix, 7)
 }
 
 #[cfg(test)]
@@ -1085,9 +1085,9 @@ mod tests {
     use super::*;
     use crate::tui::app::TuiOptions;
     use crate::tui::hotbar::HotbarActionRegistry;
-    use codewhale_config::ProviderKind;
-    use codewhale_localization::{Locale, MessageId, tr};
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_localization::{Locale, MessageId, tr};
+    use coding_assistant_runtime::config::Config;
     use crossterm::event::KeyModifiers;
     use std::path::PathBuf;
 
@@ -1176,11 +1176,11 @@ mod tests {
         let mut app = test_app();
         let mut registry = HotbarActionRegistry::with_builtins();
         registry.register_skills(&[("demo".to_string(), "Demo skill".to_string())]);
-        registry.replace_mcp_tools(Some(&codewhale_engine::mcp::McpManagerSnapshot {
+        registry.replace_mcp_tools(Some(&coding_assistant_engine::mcp::McpManagerSnapshot {
             config_path: PathBuf::from("mcp.json"),
             config_exists: true,
             reload_required: false,
-            servers: vec![codewhale_engine::mcp::McpServerSnapshot {
+            servers: vec![coding_assistant_engine::mcp::McpServerSnapshot {
                 name: "search".to_string(),
                 enabled: true,
                 required: false,
@@ -1193,8 +1193,8 @@ mod tests {
                 error: None,
                 auth_required: false,
                 capability_metadata:
-                    codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
-                tools: vec![codewhale_engine::mcp::McpDiscoveredItem {
+                    coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback,
+                tools: vec![coding_assistant_engine::mcp::McpDiscoveredItem {
                     name: "web_search".to_string(),
                     model_name: "mcp_search_web_search".to_string(),
                     description: Some("Search the web".to_string()),
@@ -1551,7 +1551,7 @@ mod tests {
         let text = view
             .action_row_line(HotbarActionCategory::App, 0, &row, 58, true)
             .to_string();
-        assert!(codewhale_tui_kit::ui_text::text_display_width(&text) <= 58);
+        assert!(coding_assistant_tui_kit::ui_text::text_display_width(&text) <= 58);
         assert!(text.contains("Open a detailed…"), "{text:?}");
         assert!(!text.contains("Open a detailed s"), "{text:?}");
     }
@@ -1580,7 +1580,7 @@ mod tests {
                 .action_row_line(HotbarActionCategory::App, 0, row, 120, true)
                 .to_string();
             let start = text.find("DESC").expect("description is shown");
-            codewhale_tui_kit::ui_text::text_display_width(&text[..start])
+            coding_assistant_tui_kit::ui_text::text_display_width(&text[..start])
         };
 
         let wide = desc_column(&row("mode.agent", "设置", Some("off")));
@@ -1639,7 +1639,7 @@ mod tests {
         assert_ne!(selected.metadata.id, "slash.export");
 
         let rendered = rendered_text_at(&view, 80, 24);
-        let marker = codewhale_tui_kit::glyphs::selection_marker(true);
+        let marker = coding_assistant_tui_kit::glyphs::selection_marker(true);
         assert!(
             rendered.lines().any(|line| {
                 line.contains(marker) && line.contains(&selected.metadata.display_name)

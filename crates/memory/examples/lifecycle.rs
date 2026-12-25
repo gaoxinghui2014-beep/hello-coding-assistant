@@ -1,11 +1,11 @@
-use codewhale_memory::*;
+use coding_assistant_memory::*;
 fn main() -> Result<()> {
-    let scope = Scope::user("local", "developer").workspace("codewhale");
+    let scope = Scope::user("local", "developer").workspace("coding-assistant");
     let access = Access::operator(vec![scope.clone()])?;
     let mut memory = Store::in_memory()?;
     let evidence = Evidence {
         kind: SourceKind::User,
-        uri: "codewhale://session/demo/message/1".into(),
+        uri: "coding-assistant://session/demo/message/1".into(),
         locator: "user decision".into(),
         sha256: None,
         observed_at: 0,

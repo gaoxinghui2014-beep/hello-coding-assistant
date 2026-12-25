@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 
 use super::{SnapshotId, SnapshotRepo};
 use crate::repo::GIT_COMMAND_TIMEOUT;
-use codewhale_dependencies::{ExternalTool, run_bounded_git_with_timeout};
+use coding_assistant_dependencies::{ExternalTool, run_bounded_git_with_timeout};
 
 /// Blobs above this size are reported by size only: hashing them for a
 /// Preview list is not worth the I/O, and the read route refuses them anyway.
@@ -65,7 +65,7 @@ struct RawChange {
 }
 
 fn git(repo: &SnapshotRepo) -> io::Result<Command> {
-    let mut command = codewhale_dependencies::Git::command()
+    let mut command = coding_assistant_dependencies::Git::command()
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "git not found on PATH"))?;
     command
         .arg("--git-dir")
@@ -101,7 +101,7 @@ fn safe_display(path: &[u8]) -> Option<String> {
     for component in Path::new(text).components() {
         match component {
             Component::Normal(name)
-                if !codewhale_util::git_metadata::is_git_metadata_name(name) =>
+                if !coding_assistant_util::git_metadata::is_git_metadata_name(name) =>
             {
                 parts.push(name.to_str()?)
             }
@@ -333,7 +333,7 @@ fn run_blob_facts(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    let (mut child, tree) = codewhale_runtime::process_tree::spawn_contained_std(command)?;
+    let (mut child, tree) = coding_assistant_runtime::process_tree::spawn_contained_std(command)?;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = tree.kill();
         let _ = child.kill();
@@ -463,7 +463,7 @@ fn read_blob_facts(
         facts.push((
             *index,
             size,
-            hasher.map(|hasher| codewhale_runtime::hashing::hex_bytes(hasher.finalize())),
+            hasher.map(|hasher| coding_assistant_runtime::hashing::hex_bytes(hasher.finalize())),
         ));
     }
     Ok(facts)
@@ -472,7 +472,7 @@ fn read_blob_facts(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_runtime::test_support::{EnvVarGuard, TestEnvLock, lock_test_env};
+    use coding_assistant_runtime::test_support::{EnvVarGuard, TestEnvLock, lock_test_env};
     use std::fs;
 
     struct Home {
@@ -485,7 +485,7 @@ mod tests {
         let vars = vec![
             EnvVarGuard::set("HOME", root),
             EnvVarGuard::set("USERPROFILE", root),
-            EnvVarGuard::set("CODEWHALE_HOME", root.join(".codewhale")),
+            EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join(".coding-assistant")),
         ];
         let workspace = root.join("workspace");
         fs::create_dir_all(&workspace).unwrap();
@@ -500,7 +500,7 @@ mod tests {
     }
 
     fn sha(bytes: &[u8]) -> Option<String> {
-        Some(codewhale_runtime::hashing::sha256_hex(bytes))
+        Some(coding_assistant_runtime::hashing::sha256_hex(bytes))
     }
 
     #[test]

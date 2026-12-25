@@ -1,43 +1,43 @@
-# Opt-in Codewhale toolbox workflow.
+# Opt-in Coding Assistant toolbox workflow.
 #
 # Use the published GHCR base tag (`:latest` or a release tag). Build current main from the root
 # Dockerfile when testing unreleased source.
 #
 # Usage:
-#   CODEWHALE_IMAGE=ghcr.io/codewhale-hq/codewhale:latest \
-#   CODEWHALE_TOOLBOX_IMAGE=codewhale-toolbox:my-project \
-#   CODEWHALE_HOME_VOLUME=codewhale-my-project-home \
-#   CODEWHALE_WORKSPACE="$PWD" \
-#   docker compose -f docs/examples/compose.toolbox.yml run --rm codewhale
+#   CODING_ASSISTANT_IMAGE=ghcr.io/coding-assistant-hq/coding-assistant:latest \
+#   CODING_ASSISTANT_TOOLBOX_IMAGE=coding-assistant-toolbox:my-project \
+#   CODING_ASSISTANT_HOME_VOLUME=coding-assistant-my-project-home \
+#   CODING_ASSISTANT_WORKSPACE="$PWD" \
+#   docker compose -f docs/examples/compose.toolbox.yml run --rm coding-assistant
 #
-# Keep CODEWHALE_HOME_VOLUME distinct per project so sessions, config, skills,
+# Keep CODING_ASSISTANT_HOME_VOLUME distinct per project so sessions, config, skills,
 # memory, and queued work do not bleed across workspaces.
 
 services:
-  codewhale:
-    image: ${CODEWHALE_TOOLBOX_IMAGE:-codewhale-toolbox:local}
+  coding-assistant:
+    image: ${CODING_ASSISTANT_TOOLBOX_IMAGE:-coding-assistant-toolbox:local}
     build:
       context: ../..
       dockerfile: docs/examples/Dockerfile.toolbox
       args:
-        CODEWHALE_IMAGE: ${CODEWHALE_IMAGE:-ghcr.io/codewhale-hq/codewhale:latest}
+        CODING_ASSISTANT_IMAGE: ${CODING_ASSISTANT_IMAGE:-ghcr.io/coding-assistant-hq/coding-assistant:latest}
         TOOLBOX_PACKAGES: ${TOOLBOX_PACKAGES:-git openssh-client curl build-essential pkg-config python3 python3-pip nodejs npm}
     environment:
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:?set DEEPSEEK_API_KEY}
       - DEEPSEEK_BASE_URL
       - DEEPSEEK_NO_COLOR
     volumes:
-      - codewhale-home:/home/codewhale/.codewhale
-      - ${CODEWHALE_WORKSPACE:?set CODEWHALE_WORKSPACE to the project directory}:/workspace
+      - coding-assistant-home:/home/coding-assistant/.coding-assistant
+      - ${CODING_ASSISTANT_WORKSPACE:?set CODING_ASSISTANT_WORKSPACE to the project directory}:/workspace
       # Mount SSH material only for projects that need it, and prefer read-only.
-      # - ${HOME}/.ssh:/home/codewhale/.ssh:ro
+      # - ${HOME}/.ssh:/home/coding-assistant/.ssh:ro
       # Mount local CA certificates only when starting through a command that
       # runs `sudo update-ca-certificates` inside this toolbox image.
-      # - ${CODEWHALE_CERTS_DIR:-../../docker/certs}:/usr/local/share/ca-certificates/local:ro
+      # - ${CODING_ASSISTANT_CERTS_DIR:-../../docker/certs}:/usr/local/share/ca-certificates/local:ro
     working_dir: /workspace
     stdin_open: true
     tty: true
 
 volumes:
-  codewhale-home:
-    name: ${CODEWHALE_HOME_VOLUME:-codewhale-toolbox-home}
+  coding-assistant-home:
+    name: ${CODING_ASSISTANT_HOME_VOLUME:-coding-assistant-toolbox-home}

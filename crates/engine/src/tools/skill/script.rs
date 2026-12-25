@@ -99,7 +99,7 @@ impl ScriptLaunch {
             context.plugin_registry.as_deref(),
         );
         let state =
-            codewhale_runtime::skill_state::SkillStateStore::load_default().map_err(|e| {
+            coding_assistant_runtime::skill_state::SkillStateStore::load_default().map_err(|e| {
                 ToolError::permission_denied(format!("cannot verify skill activation: {e}"))
             })?;
         let skill = registry
@@ -179,7 +179,7 @@ impl ScriptLaunch {
             )));
         }
         let mut bytes = Vec::new();
-        codewhale_util::fs_confined::open_read(&root, &root.join(&request.path))
+        coding_assistant_util::fs_confined::open_read(&root, &root.join(&request.path))
             .and_then(|file| file.take(SOURCE_LIMIT + 1).read_to_end(&mut bytes))
             .map_err(|e| {
                 ToolError::execution_failed(format!("could not read skill companion: {e}"))
@@ -187,7 +187,7 @@ impl ScriptLaunch {
         if bytes.len() as u64 > SOURCE_LIMIT {
             return Err(ToolError::invalid_input("skill script exceeds 256 KiB"));
         }
-        let digest = codewhale_runtime::hashing::sha256_hex(bytes);
+        let digest = coding_assistant_runtime::hashing::sha256_hex(bytes);
         if request
             .sha256
             .as_ref()
@@ -200,7 +200,7 @@ impl ScriptLaunch {
         let runtime =
             crate::tools::shell::resolve_readonly_program(interpreter, &context.workspace)
                 .map_err(|e| ToolError::not_available(e.to_string()))?;
-        let marker = format!("codewhale-skill-launch-{}", uuid::Uuid::new_v4().simple());
+        let marker = format!("coding-assistant-skill-launch-{}", uuid::Uuid::new_v4().simple());
         let settings = json!({"sha256":digest, "marker":marker, "maxBytes":SOURCE_LIMIT, "runtime":interpreter, "executable":runtime});
         let entry = include_str!("script-entry.mjs");
         let mut args = if interpreter == "node" {

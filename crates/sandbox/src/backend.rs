@@ -70,7 +70,7 @@ pub trait SandboxBackend: Send + Sync {
     async fn exec(&self, cmd: &str, env: &HashMap<String, String>) -> Result<SandboxOutput>;
 }
 
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
 /// Create the configured sandbox backend from config.
 ///

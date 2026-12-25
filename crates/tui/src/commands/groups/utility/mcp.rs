@@ -1,8 +1,8 @@
 //! In-TUI MCP manager command parser.
 
-use codewhale_command_contract::facets::CommandPresentationContext;
-use codewhale_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::facets::CommandPresentationContext;
+use coding_assistant_command_contract::handler::{CommandCapabilities, CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 use crate::commands::CommandResult;
 use crate::tui::app::{AppAction, McpUiAction};
@@ -330,7 +330,7 @@ fn recommended_mcp_text(presentation: &mut dyn CommandPresentationContext) -> St
          {safety}\n\
          \n\
          • hugging-face — remote Hugging Face MCP endpoint\n\
-           provenance: bundled Codewhale recommendation\n\
+           provenance: bundled Coding Assistant recommendation\n\
            add explicitly: /mcp add recommended hugging-face\n\
            then inspect: /mcp doctor · reload all configured servers: /mcp restart\n\
          \n\
@@ -418,7 +418,7 @@ mod tests {
                     "• playwright — Microsoft's official Playwright MCP via pinned npm package\n  package: {package} ({launcher})\n  source: {source}\n  --isolated starts a fresh browser profile. It can browse/control pages and read authenticated pages.\n  add: {add_command}".to_string()
                 }
                 "mcp_recommendation_container_use" => {
-                    "• container-use — Dagger's experimental container-use MCP\n  command: container-use stdio\n  source: {source}\n  requires the separately installed container-use binary; Codewhale never downloads or installs this binary.\n  add: {add_command}".to_string()
+                    "• container-use — Dagger's experimental container-use MCP\n  command: container-use stdio\n  source: {source}\n  requires the separately installed container-use binary; Coding Assistant never downloads or installs this binary.\n  add: {add_command}".to_string()
                 }
                 _ => return Err("unknown translation key".to_string()),
             };
@@ -535,7 +535,7 @@ mod tests {
         let add_cua = mcp(&mut FakePresentation, Some("add recommended cua"));
         assert!(
             add_cua.is_error,
-            "Cua is not a Codewhale computer-use recommendation"
+            "Cua is not a Coding Assistant computer-use recommendation"
         );
         assert!(
             add_cua

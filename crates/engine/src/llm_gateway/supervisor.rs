@@ -6,8 +6,8 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use codewhale_config::HermesToml;
-use codewhale_runtime::process_tree::ProcessTree;
+use coding_assistant_config::HermesToml;
+use coding_assistant_runtime::process_tree::ProcessTree;
 
 const MAX_BACKOFF: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn a_program_that_cannot_start_reports_why() {
         let options = GatewayServerOptions {
-            program: PathBuf::from("codewhale-no-such-gateway-server"),
+            program: PathBuf::from("coding-assistant-no-such-gateway-server"),
             args: Vec::new(),
             env: BTreeMap::new(),
             restart_backoff: Duration::from_secs(3600),

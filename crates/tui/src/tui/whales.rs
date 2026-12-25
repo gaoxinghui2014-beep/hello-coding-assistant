@@ -6,7 +6,7 @@
 //! words. The hand-drawn portrait art that used to live here (the three-row
 //! glyph renditions and the hand-drawn crown fluke) was deleted per the
 //! 2026-08-29 founder directive; the only sanctioned terminal mark is the one
-//! generated from the brand master path. Colors are Codewhale palette tokens
+//! generated from the brand master path. Colors are Coding Assistant palette tokens
 //! resolved through the live [`UiTheme`], so the whales follow Blue Stage
 //! dark/light, the Terminal theme, and ANSI-16 adaptation like every other
 //! surface.
@@ -14,7 +14,7 @@
 //! Contract:
 //! - **Role → species is one table** ([`WhaleSpecies::for_role_id`]). Fleet
 //!   roles map onto the six species; roles without a species (`worker`,
-//!   `general`, `custom`, unknown) render the plain Codewhale whale.
+//!   `general`, `custom`, unknown) render the plain Coding Assistant whale.
 //! - **State is evidence, never decoration.** [`WhaleState`] is derived only
 //!   from real runtime facts ([`WhaleState::for_subagent`],
 //!   [`WhaleState::for_shell_phase`]). *Working* is asserted only for a child
@@ -36,12 +36,12 @@ use ratatui::text::Span;
 use crate::tui::motion::mode::MotionMode;
 #[cfg(test)]
 use crate::tui::underwater::ShellPhase;
-use codewhale_agent_contract::role::FleetRole;
-use codewhale_engine::tools::subagent::{AgentWorkerStatus, SubAgentResult, SubAgentStatus};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_palette::{self as palette, UiTheme};
-use codewhale_ratatui::{whale::Grid, whale_motion::arrival};
-use codewhale_tui_kit::glyphs;
+use coding_assistant_agent_contract::role::FleetRole;
+use coding_assistant_engine::tools::subagent::{AgentWorkerStatus, SubAgentResult, SubAgentStatus};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_palette::{self as palette, UiTheme};
+use coding_assistant_ratatui::{whale::Grid, whale_motion::arrival};
+use coding_assistant_tui_kit::glyphs;
 
 type WhaleRows = Vec<Vec<(usize, String)>>;
 
@@ -99,7 +99,7 @@ impl LaunchWhale {
 
     fn poster(cols: u16, rows: u16) -> Option<Self> {
         let grid =
-            codewhale_ratatui::whale::frame(codewhale_ratatui::WhaleState::Rest, cols, rows)?;
+            coding_assistant_ratatui::whale::frame(coding_assistant_ratatui::WhaleState::Rest, cols, rows)?;
         let mut xs = (0..cols).filter(|&x| (0..rows).any(|y| grid.cell(x, y) != 0));
         let mut ys = (0..rows).filter(|&y| (0..cols).any(|x| grid.cell(x, y) != 0));
         let x0 = xs.clone().next()?;
@@ -121,7 +121,7 @@ impl LaunchWhale {
     }
 
     pub fn fitting(width: usize, height: usize) -> Option<&'static Self> {
-        use codewhale_tui_kit::mark::MarkSize;
+        use coding_assistant_tui_kit::mark::MarkSize;
         static SIZES: OnceLock<Vec<LaunchWhale>> = OnceLock::new();
         SIZES
             .get_or_init(|| {
@@ -154,7 +154,7 @@ const BADGE_WIDTH: usize = 2;
 pub const WORKING_FRAME_MS: u64 = 180;
 pub const WORKING_FRAMES: usize = 4;
 
-/// The six Signal Cut species plus the plain Codewhale whale for roles that
+/// The six Signal Cut species plus the plain Coding Assistant whale for roles that
 /// have no species of their own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum WhaleSpecies {
@@ -170,7 +170,7 @@ pub enum WhaleSpecies {
     Keel,
     /// Orca — review.
     Lantern,
-    /// The plain Codewhale whale: no species, no accent. Used for `worker`,
+    /// The plain Coding Assistant whale: no species, no accent. Used for `worker`,
     /// `general`, `custom`, and unknown roles rather than guessing.
     Plain,
 }
@@ -223,7 +223,7 @@ impl WhaleSpecies {
             Self::Echo => "Echo",
             Self::Keel => "Keel",
             Self::Lantern => "Lantern",
-            Self::Plain => "codewhale",
+            Self::Plain => "coding-assistant",
         }
     }
 
@@ -571,7 +571,7 @@ pub fn badge_ascii(species: WhaleSpecies) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_palette::contrast_ratio;
+    use coding_assistant_palette::contrast_ratio;
 
     #[test]
     fn launch_whale_keeps_the_identity_columns_fixed_through_its_arrival() {
@@ -709,7 +709,7 @@ mod tests {
             workspace: None,
             git_branch: None,
             agent_type: FleetRole::Builder,
-            assignment: codewhale_engine::tools::subagent::SubAgentAssignment {
+            assignment: coding_assistant_engine::tools::subagent::SubAgentAssignment {
                 native_preset: None,
                 objective: "objective".into(),
                 role: None,
@@ -753,7 +753,7 @@ mod tests {
         assert_eq!(WhaleState::for_subagent(&agent), WhaleState::Waiting);
         // A pending question for the parent wins over everything.
         agent.worker_status = Some(AgentWorkerStatus::Running);
-        agent.needs_input = Some(codewhale_engine::tools::subagent::SubAgentNeedsInput {
+        agent.needs_input = Some(coding_assistant_engine::tools::subagent::SubAgentNeedsInput {
             question: "which branch?".into(),
         });
         assert_eq!(WhaleState::for_subagent(&agent), WhaleState::Waiting);
@@ -848,6 +848,6 @@ mod tests {
             }
         }
         assert_eq!(WhaleSpecies::Scout.name(), "Scout");
-        assert_eq!(WhaleSpecies::Plain.name(), "codewhale");
+        assert_eq!(WhaleSpecies::Plain.name(), "coding-assistant");
     }
 }

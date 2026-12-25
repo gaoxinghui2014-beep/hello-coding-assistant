@@ -2,11 +2,11 @@
 //! outcomes preserve refusal versus conversation-fallback without parsing text.
 
 use super::{CommandResult, DebugAction};
-use codewhale_command_contract::facets::*;
-use codewhale_command_contract::handler::{
+use coding_assistant_command_contract::facets::*;
+use coding_assistant_command_contract::handler::{
     CommandCapabilities as Caps, CommandContexts, CommandHandler,
 };
-use codewhale_command_contract::metadata::{CommandInfo, RegisterCommand};
+use coding_assistant_command_contract::metadata::{CommandInfo, RegisterCommand};
 
 macro_rules! registration {
     ($ty:ident, $name:literal, $usage:literal, $aliases:expr, $key:literal, $caps:expr, $handler:ident) => {

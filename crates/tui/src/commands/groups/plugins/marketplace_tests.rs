@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::tui::app::{App, TuiOptions};
-use codewhale_localization::Locale;
-use codewhale_runtime::config::Config;
+use coding_assistant_localization::Locale;
+use coding_assistant_runtime::config::Config;
 use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
@@ -24,7 +24,7 @@ fn create_test_app(root: &Path) -> (App, TempDir) {
         ..crate::tui::test_support::test_tui_options(root)
     };
     let config = Config::default();
-    let discovery = codewhale_plugins::PluginDiscoveryContext::capture_pre_dotenv();
+    let discovery = coding_assistant_plugins::PluginDiscoveryContext::capture_pre_dotenv();
     let registry = discovery.registry_for_workspace(root);
     let mut app = App::new_with_plugin_registry(options, &config, registry);
     app.ui_locale = Locale::En;
@@ -76,16 +76,16 @@ fn write_demo_bundle(dir: &Path) {
     .unwrap();
 }
 
-fn marketplace_state_path(codewhale_home: &Path) -> std::path::PathBuf {
-    codewhale_home.join("plugins/marketplaces.json")
+fn marketplace_state_path(coding_assistant_home: &Path) -> std::path::PathBuf {
+    coding_assistant_home.join("plugins/marketplaces.json")
 }
 
 #[test]
 fn marketplace_add_list_show_remove_roundtrip() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
     let catalogs = root.path().join("catalogs");
     fs::create_dir_all(&catalogs).unwrap();
@@ -109,7 +109,7 @@ fn marketplace_add_list_show_remove_roundtrip() {
     assert!(message.contains("Added marketplace `kimi`"), "{message}");
     assert!(message.contains("2 candidate(s)"), "{message}");
     assert!(message.contains("display-only"), "{message}");
-    assert!(marketplace_state_path(&codewhale_home).exists());
+    assert!(marketplace_state_path(&coding_assistant_home).exists());
 
     let list = plugins_with_kimi_home_override(&mut app, Some("marketplace list"), None)
         .message
@@ -142,10 +142,10 @@ fn marketplace_add_list_show_remove_roundtrip() {
     assert!(show.contains("catalogs"), "{show}");
 
     // read-only verbs never rewrite the store
-    let before = fs::read_to_string(marketplace_state_path(&codewhale_home)).unwrap();
+    let before = fs::read_to_string(marketplace_state_path(&coding_assistant_home)).unwrap();
     plugins_with_kimi_home_override(&mut app, Some("marketplace list"), None);
     plugins_with_kimi_home_override(&mut app, Some("marketplace show kimi"), None);
-    let after = fs::read_to_string(marketplace_state_path(&codewhale_home)).unwrap();
+    let after = fs::read_to_string(marketplace_state_path(&coding_assistant_home)).unwrap();
     assert_eq!(
         before, after,
         "list/show must not rewrite marketplace state"
@@ -200,7 +200,7 @@ fn marketplace_add_list_show_remove_roundtrip() {
         .message
         .unwrap();
     assert!(
-        empty.contains("codewhale") && empty.contains("whalewiki"),
+        empty.contains("coding-assistant") && empty.contains("whalewiki"),
         "{empty}"
     );
 }
@@ -209,8 +209,8 @@ fn marketplace_add_list_show_remove_roundtrip() {
 fn plugin_suggest_preserves_current_main_marketplace_candidates() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
     let catalogs = root.path().join("catalogs");
     fs::create_dir_all(&catalogs).unwrap();
@@ -243,8 +243,8 @@ fn plugin_suggest_preserves_current_main_marketplace_candidates() {
 fn marketplace_add_rejects_symlinks_and_bad_documents() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
     let catalogs = root.path().join("catalogs");
     fs::create_dir_all(&catalogs).unwrap();
@@ -289,11 +289,11 @@ fn marketplace_add_rejects_symlinks_and_bad_documents() {
         plugins_with_kimi_home_override(&mut app, Some("marketplace list"), None)
             .message
             .unwrap()
-            .contains("codewhale")
+            .contains("coding-assistant")
     );
 
     // corrupt stored state fails closed and is never rewritten
-    let store_path = marketplace_state_path(&codewhale_home);
+    let store_path = marketplace_state_path(&coding_assistant_home);
     fs::create_dir_all(store_path.parent().unwrap()).unwrap();
     fs::write(&store_path, "{ not json").unwrap();
     let corrupt = plugins_with_kimi_home_override(&mut app, Some("marketplace list"), None);
@@ -306,8 +306,8 @@ fn marketplace_add_rejects_symlinks_and_bad_documents() {
 fn marketplace_install_routes_through_reviewed_installer() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
     let catalogs = root.path().join("catalogs");
     fs::create_dir_all(&catalogs).unwrap();
@@ -357,7 +357,7 @@ fn marketplace_install_routes_through_reviewed_installer() {
         assert!(!plugin.enabled);
         assert!(!plugin.trusted());
         assert!(
-            codewhale_home
+            coding_assistant_home
                 .join("plugins/demo-bundle/.installed-from")
                 .exists()
         );
@@ -371,8 +371,8 @@ fn marketplace_install_routes_through_reviewed_installer() {
 fn marketplace_codex_installed_by_default_never_auto_installs() {
     let _lock = crate::test_support::lock_test_env();
     let root = TempDir::new().unwrap();
-    let codewhale_home = root.path().join("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = root.path().join("home");
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
     let (mut app, _temp) = create_test_app(root.path());
     let catalogs = root.path().join("catalogs");
     fs::create_dir_all(&catalogs).unwrap();
@@ -403,6 +403,6 @@ fn marketplace_codex_installed_by_default_never_auto_installs() {
     assert!(list.contains("not installable"), "{list}");
     assert!(list.contains("npm"), "{list}");
     // Foreign auto-install policy never ran anything: no bundle on disk.
-    assert!(!codewhale_home.join("plugins/defaulted-thing").exists());
+    assert!(!coding_assistant_home.join("plugins/defaulted-thing").exists());
     assert!(app.plugin_registry.get("defaulted-thing").is_none());
 }

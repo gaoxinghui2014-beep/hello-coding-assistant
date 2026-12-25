@@ -3,10 +3,10 @@ use super::*;
 async fn current_pool(state: &RuntimeApiState) -> Result<(McpPool, Value), ApiError> {
     let current = state.clone();
     #[cfg(any(test, feature = "test-support"))]
-    let env_ticket = codewhale_engine::test_support::env_scope_ticket();
-    let (rebuilt, policy) = codewhale_runtime::runtime_control::owner_work(move || {
+    let env_ticket = coding_assistant_engine::test_support::env_scope_ticket();
+    let (rebuilt, policy) = coding_assistant_runtime::runtime_control::owner_work(move || {
         #[cfg(any(test, feature = "test-support"))]
-        let _membership = codewhale_engine::test_support::join_env_scope(env_ticket);
+        let _membership = coding_assistant_engine::test_support::join_env_scope(env_ticket);
         load_mcp_management_pool(&current)
     })
     .await
@@ -19,7 +19,7 @@ pub(super) async fn checked_global_config(
     pool: &mut McpPool,
     headers: &axum::http::HeaderMap,
     server: &str,
-) -> Result<codewhale_mcp::config::McpConfig, ApiError> {
+) -> Result<coding_assistant_mcp::config::McpConfig, ApiError> {
     let expected = mcp_expected_revision(headers)?;
     let ((config, origins), revision) = mcp_management_snapshot(state.clone()).await?;
     state

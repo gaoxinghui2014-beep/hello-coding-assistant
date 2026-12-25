@@ -4,7 +4,7 @@ use super::*;
 use crate::core::engine::rlm_host::{CapturedRlmCaller, RlmInvocation, RlmMode, RlmPromptPolicy};
 use crate::llm_client::LlmClient;
 use crate::rlm::bridge::{RlmBridge, RlmUsageAccumulator};
-use codewhale_models::{MessageRequest, MessageResponse, StreamEvent};
+use coding_assistant_models::{MessageRequest, MessageResponse, StreamEvent};
 use std::future::Future;
 use std::pin::Pin;
 
@@ -77,13 +77,13 @@ impl crate::core::model_client::ModelClient for ReplyStream {
                 ContentBlock::Text { text, .. } => {
                     events.push(StreamEvent::ContentBlockStart {
                         index,
-                        content_block: codewhale_models::ContentBlockStart::Text {
+                        content_block: coding_assistant_models::ContentBlockStart::Text {
                             text: String::new(),
                         },
                     });
                     events.push(StreamEvent::ContentBlockDelta {
                         index,
-                        delta: codewhale_models::Delta::TextDelta { text: text.clone() },
+                        delta: coding_assistant_models::Delta::TextDelta { text: text.clone() },
                     });
                 }
                 _ => {
@@ -96,7 +96,7 @@ impl crate::core::model_client::ModelClient for ReplyStream {
             events.push(StreamEvent::ContentBlockStop { index });
         }
         events.push(StreamEvent::MessageDelta {
-            delta: codewhale_models::MessageDelta {
+            delta: coding_assistant_models::MessageDelta {
                 stop_reason: response.stop_reason,
                 stop_sequence: response.stop_sequence,
                 title: None,
@@ -132,7 +132,7 @@ pub fn install_fixture_route(engine: &mut Engine) {
         Some(&engine.session.model),
     )
     .expect("fixture route");
-    let client = CodewhaleClient::new(&resolved.config)
+    let client = CodingAssistantClient::new(&resolved.config)
         .expect("fixture captured client, never called unless loopback transport was supplied");
     engine.install_validated_runtime_route(ValidatedRuntimeRoute {
         identity: resolved.identity,
@@ -160,7 +160,7 @@ pub fn admitted_context(engine: &Engine, turn_id: &str) -> ToolContext {
         model: engine.session.model.clone(),
         capabilities: engine.active_route_capabilities,
         limits: engine.active_route_limits,
-        client: engine.codewhale_client.clone(),
+        client: engine.coding_assistant_client.clone(),
         api_config: Box::new(engine.api_config.clone()),
         locale_tag: "en".into(),
         role_models: engine.subagent_role_models(),
@@ -300,17 +300,17 @@ impl BridgeFixture {
         &self,
         prompt: String,
         model: Option<String>,
-    ) -> codewhale_repl::runtime::SingleResp {
+    ) -> coding_assistant_repl::runtime::SingleResp {
         self.bridge().dispatch_rlm(prompt, model).await
     }
 }
-impl codewhale_repl::runtime::RpcDispatcher for BridgeFixture {
+impl coding_assistant_repl::runtime::RpcDispatcher for BridgeFixture {
     fn dispatch<'a>(
         &'a self,
-        request: codewhale_repl::runtime::RpcRequest,
-    ) -> Pin<Box<dyn Future<Output = codewhale_repl::runtime::RpcResponse> + Send + 'a>> {
+        request: coding_assistant_repl::runtime::RpcRequest,
+    ) -> Pin<Box<dyn Future<Output = coding_assistant_repl::runtime::RpcResponse> + Send + 'a>> {
         Box::pin(async move {
-            codewhale_repl::runtime::RpcDispatcher::dispatch(&self.bridge(), request).await
+            coding_assistant_repl::runtime::RpcDispatcher::dispatch(&self.bridge(), request).await
         })
     }
 }
@@ -471,7 +471,7 @@ async fn dropping_an_actual_dispatched_core_call_keeps_unknown_usage_without_ret
             at: chrono::DateTime<chrono::Utc>,
         ) -> crate::cost_status::EffectiveRouteEnvelope {
             crate::cost_status::EffectiveRouteEnvelope::capture_observed(
-                codewhale_config::ProviderKind::Custom,
+                coding_assistant_config::ProviderKind::Custom,
                 "rlm-fixture",
                 model,
                 Some("http://127.0.0.1:9/v1"),
@@ -1047,7 +1047,7 @@ async fn a_complete_rlm_response_is_used_when_its_settlement_is_not_acknowledged
             model: engine.session.model.clone(),
             capabilities: engine.active_route_capabilities,
             limits: engine.active_route_limits,
-            client: engine.codewhale_client.clone(),
+            client: engine.coding_assistant_client.clone(),
             api_config: Box::new(engine.api_config.clone()),
             locale_tag: "en".into(),
             role_models: engine.subagent_role_models(),

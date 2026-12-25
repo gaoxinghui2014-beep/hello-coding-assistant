@@ -4,17 +4,17 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use anyhow::Result;
-use codewhale_config::AppMode;
+use coding_assistant_config::AppMode;
 
 use crate::commands::{self, CommandInfo, CommandResult};
 use crate::tui::app::{App, AppAction};
 use crate::tui::command_palette::{
     CommandPaletteView, build_entries_with_plugins as build_command_palette_entries,
 };
-use codewhale_config::ProviderKind;
-use codewhale_engine::provider_lake::models_for_provider;
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::{Config, ProviderIdentity};
+use coding_assistant_config::ProviderKind;
+use coding_assistant_engine::provider_lake::models_for_provider;
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::{Config, ProviderIdentity};
 
 pub const HOTBAR_COMPACT_LABEL_MAX_WIDTH: usize = 7;
 
@@ -182,7 +182,7 @@ impl HotbarRecommendationOptions {
 impl Default for HotbarRecommendationOptions {
     fn default() -> Self {
         Self {
-            max_total: usize::from(codewhale_config::HOTBAR_SLOT_COUNT),
+            max_total: usize::from(coding_assistant_config::HOTBAR_SLOT_COUNT),
             max_eligible_per_category: usize::MAX,
             include_required_args: false,
         }
@@ -390,7 +390,7 @@ pub fn recommend_hotbar_actions(
 }
 
 fn default_hotbar_position(action_id: &str) -> Option<usize> {
-    codewhale_config::DEFAULT_HOTBAR_ACTIONS
+    coding_assistant_config::DEFAULT_HOTBAR_ACTIONS
         .iter()
         .position(|default_id| *default_id == action_id)
 }
@@ -528,7 +528,7 @@ impl HotbarActionRegistry {
     /// itself never triggers server connections.
     pub fn replace_mcp_tools(
         &mut self,
-        snapshot: Option<&codewhale_engine::mcp::McpManagerSnapshot>,
+        snapshot: Option<&coding_assistant_engine::mcp::McpManagerSnapshot>,
     ) {
         self.actions
             .retain(|_, action| action.category() != HotbarActionCategory::Mcp.as_str());
@@ -629,7 +629,7 @@ impl HotbarActionSource for SlashCommandHotbarActionSource {
 
     fn register_actions(&self, registry: &mut HotbarActionRegistry) {
         // Every command registers, including unlisted ones. The hotbar is a
-        // binding substrate, not a discovery surface: `codewhale-lane`'s
+        // binding substrate, not a discovery surface: `coding-assistant-lane`'s
         // control-plane descriptors resolve their `slash.<verb>` action id
         // through this registry, so dropping an unlisted command here breaks
         // a real contract (`control_plane_commands_are_bound_and_bare_dispatch_is_read_only`).
@@ -682,7 +682,7 @@ impl HotbarActionSource for SkillHotbarActionSource<'_> {
 /// it prefills the composer with the tool's model-visible name so the actual
 /// call still goes through the agent and the tool approval flow.
 struct McpToolHotbarActionSource<'a> {
-    snapshot: &'a codewhale_engine::mcp::McpManagerSnapshot,
+    snapshot: &'a coding_assistant_engine::mcp::McpManagerSnapshot,
 }
 
 impl HotbarActionSource for McpToolHotbarActionSource<'_> {
@@ -753,7 +753,7 @@ impl HotbarActionSource for ConfiguredRouteHotbarActionSource<'_> {
             if identity.provider == ProviderKind::Antigravity {
                 continue;
             }
-            if !codewhale_engine::provider_readiness::provider_is_configured_for_active(
+            if !coding_assistant_engine::provider_readiness::provider_is_configured_for_active(
                 self.config,
                 &identity,
                 active,
@@ -897,7 +897,7 @@ impl AppHotbarAction {
     }
 
     fn recommendation(&self) -> HotbarRecommendation {
-        if codewhale_config::DEFAULT_HOTBAR_ACTIONS.contains(&self.id) {
+        if coding_assistant_config::DEFAULT_HOTBAR_ACTIONS.contains(&self.id) {
             HotbarRecommendation::Default
         } else {
             HotbarRecommendation::Eligible
@@ -982,7 +982,7 @@ impl HotbarAction for AppHotbarAction {
             AppHotbarKind::SessionCompact => app.is_compacting || app.manual_compaction_queued,
             AppHotbarKind::Mode(mode) => app.mode == mode,
             AppHotbarKind::ReasoningCycle => {
-                app.reasoning_effort != codewhale_engine::reasoning_preference::ReasoningEffort::Off
+                app.reasoning_effort != coding_assistant_engine::reasoning_preference::ReasoningEffort::Off
             }
             AppHotbarKind::SidebarToggle => {
                 app.work_surface.placement != crate::tui::work_surface::WorkSurfacePlacement::Off
@@ -1116,16 +1116,16 @@ impl HotbarAction for SlashHotbarAction {
     }
 
     fn metadata(&self, locale: Locale) -> HotbarActionMetadata {
-        let recommendation = if codewhale_config::DEFAULT_HOTBAR_ACTIONS.contains(&self.id.as_str())
+        let recommendation = if coding_assistant_config::DEFAULT_HOTBAR_ACTIONS.contains(&self.id.as_str())
         {
             HotbarRecommendation::Default
         } else {
             match self.info.discovery() {
-                codewhale_command_contract::CommandDiscovery::Primary => {
+                coding_assistant_command_contract::CommandDiscovery::Primary => {
                     HotbarRecommendation::Eligible
                 }
-                codewhale_command_contract::CommandDiscovery::Advanced
-                | codewhale_command_contract::CommandDiscovery::Compatibility => {
+                coding_assistant_command_contract::CommandDiscovery::Advanced
+                | coding_assistant_command_contract::CommandDiscovery::Compatibility => {
                     HotbarRecommendation::Advanced
                 }
             }
@@ -1181,7 +1181,7 @@ impl RouteHotbarAction {
         let trimmed_model = model.trim().to_string();
         Self {
             id: route_action_id(&identity, &trimmed_model),
-            short_label: codewhale_tui_kit::ui_text::truncate_line_to_width(
+            short_label: coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                 identity.key.as_str(),
                 HOTBAR_COMPACT_LABEL_MAX_WIDTH,
             ),
@@ -1263,7 +1263,7 @@ impl SkillHotbarAction {
         Self {
             name: name.to_string(),
             id: format!("skill.{name}"),
-            short_label: codewhale_tui_kit::ui_text::truncate_line_to_width(
+            short_label: coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                 name,
                 HOTBAR_COMPACT_LABEL_MAX_WIDTH,
             ),
@@ -1333,14 +1333,14 @@ struct McpToolHotbarAction {
 }
 
 impl McpToolHotbarAction {
-    fn new(server: &str, tool: &codewhale_engine::mcp::McpDiscoveredItem) -> Self {
+    fn new(server: &str, tool: &coding_assistant_engine::mcp::McpDiscoveredItem) -> Self {
         Self {
             server: server.to_string(),
             tool_name: tool.name.clone(),
             model_name: tool.model_name.trim().to_string(),
             description: tool.description.clone(),
             id: format!("mcp.{server}.{}", tool.name),
-            short_label: codewhale_tui_kit::ui_text::truncate_line_to_width(
+            short_label: coding_assistant_tui_kit::ui_text::truncate_line_to_width(
                 &tool.name,
                 HOTBAR_COMPACT_LABEL_MAX_WIDTH,
             ),
@@ -1466,9 +1466,9 @@ mod tests {
 
     use crate::tui::app::TuiOptions;
     use crate::tui::views::ModalKind;
-    use codewhale_config::ProviderKind;
-    use codewhale_engine::reasoning_preference::ReasoningEffort;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_config::ProviderKind;
+    use coding_assistant_engine::reasoning_preference::ReasoningEffort;
+    use coding_assistant_runtime::config::Config;
 
     use super::*;
 
@@ -1483,7 +1483,7 @@ mod tests {
             ..crate::tui::test_support::test_tui_options(workspace)
         };
         let mut app = App::new(options, config);
-        app.ui_locale = codewhale_localization::Locale::En;
+        app.ui_locale = coding_assistant_localization::Locale::En;
         app
     }
 
@@ -1495,8 +1495,8 @@ mod tests {
         test_app_with_paths(PathBuf::from("."), PathBuf::from("."))
     }
 
-    fn test_mcp_snapshot() -> codewhale_engine::mcp::McpManagerSnapshot {
-        use codewhale_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
+    fn test_mcp_snapshot() -> coding_assistant_engine::mcp::McpManagerSnapshot {
+        use coding_assistant_engine::mcp::{McpDiscoveredItem, McpManagerSnapshot, McpServerSnapshot};
         let server = |name: &str, enabled: bool, tools: Vec<McpDiscoveredItem>| McpServerSnapshot {
             name: name.to_string(),
             enabled,
@@ -1510,9 +1510,9 @@ mod tests {
             error: None,
             auth_required: false,
             capability_metadata: if enabled {
-                codewhale_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
+                coding_assistant_engine::mcp::McpServerCapabilityMetadata::LegacyFallback
             } else {
-                codewhale_engine::mcp::McpServerCapabilityMetadata::NotObserved
+                coding_assistant_engine::mcp::McpServerCapabilityMetadata::NotObserved
             },
             tools,
             resources: Vec::new(),
@@ -1817,19 +1817,19 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path());
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join(".codewhale"));
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join(".coding-assistant"));
         let palette_slash_ids = build_command_palette_entries(
             Locale::En,
             tmp.path(),
-            &codewhale_runtime::config::SkillsConfig {
-                scan_codewhale_only: Some(true),
+            &coding_assistant_runtime::config::SkillsConfig {
+                scan_coding_assistant_only: Some(true),
                 ..Default::default()
             },
             tmp.path(),
             &tmp.path().join("mcp.json"),
             None,
-            &codewhale_plugins::PluginRegistry::empty(tmp.path()),
+            &coding_assistant_plugins::PluginRegistry::empty(tmp.path()),
         )
         .into_iter()
         .filter(|entry| entry.section() == crate::tui::command_palette::PaletteSection::Command)
@@ -1874,7 +1874,7 @@ mod tests {
     fn default_hotbar_actions_have_registered_default_metadata() {
         let registry = HotbarActionRegistry::with_builtins();
 
-        for id in codewhale_config::DEFAULT_HOTBAR_ACTIONS {
+        for id in coding_assistant_config::DEFAULT_HOTBAR_ACTIONS {
             let action = registry
                 .get(id)
                 .unwrap_or_else(|| panic!("missing default hotbar action {id}"));
@@ -1953,7 +1953,7 @@ mod tests {
                 .iter()
                 .map(|entry| entry.metadata.id.as_str())
                 .collect::<Vec<_>>(),
-            codewhale_config::DEFAULT_HOTBAR_ACTIONS
+            coding_assistant_config::DEFAULT_HOTBAR_ACTIONS
         );
         assert!(recommendations.iter().all(|entry| {
             entry.metadata.recommendation == HotbarRecommendation::Default
@@ -2002,7 +2002,7 @@ mod tests {
             },
         );
 
-        for default_id in codewhale_config::DEFAULT_HOTBAR_ACTIONS {
+        for default_id in coding_assistant_config::DEFAULT_HOTBAR_ACTIONS {
             assert!(
                 recommendations
                     .iter()
@@ -2156,8 +2156,8 @@ mod tests {
     /// read-only, because a keypress supplies no id.
     #[test]
     fn control_plane_commands_are_bound_and_bare_dispatch_is_read_only() {
-        use codewhale_lane::control::OPERATIONS;
-        use codewhale_lane::{ControlAuthority, ControlSurface, TargetKind};
+        use coding_assistant_lane::control::OPERATIONS;
+        use coding_assistant_lane::{ControlAuthority, ControlSurface, TargetKind};
 
         let registry = HotbarActionRegistry::with_builtins();
         for descriptor in OPERATIONS {
@@ -2540,13 +2540,13 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("tempdir");
         let _home = crate::test_support::EnvVarGuard::set("HOME", tmp.path());
         let _user_profile = crate::test_support::EnvVarGuard::set("USERPROFILE", tmp.path());
-        let _codewhale_home =
-            crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join(".codewhale"));
+        let _coding_assistant_home =
+            crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join(".coding-assistant"));
         let _deepseek_config = crate::test_support::EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
-        let _codewhale_config = crate::test_support::EnvVarGuard::remove("CODEWHALE_CONFIG_PATH");
+        let _coding_assistant_config = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_CONFIG_PATH");
         let _writes = crate::tui::startup_defaults::allow_writes_in_tests();
 
-        codewhale_runtime::settings::Settings::transact(|settings| {
+        coding_assistant_runtime::settings::Settings::transact(|settings| {
             settings.reasoning_effort = Some("off".to_string());
             Ok(())
         })
@@ -2569,7 +2569,7 @@ mod tests {
         assert_eq!(app.reasoning_effort, ReasoningEffort::Off);
         assert_eq!(app.startup_defaults.pending_len(), 0);
         assert_eq!(
-            codewhale_runtime::settings::Settings::load()
+            coding_assistant_runtime::settings::Settings::load()
                 .expect("reload settings")
                 .reasoning_effort
                 .as_deref(),
@@ -2591,7 +2591,7 @@ mod tests {
         let reasoning = registry.get("reasoning.cycle").expect("reasoning action");
         let mut app = test_app();
         app.set_provider_identity_record(
-            codewhale_runtime::config::Config::default()
+            coding_assistant_runtime::config::Config::default()
                 .resolve_provider_identity(ProviderKind::OpenaiCodex.as_str())
                 .expect("captured fixture provider"),
         );

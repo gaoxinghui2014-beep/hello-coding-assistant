@@ -1,11 +1,11 @@
 [package]
-name = "codewhale-core"
+name = "coding-assistant-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Core runtime boundaries for Codewhale"
+description = "Core runtime boundaries for Coding Assistant"
 
 [lints]
 workspace = true
@@ -13,9 +13,9 @@ workspace = true
 [dependencies]
 serde.workspace = true
 thiserror.workspace = true
-codewhale-config = { path = "../config", version = "0.10.6" }
-codewhale-protocol = { path = "../protocol", version = "0.10.6" }
-codewhale-state = { path = "../state", version = "0.10.6" }
+coding-assistant-config = { path = "../config", version = "0.10.6" }
+coding-assistant-protocol = { path = "../protocol", version = "0.10.6" }
+coding-assistant-state = { path = "../state", version = "0.10.6" }
 regex = "1.11"
 sha2.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }

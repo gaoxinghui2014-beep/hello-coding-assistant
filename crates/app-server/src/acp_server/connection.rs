@@ -1,7 +1,7 @@
 use super::*;
 use agent_client_protocol::v1::{ConnectionTo, Responder};
 use agent_client_protocol::{Agent, Client, Lines, UntypedMessage};
-use codewhale_util::bounded_lines::{BoundedLines, FrameRefusal, MAX_FRAME_BYTES};
+use coding_assistant_util::bounded_lines::{BoundedLines, FrameRefusal, MAX_FRAME_BYTES};
 use futures_util::{Sink, Stream};
 use std::io;
 use std::sync::{MutexGuard, PoisonError};
@@ -281,7 +281,7 @@ impl Shared {
                 Ok(stop) => to_wire(&acp::PromptResponse::new(stop)).map_err(SdkError::from),
                 Err(error) => Err(SdkError::new(
                     -32603,
-                    codewhale_engine::client::redact_model_bound_text(&error.to_string(), &[]),
+                    coding_assistant_engine::client::redact_model_bound_text(&error.to_string(), &[]),
                 )),
             };
             guard.finish(responder, result);

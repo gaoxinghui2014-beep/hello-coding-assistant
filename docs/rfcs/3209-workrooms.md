@@ -1,10 +1,10 @@
-# RFC: Codewhale Workrooms — Chat-native Threaded Agent Work
+# RFC: Coding Assistant Workrooms — Chat-native Threaded Agent Work
 
 **Issue:** #3209
 **Status:** Future RFC — the Workroom wire shape and link parser are defined
 once, outside this repository: `cwc_core::workroom` and
-`packages/contracts/src/workroom.js` in codewhale-contracts (authority:
-codewhale-platform `crates/cwc-core`), which a Project's room serves. The
+`packages/contracts/src/workroom.js` in coding-assistant-contracts (authority:
+coding-assistant-platform `crates/cwc-core`), which a Project's room serves. The
 earlier copy in `crates/protocol/src/workroom.rs` had no consumers and was
 removed. Phase 2 (store, app-server endpoints, `resolve_workroom_link` tool,
 TUI inbox) not started
@@ -13,13 +13,13 @@ TUI inbox) not started
 of this design
 
 This document is design scaffolding. This tree carries none of it: the
-protocol types and link parser live in codewhale-contracts (see Status), and
+protocol types and link parser live in coding-assistant-contracts (see Status), and
 runtime endpoints, mobile UI integration, persistent state, and model-visible
 tools remain follow-up work.
 
 ## 1. Problem
 
-Codewhale agent work currently lives in transient TUI sessions, local Runtime API
+Coding Assistant agent work currently lives in transient TUI sessions, local Runtime API
 threads, Fleet runs, and chat-bridge message loops — each with its own lifecycle,
 state representation, and context boundary. There is no first-class abstraction
 that:
@@ -141,9 +141,9 @@ pub struct WorkroomLink {
 ### 2.2 Link Format
 
 ```
-codewhale://workroom/wr_abc123def456
-codewhale://workroom/wr_abc123def456/thread/thr_xyz
-codewhale://workroom/wr_abc123def456/event/evt_789
+coding-assistant://workroom/wr_abc123def456
+coding-assistant://workroom/wr_abc123def456/thread/thr_xyz
+coding-assistant://workroom/wr_abc123def456/event/evt_789
 ```
 
 ### 2.3 Mapping to Existing Infrastructure
@@ -181,21 +181,21 @@ Response:
 
 List active threads within a workroom.
 
-### 3.3 `GET /workroom/resolve?link=codewhale://workroom/wr_abc/thread/thr_x`
+### 3.3 `GET /workroom/resolve?link=coding-assistant://workroom/wr_abc/thread/thr_x`
 
 Resolve a workroom link to scoped context (thread metadata, recent events)
 without replaying the full transcript.
 
 ### 3.4 Planned tool: `resolve_workroom_link`
 
-A model-visible tool that takes a `codewhale://workroom/...` URL and returns
+A model-visible tool that takes a `coding-assistant://workroom/...` URL and returns
 the scoped context (thread title, recent event summaries, external refs). This
 should not be registered until the backing runtime resolution behavior exists.
 
 ## 4. Security Model
 
 - **Local-first by default.** Persisted workroom state should live under the
-  Codewhale home directory alongside existing state. No cloud service is
+  Coding Assistant home directory alongside existing state. No cloud service is
   assumed.
 - **Runtime API auth required.** Planned workroom endpoints must use the same
   `Authorization: Bearer <token>` protection as other runtime surfaces.
@@ -226,7 +226,7 @@ as bridge notifications.
 ### 5.3 TUI
 
 The TUI should surface workroom inbox events (mentions, approvals) in the
-sidebar, and allow pasting `codewhale://` links into the composer for
+sidebar, and allow pasting `coding-assistant://` links into the composer for
 context resolution.
 
 ## 6. Implementation Plan
@@ -250,7 +250,7 @@ context resolution.
 
 ## 7. Non-goals for Phase 1
 
-- No hosted public Codewhale cloud service
+- No hosted public Coding Assistant cloud service
 - No default-on Slack/Discord/Feishu/Telegram/GitHub App integration
 - No arbitrary public share links without explicit auth story
 - No model-specific workroom format

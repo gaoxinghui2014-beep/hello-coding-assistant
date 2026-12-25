@@ -12,14 +12,14 @@ import subprocess
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = "https://github.com/codewhale-hq/codewhale-plugin-marketplace"
+REPOSITORY = "https://github.com/coding-assistant-hq/coding-assistant-plugin-marketplace"
 HOSTS = {"darwin": "macos", "linux": "linux", "win32": "windows"}
 
 
 def admitted_dsh_archives():
     pins_path = ROOT / "crates/engine/tests/fixtures/dsh-plugin-acceptance/pins.json"
     pins = json.loads(pins_path.read_text())
-    if pins["schema"] != "codewhale.dsh-acceptance-pins/1":
+    if pins["schema"] != "coding-assistant.dsh-acceptance-pins/1":
         raise SystemExit("unrecognized DSH acceptance pin schema")
     archives = {}
     for pin in pins["rows"]:
@@ -58,7 +58,7 @@ def check_remote(candidate, archives):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--marketplace", type=Path, default=ROOT.parent / "codewhale-plugin-marketplace")
+    parser.add_argument("--marketplace", type=Path, default=ROOT.parent / "coding-assistant-plugin-marketplace")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     source = args.marketplace.resolve()
@@ -85,7 +85,7 @@ def main():
         # comes from bumping the pin (the marketplace-sync workflow reports drift
         # against `main` weekly); `/plugin update` re-downloads the same archive
         # and reports no change until the pin moves.
-        candidate["source"] = f"https://codeload.github.com/codewhale-hq/codewhale-plugin-marketplace/tar.gz/{revision}#path={relative}"
+        candidate["source"] = f"https://codeload.github.com/coding-assistant-hq/coding-assistant-plugin-marketplace/tar.gz/{revision}#path={relative}"
     snapshot = {"repository": REPOSITORY, "revision": revision, "catalog": catalog}
     rendered = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"
     output = ROOT / "crates/plugins/assets/first-party-marketplace.json"

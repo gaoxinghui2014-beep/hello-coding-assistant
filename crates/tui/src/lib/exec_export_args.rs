@@ -1,5 +1,5 @@
 use clap::Args;
-use codewhale_app_server::atif::AtifVersion;
+use coding_assistant_app_server::atif::AtifVersion;
 use std::path::PathBuf;
 
 #[derive(Args, Debug, Clone)]

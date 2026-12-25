@@ -85,8 +85,8 @@ fn note_failure(unavailable: &mut Vec<IndexNote>, kind: &'static str, error: &Ap
 
 fn plugin_source(origin: &str) -> &'static str {
     match origin {
-        "codewhale-builtin" => "built_in",
-        "workspace-codewhale" => "project",
+        "coding-assistant-builtin" => "built_in",
+        "workspace-coding-assistant" => "project",
         _ => "user",
     }
 }
@@ -112,7 +112,7 @@ async fn component_names(
     lowercase: bool,
     omitted: &mut bool,
 ) -> Vec<String> {
-    let (names, cut) = codewhale_plugins::runtime::component_file_names(
+    let (names, cut) = coding_assistant_plugins::runtime::component_file_names(
         paths,
         extension,
         lowercase,
@@ -124,7 +124,7 @@ async fn component_names(
 }
 
 async fn plugin_adds(
-    plugin: &codewhale_plugins::types::LoadedPlugin,
+    plugin: &coding_assistant_plugins::types::LoadedPlugin,
     omitted: &mut bool,
 ) -> PluginAdds {
     let mut skills: Vec<String> = plugin
@@ -174,7 +174,7 @@ fn skill_source(
     path: Option<&PathBuf>,
     is_bundled: bool,
     skills_dir: &FsPath,
-    directory_scope: codewhale_skills::SkillScope,
+    directory_scope: coding_assistant_skills::SkillScope,
     workspace: &FsPath,
 ) -> &'static str {
     if is_bundled {
@@ -182,7 +182,7 @@ fn skill_source(
     }
     match path {
         Some(path) if path.starts_with(skills_dir) => {
-            if directory_scope == codewhale_skills::SkillScope::Project {
+            if directory_scope == coding_assistant_skills::SkillScope::Project {
                 "project"
             } else {
                 "user"
@@ -479,7 +479,7 @@ mod tests {
             std::fs::create_dir_all(entry.parent().unwrap())?;
             std::fs::write(&entry, "# Readback")?;
             let (_, _, scope) =
-                codewhale_skills::classify_configured_skills_dir(workspace, Some(&home), directory);
+                coding_assistant_skills::classify_configured_skills_dir(workspace, Some(&home), directory);
             assert_eq!(
                 skill_source(Some(&entry), false, directory, scope, workspace),
                 expected

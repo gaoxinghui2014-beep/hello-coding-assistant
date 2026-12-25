@@ -5,7 +5,7 @@ use crate::path_io::read_checked_config_file;
 use crate::provider_kind::ProviderKind;
 use crate::provider_toml::CONFIG_FILE_NAME;
 use anyhow::{Result, bail};
-use codewhale_paths::{CODEWHALE_APP_DIR, LEGACY_APP_DIR};
+use coding_assistant_paths::{CODING_ASSISTANT_APP_DIR, LEGACY_APP_DIR};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -60,10 +60,10 @@ pub fn check_config_toml_choice(key: &str, value: &str) -> Result<()> {
     } else {
         ""
     };
-    let value = codewhale_sanitize::redact::redact_secrets(value);
+    let value = coding_assistant_sanitize::redact::redact_secrets(value);
     bail!(
         "invalid value '{value}' for '{key}': config.toml accepts {}.{settings_note} \
-         No value was changed.\nfix: codewhale config set {key} {}",
+         No value was changed.\nfix: coding-assistant config set {key} {}",
         choices.join(", "),
         choices[0]
     )
@@ -191,10 +191,10 @@ impl ProjectConfigOutcome {
 /// Load a project-level config from the workspace, reporting why a file that
 /// exists could not be used.
 ///
-/// Checks `$WORKSPACE/.codewhale/config.toml` first, falling back to
+/// Checks `$WORKSPACE/.coding-assistant/config.toml` first, falling back to
 /// `$WORKSPACE/.deepseek/config.toml` for backward compatibility.
 pub fn load_project_config_outcome(workspace: &Path) -> ProjectConfigOutcome {
-    for dir in [CODEWHALE_APP_DIR, LEGACY_APP_DIR] {
+    for dir in [CODING_ASSISTANT_APP_DIR, LEGACY_APP_DIR] {
         let path = workspace.join(dir).join(CONFIG_FILE_NAME);
         if !project_config_candidate_exists(&path) {
             continue;

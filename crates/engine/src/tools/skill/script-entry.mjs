@@ -52,7 +52,7 @@ if (expected.runtime === "node") {
   });
 } else {
   function unlinkedFile(parent) {
-    const directory = mkdtempSync(join(parent, ".codewhale-skill-"));
+    const directory = mkdtempSync(join(parent, ".coding-assistant-skill-"));
     const path = join(directory, "source");
     try {
       const file = openSync(path, "wx+", 0o600);

@@ -1,8 +1,8 @@
-use codewhale_runtime::config::Config;
+use coding_assistant_runtime::config::Config;
 
-use codewhale_config::ProviderKind;
+use coding_assistant_config::ProviderKind;
 
-use codewhale_runtime::oauth::*;
+use coding_assistant_runtime::oauth::*;
 
 use std::fs;
 
@@ -42,18 +42,18 @@ fn expired_external_grok_grant_reads_as_missing_key_despite_refresh_token() {
     )
     .unwrap();
     let _home_guard =
-        crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", root.join("codewhale-owned"));
+        crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", root.join("coding-assistant-owned"));
     let _path_guard = crate::test_support::EnvVarGuard::set("GROK_AUTH_PATH", &path);
     let _key_guard = crate::test_support::EnvVarGuard::remove("XAI_API_KEY");
     let config = {
         let __cw_config_init_0_0 = Some(ProviderKind::Xai.as_str().to_string());
-        let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-            xai: codewhale_runtime::config::ProviderConfig {
+        let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+            xai: coding_assistant_runtime::config::ProviderConfig {
                 auth_mode: Some("oauth".to_string()),
                 external_credentials: Some(
-                    codewhale_config::ExternalCredentialConsentToml::read_only(
-                        codewhale_config::ProviderKind::Xai,
-                        codewhale_config::ExternalCredentialSource::GrokCli,
+                    coding_assistant_config::ExternalCredentialConsentToml::read_only(
+                        coding_assistant_config::ProviderKind::Xai,
+                        coding_assistant_config::ExternalCredentialSource::GrokCli,
                         path.clone(),
                     ),
                 ),
@@ -67,25 +67,25 @@ fn expired_external_grok_grant_reads_as_missing_key_despite_refresh_token() {
         __cw_config_init_0_value
     };
 
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
     assert!(
         !credentials_present(OAuthProvider::Xai, &config),
         "an expired external access token is not usable material"
     );
     assert!(
-        !codewhale_engine::provider_readiness::has_api_key_for(
+        !coding_assistant_engine::provider_readiness::has_api_key_for(
             &config,
             &(config).test_identity_for_kind(ProviderKind::Xai)
         ),
         "expired external xAI OAuth must fall through to the missing-key path"
     );
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts().2,
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts().2,
         0,
-        "a consented read never rewrites Codewhale-owned storage"
+        "a consented read never rewrites CodingAssistant-owned storage"
     );
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts().3,
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts().3,
         0,
         "a consented read never refreshes another CLI's token"
     );
@@ -106,7 +106,7 @@ fn expired_external_grok_grant_reads_as_missing_key_despite_refresh_token() {
     )
     .unwrap();
     assert!(credentials_present(OAuthProvider::Xai, &config));
-    assert!(codewhale_engine::provider_readiness::has_api_key_for(
+    assert!(coding_assistant_engine::provider_readiness::has_api_key_for(
         &config,
         &(config).test_identity_for_kind(ProviderKind::Xai)
     ));

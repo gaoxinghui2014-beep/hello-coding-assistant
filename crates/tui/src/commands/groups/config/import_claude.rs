@@ -4,11 +4,11 @@
 //! filesystem. The host builds the plan and performs the writes; the command
 //! owns the flow and the messages.
 
-use codewhale_command_contract::config::CommandClaudePlan;
+use coding_assistant_command_contract::config::CommandClaudePlan;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-/// Claude `permissions.defaultMode` → the Codewhale approval-posture
+/// Claude `permissions.defaultMode` → the Coding Assistant approval-posture
 /// recommendation (report text only; nothing is applied).
 pub(crate) fn approval_posture_recommendation(mode: Option<&str>) -> &'static str {
     match mode {
@@ -46,10 +46,10 @@ pub(crate) fn portable_bundle_json(plan: &CommandClaudePlan) -> String {
         .collect();
     serde_json::json!({
         "schema_version": 1,
-        "kind": "codewhale.portable-config",
+        "kind": "coding-assistant.portable-config",
         "metadata": {
             "name": "claude-import",
-            "generator": "codewhale /import-claude",
+            "generator": "coding-assistant /import-claude",
         },
         "global": global,
     })
@@ -123,7 +123,7 @@ pub(crate) fn render_plan(
         }
     }
     if plan.has_claude_md {
-        out.push_str("\nStanding instructions: ~/.claude/CLAUDE.md found — copy it to ~/.codewhale/instructions.md (or the repo's AGENTS.md) to carry it over.\n");
+        out.push_str("\nStanding instructions: ~/.claude/CLAUDE.md found — copy it to ~/.coding-assistant/instructions.md (or the repo's AGENTS.md) to carry it over.\n");
     }
     out
 }
@@ -138,7 +138,7 @@ pub(crate) fn report_markdown(
     );
     out.push_str(&render_plan(plan, display));
     if !plan.env_safe.is_empty() {
-        out.push_str("\n## Apply the portable bundle\n\nReview the generated bundle, then run:\n\n    codewhale config import <bundle path>\n\n");
+        out.push_str("\n## Apply the portable bundle\n\nReview the generated bundle, then run:\n\n    coding-assistant config import <bundle path>\n\n");
     }
     out.push_str("\n## Manual follow-ups\n\n- MCP: `/mcp import <name> --approve` per server (consent is recorded).\n- Permissions: map rules in /permissions and execpolicy.\n- Hooks: re-create matching hooks with /hooks.\n- Paths: copy CLAUDE.md if you want those standing instructions.\n");
     out
@@ -147,7 +147,7 @@ pub(crate) fn report_markdown(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::config::{CommandMcpCandidate, CommandSourceStatus};
+    use coding_assistant_command_contract::config::{CommandMcpCandidate, CommandSourceStatus};
     use std::path::PathBuf;
 
     fn sample_plan() -> CommandClaudePlan {
@@ -186,7 +186,7 @@ mod tests {
     fn portable_bundle_is_the_portable_config_document() {
         let plan = sample_plan();
         let bundle = portable_bundle_json(&plan);
-        assert!(bundle.contains("codewhale.portable-config"));
+        assert!(bundle.contains("coding-assistant.portable-config"));
         assert!(bundle.contains("BASH_DEFAULT_TIMEOUT_MS"));
         assert!(bundle.contains("120000"));
     }

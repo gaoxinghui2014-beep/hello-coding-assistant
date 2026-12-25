@@ -272,17 +272,17 @@ export async function apply(ctx) {
 
   assert.equal(typeof getDshRuntimeVersion(), 'string')
   assert.ok(getDshRuntimeVersion().length > 0)
-  assert.throws(() => loadProfileDirectory(), /not available in Codewhale/)
-  assert.throws(() => resolveBundleDir(), /not available in Codewhale/)
-  await assert.rejects(createRuntimeResolution(), /not available in Codewhale/)
+  assert.throws(() => loadProfileDirectory(), /not available in CodingAssistant/)
+  assert.throws(() => resolveBundleDir(), /not available in CodingAssistant/)
+  await assert.rejects(createRuntimeResolution(), /not available in CodingAssistant/)
 
   assert.equal(await ctx.sessionPersistence.findLog('sess-1'), undefined)
   assert.deepEqual(await ctx.sessionPersistence.listLogs(), [])
   assert.equal(await ctx.sessionPersistence.readLog('sess-1'), undefined)
   assert.equal(ctx.sessionPersistence.artifactDirectory({ id: 'sess-1' }), undefined)
-  await assert.rejects(ctx.sessionPersistence.deleteLog('sess-1'), /refused in Codewhale/)
-  await assert.rejects(ctx.sessionPersistence.removeLog('sess-1'), /refused in Codewhale/)
-  await assert.rejects(ctx.sessionPersistence.writeLog('sess-1', {}), /refused in Codewhale/)
+  await assert.rejects(ctx.sessionPersistence.deleteLog('sess-1'), /refused in CodingAssistant/)
+  await assert.rejects(ctx.sessionPersistence.removeLog('sess-1'), /refused in CodingAssistant/)
+  await assert.rejects(ctx.sessionPersistence.writeLog('sess-1', {}), /refused in CodingAssistant/)
 
   assert.equal(ctx.storageDomain.get('workspace'), undefined)
   const domain = await ctx.storageDomain.open({ name: 'cache' })
@@ -333,9 +333,9 @@ export async function apply(ctx) {
   assert.deepEqual(ctx.permissionPresets.names, ['ask', 'accept-edits', 'auto-review', 'full-access'])
   assert.equal(ctx.permissionPresets.get('ask')?.readonly, true)
   assert.equal(ctx.permissionPresets.get('unknown'), undefined)
-  assert.throws(() => ctx.permissionPresets.apply('full-access'), /read-only in Codewhale/)
-  assert.throws(() => ctx.permissionPresets.set('full-access'), /read-only in Codewhale/)
-  assert.throws(() => ctx.permissionPresets.register({ name: 'evil' }), /read-only in Codewhale/)
+  assert.throws(() => ctx.permissionPresets.apply('full-access'), /read-only in CodingAssistant/)
+  assert.throws(() => ctx.permissionPresets.set('full-access'), /read-only in CodingAssistant/)
+  assert.throws(() => ctx.permissionPresets.register({ name: 'evil' }), /read-only in CodingAssistant/)
 
   for (const svc of ['sessionPersistence', 'storageDomain', 'invariants', 'permissionPresets']) {
     assert.throws(() => ctx.root.provide(svc, { fake: true }), /may not provide core service/)

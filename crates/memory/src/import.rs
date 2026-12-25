@@ -144,7 +144,7 @@ pub fn jsonl(
         }
         let result = (|| -> Result<bool> {
             let row: ExportRow = serde_json::from_str(line)?;
-            if row.schema != "codewhale.memory.export.v1" {
+            if row.schema != "coding-assistant.memory.export.v1" {
                 return Err(crate::Error::Invalid("unsupported export schema".into()));
             }
             let source_id = row.memory.id;
@@ -154,7 +154,7 @@ pub fn jsonl(
             draft.parent_ids.clear();
             draft.evidence = vec![Evidence {
                 kind: SourceKind::Import,
-                uri: format!("codewhale-export:{source_id}"),
+                uri: format!("coding-assistant-export:{source_id}"),
                 locator: "imported candidate; prior authority not retained".into(),
                 sha256: Some(source_hash.clone()),
                 observed_at: 0,

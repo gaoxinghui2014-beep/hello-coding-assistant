@@ -7,8 +7,8 @@ use crate::tools::spec::ToolSpec;
 const SKILL: &str = "plugin-creator";
 
 fn installed_skills_dir() -> PathBuf {
-    let owned = codewhale_runtime::config::owned_skills_dir().expect("owned skills dir");
-    codewhale_skills::install_system_skills(&owned, &Default::default()).expect("install skills");
+    let owned = coding_assistant_runtime::config::owned_skills_dir().expect("owned skills dir");
+    coding_assistant_skills::install_system_skills(&owned, &Default::default()).expect("install skills");
     owned
 }
 
@@ -85,7 +85,7 @@ async fn run_turns_recording_events(
     (statuses, saw_approval)
 }
 
-fn tool_names(request: &codewhale_models::MessageRequest) -> Vec<String> {
+fn tool_names(request: &coding_assistant_models::MessageRequest) -> Vec<String> {
     request
         .tools
         .iter()
@@ -97,9 +97,9 @@ fn tool_names(request: &codewhale_models::MessageRequest) -> Vec<String> {
 fn child_engine_from_parent(workspace: &Path, parent: &Engine) -> Engine {
     let api = Config::default().with_legacy_root(Some("cr04-child-fixture".into()), None);
     let client = parent
-        .codewhale_client
+        .coding_assistant_client
         .clone()
-        .unwrap_or_else(|| CodewhaleClient::new(&api).expect("stub client"));
+        .unwrap_or_else(|| CodingAssistantClient::new(&api).expect("stub client"));
     let route = TurnRouteContext {
         provider: ProviderKind::Deepseek,
         model: DEFAULT_TEXT_MODEL.into(),
@@ -162,11 +162,11 @@ async fn run_turns(
     statuses
 }
 
-fn prompt_text(request: &codewhale_models::MessageRequest) -> String {
-    codewhale_core::prefix_cache::system_prompt_text(request.system.as_ref())
+fn prompt_text(request: &coding_assistant_models::MessageRequest) -> String {
+    coding_assistant_core::prefix_cache::system_prompt_text(request.system.as_ref())
 }
 
-fn creator_messages(request: &codewhale_models::MessageRequest) -> usize {
+fn creator_messages(request: &coding_assistant_models::MessageRequest) -> usize {
     request
         .messages
         .iter()
@@ -258,7 +258,7 @@ async fn plugin_creator_starter_loads_in_standard_and_creator_threads() {
                 .any(|line| line.starts_with("- cordis-plugin-development"))
         );
         assert!(loaded.is_ok());
-        let index = codewhale_skills::render_index(
+        let index = coding_assistant_skills::render_index(
             workspace.path(),
             Some(owned.as_path()),
             &config,
@@ -276,16 +276,16 @@ async fn extension_creator_skills_config_cannot_be_set_from_config_toml() {
     let _home = crate::test_support::SealedHome::new();
     let owned = installed_skills_dir();
     let workspace = tempfile::tempdir().unwrap();
-    let rejected = toml::from_str::<codewhale_runtime::config::SkillsConfig>(
+    let rejected = toml::from_str::<coding_assistant_runtime::config::SkillsConfig>(
         "creator_skills = true\n[bundled]\nselected = [\"cordis-plugin-development\"]\n",
     );
     assert!(
         rejected.is_err(),
         "creator_skills must be rejected as an unknown [skills] key"
     );
-    let parsed: codewhale_runtime::config::SkillsConfig =
+    let parsed: coding_assistant_runtime::config::SkillsConfig =
         toml::from_str("[bundled]\nselected = [\"cordis-plugin-development\"]\n").unwrap();
-    let parsed = codewhale_runtime::config::SkillsConfig {
+    let parsed = coding_assistant_runtime::config::SkillsConfig {
         creator_skills: true,
         ..parsed
     };
@@ -471,7 +471,7 @@ async fn extension_creator_first_turn_respects_a_trusted_override_and_explicit_o
     let owned = installed_skills_dir();
     let workspace = tempfile::tempdir().unwrap();
     crate::test_support::trust_workspace(workspace.path());
-    let project = workspace.path().join(".codewhale/skills").join(SKILL);
+    let project = workspace.path().join(".coding-assistant/skills").join(SKILL);
     fs::create_dir_all(&project).unwrap();
     fs::write(
         project.join("SKILL.md"),
@@ -600,7 +600,7 @@ fn stop_releases_a_pending_creator_probe_and_the_next_turn_can_run() {
         );
         engine.config.features.enable(Feature::PluginCreator);
         engine.api_config.extension_host =
-            Some(codewhale_config::extension_host::ExtensionHostConfig {
+            Some(coding_assistant_config::extension_host::ExtensionHostConfig {
                 node: Some(workspace.path().join("missing-node").display().to_string()),
                 ..Default::default()
             });
@@ -869,7 +869,7 @@ fn creator_test_manager(
 ) -> Arc<crate::extension_host::ExtensionHostManager> {
     Arc::new(crate::extension_host::ExtensionHostManager::new(
         crate::extension_host::ExtensionHostOptions {
-            runtime: codewhale_config::extension_host::ExtensionHostRuntime::Node,
+            runtime: coding_assistant_config::extension_host::ExtensionHostRuntime::Node,
             node_override: Some(node),
             root: Some(root),
             ..Default::default()
@@ -938,7 +938,7 @@ async fn extension_creator_tool_is_found_by_search_in_a_standard_thread() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
     fs::create_dir_all(&workspace).unwrap();
@@ -958,7 +958,7 @@ async fn extension_creator_tool_is_found_by_search_in_a_standard_thread() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &workspace,
     )));
     let (_engine, handle) = Engine::new_with_model_client(cfg, &Config::default(), mock.clone());
@@ -1062,7 +1062,7 @@ async fn extension_creator_thread_has_plugin_manager_in_its_first_request() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1074,7 +1074,7 @@ async fn extension_creator_thread_has_plugin_manager_in_its_first_request() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &workspace,
     )));
     cfg.agent_preset = Some("creator".to_string());
@@ -1098,7 +1098,7 @@ async fn extension_creator_switch_off_attachment_leaves_the_plugin_registry_unch
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1123,14 +1123,14 @@ async fn extension_creator_switch_off_attachment_leaves_the_plugin_registry_unch
     )
     .unwrap();
 
-    let discovery = codewhale_plugins::discovery::DiscoveryConfig {
+    let discovery = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: plugins_dir,
-        workspace_plugins_dir: workspace.join(".codewhale/plugins-unused"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins-unused"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
-    let mut registry = codewhale_plugins::discovery::discover_with_config(&discovery);
+    let mut registry = coding_assistant_plugins::discovery::discover_with_config(&discovery);
     registry.trust("sample-all").unwrap();
     registry.enable("sample-all").unwrap();
     let plugins = Arc::new(registry);
@@ -1153,15 +1153,15 @@ async fn extension_creator_switch_off_attachment_leaves_the_plugin_registry_unch
     let (engine_off, _handle_off) =
         Engine::new_with_model_client(cfg_off, &Config::default(), mock_off);
 
-    let summary = |reg: &codewhale_plugins::PluginRegistry| {
+    let summary = |reg: &coding_assistant_plugins::PluginRegistry| {
         let active = reg.active_plugins();
         let skills: Vec<_> = active
             .iter()
             .flat_map(|p| p.skill_snapshots.iter().map(|s| s.name.clone()))
             .collect();
-        let commands: Vec<_> = codewhale_plugins::runtime::active_component_sources(
+        let commands: Vec<_> = coding_assistant_plugins::runtime::active_component_sources(
             reg,
-            codewhale_plugins::activation::PluginActivationCapability::Commands,
+            coding_assistant_plugins::activation::PluginActivationCapability::Commands,
         )
         .0
         .into_iter()
@@ -1214,7 +1214,7 @@ async fn extension_creator_tool_honors_disallowed_tools() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1230,7 +1230,7 @@ async fn extension_creator_tool_honors_disallowed_tools() {
         let mut cfg = deterministic_engine_config(&workspace);
         cfg.features.enable(Feature::PluginCreator);
         cfg.features.disable(Feature::ExtensionHost);
-        cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+        cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
             &workspace,
         )));
         cfg.agent_preset = preset.map(str::to_string);
@@ -1262,7 +1262,7 @@ async fn extension_creator_inspect_lists_a_new_row_without_a_card() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1270,7 +1270,7 @@ async fn extension_creator_inspect_lists_a_new_row_without_a_card() {
     let manager = creator_test_manager(node, temp.path().join("home"));
     let _manager = crate::extension_host::TestManagerGuard::install(Arc::clone(&manager));
 
-    let user_plugins = temp.path().join("home/.codewhale/plugins");
+    let user_plugins = temp.path().join("home/.coding-assistant/plugins");
     fs::create_dir_all(&user_plugins).unwrap();
 
     let mock = Arc::new(MockLlmClient::new(vec![
@@ -1289,14 +1289,14 @@ async fn extension_creator_inspect_lists_a_new_row_without_a_card() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    let reg_config = codewhale_plugins::discovery::DiscoveryConfig {
+    let reg_config = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: user_plugins.clone(),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
-    let registry = Arc::new(codewhale_plugins::discovery::discover_with_config(
+    let registry = Arc::new(coding_assistant_plugins::discovery::discover_with_config(
         &reg_config,
     ));
     cfg.plugin_registry = Some(Arc::clone(&registry));
@@ -1353,7 +1353,7 @@ async fn extension_creator_inspect_lists_a_new_row_without_a_card() {
                     )
                     .unwrap();
                     let mut fresh_registry =
-                        codewhale_plugins::discovery::discover_with_config(&reg_config);
+                        coding_assistant_plugins::discovery::discover_with_config(&reg_config);
                     let _ = fresh_registry.trust("fresh-plugin");
                     let _ = fresh_registry.enable("fresh-plugin");
                     crate::extension_host::plugins_changed(Arc::new(fresh_registry));
@@ -1423,7 +1423,7 @@ async fn extension_creator_inspect_runs_in_plan_without_a_card() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1443,7 +1443,7 @@ async fn extension_creator_inspect_runs_in_plan_without_a_card() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &workspace,
     )));
     cfg.agent_preset = Some("creator".to_string());
@@ -1520,7 +1520,7 @@ async fn extension_creator_inspect_tools_lists_what_the_model_can_call() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1539,7 +1539,7 @@ async fn extension_creator_inspect_tools_lists_what_the_model_can_call() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &workspace,
     )));
     cfg.agent_preset = Some("creator".to_string());
@@ -1579,7 +1579,7 @@ async fn extension_creator_inspect_in_a_standard_conversation() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
@@ -1599,7 +1599,7 @@ async fn extension_creator_inspect_in_a_standard_conversation() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    cfg.plugin_registry = Some(Arc::new(codewhale_plugins::PluginRegistry::empty(
+    cfg.plugin_registry = Some(Arc::new(coding_assistant_plugins::PluginRegistry::empty(
         &workspace,
     )));
     let (engine, handle) = Engine::new_with_model_client(cfg, &Config::default(), mock.clone());
@@ -1669,11 +1669,11 @@ async fn extension_creator_install_in_full_access_answers_applied() {
     ) else {
         return;
     };
-    let _policy = codewhale_plugins::activation::TestPolicyGuard::extension_host(false);
+    let _policy = coding_assistant_plugins::activation::TestPolicyGuard::extension_host(false);
     let _available = CreatorAvailabilityGuard::set(None);
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().join("ws");
-    let user_plugins = temp.path().join("home/.codewhale/plugins");
+    let user_plugins = temp.path().join("home/.coding-assistant/plugins");
     fs::create_dir_all(&workspace).unwrap();
     fs::create_dir_all(&user_plugins).unwrap();
 
@@ -1711,14 +1711,14 @@ async fn extension_creator_install_in_full_access_answers_applied() {
     let mut cfg = deterministic_engine_config(&workspace);
     cfg.features.enable(Feature::PluginCreator);
     cfg.features.disable(Feature::ExtensionHost);
-    let reg_config = codewhale_plugins::discovery::DiscoveryConfig {
+    let reg_config = coding_assistant_plugins::discovery::DiscoveryConfig {
         workspace: workspace.clone(),
         user_plugins_dir: user_plugins.clone(),
-        workspace_plugins_dir: workspace.join(".codewhale/plugins"),
+        workspace_plugins_dir: workspace.join(".coding-assistant/plugins"),
         builtin_plugin_dirs: Vec::new(),
         state_path: temp.path().join("state/plugin-state.json"),
     };
-    let registry = Arc::new(codewhale_plugins::discovery::discover_with_config(
+    let registry = Arc::new(coding_assistant_plugins::discovery::discover_with_config(
         &reg_config,
     ));
     cfg.plugin_registry = Some(Arc::clone(&registry));

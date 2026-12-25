@@ -106,7 +106,7 @@ pub fn typesafe_api_key(config: &Config) -> Option<String> {
     if let Some(key) = std::env::var(TYPESAFE_API_KEY_ENV).ok().and_then(non_empty) {
         return Some(key);
     }
-    if let Some(key) = codewhale_runtime::config::credential_secret_store()
+    if let Some(key) = coding_assistant_runtime::config::credential_secret_store()
         .and_then(|store| store.get(TYPESAFE_KEY_NAME).ok().flatten())
         .and_then(non_empty)
     {
@@ -260,7 +260,7 @@ impl SystemOneUsage {
     }
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     /// Build the client that serves `route`.
     ///
     /// OpenRouter is the ordinary OpenRouter client (its key, base URL,
@@ -319,15 +319,15 @@ impl CodewhaleClient {
                 route_config.provider = Some(TYPESAFE_KEY_NAME.into());
                 route_config
                     .providers
-                    .get_or_insert_with(codewhale_runtime::config::ProvidersConfig::default)
+                    .get_or_insert_with(coding_assistant_runtime::config::ProvidersConfig::default)
                     .custom
                     .insert(
                         TYPESAFE_KEY_NAME.into(),
-                        codewhale_runtime::config::ProviderConfig {
+                        coding_assistant_runtime::config::ProviderConfig {
                             kind: Some("openai-compatible".into()),
                             base_url: Some(client.base_url.clone()),
                             api_key: Some(key.clone()),
-                            ..codewhale_runtime::config::ProviderConfig::default()
+                            ..coding_assistant_runtime::config::ProviderConfig::default()
                         },
                     );
                 client.admitted_identity = route_config
@@ -653,13 +653,13 @@ mod decisions_compatibility_tests {
             .await;
         let _lock = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().expect("home");
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         let _key =
             crate::test_support::EnvVarGuard::set(TYPESAFE_API_KEY_ENV, "decision-fixture-key");
         let config = {
             let __cw_config_init_0_0 = Some("deepseek".to_string());
-            let __cw_config_init_0_1 = Some(codewhale_runtime::config::ProvidersConfig {
-                deepseek: codewhale_runtime::config::ProviderConfig {
+            let __cw_config_init_0_1 = Some(coding_assistant_runtime::config::ProvidersConfig {
+                deepseek: coding_assistant_runtime::config::ProviderConfig {
                     api_key: Some("chat-fixture-key".into()),
                     max_concurrency: Some(1),
                     ..Default::default()
@@ -675,7 +675,7 @@ mod decisions_compatibility_tests {
         let ticket = crate::test_support::env_scope_ticket();
         let client = tokio::task::spawn_blocking(move || {
             let _membership = crate::test_support::join_env_scope(ticket);
-            CodewhaleClient::for_decision_route(&config, DecisionRouterRoute::Typesafe, Some(&base))
+            CodingAssistantClient::for_decision_route(&config, DecisionRouterRoute::Typesafe, Some(&base))
         })
         .await
         .expect("worker")

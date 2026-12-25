@@ -11,7 +11,7 @@ silhouette only ~19-23% of its points landed inside the mark once the cloud was
 scaled to fill it, so the pet read as static rather than a whale.
 
 Source of truth is the same one `trace-brand.py` uses: the hero whale of
-`brand/codewhalemarkfinal.png`. `brand/mark.svg` is the kept trace of that hero,
+`brand/coding-assistant-mark.png`. `brand/mark.svg` is the kept trace of that hero,
 and the founder's app-icon render is the same silhouette (0.93 IoU), so there is
 exactly one mark and this script derives from it rather than redrawing it.
 
@@ -41,7 +41,7 @@ except ImportError:
     raise SystemExit("whale-points.py requires pillow and numpy")
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SHEET = ROOT / "brand" / "codewhalemarkfinal.png"
+SHEET = ROOT / "brand" / "coding-assistant-mark.png"
 OUT = ROOT / "crates" / "tui" / "src" / "tui" / "ambient_life" / "whale-points.tsv"
 
 # `pet-native.js` rejects any body that is not exactly 980 x 2 finite points in

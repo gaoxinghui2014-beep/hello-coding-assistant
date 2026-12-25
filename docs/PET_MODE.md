@@ -3,7 +3,7 @@
 > 阅读简体中文版：[zh_hans/PET_MODE.md](zh_hans/PET_MODE.md)
 
 `/whale` turns the terminal you already use into a glanceable status view. A
-compact Codewhale logo and a caption show what the session is doing. The states are
+compact Coding Assistant logo and a caption show what the session is doing. The states are
 idle, working, waiting for you, done, or failed. The message box stays at the
 bottom, so you can keep typing. Replies and agents are one key away.
 
@@ -13,7 +13,7 @@ With several terminals open, you can see which session needs you, which is
 still working, and which has finished.
 
 ```text
-Codewhale   ● working
+Coding Assistant   ● working
                          (the whale)
                               ●
 F5 replies & agents · /whale standard view
@@ -30,7 +30,7 @@ F5 replies & agents · /whale standard view
 | `/whale` | Turn the whale view on or off for this terminal. `/whale on` and `/whale off` set it without toggling. |
 | `/whale full` | An alias for `/whale` in the terminal. |
 | `/whale still` | Hold the whale still, or let it move again. |
-| `/whale name <text>` | Name the whale. The name replaces `Codewhale` in the view's first line. Up to 32 characters, with no control or invisible formatting characters. |
+| `/whale name <text>` | Name the whale. The name replaces `Coding Assistant` in the view's first line. Up to 32 characters, with no control or invisible formatting characters. |
 | `/whale color <name\|#rrggbb>` | Colour the whale with one of the desktop app's colours (`scout`, `patch`, `harbor`, `echo`, `keel`, `lantern`, `violet`, `amber`) or a hex value. `/whale color default` restores the whale's own colours. |
 
 The view being on or off is saved as the `pet_mode` setting (also in the
@@ -89,7 +89,7 @@ hints throughout the TUI, including help, read `fn+F5`; press Fn with the key.
 
 ## Several terminals, one whale each
 
-Start Codewhale in two terminals and run `/whale` in each: each whale follows
+Start Coding Assistant in two terminals and run `/whale` in each: each whale follows
 its own session, so one can show `✓ Done` while the other shows `● working`.
 Nothing is mixed between sessions, and the terminals do not talk to each other.
 The desktop app draws the same whale from the same code, and shows its own
@@ -97,7 +97,7 @@ sessions.
 
 ## Terminal display options
 
-- **`CODEWHALE_ASCII_SAFE=1`.** Marks, borders, and the pointer use ASCII
+- **`CODING_ASSISTANT_ASCII_SAFE=1`.** Marks, borders, and the pointer use ASCII
   (`o idle`, `|`, `>`). The whale is replaced by the state mark and word, and
   the line under the title says so.
 - **Small terminals.** The logo uses up to seven rows. When space runs out,
@@ -116,7 +116,7 @@ and nothing about the session's model context changes.
 
 ## Companion features retired with 0.10.5
 
-Earlier versions ran a shared companion process (`codewhale pet serve`) on a
+Earlier versions ran a shared companion process (`coding-assistant pet serve`) on a
 loopback port. It is gone, with everything only it provided:
 
 - sound (`/pet sound`, `F6`);
@@ -128,8 +128,8 @@ loopback port. It is gone, with everything only it provided:
   the terminal;
 - `/pet inspect`; use `F5`.
 
-`CODEWHALE_PET_HOME`, `CODEWHALE_PET_PORT` and `CODEWHALE_PET_GRAPHICS` are no
-longer read. Files an older version left in `~/.codewhale/pet-shared` are not
+`CODING_ASSISTANT_PET_HOME`, `CODING_ASSISTANT_PET_PORT` and `CODING_ASSISTANT_PET_GRAPHICS` are no
+longer read. Files an older version left in `~/.coding-assistant/pet-shared` are not
 read and are not deleted; you can remove that folder yourself.
 
 ## Known limitations
@@ -143,7 +143,7 @@ read and are not deleted; you can remove that folder yourself.
   status bar and the work bar are live; treat the inspector's rows as a
   snapshot until the turn finishes.
 - **The whale starts unobserved.** Events from before the first `/whale` in a
-  Codewhale process are not shown; the whale rests until the next one arrives.
+  Coding Assistant process are not shown; the whale rests until the next one arrives.
 - **Hold-still is not saved**, and is not shared with other terminals or the
   desktop app.
 - **A colour replaces the activity hues.** The shape, the mark and the word

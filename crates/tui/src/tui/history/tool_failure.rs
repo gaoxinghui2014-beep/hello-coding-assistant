@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use codewhale_localization::Locale;
+use coding_assistant_localization::Locale;
 use ratatui::text::Line;
 
 use super::constants::TOOL_FAILURE_PREVIEW_LINES;

@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path};
 
-use codewhale_protocol::fleet::{
+use coding_assistant_protocol::fleet::{
     FleetCompletion, FleetOutcome, FleetReceipt, FleetScorerSpec, FleetTaskResult, FleetTaskSpec,
     FleetVerification, FleetWorkerEventPayload,
 };
-use codewhale_sanitize::{redact::redact_secrets, sanitize::is_bidi_control};
+use coding_assistant_sanitize::{redact::redact_secrets, sanitize::is_bidi_control};
 use serde_json::Value;
 
 const MAX_FILES: usize = 64;
@@ -43,7 +43,7 @@ fn safe_path(path: &str) -> bool {
                 || matches!(
                     name.as_str(),
                     ".git"
-                        | ".codewhale"
+                        | ".coding-assistant"
                         | ".ssh"
                         | ".npmrc"
                         | "credentials"
@@ -351,7 +351,7 @@ impl ObservedChanges {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_protocol::fleet::FleetRunId;
+    use coding_assistant_protocol::fleet::FleetRunId;
     use serde_json::json;
 
     fn sample_task(scorer: Option<FleetScorerSpec>, writable: Vec<&str>) -> FleetTaskSpec {
@@ -404,7 +404,7 @@ mod tests {
                 command: "cargo".into(),
                 args: vec!["test".into()],
             },
-            FleetScorerSpec::CodeWhaleVerifierPrompt {
+            FleetScorerSpec::CodingAssistantVerifierPrompt {
                 prompt: "Verify".into(),
             },
             FleetScorerSpec::Manual,
@@ -472,7 +472,7 @@ mod tests {
             summary: None,
         };
         let mut receipt = sample_receipt(FleetTaskResult::Fail);
-        receipt.score = Some(codewhale_protocol::fleet::FleetScore {
+        receipt.score = Some(coding_assistant_protocol::fleet::FleetScore {
             value: 0.0,
             max: Some(1.0),
             notes: Some("regex scorer could not read bounded evidence".into()),

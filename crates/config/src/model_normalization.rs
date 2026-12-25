@@ -63,7 +63,7 @@ pub(crate) fn root_default_model_is_foreign_to_provider(
     true
 }
 
-/// A provider owner that Codewhale can identify with high confidence when an
+/// A provider owner that Coding Assistant can identify with high confidence when an
 /// official route is handed a foreign model id.
 ///
 /// This intentionally reuses the conservative stale-root-model guard instead

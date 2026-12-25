@@ -22,7 +22,7 @@
 //! * **Directories move before they die.** A directory is renamed to a
 //!   `.retired-*` tombstone inside its own root, then deleted, so a partial
 //!   delete never leaves a half-removed live-looking tree. Only direct
-//!   children of the two Codewhale-owned roots are eligible, never links.
+//!   children of the two CodingAssistant-owned roots are eligible, never links.
 //! * **Trust is carried by the registry, not by this module.** A superseded
 //!   built-in record is retired only once the current build has its own
 //!   record (which the registry's carry-forward created, honouring the
@@ -52,7 +52,7 @@ use crate::builtin::{
 };
 use crate::discovery::{plugin_id, plugin_root_hash};
 use crate::types::PluginScope;
-use codewhale_config::PluginId;
+use coding_assistant_config::PluginId;
 
 /// How long a snapshot or stage must sit untouched before it may be removed.
 /// Every start of a build re-stamps its snapshot, so this is "not started by
@@ -879,7 +879,7 @@ fn apply_with(
     Ok(report)
 }
 
-/// Remove one direct child of a Codewhale-owned root. The child is first made
+/// Remove one direct child of a CodingAssistant-owned root. The child is first made
 /// removable (staged runtime trees are deliberately read-only), renamed to a
 /// tombstone inside the same root, then deleted. Links are never followed.
 fn retire_dir(root: &Path, path: &Path) -> Result<(), String> {
@@ -921,7 +921,7 @@ fn make_tree_removable(path: &Path) -> io::Result<()> {
             // Removal is the goal here; a mount that assigns its own modes
             // already leaves the owner able to delete, and `tighten_mode`
             // keeps the error for a filesystem that stores modes.
-            codewhale_config::private_directory::tighten_mode(path, 0o700)
+            coding_assistant_config::private_directory::tighten_mode(path, 0o700)
                 .map_err(|error| io::Error::other(error.to_string()))?;
         }
         #[cfg(not(any(unix, windows)))]

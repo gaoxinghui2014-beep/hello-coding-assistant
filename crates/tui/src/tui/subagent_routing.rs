@@ -14,12 +14,12 @@ use crate::tui::widgets::agent_card::{
     AgentLifecycle, DelegateCard, FanoutCard, apply_to_delegate, apply_to_fanout,
 };
 use crate::tui::workspace_context;
-use codewhale_app_server::exec_agent::summarize_tool_output;
-use codewhale_config::AppMode;
-use codewhale_engine::agent_roster::{AgentRosterRow, RosterState, one_line, result_headline};
-use codewhale_engine::core::events::AgentProgressEventMeta;
-use codewhale_engine::task_manager::{TaskRecord, TaskStatus, TaskSummary};
-use codewhale_engine::tools::subagent::{
+use coding_assistant_app_server::exec_agent::summarize_tool_output;
+use coding_assistant_config::AppMode;
+use coding_assistant_engine::agent_roster::{AgentRosterRow, RosterState, one_line, result_headline};
+use coding_assistant_engine::core::events::AgentProgressEventMeta;
+use coding_assistant_engine::task_manager::{TaskRecord, TaskStatus, TaskSummary};
+use coding_assistant_engine::tools::subagent::{
     AgentRunUsage, AgentWorkerStatus, MailboxMessage, SubAgentResult, SubAgentStatus,
     subagent_progress_tool_display_name,
 };
@@ -114,9 +114,9 @@ pub(crate) fn subagent_is_parked(agent: &SubAgentResult) -> bool {
 /// The one-line recovery a parked row shows instead of a pending question:
 /// nobody will answer it, so it names the two ways out that actually exist.
 pub(crate) fn parked_recovery_detail(app: &App) -> String {
-    codewhale_localization::tr(
+    coding_assistant_localization::tr(
         app.ui_locale,
-        codewhale_localization::MessageId::AgentStatusParkedRecovery,
+        coding_assistant_localization::MessageId::AgentStatusParkedRecovery,
     )
     .into_owned()
 }
@@ -230,7 +230,7 @@ fn roster_display_name(app: &App, agent_id: &str, candidate: Option<&str>) -> St
 }
 
 fn sanitized_roster_model(model: &str) -> String {
-    let clean = codewhale_runtime::safe_label::sanitize_persisted_route_label(model);
+    let clean = coding_assistant_runtime::safe_label::sanitize_persisted_route_label(model);
     let trimmed = clean.trim();
     if trimmed.is_empty() {
         String::new()
@@ -999,14 +999,14 @@ pub(super) fn handle_subagent_mailbox_for_turn(
     // Accumulate sub-agent token costs for the real-time footer counter (#166).
     if let MailboxMessage::TokenUsage { record, .. } = message {
         if let Some(record) = record.as_ref().filter(|record| record.settlement.is_some()) {
-            let pending = codewhale_engine::cost_status::drain();
+            let pending = coding_assistant_engine::cost_status::drain();
             app.absorb_pending_background_cost(&pending);
             if let Err(error) = app.absorb_usage_source(record) {
                 tracing::warn!(%error, "mailbox usage revision was not admitted");
                 app.mark_usage_uncertain("usage_correction_unverified");
             }
             let fingerprint =
-                codewhale_engine::cost_status::usage_source_fingerprint(&record.source_id);
+                coding_assistant_engine::cost_status::usage_source_fingerprint(&record.source_id);
             if app
                 .session
                 .accounted_usage_sources
@@ -1017,7 +1017,7 @@ pub(super) fn handle_subagent_mailbox_for_turn(
             }
             return false;
         }
-        let pending = codewhale_engine::cost_status::drain();
+        let pending = coding_assistant_engine::cost_status::drain();
         app.absorb_pending_background_cost(&pending);
         app.mark_usage_uncertain("legacy_usage_unverified");
         record_agent_current_activity(app, message);
@@ -1184,11 +1184,11 @@ fn bounded_mailbox_message(message: &MailboxMessage) -> MailboxMessage {
         // change what the ledger says.
         MailboxMessage::WorkState { agent_id, todo } => MailboxMessage::WorkState {
             agent_id: agent_id.clone(),
-            todo: codewhale_engine::tools::todo::TodoListSnapshot {
+            todo: coding_assistant_engine::tools::todo::TodoListSnapshot {
                 items: todo
                     .items
                     .iter()
-                    .map(|item| codewhale_engine::tools::todo::TodoItem {
+                    .map(|item| coding_assistant_engine::tools::todo::TodoItem {
                         content: bound_agent_activity_text(&item.content),
                         ..item.clone()
                     })
@@ -1227,7 +1227,7 @@ fn record_agent_current_activity(app: &mut App, message: &MailboxMessage) {
             });
         let total = u64::from(usage.input_tokens).saturating_add(u64::from(usage.output_tokens));
         if let Some(record) = record.as_ref().filter(|record| record.settlement.is_some()) {
-            let key = codewhale_engine::cost_status::usage_source_fingerprint(&record.source_id);
+            let key = coding_assistant_engine::cost_status::usage_source_fingerprint(&record.source_id);
             let previous = meta.received_usage_sources.insert(key, total).unwrap_or(0);
             meta.received_tokens = Some(
                 meta.received_tokens
@@ -1238,7 +1238,7 @@ fn record_agent_current_activity(app: &mut App, message: &MailboxMessage) {
         } else if source_id.is_empty() {
             meta.received_tokens = Some(meta.received_tokens.unwrap_or(0).saturating_add(total));
         } else {
-            let key = codewhale_engine::cost_status::usage_source_fingerprint(source_id);
+            let key = coding_assistant_engine::cost_status::usage_source_fingerprint(source_id);
             if meta.received_usage_sources.insert(key, total).is_none() {
                 meta.received_tokens =
                     Some(meta.received_tokens.unwrap_or(0).saturating_add(total));
@@ -1246,7 +1246,7 @@ fn record_agent_current_activity(app: &mut App, message: &MailboxMessage) {
         }
         meta.resolved_provider = Some(route.provider.as_str().to_string());
         meta.resolved_model = Some(bound_agent_activity_text(
-            &codewhale_runtime::safe_label::sanitize_persisted_route_label(&route.model),
+            &coding_assistant_runtime::safe_label::sanitize_persisted_route_label(&route.model),
         ))
         .filter(|model| !model.trim().is_empty());
         return;
@@ -1477,7 +1477,7 @@ pub(super) fn format_task_list(tasks: &[TaskSummary]) -> String {
     for task in tasks {
         let duration = task
             .duration_ms
-            .map(codewhale_command_contract::elapsed::format_elapsed_ms)
+            .map(coding_assistant_command_contract::elapsed::format_elapsed_ms)
             .unwrap_or_else(|| "-".to_string());
         let owner_session = task.owner_session_id.as_deref().unwrap_or("-");
         let owner_session = if owner_session.chars().count() > 12 {
@@ -1530,7 +1530,7 @@ fn format_task_detail(task: &TaskRecord) -> String {
     lines.push(format!("Model: {}", task.model));
     lines.push(format!(
         "Workspace: {}",
-        codewhale_util::utils::display_path(&task.workspace)
+        coding_assistant_util::utils::display_path(&task.workspace)
     ));
     if let Some(owner_session_id) = task.owner_session_id.as_deref() {
         lines.push(format!("Owning Session: {owner_session_id}"));
@@ -1554,7 +1554,7 @@ fn format_task_detail(task: &TaskRecord) -> String {
     if let Some(duration) = task.duration_ms {
         lines.push(format!(
             "Duration: {}",
-            codewhale_command_contract::elapsed::format_elapsed_ms(duration)
+            coding_assistant_command_contract::elapsed::format_elapsed_ms(duration)
         ));
     }
     lines.push(String::new());
@@ -1581,10 +1581,10 @@ fn format_task_detail(task: &TaskRecord) -> String {
     } else {
         for tool in &task.tool_calls {
             let status = match tool.status {
-                codewhale_engine::task_manager::TaskToolStatus::Running => "running",
-                codewhale_engine::task_manager::TaskToolStatus::Success => "success",
-                codewhale_engine::task_manager::TaskToolStatus::Failed => "failed",
-                codewhale_engine::task_manager::TaskToolStatus::Canceled => "canceled",
+                coding_assistant_engine::task_manager::TaskToolStatus::Running => "running",
+                coding_assistant_engine::task_manager::TaskToolStatus::Success => "success",
+                coding_assistant_engine::task_manager::TaskToolStatus::Failed => "failed",
+                coding_assistant_engine::task_manager::TaskToolStatus::Canceled => "canceled",
             };
             let mut line = format!(
                 "- {} [{}] {}",
@@ -1630,10 +1630,10 @@ mod tests {
     use crate::tui::app::{InitialInput, TuiOptions};
     use crate::tui::widgets::agent_card::AgentLifecycle;
     use chrono::Utc;
-    use codewhale_agent_contract::role::FleetRole;
-    use codewhale_engine::task_manager::{TaskStatus, TaskSummary};
-    use codewhale_engine::tools::subagent::SubAgentAssignment;
-    use codewhale_runtime::config::Config;
+    use coding_assistant_agent_contract::role::FleetRole;
+    use coding_assistant_engine::task_manager::{TaskStatus, TaskSummary};
+    use coding_assistant_engine::tools::subagent::SubAgentAssignment;
+    use coding_assistant_runtime::config::Config;
     use std::path::PathBuf;
 
     fn test_options() -> TuiOptions {
@@ -1649,10 +1649,10 @@ mod tests {
     }
 
     fn test_route(
-        provider: codewhale_config::ProviderKind,
+        provider: coding_assistant_config::ProviderKind,
         model: &str,
-    ) -> codewhale_engine::cost_status::EffectiveRouteEnvelope {
-        codewhale_engine::cost_status::EffectiveRouteEnvelope::capture(
+    ) -> coding_assistant_engine::cost_status::EffectiveRouteEnvelope {
+        coding_assistant_engine::cost_status::EffectiveRouteEnvelope::capture(
             None,
             provider,
             provider.as_str(),
@@ -1904,10 +1904,10 @@ mod tests {
                 agent_id: "agent_route".to_string(),
                 source_id: "response-route".to_string(),
                 route: Box::new(test_route(
-                    codewhale_config::ProviderKind::Openrouter,
+                    coding_assistant_config::ProviderKind::Openrouter,
                     "vendor/model-real",
                 )),
-                usage: codewhale_models::Usage::default(),
+                usage: coding_assistant_models::Usage::default(),
             },
         );
 
@@ -1922,7 +1922,7 @@ mod tests {
     fn token_usage_accumulates_input_plus_output_across_child_turns() {
         let mut app = App::new(test_options(), &Config::default());
         let route = test_route(
-            codewhale_config::ProviderKind::Deepseek,
+            coding_assistant_config::ProviderKind::Deepseek,
             "deepseek-v4-flash",
         );
         handle_subagent_mailbox(
@@ -1933,7 +1933,7 @@ mod tests {
                 agent_id: "agent_spend".to_string(),
                 source_id: "response-1".to_string(),
                 route: Box::new(route.clone()),
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 1_000,
                     output_tokens: 40,
                     ..Default::default()
@@ -1948,7 +1948,7 @@ mod tests {
                 agent_id: "agent_spend".to_string(),
                 source_id: "response-2".to_string(),
                 route: Box::new(route),
-                usage: codewhale_models::Usage {
+                usage: coding_assistant_models::Usage {
                     input_tokens: 2_000,
                     output_tokens: 60,
                     ..Default::default()
@@ -2094,7 +2094,7 @@ mod tests {
             panic!("expected delegate card");
         };
         let rendered = card
-            .render_lines(120, &codewhale_palette::UI_THEME)
+            .render_lines(120, &coding_assistant_palette::UI_THEME)
             .into_iter()
             .flat_map(|line| line.spans.into_iter().map(|span| span.content.into_owned()))
             .collect::<String>();
@@ -2342,7 +2342,7 @@ mod tests {
     /// parent's, never a sibling's, and never as transcript messages.
     #[test]
     fn sibling_child_cards_render_disjoint_todo_lists() {
-        use codewhale_engine::tools::todo::{TodoItem, TodoListSnapshot, TodoStatus};
+        use coding_assistant_engine::tools::todo::{TodoItem, TodoListSnapshot, TodoStatus};
 
         fn snapshot(id: u32, content: &str) -> TodoListSnapshot {
             TodoListSnapshot {
@@ -2439,7 +2439,7 @@ mod tests {
     /// invent or overwrite what the agent is currently doing.
     #[test]
     fn work_state_updates_todos_remaining_without_rewriting_activity() {
-        use codewhale_engine::tools::todo::{TodoItem, TodoListSnapshot, TodoStatus};
+        use coding_assistant_engine::tools::todo::{TodoItem, TodoListSnapshot, TodoStatus};
 
         let mut app = App::new(test_options(), &Config::default());
         assert!(handle_subagent_mailbox(
@@ -2525,11 +2525,11 @@ mod tests {
             3,
             &MailboxMessage::WorkState {
                 agent_id: "agent_x".to_string(),
-                todo: codewhale_engine::tools::todo::TodoListSnapshot {
-                    items: vec![codewhale_engine::tools::todo::TodoItem {
+                todo: coding_assistant_engine::tools::todo::TodoListSnapshot {
+                    items: vec![coding_assistant_engine::tools::todo::TodoItem {
                         id: 1,
                         content: "keep reading".to_string(),
-                        status: codewhale_engine::tools::todo::TodoStatus::InProgress,
+                        status: coding_assistant_engine::tools::todo::TodoStatus::InProgress,
                     }],
                     completion_pct: 0,
                     in_progress_id: Some(1),
@@ -2561,11 +2561,11 @@ mod tests {
             2,
             &MailboxMessage::WorkState {
                 agent_id: "agent_secret".to_string(),
-                todo: codewhale_engine::tools::todo::TodoListSnapshot {
-                    items: vec![codewhale_engine::tools::todo::TodoItem {
+                todo: coding_assistant_engine::tools::todo::TodoListSnapshot {
+                    items: vec![coding_assistant_engine::tools::todo::TodoItem {
                         id: 4,
                         content: format!("rotate api_key={secret}"),
-                        status: codewhale_engine::tools::todo::TodoStatus::InProgress,
+                        status: coding_assistant_engine::tools::todo::TodoStatus::InProgress,
                     }],
                     completion_pct: 0,
                     in_progress_id: Some(4),
@@ -2578,7 +2578,7 @@ mod tests {
             panic!("expected delegate card");
         };
         let rendered: String = card
-            .render_lines(120, &codewhale_palette::UI_THEME)
+            .render_lines(120, &coding_assistant_palette::UI_THEME)
             .into_iter()
             .flat_map(|line| line.spans.into_iter().map(|span| span.content.into_owned()))
             .collect();

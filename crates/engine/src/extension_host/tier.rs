@@ -7,7 +7,7 @@
 //!   plugin ids discovery builds (`<scope>/<12 hex>/<name>`). This is the only
 //!   tier serves reviewed third-party code independently of the selected
 //!   builtin MCP protocol backend.
-//! * **Builtin** (tier 0): Codewhale's own host code, so that it never shares
+//! * **Builtin** (tier 0): Coding Assistant's own host code, so that it never shares
 //!   a process with third-party code. Owner ids are `host:<module>`. A module
 //!   is admitted by a row of [`BUILTIN_MODULES`], which pins the SHA-256 of its
 //!   source and names each of its tools with the approval the core gives it
@@ -31,7 +31,7 @@
 
 use std::path::{Path, PathBuf};
 
-pub use codewhale_plugins::host_services::PluginCohort;
+pub use coding_assistant_plugins::host_services::PluginCohort;
 
 use super::protocol::DshService;
 use crate::tools::spec::ApprovalRequirement;
@@ -46,7 +46,7 @@ pub const HOST_OWNER_PREFIX: &str = "host:";
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum HostTier {
-    /// Codewhale's own host code (tier 0).
+    /// Coding Assistant's own host code (tier 0).
     Builtin,
     /// Reviewed third-party plugins (tier 1).
     Plugin,
@@ -221,7 +221,7 @@ impl HostCohort {
     pub fn agent_project_path(&self) -> Option<PathBuf> {
         match self {
             Self::Plugin(PluginCohort::Agent { workspace }) => Some(
-                codewhale_config::normalize_project_workspace(Path::new(workspace))
+                coding_assistant_config::normalize_project_workspace(Path::new(workspace))
                     .unwrap_or_else(|_| Path::new(workspace).components().collect()),
             ),
             _ => None,
@@ -271,7 +271,7 @@ pub struct Tier0Tool {
     pub approval: ApprovalRequirement,
 }
 
-/// One built-in host module: Codewhale's own code, pinned.
+/// One built-in host module: Coding Assistant's own code, pinned.
 #[derive(Debug)]
 pub struct BuiltinModule {
     /// The module name; its owner id is `host:<id>`.
@@ -298,19 +298,19 @@ impl BuiltinModule {
 pub static BUILTIN_MODULES: &[BuiltinModule] = &[
     BuiltinModule {
         id: "harness",
-        source_sha256: "ee5d6f1991358c61545f51aa747e4cfdbd401ca83883b9ceb6b6b0e776da03a6",
+        source_sha256: "2a2018fe5e2e79edbe5e7543b30b92405c2a3c1291d743a575706dd2bbeb037a",
         tools: &[],
         services: &[],
     },
     BuiltinModule {
         id: "mcp",
-        source_sha256: "d413f71aa252a3a47ff9bf843ce15bb05619fa4ab5b8234c9a3921cd198999c2",
+        source_sha256: "db419015c1ebcc57da5264e34a31eb52b014b0c47adbda341e299120037612cc",
         tools: &[],
         services: &[],
     },
     BuiltinModule {
         id: "creator",
-        source_sha256: "6035ac7b20b16f39d671d9f136cd291e3613f320bc8e71344e524727287ea61e",
+        source_sha256: "5144a63223345359268cbdf3259f1edf99e1e8d450054df0248bdeb72a4d1baa",
         tools: &[
             Tier0Tool {
                 name: "cordis_inspect_list",

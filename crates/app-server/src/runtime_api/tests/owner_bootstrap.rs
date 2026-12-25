@@ -1,11 +1,11 @@
 //! Actual manager/store/lease bootstrap, without any provider turn. Transport
 //! fixtures do not substitute for the separate rebuilt two-process proof.
 use super::*;
-use codewhale_config::private_directory::PrivateDirectory;
-use codewhale_engine::runtime_threads::{
+use coding_assistant_config::private_directory::PrivateDirectory;
+use coding_assistant_engine::runtime_threads::{
     RuntimeProcessOwnerLock, RuntimeStoreBinding, manager::ThreadListFilter,
 };
-use codewhale_protocol::RuntimeOwnerReceipt;
+use coding_assistant_protocol::RuntimeOwnerReceipt;
 
 struct OwnedChild(std::process::Child);
 impl Drop for OwnedChild {
@@ -62,7 +62,7 @@ impl Rig {
                 sessions_dir: Some(self.root.join("sessions")),
                 max_active_threads: 8,
             },
-            Arc::new(codewhale_plugins::PluginRegistry::new()),
+            Arc::new(coding_assistant_plugins::PluginRegistry::new()),
             false,
             lock,
             binding,

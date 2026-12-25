@@ -14,7 +14,7 @@
 /// Domain separator prefixed to every signed message.
 ///
 /// Message = `DOMAIN || key_id || 0x00 || payload_bytes`.
-pub const DOMAIN: &[u8] = b"codewhale-facts/v1\0";
+pub const DOMAIN: &[u8] = b"coding-assistant-facts/v1\0";
 
 /// Transport envelope version this client understands.
 pub const ENVELOPE_VERSION: u64 = 1;
@@ -62,7 +62,7 @@ pub struct TrustedKey {
 /// Pinned production trust anchors.
 ///
 /// A shipped binary can only trust a key it was compiled with — there is no
-/// in-band command that installs or widens trust, and `CODEWHALE_CLOUD_FACTS_PATH`
+/// in-band command that installs or widens trust, and `CODING_ASSISTANT_CLOUD_FACTS_PATH`
 /// verifies against this same table, so a local envelope is no escape hatch.
 /// Adding a key here is therefore a release-gated decision, and the matching
 /// entry in `web/lib/cloud-facts/keys.ts` must stay byte-identical:

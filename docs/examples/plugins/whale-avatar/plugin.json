@@ -5,7 +5,7 @@
   "description": "A composable whale avatar with a named greeting clip.",
   "license": "MIT",
   "extensions": {
-    "net.codewhale": {
+    "net.coding-assistant": {
       "native": {
         "path": "index.mjs"
       }

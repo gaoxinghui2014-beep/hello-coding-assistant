@@ -26,13 +26,13 @@ use crate::llm_client::LlmError;
 pub const DEFAULT_STREAM_FIRST_BYTE_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Resolve the first-body-byte bound for a stream whose inter-chunk idle
-/// budget is `idle`. `CODEWHALE_STREAM_FIRST_BYTE_TIMEOUT_SECS` overrides it
+/// budget is `idle`. `CODING_ASSISTANT_STREAM_FIRST_BYTE_TIMEOUT_SECS` overrides it
 /// (clamped to 5..=3600).
 #[must_use]
 pub fn first_byte_timeout(idle: Duration) -> Duration {
     first_byte_timeout_from_env(
         idle,
-        std::env::var("CODEWHALE_STREAM_FIRST_BYTE_TIMEOUT_SECS")
+        std::env::var("CODING_ASSISTANT_STREAM_FIRST_BYTE_TIMEOUT_SECS")
             .ok()
             .as_deref(),
     )
@@ -43,7 +43,7 @@ pub fn first_byte_timeout_from_env(idle: Duration, value: Option<&str>) -> Durat
         return Duration::from_secs(secs.clamp(5, 3600));
     }
     let default_idle =
-        Duration::from_secs(codewhale_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
+        Duration::from_secs(coding_assistant_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
     if idle == default_idle {
         DEFAULT_STREAM_FIRST_BYTE_TIMEOUT.min(idle)
     } else {
@@ -87,7 +87,7 @@ pub fn body_timeout_message(
     } else {
         "waiting for the next stream chunk"
     };
-    codewhale_runtime::stall_report::report_stall(&codewhale_runtime::stall_report::StallReport {
+    coding_assistant_runtime::stall_report::report_stall(&coding_assistant_runtime::stall_report::StallReport {
         source: "client",
         phase: format!("while {phase}"),
         detail: Some(provider.to_string()),
@@ -118,7 +118,7 @@ pub struct StreamOpenRequest {
 
 impl StreamOpenRequest {
     /// `force_http1` is the client's resolved pin (`Config::force_http1`:
-    /// `[stream].force_http1`, legacy `[tui]`, or `CODEWHALE_FORCE_HTTP1`), never re-read here.
+    /// `[stream].force_http1`, legacy `[tui]`, or `CODING_ASSISTANT_FORCE_HTTP1`), never re-read here.
     #[must_use]
     pub fn new(force_http1: bool, open_timeout: Duration, idle_timeout: Duration) -> Self {
         Self {
@@ -140,7 +140,7 @@ impl StreamOpenRequest {
     }
 }
 
-impl super::CodewhaleClient {
+impl super::CodingAssistantClient {
     /// The open request every streaming adapter starts from, carrying this
     /// client's resolved HTTP/1.1 pin and timeouts (#6700).
     #[must_use]
@@ -229,7 +229,7 @@ fn h1_fallback_error(err: anyhow::Error) -> anyhow::Error {
         if has_tls_cause(&err)
             && let LlmError::ConnectError { message, .. } = &mut classified
         {
-            message.push_str(" On Windows or proxy networks, try CODEWHALE_FORCE_HTTP1=1 after checking the TLS configuration.");
+            message.push_str(" On Windows or proxy networks, try CODING_ASSISTANT_FORCE_HTTP1=1 after checking the TLS configuration.");
         }
         return anyhow::Error::new(classified);
     }
@@ -384,7 +384,7 @@ mod tests {
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     use super::*;
-    use codewhale_config::{
+    use coding_assistant_config::{
         MAX_STREAM_OPEN_TIMEOUT_SECS, MIN_STREAM_OPEN_TIMEOUT_SECS, resolve_stream_open_timeout,
         stream_open_timeout_from_env,
     };
@@ -409,14 +409,14 @@ mod tests {
     #[test]
     fn configured_http1_pin_controls_open_attempts_and_survives_clone() {
         let _env = crate::test_support::lock_test_env();
-        let _codewhale = crate::test_support::EnvVarGuard::remove("CODEWHALE_FORCE_HTTP1");
+        let _coding_assistant = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_FORCE_HTTP1");
         let _deepseek = crate::test_support::EnvVarGuard::remove("DEEPSEEK_FORCE_HTTP1");
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .unwrap();
         for pinned in [true, false] {
-            let config: codewhale_runtime::config::Config = toml::from_str(&format!(
+            let config: coding_assistant_runtime::config::Config = toml::from_str(&format!(
                 r#"
 provider = "zai"
 [providers.zai]
@@ -426,7 +426,7 @@ force_http1 = {pinned}
 "#
             ))
             .unwrap();
-            let client = super::super::CodewhaleClient::new(&config).unwrap();
+            let client = super::super::CodingAssistantClient::new(&config).unwrap();
             for client in [client.clone(), client] {
                 let attempts = AtomicUsize::new(0);
                 let result =
@@ -462,7 +462,7 @@ force_http1 = {pinned}
     #[tokio::test]
     async fn open_returns_first_attempt_response_on_dual_policy() {
         let server = ok_server().await;
-        let client = codewhale_release::tls::reqwest_client();
+        let client = coding_assistant_release::tls::reqwest_client();
         let attempts = Arc::new(AtomicUsize::new(0));
         let response = open_sse_response(
             &open_req(StreamHttpPolicy::DualWithH1Fallback, Duration::from_secs(5)),
@@ -523,7 +523,7 @@ force_http1 = {pinned}
     #[tokio::test]
     async fn transport_error_before_headers_retries_exactly_once_on_h1() {
         let server = ok_server().await;
-        let client = codewhale_release::tls::reqwest_client();
+        let client = coding_assistant_release::tls::reqwest_client();
         let attempts = Arc::new(AtomicUsize::new(0));
         let response = open_sse_response(
             &open_req(StreamHttpPolicy::DualWithH1Fallback, Duration::from_secs(5)),
@@ -594,7 +594,7 @@ force_http1 = {pinned}
             "{text}"
         );
         assert!(
-            text.contains("codewhale config set stream.open_timeout_secs 300` (up to 600)"),
+            text.contains("coding-assistant config set stream.open_timeout_secs 300` (up to 600)"),
             "{text}"
         );
         assert!(
@@ -630,7 +630,7 @@ force_http1 = {pinned}
             let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
             listener.local_addr().expect("addr").port()
         };
-        let client = codewhale_release::tls::reqwest_client();
+        let client = coding_assistant_release::tls::reqwest_client();
         let url = format!("http://127.0.0.1:{port}/v1/chat");
         let err = open_sse_response(
             &open_req(StreamHttpPolicy::DualWithH1Fallback, Duration::from_secs(5)),
@@ -647,7 +647,7 @@ force_http1 = {pinned}
                 && text.contains("(connection refused)"),
             "{text}"
         );
-        assert!(!text.contains("CODEWHALE_FORCE_HTTP1"), "{text}");
+        assert!(!text.contains("CODING_ASSISTANT_FORCE_HTTP1"), "{text}");
         assert!(
             err.downcast_ref::<LlmError>()
                 .is_some_and(LlmError::is_retryable),
@@ -674,8 +674,8 @@ force_http1 = {pinned}
                 let _ = tokio::io::copy(&mut socket, &mut tokio::io::sink()).await;
             }
         });
-        codewhale_release::tls::ensure_rustls_crypto_provider();
-        let client = codewhale_release::tls::reqwest_client();
+        coding_assistant_release::tls::ensure_rustls_crypto_provider();
+        let client = coding_assistant_release::tls::reqwest_client();
         let url = format!("https://127.0.0.1:{port}/v1/chat");
         let err = open_sse_response(
             &open_req(StreamHttpPolicy::DualWithH1Fallback, Duration::from_secs(5)),
@@ -689,7 +689,7 @@ force_http1 = {pinned}
         server.abort();
         let text = err.to_string();
         assert!(!text.contains("Cannot reach"), "{text}");
-        assert!(text.contains("CODEWHALE_FORCE_HTTP1=1"), "{text}");
+        assert!(text.contains("CODING_ASSISTANT_FORCE_HTTP1=1"), "{text}");
     }
 
     #[test]
@@ -707,7 +707,7 @@ force_http1 = {pinned}
             "unexpected end of body".to_string(),
         )));
         assert!(
-            !other.to_string().contains("CODEWHALE_FORCE_HTTP1"),
+            !other.to_string().contains("CODING_ASSISTANT_FORCE_HTTP1"),
             "{other}"
         );
     }
@@ -803,7 +803,7 @@ force_http1 = {pinned}
             "{text}"
         );
         assert!(
-            text.contains("codewhale config set stream.open_timeout_secs 300` (up to 600)"),
+            text.contains("coding-assistant config set stream.open_timeout_secs 300` (up to 600)"),
             "{text}"
         );
     }
@@ -823,7 +823,7 @@ force_http1 = {pinned}
     #[test]
     fn stall_first_byte_timeout_is_well_under_default_idle_budget() {
         let default_idle =
-            Duration::from_secs(codewhale_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
+            Duration::from_secs(coding_assistant_runtime::config::DEFAULT_STREAM_CHUNK_TIMEOUT_SECS);
         let first_byte = first_byte_timeout_from_env(default_idle, None);
         assert_eq!(first_byte, DEFAULT_STREAM_FIRST_BYTE_TIMEOUT);
         assert!(

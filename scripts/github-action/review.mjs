@@ -33,9 +33,9 @@ export function settings(env) {
   if (!provider) stop('configuration_missing', 'provider_required');
   const model = env.CW_MODEL || '';
   if (!MODEL.test(model)) stop('configuration_missing', 'exact_model_required');
-  if (env.CODEWHALE_API_KEY && provider !== 'codewhale') stop('configuration_missing', 'account_key_requires_relay');
-  if (provider === 'codewhale') {
-    if (!env.CODEWHALE_API_KEY) stop('configuration_missing', 'account_key_required');
+  if (env.CODING_ASSISTANT_API_KEY && provider !== 'coding-assistant') stop('configuration_missing', 'account_key_requires_relay');
+  if (provider === 'coding-assistant') {
+    if (!env.CODING_ASSISTANT_API_KEY) stop('configuration_missing', 'account_key_required');
     if (!/^[A-Za-z0-9_.-]+\/.+/.test(model)) stop('configuration_missing', 'account_catalog_model_required');
   } else if (!Object.hasOwn(KEYS, provider) || !env[KEYS[provider]]) {
     stop('configuration_missing', 'provider_key_required');
@@ -71,7 +71,7 @@ export function target(env, event) {
     if (event.comment?.user?.type !== 'User' || event.sender?.type !== 'User'
       || event.comment.user.login !== env.GITHUB_ACTOR || event.sender.login !== env.GITHUB_ACTOR
       || !Number.isSafeInteger(event.comment.id) || event.comment.id < 1) stop('not_eligible', 'untrusted_actor');
-    const trigger = env.CW_TRIGGER_PHRASE || '@codewhale';
+    const trigger = env.CW_TRIGGER_PHRASE || '@coding-assistant';
     if (!/^@[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(trigger)) stop('configuration_missing', 'invalid_trigger_phrase');
     if (typeof event.comment.body !== 'string'
       || event.comment.body.trim().toLowerCase() !== `${trigger.toLowerCase()} review`) stop('not_eligible', 'review_mention_required');
@@ -169,7 +169,7 @@ function command(program, args, options) {
 }
 
 export function run(env = process.env, execute = command) {
-  const root = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'codewhale-review-'));
+  const root = mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), 'coding-assistant-review-'));
   const receiptPath = join(root, 'receipt.json');
   let findingsPath = '';
   let receipt = { schema_version: 1, outcome: 'failed', reason: 'setup_failed', publication: 'not_attempted' };
@@ -186,16 +186,16 @@ export function run(env = process.env, execute = command) {
     // Isolate user/project configuration and retain only the selected model key.
     // Never execute with unrelated runner credentials or Git configuration.
     const childEnv = Object.fromEntries(['PATH', 'SystemRoot', 'TMPDIR', 'LANG'].filter(k => env[k]).map(k => [k, env[k]]));
-    Object.assign(childEnv, { HOME: join(root, 'home'), CODEWHALE_HOME: join(root, 'home', '.codewhale'),
+    Object.assign(childEnv, { HOME: join(root, 'home'), CODING_ASSISTANT_HOME: join(root, 'home', '.coding-assistant'),
       GH_TOKEN: env.GH_TOKEN, GH_HOST: 'github.com', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
       GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1', NO_COLOR: '1', CI: 'true' });
-    childEnv[config.provider === 'codewhale' ? 'CODEWHALE_API_KEY' : KEYS[config.provider]] =
-      env[config.provider === 'codewhale' ? 'CODEWHALE_API_KEY' : KEYS[config.provider]];
-    if (config.outputTokens) childEnv.CODEWHALE_MAX_OUTPUT_TOKENS = String(config.outputTokens);
-    mkdirSync(childEnv.CODEWHALE_HOME, { recursive: true, mode: 0o700 });
+    childEnv[config.provider === 'coding-assistant' ? 'CODING_ASSISTANT_API_KEY' : KEYS[config.provider]] =
+      env[config.provider === 'coding-assistant' ? 'CODING_ASSISTANT_API_KEY' : KEYS[config.provider]];
+    if (config.outputTokens) childEnv.CODING_ASSISTANT_MAX_OUTPUT_TOKENS = String(config.outputTokens);
+    mkdirSync(childEnv.CODING_ASSISTANT_HOME, { recursive: true, mode: 0o700 });
     if (config.reasoningEffort !== 'auto') {
-      childEnv.CODEWHALE_CONFIG_PATH = join(root, 'review.toml');
-      writeFileSync(childEnv.CODEWHALE_CONFIG_PATH, `reasoning_effort = "${config.reasoningEffort}"\n`, { mode: 0o600 });
+      childEnv.CODING_ASSISTANT_CONFIG_PATH = join(root, 'review.toml');
+      writeFileSync(childEnv.CODING_ASSISTANT_CONFIG_PATH, `reasoning_effort = "${config.reasoningEffort}"\n`, { mode: 0o600 });
     }
     const checked = (program, args, reason, extra = {}) => {
       const result = execute(program, args, { env: childEnv, cwd: root, ...extra });
@@ -214,11 +214,11 @@ export function run(env = process.env, execute = command) {
     receipt.head_sha = pr.head.sha;
     prUrl = `https://github.com/${repo}/pull/${number}`;
     // Reuse the public installer: exact release, checksums, atomic fresh install.
-    const installEnv = { PATH: childEnv.PATH, HOME: childEnv.HOME, CODEWHALE_VERSION: config.version,
-      CODEWHALE_INSTALL_DIR: join(root, 'bin') };
+    const installEnv = { PATH: childEnv.PATH, HOME: childEnv.HOME, CODING_ASSISTANT_VERSION: config.version,
+      CODING_ASSISTANT_INSTALL_DIR: join(root, 'bin') };
     checked('sh', [join(env.CW_ACTION_PATH, 'web/public/install.sh')], 'release_install_failed', { env: installEnv, timeout: 180000 });
-    const cli = join(root, 'bin/codewhale');
-    if (config.provider === 'codewhale') checked(cli, ['--no-project-config', 'account', 'agent'], 'account_preflight_failed', { timeout: 60000 });
+    const cli = join(root, 'bin/coding-assistant');
+    if (config.provider === 'coding-assistant') checked(cli, ['--no-project-config', 'account', 'agent'], 'account_preflight_failed', { timeout: 60000 });
     const repoDir = join(root, 'repository');
     checked('git', ['init', '--quiet', repoDir], 'git_init_failed');
     const git = args => checked('git', ['-C', repoDir, '-c', 'core.hooksPath=/dev/null', '-c', 'credential.helper=',
@@ -226,8 +226,8 @@ export function run(env = process.env, execute = command) {
     git(['remote', 'add', 'origin', `https://github.com/${repo}.git`]);
     // No checkout: fetch objects, then point HEAD at the trusted base. Core
     // reads pinned blobs and diffs; filters, submodules and candidate code stay inert.
-    git(['fetch', '--no-tags', '--no-recurse-submodules', 'origin', pr.base.sha, `+refs/pull/${number}/head:refs/codewhale-review/head`]);
-    if (git(['rev-parse', 'refs/codewhale-review/head^{commit}']) !== pr.head.sha) stop('superseded', 'revision_changed');
+    git(['fetch', '--no-tags', '--no-recurse-submodules', 'origin', pr.base.sha, `+refs/pull/${number}/head:refs/coding-assistant-review/head`]);
+    if (git(['rev-parse', 'refs/coding-assistant-review/head^{commit}']) !== pr.head.sha) stop('superseded', 'revision_changed');
     if (!SHA.test(git(['merge-base', '--all', pr.base.sha, pr.head.sha]))) stop('failed', 'merge_base_unavailable');
     git(['update-ref', 'HEAD', pr.base.sha]);
     const args = ['--no-project-config', '--provider', config.provider, '--model', config.model,
@@ -253,11 +253,11 @@ export function run(env = process.env, execute = command) {
   writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `outcome=${receipt.outcome}\nreceipt=${receiptPath}\nfindings=${findingsPath}\npr-url=${prUrl}\n`);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
-    `### Codewhale review\n\nOutcome: **${receipt.outcome}**. ${receipt.reason ? `Reason: \`${receipt.reason}\`.` : ''}\n\n` +
+    `### Coding Assistant review\n\nOutcome: **${receipt.outcome}**. ${receipt.reason ? `Reason: \`${receipt.reason}\`.` : ''}\n\n` +
     'Only `reviewed_clean` and `reviewed_with_findings` confirm complete model review. Findings are advisory.\n');
   const ok = ['reviewed_clean', 'reviewed_with_findings', 'not_eligible', 'superseded'].includes(receipt.outcome);
   // Constant vocabulary only; model/provider/repository text is never logged.
-  console.log(`${ok ? '::notice::' : '::error::'}Codewhale review: ${receipt.outcome} (${receipt.reason || 'complete'}).`);
+  console.log(`${ok ? '::notice::' : '::error::'}CodingAssistant review: ${receipt.outcome} (${receipt.reason || 'complete'}).`);
   return { exitCode: ok ? 0 : 1, receipt, receiptPath, findingsPath };
 }
 

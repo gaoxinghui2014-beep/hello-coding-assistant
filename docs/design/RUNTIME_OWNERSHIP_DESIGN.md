@@ -30,8 +30,8 @@ The 0.10.1 owner model resolved two identities from **disjoint inputs**:
 
 | Identity | Resolved from | Code |
 |---|---|---|
-| Runtime store (data_dir, execution_scope) | `CODEWHALE_RUNTIME_DIR` / `DEEPSEEK_RUNTIME_DIR`, else `default_tasks_dir()/runtime` | `runtime_threads.rs:runtime_dir_override`, `default_runtime_store_root` |
-| Control plane (socket path) | explicit flag > `CODEWHALE_HOME/run` > `XDG_RUNTIME_DIR` > OS app-support default | `daemon_socket.rs:resolve_socket_path` |
+| Runtime store (data_dir, execution_scope) | `CODING_ASSISTANT_RUNTIME_DIR` / `DEEPSEEK_RUNTIME_DIR`, else `default_tasks_dir()/runtime` | `runtime_threads.rs:runtime_dir_override`, `default_runtime_store_root` |
+| Control plane (socket path) | explicit flag > `CODING_ASSISTANT_HOME/run` > `XDG_RUNTIME_DIR` > OS app-support default | `daemon_socket.rs:resolve_socket_path` |
 
 A `serve` that finds a live owner on the socket compares the owner's receipt
 store against its **own** store selection
@@ -75,7 +75,7 @@ under-composed:
 3. **The owner is nobody's child.** Election daemonizes the owner; every
    client — including the one that triggered election — attaches as a guest.
    No client's exit can take the engine down.
-4. **Clients attach; they never demand a store.** `CODEWHALE_RUNTIME_DIR`
+4. **Clients attach; they never demand a store.** `CODING_ASSISTANT_RUNTIME_DIR`
    stops being a per-window workaround and becomes an explicit boundary
    selector (isolation for CI, tests, experiments).
 5. **Workspace multiplicity lives inside the owner.** A window is a frontend
@@ -97,8 +97,8 @@ in the fallback chain) silently forks a second owner:
 
 | Input | Canonicalization |
 |---|---|
-| Home root (`CODEWHALE_HOME` / default) | resolved absolute path |
-| **Resolved runtime store root** (env overrides `CODEWHALE_RUNTIME_DIR`/`DEEPSEEK_RUNTIME_DIR`, else the tasks-dir fallback chain, all canonicalized) | canonical absolute path |
+| Home root (`CODING_ASSISTANT_HOME` / default) | resolved absolute path |
+| **Resolved runtime store root** (env overrides `CODING_ASSISTANT_RUNTIME_DIR`/`DEEPSEEK_RUNTIME_DIR`, else the tasks-dir fallback chain, all canonicalized) | canonical absolute path |
 | Config source (`--config` / loaded path) | `canonical_runtime_config_source` |
 | Config profile (`--profile` / env) | literal |
 | ACP-only base (`serve --acp`) | boolean |
@@ -109,8 +109,8 @@ Socket layout (unix; macOS path budget is 103 bytes — verified
 `MAX_SOCKET_PATH_BYTES` — and this fits with room to spare):
 
 - Default boundary (no overrides, default profile): **today's well-known
-  path stays** (`~/Library/Application Support/codewhale/daemon.sock` on
-  macOS, `$XDG_RUNTIME_DIR/codewhale/daemon.sock`, …). Discovery and doctor
+  path stays** (`~/Library/Application Support/coding-assistant/daemon.sock` on
+  macOS, `$XDG_RUNTIME_DIR/coding-assistant/daemon.sock`, …). Discovery and doctor
   keep one obvious place to look.
 - Non-default boundaries: a **sibling** of the default socket in the same
   0700 parent — `<default socket's parent>/b-<boundary_id>.sock`
@@ -118,7 +118,7 @@ Socket layout (unix; macOS path budget is 103 bytes — verified
   Receipts continue to ride beside their socket (`<name>.owner.json`), so
   publication, re-validation, and stale reclaim work unchanged per socket.
 - Windows (named-pipe transport exists; store-derived naming is deferred): the derived pipe
-  name is `\\.\pipe\codewhale-daemon-<boundary_id>`; follow-up work.
+  name is `\\.\pipe\coding-assistant-daemon-<boundary_id>`; follow-up work.
 
 Consequences for today's refusal paths:
 
@@ -219,7 +219,7 @@ Orchestrates upgrades via `daemon/drain_restart`. Surfaces owner facts
 (pid, version, boundary, scopes, frontends, uptime) in its status UI from
 the receipt plus a `daemon/status` read.
 
-### 5.2 Web (`codewhale web`)
+### 5.2 Web (`coding-assistant web`)
 
 Finds/elects the default boundary, attaches a web frontend. Bootstrap-nonce
 URLs are per-attachment (existing `web_bootstrap_url`). Multi-tab is N SSE
@@ -231,20 +231,20 @@ Keeps its child-per-window shape — the compat line makes a guest child look
 identical to a standalone engine — but the child attaches to the default
 boundary instead of demanding a private store:
 
-- stop setting `CODEWHALE_RUNTIME_DIR` **and** `DEEPSEEK_TASKS_DIR` on
+- stop setting `CODING_ASSISTANT_RUNTIME_DIR` **and** `DEEPSEEK_TASKS_DIR` on
   engines ≥ 0.10 — the runtime-dir override was the isolation workaround,
   and the tasks-dir env forks the resolved store root (hence the boundary);
-  tasks land in the user-level tasks dir, which is what `codewhale doctor`
+  tasks land in the user-level tasks dir, which is what `coding-assistant doctor`
   and receipts already read;
-- one-time version probe (`codewhale --version`) chooses the strategy:
+- one-time version probe (`coding-assistant --version`) chooses the strategy:
   ≥ 0.10 → attach; < 0.10 → legacy per-workspace store (current 0.8.3
   behavior, which is correct for the old one-process-per-store model);
 - accept repeated `Runtime API listening on` lines (re-election) and update
   the base URL;
 - surface typed attach failures verbatim instead of
   `Engine exited before becoming ready`;
-- add a "Codewhale: engine status" command (doctor owner panel: boundary,
-  socket, pid, scopes, frontends) and "Codewhale: restart engine"
+- add a "Coding Assistant: engine status" command (doctor owner panel: boundary,
+  socket, pid, scopes, frontends) and "Coding Assistant: restart engine"
   (`daemon/drain_restart`).
 
 Window close kills only the guest child; its listener drains in the owner;
@@ -327,7 +327,7 @@ pools, or per-workspace store partitions inside a boundary.
 |---|---|---|---|
 | Extension ≤ 0.8.3 | works (old model) | **broken today** (the reported error) | works: version probe keeps per-workspace stores on old engines |
 | Extension ≥ phase 2 | works via probe | attaches; multi-window works | same |
-| `codewhale web` | standalone | unchanged behavior | attaches to default boundary |
+| `coding-assistant web` | standalone | unchanged behavior | attaches to default boundary |
 | Desktop socket client | n/a | attach works when boundary matches | canonical; linger; upgrades |
 | TUI / exec / MCP | unchanged | unchanged | unchanged |
 

@@ -12,8 +12,8 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router, middleware};
-use codewhale_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
-use codewhale_protocol::{AppRequest, AppResponse, PromptRequest, ThreadRequest};
+use coding_assistant_app_server_protocol::runtime::MAX_RUNTIME_IMAGE_BODY_BYTES;
+use coding_assistant_protocol::{AppRequest, AppResponse, PromptRequest, ThreadRequest};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use tower_http::cors::CorsLayer;
@@ -207,7 +207,7 @@ pub(crate) fn resolve_auth_token(options: &AppServerOptions) -> Result<Option<St
 
     if !has_explicit_token && !options.listen.ip().is_loopback() {
         bail!(
-            "refusing non-loopback app-server bind without explicit auth token; pass --auth-token or set CODEWHALE_APP_SERVER_TOKEN"
+            "refusing non-loopback app-server bind without explicit auth token; pass --auth-token or set CODING_ASSISTANT_APP_SERVER_TOKEN"
         );
     }
 
@@ -226,7 +226,7 @@ pub(crate) fn app_server_auth_status_lines(has_explicit_token: bool) -> Vec<&'st
     }
     vec![
         "app-server auth: generated bearer token for this process (not printed).",
-        "  Pass --auth-token or set CODEWHALE_APP_SERVER_TOKEN when another client needs to connect.",
+        "  Pass --auth-token or set CODING_ASSISTANT_APP_SERVER_TOKEN when another client needs to connect.",
     ]
 }
 
@@ -270,7 +270,7 @@ pub(crate) async fn require_app_server_token(
         .and_then(|value| value.to_str().ok())
         .and_then(|raw| raw.strip_prefix("Bearer "))
         .is_some_and(|token| {
-            codewhale_core::secret_eq::constant_time_eq(token.as_bytes(), expected.as_bytes())
+            coding_assistant_core::secret_eq::constant_time_eq(token.as_bytes(), expected.as_bytes())
         });
 
     if authorized {

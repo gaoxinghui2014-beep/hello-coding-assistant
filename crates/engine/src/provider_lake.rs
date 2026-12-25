@@ -6,8 +6,8 @@
 //! Pickers, hotbar route slots, [`crate::model_inventory::ModelInventory`],
 //! slash completions, and subagent validation should read model lists from here.
 //!
-//! [`codewhale_runtime::config::model_completion_names_for_provider`] is retained only as a
-//! compatibility fallback for CodeWhale-only / local providers that Models.dev
+//! [`coding_assistant_runtime::config::model_completion_names_for_provider`] is retained only as a
+//! compatibility fallback for CodingAssistant-only / local providers that Models.dev
 //! does not represent (and for unbundled gateways until the live catalog covers
 //! them).
 
@@ -16,16 +16,16 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
-use codewhale_config::catalog::{
+use coding_assistant_config::catalog::{
     CatalogOffering, CatalogSnapshot, CatalogSource, CatalogStatus, base_url_fingerprint,
     bundled_catalog_offerings,
 };
-use codewhale_config::route::{ProviderModelOffering, RouteResolver, bundled_offerings};
+use coding_assistant_config::route::{ProviderModelOffering, RouteResolver, bundled_offerings};
 
 use crate::codex_model_cache;
 use crate::provider_readiness::provider_is_configured_for_active;
-use codewhale_config::ProviderKind;
-use codewhale_runtime::config::{
+use coding_assistant_config::ProviderKind;
+use coding_assistant_runtime::config::{
     Config, ProviderIdentity, model_completion_names_for_provider, opencode_go_model_id,
 };
 
@@ -173,7 +173,7 @@ static LIVE_GENERATION: AtomicU64 = AtomicU64::new(0);
 pub fn catalog_revision() -> (u64, u64) {
     (
         LIVE_GENERATION.load(Ordering::SeqCst),
-        codewhale_config::cloud_facts::overlay::snapshot().generation,
+        coding_assistant_config::cloud_facts::overlay::snapshot().generation,
     )
 }
 
@@ -278,13 +278,13 @@ fn provider_parse_memo() -> impl FnMut(&str) -> bool {
 fn canonicalize_opencode_go_row(offering: &mut CatalogOffering) -> Option<()> {
     if matches!(
         offering.source,
-        codewhale_config::catalog::CatalogSource::Live { .. }
+        coding_assistant_config::catalog::CatalogSource::Live { .. }
     ) && offering.model_type.is_some()
     {
         return Some(());
     }
     let canonical = opencode_go_model_id(&offering.wire_model_id)?;
-    let endpoint_key = codewhale_config::opencode_go_endpoint_key(canonical)?;
+    let endpoint_key = coding_assistant_config::opencode_go_endpoint_key(canonical)?;
     offering.provider = ProviderKind::OpencodeGo.as_str().to_string();
     offering.wire_model_id = canonical.to_string();
     offering.endpoint_key = endpoint_key.to_string();
@@ -506,7 +506,7 @@ fn find_wire_model<'a>(
 ///
 /// Lock ordering: this takes the test env barrier FIRST (skipped when the
 /// calling thread already sealed the environment). Under `#[cfg(any(test, feature = "test-support"))]` every
-/// `codewhale_env_var` read blocks on that barrier, so a thread holding the
+/// `coding_assistant_env_var` read blocks on that barrier, so a thread holding the
 /// live-snapshot mutex while it waits for the barrier deadlocks against a
 /// thread holding the barrier while it waits for this mutex — and libtest has
 /// no per-test timeout, so one inverted pair hangs the whole test binary.
@@ -571,7 +571,7 @@ fn merged_snapshot() -> Arc<SharedSnapshot> {
 
 /// Uncached merge (see [`merged_snapshot`] for the caching seam).
 fn compute_merged_snapshot() -> SharedSnapshot {
-    let cloud = codewhale_config::cloud_facts::overlay::snapshot();
+    let cloud = coding_assistant_config::cloud_facts::overlay::snapshot();
     let Ok(live) = LIVE_SNAPSHOT.read() else {
         return apply_provider_model_cutlines_shared(bundled_snapshot().offerings.clone());
     };
@@ -617,7 +617,7 @@ fn compute_merged_snapshot() -> SharedSnapshot {
                 patched.insert(key, Arc::unwrap_or_clone(row));
             }
         }
-        codewhale_config::cloud_facts::catalog_patch::apply_model_patches(
+        coding_assistant_config::cloud_facts::catalog_patch::apply_model_patches(
             &mut patched,
             facts,
             cloud.fetched_at.unwrap_or(0),
@@ -629,7 +629,7 @@ fn compute_merged_snapshot() -> SharedSnapshot {
         !is_authoritative(provider)
             || (matches!(row.source, CatalogSource::CloudFacts { .. })
                 && cloud.facts.as_ref().is_some_and(|facts| {
-                    codewhale_config::cloud_facts::catalog_patch::is_unlisted_attested(
+                    coding_assistant_config::cloud_facts::catalog_patch::is_unlisted_attested(
                         facts, provider, model,
                     )
                 }))
@@ -665,12 +665,12 @@ fn compute_merged_snapshot() -> SharedSnapshot {
 fn apply_cloud_facts_for_provider(
     rows: &mut BTreeMap<(String, String), CatalogOffering>,
     provider: &str,
-    cloud: &codewhale_config::cloud_facts::overlay::OverlaySnapshot,
+    cloud: &coding_assistant_config::cloud_facts::overlay::OverlaySnapshot,
 ) {
     if let Some(facts) = &cloud.facts {
         let mut scoped = (**facts).clone();
         scoped.models.retain(|model| model.provider == provider);
-        codewhale_config::cloud_facts::catalog_patch::apply_model_patches(
+        coding_assistant_config::cloud_facts::catalog_patch::apply_model_patches(
             rows,
             &scoped,
             cloud.fetched_at.unwrap_or(0),
@@ -700,7 +700,7 @@ fn source_rows_for_provider(
     provider: &str,
     live_generation: u64,
     models_dev: Option<&SharedSnapshot>,
-    cloud: Option<&codewhale_config::cloud_facts::overlay::OverlaySnapshot>,
+    cloud: Option<&coding_assistant_config::cloud_facts::overlay::OverlaySnapshot>,
 ) -> Arc<BTreeMap<(String, String), CatalogOffering>> {
     let generation = (
         live_generation,
@@ -727,7 +727,7 @@ fn source_rows_for_provider(
 fn build_source_rows_for_provider(
     provider: &str,
     models_dev: Option<&SharedSnapshot>,
-    cloud: Option<&codewhale_config::cloud_facts::overlay::OverlaySnapshot>,
+    cloud: Option<&coding_assistant_config::cloud_facts::overlay::OverlaySnapshot>,
 ) -> BTreeMap<(String, String), CatalogOffering> {
     let mut rows: BTreeMap<_, _> = bundled_snapshot()
         .offerings_for_provider(provider)
@@ -770,7 +770,7 @@ fn build_source_rows_for_provider(
 pub fn cloud_facts_apply_to_route(provider: ProviderKind, identity: &str, base_url: &str) -> bool {
     identity == provider.as_str()
         && provider.as_str() == catalog_provider_id(provider)
-        && codewhale_config::cloud_facts::scope::base_url_allowed(provider.as_str(), base_url)
+        && coding_assistant_config::cloud_facts::scope::base_url_allowed(provider.as_str(), base_url)
 }
 
 /// Signed rows for `provider` on this endpoint that the payload explicitly
@@ -798,14 +798,14 @@ fn cloud_unlisted_offerings_for_route(
     if !cloud_facts_apply_to_route(provider, identity, base_url) {
         return rows;
     }
-    let cloud = codewhale_config::cloud_facts::overlay::snapshot();
+    let cloud = coding_assistant_config::cloud_facts::overlay::snapshot();
     let Some(facts) = cloud.facts.as_ref() else {
         return rows;
     };
     let catalog_id = catalog_provider_id(provider);
     apply_cloud_facts_for_provider(&mut rows, catalog_id, &cloud);
     rows.retain(|(row_provider, row_id), _| {
-        codewhale_config::cloud_facts::catalog_patch::is_unlisted_attested(
+        coding_assistant_config::cloud_facts::catalog_patch::is_unlisted_attested(
             facts,
             row_provider,
             row_id,
@@ -896,7 +896,7 @@ fn offering_with_absent_facts_filled(
             lower.capabilities.structured_output,
         ),
     ] {
-        if *target == codewhale_config::route::CapabilityState::Unknown {
+        if *target == coding_assistant_config::route::CapabilityState::Unknown {
             *target = source;
         }
     }
@@ -920,7 +920,7 @@ fn current_local_context(provider: ProviderKind, mut row: CatalogOffering) -> Ca
     let Some(ps_source) = row.fact_sources.get("limit.context.ps") else {
         return row;
     };
-    let now = codewhale_config::catalog::now_unix();
+    let now = coding_assistant_config::catalog::now_unix();
     let current = matches!(
         ps_source,
         CatalogSource::Live { base_url_fingerprint, fetched_at }
@@ -954,7 +954,7 @@ pub fn runtime_catalog_resolver_for_identity(
     let fingerprint = base_url_fingerprint(base_url);
     let status_is_fresh = matches!(status, CatalogStatus::Fresh);
     let generation = LIVE_GENERATION.load(Ordering::SeqCst);
-    let cloud = codewhale_config::cloud_facts::overlay::snapshot();
+    let cloud = coding_assistant_config::cloud_facts::overlay::snapshot();
     let cloud_generation = cloud.generation;
     let cache_key = format!(
         "{}\u{1f}{}\u{1f}{}",
@@ -1100,10 +1100,10 @@ pub fn runtime_catalog_resolver_for_identity(
         {
             let key = (patch.provider.clone(), patch.id.clone());
             match patch.op {
-                codewhale_config::cloud_facts::types::ModelOp::Hide => {
+                coding_assistant_config::cloud_facts::types::ModelOp::Hide => {
                     route_offerings.remove(&key);
                 }
-                codewhale_config::cloud_facts::types::ModelOp::Upsert => {
+                coding_assistant_config::cloud_facts::types::ModelOp::Upsert => {
                     if let Some(offering) = route_offerings.get_mut(&key) {
                         if let Some(context) = patch.context_window {
                             offering.limits.context_tokens = Some(context);
@@ -1113,18 +1113,18 @@ pub fn runtime_catalog_resolver_for_identity(
                         }
                         if let Some(reasoning) = patch.reasoning {
                             offering.capabilities.reasoning =
-                                codewhale_config::route::CapabilityState::from_optional_bool(Some(
+                                coding_assistant_config::route::CapabilityState::from_optional_bool(Some(
                                     reasoning,
                                 ));
                         }
                         if patch.pricing.is_some()
                             && let Some(row) = source_rows.get(&key)
                         {
-                            offering.pricing = codewhale_config::pricing::route_pricing_sku(row);
+                            offering.pricing = coding_assistant_config::pricing::route_pricing_sku(row);
                         }
                     }
                 }
-                codewhale_config::cloud_facts::types::ModelOp::Deprecate => {}
+                coding_assistant_config::cloud_facts::types::ModelOp::Deprecate => {}
             }
         }
     }
@@ -1282,7 +1282,7 @@ pub fn live_per_provider_models(provider: ProviderKind) -> Vec<String> {
 /// Precedence: live Models.dev rows (when published) override bundled offline
 /// rows on `(provider, wire_model_id)`; if the merged catalog still has no rows
 /// for the provider, fall back to
-/// `codewhale_runtime::config::model_completion_names_for_provider` so CodeWhale-only /
+/// `coding_assistant_runtime::config::model_completion_names_for_provider` so CodingAssistant-only /
 /// local providers (and gateways not yet in the offline seed) keep defaults.
 #[must_use]
 pub fn all_catalog_models_for_provider(provider: ProviderKind) -> Vec<String> {
@@ -1304,7 +1304,7 @@ pub fn all_catalog_models_for_provider_identity(
     // Models.dev catalog is not evidence that a model can be routed through
     // a ChatGPT plan, so this provider owns a registration-scoped source.
     if provider == ProviderKind::OpenaiCodex {
-        return codewhale_runtime::codex_model_roster::model_roster().model_ids();
+        return coding_assistant_runtime::codex_model_roster::model_roster().model_ids();
     }
 
     let catalog_id = catalog_provider_id_for_identity(provider, provider_identity);
@@ -1330,7 +1330,7 @@ pub fn all_catalog_models_for_provider_identity(
 ///
 /// Returns the live-over-bundled row when present so picker metadata (context,
 /// pricing, tools, reasoning, freshness) can be projected without a second
-/// catalog walk. `None` for CodeWhale-only / legacy-fallback ids that have no
+/// catalog walk. `None` for CodingAssistant-only / legacy-fallback ids that have no
 /// Models.dev row.
 #[must_use]
 pub fn catalog_offering_for_model(
@@ -1408,7 +1408,7 @@ pub fn catalog_offering_for_route(
     match lookup {
         Ok(Some(RouteCatalogLookup::Listed(mut row))) => {
             if !matches!(provider, ProviderKind::Custom | ProviderKind::OpenaiCodex) {
-                let cloud = codewhale_config::cloud_facts::overlay::snapshot();
+                let cloud = coding_assistant_config::cloud_facts::overlay::snapshot();
                 let route_cloud =
                     cloud_facts_apply_to_route(provider, identity, base_url).then_some(&cloud);
                 let catalog_id = catalog_provider_id_for_identity(provider, Some(identity));
@@ -1446,7 +1446,7 @@ pub fn catalog_offering_for_route(
         }
         Ok(Some(RouteCatalogLookup::NoRoster)) | Ok(None) | Err(_) => {}
     }
-    if codewhale_config::provider_preserves_custom_base_url_model(provider, base_url) {
+    if coding_assistant_config::provider_preserves_custom_base_url_model(provider, base_url) {
         return None;
     }
     let offering = catalog_offering_for_model_identity(provider, Some(identity), model)?;
@@ -1472,7 +1472,7 @@ pub fn configured_catalog_offering_for_route(
     model: &str,
 ) -> Option<CatalogOffering> {
     let lower = catalog_offering_for_route(provider, identity, base_url, model);
-    codewhale_runtime::config::configured_model_for_route(
+    coding_assistant_runtime::config::configured_model_for_route(
         config, provider, identity, base_url, model,
     )
     .map(|row| {
@@ -1497,7 +1497,7 @@ pub fn configured_catalog_models_for_route(
     let mut ids = catalog_models_for_route(provider, identity, base_url);
     if provider != ProviderKind::OpenaiCodex {
         let models = config.custom_models.as_deref().unwrap_or_default();
-        if codewhale_config::catalog::configured::validate_configured_models(models).is_ok() {
+        if coding_assistant_config::catalog::configured::validate_configured_models(models).is_ok() {
             for model in models
                 .iter()
                 .filter(|row| row.matches_route(identity, base_url))
@@ -1620,7 +1620,7 @@ pub fn catalog_models_for_route(
     base_url: &str,
 ) -> Vec<String> {
     if provider == ProviderKind::OpenaiCodex {
-        return codewhale_runtime::codex_model_roster::model_roster().model_ids();
+        return coding_assistant_runtime::codex_model_roster::model_roster().model_ids();
     }
     let cached = crate::provider_catalog_live::cached_entry_for_route(provider, identity, base_url)
         .ok()
@@ -1654,14 +1654,14 @@ pub fn catalog_models_for_route(
         // configured model and the live refresh fills the roster (#6289).
         return Vec::new();
     }
-    if codewhale_config::provider_preserves_custom_base_url_model(provider, base_url) {
+    if coding_assistant_config::provider_preserves_custom_base_url_model(provider, base_url) {
         return Vec::new();
     }
     // Do not borrow a live partition published for another endpoint.
     let catalog_id = catalog_provider_id(provider);
     let live_generation = LIVE_GENERATION.load(Ordering::SeqCst);
     let live = LIVE_SNAPSHOT.read().ok();
-    let cloud = codewhale_config::cloud_facts::overlay::snapshot();
+    let cloud = coding_assistant_config::cloud_facts::overlay::snapshot();
     let rows = source_rows_for_provider(
         catalog_id,
         live_generation,
@@ -1748,7 +1748,7 @@ fn roster_receipt(
         return cached_receipt(config, identity);
     }
     let snapshot = crate::models_dev_live::status();
-    let bundled_fetched_at = codewhale_config::catalog::reviewed::bundled_source_fetched_at();
+    let bundled_fetched_at = coding_assistant_config::catalog::reviewed::bundled_source_fetched_at();
     let (status, fetched_at) = match snapshot.freshness {
         crate::models_dev_live::ModelsDevFreshness::Live => (
             CatalogStatus::Fresh,
@@ -1760,7 +1760,7 @@ fn roster_receipt(
         crate::models_dev_live::ModelsDevFreshness::Stale
         | crate::models_dev_live::ModelsDevFreshness::Failed => {
             let fetched_at = snapshot.fetched_at.or(bundled_fetched_at);
-            let now = codewhale_config::catalog::now_unix();
+            let now = coding_assistant_config::catalog::now_unix();
             let status =
                 fetched_at.map_or(CatalogStatus::Unknown, |fetched_at| CatalogStatus::Stale {
                     age_secs: now.saturating_sub(fetched_at),
@@ -1815,10 +1815,10 @@ fn codex_receipt(config: &Config, identity: &ProviderIdentity) -> CatalogUpdateR
 
 fn codex_roster_receipt(
     identity: &ProviderIdentity,
-    roster: &codewhale_runtime::codex_model_roster::CodexModelRoster,
+    roster: &coding_assistant_runtime::codex_model_roster::CodexModelRoster,
 ) -> CatalogUpdateReceipt {
     let fresh =
-        roster.freshness == codewhale_runtime::codex_model_roster::CodexModelCacheFreshness::Fresh;
+        roster.freshness == coding_assistant_runtime::codex_model_roster::CodexModelCacheFreshness::Fresh;
     CatalogUpdateReceipt {
         provider: identity.key.to_string(),
         source: roster.source,
@@ -1848,7 +1848,7 @@ fn codex_roster_receipt(
 
 /// Whether a provider-scoped live listing can never exist for this route.
 /// OAuth-authenticated routes (other than Codex, which owns its own roster)
-/// have no catalog endpoint Codewhale may call, so listings fall back to the
+/// have no catalog endpoint Coding Assistant may call, so listings fall back to the
 /// next catalog layer — live Models.dev, then the bundled snapshot — instead
 /// of treating the missing live listing as "no models".
 pub fn live_catalog_unavailable(config: &Config, identity: &ProviderIdentity) -> bool {
@@ -1925,7 +1925,7 @@ pub async fn update_provider_catalog(
         receipt.error = Some("provider_retired");
         return receipt;
     }
-    if codewhale_runtime::config::explicit_cli_api_key_override().is_some()
+    if coding_assistant_runtime::config::explicit_cli_api_key_override().is_some()
         && config.active_provider_identity().ok().as_ref() != Some(identity)
     {
         receipt.outcome = "skipped";
@@ -1939,13 +1939,13 @@ pub async fn update_provider_catalog(
     }
     let account_owner = route_config.account_model_access.read().clone();
     let prepared =
-        crate::client::CodewhaleClient::prepare_catalog_route(&route_config, identity).await;
+        crate::client::CodingAssistantClient::prepare_catalog_route(&route_config, identity).await;
     let credential = prepared
         .as_ref()
         .ok()
         .and_then(|config| config.active_route_api_key_read_only().ok());
     let client =
-        prepared.and_then(|config| crate::client::CodewhaleClient::for_catalog_refresh(&config));
+        prepared.and_then(|config| crate::client::CodingAssistantClient::for_catalog_refresh(&config));
     let client = match client {
         Ok(client) => client,
         Err(_) => {
@@ -1972,7 +1972,7 @@ pub async fn update_provider_catalog(
         client.fetch_catalog_delta(),
     )
     .await
-    .unwrap_or(Err(codewhale_config::catalog::CatalogRefreshError::Network));
+    .unwrap_or(Err(coding_assistant_config::catalog::CatalogRefreshError::Network));
     // Resolve from the original route, not the materialized client clone: the
     // shared session or secure credential may have changed during the request.
     if route_config.active_route_api_key_read_only().ok() != credential {
@@ -1980,7 +1980,7 @@ pub async fn update_provider_catalog(
         receipt.error = Some("refresh_credentials_changed");
         return receipt;
     }
-    let owner = |access: &codewhale_runtime::config::AccountModelAccess| {
+    let owner = |access: &coding_assistant_runtime::config::AccountModelAccess| {
         (
             access.session_id.clone(),
             access.profile.clone(),
@@ -2059,14 +2059,14 @@ pub async fn refresh_local_ollama_catalog(config: &Config, identity: &ProviderId
             return;
         }
         static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-        let queued_at = codewhale_config::catalog::now_unix();
+        let queued_at = coding_assistant_config::catalog::now_unix();
         let refresh_guard = REFRESH_LOCK.lock().await;
         let handle = tokio::runtime::Handle::current();
         let config = config.clone();
         let identity = identity.clone();
         let _ = tokio::task::spawn_blocking(move || {
             let _refresh_guard = refresh_guard;
-            let now = codewhale_config::catalog::now_unix();
+            let now = coding_assistant_config::catalog::now_unix();
             let base_url = config.base_url_for_route(&identity);
             let recent = crate::provider_catalog_live::with_cached_entry_for_route(
                 identity.provider,
@@ -2076,7 +2076,7 @@ pub async fn refresh_local_ollama_catalog(config: &Config, identity: &ProviderId
                     entry.is_fresh(now)
                         && matches!(
                             entry.status,
-                            codewhale_config::catalog::CatalogStatus::Fresh
+                            coding_assistant_config::catalog::CatalogStatus::Fresh
                         )
                         && entry.fetched_at >= queued_at
                         && entry.fetched_at <= now
@@ -2091,7 +2091,7 @@ pub async fn refresh_local_ollama_catalog(config: &Config, identity: &ProviderId
                     identity.provider,
                     Some(identity.key.as_str()),
                     &base_url,
-                    codewhale_config::catalog::CatalogStatus::Fresh,
+                    coding_assistant_config::catalog::CatalogStatus::Fresh,
                 )
                 .endpoint_catalog_authoritative
             {
@@ -2193,12 +2193,12 @@ pub async fn refresh_account_catalog_before_first_request(config: &Config) -> bo
             && crate::client::opencode_catalog::official_listing(&config.active_route_base_url())
         {
             eprintln!(
-                "codewhale: could not read the {} account model listing ({reason}); refresh the exact connection before dispatch.",
+                "coding-assistant: could not read the {} account model listing ({reason}); refresh the exact connection before dispatch.",
                 identity.key
             );
         } else {
             eprintln!(
-                "codewhale: could not read the {} account model listing ({reason}); requesting with built-in model limits.",
+                "coding-assistant: could not read the {} account model listing ({reason}); requesting with built-in model limits.",
                 identity.key
             );
         }
@@ -2295,7 +2295,7 @@ pub struct ProviderCapability {
     pub request_payload_mode: RequestPayloadMode,
     /// Deprecation metadata for compatibility aliases that are still accepted.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alias_deprecation: Option<codewhale_runtime::config::ModelAliasDeprecation>,
+    pub alias_deprecation: Option<coding_assistant_runtime::config::ModelAliasDeprecation>,
 }
 
 /// Which request-payload dialect the provider speaks.
@@ -2321,27 +2321,27 @@ pub fn provider_capability(provider: ProviderKind, resolved_model: &str) -> Prov
 }
 
 const fn payload_mode_for_wire(
-    format: codewhale_config::provider::WireFormat,
+    format: coding_assistant_config::provider::WireFormat,
 ) -> RequestPayloadMode {
     match format {
-        codewhale_config::provider::WireFormat::ChatCompletions => {
+        coding_assistant_config::provider::WireFormat::ChatCompletions => {
             RequestPayloadMode::ChatCompletions
         }
-        codewhale_config::provider::WireFormat::Responses => RequestPayloadMode::Responses,
-        codewhale_config::provider::WireFormat::AnthropicMessages => {
+        coding_assistant_config::provider::WireFormat::Responses => RequestPayloadMode::Responses,
+        coding_assistant_config::provider::WireFormat::AnthropicMessages => {
             RequestPayloadMode::AnthropicMessages
         }
-        codewhale_config::provider::WireFormat::GenerateContent => {
+        coding_assistant_config::provider::WireFormat::GenerateContent => {
             RequestPayloadMode::GenerateContent
         }
     }
 }
 
 pub(crate) fn provider_uses_anthropic_messages_floor(provider: ProviderKind) -> bool {
-    let descriptor = codewhale_config::route::ProviderDescriptor::for_kind(provider);
+    let descriptor = coding_assistant_config::route::ProviderDescriptor::for_kind(provider);
     descriptor.wire_policy()
-        == codewhale_config::provider::WirePolicy::Fixed(
-            codewhale_config::provider::WireFormat::AnthropicMessages,
+        == coding_assistant_config::provider::WirePolicy::Fixed(
+            coding_assistant_config::provider::WireFormat::AnthropicMessages,
         )
         && matches!(descriptor.family(), "anthropic" | "minimax" | "openmodel")
 }
@@ -2363,7 +2363,7 @@ fn prioritized_catalog_limit(
 }
 
 pub(crate) fn catalog_max_output_for_route(provider: ProviderKind, model: &str) -> Option<u32> {
-    let resolved = codewhale_config::route::resolve_model(provider, model, None)
+    let resolved = coding_assistant_config::route::resolve_model(provider, model, None)
         .ok()
         .filter(|row| !row.is_auto);
     let wire_id = resolved
@@ -2384,9 +2384,9 @@ pub(crate) fn catalog_max_output_for_route(provider: ProviderKind, model: &str) 
     let route_output = route_offering
         .and_then(|offering| offering.limits.output_tokens)
         .and_then(|limit| u32::try_from(limit).ok());
-    let intrinsic_output = codewhale_models::max_output_tokens_for_model(wire_id)
-        .or_else(|| logical.and_then(codewhale_models::max_output_tokens_for_model))
-        .or_else(|| canonical.and_then(codewhale_models::max_output_tokens_for_model));
+    let intrinsic_output = coding_assistant_models::max_output_tokens_for_model(wire_id)
+        .or_else(|| logical.and_then(coding_assistant_models::max_output_tokens_for_model))
+        .or_else(|| canonical.and_then(coding_assistant_models::max_output_tokens_for_model));
 
     prioritized_catalog_limit(
         catalog_offering.as_ref(),
@@ -2403,8 +2403,8 @@ pub fn provider_capability_with_wire(
     resolved_model: &str,
     wire: Option<&str>,
 ) -> ProviderCapability {
-    let descriptor = codewhale_config::route::ProviderDescriptor::for_kind(provider);
-    let resolved = codewhale_config::route::resolve_model(provider, resolved_model, None)
+    let descriptor = coding_assistant_config::route::ProviderDescriptor::for_kind(provider);
+    let resolved = coding_assistant_config::route::resolve_model(provider, resolved_model, None)
         .ok()
         .filter(|row| !row.is_auto);
     let wire_id = resolved
@@ -2419,19 +2419,19 @@ pub fn provider_capability_with_wire(
     let catalog_offering = catalog_offering_for_model(provider, wire_id);
 
     let request_payload_mode = if provider == ProviderKind::Custom {
-        if codewhale_config::provider::wire_dialect_prefers_anthropic(wire) {
+        if coding_assistant_config::provider::wire_dialect_prefers_anthropic(wire) {
             RequestPayloadMode::AnthropicMessages
-        } else if codewhale_config::provider::wire_dialect_prefers_responses(wire) {
+        } else if coding_assistant_config::provider::wire_dialect_prefers_responses(wire) {
             RequestPayloadMode::Responses
-        } else if codewhale_config::provider::wire_dialect_prefers_generate_content(wire) {
+        } else if coding_assistant_config::provider::wire_dialect_prefers_generate_content(wire) {
             RequestPayloadMode::GenerateContent
         } else {
             RequestPayloadMode::ChatCompletions
         }
     } else {
         match descriptor.wire_policy() {
-            codewhale_config::provider::WirePolicy::Fixed(format) => payload_mode_for_wire(format),
-            codewhale_config::provider::WirePolicy::ModelAware => {
+            coding_assistant_config::provider::WirePolicy::Fixed(format) => payload_mode_for_wire(format),
+            coding_assistant_config::provider::WirePolicy::ModelAware => {
                 let endpoint_key = route_offering
                     .map(|offering| offering.endpoint_key.as_str())
                     .or_else(|| {
@@ -2440,8 +2440,8 @@ pub fn provider_capability_with_wire(
                             .map(|offering| offering.endpoint_key.as_str())
                     })
                     .or_else(|| {
-                        (provider == ProviderKind::Codewhale).then(|| {
-                            codewhale_config::route::codewhale_endpoint_key_for_model(wire_id)
+                        (provider == ProviderKind::CodingAssistant).then(|| {
+                            coding_assistant_config::route::coding_assistant_endpoint_key_for_model(wire_id)
                         })
                     })
                     .or_else(|| {
@@ -2461,11 +2461,11 @@ pub fn provider_capability_with_wire(
             provider,
             resolved_model: resolved_model.to_string(),
             context_window: if wire_id
-                == codewhale_config::catalog::reviewed::constants::OPENAI_GPT_6_3_ASTRA_MODEL
+                == coding_assistant_config::catalog::reviewed::constants::OPENAI_GPT_6_3_ASTRA_MODEL
             {
                 272_000
             } else {
-                codewhale_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS
+                coding_assistant_runtime::config::OPENAI_CODEX_EFFECTIVE_CONTEXT_WINDOW_TOKENS
             },
             max_output: Some(4096),
             thinking_supported: true,
@@ -2477,15 +2477,15 @@ pub fn provider_capability_with_wire(
 
     let model_lower = resolved_model.to_ascii_lowercase();
     let alias_deprecation = if descriptor.family() == "deepseek" {
-        codewhale_runtime::config::deepseek_alias_deprecation(&model_lower)
+        coding_assistant_runtime::config::deepseek_alias_deprecation(&model_lower)
     } else {
         None
     };
 
     let anthropic_floor = provider_uses_anthropic_messages_floor(provider);
     let intrinsic_window = |candidate: &str| {
-        codewhale_models::context_window_for_model(candidate)
-            .filter(|_| codewhale_models::name_suffix_context_window_hint(candidate).is_none())
+        coding_assistant_models::context_window_for_model(candidate)
+            .filter(|_| coding_assistant_models::name_suffix_context_window_hint(candidate).is_none())
     };
     let context_window = if provider == ProviderKind::Ollama {
         route_offering
@@ -2519,11 +2519,11 @@ pub fn provider_capability_with_wire(
             intrinsic,
         );
         prioritized
-            .or_else(|| codewhale_models::name_suffix_context_window_hint(wire_id))
+            .or_else(|| coding_assistant_models::name_suffix_context_window_hint(wire_id))
             .unwrap_or(if anthropic_floor {
                 200_000
             } else {
-                codewhale_models::LEGACY_DEEPSEEK_CONTEXT_WINDOW_TOKENS
+                coding_assistant_models::LEGACY_DEEPSEEK_CONTEXT_WINDOW_TOKENS
             })
     };
 
@@ -2535,16 +2535,16 @@ pub fn provider_capability_with_wire(
         || catalog_offering
             .as_ref()
             .is_some_and(|offering| offering.reasoning == Some(true))
-        || codewhale_config::catalog::reviewed::selection_supports_reasoning(
+        || coding_assistant_config::catalog::reviewed::selection_supports_reasoning(
             provider.as_str(),
             wire_id,
         )
         || logical.is_some_and(|id| {
-            codewhale_config::catalog::reviewed::selection_supports_reasoning(provider.as_str(), id)
+            coding_assistant_config::catalog::reviewed::selection_supports_reasoning(provider.as_str(), id)
         })
-        || codewhale_models::model_supports_reasoning(wire_id)
-        || logical.is_some_and(codewhale_models::model_supports_reasoning)
-        || canonical.is_some_and(codewhale_models::model_supports_reasoning);
+        || coding_assistant_models::model_supports_reasoning(wire_id)
+        || logical.is_some_and(coding_assistant_models::model_supports_reasoning)
+        || canonical.is_some_and(coding_assistant_models::model_supports_reasoning);
 
     let cache_telemetry_supported = catalog_offering
         .as_ref()
@@ -2584,8 +2584,8 @@ pub fn provider_capability_with_wire(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_config::catalog::CatalogSource;
-    use codewhale_config::descriptors::defaults::{
+    use coding_assistant_config::catalog::CatalogSource;
+    use coding_assistant_config::descriptors::defaults::{
         DEFAULT_TOGETHER_FLASH_MODEL, DEFAULT_TOGETHER_MODEL,
     };
 
@@ -2614,7 +2614,7 @@ mod tests {
     }
 
     fn catalog_test_config(first_url: &str, second_url: &str) -> Config {
-        use codewhale_runtime::config::{ProviderConfig, ProvidersConfig};
+        use coding_assistant_runtime::config::{ProviderConfig, ProvidersConfig};
         {
             let __cw_config_init_0_0 = Some("catalog-first".to_string());
             let __cw_config_init_0_1 = Some(ProvidersConfig {
@@ -2665,8 +2665,8 @@ mod tests {
     async fn models_update_refuses_credentials_changed_during_request() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _cli = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _cli = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let _key =
             crate::test_support::EnvVarGuard::set("CWC_CATALOG_TEST_KEY", "first-route-test-key");
         let upstream = wiremock::MockServer::start().await;
@@ -2723,9 +2723,9 @@ mod tests {
         let _env = crate::test_support::lock_test_env();
         let _live = lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
-        let _cli_key = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli_key = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let first = wiremock::MockServer::start().await;
         let second = wiremock::MockServer::start().await;
         let mut config = catalog_test_config(&first.uri(), &second.uri());
@@ -2791,7 +2791,7 @@ mod tests {
         assert!(matches!(
             receipt.status,
             CatalogStatus::Failed {
-                reason: codewhale_config::catalog::CatalogRefreshError::Unauthorized
+                reason: coding_assistant_config::catalog::CatalogRefreshError::Unauthorized
             }
         ));
         assert_eq!(
@@ -2830,9 +2830,9 @@ mod tests {
     async fn models_update_removes_withdrawn_ids_and_rejects_secret_or_control_ids() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
-        let _cli_key = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli_key = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let server = wiremock::MockServer::start().await;
         let config = catalog_test_config(&server.uri(), &server.uri());
         let identity = config.resolve_provider_identity("catalog-first").unwrap();
@@ -2913,9 +2913,9 @@ mod tests {
         let identity = Config::default()
             .resolve_provider_identity("openai-codex")
             .unwrap();
-        let roster = codewhale_runtime::codex_model_roster::CodexModelRoster {
+        let roster = coding_assistant_runtime::codex_model_roster::CodexModelRoster {
             models: Vec::new(),
-            freshness: codewhale_runtime::codex_model_roster::CodexModelCacheFreshness::Fresh,
+            freshness: coding_assistant_runtime::codex_model_roster::CodexModelCacheFreshness::Fresh,
             fetched_at: None,
             observed_at: Some(chrono::Utc::now()),
             source: "chatgpt_plan_api",
@@ -2932,12 +2932,12 @@ mod tests {
     async fn models_listing_is_offline_and_update_never_forwards_another_routes_cli_key() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
         let _source =
-            crate::test_support::EnvVarGuard::set(codewhale_config::CLI_API_KEY_SOURCE_ENV, "cli");
+            crate::test_support::EnvVarGuard::set(coding_assistant_config::CLI_API_KEY_SOURCE_ENV, "cli");
         let _key = crate::test_support::EnvVarGuard::set(
-            codewhale_config::CLI_API_KEY_ENV,
+            coding_assistant_config::CLI_API_KEY_ENV,
             "active-route-cli-key",
         );
         let server = wiremock::MockServer::start().await;
@@ -2957,9 +2957,9 @@ mod tests {
     async fn models_update_reports_io_failure_without_claiming_persistence() {
         let _env = crate::test_support::lock_test_env();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
         crate::provider_catalog_live::reset_cache_for_test();
-        let _cli_key = crate::test_support::EnvVarGuard::remove(codewhale_config::CLI_API_KEY_ENV);
+        let _cli_key = crate::test_support::EnvVarGuard::remove(coding_assistant_config::CLI_API_KEY_ENV);
         let server = wiremock::MockServer::start().await;
         let config = catalog_test_config(&server.uri(), &server.uri());
         let identity = config.resolve_provider_identity("catalog-first").unwrap();
@@ -3095,10 +3095,10 @@ mod tests {
         }
     }
 
-    /// #4188: CodeWhale-only / local providers keep defaults via the legacy
+    /// #4188: CodingAssistant-only / local providers keep defaults via the legacy
     /// fallback when Models.dev (live or bundled) has no rows for them.
     #[test]
-    fn codewhale_only_providers_keep_legacy_defaults() {
+    fn coding_assistant_only_providers_keep_legacy_defaults() {
         let _env = crate::test_support::lock_test_env();
         let codex_home = tempfile::tempdir().expect("temporary CODEX_HOME");
         let _codex_home = crate::test_support::EnvVarGuard::set("CODEX_HOME", codex_home.path());
@@ -3151,7 +3151,7 @@ mod tests {
     }
 
     /// #4116 / #4188 (AC): a provider with no bundled/live catalog coverage must
-    /// fall back to the legacy table verbatim, so CodeWhale-only routes stay
+    /// fall back to the legacy table verbatim, so CodingAssistant-only routes stay
     /// usable. We assert this for every currently-unbundled provider that still
     /// carries a non-empty legacy list, and require at least one such provider
     /// to exist so the fallback path is actually exercised.
@@ -3592,8 +3592,8 @@ mod tests {
 
     #[test]
     fn official_go_requires_current_account_proof_after_empty_or_denied_refresh() {
-        use codewhale_config::catalog::CatalogRefreshError;
-        use codewhale_config::route::{LogicalModelRef, RouteRequest};
+        use coding_assistant_config::catalog::CatalogRefreshError;
+        use coding_assistant_config::route::{LogicalModelRef, RouteRequest};
 
         let _live = lock_live_snapshot();
         clear_live_snapshot();
@@ -3625,12 +3625,12 @@ mod tests {
         let _live = lock_live_snapshot();
         clear_live_snapshot();
 
-        let mut offerings: Vec<_> = codewhale_config::opencode_go_models()
+        let mut offerings: Vec<_> = coding_assistant_config::opencode_go_models()
             .iter()
             .map(|model| CatalogOffering {
                 provider: "opencode_go".to_string(),
                 wire_model_id: if *model
-                    == codewhale_config::descriptors::defaults::DEFAULT_OPENCODE_GO_MODEL
+                    == coding_assistant_config::descriptors::defaults::DEFAULT_OPENCODE_GO_MODEL
                 {
                     format!("opencode-go/{model}")
                 } else {
@@ -3652,7 +3652,7 @@ mod tests {
             all_catalog_models_for_provider(ProviderKind::OpencodeGo)
                 .into_iter()
                 .collect();
-        let expected: std::collections::BTreeSet<_> = codewhale_config::opencode_go_models()
+        let expected: std::collections::BTreeSet<_> = coding_assistant_config::opencode_go_models()
             .iter()
             .map(|model| (*model).to_string())
             .collect();
@@ -3665,7 +3665,7 @@ mod tests {
         assert!(
             catalog_offering_for_model(
                 ProviderKind::OpencodeGo,
-                codewhale_config::descriptors::defaults::DEFAULT_OPENCODE_GO_MODEL,
+                coding_assistant_config::descriptors::defaults::DEFAULT_OPENCODE_GO_MODEL,
             )
             .is_some()
         );
@@ -3688,7 +3688,7 @@ mod tests {
         );
 
         // Live rows use the Models.dev alias id; lake merge must normalize onto
-        // CodeWhale `moonshot` and not leave a parallel `moonshotai` bucket.
+        // Coding Assistant `moonshot` and not leave a parallel `moonshotai` bucket.
         let live = CatalogSnapshot {
             offerings: vec![
                 CatalogOffering {
@@ -3757,7 +3757,7 @@ mod tests {
         );
     }
 
-    /// #4188: when live Models.dev emits both an alias id and the CodeWhale id
+    /// #4188: when live Models.dev emits both an alias id and the Coding Assistant id
     /// for the same provider, compiling through `live_offerings_from_models_dev`
     /// then merging into the lake must not produce duplicate model rows.
     #[test]
@@ -3793,9 +3793,9 @@ mod tests {
           }
         }"#;
         let catalog =
-            codewhale_config::models_dev::ModelsDevCatalog::parse_json(body).expect("parse");
+            coding_assistant_config::models_dev::ModelsDevCatalog::parse_json(body).expect("parse");
         let live_rows =
-            codewhale_config::catalog::live_offerings_from_models_dev(&catalog, 1_700_000_000);
+            coding_assistant_config::catalog::live_offerings_from_models_dev(&catalog, 1_700_000_000);
         assert!(
             live_rows.iter().all(|r| r.provider == "moonshot"),
             "both moonshotai and moonshot must normalize onto moonshot: {:?}",
@@ -4243,13 +4243,13 @@ mod tests {
 
     #[test]
     fn cloud_generation_updates_exact_catalog_defaults_and_disable_restores_baseline() {
-        use codewhale_config::cloud_facts::{
+        use coding_assistant_config::cloud_facts::{
             CloudFactsStatus, ModelFact, ProviderDefaultFact, ScopedFacts, overlay,
         };
         let _live = lock_live_snapshot();
         let home = tempfile::tempdir().unwrap();
-        let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
-        let _enabled = crate::test_support::EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
+        let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
+        let _enabled = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
         struct Reset;
         impl Drop for Reset {
             fn drop(&mut self) {
@@ -4366,7 +4366,7 @@ mod tests {
 
     impl Drop for CloudFactsTestEnv {
         fn drop(&mut self) {
-            codewhale_config::cloud_facts::overlay::clear();
+            coding_assistant_config::cloud_facts::overlay::clear();
             clear_live_snapshot();
             crate::provider_catalog_live::reset_cache_for_test();
         }
@@ -4375,9 +4375,9 @@ mod tests {
     fn cloud_facts_test_env() -> CloudFactsTestEnv {
         let live = lock_live_snapshot();
         let home_dir = tempfile::tempdir().unwrap();
-        let home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home_dir.path());
-        let enabled = crate::test_support::EnvVarGuard::remove("CODEWHALE_DISABLE_CLOUD_FACTS");
-        codewhale_config::cloud_facts::overlay::clear();
+        let home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home_dir.path());
+        let enabled = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_DISABLE_CLOUD_FACTS");
+        coding_assistant_config::cloud_facts::overlay::clear();
         clear_live_snapshot();
         crate::provider_catalog_live::reset_cache_for_test();
         CloudFactsTestEnv {
@@ -4392,9 +4392,9 @@ mod tests {
         channel: &str,
         version: u64,
         valid_until: Option<u64>,
-        models: Vec<codewhale_config::cloud_facts::ModelFact>,
+        models: Vec<coding_assistant_config::cloud_facts::ModelFact>,
     ) {
-        use codewhale_config::cloud_facts::{CloudFactsStatus, ScopedFacts, overlay};
+        use coding_assistant_config::cloud_facts::{CloudFactsStatus, ScopedFacts, overlay};
         let ticket = overlay::configure(true, channel).unwrap();
         assert!(overlay::publish(
             &ticket,
@@ -4414,8 +4414,8 @@ mod tests {
         provider: &str,
         id: &str,
         context_window: u64,
-    ) -> codewhale_config::cloud_facts::ModelFact {
-        codewhale_config::cloud_facts::ModelFact {
+    ) -> coding_assistant_config::cloud_facts::ModelFact {
+        coding_assistant_config::cloud_facts::ModelFact {
             provider: provider.into(),
             id: id.into(),
             context_window: Some(context_window),
@@ -4425,8 +4425,8 @@ mod tests {
 
     /// An id-only unlisted assertion: the signer says this exact id exists on
     /// the provider's official endpoint and states nothing else about it.
-    fn attested_fact(provider: &str, id: &str) -> codewhale_config::cloud_facts::ModelFact {
-        codewhale_config::cloud_facts::ModelFact {
+    fn attested_fact(provider: &str, id: &str) -> coding_assistant_config::cloud_facts::ModelFact {
+        coding_assistant_config::cloud_facts::ModelFact {
             provider: provider.into(),
             id: id.into(),
             allow_unlisted: true,
@@ -4437,15 +4437,15 @@ mod tests {
     /// `scoped_view` only keeps an assertion in a payload that expires; mirror
     /// that here so these tests publish what the client can actually receive.
     fn bounded() -> Option<u64> {
-        Some(codewhale_config::catalog::now_unix() + 3_600)
+        Some(coding_assistant_config::catalog::now_unix() + 3_600)
     }
 
     fn record_roster(base: &str, offerings: Vec<CatalogOffering>) {
-        use codewhale_config::catalog::ProviderCatalogDelta;
+        use coding_assistant_config::catalog::ProviderCatalogDelta;
         crate::provider_catalog_live::record_success(ProviderCatalogDelta {
             provider: "deepseek".to_string(),
             base_url_fingerprint: base_url_fingerprint(base),
-            fetched_at: codewhale_config::catalog::now_unix(),
+            fetched_at: coding_assistant_config::catalog::now_unix(),
             offerings,
         });
     }
@@ -4457,7 +4457,7 @@ mod tests {
             endpoint_key: "chat".to_string(),
             source: CatalogSource::Live {
                 base_url_fingerprint: base_url_fingerprint(base),
-                fetched_at: codewhale_config::catalog::now_unix(),
+                fetched_at: coding_assistant_config::catalog::now_unix(),
             },
             ..Default::default()
         }
@@ -4520,7 +4520,7 @@ mod tests {
             bounded(),
             vec![
                 attested_fact("deepseek", bundled),
-                codewhale_config::cloud_facts::ModelFact {
+                coding_assistant_config::cloud_facts::ModelFact {
                     allow_unlisted: true,
                     ..upsert_fact("deepseek", unknown, 131_072)
                 },
@@ -4580,8 +4580,8 @@ mod tests {
     /// an upsert withdraws the row it created.
     #[test]
     fn signed_hide_expiry_and_dropped_upsert_retract_rows_without_a_provider_request() {
-        use codewhale_config::catalog::now_unix;
-        use codewhale_config::cloud_facts::{ModelFact, ModelOp};
+        use coding_assistant_config::catalog::now_unix;
+        use coding_assistant_config::cloud_facts::{ModelFact, ModelOp};
         let _env = cloud_facts_test_env();
 
         let provider = ProviderKind::Deepseek;
@@ -4685,9 +4685,9 @@ mod tests {
             vec![
                 // Attested: the assertion must not widen the endpoint or
                 // identity boundary either.
-                codewhale_config::cloud_facts::ModelFact {
+                coding_assistant_config::cloud_facts::ModelFact {
                     allow_unlisted: true,
-                    pricing: Some(codewhale_config::cloud_facts::PricingFact {
+                    pricing: Some(coding_assistant_config::cloud_facts::PricingFact {
                         input_per_m: Some(0.25),
                         output_per_m: Some(1.0),
                         ..Default::default()
@@ -4759,7 +4759,7 @@ mod tests {
                 identity,
                 preview,
                 base,
-                codewhale_config::catalog::now_unix(),
+                coding_assistant_config::catalog::now_unix(),
             )
         };
         assert!(
@@ -4808,8 +4808,8 @@ mod tests {
     /// provider roster's existence claim.
     #[test]
     fn provider_id_only_rows_take_signed_limits_while_provider_facts_and_prices_win() {
-        use codewhale_config::cloud_facts::{ModelFact, PricingFact};
-        use codewhale_config::models_dev::ModelsDevLimit;
+        use coding_assistant_config::cloud_facts::{ModelFact, PricingFact};
+        use coding_assistant_config::models_dev::ModelsDevLimit;
         let _env = cloud_facts_test_env();
 
         let provider = ProviderKind::Deepseek;
@@ -4905,7 +4905,7 @@ mod tests {
                 "deepseek",
                 id_only,
                 base,
-                codewhale_config::catalog::now_unix(),
+                coding_assistant_config::catalog::now_unix(),
             )
             .is_none(),
             "a completed estimate must not become a provider-confirmed quote"
@@ -4954,7 +4954,7 @@ mod tests {
     /// that external enrichment sits below the signed layer.
     #[test]
     fn signed_facts_correct_models_dev_enrichment_on_the_exact_route() {
-        use codewhale_config::cloud_facts::{ModelFact, PricingFact};
+        use coding_assistant_config::cloud_facts::{ModelFact, PricingFact};
         let _env = cloud_facts_test_env();
 
         let provider = ProviderKind::Deepseek;
@@ -4979,12 +4979,12 @@ mod tests {
             }}"#
         );
         let catalog =
-            codewhale_config::models_dev::ModelsDevCatalog::parse_json(&body).expect("parse");
+            coding_assistant_config::models_dev::ModelsDevCatalog::parse_json(&body).expect("parse");
         set_live_snapshot(
             CatalogSnapshot {
-                offerings: codewhale_config::catalog::live_offerings_from_models_dev(
+                offerings: coding_assistant_config::catalog::live_offerings_from_models_dev(
                     &catalog,
-                    codewhale_config::catalog::now_unix(),
+                    coding_assistant_config::catalog::now_unix(),
                 ),
             },
             LiveSource::ModelsDev,
@@ -5060,7 +5060,7 @@ mod tests {
                 identity,
                 model,
                 endpoint,
-                codewhale_config::catalog::now_unix(),
+                coding_assistant_config::catalog::now_unix(),
             )
         };
         assert!(
@@ -5091,8 +5091,8 @@ mod tests {
     /// catalog row stays unroutable.
     #[test]
     fn opencode_zen_runtime_resolver_keeps_curated_wire_over_models_dev_row() {
-        use codewhale_config::models_dev::ModelsDevCatalog;
-        use codewhale_config::route::{LogicalModelRef, RequestProtocol, RouteError, RouteRequest};
+        use coding_assistant_config::models_dev::ModelsDevCatalog;
+        use coding_assistant_config::route::{LogicalModelRef, RequestProtocol, RouteError, RouteRequest};
 
         let _live = lock_live_snapshot();
         clear_live_snapshot();
@@ -5116,7 +5116,7 @@ mod tests {
         let catalog = ModelsDevCatalog::parse_json(raw).expect("fixture parses");
         set_live_snapshot(
             CatalogSnapshot {
-                offerings: codewhale_config::catalog::live_offerings_from_models_dev(&catalog, 1),
+                offerings: coding_assistant_config::catalog::live_offerings_from_models_dev(&catalog, 1),
             },
             LiveSource::ModelsDev,
         );
@@ -5198,7 +5198,7 @@ mod tests {
                 wire_model_id: "qwen3:32b".to_string(),
                 endpoint_key: "chat".to_string(),
                 default_for_provider: true,
-                limit: Some(codewhale_config::models_dev::ModelsDevLimit {
+                limit: Some(coding_assistant_config::models_dev::ModelsDevLimit {
                     context: Some(131_072),
                     input: Some(131_072),
                     output: None,
@@ -5214,7 +5214,7 @@ mod tests {
                 provider: "sglang".to_string(),
                 wire_model_id: "deepseek-ai/DeepSeek-V4-Pro".to_string(),
                 endpoint_key: "chat".to_string(),
-                limit: Some(codewhale_config::models_dev::ModelsDevLimit {
+                limit: Some(coding_assistant_config::models_dev::ModelsDevLimit {
                     context: Some(131_072),
                     input: None,
                     output: Some(16_384),
@@ -5235,7 +5235,7 @@ mod tests {
             provider: "ollama".to_string(),
             wire_model_id: "qwen3:32b".to_string(),
             endpoint_key: "chat".to_string(),
-            limit: Some(codewhale_config::models_dev::ModelsDevLimit {
+            limit: Some(coding_assistant_config::models_dev::ModelsDevLimit {
                 context: Some(16_384),
                 input: Some(131_072),
                 output: None,
@@ -5259,7 +5259,7 @@ mod tests {
             provider: "ollama".to_string(),
             wire_model_id: "qwen3:32b".to_string(),
             endpoint_key: "chat".to_string(),
-            limit: Some(codewhale_config::models_dev::ModelsDevLimit {
+            limit: Some(coding_assistant_config::models_dev::ModelsDevLimit {
                 context: Some(131_072),
                 input: Some(131_072),
                 output: None,
@@ -5286,7 +5286,7 @@ mod tests {
                     provider: "google".to_string(),
                     wire_model_id: "gemma-4-31b-it".to_string(),
                     endpoint_key: "chat".to_string(),
-                    limit: Some(codewhale_config::models_dev::ModelsDevLimit {
+                    limit: Some(coding_assistant_config::models_dev::ModelsDevLimit {
                         context: Some(524_288),
                         input: None,
                         output: Some(65_536),

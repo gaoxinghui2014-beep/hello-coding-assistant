@@ -8,8 +8,8 @@ use super::{
     tool_matches_any_rule,
 };
 use crate::core::session::ToolActivationCache;
-use codewhale_config::AppMode;
-use codewhale_models::Tool;
+use coding_assistant_config::AppMode;
+use coding_assistant_models::Tool;
 use serde_json::json;
 use std::collections::{BTreeSet, HashSet};
 
@@ -65,10 +65,10 @@ fn code_execution_description_does_not_claim_process_sandboxing() {
 #[tokio::test]
 async fn code_execution_returns_utf8_stdout_and_stderr() {
     use crate::test_support::{EnvVarGuard, lock_test_env};
-    use codewhale_dependencies::ExternalTool as _;
+    use coding_assistant_dependencies::ExternalTool as _;
 
     let _env_lock = lock_test_env();
-    if !codewhale_dependencies::Python::available() {
+    if !coding_assistant_dependencies::Python::available() {
         return;
     }
     let _encoding = EnvVarGuard::set("PYTHONIOENCODING", "gbk");
@@ -327,7 +327,7 @@ fn search_admissions_are_pinned_against_a_later_search_in_the_same_turn() {
 
     for prefix in ["alpha", "beta"] {
         execute_tool_search_with_cache(
-            codewhale_tools::names::TOOL_SEARCH_NAME,
+            coding_assistant_tools::names::TOOL_SEARCH_NAME,
             &json!({"query": format!("^{prefix}_"), "match": "regex"}),
             &catalog,
             &mut active,
@@ -353,7 +353,7 @@ fn searching_for_an_eager_tool_is_not_reported_as_cache_rejected() {
     let mut cache = ToolActivationCache::default();
 
     let result = execute_tool_search_with_cache(
-        codewhale_tools::names::TOOL_SEARCH_NAME,
+        coding_assistant_tools::names::TOOL_SEARCH_NAME,
         &json!({"query": "read"}),
         &catalog,
         &mut active,
@@ -377,7 +377,7 @@ fn regex_search_matches_displayed_tool_names_case_insensitively() {
     let mut cache = ToolActivationCache::default();
 
     let result = execute_tool_search_with_cache(
-        codewhale_tools::names::TOOL_SEARCH_NAME,
+        coding_assistant_tools::names::TOOL_SEARCH_NAME,
         &json!({"query": "^(automation|Web)$", "match": "regex"}),
         &catalog,
         &mut active,
@@ -389,7 +389,7 @@ fn regex_search_matches_displayed_tool_names_case_insensitively() {
     assert_eq!(metadata["tool_references"], json!(["Web", "automation"]));
 
     let err = execute_tool_search_with_cache(
-        codewhale_tools::names::TOOL_SEARCH_NAME,
+        coding_assistant_tools::names::TOOL_SEARCH_NAME,
         &json!({"query": "[unclosed", "match": "regex"}),
         &catalog,
         &mut active,
@@ -549,7 +549,7 @@ fn catalog_build_does_not_append_registry_guidance_to_the_shell_tool() {
 
 #[test]
 fn requested_tool_mode_prefers_model_hint_then_flag_then_direct() {
-    use codewhale_runtime::features::{Feature, Features};
+    use coding_assistant_runtime::features::{Feature, Features};
 
     // #6562: code mode is the default; `[features] code_mode = false` is the
     // escape hatch back to Direct.
@@ -627,7 +627,7 @@ fn tool_search_is_offered_only_where_execute_tools_is_not_eager() {
 #[cfg(unix)]
 #[tokio::test]
 async fn dropped_code_execution_kills_the_interpreter_tree() {
-    if codewhale_dependencies::resolve_python_interpreter().is_none() {
+    if coding_assistant_dependencies::resolve_python_interpreter().is_none() {
         return;
     }
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -639,9 +639,9 @@ async fn dropped_code_execution_kills_the_interpreter_tree() {
     let input = json!({ "code": code });
     let context = crate::tools::spec::ToolContext::new(tmp.path());
     let run = super::execute_code_execution_tool(&input, tmp.path(), &context);
-    let grandchild = codewhale_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
+    let grandchild = coding_assistant_runtime::process_tree::drop_once_pid_written(run, &pid_file).await;
     assert!(
-        codewhale_runtime::process_tree::wait_for_pid_exit(
+        coding_assistant_runtime::process_tree::wait_for_pid_exit(
             grandchild,
             std::time::Duration::from_secs(5)
         ),
@@ -792,10 +792,10 @@ fn strict_mode_marks_compatible_tools_strict() {
 #[test]
 fn deferred_toolbox_runtime_message_is_minimal_and_roundtrips_with_legacy_meta() {
     let message = crate::runtime_handoff::deferred_toolbox_runtime_message(&["Git", "Web"]);
-    assert!(codewhale_models::turn_classify::is_runtime_owned_user_message(&message));
+    assert!(coding_assistant_models::turn_classify::is_runtime_owned_user_message(&message));
     assert_eq!(message.content.len(), 2);
     let meta = match &message.content[1] {
-        codewhale_models::ContentBlock::Text { text, .. } => text.as_str(),
+        coding_assistant_models::ContentBlock::Text { text, .. } => text.as_str(),
         other => panic!("expected text metadata block, got {other:?}"),
     };
     assert_eq!(
@@ -809,15 +809,15 @@ fn deferred_toolbox_runtime_message_is_minimal_and_roundtrips_with_legacy_meta()
         Some(vec!["Git".to_string(), "Web".to_string()])
     );
 
-    let legacy = codewhale_models::Message {
-        role: codewhale_models::Role::User,
+    let legacy = coding_assistant_models::Message {
+        role: coding_assistant_models::Role::User,
         content: vec![
-            codewhale_models::ContentBlock::Text {
+            coding_assistant_models::ContentBlock::Text {
                 text: r#"{"type":"current_deferred_toolbox","active_deferred_tools":["Run"]}"#
                     .to_string(),
                 cache_control: None,
             },
-            codewhale_models::ContentBlock::Text {
+            coding_assistant_models::ContentBlock::Text {
                 text: "<turn_meta>\nCurrent local date: 2026-11-18\nInput provenance: runtime (non-authoritative)\n## Repo Working Set\n</turn_meta>".to_string(),
                 cache_control: None,
             },
@@ -853,7 +853,7 @@ fn eager_wire_tools_never_enter_tool_search_or_activation_cache() {
 
     for query in ["authenticate", "wait", "eager_active", "mcp_demo"] {
         let result = execute_tool_search_with_cache(
-            codewhale_tools::names::TOOL_SEARCH_NAME,
+            coding_assistant_tools::names::TOOL_SEARCH_NAME,
             &json!({"query": query, "match": "bm25"}),
             &catalog,
             &mut active,
@@ -893,7 +893,7 @@ fn readmission_search_input_matches_exact_name_without_newline_leak() {
     let mut active = initial_active_tools(&catalog);
     let mut cache = ToolActivationCache::default();
     let result = execute_tool_search_with_cache(
-        codewhale_tools::names::TOOL_SEARCH_NAME,
+        coding_assistant_tools::names::TOOL_SEARCH_NAME,
         &input,
         &catalog,
         &mut active,

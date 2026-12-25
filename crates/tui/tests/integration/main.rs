@@ -1,9 +1,9 @@
 //! Consolidated harness for plain `#[test]`/`#[tokio::test]` acceptance suites.
 //!
 //! See `crates/tui/tests/README.md` for why this exists: 17 small integration
-//! binaries each re-linked the full `codewhale-tui` graph — one harness keeps the
+//! binaries each re-linked the full `coding-assistant-tui` graph — one harness keeps the
 //! same test names (`integration::adaptive_evidence_acceptance::...`) so
-//! `cargo test -p codewhale-tui adaptive_evidence_acceptance` still filters.
+//! `cargo test -p coding-assistant-tui adaptive_evidence_acceptance` still filters.
 
 #[path = "../support/binary.rs"]
 mod binary;
@@ -13,9 +13,9 @@ mod llm_client;
 #[cfg(unix)]
 #[path = "../support/qa_harness/mod.rs"]
 mod qa_harness;
-// The legacy text tool-call parser lives in codewhale-core now; keep the
+// The legacy text tool-call parser lives in coding-assistant-core now; keep the
 // `crate::tool_parser` path the suites use.
-use codewhale_core::tool_parser;
+use coding_assistant_core::tool_parser;
 
 mod adaptive_evidence_acceptance;
 #[cfg(unix)]

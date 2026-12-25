@@ -3,9 +3,9 @@ use crate::conformance::{Allowed, Conformance, Side};
 use agent_client_protocol_schema::ProtocolVersion;
 use agent_client_protocol_schema::v1 as acp;
 use anyhow::{Result, anyhow};
-use codewhale_app_server::acp_server::capture_frontend;
-use codewhale_engine::llm_client::mock::{MockLlmClient, canned};
-use codewhale_engine::runtime_threads::manager::{
+use coding_assistant_app_server::acp_server::capture_frontend;
+use coding_assistant_engine::llm_client::mock::{MockLlmClient, canned};
+use coding_assistant_engine::runtime_threads::manager::{
     RuntimeThreadManager, RuntimeThreadManagerConfig,
 };
 use serde::Serialize;
@@ -70,12 +70,12 @@ fn every_frame_the_acp_server_writes_is_an_official_v1_shape() -> Result<()> {
 
 async fn journey() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let _home = codewhale_engine::test_support::SealedHome::at(dir.path());
+    let _home = coding_assistant_engine::test_support::SealedHome::at(dir.path());
     let workspace = dir.path().join("workspace");
     std::fs::create_dir(&workspace)?;
     let runtime_dir = dir.path().join("runtime");
     let config = fixture_config();
-    let plugins = Arc::new(codewhale_plugins::PluginRegistry::empty(&workspace));
+    let plugins = Arc::new(coding_assistant_plugins::PluginRegistry::empty(&workspace));
     let manager = Arc::new(RuntimeThreadManager::open_host(
         config.clone(),
         workspace.clone(),
@@ -87,7 +87,7 @@ async fn journey() -> Result<()> {
             max_active_threads: 4,
         },
         plugins,
-        codewhale_engine::core::engine::EngineHostProfile::Acp,
+        coding_assistant_engine::core::engine::EngineHostProfile::Acp,
         None,
         None,
     )?);
@@ -111,7 +111,7 @@ async fn journey() -> Result<()> {
         canned::simple_text_turn("unused"),
     ]));
     manager.set_test_model_client(provider.clone());
-    let sessions_dir = codewhale_engine::session_manager::default_sessions_dir()?;
+    let sessions_dir = coding_assistant_engine::session_manager::default_sessions_dir()?;
     let frontend = capture_frontend(
         config,
         "fixture-model".into(),

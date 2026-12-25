@@ -2,11 +2,11 @@
 //! facets. Opens the hosted Work launcher without taking source custody.
 
 use super::CommandResult;
-use codewhale_command_contract::facets::{
+use coding_assistant_command_contract::facets::{
     CommandPresentationContext, CommandSessionControlContext,
 };
-use codewhale_command_contract::handler::{CommandContexts, CommandHandler};
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::{CommandContexts, CommandHandler};
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
@@ -33,8 +33,8 @@ impl ContractRegisterCommand<CommandResult> for RemoteEnvCmd {
     }
     fn handler() -> CommandHandler<CommandResult> {
         CommandHandler::Contextual {
-            capabilities: codewhale_command_contract::handler::CommandCapabilities::SESSION_CONTROL
-                .union(codewhale_command_contract::handler::CommandCapabilities::PRESENTATION),
+            capabilities: coding_assistant_command_contract::handler::CommandCapabilities::SESSION_CONTROL
+                .union(coding_assistant_command_contract::handler::CommandCapabilities::PRESENTATION),
             handler: remote_env_contextual,
         }
     }
@@ -109,7 +109,7 @@ fn open_hosted_work(
     };
     CommandResult::with_message_and_action(
         message,
-        codewhale_command_contract::outcome::SessionAction::OpenExternalUrl {
+        coding_assistant_command_contract::outcome::SessionAction::OpenExternalUrl {
             url: target.url,
             label,
         },
@@ -120,7 +120,7 @@ fn open_hosted_work(
 mod tests {
     use super::super::control_test_support::message;
     use super::*;
-    use codewhale_command_contract::facets::HostedWorkTarget;
+    use coding_assistant_command_contract::facets::HostedWorkTarget;
     use std::cell::RefCell;
 
     /// Deterministic fake presentation facet resolving the five remote-env
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn remote_env_open_composes_exact_url_message_and_action() {
         let mut control = fake_control(Some(HostedWorkTarget {
-            url: "https://app.codewhale.net/work?repo=A%2FB&branch=main".to_string(),
+            url: "https://app.coding-assistant.net/work?repo=A%2FB&branch=main".to_string(),
             repo: "A/B".to_string(),
             branch: "main".to_string(),
         }));
@@ -191,12 +191,12 @@ mod tests {
         assert!(!result.is_error);
         assert_eq!(
             message(&result),
-            "Opening A/B/main from origin at https://app.codewhale.net/work?repo=A%2FB&branch=main"
+            "Opening A/B/main from origin at https://app.coding-assistant.net/work?repo=A%2FB&branch=main"
         );
         assert!(matches!(
             result.action,
-            Some(codewhale_command_contract::outcome::SessionAction::OpenExternalUrl { ref url, ref label })
-                if url == "https://app.codewhale.net/work?repo=A%2FB&branch=main" && label == "Label"
+            Some(coding_assistant_command_contract::outcome::SessionAction::OpenExternalUrl { ref url, ref label })
+                if url == "https://app.coding-assistant.net/work?repo=A%2FB&branch=main" && label == "Label"
         ));
         assert_eq!(
             control.calls.borrow().as_slice(),
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn remote_env_missing_authority_fails_safely() {
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty();
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty();
         let result = remote_env_contextual(contexts, None);
         assert!(result.is_error);
         assert_eq!(
@@ -222,7 +222,7 @@ mod tests {
         );
 
         let mut control = fake_control(None);
-        let contexts = codewhale_command_contract::handler::CommandContexts::empty()
+        let contexts = coding_assistant_command_contract::handler::CommandContexts::empty()
             .with_control(&mut control);
         let result = remote_env_contextual(contexts, None);
         assert!(result.is_error);

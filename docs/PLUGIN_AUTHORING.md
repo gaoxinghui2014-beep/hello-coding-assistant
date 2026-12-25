@@ -1,9 +1,9 @@
-# Write your first Codewhale plugin
+# Write your first Coding Assistant plugin
 
 > 阅读简体中文版：[zh_hans/PLUGIN_AUTHORING.md](zh_hans/PLUGIN_AUTHORING.md)
 
 Start with a skill: a Markdown instruction file inside a small plugin bundle.
-The [hello-codewhale example](examples/plugins/hello-codewhale/plugin.json)
+The [hello-coding-assistant example](examples/plugins/hello-coding-assistant/plugin.json)
 contains two files, declares no server or hook, and asks for no tool use.
 This walkthrough takes it from source files to a reviewed, enabled skill.
 
@@ -16,7 +16,7 @@ Use the checked-in example, or create this directory outside an installed
 plugins directory:
 
 ```text
-hello-codewhale/
+hello-coding-assistant/
 ├── plugin.json
 └── skills/
     └── hello/
@@ -28,7 +28,7 @@ hello-codewhale/
 ```json
 {
   "$schema": "https://agent-plugins.org/schemas/plugin.json",
-  "name": "hello-codewhale",
+  "name": "hello-coding-assistant",
   "version": "0.1.0",
   "description": "A minimal, explicitly invoked greeting skill."
 }
@@ -39,18 +39,18 @@ hello-codewhale/
 ```markdown
 ---
 name: hello
-description: Greet the user when they explicitly try the hello-codewhale example.
+description: Greet the user when they explicitly try the hello-coding-assistant example.
 invocation: explicit-only
 ---
 
 Respond with one short greeting in the user's language. Include the exact text
-`hello-codewhale:hello` so they can identify the example they invoked.
+`hello-coding-assistant:hello` so they can identify the example they invoked.
 
 Use only the conversation. Do not call tools, run commands, read or write files,
 or contact external services.
 ```
 
-Codewhale finds `skills/` automatically. `explicit-only` keeps this example out
+Coding Assistant finds `skills/` automatically. `explicit-only` keeps this example out
 of the model's automatic skill catalogue; you load it by name. See
 [Skills](SKILLS.md#invocation-and-alias-metadata) for invocation metadata and
 [Plugin bundles](PLUGIN_BUNDLES.md#manifest) for the authoritative manifest
@@ -59,58 +59,58 @@ needed.
 
 ## 2. Install, inspect, and trust
 
-Start Codewhale in the repository root. Enter these commands **inside the
-Codewhale session**, one at a time:
+Start Coding Assistant in the repository root. Enter these commands **inside the
+Coding Assistant session**, one at a time:
 
 ```text
-/plugin install ./docs/examples/plugins/hello-codewhale
-/plugin validate hello-codewhale
-/plugin show hello-codewhale
+/plugin install ./docs/examples/plugins/hello-coding-assistant
+/plugin validate hello-coding-assistant
+/plugin show hello-coding-assistant
 ```
 
 For your own bundle, replace the install path with its directory. Installation
-copies it to `~/.codewhale/plugins/hello-codewhale/`, disabled and untrusted.
+copies it to `~/.coding-assistant/plugins/hello-coding-assistant/`, disabled and untrusted.
 Review the installed source, skill inventory, and permissions. This example
 should declare only Skills, with no MCP server, hook, or requested network host.
 
 The install review prints a command containing two full hashes:
 
 ```text
-/plugin trust hello-codewhale <full-content-sha256>.<full-capability-sha256>
+/plugin trust hello-coding-assistant <full-content-sha256>.<full-capability-sha256>
 ```
 
 Run the exact command printed by your review; the angle-bracket text above is
-a placeholder. If you need a fresh review, use `/plugin trust hello-codewhale`
+a placeholder. If you need a fresh review, use `/plugin trust hello-coding-assistant`
 without a token. Trust records the reviewed content and capability hashes and
 creates a runtime snapshot. It does not enable the plugin.
 
 ```text
-/plugin enable hello-codewhale
-/skills hello-codewhale:
+/plugin enable hello-coding-assistant
+/skills hello-coding-assistant:
 /skills inspect
 ```
 
-The skill is named `hello-codewhale:hello`: the bundle name qualifies the skill
+The skill is named `hello-coding-assistant:hello`: the bundle name qualifies the skill
 name. `/skills inspect` identifies its reviewed plugin snapshot.
 
 ## 3. Invoke it and turn it off
 
 ```text
-/skill hello-codewhale:hello
+/skill hello-coding-assistant:hello
 ```
 
-Codewhale confirms activation. Then send `Say hello.` as a normal message.
-The reply should be a short greeting containing `hello-codewhale:hello`.
+Coding Assistant confirms activation. Then send `Say hello.` as a normal message.
+The reply should be a short greeting containing `hello-coding-assistant:hello`.
 The example contributes instructions only; the reply still uses your selected
 model and its normal provider connection. The local install, review, and
 activation steps do not need a model call.
 
 ```text
-/plugin disable hello-codewhale
+/plugin disable hello-coding-assistant
 ```
 
 Disabling removes the plugin's contributions while preserving its trust
-receipt. A subsequent `/skill hello-codewhale:hello` must not activate it.
+receipt. A subsequent `/skill hello-coding-assistant:hello` must not activate it.
 Enable it again when needed, provided its reviewed hashes still match.
 
 ## 4. Iterate and review changes
@@ -120,10 +120,10 @@ not update that copy. To try a changed local source, disable and uninstall the
 installed example, then install the source directory again:
 
 ```text
-/plugin disable hello-codewhale
-/plugin uninstall hello-codewhale
-/plugin install ./docs/examples/plugins/hello-codewhale
-/plugin validate hello-codewhale
+/plugin disable hello-coding-assistant
+/plugin uninstall hello-coding-assistant
+/plugin install ./docs/examples/plugins/hello-coding-assistant
+/plugin validate hello-coding-assistant
 ```
 
 Uninstall removes the installed copy; it leaves the original example source
@@ -138,7 +138,7 @@ to remove trust explicitly.
 
 ## Add only the components you need
 
-All components use the same bundle review and existing Codewhale runtime:
+All components use the same bundle review and existing Coding Assistant runtime:
 
 | Component | Authoring surface |
 | --- | --- |
@@ -150,7 +150,7 @@ All components use the same bundle review and existing Codewhale runtime:
 | Native mods (experimental) | Reviewed ESM entries contributing tools, commands, pre-execute listeners, prompt sections and owner-local JSON state; [plugin contract](EXTENSIONS.md). |
 
 Declare Commands, Agents, and Hooks paths under
-`extensions["net.codewhale"]` in `plugin.json`, as specified in
+`extensions["net.coding-assistant"]` in `plugin.json`, as specified in
 [Plugin bundles](PLUGIN_BUNDLES.md#active-and-inactive-component-surfaces).
 Do not place MCP server fields or arbitrary runtime entrypoints at the manifest
 root. LSP can be inventoried but has no executable adapter. A `native`
@@ -169,7 +169,7 @@ A plugin whose tools act on the person's own machine needs more than an
 approval posture: what it may ever attempt, what the person has granted, and
 how often to interrupt are three different questions. The Computer Use bundle
 is the worked example, and
-[its permission model](https://github.com/codewhale-hq/codewhale-cu-plugin/blob/main/docs/PERMISSIONS_MODEL.md)
+[its permission model](https://github.com/coding-assistant-hq/coding-assistant-cu-plugin/blob/main/docs/PERMISSIONS_MODEL.md)
 proposes the separation the engine should adopt.
 
 ## Write a scoped native mod
@@ -262,7 +262,7 @@ Save this plain JSON as `opencode-mcp.json`:
 }
 ```
 
-From the Codewhale repository root, run this in your shell:
+From the Coding Assistant repository root, run this in your shell:
 
 ```sh
 python3 scripts/dsh-plugin-acceptance/convert-plugin.py --format opencode-v1 \
@@ -279,7 +279,7 @@ author native `mcp.json` with `type: "sse"` and use the same review flow.
 When MCP servers are selected, configurations containing `tools`,
 `permission`/`permissions`, `agent`/`agents`, legacy `mode`, or `default_agent`
 are refused. These settings can restrict tool access beyond server enablement.
-Manually preserve those restrictions in Codewhale before supplying an MCP-only
+Manually preserve those restrictions in Coding Assistant before supplying an MCP-only
 input; simply deleting the settings can widen access.
 
 JSONC comments and trailing commas are not
@@ -308,7 +308,7 @@ The DSH input may also be JSON, but must be the plain entry list, not a full
 profile or patch composition. Each row must name `@deepseek-ai/dsh-mcp-client`.
 
 A real DeepSeek Harness bundle package — an npm package whose `package.json`
-declares `dsh.bundle.patch` — is imported natively by Codewhale, not by this
+declares `dsh.bundle.patch` — is imported natively by Coding Assistant, not by this
 script (`--bundle` is retired):
 
 ```text
@@ -328,8 +328,8 @@ the same review as `POST /v1/apps/plugins/import/dsh/preview`, whose
 `install_source` and `content_hash` go to `POST /v1/apps/plugins/install`.
 Those two are the only import surfaces today: the TUI slash command
 (`/plugin import dsh <dir>` and `approve`) and the Runtime API. There is no
-`codewhale plugin` CLI subcommand for DSH import. This bundle import is also
-not the external-launcher integration `codewhale integrations dsh`, which runs
+`coding-assistant plugin` CLI subcommand for DSH import. This bundle import is also
+not the external-launcher integration `coding-assistant integrations dsh`, which runs
 the user's installed `dsh` (see [INTEGRATIONS_DSH.md](INTEGRATIONS_DSH.md)).
 
 `dsh.bundle.patch` may name one patch file or an ordered list of files. The
@@ -384,7 +384,7 @@ project skill roots, watchers and foreign service dependencies are not imported.
 DSH modules run through the experimental TypeScript plugin host
 (`[features] extension_host`, off by default), using either an explicitly
 authored Native entry or a generated reviewed composition. Tools, commands,
-prompt sections, skills, hooks and owner-local storage use Codewhale's existing
+prompt sections, skills, hooks and owner-local storage use Coding Assistant's existing
 consumers and approval rules. This is a supported compatibility subset; a
 successful import is not evidence that every upstream DSH service is available.
 See [EXTENSIONS.md](EXTENSIONS.md) and
@@ -443,7 +443,7 @@ Copying files does not statically verify JavaScript import closure or sandbox
 arbitrary code. Local MCP processes run with host-user authority; their network
 and filesystem access are not restricted by the remote endpoint host list.
 The same native install, capability review, hash-bound trust, and enable steps
-are required before Codewhale launches the server. This adds a packaged Node
+are required before Coding Assistant launches the server. This adds a packaged Node
 MCP subset; it does not execute DSH/Cordis plugin modules.
 
 ### Review the result
@@ -466,13 +466,13 @@ Only exact OpenCode header references such as `{env:MCP_TOKEN}` become native
 `env_headers`; the converter never reads the variable's value. Literal headers,
 DSH header expressions, and URL file/environment substitution are refused.
 Configured timeouts must be whole seconds expressed in milliseconds, from
-`1000` through `3600000`. Omitted timeouts use Codewhale's defaults.
+`1000` through `3600000`. Omitted timeouts use Coding Assistant's defaults.
 
 Executable foreign plugins and hooks, other stdio launchers, automatic OAuth,
 configuration JavaScript,
 YAML aliases/tags, `__jsExpr`, and unsupported skill runtime fields (including
 `user-invocable: false`) require a manual port. Conversion does not reproduce
-another client's runtime or bypass Codewhale's credential and sandbox rules.
+another client's runtime or bypass Coding Assistant's credential and sandbox rules.
 
 Read the generated `CONVERSION.md`, `CONVERSION.json` for bundles, `plugin.json`, `mcp.json` when present, and
 all selected skill and MCP source files. Then use `/plugin install ./migrated-opencode` (or the
@@ -498,6 +498,6 @@ deliberately bounded converter.
 ## Community context
 
 This guide responds to [giancarlocp's request for plugin authoring guidance
-and OpenCode conversion in discussion #5827](https://github.com/codewhale-hq/Codewhale/discussions/5827).
+and OpenCode conversion in discussion #5827](https://github.com/coding-assistant-hq/CodingAssistant/discussions/5827).
 The Chinese companion follows the documentation work requested by
-[SparkofSpike in issue #5482](https://github.com/codewhale-hq/Codewhale/issues/5482).
+[SparkofSpike in issue #5482](https://github.com/coding-assistant-hq/CodingAssistant/issues/5482).

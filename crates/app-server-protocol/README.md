@@ -1,9 +1,9 @@
-# Codewhale App Server protocol
+# Coding Assistant App Server protocol
 
 This crate owns the existing Runtime image, event-envelope, capability and
 dynamic-tool contracts, plus the shared RPC envelope and initialization shapes.
 Engine, App Server, hooks and the SDK consume that one
-family; the former `codewhale_protocol::runtime` module is removed.
+family; the former `coding_assistant_protocol::runtime` module is removed.
 
 The runtime contracts reuse serde and the existing workspace Chrono dependency. The optional `schema` feature uses
 the existing locked schemars dependency and shared JSON Schema to TypeScript
@@ -18,7 +18,7 @@ present-value normalization.
 Generate outputs with:
 
 ```sh
-cargo run -p codewhale-app-server-protocol --features schema --bin codewhale-app-server-schema -- --write
+cargo run -p coding-assistant-app-server-protocol --features schema --bin coding-assistant-app-server-schema -- --write
 ```
 
 The command writes `schema/json/runtime.schema.json`,
@@ -29,13 +29,13 @@ generate files or enable schema machinery.
 `contract/codex-v2.json` is the frozen, versioned Codex v2 contract manifest:
 every pinned stable Codex method with its tier (A, B, C or undecided), status,
 basis and, for selected methods, the upstream variant, params and result types;
-the dispatch rule for each tier; the error codes; and the Codewhale extensions.
+the dispatch rule for each tier; the error codes; and the Coding Assistant extensions.
 `src/codegen` reads it with the unmodified pinned export and writes
 `src/methods.rs`, `src/v2.rs`, `METHODS.md`,
 `schema/json/codex-v2.schema.json` and `schema/typescript/codex-v2.d.ts`:
 
 ```sh
-cargo run -p codewhale-app-server-protocol --bin codewhale-codex-contract -- --write
+cargo run -p coding-assistant-app-server-protocol --bin coding-assistant-codex-contract -- --write
 ```
 
 `--check` compares without writing, and `tests/contract.rs` fails on any drift,

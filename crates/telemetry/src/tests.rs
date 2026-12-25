@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use codewhale_config::{
+use coding_assistant_config::{
     CliRuntimeOverrides, ConfigToml, ResolvedRuntimeOptions, SetupState, TELEMETRY_NOTICE_VERSION,
 };
 use serde_json::Value;
@@ -196,7 +196,7 @@ fn closed_enum_values() -> Vec<String> {
     // `providers` entries: `ProviderKind::as_str()` is a `&'static str` from a
     // closed enum, and `Custom` yields the literal "custom".
     values.extend(
-        codewhale_config::ProviderKind::all()
+        coding_assistant_config::ProviderKind::all()
             .iter()
             .map(|kind| kind.as_str().to_string()),
     );
@@ -290,7 +290,7 @@ fn no_event_field_is_ever_omitted() {
 fn redaction_kinds_over_leaves(json: &Value) -> Vec<String> {
     let mut kinds = Vec::new();
     for (_, value) in string_leaves(json) {
-        let redaction = codewhale_workflow::redaction::redact_for_disclosure(&value);
+        let redaction = coding_assistant_workflow::redaction::redact_for_disclosure(&value);
         if redaction.redacted() {
             kinds.extend(redaction.kinds());
         }
@@ -337,7 +337,7 @@ fn panic_site_is_the_only_field_that_may_carry_a_path() {
     // `panic_site` is a repo-relative path by design, so it is the one
     // documented exemption. Prove the redactor would flag such a value, and
     // that no other leaf in a real payload carries one.
-    let planted = codewhale_workflow::redaction::redact_for_disclosure("crates/tui/src/main.rs");
+    let planted = coding_assistant_workflow::redaction::redact_for_disclosure("crates/tui/src/main.rs");
     assert!(
         planted.kinds().iter().any(|k| k == "relative_path"),
         "the redactor no longer classifies a repo-relative path: {:?}",
@@ -349,7 +349,7 @@ fn panic_site_is_the_only_field_that_may_carry_a_path() {
         if path.ends_with(".site") {
             continue;
         }
-        let redaction = codewhale_workflow::redaction::redact_for_disclosure(&value);
+        let redaction = coding_assistant_workflow::redaction::redact_for_disclosure(&value);
         assert!(
             !redaction.kinds().iter().any(|k| k.ends_with("path")),
             "a non-exempt leaf carries a path: {path} = {value:?}"
@@ -364,7 +364,7 @@ fn panic_site_is_the_only_field_that_may_carry_a_path() {
 /// Every bound above is a property of how this process *builds* an event.
 /// `flush` re-reads `buffer.jsonl` and hands the lines to `serde`, and any
 /// process running as the user can append to that file — including a `Bash`
-/// tool call the session made on the model's behalf, since `$CODEWHALE_HOME`
+/// tool call the session made on the model's behalf, since `$CODING_ASSISTANT_HOME`
 /// is a predictable path. Before `Event::is_bounded` existed, an appended
 /// `{"event":"panic","site":"…/Users/victim/secret-repo"}` was POSTed verbatim
 /// to the configured endpoint under the user's install id; the process-level
@@ -420,9 +420,9 @@ fn every_legitimately_recorded_event_survives_the_drain() {
     // but captured intrinsic kinds include them for real routes. Narrowing the
     // provider bound to the catalog would drop those users' `session_end`.
     for kind in [
-        codewhale_config::ProviderKind::DeepseekAnthropic,
-        codewhale_config::ProviderKind::MinimaxAnthropic,
-        codewhale_config::ProviderKind::Custom,
+        coding_assistant_config::ProviderKind::DeepseekAnthropic,
+        coding_assistant_config::ProviderKind::MinimaxAnthropic,
+        coding_assistant_config::ProviderKind::Custom,
     ] {
         assert!(
             crate::event::is_known_provider_id(kind.as_str()),
@@ -541,13 +541,13 @@ fn panic_site_reduces_dependency_frames() {
 
 #[test]
 fn git_sha_is_null_without_release_env() {
-    // The build script emits `CODEWHALE_RELEASE_BUILD_SHA` only when
-    // `CODEWHALE_BUILD_SHA` (or a build-only compatibility alias) was in the
+    // The build script emits `CODING_ASSISTANT_RELEASE_BUILD_SHA` only when
+    // `CODING_ASSISTANT_BUILD_SHA` (or a build-only compatibility alias) was in the
     // build environment, so on a developer machine this is `None` and on
     // release CI it is twelve hex characters. Both are asserted, because the
     // test has to pass in both places and neither shape may ever be a path, a
     // version, or a full sha.
-    // The rule that produces it lives in `codewhale-build-support` and is
+    // The rule that produces it lives in `coding-assistant-build-support` and is
     // tested there against an injected environment; what is asserted here is
     // that whatever reaches the payload is `null` or twelve lowercase hex
     // characters, and never a path, a version, or a full sha.
@@ -720,7 +720,7 @@ fn every_surface_spelling_parses_back_to_its_variant() {
 
 #[test]
 fn an_unparseable_env_value_forces_off_and_does_not_wipe() {
-    // The floor in `codewhale-config` turns an unreadable `CODEWHALE_TELEMETRY`
+    // The floor in `coding-assistant-config` turns an unreadable `CODING_ASSISTANT_TELEMETRY`
     // into `telemetry == false` *without* setting `telemetry_explicit_off`. A
     // typo is not a user answer and must never destroy state.
     let home = temp_home();
@@ -808,7 +808,7 @@ fn default_on_does_not_hide_a_durable_sidecar_decline() {
     let mut options = resolved(false, false, None);
 
     // A run-scoped kill switch still preserves the preexisting ordering.
-    options.telemetry_source = codewhale_config::TelemetrySource::Env;
+    options.telemetry_source = coding_assistant_config::TelemetrySource::Env;
     assert!(matches!(
         decide_in_home(Some(home.path()), &options, &declined_setup(), Surface::Tui),
         TelemetryDecision::ForcedOff
@@ -818,7 +818,7 @@ fn default_on_does_not_hide_a_durable_sidecar_decline() {
     // Once that temporary switch is gone, the durable decline must wipe even
     // though the new shipped configuration preference is on.
     options.telemetry = true;
-    options.telemetry_source = codewhale_config::TelemetrySource::Default;
+    options.telemetry_source = coding_assistant_config::TelemetrySource::Default;
     assert!(matches!(
         decide_in_home(Some(home.path()), &options, &declined_setup(), Surface::Tui),
         TelemetryDecision::OptedOut
@@ -893,7 +893,7 @@ fn the_tombstone_outlives_every_run_the_opt_out_covers() {
 
 #[test]
 fn a_run_scoped_kill_switch_costs_a_consenting_user_nothing() {
-    // The documented one-command recipe — `CODEWHALE_TELEMETRY=0 codewhale` —
+    // The documented one-command recipe — `CODING_ASSISTANT_TELEMETRY=0 coding-assistant` —
     // used to take the destructive opt-out branch, so it deleted the install
     // id and truncated the user's own dry-run records every time it was used.
     // The resolver now reports that as "off, but nobody revoked anything", and
@@ -1085,21 +1085,21 @@ fn telemetry_endpoint_rejects_credentials_and_restricted_destinations() {
 #[test]
 fn telemetry_network_policy_covers_default_custom_and_local_routes() {
     let allowed = |raw: &str, policy: &str| {
-        let config = codewhale_config::parse_config_toml(policy).unwrap();
+        let config = coding_assistant_config::parse_config_toml(policy).unwrap();
         let url = crate::decision::endpoint_url(raw).unwrap();
         crate::client::network_allows(&url, config.network.as_ref())
     };
-    let default = codewhale_config::DEFAULT_TELEMETRY_ENDPOINT;
+    let default = coding_assistant_config::DEFAULT_TELEMETRY_ENDPOINT;
     assert!(allowed(default, ""));
     assert!(!allowed(default, "[network]\ndefault = 'prompt'"));
     assert!(!allowed(default, "[network]\ndefault = 'deny'"));
     assert!(!allowed(
         default,
-        "[network]\ndefault = 'allow'\ndeny = ['*.codewhale.net']"
+        "[network]\ndefault = 'allow'\ndeny = ['*.coding-assistant.net']"
     ));
     assert!(allowed(
         default,
-        "[network]\nallow = ['telemetry.codewhale.net']"
+        "[network]\nallow = ['telemetry.coding-assistant.net']"
     ));
     assert!(!allowed(
         "https://a.example.com./",
@@ -1117,13 +1117,13 @@ fn telemetry_network_policy_covers_default_custom_and_local_routes() {
 
 #[test]
 fn no_environment_variable_can_authorize_plaintext() {
-    // `CODEWHALE_ALLOW_INSECURE_HTTP` is a *provider* trust decision — it
+    // `CODING_ASSISTANT_ALLOW_INSECURE_HTTP` is a *provider* trust decision — it
     // permits an insecure model base URL for harnesses that intercept model
     // traffic. Honouring it here would let that decision also authorize
     // telemetry POSTs to an arbitrary host. No override of any kind exists.
-    unsafe { std::env::set_var("CODEWHALE_ALLOW_INSECURE_HTTP", "1") };
+    unsafe { std::env::set_var("CODING_ASSISTANT_ALLOW_INSECURE_HTTP", "1") };
     let with_env = validate_endpoint("http://example.com/t");
-    unsafe { std::env::remove_var("CODEWHALE_ALLOW_INSECURE_HTTP") };
+    unsafe { std::env::remove_var("CODING_ASSISTANT_ALLOW_INSECURE_HTTP") };
     assert_eq!(with_env, Err(EndpointError::InsecureScheme));
 }
 
@@ -1168,7 +1168,7 @@ fn install_id_is_random_and_rotates() {
         rotated_at: (chrono::Utc::now() - chrono::Duration::days(91))
             .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
     };
-    codewhale_config::persistence::atomic_write_json(&buffer::install_id_path(&first_root), &stale)
+    coding_assistant_config::persistence::atomic_write_json(&buffer::install_id_path(&first_root), &stale)
         .expect("write stale id");
     let rotated = envelope::read_or_create_install_id(&first_root).expect("rotate");
     assert_ne!(rotated.install_id, first.install_id);
@@ -1505,7 +1505,7 @@ fn wipe_and_delivery_share_one_ordering_boundary() {
     let send = std::thread::spawn(move || {
         crate::client::send_with_transport(
             &send_root,
-            Some("https://telemetry.codewhale.ai/v1/batch"),
+            Some("https://telemetry.coding-assistant.ai/v1/batch"),
             &every_field_batch(),
             move |_, _, _| {
                 send_entered.wait();
@@ -1590,9 +1590,9 @@ fn exit_class_round_trips_through_the_atomic_encoding() {
 #[test]
 fn custom_provider_emits_literal_custom() {
     let counters = crate::SessionCounters::default();
-    counters.record_provider(codewhale_config::ProviderKind::Custom);
-    counters.record_provider(codewhale_config::ProviderKind::Deepseek);
-    counters.record_provider(codewhale_config::ProviderKind::Custom);
+    counters.record_provider(coding_assistant_config::ProviderKind::Custom);
+    counters.record_provider(coding_assistant_config::ProviderKind::Deepseek);
+    counters.record_provider(coding_assistant_config::ProviderKind::Custom);
     let providers = counters.providers();
     assert_eq!(
         providers,
@@ -1728,7 +1728,7 @@ fn golden_payload_v4() {
     // is also the artifact a future receiver author reads to know exactly what
     // v1 was.
     //
-    // Re-bless with: `CODEWHALE_BLESS_TELEMETRY_GOLDEN=1 cargo test -p codewhale-telemetry`
+    // Re-bless with: `CODING_ASSISTANT_BLESS_TELEMETRY_GOLDEN=1 cargo test -p coding-assistant-telemetry`
     let batch = every_field_batch();
     assert_eq!(
         batch.schema_version, SCHEMA_VERSION,
@@ -1737,7 +1737,7 @@ fn golden_payload_v4() {
     let mut rendered = serde_json::to_string_pretty(&batch).expect("serialize");
     rendered.push('\n');
 
-    if std::env::var("CODEWHALE_BLESS_TELEMETRY_GOLDEN").as_deref() == Ok("1") {
+    if std::env::var("CODING_ASSISTANT_BLESS_TELEMETRY_GOLDEN").as_deref() == Ok("1") {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/v4.json");
         std::fs::create_dir_all(path.parent().expect("parent")).expect("create golden dir");
         std::fs::write(&path, &rendered).expect("write golden");
@@ -1816,7 +1816,7 @@ fn the_notice_summarizes_what_the_schema_collects_and_states_every_red_line() {
         "random ID stored on this machine",
         "every 90 days",
         "on by default",
-        "Codewhale",
+        "CodingAssistant",
     ] {
         assert!(
             flat.contains(&claim.split_whitespace().collect::<String>()),
@@ -1846,8 +1846,8 @@ fn the_notice_summarizes_what_the_schema_collects_and_states_every_red_line() {
     // The modal names the persistent opt-out because that is the switch that
     // also fulfils its deletion promise. Run-only kill switches stay in the
     // linked schema document, which explains that they erase nothing.
-    assert!(body.contains("codewhale config set telemetry false"));
-    assert!(!body.contains("CODEWHALE_TELEMETRY=0"));
+    assert!(body.contains("coding-assistant config set telemetry false"));
+    assert!(!body.contains("CODING_ASSISTANT_TELEMETRY=0"));
     assert!(body.contains("docs/TELEMETRY.md"));
 }
 
@@ -2142,7 +2142,7 @@ mod spools {
         assert!(exec_path.exists(), "taking one spool leaves the other");
     }
 
-    const LOCK_CHILD_ROOT: &str = "CODEWHALE_TEST_SPOOL_LOCK_CHILD_ROOT";
+    const LOCK_CHILD_ROOT: &str = "CODING_ASSISTANT_TEST_SPOOL_LOCK_CHILD_ROOT";
 
     #[test]
     fn lock_holder_child() {

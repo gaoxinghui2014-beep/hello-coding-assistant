@@ -1,7 +1,7 @@
 # `telemetry-stats`
 
 A separate, read-only Cloudflare Worker that shows aggregate charts of the
-Codewhale telemetry dataset to the owner, and keeps per-day totals with no
+Coding Assistant telemetry dataset to the owner, and keeps per-day totals with no
 install ids beyond Analytics Engine's three-month window. It is not a route on
 `telemetry-ingest`, which stays write-only (see `docs/TELEMETRY.md`).
 

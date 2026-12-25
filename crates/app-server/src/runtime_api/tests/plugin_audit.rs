@@ -1,5 +1,5 @@
 use super::*;
-use codewhale_plugins::host_services::{
+use coding_assistant_plugins::host_services::{
     AgentApproval, AgentPosture, PluginApprover, ReviewApproval,
 };
 
@@ -117,7 +117,7 @@ async fn plugins_list_and_detail_say_who_approved_and_who_turned_on() -> Result<
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     let agent_name = install_only(&client, &base, &agent_src).await?;
@@ -304,7 +304,7 @@ async fn a_person_review_removes_the_agent_label_and_keeps_the_history() -> Resu
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     let name = install_only(&client, &base, &alpha_src).await?;
@@ -398,7 +398,7 @@ async fn an_agent_record_from_another_project_is_listed_as_on_only_there() -> Re
     let Some((addr, handle)) = spawn_plugin_api_server(root.clone(), here.clone()).await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     let name = install_only(&client, &base, &alpha_src).await?;
@@ -426,7 +426,7 @@ async fn an_agent_record_from_another_project_is_listed_as_on_only_there() -> Re
     assert_eq!(summary["cohort"]["kind"], "agent");
     assert_eq!(
         summary["cohort"]["workspace"],
-        codewhale_config::normalize_project_workspace(&elsewhere)?
+        coding_assistant_config::normalize_project_workspace(&elsewhere)?
             .to_string_lossy()
             .as_ref()
     );
@@ -469,7 +469,7 @@ async fn plugin_services_are_can_use_or_not_offered() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}/v1/apps/plugins");
 
     let name = install_only(&client, &base, &svc_src).await?;

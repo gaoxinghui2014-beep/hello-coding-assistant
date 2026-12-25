@@ -275,7 +275,7 @@ fn is_container_object_key(token: &str) -> bool {
         && !key.ends_with("://")
         && !key.contains(['=', ':'])
         && !token.contains(STRUCTURAL_DELIMITERS)
-        && !codewhale_sanitize::redact::contains_bare_secret_token(key)
+        && !coding_assistant_sanitize::redact::contains_bare_secret_token(key)
 }
 
 fn trailing_secret_suffix(token: &str) -> (&str, &str) {
@@ -297,7 +297,7 @@ fn trailing_secret_suffix(token: &str) -> (&str, &str) {
 #[must_use]
 pub fn redact_for_disclosure(input: &str) -> Redaction {
     let mut kinds = BTreeSet::new();
-    let masked_keys = codewhale_sanitize::redact::mask_private_keys(input, SECRET_PLACEHOLDER);
+    let masked_keys = coding_assistant_sanitize::redact::mask_private_keys(input, SECRET_PLACEHOLDER);
     if masked_keys.is_some() {
         kinds.insert(REDACTION_SECRET.to_string());
     }
@@ -480,7 +480,7 @@ pub fn redact_for_disclosure(input: &str) -> Redaction {
         let outcome = redact_token(token, next, &mut kinds, &mut containers);
         arm = outcome.arm;
         if outcome.text.is_none() && !arm.is_armed() {
-            let chunk = codewhale_sanitize::redact::last_escaped_chunk(token);
+            let chunk = coding_assistant_sanitize::redact::last_escaped_chunk(token);
             let candidate = unwrap_token(chunk);
             if !candidate.contains(['=', ':']) {
                 let sensitivity = name_sensitivity(candidate);
@@ -527,12 +527,12 @@ fn split_whitespace_preserving(input: &str) -> (Vec<&str>, Vec<&str>) {
 }
 
 fn name_sensitivity(name: &str) -> CredentialArm {
-    match codewhale_sanitize::redact::key_sensitivity(name) {
-        codewhale_sanitize::redact::KeySensitivity::Certain => return CredentialArm::Certain,
-        codewhale_sanitize::redact::KeySensitivity::IfShaped => return CredentialArm::IfShaped,
-        codewhale_sanitize::redact::KeySensitivity::None => {}
+    match coding_assistant_sanitize::redact::key_sensitivity(name) {
+        coding_assistant_sanitize::redact::KeySensitivity::Certain => return CredentialArm::Certain,
+        coding_assistant_sanitize::redact::KeySensitivity::IfShaped => return CredentialArm::IfShaped,
+        coding_assistant_sanitize::redact::KeySensitivity::None => {}
     }
-    let norm = codewhale_sanitize::redact::normalize_sensitive_key(name);
+    let norm = coding_assistant_sanitize::redact::normalize_sensitive_key(name);
     if SECRET_NAME_MARKERS
         .iter()
         .any(|marker| *marker != "token" && norm.contains(marker))
@@ -552,7 +552,7 @@ fn redact_backslash_chunk_workflow(
     depth: u8,
 ) -> Option<String> {
     if pending_arm.is_armed() {
-        let (core, lead_quote, trail_quote) = codewhale_sanitize::redact::split_value_quotes(chunk);
+        let (core, lead_quote, trail_quote) = coding_assistant_sanitize::redact::split_value_quotes(chunk);
         if !core.is_empty()
             && (*pending_arm == CredentialArm::Certain || looks_like_credential_value(core))
         {
@@ -572,7 +572,7 @@ fn next_escaped_chunk_slice(rest: &str) -> &str {
     let mut cursor = 0;
     while let Some(rel) = rest[cursor..].find('\\') {
         let idx = cursor + rel;
-        if codewhale_sanitize::redact::escape_delimiter_end(rest, idx).is_some() {
+        if coding_assistant_sanitize::redact::escape_delimiter_end(rest, idx).is_some() {
             return &rest[..idx];
         }
         if rest[idx + 1..].starts_with('\\') {
@@ -597,7 +597,7 @@ fn redact_workflow_backslash_assignments(
     let mut cursor = 0;
     while let Some(rel) = text[cursor..].find('\\') {
         let idx = cursor + rel;
-        if let Some(delim_end) = codewhale_sanitize::redact::escape_delimiter_end(text, idx) {
+        if let Some(delim_end) = coding_assistant_sanitize::redact::escape_delimiter_end(text, idx) {
             let chunk = &text[chunk_start..idx];
             let chunk_next = Some(next_escaped_chunk_slice(&text[delim_end..]));
             if !changed {
@@ -723,7 +723,7 @@ fn redact_assignment_segment_at(
         }
         if depth < MAX_NESTED_ASSIGNMENT_DEPTH && !value.starts_with("//") {
             let (core, lead_quote, trail_quote) =
-                codewhale_sanitize::redact::split_value_quotes(value);
+                coding_assistant_sanitize::redact::split_value_quotes(value);
             if core.contains('\\') {
                 let nested = redact_workflow_backslash_assignments(core, next, kinds, depth + 1);
                 if let Some(replaced) = nested.text {
@@ -843,7 +843,7 @@ fn redact_structured_token(
     }
     if changed {
         if let Some(masked) =
-            codewhale_sanitize::redact::mask_bare_secret_tokens(&out, SECRET_PLACEHOLDER)
+            coding_assistant_sanitize::redact::mask_bare_secret_tokens(&out, SECRET_PLACEHOLDER)
         {
             kinds.insert(REDACTION_SECRET.to_string());
             return Some(TokenOutcome {
@@ -898,7 +898,7 @@ fn redact_token(
         return TokenOutcome::keep_and_arm(CredentialArm::IfShaped);
     }
 
-    let secret = codewhale_sanitize::redact::mask_bare_secret_tokens(token, SECRET_PLACEHOLDER);
+    let secret = coding_assistant_sanitize::redact::mask_bare_secret_tokens(token, SECRET_PLACEHOLDER);
 
     if let Some(kind) = classify_path(token) {
         kinds.insert(kind.to_string());
@@ -951,8 +951,8 @@ fn is_canonical_auth_scheme(token: &str) -> bool {
 /// with digits. Ordinary words — however long — never qualify, which is what
 /// keeps `bearer of responsibility` out of the redactor.
 fn looks_like_credential_value(token: &str) -> bool {
-    let (value, _, _) = codewhale_sanitize::redact::split_value_quotes(unwrap_token(token));
-    if codewhale_sanitize::redact::contains_bare_secret_token(value) {
+    let (value, _, _) = coding_assistant_sanitize::redact::split_value_quotes(unwrap_token(token));
+    if coding_assistant_sanitize::redact::contains_bare_secret_token(value) {
         return true;
     }
     if value.chars().count() < CREDENTIAL_VALUE_MIN_LEN {
@@ -1534,7 +1534,7 @@ mod tests {
             (format!("'api_key' => {HEX}"), HEX.to_string()),
             (format!("password == {HEX}"), HEX.to_string()),
             ("password := Hunter2Xyzzy99".to_string(), "Hunter2Xyzzy99".to_string()),
-            (format!("run codewhale login --api-key {HEX} first"), HEX.to_string()),
+            (format!("run coding-assistant login --api-key {HEX} first"), HEX.to_string()),
             ("mysql -u root --password Hunter2Xyzzy99".to_string(), "Hunter2Xyzzy99".to_string()),
             (format!("deploy --token {HEX}"), HEX.to_string()),
             (format!("access_tokens={HEX}"), HEX.to_string()),
@@ -1670,8 +1670,8 @@ mod tests {
                 "set password := <redacted> now",
             ),
             (
-                format!("run codewhale login --api-key {HEX} first"),
-                "run codewhale login --api-key <redacted> first",
+                format!("run coding-assistant login --api-key {HEX} first"),
+                "run coding-assistant login --api-key <redacted> first",
             ),
             (format!("deploy --token {HEX}"), "deploy --token <redacted>"),
             (format!("SLACKTOKEN={HEX}"), "SLACKTOKEN=<redacted>"),

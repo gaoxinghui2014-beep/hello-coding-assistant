@@ -764,7 +764,7 @@ mod through_the_registry {
             DiscoveryConfig {
                 workspace: self.workspace.clone(),
                 user_plugins_dir: self.h.home.join("plugins"),
-                workspace_plugins_dir: self.workspace.join(".codewhale/plugins"),
+                workspace_plugins_dir: self.workspace.join(".coding-assistant/plugins"),
                 builtin_plugin_dirs: vec![root],
                 state_path: self.h.state_path.clone(),
             }
@@ -908,7 +908,7 @@ mod through_the_registry {
 }
 
 /// Not a regression test: a rehearsal of the real startup path against a COPY
-/// of a real home (`cp -Rp ~/.codewhale/{plugins,builtin-plugins} <copy>/`).
+/// of a real home (`cp -Rp ~/.coding-assistant/{plugins,builtin-plugins} <copy>/`).
 /// It discovers historical snapshots, prints what `/plugin doctor` would
 /// report, and with
 /// `CW_GC_REHEARSAL_APPLY=1` applies `--fix` to the copy and re-checks trust.
@@ -923,8 +923,8 @@ fn rehearsal_against_a_copy_of_a_real_home() {
     if let Some(origin) = std::env::var_os("CW_GC_REHEARSAL_ORIGIN") {
         remap_copied_ids(Path::new(&origin), &home);
     }
-    let _lock = codewhale_runtime::test_support::lock_test_env();
-    let _home = codewhale_runtime::test_support::EnvVarGuard::set("CODEWHALE_HOME", &home);
+    let _lock = coding_assistant_runtime::test_support::lock_test_env();
+    let _home = coding_assistant_runtime::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &home);
     let workspace = tempfile::tempdir().unwrap();
     let registry =
         PluginDiscoveryContext::capture_pre_dotenv().registry_for_workspace(workspace.path());

@@ -7,27 +7,27 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use codewhale_execpolicy::ApprovalMode;
-use codewhale_paths::{codewhale_home_override, user_home};
-use codewhale_plugins::activation::{PolicyScope, extension_host_policy_enabled};
-use codewhale_plugins::agent_plugin::resolve_manifest_path;
+use coding_assistant_execpolicy::ApprovalMode;
+use coding_assistant_paths::{coding_assistant_home_override, user_home};
+use coding_assistant_plugins::activation::{PolicyScope, extension_host_policy_enabled};
+use coding_assistant_plugins::agent_plugin::resolve_manifest_path;
 #[cfg(any(test, feature = "test-support"))]
-use codewhale_plugins::host_services::TestOffer;
-use codewhale_plugins::host_services::{
+use coding_assistant_plugins::host_services::TestOffer;
+use coding_assistant_plugins::host_services::{
     AgentApproval, AgentPosture, HostService, HostServiceLine, HostServiceReview, PersonVia,
     PluginApprover, PluginCohort, ReviewPeer, cohort_of, offered,
 };
-use codewhale_plugins::install::{
+use coding_assistant_plugins::install::{
     DEFAULT_MAX_SIZE_BYTES, PluginInstallSource, clean_dir_is_strictly_inside, dsh,
     has_regular_install_marker, installed_by_the_agent, path_is_within,
 };
-use codewhale_plugins::manifest::{PluginInventory, PluginManifest};
-use codewhale_plugins::registry::PluginRegistry;
-use codewhale_plugins::types::{LoadedPlugin, PluginScope};
-use codewhale_sanitize::redact::redact_model_bound_secrets;
-use codewhale_sanitize::sanitize::{is_bidi_control, sanitize_text, strip_ansi_into};
-use codewhale_skill_install::install::{INSTALLED_FROM_MARKER, InstallSource, InstalledFromMarker};
-use codewhale_util::path_identity::metadata_is_link_or_reparse;
+use coding_assistant_plugins::manifest::{PluginInventory, PluginManifest};
+use coding_assistant_plugins::registry::PluginRegistry;
+use coding_assistant_plugins::types::{LoadedPlugin, PluginScope};
+use coding_assistant_sanitize::redact::redact_model_bound_secrets;
+use coding_assistant_sanitize::sanitize::{is_bidi_control, sanitize_text, strip_ansi_into};
+use coding_assistant_skill_install::install::{INSTALLED_FROM_MARKER, InstallSource, InstalledFromMarker};
+use coding_assistant_util::path_identity::metadata_is_link_or_reparse;
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -729,7 +729,7 @@ fn parse_change_input(input: &Value) -> Result<ParsedChangeInput, ToolError> {
         },
         "set_version_exemption" => {
             return Err(ToolError::invalid_input(
-                "Codewhale does not exempt plugins from the host compatibility contract",
+                "Coding Assistant does not exempt plugins from the host compatibility contract",
             ));
         }
         other => {
@@ -1443,7 +1443,7 @@ fn spawn_blocking_policy_job(
             }
             if parsed.registry_ignored && warnings.len() < MAX_WARNING_ENTRIES {
                 warnings.push(
-                    "registry was ignored; Codewhale installs from the configured source"
+                    "registry was ignored; Coding Assistant installs from the configured source"
                         .to_string(),
                 );
             }
@@ -1934,7 +1934,7 @@ fn spawn_blocking_policy_job(
             {
                 return true;
             }
-            if let Ok(Some(home)) = codewhale_home_override()
+            if let Ok(Some(home)) = coding_assistant_home_override()
                 && equal_canon(home)
             {
                 return true;
@@ -1951,7 +1951,7 @@ fn spawn_blocking_policy_job(
                 return false;
             }
             let marker_path = bundle_root.join(INSTALLED_FROM_MARKER);
-            let Ok(file) = codewhale_util::bundle_file::open_bundle_file(&marker_path) else {
+            let Ok(file) = coding_assistant_util::bundle_file::open_bundle_file(&marker_path) else {
                 return false;
             };
             let mut body = String::new();
@@ -2091,7 +2091,7 @@ fn spawn_blocking_policy_job(
             if metadata_is_link_or_reparse(&meta) || !meta.is_file() {
                 return None;
             }
-            let file = codewhale_util::bundle_file::open_bundle_file(&pkg).ok()?;
+            let file = coding_assistant_util::bundle_file::open_bundle_file(&pkg).ok()?;
             let mut raw = String::new();
             file.take(1024 * 1024).read_to_string(&mut raw).ok()?;
             let json: Value = serde_json::from_str(&raw).ok()?;
@@ -2238,7 +2238,7 @@ pub(crate) fn is_macos_system_root_link(prefix: &Path) -> bool {
 
 /// Read the converted DSH source npm package name from `CONVERSION.json`, if present.
 pub(crate) fn read_dsh_source_package(root: &Path) -> Option<String> {
-    let file = codewhale_util::bundle_file::open_bundle_file(&root.join("CONVERSION.json")).ok()?;
+    let file = coding_assistant_util::bundle_file::open_bundle_file(&root.join("CONVERSION.json")).ok()?;
     let mut body = String::new();
     file.take(64 * 1024 + 1).read_to_string(&mut body).ok()?;
     if body.len() > 64 * 1024 {
@@ -2323,7 +2323,7 @@ pub(crate) fn parse_install_target_syntax(
             }
         }
         PluginInstallSource::Remote(remote) => {
-            if let codewhale_skill_install::install::InstallSource::DirectUrl(url) = remote
+            if let coding_assistant_skill_install::install::InstallSource::DirectUrl(url) = remote
                 && !url.starts_with("https://")
                 && !is_test_loopback_http_url(url)
             {

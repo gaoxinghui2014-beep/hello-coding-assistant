@@ -28,10 +28,10 @@ use super::{
     render_thinking_with_analysis, render_tool_header_with_summary,
 };
 use crate::tui::motion::MotionMode;
-use codewhale_engine::session_manager::{SessionManager, create_saved_session};
-use codewhale_engine::tools::plan::{PlanSnapshot, StepStatus};
-use codewhale_models::{ContentBlock, Message, Role};
-use codewhale_tui_kit::ui_text::{
+use coding_assistant_engine::session_manager::{SessionManager, create_saved_session};
+use coding_assistant_engine::tools::plan::{PlanSnapshot, StepStatus};
+use coding_assistant_models::{ContentBlock, Message, Role};
+use coding_assistant_tui_kit::ui_text::{
     line_to_plain, slice_visible_columns, text_display_width, text_visible_width,
 };
 use std::path::PathBuf;
@@ -43,7 +43,7 @@ fn extension_prompt_snapshots_and_withdrawal_show_the_complete_model_input() {
     let instructions = format!("{}\nLast instruction.", "x".repeat(12_000));
     for block in [Some(instructions.as_str()), None] {
         let message =
-            codewhale_engine::runtime_handoff::extension_prompt_contributions_runtime_message(
+            coding_assistant_engine::runtime_handoff::extension_prompt_contributions_runtime_message(
                 block,
             );
         let cells = super::history_cells_from_message(&message);
@@ -58,7 +58,7 @@ fn extension_prompt_snapshots_and_withdrawal_show_the_complete_model_input() {
             None => assert!(content.contains("withdrawn")),
         }
     }
-    let message = codewhale_engine::runtime_handoff::mcp_server_instructions_runtime_message(&[(
+    let message = coding_assistant_engine::runtime_handoff::mcp_server_instructions_runtime_message(&[(
         "guided".into(),
         "Search before fetching.".into(),
     )]);
@@ -136,15 +136,15 @@ fn calm_options() -> TranscriptRenderOptions {
 fn a_system_note_keeps_the_backslashes_in_a_windows_path() {
     // A note names paths. The markdown renderer honours CommonMark §2.4, where
     // a backslash before ASCII punctuation is an escape, so `\.` used to print
-    // as `.` and `C:\Users\asus\.codewhale` rendered as
-    // `C:\Users\asus.codewhale` — a directory that does not exist.
+    // as `.` and `C:\Users\asus\.coding-assistant` rendered as
+    // `C:\Users\asus.coding-assistant` — a directory that does not exist.
     // A width wide enough for the whole line: the point of the case is the
     // backslash, not the wrapper, and a narrower frame soft-wraps mid-path and
     // splits the string this asserts on.
     let cell = HistoryCell::System {
         content: concat!(
             "Setup provider/model state was not saved: failed to persist setup state to ",
-            r"C:\Users\asus\.codewhale\setup_state.json"
+            r"C:\Users\asus\.coding-assistant\setup_state.json"
         )
         .to_string(),
     };
@@ -155,10 +155,10 @@ fn a_system_note_keeps_the_backslashes_in_a_windows_path() {
         .map(|span| span.content.as_ref())
         .collect();
     assert!(
-        text.contains(r"C:\Users\asus\.codewhale\setup_state.json"),
+        text.contains(r"C:\Users\asus\.coding-assistant\setup_state.json"),
         "{text}"
     );
-    assert!(!text.contains("asus.codewhale"), "{text}");
+    assert!(!text.contains("asus.coding-assistant"), "{text}");
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn a_system_note_leaves_a_fenced_block_verbatim() {
     // A fence is already verbatim: doubling inside one would print the extra
     // backslash instead of protecting it.
     let cell = HistoryCell::System {
-        content: concat!("env:\n```\n", r"C:\Users\asus\.codewhale", "\n```").to_string(),
+        content: concat!("env:\n```\n", r"C:\Users\asus\.coding-assistant", "\n```").to_string(),
     };
     let text: String = cell
         .lines_with_copy_metadata(120, calm_options())
@@ -174,7 +174,7 @@ fn a_system_note_leaves_a_fenced_block_verbatim() {
         .flat_map(|line| line.line.spans.iter())
         .map(|span| span.content.as_ref())
         .collect();
-    assert!(text.contains(r"C:\Users\asus\.codewhale"), "{text}");
+    assert!(text.contains(r"C:\Users\asus\.coding-assistant"), "{text}");
     assert!(!text.contains(r"C:\\Users"), "{text}");
 }
 
@@ -186,7 +186,7 @@ fn a_system_note_leaves_inline_markup_and_table_rows_verbatim() {
     // brings into a note (MCP servers, extension prompts), and each renders a
     // Windows path correctly.
     for content in [
-        r"see `C:\Users\asus\.codewhale` for the file".to_string(),
+        r"see `C:\Users\asus\.coding-assistant` for the file".to_string(),
         r"**C:\Users\asus** is the home".to_string(),
         r"| C:\Users\asus | ok |".to_string(),
         r"~~C:\Users\asus~~".to_string(),
@@ -212,9 +212,9 @@ fn a_fence_of_four_backticks_is_not_closed_by_three() {
     // escaper has to agree, or it starts doubling inside a code sample.
     let content = concat!(
         "sample:\n````\n",
-        r"C:\Users\asus\.codewhale",
+        r"C:\Users\asus\.coding-assistant",
         "\n```\n",
-        r"C:\Users\asus\.codewhale",
+        r"C:\Users\asus\.coding-assistant",
         "\n````"
     );
     let cell = HistoryCell::System {
@@ -258,7 +258,7 @@ fn ordinary_cell_fold_preserves_body_metadata_and_full_exports() {
         },
         HistoryCell::Error {
             message: content.clone(),
-            severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+            severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
             code: None,
         },
         HistoryCell::Tool(ToolCell::Exec(tool)),
@@ -286,7 +286,7 @@ fn ordinary_cell_fold_preserves_body_metadata_and_full_exports() {
         }
         assert_eq!(
             body.last().unwrap().copy_separator_after,
-            codewhale_tui_kit::ui_text::CopyLineSeparator::Newline
+            coding_assistant_tui_kit::ui_text::CopyLineSeparator::Newline
         );
         let (plain, plain_action) =
             cell.lines_with_options_folded(80, options, Some(TranscriptFold::Collapsed));
@@ -325,7 +325,7 @@ fn ordinary_cell_fold_preserves_body_metadata_and_full_exports() {
 /// Replaces five separate tests that each checked one width or one mode.
 #[test]
 fn no_width_or_render_mode_leaks_a_spillover_storage_path() {
-    let secret = "/Users/private/.codewhale/sessions/session-a/artifacts/hash.txt";
+    let secret = "/Users/private/.coding-assistant/sessions/session-a/artifacts/hash.txt";
 
     for width in [18_u16, 40, 80, 120] {
         for mode in [RenderMode::Live, RenderMode::Transcript] {
@@ -335,7 +335,7 @@ fn no_width_or_render_mode_leaks_a_spillover_storage_path() {
             cell.spillover_path = Some(PathBuf::from(secret));
 
             let rendered = lines_text(&cell.lines_with_mode(width, true, mode));
-            for fragment in ["/Users", ".codewhale", "sessions/", "hash.txt"] {
+            for fragment in ["/Users", ".coding-assistant", "sessions/", "hash.txt"] {
                 assert!(
                     !rendered.contains(fragment),
                     "storage path fragment {fragment:?} leaked at width {width} in {mode:?}: \
@@ -349,13 +349,13 @@ fn no_width_or_render_mode_leaks_a_spillover_storage_path() {
         // in the transcript.
         let annotation = line_to_plain(&render_spillover_annotation(
             width,
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
         ));
         assert!(
             text_display_width(&annotation) <= usize::from(width),
             "affordance exceeds width {width}: {annotation:?}"
         );
-        for fragment in ["/Users", ".codewhale", "hash.txt"] {
+        for fragment in ["/Users", ".coding-assistant", "hash.txt"] {
             assert!(
                 !annotation.contains(fragment),
                 "affordance leaked {fragment:?}: {annotation:?}"
@@ -426,7 +426,7 @@ fn hidden_reasoning_never_renders_its_content_in_any_state() {
 #[test]
 fn live_cards_name_their_tool_without_echoing_control_only_arguments() {
     assert_eq!(
-        codewhale_app_server::exec_agent::summarize_tool_args(&serde_json::json!({
+        coding_assistant_app_server::exec_agent::summarize_tool_args(&serde_json::json!({
             "max_count": 15,
             "timeout_ms": 30_000
         })),
@@ -434,7 +434,7 @@ fn live_cards_name_their_tool_without_echoing_control_only_arguments() {
         "an argument set that is entirely control defaults summarizes to nothing"
     );
     assert_eq!(
-        codewhale_app_server::exec_agent::summarize_tool_args(&serde_json::json!({
+        coding_assistant_app_server::exec_agent::summarize_tool_args(&serde_json::json!({
             "max_count": 15,
             "branch": "main"
         }))
@@ -1326,7 +1326,7 @@ fn disabling_the_reasoning_highlight_leaves_no_span_with_a_background() {
         .any(|span| span.style.bg.is_some());
     assert_eq!(
         enabled_has_background,
-        codewhale_palette::reasoning_surface_tint(cached_color_depth()).is_some(),
+        coding_assistant_palette::reasoning_surface_tint(cached_color_depth()).is_some(),
         "the enabled highlight must follow the terminal color-depth contract"
     );
 }
@@ -1432,7 +1432,7 @@ fn reduced_and_still_motion_render_a_frame_that_does_not_move() {
 /// itself is off the crest — a busy wait, not a sleep.
 #[test]
 fn assistant_marker_pulses_when_streaming_and_motion_is_allowed() {
-    use codewhale_palette::{self as palette, pulse_brightness};
+    use coding_assistant_palette::{self as palette, pulse_brightness};
 
     let idle = assistant_label_style_for(false, false).fg;
     assert_eq!(
@@ -1525,7 +1525,7 @@ fn the_still_marker_rewrite_never_consumes_braille_tool_output() {
 /// Replaces two tests, each of which hard-coded one direction.
 #[test]
 fn a_card_verb_agrees_with_its_own_label_in_every_locale() {
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     for (label, expected_en, expected_zh, forbidden_en) in [
         (
@@ -1582,7 +1582,7 @@ fn a_card_verb_agrees_with_its_own_label_in_every_locale() {
 #[test]
 fn receipts_count_only_what_they_actually_counted() {
     use crate::tui::widgets::tool_card::ToolFamily;
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     for (locale, done, unit) in [(Locale::En, "done", "line"), (Locale::ZhHans, "完成", "行")] {
         let label = |family, status, output| {
@@ -1657,7 +1657,7 @@ fn receipts_count_only_what_they_actually_counted() {
 /// localized completion and never a fabricated line count or stream name.
 #[test]
 fn shell_headers_stay_truthful_through_the_output_formatters() {
-    use codewhale_localization::Locale;
+    use coding_assistant_localization::Locale;
 
     let cases = [
         (
@@ -1776,7 +1776,7 @@ fn agent_cards_stay_one_line_and_spawn_cards_yield_to_the_delegate_card() {
         120,
         true,
         RenderMode::Live,
-        codewhale_localization::Locale::ZhHans,
+        coding_assistant_localization::Locale::ZhHans,
     ));
     assert!(text.contains("失败"), "{text}");
     assert!(!text.contains("已检查"), "{text}");
@@ -1821,7 +1821,7 @@ fn an_unknown_tool_failure_shows_only_the_catalog_error() {
 /// transient retry cannot be mistaken for a hard failure sitting next to it.
 #[test]
 fn error_severity_ranks_stay_visually_distinguishable() {
-    use codewhale_error_taxonomy::ErrorSeverity;
+    use coding_assistant_error_taxonomy::ErrorSeverity;
 
     let rank = |severity| {
         let cell = HistoryCell::Error {
@@ -1875,9 +1875,9 @@ fn error_severity_ranks_stay_visually_distinguishable() {
 #[test]
 fn error_guidance_keeps_recovery_commands_on_their_own_line() {
     let cell = HistoryCell::Error {
-        message: "DeepSeek API key not found.\nSave it:\n  codewhale auth set --provider deepseek"
+        message: "DeepSeek API key not found.\nSave it:\n  coding-assistant auth set --provider deepseek"
             .to_string(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
         code: None,
     };
     for width in [80, 140] {
@@ -1890,7 +1890,7 @@ fn error_guidance_keeps_recovery_commands_on_their_own_line() {
                     .map(|span| span.content.as_ref())
                     .collect::<String>()
             })
-            .find(|line| line.contains("codewhale auth set --provider deepseek"))
+            .find(|line| line.contains("coding-assistant auth set --provider deepseek"))
             .expect("recovery command stays intact");
         assert!(!command_line.contains('\n'), "{command_line:?}");
         assert!(!command_line.contains("Save it:"), "{command_line:?}");
@@ -1905,10 +1905,10 @@ fn error_guidance_keeps_recovery_commands_on_their_own_line() {
 fn an_error_cell_advertises_the_pager_live_and_never_inside_it() {
     let recovery = "Refusing insecure base URL 'http://192.168.1.25:8000/v1'.\n\
 Loopback hosts (localhost, 127.0.0.1, [::1]) are auto-allowed.\n\
-Set CODEWHALE_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host.";
+Set CODING_ASSISTANT_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host.";
     let cell = HistoryCell::Error {
         message: recovery.to_string(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
         code: None,
     };
 
@@ -1919,7 +1919,7 @@ Set CODEWHALE_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host.";
     assert!(live_text.contains(&hint), "{live_text}");
     assert!(!transcript_text.contains(&hint), "{transcript_text}");
     assert!(
-        transcript_text.contains("CODEWHALE_ALLOW_INSECURE_HTTP=1"),
+        transcript_text.contains("CODING_ASSISTANT_ALLOW_INSECURE_HTTP=1"),
         "the actionable instruction must survive verbatim: {transcript_text}"
     );
     assert!(
@@ -1932,7 +1932,7 @@ Set CODEWHALE_ALLOW_INSECURE_HTTP=1 only for a trusted LAN host.";
 fn error_envelope_code_renders_muted_badge_without_duplication() {
     let cell = HistoryCell::Error {
         message: "SSE stream request did not receive response headers after 45s".to_string(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
         code: Some("llm_network_error".to_string()),
     };
 
@@ -1949,7 +1949,7 @@ fn error_envelope_code_renders_muted_badge_without_duplication() {
         .find(|span| span.content == "[llm_network_error]")
         .expect("muted error code badge");
     let label_span = &lines[0].spans[0];
-    assert_eq!(badge_span.style.fg, Some(codewhale_palette::TEXT_MUTED));
+    assert_eq!(badge_span.style.fg, Some(coding_assistant_palette::TEXT_MUTED));
     assert_ne!(badge_span.style.fg, label_span.style.fg);
     assert_eq!(
         crate::tui::history::text::history_cell_to_text(&cell, 80),
@@ -1969,7 +1969,7 @@ fn error_envelope_code_renders_muted_badge_without_duplication() {
 
     let already_tagged = HistoryCell::Error {
         message: "Provider failed [llm_rate_limited]: retry in 10s".to_string(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Warning,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Warning,
         code: Some("llm_rate_limited".to_string()),
     };
     let tagged_text = lines_text(&already_tagged.lines(100));
@@ -1985,7 +1985,7 @@ fn error_envelope_code_renders_muted_badge_without_duplication() {
 
     let substring_non_match = HistoryCell::Error {
         message: "Invalid statement from provider".to_string(),
-        severity: codewhale_error_taxonomy::ErrorSeverity::Error,
+        severity: coding_assistant_error_taxonomy::ErrorSeverity::Error,
         code: Some("state".to_string()),
     };
     assert!(
@@ -2158,13 +2158,13 @@ fn workflow_rows_say_why_without_raw_action_or_mid_word_cuts() {
     let failed = serde_json::json!({
         "run_id": "workflow_6409ebe6",
         "status": "failed",
-        "workflow_goal": "Read-only release-readiness audit for Codewhale v0.10.1. Determine blockers.",
+        "workflow_goal": "Read-only release-readiness audit for Coding Assistant v0.10.1. Determine blockers.",
         "started_at_ms": 1_000,
         "completed_at_ms": 1_355,
         "error": "no task produced a result: all 2 task(s) failed and 1 fan-out(s) lost every slot (no work survived them); the recorded result reflects no completed work",
         "transcript_line": "finished",
         "events": [
-            {"type": "run_started", "at_ms": 1_000, "workflow_goal": "Read-only release-readiness audit for Codewhale v0.10.1. Determine blockers."},
+            {"type": "run_started", "at_ms": 1_000, "workflow_goal": "Read-only release-readiness audit for Coding Assistant v0.10.1. Determine blockers."},
             {"type": "task_started", "at_ms": 1_080, "task_id": "a", "workflow_task_label": "engine-readiness"},
             {"type": "task_started", "at_ms": 1_117, "task_id": "b", "workflow_task_label": "desktop-readiness"},
             {"type": "task_completed", "at_ms": 1_329, "task_id": "a", "status": "failed", "reason": reason},
@@ -2293,7 +2293,7 @@ fn a_checklist_update_shows_only_the_item_that_changed() {
         },
         80,
         true,
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     assert!(lines.len() >= 3, "header, change, summary: {}", lines.len());
 
@@ -2334,7 +2334,7 @@ fn a_checklist_update_shows_only_the_item_that_changed() {
         },
         80,
         true,
-        codewhale_localization::Locale::En,
+        coding_assistant_localization::Locale::En,
     );
     let change = line_text(&lines[1]);
     assert!(change.contains("#99") && change.contains("(missing title)"));
@@ -2359,7 +2359,7 @@ fn a_plan_card_surfaces_every_populated_artifact_section() {
             risks_and_unknowns: Some("Metadata-only plans can disappear".to_string()),
             handoff_packet: Some("Next agent should inspect relay output".to_string()),
             replan_if: vec!["Renderer omits plan card sections".to_string()],
-            items: vec![codewhale_engine::tools::plan::PlanItemArg {
+            items: vec![coding_assistant_engine::tools::plan::PlanItemArg {
                 step: "Render artifact sections".to_string(),
                 status: StepStatus::InProgress,
             }],
@@ -2434,7 +2434,7 @@ fn an_activity_group_renders_as_a_single_metadata_line() {
         120,
         true,
         RenderMode::Live,
-        codewhale_localization::Locale::ZhHans,
+        coding_assistant_localization::Locale::ZhHans,
     );
     assert!(lines_text(&localized).contains("更新了元数据"));
     assert!(!lines_text(&localized).contains("Updated metadata"));
@@ -2645,7 +2645,7 @@ fn replay_update_plan_uses_tool_result_status() {
 
 #[test]
 fn exploring_cell_compact_status_prefix_uses_locale() {
-    let locale = codewhale_localization::Locale::ZhHans;
+    let locale = coding_assistant_localization::Locale::ZhHans;
     let long_label = "crates/tui/src/tui/history/very_long_exploring_entry_label_path.rs";
     for (status, english) in [
         (ToolStatus::Running, "live"),
@@ -2906,7 +2906,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
                     ..Default::default()
                 }
             ),
-            codewhale_localization::Locale::En
+            coding_assistant_localization::Locale::En
         ),
         "Explored 4 files, 1 search: read file, list dir"
     );
@@ -2921,7 +2921,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
                     ..Default::default()
                 }
             ),
-            codewhale_localization::Locale::En
+            coding_assistant_localization::Locale::En
         ),
         "Explored 2 files: read file, ran 2 commands: run tests, validate data",
         "each clause lists only its own families"
@@ -2936,7 +2936,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
                     ..Default::default()
                 }
             ),
-            codewhale_localization::Locale::En
+            coding_assistant_localization::Locale::En
         ),
         "Updated metadata",
         "a run of tools with no user-facing family falls back to a plain note"
@@ -2954,7 +2954,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
     );
     assert_eq!(commands[0].activity.commands, 3);
     assert_eq!(
-        super::tool_run_summary(&commands[0], codewhale_localization::Locale::En),
+        super::tool_run_summary(&commands[0], coding_assistant_localization::Locale::En),
         "Ran 3 commands: run tests, run verifiers, validate data"
     );
 
@@ -2968,7 +2968,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
     );
     assert_eq!(git[0].activity.files, 3);
     assert_eq!(
-        super::tool_run_summary(&git[0], codewhale_localization::Locale::En),
+        super::tool_run_summary(&git[0], coding_assistant_localization::Locale::En),
         "Explored 3 files: git log, git show, git blame"
     );
     let sample = run(
@@ -2980,11 +2980,11 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
         },
     );
     for (locale, expected) in [
-        (codewhale_localization::Locale::ZhHans, "浏览了2个文件"),
-        (codewhale_localization::Locale::ZhHant, "瀏覽了2個檔案"),
-        (codewhale_localization::Locale::Ja, "2ファイル"),
-        (codewhale_localization::Locale::Ru, "Просмотрено: файлы — 2"),
-        (codewhale_localization::Locale::Uk, "Переглянуто: файли — 2"),
+        (coding_assistant_localization::Locale::ZhHans, "浏览了2个文件"),
+        (coding_assistant_localization::Locale::ZhHant, "瀏覽了2個檔案"),
+        (coding_assistant_localization::Locale::Ja, "2ファイル"),
+        (coding_assistant_localization::Locale::Ru, "Просмотрено: файлы — 2"),
+        (coding_assistant_localization::Locale::Uk, "Переглянуто: файли — 2"),
     ] {
         let text = super::tool_run_summary(&sample, locale);
         assert!(text.contains(expected), "{locale:?}: {text}");
@@ -2992,7 +2992,7 @@ fn a_collapsed_run_summary_names_what_actually_happened() {
         assert!(text.contains("read file"), "{text}");
     }
     assert_eq!(
-        super::tool_run_summary(&sample, codewhale_localization::Locale::ZhHans),
+        super::tool_run_summary(&sample, coding_assistant_localization::Locale::ZhHans),
         "浏览了2个文件、1次搜索：read file、search"
     );
 }
@@ -3065,7 +3065,7 @@ fn the_card_helpers_accept_their_documented_forms_and_decline_the_rest() {
             ToolStatus::Running,
             Some(started),
             true,
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
         ));
         let column = header
             .find("READINESS.md")
@@ -3077,7 +3077,7 @@ fn the_card_helpers_accept_their_documented_forms_and_decline_the_rest() {
     for secs in [5u64, 65] {
         let (column, header) = summary_column(secs);
         assert_eq!(column, still, "summary moved at {secs}s: {header:?}");
-        let elapsed = codewhale_command_contract::elapsed::format_elapsed_secs(secs);
+        let elapsed = coding_assistant_command_contract::elapsed::format_elapsed_secs(secs);
         assert!(header.trim_end().ends_with(&elapsed), "{header:?}");
     }
 
@@ -3158,7 +3158,7 @@ fn a_settled_verify_glyph_does_not_read_as_a_settled_read() {
             80,
             /*low_motion*/ true,
             RenderMode::Live,
-            codewhale_localization::Locale::En,
+            coding_assistant_localization::Locale::En,
         )[0]
         // Rail, shared status mark, then the tool-family identity glyph.
         .spans[2]
@@ -3683,8 +3683,8 @@ fn file_uri_round_trips_spaces_and_special_chars() {
 #[test]
 fn workspace_trust_warning_renders_no_transcript_cell() {
     for warning in [Some("untrusted project skills were skipped"), None] {
-        let message = codewhale_engine::runtime_handoff::workspace_trust_runtime_message(warning);
-        assert!(codewhale_engine::runtime_handoff::is_internal_runtime_handoff(&message));
+        let message = coding_assistant_engine::runtime_handoff::workspace_trust_runtime_message(warning);
+        assert!(coding_assistant_engine::runtime_handoff::is_internal_runtime_handoff(&message));
         assert!(
             super::history_cells_from_message(&message).is_empty(),
             "{warning:?}"
@@ -3750,8 +3750,8 @@ fn calm1_failed_tool_preview_matrix_preserves_full_details_and_mcp_identity() {
 #[test]
 fn calm1_settled_reasoning_is_one_localized_row_and_stays_expandable() {
     for (locale, expected) in [
-        (codewhale_localization::Locale::En, "Thought for 12s"),
-        (codewhale_localization::Locale::ZhHans, "思考用时 12s"),
+        (coding_assistant_localization::Locale::En, "Thought for 12s"),
+        (coding_assistant_localization::Locale::ZhHans, "思考用时 12s"),
     ] {
         let cell = HistoryCell::Thinking {
             content: "private reasoning body\nlast step".into(),
@@ -4042,12 +4042,12 @@ fn queued_tool_cells_use_neutral_dim_non_animated_state_and_support_approval_hol
     let rendered = lines_text(&queued_generic.lines(80));
     assert!(rendered.contains("queued"), "{rendered}");
     assert!(
-        rendered.contains(codewhale_tui_kit::glyphs::NEUTRAL),
+        rendered.contains(coding_assistant_tui_kit::glyphs::NEUTRAL),
         "{rendered}"
     );
     assert_eq!(
         super::tool_rail_color(ToolStatus::Queued),
-        codewhale_palette::TEXT_DIM
+        coding_assistant_palette::TEXT_DIM
     );
 
     let mut held_exec = ExecCell {
@@ -4433,9 +4433,9 @@ fn a_resumed_answer_that_no_longer_parses_leaves_only_the_call() {
     };
     assert_eq!(
         content.as_str(),
-        codewhale_localization::tr(
-            codewhale_localization::Locale::En,
-            codewhale_localization::MessageId::UserInputAnswerUnrebuildable,
+        coding_assistant_localization::tr(
+            coding_assistant_localization::Locale::En,
+            coding_assistant_localization::MessageId::UserInputAnswerUnrebuildable,
         )
         .as_ref(),
         "the missing message is named rather than skipped silently"
@@ -4519,7 +4519,7 @@ fn recorded_input_transcript(name: &str, content: String) -> [Message; 2] {
     };
     *execution_id = Some("host-id".into());
     *spelling = name.into();
-    let record = codewhale_protocol::ToolExecutionRecord {
+    let record = coding_assistant_protocol::ToolExecutionRecord {
         hook_input: None,
 resolved_name: Some("request_user_input".into()),
         native_user_input: true,
@@ -4800,9 +4800,9 @@ fn a_resumed_answer_without_a_readable_request_is_not_replayed() {
     };
     assert_eq!(
         content.as_str(),
-        codewhale_localization::tr(
-            codewhale_localization::Locale::En,
-            codewhale_localization::MessageId::UserInputAnswerUnrebuildable,
+        coding_assistant_localization::tr(
+            coding_assistant_localization::Locale::En,
+            coding_assistant_localization::MessageId::UserInputAnswerUnrebuildable,
         )
         .as_ref(),
         "the missing message is named rather than skipped silently"

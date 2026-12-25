@@ -10,12 +10,12 @@ pub(in crate::commands) struct CompactCmd;
 // no host context bundle (the baseline `App` parameter is unused).
 // ---------------------------------------------------------------------------
 
-use codewhale_command_contract::handler::CommandHandler;
-use codewhale_command_contract::metadata::{
+use coding_assistant_command_contract::handler::CommandHandler;
+use coding_assistant_command_contract::metadata::{
     CommandInfo as ContractInfo, RegisterCommand as ContractRegisterCommand,
 };
 
-use codewhale_command_contract::outcome::SessionAction;
+use coding_assistant_command_contract::outcome::SessionAction;
 
 pub(in crate::commands) const CONTRACT_INFO: ContractInfo = ContractInfo {
     name: "compact",
@@ -50,7 +50,7 @@ pub(in crate::commands) fn compact_pure(arg: Option<&str>) -> CommandResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_command_contract::outcome::SessionAction;
+    use coding_assistant_command_contract::outcome::SessionAction;
 
     #[test]
     fn pure_compact_matches_baseline_receipts() {

@@ -167,7 +167,7 @@ fn closest<'a>(
         .into_iter()
         .filter_map(|(spelling, canonical)| {
             let spelling = spelling.to_ascii_lowercase();
-            let distance = codewhale_config::suggest::edit_distance(&wanted, &spelling);
+            let distance = coding_assistant_config::suggest::edit_distance(&wanted, &spelling);
             let related = distance <= 2
                 || (wanted.len() >= 3 && spelling.contains(&wanted))
                 || (spelling.len() >= 3 && wanted.contains(&spelling));
@@ -236,17 +236,17 @@ fn expect_string(path: &str, value: &Value) -> Result<(), ToolError> {
     if value.is_null() || value.is_string() {
         Ok(())
     } else {
-        Err(codewhale_tools::type_mismatch(path, value, "a string"))
+        Err(coding_assistant_tools::type_mismatch(path, value, "a string"))
     }
 }
 
 fn expect_string_list(path: &str, value: &Value) -> Result<(), ToolError> {
     let items = value
         .as_array()
-        .ok_or_else(|| codewhale_tools::type_mismatch(path, value, "an array of strings"))?;
+        .ok_or_else(|| coding_assistant_tools::type_mismatch(path, value, "an array of strings"))?;
     for item in items {
         if !item.is_string() {
-            return Err(codewhale_tools::type_mismatch(
+            return Err(coding_assistant_tools::type_mismatch(
                 &format!("{path}[]"),
                 item,
                 "a string",
@@ -259,7 +259,7 @@ fn expect_string_list(path: &str, value: &Value) -> Result<(), ToolError> {
 fn validate_plan(object: &Map<String, Value>) -> Result<(), ToolError> {
     if let Some(goal) = present(object, "goal") {
         let goal = goal.as_object().ok_or_else(|| {
-            codewhale_tools::type_mismatch("goal", goal, "an object {title, line}")
+            coding_assistant_tools::type_mismatch("goal", goal, "an object {title, line}")
         })?;
         for (key, value) in goal {
             if !GOAL_FIELDS.contains(&key.as_str()) {
@@ -293,11 +293,11 @@ fn validate_plan(object: &Map<String, Value>) -> Result<(), ToolError> {
             continue;
         };
         let tasks = tasks.as_object().ok_or_else(|| {
-            codewhale_tools::type_mismatch(key, tasks, "an object mapping worker name to task")
+            coding_assistant_tools::type_mismatch(key, tasks, "an object mapping worker name to task")
         })?;
         for (worker, task) in tasks {
             if !task.is_string() {
-                return Err(codewhale_tools::type_mismatch(
+                return Err(coding_assistant_tools::type_mismatch(
                     &format!("{key}.{worker}"),
                     task,
                     "a string",
@@ -307,12 +307,12 @@ fn validate_plan(object: &Map<String, Value>) -> Result<(), ToolError> {
     }
     if let Some(threads) = present(object, "threads") {
         let threads = threads.as_array().ok_or_else(|| {
-            codewhale_tools::type_mismatch("threads", threads, "an array of thread objects")
+            coding_assistant_tools::type_mismatch("threads", threads, "an array of thread objects")
         })?;
         for (index, thread) in threads.iter().enumerate() {
             let path = format!("threads[{index}]");
             let thread = thread.as_object().ok_or_else(|| {
-                codewhale_tools::type_mismatch(&path, thread, "an object {id, title, goal, tasks}")
+                coding_assistant_tools::type_mismatch(&path, thread, "an object {id, title, goal, tasks}")
             })?;
             for (key, value) in thread {
                 match key.as_str() {
@@ -353,9 +353,9 @@ fn validate_plan(object: &Map<String, Value>) -> Result<(), ToolError> {
 fn validate_timeout(object: &Map<String, Value>, keys: &[&str]) -> Result<(), ToolError> {
     for key in keys {
         if let Some(value) = present(object, key)
-            && codewhale_tools::json_nonnegative_integer(value).is_none()
+            && coding_assistant_tools::json_nonnegative_integer(value).is_none()
         {
-            return Err(codewhale_tools::type_mismatch(
+            return Err(coding_assistant_tools::type_mismatch(
                 key,
                 value,
                 "a whole number of seconds",

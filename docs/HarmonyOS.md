@@ -2,7 +2,7 @@
 
 > 阅读简体中文版：[zh_hans/HarmonyOS.md](zh_hans/HarmonyOS.md)。
 
-Codewhale runs on HarmonyOS PC two ways: the Linux ARM64 build inside the Linux
+Coding Assistant runs on HarmonyOS PC two ways: the Linux ARM64 build inside the Linux
 subsystem (融合开发引擎), or a native ARM64 build for OpenHarmony's own userspace.
 Native HarmonyOS remains a Tier 2 cross-build target. The SDK check does not
 establish device-level TUI, editor or model-turn qualification.
@@ -12,23 +12,23 @@ establish device-level TUI, editor or model-turn qualification.
 | Target | How to run it | Distribution |
 | --- | --- | --- |
 | HarmonyOS PC, Linux subsystem (openEuler) | The ordinary Linux ARM64 build — it is a Linux virtual machine | GitHub release binaries; `install.sh`; npm secondary |
-| Native HarmonyOS and OpenHarmony | `aarch64-unknown-linux-ohos`, signed before it will execute | `codewhale-ohos-arm64.tar.gz` when a release lists it; otherwise build and sign from source |
+| Native HarmonyOS and OpenHarmony | `aarch64-unknown-linux-ohos`, signed before it will execute | `coding-assistant-ohos-arm64.tar.gz` when a release lists it; otherwise build and sign from source |
 
 Native HarmonyOS is not a Linux distribution: its userspace uses OpenHarmony's
 musl-based C library and system APIs, so the Linux build does not run there.
 Pick the subsystem if you want the shortest path; pick the native build when you
-want no virtual machine between Codewhale and the device.
+want no virtual machine between Coding Assistant and the device.
 
 ## Inside The Linux Subsystem
 
 Open a terminal in the subsystem and use the official installer:
 
 ```bash
-curl -fsSL https://codewhale.net/install.sh | sh
-"$HOME/.local/bin/codewhale" --version
+curl -fsSL https://coding-assistant.net/install.sh | sh
+"$HOME/.local/bin/coding-assistant" --version
 ```
 
-`codewhale update` upgrades it. For an occupied directory or a package-managed
+`coding-assistant update` upgrades it. For an occupied directory or a package-managed
 install, see [the fresh-directory migration](INSTALL.md#migrating-from-npm-cargo-or-another-installation).
 
 Huawei's [support page](https://consumer.huawei.com/cn/support/content/zh-cn16091898/)
@@ -61,8 +61,8 @@ Linux or macOS:
 export OHOS_NATIVE_SDK=/path/to/openharmony/native
 . ./scripts/ohos/ohos-env.sh
 rustup target add aarch64-unknown-linux-ohos
-export CODEWHALE_BUILD_SHA="$(git rev-parse HEAD)"
-cargo build --locked --release --target aarch64-unknown-linux-ohos -p codewhale-cli
+export CODING_ASSISTANT_BUILD_SHA="$(git rev-parse HEAD)"
+cargo build --locked --release --target aarch64-unknown-linux-ohos -p coding-assistant-cli
 ```
 
 Windows PowerShell:
@@ -71,8 +71,8 @@ Windows PowerShell:
 $env:OHOS_NATIVE_SDK="<path-to-openharmony-native-sdk>"
 . .\scripts\ohos\ohos-env.ps1
 rustup target add aarch64-unknown-linux-ohos
-$env:CODEWHALE_BUILD_SHA = (git rev-parse HEAD).Trim()
-cargo build --locked --release --target aarch64-unknown-linux-ohos -p codewhale-cli
+$env:CODING_ASSISTANT_BUILD_SHA = (git rev-parse HEAD).Trim()
+cargo build --locked --release --target aarch64-unknown-linux-ohos -p coding-assistant-cli
 ```
 
 `ohos-env.sh` / `ohos-env.ps1` export the target's linker, `CC`/`CXX`/`AR`,
@@ -81,7 +81,7 @@ nothing machine-specific is checked in. On Windows the final link goes through
 `scripts/ohos/ohos-clang.cmd`, which keeps `-target aarch64-linux-ohos`, the
 sysroot and `-D__MUSL__` even when the SDK path contains spaces.
 
-The executable is `target/aarch64-unknown-linux-ohos/release/codewhale` (no
+The executable is `target/aarch64-unknown-linux-ohos/release/coding-assistant` (no
 `.exe`, including when built on Windows); `--profile dist`, which the release
 workflow uses, writes to `target/aarch64-unknown-linux-ohos/dist/` instead. A cold
 release build takes about eight minutes on an Apple silicon laptop. Build from a
@@ -89,11 +89,11 @@ clean checkout when you care about the commit stamp — an incremental rebuild w
 not re-stamp a binary that did not need rebuilding. Check the output:
 
 ```bash
-file target/aarch64-unknown-linux-ohos/release/codewhale
+file target/aarch64-unknown-linux-ohos/release/coding-assistant
 # ELF 64-bit LSB pie executable, ARM aarch64, … dynamically linked, stripped
 
 "$OHOS_NATIVE_SDK/llvm/bin/llvm-readelf" -d \
-  target/aarch64-unknown-linux-ohos/release/codewhale | grep NEEDED
+  target/aarch64-unknown-linux-ohos/release/coding-assistant | grep NEEDED
 # libtime_service_ndk.so and libc.so — the system libraries the device provides
 ```
 
@@ -111,17 +111,17 @@ One command builds, strips a copy, self-signs and verifies:
 scripts/ohos/ohos-sign-binary.sh
 ```
 
-It leaves `target/aarch64-unknown-linux-ohos/release/codewhale-signed` (`--out
+It leaves `target/aarch64-unknown-linux-ohos/release/coding-assistant-signed` (`--out
 PATH` to move it) and fails rather than hand back a file that did not sign. By
 hand:
 
 ```bash
 tools="$(dirname "$OHOS_NATIVE_SDK")/toolchains/lib"
 java -jar "$tools/binary-sign-tool.jar" sign -selfSign 1 \
-  -inFile target/aarch64-unknown-linux-ohos/release/codewhale \
-  -outFile target/aarch64-unknown-linux-ohos/release/codewhale
+  -inFile target/aarch64-unknown-linux-ohos/release/coding-assistant \
+  -outFile target/aarch64-unknown-linux-ohos/release/coding-assistant
 java -jar "$tools/binary-sign-tool.jar" display-sign \
-  -inFile target/aarch64-unknown-linux-ohos/release/codewhale   # … self-sign
+  -inFile target/aarch64-unknown-linux-ohos/release/coding-assistant   # … self-sign
 ```
 
 The C++ build of the same tool (`<sdk>/toolchains/lib/binary-sign-tool`, no Java
@@ -135,7 +135,7 @@ A self-signature is enough locally: it is not bound to a device and runs on any
 HarmonyOS PC, but it grants no permissions. Do not sign with the certificate
 DevEco Studio generates for app signing — those binaries are refused at run time
 with `Operation not permitted` (errno 129). AppGallery Connect issues debugging
-certificates if you need permissions; Codewhale needs none, and no JIT.
+certificates if you need permissions; Coding Assistant needs none, and no JIT.
 
 Copy the signed file to the device and give it its exec bits before running it.
 `hdc file send` lands files at `0660` and the user directory ignores `chmod`, so
@@ -149,20 +149,20 @@ Run it from an application's terminal — the system terminal app (HiShell, bund
 `/data/local/tmp`. The first launch asks for permission once.
 
 ```bash
-"$HOME/codewhale" --version
-# codewhale 0.10.2 (859dc2ac7ac0)
+"$HOME/coding-assistant" --version
+# coding-assistant 0.10.2 (859dc2ac7ac0)
 ```
 
 ## The VS Code Extension In CodeArts
 
-The [CodeWhale VS Code extension](https://github.com/HengQuWorld/CodeWhale-VSCode)
+The [Coding Assistant VS Code extension](https://github.com/HengQuWorld/CodingAssistant-VSCode)
 uses an HTTP webview to talk to the engine. The steps below describe the
 CodeArts Agent integration route; an exact-build device run is still required
 to qualify the editor workflow.
 
 1. Put the signed engine on the `PATH` CodeArts gives its integrated terminal, or
    point `brotherwhale.enginePath` at the file.
-2. In the extension panel, open the Open VSX page and install "CodeWhale"
+2. In the extension panel, open the Open VSX page and install "Coding Assistant"
    (publisher `hengquworld`). That is the registry CodeArts reads, so no VSIX has
    to be side-loaded.
 3. Open a workspace folder and start a conversation. The extension starts the
@@ -184,38 +184,38 @@ workflows marked unverified below.
 | Local sandbox | Absent: commands run best-effort, and the engine says so |
 | Persistent PTY tools (`terminal_*`) | Not registered on this target |
 | Clipboard | OSC 52 (tmux `load-buffer -w`); text only, no image paste |
-| `codewhale update` | Compiled out; move a new signed binary into place instead |
+| `coding-assistant update` | Compiled out; move a new signed binary into place instead |
 | Anything needing `git` | Only if you provide `git`; snapshots and `/undo` report why |
 
 A native HarmonyOS terminal is not a Linux shell: no `/bin/bash`, no package
-manager. Codewhale reports a missing capability rather than substituting one.
+manager. Coding Assistant reports a missing capability rather than substituting one.
 
 ## The User Directory
 
 `/storage/Users/currentUser` is hmdfs, a distributed filesystem that reports the
 logged-in user as the owner of every object and applies its own modes (`0660` for
-files, `2771` for directories) instead of the requested ones. Codewhale keeps its
+files, `2771` for directories) instead of the requested ones. Coding Assistant keeps its
 state and keys there like anywhere else, and the store logs one warning naming the
 mode it saw: the mount's own access control is what protects those files.
 
 Where you have a choice:
 
 - **Strict permission checks** need a filesystem that stores owner and mode.
-  Point `CODEWHALE_HOME` at the app sandbox to get them, keeping the path short:
-  the daemon socket is `<CODEWHALE_HOME>/run/daemon.sock` and the kernel rejects
+  Point `CODING_ASSISTANT_HOME` at the app sandbox to get them, keeping the path short:
+  the daemon socket is `<CODING_ASSISTANT_HOME>/run/daemon.sock` and the kernel rejects
   paths longer than 107 bytes.
 
   ```sh
-  CODEWHALE_HOME=/data/storage/el2/base/files/cw codewhale serve --http
+  CODING_ASSISTANT_HOME=/data/storage/el2/base/files/cw coding-assistant serve --http
   ```
 
-  `CODEWHALE_HOME` moves the whole state root, config and sessions included.
+  `CODING_ASSISTANT_HOME` moves the whole state root, config and sessions included.
 - **Keys** can also come from the provider's environment variable, which is
   plaintext in the shell profile:
 
   ```bash
   export DEEPSEEK_API_KEY=sk-…
-  codewhale
+  coding-assistant
   ```
 
 - **One driver per workspace.** An engine holds a lease per working tree, so a
@@ -247,7 +247,7 @@ against a real directory — it writes a key, reads it back through
   SDK and fails if a crate the target cannot carry — `portable-pty`, `nix`,
   `starlark`, `arboard`, `keyring` — re-enters the graph. The SDK check in
   `.github/workflows/ohos.yml` is the real build.
-- **Identifying a build.** The commands above supply `CODEWHALE_BUILD_SHA`,
+- **Identifying a build.** The commands above supply `CODING_ASSISTANT_BUILD_SHA`,
   which embeds the first 12 characters in `--version`. An unstamped local build
   reports `(dev)`; checking out `main` alone does not stamp it. A local rebuild
   does not replace an installed binary.

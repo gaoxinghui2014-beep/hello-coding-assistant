@@ -104,7 +104,7 @@ fn subagent_lifecycle_audit_persists_across_session_switch_and_exec() {
     let exec_agent = read("crates/app-server/src/exec_agent.rs");
     assert!(
         exec_agent
-            .contains("codewhale_engine::tools::subagent::log_subagent_lifecycle_audit(&event);"),
+            .contains("coding_assistant_engine::tools::subagent::log_subagent_lifecycle_audit(&event);"),
         "headless exec must persist sub-agent lifecycle audit events through the shared logger (#6315)"
     );
     let subagent = read("crates/engine/src/tools/subagent/mod.rs");

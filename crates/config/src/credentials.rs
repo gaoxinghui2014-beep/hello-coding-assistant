@@ -17,7 +17,7 @@ use crate::{ConfigStore, Secrets};
 /// Credentials and their metadata are user-global — a key saved while
 /// working in one repo must be visible from every other repo, and the secret
 /// store already is. When the ambient config path is a workspace-scoped
-/// document (`<repo>/.codewhale/config.toml`), credential writes must not
+/// document (`<repo>/.coding-assistant/config.toml`), credential writes must not
 /// bind the provider or write auth markers there: the binding would be
 /// invisible from every other repo and would invite plaintext keys into a
 /// committable repo file. Returns a store loaded on the user-global document
@@ -66,17 +66,17 @@ pub fn prepare_provider_api_key_metadata(store: &mut ConfigStore, provider: Prov
     }
 }
 
-/// ChatGPT plan access uses Codewhale's issued OAuth registration. A saved
+/// ChatGPT plan access uses Coding Assistant's issued OAuth registration. A saved
 /// API key would belong to a different billing route.
-pub const OPENAI_CODEX_API_KEY_REFUSAL: &str = "Sign in with ChatGPT via `codewhale auth chatgpt` to use your plan allowance with Codewhale-owned credentials. Use the openai provider for a separately billed API key. Codewhale does not store an API key for this provider.";
+pub const OPENAI_CODEX_API_KEY_REFUSAL: &str = "Sign in with ChatGPT via `coding-assistant auth chatgpt` to use your plan allowance with CodingAssistant-owned credentials. Use the openai provider for a separately billed API key. Coding Assistant does not store an API key for this provider.";
 
-pub const CLAUDE_SIGN_IN_REMOVED: &str = "Claude subscription sign-in was removed in Codewhale 0.10.3: it used Claude Code's sign-in, which Anthropic doesn't allow other apps to use. Use an Anthropic API key instead: run `codewhale auth set --provider anthropic`, or set ANTHROPIC_API_KEY and remove `auth_mode = \"oauth\"` from `[providers.anthropic]`.";
+pub const CLAUDE_SIGN_IN_REMOVED: &str = "Claude subscription sign-in was removed in Coding Assistant 0.10.3: it used Claude Code's sign-in, which Anthropic doesn't allow other apps to use. Use an Anthropic API key instead: run `coding-assistant auth set --provider anthropic`, or set ANTHROPIC_API_KEY and remove `auth_mode = \"oauth\"` from `[providers.anthropic]`.";
 
 pub const CLAUDE_ORG_AUTH_MODE: &str = "claude-org";
 
 pub const CLAUDE_ORG_KEY_SOURCE: &str = "Claude organization link";
 
-pub const CLAUDE_ORG_LINK_COMMAND: &str = "codewhale account claude-org link";
+pub const CLAUDE_ORG_LINK_COMMAND: &str = "coding-assistant account claude-org link";
 
 #[must_use]
 pub fn auth_mode_is_claude_org(auth_mode: Option<&str>) -> bool {
@@ -99,7 +99,7 @@ pub fn set_provider_api_key(
         OPENAI_CODEX_API_KEY_REFUSAL
     );
     // #6528: strip pasted invisible characters and whitespace in one place.
-    let api_key = codewhale_secrets::normalize_api_key(api_key);
+    let api_key = coding_assistant_secrets::normalize_api_key(api_key);
     anyhow::ensure!(!api_key.is_empty(), "Refusing to save an empty API key.");
     let api_key = api_key.as_str();
     if provider == ProviderKind::Xai {
@@ -132,7 +132,7 @@ fn set_provider_api_key_unlocked(
             Err(err) => {
                 store.config = original_config;
                 return Err(anyhow::anyhow!(
-                    "Secret storage write failed for {slot}: {err}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Codewhale did not change that file.",
+                    "Secret storage write failed for {slot}: {err}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Coding Assistant did not change that file.",
                     crate::quote_os_path(store.path())
                 ));
             }
@@ -140,7 +140,7 @@ fn set_provider_api_key_unlocked(
         Err(error) => {
             store.config = original_config;
             return Err(anyhow::anyhow!(
-                "Secret storage snapshot failed for {slot}: {error}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Codewhale did not change that file.",
+                "Secret storage snapshot failed for {slot}: {error}. Refusing to write the API key in plaintext to {}. Fix the configured secret backend and retry; Coding Assistant did not change that file.",
                 crate::quote_os_path(store.path())
             ));
         }
@@ -196,7 +196,7 @@ impl ClearOutcome {
 
 /// Remove a provider credential from config and the durable secret store.
 ///
-/// Shared by `codewhale auth clear` and the runtime API's credential route so
+/// Shared by `coding-assistant auth clear` and the runtime API's credential route so
 /// both get the same ordering and the same rollback: the config document is
 /// snapshotted and restored if its save fails, and the secret store is only
 /// touched once the config write has landed. A secret-store failure is
@@ -204,7 +204,7 @@ impl ClearOutcome {
 /// key that the backend may still hold.
 ///
 /// This deliberately does not clear external-consent or environment-sourced
-/// credentials: Codewhale does not own those, and a caller must refuse the
+/// credentials: Coding Assistant does not own those, and a caller must refuse the
 /// request instead of implying it revoked something it cannot reach.
 pub fn clear_provider_api_key(
     store: &mut ConfigStore,
@@ -215,7 +215,7 @@ pub fn clear_provider_api_key(
     let original_config = store.config.clone();
     clear_provider_api_key_from_config(store, provider);
     // Only xAI carries OAuth generation and consent state alongside the key,
-    // and `codewhale auth clear` has always cleared those three together. Every
+    // and `coding-assistant auth clear` has always cleared those three together. Every
     // other provider keeps its `auth_mode` marker deliberately: the route is
     // still an API-key route, it simply has no key now, which is exactly the
     // `missing` credential state a client needs to see.
@@ -258,7 +258,7 @@ impl CredentialGeneration {
     #[must_use]
     pub fn derive(base_url: &str, credential: &str) -> Self {
         let mut hasher = sha2::Sha256::new();
-        hasher.update(b"codewhale/turn-route/credential-generation/v1\0");
+        hasher.update(b"coding-assistant/turn-route/credential-generation/v1\0");
         hasher.update(
             u64::try_from(base_url.len())
                 .unwrap_or(u64::MAX)
@@ -284,7 +284,7 @@ impl CredentialGeneration {
         use std::fmt::Write as _;
         let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key);
         let mut mac = ring::hmac::Context::with_key(&key);
-        mac.update(b"codewhale/worker-model-pool/v1\0");
+        mac.update(b"coding-assistant/worker-model-pool/v1\0");
         mac.update(&(scope.len() as u64).to_le_bytes());
         mac.update(scope.as_bytes());
         mac.update(self.0.as_bytes());
@@ -311,7 +311,7 @@ impl std::fmt::Debug for CredentialGeneration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codewhale_secrets::{KeyringStore, SecretsError};
+    use coding_assistant_secrets::{KeyringStore, SecretsError};
     use std::sync::Arc;
 
     /// A store that refuses every delete and holds `.0` for every slot.
@@ -366,7 +366,7 @@ mod tests {
 
     fn in_memory_secrets() -> Secrets {
         Secrets::new(std::sync::Arc::new(
-            codewhale_secrets::InMemoryKeyringStore::new(),
+            coding_assistant_secrets::InMemoryKeyringStore::new(),
         ))
     }
 

@@ -8,7 +8,7 @@ async fn threads_accept_inline_roles_and_refuse_unknown_ids() -> Result<()> {
     let Some((addr, _threads, handle)) = spawn_test_server().await? else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let base = format!("http://{addr}");
 
     let created: Value = client
@@ -37,11 +37,11 @@ async fn threads_accept_inline_roles_and_refuse_unknown_ids() -> Result<()> {
 async fn a_role_survives_resume_export_and_fork() -> Result<()> {
     let _env = lock_test_env();
     let dir = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", dir.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", dir.path());
     let sessions_dir = dir.path().join("sessions");
     fs::create_dir_all(&sessions_dir)?;
     write_resumable_session_fixture(&sessions_dir, "sess_with_role")?;
-    let role = codewhale_engine::session_roles::from_inline("reviewer", "Read diffs only.")?;
+    let role = coding_assistant_engine::session_roles::from_inline("reviewer", "Read diffs only.")?;
     let path = sessions_dir.join("sess_with_role.json");
     let mut saved: Value = serde_json::from_slice(&fs::read(&path)?)?;
     saved["session_role"] = serde_json::to_value(&role)?;
@@ -52,7 +52,7 @@ async fn a_role_survives_resume_export_and_fork() -> Result<()> {
     else {
         return Ok(());
     };
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let post = |path: String, body: Value| {
         let request = client.post(format!("http://{addr}{path}")).json(&body);
         async move {

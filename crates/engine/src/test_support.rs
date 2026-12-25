@@ -8,12 +8,12 @@ use std::path::PathBuf;
 #[cfg(unix)]
 use std::sync::OnceLock;
 
-pub use codewhale_runtime::test_support::*;
+pub use coding_assistant_runtime::test_support::*;
 
-pub use codewhale_skills::install_project_cordis_skill_fixture;
+pub use coding_assistant_skills::install_project_cordis_skill_fixture;
 
-/// `CODEWHALE_CONFORMANCE_UPDATE=1` rewrites goldens from the current source.
-pub const UPDATE_ENV: &str = "CODEWHALE_CONFORMANCE_UPDATE";
+/// `CODING_ASSISTANT_CONFORMANCE_UPDATE=1` rewrites goldens from the current source.
+pub const UPDATE_ENV: &str = "CODING_ASSISTANT_CONFORMANCE_UPDATE";
 
 pub fn update_mode() -> bool {
     let requested = std::env::var(UPDATE_ENV).is_ok_and(|value| value == "1");
@@ -174,8 +174,8 @@ mod tests {
             "USERPROFILE",
             "HOMEDRIVE",
             "HOMEPATH",
-            "CODEWHALE_HOME",
-            "CODEWHALE_CONFIG_PATH",
+            "CODING_ASSISTANT_HOME",
+            "CODING_ASSISTANT_CONFIG_PATH",
             "DEEPSEEK_CONFIG_PATH",
             "DEEPSEEK_HOME",
         ];
@@ -186,13 +186,13 @@ mod tests {
             assert_eq!(now("HOME").as_deref(), Some(seal.home().as_os_str()));
             assert_eq!(now("USERPROFILE").as_deref(), Some(seal.home().as_os_str()));
             assert_eq!(
-                now("CODEWHALE_HOME").as_deref(),
-                Some(seal.codewhale_home().as_os_str())
+                now("CODING_ASSISTANT_HOME").as_deref(),
+                Some(seal.coding_assistant_home().as_os_str())
             );
             for alias in [
                 "HOMEDRIVE",
                 "HOMEPATH",
-                "CODEWHALE_CONFIG_PATH",
+                "CODING_ASSISTANT_CONFIG_PATH",
                 "DEEPSEEK_CONFIG_PATH",
                 "DEEPSEEK_HOME",
             ] {
@@ -202,20 +202,20 @@ mod tests {
             assert!(home_is_sealed());
             // A resolver that follows the environment lands inside the seal.
             let sessions = crate::session_manager::default_sessions_dir().expect("sessions dir");
-            assert_eq!(sessions, seal.codewhale_home().join("sessions"));
+            assert_eq!(sessions, seal.coding_assistant_home().join("sessions"));
         }
         {
             let owned = tempfile::tempdir().expect("owned home");
             let seal = SealedHome::at(owned.path());
             assert_eq!(seal.home(), owned.path());
-            assert_eq!(seal.codewhale_home(), owned.path().join(".codewhale"));
+            assert_eq!(seal.coding_assistant_home(), owned.path().join(".coding-assistant"));
         }
         assert_eq!(env_snapshot(&KEYS), before, "the seal must restore the env");
     }
 
     /// The fence on every resolver a test reaches without ever thinking about
     /// the home: an unsealed test must land in the isolated root, whatever the
-    /// ambient `HOME` / `CODEWHALE_HOME` say. Add a resolver here when it grows
+    /// ambient `HOME` / `CODING_ASSISTANT_HOME` say. Add a resolver here when it grows
     /// a `#[cfg(any(test, feature = "test-support"))]` fence — and fence the next one before a test finds it.
     #[test]
     fn unsealed_state_resolvers_stay_inside_the_isolated_root() {
@@ -237,19 +237,19 @@ mod tests {
         );
         inside(
             "snapshots",
-            &codewhale_snapshot::snapshot_dir_for(Path::new("/nonexistent/codewhale-fence-probe"))
+            &coding_assistant_snapshot::snapshot_dir_for(Path::new("/nonexistent/coding-assistant-fence-probe"))
                 .expect("snapshot dir"),
         );
         inside(
             "audit log",
-            &codewhale_runtime::audit::audit_log_path().expect("audit log path"),
+            &coding_assistant_runtime::audit::audit_log_path().expect("audit log path"),
         );
     }
 
     #[test]
     fn home_seal_is_available_only_to_its_owner_and_enrolled_workers() {
         let seal = SealedHome::new();
-        let sessions = seal.codewhale_home().join("sessions");
+        let sessions = seal.coding_assistant_home().join("sessions");
         let ticket = env_scope_ticket().expect("seal owns an environment scope");
 
         std::thread::spawn(move || {
@@ -284,50 +284,50 @@ mod tests {
             "removing HOME variables must keep state in the isolated test root"
         );
         assert_eq!(
-            codewhale_runtime::config_persistence::config_toml_path(None)
+            coding_assistant_runtime::config_persistence::config_toml_path(None)
                 .expect("resolve isolated config path"),
-            unsealed_test_state_root().join(codewhale_config::CONFIG_FILE_NAME)
+            unsealed_test_state_root().join(coding_assistant_config::CONFIG_FILE_NAME)
         );
     }
 
     #[test]
     fn lock_without_sealed_paths_does_not_use_developer_config() {
         let _lock = lock_test_env();
-        let path = codewhale_runtime::config_persistence::config_toml_path(None)
+        let path = coding_assistant_runtime::config_persistence::config_toml_path(None)
             .expect("resolve isolated config path");
         let root = isolated_test_state_root();
         assert!(
             path.starts_with(root),
-            "holding lock_test_env without an EnvVarGuard must not read ~/.codewhale ({})",
+            "holding lock_test_env without an EnvVarGuard must not read ~/.coding-assistant ({})",
             path.display()
         );
         assert_eq!(
             path,
-            unsealed_test_state_root().join(codewhale_config::CONFIG_FILE_NAME)
+            unsealed_test_state_root().join(coding_assistant_config::CONFIG_FILE_NAME)
         );
     }
 
     #[test]
     fn unguarded_state_writes_use_isolated_test_root() {
-        const PROBE_ENV: &str = "CODEWHALE_TEST_STATE_ISOLATION_PROBE";
-        const RECEIPT_ENV: &str = "CODEWHALE_TEST_STATE_ISOLATION_RECEIPT";
+        const PROBE_ENV: &str = "CODING_ASSISTANT_TEST_STATE_ISOLATION_PROBE";
+        const RECEIPT_ENV: &str = "CODING_ASSISTANT_TEST_STATE_ISOLATION_RECEIPT";
 
         if std::env::var_os(PROBE_ENV).is_some() {
-            let config_path = codewhale_runtime::config_persistence::persist_root_bool_key(
+            let config_path = coding_assistant_runtime::config_persistence::persist_root_bool_key(
                 None,
                 "allow_shell",
                 true,
             )
             .expect("write isolated config");
-            let direct_config_path = codewhale_runtime::config::save_workspace_trust(Path::new(
-                "/tmp/codewhale-test-workspace",
+            let direct_config_path = coding_assistant_runtime::config::save_workspace_trust(Path::new(
+                "/tmp/coding-assistant-test-workspace",
             ))
             .expect("write through direct default config path");
-            codewhale_runtime::settings::Settings::default()
+            coding_assistant_runtime::settings::Settings::default()
                 .save()
                 .expect("write isolated settings");
             let settings_path =
-                codewhale_runtime::settings::Settings::path().expect("resolve isolated settings");
+                coding_assistant_runtime::settings::Settings::path().expect("resolve isolated settings");
             let root = isolated_test_state_root();
             assert!(config_path.starts_with(root), "{}", config_path.display());
             assert!(
@@ -358,7 +358,7 @@ mod tests {
         }
 
         let sentinel = tempfile::tempdir().expect("sentinel home");
-        let user_state = sentinel.path().join(".codewhale");
+        let user_state = sentinel.path().join(".coding-assistant");
         std::fs::create_dir_all(&user_state).expect("create sentinel state");
         let config_path = user_state.join("config.toml");
         let settings_path = user_state.join("settings.toml");
@@ -376,8 +376,8 @@ mod tests {
             .env(RECEIPT_ENV, &receipt_path)
             .env("HOME", sentinel.path())
             .env("USERPROFILE", sentinel.path())
-            .env_remove("CODEWHALE_HOME")
-            .env_remove("CODEWHALE_CONFIG_PATH")
+            .env_remove("CODING_ASSISTANT_HOME")
+            .env_remove("CODING_ASSISTANT_CONFIG_PATH")
             .env_remove("DEEPSEEK_CONFIG_PATH")
             .output()
             .expect("run isolated-state probe");
@@ -419,7 +419,7 @@ mod tests {
         let (started_tx, started_rx) = mpsc::channel();
         let (tx, rx) = mpsc::channel();
         let redirected = std::env::temp_dir().join(format!(
-            "codewhale-config-path-read-barrier-{}",
+            "coding-assistant-config-path-read-barrier-{}",
             std::process::id()
         ));
 
@@ -428,7 +428,7 @@ mod tests {
             let redirect = EnvVarGuard::set("DEEPSEEK_CONFIG_PATH", &redirected);
             let reader = std::thread::spawn(move || {
                 started_tx.send(()).expect("signal config path read start");
-                tx.send(codewhale_runtime::config_persistence::config_toml_path(
+                tx.send(coding_assistant_runtime::config_persistence::config_toml_path(
                     None,
                 ))
                 .expect("send resolved config path");
@@ -473,7 +473,7 @@ mod tests {
         let writer = std::thread::spawn(move || {
             started_tx.send(()).expect("signal settings save start");
             saved_tx
-                .send(codewhale_runtime::settings::Settings::default().save())
+                .send(coding_assistant_runtime::settings::Settings::default().save())
                 .expect("send settings save result");
         });
         started_rx

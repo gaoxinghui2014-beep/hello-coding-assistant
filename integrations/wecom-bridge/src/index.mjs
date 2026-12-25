@@ -45,26 +45,26 @@ const pendingApprovals = new Map();
 const config = {
   botId: requiredEnv("WECOM_BOT_ID"),
   botSecret: requiredEnv("WECOM_BOT_SECRET"),
-  runtimeUrl: (process.env.CODEWHALE_RUNTIME_URL || "http://127.0.0.1:7878").replace(/\/+$/, ""),
-  runtimeToken: requiredEnv("CODEWHALE_RUNTIME_TOKEN"),
-  workspace: process.env.CODEWHALE_WORKSPACE || process.cwd(),
+  runtimeUrl: (process.env.CODING_ASSISTANT_RUNTIME_URL || "http://127.0.0.1:7878").replace(/\/+$/, ""),
+  runtimeToken: requiredEnv("CODING_ASSISTANT_RUNTIME_TOKEN"),
+  workspace: process.env.CODING_ASSISTANT_WORKSPACE || process.cwd(),
   mediaDir: process.env.WECOM_MEDIA_DIR || "",
-  model: process.env.CODEWHALE_MODEL || "auto",
-  mode: process.env.CODEWHALE_MODE || "agent",
-  allowShell: parseBool(process.env.CODEWHALE_ALLOW_SHELL, true),
-  trustMode: parseBool(process.env.CODEWHALE_TRUST_MODE, false),
-  autoApprove: parseBool(process.env.CODEWHALE_AUTO_APPROVE, false),
+  model: process.env.CODING_ASSISTANT_MODEL || "auto",
+  mode: process.env.CODING_ASSISTANT_MODE || "agent",
+  allowShell: parseBool(process.env.CODING_ASSISTANT_ALLOW_SHELL, true),
+  trustMode: parseBool(process.env.CODING_ASSISTANT_TRUST_MODE, false),
+  autoApprove: parseBool(process.env.CODING_ASSISTANT_AUTO_APPROVE, false),
   allowlist: parseList(process.env.WECOM_CHAT_ALLOWLIST),
   allowUnlisted: parseBool(process.env.WECOM_ALLOW_UNLISTED, false),
-  threadMapPath: process.env.WECOM_THREAD_MAP_PATH || "/var/lib/codewhale-wecom-bridge/thread-map.json",
+  threadMapPath: process.env.WECOM_THREAD_MAP_PATH || "/var/lib/coding-assistant-wecom-bridge/thread-map.json",
   maxReplyChars: Number(process.env.WECOM_MAX_REPLY_CHARS || 3500),
   maxReplyBytes: Number(process.env.WECOM_MAX_REPLY_BYTES || 3800),
-  turnTimeoutMs: Number(process.env.CODEWHALE_TURN_TIMEOUT_MS || 900000),
-  approvalTimeoutMs: Number(process.env.CODEWHALE_APPROVAL_TIMEOUT_MS || 300000)
+  turnTimeoutMs: Number(process.env.CODING_ASSISTANT_TURN_TIMEOUT_MS || 900000),
+  approvalTimeoutMs: Number(process.env.CODING_ASSISTANT_APPROVAL_TIMEOUT_MS || 300000)
 };
 
 if (!(config.approvalTimeoutMs > 0)) {
-  throw new Error("CODEWHALE_APPROVAL_TIMEOUT_MS must be a positive number of milliseconds");
+  throw new Error("CODING_ASSISTANT_APPROVAL_TIMEOUT_MS must be a positive number of milliseconds");
 }
 
 setInterval(() => {
@@ -107,7 +107,7 @@ client.on("error", (error) => {
   console.error("WeCom client error:", error);
 });
 
-console.log("Starting CodeWhale WeCom bridge");
+console.log("Starting Coding Assistant WeCom bridge");
 console.log(`Runtime: ${config.runtimeUrl}`);
 console.log(`Workspace: ${config.workspace}`);
 if (!config.allowlist.length && !config.allowUnlisted) {
@@ -241,7 +241,7 @@ async function handleEvent(frame) {
   if (eventType === "enter_chat") {
     const chatId = body.chatid;
     if (chatId) {
-      assertWecomAck(await client.replyWelcome(frame, { msgtype: "text", text: { content: "欢迎使用 CodeWhale！发送 /help 查看可用命令。" } }));
+      assertWecomAck(await client.replyWelcome(frame, { msgtype: "text", text: { content: "欢迎使用 Coding Assistant！发送 /help 查看可用命令。" } }));
     }
   }
 }

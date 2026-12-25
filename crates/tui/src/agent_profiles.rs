@@ -1,12 +1,12 @@
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Parser, Subcommand};
-use codewhale_engine::fleet::profile::{
+use coding_assistant_engine::fleet::profile::{
     AgentProfile, FleetProfileScope, parse_agent_profile_text, read_agent_profile_document,
     save_agent_profile_document, set_markdown_profile_route,
 };
-use codewhale_engine::fleet::roster::{FleetRoster, ProfileOrigin, project_agent_profiles_enabled};
-use codewhale_localization::{Locale, MessageId, tr};
-use codewhale_runtime::config::{Config, is_workspace_trusted};
+use coding_assistant_engine::fleet::roster::{FleetRoster, ProfileOrigin, project_agent_profiles_enabled};
+use coding_assistant_localization::{Locale, MessageId, tr};
+use coding_assistant_runtime::config::{Config, is_workspace_trusted};
 use std::path::Path;
 
 #[derive(Args, Clone, Debug)]
@@ -46,7 +46,7 @@ pub(crate) fn parse_slash(input: &str) -> Result<AgentProfilesArgs> {
 pub(crate) fn run(
     workspace: &Path,
     config: &Config,
-    plugins: &codewhale_plugins::PluginRegistry,
+    plugins: &coding_assistant_plugins::PluginRegistry,
     args: AgentProfilesArgs,
     locale: Locale,
 ) -> Result<String> {
@@ -121,22 +121,22 @@ pub(crate) fn run(
             let identity = config
                 .resolve_provider_pin_identity(&provider)
                 .map_err(|_| anyhow!("Provider is unavailable: {}", display(&provider)))?;
-            if identity.provider == codewhale_config::ProviderKind::OpencodeGo {
+            if identity.provider == coding_assistant_config::ProviderKind::OpencodeGo {
                 tokio::runtime::Handle::try_current()?.block_on(
-                    codewhale_engine::provider_lake::update_provider_catalog(config, &identity),
+                    coding_assistant_engine::provider_lake::update_provider_catalog(config, &identity),
                 );
-                let status = codewhale_engine::provider_catalog_live::status_for_route(
+                let status = coding_assistant_engine::provider_catalog_live::status_for_route(
                     identity.provider,
                     identity.key.as_str(),
                     &config.base_url_for_route(&identity),
                 );
                 anyhow::ensure!(
-                    matches!(status, codewhale_config::catalog::CatalogStatus::Fresh),
+                    matches!(status, coding_assistant_config::catalog::CatalogStatus::Fresh),
                     "Go inventory {} is unavailable ({status:?})",
                     identity.key
                 );
             }
-            let route = codewhale_engine::route_runtime::resolve_runtime_route_for_identity(
+            let route = coding_assistant_engine::route_runtime::resolve_runtime_route_for_identity(
                 config,
                 &identity,
                 Some(&model),
@@ -227,8 +227,8 @@ mod tests {
 
     #[test]
     fn profile_library_reads_markdown_and_toml_without_starting_a_run() {
-        let _home = codewhale_runtime::test_support::SealedHome::new();
-        let directory = codewhale_engine::fleet::profile::personal_agent_profile_dir().unwrap();
+        let _home = coding_assistant_runtime::test_support::SealedHome::new();
+        let directory = coding_assistant_engine::fleet::profile::personal_agent_profile_dir().unwrap();
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(
             directory.join("scope-review.md"),
@@ -243,7 +243,7 @@ mod tests {
         std::fs::write(directory.join("acp-member.toml"),"id='acp-member'\nmodel='model-b'\n[whale]\nexternal_agent_id='devin'\nexternal_agent_transport='acp'\n").unwrap();
         let workspace = tempfile::tempdir().unwrap();
         let config = Config::default();
-        let plugins = codewhale_plugins::PluginRegistry::empty(workspace.path());
+        let plugins = coding_assistant_plugins::PluginRegistry::empty(workspace.path());
         let list = run(
             workspace.path(),
             &config,
@@ -273,6 +273,6 @@ mod tests {
         )
         .unwrap();
         assert!(details.contains("Review changes"), "{details}");
-        assert!(!workspace.path().join(".codewhale/fleet.jsonl").exists());
+        assert!(!workspace.path().join(".coding-assistant/fleet.jsonl").exists());
     }
 }

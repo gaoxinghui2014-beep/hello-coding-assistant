@@ -1,6 +1,6 @@
 use super::*;
 
-use codewhale_engine::tools::user_input::{UserInputRequest, UserInputResponse};
+use coding_assistant_engine::tools::user_input::{UserInputRequest, UserInputResponse};
 
 /// Rejoin a delivered choice to the conversation as the person's own message.
 ///
@@ -71,7 +71,7 @@ pub(crate) fn settle_pending_human_requests(app: &mut App) {
     // A completed/cancelled parent turn cannot still await an approval.
     // Children own their separate lifecycle and may legitimately remain live.
     for id in app.view_stack.tool_decision_request_ids() {
-        if !codewhale_engine::tools::subagent::SubAgentManager::is_child_approval_id(&id) {
+        if !coding_assistant_engine::tools::subagent::SubAgentManager::is_child_approval_id(&id) {
             crate::tui::pending_requests::retire(app, &id);
             app.retire_action_notices(Some(&id));
         }

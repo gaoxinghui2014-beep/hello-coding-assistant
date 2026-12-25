@@ -4,7 +4,7 @@ use crate::user_theme::tests::{EnvVarGuard, lock_test_env};
 
 const BASE16_LEGACY: &str = r#"
 scheme: "Harbor Night"
-author: "Codewhale tests"
+author: "Coding Assistant tests"
 base00: "1b2b34"
 base01: "343d46"
 base02: "4f5b66"
@@ -278,7 +278,7 @@ fn slugs_are_bounded_and_selector_safe() {
 fn import_writes_a_loadable_custom_theme_and_refuses_silent_overwrite() {
     let _lock = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
     let source = temp.path().join("Reef.json");
     fs::write(&source, WINDOWS_TERMINAL).unwrap();
 

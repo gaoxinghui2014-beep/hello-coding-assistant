@@ -1,5 +1,5 @@
 [package]
-name = "codewhale-portable-config"
+name = "coding-assistant-portable-config"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,9 +8,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-codewhale-command-contract = { path = "../../crates/command-contract", version = "0.10.1" }
-codewhale-protocol = { path = "../../crates/protocol", version = "0.10.1" }
-codewhale-sanitize = { path = "../../crates/sanitize", version = "0.10.2" }
+coding-assistant-command-contract = { path = "../../crates/command-contract", version = "0.10.1" }
+coding-assistant-protocol = { path = "../../crates/protocol", version = "0.10.1" }
+coding-assistant-sanitize = { path = "../../crates/sanitize", version = "0.10.2" }
 serde_json.workspace = true
 unicode-width = "0.2"
 

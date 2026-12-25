@@ -78,12 +78,12 @@ async fn workspace_mcp_bearers_retain_scope_and_revoke_across_live_contexts() ->
 #[tokio::test]
 async fn workspace_mcp_rotation_retires_sessions_and_tool_lists_in_every_pool() -> Result<()> {
     use crate::mcp::McpPool;
-    use codewhale_config::McpBackend;
-    use codewhale_mcp::config::McpConfig;
+    use coding_assistant_config::McpBackend;
+    use coding_assistant_mcp::config::McpConfig;
     use serde_json::{Value, json};
     use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
 
-    codewhale_release::tls::ensure_rustls_crypto_provider();
+    coding_assistant_release::tls::ensure_rustls_crypto_provider();
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .respond_with(ResponseTemplate::new(405))
@@ -172,12 +172,12 @@ async fn workspace_mcp_rotation_retires_sessions_and_tool_lists_in_every_pool() 
 #[tokio::test]
 async fn workspace_mcp_in_flight_replies_follow_the_dispatching_grant() -> Result<()> {
     use crate::mcp::{McpPool, call_tool_unlocked};
-    use codewhale_config::McpBackend;
-    use codewhale_mcp::config::McpConfig;
+    use coding_assistant_config::McpBackend;
+    use coding_assistant_mcp::config::McpConfig;
     use serde_json::{Value, json};
     use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
 
-    codewhale_release::tls::ensure_rustls_crypto_provider();
+    coding_assistant_release::tls::ensure_rustls_crypto_provider();
     let manager = test_manager(test_runtime_dir())?;
     let workspace = Path::new("project");
     let server = MockServer::start().await;

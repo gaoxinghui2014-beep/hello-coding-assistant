@@ -180,12 +180,12 @@ fn native_review_mutation_finishes_then_rechecks_current_default_receipt() {
     fs::create_dir_all(&plugin).unwrap();
     fs::write(
         plugin.join("plugin.json"),
-        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"native-preset","version":"1.0.0","extensions":{"net.codewhale":{"native":{"paths":["index.mjs"]}}}}"#,
+        r#"{"$schema":"https://agent-plugins.org/schemas/plugin.json","name":"native-preset","version":"1.0.0","extensions":{"net.coding-assistant":{"native":{"paths":["index.mjs"]}}}}"#,
     )
     .unwrap();
     fs::write(
         plugin.join("index.mjs"),
-        "// codewhale-native-preset-v1 {\"id\":\"reviewer\",\"trust\":\"user\",\"is_default\":true}\nexport function apply() {}\n",
+        "// coding-assistant-native-preset-v1 {\"id\":\"reviewer\",\"trust\":\"user\",\"is_default\":true}\nexport function apply() {}\n",
     )
     .unwrap();
     let mut registry = discover_with_config(&config);
@@ -334,7 +334,7 @@ fn aba_source_skill_body_is_replaced_by_the_staged_snapshot_before_activation() 
     let staged_bytes = fs::read(&active.skill_snapshots[0].path).unwrap();
     let mut digest = sha2::Sha256::new();
     use sha2::Digest as _;
-    digest.update(b"codewhale-plugin-file-bytes-v1\0");
+    digest.update(b"coding-assistant-plugin-file-bytes-v1\0");
     digest.update(staged_bytes);
     let staged_hash = digest
         .finalize()
@@ -346,7 +346,7 @@ fn aba_source_skill_body_is_replaced_by_the_staged_snapshot_before_activation() 
         active.skill_snapshots[0]
             .path
             .starts_with(active.staged_root.as_ref().unwrap()),
-        "active Skill paths must point into the Codewhale-owned staged tree"
+        "active Skill paths must point into the CodingAssistant-owned staged tree"
     );
 }
 
@@ -838,9 +838,9 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
         .block_on(future)
 }
 
-fn allow_all_network() -> codewhale_net::network_policy::NetworkPolicy {
-    codewhale_net::network_policy::NetworkPolicy {
-        default: codewhale_net::network_policy::DecisionToml::Allow,
+fn allow_all_network() -> coding_assistant_net::network_policy::NetworkPolicy {
+    coding_assistant_net::network_policy::NetworkPolicy {
+        default: coding_assistant_net::network_policy::DecisionToml::Allow,
         ..Default::default()
     }
 }
@@ -887,7 +887,7 @@ fn installed_bundles_land_disabled_and_untrusted_then_follow_the_trust_flow() {
         config
             .user_plugins_dir
             .join("demo")
-            .join(codewhale_skill_install::install::INSTALLED_FROM_MARKER)
+            .join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER)
             .exists()
     );
 
@@ -1037,7 +1037,7 @@ fn mutation_update_accepts_unchanged_local_installs_and_refuses_foreign_scopes()
     let before = [
         installed.join("plugin.toml"),
         installed.join("skills/hello/SKILL.md"),
-        installed.join(codewhale_skill_install::install::INSTALLED_FROM_MARKER),
+        installed.join(coding_assistant_skill_install::install::INSTALLED_FROM_MARKER),
     ]
     .map(|path| {
         let bytes = fs::read(&path).unwrap();
@@ -1128,7 +1128,7 @@ fn third_party_agent_plugin_with_unknown_extension_namespace_loads_cleanly() {
             "keywords": ["browser", "remote"],
             "extensions": {
                 "com.example.client": {"anything": [1, 2, 3], "nested": {"x": true}},
-                "net.codewhale": {"capabilities": {"network_hosts": ["example.com"]}}
+                "net.coding-assistant": {"capabilities": {"network_hosts": ["example.com"]}}
             }
         }"#,
     );
@@ -1155,7 +1155,7 @@ fn third_party_agent_plugin_with_unknown_extension_namespace_loads_cleanly() {
                     "type": "sse",
                     "url": "https://example.com/mcp",
                     "extensions": {
-                        "net.codewhale": {"env_headers": {"Authorization": "THIRD_PARTY_REMOTE_TOKEN"}},
+                        "net.coding-assistant": {"env_headers": {"Authorization": "THIRD_PARTY_REMOTE_TOKEN"}},
                         "com.example.client": {"polling": true}
                     }
                 }
@@ -1358,7 +1358,7 @@ fn export_slugifies_legacy_names_and_collision_is_an_error() {
     super::agent_plugin::validate_plugin_json(&plugin_json).unwrap();
     assert_eq!(plugin_json["name"], "a-b");
     assert_eq!(
-        plugin_json["extensions"]["net.codewhale"]["display_name"],
+        plugin_json["extensions"]["net.coding-assistant"]["display_name"],
         "a--b"
     );
 }
@@ -1395,7 +1395,7 @@ fn export_moves_custom_skills_layout_to_the_standard_tree() {
     super::agent_plugin::validate_plugin_json(&plugin_json).unwrap();
     assert!(
         plugin_json.get("extensions").is_none(),
-        "a standard-layout bundle emits no Codewhale extension at all: {plugin_json}"
+        "a standard-layout bundle emits no Coding Assistant extension at all: {plugin_json}"
     );
 
     let rediscovery = DiscoveryConfig {
@@ -1570,7 +1570,7 @@ fn plugin_enabled_before_policy_arrived_does_not_survive_rediscovery() {
     assert!(super::registry::verify_plugin_state_authority(&authority).is_ok());
     let serialized = serde_json::to_value(&authority).unwrap();
     assert!(serialized.get("managed_policy_source").is_none());
-    let unbound: codewhale_config::PluginAuthority = serde_json::from_value(serialized).unwrap();
+    let unbound: coding_assistant_config::PluginAuthority = serde_json::from_value(serialized).unwrap();
     assert!(unbound.managed_policy_source.is_none());
     assert!(super::registry::verify_plugin_state_authority(&unbound).is_err());
 

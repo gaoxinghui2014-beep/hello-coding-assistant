@@ -214,14 +214,14 @@ fn task_gate_run_results_are_structured_before_context_insertion() {
             "gate": {
                 "id": "gate_abcd1234",
                 "gate": "clippy",
-                "command": "cargo clippy -p codewhale-tui --all-targets --all-features --locked -- -D warnings",
+                "command": "cargo clippy -p coding-assistant-tui --all-targets --all-features --locked -- -D warnings",
                 "cwd": "/repo",
                 "exit_code": 1,
                 "status": "failed",
                 "classification": "compile_failure",
                 "duration_ms": 5000,
                 "summary": "warning promoted to error in verifier.rs",
-                "log_path": "/repo/.codewhale/runtime/gate.log",
+                "log_path": "/repo/.coding-assistant/runtime/gate.log",
                 "recorded_at": "2026-06-01T12:00:00Z"
             },
             "stdout_summary": "",
@@ -234,9 +234,9 @@ fn task_gate_run_results_are_structured_before_context_insertion() {
 
     assert!(context.contains("[task_gate_run result summarized for context]"));
     assert!(context.contains("gate: clippy, status: failed, exit_code: 1"));
-    assert!(context.contains("cargo clippy -p codewhale-tui"));
+    assert!(context.contains("cargo clippy -p coding-assistant-tui"));
     assert!(context.contains("summary: warning promoted to error"));
-    assert!(context.contains("log_path: /repo/.codewhale/runtime/gate.log"));
+    assert!(context.contains("log_path: /repo/.coding-assistant/runtime/gate.log"));
 }
 
 #[test]
@@ -303,14 +303,14 @@ fn working_set_reaches_model_as_turn_metadata() {
 
 #[test]
 fn turn_metadata_includes_git_workspace_snapshot_in_repo() {
-    use codewhale_dependencies::ExternalTool;
+    use coding_assistant_dependencies::ExternalTool;
 
-    if !codewhale_dependencies::Git::available() {
+    if !coding_assistant_dependencies::Git::available() {
         return;
     }
     let tmp = tempfile::tempdir().expect("tempdir");
     let root = tmp.path();
-    let init = codewhale_dependencies::Git::output(&["init", "-q"], root);
+    let init = coding_assistant_dependencies::Git::output(&["init", "-q"], root);
     if init.is_err() || !init.unwrap().status.success() {
         return;
     }
@@ -339,14 +339,14 @@ fn turn_metadata_includes_git_workspace_snapshot_in_repo() {
 /// block's bytes and priming caution), a changed one must re-emit it once.
 #[test]
 fn turn_metadata_git_snapshot_emitted_only_on_change() {
-    use codewhale_dependencies::ExternalTool;
+    use coding_assistant_dependencies::ExternalTool;
 
-    if !codewhale_dependencies::Git::available() {
+    if !coding_assistant_dependencies::Git::available() {
         return;
     }
     let tmp = tempfile::tempdir().expect("tempdir");
     let root = tmp.path();
-    let init = codewhale_dependencies::Git::output(&["init", "-q"], root);
+    let init = coding_assistant_dependencies::Git::output(&["init", "-q"], root);
     if init.is_err() || !init.unwrap().status.success() {
         return;
     }
@@ -625,7 +625,7 @@ fn turn_metadata_keeps_stable_fields_while_pressure_reports_live_estimates() {
     let prompt_context = NextTurnPromptContext::for_planned_turn(
         ProviderKind::Deepseek,
         "deepseek-v4-flash".to_string(),
-        Some(codewhale_config::route::RouteLimits {
+        Some(coding_assistant_config::route::RouteLimits {
             context_tokens: Some(10_000),
             input_tokens: None,
             output_tokens: Some(512),
@@ -896,21 +896,21 @@ fn turn_metadata_names_the_effective_sandbox_posture() {
 
     // Pin deterministic states instead of branching on the CI host. The
     // production value is also captured once at engine construction.
-    engine.sandbox_enforcement = codewhale_sandbox::policy::SandboxEnforcement::LocalOs;
+    engine.sandbox_enforcement = coding_assistant_sandbox::policy::SandboxEnforcement::LocalOs;
     let local_meta = meta_for_mode(&engine, AppMode::Agent);
     assert!(
         local_meta.contains("local OS sandbox applied"),
         "{local_meta}"
     );
 
-    engine.sandbox_enforcement = codewhale_sandbox::policy::SandboxEnforcement::Unavailable;
+    engine.sandbox_enforcement = coding_assistant_sandbox::policy::SandboxEnforcement::Unavailable;
     let unavailable_meta = meta_for_mode(&engine, AppMode::Agent);
     assert!(
         unavailable_meta.contains("policy only; no execution sandbox available"),
         "{unavailable_meta}"
     );
 
-    engine.sandbox_enforcement = codewhale_sandbox::policy::SandboxEnforcement::ExternalBackend;
+    engine.sandbox_enforcement = coding_assistant_sandbox::policy::SandboxEnforcement::ExternalBackend;
     let external_meta = meta_for_mode(&engine, AppMode::Agent);
     assert!(
         external_meta.contains("workspace-write policy"),
@@ -921,7 +921,7 @@ fn turn_metadata_names_the_effective_sandbox_posture() {
         "{external_meta}"
     );
     assert!(
-        external_meta.contains("isolation unverified by Codewhale"),
+        external_meta.contains("isolation unverified by Coding Assistant"),
         "{external_meta}"
     );
     assert!(

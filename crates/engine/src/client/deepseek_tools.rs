@@ -3,9 +3,9 @@ use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use codewhale_models::{MessageRequest, Tool};
+use coding_assistant_models::{MessageRequest, Tool};
 
-use super::CodewhaleClient;
+use super::CodingAssistantClient;
 use super::prepared::WireDialect;
 use super::wire::{ERROR_BODY_MAX_BYTES, bounded_error_text, read_bounded_response_bytes};
 
@@ -317,7 +317,7 @@ fn build_multipart_body(
     Ok(body)
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub async fn upload_deepseek_file(
         &self,
         filename: &str,
@@ -378,19 +378,19 @@ mod tests {
         }
     }
 
-    fn deepseek_test_client(base_url: &str) -> CodewhaleClient {
+    fn deepseek_test_client(base_url: &str) -> CodingAssistantClient {
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let mut config = codewhale_runtime::config::Config::default();
+        let mut config = coding_assistant_runtime::config::Config::default();
         config.provider = Some("deepseek".to_string());
-        config.providers = Some(codewhale_runtime::config::ProvidersConfig {
-            deepseek: codewhale_runtime::config::ProviderConfig {
+        config.providers = Some(coding_assistant_runtime::config::ProvidersConfig {
+            deepseek: coding_assistant_runtime::config::ProviderConfig {
                 api_key: Some("test-key".to_string()),
                 base_url: Some(base_url.to_string()),
                 ..Default::default()
             },
             ..Default::default()
         });
-        CodewhaleClient::new(&config).expect("DeepSeek client constructs")
+        CodingAssistantClient::new(&config).expect("DeepSeek client constructs")
     }
 
     #[tokio::test]

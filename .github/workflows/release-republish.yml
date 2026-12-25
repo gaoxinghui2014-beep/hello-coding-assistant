@@ -149,7 +149,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           build-args: |
-            CODEWHALE_BUILD_SHA=${{ needs.resolve.outputs.sha }}
+            CODING_ASSISTANT_BUILD_SHA=${{ needs.resolve.outputs.sha }}
           tags: |
             ${{ steps.image.outputs.name }}:${{ needs.resolve.outputs.tag }}
             ${{ steps.image.outputs.name }}:${{ needs.resolve.outputs.version }}
@@ -163,8 +163,8 @@ jobs:
         run: |
           set -euo pipefail
           docker pull "${IMAGE}"
-          docker run --rm --entrypoint codewhale "${IMAGE}" --version
-          docker run --rm --entrypoint codew "${IMAGE}" --version
+          docker run --rm --entrypoint coding-assistant "${IMAGE}" --version
+          docker run --rm --entrypoint ca "${IMAGE}" --version
 
   homebrew:
     timeout-minutes: 20
@@ -196,7 +196,7 @@ jobs:
         run: |
           gh release download "${{ needs.resolve.outputs.tag }}" \
             --repo "${{ github.repository }}" \
-            --pattern 'codewhale-artifacts-sha256.txt' \
+            --pattern 'coding-assistant-artifacts-sha256.txt' \
             --dir /tmp
       - name: Revalidate release tag before Homebrew tap write
         env:
@@ -210,7 +210,7 @@ jobs:
       - name: Update Homebrew tap
         env:
           TAG: ${{ needs.resolve.outputs.tag }}
-          MANIFEST: /tmp/codewhale-artifacts-sha256.txt
+          MANIFEST: /tmp/coding-assistant-artifacts-sha256.txt
           TAP_REPO: Hmbown/homebrew-deepseek-tui
           TOKEN: ${{ secrets.HOMEBREW_TAP_PAT || secrets.RELEASE_TAG_PAT }}
         run: bash .github/scripts/update-homebrew-tap.sh

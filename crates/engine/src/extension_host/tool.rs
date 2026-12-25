@@ -50,7 +50,7 @@ use crate::tools::spec::{
     ApprovalRequirement, PreparedToolCall, RichToolResult, ToolCapability, ToolContext, ToolError,
     ToolResult, ToolSpec,
 };
-use codewhale_tools::ToolResultContentBlock;
+use coding_assistant_tools::ToolResultContentBlock;
 
 /// Default per-call deadline, matching script tools
 /// (`SupervisionOptions::tool_call_deadline`).
@@ -59,7 +59,7 @@ pub const TOOL_CALL_DEADLINE: Duration = Duration::from_secs(120);
 pub struct HostToolSpec {
     registration: ToolRegistration,
     manager: Arc<ManagerShared>,
-    selection: Option<codewhale_plugins::composition_scope::SelectionRevision>,
+    selection: Option<coding_assistant_plugins::composition_scope::SelectionRevision>,
 }
 
 impl HostToolSpec {
@@ -75,7 +75,7 @@ impl HostToolSpec {
     pub fn for_selection(
         registration: ToolRegistration,
         manager: Arc<ManagerShared>,
-        selection: Option<codewhale_plugins::composition_scope::SelectionRevision>,
+        selection: Option<coding_assistant_plugins::composition_scope::SelectionRevision>,
     ) -> Self {
         Self {
             registration,
@@ -165,7 +165,7 @@ impl HostToolSpec {
     fn stage_team_plan(&self, mut input: Value) -> Value {
         let reg = &self.registration;
         if reg.name == "agent_teams_create"
-            && codewhale_plugins::builtin::is_bundled_agent_teams_id(
+            && coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
                 &reg.owner.plugin_id,
                 &reg.plugin_name,
             )
@@ -183,7 +183,7 @@ impl HostToolSpec {
     pub fn approval_text(&self) -> String {
         if self.registration.tier() == HostTier::Builtin {
             return format!(
-                "Tool `{}` of built-in host module `{}` ({}) runs on Codewhale's built-in plugin host",
+                "Tool `{}` of built-in host module `{}` ({}) runs on Coding Assistant's built-in plugin host",
                 self.registration.name,
                 self.registration.plugin_name,
                 self.origin()
@@ -363,7 +363,7 @@ pub(super) fn resolve_held_image(
                     );
                 }
                 *settled = Err(ToolError::execution_failed(
-                    "this Codewhale keeps one image per tool result",
+                    "this Coding Assistant keeps one image per tool result",
                 ));
                 return Vec::new();
             }
@@ -510,7 +510,7 @@ impl ToolSpec for HostToolSpec {
                 | "agent_teams_update_task"
                 | "agent_teams_send_message"
                 | "agent_teams_status"
-        ) && codewhale_plugins::builtin::is_bundled_agent_teams_id(
+        ) && coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
             &registration.owner.plugin_id,
             &registration.plugin_name,
         ) && self
@@ -598,7 +598,7 @@ impl ToolSpec for HostToolSpec {
                     &self.manager.broker_services(&registration.owner),
                 )
             });
-        let team = codewhale_plugins::builtin::is_bundled_agent_teams_id(
+        let team = coding_assistant_plugins::builtin::is_bundled_agent_teams_id(
             &registration.owner.plugin_id,
             &registration.plugin_name,
         );

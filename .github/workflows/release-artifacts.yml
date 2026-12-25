@@ -32,7 +32,7 @@ on:
         default: 7
         type: number
       macos_runner:
-        description: macOS build runner (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the codewhale-mac runner; hosted forces macos-latest)
+        description: macOS build runner (default follows the CW_SELF_HOSTED_MAC repository variable; self-hosted is the coding-assistant-mac runner; hosted forces macos-latest)
         required: false
         default: default
         type: string
@@ -42,7 +42,7 @@ on:
         default: false
         type: boolean
     secrets:
-      CODEWHALE_RELEASE_SIGNING_KEY:
+      CODING_ASSISTANT_RELEASE_SIGNING_KEY:
         description: Ed25519 release key (PEM). Absent means the release ships unsigned unless require_signature is set.
         required: false
 
@@ -56,7 +56,7 @@ env:
   RUSTFLAGS: -Dwarnings
   # Build identity is the trusted workflow SHA. Callers pass source_sha only
   # so `pin` can refuse a mismatch; it must not retarget checkout or caches.
-  CODEWHALE_BUILD_SHA: ${{ github.sha }}
+  CODING_ASSISTANT_BUILD_SHA: ${{ github.sha }}
 
 jobs:
   pin:
@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           # Only a v* tag push or a dispatch in this repository (write access required) may build shipping binaries on the self-hosted Mac.
           self_hosted=false
-          if [ "${THIS_REPO}" = codewhale-hq/Codewhale ] && { [ "${EVENT_NAME}" = workflow_dispatch ] || { [ "${EVENT_NAME}" = push ] && [[ "${EVENT_REF}" == refs/tags/v* ]]; }; }; then
+          if [ "${THIS_REPO}" = coding-assistant-hq/CodingAssistant ] && { [ "${EVENT_NAME}" = workflow_dispatch ] || { [ "${EVENT_NAME}" = push ] && [[ "${EVENT_REF}" == refs/tags/v* ]]; }; }; then
             case "${REQUESTED:-default}" in
               self-hosted) self_hosted=true ;;
               hosted) ;;
@@ -130,71 +130,71 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             platform: linux-x64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-linux-x64
-            shim_artifact: codew-linux-x64
-            compat_tui_artifact: codewhale-tui-linux-x64
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-linux-x64
+            shim_artifact: ca-linux-x64
+            compat_tui_artifact: coding-assistant-tui-linux-x64
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
             platform: linux-arm64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-linux-arm64
-            shim_artifact: codew-linux-arm64
-            compat_tui_artifact: codewhale-tui-linux-arm64
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-linux-arm64
+            shim_artifact: ca-linux-arm64
+            compat_tui_artifact: coding-assistant-tui-linux-arm64
           - os: ubuntu-latest
             target: aarch64-linux-android
             platform: android-arm64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-android-arm64
-            shim_artifact: codew-android-arm64
-            compat_tui_artifact: codewhale-tui-android-arm64
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-android-arm64
+            shim_artifact: ca-android-arm64
+            compat_tui_artifact: coding-assistant-tui-android-arm64
           - os: macos-latest
             target: x86_64-apple-darwin
             platform: macos-x64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-macos-x64
-            shim_artifact: codew-macos-x64
-            compat_tui_artifact: codewhale-tui-macos-x64
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-macos-x64
+            shim_artifact: ca-macos-x64
+            compat_tui_artifact: coding-assistant-tui-macos-x64
           - os: macos-latest
             target: aarch64-apple-darwin
             platform: macos-arm64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-macos-arm64
-            shim_artifact: codew-macos-arm64
-            compat_tui_artifact: codewhale-tui-macos-arm64
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-macos-arm64
+            shim_artifact: ca-macos-arm64
+            compat_tui_artifact: coding-assistant-tui-macos-arm64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             platform: windows-x64
-            cli_binary: codewhale.exe
-            shim_binary: codew.exe
-            cli_artifact: codewhale-windows-x64.exe
-            shim_artifact: codew-windows-x64.exe
-            compat_tui_artifact: codewhale-tui-windows-x64.exe
+            cli_binary: coding-assistant.exe
+            shim_binary: ca.exe
+            cli_artifact: coding-assistant-windows-x64.exe
+            shim_artifact: ca-windows-x64.exe
+            compat_tui_artifact: coding-assistant-tui-windows-x64.exe
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
             platform: windows-arm64
-            cli_binary: codewhale.exe
-            shim_binary: codew.exe
-            cli_artifact: codewhale-windows-arm64.exe
-            shim_artifact: codew-windows-arm64.exe
-            compat_tui_artifact: codewhale-tui-windows-arm64.exe
+            cli_binary: coding-assistant.exe
+            shim_binary: ca.exe
+            cli_artifact: coding-assistant-windows-arm64.exe
+            shim_artifact: ca-windows-arm64.exe
+            compat_tui_artifact: coding-assistant-tui-windows-arm64.exe
           # Native HarmonyOS and OpenHarmony. The artifact is useless unsigned:
           # the device refuses to execute an unsigned ELF (see
           # docs/HarmonyOS.md), so this leg self-signs the binary before staging.
           - os: ubuntu-latest
             target: aarch64-unknown-linux-ohos
             platform: ohos-arm64
-            cli_binary: codewhale
-            shim_binary: codew
-            cli_artifact: codewhale-ohos-arm64
-            shim_artifact: codew-ohos-arm64
-            compat_tui_artifact: codewhale-tui-ohos-arm64
-    runs-on: ${{ startsWith(matrix.os, 'macos-') && needs.pin.outputs.macos_self_hosted == 'true' && fromJSON('["self-hosted","macOS","ARM64","codewhale-mac"]') || (matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os) }}
+            cli_binary: coding-assistant
+            shim_binary: ca
+            cli_artifact: coding-assistant-ohos-arm64
+            shim_artifact: ca-ohos-arm64
+            compat_tui_artifact: coding-assistant-tui-ohos-arm64
+    runs-on: ${{ startsWith(matrix.os, 'macos-') && needs.pin.outputs.macos_self_hosted == 'true' && fromJSON('["self-hosted","macOS","ARM64","coding-assistant-mac"]') || (matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os) }}
     needs: pin
     steps:
       - name: Fresh rustup, Cargo home and temp for a self-hosted release build
@@ -210,7 +210,7 @@ jobs:
             | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none
           read -ra flags <<< "${RUSTFLAGS}"
           for prefix in "${CARGO_HOME}=/cargo" "$(cd "${fresh}" && pwd -P)/.cargo=/cargo" \
-            "${GITHUB_WORKSPACE}=/codewhale" "$(cd "${GITHUB_WORKSPACE}" && pwd -P)=/codewhale"; do
+            "${GITHUB_WORKSPACE}=/coding-assistant" "$(cd "${GITHUB_WORKSPACE}" && pwd -P)=/coding-assistant"; do
             flags+=("--remap-path-prefix=${prefix}")
           done
           {
@@ -285,7 +285,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y binutils musl-tools
           rustup target add ${{ matrix.target }}
-          cargo build --profile dist --locked --target ${{ matrix.target }} -p codewhale-cli
+          cargo build --profile dist --locked --target ${{ matrix.target }} -p coding-assistant-cli
       - name: Configure Android NDK linker
         if: matrix.target == 'aarch64-linux-android' && runner.os == 'Linux'
         shell: bash
@@ -336,8 +336,8 @@ jobs:
         if: runner.environment == 'self-hosted'
         shell: bash
         run: |
-          if [ -z "${CODEWHALE_BUILD_LOCK_FILE:-}" ]; then
-            echo "CODEWHALE_BUILD_LOCK_FILE is not set on this runner; building without the machine lock."
+          if [ -z "${CODING_ASSISTANT_BUILD_LOCK_FILE:-}" ]; then
+            echo "CODING_ASSISTANT_BUILD_LOCK_FILE is not set on this runner; building without the machine lock."
             exit 0
           fi
           hold="$RUNNER_TEMP/cw-build-lock.hold"
@@ -346,7 +346,7 @@ jobs:
           touch "$hold"
           rm -f "$ready"
           # shellcheck disable=SC2016
-          nohup python3 scripts/build-lock.py "$CODEWHALE_BUILD_LOCK_FILE" -- \
+          nohup python3 scripts/build-lock.py "$CODING_ASSISTANT_BUILD_LOCK_FILE" -- \
             sh -c 'touch "$1"; while [ -e "$2" ]; do sleep 2; done' _ "$ready" "$hold" \
             >"$log" 2>&1 &
           shown=0
@@ -355,11 +355,11 @@ jobs:
             sleep 2
           done
           cat "$log"
-          echo "CODEWHALE_BUILD_LOCK_HELD=1" >> "$GITHUB_ENV"
+          echo "CODING_ASSISTANT_BUILD_LOCK_HELD=1" >> "$GITHUB_ENV"
       - name: Build
         if: ${{ !endsWith(matrix.target, '-unknown-linux-musl') && matrix.platform != 'ohos-arm64' }}
         shell: bash
-        run: cargo build --profile dist --locked --target ${{ matrix.target }} -p codewhale-cli
+        run: cargo build --profile dist --locked --target ${{ matrix.target }} -p coding-assistant-cli
       - name: Release this machine's build lock (self-hosted)
         if: always() && runner.environment == 'self-hosted'
         shell: bash
@@ -399,7 +399,7 @@ jobs:
           # ohos-env.sh also puts the SDK's cmake on PATH, which aws-lc-sys
           # needs; without it the build dies inside its CMake probe.
           . ./scripts/ohos/ohos-env.sh
-          cargo build --profile dist --locked --target "${{ matrix.target }}" -p codewhale-cli
+          cargo build --profile dist --locked --target "${{ matrix.target }}" -p coding-assistant-cli
 
           bin="target/${{ matrix.target }}/dist/${{ matrix.cli_binary }}"
           tools="$(dirname "${OHOS_NATIVE_SDK}")/toolchains/lib"
@@ -466,7 +466,7 @@ jobs:
             ((loads += 1))
           done < <(awk '$1 == "LOAD" { print $2, $3, $NF }' <<< "$elf")
           (( loads > 0 ))
-      - name: Materialize codew command alias
+      - name: Materialize ca command alias
         shell: bash
         run: |
           bin_dir="target/${{ matrix.target }}/dist"
@@ -503,7 +503,7 @@ jobs:
         if: matrix.platform == 'windows-x64'
         timeout-minutes: 5
         shell: pwsh
-        run: node scripts/release/windows-terminal-clipboard.mjs "target/${{ matrix.target }}/dist/codewhale.exe" "${{ runner.temp }}/windows-clipboard"
+        run: node scripts/release/windows-terminal-clipboard.mjs "target/${{ matrix.target }}/dist/coding-assistant.exe" "${{ runner.temp }}/windows-clipboard"
       - name: Retain Windows Terminal clipboard-to-draft evidence
         if: ${{ !cancelled() && matrix.platform == 'windows-x64' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -545,7 +545,7 @@ jobs:
           QUALIFICATION_RUN: ${{ inputs.compiled_host_run_id }}
           TARGET_PLATFORM: ${{ matrix.platform }}
           RELEASE_VERSION: ${{ inputs.version }}
-          RUNTIME_CLOSURE_DIR: ${{ vars.CODEWHALE_COMPILED_HOST_CLOSURE_DIR }}
+          RUNTIME_CLOSURE_DIR: ${{ vars.CODING_ASSISTANT_COMPILED_HOST_CLOSURE_DIR }}
         run: |
           set -euo pipefail
           proof_dir="${RUNNER_TEMP}/compiled-host-proof-${TARGET_PLATFORM}"
@@ -554,7 +554,7 @@ jobs:
           bun_binary="$(bun -p 'process.execPath')"
           extension=""
           if [[ "${TARGET_PLATFORM}" == windows-* ]]; then extension=.exe; fi
-          node scripts/release/stage-compiled-host.mjs --bun "${bun_binary}" --compiled-image "${proof_dir}/codewhale-extension-host${extension}" --native-receipt "${proof_dir}/native-receipt.json" --runtime-closure "${RUNTIME_CLOSURE_DIR}/${TARGET_PLATFORM}.json" --target "${TARGET_PLATFORM}" --version "${RELEASE_VERSION}" --source-sha "${GITHUB_SHA}" --output-dir "compiled-host-${TARGET_PLATFORM}"
+          node scripts/release/stage-compiled-host.mjs --bun "${bun_binary}" --compiled-image "${proof_dir}/coding-assistant-extension-host${extension}" --native-receipt "${proof_dir}/native-receipt.json" --runtime-closure "${RUNTIME_CLOSURE_DIR}/${TARGET_PLATFORM}.json" --target "${TARGET_PLATFORM}" --version "${RELEASE_VERSION}" --source-sha "${GITHUB_SHA}" --output-dir "compiled-host-${TARGET_PLATFORM}"
       - name: Check every staged Windows executable import
         if: startsWith(matrix.platform, 'windows-')
         shell: pwsh
@@ -579,10 +579,10 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: inputs.compiled_host_delivery && contains(format(',{0},', inputs.compiled_host_targets), format(',{0},', matrix.platform))
         with:
-          name: codewhale-compiled-host-${{ matrix.platform }}
+          name: coding-assistant-compiled-host-${{ matrix.platform }}
           path: |
-            compiled-host-${{ matrix.platform }}/codewhale-extension-host-*
-            compiled-host-${{ matrix.platform }}/codewhale-extension-hosts.json
+            compiled-host-${{ matrix.platform }}/coding-assistant-extension-host-*
+            compiled-host-${{ matrix.platform }}/coding-assistant-extension-hosts.json
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days }}
           overwrite: true
@@ -626,7 +626,7 @@ jobs:
       - name: Collect only qualified requested compiled hosts
         if: inputs.compiled_host_delivery
         shell: bash
-        run: node scripts/release/stage-compiled-host.mjs --collect artifacts --output-dir artifacts/codewhale-compiled-hosts
+        run: node scripts/release/stage-compiled-host.mjs --collect artifacts --output-dir artifacts/coding-assistant-compiled-hosts
       - name: Create and checksum platform archives
         shell: bash
         env:
@@ -642,19 +642,19 @@ jobs:
             bash scripts/release/create-release-bundles.sh artifacts bundles
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: codewhale-bundles
+          name: coding-assistant-bundles
           path: |
             bundles/*.tar.gz
             bundles/*.zip
-            bundles/codewhale-bundles-sha256.txt
+            bundles/coding-assistant-bundles-sha256.txt
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days }}
           overwrite: true
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: inputs.compiled_host_delivery
         with:
-          name: codewhale-compiled-hosts
-          path: artifacts/codewhale-compiled-hosts/*
+          name: coding-assistant-compiled-hosts
+          path: artifacts/coding-assistant-compiled-hosts/*
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days }}
           overwrite: true
@@ -677,8 +677,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Copy-Item "artifacts\codewhale-windows-x64.exe\codewhale-windows-x64.exe" "scripts\installer\codewhale.exe"
-          Copy-Item "artifacts\codew-windows-x64.exe\codew-windows-x64.exe" "scripts\installer\codew.exe"
+          Copy-Item "artifacts\coding-assistant-windows-x64.exe\coding-assistant-windows-x64.exe" "scripts\installer\coding-assistant.exe"
+          Copy-Item "artifacts\ca-windows-x64.exe\ca-windows-x64.exe" "scripts\installer\ca.exe"
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $makensis)) {
             $makensis = "${env:ProgramFiles}\NSIS\makensis.exe"
@@ -687,25 +687,25 @@ jobs:
             throw "makensis.exe not found after NSIS install"
           }
           $hostDefine = @()
-          $hostCatalog = "artifacts\codewhale-compiled-host-windows-x64\codewhale-extension-hosts.json"
+          $hostCatalog = "artifacts\coding-assistant-compiled-host-windows-x64\coding-assistant-extension-hosts.json"
           if (Test-Path $hostCatalog) {
-            node -e "const h=require('./npm/codewhale/scripts/compiled-hosts'); const fs=require('fs'); const p=require('path'); const f=process.argv[1]; h.verifyDirectory(p.dirname(f), h.parseCatalog(fs.readFileSync(f),'${{ inputs.version }}'));" $hostCatalog
+            node -e "const h=require('./npm/coding-assistant/scripts/compiled-hosts'); const fs=require('fs'); const p=require('path'); const f=process.argv[1]; h.verifyDirectory(p.dirname(f), h.parseCatalog(fs.readFileSync(f),'${{ inputs.version }}'));" $hostCatalog
             if ($LASTEXITCODE -ne 0) { throw 'Compiled host payload/catalog verification failed' }
             $catalog = Get-Content -Raw $hostCatalog | ConvertFrom-Json
             $hostEntry = @($catalog.hosts | Where-Object { $_.target -eq 'windows-x64' })
             if ($hostEntry.Count -ne 1) { throw 'No unique qualified Windows host' }
             $hostDir = Split-Path $hostCatalog
-            Copy-Item "$hostDir\$($hostEntry[0].asset)" "scripts\installer\codewhale-extension-host.exe"
-            Copy-Item "$hostDir\$($hostEntry[0].notices_asset)" "scripts\installer\codewhale-extension-host.LICENSES.txt"
-            Copy-Item "$hostDir\$($hostEntry[0].source_asset)" "scripts\installer\codewhale-extension-host.relink-source.tar.gz"
-            Copy-Item $hostCatalog "scripts\installer\codewhale-extension-host.release.json"
+            Copy-Item "$hostDir\$($hostEntry[0].asset)" "scripts\installer\coding-assistant-extension-host.exe"
+            Copy-Item "$hostDir\$($hostEntry[0].notices_asset)" "scripts\installer\coding-assistant-extension-host.LICENSES.txt"
+            Copy-Item "$hostDir\$($hostEntry[0].source_asset)" "scripts\installer\coding-assistant-extension-host.relink-source.tar.gz"
+            Copy-Item $hostCatalog "scripts\installer\coding-assistant-extension-host.release.json"
             $hostDefine = @('/DCOMPILED_HOST=1')
           }
           Push-Location scripts\installer
-          & $makensis "/DVERSION=${{ inputs.version }}" @hostDefine "codewhale.nsi"
+          & $makensis "/DVERSION=${{ inputs.version }}" @hostDefine "coding-assistant.nsi"
           Pop-Location
-          if (!(Test-Path "scripts\installer\CodeWhaleSetup.exe")) {
-            throw "CodeWhaleSetup.exe was not produced"
+          if (!(Test-Path "scripts\installer\CodingAssistantSetup.exe")) {
+            throw "CodingAssistantSetup.exe was not produced"
           }
       - name: Check Windows installer and embedded executables
         shell: pwsh
@@ -714,9 +714,9 @@ jobs:
           $evidenceDirectory = '${{ runner.temp }}/windows-installer-imports'
           $embeddedDirectory = Join-Path $evidenceDirectory 'embedded'
           New-Item -Path $evidenceDirectory -ItemType Directory -Force | Out-Null
-          & 7z l 'scripts/installer/CodeWhaleSetup.exe' | Out-File (Join-Path $evidenceDirectory 'archive-listing.txt') -Encoding utf8
+          & 7z l 'scripts/installer/CodingAssistantSetup.exe' | Out-File (Join-Path $evidenceDirectory 'archive-listing.txt') -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw 'NSIS embedded payload inventory failed' }
-          & 7z x 'scripts/installer/CodeWhaleSetup.exe' "-o$embeddedDirectory" '$PLUGINSDIR/*.dll' | Out-File (Join-Path $evidenceDirectory 'archive-extraction.txt') -Encoding utf8
+          & 7z x 'scripts/installer/CodingAssistantSetup.exe' "-o$embeddedDirectory" '$PLUGINSDIR/*.dll' | Out-File (Join-Path $evidenceDirectory 'archive-extraction.txt') -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw 'NSIS embedded plugin extraction failed' }
           $plugins = @(Get-ChildItem -Path $embeddedDirectory -Filter *.dll -Recurse -File)
           if ($plugins.Name -notcontains 'System.dll' -or $plugins.Name -notcontains 'nsDialogs.dll') { throw 'Expected MUI2 System and nsDialogs plugin payloads' }
@@ -736,8 +736,8 @@ jobs:
           overwrite: true
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: CodeWhaleSetup.exe
-          path: scripts/installer/CodeWhaleSetup.exe
+          name: CodingAssistantSetup.exe
+          path: scripts/installer/CodingAssistantSetup.exe
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days }}
           overwrite: true
@@ -761,31 +761,31 @@ jobs:
         run: node scripts/release/assemble-release-assets.js intermediate-artifacts release-assets
       - name: Sign the checksum manifest when the release key is configured
         env:
-          CODEWHALE_RELEASE_SIGNING_KEY: ${{ secrets.CODEWHALE_RELEASE_SIGNING_KEY }}
+          CODING_ASSISTANT_RELEASE_SIGNING_KEY: ${{ secrets.CODING_ASSISTANT_RELEASE_SIGNING_KEY }}
           REQUIRE_SIGNATURE: ${{ inputs.require_signature }}
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [[ -z "${CODEWHALE_RELEASE_SIGNING_KEY}" ]]; then
+          if [[ -z "${CODING_ASSISTANT_RELEASE_SIGNING_KEY}" ]]; then
             if [[ "${REQUIRE_SIGNATURE}" == "true" ]]; then
-              echo "CODEWHALE_RELEASE_SIGNING_KEY is not configured; a tagged release must be signed." >&2
+              echo "CODING_ASSISTANT_RELEASE_SIGNING_KEY is not configured; a tagged release must be signed." >&2
               exit 1
             fi
-            echo "CODEWHALE_RELEASE_SIGNING_KEY is not configured; this release is unsigned and automatic updates wait for each user's OK."
+            echo "CODING_ASSISTANT_RELEASE_SIGNING_KEY is not configured; this release is unsigned and automatic updates wait for each user's OK."
             exit 0
           fi
           bash scripts/release/sign-release-manifest.sh "${VERSION}" \
-            release-assets/codewhale-artifacts-sha256.txt \
-            release-assets/codewhale-artifacts-sha256.txt.sig
-          chmod +x release-assets/codewhale-linux-x64
-          release-assets/codewhale-linux-x64 update \
-            --verify-manifest release-assets/codewhale-artifacts-sha256.txt \
-            --signature release-assets/codewhale-artifacts-sha256.txt.sig \
+            release-assets/coding-assistant-artifacts-sha256.txt \
+            release-assets/coding-assistant-artifacts-sha256.txt.sig
+          chmod +x release-assets/coding-assistant-linux-x64
+          release-assets/coding-assistant-linux-x64 update \
+            --verify-manifest release-assets/coding-assistant-artifacts-sha256.txt \
+            --signature release-assets/coding-assistant-artifacts-sha256.txt.sig \
             --release-version "${VERSION}"
           node scripts/release/assemble-release-assets.js --verify release-assets
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: codewhale-release-assets
+          name: coding-assistant-release-assets
           path: release-assets/*
           if-no-files-found: error
           retention-days: ${{ inputs.retention_days }}
@@ -805,20 +805,20 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: codewhale-release-assets
+          name: coding-assistant-release-assets
           path: release-assets
       - name: Verify 38-asset bridge inventory and checksum manifests (single binary)
         run: node scripts/release/assemble-release-assets.js --verify release-assets
       - name: Test release inventory contracts
         run: |
           node --test scripts/release/assemble-release-assets.test.js
-          node --test npm/codewhale/test/artifacts.test.js npm/codewhale/test/release-assets.test.js
+          node --test npm/coding-assistant/test/artifacts.test.js npm/coding-assistant/test/release-assets.test.js
       - name: Render AUR metadata from candidate Linux archives
         if: ${{ !contains(inputs.version, '-') }}
-        run: bash packaging/aur/render.sh release-assets "${RUNNER_TEMP}/codewhale-bin"
+        run: bash packaging/aur/render.sh release-assets "${RUNNER_TEMP}/coding-assistant-bin"
       - name: Smoke packed npm wrapper against candidate assets
         env:
-          CODEWHALE_SMOKE_ASSETS_DIR: ${{ github.workspace }}/release-assets
+          CODING_ASSISTANT_SMOKE_ASSETS_DIR: ${{ github.workspace }}/release-assets
         run: node scripts/release/npm-wrapper-smoke.js
       - name: Record non-public candidate identity
         shell: bash
@@ -829,5 +829,5 @@ jobs:
             echo "- Source: \`${{ github.sha }}\`"
             echo "- Version metadata: \`${{ inputs.version }}\`"
             echo "- Inventory: 8 targets / 38 files (single binary; 8 legacy alias assets)"
-            echo "- Publication: none (Actions artifact \`codewhale-release-assets\` only)"
+            echo "- Publication: none (Actions artifact \`coding-assistant-release-assets\` only)"
           } >> "${GITHUB_STEP_SUMMARY}"

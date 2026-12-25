@@ -62,8 +62,8 @@ use crate::request_manifest::{
     SystemPromptAssembly, ToolSurfaceFacts, UnavailableReason,
 };
 use crate::route_runtime::ResolvedRuntimeRoute;
-use codewhale_core::request::{PrimaryTurnRequest, prepare_primary_turn_request};
-use codewhale_runtime::safe_label::SafeLabel;
+use coding_assistant_core::request::{PrimaryTurnRequest, prepare_primary_turn_request};
+use coding_assistant_runtime::safe_label::SafeLabel;
 
 /// Everything the host must supply for the engine to describe the next
 /// request. These are the same posture fields a `SendMessage` would carry, so
@@ -193,12 +193,12 @@ impl Engine {
             Ok(state) => {
                 let snapshot = state.snapshot();
                 Ok(snapshot.is_active()
-                    && codewhale_runtime::goal_loop::token_budget_exhausted(
-                        codewhale_runtime::goal_loop::GoalProgress {
+                    && coding_assistant_runtime::goal_loop::token_budget_exhausted(
+                        coding_assistant_runtime::goal_loop::GoalProgress {
                             tokens_used: snapshot.tokens_used,
                             continuations: snapshot.continuation_count,
                         },
-                        codewhale_runtime::goal_loop::GoalBudget {
+                        coding_assistant_runtime::goal_loop::GoalBudget {
                             token_budget: snapshot.token_budget.map(u64::from),
                             enforce_token_budget: self.config.goal_enforce_token_budget,
                             max_continuations: self.config.goal_max_continuations,
@@ -483,7 +483,7 @@ impl Engine {
             && self.host_owned_system_prompt().is_none()
             && self.session.pinned_prompt_context.as_ref() == Some(&prompt_context)
         {
-            let memory = codewhale_runtime::native_memory::native_prompt_block(
+            let memory = coding_assistant_runtime::native_memory::native_prompt_block(
                 self.config.memory_enabled,
                 &self.config.memory_path,
                 &self.config.workspace,
@@ -630,7 +630,7 @@ impl Engine {
         // Classification input for the provenance section: the prompt this
         // request actually carries, not the session's current one.
         let system_prompt_text =
-            codewhale_core::prefix_cache::system_prompt_text(system_prompt.as_ref());
+            coding_assistant_core::prefix_cache::system_prompt_text(system_prompt.as_ref());
 
         // Transforms the turn loop would apply to this conversation between
         // dispatch and the wire. Detected read-only; nothing pending is
@@ -680,7 +680,7 @@ impl Engine {
             &model,
         );
         if let Some(cap) = image_cap {
-            codewhale_models::image_window::cap_request_images(&mut request.messages, cap);
+            coding_assistant_models::image_window::cap_request_images(&mut request.messages, cap);
         }
 
         let prepared = match route.client.prepare_outbound_request(request, true) {
@@ -902,7 +902,7 @@ impl Engine {
             base_prompt: BasePromptProvenance {
                 origin: crate::prompts::base_prompt_origin().label().to_string(),
                 bytes: base.len(),
-                sha256: codewhale_runtime::hashing::sha256_hex(base.as_bytes()),
+                sha256: coding_assistant_runtime::hashing::sha256_hex(base.as_bytes()),
             },
         }
     }
@@ -945,8 +945,8 @@ impl Engine {
 /// Typed billing facts for the planned route, from the same helper the footer
 /// and sidebar read. Every label is a compile-time constant.
 fn preview_billing_facts(
-    config: &codewhale_runtime::config::Config,
-    identity: &codewhale_runtime::config::ProviderIdentity,
+    config: &coding_assistant_runtime::config::Config,
+    identity: &coding_assistant_runtime::config::ProviderIdentity,
     base_url: &str,
 ) -> BillingFacts {
     if let Some(surface) =
@@ -981,12 +981,12 @@ pub fn active_tool_catalog_sha256(tools: &[Tool]) -> String {
         canonical.push('\u{1}');
         canonical.push_str(&tool.description);
         canonical.push('\u{1}');
-        canonical.push_str(&codewhale_runtime::hashing::canonical_json(
+        canonical.push_str(&coding_assistant_runtime::hashing::canonical_json(
             &tool.input_schema,
         ));
         canonical.push('\n');
     }
-    codewhale_runtime::hashing::sha256_hex(canonical.as_bytes())
+    coding_assistant_runtime::hashing::sha256_hex(canonical.as_bytes())
 }
 
 /// Whether the Standard and Full tool surfaces currently produce the same

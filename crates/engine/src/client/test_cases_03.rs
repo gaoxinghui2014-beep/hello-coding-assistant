@@ -1,12 +1,12 @@
-/// A catalog row stating `codewhale.protocol = "responses"` must dispatch
+/// A catalog row stating `coding-assistant.protocol = "responses"` must dispatch
 /// to the account API's Responses surface — `{base}/responses` — not the
 /// Chat Completions default its `openai/` namespace alone would imply.
 #[tokio::test]
-async fn codewhale_responses_catalog_row_dispatches_to_responses_endpoint() {
+async fn coding_assistant_responses_catalog_row_dispatches_to_responses_endpoint() {
     let _env = crate::test_support::lock_test_env();
     let _live = crate::provider_lake::lock_live_snapshot();
     let home = tempfile::tempdir().expect("home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", home.path());
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", home.path());
     crate::provider_catalog_live::reset_cache_for_test();
     crate::provider_lake::clear_live_snapshot();
 
@@ -29,32 +29,32 @@ async fn codewhale_responses_catalog_row_dispatches_to_responses_endpoint() {
     // Seed the account catalog through the same refresh seam the runtime
     // uses, so the wire choice comes from the row's stated protocol.
     let fingerprint = base_url_fingerprint(&server.uri());
-    let offerings = codewhale_catalog_offerings_from_body(
+    let offerings = coding_assistant_catalog_offerings_from_body(
         r#"{"object":"list","data":[
                     {"id":"openai/gpt-5.6","object":"model","owned_by":"openai",
-                     "codewhale":{"provider":"openai","model":"gpt-5.6",
+                     "coding-assistant":{"provider":"openai","model":"gpt-5.6",
                                   "protocol":"responses","endpoint":"/v1/responses",
                                   "default":true,"usable":true}}
                 ]}"#,
-        "codewhale",
+        "coding-assistant",
         &fingerprint,
         now_unix(),
     )
     .expect("fixture catalog parses");
     crate::provider_catalog_live::record_success(ProviderCatalogDelta {
-        provider: "codewhale".to_string(),
+        provider: "coding-assistant".to_string(),
         base_url_fingerprint: fingerprint,
         fetched_at: now_unix(),
         offerings,
     });
 
-    let mut client = codewhale_client(&server, "openai/gpt-5.6");
+    let mut client = coding_assistant_client(&server, "openai/gpt-5.6");
     assert_eq!(client.wire_format, WireFormat::Responses);
     client.retry.enabled = false;
     let response = client
         .create_message(minimal_zen_request("openai/gpt-5.6"))
         .await
-        .expect("Codewhale responses request should succeed");
+        .expect("Coding Assistant responses request should succeed");
 
     // Responses usage arrives on the terminal `response.completed` event —
     // the dialect's equivalent of chat's `stream_options.include_usage`.
@@ -62,7 +62,7 @@ async fn codewhale_responses_catalog_row_dispatches_to_responses_endpoint() {
     assert_eq!(response.usage.output_tokens, 1);
     let requests = server.received_requests().await.expect("recorded request");
     assert_eq!(requests.len(), 1);
-    assert_codewhale_bearer(&requests[0]);
+    assert_coding_assistant_bearer(&requests[0]);
     let body: Value = serde_json::from_slice(&requests[0].body).expect("responses JSON body");
     assert_eq!(
         body.get("model").and_then(Value::as_str),
@@ -75,7 +75,7 @@ async fn codewhale_responses_catalog_row_dispatches_to_responses_endpoint() {
     crate::provider_lake::clear_live_snapshot();
 }
 
-fn opencode_zen_client(server: &MockServer, model: &str) -> CodewhaleClient {
+fn opencode_zen_client(server: &MockServer, model: &str) -> CodingAssistantClient {
     let config = {
         let __cw_config_init_0_0 = Some("opencode-zen".to_string());
         let __cw_config_init_0_1 = Some(ProvidersConfig {
@@ -92,7 +92,7 @@ fn opencode_zen_client(server: &MockServer, model: &str) -> CodewhaleClient {
         __cw_config_init_0_value.providers = __cw_config_init_0_1;
         __cw_config_init_0_value
     };
-    CodewhaleClient::new(&config).expect("OpenCode Zen client should resolve its model route")
+    CodingAssistantClient::new(&config).expect("OpenCode Zen client should resolve its model route")
 }
 
 fn minimal_zen_request(model: &str) -> MessageRequest {
@@ -182,7 +182,7 @@ async fn opencode_go_dispatches_all_three_wires_with_gateway_auth_and_stable_ses
             .expect(1)
             .mount(&server)
             .await;
-        let mut client = CodewhaleClient::new(&{
+        let mut client = CodingAssistantClient::new(&{
             let __cw_config_init_1_0 = Some("opencode-go".into());
             let __cw_config_init_1_1 = Some(ProvidersConfig {
                 opencode_go: ProviderConfig {
@@ -238,7 +238,7 @@ async fn opencode_go_dispatches_all_three_wires_with_gateway_auth_and_stable_ses
         assert_eq!(observed_session, session);
         assert!(
             header("user-agent")
-                .is_some_and(|value| value.contains("Codewhale") || value.contains("codewhale"))
+                .is_some_and(|value| value.contains("CodingAssistant") || value.contains("coding-assistant"))
         );
         for forbidden in ["openai-beta", "originator", "chatgpt-account-id"] {
             assert!(
@@ -410,7 +410,7 @@ fn chatgpt_client_rejects_external_tokens_and_uses_its_owned_grant() {
         .path()
         .canonicalize()
         .expect("canonical credential home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let _ambient =
         crate::test_support::EnvVarGuard::set("OPENAI_CODEX_ACCESS_TOKEN", "external-token");
     let mut config = {
@@ -419,20 +419,20 @@ fn chatgpt_client_rejects_external_tokens_and_uses_its_owned_grant() {
         __cw_config_init_2_value.provider = __cw_config_init_2_0;
         __cw_config_init_2_value
     };
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
-    assert!(CodewhaleClient::new(&config).is_err());
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
+    assert!(CodingAssistantClient::new(&config).is_err());
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
         (0, 0, 0, 0, 0)
     );
-    let token = codewhale_runtime::oauth::install_test_chatgpt_registration(&mut config)
+    let token = coding_assistant_runtime::oauth::install_test_chatgpt_registration(&mut config)
         .expect("owned registration");
-    codewhale_runtime::external_credentials::reset_side_effect_trap();
-    let client = CodewhaleClient::new(&config).expect("official ChatGPT client");
+    coding_assistant_runtime::external_credentials::reset_side_effect_trap();
+    let client = CodingAssistantClient::new(&config).expect("official ChatGPT client");
     assert_eq!(client.api_key, token);
     assert_eq!(client.base_url, "https://api.openai.com/v1");
     assert_eq!(
-        codewhale_runtime::external_credentials::complete_side_effect_trap_counts(),
+        coding_assistant_runtime::external_credentials::complete_side_effect_trap_counts(),
         (0, 0, 0, 0, 0)
     );
 }
@@ -445,7 +445,7 @@ fn chatgpt_reasoning_scope_separates_account_workspace_and_custom_routes() {
         .path()
         .canonicalize()
         .expect("canonical credential home");
-    let _home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &root);
+    let _home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &root);
     let mut config = {
         let __cw_config_init_3_0 = Some("openai-codex".into());
         let mut __cw_config_init_3_value: Config = Default::default();
@@ -458,13 +458,13 @@ fn chatgpt_reasoning_scope_separates_account_workspace_and_custom_routes() {
         ("account-b", "oaiapp_workspace_a"),
         ("account-a", "oaiapp_workspace_b"),
     ] {
-        codewhale_runtime::oauth::install_test_chatgpt_registration_for(
+        coding_assistant_runtime::oauth::install_test_chatgpt_registration_for(
             &mut config,
             subject,
             client_id,
         )
         .unwrap();
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         assert_eq!(
             client.chatgpt_reasoning_api,
             client.clone().chatgpt_reasoning_api
@@ -487,7 +487,7 @@ fn chatgpt_reasoning_scope_separates_account_workspace_and_custom_routes() {
     provider.auth_mode = None;
     provider.oauth_credential_generation = None;
     assert!(
-        CodewhaleClient::new(&config)
+        CodingAssistantClient::new(&config)
             .unwrap()
             .chatgpt_reasoning_api
             .is_none()
@@ -617,9 +617,9 @@ fn chatgpt_roster_parses_context_windows_efforts_and_rejects_invalid_bounds() {
     assert_eq!(roster[5].context_window, None);
 }
 
-fn client_with_config_secret_sentinels() -> CodewhaleClient {
+fn client_with_config_secret_sentinels() -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    CodewhaleClient::new(
+    CodingAssistantClient::new(
         &{
             let __cw_config_init_4_0 = Some("zai".to_string());
             let __cw_config_init_4_1 = Some(ProvidersConfig {
@@ -781,7 +781,7 @@ fn model_bound_tool_results_keep_ordinary_code_byte_exact() {
     assert!(!content.contains("abcdef1234567890abcdef"));
     assert_eq!(
         content
-            .matches(codewhale_config::persistence::REDACTED)
+            .matches(coding_assistant_config::persistence::REDACTED)
             .count(),
         2
     );
@@ -807,7 +807,7 @@ fn model_bound_scenario() {
         for secret in CONFIG_SECRET_SENTINELS {
             assert!(!content.contains(secret), "secret survived redaction");
         }
-        assert!(content.contains(codewhale_config::persistence::REDACTED));
+        assert!(content.contains(coding_assistant_config::persistence::REDACTED));
         assert!(content.contains("ordinary_setting"));
         assert!(content.contains("keep-me"));
     }
@@ -834,22 +834,22 @@ fn confirmed_opt_out_keeps_configured_secrets_visible_to_the_model() {
     std::fs::create_dir_all(&home).expect("create isolated home");
     let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let codewhale_home = tmp.path().join("codewhale-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
-    std::fs::create_dir_all(&codewhale_home).expect("create config home");
+    let coding_assistant_home = tmp.path().join("coding-assistant-home");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
+    std::fs::create_dir_all(&coding_assistant_home).expect("create config home");
     std::fs::write(
-        codewhale_home.join("config.toml"),
+        coding_assistant_home.join("config.toml"),
         "[redaction]\nmodel_bound = \"disabled\"\n",
     )
     .expect("write opt-out request");
-    codewhale_config::redaction::record_model_bound_disabled_confirmation(
-        &codewhale_home.join("config.toml"),
+    coding_assistant_config::redaction::record_model_bound_disabled_confirmation(
+        &coding_assistant_home.join("config.toml"),
     )
     .expect("record opt-out confirmation");
 
-    let client = CodewhaleClient::new(
+    let client = CodingAssistantClient::new(
         &{
-            let __cw_config_init_5_0 = Some(codewhale_home.join("config.toml"));
+            let __cw_config_init_5_0 = Some(coding_assistant_home.join("config.toml"));
             let __cw_config_init_5_1 = Some("zai".to_string());
             let __cw_config_init_5_2 = Some(ProvidersConfig {
                 zai: ProviderConfig {
@@ -858,8 +858,8 @@ fn confirmed_opt_out_keeps_configured_secrets_visible_to_the_model() {
                 },
                 ..ProvidersConfig::default()
             });
-            let __cw_config_init_5_3 = Some(codewhale_config::redaction::RedactionToml {
-                model_bound: Some(codewhale_config::redaction::ModelBoundMasking::Disabled),
+            let __cw_config_init_5_3 = Some(coding_assistant_config::redaction::RedactionToml {
+                model_bound: Some(coding_assistant_config::redaction::ModelBoundMasking::Disabled),
             });
             let mut __cw_config_init_5_value: Config = Config::default();
             __cw_config_init_5_value.loaded_config_path = __cw_config_init_5_0;
@@ -890,7 +890,7 @@ fn redaction_confirmation_follows_explicit_and_environment_config_loading() {
     use crate::test_support::{EnvVarGuard, lock_test_env};
     let _lock = lock_test_env();
     let temp = tempfile::tempdir().unwrap();
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", temp.path());
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", temp.path());
     let default = temp.path().join("config.toml");
     let custom = temp.path().join("selected.toml");
     let body = format!(
@@ -899,12 +899,12 @@ fn redaction_confirmation_follows_explicit_and_environment_config_loading() {
     );
     std::fs::write(&default, &body).unwrap();
     std::fs::write(&custom, &body).unwrap();
-    codewhale_config::redaction::record_model_bound_disabled_confirmation(&default).unwrap();
-    let _config_path = EnvVarGuard::set("CODEWHALE_CONFIG_PATH", &custom);
+    coding_assistant_config::redaction::record_model_bound_disabled_confirmation(&default).unwrap();
+    let _config_path = EnvVarGuard::set("CODING_ASSISTANT_CONFIG_PATH", &custom);
     let _legacy_config = EnvVarGuard::remove("DEEPSEEK_CONFIG_PATH");
     let tool_output = format!("api_key = \"{}\"", CONFIG_SECRET_SENTINELS[6]);
     for explicit in [Some(custom.clone()), None] {
-        let config = codewhale_plugins::providers::load_config(explicit, None).unwrap();
+        let config = coding_assistant_plugins::providers::load_config(explicit, None).unwrap();
         assert_eq!(
             config
                 .loaded_config_path
@@ -915,17 +915,17 @@ fn redaction_confirmation_follows_explicit_and_environment_config_loading() {
             custom.canonicalize().unwrap()
         );
         assert!(config.redaction_confirmation_required());
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         let prepared =
             client.prepare_model_bound_request(request_with_tool_result(tool_output.clone()));
         assert!(!tool_result_content(&prepared).contains(CONFIG_SECRET_SENTINELS[6]));
     }
-    let config = codewhale_plugins::providers::load_config(None, None).unwrap();
+    let config = coding_assistant_plugins::providers::load_config(None, None).unwrap();
     config.record_redaction_confirmation().unwrap();
     for explicit in [Some(custom.clone()), None] {
-        let config = codewhale_plugins::providers::load_config(explicit, None).unwrap();
+        let config = coding_assistant_plugins::providers::load_config(explicit, None).unwrap();
         assert!(!config.redaction_confirmation_required());
-        let client = CodewhaleClient::new(&config).unwrap();
+        let client = CodingAssistantClient::new(&config).unwrap();
         let prepared =
             client.prepare_model_bound_request(request_with_tool_result(tool_output.clone()));
         assert_eq!(tool_result_content(&prepared), tool_output);
@@ -946,10 +946,10 @@ fn unconfirmed_opt_out_request_stays_masked() {
     std::fs::create_dir_all(&home).expect("create isolated home");
     let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
-    let codewhale_home = tmp.path().join("codewhale-home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
+    let coding_assistant_home = tmp.path().join("coding-assistant-home");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
 
-    let client = CodewhaleClient::new(
+    let client = CodingAssistantClient::new(
         &{
             let __cw_config_init_6_0 = Some("zai".to_string());
             let __cw_config_init_6_1 = Some(ProvidersConfig {
@@ -959,8 +959,8 @@ fn unconfirmed_opt_out_request_stays_masked() {
                 },
                 ..ProvidersConfig::default()
             });
-            let __cw_config_init_6_2 = Some(codewhale_config::redaction::RedactionToml {
-                model_bound: Some(codewhale_config::redaction::ModelBoundMasking::Disabled),
+            let __cw_config_init_6_2 = Some(coding_assistant_config::redaction::RedactionToml {
+                model_bound: Some(coding_assistant_config::redaction::ModelBoundMasking::Disabled),
             });
             let mut __cw_config_init_6_value: Config = Config::default();
             __cw_config_init_6_value.provider = __cw_config_init_6_0;
@@ -991,11 +991,11 @@ fn model_bound_request_redacts_inactive_file_store_and_environment_secrets() {
 
     let _env_lock = crate::test_support::lock_test_env();
     let tmp = tempfile::tempdir().expect("tempdir");
-    let codewhale_home = tmp.path().join("codewhale-home");
+    let coding_assistant_home = tmp.path().join("coding-assistant-home");
     let home = tmp.path().join("home");
     std::fs::create_dir_all(&home).expect("create isolated home");
-    let _codewhale_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", &codewhale_home);
-    let _secret_backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
+    let _coding_assistant_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", &coding_assistant_home);
+    let _secret_backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
     let _home = crate::test_support::EnvVarGuard::set("HOME", &home);
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &home);
     let builtin_env_name = ProviderKind::Arcee
@@ -1007,12 +1007,12 @@ fn model_bound_request_redacts_inactive_file_store_and_environment_secrets() {
     let _builtin_env = crate::test_support::EnvVarGuard::set(builtin_env_name, BUILTIN_ENV_SECRET);
     let _custom_env = crate::test_support::EnvVarGuard::set(CUSTOM_ENV_NAME, CUSTOM_ENV_SECRET);
 
-    codewhale_secrets::Secrets::file_backed()
+    coding_assistant_secrets::Secrets::file_backed()
         .set("arcee", FILE_STORED_INACTIVE)
         .expect("write isolated inactive provider credential");
 
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let client = CodewhaleClient::new(&{
+    let client = CodingAssistantClient::new(&{
         let __cw_config_init_7_0 = Some("zai".to_string());
         let __cw_config_init_7_1 = Some(ProvidersConfig {
             zai: ProviderConfig {
@@ -1046,24 +1046,24 @@ fn model_bound_request_redacts_inactive_file_store_and_environment_secrets() {
             "inactive secret survived redaction"
         );
     }
-    assert!(content.contains(codewhale_config::persistence::REDACTED));
+    assert!(content.contains(coding_assistant_config::persistence::REDACTED));
     assert!(content.contains("ordinary output survives"));
 }
 
 #[test]
-fn whitespace_codewhale_home_does_not_load_ambient_redaction_secrets() {
+fn whitespace_coding_assistant_home_does_not_load_ambient_redaction_secrets() {
     let _env_lock = crate::test_support::lock_test_env();
     let tmp = tempfile::tempdir().expect("tempdir");
     let ambient_home = tmp.path().join("ambient-home");
     std::fs::create_dir_all(&ambient_home).expect("create ambient home");
     let _home = crate::test_support::EnvVarGuard::set("HOME", &ambient_home);
     let _userprofile = crate::test_support::EnvVarGuard::set("USERPROFILE", &ambient_home);
-    let _codewhale_home_unset = crate::test_support::EnvVarGuard::remove("CODEWHALE_HOME");
-    let _secret_backend = crate::test_support::EnvVarGuard::set("CODEWHALE_SECRET_BACKEND", "file");
-    codewhale_secrets::Secrets::file_backed()
+    let _coding_assistant_home_unset = crate::test_support::EnvVarGuard::remove("CODING_ASSISTANT_HOME");
+    let _secret_backend = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_SECRET_BACKEND", "file");
+    coding_assistant_secrets::Secrets::file_backed()
         .set("arcee", "ambient-redaction-secret-sentinel")
         .expect("seed ambient file secret store");
-    let _whitespace_home = crate::test_support::EnvVarGuard::set("CODEWHALE_HOME", " \t ");
+    let _whitespace_home = crate::test_support::EnvVarGuard::set("CODING_ASSISTANT_HOME", " \t ");
     let mut values = Vec::new();
 
     push_file_backed_model_bound_secrets(&mut values);
@@ -1087,7 +1087,7 @@ fn short_chat_tool_payload_is_redacted_before_wire_serialization() {
     let serialized = serde_json::to_string(&wire).expect("serialize chat wire messages");
 
     assert!(!serialized.contains(CONFIG_SECRET_SENTINELS[6]));
-    assert!(serialized.contains(codewhale_config::persistence::REDACTED));
+    assert!(serialized.contains(coding_assistant_config::persistence::REDACTED));
 }
 
 #[test]
@@ -1114,7 +1114,7 @@ fn configured_secret_redaction_reaches_all_protocol_bodies() {
             "{route} body retained the configured credential"
         );
         assert!(
-            body.contains(codewhale_config::persistence::REDACTED),
+            body.contains(coding_assistant_config::persistence::REDACTED),
             "{route} body lost the redaction marker"
         );
     }
@@ -1129,7 +1129,7 @@ async fn retrieved_turn_loop_spillover_is_sanitized_before_model_wire() {
         .lock()
         .unwrap_or_else(|err| err.into_inner());
     let tmp = tempfile::tempdir().expect("tempdir");
-    let spillover_root = tmp.path().join(".codewhale").join("tool_outputs");
+    let spillover_root = tmp.path().join(".coding-assistant").join("tool_outputs");
     let prior = crate::tools::truncate::set_test_spillover_root(Some(spillover_root.clone()));
     struct Restore(Option<std::path::PathBuf>);
     impl Drop for Restore {
@@ -1187,7 +1187,7 @@ async fn retrieved_turn_loop_spillover_is_sanitized_before_model_wire() {
     let wire = serde_json::to_string(&build_chat_messages_for_request(&prepared))
         .expect("serialize sanitized retrieval result");
     assert!(!wire.contains(CONFIG_SECRET_SENTINELS[6]));
-    assert!(wire.contains(codewhale_config::persistence::REDACTED));
+    assert!(wire.contains(coding_assistant_config::persistence::REDACTED));
 }
 
 #[test]
@@ -1197,7 +1197,7 @@ fn wire_adapter_does_not_persist_sessionless_sha_spillover() {
         .unwrap_or_else(|err| err.into_inner());
     let tmp = tempfile::tempdir().expect("tempdir");
     let prior = crate::tools::truncate::set_test_spillover_root(Some(
-        tmp.path().join(".codewhale").join("tool_outputs"),
+        tmp.path().join(".coding-assistant").join("tool_outputs"),
     ));
     struct Restore(Option<std::path::PathBuf>);
     impl Drop for Restore {
@@ -1215,10 +1215,10 @@ fn wire_adapter_does_not_persist_sessionless_sha_spillover() {
         "tail ".repeat(80)
     );
     assert!(raw.len() > 1024, "fixture must enter wire dedup size class");
-    let raw_sha = codewhale_runtime::hashing::sha256_hex(raw.as_bytes());
+    let raw_sha = coding_assistant_runtime::hashing::sha256_hex(raw.as_bytes());
     let prepared = client.prepare_model_bound_request(request_with_tool_result(raw));
     let sanitized = tool_result_content(&prepared).to_string();
-    let sanitized_sha = codewhale_runtime::hashing::sha256_hex(sanitized.as_bytes());
+    let sanitized_sha = coding_assistant_runtime::hashing::sha256_hex(sanitized.as_bytes());
 
     let wire = build_chat_messages_for_request(&prepared);
     let serialized = serde_json::to_string(&wire).expect("serialize chat wire messages");
@@ -1240,7 +1240,7 @@ fn wire_adapter_does_not_persist_sessionless_sha_spillover() {
     assert!(!serialized.contains("retrieve_tool_result ref=sha:"));
 }
 
-fn deepseek_anthropic_client(server: &MockServer) -> CodewhaleClient {
+fn deepseek_anthropic_client(server: &MockServer) -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let providers = ProvidersConfig {
         deepseek_anthropic: ProviderConfig {
@@ -1250,7 +1250,7 @@ fn deepseek_anthropic_client(server: &MockServer) -> CodewhaleClient {
         },
         ..ProvidersConfig::default()
     };
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_8_0 = Some("deepseek-anthropic".to_string());
         let __cw_config_init_8_1 = Some(providers);
         let mut __cw_config_init_8_value: Config = Config::default();
@@ -1261,7 +1261,7 @@ fn deepseek_anthropic_client(server: &MockServer) -> CodewhaleClient {
     .expect("deepseek anthropic client")
 }
 
-fn minimax_anthropic_client_with_base_url(base_url: String) -> CodewhaleClient {
+fn minimax_anthropic_client_with_base_url(base_url: String) -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let providers = ProvidersConfig {
         minimax_anthropic: ProviderConfig {
@@ -1271,7 +1271,7 @@ fn minimax_anthropic_client_with_base_url(base_url: String) -> CodewhaleClient {
         },
         ..ProvidersConfig::default()
     };
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_9_0 = Some("minimax-anthropic".to_string());
         let __cw_config_init_9_1 = Some(providers);
         let mut __cw_config_init_9_value: Config = Config::default();
@@ -1282,7 +1282,7 @@ fn minimax_anthropic_client_with_base_url(base_url: String) -> CodewhaleClient {
     .expect("minimax anthropic client")
 }
 
-fn zai_client_for_test() -> CodewhaleClient {
+fn zai_client_for_test() -> CodingAssistantClient {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let providers = ProvidersConfig {
         zai: ProviderConfig {
@@ -1292,7 +1292,7 @@ fn zai_client_for_test() -> CodewhaleClient {
         },
         ..ProvidersConfig::default()
     };
-    CodewhaleClient::new(&{
+    CodingAssistantClient::new(&{
         let __cw_config_init_10_0 = Some("zai".to_string());
         let __cw_config_init_10_1 = Some(providers);
         let mut __cw_config_init_10_value: Config = Config::default();
@@ -1303,8 +1303,8 @@ fn zai_client_for_test() -> CodewhaleClient {
     .expect("zai client")
 }
 
-fn runtime_chat_gate_client(isolated: bool, unrelated: bool) -> CodewhaleClient {
-    CodewhaleClient::new(&{
+fn runtime_chat_gate_client(isolated: bool, unrelated: bool) -> CodingAssistantClient {
+    CodingAssistantClient::new(&{
         let __cw_config_init_11_0 = Some("ollama".to_string());
         let __cw_config_init_11_1 = Some("fixture-local:tag".to_string());
         let __cw_config_init_11_2 = isolated;
@@ -1369,7 +1369,7 @@ async fn runtime_chat_provider_gate_blocks_only_attached_run_participants() {
     );
 }
 
-impl CodewhaleClient {
+impl CodingAssistantClient {
     pub(crate) fn provider_permit_queue_for_test(&self) -> Arc<tokio::sync::Notify> {
         self.request_concurrency
             .as_ref()
@@ -1424,7 +1424,7 @@ async fn provider_request_scenario() {
         let client = zai_client_for_test();
         assert_eq!(
             client.provider_request_concurrency_limit(),
-            Some(codewhale_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
+            Some(coding_assistant_runtime::config::DEFAULT_ZAI_PROVIDER_MAX_CONCURRENCY)
         );
 
         let clone = client.clone();
@@ -1453,7 +1453,7 @@ async fn provider_request_scenario() {
                 StreamEvent::MessageStop,
             )]));
         let mut wrapped =
-            CodewhaleClient::hold_provider_request_permit_for_stream(stream, Some(permit));
+            CodingAssistantClient::hold_provider_request_permit_for_stream(stream, Some(permit));
 
         assert_eq!(client.active_provider_requests(), 1);
         assert!(wrapped.next().await.is_some());
@@ -1471,7 +1471,7 @@ async fn runtime_chat_read_permit_lives_until_stream_is_dropped() {
         .expect("interactive participant read permit");
     let stream: crate::llm_client::StreamEventBox = Box::pin(futures_util::stream::pending());
     let wrapped =
-        CodewhaleClient::hold_remote_control_inference_permit_for_stream(stream, Some(permit));
+        CodingAssistantClient::hold_remote_control_inference_permit_for_stream(stream, Some(permit));
 
     let mut writer = tokio::spawn(acquire_runtime_chat_inference_ownership());
     assert!(

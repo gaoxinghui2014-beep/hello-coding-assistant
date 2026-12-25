@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Cross-build and self-sign the Codewhale Engine for a HarmonyOS / OpenHarmony
+# Cross-build and self-sign the Coding Assistant Engine for a HarmonyOS / OpenHarmony
 # device, using the signing tools inside the DevEco Studio SDK.
 #
 # A binary only runs on device when it carries a code signature: the loader
@@ -20,7 +20,7 @@
 #   OHOS_NATIVE_SDK   the OpenHarmony native SDK (llvm/, sysroot/, build-tools/)
 #
 # Steps this runs:
-#   1. cargo build --release --target aarch64-unknown-linux-ohos -p codewhale-cli
+#   1. cargo build --release --target aarch64-unknown-linux-ohos -p coding-assistant-cli
 #   2. llvm-strip the copy (optional, ~2.6 MiB smaller)
 #   3. binary-sign-tool sign -selfSign 1
 #   4. binary-sign-tool display-sign, so a failure is not silent
@@ -66,13 +66,13 @@ command -v java >/dev/null 2>&1 || { echo "error: java not found; install a JDK 
 # shellcheck disable=SC1091
 . ./scripts/ohos/ohos-env.sh >/dev/null
 
-echo "== building codewhale-cli for aarch64-unknown-linux-ohos"
-cargo build --locked --release --target aarch64-unknown-linux-ohos -p codewhale-cli
+echo "== building coding-assistant-cli for aarch64-unknown-linux-ohos"
+cargo build --locked --release --target aarch64-unknown-linux-ohos -p coding-assistant-cli
 
-built=target/aarch64-unknown-linux-ohos/release/codewhale
+built=target/aarch64-unknown-linux-ohos/release/coding-assistant
 [ -f "$built" ] || { echo "error: build produced no binary at $built" >&2; exit 1; }
 
-out=${out:-target/aarch64-unknown-linux-ohos/release/codewhale-signed}
+out=${out:-target/aarch64-unknown-linux-ohos/release/coding-assistant-signed}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
@@ -122,7 +122,7 @@ To run it on a device, note that two separate gates apply:
   * the file needs its exec bits. HarmonyOS hmdfs (the user directory) refuses
     `chmod`, and `hdc file send` creates files at 0660, so copy on device from
     something already executable:
-        cp ~/.cargo/bin/codewhale ~/codewhale-new   # keeps 0750
+        cp ~/.cargo/bin/coding-assistant ~/coding-assistant-new   # keeps 0750
         # then overwrite its content with the new build
   * it must be executed from an app process (HiShell, or the CodeArts
     integrated terminal). The hdc debug shell cannot exec a file on hmdfs at

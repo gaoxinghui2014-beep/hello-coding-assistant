@@ -1,5 +1,5 @@
 use anyhow::{Result, anyhow};
-use codewhale_runtime::config::{Config, ProviderConfig, ProvidersConfig, SnapshotsConfig};
+use coding_assistant_runtime::config::{Config, ProviderConfig, ProvidersConfig, SnapshotsConfig};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::time::Duration;

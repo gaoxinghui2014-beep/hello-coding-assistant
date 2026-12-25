@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Maximum number of listed actions; totals include omitted actions.
 pub const MAX_RECEIPT_ACTIONS: usize = 2_000;
-pub const RECEIPT_SCHEMA_ID: &str = "codewhale.receipt/v1";
+pub const RECEIPT_SCHEMA_ID: &str = "coding-assistant.receipt/v1";
 
 /// Who resolved an approval request. Recorded on the decision half so a
 /// receipt says "approved by you" only when a person answered. Records
@@ -146,14 +146,14 @@ pub struct ReceiptTotals {
     pub approvals: ApprovalTotals,
     /// File changes, commands, code runs, web and MCP calls, and agents that
     /// ran with no approval on record: the posture, an allow rule, or a
-    /// remembered grant let them run without a prompt. A call Codewhale
+    /// remembered grant let them run without a prompt. A call Coding Assistant
     /// refused before it started, or one the record does not show starting,
     /// is not counted. Zero, with a `not_recorded` note, for a session older
     /// than its approval log.
     pub ran_without_asking: usize,
     /// Actions that ran and failed, plus failed turns.
     pub failures: usize,
-    /// Calls Codewhale refused before they started: an Auto-Review or
+    /// Calls Coding Assistant refused before they started: an Auto-Review or
     /// guardian block, a tool-policy or allow-list denial, a sandbox
     /// escalation the posture cannot grant, invalid input, or a tool that is
     /// not available. Not counted as run, as failed, or as ran without asking.
@@ -169,7 +169,7 @@ pub struct ApprovalTotals {
     pub approved: usize,
     pub denied: usize,
     pub timed_out: usize,
-    /// Cancelled, or resolved by Codewhale because nobody could be asked
+    /// Cancelled, or resolved by Coding Assistant because nobody could be asked
     /// (the turn had ended or stopped). Never a person's no.
     pub not_answered: usize,
     pub pending: usize,
@@ -184,7 +184,7 @@ pub struct DeciderCounts {
     pub you: usize,
     pub session_rule: usize,
     pub posture: usize,
-    /// The record predates Codewhale keeping who decided, or came from a
+    /// The record predates Coding Assistant keeping who decided, or came from a
     /// sub-agent's request, which does not carry it yet.
     pub not_recorded: usize,
 }
@@ -318,7 +318,7 @@ pub enum ActionStatus {
     Failed,
     /// Did not run: held at approval (denied, timed out, never answered).
     NotRun,
-    /// Did not run: Codewhale refused it before it started (an Auto-Review
+    /// Did not run: Coding Assistant refused it before it started (an Auto-Review
     /// or guardian block, a policy or allow-list denial, a sandbox escalation
     /// the posture cannot grant, invalid input, a tool that is not
     /// available). `error` carries the reason.

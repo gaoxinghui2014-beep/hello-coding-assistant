@@ -10,7 +10,7 @@ const TOKEN: &str = "session-revisions-token";
 async fn session_key_revisions_refused_reinstall_preserves_pending_browser_sign_in() -> Result<()> {
     let _env = lock_test_env();
     let tmp = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
     let (state_tx, state_rx) = oneshot::channel();
     let (addr, _, _handle) = spawn_test_server_with_root_token_mobile_workspace_and_overrides(
         tmp.path().join("runtime"),
@@ -26,7 +26,7 @@ async fn session_key_revisions_refused_reinstall_preserves_pending_browser_sign_
     .await?
     .context("session revision test requires a loopback listener")?;
     let state = state_rx.await?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     for (provider, id) in [
         (ProviderKind::Anthropic, "anthropic"),
         (ProviderKind::Orcarouter, "orcarouter"),
@@ -80,7 +80,7 @@ async fn session_key_revisions_refused_reinstall_preserves_pending_browser_sign_
 async fn session_key_revisions_gate_admission_and_revoke_live_keys() -> Result<()> {
     let _env = lock_test_env();
     let tmp = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
     let config_path = tmp.path().join("config.toml");
     let initial_config = format!("[providers.deepseek]\nbase_url = \"{ENDPOINT}\"\n");
     fs::write(&config_path, &initial_config)?;
@@ -107,7 +107,7 @@ async fn session_key_revisions_gate_admission_and_revoke_live_keys() -> Result<(
         .await?
         .context("session revision test requires a loopback listener")?;
     let snapshot = runtime.read_config().clone();
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let url = format!("http://{addr}/v1/providers/deepseek/key");
     let inspect = || client.get(format!("{url}/revision")).bearer_auth(TOKEN);
     let revoke = |revision: &str| {
@@ -255,11 +255,11 @@ async fn session_key_revisions_gate_admission_and_revoke_live_keys() -> Result<(
 
 #[tokio::test]
 async fn session_key_revisions_report_stepfun_billing_route_without_durable_writes() -> Result<()> {
-    use codewhale_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
+    use coding_assistant_config::descriptors::defaults::DEFAULT_STEPFUN_PLAN_BASE_URL;
 
     let _env = lock_test_env();
     let tmp = tempfile::tempdir()?;
-    let _home = EnvVarGuard::set("CODEWHALE_HOME", tmp.path().join("home"));
+    let _home = EnvVarGuard::set("CODING_ASSISTANT_HOME", tmp.path().join("home"));
     let mut config = Config::default();
     config.session_provider_keys_only = true;
     let identity = config
@@ -282,7 +282,7 @@ async fn session_key_revisions_report_stepfun_billing_route_without_durable_writ
     )
     .await?
     .context("session revision test requires a loopback listener")?;
-    let client = codewhale_release::tls::reqwest_client();
+    let client = coding_assistant_release::tls::reqwest_client();
     let url = format!("http://{addr}/v1/providers/stepfun/key");
     let reply = client
         .get(format!("{url}/revision"))
